@@ -10,8 +10,8 @@
  * compare every existing member outside the recorded inputs whose own compiler
  * output changed. The explicit
  * allowlist (the version fields of package.json, the dist/tokens catalogue
- * data files, and whole-line additions to README.md — documentation of the new
- * data may be added, existing documentation may not be rewritten). A browser
+ * data files, the initial LAYOUT.md and its files entry, and whole-line
+ * additions to README.md and LAYOUT.md). A browser
  * check may add its exact script when CI runs its tracked check file. A new
  * optional profile pair must exactly project its unchanged parent stylesheet
  * and import its declared dependencies; once on main its bytes are frozen too.
@@ -170,15 +170,12 @@ const afterEffects = branchPkg.sideEffects;
 const addsOnlyCompatSideEffects = addsCompat && Array.isArray(beforeEffects) && Array.isArray(afterEffects) &&
   compatSideEffects.every(effect => !beforeEffects.includes(effect) && afterEffects.filter(value => value === effect).length === 1) &&
   JSON.stringify(beforeEffects) === JSON.stringify(afterEffects.filter(effect => !compatSideEffects.includes(effect)));
-/** The only differences a data-only change may introduce. README.md is
- * documentation every consumer downloads and none loads; it is held to
- * whole-line additions below, so the allowance documents the new data without
- * opening the door to rewriting what a consumer reads. */
+/** Both packed guides are checked for whole-line additions below. Only
+ * README.md has a release size table. */
 const allowed = (member: string): boolean =>
-  member === "package.json" || member === "README.md" || member.startsWith("dist/tokens/");
+  member === "package.json" || member === "README.md" || member === "LAYOUT.md" || member.startsWith("dist/tokens/");
 
-/** README.md may change only by whole-line additions: every line of the base
- * document appears in the branch document, in order. */
+/** Every line of the base document must still appear in the same order. */
 const additionsOnly = (before: string, after: string): boolean => {
   const remaining = after.split("\n");
   for (const line of before.split("\n")) {
@@ -324,7 +321,7 @@ for (const member of [...new Set([...main.keys(), ...branch.keys()])].sort()) {
     if (inputs.length) {
       scopedChanges.push(`added ${member} from ${inputs.join(", ")}`);
     } else {
-      problems.push(`added member ${member} outside the allowlist (package.json, README.md, dist/tokens/*, validated optional profiles, declared opt-in entries)`);
+      problems.push(`added member ${member} outside the allowlist (package.json, README.md, LAYOUT.md, dist/tokens/*, validated optional profiles, declared opt-in entries)`);
     }
     continue;
   }
@@ -344,6 +341,8 @@ for (const member of [...new Set([...main.keys(), ...branch.keys()])].sort()) {
     } else {
       problems.push(`changed member ${member} (${size}): no recorded input with changed compiler output`);
     }
+  } else if (member === "LAYOUT.md" && !additionsOnly(inMain.toString(), inBranch.toString())) {
+    problems.push("changed member LAYOUT.md beyond whole-line additions: existing documentation may not be rewritten");
   } else if (member === "README.md" && !readmeAllowed(inMain, inBranch)) {
     problems.push(releasePr
       ? "changed member README.md beyond the release size table and whole-line additions: existing documentation may not be rewritten"
@@ -457,7 +456,14 @@ const addsOnlyServerWriterEffects = allowsServerWriterEffects(beforeEffects, aft
   members: new Set(branch.keys()),
   optIn: new Set(optInEntries.map(([name]) => name)),
 });
+// npm includes README.md automatically. The first publication of LAYOUT.md
+// needs one explicit entry while preserving every other files pattern in order.
+const addsLayoutGuide = !main.has("LAYOUT.md") && branch.has("LAYOUT.md") &&
+  Array.isArray(mainPkg.files) && !mainPkg.files.includes("LAYOUT.md") &&
+  Array.isArray(branchPkg.files) && branchPkg.files.length === mainPkg.files.length + 1 &&
+  JSON.stringify(branchPkg.files.filter(file => file !== "LAYOUT.md")) === JSON.stringify(mainPkg.files);
 for (const key of new Set([...Object.keys(mainPkg), ...Object.keys(branchPkg)])) {
+  if (key === "files" && addsLayoutGuide) continue;
   if (key === "exports" || key === "scripts" || (key === "sideEffects" && (addsOnlyCompatSideEffects || addsOnlyServerWriterEffects))) continue;
   if (key === "devDependencies" && addsProfile) {
     const before = (mainPkg[key] ?? {}) as Record<string, unknown>;

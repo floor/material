@@ -2,9 +2,8 @@
 /**
  * Check the carousel layout padding on the factory, element and SSR upgrade paths.
  *
- * The full run reads both engines and takes about nine minutes, above the CI
- * job limit, so CI shards it one engine per job with `--engine=chromium` and
- * `--engine=webkit`. The union of the two shards is the whole check.
+ * The full run reads both engines and directions. CI keeps Chromium together
+ * and splits WebKit by direction.
  */
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
@@ -22,6 +21,12 @@ if (asked !== undefined && asked !== "chromium" && asked !== "webkit") {
   throw new Error(`Unknown --engine value ${JSON.stringify(asked)}; use chromium or webkit`);
 }
 const engines: readonly ("chromium" | "webkit")[] = asked === undefined ? ["chromium", "webkit"] : [asked];
+if (process.argv.includes("--direction")) throw new Error("Use --direction=ltr or --direction=rtl");
+const direction = process.argv.find(arg => arg.startsWith("--direction="))?.slice("--direction=".length);
+if (direction !== undefined && direction !== "ltr" && direction !== "rtl") {
+  throw new Error(`Unknown --direction value ${JSON.stringify(direction)}; use ltr or rtl`);
+}
+const directions = direction === undefined ? [false, true] : [direction === "rtl"];
 
 type Spec = {
   lead: number;
@@ -206,7 +211,7 @@ const run = async (browser: Browser, engine: string, reducedMotion: "no-preferen
   const failures: string[] = [];
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 500 }, reducedMotion });
   try {
-    for (const path of paths) for (const rtl of [false, true]) for (const width of widths) for (const fixture of fixtures) {
+    for (const path of paths) for (const rtl of directions) for (const width of widths) for (const fixture of fixtures) {
       const { variant, mixedRatios } = fixture;
       const spec: Spec = specByVariant[variant];
       const label = `${engine}/${path}/${rtl ? "css-rtl" : "ltr"}/${width}/${variant}${mixedRatios ? "/mixed-ratios" : ""}/${reducedMotion}`;
@@ -262,7 +267,7 @@ const checkReducedMotionBands = async (browser: Browser, engine: string): Promis
   try {
     // Check both edges and an integer midpoint of every affected band (#1122).
     const bandWidths = [522, 544, 567, 810, 832, 833, 840, 855, 1098, 1120, 1143, 1386, 1408, 1431];
-    for (const width of bandWidths) for (const path of paths) for (const rtl of [false, true]) {
+    for (const width of bandWidths) for (const path of paths) for (const rtl of directions) {
       const label = `${engine}/${path}/${rtl ? "css-rtl" : "ltr"}/${width}/multi-browse/reduce`;
       const page = await context.newPage();
       page.setDefaultTimeout(5000);
@@ -300,7 +305,7 @@ const checkReducedMotionEndInsets = async (browser: Browser, engine: string): Pr
   try {
     for (let band = 0; band < 5; band++) for (let slack = 1; slack <= 8; slack++) {
       const width = 280 + band * 288 + slack;
-      for (const path of paths) for (const rtl of [false, true]) {
+      for (const path of paths) for (const rtl of directions) {
         const label = `${engine}/${path}/${rtl ? "css-rtl" : "ltr"}/${width}/multi-browse/reduce/end-inset`;
         const page = await context.newPage();
         page.setDefaultTimeout(5000);
@@ -328,7 +333,7 @@ const checkFluidReducedMotionEnd = async (browser: Browser, engine: string): Pro
   const failures: string[] = [];
   const context = await browser.newContext({ viewport: { width: 1280, height: 500 }, reducedMotion: "reduce" });
   try {
-    for (const rtl of [false, true]) for (const method of ["goTo", "End"] as const) {
+    for (const rtl of directions) for (const method of ["goTo", "End"] as const) {
       const label = `${engine}/fluid-ssr/${rtl ? "css-rtl" : "ltr"}/840/multi-browse/reduce/${method}`;
       const page = await context.newPage();
       try {

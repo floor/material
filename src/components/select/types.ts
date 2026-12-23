@@ -280,7 +280,8 @@ export interface SelectComponent {
   getSelectedOption: () => SelectOption | null;
 
   /**
-   * Gets all available options
+   * Gets all available options in their configured tree shape, with nested
+   * submenu options preserved on each parent option's `submenu` array.
    */
   getOptions: () => SelectOption[];
 

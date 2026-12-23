@@ -163,7 +163,12 @@ export const withAPI =
       // An unknown position reads as bottom, as the switch's default did.
       const [side, anchor] = position.split("-");
       const vertical = side !== "left" && side !== "right";
-      const align = anchor === "start" ? 0 : anchor === "end" ? 1 : 0.5;
+      // start/end are logical: on the top and bottom sides they mirror with
+      // the target's computed direction. The left/right placements state a
+      // physical side, and their vertical anchor stays physical too.
+      const rtl = vertical && getComputedStyle(target).direction === "rtl";
+      let align = anchor === "start" ? 0 : anchor === "end" ? 1 : 0.5;
+      if (rtl) align = anchor === "start" ? 1 : anchor === "end" ? 0 : 0.5;
       if (vertical) {
         top = side === "top"
           ? targetRect.top - tooltipHeight - offset
@@ -184,7 +189,10 @@ export const withAPI =
       // the surface actually sits, so no adjustment can leave it stale.
       const windowWidth = window.innerWidth / zoom;
       const windowHeight = window.innerHeight / zoom;
-      let suffix = anchor ? `-${anchor}` : "";
+      // The arrow class follows the resolved align, not the requested anchor:
+      // the -start/-end arrows sit at physical left/right in the stylesheet,
+      // so in RTL the mirrored align needs the opposite suffix.
+      let suffix = align === 0 ? "-start" : align === 1 ? "-end" : "";
 
       // The placement axis: flip when the surface does not fit.
       if (vertical) {
