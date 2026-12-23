@@ -97,7 +97,13 @@ main() {
       echo "System packages: ${#cached[@]} installed from the cache, none from the mirror"
       return 0
     fi
-    echo "::warning::The cached system packages did not install; discarding cached archives and falling back to the mirror"
+    echo "::warning::Rejected poisoned system package cache key=${CACHE_KEY:-unknown}; discarding cached archives and falling back to the mirror. Evict this cache entry or rotate CACHE_KEY_NAMESPACE in scripts/ci-cache-keys.ts."
+    if [[ -n ${GITHUB_OUTPUT:-} ]]; then
+      {
+        echo "poisoned=true"
+        echo "rejected_key=${CACHE_KEY:-}"
+      } >> "$GITHUB_OUTPUT"
+    fi
     rm -f "$packages"/*.deb
   fi
 

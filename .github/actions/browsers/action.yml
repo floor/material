@@ -68,6 +68,7 @@ runs:
       env:
         BROWSERS: ${{ inputs.browsers }}
         CACHED: ${{ steps.packages.outputs.cache-hit }}
+        CACHE_KEY: ${{ steps.keys.outputs.packages }}
         DEPS_TIMEOUT: ${{ inputs.deps-timeout }}
         DEPS_RETRY_TIMEOUT: ${{ inputs.deps-retry-timeout }}
       run: bash "$GITHUB_ACTION_PATH/install-deps.sh"

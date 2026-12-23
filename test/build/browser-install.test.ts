@@ -77,8 +77,10 @@ test("the Playwright version check rejects a mismatched container before browser
 
 // Run the cache path with an isolated home. Intercept every privileged command
 // and stop at the mirror boundary, before it can read the host's apt archives.
-function cachedInstall(installStatus: number, verifyStatus = 0) {
+function cachedInstall(installStatus: number, verifyStatus = 0, cacheKey = "v2-playwright-packages-test-key") {
   const home = mkdtempSync(join(tmpdir(), "browser-cache-"));
+  const ghOutput = join(home, "gh-output");
+  writeFileSync(ghOutput, "");
   try {
     const cache = join(home, ".cache/playwright-packages");
     mkdirSync(cache, { recursive: true });
@@ -98,12 +100,14 @@ function cachedInstall(installStatus: number, verifyStatus = 0) {
     `], {
       env: {
         ...process.env, HOME: home, RUNNER_TEMP: home, BROWSERS: "chromium", CACHED: "true",
+        CACHE_KEY: cacheKey, GITHUB_OUTPUT: ghOutput,
         INSTALL_STATUS: String(installStatus), VERIFY_STATUS: String(verifyStatus),
       },
       stderr: "pipe",
     });
     expect(result.exitCode, result.stderr.toString()).toBe(0);
-    return result.stdout.toString().replaceAll(cache, "<cache>").replaceAll(home, "<tmp>");
+    const outFile = readFileSync(ghOutput, "utf8");
+    return `${result.stdout.toString()}\n${outFile}`.replaceAll(cache, "<cache>").replaceAll(home, "<tmp>");
   } finally {
     rmSync(home, { recursive: true, force: true });
   }
@@ -124,13 +128,20 @@ test("a cache hit solves paired upgrades together offline without package remova
   expect(output.split("\n")).not.toContain("mirror");
 });
 
-test("an unsatisfiable cache or failed Playwright verification still uses the mirror", () => {
-  const incomplete = cachedInstall(100);
+test("an unsatisfiable cache or failed Playwright verification flags the poisoned key and uses the mirror", () => {
+  const key = "v2-playwright-packages-Linux-X64-host-ubuntu24-20261220.1.0-deadbeef-1.66.1-chromium-0123456789abcdef";
+  const incomplete = cachedInstall(100, 0, key);
   expect(incomplete).not.toContain("verify ");
   expect(incomplete.split("\n")).toContain("mirror");
-  const invalid = cachedInstall(0, 1);
+  expect(incomplete).toContain(`Rejected poisoned system package cache key=${key}`);
+  expect(incomplete).toContain("poisoned=true");
+  expect(incomplete).toContain(`rejected_key=${key}`);
+  const invalid = cachedInstall(0, 1, key);
   expect(invalid).toContain("verify ");
   expect(invalid.split("\n")).toContain("mirror");
+  expect(invalid).toContain(`Rejected poisoned system package cache key=${key}`);
+  expect(invalid).toContain("poisoned=true");
+  expect(invalid).toContain(`rejected_key=${key}`);
 });
 
 // Isolate the retry from apt so outcomes are deterministic and no host packages change.
@@ -266,6 +277,9 @@ test("browser and package cache keys include namespace, runner image, arch, and 
   expect(k1!.packages).not.toBe(kImg!.packages);
   expect(k1!.packages).not.toBe(kArch!.packages);
   expect(kOrder1).toEqual(kOrder2);
+  // Chromium-only key must NEVER be a prefix of Chromium+WebKit key (GitHub primary-key prefix matching).
+  expect(kOrder1!.packages.startsWith(k1!.packages)).toBe(false);
+  expect(kOrder1!.browsers.startsWith(k1!.browsers)).toBe(false);
 
   // Missing or unknown identity skips cache access.
   expect(buildBrowserCacheKeys({ ...base, imageOs: "" })).toBeNull();

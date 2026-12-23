@@ -55,8 +55,11 @@ export function buildBrowserCacheKeys(input: BrowserCacheKeyInput): BrowserCache
   const engines = normalizeEngines(input.browsers);
   if (engines.length === 0) return null;
   const engineSet = engines.join("-");
+  // Fixed-width digest of the canonical engine set prevents GitHub Actions
+  // primary-key prefix matching (e.g. `chromium` matching `chromium-webkit`).
+  const engineDigest = createHash("sha256").update(engines.join(",")).digest("hex").slice(0, 16);
   const host = `${input.runnerOs}-${input.runnerArch}-host-${input.imageOs}-${input.imageVersion}`;
-  const suffix = `${input.lockHash}-${input.playwrightVersion}-${engineSet}`;
+  const suffix = `${input.lockHash}-${input.playwrightVersion}-${engineSet}-${engineDigest}`;
   return {
     browsers: `${CACHE_KEY_NAMESPACE}-playwright-browsers-${host}-${suffix}-${input.registryDigest}`,
     packages: `${CACHE_KEY_NAMESPACE}-playwright-packages-${host}-${suffix}`,
