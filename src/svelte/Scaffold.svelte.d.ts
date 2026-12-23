@@ -15,7 +15,7 @@ type ScaffoldExports<Name extends string, Layout> = {
   readonly element: ScaffoldElement<Name, ScaffoldLayoutExtra<Name, Layout>> | null;
 };
 type ScaffoldTemplateInstance<Name extends string, Layout> = ScaffoldExports<Name, Layout> & {
-  $$prop_def: ScaffoldProps<Name, Layout>;
+  $$prop_def: unknown;
   $$events_def: Record<string, never>;
   $$slot_def: Record<string, never>;
   $$bindings?: Bindable<typeof scaffoldSpec>;
@@ -34,5 +34,8 @@ declare const Scaffold: {
   new <Name extends string = ScaffoldPane, Layout = unknown>(
     options: { target: Element | Document | ShadowRoot; props?: ScaffoldProps<Name, Layout> },
   ): ScaffoldTemplateInstance<NoInfer<Name>, NoInfer<Layout>>;
+  new (
+    options: { target: Element | Document | ShadowRoot; props?: ScaffoldProps<ScaffoldPane, string | PresetLayoutDefinition<ScaffoldPane>> },
+  ): ScaffoldTemplateInstance<ScaffoldPane, string | PresetLayoutDefinition<ScaffoldPane>>;
 } & ScaffoldView<ScaffoldPane, string | PresetLayoutDefinition<ScaffoldPane>>;
 export default Scaffold;
