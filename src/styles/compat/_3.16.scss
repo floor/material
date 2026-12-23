@@ -140,8 +140,14 @@ $bare-icon: '#{$bare-button}:has(> svg)';
   @media (max-width: map.get(v.$breakpoints, 'sm')) {
     --#{$bar}-compat-outer: 12px;
 
-    .#{$bar}__leading:not(:empty):not([data-empty]) { margin-inline-end: 16px; }
     #{$edges} > #{$bare-icon} { padding: size(0px, 8px); }
+  }
+
+  // 3.16's inclusive 600px compact boundary: at exactly 600px the compact
+  // rule has already stopped, so the 3.16 zone keeps the 16px leading gap
+  // while the current zone keeps the medium 24px gap.
+  @media (min-width: map.get(v.$breakpoints, 'sm')) and (max-width: map.get(v.$breakpoints, 'sm')) {
+    .#{$bar}__leading:not(:empty):not([data-empty]) { margin-inline-end: size(24px, 16px); }
   }
 }
 
