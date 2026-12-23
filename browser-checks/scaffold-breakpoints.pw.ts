@@ -16,6 +16,7 @@ import assert from "node:assert/strict";
 import { resolve } from "node:path";
 import * as sass from "sass";
 import { renderScaffold } from "../src/components/scaffold/server";
+import { scaffoldPageRules } from "../src/components/scaffold/element";
 import { defineLayout } from "../src/components/scaffold";
 import { registerStyles } from "../src/elements/styles";
 import type { ScaffoldComponent } from "../src/components/scaffold/types";
@@ -485,13 +486,22 @@ test("inline and linked SSR match through upgrade without a jump and paint with 
   });
   const children = '<div slot="inbox"><input id="inbox-input" aria-label="Inbox"></div><div slot="message"><div style="height:400px">Message</div></div>';
   const inline = renderScaffold({ id: "inline", layout, pane: "message", style: "width:900px;height:300px" }, children);
-  const linked = renderScaffold({ id: "linked", layout, pane: "message", style: "width:900px;height:300px" }, children, { styles: "link", cssBase: "/css" });
+  const generated = new Map<string, string>();
+  const linked = renderScaffold({ id: "linked", layout, pane: "message", style: "width:900px;height:300px" }, children, {
+    styles: "link", cssBase: "/css", stylesheetUrl: (css, scope) => {
+      const path = `/generated-${scope}.css`;
+      generated.set(path, css);
+      return path;
+    },
+  });
   const html = pageHtml("", `${inline}${linked}`);
   const route = async (target: Page) => {
     await target.route("http://scaffold-bp.local/**", route2 => {
       const path = new URL(route2.request().url()).pathname;
       if (path === "/css/hosts/scaffold.css") return route2.fulfill({ contentType: "text/css", body: HOST_STYLES });
       if (path === "/css/scaffold.css") return route2.fulfill({ contentType: "text/css", body: defaultCss });
+      if (path === "/css/scaffold-page.css") return route2.fulfill({ contentType: "text/css", body: scaffoldPageRules() });
+      if (generated.has(path)) return route2.fulfill({ contentType: "text/css", body: generated.get(path)! });
       return route2.fulfill({ contentType: "text/html", body: html });
     });
     await target.goto("http://scaffold-bp.local/");

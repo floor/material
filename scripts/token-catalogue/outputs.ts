@@ -82,8 +82,8 @@ export function cssFilesOnDisk(outdir: string): string[] {
 
 /**
  * The coverage gate: every declared file exists, every CSS file on disk is
- * declared, and every element sheet is a manifest component (or the shared
- * ripple) so the manifest and the build cannot drift apart.
+ * declared, and every element sheet is a manifest component or a known shared
+ * sheet so the manifest and the build cannot drift apart.
  */
 export function outputsComplete(outdir: string): string[] {
   const declared = declaredCssFiles(outdir);
@@ -102,7 +102,7 @@ export function outputsComplete(outdir: string): string[] {
   }
   for (const file of declared) {
     const element = /^elements\/css\/([^/]+)\.css$/.exec(file.path);
-    if (element && element[1] !== "ripple" && !componentNames.has(element[1]!)) {
+    if (element && !["ripple", "scaffold-page"].includes(element[1]!) && !componentNames.has(element[1]!)) {
       problems.push(`${file.path} is not in the style manifest`);
     }
     const style = /^styles\/([^/]+)\.css$/.exec(file.path);
