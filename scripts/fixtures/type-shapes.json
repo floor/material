@@ -2630,6 +2630,15 @@
       "\"vertical\""
     ]
   },
+  "TextFieldInputDir": {
+    "kind": "union",
+    "members": [
+      "\"auto\"",
+      "\"inherit\"",
+      "\"ltr\"",
+      "\"rtl\""
+    ]
+  },
   "TextFieldSuggestion": {
     "kind": "union",
     "members": [

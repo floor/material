@@ -6141,6 +6141,11 @@
       "status": "public"
     },
     {
+      "name": "TextFieldInputDir",
+      "kind": "type",
+      "status": "public"
+    },
+    {
       "name": "TextFieldSuggestion",
       "kind": "type",
       "status": "public"

@@ -66,6 +66,15 @@ export const TEXT_FIELD_TYPES = {
   MULTILINE: "multiline",
 } as const;
 
+/**
+ * Directionality of the native `<input>` or `<textarea>` inside a text field:
+ * - `"auto"`: browser resolves direction from the text's first strong character
+ * - `"ltr"`: always left-to-right (default for `email`, `url`, and `tel`)
+ * - `"rtl"`: always right-to-left
+ * - `"inherit"`: omit the native `dir` attribute so the control inherits the field's direction
+ */
+export type TextFieldInputDir = "auto" | "ltr" | "rtl" | "inherit";
+
 /** Suggestions are plain text. A distinct value is written when the row is chosen. */
 export type TextFieldSuggestion = string | { text: string; value?: string; disabled?: boolean };
 
@@ -162,6 +171,13 @@ export interface TextFieldConfig {
    * the step a form's flow expects next, such as "next" or "done".
    */
   enterKeyHint?: "enter" | "done" | "go" | "next" | "previous" | "search" | "send";
+
+  /**
+   * Directionality of the native `<input>` or `<textarea>` (`dir` attribute).
+   * Defaults to `"auto"` (or `"ltr"` for `email`, `url`, and `tel` types,
+   * independently of `inputMode`). `"inherit"` omits the native `dir` attribute.
+   */
+  inputDir?: TextFieldInputDir;
 
   /** Leading icon HTML content. Markup (HTML). Not sanitized by default: see Markup and sanitizing. */
   leadingIcon?: string;

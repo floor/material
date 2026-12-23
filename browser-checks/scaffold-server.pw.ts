@@ -54,9 +54,11 @@ test.beforeAll(async () => {
           }));
           plugin.onLoad({ filter: /scaffold-server-element-entry\.ts$/ }, () => ({
             contents: `import { defineScaffold } from ${JSON.stringify(resolve(root, "src/components/scaffold/element.ts"))};
+import { createScaffold } from ${JSON.stringify(resolve(root, "src/components/scaffold/index.ts"))};
 import { registerStyles } from ${JSON.stringify(resolve(root, "src/elements/styles.ts"))};
 registerStyles({ scaffold: ${JSON.stringify(css)} });
 window.defineScaffold = defineScaffold;
+window.createScaffold = createScaffold;
 `,
             loader: "ts",
           }));
@@ -561,6 +563,132 @@ test("linked scaffolds match inline layout before upgrade", async ({ page }) => 
   await page.evaluate(() => (window as unknown as { defineScaffold(): void }).defineScaffold());
   const [afterInline, afterLinked] = await read();
   assert.deepEqual(afterLinked, afterInline);
+});
+
+const bleedContents = `
+  <img id="photo" class="mtrl-bleed" alt="" width="1800" height="40"
+    src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7">
+  <input id="search" aria-label="Search" style="inline-size:100%;min-inline-size:0;box-sizing:border-box">
+  <div class="mtrl-bleed-layout"><div id="nested" class="mtrl-bleed"></div></div>
+`;
+const bleedPage = (markup: string) => `<!doctype html>
+  <link rel="stylesheet" href="/styles/scaffold.css">
+  <style>body{margin:0}#wrap{height:260px}</style>
+  <div id="wrap" style="width:360px">${markup}</div>
+`;
+
+const bleedGeometry = (page: Page) => page.evaluate(() => {
+  const host = document.getElementById("bleed")!;
+  const scope = host.shadowRoot ?? host;
+  const pane = scope.querySelector(".mtrl-scaffold__pane") ?? document.getElementById("content")!;
+  const rail = scope.querySelector(".mtrl-scaffold__top-rail > slot") as HTMLSlotElement | null;
+  const area = scope.querySelector(".mtrl-scaffold__area")?.getBoundingClientRect();
+  const hostRect = host.getBoundingClientRect();
+  const photo = document.getElementById("photo")!.getBoundingClientRect();
+  const search = document.getElementById("search")!.getBoundingClientRect();
+  const nested = document.getElementById("nested")!.getBoundingClientRect();
+  const toolbar = rail?.assignedElements()[0]?.getBoundingClientRect();
+  return {
+    photoInsets: [photo.left - hostRect.left, hostRect.right - photo.right],
+    searchInsets: [search.left - photo.left, photo.right - search.right],
+    nestedInsets: [nested.left - search.left, search.right - nested.right],
+    toolbarInsets: area && toolbar ? [toolbar.left - area.left, area.right - toolbar.right] : null,
+    overflow: pane.scrollWidth > pane.clientWidth || host.scrollWidth > host.clientWidth,
+  };
+});
+
+for (const mode of ["preview", "inline", "link"] as const) {
+  test(`scaffold bleed keeps full-width and inset content together in ${mode} mode`, async ({ page }) => {
+    const layout = mode === "inline" ? "feed" : "single-pane";
+    const children = `
+      <div slot="top-rail" style="block-size:24px">Toolbar</div>
+      <div id="content" slot="${layout === "feed" ? "feed" : "main"}" class="mtrl-bleed-layout">${bleedContents}</div>
+    `;
+    const style = "--mtrl-scaffold-safe-area-left:12px;--mtrl-scaffold-safe-area-right:20px";
+    const attributes = { id: "bleed", layout, class: "mtrl-scaffold--bleed", "safe-areas": true, style };
+    const html = (() => {
+      if (mode === "preview") return `<m-scaffold id="bleed" class="mtrl-scaffold--bleed" layout="${layout}" safe-areas style="${style}">${children}</m-scaffold>`;
+      return renderScaffold(attributes, children, mode === "link" ? { styles: "link", cssBase: "/elements/css" } : {});
+    })();
+    const origin = "https://scaffold-bleed.test/";
+    await page.route(`${origin}**`, route => {
+      const request = new URL(route.request().url()).pathname;
+      if (request.endsWith(".css")) return route.fulfill({ path: `dist${request}`, contentType: "text/css" });
+      return route.fulfill({ body: bleedPage(html), contentType: "text/html" });
+    });
+    await page.setViewportSize({ width: 1400, height: 600 });
+    await page.goto(origin);
+
+    const check = async (afterUpgrade: boolean) => {
+      for (const [width, margin] of [[360, 16], [960, 24]] as const) {
+        await page.locator("#wrap").evaluate((frame, width) => { frame.style.width = `${width}px`; }, width);
+        const geometry = await bleedGeometry(page);
+        assert.deepEqual(geometry.photoInsets, [12, 20], `safe-area insets at ${width}px`);
+        assert.deepEqual(geometry.searchInsets, [margin, margin]);
+        assert.deepEqual(geometry.nestedInsets, [0, 0]);
+        assert.equal(geometry.overflow, false);
+        if (afterUpgrade || mode !== "preview") assert.deepEqual(geometry.toolbarInsets, [margin, margin]);
+      }
+    };
+    await check(false);
+    await page.addScriptTag({ content: js });
+    await page.evaluate(() => (window as unknown as { defineScaffold(): void }).defineScaffold());
+    await check(true);
+    await page.locator("#bleed").evaluate(host => {
+      host.dir = "rtl";
+      host.style.setProperty("--mtrl-scaffold-margin-leading", "28px");
+      host.style.setProperty("--mtrl-scaffold-margin-trailing", "20px");
+    });
+    assert.deepEqual((await bleedGeometry(page)).searchInsets, [20, 28]);
+  });
+}
+
+test("scaffold bleed scopes the factory opt-in to a single frame and pane", async ({ page }) => {
+  await page.setContent(`<!doctype html><style>${css}</style><div id="wrap" style="width:960px;height:260px"></div>`);
+  await page.addScriptTag({ content: js });
+  const geometry = await page.evaluate(markup => {
+    const createScaffold = (window as unknown as { createScaffold: typeof import("../src/components/scaffold").createScaffold }).createScaffold;
+    const container = document.getElementById("wrap")!;
+    const pane = document.createElement("section");
+    pane.className = "mtrl-bleed-layout";
+    pane.innerHTML = markup;
+    const single = createScaffold({ layout: "single-pane", container, panes: { main: pane } });
+    const width = (node: Element) => node.getBoundingClientRect().width;
+    const photo = pane.querySelector("#photo")!;
+    const inset = width(photo);
+    single.element.classList.add("mtrl-scaffold--bleed");
+    const expanded = width(photo);
+    const search = width(pane.querySelector("#search")!);
+    const frame = width(container);
+
+    const innerMount = document.createElement("div");
+    innerMount.className = "mtrl-bleed";
+    innerMount.style.blockSize = "100px";
+    pane.append(innerMount);
+    const innerPane = document.createElement("div");
+    innerPane.className = "mtrl-bleed-layout";
+    const innerControl = document.createElement("div");
+    innerPane.append(innerControl);
+    const inner = createScaffold({ layout: "single-pane", container: innerMount, panes: { main: innerPane } });
+    const nestedInset = width(innerPane) - width(innerControl);
+    inner.destroy();
+    innerMount.remove();
+    single.destroy();
+
+    const pair = createScaffold({ layout: "list-detail", container, panes: { list: document.createElement("div"), detail: pane } });
+    const detailBefore = width(photo);
+    pair.element.classList.add("mtrl-scaffold--bleed");
+    const detailAfter = width(photo);
+    const scroll = pane.scrollWidth > pane.clientWidth;
+    pair.destroy();
+    return { inset, expanded, search, frame, nestedInset, detailBefore, detailAfter, scroll };
+  }, bleedContents);
+  assert.equal(geometry.expanded, geometry.frame);
+  assert.equal(geometry.search, geometry.inset);
+  assert.equal(geometry.expanded - geometry.inset, 48);
+  assert.equal(geometry.nestedInset, 0);
+  assert.equal(geometry.detailAfter, geometry.detailBefore);
+  assert.equal(geometry.scroll, false);
 });
 
 test("linked scaffold rules keep first paint under style-src self", async ({ page }) => {
