@@ -617,9 +617,13 @@ $sheet-overshoot-guard: 32px;
 // menu keeps its visibility and pointer-events on its own rules; a caller
 // that hides the closed surface does the same.
 @mixin reveal-motion($open: false, $withVisibility: false) {
-  transform: scaleY(if($open, 1, 0));
+  $state: 0;
+  @if $open {
+    $state: 1;
+  }
+  transform: scaleY($state);
   transform-origin: top center;
-  opacity: if($open, 1, 0);
+  opacity: $state;
   // A caller that hides its closed surface with visibility adds it to the
   // same transition: opening turns visible at once (the transform carries
   // the reveal), closing stays visible until the end, so the shrink is seen.
@@ -680,7 +684,10 @@ $_m3-breakpoint-names: ('compact', 'medium', 'expanded', 'large', 'extra-large')
   }
   $key: '#{$class}';
   $width: v.breakpoint($key);
-  $threshold: if($width == 0, 0px, $width);
+  $threshold: $width;
+  @if $width == 0 {
+    $threshold: 0px;
+  }
   @if $of == viewport or $of == 'viewport' {
     @media (width >= #{$threshold}) {
       @content;
