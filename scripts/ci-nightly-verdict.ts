@@ -7,11 +7,17 @@
 export type NightlyStopsRule = "release" | "merge";
 export type NightlyEngine = "chromium" | "firefox" | "webkit";
 export type NightlyFailureStage = "setup" | "browser" | "conformance" | "test";
+export type NightlyFailureClassification = "flake" | "infrastructure" | "product";
 
-export interface QuarantineEntry {
-  id: string;
+export interface FailureIdentity {
+  job: string;
   check: string;
   engine: NightlyEngine;
+  caseName: string;
+}
+
+export interface QuarantineEntry extends FailureIdentity {
+  id: string;
   stage: NightlyFailureStage;
   signature: string;
   evidenceUrl: string;
@@ -26,20 +32,17 @@ export interface QuarantinePolicy {
   entries: QuarantineEntry[];
 }
 
-export interface NightlyFailure {
-  job: string;
-  check: string;
-  engine: NightlyEngine;
+export interface NightlyFailure extends FailureIdentity {
   stage: NightlyFailureStage;
-  caseName?: string;
   signature: string;
+  classification: NightlyFailureClassification;
 }
 
 export interface NightlyRerunEvidence {
   sha: string;
   runId: string;
   attempt: number;
-  passedUnits: readonly string[];
+  passedCases: readonly FailureIdentity[];
   unaffectedJobsGreen: boolean;
 }
 
@@ -67,13 +70,13 @@ export interface NightlyVerdictInput {
   run?: NightlyRunRecord | null;
   /** Reviewed quarantine policy read from the trusted branch (never the PR under evaluation). */
   policy: QuarantinePolicy;
-  /** Known valid check names from `GROUPS` (used to reject unknown checks). */
+  /** Known valid check names from `GROUPS` (mandatory when policy has entries). */
   knownChecks?: ReadonlySet<string>;
-  /** Currently open issue numbers in the repository (closed issues invalidate a quarantine entry). */
+  /** Currently open issue numbers in the repository (mandatory when policy has entries). */
   openIssues?: ReadonlySet<number>;
   /** Owner rule from fast-lane-rules.json (`redNext.nightly.nightlyStops`). Defaults to `"release"`. */
   nightlyStops?: NightlyStopsRule;
-  /** Current decision timestamp in UTC ISO-8601. */
+  /** Current decision timestamp in strict UTC ISO-8601 (`...Z`). */
   nowUtc: string;
   /** Freshness window in hours for a green nightly on `next`. Defaults to 36. */
   maxAgeHours?: number;
@@ -99,6 +102,15 @@ const EVIDENCE_URL_RE = /^https:\/\/github\.com\/floor\/material\/actions\/runs\
 const WILDCARD_RE = /[*?[\]]/;
 const MAX_QUARANTINE_MS = 14 * 24 * 60 * 60 * 1000;
 
+const parseStrictUtcMs = (value: string | undefined): number | null => {
+  if (typeof value !== "string" || !ISO_UTC_RE.test(value)) return null;
+  const ms = Date.parse(value);
+  return Number.isFinite(ms) ? ms : null;
+};
+
+const identityKey = (id: FailureIdentity): string =>
+  `${id.job}\0${id.check}\0${id.engine}\0${id.caseName}`;
+
 export function validateQuarantinePolicy(
   raw: unknown,
   knownChecks?: ReadonlySet<string>,
@@ -112,6 +124,9 @@ export function validateQuarantinePolicy(
   if (!Array.isArray(obj.entries)) {
     errors.push("quarantine policy entries must be an array");
     return { ok: false, errors, policy: null };
+  }
+  if (obj.entries.length > 0 && (!knownChecks || knownChecks.size === 0)) {
+    errors.push("knownChecks is required to validate a non-empty quarantine policy");
   }
 
   const seenIds = new Set<string>();
@@ -129,8 +144,10 @@ export function validateQuarantinePolicy(
       errors.push(`${prefix}: product regressions cannot enter quarantine`);
     }
     const id = typeof item.id === "string" ? item.id.trim() : "";
+    const job = typeof item.job === "string" ? item.job.trim() : "";
     const check = typeof item.check === "string" ? item.check.trim() : "";
     const engine = typeof item.engine === "string" ? item.engine.trim() : "";
+    const caseName = typeof item.caseName === "string" ? item.caseName.trim() : "";
     const stage = typeof item.stage === "string" ? item.stage.trim() : "";
     const signature = typeof item.signature === "string" ? item.signature.trim() : "";
     const evidenceUrl = typeof item.evidenceUrl === "string" ? item.evidenceUrl.trim() : "";
@@ -143,11 +160,20 @@ export function validateQuarantinePolicy(
     else if (seenIds.has(id)) errors.push(`${prefix}: duplicate id ${JSON.stringify(id)}`);
     else seenIds.add(id);
 
+    if (!job) errors.push(`${prefix}: missing job`);
+    else if (WILDCARD_RE.test(job)) errors.push(`${prefix}: wildcard not allowed in job ${JSON.stringify(job)}`);
+
     if (!check) errors.push(`${prefix}: missing check`);
     else if (WILDCARD_RE.test(check)) errors.push(`${prefix}: wildcard not allowed in check ${JSON.stringify(check)}`);
-    else if (knownChecks && !knownChecks.has(check)) errors.push(`${prefix}: unknown check ${JSON.stringify(check)}`);
+    else if (knownChecks && knownChecks.size > 0 && !knownChecks.has(check)) {
+      errors.push(`${prefix}: unknown check ${JSON.stringify(check)}`);
+    }
 
     if (!VALID_ENGINES.has(engine)) errors.push(`${prefix}: invalid engine ${JSON.stringify(engine)}`);
+
+    if (!caseName) errors.push(`${prefix}: missing caseName`);
+    else if (WILDCARD_RE.test(caseName)) errors.push(`${prefix}: wildcard not allowed in caseName ${JSON.stringify(caseName)}`);
+
     if (!VALID_STAGES.has(stage)) errors.push(`${prefix}: invalid stage ${JSON.stringify(stage)}`);
 
     if (!signature) errors.push(`${prefix}: missing signature`);
@@ -157,27 +183,28 @@ export function validateQuarantinePolicy(
     if (!issue) errors.push(`${prefix}: missing positive integer issue`);
     if (!owner) errors.push(`${prefix}: missing owner`);
 
-    if (!ISO_UTC_RE.test(startedAt) || Number.isNaN(Date.parse(startedAt))) {
-      errors.push(`${prefix}: invalid startedAt UTC timestamp`);
-    }
-    if (!ISO_UTC_RE.test(expiresAt) || Number.isNaN(Date.parse(expiresAt))) {
-      errors.push(`${prefix}: invalid finite expiresAt UTC timestamp`);
-    }
-    if (ISO_UTC_RE.test(startedAt) && ISO_UTC_RE.test(expiresAt)) {
-      const startMs = Date.parse(startedAt);
-      const endMs = Date.parse(expiresAt);
+    const startMs = parseStrictUtcMs(startedAt);
+    const endMs = parseStrictUtcMs(expiresAt);
+    if (startMs === null) errors.push(`${prefix}: invalid startedAt UTC timestamp`);
+    if (endMs === null) errors.push(`${prefix}: invalid finite expiresAt UTC timestamp`);
+    if (startMs !== null && endMs !== null) {
       if (endMs <= startMs) errors.push(`${prefix}: expiresAt must be after startedAt`);
       if (endMs - startMs > MAX_QUARANTINE_MS) errors.push(`${prefix}: quarantine duration exceeds 14 days`);
     }
 
-    const dedupeKey = `${check}\0${engine}\0${stage}\0${signature}`;
-    if (seenKeys.has(dedupeKey)) errors.push(`${prefix}: duplicate quarantine key for ${check}/${engine}/${stage}`);
-    else seenKeys.add(dedupeKey);
+    const dedupeKey = `${job}\0${check}\0${engine}\0${caseName}\0${stage}\0${signature}`;
+    if (seenKeys.has(dedupeKey)) {
+      errors.push(`${prefix}: duplicate quarantine key for ${job}/${check}/${engine}/${caseName}/${stage}`);
+    } else {
+      seenKeys.add(dedupeKey);
+    }
 
     entries.push({
       id,
+      job,
       check,
       engine: engine as NightlyEngine,
+      caseName,
       stage: stage as NightlyFailureStage,
       signature,
       evidenceUrl,
@@ -198,17 +225,17 @@ export function validateQuarantinePolicy(
 function isActiveEntry(
   entry: QuarantineEntry,
   nowMs: number,
-  openIssues?: ReadonlySet<number>,
+  openIssues: ReadonlySet<number>,
 ): { active: boolean; reason?: string } {
-  const startMs = Date.parse(entry.startedAt);
-  const endMs = Date.parse(entry.expiresAt);
-  if (Number.isNaN(startMs) || Number.isNaN(endMs) || nowMs < startMs) {
+  const startMs = parseStrictUtcMs(entry.startedAt);
+  const endMs = parseStrictUtcMs(entry.expiresAt);
+  if (startMs === null || endMs === null || nowMs < startMs) {
     return { active: false, reason: `entry ${entry.id} not yet active` };
   }
   if (nowMs >= endMs) {
     return { active: false, reason: `entry ${entry.id} expired at ${entry.expiresAt}` };
   }
-  if (openIssues && !openIssues.has(entry.issue)) {
+  if (!openIssues.has(entry.issue)) {
     return { active: false, reason: `entry ${entry.id} issue #${entry.issue} is closed` };
   }
   return { active: true };
@@ -221,13 +248,34 @@ function isActiveEntry(
  */
 export function evaluateNightlyVerdict(input: NightlyVerdictInput): NightlyVerdict {
   const nightlyStops: NightlyStopsRule = input.nightlyStops ?? "release";
+  const ordinaryMergeOnRed: "allow" | "block" = nightlyStops === "merge" ? "block" : "allow";
   const maxAgeMs = (input.maxAgeHours ?? 36) * 60 * 60 * 1000;
-  const nowMs = Date.parse(input.nowUtc);
   const reasons: string[] = [];
+
+  // Fail closed on missing, malformed, or non-finite decision timestamps.
+  const nowMs = parseStrictUtcMs(input.nowUtc);
+  if (nowMs === null) {
+    return {
+      release: "block",
+      ordinaryMerge: ordinaryMergeOnRed,
+      watcher: "alert",
+      recoveryState: "stale",
+      testedSha: input.run?.testedSha ?? null,
+      policyRevision: input.run?.policyRevision ?? null,
+      matchedEntryIds: [],
+      unmatchedFailures: [],
+      missingUnits: [],
+      reasons: [`invalid or non-finite decision timestamp nowUtc: ${JSON.stringify(input.nowUtc)}`],
+    };
+  }
 
   const validation = validateQuarantinePolicy(input.policy, input.knownChecks);
   if (!validation.ok) {
     reasons.push(...validation.errors.map((e) => `invalid quarantine policy: ${e}`));
+  }
+  const hasEntries = Array.isArray(input.policy?.entries) && input.policy.entries.length > 0;
+  if (hasEntries && !input.openIssues) {
+    reasons.push("openIssues is required to verify a non-empty quarantine policy");
   }
 
   // Find the newest commit on first-parent `next` that carries a terminal nightly status.
@@ -236,7 +284,7 @@ export function evaluateNightlyVerdict(input: NightlyVerdictInput): NightlyVerdi
   if (!latestWithStatus) {
     return {
       release: "block",
-      ordinaryMerge: nightlyStops === "merge" ? "block" : "allow",
+      ordinaryMerge: ordinaryMergeOnRed,
       watcher: "alert",
       recoveryState: "stale",
       testedSha: null,
@@ -249,12 +297,14 @@ export function evaluateNightlyVerdict(input: NightlyVerdictInput): NightlyVerdi
   }
 
   if (latestWithStatus.state === "success") {
-    const statusMs = latestWithStatus.createdAt ? Date.parse(latestWithStatus.createdAt) : nowMs;
-    const stale = Number.isNaN(statusMs) || nowMs - statusMs > maxAgeMs;
+    const statusMs = latestWithStatus.createdAt !== undefined
+      ? parseStrictUtcMs(latestWithStatus.createdAt)
+      : nowMs;
+    const stale = statusMs === null || nowMs - statusMs > maxAgeMs;
     if (stale) {
       return {
         release: "block",
-        ordinaryMerge: nightlyStops === "merge" ? "block" : "allow",
+        ordinaryMerge: ordinaryMergeOnRed,
         watcher: "alert",
         recoveryState: "stale",
         testedSha: latestWithStatus.sha,
@@ -282,13 +332,12 @@ export function evaluateNightlyVerdict(input: NightlyVerdictInput): NightlyVerdi
   // Terminal red nightly on `latestWithStatus.sha`.
   const run = input.run;
   const testedSha = latestWithStatus.sha;
-  const ordinaryMerge: "allow" | "block" = nightlyStops === "merge" ? "block" : "allow";
 
   if (!run || run.testedSha !== testedSha) {
     reasons.push(`nightly red on ${testedSha.slice(0, 9)} with no matching run record`);
     return {
       release: "block",
-      ordinaryMerge,
+      ordinaryMerge: ordinaryMergeOnRed,
       watcher: "alert",
       recoveryState: "unrecovered",
       testedSha,
@@ -308,24 +357,36 @@ export function evaluateNightlyVerdict(input: NightlyVerdictInput): NightlyVerdi
 
   const matchedEntryIds: string[] = [];
   const unmatchedFailures: NightlyFailure[] = [];
+  const trustedOpenIssues = input.openIssues;
 
   for (const failure of run.rawFailures) {
+    if (failure.classification === "product") {
+      unmatchedFailures.push(failure);
+      reasons.push(`product failure cannot be quarantined: ${failure.job}/${failure.check} (${failure.engine}/${failure.caseName})`);
+      continue;
+    }
+    if (!validation.ok || !trustedOpenIssues) {
+      unmatchedFailures.push(failure);
+      continue;
+    }
     const candidate = (validation.policy?.entries ?? []).find(
       (entry) =>
+        entry.job === failure.job &&
         entry.check === failure.check &&
         entry.engine === failure.engine &&
+        entry.caseName === failure.caseName &&
         entry.stage === failure.stage &&
-        failure.signature.includes(entry.signature),
+        entry.signature === failure.signature,
     );
     if (!candidate) {
       unmatchedFailures.push(failure);
-      reasons.push(`unlisted failure: ${failure.check} (${failure.engine}/${failure.stage}): ${failure.signature}`);
+      reasons.push(`unlisted failure: ${failure.job}/${failure.check} (${failure.engine}/${failure.caseName}/${failure.stage}): ${failure.signature}`);
       continue;
     }
-    const status = isActiveEntry(candidate, nowMs, input.openIssues);
+    const status = isActiveEntry(candidate, nowMs, trustedOpenIssues);
     if (!status.active) {
       unmatchedFailures.push(failure);
-      reasons.push(`inactive quarantine for ${failure.check} (${failure.engine}): ${status.reason}`);
+      reasons.push(`inactive quarantine for ${failure.check} (${failure.engine}/${failure.caseName}): ${status.reason}`);
       continue;
     }
     if (!matchedEntryIds.includes(candidate.id)) matchedEntryIds.push(candidate.id);
@@ -333,30 +394,38 @@ export function evaluateNightlyVerdict(input: NightlyVerdictInput): NightlyVerdi
 
   const allFailuresQuarantined =
     validation.ok &&
+    Boolean(!hasEntries || trustedOpenIssues) &&
     missingUnits.length === 0 &&
     run.rawFailures.length > 0 &&
     unmatchedFailures.length === 0;
 
-  // Verify passing replacement evidence on the SAME SHA before allowing a release.
+  // Verify passing replacement evidence on the SAME SHA, SAME runId, strictly
+  // newer attempt, covering EVERY exact failed (job, check, engine, caseName).
   let recovered = false;
   if (allFailuresQuarantined && run.rerunEvidence) {
     const rerun = run.rerunEvidence;
-    const passed = new Set(rerun.passedUnits);
-    const failedChecks = [...new Set(run.rawFailures.map((f) => f.check))];
+    const passedKeys = new Set(rerun.passedCases.map(identityKey));
     const sameSha = rerun.sha === testedSha;
-    const allFailedChecksReranGreen = failedChecks.every((check) => passed.has(check));
+    const sameRun = rerun.runId === run.runId;
+    const newerAttempt = Number.isInteger(rerun.attempt) && rerun.attempt > run.attempt;
+    const missingPassed = run.rawFailures.filter((f) => !passedKeys.has(identityKey(f)));
+
     if (!sameSha) {
       reasons.push(`stale rerun evidence: rerun SHA ${rerun.sha.slice(0, 9)} != tested SHA ${testedSha.slice(0, 9)}`);
+    } else if (!sameRun) {
+      reasons.push(`mismatched rerun runId: ${rerun.runId} != ${run.runId}`);
+    } else if (!newerAttempt) {
+      reasons.push(`rerun attempt ${rerun.attempt} is not newer than failed attempt ${run.attempt}`);
     } else if (!rerun.unaffectedJobsGreen) {
       reasons.push("unaffected nightly jobs are not all green");
-    } else if (!allFailedChecksReranGreen) {
-      const stillMissing = failedChecks.filter((check) => !passed.has(check));
-      reasons.push(`rerun missing passing evidence for: ${stillMissing.join(", ")}`);
+    } else if (missingPassed.length > 0) {
+      const names = missingPassed.map((f) => `${f.job}/${f.check}/${f.engine}/${f.caseName}`);
+      reasons.push(`rerun missing passing evidence for: ${names.join(", ")}`);
     } else {
       recovered = true;
     }
   } else if (allFailuresQuarantined) {
-    reasons.push("quarantined failure still requires verified passing rerun evidence on the same SHA before release");
+    reasons.push("quarantined failure still requires verified passing rerun evidence on the same run and SHA before release");
   }
 
   const watcher: "clear" | "assigned" | "alert" = allFailuresQuarantined ? "assigned" : "alert";
@@ -369,7 +438,7 @@ export function evaluateNightlyVerdict(input: NightlyVerdictInput): NightlyVerdi
 
   return {
     release,
-    ordinaryMerge,
+    ordinaryMerge: ordinaryMergeOnRed,
     watcher,
     recoveryState,
     testedSha,
