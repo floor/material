@@ -58,6 +58,14 @@ References (read 2026-12-22):
 - **Viewport (`$of: viewport`)**: emits `@media (width >= <width>)`. Accepts both the five M3 names and the legacy `xs`/`sm`/`md`/`lg`/`xl` viewport aliases. Use only where there is no layout container root.
 - Container queries accept only the five M3 size classes (`compact`, `medium`, `expanded`, `large`, `extra-large`); passing `xs`/`sm`/`md`/`lg`/`xl` or `$of: container` is a compile-time `@error`.
 
+## Responsive visibility classes
+
+Load `material/styles/breakpoints` to use `.mtrl-{hide|show}-{medium|expanded|large|extra-large}-{up|down}`. Each `up` class starts at its breakpoint. Each `down` class applies strictly below it, so `.mtrl-show-medium-down` shows content only at compact widths. The show classes switch between `block` and `none`. The hide classes apply `none` only within their range.
+
+Use `.mtrl-pane-hide-{medium|expanded|large|extra-large}-{up|down}` inside a scaffold pane to query the closest pane by name. Both directions leave the element's display alone outside a pane.
+
+If you configure a profile such as `expanded: 900px`, replace the previous utility build with the rebuilt sheets. Loading both profiles leaves competing rules. The `sm`–`xl` viewport aliases in the existing utilities read the same profile.
+
 ## Named scaffold containers
 
 The scaffold stylesheet (`material/styles/scaffold`) establishes three named `inline-size` containers with the same names at every depth (including nested scaffolds):

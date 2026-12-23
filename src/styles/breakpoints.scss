@@ -12,9 +12,14 @@
 // - https://m3.material.io/foundations/layout/breakpoints/medium
 // - https://m3.material.io/foundations/layout/breakpoints/expanded
 // - https://m3.material.io/foundations/layout/breakpoints/large-extra-large
+@use "abstract/breakpoint-visibility";
 @use "abstract/mixins" as m;
 
 :root,
 :host {
   @include m.breakpoint-values;
 }
+
+$-boundaries: medium, expanded, large, extra-large;
+@include breakpoint-visibility.classes($-boundaries);
+@include breakpoint-visibility.classes($-boundaries, $pane: true);
