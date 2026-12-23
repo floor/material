@@ -7,25 +7,120 @@ References (read 2026-12-22):
 - [Material 3 breakpoints: compact](https://m3.material.io/foundations/layout/breakpoints/compact), [medium](https://m3.material.io/foundations/layout/breakpoints/medium), [expanded](https://m3.material.io/foundations/layout/breakpoints/expanded), [large and extra-large](https://m3.material.io/foundations/layout/breakpoints/large-extra-large)
 - [Material 3 scaffold panes](https://m3.material.io/foundations/layout/scaffold/panes)
 
-## Sass layout values
+## Quick start (no Sass required)
 
-`material/src/styles/abstract/variables` exposes the M3 layout measurements as `!default` Sass variables and lookup functions (used by `_scaffold.scss` and available to Sass consumers):
+Start with a working two-pane screen using the opt-in prebuilt CSS (`material/styles/base` plus `material/styles/scaffold` — even `material/styles` omits the scaffold), two real DOM nodes, and a host with a definite height such as `100dvh`:
 
-| Symbol | Values | M3 source (read 2026-12-22) |
+```ts
+import "material/styles/base";
+import "material/styles/scaffold";
+import { createScaffold } from "material/components/scaffold";
+
+const host = document.getElementById("app")!;
+host.style.height = "100dvh";
+
+const list = document.createElement("div");
+list.textContent = "Messages";
+const detail = document.createElement("article");
+detail.textContent = "Select a message";
+
+const scaffold = createScaffold({
+  layout: "list-detail",
+  panes: { list, detail },
+});
+host.append(scaffold.element);
+
+// On unmount:
+// scaffold.destroy();
+```
+
+### Custom element (`<m-scaffold>`)
+
+The default element registry and default CSS bundle skip `<m-scaffold>`. Load `material/elements/css/scaffold` and call `defineScaffold()` from `material/components/scaffold/element`, then pass direct children with matching `slot` names:
+
+```ts
+import "material/styles/base";
+import "material/elements/css/scaffold";
+import { defineScaffold } from "material/components/scaffold/element";
+
+defineScaffold();
+```
+
+```html
+<div style="height: 100dvh">
+  <m-scaffold layout="list-detail">
+    <div slot="list">Messages</div>
+    <article slot="detail">Select a message</article>
+  </m-scaffold>
+</div>
+```
+
+For direct HTML server rendering before framework SSR, import `material/components/scaffold/server`:
+- `renderScaffold(attrs, children, options)` emits the complete `<m-scaffold>` host with its declarative shadow root and page rules.
+- `scaffoldRoot(attrs, options)` and `scaffoldTemplate(attrs, options)` emit only the inner shadow root or `<template shadowrootmode="open">` when you render the host tag yourself.
+- On the client, call `defineScaffold()` (after importing `material/elements/css/scaffold`) to upgrade the server-rendered root in place.
+
+## Layouts as data
+
+`material/components/scaffold` exports `defineLayout`, `serializeLayout`, and the five frozen preset definitions alongside the kebab-case string names:
+
+| Preset export | Kebab attribute name | Panes |
 | --- | --- | --- |
-| `$layout-margins` / `layout-margin($size)` | `compact`: `16px`, `medium` / `expanded` / `large` / `extra-large`: `24px` | [Breakpoints: compact](https://m3.material.io/foundations/layout/breakpoints/compact), [medium](https://m3.material.io/foundations/layout/breakpoints/medium), [expanded](https://m3.material.io/foundations/layout/breakpoints/expanded), [large & extra-large](https://m3.material.io/foundations/layout/breakpoints/large-extra-large) |
-| `$pane-spacer` | `24px` | [Breakpoints: medium](https://m3.material.io/foundations/layout/breakpoints/medium), [expanded](https://m3.material.io/foundations/layout/breakpoints/expanded), [large & extra-large](https://m3.material.io/foundations/layout/breakpoints/large-extra-large) |
-| `$pane-fixed-widths` / `pane-fixed-width($size)` | `expanded`: `360px`, `large` / `extra-large`: `412px` | [Breakpoints: expanded](https://m3.material.io/foundations/layout/breakpoints/expanded), [large & extra-large](https://m3.material.io/foundations/layout/breakpoints/large-extra-large) |
+| `listDetail` | `"list-detail"` | `list`, `detail` |
+| `supportingPane` | `"supporting-pane"` | `main`, `supporting` |
+| `splitPane` | `"split-pane"` | `primary`, `secondary` |
+| `feed` | `"feed"` | `feed` |
+| `singlePane` | `"single-pane"` | `main` |
 
-## Reading measure
+- `createScaffold({ layout })`, `<m-scaffold>`, `renderScaffold`, and the React/Vue/Solid/Svelte wrappers accept either a kebab-case preset name (pass `"list-detail"` straight to the scaffold) or a `LayoutDefinition` value.
+- The `<m-scaffold layout="...">` HTML attribute accepts kebab-case preset names and the normalised JSON returned by `serializeLayout(def)` for custom layouts. Serialising a preset returns its kebab-case name.
+- `defineLayout(input)` accepts exported preset objects or a validated [custom fixed-and-flexible pair](#custom-two-pane-layouts) without coercion.
 
-Load `material/styles/breakpoints` and add `class="mtrl-measure"` to a prose block. The utility caps its inline size at 60ch and lets it shrink to the available space. Override the cap in CSS with `--mtrl-measure`, or use `@include m.measure(50ch)` in Sass for a different fallback.
+## What the scaffold owns and leaves alone
 
-The Material guideline of around 40–60 characters per line is approximate. The `ch` unit scales with the font. [Material 3 Breakpoints](https://m3.material.io/foundations/layout/breakpoints/overview)
+**What the scaffold owns:**
+- The grid of regions (`top`, `bottom`, `leading`, `trailing`, `top-rail`, `bottom-rail`) and pane-scoped bars (`paneBars` / `setPaneBar`).
+- How many panes show (1 to 3) and which pane is visible when fewer fit.
+- Focus movement when a visible pane hides.
+- The opt-in drag handle (`resizable`), snap anchors, and resize modes (the library stores nothing).
+- Safe-area insets (`safeAreas`) and publishing the ruler custom properties below.
 
-## Breakpoint mixin (`m.breakpoint`)
+**What the scaffold leaves alone:**
+- Content adaptation inside each pane: use `m.breakpoint()` / `@container` against the pane container.
+- Navigation components: bars and rails sit in regions as children; only the opt-in `material/components/scaffold/navigation` subpath (`createAdaptiveNavigation`) imports them.
+- Drawers and overlays: the scaffold has no drawer region; a modal navigation rail or sheet floats over the frame.
+- Application state and persistence: the app owns routing history and any persisted pane width.
 
-`@mixin m.breakpoint($class, $of: pane)` in `material/src/styles/abstract/mixins` reads `$breakpoints` from `abstract/_variables.scss` and wraps `@content` in a width query (distinct from `v.breakpoint()` value lookup and the legacy viewport-only `m.breakpoint-up`/`m.breakpoint-down` mixins):
+### Migrating an existing shell
+
+To move an existing app shell (header, map, timeline, player, and optional side panel) into a scaffold:
+- Place the header in `top`, the map in `main`, the timeline in `bottom-rail`, and the player in `bottom`.
+- Use `supporting-pane` for an in-flow side panel (`supporting`); keep a modal drawer outside the scaffold as an overlay.
+- `show()` and `dismiss()` switch the active pane at narrow widths when only one pane fits, so `dismiss()` does **not** remove a side panel when both panes fit side by side.
+- Leave `navigation` off on a shell like this: `navigation="auto"` expects both the `leading` rail and `bottom` bar to be supplied, and `createAdaptiveNavigation` takes over those regions.
+
+## Breakpoints and `m.breakpoint()`
+
+The five Material 3 window size classes (`$breakpoints` in `material/src/styles/abstract/variables`) are:
+
+| Size class | Minimum width | Range |
+| --- | --- | --- |
+| `compact` | `0px` | `< 600px` |
+| `medium` | `600px` | `600px`–`839px` (`600px` and up) |
+| `expanded` | `840px` | `840px`–`1199px` |
+| `large` | `1200px` | `1200px`–`1599px` |
+| `extra-large` | `1600px` | `1600px` and up |
+
+`@mixin m.breakpoint($class, $of: pane)` in `material/src/styles/abstract/mixins` reads `$breakpoints` and wraps `@content` in a width query (distinct from `v.breakpoint()` value lookup and the legacy viewport-only `m.breakpoint-up`/`m.breakpoint-down` mixins). Plain CSS consumers can write the `@container` rule directly without Sass:
+
+```css
+/* Plain CSS equivalent of @include m.breakpoint(medium) inside a scaffold pane */
+@container mtrl-scaffold-pane (width >= 600px) {
+  .card-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+```
 
 ```scss
 @use 'material/src/styles/abstract/mixins' as m;
@@ -66,13 +161,31 @@ The Material guideline of around 40–60 characters per line is approximate. The
 
 ## Responsive visibility classes
 
-Load `material/styles/breakpoints` to use `.mtrl-{hide|show}-{medium|expanded|large|extra-large}-{up|down}`. Each `up` class starts at its breakpoint. Each `down` class applies strictly below it, so `.mtrl-show-medium-down` shows content only at compact widths. The show classes switch between `block` and `none`. The hide classes apply `none` only within their range.
+Load `material/styles/breakpoints` to use `.mtrl-{hide|show}-{medium|expanded|large|extra-large}-{up|down}`. Each `up` class starts at its breakpoint (`medium` means `600px` and up). Each `down` class applies strictly below it, so `.mtrl-show-medium-down` shows content only at compact widths (`< 600px`). The show classes switch between `block` and `none`. The hide classes apply `none` only within their range.
 
 Use `.mtrl-pane-hide-{medium|expanded|large|extra-large}-{up|down}` inside a scaffold pane to query the closest pane by name. Both directions leave the element's display alone outside a pane.
 
+The legacy `sm`–`xl` responsive utilities (`material/styles/utilities`) follow the **viewport**, even inside narrow scaffold panes.
+
 If you configure a profile such as `expanded: 900px`, replace the previous utility build with the rebuilt sheets. Loading both profiles leaves competing rules. The `sm`–`xl` viewport aliases in the existing utilities read the same profile.
 
-## Named scaffold containers
+## Reading measure
+
+Load `material/styles/breakpoints` and add `class="mtrl-measure"` to a prose block. The utility caps its inline size at 60ch and lets it shrink to the available space. Override the cap in CSS with `--mtrl-measure`, or use `@include m.measure(50ch)` in Sass for a different fallback.
+
+The Material guideline of around 40–60 characters per line is approximate. The `ch` unit scales with the font. [Material 3 Breakpoints](https://m3.material.io/foundations/layout/breakpoints/overview)
+
+## Sass layout values
+
+`material/src/styles/abstract/variables` exposes the M3 layout measurements as `!default` Sass variables and lookup functions (used by `_scaffold.scss` and available to Sass consumers):
+
+| Symbol | Values | M3 source (read 2026-12-22) |
+| --- | --- | --- |
+| `$layout-margins` / `layout-margin($size)` | `compact`: `16px`, `medium` / `expanded` / `large` / `extra-large`: `24px` | [Breakpoints: compact](https://m3.material.io/foundations/layout/breakpoints/compact), [medium](https://m3.material.io/foundations/layout/breakpoints/medium), [expanded](https://m3.material.io/foundations/layout/breakpoints/expanded), [large & extra-large](https://m3.material.io/foundations/layout/breakpoints/large-extra-large) |
+| `$pane-spacer` | `24px` | [Breakpoints: medium](https://m3.material.io/foundations/layout/breakpoints/medium), [expanded](https://m3.material.io/foundations/layout/breakpoints/expanded), [large & extra-large](https://m3.material.io/foundations/layout/breakpoints/large-extra-large) |
+| `$pane-fixed-widths` / `pane-fixed-width($size)` | `expanded`: `360px`, `large` / `extra-large`: `412px` | [Breakpoints: expanded](https://m3.material.io/foundations/layout/breakpoints/expanded), [large & extra-large](https://m3.material.io/foundations/layout/breakpoints/large-extra-large) |
+
+## Named scaffold containers and nesting
 
 The scaffold stylesheet (`material/styles/scaffold`) establishes three named `inline-size` containers with the same names at every depth (including nested scaffolds):
 
@@ -86,21 +199,13 @@ Because the names stay identical at every depth, `@container mtrl-scaffold-pane 
 
 **Enclosing frame contract:** When an app supplies its own enclosing frame and sets `--mtrl-scaffold-frame-container-type: normal` on the scaffold, that enclosing element must be an `inline-size` container named `mtrl-scaffold-frame` (`m-scaffold-frame` under `$prefix: 'm'`), because both the stock stylesheet and generated `paneWidthRules` eligibility queries target that container name.
 
-## Layouts as data
-
-`material/components/scaffold` exports `defineLayout`, `serializeLayout`, and the five frozen preset definitions alongside the kebab-case string names:
-
-| Preset export | Kebab attribute name | Panes |
-| --- | --- | --- |
-| `listDetail` | `"list-detail"` | `list`, `detail` |
-| `supportingPane` | `"supporting-pane"` | `main`, `supporting` |
-| `splitPane` | `"split-pane"` | `primary`, `secondary` |
-| `feed` | `"feed"` | `feed` |
-| `singlePane` | `"single-pane"` | `main` |
-
-- `createScaffold({ layout })`, `<m-scaffold>`, `renderScaffold`, and the React/Vue/Solid/Svelte wrappers accept either a kebab-case preset name or a `LayoutDefinition` value.
-- The `<m-scaffold layout="...">` HTML attribute accepts kebab-case preset names and the normalised JSON returned by `serializeLayout(def)` for custom layouts. Serialising a preset returns its kebab-case name.
-- `defineLayout(input)` validates definitions without coercion. It accepts the five presets and [custom fixed-and-flexible pairs](#custom-two-pane-layouts).
+**Nesting contract:** One level of nesting (a scaffold inside a pane of another scaffold) is supported:
+- The outer scaffold applies the outer margins. If it opts into `safeAreas`, it applies the insets and passes zero insets to its panes. An inner scaffold can opt into insets when the outer scaffold leaves them available, or override inherited insets via `--mtrl-scaffold-safe-area-*` on the inner scaffold or a wrapper between them.
+- Make the inner scaffold the pane's only child at `block-size: 100%` so the outer pane does not scroll and the inner panes scroll instead.
+- Keep primary navigation (rail or bar) in the outermost scaffold, and use tabs in a pane bar for secondary navigation inside an inner scaffold.
+- Place one snackbar outside any scaffold, and place a FAB in a rail region of the scaffold whose content it acts on.
+- Give each resizable scaffold its own `handleLabel`.
+- Listen on the scaffold element itself: event delegation across a shadow boundary is not supported, and the React, Vue, Solid, and Svelte scaffold adapters ignore events from nested elements.
 
 ## Public ruler custom properties
 
@@ -129,27 +234,16 @@ The scaffold publishes its layout rulers as CSS custom properties on its frame, 
 
 Use the same [content ruler](https://m3.material.io/foundations/layout/grids-spacing/grids) in adjacent panes to align content below equally tall bars. The scaffold sets the step from the frame’s column count so panes of different widths share the same offsets. For example, set `padding-block-start: var(--mtrl-scaffold-content-2)` on both content wrappers to start one step down.
 
-## What the scaffold owns and leaves alone
-
-**What the scaffold owns:**
-- The grid of regions (`top`, `bottom`, `leading`, `trailing`, `top-rail`, `bottom-rail`) and pane-scoped bars (`paneBars` / `setPaneBar`).
-- How many panes show (1 to 3) and which pane is visible when fewer fit.
-- Focus movement when a visible pane hides.
-- The opt-in drag handle (`resizable`), snap anchors, and resize modes (the library stores nothing).
-- Safe-area insets (`safeAreas`) and publishing the ruler custom properties above.
-
-**What the scaffold leaves alone:**
-- Content adaptation inside each pane: use `m.breakpoint()` / `@container` against the pane container.
-- Navigation components: bars and rails sit in regions as children; only the opt-in `createAdaptiveNavigation` subpath imports them.
-- Drawers and overlays: the scaffold has no drawer region; a modal navigation rail or sheet floats over the frame.
-- Application state and persistence: the app owns routing history and any persisted pane width.
-
 ## Custom two-pane layouts
 
-Use `defineLayout()` with two panes in reading order, one fixed and one flexible. The fixed pane accepts a whole CSS pixel width or `"fixed"`, which uses 360px below the large frame breakpoint and 412px from large onward. Pane names become slots and are inferred for the factory's `panes`, `pane`, and `show()` API.
+Use `defineLayout()` with two panes in reading order, one fixed and one flexible. The fixed pane accepts a whole CSS pixel width (`1`–`10000`) or `"fixed"`, which uses 360px below the large frame breakpoint and 412px from large onward. Pane names become slots and are inferred for the factory's `panes`, `pane`, and `show()` API.
+
+**Custom pane name rules:** each pane `name` must match `/^[a-z][a-z0-9-]*$/`, be unique within `panes`, and not use any reserved slot name (`top`, `bottom`, `leading`, `trailing`, `top-rail`, `bottom-rail`, `extra`).
+
+**3.22 mapping:** if you configured widths or thresholds per scaffold in 3.22, map `fixedPaneWidth` → the fixed pane's `width`, and `twoPaneMinWidth` → `shows.two`.
 
 ```ts
-import { createScaffold, defineLayout } from "material/components/scaffold"
+import { createScaffold, defineLayout } from "material/components/scaffold";
 
 const layout = defineLayout({
   panes: [
@@ -158,25 +252,55 @@ const layout = defineLayout({
   ],
   home: "inbox",
   shows: { two: "medium" },
-})
+});
 
-const scaffold = createScaffold({ layout, panes: { inbox, message }, resizable: true })
-scaffold.show("message")
+const scaffold = createScaffold({ layout, panes: { inbox, message }, resizable: true });
+scaffold.show("message");
 ```
 
-`shows.two` sets the minimum frame width. Both panes appear side by side once the pane area can also fit the fixed width, a 24px gap and 320px for the flexible pane. With `navigation="auto"`, a medium frame switches to the bottom bar once it meets the frame minimum and the same fit plus 48px for the standard margins.
+With `<m-scaffold>`, pass the definition to the `layout` property or attribute (`serializeLayout(layout)`) and slot direct children by pane name:
+
+```html
+<m-scaffold id="mail">
+  <div slot="inbox">Inbox</div>
+  <article slot="message">Message</article>
+</m-scaffold>
+```
+
+### Frame eligibility, available area, and router state
+
+Two-pane visibility requires **both** the frame minimum (`shows.two`) **and** enough available pane-area width to fit `fixed width + 24px gap + 320px flexible pane` (plus `48px` for standard margins on the frame). For the 248px example above:
+- Both `639px` and `640px` are `medium`, yet at `639px` only the selected pane (`message`) shows, and at `640px` both fit (`48 + 248 + 24 + 320 = 640`).
+- Crossing that threshold fires `panechange` with updated `visible` panes even though the selected `pane` stayed the same.
+- **Router integration:** do not push a browser history entry on every `panechange` — resize-driven visibility changes would add false history entries. React only to user selection changes, and restore a route silently with `scaffold.setPane(name)` (or setting `el.pane = name` on `<m-scaffold>`).
+
+With `navigation="auto"`, a medium frame switches to the bottom bar once it meets the frame minimum and the same fit plus 48px for the standard margins.
 
 When only one pane fits beside the navigation, `home` is selected by default and `dismiss()` selects it again. A pane with `adapt: "reflow"` stays visible below or above the selected pane according to reading order. `adapt: "hide"` hides that pane when it is unselected. Omitted `adapt` follows the scaffold's `reflow` option. The selected pane always renders. Use `<pane>-top` and `<pane>-bottom` for each pane's bars.
 
 The element's `layout` property, the scaffold adapters and `renderScaffold({ layout }, children)` accept the same definition. Use `serializeLayout(layout)` when authoring the attribute yourself. Changing the definition preserves a selection that still exists and otherwise selects the new `home`. Matching pane slots keep their cells, so changing a label or `home` can preserve focus and scroll.
 
-In TypeScript, use `ScaffoldElement<typeof layout.home>` from `material/components/scaffold/element` for an element that uses a custom definition. Its `visible` panes, ruler keys and `show()` arguments follow the definition. The default `ScaffoldElement` accepts preset names and preset definitions, and reading its `layout` returns the preset name.
+## Framework adapters
 
-React and Solid infer custom pane names from `layout={layout}` in JSX. When extracting props with an adapter's `ComponentProps` helper, specialize the component first so the props retain the custom pane names. Use the same specialization for Vue's `h()` and Svelte's `mount()`.
+Import the opt-in scaffold adapter from its framework subpath:
 
-| Adapter | TypeScript usage with the custom `layout` above |
+| Framework | Subpath | Export | Event props |
+| --- | --- | --- | --- |
+| React | `material/react/scaffold` | `Scaffold` | `onPanechange`, `onPanerequest`, `onPaneresize`, `onSizechange` |
+| Vue | `material/vue/scaffold` | `MScaffold` | `@panechange`, `@panerequest`, `@paneresize`, `@sizechange` |
+| Solid | `material/solid/scaffold` | `Scaffold` | `onPanechange`, `onPanerequest`, `onPaneresize`, `onSizechange` |
+| Svelte | `material/svelte/scaffold` | `Scaffold` | `onpanechange`, `onpanerequest`, `onpaneresize`, `onsizechange` |
+
+**Framework SSR requirement:** import `material/components/scaffold/server` once on the server before rendering any framework scaffold adapter; otherwise server rendering throws `"Import material/components/scaffold/server to render Scaffold."`
+
+**TypeScript and refs:**
+- Use `ScaffoldElement<typeof layout.home>` from `material/components/scaffold/element` for an element or React ref used with a preset definition (`layout={listDetail}`) or custom `defineLayout(...)`. A bare `useRef<ScaffoldElement>(null)` fails with `layout={listDetail}` because `ScaffoldElement`'s pane type parameter is invariant — type it as `useRef<ScaffoldElement<typeof listDetail.home>>(null)` (or `useRef<ScaffoldElement<typeof layout.home>>(null)`).
+- The default `ScaffoldElement` accepts preset names and preset definitions, and reading its `layout` returns the preset name.
+- React and Solid infer custom pane names from `layout={layout}` in JSX. When extracting props with an adapter's `ComponentProps` helper, specialize the component first so the props retain the custom pane names. Use the same specialization for Vue's `h()` and Svelte's `mount()`.
+
+| Adapter | TypeScript usage with a custom `layout` |
 | --- | --- |
-| React | `React.ComponentProps<typeof Scaffold<typeof layout.home>>` |
+| React | `React.ComponentProps<typeof Scaffold<typeof layout.home>>`, `useRef<ScaffoldElement<typeof layout.home>>(null)` |
 | Solid | `ComponentProps<typeof Scaffold<typeof layout.home>>` from `solid-js` |
 | Vue | `h(MScaffold<typeof layout.home>, { layout })` |
 | Svelte | `mount(Scaffold<typeof layout.home>, { target, props: { layout } })` |
