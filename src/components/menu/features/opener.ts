@@ -1,6 +1,7 @@
 // src/components/menu/features/opener.ts
 
 import { createMenuTasks } from "./tasks";
+import { bindContextOpener } from "./context-opener";
 import {
   MenuConfig,
   MenuFeatureHost,
@@ -36,6 +37,7 @@ const withOpener =
   // type a union of enhanced and not, which collapsed to C and erased this
   // feature from the pipeline type. The host type requires the element.
   const tasks = createMenuTasks();
+  let disposeContext: (() => void) | undefined;
 
   // The keyboard feature already tracks Tab navigation for its handlers; the
   // same key press decides whether focus returns to the opener.
@@ -198,11 +200,15 @@ const withOpener =
     // When manualOpen is true, the opener is only used for positioning —
     // the consumer calls open()/close() themselves.
     if (!config.manualOpen) {
-      // Add click handler
-      openerElement.addEventListener("click", handleOpenerClick);
-
-      // Add keyboard handlers
-      openerElement.addEventListener("keydown", handleOpenerKeydown);
+      disposeContext?.();
+      if (config.contextMenu) {
+        disposeContext = bindContextOpener(openerElement, (x, y, event) => component.menu?.openAt(x, y, event),
+          () => !tasks.destroyed && state.openerElement === openerElement && openerElement.isConnected &&
+            !openerElement.closest(":disabled,[inert],[hidden],[aria-disabled=true],dialog:not([open])"));
+      } else {
+        openerElement.addEventListener("click", handleOpenerClick);
+        openerElement.addEventListener("keydown", handleOpenerKeydown);
+      }
 
       // Add blur/focusout handler to close menu when opener loses focus
       openerElement.addEventListener("blur", handleOpenerBlur);
@@ -235,7 +241,7 @@ const withOpener =
     if (syncLiveState && component.menu?.isOpen()) {
       openerElement.setAttribute("aria-expanded", "true");
       setOpenerActive(true);
-      component.position?.positionMenu(openerElement);
+      component.menu.reposition();
     }
   };
 
@@ -441,6 +447,8 @@ const withOpener =
    */
   const cleanup = (): void => {
     tasks.cancelAll();
+    disposeContext?.();
+    disposeContext = undefined;
     if (state.openerElement) {
       if (!config.manualOpen) {
         state.openerElement.removeEventListener("click", handleOpenerClick);
@@ -512,7 +520,7 @@ const withOpener =
     }
   });
 
-  component.on("close", (event: { restoreFocus?: boolean }) => {
+  component.on("close", (event: { restoreFocus?: boolean; focusTarget?: HTMLElement }) => {
     if (state.openerElement && !config.listbox) {
       // Always update ARIA attributes
       state.openerElement.setAttribute("aria-expanded", "false");
@@ -520,7 +528,8 @@ const withOpener =
 
       // Handle focus restoration when requested
       if (event.restoreFocus && !isTabNavigationActive()) {
-        restoreFocusToOpener();
+        if (event.focusTarget?.isConnected && event.focusTarget !== state.openerElement) event.focusTarget.focus({ preventScroll: true });
+        else restoreFocusToOpener();
       }
     }
   });
