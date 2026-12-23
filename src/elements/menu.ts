@@ -53,6 +53,7 @@ import {
 export type MenuElementComponent = MenuComponent & {
   /** Opens the menu. */
   show: () => void;
+  showAt: (x: number, y: number) => void;
   /** Closes the menu. */
   hide: () => void;
 };
@@ -98,7 +99,9 @@ export const declaredMenuItems = (parent: Element, tag: string): MenuContent[] =
       id: child.getAttribute("value") ?? text,
       text,
       icon: child.getAttribute("icon") ?? undefined,
+      iconDirectional: child.hasAttribute("icon-directional"),
       trailingIcon: child.getAttribute("trailing-icon") ?? undefined,
+      trailingIconDirectional: child.hasAttribute("trailing-icon-directional"),
       shortcut: child.getAttribute("shortcut") ?? undefined,
       supportingText: child.getAttribute("supporting-text") ?? undefined,
       disabled: child.hasAttribute("disabled"),
@@ -226,6 +229,10 @@ const create = (config: MenuElementConfig): MenuElementComponent => {
         mount();
       } else menu.open();
     },
+    showAt: (x: number, y: number): void => {
+      findPending(menu);
+      menu.openAt(x, y);
+    },
     // Submenus sit beside the main surface in the same shadow root.
     hide: (): void => void menu.close(undefined, host.shadowRoot?.activeElement != null),
     toggle: (event?: Event): MenuComponent => {
@@ -275,6 +282,7 @@ const menuSpec = {
       update: (c, v) => void c.setPosition((v ?? "bottom-start") as MenuPosition),
     },
     offset: { type: "number", config: "offset" },
+    "context-menu": { type: "boolean", config: "contextMenu" },
     variant: { type: "string", config: "variant" },
     color: { type: "string", config: "color" },
     "no-close-on-select": { type: "boolean", config: "noCloseOnSelect" },
@@ -325,7 +333,7 @@ const menuSpec = {
       config: "openerIconButton",
     },
   },
-  methods: ["show", "hide", "toggle"] as const,
+  methods: ["show", "showAt", "hide", "toggle"] as const,
   events: {
     open: { detail: () => ({}), state: true },
     close: { detail: () => ({}), state: true },
@@ -383,8 +391,10 @@ export const menuItemDeclaration = {
     label: { type: "string" },
     /** Markup (HTML). Not sanitized by default: see Markup and sanitizing. */
     icon: { type: "string" },
+    "icon-directional": { type: "boolean" },
     /** Markup (HTML). Not sanitized by default: see Markup and sanitizing. */
     "trailing-icon": { type: "string" },
+    "trailing-icon-directional": { type: "boolean" },
     shortcut: { type: "string" },
     "supporting-text": { type: "string" },
     disabled: { type: "boolean" },

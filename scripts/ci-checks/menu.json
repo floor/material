@@ -1,6 +1,7 @@
 {
   "checks": [
     "menu-container-space:check",
+    "menu-context:check",
     "menu-deferred:check",
     "menu-dense-padding:check",
     "menu-density-pointer:check",

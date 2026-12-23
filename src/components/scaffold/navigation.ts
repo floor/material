@@ -32,6 +32,7 @@ import createNavigationRail from "../navigation-rail";
 import type { NavigationRailComponent, NavigationRailSelectEvent } from "../navigation-rail/types";
 import { geometryOf } from "./controller";
 import { frameLayoutWidth } from "./pane-widths";
+import { onBreakpointProfileChange } from "./profile-events";
 import type { ScaffoldComponent, ScaffoldSize } from "./types";
 
 /** The active navigation presentation selected by the breakpoint rules. */
@@ -91,9 +92,12 @@ export interface AdaptiveNavigationComponent {
  * comparing the scaffold frame width against the static fit threshold.
  */
 const isMediumTwoPane = (root: HTMLElement): boolean => {
-  const threshold = geometryOf(root)?.navigationCutoff ?? Infinity;
-  if (threshold >= 840) return false;
-  if (threshold <= 600) return true;
+  const geometry = geometryOf(root);
+  const threshold = geometry?.navigationCutoff ?? Infinity;
+  const profile = geometry?.breakpoints;
+  if (!profile) return false;
+  if (threshold >= profile.expanded) return false;
+  if (threshold <= profile.medium) return true;
   return frameLayoutWidth(root) >= threshold;
 };
 
@@ -177,6 +181,7 @@ export function createAdaptiveNavigation<Name extends string>(
   scaffold.element.addEventListener("focusin", onFocusIn);
   scaffold.element.addEventListener("focusout", onFocusOut);
   scaffold.element.ownerDocument.addEventListener("pointerdown", onPointerDown, true);
+  const stopProfile = onBreakpointProfileChange(scaffold.element, () => sync(scaffold.getSize(), true));
 
   if (config.onSelect) emitter.on("select", config.onSelect as never);
   if (config.onModeChange) emitter.on("modechange", config.onModeChange as never);
@@ -315,6 +320,7 @@ export function createAdaptiveNavigation<Name extends string>(
       scaffold.element.removeEventListener("focusin", onFocusIn);
       scaffold.element.removeEventListener("focusout", onFocusOut);
       scaffold.element.ownerDocument.removeEventListener("pointerdown", onPointerDown, true);
+      stopProfile();
       lastFocused = null;
       if (bar) {
         scaffold.setRegion("bottom", null);

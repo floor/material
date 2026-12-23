@@ -9,6 +9,25 @@ import type { DisabledComponent } from "../../core/compose/features/disabled";
 import type { LifecycleComponent } from "../../core/compose/features/lifecycle";
 import { warnDev } from "../../core/utils/warn";
 
+const LTR_INPUT_TYPES = new Set(["email", "url", "tel"]);
+
+/**
+ * Resolves the native `dir` attribute for a text field's input or textarea.
+ * Explicit `"auto"`, `"ltr"`, and `"rtl"` win; `"inherit"` omits `dir`;
+ * omitted or unrecognized values fall back to `"ltr"` for email/url/tel
+ * (independently of `inputMode`) and `"auto"` otherwise.
+ */
+export const resolveInputDir = (
+  type?: string | null,
+  inputDir?: string | null,
+): "auto" | "ltr" | "rtl" | undefined => {
+  const override = typeof inputDir === "string" ? inputDir.trim().toLowerCase() : "";
+  if (override === "inherit") return undefined;
+  if (override === "auto" || override === "ltr" || override === "rtl") return override;
+  const normalizedType = typeof type === "string" ? type.trim().toLowerCase() : "";
+  return LTR_INPUT_TYPES.has(normalizedType) ? "ltr" : "auto";
+};
+
 /**
  * Default configuration for the TextField component
  */
@@ -42,7 +61,7 @@ export const createBaseConfig = (
     type AcceptedKey = keyof TextFieldConfig | keyof BaseComponentConfig | "multiline";
     type Words<S extends string> = S extends `${infer Word} ${infer Rest}` ? Word | Words<Rest> : S;
     const KEY_LIST =
-      "type variant density name label value placeholder required noAsterisk disabled readonly maxLength rows maxRows pattern suggestions filter autocomplete inputMode enterKeyHint leadingIcon trailingIcon trailingIconLabel onTrailingClick supportingText error prefixText suffixText class prefix componentName className parent id title tabIndex style data role ariaLabel ariaDescribedBy ariaLabelledBy ariaHidden multiline controlLabelOnly";
+      "type variant density name label value placeholder required noAsterisk disabled readonly maxLength rows maxRows pattern suggestions filter autocomplete inputMode enterKeyHint inputDir leadingIcon leadingIconDirectional trailingIcon trailingIconDirectional trailingIconLabel onTrailingClick supportingText error prefixText suffixText class prefix componentName className parent id title tabIndex style data role ariaLabel ariaDescribedBy ariaLabelledBy ariaHidden multiline controlLabelOnly";
     type ListedKey = Words<typeof KEY_LIST>;
     const _complete: Exclude<AcceptedKey, ListedKey> extends never ? true : never = true;
     const _sound: ListedKey extends AcceptedKey ? true : never = true;
@@ -51,7 +70,8 @@ export const createBaseConfig = (
       if (!CONFIG_KEYS.includes(key)) warnDev("text-field", `unknown config key "${key}"`);
     }
   }
-  return createComponentConfig(defaultConfig, config, "text-field") as TextFieldConfig;
+  const merged = createComponentConfig(defaultConfig, config, "text-field") as TextFieldConfig;
+  return { ...merged, inputDir: resolveInputDir(merged.type, merged.inputDir) };
 };
 
 /**
