@@ -7,6 +7,18 @@
 @use 'functions' as f;
 @use 'emit' as emit;
 
+/// Emit the Material spacing properties on the current selector.
+@mixin space-tokens() {
+  @each $step, $value in v.$space {
+    --#{base.$prefix}-space-#{$step}: #{$value};
+  }
+}
+
+/// Set a spacing property from a Material step, with its Sass value as fallback.
+@mixin spacing($property, $step) {
+  #{$property}: var(--#{base.$prefix}-space-#{$step}, #{v.space($step)});
+}
+
 // Common icons map
 $icons: (
   'chevron_right': 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"%3E%3Cpolyline points="9 18 15 12 9 6"%3E%3C/polyline%3E%3C/svg%3E',

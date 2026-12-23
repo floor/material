@@ -95,6 +95,12 @@ export const componentStyles: Record<
 // All shipped components have selective CSS entries.
 export const fullOnlyStyles: string[] = [];
 
+// Selective Sass entries with no component runtime or default stylesheet.
+export const standaloneStyles = {
+  space: "space",
+  spacing: "spacing",
+};
+
 // Optional factory profiles never enter the full sheet, layer order, or shadow
 // stylesheet family. Each is projected from its unchanged general stylesheet.
 export const optionalStyleProfiles = {
