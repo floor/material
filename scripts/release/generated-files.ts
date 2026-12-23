@@ -51,6 +51,10 @@ async function baselineInputs(cwd: string, baseText: string, targetText: string,
   const target = jsonObject(targetText, SASS_BASELINE_PATH);
   const source = jsonObject(sourceText, SASS_BASELINE_PATH);
   if (!base.payloads || !target.payloads || !source.payloads) return targetText;
+  const ordered = (previous: ReturnType<typeof jsonObject>, next: ReturnType<typeof jsonObject>) =>
+    Object.fromEntries([...new Set([...Object.keys(previous), ...Object.keys(next)])]
+      .filter(key => Object.hasOwn(next, key))
+      .map(key => [key, next[key]]));
   const measurements = new Set<string>([...BASELINE_MAPS, "contrastSplit"]);
   const fixture = (data: ReturnType<typeof jsonObject>) => {
     const fields = Object.fromEntries(Object.entries(data).filter(([key]) => !measurements.has(key)));
@@ -78,10 +82,10 @@ async function baselineInputs(cwd: string, baseText: string, targetText: string,
   merged.contrastSplit = target.contrastSplit ?? source.contrastSplit;
   if (merged.ssr) {
     const existing = (target.ssr ?? source.ssr) as ReturnType<typeof jsonObject>;
-    (merged.ssr as ReturnType<typeof jsonObject>).modes = existing.modes;
+    const definition = merged.ssr as ReturnType<typeof jsonObject>;
+    merged.ssr = ordered(existing, { ...definition, modes: existing.modes });
   }
-  const ordered = [...new Set([...Object.keys(target), ...Object.keys(merged)])];
-  return JSON.stringify(Object.fromEntries(ordered.filter(key => Object.hasOwn(merged, key)).map(key => [key, merged[key]])), null, 2) + "\n";
+  return JSON.stringify(ordered(target, merged), null, 2) + "\n";
 }
 
 const names = (output: string | undefined) => output?.split("\0").filter(Boolean) ?? [];

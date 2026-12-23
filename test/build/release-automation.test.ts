@@ -315,7 +315,7 @@ describe("backport and forward-merge on a fixture git repository", () => {
         await Bun.write(join(work, "package.json"), JSON.stringify({ name: "material", version }, null, 2) + "\n");
         await Bun.write(join(work, indexPath), JSON.stringify({ schema: 1, material: version, components: ["menu"] }, null, 2) + "\n");
         await Bun.write(join(work, baselinePath), JSON.stringify({
-          payloads: { "styles.css": pin }, ssr: { rows: [{ tag }], modes: { inline: pin, link: pin } },
+          payloads: { "styles.css": pin }, ssr: { rows: [{ tag }], modes: { inline: pin, link: pin }, random: "fixed" },
         }, null, 2) + "\n");
         await git(work, "add", ".");
         await git(work, "commit", "-m", `inputs for ${version}`);
@@ -335,7 +335,8 @@ describe("backport and forward-merge on a fixture git repository", () => {
       expect(JSON.parse(await readFile(join(work, indexPath), "utf8")).material).toBe("3.21.0");
       const baseline = JSON.parse(await readFile(join(work, baselinePath), "utf8"));
       expect(baseline.payloads).toEqual({ "styles.css": "next" });
-      expect(baseline.ssr).toEqual({ rows: [{ tag: "m-menu" }], modes: { inline: "next", link: "next" } });
+      expect(baseline.ssr).toEqual({ rows: [{ tag: "m-menu" }], modes: { inline: "next", link: "next" }, random: "fixed" });
+      expect(Object.keys(baseline.ssr)).toEqual(["rows", "modes", "random"]);
     } finally {
       await rm(root, { recursive: true, force: true });
     }
