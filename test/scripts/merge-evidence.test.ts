@@ -2634,6 +2634,18 @@ describe("history-only sync exemption (item 7)", () => {
     expect(noDeclaration.gaps.join("\n")).toMatch(/no history sync declaration/);
   });
 
+  test.each([
+    ["a branch suffix", sync2175.body.replace(sync2175.releaseBranch, `${sync2175.releaseBranch}/other`)],
+    ["a branch prefix", sync2175.body.replace(sync2175.releaseBranch, `other/${sync2175.releaseBranch}`)],
+    ["an extra SHA prefix", sync2175.body.replace(sync2175.secondParent, `abcdef1 or ${sync2175.secondParent}`)],
+    ["a SHA suffix", sync2175.body.replace(sync2175.secondParent, `${sync2175.secondParent}-other`)],
+    ["a repeated declaration", `${sync2175.body}\n${sync2175.body}`],
+    ["extra text before the declaration", `quote: ${sync2175.body}`],
+    ["extra text after the declaration", `${sync2175.body} More text.`],
+  ])("rejects a history sync declaration with %s", (_example, body) => {
+    expect(parseHistorySyncDeclaration(body).ok).toBe(false);
+  });
+
   test("#2175 positive: a standalone history sync with 15 commits on GitHub passes on the head commit's two actual parents", () => {
     expect(sync2175.commits.length).toBe(15);
     expect([...new Set([sync2175.head, ...sync2175.commits])].length).toBeGreaterThan(1);
@@ -2882,6 +2894,44 @@ describe("history-only sync exemption (item 7)", () => {
     const lost = await recheckHistorySyncAtPublish({ baseRef: "next", baseTip, declaration, request: lostAncestryRequest, readJson });
     expect(lost.ok).toBe(false);
     expect(!lost.ok && lost.reason).toMatch(/no longer an ancestor/);
+  });
+
+  test.each([
+    ["release ref", `git/ref/heads/${syncFixture.releaseBranch}`, { object: { sha: syncFixture.branchTip } }],
+    ["behind count", `compare/${syncFixture.secondParent}...${syncFixture.branchTip}`, { status: "ahead", ahead_by: 2 }],
+  ] as const)("the publish recheck requires the %s", async (_field, target, missing) => {
+    const { base: baseTip, secondParent, releaseBranch, branchTip } = syncFixture;
+    const declaration = { secondParent, releaseBranch };
+    const request = async (path: string) => {
+      if (path === target) return Response.json(missing);
+      if (path === "branches/next") return Response.json({ commit: { sha: baseTip } });
+      if (path === `git/ref/heads/${releaseBranch}`) return Response.json({ ref: `refs/heads/${releaseBranch}`, object: { sha: branchTip } });
+      return Response.json({ status: "ahead", ahead_by: 2, behind_by: 0 });
+    };
+    const readJson = async <T>(res: Response): Promise<T> => await res.json() as T;
+    expect(await recheckHistorySyncAtPublish({ baseRef: "next", baseTip, declaration, request, readJson }))
+      .toMatchObject({ ok: false });
+  });
+
+  test("the publish recheck returns a failing decision on a transport or JSON read error", async () => {
+    const { base: baseTip, secondParent, releaseBranch } = syncFixture;
+    const declaration = { secondParent, releaseBranch };
+    const readJson = async <T>(res: Response): Promise<T> => await res.json() as T;
+    for (const request of [
+      async (): Promise<Response> => { throw new Error("network unavailable"); },
+      async () => new Response("not JSON"),
+    ]) {
+      const result = await recheckHistorySyncAtPublish({ baseRef: "next", baseTip, declaration, request, readJson });
+      expect(result).toMatchObject({ ok: false });
+      expect(!result.ok && result.reason).toMatch(/read/);
+    }
+  });
+
+  test("the publish recheck requires a declaration", async () => {
+    const baseTip = syncFixture.base;
+    const request = async () => Response.json({ commit: { sha: baseTip } });
+    const readJson = async <T>(res: Response): Promise<T> => await res.json() as T;
+    expect(await recheckHistorySyncAtPublish({ baseRef: "next", baseTip, request, readJson })).toMatchObject({ ok: false });
   });
 
   test("the workflow trusted list names both history-sync helpers", () => {
