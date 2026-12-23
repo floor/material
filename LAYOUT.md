@@ -108,9 +108,6 @@ The scaffold publishes its layout rulers as CSS custom properties on its frame, 
 | `--mtrl-scaffold-rail-edge` | Frame (`measureRulers: true`) | Measured leading rail width; use `var(--mtrl-scaffold-rail-edge, 0px)` before the first sample |
 | `--mtrl-scaffold-title-ruler` | Frame regions & area | `calc(var(--mtrl-scaffold-rail-edge, 0px) + var(--mtrl-scaffold-margin-start))` |
 | `--mtrl-scaffold-pane-width` | Each pane (`measureRulers: true`) | Measured pane inline width in CSS pixels |
-| `--mtrl-scaffold-content-1`, `--mtrl-scaffold-content-2`, `--mtrl-scaffold-content-3`, `--mtrl-scaffold-content-4` | Each pane | Block offsets from the usable content start below pane bars |
-
-[Material grid guidance](https://m3.material.io/foundations/layout/grids-spacing/grids) shows four content rulers in figure 07. The defaults start at zero and use steps of 8px, 16px, or 24px according to the frame's column count. Use the offsets in your own styles to align content, and override individual values on a pane's content wrapper.
 
 ## What the scaffold owns and leaves alone
 
