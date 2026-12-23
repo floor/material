@@ -21,108 +21,20 @@
  *   comments loudly on the merged PR if not.
  */
 import assert from "node:assert/strict";
-import { createHash } from "node:crypto";
-import { readFile, writeFile } from "node:fs/promises";
-import { basename, join } from "node:path";
+import { basename } from "node:path";
 import { parseFragment } from "../changelog-fragments";
 import { releaseCommitSubject } from "../release-prepare";
 import { dispatchCiForReleaseBranch, prNumberFromUrl } from "./dispatch-ci";
+import { resolveReleaseFiles } from "./generated-files";
+import { regenerateReleaseArtifacts } from "./regenerate-artifacts";
 import { latestReleaseTag, refreshReleaseSize } from "./release-size";
 import type { PublishSignedBranch } from "./signed-commits";
 
+export { isRegenerableGeneratedFile } from "./generated-files";
+export { parseStaleMatrixComponents, regenerateSassSourceDigests, regenerateStylesheetSnapshot } from "./regenerate-artifacts";
+
 const STABLE_TAG_PATTERN = /^v(\d+)\.(\d+)\.(\d+)$/;
 const RELEASE_BRANCH_PATTERN = /^release\/(\d+)\.(\d+)\.(\d+)$/;
-const MATRIX_COMPONENT_PATTERN = /^conformance\/matrix\/(?!index\.json$)([^/]+)\.json$/;
-const SASS_BASELINE_PATH = "scripts/fixtures/sass-config-baseline.json";
-const STYLESHEET_SNAPSHOT_PATH = "test/styles/full-stylesheet.snapshot.json";
-const GENERATED_BACKPORT_FILES = new Set([
-  SASS_BASELINE_PATH,
-  STYLESHEET_SNAPSHOT_PATH,
-]);
-
-/**
- * Generated files that two backported fixes commonly touch together and that
- * can be safely regenerated from the combined source tree after cherry-picking.
- */
-export function isRegenerableGeneratedFile(file: string): boolean {
-  return GENERATED_BACKPORT_FILES.has(file) || MATRIX_COMPONENT_PATTERN.test(file);
-}
-
-/** Extract stale component ids from `checkMatrixProvenance`'s failure reason. */
-export function parseStaleMatrixComponents(reason: string): string[] {
-  const match = /^measurement inputs changed for: (.+)$/.exec(reason.trim());
-  if (!match) return [];
-  return match[1]!
-    .split(",")
-    .map((id) => id.trim())
-    .filter(Boolean);
-}
-
-/** Regenerate `test/styles/full-stylesheet.snapshot.json` from `src/styles/main.scss`. */
-export async function regenerateStylesheetSnapshot(cwd: string): Promise<void> {
-  const sass = await import("sass");
-  const css = sass.compileString('@use "main";', {
-    loadPaths: [join(cwd, "src/styles")],
-    style: "compressed",
-    logger: sass.Logger.silent,
-  }).css;
-  const without = css.replace(/\/\*[\s\S]*?\*\//g, "");
-  const properties = [...new Set([...without.matchAll(/(--[A-Za-z_][\w-]*)\s*:/g)].map((match) => match[1]!))].sort();
-  const selectors: string[] = [];
-  let depth = 0;
-  let start = 0;
-  for (let i = 0; i < without.length; i++) {
-    const ch = without[i];
-    if (ch === "{") {
-      if (depth === 0) {
-        const prelude = without.slice(start, i).trim();
-        if (prelude) selectors.push(prelude);
-      }
-      depth++;
-      start = i + 1;
-    } else if (ch === "}") {
-      depth--;
-      if (depth < 0) depth = 0;
-      start = i + 1;
-    }
-  }
-  const snapshot = { selectors: [...new Set(selectors)].sort(), properties };
-  await writeFile(join(cwd, STYLESHEET_SNAPSHOT_PATH), `${JSON.stringify(snapshot, null, 2)}\n`);
-}
-
-/**
- * Recompute every non-`main` `sources.*` digest in `sass-config-baseline.json`
- * (`elements`, `themes/*`) using the same expanded Sass compile that
- * `test/styles/sass-config.test.ts` checks. `sources.main` is owned by
- * `pins:update --combined`.
- */
-export async function regenerateSassSourceDigests(cwd: string): Promise<boolean> {
-  const baselinePath = join(cwd, SASS_BASELINE_PATH);
-  const baseline = JSON.parse(await readFile(baselinePath, "utf8")) as {
-    sources?: Record<string, string>;
-    [key: string]: unknown;
-  };
-  if (!baseline.sources) return false;
-  const sass = await import("sass");
-  let changed = false;
-  for (const [entry, digest] of Object.entries(baseline.sources)) {
-    if (entry === "main") continue;
-    const css = sass.compileString(`@use "${entry}";`, {
-      loadPaths: [join(cwd, "src/styles")],
-      style: "expanded",
-      logger: sass.Logger.silent,
-    }).css;
-    const measured = createHash("sha256").update(css).digest("hex");
-    if (measured !== digest) {
-      baseline.sources[entry] = measured;
-      changed = true;
-    }
-  }
-  if (changed) {
-    await writeFile(baselinePath, `${JSON.stringify(baseline, null, 2)}\n`);
-  }
-  return changed;
-}
 
 export interface PatchTarget {
   readonly version: string;
@@ -152,7 +64,7 @@ export interface BackportRepoOptions {
   readonly openReleaseBranches: readonly string[];
   readonly existingPrBody?: string;
   readonly push: boolean;
-  readonly regenerate?: (cwd: string, conflictedGenerated: readonly string[]) => Promise<void>;
+  readonly regenerate?: (cwd: string, generatedFiles: readonly string[]) => Promise<void>;
   readonly prepare: (cwd: string, version: string) => Promise<{ sizeLine?: string } | void>;
   readonly verify?: (cwd: string) => Promise<void>;
   /** Publishes the backport commit chain through GitHub's signing API instead of `git push`. */
@@ -731,59 +643,45 @@ export async function runBackportInRepo(options: BackportRepoOptions): Promise<B
     baseSha = await mustGit(cwd, ["rev-parse", mainRef]);
   }
 
-  const parentsLine = await mustGit(cwd, ["rev-list", "--parents", "-n", "1", commitSha]);
-  const parents = parentsLine.split(" ").slice(1);
-  const cherryArgs = parents.length > 1
-    ? ["cherry-pick", "-x", "-m", "1", commitSha]
-    : ["cherry-pick", "-x", commitSha];
-
-  let conflictedGenerated: string[] = [];
-  const pick = await execGit(cwd, cherryArgs);
-  if (pick.code !== 0) {
-    const unmergedRes = await execGit(cwd, ["diff", "--name-only", "--diff-filter=U"]);
-    const unmerged = unmergedRes.stdout
-      ? unmergedRes.stdout.split("\n").map((line) => line.trim()).filter(Boolean)
-      : [];
-    if (unmerged.length > 0 && unmerged.every(isRegenerableGeneratedFile)) {
-      await mustGit(cwd, ["checkout", "--ours", "--", ...unmerged]);
-      await mustGit(cwd, ["add", "--", ...unmerged]);
-      const continued = await execGit(cwd, ["cherry-pick", "--continue", "--no-edit"], { GIT_EDITOR: "true" });
-      if (continued.code !== 0) {
-        await execGit(cwd, ["cherry-pick", "--abort"]);
-        const detail = continued.stderr || continued.stdout || "cherry-pick --continue failed";
-        return {
-          status: "conflict",
-          ok: false,
-          kind: "conflict",
-          version: target.version,
-          branch: target.branch,
-          pushed: false,
-          detail,
-          comment: formatConflictComment(prNumber, target.version, target.branch, detail),
-          issue: formatConflictIssue(prNumber, prTitle, target.version, target.branch, detail),
-        };
-      }
-      conflictedGenerated = unmerged;
-    } else {
-      await execGit(cwd, ["cherry-pick", "--abort"]);
-      const detail = pick.stderr || pick.stdout || "cherry-pick failed with conflicts";
-      return {
-        status: "conflict",
-        ok: false,
-        kind: "conflict",
-        version: target.version,
-        branch: target.branch,
-        pushed: false,
-        detail,
-        comment: formatConflictComment(prNumber, target.version, target.branch, detail),
-        issue: formatConflictIssue(prNumber, prTitle, target.version, target.branch, detail),
-      };
+  const [source, ancestor, secondParent] = (await mustGit(cwd, ["rev-list", "--parents", "-n", "1", commitSha])).split(" ");
+  assert(source && ancestor, "A backport requires a source commit with a parent");
+  const receivingHead = await mustGit(cwd, ["rev-parse", "HEAD"]);
+  assert(!(await mustGit(cwd, ["status", "--porcelain"])), "The backport worktree must be clean");
+  let generatedFiles: string[];
+  try {
+    const pick = await execGit(cwd, ["cherry-pick", "--no-commit", ...(secondParent ? ["-m", "1"] : []), source]);
+    if (pick.code !== 0 && !(await mustGit(cwd, ["diff", "--name-only", "--diff-filter=U"]))) {
+      throw new Error(pick.stderr || pick.stdout || "cherry-pick failed");
     }
+    generatedFiles = await resolveReleaseFiles({ cwd, ancestor, target: receivingHead, source });
+    if (generatedFiles.length > 0 && !regenerate) throw new Error("The backport requires artifact regeneration");
+    const [name, email, date, message] = (await mustGit(cwd, ["show", "-s", "--format=%an%x00%ae%x00%aI%x00%B", source])).split("\0");
+    assert(name && email && date && message, "Source commit metadata is incomplete");
+    const origin = `(cherry picked from commit ${source})`;
+    const trailers = /\n\n((?:[\w-]+: [^\n]+(?:\n|$))+)$/;
+    const body = trailers.test(message)
+      ? message.replace(trailers, (_match, terminal: string) => `\n\n${origin}\n\n${terminal}`)
+      : `${message}\n\n${origin}`;
+    await mustGit(cwd, ["commit", "--author", `${name} <${email}>`, "--date", date, "-m", body]);
+  } catch (error) {
+    await mustGit(cwd, ["reset", "--merge", receivingHead]);
+    const detail = error instanceof Error ? error.message : String(error);
+    return {
+      status: "conflict",
+      ok: false,
+      kind: "conflict",
+      version: target.version,
+      branch: target.branch,
+      pushed: false,
+      detail,
+      comment: formatConflictComment(prNumber, target.version, target.branch, detail),
+      issue: formatConflictIssue(prNumber, prTitle, target.version, target.branch, detail),
+    };
   }
 
   let sizeLine: string | undefined;
   try {
-    if (regenerate) await regenerate(cwd, conflictedGenerated);
+    if (regenerate) await regenerate(cwd, generatedFiles);
     const prepared = await prepare(cwd, target.version);
     sizeLine = prepared && typeof prepared === "object" ? prepared.sizeLine : undefined;
     if (verify) await verify(cwd);
@@ -861,53 +759,16 @@ async function execGh(args: readonly string[]): Promise<string> {
 
 async function regenerateBackportArtifacts(
   cwd: string,
-  conflictedGenerated: readonly string[],
+  generatedFiles: readonly string[],
   agentTrailer: string,
 ): Promise<void> {
-  await execCommand(cwd, ["bun", "run", "build"]);
-  await execCommand(cwd, ["bun", "run", "pins:update"]);
-  await execCommand(cwd, ["bun", "run", "pins:update", "--combined"]);
-  if (await Bun.file(join(cwd, SASS_BASELINE_PATH)).exists()) {
-    await regenerateSassSourceDigests(cwd);
+  const refreshed = await regenerateReleaseArtifacts(cwd, generatedFiles);
+  if (refreshed.measuredChanges.length) {
+    console.log(`Matrix measurement changes:\n${JSON.stringify(refreshed.measuredChanges, null, 2)}`);
   }
-  if (await Bun.file(join(cwd, STYLESHEET_SNAPSHOT_PATH)).exists()) {
-    await regenerateStylesheetSnapshot(cwd);
-  }
-
-  const matrixComponents = new Set<string>();
-  for (const file of conflictedGenerated) {
-    const match = MATRIX_COMPONENT_PATTERN.exec(file);
-    if (match) matrixComponents.add(match[1]!);
-  }
-  const { checkMatrixProvenance, provenanceFailure } = await import("../check-matrix-provenance");
-  const provenance = await checkMatrixProvenance(cwd);
-  if (provenance.ok === false) {
-    for (const id of parseStaleMatrixComponents(provenance.reason)) {
-      matrixComponents.add(id);
-    }
-  }
-  if (matrixComponents.size > 0) {
-    const list = [...matrixComponents].sort((a, b) => a.localeCompare(b, "en")).join(",");
-    await execCommand(cwd, ["bun", "run", "conformance", "--matrix", `--components=${list}`]);
-  }
-  const verified = await checkMatrixProvenance(cwd);
-  if (verified.ok === false) {
-    throw new Error(provenanceFailure(verified.reason));
-  }
-
-  const changedRaw = await mustGit(cwd, ["diff", "--name-only"]);
-  const changed = changedRaw
-    ? changedRaw.split("\n").map((line) => line.trim()).filter((file) => file && isRegenerableGeneratedFile(file))
-    : [];
-  if (changed.length > 0) {
-    await mustGit(cwd, ["add", "--", ...changed]);
-    await mustGit(cwd, [
-      "commit",
-      "-m",
-      "chore(conformance): refresh generated files after backport",
-      "-m",
-      agentTrailer,
-    ]);
+  if (refreshed.paths.length > 0) {
+    await mustGit(cwd, ["add", "--", ...refreshed.paths]);
+    await mustGit(cwd, ["commit", "-m", "chore(conformance): refresh generated files after backport", "-m", agentTrailer]);
   }
 }
 

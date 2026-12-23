@@ -37,6 +37,7 @@ import { deriveMinorVersion, formatWeeklyMinorPrBody, runWeeklyMinorInRepo } fro
 import { formatReleaseSizeLine } from "../../scripts/release/release-size";
 import { commitPreparedRelease, releaseCommitSubject } from "../../scripts/release-prepare";
 import { dispatchCiForReleaseBranch, hasWorkflowDispatchTrigger, prNumberFromUrl } from "../../scripts/release/dispatch-ci";
+import { resolveReleaseFiles } from "../../scripts/release/generated-files";
 
 const git = async (cwd: string, ...args: string[]): Promise<string> => {
   const proc = Bun.spawn(["git", ...args], {
@@ -232,6 +233,114 @@ describe("backport version and body helpers", () => {
 });
 
 describe("backport and forward-merge on a fixture git repository", () => {
+  test.each([
+    ["adds reviewed checks and keeps the patch line's checks and runner", true],
+    ["refuses a reviewed check whose runner is missing", false],
+  ] as const)("backport %s", async (_label, hasRunner) => {
+    const { root, work } = await createFixtureRepo();
+    try {
+      const pkgPath = join(work, "package.json");
+      const checksPath = join(work, "scripts/ci-checks.ts");
+      const manifestPath = join(work, "scripts/ci-checks/select.json");
+      const writeChecks = async (existingRunner: string, extra?: string, includeRunner = true) => {
+        const scripts: Record<string, string> = { "select:check": `bun run scripts/${existingRunner}.ts` };
+        if (extra) scripts[`${extra}:check`] = `bun run scripts/${extra}.ts`;
+        const checks = Object.keys(scripts);
+        await Bun.write(pkgPath, JSON.stringify({ name: "material", version: "3.20.0", scripts }, null, 2) + "\n");
+        await Bun.write(checksPath, `export const GROUPS = [\n  { group: "select", browsers: "chromium", checks: ${JSON.stringify(checks)} },\n];\n`);
+        await Bun.write(manifestPath, JSON.stringify({ checks }, null, 2) + "\n");
+        for (const runner of [existingRunner, includeRunner ? extra : undefined]) {
+          if (runner) await Bun.write(join(work, `scripts/${runner}.ts`), "export {};\n");
+        }
+        await git(work, "add", ".");
+        await git(work, "commit", "-m", "Register checks");
+      };
+      await git(work, "checkout", "main");
+      await writeChecks("shared");
+      const common = await git(work, "rev-parse", "HEAD");
+      await git(work, "checkout", "-b", "release/3.20.1");
+      await writeChecks("legacy", "patch-only");
+      await git(work, "push", "-u", "origin", "release/3.20.1");
+      const release = await git(work, "rev-parse", "HEAD");
+      await git(work, "checkout", "-b", "fix/reviewed-check", common);
+      await writeChecks("shared", "reviewed", hasRunner);
+      const source = await git(work, "rev-parse", "HEAD");
+      const result = await runBackportInRepo({
+        cwd: work, remote: "origin", mainRef: common, commitSha: source, prNumber: 2077,
+        prTitle: "fix(select): add reviewed check", openReleaseBranches: ["release/3.20.1"], push: false,
+        prepare: async () => {},
+      });
+      if (!hasRunner) {
+        expect(result.status).toBe("conflict");
+        if (result.status === "ok") throw new Error("expected a missing runner to stop the backport");
+        expect(result.detail).toContain("reviewed:check: missing tracked runner scripts/reviewed.ts");
+        expect(await git(work, "rev-parse", "HEAD")).toBe(release);
+        expect(await git(work, "status", "--porcelain")).toBe("");
+        return;
+      }
+      expect(result.status).toBe("ok");
+      expect(JSON.parse(await readFile(pkgPath, "utf8")).scripts).toEqual({
+        "select:check": "bun run scripts/legacy.ts",
+        "patch-only:check": "bun run scripts/patch-only.ts",
+        "reviewed:check": "bun run scripts/reviewed.ts",
+      });
+      expect(JSON.parse(await readFile(manifestPath, "utf8")).checks).toEqual([
+        "select:check", "patch-only:check", "reviewed:check",
+      ]);
+      expect((await import(checksPath)).GROUPS[0]).toEqual({
+        group: "select", browsers: "chromium", checks: ["select:check", "patch-only:check", "reviewed:check"],
+      });
+
+      const failedGeneration = await runBackportInRepo({
+        cwd: work, remote: "origin", mainRef: common, commitSha: source, prNumber: 2077,
+        prTitle: "fix(select): add reviewed check", openReleaseBranches: ["release/3.20.1"], push: true,
+        regenerate: async () => { throw new Error("generation interrupted"); },
+        prepare: async () => { throw new Error("preparation must wait for generation"); },
+      });
+      expect(failedGeneration.status).toBe("prepare-failed");
+      if (failedGeneration.status === "ok") throw new Error("expected generation to fail");
+      expect(failedGeneration.detail).toBe("generation interrupted");
+      expect(await git(work, "ls-remote", "origin", "refs/heads/release/3.20.1")).toStartWith(release);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
+  test("the release resolver can keep the next version and refresh the receiving artifacts", async () => {
+    const { root, work } = await createFixtureRepo();
+    try {
+      const baselinePath = "scripts/fixtures/sass-config-baseline.json";
+      const indexPath = "conformance/matrix/index.json";
+      const writeInputs = async (version: string, pin: string, tag = "m-button") => {
+        await Bun.write(join(work, "package.json"), JSON.stringify({ name: "material", version }, null, 2) + "\n");
+        await Bun.write(join(work, indexPath), JSON.stringify({ schema: 1, material: version, components: ["menu"] }, null, 2) + "\n");
+        await Bun.write(join(work, baselinePath), JSON.stringify({
+          payloads: { "styles.css": pin }, ssr: { rows: [{ tag }], modes: { inline: pin, link: pin } },
+        }, null, 2) + "\n");
+        await git(work, "add", ".");
+        await git(work, "commit", "-m", `inputs for ${version}`);
+      };
+      await writeInputs("3.20.0", "base");
+      const ancestor = await git(work, "rev-parse", "HEAD");
+      await git(work, "checkout", "-b", "release/3.20.1", ancestor);
+      await writeInputs("3.20.1", "release", "m-menu");
+      const source = await git(work, "rev-parse", "HEAD");
+      await git(work, "checkout", "next");
+      await writeInputs("3.21.0", "next");
+      const target = await git(work, "rev-parse", "HEAD");
+      await expect(git(work, "merge", "--no-ff", "--no-commit", source)).rejects.toThrow("CONFLICT");
+      expect(await resolveReleaseFiles({ cwd: work, ancestor, target, source, version: "3.21.0" })).toEqual([baselinePath]);
+      expect(await git(work, "diff", "--name-only", "--diff-filter=U")).toBe("");
+      expect(JSON.parse(await readFile(join(work, "package.json"), "utf8")).version).toBe("3.21.0");
+      expect(JSON.parse(await readFile(join(work, indexPath), "utf8")).material).toBe("3.21.0");
+      const baseline = JSON.parse(await readFile(join(work, baselinePath), "utf8"));
+      expect(baseline.payloads).toEqual({ "styles.css": "next" });
+      expect(baseline.ssr).toEqual({ rows: [{ tag: "m-menu" }], modes: { inline: "next", link: "next" } });
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
   test("cherry-picks with -x, increments N, reuses open release branch, handles conflicts without pushing, and forward-merges main into next as a true merge", async () => {
     const fixture = await createFixtureRepo();
     try {
@@ -508,7 +617,11 @@ describe("backport and forward-merge on a fixture git repository", () => {
         prepare: realChangelogPrepare,
       });
       expect(res1.status).toBe("ok");
-      expect(regeneratedCalls[0]).toEqual([]);
+      expect(regeneratedCalls[0]).toEqual([
+        "conformance/matrix/menu.json",
+        "scripts/fixtures/sass-config-baseline.json",
+        "test/styles/full-stylesheet.snapshot.json",
+      ]);
 
       const res2 = await runBackportInRepo({
         cwd: work,
