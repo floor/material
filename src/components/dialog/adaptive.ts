@@ -49,12 +49,13 @@ export function createAdaptiveDialog(config: AdaptiveDialogConfig = {}): DialogC
   let destroyed = false;
   const observe = (): void => {
     const view = dialog.element.ownerDocument.defaultView;
-    if (destroyed || observer || !dialog.element.isConnected || !view) return;
+    if (destroyed || observer || !dialog.isOpen() || !dialog.element.isConnected || !view) return;
     observer = observeSize(view);
     observer.on("change", size => dialog.setSize(size === "compact" ? compactSize : "medium"));
   };
   dialog.on("open", observe);
   dialog.on("close", () => {
+    if (dialog.isOpen()) return;
     observer?.destroy();
     observer = undefined;
   });
