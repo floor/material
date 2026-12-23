@@ -359,14 +359,18 @@ $sheet-overshoot-guard: 32px;
   }
 }
 
+// Negated range bounds (`not (width >= ...)`) mean the same as `width <` and
+// `min <= width < max`, but minifiers lower them to exact `not (min-width:)`
+// conditions; a lowered `width < 600px` becomes `max-width: 599.999px`, which
+// Chromium matches at a 600px viewport.
 @mixin breakpoint-down($size) {
-  @media (width < #{f.get-breakpoint($size)}) {
+  @media not (width >= #{f.get-breakpoint($size)}) {
     @content;
   }
 }
 
 @mixin breakpoint-between($min, $max) {
-  @media (#{f.get-breakpoint($min)} <= width < #{f.get-breakpoint($max)}) {
+  @media (width >= #{f.get-breakpoint($min)}) and (not (width >= #{f.get-breakpoint($max)})) {
     @content;
   }
 }

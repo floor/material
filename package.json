@@ -698,6 +698,7 @@
     "component-sheets:check": "bunx --bun playwright test browser-checks/component-sheets.pw.ts",
     "density:check": "bunx --bun playwright test browser-checks/density.pw.ts",
     "m3-breakpoints:check": "bunx --bun playwright test browser-checks/m3-breakpoints.pw.ts",
+    "minified-breakpoint-bounds:check": "bunx --bun playwright test browser-checks/minified-breakpoint-bounds.pw.ts",
     "space-tokens:check": "bunx --bun playwright test browser-checks/space-tokens.pw.ts",
     "theme-root-scope:check": "bunx --bun playwright test browser-checks/theme-root-scope.pw.ts",
     "theme-runtime:check": "bunx --bun playwright test browser-checks/theme-runtime.pw.ts",
