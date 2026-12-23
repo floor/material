@@ -83,9 +83,12 @@ main() {
   shopt -s nullglob
   local cached=("$packages"/*.deb)
   if [[ $CACHED == true && ${#cached[@]} -gt 0 ]]; then
-    # apt-get can redownload files whose version is also in its package lists.
-    # Use dpkg and let Playwright verify the full dependency set afterwards.
-    if sudo DEBIAN_FRONTEND=noninteractive timeout --kill-after=15s 2m dpkg -i "${cached[@]}" \
+    # Let apt order interdependent upgrades (e.g. libasound2-data and libasound2t64).
+    # Hide both repository lists so only local archives can satisfy dependencies.
+    # Refuse plans that would remove installed packages to make a partial cache fit.
+    if sudo DEBIAN_FRONTEND=noninteractive timeout --kill-after=15s 2m apt-get \
+      -y --no-remove --no-install-recommends -o Dir::Etc::sourcelist= -o Dir::Etc::sourceparts= \
+      install "${cached[@]}" \
       && "${playwright[@]}" install-deps --dry-run "${browsers[@]}"; then
       echo "System packages: ${#cached[@]} installed from the cache, none from the mirror"
       return 0
