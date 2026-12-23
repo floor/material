@@ -74,6 +74,7 @@ const SHARDS: Readonly<Record<string, readonly string[]>> = {
   "adapters": ["adapters"],
   "bottom-app-bar-toolbar": ["bottom-app-bar-toolbar"],
   "layout-count": ["layout-count"],
+  "measure": ["measure"],
   "heap-budgets": ["heap-budgets"],
   "heap-budgets-retention": ["heap-budgets-retention"],
 };
@@ -213,6 +214,7 @@ export const GROUPS: readonly Group[] = [
   { group: "ssr-a", browsers: "chromium", checks: ["ssr:check:a", "ssr-nonce-csp:check"] },
   { group: "ssr-b", browsers: "firefox webkit", checks: ["ssr:check:b"] },
   { group: "ssr-upgrade", browsers: "chromium webkit", checks: ["ssr-upgrade:check"] },
+  { group: "measure", browsers: "chromium firefox webkit", checks: ["measure:check"] },
   { group: "layout-count", browsers: "chromium", checks: ["layout-count:check"] },
 ];
 
