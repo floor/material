@@ -181,7 +181,7 @@ Linked scaffolds use the default `mtrl-` class prefix and need both sheets for t
 
 Material components follow the nearest explicit HTML `dir` boundary (`dir="rtl"` or `dir="ltr"`) for direction-sensitive layout and interaction, using `core/dom/direction.ts` and the component stylesheets (with the M3 progress exceptions: Hebrew linear progress stays left-to-right and circular progress always sweeps clockwise).
 
-When an RTL page contains content that stays left-to-right — such as media playback controls and progress, a chart or data plot (including Persian and Urdu locales), or a specific widget — wrap only that region in `<div dir="ltr">…</div>` ([Material 3 Bidirectionality & RTL](https://m3.material.io/foundations/layout/bidirectionality-rtl)). Keep surrounding titles, captions, and page chrome in the page's RTL direction. For inline LTR spans (phone numbers, URLs, or code) inside an RTL sentence, isolate just the span with `dir="ltr"`:
+For application content, use HTML direction boundaries where the content calls for them. On an RTL page, wrap an LTR chart, plot, or set of media controls in `<div dir="ltr">…</div>` and keep its surrounding titles and captions in the page direction. The same markup applies to RTL pages in Persian and Urdu. In an RTL sentence, set `dir="ltr"` on the individual span for an LTR phone number, URL, or code sample. [Material 3 Bidirectionality & RTL](https://m3.material.io/foundations/layout/bidirectionality-rtl)
 
 ```html
 <p dir="rtl" lang="ar">
@@ -199,4 +199,4 @@ When an RTL page contains content that stays left-to-right — such as media pla
 ```
 
 - **No extra flag or class is needed:** the nearest explicit `[dir]` boundary governs both factories and custom elements, pre-upgrade after CSS loads and after hydration, including late mounts, moving nodes between roots, and nested RTL children inside an LTR island.
-- **Portaled popups:** if a component inside an LTR island mounts a popup into an explicit external container (for example a menu or dialog portal), place that container inside the island or give that container the same `dir="ltr"` attribute.
+- Place the dial time picker's portal container inside the LTR island with the rest of the widget. For portal containers elsewhere in your page, set the intended text direction on the container in your application markup.
