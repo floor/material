@@ -320,8 +320,9 @@ $bare-button: 'button:not([class*="#{base.$prefix}-"])';
   }
   
   // Compact window adjustments (< 600dp;
-  // https://m3.material.io/foundations/layout/breakpoints/overview, read 2026-12-23)
-  @media (width < v.breakpoint('sm')) {
+  // https://m3.material.io/foundations/layout/breakpoints/overview, read 2026-12-23).
+  // Use `not (width >= ...)` so downstream CSS minifiers do not lower it to `max-width: 599.999px`.
+  @media not (width >= v.breakpoint('sm')) {
     &[data-inset-layout="wide"] {
       padding: 0 12px;
 

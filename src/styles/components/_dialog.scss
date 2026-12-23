@@ -510,8 +510,10 @@ dialog.#{$component} {
 
 // Mobile responsiveness
 // MD3: Dialogs may become full-width sheets on compact windows (< 600dp;
-// https://m3.material.io/foundations/layout/breakpoints/overview, read 2026-12-23)
-@media (width < v.breakpoint("sm")) {
+// https://m3.material.io/foundations/layout/breakpoints/overview, read 2026-12-23).
+// Use `not (width >= ...)` so downstream CSS minifiers (e.g. Bun.build)
+// do not lower `(width < 600px)` to `max-width: 599.999px`.
+@media not (width >= v.breakpoint("sm")) {
     .#{$component} {
         min-width: 280px;
         width: calc(100% - 32px);
