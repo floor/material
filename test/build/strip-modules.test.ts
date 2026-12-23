@@ -143,14 +143,16 @@ test("a regex, a template literal and a division are left alone", async () => {
   expect(text).toContain("total / count");
 });
 
-test("the SSR, element-CSS, style and svelte modules are untouched", async () => {
+test("the SSR, element-CSS, element CSS text, style and svelte modules are untouched", async () => {
   const ssr = "const a = 1;\nconst b = 2;\nexport { a, b };\n";
   const element = 'import { registerStyles } from "../styles.js";\nregisterStyles({ "base": "a  b" });\n';
+  const text = 'export const s_base = "a  b";\n';
   const style = 'import "./base.js";\nimport "./typography.css";\n';
   const svelte = 'export { default as TextField } from "./TextField.svelte";\n';
   const directory = await tree({
     "ssr/index.js": ssr,
     "elements/css/base.js": element,
+    "elements/styles/base.js": text,
     "styles/typography.js": style,
     "svelte/index.js": svelte,
   });
@@ -158,6 +160,7 @@ test("the SSR, element-CSS, style and svelte modules are untouched", async () =>
   expect(files).toBe(0);
   expect(await readFile(join(directory, "ssr/index.js"), "utf8")).toBe(ssr);
   expect(await readFile(join(directory, "elements/css/base.js"), "utf8")).toBe(element);
+  expect(await readFile(join(directory, "elements/styles/base.js"), "utf8")).toBe(text);
   expect(await readFile(join(directory, "styles/typography.js"), "utf8")).toBe(style);
   expect(await readFile(join(directory, "svelte/index.js"), "utf8")).toBe(svelte);
 });

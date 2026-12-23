@@ -508,11 +508,13 @@ export function stripModuleText(filename: string, text: string): string {
  * costs the tarball and buys nothing at runtime, while `node_modules/material`
  * still debugs by name and still reads `process.env.NODE_ENV` at runtime.
  *
- * Four sets are left exactly as emitted:
+ * Five sets are left exactly as emitted:
  * - `ssr/`: the index is already minified, and the four adapter entries have
  *   their own minification change;
  * - `elements/css/`: `check-elements-css` compares the CSS text these modules
  *   register with the shipped stylesheets, byte for byte;
+ * - `elements/styles/`: `check-elements-css` compares each CSS text module
+ *   with the shipped stylesheet, byte for byte;
  * - `styles/`: the same check compares each style module with the import block
  *   `elementStyleModule` generates, byte for byte;
  * - `svelte/`: `check-svelte` matches the generated barrel's export text
@@ -527,7 +529,7 @@ export async function stripShippedModules(outdir: string): Promise<{ files: numb
     for (const entry of await readdir(join(outdir, directory), { withFileTypes: true })) {
       const path = directory === "" ? entry.name : `${directory}/${entry.name}`;
       if (entry.isDirectory()) {
-        if (path === "ssr" || path === "elements/css" || path === "styles" || path === "svelte") continue;
+        if (path === "ssr" || path === "elements/css" || path === "elements/styles" || path === "styles" || path === "svelte") continue;
         await walk(path);
         continue;
       }
