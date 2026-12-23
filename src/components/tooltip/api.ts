@@ -1,5 +1,5 @@
 // src/components/tooltip/api.ts
-import { holdSuppressesTooltip, isHoldSurface, registerHold, type HoldPoint } from "../../core/dom/hold";
+import { holdContains, holdSuppressesTooltip, holdSurface, isHoldSurface, registerHold, type HoldPoint } from "../../core/dom/hold";
 import { compat } from "../../compat/hooks";
 import {
   TooltipAction,
@@ -241,10 +241,17 @@ export const withAPI =
         kind: "tooltip",
         resolve(_event, path) {
           if (!isHoldSurface(targetEl, path)) return null;
+          const pressed = path.find(node => (node as Element | undefined)?.nodeType === 1) as Element;
+          const id = targetEl.id;
+          const surface = holdSurface(targetEl);
+          const rowId = surface.getAttribute("data-id");
           return {
             target: targetEl,
             valid: () => target === targetEl && targetEl.isConnected &&
-              !targetEl.closest(":disabled,[inert],[hidden],[aria-disabled=true]"),
+              !targetEl.closest(":disabled,[inert],[hidden],[aria-disabled=true]") &&
+              targetEl.id === id && holdSurface(targetEl) === surface &&
+              surface.getAttribute("data-id") === rowId &&
+              holdContains(targetEl, pressed) && isHoldSurface(targetEl, path),
             commit: showTouch,
             cancel: dismiss,
           };
