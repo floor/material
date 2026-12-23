@@ -332,6 +332,51 @@ const runEngine = async (engine: string, host: Browser | BrowserContext): Promis
       const kept = await page.evaluate(() =>
         (document.querySelector("m-text-field-group")?.children[0] as HTMLElement | undefined)?.getAttribute("slot") ?? null);
       check(kept === "row-custom", `${tag}: no-rows group leaves a caller slot alone, got ${JSON.stringify(kept)}`);
+
+      // SSR-upgrade-then-reparent: SSR serializes slot="row-N" onto the light
+      // children, so they arrive already matching. The group must adopt them
+      // as its own, otherwise reparenting leaks the row slot and the field
+      // collapses to 0 px in the new host.
+      await page.evaluate(() => {
+        const stage = document.getElementById("stage")!;
+        stage.innerHTML = "";
+        stage.dir = "ltr";
+        const group = document.createElement("m-text-field-group");
+        group.setAttribute("rows", "1,2");
+        group.setAttribute("aria-label", "Card");
+        const labels = [["Credit card number", "row-0"], ["MM / YY", "row-1"], ["CVC", "row-1"]] as const;
+        for (const [label, slotName] of labels) {
+          const el = document.createElement("m-text-field");
+          el.setAttribute("label", label);
+          el.setAttribute("slot", slotName);
+          group.appendChild(el);
+        }
+        stage.appendChild(group);
+        (window as unknown as { _group?: HTMLElement })._group = group;
+      });
+      await page.waitForTimeout(50);
+      await settle(page);
+      await page.evaluate(() => {
+        const w = window as unknown as { _group: HTMLElement; _moved?: HTMLElement };
+        const field = w._group.children[1] as HTMLElement;
+        const outer = document.createElement("div");
+        outer.attachShadow({ mode: "open" }).innerHTML = "<slot></slot>";
+        document.body.appendChild(outer);
+        outer.appendChild(field);
+        w._moved = field;
+      });
+      await page.waitForTimeout(50);
+      await settle(page);
+      const ssrMoved = await page.evaluate(() => {
+        const w = window as unknown as { _moved?: HTMLElement };
+        const field = w._moved!;
+        const fieldClass = (window as unknown as { _fieldClass?: string })._fieldClass ?? "mtrl-text-field";
+        const rect = field.shadowRoot?.querySelector(`.${fieldClass}__field`)?.getBoundingClientRect();
+        return { slot: field.getAttribute("slot"), assigned: Boolean(field.assignedSlot), width: rect?.width ?? 0 };
+      });
+      check(ssrMoved.slot === null, `${tag}: ssr-upgraded field slot restored on reparent, got ${JSON.stringify(ssrMoved.slot)}`);
+      check(ssrMoved.assigned, `${tag}: ssr-upgraded reparented field is assigned in the new host`);
+      check(ssrMoved.width > 100, `${tag}: ssr-upgraded reparented field keeps its width, got ${ssrMoved.width.toFixed(1)}px`);
     }
   } finally {
     await page.close();
@@ -357,4 +402,4 @@ if (failures.length > 0) {
   for (const f of failures) console.error(`FAIL: ${f}`);
   process.exit(1);
 }
-console.log("text-field-group-rows:check passed (chromium + firefox + webkit, factory + element, LTR + RTL, card-form corners/gaps, error separation, remove/reorder/append/reparent while rows active, caller slot preserved without rows)");
+console.log("text-field-group-rows:check passed (chromium + firefox + webkit, factory + element, LTR + RTL, card-form corners/gaps, error separation, remove/reorder/append/reparent/ssr-upgrade-reparent while rows active, caller slot preserved without rows)");
