@@ -4223,6 +4223,11 @@
       "status": "public"
     },
     {
+      "name": "MenuDensity",
+      "kind": "type",
+      "status": "public"
+    },
+    {
       "name": "MenuDivider",
       "kind": "type",
       "status": "public"
@@ -4259,6 +4264,11 @@
     },
     {
       "name": "MenuSelectEvent",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "MenuTargetSize",
       "kind": "type",
       "status": "public"
     },
