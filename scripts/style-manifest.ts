@@ -154,6 +154,9 @@ export const utilityStyles = [
   "utilities/spacing", "utilities/visibility", "utilities/colors",
   "utilities/flexbox", "utilities/typography", "utilities/layout",
 ];
+// The opt-in read-only breakpoint values (`material/styles/breakpoints`); no
+// default entry or full stylesheet carries it.
+export const breakpointStyles = ["breakpoints"];
 
 /** Resolve dependencies once in order; reject missing entries and cycles. */
 export function resolveStyleDependencies(
