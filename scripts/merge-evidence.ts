@@ -17,15 +17,26 @@ import {
 } from "./main-ci-proof";
 import { prPolicyRequest, resolvePrPolicyTargets, type PrSignalRequest, type SignalPull } from "./pr-policy-signal";
 import { isVerifiedReleaseBotCommit, RELEASE_BOT_BRANCH_RE, RELEASE_BOT_LOGIN, verifyCrossLabSign } from "./release-on-merge";
-import { gateOfJob, verifyGateLogCoverage, type GuardJob } from "./gate-log";
-import { formatCheckCommand } from "./ci-check-plan";
+import { declaredEnginesOfCheck, gateOfJob, verifyGateLogCoverage, type GuardJob } from "./gate-log";
+import { checksReferencingFile, formatCheckCommand } from "./ci-check-plan";
+import { GROUPS } from "./ci-checks";
 import { classifyReleasePr, isPackageJsonVersionOnly } from "./release-scope";
 
 const DEFAULT_TEAM_LOGINS: readonly string[] = ["floor", "drjonze"];
 
+export interface ExpectedCoverageOptions {
+  /** Merged `scripts` map from trusted/head `package.json`, used to resolve changed check files. */
+  scripts?: Readonly<Record<string, string>>;
+}
+
+const KNOWN_GROUP_CHECKS = new Set<string>(GROUPS.flatMap((group) => [...group.checks]));
+
+const isPlaywrightCommand = (command: string): boolean => /\bplaywright\s+test\b/.test(command);
+
 export const expectedCoverageJobs = (
   changedFiles: readonly string[],
   comparison: { base: string; branch: string; head: string },
+  options: ExpectedCoverageOptions = {},
 ): GuardJob[] => {
   const jobs: GuardJob[] = [
     { check: "build", command: "bun run build", engine: null },
@@ -56,13 +67,36 @@ export const expectedCoverageJobs = (
       { check: "forced-colors-edges:check", command: "bun run forced-colors-edges:check", engine: "chromium" },
     );
   }
-  const seen = new Set(jobs.map(job => job.command));
+  const seen = new Set(jobs.map(job => `${job.command}\0${job.engine ?? ""}`));
+  const addJob = (job: GuardJob): void => {
+    const key = `${job.command}\0${job.engine ?? ""}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    jobs.push(job);
+  };
   for (const file of changedFiles) {
     if (!file.startsWith("test/") || !file.endsWith(".test.ts")) continue;
     const command = `bun test ${file}`;
-    if (seen.has(command)) continue;
-    seen.add(command);
-    jobs.push({ check: command, command, engine: null });
+    addJob({ check: command, command, engine: null });
+  }
+  const scripts = options.scripts;
+  if (scripts) {
+    for (const file of changedFiles) {
+      if (!file.startsWith("browser-checks/") && !file.startsWith("scripts/check-")) continue;
+      for (const check of checksReferencingFile(file, scripts, KNOWN_GROUP_CHECKS)) {
+        const command = formatCheckCommand(check, comparison);
+        const declaredEngines = declaredEnginesOfCheck(check);
+        if (declaredEngines.length > 0) {
+          for (const engine of declaredEngines) {
+            addJob({ check, command, engine });
+          }
+        } else if (isPlaywrightCommand(scripts[check] ?? "")) {
+          addJob({ check, command, engine: "chromium" });
+        } else {
+          addJob({ check, command, engine: null });
+        }
+      }
+    }
   }
   return jobs;
 };
@@ -744,22 +778,22 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
       const comparison = { base: next ?? branchTip, branch: pull.base.ref, head };
       let requireFullGroups: boolean;
       let releaseType: "minor" | "patch" | "docs" | null = null;
+      let basePkg: Record<string, unknown> | null = null;
+      let headPkg: Record<string, unknown> | null = null;
+      if (input.readPackageJson && (pull.base.ref === "main" || input.expectedJobs === undefined)) {
+        try {
+          [basePkg, headPkg] = await Promise.all([
+            input.readPackageJson(pull.base.sha),
+            input.readPackageJson(head),
+          ]);
+        } catch {
+          basePkg = null;
+          headPkg = null;
+        }
+      }
       if (input.requireFullGroups !== undefined) {
         requireFullGroups = input.requireFullGroups;
       } else if (pull.base.ref === "main") {
-        let basePkg: Record<string, unknown> | null = null;
-        let headPkg: Record<string, unknown> | null = null;
-        if (input.readPackageJson) {
-          try {
-            [basePkg, headPkg] = await Promise.all([
-              input.readPackageJson(pull.base.sha),
-              input.readPackageJson(head),
-            ]);
-          } catch {
-            basePkg = null;
-            headPkg = null;
-          }
-        }
         const scope = classifyReleasePr({
           files: changedFiles,
           oldVersion: typeof basePkg?.version === "string" ? basePkg.version : null,
@@ -772,7 +806,19 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
       } else {
         requireFullGroups = false;
       }
-      const allJobs = input.expectedJobs ?? expectedCoverageJobs(changedFiles, comparison);
+      const pkgScripts: Record<string, string> = {};
+      for (const pkg of [basePkg, headPkg]) {
+        const raw = pkg?.scripts;
+        if (!raw || typeof raw !== "object" || Array.isArray(raw)) continue;
+        for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+          if (typeof v === "string") pkgScripts[k] = v;
+        }
+      }
+      const allJobs = input.expectedJobs ?? expectedCoverageJobs(
+        changedFiles,
+        comparison,
+        Object.keys(pkgScripts).length > 0 ? { scripts: pkgScripts } : undefined,
+      );
       const requiredJobs = releaseType === "docs"
         ? allJobs.filter(job => gateOfJob(job) === "static")
         : allJobs;

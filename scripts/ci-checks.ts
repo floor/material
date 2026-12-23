@@ -1254,43 +1254,25 @@ if (import.meta.main && process.argv[2] === "select") {
   });
   // Machine mode: exactly one line, the picks the human output names, sorted
   // and unique. TeamCLI reads it, and refuses an empty list, so a diff that
-  // picks no browser check prints the static baseline instead.
-  // For an ordinary fast-tier PR whose shared-file edit triggered `full`
-  // without being a forced full run, share `guard-checks`'s narrower browser
-  // selection so the lane and `guard-checks` agree (#2171).
+  // picks no browser check prints the static baseline instead. When verified
+  // comparison refs (`CI_BASE_SHA` and `CI_HEAD_SHA`) are provided, also emit
+  // `commands` with the exact canonical prefixed commands from `ci-check-plan`.
   if (process.argv.includes("--json")) {
-    let picks = selectionPicks(result);
-    if (
-      result.full &&
-      !result.forced &&
-      !runAll &&
-      fastTier &&
-      event === "pull_request" &&
-      releaseType !== "minor" &&
-      files?.length
-    ) {
-      const { collectMatrixInputPaths, collectStyleImporters, guardJobs, selectGuardChecks } = await import("./guard-checks");
-      const root = process.cwd();
-      const matrixInputs = await collectMatrixInputPaths(root);
-      const styleImporters = collectStyleImporters(root, components);
-      const guardChecks = selectGuardChecks({
-        files,
-        labels,
-        components,
-        scripts,
-        imports,
-        elements,
-        exercises,
-        matrixInputs,
-        styleImporters,
+    const selected = selectionPicks(result);
+    const picks = selected.length ? selected : [...NO_BROWSER_BASELINE];
+    const baseSha = process.env.CI_BASE_SHA?.trim();
+    const headSha = process.env.CI_HEAD_SHA?.trim();
+    if (baseSha && headSha) {
+      const { formatPlanCommands } = await import("./ci-check-plan");
+      const commands = formatPlanCommands(picks, {
+        base: baseSha,
+        branch: process.env.CI_BASE_REF?.trim() || "next",
+        head: headSha,
       });
-      picks = [...new Set(
-        guardJobs(guardChecks, labels, undefined, scripts)
-          .filter((job) => job.engine !== null && Boolean(scripts[job.check]))
-          .map((job) => job.check),
-      )].sort();
+      console.log(JSON.stringify({ picks, commands }));
+    } else {
+      console.log(JSON.stringify({ picks }));
     }
-    console.log(JSON.stringify({ picks: picks.length ? picks : [...NO_BROWSER_BASELINE] }));
   } else {
     console.log(result.reason);
     for (const group of result.matrix) console.log(`  ${group.group} [${group.browsers}]: ${group.checks.join(" ")}`);

@@ -387,9 +387,7 @@ export function verifyGateLogCoverage(
   }
   const hasPassingFullBunTest = byCommand.get("bun test")?.result === "pass";
 
-  const comparison = options.comparison ?? (parsed.next && parsed.head
-    ? { base: parsed.next, branch: "next", head: parsed.head }
-    : undefined);
+  const comparison = options.comparison;
   const jobsToCheck = options.requireFullGroups ? withFullGroups(expectedJobs, comparison) : expectedJobs;
 
   const expectedByCommand = new Map<string, { isBrowser: boolean }>();

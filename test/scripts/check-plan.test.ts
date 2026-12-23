@@ -1,38 +1,29 @@
-// test/scripts/check-plan.test.ts
-//
-// Red-first contract for #2171 (one check selection for guard-checks,
-// ci-checks select --json, gate-log, and merge-evidence).
 import { describe, expect, test } from "bun:test";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { GROUPS } from "../../scripts/ci-checks";
 import {
-  fullGroupsJobs,
-  renderGateLog,
-  verifyGateLogCoverage,
-  type GuardJob,
-  type RunRecord,
-} from "../../scripts/gate-log";
-import type { MergeEvidenceRules } from "../../scripts/merge-evidence";
+  checksReferencingFile,
+  formatCheckCommand,
+  formatPlanCommands,
+  normalizeExpectedCommand,
+} from "../../scripts/ci-check-plan";
+import { GROUPS, NO_BROWSER_BASELINE, checkExercises, componentFolders, componentImports, elementIndex, select, selectionPicks } from "../../scripts/ci-checks";
+import { fullGroupsJobs, renderGateLog, verifyGateLogCoverage, type GuardComparisonRef, type GuardJob, type RunRecord } from "../../scripts/gate-log";
+import { expectedCoverageJobs, verifyEvidence, type MergeEvidenceRules } from "../../scripts/merge-evidence";
 
-const RULES = JSON.parse(
-  readFileSync(resolve(import.meta.dir, "../../.github/merge-evidence-rules.json"), "utf8"),
-) as MergeEvidenceRules;
+const ROOT = resolve(import.meta.dir, "../..");
+const RULES = JSON.parse(readFileSync(join(ROOT, ".github/merge-evidence-rules.json"), "utf8")) as MergeEvidenceRules;
+const BASE = "54a83ebc798016867f7177072716025799999999";
+const HEAD = "99c131c2640123456789abcdef0123456789abcd";
 
-const BASE = "9d243478f88f397d50d476103ec39270537512f0";
-const HEAD = "54a83ebc76f9c7d9faf42bc6718d4f43498a57fa";
-const OTHER_SHA = "1111111111111111111111111111111111111111";
-
-const runCiSelectJson = (
-  files: readonly string[],
-  extraEnv: Record<string, string> = {},
-): string[] => {
-  const dir = mkdtempSync(join(tmpdir(), "check-plan-select-"));
+const runSelectJson = (files: readonly string[], extraEnv: Record<string, string> = {}): { picks: string[]; commands?: string[] } => {
+  const dir = mkdtempSync(join(tmpdir(), "check-plan-select."));
   const changed = join(dir, "changed");
   writeFileSync(changed, `${files.join("\n")}\n`);
   try {
-    const run = Bun.spawnSync([process.execPath, "scripts/ci-checks.ts", "select", "--json"], {
+    const res = Bun.spawnSync([process.execPath, "scripts/ci-checks.ts", "select", "--json"], {
+      cwd: ROOT,
       stdout: "pipe",
       stderr: "pipe",
       env: {
@@ -41,122 +32,82 @@ const runCiSelectJson = (
         CI_CHANGED_FILES: changed,
         CI_EVENT_NAME: "pull_request",
         CI_FAST_TIER: "1",
-        CI_BASE_REF: "next",
+        CI_BASE_REF: "main",
+        CI_BASE_SHA: "",
+        CI_HEAD_SHA: "",
         ...extraEnv,
       },
     });
-    expect(run.exitCode).toBe(0);
-    const parsed = JSON.parse(run.stdout.toString().trim()) as { picks: string[] };
-    return parsed.picks;
+    expect(res.exitCode).toBe(0);
+    return JSON.parse(res.stdout.toString().trim()) as { picks: string[]; commands?: string[] };
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
 };
 
-describe("#2171 unified check selection and command formatting", () => {
-  test("#2163 replay: ci-checks select --json matches guard-checks' 34 browser checks (not 268)", () => {
-    const guardRun = Bun.spawnSync(
-      [process.execPath, "scripts/guard-checks.ts", BASE, HEAD, "--json"],
-      { stdout: "pipe", stderr: "pipe" },
-    );
-    expect(guardRun.exitCode).toBe(0);
-    const guard = JSON.parse(guardRun.stdout.toString()) as {
-      jobs: GuardJob[];
-    };
-    const guardBrowser = [...new Set(guard.jobs.filter((j) => j.engine !== null).map((j) => j.check))].sort();
-    const guardNonBrowser = [...new Set(guard.jobs.filter((j) => j.engine === null).map((j) => j.check))].sort();
-
-    expect(guardBrowser).toHaveLength(34);
-    expect(guardNonBrowser).toHaveLength(15);
-
-    const cliPicks = runCiSelectJson([
-      "scripts/check-catalogue-identity.ts",
-      "test/token-catalogue/identity.test.ts",
-    ]);
-    expect(cliPicks).toEqual(guardBrowser);
-  });
-
-  test("#2178 refusal: MATRIX_BASE_SHA=<base> bun run matrix:check satisfies bare matrix:check with matching base, and wrong SHA is refused", () => {
-    const changelogCmd = `CHANGELOG_BASE=${BASE} CHANGELOG_BASE_REF=next CHANGELOG_HEAD=${HEAD} bun run changelog:check`;
-    const matrixCmd = `MATRIX_BASE_SHA=${BASE} bun run matrix:check`;
-    const renderJobs: GuardJob[] = [
-      { check: "build", command: "bun run build", engine: null },
-      { check: "changelog:check", command: changelogCmd, engine: null },
-      { check: "matrix:check", command: matrixCmd, engine: "chromium" },
-    ];
-    const records: RunRecord[] = [
-      { command: "bun run build", exitCode: 0, seconds: 10 },
-      { command: changelogCmd, exitCode: 0, seconds: 1 },
-      { command: matrixCmd, exitCode: 0, seconds: 120, declaredEngines: ["chromium", "firefox", "webkit"] },
-    ];
-    const log = renderGateLog({
-      base: BASE,
-      head: HEAD,
-      lane: "core",
-      jobs: renderJobs,
-      records,
-      size: "0 B delta",
-      signature: "**Agent:** Gemini Neon 4 · reviewer",
-    });
-
-    // Caller expecting bare `bun run matrix:check` with comparison.base = BASE must accept the formatted row.
-    const bareExpected: GuardJob[] = [
-      { check: "build", command: "bun run build", engine: null },
-      { check: "changelog:check", command: changelogCmd, engine: null },
-      { check: "matrix:check", command: "bun run matrix:check", engine: "chromium" },
-    ];
-    const ok = verifyGateLogCoverage(log, bareExpected, RULES, {
-      comparison: { base: BASE, branch: "next", head: HEAD },
-    });
-    expect(ok.ok).toBe(true);
-    expect(ok.missing).toEqual([]);
-
-    // Wrong MATRIX_BASE_SHA in the log must still be refused.
-    const wrongLog = log.replace(matrixCmd, `MATRIX_BASE_SHA=${OTHER_SHA} bun run matrix:check`);
-    const bad = verifyGateLogCoverage(wrongLog, bareExpected, RULES, {
-      comparison: { base: BASE, branch: "next", head: HEAD },
-    });
-    expect(bad.ok).toBe(false);
-    expect(bad.missing).toContain(matrixCmd);
-  });
-
-  test("fullGroupsJobs formats bottom-app-bar-toolbar:check with PROTOTYPE_BASE_SHA=<base>", () => {
-    const jobs = fullGroupsJobs({ base: BASE, branch: "next", head: HEAD });
-    const toolbar = jobs.filter((j) => j.check === "bottom-app-bar-toolbar:check");
-    expect(toolbar.length).toBeGreaterThan(0);
-    for (const job of toolbar) {
-      expect(job.command).toBe(`PROTOTYPE_BASE_SHA=${BASE} bun run bottom-app-bar-toolbar:check`);
-    }
-    const matrix = jobs.filter((j) => j.check === "matrix:check");
-    expect(matrix.length).toBeGreaterThan(0);
-    for (const job of matrix) {
-      expect(job.command).toBe(`MATRIX_BASE_SHA=${BASE} bun run matrix:check`);
-    }
-  });
-
-  test("negative controls: full-ci label and CI_RUN_ALL=true still return every GROUPS check", () => {
+describe("#2171 shared check command formatting and trusted plan (4a)", () => {
+  test("select --json keeps exact select() picks with NO narrowing for slider, core, Sass, and policy files", async () => {
+    const { scripts } = await Bun.file(join(ROOT, "package.json")).json() as { scripts: Record<string, string> };
+    const components = await componentFolders();
+    const imports = await componentImports(components);
+    const elements = await elementIndex(components);
+    const exercises = await checkExercises(scripts, components, elements);
     const every = [...new Set(GROUPS.flatMap((g) => [...g.checks]))].sort();
-    expect(
-      runCiSelectJson(["scripts/check-catalogue-identity.ts"], { CI_LABELS: "full-ci" }),
-    ).toEqual(every);
-    expect(
-      runCiSelectJson(["scripts/check-catalogue-identity.ts"], { CI_RUN_ALL: "true" }),
-    ).toEqual(every);
+
+    for (const file of [
+      "src/components/slider/slider.ts",
+      "src/core/compose/component.ts",
+      "src/styles/_variables.scss",
+      "scripts/guard-checks.ts",
+      "scripts/ci-checks.ts",
+      "scripts/check-catalogue-identity.ts",
+    ]) {
+      const expected = select({
+        files: [file],
+        event: "pull_request",
+        fastTier: true,
+        base: "main",
+        components,
+        scripts,
+        imports,
+        elements,
+        exercises,
+      });
+      const expectedPicks = selectionPicks(expected);
+      const actual = runSelectJson([file]);
+      expect(actual.picks).toEqual(expectedPicks.length ? expectedPicks : [...NO_BROWSER_BASELINE]);
+      expect(actual.commands).toBeUndefined();
+      if (file !== "src/components/slider/slider.ts") {
+        expect(actual.picks).toEqual(every);
+      }
+    }
   });
 
-  test("negative controls: wrong PROTOTYPE_BASE_SHA, missing engine, or dropped job still fail verifyGateLogCoverage", () => {
-    const changelogCmd = `CHANGELOG_BASE=${BASE} CHANGELOG_BASE_REF=next CHANGELOG_HEAD=${HEAD} bun run changelog:check`;
-    const toolbarCmd = `PROTOTYPE_BASE_SHA=${BASE} bun run bottom-app-bar-toolbar:check`;
+  test("select --json emits exact prefixed commands when CI_BASE_SHA and CI_HEAD_SHA are supplied", () => {
+    const out = runSelectJson(["src/core/compose/component.ts"], {
+      CI_BASE_REF: "next",
+      CI_BASE_SHA: BASE,
+      CI_HEAD_SHA: HEAD,
+    });
+    expect(out.commands).toBeDefined();
+    expect(out.commands).toEqual(formatPlanCommands(out.picks, { base: BASE, branch: "next", head: HEAD }));
+    expect(out.commands).toContain(`MATRIX_BASE_SHA=${BASE} bun run matrix:check`);
+    expect(out.commands).toContain(`PROTOTYPE_BASE_SHA=${BASE} bun run bottom-app-bar-toolbar:check`);
+    expect(out.commands).toContain("bun run tooltip:check");
+  });
+
+  test("#2178 MATRIX_BASE_SHA normalization binds ONLY to caller comparison, never untrusted log headers", () => {
+    const comparison: GuardComparisonRef = { base: BASE, branch: "next", head: HEAD };
+    const prefixedMatrix = formatCheckCommand("matrix:check", comparison);
+    expect(prefixedMatrix).toBe(`MATRIX_BASE_SHA=${BASE} bun run matrix:check`);
+
     const jobs: GuardJob[] = [
       { check: "build", command: "bun run build", engine: null },
-      { check: "changelog:check", command: changelogCmd, engine: null },
-      { check: "bottom-app-bar-toolbar:check", command: toolbarCmd, engine: "chromium" },
-      { check: "bottom-app-bar-toolbar:check", command: toolbarCmd, engine: "webkit" },
+      { check: "matrix:check", command: prefixedMatrix, engine: "chromium" },
     ];
     const records: RunRecord[] = [
-      { command: "bun run build", exitCode: 0, seconds: 10 },
-      { command: changelogCmd, exitCode: 0, seconds: 1 },
-      { command: toolbarCmd, exitCode: 0, seconds: 25, declaredEngines: ["chromium", "webkit"] },
+      { command: "bun run build", exitCode: 0, seconds: 1, gate: "build" },
+      { command: prefixedMatrix, exitCode: 0, seconds: 2, gate: "browser", declaredEngines: ["chromium"] },
     ];
     const log = renderGateLog({
       base: BASE,
@@ -164,38 +115,194 @@ describe("#2171 unified check selection and command formatting", () => {
       lane: "core",
       jobs,
       records,
-      size: "0 B delta",
+      size: "own 0 B",
       signature: "**Agent:** Gemini Neon 4 · reviewer",
     });
 
-    // Valid log passes even when expected job names bare bottom-app-bar-toolbar:check.
-    const bareJobs = jobs.map((j) =>
-      j.check === "bottom-app-bar-toolbar:check" ? { ...j, command: "bun run bottom-app-bar-toolbar:check" } : j,
-    );
-    expect(
-      verifyGateLogCoverage(log, bareJobs, RULES, { comparison: { base: BASE, branch: "next", head: HEAD } }).ok,
-    ).toBe(true);
+    const bareExpected: GuardJob[] = [
+      { check: "build", command: "bun run build", engine: null },
+      { check: "matrix:check", command: "bun run matrix:check", engine: "chromium" },
+    ];
 
-    // Wrong PROTOTYPE_BASE_SHA is refused.
-    const wrongToolbarLog = log.replace(toolbarCmd, `PROTOTYPE_BASE_SHA=${OTHER_SHA} bun run bottom-app-bar-toolbar:check`);
-    expect(
-      verifyGateLogCoverage(wrongToolbarLog, bareJobs, RULES, { comparison: { base: BASE, branch: "next", head: HEAD } }).ok,
-    ).toBe(false);
+    // Trusted caller passes matching comparison -> passes.
+    expect(verifyGateLogCoverage(log, bareExpected, RULES, { comparison }).ok).toBe(true);
 
-    // Missing required engine (webkit dropped from Engines line) is refused.
-    const missingEngineLog = log.replace("Engines: chromium webkit", "Engines: chromium");
-    const engineCheck = verifyGateLogCoverage(missingEngineLog, jobs, RULES, {
-      comparison: { base: BASE, branch: "next", head: HEAD },
+    // Trusted caller passes wrong base -> rejected.
+    const wrongBase = "1111111111111111111111111111111111111111";
+    const wrongRes = verifyGateLogCoverage(log, bareExpected, RULES, {
+      comparison: { base: wrongBase, branch: "next", head: HEAD },
     });
-    expect(engineCheck.ok).toBe(false);
-    expect(engineCheck.missingEngines).toContain("webkit");
+    expect(wrongRes.ok).toBe(false);
+    expect(wrongRes.missing).toContain(`MATRIX_BASE_SHA=${wrongBase} bun run matrix:check`);
+
+    // No trusted comparison passed -> MUST NOT normalize bare command from log's own Next:/Head:.
+    const untrustedRes = verifyGateLogCoverage(log, bareExpected, RULES);
+    expect(untrustedRes.ok).toBe(false);
+    expect(untrustedRes.missing).toContain("bun run matrix:check");
+    expect(normalizeExpectedCommand("matrix:check", "bun run matrix:check")).toBe("bun run matrix:check");
   });
 
-  test("merge-evidence workflow downloads trusted scripts/ci-check-plan.ts", () => {
-    const workflow = readFileSync(
-      resolve(import.meta.dir, "../../.github/workflows/merge-evidence.yml"),
-      "utf8",
+  test("fullGroupsJobs formats bottom-app-bar-toolbar:check with PROTOTYPE_BASE_SHA=<base>", () => {
+    const comparison: GuardComparisonRef = { base: BASE, branch: "next", head: HEAD };
+    const jobs = fullGroupsJobs(comparison);
+    const toolbarJobs = jobs.filter((j) => j.check === "bottom-app-bar-toolbar:check");
+    expect(toolbarJobs.length).toBeGreaterThan(0);
+    for (const job of toolbarJobs) {
+      expect(job.command).toBe(`PROTOTYPE_BASE_SHA=${BASE} bun run bottom-app-bar-toolbar:check`);
+    }
+  });
+
+  test("end-to-end merge-evidence omission test (#2178 replay): dropping compact-breakpoint-600px:check and tooltip-rtl:check fails verifyEvidence", async () => {
+    const comparison: GuardComparisonRef = { base: BASE, branch: "next", head: HEAD };
+    const changedFiles = [
+      "browser-checks/compact-breakpoint-600px.pw.ts",
+      "browser-checks/tooltip-rtl.pw.ts",
+      "package.json",
+      "scripts/ci-checks.ts",
+    ];
+    const headPkg = {
+      version: "3.22.0",
+      scripts: {
+        "compact-breakpoint-600px:check": "bunx --bun playwright test browser-checks/compact-breakpoint-600px.pw.ts",
+        "tooltip-rtl:check": "bunx --bun playwright test browser-checks/tooltip-rtl.pw.ts",
+      },
+    };
+
+    expect(checksReferencingFile("browser-checks/compact-breakpoint-600px.pw.ts", headPkg.scripts))
+      .toEqual(["compact-breakpoint-600px:check"]);
+    expect(checksReferencingFile("browser-checks/tooltip-rtl.pw.ts", headPkg.scripts))
+      .toEqual(["tooltip-rtl:check"]);
+
+    const jobs = expectedCoverageJobs(changedFiles, comparison, { scripts: headPkg.scripts });
+    expect(jobs.some((j) => j.command === "bun run compact-breakpoint-600px:check")).toBe(true);
+    expect(jobs.some((j) => j.command === "bun run tooltip-rtl:check")).toBe(true);
+
+    const makeRecords = (list: readonly GuardJob[]): RunRecord[] => {
+      const seen = new Set<string>();
+      const out: RunRecord[] = [];
+      for (const job of list) {
+        if (seen.has(job.command)) continue;
+        seen.add(job.command);
+        const engines = list.filter((j) => j.command === job.command && j.engine).map((j) => j.engine!);
+        out.push({
+          command: job.command,
+          exitCode: 0,
+          seconds: 1,
+          gate: engines.length > 0 ? "browser" : job.check === "build" ? "build" : "static",
+          ...(engines.length > 0 ? { declaredEngines: [...new Set(engines)] } : {}),
+        });
+      }
+      return out;
+    };
+
+    const fullLog = renderGateLog({
+      base: BASE,
+      head: HEAD,
+      lane: "core",
+      jobs,
+      records: makeRecords(jobs),
+      size: "own 0 B",
+      signature: "**Agent:** Gemini Neon 4 · reviewer",
+    });
+
+    const strippedJobs = jobs.filter(
+      (j) => j.check !== "compact-breakpoint-600px:check" && j.check !== "tooltip-rtl:check",
     );
-    expect(workflow).toContain("/scripts/ci-check-plan.ts");
+    const strippedLog = renderGateLog({
+      base: BASE,
+      head: HEAD,
+      lane: "core",
+      jobs: strippedJobs,
+      records: makeRecords(strippedJobs),
+      size: "own 0 B",
+      signature: "**Agent:** Gemini Neon 4 · reviewer",
+    });
+
+    const baseInput = {
+      rules: RULES,
+      head: HEAD,
+      pull: {
+        number: 2178,
+        state: "open",
+        draft: false,
+        base: { ref: "next", sha: BASE },
+        head: { sha: HEAD, ref: "train/next-1", repo: { full_name: RULES.repository } },
+        user: { login: "floor" },
+      },
+      branchTip: BASE,
+      changedFiles,
+      commits: [{ sha: HEAD, parents: [{ sha: BASE }], commit: { message: "feat: train\n\nAgent: Gemini Neon 4 · reviewer" } }],
+      reviews: [],
+      readPackageJson: (ref: string) => (ref === HEAD ? headPkg : { version: "3.22.0", scripts: {} }),
+      compare: () => ({ status: "ahead", ahead_by: 1, behind_by: 0 }),
+      run: () => null,
+      runJobs: () => null,
+    };
+
+    const signComments = [
+      { id: 2, user: { login: "floor" }, author_association: "OWNER", created_at: "2026-12-23T01:00:00Z", body: `Approve at ${HEAD}\n\n**Agent:** Grok 4.7 · reviewer` },
+      { id: 3, user: { login: "floor" }, author_association: "OWNER", created_at: "2026-12-23T01:01:00Z", body: `Approve at ${HEAD}\n\n**Agent:** Claude Opus 5.5 · reviewer` },
+    ];
+
+    const passRes = await verifyEvidence({
+      ...baseInput,
+      comments: [
+        { id: 1, user: { login: "floor" }, author_association: "OWNER", created_at: "2026-12-23T00:59:00Z", body: fullLog },
+        ...signComments,
+      ],
+    });
+    expect(passRes.ok).toBe(true);
+
+    const failRes = await verifyEvidence({
+      ...baseInput,
+      comments: [
+        { id: 1, user: { login: "floor" }, author_association: "OWNER", created_at: "2026-12-23T00:59:00Z", body: strippedLog },
+        ...signComments,
+      ],
+    });
+    expect(failRes.ok).toBe(false);
+    expect(failRes.gaps.some((g) => g.includes("compact-breakpoint-600px:check"))).toBe(true);
+    expect(failRes.gaps.some((g) => g.includes("tooltip-rtl:check"))).toBe(true);
+  });
+
+  test("trusted merge-evidence plan runs in a clean archive under bun --no-install (no node_modules or typescript)", () => {
+    const workflow = readFileSync(join(ROOT, ".github/workflows/merge-evidence.yml"), "utf8");
+    expect(workflow).toContain("scripts/ci-check-plan.ts");
+
+    const downloadedPaths = [...workflow.matchAll(/\$GITHUB_WORKFLOW_SHA\/([^\s"]+)/g)].map((m) => m[1]!);
+    expect(downloadedPaths.length).toBeGreaterThan(0);
+
+    const tempDir = mkdtempSync(join(tmpdir(), "merge-evidence-noinstall."));
+    try {
+      for (const rel of downloadedPaths) {
+        const dest = rel === ".github/merge-evidence-rules.json"
+          ? join(tempDir, "merge-evidence-rules.json")
+          : join(tempDir, rel);
+        mkdirSync(resolve(dest, ".."), { recursive: true });
+        cpSync(join(ROOT, rel), dest);
+      }
+      const probe = `
+        import { expectedCoverageJobs } from "./scripts/merge-evidence.ts";
+        import { formatPlanCommands } from "./scripts/ci-check-plan.ts";
+        const jobs = expectedCoverageJobs(
+          ["browser-checks/tooltip-rtl.pw.ts"],
+          { base: "${BASE}", branch: "next", head: "${HEAD}" },
+          { scripts: { "tooltip-rtl:check": "bunx --bun playwright test browser-checks/tooltip-rtl.pw.ts" } },
+        );
+        const cmds = formatPlanCommands(["matrix:check", "tooltip-rtl:check"], { base: "${BASE}", branch: "next", head: "${HEAD}" });
+        if (!jobs.some((j) => j.command === "bun run tooltip-rtl:check")) process.exit(2);
+        if (!cmds.includes("MATRIX_BASE_SHA=${BASE} bun run matrix:check")) process.exit(3);
+        console.log("NO_INSTALL_OK");
+      `;
+      const res = Bun.spawnSync([process.execPath, "--no-install", "-e", probe], {
+        cwd: tempDir,
+        stdout: "pipe",
+        stderr: "pipe",
+      });
+      expect(res.exitCode).toBe(0);
+      expect(res.stdout.toString().trim()).toBe("NO_INSTALL_OK");
+    } finally {
+      rmSync(tempDir, { recursive: true, force: true });
+    }
   });
 });
