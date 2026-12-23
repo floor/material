@@ -4,7 +4,7 @@ import type { LayoutDefinition, PresetLayoutDefinition } from "../components/sca
 import type { ScaffoldPane } from "../components/scaffold/types.js";
 import type { Bindable, SvelteProps } from "./runtime.js";
 
-type CustomSlotSnippets<Name extends string> = string extends Name ? {} : {
+type CustomSlotSnippets<Name extends string> = string extends Name ? Record<never, never> : {
   [K in Name | `${Name}-top` | `${Name}-bottom`]?: Snippet;
 };
 type ScaffoldProps<Name extends string, Layout> = Omit<
