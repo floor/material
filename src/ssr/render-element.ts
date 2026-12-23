@@ -6,7 +6,7 @@ import { renderFabMenu } from "./fab-menu";
 import { stampDeclaredFocus } from "../elements/keep-declarations";
 import { createElementClass, type ElementSpec, type ElementComponent } from "../elements/define";
 import { isFallbackStyle, RENDERED_HOST_ATTRIBUTE } from "../elements/styles";
-import { stylesheetBase, type StyleOptions } from "../core/dom/stylesheet-options.js";
+import { stylesheetBase, type ScaffoldStylesheetUrl, type StyleOptions } from "../core/dom/stylesheet-options.js";
 import { getComponentDefaults } from "../core/config/global";
 import { setHTML } from "../core/dom/html";
 import { renderOpenMenu } from "./menu";
@@ -48,6 +48,8 @@ export type RenderOptions = {
    * Must be a non-empty string without control characters.
    */
   nonce?: string;
+  /** Publishes generated rules for scaffold hosts rendered in link mode. */
+  scaffoldStylesheetUrl?: ScaffoldStylesheetUrl;
 } & StyleOptions;
 let renderingDocument: Document | undefined;
 
@@ -95,7 +97,7 @@ const validateOptions = (options: RenderOptions): string => {
   const prefix = options.prefix ?? "m";
   if (typeof prefix !== "string" || !/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(prefix)) throw new TypeError("Invalid tag prefix");
   for (const key of Reflect.ownKeys(options)) {
-    if (!["prefix", "styles", "cssBase", "nonce"].includes(String(key))) throw new TypeError(`Invalid render option: ${String(key)}`);
+    if (!["prefix", "styles", "cssBase", "nonce", "scaffoldStylesheetUrl"].includes(String(key))) throw new TypeError(`Invalid render option: ${String(key)}`);
   }
   if (options.nonce !== undefined) {
     // eslint-disable-next-line no-control-regex
@@ -104,6 +106,9 @@ const validateOptions = (options: RenderOptions): string => {
     }
   }
   stylesheetBase(options.styles, options.styles === "link" ? options.cssBase : undefined, "cssBase" in options);
+  if (options.scaffoldStylesheetUrl !== undefined && (options.styles !== "link" || typeof options.scaffoldStylesheetUrl !== "function")) {
+    throw new TypeError("scaffoldStylesheetUrl must be a function used with styles: link");
+  }
   return prefix;
 };
 
@@ -183,12 +188,14 @@ const scaffoldAttributes = (attributes: RenderAttributes, writer: ScaffoldWriter
   return values;
 };
 
+type ScaffoldStyleOptions = StyleOptions & { stylesheetUrl?: ScaffoldStylesheetUrl };
+
 interface ScaffoldWriter {
   readonly root: (
     attributes: Readonly<Record<string, string | number | boolean | null | undefined>>,
-    options?: StyleOptions,
+    options?: ScaffoldStyleOptions,
   ) => string;
-  readonly pageStyle: (prefix: string, paneBars?: string) => string;
+  readonly pageStyle: (prefix: string, paneBars?: string, options?: ScaffoldStyleOptions) => string;
 }
 const scaffoldWriter = (): ScaffoldWriter | undefined => {
   const writer = (globalThis as unknown as Record<symbol, Partial<ScaffoldWriter> | undefined>)[Symbol.for("mtrl.scaffold.ssr")];
@@ -296,10 +303,12 @@ function render(tag: string, attributes: RenderAttributes, children: string, opt
           const attributes = Object.fromEntries(authored);
           const nonceAttr = options.nonce ? ` nonce="${escapeAttribute(options.nonce)}"` : "";
           const stampNonce = (markup: string) => nonceAttr ? markup.replace(/<(style|link)(?=[\s>])/g, `<$1${nonceAttr}`) : markup;
-          const styles = options.styles === "link" ? { styles: "link", cssBase: options.cssBase } as const : undefined;
+          const styles: ScaffoldStyleOptions | undefined = options.styles === "link"
+            ? { styles: "link", cssBase: options.cssBase, ...(options.scaffoldStylesheetUrl ? { stylesheetUrl: options.scaffoldStylesheetUrl } : {}) }
+            : undefined;
           const root = stampNonce(scaffold.root(attributes, styles));
           return `<${element.localName}${attributesText(authored)}><template shadowrootmode="open">${root}</template>` +
-            `${stampNonce(scaffold.pageStyle(prefix, attributes["pane-bars"]))}${content}</${element.localName}>`;
+            `${stampNonce(scaffold.pageStyle(prefix, attributes["pane-bars"], styles))}${content}</${element.localName}>`;
         }
         const entry = resolve(element.localName);
         if (!entry) return undefined;

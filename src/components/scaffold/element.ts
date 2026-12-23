@@ -31,6 +31,7 @@ type Side = (typeof SUPPORTING_POSITIONS)[number];
 
 /** The host fills the box it is given; the tree inside does the rest. */
 export const SCAFFOLD_HOST_STYLES = ":host{display:block;block-size:100%;min-block-size:0}";
+export const INITIAL_WIDTHS_ATTRIBUTE = "data-scaffold-initial-widths";
 
 const sideOf = (value: string | null | undefined): Side =>
   (SUPPORTING_POSITIONS as readonly string[]).includes(value ?? "") ? (value as Side) : "trailing";
@@ -99,6 +100,7 @@ export const scaffoldTree = (
   options: ScaffoldTreeOptions = {},
   plan = treePlan(options),
   rules = plan.preset ? undefined : layoutRules(plan),
+  widthAttribute = (declarations: string) => ` style="${declarations}"`,
 ): string => {
   const side = sideOf(options.supportingPosition);
   const region = (name: string): string => `<div class="${blockClass()}__${name}"><slot name="${name}"></slot></div>`;
@@ -141,7 +143,7 @@ export const scaffoldTree = (
     userWidth === undefined ? "" : `--${PREFIX}-scaffold-user-width:${userWidth}px`,
     extraWidth === undefined ? "" : `${extraWidthOption()}:${extraWidth}px`,
   ].filter(Boolean).join(";");
-  const widthAttr = inlineWidths ? ` style="${inlineWidths}"` : "";
+  const widthAttr = inlineWidths ? widthAttribute(inlineWidths) : "";
   const navAttr = options.navigation === "auto" ? ' data-navigation="auto"' : "";
   const selected = paneOf(plan, options.pane);
   const layoutAttr = rules
@@ -1051,7 +1053,9 @@ const createScaffoldClass = (): CustomElementConstructor => {
       this.#widths = undefined;
       if (key !== undefined && widths) {
         const root = this.shadowRoot as ShadowRoot;
-        const style = root.querySelector<HTMLStyleElement>(`style[${WIDTHS_ATTRIBUTE}="${key}"]`);
+        const style = root.querySelector<HTMLStyleElement | HTMLLinkElement>(
+          `:is(style,link[rel=stylesheet])[${WIDTHS_ATTRIBUTE}="${key}"]`,
+        );
         const servedNavigation = style?.hasAttribute("data-scaffold-nav-widths") ?? false;
         const served = (!navigation || servedNavigation) && style?.sheet;
         const release = served ? undefined : acquirePaneWidths(root, widths);
@@ -1070,9 +1074,11 @@ const createScaffoldClass = (): CustomElementConstructor => {
       this.#layoutSheet?.release?.();
       this.#layoutSheet = undefined;
       let served = false;
-      for (const style of root.querySelectorAll<HTMLStyleElement>(`style[${LAYOUT_ATTRIBUTE}]`)) {
-        if (rules && !served && style.sheet && style.getAttribute(LAYOUT_ATTRIBUTE) === rules.key && style.textContent === rules.css) served = true;
-        else style.remove();
+      for (const style of root.querySelectorAll<HTMLStyleElement | HTMLLinkElement>(`:is(style,link[rel=stylesheet])[${LAYOUT_ATTRIBUTE}]`)) {
+        const matches = rules && style.getAttribute(LAYOUT_ATTRIBUTE) === rules.key &&
+          (style.localName === "link" || style.textContent === rules.css);
+        if (matches && !served && style.sheet) served = true;
+        else if (!(matches && style.localName === "link" && !style.sheet)) style.remove();
       }
       if (rules) {
         this.#tree!.setAttribute(LAYOUT_ATTRIBUTE, rules.key);
@@ -1341,6 +1347,7 @@ const createScaffoldClass = (): CustomElementConstructor => {
       if (plan.flippable) controller.setSupportingPosition((this.getAttribute("supporting-position") ?? "trailing") as Side);
       this.#reflectPane(controller.getPane());
       if (this.hasAttribute("resizable")) this.#syncResize();
+      tree.removeAttribute(INITIAL_WIDTHS_ATTRIBUTE);
     }
   }
   return Scaffold;
