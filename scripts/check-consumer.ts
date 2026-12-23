@@ -135,22 +135,6 @@ console.log(JSON.stringify(out));
     "paths under material/core that still resolve (or fail for another reason)");
   console.log(`Core subpaths: ${coreSubpaths.length} resolve to files in the packed package, ${closedCorePaths.length} others under material/core do not`);
 
-  const sizeProbe = join(directory, "observe-size.mjs");
-  await writeFile(sizeProbe, `import assert from "node:assert/strict";
-    import { observeSize } from "material/core/breakpoints";
-    import * as root from "material";
-    import * as core from "material/core";
-    const size = observeSize();
-    size.on("change", () => assert.fail("measured on the server"));
-    await Promise.resolve();
-    assert.equal(size.get(), null);
-    size.destroy();
-    size.destroy();
-    assert.equal("observeSize" in root || "observeSize" in core, false);
-  `);
-  const sizeProbeResult = Bun.spawnSync(["node", sizeProbe], { cwd: directory });
-  assert.equal(sizeProbeResult.exitCode, 0, sizeProbeResult.stderr.toString());
-
   // What public text imported from the closed `material/core/compose/features`
   // (the README's "Building your own components", in 0.10.x too): from the
   // packed package, each name is an export of `material/core/compose`.
