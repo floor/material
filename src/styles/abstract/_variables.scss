@@ -15,8 +15,15 @@ $spring-fast-spatial-points: (0.0, 0.102, 0.323, 0.57, 0.784, 0.942, 1.039, 1.08
 @function spring-linear($points, $clamp: false) {
   $text: '';
   @each $point in $points {
-    $value: if($clamp, math.min($point, 1), $point);
-    $text: if($text == '', '#{$value}', '#{$text}, #{$value}');
+    $value: $point;
+    @if $clamp {
+      $value: math.min($point, 1);
+    }
+    @if $text == '' {
+      $text: '#{$value}';
+    } @else {
+      $text: '#{$text}, #{$value}';
+    }
   }
   @return string.unquote('linear(#{$text})');
 }
@@ -430,26 +437,28 @@ $button: (
 ) !default;
 
 
-// Define spacing scale (this might already exist, if not, add it)
-$spacing-scale: (
-  '0': 0,
-  '1': 4px,
-  '2': 8px,
-  '3': 12px,
-  '4': 16px,
-  '5': 20px,
-  '6': 24px,
-  '8': 32px,
-  '10': 40px,
-  '12': 48px,
-  '14': 56px,
-  '16': 64px,
-  '20': 80px,
-  '24': 96px,
-  '32': 128px
-);
+// Material 3 spacing tokens (https://m3.material.io/styles/spacing/tokens).
+// The web mapping uses CSS pixels for the Compose token values.
+$space: ();
+@each $step in (0, 25, 50, 75, 100, 125, 150, 175, 200, 250, 300, 400, 450, 500, 600, 700, 800, 900) {
+  $space: map.set($space, $step, math.div($step * 8px, 100));
+}
 
-// Add spacing function
+@function space($step) {
+  @if not map.has-key($space, $step) {
+    @error 'Unknown Material spacing step "#{$step}". Use a numeric key from $space.';
+  }
+  @return map.get($space, $step);
+}
+
+/// @deprecated Use $space and space() for Material spacing.
+$spacing-scale: ('0': 0);
+@each $key in (1, 2, 3, 4, 5, 6, 8, 10, 12, 14, 16) {
+  $spacing-scale: map.set($spacing-scale, '#{$key}', space($key * 50));
+}
+$spacing-scale: map.merge($spacing-scale, ('20': 80px, '24': 96px, '32': 128px));
+
+/// @deprecated Use space() with a Material spacing step.
 @function spacing($key) {
   @if not map.has-key($spacing-scale, $key) {
     @error 'Spacing key "#{$key}" not found in spacing scale.';

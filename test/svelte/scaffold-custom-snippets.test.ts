@@ -1,13 +1,13 @@
 import { expect, test } from "bun:test";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { compile } from "svelte/compiler";
 import { render } from "svelte/server";
 
 const root = resolve(import.meta.dir, "../..");
-const packageName = (JSON.parse(await Bun.file(join(root, "package.json")).text()) as { name: string }).name;
-const scaffoldCssSpecifier = `${packageName}/elements/css/scaffold`;
+const packageName = (JSON.parse(readFileSync(join(root, "package.json"), "utf8")) as { name: string }).name;
+const scaffoldCssFilter = new RegExp(`^${packageName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}/elements/css/scaffold$`);
 
 async function renderSvelteApp(appSource: string): Promise<string> {
   const dir = mkdtempSync(join(tmpdir(), "mtrl-svelte-custom-snippets-"));
@@ -28,8 +28,8 @@ async function renderSvelteApp(appSource: string): Promise<string> {
             build.onResolve({ filter: /^svelte(\/|$)/ }, ({ path }) => ({
               path: Bun.resolveSync(path, root),
             }));
-            build.onResolve({ filter: new RegExp(`^${scaffoldCssSpecifier.replaceAll("/", "\\/")}$`) }, () => ({
-              path: "material-scaffold-css-noop",
+            build.onResolve({ filter: scaffoldCssFilter }, () => ({
+              path: "scaffold-css-noop",
               namespace: "noop",
             }));
             build.onLoad({ filter: /.*/, namespace: "noop" }, () => ({
