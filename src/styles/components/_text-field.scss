@@ -1001,11 +1001,23 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
 
     // ===== THE INPUT'S SIDES, AND THE MIRROR =====
     // The text starts where the content does, after a prefix if there is one,
-    // and ends before a suffix. Last, and one class heavier (the field), so it
-    // holds over the variants' and the densities' padding shorthands.
+    // and ends before a suffix. Reserve those two spaces in the field's
+    // direction rather than the input's own `dir`, so `<input dir="ltr">` or
+    // `<input dir="auto">` inside an RTL field keeps the leading allowance on
+    // the right where the leading icon and prefix sit. Last, and one class
+    // heavier (the field), so it holds over the variants' and the densities'
+    // padding shorthands.
     .#{$component}__field .#{$component}__input {
-        padding-inline-start: calc(var(--#{$component}-start, var(--#{$component}-padding-inline, 16px)) + var(--#{$component}-prefix-space, 0px));
-        padding-inline-end: calc(var(--#{$component}-end, var(--#{$component}-padding-inline, 16px)) + var(--#{$component}-suffix-space, 0px));
+        padding-left: calc(var(--#{$component}-start, var(--#{$component}-padding-inline, 16px)) + var(--#{$component}-prefix-space, 0px));
+        padding-right: calc(var(--#{$component}-end, var(--#{$component}-padding-inline, 16px)) + var(--#{$component}-suffix-space, 0px));
+    }
+
+    &:dir(rtl) .#{$component}__field .#{$component}__input,
+    :where(.#{base.$prefix}-rtl, :host(.#{base.$prefix}-rtl)) &:not(:where(.#{base.$prefix}-ltr, .#{base.$prefix}-ltr *)) .#{$component}__field .#{$component}__input,
+    &[data-mtrl-dir="rtl"] .#{$component}__field .#{$component}__input,
+    &.#{$component}--rtl .#{$component}__field .#{$component}__input {
+        padding-left: calc(var(--#{$component}-end, var(--#{$component}-padding-inline, 16px)) + var(--#{$component}-suffix-space, 0px));
+        padding-right: calc(var(--#{$component}-start, var(--#{$component}-padding-inline, 16px)) + var(--#{$component}-prefix-space, 0px));
     }
 
     &:dir(rtl) .#{$component}__label,
