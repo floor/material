@@ -357,6 +357,9 @@ export interface MenuConfig {
    */
   manualOpen?: boolean;
 
+  /** Open from the opener’s context actions and leave primary activation to the app. */
+  contextMenu?: boolean;
+
   /**
    * Renders the menu as the listbox popup of a combobox (WAI-ARIA select-only
    * combobox): the list is `role="listbox"` and each item `role="option"` with
@@ -513,6 +516,9 @@ export interface MenuComponent {
     event?: Event,
     interactionType?: "mouse" | "keyboard",
   ) => MenuComponent;
+
+  /** Opens at client coordinates in CSS pixels. An ordinary open resumes element anchoring. */
+  openAt: (x: number, y: number, event?: Event) => MenuComponent;
 
   /**
    * Closes the menu.
@@ -703,6 +709,8 @@ export interface KeyboardActions {
 }
 
 export interface MenuControllerApi {
+  openAt: (x: number, y: number, event?: Event) => void;
+  reposition: () => void;
   open: (event?: Event, interactionType?: "mouse" | "keyboard") => void;
   close: (
     event?: Event,
@@ -784,7 +792,7 @@ export interface MenuFeatureHost {
   // typed every stage after it `unknown`. The signatures below are taken
   // from the implementations in features/, not invented.
   position?: {
-    positionMenu: (openerElement: HTMLElement) => void;
+    positionMenu: (openerElement: HTMLElement, point?: { x: number; y: number }) => void;
     positionSubmenu: (
       submenuElement: HTMLElement,
       parentItemElement: HTMLElement,
