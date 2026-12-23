@@ -1613,6 +1613,13 @@
    true
   ],
   [
+   "div.mtrl-text-field__input-insets",
+   "0px 0px 0px 0px",
+   "\"Google Sans Text\", Roboto, sans-serif",
+   false,
+   true
+  ],
+  [
    "input.mtrl-text-field__input",
    "16px 16px 16px 16px",
    "\"Google Sans Text\", Roboto, sans-serif",
