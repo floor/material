@@ -451,9 +451,9 @@ export function evaluateNightlyVerdict(input: NightlyVerdictInput): NightlyVerdi
   const trustedOpenIssues = input.openIssues;
 
   for (const failure of run.rawFailures) {
-    if (failure.classification === "product") {
+    if (failure.classification !== "flake" && failure.classification !== "infrastructure") {
       unmatchedFailures.push(failure);
-      reasons.push(`product failure cannot be quarantined: ${failure.job}/${failure.check} (${failure.engine}/${failure.caseName})`);
+      reasons.push(`failure classification (${String(failure.classification ?? "missing")}) cannot be quarantined: ${failure.job}/${failure.check} (${failure.engine}/${failure.caseName})`);
       continue;
     }
     if (!validation.ok || !trustedOpenIssues || escalated) {

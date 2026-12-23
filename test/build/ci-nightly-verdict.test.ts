@@ -275,6 +275,16 @@ describe("Item 5b: table-driven nightly verdict assessment", () => {
         openIssues: new Set([2049]),
       },
       {
+        name: "missing failure classification fails closed (affirmative classification only)",
+        run: {
+          ...BASE_RUN,
+          rawFailures: [{ ...BASE_RUN.rawFailures[0]!, classification: undefined as unknown as "flake" }],
+          rerunEvidence: VALID_RERUN,
+        },
+        knownChecks: KNOWN_CHECKS,
+        openIssues: new Set([2049]),
+      },
+      {
         name: "missing knownChecks fails closed",
         run: { ...BASE_RUN, rerunEvidence: VALID_RERUN },
         openIssues: new Set([2049]),
