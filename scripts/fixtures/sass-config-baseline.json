@@ -15,8 +15,8 @@
   "buildInputs": {
     "bun.lock": "033364af43cf1d5da19165dee96346a1b9b80b651953204df78ac6bef5fa4ac0",
     "scripts/build.ts": "7f18322c11ed853dc30f4378bb8d0f6e4b8b5a47dc181151a7c42b68b5552001",
-    "scripts/build-styles.ts": "4c3c1f437c3e890a5437c726f7adb01b5e4ddc2cc678df4f62895d5c32cc97d6",
-    "scripts/style-manifest.ts": "5f71430eaf8afab9a71b33f1213c42b09e4b4c1a916ea1dc1eee951be4d30a33",
+    "scripts/build-styles.ts": "70c08b57f16a723921ec822745b0f9cbc80dcedb0c5c49c018601e3600fc594f",
+    "scripts/style-manifest.ts": "291b0a7f9d0170d27de838fc84fb6b492fab5f6389deef154bdf59be366e2c5c",
     "scripts/button-style-profile.ts": "c4af25cc9327089aeb229dd0e260a452d97736376b99cd8ef8f7c575eb31fb9b",
     "scripts/optional-style-profiles.ts": "001b3cb27a2fa887b73962d06891e1dac67dfe16412a7a9fb4157f834937e5ec"
   },
