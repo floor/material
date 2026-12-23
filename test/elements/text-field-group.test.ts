@@ -282,4 +282,58 @@ describe("<m-text-field-group rows=\"1,2\"> (card form, #2064)", () => {
     expect(root.classList.contains("mtrl-text-field-group--horizontal")).toBe(true);
     expect(root.classList.contains("mtrl-text-field-group--rows")).toBe(false);
   });
+
+  test("a field moved out of a rows group gets the slot it had before back", async () => {
+    const group = document.createElement("m-text-field-group");
+    group.setAttribute("rows", "1,2");
+    const card = makeField();
+    const mm = makeField();
+    const cvc = makeField();
+    group.append(card, mm, cvc);
+    document.body.appendChild(group);
+    await Promise.resolve();
+    expect(mm.getAttribute("slot")).toBe("row-1");
+
+    const outside = document.createElement("div");
+    document.body.appendChild(outside);
+    outside.appendChild(mm);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    // The group assigned row-1; leaving restores the prior value (none), so
+    // the field is assignable to another host's default slot instead of
+    // collapsing to 0 px.
+    expect(mm.getAttribute("slot")).toBeNull();
+    expect(card.getAttribute("slot")).toBeNull();
+    expect(cvc.getAttribute("slot")).toBeNull();
+  });
+
+  test("a caller's own slot attribute survives a group without rows", async () => {
+    const group = document.createElement("m-text-field-group");
+    const a = makeField();
+    a.setAttribute("slot", "row-custom");
+    const b = makeField();
+    group.append(a, b);
+    document.body.appendChild(group);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(a.getAttribute("slot")).toBe("row-custom");
+    expect(b.getAttribute("slot")).toBeNull();
+  });
+
+  test("disconnecting the group restores the slots it assigned", async () => {
+    const group = document.createElement("m-text-field-group");
+    group.setAttribute("rows", "1,2");
+    const card = makeField();
+    const mm = makeField();
+    const cvc = makeField();
+    group.append(card, mm, cvc);
+    document.body.appendChild(group);
+    await Promise.resolve();
+    expect(card.getAttribute("slot")).toBe("row-0");
+    expect(mm.getAttribute("slot")).toBe("row-1");
+
+    group.remove();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(card.getAttribute("slot")).toBeNull();
+    expect(mm.getAttribute("slot")).toBeNull();
+    expect(cvc.getAttribute("slot")).toBeNull();
+  });
 });

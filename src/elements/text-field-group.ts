@@ -225,6 +225,19 @@ const textFieldGroupSpec = {
     let tracked: HTMLElement[] = [];
     const observers: MutationObserver[] = [];
     const observedShadows = new Set<ShadowRoot>();
+    // Slot names this group assigned, with the child's prior slot value. A
+    // child that leaves (or the layout falls back) gets its prior value back
+    // only while the attribute still holds what we set — a later assignment
+    // by the caller or another group is left alone.
+    const ownedSlots = new Map<HTMLElement, { assigned: string; prior: string | null }>();
+    const releaseSlot = (el: HTMLElement): void => {
+      const owned = ownedSlots.get(el);
+      if (!owned) return;
+      ownedSlots.delete(el);
+      if (el.getAttribute("slot") !== owned.assigned) return;
+      if (owned.prior === null) el.removeAttribute("slot");
+      else el.setAttribute("slot", owned.prior);
+    };
 
     syncGroupName(host, c.element);
     if (host.hasAttribute("aria-labelledby") && !c.element.hasAttribute("aria-label") && typeof queueMicrotask === "function") {
@@ -327,17 +340,23 @@ const textFieldGroupSpec = {
             for (let c = 0; c < count; c++) {
               const el = next[index++];
               const want = `row-${r}`;
-              if (el && el.getAttribute("slot") !== want) el.setAttribute("slot", want);
+              if (el && el.getAttribute("slot") !== want) {
+                const owned = ownedSlots.get(el);
+                if (owned) owned.assigned = want;
+                else ownedSlots.set(el, { assigned: want, prior: el.getAttribute("slot") });
+                el.setAttribute("slot", want);
+              }
             }
           });
         } else {
-          for (const el of next) {
-            if (el.getAttribute("slot")?.startsWith("row-")) el.removeAttribute("slot");
-          }
+          for (const el of next) releaseSlot(el);
         }
 
         for (const prev of tracked) {
-          if (!next.includes(prev)) clearCorners(prev);
+          if (!next.includes(prev)) {
+            clearCorners(prev);
+            releaseSlot(prev);
+          }
         }
         tracked = next;
         lastRowsKey = rowsKey;
@@ -385,7 +404,10 @@ const textFieldGroupSpec = {
       hostObserver?.disconnect();
       for (const observer of observers) observer.disconnect();
       observers.length = 0;
-      for (const child of tracked) clearCorners(child);
+      for (const child of tracked) {
+        clearCorners(child);
+        releaseSlot(child);
+      }
       tracked = [];
     };
   },
