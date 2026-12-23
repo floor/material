@@ -8,7 +8,7 @@ import { recordCatalogueInputs, recordCatalogueSourceOutput, recordCatalogueSour
 import * as sass from "sass";
 import {
   componentStyles, fullOnlyStyles, themeStyles, standaloneThemes, baseStyles, baseElementsStyles, baseLiteStyles, typographyStyles, typographyDependencies, utilityStyles,
-  contrastStyle, resolveStyleDependencies, optionalStyleProfiles,
+  contrastStyle, resolveStyleDependencies, optionalStyleProfiles, standaloneStyles,
 } from "./style-manifest";
 import { chunkGraph } from "./size";
 import { preupgradeSheet } from "../src/elements/styles";
@@ -369,6 +369,9 @@ export async function buildStyles(outdir: string, banner: string, graph?: Catalo
   await writeFile(`${outdir}/styles/md2.css.d.ts`, "export {};\n");
   for (const [name, entry] of Object.entries(componentStyles)) {
     await emit(`styles/${name}`, [entry.source], entry.dependencies);
+  }
+  for (const [name, source] of Object.entries(standaloneStyles)) {
+    await emit(`styles/${name}`, [source]);
   }
   for (const [name, entry] of Object.entries(optionalStyleProfiles)) {
     const general = await readFile(`${outdir}/styles/${entry.parent}.css`, "utf8");

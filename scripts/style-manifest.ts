@@ -90,11 +90,15 @@ export const componentStyles: Record<
   // depends on no other sheet; its element is outside the registry and
   // registers this sheet for its shadow root.
   "segmented-button": { source: "components/segmented-button", dependencies: [], optIn: true, shadow: true },
-  space: { source: "space", dependencies: [], optIn: true },
 };
 
 // All shipped components have selective CSS entries.
 export const fullOnlyStyles: string[] = [];
+
+// Selective Sass entries with no component runtime or default stylesheet.
+export const standaloneStyles = {
+  space: "space",
+};
 
 // Optional factory profiles never enter the full sheet, layer order, or shadow
 // stylesheet family. Each is projected from its unchanged general stylesheet.
