@@ -39,6 +39,9 @@ const htmlFor = (css: string) => `<!doctype html>
 </head>
 <body>
   <div class="mtrl-dialog" id="dlg">Dialog</div>
+  <div class="mtrl-dialog__overlay" id="fs-overlay" style="position:static;opacity:1;visibility:visible;">
+    <div class="mtrl-dialog mtrl-dialog--fullscreen" id="fs-dlg">Fullscreen</div>
+  </div>
   <header class="mtrl-top-app-bar" data-inset-layout="wide" id="bar">
     <div class="mtrl-top-app-bar__leading"><button>B</button></div>
   </header>
@@ -56,11 +59,15 @@ for (const mode of ["dist/styles.css", "Bun.build minified dist/styles.css"] as 
       await page.evaluate(() => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
       return page.evaluate(() => {
         const dlg = getComputedStyle(document.getElementById("dlg")!);
+        const fsOverlay = getComputedStyle(document.getElementById("fs-overlay")!);
+        const fsDlg = getComputedStyle(document.getElementById("fs-dlg")!);
         const bar = getComputedStyle(document.getElementById("bar")!);
         const fab = getComputedStyle(document.getElementById("fab")!);
         return {
           dialogWidth: Math.round(parseFloat(dlg.width)),
           dialogMarginTop: Math.round(parseFloat(dlg.marginTop)),
+          fullscreenOverlayPadding: Math.round(parseFloat(fsOverlay.paddingLeft)),
+          fullscreenDialogMinWidth: Math.round(parseFloat(fsDlg.minWidth)),
           topAppBarPaddingLeft: Math.round(parseFloat(bar.paddingLeft)),
           extendedFabTransform: fab.transform,
         };
@@ -74,18 +81,24 @@ for (const mode of ["dist/styles.css", "Bun.build minified dist/styles.css"] as 
     // 599px is compact (< 600dp)
     assert.equal(at599.dialogWidth, 567, `${browserName} (${mode}) 599px dialog width should be calc(100% - 32px) = 567px`);
     assert.equal(at599.dialogMarginTop, 16, `${browserName} (${mode}) 599px dialog margin-top should be 16px`);
+    assert.equal(at599.fullscreenOverlayPadding, 0, `${browserName} (${mode}) 599px fullscreen overlay padding should be 0px`);
+    assert.equal(at599.fullscreenDialogMinWidth, 0, `${browserName} (${mode}) 599px fullscreen dialog min-width should be 0px`);
     assert.equal(at599.topAppBarPaddingLeft, 12, `${browserName} (${mode}) 599px wide top-app-bar padding-left should be 12px`);
     assert.notEqual(at599.extendedFabTransform, "none", `${browserName} (${mode}) 599px extended-fab--center-mobile should translateX(-50%)`);
 
     // 600px is medium (600-839dp): must match 601px, not 599px
     assert.equal(at600.dialogWidth, 560, `${browserName} (${mode}) 600px dialog width should be 560px (medium), got ${at600.dialogWidth}`);
     assert.equal(at600.dialogMarginTop, 0, `${browserName} (${mode}) 600px dialog margin-top should be 0px (medium), got ${at600.dialogMarginTop}`);
+    assert.ok(at600.fullscreenOverlayPadding > 0, `${browserName} (${mode}) 600px fullscreen overlay padding should be non-zero (medium), got ${at600.fullscreenOverlayPadding}`);
+    assert.equal(at600.fullscreenOverlayPadding, at601.fullscreenOverlayPadding, `${browserName} (${mode}) 600px fullscreen overlay padding should match 601px`);
+    assert.equal(at600.fullscreenDialogMinWidth, at601.fullscreenDialogMinWidth, `${browserName} (${mode}) 600px fullscreen dialog min-width should match 601px`);
     assert.equal(at600.topAppBarPaddingLeft, 16, `${browserName} (${mode}) 600px wide top-app-bar padding-left should be 16px (medium), got ${at600.topAppBarPaddingLeft}`);
     assert.equal(at600.extendedFabTransform, "none", `${browserName} (${mode}) 600px extended-fab--center-mobile transform should be none (medium), got ${at600.extendedFabTransform}`);
 
     // 601px is medium
     assert.equal(at601.dialogWidth, 560, `${browserName} (${mode}) 601px dialog width should be 560px`);
     assert.equal(at601.dialogMarginTop, 0, `${browserName} (${mode}) 601px dialog margin-top should be 0px`);
+    assert.ok(at601.fullscreenOverlayPadding > 0, `${browserName} (${mode}) 601px fullscreen overlay padding should be non-zero`);
     assert.equal(at601.topAppBarPaddingLeft, 16, `${browserName} (${mode}) 601px wide top-app-bar padding-left should be 16px`);
     assert.equal(at601.extendedFabTransform, "none", `${browserName} (${mode}) 601px extended-fab--center-mobile transform should be none`);
   });

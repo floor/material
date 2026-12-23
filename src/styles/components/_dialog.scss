@@ -576,7 +576,7 @@ dialog.#{$component} {
     }
 }
 
-@media (width < v.breakpoint("sm")) {
+@media not (width >= v.breakpoint("sm")) {
     .#{$component}__overlay:has(> .#{$component}--fullscreen) {
         padding: 0;
     }
