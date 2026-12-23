@@ -47,7 +47,7 @@ const SHARDS: Readonly<Record<string, readonly string[]>> = {
   "carousel-layout-padding-chromium": ["carousel-layout-padding-chromium"],
   "carousel-layout-padding-webkit-ltr": ["carousel-layout-padding-webkit-ltr"],
   "carousel-layout-padding-webkit-rtl": ["carousel-layout-padding-webkit-rtl"],
-  "container-07": ["search-zoom", "app-bar-conformance", "card-state-layers", "drawer-divider", "tooltip-hide-delay", "button-group-pressed-corner", "form-reconnect", "drawer-headline", "list-conformance"],
+  "container-07": ["search-zoom", "app-bar-conformance", "card-state-layers", "drawer-divider", "tooltip-hide-delay", "tooltip-rtl", "button-group-pressed-corner", "form-reconnect", "drawer-headline", "list-conformance"],
   "container-06": ["upgrade-focus", "carousel-keyboard", "search-input-focus", "button-group-coupled"],
   "container-03": ["components-b", "components-b-interactions", "datepicker-menu-buttons"],
   "ssr-b": ["ssr-b"],
