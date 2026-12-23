@@ -1,4 +1,11 @@
 {
+  "AdaptiveDialogConfig.compactSize": {
+    "kind": "union",
+    "members": [
+      "\"fullscreen\"",
+      "\"medium\""
+    ]
+  },
   "AdaptiveNavigationConfig.active": {
     "kind": "union",
     "members": [
@@ -126,6 +133,16 @@
     "members": [
       "\"modal\"",
       "\"standard\""
+    ]
+  },
+  "Breakpoint": {
+    "kind": "union",
+    "members": [
+      "\"compact\"",
+      "\"expanded\"",
+      "\"extra-large\"",
+      "\"large\"",
+      "\"medium\""
     ]
   },
   "BuiltInThemeName": {
@@ -2618,6 +2635,15 @@
     "members": [
       "\"horizontal\"",
       "\"vertical\""
+    ]
+  },
+  "TextFieldInputDir": {
+    "kind": "union",
+    "members": [
+      "\"auto\"",
+      "\"inherit\"",
+      "\"ltr\"",
+      "\"rtl\""
     ]
   },
   "TextFieldSuggestion": {

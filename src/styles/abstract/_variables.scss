@@ -267,10 +267,11 @@ $breakpoints: (
   'xl': 1600px
 ) !default;
 
-// Normalize $breakpoints after !default configuration so a 3.x override with
-// only legacy keys (xs/sm/md/lg/xl) fills the M3 names and an M3-only override
-// fills the legacy aliases. Missing, null, or empty values fail at compile time
-// instead of emitting empty @media / @container queries.
+// Normalize $breakpoints after !default configuration. A consumer supplies
+// either complete map: the five M3 window size class names or the five legacy
+// aliases xs/sm/md/lg/xl. Pairs must agree when both are present; a missing,
+// null or empty value, a disagreeing pair, or a map with neither complete set
+// fails at compile time instead of emitting empty queries or silent aliases.
 $-breakpoint-aliases: (
   'compact': 'xs',
   'medium': 'sm',
@@ -278,21 +279,31 @@ $-breakpoint-aliases: (
   'large': 'lg',
   'extra-large': 'xl'
 );
+$m3-complete: true;
+$legacy-complete: true;
 @each $m3, $legacy in $-breakpoint-aliases {
   $m3-val: map.get($breakpoints, $m3);
   $legacy-val: map.get($breakpoints, $legacy);
-  @if $m3-val == null and $legacy-val != null {
-    $breakpoints: map.set($breakpoints, $m3, $legacy-val);
-  } @else if $legacy-val == null and $m3-val != null {
-    $breakpoints: map.set($breakpoints, $legacy, $m3-val);
+  @if $m3-val == null or $m3-val == '' {
+    $m3-complete: false;
+  }
+  @if $legacy-val == null or $legacy-val == '' {
+    $legacy-complete: false;
+  }
+  @if $m3-val != null and $m3-val != '' and $legacy-val != null and $legacy-val != '' and $m3-val != $legacy-val {
+    @error "Invalid $breakpoints override: '#{$m3}' (#{$m3-val}) and '#{$legacy}' (#{$legacy-val}) disagree. Give matching values for a pair, or either complete map.";
   }
 }
+@if not $m3-complete and not $legacy-complete {
+  @error "Invalid $breakpoints override: provide all five M3 names (compact, medium, expanded, large, extra-large) or all five legacy aliases (xs, sm, md, lg, xl). Missing, null, or empty values are refused.";
+}
 @each $m3, $legacy in $-breakpoint-aliases {
-  @each $key in ($m3, $legacy) {
-    $val: map.get($breakpoints, $key);
-    @if $val == null or $val == '' {
-      @error "Invalid $breakpoints override: '#{$key}' is missing or empty. Provide a non-empty CSS length (or its paired alias).";
-    }
+  $m3-val: map.get($breakpoints, $m3);
+  $legacy-val: map.get($breakpoints, $legacy);
+  @if $m3-val == null or $m3-val == '' {
+    $breakpoints: map.set($breakpoints, $m3, $legacy-val);
+  } @else if $legacy-val == null or $legacy-val == '' {
+    $breakpoints: map.set($breakpoints, $legacy, $m3-val);
   }
 }
 

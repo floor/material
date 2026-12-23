@@ -17,6 +17,12 @@ References (read 2026-12-22):
 | `$pane-spacer` | `24px` | [Breakpoints: medium](https://m3.material.io/foundations/layout/breakpoints/medium), [expanded](https://m3.material.io/foundations/layout/breakpoints/expanded), [large & extra-large](https://m3.material.io/foundations/layout/breakpoints/large-extra-large) |
 | `$pane-fixed-widths` / `pane-fixed-width($size)` | `expanded`: `360px`, `large` / `extra-large`: `412px` | [Breakpoints: expanded](https://m3.material.io/foundations/layout/breakpoints/expanded), [large & extra-large](https://m3.material.io/foundations/layout/breakpoints/large-extra-large) |
 
+## Reading measure
+
+Load `material/styles/breakpoints` and add `class="mtrl-measure"` to a prose block. The utility caps its inline size at 60ch and lets it shrink to the available space. Override the cap in CSS with `--mtrl-measure`, or use `@include m.measure(50ch)` in Sass for a different fallback.
+
+The Material guideline of around 40–60 characters per line is approximate. The `ch` unit scales with the font. [Material 3 Breakpoints](https://m3.material.io/foundations/layout/breakpoints/overview)
+
 ## Breakpoint mixin (`m.breakpoint`)
 
 `@mixin m.breakpoint($class, $of: pane)` in `material/src/styles/abstract/mixins` reads `$breakpoints` from `abstract/_variables.scss` and wraps `@content` in a width query (distinct from `v.breakpoint()` value lookup and the legacy viewport-only `m.breakpoint-up`/`m.breakpoint-down` mixins):
@@ -57,6 +63,14 @@ References (read 2026-12-22):
 - **Custom named container (`$of: <name>`)**: emits `@container <name> (width >= <width>)`.
 - **Viewport (`$of: viewport`)**: emits `@media (width >= <width>)`. Accepts both the five M3 names and the legacy `xs`/`sm`/`md`/`lg`/`xl` viewport aliases. Use only where there is no layout container root.
 - Container queries accept only the five M3 size classes (`compact`, `medium`, `expanded`, `large`, `extra-large`); passing `xs`/`sm`/`md`/`lg`/`xl` or `$of: container` is a compile-time `@error`.
+
+## Responsive visibility classes
+
+Load `material/styles/breakpoints` to use `.mtrl-{hide|show}-{medium|expanded|large|extra-large}-{up|down}`. Each `up` class starts at its breakpoint. Each `down` class applies strictly below it, so `.mtrl-show-medium-down` shows content only at compact widths. The show classes switch between `block` and `none`. The hide classes apply `none` only within their range.
+
+Use `.mtrl-pane-hide-{medium|expanded|large|extra-large}-{up|down}` inside a scaffold pane to query the closest pane by name. Both directions leave the element's display alone outside a pane.
+
+If you configure a profile such as `expanded: 900px`, replace the previous utility build with the rebuilt sheets. Loading both profiles leaves competing rules. The `sm`–`xl` viewport aliases in the existing utilities read the same profile.
 
 ## Named scaffold containers
 
@@ -169,6 +183,14 @@ React and Solid infer custom pane names from `layout={layout}` in JSX. When extr
 
 For markup without a server-rendered root, the pre-upgrade rules arrange panes for the default layout, `list-detail`, and `split-pane`. For `supporting-pane`, they arrange panes when the host has `extra-open` or `reflow`, or when pane-bar content is slotted into the host. A custom layout uses its definition at first paint when `renderScaffold()` writes the root, and on upgrade when the element creates the root.
 
+## Adaptive dialogs and selections
+
+After mount, import `createAdaptiveDialog` from `material/components/dialog/adaptive` to use a full-screen dialog at compact widths and a basic dialog at wider breakpoints. Load `material/styles/dialog` as for any dialog. Use `compactSize: "medium"` to prefer the basic dialog at compact widths too.
+
+Import `createAdaptiveSelection` from `material/components/menu/adaptive` to attach a single choice to a button. It opens a modal radio sheet at compact widths or a menu at wider breakpoints. Load the menu, bottom sheet, list, and radios component styles. Give the button its own visible label. Read the selected ID with `getValue()`, set it silently with `setValue(id)`, and handle user choices with `onSelect`. Both helpers read the owner window's resolved profile and dispose their observers with `destroy()`. On the server their handles are inert and do not create or attach elements.
+
+Material Design 3 guidance read December 23, 2026. [Dialogs](https://m3.material.io/components/dialogs/guidelines), [menus](https://m3.material.io/components/menus/guidelines), and [bottom sheets](https://m3.material.io/components/bottom-sheets/guidelines).
+
 ## Server rendering rule
 
 The server does not know the client's viewport or container width. Therefore:
@@ -177,8 +199,34 @@ The server does not know the client's viewport or container width. Therefore:
 2. **Never branch a server or initial client render on size class.** `material` intentionally exports no breakpoint hook or reactive store for rendering, because doing so causes hydration mismatches and a second paint.
 3. **Use `getSize()` and `sizechange` only for behaviour after mount** (for example, analytics, focus adjustments, or imperative side effects once the element is live in the browser).
 
+For imperative code outside Scaffold, call `observeSize()` from `material/core/breakpoints` after mount. Pass a mounted element to observe its content width, or pass its window to observe that viewport. The default is the current window. The observer reads the local breakpoint profile on attach. Its `get()` starts at `null`, and `on("change", listener)` reports the first sample and later class changes. Use the returned function to unsubscribe and call `destroy()` on teardown.
+
 `renderScaffold`, `scaffoldTemplate`, and `scaffoldRoot` inline the scaffold stylesheet by default. To use external stylesheets, pass `{ styles: "link", cssBase: "/assets/material/elements/css" }` and serve the published `elements/css` files there. Each root links to `hosts/scaffold.css` and `scaffold.css`. With the default tag prefix and ordinary top slot, `renderScaffold` links the page rule from `scaffold-page.css` in the surrounding scope.
 
 For custom layouts, explicit widths that generate CSS, named pane-top bars, or a custom tag prefix, also pass `stylesheetUrl(css, scope)`. The callback must publish the supplied CSS at an application URL and return that URL synchronously. Serve it as `text/css` from the same origin when using `Content-Security-Policy: style-src 'self'`. The `scope` argument is `"shadow"` for layout and width rules or `"page"` for rules that belong outside the shadow root. For example, an app can pass `stylesheetUrl: (css, scope) => assets.storeCss(css, scope)` where `storeCss` returns the public path and makes the exact supplied CSS available there. `renderElement` exposes the same callback as `scaffoldStylesheetUrl` for the scaffolds it renders. The renderer throws if it needs generated CSS and the callback is missing. Supply app-specific styling through external CSS under a strict policy.
 
 Linked scaffolds use the default `mtrl-` class prefix and need both sheets for their styled layout before upgrade. Browsers can paint a declarative shadow root while its linked stylesheets are still loading. Keep inline mode for a custom class prefix or when the layout must be styled independently of stylesheet requests.
+
+## Right-to-left (RTL) and LTR islands
+
+Material components follow the nearest explicit HTML `dir` boundary (`dir="rtl"` or `dir="ltr"`) for direction-sensitive layout and interaction, using `core/dom/direction.ts` and the component stylesheets (with the M3 progress exceptions: Hebrew linear progress stays left-to-right and circular progress always sweeps clockwise).
+
+For application content, use HTML direction boundaries where the content calls for them. On an RTL page, wrap an LTR chart, plot, or set of media controls in `<div dir="ltr">…</div>` and keep its surrounding titles and captions in the page direction. The same markup applies to RTL pages in Persian and Urdu. In an RTL sentence, set `dir="ltr"` on the individual span for an LTR phone number, URL, or code sample. [Material 3 Bidirectionality & RTL](https://m3.material.io/foundations/layout/bidirectionality-rtl)
+
+```html
+<p dir="rtl" lang="ar">
+  للدعم الفني اتصل على <span dir="ltr">+971 50 123 4567</span> أو زر <code dir="ltr">https://example.com/help</code>.
+</p>
+
+<figure>
+  <figcaption>عنوان المقطع الصوتي</figcaption>
+  <div dir="ltr" class="media-controls">
+    <!-- Media scrub slider and progress stay left-to-right inside an RTL page -->
+    <m-slider min="0" max="100" value="35" aria-label="Playback position"></m-slider>
+    <m-progress variant="linear" value="35" max="100"></m-progress>
+  </div>
+</figure>
+```
+
+- **No extra flag or class is needed:** the nearest explicit `[dir]` boundary governs both factories and custom elements, pre-upgrade after CSS loads and after hydration, including late mounts, moving nodes between roots, and nested RTL children inside an LTR island.
+- Place the dial time picker's portal container inside the LTR island with the rest of the widget. For portal containers elsewhere in your page, set the intended text direction on the container in your application markup.

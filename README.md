@@ -124,6 +124,16 @@ If your in-flow layout styles or measures the host box itself, also set `display
 - [Navigation drawer links and sections](https://md3.io/components/navigation-drawer/develop/#links-and-expandable-sections)
   shows destinations and expandable groups.
 
+### Scaffold content rulers
+
+The scaffold stylesheet exposes `--mtrl-scaffold-content-1` through `--mtrl-scaffold-content-4` in each pane. Use them as block offsets from the pane's usable content start below its bars. The first offset is zero. The remaining offsets are spaced 8px, 16px, or 24px apart according to the frame's column count. Nested scaffolds use their own frame width. [Material content rulers](https://m3.material.io/foundations/layout/grids-spacing/grids)
+
+Use the properties in your own styles to align content. Override an offset on a pane's content wrapper to change it there.
+
+### Full-width scaffold content
+
+Load `material/styles/scaffold` and add `mtrl-scaffold--bleed` to a single-pane or feed scaffold. Apply the class to the factory root or the `m-scaffold` element host. Put `mtrl-bleed-layout` inside the pane. Its children follow the scaffold's inline margins. Add `mtrl-bleed` to a child, such as a hero image, to span the pane's usable width. [Material ruler options](https://m3.material.io/foundations/layout/grids-spacing/grids)
+
 ### Material spacing tokens
 
 `v.$space` holds the 18 Material spacing steps. For example, `v.space(125)` returns `10px`. An unknown step raises a Sass error. Material ships these tokens for Compose. This library maps the values to CSS pixels. [Material spacing tokens](https://m3.material.io/styles/spacing/tokens)
@@ -178,6 +188,29 @@ The deprecated `v.$spacing-scale` and `v.spacing('1')` retain the legacy keys an
 ```
 
 Legacy classes from `material/styles/utilities` retain their values and responsive variants. The `mtrl-ml-2` class sets a physical left margin of `8px` in either writing direction. The `mtrl-md:m-4` class applies `16px` at the legacy md breakpoint.
+
+### Material layout grid
+
+Import `material/styles/layout-grid` or link its built CSS in the head for the first paint. Apply `mtrl-layout-grid` to lay out children on 4, 8, or 12 equal columns as the viewport grows. The inline margins are 16px in compact layouts and 24px from medium upward. The grid uses the 24px pane spacer between items and reduces inline gutters in very narrow boxes. [Material grid guidance](https://m3.material.io/foundations/layout/grids-spacing/grids)
+
+- Use `mtrl-col-span-1` through `mtrl-col-span-12` on grid items. Spans clamp to the available columns. Use `mtrl-col-span-full` to span the entire row.
+- Use `mtrl-layout-grid--container` inside a `mtrl-layout-container` to follow that container's width.
+- Use `mtrl-layout-grid--pane` inside a scaffold pane to follow the pane's width and use its existing margins.
+
+```scss
+@use 'material/src/styles/abstract/mixins' as m;
+
+.article-grid {
+  @include m.layout-grid();
+}
+```
+
+In Sass, pass `$of: pane` or the name of an inline-size container to change the width source. Configure Sass before loading the grid sheet to use a custom prefix.
+
+```scss
+@use 'material/src/styles/config' with ($prefix: 'app');
+@use 'material/src/styles/utilities/layout-grid';
+```
 
 ### Opt-in `m-` prefix
 

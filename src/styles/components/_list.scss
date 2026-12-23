@@ -15,6 +15,7 @@
 // read them and do not declare them, so a value on the list, on any
 // ancestor, or on the `<m-list>` element inherits.
 @use "../abstract/base" as base;
+@use "../base/directional-icon";
 @use "../abstract/functions" as f;
 @use "../abstract/mixins" as m;
 @use "../abstract/theme" as t;

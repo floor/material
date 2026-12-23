@@ -1711,6 +1711,23 @@
       "status": "public"
     }
   ],
+  "core/breakpoints": [
+    {
+      "name": "Breakpoint",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "observeSize",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "SizeObserver",
+      "kind": "type",
+      "status": "public"
+    }
+  ],
   "core/canvas": [
     {
       "name": "ANIMATION_DURATIONS",
@@ -3146,6 +3163,18 @@
       "status": "public"
     }
   ],
+  "dialog/adaptive": [
+    {
+      "name": "AdaptiveDialogConfig",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "createAdaptiveDialog",
+      "kind": "value",
+      "status": "public"
+    }
+  ],
   "dialog/constants": [
     {
       "name": "DEFAULT_ANIMATION_DURATION",
@@ -4239,6 +4268,23 @@
       "status": "public"
     }
   ],
+  "menu/adaptive": [
+    {
+      "name": "AdaptiveSelection",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "AdaptiveSelectionConfig",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "createAdaptiveSelection",
+      "kind": "value",
+      "status": "public"
+    }
+  ],
   "menu/constants": [
     {
       "name": "MENU_CLASSES",
@@ -4689,6 +4735,11 @@
       "status": "public"
     },
     {
+      "name": "PresetLayoutDefinition",
+      "kind": "type",
+      "status": "public"
+    },
+    {
       "name": "ScaffoldComponent",
       "kind": "type",
       "status": "public"
@@ -4801,7 +4852,17 @@
       "status": "public"
     },
     {
+      "name": "ScaffoldAdapterSpec",
+      "kind": "type",
+      "status": "public"
+    },
+    {
       "name": "ScaffoldElement",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ScaffoldLayoutExtra",
       "kind": "type",
       "status": "public"
     },
@@ -6105,6 +6166,11 @@
     },
     {
       "name": "TextFieldGroupOrientation",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "TextFieldInputDir",
       "kind": "type",
       "status": "public"
     },

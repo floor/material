@@ -99,6 +99,7 @@ export const fullOnlyStyles: string[] = [];
 export const standaloneStyles = {
   space: "space",
   spacing: "spacing",
+  "layout-grid": "utilities/layout-grid",
 };
 
 // Optional factory profiles never enter the full sheet, layer order, or shadow
@@ -160,6 +161,9 @@ export const utilityStyles = [
   "utilities/spacing", "utilities/visibility", "utilities/colors",
   "utilities/flexbox", "utilities/typography", "utilities/layout",
 ];
+// The opt-in read-only breakpoint values (`material/styles/breakpoints`); no
+// default entry or full stylesheet carries it.
+export const breakpointStyles = ["breakpoints"];
 
 /** Resolve dependencies once in order; reject missing entries and cycles. */
 export function resolveStyleDependencies(

@@ -393,6 +393,7 @@ export interface DialogStructure {
   footerDivider: HTMLElement | null;
   /** Basic dialog hero icon wrapper; detached while the size is fullscreen, null without an icon */
   icon: HTMLElement | null;
+  setCloseButton: (visible: boolean) => void;
   container: HTMLElement;
 }
 
