@@ -286,6 +286,52 @@ const runEngine = async (engine: string, host: Browser | BrowserContext): Promis
         && cornerEq(s.corners[0]!, [16, 16, 4, 4]) && cornerEq(s.corners[1]!, [4, 4, 4, 4])
         && cornerEq(s.corners[2]!, [4, 4, 4, 4]) && cornerEq(s.corners[3]!, [4, 4, 16, 16]),
         `${tag}: append falls back to stacked corners, got ${JSON.stringify(s.corners)}`);
+
+      // Reparent: moving a field out of a rows group must restore the slot
+      // value the group assigned (none here) — otherwise the field is not
+      // assigned to the new host's default slot and collapses to 0 px.
+      await build("element", "ltr");
+      await page.evaluate(() => {
+        const w = window as unknown as { _group: HTMLElement; _moved?: HTMLElement };
+        const field = w._group.children[1] as HTMLElement;
+        const outer = document.createElement("div");
+        outer.attachShadow({ mode: "open" }).innerHTML = "<slot></slot>";
+        document.body.appendChild(outer);
+        outer.appendChild(field);
+        w._moved = field;
+      });
+      await page.waitForTimeout(50);
+      await settle(page);
+      const moved = await page.evaluate(() => {
+        const w = window as unknown as { _moved?: HTMLElement };
+        const field = w._moved!;
+        const fieldClass = (window as unknown as { _fieldClass?: string })._fieldClass ?? "mtrl-text-field";
+        const rect = field.shadowRoot?.querySelector(`.${fieldClass}__field`)?.getBoundingClientRect();
+        return { slot: field.getAttribute("slot"), assigned: Boolean(field.assignedSlot), width: rect?.width ?? 0 };
+      });
+      check(moved.slot === null, `${tag}: reparented field slot restored, got ${JSON.stringify(moved.slot)}`);
+      check(moved.assigned, `${tag}: reparented field is assigned in the new host`);
+      check(moved.width > 100, `${tag}: reparented field keeps its width, got ${moved.width.toFixed(1)}px`);
+      s = await groupState();
+      check(s.rowWrappers === 0 && s.slots.every((v) => v === null),
+        `${tag}: reparent falls back to single axis, slots ${JSON.stringify(s.slots)}`);
+
+      // A group without rows must leave a caller's own slot attribute alone.
+      await page.evaluate(() => {
+        const stage = document.getElementById("stage")!;
+        stage.innerHTML = "";
+        const group = document.createElement("m-text-field-group");
+        group.setAttribute("aria-label", "Plain");
+        const el = document.createElement("m-text-field");
+        el.setAttribute("label", "Solo");
+        el.setAttribute("slot", "row-custom");
+        group.appendChild(el);
+        stage.appendChild(group);
+      });
+      await settle(page);
+      const kept = await page.evaluate(() =>
+        (document.querySelector("m-text-field-group")?.children[0] as HTMLElement | undefined)?.getAttribute("slot") ?? null);
+      check(kept === "row-custom", `${tag}: no-rows group leaves a caller slot alone, got ${JSON.stringify(kept)}`);
     }
   } finally {
     await page.close();
@@ -311,4 +357,4 @@ if (failures.length > 0) {
   for (const f of failures) console.error(`FAIL: ${f}`);
   process.exit(1);
 }
-console.log("text-field-group-rows:check passed (chromium + firefox + webkit, factory + element, LTR + RTL, card-form corners/gaps, error separation, remove/reorder/append while rows active)");
+console.log("text-field-group-rows:check passed (chromium + firefox + webkit, factory + element, LTR + RTL, card-form corners/gaps, error separation, remove/reorder/append/reparent while rows active, caller slot preserved without rows)");
