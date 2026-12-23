@@ -33,6 +33,9 @@ export interface BrowserCacheKeyInput {
 export interface BrowserCacheKeys {
   browsers: string;
   packages: string;
+  packagesRotated: string;
+  packagesRejected: string;
+  packagesRotatedRejected: string;
 }
 
 /**
@@ -63,6 +66,9 @@ export function buildBrowserCacheKeys(input: BrowserCacheKeyInput): BrowserCache
   return {
     browsers: `${CACHE_KEY_NAMESPACE}-playwright-browsers-${host}-${suffix}-${input.registryDigest}`,
     packages: `${CACHE_KEY_NAMESPACE}-playwright-packages-${host}-${suffix}`,
+    packagesRotated: `${CACHE_KEY_NAMESPACE}-playwright-packages-rotated-${host}-${suffix}`,
+    packagesRejected: `${CACHE_KEY_NAMESPACE}-playwright-packages-rejected-${host}-${suffix}`,
+    packagesRotatedRejected: `${CACHE_KEY_NAMESPACE}-playwright-packages-rotated-rejected-${host}-${suffix}`,
   };
 }
 
@@ -142,6 +148,9 @@ if (invokedDirectly) {
     writeOutput([
       `browsers=${keys?.browsers ?? ""}`,
       `packages=${keys?.packages ?? ""}`,
+      `packages_rotated=${keys?.packagesRotated ?? ""}`,
+      `packages_rejected=${keys?.packagesRejected ?? ""}`,
+      `packages_rotated_rejected=${keys?.packagesRotatedRejected ?? ""}`,
     ]);
   } else if (mode === "bun-store") {
     const containerDigest = process.env.CONTAINER_DIGEST ?? "";

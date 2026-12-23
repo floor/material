@@ -54,31 +54,81 @@ runs:
         CACHE_HIT: ${{ steps.browsers.outputs.cache-hit }}
       run: echo "Playwright browser cache hit=${CACHE_HIT:-false}"
 
+    # Cache entries are immutable. Rejection markers use the same scoped cache
+    # service as the archives. A rejected rotated entry disables system package
+    # caching for this exact identity, until a fresh identity is available.
+    - name: Check system package cache rejection
+      id: packages-rejected
+      if: steps.keys.outputs.packages_rejected != ''
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/.cache/playwright-package-rejection
+        key: ${{ steps.keys.outputs.packages_rejected }}
+        lookup-only: true
+
+    - name: Check rotated system package cache rejection
+      id: packages-rotated-rejected
+      if: steps.keys.outputs.packages_rotated_rejected != '' && steps.packages-rejected.outputs.cache-hit == 'true'
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/.cache/playwright-package-rejection
+        key: ${{ steps.keys.outputs.packages_rotated_rejected }}
+        lookup-only: true
+
     - name: Restore system package cache
       id: packages
-      if: steps.keys.outputs.packages != ''
+      if: steps.keys.outputs.packages != '' && steps.packages-rejected.outputs.cache-hit != 'true'
       uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ~/.cache/playwright-packages
         key: ${{ steps.keys.outputs.packages }}
+
+    - name: Restore rotated system package cache
+      id: packages-rotated
+      if: steps.keys.outputs.packages_rotated != '' && steps.packages-rejected.outputs.cache-hit == 'true' && steps.packages-rotated-rejected.outputs.cache-hit != 'true'
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/.cache/playwright-packages
+        key: ${{ steps.keys.outputs.packages_rotated }}
 
     - name: Install system dependencies
       id: deps
       shell: bash
       env:
         BROWSERS: ${{ inputs.browsers }}
-        CACHED: ${{ steps.packages.outputs.cache-hit }}
-        CACHE_KEY: ${{ steps.keys.outputs.packages }}
+        CACHED: ${{ steps.packages.outputs.cache-hit == 'true' || steps.packages-rotated.outputs.cache-hit == 'true' }}
+        CACHE_KEY: ${{ steps.packages-rejected.outputs.cache-hit == 'true' && steps.keys.outputs.packages_rotated || steps.keys.outputs.packages }}
         DEPS_TIMEOUT: ${{ inputs.deps-timeout }}
         DEPS_RETRY_TIMEOUT: ${{ inputs.deps-retry-timeout }}
       run: bash "$GITHUB_ACTION_PATH/install-deps.sh"
 
+    - name: Record system package cache rejection
+      if: ${{ !cancelled() && steps.keys.outputs.packages_rejected != '' && steps.packages.outputs.cache-hit == 'true' && steps.deps.outputs.poisoned == 'true' }}
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/.cache/playwright-package-rejection
+        key: ${{ steps.keys.outputs.packages_rejected }}
+
+    - name: Record rotated system package cache rejection
+      if: ${{ !cancelled() && steps.keys.outputs.packages_rotated_rejected != '' && steps.packages-rotated.outputs.cache-hit == 'true' && steps.deps.outputs.poisoned == 'true' }}
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/.cache/playwright-package-rejection
+        key: ${{ steps.keys.outputs.packages_rotated_rejected }}
+
     - name: Save system package cache
-      if: steps.keys.outputs.packages != '' && steps.packages.outputs.cache-hit != 'true' && steps.deps.outputs.archives == 'true'
+      if: steps.keys.outputs.packages != '' && steps.packages-rejected.outputs.cache-hit != 'true' && steps.packages.outputs.cache-hit != 'true' && steps.deps.outputs.archives == 'true'
       uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ~/.cache/playwright-packages
         key: ${{ steps.keys.outputs.packages }}
+
+    - name: Save rotated system package cache
+      if: steps.keys.outputs.packages_rotated != '' && steps.packages-rejected.outputs.cache-hit == 'true' && steps.packages-rotated-rejected.outputs.cache-hit != 'true' && steps.packages-rotated.outputs.cache-hit != 'true' && steps.deps.outputs.archives == 'true'
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/.cache/playwright-packages
+        key: ${{ steps.keys.outputs.packages_rotated }}
 
     - name: Install ${{ inputs.browsers }} binaries
       shell: bash

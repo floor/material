@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { GROUPS } from "../../scripts/ci-checks";
@@ -133,15 +133,172 @@ test("an unsatisfiable cache or failed Playwright verification flags the poisone
   const incomplete = cachedInstall(100, 0, key);
   expect(incomplete).not.toContain("verify ");
   expect(incomplete.split("\n")).toContain("mirror");
-  expect(incomplete).toContain(`Rejected poisoned system package cache key=${key}`);
+  expect(incomplete).toContain(`Rejected system package cache key=${key}`);
   expect(incomplete).toContain("poisoned=true");
   expect(incomplete).toContain(`rejected_key=${key}`);
   const invalid = cachedInstall(0, 1, key);
   expect(invalid).toContain("verify ");
   expect(invalid.split("\n")).toContain("mirror");
-  expect(invalid).toContain(`Rejected poisoned system package cache key=${key}`);
+  expect(invalid).toContain(`Rejected system package cache key=${key}`);
   expect(invalid).toContain("poisoned=true");
   expect(invalid).toContain(`rejected_key=${key}`);
+});
+
+interface PackageCacheStep {
+  id?: string;
+  if?: string;
+  uses?: string;
+  env?: Record<string, string>;
+  with?: { key: string; path: string; "lookup-only"?: boolean };
+}
+
+function packageCacheJob(cache: Map<string, string[]>, keys: Record<string, string>, mirrorStatus = 0) {
+  const { runs } = YAML.parse(readFileSync(".github/actions/browsers/action.yml", "utf8")) as {
+    runs: { steps: PackageCacheStep[] };
+  };
+  const home = mkdtempSync(join(tmpdir(), "browser-cache-job-"));
+  const outputs: Record<string, Record<string, string>> = { keys };
+  const lookups: string[] = [];
+  const saves: string[] = [];
+  let install = "";
+  let status = 0;
+  const value = (part: string): string | boolean => {
+    const ref = /^steps\.([\w-]+)\.outputs\.([\w-]+)$/.exec(part);
+    if (ref) return outputs[ref[1]]?.[ref[2]] ?? "";
+    if (part === "!cancelled()") return true;
+    if (part.startsWith("'") && part.endsWith("'")) return part.slice(1, -1);
+    throw new Error(`Unsupported cache fixture expression: ${part}`);
+  };
+  const evaluate = (input: string) => {
+    const expression = input.replace(/^\$\{\{\s*|\s*\}\}$/g, "");
+    let result: string | boolean = false;
+    for (const alternative of expression.split(" || ")) {
+      result = true;
+      for (const term of alternative.split(" && ")) {
+        const comparison = /^(.*?) (==|!=) (.*?)$/.exec(term);
+        result = comparison
+          ? (value(comparison[1]) === value(comparison[3])) === (comparison[2] === "==")
+          : value(term);
+        if (!result) break;
+      }
+      if (result) break;
+    }
+    return result;
+  };
+  try {
+    for (const step of runs.steps) {
+      // GitHub applies an implicit success() unless a status function is present.
+      if (status !== 0 && !step.if?.includes("!cancelled()")) continue;
+      if (step.if && !evaluate(step.if)) continue;
+      if (step.id === "deps") {
+        const out = join(home, "outputs");
+        writeFileSync(out, "");
+        const localApt = join(home, "apt");
+        mkdirSync(localApt);
+        const result = Bun.spawnSync(["bash", "-c", `
+          source .github/actions/browsers/install-deps.sh
+          sudo() {
+            case "$1" in
+              tee) cat >/dev/null ;;
+              apt-get) [[ $2 == clean ]] && rm -f "$TEST_APT"/*.deb ;;
+              *) echo offline; [[ $* != *poisoned.deb* ]] ;;
+            esac
+          }
+          node() { echo verify; }
+          install_from_mirror() {
+            [[ ! -e "$HOME/.cache/playwright-packages/poisoned.deb" ]] || return 33
+            echo mirror
+            printf 'fresh archive\n' > "$TEST_APT/fresh.deb"
+            return "$TEST_MIRROR_STATUS"
+          }
+          main "$TEST_APT"
+        `], { env: {
+          ...process.env, HOME: home, RUNNER_TEMP: home, BROWSERS: "chromium", GITHUB_OUTPUT: out,
+          CACHED: String(evaluate(step.env!.CACHED)),
+          CACHE_KEY: String(evaluate(step.env!.CACHE_KEY)),
+          TEST_APT: localApt, TEST_MIRROR_STATUS: String(mirrorStatus),
+        }, stderr: "pipe" });
+        status = result.exitCode;
+        install = result.stdout.toString();
+        outputs.deps = Object.fromEntries(readFileSync(out, "utf8").trim().split("\n")
+          .filter(Boolean).map(line => line.split("=")));
+      } else if (step.with && step.with.path.startsWith("~/.cache/playwright-package")) {
+        const key = String(evaluate(step.with.key));
+        const path = join(home, step.with.path.slice(2));
+        const marker = step.with.path.endsWith("-rejection");
+        if (step.uses?.startsWith("actions/cache/restore@")) {
+          const entry = cache.get(key);
+          lookups.push(key);
+          outputs[step.id!] = { "cache-hit": entry ? "true" : "" };
+          if (entry && !step.with["lookup-only"]) {
+            mkdirSync(path, { recursive: true });
+            for (const name of entry) writeFileSync(join(path, name), "");
+          }
+        } else if (step.uses?.startsWith("actions/cache/save@")) {
+          expect(cache.has(key), "cache entries are immutable").toBe(false);
+          cache.set(key, marker ? [readFileSync(path, "utf8").trim()] : readdirSync(path));
+          saves.push(key);
+        }
+      }
+    }
+    return { status, install, lookups, saves };
+  } finally {
+    rmSync(home, { recursive: true, force: true });
+  }
+}
+
+const recoveryKeys = {
+  packages: "v2-original",
+  packages_rejected: "v2-original-rejected",
+  packages_rotated: "v2-rotated",
+  packages_rotated_rejected: "v2-rotated-rejected",
+};
+
+test.each([
+  ["invalid", ["poisoned.deb"], 0],
+  ["empty", [], 0],
+  ["invalid and a failed mirror", ["poisoned.deb"], 100],
+] as const)("%s exact hit rotates across jobs and only a clean mirror job refills the cache", (scenario, files, status) => {
+  const k = recoveryKeys;
+  const cache = new Map<string, string[]>([[k.packages, [...files]]]);
+  const rejected = packageCacheJob(cache, k, status);
+  expect(rejected.status, scenario).toBe(status);
+  expect(rejected.install).toContain(`Rejected system package cache key=${k.packages}`);
+  expect(rejected.install).toContain("mirror");
+  expect(rejected.lookups).toEqual([k.packages_rejected, k.packages]);
+  expect(rejected.saves).toEqual([k.packages_rejected]);
+  expect(cache.get(k.packages_rejected)).toEqual([k.packages]);
+  expect(cache.get(k.packages)).toEqual([...files]);
+
+  const next = packageCacheJob(cache, k);
+  expect(next.status).toBe(0);
+  expect(next.lookups).toEqual([k.packages_rejected, k.packages_rotated_rejected, k.packages_rotated]);
+  expect(next.install).not.toContain("offline");
+  expect(next.install).toContain("mirror");
+  expect(next.saves).toEqual([k.packages_rotated]);
+  expect(cache.get(k.packages_rotated)).toEqual(["fresh.deb"]);
+
+  const warm = packageCacheJob(cache, k);
+  expect(warm.status).toBe(0);
+  expect(warm.lookups).toEqual(next.lookups);
+  expect(warm.install).toContain("installed from the cache");
+  expect(warm.install.split("\n")).not.toContain("mirror");
+  expect(warm.saves).toEqual([]);
+});
+
+test("a rejected rotated entry disables archive reads and writes for the exact identity", () => {
+  const k = recoveryKeys;
+  const cache = new Map([
+    [k.packages_rejected, [k.packages]],
+    [k.packages_rotated, ["poisoned.deb"]],
+  ]);
+  const rejected = packageCacheJob(cache, k);
+  expect(rejected.install).toContain(`Rejected system package cache key=${k.packages_rotated}`);
+  expect(rejected.saves).toEqual([k.packages_rotated_rejected]);
+  const next = packageCacheJob(cache, k);
+  expect(next.lookups).toEqual([k.packages_rejected, k.packages_rotated_rejected]);
+  expect(next.install).toContain("mirror");
+  expect(next.saves).toEqual([]);
 });
 
 // Isolate the retry from apt so outcomes are deterministic and no host packages change.
@@ -277,6 +434,16 @@ test("browser and package cache keys include namespace, runner image, arch, and 
   expect(k1!.packages).not.toBe(kImg!.packages);
   expect(k1!.packages).not.toBe(kArch!.packages);
   expect(kOrder1).toEqual(kOrder2);
+  for (const key of ["packagesRotated", "packagesRejected", "packagesRotatedRejected"] as const) {
+    expect(k1![key]).not.toBe(kLock![key]);
+    expect(k1![key]).not.toBe(kImg![key]);
+    expect(k1![key]).not.toBe(kArch![key]);
+    expect(kOrder1![key].startsWith(k1![key])).toBe(false);
+  }
+  const keys = Object.values(k1!);
+  for (const key of keys) {
+    expect(keys.filter(other => other.startsWith(key))).toEqual([key]);
+  }
   // Chromium-only key must NEVER be a prefix of Chromium+WebKit key (GitHub primary-key prefix matching).
   expect(kOrder1!.packages.startsWith(k1!.packages)).toBe(false);
   expect(kOrder1!.browsers.startsWith(k1!.browsers)).toBe(false);
@@ -414,7 +581,9 @@ test("ci-cache-keys.ts CLI emits exact keys to GITHUB_OUTPUT and empty strings w
       stderr: "pipe",
     });
     expect(missingRun.exitCode, missingRun.stderr.toString()).toBe(0);
-    expect(readFileSync(outMissing, "utf8")).toBe("browsers=\npackages=\n");
+    expect(readFileSync(outMissing, "utf8")).toBe(
+      "browsers=\npackages=\npackages_rotated=\npackages_rejected=\npackages_rotated_rejected=\n",
+    );
   } finally {
     rmSync(scratch, { recursive: true, force: true });
   }
