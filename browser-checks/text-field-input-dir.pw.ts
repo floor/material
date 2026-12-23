@@ -19,6 +19,7 @@ import type { TextFieldComponent, TextFieldConfig } from "../src/components/text
 import type { SelectComponent, SelectConfig } from "../src/components/select/types";
 import { renderElement } from "../src/ssr";
 import "../src/elements/text-field";
+import { registerStyles } from "../src/elements/styles";
 import { settle } from "../scripts/browser-settle";
 import { engines, test } from "./fixtures";
 
@@ -50,13 +51,17 @@ const makePageHtml = () => `<!doctype html>
     <div class="mtrl-text-field mtrl-text-field--filled mtrl-text-field--with-leading-icon">
       <div class="mtrl-text-field__field">
         <span class="mtrl-text-field__leading-icon" aria-hidden="true">${ICON_SVG}</span>
-        <input id="raw-rtl-email" class="mtrl-text-field__input" type="email" dir="ltr" value="user@example.com">
+        <div class="mtrl-text-field__input-insets">
+          <input id="raw-rtl-email" class="mtrl-text-field__input" type="email" dir="ltr" value="user@example.com">
+        </div>
       </div>
     </div>
   </div>
   <div id="mount" class="stack"></div>
   <div id="ltr-island" dir="ltr" class="stack" style="margin-top:24px;"></div>
   <div id="ssr-host" class="stack" style="margin-top:24px;">
+    ${ssrHtml({ id: "ssr-email-inherited", label: "البريد", type: "email", value: "user@example.com", "leading-icon": ICON_SVG })}
+    ${renderElement("m-text-field", { id: "ssr-email-inline", label: "البريد", type: "email", value: "user@example.com", "leading-icon": ICON_SVG })}
     ${ssrHtml({ id: "ssr-text", dir: "rtl", label: "الاسم", "leading-icon": ICON_SVG })}
     ${ssrHtml({ id: "ssr-email", dir: "rtl", label: "البريد", type: "email", value: "user@example.com", "leading-icon": ICON_SVG })}
     ${ssrHtml({ id: "ssr-inherit", dir: "rtl", label: "Legacy", type: "email", "input-dir": "inherit" })}
@@ -74,6 +79,9 @@ const makePageHtml = () => `<!doctype html>
 engines("chromium", "firefox", "webkit");
 
 test("text-field inputDir: defaults, field-direction padding, editing, overrides, SSR, and select", async ({ page }) => {
+  const [textField, ripple] = await Promise.all(["text-field", "ripple"].map(name =>
+    Bun.file(resolve(dist, `elements/css/${name}.css`)).text()));
+  registerStyles({ "text-field": textField!, ripple: ripple! });
   const server = Bun.serve({
     hostname: "127.0.0.1",
     port: 0,
@@ -95,15 +103,27 @@ test("text-field inputDir: defaults, field-direction padding, editing, overrides
       const read = (id: string) => {
         const host = document.getElementById(id)!;
         const input = host.shadowRoot!.querySelector<HTMLInputElement>("input")!;
+        const field = host.shadowRoot!.querySelector(".mtrl-text-field__field")!;
+        const icon = field.querySelector(".mtrl-text-field__leading-icon");
+        const bounds = field.getBoundingClientRect();
+        const inputBounds = input.getBoundingClientRect();
         const cs = getComputedStyle(input);
         return {
           dir: input.getAttribute("dir"),
           paddingLeft: Math.round(parseFloat(cs.paddingLeft)),
           paddingRight: Math.round(parseFloat(cs.paddingRight)),
+          iconOnRight: icon && icon.getBoundingClientRect().left > bounds.left + bounds.width / 2,
+          fullHitArea: inputBounds.left === bounds.left && inputBounds.right === bounds.right,
         };
       };
       const rawInput = document.getElementById("raw-rtl-email") as HTMLInputElement;
       const rawCs = getComputedStyle(rawInput);
+      const inheritedEmail = read("ssr-email-inherited");
+      const inlineEmail = read("ssr-email-inline");
+      const ssrHost = document.getElementById("ssr-host")!;
+      ssrHost.style.direction = "ltr";
+      const flippedEmail = read("ssr-email-inherited");
+      ssrHost.style.removeProperty("direction");
       return {
         raw: {
           dir: rawInput.getAttribute("dir"),
@@ -112,6 +132,9 @@ test("text-field inputDir: defaults, field-direction padding, editing, overrides
         },
         text: read("ssr-text"),
         email: read("ssr-email"),
+        inheritedEmail,
+        inlineEmail,
+        flippedEmail,
         inherit: read("ssr-inherit"),
       };
     });
@@ -123,6 +146,12 @@ test("text-field inputDir: defaults, field-direction padding, editing, overrides
     assert.equal(beforeUpgrade.inherit.dir, null, "SSR input-dir=inherit omits native dir");
     assert.equal(beforeUpgrade.email.paddingRight, 52, "SSR RTL email keeps 52px leading padding on the right");
     assert.equal(beforeUpgrade.email.paddingLeft, 16, "SSR RTL email keeps 16px trailing padding on the left");
+    const rtlEmail = { dir: "ltr", paddingLeft: 16, paddingRight: 52, iconOnRight: true, fullHitArea: true };
+    assert.deepEqual(beforeUpgrade.inheritedEmail, rtlEmail,
+      "before upgrade, an SSR email inherits the page layout direction across its shadow boundary");
+    assert.deepEqual(beforeUpgrade.inlineEmail, rtlEmail, "inline SSR has the same first-paint allowance");
+    assert.deepEqual(beforeUpgrade.flippedEmail, { dir: "ltr", paddingLeft: 52, paddingRight: 16, iconOnRight: false, fullHitArea: true },
+      "a CSS-only direction change moves the allowance before upgrade");
 
     // 2. Upgrade <m-text-field> and verify hydration + live attribute updates & type recreation
     const afterUpgrade = await page.evaluate(() => {

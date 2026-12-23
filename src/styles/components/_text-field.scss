@@ -999,32 +999,22 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
         --#{base.$prefix}-density: -4;
     }
 
-    // ===== THE INPUT'S SIDES, AND THE MIRROR =====
-    // The text starts where the content does, after a prefix if there is one,
-    // and ends before a suffix. Physical padding-left/right plus an RTL swap
-    // is deliberate: with inputDir="ltr" (or email/url/tel) inside an RTL
-    // field, padding-inline-start/end would follow the input's own direction
-    // instead of the field's, placing the leading icon's 52px allowance on the
-    // opposite side. Use m.rtl($self: true) + host/compound arms (not :dir(),
-    // which bundlers lower to :lang()). Last, and one class heavier (the
-    // field), so it holds over the variants' and the densities' shorthands.
-    .#{$component}__field .#{$component}__input {
-        padding-left: calc(var(--#{$component}-start, var(--#{$component}-padding-inline, 16px)) + var(--#{$component}-prefix-space, 0px));
-        padding-right: calc(var(--#{$component}-end, var(--#{$component}-padding-inline, 16px)) + var(--#{$component}-suffix-space, 0px));
+    // Resolve the logical allowances in the field's direction. The wrapper
+    // has no box, so the input keeps its full hit area and inherits the two
+    // computed physical paddings even when its native direction differs.
+    // Older markup without a wrapper inherits its direction on the input.
+    .#{$component}__field > .#{$component}__input,
+    .#{$component}__field > .#{$component}__input-insets {
+        padding-inline-start: calc(var(--#{$component}-start, var(--#{$component}-padding-inline, 16px)) + var(--#{$component}-prefix-space, 0px));
+        padding-inline-end: calc(var(--#{$component}-end, var(--#{$component}-padding-inline, 16px)) + var(--#{$component}-suffix-space, 0px));
     }
 
-    @include m.rtl($self: true) {
-        .#{$component}__field .#{$component}__input {
-            padding-left: calc(var(--#{$component}-end, var(--#{$component}-padding-inline, 16px)) + var(--#{$component}-suffix-space, 0px));
-            padding-right: calc(var(--#{$component}-start, var(--#{$component}-padding-inline, 16px)) + var(--#{$component}-prefix-space, 0px));
+    .#{$component}__input-insets {
+        display: contents;
+        > .#{$component}__input {
+            padding-left: inherit;
+            padding-right: inherit;
         }
-    }
-
-    :where(:host([dir="rtl"])) & .#{$component}__field .#{$component}__input,
-    &[data-mtrl-dir="rtl"] .#{$component}__field .#{$component}__input,
-    &.#{$component}--rtl .#{$component}__field .#{$component}__input {
-        padding-left: calc(var(--#{$component}-end, var(--#{$component}-padding-inline, 16px)) + var(--#{$component}-suffix-space, 0px));
-        padding-right: calc(var(--#{$component}-start, var(--#{$component}-padding-inline, 16px)) + var(--#{$component}-prefix-space, 0px));
     }
 
     &:dir(rtl) .#{$component}__label,
