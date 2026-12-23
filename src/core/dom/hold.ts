@@ -2,9 +2,10 @@ import { PREFIX } from "../config";
 
 export type HoldPoint = { clientX: number; clientY: number; originalEvent: PointerEvent };
 export type HoldClaim = { target: HTMLElement; valid(): boolean; commit(point: HoldPoint): void; cancel(): void };
+type HoldPath = readonly (EventTarget | undefined)[];
 type Registration = {
   kind: "selection" | "menu" | "tooltip";
-  resolve(event: PointerEvent, path: readonly EventTarget[]): HoldClaim | null;
+  resolve(event: PointerEvent, path: HoldPath): HoldClaim | null;
 };
 type Candidate = { registration: Registration; claim: HoldClaim };
 type Press = {
@@ -19,10 +20,10 @@ type Guard = { press: Press; release?: PointerEvent; clicked?: boolean };
 const KEY = Symbol.for("mtrl.hold.v1");
 const priority = { selection: 2, menu: 1, tooltip: 0 };
 const distance = (a: MouseEvent, b: MouseEvent): number => Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
-const asElement = (value: EventTarget): HTMLElement | undefined =>
-  (value as Element).nodeType === 1 ? value as HTMLElement : undefined;
+const asElement = (value: EventTarget | undefined): HTMLElement | undefined =>
+  (value as Element | undefined)?.nodeType === 1 ? value as HTMLElement : undefined;
 const parent = (node: Element): Element | null => node.assignedSlot ?? node.parentElement ?? (node.getRootNode() as ShadowRoot).host ?? null;
-const inPath = (target: HTMLElement, path: readonly EventTarget[]): boolean => {
+const inPath = (target: HTMLElement, path: HoldPath): boolean => {
   if (path.includes(target)) return true;
   const root = target.getRootNode() as ShadowRoot;
   return root.mode === "closed" && path.includes(root.host);
@@ -34,7 +35,7 @@ const depth = (node: Element): number => {
 };
 
 /** A child control owns its own press. A list row's primary action belongs to the row. */
-export function isHoldSurface(root: HTMLElement, path: readonly EventTarget[]): boolean {
+export function isHoldSurface(root: HTMLElement, path: HoldPath): boolean {
   const row = root.classList.contains(`${PREFIX}-list__item`) || root.getAttribute("role") === "listitem";
   for (const entry of path) {
     const node = asElement(entry);

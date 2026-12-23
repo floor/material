@@ -94,7 +94,9 @@ test("point placement, secondary click, normal activation and keyboard focus ret
 });
 
 test("one touch hold opens a menu and consumes the compatibility click", async ({ page }) => {
-  await page.clock.install();
+  const start = new Date("2026-12-23T00:00:00Z");
+  await page.clock.install({ time: start });
+  await page.clock.pauseAt(new Date(start.getTime() + 1000));
   await visit(page);
   const trigger = page.locator("#anchor");
   const pointer = { pointerType: "touch", pointerId: 7, isPrimary: true, button: 0, clientX: 150, clientY: 145, bubbles: true, composed: true, cancelable: true };
