@@ -74,10 +74,8 @@ $spacing-scale: map.set(v.$spacing-scale, 'auto', auto);
   .#{$prefix}-pr-#{$key} {
     padding-right: $value;
   }
-}
 
-// Gap utilities
-@each $key, $value in $spacing-scale {
+  // Gap utilities
   .#{$prefix}-gap-#{$key} {
     gap: $value;
   }
