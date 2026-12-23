@@ -13,8 +13,13 @@
 // - https://m3.material.io/foundations/layout/breakpoints/expanded
 // - https://m3.material.io/foundations/layout/breakpoints/large-extra-large
 @use "abstract/mixins" as m;
+@use "abstract/base" as base;
 
 :root,
 :host {
   @include m.breakpoint-values;
+}
+
+.#{base.$prefix}-measure {
+  @include m.measure;
 }

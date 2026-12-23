@@ -651,6 +651,11 @@ $_m3-breakpoint-names: ('compact', 'medium', 'expanded', 'large', 'extra-large')
   }
 }
 
+/// Cap the inline measure of prose at the available width or a reading length.
+@mixin measure($max: 60ch) {
+  max-inline-size: min(100%, var(--#{base.$prefix}-measure, #{$max}));
+}
+
 // Responsive width query from `v.$breakpoints` (distinct from `v.breakpoint()`
 // value lookup and the legacy viewport-only `breakpoint-up`/`breakpoint-down`
 // mixins).
