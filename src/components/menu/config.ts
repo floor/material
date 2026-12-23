@@ -144,6 +144,7 @@ export const getApiConfig = (component: MenuApiHost): ApiOptions => ({
   menu: {
     open: (event, interactionType) =>
       component.menu?.open(event, interactionType),
+    openAt: (x, y, event) => component.menu.openAt(x, y, event),
     close: (event, restoreFocus, skipAnimation) =>
       component.menu?.close(event, restoreFocus, skipAnimation),
     toggle: (event, interactionType) =>
