@@ -974,6 +974,7 @@
     "carousel-fluid-sweep-firefox:check": "bunx --bun playwright test browser-checks/carousel-fluid-sweep.pw.ts --project=firefox",
     "carousel-fluid-sweep-webkit:check": "bunx --bun playwright test browser-checks/carousel-fluid-sweep.pw.ts --project=webkit",
     "select-check-dense:check": "bunx --bun playwright test browser-checks/select-check-dense.pw.ts && bunx --bun playwright test browser-checks/select-check-dense.pw.ts --project=firefox && bunx --bun playwright test browser-checks/select-check-dense.pw.ts --project=webkit",
+    "menu-density-pointer:check": "bunx --bun playwright test browser-checks/menu-density-pointer.pw.ts",
     "scaffold-split-pane:check": "bunx --bun playwright test browser-checks/scaffold-split-pane.pw.ts",
     "scaffold-drag-handle:check": "bunx --bun playwright test browser-checks/scaffold-drag-handle.pw.ts",
     "scaffold-pane-bars:check": "bunx --bun playwright test browser-checks/scaffold-pane-bars.pw.ts",

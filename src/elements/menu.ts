@@ -284,6 +284,14 @@ const menuSpec = {
     dense: { type: "boolean", config: "dense" },
     "selected-indicator": { type: "string", config: "selectedIndicator" },
     density: { type: "string", config: "density" },
+    "target-size": {
+      type: "string",
+      config: "targetSize",
+      update: (c, v) => {
+        if (v === "compact" || v === "touch") c.element.setAttribute("target-size", v);
+        else c.element.removeAttribute("target-size");
+      },
+    },
     "max-height": { type: "string", config: "maxHeight", update: (c, v) => void (c.element.style.maxHeight = v === null ? "" : String(v)) },
     // Names the surface; falls back to the opener's name or "Menu" when removed
     "aria-label": {

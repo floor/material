@@ -199,6 +199,19 @@ export type MenuSelectedIndicator = "none" | "check";
 export type MenuDensity = 0 | -1 | -2 | -3;
 
 /**
+ * Interactive target sizing for dense menu rows.
+ *
+ * - `'auto'` (default): 48×48 CSS px non-overlapping hit slots on coarse or
+ *   absent primary pointers, compact row pitch (>= 24×24 CSS px) under
+ *   `@media (pointer: fine)`, unless overridden by `--mtrl-menu-target-min`.
+ * - `'compact'`: forces compact row pitch (>= 24×24 CSS px) on either pointer,
+ *   overriding `--mtrl-menu-target-min`.
+ * - `'touch'`: forces 48×48 CSS px non-overlapping hit slots on either pointer,
+ *   overriding `--mtrl-menu-target-min`.
+ */
+export type MenuTargetSize = "auto" | "compact" | "touch";
+
+/**
  * Descriptor for a menu-owned icon-button opener.
  *
  * The caller supplies the mount beside the menu so the button remains present
@@ -402,6 +415,16 @@ export interface MenuConfig {
    * @default 0
    */
   density?: MenuDensity;
+
+  /**
+   * Interactive target sizing for dense menu rows (`density` -1..-3 or
+   * deprecated `dense`). `'auto'` (default) keeps 48×48 CSS px hit slots on
+   * coarse/absent primary pointers and compact pitch under `(pointer: fine)`,
+   * respecting `--mtrl-menu-target-min`. `'compact'` or `'touch'` forces that
+   * mode on either pointer and wins over `--mtrl-menu-target-min`.
+   * @default 'auto'
+   */
+  targetSize?: MenuTargetSize;
 
   /**
    * Additional CSS classes to add to the menu
