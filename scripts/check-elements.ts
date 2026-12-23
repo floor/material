@@ -1924,7 +1924,7 @@ try {
      <section id="factory"></section>`
   );
   {
-    const field = page.getByRole("textbox", { name: "Email", exact: true });
+    const field = page.getByRole("textbox", { name: "Email*", exact: true });
     assert.equal(await field.count(), 1, "the label attribute names the inner input");
     check("text field: the label attribute is the accessible name");
 
