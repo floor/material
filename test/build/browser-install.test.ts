@@ -97,13 +97,13 @@ function cachedInstall(installStatus: number, verifyStatus = 0) {
       main
     `], {
       env: {
-        ...process.env, HOME: home, BROWSERS: "chromium", CACHED: "true",
+        ...process.env, HOME: home, RUNNER_TEMP: home, BROWSERS: "chromium", CACHED: "true",
         INSTALL_STATUS: String(installStatus), VERIFY_STATUS: String(verifyStatus),
       },
       stderr: "pipe",
     });
     expect(result.exitCode, result.stderr.toString()).toBe(0);
-    return result.stdout.toString().replaceAll(cache, "<cache>");
+    return result.stdout.toString().replaceAll(cache, "<cache>").replaceAll(home, "<tmp>");
   } finally {
     rmSync(home, { recursive: true, force: true });
   }
@@ -116,6 +116,7 @@ test("a cache hit solves paired upgrades together offline without package remova
   expect(calls[0]).toContain("timeout --kill-after=15s 2m apt-get ");
   expect(calls[0]).toContain("--no-remove");
   expect(calls[0]).toContain("-o Dir::Etc::sourcelist= -o Dir::Etc::sourceparts= ");
+  expect(calls[0]).toMatch(/-o Dir::State::lists=<tmp>\/playwright-lists\.[a-zA-Z0-9]+ /);
   expect(calls[0]).toEndWith("install <cache>/libasound2-data.deb <cache>/libasound2t64.deb");
   expect(output).toContain("verify node_modules/playwright/cli.js install-deps --dry-run chromium");
   expect(output.split("\n")).not.toContain("mirror");
