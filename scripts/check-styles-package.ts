@@ -256,7 +256,7 @@ try {
     @use "PUBLIC/breakpoints"; @use "PUBLIC/components/scaffold";`;
   const packedBreakpoints = contract(customBreakpoints, true);
   assert.equal(packedBreakpoints, contract(customBreakpoints, false), "custom breakpoint profile differs after packing");
-  assert(packedBreakpoints.includes("--x-breakpoint-expanded:900px") && packedBreakpoints.includes("width >= 900px"),
+  assert(packedBreakpoints.includes("--x-breakpoint-expanded: 900px") && packedBreakpoints.includes("width >= 900px"),
     "packed custom breakpoint profile compiles both values and literal queries");
   // The positive control: the packed entries are the normalized copies, not
   // the checkout's own files. The compile above is the safety contract; this
