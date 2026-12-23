@@ -11,16 +11,22 @@ type Press = {
   down: PointerEvent;
   deadline: number;
   candidates: Candidate[];
+  shadows: Set<ShadowRoot>;
   winner?: Candidate;
   restoreCallout?: () => void;
 };
-type Guard = { press: Press; release?: PointerEvent };
+type Guard = { press: Press; release?: PointerEvent; clicked?: boolean };
 const KEY = Symbol.for("mtrl.hold.v1");
 const priority = { selection: 2, menu: 1, tooltip: 0 };
 const distance = (a: MouseEvent, b: MouseEvent): number => Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
 const asElement = (value: EventTarget): HTMLElement | undefined =>
   (value as Element).nodeType === 1 ? value as HTMLElement : undefined;
 const parent = (node: Element): Element | null => node.assignedSlot ?? node.parentElement ?? (node.getRootNode() as ShadowRoot).host ?? null;
+const inPath = (target: HTMLElement, path: readonly EventTarget[]): boolean => {
+  if (path.includes(target)) return true;
+  const root = target.getRootNode() as ShadowRoot;
+  return root.mode === "closed" && path.includes(root.host);
+};
 const depth = (node: Element): number => {
   let count = 0;
   for (let cursor: Element | null = node; cursor; cursor = parent(cursor)) count++;
@@ -33,7 +39,7 @@ export function isHoldSurface(root: HTMLElement, path: readonly EventTarget[]): 
   for (const entry of path) {
     const node = asElement(entry);
     if (!node) continue;
-    if (node.isContentEditable || node.matches('a[href],input,textarea,select,[disabled],[aria-disabled="true"],[inert],[role="separator"]')) return false;
+    if (node.isContentEditable || node.matches(`a[href],input,textarea,select,[contenteditable]:not([contenteditable=false]),[disabled],[aria-disabled="true"],[inert],[role="link"],[role="separator"],.${PREFIX}-list__subheader`)) return false;
     if (node === root) return true;
     if (row && node.classList.contains(`${PREFIX}-list__action`)) continue;
     if (node.matches('button,summary,[role="button"],[role="checkbox"],[role="radio"],[role="switch"],[role="list"],[tabindex]')) return false;
@@ -47,11 +53,18 @@ class DocumentHold {
   private pending?: Press;
   private guard?: Guard;
   private timer?: number;
+  private watching = false;
   private readonly view: Window;
 
   constructor(private readonly doc: Document, view: Window) {
     this.view = view;
     doc.addEventListener("pointerdown", this.newDown, true);
+  }
+
+  private watch(): void {
+    if (this.watching) return;
+    this.watching = true;
+    const { doc, view } = this;
     doc.addEventListener("pointermove", this.move, true);
     doc.addEventListener("pointerup", this.up, true);
     doc.addEventListener("pointercancel", this.captureLost, true);
@@ -71,7 +84,6 @@ class DocumentHold {
       list = new Set();
       this.rootListeners.set(root, list);
       root.addEventListener("pointerdown", this.collect, true);
-      if (root !== this.doc) root.addEventListener("scroll", this.cancelPending, true);
     }
     list.add(registration);
     this.count++;
@@ -80,7 +92,6 @@ class DocumentHold {
       if (!list.size) {
         this.rootListeners.delete(root);
         root.removeEventListener("pointerdown", this.collect, true);
-        root.removeEventListener("scroll", this.cancelPending, true);
       }
       if (this.pending?.winner?.registration === registration) this.cancelPending();
       else if (this.pending && !this.pending.winner) {
@@ -103,11 +114,17 @@ class DocumentHold {
     const down = incoming as PointerEvent;
     if (down.pointerType !== "touch" || !down.isPrimary || down.button !== 0 || !down.currentTarget) return;
     if (this.pending?.down !== down) {
-      const press: Press = { down, deadline: this.view.performance.now() + 500, candidates: [] };
+      const press: Press = { down, deadline: this.view.performance.now() + 500, candidates: [], shadows: new Set() };
       this.pending = press;
+      this.watch();
       this.view.queueMicrotask(() => this.arbitrate(press));
     }
     const path = down.composedPath();
+    const root = (down.currentTarget as Node).getRootNode() as ShadowRoot;
+    if (root.host && !this.pending.shadows.has(root)) {
+      this.pending.shadows.add(root);
+      root.addEventListener("scroll", this.cancelPending, true);
+    }
     for (const registration of this.rootListeners.get(down.currentTarget) ?? []) {
       const claim = registration.resolve(down, path);
       if (claim) this.pending.candidates.push({ registration, claim });
@@ -120,7 +137,7 @@ class DocumentHold {
     press.winner = press.candidates[0];
     for (const candidate of press.candidates.slice(1)) candidate.claim.cancel();
     if (this.pending !== press) return;
-    if (!press.winner) { this.pending = undefined; return; }
+    if (!press.winner) { this.cancelPending(); return; }
     if (press.winner.registration.kind !== "tooltip") {
       const style = press.winner.claim.target.style;
       const property = "-webkit-touch-callout";
@@ -139,20 +156,27 @@ class DocumentHold {
     if (this.pending !== press || !winner || !winner.claim.valid()) { if (this.pending === press) this.cancelPending(); return; }
     const { clientX, clientY } = press.down;
     this.pending = undefined;
+    this.detachShadows(press);
     this.timer = undefined;
     if (winner.registration.kind !== "tooltip") this.guard = { press };
     winner.claim.commit({ clientX, clientY, originalEvent: press.down });
+    this.unwatchIfIdle();
   }
 
   private cancelPending = (): void => {
     const press = this.pending;
     if (!press) return;
     this.pending = undefined;
+    this.detachShadows(press);
     this.clearTimer();
     press.restoreCallout?.();
     if (press.winner) press.winner.claim.cancel();
     else for (const candidate of press.candidates) candidate.claim.cancel();
+    this.unwatchIfIdle();
   };
+  private detachShadows(press: Press): void {
+    for (const root of press.shadows) root.removeEventListener("scroll", this.cancelPending, true);
+  }
   private clearTimer(): void {
     this.view.clearTimeout(this.timer);
     this.timer = undefined;
@@ -162,6 +186,7 @@ class DocumentHold {
     this.guard.press.restoreCallout?.();
     this.guard = undefined;
     this.clearTimer();
+    this.unwatchIfIdle();
     this.teardownIfIdle();
   }
   private newDown = (): void => { this.cancelPending(); this.clearGuard(); };
@@ -191,26 +216,25 @@ class DocumentHold {
     if (!press?.winner || press.winner.registration.kind === "tooltip") return;
     const pointer = event as PointerEvent;
     if (pointer.pointerType && (pointer.pointerType !== "touch" || pointer.pointerId !== press.down.pointerId)) return;
-    if (!event.composedPath().includes(press.winner.claim.target) || distance(event, press.down) > 8) return;
+    if (!inPath(press.winner.claim.target, event.composedPath()) || (!pointer.pointerType && distance(event, press.down) > 8)) return;
     event.preventDefault();
   };
   private click = (event: MouseEvent): void => {
     const guard = this.guard;
-    if (!guard?.release || event.detail <= 0) return;
+    if (!guard?.release || guard.clicked || event.detail <= 0) return;
     const pointer = event as PointerEvent;
-    const sameTarget = event.composedPath().includes(guard.press.winner!.claim.target) || event.target === guard.release.target;
+    const sameTarget = inPath(guard.press.winner!.claim.target, event.composedPath()) || event.target === guard.release.target;
     const samePoint = distance(event, guard.release) <= 8;
     if (pointer.pointerType === "touch" ? pointer.pointerId !== guard.press.down.pointerId || (!sameTarget && !samePoint) : !sameTarget || !samePoint) return;
     event.preventDefault();
     event.stopImmediatePropagation();
-    this.clearGuard();
+    guard.clicked = true;
   };
 
-  private teardownIfIdle(): void {
-    if (this.count || this.guard) return;
-    this.cancelPending();
+  private unwatchIfIdle(): void {
+    if (this.pending || this.guard || !this.watching) return;
+    this.watching = false;
     const { doc, view } = this;
-    doc.removeEventListener("pointerdown", this.newDown, true);
     doc.removeEventListener("pointermove", this.move, true);
     doc.removeEventListener("pointerup", this.up, true);
     doc.removeEventListener("pointercancel", this.captureLost, true);
@@ -222,6 +246,13 @@ class DocumentHold {
     doc.removeEventListener("click", this.click, true);
     view.removeEventListener("blur", this.abort);
     view.removeEventListener("pagehide", this.abort);
+  }
+
+  private teardownIfIdle(): void {
+    if (this.count || this.guard) return;
+    this.cancelPending();
+    const doc = this.doc;
+    doc.removeEventListener("pointerdown", this.newDown, true);
     delete (doc as HoldDocument)[KEY];
   }
 }

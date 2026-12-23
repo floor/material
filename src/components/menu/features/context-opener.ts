@@ -39,7 +39,9 @@ export function bindContextOpener(
     kind: "menu",
     resolve(_event, path) {
       if (!usable() || !isHoldSurface(opener, path)) return null;
-      return { target: opener, valid: usable, commit: point => openAt(point.clientX, point.clientY, point.originalEvent), cancel() {} };
+      const id = opener.id;
+      return { target: opener, valid: () => usable() && opener.id === id,
+        commit: point => openAt(point.clientX, point.clientY, point.originalEvent), cancel() {} };
     },
   });
   return () => {
