@@ -1237,29 +1237,50 @@ if (import.meta.main && process.argv[2] === "select") {
   const elements = await elementIndex(components);
   const releaseTypeEnv = process.env.CI_RELEASE_TYPE;
   const releaseType = releaseTypeEnv === "minor" || releaseTypeEnv === "patch" || releaseTypeEnv === "docs" ? releaseTypeEnv : undefined;
+  const labels = (process.env.CI_LABELS ?? "").split(/\s+/).filter(Boolean);
+  const event = process.env.CI_EVENT_NAME || undefined;
+  const runAll = process.env.CI_RUN_ALL === "true";
+  const fastTier = process.env.CI_FAST_TIER === "1";
+  const imports = await componentImports(components);
+  const exercises = await checkExercises(scripts, components, elements);
   const result = select({
     files,
-    event: process.env.CI_EVENT_NAME || undefined,
+    event,
     ref: process.env.CI_REF || undefined,
-    labels: (process.env.CI_LABELS ?? "").split(/\s+/).filter(Boolean),
-    runAll: process.env.CI_RUN_ALL === "true",
-    fastTier: process.env.CI_FAST_TIER === "1",
+    labels,
+    runAll,
+    fastTier,
     base: process.env.CI_BASE_REF || undefined,
     releaseType,
     packageJsonVersionOnly: process.env.CI_PACKAGE_JSON_VERSION_ONLY === "true",
     hotPathImporters: releaseType === "patch" ? collectHotPathImporters(".", components, elements) : undefined,
     components,
     scripts,
-    imports: await componentImports(components),
+    imports,
     elements,
-    exercises: await checkExercises(scripts, components, elements),
+    exercises,
   });
   // Machine mode: exactly one line, the picks the human output names, sorted
   // and unique. TeamCLI reads it, and refuses an empty list, so a diff that
-  // picks no browser check prints the static baseline instead.
+  // picks no browser check prints the static baseline instead. When verified
+  // comparison refs (`CI_BASE_SHA` and `CI_HEAD_SHA`) are provided, also emit
+  // `commands` with the exact canonical prefixed commands from `ci-check-plan`.
   if (process.argv.includes("--json")) {
-    const picks = selectionPicks(result);
-    console.log(JSON.stringify({ picks: picks.length ? picks : [...NO_BROWSER_BASELINE] }));
+    const selected = selectionPicks(result);
+    const picks = selected.length ? selected : [...NO_BROWSER_BASELINE];
+    const baseSha = process.env.CI_BASE_SHA?.trim();
+    const headSha = process.env.CI_HEAD_SHA?.trim();
+    if (baseSha && headSha) {
+      const { formatPlanCommands } = await import("./ci-check-plan");
+      const commands = formatPlanCommands(picks, {
+        base: baseSha,
+        branch: process.env.CI_BASE_REF?.trim() || "next",
+        head: headSha,
+      });
+      console.log(JSON.stringify({ picks, commands }));
+    } else {
+      console.log(JSON.stringify({ picks }));
+    }
   } else {
     console.log(result.reason);
     for (const group of result.matrix) console.log(`  ${group.group} [${group.browsers}]: ${group.checks.join(" ")}`);

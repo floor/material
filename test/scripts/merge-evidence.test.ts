@@ -92,6 +92,71 @@ describe("merge evidence", () => {
     expect(result.reviewerLabs).toEqual(["google", "xai"]);
   });
 
+  test.each(["base", "head"] as const)("requires usable package scripts at the %s for direct checks", async side => {
+    const changedFiles = ["browser-checks/slider.pw.ts"];
+    const readRef = side === "base" ? fixture.pull.base.sha : fixture.head;
+    const body = gateLog(text => text.replace("Lane: core", "Lane: fast"));
+    for (const unavailable of [null, {}, { scripts: [] }, { scripts: { "slider:check": 42 } }]) {
+      const result = await verifyEvidence(input({
+        body,
+        changedFiles,
+        readPackageJson: ref => ref === readRef ? unavailable : { scripts: {} },
+      }));
+      expect(result.ok, result.gaps.join("\n")).toBe(false);
+      expect(result.gaps.join("\n")).toContain(`read ${side} package.json scripts`);
+    }
+  });
+
+  test("requires a package reader for direct checks but not for source-only coverage", async () => {
+    const body = gateLog(text => text.replace("Lane: core", "Lane: fast"));
+    const direct = await verifyEvidence(input({ body, changedFiles: ["browser-checks/slider.pw.ts"] }));
+    expect(direct.ok).toBe(false);
+    expect(direct.gaps.join("\n")).toContain("read base package.json scripts");
+
+    const source = await verifyEvidence(input({ body, changedFiles: ["src/components/slider/slider.ts"] }));
+    expect(source.ok, source.gaps.join("\n")).toBe(true);
+  });
+
+  test("preserves the valid side when the other direct-check package read throws", async () => {
+    const changedFiles = ["browser-checks/tooltip-rtl.pw.ts"];
+    const body = gateLog(text => text.replace("Lane: core", "Lane: fast"));
+    const result = await verifyEvidence(input({
+      body,
+      changedFiles,
+      readPackageJson: ref => {
+        if (ref === fixture.head) throw new Error("package contents unavailable");
+        return { scripts: { "tooltip-rtl:check": "bunx playwright test browser-checks/tooltip-rtl.pw.ts" } };
+      },
+    }));
+    expect(result.ok).toBe(false);
+    expect(result.gaps.join("\n")).toContain("read head package.json scripts");
+    expect(result.gaps.join("\n")).toContain("bun run tooltip-rtl:check");
+  });
+
+  test("requires a base direct check when the head reuses its script name for another file", async () => {
+    const changedFiles = ["browser-checks/tooltip-rtl.pw.ts"];
+    const body = gateLog(text => text.replace("Lane: core", "Lane: fast"));
+    const readPackageJson = (ref: string) => ({
+      scripts: {
+        "tooltip-rtl:check": ref === fixture.head
+          ? "bunx playwright test browser-checks/another.pw.ts"
+          : "bunx playwright test browser-checks/tooltip-rtl.pw.ts",
+      },
+    });
+    const result = await verifyEvidence(input({ body, changedFiles, readPackageJson }));
+    expect(result.ok).toBe(false);
+    expect(result.gaps.join("\n")).toContain("bun run tooltip-rtl:check");
+
+    const covered = await verifyEvidence(input({
+      body: body
+        .replace("| browser | `bun run core:check` | pass | 210 |", "| browser | `bun run tooltip-rtl:check` | pass | 210 |")
+        .replace("Engines: chromium webkit", "Engines: chromium firefox webkit"),
+      changedFiles,
+      readPackageJson,
+    }));
+    expect(covered.ok, covered.gaps.join("\n")).toBe(true);
+  });
+
   test("a lead-posted signature counts by its first Agent line, not the poster's later line", async () => {
     const fast = gateLog(body => body.replace("Lane: core", "Lane: fast"));
     const comments = clone(fixture.comments);
@@ -822,6 +887,28 @@ describe("merge evidence", () => {
         expect(calls.some(c => c.method === "POST" && c.path.includes(`/statuses/${fixture.head}`))).toBe(true);
       },
     );
+  });
+
+  test("refuses direct-check coverage when the Contents API cannot supply package.json", async () => {
+    for (const missing of [
+      () => new Response(null, { status: 503 }),
+      () => Response.json({ encoding: "base64" }),
+    ]) {
+      await withMockGitHub(
+        defaultMockHandler({
+          filesResponse: () => Response.json([{ filename: "browser-checks/slider.pw.ts" }]),
+          contentsResponse: path => path === "package.json" ? missing() : null,
+        }),
+        async (env, calls) => {
+          expect(await main(env)).toBe(0);
+          const post = calls.find(call => call.method === "POST" && call.path.includes("/statuses/"));
+          expect(post?.body).toMatchObject({
+            state: "failure",
+            description: expect.stringContaining("package.json"),
+          });
+        },
+      );
+    }
   });
 
   test("2. derives core lane from generate-themes.ts src/theme imports at base and from previous_filename on renames", async () => {
