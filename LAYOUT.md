@@ -176,3 +176,23 @@ The server does not know the client's viewport or container width. Therefore:
 For custom layouts, explicit widths that generate CSS, named pane-top bars, or a custom tag prefix, also pass `stylesheetUrl(css, scope)`. The callback must publish the supplied CSS at an application URL and return that URL synchronously. Serve it as `text/css` from the same origin when using `Content-Security-Policy: style-src 'self'`. The `scope` argument is `"shadow"` for layout and width rules or `"page"` for rules that belong outside the shadow root. For example, an app can pass `stylesheetUrl: (css, scope) => assets.storeCss(css, scope)` where `storeCss` returns the public path and makes the exact supplied CSS available there. `renderElement` exposes the same callback as `scaffoldStylesheetUrl` for the scaffolds it renders. The renderer throws if it needs generated CSS and the callback is missing. Supply app-specific styling through external CSS under a strict policy.
 
 Linked scaffolds use the default `mtrl-` class prefix and need both sheets for their styled layout before upgrade. Browsers can paint a declarative shadow root while its linked stylesheets are still loading. Keep inline mode for a custom class prefix or when the layout must be styled independently of stylesheet requests.
+
+## Right-to-left (RTL) and LTR islands
+
+Material components follow the nearest explicit HTML `dir` boundary (`dir="rtl"` or `dir="ltr"`) for layout, paint, focus, and pointer or keyboard input together, using `core/dom/direction.ts` and the component stylesheets.
+
+When an RTL page contains content that stays left-to-right — such as media playback controls and progress, a chart or data plot (including Persian and Urdu locales), or a specific widget — wrap only that region in `<div dir="ltr">…</div>` ([Material 3 Bidirectionality & RTL](https://m3.material.io/foundations/layout/bidirectionality-rtl)). Keep surrounding titles, captions, and page chrome in the page's RTL direction.
+
+```html
+<figure>
+  <figcaption>عنوان المقطع الصوتي</figcaption>
+  <div dir="ltr" class="media-controls">
+    <!-- Media scrub slider and progress stay left-to-right inside an RTL page -->
+    <m-slider min="0" max="100" value="35" aria-label="Playback position"></m-slider>
+    <m-progress variant="linear" value="35" max="100"></m-progress>
+  </div>
+</figure>
+```
+
+- **No extra flag or class is needed:** the nearest explicit `[dir]` boundary governs both factories and custom elements, on first paint (SSR) and after hydration, including late mounts, moving nodes between roots, and nested RTL children inside an LTR island.
+- **Portaled popups:** if a component inside an LTR island mounts a popup into an explicit external container (for example a menu or dialog portal), place that container inside the island or give that container the same `dir="ltr"` attribute.
