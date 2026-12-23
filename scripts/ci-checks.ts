@@ -192,6 +192,7 @@ export const GROUPS: readonly Group[] = [
   { group: "text-field-submit-invalid", browsers: "chromium firefox webkit", checks: ["text-field-submit-invalid:check"] },
   { group: "text-field-input-dir", browsers: "chromium firefox webkit", checks: ["text-field-input-dir:check"] },
   { group: "rtl-ltr-island", browsers: "chromium firefox webkit", checks: ["rtl-ltr-island:check"] },
+  { group: "directional-icons", browsers: "chromium firefox webkit", checks: ["directional-icons:check"] },
   { group: "modal-focus-trap", browsers: "chromium firefox webkit", checks: ["modal-focus-trap:check"] },
   { group: "shadow-host", browsers: "chromium firefox webkit", checks: ["shadow-host:check", "button-part-position:check", "segmented-button-focus:check"] },
   { group: "listbox", browsers: "chromium firefox webkit", checks: ["listbox:check"] },
