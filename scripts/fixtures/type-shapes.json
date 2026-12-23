@@ -128,6 +128,16 @@
       "\"standard\""
     ]
   },
+  "Breakpoint": {
+    "kind": "union",
+    "members": [
+      "\"compact\"",
+      "\"expanded\"",
+      "\"extra-large\"",
+      "\"large\"",
+      "\"medium\""
+    ]
+  },
   "BuiltInThemeName": {
     "kind": "union",
     "members": [

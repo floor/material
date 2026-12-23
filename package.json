@@ -539,6 +539,10 @@
       "types": "./dist/core/index.d.ts",
       "import": "./dist/core/index.js"
     },
+    "./core/breakpoints": {
+      "types": "./dist/core/breakpoints/index.d.ts",
+      "import": "./dist/core/breakpoints/index.js"
+    },
     "./core/canvas": {
       "types": "./dist/core/canvas/index.d.ts",
       "import": "./dist/core/canvas/index.js"
@@ -804,6 +808,7 @@
     "button-group-coupled:check": "bunx --bun playwright test browser-checks/button-group-coupled.pw.ts",
     "button-group-equal-width:check": "bunx --bun playwright test browser-checks/button-group-equal-width.pw.ts",
     "menu-context:check": "bunx --bun playwright test browser-checks/menu-context.pw.ts",
+    "observe-size:check": "bunx --bun playwright test browser-checks/observe-size.pw.ts",
     "menu-deferred:check": "bunx --bun playwright test browser-checks/menu-deferred.pw.ts && bunx --bun playwright test browser-checks/menu-hidden-opener.pw.ts && bunx --bun playwright test browser-checks/menu-zoom.pw.ts",
     "menu-container-space:check": "bunx --bun playwright test browser-checks/menu-container-space.pw.ts",
     "card-state-layers:check": "bunx --bun playwright test browser-checks/card-state-layers.pw.ts",
