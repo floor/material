@@ -122,8 +122,9 @@ class DocumentHold {
       this.view.queueMicrotask(() => this.arbitrate(press));
     }
     const path = down.composedPath();
-    const root = (down.currentTarget as Node).getRootNode() as ShadowRoot;
-    if (root.host && !this.pending.shadows.has(root)) {
+    for (const entry of path) {
+      const root = entry as ShadowRoot | undefined;
+      if (root?.nodeType !== 11 || !root.host || this.pending.shadows.has(root)) continue;
       this.pending.shadows.add(root);
       root.addEventListener("scroll", this.cancelPending, true);
     }

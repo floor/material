@@ -62,6 +62,22 @@ describe("document holds", () => {
     });
   }
 
+  test("scrolling in the shadow that slots the target cancels its hold", async () => {
+    const f = fixture();
+    const host = f.doc.createElement("div");
+    const shadow = host.attachShadow({ mode: "open" });
+    shadow.innerHTML = "<div><slot></slot></div>";
+    host.append(f.target);
+    f.doc.body.append(host);
+    const dispose = registerHold(f.target, { kind: "menu", resolve: () => f.claim("menu") });
+    try {
+      await f.down();
+      shadow.firstElementChild!.dispatchEvent(new f.view.Event("scroll"));
+      expect(f.timers.size).toBe(0);
+      expect(f.calls).toEqual(["cancel menu"]);
+    } finally { dispose(); f.view.close(); }
+  });
+
   test("the innermost surface owns the hold even at lower priority", async () => {
     const f = fixture();
     const outer = registerHold(f.root, { kind: "selection", resolve: () => f.claim("outer", f.root) });
@@ -76,10 +92,10 @@ describe("document holds", () => {
     } finally { inner(); outer(); f.view.close(); }
   });
 
-  for (const reason of ["up", "move", "scroll", "second pointer", "cancel", "lost capture", "blur", "hidden", "disabled", "disposal"] as const) {
+  for (const reason of ["up", "move", "scroll", "second pointer", "cancel", "lost capture", "blur", "hidden", "disabled", "replacement", "disposal"] as const) {
     test(`cancels a pending hold on ${reason} and permits an ordinary click`, async () => {
       const f = fixture();
-      const dispose = registerHold(f.target, { kind: "menu", resolve: () => f.claim("menu", f.target, () => !f.target.hasAttribute("disabled")) });
+      const dispose = registerHold(f.target, { kind: "menu", resolve: () => f.claim("menu", f.target, () => f.target.isConnected && !f.target.hasAttribute("disabled")) });
       try {
         await f.down();
         switch (reason) {
@@ -92,8 +108,11 @@ describe("document holds", () => {
           case "blur": f.fire("blur", f.view); break;
           case "hidden": Object.defineProperty(f.doc, "hidden", { value: true }); f.fire("visibilitychange", f.doc); break;
           case "disabled": f.target.setAttribute("disabled", ""); break;
+          case "replacement": f.target.replaceWith(f.target.cloneNode(true)); break;
           case "disposal": dispose(); break;
         }
+        await Promise.resolve();
+        expect(f.timers.size).toBe(0);
         f.advance(500);
         expect(f.calls).toEqual(["cancel menu"]);
         expect(f.fire("click", f.target, { detail: 1 }).defaultPrevented).toBe(false);
