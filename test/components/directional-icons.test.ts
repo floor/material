@@ -71,9 +71,8 @@ describe("RO1 directional icons", () => {
     const rail = createNavigationRail({
       items: [
         { id: "a", label: "Send", icon: ARROW, iconDirectional: true, activeIcon: CHECK, activeIconDirectional: false },
-        { id: "b", label: "Help", icon: CHECK },
+        { id: "b", label: "Help", icon: CHECK, active: true },
       ],
-      active: "b",
     });
     const aIcon = () => rail.element.querySelector('[data-id="a"] .mtrl-navigation-rail__icon')!;
     expect(aIcon().classList.contains("mtrl-icon--directional")).toBe(true);
