@@ -44,6 +44,23 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
     // A menu is a focused task: the density scale stops at its surface, so a
     // page-wide value cannot shrink its items or anything inside it.
     --#{base.$prefix}-density: 0;
+    // Dense row hit slots default to 48px (touch-first: covers coarse, none,
+    // and unavailable pointer detection) and narrow to 24px under a fine
+    // primary pointer (WCAG 2.2 SC 2.5.8). --mtrl-menu-target-min overrides
+    // the media default; [target-size="compact"|"touch"] wins over both.
+    --#{$prefix}-menu-target-default: 48px;
+    @media (pointer: fine) {
+        --#{$prefix}-menu-target-default: 24px;
+    }
+    --#{$prefix}-menu-target-floor: max(24px, var(--#{$prefix}-menu-target-min, var(--#{$prefix}-menu-target-default)));
+
+    &[target-size="compact"] {
+        --#{$prefix}-menu-target-floor: 24px;
+    }
+
+    &[target-size="touch"] {
+        --#{$prefix}-menu-target-floor: 48px;
+    }
     // Base styles
     @include m.typography("body-medium");
     @include m.shape("extra-small");
@@ -960,34 +977,73 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
         }
     }
 
-    // Each density step decreases the visible row by 4px. A denser
-    // menu uses the painted row as the target.
-    &:not(&--vertical):not(&--horizontal) {
-        &[density="-1"] { --#{$prefix}-menu-density-step: 1; }
-        &[density="-2"] { --#{$prefix}-menu-density-step: 2; }
-        &[density="-3"] { --#{$prefix}-menu-density-step: 3; }
+    // Explicit menu density steps translate locally onto --<prefix>-density
+    // on the row group, leaving the menu surface reset at 0.
+    // M3 Density (https://m3.material.io/foundations/layout/grids-spacing/density)
+    // and Menus specs (https://m3.material.io/components/menus/specs).
+    &[density="-1"] > .#{$component}__list { --#{base.$prefix}-density: -1; }
+    &[density="-2"] > .#{$component}__list { --#{base.$prefix}-density: -2; }
+    &[density="-3"] > .#{$component}__list { --#{base.$prefix}-density: -3; }
 
+    &:not(&--vertical):not(&--horizontal) {
         &[density="-1"],
         &[density="-2"],
         &[density="-3"] {
             .#{$component}__item {
-                padding-block: calc(12px - 2px * var(--#{$prefix}-menu-density-step));
-                min-height: calc(48px - 4px * var(--#{$prefix}-menu-density-step));
+                --#{$prefix}-menu-row-height: #{f.density(48px, 36px)};
+                padding-block: f.density(12px, 6px, 2px);
+                min-height: var(--#{$prefix}-menu-row-height);
             }
         }
     }
 
     &--vertical {
-        &[density="-1"] { --#{$prefix}-menu-density-step: 1; }
-        &[density="-2"] { --#{$prefix}-menu-density-step: 2; }
-        &[density="-3"] { --#{$prefix}-menu-density-step: 3; }
-
         &[density="-1"],
         &[density="-2"],
         &[density="-3"] {
             .#{$component}__item {
-                padding-block: calc(8px - 2px * var(--#{$prefix}-menu-density-step));
-                min-height: calc(44px - 4px * var(--#{$prefix}-menu-density-step));
+                --#{$prefix}-menu-row-height: #{f.density(44px, 32px)};
+                padding-block: f.density(8px, 2px, 2px);
+                min-height: var(--#{$prefix}-menu-row-height);
+            }
+        }
+    }
+
+    // Reserve non-overlapping hit slots at least --mtrl-menu-target-floor tall
+    // (48px on coarse/absent pointers or target-size="touch", 24px on fine
+    // pointers or target-size="compact") while keeping the painted row compact
+    // and centred in its slot.
+    &:not(&--vertical):not(&--horizontal) {
+        &[density="-1"],
+        &[density="-2"],
+        &[density="-3"],
+        &.#{$component}--dense,
+        &.#{$component}--dense[density] {
+            // Column flex prevents block-margin collapse between adjacent rows
+            // in baseline lists and groups so each item's hit slot keeps its full
+            // --mtrl-menu-target-floor pitch without overlapping neighbours.
+            .#{$component}__list,
+            .#{$component}__group > ul {
+                display: flex;
+                flex-direction: column;
+            }
+        }
+    }
+
+    &[density="-1"],
+    &[density="-2"],
+    &[density="-3"],
+    &--dense,
+    &--dense[density] {
+        .#{$component}__item {
+            margin-block: calc(max(0px, var(--#{$prefix}-menu-target-floor) - var(--#{$prefix}-menu-row-height, 48px)) / 2);
+            overflow: visible;
+            isolation: isolate;
+
+            > .#{$component}__item-target {
+                display: block;
+                height: max(100%, var(--#{$prefix}-menu-target-floor));
+                min-width: var(--#{$prefix}-menu-target-floor);
             }
         }
     }
@@ -1064,6 +1120,7 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
 
         .#{$component}__item {
             @include m.typography("body-medium");
+            --#{$prefix}-menu-row-height: 32px;
             padding: 4px 12px;
             padding-inline-end: 32px;
             min-height: 32px;

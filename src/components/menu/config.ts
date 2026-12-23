@@ -4,7 +4,7 @@ import {
   createComponentConfig,
   createElementConfig,
 } from "../../core/config/component";
-import { MenuConfig, MenuDensity, MenuFeatureHost } from "./types";
+import { MenuConfig, MenuDensity, MenuFeatureHost, MenuTargetSize } from "./types";
 import type { ApiOptions } from "./api";
 import { MENU_DEFAULTS, MENU_CLASSES } from "./constants";
 import { supportsTopLayer } from "../../core/dom/layer";
@@ -21,6 +21,12 @@ export const menuDensityStep = (value: unknown): MenuDensity | undefined => {
   if (value === undefined || value === null || value === "") return undefined;
   const step = Number(value);
   return step === 0 || step === -1 || step === -2 || step === -3 ? step : undefined;
+};
+
+/** A target-size override the menu can apply. Anything else is ignored. */
+export const menuTargetSize = (value: unknown): MenuTargetSize | undefined => {
+  if (value === "auto" || value === "compact" || value === "touch") return value;
+  return undefined;
 };
 
 export const defaultConfig: Partial<MenuConfig> = {
@@ -86,6 +92,7 @@ export const getElementConfig = (config: MenuConfig) => {
   // As a listbox popup the surface is only a container: the list inside is
   // the listbox, and nothing in it takes focus
   const density = menuDensityStep(config.density);
+  const targetSize = menuTargetSize(config.targetSize);
   const attributes: Record<string, string> = {
     role: config.listbox ? "presentation" : "menu",
     ...(config.listbox ? {} : { tabindex: "-1" }),
@@ -93,6 +100,8 @@ export const getElementConfig = (config: MenuConfig) => {
     "aria-hidden": (!config.visible).toString(),
     // 0 is the published row, so it carries no attribute.
     ...(density === -1 || density === -2 || density === -3 ? { density: String(density) } : {}),
+    // "auto" leaves sizing to CSS media / --mtrl-menu-target-min.
+    ...(targetSize === "compact" || targetSize === "touch" ? { "target-size": targetSize } : {}),
   };
 
   return createElementConfig(config, {
