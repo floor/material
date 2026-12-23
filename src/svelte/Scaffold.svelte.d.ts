@@ -10,7 +10,7 @@ type CustomSlotSnippets<Name extends string> = string extends Name ? {} : {
 type ScaffoldProps<Name extends string, Layout> = Omit<
   SvelteProps<ScaffoldAdapterSpec<NoInfer<Name>, ScaffoldLayoutExtra<NoInfer<Name>, NoInfer<Layout>>>>,
   "layout"
-> & CustomSlotSnippets<NoInfer<Name>> & { layout?: (string | LayoutDefinition<Name>) & Layout };
+> & { layout?: (string | LayoutDefinition<Name>) & Layout };
 type ScaffoldExports<Name extends string, Layout> = {
   readonly element: ScaffoldElement<Name, ScaffoldLayoutExtra<Name, Layout>> | null;
 };
@@ -32,7 +32,7 @@ declare const Scaffold: {
     internals: Parameters<Component>[0], props: ScaffoldProps<Name, Layout>,
   ): ReturnType<ScaffoldView<NoInfer<Name>, NoInfer<Layout>>>;
   new <Name extends string = ScaffoldPane, Layout = unknown>(
-    options: { target: Element | Document | ShadowRoot; props?: ScaffoldProps<Name, Layout> },
+    options: { target: Element | Document | ShadowRoot; props?: ScaffoldProps<Name, Layout> & CustomSlotSnippets<NoInfer<Name>> },
   ): ScaffoldTemplateInstance<NoInfer<Name>, NoInfer<Layout>>;
   new (
     options: { target: Element | Document | ShadowRoot; props?: ScaffoldProps<ScaffoldPane, string | PresetLayoutDefinition<ScaffoldPane>> },
