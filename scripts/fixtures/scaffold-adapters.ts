@@ -244,7 +244,8 @@ const svelteApp = (baseline: boolean): string => `
 </script>
 {#if mode === "custom-layout"}
   <Scaffold {layout}>
-    <p {...{ slot: "inbox" }}>Folders</p><input id="custom-message" {...{ slot: "message" }}>
+    {#snippet inbox()}<p>Folders</p>{/snippet}
+    {#snippet message()}<input id="custom-message">{/snippet}
   </Scaffold>
 {:else if mode === "supporting-position"}
   <Scaffold layout="supporting-pane" supportingPosition="leading" twoPaneMinWidth={560} fixedPaneWidth={216}>
