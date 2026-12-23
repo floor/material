@@ -361,3 +361,153 @@ describe("Item 5b: table-driven nightly verdict assessment", () => {
     expect(redThenUnreported.testedSha).toBe(SHA_RED);
   });
 });
+
+describe("Item 5b: review round controls", () => {
+  test("requires real run ids, non-blank units, and every failed check in plan and execution before green or recovery", () => {
+    const green = (
+      overrides: Partial<NightlyRunRecord>,
+    ) =>
+      evaluateNightlyVerdict({
+        history: [{ sha: SHA_TIP, state: "success", createdAt: "2026-12-23T12:00:00Z" }],
+        run: { ...GREEN_RUN(SHA_TIP), ...overrides },
+        policy: EMPTY_POLICY,
+        knownChecks: KNOWN_CHECKS,
+        nightlyStops: "release",
+        nowUtc: NOW,
+      });
+
+    const greenWithoutRunId = green({ runId: "" });
+    expect(greenWithoutRunId.release).toBe("block");
+    expect(greenWithoutRunId.watcher).toBe("alert");
+
+    const greenWithBlankRunId = green({ runId: "   " });
+    expect(greenWithBlankRunId.release).toBe("block");
+    expect(greenWithBlankRunId.watcher).toBe("alert");
+
+    const greenWithBlankUnits = green({
+      expectedUnits: ["matrix:check", "  "],
+      executedUnits: ["matrix:check", "  "],
+    });
+    expect(greenWithBlankUnits.release).toBe("block");
+    expect(greenWithBlankUnits.watcher).toBe("alert");
+
+    const red = (overrides: Partial<NightlyRunRecord>) =>
+      evaluateNightlyVerdict({
+        history: RED_HISTORY,
+        run: { ...BASE_RUN, rerunEvidence: VALID_RERUN, ...overrides },
+        policy: ACTIVE_POLICY,
+        knownChecks: KNOWN_CHECKS,
+        openIssues: new Set([2049]),
+        nightlyStops: "release",
+        nowUtc: NOW,
+      });
+
+    const redWithoutRunId = red({ runId: "", rerunEvidence: { ...VALID_RERUN, runId: "" } });
+    expect(redWithoutRunId.release).toBe("block");
+    expect(redWithoutRunId.watcher).toBe("alert");
+
+    const redWithBlankExtraUnit = red({
+      expectedUnits: ["matrix:check", "  "],
+      executedUnits: ["matrix:check", "  "],
+    });
+    expect(redWithBlankExtraUnit.release).toBe("block");
+    expect(redWithBlankExtraUnit.watcher).toBe("alert");
+
+    const failedCheckOutsidePlanAndExecution = red({
+      expectedUnits: ["tooltip:check"],
+      executedUnits: ["tooltip:check"],
+    });
+    expect(failedCheckOutsidePlanAndExecution.release).toBe("block");
+    expect(failedCheckOutsidePlanAndExecution.watcher).toBe("alert");
+    expect(failedCheckOutsidePlanAndExecution.recoveryState).toBe("missing_coverage");
+
+    const failedCheckExecutedButNotPlanned = red({
+      expectedUnits: ["tooltip:check"],
+      executedUnits: ["tooltip:check", "matrix:check"],
+    });
+    expect(failedCheckExecutedButNotPlanned.release).toBe("block");
+    expect(failedCheckExecutedButNotPlanned.watcher).toBe("alert");
+    expect(failedCheckExecutedButNotPlanned.recoveryState).toBe("missing_coverage");
+
+    const failedCheckPlannedButNotExecuted = red({
+      expectedUnits: ["matrix:check", "tooltip:check"],
+      executedUnits: ["tooltip:check"],
+    });
+    expect(failedCheckPlannedButNotExecuted.release).toBe("block");
+    expect(failedCheckPlannedButNotExecuted.watcher).toBe("alert");
+  });
+
+  test("separates the at-or-below-cut certificate from the full-history newest status in both directions", () => {
+    const newerRedHistory: NightlyCommitStatus[] = [
+      { sha: SHA_TIP, state: "failure", createdAt: "2026-12-23T14:00:00Z" },
+      { sha: SHA_CUT, state: "success", createdAt: "2026-12-23T12:00:00Z" },
+    ];
+
+    const newerRedOnMergeRules = evaluateNightlyVerdict({
+      history: newerRedHistory,
+      releaseCutSha: SHA_CUT,
+      run: GREEN_RUN(SHA_CUT),
+      policy: EMPTY_POLICY,
+      knownChecks: KNOWN_CHECKS,
+      nightlyStops: "merge",
+      nowUtc: NOW,
+    });
+    expect(newerRedOnMergeRules.release).toBe("block");
+    expect(newerRedOnMergeRules.ordinaryMerge).toBe("block");
+    expect(newerRedOnMergeRules.watcher).toBe("alert");
+
+    const newerRedOnReleaseRules = evaluateNightlyVerdict({
+      history: newerRedHistory,
+      releaseCutSha: SHA_CUT,
+      run: GREEN_RUN(SHA_CUT),
+      policy: EMPTY_POLICY,
+      knownChecks: KNOWN_CHECKS,
+      nightlyStops: "release",
+      nowUtc: NOW,
+    });
+    expect(newerRedOnReleaseRules.release).toBe("block");
+    expect(newerRedOnReleaseRules.ordinaryMerge).toBe("allow");
+    expect(newerRedOnReleaseRules.watcher).toBe("alert");
+
+    const redCutWithNewerGreen = evaluateNightlyVerdict({
+      history: [
+        { sha: SHA_TIP, state: "success", createdAt: "2026-12-23T14:00:00Z" },
+        { sha: SHA_CUT, state: "failure", createdAt: "2026-12-23T06:00:00Z" },
+      ],
+      releaseCutSha: SHA_CUT,
+      run: GREEN_RUN(SHA_TIP),
+      policy: EMPTY_POLICY,
+      knownChecks: KNOWN_CHECKS,
+      nightlyStops: "release",
+      nowUtc: NOW,
+    });
+    expect(redCutWithNewerGreen.release).toBe("block");
+    expect(redCutWithNewerGreen.ordinaryMerge).toBe("allow");
+    expect(redCutWithNewerGreen.watcher).toBe("clear");
+  });
+
+  test("rejects a rerun that completed at or before the recorded failure time", () => {
+    const rerunAt = (completedAt: string) =>
+      evaluateNightlyVerdict({
+        history: [{ sha: SHA_RED, state: "failure", createdAt: "2026-12-23T14:00:00Z" }],
+        run: { ...BASE_RUN, rerunEvidence: { ...VALID_RERUN, completedAt } },
+        policy: ACTIVE_POLICY,
+        knownChecks: KNOWN_CHECKS,
+        openIssues: new Set([2049]),
+        nightlyStops: "release",
+        nowUtc: NOW,
+      });
+
+    const beforeFailure = rerunAt("2026-12-23T13:00:00Z");
+    expect(beforeFailure.release).toBe("block");
+    expect(beforeFailure.watcher).toBe("assigned");
+
+    const atFailure = rerunAt("2026-12-23T14:00:00Z");
+    expect(atFailure.release).toBe("block");
+    expect(atFailure.watcher).toBe("assigned");
+
+    const afterFailure = rerunAt("2026-12-23T14:30:00Z");
+    expect(afterFailure.release).toBe("allow");
+    expect(afterFailure.watcher).toBe("assigned");
+  });
+});
