@@ -565,6 +565,52 @@ test("linked scaffolds match inline layout before upgrade", async ({ page }) => 
   assert.deepEqual(afterLinked, afterInline);
 });
 
+test("linked list-detail with the document scaffold sheet matches inline before upgrade", async ({ page }) => {
+  const children = '<div slot="list">List</div><div slot="detail">Detail</div>';
+  const custom = { layout: "list-detail", "fixed-pane-width": 248, style: "width:870px;height:210px" };
+  const stock = { layout: "list-detail", style: "width:870px;height:210px" };
+  const generated = new Map<string, string>();
+  let seq = 0;
+  const linked = (id: string, attributes: Record<string, unknown>) =>
+    renderScaffold({ ...attributes, id }, children, {
+      styles: "link",
+      cssBase: "/css",
+      stylesheetUrl: (css, scope) => {
+        const path = `/generated-${scope}-${++seq}.css`;
+        generated.set(path, css);
+        return path;
+      },
+    });
+  const inline = (id: string, attributes: Record<string, unknown>) => renderScaffold({ ...attributes, id }, children);
+  const markup = [
+    inline("custom-inline", custom),
+    inline("stock-inline", stock),
+    linked("custom-linked", custom),
+    linked("stock-linked", stock),
+  ].join("");
+  const staticSheets = new Set(["/css/hosts/scaffold.css", "/css/scaffold-page.css", "/css/scaffold.css"]);
+  await page.route("http://scaffold-doc-sheet.local/**", route => {
+    const path = new URL(route.request().url()).pathname;
+    if (path === "/styles/scaffold.css") return route.fulfill({ path: "dist/styles/scaffold.css", contentType: "text/css" });
+    if (staticSheets.has(path)) return route.fulfill({ path: `dist/elements${path}`, contentType: "text/css" });
+    if (generated.has(path)) return route.fulfill({ body: generated.get(path)!, contentType: "text/css" });
+    return route.fulfill({
+      contentType: "text/html",
+      body: `<!doctype html><html><head><link rel="stylesheet" href="/styles/scaffold.css"><style>body{margin:0}</style></head><body>${markup}</body></html>`,
+    });
+  });
+  await page.goto("http://scaffold-doc-sheet.local/");
+  const widths = () => page.evaluate(() => ["custom-inline", "custom-linked", "stock-inline", "stock-linked"].map(id => {
+    const root = document.getElementById(id)!.shadowRoot!;
+    return ["list", "detail"].map(slot => Math.round(root.querySelector(`.mtrl-scaffold__pane--${slot}`)!.getBoundingClientRect().width));
+  }));
+  const [customInline, customLinked, stockInline, stockLinked] = await widths();
+  assert.deepEqual(customInline, [248, 550], "inline custom widths before upgrade");
+  assert.deepEqual(stockInline, [360, 438], "inline stock widths before upgrade");
+  assert.deepEqual(customLinked, customInline, "linked custom widths match inline with the document sheet loaded");
+  assert.deepEqual(stockLinked, stockInline, "linked stock widths match inline with the document sheet loaded");
+});
+
 const bleedContents = `
   <img id="photo" class="mtrl-bleed" alt="" width="1800" height="40"
     src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7">
