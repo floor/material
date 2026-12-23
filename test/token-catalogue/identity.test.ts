@@ -521,12 +521,22 @@ describe("catalogue identity gate", () => {
       expect(compare(published, { ...published, "LAYOUT.md": "# Layout\n\n## Panes\n## Rulers\n" }).code).toBe(0);
     });
 
-    test("existing lines cannot be rewritten or removed, even on a release", () => {
+    test("existing lines cannot be rewritten or removed", () => {
       for (const text of ["# Layout\n\n## Rules\n", "# Layout\n"]) {
-        const gate = compare(published, { ...published, "LAYOUT.md": text }, true);
+        const gate = compare(published, { ...published, "LAYOUT.md": text });
         expect(gate.code).toBe(1);
-        expect(gate.out).toContain("changed member LAYOUT.md");
+        expect(gate.out).toContain("changed member LAYOUT.md beyond whole-line additions");
       }
+    });
+
+    test("the release size table exception stays exclusive to README.md", () => {
+      const withSize = (size: string) => ({
+        ...published,
+        "LAYOUT.md": `${guide}<!-- sizes -->\n| Layout | ${size} kB |\n<!-- /sizes -->\n`,
+      });
+      const gate = compare(withSize("1.0"), withSize("1.1"), true);
+      expect(gate.code).toBe(1);
+      expect(gate.out).toContain("changed member LAYOUT.md beyond whole-line additions");
     });
 
     test("the published guide cannot disappear", () => {
