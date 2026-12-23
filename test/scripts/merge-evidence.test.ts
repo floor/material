@@ -8,6 +8,7 @@ import {
   laneOfChangedFiles,
   main,
   prNumberFromEvent,
+  recheckHistorySyncAtPublish,
   statusDescription,
   verifyEvidence,
   type EvidenceInput,
@@ -2624,6 +2625,9 @@ describe("history-only sync exemption (item 7)", () => {
     expect(parseHistorySyncDeclaration("- History sync: second parent `" + "3".repeat(40) + "`.").ok).toBe(false);
     expect(parseHistorySyncDeclaration("- History sync: nothing here.").ok).toBe(false);
     expect(parseHistorySyncDeclaration(syncFixture.body).ok).toBe(true);
+    const sha = "3".repeat(40);
+    expect(parseHistorySyncDeclaration(`- History sync: second parent \`${sha}\` on \`release/3.22.1-rc.1\`.`).ok).toBe(false);
+    expect(parseHistorySyncDeclaration(`- History sync: second parent \`${sha}\` on \`release/3.22.1\` and \`release/3.23.0\`.`).ok).toBe(false);
     const noDeclaration = attributeHistoryOnlySync(syncInput({ body: "Merge release backports." }));
     expect(noDeclaration.ok).toBe(false);
     expect(noDeclaration.historyOnly).toBe(false);
@@ -2829,6 +2833,55 @@ describe("history-only sync exemption (item 7)", () => {
     }));
     expect(manyCommits.ok, manyCommits.gaps.join("\n")).toBe(true);
     expect(manyCommits.historySync?.historyOnly).toBe(true);
+
+    // Positive same-repo identity: a null head.repo must not count as the same repo.
+    const nullRepo = await verifyEvidence(historyInput({
+      pull: { ...historyInput().pull, head: { ...historyInput().pull.head, repo: null } },
+    }));
+    expect(nullRepo.ok).toBe(false);
+    expect(nullRepo.historySync?.historyOnly).toBe(false);
+    expect(nullRepo.gaps.join("\n")).toMatch(/head must be in the same repository/);
+
+    // In sync mode the gate base must equal the live first parent, not an older ancestor.
+    const older = "9".repeat(40);
+    const olderGate = {
+      ...gate,
+      id: 704,
+      body: gate.body
+        .replace(`Next: ${base}`, `Next: ${older}`)
+        .replace(`CHANGELOG_BASE=${base}`, `CHANGELOG_BASE=${older}`),
+    };
+    const olderBase = await verifyEvidence(historyInput({ comments: [olderGate, ...signs] }));
+    expect(olderBase.ok).toBe(false);
+    expect(olderBase.gaps.join("\n")).toMatch(/gate base 999999999999 does not equal the live next tip/);
+  });
+
+  test("the final ref recheck returns a failure reason for a failing status when the tip moved or ancestry is lost", async () => {
+    const baseTip = syncFixture.base;
+    const declaration = { secondParent: syncFixture.secondParent, releaseBranch: syncFixture.releaseBranch };
+    const response = (body: unknown) => new Response(JSON.stringify(body), { status: 200 });
+    const readJson = async <T>(res: Response, _label: string): Promise<T> => await res.json() as T;
+    const validRequest = async (path: string) => {
+      if (path.startsWith("branches/")) return response({ commit: { sha: baseTip } });
+      if (path.startsWith("git/ref/heads/")) return response({ ref: `refs/heads/${syncFixture.releaseBranch}`, object: { sha: syncFixture.branchTip } });
+      if (path.startsWith("compare/")) return response({ status: "ahead", ahead_by: 2, behind_by: 0 });
+      return new Response("{}", { status: 404 });
+    };
+    expect(await recheckHistorySyncAtPublish({ baseRef: "next", baseTip, declaration, request: validRequest, readJson })).toEqual({ ok: true });
+
+    const movedRequest = async (path: string) => path.startsWith("branches/")
+      ? response({ commit: { sha: syncFixture.movedTip } })
+      : validRequest(path);
+    const moved = await recheckHistorySyncAtPublish({ baseRef: "next", baseTip, declaration, request: movedRequest, readJson });
+    expect(moved.ok).toBe(false);
+    expect(!moved.ok && moved.reason).toMatch(/live target tip moved/);
+
+    const lostAncestryRequest = async (path: string) => path.startsWith("compare/")
+      ? response({ status: "diverged", ahead_by: 0, behind_by: 1 })
+      : validRequest(path);
+    const lost = await recheckHistorySyncAtPublish({ baseRef: "next", baseTip, declaration, request: lostAncestryRequest, readJson });
+    expect(lost.ok).toBe(false);
+    expect(!lost.ok && lost.reason).toMatch(/no longer an ancestor/);
   });
 
   test("the workflow trusted list names both history-sync helpers", () => {
