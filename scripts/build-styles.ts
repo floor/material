@@ -7,9 +7,11 @@ import { fileURLToPath } from "node:url";
 import { recordCatalogueInputs, recordCatalogueSourceOutput, recordCatalogueSourceOutputs, type CatalogueInputGraph } from "./catalogue-input-graph";
 import * as sass from "sass";
 import {
-  componentStyles, fullOnlyStyles, themeStyles, standaloneThemes, baseStyles, baseElementsStyles, baseLiteStyles, typographyStyles, typographyDependencies, utilityStyles,
+  componentStyles, fullOnlyStyles, themeStyles, standaloneThemes, baseStyles, baseElementsStyles, baseLiteStyles, typographyStyles, typographyDependencies, utilityStyles, breakpointStyles,
   contrastStyle, resolveStyleDependencies, optionalStyleProfiles,
 } from "./style-manifest";
+import { compileBreakpointProfile } from "./generate-breakpoints";
+import { BREAKPOINT_DEFAULTS } from "../src/core/layout/breakpoint-defaults.generated";
 import { chunkGraph } from "./size";
 import { preupgradeSheet } from "../src/elements/styles";
 import { SCAFFOLD_HOST_STYLES, scaffoldPageRules } from "../src/components/scaffold/element";
@@ -281,6 +283,10 @@ export async function buildStyles(outdir: string, banner: string, graph?: Catalo
   resolveStyleDependencies(Object.keys(componentStyles));
   await validateRuntimeDependencies(outdir);
   const options = sassOptions();
+  // The shipped numeric defaults are generated from the same Sass map that
+  // compiles the CSS; drift stops the build rather than shipping two profiles.
+  const breakpointProfile = compileBreakpointProfile();
+  assert.deepEqual([...breakpointProfile.tuple], [...BREAKPOINT_DEFAULTS], "generated breakpoint defaults differ from the Sass breakpoint map; run scripts/generate-breakpoints.ts");
   const full = sass.compileString(directionArmsPrelude() + await readFile("src/styles/main.scss", "utf8"), options);
 
   // Use Sass's parsed dependency graph, not text matching, to detect manifest drift.
@@ -314,7 +320,7 @@ export async function buildStyles(outdir: string, banner: string, graph?: Catalo
       // order and emits into mtrl.base, so it can load before or after the
       // base without moving either sheet's rules.
       // Contrast is emitted separately, in that same layer (`emitExplicit`).
-      const layer = name === "typography" || name === "base-lite" ? "base" : name === "base-elements" ? "base" : name;
+      const layer = name === "typography" || name === "base-lite" ? "base" : name === "base-elements" ? "base" : name === "breakpoints" ? "utilities" : name;
       await writeFile(`${outdir}/${path}.css`, `${banner}\n${order}@layer mtrl.${layer}{${css}}\n`);
       // JS module edges are deduplicated across entries. Nested CSS @imports
       // can be independently inlined by Vite and duplicate shared styles.
@@ -359,6 +365,7 @@ export async function buildStyles(outdir: string, banner: string, graph?: Catalo
   await emit("styles/typography", typographyStyles, typographyDependencies);
   await emitExplicit(`styles/${contrastStyle}`, "baseline", true);
   await emit("styles/utilities", utilityStyles);
+  await emit("styles/breakpoints", breakpointStyles);
   // The MD2 look: opt-in, unlayered, and its own asset. It is not part of the
   // full stylesheet or of any default entry, so a page that does not import it
   // ships no rule of it.

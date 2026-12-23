@@ -1,0 +1,20 @@
+// src/styles/breakpoints.scss
+//
+// Optional sheet: the resolved Material 3 window size class values as
+// read-only custom properties on the document root or shadow host. The literal
+// @media and @container queries are compiled from the same `$breakpoints` map.
+//
+// M3 references (read 2026-12-23):
+// - https://m3.material.io/foundations/layout/breakpoints/overview
+//   (compact < 600dp, medium 600-839dp, expanded 840-1199dp, large 1200-1599dp,
+//   extra-large >= 1600dp)
+// - https://m3.material.io/foundations/layout/breakpoints/compact
+// - https://m3.material.io/foundations/layout/breakpoints/medium
+// - https://m3.material.io/foundations/layout/breakpoints/expanded
+// - https://m3.material.io/foundations/layout/breakpoints/large-extra-large
+@use "abstract/mixins" as m;
+
+:root,
+:host {
+  @include m.breakpoint-values;
+}
