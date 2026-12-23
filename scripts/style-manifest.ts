@@ -99,6 +99,7 @@ export const fullOnlyStyles: string[] = [];
 export const standaloneStyles = {
   space: "space",
   spacing: "spacing",
+  "layout-grid": "utilities/layout-grid",
 };
 
 // Optional factory profiles never enter the full sheet, layer order, or shadow
