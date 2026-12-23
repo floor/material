@@ -1711,6 +1711,23 @@
       "status": "public"
     }
   ],
+  "core/breakpoints": [
+    {
+      "name": "Breakpoint",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "observeSize",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "SizeObserver",
+      "kind": "type",
+      "status": "public"
+    }
+  ],
   "core/canvas": [
     {
       "name": "ANIMATION_DURATIONS",
