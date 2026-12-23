@@ -96,7 +96,9 @@ export const declaredItems = (host: HTMLElement, active: string | null): Navigat
       id,
       label,
       icon,
+      iconDirectional: child.hasAttribute("icon-directional"),
       activeIcon: child.getAttribute("selected-icon") ?? undefined,
+      activeIconDirectional: child.hasAttribute("selected-icon-directional"),
       href: child.getAttribute("href") ?? undefined,
       // A present, empty badge is the dot.
       badge: badge === null ? undefined : badge === "" ? true : badge,
@@ -235,8 +237,10 @@ export const navigationRailItemDeclaration = {
     label: { type: "string" },
     /** Markup (HTML). Not sanitized by default: see Markup and sanitizing. */
     icon: { type: "string" },
+    "icon-directional": { type: "boolean" },
     /** Markup (HTML). Not sanitized by default: see Markup and sanitizing. Shown while this destination is active. */
     "selected-icon": { type: "string" },
+    "selected-icon-directional": { type: "boolean" },
     href: { type: "string" },
     badge: { type: "string" },
     "badge-label": { type: "string" },
