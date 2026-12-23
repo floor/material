@@ -636,6 +636,7 @@
   },
   "files": [
     "dist",
+    "LAYOUT.md",
     "NOTICE",
     "src/styles",
     "!dist/package.json",
