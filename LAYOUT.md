@@ -58,6 +58,14 @@ References (read 2026-12-22):
 - **Viewport (`$of: viewport`)**: emits `@media (width >= <width>)`. Accepts both the five M3 names and the legacy `xs`/`sm`/`md`/`lg`/`xl` viewport aliases. Use only where there is no layout container root.
 - Container queries accept only the five M3 size classes (`compact`, `medium`, `expanded`, `large`, `extra-large`); passing `xs`/`sm`/`md`/`lg`/`xl` or `$of: container` is a compile-time `@error`.
 
+## Breakpoint values (`material/styles/breakpoints`)
+
+`@mixin m.breakpoint-values()` in `material/src/styles/abstract/mixins` emits the resolved size-class starts as read-only custom properties, `--mtrl-breakpoint-{compact,medium,expanded,large,extra-large}` (under the configured `$prefix`). The opt-in `material/styles/breakpoints` sheet places them on `:root, :host`; the scaffold sheet also carries the same values locally on the `.mtrl-scaffold` frame, so its runtime reads the frame profile without requiring the root sheet.
+
+- Default values are `0`, `600px`, `840px`, `1200px`, `1600px`; configure `$breakpoints` in `abstract/variables` with all five M3 names or all five legacy aliases (`xs`/`sm`/`md`/`lg`/`xl`). Missing, empty or conflicting pairs fail compiles.
+- Literal `@media` and `@container` queries compile from that map. CSS custom properties cannot supply query conditions or server values: the build generates the matching numeric tuple for layout and server rendering from the same Sass configuration.
+- After mount the scaffold reads the five frame values together, validates ascending finite px values, falls back to the generated defaults when they are absent or invalid, and warns in development when the frame and document root profiles disagree. Explicit numeric widths and thresholds still take precedence over named ones.
+
 ## Named scaffold containers
 
 The scaffold stylesheet (`material/styles/scaffold`) establishes three named `inline-size` containers with the same names at every depth (including nested scaffolds):
