@@ -173,7 +173,7 @@ describe("#2171 shared check command formatting and trusted plan (4a)", () => {
     expect(checksReferencingFile("browser-checks/tooltip-rtl.pw.ts", headPkg.scripts))
       .toEqual(["tooltip-rtl:check"]);
 
-    const jobs = expectedCoverageJobs(changedFiles, comparison, { scripts: headPkg.scripts });
+    const jobs = expectedCoverageJobs(changedFiles, comparison, { headScripts: headPkg.scripts });
     expect(jobs.some((j) => j.command === "bun run compact-breakpoint-600px:check")).toBe(true);
     expect(jobs.some((j) => j.command === "bun run tooltip-rtl:check")).toBe(true);
 
@@ -287,7 +287,7 @@ describe("#2171 shared check command formatting and trusted plan (4a)", () => {
         const jobs = expectedCoverageJobs(
           ["browser-checks/tooltip-rtl.pw.ts"],
           { base: "${BASE}", branch: "next", head: "${HEAD}" },
-          { scripts: { "tooltip-rtl:check": "bunx --bun playwright test browser-checks/tooltip-rtl.pw.ts" } },
+          { headScripts: { "tooltip-rtl:check": "bunx --bun playwright test browser-checks/tooltip-rtl.pw.ts" } },
         );
         const cmds = formatPlanCommands(["matrix:check", "tooltip-rtl:check"], { base: "${BASE}", branch: "next", head: "${HEAD}" });
         if (!jobs.some((j) => j.command === "bun run tooltip-rtl:check")) process.exit(2);

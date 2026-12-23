@@ -24,14 +24,25 @@ import { classifyReleasePr, isPackageJsonVersionOnly } from "./release-scope";
 
 const DEFAULT_TEAM_LOGINS: readonly string[] = ["floor", "drjonze"];
 
+type PackageScripts = Readonly<Record<string, string>>;
+
 export interface ExpectedCoverageOptions {
-  /** Merged `scripts` map from trusted/head `package.json`, used to resolve changed check files. */
-  scripts?: Readonly<Record<string, string>>;
+  baseScripts?: PackageScripts;
+  headScripts?: PackageScripts;
 }
 
 const KNOWN_GROUP_CHECKS = new Set<string>(GROUPS.flatMap((group) => [...group.checks]));
 
 const isPlaywrightCommand = (command: string): boolean => /\bplaywright\s+test\b/.test(command);
+const isDirectCheckFile = (file: string): boolean =>
+  file.startsWith("browser-checks/") || file.startsWith("scripts/check-");
+
+const packageScripts = (pkg: Record<string, unknown> | null): PackageScripts | undefined => {
+  const scripts = pkg?.scripts;
+  if (!scripts || typeof scripts !== "object" || Array.isArray(scripts)) return undefined;
+  if (!Object.values(scripts).every(script => typeof script === "string")) return undefined;
+  return scripts as PackageScripts;
+};
 
 export const expectedCoverageJobs = (
   changedFiles: readonly string[],
@@ -79,10 +90,11 @@ export const expectedCoverageJobs = (
     const command = `bun test ${file}`;
     addJob({ check: command, command, engine: null });
   }
-  const scripts = options.scripts;
-  if (scripts) {
-    for (const file of changedFiles) {
-      if (!file.startsWith("browser-checks/") && !file.startsWith("scripts/check-")) continue;
+  // Resolve each revision before deduplicating the required job keys. A
+  // candidate can keep a script name while changing the file it invokes.
+  for (const scripts of [options.baseScripts, options.headScripts]) {
+    if (!scripts) continue;
+    for (const file of changedFiles.filter(isDirectCheckFile)) {
       for (const check of checksReferencingFile(file, scripts, KNOWN_GROUP_CHECKS)) {
         const command = formatCheckCommand(check, comparison);
         const declaredEngines = declaredEnginesOfCheck(check);
@@ -778,17 +790,33 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
       const comparison = { base: next ?? branchTip, branch: pull.base.ref, head };
       let requireFullGroups: boolean;
       let releaseType: "minor" | "patch" | "docs" | null = null;
+      const needsDirectScripts = input.expectedJobs === undefined && changedFiles.some(isDirectCheckFile);
+      const effectiveCoverage: ExpectedCoverageOptions = {};
       let basePkg: Record<string, unknown> | null = null;
       let headPkg: Record<string, unknown> | null = null;
-      if (input.readPackageJson && (pull.base.ref === "main" || input.expectedJobs === undefined)) {
-        try {
-          [basePkg, headPkg] = await Promise.all([
-            input.readPackageJson(pull.base.sha),
-            input.readPackageJson(head),
-          ]);
-        } catch {
-          basePkg = null;
-          headPkg = null;
+      if (pull.base.ref === "main" || needsDirectScripts) {
+        const refs = [
+          { side: "base", ref: pull.base.sha },
+          { side: "head", ref: head },
+        ] as const;
+        const reads = await Promise.allSettled(refs.map(async ({ ref }) => input.readPackageJson?.(ref) ?? null));
+        for (const [index, read] of reads.entries()) {
+          const side = refs[index]!.side;
+          const pkg = read.status === "fulfilled" ? read.value : null;
+          const scripts = packageScripts(pkg);
+          if (needsDirectScripts && scripts === undefined) {
+            const reason = read.status === "rejected" && read.reason instanceof Error
+              ? read.reason.message
+              : "missing or invalid scripts map";
+            gaps.push(`cannot read ${side} package.json scripts: ${reason}`);
+          }
+          if (side === "base") {
+            basePkg = pkg;
+            effectiveCoverage.baseScripts = scripts;
+          } else {
+            headPkg = pkg;
+            effectiveCoverage.headScripts = scripts;
+          }
         }
       }
       if (input.requireFullGroups !== undefined) {
@@ -806,19 +834,7 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
       } else {
         requireFullGroups = false;
       }
-      const pkgScripts: Record<string, string> = {};
-      for (const pkg of [basePkg, headPkg]) {
-        const raw = pkg?.scripts;
-        if (!raw || typeof raw !== "object" || Array.isArray(raw)) continue;
-        for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
-          if (typeof v === "string") pkgScripts[k] = v;
-        }
-      }
-      const allJobs = input.expectedJobs ?? expectedCoverageJobs(
-        changedFiles,
-        comparison,
-        Object.keys(pkgScripts).length > 0 ? { scripts: pkgScripts } : undefined,
-      );
+      const allJobs = input.expectedJobs ?? expectedCoverageJobs(changedFiles, comparison, effectiveCoverage);
       const requiredJobs = releaseType === "docs"
         ? allJobs.filter(job => gateOfJob(job) === "static")
         : allJobs;
@@ -1223,21 +1239,18 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
         runJobs: id => listRunJobs(request, id),
         commitPulls: sha => listCommitPulls(request, sha),
         readPackageJson: async ref => {
+          const label = `package.json at ${ref.slice(0, 12)}`;
           const response = await request(`contents/package.json?ref=${encodeURIComponent(ref)}`);
-          if (!response.ok) return null;
-          const payload = await response.json() as { content?: string; encoding?: string };
-          if (typeof payload.content !== "string") return null;
-          try {
-            const decoded = payload.encoding === "base64"
-              ? Buffer.from(payload.content.replace(/\s+/g, ""), "base64").toString("utf8")
-              : payload.content;
-            const parsed = JSON.parse(decoded) as unknown;
-            return parsed && typeof parsed === "object" && !Array.isArray(parsed)
-              ? parsed as Record<string, unknown>
-              : null;
-          } catch {
-            return null;
+          const payload = await readJson<{ content?: string; encoding?: string }>(response, label);
+          if (payload?.encoding !== "base64" || typeof payload.content !== "string") {
+            throw new Error(`${label} is missing base64 file contents`);
           }
+          const decoded = Buffer.from(payload.content.replace(/\s+/g, ""), "base64").toString("utf8");
+          const parsed = JSON.parse(decoded) as unknown;
+          if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+            throw new Error(`${label} is not a JSON object`);
+          }
+          return parsed as Record<string, unknown>;
         },
       });
     } catch (error) {
