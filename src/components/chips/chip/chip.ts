@@ -148,10 +148,18 @@ const createChip = (config: ChipOptions = {}): ChipComponent => {
   let made = false;
   const animateChanges = () => { if (made) root.classList.add(base.getClass("chip--motion")); };
   const setLabel = (text: string) => { label.textContent = text; render(); return api; };
+  const leadingDirectional = Boolean(options.leadingIconDirectional || options.iconDirectional);
+  const trailingDirectional = Boolean(options.trailingIconDirectional);
+  const directionalClass = base.getClass("icon--directional");
+  const syncIconDirection = () => {
+    leading.classList.toggle(directionalClass, leadingDirectional && !avatar && Boolean(leadingIcon));
+    if (trailing) trailing.classList.toggle(directionalClass, trailingDirectional && Boolean(trailingIcon));
+  };
   const setLeadingIcon = (icon: string) => {
     animateChanges();
     leadingIcon = icon;
     setHTML(leading, avatar || icon);
+    syncIconDirection();
     render();
     return api;
   };
@@ -184,6 +192,7 @@ const createChip = (config: ChipOptions = {}): ChipComponent => {
       trailingIcon = type === "suggestion" ? "" : icon;
       if (trailingAction) setHTML(trailingAction, trailingIcon || (options.trailingMenu ? menuGlyph : closeGlyph));
       else setHTML(remove ?? trailing, trailingIcon || (remove ? closeGlyph : ""));
+      syncIconDirection();
       render();
       return api;
     },
@@ -301,6 +310,7 @@ const createChip = (config: ChipOptions = {}): ChipComponent => {
   label.textContent = options.label ?? "";
   setHTML(leading, avatar || leadingIcon);
   setHTML(trailing, trailingIcon);
+  syncIconDirection();
   render();
   api.getValue();
   made = true;
