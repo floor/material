@@ -70,7 +70,8 @@ install_attempt() {
   sudo DEBIAN_FRONTEND=noninteractive timeout --kill-after=15s "$2" bash -c '
     if [[ -n $1 ]]; then export APT_CONFIG="$1"; fi
     shift
-    dpkg --configure -a || apt-get -y -f install || exit
+    apt-get update || exit
+    dpkg --configure -a || apt-get -y --no-remove -f install || exit
     exec "$@"
   ' bash "$config" "${playwright[@]}" install-deps "${browsers[@]}"
 }

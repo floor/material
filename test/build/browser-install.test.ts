@@ -334,6 +334,49 @@ test("a rejected rotated entry disables archive reads and writes for the exact i
   expect(next.saves).toEqual([]);
 });
 
+const mirrorRepair = (updateStatus = 0, repairStatus = 0) => {
+  const run = Bun.spawnSync(["bash", "-c", `
+    source .github/actions/browsers/install-deps.sh
+    sudo() {
+      [[ $1 == DEBIAN_FRONTEND=noninteractive && $2 == timeout && $3 == --kill-after=15s && $4 == 2m ]] || return 99
+      shift 4
+      "$@"
+    }
+    dpkg() { printf 'dpkg %s\n' "$*"; return 1; }
+    apt-get() {
+      printf 'apt-get %s\n' "$*"
+      if [[ $1 == update ]]; then return "$UPDATE_STATUS"; fi
+      return "$REPAIR_STATUS"
+    }
+    export -f dpkg apt-get
+    export UPDATE_STATUS=$1 REPAIR_STATUS=$2
+    playwright=(echo playwright)
+    browsers=(chromium)
+    install_attempt 1 2m
+  `, "bash", String(updateStatus), String(repairStatus)]);
+  return { status: run.exitCode, calls: run.stdout.toString().trim().split("\n") };
+};
+
+test("the mirror refreshes apt before repair and forbids package removals", () => {
+  expect(mirrorRepair()).toEqual({
+    status: 0,
+    calls: [
+      "apt-get update",
+      "dpkg --configure -a",
+      "apt-get -y --no-remove -f install",
+      "playwright install-deps chromium",
+    ],
+  });
+});
+
+test("a failed apt refresh or unsafe repair stops before Playwright", () => {
+  expect(mirrorRepair(100)).toEqual({ status: 100, calls: ["apt-get update"] });
+  expect(mirrorRepair(0, 100)).toEqual({
+    status: 100,
+    calls: ["apt-get update", "dpkg --configure -a", "apt-get -y --no-remove -f install"],
+  });
+});
+
 // Isolate the retry from apt so outcomes are deterministic and no host packages change.
 const mirrorWithRetry = (retry: string, ...outcomes: string[]) => {
   const run = Bun.spawnSync(["bash", "-c", `
