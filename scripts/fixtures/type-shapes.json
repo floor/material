@@ -1,4 +1,11 @@
 {
+  "AdaptiveDialogConfig.compactSize": {
+    "kind": "union",
+    "members": [
+      "\"fullscreen\"",
+      "\"medium\""
+    ]
+  },
   "AdaptiveNavigationConfig.active": {
     "kind": "union",
     "members": [

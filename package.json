@@ -178,6 +178,10 @@
       "types": "./dist/components/dialog/index.d.ts",
       "import": "./dist/components/dialog/index.js"
     },
+    "./components/dialog/adaptive": {
+      "types": "./dist/components/dialog/adaptive.d.ts",
+      "import": "./dist/components/dialog/adaptive.js"
+    },
     "./components/dialog/constants": {
       "types": "./dist/components/dialog/constants.d.ts",
       "import": "./dist/components/dialog/constants.js"
@@ -269,6 +273,10 @@
     "./components/menu/deferred": {
       "types": "./dist/components/menu/deferred.d.ts",
       "import": "./dist/components/menu/deferred.js"
+    },
+    "./components/menu/adaptive": {
+      "types": "./dist/components/menu/adaptive.d.ts",
+      "import": "./dist/components/menu/adaptive.js"
     },
     "./components/menu/constants": {
       "types": "./dist/components/menu/constants.d.ts",
@@ -810,6 +818,7 @@
     "menu-context:check": "bunx --bun playwright test browser-checks/menu-context.pw.ts",
     "observe-size:check": "bunx --bun playwright test browser-checks/observe-size.pw.ts",
     "measure:check": "bunx --bun playwright test browser-checks/measure.pw.ts",
+    "adaptive-overlays:check": "bunx --bun playwright test browser-checks/adaptive-overlays.pw.ts",
     "menu-deferred:check": "bunx --bun playwright test browser-checks/menu-deferred.pw.ts && bunx --bun playwright test browser-checks/menu-hidden-opener.pw.ts && bunx --bun playwright test browser-checks/menu-zoom.pw.ts",
     "menu-container-space:check": "bunx --bun playwright test browser-checks/menu-container-space.pw.ts",
     "card-state-layers:check": "bunx --bun playwright test browser-checks/card-state-layers.pw.ts",

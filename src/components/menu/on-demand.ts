@@ -17,6 +17,8 @@ import type { EventCallback } from "../../core/state/emitter";
 import type { MenuComponent, MenuConfig, MenuContent, MenuEvents, MenuPosition } from "./types";
 
 export type MenuInternalConfig = MenuConfig & {
+  /** Keep selection semantics even before a choice has been made. */
+  radioItems?: boolean;
   /** Lets the host place an already-visible menu synchronously after mounting it. */
   onInitialMount?: (mount: () => void) => void;
   /** Prepares the popup's appearance before it is attached or measured. */
