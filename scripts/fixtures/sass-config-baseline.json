@@ -16,7 +16,7 @@
     "bun.lock": "033364af43cf1d5da19165dee96346a1b9b80b651953204df78ac6bef5fa4ac0",
     "scripts/build.ts": "7f18322c11ed853dc30f4378bb8d0f6e4b8b5a47dc181151a7c42b68b5552001",
     "scripts/build-styles.ts": "4c3c1f437c3e890a5437c726f7adb01b5e4ddc2cc678df4f62895d5c32cc97d6",
-    "scripts/style-manifest.ts": "5f71430eaf8afab9a71b33f1213c42b09e4b4c1a916ea1dc1eee951be4d30a33",
+    "scripts/style-manifest.ts": "578eb0bd30a3a76d53ba5c50c4de9d5945a3df36b7f6a0e1963f85519c482481",
     "scripts/button-style-profile.ts": "c4af25cc9327089aeb229dd0e260a452d97736376b99cd8ef8f7c575eb31fb9b",
     "scripts/optional-style-profiles.ts": "001b3cb27a2fa887b73962d06891e1dac67dfe16412a7a9fb4157f834937e5ec"
   },
@@ -855,6 +855,8 @@
     "styles/fab.js": "cebb2af04d19240cf67b1571dee8b00ae4a53ce4249ce9f26c49ae6b87783bce",
     "styles/icon-button.css": "3c5f0ad4cde11a9672af15dedf5ad297ab26b566e77c1d74afd16cd80bb7cc91",
     "styles/icon-button.js": "27cefe1540c68ab588236471c675cce063616c5c50e9b6542e6cc94621e4a94d",
+    "styles/layout-grid.css": "e90d7524b1a04f0e3d9e1a4a27cb3c358cddbdaff6fb5d9d8dccc3ba2500e74c",
+    "styles/layout-grid.js": "1b1d300f4306fdf4d7a42ced408709471c2cc6cc0f449b32255dcb3859f817db",
     "styles/list.css": "2d6b9dcb98f4e5049be74f79ed6c00b90c6d997e7328e08dd9ef56636920aebf",
     "styles/list.js": "94a4900a9283540717206efb1e17c2165c5723f9e326588d70d2563287f730d7",
     "styles/listbox.css": "1ac18cc836349174038f5653a2af7f856cb055f752e42e39c4feb00a1bbf2e6c",

@@ -195,7 +195,12 @@ Import `material/styles/layout-grid` or link its built CSS in the head for the f
 }
 ```
 
-In Sass, pass `$of: pane` or the name of an inline-size container to change the width source. For a custom prefix, configure Sass before loading `material/src/styles/utilities/layout-grid`.
+In Sass, pass `$of: pane` or the name of an inline-size container to change the width source. Configure Sass before loading the grid sheet to use a custom prefix.
+
+```scss
+@use 'material/src/styles/config' with ($prefix: 'app');
+@use 'material/src/styles/utilities/layout-grid';
+```
 
 ### Opt-in `m-` prefix
 
