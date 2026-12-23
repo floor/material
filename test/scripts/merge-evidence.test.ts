@@ -148,10 +148,9 @@ describe("merge evidence", () => {
     expect(result.gaps.join("\n")).toContain("bun run tooltip-rtl:check");
 
     const covered = await verifyEvidence(input({
-      body: body.replace(
-        "| browser | `bun run core:check` | pass | 210 |",
-        "| browser | `bun run tooltip-rtl:check` | pass | 210 |",
-      ),
+      body: body
+        .replace("| browser | `bun run core:check` | pass | 210 |", "| browser | `bun run tooltip-rtl:check` | pass | 210 |")
+        .replace("Engines: chromium webkit", "Engines: chromium firefox webkit"),
       changedFiles,
       readPackageJson,
     }));
