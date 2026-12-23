@@ -340,11 +340,15 @@ const textFieldGroupSpec = {
             for (let c = 0; c < count; c++) {
               const el = next[index++];
               const want = `row-${r}`;
-              if (el && el.getAttribute("slot") !== want) {
+              if (el) {
+                const current = el.getAttribute("slot");
                 const owned = ownedSlots.get(el);
                 if (owned) owned.assigned = want;
-                else ownedSlots.set(el, { assigned: want, prior: el.getAttribute("slot") });
-                el.setAttribute("slot", want);
+                // A child arriving with the matching name (SSR serializes the
+                // slot attributes) is adopted as group-owned with no prior
+                // value, so releasing it later clears the attribute.
+                else ownedSlots.set(el, { assigned: want, prior: current === want ? null : current });
+                if (current !== want) el.setAttribute("slot", want);
               }
             }
           });

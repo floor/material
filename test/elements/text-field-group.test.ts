@@ -318,6 +318,29 @@ describe("<m-text-field-group rows=\"1,2\"> (card form, #2064)", () => {
     expect(b.getAttribute("slot")).toBeNull();
   });
 
+  test("a child arriving with a matching row slot (SSR markup) is adopted and released on reparent", async () => {
+    const group = document.createElement("m-text-field-group");
+    group.setAttribute("rows", "1,2");
+    const card = makeField();
+    card.setAttribute("slot", "row-0");
+    const mm = makeField();
+    mm.setAttribute("slot", "row-1");
+    const cvc = makeField();
+    cvc.setAttribute("slot", "row-1");
+    group.append(card, mm, cvc);
+    document.body.appendChild(group);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(mm.getAttribute("slot")).toBe("row-1");
+
+    const outside = document.createElement("div");
+    document.body.appendChild(outside);
+    outside.appendChild(mm);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(mm.getAttribute("slot")).toBeNull();
+    expect(card.getAttribute("slot")).toBeNull();
+    expect(cvc.getAttribute("slot")).toBeNull();
+  });
+
   test("disconnecting the group restores the slots it assigned", async () => {
     const group = document.createElement("m-text-field-group");
     group.setAttribute("rows", "1,2");
