@@ -790,6 +790,7 @@
     "text-field-suggestions:check": "bunx --bun playwright test browser-checks/text-field-suggestions.pw.ts",
     "text-field-preupgrade:check": "bunx --bun playwright test browser-checks/text-field-select-preupgrade.pw.ts && bunx --bun playwright test browser-checks/text-field-ssr-notch.pw.ts && bunx --bun playwright test browser-checks/text-field-label-typography.pw.ts",
     "text-field-error-alert:check": "bunx --bun playwright test browser-checks/text-field-error-alert.pw.ts",
+    "text-field-required-asterisk:check": "bunx --bun playwright test browser-checks/text-field-required-asterisk.pw.ts",
     "text-field-submit-invalid:check": "bunx --bun playwright test browser-checks/text-field-submit-invalid.pw.ts",
     "modal-focus-trap:check": "bunx --bun playwright test browser-checks/modal-focus-trap.pw.ts",
     "upgrade-focus-rest:check": "bunx --bun playwright test browser-checks/upgrade-focus-rest.pw.ts && bunx --bun playwright test browser-checks/upgrade-checked-adapters.pw.ts -g '@button-focus-known$'",
