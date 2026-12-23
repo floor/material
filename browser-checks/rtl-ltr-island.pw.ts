@@ -5,8 +5,8 @@
 // - Inside `<html dir="rtl" lang="ar">`, compares `<div dir="ltr">` island controls
 //   against isolated LTR controls:
 //   - Horizontal slider: min/active segment/handle start left, real pointer drag
-//     right and ArrowRight increase; outside the island stays RTL (active segment
-//     starts right, ArrowLeft increases).
+//     right and ArrowRight increase; outside the island stays RTL (handle starts
+//     right, ArrowLeft increases).
 //   - Linear progress: canvas paint starts left in LTR island and in Hebrew
 //     (`lang="he"`) outside, starts right in Arabic (`lang="ar"`) outside;
 //     the SSR wave starts on the same side before and after element upgrade.
@@ -264,9 +264,9 @@ test("LTR islands inside RTL match isolated LTR controls across slider, progress
           snap: true,
           itemWidth: 220,
           slides: [
-            { id: "c1", title: "Slide 1", content: '<div style="width:220px;height:80px">Slide 1</div>' },
-            { id: "c2", title: "Slide 2", content: '<div style="width:220px;height:80px">Slide 2</div>' },
-            { id: "c3", title: "Slide 3", content: '<div style="width:220px;height:80px">Slide 3</div>' },
+            { title: "Slide 1", content: '<div style="width:220px;height:80px">Slide 1</div>' },
+            { title: "Slide 2", content: '<div style="width:220px;height:80px">Slide 2</div>' },
+            { title: "Slide 3", content: '<div style="width:220px;height:80px">Slide 3</div>' },
           ],
         });
         host.append(w.__slider.element, w.__linear.element, w.__circular.element, w.__carousel.element);
@@ -417,8 +417,9 @@ test("LTR islands inside RTL match isolated LTR controls across slider, progress
     const firstSlide = rtlPage.locator('#island-mount .mtrl-carousel__item[data-index="0"]');
     await firstSlide.focus();
     await rtlPage.keyboard.press("ArrowRight");
-    await rtlPage.waitForFunction(() =>
-      (window as unknown as { __carousel: CarouselComponent }).__carousel.getCurrentSlide() === 1);
+    const readCarouselIndex = () => rtlPage.evaluate(() =>
+      (window as unknown as { __carousel: CarouselComponent }).__carousel.getCurrentSlide());
+    await settle(rtlPage, { target: "#island-mount .mtrl-carousel", until: async () => await readCarouselIndex() === 1 });
     assert.equal(await rtlPage.evaluate(() => (document.activeElement as HTMLElement)?.dataset.index), "1",
       "ArrowRight moves focus to the second slide inside the island");
 
@@ -461,6 +462,7 @@ test("LTR islands inside RTL match isolated LTR controls across slider, progress
       slider.id = "cross-root-slider";
       slider.setAttribute("value", "20");
       slider.setAttribute("step", "5");
+      slider.setAttribute("aria-label", "Media");
       document.getElementById("nested-rtl")!.append(slider);
     });
     const sliderAcrossRoots = rtlPage.locator("#cross-root-slider");
