@@ -194,6 +194,25 @@ for (const activation of ["right-click", "openAt"]) {
   });
 }
 
+test("Escape returns from right-click on row action instead of a stale focused trailing sibling", async ({ page }) => {
+  await visit(page);
+  await page.evaluate(() => {
+    const row = document.getElementById("row")!;
+    row.className = "mtrl-list__item";
+    const sibling = document.createElement("button");
+    sibling.id = "trailing";
+    sibling.textContent = "Options";
+    sibling.style.cssText = "top:380px;left:300px;width:100px;height:40px;";
+    row.append(sibling);
+    sibling.focus();
+    (window as Lab).mountRow();
+  });
+  await page.locator("#rowAction").click({ button: "right" });
+  await page.waitForFunction(() => document.activeElement?.closest(".mtrl-menu"));
+  await page.keyboard.press("Escape");
+  assert.equal(await page.evaluate(() => document.activeElement?.id), "rowAction");
+});
+
 test.describe("native touch input", () => {
   engines("chromium");
   test.use({ contextOptions: { hasTouch: true } });
@@ -271,5 +290,51 @@ test.describe("native touch input", () => {
       const { clicks, menu } = window as Lab;
       return [clicks, menu.isOpen()];
     }), [1, false]);
+  });
+
+  test("native touch hold on row action returns focus to it instead of a stale focused trailing sibling", async ({ page }) => {
+    await pauseClock(page);
+    await visit(page);
+    await page.evaluate(() => {
+      const row = document.getElementById("row")!;
+      row.className = "mtrl-list__item";
+      const sibling = document.createElement("button");
+      sibling.id = "trailing";
+      sibling.textContent = "Options";
+      sibling.style.cssText = "top:380px;left:300px;width:100px;height:40px;";
+      row.append(sibling);
+      sibling.focus();
+      (window as Lab).mountRow();
+    });
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: 150, y: 400 }] });
+    await page.clock.runFor(710);
+    assert.equal(await page.evaluate(() => (window as Lab).rowMenu.isOpen()), true);
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    await page.clock.runFor(250);
+    assert.deepEqual(await page.evaluate(() => (window as Lab).rowOutcomes), ["menu"]);
+    await page.keyboard.press("Escape");
+    await page.clock.runFor(300);
+    assert.equal(await page.evaluate(() => document.activeElement?.id), "rowAction");
+  });
+
+  test("native touch hold cancels when the pressed row action becomes hidden before commit", async ({ page }) => {
+    await pauseClock(page);
+    await visit(page);
+    await page.evaluate(() => {
+      const row = document.getElementById("row")!;
+      row.className = "mtrl-list__item";
+      (window as Lab).mountRow();
+    });
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: 150, y: 400 }] });
+    await page.clock.runFor(190);
+    await page.evaluate(() => {
+      document.querySelector<HTMLButtonElement>("#rowAction")!.hidden = true;
+    });
+    await page.clock.runFor(520);
+    assert.equal(await page.evaluate(() => (window as Lab).rowMenu.isOpen()), false);
+    assert.deepEqual(await page.evaluate(() => (window as Lab).rowOutcomes), []);
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
   });
 });

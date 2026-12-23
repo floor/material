@@ -57,7 +57,7 @@ export function isHoldSurface(root: HTMLElement, path: HoldPath): boolean {
   for (const entry of path) {
     const node = asElement(entry);
     if (!node) continue;
-    if (node.isContentEditable || node.matches(`a[href],input,textarea,select,[contenteditable]:not([contenteditable=false]),[disabled],[aria-disabled="true"],[inert],[role="link"],[role="separator"],.${PREFIX}-list__subheader`)) return false;
+    if (!node.isConnected || node.isContentEditable || node.matches(`a[href],input,textarea,select,[contenteditable]:not([contenteditable=false]),[disabled],[aria-disabled="true"],[inert],[hidden],[role="link"],[role="separator"],.${PREFIX}-list__subheader`)) return false;
     if (node === root) return true;
     if (holdSurface(node) === root) continue;
     if (node.matches('button,summary,[role="button"],[role="checkbox"],[role="radio"],[role="switch"],[role="list"],[tabindex]')) return false;

@@ -611,8 +611,8 @@ const withController =
       const active = focusOrigin as HTMLElement | null | undefined;
       const target = (event?.composedPath()[0] ?? event?.target) as Element | undefined;
       const control = target?.closest?.("button,a[href],input,select,textarea,[tabindex]") as HTMLElement | null | undefined;
-      if (opener && active?.focus && holdContains(opener, active)) pointFocus = active;
-      else if (opener && control?.focus && holdContains(opener, control)) pointFocus = control;
+      if (opener && control?.focus && holdContains(opener, control)) pointFocus = control;
+      else if (opener && active?.focus && holdContains(opener, active)) pointFocus = active;
     }
 
     // Open from here on. A close still on its way out is abandoned.

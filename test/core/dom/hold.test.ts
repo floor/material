@@ -144,7 +144,13 @@ describe("document holds", () => {
       expect(isHoldSurface(f.root, [f.target, f.root])).toBe(false);
       f.target.className = "mtrl-list__action";
       expect(isHoldSurface(f.root, [f.target, f.root])).toBe(true);
+      f.target.hidden = true;
+      expect(isHoldSurface(f.root, [f.target, f.root])).toBe(false);
+      f.target.hidden = false;
       f.target.setAttribute("disabled", "");
+      expect(isHoldSurface(f.root, [f.target, f.root])).toBe(false);
+      f.target.removeAttribute("disabled");
+      f.target.remove();
       expect(isHoldSurface(f.root, [f.target, f.root])).toBe(false);
     } finally { f.view.close(); }
   });
