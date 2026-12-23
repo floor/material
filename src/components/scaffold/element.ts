@@ -11,7 +11,7 @@
 // The root does not delegate focus: a server writes
 // `<template shadowrootmode="open">` and nothing more.
 import { PREFIX } from "../../core/config";
-import { DEFAULT_BREAKPOINT_PROFILE, profileKey, readBreakpointProfile, watchBreakpointProfile, type BreakpointProfile } from "../../core/layout/breakpoints";
+import { DEFAULT_BREAKPOINT_PROFILE, profileKey, watchBreakpointProfile, type BreakpointProfile } from "../../core/layout/breakpoints";
 import { warnDev } from "../../core/utils/warn";
 import type { ComponentSpec } from "../../elements/adapter";
 import { applyStyles, DEFAULT_PREFIX, registerStyles, styleText } from "../../elements/styles";
@@ -472,11 +472,7 @@ const createScaffoldClass = (): CustomElementConstructor => {
       this.#profileWatch?.();
       this.#profileWatch = null;
       const frame = this.#tree ?? this;
-      this.#profileWatch = watchBreakpointProfile(frame, PREFIX, this.#breakpoints, profile => this.#applyBreakpoints(profile));
-    }
-
-    #readBreakpoints(): BreakpointProfile {
-      return readBreakpointProfile(this.#tree ?? this.shadowRoot?.querySelector<HTMLElement>(`.${blockClass()}`) ?? this, PREFIX).profile;
+      this.#profileWatch = watchBreakpointProfile(frame, PREFIX, this.#breakpoints, profile => this.#applyBreakpoints(profile), { defer: true });
     }
 
     #applyBreakpoints(profile: BreakpointProfile): void {
@@ -1258,7 +1254,6 @@ const createScaffoldClass = (): CustomElementConstructor => {
       const previous = this.#controller;
       const previousPlan = this.#plan;
       const requested = previous?.getPane() ?? this.getAttribute("pane");
-      this.#breakpoints = this.#readBreakpoints();
       this.#preparePlan();
       const plan = this.#plan;
       const rules = plan.preset ? undefined : layoutRules(plan);

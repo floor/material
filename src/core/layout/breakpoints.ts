@@ -165,6 +165,7 @@ export const watchBreakpointProfile = (
   prefix: string,
   current: BreakpointProfile,
   onChange: (profile: BreakpointProfile, read: BreakpointProfileRead) => void,
+  options: { readonly defer?: boolean } = {},
 ): (() => void) => {
   let lastKey = profileKey(current);
   let stopped = false;
@@ -210,7 +211,8 @@ export const watchBreakpointProfile = (
     observer.observe(doc, options);
     if (rootNode !== doc && rootNode instanceof Node) observer.observe(rootNode, options);
   }
-  check();
+  if (options.defer) queueMicrotask(check);
+  else check();
   return () => {
     stopped = true;
     doc.removeEventListener("load", onLoad, true);
