@@ -47,7 +47,7 @@ const full = (values: readonly number[]): Record<(typeof NAMES)[number], string>
 describe("breakpoint tuple and profile", () => {
   test("defaults are frozen and map compact through extra-large in order", () => {
     expect(Object.isFrozen(BREAKPOINT_DEFAULTS)).toBe(true);
-    expect(BREAKPOINT_DEFAULTS).toBe(DEFAULT_BREAKPOINT_TUPLE);
+    expect(Object.is(DEFAULT_BREAKPOINT_TUPLE, BREAKPOINT_DEFAULTS)).toBe(true);
     expect([...BREAKPOINT_DEFAULTS]).toEqual([0, 600, 840, 1200, 1600]);
     expect(DEFAULT_BREAKPOINT_PROFILE).toEqual({
       compact: 0, medium: 600, expanded: 840, large: 1200, "extra-large": 1600,
