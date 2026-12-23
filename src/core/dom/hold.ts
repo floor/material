@@ -1,4 +1,5 @@
 import { PREFIX } from "../config";
+import { shadowHost } from "./shadow-host";
 
 export type HoldPoint = { clientX: number; clientY: number; originalEvent: PointerEvent };
 export type HoldClaim = { target: HTMLElement; valid(): boolean; commit(point: HoldPoint): void; cancel(): void };
@@ -21,11 +22,12 @@ const priority = { selection: 2, menu: 1, tooltip: 0 };
 const distance = (a: MouseEvent, b: MouseEvent): number => Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
 const asElement = (value: EventTarget | undefined): HTMLElement | undefined =>
   (value as Element | undefined)?.nodeType === 1 ? value as HTMLElement : undefined;
-const parent = (node: Element): Element | null => node.assignedSlot ?? node.parentElement ?? (node.getRootNode() as ShadowRoot).host ?? null;
+const parent = (node: Element): Element | null => node.assignedSlot ?? node.parentElement ?? shadowHost(node.getRootNode());
 const inPath = (target: HTMLElement, path: HoldPath): boolean => {
   if (path.includes(target)) return true;
   const root = target.getRootNode() as ShadowRoot;
-  return root.mode === "closed" && path.includes(root.host);
+  const host = shadowHost(root);
+  return root.mode === "closed" && host !== null && path.includes(host);
 };
 const depth = (node: Element): number => {
   let count = 0;
@@ -145,7 +147,7 @@ class DocumentHold {
     if (press?.down !== down) return;
     for (const entry of path) {
       const root = entry as ShadowRoot | undefined;
-      if (root?.nodeType !== 11 || !root.host || press.shadows.has(root)) continue;
+      if (root?.nodeType !== 11 || !shadowHost(root) || press.shadows.has(root)) continue;
       press.shadows.add(root);
       root.addEventListener("scroll", this.cancelPending, true);
     }
