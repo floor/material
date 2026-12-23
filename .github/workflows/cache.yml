@@ -42,8 +42,6 @@ jobs:
         with:
           bun-version: "1.4.5"
       - uses: ./.github/actions/bun-store-cache
-        with:
-          bun-version: "1.4.5"
       - run: bun install --frozen-lockfile
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:

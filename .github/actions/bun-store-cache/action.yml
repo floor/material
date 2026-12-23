@@ -2,9 +2,6 @@ name: Bun store cache
 description: Restore and save ~/.bun/install/cache via scripts/ci-cache-keys.ts
 
 inputs:
-  bun-version:
-    description: Pinned Bun version
-    required: true
   container-digest:
     description: Full pinned container digest (sha256:...) when running inside a container job
     required: false
@@ -24,9 +21,8 @@ runs:
       env:
         RUNNER_OS: ${{ runner.os }}
         RUNNER_ARCH: ${{ runner.arch }}
-        BUN_VERSION: ${{ inputs.bun-version }}
         CONTAINER_DIGEST: ${{ inputs.container-digest }}
-      run: bun scripts/ci-cache-keys.ts bun-store
+      run: BUN_VERSION="$(bun --version)" bun scripts/ci-cache-keys.ts bun-store
 
     - name: Bun store cache
       id: bun-store

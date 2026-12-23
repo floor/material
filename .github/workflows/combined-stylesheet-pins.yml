@@ -21,8 +21,6 @@ jobs:
         with:
           bun-version: "1.4.5"
       - uses: ./.github/actions/bun-store-cache
-        with:
-          bun-version: "1.4.5"
       - run: bun install --frozen-lockfile
       - run: bun run build
       - name: Verify the combined stylesheet pins
