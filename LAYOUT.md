@@ -108,6 +108,12 @@ The scaffold publishes its layout rulers as CSS custom properties on its frame, 
 | `--mtrl-scaffold-rail-edge` | Frame (`measureRulers: true`) | Measured leading rail width; use `var(--mtrl-scaffold-rail-edge, 0px)` before the first sample |
 | `--mtrl-scaffold-title-ruler` | Frame regions & area | `calc(var(--mtrl-scaffold-rail-edge, 0px) + var(--mtrl-scaffold-margin-start))` |
 | `--mtrl-scaffold-pane-width` | Each pane (`measureRulers: true`) | Measured pane inline width in CSS pixels |
+| `--mtrl-scaffold-content-1` | Each pane | Start of the usable content below the pane bars (`0px`) |
+| `--mtrl-scaffold-content-2` | Each pane | One step from the start (`8px`, `16px`, or `24px` for 4, 8, or 12 frame columns) |
+| `--mtrl-scaffold-content-3` | Each pane | Two steps from the start (`16px`, `32px`, or `48px`) |
+| `--mtrl-scaffold-content-4` | Each pane | Three steps from the start (`24px`, `48px`, or `72px`) |
+
+Use the same [content ruler](https://m3.material.io/foundations/layout/grids-spacing/grids) in adjacent panes to align content below equally tall bars. The scaffold sets the step from the frame’s column count so panes of different widths share the same offsets. For example, set `padding-block-start: var(--mtrl-scaffold-content-2)` on both content wrappers to start one step down.
 
 ## What the scaffold owns and leaves alone
 
