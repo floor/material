@@ -31,17 +31,6 @@ Older releases:
 
 ## [Unreleased]
 
-## [3.22.1] - 2026-12-23
-
-### Fixed
-
-- **Bottom sheet**: defer drag arming past 4 px movement so handle clicks animate cleanly and keep short partial sheets open (#2058)
-- **FAB menu**: The scrolling list reaches the window edge past the close button, so items scroll behind it. (#1935)
-- **Menu**: `setItems` (and `select.setOptions`) releases the old items' listeners on rebuild, so repeated rebuilds no longer leak them. (#2081)
-- **Components**: Ripple positions are checked once after parsing, not once per element, so pages with many ripples no longer slow down quadratically. (#2027)
-- **Select**: `setValue()`, `getOptions()`, `setOptions()`, and submenu selection now resolve and mark options inside nested submenus (#2072)
-- **Text field**: Character counters now expose an accessible label stating current and total allowable characters. (#2098)
-
 ## [3.22.0] - 2026-12-21
 
 Connected text-field groups, Expressive filled Select variants with keyboard focus ring and option ripple, CSS `shape()` clip-path helpers, Material Button/IconButton controls in Dialog, Side sheet and Rich tooltip, M3 date-picker state-layer conformance, and unclipped scrolling FAB menu shadows. Tarball compressed: 1,155,954 B (+5,660 B vs 3.21.1; unpacked 6,593,800 B, 1,451 files); packed `all-js` 180,583 B gzip (+1,524 B); component `all` 180,231 B gzip (+1,582 B).
@@ -640,8 +629,7 @@ Elements batch stylesheet direction reads, and a failed listener leaves other li
 - **Tooltip**: Absent caret uses its built-in default. Clearing the Vue prop restores it. (#849)
 - **Tabs**: Absent scrollable uses its built-in default. Clearing the Vue prop restores it. (#849)
 
-[Unreleased]: https://github.com/floor/material/compare/v3.22.1...HEAD
-[3.22.1]: https://github.com/floor/material/compare/v3.22.0...v3.22.1
+[Unreleased]: https://github.com/floor/material/compare/v3.22.0...HEAD
 [3.22.0]: https://github.com/floor/material/compare/v3.21.1...v3.22.0
 [3.21.1]: https://github.com/floor/material/compare/v3.21.0...v3.21.1
 [3.21.0]: https://github.com/floor/material/compare/v3.20.2...v3.21.0
