@@ -2,6 +2,8 @@ import { DEFAULT_CLASS_PREFIX, PREFIX } from "../config";
 
 export type StyleOptions = { styles?: "inline" } | { styles: "link"; cssBase: string };
 
+export type ScaffoldStylesheetUrl = (css: string, scope: "page" | "shadow") => string;
+
 /** Validate a snapshot of the stylesheet options and return the link base, if used. */
 export function stylesheetBase(styles: unknown, cssBase: unknown, hasCssBase: boolean): string | undefined {
   if (styles !== undefined && styles !== "inline" && styles !== "link") throw new TypeError("Invalid styles mode");
