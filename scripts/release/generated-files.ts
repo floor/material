@@ -2,8 +2,8 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
-  ciRegistrationsChanged, jsonObject, mergeCiRegistrations, mergeComponentChecks, mergePackageRegistrations, packageCheckScripts,
-  packageWithoutCheckScripts, registrationRunners,
+  ciMemberships, ciRegistrationsChanged, componentCheckNames, jsonObject, mergeCiRegistrations, mergeComponentChecks,
+  mergePackageRegistrations, packageCheckScripts, packageWithoutCheckScripts, registrationRunners, requireReceivingBuildCommands,
 } from "./release-registrations";
 
 export const SASS_BASELINE_PATH = "scripts/fixtures/sass-config-baseline.json";
@@ -112,8 +112,17 @@ export async function resolveReleaseFiles({ cwd, ancestor, target, source, versi
   if (version !== undefined && !/^\d+\.\d+\.\d+$/.test(version)) throw new Error(`Invalid release version ${version}`);
 
   const candidates = [...new Set([...names(touchedRaw), ...conflicts])];
+  if (version === undefined && candidates.includes("bun.lock")) {
+    throw new Error("bun.lock: dependency changes require a reviewed port");
+  }
+  if (version !== undefined) {
+    for (const path of [PACKAGE, MATRIX_INDEX]) {
+      if (!candidates.includes(path)) candidates.push(path);
+    }
+  }
   const generated = candidates.filter(isRegenerableGeneratedFile);
   const registry = new Map<string, string>();
+  const changedChecks = new Set<string>();
   const readVersions = (file: string) => Promise.all([ancestor, target, source].map(ref =>
     git(cwd, ["show", `${ref}:${file}`], [0, 128])));
   for (const file of candidates.filter(isOwned)) {
@@ -122,10 +131,12 @@ export async function resolveReleaseFiles({ cwd, ancestor, target, source, versi
       if (conflicts.has(file)) throw new Error(`${file}: conflicting file creation or deletion`);
       if (file !== PACKAGE && file !== CI_CHECKS && baseText === undefined && targetText === undefined && sourceText !== undefined) {
         registry.set(file, mergeComponentChecks('{"checks":[]}', '{"checks":[]}', sourceText));
+        for (const check of componentCheckNames(sourceText)) changedChecks.add(check);
       }
       continue;
     }
-    if (version !== undefined && (file === PACKAGE || file === MATRIX_INDEX)) {
+    const versioned = version !== undefined && (file === PACKAGE || file === MATRIX_INDEX);
+    if (versioned) {
       const field = file === PACKAGE ? "version" : "material";
       const normalize = (text: string) => {
         const data = jsonObject(text, file);
@@ -135,29 +146,50 @@ export async function resolveReleaseFiles({ cwd, ancestor, target, source, versi
       };
       [baseText, targetText, sourceText] = [baseText, targetText, sourceText].map(normalize) as [string, string, string];
     }
-    if (baseText === sourceText && !conflicts.has(file)) continue;
+    if (!versioned && baseText === sourceText && !conflicts.has(file)) continue;
     if (file === CI_CHECKS && !conflicts.has(file) && !ciRegistrationsChanged(baseText, sourceText)) continue;
 
     if (file === PACKAGE) {
+      requireReceivingBuildCommands(baseText, sourceText);
       const [base, target, source] = [baseText, targetText, sourceText].map(packageWithoutCheckScripts) as [string, string, string];
       const masked = await mergeText(cwd, base, target, source, file);
       const merged = mergePackageRegistrations(baseText, targetText, sourceText, masked);
       const before = packageCheckScripts(targetText);
       for (const [check, command] of packageCheckScripts(merged)) {
-        if (before.get(check) === command) continue;
-        for (const path of registrationRunners(check, command)) {
-          const entry = await git(cwd, ["ls-files", "--stage", "--", path]);
-          if (!/^100(?:644|755) [0-9a-f]+ 0\t/.test(entry ?? "")) {
-            throw new Error(`${check}: missing tracked runner ${path}`);
-          }
-        }
+        if (before.get(check) !== command) changedChecks.add(check);
       }
       registry.set(file, merged);
     } else if (file === MATRIX_INDEX) {
       registry.set(file, await mergeText(cwd, baseText, targetText, sourceText, file));
     } else {
-      registry.set(file, file === CI_CHECKS ?
-        mergeCiRegistrations(baseText, targetText, sourceText) : mergeComponentChecks(baseText, targetText, sourceText));
+      if (file === CI_CHECKS) {
+        const merged = mergeCiRegistrations(baseText, targetText, sourceText);
+        const before = ciMemberships(targetText);
+        for (const [group, checks] of ciMemberships(merged)) {
+          for (const check of checks) if (!before.get(group)?.includes(check)) changedChecks.add(check);
+        }
+        registry.set(file, merged);
+      } else {
+        const merged = mergeComponentChecks(baseText, targetText, sourceText);
+        const before = componentCheckNames(targetText);
+        for (const check of componentCheckNames(merged)) if (!before.includes(check)) changedChecks.add(check);
+        registry.set(file, merged);
+      }
+    }
+  }
+
+  if (changedChecks.size) {
+    const pkg = registry.get(PACKAGE) ?? await git(cwd, ["show", `:0:${PACKAGE}`]);
+    const scripts = packageCheckScripts(pkg ?? "{}");
+    for (const check of changedChecks) {
+      const command = scripts.get(check);
+      if (!command) throw new Error(`${check}: missing package script in the receiving tree`);
+      for (const path of registrationRunners(check, command)) {
+        const entry = await git(cwd, ["ls-files", "--stage", "--", path]);
+        if (!/^100(?:644|755) [0-9a-f]+ 0\t/.test(entry ?? "")) {
+          throw new Error(`${check}: missing tracked runner ${path}`);
+        }
+      }
     }
   }
 

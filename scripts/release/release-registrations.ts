@@ -118,6 +118,10 @@ export function ciRegistrationsChanged(baseText: string, sourceText: string): bo
     || !equal(base.shardsByName, source.shardsByName);
 }
 
+export function ciMemberships(text: string): Map<string, string[]> {
+  return new Map([...readCi(text).groupsByName].map(([group, { value }]) => [group, value.checks]));
+}
+
 function applyEdits(source: string, edits: Edit[]): string {
   let result = source;
   for (const { start, end, text } of edits.sort((a, b) => b.start - a.start)) {
@@ -233,6 +237,26 @@ export function packageCheckScripts(text: string): Map<string, string> {
   return new Map([...scriptsOf(jsonObject(text, "package.json"))].filter(([key]) => checkKey.test(key)));
 }
 
+/** A registration delta cannot also replace code the regeneration process executes. */
+export function requireReceivingBuildCommands(baseText: string, sourceText: string): void {
+  const base = jsonObject(baseText, "package.json");
+  const source = jsonObject(sourceText, "package.json");
+  for (const key of ["dependencies", "devDependencies", "optionalDependencies", "peerDependencies", "peerDependenciesMeta",
+    "overrides", "resolutions", "trustedDependencies", "packageManager", "workspaces"]) {
+    if (!equal(base[key], source[key])) throw new Error(`package.json ${key}: dependency changes require a reviewed port`);
+  }
+  const before = scriptsOf(base);
+  const after = scriptsOf(source);
+  const generatorChecks = new Set(["pins:check", "combined-stylesheet-pins:check", "styles-package:check", "matrix:check"]);
+  for (const key of new Set([...before.keys(), ...after.keys()])) {
+    if (before.get(key) === after.get(key)) continue;
+    const hook = /^(?:pre|post)(.+)$/.exec(key)?.[1];
+    if (!checkKey.test(key) || generatorChecks.has(key) || (hook && (before.has(hook) || after.has(hook)))) {
+      throw new Error(`package.json ${key}: non-registration script changes require a reviewed port`);
+    }
+  }
+}
+
 export function packageWithoutCheckScripts(text: string): string {
   const manifest = jsonObject(text, "package.json");
   if (manifest.scripts) manifest.scripts = Object.fromEntries([...scriptsOf(manifest)].filter(([key]) => !checkKey.test(key)));
@@ -252,8 +276,7 @@ export function mergePackageRegistrations(base: string, target: string, source: 
 export function mergeComponentChecks(baseText: string, targetText: string, sourceText: string): string {
   const read = (text: string) => {
     const value = jsonObject(text, "component checks");
-    if (!Array.isArray(value.checks)) throw new Error("component checks: expected checks array");
-    return { ...value, checks: literalStrings(value.checks, "component checks") };
+    return { ...value, checks: componentCheckNames(text) };
   };
   const base = read(baseText);
   const target = read(targetText);
@@ -261,6 +284,12 @@ export function mergeComponentChecks(baseText: string, targetText: string, sourc
   const extras = ({ checks: _, ...other }: ReturnType<typeof read>) => other;
   const merged = choice(extras(base), extras(target), extras(source), "component check metadata");
   return JSON.stringify({ checks: membership(base.checks, target.checks, source.checks), ...merged }, null, 2) + "\n";
+}
+
+export function componentCheckNames(text: string): string[] {
+  const { checks } = jsonObject(text, "component checks");
+  if (!Array.isArray(checks)) throw new Error("component checks: expected checks array");
+  return literalStrings(checks, "component checks");
 }
 
 export function registrationRunners(check: string, script: string): string[] {

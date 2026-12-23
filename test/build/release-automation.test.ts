@@ -2,7 +2,7 @@ import { describe, expect, setDefaultTimeout, test } from "bun:test";
 
 setDefaultTimeout(30_000);
 import { createHash } from "node:crypto";
-import { mkdtemp, mkdir, readdir, rm, writeFile, readFile } from "node:fs/promises";
+import { copyFile, mkdtemp, mkdir, readdir, rm, symlink, writeFile, readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as sass from "sass";
@@ -16,6 +16,7 @@ import {
   formatOneLineFailure,
   formatPrepareFailureIssue,
   formatReleasePrBody,
+  inBackportWorktree,
   isRegenerableGeneratedFile,
   nextPatchVersion,
   parseBackportCliArgs,
@@ -337,6 +338,135 @@ describe("backport and forward-merge on a fixture git repository", () => {
       expect(baseline.payloads).toEqual({ "styles.css": "next" });
       expect(baseline.ssr).toEqual({ rows: [{ tag: "m-menu" }], modes: { inline: "next", link: "next" }, random: "fixed" });
       expect(Object.keys(baseline.ssr)).toEqual(["rows", "modes", "random"]);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
+  test("normalizes the final version even when Git merged both version files cleanly", async () => {
+    const { root, work } = await createFixtureRepo();
+    try {
+      const manifest = join(work, "package.json");
+      const index = join(work, "conformance/matrix/index.json");
+      await Bun.write(index, JSON.stringify({ material: "3.20.0" }));
+      await git(work, "add", ".");
+      await git(work, "commit", "-m", "Record matrix index");
+      const target = await git(work, "rev-parse", "HEAD");
+      await git(work, "checkout", "-b", "release-fixture");
+      await Bun.write(manifest, JSON.stringify({ name: "material", version: "3.20.1" }));
+      await Bun.write(index, JSON.stringify({ material: "3.20.1" }));
+      await git(work, "add", ".");
+      await git(work, "commit", "-m", "Update the release version");
+      const source = await git(work, "rev-parse", "HEAD");
+      await git(work, "checkout", "next");
+      await git(work, "merge", "--no-ff", "--no-commit", source);
+      await resolveReleaseFiles({ cwd: work, ancestor: target, target, source, version: "3.21.0" });
+      expect((await Bun.file(manifest).json()).version).toBe("3.21.0");
+      expect((await Bun.file(index).json()).material).toBe("3.21.0");
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
+  test.each([
+    ["undeclared alias", undefined, {}, "missing package script"],
+    ["unchanged alias with absent runner", "bun run scripts/absent.ts", {}, "missing tracked runner scripts/absent.ts"],
+    ["unrelated lifecycle hook", "bun run scripts/valid.ts", { scripts: { prebuild: "bun -e 'process.exit(1)'" } },
+      "prebuild: non-registration script changes"],
+    ["unrelated dependency", "bun run scripts/valid.ts", { dependencies: { example: "1.0.0" } },
+      "dependencies: dependency changes"],
+  ] as const)("rejects a registration with an %s before the build", async (_label, alias, packageChanges, diagnostic) => {
+    const { root, work } = await createFixtureRepo();
+    try {
+      const manifest = { name: "material", version: "3.20.0", ...(alias ? { scripts: { "extra:check": alias } } : {}) };
+      await Bun.write(join(work, "package.json"), JSON.stringify(manifest));
+      await Bun.write(join(work, "scripts/ci-checks.ts"), "export const GROUPS = [];\n");
+      await Bun.write(join(work, "scripts/valid.ts"), "export {};\n");
+      await git(work, "add", ".");
+      await git(work, "commit", "-m", "Record the target registry");
+      const target = await git(work, "rev-parse", "HEAD");
+      await git(work, "checkout", "-b", "feature-fixture");
+      await Bun.write(join(work, "scripts/ci-checks.ts"),
+        'export const GROUPS = [{ group: "extra", browsers: "chromium", checks: ["extra:check"] }];\n');
+      if (Object.keys(packageChanges).length) {
+        await Bun.write(join(work, "package.json"), JSON.stringify({
+          ...manifest, ...packageChanges, scripts: {
+            ...manifest.scripts, ...("scripts" in packageChanges ? packageChanges.scripts : {}),
+          },
+        }));
+      }
+      await git(work, "add", ".");
+      await git(work, "commit", "-m", "Register a check");
+      const source = await git(work, "rev-parse", "HEAD");
+      await git(work, "checkout", "next");
+      await git(work, "cherry-pick", "--no-commit", source);
+      await expect(resolveReleaseFiles({ cwd: work, ancestor: target, target, source })).rejects.toThrow(diagnostic);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
+  test("runs packed SSR regeneration from the trusted driver worktree against an older receiving checkout", async () => {
+    const { root, work } = await createFixtureRepo();
+    try {
+      const toolPath = "scripts/release/regenerate-artifacts.ts";
+      const fixturePath = "scripts/fixtures/sass-config-baseline.json";
+      const commands = ["build", "pins:update", "matrix:provenance", "pins:check", "combined-stylesheet-pins:check", "styles-package:check"];
+      await git(work, "checkout", "main");
+      await Bun.write(join(work, "package.json"), JSON.stringify({
+        name: "material", version: "3.20.0", scripts: Object.fromEntries(commands.map(name => [name, 'bun -e "void 0"'])),
+      }));
+      await Bun.write(join(work, "scripts/ci-checks.ts"), "export const GROUPS = [];\n");
+      await Bun.write(join(work, "test/styles/sass-config.test.ts"), 'import { test } from "bun:test"; test("old fixture", () => {});');
+      await Bun.write(join(work, "test/styles/typography-stylesheet.test.ts"), "export {};");
+      await Bun.write(join(work, fixturePath), JSON.stringify({
+        ssr: { rows: [{ tag: "m-button", attributes: {}, children: "" }], modes: { inline: "old", link: "old" } },
+      }, null, 2) + "\n");
+      await Bun.write(join(work, "scripts/package-fixture.ts"), `
+        import { mkdtemp, mkdir, rm } from "node:fs/promises";
+        import { tmpdir } from "node:os";
+        import { join } from "node:path";
+        export async function createPackageFixture() {
+          if (process.env.MTRL_PACKAGE_TARBALL) throw new Error("received an external tarball");
+          const installed = await mkdtemp(join(tmpdir(), "old-packed-fixture-"));
+          await mkdir(join(installed, "dist/ssr"), { recursive: true });
+          await Bun.write(join(installed, "dist/ssr/index.js"),
+            'export const renderElement = (_tag, _attrs, _children, options) => options.styles || "inline";');
+          return { installed, cleanup: () => rm(installed, { recursive: true, force: true }) };
+        }
+      `);
+      await git(work, "add", ".");
+      await git(work, "commit", "-m", "Old receiving release tooling");
+      const receivingRef = await git(work, "rev-parse", "HEAD");
+      await git(work, "checkout", "next");
+      await mkdir(join(work, "scripts/release"), { recursive: true });
+      for (const file of [toolPath, "scripts/release/generated-files.ts", "scripts/release/release-registrations.ts",
+        "scripts/browser-check-command.ts"]) {
+        await copyFile(join(process.cwd(), file), join(work, file));
+      }
+      await git(work, "add", ".");
+      await git(work, "commit", "-m", "Trusted generator driver");
+      await symlink(join(process.cwd(), "node_modules"), join(work, "node_modules"), "dir");
+      const trustedHead = await git(work, "rev-parse", "HEAD");
+      const { regenerateReleaseArtifacts } = await import(join(work, toolPath)) as typeof import("../../scripts/release/regenerate-artifacts");
+      const previousTarball = process.env.MTRL_PACKAGE_TARBALL;
+      process.env.MTRL_PACKAGE_TARBALL = join(root, "unrelated.tgz");
+      try {
+        await inBackportWorktree(work, receivingRef, async receiving => {
+          expect(await Bun.file(join(receiving, toolPath)).exists()).toBe(false);
+          const result = await regenerateReleaseArtifacts(receiving, []);
+          expect(result.paths).toEqual([fixturePath]);
+          const baseline = await Bun.file(join(receiving, fixturePath)).json();
+          const digest = (mode: string) => createHash("sha256").update("m-button\0" + mode + "\0").digest("hex");
+          expect(baseline.ssr.modes).toEqual({ inline: digest("inline"), link: digest("link") });
+          expect(await git(work, "rev-parse", "HEAD")).toBe(trustedHead);
+          expect(await Bun.file(join(work, toolPath)).exists()).toBe(true);
+        });
+      } finally {
+        if (previousTarball === undefined) delete process.env.MTRL_PACKAGE_TARBALL;
+        else process.env.MTRL_PACKAGE_TARBALL = previousTarball;
+      }
+      expect((await git(work, "worktree", "list", "--porcelain")).match(/^worktree /gm)).toHaveLength(1);
     } finally {
       await rm(root, { recursive: true, force: true });
     }

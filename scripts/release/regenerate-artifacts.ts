@@ -82,7 +82,9 @@ export async function regenerateSassSourceDigests(cwd: string): Promise<boolean>
 }
 
 async function command(cwd: string, args: string[], allowFailure = false) {
-  const child = Bun.spawn(args, { cwd, stdout: "pipe", stderr: "pipe" });
+  // Artifact regeneration and its checks both use a fresh pack of the receiving tree.
+  const { MTRL_PACKAGE_TARBALL: _externalTarball, ...env } = process.env;
+  const child = Bun.spawn(args, { cwd, env, stdout: "pipe", stderr: "pipe" });
   const [stdout, stderr, code] = await Promise.all([
     new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited,
   ]);

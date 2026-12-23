@@ -21,7 +21,9 @@
  *   comments loudly on the merged PR if not.
  */
 import assert from "node:assert/strict";
-import { basename } from "node:path";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { basename, join } from "node:path";
 import { parseFragment } from "../changelog-fragments";
 import { releaseCommitSubject } from "../release-prepare";
 import { dispatchCiForReleaseBranch, prNumberFromUrl } from "./dispatch-ci";
@@ -64,6 +66,7 @@ export interface BackportRepoOptions {
   readonly openReleaseBranches: readonly string[];
   readonly existingPrBody?: string;
   readonly push: boolean;
+  readonly detached?: boolean;
   readonly regenerate?: (cwd: string, generatedFiles: readonly string[]) => Promise<void>;
   readonly prepare: (cwd: string, version: string) => Promise<{ sizeLine?: string } | void>;
   readonly verify?: (cwd: string) => Promise<void>;
@@ -607,9 +610,9 @@ export async function runBackportInRepo(options: BackportRepoOptions): Promise<B
     const remoteBranch = await execGit(cwd, ["rev-parse", "--verify", `${remote}/${target.branch}`]);
     if (remoteBranch.code === 0) {
       expectedRemoteHead = await mustGit(cwd, ["rev-parse", `${remote}/${target.branch}`]);
-      await mustGit(cwd, ["checkout", "-B", target.branch, expectedRemoteHead]);
+      await mustGit(cwd, ["checkout", ...(options.detached ? ["--detach"] : ["-B", target.branch]), expectedRemoteHead]);
     } else {
-      await mustGit(cwd, ["checkout", target.branch]);
+      await mustGit(cwd, ["checkout", ...(options.detached ? ["--detach"] : []), target.branch]);
     }
     const currentHead = await mustGit(cwd, ["rev-parse", "HEAD"]);
     const priorPrepareSha = await findActivePriorPrepareCommit(cwd, mainRef, target.version);
@@ -639,7 +642,7 @@ export async function runBackportInRepo(options: BackportRepoOptions): Promise<B
       }
     }
   } else {
-    await mustGit(cwd, ["checkout", "-B", target.branch, mainRef]);
+    await mustGit(cwd, ["checkout", ...(options.detached ? ["--detach"] : ["-B", target.branch]), mainRef]);
     baseSha = await mustGit(cwd, ["rev-parse", mainRef]);
   }
 
@@ -780,6 +783,21 @@ async function verifyBackportRelease(cwd: string): Promise<void> {
   await execCommand(cwd, ["bun", "run", "matrix:provenance"]);
 }
 
+/** Keep the invoking checkout and its imported generator files available throughout the backport. */
+export async function inBackportWorktree<T>(toolRoot: string, start: string, run: (cwd: string) => Promise<T>): Promise<T> {
+  const root = await mkdtemp(join(tmpdir(), "mtrl-backport-"));
+  const checkout = join(root, "receiving");
+  let created = false;
+  try {
+    await mustGit(toolRoot, ["worktree", "add", "--detach", checkout, start]);
+    created = true;
+    return await run(checkout);
+  } finally {
+    if (created) await mustGit(toolRoot, ["worktree", "remove", "--force", checkout]);
+    await rm(root, { recursive: true, force: true });
+  }
+}
+
 async function runCheckMode(): Promise<void> {
   const cwd = process.cwd();
   const prNumber = Number(process.env.PR_NUMBER);
@@ -848,10 +866,6 @@ async function runLocalMode(prNumber: number, agentTrailer: string): Promise<voi
     throw new Error("Working tree is not clean; commit or stash changes before running release:backport.");
   }
 
-  const originalRef = await mustGit(cwd, ["symbolic-ref", "--short", "-q", "HEAD"]).catch(async () =>
-    mustGit(cwd, ["rev-parse", "HEAD"]),
-  );
-
   await mustGit(cwd, ["fetch", "origin", "main", "next", "--tags"]);
   await execGit(cwd, ["fetch", "origin", "refs/heads/release/*:refs/remotes/origin/release/*"]);
 
@@ -880,84 +894,84 @@ async function runLocalMode(prNumber: number, agentTrailer: string): Promise<voi
   const predicted = nextPatchVersion(tagOutput ? tagOutput.split("\n") : [], openReleaseBranches);
   const existingPr = openReleasePrs.find((item) => item.headRefName === predicted.branch);
 
-  try {
-    const result = await runBackportInRepo({
-      cwd,
-      remote: "origin",
-      mainRef: "origin/main",
-      commitSha,
-      prNumber,
-      prTitle,
-      openReleaseBranches,
-      existingPrBody: existingPr?.body,
-      push: true,
-      regenerate: (repoCwd, conflicted) => regenerateBackportArtifacts(repoCwd, conflicted, agentTrailer),
-      prepare: async (repoCwd, version) => {
-        await execCommand(repoCwd, [
-          "bun",
-          "run",
-          "release:prepare",
-          "--version",
-          version,
-          "--trailer",
-          agentTrailer,
-        ]);
-        const baseTag = await latestReleaseTag(repoCwd, "origin/main");
-        const sizeLine = await refreshReleaseSize({
-          root: repoCwd,
-          mode: "line",
-          baseRef: baseTag ?? "origin/main",
-          baseLabel: baseTag ?? "previous release",
-        });
-        return { sizeLine };
-      },
-      verify: verifyBackportRelease,
-    });
-
-    if (result.status !== "ok") {
-      await execGh(["pr", "comment", String(prNumber), "--body", result.comment]);
-      await execGh([
-        "issue",
-        "create",
-        "--title",
-        result.issue.title,
-        "--body",
-        result.issue.body,
-        "--label",
-        result.issue.labels.join(","),
+  const result = await inBackportWorktree(cwd, "origin/main", receiving => runBackportInRepo({
+    cwd: receiving,
+    remote: "origin",
+    mainRef: "origin/main",
+    commitSha,
+    prNumber,
+    prTitle,
+    openReleaseBranches,
+    existingPrBody: existingPr?.body,
+    push: true,
+    detached: true,
+    regenerate: async (repoCwd, generated) => {
+      await execCommand(repoCwd, ["bun", "install", "--frozen-lockfile"]);
+      await regenerateBackportArtifacts(repoCwd, generated, agentTrailer);
+    },
+    prepare: async (repoCwd, version) => {
+      await execCommand(repoCwd, [
+        "bun",
+        "run",
+        "release:prepare",
+        "--version",
+        version,
+        "--trailer",
+        agentTrailer,
       ]);
-      console.error(formatOneLineFailure(result.detail, invocation));
-      process.exit(1);
-    }
+      const baseTag = await latestReleaseTag(repoCwd, "origin/main");
+      const sizeLine = await refreshReleaseSize({
+        root: repoCwd,
+        mode: "line",
+        baseRef: baseTag ?? "origin/main",
+        baseLabel: baseTag ?? "previous release",
+      });
+      return { sizeLine };
+    },
+    verify: verifyBackportRelease,
+  }));
 
-    let releasePrNumber: number | null;
-    if (existingPr) {
-      await execGh(["pr", "edit", String(existingPr.number), "--body", result.prBody]);
-      console.log(`Updated release PR #${existingPr.number} (${result.branch}) at ${result.headSha}`);
-      releasePrNumber = existingPr.number;
-    } else {
-      const url = await execGh([
-        "pr",
-        "create",
-        "--base",
-        "main",
-        "--head",
-        result.branch,
-        "--title",
-        result.prTitle,
-        "--body",
-        result.prBody,
-        "--label",
-        result.prLabels.join(","),
-      ]);
-      console.log(`Opened release PR ${url} (${result.branch}) at ${result.headSha}`);
-      releasePrNumber = prNumberFromUrl(url);
-    }
-    await dispatchCiForReleaseBranch(result.branch, releasePrNumber);
-    console.log(`Dispatched ci.yml on ${result.branch}`);
-  } finally {
-    await execGit(cwd, ["checkout", originalRef]);
+  if (result.status !== "ok") {
+    await execGh(["pr", "comment", String(prNumber), "--body", result.comment]);
+    await execGh([
+      "issue",
+      "create",
+      "--title",
+      result.issue.title,
+      "--body",
+      result.issue.body,
+      "--label",
+      result.issue.labels.join(","),
+    ]);
+    console.error(formatOneLineFailure(result.detail, invocation));
+    process.exit(1);
   }
+
+  let releasePrNumber: number | null;
+  if (existingPr) {
+    await execGh(["pr", "edit", String(existingPr.number), "--body", result.prBody]);
+    console.log(`Updated release PR #${existingPr.number} (${result.branch}) at ${result.headSha}`);
+    releasePrNumber = existingPr.number;
+  } else {
+    const url = await execGh([
+      "pr",
+      "create",
+      "--base",
+      "main",
+      "--head",
+      result.branch,
+      "--title",
+      result.prTitle,
+      "--body",
+      result.prBody,
+      "--label",
+      result.prLabels.join(","),
+    ]);
+    console.log(`Opened release PR ${url} (${result.branch}) at ${result.headSha}`);
+    releasePrNumber = prNumberFromUrl(url);
+  }
+  await dispatchCiForReleaseBranch(result.branch, releasePrNumber);
+  console.log(`Dispatched ci.yml on ${result.branch}`);
 }
 
 async function main(): Promise<void> {
