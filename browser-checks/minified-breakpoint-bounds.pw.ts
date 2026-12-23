@@ -71,8 +71,11 @@ const measureAt = (target: Page, width: number) =>
       };
     }));
 
-for (const [label, css] of [["shipped", shipped], ["minified", minified]] as const) {
+for (const label of ["shipped", "minified"] as const) {
   test(`the ${label} stylesheet keeps the 600px and 840px bounds exact`, async ({ page, browserName }) => {
+    const css = label === "shipped" ? shipped : minified;
+    assert(css.length > 1000, `${label} stylesheet loaded (${css.length} chars)`);
+    assert.match(css, /@media[^{]*not\s*\([^{]*600px[^{]*\{\s*\.mtrl-snackbar/, `${label} stylesheet carries the compact snackbar rule`);
     await page.setContent(html(css));
     for (const width of [599, 600, 601]) {
       const measured = await measureAt(page, width);
