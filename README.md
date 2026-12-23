@@ -179,6 +179,29 @@ The deprecated `v.$spacing-scale` and `v.spacing('1')` retain the legacy keys an
 
 Legacy classes from `material/styles/utilities` retain their values and responsive variants. The `mtrl-ml-2` class sets a physical left margin of `8px` in either writing direction. The `mtrl-md:m-4` class applies `16px` at the legacy md breakpoint.
 
+### Material layout grid
+
+Import `material/styles/layout-grid` or link its built CSS in the head for the first paint. Apply `mtrl-layout-grid` to lay out children on 4, 8, or 12 equal columns as the viewport grows. The inline margins are 16px in compact layouts and 24px from medium upward. The grid uses the 24px pane spacer between items and reduces inline gutters in very narrow boxes. [Material grid guidance](https://m3.material.io/foundations/layout/grids-spacing/grids)
+
+- Use `mtrl-col-span-1` through `mtrl-col-span-12` on grid items. Spans clamp to the available columns. Use `mtrl-col-span-full` to span the entire row.
+- Use `mtrl-layout-grid--container` inside a `mtrl-layout-container` to follow that container's width.
+- Use `mtrl-layout-grid--pane` inside a scaffold pane to follow the pane's width and use its existing margins.
+
+```scss
+@use 'material/src/styles/abstract/mixins' as m;
+
+.article-grid {
+  @include m.layout-grid();
+}
+```
+
+In Sass, pass `$of: pane` or the name of an inline-size container to change the width source. Configure Sass before loading the grid sheet to use a custom prefix.
+
+```scss
+@use 'material/src/styles/config' with ($prefix: 'app');
+@use 'material/src/styles/utilities/layout-grid';
+```
+
 ### Opt-in `m-` prefix
 
 The default `mtrl-` prefix is deprecated and flips to `m-` in 4.0. To opt in now, import `material/elements/styles-m` after the element stylesheets. Or call `setPrefix("m")` from `material/core` before creating any component or element. Changing the prefix after the first component is created throws.

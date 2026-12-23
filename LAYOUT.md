@@ -186,3 +186,27 @@ For imperative code outside Scaffold, call `observeSize()` from `material/core/b
 For custom layouts, explicit widths that generate CSS, named pane-top bars, or a custom tag prefix, also pass `stylesheetUrl(css, scope)`. The callback must publish the supplied CSS at an application URL and return that URL synchronously. Serve it as `text/css` from the same origin when using `Content-Security-Policy: style-src 'self'`. The `scope` argument is `"shadow"` for layout and width rules or `"page"` for rules that belong outside the shadow root. For example, an app can pass `stylesheetUrl: (css, scope) => assets.storeCss(css, scope)` where `storeCss` returns the public path and makes the exact supplied CSS available there. `renderElement` exposes the same callback as `scaffoldStylesheetUrl` for the scaffolds it renders. The renderer throws if it needs generated CSS and the callback is missing. Supply app-specific styling through external CSS under a strict policy.
 
 Linked scaffolds use the default `mtrl-` class prefix and need both sheets for their styled layout before upgrade. Browsers can paint a declarative shadow root while its linked stylesheets are still loading. Keep inline mode for a custom class prefix or when the layout must be styled independently of stylesheet requests.
+
+## Right-to-left (RTL) and LTR islands
+
+Material components follow the nearest explicit HTML `dir` boundary (`dir="rtl"` or `dir="ltr"`) for direction-sensitive layout and interaction, using `core/dom/direction.ts` and the component stylesheets (with the M3 progress exceptions: Hebrew linear progress stays left-to-right and circular progress always sweeps clockwise).
+
+For application content, use HTML direction boundaries where the content calls for them. On an RTL page, wrap an LTR chart, plot, or set of media controls in `<div dir="ltr">…</div>` and keep its surrounding titles and captions in the page direction. The same markup applies to RTL pages in Persian and Urdu. In an RTL sentence, set `dir="ltr"` on the individual span for an LTR phone number, URL, or code sample. [Material 3 Bidirectionality & RTL](https://m3.material.io/foundations/layout/bidirectionality-rtl)
+
+```html
+<p dir="rtl" lang="ar">
+  للدعم الفني اتصل على <span dir="ltr">+971 50 123 4567</span> أو زر <code dir="ltr">https://example.com/help</code>.
+</p>
+
+<figure>
+  <figcaption>عنوان المقطع الصوتي</figcaption>
+  <div dir="ltr" class="media-controls">
+    <!-- Media scrub slider and progress stay left-to-right inside an RTL page -->
+    <m-slider min="0" max="100" value="35" aria-label="Playback position"></m-slider>
+    <m-progress variant="linear" value="35" max="100"></m-progress>
+  </div>
+</figure>
+```
+
+- **No extra flag or class is needed:** the nearest explicit `[dir]` boundary governs both factories and custom elements, pre-upgrade after CSS loads and after hydration, including late mounts, moving nodes between roots, and nested RTL children inside an LTR island.
+- Place the dial time picker's portal container inside the LTR island with the rest of the widget. For portal containers elsewhere in your page, set the intended text direction on the container in your application markup.
