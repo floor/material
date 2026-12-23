@@ -4,7 +4,7 @@ import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promis
 import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { recordCatalogueInputs, recordCataloguePackagedSource, recordCatalogueSourceOutput, recordCatalogueSourceOutputs, type CatalogueInputGraph } from "./catalogue-input-graph";
+import { recordCatalogueInputs, recordCatalogueSourceOutput, recordCatalogueSourceOutputs, type CatalogueInputGraph } from "./catalogue-input-graph";
 import * as sass from "sass";
 import {
   componentStyles, fullOnlyStyles, themeStyles, standaloneThemes, baseStyles, baseElementsStyles, baseLiteStyles, typographyStyles, typographyDependencies, utilityStyles, breakpointStyles,
@@ -441,8 +441,6 @@ async function emitElementStyles(outdir: string, options: sass.StringOptions<"sy
   const recordPreupgrade = graph && ((name: string, compiled: sass.CompileResult) => {
     const output = `elements/preupgrade/${name}.css`;
     recordStyleInputs(graph, output, compiled);
-    const source = `src/styles/elements/_${name}.scss`;
-    recordCataloguePackagedSource(graph, source, source);
     const inputs = graph.members.get(`dist/${output}`) ?? [];
     recordCatalogueInputs(graph.members, "dist/elements/preupgrade.css", inputs);
     recordCatalogueInputs(graph.members, "dist/elements/styles.js", inputs);

@@ -13,7 +13,7 @@ import browserCommandSwitch from "../../browser-checks/command-switch.json";
 import { filledSmallRoundCss } from "../../scripts/button-style-profile";
 import { profileStyleModule } from "../../scripts/optional-style-profiles";
 import {
-  catalogueInputReceipt, createCatalogueGraph, recordCatalogueInputs, recordCataloguePackagedSource, recordCatalogueSourceOutput,
+  catalogueInputReceipt, createCatalogueGraph, recordCatalogueInputs, recordCatalogueSourceOutput,
   type CatalogueInputReceipt,
 } from "../../scripts/catalogue-input-graph";
 import { optInElementStyleModule, recordPreupgradeIndexOutput } from "../../scripts/build-styles";
@@ -157,9 +157,9 @@ describe("catalogue identity gate", () => {
       const previous = createCatalogueGraph();
       for (const graph of [current, previous]) {
         recordCatalogueSourceOutput(graph, css, sass, "m-button{height:40px}");
+        recordCatalogueInputs(graph.members, sass, [sass]);
+        recordCatalogueInputs(graph.members, component, [scaffold]);
       }
-      recordCataloguePackagedSource(current, sass, sass);
-      recordCataloguePackagedSource(current, component, scaffold);
       recordCatalogueInputs(current.members, "dist/module.js", [sass]);
       const graph = join(root, "current.json");
       const baseGraph = join(root, "previous.json");

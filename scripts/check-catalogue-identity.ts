@@ -8,9 +8,9 @@
  * is compared against, and this tree, built and packed by the same job with
  * the same pinned toolchain — are compared member by member:
  * compare every existing member outside the recorded inputs whose own compiler
- * output changed. When the receipt records a copied Svelte source or a
- * pre-upgrade Sass partial, the gate can also verify that member against its
- * tracked source in both revisions. The explicit
+ * output changed. A copied Svelte source or a pre-upgrade Sass partial can
+ * also be checked against its tracked source in both revisions when both
+ * receipts link it to that member. The explicit
  * allowlist (the version fields of package.json, the dist/tokens catalogue
  * data files, the initial LAYOUT.md and its files entry, and whole-line
  * additions to README.md and LAYOUT.md). A browser
@@ -92,16 +92,16 @@ function memberChanges(member: string): string[] {
 
 /** Scope a copied-source proof to its own member. */
 function packagedSourceChange(member: string, before: Buffer, after: Buffer): string | undefined {
-  const source = graph?.packagedSources?.[member];
-  if (!source || !baseRevision || !baseGraph || sources.get(source) !== "M") return;
-  const scaffold = /^src\/svelte\/(Scaffold\.svelte(?:\.d\.ts)?)$/.exec(source);
-  const preupgrade = /^src\/styles\/elements\/_([\w-]+)\.scss$/.exec(source);
-  if (preupgrade && member === source) {
+  if (!baseRevision || !graph || !baseGraph) return;
+  const scaffold = /^dist\/svelte\/(Scaffold\.svelte(?:\.d\.ts)?)$/.exec(member);
+  const preupgrade = /^src\/styles\/elements\/_([\w-]+)\.scss$/.exec(member);
+  const source = scaffold ? `src/svelte/${scaffold[1]}` : preupgrade ? member : undefined;
+  if (!source || sources.get(source) !== "M" ||
+      !graph.members[member]?.includes(source) || !baseGraph.members[member]?.includes(source)) return;
+  if (preupgrade) {
     const output = `elements/preupgrade/${preupgrade[1]}.css`;
-    const compiled = graph?.sourceOutputs[source]?.[output];
+    const compiled = graph.sourceOutputs[source]?.[output];
     if (!compiled || compiled !== baseGraph.sourceOutputs[source]?.[output]) return;
-  } else if (!scaffold || member !== `dist/svelte/${scaffold[1]}`) {
-    return;
   }
   const tracked = (revision: string) => execFileSync("git", ["show", `${revision}:${source}`]);
   if (before.equals(tracked(baseRevision)) && after.equals(tracked("HEAD"))) return source;

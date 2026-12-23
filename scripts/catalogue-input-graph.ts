@@ -9,18 +9,16 @@ export interface CatalogueInputGraph {
   members: MemberInputs;
   addedMembers: MemberInputs;
   sourceOutputs: Map<string, Map<string, string>>;
-  packagedSources: Map<string, string>;
 }
 
 export interface CatalogueInputReceipt {
   members: Record<string, string[]>;
   addedMembers: Record<string, string[]>;
   sourceOutputs: Record<string, Record<string, string>>;
-  packagedSources?: Record<string, string>;
 }
 
 export function createCatalogueGraph(): CatalogueInputGraph {
-  return { members: new Map(), addedMembers: new Map(), sourceOutputs: new Map(), packagedSources: new Map() };
+  return { members: new Map(), addedMembers: new Map(), sourceOutputs: new Map() };
 }
 
 const sourcePath = (path: string): string =>
@@ -33,14 +31,6 @@ export function recordCatalogueInputs(graph: MemberInputs, member: string, input
     if (source.startsWith("src/")) sources.add(source);
   }
   if (sources.size) graph.set(member, sources);
-}
-
-/** Record a source shipped verbatim as this member, separately from compiled outputs. */
-export function recordCataloguePackagedSource(graph: CatalogueInputGraph, member: string, input: string): void {
-  const source = sourcePath(input);
-  if (!source.startsWith("src/")) return;
-  recordCatalogueInputs(graph.members, member, [source]);
-  graph.packagedSources.set(member, source);
 }
 
 const printer = ts.createPrinter({ removeComments: true, newLine: ts.NewLineKind.LineFeed });
@@ -101,6 +91,5 @@ export function catalogueInputReceipt(graph: CatalogueInputGraph): CatalogueInpu
     addedMembers: inputs(graph.addedMembers),
     sourceOutputs: Object.fromEntries([...graph.sourceOutputs].map(([source, outputs]) =>
       [source, Object.fromEntries([...outputs].sort(([a], [b]) => a.localeCompare(b)))])),
-    packagedSources: Object.fromEntries(graph.packagedSources),
   };
 }

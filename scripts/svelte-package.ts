@@ -1,4 +1,4 @@
-import { recordCatalogueInputs, recordCataloguePackagedSource, type CatalogueInputGraph } from "./catalogue-input-graph";
+import { recordCatalogueInputs, type CatalogueInputGraph } from "./catalogue-input-graph";
 // Writes dist/svelte: one Svelte 5 component per element and per declaration
 // child, from the registry in src/elements/index.ts, plus the entry point and
 // the types. Svelte components must be .svelte files the app compiles, so the
@@ -99,7 +99,7 @@ export async function emitSvelte(outdir: string, graph?: CatalogueInputGraph): P
   const exports: string[] = [];
   for (const name of ["Scaffold.svelte", "Scaffold.svelte.d.ts"]) {
     await copyFile(join(import.meta.dir, "../src/svelte", name), join(dir, name));
-    if (graph) recordCataloguePackagedSource(graph, `dist/svelte/${name}`, `src/svelte/${name}`);
+    if (graph) recordCatalogueInputs(graph.members, `dist/svelte/${name}`, [`src/svelte/${name}`]);
   }
   // A declared opt-in entry's element, at its own subpath
   // (`material/svelte/<name>`): its component only, in no index. Each
