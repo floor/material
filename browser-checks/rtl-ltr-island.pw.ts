@@ -9,15 +9,15 @@
 //     starts right, ArrowLeft increases).
 //   - Linear progress: canvas paint starts left in LTR island and in Hebrew
 //     (`lang="he"`) outside, starts right in Arabic (`lang="ar"`) outside;
-//     SSR wavy `[data-mtrl-first-frame-wave]` starts left in LTR island vs right
-//     in Arabic outside; circular canvas paint is pixel-identical clockwise.
+//     the SSR wave starts on the same side before and after element upgrade.
+//     Circular progress paint matches the isolated LTR control.
 //   - Horizontal carousel: items lay out left-to-right with positive boxes, and
-//     ArrowRight + leftward swipe advance.
+//     ArrowRight advances from the first slide to the second.
 //   - Timepicker (dial, 12h): positive boxes for hours/minutes/period/actions/dial,
 //     hours left of minutes, period right of minutes, cancel left of confirm,
 //     3 on right and 9 on left of dial centre.
-// - Late mount, reparenting between nested RTL and LTR island with settle(),
-//   toggling/removing `dir` while preserving value and focus.
+// - Late mount, reparenting across a shadow boundary, and toggling/removing
+//   `dir` while preserving value and focus.
 // - Pre-upgrade SSR markup and hydrated result.
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
@@ -27,7 +27,7 @@ import type { CarouselComponent, CarouselConfig } from "../src/components/carous
 import type { TimePickerComponent, TimePickerConfig } from "../src/components/timepicker/types";
 import type { renderElement as renderServerElement } from "../src/ssr";
 import { settle } from "../scripts/browser-settle";
-import { engines, test } from "./fixtures";
+import { engines, test, type Page } from "./fixtures";
 
 type GlobalApi = {
   createSlider(config: SliderConfig): SliderComponent;
@@ -64,6 +64,7 @@ const makeRtlPage = (ssrSlider: string, ssrWaveIsland: string, ssrWaveArabic: st
     </div>
     <div id="island-time-portal"></div>
     <div id="nested-rtl" dir="rtl" class="box"></div>
+    <div id="shadow-island"></div>
   </div>
   <script type="module">
     import { createSlider } from "/dist/components/slider/index.js";
@@ -104,6 +105,36 @@ const makeIsolatedLtrPage = () => `<!doctype html>
   </script>
 </body>
 </html>`;
+
+// The active bar and the stop dot are the two runs of the fixture's primary colour.
+const readLinearPaint = (page: Page, selector: string) =>
+  page.locator(selector).locator("canvas").evaluate(async (canvas: HTMLCanvasElement) => {
+    const readSides = () => {
+      const { width, height } = canvas;
+      if (!width || !height) return null;
+      const pixels = canvas.getContext("2d")!.getImageData(0, 0, width, height).data;
+      let left = 0;
+      let right = 0;
+      for (let offset = 0; offset < pixels.length; offset += 4) {
+        const active = pixels[offset] === 40 && pixels[offset + 1] === 69
+          && pixels[offset + 2] === 103 && pixels[offset + 3] === 255;
+        if (!active) continue;
+        if ((offset / 4) % width < width / 2) left++;
+        else right++;
+      }
+      // At 40%, the bar fills one half and only the stop dot paints in the other.
+      if (left > 2 * right && right > 0) return { bar: "left", stop: "right" };
+      if (right > 2 * left && left > 0) return { bar: "right", stop: "left" };
+      return null;
+    };
+    const deadline = performance.now() + 2000;
+    let sides = readSides();
+    while (!sides && performance.now() < deadline) {
+      await new Promise<void>((done) => requestAnimationFrame(() => done()));
+      sides = readSides();
+    }
+    return sides;
+  });
 
 engines("chromium", "firefox", "webkit");
 
@@ -192,7 +223,7 @@ test("LTR islands inside RTL match isolated LTR controls across slider, progress
     assert(preUpgrade.arabicWave.width > 0 && preUpgrade.arabicWave.hasMask, "SSR Arabic outside wave renders a non-empty masked bar");
     assert(preUpgrade.arabicWave.rightInset < preUpgrade.arabicWave.leftInset, "SSR Arabic outside wave starts on the right");
 
-    // Hydrate SSR elements and verify slider stays LTR on the left
+    // Upgrade the served slider and waves, then measure their live paint.
     await rtlPage.evaluate(() => {
       const w = window as unknown as { __api: GlobalApi };
       w.__api.defineSlider();
@@ -206,9 +237,13 @@ test("LTR islands inside RTL match isolated LTR controls across slider, progress
       return (handle.left + handle.width / 2 - track.left) / track.width;
     });
     assert(hydratedRatio < 0.4, `hydrated island slider stays on left (ratio=${hydratedRatio})`);
+    assert.deepEqual(await readLinearPaint(rtlPage, "#ssr-island-wave"),
+      { bar: "left", stop: "right" }, "upgraded island wave paints from the left");
+    assert.deepEqual(await readLinearPaint(rtlPage, "#ssr-arabic-wave"),
+      { bar: "right", stop: "left" }, "upgraded Arabic wave paints from the right");
 
     // 2. Mount slider, linear/circular progress, carousel, and open dial timepicker in both LTR island & isolated LTR page
-    const mountControls = async (page: import("@playwright/test").Page, targetId: string, portalId: string) => {
+    const mountControls = async (page: Page, targetId: string, portalId: string) => {
       await page.evaluate(({ id, portal }) => {
         const w = window as unknown as {
           __api: GlobalApi;
@@ -225,7 +260,10 @@ test("LTR islands inside RTL match isolated LTR controls across slider, progress
         w.__linear = w.__api.createProgress({ variant: "linear", value: 40, max: 100 });
         w.__circular = w.__api.createProgress({ variant: "circular", value: 40, max: 100 });
         w.__carousel = w.__api.createCarousel({
-          items: [
+          variant: "uncontained",
+          snap: true,
+          itemWidth: 220,
+          slides: [
             { id: "c1", title: "Slide 1", content: '<div style="width:220px;height:80px">Slide 1</div>' },
             { id: "c2", title: "Slide 2", content: '<div style="width:220px;height:80px">Slide 2</div>' },
             { id: "c3", title: "Slide 3", content: '<div style="width:220px;height:80px">Slide 3</div>' },
@@ -250,43 +288,16 @@ test("LTR islands inside RTL match isolated LTR controls across slider, progress
       mountControls(ltrPage, "ltr-mount", "ltr-time-portal"),
     ]);
 
-    // Helper to read painted canvas sides (same pixel method as progress-hebrew-rtl.pw.ts)
-    const readCanvasAndLayout = async (page: import("@playwright/test").Page) =>
+    const readLayout = (page: Page) =>
       page.evaluate(async () => {
-        const nextFrame = () => new Promise((r) => requestAnimationFrame(r));
-        const paintedSides = (canvas: HTMLCanvasElement) => {
-          const { width, height } = canvas;
-          if (!width || !height) return null;
-          const pixels = canvas.getContext("2d")!.getImageData(0, Math.floor(height / 2), width, 1).data;
-          const runs: Array<{ mid: number; length: number }> = [];
-          let start = -1;
-          for (let x = 0; x <= width; x++) {
-            const active = pixels[4 * x] === 40 && pixels[4 * x + 1] === 69 && pixels[4 * x + 2] === 103 && pixels[4 * x + 3] === 255;
-            if (active && start < 0) start = x;
-            if (!active && start >= 0) {
-              runs.push({ mid: (start + x - 1) / 2, length: x - start });
-              start = -1;
-            }
-          }
-          const [bar, stop] = runs.sort((a, b) => b.length - a.length);
-          if (!bar || !stop) return null;
-          return { bar: bar.mid < width / 2 ? "left" : "right", stop: stop.mid < width / 2 ? "left" : "right" };
-        };
-
+        const nextFrame = () => new Promise<void>((done) => requestAnimationFrame(() => done()));
         const w = window as unknown as {
           __slider: SliderComponent;
-          __linear: ProgressComponent;
           __circular: ProgressComponent;
           __carousel: CarouselComponent;
           __time: TimePickerComponent;
         };
 
-        // Wait for canvas paint
-        let linearSides = paintedSides(w.__linear.canvas);
-        for (let i = 0; i < 60 && !linearSides; i++) {
-          await nextFrame();
-          linearSides = paintedSides(w.__linear.canvas);
-        }
         let circularNonEmpty = false;
         for (let i = 0; i < 60 && !circularNonEmpty; i++) {
           const { width, height } = w.__circular.canvas;
@@ -302,9 +313,7 @@ test("LTR islands inside RTL match isolated LTR controls across slider, progress
         // Slider track, handle, and active segment
         const sTrack = w.__slider.element.querySelector<HTMLElement>(".mtrl-slider__track")!.getBoundingClientRect();
         const sHandle = w.__slider.element.querySelector<HTMLElement>(".mtrl-slider__handle")!.getBoundingClientRect();
-        const sSegments = Array.from(w.__slider.element.querySelectorAll<HTMLElement>(".mtrl-slider__segment"))
-          .map((el) => ({ cls: el.className, rect: el.getBoundingClientRect() }));
-        const sActive = sSegments.find((s) => s.cls.includes("active"))?.rect ?? sSegments[0]?.rect;
+        const sActive = w.__slider.element.querySelector(".mtrl-slider__segment--active")?.getBoundingClientRect();
 
         // Carousel items
         const cItems = Array.from(w.__carousel.element.querySelectorAll<HTMLElement>(".mtrl-carousel__item")).map((el) =>
@@ -312,7 +321,7 @@ test("LTR islands inside RTL match isolated LTR controls across slider, progress
         );
 
         // Timepicker parts (positive boxes required)
-        const tp = w.__time.element;
+        const tp = w.__time.modalElement;
         const hours = tp.querySelector<HTMLElement>(".mtrl-time-picker__hours")?.getBoundingClientRect();
         const minutes = tp.querySelector<HTMLElement>(".mtrl-time-picker__minutes")?.getBoundingClientRect();
         const period = tp.querySelector<HTMLElement>(".mtrl-time-picker__period")?.getBoundingClientRect();
@@ -331,7 +340,6 @@ test("LTR islands inside RTL match isolated LTR controls across slider, progress
           sliderActiveWidth: sActive?.width ?? 0,
           sliderActiveLeftDist: sActive ? sActive.left - sTrack.left : 999,
           sliderActiveRightDist: sActive ? sTrack.right - sActive.right : 999,
-          linearSides,
           circularDataUrl: circularNonEmpty ? w.__circular.canvas.toDataURL() : null,
           carouselCount: cItems.length,
           carouselWidthsPositive: cItems.every((r) => r.width > 0 && r.height > 0),
@@ -349,17 +357,19 @@ test("LTR islands inside RTL match isolated LTR controls across slider, progress
         };
       });
 
-    const [island, isolated] = await Promise.all([readCanvasAndLayout(rtlPage), readCanvasAndLayout(ltrPage)]);
+    const [island, isolated] = await Promise.all([readLayout(rtlPage), readLayout(ltrPage)]);
 
     // Slider active segment & handle
     assert(island.sliderActiveWidth > 0, "island slider active segment has positive width");
     assert(island.sliderActiveLeftDist < island.sliderActiveRightDist, "island slider active segment starts on the left");
     assert(Math.abs(island.sliderHandleRatio - isolated.sliderHandleRatio) < 0.05, "island slider handle matches isolated LTR");
 
-    // Progress canvas paint (linear LTR + circular pixel-identical clockwise)
-    assert.deepEqual(island.linearSides, { bar: "left", stop: "right" }, "island linear progress paints left-to-right");
-    assert.deepEqual(isolated.linearSides, { bar: "left", stop: "right" });
-    assert(island.circularDataUrl !== null && island.circularDataUrl === isolated.circularDataUrl, "island circular progress is pixel-identical clockwise to isolated LTR");
+    // Linear progress starts on the left. The circular canvas matches isolated LTR.
+    assert.deepEqual(await readLinearPaint(rtlPage, "#island-mount .mtrl-progress--linear"),
+      { bar: "left", stop: "right" }, "island linear progress paints left-to-right");
+    assert.deepEqual(await readLinearPaint(ltrPage, "#ltr-mount .mtrl-progress--linear"), { bar: "left", stop: "right" });
+    assert(island.circularDataUrl !== null && island.circularDataUrl === isolated.circularDataUrl,
+      "island circular progress matches isolated LTR pixel for pixel");
 
     // Carousel items positive and strictly LTR
     assert.equal(island.carouselCount, 3);
@@ -403,20 +413,14 @@ test("LTR islands inside RTL match isolated LTR controls across slider, progress
     const afterDrag = await rtlPage.evaluate(() => (window as unknown as { __slider: SliderComponent }).__slider.getValue());
     assert(afterDrag >= 65, `dragging right inside LTR island increases slider value (got ${afterDrag})`);
 
-    // 4. Real carousel keyboard ArrowRight advances inside LTR island
-    const carouselScroller = rtlPage.locator("#island-mount .mtrl-carousel__scroller, #island-mount .mtrl-carousel").first();
-    await carouselScroller.focus();
-    const beforeCarouselScroll = await rtlPage.evaluate(() => {
-      const scroller = document.querySelector<HTMLElement>("#island-mount .mtrl-carousel__scroller")!;
-      return scroller.scrollLeft;
-    });
+    // Carousel keyboard movement starts from the focused slide and reports its logical index.
+    const firstSlide = rtlPage.locator('#island-mount .mtrl-carousel__item[data-index="0"]');
+    await firstSlide.focus();
     await rtlPage.keyboard.press("ArrowRight");
-    await settle(rtlPage, { target: "#island-mount .mtrl-carousel" });
-    const afterCarouselScroll = await rtlPage.evaluate(() => {
-      const scroller = document.querySelector<HTMLElement>("#island-mount .mtrl-carousel__scroller")!;
-      return scroller.scrollLeft;
-    });
-    assert(afterCarouselScroll >= beforeCarouselScroll, "ArrowRight on island carousel does not move backward");
+    await rtlPage.waitForFunction(() =>
+      (window as unknown as { __carousel: CarouselComponent }).__carousel.getCurrentSlide() === 1);
+    assert.equal(await rtlPage.evaluate(() => (document.activeElement as HTMLElement)?.dataset.index), "1",
+      "ArrowRight moves focus to the second slide inside the island");
 
     // 5. Outside the island: Arabic RTL slider (min right, ArrowLeft increases) & Arabic RTL linear progress (bar right)
     //    + Hebrew RTL linear progress exception (bar left)!
@@ -424,66 +428,68 @@ test("LTR islands inside RTL match isolated LTR controls across slider, progress
       const w = window as unknown as {
         __api: GlobalApi;
         __rtlSlider?: SliderComponent;
-        __arLinear?: ProgressComponent;
-        __heLinear?: ProgressComponent;
       };
       w.__rtlSlider = w.__api.createSlider({ min: 0, max: 100, value: 20, step: 5, ariaLabel: "RTL" });
-      w.__arLinear = w.__api.createProgress({ variant: "linear", value: 40, max: 100 });
-      document.getElementById("rtl-outside")!.append(w.__rtlSlider.element, w.__arLinear.element);
+      const arLinear = w.__api.createProgress({ variant: "linear", value: 40, max: 100 });
+      document.getElementById("rtl-outside")!.append(w.__rtlSlider.element, arLinear.element);
 
-      w.__heLinear = w.__api.createProgress({ variant: "linear", value: 40, max: 100 });
-      document.getElementById("hebrew-outside")!.append(w.__heLinear.element);
+      const heLinear = w.__api.createProgress({ variant: "linear", value: 40, max: 100 });
+      document.getElementById("hebrew-outside")!.append(heLinear.element);
     });
     await settle(rtlPage, { target: "#rtl-outside" });
 
-    const outsideMetrics = await rtlPage.evaluate(async () => {
-      const nextFrame = () => new Promise((r) => requestAnimationFrame(r));
-      const paintedSides = (canvas: HTMLCanvasElement) => {
-        const { width, height } = canvas;
-        if (!width || !height) return null;
-        const pixels = canvas.getContext("2d")!.getImageData(0, Math.floor(height / 2), width, 1).data;
-        const runs: Array<{ mid: number; length: number }> = [];
-        let start = -1;
-        for (let x = 0; x <= width; x++) {
-          const active = pixels[4 * x] === 40 && pixels[4 * x + 1] === 69 && pixels[4 * x + 2] === 103 && pixels[4 * x + 3] === 255;
-          if (active && start < 0) start = x;
-          if (!active && start >= 0) {
-            runs.push({ mid: (start + x - 1) / 2, length: x - start });
-            start = -1;
-          }
-        }
-        const [bar, stop] = runs.sort((a, b) => b.length - a.length);
-        if (!bar || !stop) return null;
-        return { bar: bar.mid < width / 2 ? "left" : "right", stop: stop.mid < width / 2 ? "left" : "right" };
-      };
-      const w = window as unknown as {
-        __rtlSlider: SliderComponent;
-        __arLinear: ProgressComponent;
-        __heLinear: ProgressComponent;
-      };
-      let arSides = paintedSides(w.__arLinear.canvas);
-      let heSides = paintedSides(w.__heLinear.canvas);
-      for (let i = 0; i < 60 && (!arSides || !heSides); i++) {
-        await nextFrame();
-        if (!arSides) arSides = paintedSides(w.__arLinear.canvas);
-        if (!heSides) heSides = paintedSides(w.__heLinear.canvas);
-      }
-      const track = w.__rtlSlider.element.querySelector<HTMLElement>(".mtrl-slider__track")!.getBoundingClientRect();
-      const handle = w.__rtlSlider.element.querySelector<HTMLElement>(".mtrl-slider__handle")!.getBoundingClientRect();
-      return {
-        rtlHandleRatio: (handle.left + handle.width / 2 - track.left) / track.width,
-        arSides,
-        heSides,
-      };
+    const rtlHandleRatio = await rtlPage.evaluate(() => {
+      const { __rtlSlider: slider } = window as unknown as { __rtlSlider: SliderComponent };
+      const track = slider.element.querySelector(".mtrl-slider__track")!.getBoundingClientRect();
+      const handle = slider.element.querySelector(".mtrl-slider__handle")!.getBoundingClientRect();
+      return (handle.left + handle.width / 2 - track.left) / track.width;
     });
-    assert(outsideMetrics.rtlHandleRatio > 0.6, `outside RTL slider at 20% starts right (ratio=${outsideMetrics.rtlHandleRatio})`);
-    assert.deepEqual(outsideMetrics.arSides, { bar: "right", stop: "left" }, "outside Arabic RTL linear progress paints right-to-left");
-    assert.deepEqual(outsideMetrics.heSides, { bar: "left", stop: "right" }, "outside Hebrew RTL linear progress keeps LTR exception");
+    assert(rtlHandleRatio > 0.6, `outside RTL slider at 20% starts right (ratio=${rtlHandleRatio})`);
+    assert.deepEqual(await readLinearPaint(rtlPage, "#rtl-outside .mtrl-progress--linear"),
+      { bar: "right", stop: "left" }, "outside Arabic RTL linear progress paints right-to-left");
+    assert.deepEqual(await readLinearPaint(rtlPage, "#hebrew-outside .mtrl-progress--linear"),
+      { bar: "left", stop: "right" }, "outside Hebrew RTL linear progress keeps LTR exception");
 
     await rtlPage.locator("#rtl-outside .mtrl-slider__handle").first().focus();
     await rtlPage.keyboard.press("ArrowLeft");
     const rtlAfterArrowLeft = await rtlPage.evaluate(() => (window as unknown as { __rtlSlider: SliderComponent }).__rtlSlider.getValue());
     assert.equal(rtlAfterArrowLeft, 25, "ArrowLeft increases slider value outside island in RTL");
+
+    // Move an upgraded element from the nested RTL document subtree to an LTR shadow root.
+    await rtlPage.evaluate(() => {
+      const slider = document.createElement("m-slider");
+      slider.id = "cross-root-slider";
+      slider.setAttribute("value", "20");
+      slider.setAttribute("step", "5");
+      document.getElementById("nested-rtl")!.append(slider);
+    });
+    const sliderAcrossRoots = rtlPage.locator("#cross-root-slider");
+    const readHandleAcrossRoots = () => sliderAcrossRoots.evaluate((host) => {
+      const track = host.shadowRoot!.querySelector(".mtrl-slider__track")!.getBoundingClientRect();
+      const handle = host.shadowRoot!.querySelector(".mtrl-slider__handle")!.getBoundingClientRect();
+      return {
+        ratio: (handle.left + handle.width / 2 - track.left) / track.width,
+        value: (host as HTMLElement & { value: number }).value,
+        shadow: host.getRootNode() instanceof ShadowRoot,
+      };
+    });
+    await settle(rtlPage, { target: "#nested-rtl" });
+    const beforeRootMove = await readHandleAcrossRoots();
+    assert.equal(beforeRootMove.shadow, false);
+    assert(beforeRootMove.ratio > 0.6, "late-mounted element starts on the right in nested RTL");
+    await rtlPage.evaluate(() => {
+      const slider = document.getElementById("cross-root-slider")!;
+      const shadow = document.getElementById("shadow-island")!.attachShadow({ mode: "open" });
+      shadow.append(slider);
+    });
+    await settle(rtlPage, { target: "#shadow-island" });
+    const afterRootMove = await readHandleAcrossRoots();
+    assert.equal(afterRootMove.shadow, true);
+    assert(afterRootMove.ratio < 0.4, "moving to the LTR shadow root updates slider geometry");
+    assert.equal(afterRootMove.value, 20);
+    await sliderAcrossRoots.locator(".mtrl-slider__handle").first().focus();
+    await rtlPage.keyboard.press("ArrowRight");
+    assert.equal((await readHandleAcrossRoots()).value, 25, "ArrowRight increases the value after a cross-root move");
 
     // 6. Dynamic: late mount into nested RTL child, reparent into LTR island (with settle), toggle/remove dir preserving value & focus
     await rtlPage.evaluate(() => {
