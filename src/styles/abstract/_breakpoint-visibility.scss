@@ -1,19 +1,23 @@
 @use "base";
+@use "mixins" as m;
 @use "variables" as v;
 
-// Keep the upper bound exclusive without rounding it to a smaller decimal.
-@mixin -at-boundary($width, $direction, $pane) {
-  $condition: "(min-width: #{$width})";
-  @if $direction == down {
-    $condition: "not #{$condition}";
-  }
-
+@mixin -at-boundary($name, $direction, $pane) {
   @if $pane {
+    $width: v.breakpoint($name);
+    $condition: "(min-width: #{$width})";
+    @if $direction == down {
+      $condition: "not #{$condition}";
+    }
     @container #{base.$prefix}-scaffold-pane #{$condition} {
       @content;
     }
+  } @else if $direction == up {
+    @include m.breakpoint-up($name) {
+      @content;
+    }
   } @else {
-    @media #{$condition} {
+    @include m.breakpoint-down($name) {
       @content;
     }
   }
@@ -26,11 +30,9 @@
   }
 
   @each $name in $breakpoints {
-    $width: v.breakpoint($name);
-
     @each $direction in up, down {
       .#{$prefix}-hide-#{$name}-#{$direction} {
-        @include -at-boundary($width, $direction, $pane) {
+        @include -at-boundary($name, $direction, $pane) {
           display: none !important;
         }
       }
@@ -41,7 +43,7 @@
         .#{$prefix}-show-#{$name}-#{$direction} {
           display: none !important;
 
-          @include -at-boundary($width, $direction, $pane) {
+          @include -at-boundary($name, $direction, $pane) {
             display: block !important;
           }
         }
