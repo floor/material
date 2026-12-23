@@ -556,6 +556,7 @@ test("menu deferred", async ({ launch }) => {
         const lab = (window as unknown as { lab: Lab }).lab;
         lab.menu.destroy();
         const opener = document.getElementById("opener")!;
+        opener.style.margin = "120px 0 0 120px";
         const ctxEvents: string[] = [];
         const ctxMenu = lab.createDeferredMenu({
           opener,
