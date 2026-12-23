@@ -15,8 +15,15 @@ $spring-fast-spatial-points: (0.0, 0.102, 0.323, 0.57, 0.784, 0.942, 1.039, 1.08
 @function spring-linear($points, $clamp: false) {
   $text: '';
   @each $point in $points {
-    $value: if($clamp, math.min($point, 1), $point);
-    $text: if($text == '', '#{$value}', '#{$text}, #{$value}');
+    $value: $point;
+    @if $clamp {
+      $value: math.min($point, 1);
+    }
+    @if $text == '' {
+      $text: '#{$value}';
+    } @else {
+      $text: '#{$text}, #{$value}';
+    }
   }
   @return string.unquote('linear(#{$text})');
 }
