@@ -36,9 +36,11 @@ Older releases:
 ### Fixed
 
 - **Bottom sheet**: defer drag arming past 4 px movement so handle clicks animate cleanly and keep short partial sheets open (#2058)
+- **Dialog**: use `not (width >= 600px)` for compact rules in dialog, top app bar, and extended FAB so 600px stays medium (#2130)
 - **FAB menu**: The scrolling list reaches the window edge past the close button, so items scroll behind it. (#1935)
 - **Menu**: `setItems` (and `select.setOptions`) releases the old items' listeners on rebuild, so repeated rebuilds no longer leak them. (#2081)
 - **Components**: Ripple positions are checked once after parsing, not once per element, so pages with many ripples no longer slow down quadratically. (#2027)
+- **Select**: honour `menu: { dense: true }` on select menus by scoping the select item height and typography rule away from `.mtrl-menu--dense` (#2074)
 - **Select**: `setValue()`, `getOptions()`, `setOptions()`, and submenu selection now resolve and mark options inside nested submenus (#2072)
 - **Text field**: Character counters now expose an accessible label stating current and total allowable characters. (#2098)
 

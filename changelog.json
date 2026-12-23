@@ -10,6 +10,12 @@
     },
     {
       "type": "Fixed",
+      "component": "Dialog",
+      "summary": "use `not (width >= 600px)` for compact rules in dialog, top app bar, and extended FAB so 600px stays medium",
+      "pr": 2130
+    },
+    {
+      "type": "Fixed",
       "component": "FAB menu",
       "summary": "The scrolling list reaches the window edge past the close button, so items scroll behind it.",
       "pr": 1935
@@ -25,6 +31,12 @@
       "component": "Components",
       "summary": "Ripple positions are checked once after parsing, not once per element, so pages with many ripples no longer slow down quadratically.",
       "pr": 2027
+    },
+    {
+      "type": "Fixed",
+      "component": "Select",
+      "summary": "honour `menu: { dense: true }` on select menus by scoping the select item height and typography rule away from `.mtrl-menu--dense`",
+      "pr": 2074
     },
     {
       "type": "Fixed",
