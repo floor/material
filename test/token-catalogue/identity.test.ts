@@ -497,6 +497,69 @@ describe("catalogue identity gate", () => {
     }
   });
 
+  describe("packed LAYOUT.md", () => {
+    const files = ["dist", "NOTICE", "src/styles"];
+    const listed = ["dist", "LAYOUT.md", "NOTICE", "src/styles"];
+    const guide = "# Layout\n\n## Rulers\n";
+    const before = { ...defaults, "package.json": manifest({ files }) };
+    const published = { ...defaults, "package.json": manifest({ files: listed }), "LAYOUT.md": guide };
+
+    const compare = (base: Record<string, string>, branch: Record<string, string>, release = false) => {
+      const root = mkdtempSync(join(tmpdir(), "mtrl-identity-"));
+      try {
+        return runGate(pack(root, "branch", branch), pack(root, "base", base), { release });
+      } finally {
+        rmSync(root, { recursive: true, force: true });
+      }
+    };
+
+    test("the guide may first ship with its single files entry", () => {
+      expect(compare(before, published).code).toBe(0);
+    });
+
+    test("a whole line may be inserted between existing lines", () => {
+      expect(compare(published, { ...published, "LAYOUT.md": "# Layout\n\n## Panes\n## Rulers\n" }).code).toBe(0);
+    });
+
+    test("existing lines cannot be rewritten or removed, even on a release", () => {
+      for (const text of ["# Layout\n\n## Rules\n", "# Layout\n"]) {
+        const gate = compare(published, { ...published, "LAYOUT.md": text }, true);
+        expect(gate.code).toBe(1);
+        expect(gate.out).toContain("changed member LAYOUT.md");
+      }
+    });
+
+    test("the published guide cannot disappear", () => {
+      const gate = compare(published, before);
+      expect(gate.code).toBe(1);
+      expect(gate.out).toContain("removed member LAYOUT.md");
+    });
+
+    test("another new document is still refused alongside the guide", () => {
+      const gate = compare(before, { ...published, "docs/LAYOUT.md": guide });
+      expect(gate.code).toBe(1);
+      expect(gate.out).toContain("added member docs/LAYOUT.md outside the allowlist");
+    });
+
+    test("the files exception requires the new member", () => {
+      const gate = compare(before, { ...before, "package.json": published["package.json"] });
+      expect(gate.code).toBe(1);
+      expect(gate.out).toContain("package.json field files changed");
+    });
+
+    for (const [name, entries] of [
+      ["duplicate", [...listed, "LAYOUT.md"]],
+      ["extra", [...listed, "OTHER.md"]],
+      ["reordered", ["NOTICE", "LAYOUT.md", "dist", "src/styles"]],
+    ] as const) {
+      test(`the files exception rejects ${name} entries`, () => {
+        const gate = compare(before, { ...published, "package.json": manifest({ files: entries }) });
+        expect(gate.code).toBe(1);
+        expect(gate.out).toContain("package.json field files changed");
+      });
+    }
+  });
+
   test("README.md may change by whole-line additions only", () => {
     const root = mkdtempSync(join(tmpdir(), "mtrl-identity-"));
     try {
