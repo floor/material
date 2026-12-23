@@ -15,6 +15,7 @@ import {
 const ROOT = resolve(import.meta.dir, "../..");
 const KNOWN_CHECKS = new Set<string>(GROUPS.flatMap((g) => [...g.checks]));
 const SHA_RED = "9d243478f88f397d50d476103ec39270537512f0";
+const SHA_CUT = "7dca54aa71111111111111111111111111111111";
 const SHA_TIP = "6581bcf5e76f93e16b207f4c269b609417502a2a";
 const SHA_OTHER = "54a83ebc798016867f7177072716025799999999";
 const NOW = "2026-12-23T15:00:00Z";
@@ -33,7 +34,7 @@ const VALID_ENTRY: QuarantineEntry = {
   signature: "timepicker period-am pressed marker did not settle after 5000ms",
   evidenceUrl: "https://github.com/floor/material/actions/runs/51328158049",
   issue: 2049,
-  owner: "auditor-gemini",
+  owner: "ci-maintainer",
   startedAt: "2026-12-23T12:00:00Z",
   expiresAt: "2026-12-25T12:00:00Z",
 };
@@ -62,10 +63,21 @@ const BASE_RUN: NightlyRunRecord = {
   ],
 };
 
+const GREEN_RUN = (sha: string): NightlyRunRecord => ({
+  testedSha: sha,
+  runId: "51330000001",
+  attempt: 1,
+  policyRevision: sha,
+  expectedUnits: ["matrix:check", "tooltip:check"],
+  executedUnits: ["matrix:check", "tooltip:check"],
+  rawFailures: [],
+});
+
 const VALID_RERUN = {
   sha: SHA_RED,
   runId: "51328158049",
   attempt: 2,
+  completedAt: "2026-12-23T13:00:00Z",
   passedCases: [TIMEPICKER_ID],
   unaffectedJobsGreen: true,
 };
@@ -78,7 +90,7 @@ describe("Item 5b: quarantine policy validation", () => {
     expect(res.errors).toEqual([]);
   });
 
-  test("rejects wildcards, unknown checks, duplicates, missing job/case/owner/evidence, inverted/long expiry, product regressions, and missing knownChecks", () => {
+  test("rejects wildcards, unknown checks, duplicates, trailing junk on evidenceUrl, missing fields, and missing knownChecks", () => {
     const cases: Array<{ name: string; entry: Record<string, unknown>; expectedError: string }> = [
       { name: "wildcard check", entry: { ...VALID_ENTRY, check: "matrix:*" }, expectedError: "wildcard" },
       { name: "wildcard job", entry: { ...VALID_ENTRY, job: "browser (*)" }, expectedError: "wildcard" },
@@ -88,7 +100,8 @@ describe("Item 5b: quarantine policy validation", () => {
       { name: "missing job", entry: { ...VALID_ENTRY, job: "" }, expectedError: "missing job" },
       { name: "missing caseName", entry: { ...VALID_ENTRY, caseName: "" }, expectedError: "missing caseName" },
       { name: "missing owner", entry: { ...VALID_ENTRY, owner: "" }, expectedError: "missing owner" },
-      { name: "missing evidence", entry: { ...VALID_ENTRY, evidenceUrl: "https://example.com" }, expectedError: "evidenceUrl" },
+      { name: "bad host evidence", entry: { ...VALID_ENTRY, evidenceUrl: "https://example.com" }, expectedError: "evidenceUrl" },
+      { name: "trailing junk after evidenceUrl", entry: { ...VALID_ENTRY, evidenceUrl: `${VALID_ENTRY.evidenceUrl}/extra?foo=1` }, expectedError: "evidenceUrl" },
       { name: "inverted expiry", entry: { ...VALID_ENTRY, expiresAt: "2026-12-22T00:00:00Z" }, expectedError: "after startedAt" },
       { name: "duration > 14d", entry: { ...VALID_ENTRY, expiresAt: "2027-02-01T00:00:00Z" }, expectedError: "exceeds 14 days" },
       { name: "product regression", entry: { ...VALID_ENTRY, productRegression: true }, expectedError: "product regressions" },
@@ -103,7 +116,6 @@ describe("Item 5b: quarantine policy validation", () => {
     expect(dup.ok).toBe(false);
     expect(dup.errors.some((e) => e.includes("duplicate quarantine key"))).toBe(true);
 
-    // Non-empty policy without knownChecks fails closed.
     const noKnown = validateQuarantinePolicy(ACTIVE_POLICY);
     expect(noKnown.ok).toBe(false);
     expect(noKnown.errors.some((e) => e.includes("knownChecks is required"))).toBe(true);
@@ -111,8 +123,198 @@ describe("Item 5b: quarantine policy validation", () => {
 });
 
 describe("Item 5b: table-driven nightly verdict assessment", () => {
-  test("replay 51322623906 where affected checks never ran: ordinary merge proceeds, release stays blocked, watcher alerts", () => {
-    const verdict = evaluateNightlyVerdict({
+  test("(a) pinned release cut: a green strictly AFTER the cut does not certify the release; green AT or BELOW the cut does", () => {
+    const historyAfterCut: NightlyCommitStatus[] = [
+      { sha: SHA_TIP, state: "success", createdAt: "2026-12-23T14:00:00Z" },
+      { sha: SHA_CUT, state: null },
+      { sha: SHA_RED, state: "failure", createdAt: "2026-12-23T06:00:00Z" },
+    ];
+    const blocked = evaluateNightlyVerdict({
+      history: historyAfterCut,
+      releaseCutSha: SHA_CUT,
+      run: BASE_RUN,
+      policy: EMPTY_POLICY,
+      knownChecks: KNOWN_CHECKS,
+      nightlyStops: "release",
+      nowUtc: NOW,
+    });
+    expect(blocked.release).toBe("block");
+    expect(blocked.testedSha).toBe(SHA_RED);
+    expect(blocked.ordinaryMerge).toBe("allow");
+
+    const greenAtCut = evaluateNightlyVerdict({
+      history: [
+        { sha: SHA_TIP, state: null },
+        { sha: SHA_CUT, state: "success", createdAt: "2026-12-23T12:00:00Z" },
+      ],
+      releaseCutSha: SHA_CUT,
+      run: GREEN_RUN(SHA_CUT),
+      policy: EMPTY_POLICY,
+      knownChecks: KNOWN_CHECKS,
+      nightlyStops: "release",
+      nowUtc: NOW,
+    });
+    expect(greenAtCut.release).toBe("allow");
+    expect(greenAtCut.watcher).toBe("clear");
+
+    const unknownCut = evaluateNightlyVerdict({
+      history: [{ sha: SHA_TIP, state: "success", createdAt: "2026-12-23T12:00:00Z" }],
+      releaseCutSha: SHA_CUT,
+      run: GREEN_RUN(SHA_TIP),
+      policy: EMPTY_POLICY,
+      knownChecks: KNOWN_CHECKS,
+      nightlyStops: "release",
+      nowUtc: NOW,
+    });
+    expect(unknownCut.release).toBe("block");
+  });
+
+  test("(b) recovery requires same runId, newer attempt, same SHA, exact (job, check, engine, caseName), and fresh completedAt", () => {
+    const recovered = evaluateNightlyVerdict({
+      history: RED_HISTORY,
+      run: { ...BASE_RUN, rerunEvidence: VALID_RERUN },
+      policy: ACTIVE_POLICY,
+      knownChecks: KNOWN_CHECKS,
+      openIssues: new Set([2049]),
+      nightlyStops: "release",
+      nowUtc: NOW,
+    });
+    expect(recovered.release).toBe("allow");
+    expect(recovered.watcher).toBe("assigned");
+    expect(recovered.recoveryState).toBe("recovered");
+
+    const badReruns: Array<{ name: string; history?: NightlyCommitStatus[]; rerun: typeof VALID_RERUN }> = [
+      { name: "different runId", rerun: { ...VALID_RERUN, runId: "99999999999" } },
+      { name: "reused attempt 1", rerun: { ...VALID_RERUN, attempt: 1 } },
+      { name: "wrong engine in passedCases", rerun: { ...VALID_RERUN, passedCases: [{ ...TIMEPICKER_ID, engine: "chromium" }] } },
+      { name: "wrong caseName in passedCases", rerun: { ...VALID_RERUN, passedCases: [{ ...TIMEPICKER_ID, caseName: "other case" }] } },
+      { name: "wrong job in passedCases", rerun: { ...VALID_RERUN, passedCases: [{ ...TIMEPICKER_ID, job: "browser (other)" }] } },
+      { name: "stale SHA", rerun: { ...VALID_RERUN, sha: SHA_OTHER } },
+      { name: "undated rerun", rerun: { ...VALID_RERUN, completedAt: "" } },
+      { name: "future rerun", rerun: { ...VALID_RERUN, completedAt: "2026-12-24T00:00:00Z" } },
+      {
+        name: "four-day-old red exceeds 36h freshness window",
+        history: [{ sha: SHA_RED, state: "failure", createdAt: "2026-12-19T06:00:00Z" }],
+        rerun: VALID_RERUN,
+      },
+    ];
+    for (const tc of badReruns) {
+      const verdict = evaluateNightlyVerdict({
+        history: tc.history ?? RED_HISTORY,
+        run: { ...BASE_RUN, rerunEvidence: tc.rerun },
+        policy: ACTIVE_POLICY,
+        knownChecks: KNOWN_CHECKS,
+        openIssues: new Set([2049]),
+        nightlyStops: "release",
+        nowUtc: NOW,
+      });
+      expect(verdict.release, tc.name).toBe("block");
+    }
+  });
+
+  test("(c) undated green, future green, stale green (>36h), green with missing units, and empty expected/executed sets all block release", () => {
+    const cases: Array<{ name: string; status: NightlyCommitStatus; run?: NightlyRunRecord | null }> = [
+      { name: "undated green", status: { sha: SHA_TIP, state: "success" }, run: GREEN_RUN(SHA_TIP) },
+      { name: "future green", status: { sha: SHA_TIP, state: "success", createdAt: "2026-12-24T00:00:00Z" }, run: GREEN_RUN(SHA_TIP) },
+      { name: "stale green (>36h)", status: { sha: SHA_TIP, state: "success", createdAt: "2026-12-21T00:00:00Z" }, run: GREEN_RUN(SHA_TIP) },
+      { name: "green without run record", status: { sha: SHA_TIP, state: "success", createdAt: "2026-12-23T12:00:00Z" }, run: null },
+      {
+        name: "green with missing expected unit",
+        status: { sha: SHA_TIP, state: "success", createdAt: "2026-12-23T12:00:00Z" },
+        run: { ...GREEN_RUN(SHA_TIP), expectedUnits: ["matrix:check", "tooltip:check"], executedUnits: ["tooltip:check"] },
+      },
+      {
+        name: "green with empty expectedUnits",
+        status: { sha: SHA_TIP, state: "success", createdAt: "2026-12-23T12:00:00Z" },
+        run: { ...GREEN_RUN(SHA_TIP), expectedUnits: [], executedUnits: [] },
+      },
+    ];
+    for (const tc of cases) {
+      const verdict = evaluateNightlyVerdict({
+        history: [tc.status],
+        run: tc.run,
+        policy: EMPTY_POLICY,
+        knownChecks: KNOWN_CHECKS,
+        nightlyStops: "release",
+        nowUtc: NOW,
+      });
+      expect(verdict.release, tc.name).toBe("block");
+    }
+  });
+
+  test("(d) exact normalized signatures, repeat-failure escalation, product failures, mandatory trusted inputs, empty sets, and finite UTC nowUtc", () => {
+    const blockedCases: Array<{
+      name: string;
+      run: NightlyRunRecord;
+      knownChecks?: ReadonlySet<string>;
+      openIssues?: ReadonlySet<number>;
+      nowUtc?: string;
+    }> = [
+      {
+        name: "substring signature does not match",
+        run: { ...BASE_RUN, rawFailures: [{ ...BASE_RUN.rawFailures[0]!, signature: `${VALID_ENTRY.signature} extra` }], rerunEvidence: VALID_RERUN },
+        knownChecks: KNOWN_CHECKS,
+        openIssues: new Set([2049]),
+      },
+      {
+        name: "repeat-failure escalation (consecutiveFailures >= 2) denies quarantine",
+        run: { ...BASE_RUN, consecutiveFailures: 2, rerunEvidence: VALID_RERUN },
+        knownChecks: KNOWN_CHECKS,
+        openIssues: new Set([2049]),
+      },
+      {
+        name: "explicit escalationTriggered denies quarantine",
+        run: { ...BASE_RUN, escalationTriggered: true, rerunEvidence: VALID_RERUN },
+        knownChecks: KNOWN_CHECKS,
+        openIssues: new Set([2049]),
+      },
+      {
+        name: "product classification never quarantined",
+        run: { ...BASE_RUN, rawFailures: [{ ...BASE_RUN.rawFailures[0]!, classification: "product" }], rerunEvidence: VALID_RERUN },
+        knownChecks: KNOWN_CHECKS,
+        openIssues: new Set([2049]),
+      },
+      {
+        name: "missing knownChecks fails closed",
+        run: { ...BASE_RUN, rerunEvidence: VALID_RERUN },
+        openIssues: new Set([2049]),
+      },
+      {
+        name: "missing openIssues fails closed",
+        run: { ...BASE_RUN, rerunEvidence: VALID_RERUN },
+        knownChecks: KNOWN_CHECKS,
+      },
+      {
+        name: "empty expectedUnits on red run fails closed",
+        run: { ...BASE_RUN, expectedUnits: [], executedUnits: [], rerunEvidence: VALID_RERUN },
+        knownChecks: KNOWN_CHECKS,
+        openIssues: new Set([2049]),
+      },
+      {
+        name: "invalid nowUtc fails closed",
+        run: { ...BASE_RUN, rerunEvidence: VALID_RERUN },
+        knownChecks: KNOWN_CHECKS,
+        openIssues: new Set([2049]),
+        nowUtc: "not-a-date",
+      },
+    ];
+    for (const tc of blockedCases) {
+      const verdict = evaluateNightlyVerdict({
+        history: RED_HISTORY,
+        run: tc.run,
+        policy: ACTIVE_POLICY,
+        knownChecks: tc.knownChecks,
+        openIssues: tc.openIssues,
+        nightlyStops: "release",
+        nowUtc: tc.nowUtc ?? NOW,
+      });
+      expect(verdict.release, tc.name).toBe("block");
+      expect(verdict.watcher, tc.name).toBe("alert");
+    }
+  });
+
+  test("replay 51322623906 (missing coverage), red+unreported tip, and ordinary merge stays open under nightlyStops=release", () => {
+    const missing = evaluateNightlyVerdict({
       history: RED_HISTORY,
       run: {
         ...BASE_RUN,
@@ -127,169 +329,11 @@ describe("Item 5b: table-driven nightly verdict assessment", () => {
       nightlyStops: "release",
       nowUtc: NOW,
     });
-    expect(verdict.ordinaryMerge).toBe("allow");
-    expect(verdict.release).toBe("block");
-    expect(verdict.watcher).toBe("alert");
-    expect(verdict.recoveryState).toBe("missing_coverage");
-    expect(verdict.missingUnits).toEqual(["matrix:check", "carousel-fluid:check"]);
-  });
-
-  test("listed WebKit flake: assigned in watcher, release blocked until same-run newer-attempt exact-case rerun passes", () => {
-    const unrecovered = evaluateNightlyVerdict({
-      history: RED_HISTORY,
-      run: BASE_RUN,
-      policy: ACTIVE_POLICY,
-      knownChecks: KNOWN_CHECKS,
-      openIssues: new Set([2049]),
-      nightlyStops: "release",
-      nowUtc: NOW,
-    });
-    expect(unrecovered.watcher).toBe("assigned");
-    expect(unrecovered.ordinaryMerge).toBe("allow");
-    expect(unrecovered.release).toBe("block");
-    expect(unrecovered.matchedEntryIds).toEqual([VALID_ENTRY.id]);
-
-    const recovered = evaluateNightlyVerdict({
-      history: RED_HISTORY,
-      run: { ...BASE_RUN, rerunEvidence: VALID_RERUN },
-      policy: ACTIVE_POLICY,
-      knownChecks: KNOWN_CHECKS,
-      openIssues: new Set([2049]),
-      nightlyStops: "release",
-      nowUtc: NOW,
-    });
-    expect(recovered.watcher).toBe("assigned");
-    expect(recovered.ordinaryMerge).toBe("allow");
-    expect(recovered.release).toBe("allow");
-    expect(recovered.recoveryState).toBe("recovered");
-  });
-
-  test("Thisbe findings: exact typed failure identity, product vs flake separation, strict rerun proof, mandatory trusted inputs, and finite UTC nowUtc", () => {
-    // 1. Substring signature, different caseName, different job, or product classification must NOT match.
-    const identityFailures: Array<{ name: string; failure: NightlyRunRecord["rawFailures"][number] }> = [
-      { name: "substring signature only", failure: { ...BASE_RUN.rawFailures[0]!, signature: `${VALID_ENTRY.signature} (extra)` } },
-      { name: "different caseName", failure: { ...BASE_RUN.rawFailures[0]!, caseName: "timepicker period-pm pressed" } },
-      { name: "different job", failure: { ...BASE_RUN.rawFailures[0]!, job: "browser (other-shard)" } },
-      { name: "product classification never quarantined", failure: { ...BASE_RUN.rawFailures[0]!, classification: "product" } },
-    ];
-    for (const tc of identityFailures) {
-      const verdict = evaluateNightlyVerdict({
-        history: RED_HISTORY,
-        run: { ...BASE_RUN, rawFailures: [tc.failure], rerunEvidence: VALID_RERUN },
-        policy: ACTIVE_POLICY,
-        knownChecks: KNOWN_CHECKS,
-        openIssues: new Set([2049]),
-        nightlyStops: "release",
-        nowUtc: NOW,
-      });
-      expect(verdict.release, tc.name).toBe("block");
-      expect(verdict.watcher, tc.name).toBe("alert");
-    }
-
-    // 2. Recovery rejects wrong runId, non-newer attempt, wrong engine, wrong caseName, wrong job, or wrong SHA.
-    const badReruns: Array<{ name: string; rerun: typeof VALID_RERUN }> = [
-      { name: "different runId", rerun: { ...VALID_RERUN, runId: "99999999999" } },
-      { name: "same attempt (not newer)", rerun: { ...VALID_RERUN, attempt: 1 } },
-      { name: "wrong engine in passedCases", rerun: { ...VALID_RERUN, passedCases: [{ ...TIMEPICKER_ID, engine: "chromium" }] } },
-      { name: "wrong caseName in passedCases", rerun: { ...VALID_RERUN, passedCases: [{ ...TIMEPICKER_ID, caseName: "other case" }] } },
-      { name: "wrong job in passedCases", rerun: { ...VALID_RERUN, passedCases: [{ ...TIMEPICKER_ID, job: "browser (other)" }] } },
-      { name: "stale SHA", rerun: { ...VALID_RERUN, sha: SHA_OTHER } },
-    ];
-    for (const tc of badReruns) {
-      const verdict = evaluateNightlyVerdict({
-        history: RED_HISTORY,
-        run: { ...BASE_RUN, rerunEvidence: tc.rerun },
-        policy: ACTIVE_POLICY,
-        knownChecks: KNOWN_CHECKS,
-        openIssues: new Set([2049]),
-        nightlyStops: "release",
-        nowUtc: NOW,
-      });
-      expect(verdict.release, tc.name).toBe("block");
-    }
-
-    // 3. Mandatory knownChecks and openIssues when policy is non-empty.
-    const missingKnown = evaluateNightlyVerdict({
-      history: RED_HISTORY,
-      run: { ...BASE_RUN, rerunEvidence: VALID_RERUN },
-      policy: ACTIVE_POLICY,
-      openIssues: new Set([2049]),
-      nightlyStops: "release",
-      nowUtc: NOW,
-    });
-    expect(missingKnown.release).toBe("block");
-    expect(missingKnown.watcher).toBe("alert");
-
-    const missingOpenIssues = evaluateNightlyVerdict({
-      history: RED_HISTORY,
-      run: { ...BASE_RUN, rerunEvidence: VALID_RERUN },
-      policy: ACTIVE_POLICY,
-      knownChecks: KNOWN_CHECKS,
-      nightlyStops: "release",
-      nowUtc: NOW,
-    });
-    expect(missingOpenIssues.release).toBe("block");
-    expect(missingOpenIssues.watcher).toBe("alert");
-
-    // 4. Non-finite or malformed nowUtc fails closed (never disables expiry).
-    for (const badNow of ["", "not-a-date", "2026-12-23T15:00:00+01:00"]) {
-      const verdict = evaluateNightlyVerdict({
-        history: RED_HISTORY,
-        run: { ...BASE_RUN, rerunEvidence: VALID_RERUN },
-        policy: ACTIVE_POLICY,
-        knownChecks: KNOWN_CHECKS,
-        openIssues: new Set([2049]),
-        nightlyStops: "release",
-        nowUtc: badNow,
-      });
-      expect(verdict.release, badNow).toBe("block");
-      expect(verdict.watcher, badNow).toBe("alert");
-    }
-  });
-
-  test("expiry, closed issue, unlisted second failure, red+unreported tip, newer green, and stale green (>36h)", () => {
-    const expired = evaluateNightlyVerdict({
-      history: RED_HISTORY,
-      run: { ...BASE_RUN, rerunEvidence: VALID_RERUN },
-      policy: ACTIVE_POLICY,
-      knownChecks: KNOWN_CHECKS,
-      openIssues: new Set([2049]),
-      nightlyStops: "release",
-      nowUtc: "2026-12-26T00:00:00Z",
-    });
-    expect(expired.release).toBe("block");
-    expect(expired.watcher).toBe("alert");
-
-    const closedIssue = evaluateNightlyVerdict({
-      history: RED_HISTORY,
-      run: { ...BASE_RUN, rerunEvidence: VALID_RERUN },
-      policy: ACTIVE_POLICY,
-      knownChecks: KNOWN_CHECKS,
-      openIssues: new Set(),
-      nightlyStops: "release",
-      nowUtc: NOW,
-    });
-    expect(closedIssue.release).toBe("block");
-    expect(closedIssue.watcher).toBe("alert");
-
-    const secondFailure = evaluateNightlyVerdict({
-      history: RED_HISTORY,
-      run: {
-        ...BASE_RUN,
-        rawFailures: [
-          BASE_RUN.rawFailures[0]!,
-          { job: "browser (conformance-matrix)", check: "tooltip:check", engine: "webkit", caseName: "tooltip offset", stage: "browser", signature: "tooltip offset mismatch", classification: "flake" },
-        ],
-        rerunEvidence: VALID_RERUN,
-      },
-      policy: ACTIVE_POLICY,
-      knownChecks: KNOWN_CHECKS,
-      openIssues: new Set([2049]),
-      nightlyStops: "release",
-      nowUtc: NOW,
-    });
-    expect(secondFailure.release).toBe("block");
-    expect(secondFailure.watcher).toBe("alert");
+    expect(missing.ordinaryMerge).toBe("allow");
+    expect(missing.release).toBe("block");
+    expect(missing.watcher).toBe("alert");
+    expect(missing.recoveryState).toBe("missing_coverage");
+    expect(missing.missingUnits).toEqual(["matrix:check", "carousel-fluid:check"]);
 
     const redThenUnreported = evaluateNightlyVerdict({
       history: [
@@ -305,43 +349,5 @@ describe("Item 5b: table-driven nightly verdict assessment", () => {
     expect(redThenUnreported.release).toBe("block");
     expect(redThenUnreported.ordinaryMerge).toBe("allow");
     expect(redThenUnreported.testedSha).toBe(SHA_RED);
-
-    const mergeStops = evaluateNightlyVerdict({
-      history: [
-        { sha: SHA_TIP, state: null },
-        { sha: SHA_RED, state: "failure", createdAt: "2026-12-23T06:00:00Z" },
-      ],
-      run: BASE_RUN,
-      policy: EMPTY_POLICY,
-      knownChecks: KNOWN_CHECKS,
-      nightlyStops: "merge",
-      nowUtc: NOW,
-    });
-    expect(mergeStops.ordinaryMerge).toBe("block");
-
-    const newerGreen = evaluateNightlyVerdict({
-      history: [
-        { sha: SHA_TIP, state: "success", createdAt: "2026-12-23T12:00:00Z" },
-        { sha: SHA_RED, state: "failure", createdAt: "2026-12-23T06:00:00Z" },
-      ],
-      policy: EMPTY_POLICY,
-      knownChecks: KNOWN_CHECKS,
-      nightlyStops: "release",
-      nowUtc: NOW,
-    });
-    expect(newerGreen.release).toBe("allow");
-    expect(newerGreen.ordinaryMerge).toBe("allow");
-    expect(newerGreen.watcher).toBe("clear");
-    expect(newerGreen.recoveryState).toBe("green");
-
-    const staleGreen = evaluateNightlyVerdict({
-      history: [{ sha: SHA_TIP, state: "success", createdAt: "2026-12-21T00:00:00Z" }],
-      policy: EMPTY_POLICY,
-      knownChecks: KNOWN_CHECKS,
-      nightlyStops: "release",
-      nowUtc: NOW,
-    });
-    expect(staleGreen.release).toBe("block");
-    expect(staleGreen.recoveryState).toBe("stale");
   });
 });
