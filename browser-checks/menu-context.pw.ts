@@ -6,16 +6,17 @@ import type { DeferredMenuComponent } from "../src/components/menu/deferred";
 import type { MenuElement } from "../src/elements/menu";
 import { engines, test, type Page } from "./fixtures";
 
-type Lab = Window & { menu: MenuComponent; deferred: DeferredMenuComponent; clicks: number; selections: number; openings: number; ready: boolean };
+type Lab = Window & { mountRow(mode?: string): void; rowMenu: MenuComponent; rowOutcomes: string[]; menu: MenuComponent; deferred: DeferredMenuComponent; clicks: number; selections: number; openings: number; ready: boolean };
 engines("chromium", "firefox", "webkit");
 test.describe.configure({ timeout: 25_000 });
 let server: ReturnType<typeof Bun.serve>;
 
 const html = `<!doctype html><link rel="stylesheet" href="/styles.css">
 <style>body{margin:0}button{position:absolute}#anchor{left:100px;top:100px;width:160px;height:80px}
-#lazy{left:320px;top:120px}#elementAnchor{left:100px;top:260px}#outside{left:470px;top:320px}#manual{left:325px;top:280px}</style>
+#lazy{left:320px;top:120px}#elementAnchor{left:100px;top:260px}#outside{left:470px;top:320px}#manual{left:325px;top:280px}#rowAction{left:100px;top:380px;width:160px;height:40px}</style>
 <button id="anchor">Actions</button><button id="lazy">Lazy</button><button id="elementAnchor">Element</button>
 <button id="outside">Outside</button><button id="manual">Manual</button>
+<div id="rows"><div id="row" role="listitem" data-id="original"><button id="rowAction" class="mtrl-list__action">Row action</button></div></div>
 <m-menu id="element" anchor="elementAnchor" context-menu><m-menu-item>First</m-menu-item></m-menu>
 <script type="module" src="/entry.js"></script>`;
 
@@ -32,6 +33,7 @@ test.beforeAll(async () => {
       import { createDeferredMenu } from "./src/components/menu/deferred";
       import { defineMenu } from "./src/elements/menu";
       import { registerStyles } from "./src/elements/styles";
+      import { registerHold } from "./src/core/dom/hold";
       import { createTooltip } from "./src/components/tooltip";
       registerStyles({ menu: ${JSON.stringify(shadow)} });
       defineMenu();
@@ -45,6 +47,25 @@ test.beforeAll(async () => {
       opener.addEventListener("click", () => window.clicks++);
       menu.on("open", () => window.openings++);
       menu.on("select", () => window.selections++);
+      window.mountRow = mode => {
+        const rows = document.getElementById("rows");
+        const row = document.getElementById("row");
+        const action = document.getElementById("rowAction");
+        const outcomes = window.rowOutcomes = [];
+        const register = (root, kind, target) => registerHold(root, { kind, resolve: () => ({
+          target, valid: () => true, commit: () => outcomes.push(kind), cancel() {},
+        }) });
+        if (mode === "delegated-tooltip") register(rows, "tooltip", row);
+        if (mode === "outer-selection") register(rows, "selection", rows);
+        if (mode === "primary-tooltip") {
+          register(rows, "selection", row);
+          register(action, "tooltip", action);
+        }
+        const rowMenu = window.rowMenu = createMenu({ opener: row, contextMenu: true, offset: 0, items });
+        rowMenu.on("open", () => outcomes.push("menu"));
+        action.addEventListener("click", () => outcomes.push("click"));
+      };
+
     ` }));
   } }] });
   assert(bundle.success, String(bundle.logs));
@@ -153,9 +174,79 @@ test("deferred and custom element menus retain point anchoring", async ({ page }
   near(await shadowMenu.evaluate(node => parseFloat((node as HTMLElement).style.left)), 115);
 });
 
+const pauseClock = async (page: Page) => {
+  const start = new Date("2026-12-23T00:00:00Z");
+  await page.clock.install({ time: start });
+  await page.clock.pauseAt(new Date(start.getTime() + 1000));
+};
+
+for (const activation of ["right-click", "openAt"]) {
+  test(`Escape returns from ${activation} to the row action`, async ({ page }) => {
+    await visit(page);
+    await page.evaluate(() => (window as Lab).mountRow());
+    const action = page.locator("#rowAction");
+    await action.focus();
+    if (activation === "right-click") await action.click({ button: "right" });
+    else await page.evaluate(() => (window as Lab).rowMenu.openAt(150, 400));
+    await page.waitForFunction(() => document.activeElement?.closest(".mtrl-menu"));
+    await page.keyboard.press("Escape");
+    assert.equal(await page.evaluate(() => document.activeElement?.id), "rowAction");
+  });
+}
+
 test.describe("native touch input", () => {
   engines("chromium");
   test.use({ contextOptions: { hasTouch: true } });
+
+  for (const [mode, winner] of [
+    ["delegated-tooltip", "menu"],
+    ["outer-selection", "menu"],
+    ["primary-tooltip", "selection"],
+  ]) {
+    for (const inputType of ["native", "synthetic"]) {
+      test(`${inputType} touch arbitrates ${mode}`, async ({ page }) => {
+        await pauseClock(page);
+        await visit(page);
+        await page.evaluate(mode => (window as Lab).mountRow(mode), mode);
+        const action = page.locator("#rowAction");
+        await action.focus();
+        const cdp = await page.context().newCDPSession(page);
+        const touch = { pointerType: "touch", pointerId: 7, isPrimary: true, button: 0, clientX: 150, clientY: 400, bubbles: true, composed: true, cancelable: true };
+        if (inputType === "native") await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: 150, y: 400 }] });
+        else await action.dispatchEvent("pointerdown", touch);
+        await page.clock.runFor(499);
+        assert.deepEqual(await page.evaluate(() => (window as Lab).rowOutcomes), []);
+        await page.clock.runFor(200);
+        if (inputType === "native") await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+        else {
+          await action.dispatchEvent("pointerup", touch);
+          await action.dispatchEvent("click", { ...touch, detail: 1 });
+        }
+        assert.deepEqual(await page.evaluate(() => (window as Lab).rowOutcomes), [winner]);
+        if (winner === "menu") {
+          await page.keyboard.press("Escape");
+          assert.equal(await page.evaluate(() => document.activeElement?.id), "rowAction");
+        }
+      });
+    }
+  }
+
+  for (const change of ["row identity", "disabled action"]) {
+    test(`a pressed row cancels when its ${change} changes`, async ({ page }) => {
+      await pauseClock(page);
+      await visit(page);
+      await page.evaluate(() => (window as Lab).mountRow());
+      const cdp = await page.context().newCDPSession(page);
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: 150, y: 400 }] });
+      await page.evaluate(change => {
+        if (change === "row identity") document.getElementById("row")!.dataset.id = "replacement";
+        else document.querySelector<HTMLButtonElement>("#rowAction")!.disabled = true;
+      }, change);
+      await page.clock.runFor(500);
+      assert.deepEqual(await page.evaluate(() => (window as Lab).rowOutcomes), []);
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    });
+  }
 
   test("a held touch opens the menu and the next tap still activates the opener", async ({ page }) => {
     const start = new Date("2026-12-23T00:00:00Z");

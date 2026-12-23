@@ -14,6 +14,7 @@ import {
 import { menuOpened, menuClosed } from "./registry";
 import { eventWithin, focusWithin } from "./layer";
 import { createRipple } from "../../../core/compose/features/ripple";
+import { holdContains } from "../../../core/dom/hold";
 import { deepActiveElement } from "../../../core/dom/focus";
 import { createSubmenuLoader, hasNestedItems, MenuSubmenuApi } from "./loader";
 import { eventsFrom, onTopLayerClose, showInTopLayer, type EventsFrom } from "../../../core/dom/layer";
@@ -604,8 +605,15 @@ const withController =
     menuOpened(registryEntry, event);
 
     const focusOrigin = !listbox && (interactionType === "keyboard" || point) ? deepActiveElement() : undefined;
-    const active = focusOrigin as HTMLElement | null | undefined;
-    pointFocus = point && interactionType === "keyboard" && active?.focus ? active : undefined;
+    pointFocus = undefined;
+    if (point) {
+      const opener = getOpenerElement();
+      const active = focusOrigin as HTMLElement | null | undefined;
+      const target = (event?.composedPath()[0] ?? event?.target) as Element | undefined;
+      const control = target?.closest?.("button,a[href],input,select,textarea,[tabindex]") as HTMLElement | null | undefined;
+      if (opener && active?.focus && holdContains(opener, active)) pointFocus = active;
+      else if (opener && control?.focus && holdContains(opener, control)) pointFocus = control;
+    }
 
     // Open from here on. A close still on its way out is abandoned.
     state.visible = true;
@@ -700,6 +708,17 @@ const withController =
     // whichever of its dismissals comes first: an outside click also blurs
     // the opener, and each used to close it
     if (!state.visible) return;
+
+    if (anchorPoint && restoreFocus) {
+      const active = deepActiveElement();
+      const opener = getOpenerElement();
+      if (active && active !== component.element.ownerDocument.body &&
+          !focusWithin(config, component.element, active) &&
+          !(opener && holdContains(opener, active)) &&
+          !submenu.getActiveSubmenus().some(surface => focusWithin(config, surface.element, active))) {
+        restoreFocus = false;
+      }
+    }
 
     // Closed from here on. An open that had not shown the surface yet never
     // does.

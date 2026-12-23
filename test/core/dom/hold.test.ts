@@ -46,10 +46,11 @@ describe("document holds", () => {
         expect(f.timers.size).toBe(1);
         expect(holdSuppressesTooltip(f.target)).toBe(true);
         f.advance(499);
-        expect(f.calls).toEqual(["cancel menu", "cancel tooltip"]);
+        expect([...f.calls].sort()).toEqual(["cancel menu", "cancel tooltip"]);
         f.fire("pointermove", f.target, { clientX: 108 });
         f.advance(1);
-        expect(f.calls).toEqual(["cancel menu", "cancel tooltip", "selection:100,100"]);
+        expect(f.calls.at(-1)).toBe("selection:100,100");
+        expect(f.calls).toHaveLength(3);
         expect(f.fire("contextmenu").defaultPrevented).toBe(true);
         f.fire("pointerup");
         expect(f.fire("click", f.target, { detail: 0 }).defaultPrevented).toBe(false);

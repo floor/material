@@ -10,10 +10,9 @@ type Registration = {
 type Candidate = { registration: Registration; claim: HoldClaim };
 type Press = {
   down: PointerEvent;
-  deadline: number;
-  candidates: Candidate[];
+  targets: Set<HTMLElement>;
   shadows: Set<ShadowRoot>;
-  winner?: Candidate;
+  winner: Candidate;
   restoreCallout?: () => void;
 };
 type Guard = { press: Press; release?: PointerEvent; clicked?: boolean };
@@ -34,15 +33,33 @@ const depth = (node: Element): number => {
   return count;
 };
 
+const isListRow = (node: Element): boolean =>
+  node.classList.contains(`${PREFIX}-list__item`) || node.getAttribute("role") === "listitem";
+
+export const holdSurface = (target: HTMLElement): Element => {
+  if (target.classList.contains(`${PREFIX}-list__action`)) {
+    for (let node = parent(target); node; node = parent(node)) {
+      if (isListRow(node)) return node;
+    }
+  }
+  return target;
+};
+
+export function holdContains(root: HTMLElement, target: Element): boolean {
+  for (let node: Element | null = target; node; node = parent(node)) {
+    if (node === root) return true;
+  }
+  return false;
+}
+
 /** A child control owns its own press. A list row's primary action belongs to the row. */
 export function isHoldSurface(root: HTMLElement, path: HoldPath): boolean {
-  const row = root.classList.contains(`${PREFIX}-list__item`) || root.getAttribute("role") === "listitem";
   for (const entry of path) {
     const node = asElement(entry);
     if (!node) continue;
     if (node.isContentEditable || node.matches(`a[href],input,textarea,select,[contenteditable]:not([contenteditable=false]),[disabled],[aria-disabled="true"],[inert],[role="link"],[role="separator"],.${PREFIX}-list__subheader`)) return false;
     if (node === root) return true;
-    if (row && node.classList.contains(`${PREFIX}-list__action`)) continue;
+    if (holdSurface(node) === root) continue;
     if (node.matches('button,summary,[role="button"],[role="checkbox"],[role="radio"],[role="switch"],[role="list"],[tabindex]')) return false;
   }
   return false;
@@ -52,6 +69,7 @@ class DocumentHold {
   private rootListeners = new WeakMap<EventTarget, Set<Registration>>();
   private count = 0;
   private pending?: Press;
+  private downStarted = new WeakMap<PointerEvent, number | null>();
   private guard?: Guard;
   private timer?: number;
   private observer?: MutationObserver;
@@ -95,12 +113,7 @@ class DocumentHold {
         this.rootListeners.delete(root);
         root.removeEventListener("pointerdown", this.collect, true);
       }
-      if (this.pending?.winner?.registration === registration) this.cancelPending();
-      else if (this.pending && !this.pending.winner) {
-        const cancelled = this.pending.candidates.filter(candidate => candidate.registration === registration);
-        this.pending.candidates = this.pending.candidates.filter(candidate => candidate.registration !== registration);
-        cancelled.forEach(candidate => candidate.claim.cancel());
-      }
+      if (this.pending?.winner.registration === registration) this.cancelPending();
       this.count--;
       this.teardownIfIdle();
     };
@@ -108,51 +121,78 @@ class DocumentHold {
 
   suppresses(target: HTMLElement): boolean {
     const press = this.guard?.press ?? this.pending;
-    return !!press?.winner && press.winner.registration.kind !== "tooltip" &&
-      (press.winner.claim.target === target || press.candidates.some(candidate => candidate.claim.target === target));
+    return !!press && press.winner.registration.kind !== "tooltip" && press.targets.has(target);
   }
 
   private collect = (incoming: Event): void => {
     const down = incoming as PointerEvent;
-    if (down.pointerType !== "touch" || !down.isPrimary || down.button !== 0 || !down.currentTarget) return;
-    if (this.pending?.down !== down) {
-      const press: Press = { down, deadline: this.view.performance.now() + 500, candidates: [], shadows: new Set() };
-      this.pending = press;
-      this.watch();
-      this.view.queueMicrotask(() => this.arbitrate(press));
-    }
+    if (down.pointerType !== "touch" || !down.isPrimary || down.button !== 0 || !down.currentTarget ||
+        this.downStarted.get(down) === null) return;
+
     const path = down.composedPath();
+    const registrations = this.rootListeners.get(down.currentTarget);
+    for (const registration of registrations ?? []) {
+      const claim = registration.resolve(down, path);
+      if (!claim) continue;
+      if (this.downStarted.get(down) === null || !registrations?.has(registration)) {
+        claim.cancel();
+        continue;
+      }
+      this.offer(down, { registration, claim });
+    }
+
+    const press = this.pending;
+    if (press?.down !== down) return;
     for (const entry of path) {
       const root = entry as ShadowRoot | undefined;
-      if (root?.nodeType !== 11 || !root.host || this.pending.shadows.has(root)) continue;
-      this.pending.shadows.add(root);
+      if (root?.nodeType !== 11 || !root.host || press.shadows.has(root)) continue;
+      press.shadows.add(root);
       root.addEventListener("scroll", this.cancelPending, true);
-    }
-    for (const registration of this.rootListeners.get(down.currentTarget) ?? []) {
-      const claim = registration.resolve(down, path);
-      if (claim) this.pending.candidates.push({ registration, claim });
     }
   };
 
-  private arbitrate(press: Press): void {
-    if (this.pending !== press) return;
-    press.candidates.sort((a, b) => depth(b.claim.target) - depth(a.claim.target) || priority[b.registration.kind] - priority[a.registration.kind]);
-    press.winner = press.candidates[0];
-    for (const candidate of press.candidates.slice(1)) candidate.claim.cancel();
-    if (this.pending !== press) return;
-    if (!press.winner) { this.cancelPending(); return; }
-    this.observeValidity(press.winner.claim);
-    if (press.winner.registration.kind !== "tooltip") {
-      const style = press.winner.claim.target.style;
-      const property = "-webkit-touch-callout";
-      const previous = style.getPropertyValue(property);
-      const previousPriority = style.getPropertyPriority(property);
-      style.setProperty(property, "none");
-      press.restoreCallout = () => {
-        if (style.getPropertyValue(property) === "none") style.setProperty(property, previous, previousPriority);
-      };
+  private offer(down: PointerEvent, candidate: Candidate): void {
+    const press = this.pending;
+    if (!press) {
+      const pending = { down, winner: candidate, targets: new Set([candidate.claim.target]), shadows: new Set<ShadowRoot>() };
+      this.pending = pending;
+      this.watch();
+      this.watchWinner(pending);
+      const now = this.view.performance.now();
+      const elapsed = now - (this.downStarted.get(down) ?? now);
+      this.timer = this.view.setTimeout(() => this.commit(pending), Math.max(0, 500 - elapsed));
+      return;
     }
-    this.timer = this.view.setTimeout(() => this.commit(press), Math.max(0, press.deadline - this.view.performance.now()));
+
+    // Native dispatch may run microtasks between listeners. Only the timer
+    // commits the winner, after every capture listener has offered its claim.
+    press.targets.add(candidate.claim.target);
+    const previous = press.winner;
+    const depthDifference = depth(holdSurface(candidate.claim.target)) - depth(holdSurface(previous.claim.target));
+    if ((depthDifference || priority[candidate.registration.kind] - priority[previous.registration.kind]) <= 0) {
+      candidate.claim.cancel();
+      return;
+    }
+    press.winner = candidate;
+    this.watchWinner(press);
+    previous.claim.cancel();
+  }
+
+  private watchWinner(press: Press): void {
+    this.observer?.disconnect();
+    press.restoreCallout?.();
+    press.restoreCallout = undefined;
+    const { claim, registration } = press.winner;
+    this.observeValidity(claim);
+    if (registration.kind === "tooltip") return;
+    const { style } = claim.target;
+    const property = "-webkit-touch-callout";
+    const previous = style.getPropertyValue(property);
+    const previousPriority = style.getPropertyPriority(property);
+    style.setProperty(property, "none");
+    press.restoreCallout = () => {
+      if (style.getPropertyValue(property) === "none") style.setProperty(property, previous, previousPriority);
+    };
   }
 
   private observeValidity(claim: HoldClaim): void {
@@ -161,7 +201,7 @@ class DocumentHold {
     this.observer = observer;
     const attributes = ["disabled", "aria-disabled", "inert", "hidden", "id", "data-id"];
     for (let node: Element | null = claim.target; node; node = parent(node)) {
-      observer.observe(node, { childList: true, attributeFilter: attributes });
+      observer.observe(node, { childList: true, attributeFilter: attributes, subtree: node === claim.target });
       if (node.parentNode?.nodeType === 11) observer.observe(node.parentNode, { childList: true });
     }
   }
@@ -182,11 +222,11 @@ class DocumentHold {
     const press = this.pending;
     if (!press) return;
     this.pending = undefined;
+    this.downStarted.set(press.down, null);
     this.detachShadows(press);
     this.clearTimer();
     press.restoreCallout?.();
-    if (press.winner) press.winner.claim.cancel();
-    else for (const candidate of press.candidates) candidate.claim.cancel();
+    press.winner.claim.cancel();
     this.unwatchIfIdle();
   };
   private detachShadows(press: Press): void {
@@ -206,7 +246,12 @@ class DocumentHold {
     this.unwatchIfIdle();
     this.teardownIfIdle();
   }
-  private newDown = (): void => { this.cancelPending(); this.clearGuard(); };
+  private newDown = (down: PointerEvent): void => {
+    const start = this.view.performance.now();
+    this.cancelPending();
+    this.clearGuard();
+    this.downStarted.set(down, start);
+  };
   private keyboard = (): void => { this.clearGuard(); };
   private abort = (): void => { this.cancelPending(); this.clearGuard(); };
   private visibility = (): void => { if (this.doc.hidden) this.abort(); };

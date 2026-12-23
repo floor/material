@@ -1,4 +1,4 @@
-import { isHoldSurface, registerHold } from "../../../core/dom/hold";
+import { holdContains, holdSurface, isHoldSurface, registerHold } from "../../../core/dom/hold";
 
 /** Context actions share the same opener and leave primary activation alone. */
 export function bindContextOpener(
@@ -39,8 +39,13 @@ export function bindContextOpener(
     kind: "menu",
     resolve(_event, path) {
       if (!usable() || !isHoldSurface(opener, path)) return null;
+      const pressed = path.find(node => (node as Element | undefined)?.nodeType === 1) as Element;
       const id = opener.id;
-      return { target: opener, valid: () => usable() && opener.id === id,
+      const surface = holdSurface(opener);
+      const rowId = surface.getAttribute("data-id");
+      return { target: opener, valid: () => usable() && opener.id === id && holdSurface(opener) === surface &&
+          surface.getAttribute("data-id") === rowId &&
+          holdContains(opener, pressed) && isHoldSurface(opener, path),
         commit: point => openAt(point.clientX, point.clientY, point.originalEvent), cancel() {} };
     },
   });
