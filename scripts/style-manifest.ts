@@ -138,7 +138,7 @@ export const baseElementsStyles = baseStyles.filter(source => source !== "utilit
 // ripple. The build emits it with `$contrast-emit: none`; `base/reduced-motion`
 // is the switch on its own (the reset includes the same mixin in place).
 export const baseLiteStyles = [
-  "themes/baseline", "base/foundation", "base/reduced-motion", "base/directional-icon", "base/body-theme",
+  "themes/baseline", "base/foundation", "base/reduced-motion", "base/body-theme",
 ];
 
 // Opt-in explicit contrast for the baseline theme (`material/styles/contrast`).
