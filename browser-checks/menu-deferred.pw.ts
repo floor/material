@@ -551,7 +551,7 @@ test("menu deferred", async ({ launch }) => {
     // Deferred contextMenu: pending ContextMenu / Shift+F10 while the controller
     // chunk is gated opens once beside the focused opener without a double open.
     for (const key of ["ContextMenu", "Shift+F10"] as const) {
-      const { page, requested, release, finish } = await fresh("factory");
+      const { page, waiting, release, finish } = await fresh("factory");
       await page.evaluate(() => {
         const lab = (window as unknown as { lab: Lab }).lab;
         lab.menu.destroy();
@@ -569,7 +569,7 @@ test("menu deferred", async ({ launch }) => {
         opener.focus();
       });
       await page.keyboard.press(key);
-      await assertEventually(() => requested(), `${key}: deferred context menu requested controller chunk`);
+      await assertEventually(() => waiting.length > 0, `${key}: deferred context menu requested controller chunk`);
       await release();
       await page.waitForSelector(".mtrl-menu--visible");
       await page.waitForFunction(() => document.activeElement?.getAttribute("data-id") === "one");
