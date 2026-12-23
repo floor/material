@@ -1,14 +1,16 @@
 <script lang="ts" generics="Name extends string = ScaffoldPane, Layout = unknown">
+  import type { Snippet } from "svelte";
   import type { Action } from "svelte/action";
   import "material/elements/css/scaffold";
   import { defineScaffold, scaffoldPageRules, scaffoldSpec, type ScaffoldAdapterSpec, type ScaffoldElement, type ScaffoldLayoutExtra } from "../components/scaffold/element.js";
-  import { serializeLayout, type LayoutDefinition } from "../components/scaffold/layouts.js";
+  import { isLayoutDefinition, serializeLayout, type LayoutDefinition } from "../components/scaffold/layouts.js";
   import type { scaffoldRoot } from "../components/scaffold/server.js";
   import type { ScaffoldPane } from "../components/scaffold/types.js";
-  import { getPrefix, isBrowser } from "../elements/adapter.js";
+  import { camel, getPrefix, isBrowser } from "../elements/adapter.js";
   import { adapter, type Binding, type SvelteProps } from "./runtime.js";
 
   const runtime = adapter(scaffoldSpec, defineScaffold, true);
+  const presetSlots = new Set<string>(scaffoldSpec.slots ?? []);
   const action: Action<HTMLElement, Binding> = (node, initial) => {
     const mounted = runtime.action(node, initial);
     return {
@@ -43,12 +45,59 @@
   let { pane = $bindable(), children, ...props }: ScaffoldProps = $props();
   let node = $state<ScaffoldElement<Name, Extra> | null>(null);
   export { node as element };
-  const normalizedProps = $derived(
-    props.layout !== undefined ? { ...props, layout: serializeLayout(props.layout) } : props,
-  );
+  const customSlotMap = $derived.by(() => {
+    const map = new Map<string, string>();
+    const layout = props.layout;
+    let panes: readonly { name: string }[] | undefined;
+    if (isLayoutDefinition(layout)) {
+      panes = layout.panes;
+    } else if (typeof layout === "string" && layout.startsWith("{")) {
+      try {
+        const parsed = JSON.parse(layout) as { panes?: readonly { name?: unknown }[] };
+        if (Array.isArray(parsed.panes)) {
+          panes = parsed.panes.filter((p): p is { name: string } => typeof p?.name === "string");
+        }
+      } catch {
+        // Invalid JSON is validated by the element.
+      }
+    }
+    if (!panes) return map;
+    for (const { name } of panes) {
+      for (const slot of [name, `${name}-top`, `${name}-bottom`]) {
+        if (presetSlots.has(slot)) continue;
+        map.set(slot, slot);
+        map.set(camel(slot), slot);
+      }
+    }
+    return map;
+  });
+  const customSnippets = $derived.by((): Array<[string, Snippet]> => {
+    const list: Array<[string, Snippet]> = [];
+    for (const [key, value] of Object.entries(props)) {
+      if (typeof value === "function" && customSlotMap.has(key)) {
+        list.push([customSlotMap.get(key)!, value as Snippet]);
+      }
+    }
+    return list;
+  });
+  const normalizedProps = $derived.by(() => {
+    const next: Record<string, unknown> = {};
+    for (const [key, value] of Object.entries(props)) {
+      if (typeof value === "function" && customSlotMap.has(key)) continue;
+      next[key] = value;
+    }
+    for (const symbol of Object.getOwnPropertySymbols(props)) {
+      next[symbol as unknown as string] = (props as Record<symbol, unknown>)[symbol];
+    }
+    if (next.layout !== undefined) {
+      next.layout = serializeLayout(next.layout as Parameters<typeof serializeLayout>[0]);
+    }
+    return next;
+  });
   const attributes = $derived(runtime.attributes(normalizedProps, { pane }));
   const shadow = $derived(template(attributes));
   const rules = $derived(scaffoldPageRules(getPrefix(), props.paneBars));
+  const allSnippets = $derived([...runtime.snippets(normalizedProps), ...customSnippets]);
 </script>
 
 <svelte:element
@@ -56,4 +105,4 @@
   bind:this={node}
   {...attributes}
   use:action={{ props: normalizedProps, live: { pane }, set: { pane: next => { pane = next as typeof pane; } } }}
->{#if shadow}{@html shadow}{/if}<svelte:element this={"style"}>{rules}</svelte:element>{@render children?.()}{#each runtime.snippets(props) as [slot, snippet] (slot)}<span style="display: contents" {...{ slot }}>{@render snippet()}</span>{/each}</svelte:element>
+>{#if shadow}{@html shadow}{/if}<svelte:element this={"style"}>{rules}</svelte:element>{@render children?.()}{#each allSnippets as [slot, snippet] (slot)}<span style="display: contents" {...{ slot }}>{@render snippet()}</span>{/each}</svelte:element>
