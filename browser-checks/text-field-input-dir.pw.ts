@@ -46,12 +46,20 @@ const makePageHtml = () => `<!doctype html>
   </style>
 </head>
 <body>
+  <div id="raw-first-paint" class="stack">
+    <div class="mtrl-text-field mtrl-text-field--filled mtrl-text-field--with-leading-icon">
+      <div class="mtrl-text-field__field">
+        <span class="mtrl-text-field__leading-icon" aria-hidden="true">${ICON_SVG}</span>
+        <input id="raw-rtl-email" class="mtrl-text-field__input" type="email" dir="ltr" value="user@example.com">
+      </div>
+    </div>
+  </div>
   <div id="mount" class="stack"></div>
   <div id="ltr-island" dir="ltr" class="stack" style="margin-top:24px;"></div>
   <div id="ssr-host" class="stack" style="margin-top:24px;">
-    ${ssrHtml({ id: "ssr-text", label: "الاسم", "leading-icon": ICON_SVG })}
-    ${ssrHtml({ id: "ssr-email", label: "البريد", type: "email", value: "user@example.com", "leading-icon": ICON_SVG })}
-    ${ssrHtml({ id: "ssr-inherit", label: "Legacy", type: "email", "input-dir": "inherit" })}
+    ${ssrHtml({ id: "ssr-text", dir: "rtl", label: "الاسم", "leading-icon": ICON_SVG })}
+    ${ssrHtml({ id: "ssr-email", dir: "rtl", label: "البريد", type: "email", value: "user@example.com", "leading-icon": ICON_SVG })}
+    ${ssrHtml({ id: "ssr-inherit", dir: "rtl", label: "Legacy", type: "email", "input-dir": "inherit" })}
   </div>
   <script type="module">
     import { createTextField } from "/dist/components/text-field/index.js";
@@ -82,7 +90,7 @@ test("text-field inputDir: defaults, field-direction padding, editing, overrides
     await page.goto(`http://127.0.0.1:${server.port}/`);
     await page.waitForFunction(() => (window as unknown as { __ready?: boolean }).__ready === true);
 
-    // 1. Verify SSR first paint BEFORE upgrading <m-text-field>
+    // 1. Verify raw light-DOM & SSR first paint BEFORE any JS placement stamp or upgrade
     const beforeUpgrade = await page.evaluate(() => {
       const read = (id: string) => {
         const host = document.getElementById(id)!;
@@ -94,12 +102,22 @@ test("text-field inputDir: defaults, field-direction padding, editing, overrides
           paddingRight: Math.round(parseFloat(cs.paddingRight)),
         };
       };
+      const rawInput = document.getElementById("raw-rtl-email") as HTMLInputElement;
+      const rawCs = getComputedStyle(rawInput);
       return {
+        raw: {
+          dir: rawInput.getAttribute("dir"),
+          paddingLeft: Math.round(parseFloat(rawCs.paddingLeft)),
+          paddingRight: Math.round(parseFloat(rawCs.paddingRight)),
+        },
         text: read("ssr-text"),
         email: read("ssr-email"),
         inherit: read("ssr-inherit"),
       };
     });
+    assert.equal(beforeUpgrade.raw.dir, "ltr");
+    assert.equal(beforeUpgrade.raw.paddingRight, 52, "first-paint raw RTL email keeps 52px leading padding on right before placement");
+    assert.equal(beforeUpgrade.raw.paddingLeft, 16, "first-paint raw RTL email keeps 16px trailing padding on left before placement");
     assert.equal(beforeUpgrade.text.dir, "auto", "SSR default text field emits dir=auto");
     assert.equal(beforeUpgrade.email.dir, "ltr", "SSR email text field emits dir=ltr");
     assert.equal(beforeUpgrade.inherit.dir, null, "SSR input-dir=inherit omits native dir");
