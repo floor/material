@@ -175,8 +175,7 @@ const addsOnlyCompatSideEffects = addsCompat && Array.isArray(beforeEffects) && 
 const allowed = (member: string): boolean =>
   member === "package.json" || member === "README.md" || member === "LAYOUT.md" || member.startsWith("dist/tokens/");
 
-/** Whole-line additions preserve every line of the base
- * document appears in the branch document, in order. */
+/** Every line of the base document must still appear in the same order. */
 const additionsOnly = (before: string, after: string): boolean => {
   const remaining = after.split("\n");
   for (const line of before.split("\n")) {
