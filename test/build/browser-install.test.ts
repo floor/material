@@ -100,6 +100,7 @@ function cachedInstall(installStatus: number, verifyStatus = 0) {
         ...process.env, HOME: home, BROWSERS: "chromium", CACHED: "true",
         INSTALL_STATUS: String(installStatus), VERIFY_STATUS: String(verifyStatus),
       },
+      stderr: "pipe",
     });
     expect(result.exitCode, result.stderr.toString()).toBe(0);
     return result.stdout.toString().replaceAll(cache, "<cache>");
