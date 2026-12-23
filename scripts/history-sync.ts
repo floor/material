@@ -57,7 +57,8 @@ export interface HistoryOnlySyncResult {
 
 const FULL_SHA = /^[0-9a-f]{40}$/;
 const SHORT_SHA = /\b[0-9a-f]{7,39}\b/;
-const BRANCH = /\brelease\/(\d+\.\d+\.\d+)\b/;
+const RELEASE_TOKEN = /\brelease\/[A-Za-z0-9._-]+/g;
+const EXACT_RELEASE = /^release\/\d+\.\d+\.\d+$/;
 const DECLARATION_LINE = /history[- ]?(?:only )?sync|merge\s+-s\s+ours/i;
 
 const unique = (values: readonly string[]): string[] => [...new Set(values.filter(Boolean))].sort();
@@ -72,8 +73,8 @@ export const parseHistorySyncDeclaration = (
     if (!DECLARATION_LINE.test(rawLine)) continue;
     declarationLines++;
     const full = rawLine.match(/\b[0-9a-f]{40}\b/g) ?? [];
-    const branchMatch = BRANCH.exec(rawLine);
     const withoutFull = rawLine.replace(/\b[0-9a-f]{40}\b/g, " ");
+    const releaseTokens = (rawLine.match(RELEASE_TOKEN) ?? []).map(token => token.replace(/\.+$/, ""));
     if (full.length === 0) {
       if (SHORT_SHA.test(withoutFull)) {
         return { ok: false, reason: "the declared second parent must be a full 40-character lowercase SHA, not a short prefix" };
@@ -83,10 +84,19 @@ export const parseHistorySyncDeclaration = (
     if (full.length > 1) {
       return { ok: false, reason: `the history sync line names ${full.length} full SHAs; declare exactly one second parent` };
     }
-    if (!branchMatch) {
-      return { ok: false, reason: "the history sync line names no release/X.Y.Z branch" };
+    if (releaseTokens.length !== 1) {
+      return {
+        ok: false,
+        reason: releaseTokens.length === 0
+          ? "the history sync line names no release/X.Y.Z branch"
+          : `the history sync line names ${releaseTokens.length} release refs; declare exactly one release/X.Y.Z branch`,
+      };
     }
-    matches.push({ secondParent: full[0]!, releaseBranch: `release/${branchMatch[1]!}` });
+    const releaseBranch = releaseTokens[0]!;
+    if (!EXACT_RELEASE.test(releaseBranch)) {
+      return { ok: false, reason: `release token ${JSON.stringify(releaseBranch)} is not exactly release/X.Y.Z` };
+    }
+    matches.push({ secondParent: full[0]!, releaseBranch });
   }
   if (matches.length === 0) {
     return {
