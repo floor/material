@@ -4689,6 +4689,11 @@
       "status": "public"
     },
     {
+      "name": "PresetLayoutDefinition",
+      "kind": "type",
+      "status": "public"
+    },
+    {
       "name": "ScaffoldComponent",
       "kind": "type",
       "status": "public"
@@ -4801,7 +4806,17 @@
       "status": "public"
     },
     {
+      "name": "ScaffoldAdapterSpec",
+      "kind": "type",
+      "status": "public"
+    },
+    {
       "name": "ScaffoldElement",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ScaffoldLayoutExtra",
       "kind": "type",
       "status": "public"
     },
