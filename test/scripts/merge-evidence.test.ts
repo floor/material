@@ -17,10 +17,17 @@ import {
 } from "../../scripts/merge-evidence";
 
 import { isOutsideContributor } from "../../scripts/main-ci-proof";
+import {
+  attributeHistoryOnlySync,
+  parseHistorySyncDeclaration,
+  type HistoryOnlySyncInput,
+} from "../../scripts/history-sync";
+import { replayHistorySyncInGitRepo } from "../../scripts/history-sync-replay";
 
 const root = resolve(import.meta.dir, "../..");
 const rules = JSON.parse(readFileSync(resolve(root, ".github/merge-evidence-rules.json"), "utf8")) as MergeEvidenceRules;
 const fixture = JSON.parse(readFileSync(resolve(root, "test/scripts/fixtures/merge-evidence/recorded.json"), "utf8"));
+const syncFixture = JSON.parse(readFileSync(resolve(root, "test/scripts/fixtures/merge-evidence/history-sync.json"), "utf8"));
 
 const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value));
 const FAST_FILES = ["src/components/button/button.ts"];
@@ -2535,5 +2542,257 @@ describe("merge evidence", () => {
       ],
     });
     expect(docsWithCiEv.ok, docsWithCiEv.gaps.join("\n")).toBe(true);
+  });
+});
+
+describe("history-only sync exemption (item 7)", () => {
+  const syncInput = (overrides: Partial<HistoryOnlySyncInput> = {}): HistoryOnlySyncInput => ({
+    base: syncFixture.base,
+    head: syncFixture.head,
+    headCommits: [syncFixture.head],
+    pullBaseRef: "next",
+    sameRepo: true,
+    body: syncFixture.body,
+    replay: {
+      ok: true,
+      head: syncFixture.head,
+      parents: [syncFixture.base, syncFixture.secondParent],
+      headTree: syncFixture.headTree,
+      firstParentTree: syncFixture.firstParentTree,
+      secondParentTree: syncFixture.secondParentTree,
+      treeEqualsFirstParent: true,
+    },
+    releaseProof: {
+      declaredBranch: syncFixture.releaseBranch,
+      branchTip: syncFixture.branchTip,
+      sameRepo: true,
+      secondParentIsAncestor: true,
+    },
+    integrationApprovals: ["google", "xai"],
+    ...overrides,
+  });
+
+  test("a valid standalone history-only sync has no content authors and passes on two distinct lab signs", () => {
+    const result = attributeHistoryOnlySync(syncInput());
+    expect(result.ok, result.gaps.join("\n")).toBe(true);
+    expect(result.historyOnly).toBe(true);
+    expect(result.excludedLabs).toEqual([]);
+    expect(result.reviewerLabs).toEqual(["google", "xai"]);
+    expect(result.declaration).toEqual({ secondParent: syncFixture.secondParent, releaseBranch: syncFixture.releaseBranch });
+    expect(attributeHistoryOnlySync(syncInput({ integrationApprovals: ["google"] })).ok).toBe(false);
+  });
+
+  test("an unrelated second parent fails: the actual parent must equal the declared full SHA and be an ancestor of the named release branch", () => {
+    const wrongActual = attributeHistoryOnlySync(syncInput({
+      replay: { ...syncInput().replay, parents: [syncFixture.base, syncFixture.unrelatedParent] },
+    }));
+    expect(wrongActual.ok).toBe(false);
+    expect(wrongActual.historyOnly).toBe(false);
+    expect(wrongActual.gaps.join("\n")).toMatch(/actual second parent 888888888888 does not equal the declared full SHA/);
+
+    const notAncestor = attributeHistoryOnlySync(syncInput({
+      replay: { ...syncInput().replay, parents: [syncFixture.base, syncFixture.unrelatedParent] },
+      body: `- History sync: second parent \`${syncFixture.unrelatedParent}\` on \`release/3.22.1\`.`,
+      releaseProof: { declaredBranch: syncFixture.releaseBranch, branchTip: syncFixture.branchTip, sameRepo: true, secondParentIsAncestor: false },
+    }));
+    expect(notAncestor.ok).toBe(false);
+    expect(notAncestor.gaps.join("\n")).toMatch(/is not an ancestor of release\/3\.22\.1/);
+  });
+
+  test("a tree change fails: the head tree must equal its first parent's tree exactly", () => {
+    const changed = attributeHistoryOnlySync(syncInput({
+      replay: {
+        ...syncInput().replay,
+        headTree: syncFixture.secondParentTree,
+        treeEqualsFirstParent: false,
+      },
+    }));
+    expect(changed.ok).toBe(false);
+    expect(changed.historyOnly).toBe(false);
+    expect(changed.gaps.join("\n")).toMatch(/does not equal first-parent tree/);
+  });
+
+  test("a moved live target tip fails: the first parent must equal the live next tip at verification", () => {
+    const moved = attributeHistoryOnlySync(syncInput({ base: syncFixture.movedTip }));
+    expect(moved.ok).toBe(false);
+    expect(moved.historyOnly).toBe(false);
+    expect(moved.gaps.join("\n")).toMatch(/first parent 111111111111 does not equal the live next tip 777777777777/);
+  });
+
+  test("the declaration must give a full 40-character SHA and a release/X.Y.Z branch, and a sync must be one standalone merge commit", () => {
+    expect(parseHistorySyncDeclaration("- History sync: second parent `3333333` on `release/3.22.1`.").ok).toBe(false);
+    expect(parseHistorySyncDeclaration("- History sync: second parent `" + "3".repeat(40) + "`.").ok).toBe(false);
+    expect(parseHistorySyncDeclaration("- History sync: nothing here.").ok).toBe(false);
+    expect(parseHistorySyncDeclaration(syncFixture.body).ok).toBe(true);
+    const noDeclaration = attributeHistoryOnlySync(syncInput({ body: "Merge release backports." }));
+    expect(noDeclaration.ok).toBe(false);
+    expect(noDeclaration.historyOnly).toBe(false);
+    expect(noDeclaration.gaps.join("\n")).toMatch(/no history sync declaration/);
+    const extraCommit = attributeHistoryOnlySync(syncInput({ headCommits: [syncFixture.head, "9".repeat(40)] }));
+    expect(extraCommit.ok).toBe(false);
+    expect(extraCommit.gaps.join("\n")).toMatch(/requires one standalone merge commit/);
+  });
+
+  test("the read-only replay helper reads a true history-only merge and reports a content-changing merge", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "history-sync-replay-test-"));
+    try {
+      const env = {
+        ...process.env,
+        GIT_AUTHOR_NAME: "Fixture",
+        GIT_AUTHOR_EMAIL: "fixture@example.com",
+        GIT_COMMITTER_NAME: "Fixture",
+        GIT_COMMITTER_EMAIL: "fixture@example.com",
+        GIT_CONFIG_NOSYSTEM: "1",
+        GIT_CONFIG_GLOBAL: "/dev/null",
+      };
+      const gitIn = (args: string[]) => {
+        const proc = Bun.spawnSync(["git", "-C", dir, ...args], { env, stdout: "pipe", stderr: "pipe" });
+        if (proc.exitCode !== 0) throw new Error(`git ${args.join(" ")}: ${proc.stderr.toString()}`);
+        return proc.stdout.toString().trim();
+      };
+      gitIn(["init", "-q", "-b", "main"]);
+      writeFileSync(join(dir, "base.txt"), "base\n");
+      gitIn(["add", "."]);
+      gitIn(["commit", "-q", "-m", "chore: base\n\nAgent: DeepSeek V4.1 Flash · implementer"]);
+      const base = gitIn(["rev-parse", "HEAD"]);
+      gitIn(["checkout", "-q", "-b", "side"]);
+      writeFileSync(join(dir, "side.txt"), "side\n");
+      gitIn(["add", "."]);
+      gitIn(["commit", "-q", "-m", "feat: side\n\nAgent: Mistral Large 4 · reviewer"]);
+      const side = gitIn(["rev-parse", "HEAD"]);
+      gitIn(["checkout", "-q", "main"]);
+      gitIn(["merge", "-q", "-s", "ours", "--no-ff", "side", "-m", "chore: history sync\n\nAgent: DeepSeek V4.1 Flash · implementer"]);
+      const oursHead = gitIn(["rev-parse", "HEAD"]);
+      const ours = await replayHistorySyncInGitRepo({ source: dir, head: oursHead, fetchRefs: ["refs/heads/main", "refs/heads/side"] });
+      expect(ours.ok, ours.reason).toBe(true);
+      expect(ours.parents).toEqual([base, side]);
+      expect(ours.treeEqualsFirstParent).toBe(true);
+      expect(ours.headTree).toBe(ours.firstParentTree);
+
+      gitIn(["checkout", "-q", "-b", "regular", base]);
+      gitIn(["merge", "-q", "--no-ff", "side", "-m", "chore: regular merge\n\nAgent: DeepSeek V4.1 Flash · implementer"]);
+      const regularHead = gitIn(["rev-parse", "HEAD"]);
+      const regular = await replayHistorySyncInGitRepo({ source: dir, head: regularHead, fetchRefs: ["refs/heads/regular", "refs/heads/side"] });
+      expect(regular.ok, regular.reason).toBe(true);
+      expect(regular.treeEqualsFirstParent).toBe(false);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test("verifyEvidence applies the exemption only to a valid standalone sync and rechecks the live tip", async () => {
+    const base = syncFixture.base;
+    const head = syncFixture.head;
+    const rows = [
+      ["build", "bun run build"],
+      ["static", "bun run lint"],
+      ["static", "bun run ts:check"],
+      ["static", "bun run test:naming"],
+      ["static", "bun run test:types"],
+      ["package", "bun run tooling:check"],
+      ["package", "bun run size:check"],
+      ["static", "bun run ids:check"],
+      ["static", "bun run public-names:check"],
+      ["static", "bun run prefix:check"],
+      ["static", `CHANGELOG_BASE=${base} CHANGELOG_BASE_REF=next CHANGELOG_HEAD=${head} bun run changelog:check`],
+      ["tests", "bun test test/build"],
+    ];
+    const gate = {
+      id: 701, user: { login: "floor" }, author_association: "OWNER", created_at: "2026-12-23T16:00:00Z",
+      body: [
+        "<!-- material-gate-log v1 -->",
+        "Gate log v1",
+        `Head: ${head}`,
+        `Next: ${base}`,
+        "Lane: core",
+        "",
+        "| Gate | Command | Result | Seconds |",
+        "| --- | --- | --- | ---: |",
+        ...rows.map(([g, c]) => `| ${g} | \`${c}\` | pass | 1 |`),
+        "",
+        "Engines: none",
+        "Size: 1,000 B packed (fixture)",
+        "Result: pass",
+        "Total: 12 s",
+        "",
+        "**Agent:** DeepSeek V4.1 Flash · implementer",
+      ].join("\n"),
+    };
+    const signs = [
+      { id: 702, user: { login: "floor" }, author_association: "OWNER", created_at: "2026-12-23T16:01:00Z", body: `Approve at ${head}\n\n**Agent:** Gemini Neon 4 · tester` },
+      { id: 703, user: { login: "floor" }, author_association: "OWNER", created_at: "2026-12-23T16:02:00Z", body: `Approve at ${head}\n\n**Agent:** Grok 4.7 · reviewer` },
+    ];
+    const historyInput = (overrides: Partial<EvidenceInput> = {}): EvidenceInput => ({
+      rules,
+      head,
+      pull: {
+        number: 2195, state: "open", draft: false, author_association: "MEMBER",
+        base: { ref: "next", sha: base },
+        head: { sha: head, ref: "fix/history-sync", repo: { full_name: "floor/material" } },
+        user: { login: "floor", type: "User" }, commits: 1, changed_files: 0, body: syncFixture.body,
+      },
+      branchTip: base,
+      changedFiles: [],
+      commits: [{ sha: head, parents: [{ sha: base }, { sha: syncFixture.secondParent }], commit: { message: "chore: history sync\n\nAgent: DeepSeek V4.1 Flash · implementer" } }],
+      comments: [gate, ...signs],
+      reviews: [],
+      historySync: {
+        replay: {
+          ok: true, head, parents: [base, syncFixture.secondParent],
+          headTree: syncFixture.headTree, firstParentTree: syncFixture.firstParentTree,
+          secondParentTree: syncFixture.secondParentTree, treeEqualsFirstParent: true,
+        },
+        releaseProof: {
+          declaredBranch: syncFixture.releaseBranch, branchTip: syncFixture.branchTip,
+          sameRepo: true, secondParentIsAncestor: true,
+        },
+      },
+      compare: async () => ({ status: "identical", ahead_by: 0, behind_by: 0 }),
+      run: async () => null,
+      runJobs: async () => null,
+      ...overrides,
+    });
+
+    const passed = await verifyEvidence(historyInput());
+    expect(passed.ok, passed.gaps.join("\n")).toBe(true);
+    expect(passed.lane).toBe("core");
+    expect(passed.authorLabs).toEqual([]);
+    expect(passed.reviewerLabs).toEqual(["google", "xai"]);
+    expect(passed.historySync?.historyOnly).toBe(true);
+
+    const moved = await verifyEvidence(historyInput({ branchTip: syncFixture.movedTip }));
+    expect(moved.ok).toBe(false);
+    expect(moved.gaps.join("\n")).toMatch(/first parent 111111111111 does not equal the live next tip 777777777777/);
+
+    const unrelated = await verifyEvidence(historyInput({
+      historySync: {
+        ...historyInput().historySync!,
+        releaseProof: {
+          declaredBranch: syncFixture.releaseBranch, branchTip: syncFixture.branchTip,
+          sameRepo: true, secondParentIsAncestor: false,
+        },
+      },
+    }));
+    expect(unrelated.ok).toBe(false);
+    expect(unrelated.gaps.join("\n")).toMatch(/is not an ancestor of release\/3\.22\.1/);
+
+    const treeChanged = await verifyEvidence(historyInput({
+      historySync: {
+        ...historyInput().historySync!,
+        replay: { ...historyInput().historySync!.replay, treeEqualsFirstParent: false },
+      },
+    }));
+    expect(treeChanged.ok).toBe(false);
+    expect(treeChanged.gaps.join("\n")).toMatch(/does not equal first-parent tree/);
+
+    const oneSign = await verifyEvidence(historyInput({ comments: [gate, signs[0]!] }));
+    expect(oneSign.ok).toBe(false);
+    expect(oneSign.gaps.join("\n")).toMatch(/need 2 distinct lab\(s\)|needs 2 distinct eligible lab approvals/);
+  });
+
+  test("the workflow trusted list names both history-sync helpers", () => {
+    const workflow = readFileSync(resolve(root, ".github/workflows/merge-evidence.yml"), "utf8");
+    expect(workflow).toMatch(/GITHUB_WORKFLOW_SHA\/scripts\/history-sync\.ts/);
+    expect(workflow).toMatch(/GITHUB_WORKFLOW_SHA\/scripts\/history-sync-replay\.ts/);
   });
 });
