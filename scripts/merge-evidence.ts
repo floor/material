@@ -1142,46 +1142,58 @@ export interface HistorySyncRecheckInput {
   readJson: <T>(response: Response, label: string) => Promise<T>;
 }
 
-/**
- * Recheck the live target tip and release-branch ancestry right before a
- * history-only status is published. Failure writes a failing status; it must
- * never silently leave an older green status on the same SHA.
- */
+const readHistorySyncReleaseProof = async (
+  declaration: NonNullable<HistorySyncRecheckInput["declaration"]>,
+  request: HistorySyncRecheckInput["request"],
+  readResponse: HistorySyncRecheckInput["readJson"],
+): Promise<HistorySyncReleaseProof> => {
+  const { releaseBranch, secondParent } = declaration;
+  const ref = await readResponse<{ ref?: string; object?: { sha?: string } }>(
+    await request(`git/ref/heads/${releaseBranch}`),
+    `ref ${releaseBranch}`,
+  );
+  const branchTip = ref?.object?.sha ?? "";
+  if (ref?.ref !== `refs/heads/${releaseBranch}` || !/^[0-9a-f]{40}$/.test(branchTip)) {
+    throw new Error(`release branch ${releaseBranch} ref is missing or does not match the declaration`);
+  }
+  const compared = await readResponse<CompareInfo>(
+    await request(`compare/${secondParent}...${branchTip}`),
+    `compare ${secondParent.slice(0, 8)}...${branchTip.slice(0, 8)}`,
+  );
+  return {
+    declaredBranch: releaseBranch,
+    branchTip,
+    sameRepo: true,
+    secondParentIsAncestor: compared?.behind_by === 0 && ["ahead", "identical"].includes(compared.status),
+  };
+};
+
+/** Recheck both live refs and release ancestry before publishing a sync decision. */
 export const recheckHistorySyncAtPublish = async (
   input: HistorySyncRecheckInput,
 ): Promise<{ ok: true } | { ok: false; reason: string }> => {
-  const branchResponse = await input.request(`branches/${branchPath(input.baseRef)}`);
-  if (!branchResponse.ok) {
-    return { ok: false, reason: `live target branch ${input.baseRef} could not be re-read` };
+  const { baseRef, baseTip, declaration, request, readJson: readResponse } = input;
+  if (!declaration) return { ok: false, reason: "history sync declaration is missing at publish" };
+  try {
+    const latest = await readResponse<{ commit?: { sha?: string } }>(
+      await request(`branches/${branchPath(baseRef)}`),
+      `branch ${baseRef} (pre-publish)`,
+    );
+    const tip = latest?.commit?.sha;
+    if (!tip || !/^[0-9a-f]{40}$/.test(tip)) {
+      return { ok: false, reason: `live target branch ${baseRef} has no readable tip` };
+    }
+    if (tip !== baseTip) {
+      return { ok: false, reason: `live target tip moved from ${baseTip.slice(0, 12)} to ${tip.slice(0, 12)}` };
+    }
+    const proof = await readHistorySyncReleaseProof(declaration, request, readResponse);
+    if (!proof.secondParentIsAncestor) {
+      return { ok: false, reason: `declared second parent ${declaration.secondParent.slice(0, 12)} is no longer an ancestor of ${declaration.releaseBranch}` };
+    }
+    return { ok: true };
+  } catch (error) {
+    return { ok: false, reason: `history sync recheck could not read evidence: ${error instanceof Error ? error.message : String(error)}` };
   }
-  const latest = await input.readJson<{ commit: { sha: string } }>(branchResponse, `branch ${input.baseRef} (pre-publish)`);
-  if (latest.commit.sha !== input.baseTip) {
-    return {
-      ok: false,
-      reason: `live target tip moved from ${input.baseTip.slice(0, 12)} to ${latest.commit.sha.slice(0, 12)}`,
-    };
-  }
-  if (input.declaration) {
-    const { releaseBranch, secondParent } = input.declaration;
-    const refResponse = await input.request(`git/ref/heads/${releaseBranch}`);
-    if (!refResponse.ok) {
-      return { ok: false, reason: `release branch ${releaseBranch} could not be re-read` };
-    }
-    const refData = await input.readJson<{ object?: { sha?: string }; ref?: string }>(refResponse, `ref ${releaseBranch} (pre-publish)`);
-    const tip = refData.object?.sha ?? "";
-    if ((refData.ref ?? `refs/heads/${releaseBranch}`) !== `refs/heads/${releaseBranch}` || !/^[0-9a-f]{40}$/.test(tip)) {
-      return { ok: false, reason: `release branch ${releaseBranch} ref is not the declared branch` };
-    }
-    const compareResponse = await input.request(`compare/${secondParent}...${tip}`);
-    if (!compareResponse.ok) {
-      return { ok: false, reason: `release ancestry for ${releaseBranch} could not be re-read` };
-    }
-    const compared = await input.readJson<CompareInfo>(compareResponse, `compare ${secondParent.slice(0, 8)}...${tip.slice(0, 8)} (pre-publish)`);
-    if (!(["ahead", "identical"].includes(compared.status) && (compared.behind_by ?? 0) === 0)) {
-      return { ok: false, reason: `declared second parent ${secondParent.slice(0, 12)} is no longer an ancestor of ${releaseBranch}` };
-    }
-  }
-  return { ok: true };
 };
 
 export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number> {
@@ -1285,7 +1297,6 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
           : [file.filename]);
 
       let historySync: EvidenceInput["historySync"];
-      const sameRepo = !pull.head.repo?.full_name || pull.head.repo.full_name === repository;
       const mentionsSync = /history[- ]?(?:only )?sync|merge\s+-s\s+ours/i.test(pull.body ?? "");
       if (pull.base.ref === "next" && !outsidePr && mentionsSync) {
         const gitAuthEnv: NodeJS.ProcessEnv = token
@@ -1304,32 +1315,11 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
         let releaseProof: HistorySyncReleaseProof | undefined;
         const declarationResult = parseHistorySyncDeclaration(pull.body);
         if (declarationResult.ok) {
-          const { releaseBranch, secondParent } = declarationResult.declaration;
           try {
-            const refResponse = await request(`git/ref/heads/${releaseBranch}`);
-            if (refResponse.ok) {
-              const refData = await readJson<{ object?: { sha?: string }; ref?: string }>(refResponse, `ref ${releaseBranch}`);
-              const branchTip = refData.object?.sha ?? "";
-              const sameRef = (refData.ref ?? `refs/heads/${releaseBranch}`) === `refs/heads/${releaseBranch}`;
-              let ancestor = false;
-              if (sameRef && /^[0-9a-f]{40}$/.test(branchTip)) {
-                const compareResponse = await request(`compare/${secondParent}...${branchTip}`);
-                if (compareResponse.ok) {
-                  const compared = await readJson<CompareInfo>(compareResponse, `compare ${secondParent.slice(0, 8)}...${branchTip.slice(0, 8)}`);
-                  ancestor = ["ahead", "identical"].includes(compared.status) && (compared.behind_by ?? 0) === 0;
-                }
-              }
-              releaseProof = {
-                declaredBranch: releaseBranch,
-                branchTip: sameRef ? branchTip : "",
-                sameRepo: sameRef,
-                secondParentIsAncestor: ancestor,
-              };
-            } else {
-              releaseProof = { declaredBranch: releaseBranch, branchTip: "", sameRepo: false, secondParentIsAncestor: false };
-            }
+            releaseProof = await readHistorySyncReleaseProof(declarationResult.declaration, request, readJson);
           } catch {
-            releaseProof = { declaredBranch: releaseBranch, branchTip: "", sameRepo: false, secondParentIsAncestor: false };
+            // Incomplete release data cannot prove the ancestry requirement.
+            releaseProof = undefined;
           }
         }
         historySync = { replay, ...(releaseProof ? { releaseProof } : {}) };
@@ -1402,6 +1392,39 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
       throw error;
     }
 
+    let latestPull: Pull | undefined;
+    try {
+      latestPull = await readJson<Pull>(await request(`pulls/${pr}`), `pull #${pr} (pre-publish)`);
+      if (result.historySync?.historyOnly && !/^[0-9a-f]{40}$/.test(latestPull?.head?.sha ?? "")) {
+        throw new Error("live pull request head could not be read");
+      }
+    } catch (error) {
+      if (!result.historySync?.historyOnly) throw error;
+      latestPull = undefined;
+      const reason = error instanceof Error ? error.message : String(error);
+      result = { ...result, ok: false, gaps: [...result.gaps, `history sync recheck could not read evidence: ${reason}`] };
+    }
+    if (latestPull && latestPull.head.sha !== head) {
+      console.log(`merge-evidence: PR #${pr} head moved from ${head} to ${latestPull.head.sha}; skipping status publish`);
+      continue;
+    }
+    if (pull.updated_at && latestPull?.updated_at && latestPull.updated_at !== pull.updated_at) {
+      console.log(`merge-evidence: PR #${pr} updated_at advanced from ${pull.updated_at} to ${latestPull.updated_at}; skipping stale status publish`);
+      continue;
+    }
+    if (result.ok && result.historySync?.historyOnly) {
+      const recheck = await recheckHistorySyncAtPublish({
+        baseRef: pull.base.ref,
+        baseTip: result.historySync.baseTip,
+        declaration: result.historySync.declaration,
+        request,
+        readJson,
+      });
+      if (!recheck.ok) {
+        result = { ...result, ok: false, gaps: [...result.gaps, recheck.reason] };
+      }
+    }
+
     const behindText = result.behindBy === null ? "unavailable" : `${result.behindBy} commit(s)`;
     if (result.ok) {
       console.log(`merge-evidence: pass PR #${pr} head ${head} lane ${result.lane} signatures ${result.reviewerLabs.join(", ")}${result.fullCi.length ? ` full-ci ${result.fullCi.join(", ")}` : ""} (behind base ${behindText}, information only)`);
@@ -1428,40 +1451,6 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
         "",
       ];
       await Bun.write(env.GITHUB_STEP_SUMMARY, lines.join("\n"));
-    }
-
-    const latestPullResponse = await request(`pulls/${pr}`);
-    const latestPull = await readJson<Pull>(latestPullResponse, `pull #${pr} (pre-publish)`);
-    if (latestPull.head.sha !== head) {
-      console.log(`merge-evidence: PR #${pr} head moved from ${head} to ${latestPull.head.sha}; skipping status publish`);
-      continue;
-    }
-    if (pull.updated_at && latestPull.updated_at && latestPull.updated_at !== pull.updated_at) {
-      console.log(`merge-evidence: PR #${pr} updated_at advanced from ${pull.updated_at} to ${latestPull.updated_at}; skipping stale status publish`);
-      continue;
-    }
-    if (result.historySync?.historyOnly) {
-      const recheck = await recheckHistorySyncAtPublish({
-        baseRef: pull.base.ref,
-        baseTip: result.historySync.baseTip,
-        declaration: result.historySync.declaration,
-        request: async path => request(path),
-        readJson,
-      });
-      if (!recheck.ok) {
-        console.log(`merge-evidence: PR #${pr} ${recheck.reason}; writing failing status`);
-        const failedStatus = await request(`statuses/${head}`, "POST", {
-          state: "failure",
-          context: "merge-evidence",
-          description: statusDescription(false, [recheck.reason]),
-          ...(runUrl ? { target_url: runUrl } : {}),
-        });
-        if (!failedStatus.ok) {
-          const body = await failedStatus.text();
-          throw new Error(`POST statuses/${head} returned ${failedStatus.status}: ${body.slice(0, 200)}`);
-        }
-        continue;
-      }
     }
 
     const statusResponse = await request(`statuses/${head}`, "POST", {
