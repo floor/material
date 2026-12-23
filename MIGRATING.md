@@ -1,18 +1,38 @@
 # Migrating to material 3
 
+Upgrading from 3.22 to 3.23? Jump straight to [Upgrading to 3.23.0](#upgrading-to-3230) (see also the [Layout guide](LAYOUT.md)).
+
 This guide covers `mtrl` applications moving to `material` 3, checked against the published **3.0.5** package. Upgrade to the latest `mtrl` 0.10.x first and clear its deprecation warnings, then install `material` and update imports. The old `material@legacy` package is a separate library; these are not its API mappings.
 
 Changes below took effect in **3.0.0**, unless another version is stated. Canonical names often existed alongside deprecated names in 0.10.x; material 3 removes the aliases. Search application code, templates, styles, saved theme settings, and generated markup.
 
 ## Upgrading to 3.23.0
 
+See [LAYOUT.md](LAYOUT.md) for the full 3.23 layout guide, presets, nesting contract, and framework adapter reference. Existing scaffold preset strings (`"list-detail"`, `"supporting-pane"`, `"split-pane"`, `"feed"`, `"single-pane"`) continue to work unchanged.
+
+### Scaffold nesting and resize behaviour
+
+Beyond breakpoints, review three scaffold changes when upgrading from 3.22:
+- **Nested scaffolds:** remove manual padding or safe-area inset workarounds for a scaffold nested inside a pane; the outer scaffold now manages outer margins and passes zero insets into its panes (see the [nesting contract](LAYOUT.md#named-scaffold-containers-and-nesting)).
+- **Nested events:** listen directly on the inner scaffold for its own events (`panechange`, `panerequest`, `paneresize`, `sizechange`). Delegation across a shadow boundary is not supported, and the framework adapters ignore events from nested scaffolds.
+- **Visibility handlers on resize:** `panechange` fires when `visible` changes across a width threshold even if the selected pane stays the same. Recheck any resize or router handler so visibility changes do not push spurious history entries; use silent `setPane()` / `.pane` to restore a route.
+
 ### Breakpoints
 
-The Sass `$breakpoints` map now holds the Material 3 window size classes (`compact` 0, `medium` 600 px, `expanded` 840 px, `large` 1200 px, `extra-large` 1600 px) with `xs`/`sm`/`md`/`lg`/`xl` as aliases. The viewport `@media` utility classes (`_layout.scss`, `_visibility.scss`, `_spacing.scss`) stay on `sm`/`md`/`lg`/`xl` — M3 class names are reserved for container queries — and `md`/`lg`/`xl` move from `960`/`1280`/`1920` px to `840`/`1200`/`1600` px.
+The Sass `$breakpoints` map now holds the Material 3 window size classes (`compact` `0px`, `medium` `600px`, `expanded` `840px`, `large` `1200px`, `extra-large` `1600px`) with `xs`/`sm`/`md`/`lg`/`xl` as aliases. The viewport `@media` utility classes (`_layout.scss`, `_visibility.scss`, `_spacing.scss`) stay on `sm`/`md`/`lg`/`xl` — M3 class names are reserved for container queries — and follow the viewport even inside narrow panes.
+
+The `md`/`lg`/`xl` thresholds and `.mtrl-layout--md`/`--lg`/`--xl` container max-width caps move from 3.22's values to the M3 thresholds:
+
+| Token / container class | 3.22 | 3.23 |
+| --- | --- | --- |
+| `sm` / `.mtrl-layout--sm` | `600px` | `600px` |
+| `md` / `.mtrl-layout--md` | `960px` | `840px` |
+| `lg` / `.mtrl-layout--lg` | `1280px` | `1200px` |
+| `xl` / `.mtrl-layout--xl` | `1920px` | `1600px` |
 
 #### Keep the old widths
 
-Prebuilt CSS (`material/styles`, `material/styles/utilities`) uses the M3 values. Sass users who need the previous widths for the responsive utilities can configure `$breakpoints` (which is `!default`) in a **utilities-only** compilation used alongside the published scaffold styles:
+Prebuilt CSS (`material/styles`, `material/styles/utilities`) uses the M3 values. Sass users who need the previous widths for the responsive utilities must **replace** the prebuilt responsive utilities with a **utilities-only** compilation (do not load both: loading the legacy utilities after the prebuilt stylesheet leaves competing rules — for example, `.mtrl-hide-md-up` stays hidden at 900px even when the legacy sheet is loaded last). Point your Sass load path (`loadPaths` / `includePaths`) at `node_modules` so `material/src/styles/...` resolves:
 
 ```scss
 @use "material/src/styles/abstract/variables" with (
@@ -34,7 +54,7 @@ Prebuilt CSS (`material/styles`, `material/styles/utilities`) uses the M3 values
 @use "material/src/styles/utilities/spacing";
 ```
 
-Do not configure `$breakpoints` in a build that compiles `components/scaffold` (or `main.scss`): doing so also shifts the scaffold's container-query floors while `src/components/scaffold/pane-widths.ts` stays on the M3 thresholds (`600`/`840`/`1200`/`1600` px).
+Do not configure `$breakpoints` in a build that compiles `components/scaffold` (`main.scss` does not compile the scaffold): doing so shifts the scaffold's container-query floors while `src/components/scaffold/pane-widths.ts` stays on the M3 thresholds (`600`/`840`/`1200`/`1600` px).
 
 ## Upgrading to 3.18.0
 
