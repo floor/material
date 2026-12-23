@@ -47,7 +47,7 @@ import { GROUPS } from "./ci-checks";
 import { changedSources } from "./catalogue-scope";
 import type { CatalogueInputReceipt } from "./catalogue-input-graph";
 import { optionalStyleFiles, validateOptionalStyleProfiles } from "./optional-style-profiles";
-import { componentStyles } from "./style-manifest";
+import { breakpointStyles, componentStyles } from "./style-manifest";
 import { optInElementStyleModule } from "./build-styles";
 import { allowsServerWriterEffects, serverEntryProblems } from "./identity-server-entry";
 import { optInAdapterAdditions } from "./identity-scaffold-adapters";
@@ -237,6 +237,11 @@ let identicalMembers = 0;
 // imports. Once present on main, even these files are byte-frozen below.
 const optionalAdditions = new Set(optionalStyleFiles.map(path => `dist/${path}`));
 const addsProfile = [...optionalAdditions].some(path => branch.has(path) && !main.has(path));
+// An optional standalone sheet (the breakpoint values) adds only its exact
+// style pair and Sass source; it joins no default sheet or barrel.
+const optionalSheetMembers = new Set(breakpointStyles.flatMap(name => [
+  `dist/styles/${name}.js`, `dist/styles/${name}.css`, `src/styles/${name}.scss`,
+]));
 // A declared opt-in entry is a new component shipped at its own subpath: the
 // manifest marks it `optIn`, the build gives it its own style pair, and it
 // joins no barrel, root export or default stylesheet. The allowance admits
@@ -312,7 +317,7 @@ for (const member of [...new Set([...main.keys(), ...branch.keys()])].sort()) {
   const inMain = main.get(member);
   const inBranch = branch.get(member);
   if (inMain === undefined) {
-    if (allowed(member) || optionalAdditions.has(member) || optInMember(member) || serverMemberOf(member) ||
+    if (allowed(member) || optionalAdditions.has(member) || optionalSheetMembers.has(member) || optInMember(member) || serverMemberOf(member) ||
       adapterAdditions.members.has(member) ||
       (addsCompat && compatMembers.has(member))) continue;
     const inputs = memberChanges(member);
