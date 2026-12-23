@@ -1012,6 +1012,23 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
     // (48px on coarse/absent pointers or target-size="touch", 24px on fine
     // pointers or target-size="compact") while keeping the painted row compact
     // and centred in its slot.
+    &:not(&--vertical):not(&--horizontal) {
+        &[density="-1"],
+        &[density="-2"],
+        &[density="-3"],
+        &.#{$component}--dense,
+        &.#{$component}--dense[density] {
+            // Column flex prevents block-margin collapse between adjacent rows
+            // in baseline lists and groups so each item's hit slot keeps its full
+            // --mtrl-menu-target-floor pitch without overlapping neighbours.
+            .#{$component}__list,
+            .#{$component}__group > ul {
+                display: flex;
+                flex-direction: column;
+            }
+        }
+    }
+
     &[density="-1"],
     &[density="-2"],
     &[density="-3"],
