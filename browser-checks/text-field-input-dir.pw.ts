@@ -78,10 +78,46 @@ const makePageHtml = () => `<!doctype html>
 
 engines("chromium", "firefox", "webkit");
 
-test("text-field inputDir: defaults, field-direction padding, editing, overrides, SSR, and select", async ({ page }) => {
+test.beforeAll(async () => {
   const [textField, ripple] = await Promise.all(["text-field", "ripple"].map(name =>
     Bun.file(resolve(dist, `elements/css/${name}.css`)).text()));
   registerStyles({ "text-field": textField!, ripple: ripple! });
+});
+
+test("text-field follows native input states before placement", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const [full, compat] = await Promise.all(["styles.css", "compat/3.16.css"].map(name => Bun.file(resolve(dist, name)).text()));
+  const field = renderElement("m-text-field", {
+    id: "compat-field", variant: "outlined", label: "Amount", value: "25",
+    "leading-icon": ICON_SVG, "trailing-icon": ICON_SVG, "prefix-text": "$", "suffix-text": "USD",
+  });
+  await page.setContent(`<!doctype html><style>${full}\n${compat}</style>
+    <div data-material-compat="3.16">${field}</div>`);
+  const notch = page.locator("#compat-field .mtrl-text-field__outline-notch");
+  const color = await notch.evaluate(node => getComputedStyle(node).borderTopColor);
+  await page.emulateMedia({ forcedColors: "active" });
+  const forced = await notch.evaluate(node => ({
+    active: matchMedia("(forced-colors: active)").matches,
+    border: getComputedStyle(node).borderTopStyle,
+  }));
+  await page.emulateMedia({ forcedColors: "none" });
+  const disabled = await page.locator("#compat-field").evaluate(host => {
+    const root = host.shadowRoot!;
+    root.querySelector("input")!.disabled = true;
+    return ["leading-icon", "trailing-icon", "prefix", "suffix"].map(part =>
+      getComputedStyle(root.querySelector(`.mtrl-text-field__${part}`)!).opacity);
+  });
+  const transparent = color === "transparent" || color === "rgba(0, 0, 0, 0)";
+  assert.equal(forced.active, true, "forced colors are active for the notch measurement");
+  const observed = { transparent, forcedBorder: forced.border, disabled };
+  assert.deepEqual(observed, {
+    transparent: true,
+    forcedBorder: "none",
+    disabled: ["0.38", "0.38", "0.38", "0.38"],
+  }, `compat notch color: ${color}, forced colors active: ${forced.active}`);
+});
+
+test("text-field inputDir: defaults, field-direction padding, editing, overrides, SSR, and select", async ({ page }) => {
   const server = Bun.serve({
     hostname: "127.0.0.1",
     port: 0,
