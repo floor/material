@@ -17,6 +17,12 @@ References (read 2026-12-22):
 | `$pane-spacer` | `24px` | [Breakpoints: medium](https://m3.material.io/foundations/layout/breakpoints/medium), [expanded](https://m3.material.io/foundations/layout/breakpoints/expanded), [large & extra-large](https://m3.material.io/foundations/layout/breakpoints/large-extra-large) |
 | `$pane-fixed-widths` / `pane-fixed-width($size)` | `expanded`: `360px`, `large` / `extra-large`: `412px` | [Breakpoints: expanded](https://m3.material.io/foundations/layout/breakpoints/expanded), [large & extra-large](https://m3.material.io/foundations/layout/breakpoints/large-extra-large) |
 
+## Reading measure
+
+Load `material/styles/breakpoints` and add `class="mtrl-measure"` to a prose block. The utility caps its inline size at 60ch and lets it shrink to the available space. Override the cap in CSS with `--mtrl-measure`, or use `@include m.measure(50ch)` in Sass for a different fallback.
+
+The Material guideline of around 40–60 characters per line is approximate. The `ch` unit scales with the font. [Material 3 Breakpoints](https://m3.material.io/foundations/layout/breakpoints/overview)
+
 ## Breakpoint mixin (`m.breakpoint`)
 
 `@mixin m.breakpoint($class, $of: pane)` in `material/src/styles/abstract/mixins` reads `$breakpoints` from `abstract/_variables.scss` and wraps `@content` in a width query (distinct from `v.breakpoint()` value lookup and the legacy viewport-only `m.breakpoint-up`/`m.breakpoint-down` mixins):
@@ -57,6 +63,14 @@ References (read 2026-12-22):
 - **Custom named container (`$of: <name>`)**: emits `@container <name> (width >= <width>)`.
 - **Viewport (`$of: viewport`)**: emits `@media (width >= <width>)`. Accepts both the five M3 names and the legacy `xs`/`sm`/`md`/`lg`/`xl` viewport aliases. Use only where there is no layout container root.
 - Container queries accept only the five M3 size classes (`compact`, `medium`, `expanded`, `large`, `extra-large`); passing `xs`/`sm`/`md`/`lg`/`xl` or `$of: container` is a compile-time `@error`.
+
+## Responsive visibility classes
+
+Load `material/styles/breakpoints` to use `.mtrl-{hide|show}-{medium|expanded|large|extra-large}-{up|down}`. Each `up` class starts at its breakpoint. Each `down` class applies strictly below it, so `.mtrl-show-medium-down` shows content only at compact widths. The show classes switch between `block` and `none`. The hide classes apply `none` only within their range.
+
+Use `.mtrl-pane-hide-{medium|expanded|large|extra-large}-{up|down}` inside a scaffold pane to query the closest pane by name. Both directions leave the element's display alone outside a pane.
+
+If you configure a profile such as `expanded: 900px`, replace the previous utility build with the rebuilt sheets. Loading both profiles leaves competing rules. The `sm`–`xl` viewport aliases in the existing utilities read the same profile.
 
 ## Named scaffold containers
 
@@ -162,6 +176,14 @@ React and Solid infer custom pane names from `layout={layout}` in JSX. When extr
 | Svelte | `mount(Scaffold<typeof layout.home>, { target, props: { layout } })` |
 
 For markup without a server-rendered root, the pre-upgrade rules arrange panes for the default layout, `list-detail`, and `split-pane`. For `supporting-pane`, they arrange panes when the host has `extra-open` or `reflow`, or when pane-bar content is slotted into the host. A custom layout uses its definition at first paint when `renderScaffold()` writes the root, and on upgrade when the element creates the root.
+
+## Adaptive dialogs and selections
+
+After mount, import `createAdaptiveDialog` from `material/components/dialog/adaptive` to use a full-screen dialog at compact widths and a basic dialog at wider breakpoints. Load `material/styles/dialog` as for any dialog. Use `compactSize: "medium"` to prefer the basic dialog at compact widths too.
+
+Import `createAdaptiveSelection` from `material/components/menu/adaptive` to attach a single choice to a button. It opens a modal radio sheet at compact widths or a menu at wider breakpoints. Load the menu, bottom sheet, list, and radios component styles. Give the button its own visible label. Read the selected ID with `getValue()`, set it silently with `setValue(id)`, and handle user choices with `onSelect`. Both helpers read the owner window's resolved profile and dispose their observers with `destroy()`. On the server their handles are inert and do not create or attach elements.
+
+Material Design 3 guidance read December 23, 2026. [Dialogs](https://m3.material.io/components/dialogs/guidelines), [menus](https://m3.material.io/components/menus/guidelines), and [bottom sheets](https://m3.material.io/components/bottom-sheets/guidelines).
 
 ## Server rendering rule
 

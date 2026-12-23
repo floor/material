@@ -128,8 +128,11 @@ try {
   const spacingCss = await bundledStyle("spacing");
   assert.match(spacingCss, /--mtrl-space-100:\s*8px/);
   assert.match(spacingCss, /\.mtrl-margin-leading-100\s*\{/);
+  const breakpointCss = await bundledStyle("breakpoints");
+  assert.match(breakpointCss, /\.mtrl-show-expanded-up\s*\{/);
+  assert.match(breakpointCss, /\.mtrl-pane-hide-expanded-down\s*\{/);
   assert.match(await bundledStyle("layout-grid"), /\.mtrl-layout-grid\s*\{/);
-  assert.doesNotMatch(await bundledStyle("button"), /--mtrl-space-|\.mtrl-margin-leading-|\.mtrl-layout-grid/);
+  assert.doesNotMatch(await bundledStyle("button"), /--mtrl-space-|\.mtrl-margin-leading-|\.mtrl-layout-grid|\.mtrl-(?:show-expanded-up|pane-hide-expanded-down)/);
   const prefixedSpace = compileSource(`@use "material/src/styles/config" with ($prefix: "app"); @use "material/src/styles/space";`);
   assert.match(prefixedSpace, /--app-space-125:\s*10px/);
   assert.doesNotMatch(prefixedSpace, /--mtrl-space-/);
