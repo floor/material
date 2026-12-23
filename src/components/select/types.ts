@@ -149,6 +149,8 @@ export interface SelectConfig {
     color?: MenuColor;
     /** The menu's density, from 0 to -3. This does not change the field. */
     density?: MenuDensity | string;
+    /** Dense menu items (32px min-height, compact padding and 16px icons). */
+    dense?: boolean;
     /**
      * A leading check on the selected option. Omitted, the select shows the
      * check. `none` leaves the option unmarked.
