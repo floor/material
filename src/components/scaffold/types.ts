@@ -1,4 +1,5 @@
 // src/components/scaffold/types.ts
+import type { Breakpoint } from "../../core/layout/breakpoints";
 import type { LayoutDefinition } from "./layouts";
 
 /** The layouts a scaffold arranges its panes in. */
@@ -17,7 +18,7 @@ export type ScaffoldPaneBarEdge = "top" | "bottom";
 export type ScaffoldPaneBarSlot<Pane extends string = ScaffoldPane> = `${Exclude<Pane, "extra">}-${ScaffoldPaneBarEdge}`;
 
 /** The size class of the scaffold's frame, by its own width. */
-export type ScaffoldSize = "compact" | "medium" | "expanded" | "large" | "extra-large";
+export type ScaffoldSize = Breakpoint;
 
 /** Margin ruler density: standard (16/24 px, M3), or our compact (8/16 px) and wide (24/32 px) steps. */
 export type ScaffoldMargins = "compact" | "standard" | "wide";

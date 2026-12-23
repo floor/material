@@ -1,6 +1,6 @@
 import { PREFIX } from "../../core/config";
+import { profileKey } from "../../core/layout/breakpoints";
 import { FIXED_FLEX_MIN, PANE_GAP, type LayoutGeometry } from "./geometry";
-import { breakpointPx } from "./layouts";
 
 export const LAYOUT_ATTRIBUTE = "data-scaffold-layout";
 export const ORDINAL_ATTRIBUTE = "data-scaffold-ordinal";
@@ -20,9 +20,7 @@ export function layoutRules(plan: LayoutGeometry): LayoutRules {
   const width = plan.fixedWidths[fixed]!;
   const fit = plan.rows[0]![1]!.fit;
   const stacked = plan.rows.map(rows => rows[0]!.stacked[0]);
-  const medium = breakpointPx("medium", 600);
-  const expanded = breakpointPx("expanded", 840);
-  const large = breakpointPx("large", 1200);
+  const { medium, expanded, large } = plan.breakpoints;
   const navigation = plan.navigationCutoff < expanded ? Math.max(medium, plan.navigationCutoff) : undefined;
   const bands = [
     ...(twoPaneMin < large ? [{ min: twoPaneMin, max: large, width: width.standard, fit: fit.standard, flexColumns: 4 }] : []),
@@ -30,7 +28,7 @@ export function layoutRules(plan: LayoutGeometry): LayoutRules {
   ];
   // These are the literal inputs to the emitted rules. Labels, pane names,
   // and dormant size bands cannot change the key.
-  const key = [PREFIX, fixed, navigation ?? "none", ...stacked.map(stack => !stack ? "hide" : stack.requiresReflow ? "option" : "stack"),
+  const key = [PREFIX, profileKey(plan.breakpoints), fixed, navigation ?? "none", ...stacked.map(stack => !stack ? "hide" : stack.requiresReflow ? "option" : "stack"),
     ...bands.map(band => `${band.min}-${band.width}-${band.fit}`)].join("_");
   const block = `${PREFIX}-scaffold`;
   const property = `--${PREFIX}-scaffold`;

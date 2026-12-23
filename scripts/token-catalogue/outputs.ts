@@ -19,7 +19,7 @@ import type { OutputFile } from "./inventory";
 
 /** The selective `styles/*` entries, in manifest order. */
 export const styleEntries = [
-  "base", "base-elements", "base-lite", "typography", contrastStyle, "utilities", "md2",
+  "base", "base-elements", "base-lite", "typography", contrastStyle, "utilities", "breakpoints", "md2",
   ...Object.keys(componentStyles),
   ...Object.keys(standaloneStyles),
   ...Object.keys(optionalStyleProfiles),
