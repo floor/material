@@ -139,7 +139,8 @@ describe("Item 5b: table-driven nightly verdict assessment", () => {
       nowUtc: NOW,
     });
     expect(blocked.release).toBe("block");
-    expect(blocked.testedSha).toBe(SHA_RED);
+    expect(blocked.testedSha).toBe(SHA_TIP);
+    expect(blocked.certificateSha).toBe(SHA_RED);
     expect(blocked.ordinaryMerge).toBe("allow");
 
     const greenAtCut = evaluateNightlyVerdict({
@@ -509,5 +510,141 @@ describe("Item 5b: review round controls", () => {
     const afterFailure = rerunAt("2026-12-23T14:30:00Z");
     expect(afterFailure.release).toBe("allow");
     expect(afterFailure.watcher).toBe("assigned");
+  });
+
+  test("two-green cut and tip with separate run records gives allow, allow and clear", () => {
+    const history: NightlyCommitStatus[] = [
+      { sha: SHA_TIP, state: "success", createdAt: "2026-12-23T14:00:00Z" },
+      { sha: SHA_CUT, state: "success", createdAt: "2026-12-23T12:00:00Z" },
+    ];
+    const runs: Record<string, NightlyRunRecord> = {
+      [SHA_TIP]: GREEN_RUN(SHA_TIP),
+      [SHA_CUT]: GREEN_RUN(SHA_CUT),
+    };
+    for (const nightlyStops of ["release", "merge"] as const) {
+      const verdict = evaluateNightlyVerdict({
+        history,
+        releaseCutSha: SHA_CUT,
+        runs,
+        policy: EMPTY_POLICY,
+        knownChecks: KNOWN_CHECKS,
+        nightlyStops,
+        nowUtc: NOW,
+      });
+      expect(verdict.release, nightlyStops).toBe("allow");
+      expect(verdict.ordinaryMerge, nightlyStops).toBe("allow");
+      expect(verdict.watcher, nightlyStops).toBe("clear");
+      expect(verdict.recoveryState, nightlyStops).toBe("green");
+      expect(verdict.testedSha, nightlyStops).toBe(SHA_TIP);
+      expect(verdict.liveSha, nightlyStops).toBe(SHA_TIP);
+      expect(verdict.certificateSha, nightlyStops).toBe(SHA_CUT);
+    }
+  });
+
+  test("a missing release cut blocks only release and keeps a healthy watcher clear", () => {
+    const unknownCut = evaluateNightlyVerdict({
+      history: [{ sha: SHA_TIP, state: "success", createdAt: "2026-12-23T14:00:00Z" }],
+      releaseCutSha: SHA_CUT,
+      runs: { [SHA_TIP]: GREEN_RUN(SHA_TIP) },
+      policy: EMPTY_POLICY,
+      knownChecks: KNOWN_CHECKS,
+      nightlyStops: "release",
+      nowUtc: NOW,
+    });
+    expect(unknownCut.release).toBe("block");
+    expect(unknownCut.ordinaryMerge).toBe("allow");
+    expect(unknownCut.watcher).toBe("clear");
+    expect(unknownCut.recoveryState).toBe("green");
+    expect(unknownCut.testedSha).toBe(SHA_TIP);
+    expect(unknownCut.liveSha).toBe(SHA_TIP);
+    expect(unknownCut.certificateSha).toBeNull();
+
+    const noStatusAtCut = evaluateNightlyVerdict({
+      history: [
+        { sha: SHA_TIP, state: "success", createdAt: "2026-12-23T14:00:00Z" },
+        { sha: SHA_CUT, state: null },
+      ],
+      releaseCutSha: SHA_CUT,
+      runs: { [SHA_TIP]: GREEN_RUN(SHA_TIP) },
+      policy: EMPTY_POLICY,
+      knownChecks: KNOWN_CHECKS,
+      nightlyStops: "merge",
+      nowUtc: NOW,
+    });
+    expect(noStatusAtCut.release).toBe("block");
+    expect(noStatusAtCut.ordinaryMerge).toBe("allow");
+    expect(noStatusAtCut.watcher).toBe("clear");
+    expect(noStatusAtCut.certificateSha).toBeNull();
+  });
+
+  test("green tip over red cut reports live and certificate shas separately", () => {
+    const verdict = evaluateNightlyVerdict({
+      history: [
+        { sha: SHA_TIP, state: "success", createdAt: "2026-12-23T14:00:00Z" },
+        { sha: SHA_CUT, state: "failure", createdAt: "2026-12-23T06:00:00Z" },
+      ],
+      releaseCutSha: SHA_CUT,
+      runs: {
+        [SHA_TIP]: GREEN_RUN(SHA_TIP),
+        [SHA_CUT]: { ...BASE_RUN, testedSha: SHA_CUT },
+      },
+      policy: ACTIVE_POLICY,
+      knownChecks: KNOWN_CHECKS,
+      openIssues: new Set([2049]),
+      nightlyStops: "release",
+      nowUtc: NOW,
+    });
+    expect(verdict.release).toBe("block");
+    expect(verdict.ordinaryMerge).toBe("allow");
+    expect(verdict.watcher).toBe("clear");
+    expect(verdict.recoveryState).toBe("green");
+    expect(verdict.testedSha).toBe(SHA_TIP);
+    expect(verdict.liveSha).toBe(SHA_TIP);
+    expect(verdict.certificateSha).toBe(SHA_CUT);
+  });
+
+  test("requires positive decimal run ids, positive integer attempts, and a non-blank policyRevision for quarantine", () => {
+    const green = (overrides: Partial<NightlyRunRecord>) =>
+      evaluateNightlyVerdict({
+        history: [{ sha: SHA_TIP, state: "success", createdAt: "2026-12-23T12:00:00Z" }],
+        run: { ...GREEN_RUN(SHA_TIP), ...overrides },
+        policy: EMPTY_POLICY,
+        knownChecks: KNOWN_CHECKS,
+        nightlyStops: "release",
+        nowUtc: NOW,
+      });
+    const greenBadRunId = green({ runId: "not-a-run" });
+    expect(greenBadRunId.release).toBe("block");
+    expect(greenBadRunId.watcher).toBe("alert");
+    const greenZeroAttempt = green({ attempt: 0 });
+    expect(greenZeroAttempt.release).toBe("block");
+    expect(greenZeroAttempt.watcher).toBe("alert");
+
+    const red = (overrides: Partial<NightlyRunRecord>) =>
+      evaluateNightlyVerdict({
+        history: RED_HISTORY,
+        run: { ...BASE_RUN, rerunEvidence: VALID_RERUN, ...overrides },
+        policy: ACTIVE_POLICY,
+        knownChecks: KNOWN_CHECKS,
+        openIssues: new Set([2049]),
+        nightlyStops: "release",
+        nowUtc: NOW,
+      });
+    const redBadRunId = red({ runId: "not-a-run", rerunEvidence: { ...VALID_RERUN, runId: "not-a-run" } });
+    expect(redBadRunId.release).toBe("block");
+    expect(redBadRunId.watcher).toBe("alert");
+    const rerunBadRunId = red({ rerunEvidence: { ...VALID_RERUN, runId: "not-a-run" } });
+    expect(rerunBadRunId.release).toBe("block");
+    expect(rerunBadRunId.watcher).toBe("alert");
+
+    const attemptZeroToOne = red({ attempt: 0, rerunEvidence: { ...VALID_RERUN, attempt: 1 } });
+    expect(attemptZeroToOne.release).toBe("block");
+    expect(attemptZeroToOne.watcher).toBe("alert");
+    const rerunAttemptZero = red({ rerunEvidence: { ...VALID_RERUN, attempt: 0 } });
+    expect(rerunAttemptZero.release).toBe("block");
+
+    const blankPolicyRevision = red({ policyRevision: "   " });
+    expect(blankPolicyRevision.release).toBe("block");
+    expect(blankPolicyRevision.watcher).toBe("alert");
   });
 });
