@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
+import { matrixIndexPath } from "../conformance/matrix-store";
+import { isRegenerableGeneratedFile } from "./backport";
 
 interface CandidateIdentity {
   readonly repositoryId: number;
@@ -88,6 +90,8 @@ function generatedPaths(paths: readonly string[]): string[] {
     assert(typeof path === "string" && !/[\\\x00-\x1f]/.test(path) &&
       path.split("/").every(part => part && part !== "." && part !== ".." && part !== ".git"),
     `Invalid generated path ${path}`);
+    assert(isRegenerableGeneratedFile(path) || path === matrixIndexPath || path === "conformance/reference.json",
+      `Path outside receiving-tree generation: ${path}`);
     assert(!unique.has(path), `Repeated generated path ${path}`);
     unique.add(path);
   }

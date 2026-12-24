@@ -67,6 +67,17 @@ describe("shadow release freeze", () => {
     expect(inspectFrozenRelease(sealed, { ...observation, run: { ...activeRun, base: head } }).run).toBeNull();
   });
 
+  test("seals only paths allowed by receiving-tree generation", () => {
+    expect(() => sealRelease({
+      ...release, generated: { ...release.generated, paths: [matrixPath, "src/index.ts"] },
+    })).toThrow("Path outside receiving-tree generation: src/index.ts");
+    expect(sealRelease({
+      ...release, generated: {
+        ...release.generated, paths: [matrixPath, "conformance/reference.json", "conformance/matrix/index.json"],
+      },
+    }).release.generated.paths).toEqual(["conformance/matrix/index.json", matrixPath, "conformance/reference.json"]);
+  });
+
   test("a sealed document exposes the original size line and rejects a modified body", () => {
     const sealed = sealRelease(release);
     expect(sealed.sizeLine).toBe("Size: 1,157,482 B packed (+1,528 B since v3.22.0).");
