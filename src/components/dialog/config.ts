@@ -40,14 +40,15 @@ export const createBaseConfig = (config: DialogConfig = {}): DialogConfig => {
  * @param {DialogConfig} config - Dialog configuration
  * @returns {Object} Element configuration object for withElement
  */
+export const roleForDialogSize = (size?: string): "dialog" | "alertdialog" =>
+  size === "fullscreen" ? "dialog" : "alertdialog";
+
 export const getElementConfig = (config: DialogConfig) => {
   // The dialog itself carries the semantics, not the scrim behind it. On the
   // web a basic dialog is an alert dialog (M3 dialog accessibility,
   // "Labeling elements"); a full-screen dialog holds a task rather than a
   // prompt, so it stays a plain dialog.
-  const role =
-    config.role ||
-    (config.size === 'fullscreen' ? 'dialog' : 'alertdialog');
+  const role = config.role || roleForDialogSize(config.size);
 
   const attributes: Record<string, string | number> = {
     role,
