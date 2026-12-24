@@ -166,7 +166,8 @@ $menu: "#{base.$prefix}-menu";
     > .#{base.$prefix}-menu__item,
     > .#{base.$prefix}-menu__group > ul > .#{base.$prefix}-menu__item {
         @include m.typography("label-large");
-        min-height: calc(3rem - 4px * var(--#{base.$prefix}-menu-density-step, 0));
+        --#{base.$prefix}-menu-row-height: #{f.density(3rem, 36px)};
+        min-height: var(--#{base.$prefix}-menu-row-height);
     }
 }
 

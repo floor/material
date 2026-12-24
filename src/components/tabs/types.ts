@@ -133,6 +133,12 @@ export interface TabConfig {
    * @example '<svg>...</svg>'
    */
   icon?: string;
+
+  /**
+   * Mirror the tab icon horizontally in right-to-left contexts (`.mtrl-icon--directional`).
+   * @default false
+   */
+  iconDirectional?: boolean;
   
   /** 
    * Badge text or value to display (if applicable)

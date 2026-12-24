@@ -9,6 +9,7 @@
     "text-field-expressive:check",
     "text-field-group:check",
     "text-field-group-rows:check",
+    "text-field-input-dir:check",
     "text-field-layouts:check",
     "text-field-pressed-state:check",
     "text-field-preupgrade:check",
