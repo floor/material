@@ -1641,6 +1641,13 @@
       "string"
     ]
   },
+  "PolygonFeature": {
+    "kind": "union",
+    "members": [
+      "{ readonly kind: \"corner\"; readonly convex: boolean; readonly count: number; }",
+      "{ readonly kind: \"edge\"; readonly count: number; }"
+    ]
+  },
   "PresetLayoutDefinition": {
     "kind": "extends",
     "bases": [
