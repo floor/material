@@ -419,7 +419,7 @@ test("custom scaffold factory shares rules by geometry and chooses navigation be
       const layout = window.defineCustomLayout({ panes: [{ name: flexible, width: "flex" }, { name: fixed, width, label: fixed }] });
       return window.createCustomScaffold({
         container: box, layout, resizable: true,
-        panes: Object.fromEntries([fixed, flexible].map(name => [name, document.createTextNode(name)])),
+        panes: Object.fromEntries([fixed, flexible].map(name => [name, document.createTextNode(name)])) as Partial<Record<Name, HTMLElement>>,
       });
     };
     const one = build("constructor", "detail", 216);
