@@ -48,6 +48,7 @@ function rehearsal(options: { loseTag?: boolean; loseReport?: boolean } = {}) {
   let reports = 0;
   const records = new Map<string, StableReport>();
   const ports: PromotionPorts = {
+    async reconcile() { return "unknown"; },
     host: {
       async verify() { return hostCertificate; },
       async merge(proof) {
@@ -193,5 +194,124 @@ test("latest drift after the merge freezes the reservation without moving tags o
     await expect(worker.onMainPush(event.candidate, push, verifiedAt)).rejects.toThrow(/predecessor changed/);
     expect(worker.admitPatch("patch-after-drift")).toBe(false);
     expect(f.counts()).toEqual({ merges: 1, moves: 0, reports: 0 });
+  } finally { worker.close(); f.close(); }
+});
+
+test("cannot swap an approved candidate or actor while the host verifier waits", async () => {
+  const f = rehearsal();
+  const worker = f.make();
+  const input = structuredClone(certificate);
+  const authorization = { ...event };
+  const entered = Promise.withResolvers<void>();
+  const resume = Promise.withResolvers<void>();
+  const replacement = { ...certificate, version: "3.24.1", integrity: "sha512-other", head: sha(12), tree: sha(13) };
+  f.ports.host.verify = async () => {
+    entered.resolve();
+    await resume.promise;
+    return replacement;
+  };
+  f.ports.registry.read = async () => ({
+    latest: certificate.previousLatest, next: replacement, candidateIntegrity: replacement.integrity,
+  });
+  const unapproved: string[] = [];
+  f.ports.host.merge = async (proof) => { unapproved.push(proof.version); };
+
+  try {
+    const promotion = worker.go(authorization, input).catch((error: unknown) => error);
+    await entered.promise;
+    Object.assign(input, replacement);
+    authorization.originalActorId = 77;
+    authorization.id = "changed";
+    resume.resolve();
+    expect(String(await promotion)).toContain("certified candidate");
+    expect(unapproved).toEqual([]);
+    expect(f.counts()).toEqual({ merges: 0, moves: 0, reports: 0 });
+  } finally { worker.close(); f.close(); }
+});
+
+test("copies the sealed tree, predecessor, main event and arguments given to every port", async () => {
+  const f = rehearsal();
+  const worker = f.make();
+  const input = structuredClone(certificate);
+  const authorization = { ...event };
+  const mainEvent = { ...push, parents: [...push.parents] };
+  const read = f.ports.registry.read;
+  f.ports.registry.read = async (argument) => {
+    if (f.counts().merges === 0) {
+      input.tree = sha(52);
+      input.previousLatest.integrity = "sha512-caller-swap";
+      authorization.id = "changed";
+      argument.evidence = sha(53);
+    } else {
+      mainEvent.merge = sha(54);
+      mainEvent.parents.reverse();
+      argument.tree = sha(55);
+    }
+    return read(certificate);
+  };
+  try {
+    await worker.go(authorization, input);
+    const report = await worker.onMainPush(event.candidate, mainEvent, verifiedAt);
+    expect(report).toMatchObject({ dispatch: event.id, tree: certificate.tree, merge: push.merge });
+    expect(f.counts()).toEqual({ merges: 1, moves: 1, reports: 1 });
+  } finally { worker.close(); f.close(); }
+});
+
+test("restarts merge, tag and report only after the writer confirms they were not sent", async () => {
+  const f = rehearsal();
+  const written = { merge: f.ports.host.merge, tag: f.ports.registry.moveLatest, report: f.ports.deployment.record };
+  const knownUnsent = new Set<string>();
+  let failure: "merge" | "tag" | "report" | null = "merge";
+  function check(kind: NonNullable<typeof failure>, intent?: { id: string }) {
+    if (failure === kind) {
+      if (intent) knownUnsent.add(intent.id);
+      failure = null;
+      throw new Error(`${kind} not sent`);
+    }
+  }
+  f.ports.host.merge = async (approved, intent) => { check("merge", intent); await written.merge(approved, intent); };
+  f.ports.registry.moveLatest = async (approved, intent) => { check("tag", intent); await written.tag(approved, intent); };
+  f.ports.deployment.record = async (approved, intent) => { check("report", intent); await written.report(approved, intent); };
+  f.ports.reconcile = async (intent) => knownUnsent.has(intent.id) ? "unsent" : "unknown";
+  let worker = f.make();
+  try {
+    await expect(worker.go(event, certificate)).rejects.toThrow(/merge not sent/);
+    expect(f.counts().merges).toBe(0);
+    worker.close();
+    worker = f.make();
+    await worker.resumeMerge(event.candidate);
+    expect(f.counts().merges).toBe(1);
+
+    failure = "tag";
+    await expect(worker.onMainPush(event.candidate, push, verifiedAt)).rejects.toThrow(/tag not sent/);
+    expect(f.counts().moves).toBe(0);
+    worker.close();
+    worker = f.make();
+    failure = "report";
+    await expect(worker.onMainPush(event.candidate, push, verifiedAt)).rejects.toThrow(/report not sent/);
+    expect(f.counts()).toEqual({ merges: 1, moves: 1, reports: 0 });
+    worker.close();
+    worker = f.make();
+    expect(await worker.onMainPush(event.candidate, push, verifiedAt)).toMatchObject({ integrity: digest });
+    expect(f.counts()).toEqual({ merges: 1, moves: 1, reports: 1 });
+  } finally { worker.close(); f.close(); }
+});
+
+test("missing readback alone never retries a merge with unknown delivery", async () => {
+  const f = rehearsal();
+  let requests = 0;
+  f.ports.host.merge = async () => {
+    requests++;
+    throw new Error("Merge delivery unknown");
+  };
+  let worker = f.make();
+  try {
+    await expect(worker.go(event, certificate)).rejects.toThrow(/delivery unknown/);
+    worker.close();
+    worker = f.make();
+    await worker.resumeMerge(event.candidate);
+    await worker.resumeMerge(event.candidate);
+    expect(requests).toBe(1);
+    expect(worker.admitPatch("patch-after-unresolved-merge")).toBe(false);
   } finally { worker.close(); f.close(); }
 });
