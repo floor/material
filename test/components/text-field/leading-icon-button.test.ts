@@ -46,10 +46,8 @@ describe("leadingIconLabel makes the leading icon a button", () => {
     expect(icon.type).toBe("button");
     expect(icon.getAttribute("aria-label")).toBe("Open menu");
     expect(icon.className).toContain("mtrl-text-field__leading-icon--button");
-    // Tab order: the button precedes the input among the field's children
-    const fieldEl = field.element.querySelector(".mtrl-text-field__field")!;
-    const kids = Array.from(fieldEl.children);
-    expect(kids.indexOf(icon)).toBeLessThan(kids.indexOf(field.input as unknown as Element));
+    // Tab order: the button precedes the input in the DOM
+    expect(icon.compareDocumentPosition(field.input as unknown as Node) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   test("activating it emits `leading` with the value and the click", () => {
@@ -74,8 +72,7 @@ describe("leadingIconLabel makes the leading icon a button", () => {
     let icon = field.leadingIcon as unknown as HTMLElement;
     expect(icon.tagName).toBe("BUTTON");
     expect(icon.getAttribute("aria-label")).toBe("Pick date");
-    const fieldEl = field.element.querySelector(".mtrl-text-field__field")!;
-    expect(Array.from(fieldEl.children).indexOf(icon)).toBeLessThan(Array.from(fieldEl.children).indexOf(field.input as unknown as Element));
+    expect(icon.compareDocumentPosition(field.input as unknown as Node) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 
     field.setLeadingIcon(ICON, "");
     icon = field.leadingIcon as unknown as HTMLElement;
