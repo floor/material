@@ -8,9 +8,11 @@
  * is compared against, and this tree, built and packed by the same job with
  * the same pinned toolchain — are compared member by member:
  * compare every existing member outside the recorded inputs whose own compiler
- * output changed. A copied Svelte source or a pre-upgrade Sass partial can
- * also be checked against its tracked source in both revisions when both
- * receipts link it to that member. The explicit
+ * output changed. A copied Svelte source, or one of the three pre-upgrade Sass
+ * partials migrated from Sass `if()` to `@if` in 3.23, can also be checked
+ * against its tracked source in both revisions when both receipts link it to
+ * that member; a migrated partial must also compile to the same per-partial
+ * CSS in both receipts. The explicit
  * allowlist (the version fields of package.json, the dist/tokens catalogue
  * data files, the initial LAYOUT.md and its files entry, and whole-line
  * additions to README.md and LAYOUT.md). A browser
@@ -90,12 +92,21 @@ function memberChanges(member: string): string[] {
   return [...inputs].filter(source => changedInputs.has(source)).sort();
 }
 
+// The exact 3.23 Sass `if()` to `@if` migration rewrites that preserve
+// compiled CSS. Another receipt-linked partial keeps the strict input rule:
+// equal per-partial CSS does not explain its changed bytes.
+const migratedPreupgradePartials = new Set([
+  "src/styles/elements/_button.scss",
+  "src/styles/elements/_button-group.scss",
+  "src/styles/elements/_icon-button.scss",
+]);
+
 /** Scope a copied-source proof to its own member. */
 function packagedSourceChange(member: string, before: Buffer, after: Buffer): string | undefined {
   if (!baseRevision || !graph || !baseGraph) return;
   const scaffold = /^dist\/svelte\/(Scaffold\.svelte(?:\.d\.ts)?)$/.exec(member);
   const preupgrade = /^src\/styles\/elements\/_([\w-]+)\.scss$/.exec(member);
-  const source = scaffold ? `src/svelte/${scaffold[1]}` : preupgrade ? member : undefined;
+  const source = scaffold ? `src/svelte/${scaffold[1]}` : preupgrade && migratedPreupgradePartials.has(member) ? member : undefined;
   if (!source || sources.get(source) !== "M" ||
       !graph.members[member]?.includes(source) || !baseGraph.members[member]?.includes(source)) return;
   if (preupgrade) {
