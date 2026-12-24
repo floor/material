@@ -345,6 +345,7 @@ const runEngine = async (engine: string, host: Browser | BrowserContext): Promis
     check(!decoA11y.includes("button"), `${engine}: decorative span is not a button in the accessibility tree, got ${decoA11y.slice(0, 300)}`);
   } finally {
     await context.close();
+    if (ownsContext) await (host as Browser).close();
   }
 };
 
@@ -352,7 +353,7 @@ await runEngine("chromium", await launchChromium());
 await runEngine("firefox", await firefox.launch());
 await runEngine("webkit", await webkit.launch());
 
-server.stop();
+server.stop(true);
 if (failures.length) {
   console.error(`FAIL: ${failures.join("\nFAIL: ")}`);
   process.exit(1);
