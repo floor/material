@@ -73,7 +73,7 @@ type Verification = { ok: true; receipt: ValidatedReceipt } | { ok: false; gaps:
 
 const sha = (value: string): boolean => typeof value === "string" && /^[a-f0-9]{40}$/.test(value);
 const hexDigest = (value: string): boolean => typeof value === "string" && /^[a-f0-9]{64}$/.test(value);
-const line = (value: string): boolean => typeof value === "string" && !!value.trim() && !/[\r\n|]/.test(value) && !value.includes("\0");
+const line = (value: string): boolean => typeof value === "string" && !!value.trim() && !/[\r\n\u2028\u2029|]/.test(value) && !value.includes("\0");
 const positive = (value: number): boolean => Number.isSafeInteger(value) && value > 0;
 const engines = new Set(["chromium", "firefox", "webkit"]);
 const gates = new Set<GateKind>(["static", "tests", "build", "package", "browser", "extra"]);
@@ -184,9 +184,24 @@ const freezeRows = <T>(rows: readonly T[]): readonly T[] =>
 
 type Display = Pick<RenderGateLogOptions, "size" | "lane" | "signature">;
 
+function readDisplay(value: unknown): Display {
+  if (value === null || typeof value !== "object" || Array.isArray(value) ||
+      Object.keys(value).some(key => key !== "lane" && key !== "size" && key !== "signature")) {
+    throw new Error("Display metadata accepts only lane, size and signature");
+  }
+  const { lane, size, signature } = value as Partial<Display>;
+  if ((lane !== "fast" && lane !== "core") ||
+      typeof size !== "string" || !line(size) ||
+      typeof signature !== "string" || !line(signature)) {
+    throw new Error("Display metadata requires a valid lane and single-line size and signature");
+  }
+  return { lane, size, signature };
+}
+
 /** Render a compatibility view of the typed receipt. No comments or statuses are written. */
-export function renderCiReceiptV1(receipt: ValidatedReceipt, display: Display): string {
+export function renderCiReceiptV1(receipt: ValidatedReceipt, display: unknown): string {
   if (receipt[receiptBrand] !== true) throw new Error("v1 needs a validated CI receipt");
+  const { lane, size, signature } = readDisplay(display);
   const results = new Map(receipt.results.map(result => [result.id, result]));
   const bindings = new Map(receipt.coverage.map(binding => [binding.checkId, binding.resultId]));
   const fullCi = receipt.coverage.some(binding => results.get(binding.resultId)?.source === "full-ci")
@@ -194,7 +209,9 @@ export function renderCiReceiptV1(receipt: ValidatedReceipt, display: Display): 
   // Group timings belong to the result once. Per-command v1 rows sourced from
   // a group therefore show zero instead of counting one job duration repeatedly.
   return renderGateLog({
-    ...display,
+    lane,
+    size,
+    signature,
     base: receipt.plan.base,
     head: receipt.plan.head,
     fullCi,
