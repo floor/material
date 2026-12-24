@@ -115,6 +115,7 @@ export function evaluateCandidateQuarantine(input: CandidateQuarantine): Candida
   const firstFailure = parseStrictUtcMs(original.firstFailureAt);
   if (firstFailure === null || firstFailure > completed) return red("Missing valid first failure timestamp");
   let deadline = firstFailure + ONE_HOUR_MS;
+  let eligibleFrom = completed;
   const issues = new Set<number>();
   const cases: FailureIdentity[] = [];
   const keys = new Set<string>();
@@ -127,6 +128,7 @@ export function evaluateCandidateQuarantine(input: CandidateQuarantine): Candida
     const expires = parseStrictUtcMs(entry.expiresAt);
     if (start === null || expires === null || now < start) return red("Quarantine is inactive");
     deadline = Math.min(deadline, expires);
+    eligibleFrom = Math.max(eligibleFrom, start);
     const { job, check, engine, caseName } = failure;
     const test = { job, check, engine, caseName };
     if (keys.has(caseKey(test))) return red("Ambiguous failing case identity");
@@ -149,7 +151,7 @@ export function evaluateCandidateQuarantine(input: CandidateQuarantine): Candida
   const started = parseStrictUtcMs(retry.startedAt);
   if (!retry.id.trim() || retry.id === original.id || retry.originalId !== original.id ||
       !sameBinding(retry, input) || retry.cleanWorker !== true || !exactCases(retry.cases, keys) ||
-      started === null || started < completed || started > now || started >= deadline) {
+      started === null || started < eligibleFrom || started > now || started >= deadline) {
     return red("Retry does not match the clean worker, exact cases or candidate receipt");
   }
   if (retry.result !== "pass") return red("Retry has not passed");

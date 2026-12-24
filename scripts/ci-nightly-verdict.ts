@@ -119,7 +119,11 @@ const MAX_QUARANTINE_MS = 14 * 24 * 60 * 60 * 1000;
 export const parseStrictUtcMs = (value: string | undefined): number | null => {
   if (typeof value !== "string" || !ISO_UTC_RE.test(value)) return null;
   const ms = Date.parse(value);
-  return Number.isFinite(ms) ? ms : null;
+  if (!Number.isFinite(ms)) return null;
+  const canonical = value.replace(/(?:\.(\d{1,3}))?Z$/, (_, fraction?: string) =>
+    `.${(fraction ?? "").padEnd(3, "0")}Z`,
+  );
+  return new Date(ms).toISOString() === canonical ? ms : null;
 };
 
 const normalizeSignature = (value: string): string => value.trim().replace(/\s+/g, " ");
