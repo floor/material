@@ -100,6 +100,40 @@ describe("dry merge writer", () => {
     expect(sandbox.mergeCalls).toBe(1);
   }));
 
+  test("identical base and head cannot mutate the target or invoke the API", withSandbox(async sandbox => {
+    const base = sandbox.readBase();
+    sandbox.open({ number: 1, head: base });
+    expect(await sandbox.merge(receipt(sandbox, 1, base, base), passing)).toEqual({
+      status: "refused", reason: "A merge requires distinct base and head commits",
+    });
+    expect(sandbox.mergeCalls).toBe(0);
+    expect(sandbox.readBase()).toBe(base);
+  }));
+
+  test("a certified release tip change during verification invalidates the history-only merge", withSandbox(async sandbox => {
+    const base = sandbox.readBase();
+    const { tree } = sandbox.readCommit(base);
+    const certified = sandbox.writeCommit(sandbox.writeTree("first release"), []);
+    const newer = sandbox.writeCommit(sandbox.writeTree("new release"), [certified]);
+    const head = sandbox.writeCommit(tree, [base, certified]);
+    sandbox.certifyReleaseTip(certified);
+    sandbox.open({ number: 1, head, historyOnly: true });
+
+    const waiting = Promise.withResolvers<void>();
+    const resumed = Promise.withResolvers<void>();
+    const result = sandbox.merge(receipt(sandbox, 1, base, head), async () => {
+      waiting.resolve();
+      await resumed.promise;
+      return passing();
+    });
+    await waiting.promise;
+    sandbox.certifyReleaseTip(newer);
+    resumed.resolve();
+    expect(await result).toEqual({ status: "refused", reason: "History-only head does not match the certified release merge" });
+    expect(sandbox.mergeCalls).toBe(0);
+    expect(sandbox.readBase()).toBe(base);
+  }));
+
   test("keeps the checked receipt unchanged across the verifier call", withSandbox(async sandbox => {
     const base = sandbox.readBase();
     const tree = sandbox.writeTree("reviewed tree");
