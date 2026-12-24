@@ -64,6 +64,8 @@ export interface MenuItem<TData = unknown> {
    * Accepts an HTML string (typically SVG).
    */
   icon?: string;
+  /** Mirror `icon` horizontally in RTL (`.mtrl-icon--directional`). @default false */
+  iconDirectional?: boolean;
 
   /**
    * Optional icon to display after the text, before the shortcut.
@@ -75,6 +77,8 @@ export interface MenuItem<TData = unknown> {
    * Accepts an HTML string (typically SVG).
    */
   trailingIcon?: string;
+  /** Mirror `trailingIcon` horizontally in RTL (`.mtrl-icon--directional`). @default false */
+  trailingIconDirectional?: boolean;
 
   /**
    * Optional keyboard shortcut hint to display
@@ -197,6 +201,19 @@ export type MenuSelectedIndicator = "none" | "check";
  * top and bottom padding, by 4px, as the layout density page describes.
  */
 export type MenuDensity = 0 | -1 | -2 | -3;
+
+/**
+ * Interactive target sizing for dense menu rows.
+ *
+ * - `'auto'` (default): 48×48 CSS px non-overlapping hit slots on coarse or
+ *   absent primary pointers, compact row pitch (>= 24×24 CSS px) under
+ *   `@media (pointer: fine)`, unless overridden by `--mtrl-menu-target-min`.
+ * - `'compact'`: forces compact row pitch (>= 24×24 CSS px) on either pointer,
+ *   overriding `--mtrl-menu-target-min`.
+ * - `'touch'`: forces 48×48 CSS px non-overlapping hit slots on either pointer,
+ *   overriding `--mtrl-menu-target-min`.
+ */
+export type MenuTargetSize = "auto" | "compact" | "touch";
 
 /**
  * Descriptor for a menu-owned icon-button opener.
@@ -357,6 +374,9 @@ export interface MenuConfig {
    */
   manualOpen?: boolean;
 
+  /** Open from the opener’s context actions and leave primary activation to the app. */
+  contextMenu?: boolean;
+
   /**
    * Renders the menu as the listbox popup of a combobox (WAI-ARIA select-only
    * combobox): the list is `role="listbox"` and each item `role="option"` with
@@ -402,6 +422,16 @@ export interface MenuConfig {
    * @default 0
    */
   density?: MenuDensity;
+
+  /**
+   * Interactive target sizing for dense menu rows (`density` -1..-3 or
+   * deprecated `dense`). `'auto'` (default) keeps 48×48 CSS px hit slots on
+   * coarse/absent primary pointers and compact pitch under `(pointer: fine)`,
+   * respecting `--mtrl-menu-target-min`. `'compact'` or `'touch'` forces that
+   * mode on either pointer and wins over `--mtrl-menu-target-min`.
+   * @default 'auto'
+   */
+  targetSize?: MenuTargetSize;
 
   /**
    * Additional CSS classes to add to the menu
@@ -513,6 +543,9 @@ export interface MenuComponent {
     event?: Event,
     interactionType?: "mouse" | "keyboard",
   ) => MenuComponent;
+
+  /** Opens at client coordinates in CSS pixels. An ordinary open resumes element anchoring. */
+  openAt: (x: number, y: number, event?: Event) => MenuComponent;
 
   /**
    * Closes the menu.
@@ -703,6 +736,8 @@ export interface KeyboardActions {
 }
 
 export interface MenuControllerApi {
+  openAt: (x: number, y: number, event?: Event) => void;
+  reposition: () => void;
   open: (event?: Event, interactionType?: "mouse" | "keyboard") => void;
   close: (
     event?: Event,
@@ -784,7 +819,7 @@ export interface MenuFeatureHost {
   // typed every stage after it `unknown`. The signatures below are taken
   // from the implementations in features/, not invented.
   position?: {
-    positionMenu: (openerElement: HTMLElement) => void;
+    positionMenu: (openerElement: HTMLElement, point?: { x: number; y: number }) => void;
     positionSubmenu: (
       submenuElement: HTMLElement,
       parentItemElement: HTMLElement,

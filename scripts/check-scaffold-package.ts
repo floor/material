@@ -46,6 +46,23 @@ assert(pageSheet.includes(previewSelector), "the page styles the scaffold before
 assert(!shadowSheet.includes(previewSelector), "the shadow stylesheet omits the page preview");
 assert(module.includes(JSON.stringify(shadowSheet)), "the module registers the text of elements/css/scaffold.css");
 
+// The opt-in breakpoint-values sheet is its own entry: present on :root/:host,
+// absent from the full stylesheet, utilities, and default JS entries. The
+// scaffold carries the same values locally on the frame.
+const breakpointSheet = read("styles/breakpoints.css");
+for (const [name, value] of [["compact", "0"], ["medium", "600px"], ["expanded", "840px"], ["large", "1200px"], ["extra-large", "1600px"]]) {
+  assert(breakpointSheet.includes(`--${PREFIX}-breakpoint-${name}:${value}`) || breakpointSheet.includes(`--${PREFIX}-breakpoint-${name}: ${value}`),
+    `styles/breakpoints.css emits --${PREFIX}-breakpoint-${name}: ${value}`);
+  assert(shadowSheet.includes(`--${PREFIX}-breakpoint-${name}:${value}`) || shadowSheet.includes(`--${PREFIX}-breakpoint-${name}: ${value}`),
+    `elements/css/scaffold.css carries --${PREFIX}-breakpoint-${name} locally`);
+}
+assert(breakpointSheet.includes(":root,:host") || breakpointSheet.includes(":root, :host"), "styles/breakpoints.css scopes :root, :host");
+assert(breakpointSheet.includes(`@layer mtrl.utilities{`), "styles/breakpoints.css joins the utilities layer");
+assert(read("styles/breakpoints.js").includes('import "./breakpoints.css";'), "styles/breakpoints.js imports only its sheet");
+for (const path of ["styles.css", "styles/utilities.css", "styles/base.css", "styles/base-elements.css", "elements/styles.js", "elements/css/index.js", "index.js"]) {
+  assert(!read(path).includes(`--${PREFIX}-breakpoint-`), `dist/${path} carries no breakpoint values sheet`);
+}
+
 // An opt-in entry that does not ask for a shadow stylesheet gets none.
 for (const name of Object.keys(componentStyles).filter((name) => componentStyles[name]!.optIn && !shadowOptIns(componentStyles).includes(name))) {
   assert(!existsSync(`dist/elements/css/${name}.js`) || read("elements/css/index.js").includes(`"./${name}.js"`), `elements/css/${name}.js was written for an opt-in entry that did not ask for it`);

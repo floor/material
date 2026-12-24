@@ -18,6 +18,8 @@ export type { MenuEvents } from './types';
 // Export types and interfaces
 export type { 
   MenuConfig, 
+  MenuDensity,
+  MenuTargetSize,
   MenuIconButtonOpener,
   MenuVariant,
   MenuComponent, 
