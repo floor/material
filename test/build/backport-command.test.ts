@@ -8,7 +8,9 @@ import {
   agentTrailerFromMessage,
   nextPatchFromTags,
   parseBackportCliArgs,
+  readPrInfo,
   rewriteCherryPickMessage,
+  runBackportCli,
   runBackportInRepo,
   type BackportPrInfo,
 } from "../../scripts/backport";
@@ -359,6 +361,23 @@ describe("runBackportInRepo", () => {
     expect(git(f.root, "status", "--porcelain")).toBe("");
   });
 
+  test("a failed run removes the local release branch it created", async () => {
+    const f = fixture();
+    await expect(runBackportInRepo({
+      cwd: f.root,
+      remote: "origin",
+      pr: f.pr,
+      dryRun: false,
+      now: () => new Date("2026-12-24T05:06:07Z"),
+      prepare: async () => { throw new Error("prepare failed"); },
+      push: async () => { throw new Error("push must not run"); },
+      openPr: async () => { throw new Error("openPr must not run"); },
+    })).rejects.toThrow(/prepare failed/);
+    expect(git(f.root, "branch", "--list", "release/3.23.2")).toBe("");
+    expect(git(f.root, "rev-parse", "--abbrev-ref", "HEAD")).toBe(f.originalBranch);
+    expect(git(f.root, "status", "--porcelain")).toBe("");
+  });
+
   test("refuses a PR with no .changes fragment, an unmerged PR, or a PR not into next", async () => {
     const f = fixture();
     const run = (pr: BackportPrInfo) => runBackportInRepo({
@@ -373,5 +392,77 @@ describe("runBackportInRepo", () => {
     await expect(run({ ...f.pr, baseRefName: "main" })).rejects.toThrow(/next/);
     expect(existsSync(join(f.root, ".changes", "fix.md"))).toBe(false);
     expect(git(f.root, "branch", "--list", "release/3.23.2")).toBe("");
+  });
+});
+
+describe("backport CLI input", () => {
+  test("reads the base package at the PR merge commit's first parent, not next's later tip", async () => {
+    const baseAtMerge = "4".repeat(40);
+    const laterTip = "5".repeat(40);
+    const mergeCommit = "6".repeat(40);
+    const headCommit = "7".repeat(40);
+    const cleanBase = JSON.stringify({
+      name: "material",
+      version: "3.23.1",
+      exports: { ".": "./dist/index.js" },
+    });
+    const laterBase = JSON.stringify({
+      name: "material",
+      version: "3.24.0",
+      exports: { ".": "./dist/index.js", "./new": "./dist/new.js" },
+    });
+    const seen: string[] = [];
+    const gh = async (args: readonly string[]): Promise<string> => {
+      seen.push(args.join(" "));
+      if (args[0] === "repo") return "floor/material";
+      if (args[0] === "pr") {
+        return JSON.stringify({
+          number: 2206,
+          title: "fix(button): preserve shape",
+          state: "MERGED",
+          mergedAt: "2026-12-24T00:00:00Z",
+          baseRefName: "next",
+          baseRefOid: laterTip,
+          headRefOid: headCommit,
+          mergeCommit: { oid: mergeCommit },
+          commits: [{ oid: headCommit }],
+        });
+      }
+      if (args[0] === "api" && args[1]?.includes("/pulls/2206/files")) {
+        return JSON.stringify([
+          { filename: "src/button.ts" },
+          { filename: ".changes/fix.md" },
+          { filename: "package.json" },
+        ]);
+      }
+      if (args[0] === "api" && args[1]?.includes(`/git/commits/${mergeCommit}`)) {
+        return JSON.stringify({ sha: mergeCommit, parents: [{ sha: baseAtMerge }], tree: { sha: "8".repeat(40) } });
+      }
+      if (args[0] === "api" && args[1]?.includes(`contents/package.json?ref=${baseAtMerge}`)) return cleanBase;
+      if (args[0] === "api" && args[1]?.includes(`contents/package.json?ref=${headCommit}`)) return cleanBase;
+      if (args[0] === "api" && args[1]?.includes(`contents/package.json?ref=${laterTip}`)) return laterBase;
+      throw new Error(`unexpected gh ${args.join(" ")}`);
+    };
+    const info = await readPrInfo("/tmp", 2206, gh as never);
+    expect(info.basePackageJson).toBe(cleanBase);
+    expect(info.headPackageJson).toBe(cleanBase);
+    expect(seen.some((line) => line.includes(`contents/package.json?ref=${baseAtMerge}`))).toBe(true);
+    expect(seen.some((line) => line.includes(`contents/package.json?ref=${laterTip}`))).toBe(false);
+  });
+
+  test("--dry-run still fetches tags before planning", async () => {
+    const f = fixture();
+    let fetched = 0;
+    const result = await runBackportCli(["2206", "--dry-run"], {
+      cwd: f.root,
+      now: () => new Date("2026-12-24T05:06:07Z"),
+      fetchTags: async () => { fetched++; },
+      readPr: async () => f.pr,
+      log: () => {},
+    });
+    expect(fetched).toBe(1);
+    expect(result.status).toBe("dry-run");
+    if (result.status !== "dry-run") throw new Error("expected dry-run");
+    expect(result.plan.version).toBe("3.23.2");
   });
 });
