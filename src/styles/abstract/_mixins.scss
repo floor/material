@@ -7,6 +7,52 @@
 @use 'functions' as f;
 @use 'emit' as emit;
 
+/// Emit the Material spacing properties on the current selector.
+@mixin space-tokens() {
+  @each $step, $value in v.$space {
+    --#{base.$prefix}-space-#{$step}: #{$value};
+  }
+}
+
+/// Set a spacing property from a Material step, with its Sass value as fallback.
+@mixin spacing($property, $step) {
+  #{$property}: var(--#{base.$prefix}-space-#{$step}, #{v.space($step)});
+}
+
+/// Lay out the current selector on the Material column grid.
+/// Use viewport, pane, or a named inline-size container as the width source.
+@mixin layout-grid($of: viewport) {
+  $p: "--#{base.$prefix}-grid";
+  $pane: $of == pane or $of == 'pane';
+
+  #{$p}-columns: 4;
+  @if $pane {
+    #{$p}-margin: 0px;
+  } @else {
+    #{$p}-margin: var(--#{base.$prefix}-space-200, #{v.layout-margin('compact')});
+  }
+  #{$p}-gap: var(--#{base.$prefix}-space-300, #{v.$pane-spacer});
+  display: grid;
+  box-sizing: border-box;
+  min-inline-size: 0;
+  grid-template-columns: repeat(var(#{$p}-columns), minmax(0, 1fr));
+  // Squeeze horizontal gutters if the box is too small for the full rhythm.
+  padding-inline: min(var(#{$p}-margin), 50%);
+  row-gap: var(#{$p}-gap);
+  column-gap: min(var(#{$p}-gap), 100% / (var(#{$p}-columns) - 1));
+
+  @include breakpoint(medium, $of: $of) {
+    #{$p}-columns: 8;
+    @if not $pane {
+      #{$p}-margin: var(--#{base.$prefix}-space-300, #{v.layout-margin('medium')});
+    }
+  }
+
+  @include breakpoint(large, $of: $of) {
+    #{$p}-columns: 12;
+  }
+}
+
 // Common icons map
 $icons: (
   'chevron_right': 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"%3E%3Cpolyline points="9 18 15 12 9 6"%3E%3C/polyline%3E%3C/svg%3E',
@@ -347,14 +393,18 @@ $sheet-overshoot-guard: 32px;
   }
 }
 
+// Negated range bounds (`not (width >= ...)`) mean the same as `width <` and
+// `min <= width < max`, but minifiers lower them to exact `not (min-width:)`
+// conditions; a lowered `width < 600px` becomes `max-width: 599.999px`, which
+// Chromium matches at a 600px viewport.
 @mixin breakpoint-down($size) {
-  @media (max-width: f.get-breakpoint($size) - 1) {
+  @media not (width >= #{f.get-breakpoint($size)}) {
     @content;
   }
 }
 
 @mixin breakpoint-between($min, $max) {
-  @media (min-width: f.get-breakpoint($min)) and (max-width: f.get-breakpoint($max) - 1) {
+  @media (width >= #{f.get-breakpoint($min)}) and (not (width >= #{f.get-breakpoint($max)})) {
     @content;
   }
 }
@@ -601,9 +651,13 @@ $sheet-overshoot-guard: 32px;
 // menu keeps its visibility and pointer-events on its own rules; a caller
 // that hides the closed surface does the same.
 @mixin reveal-motion($open: false, $withVisibility: false) {
-  transform: scaleY(if($open, 1, 0));
+  $state: 0;
+  @if $open {
+    $state: 1;
+  }
+  transform: scaleY($state);
   transform-origin: top center;
-  opacity: if($open, 1, 0);
+  opacity: $state;
   // A caller that hides its closed surface with visibility adds it to the
   // same transition: opening turns visible at once (the transform carries
   // the reveal), closing stays visible until the end, so the shrink is seen.
@@ -632,5 +686,77 @@ $sheet-overshoot-guard: 32px;
   -webkit-tap-highlight-color: transparent;
   @if $touch-action != null {
     touch-action: $touch-action;
+  }
+}
+
+// M3 window size class names accepted by container queries in `m.breakpoint()`.
+// Width values live exclusively in `v.$breakpoints` (never copied here).
+$_m3-breakpoint-names: ('compact', 'medium', 'expanded', 'large', 'extra-large');
+
+// The resolved window size class values as read-only custom properties. Emitted
+// on `:root, :host` by `material/styles/breakpoints` and locally on the scaffold
+// frame by its own sheet. Literal @media and @container queries are compiled
+// from the same `v.$breakpoints` map; CSS variables cannot drive query
+// conditions or server values (M3 breakpoints: https://m3.material.io/foundations/layout/breakpoints/overview,
+// read 2026-12-23).
+@mixin breakpoint-values {
+  @each $name in $_m3-breakpoint-names {
+    --#{base.$prefix}-breakpoint-#{$name}: #{v.breakpoint($name)};
+  }
+}
+
+/// Cap the inline measure of prose at the available width or a reading length.
+@mixin measure($max: 60ch) {
+  max-inline-size: min(100%, var(--#{base.$prefix}-measure, #{$max}));
+}
+
+// Responsive width query from `v.$breakpoints` (distinct from `v.breakpoint()`
+// value lookup and the legacy viewport-only `breakpoint-up`/`breakpoint-down`
+// mixins).
+//
+// M3 window size classes (https://m3.material.io/foundations/layout/breakpoints/overview,
+// read 2026-12-22): compact (< 600dp), medium (600–839dp), expanded (840–1199dp),
+// large (1200–1599dp), extra-large (>= 1600dp).
+//
+// Defaults to `$of: pane`, querying the scaffold pane container by name
+// (`@container #{base.$prefix}-scaffold-pane (width >= <width>)`) so an
+// unnamed container (such as a card in between) cannot intercept the query,
+// and with no pane above nothing matches (compact form applies).
+// - `$of: pane` (default): `@container #{base.$prefix}-scaffold-pane (...)`
+// - `$of: frame`: `@container #{base.$prefix}-scaffold-frame (...)`
+// - `$of: panes`: `@container #{base.$prefix}-scaffold-panes (...)`
+// - `$of: <name>`: `@container <name> (...)` for an app's own named container
+// - `$of: viewport`: `@media (width >= <width>)` (accepts M3 names and legacy
+//   `xs`/`sm`/`md`/`lg`/`xl` aliases)
+// Container forms accept only the five M3 names (`compact`..`extra-large`).
+@mixin breakpoint($class, $of: pane) {
+  @if $of == null or $of == '' or $of == container or $of == 'container' {
+    @error "m.breakpoint() requires a named container ($of: pane, frame, panes, or a container name) or $of: viewport.";
+  }
+  $key: '#{$class}';
+  $width: v.breakpoint($key);
+  $threshold: $width;
+  @if $width == 0 {
+    $threshold: 0px;
+  }
+  @if $of == viewport or $of == 'viewport' {
+    @media (width >= #{$threshold}) {
+      @content;
+    }
+  } @else {
+    @if not list.index($_m3-breakpoint-names, $key) {
+      @error "Container queries in m.breakpoint() accept only M3 size classes (#{$_m3-breakpoint-names}); '#{$class}' is viewport-only (pass $of: viewport).";
+    }
+    $target: $of;
+    @if $of == pane or $of == 'pane' {
+      $target: '#{base.$prefix}-scaffold-pane';
+    } @else if $of == frame or $of == 'frame' {
+      $target: '#{base.$prefix}-scaffold-frame';
+    } @else if $of == panes or $of == 'panes' {
+      $target: '#{base.$prefix}-scaffold-panes';
+    }
+    @container #{$target} (width >= #{$threshold}) {
+      @content;
+    }
   }
 }

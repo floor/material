@@ -46,12 +46,14 @@ const iconButtonSpec = {
     disabled: { type: "boolean", config: "disabled", update: (c, v) => void (v ? c.disable() : c.enable()) },
     /** Markup (HTML). Not sanitized by default: see Markup and sanitizing. */
     icon: { type: "string", config: "icon", update: (c, v) => void c.setIcon(String(v ?? "")) },
+    "icon-directional": { type: "boolean", config: "iconDirectional" },
     /** Markup (HTML), shown while `toggle` and `selected`. Not sanitized by default: see Markup and sanitizing. */
     "selected-icon": {
       type: "string",
       config: "selectedIcon",
       update: (c, v) => void c.setSelectedIcon(String(v ?? "")),
     },
+    "selected-icon-directional": { type: "boolean", config: "selectedIconDirectional" },
     toggle: { type: "boolean", config: "toggle" },
     selected: { type: "boolean", config: "selected", update: (c, v) => void (v ? c.select() : c.deselect()) },
     value: { type: "string", config: "value", update: (c, v) => void c.setValue(String(v ?? "")) },
