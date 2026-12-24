@@ -13,14 +13,15 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { compatCssFile } from "../build-compat";
 import {
-  componentStyles, themeStyles, standaloneThemes, contrastStyle, optionalStyleProfiles,
+  componentStyles, themeStyles, standaloneThemes, contrastStyle, optionalStyleProfiles, standaloneStyles,
 } from "../style-manifest";
 import type { OutputFile } from "./inventory";
 
 /** The selective `styles/*` entries, in manifest order. */
 export const styleEntries = [
-  "base", "base-elements", "base-lite", "typography", contrastStyle, "utilities", "md2",
+  "base", "base-elements", "base-lite", "typography", contrastStyle, "utilities", "breakpoints", "md2",
   ...Object.keys(componentStyles),
+  ...Object.keys(standaloneStyles),
   ...Object.keys(optionalStyleProfiles),
 ];
 
@@ -82,8 +83,8 @@ export function cssFilesOnDisk(outdir: string): string[] {
 
 /**
  * The coverage gate: every declared file exists, every CSS file on disk is
- * declared, and every element sheet is a manifest component (or the shared
- * ripple) so the manifest and the build cannot drift apart.
+ * declared, and every element sheet is a manifest component or a known shared
+ * sheet so the manifest and the build cannot drift apart.
  */
 export function outputsComplete(outdir: string): string[] {
   const declared = declaredCssFiles(outdir);
@@ -102,7 +103,7 @@ export function outputsComplete(outdir: string): string[] {
   }
   for (const file of declared) {
     const element = /^elements\/css\/([^/]+)\.css$/.exec(file.path);
-    if (element && element[1] !== "ripple" && !componentNames.has(element[1]!)) {
+    if (element && !["ripple", "scaffold-page"].includes(element[1]!) && !componentNames.has(element[1]!)) {
       problems.push(`${file.path} is not in the style manifest`);
     }
     const style = /^styles\/([^/]+)\.css$/.exec(file.path);

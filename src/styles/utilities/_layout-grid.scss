@@ -1,0 +1,31 @@
+@use '../abstract/base' as base;
+@use '../abstract/mixins' as m;
+
+$-grid: "#{base.$prefix}-layout-grid";
+$-container: "#{base.$prefix}-layout";
+
+.#{$-container}-container {
+  container: #{$-container} / inline-size;
+}
+
+.#{$-grid} {
+  @include m.layout-grid();
+
+  &--container {
+    @include m.layout-grid($of: $-container);
+  }
+
+  &--pane {
+    @include m.layout-grid($of: pane);
+  }
+}
+
+@for $span from 1 through 12 {
+  .#{base.$prefix}-col-span-#{$span} {
+    grid-column: span min(#{$span}, var(--#{base.$prefix}-grid-columns));
+  }
+}
+
+.#{base.$prefix}-col-span-full {
+  grid-column: 1 / -1;
+}

@@ -10,6 +10,15 @@
 export const ENGINES = ["chromium", "firefox", "webkit"] as const;
 export type Engine = (typeof ENGINES)[number];
 
+/** Engines explicitly requested by Playwright's project flags. */
+export const projectEngines = (args: readonly string[]): Engine[] => {
+  const projects = args.flatMap((arg, index) => {
+    if (arg === "--project") return [args[index + 1]];
+    return arg.startsWith("--project=") ? [arg.slice("--project=".length)] : [];
+  });
+  return ENGINES.filter((engine) => projects.includes(engine));
+};
+
 export const namedEngines = (text: string): Engine[] => {
   const helper = /\bengines as (\w+)/.exec(text)?.[1] ?? "engines";
   const call = new RegExp(`^${helper}\\(([^)]*)\\);`, "m").exec(text);

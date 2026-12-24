@@ -172,7 +172,7 @@ jobs:
             esac
             hit_checks=false
             case "$file" in
-              README.md|test/*|scripts/check-*|scripts/generate-adapters.ts|scripts/fixtures/*|scripts/conformance/*|scripts/comparators/*|.github/workflows/*|.github/actions/*)
+              README.md|test/*|scripts/check-*|scripts/generate-adapters.ts|scripts/fixtures/*|scripts/conformance/*|scripts/comparators/*|browser-checks/*|playwright.config.ts|.github/workflows/*|.github/actions/*)
                 hit_checks=true ;;
             esac
             if [ "$hit_library" = true ]; then library=true; fi
@@ -937,6 +937,8 @@ jobs:
         run: |
           npm install --prefix "$RUNNER_TEMP/material-bun" --no-save --no-package-lock --no-audit --no-fund @oven/bun-linux-x64@1.4.5
           install "$RUNNER_TEMP/material-bun/node_modules/@oven/bun-linux-x64/bin/bun" /usr/local/bin/bun
+          # Playwright commands can invoke Bun under the bunx name.
+          ln -s /usr/local/bin/bun /usr/local/bin/bunx
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         id: bun-store
         with:
@@ -1274,6 +1276,8 @@ jobs:
         run: |
           npm install --prefix "$RUNNER_TEMP/material-bun" --no-save --no-package-lock --no-audit --no-fund @oven/bun-linux-x64@1.4.5
           install "$RUNNER_TEMP/material-bun/node_modules/@oven/bun-linux-x64/bin/bun" /usr/local/bin/bun
+          # Playwright commands can invoke Bun under the bunx name.
+          ln -s /usr/local/bin/bun /usr/local/bin/bunx
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         id: bun-store
         with:

@@ -83,7 +83,7 @@ test("another declared opt-in entry takes the same exact shape, under its own ch
   const entry = {
     baseExports: { [key]: targets },
     exports: { [key]: targets, [`./react/${name}`]: react, [`./svelte/${name}`]: { types: `${svelte}.d.ts`, svelte, import: svelte } },
-    scripts: { [`${name}-adapters:check`]: `bun run scripts/check-${name}-adapters.ts` },
+    scripts: { [`${name}-adapters:check`]: `bunx --bun playwright test browser-checks/${name}-adapters.pw.ts` },
     members: new Set([`dist/react/${name}.d.ts`, `dist/react/${name}.js`, svelte.slice(2), `${svelte.slice(2)}.d.ts`]),
     optIn: new Set(["scaffold", name]),
   };
