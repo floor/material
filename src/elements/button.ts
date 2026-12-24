@@ -50,6 +50,7 @@ const buttonSpec = {
     loading: { type: "boolean", config: "loading" },
     /** Markup (HTML). Not sanitized by default: see Markup and sanitizing. */
     icon: { type: "string", config: "icon" },
+    "icon-directional": { type: "boolean", config: "iconDirectional" },
     "icon-position": { type: "string", config: "iconPosition" },
     toggle: { type: "boolean", config: "toggle" },
     selected: { type: "boolean", config: "selected", update: (c, v) => void c.setSelected(Boolean(v)) },

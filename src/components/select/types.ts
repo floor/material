@@ -1,5 +1,5 @@
 // src/components/select/types.ts
-import type { MenuColor, MenuDensity, MenuSelectedIndicator, MenuVariant } from "../menu/types";
+import type { MenuColor, MenuDensity, MenuSelectedIndicator, MenuTargetSize, MenuVariant } from "../menu/types";
 import type { MenuOwner } from "../menu/inner";
 import type { TextFieldComponent } from "../text-field/types";
 
@@ -149,6 +149,13 @@ export interface SelectConfig {
     color?: MenuColor;
     /** The menu's density, from 0 to -3. This does not change the field. */
     density?: MenuDensity | string;
+    /** Dense menu items (32px min-height, compact padding and 16px icons). */
+    dense?: boolean;
+    /**
+     * Interactive target sizing for dense popup rows (`'auto' | 'compact' | 'touch'`).
+     * Forwarded unchanged to the popup menu; affects the popup only.
+     */
+    targetSize?: MenuTargetSize;
     /**
      * A leading check on the selected option. Omitted, the select shows the
      * check. `none` leaves the option unmarked.
@@ -273,7 +280,8 @@ export interface SelectComponent {
   getSelectedOption: () => SelectOption | null;
 
   /**
-   * Gets all available options
+   * Gets all available options in their configured tree shape, with nested
+   * submenu options preserved on each parent option's `submenu` array.
    */
   getOptions: () => SelectOption[];
 
