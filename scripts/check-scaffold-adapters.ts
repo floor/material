@@ -74,7 +74,7 @@ const server = Bun.serve({
     if (url.searchParams.has("no-rule")) body = body.replace(/<style(?:\s[^>]*)?>[\s\S]*?<\/style>/g, style =>
       style.slice(style.indexOf(">") + 1, -8) === pageRule ? "" : style);
     if (url.searchParams.has("delegated")) body = body.replace('<template shadowrootmode="open">', '<template shadowrootmode="open" shadowrootdelegatesfocus>');
-    const frame = mode === "supporting-position"
+    const frame = mode === "supporting-position" || mode === "custom-layout"
       ? "width:560px;--mtrl-scaffold-margin-leading:0px;--mtrl-scaffold-margin-trailing:0px" : "width:500px";
     const app = `<div id="root" style="${frame};height:400px">${body}</div>`;
     const shell = url.searchParams.has("scope")
@@ -332,6 +332,35 @@ try {
             await hydrate(page, framework);
             assert.deepEqual(await read(), expected);
             assert(await content.evaluate(node => node.isConnected));
+            assert.deepEqual([...errors, ...await page.evaluate(() => window.fixtureErrors)], []);
+          } finally { await page.close(); }
+        });
+        if (!baseline) await check(`${name} custom layout through hydration`, async () => {
+          const page = await browser.newPage();
+          page.setDefaultTimeout(4000);
+          const errors: string[] = [];
+          page.on("pageerror", error => errors.push(error.message));
+          page.on("console", message => {
+            if (["warning", "error"].includes(message.type())) errors.push(message.text());
+          });
+          try {
+            await trial(page, framework, "custom-layout");
+            const element = host(page);
+            const message = element.locator('[data-scaffold-pane="message"]');
+            const servedCell = await message.elementHandle();
+            const attribute = await element.getAttribute("layout");
+            assert.deepEqual(JSON.parse(attribute!), {
+              panes: [{ name: "inbox", width: 216, label: "Inbox & folders" }, { name: "message", width: "flex" }],
+              home: "message",
+              shows: { two: 560 },
+            });
+            const widths = () => element.locator(".mtrl-scaffold__pane").evaluateAll(cells => cells.map(cell => cell.clientWidth));
+            assert.deepEqual(await widths(), [216, 320]);
+            await hydrate(page, framework);
+            assert.equal(await element.getAttribute("layout"), attribute);
+            assert.equal(await message.evaluate((node, previous) => node === previous, servedCell), true);
+            assert.deepEqual(await widths(), [216, 320]);
+            assert.equal(await element.evaluate((node: ScaffoldElement) => node.pane), "message");
             assert.deepEqual([...errors, ...await page.evaluate(() => window.fixtureErrors)], []);
           } finally { await page.close(); }
         });

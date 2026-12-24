@@ -38,9 +38,13 @@ export interface DrawerItemConfig {
 
   /** Icon HTML content (placed before label). Markup (HTML). Not sanitized by default: see Markup and sanitizing. */
   icon?: string;
+  /** Mirror `icon` horizontally in RTL (`.mtrl-icon--directional`). @default false */
+  iconDirectional?: boolean;
 
   /** Icon HTML content shown while this item is the active destination, in place of `icon`. Markup (HTML). Not sanitized by default: see Markup and sanitizing. */
   activeIcon?: string;
+  /** Mirror `activeIcon` horizontally in RTL (`.mtrl-icon--directional`). @default false */
+  activeIconDirectional?: boolean;
 
   /** Navigation URL for a leaf destination. */
   href?: string;

@@ -115,6 +115,82 @@ try {
       }
     }
   }
+
+  // Dense menu (`menu: { dense: true }`) must honour `.mtrl-menu--dense .mtrl-menu__item`
+  // (32px min-height, 4px 12px / 32px inline-end padding, weight 400) while non-dense keeps
+  // the select item's 48px min-height and weight 500 (#2074).
+  for (const variant of ["vertical", "baseline"] as const) {
+    for (const dense of [false, true] as const) {
+      await page.evaluate(({ variant, dense }) => {
+        document.documentElement.removeAttribute("dir");
+        const mount = document.querySelector("#mount") as HTMLElement;
+        mount.style.direction = "ltr";
+        const fixture = window as unknown as Fixture;
+        fixture.measuredSelect?.destroy();
+        const menu: SelectConfig["menu"] = dense
+          ? { dense: true, ...(variant === "baseline" ? { variant: "baseline" } : {}) }
+          : variant === "baseline" ? { variant: "baseline" } : undefined;
+        fixture.measuredSelect = fixture.mtrl.createSelect({
+          label: "Fruit",
+          options: [
+            { id: "apple", text: "Apple", icon: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/></svg>' },
+            { id: "pear", text: "Pear" },
+          ],
+          value: "apple",
+          ...(menu ? { menu } : {}),
+        });
+        mount.replaceChildren(fixture.measuredSelect.element);
+        fixture.measuredSelect.open();
+      }, { variant, dense });
+      const popup = page.locator(".mtrl-select__menu");
+      await popup.waitFor({ state: "visible" });
+      await settle(page, { target: ".mtrl-select__menu" });
+      const item = await page.evaluate(() => {
+        const el = document.querySelector(".mtrl-select__menu > .mtrl-menu__list > .mtrl-menu__item") as HTMLElement;
+        const cs = getComputedStyle(el);
+        const icon = el.querySelector(".mtrl-menu__item-icon") as HTMLElement | null;
+        const svg = icon?.querySelector("svg") as SVGElement | null;
+        const iconBox = icon?.getBoundingClientRect();
+        const svgBox = svg?.getBoundingClientRect();
+        return {
+          minHeight: cs.minHeight,
+          height: Math.round(el.getBoundingClientRect().height),
+          paddingTop: cs.paddingTop,
+          paddingBottom: cs.paddingBottom,
+          paddingLeft: cs.paddingLeft,
+          paddingRight: cs.paddingRight,
+          fontSize: cs.fontSize,
+          fontWeight: cs.fontWeight,
+          iconWidth: iconBox ? Math.round(iconBox.width) : 0,
+          iconHeight: iconBox ? Math.round(iconBox.height) : 0,
+          svgWidth: svgBox ? Math.round(svgBox.width) : 0,
+          svgHeight: svgBox ? Math.round(svgBox.height) : 0,
+        };
+      });
+      const wantMinHeight = dense ? "32px" : "48px";
+      const wantHeight = dense ? 32 : 48;
+      const wantPadY = dense ? "4px" : variant === "vertical" ? "8px" : "12px";
+      const wantPadL = dense ? "12px" : variant === "vertical" ? "16px" : "12px";
+      const wantPadR = dense ? "32px" : variant === "vertical" ? "16px" : "12px";
+      const wantWeight = dense ? "400" : "500";
+      const wantIcon = dense ? 16 : 24;
+      const pass = item.minHeight === wantMinHeight
+        && item.height === wantHeight
+        && item.paddingTop === wantPadY
+        && item.paddingBottom === wantPadY
+        && item.paddingLeft === wantPadL
+        && item.paddingRight === wantPadR
+        && item.fontSize === "14px"
+        && item.fontWeight === wantWeight
+        && item.iconWidth === wantIcon
+        && item.iconHeight === wantIcon
+        && item.svgWidth === wantIcon
+        && item.svgHeight === wantIcon;
+      if (!pass) {
+        failures.push(`${engine} ${variant} dense=${dense}: minHeight=${item.minHeight} (want ${wantMinHeight}), height=${item.height} (want ${wantHeight}), padding=${item.paddingTop} ${item.paddingRight} ${item.paddingBottom} ${item.paddingLeft} (want ${wantPadY} ${wantPadR} ${wantPadY} ${wantPadL}), font=${item.fontSize}/${item.fontWeight} (want 14px/${wantWeight}), icon=${item.iconWidth}x${item.iconHeight} svg=${item.svgWidth}x${item.svgHeight} (want ${wantIcon}x${wantIcon})`);
+      }
+    }
+  }
 } finally {
   await harness.close();
 }

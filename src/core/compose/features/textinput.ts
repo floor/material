@@ -58,6 +58,11 @@ export interface TextInputConfig {
   enterKeyHint?: string;
 
   /**
+   * Native `dir` attribute applied to the input or textarea when explicitly resolved
+   */
+  inputDir?: string;
+
+  /**
    * Initial input value
    */
   value?: string;
@@ -169,6 +174,10 @@ export const withTextInput =
       autocomplete: config.autocomplete,
       inputMode: config.inputMode,
       enterKeyHint: config.enterKeyHint,
+      dir:
+        config.inputDir === "auto" || config.inputDir === "ltr" || config.inputDir === "rtl"
+          ? config.inputDir
+          : undefined,
       // A textarea ignores a value attribute. Its default value is its text.
       value: isMultiline ? undefined : config.value || "",
       placeholder: config.placeholder || " ", // Always set placeholder (space if empty) for CSS detection
