@@ -127,7 +127,8 @@ const toHost = (type: AttributeType, value: unknown): unknown => {
 export const createComponent = <S, E extends HTMLElement>(
   spec: ComponentSpec,
   define: (options?: DefineOptions) => string,
-  _name?: string
+  _name?: string,
+  ownEventsOnly = false
 ): MComponent<S, E> => {
   const described = describe(spec);
   const { attributes, properties, events, form } = described;
@@ -247,6 +248,7 @@ export const createComponent = <S, E extends HTMLElement>(
       sync();
       for (const event of events) {
         const listener = (e: Event): void => {
+          if (ownEventsOnly && e.target !== el) return;
           const handler = props[`on${pascal(event)}`];
           if (typeof handler === "function") (handler as (e: Event) => void)(e);
         };
