@@ -2,7 +2,9 @@
 //
 // Fetch immutable commit objects into an isolated bare repository under the
 // temporary directory and read the head commit, its two parents and their
-// trees. No working tree, hooks, credential files or PR scripts are used.
+// trees, plus the count of distinct commits reachable from the second parent
+// but not the first parent. No working tree, hooks, credential files or PR
+// scripts are used.
 import { mkdtempSync, mkdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -87,6 +89,30 @@ export const replayHistorySyncInGitRepo = async (options: ReplayHistorySyncOptio
     const secondParentTree = parents[1] ? cat(parents[1])?.tree : undefined;
     if (parents[0] && !firstParentTree) return failed(`first parent ${parents[0].slice(0, 12)} is missing from the isolated repository`, { headTree: headCommit.tree, parents });
     if (parents[1] && !secondParentTree) return failed(`second parent ${parents[1].slice(0, 12)} is missing from the isolated repository`, { headTree: headCommit.tree, parents });
+    let secondParentDistinctHistory: number | undefined;
+    if (parents.length === 2) {
+      const [firstParent, secondParent] = parents as [string, string];
+      if (!FULL_SHA.test(firstParent) || !FULL_SHA.test(secondParent)) {
+        return failed("a two-parent replay has a parent that is not a full SHA", {
+          headTree: headCommit.tree,
+          parents,
+          ...(firstParentTree ? { firstParentTree } : {}),
+          ...(secondParentTree ? { secondParentTree } : {}),
+        });
+      }
+      const revList = git(repo, ["rev-list", "--count", secondParent, `^${firstParent}`], env);
+      const countText = revList.stdout.trim();
+      if (revList.code !== 0 || !/^\d+$/.test(countText) || !Number.isSafeInteger(Number(countText))) {
+        const detail = (revList.stderr || revList.stdout).trim().slice(0, 200) || "inconclusive output";
+        return failed(`could not read distinct history from second parent ${secondParent.slice(0, 12)} outside first parent ${firstParent.slice(0, 12)}: ${detail}; failing closed`, {
+          headTree: headCommit.tree,
+          parents,
+          ...(firstParentTree ? { firstParentTree } : {}),
+          ...(secondParentTree ? { secondParentTree } : {}),
+        });
+      }
+      secondParentDistinctHistory = Number(countText);
+    }
     return {
       ok: true,
       head,
@@ -94,6 +120,7 @@ export const replayHistorySyncInGitRepo = async (options: ReplayHistorySyncOptio
       headTree: headCommit.tree,
       ...(firstParentTree ? { firstParentTree } : {}),
       ...(secondParentTree ? { secondParentTree } : {}),
+      ...(secondParentDistinctHistory !== undefined ? { secondParentDistinctHistory } : {}),
       treeEqualsFirstParent: Boolean(firstParentTree) && headCommit.tree === firstParentTree,
     };
   } finally {

@@ -1355,7 +1355,36 @@ const readHistorySyncReleaseProof = async (
   };
 };
 
-/** Recheck both live refs and release ancestry before publishing a sync decision. */
+const readSecondParentDistinctHistory = async (
+  baseTip: string,
+  declaration: NonNullable<HistorySyncRecheckInput["declaration"]>,
+  request: HistorySyncRecheckInput["request"],
+  readResponse: HistorySyncRecheckInput["readJson"],
+): Promise<{ ok: true; count: number } | { ok: false; reason: string }> => {
+  if (!/^[0-9a-f]{40}$/.test(baseTip) || !/^[0-9a-f]{40}$/.test(declaration.secondParent)) {
+    return { ok: false, reason: "distinct history from the declared second parent outside the first parent could not be read: base or second parent is not a full SHA; failing closed" };
+  }
+  const compared = await readResponse<CompareInfo>(
+    await request(`compare/${baseTip}...${declaration.secondParent}`),
+    `compare ${baseTip.slice(0, 8)}...${declaration.secondParent.slice(0, 8)}`,
+  );
+  const ahead = compared?.ahead_by;
+  if (
+    typeof compared?.status !== "string"
+    || !["ahead", "behind", "diverged", "identical"].includes(compared.status)
+    || typeof ahead !== "number"
+    || !Number.isSafeInteger(ahead)
+    || ahead < 0
+  ) {
+    return { ok: false, reason: `distinct history from declared second parent ${declaration.secondParent.slice(0, 12)} outside ${baseTip.slice(0, 12)} could not be read (inconclusive compare result); failing closed` };
+  }
+  if (ahead === 0) {
+    return { ok: false, reason: `declared second parent ${declaration.secondParent.slice(0, 12)} contributes no distinct history outside first parent ${baseTip.slice(0, 12)}` };
+  }
+  return { ok: true, count: ahead };
+};
+
+/** Recheck live refs, release ancestry and positive distinct second-parent history before publishing a sync decision. */
 export const recheckHistorySyncAtPublish = async (
   input: HistorySyncRecheckInput,
 ): Promise<{ ok: true } | { ok: false; reason: string }> => {
@@ -1377,6 +1406,8 @@ export const recheckHistorySyncAtPublish = async (
     if (!proof.secondParentIsAncestor) {
       return { ok: false, reason: `declared second parent ${declaration.secondParent.slice(0, 12)} is no longer an ancestor of ${declaration.releaseBranch}` };
     }
+    const distinct = await readSecondParentDistinctHistory(baseTip, declaration, request, readResponse);
+    if (!distinct.ok) return distinct;
     return { ok: true };
   } catch (error) {
     return { ok: false, reason: `history sync recheck could not read evidence: ${error instanceof Error ? error.message : String(error)}` };
