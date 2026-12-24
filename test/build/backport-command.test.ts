@@ -269,6 +269,7 @@ describe("runBackportInRepo", () => {
       openPr: async (_cwd, spec) => { opened.push(spec); return "https://github.com/floor/material/pull/999"; },
     });
     expect(result.status).toBe("ok");
+    if (result.status !== "ok") throw new Error("expected an opened release PR");
     expect(result.prUrl).toBe("https://github.com/floor/material/pull/999");
     expect(prepared).toHaveLength(1);
     expect(prepareArgsOf(prepared[0]!.args)).toEqual({
