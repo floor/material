@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { openReleaseLedger, type LedgerBatch } from "../../scripts/release/event-ledger";
-import type { ReleaseEvent, ReleaseKey } from "../../scripts/release/release-clocks";
+import type { CiRole, ReleaseEvent, ReleaseKey } from "../../scripts/release/release-clocks";
 
 const repositoryId = 31100067;
 const patch = (sourcePr: number): ReleaseKey => ({ repositoryId, sourcePr, kind: "patch" });
@@ -15,8 +15,8 @@ const merged = (kind: "source-merged" | "train-merged" | "release-merged" | "sta
   pr: number, at: string, branch: "next" | "main", integrationSha: string): ReleaseEvent =>
   ({ id: `pr/${pr}/merge`, at, pr, kind, branch, integrationSha, evidence: prLink(pr) });
 const ci = (pr: number, runId: number, attempt: number, head: string, startedAt: string, at: string,
-  result: "success" | "failure" = "success"): ReleaseEvent =>
-  ({ id: `run/${runId}/${attempt}`, at, pr, kind: "ci-completed", head, runId, attempt, startedAt, result,
+  result: "success" | "failure" = "success", role: CiRole = "release"): Extract<ReleaseEvent, { kind: "ci-completed" }> =>
+  ({ id: `run/${runId}/${attempt}`, at, pr, kind: "ci-completed", head, runId, attempt, startedAt, result, role,
     evidence: `https://github.com/floor/material/actions/runs/${runId}/attempts/${attempt}` });
 const published = (pr: number, version: string, at: string): ReleaseEvent =>
   ({ id: `npm/${version}/created`, at, pr, kind: "registry-published", version, channel: "latest",
@@ -38,7 +38,7 @@ const histories = [
     key: minor, version: "3.23.0", original: "2026-12-23T19:44:18Z", anchor: "pull-opened",
     events: [
       opened(2202, "2026-12-23T19:44:18Z"),
-      ci(2202, 51470431423, 1, "0c20adb7acc1a90d7b5edcd691e419ead7332ea5", "2026-12-24T00:10:28Z", "2026-12-24T00:25:18Z"),
+      ci(2202, 51470431423, 1, "0c20adb7acc1a90d7b5edcd691e419ead7332ea5", "2026-12-24T00:10:28Z", "2026-12-24T00:25:18Z", "success", "train"),
       merged("train-merged", 2202, "2026-12-24T01:09:47Z", "next", "1a82e478f2f457213fb5745293495a535f606234"),
       opened(2205, "2026-12-24T01:18:14Z"),
       ci(2205, 51481119842, 1, "b9efd8a7976a3fae1bb3bf5872a6737e022df017", "2026-12-24T01:18:17Z", "2026-12-24T01:33:16Z", "failure"),
@@ -73,7 +73,7 @@ describe("release ledger historical replay", () => {
         expected.record({ release: history.key, events: history.events });
         const complete = expected.timelines(asOf);
         expect(complete).toHaveLength(1);
-        expect(complete[0]!.events).toEqual(history.events);
+        expect(complete[0]!.events).toEqual([...history.events]);
         expect(complete[0]!.clocks.release.startAt).toBe(history.key.kind === "patch" ? history.original : null);
         expect(complete[0]!.clocks.release.endAt).toBeNull();
         expect(complete[0]!.clocks.openToPublicationMs).toBe(
@@ -223,5 +223,119 @@ test("the review clock waits for two eligible labs on the ready head", () => {
     ]);
   } finally {
     ledger.close();
+  }
+});
+
+test("the first release green starts the patch publication clock before merge and survives a replacement PR", () => {
+  const key = patch(2206);
+  const oldHead = "6a5e1bc6c86cd60809de773442d159cf0712c816";
+  const newHead = "b9efd8a7976a3fae1bb3bf5872a6737e022df017";
+  const first = "2026-12-24T01:20:00Z";
+  const facts = [
+    ci(2206, 1, 1, oldHead, "2026-12-24T01:00:00Z", "2026-12-24T01:10:00Z", "success", "source"),
+    ci(2208, 2, 1, oldHead, "2026-12-24T01:10:00Z", first),
+    ci(2210, 3, 1, newHead, "2026-12-24T01:50:00Z", "2026-12-24T02:05:00Z"),
+    merged("release-merged", 2210, "2026-12-24T02:15:00Z", "main", "39759ab9772c51518e5391364c67c48fb5e94ed1"),
+    published(2210, "3.23.1", "2026-12-24T02:25:00Z"),
+  ];
+  const ledger = openReleaseLedger(":memory:");
+  try {
+    ledger.record({ release: key, events: facts });
+    expect(ledger.timelines("2026-12-24T01:30:00Z")[0]!.clocks.patchGreenToPublication).toMatchObject({
+      startAt: first, endAt: null, state: "running",
+    });
+    expect(ledger.timelines(asOf)[0]!.clocks.patchGreenToPublication).toMatchObject({
+      startAt: first, endAt: "2026-12-24T02:25:00Z", elapsedMs: 65 * 60_000, state: "missed",
+    });
+  } finally {
+    ledger.close();
+  }
+});
+
+test("patch source readiness is measured through its next merge", () => {
+  const head = "ac1302bce9992150018c221f6382f02ec957aee5";
+  const ledger = openReleaseLedger(":memory:");
+  try {
+    ledger.record({ release: patch(2206), events: [
+      { id: "current", kind: "review-ready", review: "source", pr: 2206, head, at: "2026-12-24T02:38:10Z" },
+      histories[2].events[0],
+    ] });
+    expect(ledger.timelines(asOf)[0]!.clocks.readyToNextMs).toBe(10 * 60_000);
+  } finally {
+    ledger.close();
+  }
+});
+
+test("ready and a reviewer start can tie regardless of event ID ordering", () => {
+  const head = "0c20adb7acc1a90d7b5edcd691e419ead7332ea5";
+  const at = "2026-12-24T01:00:00Z";
+  for (const id of ["0-ready", "z-ready"]) {
+    const ledger = openReleaseLedger(":memory:");
+    try {
+      ledger.record({ release: minor, events: [
+        { id, kind: "review-ready", review: "train", pr: 2202, head, at },
+        { id: "a-start", kind: "review-started", review: "train", pr: 2202, head, at, lab: "lab-a", eligible: true },
+        { id: "b-start", kind: "review-started", review: "train", pr: 2202, head,
+          at: "2026-12-24T01:01:00Z", lab: "lab-b", eligible: true },
+      ] });
+      expect(ledger.timelines(asOf)[0]!.clocks.review).toMatchObject([{ elapsedMs: 60_000, state: "met" }]);
+    } finally {
+      ledger.close();
+    }
+  }
+});
+
+test("a head-change fact expires matches for the old head before the new ready fact", () => {
+  const head = "0c20adb7acc1a90d7b5edcd691e419ead7332ea5";
+  const newHead = "6a5e1bc6c86cd60809de773442d159cf0712c816";
+  const start = "2026-12-24T01:00:00Z";
+  const ledger = openReleaseLedger(":memory:");
+  try {
+    ledger.record({ release: minor, events: [
+      { id: "ready", kind: "review-ready", review: "train", pr: 2202, head, at: start },
+      { id: "a-start", kind: "review-started", review: "train", pr: 2202, head,
+        at: "2026-12-24T01:01:00Z", lab: "lab-a", eligible: true },
+      { id: "changed", kind: "milestone", name: "head-changed", pr: 2202, head: newHead,
+        at: "2026-12-24T01:02:00Z" },
+      { id: "b-stale", kind: "review-started", review: "train", pr: 2202, head,
+        at: "2026-12-24T01:03:00Z", lab: "lab-b", eligible: true },
+    ] });
+    expect(ledger.timelines(asOf)[0]!.clocks.review).toMatchObject([
+      { startAt: start, endAt: null, state: "overdue" },
+    ]);
+  } finally {
+    ledger.close();
+  }
+});
+
+test("classification enriches one existing CI attempt across duplicate deliveries and restart", () => {
+  const key = patch(2206);
+  const completed = ci(2208, 51498261215, 1, "6a5e1bc6c86cd60809de773442d159cf0712c816",
+    "2026-12-24T03:12:23Z", "2026-12-24T03:27:25Z");
+  const original = delivery(key, { ...completed, role: undefined });
+  const dir = mkdtempSync(join(tmpdir(), "release-ledger-"));
+  const path = join(dir, "shadow.sqlite");
+  try {
+    const before = openReleaseLedger(path);
+    try {
+      before.record(original);
+      expect(before.timelines(asOf)[0]!.clocks.patchGreenToPublication?.state).toBe("unknown");
+    } finally {
+      before.close();
+    }
+    const after = openReleaseLedger(path);
+    try {
+      after.record(delivery(key, completed));
+      after.record(original);
+      expect(() => after.record(delivery(key, { ...completed, role: "source" }))).toThrow("Conflicting CI role");
+      expect(after.timelines(asOf)[0]!.events).toEqual([completed]);
+      expect(after.timelines(asOf)[0]!.clocks.patchGreenToPublication).toMatchObject({
+        startAt: completed.at, state: "overdue",
+      });
+    } finally {
+      after.close();
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
   }
 });
