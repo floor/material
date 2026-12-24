@@ -1,5 +1,6 @@
 // Material 3 chip geometry and roles follow Compose Chip.kt and *ChipTokens.kt.
 @use "../abstract/base" as base;
+@use "../base/directional-icon";
 @use "../abstract/variables" as v;
 @use "../abstract/functions" as f;
 @use "../abstract/mixins" as m;
