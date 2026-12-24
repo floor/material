@@ -60,7 +60,7 @@ ${content} {
   }
 }
 `;
-const frameCss = "display:block;container-type:inline-size;height:300px;width:600px";
+const frameCss = "display:block;container-type:inline-size;container-name:mtrl-scaffold-frame;height:300px;width:600px";
 test("scaffold frame", async ({ launchBrowser, browserName }) => {
 const engine = { name: () => browserName };
 const failures: string[] = [];
@@ -120,7 +120,7 @@ const failures: string[] = [];
           return { at600, at840, at599: sample() };
         }, { form, slottedRules: fixtureRules("::slotted(m-scaffold)") });
         assert.deepEqual(observations.at600, { size: "medium", nested: "compact", padding: ["0px", "24px"], leading: false });
-        assert.deepEqual(observations.at840, { size: "expanded", nested: "compact", padding: ["0px", "24px"], leading: false, nestedPadding: "19px" });
+        assert.deepEqual(observations.at840, { size: "expanded", nested: "compact", padding: ["0px", "24px"], leading: false, nestedPadding: "0px" });
         assert.deepEqual(observations.at599, { size: "compact", nested: "compact", padding: ["16px", "16px"], leading: false });
         const geometry = await page.evaluate(async (form) => {
           const frame = document.querySelector<HTMLElement>("#frame")!;

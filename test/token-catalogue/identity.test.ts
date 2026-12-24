@@ -108,6 +108,78 @@ const optionalPair = { "dist/styles/button-filled-small-round.css": filledSmallR
   "dist/styles/button-filled-small-round.js": profileStyleModule("button-filled-small-round", ["progress"]) };
 
 describe("catalogue identity gate", () => {
+  test("layout exports require their exact targets and both packed modules", () => {
+    const root = mkdtempSync(join(tmpdir(), "mtrl-identity-"));
+    try {
+      const entries = {
+        "./components/dialog/adaptive": "dist/components/dialog/adaptive",
+        "./components/menu/adaptive": "dist/components/menu/adaptive",
+        "./core/breakpoints": "dist/core/breakpoints/index",
+      };
+      const exports = { ".": "./index.js", ...Object.fromEntries(Object.entries(entries).map(([key, path]) =>
+        [key, { types: `./${path}.d.ts`, import: `./${path}.js` }])) };
+      const files = { ...defaults, ...Object.fromEntries(Object.values(entries).flatMap(path =>
+        [`${path}.js`, `${path}.d.ts`].map(member => [member, "export {};\n"]))) };
+      const base = pack(root, "base", files);
+      const added = { ...files, "package.json": manifest({ exports }) };
+      expect(runGate(pack(root, "added", added), base).code).toBe(0);
+
+      const wrongTarget = { ...exports, "./core/breakpoints": {
+        types: "./dist/core/breakpoints/index.d.ts", import: "./dist/module.js",
+      } };
+      const wrong = pack(root, "wrong", { ...files, "package.json": manifest({ exports: wrongTarget }) });
+      expect(runGate(wrong, base).out).toContain("new export key ./core/breakpoints");
+
+      const incomplete: Record<string, string> = { ...added };
+      delete incomplete["dist/components/dialog/adaptive.d.ts"];
+      const missing = runGate(pack(root, "missing", incomplete), base);
+      expect(missing.code).toBe(1);
+      expect(missing.out).toContain("new export key ./components/dialog/adaptive");
+    } finally { rmSync(root, { recursive: true, force: true }); }
+  });
+
+  test("exact packaged sources do not expand compiler scope to other members", () => {
+    const root = mkdtempSync(join(tmpdir(), "mtrl-identity-"));
+    try {
+      const cwd = join(root, "checkout");
+      const sass = "src/styles/elements/_button.scss";
+      const scaffold = "src/svelte/Scaffold.svelte";
+      const component = "dist/svelte/Scaffold.svelte";
+      const css = "elements/preupgrade/button.css";
+      const before = { [sass]: "$height: if(true, 40px, 30px);", [scaffold]: "<main>Old</main>" };
+      const after = { [sass]: "$height: 40px;", [scaffold]: "<main>New</main>" };
+      mkdirSync(cwd);
+      git(cwd, "init", "-q");
+      const revision = commit(cwd, before);
+      commit(cwd, after);
+
+      const current = createCatalogueGraph();
+      const previous = createCatalogueGraph();
+      for (const graph of [current, previous]) {
+        recordCatalogueSourceOutput(graph, css, sass, "m-button{height:40px}");
+        recordCatalogueInputs(graph.members, sass, [sass]);
+        recordCatalogueInputs(graph.members, component, [scaffold]);
+      }
+      recordCatalogueInputs(current.members, "dist/module.js", [sass]);
+      const graph = join(root, "current.json");
+      const baseGraph = join(root, "previous.json");
+      writeFileSync(graph, JSON.stringify(catalogueInputReceipt(current)));
+      writeFileSync(baseGraph, JSON.stringify(catalogueInputReceipt(previous)));
+
+      const base = pack(root, "base", { ...defaults, [sass]: before[sass], [component]: before[scaffold] });
+      const updated = { ...defaults, [sass]: after[sass], [component]: after[scaffold] };
+      const scope = { cwd, revision, graph, baseGraph };
+      expect(runGate(pack(root, "updated", updated), base, scope).code).toBe(0);
+
+      const drift = runGate(pack(root, "drift", {
+        ...updated, [component]: "<main>Untracked</main>", "dist/module.js": "export const changed = true;",
+      }), base, scope);
+      expect(drift.code).toBe(1);
+      expect(drift.out).toContain("changed member dist/svelte/Scaffold.svelte");
+      expect(drift.out).toContain("changed member dist/module.js");
+    } finally { rmSync(root, { recursive: true, force: true }); }
+  });
+
   test("the published compatibility entry permits only its exact additions", () => {
     const root = mkdtempSync(join(tmpdir(), "mtrl-identity-"));
     try {
