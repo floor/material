@@ -1381,6 +1381,9 @@ const readSecondParentDistinctHistory = async (
   if (ahead === 0) {
     return { ok: false, reason: `declared second parent ${declaration.secondParent.slice(0, 12)} contributes no distinct history outside first parent ${baseTip.slice(0, 12)}` };
   }
+  if (!["ahead", "diverged"].includes(compared.status)) {
+    return { ok: false, reason: `distinct history from declared second parent ${declaration.secondParent.slice(0, 12)} outside ${baseTip.slice(0, 12)} has contradictory compare status ${compared.status} with ahead_by ${ahead}; failing closed` };
+  }
   return { ok: true, count: ahead };
 };
 
