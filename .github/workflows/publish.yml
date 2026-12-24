@@ -1071,7 +1071,18 @@ jobs:
           export MTRL_PACKAGE_TARBALL="$RUNNER_TEMP/material-$VERSION.tgz"
           bun run styles-package:check
           bun run ssr-consumer:check
-          bunx playwright install --with-deps chromium
+          for delay in 15 30 0; do
+            if bunx playwright install --with-deps chromium; then
+              break
+            else
+              status=$?
+            fi
+            if [ "$delay" -eq 0 ]; then
+              exit "$status"
+            fi
+            echo "::warning::Playwright Chromium install exited $status; retrying in ${delay}s"
+            sleep "$delay"
+          done
           bun run consumer:check
           smoke="$(mktemp -d "$RUNNER_TEMP/preview-smoke.XXXXXX")"
           cd "$smoke"

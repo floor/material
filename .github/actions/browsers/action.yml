@@ -8,8 +8,9 @@
 # nothing is left out, and `install-deps --dry-run` checks that on every cached
 # install.
 #
-# On a miss, install dependencies before the browser binaries. Main CI uses
-# one mirror attempt. Other consumers can keep the bounded fallback.
+# On a miss, install dependencies before the browser binaries. Main CI skips
+# retrying timed-out mirror runs, while retrying transient package install
+# errors with backoff. Other consumers also keep the bounded timeout fallback.
 # The cache warmer has a longer deadline and saves the .deb files immediately,
 # even if a later browser download or test fails.
 #
@@ -25,7 +26,7 @@ inputs:
     description: Maximum time for the first system dependency install attempt (GNU timeout duration).
     default: "4m"
   deps-retry-timeout:
-    description: Maximum time for retrying system dependencies on the Ubuntu HTTPS archive. Use 0 for one attempt.
+    description: Maximum time for retrying timed-out system dependencies on the Ubuntu HTTPS archive. Use 0 to disable timeout retries.
     default: "4m"
 
 runs:
