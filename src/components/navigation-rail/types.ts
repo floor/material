@@ -5,8 +5,12 @@ export interface NavigationRailItemConfig {
     label: string;
     /** Markup (HTML). Not sanitized by default: see Markup and sanitizing. */
     icon: string;
+    /** Mirror `icon` horizontally in RTL (`.mtrl-icon--directional`). @default false */
+    iconDirectional?: boolean;
     /** Markup (HTML). Not sanitized by default: see Markup and sanitizing. Shown while this destination is active. */
     activeIcon?: string;
+    /** Mirror `activeIcon` horizontally in RTL (`.mtrl-icon--directional`). @default false */
+    activeIconDirectional?: boolean;
     href?: string;
     badge?: string | number | boolean;
     /** Accessible description for a dot badge or count, e.g. "3 unread messages". */
