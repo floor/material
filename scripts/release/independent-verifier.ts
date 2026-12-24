@@ -73,7 +73,15 @@ export interface VerifierInput {
   readonly artifact: Artifact | null;
 }
 
+interface VerifierBinding {
+  readonly comparison: Comparison;
+  readonly scope: string;
+  readonly planDigest: string;
+  readonly run: { readonly runId: string; readonly attempt: number } | null;
+}
+
 export interface VerifierDecision {
+  readonly binding: VerifierBinding;
   readonly decision: "pass" | "pending" | "refused";
   readonly missing: readonly string[];
   readonly refused: readonly string[];
@@ -189,5 +197,11 @@ export function verifyIndependentEvidence(input: VerifierInput, checkReceipt: Ch
     refused.push(...checkArtifact(artifact, comparison, policy, checkReceipt));
   }
   checkApprovals(input, missing, refused);
-  return { decision: refused.length ? "refused" : missing.length ? "pending" : "pass", missing, refused };
+  const binding: VerifierBinding = {
+    comparison: { ...comparison },
+    scope: input.scope,
+    planDigest: policy.planDigest,
+    run: artifact ? { runId: artifact.expected.runId, attempt: artifact.expected.attempt } : null,
+  };
+  return { decision: refused.length ? "refused" : missing.length ? "pending" : "pass", binding, missing, refused };
 }
