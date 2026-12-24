@@ -921,8 +921,8 @@ describe("merge evidence", () => {
         const code = await main(env);
         expect(code).toBe(0);
         const post = calls.find(c => c.method === "POST" && c.path.includes("/statuses/"));
-        expect((post?.body as { state?: string; description?: string })?.state).toBe("failure");
-        expect((post?.body as { description?: string })?.description).toMatch(/core lane.*need 2 distinct lab/i);
+        expect((post?.body as { state?: string; description?: string })?.state).toBe("pending");
+        expect((post?.body as { description?: string })?.description).toMatch(/waiting for: 1 more cross-lab sign \(core lane\)/i);
       },
     );
 
@@ -935,8 +935,8 @@ describe("merge evidence", () => {
         const code = await main(env);
         expect(code).toBe(0);
         const post = calls.find(c => c.method === "POST" && c.path.includes("/statuses/"));
-        expect((post?.body as { state?: string; description?: string })?.state).toBe("failure");
-        expect((post?.body as { description?: string })?.description).toMatch(/core lane.*need 2 distinct lab/i);
+        expect((post?.body as { state?: string; description?: string })?.state).toBe("pending");
+        expect((post?.body as { description?: string })?.description).toMatch(/waiting for: 1 more cross-lab sign \(core lane\)/i);
       },
     );
   });
@@ -1147,15 +1147,28 @@ describe("merge evidence", () => {
     expect(fileCapResult.gaps.join("\n")).toMatch(/3000/);
   });
 
-  test("F4. exits 0 once a failure status is written; exits non-zero only when the verifier cannot do its work", async () => {
+  test("F4. exits 0 once a pending or failure status is written; exits non-zero only when the verifier cannot do its work", async () => {
     await withMockGitHub(
       defaultMockHandler({ commentsOverride: [] }),
       async (env, calls) => {
         const code = await main(env);
         expect(code).toBe(0);
         const post = calls.find(c => c.method === "POST" && c.path.includes(`/statuses/${fixture.head}`));
+        expect((post?.body as { state?: string; description?: string })?.state).toBe("pending");
+        expect((post?.body as { description?: string })?.description).toMatch(/waiting for: gate log v1/i);
+      },
+    );
+
+    await withMockGitHub(
+      defaultMockHandler({
+        pullResponses: () => Response.json({ ...clone(fixture.pull), draft: true }),
+      }),
+      async (env, calls) => {
+        const code = await main(env);
+        expect(code).toBe(0);
+        const post = calls.find(c => c.method === "POST" && c.path.includes(`/statuses/${fixture.head}`));
         expect((post?.body as { state?: string; description?: string })?.state).toBe("failure");
-        expect((post?.body as { description?: string })?.description).toMatch(/no gate log/i);
+        expect((post?.body as { description?: string })?.description).toMatch(/draft/i);
       },
     );
   });
