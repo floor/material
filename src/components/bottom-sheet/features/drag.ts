@@ -62,8 +62,9 @@ export const withDrag = () => <C extends DragComponent>(component: C) => {
   const style = node.style;
   const view = handle.ownerDocument.defaultView;
   let id = -1, y0 = 0, from = 0, offset = 0, full = 0, peek = 0;
-  let dragging = false, travel = 0, dragged = false, gesture = 0;
+  let pressed = false, dragging = false, travel = 0, dragged = false, gesture = 0;
   let samples: { t: number; y: number }[] = [];
+  const DRAG_SLOP = 4;
   const states = () => {
     const span = Math.max(full - peek, 0);
     const at = [0];
@@ -107,24 +108,27 @@ export const withDrag = () => <C extends DragComponent>(component: C) => {
   // release. Those settle at velocity 0, on the nearest anchor. Only pointerup
   // may use the gesture speed, so a missed release cannot flick the sheet shut.
   const finish = (clientY?: number, flick = true): void => {
-    if (!dragging) return;
+    if (!pressed && !dragging) return;
+    const wasDragging = dragging;
+    pressed = false;
     dragging = false;
     try { handle.releasePointerCapture(id); } catch { /* already released */ }
+    if (!wasDragging) { samples = []; return; }
     if (clientY != null) note(clientY);
     const { at, name } = states();
     const next = name[at.indexOf(aim(at, offset, flick ? speedOf(samples, performance.now()) : 0))] ?? EXPANDED;
     samples = [];
-    if (travel > 4) { dragged = true; setTimeout(() => { dragged = false; }, 0); }
+    dragged = true; setTimeout(() => { dragged = false; }, 0);
     const previous = state.getState();
     if (next === HIDDEN) state.close();
     else state.setState(next);
     component.emit(BOTTOM_SHEET_EVENTS.DRAG_END, { state: next, previous });
     settle(next, gesture);
   };
-  const down = (event: PointerEvent): void => {
+  const arm = (clientY: number): void => {
     const root = node.parentElement;
-    if (dragging || event.button !== 0 || !root) return;
-    gesture += 1; dragging = true; id = event.pointerId; y0 = event.clientY; travel = 0; samples = [];
+    if (!root) return;
+    gesture += 1; dragging = true;
     const seen = node.getBoundingClientRect();
     const rootBox = root.getBoundingClientRect();
     for (const animation of node.getAnimations?.() ?? []) animation.cancel();
@@ -135,14 +139,24 @@ export const withDrag = () => <C extends DragComponent>(component: C) => {
     from = Math.min(Math.max(seen.top - (rootBox.bottom - full), 0), Math.max(full, 0));
     offset = from;
     place(offset);
-    note(event.clientY);
-    try { handle.setPointerCapture(event.pointerId); } catch { /* tests have no pointer */ }
+    note(clientY);
     component.emit(BOTTOM_SHEET_EVENTS.DRAG_START);
   };
+  const down = (event: PointerEvent): void => {
+    if (pressed || dragging || event.button !== 0 || !node.parentElement) return;
+    pressed = true; id = event.pointerId; y0 = event.clientY; travel = 0;
+    samples = [{ t: performance.now(), y: event.clientY }];
+    try { handle.setPointerCapture(event.pointerId); } catch { /* tests have no pointer */ }
+  };
   const move = (event: PointerEvent): void => {
-    if (!dragging || event.pointerId !== id) return;
-    if (event.pointerType === "mouse" && event.buttons === 0) finish(event.clientY, false);
-    else note(event.clientY);
+    if ((!pressed && !dragging) || event.pointerId !== id) return;
+    if (event.pointerType === "mouse" && event.buttons === 0) { finish(event.clientY, false); return; }
+    if (!dragging) {
+      if (Math.abs(event.clientY - y0) <= DRAG_SLOP) return;
+      arm(event.clientY);
+    } else {
+      note(event.clientY);
+    }
   };
   const up = (event: PointerEvent): void => { if (event.pointerId === id) finish(event.clientY); };
   const end = (): void => finish(undefined, false);
