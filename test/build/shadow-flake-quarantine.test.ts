@@ -136,3 +136,35 @@ test("candidate deadline is tied to the first failure, while the existing nightl
     ...input, nowUtc, original: { ...input.original, completedAt: "2026-12-13T06:20:00Z" },
   })).toMatchObject({ outcome: "red", reason: "Quarantine expired" });
 });
+
+test("every matched quarantine must be active when the retry starts", () => {
+  for (const startedAt of ["2026-12-13T06:06:00Z", "2026-12-13T06:20:00Z"]) {
+    const policy = { version: 1 as const, entries: [{ ...input.policy.entries[0]!, startedAt }] };
+    expect(evaluateCandidateQuarantine({ ...input, policy, retries: [passed] })).toMatchObject({
+      outcome: "red", attemptsRemaining: 0,
+    });
+  }
+  const policy = {
+    version: 1 as const, entries: [{ ...input.policy.entries[0]!, startedAt: passed.startedAt }],
+  };
+  expect(evaluateCandidateQuarantine({ ...input, policy, retries: [passed] }).outcome).toBe("pass");
+});
+
+test("rejects a retry with a nonexistent calendar day", () => {
+  const policy = {
+    version: 1 as const,
+    entries: [{
+      ...input.policy.entries[0]!,
+      startedAt: "2026-03-02T05:30:00Z", expiresAt: "2026-03-03T05:30:00Z",
+    }],
+  };
+  expect(evaluateCandidateQuarantine({
+    ...input, nowUtc: "2026-03-02T06:30:00Z", policy,
+    original: {
+      ...input.original, firstFailureAt: "2026-03-02T06:00:00Z", completedAt: "2026-03-02T06:00:00Z",
+    },
+    retries: [{
+      ...passed, startedAt: "2026-02-30T06:05:00Z", completedAt: "2026-02-30T06:10:00Z",
+    }],
+  })).toMatchObject({ outcome: "red", attemptsRemaining: 0 });
+});
