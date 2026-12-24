@@ -65,6 +65,12 @@ export interface ButtonConfig extends BaseComponentConfig {
   icon?: string;
 
   /**
+   * Mirror the icon horizontally in right-to-left contexts (`.mtrl-icon--directional`).
+   * @default false
+   */
+  iconDirectional?: boolean;
+
+  /**
    * Icon size in pixels or other CSS units
    * @example '18px'
    */
