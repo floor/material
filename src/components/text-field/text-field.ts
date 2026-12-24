@@ -73,7 +73,14 @@ const createTextField = (config: TextFieldConfig = {}): TextFieldComponent => {
       withLifecycle(), // Features register cleanup on the shared lifecycle
       withVariant(baseConfig), // Apply variant styling (filled/outlined/baseline)
       withField(baseConfig), // The container the features below draw into
-      withTextInput(baseConfig), // Add input element
+      (component) => {
+        const field = withTextInput(baseConfig)(component);
+        const insets = field.input.ownerDocument.createElement("div");
+        insets.className = `${field.getClass("text-field")}__input-insets`;
+        field.input.replaceWith(insets);
+        insets.appendChild(field.input);
+        return field;
+      },
       withDensity(baseConfig), // Apply density level, to the input too: it has to exist first
       withTextLabel(baseConfig), // Add text label
       withRequired(baseConfig), // The required asterisk on the label

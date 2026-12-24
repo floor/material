@@ -8,12 +8,16 @@ import { renderElement } from "../../src/ssr/index";
 test("renderElement draws the character counter for maxlength with a value", () => {
   const html = renderElement("m-text-field", { label: "Nickname", value: "Ada", maxlength: "20" });
   expect(html).toContain('part="counter"');
+  expect(html).toContain('role="note"');
+  expect(html).toContain('aria-label="Character count, 3 of 20 characters entered"');
   expect(html).toContain(">3/20<");
 });
 
 test("renderElement draws 0/max for maxlength with an empty value", () => {
   const html = renderElement("m-text-field", { label: "Nickname", maxlength: "20" });
   expect(html).toContain('part="counter"');
+  expect(html).toContain('role="note"');
+  expect(html).toContain('aria-label="Character count, 0 of 20 characters entered"');
   expect(html).toContain(">0/20<");
 });
 

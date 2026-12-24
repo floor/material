@@ -1,5 +1,6 @@
 // src/styles/components/_text-field.scss
 @use "../../styles/abstract/base" as base;
+@use "../base/directional-icon";
 @use "../../styles/abstract/variables" as v;
 @use "../../styles/abstract/functions" as f;
 @use "../../styles/abstract/mixins" as m;
@@ -60,6 +61,11 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
         opacity: 1;
     }
 }
+
+// In current markup the input's boxless wrapper is the outline's sibling.
+// The direct-input arm also covers markup from before the wrapper.
+$populated-control: ".#{$component}__input:is(:not(:placeholder-shown), :autofill, :-webkit-autofill)";
+$populated-sibling: ":is(#{$populated-control}, :where(.#{$component}__input-insets):has(> #{$populated-control}))";
 
 // ===== BASE STYLES =====
 .#{$component} {
@@ -394,11 +400,15 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
         }
     }
 
-    // The label comes before the input, so no sibling selector reaches it:
-    // the root reads the input's state instead.
+    // A caller can disable the native control directly without setting the
+    // field's disabled class.
     &:has(.#{$component}__input:disabled) {
         .#{$component}__label,
-        .#{$component}__supporting {
+        .#{$component}__supporting,
+        .#{$component}__leading-icon,
+        .#{$component}__trailing-icon,
+        .#{$component}__prefix,
+        .#{$component}__suffix {
             color: t.color("on-surface");
             opacity: 0.38;
         }
@@ -409,14 +419,6 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
         color: t.alpha("on-surface", 0.38);
         -webkit-text-fill-color: t.alpha("on-surface", 0.38);
         pointer-events: none;
-
-        & ~ .#{$component}__leading-icon,
-        & ~ .#{$component}__trailing-icon,
-        & ~ .#{$component}__prefix,
-        & ~ .#{$component}__suffix {
-            color: t.color("on-surface");
-            opacity: 0.38;
-        }
     }
 
     // The supporting text row, in the flow under the container: the helper at
@@ -517,14 +519,41 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
             border-end-start-radius: $corner-es;
             border-end-end-radius: $corner-ee;
             @include m.motion-transition(background-color, border-color);
+        }
+
+        // The native input resolves logical radii in its own direction; with
+        // dir=auto that follows the text, not the field. Resolve them on the
+        // boxless wrapper in the field's direction, as the horizontal paddings
+        // do, and pass the physical corners down to the input. The direct-child
+        // arm keeps older markup without a wrapper.
+        .#{$component}__field > .#{$component}__input,
+        .#{$component}__field > .#{$component}__input-insets {
+            border-start-start-radius: $corner-ss;
+            border-start-end-radius: $corner-se;
+            border-end-start-radius: $corner-es;
+            border-end-end-radius: $corner-ee;
+        }
+
+        .#{$component}__field > .#{$component}__input-insets > .#{$component}__input {
+            border-top-left-radius: inherit;
+            border-top-right-radius: inherit;
+            border-bottom-left-radius: inherit;
+            border-bottom-right-radius: inherit;
 
             // Autofill styles for filled variant
             &:-webkit-autofill {
-                border-start-start-radius: $corner-ss;
-                border-start-end-radius: $corner-se;
-                border-end-start-radius: $corner-es;
-                border-end-end-radius: $corner-ee;
+                border-top-left-radius: inherit;
+                border-top-right-radius: inherit;
+                border-bottom-left-radius: inherit;
+                border-bottom-right-radius: inherit;
             }
+        }
+
+        .#{$component}__field > .#{$component}__input:-webkit-autofill {
+            border-start-start-radius: $corner-ss;
+            border-start-end-radius: $corner-se;
+            border-end-start-radius: $corner-es;
+            border-end-end-radius: $corner-ee;
         }
 
         // Focused underline at the container edge. Expressive has no active
@@ -759,9 +788,7 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
                 border-top-style: var(--#{$component}-outline-open-style, solid);
             }
 
-            .#{$component}__input:not(:placeholder-shown) ~ & .#{$component}__outline-notch,
-            .#{$component}__input:-webkit-autofill ~ & .#{$component}__outline-notch,
-            .#{$component}__input:autofill ~ & .#{$component}__outline-notch {
+            #{$populated-sibling} ~ & .#{$component}__outline-notch {
                 border-top-style: var(--#{$component}-outline-open-style, solid);
             }
         }
@@ -781,27 +808,13 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
 
         // Before placement.ts has run, the baseline notch opens from the
         // input's own state. Expressive keeps its top edge painted.
-        .#{$component}__input:not(:placeholder-shown)
-            ~ .#{$component}__outline
-            .#{$component}__outline-notch,
-        .#{$component}__input:-webkit-autofill
-            ~ .#{$component}__outline
-            .#{$component}__outline-notch,
-        .#{$component}__input:autofill
-            ~ .#{$component}__outline
-            .#{$component}__outline-notch {
+        #{$populated-sibling} ~ .#{$component}__outline .#{$component}__outline-notch {
             border-top-color: var(--#{$component}-outline-open-color,
                 var(--#{$component}-outline-color, #{t.color("outline-variant")}));
         }
 
         .#{$component}__input {
             background-color: transparent;
-            // The hover state layer paints on the input under the continuous
-            // ring; the radius keeps it inside the outlined container.
-            border-start-start-radius: $corner-ss;
-            border-start-end-radius: $corner-se;
-            border-end-start-radius: $corner-es;
-            border-end-end-radius: $corner-ee;
             // Expressive (no legacy): 24dp down for the text under the floated
             // label (1px border + 23px padding + the 24px line = 56px box), 7px
             // below. Baseline (legacy): 16dp all round (1px border + 15px),
@@ -816,14 +829,39 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
             border: solid transparent;
             border-width: 1px 0;
             @include m.motion-transition(padding);
+        }
+
+        // The outlined hover state layer radius keeps the input inside the
+        // continuous ring; resolve it in the field's direction on the wrapper
+        // and pass the physical corners down, as the filled variant does.
+        .#{$component}__field > .#{$component}__input,
+        .#{$component}__field > .#{$component}__input-insets {
+            border-start-start-radius: $corner-ss;
+            border-start-end-radius: $corner-se;
+            border-end-start-radius: $corner-es;
+            border-end-end-radius: $corner-ee;
+        }
+
+        .#{$component}__field > .#{$component}__input-insets > .#{$component}__input {
+            border-top-left-radius: inherit;
+            border-top-right-radius: inherit;
+            border-bottom-left-radius: inherit;
+            border-bottom-right-radius: inherit;
 
             // Autofill styles for outlined variant
             &:-webkit-autofill {
-                border-start-start-radius: $corner-ss;
-                border-start-end-radius: $corner-se;
-                border-end-start-radius: $corner-es;
-                border-end-end-radius: $corner-ee;
+                border-top-left-radius: inherit;
+                border-top-right-radius: inherit;
+                border-bottom-left-radius: inherit;
+                border-bottom-right-radius: inherit;
             }
+        }
+
+        .#{$component}__field > .#{$component}__input:-webkit-autofill {
+            border-start-start-radius: $corner-ss;
+            border-start-end-radius: $corner-se;
+            border-end-start-radius: $corner-es;
+            border-end-end-radius: $corner-ee;
         }
 
         // Without a label the text is centred, 16dp down including the border
@@ -1031,13 +1069,22 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
         --#{base.$prefix}-density: -4;
     }
 
-    // ===== THE INPUT'S SIDES, AND THE MIRROR =====
-    // The text starts where the content does, after a prefix if there is one,
-    // and ends before a suffix. Last, and one class heavier (the field), so it
-    // holds over the variants' and the densities' padding shorthands.
-    .#{$component}__field .#{$component}__input {
+    // Resolve the logical allowances in the field's direction. The wrapper
+    // has no box, so the input keeps its full hit area and inherits the two
+    // computed physical paddings even when its native direction differs.
+    // Older markup without a wrapper inherits its direction on the input.
+    .#{$component}__field > .#{$component}__input,
+    .#{$component}__field > .#{$component}__input-insets {
         padding-inline-start: calc(var(--#{$component}-start, var(--#{$component}-padding-inline, 16px)) + var(--#{$component}-prefix-space, 0px));
         padding-inline-end: calc(var(--#{$component}-end, var(--#{$component}-padding-inline, 16px)) + var(--#{$component}-suffix-space, 0px));
+    }
+
+    .#{$component}__input-insets {
+        display: contents;
+        > .#{$component}__input {
+            padding-left: inherit;
+            padding-right: inherit;
+        }
     }
 
     &:dir(rtl) .#{$component}__label,
