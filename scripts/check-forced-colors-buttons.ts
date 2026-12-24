@@ -150,6 +150,18 @@ function closeColor(actual: string | undefined, expected: string) {
 }
 
 const counts = { inset: 74, border: 18, none: 14 };
+
+/**
+ * Known browser fault: with a dark scheme and forced colours, Chromium 161
+ * paints the system colours of a page whose body has a min-height in viewport
+ * units (our reset's `min-height: 100vh`) from the light palette, while the
+ * computed styles report the dark one. Chromium 153, Firefox and WebKit paint
+ * it right. Only the paint readings of that one case are held to the light
+ * palette, so a missing edge or gap still fails, and so does a right paint.
+ * On a later Chromium nothing is excused, and this mark itself fails the check
+ * until it is removed, or renewed for a version seen to have the fault.
+ */
+const PAINTS_LIGHT_PALETTE = 161;
 const failures: string[] = [];
 function check(condition: boolean, message: string) {
   if (!condition) failures.push(message);
@@ -159,6 +171,10 @@ try {
   for (const engine of [chromium, firefox, webkit]) {
     const browser = await engine.launch();
     try {
+      const chromiumVersion = engine === chromium ? Number.parseInt(browser.version(), 10) : 0;
+      check(chromiumVersion <= PAINTS_LIGHT_PALETTE,
+        `Chromium ${chromiumVersion}: the known paint fault is recorded for ${PAINTS_LIGHT_PALETTE}; remove PAINTS_LIGHT_PALETTE, or renew it if this version still has the fault`);
+      let light: { ink: string; canvas: string } | undefined;
       for (const colorScheme of ["light", "dark"] as const) {
         const page = await browser.newPage({
           viewport: { width: 1200, height: 1500 }, deviceScaleFactor: 2, colorScheme, reducedMotion: "reduce",
@@ -176,6 +192,11 @@ try {
             const { color, backgroundColor } = getComputedStyle(node);
             return { ink: color, canvas: backgroundColor };
           });
+          light ??= palette;
+          const knownFault = chromiumVersion === PAINTS_LIGHT_PALETTE && colorScheme === "dark";
+          if (knownFault) assert.notDeepEqual(light, palette, "the two palettes must differ to tell the fault");
+          const painted = knownFault ? light : palette;
+          const note = knownFault ? " (the light palette: Chromium 161's known fault; if the paint is right now, remove PAINTS_LIGHT_PALETTE)" : "";
           const forced = await read(page);
           const inset = forced.filter(row => row.edge === "inset");
           const seams = ["factory", "element"].flatMap(mode =>
@@ -209,14 +230,14 @@ try {
             }
           }
           for (const [index, row] of inset.entries()) {
-            check(pixels[index] === palette.ink, `${label} / ${row.surface}: top edge painted ${pixels[index]}, expected ${palette.ink}`);
+            check(pixels[index] === painted.ink, `${label} / ${row.surface}: top edge painted ${pixels[index]}, expected ${painted.ink}${note}`);
           }
           for (const [index, { family, mode, gap }] of seams.entries()) {
             const offset = inset.length + index * 3;
             const seam = pixels.slice(offset, offset + 3);
-            check(Math.abs(gap - 2) < 0.02 && closeColor(seam[0], palette.ink) &&
-              closeColor(seam[1], palette.canvas) && closeColor(seam[2], palette.ink),
-              `${label} / ${family}/${mode}: expected two edges and a 2 px gap, got ${gap}px and ${seam.join(" / ")}`);
+            check(Math.abs(gap - 2) < 0.02 && closeColor(seam[0], painted.ink) &&
+              closeColor(seam[1], painted.canvas) && closeColor(seam[2], painted.ink),
+              `${label} / ${family}/${mode}: expected two edges and a 2 px gap, got ${gap}px and ${seam.join(" / ")}${note}`);
           }
           const first = page.locator('[data-surface="button/filled/factory/1"]');
           await page.locator("#before").focus();

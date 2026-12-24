@@ -104,57 +104,12 @@ $component: "#{base.$prefix}-side-sheet";
         @include m.typography("title-large");
     }
 
-    // 16dp on the icon side, per the specs' start padding with an icon
+    // 16dp on the icon side, per the specs' start padding with an icon.
+    // Sizing, 48px touch target, state layers, focus ring and ripple come
+    // from the standard s IconButton.
     &__close {
-        font: inherit;
-        // The button is the layer's and the 48px target's containing block. That
-        // cannot come from the state layer's `:where()` rule alone: it adds no
-        // specificity, so a page reset like `button { position: static }` would
-        // win, and the layer and the target would anchor to the sheet's
-        // container instead.
-        position: relative;
         flex: 0 0 auto;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        width: 40px;
-        height: 40px;
         margin-inline-end: -8px;
-        padding: 0;
-        border: 0;
-        border-radius: 50%;
-        background: transparent;
-        color: t.color("on-surface-variant");
-        cursor: pointer;
-
-        @include m.state-layer(t.color("on-surface-variant"), "hover");
-
-        // Pressed is 0.10 (PressedStateLayerOpacity). The hover layer above
-        // stays at 0.08, including at rest, so this only adds the press.
-        &:active::before {
-            opacity: v.state("pressed-state-layer-opacity");
-        }
-
-        &:focus-visible {
-            outline: 3px solid t.color("secondary");
-            outline-offset: 2px;
-        }
-
-        // The 40px button carries a 48px target, the icon button's own
-        // mechanism (its --xs/--s ::after): the box reaches 4px past each edge.
-        // The `position: relative` above is the button's own, so the box anchors
-        // to the button whatever the page does to buttons.
-        // m3.material.io, Density: "The default target size should be at least
-        // 48x48 CSS pixels".
-        &::after {
-            content: "";
-            position: absolute;
-            width: 48px;
-            height: 48px;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-        }
     }
 
     &__content {

@@ -67,10 +67,13 @@ export const withCounter =
           counter = document.createElement("div");
           counter.className = `${PREFIX}-${NAME}__counter`;
           counter.id = id;
+          counter.setAttribute("role", "note");
           ensureSupportingRow(root, rowClass).append(counter);
           addIdRef(input, "aria-describedby", id);
         }
-        counter.textContent = `${input.value.length}/${max}`;
+        const count = input.value.length;
+        counter.textContent = `${count}/${max}`;
+        counter.setAttribute("aria-label", `Character count, ${count} of ${max} characters entered`);
       } else if (counter) {
         counter.remove();
         counter = null;

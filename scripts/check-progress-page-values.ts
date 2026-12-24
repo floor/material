@@ -180,7 +180,12 @@ async function checkPage(page: Page, engine: string) {
 
     // Wait for frame 1's ResizeObserver + paint (rAF runs before ResizeObserver
     // in the rendering pipeline, so setTimeout(0) after rAF lands right after
-    // frame 1 paints and well before the 100 ms resize debounce).
+    // frame 1 paints). The reading needs no time limit to come before the
+    // 100 ms resize debounce: this timer and the debounce are both this
+    // window's, this one is set first (in frame 1's rAF, before its
+    // ResizeObserver) and waits less, and a window's timers that wait no
+    // longer run in the order they were set. However long frame 1 takes, a
+    // bar that waited for the debounce is still unpainted here.
     const afterFrame = () => new Promise<void>((resolve) => view.requestAnimationFrame(() => setTimeout(resolve, 0)));
     const t0 = performance.now();
     await afterFrame();
@@ -258,11 +263,11 @@ async function checkPage(page: Page, engine: string) {
       widthAfterDebounce,
     };
   }, "/dist/components/progress/index.js");
-  if (adoptedProbe.elapsedMs >= 90 || Math.abs(adoptedProbe.linearFirstFrame.extent - 60) > 2) {
-    messages.push(`Adopted iframe linear (1 frame, ${adoptedProbe.elapsedMs.toFixed(0)} ms): expected 60% in <90 ms, paint ${adoptedProbe.linearFirstFrame.extent.toFixed(2)}%`);
+  if (Math.abs(adoptedProbe.linearFirstFrame.extent - 60) > 2) {
+    messages.push(`Adopted iframe linear (1 frame, ${adoptedProbe.elapsedMs.toFixed(0)} ms): expected 60% after one frame, paint ${adoptedProbe.linearFirstFrame.extent.toFixed(2)}%`);
   }
-  if (adoptedProbe.elapsedMs >= 90 || Math.abs(adoptedProbe.circularFirstFrame.extent - 60) > 2) {
-    messages.push(`Adopted iframe circular (1 frame, ${adoptedProbe.elapsedMs.toFixed(0)} ms): expected 60% in <90 ms, paint ${adoptedProbe.circularFirstFrame.extent.toFixed(2)}%`);
+  if (Math.abs(adoptedProbe.circularFirstFrame.extent - 60) > 2) {
+    messages.push(`Adopted iframe circular (1 frame, ${adoptedProbe.elapsedMs.toFixed(0)} ms): expected 60% after one frame, paint ${adoptedProbe.circularFirstFrame.extent.toFixed(2)}%`);
   }
   for (const [cssWidth, paint] of [[1, adoptedProbe.narrow1FirstFrame], [0.5, adoptedProbe.narrowHalfFirstFrame]] as const) {
     if (paint.cssWidth !== cssWidth || paint.width !== paint.expectedBitmapWidth || paint.painted <= 0) {

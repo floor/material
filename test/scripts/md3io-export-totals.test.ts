@@ -210,6 +210,62 @@ print(json.dumps(global_totals(families)))`);
         t.key === "md.comp.date-picker.docked.date.container.height");
       expect(dockedDateCell.implementations.material).toMatchObject({ value: "48px", status: "match" });
       expect(datePicker.counts.differs).toBe(0);
+
+      // measured.material.date must reflect when material was measured at the exported ref,
+      // not CATALOGUE.read (when the M3 catalogue was read) and not provenance-only hash rebinds.
+      const headRawDate = Bun.spawnSync(
+        ["git", "-C", repo, "log", "-1", "--format=%cs", expectedCommit, "--", "conformance/matrix/*.json", ":!conformance/matrix/index.json"],
+        { stdout: "pipe" },
+      ).stdout.toString().trim();
+      expect(headRawDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      const seenDates = new Set<string>();
+      for (const file of familyFiles) {
+        const fam = JSON.parse(readFileSync(join(outDir, file), "utf8"));
+        expect(fam.read).toBe(cat.read);
+        expect(fam.measured?.material?.version).toBe(expectedCommit);
+        expect(fam.measured?.material?.date, `${file}: measured.material.date`).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+        expect(fam.measured?.material?.date, `${file}: must not copy CATALOGUE.read`).not.toBe(cat.read);
+        seenDates.add(fam.measured.material.date);
+      }
+      expect(seenDates.size).toBe(1);
+      const [resolvedHeadDate] = [...seenDates];
+      expect(resolvedHeadDate! <= headRawDate, `resolved ${resolvedHeadDate} > raw ${headRawDate}`).toBe(true);
+      const has20261221Measure = Bun.spawnSync(
+        ["git", "-C", repo, "merge-base", "--is-ancestor", "975d8745f", expectedCommit],
+      ).exitCode === 0;
+      const minExpectedHeadDate = has20261221Measure ? "2026-12-21" : "2026-12-20";
+      expect(
+        resolvedHeadDate! >= minExpectedHeadDate,
+        `resolved ${resolvedHeadDate} < ${minExpectedHeadDate}`,
+      ).toBe(true);
+
+      // Pin the exact resolved dates on immutable commits when their history is present.
+      for (const [sha, expectedDate] of [
+        ["b03d023a9aecbdc0d35040001c2ecac982e1bae6", "2026-12-20"],
+        ["0cdc74a4b81cdce45c557455c2d44656c7573901", "2026-12-21"],
+      ] as const) {
+        if (Bun.spawnSync(["git", "-C", repo, "cat-file", "-e", `${sha}^{commit}`]).exitCode !== 0) continue;
+        const pinOut = mkdtempSync(join(tmpdir(), "md3io-export-pin-"));
+        try {
+          const pinProc = Bun.spawnSync(["python3", "-I", join(md3ioDir, "export-families.py")], {
+            cwd: repo,
+            env: {
+              ...process.env,
+              M3_EXPORT_OUT: pinOut,
+              M3_MATRIX_WORKTREE: repo,
+              M3_MATRIX_REF: sha,
+            },
+            stdout: "pipe",
+            stderr: "pipe",
+          });
+          expect(pinProc.exitCode, pinProc.stderr.toString()).toBe(0);
+          const pinButtons = JSON.parse(readFileSync(join(pinOut, "buttons-family.json"), "utf8"));
+          expect(pinButtons.measured?.material).toEqual({ version: sha, date: expectedDate });
+        } finally {
+          rmSync(pinOut, { recursive: true, force: true });
+        }
+      }
+
       expect(out).toContain(
         `denominator ${totals.denominator}, measured ${totals.measured}`,
       );
@@ -451,4 +507,121 @@ print(json.dumps(compose_totals(families, version="1.5.0", date="2026-11-18")))`
       }
     }
   }, 20_000);
+
+  test("ignores provenance-only hash rebinds and spec.read-only commits when resolving measured.material.date", () => {
+    const wt = mkdtempSync(join(tmpdir(), "md3io-date-wt-"));
+    try {
+      for (const name of ["node_modules", "package.json", "tsconfig.json", "src"]) {
+        symlinkSync(join(repo, name), join(wt, name));
+      }
+      mkdirSync(join(wt, "conformance", "matrix"), { recursive: true });
+      for (const name of readdirSync(join(repo, "conformance"))) {
+        if (name === "matrix") continue;
+        symlinkSync(join(repo, "conformance", name), join(wt, "conformance", name));
+      }
+      for (const name of readdirSync(join(repo, "conformance", "matrix"))) {
+        const source = join(repo, "conformance", "matrix", name);
+        const target = join(wt, "conformance", "matrix", name);
+        if (name.endsWith(".json") && name !== "index.json") {
+          const record = JSON.parse(readFileSync(source, "utf8"));
+          if (record && typeof record === "object" && !Array.isArray(record) && "measured" in record) {
+            delete record.measured;
+            writeFileSync(target, JSON.stringify(record, null, 2) + "\n");
+            continue;
+          }
+        }
+        copyFileSync(source, target);
+      }
+      mkdirSync(join(wt, "scripts", "conformance"), { recursive: true });
+      for (const name of readdirSync(join(repo, "scripts", "conformance"))) {
+        symlinkSync(join(repo, "scripts", "conformance", name), join(wt, "scripts", "conformance", name));
+      }
+
+      const git = (args: string[], date?: string) => {
+        const proc = Bun.spawnSync(["git", "-C", wt, ...args], {
+          env: {
+            ...process.env,
+            GIT_AUTHOR_NAME: "Test",
+            GIT_AUTHOR_EMAIL: "test@example.com",
+            GIT_COMMITTER_NAME: "Test",
+            GIT_COMMITTER_EMAIL: "test@example.com",
+            ...(date ? { GIT_AUTHOR_DATE: date, GIT_COMMITTER_DATE: date } : {}),
+          },
+          stdout: "pipe",
+          stderr: "pipe",
+        });
+        expect(proc.exitCode, proc.stderr.toString()).toBe(0);
+        return proc.stdout.toString().trim();
+      };
+
+      git(["init", "-q"]);
+      git(["add", "conformance/matrix"]);
+      git(["commit", "-q", "-m", "initial matrix measurements"], "2026-12-18T12:00:00Z");
+
+      // Add a provenance-only rebind commit on a later date: only inputHash and measurementHash change.
+      const badgePath = join(wt, "conformance", "matrix", "badge.json");
+      const badge = JSON.parse(readFileSync(badgePath, "utf8"));
+      badge.provenance = {
+        ...badge.provenance,
+        inputHash: "0".repeat(64),
+        measurementHash: "f".repeat(64),
+      };
+      writeFileSync(badgePath, JSON.stringify(badge, null, 2) + "\n");
+      git(["add", "conformance/matrix/badge.json"]);
+      git(["commit", "-q", "-m", "chore: provenance-only rebind"], "2026-12-25T12:00:00Z");
+
+      // Add a citation-only commit on an even later date: only spec.read changes.
+      badge.component.properties[0].spec = {
+        ...badge.component.properties[0].spec,
+        read: "2026-12-26",
+      };
+      writeFileSync(badgePath, JSON.stringify(badge, null, 2) + "\n");
+      git(["add", "conformance/matrix/badge.json"]);
+      git(["commit", "-q", "-m", "fix: update spec citation read date"], "2026-12-26T12:00:00Z");
+
+      const res = runExporter(wt, { M3_MATRIX_REF: "HEAD" });
+      expect(res.code, res.err || res.out).toBe(0);
+      const badgeFamily = JSON.parse(readFileSync(join(res.outDir, "badges-family.json"), "utf8"));
+      expect(badgeFamily.measured?.material?.date).toBe("2026-12-18");
+
+      // When a record carries its own stamped measured date, the exporter reads it first.
+      badge.measured = "2026-12-23";
+      writeFileSync(badgePath, JSON.stringify(badge, null, 2) + "\n");
+      git(["add", "conformance/matrix/badge.json"]);
+      git(["commit", "-q", "-m", "chore: record-native measured date"], "2026-12-27T12:00:00Z");
+
+      const stampedRes = runExporter(wt, { M3_MATRIX_REF: "HEAD" });
+      expect(stampedRes.code, stampedRes.err || stampedRes.out).toBe(0);
+      const stampedFamily = JSON.parse(readFileSync(join(stampedRes.outDir, "badges-family.json"), "utf8"));
+      expect(stampedFamily.measured?.material?.date).toBe("2026-12-23");
+
+      // Mixed set: an unstamped record measured later than the stamped record must still advance the date.
+      const dividerPath = join(wt, "conformance", "matrix", "divider.json");
+      const divider = JSON.parse(readFileSync(dividerPath, "utf8"));
+      divider.component.properties[0].material = {
+        ...divider.component.properties[0].material,
+        value: "999px",
+      };
+      writeFileSync(dividerPath, JSON.stringify(divider, null, 2) + "\n");
+      git(["add", "conformance/matrix/divider.json"]);
+      git(["commit", "-q", "-m", "chore: unstamped divider re-measure"], "2026-12-28T12:00:00Z");
+
+      const mixedRes = runExporter(wt, { M3_MATRIX_REF: "HEAD" });
+      expect(mixedRes.code, mixedRes.err || mixedRes.out).toBe(0);
+      const mixedFamily = JSON.parse(readFileSync(join(mixedRes.outDir, "badges-family.json"), "utf8"));
+      expect(mixedFamily.measured?.material?.date).toBe("2026-12-28");
+
+      // Impossible calendar date on a record must fail loudly.
+      badge.measured = "2026-02-31";
+      writeFileSync(badgePath, JSON.stringify(badge, null, 2) + "\n");
+      git(["add", "conformance/matrix/badge.json"]);
+      git(["commit", "-q", "-m", "chore: invalid calendar date"], "2026-12-29T12:00:00Z");
+
+      const invalidRes = runExporter(wt, { M3_MATRIX_REF: "HEAD" });
+      expect(invalidRes.code).not.toBe(0);
+      expect(invalidRes.err).toContain("2026-02-31");
+    } finally {
+      rmSync(wt, { recursive: true, force: true });
+    }
+  }, 30_000);
 });

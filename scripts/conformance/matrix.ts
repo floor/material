@@ -9,7 +9,8 @@ import { readAllDriftConfirmations } from "./drift-confirmations";
 import { canonicalJson, matrixMeasurementHash, sourceHash } from "./matrix-hash";
 import { matrixInputs } from "./matrix-inputs";
 import {
-  componentPath, componentRecord, hasSplitMatrix, legacyMatrixPath, matrixIndexPath, matrixJson, readMatrixIndex,
+  componentPath, componentRecord, hasSplitMatrix, isIsoDate, legacyMatrixPath, materialMeasurementsChanged,
+  matrixIndexPath, matrixJson, readMatrixIndex, resolveRecordMeasuredDate,
   sameMatrixIndexContent, writeMatrixFile, type ComponentRecord, type MatrixHeader,
 } from "./matrix-store";
 import { bindings, matrixRowId } from "./matrix-bindings";
@@ -897,6 +898,10 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
     }
     return { ...component, properties };
   });
+  const runDate = process.env.MATRIX_MEASURED_DATE?.trim() || new Date().toISOString().slice(0, 10);
+  if (!isIsoDate(runDate)) {
+    throw new Error(`MATRIX_MEASURED_DATE must be a real YYYY-MM-DD calendar date (got ${runDate})`);
+  }
   const header: MatrixHeader = {
     schema: 1, material: version.version, commit: pin.materialCommit, measured: pin.measured,
     references: {
@@ -920,14 +925,16 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
     if (requested && !sameMatrixIndexContent(previous, proposed)) {
       throw new Error("Matrix index changed. Regenerate the full matrix for a roster or publication change.");
     }
-    const existing = await Promise.all(measuredComponents.map(async component => {
+    const existingRecords = await Promise.all(measuredComponents.map(async component => {
       const file = Bun.file(join(root, componentPath(component.id)));
-      const record = await file.json().catch(() => undefined) as ComponentRecord<MatrixRow> | undefined;
-      return record?.component;
+      return await file.json().catch(() => undefined) as ComponentRecord<MatrixRow> | undefined;
     }));
-    const readingsChanged = previous.components.some(id => !proposed.components.includes(id)) ||
-      measuredComponents.some((component, position) => canonicalJson(component) !== canonicalJson(existing[position]));
-    const index = readingsChanged ? proposed : { ...proposed, commit: previous.commit, measured: previous.measured };
+    const measurementsChanged = previous.components.some(id => !proposed.components.includes(id)) ||
+      measuredComponents.some((component, position) =>
+        materialMeasurementsChanged(existingRecords[position]?.component, component));
+    const index = measurementsChanged
+      ? { ...proposed, measured: runDate }
+      : { ...proposed, commit: previous.commit, measured: previous.measured };
     const indexChanged = canonicalJson(previous) !== canonicalJson(index);
     const differences: string[] = indexChanged ? [matrixIndexPath] : [];
     for (const { id } of measuredComponents) {
@@ -936,10 +943,11 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
     if (await referenceFile.text() !== referenceText) {
       throw new Error("conformance/reference.json changed during measurement");
     }
-    for (const component of measuredComponents) {
+    for (const [position, component] of measuredComponents.entries()) {
       const inputHash = inputHashes.get(component.id)!;
       const path = componentPath(component.id);
-      const record = componentRecord(component, inputHash);
+      const measured = resolveRecordMeasuredDate(existingRecords[position], component, runDate);
+      const record = componentRecord(component, inputHash, measured);
       if (check) {
         if (await Bun.file(join(root, path)).text().catch(() => undefined) !== matrixJson(record)) {
           differences.push(path);

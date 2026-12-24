@@ -252,6 +252,7 @@ export const cases: PreupgradeCase[] = [
   c("search", "default", `<m-search placeholder="Search" aria-label="Search"><m-search-suggestion value="apple">Apple</m-search-suggestion></m-search>`),
   c("search", "value", `<m-search placeholder="Search" value="apple" aria-label="Search"></m-search>`),
   c("scroll-field", "default", `<m-scroll-field values="1,2,3" label="Hours"></m-scroll-field>`),
+  c("text-field-group", "default", `<m-text-field-group aria-label="Full name"><m-text-field label="First"></m-text-field><m-text-field label="Last"></m-text-field></m-text-field-group>`),
 ];
 
 

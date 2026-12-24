@@ -51,7 +51,7 @@ export { clearSnackbars } from "./snackbar";
 export { default as createSwitch } from "./switch";
 export { default as createTabs } from "./tabs";
 export { createTab } from "./tabs/tab";
-export { default as createTextField } from "./text-field";
+export { default as createTextField, createTextFieldGroup } from "./text-field";
 export { default as createTimePicker } from "./timepicker";
 export { default as createToolbar } from "./toolbar";
 export { default as createTopAppBar, createAppBar } from "./top-app-bar";
@@ -272,6 +272,10 @@ export type {
   TextFieldSuggestion,
   TextFieldVariant,
   TextFieldComponent,
+  TextFieldGroupOrientation,
+  TextFieldGroupField,
+  TextFieldGroupConfig,
+  TextFieldGroupComponent,
 } from "./text-field/types";
 
 // Timepicker

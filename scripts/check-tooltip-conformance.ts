@@ -160,6 +160,10 @@ try {
     if (!tabTarget.isAction || !tabTarget.stillVisible) {
       failures.push(`Tab from parent did not land on rich tooltip action while open: ${JSON.stringify(tabTarget)}`);
     }
+    await page.waitForFunction(
+      sel => Number.parseFloat(getComputedStyle(document.querySelector(sel)!, "::before").opacity) === 0.1,
+      actionSel,
+    ).catch(() => {});
     const focusedRich = await readRich();
     if (focusedRich.action?.layerColor !== restRich.expected.primary || focusedRich.action?.layerOpacity !== 0.1) {
       failures.push(`action focus layer ${JSON.stringify(focusedRich.action)}, expected primary @ 0.10`);
@@ -179,22 +183,66 @@ try {
       const el = document.querySelector<HTMLElement>('[data-fixture="rich-structured"]');
       return el ? getComputedStyle(el).opacity === "1" : false;
     });
-    // Hover state layer
+    // Hover state layer (Button transitions ::before opacity over duration-short2)
     await page.locator(actionSel).hover();
+    await page.waitForFunction(
+      sel => Number.parseFloat(getComputedStyle(document.querySelector(sel)!, "::before").opacity) === 0.08,
+      actionSel,
+    ).catch(() => {});
     const hoveredRich = await readRich();
     if (hoveredRich.action?.layerColor !== restRich.expected.primary || hoveredRich.action?.layerOpacity !== 0.08) {
       failures.push(`action hover layer ${JSON.stringify(hoveredRich.action)}, expected primary @ 0.08`);
     }
-    // Pressed state layer
+    // Pressed state layer is painted by the held ripple wave on a real Button
+    // (Button clears ::before while .mtrl-ripple-wave.active is held so the
+    // pressed opacity is not double-painted).
     await page.mouse.down();
-    const pressedRich = await readRich();
+    const pressedWave = await page.evaluate(sel => {
+      const waves = document.querySelectorAll<HTMLElement>(`${sel} .mtrl-ripple-wave`);
+      const wave = waves[0];
+      const style = wave ? getComputedStyle(wave) : null;
+      return {
+        count: waves.length,
+        color: style?.backgroundColor ?? null,
+        opacity: style ? Number.parseFloat(style.opacity) : 0,
+      };
+    }, actionSel);
     await page.mouse.up();
-    if (pressedRich.action?.layerColor !== restRich.expected.primary || pressedRich.action?.layerOpacity !== 0.1) {
-      failures.push(`action pressed layer ${JSON.stringify(pressedRich.action)}, expected primary @ 0.10`);
+    const btnWaves = pressedWave.count;
+    if (btnWaves !== 1) {
+      failures.push(`factory button action press produced ${btnWaves} .mtrl-ripple-wave, expected 1`);
+    }
+    if (pressedWave.color !== restRich.expected.primary || pressedWave.opacity !== 0.1) {
+      failures.push(`action pressed ripple wave ${JSON.stringify(pressedWave)}, expected primary @ 0.10`);
     }
     const clicks = await page.evaluate(() => (window as unknown as { actionClicks: number }).actionClicks);
     if (clicks !== 1) failures.push(`action clicks ${clicks}, expected 1`);
-    console.log(`${engine} rich subhead+action ok (hover=${hoveredRich.action?.layerOpacity}, focus=${focusedRich.action?.layerOpacity}, pressed=${pressedRich.action?.layerOpacity}, clicks=${clicks}, tab+escape ok)`);
+
+    // Link action (href): stays an <a href> with Button text styling and produces one ripple wave on press.
+    await page.evaluate(() => {
+      const tip = (window as unknown as { richStructuredTip: { setActions(a: Array<{ label: string; href?: string; onClick?: (e: MouseEvent) => void }>): void; show(immediate?: boolean): void } }).richStructuredTip;
+      tip.setActions([
+        { label: "Learn more", onClick: () => { (window as unknown as { actionClicks: number }).actionClicks += 1; } },
+        { label: "Docs", href: "#tooltip-docs", onClick: (e) => e.preventDefault() },
+      ]);
+      tip.show(true);
+    });
+    const linkSel = `${richSel} a.mtrl-tooltip__action`;
+    const linkInfo = await page.evaluate(sel => {
+      const a = document.querySelector<HTMLAnchorElement>(sel);
+      return a ? { tag: a.tagName, href: a.getAttribute("href"), isButton: a.classList.contains("mtrl-button"), isText: a.classList.contains("mtrl-button--text") } : null;
+    }, linkSel);
+    if (!linkInfo || linkInfo.tag !== "A" || linkInfo.href !== "#tooltip-docs" || !linkInfo.isButton || !linkInfo.isText) {
+      failures.push(`factory link action unexpected shape: ${JSON.stringify(linkInfo)}`);
+    }
+    await page.locator(linkSel).hover();
+    await page.mouse.down();
+    const linkWaves = await page.locator(`${linkSel} .mtrl-ripple-wave`).count();
+    await page.mouse.up();
+    if (linkWaves !== 1) {
+      failures.push(`factory link action press produced ${linkWaves} .mtrl-ripple-wave, expected 1`);
+    }
+    console.log(`${engine} rich subhead+action ok (hover=${hoveredRich.action?.layerOpacity}, focus=${focusedRich.action?.layerOpacity}, pressed=${pressedWave.opacity}, clicks=${clicks}, btnWaves=${btnWaves}, linkWaves=${linkWaves}, tab+escape ok)`);
   }
 
   // <m-tooltip> custom element keyboard path: shadow-DOM blur retargets
@@ -249,6 +297,10 @@ try {
     });
     await page.mouse.move(0, 0);
     await page.keyboard.press(engine === "webkit" ? "Alt+Tab" : "Tab");
+    await page.waitForFunction(() => {
+      const act = document.querySelector("m-tooltip")?.shadowRoot?.querySelector<HTMLElement>(".mtrl-tooltip__action");
+      return act ? Number.parseFloat(getComputedStyle(act, "::before").opacity) === 0.1 : false;
+    }).catch(() => {});
     const elAfterTab = await page.evaluate(() => {
       const el = document.querySelector("m-tooltip");
       const surf = el?.shadowRoot?.querySelector<HTMLElement>(".mtrl-tooltip");
@@ -326,10 +378,58 @@ try {
       const r = act?.getBoundingClientRect();
       return r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null;
     });
-    if (elActBox) await page.mouse.click(elActBox.x, elActBox.y);
+    let elBtnWaves = 0;
+    if (elActBox) {
+      await page.mouse.move(elActBox.x, elActBox.y);
+      await page.mouse.down();
+      elBtnWaves = await page.evaluate(() =>
+        document.querySelector("m-tooltip")?.shadowRoot?.querySelectorAll(".mtrl-tooltip__action .mtrl-ripple-wave").length ?? 0);
+      await page.mouse.up();
+    }
+    if (elBtnWaves !== 1) {
+      failures.push(`<m-tooltip> button action press produced ${elBtnWaves} .mtrl-ripple-wave, expected 1`);
+    }
     const elClicks = await page.evaluate(() => (window as unknown as { __elActionClicks: number }).__elActionClicks);
     if (elClicks !== 1) failures.push(`<m-tooltip> mouse click on action while target keyboard-focused fired ${elClicks} clicks, expected 1`);
-    console.log(`${engine} <m-tooltip> rich subhead+action keyboard ok (aria-hidden=${elAfterTab.hostAriaHidden}, clicks=${elClicks}, leave=${elAfterLeave.activeId}, focus=${elAfterTab.layerOpacity})`);
+
+    // <m-tooltip> link action: real <a href> with Button text styling and one ripple wave on press.
+    await page.evaluate(() => {
+      const el = document.querySelector("m-tooltip") as HTMLElement & {
+        actions: ReadonlyArray<{ label: string; href?: string; onClick?: (e: MouseEvent) => void }>;
+        show(immediate?: boolean): void;
+      };
+      el.actions = [
+        { label: "Element action", onClick: () => { (window as unknown as { __elActionClicks: number }).__elActionClicks += 1; } },
+        { label: "Element docs", href: "#el-docs", onClick: (e) => e.preventDefault() },
+      ];
+      el.show(true);
+    });
+    const elLinkBox = await page.evaluate(() => {
+      const a = document.querySelector("m-tooltip")?.shadowRoot?.querySelector<HTMLAnchorElement>("a.mtrl-tooltip__action");
+      if (!a) return null;
+      const r = a.getBoundingClientRect();
+      return {
+        x: r.left + r.width / 2,
+        y: r.top + r.height / 2,
+        href: a.getAttribute("href"),
+        isButton: a.classList.contains("mtrl-button"),
+        isText: a.classList.contains("mtrl-button--text"),
+      };
+    });
+    let elLinkWaves = 0;
+    if (!elLinkBox || elLinkBox.href !== "#el-docs" || !elLinkBox.isButton || !elLinkBox.isText) {
+      failures.push(`<m-tooltip> link action unexpected shape: ${JSON.stringify(elLinkBox)}`);
+    } else {
+      await page.mouse.move(elLinkBox.x, elLinkBox.y);
+      await page.mouse.down();
+      elLinkWaves = await page.evaluate(() =>
+        document.querySelector("m-tooltip")?.shadowRoot?.querySelectorAll("a.mtrl-tooltip__action .mtrl-ripple-wave").length ?? 0);
+      await page.mouse.up();
+    }
+    if (elLinkWaves !== 1) {
+      failures.push(`<m-tooltip> link action press produced ${elLinkWaves} .mtrl-ripple-wave, expected 1`);
+    }
+    console.log(`${engine} <m-tooltip> rich subhead+action keyboard ok (aria-hidden=${elAfterTab.hostAriaHidden}, clicks=${elClicks}, btnWaves=${elBtnWaves}, linkWaves=${elLinkWaves}, leave=${elAfterLeave.activeId}, focus=${elAfterTab.layerOpacity})`);
   } finally {
     rmSync(elScratch, { recursive: true, force: true });
   }

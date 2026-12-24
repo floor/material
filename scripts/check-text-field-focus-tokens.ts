@@ -161,7 +161,8 @@ async function run(browser: Browser | BrowserContext, engine: string) {
     assert.equal(compatOutlineWidth, "3px", `${engine} 3.16 opt-in keeps the previous outlined focus width, got ${compatOutlineWidth}`);
     await page.evaluate(() => document.body.removeAttribute("data-material-compat"));
 
-    // Filled select keeps 2px focused active indicator (md.comp.filled-select.text-field.focus.active-indicator.height = 2dp)
+    // Filled select follows TextField's Expressive filled variant: no active
+    // indicator, so the focused pseudo-element resolves to 0px.
     await page.evaluate(() => {
       const w = window as unknown as FieldWindow;
       w.field?.destroy();
@@ -179,7 +180,7 @@ async function run(browser: Browser | BrowserContext, engine: string) {
     const selectIndicator = await page.evaluate(() =>
       getComputedStyle(document.querySelector(".mtrl-select .mtrl-text-field__field")!, "::before").height,
     );
-    assert.equal(selectIndicator, "2px", `${engine} filled select focused active indicator height=${selectIndicator}, expected 2px`);
+    assert.equal(selectIndicator, "0px", `${engine} filled select focused active indicator height=${selectIndicator}, expected 0px (Expressive filled)`);
   } finally {
     await page.close();
   }

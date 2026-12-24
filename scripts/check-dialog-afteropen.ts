@@ -126,5 +126,3 @@ try {
 } finally {
   await browser.close();
 }
-
-await import("./check-dialog-ssr-upgrade");

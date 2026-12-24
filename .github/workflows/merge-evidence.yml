@@ -52,11 +52,26 @@ jobs:
           bun-version: "1.4.5"
       - name: Load the verifier and vendored rules at the trusted workflow revision
         run: |
-          curl -fsS --retry 3 "https://raw.githubusercontent.com/floor/material/$GITHUB_WORKFLOW_SHA/scripts/merge-evidence.ts" -o "$RUNNER_TEMP/merge-evidence.ts"
-          curl -fsS --retry 3 "https://raw.githubusercontent.com/floor/material/$GITHUB_WORKFLOW_SHA/scripts/main-ci-proof.ts" -o "$RUNNER_TEMP/main-ci-proof.ts"
-          curl -fsS --retry 3 "https://raw.githubusercontent.com/floor/material/$GITHUB_WORKFLOW_SHA/scripts/pr-policy-signal.ts" -o "$RUNNER_TEMP/pr-policy-signal.ts"
+          mkdir -p "$RUNNER_TEMP/scripts/conformance" "$RUNNER_TEMP/browser-checks"
+          curl -fsS --retry 3 "https://raw.githubusercontent.com/floor/material/$GITHUB_WORKFLOW_SHA/scripts/merge-evidence.ts" -o "$RUNNER_TEMP/scripts/merge-evidence.ts"
+          curl -fsS --retry 3 "https://raw.githubusercontent.com/floor/material/$GITHUB_WORKFLOW_SHA/scripts/main-ci-proof.ts" -o "$RUNNER_TEMP/scripts/main-ci-proof.ts"
+          curl -fsS --retry 3 "https://raw.githubusercontent.com/floor/material/$GITHUB_WORKFLOW_SHA/scripts/pr-policy-signal.ts" -o "$RUNNER_TEMP/scripts/pr-policy-signal.ts"
+          curl -fsS --retry 3 "https://raw.githubusercontent.com/floor/material/$GITHUB_WORKFLOW_SHA/scripts/release-on-merge.ts" -o "$RUNNER_TEMP/scripts/release-on-merge.ts"
+          curl -fsS --retry 3 "https://raw.githubusercontent.com/floor/material/$GITHUB_WORKFLOW_SHA/scripts/gate-log.ts" -o "$RUNNER_TEMP/scripts/gate-log.ts"
+          curl -fsS --retry 3 "https://raw.githubusercontent.com/floor/material/$GITHUB_WORKFLOW_SHA/scripts/ci-check-plan.ts" -o "$RUNNER_TEMP/scripts/ci-check-plan.ts"
+          curl -fsS --retry 3 "https://raw.githubusercontent.com/floor/material/$GITHUB_WORKFLOW_SHA/scripts/ci-checks.ts" -o "$RUNNER_TEMP/scripts/ci-checks.ts"
+          curl -fsS --retry 3 "https://raw.githubusercontent.com/floor/material/$GITHUB_WORKFLOW_SHA/scripts/ci-check-manifests.ts" -o "$RUNNER_TEMP/scripts/ci-check-manifests.ts"
+          curl -fsS --retry 3 "https://raw.githubusercontent.com/floor/material/$GITHUB_WORKFLOW_SHA/scripts/conformance/entries.ts" -o "$RUNNER_TEMP/scripts/conformance/entries.ts"
+          curl -fsS --retry 3 "https://raw.githubusercontent.com/floor/material/$GITHUB_WORKFLOW_SHA/scripts/readme-blocks.ts" -o "$RUNNER_TEMP/scripts/readme-blocks.ts"
+          curl -fsS --retry 3 "https://raw.githubusercontent.com/floor/material/$GITHUB_WORKFLOW_SHA/scripts/release-scope.ts" -o "$RUNNER_TEMP/scripts/release-scope.ts"
+          curl -fsS --retry 3 "https://raw.githubusercontent.com/floor/material/$GITHUB_WORKFLOW_SHA/scripts/browser-check-command.ts" -o "$RUNNER_TEMP/scripts/browser-check-command.ts"
+          curl -fsS --retry 3 "https://raw.githubusercontent.com/floor/material/$GITHUB_WORKFLOW_SHA/scripts/gate-browser-plan.ts" -o "$RUNNER_TEMP/scripts/gate-browser-plan.ts"
+          curl -fsS --retry 3 "https://raw.githubusercontent.com/floor/material/$GITHUB_WORKFLOW_SHA/scripts/gate-run-evidence.ts" -o "$RUNNER_TEMP/scripts/gate-run-evidence.ts"
+          curl -fsS --retry 3 "https://raw.githubusercontent.com/floor/material/$GITHUB_WORKFLOW_SHA/scripts/package-job-checks.ts" -o "$RUNNER_TEMP/scripts/package-job-checks.ts"
+          curl -fsS --retry 3 "https://raw.githubusercontent.com/floor/material/$GITHUB_WORKFLOW_SHA/browser-checks/named-engines.ts" -o "$RUNNER_TEMP/browser-checks/named-engines.ts"
+          curl -fsS --retry 3 "https://raw.githubusercontent.com/floor/material/$GITHUB_WORKFLOW_SHA/browser-checks/timings.ts" -o "$RUNNER_TEMP/browser-checks/timings.ts"
           curl -fsS --retry 3 "https://raw.githubusercontent.com/floor/material/$GITHUB_WORKFLOW_SHA/.github/merge-evidence-rules.json" -o "$RUNNER_TEMP/merge-evidence-rules.json"
       - name: Verify merge evidence from repository data
         env:
           GITHUB_TOKEN: ${{ github.token }}
-        run: bun "$RUNNER_TEMP/merge-evidence.ts" --rules "$RUNNER_TEMP/merge-evidence-rules.json"
+        run: bun "$RUNNER_TEMP/scripts/merge-evidence.ts" --rules "$RUNNER_TEMP/merge-evidence-rules.json"

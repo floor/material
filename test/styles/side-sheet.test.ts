@@ -87,14 +87,9 @@ describe('side sheet stylesheet', () => {
     expect(css).toMatch(/prefers-reduced-motion: reduce\)\s*\{[\s\S]{0,300}?transition: none;/);
   });
 
-  test('the close button is a 40dp target with a focus ring', () => {
-    expect(value('.mtrl-side-sheet__close', 'width')).toBe('40px');
-    expect(value('.mtrl-side-sheet__close', 'height')).toBe('40px');
-    expect(value('.mtrl-side-sheet__close:focus-visible', 'outline')).toBe('3px solid var(--mtrl-sys-color-secondary)');
-  });
-
-  test('the close button pressed layer is the pressed opacity', () => {
-    expect(value('.mtrl-side-sheet__close:active::before', 'opacity')).toBe('0.1');
+  test('the close button keeps only header layout placement; sizing, focus ring and ripple come from IconButton', () => {
+    expect(value('.mtrl-side-sheet__close', 'flex')).toBe('0 0 auto');
+    expect(value('.mtrl-side-sheet__close', 'margin-inline-end')).toBe('-8px');
   });
 
   test('a standard sheet paints its inner-edge divider as a part in md.sys.color.outline', () => {
