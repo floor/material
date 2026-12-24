@@ -21,6 +21,7 @@ g.ResizeObserver = class { observe() {} disconnect() {} unobserve() {} };
 
 import createTooltip from "../../../src/components/tooltip";
 import { defineTooltip, type TooltipElement } from "../../../src/elements/tooltip";
+import { setComponentDefaults, clearGlobalDefaults } from "../../../src/core/config/global";
 
 beforeEach(() => { document.body.innerHTML = ""; });
 
@@ -303,5 +304,43 @@ describe("rich tooltip subhead and actions (#1158, #1159)", () => {
     expect(document.activeElement).toBe(anchor);
 
     host.remove();
+  });
+
+  test("link actions follow the same resolved Button defaults (size and shape) as button actions", () => {
+    // Without global defaults, both button and link actions get Button's default size s and shape round.
+    clearGlobalDefaults();
+    const defaultTip = createTooltip({
+      variant: "rich",
+      text: "Default actions",
+      actions: [
+        { label: "Action" },
+        { label: "Docs", href: "https://example.com" },
+      ],
+    });
+    const [defBtn, defLink] = Array.from(defaultTip.element.querySelectorAll<HTMLElement>(".mtrl-tooltip__action"));
+    expect([...defBtn!.classList].sort()).toEqual([...defLink!.classList].sort());
+    expect(defLink!.classList.contains("mtrl-button--s")).toBe(true);
+    expect(defLink!.classList.contains("mtrl-button--round")).toBe(true);
+    defaultTip.destroy();
+
+    // With Button defaults overridden, both action kinds pick up the same size and shape classes.
+    try {
+      setComponentDefaults("button", { size: "m", shape: "square" });
+      const customTip = createTooltip({
+        variant: "rich",
+        text: "Custom defaults",
+        actions: [
+          { label: "Action" },
+          { label: "Docs", href: "https://example.com" },
+        ],
+      });
+      const [custBtn, custLink] = Array.from(customTip.element.querySelectorAll<HTMLElement>(".mtrl-tooltip__action"));
+      expect(custBtn!.classList.contains("mtrl-button--m")).toBe(true);
+      expect(custBtn!.classList.contains("mtrl-button--square")).toBe(true);
+      expect([...custLink!.classList].sort()).toEqual([...custBtn!.classList].sort());
+      customTip.destroy();
+    } finally {
+      clearGlobalDefaults();
+    }
   });
 });

@@ -55,6 +55,23 @@ const input = (overrides: Partial<EvidenceInput> & {
 
 const gateLog = (patch: (body: string) => string): string => patch(clone(fixture.comments[0].body));
 
+const releaseInput = (
+  baseRef: string,
+  options: { lane?: "fast" | "core"; changedFiles?: string[]; signatures?: typeof fixture.comments } = {},
+): EvidenceInput => {
+  const lane = options.lane ?? "core";
+  const body = gateLog(text => text
+    .replace("Lane: core", `Lane: ${lane}`)
+    .replace("CHANGELOG_BASE_REF=next", `CHANGELOG_BASE_REF=${baseRef}`));
+  const gate = { ...clone(fixture.comments[0]), body };
+  return input({
+    pull: { ...clone(fixture.pull), base: { ref: baseRef, sha: fixture.branch.commit.sha } },
+    comments: [gate, ...clone(options.signatures ?? fixture.comments.slice(1))],
+    reviews: [],
+    changedFiles: clone(options.changedFiles ?? fixture.changedFiles),
+  });
+};
+
 describe("merge evidence", () => {
   test("passes core lane with two cross-lab signatures, a named green full CI and head behind base as information only", async () => {
     const result = await verifyEvidence(input());
@@ -73,6 +90,71 @@ describe("merge evidence", () => {
     const result = await verifyEvidence(input({ comments, reviews: [], body: undefined, changedFiles: FAST_FILES }));
     expect(result.ok, result.gaps.join("\n")).toBe(true);
     expect(result.reviewerLabs).toEqual(["google", "xai"]);
+  });
+
+  test.each(["base", "head"] as const)("requires usable package scripts at the %s for direct checks", async side => {
+    const changedFiles = ["browser-checks/slider.pw.ts"];
+    const readRef = side === "base" ? fixture.pull.base.sha : fixture.head;
+    const body = gateLog(text => text.replace("Lane: core", "Lane: fast"));
+    for (const unavailable of [null, {}, { scripts: [] }, { scripts: { "slider:check": 42 } }]) {
+      const result = await verifyEvidence(input({
+        body,
+        changedFiles,
+        readPackageJson: ref => ref === readRef ? unavailable : { scripts: {} },
+      }));
+      expect(result.ok, result.gaps.join("\n")).toBe(false);
+      expect(result.gaps.join("\n")).toContain(`read ${side} package.json scripts`);
+    }
+  });
+
+  test("requires a package reader for direct checks but not for source-only coverage", async () => {
+    const body = gateLog(text => text.replace("Lane: core", "Lane: fast"));
+    const direct = await verifyEvidence(input({ body, changedFiles: ["browser-checks/slider.pw.ts"] }));
+    expect(direct.ok).toBe(false);
+    expect(direct.gaps.join("\n")).toContain("read base package.json scripts");
+
+    const source = await verifyEvidence(input({ body, changedFiles: ["src/components/slider/slider.ts"] }));
+    expect(source.ok, source.gaps.join("\n")).toBe(true);
+  });
+
+  test("preserves the valid side when the other direct-check package read throws", async () => {
+    const changedFiles = ["browser-checks/tooltip-rtl.pw.ts"];
+    const body = gateLog(text => text.replace("Lane: core", "Lane: fast"));
+    const result = await verifyEvidence(input({
+      body,
+      changedFiles,
+      readPackageJson: ref => {
+        if (ref === fixture.head) throw new Error("package contents unavailable");
+        return { scripts: { "tooltip-rtl:check": "bunx playwright test browser-checks/tooltip-rtl.pw.ts" } };
+      },
+    }));
+    expect(result.ok).toBe(false);
+    expect(result.gaps.join("\n")).toContain("read head package.json scripts");
+    expect(result.gaps.join("\n")).toContain("bun run tooltip-rtl:check");
+  });
+
+  test("requires a base direct check when the head reuses its script name for another file", async () => {
+    const changedFiles = ["browser-checks/tooltip-rtl.pw.ts"];
+    const body = gateLog(text => text.replace("Lane: core", "Lane: fast"));
+    const readPackageJson = (ref: string) => ({
+      scripts: {
+        "tooltip-rtl:check": ref === fixture.head
+          ? "bunx playwright test browser-checks/another.pw.ts"
+          : "bunx playwright test browser-checks/tooltip-rtl.pw.ts",
+      },
+    });
+    const result = await verifyEvidence(input({ body, changedFiles, readPackageJson }));
+    expect(result.ok).toBe(false);
+    expect(result.gaps.join("\n")).toContain("bun run tooltip-rtl:check");
+
+    const covered = await verifyEvidence(input({
+      body: body
+        .replace("| browser | `bun run core:check` | pass | 210 |", "| browser | `bun run tooltip-rtl:check` | pass | 210 |")
+        .replace("Engines: chromium webkit", "Engines: chromium firefox webkit"),
+      changedFiles,
+      readPackageJson,
+    }));
+    expect(covered.ok, covered.gaps.join("\n")).toBe(true);
   });
 
   test("a lead-posted signature counts by its first Agent line, not the poster's later line", async () => {
@@ -149,11 +231,200 @@ describe("merge evidence", () => {
     expect(result.gaps).toEqual([]);
   });
 
-  test("accepts a full CI run named in a rules Full CI line or in prose 'CI run <id>'", async () => {
-    const prose = gateLog(text => text.replace("Full CI: 12345678", "Full browser matrix: GitHub CI run 12345678 at this head, all jobs green."));
-    const result = await verifyEvidence(input({ body: prose }));
+  test("reads evidence CI runs only from the Full CI line and gate rows, ignoring prose mentions", async () => {
+    // Modeled on PR #2013 gate log 7901563817: prose in Selector: mentions an
+    // earlier failed/cancelled CI run while the Full CI line and rows name the green run.
+    const withProseNote = gateLog(text =>
+      text
+        .replace(
+          "Lane: core",
+          "Lane: core\nSelector: full set. Note: earlier CI run 22222222 failed a browser shard before green Full CI 12345678.",
+        )
+        .replace(
+          "| browser | `bun run core:check` | pass | 210 |",
+          "| browser | `bun run core:check` | n/a: covered by Full CI 12345678 | 0 |",
+        ),
+    );
+    const result = await verifyEvidence(input({ body: withProseNote }));
     expect(result.ok, result.gaps.join("\n")).toBe(true);
     expect(result.fullCi).toEqual(["12345678"]);
+
+    // A red run cited inside a gate row still counts as evidence and is refused.
+    const redInRow = gateLog(text =>
+      text.replace(
+        "| browser | `bun run core:check` | pass | 210 |",
+        "| browser | `bun run core:check` | n/a: covered by Full CI 22222222 | 0 |",
+      ),
+    );
+    const refused = await verifyEvidence(input({ body: redInRow }));
+    expect(refused.ok).toBe(false);
+    expect(refused.fullCi).toEqual(["12345678", "22222222"]);
+    expect(refused.gaps.join("\n")).toMatch(/22222222/);
+
+    // Prose 'CI run <id>' outside Full CI: and table rows is not collected.
+    const proseOnly = gateLog(text => text.replace("Full CI: 12345678", "Full browser matrix: GitHub CI run 12345678 at this head, all jobs green."));
+    const parsedProseOnly = await verifyEvidence(input({ body: proseOnly }));
+    expect(parsedProseOnly.fullCi).toEqual([]);
+  });
+
+  test("collects any 8+ digit run id in Full CI: lines and gate row Result/Command cells without confusing 40-hex SHAs", async () => {
+    // 1. Row Result variants beyond 'Full CI <id>' / 'CI run <id>'
+    for (const resultCell of [
+      "n/a: covered by 22222222",
+      "n/a: Full CI: 22222222",
+      "n/a: https://github.com/floor/material/actions/runs/22222222",
+    ]) {
+      const body = gateLog(text =>
+        text.replace(
+          "| browser | `bun run core:check` | pass | 210 |",
+          `| browser | \`bun run core:check\` | ${resultCell} | 0 |`,
+        ),
+      );
+      const res = await verifyEvidence(input({ body }));
+      expect(res.ok, resultCell).toBe(false);
+      expect(res.fullCi, resultCell).toEqual(["12345678", "22222222"]);
+    }
+
+    // 2. Run id in row Command cell is collected; 40-hex commit SHAs with 8+ decimal digits are ignored.
+    const cmdRed = gateLog(text =>
+      text.replace(
+        "| browser | `bun run core:check` | pass | 210 |",
+        "| browser | `CI run 22222222` | pass | 0 |",
+      ),
+    );
+    const cmdRedRes = await verifyEvidence(input({ body: cmdRed }));
+    expect(cmdRedRes.ok).toBe(false);
+    expect(cmdRedRes.fullCi).toEqual(["12345678", "22222222"]);
+
+    const shaInCmd = gateLog(text =>
+      text.replace(
+        "| build | `bun run build` | pass | 42 |",
+        "| build | `bun run build` | pass | 42 |\n| static | `CHANGELOG_BASE=1234567890abcdef1234567890abcdef12345678 bun run changelog:check` | pass | 1 |",
+      ),
+    );
+    const shaRes = await verifyEvidence(input({ body: shaInCmd }));
+    expect(shaRes.ok, shaRes.gaps.join("\n")).toBe(true);
+    expect(shaRes.fullCi).toEqual(["12345678"]);
+
+    // 3. Full CI: lines with extra wording or trailing text are refused even when the run id is green,
+    // while still collecting any 8+ digit run ids on that line.
+    for (const fullCiLine of [
+      "Full CI: CI run 22222222",
+      "Full CI: 22222222 (all green)",
+    ]) {
+      const body = gateLog(text => text.replace("Full CI: 12345678", fullCiLine));
+      const res = await verifyEvidence(input({ body }));
+      expect(res.ok, fullCiLine).toBe(false);
+      expect(res.fullCi, fullCiLine).toEqual(["22222222"]);
+      expect(res.gaps.join("\n"), fullCiLine).toMatch(/malformed Full CI/i);
+    }
+    for (const fullCiLine of [
+      "Full CI: CI run 12345678",
+      "Full CI: 12345678 (all green)",
+      "Full CI: none",
+    ]) {
+      const body = gateLog(text => text.replace("Full CI: 12345678", fullCiLine));
+      const res = await verifyEvidence(input({ body }));
+      expect(res.ok, fullCiLine).toBe(false);
+      expect(res.gaps.join("\n"), fullCiLine).toMatch(/malformed Full CI/i);
+    }
+  });
+
+  test("for a PR into main, runs release-on-merge verifyCrossLabSign so PR #2013 comments 7902324692 and 7902334479 fail while 7902745684 passes", async () => {
+    const releaseHead = fixture.head;
+    const comment7902324692 = {
+      id: 7902324692,
+      author_association: "OWNER",
+      created_at: "2026-12-21T05:10:00Z",
+      updated_at: "2026-12-21T05:10:00Z",
+      user: { login: "floor", type: "User" },
+      body: `Re-signed floor/material release #2013 (3.21.1) at head ${releaseHead}.\n\nApproved at ${releaseHead}.\n\nAgent: Mistral Large 4 · reviewer\n`,
+    };
+    const comment7902334479 = {
+      id: 7902334479,
+      author_association: "OWNER",
+      created_at: "2026-12-21T05:11:00Z",
+      updated_at: "2026-12-21T05:11:00Z",
+      user: { login: "floor", type: "User" },
+      body: `**Agent:** Grok 4.7 4.7 · reviewer\n\nApprove at ${releaseHead}\n\nLive head of #2013 is that SHA.\n\n(Posted word for word by the author's lead, for a reviewer without GitHub access.)\n`,
+    };
+    const comment7902745684 = {
+      id: 7902745684,
+      author_association: "OWNER",
+      created_at: "2026-12-21T05:12:00Z",
+      updated_at: "2026-12-21T05:12:00Z",
+      user: { login: "floor", type: "User" },
+      body: `Approve at ${releaseHead}\n\nLive head of #2013 is that SHA.\n\n(The same approval as comment 7902334479, posted again in the reviewer's own layout by the author's lead.)\n\n**Agent:** Grok 4.7 4.7 · reviewer\n`,
+    };
+    const gate = clone(fixture.comments[0]);
+    const mainPull = { ...clone(fixture.pull), base: { ...clone(fixture.pull.base), ref: "main" } };
+
+    // Comments 7902324692 + 7902334479 satisfy merge-evidence's own two-lab rule,
+    // but neither satisfies release-on-merge's verifyCrossLabSign (Approve first, bold **Agent:** last).
+    const refused = await verifyEvidence(input({
+      pull: mainPull,
+      comments: [gate, comment7902324692, comment7902334479],
+      reviews: [],
+      expectedJobs: [],
+      requireFullGroups: false,
+    }));
+    expect(refused.ok).toBe(false);
+    expect(refused.gaps.join("\n")).toMatch(/release sign \(main\)/i);
+
+    // Adding comment 7902745684 (Approve at <head> first, bold **Agent:** last) passes verifyCrossLabSign.
+    const passed = await verifyEvidence(input({
+      pull: mainPull,
+      comments: [gate, comment7902324692, comment7902334479, comment7902745684],
+      reviews: [],
+      expectedJobs: [],
+      requireFullGroups: false,
+      runJobs: () => [
+        { name: "static", conclusion: "success" },
+        { name: "build", conclusion: "success" },
+        { name: "package", conclusion: "success" },
+        { name: "browser (host-01)", conclusion: "success" },
+        { name: "comparator (material-elements)", conclusion: "success" },
+        { name: "ci-ok", conclusion: "success" },
+      ],
+    }));
+    expect(passed.ok, passed.gaps.join("\n")).toBe(true);
+    expect(passed.gaps).toEqual([]);
+
+    // PRs targeting next are not gated by release-on-merge's main-only sign layout.
+    const nextAllowed = await verifyEvidence(input({
+      comments: [gate, comment7902324692, comment7902334479],
+      reviews: [],
+    }));
+    expect(nextAllowed.ok, nextAllowed.gaps.join("\n")).toBe(true);
+  });
+
+  test("refuses a gate log missing rows for required guard-checks picks via verifyGateLogCoverage", async () => {
+    // Modeled on PR #2013 log 7901946106: full `bun test` passed, but three
+    // guard-checks picks (`bun test test/build`, `bun test test/styles`, and
+    // `bun test test/styles/fab-styles.test.ts`) had no rows.
+    const missingThree = gateLog(text =>
+      text
+        .replace("| tests | `bun test test/build` | pass | 3 |\n", "")
+        .replace(
+          "| browser | `bun run core:check` | pass | 210 |",
+          "| package | `bun run styles-package:check` | pass | 10 |\n| package | `bun run combined-stylesheet-pins:check` | pass | 1 |\n| browser | `bun run forced-colors-edges:check` | n/a: covered by Full CI 12345678 | 0 |\n| browser | `bun run core:check` | pass | 210 |",
+        ),
+    );
+    const changedFiles = ["src/styles/components/_fab.scss", "test/styles/fab-styles.test.ts"];
+    const refused = await verifyEvidence(input({ body: missingThree, changedFiles }));
+    expect(refused.ok).toBe(false);
+    const gapText = refused.gaps.join("\n");
+    expect(gapText).toContain("bun test test/build");
+    expect(gapText).toContain("bun test test/styles");
+    expect(gapText).toContain("bun test test/styles/fab-styles.test.ts");
+
+    // Adding rows for all three picks passes.
+    const complete = missingThree.replace(
+      "| tests | `bun test` | pass | 120 |",
+      "| tests | `bun test test/build` | pass | 3 |\n| tests | `bun test test/styles` | pass | 2 |\n| tests | `bun test test/styles/fab-styles.test.ts` | pass | 1 |\n| tests | `bun test` | pass | 120 |",
+    );
+    const ok = await verifyEvidence(input({ body: complete, changedFiles }));
+    expect(ok.ok, ok.gaps.join("\n")).toBe(true);
   });
 
   test("refuses a named full CI run that is red, for another head, not the CI workflow, or without the full job families", async () => {
@@ -335,6 +606,45 @@ describe("merge evidence", () => {
     }
   });
 
+  test("release/X.Y.Z is a gated base and verifies its v1 gate log against the release branch", async () => {
+    const result = await verifyEvidence(releaseInput("release/3.22.1"));
+    expect(result.ok, result.gaps.join("\n")).toBe(true);
+    expect(result.lane).toBe("core");
+  });
+
+  test("release/X.Y.Z needs two cross-lab signatures even when the gate log says fast", async () => {
+    const oneLab = await verifyEvidence(releaseInput("release/3.22.1", {
+      lane: "fast",
+      changedFiles: FAST_FILES,
+      signatures: [clone(fixture.comments[1])],
+    }));
+    expect(oneLab.ok).toBe(false);
+    expect(oneLab.gaps.join("\n")).toMatch(/need 2 distinct lab/i);
+
+    const twoLab = await verifyEvidence(releaseInput("release/3.22.1", { lane: "fast", changedFiles: FAST_FILES }));
+    expect(twoLab.ok, twoLab.gaps.join("\n")).toBe(true);
+    expect(twoLab.lane).toBe("core");
+  });
+
+  test("refuses a release/X.Y.Z gate log verified against next", async () => {
+    const gate = clone(fixture.comments[0]);
+    const result = await verifyEvidence(input({
+      pull: { ...clone(fixture.pull), base: { ref: "release/3.22.1", sha: fixture.branch.commit.sha } },
+      comments: [gate, ...clone(fixture.comments.slice(1))],
+      reviews: [],
+    }));
+    expect(result.ok).toBe(false);
+    expect(result.gaps.join("\n")).toMatch(/CHANGELOG_BASE_REF=release\/3\.22\.1/);
+  });
+
+  test("release names that are not X.Y.Z stay ungated", async () => {
+    for (const baseRef of ["release/3.22", "release/3.22.1-extra", "release/next", "release/3.22.1/extra"]) {
+      const result = await verifyEvidence(releaseInput(baseRef));
+      expect(result.ok, baseRef).toBe(false);
+      expect(result.gaps.join("\n"), baseRef).toMatch(/not a gated base/);
+    }
+  });
+
   test("lab matching is the first prefix in the vendored labs table and is case-insensitive", () => {
     expect(labOf("DeepSeek V4.1 Flash", rules)).toBe("deepseek");
     expect(labOf("Claude Sonnet 5.5", rules)).toBe("anthropic");
@@ -375,6 +685,8 @@ describe("merge evidence", () => {
     expect(workflow).toMatch(/^\s{2}issue_comment:/m);
     expect(workflow).toMatch(/workflows: \["Merge evidence review signal", "PR policy signal", "CI"\]/);
     expect(workflow).toMatch(/GITHUB_WORKFLOW_SHA\/scripts\/merge-evidence\.ts/);
+    expect(workflow).toMatch(/GITHUB_WORKFLOW_SHA\/scripts\/release-on-merge\.ts/);
+    expect(workflow).toMatch(/GITHUB_WORKFLOW_SHA\/scripts\/gate-log\.ts/);
     expect(workflow).toMatch(/GITHUB_WORKFLOW_SHA\/\.github\/merge-evidence-rules\.json/);
     expect(workflow).not.toMatch(/actions\/checkout/);
     const signal = readFileSync(resolve(root, ".github/workflows/merge-evidence-review-signal.yml"), "utf8");
@@ -577,6 +889,28 @@ describe("merge evidence", () => {
     );
   });
 
+  test("refuses direct-check coverage when the Contents API cannot supply package.json", async () => {
+    for (const missing of [
+      () => new Response(null, { status: 503 }),
+      () => Response.json({ encoding: "base64" }),
+    ]) {
+      await withMockGitHub(
+        defaultMockHandler({
+          filesResponse: () => Response.json([{ filename: "browser-checks/slider.pw.ts" }]),
+          contentsResponse: path => path === "package.json" ? missing() : null,
+        }),
+        async (env, calls) => {
+          expect(await main(env)).toBe(0);
+          const post = calls.find(call => call.method === "POST" && call.path.includes("/statuses/"));
+          expect(post?.body).toMatchObject({
+            state: "failure",
+            description: expect.stringContaining("package.json"),
+          });
+        },
+      );
+    }
+  });
+
   test("2. derives core lane from generate-themes.ts src/theme imports at base and from previous_filename on renames", async () => {
     // src/theme/vendor/dynamiccolor/material_dynamic_colors.js is imported by scripts/generate-themes.ts -> core lane.
     await withMockGitHub(
@@ -587,8 +921,8 @@ describe("merge evidence", () => {
         const code = await main(env);
         expect(code).toBe(0);
         const post = calls.find(c => c.method === "POST" && c.path.includes("/statuses/"));
-        expect((post?.body as { state?: string; description?: string })?.state).toBe("failure");
-        expect((post?.body as { description?: string })?.description).toMatch(/core lane.*need 2 distinct lab/i);
+        expect((post?.body as { state?: string; description?: string })?.state).toBe("pending");
+        expect((post?.body as { description?: string })?.description).toMatch(/waiting for: 1 more cross-lab sign \(core lane\)/i);
       },
     );
 
@@ -601,8 +935,8 @@ describe("merge evidence", () => {
         const code = await main(env);
         expect(code).toBe(0);
         const post = calls.find(c => c.method === "POST" && c.path.includes("/statuses/"));
-        expect((post?.body as { state?: string; description?: string })?.state).toBe("failure");
-        expect((post?.body as { description?: string })?.description).toMatch(/core lane.*need 2 distinct lab/i);
+        expect((post?.body as { state?: string; description?: string })?.state).toBe("pending");
+        expect((post?.body as { description?: string })?.description).toMatch(/waiting for: 1 more cross-lab sign \(core lane\)/i);
       },
     );
   });
@@ -730,6 +1064,73 @@ describe("merge evidence", () => {
     expect(types).toContain("edited");
   });
 
+  describe("a release PR into main", () => {
+    const releasePull = (patch: Record<string, unknown> = {}) => ({
+      ...clone(fixture.pull),
+      base: { ...clone(fixture.pull.base), ref: "main" },
+      head: { ...clone(fixture.pull.head), ref: "release/3.22.0", repo: { full_name: rules.repository, fork: false } },
+      commits: 380,
+      ...patch,
+    });
+    const ownCommits = () => clone(fixture.commits);
+    const notInNext = (patch: Record<string, unknown> = {}) => {
+      const commits = ownCommits();
+      return { [`next...${fixture.head}`]: { status: "ahead", total_commits: commits.length, commits, ...patch } };
+    };
+    // Every lab has commits in next; GitHub lists only the first 250 of the 380.
+    const listed = () => Array.from({ length: 250 }, (_, i) => ({
+      ...clone(fixture.commits[0]),
+      sha: i.toString(16).padStart(40, "0"),
+      commit: { message: `feat: change ${i}\n\nAgent: ${["Grok 4.7", "Gemini Neon 4", "Claude Opus 5.5"][i % 3]} · implementer` },
+    }));
+    const commitGaps = (gaps: string[]) => gaps.filter(gap => /commits? /.test(gap));
+
+    test("is judged by its commits that are not in next, beyond GitHub's 250-commit list", async () => {
+      const result = await verifyEvidence(input({ pull: releasePull(), commits: listed(), compareOverride: notInNext() }));
+      expect(commitGaps(result.gaps)).toEqual([]);
+      const own = await verifyEvidence(input());
+      expect(result.authorLabs).toEqual(own.authorLabs);
+      expect(result.reviewerLabs).toEqual(own.reviewerLabs);
+    });
+
+    test("keeps the full list when GitHub lists it completely", async () => {
+      const commits = listed().slice(0, 249);
+      const result = await verifyEvidence(input({ pull: releasePull({ commits: 249 }), commits, compareOverride: notInNext() }));
+      expect(result.authorLabs.sort()).toEqual(["anthropic", "google", "xai"]);
+      expect(result.gaps.join("\n")).not.toMatch(/API cap|not in next/);
+    });
+
+    test("still refuses a commit without a known author among them", async () => {
+      const commits = ownCommits();
+      commits[0].commit.message = "fix: something\n\nAgent: Nobody 1.0 · implementer";
+      const result = await verifyEvidence(input({
+        pull: releasePull(), commits: listed(), compareOverride: notInNext({ commits, total_commits: commits.length }),
+      }));
+      expect(result.gaps.join("\n")).toMatch(/unrecognized Agent trailer "Nobody 1\.0"/);
+    });
+
+    test.each([
+      ["no answer", { [`next...${fixture.head}`]: null }],
+      ["no total", notInNext({ total_commits: undefined })],
+      ["no list", notInNext({ commits: undefined })],
+      ["a shortened list", notInNext({ total_commits: 251 })],
+      ["a list at the cap", notInNext({ total_commits: 250, commits: listed() })],
+    ])("fails closed when the comparison with next gives %s", async (_name, compareOverride) => {
+      const result = await verifyEvidence(input({ pull: releasePull(), commits: listed(), compareOverride }));
+      expect(result.ok).toBe(false);
+      expect(result.gaps.join("\n")).toMatch(/release commits not in next cannot be verified/);
+    });
+
+    test.each([
+      ["a base other than main", { base: { ...clone(fixture.pull.base), ref: "next" } }],
+      ["another branch name", { head: { ...clone(fixture.pull.head), ref: "release/3.22.0-extra", repo: { full_name: rules.repository, fork: false } } }],
+      ["a fork's release branch", { head: { ...clone(fixture.pull.head), ref: "release/3.22.0", repo: { full_name: "someone/material", fork: true } } }],
+    ])("keeps the full list and its cap for %s", async (_name, patch) => {
+      const result = await verifyEvidence(input({ pull: releasePull(patch), commits: listed(), compareOverride: notInNext() }));
+      expect(result.gaps.join("\n")).toMatch(/PR commits reached GitHub API cap \(380 >= 250\)/);
+    });
+  });
+
   test("F3. fails closed with a gap at the GitHub REST API caps (250 commits, 3000 files)", async () => {
     const baseCommit = clone(fixture.commits[0]);
     const commitsAtCap = Array.from({ length: 250 }, (_, i) => ({
@@ -746,15 +1147,28 @@ describe("merge evidence", () => {
     expect(fileCapResult.gaps.join("\n")).toMatch(/3000/);
   });
 
-  test("F4. exits 0 once a failure status is written; exits non-zero only when the verifier cannot do its work", async () => {
+  test("F4. exits 0 once a pending or failure status is written; exits non-zero only when the verifier cannot do its work", async () => {
     await withMockGitHub(
       defaultMockHandler({ commentsOverride: [] }),
       async (env, calls) => {
         const code = await main(env);
         expect(code).toBe(0);
         const post = calls.find(c => c.method === "POST" && c.path.includes(`/statuses/${fixture.head}`));
+        expect((post?.body as { state?: string; description?: string })?.state).toBe("pending");
+        expect((post?.body as { description?: string })?.description).toMatch(/waiting for: gate log v1/i);
+      },
+    );
+
+    await withMockGitHub(
+      defaultMockHandler({
+        pullResponses: () => Response.json({ ...clone(fixture.pull), draft: true }),
+      }),
+      async (env, calls) => {
+        const code = await main(env);
+        expect(code).toBe(0);
+        const post = calls.find(c => c.method === "POST" && c.path.includes(`/statuses/${fixture.head}`));
         expect((post?.body as { state?: string; description?: string })?.state).toBe("failure");
-        expect((post?.body as { description?: string })?.description).toMatch(/no gate log/i);
+        expect((post?.body as { description?: string })?.description).toMatch(/draft/i);
       },
     );
   });
@@ -800,6 +1214,57 @@ describe("merge evidence", () => {
 
     const mergeResult = await verifyEvidence(input({ commits: [baseCommit, mergeCommit] }));
     expect(mergeResult.ok, mergeResult.gaps.join("\n")).toBe(true);
+  });
+
+  test("F6b. accepts a verified release-bot commit only on release branches and refuses a spoofed trailer", async () => {
+    const human = clone(fixture.commits[2]);
+    const botMessage = "chore(release): forward-merge v3.21.1 from main into next\n\nAgent: GitHub Actions · release-forward-merge";
+    const makeBot = (overrides: Record<string, unknown> = {}) => ({
+      sha: "7".repeat(40),
+      parents: [{ sha: "b".repeat(40) }],
+      author: { login: "github-actions[bot]", type: "Bot" },
+      committer: { login: "github-actions[bot]", type: "Bot" },
+      commit: {
+        message: botMessage,
+        committer: { date: "2026-12-21T04:00:00Z" },
+        verification: { verified: true, reason: "valid", signature: "-----BEGIN PGP SIGNATURE-----\nrelease-bot\n-----END PGP SIGNATURE-----" },
+      },
+      ...overrides,
+    });
+    const withBranch = (ref: string, commits: unknown[], rest: Partial<EvidenceInput> = {}) => input({
+      pull: { ...clone(fixture.pull), head: { ...clone(fixture.pull.head), ref } },
+      commits: commits as EvidenceInput["commits"],
+      ...rest,
+    });
+
+    for (const branch of ["release/3.21.1", "forward-merge/v3.21.1"]) {
+      const result = await verifyEvidence(withBranch(branch, [clone(human), makeBot()]));
+      expect(result.ok, `${branch}: ${result.gaps.join("\n")}`).toBe(true);
+      expect(result.authorLabs).toEqual(["deepseek"]);
+    }
+
+    // Until the tree check exists, accepting the verified bot identity must not
+    // count as a cross-lab signature: the bot PR still needs its reviewers.
+    const botWithoutSignatures = await verifyEvidence(withBranch("forward-merge/v3.21.1", [clone(human), makeBot()], {
+      comments: [clone(fixture.comments[0])],
+      reviews: [],
+    }));
+    expect(botWithoutSignatures.ok).toBe(false);
+    expect(botWithoutSignatures.reviewerLabs).toEqual([]);
+    expect(botWithoutSignatures.gaps.join("\n")).toMatch(/cross-lab signatures at head/i);
+
+    const bot = makeBot();
+    const spoofs: [string, string, Record<string, unknown>][] = [
+      ["wrong author", "forward-merge/v3.21.1", makeBot({ author: { login: "floor", type: "User" } })],
+      ["unsigned", "forward-merge/v3.21.1", makeBot({ commit: { ...bot.commit, verification: { verified: false, reason: "unsigned", signature: null } } })],
+      ["missing signature", "forward-merge/v3.21.1", makeBot({ commit: { ...bot.commit, verification: { verified: true, reason: "valid", signature: null } } })],
+      ["non-release branch", "fix/spoof", bot],
+    ];
+    for (const [label, branch, spoof] of spoofs) {
+      const result = await verifyEvidence(withBranch(branch, [clone(human), spoof]));
+      expect(result.ok, label).toBe(false);
+      expect(result.gaps.join("\n"), label).toMatch(/unrecognized Agent trailer/i);
+    }
   });
 
   test("F7. builds open-PR head inventory from paginated pulls?state=open, refuses shared head, and fails closed on 503", async () => {
@@ -1254,7 +1719,7 @@ describe("merge evidence", () => {
         path: ".github/workflows/pr-policy-signal.yml",
         conclusion: "success",
         repository: { full_name: rules.repository },
-        head_repository: { full_name: rules.repository },
+        head_repository: { id: 1, full_name: rules.repository },
         head_branch: "fix/sibling",
         head_sha: fixture.head,
         pull_requests: [{ number: 9999 }],
@@ -1369,5 +1834,1021 @@ describe("merge evidence", () => {
         expect(calls.some(c => c.method === "POST" && c.path.includes(`/statuses/${fixture.head}`))).toBe(false);
       },
     );
+  });
+
+  test("F13. release-bot PRs from this repo on RELEASE_BOT_BRANCH are internal (never outside): #2018 at 054f86048 before signs fails; release/3.22.0 needs signs without 'author lab unknown'; fork PR with same branch name stays outside", async () => {
+    const head2018 = "054f86048ff6309fbda8c9dcf4f092f56200f66f";
+    const next2018 = "8ee4554415c240babd54e1cbe169b77a0b8a17dc";
+    const main2018 = "d4b82d2ef9ef6b39ba6eeee9b052638f420fd20b";
+    const greenPrCiRun = {
+      id: 50769405699,
+      name: "CI",
+      path: ".github/workflows/ci.yml",
+      event: "pull_request",
+      head_sha: head2018,
+      head_branch: "forward-merge/v3.21.1",
+      head_repository: { id: 1, full_name: rules.repository },
+      pull_requests: [{ number: 2018 }],
+      status: "completed",
+      conclusion: "success",
+    };
+    const ciJobs = [
+      { name: "changes", conclusion: "success" },
+      { name: "build", conclusion: "success" },
+      { name: "package", conclusion: "success" },
+      { name: "browser (host-01)", conclusion: "success" },
+      { name: "comparator (material-elements)", conclusion: "success" },
+      { name: "ci-ok", conclusion: "success" },
+    ];
+    const gateLogFor = (head: string, next: string) =>
+      gateLog(body =>
+        body
+          .replaceAll(fixture.head, head)
+          .replaceAll("c3d4e5f60718293a4b5c6d7e8f90123456789012", next)
+          .replaceAll("Full CI: 12345678", "Full CI: 50769405699"),
+      );
+
+    // 1. #2018 at 054f86048 before its signs: github-actions[bot] with author_association=CONTRIBUTOR
+    //    and a green pull_request CI run + human gate log, NO reviewer signatures -> must FAIL!
+    const ev2018Unsigned = await verifyEvidence({
+      rules,
+      head: head2018,
+      pull: {
+        number: 2018,
+        state: "open",
+        draft: false,
+        author_association: "CONTRIBUTOR",
+        user: { login: "github-actions[bot]", type: "Bot" },
+        base: { ref: "next", sha: next2018 },
+        head: { ref: "forward-merge/v3.21.1", sha: head2018, repo: { id: 1, full_name: rules.repository } },
+      },
+      branchTip: next2018,
+      changedFiles: ["package.json", "CHANGELOG.md", "src/styles/fab.scss"],
+      commits: [
+        {
+          sha: "7981e5ab0660e5648fb2d0589118b4b0b3ec984f",
+          parents: [{ sha: "fa5b0812358fa37c8e65cd16836456e4820bb505" }],
+          author: { login: "floor" },
+          commit: {
+            message: "chore(release): new head for a complete 3.21.1 gate log\n\nAgent: DeepSeek V4.1 Flash · implementer",
+            verification: { verified: false, reason: "unsigned", signature: null },
+          },
+        },
+        {
+          sha: head2018,
+          parents: [{ sha: next2018 }, { sha: main2018 }],
+          author: { login: "floor" },
+          commit: {
+            message: "chore(release): forward-merge v3.21.1 from main into next\n\nAgent: DeepSeek V4.1 Flash · implementer",
+            verification: { verified: false, reason: "unsigned", signature: null },
+          },
+        },
+      ],
+      comments: [
+        {
+          id: 1,
+          author_association: "OWNER",
+          user: { login: "floor" },
+          body: gateLogFor(head2018, next2018),
+          created_at: "2026-12-21T09:20:00Z",
+        },
+      ],
+      reviews: [],
+      headRuns: [greenPrCiRun],
+      compare: () => ({ status: "ahead", ahead_by: 1, behind_by: 0 }),
+      run: () => greenPrCiRun,
+      runJobs: () => ciJobs,
+    });
+    expect(ev2018Unsigned.ok).toBe(false);
+    expect(ev2018Unsigned.gaps.join("\n")).toMatch(/cross-lab signatures at head/i);
+
+    // 2. Release-bot release/3.22.0 PR into main with only a verified bot commit:
+    //    must require signatures and must NOT raise 'author lab unknown'.
+    const head3220 = "abcdef0123456789abcdef0123456789abcdef01";
+    const mainTip = "1111111111111111111111111111111111111111";
+    const releaseCiRun = { ...greenPrCiRun, head_sha: head3220, head_branch: "release/3.22.0", pull_requests: [{ number: 2099 }] };
+    const releaseInput: EvidenceInput = {
+      rules,
+      head: head3220,
+      pull: {
+        number: 2099,
+        state: "open",
+        draft: false,
+        author_association: "CONTRIBUTOR",
+        user: { login: "github-actions[bot]", type: "Bot" },
+        base: { ref: "main", sha: mainTip },
+        head: { ref: "release/3.22.0", sha: head3220, repo: { id: 1, full_name: rules.repository } },
+      },
+      branchTip: mainTip,
+      changedFiles: ["package.json", "CHANGELOG.md"],
+      commits: [
+        {
+          sha: head3220,
+          parents: [{ sha: mainTip }],
+          author: { login: "github-actions[bot]", type: "Bot" },
+          committer: { login: "web-flow", type: "User" },
+          commit: {
+            message: "release: bump material to 3.22.0\n\nAgent: GitHub Actions · release-prepare",
+            verification: { verified: true, reason: "valid", signature: "-----BEGIN PGP SIGNATURE-----\nfake\n-----END PGP SIGNATURE-----" },
+          },
+        },
+      ],
+      comments: [
+        {
+          id: 2,
+          author_association: "OWNER",
+          user: { login: "floor" },
+          body: gateLogFor(head3220, mainTip),
+          created_at: "2026-12-21T09:20:00Z",
+        },
+      ],
+      reviews: [],
+      headRuns: [releaseCiRun],
+      compare: () => ({ status: "ahead", ahead_by: 1, behind_by: 0 }),
+      run: () => releaseCiRun,
+      runJobs: () => ciJobs,
+      expectedJobs: [],
+      requireFullGroups: false,
+    };
+    const evReleaseUnsigned = await verifyEvidence(releaseInput);
+    expect(evReleaseUnsigned.ok).toBe(false);
+    expect(evReleaseUnsigned.gaps.join("\n")).toMatch(/cross-lab signatures at head/i);
+    expect(evReleaseUnsigned.gaps.join("\n")).not.toMatch(/author lab unknown/i);
+    expect(evReleaseUnsigned.gaps.join("\n")).not.toMatch(/gate log signature lab/i);
+
+    const evReleaseSigned = await verifyEvidence({
+      ...releaseInput,
+      comments: [
+        ...releaseInput.comments,
+        {
+          id: 3,
+          author_association: "OWNER",
+          user: { login: "floor" },
+          body: `Approve at ${head3220}\n\n**Agent:** Grok 4.7 · reviewer`,
+          created_at: "2026-12-21T09:21:00Z",
+        },
+        {
+          id: 4,
+          author_association: "OWNER",
+          user: { login: "floor" },
+          body: `Approve at ${head3220}\n\n**Agent:** Mistral Large 3 · reviewer`,
+          created_at: "2026-12-21T09:22:00Z",
+        },
+      ],
+    });
+    expect(evReleaseSigned.ok, evReleaseSigned.gaps.join("\n")).toBe(true);
+
+    // 2b. Human-signed commit spoofing bot author email (committer=floor) is REFUSED by shared isVerifiedReleaseBotCommit
+    const evSpoofedCommitter = await verifyEvidence({
+      ...releaseInput,
+      commits: [
+        {
+          ...releaseInput.commits[0]!,
+          committer: { login: "floor", type: "User" },
+        },
+      ],
+    });
+    expect(evSpoofedCommitter.ok).toBe(false);
+    expect(evSpoofedCommitter.gaps.join("\n")).toMatch(/unrecognized Agent trailer/i);
+
+    // 3. Fork PR with the same branch name stays outside (passes with green pull_request CI run, no internal gate log).
+    const forkCiRun = {
+      ...greenPrCiRun,
+      head_repository: { id: 2, full_name: "contributor/material" },
+      pull_requests: [{ number: 2100 }],
+    };
+    const evFork = await verifyEvidence({
+      rules,
+      head: head2018,
+      pull: {
+        number: 2100,
+        state: "open",
+        draft: false,
+        author_association: "CONTRIBUTOR",
+        user: { login: "github-actions[bot]", type: "Bot" },
+        base: { ref: "next", sha: next2018 },
+        head: { ref: "forward-merge/v3.21.1", sha: head2018, repo: { id: 2, full_name: "contributor/material" } },
+      },
+      branchTip: next2018,
+      changedFiles: ["README.md"],
+      commits: [
+        {
+          sha: head2018,
+          parents: [{ sha: next2018 }],
+          author: { login: "contributor" },
+          commit: { message: "docs: fork tweak" },
+        },
+      ],
+      comments: [],
+      reviews: [],
+      headRuns: [forkCiRun],
+      compare: () => ({ status: "ahead", ahead_by: 1, behind_by: 0 }),
+      run: () => forkCiRun,
+      runJobs: () => ciJobs,
+    });
+    expect(evFork.ok, evFork.gaps.join("\n")).toBe(true);
+  });
+
+  test("F14. real PR #2008 comment 7898169028 at a10530dbc (46 rows) goes red on short gate log coverage", async () => {
+    const head3210 = "a10530dbc9546524594c68879570a84a04fa9bce";
+    const next3210 = "3295ce3d48b4b8a8d5dad8f1f2bd93239f719d8a";
+    const realComment7898169028 = readFileSync(
+      resolve(root, "test/scripts/fixtures/merge-evidence/comment-7898169028.md"),
+      "utf8",
+    );
+    const fullCiRun = {
+      id: 50702944259,
+      name: "CI",
+      path: ".github/workflows/ci.yml",
+      event: "pull_request",
+      head_sha: head3210,
+      head_branch: "release/3.21.0",
+      status: "completed",
+      conclusion: "success",
+    };
+    const ciJobs = [
+      { name: "static", conclusion: "success" },
+      { name: "build", conclusion: "success" },
+      { name: "package", conclusion: "success" },
+      { name: "browser (host-01)", conclusion: "success" },
+      { name: "comparator (material-elements)", conclusion: "success" },
+      { name: "ci-ok", conclusion: "success" },
+    ];
+    // Real scoped patch CI run into main: comparators are skipped because full=false; ci-ok accepts the skip.
+    const scopedPatchCiJobs = [
+      { name: "static", conclusion: "success" },
+      { name: "build", conclusion: "success" },
+      { name: "package", conclusion: "success" },
+      { name: "browser (host-01)", conclusion: "success" },
+      { name: "comparator (material-elements)", conclusion: "skipped" },
+      { name: "ci-ok", conclusion: "success" },
+    ];
+    const ev = await verifyEvidence({
+      rules,
+      head: head3210,
+      pull: {
+        number: 2008,
+        state: "open",
+        draft: false,
+        author_association: "OWNER",
+        user: { login: "floor" },
+        base: { ref: "main", sha: next3210 },
+        head: { ref: "release/3.21.0", sha: head3210, repo: { id: 1, full_name: rules.repository } },
+      },
+      branchTip: next3210,
+      changedFiles: ["package.json", "CHANGELOG.md", "README.md"],
+      commits: [
+        {
+          sha: head3210,
+          parents: [{ sha: next3210 }],
+          author: { login: "floor" },
+          commit: { message: "release: 3.21.0\n\nAgent: Gemini Neon 4 · reviewer" },
+        },
+      ],
+      comments: [
+        {
+          id: 7898169028,
+          author_association: "OWNER",
+          user: { login: "floor" },
+          body: realComment7898169028,
+          created_at: "2026-12-21T00:40:00Z",
+        },
+        {
+          id: 1,
+          author_association: "OWNER",
+          user: { login: "floor" },
+          body: `Approve at ${head3210}\n\n**Agent:** Grok 4.7 · reviewer`,
+          created_at: "2026-12-21T00:45:00Z",
+        },
+        {
+          id: 2,
+          author_association: "OWNER",
+          user: { login: "floor" },
+          body: `Approve at ${head3210}\n\n**Agent:** Mistral Large 4 · reviewer`,
+          created_at: "2026-12-21T00:46:00Z",
+        },
+      ],
+      reviews: [],
+      compare: () => ({ status: "ahead", ahead_by: 1, behind_by: 0 }),
+      run: () => fullCiRun,
+      runJobs: () => ciJobs,
+    });
+    expect(ev.ok).toBe(false);
+    expect(ev.gaps.join("\n")).toMatch(/missing guard-checks pick/i);
+    // Comment 7898169028 only had the 34-check core set, missing the 39 full-group browser checks (e.g. timepicker-dial-targets:check)
+    expect(ev.gaps.join("\n")).toMatch(/timepicker-dial-targets:check/);
+  });
+
+  test("F15. main release PRs use release-scope.ts: patch passes without full groups, docs passes with static rows only, minor (3.21.0) and unreadable version fail closed to full groups", async () => {
+    const baseMain = "b03d023a90000000000000000000000000000000";
+    const patchHead = "73b15bbe70000000000000000000000000000000";
+    const docsHead = "c1d2e3f400000000000000000000000000000000";
+    const ciRunFor = (sha: string, branch: string) => ({
+      id: 50725000000,
+      name: "CI",
+      path: ".github/workflows/ci.yml",
+      event: "pull_request",
+      head_sha: sha,
+      head_branch: branch,
+      status: "completed",
+      conclusion: "success",
+    });
+    const ciJobs = [
+      { name: "static", conclusion: "success" },
+      { name: "build", conclusion: "success" },
+      { name: "package", conclusion: "success" },
+      { name: "browser (host-01)", conclusion: "success" },
+      { name: "comparator (material-elements)", conclusion: "success" },
+      { name: "ci-ok", conclusion: "success" },
+    ];
+    // Real scoped patch CI run into main: comparators are skipped because full=false; ci-ok accepts the skip.
+    const scopedPatchCiJobs = [
+      { name: "static", conclusion: "success" },
+      { name: "build", conclusion: "success" },
+      { name: "package", conclusion: "success" },
+      { name: "browser (host-01)", conclusion: "success" },
+      { name: "comparator (material-elements)", conclusion: "skipped" },
+      { name: "ci-ok", conclusion: "success" },
+    ];
+    const signsFor = (sha: string) => [
+      {
+        id: 101,
+        author_association: "OWNER",
+        user: { login: "floor" },
+        body: `Approve at ${sha}\n\n**Agent:** Grok 4.7 · reviewer`,
+        created_at: "2026-12-21T03:00:00Z",
+      },
+      {
+        id: 102,
+        author_association: "OWNER",
+        user: { login: "floor" },
+        body: `Approve at ${sha}\n\n**Agent:** Mistral Large 4 · reviewer`,
+        created_at: "2026-12-21T03:01:00Z",
+      },
+    ];
+
+    // 1. Patch release (3.21.0 -> 3.21.1) touching src/styles/components/_fab.scss:
+    // always + style rows + green Full CI, NO 257 full groups -> PASS
+    const patchLog = [
+      "<!-- material-gate-log v1 -->",
+      "Gate log v1",
+      "",
+      `Head: ${patchHead}`,
+      `Next: ${baseMain}`,
+      "Lane: core",
+      "Full CI: 50725000000",
+      "",
+      "| Gate | Command | Result | Time (s) |",
+      "| --- | --- | --- | ---: |",
+      "| build | `bun run build` | pass | 4 |",
+      "| static | `bun run lint` | pass | 2 |",
+      "| static | `bun run ts:check` | pass | 2 |",
+      "| static | `bun run test:naming` | pass | 1 |",
+      "| static | `bun run test:types` | pass | 3 |",
+      "| package | `bun run tooling:check` | pass | 1 |",
+      "| package | `bun run size:check` | pass | 2 |",
+      "| static | `bun run ids:check` | pass | 1 |",
+      "| static | `bun run public-names:check` | pass | 1 |",
+      "| static | `bun run prefix:check` | pass | 1 |",
+      `| static | \`CHANGELOG_BASE=${baseMain} CHANGELOG_BASE_REF=main CHANGELOG_HEAD=${patchHead} bun run changelog:check\` | pass | 1 |`,
+      "| tests | `bun test test/build` | pass | 5 |",
+      "| tests | `bun test test/styles` | pass | 4 |",
+      "| package | `bun run styles-package:check` | pass | 2 |",
+      "| package | `bun run combined-stylesheet-pins:check` | pass | 2 |",
+      "| browser | `bun run forced-colors-edges:check` | n/a: covered by Full CI 50725000000 | 0 |",
+      "",
+      "Engines: chromium",
+      "Size: +12 B vs v3.21.0",
+      "Result: pass",
+      "Total: 32 s",
+      "",
+      "**Agent:** Gemini Neon 4 · reviewer",
+    ].join("\n");
+
+    const patchEv = await verifyEvidence({
+      rules,
+      head: patchHead,
+      pull: {
+        number: 2013,
+        state: "open",
+        draft: false,
+        author_association: "OWNER",
+        user: { login: "floor" },
+        base: { ref: "main", sha: baseMain },
+        head: { ref: "release/3.21.1", sha: patchHead, repo: { id: 1, full_name: rules.repository } },
+      },
+      branchTip: baseMain,
+      changedFiles: ["package.json", "CHANGELOG.md", "src/styles/components/_fab.scss"],
+      commits: [{
+        sha: patchHead,
+        parents: [{ sha: baseMain }],
+        author: { login: "floor" },
+        commit: { message: "chore(release): 3.21.1\n\nAgent: Gemini Neon 4 · reviewer" },
+      }],
+      comments: [
+        { id: 100, author_association: "OWNER", user: { login: "floor" }, body: patchLog, created_at: "2026-12-21T02:55:00Z" },
+        ...signsFor(patchHead),
+      ],
+      reviews: [],
+      readPackageJson: (ref) => ref === baseMain
+        ? { name: "@floor/material", version: "3.21.0" }
+        : { name: "@floor/material", version: "3.21.1" },
+      compare: () => ({ status: "ahead", ahead_by: 1, behind_by: 0 }),
+      run: () => ciRunFor(patchHead, "release/3.21.1"),
+      runJobs: () => scopedPatchCiJobs,
+    });
+    expect(patchEv.ok, patchEv.gaps.join("\n")).toBe(true);
+
+    // 2. Docs-only patch release (3.21.1 -> 3.21.2): ONLY static rows -> PASS
+    const docsLog = [
+      "<!-- material-gate-log v1 -->",
+      "Gate log v1",
+      "",
+      `Head: ${docsHead}`,
+      `Next: ${baseMain}`,
+      "Lane: fast",
+      "",
+      "| Gate | Command | Result | Time (s) |",
+      "| --- | --- | --- | ---: |",
+      "| static | `bun run lint` | pass | 2 |",
+      "| static | `bun run ts:check` | pass | 2 |",
+      "| static | `bun run test:naming` | pass | 1 |",
+      "| static | `bun run test:types` | pass | 3 |",
+      "| static | `bun run ids:check` | pass | 1 |",
+      "| static | `bun run public-names:check` | pass | 1 |",
+      "| static | `bun run prefix:check` | pass | 1 |",
+      `| static | \`CHANGELOG_BASE=${baseMain} CHANGELOG_BASE_REF=main CHANGELOG_HEAD=${docsHead} bun run changelog:check\` | pass | 1 |`,
+      "",
+      "Engines: none",
+      "Size: 0 B (docs only)",
+      "Result: pass",
+      "Total: 12 s",
+      "",
+      "**Agent:** Gemini Neon 4 · reviewer",
+    ].join("\n");
+
+    const docsEv = await verifyEvidence({
+      rules,
+      head: docsHead,
+      pull: {
+        number: 2040,
+        state: "open",
+        draft: false,
+        author_association: "OWNER",
+        user: { login: "floor" },
+        base: { ref: "main", sha: baseMain },
+        head: { ref: "release/3.21.2", sha: docsHead, repo: { id: 1, full_name: rules.repository } },
+      },
+      branchTip: baseMain,
+      changedFiles: ["package.json", "CHANGELOG.md", "docs/guide.md"],
+      commits: [{
+        sha: docsHead,
+        parents: [{ sha: baseMain }],
+        author: { login: "floor" },
+        commit: { message: "chore(release): 3.21.2\n\nAgent: Gemini Neon 4 · reviewer" },
+      }],
+      comments: [
+        { id: 200, author_association: "OWNER", user: { login: "floor" }, body: docsLog, created_at: "2026-12-21T03:10:00Z" },
+        ...signsFor(docsHead),
+      ],
+      reviews: [],
+      readPackageJson: (ref) => ref === baseMain
+        ? { name: "@floor/material", version: "3.21.1" }
+        : { name: "@floor/material", version: "3.21.2" },
+      compare: () => ({ status: "ahead", ahead_by: 1, behind_by: 0 }),
+      run: () => null,
+      runJobs: () => null,
+    });
+    expect(docsEv.ok, docsEv.gaps.join("\n")).toBe(true);
+
+    // 3. Unreadable package.json / version fails closed to minor (requires full groups)
+    const unreadableEv = await verifyEvidence({
+      rules,
+      head: patchHead,
+      pull: {
+        number: 2013,
+        state: "open",
+        draft: false,
+        author_association: "OWNER",
+        user: { login: "floor" },
+        base: { ref: "main", sha: baseMain },
+        head: { ref: "release/3.21.1", sha: patchHead, repo: { id: 1, full_name: rules.repository } },
+      },
+      branchTip: baseMain,
+      changedFiles: ["package.json", "CHANGELOG.md", "src/styles/components/_fab.scss"],
+      commits: [{
+        sha: patchHead,
+        parents: [{ sha: baseMain }],
+        author: { login: "floor" },
+        commit: { message: "chore(release): 3.21.1\n\nAgent: Gemini Neon 4 · reviewer" },
+      }],
+      comments: [
+        { id: 100, author_association: "OWNER", user: { login: "floor" }, body: patchLog, created_at: "2026-12-21T02:55:00Z" },
+        ...signsFor(patchHead),
+      ],
+      reviews: [],
+      readPackageJson: () => null,
+      compare: () => ({ status: "ahead", ahead_by: 1, behind_by: 0 }),
+      run: () => ciRunFor(patchHead, "release/3.21.1"),
+      runJobs: () => ciJobs,
+    });
+    expect(unreadableEv.ok).toBe(false);
+    expect(unreadableEv.gaps.join("\n")).toMatch(/timepicker-dial-targets:check/);
+
+    // 4. Real 3.21.0 minor short log (comment 7898169028) stays red with 3.20.2 -> 3.21.0
+    const realComment7898169028 = readFileSync(
+      resolve(root, "test/scripts/fixtures/merge-evidence/comment-7898169028.md"),
+      "utf8",
+    );
+    const head3210 = "a10530dbc9546524594c68879570a84a04fa9bce";
+    const next3210 = "3295ce3d48b4b8a8d5dad8f1f2bd93239f719d8a";
+    const minorEv = await verifyEvidence({
+      rules,
+      head: head3210,
+      pull: {
+        number: 2008,
+        state: "open",
+        draft: false,
+        author_association: "OWNER",
+        user: { login: "floor" },
+        base: { ref: "main", sha: next3210 },
+        head: { ref: "release/3.21.0", sha: head3210, repo: { id: 1, full_name: rules.repository } },
+      },
+      branchTip: next3210,
+      changedFiles: ["package.json", "CHANGELOG.md", "README.md"],
+      commits: [{
+        sha: head3210,
+        parents: [{ sha: next3210 }],
+        author: { login: "floor" },
+        commit: { message: "release: 3.21.0\n\nAgent: Gemini Neon 4 · reviewer" },
+      }],
+      comments: [
+        { id: 7898169028, author_association: "OWNER", user: { login: "floor" }, body: realComment7898169028, created_at: "2026-12-21T00:40:00Z" },
+        ...signsFor(head3210),
+      ],
+      reviews: [],
+      readPackageJson: (ref) => ref === next3210
+        ? { name: "@floor/material", version: "3.20.2" }
+        : { name: "@floor/material", version: "3.21.0" },
+      compare: () => ({ status: "ahead", ahead_by: 1, behind_by: 0 }),
+      run: () => ciRunFor(head3210, "release/3.21.0"),
+      runJobs: () => ciJobs,
+    });
+    expect(minorEv.ok).toBe(false);
+    expect(minorEv.gaps.join("\n")).toMatch(/timepicker-dial-targets:check/);
+
+    // 5. Patch on src/components/button/button.ts (no style rows, no browser rows in expectedCoverageJobs):
+    //    - without Full CI: <id> -> RED ('release PR into main names no green Full CI run at this head')
+    //    - with green Full CI: <id> at exact head -> PASS
+    //    - with Full CI: <id> at another head -> RED
+    const buttonHead = "d4e5f60718293a4b5c6d7e8f9012345678901234";
+    const buttonLogWithoutFullCi = [
+      "<!-- material-gate-log v1 -->",
+      "Gate log v1",
+      "",
+      `Head: ${buttonHead}`,
+      `Next: ${baseMain}`,
+      "Lane: core",
+      "",
+      "| Gate | Command | Result | Time (s) |",
+      "| --- | --- | --- | ---: |",
+      "| build | `bun run build` | pass | 4 |",
+      "| static | `bun run lint` | pass | 2 |",
+      "| static | `bun run ts:check` | pass | 2 |",
+      "| static | `bun run test:naming` | pass | 1 |",
+      "| static | `bun run test:types` | pass | 3 |",
+      "| package | `bun run tooling:check` | pass | 1 |",
+      "| package | `bun run size:check` | pass | 2 |",
+      "| static | `bun run ids:check` | pass | 1 |",
+      "| static | `bun run public-names:check` | pass | 1 |",
+      "| static | `bun run prefix:check` | pass | 1 |",
+      `| static | \`CHANGELOG_BASE=${baseMain} CHANGELOG_BASE_REF=main CHANGELOG_HEAD=${buttonHead} bun run changelog:check\` | pass | 1 |`,
+      "| tests | `bun test test/build` | pass | 5 |",
+      "",
+      "Engines: none",
+      "Size: +8 B vs v3.21.1",
+      "Result: pass",
+      "Total: 24 s",
+      "",
+      "**Agent:** Gemini Neon 4 · reviewer",
+    ].join("\n");
+    const buttonLogWithFullCi = buttonLogWithoutFullCi.replace("Lane: core\n", "Lane: core\nFull CI: 50725000000\n");
+
+    const runButtonPatch = (logBody: string, ciRun: ReturnType<typeof ciRunFor> | null) =>
+      verifyEvidence({
+        rules,
+        head: buttonHead,
+        pull: {
+          number: 2041,
+          state: "open",
+          draft: false,
+          author_association: "OWNER",
+          user: { login: "floor" },
+          base: { ref: "main", sha: baseMain },
+          head: { ref: "release/3.21.2", sha: buttonHead, repo: { id: 1, full_name: rules.repository } },
+        },
+        branchTip: baseMain,
+        changedFiles: ["package.json", "CHANGELOG.md", "src/components/button/button.ts"],
+        commits: [{
+          sha: buttonHead,
+          parents: [{ sha: baseMain }],
+          author: { login: "floor" },
+          commit: { message: "chore(release): 3.21.2\n\nAgent: Gemini Neon 4 · reviewer" },
+        }],
+        comments: [
+          { id: 300, author_association: "OWNER", user: { login: "floor" }, body: logBody, created_at: "2026-12-21T03:20:00Z" },
+          ...signsFor(buttonHead),
+        ],
+        reviews: [],
+        readPackageJson: (ref) => ref === baseMain
+          ? { name: "@floor/material", version: "3.21.1" }
+          : { name: "@floor/material", version: "3.21.2" },
+        compare: () => ({ status: "ahead", ahead_by: 1, behind_by: 0 }),
+        run: () => ciRun,
+        runJobs: () => scopedPatchCiJobs,
+      });
+
+    const buttonNoCi = await runButtonPatch(buttonLogWithoutFullCi, null);
+    expect(buttonNoCi.ok).toBe(false);
+    expect(buttonNoCi.gaps).toContain("release PR into main names no green Full CI run at this head");
+
+    const buttonGreenCi = await runButtonPatch(buttonLogWithFullCi, ciRunFor(buttonHead, "release/3.21.2"));
+    expect(buttonGreenCi.ok, buttonGreenCi.gaps.join("\n")).toBe(true);
+
+    const buttonOtherHeadCi = await runButtonPatch(buttonLogWithFullCi, ciRunFor("f".repeat(40), "release/3.21.2"));
+    expect(buttonOtherHeadCi.ok).toBe(false);
+    expect(buttonOtherHeadCi.gaps).toContain("release PR into main names no green Full CI run at this head");
+
+    // 6. Patch with red browser job or missing ci-ok -> RED; minor with skipped comparators -> RED
+    const redBrowserPatch = await verifyEvidence({
+      rules,
+      head: buttonHead,
+      pull: {
+        number: 2041,
+        state: "open",
+        draft: false,
+        author_association: "OWNER",
+        user: { login: "floor" },
+        base: { ref: "main", sha: baseMain },
+        head: { ref: "release/3.21.2", sha: buttonHead, repo: { id: 1, full_name: rules.repository } },
+      },
+      branchTip: baseMain,
+      changedFiles: ["package.json", "CHANGELOG.md", "src/components/button/button.ts"],
+      commits: [{
+        sha: buttonHead,
+        parents: [{ sha: baseMain }],
+        author: { login: "floor" },
+        commit: { message: "chore(release): 3.21.2\n\nAgent: Gemini Neon 4 · reviewer" },
+      }],
+      comments: [
+        { id: 300, author_association: "OWNER", user: { login: "floor" }, body: buttonLogWithFullCi, created_at: "2026-12-21T03:20:00Z" },
+        ...signsFor(buttonHead),
+      ],
+      reviews: [],
+      readPackageJson: (ref) => ref === baseMain
+        ? { name: "@floor/material", version: "3.21.1" }
+        : { name: "@floor/material", version: "3.21.2" },
+      compare: () => ({ status: "ahead", ahead_by: 1, behind_by: 0 }),
+      run: () => ciRunFor(buttonHead, "release/3.21.2"),
+      runJobs: () => [
+        { name: "static", conclusion: "success" },
+        { name: "build", conclusion: "success" },
+        { name: "package", conclusion: "success" },
+        { name: "browser (host-01)", conclusion: "failure" },
+        { name: "comparator (material-elements)", conclusion: "skipped" },
+        { name: "ci-ok", conclusion: "success" },
+      ],
+    });
+    expect(redBrowserPatch.ok).toBe(false);
+    expect(redBrowserPatch.gaps.join("\n")).toMatch(/browser: failure/);
+
+    const missingCiOkPatch = await verifyEvidence({
+      rules,
+      head: buttonHead,
+      pull: {
+        number: 2041,
+        state: "open",
+        draft: false,
+        author_association: "OWNER",
+        user: { login: "floor" },
+        base: { ref: "main", sha: baseMain },
+        head: { ref: "release/3.21.2", sha: buttonHead, repo: { id: 1, full_name: rules.repository } },
+      },
+      branchTip: baseMain,
+      changedFiles: ["package.json", "CHANGELOG.md", "src/components/button/button.ts"],
+      commits: [{
+        sha: buttonHead,
+        parents: [{ sha: baseMain }],
+        author: { login: "floor" },
+        commit: { message: "chore(release): 3.21.2\n\nAgent: Gemini Neon 4 · reviewer" },
+      }],
+      comments: [
+        { id: 300, author_association: "OWNER", user: { login: "floor" }, body: buttonLogWithFullCi, created_at: "2026-12-21T03:20:00Z" },
+        ...signsFor(buttonHead),
+      ],
+      reviews: [],
+      readPackageJson: (ref) => ref === baseMain
+        ? { name: "@floor/material", version: "3.21.1" }
+        : { name: "@floor/material", version: "3.21.2" },
+      compare: () => ({ status: "ahead", ahead_by: 1, behind_by: 0 }),
+      run: () => ciRunFor(buttonHead, "release/3.21.2"),
+      runJobs: () => scopedPatchCiJobs.filter(j => j.name !== "ci-ok"),
+    });
+    expect(missingCiOkPatch.ok).toBe(false);
+    expect(missingCiOkPatch.gaps.join("\n")).toMatch(/ci-ok: missing/);
+
+    const skippedCompMinor = await verifyEvidence({
+      rules,
+      head: buttonHead,
+      pull: {
+        number: 2042,
+        state: "open",
+        draft: false,
+        author_association: "OWNER",
+        user: { login: "floor" },
+        base: { ref: "main", sha: baseMain },
+        head: { ref: "release/3.22.0", sha: buttonHead, repo: { id: 1, full_name: rules.repository } },
+      },
+      branchTip: baseMain,
+      changedFiles: ["package.json", "CHANGELOG.md"],
+      commits: [{
+        sha: buttonHead,
+        parents: [{ sha: baseMain }],
+        author: { login: "floor" },
+        commit: { message: "chore(release): 3.22.0\n\nAgent: Gemini Neon 4 · reviewer" },
+      }],
+      comments: [
+        { id: 300, author_association: "OWNER", user: { login: "floor" }, body: buttonLogWithFullCi, created_at: "2026-12-21T03:20:00Z" },
+        ...signsFor(buttonHead),
+      ],
+      reviews: [],
+      requireFullGroups: false,
+      readPackageJson: (ref) => ref === baseMain
+        ? { name: "@floor/material", version: "3.21.1" }
+        : { name: "@floor/material", version: "3.22.0" },
+      compare: () => ({ status: "ahead", ahead_by: 1, behind_by: 0 }),
+      run: () => ciRunFor(buttonHead, "release/3.22.0"),
+      runJobs: () => scopedPatchCiJobs,
+    });
+    expect(skippedCompMinor.ok).toBe(false);
+    expect(skippedCompMinor.gaps.join("\n")).toMatch(/comparator: skipped/);
+
+    // 7. Docs-only log naming a docs CI run (static + ci-ok success, rest skipped) -> PASS
+    const docsLogWithCi = docsLog.replace("Lane: fast\n", "Lane: fast\nFull CI: 50725000000\n");
+    const docsWithCiEv = await verifyEvidence({
+      rules,
+      head: docsHead,
+      pull: {
+        number: 2040,
+        state: "open",
+        draft: false,
+        author_association: "OWNER",
+        user: { login: "floor" },
+        base: { ref: "main", sha: baseMain },
+        head: { ref: "release/3.21.2", sha: docsHead, repo: { id: 1, full_name: rules.repository } },
+      },
+      branchTip: baseMain,
+      changedFiles: ["package.json", "CHANGELOG.md", "docs/guide.md"],
+      commits: [{
+        sha: docsHead,
+        parents: [{ sha: baseMain }],
+        author: { login: "floor" },
+        commit: { message: "chore(release): 3.21.2\n\nAgent: Gemini Neon 4 · reviewer" },
+      }],
+      comments: [
+        { id: 201, author_association: "OWNER", user: { login: "floor" }, body: docsLogWithCi, created_at: "2026-12-21T03:11:00Z" },
+        ...signsFor(docsHead),
+      ],
+      reviews: [],
+      readPackageJson: (ref) => ref === baseMain
+        ? { name: "@floor/material", version: "3.21.1" }
+        : { name: "@floor/material", version: "3.21.2" },
+      compare: () => ({ status: "ahead", ahead_by: 1, behind_by: 0 }),
+      run: () => ciRunFor(docsHead, "release/3.21.2"),
+      runJobs: () => [
+        { name: "static", conclusion: "success" },
+        { name: "build", conclusion: "skipped" },
+        { name: "package", conclusion: "skipped" },
+        { name: "browser (host-01)", conclusion: "skipped" },
+        { name: "comparator (material-elements)", conclusion: "skipped" },
+        { name: "ci-ok", conclusion: "success" },
+      ],
+    });
+    expect(docsWithCiEv.ok, docsWithCiEv.gaps.join("\n")).toBe(true);
+  });
+
+  describe("pending status for missing evidence vs failure for real refusals", () => {
+    test("(a) a PR with no gate log and no signs gets pending, not failure, naming what it waits for", async () => {
+      const coreResult = await verifyEvidence(input({ comments: [], reviews: [] }));
+      expect(coreResult.ok).toBe(false);
+      expect(coreResult.pending).toBe(true);
+      expect(coreResult.refused).toEqual([]);
+      expect(coreResult.missing.length).toBeGreaterThan(0);
+
+      await withMockGitHub(
+        defaultMockHandler({
+          commentsOverride: [],
+          filesResponse: () => Response.json([{ filename: fixture.changedFiles[0] }]),
+        }),
+        async (env, calls) => {
+          expect(await main(env)).toBe(0);
+          const post = calls.find(c => c.method === "POST" && c.path.includes(`/statuses/${fixture.head}`));
+          expect(post?.body).toMatchObject({
+            state: "pending",
+            context: "merge-evidence",
+            description: "waiting for: gate log v1, 2 cross-lab signs",
+          });
+        },
+      );
+
+      await withMockGitHub(
+        defaultMockHandler({ commentsOverride: [] }),
+        async (env, calls) => {
+          expect(await main(env)).toBe(0);
+          const post = calls.find(c => c.method === "POST" && c.path.includes(`/statuses/${fixture.head}`));
+          expect(post?.body).toMatchObject({
+            state: "pending",
+            context: "merge-evidence",
+            description: "waiting for: gate log v1, 1 cross-lab sign",
+          });
+        },
+      );
+    });
+
+    test("(a2) a PR with a valid gate log but fewer signs than required, or a main PR waiting for Full CI, gets pending", async () => {
+      const oneSignCore = await verifyEvidence(input({
+        comments: [clone(fixture.comments[0]), clone(fixture.comments[1])],
+        reviews: [],
+      }));
+      expect(oneSignCore.ok).toBe(false);
+      expect(oneSignCore.pending).toBe(true);
+      expect(oneSignCore.refused).toEqual([]);
+      expect(oneSignCore.missing.length).toBe(1);
+
+      const mainLogNoCi = gateLog(text => text.replace("Full CI: 12345678\n", ""));
+      const mainPull = { ...clone(fixture.pull), base: { ...clone(fixture.pull.base), ref: "main" } };
+      const mainWaitingCi = await verifyEvidence(input({
+        pull: mainPull,
+        comments: [
+          { ...clone(fixture.comments[0]), body: mainLogNoCi },
+          {
+            id: 7902745684,
+            author_association: "OWNER",
+            created_at: "2026-12-21T05:12:00Z",
+            user: { login: "floor", type: "User" },
+            body: `Approve at ${fixture.head}\n\n**Agent:** Grok 4.7 · reviewer`,
+          },
+          {
+            id: 7902745685,
+            author_association: "OWNER",
+            created_at: "2026-12-21T05:13:00Z",
+            user: { login: "floor", type: "User" },
+            body: `Approve at ${fixture.head}\n\n**Agent:** Gemini Neon 4 · reviewer`,
+          },
+        ],
+        reviews: [],
+        expectedJobs: [],
+        requireFullGroups: false,
+      }));
+      expect(mainWaitingCi.ok).toBe(false);
+      expect(mainWaitingCi.pending).toBe(true);
+      expect(mainWaitingCi.refused).toEqual([]);
+      expect(mainWaitingCi.missing.join("\n")).toMatch(/Full CI/i);
+    });
+
+    test("(b) a sign at a wrong head, a signer from an author lab, or a gate log at a wrong head gets failure", async () => {
+      const fast = gateLog(body => body.replace("Lane: core", "Lane: fast"));
+      const gate = { ...clone(fixture.comments[0]), body: fast };
+      const wrongHeadSign = {
+        id: 1200,
+        user: { login: "account-org", type: "User" },
+        author_association: "MEMBER",
+        created_at: "2026-12-20T13:10:00Z",
+        body: `Approve at ${fixture.oldHead}\n\n**Agent:** Gemini Neon 4 · reviewer`,
+      };
+      const wrongHeadResult = await verifyEvidence(input({
+        comments: [gate, wrongHeadSign],
+        reviews: [],
+        changedFiles: FAST_FILES,
+      }));
+      expect(wrongHeadResult.ok).toBe(false);
+      expect(wrongHeadResult.pending).toBe(false);
+      expect(wrongHeadResult.refused.length).toBeGreaterThan(0);
+
+      await withMockGitHub(
+        defaultMockHandler({ commentsOverride: [gate, wrongHeadSign] }),
+        async (env, calls) => {
+          expect(await main(env)).toBe(0);
+          const post = calls.find(c => c.method === "POST" && c.path.includes(`/statuses/${fixture.head}`));
+          expect((post?.body as { state?: string })?.state).toBe("failure");
+        },
+      );
+
+      const authorLabSign = {
+        id: 1201,
+        user: { login: "account-org", type: "User" },
+        author_association: "MEMBER",
+        created_at: "2026-12-20T13:11:00Z",
+        body: `Approve at ${fixture.head}\n\n**Agent:** DeepSeek V4.1 Flash · reviewer`,
+      };
+      const authorLabResult = await verifyEvidence(input({
+        comments: [gate, authorLabSign],
+        reviews: [],
+        changedFiles: FAST_FILES,
+      }));
+      expect(authorLabResult.ok).toBe(false);
+      expect(authorLabResult.pending).toBe(false);
+      expect(authorLabResult.refused.join("\n")).toMatch(/author lab/i);
+
+      const wrongHeadGate = gateLog(text => text.replace(`Head: ${fixture.head}`, `Head: ${fixture.oldHead}`));
+      const wrongGateResult = await verifyEvidence(input({ body: wrongHeadGate }));
+      expect(wrongGateResult.ok).toBe(false);
+      expect(wrongGateResult.pending).toBe(false);
+      expect(wrongGateResult.refused.length).toBeGreaterThan(0);
+    });
+
+    test("(c) a mix of missing evidence and a real refusal gets failure (red wins)", async () => {
+      const wrongHeadSign = {
+        id: 1202,
+        user: { login: "account-org", type: "User" },
+        author_association: "MEMBER",
+        created_at: "2026-12-20T13:10:00Z",
+        body: `Approve at ${fixture.oldHead}\n\n**Agent:** Gemini Neon 4 · reviewer`,
+      };
+      // Missing gate log + wrong-head sign -> red wins.
+      const mixed = await verifyEvidence(input({ comments: [wrongHeadSign], reviews: [] }));
+      expect(mixed.ok).toBe(false);
+      expect(mixed.pending).toBe(false);
+      expect(mixed.missing.length).toBeGreaterThan(0);
+      expect(mixed.refused.length).toBeGreaterThan(0);
+
+      await withMockGitHub(
+        defaultMockHandler({ commentsOverride: [wrongHeadSign] }),
+        async (env, calls) => {
+          expect(await main(env)).toBe(0);
+          const post = calls.find(c => c.method === "POST" && c.path.includes(`/statuses/${fixture.head}`));
+          expect((post?.body as { state?: string; description?: string })?.state).toBe("failure");
+          expect((post?.body as { description?: string })?.description).not.toMatch(/^waiting for:/);
+        },
+      );
+
+      // Missing gate log + draft PR -> red wins.
+      const draftMissing = await verifyEvidence(input({
+        pull: { ...clone(fixture.pull), draft: true },
+        comments: [],
+        reviews: [],
+      }));
+      expect(draftMissing.ok).toBe(false);
+      expect(draftMissing.pending).toBe(false);
+      expect(draftMissing.missing.length).toBeGreaterThan(0);
+      expect(draftMissing.refused).toContain("PR is a draft");
+    });
+
+    test("(d) complete evidence still gets success, including when a later sign at head supersedes an earlier sign at oldHead", async () => {
+      const complete = await verifyEvidence(input());
+      expect(complete.ok, complete.gaps.join("\n")).toBe(true);
+      expect(complete.pending).toBe(false);
+      expect(complete.missing).toEqual([]);
+      expect(complete.refused).toEqual([]);
+
+      await withMockGitHub(
+        defaultMockHandler(),
+        async (env, calls) => {
+          expect(await main(env)).toBe(0);
+          const post = calls.find(c => c.method === "POST" && c.path.includes(`/statuses/${fixture.head}`));
+          expect(post?.body).toMatchObject({
+            state: "success",
+            context: "merge-evidence",
+            description: "Merge evidence passes at this head",
+          });
+        },
+      );
+
+      const fast = gateLog(body => body.replace("Lane: core", "Lane: fast"));
+      const gate = { ...clone(fixture.comments[0]), body: fast };
+      const oldSign = {
+        id: 1203,
+        user: { login: "account-org", type: "User" },
+        author_association: "MEMBER",
+        created_at: "2026-12-20T13:01:00Z",
+        body: `Approve at ${fixture.oldHead}\n\n**Agent:** Gemini Neon 4 · reviewer`,
+      };
+      const newSign = {
+        id: 1204,
+        user: { login: "account-org", type: "User" },
+        author_association: "MEMBER",
+        created_at: "2026-12-20T13:05:00Z",
+        body: `Approve at ${fixture.head}\n\n**Agent:** Gemini Neon 4 · reviewer`,
+      };
+      const superseded = await verifyEvidence(input({
+        comments: [gate, oldSign, newSign],
+        reviews: [],
+        changedFiles: FAST_FILES,
+      }));
+      expect(superseded.ok, superseded.gaps.join("\n")).toBe(true);
+      expect(superseded.pending).toBe(false);
+      expect(superseded.refused).toEqual([]);
+      expect(superseded.missing).toEqual([]);
+    });
   });
 });

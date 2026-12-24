@@ -3,13 +3,33 @@ import { compat } from "../../compat/hooks";
 import { processClassNames, type BaseComponentConfig } from "../../core/config/component";
 import createTextField from "../text-field";
 import { createOnDemandMenu, type OnDemandMenu } from "../menu/on-demand";
-import { MenuItem, MenuContent, MenuDivider, MenuPosition } from "../menu/types";
+import { MenuItem, MenuContent, MenuDivider, MenuPosition, MenuVariant } from "../menu/types";
 import { MENU } from "../menu/inner";
 import { SelectOption, SelectConfig, SelectComponent, BaseComponent } from "./types";
 import { warnUnknownValue } from "../../core/utils/warn";
 import { activeElementOf } from "../../core/dom/focus";
 import { getIcon } from "../../core/icons/registry";
 import { PREFIX as DEFAULT_PREFIX } from "../../core/config";
+
+const documentModality = new WeakMap<Document, { keyboard: boolean }>();
+
+/**
+ * Shared per-document input modality tracker (one capture listener pair per
+ * Document, SSR-safe): distinguishes keyboard-driven focus (Tab, Enter/Space
+ * activating a button that focuses the select) from pointer-driven focus.
+ */
+const modalityFor = (node: Node): { keyboard: boolean } => {
+  const doc = node.ownerDocument;
+  if (!doc) return { keyboard: false };
+  let state = documentModality.get(doc);
+  if (!state) {
+    state = { keyboard: false };
+    documentModality.set(doc, state);
+    doc.addEventListener("keydown", () => { state!.keyboard = true; }, true);
+    doc.addEventListener("pointerdown", () => { state!.keyboard = false; }, true);
+  }
+  return state;
+};
 
 /**
  * A density step the menu can apply. Anything else is ignored.
@@ -35,6 +55,42 @@ export interface SelectMenuDensityOwner {
   selectMenuDensity?: (fieldDensity: string) => void;
 }
 
+/** What a select carries so a field-variant update can move the popup default. */
+export interface SelectMenuVariantOwner {
+  selectMenuVariant?: (fieldVariant: string) => void;
+}
+
+/**
+ * Finds a selectable option by id anywhere in the option tree (top-level or
+ * inside a `submenu`), skipping dividers and submenu-opener items.
+ */
+const findOption = (
+  options: readonly SelectOption[],
+  id: string,
+): SelectOption | undefined => {
+  for (const opt of options) {
+    if (!opt || ("type" in opt && (opt as { type?: unknown }).type === "divider")) continue;
+    if (!opt.hasSubmenu && opt.id === id) return opt;
+    if (Array.isArray(opt.submenu)) {
+      const nested = findOption(opt.submenu, id);
+      if (nested) return nested;
+    }
+  }
+  return undefined;
+};
+
+/**
+ * Clones the option tree (every option object and nested `submenu` array) so
+ * callers inspecting `getOptions()` cannot mutate internal state.
+ */
+const cloneOptions = (options: readonly SelectOption[]): SelectOption[] =>
+  options.map((opt) => {
+    if (!opt || typeof opt !== "object") return opt;
+    return Array.isArray(opt.submenu)
+      ? { ...opt, submenu: cloneOptions(opt.submenu) }
+      : { ...opt };
+  });
+
 /**
  * Creates a text field for the select component
  * @param config - Select configuration
@@ -48,9 +104,7 @@ export const withTextField =
     // Get option text from value if provided
     let initialText = "";
     if (config.value) {
-      const option = (config.options || []).find(
-        (opt) => opt.id === config.value,
-      );
+      const option = findOption(config.options || [], config.value);
       if (option) {
         initialText = option.text;
       }
@@ -60,11 +114,10 @@ export const withTextField =
     const dropdownIcon = getIcon("expand-more",
       '<svg xmlns="http://www.w3.org/2000/svg" height="24px" viewBox="0 0 24 24" width="24px" fill="currentColor"><path d="M0 0h24v24H0V0z" fill="none"/><path d="M7 10l5 5 5-5H7z"/></svg>');
 
-    // Create text field component. Select keeps the M3 Select text field
-    // appearance (the baseline filled/outlined geometry and tokens) through
-    // its own stylesheet, which pins the baseline text-field token set and the
-    // outlined legacy notch; the background component now defaults to
-    // Expressive.
+    // The field is the TextField component's own variant and rendering:
+    // filled (Expressive filled, the default), outlined (Expressive outlined),
+    // or baseline (the baseline filled field). Select adds only the dropdown
+    // arrow and popup behaviour, never a second set of field styles.
     const textField = createTextField({
       class: processClassNames((config as BaseComponentConfig).className || ""),
       label: config.label,
@@ -184,6 +237,102 @@ const processMenuItems = (
 };
 
 /**
+ * The field's keyboard focus ring and the input modality it follows: shown
+ * only on keyboard focus, while the menu is closed, not disabled and not
+ * baseline. Shared by listbox (combobox) and menu-button (submenu) selects.
+ */
+const setupKeyboardFocus = (
+  textField: NonNullable<BaseComponent["textField"]>,
+  menu: OnDemandMenu,
+  prefix: string,
+): {
+  keyboard: () => boolean;
+  onKey: () => void;
+} => {
+  const input = textField.input as HTMLInputElement;
+  const field = textField.element;
+  const keyboardFocusClass = `${prefix}-select--keyboard-focus`;
+  const docModality = modalityFor(input);
+  let keyboard = false;
+  let pointer = false;
+  let focused = false;
+  let windowBlurred = false;
+  let boundMenu: HTMLElement | null = null;
+  const baseline = (): boolean =>
+    Array.from(field.classList).some((name) => name.endsWith("-text-field--baseline"));
+  const sync = (): void => {
+    field.classList.toggle(
+      keyboardFocusClass,
+      focused && keyboard && !menu.isOpen() && !input.disabled && !baseline(),
+    );
+  };
+  const markPointer = (): void => {
+    pointer = true;
+    keyboard = false;
+    docModality.keyboard = false;
+    sync();
+  };
+  const bindMenuPointer = (): void => {
+    if (boundMenu === menu.element) return;
+    boundMenu = menu.element;
+    boundMenu.addEventListener("pointerdown", markPointer);
+    boundMenu.addEventListener("mousedown", markPointer);
+  };
+
+  field.addEventListener("pointerdown", markPointer);
+  field.addEventListener("mousedown", markPointer);
+  field.addEventListener("click", () => {
+    keyboard = false;
+    sync();
+  });
+  input.addEventListener("focus", () => {
+    if (windowBlurred) {
+      windowBlurred = false;
+      focused = true;
+      sync();
+      return;
+    }
+    focused = true;
+    keyboard = !pointer && docModality.keyboard;
+    pointer = false;
+    sync();
+  });
+  // When the browser window itself blurs, the input stays activeElement: keep
+  // `keyboard` so returning to the window preserves the pre-switch modality.
+  input.addEventListener("blur", (e: FocusEvent) => {
+    if (activeElementOf(input) === input) {
+      windowBlurred = true;
+      focused = false;
+      sync();
+      return;
+    }
+    windowBlurred = false;
+    const next = e.relatedTarget as Node | null;
+    const leaving = !field.contains(next) && !menu.element.contains(next);
+    focused = false;
+    keyboard = false;
+    if (leaving) pointer = false;
+    sync();
+  });
+  menu.on("open", () => {
+    bindMenuPointer();
+    sync();
+  });
+  menu.on("close", sync);
+  menu.whenReady(bindMenuPointer);
+
+  return {
+    keyboard: () => keyboard,
+    onKey: () => {
+      pointer = false;
+      keyboard = true;
+      docModality.keyboard = true;
+      sync();
+    },
+  };
+};
+
+/**
  * Makes the select's input a select-only combobox over the menu's listbox
  * (WAI-ARIA Authoring Practices, "Select-Only Combobox"). Focus never leaves
  * the input: the active option is marked with a class and named by
@@ -204,6 +353,7 @@ const setupCombobox = (
   // stays in the input, so :focus-visible cannot mark it, and a pointer
   // opening or a hover must not draw one.
   const keyboardClass = `${prefix}-menu__item--keyboard-active`;
+  const ring = setupKeyboardFocus(textField, menu, prefix);
   const TYPEAHEAD_DELAY = 500;
   const PAGE = 10;
 
@@ -217,7 +367,6 @@ const setupCombobox = (
   // and parks the option above the popup. The opening scroll uses the
   // option's layout position, which the scale does not move.
   let positioned = false;
-  let keyboard = false;
   let pending: "selected" | "first" | "last" = "selected";
   let buffer = "";
   let lastTyped = 0;
@@ -259,7 +408,7 @@ const setupCombobox = (
     active = element;
     options().forEach((option) => {
       option.classList.toggle(activeClass, option === element);
-      option.classList.toggle(keyboardClass, option === element && keyboard);
+      option.classList.toggle(keyboardClass, option === element && ring.keyboard());
     });
     if (element) {
       input.setAttribute("aria-activedescendant", element.id);
@@ -382,7 +531,7 @@ const setupCombobox = (
     if (input.disabled) return;
     // A key is the keyboard: whatever it does below, an option it marks is
     // keyboard-reached, and the pointer paths below clear this again.
-    keyboard = true;
+    ring.onKey();
     const isOpen = menu.isOpen();
     const printable = e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey;
     if (isOpen && !connected && (printable || /^(Arrow(Down|Up)|Page(Down|Up)|Home|End|Enter| )$/.test(e.key))) {
@@ -487,8 +636,6 @@ const setupCombobox = (
   // A press anywhere on the field, its label or icon included, puts focus on
   // the combobox, as a native select does
   field.addEventListener("mousedown", (e: MouseEvent) => {
-    // A press is the pointer: the option it opens on draws no ring
-    keyboard = false;
     if (input.disabled || menu.element.contains(e.target as Node) || e.target === input) return;
     e.preventDefault();
     input.focus();
@@ -497,17 +644,23 @@ const setupCombobox = (
   // A press on the field opens or closes the listbox; a press inside the
   // listbox is the option's own
   field.addEventListener("click", (e: MouseEvent) => {
-    keyboard = false;
     if (input.disabled || menu.element.contains(e.target as Node)) return;
     if (menu.isOpen()) close(e);
     else open("selected", e);
   });
 
   // Focus leaving the select closes the listbox without choosing. A
-  // top-layer listbox is beside the field rather than inside it.
+  // top-layer listbox is beside the field rather than inside it. An open
+  // listbox also closes on a window switch, as on any other focus loss; the
+  // ring's focus handler keeps `keyboard` so the ring returns with the window.
   input.addEventListener("blur", (e: FocusEvent) => {
+    if (activeElementOf(input) === input) {
+      if (menu.isOpen()) close(e);
+      return;
+    }
     const next = e.relatedTarget as Node | null;
-    if (menu.isOpen() && (!connected || (!field.contains(next) && !menu.element.contains(next)))) close(e);
+    const leaving = !field.contains(next) && !menu.element.contains(next);
+    if (menu.isOpen() && (!connected || leaving)) close(e);
   });
 };
 
@@ -534,9 +687,7 @@ export const withMenu =
 
     // Find initial selected option
     if (config.value) {
-      state.selectedOption = state.options.find(
-        (opt) => opt.id === config.value,
-      ) ?? null;
+      state.selectedOption = findOption(state.options, config.value) ?? null;
     }
 
     // Convert options to menu items with proper recursive processing
@@ -554,12 +705,19 @@ export const withMenu =
 
     const prefix = config.prefix || DEFAULT_PREFIX;
     const menuClass = `${prefix}-select__menu`;
-    // The popup is the menu's expressive surface by default, items and all. A
-    // select may ask for M3's select token set instead: SurfaceContainer at
-    // Level2 with CornerExtraSmall, and the baseline rows. (Owner decision
-    // 2026-12-14: the former default, a baseline surface under expressive
-    // items, was a hybrid no Material design has.)
-    const baselineSurface = config.popupSurface === "baseline";
+    // The popup follows the field: the baseline variant defaults to the
+    // baseline menu (SurfaceContainer at Level2 with CornerExtraSmall, and the
+    // baseline rows), and every other variant to the menu's expressive surface.
+    // An explicit popupSurface wins over that default, and an explicit
+    // menu.variant wins over both (the spread below comes after the default).
+    // (Owner decision 2026-12-14: the former default, a baseline surface under
+    // expressive items, was a hybrid no Material design has.)
+    const explicitPopupSurface = config.popupSurface !== undefined;
+    const baselineSurfaceFor = (fieldVariant: string | undefined): boolean =>
+      explicitPopupSurface
+        ? config.popupSurface === "baseline"
+        : fieldVariant === "baseline";
+    let baselineSurface = baselineSurfaceFor(config.variant);
     // The select shows a leading check unless the caller turns it off. A menu
     // on its own stays unmarked. menu-density is the menu's scale, not the
     // field's density. The menu option may carry the step as a string, so it
@@ -571,11 +729,15 @@ export const withMenu =
       selectedIndicator: menuOptionIndicator,
       ...menuRest
     } = (config.menu ?? {}) as NonNullable<SelectConfig["menu"]> & { class?: string };
-    const menuRootClass = [
-      baselineSurface ? `${menuClass} ${menuClass}--baseline-surface` : menuClass,
-      callerClass,
-      `${prefix}-menu--select`,
-    ].filter((name): name is string => !!name).join(" ");
+    const explicitMenuVariant = menuRest.variant !== undefined;
+    const menuRootClassFor = (baseline: boolean, variant: MenuVariant | undefined): string =>
+      [
+        variant === "baseline" ? `${menuClass} ${menuClass}--baseline-surface` : menuClass,
+        callerClass,
+        `${prefix}-menu--select`,
+      ].filter((name): name is string => !!name).join(" ");
+    const menuVariant = menuRest.variant ?? (baselineSurface ? "baseline" : undefined);
+    const menuRootClass = menuRootClassFor(baselineSurface, menuVariant);
     const menuDensity = menuDensityFor(config, config.density || "default");
     const selectedIndicator = menuOptionIndicator ?? config.selectedIndicator ?? "check";
     // One settings object, kept: a density set after creation and before the
@@ -614,6 +776,27 @@ export const withMenu =
       const element = menu.element;
       if (step === -1 || step === -2 || step === -3) element.setAttribute("density", String(step));
       else element.removeAttribute("density");
+    };
+
+    // The popup default follows a live field-variant change too (the element's
+    // variant attribute/property). An explicit popupSurface or menu.variant is
+    // the caller's and stays fixed. Before the first open this changes the
+    // settings the menu will be created with; once the menu exists it moves
+    // the variant classes in place.
+    const applyMenuVariant = (fieldVariant: string): void => {
+      if (explicitPopupSurface || explicitMenuVariant) return;
+      const baseline = baselineSurfaceFor(fieldVariant);
+      if (baseline === baselineSurface) return;
+      baselineSurface = baseline;
+      menuSettings.variant = baseline ? "baseline" : "vertical";
+      menuSettings.class = menuRootClassFor(baseline, baseline ? "baseline" : undefined);
+      const syncClasses = (): void => {
+        const element = menu.element;
+        element.classList.toggle(`${prefix}-menu--vertical`, !baseline);
+        element.classList.toggle(`${menuClass}--baseline-surface`, baseline);
+        element.classList.toggle(`${prefix}-menu--vibrant`, !baseline && menuRest.color === "vibrant");
+      };
+      menu.whenReady(syncClasses);
     };
 
     // The pointer and the focus that precede a first open start the menu's
@@ -665,27 +848,29 @@ export const withMenu =
 
     if (listbox) {
       setupCombobox(component, textField, menu, state, choose, config.prefix || DEFAULT_PREFIX);
+    } else {
+      const ring = setupKeyboardFocus(textField, menu, config.prefix || DEFAULT_PREFIX);
+      // Add keyboard event listener for text field (menu-button selects only)
+      textField.element.addEventListener("keydown", (e) => {
+        if (textField.input.disabled) return;
+        ring.onKey();
+
+        // Handle keyboard-based open
+        if (
+          (e.key === "Enter" || e.key === " " || e.key === "ArrowDown") &&
+          !menu.isOpen()
+        ) {
+          e.preventDefault();
+
+          // Open menu with keyboard interaction. The open event is emitted from
+          // the menu's own open handler below, for every way of opening.
+          menu.open(e, "keyboard");
+        } else if (e.key === "Escape" && menu.isOpen()) {
+          e.preventDefault();
+          menu.close(e);
+        }
+      });
     }
-
-    // Add keyboard event listener for text field (menu-button selects only)
-    if (!listbox) textField.element.addEventListener("keydown", (e) => {
-      if (textField.input.disabled) return;
-
-      // Handle keyboard-based open
-      if (
-        (e.key === "Enter" || e.key === " " || e.key === "ArrowDown") &&
-        !menu.isOpen()
-      ) {
-        e.preventDefault();
-
-        // Open menu with keyboard interaction. The open event is emitted from
-        // the menu's own open handler below, for every way of opening.
-        menu.open(e, "keyboard");
-      } else if (e.key === "Escape" && menu.isOpen()) {
-        e.preventDefault();
-        menu.close(e);
-      }
-    });
 
     // Update text field styling when menu opens/closes
     menu.on("open", () => {
@@ -790,6 +975,8 @@ export const withMenu =
       [MENU]: menu,
       // The menu's density follows the field's, and an explicit step wins.
       selectMenuDensity: applyMenuDensity,
+      // The popup's variant follows the field's variant unless the caller set one.
+      selectMenuVariant: applyMenuVariant,
 
       // Select controller
       select: {
@@ -804,9 +991,7 @@ export const withMenu =
             return component;
           }
 
-          const option = state.options.find(
-            (opt) => "id" in opt && opt.id === value,
-          );
+          const option = findOption(state.options, value);
           if (option && "text" in option) {
             state.selectedOption = option;
             textField.setValue(option.text);
@@ -837,7 +1022,7 @@ export const withMenu =
 
         getSelectedOption: () => state.selectedOption,
 
-        getOptions: () => [...state.options],
+        getOptions: () => cloneOptions(state.options),
 
         setOptions: (options) => {
           state.options = options;
@@ -849,7 +1034,7 @@ export const withMenu =
           const selected = state.selectedOption;
           if (
             selected &&
-            !options.find((opt) => "id" in opt && opt.id === selected.id)
+            !findOption(options, selected.id)
           ) {
             state.selectedOption = null;
             textField.setValue("");

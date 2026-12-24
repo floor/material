@@ -113,6 +113,49 @@ const readSurface = async (page: Page, surface: Surface) => page.evaluate((kind)
   return selected?.textContent?.trim() ?? null;
 }, surface);
 
+/**
+ * The surface once it has come to rest: 3 consecutive unchanged 100 ms
+ * samples within a 5 s bound, so a single frame stall under CI load cannot
+ * exit early (#1609). Each sample is read in an animation frame of the
+ * surface's own window: the glide draws in those frames, so while a busy
+ * machine holds them back an unmoved surface is not yet a surface at rest.
+ */
+const restOf = async (page: Page, surface: Surface) => {
+  const deadline = Date.now() + 5000;
+  let last = await readSurface(page, surface);
+  let stable = 0;
+  while (Date.now() < deadline) {
+    await page.waitForTimeout(100);
+    await page.evaluate(() => new Promise((done) => {
+      const element = (window as unknown as { surface?: HTMLElement }).surface;
+      (element?.ownerDocument.defaultView ?? window).requestAnimationFrame(done);
+    }));
+    const next = await readSurface(page, surface);
+    if (next === last) {
+      stable++;
+      if (stable >= 3) return next;
+    } else {
+      stable = 0;
+      last = next;
+    }
+  }
+  return last;
+};
+
+/**
+ * The surface's reading once it is no longer `from`, frame by frame, or
+ * `from` after 2 s: a drag's last sample shows on a later frame than the move.
+ */
+const awayFrom = async (page: Page, surface: Surface, from: number | string | null) => {
+  const deadline = Date.now() + 2000;
+  let value = await readSurface(page, surface);
+  while (value === from && Date.now() < deadline) {
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(done)));
+    value = await readSurface(page, surface);
+  }
+  return value;
+};
+
 const drag = async (page: Page, box: { x: number; y: number; width: number; height: number }, surface: Surface) => {
   const x = box.x + box.width / 2;
   const y = box.y + box.height / 2;
@@ -180,27 +223,8 @@ for (const [engine, launcher] of Object.entries({ chromium, firefox, webkit })) 
 
         // A button-up move in the parent, outside the iframe, must not move a
         // session the element's document already ended.
-        // Wait for the release glide to come to rest before the parent move:
-        // require 3 consecutive unchanged 100 ms samples within a 5 s bound
-        // so a single frame stall under CI load cannot exit early (#1609).
-        const rest = async () => {
-          const deadline = Date.now() + 5000;
-          let last = await readSurface(page, surface);
-          let stable = 0;
-          while (Date.now() < deadline) {
-            await page.waitForTimeout(100);
-            const next = await readSurface(page, surface);
-            if (next === last) {
-              stable++;
-              if (stable >= 3) return next;
-            } else {
-              stable = 0;
-              last = next;
-            }
-          }
-          return last;
-        };
-        const settled = await rest();
+        // Wait for the release glide to come to rest before the parent move.
+        const settled = await restOf(page, surface);
         await page.mouse.move(8, 8, { steps: 4 });
         await page.waitForTimeout(150);
         const afterMove = await readSurface(page, surface);
@@ -237,7 +261,7 @@ for (const [engine, launcher] of Object.entries({ chromium, firefox, webkit })) 
         await page.mouse.move(x, y + 60 - step * 24);
         await page.waitForTimeout(8);
       }
-      const held = await readSurface(page, "timepicker");
+      const held = await awayFrom(page, "timepicker", before);
       const lost = await page.evaluate(() => {
         const element = (window as unknown as { surface?: HTMLElement }).surface!;
         const list = element.querySelector(".mtrl-scroll-field__container") as HTMLElement;
@@ -249,8 +273,7 @@ for (const [engine, launcher] of Object.entries({ chromium, firefox, webkit })) 
       assert.equal(lost, true, "the press held the capture before the loss");
       await page.waitForTimeout(250);
       const middle = await readSurface(page, "timepicker");
-      await page.waitForTimeout(500);
-      const end = await readSurface(page, "timepicker");
+      const end = await restOf(page, "timepicker");
       const rest = await readSurface(page, "timepicker");
       console.log(`${label}: before=${before} held=${held} afterLoss=${middle} end=${end}`);
       assert.notEqual(held, before, "the drag moved the field before the loss");

@@ -370,7 +370,7 @@ const progressTailRows: Spec[] = [
   progressTail("stop-size/linear/thick", "Thick stop indicator diameter", "size", "linear/flat/thick-example", canvasReading("stopSize"), "linear.thick.stop-indicator.size", "thick linear"),
   progressTail("track-gap/linear/thick", "Thick active indicator to track gap", "spacing", "linear/flat/thick-example", canvasReading("trackGap"), "linear.thick.track-active-indicator-space", "thick linear"),
   progressTail("stop-trailing/linear/thick", "Thick stop indicator trailing space", "spacing", "linear/flat/thick-example", canvasReading("stopTrailing"), "linear.thick.stop-indicator.trailing-space", "thick linear"),
-  progressTail("size/circular/thick", "Thick indicator diameter", "size", "circular/wavy/custom-thickness", height("canvas"), "circular.thick.size", "wavy circular"),
+  progressTail("size/circular/thick", "Thick indicator diameter", "size", "circular/flat/thick-size", height("canvas"), "circular.thick.size", "wavy circular"),
   progressTail("active-thickness/circular/thick", "Thick active indicator thickness", "size", "circular/flat/thick-example", canvasReading("activeThickness"), "circular.thick.active-indicator.thickness", "thick circular"),
   progressTail("track-thickness/circular/thick", "Thick track thickness", "size", "circular/flat/thick-example", canvasReading("trackThickness"), "circular.thick.track.thickness", "thick circular"),
   progressTail("track-gap/circular/thick", "Thick active indicator to track gap", "spacing", "circular/flat/thick-example", canvasReading("trackGap"), "circular.thick.track-active-indicator-space", "thick circular"),
@@ -904,8 +904,8 @@ export const bindings: FixtureBinding[] = [
     ["stop-shape", "Stop indicator shape", "shape", "linear/flat/half/light", canvasReading("stopShape"),
       "ProgressIndicatorTokens.StopShape", "flat linear"],
     // The unsuffixed tokens name the same 4dp paint as the linear rows.
-    // Thick rows read the fixture's 8px stroke. The circular thick size reads the
-    // component's own wavy box; thick-example forces 44px flat and 52px wavy.
+    // Thick rows read the fixture's 8px stroke. The circular thick size binds the
+    // flat thick-size case; thick-example forces 44px flat and 52px wavy.
     ...progressTailRows,
   ]),
   fixture("radio", "Radio buttons", [
@@ -1248,8 +1248,8 @@ export const bindings: FixtureBinding[] = [
     ["gap-trigger/plain/above", "Trigger gap above anchor", "spacing", "plain/top-layer/light", gap("surface", "target", "bottom")],
     ["caret/plain/rest", "Default caret", "other", "plain/short/light", present("arrow")],
     ["caret/rich/rest", "Default caret", "other", "rich/short/light", present("arrow")],
-    ["subhead/rich/rest", "Structured rich subhead", "other", "rich/html-looking-text", present("subhead")],
-    ["actions/rich/rest", "Structured rich actions", "other", "rich/html-looking-text", present("action")],
+    ["subhead/rich/rest", "Structured rich subhead", "other", "probe/rich/rest", present("subhead")],
+    ["actions/rich/rest", "Structured rich actions", "other", "probe/rich/rest", present("action")],
     ["hide-delay/plain/after-pointer-exit", "Pointer exit hide delay", "motion", "behavior", css("behavior", "hideDelay")],
     ["simultaneous-visible/plain/focus-and-hover", "Tooltip count during focus and hover", "other", "behavior", css("behavior", "visibleAfterOtherHover")],
     ["colour/plain", "Surface tone", "colour", "plain/short/light", colour("surface"), "PlainTooltipTokens.ContainerColor", "plain"],

@@ -3,13 +3,13 @@
  *
  * Runs across Chromium and WebKit, in both LTR and CSS-RTL (`style="direction: rtl"`):
  *   #1040: caret-color on focused filled/outlined select (Primary) & error-focus (Error)
- *   #1041: outlined select field container backgroundColor (SurfaceContainerHighest)
- *   #1042: hovered filled/outlined select label color (OnSurface)
- *   #1043: focused outlined select outline width (3px)
+ *   #1041: outlined select field container backgroundColor (Expressive outlined text field: transparent; #1949)
+ *   #1042: hovered select label color (baseline: Material select table OnSurface; filled/outlined: Expressive text field OnSurfaceVariant)
+ *   #1043: focused outlined select outline width (Expressive outlined text field 1px; the 3px baseline table no longer applies)
  *   #1044: open select menu option label typography (LabelLarge: 14px / 20px / 0.1px / 500)
  *   #1045: open select menu option leading icon size (24x24px)
- *   #1046: open select menu selected option container color (baseline: SurfaceContainerHighest; vertical: TertiaryContainer)
- *   #1047: focused filled/outlined select trailing icon color (Primary)
+ *   #1046: open select menu selected option container color (baseline variant: baseline SurfaceContainerHighest; filled/outlined vertical: TertiaryContainer)
+ *   #1047: focused select trailing icon color (baseline: Material select table Primary; filled/outlined: Expressive text field OnSurfaceVariant)
  *   #1048: populated outlined select floated label painted line-height (16px)
  */
 import assert from "node:assert/strict";
@@ -78,6 +78,7 @@ const runChecksOnPage = async (page: Page, engine: string, dir: "ltr" | "css-rtl
       primary: read("primary"),
       error: read("error"),
       onSurface: read("on-surface"),
+      onSurfaceVariant: read("on-surface-variant"),
       surfaceContainerHighest: read("surface-container-highest"),
       tertiaryContainer: read("tertiary-container"),
       onTertiaryContainer: read("on-tertiary-container"),
@@ -109,8 +110,10 @@ const runChecksOnPage = async (page: Page, engine: string, dir: "ltr" | "css-rtl
     );
   };
 
-  for (const variant of ["filled", "outlined"] as const) {
-    // 1. Focus (closed) -> #1040 caret Primary, #1043 outline 3px (outlined), #1047 trailing icon Primary
+  for (const variant of ["baseline", "filled", "outlined"] as const) {
+    // 1. Focus (closed) -> #1040 caret Primary, #1043 Expressive outlined 1px,
+    // #1047 trailing icon (baseline: Material select table Primary; filled and
+    // outlined: Expressive text field OnSurfaceVariant).
     await mount({ variant });
     await page.locator(".mtrl-select .mtrl-text-field__input").focus();
     await settle(page, { target: ".mtrl-select" });
@@ -126,9 +129,19 @@ const runChecksOnPage = async (page: Page, engine: string, dir: "ltr" | "css-rtl
     });
     check("1040", focus.caret === roles.primary, `${variant}/focus caretColor=${focus.caret} expected ${roles.primary}`);
     if (variant === "outlined") {
-      check("1043", focus.outlineWidth === "3px", `outlined/focus outlineWidth=${focus.outlineWidth} expected 3px`);
+      // #1043: filled and outlined follow the Expressive text field on purpose
+      // (#1949), whose focused outline is 1px; the 3px baseline select table
+      // value applies to the baseline variant only, which has no outline ring.
+      check("1043", focus.outlineWidth === "1px", `outlined/focus outlineWidth=${focus.outlineWidth} expected 1px (Expressive outlined text field)`);
     }
-    check("1047", focus.trailingColor === roles.primary, `${variant}/focus trailingIcon=${focus.trailingColor} expected ${roles.primary}`);
+    if (variant === "baseline") {
+      // Material select table #1047: the baseline select's focused trailing icon is Primary.
+      check("1047", focus.trailingColor === roles.primary, `${variant}/focus trailingIcon=${focus.trailingColor} expected ${roles.primary} (Material select table #1047)`);
+    } else {
+      // Filled and outlined follow the Expressive text field (#1949): the focused
+      // trailing icon keeps OnSurfaceVariant, so #1047 no longer applies there.
+      check("1047", focus.trailingColor === roles.onSurfaceVariant, `${variant}/focus trailingIcon=${focus.trailingColor} expected ${roles.onSurfaceVariant} (Expressive text field)`);
+    }
 
     // 2. Error-focus -> #1040 caret Error
     await mount({ variant, error: true });
@@ -139,22 +152,31 @@ const runChecksOnPage = async (page: Page, engine: string, dir: "ltr" | "css-rtl
     );
     check("1040", errCaret === roles.error, `${variant}/error-focus caretColor=${errCaret} expected ${roles.error}`);
 
-    // 3. Rest -> #1041 outlined field container SurfaceContainerHighest
+    // 3. Rest -> #1041: filled and outlined follow the Expressive outlined text
+    // field (#1949), which draws only the outline and has no field container
+    // fill; the SurfaceContainerHighest baseline select container applies to
+    // the baseline variant only.
     await mount({ variant });
     if (variant === "outlined") {
       const fieldBg = await page.evaluate(() =>
         getComputedStyle(document.querySelector(".mtrl-select .mtrl-text-field__field")!).backgroundColor,
       );
-      check("1041", fieldBg === roles.surfaceContainerHighest, `outlined/rest fieldBg=${fieldBg} expected ${roles.surfaceContainerHighest}`);
+      const transparent = fieldBg === "transparent" || /^rgba\(0, 0, 0, 0\)$/.test(fieldBg);
+      check("1041", transparent, `outlined/rest fieldBg=${fieldBg} expected transparent (Expressive outlined text field)`);
     }
 
-    // 4. Hover -> #1042 hovered label OnSurface
+    // 4. Hover -> #1042 hovered label: baseline keeps Material select table
+    // OnSurface; filled and outlined follow Expressive text field OnSurfaceVariant.
     await page.locator(".mtrl-select .mtrl-text-field__field").hover();
     await page.waitForTimeout(100);
     const hoverLabel = await page.evaluate(() =>
       getComputedStyle(document.querySelector(".mtrl-select .mtrl-text-field__label")!).color,
     );
-    check("1042", hoverLabel === roles.onSurface, `${variant}/hover labelColor=${hoverLabel} expected ${roles.onSurface}`);
+    if (variant === "baseline") {
+      check("1042", hoverLabel === roles.onSurface, `${variant}/hover labelColor=${hoverLabel} expected ${roles.onSurface} (Material select table #1042)`);
+    } else {
+      check("1042", hoverLabel === roles.onSurfaceVariant, `${variant}/hover labelColor=${hoverLabel} expected ${roles.onSurfaceVariant} (Expressive text field)`);
+    }
 
     // 5. Open popup (populated value="1") -> #1044 option label LabelLarge, #1045 icon 24px, #1046 vertical keeps TertiaryContainer/OnTertiaryContainer, #1048 outlined populated label lineHeight 16px
     await mount({ variant, value: "1" });
@@ -192,11 +214,21 @@ const runChecksOnPage = async (page: Page, engine: string, dir: "ltr" | "css-rtl
       near(popup.iconWidth, 24) && near(popup.iconHeight, 24),
       `${variant}/popup optionIcon=${popup.iconWidth}x${popup.iconHeight} expected 24x24`,
     );
-    check(
-      "1046",
-      popup.selectedBg === roles.tertiaryContainer && popup.selectedColor === roles.onTertiaryContainer,
-      `${variant}/popup (vertical) selected=${popup.selectedBg}/${popup.selectedColor} expected ${roles.tertiaryContainer}/${roles.onTertiaryContainer}`,
-    );
+    if (variant === "baseline") {
+      // The baseline variant defaults its popup to the baseline menu (#1949):
+      // selected option SurfaceContainerHighest / OnSurface.
+      check(
+        "1046",
+        popup.selectedBg === roles.surfaceContainerHighest && popup.selectedColor === roles.onSurface,
+        `${variant}/popup-baseline selected=${popup.selectedBg}/${popup.selectedColor} expected ${roles.surfaceContainerHighest}/${roles.onSurface}`,
+      );
+    } else {
+      check(
+        "1046",
+        popup.selectedBg === roles.tertiaryContainer && popup.selectedColor === roles.onTertiaryContainer,
+        `${variant}/popup (vertical) selected=${popup.selectedBg}/${popup.selectedColor} expected ${roles.tertiaryContainer}/${roles.onTertiaryContainer}`,
+      );
+    }
     if (variant === "outlined") {
       check(
         "1048",

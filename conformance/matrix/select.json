@@ -264,17 +264,17 @@
           }
         },
         "material": {
-          "value": "OnSurface",
+          "value": "transparent",
           "engines": null,
           "resolved": {
-            "light": "#1D1B20",
-            "dark": "#E6E0E9",
-            "seed": "#171D1A"
+            "light": "#00000000",
+            "dark": "#00000000",
+            "seed": "#00000000"
           }
         },
         "status": {
-          "spec": "match",
-          "compose": "match"
+          "spec": "drift",
+          "compose": "drift"
         },
         "note": "",
         "issue": null
@@ -310,17 +310,17 @@
           }
         },
         "material": {
-          "value": "OnSurfaceVariant",
+          "value": "transparent",
           "engines": null,
           "resolved": {
-            "light": "#49454F",
-            "dark": "#CAC4D0",
-            "seed": "#404943"
+            "light": "#00000000",
+            "dark": "#00000000",
+            "seed": "#00000000"
           }
         },
         "status": {
-          "spec": "match",
-          "compose": "match"
+          "spec": "drift",
+          "compose": "drift"
         },
         "note": "",
         "issue": null
@@ -346,12 +346,12 @@
           "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FilledAutocompleteTokens.kt#L51"
         },
         "material": {
-          "value": "1px",
+          "value": "0px",
           "engines": null
         },
         "status": {
-          "spec": "match",
-          "compose": "match"
+          "spec": "drift",
+          "compose": "drift"
         },
         "note": "",
         "issue": null
@@ -377,12 +377,12 @@
           "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FilledAutocompleteTokens.kt#L139"
         },
         "material": {
-          "value": "2px",
+          "value": "0px",
           "engines": null
         },
         "status": {
-          "spec": "match",
-          "compose": "match"
+          "spec": "drift",
+          "compose": "drift"
         },
         "note": "",
         "issue": null
@@ -408,12 +408,12 @@
           "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FilledAutocompleteTokens.kt#L160"
         },
         "material": {
-          "value": "1px",
+          "value": "0px",
           "engines": null
         },
         "status": {
-          "spec": "match",
-          "compose": "match"
+          "spec": "drift",
+          "compose": "drift"
         },
         "note": "",
         "issue": null
@@ -439,12 +439,12 @@
           "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FilledAutocompleteTokens.kt#L36"
         },
         "material": {
-          "value": "1px",
+          "value": "0px",
           "engines": null
         },
         "status": {
-          "spec": "match",
-          "compose": "match"
+          "spec": "drift",
+          "compose": "drift"
         },
         "note": "",
         "issue": null
@@ -741,17 +741,17 @@
           }
         },
         "material": {
-          "value": "SurfaceContainerHighest",
+          "value": "SurfaceContainer",
           "engines": null,
           "resolved": {
-            "light": "#E6E0E9",
-            "dark": "#36343B",
-            "seed": "#DEE4DE"
+            "light": "#F3EDF7",
+            "dark": "#211F26",
+            "seed": "#EAEFEA"
           }
         },
         "status": {
-          "spec": "match",
-          "compose": "match"
+          "spec": "drift",
+          "compose": "drift"
         },
         "note": "",
         "issue": null
@@ -777,12 +777,12 @@
           "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FilledAutocompleteTokens.kt#L58"
         },
         "material": {
-          "value": "0.04",
+          "value": "0.1",
           "engines": null
         },
         "status": {
-          "spec": "match",
-          "compose": "match"
+          "spec": "drift",
+          "compose": "drift"
         },
         "note": "",
         "issue": null
@@ -814,15 +814,15 @@
           }
         },
         "material": {
-          "value": "CornerExtraSmallTop",
+          "value": "CornerLarge",
           "engines": null,
           "resolved": {
-            "radius": "4px"
+            "radius": "16px"
           }
         },
         "status": {
-          "spec": "match",
-          "compose": "match"
+          "spec": "drift",
+          "compose": "drift"
         },
         "note": "",
         "issue": null
@@ -854,15 +854,15 @@
           }
         },
         "material": {
-          "value": "CornerExtraSmall",
+          "value": "CornerLarge",
           "engines": null,
           "resolved": {
-            "radius": "4px"
+            "radius": "16px"
           }
         },
         "status": {
-          "spec": "match",
-          "compose": "match"
+          "spec": "drift",
+          "compose": "drift"
         },
         "note": "",
         "issue": null
@@ -898,17 +898,17 @@
           }
         },
         "material": {
-          "value": "SurfaceContainerHighest",
+          "value": "transparent",
           "engines": null,
           "resolved": {
-            "light": "#E6E0E9",
-            "dark": "#36343B",
-            "seed": "#DEE4DE"
+            "light": "#00000000",
+            "dark": "#00000000",
+            "seed": "#00000000"
           }
         },
         "status": {
-          "spec": "match",
-          "compose": "match"
+          "spec": "drift",
+          "compose": "drift"
         },
         "note": "",
         "issue": null
@@ -1994,17 +1994,17 @@
           }
         },
         "material": {
-          "value": "Primary",
+          "value": "OnSurfaceVariant",
           "engines": null,
           "resolved": {
-            "light": "#6750A4",
-            "dark": "#D0BCFF",
-            "seed": "#1F6A4E"
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
           }
         },
         "status": {
-          "spec": "match",
-          "compose": "match"
+          "spec": "drift",
+          "compose": "drift"
         },
         "note": "",
         "issue": null
@@ -2040,17 +2040,17 @@
           }
         },
         "material": {
-          "value": "OnSurface",
+          "value": "OnSurfaceVariant",
           "engines": null,
           "resolved": {
-            "light": "#1D1B20",
-            "dark": "#E6E0E9",
-            "seed": "#171D1A"
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
           }
         },
         "status": {
-          "spec": "match",
-          "compose": "drift"
+          "spec": "drift",
+          "compose": "match"
         },
         "note": "",
         "issue": null
@@ -2316,17 +2316,17 @@
           }
         },
         "material": {
-          "value": "Primary",
+          "value": "OnSurfaceVariant",
           "engines": null,
           "resolved": {
-            "light": "#6750A4",
-            "dark": "#D0BCFF",
-            "seed": "#1F6A4E"
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
           }
         },
         "status": {
-          "spec": "match",
-          "compose": "match"
+          "spec": "drift",
+          "compose": "drift"
         },
         "note": "",
         "issue": null
@@ -2362,17 +2362,17 @@
           }
         },
         "material": {
-          "value": "OnSurface",
+          "value": "OnSurfaceVariant",
           "engines": null,
           "resolved": {
-            "light": "#1D1B20",
-            "dark": "#E6E0E9",
-            "seed": "#171D1A"
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
           }
         },
         "status": {
-          "spec": "match",
-          "compose": "drift"
+          "spec": "drift",
+          "compose": "match"
         },
         "note": "",
         "issue": null
@@ -3033,20 +3033,21 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "OnSurface",
+          "value": "OnError",
           "engines": null,
           "resolved": {
-            "light": "#1D1B20",
-            "dark": "#E6E0E9",
-            "seed": "#171D1A"
+            "light": "#FFFFFF",
+            "dark": "#601410",
+            "seed": "#FFFFFF"
           }
         },
         "status": {
-          "spec": "match",
+          "spec": "drift",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "select/m3/filled-select/text-field/error/hover/state-layer/opacity",
@@ -3614,10 +3615,10 @@
             "webkit": "Google Sans Text, Roboto, sans-serif"
           },
           "resolved": {
-            "size": "12px",
-            "weight": "400",
-            "lineHeight": "16px",
-            "tracking": "0.4px"
+            "size": "11px",
+            "weight": "500",
+            "lineHeight": "12px",
+            "tracking": "0.5px"
           }
         },
         "status": {
@@ -3651,21 +3652,22 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "16px",
+          "value": "12px",
           "engines": null,
           "resolved": {
-            "size": "12px",
-            "weight": "400",
-            "lineHeight": "16px",
-            "tracking": "0.4px"
+            "size": "11px",
+            "weight": "500",
+            "lineHeight": "12px",
+            "tracking": "0.5px"
           }
         },
         "status": {
-          "spec": "match",
+          "spec": "drift",
           "compose": "no-value"
         },
-        "note": "",
-        "issue": null
+        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "select/m3/filled-select/text-field/supporting-text/size",
@@ -3691,21 +3693,22 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "12px",
+          "value": "11px",
           "engines": null,
           "resolved": {
-            "size": "12px",
-            "weight": "400",
-            "lineHeight": "16px",
-            "tracking": "0.4px"
+            "size": "11px",
+            "weight": "500",
+            "lineHeight": "12px",
+            "tracking": "0.5px"
           }
         },
         "status": {
-          "spec": "match",
+          "spec": "drift",
           "compose": "no-value"
         },
-        "note": "",
-        "issue": null
+        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "select/m3/filled-select/text-field/supporting-text/tracking",
@@ -3731,21 +3734,22 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "0.4px",
+          "value": "0.5px",
           "engines": null,
           "resolved": {
-            "size": "12px",
-            "weight": "400",
-            "lineHeight": "16px",
-            "tracking": "0.4px"
+            "size": "11px",
+            "weight": "500",
+            "lineHeight": "12px",
+            "tracking": "0.5px"
           }
         },
         "status": {
-          "spec": "match",
+          "spec": "drift",
           "compose": "no-value"
         },
-        "note": "",
-        "issue": null
+        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "select/m3/filled-select/text-field/supporting-text/weight",
@@ -3771,21 +3775,22 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "400",
+          "value": "500",
           "engines": null,
           "resolved": {
-            "size": "12px",
-            "weight": "400",
-            "lineHeight": "16px",
-            "tracking": "0.4px"
+            "size": "11px",
+            "weight": "500",
+            "lineHeight": "12px",
+            "tracking": "0.5px"
           }
         },
         "status": {
-          "spec": "match",
+          "spec": "drift",
           "compose": "no-value"
         },
-        "note": "",
-        "issue": null
+        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "select/m3/outlined-select/menu/cascading-menu-indicator/icon/color",
@@ -4237,20 +4242,21 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "OnSurface",
+          "value": "transparent",
           "engines": null,
           "resolved": {
-            "light": "#1D1B20",
-            "dark": "#E6E0E9",
-            "seed": "#171D1A"
+            "light": "#00000000",
+            "dark": "#00000000",
+            "seed": "#00000000"
           }
         },
         "status": {
-          "spec": "match",
+          "spec": "drift",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "select/m3/outlined-select/text-field/error/hover/state-layer/opacity",
@@ -4279,15 +4285,16 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "0.08",
+          "value": "0",
           "engines": null
         },
         "status": {
-          "spec": "match",
+          "spec": "drift",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "select/m3/outlined-select/text-field/hover/state-layer/color",
@@ -4818,10 +4825,10 @@
             "webkit": "Google Sans Text, Roboto, sans-serif"
           },
           "resolved": {
-            "size": "12px",
-            "weight": "400",
-            "lineHeight": "16px",
-            "tracking": "0.4px"
+            "size": "11px",
+            "weight": "500",
+            "lineHeight": "12px",
+            "tracking": "0.5px"
           }
         },
         "status": {
@@ -4855,21 +4862,22 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "16px",
+          "value": "12px",
           "engines": null,
           "resolved": {
-            "size": "12px",
-            "weight": "400",
-            "lineHeight": "16px",
-            "tracking": "0.4px"
+            "size": "11px",
+            "weight": "500",
+            "lineHeight": "12px",
+            "tracking": "0.5px"
           }
         },
         "status": {
-          "spec": "match",
+          "spec": "drift",
           "compose": "no-value"
         },
-        "note": "",
-        "issue": null
+        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "select/m3/outlined-select/text-field/supporting-text/size",
@@ -4895,21 +4903,22 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "12px",
+          "value": "11px",
           "engines": null,
           "resolved": {
-            "size": "12px",
-            "weight": "400",
-            "lineHeight": "16px",
-            "tracking": "0.4px"
+            "size": "11px",
+            "weight": "500",
+            "lineHeight": "12px",
+            "tracking": "0.5px"
           }
         },
         "status": {
-          "spec": "match",
+          "spec": "drift",
           "compose": "no-value"
         },
-        "note": "",
-        "issue": null
+        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "select/m3/outlined-select/text-field/supporting-text/tracking",
@@ -4935,21 +4944,22 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "0.4px",
+          "value": "0.5px",
           "engines": null,
           "resolved": {
-            "size": "12px",
-            "weight": "400",
-            "lineHeight": "16px",
-            "tracking": "0.4px"
+            "size": "11px",
+            "weight": "500",
+            "lineHeight": "12px",
+            "tracking": "0.5px"
           }
         },
         "status": {
-          "spec": "match",
+          "spec": "drift",
           "compose": "no-value"
         },
-        "note": "",
-        "issue": null
+        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "select/m3/outlined-select/text-field/supporting-text/weight",
@@ -4975,21 +4985,22 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "400",
+          "value": "500",
           "engines": null,
           "resolved": {
-            "size": "12px",
-            "weight": "400",
-            "lineHeight": "16px",
-            "tracking": "0.4px"
+            "size": "11px",
+            "weight": "500",
+            "lineHeight": "12px",
+            "tracking": "0.5px"
           }
         },
         "status": {
-          "spec": "match",
+          "spec": "drift",
           "compose": "no-value"
         },
-        "note": "",
-        "issue": null
+        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "select/menu-container-colour/filled/popup",
@@ -5896,17 +5907,17 @@
           }
         },
         "material": {
-          "value": "Primary",
+          "value": "OutlineVariant",
           "engines": null,
           "resolved": {
-            "light": "#6750A4",
-            "dark": "#D0BCFF",
-            "seed": "#1F6A4E"
+            "light": "#CAC4D0",
+            "dark": "#49454F",
+            "seed": "#BFC9C2"
           }
         },
         "status": {
-          "spec": "match",
-          "compose": "match"
+          "spec": "drift",
+          "compose": "drift"
         },
         "note": "",
         "issue": null
@@ -5942,17 +5953,17 @@
           }
         },
         "material": {
-          "value": "OnSurface",
+          "value": "OutlineVariant",
           "engines": null,
           "resolved": {
-            "light": "#1D1B20",
-            "dark": "#E6E0E9",
-            "seed": "#171D1A"
+            "light": "#CAC4D0",
+            "dark": "#49454F",
+            "seed": "#BFC9C2"
           }
         },
         "status": {
-          "spec": "match",
-          "compose": "match"
+          "spec": "drift",
+          "compose": "drift"
         },
         "note": "",
         "issue": null
@@ -5988,17 +5999,17 @@
           }
         },
         "material": {
-          "value": "Outline",
+          "value": "OutlineVariant",
           "engines": null,
           "resolved": {
-            "light": "#79747E",
-            "dark": "#938F99",
-            "seed": "#707973"
+            "light": "#CAC4D0",
+            "dark": "#49454F",
+            "seed": "#BFC9C2"
           }
         },
         "status": {
-          "spec": "match",
-          "compose": "match"
+          "spec": "drift",
+          "compose": "drift"
         },
         "note": "",
         "issue": null
@@ -6086,11 +6097,11 @@
           "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/OutlinedAutocompleteTokens.kt#L138"
         },
         "material": {
-          "value": "3px",
+          "value": "1px",
           "engines": null
         },
         "status": {
-          "spec": "match",
+          "spec": "drift",
           "compose": "drift"
         },
         "note": "",
@@ -6241,11 +6252,11 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "12px",
+          "value": "11px",
           "engines": null
         },
         "status": {
-          "spec": "match",
+          "spec": "drift",
           "compose": "no-value"
         },
         "note": "",
@@ -6272,11 +6283,11 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "12px",
+          "value": "11px",
           "engines": null
         },
         "status": {
-          "spec": "match",
+          "spec": "drift",
           "compose": "no-value"
         },
         "note": "",
@@ -7103,20 +7114,20 @@
           }
         },
         "material": {
-          "value": "BodySmall",
+          "value": "11px",
           "engines": null,
           "resolved": {
-            "size": "12px",
-            "weight": "400",
-            "lineHeight": "16px",
-            "tracking": "0.4px"
+            "size": "11px",
+            "weight": "500",
+            "lineHeight": "12px",
+            "tracking": "0.5px"
           }
         },
         "status": {
-          "spec": "match",
-          "compose": "match"
+          "spec": "drift",
+          "compose": "drift"
         },
-        "note": "",
+        "note": "The measured value could not be assigned a unique role.",
         "issue": null
       },
       {
@@ -7152,20 +7163,20 @@
           }
         },
         "material": {
-          "value": "BodySmall",
+          "value": "11px",
           "engines": null,
           "resolved": {
-            "size": "12px",
-            "weight": "400",
-            "lineHeight": "16px",
-            "tracking": "0.4px"
+            "size": "11px",
+            "weight": "500",
+            "lineHeight": "12px",
+            "tracking": "0.5px"
           }
         },
         "status": {
-          "spec": "match",
-          "compose": "match"
+          "spec": "drift",
+          "compose": "drift"
         },
-        "note": "",
+        "note": "The measured value could not be assigned a unique role.",
         "issue": null
       },
       {
@@ -7383,17 +7394,17 @@
           }
         },
         "material": {
-          "value": "Primary",
+          "value": "OnSurfaceVariant",
           "engines": null,
           "resolved": {
-            "light": "#6750A4",
-            "dark": "#D0BCFF",
-            "seed": "#1F6A4E"
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
           }
         },
         "status": {
-          "spec": "match",
-          "compose": "drift"
+          "spec": "drift",
+          "compose": "match"
         },
         "note": "",
         "issue": null
@@ -7705,17 +7716,17 @@
           }
         },
         "material": {
-          "value": "Primary",
+          "value": "OnSurfaceVariant",
           "engines": null,
           "resolved": {
-            "light": "#6750A4",
-            "dark": "#D0BCFF",
-            "seed": "#1F6A4E"
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
           }
         },
         "status": {
-          "spec": "match",
-          "compose": "drift"
+          "spec": "drift",
+          "compose": "match"
         },
         "note": "",
         "issue": null
@@ -7939,7 +7950,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "8cfbe7ecf325a529da42efd03faf00b872297707c093246dfe702131d19a7191",
-    "measurementHash": "5f6c98f799617fadfb2d5503adae864c62d8cbbfccad28e03b996fb72de86811"
+    "inputHash": "f199bc3e9605c7123fef32f22f462320ddb027b13a85d98cf54eca3ae8479a09",
+    "measurementHash": "5a5c8d29f48cbecb694d3550486607e75255f4fb5eb9aec3660417b5b757faed"
   }
 }

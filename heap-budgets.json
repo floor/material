@@ -1,11 +1,11 @@
 {
-  "version": "3.20.2",
+  "version": "3.23.1",
   "measured": {
-    "commit": "e89f2bab17557c391b05ba58b06e967ab39c85ff",
-    "date": "2026-12-20"
+    "commit": "0822b1d7ffa305b212cf4eea467a4be6311be13f",
+    "date": "2026-12-24"
   },
   "method": {
-    "browser": "HeadlessChrome/153.0.8010.12",
+    "browser": "HeadlessChrome/161.0.8219.4",
     "trials": 3,
     "calculation": "After warm-up and teardown, collect garbage twice and read the used JavaScript heap through Chromium DevTools Protocol. Mount the idle instances, repeat the collection and reading, and divide the heap increase by the instance count.",
     "statistic": "median",
@@ -16,12 +16,12 @@
       "component": "textField",
       "instances": 1000,
       "factory": {
-        "bytes": 9654.188,
-        "ceilingBytes": 9920,
+        "bytes": 9624.22,
+        "ceilingBytes": 9875,
         "pass": true
       },
       "element": {
-        "bytes": 11251.132,
+        "bytes": 11019.104,
         "ceilingBytes": 11579,
         "pass": true
       }
@@ -30,12 +30,12 @@
       "component": "carousel",
       "instances": 200,
       "factory": {
-        "bytes": 13049.52,
+        "bytes": 12906.22,
         "ceilingBytes": 13312,
         "pass": true
       },
       "element": {
-        "bytes": 14181,
+        "bytes": 13949.24,
         "ceilingBytes": 14530,
         "pass": true
       }
@@ -44,13 +44,13 @@
       "component": "button",
       "instances": 1000,
       "factory": {
-        "bytes": 5008.108,
-        "ceilingBytes": 5989,
+        "bytes": 4892.324,
+        "ceilingBytes": 5217,
         "pass": true
       },
       "element": {
-        "bytes": 5898.104,
-        "ceilingBytes": 7031,
+        "bytes": 5731.34,
+        "ceilingBytes": 6250,
         "pass": true
       }
     },
@@ -58,13 +58,13 @@
       "component": "switch",
       "instances": 1000,
       "factory": {
-        "bytes": 5095.204,
-        "ceilingBytes": 6157,
+        "bytes": 4914.86,
+        "ceilingBytes": 5315,
         "pass": true
       },
       "element": {
-        "bytes": 5900.972,
-        "ceilingBytes": 7116,
+        "bytes": 5647.952,
+        "ceilingBytes": 6337,
         "pass": true
       }
     },
@@ -72,13 +72,13 @@
       "component": "checkbox",
       "instances": 1000,
       "factory": {
-        "bytes": 4657.956,
-        "ceilingBytes": 5030,
+        "bytes": 4475.552,
+        "ceilingBytes": 4867,
         "pass": true
       },
       "element": {
-        "bytes": 5478.68,
-        "ceilingBytes": 6062,
+        "bytes": 5253.772,
+        "ceilingBytes": 5898,
         "pass": true
       }
     }

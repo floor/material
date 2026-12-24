@@ -85,7 +85,7 @@ async function check(page: Page, engine: string, failures: string[]) {
         if (variant === "modal") {
           await check("mode toggle", '[data-action="toggle-mode"]', layer("on-surface"), undefined, false, "on-surface");
           await calendar.locator('[data-action="year"]').click();
-          await check("unselected year", '[data-year="2027"]', layer("on-surface"), undefined, false, "on-surface");
+          await check("unselected year", '[data-year="2027"]', layer("on-surface-variant"), undefined, false, "on-surface-variant");
           await check("selected year", '[data-year="2025"]', layer("on-primary"), undefined, false, "on-primary");
         }
       }

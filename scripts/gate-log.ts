@@ -1,0 +1,1015 @@
+#!/usr/bin/env bun
+// scripts/gate-log.ts
+//
+// Generate and verify `<!-- material-gate-log v1 -->` comments directly from
+// `scripts/guard-checks.ts --json` so no selected check can be dropped or
+// retyped.
+//
+// Subcommands:
+//   run    Execute jobs from a guard-checks --json plan and record actual
+//          command or Playwright unit results as JSONL.
+//   render Build a v1 gate-log comment from a guard-checks --json plan plus
+//          one or more recorded JSONL run files (never hand-typed results).
+//   verify Parse a posted gate-log comment with merge-evidence's parseGateLog
+//          and assert that every pick from the base branch's guard-checks.ts
+//          (and every GROUPS check on a minor release) is covered verbatim.
+import { appendFileSync, existsSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { pack, packBySeconds, runUnit, unitFailed, type Timings } from "../browser-checks/timings";
+import type { BrowserSpec } from "./browser-check-command";
+import { GROUPS } from "./ci-checks";
+import { formatCheckCommand, normalizeExpectedCommand } from "./ci-check-plan";
+import { noBrowserUnitsResult, planBrowserChecks, withBrowserSpecs, type BrowserGatePlan, type BrowserGateUnit } from "./gate-browser-plan";
+import { planDigest, readRunEvidence, RUN_SCOPES, type LanePacking, type RunItem, type RunMode, type RunScope, type RunStart } from "./gate-run-evidence";
+import { parseGateLog, type MergeEvidenceRules, type ParsedGateLog } from "./merge-evidence";
+import { PACKAGE_CHECKS } from "./package-job-checks";
+
+export type GateKind = "repro" | "static" | "tests" | "build" | "package" | "browser" | "extra";
+
+export interface GuardJob {
+  check: string;
+  command: string;
+  engine: string | null;
+  specs?: BrowserSpec[];
+}
+
+export interface GuardPlan {
+  base: string;
+  head: string;
+  jobs: GuardJob[];
+}
+
+export interface GuardComparisonRef {
+  base: string;
+  branch: string;
+  head: string;
+}
+
+export interface RunRecord {
+  command: string;
+  exitCode: number;
+  seconds: number;
+  gate?: GateKind;
+  /** Engines declared by the check's group in GROUPS (never invented from the plan). */
+  declaredEngines?: string[];
+  /** One planned unit, or null when every selected engine has no applicable unit. */
+  planner?: { head: string; unit: string | null };
+}
+
+export interface FullCiVerification {
+  ok: boolean;
+  reason?: string;
+}
+
+export type FullCiChecker = (runId: string, head: string) => FullCiVerification;
+
+export interface RenderGateLogOptions {
+  base: string;
+  head: string;
+  lane: "fast" | "core";
+  jobs: readonly GuardJob[];
+  records: readonly RunRecord[];
+  size: string;
+  signature: string;
+  fullCi?: string;
+  fullCiCheck?: FullCiChecker;
+  extraRecords?: readonly RunRecord[];
+  browserPlan?: BrowserGatePlan;
+}
+
+export interface VerifyGateLogOptions {
+  /** Require every browser check in `GROUPS` (e.g. for a minor release gate log). */
+  requireFullGroups?: boolean;
+  /** Comparison metadata for formatting GROUPS commands (e.g. MATRIX_BASE_SHA=<base>). */
+  comparison?: GuardComparisonRef;
+  /** Optional verifier for Full CI runs referenced by the log (defaults to no-op in pure calls; CLI passes gh api verifier). */
+  fullCiCheck?: FullCiChecker;
+  browserPlan?: BrowserGatePlan;
+}
+
+export interface GateLogCoverageResult {
+  ok: boolean;
+  parsed: ParsedGateLog;
+  missing: string[];
+  failed: string[];
+  invalidNa: string[];
+  missingEngines: string[];
+  gaps: string[];
+}
+
+const ENGINE_ORDER = ["chromium", "firefox", "webkit"] as const;
+const FULL_CI_NA_RE = /^n\/a:\s*covered by Full CI (\d{8,})$/;
+const FULL_BUN_TEST_NA_RE = /^n\/a:\s*covered by full bun test\b/i;
+const NO_PLAYWRIGHT_UNITS = "n/a: no Playwright units for ";
+
+export function gateOfJob(job: Pick<GuardJob, "check" | "engine">): GateKind {
+  if (job.engine !== null) return "browser";
+  if (job.check === "build") return "build";
+  if (job.check.startsWith("bun test")) return "tests";
+  if (PACKAGE_CHECKS.has(job.check)) return "package";
+  return "static";
+}
+
+/** Return the engines declared by `GROUPS` for a browser check, or `[]` if none. */
+export function declaredEnginesOfCheck(check: string): string[] {
+  for (const group of GROUPS) {
+    if (group.checks.includes(check)) {
+      return group.browsers.split(/\s+/).filter(Boolean);
+    }
+  }
+  return [];
+}
+
+/**
+ * Build the full `GROUPS` browser job list (required on minor release logs),
+ * using the comparison base for `matrix:check`
+ * and each group's declared `browsers` engines.
+ */
+export function fullGroupsJobs(comparison?: GuardComparisonRef): GuardJob[] {
+  const out: GuardJob[] = [];
+  for (const group of GROUPS) {
+    const engines = group.browsers.split(/\s+/).filter(Boolean);
+    const targetEngines = engines.length > 0 ? engines : ["chromium"];
+    for (const check of group.checks) {
+      const command = formatCheckCommand(check, comparison);
+      for (const engine of targetEngines) {
+        out.push({ check, command, engine });
+      }
+    }
+  }
+  return out;
+}
+
+/** Merge `guard-checks --json` jobs with the full `GROUPS` browser set. */
+export function withFullGroups(jobs: readonly GuardJob[], comparison?: GuardComparisonRef): GuardJob[] {
+  const out: GuardJob[] = [...jobs];
+  const seen = new Set(jobs.map((job) => `${job.command}\0${job.engine ?? ""}`));
+  for (const job of fullGroupsJobs(comparison)) {
+    const key = `${job.command}\0${job.engine ?? ""}`;
+    if (!seen.has(key)) {
+      seen.add(key);
+      out.push(job);
+    }
+  }
+  return out;
+}
+
+/** Verify via `gh api` that a GitHub Actions Full CI run is a completed success at `head`. */
+export function verifyFullCiRun(runId: string, head: string, repo = "floor/material"): FullCiVerification {
+  if (!/^\d{8,}$/.test(runId)) return { ok: false, reason: `invalid Full CI run id: ${runId}` };
+  const child = Bun.spawnSync(
+    ["gh", "api", `repos/${repo}/actions/runs/${runId}`],
+    { stdout: "pipe", stderr: "pipe" },
+  );
+  if (child.exitCode !== 0) {
+    return { ok: false, reason: `gh api failed for Full CI ${runId}: ${child.stderr.toString().trim()}` };
+  }
+  let data: { status?: string; conclusion?: string | null; head_sha?: string };
+  try {
+    data = JSON.parse(child.stdout.toString()) as { status?: string; conclusion?: string | null; head_sha?: string };
+  } catch {
+    return { ok: false, reason: `unparseable gh api response for Full CI ${runId}` };
+  }
+  if (data.status !== "completed") {
+    return { ok: false, reason: `Full CI ${runId} status is ${data.status ?? "unknown"} (expected completed)` };
+  }
+  if (data.conclusion !== "success") {
+    return { ok: false, reason: `Full CI ${runId} conclusion is ${data.conclusion ?? "none"} (expected success)` };
+  }
+  if (data.head_sha !== head) {
+    return { ok: false, reason: `Full CI ${runId} head_sha is ${data.head_sha ?? "missing"} (expected ${head})` };
+  }
+  return { ok: true };
+}
+
+function validateRecord(record: RunRecord, index: number): void {
+  if (!record || typeof record.command !== "string" || !record.command.trim()) {
+    throw new Error(`Run record #${index + 1} is missing a command`);
+  }
+  if (typeof record.exitCode !== "number" || !Number.isInteger(record.exitCode)) {
+    throw new Error(`Run record for "${record.command}" has non-integer exitCode`);
+  }
+  if (typeof record.seconds !== "number" || !Number.isInteger(record.seconds) || record.seconds < 0) {
+    throw new Error(`Run record for "${record.command}" has invalid seconds (${record.seconds})`);
+  }
+  if (record.planner !== undefined && (!record.planner
+    || !/^[0-9a-f]{40}$/.test(record.planner.head)
+    || (record.planner.unit !== null && typeof record.planner.unit !== "string"))) {
+    throw new Error(`Run record for "${record.command}" has invalid Playwright evidence`);
+  }
+}
+
+export function parseRunRecords(jsonl: string): RunRecord[] {
+  const out: RunRecord[] = [];
+  for (const [index, raw] of jsonl.split(/\r?\n/).entries()) {
+    const line = raw.trim();
+    if (!line) continue;
+    const parsed = JSON.parse(line) as RunRecord;
+    validateRecord(parsed, index);
+    out.push(parsed);
+  }
+  return out;
+}
+
+/**
+ * Build a `<!-- material-gate-log v1 -->` comment from `guard-checks --json`
+ * jobs and actual recorded run outputs (`exitCode` and `seconds`). Throws if
+ * any expected job has no matching run output (or verified `--full-ci` for
+ * browser rows).
+ */
+export function renderGateLog(options: RenderGateLogOptions): string {
+  const { base, head, lane, jobs, records, size, signature, fullCi, fullCiCheck, extraRecords = [], browserPlan } = options;
+  if (!/^[0-9a-f]{40}$/.test(head)) throw new Error(`Invalid Head SHA: ${head}`);
+  if (!/^[0-9a-f]{40}$/.test(base)) throw new Error(`Invalid Next SHA: ${base}`);
+  if (lane !== "fast" && lane !== "core") throw new Error(`Invalid Lane: ${lane}`);
+  if (!size.trim()) throw new Error("Size line must not be empty");
+  if (!/^\*\*Agent:\*\* .+ · .+$/.test(signature.trim())) {
+    throw new Error(`Invalid Agent signature line: ${signature}`);
+  }
+  if (fullCi !== undefined) {
+    if (!/^\d{8,}$/.test(fullCi)) throw new Error(`Invalid Full CI run id: ${fullCi}`);
+    if (fullCiCheck) {
+      const verified = fullCiCheck(fullCi, head);
+      if (!verified.ok) throw new Error(verified.reason ?? `Full CI ${fullCi} is not a completed success at ${head}`);
+    }
+  }
+
+  for (const [i, rec] of records.entries()) validateRecord(rec, i);
+  for (const [i, rec] of extraRecords.entries()) validateRecord(rec, i);
+
+  const byCommand = new Map<string, RunRecord[]>();
+  for (const rec of records) {
+    let list = byCommand.get(rec.command);
+    if (!list) byCommand.set(rec.command, (list = []));
+    list.push(rec);
+  }
+
+  // Group expected jobs by exact command in selector order.
+  const grouped = new Map<string, { job: GuardJob; isBrowser: boolean }>();
+  for (const job of jobs) {
+    let entry = grouped.get(job.command);
+    if (!entry) {
+      entry = { job, isBrowser: job.engine !== null };
+      grouped.set(job.command, entry);
+    } else if (job.engine !== null) {
+      entry.isBrowser = true;
+    }
+  }
+
+  const missing: string[] = [];
+  const rows: Array<{ gate: GateKind; command: string; result: string; seconds: number }> = [];
+  const usedEngines = new Set<string>();
+
+  for (const { job, isBrowser } of grouped.values()) {
+    const gate = gateOfJob(job);
+    const matched = byCommand.get(job.command);
+    if (isBrowser) {
+      if (matched && matched.length > 0) {
+        if (matched.some((record) => record.planner)) {
+          const check = browserPlan?.checks.get(job.command);
+          if (!check) throw new Error(`No Playwright plan for ${job.command}`);
+          const expected = check.units.size ? check.units : new Set([null]);
+          const observed = new Set(matched.map((record) => record.planner?.unit));
+          if (matched.some((record) => record.planner?.head !== head)
+            || matched.length !== expected.size || [...expected].some((unit) => !observed.has(unit))) {
+            throw new Error(`Incomplete or unexpected Playwright evidence for ${job.command}`);
+          }
+          for (const engine of check.engines) usedEngines.add(engine);
+          const passed = matched.every((record) => record.exitCode === 0);
+          const applicable = check.units.size > 0;
+          const seconds = matched.reduce((sum, record) => sum + record.seconds, 0);
+          if (!applicable && seconds !== 0) throw new Error(`Unexpected time for a check without Playwright units: ${job.command}`);
+          const result = passed ? (applicable ? "pass" : noBrowserUnitsResult(check)) : "fail";
+          rows.push({ gate, command: job.command, result, seconds });
+          continue;
+        }
+        const declared = declaredEnginesOfCheck(job.check);
+        for (const rec of matched) {
+          for (const engine of rec.declaredEngines ?? declared) usedEngines.add(engine);
+        }
+        const passed = matched.every((rec) => rec.exitCode === 0);
+        const seconds = matched.reduce((sum, rec) => sum + rec.seconds, 0);
+        rows.push({ gate, command: job.command, result: passed ? "pass" : "fail", seconds });
+      } else if (fullCi) {
+        for (const engine of ENGINE_ORDER) usedEngines.add(engine);
+        rows.push({ gate, command: job.command, result: `n/a: covered by Full CI ${fullCi}`, seconds: 0 });
+      } else {
+        missing.push(job.command);
+      }
+      continue;
+    }
+
+    if (!matched || matched.length === 0) {
+      missing.push(job.command);
+      continue;
+    }
+    const rec = matched[matched.length - 1]!;
+    if (matched.some((record) => record.planner)) throw new Error(`Unexpected Playwright evidence for ${job.command}`);
+    rows.push({
+      gate: rec.gate ?? gate,
+      command: job.command,
+      result: rec.exitCode === 0 ? "pass" : "fail",
+      seconds: rec.seconds,
+    });
+  }
+
+  if (missing.length > 0) {
+    throw new Error(`Missing recorded run results for ${missing.length} guard-checks pick(s): ${missing.join(", ")}`);
+  }
+
+  // Append any additional actually-run commands not already in guard-checks.
+  const seenCommands = new Set(rows.map((row) => row.command));
+  for (const rec of extraRecords) {
+    if (seenCommands.has(rec.command)) continue;
+    if (rec.planner) throw new Error(`Unexpected extra Playwright evidence for ${rec.command}`);
+    seenCommands.add(rec.command);
+    const gate: GateKind = rec.gate ?? (rec.declaredEngines?.length ? "browser" : "extra");
+    if (gate === "browser") {
+      for (const engine of rec.declaredEngines ?? []) usedEngines.add(engine);
+    }
+    rows.push({
+      gate,
+      command: rec.command,
+      result: rec.exitCode === 0 ? "pass" : "fail",
+      seconds: rec.seconds,
+    });
+  }
+
+  const hasBrowserRow = rows.some((row) => row.gate === "browser");
+  const orderedEngines = ENGINE_ORDER.filter((e) => usedEngines.has(e));
+  const enginesLine = hasBrowserRow
+    ? (orderedEngines.length > 0 ? orderedEngines.join(" ") : "chromium")
+    : "none";
+  const allOk = rows.every((row) => row.result === "pass" || row.result.startsWith("n/a"));
+  const total = rows.reduce((sum, row) => sum + row.seconds, 0);
+
+  const lines: string[] = [
+    "<!-- material-gate-log v1 -->",
+    "Gate log v1",
+    `Head: ${head}`,
+    `Next: ${base}`,
+    `Lane: ${lane}`,
+  ];
+  if (fullCi) lines.push(`Full CI: ${fullCi}`);
+  lines.push(
+    "",
+    "| Gate | Command | Result | Seconds |",
+    "| --- | --- | --- | ---: |",
+    ...rows.map((row) => `| ${row.gate} | \`${row.command}\` | ${row.result} | ${row.seconds} |`),
+    "",
+    `Engines: ${enginesLine}`,
+    `Size: ${size.trim()}`,
+    `Result: ${allOk ? "pass" : "fail"}`,
+    `Total: ${total} s`,
+    "",
+    signature.trim(),
+  );
+  return `${lines.join("\n")}\n`;
+}
+
+/**
+ * Verify that a posted gate-log v1 comment parses cleanly under the vendored
+ * rules AND covers every command picked by `guard-checks --json` (and every
+ * `GROUPS` check when `requireFullGroups` is true) verbatim.
+ * Designed so `scripts/merge-evidence.ts` can call it directly.
+ */
+export function verifyGateLogCoverage(
+  body: string,
+  expectedJobs: readonly GuardJob[],
+  rules: MergeEvidenceRules,
+  options: VerifyGateLogOptions = {},
+): GateLogCoverageResult {
+  const parsed = parseGateLog(body, rules);
+  const byCommand = new Map<string, { result: string; gate: string; seconds: number }>();
+  for (const row of parsed.rows) {
+    byCommand.set(row.command, row);
+  }
+  const hasPassingFullBunTest = byCommand.get("bun test")?.result === "pass";
+
+  const comparison = options.comparison;
+  const jobsToCheck = options.requireFullGroups ? withFullGroups(expectedJobs, comparison) : expectedJobs;
+
+  const expectedByCommand = new Map<string, { isBrowser: boolean }>();
+  const expectedEngines = new Set<string>();
+  for (const job of jobsToCheck) {
+    const command = normalizeExpectedCommand(job.check, job.command, comparison);
+    const prev = expectedByCommand.get(command);
+    if (!prev) expectedByCommand.set(command, { isBrowser: job.engine !== null });
+    else if (job.engine !== null) prev.isBrowser = true;
+    if (job.engine) expectedEngines.add(job.engine);
+  }
+
+  const missing: string[] = [];
+  const failed: string[] = [];
+  const invalidNa: string[] = [];
+  const referencedFullCiIds = new Set<string>(parsed.fullCi);
+
+  for (const [command, { isBrowser }] of expectedByCommand) {
+    const row = byCommand.get(command);
+    if (!row) {
+      missing.push(command);
+      continue;
+    }
+    if (row.result === "pass") continue;
+    if (row.result === "fail") {
+      failed.push(command);
+      continue;
+    }
+    // Only specific, justified n/a forms may cover a required pick:
+    // - browser pick: `n/a: covered by Full CI <runId>` (and <runId> must be in Full CI header)
+    // - browser pick with no Playwright units in the exact-head plan
+    // - focused `bun test <path>` pick: `n/a: covered by full bun test...` when `bun test` passed
+    if (isBrowser) {
+      const m = FULL_CI_NA_RE.exec(row.result);
+      if (m) {
+        referencedFullCiIds.add(m[1]!);
+        if (!parsed.fullCi.includes(m[1]!)) {
+          invalidNa.push(`${command} (references Full CI ${m[1]} not listed in Full CI header)`);
+        }
+        continue;
+      }
+      const check = options.browserPlan?.checks.get(command);
+      if (check && !check.units.size && row.gate === "browser" && row.seconds === 0 && row.result === noBrowserUnitsResult(check)) continue;
+      invalidNa.push(`${command} (${row.result})`);
+      continue;
+    }
+    if (command.startsWith("bun test ") && hasPassingFullBunTest && FULL_BUN_TEST_NA_RE.test(row.result)) {
+      continue;
+    }
+    invalidNa.push(`${command} (${row.result})`);
+  }
+
+  const reportedEngines = new Set((parsed.engines ?? "").split(/\s+/).filter((e) => e && e !== "none"));
+  const missingEngines: string[] = [];
+  for (const engine of expectedEngines) {
+    if (!reportedEngines.has(engine)) missingEngines.push(engine);
+  }
+
+  const fullCiGaps: string[] = [];
+  if (options.fullCiCheck && parsed.head) {
+    for (const runId of referencedFullCiIds) {
+      const verified = options.fullCiCheck(runId, parsed.head);
+      if (!verified.ok) fullCiGaps.push(verified.reason ?? `Full CI ${runId} failed verification`);
+    }
+  }
+
+  const gaps = [
+    ...parsed.gaps,
+    ...missing.map((command) => `missing guard-checks pick: ${command}`),
+    ...invalidNa.map((detail) => `disallowed n/a on required pick: ${detail}`),
+    ...missingEngines.map((engine) => `missing browser engine in Engines line: ${engine}`),
+    ...fullCiGaps,
+  ];
+
+  return {
+    ok: gaps.length === 0 && failed.length === 0,
+    parsed,
+    missing,
+    failed,
+    invalidNa,
+    missingEngines,
+    gaps,
+  };
+}
+
+function loadDefaultRules(): MergeEvidenceRules {
+  const path = resolve(import.meta.dir, "../.github/merge-evidence-rules.json");
+  return JSON.parse(readFileSync(path, "utf8")) as MergeEvidenceRules;
+}
+
+/**
+ * Run the base commit's own `scripts/guard-checks.ts` from a detached worktree
+ * checked out at `base`, never the current working tree's selector.
+ */
+export function loadGuardPlanFromBase(
+  base: string,
+  head: string,
+  repoRoot = resolve(import.meta.dir, ".."),
+  selectorRef = base,
+): GuardPlan {
+  const gitDirRes = Bun.spawnSync(["git", "-C", repoRoot, "rev-parse", "--absolute-git-dir"], {
+    stdout: "pipe",
+    stderr: "pipe",
+  });
+  if (gitDirRes.exitCode !== 0) {
+    throw new Error(`rev-parse --absolute-git-dir failed: ${gitDirRes.stderr.toString().trim()}`);
+  }
+  const gitDir = gitDirRes.stdout.toString().trim();
+  const tempDir = mkdtempSync(join(tmpdir(), "gate-log-base."));
+  const tarPath = join(tempDir, ".base-archive.tar");
+  try {
+    const archive = Bun.spawnSync(["git", "-C", repoRoot, "archive", "-o", tarPath, selectorRef], {
+      stdout: "pipe",
+      stderr: "pipe",
+    });
+    if (archive.exitCode !== 0) {
+      throw new Error(`git archive at ${selectorRef} failed: ${archive.stderr.toString().trim()}`);
+    }
+    const untar = Bun.spawnSync(["tar", "-xf", tarPath, "-C", tempDir], {
+      stdout: "pipe",
+      stderr: "pipe",
+    });
+    rmSync(tarPath, { force: true });
+    if (untar.exitCode !== 0) {
+      throw new Error(`tar extract at ${selectorRef} failed: ${untar.stderr.toString().trim()}`);
+    }
+    const repoNodeModules = join(repoRoot, "node_modules");
+    const wtNodeModules = join(tempDir, "node_modules");
+    if (existsSync(repoNodeModules) && !existsSync(wtNodeModules)) {
+      symlinkSync(repoNodeModules, wtNodeModules, "dir");
+    }
+    const child = Bun.spawnSync(
+      ["bun", "run", join(tempDir, "scripts/guard-checks.ts"), base, head, "--json"],
+      { cwd: tempDir, env: { ...process.env, GIT_DIR: gitDir }, stdout: "pipe", stderr: "pipe" },
+    );
+    if (child.exitCode !== 0) {
+      throw new Error(`base guard-checks.ts (${base.slice(0, 9)}) failed (exit ${child.exitCode}): ${child.stderr.toString().trim()}`);
+    }
+    return JSON.parse(child.stdout.toString()) as GuardPlan;
+  } finally {
+    rmSync(tempDir, { recursive: true, force: true });
+  }
+}
+
+function parseFlags(argv: readonly string[]): { positional: string[]; flags: Map<string, string[]> } {
+  const positional: string[] = [];
+  const flags = new Map<string, string[]>();
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i]!;
+    if (arg.startsWith("--")) {
+      const key = arg.slice(2);
+      const val = argv[i + 1];
+      if (val === undefined || val.startsWith("--")) {
+        let list = flags.get(key);
+        if (!list) flags.set(key, (list = []));
+        list.push("true");
+      } else {
+        i++;
+        let list = flags.get(key);
+        if (!list) flags.set(key, (list = []));
+        list.push(val);
+      }
+    } else {
+      positional.push(arg);
+    }
+  }
+  return { positional, flags };
+}
+
+function buildRunEnv(baseEnv: Record<string, string | undefined>, planHead?: string): Record<string, string | undefined> {
+  const env: Record<string, string | undefined> = { ...baseEnv };
+  delete env.GIT_AUTHOR_NAME;
+  delete env.GIT_AUTHOR_EMAIL;
+  delete env.GIT_COMMITTER_NAME;
+  delete env.GIT_COMMITTER_EMAIL;
+  delete env.EMAIL;
+  env.GIT_CONFIG_NOSYSTEM = "1";
+  env.GIT_CONFIG_GLOBAL = "/dev/null";
+  const parsedCount = Number(env.GIT_CONFIG_COUNT);
+  const idx = Number.isInteger(parsedCount) && parsedCount >= 0 ? parsedCount : 0;
+  env.GIT_CONFIG_COUNT = String(idx + 1);
+  env[`GIT_CONFIG_KEY_${idx}`] = "user.useConfigOnly";
+  env[`GIT_CONFIG_VALUE_${idx}`] = "true";
+  if (planHead) env.MTRL_CATALOGUE_COMMIT = planHead;
+  return env;
+}
+
+/**
+ * Prepare `.prototype-baseline` inside `worktreeRoot` at `baseSha` with its
+ * own `bun install --frozen-lockfile` and `bun run scripts/build.ts`, matching
+ * `.github/workflows/ci.yml` for `bottom-app-bar-toolbar:check`.
+ * Returns a cleanup callback that removes the baseline worktree.
+ */
+export function preparePrototypeBaseline(
+  baseSha: string,
+  worktreeRoot = process.cwd(),
+  env: Record<string, string | undefined> = process.env,
+): () => void {
+  const baselineDir = join(worktreeRoot, ".prototype-baseline");
+  const cleanup = () => {
+    Bun.spawnSync(["git", "-C", worktreeRoot, "worktree", "remove", "--force", baselineDir], {
+      stdout: "pipe",
+      stderr: "pipe",
+    });
+    rmSync(baselineDir, { recursive: true, force: true });
+  };
+
+  if (!baseSha) {
+    throw new Error("Cannot prepare .prototype-baseline: plan.base is empty");
+  }
+  if (existsSync(baselineDir)) {
+    throw new Error(`Cannot prepare .prototype-baseline: ${baselineDir} already exists; remove it first`);
+  }
+
+  const add = Bun.spawnSync(
+    ["git", "-C", worktreeRoot, "worktree", "add", "--detach", "--quiet", baselineDir, baseSha],
+    { stdout: "pipe", stderr: "pipe", env },
+  );
+  if (add.exitCode !== 0) {
+    if (existsSync(baselineDir)) cleanup();
+    const err = add.stderr.toString().trim() || add.stdout.toString().trim();
+    throw new Error(`Failed to prepare .prototype-baseline at ${baseSha}: git worktree add failed: ${err}`);
+  }
+
+  try {
+    const rev = Bun.spawnSync(["git", "-C", baselineDir, "rev-parse", "HEAD"], {
+      stdout: "pipe",
+      stderr: "pipe",
+      env,
+    });
+    const actualHead = rev.stdout.toString().trim();
+    if (rev.exitCode !== 0 || actualHead !== baseSha) {
+      throw new Error(
+        `Failed to prepare .prototype-baseline: expected HEAD ${baseSha}, got ${actualHead || "(none)"}`,
+      );
+    }
+
+    const install = Bun.spawnSync(["bun", "install", "--frozen-lockfile"], {
+      cwd: baselineDir,
+      stdout: "pipe",
+      stderr: "pipe",
+      env,
+    });
+    if (install.exitCode !== 0) {
+      const err = install.stderr.toString().trim() || install.stdout.toString().trim();
+      throw new Error(`Failed to prepare .prototype-baseline: bun install --frozen-lockfile failed: ${err}`);
+    }
+
+    const build = Bun.spawnSync(["bun", "run", "scripts/build.ts"], {
+      cwd: baselineDir,
+      stdout: "pipe",
+      stderr: "pipe",
+      env,
+    });
+    if (build.exitCode !== 0) {
+      const err = build.stderr.toString().trim() || build.stdout.toString().trim();
+      throw new Error(`Failed to prepare .prototype-baseline: bun run scripts/build.ts failed: ${err}`);
+    }
+  } catch (err) {
+    cleanup();
+    throw err;
+  }
+
+  return cleanup;
+}
+
+/** Rebuild planner coverage from the exact head, even when verifying from the base. */
+function browserPlanAtHead(jobs: readonly GuardJob[], head: string): BrowserGatePlan {
+  if (!/^[0-9a-f]{40}$/.test(head)) throw new Error(`Invalid planner head: ${head}`);
+  const read = (file: string): string => {
+    const result = Bun.spawnSync(["git", "show", `${head}:${file}`], { stdout: "pipe", stderr: "pipe" });
+    if (result.exitCode !== 0) throw new Error(`Cannot read ${file} at ${head}: ${result.stderr.toString().trim()}`);
+    return result.stdout.toString();
+  };
+  const { scripts } = JSON.parse(read("package.json")) as { scripts: Record<string, string> };
+  const data = Bun.spawnSync(["git", "show", `${head}:browser-checks/timings.json`], { stdout: "pipe", stderr: "pipe" });
+  const timings = data.exitCode === 0 ? JSON.parse(data.stdout.toString()) as Timings : {};
+  return planBrowserChecks(withBrowserSpecs(jobs, scripts), read, timings);
+}
+
+function browserRunner(flags: ReadonlyMap<string, string[]>): RunMode {
+  const configPath = flags.get("config")?.[0];
+  const config = configPath
+    ? JSON.parse(readFileSync(configPath, "utf8")) as { browserRunner?: string }
+    : {};
+  const mode = flags.get("browser-runner")?.[0] ?? config.browserRunner ?? "commands";
+  if (mode !== "commands" && mode !== "planner") throw new Error(`Unknown browser runner: ${mode}`);
+  return mode;
+}
+
+export interface GateLaneTimings {
+  commands: ReadonlyMap<string, number>;
+  units: ReadonlyMap<string, number>;
+}
+
+function gateLaneTimingsAtHead(head: string): GateLaneTimings {
+  const result = Bun.spawnSync(["git", "show", `${head}:browser-checks/gate-timings.json`], { stdout: "pipe", stderr: "pipe" });
+  if (result.exitCode !== 0) return { commands: new Map(), units: new Map() };
+  const data = JSON.parse(result.stdout.toString()) as {
+    commands: Record<string, number>;
+    units: [file: string, engine: string, grep: string | null, seconds: number][];
+  };
+  return {
+    commands: new Map(Object.entries(data.commands)),
+    units: new Map(data.units.map(([file, engine, grep, seconds]) => [JSON.stringify([file, engine, grep]), seconds])),
+  };
+}
+
+export function scheduleLane(
+  jobs: readonly GuardJob[],
+  scope: RunScope,
+  part: number,
+  parts: number,
+  browserPlan?: BrowserGatePlan,
+  timings?: GateLaneTimings,
+): { commands: GuardJob[]; units: BrowserGateUnit[]; empty: string[]; items: RunItem[] } {
+  const seen = new Set<string>();
+  const eligible = jobs.filter((job) => {
+    const gate = gateOfJob(job);
+    if (scope !== "all" && scope !== gate && !(scope === "non-browser" && gate !== "browser")
+      && !(scope === "static" && gate === "build")) return false;
+    if (browserPlan?.checks.has(job.command) || seen.has(job.command)) return false;
+    seen.add(job.command);
+    return true;
+  });
+  let commands: GuardJob[];
+  let units: BrowserGateUnit[];
+  if (timings) {
+    const work = [
+      ...eligible.map(job => ({ job, seconds: timings.commands.get(job.check) ?? 10 })),
+      ...(browserPlan?.units ?? []).map(unit => ({ ...unit, seconds: timings.units.get(unit.spec) ?? unit.seconds })),
+    ];
+    const lane = packBySeconds(work, parts)[part - 1]!;
+    const chosen = new Set(lane.flatMap(item => "job" in item ? [item.job] : []));
+    commands = eligible.filter(job => chosen.has(job));
+    units = lane.filter((item): item is BrowserGateUnit => !("job" in item));
+  } else {
+    // Older receipts are bound to the original command slices and unit lanes.
+    const size = Math.ceil(eligible.length / parts);
+    commands = eligible.slice((part - 1) * size, part * size);
+    units = browserPlan ? pack(browserPlan.units, parts)[part - 1]! : [];
+  }
+  const empty = browserPlan && part === 1
+    ? [...browserPlan.checks].filter(([, check]) => !check.units.size).map(([command]) => command)
+    : [];
+  const items: RunItem[] = [
+    ...commands.map(({ command }): RunItem => [command]),
+    ...empty.map((command): RunItem => [command, null]),
+    ...units.flatMap((unit) => unit.commands.map((command): RunItem => [command, unit.spec])),
+  ];
+  return { commands, units, empty, items };
+}
+
+async function runBrowserLanes(
+  browserPlan: BrowserGatePlan,
+  head: string,
+  record: (result: RunRecord) => void,
+  env: Record<string, string | undefined>,
+  units: BrowserGateUnit[],
+  empty: string[],
+  part: number,
+  parts: number,
+): Promise<number> {
+  if (part === 1) {
+    for (const [command, check] of browserPlan.checks) {
+      for (const { file, engine, reason } of check.omitted) console.log(`NONE\t${file}\t${engine}\t${reason}\t${command}`);
+    }
+  }
+  for (const command of empty) record({ command, exitCode: 0, seconds: 0, gate: "browser", planner: { head, unit: null } });
+  const started = performance.now();
+  let failedUnits = 0;
+  for (const unit of units) {
+    const result = await runUnit(unit.file, unit.engine, { grep: unit.grep, cwd: process.cwd(), env });
+    const exitCode = unitFailed(result.status) ? 1 : 0;
+    failedUnits += exitCode;
+    console.log(`UNIT\t${unit.file}\t${unit.engine}\t${result.status}\t${result.seconds.toFixed(1)}\t${result.message}`);
+    for (const command of unit.commands) {
+      record({ command, exitCode, seconds: Math.round(result.seconds), gate: "browser", planner: { head, unit: unit.spec } });
+    }
+  }
+  const seconds = Math.round((performance.now() - started) / 1000);
+  const expected = Math.round(units.reduce((total, unit) => total + unit.seconds, 0));
+  console.log(`LANE\t${part}/${parts}\t${units.length} units\t${seconds}s\texpected ${expected}s\t${failedUnits} failed`);
+  return failedUnits ? 1 : 0;
+}
+
+function runCommands(
+  jobs: readonly GuardJob[],
+  base: string,
+  env: Record<string, string | undefined>,
+  record: (result: RunRecord) => void,
+): number {
+  for (const job of jobs) {
+    const gate = gateOfJob(job);
+    const declaredEngines = gate === "browser" ? declaredEnginesOfCheck(job.check) : [];
+    const cleanupBaseline = job.check === "bottom-app-bar-toolbar:check"
+      ? preparePrototypeBaseline(base, process.cwd(), env)
+      : null;
+    try {
+      const t0 = Date.now();
+      const child = Bun.spawnSync(["sh", "-c", job.command], {
+        stdout: "pipe",
+        stderr: "pipe",
+        env,
+      });
+      const seconds = Math.round((Date.now() - t0) / 1000);
+      const result: RunRecord = {
+        command: job.command,
+        exitCode: child.exitCode ?? 1,
+        seconds,
+        gate,
+        ...(declaredEngines.length > 0 ? { declaredEngines } : {}),
+      };
+      record(result);
+      const status = child.exitCode === 0 ? "pass" : `FAIL(rc=${child.exitCode})`;
+      console.log(`ROW|${gate}|${job.command}|${status}|${seconds}`);
+      if (child.exitCode !== 0) {
+        const err = `${child.stdout.toString()}\n${child.stderr.toString()}`.trim();
+        if (err) console.error(err.split("\n").slice(-30).join("\n"));
+        return child.exitCode ?? 1;
+      }
+    } finally {
+      cleanupBaseline?.();
+    }
+  }
+  return 0;
+}
+
+async function runSubcommand(argv: readonly string[]): Promise<number> {
+  const { flags } = parseFlags(argv);
+  const planPath = flags.get("plan")?.[0];
+  const outPath = flags.get("out")?.[0];
+  if (!planPath || !outPath) {
+    console.error("Usage: bun scripts/gate-log.ts run --plan <guard.json> --out <results.jsonl> [--only static|tests|package|browser|non-browser] [--chunk <i/n>] [--browser-runner commands|planner] [--config <merge-gate.json>]");
+    return 2;
+  }
+  const plan = JSON.parse(readFileSync(planPath, "utf8")) as GuardPlan;
+  const scope = RUN_SCOPES.find((name) => name === (flags.get("only")?.[0] ?? "all"));
+  if (!scope) throw new Error(`Unknown run scope: ${flags.get("only")?.[0]}`);
+  const chunk = flags.get("chunk")?.[0] ?? "1/1";
+  const match = /^(\d+)[/](\d+)$/.exec(chunk);
+  const part = Number(match?.[1]);
+  const parts = Number(match?.[2]);
+  if (!Number.isSafeInteger(part) || !Number.isSafeInteger(parts) || part < 1 || part > parts) {
+    throw new Error(`Invalid run chunk ${chunk}; expected i/n (1-indexed)`);
+  }
+
+  const actual = Bun.spawnSync(["git", "rev-parse", "HEAD"], { stdout: "pipe", stderr: "pipe" });
+  if (actual.exitCode !== 0 || actual.stdout.toString().trim() !== plan.head) {
+    throw new Error(`Gate run needs a checkout at ${plan.head}`);
+  }
+  const comparison: GuardComparisonRef = { base: plan.base, branch: flags.get("branch")?.[0] ?? "next", head: plan.head };
+  const fullGroups = flags.has("full-groups") || flags.get("release")?.[0] === "minor";
+  const jobs = fullGroups ? withFullGroups(plan.jobs, comparison) : plan.jobs;
+  const wanted = browserRunner(flags);
+  const browserPlan = wanted === "planner" && (scope === "all" || scope === "browser") && existsSync("browser-checks/timings.ts")
+    ? browserPlanAtHead(jobs, plan.head)
+    : undefined;
+  const packing: LanePacking | undefined = parts > 1 ? "seconds" : undefined;
+  const timings = packing ? gateLaneTimingsAtHead(plan.head) : undefined;
+  const scheduled = scheduleLane(jobs, scope, part, parts, browserPlan, timings);
+  const start: RunStart = {
+    type: "start", head: plan.head, base: plan.base, digest: planDigest(plan),
+    mode: browserPlan ? "planner" : "commands", scope, part, parts, packing, items: scheduled.items,
+  };
+  writeFileSync(outPath, `${JSON.stringify(start)}\n`, { flag: "wx" });
+  let count = 0;
+  const record = (result: RunRecord): void => {
+    appendFileSync(outPath, `${JSON.stringify(result)}\n`);
+    count++;
+  };
+  const env = buildRunEnv(process.env, plan.head);
+  const commandExit = runCommands(scheduled.commands, plan.base, env, record);
+  const exitCode = commandExit || (browserPlan
+    ? await runBrowserLanes(browserPlan, plan.head, record, env, scheduled.units, scheduled.empty, part, parts)
+    : 0);
+  appendFileSync(outPath, `${JSON.stringify({ type: "end", count })}\n`);
+  return exitCode;
+}
+
+function renderSubcommand(argv: readonly string[]): number {
+  const { flags } = parseFlags(argv);
+  const planPath = flags.get("plan")?.[0];
+  const runPaths = flags.get("runs") ?? [];
+  const lane = flags.get("lane")?.[0] as "fast" | "core" | undefined;
+  const size = flags.get("size")?.[0];
+  const agent = flags.get("agent")?.[0];
+  const fullCi = flags.get("full-ci")?.[0];
+  const outPath = flags.get("out")?.[0];
+  const extraPaths = flags.get("extra-runs") ?? [];
+  const extraPlanPath = flags.get("extra-plan")?.[0];
+  const fullGroups = flags.has("full-groups") || flags.get("release")?.[0] === "minor";
+  const branch = flags.get("branch")?.[0] ?? "next";
+  const repo = flags.get("repo")?.[0] ?? "floor/material";
+
+  if (!planPath || !lane || !size || !agent || (runPaths.length === 0 && !fullCi)) {
+    console.error("Usage: bun scripts/gate-log.ts render --plan <guard.json> --runs <a.jsonl> [--runs <b.jsonl> ...] --lane <fast|core> --size <text> --agent '<Model · role>' [--full-ci <id>] [--full-groups] [--extra-plan <extra.json> --extra-runs <c.jsonl>] [--out <log.md>]");
+    return 2;
+  }
+
+  const plan = JSON.parse(readFileSync(planPath, "utf8")) as GuardPlan;
+  const comparison: GuardComparisonRef = { base: plan.base, branch, head: plan.head };
+  const jobs = fullGroups ? withFullGroups(plan.jobs, comparison) : plan.jobs;
+  let browserPlan: BrowserGatePlan | undefined;
+  let timings: GateLaneTimings | undefined;
+  const timingsFor = (header: RunStart) => header.packing ? (timings ??= gateLaneTimingsAtHead(plan.head)) : undefined;
+  const records = readRunEvidence(runPaths, plan, (header) => {
+    if (header.mode === "planner") {
+      if (header.scope !== "all" && header.scope !== "browser") throw new Error("planner evidence must include browser work");
+      browserPlan ??= browserPlanAtHead(jobs, plan.head);
+    }
+    return scheduleLane(jobs, header.scope, header.part, header.parts, header.mode === "planner" ? browserPlan : undefined, timingsFor(header)).items;
+  }, parseRunRecords);
+  let extraRecords: RunRecord[] = [];
+  if (extraPaths.length || extraPlanPath) {
+    if (!extraPlanPath || !extraPaths.length) throw new Error("--extra-runs and --extra-plan must be supplied together");
+    const extraPlan = JSON.parse(readFileSync(extraPlanPath, "utf8")) as GuardPlan;
+    if (extraPlan.head !== plan.head || extraPlan.base !== plan.base) throw new Error(`${extraPlanPath}: extra plan head or base differs`);
+    const planned = new Set(jobs.map((job) => job.command));
+    if (extraPlan.jobs.some((job) => planned.has(job.command))) throw new Error(`${extraPlanPath}: extra plan overlaps the guard plan`);
+    extraRecords = readRunEvidence(extraPaths, extraPlan, (header) => {
+      if (header.mode !== "commands") throw new Error("extra evidence must use commands mode");
+      return scheduleLane(extraPlan.jobs, header.scope, header.part, header.parts, undefined, timingsFor(header)).items;
+    }, parseRunRecords);
+    const recorded = new Set(extraRecords.map((record) => record.command));
+    const missing = extraPlan.jobs.find((job) => !recorded.has(job.command));
+    if (missing) throw new Error(`${extraPlanPath}: missing extra evidence for ${missing.command}`);
+  }
+  const signature = agent.startsWith("**Agent:**") ? agent : `**Agent:** ${agent}`;
+  const markdown = renderGateLog({
+    base: plan.base,
+    head: plan.head,
+    lane,
+    jobs,
+    records,
+    extraRecords,
+    size,
+    signature,
+    fullCi,
+    fullCiCheck: fullCi ? (id, head) => verifyFullCiRun(id, head, repo) : undefined,
+    browserPlan,
+  });
+
+  const enginesByUnit = new Map(browserPlan?.units.map((unit) => [unit.spec, unit.engine]));
+  const failedEngines = new Set<string>();
+  for (const { command, exitCode, planner } of records) {
+    const engine = planner?.unit && enginesByUnit.get(planner.unit);
+    if (engine && exitCode !== 0) failedEngines.add(`${command} failed in ${engine}`);
+  }
+  for (const failure of failedEngines) console.error(failure);
+
+  if (outPath) writeFileSync(outPath, markdown);
+  else process.stdout.write(markdown);
+  return 0;
+}
+
+function verifySubcommand(argv: readonly string[]): number {
+  const { positional, flags } = parseFlags(argv);
+  const logPath = positional[0];
+  if (!logPath) {
+    console.error("Usage: bun scripts/gate-log.ts verify <log.md | -> [--plan <guard.json>] [--base <sha>] [--branch <next|main>] [--full-groups | --release minor] [--rules <rules.json>] [--repo <owner/name>]");
+    return 2;
+  }
+  const body = logPath === "-" ? readFileSync(0, "utf8") : readFileSync(logPath, "utf8");
+  const rulesPath = flags.get("rules")?.[0];
+  const rules = rulesPath && existsSync(rulesPath)
+    ? (JSON.parse(readFileSync(rulesPath, "utf8")) as MergeEvidenceRules)
+    : loadDefaultRules();
+
+  const preliminary = parseGateLog(body, rules);
+  const planPath = flags.get("plan")?.[0];
+  const baseOverride = flags.get("base")?.[0];
+  const branch = flags.get("branch")?.[0] ?? (baseOverride ? "main" : "next");
+  const repo = flags.get("repo")?.[0] ?? "floor/material";
+  let plan: GuardPlan;
+  if (planPath) {
+    plan = JSON.parse(readFileSync(planPath, "utf8")) as GuardPlan;
+  } else {
+    const base = baseOverride ?? preliminary.next;
+    if (!base || !preliminary.head) {
+      console.error("Cannot verify coverage: gate log is missing valid Head or Next SHA.");
+      for (const gap of preliminary.gaps) console.error(`  - ${gap}`);
+      return 1;
+    }
+    const selectorRef = flags.get("selector-ref")?.[0] ?? base;
+    plan = loadGuardPlanFromBase(base, preliminary.head, undefined, selectorRef);
+  }
+
+  const fullGroups = flags.has("full-groups") || flags.get("release")?.[0] === "minor";
+  const comparison: GuardComparisonRef = { base: plan.base, branch, head: plan.head };
+  if (plan.head !== preliminary.head || plan.base !== (baseOverride ?? preliminary.next)) {
+    throw new Error("Gate log head or base does not match the plan");
+  }
+  const needsBrowserPlan = preliminary.rows.some((row) => row.result.startsWith(NO_PLAYWRIGHT_UNITS));
+  const browserPlan = needsBrowserPlan
+    ? browserPlanAtHead(fullGroups ? withFullGroups(plan.jobs, comparison) : plan.jobs, plan.head)
+    : undefined;
+  const result = verifyGateLogCoverage(body, plan.jobs, rules, {
+    requireFullGroups: fullGroups,
+    comparison,
+    fullCiCheck: (id, head) => verifyFullCiRun(id, head, repo),
+    browserPlan,
+  });
+  const expectedCount = fullGroups ? withFullGroups(plan.jobs, comparison).length : plan.jobs.length;
+  if (result.ok) {
+    console.log(`gate-log verify: pass (${expectedCount} ${fullGroups ? "full-GROUPS + guard-checks" : "guard-checks"} picks covered at ${plan.head.slice(0, 9)} over ${plan.base.slice(0, 9)})`);
+    return 0;
+  }
+  console.error(`gate-log verify: FAIL (${result.gaps.length} gap(s), ${result.missing.length} missing pick(s))`);
+  for (const gap of result.gaps) console.error(`  - ${gap}`);
+  return 1;
+}
+
+if (import.meta.main) {
+  const [subcommand, ...rest] = process.argv.slice(2);
+  let code: number;
+  if (subcommand === "run") code = await runSubcommand(rest);
+  else if (subcommand === "render") code = renderSubcommand(rest);
+  else if (subcommand === "verify") code = verifySubcommand(rest);
+  else {
+    console.error("Usage: bun scripts/gate-log.ts <run|render|verify> ...");
+    code = 2;
+  }
+  process.exit(code);
+}

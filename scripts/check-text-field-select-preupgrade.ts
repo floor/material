@@ -414,13 +414,13 @@ const runEngine = async (engine: "chromium" | "webkit" | "firefox", edgeOnly = f
 
     // Transform-only float motion (no label layout reflow, no live outline notch
     // overshoot) and settled LTR outlined box parity (16px height, M3 Body Small).
-    // Expressive outlined floats the label inside 8px from the top; the
-    // baseline outlined select keeps it centred on the top edge (-8px).
+    // Expressive outlined floats the label inside 8px from the top for both the
+    // text field and the select, which uses the same variant rendering.
     for (const item of edgeOnly || only.length > 0 ? [] : [
       { name: "float motion text-field filled", markup: `<m-text-field label="Billing reference (optional)"></m-text-field>`, outlined: false, expectedHeight: 16, expectedTop: 0 },
       { name: "float motion text-field outlined", markup: `<m-text-field variant="outlined" label="Billing reference (optional)"></m-text-field>`, outlined: true, expectedHeight: 16, expectedTop: 8 },
       { name: "float motion select filled", markup: `<m-select label="Billing reference (optional)"><m-select-option value="a">Alpha</m-select-option></m-select>`, outlined: false, expectedHeight: 16, expectedTop: 0 },
-      { name: "float motion select outlined", markup: `<m-select variant="outlined" label="Billing reference (optional)"><m-select-option value="a">Alpha</m-select-option></m-select>`, outlined: true, expectedHeight: 16, expectedTop: -8 },
+      { name: "float motion select outlined", markup: `<m-select variant="outlined" label="Billing reference (optional)"><m-select-option value="a">Alpha</m-select-option></m-select>`, outlined: true, expectedHeight: 16, expectedTop: 8 },
     ] as const) {
       const page = context ? await context.newPage() : await browser!.newPage({ viewport: { width: 800, height: 720 } });
       try {

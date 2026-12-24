@@ -656,7 +656,7 @@ describe("CI (.github/workflows/ci.yml)", () => {
     // Frozen at the migration. Never append new checks here. This catches a
     // simultaneous deletion from package.json and GROUPS during the switch.
     const original = await Bun.file("test/fixtures/ci-browser-baseline.txt").text();
-    const current = new Set(browserCommands);
+    const current = new Set([...browserCommands, ...Object.keys(COVERED_ALIASES).filter(name => name in scripts)]);
     expect(original.trim().split(/\s+/).filter(name => !current.has(name))).toEqual([]);
   });
 
@@ -683,8 +683,9 @@ describe("CI (.github/workflows/ci.yml)", () => {
   });
 
   test("runs the keyboard-focus browser check inside core:check", () => {
-    expect(scripts["keyboard-focus:check"]).toBe("bun run scripts/check-keyboard-focus.ts");
-    expect(scripts["core:check"]).toContain("bun run scripts/check-keyboard-focus.ts");
+    const keyboardFocus = "bunx --bun playwright test browser-checks/keyboard-focus.pw.ts";
+    expect(scripts["keyboard-focus:check"]).toBe(keyboardFocus);
+    expect(scripts["core:check"]).toContain(keyboardFocus);
   });
 
   // Browser groups and comparators can skip on a docs-only or tooling-only diff.

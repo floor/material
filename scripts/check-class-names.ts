@@ -71,9 +71,9 @@ const defined = new Set(Array.from(css.matchAll(/\.(mtrl-[a-z0-9_-]+)/g), (m) =>
 // CSS block aliases that differ from their component directory name.
 const COMPONENTS = [...readdirSync("src/components")
   .filter((entry) => statSync(join("src/components", entry)).isDirectory()),
-  // Checkbox groups and tab panels are independent blocks. A single tab
+  // Checkbox groups, text field groups and tab panels are independent blocks. A single tab
   // belongs to tabs/, and Time Picker spells its block with a hyphen.
-  "checkbox-group", "time-picker", "tab", "tab-panel"]
+  "checkbox-group", "text-field-group", "time-picker", "tab", "tab-panel"]
   .sort((a, b) => b.length - a.length);
 
 const sources = [...walk("src/components", ".ts"), ...walk("src/core", ".ts")];

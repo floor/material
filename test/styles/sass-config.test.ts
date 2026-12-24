@@ -84,6 +84,8 @@ describe("public configure-once Sass", () => {
   // elements.
   // The text-field Expressive defaults and baseline variant in
   // elements/_text-field.scss move elements.
+  // The connected group host in elements/_text-field-group.scss (#1915) and the
+  // select variants in elements/_field.scss (#1973) move elements.
   for (const [entry, digest] of Object.entries(baseline.sources)) {
     test(`${entry}: adding the gateway is neutral`, () => {
       const original = compile(`@use "${entry}";`);

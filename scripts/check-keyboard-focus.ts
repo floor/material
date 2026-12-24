@@ -1232,14 +1232,14 @@ async function installBrowserHelpers(page: Page): Promise<void> {
         // tonalOutlinedTextFieldColors focusedIndicatorColor = OutlineVariant,
         // TextFieldDefaults.kt:1642). Focus shows through the label floating up
         // and the caret; accept the label's transform change for the expressive
-        // field only — never the baseline variant, the 3.16 opt-in, or Select,
-        // whose pinned baseline keeps its indicator or outlined focus line.
+        // field only — never the baseline variant or the 3.16 opt-in. Select
+        // follows TextField's variants too, so its default filled/outlined field
+        // is accepted; its baseline variant keeps the indicator and is excluded.
         if (item.key === "text-field-label" &&
             after.transform !== before.transform) {
           const tf = el.closest(".mtrl-text-field");
           const expressive = Boolean(tf) &&
             !tf!.classList.contains("mtrl-text-field--baseline") &&
-            !tf!.classList.contains("mtrl-select") &&
             !tf!.closest('[data-material-compat="3.16"]');
           if (expressive) {
             visible = true;

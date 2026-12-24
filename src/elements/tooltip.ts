@@ -127,7 +127,7 @@ const tooltipSpec = {
     };
     return createTooltip({ ...rest, showOnHover: !noShowOnHover, showOnFocus: !noShowOnFocus, layer: "top" });
   },
-  styles: ["tooltip"],
+  styles: ["button", "tooltip"],
   // The host renders nothing itself: the surface is in the top layer
   hostStyles: ":host{display:contents}",
   attributes: {

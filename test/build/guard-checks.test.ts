@@ -6,17 +6,19 @@
 // matrix:provenance and matrix:check, stylesheet checks, standalone check
 // scripts (package.json commands and workflow entries), and both real
 // regression diffs (#949 app-bar pre-upgrade and the menu SSR RTL fix).
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, test } from "bun:test";
-import { checksOfScript, componentFolders, componentImports, hostGroups, SMOKE } from "../../scripts/ci-checks";
+import { checkExercises, checksOfScript, componentFolders, componentImports, elementIndex, hostGroups, SMOKE } from "../../scripts/ci-checks";
 import { collectMatrixInputPaths, collectStyleImporters, coreSetChecks, diffCiChecks, diffPackageJson, formatGuardChecks, guardJobs, guardKind, guardPicks, matchingUnitTestTargets, selectGuardChecks, STANDALONE_CHECK_SCRIPTS } from "../../scripts/guard-checks";
 
 const root = process.cwd();
 const { scripts } = await Bun.file("package.json").json() as { scripts: Record<string, string> };
 const components = await componentFolders();
+const elements = await elementIndex(components);
 const imports = await componentImports(components);
+const exercises = await checkExercises(scripts, components, elements);
 const matrixInputs = await collectMatrixInputPaths(root);
 const styleImporters = collectStyleImporters(root, components);
 const testFiles = Bun.spawnSync(["git", "ls-files", "--", "test"], { stdout: "pipe", stderr: "pipe" })
@@ -79,8 +81,10 @@ describe("scripts/guard-checks.ts", () => {
       "ids:check",
       "public-names:check",
       "prefix:check",
+      "commit-messages:check",
       "changelog:check",
       "bun test test/build",
+      "bun run scripts/generate-adapters.ts --check",
     ]);
     expect(selected[0]!.reasons[0]).toContain("first");
   });
@@ -89,8 +93,18 @@ describe("scripts/guard-checks.ts", () => {
     const selected = byName(["AGENTS.md"]);
     expect(selected.get("test:types") ?? [], "test:types always").toContain("always");
     expect(selected.get("test:naming") ?? [], "test:naming always").toContain("always");
+    expect(selected.get("commit-messages:check") ?? [], "commit-messages:check always").toContain("always");
     expect(guardKind("bun run test:types")).toBe("static");
     expect(guardKind("bun run test:naming")).toBe("static");
+    const base = "a".repeat(40);
+    const head = "b".repeat(40);
+    const [pickRow] = guardPicks([{ check: "commit-messages:check", reasons: ["always"] }], { base, branch: "next", head });
+    expect(pickRow).toEqual({
+      command: `bun run commit-messages:check ${base}`,
+      kind: "static",
+      reason: "always",
+    });
+    expect(guardKind(pickRow!.command)).toBe("static");
   });
 
   test("#949 pre-upgrade stylesheet diff selects every *-server:check, *-adapters:check, and stylesheet checks", () => {
@@ -141,7 +155,7 @@ describe("scripts/guard-checks.ts", () => {
     expect(selected.has("matrix:check")).toBe(true);
     expect(selected.get("matrix:check")!.some((r) => r.includes("src/ssr/menu.ts"))).toBe(true);
     expect(selected.has("bun test test/styles")).toBe(false);
-    expect(selected.has("styles-package:check")).toBe(false);
+    expect(selected.has("styles-package:check")).toBe(true);
     expect(selected.has("combined-stylesheet-pins:check")).toBe(false);
   });
 
@@ -284,7 +298,45 @@ describe("scripts/guard-checks.ts", () => {
     expect(map.get(synthetic)).toContain(`package.json script ${synthetic} added`);
     expect(map.has("scaffold:check")).toBe(true);
     expect(map.has("carousel:check")).toBe(false);
-    expect(selected.length).toBeLessThan(30);
+    expect(selected.filter((e) => guardKind(e.check) === "browser").length).toBeLessThan(21);
+  });
+
+  test("package.json non-check script addition does not become a pick while :check and known checks do", () => {
+    const basePkg = { name: "material", version: "3.22.0", scripts: { ...scripts } };
+    const headScripts = {
+      ...scripts,
+      "release:fixture-only": "bun run scripts/release/backport.ts",
+      "foo:check": "bun run scripts/check-foo.ts",
+      "check:foo": "bun run scripts/check-foo.ts",
+      "elements:check:a": `${scripts["elements:check:a"]} --strict`,
+      "check:dist-tags": `${scripts["check:dist-tags"]} --strict`,
+      "matrix:determinism": `${scripts["matrix:determinism"]} --strict`,
+    };
+    const headPkg = { ...basePkg, scripts: headScripts };
+    const pkgDiff = diffPackageJson(basePkg, headPkg);
+    expect(pkgDiff).toEqual({
+      scriptsOnly: true,
+      added: ["check:foo", "foo:check", "release:fixture-only"],
+      changed: ["check:dist-tags", "elements:check:a", "matrix:determinism"],
+      removed: [],
+    });
+    const selected = selectGuardChecks({
+      files: ["package.json", "test/build/release-automation.test.ts"],
+      components,
+      scripts: headScripts,
+      imports,
+      matrixInputs,
+      testFiles: [...testFiles, "test/build/release-automation.test.ts"],
+      packageJsonDiff: pkgDiff,
+    });
+    const map = new Map(selected.map((e) => [e.check, e.reasons]));
+    expect(map.has("release:fixture-only")).toBe(false);
+    expect(map.get("foo:check")).toContain("package.json script foo:check added");
+    expect(map.get("check:foo")).toContain("package.json script check:foo added");
+    expect(map.get("elements:check:a")).toContain("package.json script elements:check:a changed");
+    expect(map.get("check:dist-tags")).toContain("package.json script check:dist-tags changed");
+    expect(map.get("matrix:determinism")).toContain("package.json script matrix:determinism changed");
+    expect(map.has("bun test test/build/release-automation.test.ts")).toBe(true);
   });
 
   test("package.json scripts-only change selects the changed script instead of the whole matrix", () => {
@@ -310,7 +362,7 @@ describe("scripts/guard-checks.ts", () => {
     expect(map.get("slider:check")).toContain("package.json script slider:check changed");
     expect(map.has("carousel:check")).toBe(false);
     expect(map.has("matrix:provenance")).toBe(false);
-    expect(selected.length).toBe(13);
+    expect(selected.length).toBe(15);
   });
 
   test("package.json dependency change still selects the whole matrix", () => {
@@ -373,8 +425,9 @@ describe("scripts/guard-checks.ts", () => {
     const map = new Map(selected.map((e) => [e.check, e.reasons]));
     expect(map.get(synthetic)).toContain(`scripts/ci-checks ${synthetic} added/changed`);
     expect(map.has("bun test test/build")).toBe(true);
+    expect(map.has("bun test test/scripts")).toBe(true);
     expect(map.has("carousel:check")).toBe(false);
-    expect(selected.length).toBe(13);
+    expect(selected.length).toBe(16);
   });
 
   test("removing one component from a check in its manifest selects that check", async () => {
@@ -521,8 +574,10 @@ describe("scripts/guard-checks.ts", () => {
       "ids:check",
       "public-names:check",
       "prefix:check",
+      "commit-messages:check",
       "changelog:check",
       "bun test test/build",
+      "bun run scripts/generate-adapters.ts --check",
       "heap-budgets:check",
     ]);
     expect(byName(["scripts/check-heap-budgets.ts"]).get("heap-budgets:check")).toEqual([expect.stringMatching(/^ci-checks \(the fast tier: 1 of \d+ checks\)$/)]);
@@ -541,8 +596,10 @@ describe("scripts/guard-checks.ts", () => {
       "ids:check",
       "public-names:check",
       "prefix:check",
+      "commit-messages:check",
       "changelog:check",
       "bun test test/build",
+      "bun run scripts/generate-adapters.ts --check",
     ]);
     expect(byName(["scripts/check-review-current.ts"]).get("bun test test/build")).toEqual(["always", "scripts/check-review-current.ts"]);
   });
@@ -567,7 +624,6 @@ describe("scripts/guard-checks.ts", () => {
     expect(names).toContain("styles-package:check");
     expect(names).toContain("combined-stylesheet-pins:check");
     expect(names).toContain("text-field-expressive:check");
-    expect(names).toContain("select:check");
     expect(selected.get("text-field-expressive:check")?.some((r) => r.startsWith("shared style importer"))).toBe(true);
     expect(names).not.toContain("carousel:check");
   });
@@ -622,6 +678,9 @@ describe("scripts/guard-checks.ts", () => {
     expect(matchingUnitTestTargets(["src/components/text-field/group.ts"], ["test/components/text-field/helper.ts"])).toEqual([]);
     expect(matchingUnitTestTargets(["src/components/top-app-bar/x.ts"], ["test/components/app-bars/top-app-bar.test.ts"])).toEqual(["test/components/app-bars"]);
     expect(matchingUnitTestTargets(["test/components/drawer.test.ts"], ["test/components/drawer.test.ts"])).toEqual(["test/components/drawer.test.ts"]);
+    // A changed test file is listed even when its directory is already a target:
+    // merge-evidence's expectedCoverageJobs requires every changed test/*.test.ts as its own row (#2054).
+    expect(matchingUnitTestTargets(["src/core/compose/features/ripple.ts", "test/core/ripple-mount.test.ts"], ["test/core/ripple-mount.test.ts", "test/core/other.test.ts"])).toEqual(["test/core", "test/core/ripple-mount.test.ts"]);
     expect(guardKind("bun run size:check")).toBe("package");
   });
 
@@ -648,8 +707,24 @@ describe("scripts/guard-checks.ts", () => {
       expect(styleDiff).toContain("forced-colors-edges:check");
     }
 
-    // Explicit edit to the slow check's own script still runs it.
-    expect(namesOf(["scripts/check-forced-colors-edges.ts"])).toContain("forced-colors-edges:check");
+    // Explicit edit to the slow check's own spec still runs it.
+    expect(namesOf(["browser-checks/forced-colors-edges.pw.ts"])).toContain("forced-colors-edges:check");
+  });
+
+  test("select and text-field changes pick the select drift check", () => {
+    for (const files of [
+      ["src/components/select/select.ts"],
+      ["src/components/select/features.ts"],
+      ["src/components/text-field/text-field.ts"],
+      ["src/styles/components/_select.scss"],
+      ["src/styles/components/_text-field.scss"],
+      ["src/styles/abstract/_text-field-baseline.scss"],
+    ]) {
+      expect(namesOf(files), files.join(", ")).toContain("scripts/check-drift-1040.ts");
+    }
+    expect(namesOf(["scripts/check-drift-1040.ts"])).toContain("scripts/check-drift-1040.ts");
+    expect(namesOf(["src/components/button/button.ts"])).not.toContain("scripts/check-drift-1040.ts");
+    expect(guardKind("bun run scripts/check-drift-1040.ts")).toBe("browser");
   });
 
   test("scripts/changelog-fragments.ts maps to its unit test without browser checks (#1945)", () => {
@@ -665,18 +740,20 @@ describe("scripts/guard-checks.ts", () => {
       "ids:check",
       "public-names:check",
       "prefix:check",
+      "commit-messages:check",
       "changelog:check",
       "bun test test/build",
+      "bun run scripts/generate-adapters.ts --check",
       "bun test test/scripts/changelog-fragments.test.ts",
     ]);
   });
 
-  test("a check script outside the browser matrix is mapped or named, so a new one cannot widen in silence", () => {
-    const checkScript = /^scripts\/check-[\w.-]+\.ts$/;
+  test("a check file outside the browser matrix is mapped or named, so a new one cannot widen in silence", () => {
+    const checkFile = /^(?:scripts\/check-[\w.-]+\.ts|browser-checks\/[\w./-]+\.pw\.ts)$/;
     const outside = new Set<string>();
     for (const command of Object.values(scripts)) {
       for (const token of command.split(/\s+/)) {
-        if (!checkScript.test(token)) continue;
+        if (!checkFile.test(token)) continue;
         if (checksOfScript(token, scripts).length > 0) continue;
         outside.add(token);
       }
@@ -684,6 +761,7 @@ describe("scripts/guard-checks.ts", () => {
     const mapped = Object.keys(STANDALONE_CHECK_SCRIPTS).sort();
     expect(mapped).toEqual([
       "scripts/changelog-fragments.ts",
+      "scripts/check-drift-1040.ts",
       "scripts/check-menu-dense-padding.ts",
       "scripts/check-prefix.ts",
       "scripts/check-release-sync.ts",
@@ -696,6 +774,8 @@ describe("scripts/guard-checks.ts", () => {
     for (const file of mapped) expect(namesOf([file])).not.toContain("elements:check:a");
     const stillWide = [...outside].filter((file) => !(file in STANDALONE_CHECK_SCRIPTS)).sort();
     expect(stillWide).toEqual([
+      "browser-checks/ssr-parity.pw.ts",
+      "browser-checks/ssr-security.pw.ts",
       "scripts/check-adapter-size.ts",
       "scripts/check-catalogue-identity.ts",
       "scripts/check-class-names.ts",
@@ -716,8 +796,6 @@ describe("scripts/guard-checks.ts", () => {
       "scripts/check-readme.ts",
       "scripts/check-ssr-comments.ts",
       "scripts/check-ssr-consumer.ts",
-      "scripts/check-ssr-parity.ts",
-      "scripts/check-ssr-security.ts",
       "scripts/check-ssr-worker.ts",
       "scripts/check-styles-package.ts",
       "scripts/check-syntax-floor.ts",
@@ -820,7 +898,10 @@ describe("scripts/guard-checks.ts", () => {
   test("fixed-engine checks run only in their declared engine when selected", () => {
     const fixed = [
       { check: "carousel-layout-padding-chromium:check", engine: "chromium" },
-      { check: "carousel-layout-padding-webkit:check", engine: "webkit" },
+      { check: "carousel-layout-padding-webkit-ltr:check", engine: "webkit" },
+      { check: "carousel-layout-padding-webkit-rtl:check", engine: "webkit" },
+      { check: "carousel-behaviour-keys-firefox:check", engine: "firefox" },
+      { check: "carousel-behaviour-keys-webkit:check", engine: "webkit" },
       { check: "carousel-fluid-sweep-firefox:check", engine: "firefox" },
       { check: "carousel-fluid-sweep-webkit:check", engine: "webkit" },
       { check: "scaffold-webkit-zoom:check", engine: "webkit" },
@@ -845,8 +926,8 @@ describe("scripts/guard-checks.ts", () => {
 
   const explicitBrowserChecks = [
     {
-      name: "shared check script",
-      files: ["scripts/check-carousel-fluid-sweep.ts"],
+      name: "shared check spec",
+      files: ["browser-checks/carousel-fluid-sweep.pw.ts"],
       expected: [
         { check: "carousel-fluid-sweep-firefox:check", engine: "firefox" },
         { check: "carousel-fluid-sweep-webkit:check", engine: "webkit" },
@@ -1018,4 +1099,458 @@ describe("scripts/guard-checks.ts", () => {
       rmSync(repo, { recursive: true, force: true });
     }
   }, 30000);
+
+  test("picks every release-independent step of ci.yml's package job for #1949, src/, scripts/build*, and styles", () => {
+    // Parse ci.yml's package job directly so new package-job steps cannot silently drift.
+    const ciYml = readFileSync(join(root, ".github/workflows/ci.yml"), "utf8");
+    const packageBlock = ciYml.split(/^  package:\n/m)[1]?.split(/^  [a-z0-9_-]+:\n/m)[0] ?? "";
+    expect(packageBlock.length).toBeGreaterThan(0);
+    const excluded = new Set(["size:report", "combined-stylesheet-pins:check", "matrix:provenance"]);
+    const ciPackageChecks = [...packageBlock.matchAll(/^\s+run:\s+bun run ([a-z0-9:_-]+)\s*$/gm)]
+      .map((m) => m[1]!)
+      .filter((name) => !excluded.has(name));
+    expect(ciPackageChecks).toContain("classes:check");
+    expect(ciPackageChecks).toContain("dist-modules:check");
+    expect(ciPackageChecks).toContain("ssr-comments:check");
+    expect(ciPackageChecks).toContain("ssr-consumer:check");
+    expect(ciPackageChecks).toContain("notice:check");
+    expect(ciPackageChecks).toContain("docs-imports:check");
+    expect(ciPackageChecks).toContain("declaration-docs:check");
+    expect(ciPackageChecks).toContain("declaration-exports:check");
+    expect(ciPackageChecks).toContain("adapters:size");
+
+    // Red first with #1949's own diff (9fe6802d7^1..9fe6802d7 when in history).
+    const pr1949Diff = Bun.spawnSync(
+      ["git", "-C", root, "diff", "--name-only", "9fe6802d7^1", "9fe6802d7"],
+      { stdout: "pipe", stderr: "pipe" },
+    );
+    const pr1949Files = pr1949Diff.exitCode === 0
+      ? pr1949Diff.stdout.toString().split("\n").map((s) => s.trim()).filter(Boolean)
+      : ["src/components/text-field/group.ts", "src/elements/text-field-group.ts", "src/styles/components/_text-field.scss"];
+    expect(pr1949Files.length).toBeGreaterThan(0);
+
+    for (const [label, changedFiles] of [
+      ["#1949 diff", pr1949Files],
+      ["src/ change", ["src/components/button/button.ts"]],
+      ["scripts/build* change", ["scripts/build-styles.ts"]],
+      ["stylesheet change", ["src/styles/components/_button.scss"]],
+      ["README.md change", ["README.md"]],
+      ["docs/ change", ["docs/guide.md"]],
+      ["NOTICE change", ["NOTICE"]],
+      ["package.json change", ["package.json"]],
+      ["bun.lock change", ["bun.lock"]],
+      ["package check script change", ["scripts/check-class-names.ts"]],
+    ] as const) {
+      const selected = selectGuardChecks({ files: changedFiles, components, scripts, imports, matrixInputs, styleImporters });
+      const names = new Set(selected.map((c) => c.check));
+      for (const check of ciPackageChecks) {
+        expect(names.has(check), `${label} missing package job step: ${check}`).toBe(true);
+        expect(guardKind(check), `${check} must be classified as package`).toBe("package");
+      }
+    }
+
+    // An unrelated repo doc (AGENTS.md) does not pull the package job steps.
+    const unrelatedDoc = new Set(namesOf(["AGENTS.md"]));
+    expect(unrelatedDoc.has("classes:check")).toBe(false);
+    expect(unrelatedDoc.has("adapters:size")).toBe(false);
+  });
+
+  test("when a shared file widens selection to full, changed component files still add their own checks", () => {
+    const selectManifest = JSON.parse(
+      readFileSync(join(root, "scripts/ci-checks/select.json"), "utf8"),
+    ) as { checks: string[] };
+    expect(selectManifest.checks.length).toBeGreaterThan(0);
+
+    const sharedOnly = selectGuardChecks({
+      files: ["package.json"],
+      components,
+      scripts,
+      imports,
+      matrixInputs,
+      styleImporters,
+    });
+    const componentOnly = selectGuardChecks({
+      files: ["src/components/select/features.ts"],
+      components,
+      scripts,
+      imports,
+      matrixInputs,
+      styleImporters,
+    });
+    const combined = selectGuardChecks({
+      files: ["src/components/select/features.ts", "package.json"],
+      components,
+      scripts,
+      imports,
+      matrixInputs,
+      styleImporters,
+    });
+
+    const combinedByCheck = new Map(combined.map((entry) => [entry.check, entry]));
+    for (const check of selectManifest.checks) {
+      expect(combinedByCheck.has(check), `select + package.json missing ${check}`).toBe(true);
+    }
+    // Select's own checks not in the core set carry the expected reason.
+    const sharedNames = new Set(sharedOnly.map((entry) => entry.check));
+    for (const check of ["select:check", "select-popup:check", "select-pressed-state:check"]) {
+      expect(sharedNames.has(check)).toBe(false);
+      expect(combinedByCheck.get(check)?.reasons).toContain("changed component beside a shared file");
+    }
+
+    // Shared file alone stays unchanged (no select-only checks pulled in).
+    expect(sharedNames.has("select:check")).toBe(false);
+    expect(sharedNames.has("select-popup:check")).toBe(false);
+    expect(sharedOnly.every((entry) => !entry.reasons.includes("changed component beside a shared file"))).toBe(true);
+
+    // Component alone stays unchanged (no core-set widening, no beside-shared reason).
+    const compNames = new Set(componentOnly.map((entry) => entry.check));
+    for (const check of selectManifest.checks) expect(compNames.has(check)).toBe(true);
+    expect(componentOnly.every((entry) => !entry.reasons.includes("changed component beside a shared file"))).toBe(true);
+
+    // Component stylesheet beside a shared file also pulls that component's checks.
+    const styleBesideShared = selectGuardChecks({
+      files: ["src/styles/components/_tooltip.scss", "package.json"],
+      components,
+      scripts,
+      imports,
+      matrixInputs,
+      styleImporters,
+    });
+    const styleByCheck = new Map(styleBesideShared.map((entry) => [entry.check, entry]));
+    expect(styleByCheck.has("tooltip:check")).toBe(true);
+    expect(styleByCheck.get("tooltip:check")?.reasons).toContain("changed component beside a shared file");
+  });
+
+  test("bottom-app-bar-toolbar:check gets PROTOTYPE_BASE_SHA from the comparison base", () => {
+    const comparison = { base: "a".repeat(40), branch: "next", head: "b".repeat(40) };
+    const checks = [{ check: "bottom-app-bar-toolbar:check", reasons: ["changed component (bottom-app-bar)"] }];
+    expect(guardPicks(checks, comparison)).toEqual([
+      {
+        command: `PROTOTYPE_BASE_SHA=${comparison.base} bun run bottom-app-bar-toolbar:check`,
+        kind: "browser",
+        reason: "changed component (bottom-app-bar)",
+      },
+    ]);
+    expect(formatGuardChecks(checks, comparison)).toBe(
+      `PROTOTYPE_BASE_SHA=${comparison.base} bun run bottom-app-bar-toolbar:check  # changed component (bottom-app-bar)`,
+    );
+  });
+
+  test("a diff adding a script to STANDALONE_CHECK_SCRIPTS still gets the core set from the base selector", () => {
+    const repo = mkdtempSync(join(tmpdir(), "guard-checks-base-union."));
+    const gitEnv = {
+      ...process.env,
+      GIT_AUTHOR_NAME: "Test",
+      GIT_AUTHOR_EMAIL: "test@example.invalid",
+      GIT_COMMITTER_NAME: "Test",
+      GIT_COMMITTER_EMAIL: "test@example.invalid",
+    };
+    const runGit = (cwd: string, ...args: string[]) => {
+      const res = Bun.spawnSync(["git", ...args], { cwd, env: gitEnv, stdout: "pipe", stderr: "pipe" });
+      expect(res.exitCode, `git ${args.join(" ")}: ${res.stderr.toString()}`).toBe(0);
+      return res.stdout.toString().trim();
+    };
+    try {
+      rmSync(repo, { recursive: true, force: true });
+      runGit(root, "clone", "--shared", "--quiet", root, repo);
+      const repoNodeModules = join(root, "node_modules");
+      const wtNodeModules = join(repo, "node_modules");
+      if (existsSync(repoNodeModules) && !existsSync(wtNodeModules)) {
+        symlinkSync(repoNodeModules, wtNodeModules, "dir");
+      }
+      const liveGuardChecks = readFileSync(join(root, "scripts/guard-checks.ts"), "utf8");
+      const gcPath = join(repo, "scripts/guard-checks.ts");
+      writeFileSync(gcPath, liveGuardChecks);
+      runGit(repo, "add", "scripts/guard-checks.ts");
+      const diffCheck = Bun.spawnSync(["git", "-C", repo, "diff", "--cached", "--quiet"]);
+      if (diffCheck.exitCode !== 0) runGit(repo, "commit", "-q", "-m", "test: sync live guard-checks");
+      const baseSha = runGit(repo, "rev-parse", "HEAD");
+
+      // Candidate adds a brand-new script and registers it in STANDALONE_CHECK_SCRIPTS
+      // so the candidate's own selector would skip the core set.
+      const marker = '  "scripts/check-prefix.ts": ["prefix:check"],\n';
+      expect(liveGuardChecks).toContain(marker);
+      writeFileSync(join(repo, "scripts/check-zz-standalone-demo.ts"), "export const ok = true;\n");
+      writeFileSync(
+        gcPath,
+        liveGuardChecks.replace(marker, `${marker}  "scripts/check-zz-standalone-demo.ts": ["lint"],\n`),
+      );
+      runGit(repo, "add", "scripts/check-zz-standalone-demo.ts", "scripts/guard-checks.ts");
+      runGit(repo, "commit", "-q", "-m", "test: register standalone demo script");
+      const headSha = runGit(repo, "rev-parse", "HEAD");
+
+      const child = Bun.spawnSync(
+        ["bun", "run", join(repo, "scripts/guard-checks.ts"), baseSha, headSha, "--json"],
+        { cwd: repo, stdout: "pipe", stderr: "pipe" },
+      );
+      expect(child.exitCode, child.stderr.toString()).toBe(0);
+      const parsed = JSON.parse(child.stdout.toString().trim()) as {
+        picks: { command: string; kind: string; reason: string }[];
+        jobs: { check: string; command: string; engine: string | null }[];
+      };
+      const corePick = parsed.picks.find((p) => p.command === "bun run core:check");
+      expect(corePick).toBeDefined();
+      expect(corePick?.reason).toContain("picked by the base selector");
+      // No duplicate commands after union.
+      const cmds = parsed.picks.map((p) => p.command);
+      expect(new Set(cmds).size).toBe(cmds.length);
+    } finally {
+      rmSync(repo, { recursive: true, force: true });
+    }
+  }, 30000);
+
+  test("when the base selector cannot run on a selector-touching diff, guard-checks fails loudly", () => {
+    const repo = mkdtempSync(join(tmpdir(), "guard-checks-base-fail."));
+    const gitEnv = {
+      ...process.env,
+      GIT_AUTHOR_NAME: "Test",
+      GIT_AUTHOR_EMAIL: "test@example.invalid",
+      GIT_COMMITTER_NAME: "Test",
+      GIT_COMMITTER_EMAIL: "test@example.invalid",
+    };
+    const runGit = (cwd: string, ...args: string[]) => {
+      const res = Bun.spawnSync(["git", ...args], { cwd, env: gitEnv, stdout: "pipe", stderr: "pipe" });
+      expect(res.exitCode, `git ${args.join(" ")}: ${res.stderr.toString()}`).toBe(0);
+      return res.stdout.toString().trim();
+    };
+    try {
+      rmSync(repo, { recursive: true, force: true });
+      runGit(root, "clone", "--shared", "--quiet", root, repo);
+      const repoNodeModules = join(root, "node_modules");
+      const wtNodeModules = join(repo, "node_modules");
+      if (existsSync(repoNodeModules) && !existsSync(wtNodeModules)) {
+        symlinkSync(repoNodeModules, wtNodeModules, "dir");
+      }
+      const gcPath = join(repo, "scripts/guard-checks.ts");
+      const realSrc = readFileSync(join(root, "scripts/guard-checks.ts"), "utf8");
+      // Base commit has a broken guard-checks.ts.
+      writeFileSync(gcPath, 'console.error("broken base selector"); process.exit(1);\n');
+      runGit(repo, "add", "scripts/guard-checks.ts");
+      runGit(repo, "commit", "-q", "-m", "test: broken base selector");
+      const brokenBaseSha = runGit(repo, "rev-parse", "HEAD");
+
+      // Head commit restores the real guard-checks.ts.
+      writeFileSync(gcPath, realSrc);
+      runGit(repo, "add", "scripts/guard-checks.ts");
+      runGit(repo, "commit", "-q", "-m", "test: restore selector");
+      const fixedHeadSha = runGit(repo, "rev-parse", "HEAD");
+
+      const child = Bun.spawnSync(
+        ["bun", "run", join(repo, "scripts/guard-checks.ts"), brokenBaseSha, fixedHeadSha, "--json"],
+        { cwd: repo, stdout: "pipe", stderr: "pipe" },
+      );
+      expect(child.exitCode).not.toBe(0);
+      expect(child.stderr.toString()).toContain("base selector");
+    } finally {
+      rmSync(repo, { recursive: true, force: true });
+    }
+  }, 30000);
+
+  test("src/elements/select.ts alone and beside package.json both pick select:check", () => {
+    const alone = selectGuardChecks({
+      files: ["src/elements/select.ts"],
+      components,
+      scripts,
+      imports,
+      elements,
+      matrixInputs,
+      styleImporters,
+    });
+    const aloneNames = new Set(alone.map((entry) => entry.check));
+    expect(aloneNames.has("select:check")).toBe(true);
+
+    const besideShared = selectGuardChecks({
+      files: ["src/elements/select.ts", "package.json"],
+      components,
+      scripts,
+      imports,
+      elements,
+      matrixInputs,
+      styleImporters,
+    });
+    const besideByCheck = new Map(besideShared.map((entry) => [entry.check, entry]));
+    expect(besideByCheck.has("select:check")).toBe(true);
+    expect(besideByCheck.get("select:check")?.reasons).toContain("changed component beside a shared file");
+  });
+
+  test("when the base selector returns empty jobs or no readable check names, guard-checks fails loudly", () => {
+    const repo = mkdtempSync(join(tmpdir(), "guard-checks-base-empty."));
+    const gitEnv = {
+      ...process.env,
+      GIT_AUTHOR_NAME: "Test",
+      GIT_AUTHOR_EMAIL: "test@example.invalid",
+      GIT_COMMITTER_NAME: "Test",
+      GIT_COMMITTER_EMAIL: "test@example.invalid",
+    };
+    const runGit = (cwd: string, ...args: string[]) => {
+      const res = Bun.spawnSync(["git", ...args], { cwd, env: gitEnv, stdout: "pipe", stderr: "pipe" });
+      expect(res.exitCode, `git ${args.join(" ")}: ${res.stderr.toString()}`).toBe(0);
+      return res.stdout.toString().trim();
+    };
+    try {
+      rmSync(repo, { recursive: true, force: true });
+      runGit(root, "clone", "--shared", "--quiet", root, repo);
+      const repoNodeModules = join(root, "node_modules");
+      const wtNodeModules = join(repo, "node_modules");
+      if (existsSync(repoNodeModules) && !existsSync(wtNodeModules)) {
+        symlinkSync(repoNodeModules, wtNodeModules, "dir");
+      }
+      const gcPath = join(repo, "scripts/guard-checks.ts");
+      const realSrc = readFileSync(join(root, "scripts/guard-checks.ts"), "utf8");
+      // Base commit returns valid JSON with empty jobs and picks (exit 0).
+      writeFileSync(gcPath, 'console.log(JSON.stringify({ base: "a", head: "b", picks: [], jobs: [] }));\n');
+      runGit(repo, "add", "scripts/guard-checks.ts");
+      runGit(repo, "commit", "-q", "-m", "test: empty base selector");
+      const emptyBaseSha = runGit(repo, "rev-parse", "HEAD");
+
+      writeFileSync(gcPath, realSrc);
+      runGit(repo, "add", "scripts/guard-checks.ts");
+      runGit(repo, "commit", "-q", "-m", "test: restore selector");
+      const fixedHeadSha = runGit(repo, "rev-parse", "HEAD");
+
+      const child = Bun.spawnSync(
+        ["bun", "run", join(repo, "scripts/guard-checks.ts"), emptyBaseSha, fixedHeadSha, "--json"],
+        { cwd: repo, stdout: "pipe", stderr: "pipe" },
+      );
+      expect(child.exitCode).not.toBe(0);
+      expect(child.stderr.toString()).toContain("no check names");
+    } finally {
+      rmSync(repo, { recursive: true, force: true });
+    }
+  }, 30000);
+
+  test("GUARD_CHECKS_SKIP_BASE_UNION from outside fails loudly instead of silently skipping the base union", () => {
+    const head = Bun.spawnSync(["git", "-C", root, "rev-parse", "HEAD"], { stdout: "pipe" }).stdout.toString().trim();
+    const child = Bun.spawnSync(
+      ["bun", "run", join(root, "scripts/guard-checks.ts"), head, head, "--json"],
+      {
+        cwd: root,
+        env: { ...process.env, GUARD_CHECKS_SKIP_BASE_UNION: "1" },
+        stdout: "pipe",
+        stderr: "pipe",
+      },
+    );
+    expect(child.exitCode).not.toBe(0);
+    expect(child.stderr.toString()).toContain("GUARD_CHECKS_SKIP_BASE_UNION");
+  });
+
+  test("a diff of src/elements/tooltip.ts alone picks bun run scripts/generate-adapters.ts --check as static", () => {
+    const selected = selectGuardChecks({
+      files: ["src/elements/tooltip.ts"],
+      components,
+      scripts,
+      imports,
+      elements,
+      matrixInputs,
+      styleImporters,
+    });
+    const cmd = "bun run scripts/generate-adapters.ts --check";
+    const entry = selected.find((item) => item.check === cmd);
+    expect(entry).toBeDefined();
+    expect(entry?.reasons).toContain("always");
+    expect(guardKind(cmd)).toBe("static");
+    const job = guardJobs(selected, []).find((j) => j.check === cmd);
+    expect(job).toEqual({ check: cmd, command: cmd, engine: null });
+  });
+
+  test("#2021 diff picks touch-selection:check and adapter checks, and #2028 diff picks text-field checks via checkExercises + built paths", () => {
+    const diffOrFallback = (base: string, head: string, fallback: readonly string[]): string[] => {
+      const res = Bun.spawnSync(["git", "-C", root, "diff", "--name-only", `${base}..${head}`], {
+        stdout: "pipe",
+        stderr: "pipe",
+      });
+      if (res.exitCode !== 0) return [...fallback];
+      const files = res.stdout.toString().split("\n").map((s) => s.trim()).filter(Boolean);
+      return files.length > 0 ? files : [...fallback];
+    };
+
+    const pr2021Files = diffOrFallback(
+      "8216e916133b5223f668575e12ab687b61860576",
+      "c86951e9e3fbc719840847fd2d13a4f2a009fcbe",
+      ["src/components/dialog/features.ts", "src/elements/dialog.ts", "src/elements/tooltip.ts", "package.json"],
+    );
+    const pr2021Names = new Set(
+      selectGuardChecks({
+        files: pr2021Files,
+        components,
+        scripts,
+        imports,
+        elements,
+        exercises,
+        matrixInputs,
+        styleImporters,
+      }).map((c) => c.check),
+    );
+    for (const expected of [
+      "touch-selection:check",
+      "react:check",
+      "vue:check",
+      "solid:check",
+      "svelte:check",
+      "vue-ssr:check",
+      "solid-ssr:check",
+      "svelte-ssr:check",
+    ]) {
+      expect(pr2021Names.has(expected), `#2021 diff missing ${expected}`).toBe(true);
+    }
+
+    const pr2028Files = diffOrFallback(
+      "c86951e9e3fbc719840847fd2d13a4f2a009fcbe",
+      "ec3e7c73a321547989bc80993cb75ba49d2bbce0",
+      ["src/components/select/features.ts", "src/styles/components/_select.scss", "package.json"],
+    );
+    const pr2028Names = new Set(
+      selectGuardChecks({
+        files: pr2028Files,
+        components,
+        scripts,
+        imports,
+        elements,
+        exercises,
+        matrixInputs,
+        styleImporters,
+      }).map((c) => c.check),
+    );
+    for (const expected of ["text-field-pressed-state:check", "text-field-group:check"]) {
+      expect(pr2028Names.has(expected), `#2028 diff missing ${expected}`).toBe(true);
+    }
+  });
+
+  test("any change under src/components, src/elements or src/styles picks touch-selection:check; docs-only does not", () => {
+    for (const files of [
+      ["src/components/snackbar/snackbar.ts"],
+      ["src/styles/components/_snackbar.scss"],
+      ["src/components/side-sheet/features/structure.ts"],
+      ["src/elements/select.ts"],
+      ["src/styles/abstract/_mixins.scss"],
+    ]) {
+      const names = new Set(
+        selectGuardChecks({
+          files,
+          components,
+          scripts,
+          imports,
+          elements,
+          exercises,
+          matrixInputs,
+          styleImporters,
+        }).map((c) => c.check),
+      );
+      expect(names.has("touch-selection:check"), `${files.join(", ")} missing touch-selection:check`).toBe(true);
+    }
+
+    const docsOnly = new Set(
+      selectGuardChecks({
+        files: ["AGENTS.md"],
+        components,
+        scripts,
+        imports,
+        elements,
+        exercises,
+        matrixInputs,
+        styleImporters,
+      }).map((c) => c.check),
+    );
+    expect(docsOnly.has("touch-selection:check")).toBe(false);
+  });
 });

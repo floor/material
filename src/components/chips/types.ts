@@ -20,10 +20,16 @@ export interface ChipConfig {
   elevated?: boolean;
   /** Markup (HTML). Not sanitized by default: see Markup and sanitizing. */
   leadingIcon?: string;
+  /** Mirror `leadingIcon` horizontally in RTL (`.mtrl-icon--directional`). @default false */
+  leadingIconDirectional?: boolean;
   /** Markup (HTML). Not sanitized by default: see Markup and sanitizing. Same sink as `leadingIcon`. */
   icon?: string;
+  /** Mirror `icon` horizontally in RTL (`.mtrl-icon--directional`). @default false */
+  iconDirectional?: boolean;
   /** Markup (HTML). Not sanitized by default: see Markup and sanitizing. */
   trailingIcon?: string;
+  /** Mirror `trailingIcon` horizontally in RTL (`.mtrl-icon--directional`). @default false */
+  trailingIconDirectional?: boolean;
   /** Decorative avatar for an input chip; takes precedence over leadingIcon. Markup (HTML), not a person's name or an image URL. Not sanitized by default: see Markup and sanitizing. */
   avatar?: string;
   /**

@@ -1,5 +1,6 @@
 // src/styles/components/_text-field.scss
 @use "../../styles/abstract/base" as base;
+@use "../base/directional-icon";
 @use "../../styles/abstract/variables" as v;
 @use "../../styles/abstract/functions" as f;
 @use "../../styles/abstract/mixins" as m;
@@ -10,7 +11,13 @@
 $component: "#{base.$prefix}-text-field";
 // Expressive containers: 16dp (shape large) on every corner. The baseline
 // appearance sets --mtrl-text-field-container-corner to 4px (extra-small).
+// Connected groups (#1915) override individual logical corners via
+// --mtrl-text-field-corner-{ss,se,es,ee} (start-start, start-end, end-start, end-end).
 $outlined-corner: var(--#{$component}-container-corner, #{f.get-shape("large")});
+$corner-ss: var(--#{$component}-corner-ss, #{$outlined-corner});
+$corner-se: var(--#{$component}-corner-se, #{$outlined-corner});
+$corner-es: var(--#{$component}-corner-es, var(--#{$component}-container-corner-bottom, #{$outlined-corner}));
+$corner-ee: var(--#{$component}-corner-ee, var(--#{$component}-container-corner-bottom, #{$outlined-corner}));
 $populated-label-size: var(--#{$component}-populated-label-size, calc(#{m.typography-value("label-small", "font-size", 11px)} / 0.75));
 $populated-label-weight: var(--#{$component}-populated-label-weight, #{m.typography-value("label-small", "font-weight", 500)});
 $populated-label-tracking: var(--#{$component}-populated-label-tracking, calc(#{m.typography-value("label-small", "letter-spacing", 0.5px)} / 0.75));
@@ -54,6 +61,11 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
         opacity: 1;
     }
 }
+
+// In current markup the input's boxless wrapper is the outline's sibling.
+// The direct-input arm also covers markup from before the wrapper.
+$populated-control: ".#{$component}__input:is(:not(:placeholder-shown), :autofill, :-webkit-autofill)";
+$populated-sibling: ":is(#{$populated-control}, :where(.#{$component}__input-insets):has(> #{$populated-control}))";
 
 // ===== BASE STYLES =====
 .#{$component} {
@@ -356,11 +368,15 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
         }
     }
 
-    // The label comes before the input, so no sibling selector reaches it:
-    // the root reads the input's state instead.
+    // A caller can disable the native control directly without setting the
+    // field's disabled class.
     &:has(.#{$component}__input:disabled) {
         .#{$component}__label,
-        .#{$component}__supporting {
+        .#{$component}__supporting,
+        .#{$component}__leading-icon,
+        .#{$component}__trailing-icon,
+        .#{$component}__prefix,
+        .#{$component}__suffix {
             color: t.color("on-surface");
             opacity: 0.38;
         }
@@ -371,14 +387,6 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
         color: t.alpha("on-surface", 0.38);
         -webkit-text-fill-color: t.alpha("on-surface", 0.38);
         pointer-events: none;
-
-        & ~ .#{$component}__leading-icon,
-        & ~ .#{$component}__trailing-icon,
-        & ~ .#{$component}__prefix,
-        & ~ .#{$component}__suffix {
-            color: t.color("on-surface");
-            opacity: 0.38;
-        }
     }
 
     // The supporting text row, in the flow under the container: the helper at
@@ -445,8 +453,8 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
         @include text-field-baseline.appearance;
         // M3 measurements table: baseline left/right padding and supporting
         // text inset 12dp (expressive 16dp), supporting text height 16dp
-        // (expressive 12dp). The 3.16 opt-in and Select keep their own
-        // 16dp padding through their own sheets.
+        // (expressive 12dp). The 3.16 opt-in keeps its own 16dp padding
+        // through its own sheet.
         --#{$component}-padding-inline: 12px;
         --#{$component}-support-inset: 12px;
     }
@@ -474,19 +482,46 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
                 calc(#{f.density(7px, 3px, 1px)} + 1px - var(--#{$component}-indicator-width, 0px));
             border-bottom: var(--#{$component}-indicator-width, 0px) solid
                 var(--#{$component}-indicator-rest, transparent);
-            border-radius: var(--#{$component}-container-corner, #{f.get-shape("large")})
-                var(--#{$component}-container-corner, #{f.get-shape("large")})
-                var(--#{$component}-container-corner-bottom, var(--#{$component}-container-corner, #{f.get-shape("large")}))
-                var(--#{$component}-container-corner-bottom, var(--#{$component}-container-corner, #{f.get-shape("large")}));
+            border-start-start-radius: $corner-ss;
+            border-start-end-radius: $corner-se;
+            border-end-start-radius: $corner-es;
+            border-end-end-radius: $corner-ee;
             @include m.motion-transition(background-color, border-color);
+        }
+
+        // The native input resolves logical radii in its own direction; with
+        // dir=auto that follows the text, not the field. Resolve them on the
+        // boxless wrapper in the field's direction, as the horizontal paddings
+        // do, and pass the physical corners down to the input. The direct-child
+        // arm keeps older markup without a wrapper.
+        .#{$component}__field > .#{$component}__input,
+        .#{$component}__field > .#{$component}__input-insets {
+            border-start-start-radius: $corner-ss;
+            border-start-end-radius: $corner-se;
+            border-end-start-radius: $corner-es;
+            border-end-end-radius: $corner-ee;
+        }
+
+        .#{$component}__field > .#{$component}__input-insets > .#{$component}__input {
+            border-top-left-radius: inherit;
+            border-top-right-radius: inherit;
+            border-bottom-left-radius: inherit;
+            border-bottom-right-radius: inherit;
 
             // Autofill styles for filled variant
             &:-webkit-autofill {
-                border-radius: var(--#{$component}-container-corner, #{f.get-shape("large")})
-                    var(--#{$component}-container-corner, #{f.get-shape("large")})
-                    var(--#{$component}-container-corner-bottom, var(--#{$component}-container-corner, #{f.get-shape("large")}))
-                    var(--#{$component}-container-corner-bottom, var(--#{$component}-container-corner, #{f.get-shape("large")}));
+                border-top-left-radius: inherit;
+                border-top-right-radius: inherit;
+                border-bottom-left-radius: inherit;
+                border-bottom-right-radius: inherit;
             }
+        }
+
+        .#{$component}__field > .#{$component}__input:-webkit-autofill {
+            border-start-start-radius: $corner-ss;
+            border-start-end-radius: $corner-se;
+            border-end-start-radius: $corner-es;
+            border-end-end-radius: $corner-ee;
         }
 
         // Focused underline at the container edge. Expressive has no active
@@ -633,8 +668,8 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
     // Expressive outlined: one continuous 16dp rounded outline (the notch
     // segment fills the ring; the leading and trailing segments are hidden)
     // and the label inside the container in the filled placement. The 3.16
-    // compatibility opt-in and Select switch `--outlined-legacy` to 1 and take
-    // the baseline notched outline with the label centred on its top edge.
+    // compatibility opt-in switches `--outlined-legacy` to 1 and takes the
+    // baseline notched outline with the label centred on its top edge.
     &__outline {
         display: none;
         position: absolute;
@@ -657,8 +692,8 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
             border: var(--#{$component}-outline-width, 1px) solid
                 var(--#{$component}-outline-color, #{t.color("outline-variant")});
             border-inline-end-width: 0;
-            border-start-start-radius: $outlined-corner;
-            border-end-start-radius: $outlined-corner;
+            border-start-start-radius: $corner-ss;
+            border-end-start-radius: $corner-es;
             @include m.motion-transition(border-color);
         }
 
@@ -669,7 +704,10 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
             box-sizing: border-box;
             border-block-width: var(--#{$component}-outline-width, 1px);
             border-inline-width: var(--#{$component}-outline-notch-inline-width, var(--#{$component}-outline-width, 1px));
-            border-radius: var(--#{$component}-outline-notch-radius, $outlined-corner);
+            border-start-start-radius: var(--#{$component}-outline-notch-radius, #{$corner-ss});
+            border-start-end-radius: var(--#{$component}-outline-notch-radius, #{$corner-se});
+            border-end-start-radius: var(--#{$component}-outline-notch-radius, #{$corner-es});
+            border-end-end-radius: var(--#{$component}-outline-notch-radius, #{$corner-ee});
 
             &[data-label] {
                 width: auto;
@@ -697,8 +735,8 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
             flex: 1 1 auto;
             border-width: var(--#{$component}-outline-width, 1px);
             border-inline-start-width: 0;
-            border-start-end-radius: $outlined-corner;
-            border-end-end-radius: $outlined-corner;
+            border-start-end-radius: $corner-se;
+            border-end-end-radius: $corner-ee;
         }
 
         // Baseline notch open around the floating label. Expressive has no
@@ -718,9 +756,7 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
                 border-top-style: var(--#{$component}-outline-open-style, solid);
             }
 
-            .#{$component}__input:not(:placeholder-shown) ~ & .#{$component}__outline-notch,
-            .#{$component}__input:-webkit-autofill ~ & .#{$component}__outline-notch,
-            .#{$component}__input:autofill ~ & .#{$component}__outline-notch {
+            #{$populated-sibling} ~ & .#{$component}__outline-notch {
                 border-top-style: var(--#{$component}-outline-open-style, solid);
             }
         }
@@ -729,7 +765,10 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
     &--outlined {
         --#{$component}-outline-color: var(--#{$component}-rest-outline, #{t.color("outline-variant")});
         --#{$component}-outline-width: 1px;
-        border-radius: $outlined-corner;
+        border-start-start-radius: $corner-ss;
+        border-start-end-radius: $corner-se;
+        border-end-start-radius: $corner-es;
+        border-end-end-radius: $corner-ee;
 
         .#{$component}__outline {
             display: flex;
@@ -737,24 +776,13 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
 
         // Before placement.ts has run, the baseline notch opens from the
         // input's own state. Expressive keeps its top edge painted.
-        .#{$component}__input:not(:placeholder-shown)
-            ~ .#{$component}__outline
-            .#{$component}__outline-notch,
-        .#{$component}__input:-webkit-autofill
-            ~ .#{$component}__outline
-            .#{$component}__outline-notch,
-        .#{$component}__input:autofill
-            ~ .#{$component}__outline
-            .#{$component}__outline-notch {
+        #{$populated-sibling} ~ .#{$component}__outline .#{$component}__outline-notch {
             border-top-color: var(--#{$component}-outline-open-color,
                 var(--#{$component}-outline-color, #{t.color("outline-variant")}));
         }
 
         .#{$component}__input {
             background-color: transparent;
-            // The hover state layer paints on the input under the continuous
-            // ring; the radius keeps it inside the outlined container.
-            border-radius: $outlined-corner;
             // Expressive (no legacy): 24dp down for the text under the floated
             // label (1px border + 23px padding + the 24px line = 56px box), 7px
             // below. Baseline (legacy): 16dp all round (1px border + 15px),
@@ -769,11 +797,39 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
             border: solid transparent;
             border-width: 1px 0;
             @include m.motion-transition(padding);
+        }
+
+        // The outlined hover state layer radius keeps the input inside the
+        // continuous ring; resolve it in the field's direction on the wrapper
+        // and pass the physical corners down, as the filled variant does.
+        .#{$component}__field > .#{$component}__input,
+        .#{$component}__field > .#{$component}__input-insets {
+            border-start-start-radius: $corner-ss;
+            border-start-end-radius: $corner-se;
+            border-end-start-radius: $corner-es;
+            border-end-end-radius: $corner-ee;
+        }
+
+        .#{$component}__field > .#{$component}__input-insets > .#{$component}__input {
+            border-top-left-radius: inherit;
+            border-top-right-radius: inherit;
+            border-bottom-left-radius: inherit;
+            border-bottom-right-radius: inherit;
 
             // Autofill styles for outlined variant
             &:-webkit-autofill {
-                border-radius: $outlined-corner;
+                border-top-left-radius: inherit;
+                border-top-right-radius: inherit;
+                border-bottom-left-radius: inherit;
+                border-bottom-right-radius: inherit;
             }
+        }
+
+        .#{$component}__field > .#{$component}__input:-webkit-autofill {
+            border-start-start-radius: $corner-ss;
+            border-start-end-radius: $corner-se;
+            border-end-start-radius: $corner-es;
+            border-end-end-radius: $corner-ee;
         }
 
         // Without a label the text is centred, 16dp down including the border
@@ -819,9 +875,8 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
         // adds the 8% on-surface state layer over the field (the state image
         // and tonalOutlinedTextFieldColors, TextFieldDefaults.kt:1614-1697).
         // The baseline variant and the 3.16 opt-in keep the on-surface outline
-        // (HoverOutlineColor) with no layer; Select keeps its own outlined
-        // 0.08 on-surface hover layer rule in _select.scss.
-        &:hover:not(.#{$component}--focused):not(.#{$component}--disabled):not(.#{$component}--error):not(:has(.#{$component}__input:disabled)):not(.#{base.$prefix}-select) .#{$component}__input:not(:disabled) {
+        // (HoverOutlineColor) with no layer.
+        &:hover:not(.#{$component}--focused):not(.#{$component}--disabled):not(.#{$component}--error):not(:has(.#{$component}__input:disabled)) .#{$component}__input:not(:disabled) {
             background-image: var(--#{$component}-outlined-hover-layer,
                 linear-gradient(#{t.alpha("on-surface", 0.08)}, #{t.alpha("on-surface", 0.08)}));
         }
@@ -838,9 +893,9 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
         // Focus state: Expressive keeps the 1px outline-variant line, as the
         // specs state image shows and alpha02 tonalOutlinedTextFieldColors
         // sets focusedIndicatorColor = OutlineVariant (TextFieldDefaults.kt:1642).
-        // The baseline variant, 3.16 and Select take --outline-focus-color
-        // primary at --outline-focus-width 3px (OutlinedTextFieldTokens
-        // FocusOutlineColor / FocusOutlineWidth, material3 1.6.0-alpha02).
+        // The baseline variant and 3.16 take --outline-focus-color primary at
+        // --outline-focus-width 3px (OutlinedTextFieldTokens FocusOutlineColor /
+        // FocusOutlineWidth, material3 1.6.0-alpha02).
         &.#{$component}--focused {
             --#{$component}-outline-color: var(--#{$component}-outline-focus-color,
                 var(--#{$component}-rest-outline, #{t.color("outline-variant")}));
@@ -982,13 +1037,22 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
         --#{base.$prefix}-density: -4;
     }
 
-    // ===== THE INPUT'S SIDES, AND THE MIRROR =====
-    // The text starts where the content does, after a prefix if there is one,
-    // and ends before a suffix. Last, and one class heavier (the field), so it
-    // holds over the variants' and the densities' padding shorthands.
-    .#{$component}__field .#{$component}__input {
+    // Resolve the logical allowances in the field's direction. The wrapper
+    // has no box, so the input keeps its full hit area and inherits the two
+    // computed physical paddings even when its native direction differs.
+    // Older markup without a wrapper inherits its direction on the input.
+    .#{$component}__field > .#{$component}__input,
+    .#{$component}__field > .#{$component}__input-insets {
         padding-inline-start: calc(var(--#{$component}-start, var(--#{$component}-padding-inline, 16px)) + var(--#{$component}-prefix-space, 0px));
         padding-inline-end: calc(var(--#{$component}-end, var(--#{$component}-padding-inline, 16px)) + var(--#{$component}-suffix-space, 0px));
+    }
+
+    .#{$component}__input-insets {
+        display: contents;
+        > .#{$component}__input {
+            padding-left: inherit;
+            padding-right: inherit;
+        }
     }
 
     &:dir(rtl) .#{$component}__label,
@@ -1134,5 +1198,62 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
         @include m.visually-hidden;
         min-height: 0;
         padding: 0;
+    }
+}
+
+// ===== CONNECTED TEXT FIELD GROUP (#1915) =====
+// M3 Expressive connected text fields (m3.material.io/components/text-fields,
+// carbon 2026-12-17_12-20-16, read 2026-12-18):
+// - Specs Figure 1 (block 26): outer corners 16dp (shape large), inner connected
+//   corners 4dp (shape extra-small), 2dp gap between adjacent fields.
+// - Guidelines (blocks 33-34): a field in error disconnects from its neighbours,
+//   returning the corners on both sides of the break to 16dp until cleared.
+.#{$component}-group {
+    display: flex;
+    gap: 2px;
+
+    &--horizontal {
+        flex-direction: row;
+        align-items: flex-start;
+
+        > .#{$component},
+        ::slotted(*) {
+            flex: 1 1 0;
+            min-width: 0;
+        }
+
+        // Pure-CSS connection rules for factory direct children:
+        // A clean field followed by a clean field tightens its inline-end corners to 4dp.
+        > .#{$component}:not(.#{$component}--error):has(+ .#{$component}:not(.#{$component}--error)) {
+            --#{$component}-corner-se: #{f.get-shape("extra-small")};
+            --#{$component}-corner-ee: #{f.get-shape("extra-small")};
+        }
+
+        // A clean field preceded by a clean field tightens its inline-start corners to 4dp.
+        > .#{$component}:not(.#{$component}--error) + .#{$component}:not(.#{$component}--error) {
+            --#{$component}-corner-ss: #{f.get-shape("extra-small")};
+            --#{$component}-corner-es: #{f.get-shape("extra-small")};
+        }
+    }
+
+    &--vertical {
+        flex-direction: column;
+
+        > .#{$component},
+        ::slotted(*) {
+            width: 100%;
+        }
+
+        // A clean field followed by a clean field tightens its block-end corners to 4dp.
+        > .#{$component}:not(.#{$component}--error):has(+ .#{$component}:not(.#{$component}--error)) {
+            --#{$component}-corner-es: #{f.get-shape("extra-small")};
+            --#{$component}-corner-ee: #{f.get-shape("extra-small")};
+        }
+
+        // A clean field preceded by a clean field tightens its block-start corners to 4dp.
+        > .#{$component}:not(.#{$component}--error) + .#{$component}:not(.#{$component}--error) {
+            --#{$component}-corner-ss: #{f.get-shape("extra-small")};
+            --#{$component}-corner-se: #{f.get-shape("extra-small")};
+        }
     }
 }

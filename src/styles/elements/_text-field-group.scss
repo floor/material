@@ -1,0 +1,15 @@
+// Pre-upgrade layout for <m-text-field-group> (#1915): matches the upgraded
+// flex container and 2dp gap before script defines the custom element.
+@use 'config' as c;
+
+@include c.host('text-field-group') {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+
+  &[orientation='horizontal'] {
+    flex-direction: row;
+    align-items: flex-start;
+  }
+}
