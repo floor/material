@@ -31,6 +31,12 @@ Older releases:
 
 ## [Unreleased]
 
+## [3.24.0] - 2026-12-24
+
+### Fixed
+
+- **Scaffold**: Back brings the list in from the start in compact list-detail layouts, mirrored in RTL. (#2215)
+
 ## [3.23.1] - 2026-12-24
 
 ### Fixed
@@ -698,7 +704,8 @@ Elements batch stylesheet direction reads, and a failed listener leaves other li
 - **Tooltip**: Absent caret uses its built-in default. Clearing the Vue prop restores it. (#849)
 - **Tabs**: Absent scrollable uses its built-in default. Clearing the Vue prop restores it. (#849)
 
-[Unreleased]: https://github.com/floor/material/compare/v3.23.1...HEAD
+[Unreleased]: https://github.com/floor/material/compare/v3.24.0...HEAD
+[3.24.0]: https://github.com/floor/material/compare/v3.23.1...v3.24.0
 [3.23.1]: https://github.com/floor/material/compare/v3.23.0...v3.23.1
 [3.23.0]: https://github.com/floor/material/compare/v3.22.1...v3.23.0
 [3.22.1]: https://github.com/floor/material/compare/v3.22.0...v3.22.1
