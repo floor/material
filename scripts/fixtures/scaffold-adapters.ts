@@ -8,7 +8,7 @@ export const frameworks = ["react", "vue", "solid", "svelte"] as const;
 export type Framework = (typeof frameworks)[number];
 export type FixtureMode = "default" | "accept" | "refuse" | "route" | "wrong"
   | "default-only" | "live-only" | "both" | "neither" | "invalid" | "nested" | "style-only"
-  | "solid-null" | "vue-model" | "supporting-position";
+  | "solid-null" | "vue-model" | "supporting-position" | "custom-layout";
 export type ServerSetup = "normal" | "standalone" | "script-only" | "bridge-only";
 
 const root = resolve(import.meta.dir, "../..");
@@ -56,6 +56,14 @@ const serverSetup = (framework: Framework, baseline: boolean) => baseline ? "" :
   if (setup === "normal" || setup === "bridge-only") await import("material/ssr/${framework}");
 `;
 
+const customLayout = (baseline: boolean) => baseline ? "const layout = null;" : `
+import { defineLayout } from "material/components/scaffold";
+const layout = defineLayout({
+  panes: [{ name: "inbox", width: 216, label: "Inbox & folders" }, { name: "message", width: "flex" }],
+  home: "message",
+  shows: { two: 560 },
+});`;
+
 function app(framework: Exclude<Framework, "svelte">, baseline: boolean): string {
   const scaffold = entries(framework, baseline);
   const setup = serverSetup(framework, baseline);
@@ -63,6 +71,7 @@ function app(framework: Exclude<Framework, "svelte">, baseline: boolean): string
     import { createElement as h, useEffect, useState } from "react";
     import { flushSync } from "react-dom";
     ${scaffold}
+    ${customLayout(baseline)}
     import { Button } from "material/react";
     ${handlers}
     export function App({ mode }) {
@@ -73,6 +82,8 @@ function app(framework: Exclude<Framework, "svelte">, baseline: boolean): string
         flushSync(() => (key === "default" ? setDefault(value) : setLabel(value))); }, []);
       const change = handlers(mode, next => flushSync(() => setPane(next)));
       if (mode === "style-only") return h(Scaffold, { layout: "list-detail" });
+      if (mode === "custom-layout") return h(Scaffold, { layout },
+        h("p", { slot: "inbox" }, "Folders"), h("input", { slot: "message", id: "custom-message" }));
       if (mode === "supporting-position") return h(Scaffold, {
         layout: "supporting-pane", supportingPosition: "leading", twoPaneMinWidth: 560, fixedPaneWidth: 216,
         main: h("p", null, "Primary content"),
@@ -109,6 +120,7 @@ function app(framework: Exclude<Framework, "svelte">, baseline: boolean): string
   if (framework === "vue") return `
     import { createSSRApp, h, onMounted, ref } from "vue";
     ${scaffold}
+    ${customLayout(baseline)}
     import { MButton } from "material/vue";
     ${handlers}
     function app(mode) {
@@ -121,21 +133,26 @@ function app(framework: Exclude<Framework, "svelte">, baseline: boolean): string
           else title.value = value;
         }; });
         const change = handlers(mode, next => { pane.value = next; });
-        return () => mode === "supporting-position" ? h(Scaffold, {
-          layout: "supporting-pane", supportingPosition: "leading", twoPaneMinWidth: 560, fixedPaneWidth: 216,
-        }, {
-          main: () => h("p", "Primary content"),
-          supporting: () => h("p", { id: "supporting-content" }, "Supporting content"),
-        }) : h(Scaffold, {
-          layout: "list-detail", defaultPane: defaultPane.value, title: title.value, pane: mode === "vue-model" ? "list" : liveFor(mode, pane.value),
-          modelValue: mode === "vue-model" ? "detail" : undefined,
-          onPanerequest: change.request, onPanechange: change.change, onSizechange: change.size,
-        }, {
-          list: () => h("div", null, [h("input", { id: "list-input" }), h(MButton, { id: "nested" }, () => "Nested")]),
-          detail: () => mode === "nested" ? h(Scaffold, { id: "inner", layout: "feed" }, { feed: () => h("p", "Inner") })
-            : h("input", { id: "detail-input", value: "detail value" }),
-          top: () => h("m-app-bar", { id: "top" }),
-        });
+        return () => {
+          if (mode === "custom-layout") return h(Scaffold, { layout }, {
+            default: () => [h("p", { slot: "inbox" }, "Folders"), h("input", { slot: "message", id: "custom-message" })],
+          });
+          return mode === "supporting-position" ? h(Scaffold, {
+            layout: "supporting-pane", supportingPosition: "leading", twoPaneMinWidth: 560, fixedPaneWidth: 216,
+          }, {
+            main: () => h("p", "Primary content"),
+            supporting: () => h("p", { id: "supporting-content" }, "Supporting content"),
+          }) : h(Scaffold, {
+            layout: "list-detail", defaultPane: defaultPane.value, title: title.value, pane: mode === "vue-model" ? "list" : liveFor(mode, pane.value),
+            modelValue: mode === "vue-model" ? "detail" : undefined,
+            onPanerequest: change.request, onPanechange: change.change, onSizechange: change.size,
+          }, {
+            list: () => h("div", null, [h("input", { id: "list-input" }), h(MButton, { id: "nested" }, () => "Nested")]),
+            detail: () => mode === "nested" ? h(Scaffold, { id: "inner", layout: "feed" }, { feed: () => h("p", "Inner") })
+              : h("input", { id: "detail-input", value: "detail value" }),
+            top: () => h("m-app-bar", { id: "top" }),
+          });
+        };
       } });
     }
     export async function render(mode, setup) {
@@ -158,6 +175,7 @@ function app(framework: Exclude<Framework, "svelte">, baseline: boolean): string
     import { createComponent, createSignal, onMount } from "solid-js";
     import { Dynamic, generateHydrationScript, renderToString, hydrate as hydrateSolid } from "solid-js/web";
     ${scaffold}
+    ${customLayout(baseline)}
     import { Button } from "material/solid";
     ${handlers}
     const native = (tag, props) => createComponent(Dynamic, { component: tag, ...props });
@@ -167,6 +185,12 @@ function app(framework: Exclude<Framework, "svelte">, baseline: boolean): string
       const [title, setLabel] = createSignal(undefined);
       onMount(() => { window.updateFixture = (key, value) => (key === "default" ? setDefault(value) : setLabel(value)); });
       const change = handlers(mode, setPane);
+      if (mode === "custom-layout") return createComponent(Scaffold, {
+        layout,
+        get children() { return [
+          native("p", { slot: "inbox", children: "Folders" }), native("input", { slot: "message", id: "custom-message" }),
+        ]; },
+      });
       if (mode === "supporting-position") return createComponent(Scaffold, {
         layout: "supporting-pane", supportingPosition: "leading", twoPaneMinWidth: 560, fixedPaneWidth: 216,
         get main() { return native("p", { children: "Primary content" }); },
@@ -206,6 +230,7 @@ const svelteApp = (baseline: boolean): string => `
   import { flushSync, onMount } from "svelte";
   import Scaffold from "${baseline ? "./Baseline.svelte" : "material/svelte/scaffold"}";
   import { Button } from "material/svelte";
+  ${customLayout(baseline)}
   ${handlers}
   let { mode } = $props();
   let pane = $state(initial(mode));
@@ -217,7 +242,12 @@ const svelteApp = (baseline: boolean): string => `
   }); });
   const change = handlers(mode, next => flushSync(() => { pane = next; }));
 </script>
-{#if mode === "supporting-position"}
+{#if mode === "custom-layout"}
+  <Scaffold {layout}>
+    {#snippet inbox()}<p>Folders</p>{/snippet}
+    {#snippet message()}<input id="custom-message">{/snippet}
+  </Scaffold>
+{:else if mode === "supporting-position"}
   <Scaffold layout="supporting-pane" supportingPosition="leading" twoPaneMinWidth={560} fixedPaneWidth={216}>
     {#snippet main()}<p>Primary content</p>{/snippet}
     {#snippet supporting()}<p id="supporting-content">Supporting content</p>{/snippet}

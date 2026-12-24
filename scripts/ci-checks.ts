@@ -48,20 +48,23 @@ const SHARDS: Readonly<Record<string, readonly string[]>> = {
   "carousel-layout-padding-webkit-ltr": ["carousel-layout-padding-webkit-ltr"],
   "carousel-layout-padding-webkit-rtl": ["carousel-layout-padding-webkit-rtl"],
   "container-07": ["search-zoom", "app-bar-conformance", "card-state-layers", "drawer-divider", "tooltip-hide-delay", "tooltip-rtl", "button-group-pressed-corner", "form-reconnect", "drawer-headline", "list-conformance"],
-  "container-06": ["upgrade-focus", "carousel-keyboard", "search-input-focus", "button-group-coupled"],
+  "container-06": ["upgrade-focus", "carousel-keyboard", "search-input-focus", "button-group-coupled", "rtl-ltr-island", "directional-icons"],
   "container-03": ["components-b", "components-b-interactions", "datepicker-menu-buttons"],
   "ssr-b": ["ssr-b"],
   "scaffold-a": ["scaffold-a"],
+  "observe-size": ["observe-size"],
+  "adaptive-overlays": ["adaptive-overlays"],
   "container-02": ["scaffold-pane-interactions", "scaffold-b"],
   "container-05": ["menu-submenu-state", "menu-focus-ring", "closed-surfaces", "card-vertical-actions"],
   "container-04": ["select-opening-keys", "select-menu-keyboard", "slider", "listbox"],
   "forced-colors-edges": ["forced-colors-edges", "forced-colors-control-states"],
   "timepicker-scroll": ["timepicker-scroll"],
-  "container-01": ["form-control-state", "timepicker-dial-targets", "text-field-preupgrade", "text-field-expressive", "text-field-error-alert", "text-field-submit-invalid", "modal-focus-trap", "chip-hit-target", "shadow-host"],
+  "container-01": ["form-control-state", "timepicker-dial-targets", "text-field-preupgrade", "text-field-expressive", "text-field-error-alert", "text-field-submit-invalid", "text-field-input-dir", "modal-focus-trap", "chip-hit-target", "shadow-host"],
   "host-01": ["elements-a", "ssr-a", "button-profile"],
   "host-02": ["elements-b", "styles", "divider-sheet-conformance", "md2"],
   "container-09": ["carousel-compare"],
   "conformance-matrix": ["conformance-matrix"],
+  "menu-context": ["menu-context"],
   "timepicker-element-motion": ["timepicker-element-motion"],
   // Keep the expensive FAB menu cases in a separate shard from navigation-rail and material-compat.
   "container-08": [
@@ -83,6 +86,7 @@ const SHARDS: Readonly<Record<string, readonly string[]>> = {
   "adapters": ["adapters"],
   "bottom-app-bar-toolbar": ["bottom-app-bar-toolbar"],
   "layout-count": ["layout-count"],
+  "measure": ["measure"],
   "heap-budgets": ["heap-budgets"],
   "heap-budgets-retention": ["heap-budgets-retention"],
 };
@@ -157,15 +161,16 @@ export const GROUPS: readonly Group[] = [
   { group: "scroll-field", browsers: "chromium webkit", checks: ["scroll-field:check", "scroll-field-border:check", "scroll-field-sizing:check", "scroll-field-element:check"] },
   { group: "components-b", browsers: "chromium webkit", checks: ["consumer:check", "tabs:check", "tooltip-menu:check", "drawer:check", "drawer-pressed-layer:check", "drawer-focus:check", "navigation-bar:check", "toolbar-card:check", "select:check", "select-popup:check"] },
   { group: "components-b-interactions", browsers: "chromium webkit", checks: ["datepicker-deferred:check", "readme-browser:check", "rtl:check", "touch-selection:check", "progress:check", "progress-context-retry:check", "progress-hebrew-rtl:check", "dialog-afteropen:check", "dialog-reduced-motion:check", "segmented-button-aria-label:check", "switch-transition:check", "bottom-sheet:check", "bottom-sheet-focus:check", "snackbar-conformance:check", "snackbar-close-state-layer:check", "aria-describedby:check"] },
-  { group: "theme-documents", browsers: "chromium firefox webkit", checks: ["theme-documents:check"] },
+  { group: "theme-documents", browsers: "chromium firefox webkit", checks: ["theme-documents:check", "m3-breakpoints:check", "breakpoint-visibility:check", "minified-breakpoint-bounds:check", "space-tokens:check", "layout-grid:check"] },
   { group: "navigation-rail", browsers: "chromium webkit", checks: ["navigation-rail:check", "navigation-rail-pressed-state:check"] },
   { group: "select-opening-keys", browsers: "chromium firefox webkit", checks: ["select-opening-keys:check", "select-submenu-values:check", "select-focus-ring:check", "select-pressed-state:check"] },
-  { group: "select-menu-keyboard", browsers: "chromium firefox webkit", checks: ["menu-pending-keys:check", "select-check-dense:check"] },
+  { group: "select-menu-keyboard", browsers: "chromium firefox webkit", checks: ["menu-pending-keys:check", "select-check-dense:check", "menu-density-pointer:check"] },
   { group: "tooltip-hide-delay", browsers: "chromium webkit", checks: ["tooltip-hide-delay:check", "tooltip-zoom:check", "tooltip:check", "icon-button-tooltip:check", "icon-button-spring-motion:check"] },
   { group: "tooltip-rtl", browsers: "chromium firefox webkit", checks: ["tooltip-rtl:check"] },
   { group: "drawer-divider", browsers: "chromium firefox webkit", checks: ["drawer-divider:check", "drawer-label-weight:check", "drawer-header:check"] },
   { group: "drawer-headline", browsers: "chromium firefox webkit", checks: ["drawer-headline:check", "drawer-modal-focus:check"] },
   { group: "slider", browsers: "chromium webkit", checks: ["slider:check", "slider-overlap:check"] },
+  { group: "menu-context", browsers: "chromium firefox webkit", checks: ["menu-context:check"] },
   { group: "menu-deferred", browsers: "chromium webkit", checks: ["menu-deferred:check", "menu-container-space:check"] },
   { group: "menu-item-checked", browsers: "chromium", checks: ["menu-item-checked:check"] },
   { group: "menu-focus-ring", browsers: "chromium webkit", checks: ["menu-focus-ring:check"] },
@@ -199,17 +204,22 @@ export const GROUPS: readonly Group[] = [
   { group: "text-field-expressive", browsers: "chromium webkit", checks: ["text-field-expressive:check", "text-field-layouts:check", "text-field-group:check"] },
   { group: "text-field-error-alert", browsers: "chromium firefox webkit", checks: ["text-field-counter-a11y:check", "text-field-error-alert:check", "text-field-required-asterisk:check"] },
   { group: "text-field-submit-invalid", browsers: "chromium firefox webkit", checks: ["text-field-submit-invalid:check"] },
+  { group: "text-field-input-dir", browsers: "chromium firefox webkit", checks: ["text-field-input-dir:check"] },
+  { group: "rtl-ltr-island", browsers: "chromium firefox webkit", checks: ["rtl-ltr-island:check"] },
+  { group: "directional-icons", browsers: "chromium firefox webkit", checks: ["directional-icons:check"] },
   { group: "modal-focus-trap", browsers: "chromium firefox webkit", checks: ["modal-focus-trap:check"] },
   { group: "shadow-host", browsers: "chromium firefox webkit", checks: ["shadow-host:check", "button-part-position:check", "segmented-button-focus:check"] },
   { group: "listbox", browsers: "chromium firefox webkit", checks: ["listbox:check"] },
-  { group: "scaffold-a", browsers: "chromium firefox webkit", checks: ["scaffold:check", "scaffold-package:check", "scaffold-server:check", "scaffold-server-package:check"] },
+  { group: "scaffold-a", browsers: "chromium firefox webkit", checks: ["scaffold:check", "scaffold-package:check", "scaffold-server:check", "scaffold-server-package:check", "scaffold-breakpoints:check"] },
+  { group: "observe-size", browsers: "chromium firefox webkit", checks: ["observe-size:check"] },
+  { group: "adaptive-overlays", browsers: "chromium firefox webkit", checks: ["adaptive-overlays:check"] },
   {
     group: "scaffold-pane-interactions", browsers: "chromium firefox webkit",
     checks: ["scaffold-adapters:check", "scaffold-pane-bars:check", "scaffold-drag-handle:check", "scaffold-third-pane:check"],
   },
   {
     group: "scaffold-b", browsers: "chromium firefox webkit",
-    checks: ["scaffold-split-pane:check", "scaffold-rail-regions:check", "scaffold-rulers:check", "scaffold-reflow:check", "scaffold-nav-swap:check", "scaffold-webkit-zoom:check"],
+    checks: ["scaffold-split-pane:check", "scaffold-rail-regions:check", "scaffold-rulers:check", "scaffold-reflow:check", "scaffold-nav-swap:check", "scaffold-nested:check", "scaffold-webkit-zoom:check", "scaffold-containers:check", "scaffold-custom-layout:check"],
   },
   { group: "segmented-button", browsers: "chromium webkit", checks: ["segmented-button:check", "segmented-button-keyboard:check", "segmented-button-server:check", "segmented-button-adapters:check"] },
   { group: "timepicker-element-motion", browsers: "chromium firefox webkit", checks: ["timepicker-element-motion:check", "timepicker-dialog-targets:check", "timepicker-inline-targets:check", "timepicker-keyboard:check", "timepicker-input-focus-border:check", "timepicker-focus-ring:check"] },
@@ -226,6 +236,7 @@ export const GROUPS: readonly Group[] = [
   { group: "ssr-a", browsers: "chromium", checks: ["ssr:check:a", "ssr-nonce-csp:check"] },
   { group: "ssr-b", browsers: "firefox webkit", checks: ["ssr:check:b"] },
   { group: "ssr-upgrade", browsers: "chromium webkit", checks: ["ssr-upgrade:check"] },
+  { group: "measure", browsers: "chromium firefox webkit", checks: ["measure:check"] },
   { group: "layout-count", browsers: "chromium", checks: ["layout-count:check"] },
 ];
 
@@ -1237,29 +1248,50 @@ if (import.meta.main && process.argv[2] === "select") {
   const elements = await elementIndex(components);
   const releaseTypeEnv = process.env.CI_RELEASE_TYPE;
   const releaseType = releaseTypeEnv === "minor" || releaseTypeEnv === "patch" || releaseTypeEnv === "docs" ? releaseTypeEnv : undefined;
+  const labels = (process.env.CI_LABELS ?? "").split(/\s+/).filter(Boolean);
+  const event = process.env.CI_EVENT_NAME || undefined;
+  const runAll = process.env.CI_RUN_ALL === "true";
+  const fastTier = process.env.CI_FAST_TIER === "1";
+  const imports = await componentImports(components);
+  const exercises = await checkExercises(scripts, components, elements);
   const result = select({
     files,
-    event: process.env.CI_EVENT_NAME || undefined,
+    event,
     ref: process.env.CI_REF || undefined,
-    labels: (process.env.CI_LABELS ?? "").split(/\s+/).filter(Boolean),
-    runAll: process.env.CI_RUN_ALL === "true",
-    fastTier: process.env.CI_FAST_TIER === "1",
+    labels,
+    runAll,
+    fastTier,
     base: process.env.CI_BASE_REF || undefined,
     releaseType,
     packageJsonVersionOnly: process.env.CI_PACKAGE_JSON_VERSION_ONLY === "true",
     hotPathImporters: releaseType === "patch" ? collectHotPathImporters(".", components, elements) : undefined,
     components,
     scripts,
-    imports: await componentImports(components),
+    imports,
     elements,
-    exercises: await checkExercises(scripts, components, elements),
+    exercises,
   });
   // Machine mode: exactly one line, the picks the human output names, sorted
   // and unique. TeamCLI reads it, and refuses an empty list, so a diff that
-  // picks no browser check prints the static baseline instead.
+  // picks no browser check prints the static baseline instead. When verified
+  // comparison refs (`CI_BASE_SHA` and `CI_HEAD_SHA`) are provided, also emit
+  // `commands` with the exact canonical prefixed commands from `ci-check-plan`.
   if (process.argv.includes("--json")) {
-    const picks = selectionPicks(result);
-    console.log(JSON.stringify({ picks: picks.length ? picks : [...NO_BROWSER_BASELINE] }));
+    const selected = selectionPicks(result);
+    const picks = selected.length ? selected : [...NO_BROWSER_BASELINE];
+    const baseSha = process.env.CI_BASE_SHA?.trim();
+    const headSha = process.env.CI_HEAD_SHA?.trim();
+    if (baseSha && headSha) {
+      const { formatPlanCommands } = await import("./ci-check-plan");
+      const commands = formatPlanCommands(picks, {
+        base: baseSha,
+        branch: process.env.CI_BASE_REF?.trim() || "next",
+        head: headSha,
+      });
+      console.log(JSON.stringify({ picks, commands }));
+    } else {
+      console.log(JSON.stringify({ picks }));
+    }
   } else {
     console.log(result.reason);
     for (const group of result.matrix) console.log(`  ${group.group} [${group.browsers}]: ${group.checks.join(" ")}`);

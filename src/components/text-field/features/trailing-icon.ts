@@ -34,6 +34,12 @@ export interface TrailingIconConfig {
   trailingIcon?: string;
 
   /**
+   * Mirror `trailingIcon` horizontally in RTL (`.mtrl-icon--directional`).
+   * @default false
+   */
+  trailingIconDirectional?: boolean;
+
+  /**
    * Makes the trailing icon a button with this accessible name: clear, show
    * password, open a menu. M3 draws an interactive trailing icon as an
    * icon button, as Compose's trailing slot holds an `IconButton`: a 40dp state
@@ -206,8 +212,22 @@ export const withTrailingIcon = <T extends TrailingIconConfig & object>(config: 
       }
     };
 
+    const directionalClass = `${PREFIX}-icon--directional`;
     const write = (element: HTMLElement, value: string): void => {
-      setHTML(element, value);
+      if (element.tagName === 'BUTTON') {
+        element.classList.remove(directionalClass);
+        if (config.trailingIconDirectional) {
+          const glyph = document.createElement('span');
+          glyph.className = directionalClass;
+          setHTML(glyph, value);
+          element.replaceChildren(glyph);
+        } else {
+          setHTML(element, value);
+        }
+      } else {
+        setHTML(element, value);
+        element.classList.toggle(directionalClass, Boolean(config.trailingIconDirectional));
+      }
     };
 
     if (config.trailingIcon) {

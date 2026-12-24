@@ -28,6 +28,15 @@ import { createBaseConfig, getElementConfig } from "./config";
  *
  * @param {SliderConfig} config - Slider configuration object
  * @returns {SliderComponent} Slider component instance
+ *
+ * @example
+ * // Media playback scrub slider inside an RTL page: wrap only the media
+ * // controls in `<div dir="ltr">…</div>` so minimum/fill start left and
+ * // ArrowRight / rightward drag advance while surrounding captions stay RTL.
+ * const island = document.createElement("div");
+ * island.dir = "ltr";
+ * const scrub = createSlider({ min: 0, max: 100, value: 35, ariaLabel: "Playback position" });
+ * island.append(scrub.element);
  */
 const createSlider = (config: SliderConfig = {}): SliderComponent => {
   // Process configuration with defaults
