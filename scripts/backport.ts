@@ -7,10 +7,14 @@
  * The command cuts release/3.23.N (N = latest v3.23.* tag + 1) from that tag,
  * cherry-picks the pull request's non-merge commits with `-x` and an Agent
  * trailer moved to the last line before the cherry-pick line, copies the pull
- * request's `.changes` fragment, runs release:prepare with today's UTC date,
- * pushes, and opens the release pull request into main. It refuses a pull
- * request that changes the public API surface or carries no fragment, and
- * --dry-run prints the plan without changing anything.
+ * request's `.changes` fragment, builds the receiving tree (`bun run build`),
+ * runs release:prepare with today's UTC date, pushes, and opens the release
+ * pull request into main. It refuses a pull request that changes the public
+ * API surface or carries no fragment, and --dry-run prints the plan without
+ * changing anything.
+ *
+ * The command runs the size and browser heap measurements, so run it where
+ * full builds are allowed.
  */
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -92,6 +96,7 @@ export interface BackportRunOptions {
   readonly pr: BackportPrInfo;
   readonly dryRun: boolean;
   readonly now?: () => Date;
+  readonly build?: (cwd: string) => Promise<void>;
   readonly prepare?: (cwd: string, args: readonly string[]) => Promise<void>;
   readonly push?: (cwd: string, branch: string) => Promise<void>;
   readonly openPr?: (cwd: string, spec: BackportPrCreateSpec) => Promise<string>;
@@ -197,6 +202,7 @@ export function formatBackportPlan(plan: BackportPlan): string {
       ? [`  skipped merge commits: ${plan.skippedMergeCommits.join(", ")}`]
       : []),
     `Fragments: ${plan.fragments.join(", ")}`,
+    `Build: bun run build`,
     `Prepare: bun run release:prepare ${command}`,
     `Push: ${plan.branch} to origin`,
     `PR: base main, labels release, full-ci`,
@@ -340,6 +346,10 @@ async function commitWithMessage(cwd: string, message: string): Promise<void> {
   }
 }
 
+const defaultBuild = async (cwd: string): Promise<void> => {
+  await mustExec(cwd, ["bun", "run", "build"], "bun run build");
+};
+
 const defaultPrepare = async (cwd: string, args: readonly string[]): Promise<void> => {
   await mustExec(cwd, ["bun", "run", "release:prepare", ...args], "bun run release:prepare");
 };
@@ -412,6 +422,7 @@ export async function runBackportInRepo(options: BackportRunOptions): Promise<Ba
       );
     }
 
+    await (options.build ?? defaultBuild)(cwd);
     await (options.prepare ?? defaultPrepare)(cwd, plan.prepareArgs);
     const headSha = await mustGitTrim(cwd, ["rev-parse", "HEAD"]);
     await (options.push ?? ((repoCwd, branch) => defaultPush(repoCwd, remote, branch)))(cwd, plan.branch);
