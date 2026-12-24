@@ -1,4 +1,5 @@
 import type { Locator, Page } from "playwright";
+import { settle } from "../browser-settle";
 import { parseColour } from "./matrix-colours";
 import { elevationRole, type ElevationLevel } from "./matrix-metrics";
 import type { CaseResult } from "./measure";
@@ -28,12 +29,29 @@ export type StateReading = {
   elevation?: { level: ElevationLevel | null; shadow: string };
 };
 
+/**
+ * Opt-in deterministic press for targets inside an animating container (such as
+ * a dialog entrance): wait for the container to settle, place the pointer via
+ * Playwright's actionable locator hover, verify the target is under the
+ * pointer, press once without resampling a bounding box, and require the exact
+ * `:active` + optional `aria-checked` state before and through the read.
+ */
+export type SettledPress = {
+  /** Container selector whose entrance animations must settle before targeting. */
+  container: string;
+  /** Target selector (inside `#mount`); defaults to `probe.target` or `firstPart`. */
+  target?: string;
+  /** Expected `aria-checked` attribute value before and through the settled read. */
+  checked?: "true" | "false";
+};
+
 type StateRun = {
   id: string;
   state: State;
   firstPart?: string;
   focusTarget?: string;
   probe?: StateProbe;
+  settledPress?: SettledPress;
 };
 
 function find(page: Page, target: Target): Locator {
@@ -103,9 +121,26 @@ async function verify(page: Page, state: State, probe: StateProbe, target: Locat
 
 /** Hold real input across the settled read and clean it up even when a read fails. */
 export async function driveState<T>(page: Page, run: StateRun, read: () => Promise<T>): Promise<T> {
-  const { state, probe } = run;
+  const { state, probe, settledPress } = run;
   const target = probe ? find(page, probe.target) : undefined;
+  const pressTarget = settledPress
+    ? (target ?? find(page, { selector: settledPress.target ?? run.firstPart! }))
+    : undefined;
   let held = false;
+  const verifySettledPress = async (phase: "before" | "after"): Promise<void> => {
+    if (!settledPress || !pressTarget) return;
+    const status = await pressTarget.evaluate((el, expectedChecked) => ({
+      active: el.matches(":active"),
+      checked: el.getAttribute("aria-checked"),
+      expectedChecked,
+    }), settledPress.checked ?? null);
+    if (!status.active) {
+      throw new Error(`target ${settledPress.target ?? probe?.target.selector ?? run.firstPart} lost :active (${phase} read)`);
+    }
+    if (status.expectedChecked !== null && status.checked !== status.expectedChecked) {
+      throw new Error(`target ${settledPress.target ?? probe?.target.selector ?? run.firstPart} aria-checked=${status.checked}, expected ${status.expectedChecked} (${phase} read)`);
+    }
+  };
   try {
     if (probe && target) {
       if (state === "dragged" && (!probe.drag || !probe.marker)) throw new Error("a dragged state requires a pointer offset and a state marker");
@@ -119,6 +154,22 @@ export async function driveState<T>(page: Page, run: StateRun, read: () => Promi
         else if (selector) await page.hover(selector);
       } else if (state === "focus" || state === "focus-visible") {
         await focus(page, run.focusTarget, target);
+      } else if (state === "pressed" && settledPress && pressTarget) {
+        await page.mouse.move(0, 0);
+        await pressTarget.waitFor({ state: "attached", timeout: 2_000 });
+        await settle(page, { target: settledPress.container });
+        await pressTarget.hover({ timeout: 2_000 });
+        const hitOk = await pressTarget.evaluate((el) => {
+          const r = el.getBoundingClientRect();
+          if (r.width <= 0 || r.height <= 0) return false;
+          const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+          return !!hit && (hit === el || el.contains(hit));
+        });
+        if (!hitOk) {
+          throw new Error(`pressed: ${settledPress.target ?? probe?.target.selector ?? run.firstPart} is not under the pointer`);
+        }
+        await page.mouse.down();
+        held = true;
       } else if ((state === "pressed" || state === "dragged") && (target || selector)) {
         const box = await (target ?? page.locator(selector!).first()).boundingBox();
         if (!box) throw new Error(`${state}: ${probe?.target.selector ?? run.firstPart} has no box`);
@@ -133,21 +184,23 @@ export async function driveState<T>(page: Page, run: StateRun, read: () => Promi
         }
       }
     } catch (error) {
-      // Preserve the original readings for fixtures without a state probe.
-      if (probe) throw error;
+      // Preserve the original readings for fixtures without a state probe or opt-in settledPress.
+      if (probe || settledPress) throw error;
     }
+    if (settledPress) await verifySettledPress("before");
     if (probe && target) await verify(page, state, probe, target, true);
     const result = await read();
+    if (settledPress) await verifySettledPress("after");
     if (probe && target) await verify(page, state, probe, target, false);
     return result;
   } catch (error) {
-    if (!probe) throw error;
+    if (!probe && !settledPress) throw error;
     throw new Error(`${run.id}: ${error instanceof Error ? error.message : String(error)}`, { cause: error });
   } finally {
     try {
-      if (held || (!probe && (state === "pressed" || state === "dragged"))) await page.mouse.up();
+      if (held || (!probe && !settledPress && (state === "pressed" || state === "dragged"))) await page.mouse.up();
     } finally {
-      if (probe || state !== "rest") await page.mouse.move(0, 0);
+      if (probe || settledPress || state !== "rest") await page.mouse.move(0, 0);
     }
   }
 }

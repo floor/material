@@ -35,43 +35,58 @@ export interface Group {
   args?: string;
 }
 
-// Preserve the original group definitions and selector. Shards only change scheduling.
+// Keep split groups in their existing shard. Each group has its own deadline.
 const SHARDS: Readonly<Record<string, readonly string[]>> = {
-  "components-a": ["components-a"],
+  "components-a": ["components-a", "components-a-interactions"],
   "ssr-upgrade": ["ssr-upgrade"],
   // These existing carousel checks each take more than the merged-shard budget.
-  "carousel-behaviour-keys": ["carousel-behaviour-keys"],
+  "carousel-behaviour-keys-firefox": ["carousel-behaviour-keys-firefox"],
+  "carousel-behaviour-keys-webkit": ["carousel-behaviour-keys-webkit"],
   "carousel-behaviour-a": ["carousel-behaviour-a"],
   "carousel-behaviour-b": ["carousel-behaviour-b"],
   "carousel-layout-padding-chromium": ["carousel-layout-padding-chromium"],
-  "carousel-layout-padding-webkit": ["carousel-layout-padding-webkit"],
-  "container-07": ["menu-drifts", "search-zoom", "app-bar-conformance", "card-state-layers", "drawer-divider", "tooltip-hide-delay", "button-group-pressed-corner", "form-reconnect", "drawer-headline", "list-conformance"],
-  "container-06": ["upgrade-focus", "carousel-keyboard", "search-input-focus", "button-group-coupled"],
-  "container-03": ["components-b", "datepicker-menu-buttons"],
+  "carousel-layout-padding-webkit-ltr": ["carousel-layout-padding-webkit-ltr"],
+  "carousel-layout-padding-webkit-rtl": ["carousel-layout-padding-webkit-rtl"],
+  "container-07": ["search-zoom", "app-bar-conformance", "card-state-layers", "drawer-divider", "tooltip-hide-delay", "tooltip-rtl", "button-group-pressed-corner", "form-reconnect", "drawer-headline", "list-conformance"],
+  "container-06": ["upgrade-focus", "carousel-keyboard", "search-input-focus", "button-group-coupled", "rtl-ltr-island", "directional-icons"],
+  "container-03": ["components-b", "components-b-interactions", "datepicker-menu-buttons"],
   "ssr-b": ["ssr-b"],
   "scaffold-a": ["scaffold-a"],
-  "container-02": ["scaffold-b"],
+  "observe-size": ["observe-size"],
+  "adaptive-overlays": ["adaptive-overlays"],
+  "container-02": ["scaffold-pane-interactions", "scaffold-b"],
   "container-05": ["menu-submenu-state", "menu-focus-ring", "closed-surfaces", "card-vertical-actions"],
-  "container-04": ["select-opening-keys", "slider", "listbox"],
-  "forced-colors-edges": ["forced-colors-edges"],
+  "container-04": ["select-opening-keys", "select-menu-keyboard", "slider", "listbox"],
+  "forced-colors-edges": ["forced-colors-edges", "forced-colors-control-states"],
   "timepicker-scroll": ["timepicker-scroll"],
-  "container-01": ["form-control-state", "timepicker-dial-targets", "text-field-preupgrade", "text-field-expressive", "text-field-error-alert", "text-field-submit-invalid", "modal-focus-trap", "chip-hit-target", "shadow-host"],
+  "container-01": ["form-control-state", "timepicker-dial-targets", "text-field-preupgrade", "text-field-expressive", "text-field-error-alert", "text-field-submit-invalid", "text-field-input-dir", "modal-focus-trap", "chip-hit-target", "shadow-host"],
   "host-01": ["elements-a", "ssr-a", "button-profile"],
   "host-02": ["elements-b", "styles", "divider-sheet-conformance", "md2"],
   "container-09": ["carousel-compare"],
   "conformance-matrix": ["conformance-matrix"],
+  "menu-context": ["menu-context"],
   "timepicker-element-motion": ["timepicker-element-motion"],
-  "container-08": ["navigation-rail", "zoom-shadow", "material-compat", "tabs-scrollable", "tabs-fixed-row", "ripple-zoom", "settle-helper", "boolean-value-default", "forced-colors-buttons", "toolbar-collapse-label", "carousel-reference", "carousel-uncontained-widths", "carousel-loop-inset", "carousel-size-stability", "fab-menu-items", "search-trailing-space", "card-last-region", "progress-updates", "theme-documents", "list-drifts", "carousel-ax-tree", "scroll-field", "close-icon-button-ripple"],
+  // Keep the expensive FAB menu cases in a separate shard from navigation-rail and material-compat.
+  "container-08": [
+    "navigation-rail", "zoom-shadow", "material-compat", "tabs-scrollable", "tabs-fixed-row",
+    "ripple-zoom", "settle-helper", "boolean-value-default", "forced-colors-buttons", "toolbar-collapse-label",
+    "carousel-reference", "carousel-uncontained-widths", "carousel-loop-inset", "carousel-size-stability", "scroll-field",
+  ],
+  "container-11": [
+    "fab-menu-items", "search-trailing-space", "card-last-region", "progress-updates",
+    "theme-documents", "list-drifts", "carousel-ax-tree", "close-icon-button-ripple",
+  ],
   // The sweep measures three engines over three fixtures; each engine runs in
   // its own shard so full CI wall time stays around ~10 minutes.
   "carousel-fluid": ["carousel-fluid"],
   "carousel-fluid-firefox": ["carousel-fluid-firefox"],
   "carousel-fluid-webkit": ["carousel-fluid-webkit"],
   "host-03": ["shadow-styles", "menu-deferred", "fab-menu-position", "menu-item-checked", "fab-menu-ripple", "segmented-button"],
-  "container-10": ["carousel-engine"],
+  "container-10": ["carousel-engine", "menu-drifts"],
   "adapters": ["adapters"],
   "bottom-app-bar-toolbar": ["bottom-app-bar-toolbar"],
   "layout-count": ["layout-count"],
+  "measure": ["measure"],
   "heap-budgets": ["heap-budgets"],
   "heap-budgets-retention": ["heap-budgets-retention"],
 };
@@ -116,18 +131,20 @@ export const GROUPS: readonly Group[] = [
   { group: "heap-budgets", browsers: "chromium", checks: ["heap-budgets:check"] },
   { group: "heap-budgets-retention", browsers: "chromium", checks: ["heap-budgets-retention:check"] },
   { group: "adapters", browsers: "chromium", checks: ["react:check", "react-ssr:check", "vue:check", "svelte:check", "svelte-ssr:check", "vue-ssr:check", "solid-ssr:check", "solid:check", "solid-ssr:floor", "vue-ssr:floor", "react-types:check", "vue-types:check", "solid-types:check", "svelte-types:check", "react-types:floor", "vue-types:floor", "solid-types:floor", "svelte-types:floor"] },
-  { group: "components-a", browsers: "chromium firefox webkit", checks: ["core:check", "carousel:check", "a11y-svg:check", "dialog-small-viewport:check", "bottom-sheet-top-inset:check", "input-chip-selection:check", "chip-avatar-shape:check", "chip-expressive:check", "shape-clip:check", "split-button:check"] },
+  { group: "components-a", browsers: "chromium firefox webkit", checks: ["core:check"] },
+  { group: "components-a-interactions", browsers: "chromium firefox webkit", checks: ["carousel:check", "a11y-svg:check", "dialog-small-viewport:check", "bottom-sheet-top-inset:check", "input-chip-selection:check", "chip-avatar-shape:check", "chip-expressive:check", "shape-clip:check", "split-button:check"] },
   { group: "chip-hit-target", browsers: "chromium firefox webkit", checks: ["chip-hit-target:check"] },
   { group: "carousel-behaviour-a", browsers: "chromium", checks: ["carousel-behaviour-a:check"] },
   { group: "carousel-behaviour-b", browsers: "chromium", checks: ["carousel-behaviour-b:check"] },
-  { group: "carousel-behaviour-keys", browsers: "firefox webkit", checks: ["carousel-behaviour-keys:check"] },
+  { group: "carousel-behaviour-keys-firefox", browsers: "firefox", checks: ["carousel-behaviour-keys-firefox:check"] },
+  { group: "carousel-behaviour-keys-webkit", browsers: "webkit", checks: ["carousel-behaviour-keys-webkit:check"] },
   { group: "carousel-engine", browsers: "chromium firefox webkit", checks: ["carousel-engine:check", "carousel-iframe-drag:check"] },
   { group: "carousel-compare", browsers: "chromium firefox webkit", checks: ["carousel-compare:check"] },
   { group: "carousel-reference", browsers: "chromium webkit", checks: ["carousel-reference:check"] },
-  // The check runs about 520 s over both engines, above the job limit: one
-  // engine per group, and each group is its own shard.
+  // Keep the 408-second WebKit check under budget by separating directions.
   { group: "carousel-layout-padding-chromium", browsers: "chromium", checks: ["carousel-layout-padding-chromium:check"] },
-  { group: "carousel-layout-padding-webkit", browsers: "webkit", checks: ["carousel-layout-padding-webkit:check"] },
+  { group: "carousel-layout-padding-webkit-ltr", browsers: "webkit", checks: ["carousel-layout-padding-webkit-ltr:check"] },
+  { group: "carousel-layout-padding-webkit-rtl", browsers: "webkit", checks: ["carousel-layout-padding-webkit-rtl:check"] },
   { group: "carousel-uncontained-widths", browsers: "chromium firefox webkit", checks: ["carousel-uncontained-widths:check"] },
   { group: "carousel-loop-inset", browsers: "chromium firefox webkit", checks: ["carousel-loop-inset:check"] },
   { group: "carousel-size-stability", browsers: "chromium webkit", checks: ["carousel-size-stability:check", "carousel-ssr-preview:check", "carousel-wheel-snap:check", "carousel-click-retarget:check"] },
@@ -142,23 +159,27 @@ export const GROUPS: readonly Group[] = [
   { group: "tabs-scrollable", browsers: "chromium firefox webkit", checks: ["tabs-scrollable:check"] },
   { group: "timepicker-scroll", browsers: "chromium firefox webkit", checks: ["timepicker-scroll:check"] },
   { group: "scroll-field", browsers: "chromium webkit", checks: ["scroll-field:check", "scroll-field-border:check", "scroll-field-sizing:check", "scroll-field-element:check"] },
-  { group: "components-b", browsers: "chromium webkit", checks: ["consumer:check", "tabs:check", "tooltip-menu:check", "drawer:check", "drawer-pressed-layer:check", "drawer-focus:check", "navigation-bar:check", "toolbar-card:check", "select:check", "select-popup:check", "datepicker-deferred:check", "readme-browser:check", "rtl:check", "touch-selection:check", "progress:check", "progress-context-retry:check", "progress-hebrew-rtl:check", "dialog-afteropen:check", "dialog-reduced-motion:check", "segmented-button-aria-label:check", "switch-transition:check", "bottom-sheet:check", "bottom-sheet-focus:check", "snackbar-conformance:check", "snackbar-close-state-layer:check", "aria-describedby:check"] },
-  { group: "theme-documents", browsers: "chromium firefox webkit", checks: ["theme-documents:check"] },
+  { group: "components-b", browsers: "chromium webkit", checks: ["consumer:check", "tabs:check", "tooltip-menu:check", "drawer:check", "drawer-pressed-layer:check", "drawer-focus:check", "navigation-bar:check", "toolbar-card:check", "select:check", "select-popup:check"] },
+  { group: "components-b-interactions", browsers: "chromium webkit", checks: ["datepicker-deferred:check", "readme-browser:check", "rtl:check", "touch-selection:check", "progress:check", "progress-context-retry:check", "progress-hebrew-rtl:check", "dialog-afteropen:check", "dialog-reduced-motion:check", "segmented-button-aria-label:check", "switch-transition:check", "bottom-sheet:check", "bottom-sheet-focus:check", "snackbar-conformance:check", "snackbar-close-state-layer:check", "aria-describedby:check"] },
+  { group: "theme-documents", browsers: "chromium firefox webkit", checks: ["theme-documents:check", "m3-breakpoints:check", "breakpoint-visibility:check", "minified-breakpoint-bounds:check", "space-tokens:check", "layout-grid:check"] },
   { group: "navigation-rail", browsers: "chromium webkit", checks: ["navigation-rail:check", "navigation-rail-pressed-state:check"] },
-  { group: "select-opening-keys", browsers: "chromium firefox webkit", checks: ["select-opening-keys:check", "select-focus-ring:check", "select-pressed-state:check", "menu-pending-keys:check", "select-check-dense:check"] },
+  { group: "select-opening-keys", browsers: "chromium firefox webkit", checks: ["select-opening-keys:check", "select-submenu-values:check", "select-focus-ring:check", "select-pressed-state:check"] },
+  { group: "select-menu-keyboard", browsers: "chromium firefox webkit", checks: ["menu-pending-keys:check", "select-check-dense:check", "menu-density-pointer:check"] },
   { group: "tooltip-hide-delay", browsers: "chromium webkit", checks: ["tooltip-hide-delay:check", "tooltip-zoom:check", "tooltip:check", "icon-button-tooltip:check", "icon-button-spring-motion:check"] },
+  { group: "tooltip-rtl", browsers: "chromium firefox webkit", checks: ["tooltip-rtl:check"] },
   { group: "drawer-divider", browsers: "chromium firefox webkit", checks: ["drawer-divider:check", "drawer-label-weight:check", "drawer-header:check"] },
   { group: "drawer-headline", browsers: "chromium firefox webkit", checks: ["drawer-headline:check", "drawer-modal-focus:check"] },
   { group: "slider", browsers: "chromium webkit", checks: ["slider:check", "slider-overlap:check"] },
+  { group: "menu-context", browsers: "chromium firefox webkit", checks: ["menu-context:check"] },
   { group: "menu-deferred", browsers: "chromium webkit", checks: ["menu-deferred:check", "menu-container-space:check"] },
   { group: "menu-item-checked", browsers: "chromium", checks: ["menu-item-checked:check"] },
   { group: "menu-focus-ring", browsers: "chromium webkit", checks: ["menu-focus-ring:check"] },
-  { group: "menu-submenu-state", browsers: "chromium firefox webkit", checks: ["menu-submenu-state:check"] },
+  { group: "menu-submenu-state", browsers: "chromium firefox webkit", checks: ["menu-submenu-state:check", "menu-setitems-listeners:check"] },
   { group: "menu-drifts", browsers: "chromium webkit", checks: ["menu-drifts:check", "menu-role-name:check", "menu-section-label:check", "menu-opening-focus:check", "menu-horizontal:check", "menu-owned-icon-button:check", "menu-trailing-icon:check", "menu-m3-geometry:check", "menu-dense-padding:check", "menu-visible-startup:check", "menu-item-inset:check"] },
   { group: "fab-menu-ripple", browsers: "chromium", checks: ["fab-menu-ripple:check"] },
   { group: "fab-menu-position", browsers: "chromium", checks: ["fab-menu-position:check"] },
   { group: "fab-menu-items", browsers: "chromium webkit", checks: ["fab-menu-items:check", "fab-menu-shadow:check", "fab-list-escape:check", "fab-baseline-options:check", "fab-surface:check", "fab-branded-variant:check", "extended-fab-baseline-typography:check", "extended-fab-branded-variant:check"] },
-  { group: "app-bar-conformance", browsers: "chromium firefox webkit", checks: ["app-bar-conformance:check", "app-bar-actions:check", "top-app-bar:check", "app-bar-flexible:check", "app-bar-subtitle:check", "bottom-app-bar-slots:check", "app-bar-scroll-layout:check"] },
+  { group: "app-bar-conformance", browsers: "chromium firefox webkit", checks: ["app-bar-conformance:check", "app-bar-actions:check", "top-app-bar:check", "app-bar-flexible:check", "app-bar-subtitle:check", "bottom-app-bar-slots:check", "app-bar-scroll-layout:check", "compact-breakpoint-600px:check"] },
   { group: "material-compat", browsers: "chromium webkit", checks: ["material-compat:check", "prefix-m:check"] },
   { group: "closed-surfaces", browsers: "chromium firefox webkit", checks: ["closed-surfaces:check", "sheet-closed-focus:check", "side-sheet-detached:check", "side-sheet-divider:check", "side-sheet-pressed-state:check"] },
   { group: "close-icon-button-ripple", browsers: "chromium webkit", checks: ["close-icon-button-ripple:check"] },
@@ -177,16 +198,29 @@ export const GROUPS: readonly Group[] = [
   { group: "md2", browsers: "chromium webkit", checks: ["md2:check"] },
   { group: "button-profile", browsers: "chromium", checks: ["button-profile:check"] },
   { group: "forced-colors-buttons", browsers: "chromium firefox webkit", checks: ["forced-colors-buttons:check"] },
-  { group: "forced-colors-edges", browsers: "chromium firefox webkit", checks: ["forced-colors-edges:check", "forced-colors-state:check", "radio-pressed-state:check", "text-field-pressed-state:check", "checkbox-selected-outline:check"] },
+  { group: "forced-colors-edges", browsers: "chromium firefox webkit", checks: ["forced-colors-edges:check"] },
+  { group: "forced-colors-control-states", browsers: "chromium firefox webkit", checks: ["forced-colors-state:check", "radio-pressed-state:check", "text-field-pressed-state:check", "checkbox-selected-outline:check"] },
   { group: "text-field-preupgrade", browsers: "chromium webkit", checks: ["text-field-preupgrade:check", "text-field-suggestions:check"] },
   { group: "text-field-expressive", browsers: "chromium webkit", checks: ["text-field-expressive:check", "text-field-layouts:check", "text-field-group:check"] },
-  { group: "text-field-error-alert", browsers: "chromium firefox webkit", checks: ["text-field-error-alert:check"] },
+  { group: "text-field-error-alert", browsers: "chromium firefox webkit", checks: ["text-field-counter-a11y:check", "text-field-error-alert:check", "text-field-required-asterisk:check"] },
   { group: "text-field-submit-invalid", browsers: "chromium firefox webkit", checks: ["text-field-submit-invalid:check"] },
+  { group: "text-field-input-dir", browsers: "chromium firefox webkit", checks: ["text-field-input-dir:check"] },
+  { group: "rtl-ltr-island", browsers: "chromium firefox webkit", checks: ["rtl-ltr-island:check"] },
+  { group: "directional-icons", browsers: "chromium firefox webkit", checks: ["directional-icons:check"] },
   { group: "modal-focus-trap", browsers: "chromium firefox webkit", checks: ["modal-focus-trap:check"] },
   { group: "shadow-host", browsers: "chromium firefox webkit", checks: ["shadow-host:check", "button-part-position:check", "segmented-button-focus:check"] },
   { group: "listbox", browsers: "chromium firefox webkit", checks: ["listbox:check"] },
-  { group: "scaffold-a", browsers: "chromium firefox webkit", checks: ["scaffold:check", "scaffold-package:check", "scaffold-server:check", "scaffold-server-package:check"] },
-  { group: "scaffold-b", browsers: "chromium firefox webkit", checks: ["scaffold-adapters:check", "scaffold-split-pane:check", "scaffold-pane-bars:check", "scaffold-rail-regions:check", "scaffold-drag-handle:check", "scaffold-rulers:check", "scaffold-third-pane:check", "scaffold-reflow:check", "scaffold-nav-swap:check", "scaffold-webkit-zoom:check"] },
+  { group: "scaffold-a", browsers: "chromium firefox webkit", checks: ["scaffold:check", "scaffold-package:check", "scaffold-server:check", "scaffold-server-package:check", "scaffold-breakpoints:check"] },
+  { group: "observe-size", browsers: "chromium firefox webkit", checks: ["observe-size:check"] },
+  { group: "adaptive-overlays", browsers: "chromium firefox webkit", checks: ["adaptive-overlays:check"] },
+  {
+    group: "scaffold-pane-interactions", browsers: "chromium firefox webkit",
+    checks: ["scaffold-adapters:check", "scaffold-pane-bars:check", "scaffold-drag-handle:check", "scaffold-third-pane:check"],
+  },
+  {
+    group: "scaffold-b", browsers: "chromium firefox webkit",
+    checks: ["scaffold-split-pane:check", "scaffold-rail-regions:check", "scaffold-rulers:check", "scaffold-reflow:check", "scaffold-nav-swap:check", "scaffold-nested:check", "scaffold-webkit-zoom:check", "scaffold-containers:check", "scaffold-custom-layout:check"],
+  },
   { group: "segmented-button", browsers: "chromium webkit", checks: ["segmented-button:check", "segmented-button-keyboard:check", "segmented-button-server:check", "segmented-button-adapters:check"] },
   { group: "timepicker-element-motion", browsers: "chromium firefox webkit", checks: ["timepicker-element-motion:check", "timepicker-dialog-targets:check", "timepicker-inline-targets:check", "timepicker-keyboard:check", "timepicker-input-focus-border:check", "timepicker-focus-ring:check"] },
   { group: "timepicker-dial-targets", browsers: "chromium webkit", checks: ["timepicker-dial-targets:check"] },
@@ -202,6 +236,7 @@ export const GROUPS: readonly Group[] = [
   { group: "ssr-a", browsers: "chromium", checks: ["ssr:check:a", "ssr-nonce-csp:check"] },
   { group: "ssr-b", browsers: "firefox webkit", checks: ["ssr:check:b"] },
   { group: "ssr-upgrade", browsers: "chromium webkit", checks: ["ssr-upgrade:check"] },
+  { group: "measure", browsers: "chromium firefox webkit", checks: ["measure:check"] },
   { group: "layout-count", browsers: "chromium", checks: ["layout-count:check"] },
 ];
 
@@ -264,47 +299,48 @@ export const NIGHTLY_ONLY: Readonly<Record<string, NonGroupCheck>> = {
  */
 export const DISPATCH_ONLY: Readonly<Record<string, NonGroupCheck>> = {
   "themes:origins:check": { event: "dispatch", reason: "On-demand theme origins regeneration check; browser theme-origins:check runs in GROUPS." },
-  "scripts/check-a11y-series-c.ts": { event: "dispatch", reason: "Historical browser accessibility repro check for menu/listbox/submenu series C, run on demand." },
-  "scripts/check-badge-announcement.ts": { event: "dispatch", reason: "Helper/repro check for badge announcements invoked on demand." },
-  "scripts/check-bottom-app-bar-hidden-inert.ts": { event: "dispatch", reason: "Historical browser repro check for hidden bottom app bar inertness, run on demand." },
-  "scripts/check-button-group-xs-density.ts": { event: "dispatch", reason: "Historical #820 xs button-group density repro check; density:check and preupgrade:check run in GROUPS." },
-  "scripts/check-carousel-layout-count.ts": { event: "dispatch", reason: "On-demand #1103 200-instance carousel layout-count benchmark script." },
-  "scripts/check-chip-icon-swap.ts": { event: "dispatch", reason: "Historical chip icon-swap browser repro script, run on demand." },
-  "scripts/check-colour-probe-theme.ts": { event: "dispatch", reason: "On-demand runtime colour probe verification script." },
-  "scripts/check-datepicker-family.ts": { event: "dispatch", reason: "Historical datepicker conformance family repro script (#1068-#1075), run on demand." },
-  "scripts/check-direction-connect.ts": { event: "dispatch", reason: "On-demand connect-time direction scheduling check against built dist." },
-  "scripts/check-direction-growth.ts": { event: "dispatch", reason: "On-demand direction-growth ratio benchmark against built dist." },
-  "scripts/check-drift-1040.ts": { event: "dispatch", reason: "Historical M3 drift repro script for select family (#1040-#1048), run on demand." },
-  "scripts/check-drift-1049.ts": { event: "dispatch", reason: "Historical M3 drift repro script for progress circular geometry (#1049), run on demand." },
-  "scripts/check-drift-1052.ts": { event: "dispatch", reason: "Historical M3 drift repro script for wavy progress stop indicator (#1052), run on demand." },
-  "scripts/check-drift-1054.ts": { event: "dispatch", reason: "Historical M3 drift repro script for input chip close target (#1054), run on demand." },
-  "scripts/check-drift-1055.ts": { event: "dispatch", reason: "Historical M3 drift repro script for chip label tracking (#1055), run on demand." },
-  "scripts/check-drift-1061.ts": { event: "dispatch", reason: "Historical M3 drift repro script for dragged chip icons (#1061), run on demand." },
-  "scripts/check-drift-1073.ts": { event: "dispatch", reason: "Historical M3 drift repro script (#1073), run on demand." },
-  "scripts/check-drift-1082.ts": { event: "dispatch", reason: "Historical M3 drift repro script for slider stop indicator colour (#1082), run on demand." },
-  "scripts/check-drift-1086.ts": { event: "dispatch", reason: "Historical M3 drift repro script for dialog divider colour (#1086), run on demand." },
-  "scripts/check-drift-1087.ts": { event: "dispatch", reason: "Historical M3 drift repro script for tabs divider colour (#1087), run on demand." },
-  "scripts/check-drift-1122.ts": { event: "dispatch", reason: "Historical M3 drift repro script for carousel fluid SSR reduced motion (#1122), run on demand." },
-  "scripts/check-drift-1130.ts": { event: "dispatch", reason: "Historical M3 drift repro script for button-group lazy press motion (#1130), run on demand." },
-  "scripts/check-drift-1215.ts": { event: "dispatch", reason: "Historical M3 drift repro script for navigation-bar tokens (#1215), run on demand." },
-  "scripts/check-drift-1217.ts": { event: "dispatch", reason: "Historical M3 drift repro script for menu tokens (#1217), run on demand." },
-  "scripts/check-drift-1218.ts": { event: "dispatch", reason: "Historical M3 drift repro script for app-bar scroll elevation (#1218), run on demand." },
-  "scripts/check-drift-1221.ts": { event: "dispatch", reason: "Historical M3 drift repro script for button disabled colour (#1221), run on demand." },
-  "scripts/check-drift-1222.ts": { event: "dispatch", reason: "Historical M3 drift repro script for bottom-sheet wide margins (#1222), run on demand." },
-  "scripts/check-drift-1223.ts": { event: "dispatch", reason: "Historical M3 drift repro script for drawer active label weight (#1223), run on demand." },
-  "scripts/check-drift-1224.ts": { event: "dispatch", reason: "Historical M3 drift repro script for tooltip max-width (#1224), run on demand." },
-  "scripts/check-drift-827.ts": { event: "dispatch", reason: "Historical M3 drift repro script for timepicker spinbutton input (#827), run on demand." },
-  "scripts/check-drift-875.ts": { event: "dispatch", reason: "Historical M3 drift repro script for dialog scale animation (#875), run on demand." },
+  "browser-checks/fixtures.pw.ts": { event: "dispatch", reason: "Exercises Playwright's browser fixtures when validating the runner itself." },
+  "browser-checks/on-demand/a11y-series-c.pw.ts": { event: "dispatch", reason: "Historical browser accessibility repro check for menu/listbox/submenu series C, run on demand." },
+  "browser-checks/on-demand/badge-announcement.pw.ts": { event: "dispatch", reason: "Helper/repro check for badge announcements invoked on demand." },
+  "browser-checks/on-demand/bottom-app-bar-hidden-inert.pw.ts": { event: "dispatch", reason: "Historical browser repro check for hidden bottom app bar inertness, run on demand." },
+  "browser-checks/on-demand/button-group-xs-density.pw.ts": { event: "dispatch", reason: "Historical #820 xs button-group density repro check; density:check and preupgrade:check run in GROUPS." },
+  "browser-checks/on-demand/carousel-layout-count.pw.ts": { event: "dispatch", reason: "On-demand #1103 200-instance carousel layout-count benchmark script." },
+  "browser-checks/on-demand/chip-icon-swap.pw.ts": { event: "dispatch", reason: "Historical chip icon-swap browser repro script, run on demand." },
+  "browser-checks/on-demand/colour-probe-theme.pw.ts": { event: "dispatch", reason: "On-demand runtime colour probe verification script." },
+  "browser-checks/on-demand/datepicker-family.pw.ts": { event: "dispatch", reason: "Historical datepicker conformance family repro script (#1068-#1075), run on demand." },
+  "browser-checks/on-demand/direction-connect.pw.ts": { event: "dispatch", reason: "On-demand connect-time direction scheduling check against built dist." },
+  "browser-checks/on-demand/direction-growth.pw.ts": { event: "dispatch", reason: "On-demand direction-growth ratio benchmark against built dist." },
+  "browser-checks/on-demand/drift-1040.pw.ts": { event: "dispatch", reason: "Historical M3 drift repro script for select family (#1040-#1048), run on demand." },
+  "browser-checks/on-demand/drift-1049.pw.ts": { event: "dispatch", reason: "Historical M3 drift repro script for progress circular geometry (#1049), run on demand." },
+  "browser-checks/on-demand/drift-1052.pw.ts": { event: "dispatch", reason: "Historical M3 drift repro script for wavy progress stop indicator (#1052), run on demand." },
+  "browser-checks/on-demand/drift-1054.pw.ts": { event: "dispatch", reason: "Historical M3 drift repro script for input chip close target (#1054), run on demand." },
+  "browser-checks/on-demand/drift-1055.pw.ts": { event: "dispatch", reason: "Historical M3 drift repro script for chip label tracking (#1055), run on demand." },
+  "browser-checks/on-demand/drift-1061.pw.ts": { event: "dispatch", reason: "Historical M3 drift repro script for dragged chip icons (#1061), run on demand." },
+  "browser-checks/on-demand/drift-1073.pw.ts": { event: "dispatch", reason: "Historical M3 drift repro script (#1073), run on demand." },
+  "browser-checks/on-demand/drift-1082.pw.ts": { event: "dispatch", reason: "Historical M3 drift repro script for slider stop indicator colour (#1082), run on demand." },
+  "browser-checks/on-demand/drift-1086.pw.ts": { event: "dispatch", reason: "Historical M3 drift repro script for dialog divider colour (#1086), run on demand." },
+  "browser-checks/on-demand/drift-1087.pw.ts": { event: "dispatch", reason: "Historical M3 drift repro script for tabs divider colour (#1087), run on demand." },
+  "browser-checks/on-demand/drift-1122.pw.ts": { event: "dispatch", reason: "Historical M3 drift repro script for carousel fluid SSR reduced motion (#1122), run on demand." },
+  "browser-checks/on-demand/drift-1130.pw.ts": { event: "dispatch", reason: "Historical M3 drift repro script for button-group lazy press motion (#1130), run on demand." },
+  "browser-checks/on-demand/drift-1215.pw.ts": { event: "dispatch", reason: "Historical M3 drift repro script for navigation-bar tokens (#1215), run on demand." },
+  "browser-checks/on-demand/drift-1217.pw.ts": { event: "dispatch", reason: "Historical M3 drift repro script for menu tokens (#1217), run on demand." },
+  "browser-checks/on-demand/drift-1218.pw.ts": { event: "dispatch", reason: "Historical M3 drift repro script for app-bar scroll elevation (#1218), run on demand." },
+  "browser-checks/on-demand/drift-1221.pw.ts": { event: "dispatch", reason: "Historical M3 drift repro script for button disabled colour (#1221), run on demand." },
+  "browser-checks/on-demand/drift-1222.pw.ts": { event: "dispatch", reason: "Historical M3 drift repro script for bottom-sheet wide margins (#1222), run on demand." },
+  "browser-checks/on-demand/drift-1223.pw.ts": { event: "dispatch", reason: "Historical M3 drift repro script for drawer active label weight (#1223), run on demand." },
+  "browser-checks/on-demand/drift-1224.pw.ts": { event: "dispatch", reason: "Historical M3 drift repro script for tooltip max-width (#1224), run on demand." },
+  "browser-checks/on-demand/drift-827.pw.ts": { event: "dispatch", reason: "Historical M3 drift repro script for timepicker spinbutton input (#827), run on demand." },
+  "browser-checks/on-demand/drift-875.pw.ts": { event: "dispatch", reason: "Historical M3 drift repro script for dialog scale animation (#875), run on demand." },
   "scripts/check-focus-ring-m3.ts": { event: "dispatch", reason: "On-demand M3 keyboard focus ring conformance audit script." },
-  "scripts/check-focus-visibility-source.ts": { event: "dispatch", reason: "Source-mode focus visibility runner for local red/green measurements; packed elements run in GROUPS." },
-  "scripts/check-list-aria-children.ts": { event: "dispatch", reason: "Historical #1189 list ARIA children repro script, run on demand." },
-  "scripts/check-list-segmented-rows.ts": { event: "dispatch", reason: "Historical segmented list row height repro script, run on demand." },
-  "scripts/check-parsed-label.ts": { event: "dispatch", reason: "On-demand parsed-label shadow-tree equality gate script." },
-  "scripts/check-progress-layout-count.ts": { event: "dispatch", reason: "On-demand #1098 200-instance progress layout-count benchmark script." },
-  "scripts/check-search-avatar.ts": { event: "dispatch", reason: "Helper/repro check for search avatar layout invoked on demand." },
-  "scripts/check-select-flipped-option.ts": { event: "dispatch", reason: "Historical select flip-above selected-option repro script, run on demand." },
-  "scripts/check-select-menu-flip.ts": { event: "dispatch", reason: "Historical #1035 select menu flip-above repro script, run on demand." },
-  "scripts/check-text-field-ssr-counter.ts": { event: "dispatch", reason: "Historical text-field SSR upgrade counter repro script, run on demand." },
+  "browser-checks/on-demand/focus-visibility-source.pw.ts": { event: "dispatch", reason: "Source-mode focus visibility runner for local red/green measurements; packed elements run in GROUPS." },
+  "browser-checks/on-demand/list-aria-children.pw.ts": { event: "dispatch", reason: "Historical #1189 list ARIA children repro script, run on demand." },
+  "browser-checks/on-demand/list-segmented-rows.pw.ts": { event: "dispatch", reason: "Historical segmented list row height repro script, run on demand." },
+  "browser-checks/on-demand/parsed-label.pw.ts": { event: "dispatch", reason: "On-demand parsed-label shadow-tree equality gate script." },
+  "browser-checks/on-demand/progress-layout-count.pw.ts": { event: "dispatch", reason: "On-demand #1098 200-instance progress layout-count benchmark script." },
+  "browser-checks/on-demand/search-avatar.pw.ts": { event: "dispatch", reason: "Helper/repro check for search avatar layout invoked on demand." },
+  "browser-checks/on-demand/select-flipped-option.pw.ts": { event: "dispatch", reason: "Historical select flip-above selected-option repro script, run on demand." },
+  "browser-checks/on-demand/select-menu-flip.pw.ts": { event: "dispatch", reason: "Historical #1035 select menu flip-above repro script, run on demand." },
+  "browser-checks/on-demand/text-field-ssr-counter.pw.ts": { event: "dispatch", reason: "Historical text-field SSR upgrade counter repro script, run on demand." },
 };
 
 /**
@@ -392,9 +428,11 @@ export const classify = (file: string, components: ReadonlySet<string>, scripts:
   }
   const component = /^src\/components\/([^/]+)\//.exec(file) ?? /^src\/styles\/components\/_([^/]+)\.scss$/.exec(file);
   if (component && components.has(component[1]!)) return { kind: "component", name: component[1]! };
-  const checkScript = file === "scripts/preupgrade-score.ts" ? "scripts/check-preupgrade.ts" : file;
-  if (/^scripts\/check-[\w.-]+\.ts$/.test(checkScript) || /^browser-checks\/(?:on-demand\/)?[\w.-]+\.pw\.ts$/.test(file)) {
-    const checks = checksOfScript(checkScript, scripts);
+  const checkFiles = file === "scripts/preupgrade-score.ts"
+    ? ["scripts/check-preupgrade.ts", "browser-checks/preupgrade.pw.ts"]
+    : [file];
+  if (checkFiles.some((path) => /^scripts\/check-[\w.-]+\.ts$|^browser-checks\/(?:on-demand\/)?[\w.-]+\.pw\.ts$/.test(path))) {
+    const checks = [...new Set(checkFiles.flatMap((path) => checksOfScript(path, scripts)))];
     if (checks.length) return { kind: "checks", checks };
   }
   // The conformance matrix: its data and the modules that measure each component.
@@ -1210,29 +1248,50 @@ if (import.meta.main && process.argv[2] === "select") {
   const elements = await elementIndex(components);
   const releaseTypeEnv = process.env.CI_RELEASE_TYPE;
   const releaseType = releaseTypeEnv === "minor" || releaseTypeEnv === "patch" || releaseTypeEnv === "docs" ? releaseTypeEnv : undefined;
+  const labels = (process.env.CI_LABELS ?? "").split(/\s+/).filter(Boolean);
+  const event = process.env.CI_EVENT_NAME || undefined;
+  const runAll = process.env.CI_RUN_ALL === "true";
+  const fastTier = process.env.CI_FAST_TIER === "1";
+  const imports = await componentImports(components);
+  const exercises = await checkExercises(scripts, components, elements);
   const result = select({
     files,
-    event: process.env.CI_EVENT_NAME || undefined,
+    event,
     ref: process.env.CI_REF || undefined,
-    labels: (process.env.CI_LABELS ?? "").split(/\s+/).filter(Boolean),
-    runAll: process.env.CI_RUN_ALL === "true",
-    fastTier: process.env.CI_FAST_TIER === "1",
+    labels,
+    runAll,
+    fastTier,
     base: process.env.CI_BASE_REF || undefined,
     releaseType,
     packageJsonVersionOnly: process.env.CI_PACKAGE_JSON_VERSION_ONLY === "true",
     hotPathImporters: releaseType === "patch" ? collectHotPathImporters(".", components, elements) : undefined,
     components,
     scripts,
-    imports: await componentImports(components),
+    imports,
     elements,
-    exercises: await checkExercises(scripts, components, elements),
+    exercises,
   });
   // Machine mode: exactly one line, the picks the human output names, sorted
   // and unique. TeamCLI reads it, and refuses an empty list, so a diff that
-  // picks no browser check prints the static baseline instead.
+  // picks no browser check prints the static baseline instead. When verified
+  // comparison refs (`CI_BASE_SHA` and `CI_HEAD_SHA`) are provided, also emit
+  // `commands` with the exact canonical prefixed commands from `ci-check-plan`.
   if (process.argv.includes("--json")) {
-    const picks = selectionPicks(result);
-    console.log(JSON.stringify({ picks: picks.length ? picks : [...NO_BROWSER_BASELINE] }));
+    const selected = selectionPicks(result);
+    const picks = selected.length ? selected : [...NO_BROWSER_BASELINE];
+    const baseSha = process.env.CI_BASE_SHA?.trim();
+    const headSha = process.env.CI_HEAD_SHA?.trim();
+    if (baseSha && headSha) {
+      const { formatPlanCommands } = await import("./ci-check-plan");
+      const commands = formatPlanCommands(picks, {
+        base: baseSha,
+        branch: process.env.CI_BASE_REF?.trim() || "next",
+        head: headSha,
+      });
+      console.log(JSON.stringify({ picks, commands }));
+    } else {
+      console.log(JSON.stringify({ picks }));
+    }
   } else {
     console.log(result.reason);
     for (const group of result.matrix) console.log(`  ${group.group} [${group.browsers}]: ${group.checks.join(" ")}`);

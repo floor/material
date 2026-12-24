@@ -184,18 +184,24 @@ $swap: v.spring-delay-scale('spring-fast-spatial-duration', 48ms);
   }
 
   // Only when neither side of the window holds the whole list: enable vertical
-  // scrolling inside the runtime max-height ceiling, with padding and matching
-  // negative margins sized to the Level 4 elevation (16px inline, 8px above,
-  // 20px below) so item shadows stay unclipped while scrolling without moving
-  // an item. The list keeps the room's pointers: a click on the list itself
-  // there closes the list as an outside click does (fab-menu.ts); a press that
-  // starts in the room and ends outside is cancelled and leaves it open. The
-  // FAB stays above the lower room so every point of the FAB still hits the FAB.
+  // scrolling inside the runtime max-height ceiling. Inline and top padding
+  // with matching negative margins (16px inline, 8px above) keep item shadows
+  // unclipped without moving an item; the runtime sets the end room so the
+  // scrollport reaches the window edge past the close button (a clipping box
+  // does its own clipping), with end padding as large as that extra room so
+  // the last item still scrolls clear above the button. scroll-padding keeps
+  // keyboard focus on an item inside the content column, clear of the button.
+  // The list keeps the
+  // room's pointers: a click on the list itself there closes the list as an
+  // outside click does (fab-menu.ts); a press that starts in the room and ends
+  // outside is cancelled and leaves it open. The FAB stays above the list so
+  // every point of the FAB still hits the FAB.
   &--list-scroll .#{$component}__list {
     box-sizing: content-box;
     overflow-y: auto;
-    padding: 8px 16px 20px;
-    margin: -8px -16px -20px;
+    padding: 8px 16px var(--#{$component}-scroll-end);
+    margin: -8px -16px calc(-1 * var(--#{$component}-scroll-end));
+    scroll-padding-block: 8px var(--#{$component}-scroll-end);
   }
 
   &--list-scroll .#{$component}__fab {

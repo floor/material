@@ -80,6 +80,8 @@ export const timePickerCoverageSpecs: RowSpec[] = [
   scrollRow("probe/scroll-field/container-height", "Scroll field container height", "size", "standalone/scroll-field/light", height("standaloneScroll"), "md.comp.scroll-field.container.height"),
   scrollRow("probe/scroll-field/container-min-height", "Scroll field container min height", "size", "input/scroll/light", css("scroll", "minHeight"), "md.comp.scroll-field.container.min-height"),
   scrollRow("probe/scroll-field/container-2-digits-min-width", "Scroll field 2-digit min width", "size", "input/scroll/light", width("scroll"), "md.comp.scroll-field.container-2-digits.min-width"),
+  scrollRow("probe/scroll-field/container-3-digits-min-width", "Scroll field 3-digit min width", "size", "standalone/scroll-field-medium/light", width("standaloneScroll"), "md.comp.scroll-field.container-3-digits.min-width"),
+  scrollRow("probe/scroll-field/container-4-digits-min-width", "Scroll field 4-digit min width", "size", "standalone/scroll-field-large/light", width("standaloneScroll"), "md.comp.scroll-field.container-4-digits.min-width"),
   scrollRow("probe/scroll-field/items-gap", "Scroll field items gap", "spacing", "input/scroll/light", { part: "scrollSelectedItem", gap: "vertical", relativeTo: "scrollNextItem" }, "md.comp.scroll-field.items.gap"),
   scrollRow("probe/scroll-field/item-selected-color", "Scroll field selected item colour", "colour", "input/scroll/light", css("scrollSelectedLabel", "color"), "md.comp.scroll-field.item.selected.color"),
   scrollRow("probe/scroll-field/item-unselected-color", "Scroll field unselected item colour", "colour", "input/scroll/light", css("scrollUnselectedLabel", "color"), "md.comp.scroll-field.item.unselected.color"),
