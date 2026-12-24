@@ -42,7 +42,8 @@ generator. Supply the candidate's base and head once at the top level.
 The first pass starts at the sealed receiving tree and ends at the sealed
 output. The second starts at that output. The audit derives the actual
 path and matrix-row changes from Git, compares the receipt, and requires
-an empty second pass. A refusal lists the paths and measured rows that
+an empty second pass. Every generated entry present in the input or output
+trees must be a regular, non-executable Git blob in mode `100644`. A refusal lists the paths and measured rows that
 drifted. [Receiving-tree resolver and receipt format](https://github.com/floor/material/pull/2183)
 
 The `inspect` and `replay` outcomes are JSON observations. Existing

@@ -168,6 +168,33 @@ describe("shadow replay of receiving-tree generation", () => {
     });
   });
 
+  test("a generated pin must be a regular non-executable blob in both trees", () => {
+    withTrees(({ sealed, repeatable, git }, cwd) => {
+      const pin = "scripts/fixtures/sass-config-baseline.json";
+      const put = (mode: string, value: string) => {
+        const blob = execFileSync("git", ["hash-object", "-w", "--stdin"], { cwd, input: value, encoding: "utf8" }).trim();
+        git("update-index", "--add", "--cacheinfo", `${mode},${blob},${pin}`);
+        return git("write-tree");
+      };
+      const inputTree = put("100644", "{}\n");
+      for (const [mode, value, status] of [
+        ["100644", "[]\n", "repeatable"],
+        ["100755", "{}\n", "refused"],
+        ["120000", "missing.json", "refused"],
+      ] as const) {
+        const tree = put(mode, value);
+        const artifact = sealRelease({ ...sealed.release, generated: { inputTree, tree, paths: [pin] } });
+        const outcome = auditGeneratedReplay(cwd, artifact, {
+          ...repeatable,
+          first: { inputTree, tree, paths: [pin], measuredChanges: [] },
+          second: { inputTree: tree, tree, paths: [], measuredChanges: [] },
+        });
+        expect(outcome.status).toBe(status);
+        if (status === "refused") expect(outcome.problems.join(" ")).toContain("regular 100644 blob");
+      }
+    });
+  });
+
   test("rejects undeclared files in a receiving pass, even when the second pass is empty", () => {
     withTrees(({ sealed, repeatable, git }, cwd) => {
       writeFileSync(join(cwd, "source.ts"), "export const changed = true;\n");
