@@ -77,6 +77,8 @@ function readAttribution(message: string, sha: string) {
  */
 export function proveAuthorHistory(graph: AuthorGraph, input: HistoryInput): Authors {
   const { base, head, receipts, prefix } = input;
+  graph.read(base);
+  graph.read(head);
   const history = graph.introduced(base, head);
   const labs = new Set<string>();
   const outsideAuthors = new Set<string>();
