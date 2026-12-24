@@ -31,6 +31,11 @@ export interface LeadingIconConfig {
    * Leading icon HTML content
    */
   leadingIcon?: string;
+  /**
+   * Mirror `leadingIcon` horizontally in RTL (`.mtrl-icon--directional`).
+   * @default false
+   */
+  leadingIconDirectional?: boolean;
 
   /**
    * Makes the leading icon a button with this accessible name (open a menu,
@@ -46,7 +51,6 @@ export interface LeadingIconConfig {
 
   /** Whether the field starts disabled; the leading button is disabled with it */
   disabled?: boolean;
-
   /**
    * CSS class prefix
    */
@@ -193,8 +197,14 @@ export const withLeadingIcon = <T extends LeadingIconConfig & object>(config: T)
       setHTML(element, value);
     };
 
+    const directionalClass = component.getClass("icon--directional");
+    const syncDirection = (el: HTMLElement | null) => {
+      el?.classList.toggle(directionalClass, Boolean(config.leadingIconDirectional));
+    };
+
     if (config.leadingIcon) {
       write(ensureSlot(), config.leadingIcon);
+      syncDirection(slot);
     }
 
     if ('lifecycle' in component && component.lifecycle?.destroy) {
@@ -217,6 +227,7 @@ export const withLeadingIcon = <T extends LeadingIconConfig & object>(config: T)
         if (nextLabel !== undefined) label = nextLabel;
         this.leadingIcon = ensureSlot();
         write(this.leadingIcon, html);
+        syncDirection(this.leadingIcon);
         return this;
       },
 

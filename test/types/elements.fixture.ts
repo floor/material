@@ -34,7 +34,7 @@ assert<Equals<ElementProps<TabsSpec>["value"], string | null | undefined>>();
 
 // A tab declares plain attributes.
 assert<Equals<TabAttributes, {
-  value?: string; label?: string; icon?: string; badge?: string; disabled?: boolean; ariaLabel?: string;
+  value?: string; label?: string; icon?: string; iconDirectional?: boolean; badge?: string; disabled?: boolean; ariaLabel?: string;
 }>>();
 
 // width and height are numbers. loading and decoding stay strings: an attribute is string, boolean or number.

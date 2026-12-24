@@ -25,7 +25,7 @@ type ComponentWithDensity = BaseComponent & {
   leadingIcon?: HTMLElement | null;
   setLeadingIcon?: (html: string, label?: string) => void;
   trailingIcon?: HTMLElement | null;
-  setTrailingIcon?: (html: string, label?: string) => void;
+  setTrailingIcon?: (html: string, label?: string, options?: { status?: string }) => void;
   setRequired?: (required: boolean) => void;
   isRequired?: () => boolean;
 };
@@ -168,9 +168,9 @@ export const withAPI =
       get trailingIcon() {
         return component.trailingIcon ?? null;
       },
-      setTrailingIcon(html: string, label?: string): TextFieldComponent {
+      setTrailingIcon(html: string, label?: string, options?: { status?: string }): TextFieldComponent {
         if (component.setTrailingIcon) {
-          component.setTrailingIcon(html, label);
+          component.setTrailingIcon(html, label, options);
           // Update positions after changing icon
           schedulePlacement();
         }

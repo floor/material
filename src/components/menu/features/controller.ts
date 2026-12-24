@@ -14,6 +14,7 @@ import {
 import { menuOpened, menuClosed } from "./registry";
 import { eventWithin, focusWithin } from "./layer";
 import { createRipple } from "../../../core/compose/features/ripple";
+import { holdContains } from "../../../core/dom/hold";
 import { deepActiveElement } from "../../../core/dom/focus";
 import { createSubmenuLoader, hasNestedItems, MenuSubmenuApi } from "./loader";
 import { eventsFrom, onTopLayerClose, showInTopLayer, type EventsFrom } from "../../../core/dom/layer";
@@ -88,6 +89,31 @@ const withController =
     for (const item of chosen) item.classList.remove(chosenClass);
     return chosen;
   };
+  // Listeners each item element carries, so a rebuild releases them instead of
+  // accumulating them on detached nodes (#2081).
+  const itemListeners = new WeakMap<HTMLElement, Array<() => void>>();
+  const trackItemListener = (
+    el: HTMLElement,
+    type: string,
+    listener: EventListener,
+    options?: boolean | AddEventListenerOptions,
+  ): void => {
+    el.addEventListener(type, listener, options);
+    let offs = itemListeners.get(el);
+    if (!offs) {
+      offs = [];
+      itemListeners.set(el, offs);
+    }
+    offs.push(() => el.removeEventListener(type, listener, options));
+  };
+  const releaseItemListeners = (container: HTMLElement): void => {
+    for (const item of container.querySelectorAll<HTMLElement>(`.${itemClass}`)) {
+      const offs = itemListeners.get(item);
+      if (!offs) continue;
+      for (const off of offs) off();
+      itemListeners.delete(item);
+    }
+  };
   const unmountRipples = (container: HTMLElement): void => {
     if (!ripple) return;
     for (const item of container.querySelectorAll<HTMLElement>(`.${itemClass}`)) ripple.unmount(item);
@@ -115,12 +141,14 @@ const withController =
   // (m3.material.io/components/menus/specs, selected state). Only the level
   // (root menu or submenu) that holds the selection marks its choice items as
   // menuitemradio; levels without the selection stay menuitem, submenu openers
-  // stay menuitem, and a listbox keeps option with aria-selected.
+  // stay menuitem, and a listbox keeps option with aria-selected. A root
+  // configured for radio items keeps its role before the first choice.
   const levelContainsSelected = (items: readonly MenuContent[], itemId: string | null): boolean =>
     Boolean(itemId) && items.some((entry) => !("type" in entry) && !entry.hasSubmenu && entry.id === itemId);
 
   const itemRole = (items: readonly MenuContent[] = state.items): string =>
-    (levelContainsSelected(items, state.selectedItemId) ? "menuitemradio" : "menuitem");
+    ((config.radioItems && items === state.items) || levelContainsSelected(items, state.selectedItemId)
+      ? "menuitemradio" : "menuitem");
   /** Where a listbox says which option is chosen, and a menu which item is checked. */
   const checkedAttribute = listbox ? "aria-selected" : "aria-checked";
 
@@ -156,10 +184,13 @@ const withController =
    */
   const getOpenerElement = (): HTMLElement | null => getComponent().getOpener() ?? null;
 
-  /** Keeps the menu attached to its opener. */
+  let anchorPoint: { x: number; y: number } | undefined;
+  let pointFocus: HTMLElement | undefined;
+
+  /** Positions from the current point or opener. */
   const reposition = (): void => {
     const opener = getOpenerElement();
-    if (opener) component.position?.positionMenu(opener);
+    if (opener || anchorPoint) component.position?.positionMenu(opener ?? component.element, anchorPoint);
   };
 
   /**
@@ -197,7 +228,7 @@ const withController =
     // selection and to the items that are choices: levels without the selection
     // stay menuitem, and so does the item that opens a submenu.
     if (listbox || (role === "menuitemradio" && !item.hasSubmenu)) {
-      if (state.selectedItemId && item.id === state.selectedItemId) {
+      if (item.id === state.selectedItemId) {
         itemElement.classList.add(`${itemClass}--selected`);
         itemElement.setAttribute(checkedAttribute, "true");
       } else {
@@ -230,6 +261,7 @@ const withController =
     if (item.icon) {
       const iconElement = document.createElement("span");
       iconElement.className = `${component.getClass("menu__item-icon")}`;
+      if (item.iconDirectional) iconElement.classList.add(component.getClass("icon--directional"));
       // The item's name is its text. The icon is decorative beside that text.
       // An item with no text keeps the icon, so the svg can still name it.
       if (hasText) iconElement.setAttribute("aria-hidden", "true");
@@ -269,6 +301,7 @@ const withController =
     if (item.trailingIcon) {
       const trailingElement = document.createElement("span");
       trailingElement.className = `${component.getClass("menu__item-trailing-icon")}`;
+      if (item.trailingIconDirectional) trailingElement.classList.add(component.getClass("icon--directional"));
       // Decorative beside the item's text, like the leading icon. An item with
       // no text keeps the icon, so the svg can still name it.
       if (item.text.trim()) trailingElement.setAttribute("aria-hidden", "true");
@@ -289,36 +322,37 @@ const withController =
     target.setAttribute("aria-hidden", "true");
     itemElement.append(target, contentContainer);
 
-    // Add event listeners
+    // Add event listeners, tracked so a rebuild can release them (#2081)
     if (!item.disabled) {
       ripple?.mount(itemElement);
       // Mouse events
-      itemElement.addEventListener("click", (e) =>
-        handleItemClick(e, item, index),
+      trackItemListener(itemElement, "click", (e) =>
+        handleItemClick(e as MouseEvent | KeyboardEvent, item, index),
       );
 
       // Additional keyboard event handler for accessibility
-      itemElement.addEventListener("keydown", (e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          if (!e.repeat) handleItemClick(e, item, index);
+      trackItemListener(itemElement, "keydown", (e) => {
+        const ke = e as KeyboardEvent;
+        if (ke.key === "Enter" || ke.key === " ") {
+          ke.preventDefault();
+          if (!ke.repeat) handleItemClick(ke, item, index);
         }
       });
 
       // Focus handling
-      itemElement.addEventListener("focus", () => {
+      trackItemListener(itemElement, "focus", () => {
         state.activeItemIndex = index;
       });
 
       if (item.hasSubmenu && config.openSubmenuOnHover) {
         // Use submenu feature for hover handling
-        itemElement.addEventListener("mouseenter", () => {
+        trackItemListener(itemElement, "mouseenter", () => {
           submenu.handleSubmenuHover(item, index, itemElement);
         });
 
         // handleSubmenuLeave takes no parameters -- the event was being
         // passed and silently discarded.
-        itemElement.addEventListener("mouseleave", () => {
+        trackItemListener(itemElement, "mouseleave", () => {
           submenu.handleSubmenuLeave();
         });
       }
@@ -407,6 +441,7 @@ const withController =
       }
     });
 
+    releaseItemListeners(component.element);
     unmountRipples(component.element);
     component.element.replaceChildren();
     component.element.appendChild(menuList);
@@ -504,6 +539,8 @@ const withController =
         (item) => !item.hasAttribute("aria-haspopup") && item.getAttribute("data-id") === itemId,
       );
 
+      const radioLevel = (config.radioItems && container === component.element) || levelHasSelection;
+
       // Update selected state for each item at this menu level
       menuItems.forEach((item) => {
         // An item that opens a submenu is a menuitem with a popup, never a
@@ -513,10 +550,9 @@ const withController =
 
         item.classList.toggle(selectedClass, selected);
         // A listbox's options keep aria-selected; a menu or submenu level's
-        // items are menuitemradio while that level holds the selection, and
-        // menuitem otherwise.
-        if (!listbox) item.setAttribute("role", opens || !levelHasSelection ? "menuitem" : "menuitemradio");
-        if (listbox || (levelHasSelection && !opens)) item.setAttribute(checkedAttribute, String(selected));
+        // items are menuitemradio on a radio level and menuitem otherwise.
+        if (!listbox) item.setAttribute("role", opens || !radioLevel ? "menuitem" : "menuitemradio");
+        if (listbox || (radioLevel && !opens)) item.setAttribute(checkedAttribute, String(selected));
         else item.removeAttribute(checkedAttribute);
       });
     }
@@ -591,8 +627,15 @@ const withController =
   const openMenu = (
     event?: Event,
     interactionType?: "mouse" | "keyboard",
+    point?: { x: number; y: number },
   ): void => {
-    if (tasks.destroyed || state.visible) return;
+    if (tasks.destroyed) return;
+    const changedAnchor = point !== undefined || anchorPoint !== undefined;
+    anchorPoint = point;
+    if (state.visible) {
+      if (changedAnchor) reposition();
+      return;
+    }
 
     // Work out how the menu was opened when the caller does not say. It
     // decides where focus lands, and `toggle` already read the event this
@@ -607,7 +650,16 @@ const withController =
     // was opened by pointer, by key or by code.
     menuOpened(registryEntry, event);
 
-    const focusOrigin = !listbox && interactionType === "keyboard" ? deepActiveElement() : undefined;
+    const focusOrigin = !listbox && (interactionType === "keyboard" || point) ? deepActiveElement() : undefined;
+    pointFocus = undefined;
+    if (point) {
+      const opener = getOpenerElement();
+      const active = focusOrigin as HTMLElement | null | undefined;
+      const target = (event?.composedPath()[0] ?? event?.target) as Element | undefined;
+      const control = target?.closest?.("button,a[href],input,select,textarea,[tabindex]") as HTMLElement | null | undefined;
+      if (opener && control?.focus && holdContains(opener, control)) pointFocus = control;
+      else if (opener && active?.focus && holdContains(opener, active)) pointFocus = active;
+    }
 
     // Open from here on. A close still on its way out is abandoned.
     state.visible = true;
@@ -703,6 +755,17 @@ const withController =
     // the opener, and each used to close it
     if (!state.visible) return;
 
+    if (anchorPoint && restoreFocus) {
+      const active = deepActiveElement();
+      const opener = getOpenerElement();
+      if (active && active !== component.element.ownerDocument.body &&
+          !focusWithin(config, component.element, active) &&
+          !(opener && holdContains(opener, active)) &&
+          !submenu.getActiveSubmenus().some(surface => focusWithin(config, surface.element, active))) {
+        restoreFocus = false;
+      }
+    }
+
     // Closed from here on. An open that had not shown the surface yet never
     // does.
     state.visible = false;
@@ -736,6 +799,7 @@ const withController =
     component.emit("close", {
       menu: getComponent(),
       restoreFocus,
+      focusTarget: pointFocus,
       originalEvent: event,
     });
     // A `close` listener may have opened it again
@@ -967,6 +1031,7 @@ const withController =
 
   component.on("remove-menu-items", ({ container }: { container: HTMLElement }) => {
     clearChosen(container);
+    releaseItemListeners(container);
     unmountRipples(container);
   });
 
@@ -1017,6 +1082,7 @@ const withController =
       // of the pipe; it still does. A load still in flight is dropped.
       loader.destroy();
       clearChosen(component.element);
+      releaseItemListeners(component.element);
       unmountRipples(component.element);
 
       originalDestroy.call(component.lifecycle);
@@ -1028,6 +1094,10 @@ const withController =
     ...component,
     submenu,
     menu: {
+      reposition,
+      openAt: (x, y, event) => {
+        if (Number.isFinite(x) && Number.isFinite(y)) openMenu(event, undefined, { x, y });
+      },
       open: (event?: Event, interactionType?: "mouse" | "keyboard") => {
         // Left undefined so openMenu can read the event; defaulting here fed
         // it "mouse" whatever opened the menu
