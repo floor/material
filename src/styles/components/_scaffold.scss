@@ -385,15 +385,16 @@ $fixed-large: v.pane-fixed-width("large");
     column-gap: 0;
   }
 
-  // A pane that enters after the selected pane changed slides in from the
-  // trailing side, on the spring the sheets slide on. The pane that leaves is
-  // not rendered from that moment, so nothing on screen is out of reach. Not
-  // at creation (the first change marks the root), not when the width shows a
-  // second pane (two panes stand still: see the fit queries), and not under
-  // reduced motion.
+  // The first selection change enables the pane spring. Forward navigation
+  // enters from the end and Back enters from the start. The fit and motion
+  // preference queries control when the pane slides.
   &[data-moved] > &__area {
     #{$p}-motion: #{m.spring(translate, default-spatial)};
     #{$p}-from: 100% 0;
+  }
+
+  &[data-moved="back"] > &__area {
+    #{$p}-from: -100% 0;
   }
 
   &__panes {
@@ -629,7 +630,7 @@ $fixed-large: v.pane-fixed-width("large");
   }
 }
 
-// Where the entering pane starts from: outside its box at the trailing side.
+// Start the entering pane one width outside its box.
 @starting-style {
   .#{$component}__pane,
   .#{$component}__pane-bar {
@@ -639,6 +640,10 @@ $fixed-large: v.pane-fixed-width("large");
 
 @include m.rtl-selector(".#{$component}[data-moved] > .#{$component}__area") {
   #{$p}-from: -100% 0;
+}
+
+@include m.rtl-selector(".#{$component}[data-moved='back'] > .#{$component}__area") {
+  #{$p}-from: 100% 0;
 }
 
 // The class, from the frame's width.
