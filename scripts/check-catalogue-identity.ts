@@ -8,10 +8,14 @@
  * is compared against, and this tree, built and packed by the same job with
  * the same pinned toolchain — are compared member by member:
  * compare every existing member outside the recorded inputs whose own compiler
- * output changed. The explicit
+ * output changed. A copied Svelte source, or one of the three pre-upgrade Sass
+ * partials migrated from Sass `if()` to `@if` in 3.23, can also be checked
+ * against its tracked source in both revisions when both receipts link it to
+ * that member; a migrated partial must also compile to the same per-partial
+ * CSS in both receipts. The explicit
  * allowlist (the version fields of package.json, the dist/tokens catalogue
- * data files, and whole-line additions to README.md — documentation of the new
- * data may be added, existing documentation may not be rewritten). A browser
+ * data files, the initial LAYOUT.md and its files entry, and whole-line
+ * additions to README.md and LAYOUT.md). A browser
  * check may add its exact script when CI runs its tracked check file. A new
  * optional profile pair must exactly project its unchanged parent stylesheet
  * and import its declared dependencies; once on main its bytes are frozen too.
@@ -47,7 +51,7 @@ import { GROUPS } from "./ci-checks";
 import { changedSources } from "./catalogue-scope";
 import type { CatalogueInputReceipt } from "./catalogue-input-graph";
 import { optionalStyleFiles, validateOptionalStyleProfiles } from "./optional-style-profiles";
-import { componentStyles } from "./style-manifest";
+import { breakpointStyles, componentStyles } from "./style-manifest";
 import { optInElementStyleModule } from "./build-styles";
 import { allowsServerWriterEffects, serverEntryProblems } from "./identity-server-entry";
 import { optInAdapterAdditions } from "./identity-scaffold-adapters";
@@ -76,6 +80,7 @@ const readInputs = (path: string): CatalogueInputReceipt =>
 const changedInputs = new Set<string>();
 const graph = graphPath === undefined ? undefined : readInputs(graphPath);
 const baseGraph = baseRevision && graph && baseGraphPath ? readInputs(baseGraphPath) : undefined;
+const sources = baseRevision && graph && baseGraph ? changedSources(baseRevision) : new Map<string, string>();
 
 function memberChanges(member: string): string[] {
   // Opt-in style modules (the shadow element module and styles/*.js pairs) record
@@ -85,6 +90,32 @@ function memberChanges(member: string): string[] {
     ...graph?.addedMembers[member] ?? [],
   ]);
   return [...inputs].filter(source => changedInputs.has(source)).sort();
+}
+
+// The exact 3.23 Sass `if()` to `@if` migration rewrites that preserve
+// compiled CSS. Another receipt-linked partial keeps the strict input rule:
+// equal per-partial CSS does not explain its changed bytes.
+const migratedPreupgradePartials = new Set([
+  "src/styles/elements/_button.scss",
+  "src/styles/elements/_button-group.scss",
+  "src/styles/elements/_icon-button.scss",
+]);
+
+/** Scope a copied-source proof to its own member. */
+function packagedSourceChange(member: string, before: Buffer, after: Buffer): string | undefined {
+  if (!baseRevision || !graph || !baseGraph) return;
+  const scaffold = /^dist\/svelte\/(Scaffold\.svelte(?:\.d\.ts)?)$/.exec(member);
+  const preupgrade = /^src\/styles\/elements\/_([\w-]+)\.scss$/.exec(member);
+  const source = scaffold ? `src/svelte/${scaffold[1]}` : preupgrade && migratedPreupgradePartials.has(member) ? member : undefined;
+  if (!source || sources.get(source) !== "M" ||
+      !graph.members[member]?.includes(source) || !baseGraph.members[member]?.includes(source)) return;
+  if (preupgrade) {
+    const output = `elements/preupgrade/${preupgrade[1]}.css`;
+    const compiled = graph.sourceOutputs[source]?.[output];
+    if (!compiled || compiled !== baseGraph.sourceOutputs[source]?.[output]) return;
+  }
+  const tracked = (revision: string) => execFileSync("git", ["show", `${revision}:${source}`]);
+  if (before.equals(tracked(baseRevision)) && after.equals(tracked("HEAD"))) return source;
 }
 
 /** The normalized member map of a tarball: path -> content bytes. */
@@ -118,27 +149,24 @@ const readTarball = (tgz: string): Map<string, Buffer> => {
 const branch = readTarball(branchTgz);
 const main = readTarball(mainTgz);
 
-if (baseRevision && graph) {
-  const sources = changedSources(baseRevision);
-  // A data-only PR needs no graph for its base. A source change requires both
-  // receipts so a missing compiler fingerprint cannot widen its scope.
-  if (sources.size && baseGraph) {
-    for (const [source, status] of sources) {
-      const own = graph.sourceOutputs[source];
-      const before = baseGraph.sourceOutputs[source];
-      if (!own) continue;
-      const proof = ([output, hash]: [string, string]): boolean => {
-        if (status === "A") return true;
-        if (before?.[output] !== undefined) return before[output] !== hash;
-        // A base receipt recorded before shared Sass inputs were fingerprinted
-        // has no entry for this output; the changed tarball member is the proof.
-        const member = `dist/${output}`;
-        const after = branch.get(member);
-        const prior = main.get(member);
-        return after !== undefined && (prior === undefined || !after.equals(prior));
-      };
-      if (Object.entries(own).some(proof)) changedInputs.add(source);
-    }
+// A source change requires both receipts so a missing compiler fingerprint
+// cannot widen its scope.
+if (graph && baseGraph) {
+  for (const [source, status] of sources) {
+    const own = graph.sourceOutputs[source];
+    const before = baseGraph.sourceOutputs[source];
+    if (!own) continue;
+    const proof = ([output, hash]: [string, string]): boolean => {
+      if (status === "A") return true;
+      if (before?.[output] !== undefined) return before[output] !== hash;
+      // A base receipt recorded before shared Sass inputs were fingerprinted
+      // has no entry for this output; the changed tarball member is the proof.
+      const member = `dist/${output}`;
+      const after = branch.get(member);
+      const prior = main.get(member);
+      return after !== undefined && (prior === undefined || !after.equals(prior));
+    };
+    if (Object.entries(own).some(proof)) changedInputs.add(source);
   }
 }
 
@@ -149,6 +177,23 @@ const branchPkg = JSON.parse(branch.get("package.json")!.toString()) as Record<s
 const mainPkg = JSON.parse(main.get("package.json")!.toString()) as Record<string, unknown>;
 const branchExports = (branchPkg.exports ?? {}) as Record<string, unknown>;
 const mainExports = (mainPkg.exports ?? {}) as Record<string, unknown>;
+
+// Exact public additions from the 3.23 layout integration. Existing exports
+// still use the unchanged-target comparison below.
+const layoutExportModules = new Map([
+  ["./components/dialog/adaptive", "dist/components/dialog/adaptive"],
+  ["./components/menu/adaptive", "dist/components/menu/adaptive"],
+  ["./core/breakpoints", "dist/core/breakpoints/index"],
+]);
+
+function isLayoutExport(key: string): boolean {
+  const path = layoutExportModules.get(key);
+  if (!path) return false;
+  const types = `${path}.d.ts`;
+  const entry = `${path}.js`;
+  return branch.has(types) && branch.has(entry) &&
+    JSON.stringify(branchExports[key]) === JSON.stringify({ types: `./${types}`, import: `./${entry}` });
+}
 
 // The migration package is an opt-in addition with exact targets. Any later
 // change to an existing member still needs its own recorded source change.
@@ -170,15 +215,12 @@ const afterEffects = branchPkg.sideEffects;
 const addsOnlyCompatSideEffects = addsCompat && Array.isArray(beforeEffects) && Array.isArray(afterEffects) &&
   compatSideEffects.every(effect => !beforeEffects.includes(effect) && afterEffects.filter(value => value === effect).length === 1) &&
   JSON.stringify(beforeEffects) === JSON.stringify(afterEffects.filter(effect => !compatSideEffects.includes(effect)));
-/** The only differences a data-only change may introduce. README.md is
- * documentation every consumer downloads and none loads; it is held to
- * whole-line additions below, so the allowance documents the new data without
- * opening the door to rewriting what a consumer reads. */
+/** Both packed guides are checked for whole-line additions below. Only
+ * README.md has a release size table. */
 const allowed = (member: string): boolean =>
-  member === "package.json" || member === "README.md" || member.startsWith("dist/tokens/");
+  member === "package.json" || member === "README.md" || member === "LAYOUT.md" || member.startsWith("dist/tokens/");
 
-/** README.md may change only by whole-line additions: every line of the base
- * document appears in the branch document, in order. */
+/** Every line of the base document must still appear in the same order. */
 const additionsOnly = (before: string, after: string): boolean => {
   const remaining = after.split("\n");
   for (const line of before.split("\n")) {
@@ -237,6 +279,11 @@ let identicalMembers = 0;
 // imports. Once present on main, even these files are byte-frozen below.
 const optionalAdditions = new Set(optionalStyleFiles.map(path => `dist/${path}`));
 const addsProfile = [...optionalAdditions].some(path => branch.has(path) && !main.has(path));
+// An optional standalone sheet (the breakpoint values) adds only its exact
+// style pair and Sass source; it joins no default sheet or barrel.
+const optionalSheetMembers = new Set(breakpointStyles.flatMap(name => [
+  `dist/styles/${name}.js`, `dist/styles/${name}.css`, `src/styles/${name}.scss`,
+]));
 // A declared opt-in entry is a new component shipped at its own subpath: the
 // manifest marks it `optIn`, the build gives it its own style pair, and it
 // joins no barrel, root export or default stylesheet. The allowance admits
@@ -312,14 +359,14 @@ for (const member of [...new Set([...main.keys(), ...branch.keys()])].sort()) {
   const inMain = main.get(member);
   const inBranch = branch.get(member);
   if (inMain === undefined) {
-    if (allowed(member) || optionalAdditions.has(member) || optInMember(member) || serverMemberOf(member) ||
+    if (allowed(member) || optionalAdditions.has(member) || optionalSheetMembers.has(member) || optInMember(member) || serverMemberOf(member) ||
       adapterAdditions.members.has(member) ||
       (addsCompat && compatMembers.has(member))) continue;
     const inputs = memberChanges(member);
     if (inputs.length) {
       scopedChanges.push(`added ${member} from ${inputs.join(", ")}`);
     } else {
-      problems.push(`added member ${member} outside the allowlist (package.json, README.md, dist/tokens/*, validated optional profiles, declared opt-in entries)`);
+      problems.push(`added member ${member} outside the allowlist (package.json, README.md, LAYOUT.md, dist/tokens/*, validated optional profiles, declared opt-in entries)`);
     }
     continue;
   }
@@ -333,12 +380,16 @@ for (const member of [...new Set([...main.keys(), ...branch.keys()])].sort()) {
   }
   if (!allowed(member)) {
     const inputs = memberChanges(member);
+    const packagedSource = packagedSourceChange(member, inMain, inBranch);
+    if (packagedSource && !inputs.includes(packagedSource)) inputs.push(packagedSource);
     const size = `${inMain.length} -> ${inBranch.length} bytes`;
     if (inputs.length) {
       scopedChanges.push(`changed ${member} (${size}) from ${inputs.join(", ")}`);
     } else {
       problems.push(`changed member ${member} (${size}): no recorded input with changed compiler output`);
     }
+  } else if (member === "LAYOUT.md" && !additionsOnly(inMain.toString(), inBranch.toString())) {
+    problems.push("changed member LAYOUT.md beyond whole-line additions: existing documentation may not be rewritten");
   } else if (member === "README.md" && !readmeAllowed(inMain, inBranch)) {
     problems.push(releasePr
       ? "changed member README.md beyond the release size table and whole-line additions: existing documentation may not be rewritten"
@@ -386,7 +437,7 @@ for (const key of Object.keys(branchExports)) {
       types: `./dist/components/${serverKey[1]}/server.d.ts`,
       import: `./dist/components/${serverKey[1]}/server.js`,
     });
-  if (!optInExport && !lookExport && !optInElement && !optInServer && !adapterAdditions.keys.has(key) && !(addsCompat && compatExports.has(key)) && !/^\.\/tokens\/catalogue\.(json|schema\.json)$/.test(key)) {
+  if (!optInExport && !lookExport && !optInElement && !optInServer && !adapterAdditions.keys.has(key) && !isLayoutExport(key) && !(addsCompat && compatExports.has(key)) && !/^\.\/tokens\/catalogue\.(json|schema\.json)$/.test(key)) {
     problems.push(`new export key ${key} outside the catalogue data allowlist`);
   }
 }
@@ -452,7 +503,14 @@ const addsOnlyServerWriterEffects = allowsServerWriterEffects(beforeEffects, aft
   members: new Set(branch.keys()),
   optIn: new Set(optInEntries.map(([name]) => name)),
 });
+// npm includes README.md automatically. The first publication of LAYOUT.md
+// needs one explicit entry while preserving every other files pattern in order.
+const addsLayoutGuide = !main.has("LAYOUT.md") && branch.has("LAYOUT.md") &&
+  Array.isArray(mainPkg.files) && !mainPkg.files.includes("LAYOUT.md") &&
+  Array.isArray(branchPkg.files) && branchPkg.files.length === mainPkg.files.length + 1 &&
+  JSON.stringify(branchPkg.files.filter(file => file !== "LAYOUT.md")) === JSON.stringify(mainPkg.files);
 for (const key of new Set([...Object.keys(mainPkg), ...Object.keys(branchPkg)])) {
+  if (key === "files" && addsLayoutGuide) continue;
   if (key === "exports" || key === "scripts" || (key === "sideEffects" && (addsOnlyCompatSideEffects || addsOnlyServerWriterEffects))) continue;
   if (key === "devDependencies" && addsProfile) {
     const before = (mainPkg[key] ?? {}) as Record<string, unknown>;

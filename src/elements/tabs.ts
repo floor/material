@@ -40,6 +40,7 @@ const declaredTabs = (host: HTMLElement): TabConfig[] => {
       text,
       value,
       icon: child.getAttribute("icon") ?? undefined,
+      iconDirectional: child.hasAttribute("icon-directional"),
       ariaLabel: child.getAttribute("aria-label") ?? undefined,
       badge: badge ?? undefined,
       disabled: child.hasAttribute("disabled"),
@@ -156,6 +157,7 @@ export const tabDeclaration = {
     label: { type: "string" },
     /** Markup (HTML). Not sanitized by default: see Markup and sanitizing. */
     icon: { type: "string" },
+    "icon-directional": { type: "boolean" },
     badge: { type: "string" },
     disabled: { type: "boolean" },
   },
