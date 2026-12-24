@@ -202,7 +202,10 @@ export class MergeWriterSandbox {
         (plan.checkout !== plan.head && !orderedParents(checkout, plan.base, plan.head))) {
       return "Receipt checkout does not prove the tested tree";
     }
-    if (!pull.historyOnly) return null;
+    return pull.historyOnly ? this.#proveHistoryOnly(plan, head) : null;
+  }
+
+  #proveHistoryOnly(plan: MergePlan, head = this.readCommit(plan.head)): string | null {
     const tip = this.#certifiedTip;
     return tip && orderedParents(head, plan.base, tip) && !this.#ancestor(tip, plan.base) &&
       this.readCommit(plan.base).tree === plan.tree
@@ -219,6 +222,7 @@ export class MergeWriterSandbox {
       const pull = this.#pulls.get(plan.pullRequest);
       if (!pull || pull.draft) return refuse(pull ? "Pull request is a draft" : "Pull request is absent");
       if (pull.head !== plan.head) return refuse("Pull request head differs from the receipt");
+      if (plan.base === plan.head) return refuse("A merge requires distinct base and head commits");
 
       const prior = this.#applied.get(pull.number);
       if (prior) return this.#confirmed(receipt, prior)
@@ -242,6 +246,10 @@ export class MergeWriterSandbox {
         }
       } catch {
         return refuse("Independent verifier could not read the exact evidence");
+      }
+      if (pull.historyOnly) {
+        const historyError = this.#proveHistoryOnly(plan);
+        if (historyError) return refuse(historyError);
       }
       try {
         this.#applyApiMerge(receipt, plan.head);
