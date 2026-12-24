@@ -7,7 +7,7 @@ The caller supplies the protected workflow's own repository, main ref,
 revision and policy. It supplies the current branch tip, the exact PR
 comparison and the checkout and tree proved from Git. The plan, allowed
 producer and author labs come from the trusted planner and author proof.
-Reviews come from the authenticated relay. The artifact inventory comes
+The protected comparison supplies the expected review scope. Reviews come from the authenticated relay. The artifact inventory comes
 from the supervisor, separately from the received bytes. Its digest covers
 the JSON bytes passed to the verifier. These facts are inputs from the
 protected caller. Candidate code provides neither the facts nor the receipt
@@ -16,9 +16,10 @@ validator.
 The verifier checks reader and policy compatibility before parsing the
 receipt. It checks the artifact ID, producer and digest, then binds the
 receipt to the repository, PR, base, head, checkout, tree, plan, run and
-attempt. A caller can use the validator from the CI receipts PR with the
-protected plan and authenticated receipt. The verifier counts distinct
-non-author labs on the exact head. It reports refusals ahead of missing
+attempt. The complete embedded plan, including the planned checks, must
+match the plan supplied by the protected caller. The verifier compares
+case-folded reviewer and lab identities and counts distinct non-author
+labs on the exact head and scope. It reports refusals ahead of missing
 evidence. [CI receipt validator](https://github.com/floor/material/pull/2212)
 
 ## Shadow comparison

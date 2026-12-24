@@ -30,6 +30,11 @@ interface ProtectedPolicy {
   readonly policyRevision: string;
   readonly receiptSchema: number;
   readonly planDigest: string;
+  readonly plan: Comparison & {
+    readonly workflowRevision: string;
+    readonly policyRevision: string;
+    readonly checks: readonly unknown[];
+  };
   readonly producer: Producer;
   readonly requiredApprovals: number;
 }
@@ -37,6 +42,7 @@ interface ProtectedPolicy {
 interface Review extends Pick<Comparison, "repositoryId" | "pullRequest" | "head"> {
   readonly reviewer: string;
   readonly lab: string;
+  readonly scope: string;
   readonly sequence: number;
   readonly verdict: "approve" | "changes" | "withdraw";
 }
@@ -56,6 +62,7 @@ interface Artifact {
 
 export interface VerifierInput {
   readonly comparison: Comparison;
+  readonly scope: string;
   readonly liveBase: string;
   readonly baseIsAncestor: boolean;
   readonly reader: Reader;
@@ -74,18 +81,21 @@ export interface VerifierDecision {
 
 type ReceiptValidation = { ok: true } | { ok: false; gaps: readonly string[] };
 type CheckReceipt = (value: Record<string, unknown>) => ReceiptValidation;
+const comparisonFields = ["repositoryId", "pullRequest", "targetRef", "base", "head", "checkout", "tree"] as const;
+const canonicalIdentity = (value: string): string => typeof value === "string" ? value.normalize("NFC").trim().toLowerCase() : "";
 
 function jsonObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function checkReader({ comparison, reader, policy }: VerifierInput): string[] {
+function checkReader({ comparison, scope, reader, policy }: VerifierInput): string[] {
   const refused: string[] = [];
   if (reader.repositoryId !== comparison.repositoryId || reader.ref !== "refs/heads/main") {
     refused.push("Verifier is outside the protected main workflow");
   }
   if (reader.revision !== policy.readerRevision) refused.push("Verifier revision differs from protected main");
   if (reader.policyRevision !== policy.policyRevision) refused.push("Verifier policy revision is incompatible");
+  if (typeof scope !== "string" || !scope.trim()) refused.push("Protected review scope is empty");
   if (!Number.isSafeInteger(policy.requiredApprovals) || policy.requiredApprovals < 2) {
     refused.push("Verifier policy requires at least two independent approvals");
   }
@@ -113,7 +123,8 @@ function checkArtifact(
   }
   if (!jsonObject(receipt) || receipt.schema !== policy.receiptSchema) return ["Unsupported CI receipt schema"];
   const { plan, execution } = receipt;
-  if (!jsonObject(plan) || Object.entries(comparison).some(([key, value]) => plan[key] !== value) ||
+  if (!jsonObject(plan) || !Array.isArray(plan.checks) || plan.checks.length === 0 ||
+      !isDeepStrictEqual(plan, policy.plan) || comparisonFields.some(key => plan[key] !== comparison[key]) ||
       plan.workflowRevision !== expected.producer.workflowRevision || plan.policyRevision !== policy.policyRevision ||
       receipt.planDigest !== policy.planDigest) {
     return ["CI receipt differs from the protected plan or tested tree"];
@@ -133,16 +144,23 @@ function checkArtifact(
 }
 
 function checkApprovals(input: VerifierInput, missing: string[], refused: string[]): void {
-  const { comparison, policy, reviews, authorLabs } = input;
-  const authors = new Set(authorLabs);
+  const { comparison, scope, policy, reviews, authorLabs } = input;
+  const authors = new Set(authorLabs.map(canonicalIdentity));
+  if (authors.has("")) refused.push("Author lab identity is empty");
   const latest = new Map<string, Review>();
   for (const review of reviews) {
     if (review.repositoryId !== comparison.repositoryId || review.pullRequest !== comparison.pullRequest ||
-        review.head !== comparison.head) continue;
-    const previous = latest.get(review.reviewer);
-    if (!previous || previous.sequence < review.sequence) latest.set(review.reviewer, review);
+        review.head !== comparison.head || review.scope !== scope) continue;
+    const reviewer = canonicalIdentity(review.reviewer);
+    const lab = canonicalIdentity(review.lab);
+    if (!reviewer || !lab) {
+      refused.push("Review identity or lab is empty");
+      continue;
+    }
+    const previous = latest.get(reviewer);
+    if (!previous || previous.sequence < review.sequence) latest.set(reviewer, { ...review, lab });
     if (previous?.sequence === review.sequence &&
-        (previous.lab !== review.lab || previous.verdict !== review.verdict)) {
+        (previous.lab !== lab || previous.verdict !== review.verdict)) {
       refused.push("Conflicting review records at the same sequence");
     }
   }

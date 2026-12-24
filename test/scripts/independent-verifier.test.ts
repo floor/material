@@ -9,13 +9,14 @@ const tree = "4".repeat(40);
 const workflowRevision = "5".repeat(40);
 const readerRevision = "6".repeat(40);
 const policyRevision = "release-policy-v2";
+const scope = "reviewed-scope";
 const planDigest = "7".repeat(64);
 const comparison = { repositoryId: 31100067, pullRequest: 2213, targetRef: "refs/heads/next", base, head, checkout, tree };
 const producer = { repositoryId: comparison.repositoryId, workflowRef: "refs/heads/main", workflowPath: ".github/workflows/ci.yml", workflowRevision };
 const execution = { runId: "123", attempt: 2, head, checkout, tree };
 const receipt = {
   schema: 1,
-  plan: { ...comparison, workflowRevision, policyRevision },
+  plan: { ...comparison, workflowRevision, policyRevision, checks: [{ id: "unit", command: "bun test" }] },
   planDigest,
   execution,
   results: [{ outcome: "success" }],
@@ -25,14 +26,15 @@ const bytes = encode(receipt);
 const digest = createHash("sha256").update(bytes).digest("hex");
 const approve = {
   repositoryId: comparison.repositoryId, pullRequest: comparison.pullRequest, head,
-  reviewer: "reviewer-one", lab: "review-lab-one", sequence: 1, verdict: "approve" as const,
+  reviewer: "reviewer-one", lab: "review-lab-one", scope, sequence: 1, verdict: "approve" as const,
 };
 const input: VerifierInput = {
   comparison,
+  scope,
   liveBase: base,
   baseIsAncestor: true,
   reader: { repositoryId: comparison.repositoryId, ref: "refs/heads/main", revision: readerRevision, policyRevision },
-  policy: { readerRevision, policyRevision, receiptSchema: 1, planDigest, producer, requiredApprovals: 2 },
+  policy: { readerRevision, policyRevision, receiptSchema: 1, planDigest, plan: receipt.plan, producer, requiredApprovals: 2 },
   authorLabs: ["author-lab"],
   reviews: [approve, { ...approve, reviewer: "reviewer-two", lab: "review-lab-two" }],
   artifact: {
@@ -90,6 +92,43 @@ describe("independent shadow verifier", () => {
       .toContain("CI receipt differs from the authenticated run attempt");
     expect(verifyIndependentEvidence(input, () => ({ ok: false, gaps: ["missing browser group"] })).refused)
       .toContain("CI receipt: missing browser group");
+  });
+
+  test("requires the current review scope and nonempty reviewer identities", () => {
+    const second = input.reviews[1]!;
+    for (const review of [
+      { ...second, reviewer: "" },
+      { ...second, lab: " " },
+      { ...second, scope: "obsolete scope" },
+    ]) {
+      expect(verifyIndependentEvidence({ ...input, reviews: [approve, review] }, validReceipt).decision)
+        .not.toBe("pass");
+    }
+  });
+
+  test("case and spacing cannot turn an author or duplicate reviewer into an independent sign", () => {
+    const second = input.reviews[1]!;
+    expect(verifyIndependentEvidence({
+      ...input, authorLabs: ["review-lab-two"], reviews: [approve, { ...second, lab: " Review-Lab-Two " }],
+    }, validReceipt).decision).toBe("pending");
+    expect(verifyIndependentEvidence({
+      ...input, reviews: [approve, { ...second, reviewer: " REVIEWER-ONE ", sequence: 2 }],
+    }, validReceipt).decision).toBe("pending");
+  });
+
+  test("checks the complete embedded plan even if the CI validator accepts the payload", () => {
+    for (const plan of [
+      { ...receipt.plan, checks: [{ id: "unit", command: "different task" }] },
+      { ...receipt.plan, checks: undefined },
+    ]) {
+      const altered = encode({ ...receipt, plan });
+      expect(verifyIndependentEvidence({
+        ...input, artifact: {
+          ...input.artifact!, bytes: altered,
+          expected: { ...input.artifact!.expected, digest: createHash("sha256").update(altered).digest("hex") },
+        },
+      }, validReceipt).decision).toBe("refused");
+    }
   });
 
   test("a validator refusal with no detail cannot leave the receipt green", () => {
