@@ -15,6 +15,7 @@ import type { EventCallback } from "../../core/state/emitter";
 export interface ApiOptions {
   menu: {
     open: (event?: Event, interactionType?: "mouse" | "keyboard") => void;
+    openAt: (x: number, y: number, event?: Event) => void;
     close: (
       event?: Event,
       restoreFocus?: boolean,
@@ -87,6 +88,11 @@ const withAPI =
         // "mouse" here made that check dead and every open a pointer open.
 
         menu.open(event, interactionType);
+        return this;
+      },
+
+      openAt(x, y, event) {
+        menu.openAt(x, y, event);
         return this;
       },
 

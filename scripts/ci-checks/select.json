@@ -3,6 +3,7 @@
     "form-control-state:check",
     "form-reconnect:check",
     "material-compat:check",
+    "menu-density-pointer:check",
     "select-check-dense:check",
     "select-focus-ring:check",
     "select-opening-keys:check",

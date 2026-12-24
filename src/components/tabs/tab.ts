@@ -47,6 +47,7 @@ export const createTab = (config: TabConfig = {}): TabComponent => {
     const button = createButton({
       text: baseConfig.text,
       icon: baseConfig.icon,
+      iconDirectional: baseConfig.iconDirectional,
       iconSize: baseConfig.iconSize,
       disabled: baseConfig.disabled,
       ariaLabel: baseConfig.ariaLabel,

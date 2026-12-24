@@ -2680,7 +2680,9 @@ try {
           field: box(root), label: box(root.querySelector("label")),
           leading: box(part("leading-icon")), trailing: box(part("trailing-icon")),
           prefix: box(part("prefix")), suffix: box(part("suffix")),
-          direction: style.direction,
+          fieldDirection: getComputedStyle(root).direction,
+          inputDirection: style.direction,
+          inputDir: input.getAttribute("dir"),
           paddingLeft: round(parseFloat(style.paddingLeft)), paddingRight: round(parseFloat(style.paddingRight)),
         };
       };
@@ -2694,7 +2696,7 @@ try {
     type Measured = (typeof mirror)[keyof typeof mirror];
     const line = (name: string, m: Measured): string =>
       `${name}: label [${m.label.left}, ${m.label.right}], leading [${m.leading.left}, ${m.leading.right}], ` +
-      `trailing [${m.trailing.left}, ${m.trailing.right}], ${m.direction}, padding ${m.paddingLeft}/${m.paddingRight}` +
+      `trailing [${m.trailing.left}, ${m.trailing.right}], field ${m.fieldDirection}, input ${m.inputDirection}, padding ${m.paddingLeft}/${m.paddingRight}` +
       (m.prefix.width ? `, prefix [${m.prefix.left}, ${m.prefix.right}]` : "") + (m.suffix.width ? `, suffix [${m.suffix.left}, ${m.suffix.right}]` : "");
     const rtlFailures: string[] = [];
     const mirrorFailure = (name: string, m: Measured, withIcons: boolean): void => {
@@ -2708,7 +2710,10 @@ try {
         if (m.trailing.right >= middle || !inside(m.trailing.left, m.field.left + 12))
           rtlFailures.push(`${name}: the trailing icon [${m.trailing.left}, ${m.trailing.right}] is not at the left edge (12 from ${m.field.left})`);
       }
-      if (m.direction !== "rtl") rtlFailures.push(`${name}: the input's computed direction is ${m.direction}`);
+      if (m.fieldDirection !== "rtl") rtlFailures.push(`${name}: the field's computed direction is ${m.fieldDirection}`);
+      if (m.inputDir !== "auto") rtlFailures.push(`${name}: the input's dir attribute is ${m.inputDir}`);
+      if (withIcons && m.inputDirection !== "ltr")
+        rtlFailures.push(`${name}: the input's Latin value renders ${m.inputDirection}`);
     };
     for (const [name, m, withIcons] of [
       ["filled factory", mirror["filled factory"], true],

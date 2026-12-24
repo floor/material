@@ -1,8 +1,11 @@
 {
   "checks": [
     "scaffold-adapters:check",
+    "scaffold-containers:check",
+    "scaffold-custom-layout:check",
     "scaffold-drag-handle:check",
     "scaffold-nav-swap:check",
+    "scaffold-nested:check",
     "scaffold-pane-bars:check",
     "scaffold-rail-regions:check",
     "scaffold-reflow:check",
@@ -11,6 +14,7 @@
     "scaffold-split-pane:check",
     "scaffold-third-pane:check",
     "scaffold-webkit-zoom:check",
-    "scaffold:check"
+    "scaffold:check",
+    "scaffold-breakpoints:check"
   ]
 }

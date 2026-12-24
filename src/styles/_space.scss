@@ -1,0 +1,5 @@
+@use 'abstract/mixins' as m;
+
+:root, :host {
+  @include m.space-tokens();
+}
