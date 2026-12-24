@@ -36,7 +36,7 @@ test.afterAll(() => server?.stop());
 
 const visit = async (page: Page) => {
   await page.goto(server.url.href);
-  await page.waitForFunction(() => typeof (window as Lab).observeSize === "function");
+  await page.waitForFunction(() => typeof (window as unknown as Lab).observeSize === "function");
 };
 const nextLayout = (page: Page) => page.evaluate(() => new Promise<void>(
   resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
@@ -45,7 +45,7 @@ const nextLayout = (page: Page) => page.evaluate(() => new Promise<void>(
 test("an element uses fractional content width and reports class transitions", async ({ page }) => {
   await visit(page);
   const initial = await page.evaluate(() => {
-    const lab = window as Lab;
+    const lab = window as unknown as Lab;
     const pane = document.getElementById("pane")!;
     lab.observer = lab.observeSize(pane);
     lab.readings = [];
@@ -53,8 +53,8 @@ test("an element uses fractional content width and reports class transitions", a
     return lab.observer.get();
   });
   assert.equal(initial, null);
-  const read = () => page.evaluate(() => (window as Lab).readings);
-  const waitSize = (size: Breakpoint) => page.waitForFunction(size => (window as Lab).observer.get() === size, size);
+  const read = () => page.evaluate(() => (window as unknown as Lab).readings);
+  const waitSize = (size: Breakpoint) => page.waitForFunction(size => (window as unknown as Lab).observer.get() === size, size);
   const resize = (width: number) => page.locator("#pane").evaluate((pane, width) => {
     (pane as HTMLElement).style.width = `${width}px`;
   }, width);
@@ -74,24 +74,24 @@ test("an element uses fractional content width and reports class transitions", a
     assert.deepEqual(await read(), expected);
   }
 
-  await page.evaluate(() => (window as Lab).unsubscribe());
+  await page.evaluate(() => (window as unknown as Lab).unsubscribe());
   await resize(100);
   await waitSize(BREAKPOINT_NAMES[0]);
   assert.deepEqual(await read(), expected);
   await page.evaluate(() => {
-    const { observer } = window as Lab;
+    const { observer } = window as unknown as Lab;
     observer.destroy();
     observer.destroy();
   });
   await resize(DEFAULT_BREAKPOINT_PROFILE.large);
   await nextLayout(page);
-  assert.equal(await page.evaluate(() => (window as Lab).observer.get()), BREAKPOINT_NAMES[0]);
+  assert.equal(await page.evaluate(() => (window as unknown as Lab).observer.get()), BREAKPOINT_NAMES[0]);
 });
 
 test("a window uses its own viewport and the profile read on attach", async ({ page }) => {
   await visit(page);
   const result = await page.evaluate(async () => {
-    const lab = window as Lab;
+    const lab = window as unknown as Lab;
     const frame = document.createElement("iframe");
     frame.style.width = "639px";
     const loaded = new Promise<void>(resolve => frame.addEventListener("load", () => resolve(), { once: true }));
@@ -108,14 +108,14 @@ test("a window uses its own viewport and the profile read on attach", async ({ p
     return [lab.observer.get(), detached.get(), destroyedBeforeSample.get()];
   });
   assert.deepEqual(result, [null, null, null]);
-  await page.waitForFunction(() => (window as Lab).observer.get() === "compact");
+  await page.waitForFunction(() => (window as unknown as Lab).observer.get() === "compact");
   // A later profile edit should not replace the four queries of this observer.
   await page.locator("iframe").evaluate(frame => {
     (frame as HTMLIFrameElement).contentDocument!.documentElement.style.setProperty("--mtrl-breakpoint-medium", "700px");
     (frame as HTMLIFrameElement).style.width = "640px";
   });
-  await page.waitForFunction(() => (window as Lab).observer.get() === "medium");
+  await page.waitForFunction(() => (window as unknown as Lab).observer.get() === "medium");
   await page.locator("iframe").evaluate(frame => { (frame as HTMLIFrameElement).style.width = "650px"; });
   await nextLayout(page);
-  assert.deepEqual(await page.evaluate(() => (window as Lab).readings), ["compact", "medium"]);
+  assert.deepEqual(await page.evaluate(() => (window as unknown as Lab).readings), ["compact", "medium"]);
 });

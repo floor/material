@@ -76,13 +76,32 @@ test.beforeAll(() => {
 });
 test.afterAll(() => server.stop());
 
+type SubmenuOption = { id: string; text: string; hasSubmenu?: boolean; submenu?: SubmenuOption[] };
+type SelectHarness = {
+  getValue(): string | null;
+  getText(): string | null;
+  setValue(v: string): void;
+  open(): void;
+  getOptions(): SubmenuOption[];
+  setOptions(opts: SubmenuOption[]): void;
+};
+type TestWindow = {
+  __t: {
+    initialNested: SelectHarness;
+    initialInput: HTMLInputElement;
+    select: SelectHarness;
+    input: HTMLInputElement;
+    changes: Array<{ value: string; text: string; id: string }>;
+  };
+};
+
 test("select with submenu: setValue, initial value, pointer/keyboard pick, getOptions, setOptions, and top-level parity", async ({ page }) => {
   await page.goto(`${server.url}index.html`);
   await page.waitForFunction(() => Boolean((window as unknown as { __t?: unknown }).__t));
 
   // 1. Initial config.value targeting a nested submenu option
   const initialState = await page.evaluate(() => {
-    const { initialNested, initialInput } = (window as unknown as { __t: any }).__t;
+    const { initialNested, initialInput } = (window as unknown as TestWindow).__t;
     return {
       value: initialNested.getValue(),
       text: initialNested.getText(),
@@ -94,7 +113,7 @@ test("select with submenu: setValue, initial value, pointer/keyboard pick, getOp
 
   // 2. setValue on a nested submenu option shows its text and marks it selected in the submenu
   const afterSetValue = await page.evaluate(() => {
-    const { select, input } = (window as unknown as { __t: any }).__t;
+    const { select, input } = (window as unknown as TestWindow).__t;
     select.setValue("rose");
     return {
       value: select.getValue(),
@@ -107,7 +126,7 @@ test("select with submenu: setValue, initial value, pointer/keyboard pick, getOp
 
   // Open menu and submenu to verify the nested option is marked selected
   await page.evaluate(() => {
-    (window as unknown as { __t: any }).__t.select.open();
+    (window as unknown as TestWindow).__t.select.open();
   });
   await page.locator('.mtrl-menu__item[data-id="more"]').waitFor({ state: "visible" });
   await page.locator('.mtrl-menu__item[data-id="more"]').click();
@@ -136,9 +155,9 @@ test("select with submenu: setValue, initial value, pointer/keyboard pick, getOp
 
   // 3. Picking a nested item by pointer sets the value and fires change
   await page.locator('.mtrl-menu--submenu .mtrl-menu__item[data-id="amber"]').click();
-  await page.waitForFunction(() => (window as unknown as { __t: any }).__t.changes.length === 1);
+  await page.waitForFunction(() => (window as unknown as TestWindow).__t.changes.length === 1);
   const afterPointerPick = await page.evaluate(() => {
-    const { select, input, changes } = (window as unknown as { __t: any }).__t;
+    const { select, input, changes } = (window as unknown as TestWindow).__t;
     return {
       value: select.getValue(),
       inputValue: input.value,
@@ -156,7 +175,7 @@ test("select with submenu: setValue, initial value, pointer/keyboard pick, getOp
 
   // 4. Picking a nested item by keyboard sets the value and fires change
   await page.evaluate(() => {
-    (window as unknown as { __t: any }).__t.input.focus();
+    (window as unknown as TestWindow).__t.input.focus();
   });
   await page.keyboard.press("ArrowDown");
   await page.locator('.mtrl-menu__item[data-id="more"]').waitFor({ state: "visible" });
@@ -172,9 +191,9 @@ test("select with submenu: setValue, initial value, pointer/keyboard pick, getOp
   await page.locator('.mtrl-menu--submenu .mtrl-menu__item[data-id="rose"]').waitFor({ state: "visible" });
   await page.waitForFunction(() => document.activeElement?.getAttribute("data-id") === "rose");
   await page.keyboard.press("Enter");
-  await page.waitForFunction(() => (window as unknown as { __t: any }).__t.changes.length === 2);
+  await page.waitForFunction(() => (window as unknown as TestWindow).__t.changes.length === 2);
   const afterKeyboardPick = await page.evaluate(() => {
-    const { select, input, changes } = (window as unknown as { __t: any }).__t;
+    const { select, input, changes } = (window as unknown as TestWindow).__t;
     return {
       value: select.getValue(),
       inputValue: input.value,
@@ -189,14 +208,14 @@ test("select with submenu: setValue, initial value, pointer/keyboard pick, getOp
 
   // 5. getOptions clones nested submenus and setOptions preserves/clears nested selection
   const optionsCheck = await page.evaluate(() => {
-    const { select } = (window as unknown as { __t: any }).__t;
+    const { select } = (window as unknown as TestWindow).__t;
     const copy = select.getOptions();
-    const more = copy.find((o: any) => o.id === "more");
-    const nestedIdsBefore = more?.submenu?.map((o: any) => o.id);
-    more.submenu[0].text = "Mutated text";
-    more.submenu.push({ id: "mutated", text: "Mutated" });
-    const afterCopy = select.getOptions().find((o: any) => o.id === "more");
-    const nestedIdsAfter = afterCopy?.submenu?.map((o: any) => o.id);
+    const more = copy.find((o) => o.id === "more")!;
+    const nestedIdsBefore = more.submenu?.map((o) => o.id);
+    more.submenu![0]!.text = "Mutated text";
+    more.submenu!.push({ id: "mutated", text: "Mutated" });
+    const afterCopy = select.getOptions().find((o) => o.id === "more");
+    const nestedIdsAfter = afterCopy?.submenu?.map((o) => o.id);
     const roseTextAfterMutation = afterCopy?.submenu?.[0]?.text;
     select.setValue("rose");
     const selectedTextAfterMutation = select.getText();
@@ -228,7 +247,7 @@ test("select with submenu: setValue, initial value, pointer/keyboard pick, getOp
 
   // 6. Top-level selection still works unchanged and leaves submenu items as menuitem
   await page.evaluate(() => {
-    const { select } = (window as unknown as { __t: any }).__t;
+    const { select } = (window as unknown as TestWindow).__t;
     select.setValue("blue");
     select.open();
   });
