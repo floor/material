@@ -751,56 +751,6 @@
       }
     }
   },
-  "select": {
-    "FilledAutocompleteTokens.kt": {
-      "unmeasured": [
-        "TextFieldDisabledLeadingIconColor",
-        "TextFieldDisabledLeadingIconOpacity",
-        "TextFieldErrorFocusLeadingIconColor",
-        "TextFieldErrorHoverLeadingIconColor",
-        "TextFieldErrorLeadingIconColor",
-        "TextFieldFocusLeadingIconColor",
-        "TextFieldHoverLeadingIconColor",
-        "TextFieldLeadingIconColor",
-        "TextFieldLeadingIconSize"
-      ],
-      "unmeasuredNotes": {
-        "TextFieldDisabledLeadingIconColor": "The select's field has no leading icon slot, so no element carries this value",
-        "TextFieldDisabledLeadingIconOpacity": "The select's field has no leading icon slot, so no element carries this value",
-        "TextFieldErrorFocusLeadingIconColor": "The select's field has no leading icon slot, so no element carries this value",
-        "TextFieldErrorHoverLeadingIconColor": "The select's field has no leading icon slot, so no element carries this value",
-        "TextFieldErrorLeadingIconColor": "The select's field has no leading icon slot, so no element carries this value",
-        "TextFieldFocusLeadingIconColor": "The select's field has no leading icon slot, so no element carries this value",
-        "TextFieldHoverLeadingIconColor": "The select's field has no leading icon slot, so no element carries this value",
-        "TextFieldLeadingIconColor": "The select's field has no leading icon slot, so no element carries this value",
-        "TextFieldLeadingIconSize": "The select's field has no leading icon slot, so no element carries this value"
-      }
-    },
-    "OutlinedAutocompleteTokens.kt": {
-      "unmeasured": [
-        "TextFieldDisabledLeadingIconColor",
-        "TextFieldDisabledLeadingIconOpacity",
-        "TextFieldErrorFocusLeadingIconColor",
-        "TextFieldErrorHoverLeadingIconColor",
-        "TextFieldErrorLeadingIconColor",
-        "TextFieldFocusLeadingIconColor",
-        "TextFieldHoverLeadingIconColor",
-        "TextFieldLeadingIconColor",
-        "TextFieldLeadingIconSize"
-      ],
-      "unmeasuredNotes": {
-        "TextFieldDisabledLeadingIconColor": "The select's field has no leading icon slot, so no element carries this value",
-        "TextFieldDisabledLeadingIconOpacity": "The select's field has no leading icon slot, so no element carries this value",
-        "TextFieldErrorFocusLeadingIconColor": "The select's field has no leading icon slot, so no element carries this value",
-        "TextFieldErrorHoverLeadingIconColor": "The select's field has no leading icon slot, so no element carries this value",
-        "TextFieldErrorLeadingIconColor": "The select's field has no leading icon slot, so no element carries this value",
-        "TextFieldFocusLeadingIconColor": "The select's field has no leading icon slot, so no element carries this value",
-        "TextFieldHoverLeadingIconColor": "The select's field has no leading icon slot, so no element carries this value",
-        "TextFieldLeadingIconColor": "The select's field has no leading icon slot, so no element carries this value",
-        "TextFieldLeadingIconSize": "The select's field has no leading icon slot, so no element carries this value"
-      }
-    }
-  },
   "side-sheet": {},
   "slider": {
     "SliderTokens.kt": {
