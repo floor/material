@@ -127,7 +127,8 @@ export function previewPublishedToday(
 }
 
 export function fullNextPushGreen(sha: string, latest: WorkflowRun | undefined, jobs: WorkflowJob[]): boolean {
-  if (!shaPattern.test(sha) || latest?.event !== "push" || latest.path !== ".github/workflows/ci.yml" ||
+  if (!shaPattern.test(sha) || (latest?.event !== "push" && latest?.event !== "workflow_dispatch") ||
+    latest.path !== ".github/workflows/ci.yml" ||
     latest.head_branch !== "next" || latest.head_sha !== sha || latest.status !== "completed" ||
     latest.conclusion !== "success") return false;
 

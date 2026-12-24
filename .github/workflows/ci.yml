@@ -172,7 +172,7 @@ jobs:
             esac
             hit_checks=false
             case "$file" in
-              README.md|test/*|scripts/check-*|scripts/generate-adapters.ts|scripts/fixtures/*|scripts/conformance/*|scripts/comparators/*|.github/workflows/*|.github/actions/*)
+              README.md|test/*|scripts/check-*|scripts/generate-adapters.ts|scripts/fixtures/*|scripts/conformance/*|scripts/comparators/*|browser-checks/*|playwright.config.ts|.github/workflows/*|.github/actions/*)
                 hit_checks=true ;;
             esac
             if [ "$hit_library" = true ]; then library=true; fi
@@ -911,8 +911,8 @@ jobs:
     # Determinism, RTL and Firefox can each use 24 minutes, plus setup and artifact collection.
     timeout-minutes: ${{ matrix.group == 'conformance-matrix' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.nightly == true)) && 80 || 25 }}
     container:
-      # Playwright 1.63.0 Noble (linux/amd64). Update this digest with bun.lock.
-      image: ${{ (contains(matrix.browsers, 'firefox') || contains(matrix.browsers, 'webkit')) && 'mcr.microsoft.com/playwright@sha256:bc6ab0d6d44ff4826e4cb8c1e6d801e185bfc42bb0753f8e2a30efc70db054c7' || '' }}
+      # Playwright 1.66.1 Noble (linux/amd64). Update this digest with bun.lock.
+      image: ${{ (contains(matrix.browsers, 'firefox') || contains(matrix.browsers, 'webkit')) && 'mcr.microsoft.com/playwright@sha256:6e4815b5ff11cda4a541946976a4d75be8ad3aa034198628327e1e251067d79e' || '' }}
       options: --ipc=host
     env:
       PLAYWRIGHT_CONTAINER: ${{ (contains(matrix.browsers, 'firefox') || contains(matrix.browsers, 'webkit')) && 'true' || 'false' }}
@@ -937,11 +937,13 @@ jobs:
         run: |
           npm install --prefix "$RUNNER_TEMP/material-bun" --no-save --no-package-lock --no-audit --no-fund @oven/bun-linux-x64@1.4.5
           install "$RUNNER_TEMP/material-bun/node_modules/@oven/bun-linux-x64/bin/bun" /usr/local/bin/bun
+          # Playwright commands can invoke Bun under the bunx name.
+          ln -s /usr/local/bin/bun /usr/local/bin/bunx
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         id: bun-store
         with:
           path: ~/.bun/install/cache
-          key: bun-store-${{ runner.os }}-${{ runner.arch }}-${{ env.PLAYWRIGHT_CONTAINER == 'true' && 'noble-container-bc6ab0d6' || 'noble-host' }}-1.4.5-${{ hashFiles('bun.lock') }}
+          key: bun-store-${{ runner.os }}-${{ runner.arch }}-${{ env.PLAYWRIGHT_CONTAINER == 'true' && 'noble-container-6e4815b5' || 'noble-host' }}-1.4.5-${{ hashFiles('bun.lock') }}
       - name: Report Bun store cache
         run: echo 'Bun store cache hit=${{ steps.bun-store.outputs.cache-hit || 'false' }}'
       - run: bun install --frozen-lockfile
@@ -984,7 +986,7 @@ jobs:
           const playwright = require("playwright")
           const engines = process.env.SHARD_ENGINES.split(" ")
           for (const browser of engines) accessSync(playwright[browser].executablePath(), constants.X_OK)
-          console.log(`Playwright image hit (linux/amd64, sha256:bc6ab0d6d44ff4826e4cb8c1e6d801e185bfc42bb0753f8e2a30efc70db054c7, ${version}, ${engines.join("-")})`)
+          console.log(`Playwright image hit (linux/amd64, sha256:6e4815b5ff11cda4a541946976a4d75be8ad3aa034198628327e1e251067d79e, ${version}, ${engines.join("-")})`)
           NODE
       - name: Stage checks for the container home directory owner
         if: env.PLAYWRIGHT_CONTAINER == 'true'
@@ -1253,6 +1255,8 @@ jobs:
     runs-on: ubuntu-24.04
     container:
       # Playwright 1.63.0 Noble (linux/amd64), with Chromium and its system libraries.
+      # This image follows the comparators' own lockfile
+      # (scripts/fixtures/comparators), not bun.lock: a step below checks the two.
       image: mcr.microsoft.com/playwright@sha256:bc6ab0d6d44ff4826e4cb8c1e6d801e185bfc42bb0753f8e2a30efc70db054c7
       options: --ipc=host
     timeout-minutes: 20
@@ -1272,6 +1276,8 @@ jobs:
         run: |
           npm install --prefix "$RUNNER_TEMP/material-bun" --no-save --no-package-lock --no-audit --no-fund @oven/bun-linux-x64@1.4.5
           install "$RUNNER_TEMP/material-bun/node_modules/@oven/bun-linux-x64/bin/bun" /usr/local/bin/bun
+          # Playwright commands can invoke Bun under the bunx name.
+          ln -s /usr/local/bin/bun /usr/local/bin/bunx
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         id: bun-store
         with:
@@ -1390,9 +1396,56 @@ jobs:
           echo "Speed readings required for release_type=$RELEASE_TYPE (hot_path=$HOT_PATH)."
           echo "Notice: run speed readings on the server until the server posts a commit status the gate can read."
 
+  # Pre-merge release rehearsal: runs publish's own checks (changelog section,
+  # version step vs npm latest, author lab including merge heads, and
+  # pr-merge-proof receipt + green required jobs) on the open release PR head,
+  # before ci-ok (never waiting for its own CI run) with read-only permissions.
+  release-rehearsal:
+    if: >-
+      !cancelled() &&
+      github.event_name == 'pull_request' &&
+      github.base_ref == 'main' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      needs.changes.outputs.release_type != 'docs' &&
+      (startsWith(github.head_ref, 'release/') || github.head_ref == 'next' || contains(github.event.pull_request.labels.*.name, 'release'))
+    needs: [changes, static, tests, build, package, browser, identity, comparators, ssr-worker]
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.changes.outputs.nightly_next_revision }}
+          fetch-depth: 0
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: "1.4.5"
+      - run: bun install --frozen-lockfile
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        continue-on-error: true
+        with:
+          name: pr-merge-proof
+          path: analysis
+      - name: Rehearse publish and after-release checks on the release PR head
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_BASE_REF: ${{ github.base_ref }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD_REF: ${{ github.head_ref }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_MERGE_PROOF_PATH: analysis/pr-merge-proof.json
+        run: |
+          git fetch origin next --tags
+          PR_MERGE_TREE_SHA=$(git rev-parse HEAD^{tree})
+          export PR_MERGE_TREE_SHA
+          bun scripts/release-rehearsal.ts
+
   ci-ok:
     if: always()
-    needs: [changes, static, tests, build, package, size-comment, browser, identity, comparators, ssr-worker]
+    needs: [changes, static, tests, build, package, size-comment, browser, identity, comparators, ssr-worker, release-rehearsal]
     runs-on: ubuntu-24.04
     steps:
       - name: Every job passed or was skipped
@@ -1413,6 +1466,10 @@ jobs:
             if [ "$RELEASE_TYPE" = docs ]; then
               echo 'Docs-only or changelog-only release pull request: static checks passed'
               exit 0
+            fi
+            if [ '${{ needs.release-rehearsal.result }}' != success ]; then
+              echo '::error::Release pull request requires release-rehearsal to succeed (got ${{ needs.release-rehearsal.result }})'
+              exit 1
             fi
             if [ "$RELEASE_TYPE" = patch ]; then
               for pair in \
@@ -1462,7 +1519,7 @@ jobs:
             echo 'Same-repository pull request uses local gates'
             exit 0
           fi
-          echo 'changes=${{ needs.changes.result }} static=${{ needs.static.result }} tests=${{ needs.tests.result }} build=${{ needs.build.result }} package=${{ needs.package.result }} size-comment=${{ needs.size-comment.result }} browser=${{ needs.browser.result }} identity=${{ needs.identity.result }} comparators=${{ needs.comparators.result }} ssr-worker=${{ needs.ssr-worker.result }}'
+          echo 'changes=${{ needs.changes.result }} static=${{ needs.static.result }} tests=${{ needs.tests.result }} build=${{ needs.build.result }} package=${{ needs.package.result }} size-comment=${{ needs.size-comment.result }} browser=${{ needs.browser.result }} identity=${{ needs.identity.result }} comparators=${{ needs.comparators.result }} ssr-worker=${{ needs.ssr-worker.result }} release-rehearsal=${{ needs.release-rehearsal.result }}'
           accept() {
             case "$1" in
               success|skipped) ;;
@@ -1479,6 +1536,7 @@ jobs:
           accept "${{ needs.identity.result }}" identity
           accept "${{ needs.comparators.result }}" comparators
           accept "${{ needs.ssr-worker.result }}" ssr-worker
+          accept "${{ needs.release-rehearsal.result }}" release-rehearsal
           if [ '${{ needs.changes.result }}:${{ needs.changes.outputs.covered }}' != success:true ]; then
             if [ '${{ needs.static.result }}:${{ needs.tests.result }}:${{ needs.build.result }}:${{ needs.package.result }}' != success:success:success:success ]; then
               echo '::error::Full CI requires successful static, tests, build and package jobs'

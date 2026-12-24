@@ -46,6 +46,7 @@ declare module "react" {
       "m-checkbox": Tag<import("../elements/checkbox").CheckboxSpec, import("../elements/checkbox").CheckboxElement>;
       "m-slider": Tag<import("../elements/slider").SliderSpec, import("../elements/slider").SliderElement>;
       "m-text-field": Tag<import("../elements/text-field").TextFieldSpec, import("../elements/text-field").TextFieldElement>;
+      "m-text-field-group": Tag<import("../elements/text-field-group").TextFieldGroupSpec, import("../elements/text-field-group").TextFieldGroupElement>;
       "m-radios": Tag<import("../elements/radios").RadiosSpec, import("../elements/radios").RadiosElement>;
       "m-navigation-bar": Tag<import("../elements/navigation-bar").NavigationBarSpec, import("../elements/navigation-bar").NavigationBarElement>;
       "m-navigation-rail": Tag<import("../elements/navigation-rail").NavigationRailSpec, import("../elements/navigation-rail").NavigationRailElement>;

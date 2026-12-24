@@ -1,108 +1,12 @@
 {
-  "version": "3.21.0",
-  "date": "2026-12-21",
+  "version": "3.23.1",
+  "date": "2026-12-24",
   "entries": [
     {
-      "type": "Added",
+      "type": "Fixed",
       "component": "Components",
-      "summary": "opt-in `m-` prefix via `setPrefix(\"m\")`, `material/styles/m` and `material/elements/styles-m`; `PREFIX` is typed `string`.",
-      "pr": 1950
-    },
-    {
-      "type": "Added",
-      "component": "Text field",
-      "summary": "`rows` and `maxRows` (element `rows`/`max-rows`) fix a multiline field's visible rows or cap auto-grow; `rows` wins over `maxRows`.",
-      "pr": 1916
-    },
-    {
-      "type": "Added",
-      "component": "Themes",
-      "summary": "`createSchemeByName` and `ThemeVariant` name the rainbow and fruit-salad variants, rebuilding the prebuilt theme sheets.",
-      "pr": 1550
-    },
-    {
-      "type": "Added",
-      "component": "Tooltip",
-      "summary": "rich tooltips support `subhead` (Title Small) and `actions` buttons with Primary label and hover/focus/pressed state layers.",
-      "pr": 1158
-    },
-    {
-      "type": "Changed",
-      "component": "Button",
-      "summary": "progress code defers beside its indicator; initial button bundles drop about 0.4 KB gzip.",
-      "pr": 1961
-    },
-    {
-      "type": "Changed",
-      "component": "Components",
-      "summary": "Cleanup scopes stay fast-shaped across every component, cutting idle JS heap while keeping Proxy reads working.",
-      "pr": 1093
-    },
-    {
-      "type": "Changed",
-      "component": "Components",
-      "summary": "wrapper callbacks shared per class, lowering per-instance idle heap by 48-147 B.",
-      "pr": 1823
-    },
-    {
-      "type": "Changed",
-      "component": "Switch",
-      "summary": "factory creation clones cached input, label, track and container nodes, cutting create+attach time.",
-      "pr": 1955
-    },
-    {
-      "type": "Deprecated",
-      "component": "Components",
-      "summary": "default `mtrl-` class and `--mtrl-*` token prefix flips to `m-` in 4.0. Use the m- prefix instead.",
-      "pr": 1950
-    },
-    {
-      "type": "Fixed",
-      "component": "Bottom sheet",
-      "summary": "The drag handle bar paints at 40% opacity, matching M3's 0.4 handle opacity token.",
-      "pr": 1964
-    },
-    {
-      "type": "Fixed",
-      "component": "Card",
-      "summary": "paint focus state layer, outlined dragged/disabled outlines, and filled disabled container to match M3 tokens.",
-      "pr": 1965
-    },
-    {
-      "type": "Fixed",
-      "component": "Extended FAB",
-      "summary": "The label resizes smoothly as it extends or collapses, and a collapsed FAB keeps its icon centred.",
-      "pr": 1982
-    },
-    {
-      "type": "Fixed",
-      "component": "Navigation drawer",
-      "summary": "The standard drawer keeps large end corners (0, 16, 16, 0), mirrored in RTL.",
-      "pr": 1964
-    },
-    {
-      "type": "Fixed",
-      "component": "Navigation rail",
-      "summary": "The FAB is centred and extends with the rail, the indicator hugs its label, and badges stay on the icon.",
-      "pr": 1982
-    },
-    {
-      "type": "Fixed",
-      "component": "Radios",
-      "summary": "The unselected pressed state layer uses primary; selected pressed stays on-surface.",
-      "pr": 1964
-    },
-    {
-      "type": "Fixed",
-      "component": "Text field",
-      "summary": "Multi-line fields start at the single-line height and grow with content; a set height scrolls the textarea below the floated label.",
-      "pr": 1924
-    },
-    {
-      "type": "Fixed",
-      "component": "Themes",
-      "summary": "TypeScript resolves `material/themes/*` stylesheet imports through the package's types export.",
-      "pr": 1960
+      "summary": "merge-evidence reports a pull request missing only its gate log or signatures as pending, not failed; a real refusal still fails.",
+      "pr": 2206
     }
   ]
 }

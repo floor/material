@@ -141,8 +141,18 @@ describe('the secondary action mirrors in every artefact', () => {
   test('the adopted sheets keep the logical corners and no arm', () => {
     expect(value(`${root}__remove`, 'border-start-start-radius')).toBe('0');
     expect(value(`${root}__remove`, 'border-end-start-radius')).toBe('0');
-    expect(css).not.toContain('.mtrl-rtl');
-    expect(css).not.toContain('[dir=rtl]');
+    // The icon mirror may set the direction sign, but the adopted sheet
+    // must keep chip geometry logical without any RTL-specific rules.
+    const rtlRules = Array.from(css.matchAll(/([^{}]+)\{([^{}]*)\}/g))
+      .filter(([, selectors]) => selectors.includes('.mtrl-rtl') || selectors.includes('[dir=rtl]'))
+      .map(([, selectors, declarations]) => ({
+        selectors: selectors.split(',').map(selector => selector.trim()),
+        declarations: declarations.trim(),
+      }));
+    expect(rtlRules).toEqual([{
+      selectors: ['[dir=rtl]', ':host([dir=rtl])', '.mtrl-rtl', ':host(.mtrl-rtl)'],
+      declarations: '--mtrl-dir-sign: -1;',
+    }]);
   });
 
   test('the lowered artefacts write the physical pair, both mirrored forms one arm', () => {

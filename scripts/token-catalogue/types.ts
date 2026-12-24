@@ -191,6 +191,7 @@ export interface Catalogue {
  * document carries the code per row and the full sentence once, in its legend;
  * a reason without a code fails generation rather than shipping unlegendend. */
 export const REASONS: ReadonlyArray<{ code: string; text: string }> = [
+  { code: "breakpoint-window-values", text: "library CSS mapping of the Sass breakpoint map; Material defines window size classes, not custom-property identifiers" },
   { code: "color-context-only", text: "role semantics retained from the color system page (context-only source); values are generated per theme, so no universal value is claimed and none is verified" },
   { code: "library-internal", text: "library-internal property; no Material claim is made about it" },
   { code: "runtime-provided", text: "library-specific property provided at runtime; no Material claim is made about it" },

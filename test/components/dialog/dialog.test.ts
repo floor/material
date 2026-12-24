@@ -466,7 +466,7 @@ describe('dialog confirm()', () => {
 // dialog created earlier keeps the glyph it captured.
 const CLOSE_GLYPH = '\n        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">\n          <line x1="18" y1="6" x2="6" y2="18"></line>\n          <line x1="6" y1="6" x2="18" y2="18"></line>\n        </svg>\n      ';
 const closeGlyph = (dialog: { element: HTMLElement }) =>
-  dialog.element.querySelector('.mtrl-dialog__header-close')!.innerHTML;
+  dialog.element.querySelector('.mtrl-dialog__header-close .mtrl-icon-button__icon')!.innerHTML;
 
 describe('dialog: the icon registry', () => {
   const dialogs: ReturnType<typeof createDialog>[] = [];

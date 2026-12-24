@@ -3,6 +3,7 @@ name: Conformance export
 on:
   push:
     branches: [next]
+  workflow_dispatch:
 
 permissions:
   contents: read
