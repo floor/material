@@ -38,6 +38,16 @@ const tables: ComponentTables = {
     "indicator.height": "active-indicator.height",
     "indicator.width": "active-indicator.width",
   },
+  approved: {
+    "md.comp.nav-bar.item.active-indicator.icon-label-space": "navigation-bar/indicator-label-gap/vertical",
+    "md.comp.nav-bar.item.active.indicator.color": "navigation-bar/indicator-colour",
+    "md.comp.nav-bar.item.between-space": "navigation-bar/item-spacing/vertical",
+    "md.comp.nav-bar.item.horizontal.active-indicator.icon-label-space": "navigation-bar/icon-label-gap/horizontal",
+    "md.comp.nav-bar.item.horizontal.active-indicator.leading-space": "navigation-bar/indicator-leading-space/horizontal/selected",
+    "md.comp.nav-bar.item.horizontal.active-indicator.trailing-space": "navigation-bar/indicator-trailing-space/horizontal/token",
+    "md.comp.nav-bar.item.vertical.active-indicator.icon-label-space": "navigation-bar/indicator-label-spacing/vertical",
+    "md.comp.nav-bar.item.vertical.container.between-space": "navigation-bar/container-padding-block-start/vertical",
+  },
   cases: [
     // Container tokens (no group or orientation).
     { match: {}, fixtureCase: "vertical/light/ltr/selected/rest/0" },

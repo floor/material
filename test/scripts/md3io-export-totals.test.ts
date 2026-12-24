@@ -520,7 +520,17 @@ print(json.dumps(compose_totals(families, version="1.5.0", date="2026-11-18")))`
         symlinkSync(join(repo, "conformance", name), join(wt, "conformance", name));
       }
       for (const name of readdirSync(join(repo, "conformance", "matrix"))) {
-        copyFileSync(join(repo, "conformance", "matrix", name), join(wt, "conformance", "matrix", name));
+        const source = join(repo, "conformance", "matrix", name);
+        const target = join(wt, "conformance", "matrix", name);
+        if (name.endsWith(".json") && name !== "index.json") {
+          const record = JSON.parse(readFileSync(source, "utf8"));
+          if (record && typeof record === "object" && !Array.isArray(record) && "measured" in record) {
+            delete record.measured;
+            writeFileSync(target, JSON.stringify(record, null, 2) + "\n");
+            continue;
+          }
+        }
+        copyFileSync(source, target);
       }
       mkdirSync(join(wt, "scripts", "conformance"), { recursive: true });
       for (const name of readdirSync(join(repo, "scripts", "conformance"))) {

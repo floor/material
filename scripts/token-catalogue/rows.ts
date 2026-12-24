@@ -169,6 +169,18 @@ export const rowInputs: RowInput[] = [
     source: null,
     introduced: null,
   },
+  // The resolved Material 3 window size classes as read-only CSS custom
+  // properties. Material names the classes and widths, not custom-property
+  // names; they are the library's read-only profile for layout and the scaffold.
+  {
+    match: /^--mtrl-breakpoint-(?:compact|medium|expanded|large|extra-large)$/,
+    family: "library", group: "component-hook",
+    support: "supported", supportReason: "read-only resolved window size class values emitted on :root/:host and locally on the scaffold frame",
+    verification: "not-applicable",
+    verificationReason: "library CSS mapping of the Sass breakpoint map; Material defines window size classes, not custom-property identifiers",
+    source: null,
+    introduced: null,
+  },
   // Everything else the library emits under its prefix: component-private
   // hooks and animation coordinates. Naming does not make them Material
   // tokens; they stay visible with their reason.
