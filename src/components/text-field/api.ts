@@ -7,6 +7,7 @@ import type {
   TextFieldEvents,
 } from "./types";
 import { warnDev } from "../../core/utils/warn";
+import { withClearButton } from "./features/clear-button";
 
 /**
  * Component interface with density feature
@@ -52,6 +53,15 @@ export const withAPI =
     };
     return {
       element: element,
+      // Cancel (clear) icon attaches lazily on first setClearButton(true) so
+      // idle fields without clearButton pay zero listeners or wrappers.
+      clearButton: null,
+      setClearButton(this: TextFieldComponent, enabled: boolean): TextFieldComponent {
+        if (!enabled) return this;
+        const prefix = fieldClass.endsWith("-text-field") ? fieldClass.slice(0, -11) : undefined;
+        withClearButton({ clearButton: true, prefix, disabled: Boolean(this.input?.disabled) })(this);
+        return this;
+      },
       // The container under the root: what a menu or popover anchors to, so the
       // supporting text row never pushes it down
       field: component.field ?? element,
