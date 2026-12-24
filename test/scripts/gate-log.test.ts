@@ -16,7 +16,7 @@ import {
   type RunRecord,
 } from "../../scripts/gate-log";
 import { GROUPS } from "../../scripts/ci-checks";
-import { PACKAGE_JOB_CHECKS } from "../../scripts/guard-checks";
+import { guardKind, PACKAGE_CHECKS } from "../../scripts/guard-checks";
 import { parseGateLog, type MergeEvidenceRules } from "../../scripts/merge-evidence";
 
 const RULES = JSON.parse(
@@ -30,6 +30,8 @@ const RELEASE_LOG_7899660925 = readFileSync(
 
 const BASE = "393aaf84e0ed5358f4f2b5039437176b56566611";
 const HEAD = "305f4d2042eabf27b380ec4775adbab92aacff98";
+const checkoutHead = (cwd = process.cwd()): string =>
+  Bun.spawnSync(["git", "rev-parse", "HEAD"], { cwd, stdout: "pipe" }).stdout.toString().trim();
 const CHANGELOG_CMD = `CHANGELOG_BASE=${BASE} CHANGELOG_BASE_REF=next CHANGELOG_HEAD=${HEAD} bun run changelog:check`;
 
 const SAMPLE_JOBS: GuardJob[] = [
@@ -59,8 +61,10 @@ describe("scripts/gate-log.ts", () => {
     expect(gateOfJob({ check: "size:check", engine: null })).toBe("package");
     expect(gateOfJob({ check: "lint", engine: null })).toBe("static");
     expect(gateOfJob({ check: "elements:check:a", engine: "chromium" })).toBe("browser");
-    for (const check of PACKAGE_JOB_CHECKS) {
+    expect(gateOfJob({ check: "release-sync:check", engine: null })).toBe("package");
+    for (const check of PACKAGE_CHECKS) {
       expect(gateOfJob({ check, engine: null })).toBe("package");
+      expect(guardKind(check)).toBe("package");
     }
     expect(declaredEnginesOfCheck("elements:check:a")).toContain("chromium");
     expect(declaredEnginesOfCheck("lint")).toEqual([]);
@@ -311,7 +315,7 @@ describe("scripts/gate-log.ts", () => {
     try {
       const plan: GuardPlan = {
         base: BASE,
-        head: HEAD,
+        head: checkoutHead(),
         jobs: [
           { check: "lint", command: "printf ok", engine: null },
           { check: "bun test test/build", command: "true", engine: null },
@@ -328,7 +332,7 @@ describe("scripts/gate-log.ts", () => {
         stderr: "pipe",
       });
       expect(runRes.exitCode).toBe(0);
-      const recorded = parseRunRecords(readFileSync(runsPath, "utf8"));
+      const recorded = parseRunRecords(readFileSync(runsPath, "utf8").trimEnd().split("\n").slice(1, -1).join("\n"));
       expect(recorded.map((r) => ({ command: r.command, exitCode: r.exitCode, declaredEngines: r.declaredEngines }))).toEqual([
         { command: "printf ok", exitCode: 0, declaredEngines: undefined },
         { command: "true", exitCode: 0, declaredEngines: undefined },
@@ -363,11 +367,11 @@ describe("scripts/gate-log.ts", () => {
     try {
       const plan: GuardPlan = {
         base: BASE,
-        head: HEAD,
+        head: checkoutHead(),
         jobs: [
           {
             check: "tokens:catalogue:check",
-            command: `test "$MTRL_CATALOGUE_COMMIT" = "${HEAD}"`,
+            command: `test "$MTRL_CATALOGUE_COMMIT" = "${checkoutHead()}"`,
             engine: null,
           },
         ],
@@ -399,7 +403,7 @@ describe("scripts/gate-log.ts", () => {
 
       const plan: GuardPlan = {
         base: BASE,
-        head: HEAD,
+        head: checkoutHead(),
         jobs: [
           {
             check: "identity-isolation",
@@ -532,7 +536,7 @@ describe("scripts/gate-log.ts", () => {
       const markerPath = join(dir, "should-not-run");
       const plan: GuardPlan = {
         base: "0".repeat(40),
-        head: HEAD,
+        head: checkoutHead(repoDir),
         jobs: [
           {
             check: "bottom-app-bar-toolbar:check",

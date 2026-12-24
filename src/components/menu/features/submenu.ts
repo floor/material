@@ -315,6 +315,10 @@ const withSubmenu =
         submenuElement.classList.add(name);
       }
     }
+    for (const attr of ["density", "target-size"]) {
+      const val = component.element.getAttribute(attr);
+      if (val !== null) submenuElement.setAttribute(attr, val);
+    }
     submenuElement.setAttribute("role", "menu");
     submenuElement.setAttribute("aria-label", item.text || "Menu");
     submenuElement.setAttribute("tabindex", "-1");

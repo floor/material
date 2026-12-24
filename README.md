@@ -117,10 +117,100 @@ If your in-flow layout styles or measures the host box itself, also set `display
   explains how to load only the factories and styles you use.
 - [Markup and sanitizing](https://md3.io/develop/markup/) explains how to handle HTML from users
   or a CMS. [Application icons](https://md3.io/develop/architecture/#application-icons) covers icons.
+- [Layout](https://github.com/floor/material/blob/main/LAYOUT.md) covers `m.breakpoint()`, named scaffold containers, public ruler custom
+  properties, and the server rendering rule.
 - [Scaffold in a small frame](https://md3.io/develop/scaffold/#a-small-one) shows how to use
   the scaffold inside part of a page.
 - [Navigation drawer links and sections](https://md3.io/components/navigation-drawer/develop/#links-and-expandable-sections)
   shows destinations and expandable groups.
+
+### Scaffold content rulers
+
+The scaffold stylesheet exposes `--mtrl-scaffold-content-1` through `--mtrl-scaffold-content-4` in each pane. Use them as block offsets from the pane's usable content start below its bars. The first offset is zero. The remaining offsets are spaced 8px, 16px, or 24px apart according to the frame's column count. Nested scaffolds use their own frame width. [Material content rulers](https://m3.material.io/foundations/layout/grids-spacing/grids)
+
+Use the properties in your own styles to align content. Override an offset on a pane's content wrapper to change it there.
+
+### Full-width scaffold content
+
+Load `material/styles/scaffold` and add `mtrl-scaffold--bleed` to a single-pane or feed scaffold. Apply the class to the factory root or the `m-scaffold` element host. Put `mtrl-bleed-layout` inside the pane. Its children follow the scaffold's inline margins. Add `mtrl-bleed` to a child, such as a hero image, to span the pane's usable width. [Material ruler options](https://m3.material.io/foundations/layout/grids-spacing/grids)
+
+### Material spacing tokens
+
+`v.$space` holds the 18 Material spacing steps. For example, `v.space(125)` returns `10px`. An unknown step raises a Sass error. Material ships these tokens for Compose. This library maps the values to CSS pixels. [Material spacing tokens](https://m3.material.io/styles/spacing/tokens)
+
+Import `material/styles/space` to publish the `--mtrl-space-*` properties on the root or a shadow host. For server-rendered pages, link the built `space.css` in the head. Include `m.space-tokens()` on a Sass selector to publish the scale locally.
+
+To emit the sheet with a custom prefix, configure Sass before loading the spacing sheet.
+
+```scss
+@use 'material/src/styles/config' with ($prefix: 'app');
+@use 'material/src/styles/space';
+```
+
+In the default prefix, a component can use a token through its own padding variable.
+
+```scss
+@use 'material/src/styles/abstract/variables' as v;
+
+.card {
+  --card-padding: var(--mtrl-space-125, #{v.space(125)});
+  padding: var(--card-padding);
+}
+
+.card--roomy {
+  --card-padding: var(--mtrl-space-200, #{v.space(200)});
+}
+```
+
+The deprecated `v.$spacing-scale` and `v.spacing('1')` retain the legacy keys and pixel sizes.
+
+### Spacing utilities
+
+`material/styles/spacing` includes the token sheet and classes for all 18 steps. [Material layout spacing](https://m3.material.io/foundations/layout/grids-spacing/spacing)
+
+- Use `mtrl-margin-100` or `mtrl-padding-100` to set all sides at once.
+- Add a side before the step, as in `mtrl-margin-leading-100`. Leading and trailing follow the writing direction. Inline and block set pairs. Top and bottom target physical edges.
+- Margins also accept `auto`.
+- Use `mtrl-gap-100` for both gaps in flex or grid. Use `mtrl-row-gap-100` and `mtrl-column-gap-100` to set them separately.
+
+`m.spacing($property, $step)` sets a property with the token and its pixel fallback. Remap a token on a component or one of its ancestors to change spacing in that scope. Combine it with `m.breakpoint` when the spacing follows a container or viewport width.
+
+```scss
+@use 'material/src/styles/abstract/mixins' as m;
+
+.card {
+  @include m.spacing(padding-inline, 100);
+
+  @include m.breakpoint(expanded) {
+    --mtrl-space-100: var(--mtrl-space-200, 16px);
+  }
+}
+```
+
+Legacy classes from `material/styles/utilities` retain their values and responsive variants. The `mtrl-ml-2` class sets a physical left margin of `8px` in either writing direction. The `mtrl-md:m-4` class applies `16px` at the legacy md breakpoint.
+
+### Material layout grid
+
+Import `material/styles/layout-grid` or link its built CSS in the head for the first paint. Apply `mtrl-layout-grid` to lay out children on 4, 8, or 12 equal columns as the viewport grows. The inline margins are 16px in compact layouts and 24px from medium upward. The grid uses the 24px pane spacer between items and reduces inline gutters in very narrow boxes. [Material grid guidance](https://m3.material.io/foundations/layout/grids-spacing/grids)
+
+- Use `mtrl-col-span-1` through `mtrl-col-span-12` on grid items. Spans clamp to the available columns. Use `mtrl-col-span-full` to span the entire row.
+- Use `mtrl-layout-grid--container` inside a `mtrl-layout-container` to follow that container's width.
+- Use `mtrl-layout-grid--pane` inside a scaffold pane to follow the pane's width and use its existing margins.
+
+```scss
+@use 'material/src/styles/abstract/mixins' as m;
+
+.article-grid {
+  @include m.layout-grid();
+}
+```
+
+In Sass, pass `$of: pane` or the name of an inline-size container to change the width source. Configure Sass before loading the grid sheet to use a custom prefix.
+
+```scss
+@use 'material/src/styles/config' with ($prefix: 'app');
+@use 'material/src/styles/utilities/layout-grid';
+```
 
 ### Opt-in `m-` prefix
 
@@ -169,14 +259,14 @@ What a bundler keeps, minified and gzipped (kB is 1,000 bytes), measured from th
 <!-- sizes -->
 | Import | gzip |
 |--------|-----:|
-| `createButton` from `material`, with code splitting: the initial chunks (the progress indicator loads on demand) | 8.6 kB |
-| `createButton`, without code splitting (the progress indicator included) | 16.7 kB |
-| `createButton`, `createTextField` and `createCheckbox`, without code splitting | 26.7 kB |
-| Everything the root exports (`export * from 'material'`), without code splitting | 181.2 kB |
-| `material/styles/base` | 3.1 kB |
-| `material/styles/base-lite` | 1.8 kB |
-| `material/styles/base` and `material/styles/button` | 5.9 kB |
-| `material/styles`, the full stylesheet | 68.1 kB |
+| `createButton` from `material`, with code splitting: the initial chunks (the progress indicator loads on demand) | 8.7 kB |
+| `createButton`, without code splitting (the progress indicator included) | 16.8 kB |
+| `createButton`, `createTextField` and `createCheckbox`, without code splitting | 27.2 kB |
+| Everything the root exports (`export * from 'material'`), without code splitting | 185.6 kB |
+| `material/styles/base` | 3.2 kB |
+| `material/styles/base-lite` | 1.9 kB |
+| `material/styles/base` and `material/styles/button` | 6.0 kB |
+| `material/styles`, the full stylesheet | 69.4 kB |
 <!-- /sizes -->
 
 `bun run size` measures the initial and deferred JavaScript for each component. Release checks report the change from the previous release. Each component's page on [md3.io](https://md3.io/components/) gives its size. The measured table — minified, gzipped and deferred, per component against the core kernel — is in [SIZES.md](https://github.com/floor/material/blob/main/SIZES.md).

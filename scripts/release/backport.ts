@@ -1,26 +1,34 @@
 #!/usr/bin/env bun
 /**
- * Automated patch backport from `next` into `release/X.Y.N` (targeting `main`).
+ * Patch backport from `next` into `release/X.Y.N` (targeting `main`).
  *
- * When a merged PR into `next` carries the `backport` label:
+ * Local mode (`bun run release:backport <pr>`):
  *   1. Find an open `release/X.Y.N` branch for the active minor line, or create
  *      the next patch branch from `main` (N = latest `vX.Y.*` patch + 1).
  *   2. Cherry-pick the merged PR with `git cherry-pick -x` (`-m 1` for merge commits).
- *   3. Run `release:prepare --version X.Y.N` to assemble version + CHANGELOG from
- *      only the cherry-picked `.changes/` fragments.
- *   4. Push the release branch and open/update the release PR into `main`
- *      labelled `release` and `full-ci`.
+ *   3. Regenerate generated artifacts, run `release:prepare --version X.Y.N` to
+ *      assemble version + CHANGELOG from only the cherry-picked `.changes/`
+ *      fragments, and verify pins/styles/matrix provenance.
+ *   4. Commit with the local git identity, push with `git push`, and open/update
+ *      the release PR into `main` labelled `release` and `full-ci`.
  *   5. On conflict or prepare failure: do not push; comment on the merged PR
  *      and open an issue labelled `backport` + `bug`.
+ *
+ * Check-only mode (`bun scripts/release/backport.ts --check`, run by CI):
+ *   Never commits or pushes. Verifies that an open `release/X.Y.N` branch
+ *   contains the merged PR's commit and its `.changes/` fragment (either still
+ *   in `.changes/` or assembled into `CHANGELOG.md` under `## [X.Y.N]`), and
+ *   comments loudly on the merged PR if not.
  */
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { basename, join } from "node:path";
+import { parseFragment } from "../changelog-fragments";
 import { releaseCommitSubject } from "../release-prepare";
 import { dispatchCiForReleaseBranch, prNumberFromUrl } from "./dispatch-ci";
 import { latestReleaseTag, refreshReleaseSize } from "./release-size";
-import { publishSignedBranchForWorkflow, type PublishSignedBranch } from "./signed-commits";
+import type { PublishSignedBranch } from "./signed-commits";
 
 const STABLE_TAG_PATTERN = /^v(\d+)\.(\d+)\.(\d+)$/;
 const RELEASE_BRANCH_PATTERN = /^release\/(\d+)\.(\d+)\.(\d+)$/;
@@ -349,6 +357,331 @@ async function mustGit(cwd: string, args: readonly string[]): Promise<string> {
   return res.stdout;
 }
 
+export type BackportCliArgs =
+  | { readonly mode: "check" }
+  | { readonly mode: "local"; readonly prNumber: number; readonly agentTrailer: string };
+
+const AGENT_TRAILER_PATTERN = /^Agent: .+ · .+$/;
+
+export function formatOneLineFailure(reason: string, command: string): string {
+  const firstLine = reason
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .find(Boolean) ?? "unknown error";
+  return `release:backport failed: ${firstLine} (command: ${command})`;
+}
+
+export function parseBackportCliArgs(argv: readonly string[]): BackportCliArgs {
+  if (argv.includes("--check")) {
+    return { mode: "check" };
+  }
+  let raw: string | undefined;
+  let agentRaw: string | undefined;
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i]!;
+    if (arg === "--pr") {
+      raw = argv[i + 1];
+      i++;
+    } else if (arg.startsWith("--pr=")) {
+      raw = arg.slice("--pr=".length);
+    } else if (arg === "--agent") {
+      agentRaw = argv[i + 1];
+      i++;
+    } else if (arg.startsWith("--agent=")) {
+      agentRaw = arg.slice("--agent=".length);
+    } else if (!arg.startsWith("-")) {
+      raw = arg;
+    }
+  }
+  const prNumber = Number(raw);
+  if (!raw || !Number.isSafeInteger(prNumber) || prNumber <= 0) {
+    throw new Error('Usage: bun run release:backport <pr-number> --agent "<Model · role>" | bun scripts/release/backport.ts --check');
+  }
+  const trimmedAgent = agentRaw?.trim() ?? "";
+  if (!trimmedAgent) {
+    throw new Error('--agent is required in local mode (e.g. --agent "Model · role")');
+  }
+  const agentTrailer = trimmedAgent.startsWith("Agent:") ? trimmedAgent : `Agent: ${trimmedAgent}`;
+  if (!AGENT_TRAILER_PATTERN.test(agentTrailer)) {
+    throw new Error(`--agent must match "Model · role" or "Agent: Model · role" (got ${JSON.stringify(trimmedAgent)})`);
+  }
+  return { mode: "local", prNumber, agentTrailer };
+}
+
+export interface BackportCheckOptions {
+  readonly cwd: string;
+  readonly remote: string;
+  readonly mainRef: string;
+  readonly commitSha: string;
+  readonly prNumber: number;
+  readonly prTitle: string;
+  readonly openReleaseBranches: readonly string[];
+}
+
+export type BackportCheckResult =
+  | {
+      readonly status: "ok";
+      readonly ok: true;
+      readonly version: string;
+      readonly branch: string;
+    }
+  | {
+      readonly status: "fail";
+      readonly ok: false;
+      readonly reason: "no-release-branch" | "missing-branch-ref" | "missing-commit" | "missing-fragment";
+      readonly version: string;
+      readonly branch: string;
+      readonly detail: string;
+      readonly comment: string;
+    };
+
+export function formatBackportCheckFailureComment(
+  prNumber: number,
+  version: string,
+  branch: string,
+  detail: string,
+): string {
+  return [
+    `Backport check for #${prNumber} failed: \`${branch}\` (release \`${version}\`) does not yet contain this merged fix and its changelog fragment.`,
+    "",
+    "```text",
+    detail.trim(),
+    "```",
+    "",
+    `Run locally to prepare and push \`${branch}\` with your git identity:`,
+    "",
+    "```sh",
+    `bun run release:backport ${prNumber} --agent "<Model · role>"`,
+    "```",
+  ].join("\n");
+}
+
+export interface BackportPollOptions {
+  readonly maxWaitMs?: number;
+  readonly initialDelayMs?: number;
+  readonly maxDelayMs?: number;
+  readonly now?: () => number;
+  readonly sleep?: (ms: number) => Promise<void>;
+  readonly refresh: () => Promise<readonly string[]>;
+  readonly check: (openReleaseBranches: readonly string[]) => Promise<BackportCheckResult>;
+}
+
+export async function waitForBackportInReleaseBranch(
+  options: BackportPollOptions,
+): Promise<{ readonly result: BackportCheckResult; readonly attempts: number }> {
+  const maxWaitMs = options.maxWaitMs ?? 10 * 60 * 1000;
+  const initialDelayMs = options.initialDelayMs ?? 5_000;
+  const maxDelayMs = options.maxDelayMs ?? 60_000;
+  const now = options.now ?? (() => Date.now());
+  const sleep = options.sleep ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
+
+  const deadline = now() + maxWaitMs;
+  let attempts = 0;
+
+  for (let delay = initialDelayMs; ; delay = Math.min(delay * 2, maxDelayMs)) {
+    attempts++;
+    const openReleaseBranches = await options.refresh();
+    const result = await options.check(openReleaseBranches);
+    if (result.status === "ok") {
+      return { result, attempts };
+    }
+    const remaining = deadline - now();
+    if (remaining <= 0) {
+      return { result, attempts };
+    }
+    await sleep(Math.min(delay, remaining));
+  }
+}
+
+function changelogSectionForVersion(changelog: string, version: string): string {
+  const escaped = version.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const startMatch = new RegExp(`^## \\[${escaped}\\].*$`, "m").exec(changelog);
+  if (!startMatch) return "";
+  const rest = changelog.slice(startMatch.index + startMatch[0].length);
+  const nextHeading = /^## \[/m.exec(rest);
+  return nextHeading ? rest.slice(0, nextHeading.index) : rest;
+}
+
+export async function verifyBackportInReleaseBranch(
+  options: BackportCheckOptions,
+): Promise<BackportCheckResult> {
+  const { cwd, remote, mainRef, commitSha, prNumber, openReleaseBranches } = options;
+  const tagOutput = await mustGit(cwd, ["tag", "--list", "v*"]);
+  const tags = tagOutput ? tagOutput.split("\n") : [];
+  const target = nextPatchVersion(tags, openReleaseBranches);
+
+  if (!target.reused) {
+    const detail = `No open release branch exists for ${target.branch} (next patch after latest stable tag).`;
+    return {
+      status: "fail",
+      ok: false,
+      reason: "no-release-branch",
+      version: target.version,
+      branch: target.branch,
+      detail,
+      comment: formatBackportCheckFailureComment(prNumber, target.version, target.branch, detail),
+    };
+  }
+
+  const branchRef = `${remote}/${target.branch}`;
+  const refCheck = await execGit(cwd, ["rev-parse", "--verify", branchRef]);
+  if (refCheck.code !== 0) {
+    const detail = `Remote ref ${branchRef} could not be resolved in git.`;
+    return {
+      status: "fail",
+      ok: false,
+      reason: "missing-branch-ref",
+      version: target.version,
+      branch: target.branch,
+      detail,
+      comment: formatBackportCheckFailureComment(prNumber, target.version, target.branch, detail),
+    };
+  }
+
+  const logOutput = await mustGit(cwd, ["log", `${mainRef}..${branchRef}`, "--format=%H%n%B"]);
+  const hasCommit =
+    logOutput.includes(commitSha) ||
+    logOutput.includes(`(cherry picked from commit ${commitSha})`);
+  if (!hasCommit) {
+    const detail = `${target.branch} does not contain commit ${commitSha.slice(0, 9)} (${commitSha}) from #${prNumber}.`;
+    return {
+      status: "fail",
+      ok: false,
+      reason: "missing-commit",
+      version: target.version,
+      branch: target.branch,
+      detail,
+      comment: formatBackportCheckFailureComment(prNumber, target.version, target.branch, detail),
+    };
+  }
+
+  const parentsLine = await mustGit(cwd, ["rev-list", "--parents", "-n", "1", commitSha]);
+  const firstParent = parentsLine.split(" ")[1];
+  if (firstParent) {
+    const diffRes = await execGit(cwd, [
+      "diff",
+      "--name-only",
+      "--diff-filter=AM",
+      `${firstParent}..${commitSha}`,
+      "--",
+      ".changes/",
+    ]);
+    const fragments = diffRes.stdout
+      ? diffRes.stdout
+          .split("\n")
+          .map((line) => line.trim())
+          .filter((file) => file.endsWith(".md"))
+      : [];
+    if (fragments.length > 0) {
+      const changelogRes = await execGit(cwd, ["show", `${branchRef}:CHANGELOG.md`]);
+      const versionSection = changelogRes.code === 0
+        ? changelogSectionForVersion(changelogRes.stdout, target.version)
+        : "";
+      const missing: string[] = [];
+      for (const file of fragments) {
+        const stillInChanges = await execGit(cwd, ["cat-file", "-e", `${branchRef}:${file}`]);
+        if (stillInChanges.code === 0) continue;
+        const rawFragment = await execGit(cwd, ["show", `${commitSha}:${file}`]);
+        if (rawFragment.code !== 0) {
+          missing.push(file);
+          continue;
+        }
+        const parsed = parseFragment(basename(file), rawFragment.stdout);
+        if (!parsed.text || !versionSection.includes(parsed.text)) {
+          missing.push(file);
+        }
+      }
+      if (missing.length > 0) {
+        const detail = `${target.branch} is missing changelog fragment(s) from #${prNumber}: ${missing.join(", ")} (neither in .changes/ nor assembled under ## [${target.version}] in CHANGELOG.md).`;
+        return {
+          status: "fail",
+          ok: false,
+          reason: "missing-fragment",
+          version: target.version,
+          branch: target.branch,
+          detail,
+          comment: formatBackportCheckFailureComment(prNumber, target.version, target.branch, detail),
+        };
+      }
+    }
+  }
+
+  return { status: "ok", ok: true, version: target.version, branch: target.branch };
+}
+
+export interface LocalBackportPrecheckOptions extends BackportCheckOptions {
+  readonly labels: readonly string[];
+}
+
+export type LocalBackportPrecheckResult =
+  | { readonly action: "skip"; readonly reason: "no-backport-label"; readonly message: string }
+  | {
+      readonly action: "skip";
+      readonly reason: "already-backported";
+      readonly version: string;
+      readonly branch: string;
+      readonly message: string;
+    }
+  | { readonly action: "run" };
+
+export async function evaluateLocalBackportPrecheck(
+  options: LocalBackportPrecheckOptions,
+): Promise<LocalBackportPrecheckResult> {
+  if (!options.labels.includes("backport")) {
+    return {
+      action: "skip",
+      reason: "no-backport-label",
+      message: `PR #${options.prNumber} does not carry the backport label; nothing to do.`,
+    };
+  }
+  const existing = await verifyBackportInReleaseBranch(options);
+  if (existing.ok) {
+    return {
+      action: "skip",
+      reason: "already-backported",
+      version: existing.version,
+      branch: existing.branch,
+      message: `PR #${options.prNumber} (${options.commitSha.slice(0, 9)}) is already backported on ${existing.branch}; nothing to do.`,
+    };
+  }
+  return { action: "run" };
+}
+
+const REVERTS_COMMIT_PATTERN = /^This reverts commit ([0-9a-f]{40})\.$/gm;
+
+/**
+ * Find the most recent un-reverted `release:prepare` commit for `version`
+ * on the current release branch since `mainRef`, or `null` if none is active.
+ */
+export async function findActivePriorPrepareCommit(
+  cwd: string,
+  mainRef: string,
+  version: string,
+): Promise<string | null> {
+  const expectedSubject = releaseCommitSubject(version);
+  const raw = await mustGit(cwd, [
+    "log",
+    "--topo-order",
+    "-z",
+    "--format=%H%x1f%s%x1f%b",
+    `${mainRef}..HEAD`,
+  ]);
+  if (!raw) return null;
+  const reverted = new Set<string>();
+  for (const record of raw.split("\0")) {
+    if (!record) continue;
+    const [sha, subject, body = ""] = record.split("\x1f");
+    if (!sha) continue;
+    for (const match of body.matchAll(REVERTS_COMMIT_PATTERN)) {
+      if (match[1]) reverted.add(match[1]);
+    }
+    if (subject === expectedSubject && !reverted.has(sha)) {
+      return sha;
+    }
+  }
+  return null;
+}
+
 export async function runBackportInRepo(options: BackportRepoOptions): Promise<BackportResult> {
   const { cwd, remote, mainRef, commitSha, prNumber, prTitle, openReleaseBranches, existingPrBody, push, regenerate, prepare, verify } = options;
   const tagOutput = await mustGit(cwd, ["tag", "--list", "v*"]);
@@ -366,12 +699,33 @@ export async function runBackportInRepo(options: BackportRepoOptions): Promise<B
     } else {
       await mustGit(cwd, ["checkout", target.branch]);
     }
-    const headSubject = await mustGit(cwd, ["log", "-1", "--format=%s"]);
-    if (headSubject === releaseCommitSubject(target.version)) {
+    const currentHead = await mustGit(cwd, ["rev-parse", "HEAD"]);
+    const priorPrepareSha = await findActivePriorPrepareCommit(cwd, mainRef, target.version);
+    if (priorPrepareSha === currentHead) {
       await mustGit(cwd, ["reset", "--hard", "HEAD~1"]);
       strippedPriorPrepare = true;
+      baseSha = await mustGit(cwd, ["rev-parse", "HEAD"]);
+    } else {
+      baseSha = currentHead;
+      if (priorPrepareSha) {
+        const reverted = await execGit(cwd, ["revert", "--no-edit", priorPrepareSha], { GIT_EDITOR: "true" });
+        if (reverted.code !== 0) {
+          await execGit(cwd, ["revert", "--abort"]);
+          const detail = reverted.stderr || reverted.stdout || `git revert ${priorPrepareSha} failed`;
+          return {
+            status: "conflict",
+            ok: false,
+            kind: "conflict",
+            version: target.version,
+            branch: target.branch,
+            pushed: false,
+            detail,
+            comment: formatConflictComment(prNumber, target.version, target.branch, detail),
+            issue: formatConflictIssue(prNumber, prTitle, target.version, target.branch, detail),
+          };
+        }
+      }
     }
-    baseSha = await mustGit(cwd, ["rev-parse", "HEAD"]);
   } else {
     await mustGit(cwd, ["checkout", "-B", target.branch, mainRef]);
     baseSha = await mustGit(cwd, ["rev-parse", mainRef]);
@@ -508,6 +862,7 @@ async function execGh(args: readonly string[]): Promise<string> {
 async function regenerateBackportArtifacts(
   cwd: string,
   conflictedGenerated: readonly string[],
+  agentTrailer: string,
 ): Promise<void> {
   await execCommand(cwd, ["bun", "run", "build"]);
   await execCommand(cwd, ["bun", "run", "pins:update"]);
@@ -551,7 +906,7 @@ async function regenerateBackportArtifacts(
       "-m",
       "chore(conformance): refresh generated files after backport",
       "-m",
-      "Agent: GitHub Actions · backport",
+      agentTrailer,
     ]);
   }
 }
@@ -564,97 +919,200 @@ async function verifyBackportRelease(cwd: string): Promise<void> {
   await execCommand(cwd, ["bun", "run", "matrix:provenance"]);
 }
 
-async function main(): Promise<void> {
+async function runCheckMode(): Promise<void> {
+  const cwd = process.cwd();
   const prNumber = Number(process.env.PR_NUMBER);
   const prTitle = process.env.PR_TITLE ?? "";
   const commitSha = process.env.MERGE_COMMIT_SHA ?? "";
   assert(Number.isSafeInteger(prNumber) && prNumber > 0, "PR_NUMBER must be a positive integer");
   assert(/^[0-9a-f]{40}$/.test(commitSha), "MERGE_COMMIT_SHA must be a 40-char SHA");
 
+  const { result: check, attempts } = await waitForBackportInReleaseBranch({
+    maxWaitMs: 10 * 60 * 1000,
+    initialDelayMs: 5_000,
+    maxDelayMs: 60_000,
+    refresh: async () => {
+      await mustGit(cwd, ["fetch", "origin", "main", "next", "--tags"]);
+      await execGit(cwd, ["fetch", "origin", "refs/heads/release/*:refs/remotes/origin/release/*"]);
+      const openPrs = JSON.parse(
+        await execGh(["pr", "list", "--base", "main", "--state", "open", "--json", "number,headRefName,body"]),
+      ) as { number: number; headRefName: string; body: string }[];
+      return openPrs
+        .map((pr) => pr.headRefName)
+        .filter((name) => RELEASE_BRANCH_PATTERN.test(name));
+    },
+    check: (openReleaseBranches) =>
+      verifyBackportInReleaseBranch({
+        cwd,
+        remote: "origin",
+        mainRef: "origin/main",
+        commitSha,
+        prNumber,
+        prTitle,
+        openReleaseBranches,
+      }),
+  });
+
+  if (check.status !== "ok") {
+    await execGh(["pr", "comment", String(prNumber), "--body", check.comment]);
+    console.error(formatOneLineFailure(check.detail, "bun scripts/release/backport.ts --check"));
+    process.exit(1);
+  }
+  console.log(`Backport check passed after ${attempts} attempt(s): #${prNumber} (${commitSha.slice(0, 9)}) and its fragment are on ${check.branch}`);
+}
+
+async function runLocalMode(prNumber: number, agentTrailer: string): Promise<void> {
+  const cwd = process.cwd();
+  const invocation = `bun run release:backport ${prNumber} --agent "${agentTrailer}"`;
+  const pr = JSON.parse(
+    await execGh(["pr", "view", String(prNumber), "--json", "number,title,mergeCommit,mergedAt,labels"]),
+  ) as {
+    number: number;
+    title: string;
+    mergeCommit: { oid?: string } | null;
+    mergedAt: string | null;
+    labels: { name: string }[];
+  };
+  const labelNames = pr.labels.map((label) => label.name);
+  if (!labelNames.includes("backport")) {
+    console.log(`PR #${prNumber} does not carry the backport label; nothing to do.`);
+    return;
+  }
+  assert(pr.mergedAt && pr.mergeCommit?.oid && /^[0-9a-f]{40}$/.test(pr.mergeCommit.oid), `PR #${prNumber} is not merged or has no merge commit SHA`);
+  const commitSha = pr.mergeCommit.oid;
+  const prTitle = pr.title;
+
+  const dirty = await mustGit(cwd, ["status", "--porcelain"]);
+  if (dirty) {
+    throw new Error("Working tree is not clean; commit or stash changes before running release:backport.");
+  }
+
+  const originalRef = await mustGit(cwd, ["symbolic-ref", "--short", "-q", "HEAD"]).catch(async () =>
+    mustGit(cwd, ["rev-parse", "HEAD"]),
+  );
+
+  await mustGit(cwd, ["fetch", "origin", "main", "next", "--tags"]);
+  await execGit(cwd, ["fetch", "origin", "refs/heads/release/*:refs/remotes/origin/release/*"]);
+
   const openPrs = JSON.parse(
     await execGh(["pr", "list", "--base", "main", "--state", "open", "--json", "number,headRefName,body"]),
   ) as { number: number; headRefName: string; body: string }[];
-  const openReleasePrs = openPrs.filter((pr) => RELEASE_BRANCH_PATTERN.test(pr.headRefName));
-  const openReleaseBranches = openReleasePrs.map((pr) => pr.headRefName);
-  const tagOutput = await mustGit(process.cwd(), ["tag", "--list", "v*"]);
-  const predicted = nextPatchVersion(tagOutput ? tagOutput.split("\n") : [], openReleaseBranches);
-  const existingPr = openReleasePrs.find((pr) => pr.headRefName === predicted.branch);
+  const openReleasePrs = openPrs.filter((item) => RELEASE_BRANCH_PATTERN.test(item.headRefName));
+  const openReleaseBranches = openReleasePrs.map((item) => item.headRefName);
 
-  const result = await runBackportInRepo({
-    cwd: process.cwd(),
+  const precheck = await evaluateLocalBackportPrecheck({
+    cwd,
     remote: "origin",
     mainRef: "origin/main",
     commitSha,
     prNumber,
     prTitle,
+    labels: labelNames,
     openReleaseBranches,
-    existingPrBody: existingPr?.body,
-    push: true,
-    publishSignedBranch: publishSignedBranchForWorkflow,
-    regenerate: regenerateBackportArtifacts,
-    prepare: async (cwd, version) => {
-      await execCommand(cwd, [
-        "bun",
-        "run",
-        "release:prepare",
-        "--version",
-        version,
-        "--trailer",
-        "Agent: GitHub Actions · backport",
-      ]);
-      const baseTag = await latestReleaseTag(cwd, "origin/main");
-      const sizeLine = await refreshReleaseSize({
-        root: cwd,
-        mode: "line",
-        baseRef: baseTag ?? "origin/main",
-        baseLabel: baseTag ?? "previous release",
-      });
-      return { sizeLine };
-    },
-    verify: verifyBackportRelease,
   });
-
-  if (result.status !== "ok") {
-    await execGh(["pr", "comment", String(prNumber), "--body", result.comment]);
-    await execGh([
-      "issue",
-      "create",
-      "--title",
-      result.issue.title,
-      "--body",
-      result.issue.body,
-      "--label",
-      result.issue.labels.join(","),
-    ]);
-    console.error(`Backport failed (${result.kind}): ${result.detail}`);
-    process.exit(1);
+  if (precheck.action === "skip") {
+    console.log(precheck.message);
+    return;
   }
 
-  let releasePrNumber: number | null;
-  if (existingPr) {
-    await execGh(["pr", "edit", String(existingPr.number), "--body", result.prBody]);
-    console.log(`Updated release PR #${existingPr.number} (${result.branch}) at ${result.headSha}`);
-    releasePrNumber = existingPr.number;
-  } else {
-    const url = await execGh([
-      "pr",
-      "create",
-      "--base",
-      "main",
-      "--head",
-      result.branch,
-      "--title",
-      result.prTitle,
-      "--body",
-      result.prBody,
-      "--label",
-      result.prLabels.join(","),
-    ]);
-    console.log(`Opened release PR ${url} (${result.branch}) at ${result.headSha}`);
-    releasePrNumber = prNumberFromUrl(url);
+  const tagOutput = await mustGit(cwd, ["tag", "--list", "v*"]);
+  const predicted = nextPatchVersion(tagOutput ? tagOutput.split("\n") : [], openReleaseBranches);
+  const existingPr = openReleasePrs.find((item) => item.headRefName === predicted.branch);
+
+  try {
+    const result = await runBackportInRepo({
+      cwd,
+      remote: "origin",
+      mainRef: "origin/main",
+      commitSha,
+      prNumber,
+      prTitle,
+      openReleaseBranches,
+      existingPrBody: existingPr?.body,
+      push: true,
+      regenerate: (repoCwd, conflicted) => regenerateBackportArtifacts(repoCwd, conflicted, agentTrailer),
+      prepare: async (repoCwd, version) => {
+        await execCommand(repoCwd, [
+          "bun",
+          "run",
+          "release:prepare",
+          "--version",
+          version,
+          "--trailer",
+          agentTrailer,
+        ]);
+        const baseTag = await latestReleaseTag(repoCwd, "origin/main");
+        const sizeLine = await refreshReleaseSize({
+          root: repoCwd,
+          mode: "line",
+          baseRef: baseTag ?? "origin/main",
+          baseLabel: baseTag ?? "previous release",
+        });
+        return { sizeLine };
+      },
+      verify: verifyBackportRelease,
+    });
+
+    if (result.status !== "ok") {
+      await execGh(["pr", "comment", String(prNumber), "--body", result.comment]);
+      await execGh([
+        "issue",
+        "create",
+        "--title",
+        result.issue.title,
+        "--body",
+        result.issue.body,
+        "--label",
+        result.issue.labels.join(","),
+      ]);
+      console.error(formatOneLineFailure(result.detail, invocation));
+      process.exit(1);
+    }
+
+    let releasePrNumber: number | null;
+    if (existingPr) {
+      await execGh(["pr", "edit", String(existingPr.number), "--body", result.prBody]);
+      console.log(`Updated release PR #${existingPr.number} (${result.branch}) at ${result.headSha}`);
+      releasePrNumber = existingPr.number;
+    } else {
+      const url = await execGh([
+        "pr",
+        "create",
+        "--base",
+        "main",
+        "--head",
+        result.branch,
+        "--title",
+        result.prTitle,
+        "--body",
+        result.prBody,
+        "--label",
+        result.prLabels.join(","),
+      ]);
+      console.log(`Opened release PR ${url} (${result.branch}) at ${result.headSha}`);
+      releasePrNumber = prNumberFromUrl(url);
+    }
+    await dispatchCiForReleaseBranch(result.branch, releasePrNumber);
+    console.log(`Dispatched ci.yml on ${result.branch}`);
+  } finally {
+    await execGit(cwd, ["checkout", originalRef]);
   }
-  await dispatchCiForReleaseBranch(result.branch, releasePrNumber);
-  console.log(`Dispatched ci.yml on ${result.branch}`);
 }
 
-if (import.meta.main) await main();
+async function main(): Promise<void> {
+  const cli = parseBackportCliArgs(process.argv.slice(2));
+  if (cli.mode === "check") {
+    await runCheckMode();
+  } else {
+    await runLocalMode(cli.prNumber, cli.agentTrailer);
+  }
+}
+
+if (import.meta.main) {
+  main().catch((error) => {
+    const raw = error instanceof Error ? error.message : String(error);
+    const command = `bun scripts/release/backport.ts ${process.argv.slice(2).join(" ")}`.trim();
+    console.error(formatOneLineFailure(raw, command));
+    process.exit(1);
+  });
+}

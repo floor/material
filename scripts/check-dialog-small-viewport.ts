@@ -342,7 +342,7 @@ const run = async (browser: Browser, engine: string) => {
     { width: 240, topLayer: false, inset: 0 },
     { width: 360, topLayer: false, inset: 0 },
     { width: 599, topLayer: false, inset: 0 },
-    { width: 600, topLayer: false, inset: 24 },
+    { width: 600, topLayer: false, inset: 16 },
     { width: 900, topLayer: false, inset: 24 },
     { width: 900, topLayer: true, inset: 0 },
   ];

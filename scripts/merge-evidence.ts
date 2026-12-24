@@ -17,14 +17,37 @@ import {
 } from "./main-ci-proof";
 import { prPolicyRequest, resolvePrPolicyTargets, type PrSignalRequest, type SignalPull } from "./pr-policy-signal";
 import { isVerifiedReleaseBotCommit, RELEASE_BOT_BRANCH_RE, RELEASE_BOT_LOGIN, verifyCrossLabSign } from "./release-on-merge";
-import { gateOfJob, verifyGateLogCoverage, type GuardJob } from "./gate-log";
+import { declaredEnginesOfCheck, gateOfJob, verifyGateLogCoverage, type GuardJob } from "./gate-log";
+import { checksReferencingFile, formatCheckCommand } from "./ci-check-plan";
+import { GROUPS } from "./ci-checks";
 import { classifyReleasePr, isPackageJsonVersionOnly } from "./release-scope";
 
 const DEFAULT_TEAM_LOGINS: readonly string[] = ["floor", "drjonze"];
 
+type PackageScripts = Readonly<Record<string, string>>;
+
+export interface ExpectedCoverageOptions {
+  baseScripts?: PackageScripts;
+  headScripts?: PackageScripts;
+}
+
+const KNOWN_GROUP_CHECKS = new Set<string>(GROUPS.flatMap((group) => [...group.checks]));
+
+const isPlaywrightCommand = (command: string): boolean => /\bplaywright\s+test\b/.test(command);
+const isDirectCheckFile = (file: string): boolean =>
+  file.startsWith("browser-checks/") || file.startsWith("scripts/check-");
+
+const packageScripts = (pkg: Record<string, unknown> | null): PackageScripts | undefined => {
+  const scripts = pkg?.scripts;
+  if (!scripts || typeof scripts !== "object" || Array.isArray(scripts)) return undefined;
+  if (!Object.values(scripts).every(script => typeof script === "string")) return undefined;
+  return scripts as PackageScripts;
+};
+
 export const expectedCoverageJobs = (
   changedFiles: readonly string[],
   comparison: { base: string; branch: string; head: string },
+  options: ExpectedCoverageOptions = {},
 ): GuardJob[] => {
   const jobs: GuardJob[] = [
     { check: "build", command: "bun run build", engine: null },
@@ -39,7 +62,7 @@ export const expectedCoverageJobs = (
     { check: "prefix:check", command: "bun run prefix:check", engine: null },
     {
       check: "changelog:check",
-      command: `CHANGELOG_BASE=${comparison.base} CHANGELOG_BASE_REF=${comparison.branch} CHANGELOG_HEAD=${comparison.head} bun run changelog:check`,
+      command: formatCheckCommand("changelog:check", comparison),
       engine: null,
     },
     { check: "bun test test/build", command: "bun test test/build", engine: null },
@@ -55,13 +78,37 @@ export const expectedCoverageJobs = (
       { check: "forced-colors-edges:check", command: "bun run forced-colors-edges:check", engine: "chromium" },
     );
   }
-  const seen = new Set(jobs.map(job => job.command));
+  const seen = new Set(jobs.map(job => `${job.command}\0${job.engine ?? ""}`));
+  const addJob = (job: GuardJob): void => {
+    const key = `${job.command}\0${job.engine ?? ""}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    jobs.push(job);
+  };
   for (const file of changedFiles) {
     if (!file.startsWith("test/") || !file.endsWith(".test.ts")) continue;
     const command = `bun test ${file}`;
-    if (seen.has(command)) continue;
-    seen.add(command);
-    jobs.push({ check: command, command, engine: null });
+    addJob({ check: command, command, engine: null });
+  }
+  // Resolve each revision before deduplicating the required job keys. A
+  // candidate can keep a script name while changing the file it invokes.
+  for (const scripts of [options.baseScripts, options.headScripts]) {
+    if (!scripts) continue;
+    for (const file of changedFiles.filter(isDirectCheckFile)) {
+      for (const check of checksReferencingFile(file, scripts, KNOWN_GROUP_CHECKS)) {
+        const command = formatCheckCommand(check, comparison);
+        const declaredEngines = declaredEnginesOfCheck(check);
+        if (declaredEngines.length > 0) {
+          for (const engine of declaredEngines) {
+            addJob({ check, command, engine });
+          }
+        } else if (isPlaywrightCommand(scripts[check] ?? "")) {
+          addJob({ check, command, engine: "chromium" });
+        } else {
+          addJob({ check, command, engine: null });
+        }
+      }
+    }
   }
   return jobs;
 };
@@ -564,6 +611,10 @@ const statusOf = async (compare: EvidenceInput["compare"], base: string, head: s
 
 const RELEASE_HEAD_RE = /^release\/\d+\.\d+\.\d+$/;
 
+/** Gated bases: the vendored rules plus any patch release branch `release/X.Y.Z`. */
+export const isGatedBase = (base: string, rules: Pick<MergeEvidenceRules, "bases">): boolean =>
+  rules.bases.includes(base) || RELEASE_HEAD_RE.test(base);
+
 /**
  * The commits a release PR into main is judged by when GitHub cannot list them all, or null
  * for every other PR. A release carries all of next since the last one, often more than the
@@ -594,7 +645,8 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
 
   if (pull.state !== "open") gaps.push(`PR is ${pull.state}, not open`);
   if (pull.draft) gaps.push("PR is a draft");
-  if (!rules.bases.includes(pull.base.ref)) gaps.push(`base ${pull.base.ref} is not a gated base`);
+  const releaseBase = RELEASE_HEAD_RE.test(pull.base.ref);
+  if (!isGatedBase(pull.base.ref, rules)) gaps.push(`base ${pull.base.ref} is not a gated base`);
   if (pull.head.sha !== head) gaps.push(`PR head ${pull.head.sha.slice(0, 12)} is not the checked head ${head.slice(0, 12)}`);
 
   const commitCount = release ? commits.length : Math.max(commits.length, typeof pull.commits === "number" ? pull.commits : 0);
@@ -738,22 +790,38 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
       const comparison = { base: next ?? branchTip, branch: pull.base.ref, head };
       let requireFullGroups: boolean;
       let releaseType: "minor" | "patch" | "docs" | null = null;
+      const needsDirectScripts = input.expectedJobs === undefined && changedFiles.some(isDirectCheckFile);
+      const effectiveCoverage: ExpectedCoverageOptions = {};
+      let basePkg: Record<string, unknown> | null = null;
+      let headPkg: Record<string, unknown> | null = null;
+      if (pull.base.ref === "main" || needsDirectScripts) {
+        const refs = [
+          { side: "base", ref: pull.base.sha },
+          { side: "head", ref: head },
+        ] as const;
+        const reads = await Promise.allSettled(refs.map(async ({ ref }) => input.readPackageJson?.(ref) ?? null));
+        for (const [index, read] of reads.entries()) {
+          const side = refs[index]!.side;
+          const pkg = read.status === "fulfilled" ? read.value : null;
+          const scripts = packageScripts(pkg);
+          if (needsDirectScripts && scripts === undefined) {
+            const reason = read.status === "rejected" && read.reason instanceof Error
+              ? read.reason.message
+              : "missing or invalid scripts map";
+            gaps.push(`cannot read ${side} package.json scripts: ${reason}`);
+          }
+          if (side === "base") {
+            basePkg = pkg;
+            effectiveCoverage.baseScripts = scripts;
+          } else {
+            headPkg = pkg;
+            effectiveCoverage.headScripts = scripts;
+          }
+        }
+      }
       if (input.requireFullGroups !== undefined) {
         requireFullGroups = input.requireFullGroups;
       } else if (pull.base.ref === "main") {
-        let basePkg: Record<string, unknown> | null = null;
-        let headPkg: Record<string, unknown> | null = null;
-        if (input.readPackageJson) {
-          try {
-            [basePkg, headPkg] = await Promise.all([
-              input.readPackageJson(pull.base.sha),
-              input.readPackageJson(head),
-            ]);
-          } catch {
-            basePkg = null;
-            headPkg = null;
-          }
-        }
         const scope = classifyReleasePr({
           files: changedFiles,
           oldVersion: typeof basePkg?.version === "string" ? basePkg.version : null,
@@ -766,7 +834,7 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
       } else {
         requireFullGroups = false;
       }
-      const allJobs = input.expectedJobs ?? expectedCoverageJobs(changedFiles, comparison);
+      const allJobs = input.expectedJobs ?? expectedCoverageJobs(changedFiles, comparison, effectiveCoverage);
       const requiredJobs = releaseType === "docs"
         ? allJobs.filter(job => gateOfJob(job) === "static")
         : allJobs;
@@ -838,9 +906,11 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
     }
   }
 
-  const lane = outsidePr
+  const computedLane = outsidePr
     ? derivedLane
     : (loggedLane === "fast" || loggedLane === "core" ? stricterLane(derivedLane, loggedLane) : undefined);
+  // A release branch carries the same two-lab signature requirement as a core lane.
+  const lane = releaseBase && computedLane !== undefined ? "core" : computedLane;
 
   let reviewerLabs: string[] = [];
   if (!outsidePr) {
@@ -1169,21 +1239,18 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
         runJobs: id => listRunJobs(request, id),
         commitPulls: sha => listCommitPulls(request, sha),
         readPackageJson: async ref => {
+          const label = `package.json at ${ref.slice(0, 12)}`;
           const response = await request(`contents/package.json?ref=${encodeURIComponent(ref)}`);
-          if (!response.ok) return null;
-          const payload = await response.json() as { content?: string; encoding?: string };
-          if (typeof payload.content !== "string") return null;
-          try {
-            const decoded = payload.encoding === "base64"
-              ? Buffer.from(payload.content.replace(/\s+/g, ""), "base64").toString("utf8")
-              : payload.content;
-            const parsed = JSON.parse(decoded) as unknown;
-            return parsed && typeof parsed === "object" && !Array.isArray(parsed)
-              ? parsed as Record<string, unknown>
-              : null;
-          } catch {
-            return null;
+          const payload = await readJson<{ content?: string; encoding?: string }>(response, label);
+          if (payload?.encoding !== "base64" || typeof payload.content !== "string") {
+            throw new Error(`${label} is missing base64 file contents`);
           }
+          const decoded = Buffer.from(payload.content.replace(/\s+/g, ""), "base64").toString("utf8");
+          const parsed = JSON.parse(decoded) as unknown;
+          if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+            throw new Error(`${label} is not a JSON object`);
+          }
+          return parsed as Record<string, unknown>;
         },
       });
     } catch (error) {

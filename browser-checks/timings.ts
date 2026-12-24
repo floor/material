@@ -31,10 +31,10 @@
  * with no unit in those engines is not run, and is printed on a NONE line.
  */
 import { strict as assert } from "node:assert";
-import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { ENGINES, type Engine, namedEngines } from "./named-engines.ts";
+import { ENGINES, type Engine, namedEngines } from "./named-engines";
 
 const root = join(import.meta.dir, "..");
 const FILE = join(import.meta.dir, "timings.json");
@@ -65,18 +65,21 @@ export const unitsOf = (specs: string[], named: (spec: string) => Engine[], timi
 /** The specs that have no unit: each names none of the engines asked for. */
 export const withoutUnit = (specs: string[], units: Unit[]): string[] => specs.filter((spec) => !units.some((unit) => unit.spec === spec));
 
-/** The longest unit first, each into the lane that holds the fewest seconds. */
-export const pack = (units: Unit[], lanes: number): Unit[][] => {
-  const packed: Unit[][] = Array.from({ length: lanes }, () => []);
+/** Assign the longest work first to the lane holding the fewest seconds. */
+export const packBySeconds = <T extends { seconds: number }>(work: readonly T[], lanes: number): T[][] => {
+  const packed: T[][] = Array.from({ length: lanes }, () => []);
   const load = new Array<number>(lanes).fill(0);
-  const order = [...units].sort((a, b) => b.seconds - a.seconds || a.spec.localeCompare(b.spec) || a.engine.localeCompare(b.engine));
-  for (const unit of order) {
+  const order = [...work].sort((a, b) => b.seconds - a.seconds);
+  for (const item of order) {
     const lightest = load.indexOf(Math.min(...load));
-    packed[lightest]!.push(unit);
-    load[lightest]! += unit.seconds;
+    packed[lightest]!.push(item);
+    load[lightest]! += item.seconds;
   }
   return packed;
 };
+
+export const pack = <T extends Unit>(units: T[], lanes: number): T[][] =>
+  packBySeconds([...units].sort((a, b) => a.spec.localeCompare(b.spec) || a.engine.localeCompare(b.engine)), lanes);
 
 const secondsOf = (units: Unit[]): number => Math.round(units.reduce((sum, unit) => sum + unit.seconds, 0));
 
@@ -149,6 +152,35 @@ const plan = (lanes: number, specs: string[]): void => {
   });
 };
 
+/** Run one file and case in its own Playwright process. */
+export async function runUnit(
+  file: string,
+  engine: Engine,
+  { grep, cwd = root, env = Bun.env }: { grep?: string; cwd?: string; env?: Record<string, string | undefined> } = {},
+): Promise<{ status: string; seconds: number; message: string }> {
+  const spec = file.replace(/^.*\//, "").replace(/\.pw\.ts$/, "");
+  const directory = mkdtempSync(join(tmpdir(), "browser-check-unit-"));
+  const report = join(directory, "report.json");
+  const started = performance.now();
+  try {
+    const filter = grep ? ["-g", grep] : [];
+    const proc = Bun.spawn(["bunx", "--bun", "playwright", "test", `--project=${engine}`, file, ...filter, "--reporter=json"], {
+      cwd, stdout: "ignore", stderr: "pipe",
+      env: { ...env, BROWSERS: engine, ...(file.startsWith(ON_DEMAND) ? { PW_ON_DEMAND: "1" } : {}), PLAYWRIGHT_JSON_OUTPUT_FILE: report },
+    });
+    const [stderr, exitCode] = await Promise.all([new Response(proc.stderr).text(), proc.exited]);
+    const said = existsSync(report) ? reportOf(JSON.parse(readFileSync(report, "utf8")) as Suite).get(spec) : undefined;
+    const seconds = (performance.now() - started) / 1000;
+    const detail = stderr.trim().split("\n").at(-1)?.slice(0, 200) || `Playwright exit ${exitCode}`;
+    if (!said) return { status: "missing", seconds, message: detail };
+    if (said.status === "skipped") return { status: "skipped", seconds, message: "every test was skipped, in an engine the spec names" };
+    if (exitCode !== 0 && said.status === "passed") return { status: "failed", seconds, message: detail };
+    return { ...said, seconds };
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+}
+
 const run = async (which: string, specs: string[]): Promise<void> => {
   const [index, lanes] = which.split("/").map(Number) as [number, number];
   const lane = planned(lanes, specs)[index - 1];
@@ -161,22 +193,11 @@ const run = async (which: string, specs: string[]): Promise<void> => {
     // state, the working directory and the environment to themselves.
     for (const file of files) {
       const spec = file.replace(/^.*\//, "").replace(/\.pw\.ts$/, "");
-      const report = join(tmpdir(), `browser-checks-lane-${process.pid}-${engine}.json`);
-      const from = performance.now();
       console.log(`START\t${spec}\t${engine}`);
-      // The config leaves the on-demand folder out unless asked.
-      const asked = file.startsWith(ON_DEMAND) ? { PW_ON_DEMAND: "1" } : {};
-      const proc = Bun.spawn(["bunx", "--bun", "playwright", "test", `--project=${engine}`, file, "--reporter=json"], {
-        cwd: root, stdout: "ignore", stderr: "pipe", env: { ...Bun.env, ...asked, PLAYWRIGHT_JSON_OUTPUT_FILE: report },
-      });
-      const [stderr] = await Promise.all([new Response(proc.stderr).text(), proc.exited]);
-      const said = existsSync(report) ? reportOf(JSON.parse(readFileSync(report, "utf8")) as Suite) : new Map<string, { status: string; seconds: number; message: string }>();
-      if (existsSync(report)) rmSync(report);
-      const got = said.get(spec) ?? { status: "missing", seconds: 0, message: stderr.trim().split("\n").at(-1)?.slice(0, 200) ?? "" };
-      if (got.status === "skipped") got.message = "every test was skipped, in an engine the spec names";
+      const got = await runUnit(file, engine);
       if (unitFailed(got.status)) failed++;
       // The seconds are the process's own, start included: what a lane pays.
-      console.log(`UNIT\t${spec}\t${engine}\t${got.status}\t${((performance.now() - from) / 1000).toFixed(1)}\t${got.message}`);
+      console.log(`UNIT\t${spec}\t${engine}\t${got.status}\t${got.seconds.toFixed(1)}\t${got.message}`);
     }
     console.log(`ENGINE\t${engine}\t${files.length} specs\t${Math.round((performance.now() - began) / 1000)}s`);
   }

@@ -378,7 +378,7 @@
         "property": "Thick indicator diameter",
         "aspect": "size",
         "m3Token": "md.comp.progress-indicator.circular.thick.size",
-        "case": "circular/wavy/custom-thickness",
+        "case": "circular/flat/thick-size",
         "element": "canvas",
         "m3Tokens": [
           "md.comp.progress-indicator.circular.thick.size"
@@ -400,16 +400,15 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "48px",
+          "value": "52px",
           "engines": null
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "progress/stop-colour",
@@ -1459,8 +1458,9 @@
       }
     ]
   },
+  "measured": "2026-12-22",
   "provenance": {
-    "inputHash": "d62f9b524d66a7e607d7c871957fb2ab9cdd68fc370605cf51868692918c8614",
-    "measurementHash": "3d00b427ee363496ebb0fb7f360c885716bd8b8628a323b89cae47c39b02be65"
+    "inputHash": "7afd0adcbf3cc85e83acd457b4c20a3387f951b796c3dafd2ab6b7e7c2073690",
+    "measurementHash": "2716fb577381cd36e6f16a43f118768da29f8f956a03e57b3301799c29d5de25"
   }
 }

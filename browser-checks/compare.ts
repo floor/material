@@ -32,6 +32,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
+import browserCommandSwitch from "./command-switch.json";
 import { ENGINES, namedEngines, type Engine } from "./named-engines";
 
 const root = resolve(import.meta.dir, "..");
@@ -114,14 +115,14 @@ const rows = (file: string): string[][] =>
   readFileSync(join(root, "browser-checks", file), "utf8").split("\n").filter((row) => row && !row.startsWith("#")).map((row) => row.split("\t"));
 
 /**
- * The script's argument lists, one for each different way `package.json` runs
- * it, or, for a script that only another script starts with arguments, the
+ * The script's argument lists, one for each different way the manifest runs
+ * or ran it, or, for a script that only another script starts with arguments, the
  * ways `browser-checks/started-by.tsv` lists. Else the bare command.
  */
 export const commandsFor = (script: string): string[][] => {
   const scripts = (JSON.parse(readFileSync(join(root, "package.json"), "utf8")) as { scripts: Record<string, string> }).scripts;
   const found = new Set<string>();
-  for (const line of Object.values(scripts)) {
+  for (const line of [...Object.values(scripts), ...Object.values(browserCommandSwitch).map(({ before }) => before)]) {
     for (const step of line.split("&&")) {
       const words = step.trim().split(/\s+/);
       if (words.includes(script)) found.add(words.slice(words.indexOf(script) + 1).join(" "));

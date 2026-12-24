@@ -387,6 +387,7 @@ scripts/check-tooltip-hide-delay.ts	several-engines	chromium,webkit	123	tooltip-
 scripts/check-tooltip-menu.ts	one-engine	chromium	226	tooltip-menu:check	server
 scripts/check-tooltip-stacking.ts	several-engines	chromium,webkit	252	tooltip:check	own-contexts server
 scripts/check-tooltip-zoom.ts	harness		67	tooltip-zoom:check tooltip-zoom:check	-
+scripts/check-tooltip-updates.ts	several-engines	chromium,webkit	156	tooltip:check	server
 scripts/check-tooltip.ts	one-engine	chromium	532	tooltip:check	server
 scripts/check-top-app-bar-plain-button.ts	one-engine	chromium	604	top-app-bar:check	own-contexts argv
 scripts/check-top-app-bar-scroll-target.ts	several-engines	chromium,webkit	252	top-app-bar:check	server argv

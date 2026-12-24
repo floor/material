@@ -9,16 +9,22 @@ import * as sass from "sass";
 import { assemble, parseFragment } from "../../scripts/changelog-fragments";
 import { evaluateBackportLabel, isFixTitle } from "../../scripts/release/backport-label";
 import {
+  evaluateLocalBackportPrecheck,
+  formatBackportCheckFailureComment,
   formatConflictComment,
   formatConflictIssue,
+  formatOneLineFailure,
   formatPrepareFailureIssue,
   formatReleasePrBody,
   isRegenerableGeneratedFile,
   nextPatchVersion,
+  parseBackportCliArgs,
   parseStaleMatrixComponents,
   regenerateSassSourceDigests,
   regenerateStylesheetSnapshot,
   runBackportInRepo,
+  verifyBackportInReleaseBranch,
+  waitForBackportInReleaseBranch,
 } from "../../scripts/release/backport";
 import {
   checkForwardMergeVersionFloor,
@@ -599,6 +605,192 @@ describe("backport and forward-merge on a fixture git repository", () => {
       await rm(fixture.root, { recursive: true, force: true });
     }
   });
+
+  test("reverts a prior release:prepare commit buried under a hand-applied merge before re-preparing (#2131)", async () => {
+    const fixture = await createFixtureRepo();
+    try {
+      const { work } = fixture;
+
+      const realChangelogPrepare = async (cwd: string, version: string) => {
+        const pkg = JSON.parse(await readFile(join(cwd, "package.json"), "utf8"));
+        pkg.version = version;
+        await writeFile(join(cwd, "package.json"), JSON.stringify(pkg, null, 2) + "\n");
+        const changeDir = join(cwd, ".changes");
+        const names = (await readdir(changeDir).catch(() => [] as string[])).filter((n) => n.endsWith(".md")).sort();
+        const fragments = await Promise.all(
+          names.map(async (n) => parseFragment(`.changes/${n}`, await readFile(join(changeDir, n), "utf8"))),
+        );
+        const existing = await readFile(join(cwd, "CHANGELOG.md"), "utf8");
+        const assembled = assemble(existing, fragments, version, "2026-12-23");
+        await writeFile(join(cwd, "CHANGELOG.md"), assembled.changelog);
+        for (const n of names) await rm(join(changeDir, n));
+        await commitPreparedRelease(
+          cwd,
+          ["package.json", "CHANGELOG.md", ...names.map((n) => join(".changes", n))],
+          version,
+          "Agent: Test · backport",
+        );
+      };
+
+      // 1. Backport fix #101 onto release/3.20.1 (leaves prepare commit at HEAD).
+      await git(work, "checkout", "next");
+      await writeFile(join(work, "app.ts"), "export const value = 2;\n");
+      await mkdir(join(work, ".changes"), { recursive: true });
+      await writeFile(join(work, ".changes/fix-first.md"), "Section: Fixed\n\n**Button**: fix value (#101)\n");
+      await git(work, "add", ".");
+      await git(work, "commit", "-m", "fix(app): bump value to 2");
+      const fix1 = await git(work, "rev-parse", "HEAD");
+      await git(work, "push", "origin", "next");
+
+      const res1 = await runBackportInRepo({
+        cwd: work,
+        remote: "origin",
+        mainRef: "origin/main",
+        commitSha: fix1,
+        prNumber: 101,
+        prTitle: "fix(app): bump value to 2",
+        openReleaseBranches: [],
+        push: true,
+        prepare: realChangelogPrepare,
+      });
+      expect(res1.status).toBe("ok");
+
+      // 2. Simulate a hand-applied PR merged onto release/3.20.1 on top of the prepare commit.
+      await git(work, "checkout", "-b", "fix/manual-on-release", "release/3.20.1");
+      await writeFile(join(work, "manual.ts"), "export const manual = true;\n");
+      await mkdir(join(work, ".changes"), { recursive: true });
+      await writeFile(join(work, ".changes/fix-manual.md"), "Section: Fixed\n\n**Dialog**: manual fix (#102)\n");
+      await git(work, "add", ".");
+      await git(work, "commit", "-m", "fix(dialog): manual release fix");
+      await git(work, "checkout", "release/3.20.1");
+      await git(work, "merge", "--no-ff", "fix/manual-on-release", "-m", "Merge pull request #102 from fix/manual-on-release");
+      const manualMergeHead = await git(work, "rev-parse", "HEAD");
+      await git(work, "push", "origin", "release/3.20.1");
+
+      // 3. Backport fix #103 from next: prior prepare commit is buried under manualMergeHead,
+      //    so backport must revert it before re-running release:prepare.
+      await git(work, "checkout", "next");
+      await writeFile(join(work, "other.ts"), "export const other = true;\n");
+      await mkdir(join(work, ".changes"), { recursive: true });
+      await writeFile(join(work, ".changes/fix-second.md"), "Section: Fixed\n\n**Menu**: add other (#103)\n");
+      await git(work, "add", "other.ts", ".changes/fix-second.md");
+      await git(work, "commit", "-m", "fix(other): add other");
+      const fix3 = await git(work, "rev-parse", "HEAD");
+      await git(work, "push", "origin", "next");
+
+      const res2 = await runBackportInRepo({
+        cwd: work,
+        remote: "origin",
+        mainRef: "origin/main",
+        commitSha: fix3,
+        prNumber: 103,
+        prTitle: "fix(other): add other",
+        openReleaseBranches: ["release/3.20.1"],
+        push: true,
+        prepare: realChangelogPrepare,
+      });
+      expect(res2.status).toBe("ok");
+      if (res2.status !== "ok") throw new Error(res2.detail);
+      expect(res2.pushed).toBe(true);
+
+      // Remote release/3.20.1 fast-forwarded on top of the hand-applied merge (no history rewrite).
+      const newHead = await git(work, "rev-parse", "origin/release/3.20.1");
+      await git(work, "merge-base", "--is-ancestor", manualMergeHead, newHead);
+      const subjects = (await git(work, "log", "--format=%s", `${manualMergeHead}..${newHead}`)).split("\n");
+      expect(subjects[0]).toBe(releaseCommitSubject("3.20.1"));
+      expect(subjects.some((s) => s === `Revert "${releaseCommitSubject("3.20.1")}"`)).toBe(true);
+
+      const changelog = await readFile(join(work, "CHANGELOG.md"), "utf8");
+      expect(changelog.match(/## \[3\.20\.1\]/g)?.length).toBe(1);
+      expect(changelog).toContain("fix value (#101)");
+      expect(changelog).toContain("manual fix (#102)");
+      expect(changelog).toContain("add other (#103)");
+
+      // 4. A second hand-applied merge on top of the new prepare commit reverts only the
+      //    latest prepare commit (not the already-reverted first one).
+      await git(work, "checkout", "-b", "fix/manual-2", "release/3.20.1");
+      await writeFile(join(work, "manual2.ts"), "export const manual2 = true;\n");
+      await mkdir(join(work, ".changes"), { recursive: true });
+      await writeFile(join(work, ".changes/fix-manual-2.md"), "Section: Fixed\n\n**Tabs**: second manual fix (#104)\n");
+      await git(work, "add", ".");
+      await git(work, "commit", "-m", "fix(tabs): second manual fix");
+      await git(work, "checkout", "release/3.20.1");
+      await git(work, "merge", "--no-ff", "fix/manual-2", "-m", "Merge pull request #104 from fix/manual-2");
+      const manualMerge2Head = await git(work, "rev-parse", "HEAD");
+      await git(work, "push", "origin", "release/3.20.1");
+
+      await git(work, "checkout", "next");
+      await writeFile(join(work, "third.ts"), "export const third = true;\n");
+      await mkdir(join(work, ".changes"), { recursive: true });
+      await writeFile(join(work, ".changes/fix-third.md"), "Section: Fixed\n\n**Card**: third fix (#105)\n");
+      await git(work, "add", "third.ts", ".changes/fix-third.md");
+      await git(work, "commit", "-m", "fix(card): third fix");
+      const fix5 = await git(work, "rev-parse", "HEAD");
+      await git(work, "push", "origin", "next");
+
+      const res3 = await runBackportInRepo({
+        cwd: work,
+        remote: "origin",
+        mainRef: "origin/main",
+        commitSha: fix5,
+        prNumber: 105,
+        prTitle: "fix(card): third fix",
+        openReleaseBranches: ["release/3.20.1"],
+        push: true,
+        prepare: realChangelogPrepare,
+      });
+      expect(res3.status).toBe("ok");
+      if (res3.status !== "ok") throw new Error(res3.detail);
+      const changelog3 = await readFile(join(work, "CHANGELOG.md"), "utf8");
+      expect(changelog3.match(/## \[3\.20\.1\]/g)?.length).toBe(1);
+      expect(changelog3).toContain("fix value (#101)");
+      expect(changelog3).toContain("manual fix (#102)");
+      expect(changelog3).toContain("add other (#103)");
+      expect(changelog3).toContain("second manual fix (#104)");
+      expect(changelog3).toContain("third fix (#105)");
+      const head3 = await git(work, "rev-parse", "origin/release/3.20.1");
+      await git(work, "merge-base", "--is-ancestor", manualMerge2Head, head3);
+
+      // 5. If reverting the buried prepare commit conflicts (e.g. a manual commit edited
+      //    the same CHANGELOG section), backport aborts cleanly without pushing.
+      await git(work, "checkout", "release/3.20.1");
+      const editedChangelog = (await readFile(join(work, "CHANGELOG.md"), "utf8")).replace(
+        "third fix (#105)",
+        "third fix edited by hand (#105)",
+      );
+      await writeFile(join(work, "CHANGELOG.md"), editedChangelog);
+      await git(work, "add", "CHANGELOG.md");
+      await git(work, "commit", "-m", "docs: edit changelog on release branch");
+      const conflictBaseHead = await git(work, "rev-parse", "HEAD");
+      await git(work, "push", "origin", "release/3.20.1");
+
+      await git(work, "checkout", "next");
+      await writeFile(join(work, "fourth.ts"), "export const fourth = true;\n");
+      await git(work, "add", "fourth.ts");
+      await git(work, "commit", "-m", "fix(app): fourth fix");
+      const fix6 = await git(work, "rev-parse", "HEAD");
+      await git(work, "push", "origin", "next");
+
+      const resRevertConflict = await runBackportInRepo({
+        cwd: work,
+        remote: "origin",
+        mainRef: "origin/main",
+        commitSha: fix6,
+        prNumber: 106,
+        prTitle: "fix(app): fourth fix",
+        openReleaseBranches: ["release/3.20.1"],
+        push: true,
+        prepare: realChangelogPrepare,
+      });
+      expect(resRevertConflict.status).toBe("conflict");
+      if (resRevertConflict.status === "ok") throw new Error("expected revert conflict");
+      expect(resRevertConflict.pushed).toBe(false);
+      expect(await git(work, "rev-parse", "origin/release/3.20.1")).toBe(conflictBaseHead);
+      expect(await git(work, "status", "--porcelain")).toBe("");
+    } finally {
+      await rm(fixture.root, { recursive: true, force: true });
+    }
+  });
 });
 
 describe("weekly minor release on a fixture git repository", () => {
@@ -858,20 +1050,48 @@ describe("release automation workflow files", () => {
     expect(fmSrc).not.toContain("--force");
     expect(publishText).not.toContain("declare-next-minor");
     expect(await Bun.file("scripts/release/declare-next-minor.ts").exists()).toBe(false);
-    // Backport workflow installs Node + Chromium/WebKit via ./.github/actions/browsers
-    // and runs real release:prepare (no --skip-measure) plus post-prepare verification.
+    // Backport workflow is check-only: no commits, no pushes, no github-actions[bot]
+    // identity; it checks that the open release branch contains the merged PR and its
+    // fragment, and comments on the merged PR on failure.
     const backportWfText = await Bun.file(".github/workflows/backport.yml").text();
-    expect(backportWfText).toContain("actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38");
-    expect(backportWfText).toContain('node-version: "22.23.3"');
-    expect(backportWfText).toContain("uses: ./.github/actions/browsers");
-    expect(backportWfText).toContain("browsers: chromium webkit");
+    const backportWf = YAML.parse(backportWfText) as {
+      jobs: {
+        backport: {
+          "timeout-minutes"?: number;
+          permissions: Record<string, string>;
+          steps: { with?: { ref?: string }; run?: string }[];
+        };
+      };
+    };
+    expect(backportWf.jobs.backport.permissions).toEqual({
+      contents: "read",
+      "pull-requests": "read",
+      issues: "write",
+    });
+    expect(backportWf.jobs.backport.steps[0]?.with?.ref).toBe("${{ github.event.pull_request.merge_commit_sha }}");
+    expect(backportWf.jobs.backport["timeout-minutes"]).toBeGreaterThanOrEqual(15);
+    expect(backportWfText).not.toContain("github-actions[bot]");
+    expect(backportWfText).toContain("bun scripts/release/backport.ts --check");
+    // The check job loads scripts/release/backport.ts, whose import chain reaches
+    // typescript (a devDependency), so the job must run bun install before any bun
+    // invocation — a fresh checkout has no node_modules (#2061 review).
+    const backportRuns = backportWf.jobs.backport.steps.map((step) => step.run ?? "");
+    const firstBunRun = backportRuns.findIndex((run) => /\bbun\s/.test(run) && !run.includes("bun install"));
+    const installRun = backportRuns.findIndex((run) => run.includes("bun install"));
+    expect(firstBunRun).toBeGreaterThanOrEqual(0);
+    expect(installRun).toBeGreaterThanOrEqual(0);
+    expect(installRun).toBeLessThan(firstBunRun);
+    expect(backportRuns[installRun]).toContain("--frozen-lockfile");
     const backportSrc = await Bun.file("scripts/release/backport.ts").text();
     expect(backportSrc).not.toContain("--skip-measure");
+    expect(backportSrc).not.toContain("publishSignedBranchForWorkflow");
     expect(backportSrc).toContain('"pins:check"');
     expect(backportSrc).toContain('"combined-stylesheet-pins:check"');
     expect(backportSrc).toContain('"test/styles/sass-config.test.ts"');
     expect(backportSrc).toContain('"test/styles/typography-stylesheet.test.ts"');
     expect(backportSrc).toContain('"matrix:provenance"');
+    const pkgJson = JSON.parse(await Bun.file("package.json").text()) as { scripts: Record<string, string> };
+    expect(pkgJson.scripts["release:backport"]).toBe("bun run scripts/release/backport.ts");
     const dispatchSrc = await Bun.file("scripts/release/dispatch-ci.ts").text();
     expect(dispatchSrc).toContain('"workflow", "run", "ci.yml"');
     expect(dispatchSrc).toContain("workflow_dispatch");
@@ -882,6 +1102,306 @@ describe("release automation workflow files", () => {
     ]) {
       const src = await Bun.file(script).text();
       expect(src).toContain("dispatchCiForReleaseBranch(");
+    }
+  });
+});
+
+describe("backport local mode CLI and workflow check-only verifier", () => {
+  test("parseBackportCliArgs requires --agent in local mode, allows --check without it, and formatOneLineFailure outputs one line", () => {
+    expect(() => parseBackportCliArgs(["2040"])).toThrow(/--agent/);
+    expect(() => parseBackportCliArgs(["2040", "--agent", "not-a-valid-signature"])).toThrow(/--agent/);
+    expect(parseBackportCliArgs(["2040", "--agent", "Gemini Neon 4 · reviewer"])).toEqual({
+      mode: "local",
+      prNumber: 2040,
+      agentTrailer: "Agent: Gemini Neon 4 · reviewer",
+    });
+    expect(parseBackportCliArgs(["--pr", "2040", "--agent", "Agent: DeepSeek Flash V4.1 · operator"])).toEqual({
+      mode: "local",
+      prNumber: 2040,
+      agentTrailer: "Agent: DeepSeek Flash V4.1 · operator",
+    });
+    expect(parseBackportCliArgs(["--check"])).toEqual({ mode: "check" });
+    expect(() => parseBackportCliArgs([])).toThrow();
+    expect(() => parseBackportCliArgs(["abc", "--agent", "Gemini Neon 4 · reviewer"])).toThrow();
+
+    const oneLine = formatOneLineFailure(
+      "CONFLICT (content): Merge conflict in src/app.ts\nAutomatic cherry-pick failed\nhint: resolve conflicts",
+      "bun run release:backport 2040",
+    );
+    expect(oneLine).not.toContain("\n");
+    expect(oneLine).toContain("CONFLICT (content): Merge conflict in src/app.ts");
+    expect(oneLine).toContain("bun run release:backport 2040");
+  });
+
+  test("waitForBackportInReleaseBranch polls with backoff for both a first patch (no release branch yet) and a later patch, and fails on timeout", async () => {
+    // 1. First patch: no release branch on attempt 1, appears and passes on attempt 3.
+    const sleepsFirst: number[] = [];
+    let clockFirst = 0;
+    let callsFirst = 0;
+    const firstPatch = await waitForBackportInReleaseBranch({
+      maxWaitMs: 10 * 60 * 1000,
+      initialDelayMs: 5_000,
+      maxDelayMs: 60_000,
+      now: () => clockFirst,
+      sleep: async (ms) => {
+        sleepsFirst.push(ms);
+        clockFirst += ms;
+      },
+      refresh: async () => (callsFirst >= 2 ? ["release/3.20.1"] : []),
+      check: async (branches) => {
+        callsFirst++;
+        if (branches.length === 0) {
+          return {
+            status: "fail",
+            ok: false,
+            reason: "no-release-branch",
+            version: "3.20.1",
+            branch: "release/3.20.1",
+            detail: "no release branch yet",
+            comment: "missing",
+          };
+        }
+        return { status: "ok", ok: true, version: "3.20.1", branch: "release/3.20.1" };
+      },
+    });
+    expect(firstPatch.result.status).toBe("ok");
+    expect(firstPatch.attempts).toBe(3);
+    expect(sleepsFirst).toEqual([5_000, 10_000]);
+
+    // 2. Later patch: open release branch exists, missing commit on attempt 1, lands on attempt 2.
+    const sleepsLater: number[] = [];
+    let clockLater = 0;
+    let callsLater = 0;
+    const laterPatch = await waitForBackportInReleaseBranch({
+      maxWaitMs: 10 * 60 * 1000,
+      initialDelayMs: 5_000,
+      maxDelayMs: 60_000,
+      now: () => clockLater,
+      sleep: async (ms) => {
+        sleepsLater.push(ms);
+        clockLater += ms;
+      },
+      refresh: async () => ["release/3.20.1"],
+      check: async () => {
+        callsLater++;
+        if (callsLater === 1) {
+          return {
+            status: "fail",
+            ok: false,
+            reason: "missing-commit",
+            version: "3.20.1",
+            branch: "release/3.20.1",
+            detail: "commit not pushed yet",
+            comment: "missing",
+          };
+        }
+        return { status: "ok", ok: true, version: "3.20.1", branch: "release/3.20.1" };
+      },
+    });
+    expect(laterPatch.result.status).toBe("ok");
+    expect(laterPatch.attempts).toBe(2);
+    expect(sleepsLater).toEqual([5_000]);
+
+    // 3. Timeout after maxWaitMs: stops polling and returns the last failure.
+    const sleepsTimeout: number[] = [];
+    let clockTimeout = 0;
+    const timedOut = await waitForBackportInReleaseBranch({
+      maxWaitMs: 10 * 60 * 1000,
+      initialDelayMs: 5_000,
+      maxDelayMs: 60_000,
+      now: () => clockTimeout,
+      sleep: async (ms) => {
+        sleepsTimeout.push(ms);
+        clockTimeout += ms;
+      },
+      refresh: async () => [],
+      check: async () => ({
+        status: "fail",
+        ok: false,
+        reason: "no-release-branch",
+        version: "3.20.1",
+        branch: "release/3.20.1",
+        detail: "still no release branch",
+        comment: "missing",
+      }),
+    });
+    expect(timedOut.result.status).toBe("fail");
+    expect(clockTimeout).toBe(10 * 60 * 1000);
+    expect(sleepsTimeout.slice(0, 5)).toEqual([5_000, 10_000, 20_000, 40_000, 60_000]);
+  });
+
+  test("verifyBackportInReleaseBranch checks open release branch, merged commit, and fragment (in .changes or CHANGELOG)", async () => {
+    const fixture = await createFixtureRepo();
+    try {
+      const { work } = fixture;
+
+      // Merge a fix PR with a .changes/ fragment onto next.
+      await git(work, "checkout", "-b", "fix/ripple-bug", "next");
+      await writeFile(join(work, "app.ts"), "export const value = 42;\n");
+      await mkdir(join(work, ".changes"), { recursive: true });
+      await writeFile(
+        join(work, ".changes", "fix-ripple-bug.md"),
+        "Section: Fixed\n\n**Button**: batch position reads (#2040)\n",
+      );
+      await git(work, "add", ".");
+      await git(work, "commit", "-m", "fix(ripple): batch position reads");
+      await git(work, "checkout", "next");
+      await git(work, "merge", "--no-ff", "fix/ripple-bug", "-m", "Merge pull request #2040 from fix/ripple-bug");
+      const mergeSha = await git(work, "rev-parse", "HEAD");
+      await git(work, "push", "origin", "next");
+
+      // 1. Fails when no open release branch exists.
+      const noBranch = await verifyBackportInReleaseBranch({
+        cwd: work,
+        remote: "origin",
+        mainRef: "origin/main",
+        commitSha: mergeSha,
+        prNumber: 2040,
+        prTitle: "fix(ripple): batch position reads",
+        openReleaseBranches: [],
+      });
+      expect(noBranch.ok).toBe(false);
+      if (noBranch.status !== "fail") throw new Error("expected failure");
+      expect(noBranch.reason).toBe("no-release-branch");
+      expect(noBranch.comment).toContain("bun run release:backport 2040");
+
+      // 2. Fails when an open release branch exists but does not contain the merge.
+      await git(work, "checkout", "-b", "release/3.20.1", "origin/main");
+      await git(work, "push", "-u", "origin", "release/3.20.1");
+      const missingCommit = await verifyBackportInReleaseBranch({
+        cwd: work,
+        remote: "origin",
+        mainRef: "origin/main",
+        commitSha: mergeSha,
+        prNumber: 2040,
+        prTitle: "fix(ripple): batch position reads",
+        openReleaseBranches: ["release/3.20.1"],
+      });
+      expect(missingCommit.ok).toBe(false);
+      if (missingCommit.status !== "fail") throw new Error("expected failure");
+      expect(missingCommit.reason).toBe("missing-commit");
+      expect(missingCommit.comment).toContain("release/3.20.1");
+      expect(missingCommit.comment).toContain(mergeSha.slice(0, 9));
+
+      // 3. Fails when commit is cherry-picked but its .changes/ fragment was dropped without being assembled.
+      await git(work, "cherry-pick", "-x", "-m", "1", mergeSha);
+      await git(work, "rm", ".changes/fix-ripple-bug.md");
+      await git(work, "commit", "--amend", "--no-edit");
+      await git(work, "push", "--force-with-lease", "origin", "release/3.20.1");
+      const missingFragment = await verifyBackportInReleaseBranch({
+        cwd: work,
+        remote: "origin",
+        mainRef: "origin/main",
+        commitSha: mergeSha,
+        prNumber: 2040,
+        prTitle: "fix(ripple): batch position reads",
+        openReleaseBranches: ["release/3.20.1"],
+      });
+      expect(missingFragment.ok).toBe(false);
+      if (missingFragment.status !== "fail") throw new Error("expected failure");
+      expect(missingFragment.reason).toBe("missing-fragment");
+      expect(missingFragment.comment).toContain("fix-ripple-bug.md");
+
+      // 4. Passes when local backport runs (cherry-pick -x + release:prepare assembling fragment into CHANGELOG.md).
+      await git(work, "checkout", "origin/main");
+      await git(work, "branch", "-D", "release/3.20.1");
+      await git(work, "push", "origin", "--delete", "release/3.20.1");
+      const localResult = await runBackportInRepo({
+        cwd: work,
+        remote: "origin",
+        mainRef: "origin/main",
+        commitSha: mergeSha,
+        prNumber: 2040,
+        prTitle: "fix(ripple): batch position reads",
+        openReleaseBranches: [],
+        push: true,
+        prepare: async (cwd, version) => {
+          const pkg = JSON.parse(await readFile(join(cwd, "package.json"), "utf8"));
+          pkg.version = version;
+          await writeFile(join(cwd, "package.json"), `${JSON.stringify(pkg, null, 2)}\n`);
+          const names = (await readdir(join(cwd, ".changes"))).filter((n) => n.endsWith(".md")).sort();
+          const frags = await Promise.all(names.map(async (n) => parseFragment(`.changes/${n}`, await readFile(join(cwd, ".changes", n), "utf8"))));
+          const existing = await readFile(join(cwd, "CHANGELOG.md"), "utf8");
+          const assembled = assemble(existing, frags, version, "2026-12-22");
+          await writeFile(join(cwd, "CHANGELOG.md"), assembled.changelog);
+          for (const n of names) await rm(join(cwd, ".changes", n));
+          await commitPreparedRelease(
+            cwd,
+            ["package.json", "CHANGELOG.md", ...names.map((n) => join(".changes", n))],
+            version,
+            "Release: local backport",
+          );
+          return { sizeLine: "Size: 1,000 B packed." };
+        },
+      });
+      if (localResult.status !== "ok") throw new Error(localResult.detail);
+      expect(localResult.status).toBe("ok");
+      // Verify commits on origin/release/3.20.1 carry local git identity, not github-actions.
+      const authors = await git(work, "log", "origin/main..origin/release/3.20.1", "--format=%an <%ae>");
+      expect(authors).not.toContain("github-actions");
+      expect(authors).toContain("Test <test@example.com>");
+
+      const passed = await verifyBackportInReleaseBranch({
+        cwd: work,
+        remote: "origin",
+        mainRef: "origin/main",
+        commitSha: mergeSha,
+        prNumber: 2040,
+        prTitle: "fix(ripple): batch position reads",
+        openReleaseBranches: ["release/3.20.1"],
+      });
+      expect(passed.ok).toBe(true);
+      if (!passed.ok) throw new Error("expected ok");
+      expect(passed.branch).toBe("release/3.20.1");
+      expect(passed.version).toBe("3.20.1");
+
+      // 5. Unattended-safe precheck: no-op on missing backport label, idempotent no-op on second run for the same PR.
+      const noLabel = await evaluateLocalBackportPrecheck({
+        cwd: work,
+        remote: "origin",
+        mainRef: "origin/main",
+        commitSha: mergeSha,
+        prNumber: 2040,
+        prTitle: "fix(ripple): batch position reads",
+        labels: ["no-backport"],
+        openReleaseBranches: ["release/3.20.1"],
+      });
+      expect(noLabel).toEqual({ action: "skip", reason: "no-backport-label", message: expect.stringContaining("#2040") });
+
+      const alreadyDone = await evaluateLocalBackportPrecheck({
+        cwd: work,
+        remote: "origin",
+        mainRef: "origin/main",
+        commitSha: mergeSha,
+        prNumber: 2040,
+        prTitle: "fix(ripple): batch position reads",
+        labels: ["backport"],
+        openReleaseBranches: ["release/3.20.1"],
+      });
+      expect(alreadyDone).toEqual({
+        action: "skip",
+        reason: "already-backported",
+        branch: "release/3.20.1",
+        version: "3.20.1",
+        message: expect.stringContaining("release/3.20.1"),
+      });
+
+      const needsRun = await evaluateLocalBackportPrecheck({
+        cwd: work,
+        remote: "origin",
+        mainRef: "origin/main",
+        commitSha: mergeSha,
+        prNumber: 2040,
+        prTitle: "fix(ripple): batch position reads",
+        labels: ["backport"],
+        openReleaseBranches: [],
+      });
+      expect(needsRun).toEqual({ action: "run" });
+
+      const comment = formatBackportCheckFailureComment(2040, "3.20.1", "release/3.20.1", "missing commit");
+      expect(comment).toContain("bun run release:backport 2040");
+    } finally {
+      await rm(fixture.root, { recursive: true, force: true });
     }
   });
 });
