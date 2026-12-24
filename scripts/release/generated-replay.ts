@@ -40,6 +40,28 @@ function requireTree(cwd: string, value: string): void {
   assert.equal(git(cwd, ["cat-file", "-t", value]).trim(), "tree", `Expected Git tree ${value}`);
 }
 
+function verifyGeneratedEntries(cwd: string, trees: readonly string[], paths: readonly string[]): string[] {
+  const problems: string[] = [];
+  const checkedBlobs = new Set<string>();
+  for (const tree of new Set(trees)) {
+    requireTree(cwd, tree);
+    if (!paths.length) continue;
+    const entries = git(cwd, ["--literal-pathspecs", "ls-tree", "-z", "--full-tree", tree, "--", ...paths]).split("\0");
+    assert.equal(entries.pop(), "", "Unterminated Git tree listing");
+    for (const entry of entries) {
+      const [metadata, path] = entry.split("\t");
+      const [mode, kind, object] = metadata!.split(" ");
+      if (mode === "100644" && kind === "blob" && object &&
+          (checkedBlobs.has(object) || git(cwd, ["cat-file", "-t", object]).trim() === "blob")) {
+        checkedBlobs.add(object);
+      } else {
+        problems.push(`Generated path ${path} in tree ${tree} must be a regular 100644 blob`);
+      }
+    }
+  }
+  return problems;
+}
+
 function measurements(cwd: string, tree: string, path: string, exists: boolean): Map<string, unknown> {
   const rows = new Map<string, unknown>();
   if (!exists) return rows;
@@ -55,8 +77,6 @@ function measurements(cwd: string, tree: string, path: string, exists: boolean):
 }
 
 function readDelta(cwd: string, pass: GenerationPass): { paths: string[]; measuredChanges: MeasuredChange[] } {
-  requireTree(cwd, pass.inputTree);
-  requireTree(cwd, pass.tree);
   const difference = git(cwd, ["diff", "--no-ext-diff", "--no-textconv", "--no-renames", "--name-status", "-z",
     pass.inputTree, pass.tree, "--"]).split("\0");
   assert.equal(difference.pop(), "", "Unterminated Git tree diff");
@@ -101,6 +121,10 @@ export function auditGeneratedReplay(cwd: string, seal: FrozenRelease, replay: G
   if (replay.first.inputTree !== generated.inputTree) problems.push("First pass started from a different receiving tree");
   if (replay.first.tree !== generated.tree) problems.push("First pass differs from the sealed generated tree");
   if (replay.second.inputTree !== replay.first.tree) problems.push("Replay did not start from the first output tree");
+
+  const entries = verifyGeneratedEntries(cwd,
+    [replay.first.inputTree, replay.first.tree, replay.second.inputTree, replay.second.tree], generated.paths);
+  if (entries.length) return { status: "refused", problems: [...problems, ...entries] };
 
   const first = verifyPass(cwd, "First pass", replay.first, problems);
   const second = verifyPass(cwd, "Replay", replay.second, problems);
