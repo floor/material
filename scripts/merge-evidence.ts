@@ -1145,6 +1145,14 @@ export const historySyncPublishFailure = (result: EvidenceResult, reason: string
   refused: result.refused.includes(reason) ? result.refused : [...result.refused, reason],
 });
 
+export const historySyncRecheckOutcome = (
+  result: EvidenceResult,
+  recheck: { ok: true } | { ok: false; reason: string },
+): EvidenceResult => {
+  if ("reason" in recheck) return historySyncPublishFailure(result, recheck.reason);
+  return result;
+};
+
 export const mergeEvidenceStatus = (
   result: Pick<EvidenceResult, "ok" | "pending" | "missing" | "refused">,
 ): { state: "success" | "pending" | "failure"; description: string } => ({
@@ -1596,9 +1604,7 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
         request,
         readJson,
       });
-      if (recheck.ok === false) {
-        result = { ...result, ok: false, gaps: [...result.gaps, recheck.reason] };
-      }
+      result = historySyncRecheckOutcome(result, recheck);
     }
 
     const behindText = result.behindBy === null ? "unavailable" : `${result.behindBy} commit(s)`;
