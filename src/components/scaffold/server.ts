@@ -19,11 +19,15 @@
  * @module components/scaffold/server
  */
 import { declaredPaneBars, PANE_BARS } from "./pane-bars";
+import { parseLayoutAttribute, presetNameOf, serializeLayout, type LayoutDefinition } from "./layouts";
+import { planLayout } from "./geometry";
+import { LAYOUT_ATTRIBUTE, layoutRules } from "./layout-rules";
 import { getHTMLPolicy } from "../../core/dom/html";
+import { stylesheetBase, type ScaffoldStylesheetUrl } from "../../core/dom/stylesheet-options";
 import { DEFAULT_PREFIX, styleText } from "../../elements/styles";
 import { SCAFFOLD_HOST_STYLES, scaffoldPageRules, scaffoldTree, type ScaffoldTreeOptions } from "./element";
 import { parsePaneWidth } from "./drag-handle";
-import { EXTRA_WIDTH, FIXED_PANE_WIDTH, paneWidth, paneWidthRules, paneWidths, TWO_PANE_MIN_WIDTH, warnPaneWidth, WIDTHS_ATTRIBUTE, widthKey } from "./pane-widths";
+import { EXTRA_WIDTH, FIXED_PANE_WIDTH, INITIAL_WIDTHS_ATTRIBUTE, paneWidth, paneWidthRules, paneWidths, TWO_PANE_MIN_WIDTH, warnPaneWidth, WIDTHS_ATTRIBUTE, widthKey } from "./pane-widths";
 import type { ScaffoldPane } from "./types";
 
 /**
@@ -34,12 +38,15 @@ import type { ScaffoldPane } from "./types";
  * omit it.
  */
 export interface ScaffoldRenderAttributes {
-  readonly [name: string]: string | number | boolean | null | undefined;
+  readonly layout?: string | number | boolean | LayoutDefinition | null | undefined;
+  readonly [name: string]: string | number | boolean | LayoutDefinition | null | undefined;
 }
 
 /**
  * `prefix` is the tag prefix, `m` by default — the same option
  * `renderElement` takes.
+ * `styles` defaults to `"inline"`. Use `"link"` with the URL of the published
+ * `elements/css` directory as `cssBase` to share the host and scaffold sheets.
  *
  * `trustedChildren` is markup written after `children` as given, never through
  * the HTML policy. It is for markup the app composed and trusts; user content
@@ -48,6 +55,10 @@ export interface ScaffoldRenderAttributes {
 export interface ScaffoldRenderOptions {
   readonly prefix?: string;
   readonly trustedChildren?: string;
+  readonly styles?: "inline" | "link";
+  readonly cssBase?: string;
+  /** Publishes generated scaffold rules and returns an allowed stylesheet URL. Link mode only. */
+  readonly stylesheetUrl?: ScaffoldStylesheetUrl;
 }
 
 const TAG = "scaffold";
@@ -59,7 +70,7 @@ const escapeText = (text: string): string =>
   text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\r/g, "&#13;");
 const escapeAttribute = (text: string): string => escapeText(text).replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 
-const OPTIONS = new Set(["prefix", "trustedChildren"]);
+const OPTIONS = new Set(["prefix", "trustedChildren", "styles", "cssBase", "stylesheetUrl"]);
 
 /** A children input: a string, refused otherwise, with no coercion. */
 const childrenOf = (value: unknown, what: string): string => {
@@ -67,23 +78,37 @@ const childrenOf = (value: unknown, what: string): string => {
   return value;
 };
 
-/** Options, read once: unknown keys, the prefix and trustedChildren. */
-const optionsOf = (options: ScaffoldRenderOptions): { prefix: string; trusted: string } => {
+/** Validate options from one snapshot before writing markup. */
+const optionsOf = (options: ScaffoldRenderOptions) => {
   if (!options || typeof options !== "object" || Array.isArray(options)) throw new TypeError("Invalid render options");
   let prefix: unknown = DEFAULT_PREFIX;
   let trusted = "";
+  let styles: unknown;
+  let cssBase: unknown;
+  let hasCssBase = false;
+  let stylesheetUrl: ScaffoldStylesheetUrl | undefined;
   for (const key of Reflect.ownKeys(options)) {
     if (typeof key !== "string" || !OPTIONS.has(key)) throw new TypeError(`Invalid render option: ${String(key)}`);
     if (key === "prefix") {
       const value = options.prefix;
       if (value !== undefined) prefix = value;
-    } else {
+    } else if (key === "trustedChildren") {
       const value = options.trustedChildren;
       if (value !== undefined) trusted = childrenOf(value, "trustedChildren");
+    } else if (key === "styles") {
+      styles = options.styles;
+    } else if (key === "cssBase") {
+      hasCssBase = true;
+      cssBase = options.cssBase;
+    } else {
+      stylesheetUrl = options.stylesheetUrl;
     }
   }
   if (typeof prefix !== "string" || !PREFIX.test(prefix)) throw new TypeError("Invalid tag prefix");
-  return { prefix, trusted };
+  if (stylesheetUrl !== undefined && (styles !== "link" || typeof stylesheetUrl !== "function")) {
+    throw new TypeError("stylesheetUrl must be a function used with styles: link");
+  }
+  return { prefix, trusted, stylesheetUrl, cssBase: stylesheetBase(styles, cssBase, hasCssBase) };
 };
 
 /**
@@ -113,6 +138,13 @@ const snapshot = (attributes: ScaffoldRenderAttributes): ReadonlyMap<string, str
       }
       continue;
     }
+    if (name === "layout" && typeof value === "object") {
+      const text = serializeLayout(value as LayoutDefinition);
+      if (text === undefined) continue;
+      if (text.includes("\0")) throw new TypeError(`NUL in attribute: ${key}`);
+      values.set(name, text);
+      continue;
+    }
     if (!["string", "number", "boolean"].includes(typeof value) || (typeof value === "number" && !Number.isFinite(value))) {
       throw new TypeError(`Invalid value for attribute: ${key}`);
     }
@@ -128,24 +160,24 @@ const attributeText = (values: ReadonlyMap<string, string>): string =>
   Array.from(values, ([name, value]) => ` ${name}="${escapeAttribute(value)}"`).join("");
 
 /** What `scaffoldTree` reads of the same snapshot. */
-const treeOptions = (values: ReadonlyMap<string, string>): ScaffoldTreeOptions => {
+const treeOptions = (values: ReadonlyMap<string, string>): ScaffoldTreeOptions & { layout: LayoutDefinition } => {
   const labels: Partial<Record<ScaffoldPane, string>> = {};
   for (const pane of ["list", "detail", "main", "supporting", "feed", "primary", "secondary", "extra"] as const) {
     const label = values.get(`${pane}-label`);
     if (label !== undefined) labels[pane] = label;
   }
-  const layout = values.get("layout");
+  const layout = parseLayoutAttribute(values.get("layout"));
+  const preset = presetNameOf(layout);
   const min = values.get(TWO_PANE_MIN_WIDTH);
   const fixed = values.get(FIXED_PANE_WIDTH);
-  const widths = layout === "feed" || layout === "single-pane" || (min === undefined && fixed === undefined)
-    ? undefined : paneWidths(min, fixed);
+  const widths = preset && layout.panes.length === 2 ? paneWidths(min, fixed) : undefined;
   const resizable = values.has("resizable");
   const initialPaneWidth = resizable ? parsePaneWidth(values.get("pane-width")) : undefined;
   return {
     layout,
     pane: values.get("pane"),
     supportingPosition: values.get("supporting-position"),
-    labels,
+    labels: preset ? labels : undefined,
     widths,
     resizable,
     paneWidth: initialPaneWidth,
@@ -193,27 +225,54 @@ const sheetText = (): string => {
   return text;
 };
 
-/** The root and the template, written from a snapshot this call already took. */
-const writeRoot = (values: ReadonlyMap<string, string>): string => {
-  const options = treeOptions(values);
-  const { widths } = options;
-  const navigation = options.navigation === "auto";
-  const navMarker = navigation ? " data-scaffold-nav-widths" : "";
-  const marker = widths ? ` ${WIDTHS_ATTRIBUTE}="${widthKey(widths)}"${navMarker}` : "";
-  const rules = widths ? paneWidthRules(widths, navigation) : "";
-  return `<style${marker}>${SCAFFOLD_HOST_STYLES}\n${sheetText()}${rules}</style>${scaffoldTree(options)}`;
+type ResolvedStyles = Pick<ReturnType<typeof optionsOf>, "cssBase" | "stylesheetUrl">;
+
+const stylesheetLink = (url: string, attributes = ""): string =>
+  `<link rel="stylesheet"${attributes} href="${escapeAttribute(url)}">`;
+
+const generatedLink = (styles: ResolvedStyles, css: string, scope: "page" | "shadow", attributes = ""): string => {
+  if (!styles.stylesheetUrl) throw new TypeError(`Linked scaffold ${scope} rules require stylesheetUrl`);
+  const url = styles.stylesheetUrl(css, scope);
+  stylesheetBase("link", url, true);
+  return stylesheetLink(url, attributes);
 };
 
-const writeTemplate = (values: ReadonlyMap<string, string>): string =>
-  `<template shadowrootmode="open">${writeRoot(values)}</template>`;
+/** The root and the template, written from a snapshot this call already took. */
+const writeRoot = (values: ReadonlyMap<string, string>, styles: ResolvedStyles): string => {
+  const options = treeOptions(values);
+  const { widths } = options;
+  const plan = planLayout(options.layout, widths);
+  const navigation = options.navigation === "auto";
+  const navMarker = navigation ? " data-scaffold-nav-widths" : "";
+  const marker = widths ? ` ${WIDTHS_ATTRIBUTE}="${widthKey(widths, plan.breakpoints)}"${navMarker}` : "";
+  const rules = widths ? paneWidthRules(widths, navigation, plan.breakpoints) : "";
+  const generated = plan.preset ? undefined : layoutRules(plan);
+  const layoutMarker = generated ? ` ${LAYOUT_ATTRIBUTE}="${generated.key}"` : "";
+  let initialWidths = "";
+  const tree = scaffoldTree(options, plan, generated, styles.cssBase === undefined ? undefined : declarations => {
+    initialWidths = `[${INITIAL_WIDTHS_ATTRIBUTE}]{${declarations}}`;
+    return ` ${INITIAL_WIDTHS_ATTRIBUTE}=""`;
+  });
+  const sheets = styles.cssBase === undefined
+    ? `<style${marker}>${SCAFFOLD_HOST_STYLES}\n${sheetText()}${rules}</style>` +
+      (generated ? `<style${layoutMarker}>${generated.css}</style>` : "")
+    : stylesheetLink(`${styles.cssBase}/hosts/scaffold.css`) + stylesheetLink(`${styles.cssBase}/scaffold.css`) +
+      (rules ? generatedLink(styles, rules, "shadow", marker) : "") +
+      (generated ? generatedLink(styles, generated.css, "shadow", layoutMarker) : "") +
+      (initialWidths ? generatedLink(styles, initialWidths, "shadow") : "");
+  return `${sheets}${tree}`;
+};
+
+const writeTemplate = (values: ReadonlyMap<string, string>, styles: ResolvedStyles): string =>
+  `<template shadowrootmode="open">${writeRoot(values, styles)}</template>`;
 
 /**
  * The declarative root's inner markup: the host's rule, the stylesheet and the
  * tree, in that order. `scaffoldTemplate` wraps it; the framework adapters put
  * it in a `<template>` of their own.
  */
-export function scaffoldRoot(attributes: ScaffoldRenderAttributes = {}): string {
-  return writeRoot(snapshot(attributes));
+export function scaffoldRoot(attributes: ScaffoldRenderAttributes = {}, options: ScaffoldRenderOptions = {}): string {
+  return writeRoot(snapshot(attributes), optionsOf(options));
 }
 
 /**
@@ -221,19 +280,24 @@ export function scaffoldRoot(attributes: ScaffoldRenderAttributes = {}): string 
  * no focus delegation, so a press in the frame's margin focuses nothing.
  */
 export function scaffoldTemplate(attributes: ScaffoldRenderAttributes = {}, options: ScaffoldRenderOptions = {}): string {
-  optionsOf(options);
-  return writeTemplate(snapshot(attributes));
+  return writeTemplate(snapshot(attributes), optionsOf(options));
 }
 
 /**
- * The page rule as a `<style>` element: the host's first light child, so a bar
+ * The page rule as a style element or stylesheet link, placed as the host's first light child so a bar
  * in `top` is in the flow at first paint, in the document or in the app's own
  * shadow root. It is rendered on the client too, so a framework's hydration
  * compares it.
  */
-export function scaffoldPageStyle(prefix: string = DEFAULT_PREFIX, paneBars?: string): string {
+export function scaffoldPageStyle(prefix: string = DEFAULT_PREFIX, paneBars?: string, options: ScaffoldRenderOptions = {}): string {
   if (typeof prefix !== "string" || !PREFIX.test(prefix)) throw new TypeError("Invalid tag prefix");
-  return `<style>${scaffoldPageRules(prefix, paneBars)}</style>`;
+  return writePageStyle(prefix, paneBars, optionsOf(options));
+}
+
+function writePageStyle(prefix: string, paneBars: string | undefined, styles: ResolvedStyles): string {
+  const css = scaffoldPageRules(prefix, paneBars);
+  if (styles.cssBase === undefined) return `<style>${css}</style>`;
+  return css === scaffoldPageRules() ? stylesheetLink(`${styles.cssBase}/scaffold-page.css`) : generatedLink(styles, css, "page");
 }
 
 /**
@@ -243,12 +307,13 @@ export function scaffoldPageStyle(prefix: string = DEFAULT_PREFIX, paneBars?: st
  * upgrade. An empty declared slot still reserves its pane's place in that row.
  */
 export function renderScaffold(attributes: ScaffoldRenderAttributes = {}, children = "", options: ScaffoldRenderOptions = {}): string {
-  const { prefix, trusted } = optionsOf(options);
+  const resolved = optionsOf(options);
+  const { prefix, trusted } = resolved;
   const body = childrenOf(children, "Children");
   const values = snapshot(attributes);
   const light = throughPolicy(body);
   const tag = `${prefix}-${TAG}`;
-  return `<${tag}${attributeText(values)}>${writeTemplate(values)}${scaffoldPageStyle(prefix, values.get(PANE_BARS))}${light}${trusted}</${tag}>`;
+  return `<${tag}${attributeText(values)}>${writeTemplate(values, resolved)}${writePageStyle(prefix, values.get(PANE_BARS), resolved)}${light}${trusted}</${tag}>`;
 }
 
 type Framework = "react" | "vue" | "solid";
