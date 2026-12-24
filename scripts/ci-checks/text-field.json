@@ -11,6 +11,7 @@
     "text-field-group-rows:check",
     "text-field-input-dir:check",
     "text-field-layouts:check",
+    "text-field-leading-icon:check",
     "text-field-pressed-state:check",
     "text-field-preupgrade:check",
     "text-field-required-asterisk:check",
