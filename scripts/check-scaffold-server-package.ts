@@ -29,14 +29,15 @@ for (const tag of ["m-scaffold", "x-scaffold"]) {
 const button = renderElement("m-button", {}, "Save");
 assert(button.startsWith("<m-button") && button.includes("<template shadowrootmode=\"open\""), "the default server entry renders an element as before");
 
-// The default server entry names the opt-in tag, registry key and import hint
-// so it can route to the writer after registration. Those strings carry none
+// The default server entry names the opt-in tag, registry key, import hint and
+// stylesheet callback so it can route to the writer. Those strings carry none
 // of the writer, stylesheet or scaffold classes. In every other default entry,
-// even those three references are forbidden.
+// even those references are forbidden.
 const scaffoldRouting = [
   /Symbol\.for\("mtrl\.scaffold\.ssr"\)/,
   /`\$\{[A-Za-z_$][\w$]*\}-scaffold`/,
   '" (import material/components/scaffold/server)"',
+  /\bscaffoldStylesheetUrl\b/g,
 ];
 const WITHOUT = [
   "ssr/index.js", "ssr/react.js", "ssr/vue.js", "ssr/solid.js", "ssr/svelte.js",
@@ -56,7 +57,9 @@ for (const path of WITHOUT) {
 const module = read("components/scaffold/server.js");
 assert(module.startsWith('import "../../elements/css/scaffold.js";\n'), "the server entry imports its CSS module first, as built");
 const { renderScaffold, scaffoldRoot, scaffoldTemplate, scaffoldPageStyle } = await load<{
-  renderScaffold: (attributes?: Record<string, unknown>, children?: string, options?: { prefix?: string }) => string;
+  renderScaffold: (attributes?: Record<string, unknown>, children?: string, options?: {
+    prefix?: string; styles?: "link"; cssBase?: string; stylesheetUrl?: (css: string, scope: "page" | "shadow") => string;
+  }) => string;
   scaffoldRoot: (attributes?: Record<string, unknown>, options?: { prefix?: string }) => string;
   scaffoldTemplate: (attributes?: Record<string, unknown>, options?: { prefix?: string }) => string;
   scaffoldPageStyle: (prefix?: string) => string;
@@ -84,6 +87,12 @@ for (const [what, run] of [
   assert.throws(run, TypeError, `refused: ${what}`);
 }
 assert.equal(scaffoldPageStyle(), scaffoldPageStyle("m"), "the default prefix is the library's");
+assert.equal(`<style>${read("elements/css/scaffold-page.css")}</style>`, scaffoldPageStyle(), "the linked page sheet contains the inline page rule");
+const linked = renderScaffold({ layout: "list-detail", "fixed-pane-width": 260 }, "", {
+  styles: "link", cssBase: "/css", stylesheetUrl: () => "/custom-width.css",
+});
+assert(linked.includes('href="/css/scaffold-page.css"') && linked.includes('href="/custom-width.css"'));
+assert(!linked.includes("<style"), "the opt-in writer keeps linked styles external");
 
 // The packed package, as an app receives it: the policy set through the app's
 // own import reaches the server subpath (the same module, not a second state),

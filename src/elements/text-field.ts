@@ -6,12 +6,14 @@
  * live one, as on a native input: the attribute moves the value until the
  * user or script changes it. The `label` attribute is the floating
  * label, which the factory renders; there is no slot. The `trailing-icon`
- * attribute is the trailing icon's markup and `trailing-icon-label` its
- * button's accessible name: without the label the icon is decorative.
+ * attribute is the trailing icon's markup, `trailing-icon-label` its
+ * button's accessible name, and `trailing-icon-status` a non-button status
+ * label (such as `"Error"`, exposed as `role="img"`): without either, the
+ * icon is decorative.
  *
  * Changing `label` or `type` recreates the field and keeps the value.
- * Changing `trailing-icon-label` updates the existing icon in place, so the
- * button, the input and focus stay. A field created without a label has no
+ * Changing `trailing-icon-label` or `trailing-icon-status` updates the
+ * existing icon in place, so the button, the input and focus stay. A field created without a label has no
  * label element to update, and `type="multiline"` swaps the input for a
  * textarea.
  *
@@ -29,6 +31,7 @@ import { bindSuggestions } from "../components/text-field/features/suggestions";
 import { applyTextFieldRows } from "../components/text-field/features/rows";
 import createTextField from "../components/text-field";
 import { checkTrailingLabel } from "../components/text-field/api";
+import { resolveInputDir } from "../components/text-field/config";
 import type { TextFieldComponent, TextFieldConfig, TextFieldTrailingPayload } from "../components/text-field/types";
 import { shadowHost } from "../core/dom/shadow-host";
 import { defineElement, type AttributeValue, type DefineOptions, type ElementHost, type ElementInstance, type ElementSpec } from "./define";
@@ -163,16 +166,22 @@ const textFieldSpec = {
       config: "leadingIcon",
       update: (c, v) => void (v ? c.setLeadingIcon(String(v)) : c.removeLeadingIcon()),
     },
+    "leading-icon-directional": { type: "boolean", config: "leadingIconDirectional" },
     /** Markup (HTML). Not sanitized by default: see Markup and sanitizing. */
     "trailing-icon": {
       type: "string",
       config: "trailingIcon",
-      update: (c, v, host) => void (v ? c.setTrailingIcon(String(v), host.getAttribute("trailing-icon-label") ?? "") : c.removeTrailingIcon()),
+      update: (c, v, host) => void (v
+        ? c.setTrailingIcon(String(v), host.getAttribute("trailing-icon-label") ?? "", {
+          status: host.getAttribute("trailing-icon-status") ?? "",
+        })
+        : c.removeTrailingIcon()),
     },
+    "trailing-icon-directional": { type: "boolean", config: "trailingIconDirectional" },
     /**
      * The trailing icon button's accessible name. With it the icon is a button
      * that emits `trailing`; without it, or with an empty value, the icon is
-     * decorative. A change updates the existing icon through the factory setter.
+     * non-interactive. A change updates the existing icon through the factory setter.
      */
     "trailing-icon-label": {
       type: "string",
@@ -180,7 +189,24 @@ const textFieldSpec = {
       update: (c, v, host) => {
         const icon = host.getAttribute("trailing-icon");
         if (!icon) return;
-        c.setTrailingIcon(icon, v === null ? "" : String(v));
+        c.setTrailingIcon(icon, v === null ? "" : String(v), {
+          status: host.getAttribute("trailing-icon-status") ?? "",
+        });
+      },
+    },
+    /**
+     * Accessible status label for a non-button trailing icon (such as `"Error"`).
+     * Exposes the icon span as `role="img"` with `aria-label` instead of `aria-hidden`.
+     */
+    "trailing-icon-status": {
+      type: "string",
+      config: "trailingIconStatus",
+      update: (c, v, host) => {
+        const icon = host.getAttribute("trailing-icon");
+        if (!icon) return;
+        c.setTrailingIcon(icon, host.getAttribute("trailing-icon-label") ?? "", {
+          status: v === null ? "" : String(v),
+        });
       },
     },
     maxlength: { type: "number", config: "maxLength", update: inputAttribute("maxlength") },
@@ -205,6 +231,15 @@ const textFieldSpec = {
     autocomplete: { type: "string", config: "autocomplete", update: inputAttribute("autocomplete") },
     inputmode: { type: "string", config: "inputMode", update: inputAttribute("inputmode") },
     enterkeyhint: { type: "string", config: "enterKeyHint", update: inputAttribute("enterkeyhint") },
+    "input-dir": {
+      type: "string",
+      config: "inputDir",
+      update: (c, v, host) => {
+        const dir = resolveInputDir(host.getAttribute("type"), v === null ? undefined : String(v));
+        if (dir) c.setAttribute("dir", dir);
+        else c.removeAttribute("dir");
+      },
+    },
     "aria-label": { type: "string", config: "ariaLabel", update: inputAttribute("aria-label") },
   },
   config: host => {
