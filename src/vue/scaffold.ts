@@ -1,17 +1,33 @@
-import { camelize, createStaticVNode, defineComponent, h, onMounted, shallowRef } from "vue";
+import { camelize, createStaticVNode, defineComponent, h, onMounted, shallowRef, type DefineSetupFnComponent } from "vue";
 import "material/elements/css/scaffold";
-import { defineScaffold, scaffoldPageRules, scaffoldSpec, type ScaffoldElement } from "../components/scaffold/element";
+import { defineScaffold, scaffoldPageRules, scaffoldSpec, type ScaffoldAdapterSpec, type ScaffoldElement, type ScaffoldLayoutExtra } from "../components/scaffold/element";
+import { serializeLayout, type LayoutDefinition, type PresetLayoutDefinition } from "../components/scaffold/layouts";
 import type { scaffoldRoot } from "../components/scaffold/server";
+import type { ScaffoldPane } from "../components/scaffold/types";
 import { describe, getPrefix, isBrowser, toAttribute } from "../elements/adapter";
-import { createComponent, type Exposed, type MComponent } from "./create";
+import { createComponent, type Exposed, type VueEmits, type VueProps, type VueSlots } from "./create";
 
 type Spec = typeof scaffoldSpec;
+type ScaffoldProps<Name extends string, Layout> = Omit<VueProps<Spec>, "layout"> & { layout?: (string | LayoutDefinition<Name>) & Layout };
+type ScaffoldView<Name extends string, Layout> = DefineSetupFnComponent<
+  ScaffoldProps<Name, Layout>,
+  VueEmits<ScaffoldAdapterSpec<NoInfer<Name>, ScaffoldLayoutExtra<NoInfer<Name>, NoInfer<Layout>>>>,
+  VueSlots<Spec>
+>;
+type ScaffoldViewProps<Name extends string, Layout = unknown> = ScaffoldProps<Name, Layout>
+  & Omit<ConstructorParameters<ScaffoldView<Name, Layout>>[0], "layout">;
+type ScaffoldInstance<Name extends string, Layout = unknown> = InstanceType<ScaffoldView<Name, Layout>>
+  & Exposed<ScaffoldElement<NoInfer<Name>, ScaffoldLayoutExtra<NoInfer<Name>, NoInfer<Layout>>>>;
+type ScaffoldComponent = {
+  new <Name extends string = ScaffoldPane, Layout = unknown>(props: ScaffoldViewProps<Name, Layout>): ScaffoldInstance<Name, Layout>;
+  new (props: ScaffoldViewProps<ScaffoldPane, string | PresetLayoutDefinition<ScaffoldPane>>): ScaffoldInstance<ScaffoldPane, string | PresetLayoutDefinition<ScaffoldPane>>;
+};
 type Writer = {
   root: typeof scaffoldRoot;
   install(framework: "vue", tag: string): void;
 };
 
-const Base = createComponent<Spec, ScaffoldElement>(scaffoldSpec, defineScaffold, "MScaffold");
+const Base = createComponent<Spec, ScaffoldElement>(scaffoldSpec, defineScaffold, "MScaffold", true);
 const described = !isBrowser ? describe(scaffoldSpec) : undefined;
 
 export const MScaffold = defineComponent({
@@ -30,6 +46,7 @@ export const MScaffold = defineComponent({
         throw new Error("Import material/components/scaffold/server to render Scaffold.");
       }
       const props: Record<string, unknown> = { ...attrs, ref: instance };
+      if (props.layout !== undefined) props.layout = serializeLayout(props.layout as Parameters<typeof serializeLayout>[0]);
       if (mounted.value) {
         delete props.defaultPane;
         delete props["default-pane"];
@@ -58,4 +75,4 @@ export const MScaffold = defineComponent({
       });
     };
   },
-}) as unknown as MComponent<Spec, ScaffoldElement>;
+}) as unknown as ScaffoldComponent;

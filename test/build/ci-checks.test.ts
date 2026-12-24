@@ -38,9 +38,18 @@ describe("the browser matrix", () => {
     }
   });
 
-  test("packs the full matrix into 34 shards with every group and engine", () => {
+  test("layout padding refuses an invalid direction before launching a browser", () => {
+    for (const arg of ["--direction", "--direction=", "--direction=vertical"]) {
+      const run = Bun.spawnSync([process.execPath, "run", "scripts/check-carousel-layout-padding.ts", arg],
+        { stdout: "pipe", stderr: "pipe" });
+      expect(run.exitCode, arg).not.toBe(0);
+      expect(run.stderr.toString()).toContain(arg === "--direction" ? "Use --direction=" : "Unknown --direction value");
+    }
+  });
+
+  test("packs the full matrix into 41 shards with every group and engine", () => {
     const shards = browserShards(GROUPS);
-    expect(shards).toHaveLength(34);
+    expect(shards).toHaveLength(41);
     expect(shards.find(shard => shard.group === "layout-count")).toEqual({
       group: "layout-count",
       browsers: "chromium",
@@ -69,8 +78,8 @@ describe("the browser matrix", () => {
   test("keeps long groups isolated in their own shards and preserves their engine sets", () => {
     const shards = browserShards(GROUPS);
     for (const name of [
-      "carousel-behaviour-a", "carousel-behaviour-b", "carousel-behaviour-keys",
-      "carousel-layout-padding-chromium", "carousel-layout-padding-webkit",
+      "carousel-behaviour-a", "carousel-behaviour-b", "carousel-behaviour-keys-firefox", "carousel-behaviour-keys-webkit",
+      "carousel-layout-padding-chromium", "carousel-layout-padding-webkit-ltr", "carousel-layout-padding-webkit-rtl",
       "carousel-fluid", "carousel-fluid-firefox", "carousel-fluid-webkit",
       "timepicker-scroll", "timepicker-element-motion",
       "scaffold-a", "ssr-b", "heap-budgets", "heap-budgets-retention",
@@ -82,9 +91,11 @@ describe("the browser matrix", () => {
       browsers: "chromium",
       groups: [{ group: "heap-budgets-retention", browsers: "chromium", checks: ["heap-budgets-retention:check"] }],
     });
-    expect(shards.find(shard => shard.group === "carousel-behaviour-keys")?.browsers).toBe("firefox webkit");
+    expect(shards.find(shard => shard.group === "carousel-behaviour-keys-firefox")?.browsers).toBe("firefox");
+    expect(shards.find(shard => shard.group === "carousel-behaviour-keys-webkit")?.browsers).toBe("webkit");
     expect(shards.find(shard => shard.group === "carousel-layout-padding-chromium")?.browsers).toBe("chromium");
-    expect(shards.find(shard => shard.group === "carousel-layout-padding-webkit")?.browsers).toBe("webkit");
+    expect(shards.find(shard => shard.group === "carousel-layout-padding-webkit-ltr")?.browsers).toBe("webkit");
+    expect(shards.find(shard => shard.group === "carousel-layout-padding-webkit-rtl")?.browsers).toBe("webkit");
     expect(shards.find(shard => shard.group === "carousel-fluid")?.browsers).toBe("chromium");
     expect(shards.find(shard => shard.group === "carousel-fluid-firefox")?.browsers).toBe("firefox");
     expect(shards.find(shard => shard.group === "carousel-fluid-webkit")?.browsers).toBe("webkit");
@@ -92,33 +103,35 @@ describe("the browser matrix", () => {
     expect(shards.find(shard => shard.group === "host-03")?.browsers).toBe("chromium webkit");
   });
 
-  test("splits scaffold into two groups under the per-group deadline with the same engines", () => {
-    const scaffoldA = GROUPS.find(group => group.group === "scaffold-a");
-    const scaffoldB = GROUPS.find(group => group.group === "scaffold-b");
-    expect(scaffoldA?.browsers).toBe("chromium firefox webkit");
-    expect(scaffoldB?.browsers).toBe("chromium firefox webkit");
-    expect([...(scaffoldA?.checks ?? []), ...(scaffoldB?.checks ?? [])]).toEqual([
-      "scaffold:check",
-      "scaffold-package:check",
-      "scaffold-server:check",
-      "scaffold-server-package:check",
-      "scaffold-adapters:check",
-      "scaffold-split-pane:check",
-      "scaffold-pane-bars:check",
-      "scaffold-rail-regions:check",
-      "scaffold-drag-handle:check",
-      "scaffold-rulers:check",
-      "scaffold-third-pane:check",
-      "scaffold-reflow:check",
-      "scaffold-nav-swap:check",
-      "scaffold-webkit-zoom:check",
-    ]);
+  test("the long carousel checks keep both original engines and directions in CI", () => {
+    for (const engine of ["firefox", "webkit"]) {
+      expect(scripts[`carousel-behaviour-keys-${engine}:check`])
+        .toBe(`ENGINES=${engine} ROWS=keys bun run test/pages/components/carousel/engine-option/behaviour.ts`);
+    }
+    for (const direction of ["ltr", "rtl"]) {
+      expect(scripts[`carousel-layout-padding-webkit-${direction}:check`])
+        .toBe(`bun run scripts/check-carousel-layout-padding.ts --engine=webkit --direction=${direction}`);
+    }
+  });
+
+  test("gives each scaffold workload its own deadline with the original engines", () => {
     const scaffoldAShard = browserShards(GROUPS).find(shard => shard.group === "scaffold-a");
-    expect(scaffoldAShard?.groups.map(group => group.group)).toEqual(["scaffold-a"]);
-    expect(scaffoldAShard?.browsers).toBe("chromium firefox webkit");
+    expect(scaffoldAShard?.groups).toEqual([{
+      group: "scaffold-a", browsers: "chromium firefox webkit",
+      checks: ["scaffold:check", "scaffold-package:check", "scaffold-server:check", "scaffold-server-package:check", "scaffold-breakpoints:check"],
+    }]);
     const container02 = browserShards(GROUPS).find(shard => shard.group === "container-02");
-    expect(container02?.groups.map(group => group.group)).toEqual(["scaffold-b"]);
     expect(container02?.browsers).toBe("chromium firefox webkit");
+    expect(container02?.groups).toEqual([
+      {
+        group: "scaffold-pane-interactions", browsers: "chromium firefox webkit",
+        checks: ["scaffold-adapters:check", "scaffold-pane-bars:check", "scaffold-drag-handle:check", "scaffold-third-pane:check"],
+      },
+      {
+        group: "scaffold-b", browsers: "chromium firefox webkit",
+        checks: ["scaffold-split-pane:check", "scaffold-rail-regions:check", "scaffold-rulers:check", "scaffold-reflow:check", "scaffold-nav-swap:check", "scaffold-nested:check", "scaffold-webkit-zoom:check", "scaffold-containers:check", "scaffold-custom-layout:check"],
+      },
+    ]);
   });
 
   test("packages only the selected check and retains its arguments and engines", () => {
@@ -196,7 +209,7 @@ describe("the fast tier", () => {
   test("a change to one component runs its checks, the smoke set, and the checks that explicitly exercise it", () => {
     const result = pick(["src/components/carousel/engine/windowed.ts", ".changes/carousel.md", "scripts/fixtures/sass-config-baseline.json", "test/components/carousel/carousel.test.ts"]);
     expect(result.full).toBe(false);
-    expect(result.checks).toEqual(expect.arrayContaining(["carousel-behaviour-a:check", "carousel-behaviour-b:check", "carousel-behaviour-keys:check", "carousel-compare:check", "carousel-engine:check", "carousel-fluid-sweep-firefox:check", "carousel-fluid-sweep-webkit:check", "carousel-fluid-sweep:check", "carousel-iframe-drag:check", "carousel-layout-padding-chromium:check", "carousel-layout-padding-webkit:check",
+    expect(result.checks).toEqual(expect.arrayContaining(["carousel-behaviour-a:check", "carousel-behaviour-b:check", "carousel-behaviour-keys-firefox:check", "carousel-behaviour-keys-webkit:check", "carousel-compare:check", "carousel-engine:check", "carousel-fluid-sweep-firefox:check", "carousel-fluid-sweep-webkit:check", "carousel-fluid-sweep:check", "carousel-iframe-drag:check", "carousel-layout-padding-chromium:check", "carousel-layout-padding-webkit-ltr:check", "carousel-layout-padding-webkit-rtl:check",
       "carousel-loop-inset:check", "carousel-reference:check", "carousel-uncontained-widths:check", "carousel:check", "consumer:check", "core:check", "heap-budgets:check", "zoom-shadow:check"]));
     // The checks that explicitly name carousel in their scripts or fixtures run
     // too: the ones that were red after #1565 because nothing picked them.
@@ -207,13 +220,13 @@ describe("the fast tier", () => {
     for (const excluded of ["rtl:check", "matrix:check", "card-state-layers:check", "card-actions-gap:check", "menu-opening-focus:check", "menu-dense-padding:check", "tokens:catalogue-browser:check"]) {
       expect(result.checks).not.toContain(excluded);
     }
-    expect(result.matrix.map((group) => group.group)).toEqual(expect.arrayContaining(["carousel-behaviour-a", "carousel-behaviour-b", "carousel-behaviour-keys", "carousel-compare", "carousel-engine",
-      "carousel-fluid", "carousel-fluid-firefox", "carousel-fluid-webkit", "carousel-layout-padding-chromium", "carousel-layout-padding-webkit", "carousel-loop-inset", "carousel-reference", "carousel-uncontained-widths", "components-a", "components-b", "elements-a", "elements-b", "heap-budgets", "layout-count", "ssr-a", "ssr-b", "ssr-upgrade", "zoom-shadow"]));
+    expect(result.matrix.map((group) => group.group)).toEqual(expect.arrayContaining(["carousel-behaviour-a", "carousel-behaviour-b", "carousel-behaviour-keys-firefox", "carousel-behaviour-keys-webkit", "carousel-compare", "carousel-engine",
+      "carousel-fluid", "carousel-fluid-firefox", "carousel-fluid-webkit", "carousel-layout-padding-chromium", "carousel-layout-padding-webkit-ltr", "carousel-layout-padding-webkit-rtl", "carousel-loop-inset", "carousel-reference", "carousel-uncontained-widths", "components-a", "components-b", "elements-a", "elements-b", "heap-budgets", "layout-count", "ssr-a", "ssr-b", "ssr-upgrade", "zoom-shadow"]));
     // A group keeps only its selected checks, in their order.
     expect(result.matrix.find((group) => group.group === "components-a")?.checks).toEqual(["core:check"]);
     expect(result.matrix.find((group) => group.group === "components-a-interactions")?.checks).toEqual(["carousel:check"]);
-    expect(result.matrix.find((group) => group.group === "carousel-behaviour-keys")).toMatchObject({
-      browsers: "firefox webkit", checks: ["carousel-behaviour-keys:check"],
+    expect(result.matrix.find((group) => group.group === "carousel-behaviour-keys-firefox")).toMatchObject({
+      browsers: "firefox", checks: ["carousel-behaviour-keys-firefox:check"],
     });
   });
 

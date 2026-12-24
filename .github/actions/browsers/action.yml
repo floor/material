@@ -3,8 +3,8 @@
 # `playwright install --with-deps` runs apt-get on every job, even when the
 # browsers themselves are cached, and a slow Ubuntu mirror then decides how long
 # CI takes: 26 minutes for one step on 2026-10-01, at 59 kB/s. So the packages
-# apt downloads are cached as well, and installed from the files with dpkg, which
-# has no mirror to reach for. The package set is the one `--with-deps` chose;
+# apt downloads are cached as well. On a hit, apt orders the local archives
+# with repository sources disabled. The package set is the one `--with-deps` chose;
 # nothing is left out, and `install-deps --dry-run` checks that on every cached
 # install.
 #
