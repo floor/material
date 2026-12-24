@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -2880,6 +2881,7 @@ describe("history-only sync exemption (item 7)", () => {
       headTree: syncFixture.headTree,
       firstParentTree: syncFixture.firstParentTree,
       secondParentTree: syncFixture.secondParentTree,
+      secondParentDistinctHistory: 1,
       treeEqualsFirstParent: true,
     },
     releaseProof: {
@@ -2900,6 +2902,29 @@ describe("history-only sync exemption (item 7)", () => {
     expect(result.reviewerLabs).toEqual(["google", "xai"]);
     expect(result.declaration).toEqual({ secondParent: syncFixture.secondParent, releaseBranch: syncFixture.releaseBranch });
     expect(attributeHistoryOnlySync(syncInput({ integrationApprovals: ["google"] })).ok).toBe(false);
+  });
+
+  test("a second parent with zero distinct history outside the first parent fails closed", () => {
+    const zero = attributeHistoryOnlySync(syncInput({
+      replay: { ...syncInput().replay, secondParentDistinctHistory: 0 },
+    }));
+    expect(zero.ok).toBe(false);
+    expect(zero.historyOnly).toBe(false);
+    expect(zero.gaps.join("\n")).toMatch(/contributes 0 distinct commit|positive distinct history/);
+
+    const noCount = clone(syncInput().replay);
+    delete noCount.secondParentDistinctHistory;
+    const missing = attributeHistoryOnlySync(syncInput({ replay: noCount }));
+    expect(missing.ok).toBe(false);
+    expect(missing.historyOnly).toBe(false);
+    expect(missing.gaps.join("\n")).toMatch(/distinct history.*could not be read|failing closed/i);
+
+    const invalid = attributeHistoryOnlySync(syncInput({
+      replay: { ...syncInput().replay, secondParentDistinctHistory: Number.NaN },
+    }));
+    expect(invalid.ok).toBe(false);
+    expect(invalid.historyOnly).toBe(false);
+    expect(invalid.gaps.join("\n")).toMatch(/distinct history.*could not be read|failing closed/i);
   });
 
   test("an unrelated second parent fails: the actual parent must equal the declared full SHA and be an ancestor of the named release branch", () => {
@@ -2981,6 +3006,7 @@ describe("history-only sync exemption (item 7)", () => {
         headTree: sync2175.headTree,
         firstParentTree: sync2175.firstParentTree,
         secondParentTree: sync2175.secondParentTree,
+        secondParentDistinctHistory: 1,
         treeEqualsFirstParent: sync2175.headTree === sync2175.firstParentTree,
       },
       releaseProof: {
@@ -3032,6 +3058,7 @@ describe("history-only sync exemption (item 7)", () => {
       expect(ours.parents).toEqual([base, side]);
       expect(ours.treeEqualsFirstParent).toBe(true);
       expect(ours.headTree).toBe(ours.firstParentTree);
+      expect(ours.secondParentDistinctHistory).toBe(1);
 
       gitIn(["checkout", "-q", "-b", "regular", base]);
       gitIn(["merge", "-q", "--no-ff", "side", "-m", "chore: regular merge\n\nAgent: DeepSeek V4.1 Flash · implementer"]);
@@ -3039,6 +3066,75 @@ describe("history-only sync exemption (item 7)", () => {
       const regular = await replayHistorySyncInGitRepo({ source: dir, head: regularHead, fetchRefs: ["refs/heads/regular", "refs/heads/side"] });
       expect(regular.ok, regular.reason).toBe(true);
       expect(regular.treeEqualsFirstParent).toBe(false);
+      expect(regular.secondParentDistinctHistory).toBe(1);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test("the isolated replay counts distinct history from the second parent outside the first parent (zero for a common ancestor)", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "history-sync-distinct-test-"));
+    try {
+      const env = {
+        ...process.env,
+        GIT_AUTHOR_NAME: "Fixture",
+        GIT_AUTHOR_EMAIL: "fixture@example.com",
+        GIT_COMMITTER_NAME: "Fixture",
+        GIT_COMMITTER_EMAIL: "fixture@example.com",
+        GIT_CONFIG_NOSYSTEM: "1",
+        GIT_CONFIG_GLOBAL: "/dev/null",
+      };
+      const gitIn = (args: string[], input?: string) =>
+        execFileSync("git", ["-C", dir, ...args], { env, input, encoding: "utf8" }).trim();
+      gitIn(["init", "--bare", "--template=", "-q"]);
+      const tree = (text: string) => {
+        const blob = gitIn(["hash-object", "-w", "--stdin"], text);
+        return gitIn(["mktree"], `100644 blob ${blob}\tfixture.txt\n`);
+      };
+      const commit = (name: string, treeSha: string, ...parents: string[]) =>
+        gitIn(["commit-tree", treeSha, ...parents.flatMap(parent => ["-p", parent]), "-m", `${name}\n\nAgent: Gemini Neon 4 · reviewer`]);
+      const common = commit("common", tree("original"));
+      const baseTree = tree("next");
+      const releaseTree = tree("release");
+      const base = commit("base", baseTree, common);
+      const release = commit("released", releaseTree, common);
+      const releaseTip = commit("release advanced", releaseTree, release);
+      const good = commit("history only", baseTree, base, release);
+      const already = commit("redundant", baseTree, base, common);
+
+      const goodReplay = await replayHistorySyncInGitRepo({ source: dir, head: good });
+      expect(goodReplay.ok, goodReplay.reason).toBe(true);
+      expect(goodReplay.parents).toEqual([base, release]);
+      expect(goodReplay.secondParentDistinctHistory).toBe(1);
+
+      const alreadyReplay = await replayHistorySyncInGitRepo({ source: dir, head: already });
+      expect(alreadyReplay.ok, alreadyReplay.reason).toBe(true);
+      expect(alreadyReplay.parents).toEqual([base, common]);
+      expect(alreadyReplay.secondParentDistinctHistory).toBe(0);
+
+      const releaseProof = {
+        declaredBranch: "release/3.22.1",
+        branchTip: releaseTip,
+        sameRepo: true,
+        secondParentIsAncestor: true,
+      };
+      const decide = (head: string, replay: typeof goodReplay, secondParent: string) => attributeHistoryOnlySync({
+        base,
+        head,
+        pullBaseRef: "next",
+        sameRepo: true,
+        body: `- History sync: second parent \`${secondParent}\` on \`release/3.22.1\`.`,
+        replay,
+        releaseProof,
+        integrationApprovals: ["google", "xai"],
+      });
+      const goodDecision = decide(good, goodReplay, release);
+      expect(goodDecision.ok, goodDecision.gaps.join("\n")).toBe(true);
+      expect(goodDecision.historyOnly).toBe(true);
+      const alreadyDecision = decide(already, alreadyReplay, common);
+      expect(alreadyDecision.ok).toBe(false);
+      expect(alreadyDecision.historyOnly).toBe(false);
+      expect(alreadyDecision.gaps.join("\n")).toMatch(/contributes 0 distinct commit|positive distinct history/);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
@@ -3104,7 +3200,7 @@ describe("history-only sync exemption (item 7)", () => {
         replay: {
           ok: true, head, parents: [base, syncFixture.secondParent],
           headTree: syncFixture.headTree, firstParentTree: syncFixture.firstParentTree,
-          secondParentTree: syncFixture.secondParentTree, treeEqualsFirstParent: true,
+          secondParentTree: syncFixture.secondParentTree, secondParentDistinctHistory: 1, treeEqualsFirstParent: true,
         },
         releaseProof: {
           declaredBranch: syncFixture.releaseBranch, branchTip: syncFixture.branchTip,
@@ -3173,6 +3269,37 @@ describe("history-only sync exemption (item 7)", () => {
     expect(nullRepo.historySync?.historyOnly).toBe(false);
     expect(nullRepo.gaps.join("\n")).toMatch(/head must be in the same repository/);
 
+    // A second parent that contributes zero distinct history (a common ancestor of next
+    // and release) must not pass verifyEvidence, must not clear content authors, and must fail.
+    const redundant = await verifyEvidence(historyInput({
+      historySync: {
+        ...historyInput().historySync!,
+        replay: { ...historyInput().historySync!.replay, secondParentDistinctHistory: 0 },
+      },
+      commits: [
+        {
+          sha: "a".repeat(40),
+          parents: [{ sha: base }],
+          commit: { message: "fix: side history\n\nAgent: Gemini Neon 4 · reviewer" },
+        },
+        historyInput().commits[0]!,
+      ],
+    }));
+    expect(redundant.ok).toBe(false);
+    expect(redundant.pending).toBe(false);
+    expect(redundant.historySync?.historyOnly).toBe(false);
+    expect(redundant.authorLabs).toEqual(["google"]);
+    expect(redundant.refused.join("\n")).toMatch(/history-only sync: .*(contributes 0 distinct commit|positive distinct history)/);
+
+    const noCountReplay = clone(historyInput().historySync!.replay);
+    delete noCountReplay.secondParentDistinctHistory;
+    const unreadableCount = await verifyEvidence(historyInput({
+      historySync: { ...historyInput().historySync!, replay: noCountReplay },
+    }));
+    expect(unreadableCount.ok).toBe(false);
+    expect(unreadableCount.historySync?.historyOnly).toBe(false);
+    expect(unreadableCount.refused.join("\n")).toMatch(/history-only sync: .*distinct history.*could not be read|failing closed/i);
+
     // In sync mode the gate base must equal the live first parent, not an older ancestor.
     const older = "9".repeat(40);
     const olderGate = {
@@ -3211,6 +3338,56 @@ describe("history-only sync exemption (item 7)", () => {
       ? response({ status: "diverged", ahead_by: 0, behind_by: 1 })
       : validRequest(path);
     const lost = await recheckHistorySyncAtPublish({ baseRef: "next", baseTip, declaration, request: lostAncestryRequest, readJson });
+    expect(lost.ok).toBe(false);
+    expect(lost.ok === false && lost.reason).toMatch(/no longer an ancestor/);
+  });
+
+  test("the publish recheck requires positive distinct history from the declared second parent outside next and fails closed when it is inconclusive", async () => {
+    const { base: baseTip, secondParent, releaseBranch, branchTip } = syncFixture;
+    const declaration = { secondParent, releaseBranch };
+    const response = (body: unknown) => new Response(JSON.stringify(body), { status: 200 });
+    const readJson = async <T>(res: Response, _label: string): Promise<T> => await res.json() as T;
+    const requestFor = (distinct: unknown, releaseCompare: unknown = { status: "ahead", ahead_by: 2, behind_by: 0 }) =>
+      async (path: string) => {
+        if (path.startsWith("branches/")) return response({ commit: { sha: baseTip } });
+        if (path.startsWith("git/ref/heads/")) return response({ ref: `refs/heads/${releaseBranch}`, object: { sha: branchTip } });
+        if (path === `compare/${secondParent}...${branchTip}`) return response(releaseCompare);
+        if (path === `compare/${baseTip}...${secondParent}`) return response(distinct);
+        return new Response("{}", { status: 404 });
+      };
+
+    expect(await recheckHistorySyncAtPublish({
+      baseRef: "next", baseTip, declaration,
+      request: requestFor({ status: "diverged", ahead_by: 1, behind_by: 2 }), readJson,
+    })).toEqual({ ok: true });
+
+    const zero = await recheckHistorySyncAtPublish({
+      baseRef: "next", baseTip, declaration,
+      request: requestFor({ status: "behind", ahead_by: 0, behind_by: 2 }), readJson,
+    });
+    expect(zero.ok).toBe(false);
+    expect(zero.ok === false && zero.reason).toMatch(/distinct history|contributes no distinct/i);
+
+    for (const inconclusive of [
+      { status: "diverged" },
+      { status: "diverged", ahead_by: "1" },
+      { status: "diverged", ahead_by: -1 },
+      { status: "unknown", ahead_by: 1 },
+      { ahead_by: 1 },
+      {},
+    ]) {
+      const result = await recheckHistorySyncAtPublish({
+        baseRef: "next", baseTip, declaration, request: requestFor(inconclusive), readJson,
+      });
+      expect(result.ok).toBe(false);
+      expect(result.ok === false && result.reason).toMatch(/distinct history|could not|inconclusive/i);
+    }
+
+    // #2175's ancestor-of-release rule still applies even when the second parent has distinct history.
+    const lostAncestryRequest = requestFor({ status: "diverged", ahead_by: 1, behind_by: 2 }, { status: "diverged", ahead_by: 0, behind_by: 1 });
+    const lost = await recheckHistorySyncAtPublish({
+      baseRef: "next", baseTip, declaration, request: lostAncestryRequest, readJson,
+    });
     expect(lost.ok).toBe(false);
     expect(lost.ok === false && lost.reason).toMatch(/no longer an ancestor/);
   });

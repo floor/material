@@ -3,9 +3,10 @@
 // The exemption counts no content authors only for ONE standalone two-parent
 // merge into next whose first parent is the live next tip, whose tree equals
 // its first parent's tree exactly, and whose actual second parent is the full
-// SHA declared in the PR body and independently proven to be an ancestor of
-// the named same-repo release/X.Y.Z branch. Everything else keeps the ordinary
-// strict author and review rules.
+// SHA declared in the PR body, independently proven to be an ancestor of the
+// named same-repo release/X.Y.Z branch and to contribute a positive count of
+// distinct history outside the first parent in the isolated replay graph.
+// Everything else keeps the ordinary strict author and review rules.
 
 export interface HistorySyncReplay {
   ok: boolean;
@@ -15,6 +16,8 @@ export interface HistorySyncReplay {
   headTree: string;
   firstParentTree?: string;
   secondParentTree?: string;
+  /** Commits reachable from the second parent but not the first parent in the isolated graph. */
+  secondParentDistinctHistory?: number;
   treeEqualsFirstParent: boolean;
   truncated?: boolean;
 }
@@ -110,6 +113,12 @@ export const attributeHistoryOnlySync = (input: HistoryOnlySyncInput): HistoryOn
       if (!replay.treeEqualsFirstParent || !replay.firstParentTree || replay.headTree !== replay.firstParentTree) {
         gaps.push(`head tree ${short(replay.headTree)} does not equal first-parent tree ${short(replay.firstParentTree)}; the merge changes content`);
       }
+      const distinctHistory = replay.secondParentDistinctHistory;
+      if (typeof distinctHistory !== "number" || !Number.isSafeInteger(distinctHistory) || distinctHistory < 0) {
+        gaps.push(`distinct history from second parent ${short(replay.parents[1])} outside first parent ${short(replay.parents[0])} could not be read; failing closed`);
+      } else if (distinctHistory === 0) {
+        gaps.push(`second parent ${short(replay.parents[1])} contributes 0 distinct commits outside first parent ${short(replay.parents[0])}; positive distinct history is required`);
+      }
       if (declaration) {
         if (!FULL_SHA.test(replay.parents[1] ?? "")) {
           gaps.push("the replayed second parent is not a full SHA");
@@ -146,6 +155,9 @@ export const attributeHistoryOnlySync = (input: HistoryOnlySyncInput): HistoryOn
     && replay.treeEqualsFirstParent
     && replay.headTree === replay.firstParentTree
     && replay.parents[1] === declaration.secondParent
+    && typeof replay.secondParentDistinctHistory === "number"
+    && Number.isSafeInteger(replay.secondParentDistinctHistory)
+    && replay.secondParentDistinctHistory > 0
     && input.releaseProof?.secondParentIsAncestor === true;
   return {
     ok: gaps.length === 0 && historyOnly,
