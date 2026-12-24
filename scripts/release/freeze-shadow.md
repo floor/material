@@ -18,7 +18,8 @@ commit IDs. Supply the source PR numbers, stable tag and commit, release
 version, intended registry channel, title, and exact body. The seal records
 the body digest and its Size line. The `generated` section holds the Git
 tree before receiving-tree generation, the sealed output tree, and the
-allowed generated paths.
+allowed generated paths. The seal uses the receiving-tree resolver's path
+classifier and accepts its matrix index and reference receipts.
 
 After the PR opens, give the inspector the live repository ID, PR number,
 base, head, branch names, title and body. Include the current run's ID,
