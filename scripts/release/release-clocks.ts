@@ -5,6 +5,8 @@ export interface ReleaseKey {
   readonly kind: "patch" | "minor";
 }
 
+export type CiRole = "source" | "train" | "release";
+
 interface EventContext {
   readonly id: string;
   readonly pr: number;
@@ -20,7 +22,7 @@ export type ReleaseEvent = EventContext & (
   | { readonly kind: "source-merged" | "train-merged" | "release-merged" | "stable-patch-merged";
       readonly branch: "next" | "main"; readonly integrationSha: string }
   | { readonly kind: "ci-completed"; readonly head: string; readonly runId: number; readonly attempt: number;
-      readonly startedAt: string; readonly result: "success" | "failure" | "cancelled" | "skipped" }
+      readonly startedAt: string; readonly role?: CiRole; readonly result: "success" | "failure" | "cancelled" | "skipped" }
   | { readonly kind: "registry-published"; readonly version: string; readonly channel: "latest" | "next" }
   | { readonly kind: "registry-observed"; readonly version: string; readonly channel: "latest" | "next";
       /** The producer checked that the version, integrity and requested tag all agree. */
@@ -33,7 +35,7 @@ export type ReleaseEvent = EventContext & (
       readonly result?: string; readonly reason?: string; readonly attempt?: number; readonly durationMs?: number }
 );
 
-interface Clock {
+export interface Clock {
   readonly startAt: string | null;
   readonly endAt: string | null;
   readonly elapsedMs: number | null;
@@ -54,19 +56,27 @@ function clock(start: ReleaseEvent | undefined, finish: ReleaseEvent | undefined
   return { startAt: start.at, endAt: finish?.at ?? null, elapsedMs: time, budgetMs, state };
 }
 
+function causalPhase(event: ReleaseEvent): number {
+  if (event.kind === "milestone" && event.name === "head-changed") return 0;
+  if (event.kind === "review-ready") return 1;
+  if (event.kind === "review-started") return 3;
+  return 2;
+}
+
 export function releaseClocks(release: ReleaseKey, events: readonly ReleaseEvent[], asOf: string) {
-  const relevant = events.filter(event => Date.parse(event.at) <= Date.parse(asOf));
+  const relevant = events.filter(event => Date.parse(event.at) <= Date.parse(asOf))
+    .sort((left, right) => Date.parse(left.at) - Date.parse(right.at) || causalPhase(left) - causalPhase(right));
   const isPatch = release.kind === "patch";
   const opening = relevant.find(event => event.kind === "pull-opened");
   const ready = relevant.find(event => event.pr === release.sourcePr && (isPatch
     ? event.kind === "source-merged" && event.branch === "next"
     : event.kind === "train-ready"));
-  const nextMerge = relevant.find(event => event.pr === release.sourcePr &&
+  const nextMerge = isPatch ? ready : relevant.find(event => event.pr === release.sourcePr &&
     event.kind === "train-merged" && event.branch === "next");
-  const mainMerge = relevant.find(event => event.kind === "release-merged" && event.branch === "main");
+  const readyForNext = isPatch ? relevant.find(event => event.kind === "review-ready" && event.pr === release.sourcePr) : ready;
   const publication = relevant.find(event => event.kind === "registry-published");
-  const firstReleaseGreen = relevant.find(event => event.kind === "ci-completed" && event.result === "success" &&
-    event.pr === (mainMerge?.pr ?? publication?.pr));
+  const firstReleaseGreen = relevant.find(event => event.kind === "ci-completed" &&
+    event.role === "release" && event.result === "success");
   const observed = relevant.filter(event => event.kind === "registry-observed");
   const verified = observed.filter(event => event.verified);
   const finish = ready && verified.find(event => elapsed(ready, event) !== null &&
@@ -106,28 +116,43 @@ export function releaseClocks(release: ReleaseKey, events: readonly ReleaseEvent
   }
 
   type Ready = Extract<ReleaseEvent, { kind: "review-ready" }>;
-  const reviews = new Map<string, { first: Ready; target: Ready; labs: Set<string>; second?: ReleaseEvent }>();
+  const liveHeads = new Map<number, string>();
+  const reviews = new Map<string, {
+    first: Ready; target: Ready; labs: Set<string>; second?: ReleaseEvent; waitingForReady?: boolean;
+  }>();
   for (const event of relevant) {
+    if (event.kind === "milestone" && event.name === "head-changed") {
+      if (event.head) liveHeads.set(event.pr, event.head);
+      for (const current of reviews.values()) {
+        if (current.target.pr !== event.pr || current.target.head === event.head) continue;
+        current.waitingForReady = true;
+        current.second = undefined;
+        current.labs.clear();
+      }
+    }
     if (event.kind === "review-ready") {
+      const expected = liveHeads.get(event.pr);
+      if (expected && expected !== event.head) continue;
       const current = reviews.get(event.review);
-      if (!current || event.pr !== current.target.pr || event.head !== current.target.head) {
+      if (!current || current.waitingForReady || event.pr !== current.target.pr || event.head !== current.target.head) {
         reviews.set(event.review, { first: current?.first ?? event, target: event, labs: new Set() });
       }
     }
     if (event.kind !== "review-started" || !event.eligible) continue;
     const current = reviews.get(event.review);
-    if (!current || current.second || event.pr !== current.target.pr || event.head !== current.target.head) continue;
+    if (!current || current.waitingForReady || current.second ||
+        event.pr !== current.target.pr || event.head !== current.target.head) continue;
     current.labs.add(event.lab);
     if (current.labs.size === 2) current.second = event;
   }
   const review = [...reviews].map(([id, { first, target, second }]) =>
-    ({ id, pr: target.pr, head: target.head, ...clock(first, second, asOf, minutes(5), false) }));
+    ({ id, pr: target.pr, head: liveHeads.get(target.pr) ?? target.head, ...clock(first, second, asOf, minutes(5), false) }));
 
   return {
     release: clock(ready, finish, asOf, minutes(isPatch ? 60 : 180), isPatch),
     successors,
     review,
-    readyToNextMs: elapsed(ready, nextMerge),
+    readyToNextMs: elapsed(readyForNext, nextMerge),
     firstGreenToPublicationMs: elapsed(firstReleaseGreen, publication),
     patchGreenToPublication: isPatch ? clock(firstReleaseGreen,
       elapsed(firstReleaseGreen, publication) === null ? undefined : publication, asOf, minutes(60), true) : null,

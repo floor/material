@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 import assert from "node:assert/strict";
 import { Database } from "bun:sqlite";
-import { releaseClocks, type ReleaseEvent, type ReleaseKey } from "./release-clocks";
+import { releaseClocks, type CiRole, type ReleaseEvent, type ReleaseKey } from "./release-clocks";
 
 export interface LedgerBatch {
   readonly release: ReleaseKey;
@@ -80,7 +80,8 @@ function eventOf(value: unknown): ReleaseEvent {
       assert(Date.parse(startedAt) <= Date.parse(context.at), "CI completion precedes its start");
       return { ...context, kind, head: sha(event.head, "head"), startedAt,
         runId: integer(event.runId, "CI run ID"), attempt: integer(event.attempt, "CI attempt"),
-        result: oneOf(event.result, ["success", "failure", "cancelled", "skipped"], "CI result") };
+        result: oneOf(event.result, ["success", "failure", "cancelled", "skipped"], "CI result"),
+        role: event.role === undefined ? undefined : oneOf(event.role, ["source", "train", "release"], "CI role") };
     }
     case "registry-published":
     case "registry-observed": {
@@ -143,6 +144,14 @@ export function openReleaseLedger(path: string) {
       FOREIGN KEY (repository_id, source_pr) REFERENCES release
     ) STRICT;
     CREATE INDEX IF NOT EXISTS event_time ON event (repository_id, source_pr, at_ms, id);
+    CREATE TABLE IF NOT EXISTS ci_role (
+      repository_id INTEGER NOT NULL,
+      source_pr INTEGER NOT NULL,
+      id TEXT NOT NULL,
+      role TEXT NOT NULL,
+      PRIMARY KEY (repository_id, source_pr, id),
+      FOREIGN KEY (repository_id, source_pr, id) REFERENCES event
+    ) STRICT;
     CREATE TABLE IF NOT EXISTS delivery (
       repository_id INTEGER NOT NULL,
       source_pr INTEGER NOT NULL,
@@ -159,6 +168,9 @@ export function openReleaseLedger(path: string) {
   const addEvent = database.query("INSERT INTO event VALUES (?, ?, ?, ?, ?) ON CONFLICT DO NOTHING");
   const selectEvent = database.query<{ fact: string }, [number, number, string]>(
     "SELECT fact FROM event WHERE repository_id = ? AND source_pr = ? AND id = ?");
+  const addCiRole = database.query("INSERT INTO ci_role VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING");
+  const selectCiRole = database.query<{ role: CiRole }, [number, number, string]>(
+    "SELECT role FROM ci_role WHERE repository_id = ? AND source_pr = ? AND id = ?");
   const addDelivery = database.query("INSERT INTO delivery VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING");
   const selectDelivery = database.query<{ facts: string }, [number, number, string]>(
     "SELECT facts FROM delivery WHERE repository_id = ? AND source_pr = ? AND id = ?");
@@ -167,7 +179,9 @@ export function openReleaseLedger(path: string) {
     const { repositoryId, sourcePr, kind } = release;
     addRelease.run(repositoryId, sourcePr, kind);
     assert(selectRelease.get(repositoryId, sourcePr)?.kind === kind, "Release kind changed");
-    const facts = events.map(event => JSON.stringify(event));
+    // A reconciler can classify an already recorded attempt. Preserve the
+    // immutable event and delivery payloads when that role becomes known.
+    const facts = events.map(event => JSON.stringify(event.kind === "ci-completed" ? { ...event, role: undefined } : event));
     if (deliveryId !== undefined) {
       // A repeated delivery may serialize its events in a different order.
       const payload = JSON.stringify([...new Set(facts)].sort());
@@ -180,14 +194,20 @@ export function openReleaseLedger(path: string) {
       addEvent.run(repositoryId, sourcePr, event.id, Date.parse(event.at), fact);
       assert(selectEvent.get(repositoryId, sourcePr, event.id)?.fact === fact,
         `Conflicting release event ${event.id}`);
+      if (event.kind === "ci-completed" && event.role !== undefined) {
+        addCiRole.run(repositoryId, sourcePr, event.id, event.role);
+        assert(selectCiRole.get(repositoryId, sourcePr, event.id)?.role === event.role,
+          `Conflicting CI role for ${event.id}`);
+      }
     }
   });
 
-  const selectTimelines = database.query<ReleaseKey & { fact: string }, [number]>(`
-    SELECT repository_id AS repositoryId, source_pr AS sourcePr, kind, fact
+  const selectTimelines = database.query<ReleaseKey & { fact: string; role: CiRole | null }, [number]>(`
+    SELECT repository_id AS repositoryId, source_pr AS sourcePr, kind, fact, role
     FROM release JOIN event USING (repository_id, source_pr)
+    LEFT JOIN ci_role USING (repository_id, source_pr, id)
     WHERE at_ms <= ?
-    ORDER BY repository_id, source_pr, at_ms, id
+    ORDER BY repository_id, source_pr, at_ms, event.id
   `);
 
   return {
@@ -203,7 +223,8 @@ export function openReleaseLedger(path: string) {
           timeline = { release: { repositoryId: row.repositoryId, sourcePr: row.sourcePr, kind: row.kind }, events: [] };
           timelines.push(timeline);
         }
-        timeline.events.push(JSON.parse(row.fact) as ReleaseEvent);
+        const fact = JSON.parse(row.fact) as ReleaseEvent;
+        timeline.events.push(fact.kind === "ci-completed" && row.role ? { ...fact, role: row.role } : fact);
       }
       return timelines.map(timeline => ({ ...timeline, clocks: releaseClocks(timeline.release, timeline.events, instant) }));
     },
