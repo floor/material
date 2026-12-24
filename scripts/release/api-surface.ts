@@ -56,6 +56,17 @@ async function readPackageJsonAt(request: PrSignalRequest, sha: string): Promise
   return Buffer.from(data.content, "base64").toString("utf8");
 }
 
+async function readMergeBase(request: PrSignalRequest, baseSha: string, headSha: string): Promise<string> {
+  const response = await request(`compare/${baseSha}...${headSha}?per_page=1`);
+  if (!response.ok) throw new Error(`Could not read the compare merge base: HTTP ${response.status}`);
+  const data = await response.json() as { merge_base_commit?: { sha?: unknown } };
+  const sha = data.merge_base_commit?.sha;
+  if (typeof sha !== "string" || !/^[0-9a-f]{40}$/.test(sha)) {
+    throw new Error("Could not read the compare merge base commit");
+  }
+  return sha;
+}
+
 export async function publishApiSurface(
   request: PrSignalRequest,
   payload: unknown,
@@ -86,10 +97,11 @@ export async function publishApiSurface(
       const files = await listPullFiles(request, pull.number);
       const baseSha = pull.base.sha ?? "";
       if (!/^[0-9a-f]{40}$/.test(baseSha)) throw new Error(`Could not read the base commit for PR #${pull.number}`);
-      const [basePackage, headPackage] = await Promise.all([
-        readPackageJsonAt(request, baseSha),
+      const [mergeBaseSha, headPackage] = await Promise.all([
+        readMergeBase(request, baseSha, pull.head.sha),
         readPackageJsonAt(request, pull.head.sha),
       ]);
+      const basePackage = await readPackageJsonAt(request, mergeBaseSha);
       const changed = apiSurfaceChanges(files, basePackage, headPackage);
       const labels = (current.labels ?? []).map((label) => label.name ?? "").filter(Boolean);
       const violation = labels.includes(BACKPORT_LABEL) && changed.length > 0;

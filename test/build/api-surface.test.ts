@@ -92,11 +92,14 @@ test("the public API surface is the three export fixtures and package.json expor
   for (const file of API_SURFACE_FIXTURE_FILES) expect(apiSurfaceStatusDescription(all)).toContain(file);
 });
 
+const mergeBaseSha = "3".repeat(40);
+
 const mock = (options: {
   current?: ReturnType<typeof pull>;
   openPulls?: ReturnType<typeof pull>[];
   files?: string[];
   basePkg?: string;
+  mergeBasePkg?: string;
   headPkg?: string;
   writes?: { path: string; data: any }[];
 } = {}) => {
@@ -104,6 +107,7 @@ const mock = (options: {
   const openPulls = options.openPulls ?? [current];
   const files = options.files ?? ["scripts/fixtures/root-exports.json"];
   const basePkg = options.basePkg ?? basePackage;
+  const mergeBasePkg = options.mergeBasePkg ?? options.basePkg ?? basePackage;
   const headPkg = options.headPkg ?? basePackage;
   const writes = options.writes ?? [];
   const request: PrSignalRequest = async (path, method, data) => {
@@ -119,7 +123,11 @@ const mock = (options: {
       const per = Number(url.searchParams.get("per_page") ?? "100");
       return Response.json(files.slice((page - 1) * per, page * per).map((filename) => ({ filename })));
     }
+    if (path.startsWith(`compare/${baseSha}...${head}`)) {
+      return Response.json({ status: "ahead", merge_base_commit: { sha: mergeBaseSha } });
+    }
     if (path === `contents/package.json?ref=${baseSha}`) return contents(basePkg);
+    if (path === `contents/package.json?ref=${mergeBaseSha}`) return contents(mergeBasePkg);
     if (path === `contents/package.json?ref=${head}`) return contents(headPkg);
     throw new Error(`unexpected request ${path}`);
   };
@@ -168,6 +176,29 @@ test("a backport pull request fails when a public API fixture or package.json ex
     data: { context: "api-surface", state: "failure" },
   });
   expect(exportsMock.writes[0]!.data.description).toContain("package.json exports");
+});
+
+test("package exports are compared at the PR merge base, not the later base tip", async () => {
+  const laterTip = JSON.stringify({
+    ...JSON.parse(basePackage),
+    exports: {
+      ".": { types: "./dist/index.d.ts", import: "./dist/index.js" },
+      "./core": { types: "./dist/core.d.ts", import: "./dist/core.js" },
+      "./added-after-the-pr": "./dist/extra.js",
+    },
+  });
+  const { request, writes } = mock({
+    current: pull(["backport"]),
+    files: ["package.json"],
+    basePkg: laterTip,
+    mergeBasePkg: basePackage,
+    headPkg: basePackage,
+  });
+  expect(await publishApiSurface(request, { workflow_run: run }, repository)).toBe(0);
+  expect(writes[0]).toMatchObject({
+    path: `statuses/${head}`,
+    data: { context: "api-surface", state: "success" },
+  });
 });
 
 test("a backport pull request passes when only non-surface files change", async () => {

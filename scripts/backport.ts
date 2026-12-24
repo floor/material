@@ -381,10 +381,11 @@ export async function runBackportInRepo(options: BackportRunOptions): Promise<Ba
   if (dirty) throw new Error("Working tree is not clean; commit or stash changes before backporting.");
 
   const original = await originalRef(cwd);
-  let switched = false;
+  let createdBranch = false;
+  let succeeded = false;
   try {
     await mustGitTrim(cwd, ["checkout", "-b", plan.branch, plan.baseSha]);
-    switched = true;
+    createdBranch = true;
 
     for (const commit of plan.commits) {
       const pick = await exec(cwd, ["git", "cherry-pick", "-x", commit.sourceSha]);
@@ -422,9 +423,13 @@ export async function runBackportInRepo(options: BackportRunOptions): Promise<Ba
       labels: ["release", "full-ci"],
     });
     log(`Opened release PR ${prUrl} for ${plan.branch} at ${headSha}`);
+    succeeded = true;
     return { status: "ok", plan, headSha, prUrl };
   } finally {
-    if (switched) await exec(cwd, ["git", "checkout", original]);
+    if (createdBranch) {
+      await exec(cwd, ["git", "checkout", original]);
+      if (!succeeded) await exec(cwd, ["git", "branch", "-D", plan.branch]);
+    }
   }
 }
 
@@ -446,14 +451,18 @@ async function execGh(cwd: string, args: readonly string[]): Promise<string> {
   return result.stdout.trim();
 }
 
-async function readPrInfo(cwd: string, prNumber: number): Promise<BackportPrInfo> {
-  const repo = await execGh(cwd, ["repo", "view", "--json", "nameWithOwner", "--jq", ".nameWithOwner"]);
-  const raw = await execGh(cwd, [
+export async function readPrInfo(
+  cwd: string,
+  prNumber: number,
+  gh: (args: readonly string[]) => Promise<string> = (args) => execGh(cwd, args),
+): Promise<BackportPrInfo> {
+  const repo = await gh(["repo", "view", "--json", "nameWithOwner", "--jq", ".nameWithOwner"]);
+  const raw = await gh([
     "pr",
     "view",
     String(prNumber),
     "--json",
-    "number,title,state,mergedAt,baseRefName,baseRefOid,headRefOid,commits",
+    "number,title,state,mergedAt,baseRefName,baseRefOid,headRefOid,mergeCommit,commits",
   ]);
   const data = JSON.parse(raw) as {
     number: number;
@@ -463,11 +472,12 @@ async function readPrInfo(cwd: string, prNumber: number): Promise<BackportPrInfo
     baseRefName: string;
     baseRefOid: string;
     headRefOid: string;
+    mergeCommit?: { oid?: string | null } | null;
     commits: { oid: string }[];
   };
   const files: BackportPrFile[] = [];
   for (let page = 1; page <= 10; page++) {
-    const batchRaw = await execGh(cwd, [
+    const batchRaw = await gh([
       "api",
       `repos/${repo}/pulls/${prNumber}/files?per_page=100&page=${page}`,
     ]);
@@ -475,14 +485,22 @@ async function readPrInfo(cwd: string, prNumber: number): Promise<BackportPrInfo
     for (const file of batch) if (typeof file.filename === "string") files.push({ path: file.filename });
     if (batch.length < 100) break;
   }
-  const packageJsonAt = (ref: string) => execGh(cwd, [
+  let packageBaseRef = data.baseRefOid;
+  const mergeSha = data.mergeCommit?.oid;
+  if (typeof mergeSha === "string" && FULL_SHA.test(mergeSha)) {
+    const commitRaw = await gh(["api", `repos/${repo}/git/commits/${mergeSha}`]);
+    const mergeCommit = JSON.parse(commitRaw) as { parents?: { sha?: unknown }[] };
+    const firstParent = mergeCommit.parents?.[0]?.sha;
+    if (typeof firstParent === "string" && FULL_SHA.test(firstParent)) packageBaseRef = firstParent;
+  }
+  const packageJsonAt = (ref: string) => gh([
     "api",
     `repos/${repo}/contents/package.json?ref=${ref}`,
     "-H",
     "Accept: application/vnd.github.raw+json",
   ]);
   const [basePackageJson, headPackageJson] = await Promise.all([
-    packageJsonAt(data.baseRefOid),
+    packageJsonAt(packageBaseRef),
     packageJsonAt(data.headRefOid),
   ]);
   return {
@@ -491,7 +509,7 @@ async function readPrInfo(cwd: string, prNumber: number): Promise<BackportPrInfo
     state: data.state,
     mergedAt: data.mergedAt,
     baseRefName: data.baseRefName,
-    baseRefOid: data.baseRefOid,
+    baseRefOid: packageBaseRef,
     headRefOid: data.headRefOid,
     files,
     commits: data.commits.map((commit) => ({ oid: commit.oid })),
@@ -500,19 +518,30 @@ async function readPrInfo(cwd: string, prNumber: number): Promise<BackportPrInfo
   };
 }
 
-export async function runBackportCli(argv: readonly string[], options: { cwd?: string; now?: () => Date } = {}): Promise<BackportRunResult> {
+export interface BackportCliOptions {
+  readonly cwd?: string;
+  readonly now?: () => Date;
+  readonly fetchTags?: (cwd: string) => Promise<void>;
+  readonly readPr?: (cwd: string, prNumber: number) => Promise<BackportPrInfo>;
+  readonly log?: (line: string) => void;
+}
+
+const defaultFetchTags = async (cwd: string): Promise<void> => {
+  await mustExec(cwd, ["git", "fetch", "origin", "next", "main", "--tags"], "git fetch origin");
+};
+
+export async function runBackportCli(argv: readonly string[], options: BackportCliOptions = {}): Promise<BackportRunResult> {
   const cli = parseBackportCliArgs(argv);
   const cwd = options.cwd ?? process.cwd();
-  if (!cli.dryRun) {
-    await mustExec(cwd, ["git", "fetch", "origin", "next", "main", "--tags"], "git fetch origin");
-  }
-  const pr = await readPrInfo(cwd, cli.prNumber);
+  await (options.fetchTags ?? defaultFetchTags)(cwd);
+  const pr = await (options.readPr ?? ((repoCwd, number) => readPrInfo(repoCwd, number)))(cwd, cli.prNumber);
   return runBackportInRepo({
     cwd,
     remote: "origin",
     pr,
     dryRun: cli.dryRun,
     ...(options.now ? { now: options.now } : {}),
+    ...(options.log ? { log: options.log } : {}),
   });
 }
 
