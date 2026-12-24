@@ -1,7 +1,7 @@
 // test/build/main-ci-proof.test.ts
 import { expect, test } from "bun:test";
 import { createHash } from "node:crypto";
-import { verifyMainCi, type MainPush, type MergeProof } from "../../scripts/main-ci-proof";
+import { verifyMainCi, verifyNextMergeCi, type MainPush, type MergeProof } from "../../scripts/main-ci-proof";
 
 const sha = (digit: string) => digit.repeat(40);
 
@@ -19,7 +19,7 @@ function fixture() {
   const run = {
     id: 85, repository: { id: 7 }, head_repository: { id: 7 },
     path: ".github/workflows/ci.yml", event: "pull_request",
-    status: "completed", conclusion: "success", updated_at: "2026-11-27T15:29:00Z",
+    status: "completed", conclusion: "success", updated_at: "2026-11-27T15:29:00Z", run_attempt: 1,
     head_sha: pull.head.sha, head_branch: pull.head.ref,
   };
   const sizeBase = { tag: "v3.16.10", commit: sha("d") };
@@ -31,7 +31,9 @@ function fixture() {
   const tested = { ...main, sha: proof.merge, tree: { ...main.tree } };
   // What the merge queue left: its runs of this workflow on the pushed commit. None, unless a test adds one.
   const queueRun = { ...run, id: 91, event: "merge_group", head_sha: push.after, head_branch: "gh-readonly-queue/main/pr-42-" + sha("c") };
-  const state = { push, pull, run, main, tested, sizeBase, proof, receiptAvailable: true, apiAvailable: true, mergedPullAvailable: true, queueRun, queueRuns: [] as typeof queueRun[] };
+  const reusedRun = { ...run, id: 87, display_title: "CI PR #42 against " + push.before + " (full-ci)" };
+  const state = { push, pull, run, main, tested, sizeBase, proof, receiptAvailable: true, apiAvailable: true, mergedPullAvailable: true,
+    queueRun, queueRuns: [] as typeof queueRun[], reusedRun, reuseSource: null as number | null };
   const evidence = {
     async api<T>(path: string): Promise<T> {
       if (!state.apiAvailable) throw new Error("GitHub API unavailable");
@@ -41,6 +43,7 @@ function fixture() {
       switch (route) {
         case `commits/${push.after}/pulls`: return (state.mergedPullAvailable ? [pull] : []) as T;
         case `git/commits/${push.after}`: return main as T;
+        case `git/commits/${pull.head.sha}`: return { sha: pull.head.sha, tree: main.tree } as T;
         case `git/commits/${proof.merge}`: return tested as T;
         case "actions/workflows/ci.yml/runs":
           if (new URLSearchParams(query).get("event") === "merge_group") {
@@ -49,13 +52,20 @@ function fixture() {
           }
           expect(Object.fromEntries(new URLSearchParams(query))).toEqual({
             event: "pull_request", branch: pull.head.ref, head_sha: pull.head.sha,
-            created: `<=${pull.merged_at}`, per_page: "1",
+            created: `<=${pull.merged_at}`, per_page: "100",
           });
-          return { workflow_runs: [run] } as T;
+          const ignored = run.id + 1;
+          const labelOnly = { ...run, id: ignored, display_title: `CI ignored label on PR #42 · run ${ignored}` };
+          return { workflow_runs: [...(state.reuseSource ? [reusedRun] : []), labelOnly, run] } as T;
+        case `actions/runs/${reusedRun.id}/attempts/1/jobs`:
+          return { jobs: [{ name: "ci-ok", conclusion: "success",
+            steps: [{ name: "Reuse full CI run " + state.reuseSource, conclusion: "success" }],
+          }] } as T;
         default: throw new Error(`Unexpected request ${path}`);
       }
     },
     async receipt(runId: number) {
+      if (runId === reusedRun.id) throw new Error("this run reused an earlier receipt");
       expect(runId).toBe(run.id);
       if (!state.receiptAvailable) throw new Error("expired artifact");
       return proof;
@@ -65,12 +75,25 @@ function fixture() {
       return sizeBase;
     },
   };
-  return { state, check: () => verifyMainCi(push, evidence) };
+  return { state, check: () => verifyMainCi(push, evidence), checkNext: () => verifyNextMergeCi(push, evidence) };
 }
 
 test("reuses green CI on the final PR merge ref with the same tree and size inputs", async () => {
   const { check } = fixture();
   expect(await check()).toEqual({ covered: true, run: 85, pull: 42, tree: sha("f") });
+});
+
+test("the next preview checks the original receipt when a label event reused CI", async () => {
+  const { state, checkNext } = fixture();
+  state.push.ref = "refs/heads/next";
+  state.pull.base.ref = "next";
+  state.reuseSource = state.run.id;
+  expect(await checkNext()).toEqual({ covered: true, run: 85, pull: 42, tree: sha("f"), prHead: sha("c"), prAttempt: 1 });
+  state.reuseSource = state.reusedRun.id;
+  expect(await checkNext()).toMatchObject({ covered: false });
+  state.reuseSource = state.run.id;
+  state.run.conclusion = "failure";
+  expect(await checkNext()).toMatchObject({ covered: false });
 });
 
 test.each<[string, (state: ReturnType<typeof fixture>["state"]) => void]>([
