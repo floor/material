@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
+import { detectLab, RELEASE_BOT_LAB } from "../release-on-merge";
 
 interface Comparison {
   readonly repositoryId: number;
@@ -91,6 +92,8 @@ type ReceiptValidation = { ok: true } | { ok: false; gaps: readonly string[] };
 type CheckReceipt = (value: Record<string, unknown>) => ReceiptValidation;
 const comparisonFields = ["repositoryId", "pullRequest", "targetRef", "base", "head", "checkout", "tree"] as const;
 const canonicalIdentity = (value: string): string => typeof value === "string" ? value.normalize("NFC").trim().toLowerCase() : "";
+const canonicalLab = (value: string): string => detectLab(canonicalIdentity(value)) ?? "";
+const authorLab = (value: string): string => canonicalIdentity(value) === RELEASE_BOT_LAB ? RELEASE_BOT_LAB : canonicalLab(value);
 
 function jsonObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -153,16 +156,20 @@ function checkArtifact(
 
 function checkApprovals(input: VerifierInput, missing: string[], refused: string[]): void {
   const { comparison, scope, policy, reviews, authorLabs } = input;
-  const authors = new Set(authorLabs.map(canonicalIdentity));
-  if (authors.has("")) refused.push("Author lab identity is empty");
+  const authors = new Set(authorLabs.map(authorLab));
+  if (authors.has("")) refused.push("Author lab could not be resolved");
   const latest = new Map<string, Review>();
   for (const review of reviews) {
     if (review.repositoryId !== comparison.repositoryId || review.pullRequest !== comparison.pullRequest ||
         review.head !== comparison.head || review.scope !== scope) continue;
     const reviewer = canonicalIdentity(review.reviewer);
-    const lab = canonicalIdentity(review.lab);
+    const lab = canonicalLab(review.lab);
     if (!reviewer || !lab) {
-      refused.push("Review identity or lab is empty");
+      refused.push("Review identity is empty or lab could not be resolved");
+      continue;
+    }
+    if (!Number.isSafeInteger(review.sequence) || review.sequence < 0) {
+      refused.push("Review sequence must be a nonnegative safe integer");
       continue;
     }
     const previous = latest.get(reviewer);
