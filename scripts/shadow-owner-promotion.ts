@@ -59,21 +59,30 @@ interface RegistryState {
   candidateIntegrity: string;
 }
 
+type Mutation = "merge" | "tag" | "report";
+interface Intent {
+  id: string;
+  kind: Mutation;
+  attempt: number;
+}
+
 export interface PromotionPorts {
+  /** "unsent" is a settled, authoritative absence, not missing readback. */
+  reconcile(intent: Intent): Promise<"unsent" | "accepted" | "unknown">;
   host: {
     /** Return the live held certificate only while its ref, workflow, CI and signs still match. */
     verify(candidate: CertifiedPromotion): Promise<CertifiedPromotion>;
     /** Request a merge conditional on the sealed head and live base. */
-    merge(candidate: CertifiedPromotion): Promise<void>;
+    merge(candidate: CertifiedPromotion, intent: Intent): Promise<void>;
   };
   registry: {
     read(candidate: CertifiedPromotion): Promise<RegistryState>;
     /** Move latest conditional on the preceding version and digest. No upload. */
-    moveLatest(candidate: CertifiedPromotion): Promise<void>;
+    moveLatest(candidate: CertifiedPromotion, intent: Intent): Promise<void>;
   };
   deployment: {
     read(id: string): Promise<StableReport | null>;
-    record(report: StableReport): Promise<void>;
+    record(report: StableReport, intent: Intent): Promise<void>;
   };
 }
 
@@ -88,7 +97,8 @@ interface Promotion {
   approved: OwnerDispatch;
   candidate: CertifiedPromotion;
   phase: Phase;
-  possiblyReported: boolean;
+  seal: string;
+  attempts: Record<Mutation, number>;
   frozenReason?: string;
   report?: StableReport;
   merge?: MainMerge;
@@ -138,20 +148,25 @@ function activeMutation(state: Ledger): boolean {
 function lookup(state: Ledger, id: string): Promotion {
   const record = state.promotions.find((entry) => entry.id === id);
   if (!record) throw new Error("No owner dispatch was accepted for this candidate");
+  if (candidateId(record.candidate) !== id || record.approved.candidate !== id ||
+      certificateKey(record.candidate) !== record.seal) throw new Error("Stored promotion differs from the owner go");
   if (record.phase === "frozen") throw new Error(`Promotion is frozen: ${record.frozenReason}`);
   return record;
 }
 
 /** Shadow owner gate with injected ports and a durable, repository-scoped ledger. */
 export class OwnerPromotion {
+  private readonly config: Config;
+
   constructor(
     private readonly db: Database,
-    private readonly config: Config,
+    config: Config,
     private readonly ports: PromotionPorts,
   ) {
     if (!Number.isSafeInteger(config.ownerUserId) || config.ownerUserId < 1) {
       throw new Error("An explicit owner user ID is required");
     }
+    this.config = { ...config };
     const empty: Ledger = { patch: null, dispatches: [], promotions: [] };
     db.exec(`PRAGMA busy_timeout = 5000;
       CREATE TABLE IF NOT EXISTS shadow_promotion (repository INTEGER PRIMARY KEY, ledger TEXT NOT NULL)`);
@@ -196,7 +211,9 @@ export class OwnerPromotion {
     });
   }
 
-  async go(dispatch: OwnerDispatch, candidate: CertifiedPromotion): Promise<"claimed"> {
+  async go(input: OwnerDispatch, certificate: CertifiedPromotion): Promise<"claimed"> {
+    const dispatch = structuredClone(input);
+    const candidate = structuredClone(certificate);
     if (dispatch.originalActorId !== this.config.ownerUserId || dispatch.triggeringActorId !== this.config.ownerUserId) {
       throw new Error("Both dispatch actors must match the configured owner");
     }
@@ -217,18 +234,53 @@ export class OwnerPromotion {
       state.dispatches.push(dispatch.id);
     });
     this.requireAvailable(this.ledger(), id);
-    if (certificateKey(await this.ports.host.verify(candidate)) !== certificateKey(candidate)) {
-      throw new Error("Live promotion does not match the certified candidate");
-    }
-    const registry = await this.ports.registry.read(candidate);
-    if (!sameVersion(registry.latest, candidate.previousLatest)) throw new Error("Stable predecessor changed");
-    if (!holdsCandidate(candidate, registry)) throw new Error("Staged next integrity differs from the certified candidate");
+    await this.verifyLive(candidate);
     this.write((state) => {
       this.requireAvailable(state, id);
-      state.promotions.push({ id, candidate, approved: dispatch, phase: "claimed", possiblyReported: false });
+      state.promotions.push({
+        id, candidate, approved: dispatch, seal: certificateKey(candidate),
+        phase: "claimed", attempts: { merge: 1, tag: 0, report: 0 },
+      });
     });
-    await this.ports.host.merge(candidate);
+    await this.sendMerge(id);
     return "claimed";
+  }
+
+  private async verifyLive(candidate: CertifiedPromotion): Promise<void> {
+    if (certificateKey(await this.ports.host.verify(structuredClone(candidate))) !== certificateKey(candidate)) {
+      throw new Error("Live promotion does not match the certified candidate");
+    }
+    const registry = await this.ports.registry.read(structuredClone(candidate));
+    if (!sameVersion(registry.latest, candidate.previousLatest)) throw new Error("Stable predecessor changed");
+    if (!holdsCandidate(candidate, registry)) throw new Error("Staged next integrity differs from the certified candidate");
+  }
+
+  private intent(record: Promotion, kind: Mutation): Intent {
+    const attempt = record.attempts[kind];
+    return { id: `${this.config.repositoryId}:${record.id}:${kind}:${attempt}`, kind, attempt };
+  }
+
+  private async retryable(intent: Intent): Promise<boolean> {
+    return intent.attempt === 1 && await this.ports.reconcile(structuredClone(intent)) === "unsent";
+  }
+
+  private async sendMerge(id: string): Promise<void> {
+    const entry = lookup(this.ledger(), id);
+    if (entry.phase !== "claimed" || entry.merge) return;
+    await this.ports.host.merge(structuredClone(entry.candidate), this.intent(entry, "merge"));
+  }
+
+  async resumeMerge(id: string): Promise<void> {
+    const entry = lookup(this.ledger(), id);
+    if (entry.phase !== "claimed" || entry.merge || !await this.retryable(this.intent(entry, "merge"))) return;
+    await this.verifyLive(entry.candidate);
+    const retry = this.write((state) => {
+      const current = lookup(state, id);
+      if (current.phase !== "claimed" || current.merge || current.attempts.merge !== entry.attempts.merge) return false;
+      current.attempts.merge++;
+      return true;
+    });
+    if (retry) await this.sendMerge(id);
   }
 
   private requireAvailable(state: Ledger, id: string): void {
@@ -237,7 +289,8 @@ export class OwnerPromotion {
     if (activeMutation(state)) throw new Error("A promotion already holds the mutation reservation");
   }
 
-  async onMainPush(id: string, push: MainMerge, verifiedAt: string): Promise<StableReport | null> {
+  async onMainPush(id: string, event: MainMerge, verifiedAt: string): Promise<StableReport | null> {
+    const push = structuredClone(event);
     const { candidate, approved } = lookup(this.ledger(), id);
     if (!matchesPush(push, candidate)) throw new Error("Main merge parents and tree do not match the owner go");
     const approvedMs = Date.parse(approved.approvedAt);
@@ -254,46 +307,60 @@ export class OwnerPromotion {
       record.merge ??= push;
     });
 
-    let phase = lookup(this.ledger(), id).phase;
-    if (phase === "claimed" || phase === "tagging") {
-      const observed = await this.ports.registry.read(candidate);
-      const send = this.write((state) => {
-        const record = lookup(state, id);
-        if (record.phase !== "claimed") return false;
-        if (!holdsCandidate(candidate, observed)) {
-          freeze(record, "Staged next integrity differs from the certified candidate");
-          return false;
-        }
-        if (!sameVersion(observed.latest, candidate.previousLatest)) {
-          freeze(record, "Stable predecessor changed before tag move");
-          return false;
-        }
-        record.phase = "tagging";
-        return true;
-      });
-      if (send) await this.ports.registry.moveLatest(candidate);
-      const written = send ? await this.ports.registry.read(candidate) : observed;
-      this.write((state) => {
-        const record = lookup(state, id);
-        if (record.phase !== "tagging") return;
-        if (!holdsCandidate(candidate, written) ||
-            (!sameVersion(written.latest, candidate) && !sameVersion(written.latest, candidate.previousLatest))) {
-          freeze(record, "Registry integrity or latest differs from the promotion intent");
-          return;
-        }
-        if (sameVersion(written.latest, candidate.previousLatest)) return;
-        record.phase = "reporting";
-        record.report = {
-          id: `${candidate.repositoryId}:${id}`, repositoryId: candidate.repositoryId, dispatch: approved.id,
-          version: candidate.version, integrity: candidate.integrity, base: candidate.base,
-          head: candidate.head, tree: candidate.tree, merge: push.merge, approvedAt: approved.approvedAt,
-          mergedAt: push.mergedAt, verifiedAt,
-        };
-      });
-      phase = lookup(this.ledger(), id).phase;
-    }
-    if (phase === "tagging") return null;
+    const current = lookup(this.ledger(), id);
+    if (current.phase === "claimed" || current.phase === "tagging") await this.moveTag(current, verifiedAt);
+    if (lookup(this.ledger(), id).phase === "tagging") return null;
     return this.report(id);
+  }
+
+  private async moveTag(entry: Promotion, verifiedAt: string): Promise<void> {
+    const { id, candidate } = entry;
+    let observed = await this.ports.registry.read(structuredClone(candidate));
+    const retry = entry.phase === "tagging" && holdsCandidate(candidate, observed) &&
+      sameVersion(observed.latest, candidate.previousLatest) && await this.retryable(this.intent(entry, "tag"));
+    if (retry) observed = await this.ports.registry.read(structuredClone(candidate));
+
+    const intent = this.write((state) => {
+      const record = lookup(state, id);
+      if (record.phase !== entry.phase || record.attempts.tag !== entry.attempts.tag) return null;
+      if (!holdsCandidate(candidate, observed)) {
+        freeze(record, "Staged next integrity differs from the certified candidate");
+        return null;
+      }
+      if (!sameVersion(observed.latest, candidate.previousLatest)) {
+        if (record.phase === "claimed" || !sameVersion(observed.latest, candidate)) {
+          freeze(record, "Stable predecessor changed before tag move");
+        }
+        return null;
+      }
+      if (record.phase === "tagging" && !retry) return null;
+      record.phase = "tagging";
+      record.attempts.tag++;
+      return this.intent(record, "tag");
+    });
+    if (intent) {
+      const sealed = lookup(this.ledger(), id);
+      await this.ports.registry.moveLatest(structuredClone(sealed.candidate), intent);
+      observed = await this.ports.registry.read(structuredClone(candidate));
+    }
+    this.write((state) => {
+      const record = lookup(state, id);
+      if (record.phase !== "tagging") return;
+      if (!holdsCandidate(candidate, observed) ||
+          (!sameVersion(observed.latest, candidate) && !sameVersion(observed.latest, candidate.previousLatest))) {
+        freeze(record, "Registry integrity or latest differs from the promotion intent");
+        return;
+      }
+      if (sameVersion(observed.latest, candidate.previousLatest)) return;
+      const merge = record.merge!;
+      record.phase = "reporting";
+      record.report = {
+        id: `${candidate.repositoryId}:${id}`, repositoryId: candidate.repositoryId, dispatch: record.approved.id,
+        version: candidate.version, integrity: candidate.integrity, base: candidate.base,
+        head: candidate.head, tree: candidate.tree, merge: merge.merge, approvedAt: record.approved.approvedAt,
+        mergedAt: merge.mergedAt, verifiedAt,
+      };
+    });
   }
 
   private async report(id: string): Promise<StableReport> {
@@ -302,13 +369,18 @@ export class OwnerPromotion {
     if (record.phase === "complete") return report;
     let observed = await this.ports.deployment.read(report.id);
     if (!observed) {
+      const retry = await this.retryable(this.intent(record, "report"));
       const send = this.write((state) => {
-        const entry = lookup(state, id);
-        if (entry.possiblyReported) return false;
-        entry.possiblyReported = true;
-        return true;
+        const current = lookup(state, id);
+        if (current.phase !== "reporting" || current.attempts.report !== record.attempts.report ||
+            (current.attempts.report !== 0 && !retry)) return null;
+        current.attempts.report++;
+        return this.intent(current, "report");
       });
-      if (send) await this.ports.deployment.record(report);
+      if (send) {
+        const sealed = lookup(this.ledger(), id).report!;
+        await this.ports.deployment.record(structuredClone(sealed), send);
+      }
       observed = await this.ports.deployment.read(report.id);
     }
     if (!observed) throw new Error("Deployment acknowledgement is still pending");
