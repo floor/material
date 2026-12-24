@@ -10,6 +10,7 @@
 import { safeUrl } from "../utils/url";
 import { setHTML } from "../dom/html";
 import { activeElementOf } from "../dom/focus";
+import { PREFIX } from "../config";
 
 /** One destination, as both components take it. */
 export interface DestinationConfig {
@@ -17,8 +18,12 @@ export interface DestinationConfig {
   label: string;
   /** Markup (HTML). Not sanitized by default: see Markup and sanitizing. */
   icon: string;
+  /** Mirror `icon` horizontally in RTL (`.mtrl-icon--directional`). @default false */
+  iconDirectional?: boolean;
   /** Markup (HTML). Not sanitized by default: see Markup and sanitizing. Shown while this destination is active. */
   activeIcon?: string;
+  /** Mirror `activeIcon` horizontally in RTL (`.mtrl-icon--directional`). @default false */
+  activeIconDirectional?: boolean;
   href?: string;
   /** A count, a short text, or `true` for the dot */
   badge?: string | number | boolean;
@@ -159,7 +164,12 @@ export const updateSelection = (items: DestinationConfig[], nodes: Map<string, H
     if (item.active) element.setAttribute("aria-current", "page");
     else element.removeAttribute("aria-current");
     const icon = element.querySelector<HTMLElement>(`.${cls("__icon")}`)!;
-    setHTML(icon, item.active && item.activeIcon ? item.activeIcon : item.icon);
+    const usingActive = Boolean(item.active && item.activeIcon);
+    setHTML(icon, usingActive ? item.activeIcon! : item.icon);
+    icon.classList.toggle(
+      `${PREFIX}-icon--directional`,
+      Boolean(usingActive ? item.activeIconDirectional : item.iconDirectional),
+    );
   }
 };
 
