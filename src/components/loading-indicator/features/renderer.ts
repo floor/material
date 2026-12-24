@@ -9,7 +9,7 @@ import { createCanvasContext, updateCanvasDimensions, CanvasContext } from '../.
 import { trackElementTheme } from '../../../core/utils/theme';
 import {
   type RadialProfile,
-  type MaterialShapeName,
+  type ShapeName,
   shapeCircle,
   shapeCookie4Sided,
   shapeCookie9Sided,
@@ -24,7 +24,7 @@ import type { RoundedPolygon } from '../../../core/shapes/polygon';
 
 // The shapes the indicator draws, by name: only these, so the indicator does
 // not carry the other Material shapes
-const indicatorShapes: Partial<Record<MaterialShapeName, () => RoundedPolygon>> = {
+const indicatorShapes: Partial<Record<ShapeName, () => RoundedPolygon>> = {
   circle: shapeCircle,
   oval: shapeOval,
   pentagon: shapePentagon,
@@ -66,12 +66,12 @@ export interface Renderer {
   /** The last frame drawn, redrawn on resize and theme change */
   redraw: () => void;
   /** Profiles for a shape sequence, cached per name */
-  profiles: (names: readonly MaterialShapeName[]) => RadialProfile[];
+  profiles: (names: readonly ShapeName[]) => RadialProfile[];
 }
 
-const profileCache = new Map<MaterialShapeName, RadialProfile>();
+const profileCache = new Map<ShapeName, RadialProfile>();
 
-const profileFor = (name: MaterialShapeName): RadialProfile => {
+const profileFor = (name: ShapeName): RadialProfile => {
   let profile = profileCache.get(name);
   if (!profile) {
     // These shapes are already star-shaped (test/core/material-shapes.test.ts).
