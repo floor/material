@@ -1,8 +1,17 @@
 import { describe, expect, test } from "bun:test";
 import { MergeWriterSandbox, type MergeReceipt } from "../../scripts/release/merge-writer-shadow";
 
-const passing = () => ({ decision: "pass" as const, missing: [], refused: [] });
-const pending = () => ({ decision: "pending" as const, missing: ["1 current approval"], refused: [] });
+const scope = "reviewed";
+const passing = (receipt: MergeReceipt) => ({
+  decision: "pass" as const, missing: [], refused: [],
+  binding: {
+    comparison: receipt.plan, scope, planDigest: receipt.planDigest,
+    run: { runId: receipt.execution.runId, attempt: receipt.execution.attempt },
+  },
+});
+const pending = (receipt: MergeReceipt) => ({
+  ...passing(receipt), decision: "pending" as const, missing: ["1 current approval"],
+});
 const next = "refs/heads/next";
 
 function receipt(sandbox: MergeWriterSandbox, pr: number, base: string, head: string, checkout = head): MergeReceipt {
@@ -32,8 +41,8 @@ describe("dry merge writer", () => {
     const firstTree = sandbox.writeTree("first candidate");
     const first = sandbox.writeCommit(firstTree, [base]);
     const second = sandbox.writeCommit(sandbox.writeTree("second candidate"), [base]);
-    sandbox.open({ number: 1, head: first });
-    sandbox.open({ number: 2, head: second });
+    sandbox.open({ scope, number: 1, head: first });
+    sandbox.open({ scope, number: 2, head: second });
 
     const [merged, advanced, stale] = await Promise.all([
       sandbox.merge(receipt(sandbox, 1, base, first), passing),
@@ -54,9 +63,9 @@ describe("dry merge writer", () => {
     const head = sandbox.writeCommit(tree, [base]);
     const stale = sandbox.writeCommit(sandbox.writeTree("old candidate"), [base]);
     const unrelated = sandbox.writeCommit(tree, []);
-    sandbox.open({ number: 1, head, draft: true });
-    sandbox.open({ number: 2, head });
-    sandbox.open({ number: 3, head: unrelated });
+    sandbox.open({ scope, number: 1, head, draft: true });
+    sandbox.open({ scope, number: 2, head });
+    sandbox.open({ scope, number: 3, head: unrelated });
     const good = receipt(sandbox, 2, base, head);
 
     expect(await sandbox.merge(receipt(sandbox, 1, base, head), passing)).toEqual({
@@ -86,8 +95,8 @@ describe("dry merge writer", () => {
     sandbox.certifyReleaseTip(stable);
     const invalid = sandbox.writeCommit(tree, [base, other]);
     const valid = sandbox.writeCommit(tree, [base, stable]);
-    sandbox.open({ number: 1, head: invalid, historyOnly: true });
-    sandbox.open({ number: 2, head: valid, historyOnly: true });
+    sandbox.open({ scope, number: 1, head: invalid, historyOnly: true });
+    sandbox.open({ scope, number: 2, head: valid, historyOnly: true });
 
     expect(await sandbox.merge(receipt(sandbox, 1, base, invalid), passing)).toEqual({
       status: "refused", reason: "History-only head does not match the certified release merge",
@@ -102,7 +111,7 @@ describe("dry merge writer", () => {
 
   test("identical base and head cannot mutate the target or invoke the API", withSandbox(async sandbox => {
     const base = sandbox.readBase();
-    sandbox.open({ number: 1, head: base });
+    sandbox.open({ scope, number: 1, head: base });
     expect(await sandbox.merge(receipt(sandbox, 1, base, base), passing)).toEqual({
       status: "refused", reason: "A merge requires distinct base and head commits",
     });
@@ -117,14 +126,14 @@ describe("dry merge writer", () => {
     const newer = sandbox.writeCommit(sandbox.writeTree("new release"), [certified]);
     const head = sandbox.writeCommit(tree, [base, certified]);
     sandbox.certifyReleaseTip(certified);
-    sandbox.open({ number: 1, head, historyOnly: true });
+    sandbox.open({ scope, number: 1, head, historyOnly: true });
 
     const waiting = Promise.withResolvers<void>();
     const resumed = Promise.withResolvers<void>();
-    const result = sandbox.merge(receipt(sandbox, 1, base, head), async () => {
+    const result = sandbox.merge(receipt(sandbox, 1, base, head), async proof => {
       waiting.resolve();
       await resumed.promise;
-      return passing();
+      return passing(proof);
     });
     await waiting.promise;
     sandbox.certifyReleaseTip(newer);
@@ -139,23 +148,47 @@ describe("dry merge writer", () => {
     const tree = sandbox.writeTree("reviewed tree");
     const head = sandbox.writeCommit(tree, [base]);
     const replacement = sandbox.writeTree("different tree");
-    sandbox.open({ number: 1, head });
+    sandbox.open({ scope, number: 1, head });
     const proof = receipt(sandbox, 1, base, head);
 
     const result = await sandbox.merge(proof, observed => {
+      const decision = passing(structuredClone(observed));
       (observed.plan as { tree: string }).tree = replacement;
-      return passing();
+      return decision;
     });
     if (result.status !== "merged") throw new Error("The unmodified receipt did not merge");
     expect(sandbox.readCommit(result.merge).tree).toBe(tree);
     expect(proof.plan.tree).toBe(tree);
   }));
 
+  test("refuses a passing verdict from another PR sharing the exact same head and tree", withSandbox(async sandbox => {
+    const base = sandbox.readBase();
+    const tree = sandbox.writeTree("shared head");
+    const head = sandbox.writeCommit(tree, [base]);
+    sandbox.open({ scope, number: 1, head });
+    sandbox.open({ scope, number: 2, head });
+    const first = receipt(sandbox, 1, base, head);
+    const second = receipt(sandbox, 2, base, head);
+    const stale = passing(second);
+    for (const decision of [
+      passing(first),
+      { ...stale, binding: { ...stale.binding, scope: "obsolete scope" } },
+      { ...stale, binding: { ...stale.binding, planDigest: "b".repeat(64) } },
+      { ...stale, binding: { ...stale.binding, run: { ...stale.binding.run, attempt: 1 } } },
+    ]) {
+      expect(await sandbox.merge(second, () => decision)).toEqual({
+        status: "refused", reason: "Independent verifier decision is bound to different evidence",
+      });
+    }
+    expect(sandbox.mergeCalls).toBe(0);
+    expect(sandbox.readBase()).toBe(base);
+  }));
+
   test("recovers a lost response by reading the graph and never submits a second API merge", withSandbox(async sandbox => {
     const base = sandbox.readBase();
     const tree = sandbox.writeTree("one exact merge");
     const head = sandbox.writeCommit(tree, [base]);
-    sandbox.open({ number: 1, head });
+    sandbox.open({ scope, number: 1, head });
     const proof = receipt(sandbox, 1, base, head);
     sandbox.loseNextResponse();
     const recovered = await sandbox.merge(proof, passing);
