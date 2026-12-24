@@ -223,3 +223,71 @@ test("rejects observed sync parents in reverse order and freezes the release", a
     fixture.close();
   }
 });
+
+test("resumes a failed read before sending any sync, even after every connection closes", async () => {
+  const f = rehearsal(false);
+  let fail = false;
+  const registry: Registry = {
+    ...f.registry,
+    async read(candidate) {
+      if (fail) {
+        fail = false;
+        throw new Error("One preflight read failed");
+      }
+      return f.registry.read(candidate);
+    },
+  };
+  const open = () => new PatchOrchestrator(new Database(f.dbPath), registry, f.sync);
+  const first = open();
+  try {
+    first.reserve(f.candidate);
+    expect(await first.onPush(push)).toBe("published");
+    fail = true;
+    await expect(first.onPush(push, gate)).rejects.toThrow(/preflight read failed/);
+    expect(f.syncs()).toBe(0);
+    first.close();
+    const second = open();
+    try {
+      expect(await second.onPush(push, gate)).toBe("complete");
+      expect(f.uploads()).toBe(1);
+      expect(f.syncs()).toBe(1);
+    } finally { second.close(); }
+  } finally { first.close(); f.close(); }
+});
+
+test("queues the next patch until the previous one can complete its gated sync", async () => {
+  const f = rehearsal(false);
+  const a = f.candidate;
+  const b: PatchCandidate = {
+    ...a, sourcePr: 2300, sourceHead: "a".repeat(40), integration: "b".repeat(40), releasePr: 2301,
+    base: a.merge, head: "c".repeat(40), merge: "d".repeat(40), tree: "e".repeat(40), version: "3.23.2",
+    previousVersion: a.version, previousIntegrity: a.integrity, integrity: "sha512-second",
+  };
+  const nextPush = { ...push, before: b.base, after: b.merge, tree: b.tree, parents: [b.base, b.head] };
+  const versions = new Map([[a.previousVersion, a.previousIntegrity]]);
+  let latest = a.previousVersion;
+  const registry: Registry = {
+    async read(candidate) {
+      return { latest, latestIntegrity: versions.get(latest)!, integrity: versions.get(candidate.version) ?? null };
+    },
+    async publish(candidate) {
+      expect(latest).toBe(candidate.previousVersion);
+      versions.set(candidate.version, candidate.integrity);
+      latest = candidate.version;
+    },
+  };
+  const worker = new PatchOrchestrator(new Database(f.dbPath), registry, f.sync);
+  try {
+    worker.reserve(a);
+    worker.reserve(b);
+    expect(await worker.onPush(nextPush)).toBe("reserved");
+    expect(latest).toBe(a.previousVersion);
+    expect(await worker.onPush(push)).toBe("published");
+    expect(await worker.onPush(nextPush)).toBe("reserved");
+    expect(latest).toBe(a.version);
+    expect(await worker.onPush(push, gate)).toBe("complete");
+    expect(f.syncs()).toBe(1);
+    expect(await worker.onPush(nextPush)).toBe("published");
+    expect(latest).toBe(b.version);
+  } finally { worker.close(); f.close(); }
+});
