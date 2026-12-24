@@ -348,11 +348,22 @@ export const composeFabMenu = (
     // at their full 56dp, only their width is held at 0. Clear any prior scroll
     // state so scrollHeight reflects the unpadded item stack.
     root.classList.remove(`${block}--list-scroll`);
+    root.style.removeProperty(`--${PREFIX}-fab-menu-scroll-end`);
     list.style.maxHeight = "";
     const fit = fitVertically({ preferred: "top", height: list.scrollHeight, above, below });
     const downward = fit.side === "bottom";
-    const scrolls = fit.maxHeight !== null;
+    const limit = fit.maxHeight;
+    const scrolls = limit !== null;
     root.classList.toggle(`${block}--list-down`, downward);
+    if (limit !== null) {
+      // The scrolling scrollport reaches the window edge past the close button;
+      // the bottom room is the same size, so the last item can still scroll
+      // clear above the button. A clipping box does its own clipping.
+      const room = downward
+        ? WINDOW_MARGIN
+        : Math.max(0, window.innerHeight - (fab.top - FAB_MENU_LIST_GAP));
+      root.style.setProperty(`--${PREFIX}-fab-menu-scroll-end`, `${room}px`);
+    }
     root.classList.toggle(`${block}--list-scroll`, scrolls);
     placeHorizontally(fab);
     // Upward, the room above is the ceiling it has always had; downward, only

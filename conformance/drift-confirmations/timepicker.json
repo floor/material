@@ -1,0 +1,6 @@
+{
+  "note": "Generated scroll-field container-height difference confirmed real: the component keeps the Specs 120dp minimum while the catalogue token md.comp.scroll-field.container.height is 200dp.",
+  "confirmed": [
+    "timepicker/probe/scroll-field/container-height"
+  ]
+}

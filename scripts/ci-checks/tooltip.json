@@ -6,6 +6,7 @@
     "material-compat:check",
     "tooltip-hide-delay:check",
     "tooltip-menu:check",
+    "tooltip-rtl:check",
     "tooltip-zoom:check",
     "tooltip:check",
     "zoom-shadow:check"
