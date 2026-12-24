@@ -69,17 +69,34 @@ const singleLine = (value: string): boolean =>
 
 const identifier = (value: string): boolean => singleLine(value) && !/\s/.test(value);
 
+function isPinnedImage(image: string): boolean {
+  if (!identifier(image)) return false;
+  if (/^(?:[a-z0-9][a-z0-9._:/-]*@)?sha256:[a-f0-9]{64}$/.test(image)) return true;
+  // The host form carries the same image identity fields as the 5a cache key.
+  const host = /^host:(?:Linux|Windows|macOS):(?:X64|ARM64|X86|ARM):([a-z0-9][a-z0-9.-]*):\d{8}(?:\.\d+)+$/i.exec(image);
+  return !!host && !/^(?:latest|unknown)$/i.test(host[1]!);
+}
+
+function isArchivePair(cache: PackageCacheScope): boolean {
+  const primaryPrefix = "v2-playwright-packages-";
+  const rotatedPrefix = `${primaryPrefix}rotated-`;
+  if (!identifier(cache.primary) || !identifier(cache.rotated) ||
+      !cache.primary.startsWith(primaryPrefix) || cache.primary.startsWith(rotatedPrefix) ||
+      cache.primary.startsWith(`${primaryPrefix}rejected-`) || cache.rotated.startsWith(`${rotatedPrefix}rejected-`)) {
+    return false;
+  }
+  const scope = cache.primary.slice(primaryPrefix.length);
+  return scope.length > 0 && cache.rotated === rotatedPrefix + scope;
+}
+
 function validTarget(target: RetryTarget): boolean {
   const cache = target?.packageCache;
   return !!target && typeof target.candidate === "string" && /^[a-f0-9]{40}$/.test(target.candidate) &&
     typeof target.inputs === "string" && /^[a-f0-9]{64}$/.test(target.inputs) &&
-    identifier(target.image) && singleLine(target.job) &&
+    isPinnedImage(target.image) && singleLine(target.job) &&
     Array.isArray(target.dependencies) && target.dependencies.every(singleLine) &&
     (target.trustDomain === "trusted" || target.trustDomain === "fork") &&
-    (!cache || (cache.trustDomain === target.trustDomain &&
-      identifier(cache.primary) && cache.primary.startsWith("v2-playwright-packages-") &&
-      identifier(cache.rotated) && cache.rotated.startsWith("v2-playwright-packages-rotated-") &&
-      cache.primary !== cache.rotated));
+    (!cache || (cache.trustDomain === target.trustDomain && isArchivePair(cache)));
 }
 
 function matchesTarget(attempt: JobAttempt | undefined, target: RetryTarget): attempt is JobAttempt {
