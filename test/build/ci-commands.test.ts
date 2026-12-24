@@ -3,7 +3,9 @@ import { describe, expect, test } from "bun:test";
 import { chmod, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { runInNewContext } from "node:vm";
 import { browserShards, DISPATCH_ONLY, GROUPS, NIGHTLY_ONLY, RELEASE_ONLY } from "../../scripts/ci-checks";
+import { isIgnoredCiLabelRun } from "../../scripts/main-ci-proof";
 import { COVERED_ALIASES, isCheckCommand, NON_GROUP_COMMANDS } from "./ci-workload";
 
 interface Step {
@@ -22,6 +24,7 @@ interface Job {
   strategy?: { matrix?: { include?: Record<string, string>[] | string } };
 }
 interface Workflow {
+  "run-name"?: string;
   on?: { workflow_dispatch?: { inputs?: Record<string, unknown> } };
   jobs: Record<string, Job>;
   permissions?: Record<string, string>;
@@ -1043,9 +1046,28 @@ printf '%s %s\\n' "$GH_REPO" "$*" >> "${logFile}"
     const step = workflow.jobs.changes.steps.find(candidate => candidate.id === "same_ci");
     const head = "b".repeat(40);
     const base = "c".repeat(40);
-    const display = `CI PR #7 against ${base}`;
+    const expression = /^\$\{\{([\s\S]+)\}\}$/.exec(workflow["run-name"] ?? "")?.[1];
+    if (!expression) throw new Error("CI must define its run-name expression");
+    const displayTitle = (action: string, label: string | null, labelNames: string[] = []): string => {
+      const github = {
+        event_name: "pull_request",
+        event: { action, number: 7, label: { name: label }, pull_request: { base: { sha: base } } },
+        run_id: "16",
+      };
+      // The title uses ordinary logical operators and two Actions helpers.
+      // Project the label names as Actions does before evaluating the expression.
+      return runInNewContext(expression.replaceAll("github.event.pull_request.labels.*.name", "labelNames"), {
+        github,
+        labelNames,
+        contains: (items: string[], name: string) => items.includes(name),
+        format: (template: string, ...args: unknown[]) =>
+          template.replace(/\{(\d+)\}/g, (_, index: string) => String(args[Number(index)])),
+      }, { timeout: 1000, contextCodeGeneration: { strings: false, wasm: false } }) as string;
+    };
+    const display = displayTitle("synchronize", null);
     const prior = { id: 16, head_sha: head, status: "completed", conclusion: "success", display_title: display };
-    const forced = { ...prior, display_title: `${display} (full-ci)` };
+    const forced = { ...prior, display_title: displayTitle("labeled", "full-ci", ["full-ci"]) };
+    const ignored = { ...prior, display_title: displayTitle("labeled", "documentation", ["documentation"]) };
     const fullJobs = [
       { name: "browser (shard-1)", conclusion: "success" },
       { name: "comparator (react)", conclusion: "success" },
@@ -1081,6 +1103,12 @@ printf '%s %s\\n' "$GH_REPO" "$*" >> "${logFile}"
     try {
       expect(step?.if).toContain("github.event.action == 'opened' && contains(github.event.pull_request.labels.*.name, 'full-ci')");
       expect(step?.if).toContain("github.event.action == 'labeled' && github.event.label.name == 'full-ci'");
+      expect(isIgnoredCiLabelRun(ignored)).toBe(true);
+      expect(isIgnoredCiLabelRun(prior)).toBe(false);
+      expect(isIgnoredCiLabelRun(forced)).toBe(false);
+      expect(forced.display_title).toBe(`${display} (full-ci)`);
+      expect(displayTitle("opened", null, ["full-ci"])).toBe(forced.display_title);
+      expect(await result([ignored])).toBeUndefined();
       expect(await result([forced])).toBe("result=success");
       expect(await result([{ ...forced, conclusion: "failure" }])).toBe("result=failure");
       expect(await result([prior])).toBe("result=success");
