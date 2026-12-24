@@ -16,8 +16,8 @@
 // - stylesheet changes -> `bun test test/styles`, `styles-package:check`,
 //   `combined-stylesheet-pins:check`, and `forced-colors-edges:check`;
 // - always -> `build` first, then `lint`, `ts:check`, `test:naming`, `test:types`,
-//   `tooling:check`, `ids:check`, `public-names:check`, `changelog:check`, and
-//   `bun test test/build`;
+//   `tooling:check`, `ids:check`, `public-names:check`, `prefix:check`,
+//   `commit-messages:check`, `changelog:check`, and `bun test test/build`;
 // - a check script the browser matrix does not name (STANDALONE_CHECK_SCRIPTS),
 //   including one a workflow runs directly -> its standalone check or the
 //   always-run suite that covers it.
@@ -30,12 +30,16 @@ import { join, posix } from "node:path";
 import ts from "typescript";
 import type { Engine as BrowserEngine } from "../browser-checks/named-engines";
 import { browserSpecs } from "./browser-check-command";
-import { checkExercises, checksOfScript, componentFolders, componentImports, COVERS, elementIndex, hostGroups, QUEUED_BRANCH, select, SMOKE, type ElementIndex, type Imports } from "./ci-checks";
+import { checkExercises, checksOfScript, componentFolders, componentImports, COVERS, DISPATCH_ONLY, elementIndex, GROUPS, hostGroups, NIGHTLY_ONLY, QUEUED_BRANCH, RELEASE_ONLY, select, SMOKE, type ElementIndex, type Imports } from "./ci-checks";
+import { formatGuardCheckLabel, type CheckComparison } from "./ci-check-plan";
 import { mergeCheckManifests, parseCheckManifest, type CheckManifest } from "./ci-check-manifests";
 import { componentStyles } from "./style-manifest";
 import { entries } from "./conformance/entries";
 import { sourceFiles } from "./conformance/matrix-hash";
 import { matrixBindings, matrixBuildInputs, matrixFixtureInputs } from "./conformance/matrix-inputs";
+import { PACKAGE_CHECKS, PACKAGE_JOB_CHECKS } from "./package-job-checks";
+
+export { PACKAGE_CHECKS, PACKAGE_JOB_CHECKS } from "./package-job-checks";
 
 export interface GuardCheck {
   check: string;
@@ -56,6 +60,10 @@ export interface GuardPick {
 const FIXED_BROWSER_ENGINES = new Map<string, BrowserEngine>([
   ["carousel-layout-padding-chromium:check", "chromium"],
   ["carousel-layout-padding-webkit:check", "webkit"],
+  ["carousel-layout-padding-webkit-ltr:check", "webkit"],
+  ["carousel-layout-padding-webkit-rtl:check", "webkit"],
+  ["carousel-behaviour-keys-firefox:check", "firefox"],
+  ["carousel-behaviour-keys-webkit:check", "webkit"],
   ["carousel-fluid-sweep-firefox:check", "firefox"],
   ["carousel-fluid-sweep-webkit:check", "webkit"],
   ["conformance-firefox:check", "firefox"],
@@ -135,9 +143,12 @@ export const matchingUnitTestTargets = (files: readonly string[], testFiles: rea
       if (area !== "components" && area !== "styles") addDir(`test/${area}`);
     }
   }
+  // Every changed test file is its own target even when a directory target
+  // already covers it: merge-evidence's expectedCoverageJobs requires each
+  // changed test/*.test.ts as its own row, so the gate log must be able to
+  // record it (#2054).
   for (const file of files) {
     if (!/\.test\.tsx?$/.test(file) || !testFileSet.has(file)) continue;
-    if ([...targets].some((target) => file === target || file.startsWith(`${target}/`))) continue;
     targets.add(file);
   }
   return [...targets].sort();
@@ -270,6 +281,7 @@ const ALWAYS_CHECKS: readonly { check: string; reason: string }[] = [
   { check: "ids:check", reason: "always" },
   { check: "public-names:check", reason: "always" },
   { check: "prefix:check", reason: "always" },
+  { check: "commit-messages:check", reason: "always" },
   { check: "changelog:check", reason: "always" },
   { check: "bun test test/build", reason: "always" },
   { check: "bun run scripts/generate-adapters.ts --check", reason: "always" },
@@ -318,27 +330,6 @@ export const isStylesheetChange = (file: string): boolean =>
   file.endsWith(".css") ||
   file === "scripts/build-styles.ts" ||
   file === "scripts/style-manifest.ts";
-
-export const PACKAGE_JOB_CHECKS: readonly string[] = [
-  "dist-modules:check",
-  "syntax:check",
-  "typescale-defaults:check",
-  "elements-css:check",
-  "tooling:check",
-  "tokens:catalogue:check",
-  "classes:check",
-  "ssr-comments:check",
-  "ssr-consumer:check",
-  "size:check",
-  "styles-package:check",
-  "readme:check",
-  "notice:check",
-  "docs-imports:check",
-  "declaration-docs:check",
-  "declaration-exports:check",
-  "size",
-  "adapters:size",
-];
 
 const packageJobScripts = (scripts: Readonly<Record<string, string>>): Set<string> => {
   const out = new Set<string>();
@@ -634,12 +625,14 @@ export function selectGuardChecks({ files, labels = [], components, scripts, imp
   const coveredCheckScripts = new Set<string>();
   if (narrowPackageJson && packageJsonDiff) {
     for (const name of packageJsonDiff.added) {
+      if (!isGuardCheckScript(name)) continue;
       add(name, `package.json script ${name} added`);
       for (const token of (scripts[name] ?? "").split(/\s+/)) {
         if (/^scripts\/check-[\w.-]+\.ts$/.test(token)) coveredCheckScripts.add(token);
       }
     }
     for (const name of packageJsonDiff.changed) {
+      if (!isGuardCheckScript(name)) continue;
       add(name, `package.json script ${name} changed`);
       for (const token of (scripts[name] ?? "").split(/\s+/)) {
         if (/^scripts\/check-[\w.-]+\.ts$/.test(token)) coveredCheckScripts.add(token);
@@ -797,7 +790,9 @@ export function selectGuardChecks({ files, labels = [], components, scripts, imp
     }
   }
   if (narrowPackageJson && packageJsonDiff) {
-    for (const name of [...packageJsonDiff.added, ...packageJsonDiff.changed]) explicitlyNamed.add(name);
+    for (const name of [...packageJsonDiff.added, ...packageJsonDiff.changed]) {
+      if (isGuardCheckScript(name)) explicitlyNamed.add(name);
+    }
   }
   if (narrowCiChecks && ciChecksDiff) {
     for (const check of ciChecksDiff.checks) explicitlyNamed.add(check);
@@ -814,31 +809,10 @@ export function selectGuardChecks({ files, labels = [], components, scripts, imp
   });
 }
 
-interface GuardComparison {
-  base: string;
-  branch: string;
-  head: string;
-}
-
-const printCommand = (check: string, comparison?: GuardComparison): string => {
-  if (!comparison) return check;
-  if (check === "changelog:check") {
-    return `CHANGELOG_BASE=${comparison.base} CHANGELOG_BASE_REF=${comparison.branch} CHANGELOG_HEAD=${comparison.head} bun run ${check}`;
-  }
-  if (check === "matrix:check") {
-    return `MATRIX_BASE_SHA=${comparison.base} bun run ${check}`;
-  }
-  if (check === "bottom-app-bar-toolbar:check") {
-    return `PROTOTYPE_BASE_SHA=${comparison.base} bun run ${check}`;
-  }
-  if (check === "tokens:catalogue:check") {
-    return `MTRL_CATALOGUE_COMMIT=${comparison.head} bun run ${check}`;
-  }
-  return check;
-};
+export type GuardComparison = CheckComparison;
 
 export const formatGuardChecks = (checks: readonly GuardCheck[], comparison?: GuardComparison): string =>
-  checks.map(({ check, reasons }) => `${printCommand(check, comparison)}  # ${reasons.join("; ")}`).join("\n");
+  checks.map(({ check, reasons }) => `${formatGuardCheckLabel(check, comparison)}  # ${reasons.join("; ")}`).join("\n");
 
 /** Checks the static set runs. */
 const STATIC_CHECKS: ReadonlySet<string> = new Set([
@@ -849,18 +823,33 @@ const STATIC_CHECKS: ReadonlySet<string> = new Set([
   "ids:check",
   "public-names:check",
   "prefix:check",
+  "commit-messages:check",
   "changelog:check",
   "matrix:provenance",
   "scripts/generate-adapters.ts --check",
 ]);
 
-/** Checks the package set runs. */
-const PACKAGE_CHECKS: ReadonlySet<string> = new Set([
-  ...PACKAGE_JOB_CHECKS,
-  "combined-stylesheet-pins:check",
-  "release-sync:check",
+/** Known non-`:check` scripts that are runnable guard checks. */
+const KNOWN_CHECK_SCRIPTS: ReadonlySet<string> = new Set([
+  "build",
+  ...STATIC_CHECKS,
+  ...PACKAGE_CHECKS,
+  ...GROUPS.flatMap((group) => group.checks),
+  ...Object.keys(COVERS),
+  ...Object.keys(RELEASE_ONLY),
+  ...Object.keys(NIGHTLY_ONLY),
+  ...Object.keys(DISPATCH_ONLY),
+  ...SMOKE,
+  ...FIXED_BROWSER_ENGINES.keys(),
 ]);
 
+/** True when a `package.json` script name is a runnable guard check, not a CLI tool. */
+export const isGuardCheckScript = (name: string): boolean =>
+  name.endsWith(":check") ||
+  name.includes(":check:") ||
+  name.startsWith("check:") ||
+  name.endsWith(":floor") ||
+  KNOWN_CHECK_SCRIPTS.has(name);
 /**
  * The kind of a printed check or command: build, static, package, tests or
  * browser. Browser is the default: a check a PR adds is picked from
@@ -872,14 +861,14 @@ export const guardKind = (check: string): GuardKind => {
   if (/^bun test(?:\s|$)/.test(normalized)) return "tests";
   const name = normalized.startsWith("bun run ") ? normalized.slice("bun run ".length).trim() : normalized;
   if (name === "build") return "build";
-  if (STATIC_CHECKS.has(name)) return "static";
+  if (STATIC_CHECKS.has(name) || name.startsWith("commit-messages:check ")) return "static";
   if (PACKAGE_CHECKS.has(name)) return "package";
   return "browser";
 };
 
 /** The runnable command for a guard check: a bare check name becomes `bun run <name>`. */
 export const guardCommand = (check: string, comparison?: GuardComparison): string => {
-  const printed = printCommand(check, comparison);
+  const printed = formatGuardCheckLabel(check, comparison);
   return printed === check && !/\s/.test(check) ? `bun run ${check}` : printed;
 };
 
@@ -1002,6 +991,7 @@ function resolveRangeRefs(args: readonly string[]): { range: string; baseRef: st
 
 export const isSelectorFile = (file: string): boolean =>
   file === "scripts/guard-checks.ts" ||
+  file === "scripts/package-job-checks.ts" ||
   file === "scripts/ci-checks.ts" ||
   file.startsWith("scripts/ci-checks/");
 

@@ -34,6 +34,8 @@ export interface ToggleConfig {
    * Icon HTML for selected state
    */
   selectedIcon?: string;
+  iconDirectional?: boolean;
+  selectedIconDirectional?: boolean;
 
   /**
    * Component prefix for class names
@@ -115,6 +117,7 @@ interface ComponentWithIcon extends ElementComponent {
   emit?: (event: string, data?: unknown) => unknown;
   icon?: {
     setIcon: (html: string) => unknown;
+    setDirectional?: (directional: boolean) => unknown;
     getIcon: () => string;
     getElement: () => HTMLElement | null;
   };
@@ -189,6 +192,8 @@ export const withToggle =
     let isSelected = config.selected || false;
     let unselectedIcon = config.icon || "";
     let selectedIcon = config.selectedIcon || "";
+    const unselectedDirectional = Boolean(config.iconDirectional);
+    const selectedDirectional = Boolean(config.selectedIconDirectional);
 
     /**
      * Updates the icon based on current selection state
@@ -196,8 +201,9 @@ export const withToggle =
     const updateIcon = (): void => {
       if (!component.icon) return;
 
-      const iconToShow =
-        isSelected && selectedIcon ? selectedIcon : unselectedIcon;
+      const usingSelected = Boolean(isSelected && selectedIcon);
+      const iconToShow = usingSelected ? selectedIcon : unselectedIcon;
+      component.icon.setDirectional?.(usingSelected ? selectedDirectional : unselectedDirectional);
       if (iconToShow) {
         component.icon.setIcon(iconToShow);
       }
