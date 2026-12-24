@@ -15,8 +15,15 @@ $spring-fast-spatial-points: (0.0, 0.102, 0.323, 0.57, 0.784, 0.942, 1.039, 1.08
 @function spring-linear($points, $clamp: false) {
   $text: '';
   @each $point in $points {
-    $value: if($clamp, math.min($point, 1), $point);
-    $text: if($text == '', '#{$value}', '#{$text}, #{$value}');
+    $value: $point;
+    @if $clamp {
+      $value: math.min($point, 1);
+    }
+    @if $text == '' {
+      $text: '#{$value}';
+    } @else {
+      $text: '#{$text}, #{$value}';
+    }
   }
   @return string.unquote('linear(#{$text})');
 }
@@ -234,12 +241,94 @@ $shape: (
   'full': 9999px
 ) !default;
 
+// Material 3 window size classes (breakpoints) and layout constants:
+// https://m3.material.io/foundations/layout/breakpoints/overview
+// https://m3.material.io/foundations/layout/breakpoints/compact
+// https://m3.material.io/foundations/layout/breakpoints/medium
+// https://m3.material.io/foundations/layout/breakpoints/expanded
+// https://m3.material.io/foundations/layout/breakpoints/large-extra-large
+// (read 2026-12-22, 2026-12-17 revision; Compose WindowSizeClass at 08ec699d):
+//   compact:     < 600dp    (0)
+//   medium:      600–839dp  (600px)
+//   expanded:    840–1199dp (840px)
+//   large:       1200–1599dp (1200px)
+//   extra-large: >= 1600dp  (1600px)
+// Legacy xs/sm/md/lg/xl keys remain as aliases of the M3 values.
 $breakpoints: (
+  'compact': 0,
+  'medium': 600px,
+  'expanded': 840px,
+  'large': 1200px,
+  'extra-large': 1600px,
   'xs': 0,
   'sm': 600px,
-  'md': 960px,
-  'lg': 1280px,
-  'xl': 1920px
+  'md': 840px,
+  'lg': 1200px,
+  'xl': 1600px
+) !default;
+
+// Normalize $breakpoints after !default configuration. A consumer supplies
+// either complete map: the five M3 window size class names or the five legacy
+// aliases xs/sm/md/lg/xl. Pairs must agree when both are present; a missing,
+// null or empty value, a disagreeing pair, or a map with neither complete set
+// fails at compile time instead of emitting empty queries or silent aliases.
+$-breakpoint-aliases: (
+  'compact': 'xs',
+  'medium': 'sm',
+  'expanded': 'md',
+  'large': 'lg',
+  'extra-large': 'xl'
+);
+$m3-complete: true;
+$legacy-complete: true;
+@each $m3, $legacy in $-breakpoint-aliases {
+  $m3-val: map.get($breakpoints, $m3);
+  $legacy-val: map.get($breakpoints, $legacy);
+  @if $m3-val == null or $m3-val == '' {
+    $m3-complete: false;
+  }
+  @if $legacy-val == null or $legacy-val == '' {
+    $legacy-complete: false;
+  }
+  @if $m3-val != null and $m3-val != '' and $legacy-val != null and $legacy-val != '' and $m3-val != $legacy-val {
+    @error "Invalid $breakpoints override: '#{$m3}' (#{$m3-val}) and '#{$legacy}' (#{$legacy-val}) disagree. Give matching values for a pair, or either complete map.";
+  }
+}
+@if not $m3-complete and not $legacy-complete {
+  @error "Invalid $breakpoints override: provide all five M3 names (compact, medium, expanded, large, extra-large) or all five legacy aliases (xs, sm, md, lg, xl). Missing, null, or empty values are refused.";
+}
+@each $m3, $legacy in $-breakpoint-aliases {
+  $m3-val: map.get($breakpoints, $m3);
+  $legacy-val: map.get($breakpoints, $legacy);
+  @if $m3-val == null or $m3-val == '' {
+    $breakpoints: map.set($breakpoints, $m3, $legacy-val);
+  } @else if $legacy-val == null or $legacy-val == '' {
+    $breakpoints: map.set($breakpoints, $legacy, $m3-val);
+  }
+}
+
+// M3 layout margins by window size class
+// (m3.material.io/foundations/layout/breakpoints/{compact,medium,expanded,large-extra-large},
+// read 2026-12-22, 2026-12-17 revision): 16dp at compact, 24dp from medium up.
+$layout-margins: (
+  'compact': 16px,
+  'medium': 24px,
+  'expanded': 24px,
+  'large': 24px,
+  'extra-large': 24px
+) !default;
+
+// M3 pane spacer (m3.material.io/foundations/layout/grids-spacing/overview,
+// Compose PaneScaffoldDirective.kt:68,73, read 2026-12-22): 24dp between panes.
+$pane-spacer: 24px !default;
+
+// M3 fixed pane widths by window size class
+// (m3.material.io/foundations/layout/breakpoints/{expanded,large-extra-large},
+// read 2026-12-22, 2026-12-17 revision): 360dp at expanded, 412dp at large and above.
+$pane-fixed-widths: (
+  'expanded': 360px,
+  'large': 412px,
+  'extra-large': 412px
 ) !default;
 
 $z-index: (
@@ -348,26 +437,28 @@ $button: (
 ) !default;
 
 
-// Define spacing scale (this might already exist, if not, add it)
-$spacing-scale: (
-  '0': 0,
-  '1': 4px,
-  '2': 8px,
-  '3': 12px,
-  '4': 16px,
-  '5': 20px,
-  '6': 24px,
-  '8': 32px,
-  '10': 40px,
-  '12': 48px,
-  '14': 56px,
-  '16': 64px,
-  '20': 80px,
-  '24': 96px,
-  '32': 128px
-);
+// Material 3 spacing tokens (https://m3.material.io/styles/spacing/tokens).
+// The web mapping uses CSS pixels for the Compose token values.
+$space: ();
+@each $step in (0, 25, 50, 75, 100, 125, 150, 175, 200, 250, 300, 400, 450, 500, 600, 700, 800, 900) {
+  $space: map.set($space, $step, math.div($step * 8px, 100));
+}
 
-// Add spacing function
+@function space($step) {
+  @if not map.has-key($space, $step) {
+    @error 'Unknown Material spacing step "#{$step}". Use a numeric key from $space.';
+  }
+  @return map.get($space, $step);
+}
+
+/// @deprecated Use $space and space() for Material spacing.
+$spacing-scale: ('0': 0);
+@each $key in (1, 2, 3, 4, 5, 6, 8, 10, 12, 14, 16) {
+  $spacing-scale: map.set($spacing-scale, '#{$key}', space($key * 50));
+}
+$spacing-scale: map.merge($spacing-scale, ('20': 80px, '24': 96px, '32': 128px));
+
+/// @deprecated Use space() with a Material spacing step.
 @function spacing($key) {
   @if not map.has-key($spacing-scale, $key) {
     @error 'Spacing key "#{$key}" not found in spacing scale.';
@@ -448,7 +539,22 @@ $spacing-scale: (
 }
 
 @function breakpoint($size) {
-  @return map.get($breakpoints, $size);
+  @if not map.has-key($breakpoints, $size) {
+    @error "Unknown breakpoint '#{$size}'. Expected one of: #{map.keys($breakpoints)}.";
+  }
+  $value: map.get($breakpoints, $size);
+  @if $value == null or $value == '' {
+    @error "Empty breakpoint '#{$size}'. Provide a non-empty CSS length.";
+  }
+  @return $value;
+}
+
+@function layout-margin($size) {
+  @return map.get($layout-margins, $size);
+}
+
+@function pane-fixed-width($size) {
+  @return map.get($pane-fixed-widths, $size);
 }
 
 // The button shapes that are corner tokens: square and pressed. Round is half
