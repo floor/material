@@ -18,8 +18,9 @@ receipt. It checks the artifact ID, producer and digest, then binds the
 receipt to the repository, PR, base, head, checkout, tree, plan, run and
 attempt. The complete embedded plan, including the planned checks, must
 match the plan supplied by the protected caller. The verifier compares
-case-folded reviewer and lab identities and counts distinct non-author
-labs on the exact head and scope. The returned decision carries the
+case-folded reviewer identities and uses the release router's shared lab
+resolver before counting distinct non-author labs. It checks the exact
+head and scope and requires a nonnegative integer relay sequence. The returned decision carries the
 repository, pull request, base, head, checkout, tree, review scope, plan
 digest and observed run attempt. It reports refusals ahead of missing
 evidence. [CI receipt validator](https://github.com/floor/material/pull/2212)

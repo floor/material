@@ -26,7 +26,7 @@ const bytes = encode(receipt);
 const digest = createHash("sha256").update(bytes).digest("hex");
 const approve = {
   repositoryId: comparison.repositoryId, pullRequest: comparison.pullRequest, head,
-  reviewer: "reviewer-one", lab: "review-lab-one", scope, sequence: 1, verdict: "approve" as const,
+  reviewer: "reviewer-one", lab: "google", scope, sequence: 1, verdict: "approve" as const,
 };
 const input: VerifierInput = {
   comparison,
@@ -35,8 +35,8 @@ const input: VerifierInput = {
   baseIsAncestor: true,
   reader: { repositoryId: comparison.repositoryId, ref: "refs/heads/main", revision: readerRevision, policyRevision },
   policy: { readerRevision, policyRevision, receiptSchema: 1, planDigest, plan: receipt.plan, producer, requiredApprovals: 2 },
-  authorLabs: ["author-lab"],
-  reviews: [approve, { ...approve, reviewer: "reviewer-two", lab: "review-lab-two" }],
+  authorLabs: ["openai"],
+  reviews: [approve, { ...approve, reviewer: "reviewer-two", lab: "anthropic" }],
   artifact: {
     expected: { id: 51, runId: execution.runId, attempt: execution.attempt, producer, digest },
     observedId: 51,
@@ -73,7 +73,7 @@ describe("independent shadow verifier", () => {
 
   test("a stale approval cannot satisfy the current head", () => {
     const verdict = verifyIndependentEvidence({
-      ...input, reviews: [approve, { ...approve, reviewer: "reviewer-two", lab: "review-lab-two", head: base }],
+      ...input, reviews: [approve, { ...approve, reviewer: "reviewer-two", lab: "anthropic", head: base }],
     }, validReceipt);
     expect(verdict).toMatchObject({
       decision: "pending", missing: ["1 current approval(s) from other labs"], refused: [],
@@ -115,11 +115,34 @@ describe("independent shadow verifier", () => {
   test("case and spacing cannot turn an author or duplicate reviewer into an independent sign", () => {
     const second = input.reviews[1]!;
     expect(verifyIndependentEvidence({
-      ...input, authorLabs: ["review-lab-two"], reviews: [approve, { ...second, lab: " Review-Lab-Two " }],
+      ...input, authorLabs: ["anthropic"], reviews: [approve, { ...second, lab: " Anthropic " }],
     }, validReceipt).decision).toBe("pending");
     expect(verifyIndependentEvidence({
       ...input, reviews: [approve, { ...second, reviewer: " REVIEWER-ONE ", sequence: 2 }],
     }, validReceipt).decision).toBe("pending");
+  });
+
+  test("aliases of a lab share one sign and cannot sign for that lab's authored work", () => {
+    const second = input.reviews[1]!;
+    expect(verifyIndependentEvidence({
+      ...input, authorLabs: ["google"],
+      reviews: [{ ...approve, lab: "GPT" }, { ...second, lab: "OpenAI" }],
+    }, validReceipt).decision).toBe("pending");
+    expect(verifyIndependentEvidence({
+      ...input, reviews: [{ ...approve, lab: "GPT" }, second],
+    }, validReceipt).decision).toBe("pending");
+  });
+
+  test("malformed sequence numbers cannot conceal a withdrawal or throw", () => {
+    for (const sequence of ["bad", undefined, -1, 1.5, Number.NaN]) {
+      const malformed = { ...approve, sequence } as unknown as typeof approve;
+      const decision = verifyIndependentEvidence({
+        ...input, reviews: [malformed, input.reviews[1]!, { ...approve, sequence: 2, verdict: "withdraw" }],
+      }, validReceipt);
+      expect(decision.decision).toBe("refused");
+      expect(decision.refused).toContain("Review sequence must be a nonnegative safe integer");
+      expect(decision.refused).toContain("google withdrew its approval");
+    }
   });
 
   test("checks the complete embedded plan even if the CI validator accepts the payload", () => {
@@ -156,7 +179,7 @@ describe("independent shadow verifier", () => {
       reviews: [...input.reviews, { ...approve, sequence: 2, verdict: "withdraw" }],
     }, validReceipt);
     expect(verdict.decision).toBe("refused");
-    expect(verdict.refused).toEqual(["Comparison base differs from the current target", "review-lab-one withdrew its approval"]);
+    expect(verdict.refused).toEqual(["Comparison base differs from the current target", "google withdrew its approval"]);
     expect(verdict.missing).toContain("Authenticated CI receipt");
     expect(verdict.binding.run).toBeNull();
   });
