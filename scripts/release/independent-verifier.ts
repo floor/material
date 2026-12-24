@@ -125,7 +125,7 @@ function checkArtifact(
   }
   try {
     const validated = checkReceipt(receipt);
-    if (validated.ok) return [];
+    if (validated.ok === true) return [];
     return validated.gaps.length ? validated.gaps.map(gap => `CI receipt: ${gap}`) : ["CI receipt validation refused"];
   } catch {
     return ["CI receipt validation failed"];
