@@ -62,6 +62,23 @@ try {
     if (runtime === "node") assert.match(version, /^v22\./, "Run with Node 22, as in CI");
     console.log(`${runtime} ${version}: ${(await run([runtime, smoke], directory)).trim()}`);
   }
+  const sizeProbe = join(directory, "observe-size.mjs");
+  await writeFile(sizeProbe, `import assert from "node:assert/strict";
+    import { observeSize } from "material/core/breakpoints";
+    import * as root from "material";
+    import * as core from "material/core";
+    const size = observeSize();
+    const unsubscribe = size.on("change", () => assert.fail("measured on the server"));
+    await Promise.resolve();
+    assert.equal(size.get(), null);
+    unsubscribe();
+    size.destroy();
+    size.destroy();
+    assert.equal("observeSize" in root || "observeSize" in core, false);
+  `);
+  for (const runtime of ["node", "bun"]) await run([runtime, sizeProbe], directory);
+  console.log("The packed breakpoint observer is inert on Node and Bun.");
+
   // workerd or worker is listed before browser, so either one wins over browser.
   // Node still has its own node condition; the added conditions are what an edge bundler sets.
   for (const condition of ["workerd", "worker"]) {

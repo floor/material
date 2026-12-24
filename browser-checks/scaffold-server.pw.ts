@@ -54,9 +54,11 @@ test.beforeAll(async () => {
           }));
           plugin.onLoad({ filter: /scaffold-server-element-entry\.ts$/ }, () => ({
             contents: `import { defineScaffold } from ${JSON.stringify(resolve(root, "src/components/scaffold/element.ts"))};
+import { createScaffold } from ${JSON.stringify(resolve(root, "src/components/scaffold/index.ts"))};
 import { registerStyles } from ${JSON.stringify(resolve(root, "src/elements/styles.ts"))};
 registerStyles({ scaffold: ${JSON.stringify(css)} });
 window.defineScaffold = defineScaffold;
+window.createScaffold = createScaffold;
 `,
             loader: "ts",
           }));
@@ -515,4 +517,364 @@ test("scaffold server", async ({ launchBrowser, browserName: requested }) => {
     await browser.close();
   }
   console.log(`ok scaffold server (${requested}): ${checked} checks`);
+});
+
+test("linked scaffolds match inline layout before upgrade", async ({ page }) => {
+  const layout = '{"panes":[{"name":"inbox","width":216},{"name":"message","width":"flex"}]}';
+  const attributes = { layout, style: "width:900px;height:200px" };
+  const children = '<div slot="inbox">Inbox</div><div slot="message">Message</div>';
+  let generated = "";
+  const linked = renderScaffold({ ...attributes, id: "linked" }, children, {
+    styles: "link", cssBase: "/css", stylesheetUrl: css => { generated = css; return "/layout.css"; },
+  });
+  const packedScaffold = await Bun.file("dist/elements/css/scaffold.css").text();
+  const inline = (() => {
+    registerStyles({ scaffold: packedScaffold });
+    try { return renderScaffold({ ...attributes, id: "inline" }, children); }
+    finally { registerStyles({ scaffold: css }); }
+  })();
+  const sheets = ["/css/hosts/scaffold.css", "/css/scaffold-page.css", "/css/scaffold.css", "/layout.css"];
+  const requested = new Set<string>();
+  await page.route("http://scaffold-styles.local/**", route => {
+    const path = new URL(route.request().url()).pathname;
+    if (sheets.includes(path)) {
+      requested.add(path);
+      if (path === "/layout.css") return route.fulfill({ body: generated, contentType: "text/css" });
+      return route.fulfill({ path: `dist/elements${path}`, contentType: "text/css" });
+    }
+    return route.fulfill({ contentType: "text/html", body: `<!doctype html>${inline}${linked}` });
+  });
+  await page.goto("http://scaffold-styles.local/");
+  const read = () => page.evaluate(() => ["inline", "linked"].map(id => {
+    const root = document.getElementById(id)!.shadowRoot!;
+    const selectors = [".mtrl-scaffold", '[data-scaffold-pane="inbox"]', '[data-scaffold-pane="message"]'];
+    const origin = root.host.getBoundingClientRect();
+    return selectors.map(selector => {
+      const { x, y, width, height } = root.querySelector(selector)!.getBoundingClientRect();
+      return [x - origin.x, y - origin.y, width, height];
+    });
+  }));
+  assert.equal(await page.evaluate(() => !!customElements.get("m-scaffold")), false);
+  assert.deepEqual([...requested].sort(), sheets);
+  const [beforeInline, beforeLinked] = await read();
+  assert.equal(beforeInline![1]![2], 216);
+  assert.deepEqual(beforeLinked, beforeInline);
+  await page.addScriptTag({ content: js });
+  await page.evaluate(() => (window as unknown as { defineScaffold(): void }).defineScaffold());
+  const [afterInline, afterLinked] = await read();
+  assert.deepEqual(afterLinked, afterInline);
+});
+
+test("linked list-detail with the document scaffold sheet matches inline before upgrade", async ({ page }) => {
+  const children = '<div slot="list">List</div><div slot="detail">Detail</div>';
+  const custom = { layout: "list-detail", "fixed-pane-width": 248, style: "width:870px;height:210px" };
+  const stock = { layout: "list-detail", style: "width:870px;height:210px" };
+  const generated = new Map<string, string>();
+  let seq = 0;
+  const linked = (id: string, attributes: Record<string, unknown>) =>
+    renderScaffold({ ...attributes, id }, children, {
+      styles: "link",
+      cssBase: "/css",
+      stylesheetUrl: (css, scope) => {
+        const path = `/generated-${scope}-${++seq}.css`;
+        generated.set(path, css);
+        return path;
+      },
+    });
+  const inline = (id: string, attributes: Record<string, unknown>) => renderScaffold({ ...attributes, id }, children);
+  const markup = [
+    inline("custom-inline", custom),
+    inline("stock-inline", stock),
+    linked("custom-linked", custom),
+    linked("stock-linked", stock),
+  ].join("");
+  const staticSheets = new Set(["/css/hosts/scaffold.css", "/css/scaffold-page.css", "/css/scaffold.css"]);
+  await page.route("http://scaffold-doc-sheet.local/**", route => {
+    const path = new URL(route.request().url()).pathname;
+    if (path === "/styles/scaffold.css") return route.fulfill({ path: "dist/styles/scaffold.css", contentType: "text/css" });
+    if (staticSheets.has(path)) return route.fulfill({ path: `dist/elements${path}`, contentType: "text/css" });
+    if (generated.has(path)) return route.fulfill({ body: generated.get(path)!, contentType: "text/css" });
+    return route.fulfill({
+      contentType: "text/html",
+      body: `<!doctype html><html><head><link rel="stylesheet" href="/styles/scaffold.css"><style>body{margin:0}</style></head><body>${markup}</body></html>`,
+    });
+  });
+  await page.goto("http://scaffold-doc-sheet.local/");
+  const widths = () => page.evaluate(() => ["custom-inline", "custom-linked", "stock-inline", "stock-linked"].map(id => {
+    const root = document.getElementById(id)!.shadowRoot!;
+    return ["list", "detail"].map(slot => Math.round(root.querySelector(`.mtrl-scaffold__pane--${slot}`)!.getBoundingClientRect().width));
+  }));
+  const [customInline, customLinked, stockInline, stockLinked] = await widths();
+  assert.deepEqual(customInline, [248, 550], "inline custom widths before upgrade");
+  assert.deepEqual(stockInline, [360, 438], "inline stock widths before upgrade");
+  assert.deepEqual(customLinked, customInline, "linked custom widths match inline with the document sheet loaded");
+  assert.deepEqual(stockLinked, stockInline, "linked stock widths match inline with the document sheet loaded");
+});
+
+const bleedContents = `
+  <img id="photo" class="mtrl-bleed" alt="" width="1800" height="40"
+    src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7">
+  <input id="search" aria-label="Search" style="inline-size:100%;min-inline-size:0;box-sizing:border-box">
+  <div class="mtrl-bleed-layout"><div id="nested" class="mtrl-bleed"></div></div>
+`;
+const bleedPage = (markup: string) => `<!doctype html>
+  <link rel="stylesheet" href="/styles/scaffold.css">
+  <style>body{margin:0}#wrap{height:260px}</style>
+  <div id="wrap" style="width:360px">${markup}</div>
+`;
+
+const bleedGeometry = (page: Page) => page.evaluate(() => {
+  const host = document.getElementById("bleed")!;
+  const scope = host.shadowRoot ?? host;
+  const pane = scope.querySelector(".mtrl-scaffold__pane") ?? document.getElementById("content")!;
+  const rail = scope.querySelector(".mtrl-scaffold__top-rail > slot") as HTMLSlotElement | null;
+  const area = scope.querySelector(".mtrl-scaffold__area")?.getBoundingClientRect();
+  const hostRect = host.getBoundingClientRect();
+  const photo = document.getElementById("photo")!.getBoundingClientRect();
+  const search = document.getElementById("search")!.getBoundingClientRect();
+  const nested = document.getElementById("nested")!.getBoundingClientRect();
+  const toolbar = rail?.assignedElements()[0]?.getBoundingClientRect();
+  return {
+    photoInsets: [photo.left - hostRect.left, hostRect.right - photo.right],
+    searchInsets: [search.left - photo.left, photo.right - search.right],
+    nestedInsets: [nested.left - search.left, search.right - nested.right],
+    toolbarInsets: area && toolbar ? [toolbar.left - area.left, area.right - toolbar.right] : null,
+    overflow: pane.scrollWidth > pane.clientWidth || host.scrollWidth > host.clientWidth,
+  };
+});
+
+for (const mode of ["preview", "inline", "link"] as const) {
+  test(`scaffold bleed keeps full-width and inset content together in ${mode} mode`, async ({ page }) => {
+    const layout = mode === "inline" ? "feed" : "single-pane";
+    const children = `
+      <div slot="top-rail" style="block-size:24px">Toolbar</div>
+      <div id="content" slot="${layout === "feed" ? "feed" : "main"}" class="mtrl-bleed-layout">${bleedContents}</div>
+    `;
+    const style = "--mtrl-scaffold-safe-area-left:12px;--mtrl-scaffold-safe-area-right:20px";
+    const attributes = { id: "bleed", layout, class: "mtrl-scaffold--bleed", "safe-areas": true, style };
+    const html = (() => {
+      if (mode === "preview") return `<m-scaffold id="bleed" class="mtrl-scaffold--bleed" layout="${layout}" safe-areas style="${style}">${children}</m-scaffold>`;
+      return renderScaffold(attributes, children, mode === "link" ? { styles: "link", cssBase: "/elements/css" } : {});
+    })();
+    const origin = "https://scaffold-bleed.test/";
+    await page.route(`${origin}**`, route => {
+      const request = new URL(route.request().url()).pathname;
+      if (request.endsWith(".css")) return route.fulfill({ path: `dist${request}`, contentType: "text/css" });
+      return route.fulfill({ body: bleedPage(html), contentType: "text/html" });
+    });
+    await page.setViewportSize({ width: 1400, height: 600 });
+    await page.goto(origin);
+
+    const check = async (afterUpgrade: boolean) => {
+      for (const [width, margin] of [[360, 16], [960, 24]] as const) {
+        await page.locator("#wrap").evaluate((frame, width) => { frame.style.width = `${width}px`; }, width);
+        const geometry = await bleedGeometry(page);
+        assert.deepEqual(geometry.photoInsets, [12, 20], `safe-area insets at ${width}px`);
+        assert.deepEqual(geometry.searchInsets, [margin, margin]);
+        assert.deepEqual(geometry.nestedInsets, [0, 0]);
+        assert.equal(geometry.overflow, false);
+        if (afterUpgrade || mode !== "preview") assert.deepEqual(geometry.toolbarInsets, [margin, margin]);
+      }
+    };
+    await check(false);
+    await page.addScriptTag({ content: js });
+    await page.evaluate(() => (window as unknown as { defineScaffold(): void }).defineScaffold());
+    await check(true);
+    await page.locator("#bleed").evaluate(host => {
+      host.dir = "rtl";
+      host.style.setProperty("--mtrl-scaffold-margin-leading", "28px");
+      host.style.setProperty("--mtrl-scaffold-margin-trailing", "20px");
+    });
+    assert.deepEqual((await bleedGeometry(page)).searchInsets, [20, 28]);
+  });
+}
+
+test("scaffold bleed scopes the factory opt-in to a single frame and pane", async ({ page }) => {
+  await page.setContent(`<!doctype html><style>${css}</style><div id="wrap" style="width:960px;height:260px"></div>`);
+  await page.addScriptTag({ content: js });
+  const geometry = await page.evaluate(markup => {
+    const createScaffold = (window as unknown as { createScaffold: typeof import("../src/components/scaffold").createScaffold }).createScaffold;
+    const container = document.getElementById("wrap")!;
+    const pane = document.createElement("section");
+    pane.className = "mtrl-bleed-layout";
+    pane.innerHTML = markup;
+    const single = createScaffold({ layout: "single-pane", container, panes: { main: pane } });
+    const width = (node: Element) => node.getBoundingClientRect().width;
+    const photo = pane.querySelector("#photo")!;
+    const inset = width(photo);
+    single.element.classList.add("mtrl-scaffold--bleed");
+    const expanded = width(photo);
+    const search = width(pane.querySelector("#search")!);
+    const frame = width(container);
+
+    const innerMount = document.createElement("div");
+    innerMount.className = "mtrl-bleed";
+    innerMount.style.blockSize = "100px";
+    pane.append(innerMount);
+    const innerPane = document.createElement("div");
+    innerPane.className = "mtrl-bleed-layout";
+    const innerControl = document.createElement("div");
+    innerPane.append(innerControl);
+    const inner = createScaffold({ layout: "single-pane", container: innerMount, panes: { main: innerPane } });
+    const nestedInset = width(innerPane) - width(innerControl);
+    inner.destroy();
+    innerMount.remove();
+    single.destroy();
+
+    const pair = createScaffold({ layout: "list-detail", container, panes: { list: document.createElement("div"), detail: pane } });
+    const detailBefore = width(photo);
+    pair.element.classList.add("mtrl-scaffold--bleed");
+    const detailAfter = width(photo);
+    const scroll = pane.scrollWidth > pane.clientWidth;
+    pair.destroy();
+    return { inset, expanded, search, frame, nestedInset, detailBefore, detailAfter, scroll };
+  }, bleedContents);
+  assert.equal(geometry.expanded, geometry.frame);
+  assert.equal(geometry.search, geometry.inset);
+  assert.equal(geometry.expanded - geometry.inset, 48);
+  assert.equal(geometry.nestedInset, 0);
+  assert.equal(geometry.detailAfter, geometry.detailBefore);
+  assert.equal(geometry.scroll, false);
+});
+
+test("linked scaffold rules keep first paint under style-src self", async ({ page }) => {
+  const layout = '{"panes":[{"name":"inbox","width":260},{"name":"message","width":"flex"}]}';
+  const children = '<m-app-bar slot="inbox-top"></m-app-bar><div slot="inbox">Inbox</div><div slot="message">Message</div>';
+  const generated = new Map<string, string>();
+  const markup = renderScaffold({ id: "card", layout, "pane-bars": "inbox-top" }, children, {
+    styles: "link", cssBase: "/css",
+    stylesheetUrl(css, scope) {
+      const path = `/generated-${scope}.css`;
+      generated.set(path, css);
+      return path;
+    },
+  });
+  assert.doesNotMatch(markup, /<style\b|\sstyle=/i);
+  const headers = { "Content-Security-Policy": "style-src 'self'" };
+  await page.route("http://scaffold-styles.local/**", route => {
+    const path = new URL(route.request().url()).pathname;
+    if (path.startsWith("/css/")) return route.fulfill({ path: `dist/elements${path}`, contentType: "text/css" });
+    if (path === "/frame.css") return route.fulfill({
+      body: "body{margin:0}#card{width:1280px;height:400px}m-app-bar{position:fixed}", contentType: "text/css",
+    });
+    if (generated.has(path)) return route.fulfill({ body: generated.get(path)!, contentType: "text/css" });
+    return route.fulfill({ contentType: "text/html", headers, body: `<!doctype html><link rel="stylesheet" href="/frame.css">${markup}` });
+  });
+  await page.goto("http://scaffold-styles.local/");
+  const read = () => page.evaluate(() => {
+    const host = document.getElementById("card")!;
+    const panes = [...host.shadowRoot!.querySelectorAll(".mtrl-scaffold__pane")];
+    return { position: getComputedStyle(host.querySelector("m-app-bar")!).position, widths: panes.map(pane => pane.getBoundingClientRect().width) };
+  });
+  assert.deepEqual(await read(), { position: "static", widths: [260, 948] });
+  await page.addScriptTag({ content: js });
+  await page.evaluate(() => (window as unknown as { defineScaffold(): void }).defineScaffold());
+  assert.deepEqual(await read(), { position: "static", widths: [260, 948] });
+});
+
+for (const direction of ["ltr", "rtl"] as const) {
+  test(`server-rendered nested split panes stay equal through upgrade (${direction})`, async ({ page }) => {
+    const panes = '<div slot="primary">Primary</div><div slot="secondary">Secondary</div>';
+    const layout = JSON.stringify({ panes: [{ name: "inbox", width: 216 }, { name: "message", width: "flex" }] });
+    const fixtures = [false, true].flatMap(resizable => {
+      const standalone = `standalone-${resizable}`;
+      const nested = `nested-${resizable}`;
+      const detail = `detail-${resizable}`;
+      return [
+        { id: standalone, expected: [900, 414, 24, 414], markup: renderScaffold({
+          id: standalone, layout: "split-pane", resizable, style: "width:900px;height:200px",
+        }, panes) },
+        { id: nested, expected: [900, 438, 24, 438], markup: renderScaffold({ layout, style: "width:1188px;height:200px" },
+          '<div slot="inbox">Inbox</div>' + renderScaffold({ id: nested, slot: "message", layout: "split-pane", resizable }, panes)) },
+        { id: detail, expected: [848, 412, 24, 412], markup: renderScaffold({ layout: "list-detail", style: "width:1332px;height:200px" },
+          '<div slot="list">List</div>' + renderScaffold({ id: detail, slot: "detail", layout: "split-pane", resizable }, panes)) },
+      ];
+    });
+    const markup = fixtures.map(fixture => fixture.markup).join("");
+    const ids = fixtures.map(fixture => fixture.id);
+    await page.setContent(`<!doctype html><html dir="${direction}"><body style="margin:0">${markup}</body></html>`);
+    const read = () => page.evaluate(ids => Object.fromEntries(ids.map(id => {
+      const host = document.getElementById(id)!;
+      const pane = (name: string) => host.shadowRoot!.querySelector(`.mtrl-scaffold__pane--${name}`)!.getBoundingClientRect();
+      const primary = pane("primary");
+      const secondary = pane("secondary");
+      const gap = getComputedStyle(host).direction === "rtl"
+        ? primary.left - secondary.right
+        : secondary.left - primary.right;
+      return [id, [host.getBoundingClientRect().width, primary.width, gap, secondary.width]];
+    })), ids);
+    const before = await read();
+    await page.addScriptTag({ content: js });
+    await page.evaluate(() => (window as unknown as { defineScaffold(): void }).defineScaffold());
+    await page.waitForFunction(ids => ids.every(id => {
+      const frame = document.getElementById(id)!.shadowRoot!.querySelector<HTMLElement>(".mtrl-scaffold")!;
+      return frame.style.getPropertyValue("--mtrl-scaffold-split-secondary") !== "";
+    }), ids);
+    const after = await read();
+    const equalPanes = Object.fromEntries(fixtures.map(({ id, expected }) => [id, expected]));
+    assert.deepEqual({ before, after }, { before: equalPanes, after: equalPanes });
+  });
+}
+
+test("custom scaffold pairs paint at the preset boundaries and adopt the served cells", async ({ page }) => {
+  const layouts = [
+    { preset: "list-detail", names: ["list", "detail"], fixed: 0 },
+    { preset: "supporting-pane", names: ["main", "supporting"], fixed: 1 },
+  ] as const;
+  const markup = layouts.flatMap(({ preset, names, fixed }) => {
+    const layout = JSON.stringify({ panes: names.map((name, i) => ({ name, width: i === fixed ? "fixed" : "flex" })) });
+    return [preset, layout].map(value => renderScaffold({ layout: value, resizable: true },
+      names.map(name => `<input slot="${name}">`).join("")));
+  });
+  const pair = (width: number) => JSON.stringify({
+    panes: [{ name: "detail", width }, { name: "results", width: "flex", label: "Messages" }],
+    shows: { two: "medium" }, home: "results",
+  });
+  for (const width of [240, 280]) {
+    markup.push(renderScaffold({ layout: pair(width), "pane-bars": "detail-top results-bottom", resizable: true },
+      '<div slot="detail-top" style="height:25px"></div><input slot="detail"><input slot="results"><div slot="results-bottom" style="height:30px"></div>'));
+  }
+  await page.setContent(`<!doctype html><style>body{margin:0}m-scaffold{height:240px}</style>${markup.join("")}`);
+  const sample = () => page.evaluate(() => {
+    const hosts = Array.from(document.querySelectorAll<ScaffoldElement>("m-scaffold"));
+    const cells = (host: ScaffoldElement) => Array.from(host.shadowRoot!.querySelectorAll<HTMLElement>(".mtrl-scaffold__pane"));
+    const rects = (host: ScaffoldElement) => cells(host).map(cell => {
+      const r = cell.getBoundingClientRect();
+      return r.width ? [r.x, r.y - host.getBoundingClientRect().y, r.width, r.height] : [0, 0, 0, 0];
+    });
+    const results = [];
+    for (const width of [500, 631, 632, 671, 672, 839, 840, 1199, 1200, 1599, 1600]) {
+      document.body.style.width = width + "px";
+      const boxes = hosts.map(rects);
+      for (let i = 0; i < 4; i += 2) {
+        if (JSON.stringify(boxes[i]) !== JSON.stringify(boxes[i + 1])) {
+          throw new Error(`preset ${i} at ${width}px: ${JSON.stringify(boxes.slice(i, i + 2))}`);
+        }
+      }
+      for (const [i, fixed] of [240, 280].entries()) {
+        const [left, right] = boxes[i + 4]!;
+        const fits = width >= fixed + 392;
+        if (left![2] !== (fits ? fixed : 0) || right![2] !== width - (width < 600 ? 32 : 48) - (fits ? fixed + 24 : 0)
+          || (fits && left![1] !== 25) || right![3] !== 210) {
+          throw new Error(`custom ${fixed} at ${width}px: ${JSON.stringify(boxes[i + 4])}`);
+        }
+      }
+      if (customElements.get("m-scaffold")) {
+        for (const host of hosts) {
+          const shown = cells(host).filter(cell => cell.getClientRects().length).map(cell => cell.querySelector("slot")!.name);
+          if (shown.join() !== host.visible.join()) throw new Error(`visible: ${host.visible} vs ${shown}`);
+        }
+      }
+      results.push(boxes);
+    }
+    return results;
+  });
+  const before = await sample();
+  const saved = await page.evaluateHandle(() => Array.from(document.querySelectorAll("m-scaffold"),
+    host => Array.from(host.shadowRoot!.querySelectorAll(".mtrl-scaffold__pane,slot"))));
+  await page.addScriptTag({ content: js });
+  await page.evaluate(() => (window as unknown as { defineScaffold(): void }).defineScaffold());
+  assert.deepEqual(await sample(), before);
+  assert.ok(await page.evaluate(rows => rows.every(group => group.every(cell => cell.isConnected)), saved));
+  await saved.dispose();
 });

@@ -155,8 +155,11 @@ export const withPlacement =
         if (part === "notch") notch = segment;
       }
       syncNotchLabel(component.element.querySelector<HTMLElement>(`.${PREFIX}-${COMPONENT}__label`));
-      // Beside the input, in the field
-      if (component.input) component.input.after(outline);
+      // Keep the outline beside the input's sizing wrapper, in the field.
+      const input = component.input;
+      const parent = input?.parentElement;
+      const anchor = parent?.classList.contains(`${PREFIX}-${COMPONENT}__input-insets`) ? parent : input;
+      if (anchor) anchor.after(outline);
       else component.element.appendChild(outline);
     };
 
