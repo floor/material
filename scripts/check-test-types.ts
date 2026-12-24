@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// Type-checks the test tree against the real shipped source.
+// Type-checks the test tree and the browser checks against the real shipped source.
 //
 // `test/tsconfig.json` (then tsconfig.test.json) existed for months and ran never. Two faults kept it
 // from reading a single test file: `noStrictGenericChecks` was removed from
@@ -32,27 +32,34 @@ const DRIFTED: string[] = [];
 
 const EXCLUDED = new Set(DRIFTED);
 
-const raw = (() => {
+const typecheck = (project: string): { output: string; exitCode: number } => {
   try {
-    execFileSync("bunx", ["tsc", "-p", "test/tsconfig.json", "--noEmit"], {
+    execFileSync("bunx", ["tsc", "-p", project, "--noEmit"], {
       encoding: "utf8",
       stdio: ["ignore", "pipe", "pipe"],
     });
-    return "";
+    return { output: "", exitCode: 0 };
   } catch (error) {
-    const e = error as { stdout?: string; stderr?: string };
-    return `${e.stdout ?? ""}${e.stderr ?? ""}`;
+    const e = error as { stdout?: string; stderr?: string; status?: number | null; message?: string };
+    const output = `${e.stdout ?? ""}${e.stderr ?? ""}`;
+    const exitCode = typeof e.status === "number" ? e.status : 1;
+    return { output: output || e.message || `tsc exited ${exitCode}`, exitCode };
   }
-})();
+};
+
+const tree = typecheck("test/tsconfig.json");
+const raw = tree.output;
 
 const ERROR_LINE = /^(\S+?)\((\d+),(\d+)\): error (TS\d+): (.*)$/;
 
 const offenders: string[] = [];
 const silenced = new Set<string>();
+let diagnostics = 0;
 
 for (const line of raw.split("\n")) {
   const match = ERROR_LINE.exec(line.trim());
   if (!match) continue;
+  diagnostics++;
   const [, file] = match;
   if (EXCLUDED.has(file)) {
     silenced.add(file);
@@ -83,7 +90,35 @@ if (stale.length > 0) {
   process.exit(1);
 }
 
+// A non-zero tsc exit with no parsed diagnostic is still a failure (a config
+// or input error would otherwise print success).
+if (tree.exitCode !== 0 && diagnostics === 0) {
+  console.error(raw.trimEnd() || `tsc -p test/tsconfig.json exited ${tree.exitCode}`);
+  console.error("\ntsc failed without a file(line,col) diagnostic; the test tree did not type-check.");
+  process.exit(1);
+}
+
+// The Playwright checks are a separate project. Their typecheck-only tsconfig
+// maps the package names to src/ so they type-check without a build; keeping
+// those paths out of browser-checks/tsconfig.json leaves Bun's runtime
+// resolution at the package exports (dist/), as the checks expect.
+const browserProject = "browser-checks/tsconfig.typecheck.json";
+const browser = typecheck(browserProject);
+const browserErrors = browser.output
+  .split("\n")
+  .filter((line) => /\(\d+,\d+\): error TS\d+:/.test(line));
+if (browser.exitCode !== 0) {
+  console.error(browser.output.trimEnd());
+  console.error(
+    `\n${browserErrors.length > 0
+      ? `${browserErrors.length} type error(s) in the browser checks.`
+      : `tsc -p ${browserProject} exited ${browser.exitCode} without a file(line,col) diagnostic.`}\n` +
+      `Fix it. browser-checks/ is part of test:types so a broken .pw.ts cannot go unseen.`,
+  );
+  process.exit(1);
+}
+
 console.log(
-  `check-test-types: the test tree type-checks, ` +
+  `check-test-types: the test tree and browser checks type-check, ` +
     `${DRIFTED.length} drifted mock suite(s) still excluded (F6)`,
 );

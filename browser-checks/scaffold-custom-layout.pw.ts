@@ -413,13 +413,18 @@ test("custom scaffold factory shares rules by geometry and chooses navigation be
   await expect(host.locator('[slot="bottom"]')).toBeVisible();
   assert.deepEqual(await host.evaluate((node: ScaffoldElement) => node.visible), ["detail", "constructor"]);
   const result = await page.evaluate(async () => {
-    const build = <Name extends string>(fixed: Name, flexible: Name, width: number) => {
+    const build = (fixed: string, flexible: string, width: number) => {
       const box = document.createElement("div");
       document.querySelector("#factory")!.append(box);
       const layout = window.defineCustomLayout({ panes: [{ name: flexible, width: "flex" }, { name: fixed, width, label: fixed }] });
+      const pane = (text: string) => {
+        const el = document.createElement("div");
+        el.textContent = text;
+        return el;
+      };
       return window.createCustomScaffold({
         container: box, layout, resizable: true,
-        panes: Object.fromEntries([fixed, flexible].map(name => [name, document.createTextNode(name)])),
+        panes: Object.fromEntries([fixed, flexible].map(name => [name, pane(name)])),
       });
     };
     const one = build("constructor", "detail", 216);

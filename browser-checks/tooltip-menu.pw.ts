@@ -24,7 +24,6 @@ import { componentStyles } from "../scripts/style-manifest";
 import { engines, test, type BrowserContext } from "./fixtures";
 
 let css: string;
-let js: string;
 let pageHtml: string;
 let server: ReturnType<typeof Bun.serve>;
 
@@ -45,7 +44,6 @@ const bundleMap = new Map<string, string>();
 for (const output of bundle.outputs) {
   bundleMap.set("/" + output.path.replace(/^.*\//, ""), await output.text());
 }
-js = bundleMap.get("/index.js")!;
 
 pageHtml = `<!doctype html><html><head><style>
 ${css}
