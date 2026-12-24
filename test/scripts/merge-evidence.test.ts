@@ -5,6 +5,7 @@ import { join, resolve } from "node:path";
 import {
   commitAgentTrailer,
   historySyncPublishFailure,
+  historySyncRecheckOutcome,
   labOf,
   laneOfChangedFiles,
   main,
@@ -3279,6 +3280,37 @@ describe("history-only sync exemption (item 7)", () => {
     const status = mergeEvidenceStatus(failed);
     expect(status.state).toBe("failure");
     expect(status.description).toContain("could not read evidence");
+  });
+
+  test("a failed live-tip or ancestry recheck puts its reason in the history-sync failure description", () => {
+    const passedHistorySync: EvidenceResult = {
+      ok: true,
+      pending: false,
+      gaps: [],
+      missing: [],
+      refused: [],
+      lane: "core",
+      reviewerLabs: ["google", "xai"],
+      authorLabs: [],
+      fullCi: [],
+      behindBy: 0,
+      historySync: {
+        historyOnly: true,
+        baseTip: "b".repeat(40),
+        declaration: { secondParent: "c".repeat(40), releaseBranch: "release/3.23.1" },
+      },
+    };
+    const reason = "live target tip moved from bbbbbbbbbbbb to dddddddddddd";
+    const failed = historySyncRecheckOutcome(passedHistorySync, { ok: false, reason });
+    expect(failed.ok).toBe(false);
+    expect(failed.pending).toBe(false);
+    expect(failed.gaps).toContain(reason);
+    expect(failed.refused).toContain(reason);
+    const status = mergeEvidenceStatus(failed);
+    expect(status.state).toBe("failure");
+    expect(status.description).toContain("live target tip moved");
+    expect(status.description).not.toContain("Merge evidence missing");
+    expect(historySyncRecheckOutcome(passedHistorySync, { ok: true })).toBe(passedHistorySync);
   });
 
   test("the workflow trusted list names both history-sync helpers", () => {
