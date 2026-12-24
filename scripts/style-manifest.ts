@@ -95,6 +95,13 @@ export const componentStyles: Record<
 // All shipped components have selective CSS entries.
 export const fullOnlyStyles: string[] = [];
 
+// Selective Sass entries with no component runtime or default stylesheet.
+export const standaloneStyles = {
+  space: "space",
+  spacing: "spacing",
+  "layout-grid": "utilities/layout-grid",
+};
+
 // Optional factory profiles never enter the full sheet, layer order, or shadow
 // stylesheet family. Each is projected from its unchanged general stylesheet.
 export const optionalStyleProfiles = {
@@ -154,6 +161,9 @@ export const utilityStyles = [
   "utilities/spacing", "utilities/visibility", "utilities/colors",
   "utilities/flexbox", "utilities/typography", "utilities/layout",
 ];
+// The opt-in read-only breakpoint values (`material/styles/breakpoints`); no
+// default entry or full stylesheet carries it.
+export const breakpointStyles = ["breakpoints"];
 
 /** Resolve dependencies once in order; reject missing entries and cycles. */
 export function resolveStyleDependencies(
