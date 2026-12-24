@@ -59,7 +59,8 @@ export const createBaseConfig = (
     // keeps the un-bundled paths safe. `multiline` is read by the shared
     // text-input feature although the component's interface does not carry it.
     type AcceptedKey = keyof TextFieldConfig | keyof BaseComponentConfig | "multiline";
-    type Words<S extends string> = S extends `${infer Word} ${infer Rest}` ? Word | Words<Rest> : S;
+    type Words<S extends string, Acc extends string = never> =
+      S extends `${infer Word} ${infer Rest}` ? Words<Rest, Acc | Word> : Acc | S;
     const KEY_LIST =
       "type variant density name label value placeholder required noAsterisk disabled readonly maxLength rows maxRows pattern suggestions filter autocomplete inputMode enterKeyHint inputDir leadingIcon leadingIconDirectional leadingIconLabel onLeadingClick trailingIcon trailingIconDirectional trailingIconLabel trailingIconStatus onTrailingClick supportingText error prefixText suffixText class prefix componentName className parent id title tabIndex style data role ariaLabel ariaDescribedBy ariaLabelledBy ariaHidden multiline controlLabelOnly";
     type ListedKey = Words<typeof KEY_LIST>;
