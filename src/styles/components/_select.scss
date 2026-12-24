@@ -161,15 +161,17 @@ $menu: "#{base.$prefix}-menu";
 
 // The top layer mounts beside the field. Option height, LabelLarge typography
 // and 24dp leading icon follow M3 Text field - Select in either layer.
-.#{$component}__menu > .#{base.$prefix}-menu__list {
+// Exclude .mtrl-menu--dense so menu.scss's dense item rules win (#2074).
+.#{$component}__menu:not(.#{$menu}--dense) > .#{base.$prefix}-menu__list {
     > .#{base.$prefix}-menu__item,
     > .#{base.$prefix}-menu__group > ul > .#{base.$prefix}-menu__item {
         @include m.typography("label-large");
-        min-height: calc(3rem - 4px * var(--#{base.$prefix}-menu-density-step, 0));
+        --#{base.$prefix}-menu-row-height: #{f.density(3rem, 36px)};
+        min-height: var(--#{base.$prefix}-menu-row-height);
     }
 }
 
-.#{$component}__menu.#{$menu} .#{$menu}__item-icon {
+.#{$component}__menu.#{$menu}:not(.#{$menu}--dense) .#{$menu}__item-icon {
     width: 24px;
     height: 24px;
 

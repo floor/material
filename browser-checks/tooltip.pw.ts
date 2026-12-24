@@ -159,9 +159,9 @@ try {
   // gap: the arrow's tip meets the target's edge and its body stays over the
   // target's span. m3.material.io's tooltip specs are silent on placements,
   // alignment and arrows, so the contract measured here is the API's own,
-  // the twelve TOOLTIP_POSITIONS values, and it must hold in a right-to-left
-  // page exactly as in a left-to-right one: every placement path in api.ts
-  // is physical.
+  // the twelve TOOLTIP_POSITIONS values. On the top and bottom sides start
+  // and end are logical and mirror with the page direction (#2155); the
+  // left/right placements stay physical in every direction.
   const OFFSET = 8; // DEFAULT_ARROW_SIZE, src/components/tooltip/types.ts
   for (const dir of ["ltr", "rtl"] as const) {
     await page.goto(`http://127.0.0.1:${server.port}/?dir=${dir}`);
@@ -183,7 +183,12 @@ try {
       });
       const name = `placement ${position} (${dir})`;
       const side = position.split("-")[0] as "top" | "right" | "bottom" | "left";
-      const align = position.endsWith("-start") ? "start" : position.endsWith("-end") ? "end" : "center";
+      const requested = position.endsWith("-start") ? "start" : position.endsWith("-end") ? "end" : "center";
+      // On the top and bottom sides the logical anchor mirrors in RTL; the
+      // left/right placements state a physical side and never mirror.
+      const align = (side === "top" || side === "bottom") && dir === "rtl"
+        ? (requested === "start" ? "end" : requested === "end" ? "start" : "center")
+        : requested;
       // The gap along the placement axis, and the arrow tip's distance to the
       // target's near edge: the offset once, with the arrow filling it.
       const gap =
@@ -229,7 +234,8 @@ try {
   // a flipped top-start tooltip draws its arrow on its own top edge, pointing
   // up at the target from below. m3.material.io's tooltip specs are silent on
   // collision, so this, like the placements, is the API's own contract, and
-  // it holds in a right-to-left page exactly as in a left-to-right one.
+  // it holds in a right-to-left page with the logical start/end anchor
+  // mirrored (#2155).
   const WIDE = "A plain tooltip with enough words to reach its two hundred pixel maximum width on a small target";
   const TALL = "A plain tooltip whose words wrap across enough lines at its two hundred pixel maximum width to stand taller than the small target it must stay beside at a viewport edge";
   const mountAt = async (position: TooltipPosition, text: string, x: number, y: number) => {
@@ -316,8 +322,16 @@ try {
       if (!overlap) {
         failures.push(`${name}: arrow ${seen.arrow.left.toFixed(1)},${seen.arrow.top.toFixed(1)}..${seen.arrow.right.toFixed(1)},${seen.arrow.bottom.toFixed(1)} outside the target span`);
       }
-      if (c.flippedTo && seen.arrowClass !== `mtrl-tooltip__arrow--${c.flippedTo}`) {
-        failures.push(`${name}: arrow class ${seen.arrowClass} after the flip, expected --${c.flippedTo}`);
+      if (c.flippedTo) {
+        // A flipped top/bottom placement keeps its mirrored anchor in RTL.
+        const [flipSide, flipAnchor] = c.flippedTo.split("-");
+        const mirrored = dir === "rtl" && (flipSide === "top" || flipSide === "bottom") && flipAnchor
+          ? (flipAnchor === "start" ? "end" : flipAnchor === "end" ? "start" : flipAnchor)
+          : flipAnchor;
+        const expectedClass = `mtrl-tooltip__arrow--${flipSide}${mirrored ? `-${mirrored}` : ""}`;
+        if (seen.arrowClass !== expectedClass) {
+          failures.push(`${name}: arrow class ${seen.arrowClass} after the flip, expected ${expectedClass.replace("mtrl-tooltip__arrow--", "--")}`);
+        }
       }
       collisionRows.push({ name, ...seen, gap });
     }
