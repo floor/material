@@ -92,7 +92,7 @@ describe("historical CI receipt replays", () => {
   test("#2208 covers browser, unit and naming rows by explicit full CI result IDs", () => {
     const { plan, evidence } = replay(history.find(({ pr }) => pr === 2208)!);
     const verified = createCiReceipt(plan, evidence);
-    if (!verified.ok) throw new Error(verified.gaps.join("\n"));
+    if (verified.ok === false) throw new Error(verified.gaps.join("\n"));
     expect(verified.receipt.coverage).toEqual(evidence.coverage);
     const log = renderCiReceiptV1(verified.receipt, { lane: "core", size: "1 B packed", signature: "**Agent:** Model · builder" });
     expect(log).toContain("<!-- material-gate-log v1 -->");
@@ -141,7 +141,7 @@ test("command evidence records timings and cannot be changed through input alias
     results,
     coverage: [{ checkId: "naming", resultId: "local-naming" }],
   });
-  if (!verification.ok) throw new Error(verification.gaps.join("\n"));
+  if (verification.ok === false) throw new Error(verification.gaps.join("\n"));
   results[0]!.exitCode = 1;
   expect(verification.receipt.results[0]!.exitCode).toBe(0);
   expect(renderCiReceiptV1(verification.receipt, {
