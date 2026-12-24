@@ -31,6 +31,12 @@ Older releases:
 
 ## [Unreleased]
 
+## [3.23.1] - 2026-12-24
+
+### Fixed
+
+- **Components**: merge-evidence reports a pull request missing only its gate log or signatures as pending, not failed; a real refusal still fails. (#2206)
+
 ## [3.23.0] - 2026-12-24
 
 Scaffold layouts as data with custom fixed-and-flexible panes, breakpoint-driven containers and visibility, linked SSR, and M3 breakpoints, space, spacing and layout-grid utilities; adaptive Dialog and Menu overlays, Menu point entry and density, directional icons and RTL/LTR islands, Sass `if()` migration, and Text field input direction and accessibility fixes. Tarball compressed: 1,211,821 B (+54,339 B vs 3.22.1; unpacked 6,837,535 B, 1,491 files); packed `all-js` 185,575 B gzip (+4,369 B); component `all` 185,407 B gzip (+4,477 B).
@@ -692,7 +698,8 @@ Elements batch stylesheet direction reads, and a failed listener leaves other li
 - **Tooltip**: Absent caret uses its built-in default. Clearing the Vue prop restores it. (#849)
 - **Tabs**: Absent scrollable uses its built-in default. Clearing the Vue prop restores it. (#849)
 
-[Unreleased]: https://github.com/floor/material/compare/v3.23.0...HEAD
+[Unreleased]: https://github.com/floor/material/compare/v3.23.1...HEAD
+[3.23.1]: https://github.com/floor/material/compare/v3.23.0...v3.23.1
 [3.23.0]: https://github.com/floor/material/compare/v3.22.1...v3.23.0
 [3.22.1]: https://github.com/floor/material/compare/v3.22.0...v3.22.1
 [3.22.0]: https://github.com/floor/material/compare/v3.21.1...v3.22.0
