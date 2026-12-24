@@ -62,7 +62,7 @@ test("rehearses the 22-PR queue and routes 13 conflicts to six finishers without
   expect(new Set(finishes.map(({ subject }) => subject)).size).toBe(6);
   expect(reviews).toHaveLength(19);
   expect(reviews.slice(0, 3).map(({ subject }) => subject)).toEqual(["pr:4", "pr:4", "pr:4"]);
-  expect(reviews.every(({ subject, lab }) => lab !== "gpt" && !pulls.find(({ id }) => subject === `pr:${id}`)?.conflict)).toBe(true);
+  expect(reviews.every(({ subject, lab }) => lab !== "openai" && !pulls.find(({ id }) => subject === `pr:${id}`)?.conflict)).toBe(true);
   expect(new Set(result.assignments.map(({ workerId }) => workerId)).size).toBe(result.assignments.length);
 });
 
@@ -171,4 +171,89 @@ test("rejects unknown author proof and treats lab spelling case as immaterial", 
   }));
   expect(result.assignments.map(({ workerId }) => workerId)).toEqual(["a", "b"]);
   expect(result.blocked).toEqual(["pr:2"]);
+});
+
+test("temporary conflicts cannot erase a current changes verdict or withdrawal across a restart", () => {
+  const workers = ["anthropic", "google", "deepseek", "mistral"].map((lab) => worker(lab, lab));
+  for (const verdict of ["changes", "withdraw"] as const) {
+    const router = new ReviewRouter(7);
+    const [assigned] = router.route(snapshot({ pulls: [pull(1)], workers })).assignments;
+    if (verdict === "withdraw") router.record(reply(assigned!));
+    router.record(reply(assigned!, { verdict, delivery: verdict, now: now + 2_000 }));
+    router.route(snapshot({ pulls: [pull(1, { conflict: true })], workers, revision: 2, now: now + 3_000 }));
+    const reopened = new ReviewRouter(7, router.checkpoint());
+    const settled = reopened.route(snapshot({ pulls: [pull(1)], workers, revision: 3, now: now + 4_000 }));
+    expect(settled.blocked).toEqual(["pr:1"]);
+    expect(settled.assignments).toEqual([]);
+  }
+});
+
+test("reserves each conflicted member once when a train is formed around an active finisher", () => {
+  const router = new ReviewRouter(7);
+  const pulls = [pull(1, { conflict: true })];
+  const workers = [worker("a", "anthropic"), worker("b", "google")];
+  const [finisher] = router.route(snapshot({ pulls, workers })).assignments;
+  router.acknowledge(reply(finisher!));
+  const train = {
+    id: "pair", head: head(90), scope: "batch-scope", readyAt: now - 60_000, component: "layout",
+    authorLabs: [], members: [{ id: 1, head: head(1) }],
+  };
+  const joined = router.route(snapshot({ pulls, workers, trains: [train], revision: 2, now: now + 2_000 }));
+  expect(joined.assignments).toEqual([]);
+  expect(router.checkpoint().active.filter(({ kind }) => kind === "finish")).toHaveLength(1);
+});
+
+test("fresh heartbeats restore a previously disconnected pair without reviving old leases", () => {
+  const router = new ReviewRouter(7);
+  const workers = [worker("a", "anthropic"), worker("b", "google")];
+  const pulls = [pull(1)];
+  const first = router.route(snapshot({ pulls, workers }));
+  router.route(snapshot({ pulls, workers, revision: 2, now: now + 10_000, connectedHosts: [] }));
+  const reconnect = now + 11_000;
+  const again = router.route(snapshot({
+    pulls, revision: 3, now: reconnect, workers: workers.map((peer) => ({ ...peer, heartbeatAt: reconnect })),
+  }));
+  expect(again.assignments.map(({ workerId }) => workerId)).toEqual(["a", "b"]);
+  expect(() => router.record(reply(first.assignments[0]!, { now: reconnect + 1_000 }))).toThrow(/assignment/);
+  expect(router.record(reply(again.assignments[0]!, { now: reconnect + 1_000 })).verdict).toBe("approve");
+});
+
+test("canonical lab aliases cannot fill two seats or review their own lab, and blank train authors block", () => {
+  const aliases = [worker("1", "gpt"), worker("2", "openai")];
+  const aliased = new ReviewRouter(7).route(snapshot({ workers: aliases, pulls: [pull(1, { authorLabs: ["google"] })] }));
+  expect(aliased.assignments).toEqual([]);
+
+  const others = [worker("a", "anthropic"), worker("b", "google")];
+  const authors = new ReviewRouter(7).route(snapshot({
+    workers: [...aliases, ...others], pulls: [pull(1, { authorLabs: ["openai"] })],
+  }));
+  expect(authors.assignments.map(({ lab }) => lab)).toEqual(["anthropic", "google"]);
+
+  const train = {
+    id: "pair", head: head(90), scope: "batch-scope", readyAt: now - 60_000, component: "layout",
+    authorLabs: [" "], members: [{ id: 1, head: head(1) }],
+  };
+  const blank = new ReviewRouter(7).route(snapshot({
+    pulls: [pull(1)], workers: [...others, worker("c", "mistral"), worker("d", "deepseek")], trains: [train],
+  }));
+  expect(blank.blocked).toEqual(["train:pair"]);
+  expect(blank.assignments.every(({ subject }) => subject === "pr:1")).toBe(true);
+});
+
+test("a member withdrawal blocks its train and makes existing train approvals unavailable", () => {
+  const router = new ReviewRouter(7);
+  const workers = ["anthropic", "google", "deepseek", "mistral"].map((lab) => worker(lab, lab));
+  const train = {
+    id: "pair", head: head(90), scope: "batch-scope", readyAt: now - 60_000, component: "layout",
+    authorLabs: [], members: [{ id: 1, head: head(1) }],
+  };
+  const pulls = [pull(1)];
+  const first = router.route(snapshot({ pulls, trains: [train], workers }));
+  for (const assignment of first.assignments) router.record(reply(assignment));
+  expect(router.approvals("train:pair")).toHaveLength(2);
+  const member = first.assignments.find(({ subject }) => subject === "pr:1")!;
+  router.record(reply(member, { delivery: "member-withdrawal", verdict: "withdraw", now: now + 2_000 }));
+  expect(router.approvals("train:pair")).toEqual([]);
+  const after = router.route(snapshot({ pulls, trains: [train], workers, revision: 2, now: now + 3_000 }));
+  expect(after.blocked).toEqual(["train:pair", "pr:1"]);
 });
