@@ -167,7 +167,8 @@ const accept = (): true => true;
 export const createComponent = <S, E extends HTMLElement>(
   spec: ComponentSpec,
   define: (options?: DefineOptions) => string,
-  name: string
+  name: string,
+  ownEventsOnly = false
 ): MComponent<S, E> => {
   const described = describe(spec);
   const { attributes, properties, events, model, form } = described;
@@ -224,6 +225,7 @@ export const createComponent = <S, E extends HTMLElement>(
         sync();
         for (const event of events) {
           const listener = (e: Event): void => {
+            if (ownEventsOnly && e.target !== el) return;
             emit(event, e);
             const target = el as unknown as Record<string, unknown>;
             for (const property of properties) {
