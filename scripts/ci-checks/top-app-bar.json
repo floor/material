@@ -5,6 +5,7 @@
     "app-bar-flexible:check",
     "app-bar-scroll-layout:check",
     "app-bar-subtitle:check",
+    "compact-breakpoint-600px:check",
     "material-compat:check",
     "md2:check",
     "top-app-bar:check"

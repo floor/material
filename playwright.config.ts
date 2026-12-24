@@ -65,6 +65,12 @@ const ignored = (engine: Engine): string[] =>
 
 const browsers = process.env.BROWSERS;
 const selectedEngines = askedEngines(browsers);
+const engineProjects = selectedEngines.map((engine) => ({
+  name: engine,
+  use: { browserName: engine },
+  testIgnore: ignored(engine),
+}));
+const batchFiles = JSON.parse(process.env.MTRL_PW_CHAIN ?? "[]") as string[];
 const args = process.argv.slice(2);
 const unavailable = projectEngines(args).filter((engine) => !selectedEngines.includes(engine));
 if (unavailable.length) {
@@ -82,7 +88,7 @@ export default defineConfig({
   testDir: "browser-checks",
   // Not `.spec.ts` or `.test.ts`: `bun test` would pick those up as unit tests.
   testMatch: "**/*.pw.ts",
-  // Tests in one file run in order, in one worker. Files run in parallel.
+  // Keep the tests in each file in order in one worker.
   fullyParallel: false,
   // One worker: the scripts were written to run alone in a checkout (fixed
   // temporary files, generated folders, files under analysis/). Parallel runs
@@ -100,13 +106,9 @@ export default defineConfig({
     ["html", { open: "never", outputFolder: "analysis/playwright-report" }],
   ],
   outputDir: "analysis/playwright-results",
-  // One project per engine. Only the engine is set: viewport, locale and the
-  // other context defaults stay the library's, as in the scripts. Tracing and
-  // screenshots stay off so a check measures what its script measured; pass
-  // `--trace on` to look into a failure.
-  projects: selectedEngines.map((engine) => ({
-    name: engine,
-    use: { browserName: engine },
-    testIgnore: ignored(engine),
-  })),
+  // Give each batched file its own project per engine. Playwright starts a
+  // fresh worker per project, so fixtures can register process globals safely.
+  projects: batchFiles.length
+    ? batchFiles.flatMap(file => engineProjects.map(project => ({ ...project, testMatch: `**/${file}` })))
+    : engineProjects,
 });

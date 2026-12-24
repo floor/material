@@ -61,6 +61,37 @@ export interface SelectMenuVariantOwner {
 }
 
 /**
+ * Finds a selectable option by id anywhere in the option tree (top-level or
+ * inside a `submenu`), skipping dividers and submenu-opener items.
+ */
+const findOption = (
+  options: readonly SelectOption[],
+  id: string,
+): SelectOption | undefined => {
+  for (const opt of options) {
+    if (!opt || ("type" in opt && (opt as { type?: unknown }).type === "divider")) continue;
+    if (!opt.hasSubmenu && opt.id === id) return opt;
+    if (Array.isArray(opt.submenu)) {
+      const nested = findOption(opt.submenu, id);
+      if (nested) return nested;
+    }
+  }
+  return undefined;
+};
+
+/**
+ * Clones the option tree (every option object and nested `submenu` array) so
+ * callers inspecting `getOptions()` cannot mutate internal state.
+ */
+const cloneOptions = (options: readonly SelectOption[]): SelectOption[] =>
+  options.map((opt) => {
+    if (!opt || typeof opt !== "object") return opt;
+    return Array.isArray(opt.submenu)
+      ? { ...opt, submenu: cloneOptions(opt.submenu) }
+      : { ...opt };
+  });
+
+/**
  * Creates a text field for the select component
  * @param config - Select configuration
  * @returns Function that enhances a component with text field functionality
@@ -73,9 +104,7 @@ export const withTextField =
     // Get option text from value if provided
     let initialText = "";
     if (config.value) {
-      const option = (config.options || []).find(
-        (opt) => opt.id === config.value,
-      );
+      const option = findOption(config.options || [], config.value);
       if (option) {
         initialText = option.text;
       }
@@ -658,9 +687,7 @@ export const withMenu =
 
     // Find initial selected option
     if (config.value) {
-      state.selectedOption = state.options.find(
-        (opt) => opt.id === config.value,
-      ) ?? null;
+      state.selectedOption = findOption(state.options, config.value) ?? null;
     }
 
     // Convert options to menu items with proper recursive processing
@@ -964,9 +991,7 @@ export const withMenu =
             return component;
           }
 
-          const option = state.options.find(
-            (opt) => "id" in opt && opt.id === value,
-          );
+          const option = findOption(state.options, value);
           if (option && "text" in option) {
             state.selectedOption = option;
             textField.setValue(option.text);
@@ -997,7 +1022,7 @@ export const withMenu =
 
         getSelectedOption: () => state.selectedOption,
 
-        getOptions: () => [...state.options],
+        getOptions: () => cloneOptions(state.options),
 
         setOptions: (options) => {
           state.options = options;
@@ -1009,7 +1034,7 @@ export const withMenu =
           const selected = state.selectedOption;
           if (
             selected &&
-            !options.find((opt) => "id" in opt && opt.id === selected.id)
+            !findOption(options, selected.id)
           ) {
             state.selectedOption = null;
             textField.setValue("");
