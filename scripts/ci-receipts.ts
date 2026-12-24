@@ -219,7 +219,7 @@ if (import.meta.main) {
       throw new Error("Usage: bun scripts/ci-receipts.ts <plan.json> <evidence.json> [display.json]");
     }
     const verified = createCiReceipt(await Bun.file(planFile).json(), await Bun.file(evidenceFile).json());
-    if (!verified.ok) {
+    if (verified.ok === false) {
       console.error(verified.gaps.join("\n"));
       process.exitCode = 1;
     } else if (displayFile) {
