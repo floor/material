@@ -1137,6 +1137,21 @@ const pendingLabel = (gap: string): string => {
   return gap;
 };
 
+export const historySyncPublishFailure = (result: EvidenceResult, reason: string): EvidenceResult => ({
+  ...result,
+  ok: false,
+  pending: false,
+  gaps: result.gaps.includes(reason) ? result.gaps : [...result.gaps, reason],
+  refused: result.refused.includes(reason) ? result.refused : [...result.refused, reason],
+});
+
+export const mergeEvidenceStatus = (
+  result: Pick<EvidenceResult, "ok" | "pending" | "missing" | "refused">,
+): { state: "success" | "pending" | "failure"; description: string } => ({
+  state: result.pending ? "pending" : (result.ok ? "success" : "failure"),
+  description: statusDescription(result.ok, result.pending ? result.missing : result.refused, result.pending),
+});
+
 export const statusDescription = (ok: boolean, gaps: string[], pending = false): string => {
   let text: string;
   if (ok) {
@@ -1563,7 +1578,7 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
       if (!result.historySync?.historyOnly) throw error;
       latestPull = undefined;
       const reason = error instanceof Error ? error.message : String(error);
-      result = { ...result, ok: false, gaps: [...result.gaps, `history sync recheck could not read evidence: ${reason}`] };
+      result = historySyncPublishFailure(result, `history sync recheck could not read evidence: ${reason}`);
     }
     if (latestPull && latestPull.head.sha !== head) {
       console.log(`merge-evidence: PR #${pr} head moved from ${head} to ${latestPull.head.sha}; skipping status publish`);
@@ -1622,10 +1637,11 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
       await Bun.write(env.GITHUB_STEP_SUMMARY, lines.join("\n"));
     }
 
+    const status = mergeEvidenceStatus(result);
     const statusResponse = await request(`statuses/${head}`, "POST", {
-      state: result.pending ? "pending" : (result.ok ? "success" : "failure"),
+      state: status.state,
       context: "merge-evidence",
-      description: statusDescription(result.ok, result.pending ? result.missing : result.refused, result.pending),
+      description: status.description,
       ...(runUrl ? { target_url: runUrl } : {}),
     });
     if (!statusResponse.ok) {
