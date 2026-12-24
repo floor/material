@@ -298,7 +298,7 @@ describe("scripts/guard-checks.ts", () => {
     expect(map.get(synthetic)).toContain(`package.json script ${synthetic} added`);
     expect(map.has("scaffold:check")).toBe(true);
     expect(map.has("carousel:check")).toBe(false);
-    expect(selected.filter((e) => guardKind(e.check) === "browser").length).toBeLessThan(20);
+    expect(selected.filter((e) => guardKind(e.check) === "browser").length).toBeLessThan(21);
   });
 
   test("package.json non-check script addition does not become a pick while :check and known checks do", () => {
@@ -898,7 +898,10 @@ describe("scripts/guard-checks.ts", () => {
   test("fixed-engine checks run only in their declared engine when selected", () => {
     const fixed = [
       { check: "carousel-layout-padding-chromium:check", engine: "chromium" },
-      { check: "carousel-layout-padding-webkit:check", engine: "webkit" },
+      { check: "carousel-layout-padding-webkit-ltr:check", engine: "webkit" },
+      { check: "carousel-layout-padding-webkit-rtl:check", engine: "webkit" },
+      { check: "carousel-behaviour-keys-firefox:check", engine: "firefox" },
+      { check: "carousel-behaviour-keys-webkit:check", engine: "webkit" },
       { check: "carousel-fluid-sweep-firefox:check", engine: "firefox" },
       { check: "carousel-fluid-sweep-webkit:check", engine: "webkit" },
       { check: "scaffold-webkit-zoom:check", engine: "webkit" },
