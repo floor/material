@@ -32,6 +32,12 @@ export interface MergeReceipt {
 }
 
 interface ShadowDecision {
+  readonly binding: {
+    readonly comparison: MergePlan;
+    readonly scope: string;
+    readonly planDigest: string;
+    readonly run: Pick<MergeReceipt["execution"], "runId" | "attempt"> | null;
+  };
   readonly decision: "pass" | "pending" | "refused";
   readonly missing: readonly string[];
   readonly refused: readonly string[];
@@ -43,6 +49,7 @@ type Decide = (receipt: MergeReceipt, liveBase: string) => ShadowDecision | Prom
 interface Pull {
   readonly number: number;
   readonly head: string;
+  readonly scope: string;
   readonly draft?: boolean;
   readonly historyOnly?: boolean;
 }
@@ -71,6 +78,15 @@ const refuse = (reason: string): MergeRehearsal => ({ status: "refused", reason 
 
 const orderedParents = (commit: Commit, first: string, second: string): boolean =>
   commit.parents.length === 2 && commit.parents[0] === first && commit.parents[1] === second;
+
+const comparisonFields = ["repositoryId", "pullRequest", "targetRef", "base", "head", "checkout", "tree"] as const;
+
+function matchesDecision(receipt: MergeReceipt, scope: string, binding: ShadowDecision["binding"]): boolean {
+  const { plan, planDigest, execution } = receipt;
+  return !!binding?.comparison && binding.scope === scope && binding.planDigest === planDigest &&
+    binding.run?.runId === execution.runId && binding.run?.attempt === execution.attempt &&
+    comparisonFields.every(key => binding.comparison[key] === plan[key]);
+}
 
 const sandboxGitEnvironment = {
   PATH: process.env.PATH,
@@ -146,6 +162,7 @@ export class MergeWriterSandbox {
 
   open(pull: Pull): void {
     if (this.#pulls.has(pull.number)) throw new Error("Pull request already exists in the rehearsal");
+    if (!pull.scope.trim()) throw new Error("Pull request has no review scope");
     this.readCommit(pull.head);
     this.#pulls.set(pull.number, { ...pull });
   }
@@ -243,6 +260,9 @@ export class MergeWriterSandbox {
         const decision = await decide(structuredClone(receipt), plan.base);
         if (decision.decision !== "pass" || decision.missing.length || decision.refused.length) {
           return refuse("Independent verifier did not pass the exact evidence");
+        }
+        if (!matchesDecision(receipt, pull.scope, decision.binding)) {
+          return refuse("Independent verifier decision is bound to different evidence");
         }
       } catch {
         return refuse("Independent verifier could not read the exact evidence");

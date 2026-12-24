@@ -11,7 +11,10 @@ The rehearsal consumes the identity from a validated CI receipt and calls
 the supplied verifier function with an exact copy under the target queue.
 The committed tests supply fixture decisions and check how the sandbox
 responds to them. Pending and refused decisions stop before the API call.
-Approval counting belongs to the independent verifier.
+Approval counting belongs to the independent verifier. The writer also
+matches the verdict's PR, comparison, review scope, plan and run attempt
+to its own receipt. A passing verdict for a separate PR at the same head
+cannot move the sandbox target.
 [CI receipt validator](https://github.com/floor/material/pull/2212) ·
 [Independent verifier](https://github.com/floor/material/pull/2223)
 
