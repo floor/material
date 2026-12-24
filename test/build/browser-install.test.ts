@@ -141,6 +141,7 @@ const mirrorWithRetry = (retry: string, ...outcomes: string[]) => {
     DEPS_RETRY_TIMEOUT=$1
     shift
     statuses="$*"
+    sleep() { echo "sleep $*"; }
     install_attempt() {
       local status
       echo "attempt $1 budget $2"
@@ -154,11 +155,29 @@ const mirrorWithRetry = (retry: string, ...outcomes: string[]) => {
 
 const mirror = (...outcomes: string[]) => mirrorWithRetry("10m", ...outcomes);
 
-test("main CI disables the dependency mirror retry", () => {
-  const result = mirrorWithRetry("0", "124", "0");
-  expect(result.status).toBe(124);
-  expect(result.output).not.toContain("attempt 2");
+test("main CI disables timed-out mirror retries but retries transient failures with backoff", () => {
+  const timedOut = mirrorWithRetry("0", "124", "0");
+  expect(timedOut.status).toBe(124);
+  expect(timedOut.output).not.toContain("attempt 2");
   expect(browser.steps.find(step => step.uses === "./.github/actions/browsers")?.with?.["deps-retry-timeout"]).toBe("0");
+
+  const recoveredAfterOne = mirrorWithRetry("0", "100", "0");
+  expect(recoveredAfterOne.status).toBe(0);
+  expect(recoveredAfterOne.output).toContain("exited 100");
+  expect(recoveredAfterOne.output).toContain("retrying in 15s");
+  expect(recoveredAfterOne.output).toContain("sleep 15");
+  expect(recoveredAfterOne.output).toContain("attempt 2 budget 23m");
+  expect(recoveredAfterOne.output).toContain("mirror attempt 2 succeeded");
+
+  const recoveredAfterTwo = mirrorWithRetry("0", "100", "100", "0");
+  expect(recoveredAfterTwo.status).toBe(0);
+  expect(recoveredAfterTwo.output).toContain("sleep 15");
+  expect(recoveredAfterTwo.output).toContain("sleep 30");
+  expect(recoveredAfterTwo.output).toContain("mirror attempt 3 succeeded");
+
+  const transientThenTimeout = mirrorWithRetry("0", "100", "124", "0");
+  expect(transientThenTimeout.status).toBe(124);
+  expect(transientThenTimeout.output).not.toContain("attempt 3");
 });
 
 test("a successful dependency install runs only once", () => {
@@ -220,4 +239,22 @@ test("a second dependency install failure fails setup", () => {
   expect(result.output).toContain("exited 100");
   expect(result.output).toContain("on its second attempt");
   expect(result.output).not.toContain("attempt 3");
+});
+
+test("repeated transient dependency install failures stop after three attempts", () => {
+  const result = mirrorWithRetry("0", "100", "100", "100", "0");
+  expect(result.status).toBe(100);
+  expect(result.output).toContain("sleep 15");
+  expect(result.output).toContain("sleep 30");
+  expect(result.output).toContain("on attempt 3/3");
+  expect(result.output).not.toContain("attempt 4");
+});
+
+test("preview verification in publish.yml retries Chromium setup with backoff", async () => {
+  const publish = YAML.parse(await Bun.file(".github/workflows/publish.yml").text()) as {
+    jobs: { "preview-verify": { steps: WorkflowStep[] } };
+  };
+  const step = publish.jobs["preview-verify"].steps.find(entry => entry.name === "Verify the packed preview as a consumer");
+  expect(step?.run).toContain("bunx playwright install --with-deps chromium");
+  expect(step?.run).toContain("sleep");
 });
