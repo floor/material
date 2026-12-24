@@ -350,13 +350,16 @@ function render(tag: string, attributes: RenderAttributes, children: string, opt
           }
         }
         if (entry.name === "text-field-group") {
-          // Propagate connected-corner custom properties set by setup() onto the
-          // cloned light-DOM children so SSR markup matches upgraded DOM.
+          // Propagate connected-corner custom properties and rows slot names set
+          // by setup() onto the cloned light-DOM children so SSR markup matches
+          // upgraded DOM (#2064).
           const lightElements = light.filter((node): node is Element => node.nodeType === 1);
           const mountedElements = Array.from(element.children);
           for (let i = 0; i < lightElements.length && i < mountedElements.length; i++) {
             const style = mountedElements[i]!.getAttribute("style");
             if (style) lightElements[i]!.setAttribute("style", style);
+            const slot = mountedElements[i]!.getAttribute("slot");
+            if (slot) lightElements[i]!.setAttribute("slot", slot);
           }
         }
         stampDeclaredFocus(element, entry.name);

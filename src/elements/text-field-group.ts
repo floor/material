@@ -12,7 +12,7 @@
  * @module elements
  */
 
-import { createTextFieldGroup } from "../components/text-field/group";
+import { createTextFieldGroup, parseRows } from "../components/text-field/group";
 import type {
   TextFieldGroupComponent,
   TextFieldGroupConfig,
@@ -64,31 +64,72 @@ const setCorner = (el: HTMLElement, corner: Corner, active: boolean): void => {
 const syncCorners = (
   children: readonly HTMLElement[],
   orientation: TextFieldGroupOrientation,
+  rows?: readonly number[],
 ): void => {
   const errors = children.map(isFieldError);
+  if (!rows || rows.reduce((a, b) => a + b, 0) !== children.length) {
+    for (let i = 0; i < children.length; i++) {
+      const el = children[i]!;
+      if (errors[i]) {
+        clearCorners(el);
+        continue;
+      }
+      const prevClean = i > 0 && !errors[i - 1];
+      const nextClean = i < children.length - 1 && !errors[i + 1];
+      if (orientation === "vertical") {
+        setCorner(el, "ss", prevClean);
+        setCorner(el, "se", prevClean);
+        setCorner(el, "es", nextClean);
+        setCorner(el, "ee", nextClean);
+      } else {
+        setCorner(el, "ss", prevClean);
+        setCorner(el, "es", prevClean);
+        setCorner(el, "se", nextClean);
+        setCorner(el, "ee", nextClean);
+      }
+    }
+    return;
+  }
+  // Two-axis rows layout (M3 card form): corners tighten where a clean field has
+  // a clean neighbour above (previous row), below (next row), inline-start or
+  // inline-end (same row).
+  const rowOf: number[] = [];
+  const colOf: number[] = [];
+  let index = 0;
+  rows.forEach((count, r) => {
+    for (let c = 0; c < count; c++) {
+      rowOf[index] = r;
+      colOf[index] = c;
+      index++;
+    }
+  });
+  const cleanInRow = (r: number): boolean => {
+    for (let i = 0; i < children.length; i++) {
+      if (rowOf[i] === r && !errors[i]) return true;
+    }
+    return false;
+  };
   for (let i = 0; i < children.length; i++) {
     const el = children[i]!;
     if (errors[i]) {
       clearCorners(el);
       continue;
     }
-    const prevClean = i > 0 && !errors[i - 1];
-    const nextClean = i < children.length - 1 && !errors[i + 1];
-    if (orientation === "vertical") {
-      setCorner(el, "ss", prevClean);
-      setCorner(el, "se", prevClean);
-      setCorner(el, "es", nextClean);
-      setCorner(el, "ee", nextClean);
-    } else {
-      setCorner(el, "ss", prevClean);
-      setCorner(el, "es", prevClean);
-      setCorner(el, "se", nextClean);
-      setCorner(el, "ee", nextClean);
-    }
+    const r = rowOf[i]!;
+    const c = colOf[i]!;
+    const topClean = r > 0 && cleanInRow(r - 1);
+    const bottomClean = r < rows.length - 1 && cleanInRow(r + 1);
+    const prevClean = c > 0 && !errors[i - 1];
+    const nextClean = c < rows[r]! - 1 && !errors[i + 1];
+    setCorner(el, "ss", topClean || prevClean);
+    setCorner(el, "se", topClean || nextClean);
+    setCorner(el, "es", bottomClean || prevClean);
+    setCorner(el, "ee", bottomClean || nextClean);
   }
 };
 
 const syncHandlers = new WeakMap<HTMLElement, () => void>();
+const rebindHandlers = new WeakMap<HTMLElement, () => void>();
 const nameObservers = new WeakMap<HTMLElement, MutationObserver[]>();
 
 const labelRoot = (host: HTMLElement): Document | ShadowRoot => host.getRootNode() as Document | ShadowRoot;
@@ -156,6 +197,14 @@ const textFieldGroupSpec = {
         syncHandlers.get(host)?.();
       },
     },
+    rows: {
+      type: "string",
+      update: (_c, _v, host) => {
+        // Setting or clearing rows after mount rebuilds the row slots, not
+        // just the corners.
+        rebindHandlers.get(host)?.();
+      },
+    },
     "aria-label": {
       type: "string",
       config: "ariaLabel",
@@ -169,11 +218,26 @@ const textFieldGroupSpec = {
   setup: (host, c) => {
     const slot = document.createElement("slot");
     c.element.appendChild(slot);
+    const rowSlots: HTMLSlotElement[] = [];
+    const rowEls: HTMLElement[] = [];
 
     let disposed = false;
     let tracked: HTMLElement[] = [];
     const observers: MutationObserver[] = [];
     const observedShadows = new Set<ShadowRoot>();
+    // Slot names this group assigned, with the child's prior slot value. A
+    // child that leaves (or the layout falls back) gets its prior value back
+    // only while the attribute still holds what we set — a later assignment
+    // by the caller or another group is left alone.
+    const ownedSlots = new Map<HTMLElement, { assigned: string; prior: string | null }>();
+    const releaseSlot = (el: HTMLElement): void => {
+      const owned = ownedSlots.get(el);
+      if (!owned) return;
+      ownedSlots.delete(el);
+      if (el.getAttribute("slot") !== owned.assigned) return;
+      if (owned.prior === null) el.removeAttribute("slot");
+      else el.setAttribute("slot", owned.prior);
+    };
 
     syncGroupName(host, c.element);
     if (host.hasAttribute("aria-labelledby") && !c.element.hasAttribute("aria-label") && typeof queueMicrotask === "function") {
@@ -185,9 +249,44 @@ const textFieldGroupSpec = {
     const currentOrientation = (): TextFieldGroupOrientation =>
       host.getAttribute("orientation") === "horizontal" ? "horizontal" : "vertical";
 
+    const currentRows = (): readonly number[] | undefined => {
+      const raw = host.getAttribute("rows");
+      if (!raw) return undefined;
+      const counts = raw.split(/[,\s]+/).filter(Boolean).map(Number);
+      try {
+        return parseRows(counts, host.children.length);
+      } catch {
+        return undefined;
+      }
+    };
+
+    const buildRowSlots = (rows: readonly number[] | undefined): void => {
+      for (const rs of rowSlots) rs.remove();
+      rowSlots.length = 0;
+      for (const re of rowEls) re.remove();
+      rowEls.length = 0;
+      const group = GROUP_CLASS();
+      c.element.classList.toggle(`${group}--rows`, Boolean(rows));
+      slot.style.display = "";
+      if (!rows) return;
+      // Two-axis layout: row wrappers live in the shadow group, light children
+      // are assigned to them by slot name (SSR serializes the same attributes).
+      slot.style.display = "none";
+      for (let r = 0; r < rows.length; r++) {
+        const row = document.createElement("div");
+        row.className = `${group}__row`;
+        const rs = document.createElement("slot");
+        rs.name = `row-${r}`;
+        row.appendChild(rs);
+        c.element.appendChild(row);
+        rowSlots.push(rs);
+        rowEls.push(row);
+      }
+    };
+
     const sync = (): void => {
       if (disposed) return;
-      syncCorners(tracked, currentOrientation());
+      syncCorners(tracked, currentOrientation(), currentRows());
     };
 
     const observeShadow = (child: HTMLElement): void => {
@@ -205,20 +304,67 @@ const textFieldGroupSpec = {
       observers.push(shadowObserver);
     };
 
+    let lastRowsKey: string | undefined;
+
     const rebind = (): void => {
       for (const observer of observers) observer.disconnect();
       observers.length = 0;
       observedShadows.clear();
 
-      const assigned = typeof slot.assignedElements === "function"
+      const rows = currentRows();
+      const activeRows = rows && rows.reduce((a, b) => a + b, 0) === host.children.length ? rows : undefined;
+      // With rows active the default slot is hidden and children carry slot
+      // names, so assignedElements on it would come back empty; the light
+      // children in order are the source of truth in both layouts. Where slot
+      // assignment is not implemented (test DOMs) they are the only source.
+      const fromSlot = !activeRows && typeof slot.assignedElements === "function"
         ? slot.assignedElements({ flatten: true })
-        : Array.from(host.children);
-      const next = assigned.filter((el): el is HTMLElement => el instanceof HTMLElement);
+        : [];
+      // The light children in order are the source of truth in both layouts:
+      // falling back from rows leaves stale row slot names on them, and the
+      // default slot then reports only the children without one.
+      const light = Array.from(host.children).filter((el): el is HTMLElement => el instanceof HTMLElement);
+      const next = light.length > 0 ? light : fromSlot.filter((el): el is HTMLElement => el instanceof HTMLElement);
+      const rowsKey = activeRows ? activeRows.join(",") : "";
+      // A slotchange fired by our own slot assignments finds the layout
+      // already built and skips the rebuild instead of running it twice.
+      const layoutUnchanged = lastRowsKey !== undefined
+        && rowsKey === lastRowsKey
+        && next.length === tracked.length
+        && next.every((el, i) => el === tracked[i]);
+      if (!layoutUnchanged) {
+        buildRowSlots(activeRows);
+        if (rowSlots.length && activeRows) {
+          let index = 0;
+          activeRows.forEach((count, r) => {
+            for (let c = 0; c < count; c++) {
+              const el = next[index++];
+              const want = `row-${r}`;
+              if (el) {
+                const current = el.getAttribute("slot");
+                const owned = ownedSlots.get(el);
+                if (owned) owned.assigned = want;
+                // A child arriving with the matching name (SSR serializes the
+                // slot attributes) is adopted as group-owned with no prior
+                // value, so releasing it later clears the attribute.
+                else ownedSlots.set(el, { assigned: want, prior: current === want ? null : current });
+                if (current !== want) el.setAttribute("slot", want);
+              }
+            }
+          });
+        } else {
+          for (const el of next) releaseSlot(el);
+        }
 
-      for (const prev of tracked) {
-        if (!next.includes(prev)) clearCorners(prev);
+        for (const prev of tracked) {
+          if (!next.includes(prev)) {
+            clearCorners(prev);
+            releaseSlot(prev);
+          }
+        }
+        tracked = next;
+        lastRowsKey = rowsKey;
       }
-      tracked = next;
 
       if (typeof MutationObserver === "function") {
         for (const child of tracked) {
@@ -242,17 +388,30 @@ const textFieldGroupSpec = {
     };
 
     syncHandlers.set(host, sync);
+    rebindHandlers.set(host, rebind);
     slot.addEventListener("slotchange", rebind);
+    // With rows active the children sit in the named row slots, so the
+    // default slot's slotchange no longer fires on child changes; watching
+    // the host's childList keeps remove/reorder/append reaching rebind().
+    const hostObserver = typeof MutationObserver === "function"
+      ? new MutationObserver(() => rebind())
+      : undefined;
+    if (hostObserver) hostObserver.observe(host, { childList: true });
     rebind();
 
     return () => {
       disposed = true;
       syncHandlers.delete(host);
+      rebindHandlers.delete(host);
       disconnectNameObservers(host);
       slot.removeEventListener("slotchange", rebind);
+      hostObserver?.disconnect();
       for (const observer of observers) observer.disconnect();
       observers.length = 0;
-      for (const child of tracked) clearCorners(child);
+      for (const child of tracked) {
+        clearCorners(child);
+        releaseSlot(child);
+      }
       tracked = [];
     };
   },

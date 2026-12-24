@@ -806,6 +806,7 @@
     "upgrade-control-focus:check": "bunx --bun playwright test browser-checks/upgrade-control-focus.pw.ts",
     "text-field-expressive:check": "bunx --bun playwright test browser-checks/text-field-expressive.pw.ts",
     "text-field-group:check": "bunx --bun playwright test browser-checks/text-field-group.pw.ts",
+    "text-field-group-rows:check": "bun run scripts/check-text-field-group-rows.ts",
     "text-field-layouts:check": "bunx --bun playwright test browser-checks/text-field-layouts.pw.ts",
     "text-field-pressed-state:check": "bunx --bun playwright test browser-checks/text-field-pressed-state.pw.ts && bunx --bun playwright test browser-checks/text-field-focus-tokens.pw.ts",
     "text-field-suggestions:check": "bunx --bun playwright test browser-checks/text-field-suggestions.pw.ts",
