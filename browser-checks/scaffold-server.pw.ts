@@ -680,7 +680,7 @@ for (const mode of ["preview", "inline", "link"] as const) {
     await page.addScriptTag({ content: js });
     await page.evaluate(() => (window as unknown as { defineScaffold(): void }).defineScaffold());
     await check(true);
-    await page.locator("#bleed").evaluate(host => {
+    await page.locator("#bleed").evaluate((host: HTMLElement) => {
       host.dir = "rtl";
       host.style.setProperty("--mtrl-scaffold-margin-leading", "28px");
       host.style.setProperty("--mtrl-scaffold-margin-trailing", "20px");
