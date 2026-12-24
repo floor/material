@@ -2,7 +2,7 @@
 // scripts/check-elements-css.ts
 /** Build first. Verify the CSS assets used by server-rendered element links. */
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { readdir, readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -10,7 +10,7 @@ import { pathToFileURL } from "node:url";
 import { createServer } from "vite";
 import { elements } from "../src/elements";
 import { hostStyleText } from "../src/elements/define";
-import { cascadeLayerOrder, optInElementStyleModule, shadowOptIns, styleIdentifier } from "./build-styles";
+import { cascadeLayerOrder, optInElementStyleModule, preupgradeCssModule, shadowOptIns, styleIdentifier, styleTextModule, styleTextModulePath } from "./build-styles";
 import { assertRollbackBeats, repeatedAttributeBytes, specificityText, type Specificity } from "./preupgrade-specificity";
 import { preupgradeRollback } from "../src/elements/styles";
 import { componentStyles, resolveStyleDependencies, typographyDependencies } from "./style-manifest";
@@ -28,18 +28,27 @@ assert.deepEqual(
 );
 
 const stylesJs = await readFile("dist/elements/styles.js", "utf8");
+assert(!stylesJs.includes("export const s_"), "styles.js must not carry element CSS text");
+assert(!stylesJs.includes("export const preupgradeCss"), "styles.js must not carry pre-upgrade CSS text");
+assert(stylesJs.includes("export const registerStyles"), "styles.js must keep registerStyles");
 for (const name of names) {
   const js = await readFile(join(dir, `${name}.js`), "utf8");
   const css = await readFile(join(dir, `${name}.css`), "utf8");
   const id = styleIdentifier(name);
+  const styleModule = await readFile(`dist/${styleTextModulePath(name)}`, "utf8");
   assert(css.length > 0, `${name}.css is empty`);
   assert(
     js.includes(`registerStyles({ ${JSON.stringify(name)}: ${id} });`),
     `${name}.js does not register ${id}`,
   );
   assert(
-    stylesJs.includes(`export const ${id} = ${JSON.stringify(css)};`),
-    `${name}.css differs from the CSS string in styles.js`,
+    js.includes(`import { ${id} } from "../styles/${name}.js";`),
+    `${name}.js does not import its own CSS text module`,
+  );
+  assert.equal(
+    styleModule,
+    styleTextModule(name, css),
+    `${name}.css differs from its CSS text module`,
   );
   assert(!js.includes("registerPreupgrade"), `${name} still registers pre-upgrade rules`);
   assert.equal(
@@ -53,6 +62,14 @@ for (const name of names) {
     `${name} must keep resolving to the JS registration module`,
   );
 }
+const preupgradeJs = await readFile("dist/elements/preupgrade.js", "utf8");
+assert(
+  preupgradeJs.includes('import { preupgradeCss } from "./styles/preupgrade.js";'),
+  "preupgrade.js must import preupgradeCss from its own module",
+);
+const preupgradeModule = await readFile("dist/elements/styles/preupgrade.js", "utf8");
+assert(preupgradeModule.startsWith("export const preupgradeCss = "), "preupgrade CSS text module must export preupgradeCss");
+assert.equal(preupgradeModule, preupgradeCssModule(JSON.parse(preupgradeModule.slice("export const preupgradeCss = ".length).trim().replace(/;$/, ""))), "preupgrade CSS text module differs from its emitted text");
 
 // An opt-in module is the opposite of the others: it holds its own CSS text,
 // so nothing an app does not import carries it.
@@ -63,6 +80,7 @@ for (const name of optIns) {
   assert(css.length > 0, `${name}.css is empty`);
   assert.equal(js, optInElementStyleModule(name, css), `${name}.js must register the text of ${name}.css, and do nothing else`);
   assert(!stylesJs.includes(`export const ${styleIdentifier(name)} `), `styles.js exports the CSS of the opt-in ${name}`);
+  assert(!existsSync(`dist/${styleTextModulePath(name)}`), `an opt-in module must not get a shared CSS text module: ${name}`);
   assert(!indexJs.includes(`"./${name}.js"`), `elements/css/index.js imports the opt-in ${name}`);
   assert.equal(
     import.meta.resolve(`material/elements/css/${name}.css`),
