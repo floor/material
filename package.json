@@ -804,6 +804,7 @@
     "carousel-click-retarget:check": "bunx --bun playwright test browser-checks/carousel-click-retarget.pw.ts",
     "split-button:check": "bunx --bun playwright test browser-checks/split-button-on-demand.pw.ts && bunx --bun playwright test browser-checks/split-button-chevron.pw.ts && bunx --bun playwright test browser-checks/split-button-chevron-alignment.pw.ts && bunx --bun playwright test browser-checks/split-button-chevron-alignment.pw.ts --project=webkit && bunx --bun playwright test browser-checks/split-button-chevron-alignment.pw.ts --project=firefox",
     "upgrade-control-focus:check": "bunx --bun playwright test browser-checks/upgrade-control-focus.pw.ts",
+    "text-field-leading-icon:check": "bun run scripts/check-text-field-leading-icon.ts",
     "text-field-expressive:check": "bunx --bun playwright test browser-checks/text-field-expressive.pw.ts",
     "text-field-group:check": "bunx --bun playwright test browser-checks/text-field-group.pw.ts",
     "text-field-layouts:check": "bunx --bun playwright test browser-checks/text-field-layouts.pw.ts",

@@ -102,6 +102,7 @@ const createTextField = (config: TextFieldConfig = {}): TextFieldComponent => {
 
     // A config option is the listener registered at creation, ahead of any
     // listener the caller adds afterwards.
+    if (baseConfig.onLeadingClick) textField.on("leading", baseConfig.onLeadingClick);
     if (baseConfig.onTrailingClick) textField.on("trailing", baseConfig.onTrailingClick);
 
     if (baseConfig.suggestions) bindSuggestions(textField, baseConfig);

@@ -15,7 +15,7 @@ export { withRequired } from "./required";
 export { applyTextFieldRows } from "./rows";
 
 // Export interfaces
-export type { LeadingIconComponent, LeadingIconConfig } from "./leading-icon";
+export type { LeadingIconComponent, LeadingIconConfig, TextFieldLeadingPayload } from "./leading-icon";
 export type {
   TrailingIconComponent,
   TrailingIconConfig,
