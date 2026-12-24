@@ -4,14 +4,17 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import {
   commitAgentTrailer,
+  historySyncPublishFailure,
   labOf,
   laneOfChangedFiles,
   main,
+  mergeEvidenceStatus,
   prNumberFromEvent,
   recheckHistorySyncAtPublish,
   statusDescription,
   verifyEvidence,
   type EvidenceInput,
+  type EvidenceResult,
   type JobSummary,
   type MergeEvidenceRules,
   type RunInfo,
@@ -3247,6 +3250,35 @@ describe("history-only sync exemption (item 7)", () => {
     const request = async () => Response.json({ commit: { sha: baseTip } });
     const readJson = async <T>(res: Response): Promise<T> => await res.json() as T;
     expect(await recheckHistorySyncAtPublish({ baseRef: "next", baseTip, request, readJson })).toMatchObject({ ok: false });
+  });
+
+  test("a failed pre-publish history-sync re-read fails a pending sync and names the reason", () => {
+    const pendingHistorySync: EvidenceResult = {
+      ok: false,
+      pending: true,
+      gaps: ["no gate log v1 comment on the PR"],
+      missing: ["no gate log v1 comment on the PR"],
+      refused: [],
+      lane: "core",
+      reviewerLabs: [],
+      authorLabs: ["deepseek"],
+      fullCi: [],
+      behindBy: 0,
+      historySync: {
+        historyOnly: true,
+        baseTip: "b".repeat(40),
+        declaration: { secondParent: "c".repeat(40), releaseBranch: "release/3.23.1" },
+      },
+    };
+    const reason = "history sync recheck could not read evidence: live pull request head could not be read";
+    const failed = historySyncPublishFailure(pendingHistorySync, reason);
+    expect(failed.ok).toBe(false);
+    expect(failed.pending).toBe(false);
+    expect(failed.gaps).toContain(reason);
+    expect(failed.refused).toContain(reason);
+    const status = mergeEvidenceStatus(failed);
+    expect(status.state).toBe("failure");
+    expect(status.description).toContain("could not read evidence");
   });
 
   test("the workflow trusted list names both history-sync helpers", () => {
