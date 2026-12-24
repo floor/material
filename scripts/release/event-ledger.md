@@ -35,7 +35,11 @@ Supply an array of batches such as this read-only PR observation.
 Use the original fix PR for a patch and the train PR for a minor. The `pr`
 on each fact identifies the actual PR that produced it. A rebuild, new
 head, or replacement release PR uses the same timeline. Integration facts
-carry the merge SHA and CI facts carry the exact head, run and attempt.
+carry the merge SHA. CI facts carry the exact head, run and attempt and can
+identify the role as `source`, `train` or `release`. A later reconciliation
+can supply a previously unknown role for the same attempt. The first
+successful release attempt starts the green-to-publication measurement
+across retries and replacement release PRs.
 
 Supply a `deliveryId` for webhook deliveries. Omit it for facts recovered by
 rereading PRs, completed run attempts, and registry observations. Use the
@@ -55,4 +59,6 @@ or unfinished when verification is missing. The review report measures
 actual starts from two eligible labs on the ready head. Use the same
 `review` ID through candidate changes for the same scope. The readiness
 time stays fixed while starts are matched to the current PR and head.
+Report a head change as a `milestone` named `head-changed` with the new
+head. Starts match again after readiness is recorded for the new head.
 Eligibility comes from the producer.
