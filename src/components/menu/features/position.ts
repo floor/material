@@ -33,6 +33,7 @@ export const createPositioner = (
     openerElement: HTMLElement,
     preferredPosition: string,
     isSubmenu = false,
+    point?: { x: number; y: number },
   ): void => {
     if (!menuElement || !openerElement) return;
 
@@ -66,9 +67,10 @@ export const createPositioner = (
         : window.pageYOffset || document.documentElement.scrollTop;
 
     // Get opener measurements first (needed for width calculation)
-    const openerRect = openerElement.getBoundingClientRect();
+    const elementRect = openerElement.getBoundingClientRect();
+    const openerRect = point ? new DOMRect(point.x, point.y, 0, 0) : elementRect;
     // One division for every rect value written as a local style below.
-    const zoom = effectiveZoom(openerElement);
+    const zoom = effectiveZoom(point ? menuElement : openerElement);
     // A submenu aligns vertically with the item that opened it and horizontally
     // with the menu surface that item sits in, so the vertical menu's 4dp
     // inline container padding does not pull the submenu 4dp inside the parent.
@@ -146,7 +148,7 @@ export const createPositioner = (
       // wide at 0.7 and 0.5.
       // The clone's width must be in the space the final width is written in:
       // the container's zoom, else the positioned host's, else the document's.
-      tempMenu.style.width = `${openerRect.width / (hasContainer ? containerZoom : contextRect ? contextZoom : zoom)}px`;
+      tempMenu.style.width = `${elementRect.width / (hasContainer ? containerZoom : contextRect ? contextZoom : zoom)}px`;
     }
 
     // Add it to the DOM temporarily (use container if available for accurate measurement).
@@ -457,7 +459,7 @@ export const createPositioner = (
 
       // For 'width: 100%' configuration, match the opener width
       if (config.width === "100%" && !isSubmenu) {
-        menuElement.style.width = `${openerRect.width / containerZoom}px`;
+        menuElement.style.width = `${elementRect.width / containerZoom}px`;
       }
 
       return; // Exit early for container-based menus
@@ -481,7 +483,7 @@ export const createPositioner = (
 
     // For 'width: 100%' configuration, match the opener width
     if (config.width === "100%" && !isSubmenu) {
-      menuElement.style.width = `${openerRect.width / (contextRect ? contextZoom : zoom)}px`;
+      menuElement.style.width = `${elementRect.width / (contextRect ? contextZoom : zoom)}px`;
     }
 
     // Apply final positions, ensuring menu stays within viewport
@@ -503,9 +505,10 @@ export const createPositioner = (
   /**
    * Positions the main menu relative to its opener
    */
-  const positionMenu = (openerElement: HTMLElement): void => {
+  const positionMenu = (openerElement: HTMLElement, point?: { x: number; y: number }): void => {
     if (!openerElement || !component.element) return;
-    positionElement(component.element, config.positionTarget ?? openerElement, config.position ?? "bottom-start", false);
+    const anchor = point ? openerElement : config.positionTarget ?? openerElement;
+    positionElement(component.element, anchor, config.position ?? "bottom-start", false, point);
   };
 
   /**

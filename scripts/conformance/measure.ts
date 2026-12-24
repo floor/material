@@ -50,7 +50,7 @@ import { matrixSeed, parseColour, type ThemePalettes } from "./matrix-colours";
 import { pascal, shapeOverrides, typographyRoles, type TypographyDetails } from "./matrix-metrics";
 import { createSnapshotCapture, type DeclaredProbeGap, type SnapshotCase } from "./probe-snapshot";
 import type { BoundPart, StockParts } from "./real-theme-parts";
-import { driveState, readState, stateProperties, type State, type StateProbe, type StateReading } from "./state-driver";
+import { driveState, readState, stateProperties, type SettledPress, type State, type StateProbe, type StateReading } from "./state-driver";
 export type { State } from "./state-driver";
 
 const root = resolve(import.meta.dir, "..", "..");
@@ -120,6 +120,8 @@ export type Case = {
   state?: State;
   /** An explicit interaction target, state proof and optional paint probes. */
   stateProbe?: StateProbe;
+  /** Opt-in deterministic press for targets inside an animating container. */
+  settledPress?: SettledPress;
   /** Tab through intervening stops until this light-DOM selector owns focus. */
   focusTarget?: string;
   /** Real keyboard input applied after the mounted component settles. */
@@ -668,6 +670,7 @@ export const createConformanceHarness = async (options: HarnessOptions): Promise
         firstPart: testCase.parts[0]?.selector,
         focusTarget: testCase.focusTarget,
         probe: testCase.stateProbe,
+        settledPress: testCase.settledPress,
       }, async () => {
         // A keyboard state lands after its key: a menu's ArrowDown opens the menu
         // and moves focus to its first item a frame or more later, and a read

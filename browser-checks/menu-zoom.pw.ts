@@ -299,6 +299,73 @@ const run = async (browser: Browser, engine: string) => {
   });
   console.log(`${engine} positioned host: ${hostLog.join(" | ")}`);
 
+  // Point placement (openAt and secondary click) under document zoom: the
+  // menu lands at the pointer's client coordinates at every zoom level.
+  const pointLog: string[] = [];
+  for (const zoom of [1, 0.7, 0.5]) {
+    await page.evaluate((z) => {
+      document.documentElement.style.zoom = String(z);
+      const w = window as unknown as {
+        mtrl: {
+          createButton: (c: unknown) => { element: HTMLElement };
+          createMenu: (c: unknown) => { element: HTMLElement; openAt: (x: number, y: number) => void; close: () => void };
+        };
+        pointMenu?: { element: HTMLElement; openAt: (x: number, y: number) => void; close: () => void };
+      };
+      const host = document.querySelector<HTMLElement>("#host")!;
+      host.replaceChildren();
+      const spacer = document.createElement("div");
+      spacer.style.height = "160px";
+      const button = w.mtrl.createButton({ label: "Context" });
+      button.element.id = "ctx-opener";
+      button.element.style.cssText = "width:180px;height:60px";
+      button.element.append(Object.assign(document.createElement("span"), { textContent: "Context" }));
+      host.append(spacer, button.element);
+      w.pointMenu = w.mtrl.createMenu({
+        opener: button.element,
+        contextMenu: true,
+        offset: 0,
+        items: [{ text: "One" }, { text: "Two" }],
+      });
+    }, zoom);
+    await settle(page);
+
+    const openAtBox = await page.evaluate(async () => {
+      const w = window as unknown as { pointMenu: { element: HTMLElement; openAt: (x: number, y: number) => void; close: () => void } };
+      w.pointMenu.openAt(280, 220);
+      await new Promise((r) => setTimeout(r, 350));
+      const rect = w.pointMenu.element.getBoundingClientRect();
+      w.pointMenu.close();
+      await new Promise((r) => setTimeout(r, 380));
+      return { left: rect.left, top: rect.top };
+    });
+    assert(
+      Math.abs(openAtBox.left - 280) <= 2 && Math.abs(openAtBox.top - 220) <= 2,
+      `${engine} zoom ${zoom}: openAt(280, 220) landed at (${openAtBox.left.toFixed(1)}, ${openAtBox.top.toFixed(1)})`,
+    );
+
+    const clickTarget = await page.evaluate(() => {
+      const r = document.querySelector<HTMLElement>("#ctx-opener")!.getBoundingClientRect();
+      return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) };
+    });
+    await page.mouse.click(clickTarget.x, clickTarget.y, { button: "right" });
+    const rightClickBox = await page.evaluate(async () => {
+      const w = window as unknown as { pointMenu: { element: HTMLElement; close: () => void } };
+      await new Promise((r) => setTimeout(r, 350));
+      const rect = w.pointMenu.element.getBoundingClientRect();
+      w.pointMenu.close();
+      await new Promise((r) => setTimeout(r, 380));
+      return { left: rect.left, top: rect.top };
+    });
+    assert(
+      Math.abs(rightClickBox.left - clickTarget.x) <= 2 && Math.abs(rightClickBox.top - clickTarget.y) <= 2,
+      `${engine} zoom ${zoom}: right-click at (${clickTarget.x}, ${clickTarget.y}) landed at (${rightClickBox.left.toFixed(1)}, ${rightClickBox.top.toFixed(1)})`,
+    );
+    pointLog.push(`${zoom}: openAt(${openAtBox.left.toFixed(1)},${openAtBox.top.toFixed(1)}) rclick(${rightClickBox.left.toFixed(1)},${rightClickBox.top.toFixed(1)})`);
+  }
+  await page.evaluate(() => { document.documentElement.style.zoom = "1"; });
+  console.log(`${engine} point zoom: ${pointLog.join(" | ")}`);
+
   assert.deepEqual(errors, [], `${engine}: no uncaught page errors`);
   await page.close();
   return { engine, rows };
