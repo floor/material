@@ -87,6 +87,68 @@ defineScaffold();
   js = await bundle.outputs[0]!.text();
 });
 
+const contentAnchors = [1, 2, 3, 4].map(number =>
+  `<span style="inset-block-start:var(--mtrl-scaffold-content-${number})"></span>`,
+).join("");
+
+const anchorStyle = `
+  .anchors { block-size: 80px; position: relative; }
+  .anchors > span { position: absolute; inline-size: 1px; block-size: 1px; }
+  .pane-bar { block-size: 36px; }
+`;
+
+test("content rulers place anchors below pane bars across the frame bands", async ({ page }) => {
+  const children = ["list", "detail"].map(pane => `
+    <header id="${pane}-bar" slot="${pane}-top" class="pane-bar">${pane}</header>
+    <div id="${pane}-anchors" slot="${pane}" class="anchors">${contentAnchors}</div>
+  `).join("");
+  const scaffold = renderScaffold({ layout: "list-detail", "pane-bars": "list-top detail-top" }, children);
+  const mount = (markup: string, rules = "") => page.setContent(`<!doctype html><style>${anchorStyle}${rules}</style>
+    <div id="frame" style="block-size:400px">${markup}</div>
+  `);
+
+  const checkBands = async () => {
+    for (const width of EDGES) {
+      await page.locator("#frame").evaluate((frame, width) => { frame.style.inlineSize = `${width}px`; }, width);
+      const step = expectedColumns(width) * 2;
+      const panes = width >= 840 ? ["list", "detail"] : ["list"];
+      for (const pane of panes) {
+        const offsets = await page.locator(`#${pane}-anchors`).evaluate((node, id) => {
+          const bar = document.getElementById(id)!.getBoundingClientRect();
+          return Array.from(node.children, child => child.getBoundingClientRect().top - bar.bottom);
+        }, `${pane}-bar`);
+        assert.deepEqual(offsets, [0, step, 2 * step, 3 * step], `${width}px ${pane}`);
+      }
+    }
+  };
+  await mount(`<m-scaffold layout="list-detail" pane-bars="list-top detail-top">${children}</m-scaffold>`, css);
+  await checkBands();
+  await mount(scaffold);
+  await checkBands();
+  await page.addScriptTag({ content: js });
+  await page.waitForFunction(() => (window as HarnessWindow).ready === true);
+  await checkBands();
+});
+
+test("content rulers restart for a nested frame and allow a local override", async ({ page }) => {
+  const inner = renderScaffold(
+    { layout: "single-pane", style: "width:420px; height:200px", slot: "list" },
+    `<div id="inner" slot="main" class="anchors">${contentAnchors}</div>`,
+  );
+  const outer = renderScaffold({ layout: "list-detail" },
+    `${inner}<div id="outer" slot="detail" class="anchors" style="--mtrl-scaffold-content-2:30px">${contentAnchors}</div>`,
+  );
+  await page.setContent(`<!doctype html><style>${anchorStyle}</style>
+    <div style="width:1300px;height:400px">${outer}</div>
+  `);
+  const offsets = (selector: string) => page.locator(selector).evaluate(node => {
+    const start = node.getBoundingClientRect().top;
+    return Array.from(node.children, child => child.getBoundingClientRect().top - start);
+  });
+  assert.deepEqual(await offsets("#inner"), [0, 8, 16, 24]);
+  assert.deepEqual(await offsets("#outer"), [0, 30, 48, 72]);
+});
+
 test("scaffold rulers and safe-areas", async ({ launchBrowser, browserName: requested }) => {
   const browser = await launchBrowser();
   let checked = 0;

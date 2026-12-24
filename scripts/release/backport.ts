@@ -647,6 +647,41 @@ export async function evaluateLocalBackportPrecheck(
   return { action: "run" };
 }
 
+const REVERTS_COMMIT_PATTERN = /^This reverts commit ([0-9a-f]{40})\.$/gm;
+
+/**
+ * Find the most recent un-reverted `release:prepare` commit for `version`
+ * on the current release branch since `mainRef`, or `null` if none is active.
+ */
+export async function findActivePriorPrepareCommit(
+  cwd: string,
+  mainRef: string,
+  version: string,
+): Promise<string | null> {
+  const expectedSubject = releaseCommitSubject(version);
+  const raw = await mustGit(cwd, [
+    "log",
+    "--topo-order",
+    "-z",
+    "--format=%H%x1f%s%x1f%b",
+    `${mainRef}..HEAD`,
+  ]);
+  if (!raw) return null;
+  const reverted = new Set<string>();
+  for (const record of raw.split("\0")) {
+    if (!record) continue;
+    const [sha, subject, body = ""] = record.split("\x1f");
+    if (!sha) continue;
+    for (const match of body.matchAll(REVERTS_COMMIT_PATTERN)) {
+      if (match[1]) reverted.add(match[1]);
+    }
+    if (subject === expectedSubject && !reverted.has(sha)) {
+      return sha;
+    }
+  }
+  return null;
+}
+
 export async function runBackportInRepo(options: BackportRepoOptions): Promise<BackportResult> {
   const { cwd, remote, mainRef, commitSha, prNumber, prTitle, openReleaseBranches, existingPrBody, push, regenerate, prepare, verify } = options;
   const tagOutput = await mustGit(cwd, ["tag", "--list", "v*"]);
@@ -664,12 +699,33 @@ export async function runBackportInRepo(options: BackportRepoOptions): Promise<B
     } else {
       await mustGit(cwd, ["checkout", target.branch]);
     }
-    const headSubject = await mustGit(cwd, ["log", "-1", "--format=%s"]);
-    if (headSubject === releaseCommitSubject(target.version)) {
+    const currentHead = await mustGit(cwd, ["rev-parse", "HEAD"]);
+    const priorPrepareSha = await findActivePriorPrepareCommit(cwd, mainRef, target.version);
+    if (priorPrepareSha === currentHead) {
       await mustGit(cwd, ["reset", "--hard", "HEAD~1"]);
       strippedPriorPrepare = true;
+      baseSha = await mustGit(cwd, ["rev-parse", "HEAD"]);
+    } else {
+      baseSha = currentHead;
+      if (priorPrepareSha) {
+        const reverted = await execGit(cwd, ["revert", "--no-edit", priorPrepareSha], { GIT_EDITOR: "true" });
+        if (reverted.code !== 0) {
+          await execGit(cwd, ["revert", "--abort"]);
+          const detail = reverted.stderr || reverted.stdout || `git revert ${priorPrepareSha} failed`;
+          return {
+            status: "conflict",
+            ok: false,
+            kind: "conflict",
+            version: target.version,
+            branch: target.branch,
+            pushed: false,
+            detail,
+            comment: formatConflictComment(prNumber, target.version, target.branch, detail),
+            issue: formatConflictIssue(prNumber, prTitle, target.version, target.branch, detail),
+          };
+        }
+      }
     }
-    baseSha = await mustGit(cwd, ["rev-parse", "HEAD"]);
   } else {
     await mustGit(cwd, ["checkout", "-B", target.branch, mainRef]);
     baseSha = await mustGit(cwd, ["rev-parse", mainRef]);
