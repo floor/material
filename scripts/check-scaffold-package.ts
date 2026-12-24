@@ -20,7 +20,8 @@ const WITHOUT = [
   "styles.css",               // the full stylesheet
   "index.js",                 // the root entry
   "elements/index.js",        // the element registry
-  "elements/styles.js",       // the CSS text every element stylesheet module shares
+  "elements/styles.js",       // the element styles runtime and registry
+  "elements/styles/preupgrade.js", // the combined pre-upgrade CSS text
   "elements/css/index.js",    // every element's stylesheet in one import
   "elements/preupgrade.css",  // the page-scope sheet of a server-rendered page
 ];
