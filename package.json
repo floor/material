@@ -178,6 +178,10 @@
       "types": "./dist/components/dialog/index.d.ts",
       "import": "./dist/components/dialog/index.js"
     },
+    "./components/dialog/adaptive": {
+      "types": "./dist/components/dialog/adaptive.d.ts",
+      "import": "./dist/components/dialog/adaptive.js"
+    },
     "./components/dialog/constants": {
       "types": "./dist/components/dialog/constants.d.ts",
       "import": "./dist/components/dialog/constants.js"
@@ -269,6 +273,10 @@
     "./components/menu/deferred": {
       "types": "./dist/components/menu/deferred.d.ts",
       "import": "./dist/components/menu/deferred.js"
+    },
+    "./components/menu/adaptive": {
+      "types": "./dist/components/menu/adaptive.d.ts",
+      "import": "./dist/components/menu/adaptive.js"
     },
     "./components/menu/constants": {
       "types": "./dist/components/menu/constants.d.ts",
@@ -539,6 +547,10 @@
       "types": "./dist/core/index.d.ts",
       "import": "./dist/core/index.js"
     },
+    "./core/breakpoints": {
+      "types": "./dist/core/breakpoints/index.d.ts",
+      "import": "./dist/core/breakpoints/index.js"
+    },
     "./core/canvas": {
       "types": "./dist/core/canvas/index.d.ts",
       "import": "./dist/core/canvas/index.js"
@@ -636,6 +648,7 @@
   },
   "files": [
     "dist",
+    "LAYOUT.md",
     "NOTICE",
     "src/styles",
     "!dist/package.json",
@@ -696,6 +709,11 @@
     "base-elements:check": "bunx --bun playwright test browser-checks/base-elements.pw.ts",
     "component-sheets:check": "bunx --bun playwright test browser-checks/component-sheets.pw.ts",
     "density:check": "bunx --bun playwright test browser-checks/density.pw.ts",
+    "breakpoint-visibility:check": "bunx --bun playwright test browser-checks/breakpoint-visibility.pw.ts",
+    "m3-breakpoints:check": "bunx --bun playwright test browser-checks/m3-breakpoints.pw.ts",
+    "minified-breakpoint-bounds:check": "bunx --bun playwright test browser-checks/minified-breakpoint-bounds.pw.ts",
+    "space-tokens:check": "bunx --bun playwright test browser-checks/space-tokens.pw.ts",
+    "layout-grid:check": "bunx --bun playwright test browser-checks/layout-grid.pw.ts",
     "theme-root-scope:check": "bunx --bun playwright test browser-checks/theme-root-scope.pw.ts",
     "theme-runtime:check": "bunx --bun playwright test browser-checks/theme-runtime.pw.ts",
     "theme-roles:check": "bunx --bun playwright test browser-checks/theme-roles.pw.ts",
@@ -745,6 +763,8 @@
     "side-sheet-detached:check": "bunx --bun playwright test browser-checks/side-sheet-detached.pw.ts",
     "bottom-sheet-top-inset:check": "bunx --bun playwright test browser-checks/bottom-sheet-top-inset.pw.ts",
     "rtl:check": "bunx --bun playwright test browser-checks/rtl.pw.ts",
+    "rtl-ltr-island:check": "bunx --bun playwright test browser-checks/rtl-ltr-island.pw.ts",
+    "directional-icons:check": "bunx --bun playwright test browser-checks/directional-icons.pw.ts",
     "touch-selection:check": "bunx --bun playwright test browser-checks/touch-selection.pw.ts",
     "conformance-firefox:check": "bun run scripts/conformance/firefox.ts",
     "conformance-rtl:check": "bun run scripts/conformance/rtl.ts",
@@ -794,6 +814,7 @@
     "text-field-error-alert:check": "bunx --bun playwright test browser-checks/text-field-error-alert.pw.ts",
     "text-field-required-asterisk:check": "bunx --bun playwright test browser-checks/text-field-required-asterisk.pw.ts",
     "text-field-submit-invalid:check": "bunx --bun playwright test browser-checks/text-field-submit-invalid.pw.ts",
+    "text-field-input-dir:check": "bunx --bun playwright test browser-checks/text-field-input-dir.pw.ts",
     "modal-focus-trap:check": "bunx --bun playwright test browser-checks/modal-focus-trap.pw.ts",
     "upgrade-focus-rest:check": "bunx --bun playwright test browser-checks/upgrade-focus-rest.pw.ts && bunx --bun playwright test browser-checks/upgrade-checked-adapters.pw.ts -g '@button-focus-known$'",
     "upgrade-focus:check": "bunx --bun playwright test browser-checks/upgrade-focus.pw.ts && bunx --bun playwright test browser-checks/upgrade-focus.pw.ts --project=firefox && bunx --bun playwright test browser-checks/upgrade-focus.pw.ts --project=webkit",
@@ -802,6 +823,10 @@
     "button-group-pressed-corner:check": "bunx --bun playwright test browser-checks/button-group-pressed-corner.pw.ts",
     "button-group-coupled:check": "bunx --bun playwright test browser-checks/button-group-coupled.pw.ts",
     "button-group-equal-width:check": "bunx --bun playwright test browser-checks/button-group-equal-width.pw.ts",
+    "menu-context:check": "bunx --bun playwright test browser-checks/menu-context.pw.ts",
+    "observe-size:check": "bunx --bun playwright test browser-checks/observe-size.pw.ts",
+    "measure:check": "bunx --bun playwright test browser-checks/measure.pw.ts",
+    "adaptive-overlays:check": "bunx --bun playwright test browser-checks/adaptive-overlays.pw.ts",
     "menu-deferred:check": "bunx --bun playwright test browser-checks/menu-deferred.pw.ts && bunx --bun playwright test browser-checks/menu-hidden-opener.pw.ts && bunx --bun playwright test browser-checks/menu-zoom.pw.ts",
     "menu-container-space:check": "bunx --bun playwright test browser-checks/menu-container-space.pw.ts",
     "card-state-layers:check": "bunx --bun playwright test browser-checks/card-state-layers.pw.ts",
@@ -981,6 +1006,7 @@
     "carousel-fluid-sweep-firefox:check": "bunx --bun playwright test browser-checks/carousel-fluid-sweep.pw.ts --project=firefox",
     "carousel-fluid-sweep-webkit:check": "bunx --bun playwright test browser-checks/carousel-fluid-sweep.pw.ts --project=webkit",
     "select-check-dense:check": "bunx --bun playwright test browser-checks/select-check-dense.pw.ts && bunx --bun playwright test browser-checks/select-check-dense.pw.ts --project=firefox && bunx --bun playwright test browser-checks/select-check-dense.pw.ts --project=webkit",
+    "menu-density-pointer:check": "bunx --bun playwright test browser-checks/menu-density-pointer.pw.ts",
     "scaffold-split-pane:check": "bunx --bun playwright test browser-checks/scaffold-split-pane.pw.ts",
     "scaffold-drag-handle:check": "bunx --bun playwright test browser-checks/scaffold-drag-handle.pw.ts",
     "scaffold-pane-bars:check": "bunx --bun playwright test browser-checks/scaffold-pane-bars.pw.ts",
@@ -989,7 +1015,11 @@
     "scaffold-third-pane:check": "bunx --bun playwright test browser-checks/scaffold-third-pane.pw.ts",
     "scaffold-reflow:check": "bunx --bun playwright test browser-checks/scaffold-reflow.pw.ts",
     "scaffold-nav-swap:check": "bunx --bun playwright test browser-checks/scaffold-nav-swap.pw.ts",
-    "scaffold-webkit-zoom:check": "bunx --bun playwright test browser-checks/scaffold-webkit-zoom.pw.ts"
+    "scaffold-nested:check": "bunx --bun playwright test browser-checks/scaffold-nested.pw.ts",
+    "scaffold-webkit-zoom:check": "bunx --bun playwright test browser-checks/scaffold-webkit-zoom.pw.ts",
+    "scaffold-containers:check": "bunx --bun playwright test browser-checks/scaffold-containers.pw.ts",
+    "scaffold-custom-layout:check": "bunx --bun playwright test browser-checks/scaffold-custom-layout.pw.ts",
+    "scaffold-breakpoints:check": "bunx --bun playwright test browser-checks/scaffold-breakpoints.pw.ts"
   },
   "repository": {
     "type": "git",
