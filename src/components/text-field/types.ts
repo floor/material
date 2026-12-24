@@ -222,6 +222,16 @@ export interface TextFieldConfig {
   /** `trailing` listener registered at creation. */
   onTrailingClick?: TextFieldEvents["trailing"];
 
+  /**
+   * Show a cancel (clear) icon button while the field is active (focused)
+   * and has a value; activating it clears the value, keeps focus in the input
+   * and fires the same `input` event typing would. The button sits inline-end
+   * of the input, before any app `trailingIcon`, which keeps its slot.
+   * Default off. (m3.material.io text fields: "An active state is shown by:
+   * Cursor and cancel icon appearing; Label moving upward.")
+   */
+  clearButton?: boolean;
+
   /** Supporting text content */
   supportingText?: string;
 
@@ -336,6 +346,12 @@ export interface TextFieldComponent {
 
   /** Removes the trailing icon */
   removeTrailingIcon: () => TextFieldComponent;
+
+  /** The cancel (clear) icon button element, when `clearButton` is on */
+  clearButton: HTMLButtonElement | null;
+
+  /** Turns the cancel icon button on or off after creation */
+  setClearButton: (enabled: boolean) => TextFieldComponent;
 
   /** Makes the field required or optional, the label's asterisk with it */
   setRequired: (required: boolean) => TextFieldComponent;
