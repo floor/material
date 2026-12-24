@@ -186,7 +186,7 @@ const runEngine = async (engine: string, host: Browser | BrowserContext): Promis
             tag: button?.tagName ?? null,
             label: button?.getAttribute("aria-label") ?? null,
             isButtonClass: button?.classList.contains("mtrl-text-field__leading-icon--button") ?? false,
-            beforeInput: !!button && Array.from(fieldEl.children).indexOf(button) < Array.from(fieldEl.children).indexOf(input),
+            beforeInput: !!button && !!input && Boolean(button.compareDocumentPosition(input) & Node.DOCUMENT_POSITION_FOLLOWING),
             targetWidth: target.width,
             targetHeight: target.height,
             leading: w.__leading ?? 0,
