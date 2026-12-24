@@ -17,6 +17,7 @@ function replay(entry: (typeof history)[number]) {
     attempt: entry.attempt,
     head: entry.head,
     checkout: entry.checkout,
+    tree: entry.tree,
   };
   const jobs = Object.entries(entry.jobs);
   const groups = jobs.filter(([name]) => name.startsWith("browser ("));
@@ -49,7 +50,9 @@ function replay(entry: (typeof history)[number]) {
     source: "full-ci",
     target: name,
     outcome: "success",
+    exitCode: 0,
     durationMs: 2000,
+    runner: "historical-actions",
     artifactDigest: digest,
   }));
   const coverage = plan.checks.map((check) => ({ checkId: check.id, resultId: results.find((result) => result.target === check.fullCiJob)!.id }));
@@ -116,4 +119,32 @@ test("non-success and ambiguous records block shadow evidence", () => {
   }).ok).toBe(false);
   expect(createCiReceipt(plan, { ...evidence, planDigest: "0".repeat(64) }).ok).toBe(false);
   expect(createCiReceipt({ ...plan, checks: [] }, evidence).ok).toBe(false);
+});
+
+test("command evidence records timings and cannot be changed through input aliases", () => {
+  const { plan, evidence } = replay(history[2]!);
+  const local: CiPlan = { ...plan, checks: [{ id: "naming", command: "bun run test:naming", gate: "static", engine: null }] };
+  const results: CiResult[] = [{
+    ...evidence.execution,
+    id: "local-naming",
+    source: "command",
+    target: "naming",
+    outcome: "success",
+    durationMs: 1600,
+    artifactDigest: digest,
+    exitCode: 0,
+    runner: "isolated",
+  }];
+  const verification = createCiReceipt(local, {
+    ...evidence,
+    planDigest: digestCiPlan(local),
+    results,
+    coverage: [{ checkId: "naming", resultId: "local-naming" }],
+  });
+  if (!verification.ok) throw new Error(verification.gaps.join("\n"));
+  results[0]!.exitCode = 1;
+  expect(verification.receipt.results[0]!.exitCode).toBe(0);
+  expect(renderCiReceiptV1(verification.receipt, {
+    lane: "fast", size: "1 B packed", signature: "**Agent:** Model · builder",
+  })).toContain("| static | `bun run test:naming` | pass | 2 |");
 });
