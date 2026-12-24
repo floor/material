@@ -6,6 +6,7 @@ import { posix } from "node:path";
 import {
   checkPublishJobs,
   checkRequiredJobs,
+  isIgnoredCiLabelRun,
   isOutsideContributor,
   listOpenPulls,
   matchesPullRequestRun,
@@ -190,6 +191,7 @@ export interface RunInfo {
   id: number | string;
   name?: string;
   path?: string;
+  display_title?: string;
   event?: string;
   status: string;
   conclusion: string | null;
@@ -766,7 +768,7 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
 
   if (outsidePr) {
     const matchingCi = (input.headRuns ?? [])
-      .filter(run => run.event === "pull_request" && run.path === CI_WORKFLOW_PATH && matchesPullRequestRun(pull, run))
+      .filter(run => run.event === "pull_request" && run.path === CI_WORKFLOW_PATH && !isIgnoredCiLabelRun(run) && matchesPullRequestRun(pull, run))
       .sort((a, b) => Number(b.id) - Number(a.id));
     const latestCi = matchingCi[0];
     if (!latestCi || latestCi.status !== "completed") {
