@@ -1201,6 +1201,66 @@ describe("scripts/guard-checks.ts", () => {
     }
   }, 30000);
 
+  test("CLI path: only a browser-checks file changes and package.json is unchanged, still picked via the head's scripts", () => {
+    // The case the scripts-only path cannot see: the head tree adds
+    // browser-checks/x.pw.ts while package.json is identical at base and head,
+    // so the pick can only come from loading the head package.json scripts.
+    const repo = mkdtempSync(join(tmpdir(), "guard-head-browser-only-"));
+    const git = (...args: string[]): string => {
+      const result = Bun.spawnSync(["git", "-C", repo, ...args], { stdout: "pipe", stderr: "pipe" });
+      expect(result.exitCode, result.stderr.toString()).toBe(0);
+      return result.stdout.toString().trim();
+    };
+    try {
+      git("init", "--quiet", "--initial-branch=next");
+      git("config", "user.name", "Fixture");
+      git("config", "user.email", "fixture@example.com");
+      const pkg = JSON.parse(readFileSync("package.json", "utf8")) as {
+        scripts: Record<string, string>;
+        exports?: Record<string, unknown>;
+      };
+      const pwFile = "browser-checks/zz-unchanged-pkg.pw.ts";
+      const checkName = "zz-unchanged-pkg:check";
+      expect(checkName in pkg.scripts).toBe(false);
+      pkg.scripts[checkName] = `bunx --bun playwright test ${pwFile}`;
+      writeFileSync(join(repo, "package.json"), JSON.stringify(pkg, null, 2) + "\n");
+      mkdirSync(join(repo, "src/components"), { recursive: true });
+      mkdirSync(join(repo, "src/styles/components"), { recursive: true });
+      mkdirSync(join(repo, "scripts/conformance"), { recursive: true });
+      writeFileSync(join(repo, "src/components/.gitkeep"), "");
+      writeFileSync(join(repo, "src/styles/components/.gitkeep"), "");
+      writeFileSync(join(repo, "scripts/conformance/matrix-bindings.ts"), "export const bindings = [];\n");
+      git("add", "package.json", "src", "scripts");
+      git("commit", "--quiet", "--no-gpg-sign", "-m", "Base");
+      const base = git("rev-parse", "HEAD");
+      git("update-ref", "refs/remotes/origin/next", base);
+      git("switch", "--quiet", "-c", "candidate");
+      // Only the browser-checks file changes; package.json is untouched.
+      mkdirSync(join(repo, "browser-checks"), { recursive: true });
+      writeFileSync(join(repo, pwFile), "// Present only in the candidate.\n");
+      git("add", "browser-checks");
+      git("commit", "--quiet", "--no-gpg-sign", "-m", "Add browser check file only");
+      const head = git("rev-parse", "HEAD");
+      git("switch", "--quiet", "next");
+      expect(existsSync(join(repo, pwFile))).toBe(false);
+      const child = Bun.spawnSync([process.execPath, join(root, "scripts/guard-checks.ts"), "origin/next", head, "--json"], {
+        cwd: repo,
+        env: { ...process.env, CI_LABELS: "" },
+        stdout: "pipe",
+        stderr: "pipe",
+      });
+      expect(child.exitCode, child.stderr.toString()).toBe(0);
+      const parsed = JSON.parse(child.stdout.toString().trim().split("\n")[0]!) as {
+        picks: { command: string; kind: string; reason: string }[];
+      };
+      const added = parsed.picks.find((pick) => pick.command === `bun run ${checkName}`);
+      expect(added?.kind).toBe("browser");
+      expect(added?.reason).toContain(`browser check file ${pwFile} in the head's package.json scripts`);
+    } finally {
+      rmSync(repo, { recursive: true, force: true });
+    }
+  }, 30000);
+
   test("picks every release-independent step of ci.yml's package job for #1949, src/, scripts/build*, and styles", () => {
     // Parse ci.yml's package job directly so new package-job steps cannot silently drift.
     const ciYml = readFileSync(join(root, ".github/workflows/ci.yml"), "utf8");
