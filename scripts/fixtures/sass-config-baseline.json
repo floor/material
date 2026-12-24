@@ -343,7 +343,7 @@
     "components/text-field/features/error.js": "9b8118b75d89ecde8972509a07effac3afa4a64bbadbc2263912266f94c08ce2",
     "components/text-field/features/field.js": "8f70e53108f1bcda2f635dbd48f3b67f2a88dba59eadf66dc637411386a1eade",
     "components/text-field/features/index.js": "5b6d59206dd7f3824f799e49bb2f68b17fa0291e5c2f9fbcb4b05347af1f52fe",
-    "components/text-field/features/leading-icon.js": "9e89b1016accf304ed72b4edee8fbfeb087e91842fd8bba71c7e8101dc9a0388",
+    "components/text-field/features/leading-icon.js": "20a0dbacac4742725877c504d64b0c557749870c47e9488218d41ff85fd0d3d1",
     "components/text-field/features/placement.js": "636b5902f4aa48c064a59503597319dd3efc1ddc3ade6d2a57ac14b79de9e8b7",
     "components/text-field/features/prefix-text.js": "9e074ac3914bc2e11c6c18eba58484a0a6b3748a2faaf00af356f8f4cb529c3a",
     "components/text-field/features/required.js": "c771a9b33c890a21e0ee18b8a098826d132a26f513203a3f819a05e67b82672d",
