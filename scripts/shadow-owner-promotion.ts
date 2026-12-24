@@ -185,13 +185,17 @@ export class OwnerPromotion {
   }
 
   private write<T>(mutate: (state: Ledger) => T): T {
-    return this.db.transaction(() => {
+    // Bun's pinned SQLite types declare immediate() as returning void.
+    const outcome: { result?: { value: T } } = {};
+    this.db.transaction(() => {
       const ledger = this.ledger();
       const result = mutate(ledger);
       this.db.query("UPDATE shadow_promotion SET ledger = ? WHERE repository = ?")
         .run(JSON.stringify(ledger), this.config.repositoryId);
-      return result;
+      outcome.result = { value: result };
     }).immediate();
+    if (!outcome.result) throw new Error("Missing promotion transaction result");
+    return outcome.result.value;
   }
 
   admitPatch(id: string): boolean {
