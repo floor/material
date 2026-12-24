@@ -1,3 +1,5 @@
+import { detectLab, RELEASE_BOT_LAB } from "./release-on-merge";
+
 interface ReviewWork {
   head: string;
   scope: string;
@@ -87,8 +89,14 @@ interface Checkpoint {
   snapshot: ReviewSnapshot | null;
   targets: Target[];
   active: Assignment[];
-  retired: Assignment[];
+  retired: RetiredAssignment[];
   signs: Sign[];
+}
+
+interface RetiredAssignment {
+  assignment: Assignment;
+  reconsiderAt: number;
+  disconnectedAt?: number;
 }
 
 interface RouteResult {
@@ -109,9 +117,10 @@ function fresh(worker: ReviewWorker, snapshot: ReviewSnapshot, now: number): boo
     now - worker.heartbeatAt < HEARTBEAT_MS;
 }
 
-const labKey = (lab: string): string => lab.trim().toLowerCase();
+const labKey = (lab: string): string => detectLab(lab) ?? "";
+const authorLabKey = (lab: string): string => lab.trim().toLowerCase() === RELEASE_BOT_LAB ? RELEASE_BOT_LAB : labKey(lab);
 const hasAuthorProof = (pull: PullReview): boolean =>
-  (pull.outside || pull.authorLabs.length > 0) && pull.authorLabs.every((lab) => labKey(lab) !== "");
+  (pull.outside || pull.authorLabs.length > 0) && pull.authorLabs.every((lab) => authorLabKey(lab) !== "");
 
 function sameReviewer(first: ReviewIdentity, second: ReviewIdentity): boolean {
   return first.assignmentId === second.assignmentId && first.subject === second.subject &&
@@ -140,8 +149,8 @@ function targets(snapshot: ReviewSnapshot, previous: readonly Target[]): Target[
     work: ReviewWork, subject: string, conflict: boolean, outside: boolean, valid: boolean,
     members: readonly number[], authorLabs: readonly string[], memberBinding: string,
   ): Target {
-    const authors = [...new Set(authorLabs.map(labKey))].sort();
-    const fingerprint = targetKey(work, authors, JSON.stringify([conflict, outside, valid, memberBinding]));
+    const authors = [...new Set(authorLabs.map(authorLabKey))].sort();
+    const fingerprint = targetKey(work, authors, JSON.stringify([outside, memberBinding]));
     const prior = old.get(subject);
     const generation = prior?.fingerprint === fingerprint ? prior.generation : snapshot.revision;
     return { ...work, subject, conflict, outside, valid, members, authorLabs: authors, generation, fingerprint };
@@ -152,7 +161,7 @@ function targets(snapshot: ReviewSnapshot, previous: readonly Target[]): Target[
       make(pull, `pr:${pull.id}`, pull.conflict, pull.outside, hasAuthorProof(pull), [pull.id], pull.authorLabs, "")),
     ...snapshot.trains.map((train) => {
       const members = train.members.map(({ id }) => pulls.get(id));
-      const valid = members.length > 0 && train.members.every(({ id, head }) => {
+      const valid = members.length > 0 && train.authorLabs.every((lab) => authorLabKey(lab) !== "") && train.members.every(({ id, head }) => {
         const member = pulls.get(id);
         return membership.get(id) === 1 && member?.head === head && hasAuthorProof(member);
       });
@@ -204,13 +213,25 @@ export class ReviewRouter {
     const targetMap = new Map(proposed.map((target) => [target.subject, target]));
     const workers = new Map(snapshot.workers.map((worker) => [worker.id, worker]));
     const current = (assignment: Assignment) => targetMap.get(assignment.subject)?.generation === assignment.generation;
-    this.state.retired = this.state.retired.filter(current);
+    this.state.retired = this.state.retired.filter(({ assignment, reconsiderAt, disconnectedAt }) => {
+      const worker = workers.get(assignment.workerId);
+      const reconnected = disconnectedAt !== undefined && worker &&
+        worker.heartbeatAt > disconnectedAt && fresh(worker, snapshot, snapshot.now);
+      return current(assignment) && reconsiderAt > snapshot.now && !reconnected;
+    });
     this.state.active = this.state.active.filter((assignment) => {
       if (!current(assignment)) return false;
+      const target = targetMap.get(assignment.subject)!;
+      if (!target.valid || (assignment.kind === "review" && (target.conflict || this.blocked(target))) ||
+          (assignment.kind === "finish" && !target.conflict)) return false;
       const worker = workers.get(assignment.workerId);
-      if (worker && worker.lab === assignment.lab && fresh(worker, snapshot, snapshot.now) &&
-          assignment.leaseUntil > snapshot.now) return true;
-      this.state.retired.push(assignment);
+      const reachable = worker && worker.lab === assignment.lab && fresh(worker, snapshot, snapshot.now);
+      if (reachable && assignment.leaseUntil > snapshot.now) return true;
+      this.state.retired.push({
+        assignment,
+        reconsiderAt: snapshot.now + NOT_STARTED_MS,
+        ...(!reachable ? { disconnectedAt: snapshot.now } : {}),
+      });
       return false;
     });
 
@@ -234,7 +255,7 @@ export class ReviewRouter {
       }
       if (target.conflict) continue;
       const signed = this.signsFor(target);
-      if (signed.some(({ verdict }) => verdict !== "approve")) {
+      if (this.blocked(target)) {
         result.blocked.push(target.subject);
         continue;
       }
@@ -260,8 +281,10 @@ export class ReviewRouter {
       .flatMap(({ members }) => [...members]));
     for (const target of ordered) {
       if (!target.valid || !target.conflict || target.readyAt > snapshot.now ||
-          (target.subject.startsWith("pr:") && covered.has(target.members[0]!)) ||
-          this.state.active.some(({ subject }) => subject === target.subject)) continue;
+          (target.subject.startsWith("pr:") && covered.has(target.members[0]!))) continue;
+      const overlap = this.state.active.some(({ kind, subject }) =>
+        kind === "finish" && targetMap.get(subject)?.members.some((id) => target.members.includes(id)));
+      if (overlap) continue;
       const candidate = this.available(teams, target)[0];
       if (candidate) result.assignments.push(this.assign(target, candidate, "finish"));
     }
@@ -270,7 +293,8 @@ export class ReviewRouter {
 
   private available(workers: readonly ReviewWorker[], target: Target): ReviewWorker[] {
     const busy = new Set(this.state.active.map(({ workerId }) => workerId));
-    const retired = new Set(this.state.retired.filter(({ subject }) => subject === target.subject).map(({ workerId }) => workerId));
+    const retired = new Set(this.state.retired.filter(({ assignment }) => assignment.subject === target.subject)
+      .map(({ assignment }) => assignment.workerId));
     return workers.filter((worker) => worker.lab.trim() && worker.components.includes(target.component) &&
       !busy.has(worker.id) && !retired.has(worker.id));
   }
@@ -316,8 +340,8 @@ export class ReviewRouter {
       prior.assignmentId === reply.assignmentId && prior.workerId === reply.workerId &&
       prior.head === reply.head && prior.scope === reply.scope;
     const assignment = this.liveAssignment(reply);
-    if (!target || target.conflict || !target.valid || target.authorLabs.includes(reply.lab) ||
-        (!withdrawal && (assignment?.kind !== "review" || prior || reply.verdict === "withdraw"))) {
+    if (!reply.lab || !target || target.conflict || !target.valid || target.authorLabs.includes(reply.lab) ||
+        (!withdrawal && (this.blocked(target) || assignment?.kind !== "review" || prior || reply.verdict === "withdraw"))) {
       throw new Error("Reply does not match an eligible review assignment");
     }
     const sign = { ...reply, generation: target.generation };
@@ -330,8 +354,14 @@ export class ReviewRouter {
 
   approvals(subject: string): Sign[] {
     const target = this.state.targets.find((entry) => entry.subject === subject);
-    if (!target || !target.valid || target.conflict) return [];
+    if (!target || !target.valid || target.conflict || this.blocked(target)) return [];
     return structuredClone(this.signsFor(target).filter(({ verdict }) => verdict === "approve"));
+  }
+
+  private blocked(target: Target): boolean {
+    const veto = (entry: Target) => this.signsFor(entry).some(({ verdict }) => verdict !== "approve");
+    return veto(target) || (target.subject.startsWith("train:") && this.state.targets.some((entry) =>
+      entry.subject.startsWith("pr:") && target.members.includes(entry.members[0]!) && veto(entry)));
   }
 
   private signsFor(target: Target): Sign[] {
