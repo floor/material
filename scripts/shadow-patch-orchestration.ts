@@ -159,6 +159,13 @@ export class PatchOrchestrator {
     return row;
   }
 
+  private predecessorPending(candidate: PatchCandidate): boolean {
+    return this.db.query(`
+      SELECT 1 FROM shadow_patch
+      WHERE packageName = ? AND version = ? AND phase <> 'complete'
+    `).get(candidate.packageName, candidate.previousVersion) !== null;
+  }
+
   private transition(
     candidate: PatchCandidate, from: Phase, to: Phase, gate?: SyncGate, syncMerge?: string,
   ): boolean {
@@ -170,9 +177,14 @@ export class PatchOrchestrator {
       AND (? = 0 OR NOT EXISTS (
         SELECT 1 FROM shadow_patch WHERE phase IN ('publishing', 'syncing', 'frozen')
       ))
+      AND (? = 0 OR NOT EXISTS (
+        SELECT 1 FROM shadow_patch
+        WHERE packageName = ? AND (phase = 'published' OR (version = ? AND phase <> 'complete'))
+      ))
     `).run(
       to, gate ? encode(gate) : null, syncMerge ?? null,
       candidate.repositoryId, candidate.merge, from, Number(claim),
+      Number(to === "publishing"), candidate.packageName, candidate.previousVersion,
     ).changes === 1;
   }
 
@@ -185,10 +197,12 @@ export class PatchOrchestrator {
     this.assertSyncGate(candidate, current, gate);
     if (current.phase === "complete") return current.phase;
 
+    if (current.phase === "reserved" && this.predecessorPending(candidate)) return "reserved";
     if (current.phase === "reserved" || current.phase === "publishing") {
       const observed = await this.registry.read(candidate);
       const phase = this.current(candidate).phase;
       if (phase === "reserved") {
+        if (this.predecessorPending(candidate)) return "reserved";
         if (observed.integrity !== null || observed.latest !== candidate.previousVersion ||
             observed.latestIntegrity !== candidate.previousIntegrity) {
           this.transition(candidate, "reserved", "frozen");
@@ -205,14 +219,16 @@ export class PatchOrchestrator {
 
     let row = this.current(candidate);
     this.assertSyncGate(candidate, row, gate);
-    if (row.phase === "published" && gate && this.transition(candidate, "published", "syncing", gate)) {
+    if (row.phase === "published" && gate) {
       const observed = await this.registry.read(candidate);
-      if (observed.integrity !== candidate.integrity || observed.latest !== candidate.version ||
-          observed.latestIntegrity !== candidate.integrity) {
-        this.transition(candidate, "syncing", "frozen");
-        throw new Error("Registry integrity or latest differs from the published patch");
+      if (this.current(candidate).phase === "published") {
+        if (observed.integrity !== candidate.integrity || observed.latest !== candidate.version ||
+            observed.latestIntegrity !== candidate.integrity) {
+          this.transition(candidate, "published", "frozen");
+          throw new Error("Registry integrity or latest differs from the published patch");
+        }
+        if (this.transition(candidate, "published", "syncing", gate)) await this.sync.merge(gate);
       }
-      await this.sync.merge(gate);
     }
     row = this.current(candidate);
     this.assertSyncGate(candidate, row, gate);
