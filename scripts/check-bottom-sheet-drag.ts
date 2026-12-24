@@ -535,6 +535,56 @@ try {
   assert(forced.height > 100, "forced colours hid the sheet");
   await page.emulateMedia({ forcedColors: "none" });
 
+  // Clicking the drag handle without moving past the drag threshold must not
+  // arm inline drag styles, emit dragEnd, or close a short partial sheet (#2058).
+  const recordClick = async (mode: "tall" | "short") => {
+    await page.evaluate((m) => {
+      const state = window as unknown as PageState;
+      state.sheet?.destroy?.();
+      document.body.innerHTML = "";
+      state.ends = 0;
+      const content = m === "tall"
+        ? Array.from({ length: 24 }, (_, i) => `<p style="margin:8px 0">Line ${i + 1}</p>`).join("")
+        : `<p style="margin:0 0 12px">Short demo content.</p><div><button>Cancel</button><button>OK</button></div>`;
+      const sheet = state.createBottomSheet({ title: "Demo", content, dragHandle: true });
+      sheet.on?.("dragEnd", () => { state.ends += 1; });
+      document.body.append(sheet.element);
+      state.sheet = sheet;
+      sheet.open();
+    }, mode);
+    await settled();
+    const clickAndSample = async () => {
+      const box = await page.locator(".mtrl-bottom-sheet__handle").boundingBox();
+      assert(box, `${mode} handle box missing`);
+      await page.evaluate(() => {
+        const c = (window as unknown as PageState).containerOf();
+        const frames: { maxHeight: string; transform: string; transition: string }[] = [];
+        let stop = false;
+        (window as unknown as { __stopClickSample?: () => typeof frames }).__stopClickSample = () => { stop = true; return frames; };
+        const tick = () => {
+          frames.push({ maxHeight: c.style.maxHeight, transform: c.style.transform, transition: c.style.transition });
+          if (!stop) requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      });
+      await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+      await settled();
+      const sampled = await page.evaluate(() => (window as unknown as { __stopClickSample: () => { maxHeight: string; transform: string; transition: string }[] }).__stopClickSample());
+      const touched = sampled.filter(f => f.maxHeight !== "" || f.transform !== "" || f.transition !== "");
+      assert.equal(touched.length, 0, `${mode} click wrote inline drag styles: ${JSON.stringify(touched[0])}`);
+    };
+    await clickAndSample();
+    const afterFirst = await read();
+    assert.equal(afterFirst.state, "expanded", `${mode} first click must expand (got ${afterFirst.state})`);
+    assert.equal(afterFirst.ends, 0, `${mode} first click must not emit dragEnd`);
+    await clickAndSample();
+    const afterSecond = await read();
+    assert.equal(afterSecond.state, "hidden", `${mode} second click must close (got ${afterSecond.state})`);
+    assert.equal(afterSecond.ends, 0, `${mode} second click must not emit dragEnd`);
+  };
+  await recordClick("tall");
+  await recordClick("short");
+
   assert.equal(errors.length, 0, errors.join("\n"));
   console.log("bottom sheet drag: mouse and touch, factory and element");
 } finally {

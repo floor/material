@@ -5,5 +5,6 @@
 // mixin in place, so `material/styles/base` is unchanged. The build compiles
 // this partial; it is not part of the public Sass API and does not ship.
 @use "../abstract/mixins" as m;
+@use "directional-icon";
 
 @include m.global-reduced-motion;

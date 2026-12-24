@@ -85,7 +85,13 @@ const itemSlot = (child: Element, position: "leading" | "trailing"): ListSlot | 
     if (control !== undefined) return { type: "control", content: control };
   }
   const icon = child.getAttribute(`${position}-icon`);
-  if (icon !== null) return { type: "icon", content: icon };
+  if (icon !== null) {
+    return {
+      type: "icon",
+      content: icon,
+      ...(child.hasAttribute(`${position}-icon-directional`) ? { directional: true } : {}),
+    };
+  }
   if (position === "trailing") {
     const text = child.getAttribute("trailing-text");
     return text === null ? undefined : { type: "text", content: text };
@@ -322,11 +328,13 @@ export const listItemDeclaration = {
     "supporting-text": { type: "string" },
     /** Markup (HTML). Not sanitized by default: see Markup and sanitizing. */
     "leading-icon": { type: "string" },
+    "leading-icon-directional": { type: "boolean" },
     /** Markup (HTML), not a person's name or an image URL. Not sanitized by default: see Markup and sanitizing. */
     "leading-avatar": { type: "string" },
     "leading-image": { type: "string" },
     /** Markup (HTML). Not sanitized by default: see Markup and sanitizing. */
     "trailing-icon": { type: "string" },
+    "trailing-icon-directional": { type: "boolean" },
     "trailing-text": { type: "string" },
     kind: { type: "string" },
     inset: { type: "boolean" },
