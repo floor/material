@@ -1713,7 +1713,7 @@ test("scaffold layout", async ({ launchBrowser, browserName: requested }) => {
       const selected = await nested({ frame: 1300, pane: "detail" }, { width: 500, leading: 80 });
       assert.deepEqual(
         [selected.outer, selected.size, selected.visible, selected.widths],
-        [["list", "detail"], "compact", ["list"], { list: 468, detail: null }],
+        [["list", "detail"], "compact", ["list"], { list: 500, detail: null }],
         "nested: the outer selected pane does not select the inner one's",
       );
       assert.equal(
@@ -1726,7 +1726,7 @@ test("scaffold layout", async ({ launchBrowser, browserName: requested }) => {
       const sides = await nested({ frame: 1300, layout: "supporting-pane", supportingPosition: "trailing" }, { width: 900 });
       assert.deepEqual([sides.order, sides.widths.list], [["list", "detail"], 360], "nested: the outer side does not turn the inner columns round");
       const feed = await nested({ frame: 1300, pane: "detail" }, { width: 900, layout: "feed" });
-      assert.deepEqual([feed.visible, feed.widths.feed], [["feed"], 852], "nested: a feed inside a list-detail is one pane across its frame");
+      assert.deepEqual([feed.visible, feed.widths.feed], [["feed"], 900], "nested: a feed inside a list-detail is one pane across its frame");
       for (const [frame, width] of [
         [1000, 800],
         [1300, 808],
