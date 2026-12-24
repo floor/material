@@ -114,3 +114,45 @@ test("only a linked cold retry on a new runner can recover a failed job", () => 
   expect(planRetry(target, [first(success)])).toEqual({ state: "pass", result: "initial" });
   expect(planRetry(target, [])).toEqual({ state: "pending" });
 });
+
+test.each([
+  "mcr.microsoft.com/playwright:latest",
+  "ubuntu-latest",
+  "sha256:abc",
+  "UNKNOWN",
+  "host:Linux:X64:ubuntu24:latest",
+])("image %s cannot earn a retry or a passing result", image => {
+  const planned = { ...target, image };
+  const failed = { ...first(mirrorFailure), image };
+  const cold = { ...replacement(success), image };
+  expect(planRetry(planned, [failed, cold])).toMatchObject({ state: "blocked" });
+  expect(planRetry(planned, [failed])).toMatchObject({ state: "blocked" });
+});
+
+test.each([
+  { primary: cache.keys.packagesRejected, rotated: cache.keys.packagesRotated, rejected: cache.keys.packagesRejected },
+  { primary: cache.keys.packages, rotated: cache.keys.packagesRotatedRejected, rejected: cache.keys.packagesRotatedRejected },
+  {
+    primary: cache.keys.packagesRejected, rotated: cache.keys.packagesRotatedRejected,
+    rejected: cache.keys.packagesRejected,
+  },
+  {
+    primary: cache.keys.packages, rotated: cache.keys.packagesRotated.replace("a".repeat(64), "c".repeat(64)),
+    rejected: cache.keys.packagesRotated.replace("a".repeat(64), "c".repeat(64)),
+  },
+])("rejects markers and archives from a different 5a scope before retry", ({ primary, rotated, rejected }) => {
+  const planned: RetryTarget = { ...target, packageCache: { trustDomain: "trusted", primary, rotated } };
+  const failed = first({ status: "failure", failure: { kind: "package-cache-rejected", key: rejected } });
+  expect(planRetry(planned, [failed, replacement(success)])).toMatchObject({ state: "blocked" });
+  expect(planRetry(planned, [failed])).toMatchObject({ state: "blocked" });
+});
+
+test.each([
+  `mcr.microsoft.com/playwright@sha256:${"f".repeat(64)}`,
+  "host:Linux:X64:ubuntu24:20261223.1",
+])("accepts a pinned image identity %s across the cold retry", image => {
+  const planned = { ...target, image };
+  const failed = { ...first(mirrorFailure), image };
+  const cold = { ...replacement(success), image };
+  expect(planRetry(planned, [failed, cold])).toEqual({ state: "pass", result: "replacement" });
+});
