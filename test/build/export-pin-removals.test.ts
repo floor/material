@@ -69,7 +69,7 @@ describe("unannounced removals from a component pin", () => {
 describe("core subpaths in the export pins", () => {
   test("the same generator and fixture record all public core entry points", async () => {
     const paths = [
-      "core", "core/canvas", "core/compose", "core/dom", "core/icons",
+      "core", "core/breakpoints", "core/canvas", "core/compose", "core/dom", "core/icons",
       "core/shapes", "core/state", "core/theme", "core/utils",
     ];
     const now = readComponentExports();

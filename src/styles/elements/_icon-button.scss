@@ -41,7 +41,13 @@ $sizes: (
 
   @each $size in map.keys($sizes) {
     @each $width in ('default', 'narrow', 'wide') {
-      $selector: if($size == 's', '', "[size='#{$size}']") + if($width == 'default', '', "[width='#{$width}']");
+      $selector: '';
+      @if $size != 's' {
+        $selector: "[size='#{$size}']";
+      }
+      @if $width != 'default' {
+        $selector: "#{$selector}[width='#{$width}']";
+      }
       @if $selector != '' {
         &#{$selector} {
           @include size($size, $width);
