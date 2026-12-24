@@ -152,6 +152,8 @@ test("uses Git to replay ordered parents without writing scratch trees to the ch
     ]);
     withGitAuthorGraph(repository, version, (graph) => {
       expect(graph.read(head).parents).toEqual([right, left]);
+      expect(() => proveAuthorHistory(graph, { base: start, head: realTree, receipts })).toThrow(realTree);
+      expect(() => proveAuthorHistory(graph, { base: realTree, head, receipts })).toThrow(realTree);
       expect(proveAuthorHistory(graph, { base: start, head, receipts }).labs).toEqual(["anthropic", "google"]);
       expect(() => proveAuthorHistory(graph, { base: start, head: altered, receipts })).toThrow(/exact clean merge/);
       expect(() => proveAuthorHistory(graph, { base: start, head: missing, receipts })).toThrow(id(99));
