@@ -1,0 +1,23 @@
+{
+  "reference": "23db0bed0f51eadb60918d012dd95c1cae9702fb",
+  "options": {
+    "runnerOs": "Linux",
+    "runnerArch": "X64",
+    "imageOs": "ubuntu24",
+    "imageVersion": "20261223.1",
+    "lockHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "playwrightVersion": "1.60.0",
+    "registryDigest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "browsers": [
+      "chromium",
+      "webkit"
+    ]
+  },
+  "keys": {
+    "browsers": "v2-playwright-browsers-Linux-X64-host-ubuntu24-20261223.1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-1.60.0-chromium-webkit-4905a7d04fae1e86-bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "packages": "v2-playwright-packages-Linux-X64-host-ubuntu24-20261223.1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-1.60.0-chromium-webkit-4905a7d04fae1e86",
+    "packagesRotated": "v2-playwright-packages-rotated-Linux-X64-host-ubuntu24-20261223.1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-1.60.0-chromium-webkit-4905a7d04fae1e86",
+    "packagesRejected": "v2-playwright-packages-rejected-Linux-X64-host-ubuntu24-20261223.1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-1.60.0-chromium-webkit-4905a7d04fae1e86",
+    "packagesRotatedRejected": "v2-playwright-packages-rotated-rejected-Linux-X64-host-ubuntu24-20261223.1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-1.60.0-chromium-webkit-4905a7d04fae1e86"
+  }
+}
