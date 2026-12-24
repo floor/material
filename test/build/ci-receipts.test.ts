@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { createHash } from "node:crypto";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -8,6 +9,7 @@ import {
   createCiReceipt,
   digestCiPlan,
   renderCiReceiptV1,
+  type CiCheck,
   type CiExecution,
   type CiPlan,
   type CiResult,
@@ -30,7 +32,7 @@ function historicalBrowserRows(entry: (typeof history)[number]) {
   );
 }
 
-function replay(entry: (typeof history)[number]) {
+function replay(entry: (typeof history)[number], observedJobs = Object.entries(entry.jobs)) {
   const execution: CiExecution = {
     runId: entry.run,
     attempt: entry.attempt,
@@ -38,8 +40,6 @@ function replay(entry: (typeof history)[number]) {
     checkout: entry.checkout,
     tree: entry.tree,
   };
-  const jobs = Object.entries(entry.jobs);
-  const groups = jobs.filter(([name]) => name.startsWith("browser ("));
   const plan: CiPlan = {
     repositoryId: entry.repositoryId,
     pullRequest: entry.pr,
@@ -48,33 +48,39 @@ function replay(entry: (typeof history)[number]) {
     head: entry.head,
     checkout: entry.checkout,
     tree: entry.tree,
-    workflowRevision: entry.head,
+    workflowRevision: entry.checkout,
     policyRevision: "shadow-replay-v1",
     checks: [
-      ...groups.map(([group]) => ({
-        id: group,
-        command: group === "browser (scaffold-a)" ? "bun run scaffold:check" : `CI group ${group}`,
+      ...historicalBrowserRows(entry).map(({ job, command, engine }, index) => ({
+        id: `browser:${index + 1}`,
+        command,
         gate: "browser" as const,
-        engine: "webkit" as const,
-        fullCiJob: group,
+        engine: engine as NonNullable<CiCheck["engine"]>,
+        fullCiJob: job,
       })),
       { id: "unit", command: "bun test", gate: "tests", engine: null, fullCiJob: "tests" },
       { id: "naming", command: "bun run test:naming", gate: "static", engine: null, fullCiJob: "static" },
       { id: "test-types", command: "bun run test:types", gate: "static", engine: null, fullCiJob: "static" },
     ],
   };
-  const results: CiResult[] = jobs.map(([name, id]) => ({
+  const results: CiResult[] = observedJobs.map(([name, job]) => ({
     ...execution,
-    id,
+    id: job.id,
     source: "full-ci",
     target: name,
     outcome: "success",
     exitCode: 0,
-    durationMs: 2000,
+    durationMs: Date.parse(job.completedAt) - Date.parse(job.startedAt),
     runner: "historical-actions",
-    artifactDigest: digest,
+    // The historical snapshot has job metadata. Its digest is for this local
+    // replay and does not stand in for the producer's artifact integrity check.
+    artifactDigest: createHash("sha256").update(JSON.stringify([name, execution, job])).digest("hex"),
   }));
-  const coverage = plan.checks.map((check) => ({ checkId: check.id, resultId: results.find((result) => result.target === check.fullCiJob)!.id }));
+  const byJob = new Map(results.map(result => [result.target, result.id]));
+  const coverage = plan.checks.flatMap(check => {
+    const resultId = check.fullCiJob && byJob.get(check.fullCiJob);
+    return resultId ? [{ checkId: check.id, resultId }] : [];
+  });
   const evidence = { planDigest: digestCiPlan(plan), execution, results, coverage };
   return { plan, evidence };
 }
@@ -84,6 +90,8 @@ describe("historical CI receipt replays", () => {
     test(`#${entry.pr} renders every independently pinned browser command and engine`, () => {
       const expected = historicalBrowserRows(entry);
       expect(new Set(expected.map(row => row.command)).size).toBe([266, 287, 287][index]!);
+      expect(new Set(expected.map(({ command, engine }) => JSON.stringify([command, engine]))).size)
+        .toBe([587, 645, 645][index]!);
       const { plan, evidence } = replay(entry);
       const verified = createCiReceipt(plan, evidence);
       if (verified.ok === false) throw new Error(verified.gaps.join("\n"));
@@ -99,14 +107,13 @@ describe("historical CI receipt replays", () => {
 
   for (const entry of history.filter(({ pr }) => pr !== 2208)) {
     test(`#${entry.pr} refuses an omitted browser group even when the run was green`, () => {
-      const { plan, evidence } = replay(entry);
-      expect(createCiReceipt(plan, evidence).ok).toBe(true);
-      const missing = plan.checks[0]!.id;
-      const results = evidence.results.slice(1);
-      const coverage = evidence.coverage.slice(1);
-      expect(createCiReceipt(plan, { ...evidence, results, coverage })).toMatchObject({
+      const observed = Object.entries(entry.jobs);
+      const replayed = replay(entry, observed.filter(([job]) => job !== "browser (scaffold-a)"));
+      const missing = replayed.plan.checks.filter(check => check.fullCiJob === "browser (scaffold-a)");
+      expect(missing.length).toBeGreaterThan(0);
+      expect(createCiReceipt(replayed.plan, replayed.evidence)).toEqual({
         ok: false,
-        gaps: [`missing coverage for ${missing}`],
+        gaps: missing.map(check => `missing coverage for ${check.id}`),
       });
     });
 
