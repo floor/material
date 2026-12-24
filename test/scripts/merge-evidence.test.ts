@@ -3373,6 +3373,8 @@ describe("history-only sync exemption (item 7)", () => {
       { status: "diverged", ahead_by: "1" },
       { status: "diverged", ahead_by: -1 },
       { status: "unknown", ahead_by: 1 },
+      { status: "behind", ahead_by: 1, behind_by: 1 },
+      { status: "identical", ahead_by: 1, behind_by: 0 },
       { ahead_by: 1 },
       {},
     ]) {
