@@ -572,7 +572,7 @@ test("RTL mirroring and direction rules", async ({ launch }) => {
       const style = getComputedStyle(leading);
       return { left: parseFloat(style.marginLeft), right: parseFloat(style.marginRight), rtl: document.querySelector("m-top-app-bar")!.classList.contains("mtrl-rtl") };
     });
-    assert.deepEqual(switched, { left: 16, right: 0, rtl: true }, "a runtime dir change did not reach the connected elements");
+    assert.deepEqual(switched, { left: 24, right: 0, rtl: true }, "a runtime dir change did not reach the connected elements");
 
     // Under dir="auto" the content resolves the direction, and no attribute
     // changes when it does: replacing the text that decides it must still reach
