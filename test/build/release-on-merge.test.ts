@@ -837,6 +837,24 @@ describe("pure helpers and rollback validation", () => {
     expect(parseCommitAuthorLab("fix: x\n\nAgent: Gemini Neon 4 · reviewer\nnot terminal")).toBeNull();
   });
 
+  test("parseCommitAuthorLab ignores terminal git cherry-pick -x trailers", () => {
+    const releaseBackportMessage = [
+      "test(ci): cover paired browser dependencies and cache fallback",
+      "",
+      "Reproduce #2174 by checking the cached package transaction and the path taken when dependency resolution or the browser check fails.",
+      "",
+      "Co-authored-by: Codex <noreply@openai.com>",
+      "Agent: gpt astra 6.3 · architect",
+      "(cherry picked from commit d2b9d5c5aac71b856f31d94fc5b0307a94076703)",
+    ].join("\n");
+    expect(parseCommitAuthorLab(releaseBackportMessage)).toEqual({ model: "gpt astra 6.3", lab: "openai" });
+    expect(parseCommitAuthorLab("fix: x\n\nAgent: Gemini Neon 4 · reviewer\n(cherry picked from commit d2b9d5c5aac71b856f31d94fc5b0307a94076703)\n(cherry picked from commit 0123456789abcdef0123456789abcdef01234567)")).toEqual({ model: "Gemini Neon 4", lab: "google" });
+
+    expect(parseCommitAuthorLab("fix: x\n\nAgent: Gemini Neon 4 · reviewer\n(cherry picked from commit d2b9d5c5aac71b856f31d94fc5b0307a94076703)\nnot terminal")).toBeNull();
+    expect(parseCommitAuthorLab("fix: x\n\nAgent: Gemini Neon 4 · reviewer\n(cherry picked from commit not-a-sha)")).toBeNull();
+    expect(parseCommitAuthorLab("fix: x\n\nAgent: Gemini Neon 4 · reviewer\nbody after quoted agent\n(cherry picked from commit d2b9d5c5aac71b856f31d94fc5b0307a94076703)")).toBeNull();
+  });
+
   test("verifyCrossLabSign, verifyVersionBump, verifyChangelogSection", () => {
     expect(verifyCrossLabSign(
       [{ id: 1, user: { login: "drjonze" }, body: `Approve at ${PR_HEAD_SHA}\n**Agent:** Claude Opus 5.5 · orchestrator` }],

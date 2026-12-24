@@ -60,7 +60,11 @@ $containers: (
   @each $variant, $roles in $containers {
     &[variant='#{$variant}'] {
       $bg: list.nth($roles, 1);
-      background-color: if($bg == transparent, transparent, t.color($bg));
+      @if $bg == transparent {
+        background-color: transparent;
+      } @else {
+        background-color: t.color($bg);
+      }
       color: t.color(list.nth($roles, 2));
     }
   }

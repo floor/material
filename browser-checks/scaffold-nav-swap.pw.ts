@@ -974,8 +974,8 @@ test("scaffold navigation swap by breakpoint", async ({ page, browserName: engin
       ["renderElement", renderElement("m-scaffold", props, children), renderElement("m-scaffold", { ...props, navigation: "auto" }, children)],
     ] as const) {
       const widthRules = (html: string) => {
-        const css = html.match(/<style data-scaffold-widths="780-340"[^>]*>([\s\S]*?)<\/style>/)?.[1];
-        const start = css?.indexOf('.mtrl-scaffold[data-scaffold-widths="780-340"]') ?? -1;
+        const [, marker, css] = html.match(/<style data-scaffold-widths="(780-340:[^"]+)"[^>]*>([\s\S]*?)<\/style>/) ?? [];
+        const start = css?.indexOf(`.mtrl-scaffold[data-scaffold-widths="${marker}"]`) ?? -1;
         return start >= 0 ? css?.slice(start) : undefined;
       };
       const offRules = widthRules(off);

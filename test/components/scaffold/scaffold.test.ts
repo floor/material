@@ -393,3 +393,33 @@ describe('destroy', () => {
     expect(seen).toEqual([]);
   });
 });
+
+describe('landmarks', () => {
+  test('the scaffold writes no main or navigation role across any layout or region', () => {
+    for (const layout of ['list-detail', 'supporting-pane', 'split-pane', 'feed', 'single-pane'] as const) {
+      const scaffold = createScaffold({
+        layout,
+        top: el('div'),
+        bottom: el('div'),
+        leading: el('div'),
+        trailing: el('div'),
+        topRail: el('div'),
+        bottomRail: el('div'),
+        panes: {
+          list: el('div'),
+          detail: el('div'),
+          main: el('div'),
+          supporting: el('div'),
+          feed: el('div'),
+          primary: el('div'),
+          secondary: el('div'),
+          extra: el('div'),
+        },
+      });
+      expect(scaffold.element.getAttribute('role')).not.toBe('main');
+      expect(scaffold.element.getAttribute('role')).not.toBe('navigation');
+      expect(scaffold.element.querySelector('[role="main"], [role="navigation"]')).toBeNull();
+      scaffold.destroy();
+    }
+  });
+});

@@ -35,12 +35,17 @@ css = sass.compileString(`@use "${componentStyles.tooltip.source}";`, {
 }).css;
 
 const bundle = await Bun.build({
-  entrypoints: [resolve("src/components/tooltip/index.ts")],
+  entrypoints: [resolve("src/components/tooltip/index.ts"), resolve("src/core/dom/hold.ts")],
   minify: true,
   target: "browser",
+  splitting: true,
 });
 assert(bundle.success, String(bundle.logs));
-js = await bundle.outputs[0].text();
+const bundleMap = new Map<string, string>();
+for (const output of bundle.outputs) {
+  bundleMap.set("/" + output.path.replace(/^.*\//, ""), await output.text());
+}
+js = bundleMap.get("/index.js")!;
 
 pageHtml = `<!doctype html><html><head><style>
 ${css}
@@ -52,9 +57,11 @@ body { margin: 0; }
 <button id="anchor" type="button" aria-haspopup="menu" aria-expanded="false">More</button>
 <div id="menu" role="menu">Rename</div>
 <script type="module">
-import { createTooltip } from "/tooltip.js";
+import { createTooltip } from "/index.js";
+import { registerHold } from "/hold.js";
 const anchor = document.querySelector("#anchor");
 window.createTooltip = createTooltip;
+window.registerHold = registerHold;
 window.tooltip = createTooltip({
   target: anchor,
   text: "Rename, delete, and share",
@@ -69,7 +76,8 @@ server = Bun.serve({
   port: 0,
   fetch(request) {
     const path = new URL(request.url).pathname;
-    if (path === "/tooltip.js") return new Response(js, { headers: { "Content-Type": "text/javascript" } });
+    const asset = bundleMap.get(path);
+    if (asset !== undefined) return new Response(asset, { headers: { "Content-Type": "text/javascript" } });
     return new Response(pageHtml, { headers: { "Content-Type": "text/html" } });
   },
 });
@@ -81,10 +89,13 @@ test.afterAll(() => {
 
 type Box = { top: number; left: number; width: number; height: number };
 
-// The script ran in Chromium only.
-engines("chromium");
+// The menu-coverage test runs in Chromium; hold invalidation runs in Chromium and WebKit.
+engines("chromium", "webkit");
 
-test("tooltip does not cover its anchor's menu", async ({ launch }) => {
+test.describe("menu coverage", () => {
+  engines("chromium");
+
+  test("tooltip does not cover its anchor's menu", async ({ launch }) => {
   const browser = await launch({ headless: true }) as BrowserContext;
   const page = await browser.browser()!.newPage({ viewport: { width: 800, height: 600 }, reducedMotion: "reduce" });
   const errors: string[] = [];
@@ -236,5 +247,124 @@ test("tooltip does not cover its anchor's menu", async ({ launch }) => {
   const delayedAgain = await read();
   assert.equal(delayedAgain.visible, true, `a fresh hover after the menu closes shows the default-delay tooltip ${JSON.stringify(delayedAgain)}`);
 
+  // Touch hold arbitration: a menu claim on the same anchor wins the 500 ms
+  // touch hold, cancels the tooltip claim, and keeps the tooltip hidden.
+  await page.mouse.move(0, 0);
+  await page.waitForFunction(() => document.querySelector(".mtrl-tooltip")?.classList.contains("mtrl-tooltip--visible") !== true);
+  const holdResult = await page.evaluate(async () => {
+    const anchor = document.getElementById("anchor") as HTMLElement;
+    const registerHold = Reflect.get(window, "registerHold") as (
+      root: HTMLElement,
+      opts: { kind: "menu"; resolve: () => { target: HTMLElement; valid: () => boolean; commit: () => void; cancel: () => void } },
+    ) => () => void;
+    let commits = 0;
+    const dispose = registerHold(anchor, {
+      kind: "menu",
+      resolve: () => ({
+        target: anchor,
+        valid: () => true,
+        commit: () => { commits++; anchor.setAttribute("aria-expanded", "true"); },
+        cancel: () => {},
+      }),
+    });
+    const init = { pointerType: "touch", pointerId: 3, isPrimary: true, button: 0, clientX: 220, clientY: 180, bubbles: true, composed: true, cancelable: true };
+    anchor.dispatchEvent(new PointerEvent("pointerdown", init));
+    await new Promise((r) => setTimeout(r, 560));
+    anchor.dispatchEvent(new PointerEvent("pointerup", init));
+    const tip = document.querySelector(".mtrl-tooltip");
+    const visible = !!tip?.classList.contains("mtrl-tooltip--visible");
+    dispose();
+    anchor.setAttribute("aria-expanded", "false");
+    return { commits, visible };
+  });
+  assert.equal(holdResult.commits, 1, "menu hold claim committed once");
+  assert.equal(holdResult.visible, false, "tooltip stayed suppressed during menu touch hold");
+
   assert.deepEqual(errors, []);
+});
+});
+
+test.describe("tooltip-only listitem hold invalidation", () => {
+  const runListitemHold = async (
+    page: import("./fixtures").Page,
+    pointerId: number,
+    mutateAt75ms?: "data-id" | "hide-action",
+  ) => {
+    const errors: string[] = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    await page.goto(server.url.href);
+    await page.waitForFunction(() => Reflect.get(window, "ready") === true);
+
+    const result = await page.evaluate(async ({ pointerId, mutateAt75ms }) => {
+      const row = document.createElement("div");
+      row.id = "hold-row";
+      row.setAttribute("role", "listitem");
+      row.dataset.id = "101";
+      row.style.cssText = "position:absolute;left:100px;top:380px;width:160px;height:48px;";
+      const action = document.createElement("button");
+      action.id = "hold-action";
+      action.type = "button";
+      action.className = "mtrl-list__action";
+      action.textContent = "Row action";
+      action.style.cssText = "width:160px;height:48px;";
+      row.append(action);
+      document.body.append(row);
+      const create = Reflect.get(window, "createTooltip") as (config: {
+        target: HTMLElement;
+        text: string;
+        showDelay: number;
+        hideDelay: number;
+      }) => { element: HTMLElement; destroy: () => void };
+      const tip = create({
+        target: row,
+        text: "First tip",
+        showDelay: 0,
+        hideDelay: 0,
+      });
+      const init = {
+        pointerType: "touch",
+        pointerId,
+        isPrimary: true,
+        button: 0,
+        clientX: 140,
+        clientY: 400,
+        bubbles: true,
+        composed: true,
+        cancelable: true,
+      };
+      action.dispatchEvent(new PointerEvent("pointerdown", init));
+      await new Promise((r) => setTimeout(r, 75));
+      if (mutateAt75ms === "data-id") row.dataset.id = "102";
+      if (mutateAt75ms === "hide-action") action.hidden = true;
+      await new Promise((r) => setTimeout(r, 565));
+      const visible = tip.element.classList.contains("mtrl-tooltip--visible") &&
+        tip.element.getAttribute("aria-hidden") === "false";
+      const text = tip.element.textContent?.trim() ?? "";
+      const dataId = row.dataset.id ?? "";
+      action.dispatchEvent(new PointerEvent("pointerup", init));
+      tip.destroy();
+      row.remove();
+      return { visible, text, dataId };
+    }, { pointerId, mutateAt75ms });
+
+    assert.deepEqual(errors, []);
+    return result;
+  };
+
+  test("uninterrupted touch hold on .mtrl-list__action opens the row tooltip", async ({ page }) => {
+    const baseline = await runListitemHold(page, 11);
+    assert.equal(baseline.visible, true, `uninterrupted touch hold should show tooltip: ${JSON.stringify(baseline)}`);
+    assert.equal(baseline.text, "First tip");
+  });
+
+  test("changing row data-id from 101 to 102 at 75 ms cancels the tooltip hold", async ({ page }) => {
+    const recycled = await runListitemHold(page, 12, "data-id");
+    assert.equal(recycled.dataId, "102");
+    assert.equal(recycled.visible, false, `'First tip' must not show on recycled row 102 at 640 ms: ${JSON.stringify(recycled)}`);
+  });
+
+  test("hiding the pressed .mtrl-list__action at 75 ms cancels the tooltip hold", async ({ page }) => {
+    const hiddenAction = await runListitemHold(page, 13, "hide-action");
+    assert.equal(hiddenAction.visible, false, `hiding pressed .mtrl-list__action must cancel tooltip hold: ${JSON.stringify(hiddenAction)}`);
+  });
 });
