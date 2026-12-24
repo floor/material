@@ -65,6 +65,43 @@ test("the writer wraps only the requested framework and prefix", () => {
 });
 
 describe("the registered stylesheet is raw text", () => {
+  test("linked roots share the stock sheets and keep layout-specific rules", () => {
+    const published: string[] = [];
+    const options = { styles: "link", cssBase: "/assets/elements/css/", stylesheetUrl: (css: string) => {
+      published.push(css);
+      return "/generated.css";
+    } } as const;
+    const links = '<link rel="stylesheet" href="/assets/elements/css/hosts/scaffold.css"><link rel="stylesheet" href="/assets/elements/css/scaffold.css">';
+    const attributes = { layout: '{"panes":[{"name":"inbox","width":216},{"name":"message","width":"flex"}]}' };
+    const inline = scaffoldRoot(attributes);
+    const linked = scaffoldRoot(attributes, options);
+    expect(linked).toBe(inline.replace(/^<style>[^]*?<\/style>/, links)
+      .replace(/<style (data-scaffold-layout="[^"]+")>[^]*?<\/style>/, '<link rel="stylesheet" $1 href="/generated.css">'));
+    expect(published[0]).toBe(inline.match(/<style data-scaffold-layout="[^"]+">([^]*?)<\/style>/)![1]);
+    expect(scaffoldTemplate(attributes, options)).toBe(`<template shadowrootmode="open">${scaffoldRoot(attributes, options)}</template>`);
+    const markup = renderScaffold(attributes, "", options);
+    expect(markup).toContain(scaffoldTemplate(attributes, options));
+    expect(markup).toContain('href="/assets/elements/css/scaffold-page.css"');
+    expect(markup).not.toContain("<style");
+    expect(scaffoldRoot({}, options)).not.toContain("<style");
+    expect(scaffoldRoot({ layout: "list-detail", "fixed-pane-width": 216 }, options)).toContain('<link rel="stylesheet" data-scaffold-widths=');
+    const resize = scaffoldRoot({ layout: "split-pane", resizable: true, "pane-width": 350 }, options);
+    expect(resize).toContain('data-scaffold-initial-widths=""');
+    expect(resize).not.toContain(' style=');
+    expect(published.at(-1)).toBe('[data-scaffold-initial-widths]{--mtrl-scaffold-user-width:350px}');
+    expect(() => scaffoldRoot(attributes, { styles: "link", cssBase: "/css" })).toThrow("require stylesheetUrl");
+    expect(scaffoldRoot(attributes, { styles: "inline" })).toBe(inline);
+  });
+
+  test("linked roots reject invalid stylesheet options", () => {
+    for (const options of [
+      { styles: "other" }, { styles: "link" }, { styles: "inline", cssBase: "/css" },
+      { styles: "link", cssBase: "//example.test/css" }, { styles: "link", cssBase: 'bad"url' },
+      { styles: "link", cssBase: "https://user:pass@example.test/css" },
+      { styles: "inline", stylesheetUrl: () => "/css" }, { styles: "link", cssBase: "/css", stylesheetUrl: false },
+    ]) expect(() => scaffoldRoot({}, options as never)).toThrow(TypeError);
+  });
+
   test("a replacement sheet is written as the root's style, unchanged", () => {
     registerStyles({ scaffold: "x{y:z}" });
     expect(scaffoldRoot()).toContain("<style>:host{display:block");
@@ -94,9 +131,12 @@ describe("one attribute snapshot for the host and the tree", () => {
     });
     expect(reads).toBe(1);
     expect(markup).toContain('two-pane-min-width="560" fixed-pane-width="216"');
-    expect(markup).toContain('<style data-scaffold-widths="560-216">');
-    expect(markup).toContain('data-supporting="trailing" data-scaffold-widths="560-216"');
-    expect(markup.match(/@container\(width>=560px\)/g)).toHaveLength(2);
+    const marker = 'data-scaffold-widths="560-216:0,600,840,1200,1600"';
+    expect(markup).toContain(`<style ${marker}>`);
+    expect(markup).toContain(`data-supporting="trailing" ${marker}`);
+    expect(markup).toContain(`.mtrl-scaffold[${marker}]`);
+    expect(markup.match(/@container mtrl-scaffold-frame \(width>=560px\)/g)).toHaveLength(1);
+    expect(markup.match(/@container mtrl-scaffold-panes \(width>=560px\)/g)).toHaveLength(1);
   });
 
   test("invalid dimensions use the stock layout", () => {
