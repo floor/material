@@ -87,7 +87,8 @@ function generatedPaths(paths: readonly string[]): string[] {
   assert(Array.isArray(paths), "Invalid generated path list");
   const unique = new Set<string>();
   for (const path of paths) {
-    assert(typeof path === "string" && !/[\\\x00-\x1f]/.test(path) &&
+    assert(typeof path === "string" && !path.includes("\\") &&
+      Array.from(path).every(character => character.charCodeAt(0) >= 32) &&
       path.split("/").every(part => part && part !== "." && part !== ".." && part !== ".git"),
     `Invalid generated path ${path}`);
     assert(isRegenerableGeneratedFile(path) || path === matrixIndexPath || path === "conformance/reference.json",
