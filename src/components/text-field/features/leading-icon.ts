@@ -143,12 +143,19 @@ export const withLeadingIcon = <T extends LeadingIconConfig & object>(config: T)
       return button;
     };
 
+    const inputAnchor = (field: HTMLElement): Node | null => {
+      let node: Node | null = component.input ?? null;
+      while (node && node.parentNode !== field) node = node.parentNode;
+      return node;
+    };
+
     const place = (element: HTMLElement): void => {
       const field = fieldOf(component);
       // An interactive leading icon sits before the input in the DOM, so Tab
       // lands on it first, then the field (M3 text field accessibility). The
       // decorative span takes the slot's usual place at the end.
-      if (label && component.input) field.insertBefore(element, component.input);
+      const anchor = label ? inputAnchor(field) : null;
+      if (anchor) field.insertBefore(element, anchor);
       else field.appendChild(element);
     };
 
@@ -163,12 +170,14 @@ export const withLeadingIcon = <T extends LeadingIconConfig & object>(config: T)
       if (slot?.parentNode) {
         element.append(...Array.from(slot.childNodes));
         slot.replaceWith(element);
-        if (label && component.input && element.nextSibling !== component.input) {
-          fieldOf(component).insertBefore(element, component.input);
+        const field = fieldOf(component);
+        const anchor = label ? inputAnchor(field) : null;
+        if (anchor && element.nextSibling !== anchor) {
+          field.insertBefore(element, anchor);
         } else if (!label) {
           // A decorative span takes the slot's usual place at the end, where a
           // fresh one would go.
-          fieldOf(component).appendChild(element);
+          field.appendChild(element);
         }
       } else {
         place(element);
