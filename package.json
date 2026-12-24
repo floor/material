@@ -748,6 +748,7 @@
     "tooltip-rtl:check": "bunx --bun playwright test browser-checks/tooltip-rtl.pw.ts",
     "zoom-shadow:check": "bunx --bun playwright test browser-checks/zoom-shadow.pw.ts",
     "drawer:check": "bunx --bun playwright test browser-checks/drawer.pw.ts && bunx --bun playwright test browser-checks/drawer-dense-section-target.pw.ts && bunx --bun playwright test browser-checks/drawer-pressed-layer.pw.ts",
+    "drawer-expand-on-active:check": "bunx --bun playwright test browser-checks/drawer-expand-on-active.pw.ts",
     "drawer-pressed-layer:check": "bunx --bun playwright test browser-checks/drawer-pressed-layer.pw.ts",
     "drawer-focus:check": "bunx --bun playwright test browser-checks/drawer-focus-offset.pw.ts",
     "drawer-header:check": "bunx --bun playwright test browser-checks/drawer-header.pw.ts",

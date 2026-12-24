@@ -11,6 +11,28 @@ test("the position attribute maps the bottom placement into the factory config",
   expect(drawer.element.classList.contains("mtrl-drawer--bottom")).toBe(true);
 });
 
+test("expand-on-active maps to the drawer and item configs, with false overriding true", () => {
+  expect(drawerElement.spec.attributes?.["expand-on-active"]).toMatchObject({
+    type: "boolean-value", config: "expandOnActive", default: false,
+  });
+  const host = document.createElement("m-drawer");
+  host.setAttribute("expand-on-active", "");
+  host.innerHTML = `
+    <m-drawer-item value="on" href="#on" expand-on-active="">On
+      <m-drawer-item value="on-child">Child</m-drawer-item>
+    </m-drawer-item>
+    <m-drawer-item value="off" href="#off" expand-on-active="false">Off
+      <m-drawer-item value="off-child">Child</m-drawer-item>
+    </m-drawer-item>
+    <m-drawer-item value="inherit" href="#inherit">Inherit
+      <m-drawer-item value="inherit-child">Child</m-drawer-item>
+    </m-drawer-item>`;
+  const config = drawerElement.spec.config!(host) as DrawerConfig;
+  expect(config.items?.map(item => [item.id, item.expandOnActive])).toEqual([
+    ["on", true], ["off", false], ["inherit", undefined],
+  ]);
+});
+
 test("drawer declarations read nested links, initial state and only the parent label", () => {
   const host = document.createElement("m-drawer");
   host.setAttribute("value", "child");

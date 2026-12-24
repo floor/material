@@ -1,6 +1,7 @@
 {
   "checks": [
     "drawer-divider:check",
+    "drawer-expand-on-active:check",
     "drawer-header:check",
     "drawer-headline:check",
     "drawer-label-weight:check",
