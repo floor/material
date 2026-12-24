@@ -168,9 +168,17 @@ for (const type of ["dial", "input"] as const) {
   ) => {
     const check = interaction("verifiedState", target, state);
     const typography = config.inputTypography ? [part("inputTypography", "[data-input-typography]")] : [];
+    const isPeriodPress = state === "pressed" && (target === selectedPeriod || target === restPeriod);
     cases.push({
       id: `${type}/${id}`, config, mount, scheme, density, properties, state, before: 180,
       focusTarget: state === "focus" ? target : undefined,
+      ...(isPeriodPress && {
+        settledPress: {
+          container: dialog,
+          target,
+          checked: target === selectedPeriod ? "true" : "false",
+        },
+      }),
       parts: [part("stateTarget", target), ...parts, ...typography, ...check],
     });
   };
@@ -248,6 +256,7 @@ function addCapture(
       );
     }
   }
+  const isPeriodPress = state === "pressed" && (target === selectedPeriod || target === restPeriod);
   cases.push({
     id: `${type}/v3/${name}`,
     config: {
@@ -259,6 +268,13 @@ function addCapture(
       }),
     } satisfies Config & CaptureCoordinates & { toggle?: boolean },
     mount, state, properties, before: 180,
+    ...(isPeriodPress && {
+      settledPress: {
+        container: dialog,
+        target,
+        checked: target === selectedPeriod ? "true" : "false",
+      },
+    }),
     parts: [...subjects, ...parts],
     stateProbe: {
       target: { selector: proofTarget },

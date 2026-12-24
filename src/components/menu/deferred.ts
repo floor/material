@@ -1,3 +1,4 @@
+import { bindContextOpener } from "./features/context-opener";
 import type { EventCallback } from "../../core/state/emitter";
 import { eventsFrom, type EventsFrom } from "../../core/dom/layer";
 import { shadowHost } from "../../core/dom/shadow-host";
@@ -30,6 +31,7 @@ export interface DeferredMenuComponent {
   isReady(): boolean;
   preload(): Promise<void>;
   open(event?: Event, interactionType?: "mouse" | "keyboard"): DeferredMenuComponent;
+  openAt(x: number, y: number, event?: Event): DeferredMenuComponent;
   close(event?: Event, restoreFocus?: boolean, skipAnimation?: boolean): DeferredMenuComponent;
   toggle(event?: Event): DeferredMenuComponent;
   isOpen(): boolean;
@@ -77,7 +79,8 @@ export const createDeferredMenu = (config: DeferredMenuConfig): DeferredMenuComp
   let items = config.items;
   let position: MenuPosition = config.position ?? "bottom-start";
   let selected: string | null = null;
-  let asked: [Event | undefined, "mouse" | "keyboard" | undefined] = [undefined, undefined];
+  let asked: [Event | undefined, "mouse" | "keyboard" | undefined, { x: number; y: number }?] = [undefined, undefined];
+  let disposeContext: (() => void) | undefined;
   const listeners = new Map<string, EventCallback[]>();
   const bridges = new Map<string, EventCallback>();
   let from: EventsFrom | undefined;
@@ -212,10 +215,15 @@ export const createDeferredMenu = (config: DeferredMenuConfig): DeferredMenuComp
   const wireOpener = (add: boolean): void => {
     if (config.manualOpen) return;
     if (add) {
-      opener.addEventListener("click", click);
-      opener.addEventListener("keydown", key);
+      if (config.contextMenu) disposeContext = bindContextOpener(opener, api.openAt, usable);
+      else {
+        opener.addEventListener("click", click);
+        opener.addEventListener("keydown", key);
+      }
       opener.addEventListener("blur", blur);
     } else {
+      disposeContext?.();
+      disposeContext = undefined;
       opener.removeEventListener("click", click);
       opener.removeEventListener("keydown", key);
       opener.removeEventListener("blur", blur);
@@ -254,7 +262,11 @@ export const createDeferredMenu = (config: DeferredMenuConfig): DeferredMenuComp
     const version = generation;
     stopPending(true);
     replay++;
-    try { menu.open(...asked); } finally { replay--; }
+    try {
+      const [event, interactionType, point] = asked;
+      if (point) menu.openAt(point.x, point.y, event);
+      else menu.open(event, interactionType);
+    } finally { replay--; }
     if (destroyed || !opened || version !== generation) return;
     if (!config.listbox) {
       write("aria-controls", menu.element.getRootNode() === opener.getRootNode() ? menu.element.id : null);
@@ -307,26 +319,35 @@ export const createDeferredMenu = (config: DeferredMenuConfig): DeferredMenuComp
     });
     return request;
   };
+  const requestOpen = (event?: Event, interactionType?: "mouse" | "keyboard", point?: { x: number; y: number }): DeferredMenuComponent => {
+    if (destroyed) return api;
+    const moved = point !== undefined || asked[2] !== undefined;
+    asked = [event, interactionType, point];
+    if (opened) {
+      if (moved && menu) {
+        if (point) menu.openAt(point.x, point.y, event);
+        else menu.open(event, interactionType);
+      }
+      return api;
+    }
+    opened = true;
+    const version = ++generation;
+    menuOpened(registry, event);
+    if (destroyed || !opened || version !== generation) return api;
+    if (!menu) startPending();
+    else watchOpener();
+    notify("open", { menu: api, originalEvent: event });
+    if (destroyed || !opened || version !== generation) return api;
+    if (menu) present();
+    else void load().catch(() => {});
+    return api;
+  };
   const api: DeferredMenuComponent = {
     get element() { return menu?.element ?? null; },
     isReady: () => menu !== null,
     preload: load,
-    open(event, interactionType) {
-      if (destroyed) return api;
-      asked = [event, interactionType];
-      if (opened) return api;
-      opened = true;
-      const version = ++generation;
-      menuOpened(registry, event);
-      if (destroyed || !opened || version !== generation) return api;
-      if (!menu) startPending();
-      else watchOpener();
-      notify("open", { menu: api, originalEvent: event });
-      if (destroyed || !opened || version !== generation) return api;
-      if (menu) present();
-      else void load().catch(() => {});
-      return api;
-    },
+    open: (event, interactionType) => requestOpen(event, interactionType),
+    openAt: (x, y, event) => Number.isFinite(x) && Number.isFinite(y) ? requestOpen(event, undefined, { x, y }) : api,
     close(event, restoreFocus = true, skipAnimation = false) {
       if (destroyed || !opened) return api;
       opened = false;

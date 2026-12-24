@@ -1,4 +1,5 @@
 // src/components/tooltip/api.ts
+import { holdContains, holdSuppressesTooltip, holdSurface, isHoldSurface, registerHold, type HoldPoint } from "../../core/dom/hold";
 import { compat } from "../../compat/hooks";
 import {
   TooltipAction,
@@ -242,7 +243,28 @@ export const withAPI =
     /**
      * Handle events on target element
      */
+    let disposeHold: (() => void) | undefined;
     const addTargetEvents = (targetEl: HTMLElement) => {
+      if (showOnHover || showOnFocus) disposeHold = registerHold(targetEl, {
+        kind: "tooltip",
+        resolve(_event, path) {
+          if (!isHoldSurface(targetEl, path)) return null;
+          const pressed = path.find(node => (node as Element | undefined)?.nodeType === 1) as Element;
+          const id = targetEl.id;
+          const surface = holdSurface(targetEl);
+          const rowId = surface.getAttribute("data-id");
+          return {
+            target: targetEl,
+            valid: () => target === targetEl && targetEl.isConnected &&
+              !targetEl.closest(":disabled,[inert],[hidden],[aria-disabled=true]") &&
+              targetEl.id === id && holdSurface(targetEl) === surface &&
+              surface.getAttribute("data-id") === rowId &&
+              holdContains(targetEl, pressed) && isHoldSurface(targetEl, path),
+            commit: showTouch,
+            cancel: dismiss,
+          };
+        },
+      });
       if (showOnHover) {
         targetEl.addEventListener("mouseenter", handleTargetMouseEnter);
         targetEl.addEventListener("mouseleave", handleTargetMouseLeave);
@@ -261,6 +283,8 @@ export const withAPI =
 
     const removeTargetEvents = (targetEl: HTMLElement) => {
       if (targetEl) {
+        disposeHold?.();
+        disposeHold = undefined;
         targetEl.removeEventListener("mouseenter", handleTargetMouseEnter);
         targetEl.removeEventListener("mouseleave", handleTargetMouseLeave);
         targetEl.removeEventListener("focus", handleTargetFocus);
@@ -388,48 +412,44 @@ export const withAPI =
     // anchor. The focus that press causes is ignored until the pointer is
     // released; a later hover, or a keyboard focus after release, may show.
     let pressed = false;
-    let touchPointer: number | undefined;
-    let touchHold: number | undefined;
     let touchExpiry: number | undefined;
+    let touchPoint: HoldPoint | undefined;
     const menuOpen = () => target?.getAttribute("aria-expanded") === "true";
     const dismiss = () => api.hide(true);
     const dismissOutsideTouch = (event: PointerEvent) => {
       if (!event.composedPath().includes(component.element)) dismiss();
     };
+    const touchWindow = ownerDocument.defaultView ?? window;
     const clearTouch = () => {
-      window.clearTimeout(touchHold);
-      window.clearTimeout(touchExpiry);
-      touchPointer = touchHold = touchExpiry = undefined;
-      document.removeEventListener("pointerdown", dismissOutsideTouch, true);
+      touchWindow.clearTimeout(touchExpiry);
+      touchExpiry = undefined;
+      touchPoint = undefined;
+      ownerDocument.removeEventListener("pointerdown", dismissOutsideTouch, true);
     };
-    const press = (event: PointerEvent) => {
+    const showTouch = (point: HoldPoint) => {
+      api.show(true);
+      if (!isVisible) return;
+      touchPoint = point;
+      touchExpiry = touchWindow.setTimeout(dismiss, 1500);
+      ownerDocument.addEventListener("pointerdown", dismissOutsideTouch, true);
+    };
+    const press = () => {
       pressed = true;
       dismiss();
-      if (event.pointerType !== "touch" || !event.isPrimary || !(showOnHover || showOnFocus)) return;
-      touchPointer = event.pointerId;
-      touchHold = window.setTimeout(() => {
-        api.show(true);
-        if (!isVisible) return;
-        touchExpiry = window.setTimeout(dismiss, 1500);
-        document.addEventListener("pointerdown", dismissOutsideTouch, true);
-      }, 500);
     };
-    const release = (event: PointerEvent) => {
+    const release = () => {
       pressed = false;
       pointerInTooltip = false;
-      if (event.pointerId === touchPointer) {
-        window.clearTimeout(touchHold);
-        touchPointer = touchHold = undefined;
-      }
     };
     const handleClick = (event: MouseEvent) => {
       // Let the anchor's action run without dismissing a just-opened touch tip.
-      if (touchExpiry === undefined || (event as PointerEvent).pointerType !== "touch") dismiss();
+      if (touchPoint && event.detail > 0 && Math.hypot(event.clientX - touchPoint.clientX, event.clientY - touchPoint.clientY) <= 8) return;
+      dismiss();
     };
     // Capture so a pointerup dispatched on the anchor reaches us, including
     // one released outside the anchor.
-    document.addEventListener("pointerup", release, true);
-    document.addEventListener("pointercancel", release, true);
+    ownerDocument.addEventListener("pointerup", release, true);
+    ownerDocument.addEventListener("pointercancel", release, true);
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Tab" && !event.shiftKey && isVisible) {
         const actions = getActionElements();
@@ -716,7 +736,7 @@ export const withAPI =
       show(immediate = false) {
         // An open menu stays uncovered. A show already waiting is caught
         // again when its callback runs: the menu may have opened since.
-        if (menuOpen()) return this;
+        if (!target || menuOpen() || holdSuppressesTooltip(target)) return this;
         clearTouch();
 
         // Clear any existing timers
@@ -732,7 +752,7 @@ export const withAPI =
 
         const showTooltip = () => {
           showTimer = null;
-          if (!target || menuOpen()) {
+          if (!target || menuOpen() || holdSuppressesTooltip(target)) {
             if (labelOnly && !isVisible) document.removeEventListener("keydown", handleDocumentKeydown);
             return this;
           }
@@ -898,8 +918,8 @@ export const withAPI =
         window.removeEventListener("resize", handleWindowResize);
         window.removeEventListener("scroll", handleWindowScroll, true);
         document.removeEventListener("keydown", handleDocumentKeydown);
-        document.removeEventListener("pointerup", release, true);
-        document.removeEventListener("pointercancel", release, true);
+        ownerDocument.removeEventListener("pointerup", release, true);
+        ownerDocument.removeEventListener("pointercancel", release, true);
         if (labelOnly) ownerDocument.removeEventListener("pointermove", handleLabelPointerMove, true);
         component.element.removeEventListener("pointerdown", handleTooltipPointerDown);
         component.element.removeEventListener("mouseenter", handleTooltipMouseEnter);

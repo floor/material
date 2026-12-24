@@ -47,9 +47,9 @@ describe("the browser matrix", () => {
     }
   });
 
-  test("packs the full matrix into 37 shards with every group and engine", () => {
+  test("packs the full matrix into 41 shards with every group and engine", () => {
     const shards = browserShards(GROUPS);
-    expect(shards).toHaveLength(37);
+    expect(shards).toHaveLength(41);
     expect(shards.find(shard => shard.group === "layout-count")).toEqual({
       group: "layout-count",
       browsers: "chromium",
@@ -118,7 +118,7 @@ describe("the browser matrix", () => {
     const scaffoldAShard = browserShards(GROUPS).find(shard => shard.group === "scaffold-a");
     expect(scaffoldAShard?.groups).toEqual([{
       group: "scaffold-a", browsers: "chromium firefox webkit",
-      checks: ["scaffold:check", "scaffold-package:check", "scaffold-server:check", "scaffold-server-package:check"],
+      checks: ["scaffold:check", "scaffold-package:check", "scaffold-server:check", "scaffold-server-package:check", "scaffold-breakpoints:check"],
     }]);
     const container02 = browserShards(GROUPS).find(shard => shard.group === "container-02");
     expect(container02?.browsers).toBe("chromium firefox webkit");
@@ -129,7 +129,7 @@ describe("the browser matrix", () => {
       },
       {
         group: "scaffold-b", browsers: "chromium firefox webkit",
-        checks: ["scaffold-split-pane:check", "scaffold-rail-regions:check", "scaffold-rulers:check", "scaffold-reflow:check", "scaffold-nav-swap:check", "scaffold-webkit-zoom:check"],
+        checks: ["scaffold-split-pane:check", "scaffold-rail-regions:check", "scaffold-rulers:check", "scaffold-reflow:check", "scaffold-nav-swap:check", "scaffold-nested:check", "scaffold-webkit-zoom:check", "scaffold-containers:check", "scaffold-custom-layout:check"],
       },
     ]);
   });
