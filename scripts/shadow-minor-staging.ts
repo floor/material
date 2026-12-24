@@ -173,12 +173,16 @@ export class MinorStaging {
   }
 
   private update<T>(change: (state: Ledger) => T): T {
-    return this.db.transaction(() => {
+    // Bun's pinned SQLite types declare immediate() as returning void.
+    const outcome: { result?: { value: T } } = {};
+    this.db.transaction(() => {
       const state = this.ledger();
       const result = change(state);
       this.db.query("UPDATE shadow_minor SET state = ? WHERE repository = ?").run(JSON.stringify(state), this.repositoryId);
-      return result;
+      outcome.result = { value: result };
     }).immediate();
+    if (!outcome.result) throw new Error("Missing minor transaction result");
+    return outcome.result.value;
   }
 
   seal(candidate: CertifiedMinor): string {
