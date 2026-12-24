@@ -27,7 +27,7 @@
 
 export type { Cubic, Point, PointTransformer } from './cubic';
 export { straightLine, circularArc, pointOnCurve, cubicBounds, splitCubic } from './cubic';
-export type { CornerRounding, RoundedPolygon } from './polygon';
+export type { CornerRounding, PolygonFeature, RoundedPolygon } from './polygon';
 export {
   UNROUNDED,
   roundedPolygon,
@@ -42,6 +42,8 @@ export {
   polygonMaxRadius,
   normalizePolygon,
 } from './polygon';
+export type { PolygonMorph } from './morph';
+export { morph } from './morph';
 export type { ShapeName, MaterialShapeName, RadialProfile } from './material';
 export {
   shape,
