@@ -50,6 +50,7 @@ test("the PR policy signal has no permissions and both default-branch jobs trust
   for (const [file, job, workflows] of [
     ["merge-evidence.yml", "verify", ["Merge evidence review signal", signal.name, "CI"]],
     ["backport-label.yml", "backport-label", [signal.name]],
+    ["api-surface.yml", "api-surface", [signal.name]],
   ] as const) {
     const source = await Bun.file(`.github/workflows/${file}`).text();
     const workflow = YAML.parse(source) as {

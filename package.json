@@ -695,6 +695,7 @@
     "readme-browser:check": "bunx --bun playwright test browser-checks/readme-browser.pw.ts",
     "docs-imports:check": "bun run scripts/check-docs-imports.ts",
     "release:prepare": "bun run scripts/release-prepare.ts",
+    "backport": "bun run scripts/backport.ts",
     "release:backport": "bun run scripts/release/backport.ts",
     "changelog:assemble": "bun run scripts/changelog-fragments.ts assemble",
     "changelog:json": "bun run scripts/changelog-fragments.ts json",
