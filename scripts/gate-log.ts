@@ -20,6 +20,7 @@ import { stripVTControlCharacters } from "node:util";
 import { pack, packBySeconds, runUnit, unitFailed, type Timings } from "../browser-checks/timings";
 import type { BrowserSpec } from "./browser-check-command";
 import { GROUPS } from "./ci-checks";
+import { formatCheckCommand, normalizeExpectedCommand } from "./ci-check-plan";
 import { noBrowserUnitsResult, planBrowserChecks, withBrowserSpecs, type BrowserGatePlan, type BrowserGateUnit } from "./gate-browser-plan";
 import { planDigest, readRunEvidence, RUN_SCOPES, type LanePacking, type RunItem, type RunMode, type RunScope, type RunStart } from "./gate-run-evidence";
 import { parseGateLog, type MergeEvidenceRules, type ParsedGateLog } from "./merge-evidence";
@@ -150,9 +151,7 @@ export function fullGroupsJobs(comparison?: GuardComparisonRef): GuardJob[] {
     const engines = group.browsers.split(/\s+/).filter(Boolean);
     const targetEngines = engines.length > 0 ? engines : ["chromium"];
     for (const check of group.checks) {
-      const command = check === "matrix:check" && comparison?.base
-        ? `MATRIX_BASE_SHA=${comparison.base} bun run matrix:check`
-        : (check.startsWith("bun ") ? check : `bun run ${check}`);
+      const command = formatCheckCommand(check, comparison);
       for (const engine of targetEngines) {
         out.push({ check, command, engine });
       }
@@ -418,22 +417,13 @@ export function verifyGateLogCoverage(
   }
   const hasPassingFullBunTest = byCommand.get("bun test")?.result === "pass";
 
-  const comparison = options.comparison ?? (parsed.next && parsed.head
-    ? { base: parsed.next, branch: "next", head: parsed.head }
-    : undefined);
+  const comparison = options.comparison;
   const jobsToCheck = options.requireFullGroups ? withFullGroups(expectedJobs, comparison) : expectedJobs;
 
   const expectedByCommand = new Map<string, { isBrowser: boolean }>();
   const expectedEngines = new Set<string>();
   for (const job of jobsToCheck) {
-    // When guard-checks.ts is invoked with a historical Next SHA (no longer at
-    // origin/next tip), it emits `CHANGELOG_BASE_REF= ` empty; a gate log's
-    // `Next:` header identifies the destination branch as `next` unless
-    // comparison.branch specifies otherwise.
-    const branch = comparison?.branch || "next";
-    const command = parsed.next
-      ? job.command.replace("CHANGELOG_BASE_REF= ", `CHANGELOG_BASE_REF=${branch} `)
-      : job.command;
+    const command = normalizeExpectedCommand(job.check, job.command, comparison);
     const prev = expectedByCommand.get(command);
     if (!prev) expectedByCommand.set(command, { isBrowser: job.engine !== null });
     else if (job.engine !== null) prev.isBrowser = true;
