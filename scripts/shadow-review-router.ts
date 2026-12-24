@@ -336,12 +336,10 @@ export class ReviewRouter {
     this.requireTime(reply.repositoryId, reply.now);
     const target = this.state.targets.find(({ subject }) => subject === reply.subject);
     const prior = target && this.signsFor(target).find(({ lab }) => lab === reply.lab);
-    const withdrawal = reply.verdict !== "approve" && prior?.verdict === "approve" &&
-      prior.assignmentId === reply.assignmentId && prior.workerId === reply.workerId &&
-      prior.head === reply.head && prior.scope === reply.scope;
-    const assignment = this.liveAssignment(reply);
-    if (!reply.lab || !target || target.conflict || !target.valid || target.authorLabs.includes(reply.lab) ||
-        (!withdrawal && (this.blocked(target) || assignment?.kind !== "review" || prior || reply.verdict === "withdraw"))) {
+    const revokesApproval = reply.verdict !== "approve" && prior?.verdict === "approve" && sameReviewer(prior, reply);
+    const canReview = target && target.valid && !target.conflict && !this.blocked(target) &&
+      this.liveAssignment(reply)?.kind === "review" && !prior && reply.verdict !== "withdraw";
+    if (!reply.lab || !target || target.authorLabs.includes(reply.lab) || (!revokesApproval && !canReview)) {
       throw new Error("Reply does not match an eligible review assignment");
     }
     const sign = { ...reply, generation: target.generation };
