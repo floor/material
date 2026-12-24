@@ -24,6 +24,7 @@ const first = (result: AttemptResult): JobAttempt => ({
   inputs: target.inputs,
   job: target.job,
   image: target.image,
+  trustDomain: target.trustDomain,
   runner: "worker-a",
   runId: "51408597516",
   attempt: 1,
@@ -43,7 +44,6 @@ const replacement = (result: AttemptResult): JobAttempt => ({
 
 const success = { status: "success" } as const;
 const mirrorFailure = { status: "failure", failure: { kind: "mirror-http", status: 503 } } as const;
-const forbidden = { status: "failure", failure: { kind: "mirror-http", status: 403 } } as const;
 
 test.each([cache.keys.packages, cache.keys.packagesRotated])(
   "a rejected 5a archive key gets one cold retry on the pinned inputs",
@@ -64,7 +64,8 @@ test.each([cache.keys.packages, cache.keys.packagesRotated])(
 
 test("a transient mirror failure exhausts the allowance across replacement runs", () => {
   const initial = first(mirrorFailure);
-  expect(planRetry(target, [initial])).toMatchObject({ state: "retry" });
+  expect(planRetry(target, [initial])).toMatchObject({ state: "retry", cache: "cold" });
+  expect(planRetry(target, [initial, replacement(success)])).toEqual({ state: "pass", result: "replacement" });
   const second = replacement(mirrorFailure);
   const third = { ...replacement(success), id: "third", retryOf: second.id, runId: "51408597518" };
   expect(planRetry(target, [initial, second])).toMatchObject({ state: "incident", failingResult: second.id });
@@ -80,20 +81,25 @@ test("a nested runner retry consumes the same allowance as a workflow retry", ()
   });
 });
 
-test("HTTP 403 cannot schedule a retry or be replaced with green", () => {
-  const denied = first(forbidden);
-  expect(planRetry(target, [denied])).toMatchObject({ state: "blocked", failingResult: denied.id });
-  expect(planRetry(target, [denied, replacement(success)])).toMatchObject({ state: "blocked", failingResult: denied.id });
+test.each(["mirror-http", "artifact-http"] as const)(
+  "a %s 403 cannot schedule a retry or be replaced with green",
+  kind => {
+    const forbidden = { status: "failure", failure: { kind, status: 403 } } as const;
+    const denied = first(forbidden);
+    expect(planRetry(target, [denied])).toMatchObject({ state: "blocked", failingResult: denied.id });
+    expect(planRetry(target, [denied, replacement(success)])).toMatchObject({ state: "blocked", failingResult: denied.id });
 
-  const second = replacement(forbidden);
-  expect(planRetry(target, [first(mirrorFailure), second])).toMatchObject({ state: "incident", failingResult: second.id });
-});
+    const second = replacement(forbidden);
+    expect(planRetry(target, [first(mirrorFailure), second])).toMatchObject({ state: "incident", failingResult: second.id });
+  },
+);
 
 test("unplanned cache scopes and replacement input changes fail closed", () => {
   const wrongKey = first({ status: "failure", failure: { kind: "package-cache-rejected", key: cache.keys.browsers } });
   expect(planRetry(target, [wrongKey])).toMatchObject({ state: "blocked" });
   const fork = { ...target, trustDomain: "fork" as const };
   expect(planRetry(fork, [first(mirrorFailure)])).toMatchObject({ state: "blocked" });
+  expect(planRetry(target, [{ ...first(mirrorFailure), trustDomain: "fork" }])).toMatchObject({ state: "blocked" });
   const badInputs = { ...replacement(success), inputs: "c".repeat(64) };
   expect(planRetry(target, [first(mirrorFailure), badInputs])).toMatchObject({ state: "blocked" });
   const staleImage = { ...replacement(success), image: `sha256:${"a".repeat(64)}` };
