@@ -55,6 +55,9 @@ function rehearsal() {
   let readonlyDrift = { mainWorkflow: workflow, candidate: workflow };
   let main = previous.head;
   let dispatches = 0;
+  let nextDispatch: "accepted" | "unsent" | "unknown" | "accepted-lost" = "accepted";
+  const dispatchRecords = new Map<string, { status: "accepted"; runId: number } | { status: "unsent" | "unknown" }>();
+  const runId = (minor: CertifiedMinor) => Number.parseInt(minor.head.slice(-4), 16);
   let afterTag: (() => void) | undefined;
   const tags = new Map<string, string>();
   const server = Bun.serve({
@@ -97,16 +100,43 @@ function rehearsal() {
       tags.set(ref, head);
       afterTag?.();
     },
-    async dispatch() { dispatches++; },
+    async dispatch(_ref, minor, intent) {
+      const key = `${intent?.candidate}:${intent?.generation}`;
+      const outcome = nextDispatch;
+      nextDispatch = "accepted";
+      if (outcome === "unsent" || outcome === "unknown") {
+        dispatchRecords.set(key, { status: outcome });
+        throw new Error(`Dispatch ${outcome}`);
+      }
+      dispatches++;
+      const accepted = { status: "accepted" as const, runId: runId(minor) };
+      dispatchRecords.set(key, accepted);
+      if (outcome === "accepted-lost") throw new Error("Dispatch acknowledgement lost");
+      return accepted;
+    },
+    async observeDispatch(intent) {
+      return dispatchRecords.get(`${intent.candidate}:${intent.generation}`) ?? { status: "unknown" };
+    },
   };
-  const db = new Database(":memory:");
-  const staging = new MinorStaging(db, registry, host, candidate.repositoryId, readyAt);
+  const scratch = mkdtempSync(join(tmpdir(), "material-staging-ledger-"));
+  const databases: Database[] = [];
+  function worker() {
+    const db = new Database(join(scratch, "ledger.sqlite"));
+    databases.push(db);
+    return new MinorStaging(db, registry, host, candidate.repositoryId, readyAt);
+  }
+  const staging = worker();
   return {
     registry, staging, tags, uploads: () => uploads, dispatches: () => dispatches,
-    worker: () => new MinorStaging(db, registry, host, candidate.repositoryId, readyAt),
+    worker,
+    reopen() {
+      for (const db of databases.splice(0)) db.close();
+      return worker();
+    },
     setMainWorkflow: (main: WorkflowInputs) => { readonlyDrift = { ...readonlyDrift, mainWorkflow: main }; },
     setCandidateWorkflow: (candidate: WorkflowInputs) => { readonlyDrift = { ...readonlyDrift, candidate }; },
     afterTag: (action?: () => void) => { afterTag = action; },
+    failDispatch: (outcome: "unsent" | "unknown" | "accepted-lost") => { nextDispatch = outcome; },
     applyPatch: (release: typeof patch) => { latest = release; main = release.head; },
     async competing(source: "preview" | "stable-tag", gated: boolean) {
       if (gated && !staging.legacyNextAllowed()) return false;
@@ -117,7 +147,8 @@ function rehearsal() {
     },
     close() {
       server.stop(true);
-      db.close();
+      for (const db of databases.splice(0)) db.close();
+      rmSync(scratch, { recursive: true, force: true });
     },
   };
 }
@@ -125,7 +156,7 @@ function rehearsal() {
 function invocation(minor: CertifiedMinor) {
   return {
     repositoryId: minor.repositoryId, ref: rc(minor), head: minor.head, workflowId: minor.workflow.revision,
-    evidence: minor.evidence,
+    evidence: minor.evidence, runId: Number.parseInt(minor.head.slice(-4), 16),
   };
 }
 
@@ -238,6 +269,102 @@ test("a patch before first publication keeps the original clock and accepts a re
     expect(f.staging.ledger().clocks).toEqual([
       { startedAt: readyAt, verifiedAt: successorVerifiedAt, minutes: 180, outcome: "missed" },
     ]);
+    expect(f.uploads()).toBe(1);
+  } finally { f.close(); }
+});
+
+test("replaces a drifted candidate at each settled phase without releasing the held tag", async () => {
+  for (const phase of ["sealed", "dispatched", "verified"] as const) {
+    const f = rehearsal();
+    try {
+      const old = f.staging.seal(candidate);
+      if (phase !== "sealed") await f.staging.prepare(old);
+      if (phase === "verified") await f.staging.publish(old, invocation(candidate), firstVerifiedAt);
+      const oldClock = f.staging.ledger().clocks;
+      const moved = { ...workflow, dependencies: sha(55) };
+      f.setMainWorkflow(moved);
+      f.setCandidateWorkflow(moved);
+      const newVersion = phase === "verified" ? "3.24.1" : candidate.version;
+      const replacement: CertifiedMinor = {
+        ...candidate, workflow: moved, version: newVersion, head: sha(45), tree: sha(46),
+        evidence: sha(47), integrity: digest(builds.get(newVersion)!),
+      };
+      const replacementId = await f.worker().replace(old, replacement);
+      expect(f.staging.legacyNextAllowed()).toBe(false);
+      await expect(f.staging.publish(old, invocation(candidate), firstVerifiedAt)).rejects.toThrow(/superseded/);
+      await f.staging.prepare(replacementId);
+      await f.staging.publish(replacementId, invocation(replacement), successorVerifiedAt);
+      if (phase === "verified") expect(f.staging.ledger().clocks).toEqual(oldClock);
+      expect((await f.registry.read()).next.version).toBe(newVersion);
+    } finally { f.close(); }
+  }
+});
+
+test("retries a definitely unsent dispatch after reopen, and refuses an invocation before acceptance", async () => {
+  const f = rehearsal();
+  try {
+    const id = f.staging.seal(candidate);
+    f.failDispatch("unsent");
+    await expect(f.staging.prepare(id)).rejects.toThrow(/unsent/);
+    await expect(f.worker().publish(id, invocation(candidate), firstVerifiedAt)).rejects.toThrow(/dispatch/);
+    expect(f.uploads()).toBe(0);
+    const resumed = f.reopen();
+    await resumed.prepare(id);
+    expect(f.dispatches()).toBe(1);
+    await resumed.publish(id, invocation(candidate), firstVerifiedAt);
+    expect(f.uploads()).toBe(1);
+  } finally { f.close(); }
+});
+
+test("does not resend an unknown dispatch after reopens or accept a run without a receipt", async () => {
+  const f = rehearsal();
+  try {
+    const id = f.staging.seal(candidate);
+    f.failDispatch("unknown");
+    await expect(f.staging.prepare(id)).rejects.toThrow(/unknown/);
+    for (let i = 0; i < 3; i++) await f.worker().prepare(id);
+    expect(f.dispatches()).toBe(0);
+    await expect(f.worker().publish(id, invocation(candidate), firstVerifiedAt)).rejects.toThrow(/dispatch/);
+    expect(f.uploads()).toBe(0);
+  } finally { f.close(); }
+});
+
+test("holds on an out-of-order patch gap until the patch ledger can prove the earliest merge", async () => {
+  const f = rehearsal();
+  try {
+    const first = f.staging.seal(candidate);
+    await f.staging.prepare(first);
+    await f.staging.publish(first, invocation(candidate), firstVerifiedAt);
+    f.applyPatch(secondPatch);
+    await expect(f.staging.observePatch(secondPatch, secondPatchAt)).rejects.toThrow(/patch ledger gap/);
+    await f.staging.observePatch(secondPatch, secondPatchAt, [
+      { stable: patch, base: previous.head, mergedAt: patchAt },
+      { stable: secondPatch, base: patch.head, mergedAt: secondPatchAt },
+    ]);
+    await f.staging.observePatch(patch, patchAt);
+    const successor: CertifiedMinor = {
+      ...candidate, stable: secondPatch, version: "3.24.1", head: sha(31),
+      tree: sha(32), evidence: sha(33), integrity: digest(builds.get("3.24.1")!),
+    };
+    const next = f.staging.seal(successor);
+    await f.staging.prepare(next);
+    await f.staging.publish(next, invocation(successor), "2026-12-24T10:30:00Z");
+    expect(f.staging.ledger().clocks.at(-1)).toMatchObject({ startedAt: patchAt, minutes: 185, outcome: "missed" });
+  } finally { f.close(); }
+});
+
+test("uses the accepted dispatch receipt after acknowledgement loss without a second send", async () => {
+  const f = rehearsal();
+  try {
+    const id = f.staging.seal(candidate);
+    f.failDispatch("accepted-lost");
+    await expect(f.staging.prepare(id)).rejects.toThrow(/acknowledgement lost/);
+    const resumed = f.reopen();
+    await resumed.prepare(id);
+    expect(f.dispatches()).toBe(1);
+    await expect(resumed.publish(id, { ...invocation(candidate), runId: 90 }, firstVerifiedAt))
+      .rejects.toThrow(/accepted dispatch/);
+    await resumed.publish(id, invocation(candidate), firstVerifiedAt);
     expect(f.uploads()).toBe(1);
   } finally { f.close(); }
 });
