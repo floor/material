@@ -257,3 +257,23 @@ test("a member withdrawal blocks its train and makes existing train approvals un
   const after = router.route(snapshot({ pulls, trains: [train], workers, revision: 2, now: now + 3_000 }));
   expect(after.blocked).toEqual(["train:pair", "pr:1"]);
 });
+
+test("an original signer can revoke an approval during a conflict, across a restart", () => {
+  const workers = ["anthropic", "google", "deepseek", "mistral"].map((lab) => worker(lab, lab));
+  for (const verdict of ["withdraw", "changes"] as const) {
+    const router = new ReviewRouter(7);
+    const assigned = router.route(snapshot({ pulls: [pull(1)], workers })).assignments;
+    for (const assignment of assigned) router.record(reply(assignment));
+    expect(router.approvals("pr:1")).toHaveLength(2);
+    router.route(snapshot({ pulls: [pull(1, { conflict: true })], workers, revision: 2, now: now + 2_000 }));
+    const reopened = new ReviewRouter(7, router.checkpoint());
+    const revoke = reply(assigned[0]!, { verdict, delivery: `revoke-${verdict}`, now: now + 3_000 });
+    expect(() => reopened.record({ ...revoke, workerId: assigned[1]!.workerId })).toThrow(/assignment/);
+    expect(() => reopened.record({ ...revoke, verdict: "approve" })).toThrow(/assignment/);
+    expect(reopened.record(revoke).verdict).toBe(verdict);
+    const cleared = reopened.route(snapshot({ pulls: [pull(1)], workers, revision: 3, now: now + 4_000 }));
+    expect(cleared.blocked).toEqual(["pr:1"]);
+    expect(cleared.assignments).toEqual([]);
+    expect(reopened.approvals("pr:1")).toEqual([]);
+  }
+});
