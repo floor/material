@@ -508,7 +508,7 @@ describe('text field outline notch', () => {
       'mtrl-text-field__outline-notch',
       'mtrl-text-field__outline-trailing',
     ]);
-    expect(field.input.nextElementSibling).toBe(el);
+    expect(field.input.parentElement?.nextElementSibling === el).toBe(true);
     expect(outline(mount({ label: 'Name' }))).toBeNull();
     field.destroy();
   });

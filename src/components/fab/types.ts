@@ -159,6 +159,12 @@ export interface FabConfig {
   icon?: string;
 
   /**
+   * Mirror the icon horizontally in right-to-left contexts (`.mtrl-icon--directional`).
+   * @default false
+   */
+  iconDirectional?: boolean;
+
+  /**
    * Icon size in pixels or other CSS units
    *
    * Allows customizing the icon size beyond the default size for the selected FAB size.

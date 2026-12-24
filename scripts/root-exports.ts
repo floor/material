@@ -40,7 +40,7 @@ const TABLE = join(ROOT, "scripts/fixtures/root-exports.md");
  * (no `./core/*` wildcard since 3.0.0), and test/core-exports.test.ts
  * holds the two lists together.
  */
-export const SUBPATHS = ["dom", "compose", "theme", "state", "utils", "canvas", "shapes", "icons", "motion"];
+export const SUBPATHS = ["dom", "compose", "theme", "state", "utils", "canvas", "shapes", "icons", "breakpoints"];
 
 const kindOf = (symbol: ts.Symbol): RootExport["kind"] =>
   symbol.flags & ts.SymbolFlags.Class ? "class" : symbol.flags & ts.SymbolFlags.Value ? "value" : "type";
