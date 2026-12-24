@@ -59,7 +59,10 @@ export function renderAnatomy(item: ListItem, getClass: (name: string) => string
     else if (typeof content === "string") setHTML(el, content);
     else el.append(content);
     if (value.type === "control" || value.type === "custom") el.dataset.listControl = "";
-    else if (value.type === "icon") el.setAttribute("aria-hidden", "true");
+    else if (value.type === "icon") {
+      el.setAttribute("aria-hidden", "true");
+      if (value.directional) el.classList.add(getClass("icon--directional"));
+    }
     if (value.type === "control") {
       // A control with no name of its own borrows the row's, as the row's own
       // action button does; a name the app gave always wins. A rebuild makes
