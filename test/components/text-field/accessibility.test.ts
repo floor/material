@@ -57,10 +57,10 @@ beforeEach(() => {
 afterAll(() => dom.window.close());
 
 describe("the required asterisk", () => {
-  test("a required field's label ends in an asterisk hidden from screen readers; the input says required", () => {
+  test("a required field's label ends in an asterisk included in its accessible name; the input says required", () => {
     const field = mount({ required: true });
     expect(asterisk(field)?.textContent).toBe("*");
-    expect(asterisk(field)?.getAttribute("aria-hidden")).toBe("true");
+    expect(asterisk(field)?.getAttribute("aria-hidden")).toBeNull();
     expect(label(field).lastElementChild).toBe(asterisk(field));
     expect(field.input.required).toBe(true);
     expect(field.isRequired()).toBe(true);
@@ -219,6 +219,17 @@ describe("decorative icons are hidden", () => {
     expect(field.trailingIcon?.hasAttribute("aria-hidden")).toBe(false);
     field.setTrailingIcon(ICON, "");
     expect(field.trailingIcon?.getAttribute("aria-hidden")).toBe("true");
+  });
+
+  test("a non-button status icon exposes role=img and aria-label instead of aria-hidden", () => {
+    const field = mount({ trailingIcon: ICON, trailingIconStatus: "Error", error: true });
+    expect(field.trailingIcon?.tagName).toBe("SPAN");
+    expect(field.trailingIcon?.getAttribute("role")).toBe("img");
+    expect(field.trailingIcon?.getAttribute("aria-label")).toBe("Error");
+    expect(field.trailingIcon?.hasAttribute("aria-hidden")).toBe(false);
+    field.setTrailingIcon(ICON, "", { status: "" });
+    expect(field.trailingIcon?.getAttribute("aria-hidden")).toBe("true");
+    expect(field.trailingIcon?.getAttribute("role")).toBeNull();
   });
 });
 

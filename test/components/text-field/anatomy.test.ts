@@ -57,14 +57,15 @@ describe("text field anatomy", () => {
     const field = mount({ variant: "outlined", leadingIcon: ICON, trailingIcon: ICON, prefixText: "$", supportingText: "Help" });
     expect(names(field.element)).toEqual(["field", "supporting"]);
     expect(field.field.className).toBe("mtrl-text-field__field");
-    expect(names(field.field)).toEqual(["sizer", "label", "input", "outline", "leading-icon", "trailing-icon", "prefix"]);
+    expect(names(field.field)).toEqual(["sizer", "label", "input-insets", "outline", "leading-icon", "trailing-icon", "prefix"]);
     expect(names(field.element.querySelector(".mtrl-text-field__supporting")!)).toEqual(["helper"]);
   });
 
   test("the public element and input are unchanged: the root and the input", () => {
     const field = mount();
     expect(field.element.classList.contains("mtrl-text-field")).toBe(true);
-    expect(field.input.parentElement).toBe(field.field);
+    expect(field.input.parentElement?.className).toBe("mtrl-text-field__input-insets");
+    expect(field.input.parentElement?.parentElement).toBe(field.field);
     expect(field.field.parentElement).toBe(field.element);
   });
 
@@ -223,10 +224,14 @@ describe("text field character counter", () => {
   test("follows typing and setValue", () => {
     const field = mount({ maxLength: 10 });
     expect(counter(field)?.textContent).toBe("0/10");
+    expect(counter(field)?.getAttribute("role")).toBe("note");
+    expect(counter(field)?.getAttribute("aria-label")).toBe("Character count, 0 of 10 characters entered");
     type(field.input as HTMLInputElement, "Grace");
     expect(counter(field)?.textContent).toBe("5/10");
+    expect(counter(field)?.getAttribute("aria-label")).toBe("Character count, 5 of 10 characters entered");
     field.setValue("Ada");
     expect(counter(field)?.textContent).toBe("3/10");
+    expect(counter(field)?.getAttribute("aria-label")).toBe("Character count, 3 of 10 characters entered");
   });
 
   test("describes the input, alongside the helper", () => {

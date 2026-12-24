@@ -1,21 +1,34 @@
-import { createComponent as component, createSignal, mergeProps, onMount, splitProps } from "solid-js";
+import { createComponent as component, createSignal, mergeProps, onMount, splitProps, type Component } from "solid-js";
 import { Dynamic, isServer, ssr } from "solid-js/web";
 import "material/elements/css/scaffold";
-import { defineScaffold, scaffoldPageRules, scaffoldSpec, type ScaffoldElement } from "../components/scaffold/element";
+import { defineScaffold, scaffoldPageRules, scaffoldSpec, type ScaffoldAdapterSpec, type ScaffoldElement, type ScaffoldLayoutExtra } from "../components/scaffold/element";
+import { serializeLayout, type LayoutDefinition, type PresetLayoutDefinition } from "../components/scaffold/layouts";
 import type { scaffoldRoot } from "../components/scaffold/server";
+import type { ScaffoldPane } from "../components/scaffold/types";
 import { describe, getPrefix, toAttribute } from "../elements/adapter";
-import { createComponent, type MComponent } from "./create";
+import { createComponent, type SolidProps } from "./create";
 
 type Spec = typeof scaffoldSpec;
+type ScaffoldProps<Name extends string, Layout = unknown> = Omit<SolidProps<
+  ScaffoldAdapterSpec<NoInfer<Name>, ScaffoldLayoutExtra<NoInfer<Name>, NoInfer<Layout>>>,
+  ScaffoldElement<NoInfer<Name>, ScaffoldLayoutExtra<NoInfer<Name>, NoInfer<Layout>>>
+>, "layout" | "pane" | "defaultPane"> & {
+  layout?: (string | LayoutDefinition<Name>) & Layout;
+  pane?: NoInfer<Name>;
+  defaultPane?: NoInfer<Name>;
+};
+type ScaffoldComponent = {
+  <Name extends string = ScaffoldPane, Layout = unknown>(props: ScaffoldProps<Name, Layout>): ReturnType<Component>;
+} & Component<ScaffoldProps<ScaffoldPane, string | PresetLayoutDefinition<ScaffoldPane>>>;
 type Writer = {
   root: typeof scaffoldRoot;
   install(framework: "solid", tag: string): void;
 };
 
-const Base = createComponent<Spec, ScaffoldElement>(scaffoldSpec, defineScaffold, "Scaffold");
+const Base = createComponent<Spec, ScaffoldElement>(scaffoldSpec, defineScaffold, "Scaffold", true);
 const described = isServer ? describe(scaffoldSpec) : undefined;
 
-export const Scaffold: MComponent<Spec, ScaffoldElement> = input => {
+export const Scaffold: ScaffoldComponent = <Name extends string = ScaffoldPane, Layout = unknown>(input: ScaffoldProps<Name, Layout>) => {
   const prefix = getPrefix();
   const [mounted, setMounted] = createSignal(false);
   const globals = globalThis as unknown as Record<symbol, unknown>;
@@ -32,7 +45,10 @@ export const Scaffold: MComponent<Spec, ScaffoldElement> = input => {
     const values = input as Record<string, unknown>;
     const attributes: Record<string, string | undefined> = {};
     for (const [key, attribute] of described.attributes) {
-      const value = values[key];
+      const rawValue = values[key];
+      const value = key === "layout" && rawValue !== undefined
+        ? serializeLayout(rawValue as Parameters<typeof serializeLayout>[0])
+        : rawValue;
       snapshot[key] = value;
       if (attribute.shadowed) snapshot[attribute.name] = values[attribute.name];
       attributes[attribute.name] = toAttribute(attribute.type,
@@ -43,6 +59,10 @@ export const Scaffold: MComponent<Spec, ScaffoldElement> = input => {
   const rules = scaffoldPageRules(prefix, input.paneBars);
   const pageStyle = component(Dynamic, { component: "style", children: rules });
   const node = component(Base, mergeProps(rest, snapshot, {
+    get layout() {
+      const value = writer ? snapshot.layout : (input as Record<string, unknown>).layout;
+      return value !== undefined ? serializeLayout(value as Parameters<typeof serializeLayout>[0]) : undefined;
+    },
     get defaultPane() {
       return mounted() ? undefined : (writer ? snapshot.defaultPane : owned.defaultPane) as string | undefined;
     },
