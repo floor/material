@@ -120,7 +120,7 @@ test("the pinned catalogue opens non-Button matrix components", () => {
 test("the two pins retain all catalogue tokens without double-counting the curated families", () => {
   const empty: ComponentTables = { parts: {}, cases: [] };
   const ids = pinnedComponentIds();
-  expect(ids).toEqual([...matrixIndex.components, "scroll-field"].sort());
+  expect(ids).toEqual([...matrixIndex.components, "scroll-field", "select"].sort());
   expect(ids.reduce((total, id) => total + generateComponentRows(id, empty).counts.total, 0)).toBe(4933);
   expect(generateComponentRows("text-field", empty).counts.total).toBe(427);
   expect(generateComponentRows("select", empty).counts.total).toBe(212);
@@ -476,9 +476,7 @@ test("select and autocomplete parse field paint separately from popup paint", ()
     case: "filled/coverage/rest", probe: { part: "input", style: "color" },
   });
   expect(find(field, "filled-autocomplete.menu.container.color")).toBeUndefined();
-  const publishedSelect = bindings.find(binding => binding.id === "select")!.rows;
-  expect(publishedSelect.some(row => row.key === "label-colour/filled/rest")).toBe(true);
-  expect(publishedSelect.some(row => row.m3Token === "md.comp.filled-select.text-field.label-text.color")).toBe(false);
+  expect(bindings.find(binding => binding.id === "select")).toBeUndefined();
 });
 
 test("nested picker and dialog tokens use the fixture for their actual family and state", () => {

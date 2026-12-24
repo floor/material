@@ -55,12 +55,12 @@ test("published matrix alias lists protect every named token", () => {
 });
 
 test("reviewed inventory joins the legacy spec citation to the measured part and reports missing snapshots", () => {
-  const component = "select";
+  const component = "text-field";
   const { targets } = resolveProbeTargets(new Set([component]));
-  const published = [{ id: "select/container-colour/filled/rest" }];
-  const token = "md.comp.filled-select.text-field.container.color";
+  const published = [{ id: "text-field/container-colour/filled/rest" }];
+  const token = "md.comp.filled-text-field.container.color";
   const fixture = {
-    component, id: "filled/light/rest", state: "rest" as const, entered: true,
+    component, id: "filled/coverage/rest/baseline-3.16", state: "rest" as const, entered: true,
     elements: [{ id: "input", partNames: ["input"], selectors: [], styles: {}, box: { width: 10, height: 10 }, visible: true }],
   };
   expect(reviewedProbeBindings(component, published, targets, [fixture])).toEqual({

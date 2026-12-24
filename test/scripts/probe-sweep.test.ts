@@ -6,13 +6,13 @@ test("the sweep protects both cited tokens and existing reviewed paint addresses
   const sha256 = "a".repeat(64);
   const css = { file: "styles.css", sha256 };
   const marker = "#123456";
-  const selector = ".mtrl-select";
-  const target = "md.comp.filled-select.text-field.container.color";
+  const selector = ".mtrl-text-field";
+  const target = "md.comp.filled-text-field.container.color";
   const snapshot = {
-    schema: 1 as const, component: "select", engine: "chromium" as const, complete: true, exit: 0, caseCount: 1,
+    schema: 1 as const, component: "text-field", engine: "chromium" as const, complete: true, exit: 0, caseCount: 1,
     theme: { kind: "probe" as const, source: "pin", css: [css] },
     cases: [{
-      id: "filled/light/rest", state: "rest" as const, proof: { status: "verified" as const }, context: { config: { variant: "filled" } },
+      id: "filled/coverage/rest/baseline-3.16", state: "rest" as const, proof: { status: "verified" as const }, context: { config: { variant: "filled" } },
       nodes: [{ id: "input", parts: ["input"], selectors: [selector], ownText: "", style: { "background-color": marker },
         paint: { width: 10, height: 10, visible: true, opacity: 1 } }],
     }],
@@ -21,14 +21,14 @@ test("the sweep protects both cited tokens and existing reviewed paint addresses
     shape: {}, state: {}, typography: {}, typographyCollisions: [] };
   const sidecar = {
     schema: 1 as const, sourceHash: "pin",
-    deliveries: { "styles.css": { sha256, sheets: { select: {
+    deliveries: { "styles.css": { sha256, sheets: { "text-field": {
       [selector]: { "background-color": [{ role: "md.sys.color.surface-container-highest", channel: "rgb" as const, part: "container" }] },
     } } } },
   };
   const run = (rows: { id: string; m3Token?: string }[]) =>
-    sweepComponent("select", rows, snapshot, manifest, sidecar, ["styles.css"]);
+    sweepComponent("text-field", rows, snapshot, manifest, sidecar, ["styles.css"]);
   expect(run([]).candidates.some(row => row.token === target)).toBe(true);
-  const protectedRows = run([{ id: "select/container-colour/filled/rest" }]);
+  const protectedRows = run([{ id: "text-field/container-colour/filled/rest" }]);
   expect(protectedRows.candidates.some(row => row.token === target)).toBe(false);
   expect(protectedRows.contradictions).toEqual([]);
 });
@@ -60,31 +60,31 @@ test("a drifting row keeps the swap control for another row citing the same toke
   const css = { file: "styles.css", sha256 };
   const marker = "#123456";
   const other = "#654321";
-  const selector = ".mtrl-select";
-  const token = "md.comp.filled-select.text-field.container.color";
+  const selector = ".mtrl-text-field";
+  const token = "md.comp.filled-text-field.container.color";
   const hexByRole = { "surface-container-highest": marker, "on-surface": other };
   const colour = { hexByRole, sha256: createHash("sha256").update(JSON.stringify(hexByRole)).digest("hex") };
   const shape = { valueByRole: {}, sha256: createHash("sha256").update(JSON.stringify({})).digest("hex") };
   const snapshot = {
-    schema: 1 as const, component: "select", engine: "chromium" as const, complete: true, exit: 0, caseCount: 1,
+    schema: 1 as const, component: "text-field", engine: "chromium" as const, complete: true, exit: 0, caseCount: 1,
     theme: { kind: "probe" as const, source: "pin", css: [css], colour, shape },
     cases: [{
-      id: "filled/light/rest", state: "rest" as const, proof: { status: "verified" as const }, context: { config: {} },
+      id: "filled/coverage/rest/baseline-3.16", state: "rest" as const, proof: { status: "verified" as const }, context: { config: {} },
       nodes: [{ id: "input", parts: ["input"], selectors: [selector], ownText: "", style: { "background-color": other },
         paint: { width: 10, height: 10, visible: true, opacity: 1 } }],
     }],
   };
   const sidecar = {
     schema: 1 as const, sourceHash: "pin",
-    deliveries: { "styles.css": { sha256, sheets: { select: {
+    deliveries: { "styles.css": { sha256, sheets: { "text-field": {
       [selector]: { "background-color": [{ role: "md.sys.color.on-surface", channel: "rgb" as const, part: "container" }] },
     } } } },
   };
   // Two cited rows name the same token; only the drifting one may skip its swap.
   const published = [
-    { id: "select/active-indicator-colour/filled/rest", m3Token: token, status: { spec: "drift" } },
-    { id: "select/container-colour/filled/rest", m3Token: token },
+    { id: "text-field/active-indicator-colour/filled/rest", m3Token: token, status: { spec: "drift" } },
+    { id: "text-field/container-colour/filled/rest", m3Token: token },
   ];
-  const run = sweepComponent("select", published, snapshot as never, undefined, sidecar as never, ["styles.css"]);
+  const run = sweepComponent("text-field", published, snapshot as never, undefined, sidecar as never, ["styles.css"]);
   expect(run.permutation.reviewedAttempts).toBe(1);
 });
