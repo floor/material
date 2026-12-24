@@ -214,9 +214,11 @@ In Sass, pass `$of: pane` or the name of an inline-size container to change the 
 
 ### Opt-in `m-` prefix
 
-The default `mtrl-` prefix is deprecated and flips to `m-` in 4.0. For custom elements, import `material/elements/styles-m` before creating any component or element — it imports the element stylesheets itself and calls `setPrefix("m")`, so import order relative to the element stylesheets does not matter. With the factories, call `setPrefix("m")` from `material/core` before creating any component and load `material/styles/m` (Sass), or their CSS keeps `mtrl-`. Changing the prefix after the first component is created throws.
+The default `mtrl-` prefix is deprecated and flips to `m-` in 4.0. For custom elements, import `material/elements/styles-m` before creating any component or element. It loads the element stylesheets itself and calls `setPrefix("m")`, so import order relative to element stylesheets does not matter. Changing the prefix after the first component is created throws.
 
-`material/styles/m` is the Sass entry for the base, utilities, baseline and highcontrast themes, and component stylesheets under `.m-*` and `--m-*`. Custom-element shadow-DOM styles come from `material/elements/styles-m`, and `preupgradeStyles()` follows the active prefix. Standalone themes compile under `m-` with Sass: configure the public Sass gateway with `$prefix: "m"` before the theme. The prebuilt theme files keep the default prefix.
+With the factories, call `setPrefix("m")` from `material/core` before creating any component. Pair it with the `material/styles/m` Sass entry, or factory CSS keeps the `mtrl-` prefix. It compiles the base, utilities, baseline and highcontrast themes, and component stylesheets under `.m-*` and `--m-*`.
+
+Custom-element shadow-DOM styles come from `material/elements/styles-m`, and `preupgradeStyles()` follows the active prefix. Standalone themes compile under `m-` with Sass: configure the public Sass gateway with `$prefix: "m"` before the theme. The prebuilt theme files keep the default prefix.
 
 Server rendering defaults to inline styles, which emit `m-` CSS. Link mode serves the default `mtrl-` stylesheets and throws when the class prefix is changed.
 
