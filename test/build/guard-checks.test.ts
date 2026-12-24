@@ -298,7 +298,10 @@ describe("scripts/guard-checks.ts", () => {
     expect(map.get(synthetic)).toContain(`package.json script ${synthetic} added`);
     expect(map.has("scaffold:check")).toBe(true);
     expect(map.has("carousel:check")).toBe(false);
-    expect(selected.filter((e) => guardKind(e.check) === "browser").length).toBeLessThan(21);
+    const scaffoldChecks = namesOf(["src/components/scaffold/element.ts"]).filter(check => guardKind(check) === "browser");
+    expect(scaffoldChecks).toContain("scaffold-back-motion:check");
+    const browserChecks = selected.filter(entry => guardKind(entry.check) === "browser").map(entry => entry.check);
+    expect(browserChecks.sort()).toEqual([...scaffoldChecks, synthetic].sort());
   });
 
   test("package.json non-check script addition does not become a pick while :check and known checks do", () => {
