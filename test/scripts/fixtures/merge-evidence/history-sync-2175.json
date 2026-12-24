@@ -1,0 +1,28 @@
+{
+  "base": "9d243478f88f397d50d476103ec39270537512f0",
+  "head": "9e3aa2996ee246029f4ed8f3734157a381bb5af6",
+  "secondParent": "6eba58107192561b380d9a842db3300283919cc1",
+  "releaseBranch": "release/3.22.1",
+  "branchTip": "75d9fc7f1a47f0d44fbf89382e5a333280b55b3f",
+  "headTree": "fd593f00af1683c2c0a2a5188961fac5395f19b7",
+  "firstParentTree": "fd593f00af1683c2c0a2a5188961fac5395f19b7",
+  "secondParentTree": "25e41b74fd9a69ec4e9c24eb22e1541029411abb",
+  "commits": [
+    "9e3aa2996ee246029f4ed8f3734157a381bb5af6",
+    "6eba58107192561b380d9a842db3300283919cc1",
+    "cea260dc094d907c7803eab9eebc73673c2f10b4",
+    "a77f93dfabccf97bfed3db395b3dce529cc3abaf",
+    "0fcb1b08132a6cb3562fa8d99e382681b4b3ee2f",
+    "ff95ef59b9e62816ba31454049abec001252410f",
+    "980da2a5e2adc95e5296501984692c8e85e3949c",
+    "6f0d7580565e8cef9ff875c0a65ca2afef1983ef",
+    "d8afce8561e56ebf638d85ddc827dd7ae70ed7cc",
+    "74f8e354b8fdccb0c673de777a1dceac0f070b0d",
+    "dc2432767392b34149825967a691838e0f8ed64a",
+    "bba1b4f7cfbe8444d4e252acf2a2eae5b98893c8",
+    "ae986bc74afcbec126bb9b6e72f36e8f39d97b61",
+    "4d5ec0bb49068d8476d27b095577fb6ad32f1fd6",
+    "2b2e710b84f660bab732a28e43661785ad87a6dd"
+  ],
+  "body": "- History sync: second parent `6eba58107192561b380d9a842db3300283919cc1` on `release/3.22.1`."
+}
