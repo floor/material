@@ -68,7 +68,9 @@ const declaredItems = (host: Element, tag: string, active: string | null, sectio
       id,
       label,
       icon: child.getAttribute("icon") ?? undefined,
+      iconDirectional: child.hasAttribute("icon-directional"),
       activeIcon: child.getAttribute("selected-icon") ?? undefined,
+      activeIconDirectional: child.hasAttribute("selected-icon-directional"),
       badge: child.getAttribute("badge") ?? undefined,
       disabled: child.hasAttribute("disabled"),
     };
@@ -273,8 +275,10 @@ export const navigationDrawerItemDeclaration = {
     label: { type: "string" },
     /** Markup (HTML). Not sanitized by default: see Markup and sanitizing. */
     icon: { type: "string" },
+    "icon-directional": { type: "boolean" },
     /** Markup (HTML). Not sanitized by default: see Markup and sanitizing. Shown while this destination is active. */
     "selected-icon": { type: "string" },
+    "selected-icon-directional": { type: "boolean" },
     badge: { type: "string" },
     href: { type: "string" },
     expanded: { type: "boolean" },

@@ -1,0 +1,53 @@
+@use "base";
+@use "mixins" as m;
+@use "variables" as v;
+
+@mixin -at-boundary($name, $direction, $pane) {
+  @if $pane {
+    $width: v.breakpoint($name);
+    $condition: "(min-width: #{$width})";
+    @if $direction == down {
+      $condition: "not #{$condition}";
+    }
+    @container #{base.$prefix}-scaffold-pane #{$condition} {
+      @content;
+    }
+  } @else if $direction == up {
+    @include m.breakpoint-up($name) {
+      @content;
+    }
+  } @else {
+    @include m.breakpoint-down($name) {
+      @content;
+    }
+  }
+}
+
+@mixin classes($breakpoints, $pane: false) {
+  $prefix: base.$prefix;
+  @if $pane {
+    $prefix: "#{$prefix}-pane";
+  }
+
+  @each $name in $breakpoints {
+    @each $direction in up, down {
+      .#{$prefix}-hide-#{$name}-#{$direction} {
+        @include -at-boundary($name, $direction, $pane) {
+          display: none !important;
+        }
+      }
+    }
+
+    @if not $pane {
+      @each $direction in up, down {
+        .#{$prefix}-show-#{$name}-#{$direction} {
+          display: none !important;
+
+          @include -at-boundary($name, $direction, $pane) {
+            display: block !important;
+          }
+        }
+      }
+    }
+  }
+}

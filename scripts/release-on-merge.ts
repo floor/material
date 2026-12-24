@@ -88,13 +88,16 @@ export function detectLab(model: string): string | null {
   return prefixMatch[0];
 }
 
+const CHERRY_PICK_TRAILER = /^\(cherry picked from commit [0-9a-f]{40}\)$/;
+
 /**
- * Parse the commit's terminal `Agent: <model> · <role>` trailer. Only the last
- * non-empty line is accepted, so quoted `Agent:` lines in the commit body never
- * count.
+ * Parse the commit's terminal `Agent: <model> · <role>` trailer. Trailing git
+ * cherry-pick `-x` trailers are ignored, then only the last non-empty line is
+ * accepted, so quoted `Agent:` lines in the commit body never count.
  */
 export function parseCommitAuthorLab(message: string): { model: string; lab: string } | null {
   const lines = message.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  while (lines.length > 0 && CHERRY_PICK_TRAILER.test(lines[lines.length - 1]!)) lines.pop();
   if (lines.length === 0) return null;
   const lastLine = lines[lines.length - 1]!;
   const m = /^Agent:\s*(.+?)\s*·\s*[a-z0-9-]+$/i.exec(lastLine);

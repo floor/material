@@ -2,27 +2,43 @@
 
 import * as React from "react";
 import "material/elements/css/scaffold";
-import { defineScaffold, scaffoldPageRules, scaffoldSpec, type ScaffoldElement } from "../components/scaffold/element";
+import { defineScaffold, scaffoldPageRules, scaffoldSpec, type ScaffoldAdapterSpec, type ScaffoldElement, type ScaffoldLayoutExtra } from "../components/scaffold/element";
+import { serializeLayout, type LayoutDefinition, type PresetLayoutDefinition } from "../components/scaffold/layouts";
 import type { scaffoldRoot } from "../components/scaffold/server";
+import type { ScaffoldPane } from "../components/scaffold/types";
 import { describe, getPrefix, isBrowser, serverDefaults, toAttribute } from "../elements/adapter";
-import { createComponent, type ComponentProps, type MComponent } from "./create";
+import { createComponent, type ComponentProps } from "./create";
 
 type Spec = typeof scaffoldSpec;
+type ScaffoldProps<Name extends string, Layout = unknown> = Omit<
+  ComponentProps<ScaffoldAdapterSpec<NoInfer<Name>, ScaffoldLayoutExtra<NoInfer<Name>, NoInfer<Layout>>>>,
+  "layout" | "pane" | "defaultPane"
+> & {
+  layout?: (string | LayoutDefinition<Name>) & Layout;
+  pane?: NoInfer<Name>;
+  defaultPane?: NoInfer<Name>;
+};
+type ScaffoldRefProps<Name extends string, Layout = unknown> = React.PropsWithoutRef<ScaffoldProps<Name, Layout>>
+  & React.RefAttributes<ScaffoldElement<NoInfer<Name>, ScaffoldLayoutExtra<NoInfer<Name>, NoInfer<Layout>>>>;
+type ScaffoldComponent = {
+  <Name extends string = ScaffoldPane, Layout = unknown>(props: ScaffoldRefProps<Name, Layout>): React.ReactNode;
+} & React.ForwardRefExoticComponent<ScaffoldRefProps<ScaffoldPane, string | PresetLayoutDefinition<ScaffoldPane>>>;
 type Writer = {
   root: typeof scaffoldRoot;
   install(framework: "react", tag: string): void;
 };
 
-const Base = createComponent<Spec, ScaffoldElement>(scaffoldSpec, defineScaffold, "Scaffold");
+const Base = createComponent<Spec, ScaffoldElement>(scaffoldSpec, defineScaffold, "Scaffold", true);
 const described = !isBrowser ? describe(scaffoldSpec) : undefined;
 const useMountEffect = isBrowser ? React.useLayoutEffect : React.useEffect;
 
-export const Scaffold: MComponent<Spec, ScaffoldElement> = React.forwardRef<ScaffoldElement, ComponentProps<Spec>>(
+export const Scaffold = React.forwardRef<ScaffoldElement, ScaffoldProps<ScaffoldPane>>(
   (input, ref) => {
     const prefix = getPrefix();
     const [mounted, setMounted] = React.useState(false);
     useMountEffect(() => setMounted(true), []);
     const props = { ...input };
+    if (props.layout !== undefined) (props as Record<string, unknown>).layout = serializeLayout(props.layout);
     if (mounted) delete props.defaultPane;
     const globals = globalThis as unknown as Record<symbol, unknown>;
     const writer = !isBrowser ? globals[Symbol.for("mtrl.scaffold.ssr")] as Writer | undefined : undefined;
@@ -46,6 +62,6 @@ export const Scaffold: MComponent<Spec, ScaffoldElement> = React.forwardRef<Scaf
     const rules = scaffoldPageRules(prefix, props.paneBars);
     const pageStyle = isBrowser ? React.createElement("style", null, rules)
       : React.createElement("style", { dangerouslySetInnerHTML: { __html: rules } });
-    return React.createElement(Base, { ...props, ref }, template, pageStyle, props.children);
+    return React.createElement(Base, { ...(props as ComponentProps<Spec>), ref }, template, pageStyle, props.children);
   },
-);
+) as ScaffoldComponent;
