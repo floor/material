@@ -26,22 +26,22 @@ type NestedHarness = {
   React: { createRef<T>(): { current: T | null }; createElement(...args: unknown[]): unknown };
   createRoot(el: Element | null): { render(node: unknown): void; unmount(): void };
   flushSync(fn: () => void): void;
-  createApp(comp: Record<string, unknown>): { mount(el: Element): void; unmount(): void };
+  createApp(comp: Record<string, unknown>): { mount(el: Element | string): void; unmount(): void };
   vueH(...args: unknown[]): unknown;
   solidComp(...args: unknown[]): unknown;
-  solidRender(fn: () => unknown, el: Element): () => void;
+  solidRender(fn: () => unknown, el: Element | null): () => void;
   defineScaffold(): void;
   scaffoldSpec: Record<string, unknown>;
   ReactScaffold: unknown;
   VueScaffold: unknown;
   SolidScaffold: unknown;
-  createSvelteAdapter(spec: Record<string, unknown>, define: () => void, shadow: boolean): {
+  createSvelteAdapter(spec: Record<string, unknown>, define: () => unknown, shadow?: boolean): {
     tag: string;
     action(el: HTMLElement, props: Record<string, unknown>): { destroy(): void };
   };
-  reactAdapter(spec: Record<string, unknown>, define: () => string, name: string): unknown;
-  vueAdapter(spec: Record<string, unknown>, define: () => string): unknown;
-  solidAdapter(spec: Record<string, unknown>, define: () => string): unknown;
+  reactAdapter(spec: Record<string, unknown>, define: () => string, name?: string): unknown;
+  vueAdapter(spec: Record<string, unknown>, define: () => string, name?: string): unknown;
+  solidAdapter(spec: Record<string, unknown>, define: () => string, name?: string): unknown;
   registerStyles(styles: Record<string, string>): void;
 };
 type NestedWindow = { __nested: NestedHarness };
@@ -427,14 +427,14 @@ async function runInBrowser(browser: Browser) {
         ),
       );
       await wait();
-      const reactShowDetail = reactInnerRef.current.show("detail");
+      const reactShowDetail = reactInnerRef.current!.show("detail");
       await wait();
       reactBlockInner = true;
-      const reactShowListBlocked = reactInnerRef.current.show("list");
+      const reactShowListBlocked = reactInnerRef.current!.show("list");
       await wait();
-      const reactShadow = dispatchFromNestedShadow(reactOuterRef.current);
+      const reactShadow = dispatchFromNestedShadow(reactOuterRef.current!);
       await wait();
-      const reactPaneAfterBlock = reactInnerRef.current.pane;
+      const reactPaneAfterBlock = reactInnerRef.current!.pane;
       reactRoot.unmount();
 
       // 2. Vue
