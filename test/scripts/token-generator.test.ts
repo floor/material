@@ -926,7 +926,7 @@ test("progress thick and shared tokens read the canvas cases", () => {
     case: "linear/flat/thick-example", probe: canvas("stopTrailing"), spec: { value: "2dp" },
   });
   expect(row(prefix + "circular.thick.size")).toMatchObject({
-    case: "circular/wavy/custom-thickness", probe: { part: "canvas", box: "height" }, spec: { value: "52dp" },
+    case: "circular/flat/thick-size", probe: { part: "canvas", box: "height" }, spec: { value: "52dp" },
   });
   expect(row(prefix + "circular.thick.active-indicator.thickness")).toMatchObject({
     case: "circular/flat/thick-example", probe: canvas("activeThickness"), spec: { value: "8dp" },

@@ -3,14 +3,17 @@
     "form-control-state:check",
     "form-reconnect:check",
     "material-compat:check",
+    "menu-density-pointer:check",
     "select-check-dense:check",
     "select-field-parity:check",
     "select-focus-ring:check",
     "select-opening-keys:check",
     "select-popup:check",
     "select-pressed-state:check",
+    "select-submenu-values:check",
     "select:check",
     "text-field-preupgrade:check",
+    "text-field-required-asterisk:check",
     "upgrade-focus-rest:check"
   ]
 }
