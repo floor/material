@@ -126,13 +126,6 @@ export const sharedResolverRules: ComponentRules = {
       reason: "Accepted deviation: M3 replaced the surface-tint overlay with the surface-container roles, which the library paints directly, so no separate tint layer is painted.",
     },
   ],
-  missingVariants: [
-    {
-      pattern: /^md\.comp\.scroll-field\.container-(?:3|4)-digits\.min-width$/,
-      key: "scroll-field/multi-digit-widths",
-      issue: 1354,
-    },
-  ],
 };
 
 const componentRuleFiles: readonly (readonly [string, ComponentRules])[] = [

@@ -47,6 +47,7 @@
 // under the threshold.
 @use "sass:string";
 @use "../../styles/abstract/base" as base;
+@use "../../styles/abstract/variables" as v;
 @use "../../styles/abstract/mixins" as m;
 @use "../elements/config" as c;
 
@@ -59,6 +60,15 @@ $p: "--#{base.$prefix}-scaffold";
 $one-column: minmax(0, 1fr);
 $pane-names: list, detail, main, supporting, feed, primary, secondary;
 $page-preview: true !default;
+$bp-medium: v.breakpoint("medium");
+$bp-expanded: v.breakpoint("expanded");
+$bp-large: v.breakpoint("large");
+$bp-extra-large: v.breakpoint("extra-large");
+$margin-compact: v.layout-margin("compact");
+$margin-medium: v.layout-margin("medium");
+$spacer: v.$pane-spacer;
+$fixed-expanded: v.pane-fixed-width("expanded");
+$fixed-large: v.pane-fixed-width("large");
 
 // Reset the measured properties as well so a nested scaffold does not inherit
 // its parent's measurements before it has samples of its own.
@@ -77,9 +87,49 @@ $page-preview: true !default;
   #{$p}-pane-width: initial;
 }
 
-@mixin scaffold-ruler-size($columns, $margin) {
+@function scaffold-outer-margin($margin) {
+  @return calc($margin * var(#{$p}-nested-margin, 1));
+}
+
+@mixin scaffold-ruler-size($columns, $margin: null) {
   #{$p}-columns: #{$columns};
-  #{$p}-margin-default: #{$margin};
+  @if $margin != null {
+    #{$p}-margin-default: #{$margin};
+  }
+
+  // M3 grids figure 07 shows four content rulers without prescribing offsets.
+  // The frame sets the rhythm once so equally headed panes share the anchors.
+  $rhythm: $columns * 2px;
+  @for $index from 1 through 4 {
+    #{$p}-content-#{$index}: #{($index - 1) * $rhythm};
+  }
+}
+
+@mixin scaffold-bleed-insets {
+  #{$p}-bleed-start: var(#{$p}-margin-start);
+  #{$p}-bleed-end: var(#{$p}-margin-end);
+}
+
+.#{base.$prefix}-bleed-layout {
+  display: grid;
+  min-inline-size: 0;
+  grid-template-columns:
+    min(var(#{$p}-bleed-start, 0px), 50%)
+    minmax(0, 1fr)
+    min(var(#{$p}-bleed-end, 0px), 50%);
+
+  > :not(.#{base.$prefix}-bleed) {
+    grid-column: 2;
+    // A nested layout in the centre already starts inside the outer insets.
+    #{$p}-bleed-start: 0px;
+    #{$p}-bleed-end: 0px;
+  }
+
+  > .#{base.$prefix}-bleed {
+    grid-column: 1 / -1;
+    box-sizing: border-box;
+    inline-size: 100%;
+  }
 }
 
 // Reset the frame's private overrides on every standalone scaffold.
@@ -99,14 +149,22 @@ $page-preview: true !default;
 }
 
 .#{$component} {
+  // The resolved breakpoint profile is local to the frame as well as available
+  // at the document root or shadow host (material/styles/breakpoints).
+  @include m.breakpoint-values;
+  // Resize state belongs to this frame. Its own inline values take precedence.
+  #{$p}-user-width: initial;
+  #{$p}-split-secondary: initial;
   display: grid;
   box-sizing: border-box;
   block-size: 100%;
   min-block-size: 0;
   // The frame. A container cannot be styled by its own queries, so the grid
   // below never changes: side regions that are not rendered leave their
-  // columns empty.
+  // columns empty. Named so descendants can target the frame explicitly
+  // (`@container mtrl-scaffold-frame (...)`), with the same name at every depth.
   container-type: var(#{$p}-frame-container-type, inline-size);
+  container-name: #{$component}-frame;
   grid-template-columns: auto $one-column auto;
   grid-template-rows: auto auto $one-column auto auto;
   grid-template-areas:
@@ -119,9 +177,9 @@ $page-preview: true !default;
 
   // Frame rulers: spacer 24px (Compose PaneScaffoldDirective.kt:68,73),
   // columns 4/8/12 (M3 grids figures), margins 16/24px (M3 breakpoints).
-  #{$p}-spacer: 24px;
+  #{$p}-spacer: #{$spacer};
   #{$p}-columns: initial;
-  #{$p}-margin-default: 16px;
+  #{$p}-margin-default: #{$margin-compact};
 
   // Resolve margin-start/end and title-ruler on all direct region/area children
   // so @container updates to --mtrl-scaffold-margin-default take effect there
@@ -134,9 +192,9 @@ $page-preview: true !default;
   &__top-rail,
   &__bottom-rail {
     // The frame is the query container, so its regions publish the column count.
-    @include scaffold-ruler-size(4, 16px);
-    #{$p}-margin-start: var(#{$p}-frame-leading-padding, var(#{$p}-margin-leading, var(#{$p}-margin-default)));
-    #{$p}-margin-end: var(#{$p}-margin-trailing, var(#{$p}-margin-default));
+    @include scaffold-ruler-size(4, #{$margin-compact});
+    #{$p}-margin-start: calc(var(#{$p}-frame-leading-padding, var(#{$p}-margin-leading, var(#{$p}-margin-default))) * var(#{$p}-nested-margin, 1));
+    #{$p}-margin-end: calc(var(#{$p}-margin-trailing, var(#{$p}-margin-default)) * var(#{$p}-nested-margin, 1));
     #{$p}-title-ruler: calc(var(#{$p}-rail-edge, 0px) + var(#{$p}-margin-start));
   }
 
@@ -157,7 +215,7 @@ $page-preview: true !default;
   }
 
   &[data-margins="wide"] > :is(&__area, &__top, &__bottom, &__leading, &__trailing, &__top-rail, &__bottom-rail) {
-    #{$p}-margin-default: 24px;
+    #{$p}-margin-default: #{$margin-medium};
   }
 
   &__top {
@@ -219,6 +277,8 @@ $page-preview: true !default;
     min-inline-size: 0;
     min-block-size: 0;
     padding-inline: var(#{$p}-margin-start) var(#{$p}-margin-end);
+    #{$p}-bleed-start: 0px;
+    #{$p}-bleed-end: 0px;
     // Everything the parts below read is declared here, on the scaffold's own
     // area, and every state of the root reaches it as root > area. So a
     // scaffold that stands in a pane of another takes nothing from the outer
@@ -280,8 +340,8 @@ $page-preview: true !default;
     // the leading side.
     #{$p}-columns-360: var(#{$p}-fixed-360) #{$one-column};
     #{$p}-columns-412: var(#{$p}-fixed-412) #{$one-column};
-    #{$p}-rcolumns-360: var(#{$p}-resized-360) 24px #{$one-column};
-    #{$p}-rcolumns-412: var(#{$p}-resized-412) 24px #{$one-column};
+    #{$p}-rcolumns-360: var(#{$p}-resized-360) #{$spacer} #{$one-column};
+    #{$p}-rcolumns-412: var(#{$p}-resized-412) #{$spacer} #{$one-column};
     // Nothing moves until the selected pane has changed once.
     #{$p}-motion: none;
     #{$p}-from: none;
@@ -304,9 +364,9 @@ $page-preview: true !default;
   // upgrade in SSR, 50cqw preserves arbitrary rail widths at zoom 1.
   &[data-layout="split-pane"] > &__area > &__panes {
     display: grid;
-    grid-template-columns: #{$one-column} minmax(0, var(#{$p}-split-secondary, calc(50cqw - 12px - var(#{$p}-margin-trailing, 24px))));
+    grid-template-columns: #{$one-column} minmax(0, var(#{$p}-split-secondary, calc(50cqw - 12px - scaffold-outer-margin(var(#{$p}-margin-trailing, #{$margin-medium})))));
     grid-template-rows: minmax(0, 1fr);
-    column-gap: 24px;
+    column-gap: #{$spacer};
 
     > .#{$component}__grid {
       grid-column: 1 / -1;
@@ -316,12 +376,12 @@ $page-preview: true !default;
   &[data-layout="supporting-pane"][data-supporting="trailing"] > &__area {
     #{$p}-columns-360: #{$one-column} var(#{$p}-fixed-360);
     #{$p}-columns-412: #{$one-column} var(#{$p}-fixed-412);
-    #{$p}-rcolumns-360: #{$one-column} 24px var(#{$p}-resized-360);
-    #{$p}-rcolumns-412: #{$one-column} 24px var(#{$p}-resized-412);
+    #{$p}-rcolumns-360: #{$one-column} #{$spacer} var(#{$p}-resized-360);
+    #{$p}-rcolumns-412: #{$one-column} #{$spacer} var(#{$p}-resized-412);
   }
 
   &[data-layout="split-pane"][data-resizable] > &__area > &__panes {
-    grid-template-columns: #{$one-column} 24px minmax(0, var(#{$p}-split-secondary, calc(50cqw - 12px - var(#{$p}-margin-trailing, 24px))));
+    grid-template-columns: #{$one-column} #{$spacer} minmax(0, var(#{$p}-split-secondary, calc(50cqw - 12px - scaffold-outer-margin(var(#{$p}-margin-trailing, #{$margin-medium})))));
     column-gap: 0;
   }
 
@@ -339,6 +399,7 @@ $page-preview: true !default;
   &__panes {
     block-size: 100%;
     container-type: inline-size;
+    container-name: #{$component}-panes;
     // A pane slides in from outside this box.
     overflow-x: clip;
   }
@@ -347,7 +408,7 @@ $page-preview: true !default;
     position: relative;
     display: grid;
     block-size: 100%;
-    column-gap: 24px;
+    column-gap: #{$spacer};
     grid-template-columns: $one-column;
     grid-template-rows: auto minmax(0, 1fr) auto;
     grid-auto-columns: $one-column;
@@ -363,7 +424,22 @@ $page-preview: true !default;
     }
   }
 
+  &[data-safe-areas] > &__area > &__panes > &__grid > &__pane {
+    // A descendant can use the inherited insets if this frame did not use them.
+    #{$p}-safe-area-top: 0px;
+    #{$p}-safe-area-bottom: 0px;
+    #{$p}-safe-area-left: 0px;
+    #{$p}-safe-area-right: 0px;
+  }
+
   &__pane {
+    // Named inline-size container (M3 panes: https://m3.material.io/foundations/layout/scaffold/panes,
+    // read 2026-12-22): content inside a pane lays out by its own pane width
+    // rather than the wider frame or pane area. Same name at every depth.
+    container-type: inline-size;
+    container-name: #{$component}-pane;
+    // The outer frame already accounts for the margin.
+    #{$p}-nested-margin: 0;
     #{$p}-one: var(#{$p}-first);
     #{$p}-width-motion: initial;
     #{$p}-pane-columns: var(#{$p}-third-columns, var(#{$p}-columns));
@@ -566,7 +642,7 @@ $page-preview: true !default;
 }
 
 // The class, from the frame's width.
-@container (width >= 600px) {
+@container #{$component}-frame (width >= #{$bp-medium}) {
   .#{$component}__leading {
     display: var(#{$p}-frame-leading-display, block);
   }
@@ -581,11 +657,11 @@ $page-preview: true !default;
   .#{$component}__trailing,
   .#{$component}__top-rail,
   .#{$component}__bottom-rail {
-    @include scaffold-ruler-size(8, 24px);
+    @include scaffold-ruler-size(8, #{$margin-medium});
   }
 
   .#{$component}[data-margins="compact"] > :is(.#{$component}__area, .#{$component}__top, .#{$component}__bottom, .#{$component}__leading, .#{$component}__trailing, .#{$component}__top-rail, .#{$component}__bottom-rail) {
-    #{$p}-margin-default: 16px;
+    #{$p}-margin-default: #{$margin-compact};
   }
 
   .#{$component}[data-margins="wide"] > :is(.#{$component}__area, .#{$component}__top, .#{$component}__bottom, .#{$component}__leading, .#{$component}__trailing, .#{$component}__top-rail, .#{$component}__bottom-rail) {
@@ -603,7 +679,7 @@ $page-preview: true !default;
     #{$p}-split-fits: 1px;
     #{$p}-split-still: none;
     #{$p}-split-columns: subgrid;
-    #{$p}-split-user-columns: var(#{$p}-user-width) 24px #{$one-column};
+    #{$p}-split-user-columns: var(#{$p}-user-width) #{$spacer} #{$one-column};
     #{$p}-col-second-split: var(#{$p}-col-second-two, 2);
     #{$p}-pane-cols-split: 4;
   }
@@ -623,13 +699,13 @@ $page-preview: true !default;
   inline-size: clamp(220px, attr(expanded-width px, 280px), 360px);
 }
 
-@container (width >= 600px) {
+@container #{$component}-frame (width >= #{$bp-medium}) {
   .#{$component}[data-navigation="auto"] > .#{$component}__leading > slot::slotted(:not(:defined)) {
     inline-size: 96px;
   }
 }
 
-@container (600px <= width < 840px) {
+@container #{$component}-frame (#{$bp-medium} <= width < #{$bp-expanded}) {
   .#{$component}[data-navigation="auto"]:not([data-layout="split-pane"]) > .#{$component}__bottom {
     display: none;
   }
@@ -639,13 +715,13 @@ $page-preview: true !default;
   }
 }
 
-@container (width >= 840px) {
+@container #{$component}-frame (width >= #{$bp-expanded}) {
   .#{$component}[data-navigation="auto"] > .#{$component}__bottom {
     display: none;
   }
-  .#{$component}:not([data-layout="feed"], [data-layout="single-pane"], [data-layout="split-pane"], [data-scaffold-widths]) > .#{$component}__area {
-    #{$p}-fixed-360: 360px;
-    #{$p}-resized-360: var(#{$p}-user-width, 360px);
+  .#{$component}[data-layout]:not([data-layout="feed"], [data-layout="single-pane"], [data-layout="split-pane"], [data-scaffold-widths]) > .#{$component}__area {
+    #{$p}-fixed-360: #{$fixed-expanded};
+    #{$p}-resized-360: var(#{$p}-user-width, #{$fixed-expanded});
     #{$p}-collapsed-360: none;
     #{$p}-two-360: block;
     #{$p}-handle-360: flex;
@@ -662,12 +738,12 @@ $page-preview: true !default;
   }
 }
 
-@container (width >= 1200px) {
+@container #{$component}-frame (width >= #{$bp-large}) {
   .#{$component}[data-navigation="auto"] > .#{$component}__leading > slot::slotted(:not(:defined)) {
     @include preupgrade-expanded-rail-width;
   }
 
-  .#{$component}:not([data-layout="feed"], [data-layout="single-pane"], [data-layout="split-pane"], [data-scaffold-widths]) > .#{$component}__area {
+  .#{$component}[data-layout]:not([data-layout="feed"], [data-layout="single-pane"], [data-layout="split-pane"], [data-scaffold-widths]) > .#{$component}__area {
     #{$p}-fixed-360: initial;
     #{$p}-resized-360: initial;
     #{$p}-collapsed-360: initial;
@@ -676,8 +752,8 @@ $page-preview: true !default;
     #{$p}-fits-360: initial;
     #{$p}-still-360: initial;
     #{$p}-col-second-360: initial;
-    #{$p}-fixed-412: 412px;
-    #{$p}-resized-412: var(#{$p}-user-width, 412px);
+    #{$p}-fixed-412: #{$fixed-large};
+    #{$p}-resized-412: var(#{$p}-user-width, #{$fixed-large});
     #{$p}-collapsed-412: none;
     #{$p}-two-412: block;
     #{$p}-handle-412: flex;
@@ -701,7 +777,7 @@ $page-preview: true !default;
   .#{$component}__trailing,
   .#{$component}__top-rail,
   .#{$component}__bottom-rail {
-    #{$p}-columns: 12;
+    @include scaffold-ruler-size(12);
   }
 
   .#{$component}__area {
@@ -710,7 +786,7 @@ $page-preview: true !default;
   }
 }
 
-@container (width >= 1600px) {
+@container #{$component}-frame (width >= #{$bp-extra-large}) {
   .#{$component}__area {
     #{$p}-size: extra-large;
     #{$p}-step: 5px;
@@ -719,14 +795,14 @@ $page-preview: true !default;
 
 // Under the 320px a pane needs, the observed element changes size too, so the
 // one observer sees the pane area cross that width inside a size class.
-@container (width < 320px) {
+@container #{$component}-panes (width < 320px) {
   .#{$component}__state {
     block-size: 2px;
   }
 }
 
 // The fit, from the pane area's width: the fixed pane, the gap and 320px.
-@container (width >= 704px) {
+@container #{$component}-panes (width >= 704px) {
   .#{$component}__grid {
     grid-template-columns: var(#{$p}-third-grid, var(#{$p}-columns-360, #{$one-column}));
     #{$p}-col-second: var(#{$p}-col-second-360, 1);
@@ -766,7 +842,7 @@ $page-preview: true !default;
   }
 }
 
-@container (width >= 756px) {
+@container #{$component}-panes (width >= 756px) {
   .#{$component}__grid {
     grid-template-columns: var(#{$p}-third-grid, var(#{$p}-columns-412, var(#{$p}-columns-360, #{$one-column})));
     #{$p}-col-second: var(#{$p}-col-second-412, var(#{$p}-col-second-360, 1));
@@ -818,14 +894,14 @@ $page-preview: true !default;
     justify-self: start;
     margin-inline: 0;
     box-sizing: border-box;
-    padding-inline-end: 24px;
+    padding-inline-end: #{$spacer};
   }
 
   &[data-collapsed="true"][data-layout="supporting-pane"][data-supporting="trailing"] > .#{$component}__area > .#{$component}__panes > .#{$component}__grid > .#{$component}__handle {
     justify-self: end;
     margin-inline: 0;
     box-sizing: border-box;
-    padding-inline-start: 24px;
+    padding-inline-start: #{$spacer};
   }
 }
 
@@ -835,7 +911,7 @@ $page-preview: true !default;
 // ~104px for the leading pane), while falling back to one pane when an
 // expanded rail at 600px leaves 272px (where the leading pane would be
 // negative).
-@container (width >= 440px) {
+@container #{$component}-panes (width >= 440px) {
   .#{$component}[data-layout="split-pane"] > .#{$component}__area > .#{$component}__panes > .#{$component}__grid {
     grid-template-columns: var(#{$p}-third-grid, var(#{$p}-split-columns, #{$one-column}));
     #{$p}-col-second: var(#{$p}-col-second-split, 1);
@@ -876,15 +952,15 @@ $page-preview: true !default;
     #{$p}-third-grid: var(#{$p}-extra-grid);
     // Animate the presence of the extra tracks. Read the user width outside
     // the keyframe so changes during a drag reach the grid in every engine.
-    #{$p}-third-drag-tail: 24px var(#{$p}-extra-size);
-    #{$p}-third-split-tracks: #{$one-column} 24px #{$one-column};
+    #{$p}-third-drag-tail: #{$spacer} var(#{$p}-extra-size);
+    #{$p}-third-split-tracks: #{$one-column} #{$spacer} #{$one-column};
     #{$p}-third-display: block;
     #{$p}-third-columns: 4;
     #{$p}-third-fit: 1px;
   }
 }
 
-@container (width >= 1600px) {
+@container #{$component}-frame (width >= #{$bp-extra-large}) {
   .#{$component}[data-extra-open]:not([data-scaffold-widths]) > .#{$component}__area {
     #{$p}-third-animation: #{$component}-extra-fit;
   }
@@ -892,8 +968,8 @@ $page-preview: true !default;
 
 .#{$component}[data-extra-open] > .#{$component}__area > .#{$component}__panes > .#{$component}__grid {
   #{$p}-extra-size: var(#{$p}-extra-width, var(#{$p}-extra-width-option, 400px));
-  #{$p}-extra-fixed: var(#{$p}-width-override, 412px);
-  #{$p}-extra-min: calc(var(#{$p}-extra-fixed) + 24px + 320px + 24px + var(#{$p}-extra-size));
+  #{$p}-extra-fixed: var(#{$p}-width-override, #{$fixed-large});
+  #{$p}-extra-min: calc(var(#{$p}-extra-fixed) + #{$spacer} + 320px + #{$spacer} + var(#{$p}-extra-size));
   #{$p}-extra-grid: var(#{$p}-extra-fixed) #{$one-column} var(#{$p}-extra-size);
   animation: var(#{$p}-third-animation, none) 1s steps(1, end) both paused;
   animation-delay: var(#{$p}-extra-delay, calc(-1s * (1 - sign(max(0px, var(#{$p}-extra-min) - 100cqw)))));
@@ -904,7 +980,7 @@ $page-preview: true !default;
 }
 
 .#{$component}[data-extra-open][data-layout="split-pane"] > .#{$component}__area > .#{$component}__panes > .#{$component}__grid {
-  #{$p}-extra-min: calc(320px + 24px + 320px + 24px + var(#{$p}-extra-size));
+  #{$p}-extra-min: calc(#{320px + $spacer + 320px + $spacer} + var(#{$p}-extra-size));
   #{$p}-extra-grid: #{$one-column} #{$one-column} var(#{$p}-extra-size);
 }
 
@@ -925,6 +1001,14 @@ $page-preview: true !default;
   }
 }
 
+// The pane can use the whole area while bars, rails and safe areas keep their
+// own insets. The published margin rulers still describe the centre tracks.
+.#{$component}.#{$component}--bleed:is([data-layout="single-pane"], [data-layout="feed"]) > .#{$component}__area,
+:host(.#{$component}--bleed) > .#{$component}:is([data-layout="single-pane"], [data-layout="feed"]) > .#{$component}__area {
+  padding-inline: 0;
+  @include scaffold-bleed-insets;
+}
+
 // Host and slotted-light-DOM rules belong to the selective page stylesheet.
 @if $page-preview {
   @keyframes #{$component}-preview-extra-fit {
@@ -937,13 +1021,13 @@ $page-preview: true !default;
       #{$p}-preview-extra-gap: 0px;
       #{$p}-preview-extra-end: var(#{$p}-margin-end);
       #{$p}-preview-extra-columns: var(#{$p}-columns);
-      #{$p}-preview-extra-flex: 0 0 calc(50% - 12px - var(#{$p}-margin-trailing, 24px));
+      #{$p}-preview-extra-flex: 0 0 calc(50% - 12px - #{scaffold-outer-margin(var(#{$p}-margin-trailing, #{$margin-medium}))});
     }
     to {
       #{$p}-preview-extra-visibility: visible;
       #{$p}-preview-extra-position: static;
       #{$p}-preview-extra-width: var(#{$p}-preview-extra-size);
-      #{$p}-preview-extra-gap: 24px;
+      #{$p}-preview-extra-gap: #{$spacer};
       #{$p}-preview-extra-end: 0px;
       #{$p}-preview-extra-columns: 4;
       #{$p}-preview-extra-flex: 1 1 0;
@@ -958,28 +1042,45 @@ $page-preview: true !default;
     // Pre-upgrade ruler properties and opt-in physical safe-area padding on the
     // hand-written host so slotted bars, rails and panes read the same rulers
     // and boxes before upgrade.
-    &:not([data-mtrl-ssr], :has(> style:first-child)) {
+    &:not([data-mtrl-ssr], :has(> :is(style, link[rel="stylesheet"]):first-child)) {
+      $pane-slots: ":is([slot='list'], [slot='detail'], [slot='main'], [slot='supporting'], [slot='feed'], [slot='primary'], [slot='secondary'], [slot='extra'])";
+      @include m.breakpoint-values;
       @include scaffold-safe-rulers;
-      #{$p}-spacer: 24px;
+      #{$p}-spacer: #{$spacer};
       #{$p}-columns: initial;
-      #{$p}-margin-default: 16px;
+      #{$p}-margin-default: #{$margin-compact};
 
       &[safe-areas] {
         padding-top: var(#{$p}-safe-top);
         padding-bottom: var(#{$p}-safe-bottom);
         padding-left: var(#{$p}-safe-left);
         padding-right: var(#{$p}-safe-right);
+
+        // An author declaration on a directly slotted inner host can override the reset.
+        @at-root :where(#{&} > #{$pane-slots}) {
+          #{$p}-safe-area-top: 0px;
+          #{$p}-safe-area-bottom: 0px;
+          #{$p}-safe-area-left: 0px;
+          #{$p}-safe-area-right: 0px;
+        }
       }
 
       > * {
-        @include scaffold-ruler-size(4, 16px);
-        #{$p}-margin-start: var(#{$p}-frame-leading-padding, var(#{$p}-margin-leading, var(#{$p}-margin-default)));
-        #{$p}-margin-end: var(#{$p}-margin-trailing, var(#{$p}-margin-default));
+        @include scaffold-ruler-size(4, #{$margin-compact});
+        #{$p}-margin-start: calc(var(#{$p}-frame-leading-padding, var(#{$p}-margin-leading, var(#{$p}-margin-default))) * var(#{$p}-nested-margin, 1));
+        #{$p}-margin-end: calc(var(#{$p}-margin-trailing, var(#{$p}-margin-default)) * var(#{$p}-nested-margin, 1));
         #{$p}-title-ruler: calc(var(#{$p}-rail-edge, 0px) + var(#{$p}-margin-start));
         #{$p}-pane-columns: var(#{$p}-columns);
         #{$p}-content-start: 0px;
         #{$p}-content-end: 0px;
         #{$p}-content-gutter: var(#{$p}-spacer);
+        #{$p}-bleed-start: 0px;
+        #{$p}-bleed-end: 0px;
+      }
+
+      // Suppress descendant margins while retaining the outer slot's own margin.
+      > #{$pane-slots} > * {
+        #{$p}-nested-margin: 0;
       }
 
       &[margins='compact'] > * {
@@ -987,16 +1088,16 @@ $page-preview: true !default;
       }
 
       &[margins='wide'] > * {
-        #{$p}-margin-default: 24px;
+        #{$p}-margin-default: #{$margin-medium};
       }
 
-      @container #{base.$prefix}-preupgrade-scaffold (width >= 600px) {
+      @container #{base.$prefix}-preupgrade-scaffold (width >= #{$bp-medium}) {
         > * {
-          @include scaffold-ruler-size(8, 24px);
+          @include scaffold-ruler-size(8, #{$margin-medium});
         }
 
         &[margins='compact'] > * {
-          #{$p}-margin-default: 16px;
+          #{$p}-margin-default: #{$margin-compact};
         }
 
         &[margins='wide'] > * {
@@ -1004,20 +1105,31 @@ $page-preview: true !default;
         }
       }
 
-      @container #{base.$prefix}-preupgrade-scaffold (width >= 1200px) {
+      @container #{base.$prefix}-preupgrade-scaffold (width >= #{$bp-large}) {
         > * {
-          #{$p}-columns: 12;
+          @include scaffold-ruler-size(12);
+        }
+      }
+
+      &.#{$component}--bleed:is([layout="single-pane"], [layout="feed"]) {
+        display: block;
+        box-sizing: border-box;
+        container: #{base.$prefix}-preupgrade-scaffold / inline-size;
+
+        &[layout="single-pane"] > [slot="main"],
+        &[layout="feed"] > [slot="feed"] {
+          @include scaffold-bleed-insets;
         }
       }
     }
 
     // Only an authored opening request exposes the extra slot before definition.
-    &:not([data-mtrl-ssr], :has(> style:first-child)) > [slot='extra'] {
+    &:not([data-mtrl-ssr], :has(> :is(style, link[rel="stylesheet"]):first-child)) > [slot='extra'] {
       display: none;
     }
 
     // The open supporting-pane preview shares list-detail's flex frame.
-    &:not([data-mtrl-ssr], :has(> style:first-child)):is(:not([layout]), [layout='list-detail'], :where([extra-open])[layout='supporting-pane']) {
+    &:not([data-mtrl-ssr], :has(> :is(style, link[rel="stylesheet"]):first-child)):is(:not([layout]), [layout='list-detail'], :where([extra-open])[layout='supporting-pane']) {
       display: flex;
       flex-wrap: wrap;
       box-sizing: border-box;
@@ -1027,9 +1139,9 @@ $page-preview: true !default;
     }
 
     // The opt-in server writer leaves a page stylesheet before its light children.
-    &:not([data-mtrl-ssr], :has(> style:first-child)):is(:not([layout]), [layout='list-detail']) {
-      #{$p}-preupgrade-fixed: 360px;
-      #{$p}-preupgrade-fixed: attr(fixed-pane-width px, 360px);
+    &:not([data-mtrl-ssr], :has(> :is(style, link[rel="stylesheet"]):first-child)):is(:not([layout]), [layout='list-detail']) {
+      #{$p}-preupgrade-fixed: #{$fixed-expanded};
+      #{$p}-preupgrade-fixed: attr(fixed-pane-width px, #{$fixed-expanded});
 
       // A single flex line puts these bars beside the panes, so the frame is
       // short until upgrade. Each bar takes its own row, above and below.
@@ -1122,14 +1234,14 @@ $page-preview: true !default;
         }
       }
 
-      @container #{base.$prefix}-preupgrade-scaffold (width < 840px) {
+      @container #{base.$prefix}-preupgrade-scaffold (width < #{$bp-expanded}) {
         &:not([pane='detail']) > [slot='detail'],
         &[pane='detail'] > [slot='list'] {
           display: none;
         }
       }
 
-      @container #{base.$prefix}-preupgrade-scaffold (width >= 600px) {
+      @container #{base.$prefix}-preupgrade-scaffold (width >= #{$bp-medium}) {
         > :is([slot='leading'], [slot='trailing']) {
           display: block;
         }
@@ -1145,11 +1257,11 @@ $page-preview: true !default;
 
 
 
-      @container #{base.$prefix}-preupgrade-scaffold (width >= 840px) {
+      @container #{base.$prefix}-preupgrade-scaffold (width >= #{$bp-expanded}) {
         > [slot='list'] {
-          flex: 0 0 360px;
-          flex-basis: var(#{$p}-preupgrade-fixed, 360px);
-          margin-inline: var(#{$p}-margin-start) 24px;
+          flex: 0 0 #{$fixed-expanded};
+          flex-basis: var(#{$p}-preupgrade-fixed, #{$fixed-expanded});
+          margin-inline: var(#{$p}-margin-start) #{$spacer};
           #{$p}-pane-columns: 4;
         }
 
@@ -1161,7 +1273,7 @@ $page-preview: true !default;
 
         &:has(> [slot='leading'], > [slot='trailing']) > [slot='list'] {
           grid-column: 2;
-          inline-size: var(#{$p}-preupgrade-fixed, 360px);
+          inline-size: var(#{$p}-preupgrade-fixed, #{$fixed-expanded});
         }
 
         &:has(> [slot='leading'], > [slot='trailing']) > [slot='detail'] {
@@ -1169,22 +1281,22 @@ $page-preview: true !default;
         }
       }
 
-      @container #{base.$prefix}-preupgrade-scaffold (width >= 1200px) {
+      @container #{base.$prefix}-preupgrade-scaffold (width >= #{$bp-large}) {
         &[navigation='auto'] > #{c.tag('navigation-rail')}[slot='leading']:not(:defined) {
           @include preupgrade-expanded-rail-width;
         }
 
         &:not([fixed-pane-width]) > :is([slot='list'], [slot='detail']) {
-          #{$p}-preupgrade-fixed: 412px;
+          #{$p}-preupgrade-fixed: #{$fixed-large};
         }
 
         &:not([fixed-pane-width]) > [slot='list'] {
-          flex-basis: 412px;
+          flex-basis: #{$fixed-large};
           #{$p}-pane-columns: 4;
         }
 
         &:not([fixed-pane-width]):has(> [slot='leading'], > [slot='trailing']) > [slot='list'] {
-          inline-size: 412px;
+          inline-size: #{$fixed-large};
         }
 
         &:not([fixed-pane-width]) > [slot='detail'] {
@@ -1196,7 +1308,7 @@ $page-preview: true !default;
 
     // Hand-written split-pane pre-upgrade layout: isolated from list-detail so
     // existing pre-upgrade styles are untouched.
-    &:not([data-mtrl-ssr], :has(> style:first-child))[layout='split-pane'] {
+    &:not([data-mtrl-ssr], :has(> :is(style, link[rel="stylesheet"]):first-child))[layout='split-pane'] {
       display: flex;
       flex-wrap: wrap;
       align-items: flex-start;
@@ -1234,33 +1346,33 @@ $page-preview: true !default;
         min-inline-size: 0;
         min-block-size: 0;
         flex: 1 1 0;
-        margin-inline: 16px;
+        margin-inline: scaffold-outer-margin($margin-compact);
       }
 
-      @container #{base.$prefix}-preupgrade-scaffold (width < 600px) {
+      @container #{base.$prefix}-preupgrade-scaffold (width < #{$bp-medium}) {
         &:not([pane='secondary']) > [slot='secondary'],
         &[pane='secondary'] > [slot='primary'] {
           display: none;
         }
       }
 
-      @container #{base.$prefix}-preupgrade-scaffold (width >= 600px) {
+      @container #{base.$prefix}-preupgrade-scaffold (width >= #{$bp-medium}) {
         > :is([slot='leading'], [slot='trailing']) {
           display: block;
         }
 
         > [slot='primary'] {
           flex: 1 1 0;
-          margin-inline: 24px;
+          margin-inline: scaffold-outer-margin($margin-medium) $spacer;
         }
 
         > [slot='secondary'] {
-          flex: 0 0 calc(50% - 12px - var(#{$p}-margin-trailing, 24px));
-          margin-inline: 0 24px;
+          flex: 0 0 calc(50% - 12px - scaffold-outer-margin(var(#{$p}-margin-trailing, #{$margin-medium})));
+          margin-inline: 0 scaffold-outer-margin($margin-medium);
         }
       }
 
-      @container #{base.$prefix}-preupgrade-scaffold (600px <= width < 840px) {
+      @container #{base.$prefix}-preupgrade-scaffold (#{$bp-medium} <= width < #{$bp-expanded}) {
         &[navigation='auto'] > [slot='leading'] {
           display: none;
         }
@@ -1268,7 +1380,7 @@ $page-preview: true !default;
 
 
 
-      @container #{base.$prefix}-preupgrade-scaffold (width >= 840px) {
+      @container #{base.$prefix}-preupgrade-scaffold (width >= #{$bp-expanded}) {
         &[navigation='auto'] > [slot='bottom'] {
           display: none;
         }
@@ -1278,7 +1390,7 @@ $page-preview: true !default;
         }
       }
 
-      @container #{base.$prefix}-preupgrade-scaffold (width >= 1200px) {
+      @container #{base.$prefix}-preupgrade-scaffold (width >= #{$bp-large}) {
         &[navigation='auto'] > #{c.tag('navigation-rail')}[slot='leading']:not(:defined) {
           @include preupgrade-expanded-rail-width;
         }
@@ -1299,7 +1411,7 @@ $page-preview: true !default;
         > [slot='trailing'] { grid-area: 3 / 4; }
         > :is([slot='primary'], [slot='secondary']) { grid-area: 3 / 2 / 4 / 4; }
 
-        @container #{base.$prefix}-preupgrade-scaffold (width >= 600px) {
+        @container #{base.$prefix}-preupgrade-scaffold (width >= #{$bp-medium}) {
           > [slot='primary'] { grid-column: 2; }
           > [slot='secondary'] {
             grid-column: 3;
@@ -1325,7 +1437,7 @@ $page-preview: true !default;
     }
     // The open extra slot shares the existing hand-written preview row. Use
     // logical margins so the additional gap and the trailing pane mirror together.
-    &:not([data-mtrl-ssr], :has(> style:first-child))[extra-open][layout='supporting-pane'] {
+    &:not([data-mtrl-ssr], :has(> :is(style, link[rel="stylesheet"]):first-child))[extra-open][layout='supporting-pane'] {
       > :is([slot='top'], [slot='bottom']) { flex: 0 0 100%; }
       > [slot='top-rail'], > [slot='bottom-rail'] { flex: 0 0 100%; }
       > [slot='top'] { order: -3; }
@@ -1339,36 +1451,36 @@ $page-preview: true !default;
         margin-inline: var(#{$p}-margin-start) var(#{$p}-margin-end);
       }
 
-      @container #{base.$prefix}-preupgrade-scaffold (width < 840px) {
+      @container #{base.$prefix}-preupgrade-scaffold (width < #{$bp-expanded}) {
         &:not([pane='supporting']) > [slot='supporting'],
         &[pane='supporting'] > [slot='main'] { display: none; }
       }
 
-      @container #{base.$prefix}-preupgrade-scaffold (width >= 840px) {
+      @container #{base.$prefix}-preupgrade-scaffold (width >= #{$bp-expanded}) {
         > [slot='main'] { margin-inline-end: 0; }
-        > [slot='supporting'] { flex: 0 0 360px; margin-inline-start: 24px; }
+        > [slot='supporting'] { flex: 0 0 #{$fixed-expanded}; margin-inline-start: #{$spacer}; }
         &[supporting-position='leading'] > [slot='supporting'] { order: -1; }
       }
 
-      @container #{base.$prefix}-preupgrade-scaffold (width >= 1200px) {
-        > [slot='supporting'] { flex-basis: 412px; }
+      @container #{base.$prefix}-preupgrade-scaffold (width >= #{$bp-large}) {
+        > [slot='supporting'] { flex-basis: #{$fixed-large}; }
       }
     }
 
-    &:not([data-mtrl-ssr], :has(> style:first-child))[extra-open]:has(> [slot='extra']):is(:not([layout]), [layout='list-detail'], [layout='supporting-pane'], [layout='split-pane']) {
+    &:not([data-mtrl-ssr], :has(> :is(style, link[rel="stylesheet"]):first-child))[extra-open]:has(> [slot='extra']):is(:not([layout]), [layout='list-detail'], [layout='supporting-pane'], [layout='split-pane']) {
       #{$p}-extra-width-option: 400px;
-      #{$p}-preview-extra-fixed: 412px;
+      #{$p}-preview-extra-fixed: #{$fixed-large};
       @supports (width: attr(extra-width px, 400px)) {
         #{$p}-extra-width-option: attr(extra-width px, 400px);
-        #{$p}-preview-extra-fixed: attr(fixed-pane-width px, 412px);
+        #{$p}-preview-extra-fixed: attr(fixed-pane-width px, #{$fixed-large});
       }
 
       &[layout='split-pane'] { #{$p}-preview-extra-fixed: 320px; }
 
-      @container #{base.$prefix}-preupgrade-scaffold (width >= 1600px) {
+      @container #{base.$prefix}-preupgrade-scaffold (width >= #{$bp-extra-large}) {
         > :is([slot='list'], [slot='detail'], [slot='detail-top'], [slot='detail-bottom'], [slot='main'], [slot='supporting'], [slot='primary'], [slot='secondary'], [slot='extra']) {
           #{$p}-preview-extra-size: var(#{$p}-extra-width, var(#{$p}-extra-width-option));
-          #{$p}-preview-extra-min: calc(var(#{$p}-preview-extra-fixed) + 24px + 320px + 24px +
+          #{$p}-preview-extra-min: calc(var(#{$p}-preview-extra-fixed) + #{$spacer} + 320px + #{$spacer} +
             var(#{$p}-preview-extra-size) + var(#{$p}-margin-start) + var(#{$p}-margin-end));
           align-self: start;
           animation: #{$component}-preview-extra-fit 1s steps(1, end) both paused;
@@ -1397,11 +1509,11 @@ $page-preview: true !default;
           #{$p}-pane-columns: var(#{$p}-preview-extra-columns, var(#{$p}-columns));
         }
         &[layout='supporting-pane'][supporting-position='leading'] {
-          > [slot='supporting'] { margin-inline: var(#{$p}-margin-start) 24px; }
+          > [slot='supporting'] { margin-inline: var(#{$p}-margin-start) #{$spacer}; }
           > [slot='main'] { margin-inline: 0; }
         }
         &[layout='split-pane'] > [slot='secondary'] {
-          flex: var(#{$p}-preview-extra-flex, 0 0 calc(50% - 12px - var(#{$p}-margin-trailing, 24px)));
+          flex: var(#{$p}-preview-extra-flex, 0 0 calc(50% - 12px - scaffold-outer-margin(var(#{$p}-margin-trailing, #{$margin-medium}))));
         }
       }
 
@@ -1412,7 +1524,7 @@ $page-preview: true !default;
         > [slot='top-rail'] { grid-row: 2; }
         > [slot='bottom-rail'] { grid-row: 4; }
 
-        @container #{base.$prefix}-preupgrade-scaffold (width >= 1600px) {
+        @container #{base.$prefix}-preupgrade-scaffold (width >= #{$bp-extra-large}) {
           > [slot='extra'] {
             grid-area: 3 / 4 / var(#{$p}-preview-extra-row-end, auto);
           }
@@ -1424,7 +1536,7 @@ $page-preview: true !default;
     // via :has() so default pre-upgrade scaffolds without pane bars are untouched.
     // All responsive changes target children (not the container itself) so
     // @container queries apply identically in Chromium, Firefox, and WebKit.
-    &:not([data-mtrl-ssr], :has(> style:first-child)):is(:not([layout]), [layout='list-detail']):has(> [slot='list-top'], > [slot='list-bottom'], > [slot='detail-top'], > [slot='detail-bottom']) {
+    &:not([data-mtrl-ssr], :has(> :is(style, link[rel="stylesheet"]):first-child)):is(:not([layout]), [layout='list-detail']):has(> [slot='list-top'], > [slot='list-bottom'], > [slot='detail-top'], > [slot='detail-bottom']) {
       display: grid;
       grid-template-columns: auto auto #{$one-column} auto auto;
       grid-template-rows: auto auto auto minmax(0, 1fr) auto auto auto;
@@ -1469,7 +1581,7 @@ $page-preview: true !default;
         grid-column: 2 / 4;
         grid-row: 3;
         min-inline-size: 0;
-        margin-inline: 16px;
+        margin-inline: scaffold-outer-margin($margin-compact);
       }
 
       > :is([slot='list'], [slot='detail']) {
@@ -1478,14 +1590,14 @@ $page-preview: true !default;
         box-sizing: border-box;
         min-inline-size: 0;
         min-block-size: 0;
-        margin-inline: 16px;
+        margin-inline: scaffold-outer-margin($margin-compact);
       }
 
       > :is([slot='list-bottom'], [slot='detail-bottom']) {
         grid-column: 2 / 4;
         grid-row: 5;
         min-inline-size: 0;
-        margin-inline: 16px;
+        margin-inline: scaffold-outer-margin($margin-compact);
       }
 
       &:has(> [slot='list-top']) > [slot='list'],
@@ -1506,35 +1618,35 @@ $page-preview: true !default;
         grid-row-end: 5;
       }
 
-      @container #{base.$prefix}-preupgrade-scaffold (width < 840px) {
+      @container #{base.$prefix}-preupgrade-scaffold (width < #{$bp-expanded}) {
         &:not([pane='detail']) > :is([slot='detail'], [slot='detail-top'], [slot='detail-bottom']),
         &[pane='detail'] > :is([slot='list'], [slot='list-top'], [slot='list-bottom']) {
           display: none;
         }
       }
 
-      @container #{base.$prefix}-preupgrade-scaffold (width >= 600px) {
+      @container #{base.$prefix}-preupgrade-scaffold (width >= #{$bp-medium}) {
         > :is([slot='list'], [slot='list-top'], [slot='list-bottom'], [slot='detail'], [slot='detail-top'], [slot='detail-bottom']) {
-          margin-inline: 24px;
+          margin-inline: scaffold-outer-margin($margin-medium);
         }
       }
 
-      @container #{base.$prefix}-preupgrade-scaffold (width >= 840px) {
+      @container #{base.$prefix}-preupgrade-scaffold (width >= #{$bp-expanded}) {
         > :is([slot='list'], [slot='list-top'], [slot='list-bottom']) {
           grid-column: 2;
           inline-size: 360px;
-          inline-size: var(#{$p}-preupgrade-fixed, 360px);
-          margin-inline: 24px;
+          inline-size: var(#{$p}-preupgrade-fixed, #{$fixed-expanded});
+          margin-inline: scaffold-outer-margin($margin-medium) $spacer;
         }
 
         > :is([slot='detail'], [slot='detail-top'], [slot='detail-bottom']) {
           grid-column: 3;
-          margin-inline: 0 24px;
+          margin-inline: 0 scaffold-outer-margin($margin-medium);
         }
       }
 
       &[extra-open]:has(> [slot='extra']) {
-        @container #{base.$prefix}-preupgrade-scaffold (width >= 1600px) {
+        @container #{base.$prefix}-preupgrade-scaffold (width >= #{$bp-extra-large}) {
           > [slot='extra'] { grid-area: 3 / 4 / 6; }
           > :is([slot='detail'], [slot='detail-top'], [slot='detail-bottom']) {
             margin-inline-end: var(#{$p}-preview-extra-end, var(#{$p}-margin-end));
@@ -1542,15 +1654,15 @@ $page-preview: true !default;
         }
       }
 
-      @container #{base.$prefix}-preupgrade-scaffold (width >= 1200px) {
+      @container #{base.$prefix}-preupgrade-scaffold (width >= #{$bp-large}) {
         &:not([fixed-pane-width]) > :is([slot='list'], [slot='list-top'], [slot='list-bottom']) {
-          inline-size: 412px;
+          inline-size: #{$fixed-large};
         }
       }
     }
 
     // Hand-written supporting-pane pre-upgrade layout with pane-scoped bars.
-    &:not([data-mtrl-ssr], :has(> style:first-child))[layout='supporting-pane']:has(> [slot='main-top'], > [slot='main-bottom'], > [slot='supporting-top'], > [slot='supporting-bottom']) {
+    &:not([data-mtrl-ssr], :has(> :is(style, link[rel="stylesheet"]):first-child))[layout='supporting-pane']:has(> [slot='main-top'], > [slot='main-bottom'], > [slot='supporting-top'], > [slot='supporting-bottom']) {
       display: grid;
       grid-template-columns: minmax(0, 1fr) auto;
       grid-template-rows: auto auto auto minmax(0, 1fr) auto auto auto;
@@ -1573,7 +1685,7 @@ $page-preview: true !default;
         grid-column: 1 / -1;
         grid-row: 3;
         min-inline-size: 0;
-        margin-inline: 16px;
+        margin-inline: scaffold-outer-margin($margin-compact);
       }
 
       > :is([slot='main'], [slot='supporting']) {
@@ -1582,14 +1694,14 @@ $page-preview: true !default;
         box-sizing: border-box;
         min-inline-size: 0;
         min-block-size: 0;
-        margin-inline: 16px;
+        margin-inline: scaffold-outer-margin($margin-compact);
       }
 
       > :is([slot='main-bottom'], [slot='supporting-bottom']) {
         grid-column: 1 / -1;
         grid-row: 5;
         min-inline-size: 0;
-        margin-inline: 16px;
+        margin-inline: scaffold-outer-margin($margin-compact);
       }
 
       &:has(> [slot='main-top']) > [slot='main'],
@@ -1599,54 +1711,54 @@ $page-preview: true !default;
       &:has(> [slot='supporting-top']) > [slot='supporting'] { grid-row-start: 4; }
       &:has(> [slot='supporting-bottom']) > [slot='supporting'] { grid-row-end: 5; }
 
-      @container #{base.$prefix}-preupgrade-scaffold (width < 840px) {
+      @container #{base.$prefix}-preupgrade-scaffold (width < #{$bp-expanded}) {
         &:not([pane='supporting']) > :is([slot='supporting'], [slot='supporting-top'], [slot='supporting-bottom']),
         &[pane='supporting'] > :is([slot='main'], [slot='main-top'], [slot='main-bottom']) {
           display: none;
         }
       }
 
-      @container #{base.$prefix}-preupgrade-scaffold (width >= 600px) {
+      @container #{base.$prefix}-preupgrade-scaffold (width >= #{$bp-medium}) {
         > :is([slot='main'], [slot='main-top'], [slot='main-bottom'], [slot='supporting'], [slot='supporting-top'], [slot='supporting-bottom']) {
-          margin-inline: 24px;
+          margin-inline: scaffold-outer-margin($margin-medium);
         }
       }
 
-      @container #{base.$prefix}-preupgrade-scaffold (width >= 840px) {
+      @container #{base.$prefix}-preupgrade-scaffold (width >= #{$bp-expanded}) {
         &:not([supporting-position='leading']) > :is([slot='main'], [slot='main-top'], [slot='main-bottom']) {
           grid-column: 1;
-          margin-inline: 24px 0;
+          margin-inline: scaffold-outer-margin(24px) 0;
         }
 
         &:not([supporting-position='leading']) > :is([slot='supporting'], [slot='supporting-top'], [slot='supporting-bottom']) {
           grid-column: 2;
           inline-size: 360px;
-          inline-size: var(#{$p}-preupgrade-fixed, 360px);
-          margin-inline: 24px;
+          inline-size: var(#{$p}-preupgrade-fixed, #{$fixed-expanded});
+          margin-inline: $spacer scaffold-outer-margin($margin-medium);
         }
 
         &[supporting-position='leading'] > :is([slot='supporting'], [slot='supporting-top'], [slot='supporting-bottom']) {
           grid-column: 1;
           inline-size: 360px;
-          inline-size: var(#{$p}-preupgrade-fixed, 360px);
-          margin-inline: 24px;
+          inline-size: var(#{$p}-preupgrade-fixed, #{$fixed-expanded});
+          margin-inline: scaffold-outer-margin($margin-medium) $spacer;
         }
 
         &[supporting-position='leading'] > :is([slot='main'], [slot='main-top'], [slot='main-bottom']) {
           grid-column: 2;
-          margin-inline: 0 24px;
+          margin-inline: 0 scaffold-outer-margin($margin-medium);
         }
       }
 
-      @container #{base.$prefix}-preupgrade-scaffold (width >= 1200px) {
+      @container #{base.$prefix}-preupgrade-scaffold (width >= #{$bp-large}) {
         &:not([fixed-pane-width]) > :is([slot='supporting'], [slot='supporting-top'], [slot='supporting-bottom']) {
-          inline-size: 412px;
+          inline-size: #{$fixed-large};
         }
       }
     }
 
     // Hand-written split-pane pre-upgrade layout with pane-scoped bars.
-    &:not([data-mtrl-ssr], :has(> style:first-child))[layout='split-pane']:has(> [slot='primary-top'], > [slot='primary-bottom'], > [slot='secondary-top'], > [slot='secondary-bottom']) {
+    &:not([data-mtrl-ssr], :has(> :is(style, link[rel="stylesheet"]):first-child))[layout='split-pane']:has(> [slot='primary-top'], > [slot='primary-bottom'], > [slot='secondary-top'], > [slot='secondary-bottom']) {
       display: grid;
       grid-template-columns: minmax(0, 1fr) minmax(0, calc(50% - 12px));
       grid-template-rows: auto auto auto minmax(0, 1fr) auto auto auto;
@@ -1665,7 +1777,7 @@ $page-preview: true !default;
         grid-column: 1 / -1;
         grid-row: 3;
         min-inline-size: 0;
-        margin-inline: 16px;
+        margin-inline: scaffold-outer-margin($margin-compact);
       }
 
       > :is([slot='primary'], [slot='secondary']) {
@@ -1674,7 +1786,7 @@ $page-preview: true !default;
         box-sizing: border-box;
         min-inline-size: 0;
         min-block-size: 0;
-        margin-inline: 16px;
+        margin-inline: scaffold-outer-margin($margin-compact);
         order: 0;
       }
 
@@ -1682,7 +1794,7 @@ $page-preview: true !default;
         grid-column: 1 / -1;
         grid-row: 5;
         min-inline-size: 0;
-        margin-inline: 16px;
+        margin-inline: scaffold-outer-margin($margin-compact);
       }
 
       &:has(> [slot='primary-top']) > [slot='primary'],
@@ -1692,28 +1804,28 @@ $page-preview: true !default;
       &:has(> [slot='secondary-top']) > [slot='secondary'] { grid-row-start: 4; }
       &:has(> [slot='secondary-bottom']) > [slot='secondary'] { grid-row-end: 5; }
 
-      @container #{base.$prefix}-preupgrade-scaffold (width < 600px) {
+      @container #{base.$prefix}-preupgrade-scaffold (width < #{$bp-medium}) {
         &:not([pane='secondary']) > :is([slot='secondary'], [slot='secondary-top'], [slot='secondary-bottom']),
         &[pane='secondary'] > :is([slot='primary'], [slot='primary-top'], [slot='primary-bottom']) {
           display: none;
         }
       }
 
-      @container #{base.$prefix}-preupgrade-scaffold (width >= 600px) {
+      @container #{base.$prefix}-preupgrade-scaffold (width >= #{$bp-medium}) {
         > :is([slot='primary'], [slot='primary-top'], [slot='primary-bottom']) {
           grid-column: 1;
-          margin-inline: 24px;
+          margin-inline: scaffold-outer-margin($margin-medium) $spacer;
         }
 
         > :is([slot='secondary'], [slot='secondary-top'], [slot='secondary-bottom']) {
           grid-column: 2;
-          margin-inline: 0 var(#{$p}-margin-trailing, 24px);
+          margin-inline: 0 scaffold-outer-margin(var(#{$p}-margin-trailing, #{$margin-medium}));
         }
       }
 
     }
 
-    &[reflow]:not([data-mtrl-ssr], :has(> style:first-child)):is(:not([layout]), [layout="list-detail"], [layout="supporting-pane"], [layout="split-pane"]) {
+    &[reflow]:not([data-mtrl-ssr], :has(> :is(style, link[rel="stylesheet"]):first-child)):is(:not([layout]), [layout="list-detail"], [layout="supporting-pane"], [layout="split-pane"]) {
       display: flex;
       flex-wrap: wrap;
       align-content: stretch;
@@ -1750,7 +1862,7 @@ $page-preview: true !default;
       }
 
       &:not([layout="split-pane"]) {
-        @container #{base.$prefix}-preupgrade-scaffold (width >= 840px) {
+        @container #{base.$prefix}-preupgrade-scaffold (width >= #{$bp-expanded}) {
           > :is([slot="main"], [slot="detail"]) {
             flex: 1 1 0;
             margin-inline-start: 0;
@@ -1766,13 +1878,13 @@ $page-preview: true !default;
           }
         }
 
-        @container #{base.$prefix}-preupgrade-scaffold (width >= 1200px) {
-          > :is([slot="supporting"], [slot="list"]) { #{$p}-preupgrade-fixed: 412px; }
+        @container #{base.$prefix}-preupgrade-scaffold (width >= #{$bp-large}) {
+          > :is([slot="supporting"], [slot="list"]) { #{$p}-preupgrade-fixed: #{$fixed-large}; }
         }
       }
 
       &[layout="split-pane"] {
-        @container #{base.$prefix}-preupgrade-scaffold (width >= 600px) {
+        @container #{base.$prefix}-preupgrade-scaffold (width >= #{$bp-medium}) {
           > [slot="primary"] { flex: 1 1 0; }
           > [slot="secondary"] {
             flex: 0 0 calc(50% - 12px - var(#{$p}-margin-end));

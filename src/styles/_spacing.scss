@@ -1,0 +1,36 @@
+@use 'sass:map';
+@use 'space';
+@use 'abstract/base' as base;
+@use 'abstract/mixins' as m;
+@use 'abstract/variables' as v;
+
+$-sides: (
+  '': '',
+  '-leading': '-inline-start',
+  '-trailing': '-inline-end',
+  '-inline': '-inline',
+  '-block': '-block',
+  '-top': '-top',
+  '-bottom': '-bottom',
+);
+
+@each $side, $property-suffix in $-sides {
+  @each $property in ('margin', 'padding') {
+    @each $step in map.keys(v.$space) {
+      .#{base.$prefix}-#{$property}#{$side}-#{$step} {
+        @include m.spacing('#{$property}#{$property-suffix}', $step);
+      }
+    }
+  }
+  .#{base.$prefix}-margin#{$side}-auto {
+    margin#{$property-suffix}: auto;
+  }
+}
+
+@each $property in ('gap', 'row-gap', 'column-gap') {
+  @each $step in map.keys(v.$space) {
+    .#{base.$prefix}-#{$property}-#{$step} {
+      @include m.spacing($property, $step);
+    }
+  }
+}
