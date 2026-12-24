@@ -31,6 +31,56 @@ Older releases:
 
 ## [Unreleased]
 
+## [3.23.0] - 2026-12-24
+
+Scaffold layouts as data with custom fixed-and-flexible panes, breakpoint-driven containers and visibility, linked SSR, and M3 breakpoints, space, spacing and layout-grid utilities; adaptive Dialog and Menu overlays, Menu point entry and density, directional icons and RTL/LTR islands, Sass `if()` migration, and Text field input direction and accessibility fixes. Tarball compressed: 1,211,821 B (+54,339 B vs 3.22.1; unpacked 6,837,535 B, 1,491 files); packed `all-js` 185,575 B gzip (+4,369 B); component `all` 185,407 B gzip (+4,477 B).
+
+### Added
+
+- **Components**: opt into a responsive dialog or a selection button that opens a radio sheet at compact widths and a menu at wider widths. (#2153)
+- **Scaffold**: Added m.breakpoint() (default $of: pane; $of: panes = area) and mtrl-scaffold-frame, mtrl-scaffold-panes, mtrl-scaffold-pane containers. (#2096)
+- **Scaffold**: opt into breakpoint classes that show or hide content by viewport width, or hide it by scaffold pane width. (#2159)
+- **Scaffold**: resolve Material breakpoints from one Sass map through `material/styles/breakpoints` and local frame values (#2138)
+- **Components**: Add `.mtrl-icon--directional` and `iconDirectional` / `icon-directional` flags for RTL glyph mirroring. (#2167)
+- **Components**: Added Sass M3 layout values $layout-margins, $pane-spacer, $pane-fixed-widths, layout-margin(), and pane-fixed-width(). (#1896)
+- **Components**: Add an opt-in Material column grid with viewport, container, and scaffold pane modes and clamped column spans. (#2154)
+- **Components**: Add opt-in logical margin, padding, and gap utilities through `material/styles/spacing`, with scoped token overrides. (#2134)
+- **Components**: Add the Material 3 spacing scale through Sass and the opt-in `material/styles/space` sheet. (#2133)
+- **Menu**: open at a point with `openAt()` or `<m-menu>.showAt()`, or opt into right-click, touch hold, and keyboard context actions (#2031)
+- **Components**: observe Material breakpoint changes for a mounted element or viewport with the opt-in `material/core/breakpoints` entry. (#2152)
+- **Components**: cap reading width with the optional measure utility or the Sass measure mixin. Both adapt to font size and available space. (#2151)
+- **Components**: Add an opt-in full-width scaffold layout for mixing edge-to-edge and inset content in a single pane or feed. (#2162)
+- **Components**: Publish four scaffold content offsets for aligning pane content below bars, with a frame-relative rhythm and per-pane overrides. (#2157)
+- **Scaffold**: render custom fixed-and-flexible pane layouts with per-pane reflow, resizing, and adaptive navigation (#2101)
+- **Scaffold**: export `defineLayout`, `serializeLayout`, and the five layout presets as data (#2101)
+- **Scaffold**: opt into shared stylesheets in server-rendered scaffolds with `styles: "link"` and `cssBase` (#2124)
+- **Text field**: Add `inputDir` / `input-dir` (default `auto`, `ltr` for email/url/tel) and field-direction input padding. (#2164)
+
+### Changed
+
+- **Components**: Breakpoints follow M3 window size classes; utility classes stay on sm/md/lg/xl at 600/840/1200/1600 px (was 960/1280/1920). (#1896)
+- **Menu**: Move menu/select density to `--mtrl-density` with 48px touch slots, compact fine-pointer pitch, `targetSize`, and `--mtrl-menu-target-min`. (#2156)
+- **Slider**: The layout guide and slider example show how to keep media controls left-to-right on right-to-left pages. (#2166)
+
+### Fixed
+
+- **Scaffold**: Scaffolds with the same pane widths and different breakpoint profiles keep their own pane layouts when mounted together. (#2197)
+- **Scaffold**: Narrow React and Solid pane and defaultPane props to the layout's pane names. (#2128)
+- **Dialog**: use `width < 600px` instead of `max-width: 600px` for compact rules in dialog, top app bar, and extended FAB so 600px stays medium (#2126)
+- **Components**: viewport upper-bound media queries emit negated ranges so the exact 600/840/1200/1600px bounds survive CSS minification (#2148)
+- **Menu**: read shadow hosts via the shared cross-realm `shadowHost` helper in touch-hold resolution (#2031)
+- **Text field**: Include the required asterisk in the accessible name and add trailingIconStatus (trailing-icon-status) for status icons. (#2066)
+- **Components**: Replace deprecated Sass `if()` calls with `@if`/`@else` so Dart Sass 1.95+ compiles without `if-function` warnings. (#2150)
+- **Scaffold**: preserve preset layout typing and infer custom pane names for visibility, adapter events, and element refs. (#2101)
+- **Scaffold**: serve page and generated layout rules from external stylesheets in linked SSR mode so they apply under `style-src 'self'` (#2136)
+- **Scaffold**: keep nested split-pane widths stable through upgrade when rendered on the server (#2123)
+- **Scaffold**: apply insets and outer margins once when nested in a pane, and ignore nested events in adapters (#2097)
+- **Scaffold**: report the panes that actually appear or disappear when the scaffold resizes, including when panes reflow (#2114)
+- **Scaffold**: Render custom Svelte pane and pane-bar snippets instead of dropping slots outside the preset names. (#2125)
+- **Scaffold**: Preserve generic custom layout inference and camelCase pane snippet props in Svelte templates. (#2127)
+- **Tooltip**: cancel a touch hold when the row's `data-id` changes or the pressed `.mtrl-list__action` leaves or hides (#2199)
+- **Tooltip**: `start`/`end` on top/bottom mirror with direction in RTL, and the caret follows the mirrored edge (#2155)
+
 ## [3.22.1] - 2026-12-23
 
 ### Fixed
@@ -642,7 +692,8 @@ Elements batch stylesheet direction reads, and a failed listener leaves other li
 - **Tooltip**: Absent caret uses its built-in default. Clearing the Vue prop restores it. (#849)
 - **Tabs**: Absent scrollable uses its built-in default. Clearing the Vue prop restores it. (#849)
 
-[Unreleased]: https://github.com/floor/material/compare/v3.22.1...HEAD
+[Unreleased]: https://github.com/floor/material/compare/v3.23.0...HEAD
+[3.23.0]: https://github.com/floor/material/compare/v3.22.1...v3.23.0
 [3.22.1]: https://github.com/floor/material/compare/v3.22.0...v3.22.1
 [3.22.0]: https://github.com/floor/material/compare/v3.21.1...v3.22.0
 [3.21.1]: https://github.com/floor/material/compare/v3.21.0...v3.21.1
