@@ -48,7 +48,10 @@ describe("independent shadow verifier", () => {
   const validReceipt = () => ({ ok: true as const });
 
   test("accepts a trusted compatible reader and exact evidence", () => {
-    expect(verifyIndependentEvidence(input, validReceipt)).toEqual({ decision: "pass", missing: [], refused: [] });
+    expect(verifyIndependentEvidence(input, validReceipt)).toEqual({
+      decision: "pass", missing: [], refused: [],
+      binding: { comparison, scope, planDigest, run: { runId: execution.runId, attempt: execution.attempt } },
+    });
   });
 
   test("refuses a stale protected reader even when its policy and receipt claim success", () => {
@@ -72,7 +75,10 @@ describe("independent shadow verifier", () => {
     const verdict = verifyIndependentEvidence({
       ...input, reviews: [approve, { ...approve, reviewer: "reviewer-two", lab: "review-lab-two", head: base }],
     }, validReceipt);
-    expect(verdict).toEqual({ decision: "pending", missing: ["1 current approval(s) from other labs"], refused: [] });
+    expect(verdict).toMatchObject({
+      decision: "pending", missing: ["1 current approval(s) from other labs"], refused: [],
+      binding: { comparison, scope, planDigest, run: { runId: execution.runId, attempt: execution.attempt } },
+    });
   });
 
   test("an authenticated artifact needs a compatible schema, exact attempt, and full receipt validation", () => {
@@ -152,5 +158,6 @@ describe("independent shadow verifier", () => {
     expect(verdict.decision).toBe("refused");
     expect(verdict.refused).toEqual(["Comparison base differs from the current target", "review-lab-one withdrew its approval"]);
     expect(verdict.missing).toContain("Authenticated CI receipt");
+    expect(verdict.binding.run).toBeNull();
   });
 });
