@@ -298,14 +298,14 @@ describe("scripts/guard-checks.ts", () => {
     expect(map.get(synthetic)).toContain(`package.json script ${synthetic} added`);
     expect(map.has("scaffold:check")).toBe(true);
     expect(map.has("carousel:check")).toBe(false);
-    expect(selected.filter((e) => guardKind(e.check) === "browser").length).toBeLessThan(20);
+    expect(selected.filter((e) => guardKind(e.check) === "browser").length).toBeLessThan(21);
   });
 
   test("package.json non-check script addition does not become a pick while :check and known checks do", () => {
     const basePkg = { name: "material", version: "3.22.0", scripts: { ...scripts } };
     const headScripts = {
       ...scripts,
-      "release:backport": "bun run scripts/release/backport.ts",
+      "release:fixture-only": "bun run scripts/release/backport.ts",
       "foo:check": "bun run scripts/check-foo.ts",
       "check:foo": "bun run scripts/check-foo.ts",
       "elements:check:a": `${scripts["elements:check:a"]} --strict`,
@@ -316,7 +316,7 @@ describe("scripts/guard-checks.ts", () => {
     const pkgDiff = diffPackageJson(basePkg, headPkg);
     expect(pkgDiff).toEqual({
       scriptsOnly: true,
-      added: ["check:foo", "foo:check", "release:backport"],
+      added: ["check:foo", "foo:check", "release:fixture-only"],
       changed: ["check:dist-tags", "elements:check:a", "matrix:determinism"],
       removed: [],
     });
@@ -330,7 +330,7 @@ describe("scripts/guard-checks.ts", () => {
       packageJsonDiff: pkgDiff,
     });
     const map = new Map(selected.map((e) => [e.check, e.reasons]));
-    expect(map.has("release:backport")).toBe(false);
+    expect(map.has("release:fixture-only")).toBe(false);
     expect(map.get("foo:check")).toContain("package.json script foo:check added");
     expect(map.get("check:foo")).toContain("package.json script check:foo added");
     expect(map.get("elements:check:a")).toContain("package.json script elements:check:a changed");
@@ -898,7 +898,10 @@ describe("scripts/guard-checks.ts", () => {
   test("fixed-engine checks run only in their declared engine when selected", () => {
     const fixed = [
       { check: "carousel-layout-padding-chromium:check", engine: "chromium" },
-      { check: "carousel-layout-padding-webkit:check", engine: "webkit" },
+      { check: "carousel-layout-padding-webkit-ltr:check", engine: "webkit" },
+      { check: "carousel-layout-padding-webkit-rtl:check", engine: "webkit" },
+      { check: "carousel-behaviour-keys-firefox:check", engine: "firefox" },
+      { check: "carousel-behaviour-keys-webkit:check", engine: "webkit" },
       { check: "carousel-fluid-sweep-firefox:check", engine: "firefox" },
       { check: "carousel-fluid-sweep-webkit:check", engine: "webkit" },
       { check: "scaffold-webkit-zoom:check", engine: "webkit" },

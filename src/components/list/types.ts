@@ -135,19 +135,30 @@ export interface ListConfig<T = unknown> {
 /** Slot HTML uses the shared safe HTML sink; HTMLElement content is moved, not cloned.
  * Use text for metadata and control/custom for independently interactive content.
  */
-export interface ListSlot {
-  type: "icon" | "avatar" | "image" | "video" | "text" | "control" | "custom";
-  /**
-   * For `icon` and `avatar`, a string is markup.
-   * Markup (HTML). Not sanitized by default: see Markup and sanitizing.
-   * An avatar string is not a person's name or an image URL. An `image` is a URL.
-   *
-   * A component instance (anything with an `element`: `createSwitch({})`,
-   * `createCheckbox({})`, `createRadios({})`) contributes its element, so it
-   * can be passed in a `control` slot as it is.
-   */
-  content: string | HTMLElement | { element: HTMLElement };
-}
+export type ListSlot =
+  | {
+      type: "icon";
+      /**
+       * For `icon` and `avatar`, a string is markup.
+       * Markup (HTML). Not sanitized by default: see Markup and sanitizing.
+       * An avatar string is not a person's name or an image URL. An `image` is a URL.
+       *
+       * A component instance (anything with an `element`: `createSwitch({})`,
+       * `createCheckbox({})`, `createRadios({})`) contributes its element, so it
+       * can be passed in a `control` slot as it is.
+       */
+      content: string | HTMLElement | { element: HTMLElement };
+      /**
+       * Mirror the icon horizontally in right-to-left contexts (`.mtrl-icon--directional`).
+       * Allowed only on `type: "icon"` slots.
+       * @default false
+       */
+      directional?: boolean;
+    }
+  | {
+      type: "avatar" | "image" | "video" | "text" | "control" | "custom";
+      content: string | HTMLElement | { element: HTMLElement };
+    };
 
 export interface ListItem {
   /** Structural entries are rendered but never selectable. */

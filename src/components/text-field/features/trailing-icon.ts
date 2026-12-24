@@ -34,13 +34,28 @@ export interface TrailingIconConfig {
   trailingIcon?: string;
 
   /**
+   * Mirror `trailingIcon` horizontally in RTL (`.mtrl-icon--directional`).
+   * @default false
+   */
+  trailingIconDirectional?: boolean;
+
+  /**
    * Makes the trailing icon a button with this accessible name: clear, show
    * password, open a menu. M3 draws an interactive trailing icon as an
    * icon button, as Compose's trailing slot holds an `IconButton`: a 40dp state
-   * layer and a 48dp target. Activating it emits `trailing`. Without a label the
-   * icon is decorative.
+   * layer and a 48dp target. Activating it emits `trailing`. Without a label or
+   * status the icon is decorative.
    */
   trailingIconLabel?: string;
+
+  /**
+   * Accessible status label for a non-interactive trailing icon (such as
+   * `"Error"` on an error icon). M3 text fields accessibility ("Icons &
+   * buttons", https://m3.material.io/components/text-fields/accessibility,
+   * read 2026-12-22): "When an icon isn't a button, label the status or intent,
+   * like Error." Ignored when `trailingIconLabel` makes the icon a button.
+   */
+  trailingIconStatus?: string;
 
   /** `trailing` listener. Registered on the text field at creation, not called from here. */
   onTrailingClick?: (event: TextFieldTrailingPayload) => void;
@@ -81,10 +96,12 @@ export interface TrailingIconFeature {
    * Sets trailing icon content
    * @param html - HTML content for the icon
    * @param label - The button's accessible name, making the icon a button; an empty
-   *   string makes it decorative again; left out, the icon keeps what it is
+   *   string makes it non-interactive again; left out, the icon keeps what it is
+   * @param options - Optional `{ status }` accessible label for a non-button status
+   *   icon (`role="img"`, `aria-label`); an empty string makes it decorative
    * @returns Component instance for chaining
    */
-  setTrailingIcon: (html: string, label?: string) => TrailingIconComponent;
+  setTrailingIcon: (html: string, label?: string, options?: { status?: string }) => TrailingIconComponent;
   
   /**
    * Removes trailing icon
@@ -118,8 +135,10 @@ export const withTrailingIcon = <T extends TrailingIconConfig & object>(config: 
     // with this slot, so `setTrailingIcon()` on a plain field did nothing at all
     // and said nothing about it.
     let slot: HTMLElement | null = null;
-    // The button's accessible name; empty, the icon is decorative
+    // The button's accessible name; empty, the icon is non-interactive
     let label = config.trailingIconLabel ?? '';
+    // Non-button status label (e.g. "Error"); empty, the icon is decorative
+    let status = config.trailingIconStatus ?? '';
 
     const activate = (event: MouseEvent): void => {
       if (component.input?.disabled) return;
@@ -127,14 +146,26 @@ export const withTrailingIcon = <T extends TrailingIconConfig & object>(config: 
       component.emit?.('trailing', detail);
     };
 
+    const applySpanSemantics = (element: HTMLElement): void => {
+      if (status) {
+        element.removeAttribute('aria-hidden');
+        element.setAttribute('role', 'img');
+        element.setAttribute('aria-label', status);
+      } else {
+        element.removeAttribute('role');
+        element.removeAttribute('aria-label');
+        // Decorative without a label or status: hidden from screen readers,
+        // as the leading icon is.
+        element.setAttribute('aria-hidden', 'true');
+      }
+    };
+
     const create = (): HTMLElement => {
       const className = `${PREFIX}-${NAME}__trailing-icon`;
       if (!label) {
         const element = document.createElement('span');
         element.className = className;
-        // Decorative without a label: hidden from screen readers, as the leading
-        // icon is. An icon that acts takes trailingIconLabel and is a button
-        element.setAttribute('aria-hidden', 'true');
+        applySpanSemantics(element);
         return element;
       }
       const button = document.createElement('button');
@@ -150,6 +181,7 @@ export const withTrailingIcon = <T extends TrailingIconConfig & object>(config: 
       const wanted = label ? 'BUTTON' : 'SPAN';
       if (slot && slot.parentNode && slot.tagName === wanted) {
         if (label) slot.setAttribute('aria-label', label);
+        else applySpanSemantics(slot);
         return slot;
       }
       const element = create();
@@ -180,8 +212,22 @@ export const withTrailingIcon = <T extends TrailingIconConfig & object>(config: 
       }
     };
 
+    const directionalClass = `${PREFIX}-icon--directional`;
     const write = (element: HTMLElement, value: string): void => {
-      setHTML(element, value);
+      if (element.tagName === 'BUTTON') {
+        element.classList.remove(directionalClass);
+        if (config.trailingIconDirectional) {
+          const glyph = document.createElement('span');
+          glyph.className = directionalClass;
+          setHTML(glyph, value);
+          element.replaceChildren(glyph);
+        } else {
+          setHTML(element, value);
+        }
+      } else {
+        setHTML(element, value);
+        element.classList.toggle(directionalClass, Boolean(config.trailingIconDirectional));
+      }
     };
 
     if (config.trailingIcon) {
@@ -207,8 +253,9 @@ export const withTrailingIcon = <T extends TrailingIconConfig & object>(config: 
       // Whatever the creation option produced, if it produced anything.
       trailingIcon: slot,
 
-      setTrailingIcon(html: string, nextLabel?: string) {
+      setTrailingIcon(html: string, nextLabel?: string, options?: { status?: string }) {
         if (nextLabel !== undefined) label = nextLabel;
+        if (options?.status !== undefined) status = options.status;
         this.trailingIcon = ensureSlot();
         write(this.trailingIcon, html);
         return this;

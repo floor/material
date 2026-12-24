@@ -1,5 +1,6 @@
 {
   "checks": [
+    "compact-breakpoint-600px:check",
     "extended-fab-baseline-typography:check",
     "extended-fab-branded-variant:check",
     "fab-baseline-options:check",

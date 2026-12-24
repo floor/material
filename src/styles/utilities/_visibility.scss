@@ -1,7 +1,9 @@
 // src/styles/utilities/_visibility.scss
-@use '../abstract/base' as base;
-@use '../abstract/mixins' as m;
 @use 'sass:map';
+@use '../abstract/base' as base;
+@use '../abstract/breakpoint-visibility';
+@use '../abstract/variables' as v;
+@use '../abstract/mixins' as m;
 
 $prefix: base.$prefix;
 
@@ -47,47 +49,17 @@ $prefix: base.$prefix;
   visibility: hidden;
 }
 
-// Responsive visibility utilities
+// Public responsive visibility breakpoints (derived from abstract/variables so
+// 3.x consumers reading visibility.$breakpoints keep working). Material class
+// names are emitted by the opt-in breakpoints sheet.
 $breakpoints: (
-  'sm': 600px,
-  'md': 960px,
-  'lg': 1280px,
-  'xl': 1920px
+  'sm': v.breakpoint('sm'),
+  'md': v.breakpoint('md'),
+  'lg': v.breakpoint('lg'),
+  'xl': v.breakpoint('xl')
 );
 
-@each $breakpoint, $value in $breakpoints {
-  // Hide on and above a breakpoint
-  .#{$prefix}-hide-#{$breakpoint}-up {
-    @media (min-width: $value) {
-      display: none !important;
-    }
-  }
-  
-  // Hide below a breakpoint
-  .#{$prefix}-hide-#{$breakpoint}-down {
-    @media (max-width: $value - 1) {
-      display: none !important;
-    }
-  }
-  
-  // Show only at and above a breakpoint
-  .#{$prefix}-show-#{$breakpoint}-up {
-    display: none !important;
-    
-    @media (min-width: $value) {
-      display: block !important;
-    }
-  }
-  
-  // Show only below a breakpoint
-  .#{$prefix}-show-#{$breakpoint}-down {
-    display: none !important;
-    
-    @media (max-width: $value - 1) {
-      display: block !important;
-    }
-  }
-}
+@include breakpoint-visibility.classes(map.keys($breakpoints));
 
 // Print visibility
 .#{$prefix}-print-only {
