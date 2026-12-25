@@ -165,12 +165,15 @@ describe('side sheet', () => {
     expect(value('side-sheet', '.mtrl-side-sheet--standard.mtrl-side-sheet--end .mtrl-side-sheet__container', 'box-shadow')).toBe('calc(32px * var(--mtrl-side-sheet-direction)) 0 0 0 var(--mtrl-sys-color-surface)');
     expect(value('side-sheet', '.mtrl-side-sheet--standard.mtrl-side-sheet--start .mtrl-side-sheet__container', 'box-shadow')).toBe('calc(-32px * var(--mtrl-side-sheet-direction)) 0 0 0 var(--mtrl-sys-color-surface)');
     // Modal sheets round all four corners, so their overshoot guard is an
-    // inset ::before strip rather than a solid box-shadow that would fill the
-    // outer corner cut-outs.
+    // inset ::before element inside the container whose paint-only box-shadow
+    // extends outward without filling the outer corner cut-outs or adding
+    // scroll overflow in a transformed ancestor.
     expect(value('side-sheet', '.mtrl-side-sheet--modal:not(.mtrl-side-sheet--detached) .mtrl-side-sheet__container::before', 'inset-block')).toBe('var(--mtrl-sys-shape-corner-large, 16px)');
     expect(value('side-sheet', '.mtrl-side-sheet--modal:not(.mtrl-side-sheet--detached) .mtrl-side-sheet__container::before', 'inline-size')).toBe('32px');
-    expect(value('side-sheet', '.mtrl-side-sheet--modal:not(.mtrl-side-sheet--detached).mtrl-side-sheet--end .mtrl-side-sheet__container::before', 'inset-inline-start')).toBe('100%');
-    expect(value('side-sheet', '.mtrl-side-sheet--modal:not(.mtrl-side-sheet--detached).mtrl-side-sheet--start .mtrl-side-sheet__container::before', 'inset-inline-end')).toBe('100%');
+    expect(value('side-sheet', '.mtrl-side-sheet--modal:not(.mtrl-side-sheet--detached).mtrl-side-sheet--end .mtrl-side-sheet__container::before', 'inset-inline-end')).toBe('0');
+    expect(value('side-sheet', '.mtrl-side-sheet--modal:not(.mtrl-side-sheet--detached).mtrl-side-sheet--end .mtrl-side-sheet__container::before', 'box-shadow')).toBe('calc(32px * var(--mtrl-side-sheet-direction)) 0 0 0 var(--mtrl-sys-color-surface-container-low)');
+    expect(value('side-sheet', '.mtrl-side-sheet--modal:not(.mtrl-side-sheet--detached).mtrl-side-sheet--start .mtrl-side-sheet__container::before', 'inset-inline-start')).toBe('0');
+    expect(value('side-sheet', '.mtrl-side-sheet--modal:not(.mtrl-side-sheet--detached).mtrl-side-sheet--start .mtrl-side-sheet__container::before', 'box-shadow')).toBe('calc(-32px * var(--mtrl-side-sheet-direction)) 0 0 0 var(--mtrl-sys-color-surface-container-low)');
   });
 
   test('reduced motion stops the open transitions too', () => {
