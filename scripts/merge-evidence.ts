@@ -22,6 +22,13 @@ import { declaredEnginesOfCheck, gateOfJob, verifyGateLogCoverage, type GuardJob
 import { checksReferencingFile, formatCheckCommand } from "./ci-check-plan";
 import { GROUPS } from "./ci-checks";
 import { classifyReleasePr, isPackageJsonVersionOnly } from "./release-scope";
+import {
+  attributeHistoryOnlySync,
+  parseHistorySyncDeclaration,
+  type HistorySyncReleaseProof,
+  type HistorySyncReplay,
+} from "./history-sync";
+import { replayHistorySyncInGitRepo } from "./history-sync-replay";
 
 const DEFAULT_TEAM_LOGINS: readonly string[] = ["floor", "drjonze"];
 
@@ -137,6 +144,7 @@ export interface Pull {
   head: { sha: string; ref?: string; repo?: { id?: number; full_name?: string; fork?: boolean } | null };
   commits?: number;
   changed_files?: number;
+  body?: string | null;
   labels?: { name?: string }[];
   user?: { login?: string; type?: string };
 }
@@ -244,6 +252,11 @@ export interface EvidenceInput {
   run: (id: string) => RunInfo | null | Promise<RunInfo | null>;
   runJobs: (id: string) => JobSummary[] | null | Promise<JobSummary[] | null>;
   commitPulls?: (sha: string) => CommitPull[] | null | Promise<CommitPull[] | null>;
+  /** Read-only replay facts and release-branch proof for a standalone two-parent history sync. */
+  historySync?: {
+    replay: HistorySyncReplay;
+    releaseProof?: HistorySyncReleaseProof;
+  };
 }
 
 export interface EvidenceResult {
@@ -257,6 +270,11 @@ export interface EvidenceResult {
   authorLabs: string[];
   fullCi: string[];
   behindBy: number | null;
+  historySync?: {
+    historyOnly: boolean;
+    declaration?: { secondParent: string; releaseBranch: string };
+    baseTip: string;
+  };
 }
 
 type GateLogRules = {
@@ -489,6 +507,8 @@ export const GATE_CORE_PATHS: readonly string[] = [
   "scripts/main-ci-proof.ts",
   "scripts/pr-policy-signal.ts",
   "scripts/release/backport-label.ts",
+  "scripts/history-sync.ts",
+  "scripts/history-sync-replay.ts",
 ];
 
 /** Our signatures and gate logs come from the organization account (owner or member). */
@@ -696,6 +716,22 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
 
   const releaseBotPr = isReleaseBotPr(pull, rules.repository);
   const outsidePr = !releaseBotPr && isOutsideContributor(pull);
+  const sameRepoHead = !pull.head.repo?.full_name || pull.head.repo.full_name === rules.repository;
+  const { events: signatureEventsAtHead, unknownLabSigners } = outsidePr
+    ? { events: [] as SignatureEvent[], unknownLabSigners: [] as string[] }
+    : signatureEvents(comments, reviews, rules, head);
+  const latestSignatures = new Map<string, SignatureEvent>();
+  for (const event of signatureEventsAtHead.slice().sort((a, b) => a.at.localeCompare(b.at) || a.seq - b.seq)) {
+    latestSignatures.set(event.lab, event);
+  }
+  const integrationApprovals = [...latestSignatures.values()]
+    .filter(event => event.verdict === "approve")
+    .map(event => event.lab)
+    .sort();
+  const integrationChanges = [...latestSignatures.values()]
+    .filter(event => event.verdict === "changes")
+    .map(event => event.lab)
+    .sort();
   const authors = authorLabs(commits, rules, pull.head.ref);
   const hasVerifiedBotCommit = commits.some(commit => isVerifiedReleaseBotCommit(commit, pull.head.ref));
   let unattributedCommits = 0;
@@ -723,7 +759,6 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
     unattributedCommits++;
     refused.push(`commit ${commit.sha.slice(0, 12)} has no terminal Agent trailer`);
   }
-  const sameRepoHead = !pull.head.repo?.full_name || pull.head.repo.full_name === rules.repository;
   const forwardMergeMatch = sameRepoHead && pull.base.ref === "next" && pull.user?.login === RELEASE_BOT_LOGIN && pull.head.ref
     ? FORWARD_MERGE_BRANCH.exec(pull.head.ref)
     : null;
@@ -755,7 +790,42 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
     };
   }
 
-  if (!outsidePr && authors.length === 0 && unattributedCommits === 0 && !hasVerifiedBotCommit) {
+  const historySyncSameRepo = typeof pull.head.repo?.full_name === "string" && pull.head.repo.full_name === rules.repository;
+  const historySyncCandidate = Boolean(input.historySync) && pull.base.ref === "next" && !outsidePr;
+  let historySyncDecision: ReturnType<typeof attributeHistoryOnlySync> | undefined;
+  if (historySyncCandidate && input.historySync) {
+    historySyncDecision = attributeHistoryOnlySync({
+      base: branchTip,
+      head,
+      pullBaseRef: pull.base.ref,
+      sameRepo: historySyncSameRepo,
+      body: pull.body,
+      replay: input.historySync.replay,
+      releaseProof: input.historySync.releaseProof,
+      integrationApprovals,
+      integrationChangesRequested: [],
+      requiredReviewers: 2,
+    });
+  }
+  const historyOnlyValid = historySyncDecision?.historyOnly === true && historySyncDecision.ok === true;
+  // A combined train may mention an embedded sync in its body. Only block for
+  // a valid declaration or a head that actually looks like a standalone sync
+  // (two parents, first parent is the live target tip, equal trees); other
+  // PRs keep the ordinary strict rules unchanged.
+  const historySyncReplayFacts = input.historySync?.replay;
+  const looksLikeStandaloneSync = Boolean(historySyncReplayFacts
+    && historySyncReplayFacts.ok
+    && !historySyncReplayFacts.truncated
+    && historySyncReplayFacts.parents.length === 2
+    && historySyncReplayFacts.parents[0] === branchTip
+    && historySyncReplayFacts.treeEqualsFirstParent);
+  const hasSyncDeclaration = parseHistorySyncDeclaration(pull.body).ok;
+  if (historySyncCandidate && historySyncDecision && !historyOnlyValid && (hasSyncDeclaration || looksLikeStandaloneSync)) {
+    refused.push(...historySyncDecision.gaps.map(gap => `history-only sync: ${gap}`));
+  }
+  const effectiveAuthors = historyOnlyValid ? [] : authors;
+
+  if (!outsidePr && !historyOnlyValid && authors.length === 0 && unattributedCommits === 0 && !hasVerifiedBotCommit) {
     refused.push("author lab unknown: no non-merge commit has a recognized Agent trailer");
   }
   const hasCorePaths = Array.isArray(rules.corePaths) && rules.corePaths.length > 0;
@@ -878,8 +948,11 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
       for (const gap of coverage.gaps) {
         if (!parsed.gaps.includes(gap)) refused.push(`gate log: ${gap}`);
       }
-      if (parsed.signatureLab && !(authors.length === 0 && hasVerifiedBotCommit) && !authors.includes(parsed.signatureLab)) {
-        refused.push(`gate log signature lab ${parsed.signatureLab} is not the author's lab (${authors.join(", ") || "unknown"})`);
+      if (!historyOnlyValid && parsed.signatureLab && !(effectiveAuthors.length === 0 && hasVerifiedBotCommit) && !effectiveAuthors.includes(parsed.signatureLab)) {
+        refused.push(`gate log signature lab ${parsed.signatureLab} is not the author's lab (${effectiveAuthors.join(", ") || "unknown"})`);
+      }
+      if (historyOnlyValid && next !== branchTip) {
+        refused.push(`history-only sync gate base ${next ? next.slice(0, 12) : "missing"} does not equal the live next tip ${branchTip.slice(0, 12)}`);
       }
       if (next) {
         const headContains = await statusOf(input.compare, next, head);
@@ -946,26 +1019,25 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
   const computedLane = outsidePr
     ? derivedLane
     : (loggedLane === "fast" || loggedLane === "core" ? stricterLane(derivedLane, loggedLane) : undefined);
-  // A release branch carries the same two-lab signature requirement as a core lane.
-  const lane = releaseBase && computedLane !== undefined ? "core" : computedLane;
+  // A release branch and a history-only sync carry the core lane's two-lab floor.
+  const lane = historyOnlyValid || (releaseBase && computedLane !== undefined) ? "core" : computedLane;
 
   let reviewerLabs: string[] = [];
   if (!outsidePr) {
-    const { events, unknownLabSigners } = signatureEvents(comments, reviews, rules, head);
-    const latest = new Map<string, SignatureEvent>();
-    for (const event of events.slice().sort((a, b) => a.at.localeCompare(b.at) || a.seq - b.seq)) latest.set(event.lab, event);
-    reviewerLabs = [...latest.values()]
-      .filter(event => event.verdict === "approve" && !authors.includes(event.lab))
-      .map(event => event.lab)
-      .sort();
-    const authorApprovals = [...latest.values()]
-      .filter(event => event.verdict === "approve" && authors.includes(event.lab))
+    reviewerLabs = historyOnlyValid
+      ? integrationApprovals
+      : [...latestSignatures.values()]
+        .filter(event => event.verdict === "approve" && !authors.includes(event.lab))
+        .map(event => event.lab)
+        .sort();
+    const authorApprovals = [...latestSignatures.values()]
+      .filter(event => event.verdict === "approve" && effectiveAuthors.includes(event.lab))
       .map(event => event.lab)
       .sort();
     for (const lab of authorApprovals) {
       refused.push(`signature at head from author lab ${lab}`);
     }
-    const wrongHeadSigners = [...latest.values()]
+    const wrongHeadSigners = [...latestSignatures.values()]
       .filter(event => event.verdict === "wrong-head")
       .map(event => event.lab)
       .sort();
@@ -975,10 +1047,7 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
     for (const signer of unknownLabSigners) {
       refused.push(`signature from unrecognized Agent lab ${JSON.stringify(signer)}`);
     }
-    const changesRequested = [...latest.values()]
-      .filter(event => event.verdict === "changes")
-      .map(event => event.lab)
-      .sort();
+    const changesRequested = integrationChanges;
     if (changesRequested.length > 0) {
       refused.push(`changes needed at head from ${changesRequested.join(", ")}`);
     }
@@ -1028,7 +1097,27 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
   const gaps = [...refused, ...missing];
   const ok = gaps.length === 0;
   const pending = refused.length === 0 && missing.length > 0;
-  return { ok, pending, gaps, missing, refused, lane, reviewerLabs, authorLabs: authors, fullCi, behindBy };
+  return {
+    ok,
+    pending,
+    gaps,
+    missing,
+    refused,
+    lane,
+    reviewerLabs,
+    authorLabs: effectiveAuthors,
+    fullCi,
+    behindBy,
+    ...(historySyncDecision
+      ? {
+          historySync: {
+            historyOnly: historyOnlyValid,
+            ...(historySyncDecision.declaration ? { declaration: historySyncDecision.declaration } : {}),
+            baseTip: branchTip,
+          },
+        }
+      : {}),
+  };
 };
 
 const pendingLabel = (gap: string): string => {
@@ -1049,6 +1138,29 @@ const pendingLabel = (gap: string): string => {
   if (gap.startsWith("outside PR requires a green pull_request CI run")) return "pull_request CI run";
   return gap;
 };
+
+export const historySyncPublishFailure = (result: EvidenceResult, reason: string): EvidenceResult => ({
+  ...result,
+  ok: false,
+  pending: false,
+  gaps: result.gaps.includes(reason) ? result.gaps : [...result.gaps, reason],
+  refused: result.refused.includes(reason) ? result.refused : [...result.refused, reason],
+});
+
+export const historySyncRecheckOutcome = (
+  result: EvidenceResult,
+  recheck: { ok: true } | { ok: false; reason: string },
+): EvidenceResult => {
+  if ("reason" in recheck) return historySyncPublishFailure(result, recheck.reason);
+  return result;
+};
+
+export const mergeEvidenceStatus = (
+  result: Pick<EvidenceResult, "ok" | "pending" | "missing" | "refused">,
+): { state: "success" | "pending" | "failure"; description: string } => ({
+  state: result.pending ? "pending" : (result.ok ? "success" : "failure"),
+  description: statusDescription(result.ok, result.pending ? result.missing : result.refused, result.pending),
+});
 
 export const statusDescription = (ok: boolean, gaps: string[], pending = false): string => {
   let text: string;
@@ -1211,6 +1323,102 @@ const readJson = async <T>(response: Response, label: string): Promise<T> => {
   return await response.json() as T;
 };
 
+export interface HistorySyncRecheckInput {
+  baseRef: string;
+  baseTip: string;
+  declaration?: { secondParent: string; releaseBranch: string };
+  request: (path: string) => Promise<Response>;
+  readJson: <T>(response: Response, label: string) => Promise<T>;
+}
+
+const readHistorySyncReleaseProof = async (
+  declaration: NonNullable<HistorySyncRecheckInput["declaration"]>,
+  request: HistorySyncRecheckInput["request"],
+  readResponse: HistorySyncRecheckInput["readJson"],
+): Promise<HistorySyncReleaseProof> => {
+  const { releaseBranch, secondParent } = declaration;
+  const ref = await readResponse<{ ref?: string; object?: { sha?: string } }>(
+    await request(`git/ref/heads/${releaseBranch}`),
+    `ref ${releaseBranch}`,
+  );
+  const branchTip = ref?.object?.sha ?? "";
+  if (ref?.ref !== `refs/heads/${releaseBranch}` || !/^[0-9a-f]{40}$/.test(branchTip)) {
+    throw new Error(`release branch ${releaseBranch} ref is missing or does not match the declaration`);
+  }
+  const compared = await readResponse<CompareInfo>(
+    await request(`compare/${secondParent}...${branchTip}`),
+    `compare ${secondParent.slice(0, 8)}...${branchTip.slice(0, 8)}`,
+  );
+  return {
+    declaredBranch: releaseBranch,
+    branchTip,
+    sameRepo: true,
+    secondParentIsAncestor: compared?.behind_by === 0 && ["ahead", "identical"].includes(compared.status),
+  };
+};
+
+const readSecondParentDistinctHistory = async (
+  baseTip: string,
+  declaration: NonNullable<HistorySyncRecheckInput["declaration"]>,
+  request: HistorySyncRecheckInput["request"],
+  readResponse: HistorySyncRecheckInput["readJson"],
+): Promise<{ ok: true; count: number } | { ok: false; reason: string }> => {
+  if (!/^[0-9a-f]{40}$/.test(baseTip) || !/^[0-9a-f]{40}$/.test(declaration.secondParent)) {
+    return { ok: false, reason: "distinct history from the declared second parent outside the first parent could not be read: base or second parent is not a full SHA; failing closed" };
+  }
+  const compared = await readResponse<CompareInfo>(
+    await request(`compare/${baseTip}...${declaration.secondParent}`),
+    `compare ${baseTip.slice(0, 8)}...${declaration.secondParent.slice(0, 8)}`,
+  );
+  const ahead = compared?.ahead_by;
+  if (
+    typeof compared?.status !== "string"
+    || !["ahead", "behind", "diverged", "identical"].includes(compared.status)
+    || typeof ahead !== "number"
+    || !Number.isSafeInteger(ahead)
+    || ahead < 0
+  ) {
+    return { ok: false, reason: `distinct history from declared second parent ${declaration.secondParent.slice(0, 12)} outside ${baseTip.slice(0, 12)} could not be read (inconclusive compare result); failing closed` };
+  }
+  if (ahead === 0) {
+    return { ok: false, reason: `declared second parent ${declaration.secondParent.slice(0, 12)} contributes no distinct history outside first parent ${baseTip.slice(0, 12)}` };
+  }
+  if (!["ahead", "diverged"].includes(compared.status)) {
+    return { ok: false, reason: `distinct history from declared second parent ${declaration.secondParent.slice(0, 12)} outside ${baseTip.slice(0, 12)} has contradictory compare status ${compared.status} with ahead_by ${ahead}; failing closed` };
+  }
+  return { ok: true, count: ahead };
+};
+
+/** Recheck live refs, release ancestry and positive distinct second-parent history before publishing a sync decision. */
+export const recheckHistorySyncAtPublish = async (
+  input: HistorySyncRecheckInput,
+): Promise<{ ok: true } | { ok: false; reason: string }> => {
+  const { baseRef, baseTip, declaration, request, readJson: readResponse } = input;
+  if (!declaration) return { ok: false, reason: "history sync declaration is missing at publish" };
+  try {
+    const latest = await readResponse<{ commit?: { sha?: string } }>(
+      await request(`branches/${branchPath(baseRef)}`),
+      `branch ${baseRef} (pre-publish)`,
+    );
+    const tip = latest?.commit?.sha;
+    if (!tip || !/^[0-9a-f]{40}$/.test(tip)) {
+      return { ok: false, reason: `live target branch ${baseRef} has no readable tip` };
+    }
+    if (tip !== baseTip) {
+      return { ok: false, reason: `live target tip moved from ${baseTip.slice(0, 12)} to ${tip.slice(0, 12)}` };
+    }
+    const proof = await readHistorySyncReleaseProof(declaration, request, readResponse);
+    if (!proof.secondParentIsAncestor) {
+      return { ok: false, reason: `declared second parent ${declaration.secondParent.slice(0, 12)} is no longer an ancestor of ${declaration.releaseBranch}` };
+    }
+    const distinct = await readSecondParentDistinctHistory(baseTip, declaration, request, readResponse);
+    if (!distinct.ok) return distinct;
+    return { ok: true };
+  } catch (error) {
+    return { ok: false, reason: `history sync recheck could not read evidence: ${error instanceof Error ? error.message : String(error)}` };
+  }
+};
+
 export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number> {
   const args = process.argv.slice(2);
   const argValue = (name: string): string | undefined => {
@@ -1311,12 +1519,42 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
           ? [file.filename, file.previous_filename]
           : [file.filename]);
 
+      let historySync: EvidenceInput["historySync"];
+      const mentionsSync = /history[- ]?(?:only )?sync|merge\s+-s\s+ours/i.test(pull.body ?? "");
+      if (pull.base.ref === "next" && !outsidePr && mentionsSync) {
+        const gitAuthEnv: NodeJS.ProcessEnv = token
+          ? {
+              GIT_CONFIG_COUNT: "1",
+              GIT_CONFIG_KEY_0: "http.https://github.com/.extraHeader",
+              GIT_CONFIG_VALUE_0: `Authorization: Bearer ${token}`,
+            }
+          : {};
+        const replay = await replayHistorySyncInGitRepo({
+          source: `https://github.com/${repository}.git`,
+          head,
+          fetchRefs: [`refs/heads/${pull.base.ref}`, `refs/pull/${pr}/head`],
+          env: gitAuthEnv,
+        });
+        let releaseProof: HistorySyncReleaseProof | undefined;
+        const declarationResult = parseHistorySyncDeclaration(pull.body);
+        if (declarationResult.ok) {
+          try {
+            releaseProof = await readHistorySyncReleaseProof(declarationResult.declaration, request, readJson);
+          } catch {
+            // Incomplete release data cannot prove the ancestry requirement.
+            releaseProof = undefined;
+          }
+        }
+        historySync = { replay, ...(releaseProof ? { releaseProof } : {}) };
+      }
+
       result = await verifyEvidence({
         rules,
         head,
         pull,
         branchTip: branch.commit.sha,
         changedFiles,
+        historySync,
         fileCount: files.length,
         extraCorePaths,
         openPulls,
@@ -1374,6 +1612,37 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
       throw error;
     }
 
+    let latestPull: Pull | undefined;
+    try {
+      latestPull = await readJson<Pull>(await request(`pulls/${pr}`), `pull #${pr} (pre-publish)`);
+      if (result.historySync?.historyOnly && !/^[0-9a-f]{40}$/.test(latestPull?.head?.sha ?? "")) {
+        throw new Error("live pull request head could not be read");
+      }
+    } catch (error) {
+      if (!result.historySync?.historyOnly) throw error;
+      latestPull = undefined;
+      const reason = error instanceof Error ? error.message : String(error);
+      result = historySyncPublishFailure(result, `history sync recheck could not read evidence: ${reason}`);
+    }
+    if (latestPull && latestPull.head.sha !== head) {
+      console.log(`merge-evidence: PR #${pr} head moved from ${head} to ${latestPull.head.sha}; skipping status publish`);
+      continue;
+    }
+    if (pull.updated_at && latestPull?.updated_at && latestPull.updated_at !== pull.updated_at) {
+      console.log(`merge-evidence: PR #${pr} updated_at advanced from ${pull.updated_at} to ${latestPull.updated_at}; skipping stale status publish`);
+      continue;
+    }
+    if (result.ok && result.historySync?.historyOnly) {
+      const recheck = await recheckHistorySyncAtPublish({
+        baseRef: pull.base.ref,
+        baseTip: result.historySync.baseTip,
+        declaration: result.historySync.declaration,
+        request,
+        readJson,
+      });
+      result = historySyncRecheckOutcome(result, recheck);
+    }
+
     const behindText = result.behindBy === null ? "unavailable" : `${result.behindBy} commit(s)`;
     if (result.ok) {
       console.log(`merge-evidence: pass PR #${pr} head ${head} lane ${result.lane} signatures ${result.reviewerLabs.join(", ")}${result.fullCi.length ? ` full-ci ${result.fullCi.join(", ")}` : ""} (behind base ${behindText}, information only)`);
@@ -1410,21 +1679,11 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
       await Bun.write(env.GITHUB_STEP_SUMMARY, lines.join("\n"));
     }
 
-    const latestPullResponse = await request(`pulls/${pr}`);
-    const latestPull = await readJson<Pull>(latestPullResponse, `pull #${pr} (pre-publish)`);
-    if (latestPull.head.sha !== head) {
-      console.log(`merge-evidence: PR #${pr} head moved from ${head} to ${latestPull.head.sha}; skipping status publish`);
-      continue;
-    }
-    if (pull.updated_at && latestPull.updated_at && latestPull.updated_at !== pull.updated_at) {
-      console.log(`merge-evidence: PR #${pr} updated_at advanced from ${pull.updated_at} to ${latestPull.updated_at}; skipping stale status publish`);
-      continue;
-    }
-
+    const status = mergeEvidenceStatus(result);
     const statusResponse = await request(`statuses/${head}`, "POST", {
-      state: result.pending ? "pending" : (result.ok ? "success" : "failure"),
+      state: status.state,
       context: "merge-evidence",
-      description: statusDescription(result.ok, result.pending ? result.missing : result.refused, result.pending),
+      description: status.description,
       ...(runUrl ? { target_url: runUrl } : {}),
     });
     if (!statusResponse.ok) {
