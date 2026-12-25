@@ -38,7 +38,7 @@ test.beforeAll(async () => {
   sideSheetCss = compile("components/side-sheet");
   iconButtonCss = compile("components/icon-button");
   preupgradeCss = preupgradeSheet(
-    compile("elements/navigation-rail") + compile("elements/navigation-drawer"),
+    compile("elements/navigation-rail") + compile("elements/navigation-drawer") + compile("elements/drawer"),
   );
   registerStyles({ scaffold: scaffoldCss });
 
@@ -59,6 +59,7 @@ import { defineScaffold } from ${JSON.stringify(resolve(root, "src/components/sc
 import { createScaffold } from ${JSON.stringify(resolve(root, "src/components/scaffold/index.ts"))};
 import { defineNavigationRail } from ${JSON.stringify(resolve(root, "src/elements/navigation-rail.ts"))};
 import { defineNavigationDrawer } from ${JSON.stringify(resolve(root, "src/elements/navigation-drawer.ts"))};
+import { defineDrawer } from ${JSON.stringify(resolve(root, "src/elements/drawer.ts"))};
 import { defineSideSheet } from ${JSON.stringify(resolve(root, "src/elements/side-sheet.ts"))};
 import createNavigationRail from ${JSON.stringify(resolve(root, "src/components/navigation-rail/index.ts"))};
 import createDrawer from ${JSON.stringify(resolve(root, "src/components/drawer/index.ts"))};
@@ -76,6 +77,7 @@ registerStyles({
 defineScaffold();
 defineNavigationRail();
 defineNavigationDrawer();
+defineDrawer();
 defineSideSheet();
 
 window.__api = { createScaffold, createNavigationRail, createDrawer, createSideSheet };
@@ -98,6 +100,11 @@ const railItemsMarkup = (count: number): string =>
 const drawerItemsMarkup = (count: number): string =>
   Array.from({ length: count }, (_, i) =>
     `<m-navigation-drawer-item value="i${i}" label="Item ${i}" icon='${ICON}'${i === 0 ? " active" : ""}></m-navigation-drawer-item>`
+  ).join("");
+
+const legacyDrawerItemsMarkup = (count: number): string =>
+  Array.from({ length: count }, (_, i) =>
+    `<m-drawer-item value="i${i}" label="Item ${i}" icon='${ICON}'${i === 0 ? " active" : ""}></m-drawer-item>`
   ).join("");
 
 const pageHtml = (width: number, height: number, body: string): string => `<!doctype html>
@@ -233,6 +240,14 @@ test("scaffold leading and trailing regions fill height, scroll on overflow, and
       assert.equal(drawer.hostH, 768);
       assert.equal(drawer.innerH, 768);
       assert.equal(drawer.sheetH, 768);
+
+      const legacyDrawer = await measureElement(`el/${region}/drawer-old-tag (1200x768)`, 1200, 768, region,
+        `<m-drawer slot="${region}" open>${legacyDrawerItemsMarkup(3)}</m-drawer>`,
+        ".mtrl-drawer", { sheetSelector: ".mtrl-drawer__sheet" });
+      assert.equal(legacyDrawer.regionH, 768);
+      assert.equal(legacyDrawer.hostH, 768);
+      assert.equal(legacyDrawer.innerH, 768);
+      assert.equal(legacyDrawer.sheetH, 768);
     }
 
     // 2. Pre-upgrade SSR (renderScaffold declarative shadow DOM, no JS)
@@ -257,6 +272,38 @@ test("scaffold leading and trailing regions fill height, scroll on overflow, and
       const fDrawer = await measureFactory(`fac/${region}/drawer-standard (1200x768)`, 1200, 768, region, "drawer-standard", ".mtrl-drawer", ".mtrl-drawer__sheet");
       assert.equal(fDrawer.innerH, 768);
       assert.equal(fDrawer.sheetH, 768);
+
+      await page.setContent(pageHtml(1200, 768, ""), { waitUntil: "load" });
+      await page.addScriptTag({ content: bundleJs });
+      await page.waitForTimeout(40);
+      const fOldTag = await page.evaluate(async ({ region, icon }) => {
+        const api = (window as unknown as {
+          __api: { createScaffold: (cfg: Record<string, unknown>) => { element: HTMLElement } };
+        }).__api;
+        const host = document.createElement("m-drawer");
+        host.setAttribute("open", "");
+        for (let i = 0; i < 3; i++) {
+          const item = document.createElement("m-drawer-item");
+          item.setAttribute("value", `i${i}`);
+          item.setAttribute("label", `Item ${i}`);
+          item.setAttribute("icon", icon);
+          host.append(item);
+        }
+        const main = document.createElement("div");
+        main.style.height = "2000px";
+        main.textContent = "Main content";
+        const scaffold = api.createScaffold({ layout: "single-pane", [region]: host, panes: { main } });
+        document.getElementById("wrap")!.append(scaffold.element);
+        await new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done())));
+        const regionEl = scaffold.element.querySelector(`.mtrl-scaffold__${region}`) as HTMLElement;
+        return {
+          regionH: Math.round(regionEl.getBoundingClientRect().height),
+          hostH: Math.round(host.getBoundingClientRect().height),
+        };
+      }, { region, icon: ICON });
+      console.log(`${browserName} | fac/${region}/drawer-old-tag-element (1200x768) | region=${fOldTag.regionH} host=${fOldTag.hostH}`);
+      assert.equal(fOldTag.regionH, 768);
+      assert.equal(fOldTag.hostH, 768);
     }
 
     // 4. Overflow: 30-item rail stays 1105px and scrolls internally
@@ -272,6 +319,17 @@ test("scaffold leading and trailing regions fill height, scroll on overflow, and
       `<m-navigation-drawer slot="leading" modal open>${drawerItemsMarkup(3)}</m-navigation-drawer>`,
       ".mtrl-drawer", { sheetSelector: ".mtrl-drawer__sheet" });
     assert.equal(modalDrawer.hostH, 0, `modal drawer host must not stretch in-flow, got ${modalDrawer.hostH}`);
+
+    const legacyModalDrawer = await measureElement("ctrl/leading/drawer-old-modal (1200x768)", 1200, 768, "leading",
+      `<m-drawer slot="leading" modal open>${legacyDrawerItemsMarkup(3)}</m-drawer>`,
+      ".mtrl-drawer", { sheetSelector: ".mtrl-drawer__sheet" });
+    assert.equal(legacyModalDrawer.hostH, 0, `modal old-tag drawer host must not stretch in-flow, got ${legacyModalDrawer.hostH}`);
+
+    // An author rule with higher specificity or inline style still wins over the fill.
+    const userRule = await measureElement("ctrl/leading/drawer-old-user-rule (1200x768)", 1200, 768, "leading",
+      `<style>#user { block-size: 300px; }</style><m-drawer id="user" slot="leading" open>${legacyDrawerItemsMarkup(3)}</m-drawer>`,
+      ".mtrl-drawer");
+    assert.equal(userRule.hostH, 300, `user rule on the old-tag drawer must win, got ${userRule.hostH}`);
 
     // 6. Control: detached side sheet in trailing keeps 16px vertical margins (not stretched)
     const detachedSheet = await measureElement("ctrl/trailing/side-sheet-detached (1200x768)", 1200, 768, "trailing",
