@@ -74,7 +74,7 @@ $component: '#{base.$prefix}-scroll-field';
       outline: none;
     }
 
-    &:focus-visible:not([data-pointer]),
+    &:focus-visible:where(:not([data-pointer])),
     &[data-keyboard-focus] {
       outline: 3px solid t.color('secondary');
       outline-offset: 2px;
