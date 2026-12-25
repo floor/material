@@ -3,6 +3,7 @@
     "forced-colors-edges:check",
     "form-control-state:check",
     "form-reconnect:check",
+    "lines-fractional-zoom:check",
     "search-focus-margins:check",
     "search-input-focus:check",
     "search-pressed-state:check",
