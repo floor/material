@@ -260,11 +260,12 @@ const pageRules = (prefix: string, paneBars?: string | readonly string[], dynami
     const topSlot = '[slot$="-top"]';
     hosts.push(`${custom}>${bar}${topSlot}`, `${custom}>:not(${bar})${topSlot}>${bar}`);
   }
-  const part = hosts.map((host) => `${host}::part(top-app-bar)`).join();
+  const part = hosts.map((host) => `:where(${host})::part(top-app-bar)`).join();
   const preview = hosts.map((host) => `${host}:not(:defined)`).join();
   // Relative in flow keeps the bar the containing block for its centred title;
-  // the internal z-index stays auto so the bar forms no stacking context.
-  return `${part}{--${PREFIX}-top-app-bar-position:relative;--${PREFIX}-top-app-bar-z-index:auto}${preview}{position:static}`;
+  // z-index stays auto so the bar forms no stacking context. :where lowers the
+  // host specificity so a page rule m-app-bar::part(top-app-bar) still wins.
+  return `${part}{position:relative;z-index:auto}${preview}{position:static}`;
 };
 
 // A constructed stylesheet belongs to the document whose constructor made it.
