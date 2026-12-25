@@ -649,6 +649,31 @@ const signatureEvents = (comments: Comment[], reviews: Review[], rules: MergeEvi
   return { events, unknownLabSigners };
 };
 
+const READ_ATTEMPTS = 3;
+
+async function retryEvidenceRead<T>(read: () => Promise<T>): Promise<T> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await read();
+    } catch (error) {
+      if (attempt === READ_ATTEMPTS) throw error;
+      await Bun.sleep(100 * attempt);
+    }
+  }
+}
+
+async function readAvailable<T>(read: () => Promise<T | null>): Promise<T | null> {
+  try {
+    return await retryEvidenceRead(async () => {
+      const value = await read();
+      if (value === null) throw new Error("Missing GitHub evidence");
+      return value;
+    });
+  } catch {
+    return null;
+  }
+}
+
 const statusOf = async (compare: EvidenceInput["compare"], base: string, head: string): Promise<CompareInfo | null> => {
   try {
     return await compare(base, head);
@@ -693,9 +718,10 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
   const missing: string[] = [];
 
   if (pull.state !== "open") refused.push(`PR is ${pull.state}, not open`);
-  if (pull.draft) refused.push("PR is a draft");
+  if (pull.draft) missing.push("PR is a draft");
   const releaseBase = RELEASE_HEAD_RE.test(pull.base.ref);
-  if (!isGatedBase(pull.base.ref, rules)) refused.push(`base ${pull.base.ref} is not a gated base`);
+  const gatedBase = isGatedBase(pull.base.ref, rules);
+  if (!gatedBase) missing.push(`base ${pull.base.ref} is not a gated base`);
   if (pull.head.sha !== head) refused.push(`PR head ${pull.head.sha.slice(0, 12)} is not the checked head ${head.slice(0, 12)}`);
 
   const commitCount = release ? commits.length : Math.max(commits.length, typeof pull.commits === "number" ? pull.commits : 0);
@@ -774,7 +800,7 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
     !hasHumanGateLog
   );
 
-  if (isDelegatedBotForwardMerge) {
+  if (isDelegatedBotForwardMerge && refused.length === 0 && missing.length === 0) {
     const derivedLane = laneOfChangedFiles(changedFiles, rules, input.extraCorePaths);
     return {
       ok: false,
@@ -847,14 +873,9 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
       refused.push(`outside PR requires a green pull_request CI run at head ${head.slice(0, 12)}`);
     } else {
       const id = String(latestCi.id);
-      let jobs: JobSummary[] | null = null;
-      try {
-        jobs = await input.runJobs(id);
-      } catch {
-        jobs = null;
-      }
+      const jobs = await readAvailable(() => input.runJobs(id));
       if (!jobs) {
-        refused.push(`outside PR CI run ${id} jobs could not be read`);
+        missing.push(`outside PR CI run ${id} jobs could not be read`);
       } else {
         // The workflow's aggregate knows which browser and comparator jobs
         // were required. A local-gate shortcut can also report green, but its
@@ -884,6 +905,8 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
       refused.push(`no gate log v1 comment at head ${head}`);
     } else if (atHead.length > 1) {
       refused.push(`${atHead.length} gate log v1 comments at head ${head}; one per head`);
+    } else if (!gatedBase) {
+      refused.push(...atHead[0]!.parsed.gaps.map(gap => `gate log: ${gap}`));
     } else {
       const { comment: gateComment, parsed } = atHead[0]!;
       refused.push(...parsed.gaps.map(gap => `gate log: ${gap}`));
@@ -897,6 +920,7 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
       const effectiveCoverage: ExpectedCoverageOptions = {};
       let basePkg: Record<string, unknown> | null = null;
       let headPkg: Record<string, unknown> | null = null;
+      let coverageUnavailable = false;
       if (pull.base.ref === "main" || needsDirectScripts) {
         const refs = [
           { side: "base", ref: pull.base.sha },
@@ -907,18 +931,18 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
           const side = refs[index]!.side;
           const pkg = read.status === "fulfilled" ? read.value : null;
           const scripts = packageScripts(pkg);
-          if (needsDirectScripts && scripts === undefined) {
-            const reason = read.status === "rejected" && read.reason instanceof Error
-              ? read.reason.message
-              : "missing or invalid scripts map";
-            refused.push(`cannot read ${side} package.json scripts: ${reason}`);
+          if (read.status === "rejected") {
+            missing.push(`${side} package.json could not be read: ${read.reason instanceof Error ? read.reason.message : String(read.reason)}`);
+            coverageUnavailable = true;
+          } else if (needsDirectScripts && scripts === undefined) {
+            refused.push(`cannot read ${side} package.json scripts: missing or invalid scripts map`);
           }
           if (side === "base") {
             basePkg = pkg;
-            effectiveCoverage.baseScripts = scripts;
+            effectiveCoverage.baseScripts = read.status === "rejected" ? {} : scripts;
           } else {
             headPkg = pkg;
-            effectiveCoverage.headScripts = scripts;
+            effectiveCoverage.headScripts = read.status === "rejected" ? {} : scripts;
           }
         }
       }
@@ -956,11 +980,15 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
       }
       if (next) {
         const headContains = await statusOf(input.compare, next, head);
-        if (!headContains || !["ahead", "identical"].includes(headContains.status)) {
+        if (!headContains) {
+          missing.push(`comparison with gate log Next ${next.slice(0, 12)} could not be read`);
+        } else if (!["ahead", "identical"].includes(headContains.status)) {
           refused.push(`head ${head.slice(0, 12)} does not contain gate log Next ${next.slice(0, 12)}`);
         }
         const baseContains = await statusOf(input.compare, next, branchTip);
-        if (!baseContains || !["ahead", "identical"].includes(baseContains.status)) {
+        if (!baseContains) {
+          missing.push(`comparison of the live base with gate log Next ${next.slice(0, 12)} could not be read`);
+        } else if (!["ahead", "identical"].includes(baseContains.status)) {
           refused.push(`gate log Next ${next.slice(0, 12)} is not an ancestor of ${pull.base.ref} tip ${branchTip.slice(0, 12)}`);
         }
       }
@@ -973,30 +1001,29 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
         }
       }
       let greenHeaderFullCi = 0;
+      let pendingHeaderFullCi = false;
       for (const id of fullCi) {
-        const run = await input.run(id);
+        const run = await readAvailable(() => input.run(id));
         if (!run) {
-          refused.push(`named full CI run ${id} could not be read`);
+          missing.push(`named full CI run ${id} could not be read`);
+          pendingHeaderFullCi ||= headerFullCiIds.has(id);
         } else if (run.name !== CI_WORKFLOW_NAME || run.path !== CI_WORKFLOW_PATH) {
           refused.push(`named full CI run ${id} is workflow ${JSON.stringify(run.name ?? "unknown")}, not the CI workflow`);
         } else if (run.head_sha !== head) {
           refused.push(`named full CI run ${id} is for ${run.head_sha.slice(0, 12)}, not head ${head.slice(0, 12)}`);
         } else if (run.status !== "completed") {
-          refused.push(`named full CI run ${id} is ${run.status}, not completed`);
+          missing.push(`named full CI run ${id} is ${run.status}; waiting for completion`);
+          pendingHeaderFullCi ||= headerFullCiIds.has(id);
         } else if (run.conclusion !== "success") {
           refused.push(`named full CI run ${id} conclusion is ${run.conclusion ?? "none"}, not success`);
         } else {
-          let jobs: JobSummary[] | null = null;
-          try {
-            jobs = await input.runJobs(id);
-          } catch {
-            jobs = null;
-          }
+          const jobs = await readAvailable(() => input.runJobs(id));
           if (!jobs) {
-            refused.push(`named full CI run ${id} jobs could not be read`);
+            missing.push(`named full CI run ${id} jobs could not be read`);
+            pendingHeaderFullCi ||= headerFullCiIds.has(id);
           } else {
             const badFamilies = pull.base.ref === "main"
-              ? checkPublishJobs(jobs, releaseType ?? "minor")
+              ? (coverageUnavailable ? [] : checkPublishJobs(jobs, releaseType ?? "minor"))
               : checkRequiredJobs(jobs);
             if (badFamilies.length > 0) {
               refused.push(`named full CI run ${id} full job families: ${badFamilies.join("; ")}`);
@@ -1006,7 +1033,7 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
           }
         }
       }
-      if (pull.base.ref === "main" && releaseType !== "docs" && greenHeaderFullCi === 0) {
+      if (pull.base.ref === "main" && releaseType !== "docs" && greenHeaderFullCi === 0 && !pendingHeaderFullCi) {
         if (fullCi.length === 0) {
           missing.push("release PR into main names no green Full CI run at this head");
         } else {
@@ -1042,7 +1069,7 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
       .map(event => event.lab)
       .sort();
     for (const lab of wrongHeadSigners) {
-      refused.push(`signature at wrong head from ${lab}`);
+      missing.push(`signature at an older head from ${lab}; needs a sign at this head`);
     }
     for (const signer of unknownLabSigners) {
       refused.push(`signature from unrecognized Agent lab ${JSON.stringify(signer)}`);
@@ -1087,7 +1114,7 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
   const behindCompare = await statusOf(input.compare, branchTip, head);
   let behindBy: number | null = null;
   if (!behindCompare) {
-    refused.push(`base comparison ${branchTip.slice(0, 12)}...${head.slice(0, 12)} unavailable: behind count unknown`);
+    missing.push(`base comparison ${branchTip.slice(0, 12)}...${head.slice(0, 12)} could not be read; behind count unknown`);
   } else if (typeof behindCompare.behind_by !== "number") {
     refused.push(`base comparison ${branchTip.slice(0, 12)}...${head.slice(0, 12)} returned no behind count`);
   } else {
@@ -1121,7 +1148,8 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
 };
 
 const pendingLabel = (gap: string): string => {
-  if (gap === "no gate log v1 comment on the PR") return "gate log v1";
+  if (gap === "no gate log v1 comment on the PR") return "gate log v1 at this head";
+  if (gap === "PR is a draft") return "draft PR to be marked ready";
   const signMatch = /^cross-lab signatures at head \((fast|core) lane\): need (\d+) distinct lab\(s\), have (\d+)/.exec(gap);
   if (signMatch) {
     const lane = signMatch[1]!;
@@ -1138,6 +1166,17 @@ const pendingLabel = (gap: string): string => {
   if (gap.startsWith("outside PR requires a green pull_request CI run")) return "pull_request CI run";
   return gap;
 };
+
+function withUnavailableEvidence(result: EvidenceResult | undefined, reason: string): EvidenceResult {
+  return {
+    lane: undefined, reviewerLabs: [], authorLabs: [], fullCi: [], behindBy: null, refused: [],
+    ...result,
+    ok: false,
+    pending: !result?.refused.length,
+    missing: [...(result?.missing ?? []), reason],
+    gaps: [...(result?.gaps ?? []), reason],
+  };
+}
 
 export const historySyncPublishFailure = (result: EvidenceResult, reason: string): EvidenceResult => ({
   ...result,
@@ -1433,7 +1472,15 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
   if (repository !== rules.repository) throw new Error(`repository ${repository} does not match vendored rules ${rules.repository}`);
 
   const apiBase = env.GITHUB_API_URL ?? "https://api.github.com";
-  const request = prPolicyRequest(repository, token, apiBase);
+  const rawRequest = prPolicyRequest(repository, token, apiBase);
+  const request: Request = (path, method, body) => {
+    if (method && method !== "GET") return rawRequest(path, method, body);
+    return retryEvidenceRead(async () => {
+      const response = await rawRequest(path, method, body);
+      if (response.status === 429 || response.status >= 500) throw new Error(`${path.split("?")[0]} returned ${response.status}`);
+      return response;
+    });
+  };
   const prArg = Number(argValue("--pr"));
   const targets: { pr: number; pull?: Pull }[] = [];
   if (Number.isSafeInteger(prArg) && prArg >= 1) {
@@ -1486,7 +1533,7 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
       const outsidePr = isOutsideContributor(pull);
       const settled = await Promise.allSettled([
         list<Commit>(request, `pulls/${pr}/commits`),
-        listCommentsGraphQL(repository, token, pr, apiBase),
+        retryEvidenceRead(() => listCommentsGraphQL(repository, token, pr, apiBase)),
         list<Review>(request, `pulls/${pr}/reviews`),
         list<{ filename: string; previous_filename?: string }>(request, `pulls/${pr}/files`),
         request(`branches/${branchPath(pull.base.ref)}`).then(res => readJson<{ commit: { sha: string } }>(res, `branch ${pull.base.ref}`)),
@@ -1568,11 +1615,11 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
           return await readJson<CompareInfo>(response, `compare ${base.slice(0, 8)}...${h.slice(0, 8)}`);
         },
         run: async id => {
-          const response = await request(`actions/runs/${id}`);
+          const response = await rawRequest(`actions/runs/${id}`);
           if (response.status === 404) return null;
           return await readJson<RunInfo>(response, `run ${id}`);
         },
-        runJobs: id => listRunJobs(request, id),
+        runJobs: id => listRunJobs(rawRequest, id),
         commitPulls: sha => listCommitPulls(request, sha),
         readPackageJson: async ref => {
           const label = `package.json at ${ref.slice(0, 12)}`;
@@ -1591,38 +1638,17 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
       });
     } catch (error) {
       const reason = error instanceof Error ? error.message : String(error);
-      let statusWriteError: string | null = null;
-      try {
-        const statusResponse = await request(`statuses/${head}`, "POST", {
-          state: "error",
-          context: "merge-evidence",
-          description: statusDescription(false, [`evidence read failed: ${reason}`]),
-          ...(runUrl ? { target_url: runUrl } : {}),
-        });
-        if (!statusResponse.ok) {
-          const body = await statusResponse.text();
-          statusWriteError = `POST statuses/${head} returned ${statusResponse.status}: ${body.slice(0, 200)}`;
-        }
-      } catch (writeError) {
-        statusWriteError = `POST statuses/${head} failed: ${writeError instanceof Error ? writeError.message : String(writeError)}`;
-      }
-      if (statusWriteError) {
-        throw new Error(`${reason}; ${statusWriteError}`);
-      }
-      throw error;
+      result = withUnavailableEvidence(undefined, `GitHub evidence could not be read: ${reason}`);
     }
 
     let latestPull: Pull | undefined;
     try {
       latestPull = await readJson<Pull>(await request(`pulls/${pr}`), `pull #${pr} (pre-publish)`);
-      if (result.historySync?.historyOnly && !/^[0-9a-f]{40}$/.test(latestPull?.head?.sha ?? "")) {
-        throw new Error("live pull request head could not be read");
-      }
+      if (!/^[0-9a-f]{40}$/.test(latestPull?.head?.sha ?? "")) throw new Error("live pull request head is invalid");
     } catch (error) {
-      if (!result.historySync?.historyOnly) throw error;
       latestPull = undefined;
       const reason = error instanceof Error ? error.message : String(error);
-      result = historySyncPublishFailure(result, `history sync recheck could not read evidence: ${reason}`);
+      result = withUnavailableEvidence(result, `GitHub pull request could not be read before publishing: ${reason}`);
     }
     if (latestPull && latestPull.head.sha !== head) {
       console.log(`merge-evidence: PR #${pr} head moved from ${head} to ${latestPull.head.sha}; skipping status publish`);
@@ -1688,7 +1714,7 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
     });
     if (!statusResponse.ok) {
       const body = await statusResponse.text();
-      throw new Error(`POST statuses/${head} returned ${statusResponse.status}: ${body.slice(0, 200)}`);
+      throw new Error(`POST statuses/${head} returned ${statusResponse.status}: ${body.slice(0, 200)}${result.pending ? `; ${result.missing.join("; ")}` : ""}`);
     }
   }
   return 0;
