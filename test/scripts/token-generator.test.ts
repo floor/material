@@ -772,6 +772,7 @@ test("input chip default state-layer tokens use the equivalent unselected case",
   });
   expect(notMeasurable.find(entry => entry.token === "md.comp.chips.input.padding.trailing")?.reason).toContain("8dp");
   expect(notMeasurable.find(entry => entry.token === "md.comp.chips.input.padding.trailing")?.reason).toContain("12dp");
+  expect(rows.some(row => row.m3Token === "md.comp.chips.input.padding.trailing")).toBe(false);
   expect(manual.some(entry => entry.token === "md.comp.chips.input.padding.trailing")).toBe(false);
   expect(bindings.find(binding => binding.id === "chips")!.rows
     .find(row => row.m3Token === "md.comp.chips.gap.horizontal")).toMatchObject({
@@ -781,6 +782,33 @@ test("input chip default state-layer tokens use the equivalent unselected case",
     .find(row => row.m3Token === "md.comp.chips.padding.vertical")).toMatchObject({
     case: "assist/rest", probe: { part: "label", inset: "top", relativeTo: "chip" },
   });
+  expect(bindings.find(binding => binding.id === "chips")!.rows
+    .find(row => row.m3Token === "md.comp.chips.padding.top")).toMatchObject({
+    case: "assist/rest", probe: { part: "label", inset: "top", relativeTo: "chip" },
+  });
+  expect(bindings.find(binding => binding.id === "chips")!.rows
+    .find(row => row.m3Token === "md.comp.chips.padding.bottom")).toMatchObject({
+    case: "assist/rest", probe: { part: "label", inset: "bottom", relativeTo: "chip" },
+  });
+  expect(rows.find(row => row.m3Token === "md.comp.chips.filter.elevated.unselected.container.color")).toMatchObject({
+    case: "filter/elevated/rest", probe: { part: "chip", style: "backgroundColor" }, spec: { value: "SurfaceContainerLow" },
+  });
+  expect(rows.find(row => row.m3Token === "md.comp.chips.unselected.state-layer.color")).toMatchObject({
+    case: "filter/rest", probe: { part: "chip ::after", style: "backgroundColor" }, spec: { value: "OnSurfaceVariant" },
+  });
+  expect(rows.find(row => row.m3Token === "md.comp.chips.selected.state-layer.color")).toMatchObject({
+    case: "filter/selected/rest", probe: { part: "chip ::after", style: "backgroundColor" }, spec: { value: "OnSecondaryContainer" },
+  });
+  for (const token of [
+    "md.comp.chips.padding.top",
+    "md.comp.chips.padding.bottom",
+    "md.comp.chips.filter.elevated.unselected.container.color",
+    "md.comp.chips.unselected.state-layer.color",
+    "md.comp.chips.selected.state-layer.color",
+  ]) {
+    expect(notMeasurable.some(entry => entry.token === token)).toBe(false);
+    expect(manual.some(entry => entry.token === token)).toBe(false);
+  }
   expect(bindings.find(binding => binding.id === "chips")!.rows
     .find(row => row.m3Token === "md.comp.chips.label-text.type")?.probe).toMatchObject({
     part: "label", style: "fontSize", typographyRole: "LabelLarge",
