@@ -132,7 +132,7 @@ export const GROUPS: readonly Group[] = [
   { group: "heap-budgets-retention", browsers: "chromium", checks: ["heap-budgets-retention:check"] },
   { group: "adapters", browsers: "chromium", checks: ["react:check", "react-ssr:check", "vue:check", "svelte:check", "svelte-ssr:check", "vue-ssr:check", "solid-ssr:check", "solid:check", "solid-ssr:floor", "vue-ssr:floor", "react-types:check", "vue-types:check", "solid-types:check", "svelte-types:check", "react-types:floor", "vue-types:floor", "solid-types:floor", "svelte-types:floor"] },
   { group: "components-a", browsers: "chromium firefox webkit", checks: ["core:check"] },
-  { group: "components-a-interactions", browsers: "chromium firefox webkit", checks: ["carousel:check", "a11y-svg:check", "dialog-small-viewport:check", "bottom-sheet-top-inset:check", "input-chip-selection:check", "chip-avatar-shape:check", "chip-expressive:check", "shape-clip:check", "split-button:check"] },
+  { group: "components-a-interactions", browsers: "chromium firefox webkit", checks: ["carousel:check", "a11y-svg:check", "dialog-small-viewport:check", "dialog-divider-paint:check", "bottom-sheet-top-inset:check", "input-chip-selection:check", "chip-avatar-shape:check", "chip-expressive:check", "shape-clip:check", "split-button:check"] },
   { group: "chip-hit-target", browsers: "chromium firefox webkit", checks: ["chip-hit-target:check"] },
   { group: "carousel-behaviour-a", browsers: "chromium", checks: ["carousel-behaviour-a:check"] },
   { group: "carousel-behaviour-b", browsers: "chromium", checks: ["carousel-behaviour-b:check"] },

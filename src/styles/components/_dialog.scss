@@ -458,7 +458,7 @@ dialog.#{$component} {
     // A border snaps its stroke width independently of the line's position.
     box-sizing: border-box;
     height: 1px;
-    background: none;
+    background-color: transparent;
     // M3 dialogs specs (2026-12-06): md.comp.dialog.with-divider.divider.color
     // is outline (Compose 08ec699d uses HorizontalDivider -> DividerTokens OutlineVariant).
     border-top: 1px solid t.color("outline");
