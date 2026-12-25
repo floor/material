@@ -442,7 +442,6 @@ export function contextualPropertyFor(component: string, tail: string, match: To
   if (component === "side-sheet" && tail === "container.height") return heightRatio("container", "viewport");
   if (tail === "container.shape") {
     if (component === "bottom-sheet") return sheetCorner("top");
-    if (component === "side-sheet" && match.variant === "modal") return sheetCorner("start");
     // Start, LTR: the end edge is the right side. The standard sheet zeros it.
     if (component === "navigation-drawer") return sheetCorner("end");
   }
