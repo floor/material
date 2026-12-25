@@ -11,6 +11,7 @@ import {
   prNumberFromEvent,
   statusDescription,
   verifyEvidence,
+  expectedCoverageJobs,
   TransientEvidenceReadError,
   type EvidenceInput,
   type JobSummary,
@@ -951,6 +952,91 @@ describe("merge evidence", () => {
         expect(res.stderr).toMatch(/503/);
         expect(res.stderr).toMatch(/403/);
         expect(calls.some(c => c.method === "POST" && c.path.includes(`/statuses/${fixture.head}`))).toBe(true);
+      },
+    );
+  });
+
+  test("deleted or renamed-from test files are never picked by expectedCoverageJobs or main()", async () => {
+    const comparison = { base: "c3d4e5f60718293a4b5c6d7e8f90123456789012", branch: "next", head: fixture.head };
+    const jobs = expectedCoverageJobs(
+      [
+        "test/scripts/reference-resolver/select.test.ts",
+        "test/scripts/old-name.test.ts",
+        "test/scripts/new-name.test.ts",
+      ],
+      comparison,
+      {
+        removedFiles: [
+          "test/scripts/reference-resolver/select.test.ts",
+          "test/scripts/old-name.test.ts",
+        ],
+      },
+    );
+    const commands = jobs.map(j => j.command);
+    expect(commands).not.toContain("bun test test/scripts/reference-resolver/select.test.ts");
+    expect(commands).not.toContain("bun test test/scripts/old-name.test.ts");
+    expect(commands).toContain("bun test test/scripts/new-name.test.ts");
+
+    // End-to-end via main(): a removed test file in pulls/{pr}/files is excluded from required picks.
+    await withMockGitHub(
+      defaultMockHandler({
+        filesResponse: () => Response.json([
+          { filename: "src/components/button/button.ts", status: "modified" },
+          { filename: "test/scripts/reference-resolver/select.test.ts", status: "removed" },
+        ]),
+      }),
+      async (env, calls) => {
+        expect(await main(env)).toBe(0);
+        const post = calls.find(c => c.method === "POST" && c.path.includes(`/statuses/${fixture.head}`));
+        expect(post?.body).toMatchObject({
+          state: "success",
+          context: "merge-evidence",
+          description: "Merge evidence passes at this head",
+        });
+      },
+    );
+
+    // End-to-end via main(): a renamed test file excludes its previous path but STILL requires its new path.
+    const renamedFiles = [
+      { filename: "src/components/button/button.ts", status: "modified" },
+      { filename: "test/scripts/new-name.test.ts", previous_filename: "test/scripts/old-name.test.ts", status: "renamed" },
+    ];
+    await withMockGitHub(
+      defaultMockHandler({ filesResponse: () => Response.json(renamedFiles) }),
+      async (env, calls) => {
+        expect(await main(env)).toBe(0);
+        const post = calls.find(c => c.method === "POST" && c.path.includes(`/statuses/${fixture.head}`));
+        expect(post?.body).toMatchObject({
+          state: "failure",
+          context: "merge-evidence",
+          description: expect.stringContaining("bun test test/scripts/new-name.test.ts"),
+        });
+      },
+    );
+    const withRenamedRow = gateLog(body =>
+      body
+        .replace("Lane: core", "Lane: fast")
+        .replace(
+          "| --- | --- | --- | ---: |",
+          "| --- | --- | --- | ---: |\n| tests | `bun test test/scripts/new-name.test.ts` | pass | 0 |",
+        ),
+    );
+    await withMockGitHub(
+      defaultMockHandler({
+        filesResponse: () => Response.json(renamedFiles),
+        commentsOverride: [
+          { ...clone(fixture.comments[0]), body: withRenamedRow },
+          clone(fixture.comments[1]),
+        ],
+      }),
+      async (env, calls) => {
+        expect(await main(env)).toBe(0);
+        const post = calls.find(c => c.method === "POST" && c.path.includes(`/statuses/${fixture.head}`));
+        expect(post?.body).toMatchObject({
+          state: "success",
+          context: "merge-evidence",
+          description: "Merge evidence passes at this head",
+        });
       },
     );
   });
