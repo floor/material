@@ -11606,7 +11606,7 @@ try {
       } };
       w.mtrl.setComponentDefaults("dialog", { buttons: [{ text: "Save", variant: "text" }] });
       const host = document.getElementById("host") as HTMLElement;
-      host.innerHTML = '<m-dialog id="nested" open divider headline="Title">Content</m-dialog>';
+      host.innerHTML = '<m-dialog id="nested" open divider headline="Title">Content<button slot="actions">Continue</button></m-dialog>';
       await new Promise((r) => setTimeout(r, 400));
       const root = (document.getElementById("nested") as HTMLElement).shadowRoot as ShadowRoot;
       const props = ["border-radius", "height", "padding-left", "padding-right", "font-size", "font-weight", "color", "background-color", "cursor", "display"];
@@ -11634,18 +11634,30 @@ try {
           outlineVariant: getComputedStyle(outlineVariantProbe).color,
         },
       };
+      const dialog = root.querySelector<HTMLElement>(".mtrl-dialog")!;
+      dialog.style.zoom = "0.7";
+      const header = root.querySelector(".mtrl-dialog__header-divider")!;
+      const zoomedHeight = [header, divider].map(line => line.getBoundingClientRect().height);
       page.remove();
       w.mtrl.clearGlobalDefaults();
       host.innerHTML = "";
-      return result;
+      return { ...result, zoomedHeight };
     });
     assert.deepEqual(nested.button.inDialog, nested.button.inPage, "the dialog's button is styled as a button in the page");
     assert.deepEqual(
       nested.divider.inDialog,
-      { ...nested.divider.inPage, "background-color": nested.divider.outline },
+      {
+        "height": nested.divider.inPage.height,
+        "background-color": nested.divider.outline,
+        "border-top-width": "1px",
+        "border-top-style": "solid",
+      },
       "the basic dialog's divider keeps the page divider geometry and paints outline",
     );
     assert.equal(nested.divider.inPage["background-color"], nested.divider.outlineVariant, "the page divider paints outline-variant");
+    const [headerHeight, footerHeight] = nested.zoomedHeight;
+    assert(headerHeight! > 0, "the dialog's header divider is visible");
+    assert.equal(footerHeight, headerHeight, "the slotted footer divider shares the header divider's fractional height");
     check("dialog element: its buttons and dividers carry their own sheets in its shadow root");
 
     // A snackbar shown while a modal is open goes into the topmost <dialog>, in a
