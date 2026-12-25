@@ -335,6 +335,7 @@ $container: "#{base.$prefix}-tabs";
     &--text-only .#{base.$prefix}-badge__wrapper:has(> .#{base.$prefix}-button__text) {
         display: inline-flex;
         align-items: center;
+        flex-shrink: 1;
         min-inline-size: 0;
         overflow: hidden;
 
