@@ -1021,7 +1021,8 @@
     "scaffold-containers:check": "bunx --bun playwright test browser-checks/scaffold-containers.pw.ts",
     "scaffold-custom-layout:check": "bunx --bun playwright test browser-checks/scaffold-custom-layout.pw.ts",
     "scaffold-breakpoints:check": "bunx --bun playwright test browser-checks/scaffold-breakpoints.pw.ts",
-    "scaffold-back-motion:check": "bunx --bun playwright test browser-checks/scaffold-back-motion.pw.ts"
+    "scaffold-back-motion:check": "bunx --bun playwright test browser-checks/scaffold-back-motion.pw.ts",
+    "scaffold-region-height:check": "bunx --bun playwright test browser-checks/scaffold-region-height.pw.ts"
   },
   "repository": {
     "type": "git",
