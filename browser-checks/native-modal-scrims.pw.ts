@@ -95,6 +95,7 @@ async function observe(page: Page, component: Component) {
       close();
       if (search) barOnClose = position();
     }, 240);
+    const scrim: HTMLElement | null = search ? factory.element.querySelector("[data-search-scrim]") : null;
     const barAfter = search ? position() : null;
     const closedOnce = closes === 1;
     open();
@@ -104,7 +105,18 @@ async function observe(page: Page, component: Component) {
     open();
     await nextFrame();
     const reopened = sample(0).shown;
-    return { opened, closed, closedOnce, reopened, barBefore, barOnClose, barAfter, retainsTopLayer: CSS.supports("overlay", "auto") };
+    let reusedAndRemoved = false;
+    if (scrim) {
+      close();
+      const reused = factory.element.querySelectorAll("[data-search-scrim]").length === 1
+        && factory.element.querySelector("[data-search-scrim]") === scrim;
+      factory.destroy();
+      reusedAndRemoved = reused && scrim.parentNode === null && !scrim.matches(":popover-open");
+    }
+    return {
+      opened, closed, closedOnce, reopened, barBefore, barOnClose, barAfter,
+      retainsTopLayer: CSS.supports("overlay", "auto"), reusedAndRemoved,
+    };
   }, component);
 }
 
@@ -134,6 +146,7 @@ test("native modal scrims fade without delaying close or reopening", async ({ pa
         failures.push(`${name}: scrim animated with reduced motion`);
       }
       if (close.shown || faded.shown || !run.closedOnce || !run.reopened) failures.push(`${name}: changed close lifecycle`);
+      if (component === "search" && !run.reusedAndRemoved) failures.push(`${name}: did not reuse and destroy its scrim`);
       for (const box of [run.barOnClose, run.barAfter]) {
         if (run.barBefore && box && run.barBefore.some((value, i) => Math.abs(value - box[i]!) > 0.5)) {
           failures.push(`${name}: collapsed bar did not return to its original box`);
