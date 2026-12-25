@@ -71,6 +71,8 @@ type Seen = HTMLElement & {
  */
 const observers = new WeakMap<Node, MutationObserver>();
 const created = new WeakMap<Document, Seen[]>();
+/** Factory roots that opt into their computed direction, including a stylesheet's. */
+const computedFactories = new WeakSet<Element>();
 
 const WATCH: MutationObserverInit = {
   attributes: true,
@@ -217,9 +219,18 @@ const readFactory = (element: Seen): void => {
   // is told leaves a removal record behind, and that record's callback reads
   // the tree it landed in.
   watch(element);
+  element._m = 2;
+  if (computedFactories.has(element) && typeof getComputedStyle === "function") {
+    try {
+      const rtl = getComputedStyle(element).direction === "rtl";
+      reflect(element, rtl, !rtl && !!element.closest("[dir=rtl]"));
+      return;
+    } catch {
+      // Fall back to the attribute walk when the computed style is unavailable.
+    }
+  }
   const nearest = element.closest("[dir]");
   const dir = nearest?.getAttribute("dir");
-  element._m = 2;
   reflect(element, dir === "rtl", dir === "ltr" && !!nearest?.closest("[dir=rtl]"));
 };
 
@@ -427,14 +438,17 @@ export function trackDirection(element: Seen, semantic?: true): () => void {
 
 /**
  * Follows a factory root by the nearest `[dir]` attribute, with no style read:
- * its markup is light DOM, where the attribute fallback applies. A connected
+ * its markup is light DOM, where the attribute fallback applies. With
+ * `computed`, the root reads its computed direction instead (the stylesheet's
+ * direction included) so its parts can share one direction sign. A connected
  * root is read now; one created detached is read by the mutation that inserts
  * it, and any root again when it is moved or a `dir` attribute above it
  * changes. The function returned stops following it: a destroyed component's
  * element is never read again.
  */
-export const trackFactoryDirection = (element: Seen): (() => void) => {
+export const trackFactoryDirection = (element: Seen, computed = false): (() => void) => {
   if (typeof MutationObserver !== "function" || isServerDocument(element.ownerDocument)) return noop;
+  if (computed) computedFactories.add(element);
   element._m = 1;
   if (element.isConnected) readFactory(element);
   else {
@@ -449,6 +463,7 @@ export const trackFactoryDirection = (element: Seen): (() => void) => {
   }
   return () => {
     element._m = 0;
+    computedFactories.delete(element);
     waiting.delete(element._p as WeakRef<Seen>);
   };
 };
