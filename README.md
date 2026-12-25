@@ -264,7 +264,7 @@ What a bundler keeps, minified and gzipped (kB is 1,000 bytes), measured from th
 | `createButton` from `material`, with code splitting: the initial chunks (the progress indicator loads on demand) | 8.7 kB |
 | `createButton`, without code splitting (the progress indicator included) | 16.8 kB |
 | `createButton`, `createTextField` and `createCheckbox`, without code splitting | 27.2 kB |
-| Everything the root exports (`export * from 'material'`), without code splitting | 185.7 kB |
+| Everything the root exports (`export * from 'material'`), without code splitting | 185.9 kB |
 | `material/styles/base` | 3.2 kB |
 | `material/styles/base-lite` | 1.9 kB |
 | `material/styles/base` and `material/styles/button` | 6.0 kB |
