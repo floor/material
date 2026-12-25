@@ -17,7 +17,7 @@
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
 
-import type { Browser, Page } from "./fixtures";
+import type { Page } from "./fixtures";
 import { compileString } from "sass";
 import { engines, test } from "./fixtures";
 

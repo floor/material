@@ -8,7 +8,6 @@
 // focus ring is not clipped, and the compact close (a 40dp target) keeps its
 // own layer. Read in Chromium and WebKit, light and dark, LTR and RTL.
 import assert from "node:assert/strict";
-import type { Browser } from "playwright";
 import type { SnackbarComponent, SnackbarConfig } from "../src/components/snackbar/types";
 import { settle } from "../scripts/browser-settle";
 import type { Engine } from "../scripts/conformance/measure";
