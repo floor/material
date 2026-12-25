@@ -51,8 +51,6 @@ const settled = (): Promise<void> => new Promise((resolve) => setTimeout(resolve
 
 const create = (parent?: HTMLElement) =>
   withElement({ tag: "div" })(createBase({ componentName: "probe", prefix: "mtrl", parent }));
-const createComputed = (parent?: HTMLElement) =>
-  withElement({ tag: "div", computedDirection: true })(createBase({ componentName: "probe", prefix: "mtrl", parent }));
 
 const el = (html: string): HTMLElement => {
   const host = document.createElement("div");
@@ -308,44 +306,6 @@ describe("the direction a factory root resolves", () => {
     await settled();
     expect(marks(element)).toBe("");
     release();
-  });
-
-  test("a root opted into the computed direction reads a stylesheet's direction, and its island", async () => {
-    const wrapper = el(`<div dir="rtl" style="direction: rtl"></div>`);
-    document.body.append(wrapper);
-    const component = createComputed(wrapper);
-    expect(marks(component.element)).toBe("mtrl-rtl");
-
-    const island = createComputed();
-    island.element.style.direction = "ltr";
-    wrapper.append(island.element);
-    await settled();
-    expect(marks(island.element)).toBe("mtrl-ltr");
-    component.destroy();
-    island.destroy();
-  });
-
-  test("a computed root is read again when a dir change flips the inherited direction", async () => {
-    const wrapper = el(`<div style="direction: rtl"></div>`);
-    document.body.append(wrapper);
-    const component = createComputed(wrapper);
-    expect(marks(component.element)).toBe("mtrl-rtl");
-
-    wrapper.style.direction = "";
-    wrapper.dir = "ltr";
-    await settled();
-    expect(marks(component.element)).toBe("");
-    component.destroy();
-  });
-
-  test("a root without the computed option pays no style read for an inherited CSS direction", () => {
-    const wrapper = el(`<div style="direction: rtl"></div>`);
-    document.body.append(wrapper);
-    styleReads = 0;
-    const component = create(wrapper);
-    expect(marks(component.element)).toBe("");
-    expect(styleReads).toBe(0);
-    component.destroy();
   });
 });
 

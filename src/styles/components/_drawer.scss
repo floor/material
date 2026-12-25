@@ -65,18 +65,27 @@ $section-reveal-scale: var(--#{base.$prefix}-drawer-section-reveal-scale, 0);
     // POSITION VARIANTS
     // ========================================================================
 
-    // The dock, corners, slide and guard share one direction source: the
-    // --mtrl-dir-sign from [dir], the runtime's mtrl-rtl/mtrl-ltr class (which
-    // an element host takes from its computed direction), or a host class.
     &--start {
         .#{$component}__sheet {
-            inset-inline-start: 0;
-            inset-inline-end: auto;
-            border-start-end-radius: v.shape('large'); // NavigationDrawerTokens container-shape: corner-large-end
-            border-end-end-radius: v.shape('large'); // NavigationDrawerTokens container-shape: corner-large-end
-            border-start-start-radius: 0;
-            border-end-start-radius: 0;
-            transform: translateX(calc(-100% * var(--#{base.$prefix}-dir-sign, 1)));
+            left: 0;
+            right: auto;
+            border-top-right-radius: v.shape('large'); // NavigationDrawerTokens container-shape: corner-large-end
+            border-bottom-right-radius: v.shape('large'); // NavigationDrawerTokens container-shape: corner-large-end
+            border-top-left-radius: 0;
+            border-bottom-left-radius: 0;
+            transform: translateX(-100%);
+        }
+
+        @include m.rtl($self: true) {
+            .#{$component}__sheet {
+                left: auto;
+                right: 0;
+                border-top-right-radius: 0;
+                border-bottom-right-radius: 0;
+                border-top-left-radius: v.shape('large'); // NavigationDrawerTokens container-shape: corner-large-end
+                border-bottom-left-radius: v.shape('large'); // NavigationDrawerTokens container-shape: corner-large-end
+                transform: translateX(100%);
+            }
         }
 
         &.#{$component}--open {
@@ -88,13 +97,25 @@ $section-reveal-scale: var(--#{base.$prefix}-drawer-section-reveal-scale, 0);
 
     &--end {
         .#{$component}__sheet {
-            inset-inline-start: auto;
-            inset-inline-end: 0;
-            border-start-start-radius: v.shape('large'); // NavigationDrawerTokens container-shape: corner-large-end
-            border-end-start-radius: v.shape('large'); // NavigationDrawerTokens container-shape: corner-large-end
-            border-start-end-radius: 0;
-            border-end-end-radius: 0;
-            transform: translateX(calc(100% * var(--#{base.$prefix}-dir-sign, 1)));
+            left: auto;
+            right: 0;
+            border-top-left-radius: v.shape('large'); // NavigationDrawerTokens container-shape: corner-large-end
+            border-bottom-left-radius: v.shape('large'); // NavigationDrawerTokens container-shape: corner-large-end
+            border-top-right-radius: 0;
+            border-bottom-right-radius: 0;
+            transform: translateX(100%);
+        }
+
+        @include m.rtl($self: true) {
+            .#{$component}__sheet {
+                left: 0;
+                right: auto;
+                border-top-left-radius: 0;
+                border-bottom-left-radius: 0;
+                border-top-right-radius: v.shape('large'); // NavigationDrawerTokens container-shape: corner-large-end
+                border-bottom-right-radius: v.shape('large'); // NavigationDrawerTokens container-shape: corner-large-end
+                transform: translateX(-100%);
+            }
         }
 
         &.#{$component}--open {
@@ -217,11 +238,21 @@ $section-reveal-scale: var(--#{base.$prefix}-drawer-section-reveal-scale, 0);
         // fractional-cutout seam during overshoot without touching user borders
         // or animations).
         &.#{$component}--start .#{$component}__sheet {
-            box-shadow: calc(-1 * #{m.$sheet-overshoot-guard} * var(--#{base.$prefix}-dir-sign, 1)) 0 0 0 t.color("surface-container-low"), f.get-elevation(1);
+            box-shadow: (-1 * m.$sheet-overshoot-guard) 0 0 0 t.color("surface-container-low"), f.get-elevation(1);
         }
 
         &.#{$component}--end .#{$component}__sheet {
-            box-shadow: calc(#{m.$sheet-overshoot-guard} * var(--#{base.$prefix}-dir-sign, 1)) 0 0 0 t.color("surface-container-low"), f.get-elevation(1);
+            box-shadow: m.$sheet-overshoot-guard 0 0 0 t.color("surface-container-low"), f.get-elevation(1);
+        }
+
+        @include m.rtl($self: true) {
+            &.#{$component}--start .#{$component}__sheet {
+                box-shadow: m.$sheet-overshoot-guard 0 0 0 t.color("surface-container-low"), f.get-elevation(1);
+            }
+
+            &.#{$component}--end .#{$component}__sheet {
+                box-shadow: (-1 * m.$sheet-overshoot-guard) 0 0 0 t.color("surface-container-low"), f.get-elevation(1);
+            }
         }
     }
 
@@ -241,10 +272,10 @@ $section-reveal-scale: var(--#{base.$prefix}-drawer-section-reveal-scale, 0);
             max-width: none;
             height: auto;
             max-height: 100%;
-            border-start-start-radius: v.shape('large');
-            border-start-end-radius: v.shape('large');
-            border-end-start-radius: 0;
-            border-end-end-radius: 0;
+            border-top-left-radius: v.shape('large');
+            border-top-right-radius: v.shape('large');
+            border-bottom-left-radius: 0;
+            border-bottom-right-radius: 0;
             transform: translateY(100%);
         }
 
@@ -273,10 +304,10 @@ $section-reveal-scale: var(--#{base.$prefix}-drawer-section-reveal-scale, 0);
             min-width: 100%;
             height: auto;
             max-height: 100%;
-            border-start-start-radius: v.shape('large');
-            border-start-end-radius: v.shape('large');
-            border-end-start-radius: 0;
-            border-end-end-radius: 0;
+            border-top-left-radius: v.shape('large');
+            border-top-right-radius: v.shape('large');
+            border-bottom-left-radius: 0;
+            border-bottom-right-radius: 0;
             transform: none;
         }
 
