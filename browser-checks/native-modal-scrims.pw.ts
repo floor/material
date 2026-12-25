@@ -31,8 +31,9 @@ test.beforeAll(() => {
 
 test.afterAll(() => server.stop(true));
 
-async function observe(page: Page, component: Component) {
+async function observe(page: Page, component: Component, backdropSelector?: string) {
   await page.goto(server.url.href);
+  if (backdropSelector) await page.addStyleTag({ content: `${backdropSelector}::backdrop { background: red; }` });
   return page.evaluate(async component => {
     const { default: create } = await import(location.origin + `/dist/components/${component}/index.js`);
     const rail = component === "navigation-rail";
@@ -68,13 +69,15 @@ async function observe(page: Page, component: Component) {
       pixels.clearRect(0, 0, 1, 1);
       pixels.fillStyle = backdrop.backgroundColor;
       pixels.fillRect(0, 0, 1, 1);
-      const alpha = pixels.getImageData(0, 0, 1, 1).data[3]! / 255;
+      const [red, green, blue, alphaByte] = pixels.getImageData(0, 0, 1, 1).data;
       const painted = overlay ? overlay === "auto" : scrim.matches(":modal, :popover-open");
       return {
         elapsed: Math.round(elapsed),
-        alpha: painted ? alpha * Math.min(Number(backdrop.opacity), 1) : 0,
+        alpha: painted ? alphaByte! / 255 * Math.min(Number(backdrop.opacity), 1) : 0,
+        color: [red, green, blue],
         overlay,
         shown: surface.matches(":modal, :popover-open"),
+        openerFocused: document.activeElement === opener,
       };
     }
 
@@ -146,6 +149,7 @@ test("native modal scrims fade without delaying close or reopening", async ({ pa
         failures.push(`${name}: scrim animated with reduced motion`);
       }
       if (close.shown || faded.shown || !run.closedOnce || !run.reopened) failures.push(`${name}: changed close lifecycle`);
+      if (component === "navigation-rail" && !close.openerFocused) failures.push(`${name}: did not restore opener focus`);
       if (component === "search" && !run.reusedAndRemoved) failures.push(`${name}: did not reuse and destroy its scrim`);
       for (const box of [run.barOnClose, run.barAfter]) {
         if (run.barBefore && box && run.barBefore.some((value, i) => Math.abs(value - box[i]!) > 0.5)) {
@@ -155,4 +159,23 @@ test("native modal scrims fade without delaying close or reopening", async ({ pa
     }
   }
   assert.deepEqual(failures, []);
+});
+
+test("author backdrop colors survive the native scrim fade", async ({ page }) => {
+  const cases = [
+    { component: "navigation-rail", selector: ".mtrl-navigation-rail--modal" },
+    { component: "search", selector: ".mtrl-search--docked.mtrl-search--view .mtrl-search__surface" },
+  ] as const;
+  for (const { component, selector } of cases) {
+    const run = await observe(page, component, selector);
+    const settled = run.opened.at(-1)!;
+    assert.deepEqual(settled.color, [255, 0, 0], `${component}: the author color wins`);
+    assert.equal(settled.alpha, 1);
+    const phases = run.retainsTopLayer ? [run.opened, run.closed] : [run.opened];
+    for (const phase of phases) {
+      const fading = phase.filter(frame => frame.alpha > 0.1 && frame.alpha < 0.9);
+      assert(fading.length > 0, `${component}: the author color fades`);
+      for (const frame of fading) assert.deepEqual(frame.color, [255, 0, 0]);
+    }
+  }
 });
