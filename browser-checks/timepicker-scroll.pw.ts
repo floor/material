@@ -60,6 +60,13 @@ await make();
 window.ready = true;
 </script>`;
 
+const deferredHtml = `<!doctype html><html data-theme="baseline"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<link rel="stylesheet" href="/dist/styles.css"><body style="margin:24px;font-family:sans-serif"><script type="module">
+import { createTimePicker } from "/dist/components/timepicker/index.js";
+window.createTimePicker = createTimePicker;
+window.ready = true;
+</script></body></html>`;
+
 let server: ReturnType<typeof Bun.serve>;
 
 /** What the page offers the cases. */
@@ -673,6 +680,7 @@ test.beforeAll(async () => {
     async fetch(request) {
       const path = new URL(request.url).pathname;
       if (path === "/") return new Response(html, { headers: { "content-type": "text/html" } });
+      if (path === "/deferred") return new Response(deferredHtml, { headers: { "content-type": "text/html" } });
       if (!path.startsWith("/dist/")) return new Response("", { status: 404 });
       for (const name of [path, `${path}.js`, `${path}/index.js`]) {
         const file = Bun.file(`${root}${name}`);
@@ -703,4 +711,213 @@ test("timepicker scroll", async ({ launchBrowser, browserName: name }) => {
     throw new Error(`${failures.join("\n")}\n${failures.length} of ${checks} checks failed`);
   }
   console.log(`timepicker-scroll: ${checks} checks pass`);
+});
+
+type DeferredPicker = {
+  element: HTMLElement;
+  dialogElement: HTMLDialogElement;
+  open: () => unknown;
+  getValue: () => string;
+  destroy: () => void;
+};
+
+type DeferredWindow = {
+  createTimePicker: (config: Record<string, unknown>) => DeferredPicker;
+  picker?: DeferredPicker;
+  focusLog?: Array<{ tag: string; className: string; role: string | null; type: string | null }>;
+  ready?: boolean;
+};
+
+test("timepicker scroll deferred loading", async ({ launchBrowser, browserName: name }) => {
+  const browser = await launchBrowser();
+  const failures: string[] = [];
+  const pageErrors: string[] = [];
+  let checks = 0;
+  const check = async (label: string, run: () => Promise<void>) => {
+    checks++;
+    try {
+      await run();
+    } catch (error) {
+      failures.push(`${name}: ${label}: ${(error as Error).message.split("\n")[0]}`);
+    }
+  };
+  const newPage = async (mode: { delayMs?: number; fail?: boolean } = {}) => {
+    const page = await browser.newPage({ viewport: { width: 480, height: 640 } });
+    page.on("pageerror", error => pageErrors.push(`${name}: ${error.message}`));
+    await page.route("**/dist/components/timepicker/scroll-runtime.js", async route => {
+      if (mode.fail) {
+        await route.fulfill({ status: 500, contentType: "text/javascript", body: "throw new Error('scroll runtime unavailable');" });
+        return;
+      }
+      if (mode.delayMs) await new Promise(resolve => setTimeout(resolve, mode.delayMs));
+      await route.continue();
+    });
+    await page.goto(`http://localhost:${server.port}/deferred`);
+    await page.waitForFunction(() => (window as unknown as DeferredWindow).ready === true);
+    return page;
+  };
+
+  await check("dialog opened during the load ends on the hour field once", async () => {
+    const page = await newPage({ delayMs: 500 });
+    try {
+      await page.evaluate(() => {
+        const w = window as unknown as DeferredWindow;
+        w.focusLog = [];
+        document.addEventListener("focusin", event => {
+          const el = event.target as HTMLElement;
+          w.focusLog!.push({
+            tag: el.tagName,
+            className: typeof el.className === "string" ? el.className : "",
+            role: el.getAttribute("role"),
+            type: el.getAttribute("data-type"),
+          });
+        }, true);
+        const picker = w.createTimePicker({ type: "scroll", value: "07:46" });
+        document.body.append(picker.element);
+        w.picker = picker;
+        picker.open();
+      });
+      await page.waitForFunction(() => document.querySelectorAll('[role="spinbutton"]').length >= 2);
+      const state = await page.evaluate(() => {
+        const w = window as unknown as DeferredWindow;
+        const active = document.activeElement as HTMLElement | null;
+        const hour = document.querySelector('.mtrl-time-picker__hours [role="spinbutton"]');
+        return {
+          hourFocused: active === hour,
+          activeClass: typeof active?.className === "string" ? active.className : active?.tagName ?? "",
+          focusLog: w.focusLog ?? [],
+        };
+      });
+      const earlyControls = state.focusLog.filter(entry =>
+        entry.className.includes("mtrl-time-picker__toggle-type") ||
+        entry.className.includes("mtrl-time-picker__period-") ||
+        entry.className.includes("mtrl-time-picker__cancel") ||
+        entry.className.includes("mtrl-time-picker__confirm"));
+      const hourFocus = state.focusLog.filter(entry => entry.role === "spinbutton" && entry.type === "hour");
+      assert.ok(state.hourFocused, `expected the hour spinbutton to have focus, got ${state.activeClass}`);
+      assert.deepEqual(earlyControls, [], `focus landed on a control before the fields arrived: ${JSON.stringify(state.focusLog)}`);
+      assert.equal(hourFocus.length, 1, `expected one hour focus announcement, got ${JSON.stringify(hourFocus)}`);
+    } finally {
+      await page.close();
+    }
+  });
+
+  await check("focus moved to Cancel, OK, AM/PM or the toggle stays there across arrival", async () => {
+    const targets = [
+      ["Cancel", ".mtrl-time-picker__cancel"],
+      ["OK", ".mtrl-time-picker__confirm"],
+      ["AM", ".mtrl-time-picker__period-am"],
+      ["toggle", ".mtrl-time-picker__toggle-type"],
+    ] as const;
+    const wrong: string[] = [];
+    for (const [label, selector] of targets) {
+      const page = await newPage({ delayMs: 500 });
+      try {
+        const before = await page.evaluate((selector) => {
+          const w = window as unknown as DeferredWindow;
+          const picker = w.createTimePicker({ type: "scroll", value: "07:46" });
+          document.body.append(picker.element);
+          w.picker = picker;
+          picker.open();
+          const target = picker.element.querySelector<HTMLElement>(selector);
+          target?.focus();
+          return { focused: target !== null && document.activeElement === target };
+        }, selector);
+        if (!before.focused) {
+          wrong.push(`${label}: could not focus the target before arrival`);
+          continue;
+        }
+        await page.waitForFunction(() => document.querySelectorAll('[role="spinbutton"]').length >= 2);
+        const after = await page.evaluate((selector) => {
+          const w = window as unknown as DeferredWindow;
+          const target = w.picker?.element.querySelector<HTMLElement>(selector);
+          const active = document.activeElement as HTMLElement | null;
+          return {
+            focused: target !== null && active === target,
+            active: typeof active?.className === "string" ? active.className : active?.tagName ?? "",
+          };
+        }, selector);
+        if (!after.focused) wrong.push(`${label}: focus moved to ${after.active}`);
+      } finally {
+        await page.close();
+      }
+    }
+    assert.deepEqual(wrong, [], wrong.join("; "));
+  });
+
+  await check("inline scroll picker keeps focus across the runtime arrival", async () => {
+    const targets = [
+      ["toggle", ".mtrl-time-picker__toggle-type"],
+      ["AM", ".mtrl-time-picker__period-am"],
+    ] as const;
+    const wrong: string[] = [];
+    for (const [label, selector] of targets) {
+      const page = await newPage({ delayMs: 500 });
+      try {
+        const before = await page.evaluate((selector) => {
+          const w = window as unknown as DeferredWindow;
+          const picker = w.createTimePicker({ type: "scroll", inline: true, value: "07:46" });
+          document.body.append(picker.element);
+          w.picker = picker;
+          const target = picker.element.querySelector<HTMLElement>(selector);
+          target?.focus();
+          return { focused: target !== null && document.activeElement === target };
+        }, selector);
+        if (!before.focused) {
+          wrong.push(`${label}: could not focus the target before arrival`);
+          continue;
+        }
+        await page.waitForFunction(() => document.querySelectorAll('[role="spinbutton"]').length >= 2);
+        const after = await page.evaluate((selector) => {
+          const w = window as unknown as DeferredWindow;
+          const target = w.picker?.element.querySelector<HTMLElement>(selector);
+          const active = document.activeElement as HTMLElement | null;
+          return {
+            focused: target !== null && active === target,
+            active: typeof active?.className === "string" ? active.className : active?.tagName ?? "",
+          };
+        }, selector);
+        if (!after.focused) wrong.push(`${label}: focus moved to ${after.active}`);
+      } finally {
+        await page.close();
+      }
+    }
+    assert.deepEqual(wrong, [], wrong.join("; "));
+  });
+
+  await check("failed runtime load falls back to a usable picker", async () => {
+    const page = await newPage({ fail: true });
+    try {
+      await page.evaluate(() => {
+        const w = window as unknown as DeferredWindow;
+        const picker = w.createTimePicker({ type: "scroll", value: "07:46" });
+        document.body.append(picker.element);
+        w.picker = picker;
+        picker.open();
+      });
+      let fallback = false;
+      try {
+        await page.waitForSelector('.mtrl-time-picker__dialog[open] .mtrl-time-picker__hours[type=text]', { timeout: 2500 });
+        fallback = true;
+      } catch {
+        fallback = false;
+      }
+      assert.ok(fallback, "the failed scroll runtime did not fall back to text input fields");
+      await page.locator('.mtrl-time-picker__hours[type=text]').fill("09");
+      await page.locator('.mtrl-time-picker__confirm').click();
+      const value = await page.evaluate(() => (window as unknown as DeferredWindow).picker?.getValue());
+      assert.equal(value, "09:46");
+    } finally {
+      await page.close();
+    }
+  });
+
+  await browser.close();
+  assert.deepEqual(pageErrors, []);
+  if (failures.length) {
+    console.error(failures.join("\n"));
+    console.error(`${failures.length} of ${checks} deferred-loading checks failed`);
+    throw new Error(`${failures.join("\n")}\n${failures.length} of ${checks} deferred-loading checks failed`);
+  }
+  console.log(`timepicker-scroll deferred loading: ${checks} checks pass`);
 });
