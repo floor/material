@@ -337,24 +337,25 @@ const readHost = (element: Seen, rtl?: boolean): number => {
 };
 
 type DirectionRuleSheet = CSSStyleSheet;
+type DirectionRuleCache = { count: number; rules: readonly string[] | null };
 
 /**
  * Rules that declare the CSS `direction` property, in one stylesheet. `null`
  * when the rules cannot be read (for example a cross-origin sheet), which
- * makes every host in that tree fall back to the computed read.
+ * makes every host in that tree fall back to the computed read. The cache is
+ * keyed on the sheet's live rule count, so a rule inserted later is seen.
  */
-const sheetDirectionRules = /* @__PURE__ */ new WeakMap<DirectionRuleSheet, readonly string[] | null>();
+const sheetDirectionRules = /* @__PURE__ */ new WeakMap<DirectionRuleSheet, DirectionRuleCache>();
 
 const directionRulesInSheet = (sheet: DirectionRuleSheet): readonly string[] | null => {
-  const cached = sheetDirectionRules.get(sheet);
-  if (cached !== undefined) return cached;
   let list: CSSRuleList;
   try {
     list = sheet.cssRules;
   } catch {
-    sheetDirectionRules.set(sheet, null);
     return null;
   }
+  const cached = sheetDirectionRules.get(sheet);
+  if (cached && cached.count === list.length) return cached.rules;
   const found: string[] = [];
   const visit = (rules: CSSRuleList): boolean => {
     for (let index = 0; index < rules.length; index++) {
@@ -367,35 +368,22 @@ const directionRulesInSheet = (sheet: DirectionRuleSheet): readonly string[] | n
     }
     return true;
   };
-  if (!visit(list)) {
-    sheetDirectionRules.set(sheet, null);
-    return null;
-  }
-  const result: readonly string[] = found;
-  sheetDirectionRules.set(sheet, result);
-  return result;
+  const rules: readonly string[] | null = visit(list) ? found : null;
+  sheetDirectionRules.set(sheet, { count: list.length, rules });
+  return rules;
 };
 
-const rootRulesCache = /* @__PURE__ */ new WeakMap<Document | ShadowRoot, readonly string[] | null>();
-
 const rootDirectionRules = (root: Document | ShadowRoot): readonly string[] | null => {
-  const cached = rootRulesCache.get(root);
-  if (cached !== undefined) return cached;
   const sheets = new Set<CSSStyleSheet>();
   for (const sheet of Array.from((root as Document).styleSheets ?? [])) sheets.add(sheet);
   for (const sheet of (root as ShadowRoot).adoptedStyleSheets ?? []) sheets.add(sheet);
   const rules: string[] = [];
   for (const sheet of sheets) {
     const found = directionRulesInSheet(sheet);
-    if (found === null) {
-      rootRulesCache.set(root, null);
-      return null;
-    }
+    if (found === null) return null;
     for (const selector of found) rules.push(selector);
   }
-  const result: readonly string[] = rules;
-  rootRulesCache.set(root, result);
-  return result;
+  return rules;
 };
 
 const ruleMatches = (node: Element, selector: string): boolean | undefined => {
@@ -417,6 +405,10 @@ const markupDirection = (element: Seen): number | undefined => {
   let nearest: "ltr" | "rtl" | undefined;
   let rtlAbove = false;
   for (let node: Element | null = element; node;) {
+    // SVG carries direction as a presentation attribute (also around foreignObject):
+    // leave that subtree to the computed read.
+    if (node.namespaceURI === "http://www.w3.org/2000/svg"
+      || (typeof node.localName === "string" && node.localName.toLowerCase() === "foreignobject")) return undefined;
     const inline = (node as HTMLElement).style;
     if (inline && inline.direction) return undefined;
     const raw = typeof node.getAttribute === "function" ? node.getAttribute("dir") : null;
