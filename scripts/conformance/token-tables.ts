@@ -225,7 +225,7 @@ const drawerHeadlineRules = textRules("headline");
 
 const pickerAndDialogRules: Readonly<Record<string, PropertyRule>> = textRules("headline");
 const dividerRules: Readonly<Record<string, PropertyRule>> = {
-  "divider.color": style("divider", "colour", "borderTopColor"),
+  "divider.color": style("divider", "colour", "backgroundColor"),
   "divider.height": box("divider", "height"),
 };
 const dateLayers: Readonly<Record<string, PropertyRule>> = {
