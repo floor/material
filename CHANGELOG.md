@@ -36,7 +36,7 @@ Older releases:
 ### Fixed
 
 - **Search**: Updated suggestion match highlighting in place as the query changes without resetting the highlighted row. (#2250)
-- **Components**: Eliminate docked-edge overshoot seams on modal navigation drawers and bottom sheets (#2251)
+- **Components**: Closed docked-edge overshoot seams on modal bottom sheets and Chromium/Firefox modal drawers; a faint trace stays on WebKit drawers. (#2251)
 - **Scaffold**: Kept factory top and bottom app bars in flow when using `dist/styles.css` with `dist/styles/scaffold.css`. (#2254)
 
 ## [3.23.5] - 2026-12-25

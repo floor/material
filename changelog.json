@@ -11,7 +11,7 @@
     {
       "type": "Fixed",
       "component": "Components",
-      "summary": "Eliminate docked-edge overshoot seams on modal navigation drawers and bottom sheets",
+      "summary": "Closed docked-edge overshoot seams on modal bottom sheets and Chromium/Firefox modal drawers; a faint trace stays on WebKit drawers.",
       "pr": 2251
     },
     {
