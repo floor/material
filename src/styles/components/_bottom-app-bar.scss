@@ -28,12 +28,14 @@ $component: '#{base.$prefix}-bottom-app-bar';
 }
 
 .#{$component} {
-  // Core Properties
-  position: absolute;
+  // Core Properties (custom properties allow an outer layout container to place
+  // the bar in flow across cascade layers without changing specificity; a later
+  // position modifier on the bar must come after this rule).
+  position: var(--#{base.$prefix}-bottom-app-bar-position, absolute);
   bottom: 0;
   left: 0;
   right: 0;
-  z-index: f.get-z-index('fixed');
+  z-index: var(--#{base.$prefix}-bottom-app-bar-z-index, #{f.get-z-index('fixed')});
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -130,13 +132,4 @@ $component: '#{base.$prefix}-bottom-app-bar';
   @include m.high-contrast {
     border-top: 1px solid currentColor;
   }
-}
-
-// Inside a scaffold region or pane bar, the bar participates in flow while
-// staying the containing block for `--fab-center` (`__fab-container { position: absolute }`)
-// without creating a stacking context (`z-index: auto`). Same cascade layer
-// and (0,1,0) specificity as `.#{$component}`.
-:where(.#{base.$prefix}-scaffold__bottom, .#{base.$prefix}-scaffold__pane-bar--bottom) > .#{$component} {
-  position: relative;
-  z-index: auto;
 }

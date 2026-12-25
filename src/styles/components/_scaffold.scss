@@ -231,16 +231,19 @@ $fixed-large: v.pane-fixed-width("large");
   // The app bars lie over their positioned container; inside a scaffold region
   // or pane bar they stay in flow (`position: relative`) while remaining the
   // containing block for `--center` and `--fab-center`, with `z-index: auto`
-  // so they do not form a stacking context over menus/sheets/rails. `:where()`
-  // keeps specificity at (0,1,0) so plain user CSS still wins.
+  // so they do not form a stacking context over menus/sheets/rails. Passing the
+  // values through custom properties works across unlayered `dist/styles.css`
+  // and layered `dist/styles/*.css` in either load order, keeps `.mtrl-*-app-bar`
+  // at (0,1,0) so plain user CSS still wins, and keeps `scaffold` out of
+  // `dist/styles.css`.
   @at-root :where(.#{$component}__top, .#{$component}__pane-bar--top) > .#{base.$prefix}-top-app-bar {
-    position: relative;
-    z-index: auto;
+    --#{base.$prefix}-top-app-bar-position: relative;
+    --#{base.$prefix}-top-app-bar-z-index: auto;
   }
 
   @at-root :where(.#{$component}__bottom, .#{$component}__pane-bar--bottom) > .#{base.$prefix}-bottom-app-bar {
-    position: relative;
-    z-index: auto;
+    --#{base.$prefix}-bottom-app-bar-position: relative;
+    --#{base.$prefix}-bottom-app-bar-z-index: auto;
   }
 
   // The top and bottom rail regions hold a toolbar, a chat input or a FAB

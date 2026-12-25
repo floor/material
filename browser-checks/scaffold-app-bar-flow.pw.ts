@@ -352,16 +352,21 @@ test("scaffold app bars take room in flow with dist/styles.css + dist/styles/sca
   assert.equal(outside.topPosition, "absolute", "standalone createAppBar must stay position: absolute");
   assert.equal(outside.bottomPosition, "absolute", "standalone createBottomAppBar must stay position: absolute");
 
-  // 6. Plain user CSS (0,1,0) after styles.css + scaffold.css wins on an app bar inside a scaffold
-  await page.addStyleTag({ content: ".my-user-bar { position: sticky; }" });
+  // 6. Plain user CSS (0,1,0) after styles.css + scaffold.css wins on an app bar inside a scaffold (both sticky and fixed)
+  await page.addStyleTag({ content: ".my-user-bar { position: sticky; } .my-bar { position: fixed; }" });
   const userOverride = await page.evaluate(() => {
     const r = (window as unknown as FlowWindow).mountTopCase({ scrollable: false });
     const bar = document.querySelector(".mtrl-top-app-bar")!;
     bar.classList.add("my-user-bar");
-    return { before: r.position, after: getComputedStyle(bar).position };
+    const sticky = getComputedStyle(bar).position;
+    bar.classList.remove("my-user-bar");
+    bar.classList.add("my-bar");
+    const fixed = getComputedStyle(bar).position;
+    return { before: r.position, sticky, fixed };
   });
   assert.equal(userOverride.before, "relative");
-  assert.equal(userOverride.after, "sticky", "plain user CSS (0,1,0) after styles.css must still win");
+  assert.equal(userOverride.sticky, "sticky", "plain user CSS .my-user-bar { position: sticky } after styles.css must win");
+  assert.equal(userOverride.fixed, "fixed", "plain user CSS .my-bar { position: fixed } after styles.css must win");
 
   // 7. Component sheets (layered) in both load orders: relative in scaffold, absolute outside, user CSS wins
   for (const [label, sheets] of [
