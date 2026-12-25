@@ -1018,13 +1018,14 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
         refused.push(`history-only sync gate base ${next ? next.slice(0, 12) : "missing"} does not equal the live next tip ${branchTip.slice(0, 12)}`);
       }
       if (next) {
-        const { value: headContains, transient: headContainsDeferred } = await readAvailable(() => input.compare(next, head));
+        const checkedNext = next;
+        const { value: headContains, transient: headContainsDeferred } = await readAvailable(() => input.compare(checkedNext, head));
         if (!headContains) {
           (headContainsDeferred ? missing : refused).push(`comparison with gate log Next ${next.slice(0, 12)} could not be read${headContainsDeferred ? "" : " (not found)"}`);
         } else if (!["ahead", "identical"].includes(headContains.status)) {
           refused.push(`head ${head.slice(0, 12)} does not contain gate log Next ${next.slice(0, 12)}`);
         }
-        const { value: baseContains, transient: baseContainsDeferred } = await readAvailable(() => input.compare(next, branchTip));
+        const { value: baseContains, transient: baseContainsDeferred } = await readAvailable(() => input.compare(checkedNext, branchTip));
         if (!baseContains) {
           (baseContainsDeferred ? missing : refused).push(`comparison of the live base with gate log Next ${next.slice(0, 12)} could not be read${baseContainsDeferred ? "" : " (not found)"}`);
         } else if (!["ahead", "identical"].includes(baseContains.status)) {
