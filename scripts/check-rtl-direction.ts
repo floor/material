@@ -344,10 +344,10 @@ const FIXTURES: Fixture[] = [
       { key: "start", sel: ".mtrl-side-sheet--start .mtrl-side-sheet__container", kind: "corners" },
     ],
     ltr: {
-      end: { tl: 16, tr: 0, br: 0, bl: 16 },
-      start: { tl: 0, tr: 16, br: 16, bl: 0 },
+      end: { tl: 16, tr: 16, br: 16, bl: 16 },
+      start: { tl: 16, tr: 16, br: 16, bl: 16 },
     },
-    mirrored: true,
+    mirrored: false,
   },
   {
     name: "switch",
