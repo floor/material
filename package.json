@@ -991,6 +991,7 @@
     "search-input-focus:check": "bunx --bun playwright test browser-checks/search-input-focus.pw.ts",
     "search-pressed-state:check": "bunx --bun playwright test browser-checks/search-pressed-state.pw.ts && bunx --bun playwright test browser-checks/search-pressed-state.pw.ts --project=webkit",
     "search-zoom:check": "bunx --bun playwright test browser-checks/search-zoom.pw.ts",
+    "native-modal-scrims:check": "bunx --bun playwright test browser-checks/native-modal-scrims.pw.ts",
     "shadow-host:check": "bunx --bun playwright test browser-checks/shadow-host.pw.ts",
     "ripple-zoom:check": "bunx --bun playwright test browser-checks/ripple-zoom.pw.ts",
     "datepicker-menu-buttons:check": "bunx --bun playwright test browser-checks/datepicker-menu-buttons.pw.ts",

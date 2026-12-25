@@ -7,6 +7,7 @@
     "drawer:check",
     "drawer-pressed-layer:check",
     "material-compat:check",
+    "native-modal-scrims:check",
     "sheet-closed-focus:check",
     "spring-tokens:check"
   ]
