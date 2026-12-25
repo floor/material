@@ -163,6 +163,9 @@ test("native modal scrims fade without delaying close or reopening", async ({ pa
 
 test("author backdrop colors survive the native scrim fade", async ({ page }) => {
   const cases = [
+    { component: "bottom-sheet", selector: "dialog.mtrl-bottom-sheet" },
+    { component: "side-sheet", selector: "dialog.mtrl-side-sheet" },
+    { component: "drawer", selector: "dialog.mtrl-drawer" },
     { component: "navigation-rail", selector: ".mtrl-navigation-rail--modal" },
     { component: "search", selector: ".mtrl-search [data-search-scrim]" },
   ] as const;
