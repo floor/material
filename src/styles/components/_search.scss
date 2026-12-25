@@ -125,6 +125,13 @@ $transition-easing: cubic-bezier(0.2, 0, 0, 1);
             inset: var(--#{$component}-top) auto auto var(--#{$component}-left);
             width: var(--#{$component}-width);
             height: auto;
+
+            // Docked search reads the author color from the surface, then
+            // paints it on the independent scrim.
+            &::backdrop {
+                background-color: t.alpha("scrim", 0.32);
+                opacity: 0;
+            }
         }
 
         .#{$component}__container {
@@ -250,7 +257,7 @@ $transition-easing: cubic-bezier(0.2, 0, 0, 1);
     border: 0;
     background: transparent;
     pointer-events: none;
-    @include scrim.fade(":popover-open", none);
+    @include scrim.fade(":popover-open", none, var(--#{$component}-scrim-color, #{t.alpha("scrim", 0.32)}));
 
     @media (prefers-reduced-motion: no-preference) {
         transition: display v.motion("duration-short3") allow-discrete,
