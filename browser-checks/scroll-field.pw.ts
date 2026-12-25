@@ -157,6 +157,7 @@ test("scroll field", async ({ launch, browserName }) => {
     await ssrCtx.close();
   }
   // --ssr-only: no package.json line passes it.
+  // eslint-disable-next-line no-constant-condition -- keeps the dormant exit reachable.
   if (false) {
     await (browser as Browser | undefined)?.close();
     return;

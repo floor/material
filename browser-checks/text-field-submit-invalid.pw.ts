@@ -12,7 +12,6 @@
  *
  * Converted from scripts/check-text-field-submit-invalid.ts.
  */
-import assert from "node:assert/strict";
 import { test } from "./fixtures";
 
 interface StateSnapshot {

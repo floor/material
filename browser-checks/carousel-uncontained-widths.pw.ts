@@ -79,7 +79,6 @@ type Reading = { index: number; start: number; width: number; top: number };
 const check = async (engine: string, browser: Browser | BrowserContext): Promise<void> => {
   const page = await browser.newPage();
   await page.emulateMedia({ reducedMotion: "reduce" });
-  try {
   const read = () => page.evaluate(async () => {
     const host = document.querySelector<HTMLElement>("#host")!;
     const carousel = host.querySelector("m-carousel") ?? host.querySelector(".mtrl-carousel");
@@ -220,8 +219,6 @@ const check = async (engine: string, browser: Browser | BrowserContext): Promise
     assert.ok(readFileSync(resolve(root, file), "utf8").includes("carouselItemDeclaration"), `${file} does not use the item declaration`);
   }
   assert.equal(carouselItemDeclaration.attributes["item-width"]?.type, "number");
-  } finally {
-  }
 };
 
 test("carousel uncontained widths", async ({ launch, browserName }) => {
