@@ -164,6 +164,14 @@ $container: "#{base.$prefix}-tabs";
             .#{base.$prefix}-tab--active .#{base.$prefix}-button__text {
                 anchor-name: $anchor;
             }
+
+            .#{base.$prefix}-tab--active.#{base.$prefix}-tab--text-only .#{base.$prefix}-badge__wrapper:has(> .#{base.$prefix}-button__text) {
+                anchor-name: $anchor;
+
+                > .#{base.$prefix}-button__text {
+                    anchor-name: none;
+                }
+            }
         }
 
         &--primary &__indicator,
@@ -322,15 +330,19 @@ $container: "#{base.$prefix}-tabs";
         }
     }
 
-    &--text-only .#{base.$prefix}-badge__wrapper .#{base.$prefix}-badge--top-right {
-        top: 50%;
-        right: auto;
-        left: calc(100% + 4px);
-        transform: translateY(-50%);
+    // The M3 diagram centres the badge in the label's 20dp line box. The
+    // label can truncate in a fixed row while the badge keeps its size.
+    &--text-only .#{base.$prefix}-badge__wrapper:has(> .#{base.$prefix}-button__text) {
+        display: inline-flex;
+        align-items: center;
+        flex-shrink: 1;
+        min-inline-size: 0;
+        overflow: hidden;
 
-        @include m.rtl {
-            right: calc(100% + 4px);
-            left: auto;
+        > .#{base.$prefix}-badge {
+            position: static;
+            flex: none;
+            margin-inline-start: 4px;
         }
     }
 
