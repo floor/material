@@ -29,6 +29,8 @@ const dist = resolve(root, "dist");
 
 let stylesCss = "";
 let scaffoldCss = "";
+let topBarCss = "";
+let bottomBarCss = "";
 let bundleJs = "";
 
 interface CaseReport {
@@ -52,9 +54,13 @@ interface FlowWindow extends Window {
 test.beforeAll(async () => {
   const stylesPath = resolve(dist, "styles.css");
   const scaffoldPath = resolve(dist, "styles/scaffold.css");
+  const topBarPath = resolve(dist, "styles/top-app-bar.css");
+  const bottomBarPath = resolve(dist, "styles/bottom-app-bar.css");
   assert(existsSync(stylesPath) && existsSync(scaffoldPath), "Run `bun run build` before scaffold-app-bar-flow.pw.ts");
   stylesCss = readFileSync(stylesPath, "utf8");
   scaffoldCss = readFileSync(scaffoldPath, "utf8");
+  topBarCss = readFileSync(topBarPath, "utf8");
+  bottomBarCss = readFileSync(bottomBarPath, "utf8");
 
   const entry = "scaffold-app-bar-flow-entry.ts";
   const bundle = await Bun.build({
@@ -244,6 +250,42 @@ test("scaffold app bars take room in flow with dist/styles.css + dist/styles/sca
   const outside = await page.evaluate(() => (window as unknown as FlowWindow).mountOutsideCase());
   assert.equal(outside.topPosition, "absolute", "standalone createAppBar must stay position: absolute");
   assert.equal(outside.bottomPosition, "absolute", "standalone createBottomAppBar must stay position: absolute");
+
+  // 6. Plain user CSS (0,1,0) after styles.css + scaffold.css wins on an app bar inside a scaffold
+  await page.addStyleTag({ content: ".my-user-bar { position: sticky; }" });
+  const userOverride = await page.evaluate(() => {
+    const r = (window as unknown as FlowWindow).mountTopCase({ scrollable: false });
+    const bar = document.querySelector(".mtrl-top-app-bar")!;
+    bar.classList.add("my-user-bar");
+    return { before: r.position, after: getComputedStyle(bar).position };
+  });
+  assert.equal(userOverride.before, "static");
+  assert.equal(userOverride.after, "sticky", "plain user CSS (0,1,0) after styles.css must still win");
+
+  // 7. Component sheets (layered) in both load orders: static in scaffold, absolute outside, user CSS wins
+  for (const [label, sheets] of [
+    ["bar-then-scaffold", [topBarCss, bottomBarCss, scaffoldCss]],
+    ["scaffold-then-bar", [scaffoldCss, topBarCss, bottomBarCss]],
+  ] as const) {
+    await page.setContent('<!doctype html><html data-theme="baseline"><body style="margin:0"></body></html>');
+    for (const s of sheets) await page.addStyleTag({ content: s });
+    await page.addScriptTag({ content: bundleJs });
+    const t = await page.evaluate(() => (window as unknown as FlowWindow).mountTopCase({ scrollable: false }));
+    assert.equal(t.position, "static", `${label}: top bar must be static`);
+    const b = await page.evaluate(() => (window as unknown as FlowWindow).mountBottomCase());
+    assert.equal(b.position, "static", `${label}: bottom bar must be static`);
+    const o = await page.evaluate(() => (window as unknown as FlowWindow).mountOutsideCase());
+    assert.equal(o.topPosition, "absolute", `${label}: outside top bar must stay absolute`);
+    assert.equal(o.bottomPosition, "absolute", `${label}: outside bottom bar must stay absolute`);
+    await page.addStyleTag({ content: ".my-user-bar { position: sticky; }" });
+    const u = await page.evaluate(() => {
+      (window as unknown as FlowWindow).mountTopCase({ scrollable: false });
+      const bar = document.querySelector(".mtrl-top-app-bar")!;
+      bar.classList.add("my-user-bar");
+      return getComputedStyle(bar).position;
+    });
+    assert.equal(u, "sticky", `${label}: plain user CSS must win over layered component sheets`);
+  }
 
   assert.deepEqual(errors, [], `unexpected page errors: ${errors.join("; ")}`);
 });
