@@ -232,22 +232,26 @@ $section-reveal-scale: var(--#{base.$prefix}-drawer-section-reveal-scale, 0);
             @include m.elevation(1);
         }
 
-        // Cover the gap the spring's overshoot opens at the docked edge
+        // Cover the gap the spring's overshoot opens at the docked edge. The
+        // solid guard is listed before elevation(1) so elevation blur never
+        // bleeds over it (d=0 in Chromium and Firefox; WebKit retains a faint
+        // fractional-cutout seam during overshoot without touching user borders
+        // or animations).
         &.#{$component}--start .#{$component}__sheet {
-            box-shadow: f.get-elevation(1), (-1 * m.$sheet-overshoot-guard) 0 0 0 t.color("surface-container-low");
+            box-shadow: (-1 * m.$sheet-overshoot-guard) 0 0 0 t.color("surface-container-low"), f.get-elevation(1);
         }
 
         &.#{$component}--end .#{$component}__sheet {
-            box-shadow: f.get-elevation(1), m.$sheet-overshoot-guard 0 0 0 t.color("surface-container-low");
+            box-shadow: m.$sheet-overshoot-guard 0 0 0 t.color("surface-container-low"), f.get-elevation(1);
         }
 
         @include m.rtl {
             &.#{$component}--start .#{$component}__sheet {
-                box-shadow: f.get-elevation(1), m.$sheet-overshoot-guard 0 0 0 t.color("surface-container-low");
+                box-shadow: m.$sheet-overshoot-guard 0 0 0 t.color("surface-container-low"), f.get-elevation(1);
             }
 
             &.#{$component}--end .#{$component}__sheet {
-                box-shadow: f.get-elevation(1), (-1 * m.$sheet-overshoot-guard) 0 0 0 t.color("surface-container-low");
+                box-shadow: (-1 * m.$sheet-overshoot-guard) 0 0 0 t.color("surface-container-low"), f.get-elevation(1);
             }
         }
     }
