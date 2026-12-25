@@ -928,6 +928,7 @@
     "bottom-app-bar-toolbar:check": "bunx --bun playwright test browser-checks/bottom-app-bar-toolbar.pw.ts",
     "keyboard-focus:check": "bunx --bun playwright test browser-checks/keyboard-focus.pw.ts",
     "timepicker-dialog-targets:check": "bunx --bun playwright test browser-checks/timepicker-dialog-targets.pw.ts",
+    "picker-scrim-motion:check": "bunx --bun playwright test browser-checks/picker-scrim-motion.pw.ts",
     "timepicker-inline-targets:check": "bunx --bun playwright test browser-checks/timepicker-inline-targets.pw.ts",
     "timepicker-keyboard:check": "bunx --bun playwright test browser-checks/timepicker-keyboard.pw.ts",
     "timepicker-element-motion:check": "bunx --bun playwright test browser-checks/timepicker-element-motion.pw.ts && bunx --bun playwright test browser-checks/timepicker-dial-focus.pw.ts",

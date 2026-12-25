@@ -5,6 +5,7 @@
     "form-reconnect:check",
     "material-compat:check",
     "modal-focus-trap:check",
+    "picker-scrim-motion:check",
     "scroll-field-focus-ring:check",
     "spring-tokens:check",
     "timepicker-dial-targets:check",
