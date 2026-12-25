@@ -116,14 +116,14 @@ test.beforeAll(async () => {
                 neutral.textContent = "Elsewhere";
                 stage.append(neutral);
                 const lazy = surface.endsWith("-lazy");
-                const createPicker = () => {
+                const createPicker = (open) => {
                   if (surface.startsWith("picker-factory")) {
                     const picker = createTimePicker({ type: "scroll", format: "24h", value: "07:30", title: "Alarm" });
                     holder.append(picker.element);
                     trigger.addEventListener("click", () => picker.open());
                     this.scriptOpen = () => picker.open();
                     destroy = () => picker.destroy();
-                    picker.open();
+                    if (open) picker.open();
                   } else {
                     const el = document.createElement("m-timepicker");
                     el.setAttribute("type", "scroll");
@@ -134,15 +134,15 @@ test.beforeAll(async () => {
                     trigger.addEventListener("click", () => el.show());
                     this.scriptOpen = () => el.show();
                     destroy = () => { el.close(); el.remove(); };
-                    el.show();
+                    if (open) el.show();
                   }
                 };
                 if (surface.startsWith("picker")) {
                   if (lazy) {
-                    trigger.addEventListener("click", () => createPicker());
-                    this.scriptOpen = () => createPicker();
+                    trigger.addEventListener("click", () => createPicker(true));
+                    this.scriptOpen = () => createPicker(true);
                   } else {
-                    createPicker();
+                    createPicker(false);
                   }
                 } else if (surface === "field-factory") {
                   const field = createScrollField({ values, value: "3", label: "Hour" });
