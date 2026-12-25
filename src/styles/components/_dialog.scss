@@ -503,9 +503,8 @@ dialog.#{$component} {
     }
 
     .#{$component} :is(.#{$component}__header-divider, .#{$component}__footer-divider) {
-        // Keep the fill in system ink and the sizing border transparent.
-        forced-color-adjust: none;
         background-color: CurrentColor;
+        border-top-color: CurrentColor;
     }
 
     .#{$component}__header-close:focus-visible {
