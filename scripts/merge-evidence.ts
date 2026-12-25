@@ -37,6 +37,8 @@ type PackageScripts = Readonly<Record<string, string>>;
 export interface ExpectedCoverageOptions {
   baseScripts?: PackageScripts;
   headScripts?: PackageScripts;
+  /** Paths removed at head (deleted files or previous paths of renames), which cannot be passed to `bun test <file>`. */
+  removedFiles?: readonly string[];
 }
 
 const KNOWN_GROUP_CHECKS = new Set<string>(GROUPS.flatMap((group) => [...group.checks]));
@@ -93,8 +95,9 @@ export const expectedCoverageJobs = (
     seen.add(key);
     jobs.push(job);
   };
+  const removed = new Set(options.removedFiles ?? []);
   for (const file of changedFiles) {
-    if (!file.startsWith("test/") || !file.endsWith(".test.ts")) continue;
+    if (removed.has(file) || !file.startsWith("test/") || !file.endsWith(".test.ts")) continue;
     const command = `bun test ${file}`;
     addJob({ check: command, command, engine: null });
   }
@@ -237,6 +240,7 @@ export interface EvidenceInput {
   pull: Pull;
   branchTip: string;
   changedFiles: string[];
+  removedFiles?: string[];
   fileCount?: number;
   extraCorePaths?: string[];
   openPulls?: OpenPullHead[];
@@ -944,7 +948,7 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
       let requireFullGroups: boolean;
       let releaseType: "minor" | "patch" | "docs" | null = null;
       const needsDirectScripts = input.expectedJobs === undefined && changedFiles.some(isDirectCheckFile);
-      const effectiveCoverage: ExpectedCoverageOptions = {};
+      const effectiveCoverage: ExpectedCoverageOptions = { removedFiles: input.removedFiles };
       let basePkg: Record<string, unknown> | null = null;
       let headPkg: Record<string, unknown> | null = null;
       let coverageUnavailable = false;
@@ -1608,7 +1612,7 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
         (settled[0] as PromiseFulfilledResult<Commit[]>).value,
         (settled[1] as PromiseFulfilledResult<Comment[]>).value,
         (settled[2] as PromiseFulfilledResult<Review[]>).value,
-        (settled[3] as PromiseFulfilledResult<{ filename: string; previous_filename?: string }[]>).value,
+        (settled[3] as PromiseFulfilledResult<{ filename: string; previous_filename?: string; status?: string }[]>).value,
         (settled[4] as PromiseFulfilledResult<{ commit: { sha: string } }>).value,
         (settled[5] as PromiseFulfilledResult<string[]>).value,
         (settled[6] as PromiseFulfilledResult<OpenPullHead[]>).value,
@@ -1619,6 +1623,12 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
         typeof file.previous_filename === "string" && file.previous_filename
           ? [file.filename, file.previous_filename]
           : [file.filename]);
+      const removedFiles = files.flatMap(file => {
+        const out: string[] = [];
+        if (file.status === "removed") out.push(file.filename);
+        if (typeof file.previous_filename === "string" && file.previous_filename) out.push(file.previous_filename);
+        return out;
+      });
 
       let historySync: EvidenceInput["historySync"];
       const mentionsSync = /history[- ]?(?:only )?sync|merge\s+-s\s+ours/i.test(pull.body ?? "");
@@ -1657,6 +1667,7 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
         branchTip: branch.commit.sha,
         changedFiles,
         historySync,
+        removedFiles,
         fileCount: files.length,
         extraCorePaths,
         openPulls,
