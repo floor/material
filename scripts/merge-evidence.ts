@@ -627,13 +627,65 @@ const signatureEvents = (comments: Comment[], reviews: Review[], rules: MergeEvi
   return { events, unknownLabSigners };
 };
 
-const statusOf = async (compare: EvidenceInput["compare"], base: string, head: string): Promise<CompareInfo | null> => {
-  try {
-    return await compare(base, head);
-  } catch {
-    return null;
+const READ_ATTEMPTS = 3;
+const MAX_RETRY_WAIT_MS = 5_000;
+
+export class TransientEvidenceReadError extends Error {
+  constructor(message: string, readonly retryAfterMs = 0) {
+    super(message);
   }
-};
+}
+
+class InvalidPackageEvidence extends Error {}
+
+async function retryEvidenceRead<T>(read: () => Promise<T>): Promise<T> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await read();
+    } catch (error) {
+      if (!(error instanceof TransientEvidenceReadError) || attempt === READ_ATTEMPTS ||
+          error.retryAfterMs > MAX_RETRY_WAIT_MS) throw error;
+      await Bun.sleep(Math.max(100 * attempt, error.retryAfterMs));
+    }
+  }
+}
+
+async function readAvailable<T>(read: () => T | null | Promise<T | null>) {
+  try {
+    return { value: await retryEvidenceRead(async () => read()), transient: false };
+  } catch (error) {
+    if (!(error instanceof TransientEvidenceReadError)) throw error;
+    return { value: null, transient: true };
+  }
+}
+
+async function readGitHubResponse(label: string, read: () => Promise<Response>): Promise<Response> {
+  let response: Response;
+  try {
+    response = await read();
+  } catch (error) {
+    if (error instanceof TypeError || (error instanceof Error &&
+        (/^(TimeoutError|AbortError|SystemError)$/.test(error.name) ||
+         ("code" in error && /^(EAI_AGAIN|ENOTFOUND|ECONNREFUSED|ECONNRESET|ETIMEDOUT|FailedToOpenSocket)$/.test(String(error.code)))))) {
+      throw new TransientEvidenceReadError(`${label} network request failed`);
+    }
+    throw error;
+  }
+  const retryAfter = response.headers.get("retry-after");
+  const remaining = response.headers.get("x-ratelimit-remaining");
+  const rateLimited = response.status === 429 || (response.status === 403 &&
+    (retryAfter !== null || remaining === "0" || /\brate limit (?:exceeded|reached)\b|\bexceeded\b[^.\n]*\brate limit\b/i.test(await response.clone().text())));
+  if (rateLimited) {
+    const reset = response.headers.get("x-ratelimit-reset");
+    const retryAt = retryAfter !== null
+      ? (/^\d+$/.test(retryAfter) ? Date.now() + Number(retryAfter) * 1000 : Date.parse(retryAfter))
+      : remaining === "0" && reset !== null ? Number(reset) * 1000 : NaN;
+    const wait = Number.isFinite(retryAt) ? Math.max(0, retryAt - Date.now()) : 60_000;
+    throw new TransientEvidenceReadError(`${label} returned ${response.status} (rate limit)`, wait);
+  }
+  if (response.status >= 500) throw new TransientEvidenceReadError(`${label} returned ${response.status}`);
+  return response;
+}
 
 const RELEASE_HEAD_RE = /^release\/\d+\.\d+\.\d+$/;
 
@@ -652,7 +704,7 @@ const releaseCommits = async (input: EvidenceInput): Promise<{ commits: Commit[]
   if (pull.base.ref !== "main" || !RELEASE_HEAD_RE.test(pull.head.ref ?? "")) return null;
   if (pull.head.repo?.full_name !== rules.repository) return null;
   if (Math.max(input.commits.length, pull.commits ?? 0) < PR_COMMITS_CAP) return null;
-  const compared = await statusOf(input.compare, "next", head);
+  const compared = await retryEvidenceRead(async () => input.compare("next", head));
   const commits = compared?.commits;
   const total = compared?.total_commits;
   if (!Array.isArray(commits) || typeof total !== "number" || total !== commits.length || total >= PR_COMMITS_CAP) {
@@ -671,9 +723,10 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
   const missing: string[] = [];
 
   if (pull.state !== "open") refused.push(`PR is ${pull.state}, not open`);
-  if (pull.draft) refused.push("PR is a draft");
+  if (pull.draft) missing.push("PR is a draft");
   const releaseBase = RELEASE_HEAD_RE.test(pull.base.ref);
-  if (!isGatedBase(pull.base.ref, rules)) refused.push(`base ${pull.base.ref} is not a gated base`);
+  const gatedBase = isGatedBase(pull.base.ref, rules);
+  if (!gatedBase) missing.push(`base ${pull.base.ref} is not a gated base`);
   if (pull.head.sha !== head) refused.push(`PR head ${pull.head.sha.slice(0, 12)} is not the checked head ${head.slice(0, 12)}`);
 
   const commitCount = release ? commits.length : Math.max(commits.length, typeof pull.commits === "number" ? pull.commits : 0);
@@ -737,7 +790,7 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
     !hasHumanGateLog
   );
 
-  if (isDelegatedBotForwardMerge) {
+  if (isDelegatedBotForwardMerge && refused.length === 0 && missing.length === 0) {
     const derivedLane = laneOfChangedFiles(changedFiles, rules, input.extraCorePaths);
     return {
       ok: false,
@@ -775,14 +828,9 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
       refused.push(`outside PR requires a green pull_request CI run at head ${head.slice(0, 12)}`);
     } else {
       const id = String(latestCi.id);
-      let jobs: JobSummary[] | null = null;
-      try {
-        jobs = await input.runJobs(id);
-      } catch {
-        jobs = null;
-      }
+      const { value: jobs, transient } = await readAvailable(() => input.runJobs(id));
       if (!jobs) {
-        refused.push(`outside PR CI run ${id} jobs could not be read`);
+        (transient ? missing : refused).push(`outside PR CI run ${id} jobs could not be read${transient ? "" : " (not found)"}`);
       } else {
         // The workflow's aggregate knows which browser and comparator jobs
         // were required. A local-gate shortcut can also report green, but its
@@ -802,16 +850,18 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
     const marker = String(rules.gateLog.marker ?? "");
     const gateComments = comments.filter(comment =>
       !comment.isMinimized && trustedAuthor(comment) && typeof comment.body === "string" && comment.body.includes(marker));
-    const atHead = gateComments
-      .map(comment => ({ comment, parsed: parseGateLog(comment.body ?? "", rules) }))
-      .filter(entry => entry.parsed.head === head);
+    const parsedComments = gateComments
+      .map(comment => ({ comment, parsed: parseGateLog(comment.body ?? "", rules) }));
+    const atHead = parsedComments.filter(entry => entry.parsed.head === head);
 
-    if (gateComments.length === 0) {
-      missing.push("no gate log v1 comment on the PR");
-    } else if (atHead.length === 0) {
-      refused.push(`no gate log v1 comment at head ${head}`);
+    if (atHead.length === 0) {
+      const malformed = parsedComments.filter(({ parsed }) => !parsed.head);
+      for (const { parsed } of malformed) refused.push(...parsed.gaps.map(gap => `gate log: ${gap}`));
+      missing.push("no gate log v1 comment on the PR at this head");
     } else if (atHead.length > 1) {
       refused.push(`${atHead.length} gate log v1 comments at head ${head}; one per head`);
+    } else if (!gatedBase) {
+      refused.push(...atHead[0]!.parsed.gaps.map(gap => `gate log: ${gap}`));
     } else {
       const { comment: gateComment, parsed } = atHead[0]!;
       refused.push(...parsed.gaps.map(gap => `gate log: ${gap}`));
@@ -825,28 +875,41 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
       const effectiveCoverage: ExpectedCoverageOptions = {};
       let basePkg: Record<string, unknown> | null = null;
       let headPkg: Record<string, unknown> | null = null;
+      let coverageUnavailable = false;
+      let packageEvidenceInvalid = false;
       if (pull.base.ref === "main" || needsDirectScripts) {
         const refs = [
           { side: "base", ref: pull.base.sha },
           { side: "head", ref: head },
         ] as const;
-        const reads = await Promise.allSettled(refs.map(async ({ ref }) => input.readPackageJson?.(ref) ?? null));
+        const reads = await Promise.allSettled(refs.map(async ({ ref }) =>
+          readAvailable(() => input.readPackageJson?.(ref) ?? null),
+        ));
         for (const [index, read] of reads.entries()) {
           const side = refs[index]!.side;
-          const pkg = read.status === "fulfilled" ? read.value : null;
+          const pkg = read.status === "fulfilled" ? read.value.value : null;
           const scripts = packageScripts(pkg);
-          if (needsDirectScripts && scripts === undefined) {
-            const reason = read.status === "rejected" && read.reason instanceof Error
-              ? read.reason.message
-              : "missing or invalid scripts map";
-            refused.push(`cannot read ${side} package.json scripts: ${reason}`);
+          const unavailable = read.status === "fulfilled" && read.value.transient;
+          if (unavailable) {
+            missing.push(`${side} package.json could not be read`);
+            coverageUnavailable = true;
+          } else if (read.status === "rejected") {
+            if (!(read.reason instanceof InvalidPackageEvidence)) throw read.reason;
+            refused.push(`${side} package.json is invalid: ${read.reason.message}`);
+            packageEvidenceInvalid = true;
+          } else if (needsDirectScripts && scripts === undefined) {
+            refused.push(`cannot read ${side} package.json scripts: missing or invalid scripts map`);
+            packageEvidenceInvalid = true;
+          } else if (input.readPackageJson && pkg === null) {
+            refused.push(`${side} package.json was not found`);
+            packageEvidenceInvalid = true;
           }
           if (side === "base") {
             basePkg = pkg;
-            effectiveCoverage.baseScripts = scripts;
+            effectiveCoverage.baseScripts = unavailable || read.status === "rejected" ? {} : scripts;
           } else {
             headPkg = pkg;
-            effectiveCoverage.headScripts = scripts;
+            effectiveCoverage.headScripts = unavailable || read.status === "rejected" ? {} : scripts;
           }
         }
       }
@@ -880,12 +943,17 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
         refused.push(`gate log signature lab ${parsed.signatureLab} is not the author's lab (${authors.join(", ") || "unknown"})`);
       }
       if (next) {
-        const headContains = await statusOf(input.compare, next, head);
-        if (!headContains || !["ahead", "identical"].includes(headContains.status)) {
+        const checkedNext = next;
+        const { value: headContains, transient: headContainsDeferred } = await readAvailable(() => input.compare(checkedNext, head));
+        if (!headContains) {
+          (headContainsDeferred ? missing : refused).push(`comparison with gate log Next ${next.slice(0, 12)} could not be read${headContainsDeferred ? "" : " (not found)"}`);
+        } else if (!["ahead", "identical"].includes(headContains.status)) {
           refused.push(`head ${head.slice(0, 12)} does not contain gate log Next ${next.slice(0, 12)}`);
         }
-        const baseContains = await statusOf(input.compare, next, branchTip);
-        if (!baseContains || !["ahead", "identical"].includes(baseContains.status)) {
+        const { value: baseContains, transient: baseContainsDeferred } = await readAvailable(() => input.compare(checkedNext, branchTip));
+        if (!baseContains) {
+          (baseContainsDeferred ? missing : refused).push(`comparison of the live base with gate log Next ${next.slice(0, 12)} could not be read${baseContainsDeferred ? "" : " (not found)"}`);
+        } else if (!["ahead", "identical"].includes(baseContains.status)) {
           refused.push(`gate log Next ${next.slice(0, 12)} is not an ancestor of ${pull.base.ref} tip ${branchTip.slice(0, 12)}`);
         }
       }
@@ -898,30 +966,29 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
         }
       }
       let greenHeaderFullCi = 0;
+      let pendingHeaderFullCi = false;
       for (const id of fullCi) {
-        const run = await input.run(id);
+        const { value: run, transient } = await readAvailable(() => input.run(id));
         if (!run) {
-          refused.push(`named full CI run ${id} could not be read`);
+          (transient ? missing : refused).push(`named full CI run ${id} could not be read${transient ? "" : " (not found)"}`);
+          pendingHeaderFullCi ||= transient && headerFullCiIds.has(id);
         } else if (run.name !== CI_WORKFLOW_NAME || run.path !== CI_WORKFLOW_PATH) {
           refused.push(`named full CI run ${id} is workflow ${JSON.stringify(run.name ?? "unknown")}, not the CI workflow`);
         } else if (run.head_sha !== head) {
           refused.push(`named full CI run ${id} is for ${run.head_sha.slice(0, 12)}, not head ${head.slice(0, 12)}`);
         } else if (run.status !== "completed") {
-          refused.push(`named full CI run ${id} is ${run.status}, not completed`);
+          missing.push(`named full CI run ${id} is ${run.status}; waiting for completion`);
+          pendingHeaderFullCi ||= headerFullCiIds.has(id);
         } else if (run.conclusion !== "success") {
           refused.push(`named full CI run ${id} conclusion is ${run.conclusion ?? "none"}, not success`);
         } else {
-          let jobs: JobSummary[] | null = null;
-          try {
-            jobs = await input.runJobs(id);
-          } catch {
-            jobs = null;
-          }
+          const { value: jobs, transient: jobsDeferred } = await readAvailable(() => input.runJobs(id));
           if (!jobs) {
-            refused.push(`named full CI run ${id} jobs could not be read`);
+            (jobsDeferred ? missing : refused).push(`named full CI run ${id} jobs could not be read${jobsDeferred ? "" : " (not found)"}`);
+            pendingHeaderFullCi ||= jobsDeferred && headerFullCiIds.has(id);
           } else {
             const badFamilies = pull.base.ref === "main"
-              ? checkPublishJobs(jobs, releaseType ?? "minor")
+              ? (coverageUnavailable && !packageEvidenceInvalid ? [] : checkPublishJobs(jobs, releaseType ?? "minor"))
               : checkRequiredJobs(jobs);
             if (badFamilies.length > 0) {
               refused.push(`named full CI run ${id} full job families: ${badFamilies.join("; ")}`);
@@ -931,7 +998,7 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
           }
         }
       }
-      if (pull.base.ref === "main" && releaseType !== "docs" && greenHeaderFullCi === 0) {
+      if (pull.base.ref === "main" && releaseType !== "docs" && greenHeaderFullCi === 0 && !pendingHeaderFullCi) {
         if (fullCi.length === 0) {
           missing.push("release PR into main names no green Full CI run at this head");
         } else {
@@ -968,7 +1035,7 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
       .map(event => event.lab)
       .sort();
     for (const lab of wrongHeadSigners) {
-      refused.push(`signature at wrong head from ${lab}`);
+      missing.push(`signature at an older head from ${lab}; needs a sign at this head`);
     }
     for (const signer of unknownLabSigners) {
       refused.push(`signature from unrecognized Agent lab ${JSON.stringify(signer)}`);
@@ -1013,10 +1080,10 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
     }
   }
 
-  const behindCompare = await statusOf(input.compare, branchTip, head);
+  const { value: behindCompare, transient: behindDeferred } = await readAvailable(() => input.compare(branchTip, head));
   let behindBy: number | null = null;
   if (!behindCompare) {
-    refused.push(`base comparison ${branchTip.slice(0, 12)}...${head.slice(0, 12)} unavailable: behind count unknown`);
+    (behindDeferred ? missing : refused).push(`base comparison ${branchTip.slice(0, 12)}...${head.slice(0, 12)} could not be read; behind count unknown`);
   } else if (typeof behindCompare.behind_by !== "number") {
     refused.push(`base comparison ${branchTip.slice(0, 12)}...${head.slice(0, 12)} returned no behind count`);
   } else {
@@ -1030,7 +1097,8 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
 };
 
 const pendingLabel = (gap: string): string => {
-  if (gap === "no gate log v1 comment on the PR") return "gate log v1";
+  if (gap === "no gate log v1 comment on the PR at this head") return "gate log v1 at this head";
+  if (gap === "PR is a draft") return "draft PR to be marked ready";
   const signMatch = /^cross-lab signatures at head \((fast|core) lane\): need (\d+) distinct lab\(s\), have (\d+)/.exec(gap);
   if (signMatch) {
     const lane = signMatch[1]!;
@@ -1047,6 +1115,24 @@ const pendingLabel = (gap: string): string => {
   if (gap.startsWith("outside PR requires a green pull_request CI run")) return "pull_request CI run";
   return gap;
 };
+
+function withUnavailableEvidence(result: EvidenceResult | undefined, reason: string): EvidenceResult {
+  return {
+    lane: undefined, reviewerLabs: [], authorLabs: [], fullCi: [], behindBy: null, refused: [],
+    ...result,
+    ok: false,
+    pending: !result?.refused.length,
+    missing: [...(result?.missing ?? []), reason],
+    gaps: [...(result?.gaps ?? []), reason],
+  };
+}
+
+export const mergeEvidenceStatus = (
+  result: Pick<EvidenceResult, "ok" | "pending" | "missing" | "refused">,
+): { state: "success" | "pending" | "failure"; description: string } => ({
+  state: result.pending ? "pending" : (result.ok ? "success" : "failure"),
+  description: statusDescription(result.ok, result.pending ? result.missing : result.refused, result.pending),
+});
 
 export const statusDescription = (ok: boolean, gaps: string[], pending = false): string => {
   let text: string;
@@ -1150,7 +1236,7 @@ const listCommentsGraphQL = async (
   const comments: Comment[] = [];
   let after: string | null = null;
   for (let page = 1; ; page++) {
-    const response = await fetch(`${base}/graphql`, {
+    const response = await readGitHubResponse(`graphql comments page ${page}`, () => fetch(`${base}/graphql`, {
       method: "POST",
       redirect: "error",
       signal: AbortSignal.timeout(20_000),
@@ -1160,7 +1246,7 @@ const listCommentsGraphQL = async (
         "Content-Type": "application/json",
       },
       body: JSON.stringify({ query: COMMENTS_QUERY, variables: { owner, name, number: pr, after } }),
-    });
+    }));
     if (!response.ok) throw new Error(`graphql comments page ${page} returned ${response.status}`);
     const payload = await response.json() as {
       errors?: { message?: string }[];
@@ -1223,7 +1309,11 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
   if (repository !== rules.repository) throw new Error(`repository ${repository} does not match vendored rules ${rules.repository}`);
 
   const apiBase = env.GITHUB_API_URL ?? "https://api.github.com";
-  const request = prPolicyRequest(repository, token, apiBase);
+  const rawRequest = prPolicyRequest(repository, token, apiBase);
+  const readRequest: Request = path => readGitHubResponse(path.split("?")[0]!, () => rawRequest(path));
+  const request: Request = (path, method, body) => method && method !== "GET"
+    ? rawRequest(path, method, body)
+    : retryEvidenceRead(() => readRequest(path));
   const prArg = Number(argValue("--pr"));
   const targets: { pr: number; pull?: Pull }[] = [];
   if (Number.isSafeInteger(prArg) && prArg >= 1) {
@@ -1271,12 +1361,24 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
       return Buffer.from(data.content, data.encoding === "base64" ? "base64" : "utf8").toString("utf8");
     };
 
+    const refuseReadError = async (error: unknown): Promise<never> => {
+      const reason = error instanceof Error ? error.message : String(error);
+      const response = await request(`statuses/${head}`, "POST", {
+        state: "error",
+        context: "merge-evidence",
+        description: statusDescription(false, [`evidence read failed: ${reason}`]),
+        ...(runUrl ? { target_url: runUrl } : {}),
+      });
+      if (!response.ok) throw new Error(`${reason}; POST statuses/${head} returned ${response.status}`);
+      throw error;
+    };
+
     let result: EvidenceResult;
     try {
       const outsidePr = isOutsideContributor(pull);
       const settled = await Promise.allSettled([
         list<Commit>(request, `pulls/${pr}/commits`),
-        listCommentsGraphQL(repository, token, pr, apiBase),
+        retryEvidenceRead(() => listCommentsGraphQL(repository, token, pr, apiBase)),
         list<Review>(request, `pulls/${pr}/reviews`),
         list<{ filename: string; previous_filename?: string }>(request, `pulls/${pr}/files`),
         request(`branches/${branchPath(pull.base.ref)}`).then(res => readJson<{ commit: { sha: string } }>(res, `branch ${pull.base.ref}`)),
@@ -1323,53 +1425,65 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
         comments,
         reviews,
         compare: async (base, h) => {
-          const response = await request(`compare/${base}...${h}`);
+          const response = await readRequest(`compare/${base}...${h}`);
           if (response.status === 404) return null;
           return await readJson<CompareInfo>(response, `compare ${base.slice(0, 8)}...${h.slice(0, 8)}`);
         },
         run: async id => {
-          const response = await request(`actions/runs/${id}`);
+          const response = await readRequest(`actions/runs/${id}`);
           if (response.status === 404) return null;
           return await readJson<RunInfo>(response, `run ${id}`);
         },
-        runJobs: id => listRunJobs(request, id),
+        runJobs: id => listRunJobs(readRequest, id),
         commitPulls: sha => listCommitPulls(request, sha),
         readPackageJson: async ref => {
           const label = `package.json at ${ref.slice(0, 12)}`;
-          const response = await request(`contents/package.json?ref=${encodeURIComponent(ref)}`);
-          const payload = await readJson<{ content?: string; encoding?: string }>(response, label);
-          if (payload?.encoding !== "base64" || typeof payload.content !== "string") {
-            throw new Error(`${label} is missing base64 file contents`);
+          const response = await readRequest(`contents/package.json?ref=${encodeURIComponent(ref)}`);
+          if (response.status === 404) return null;
+          if (!response.ok) throw new Error(`${label} returned ${response.status}`);
+          let parsed: unknown;
+          try {
+            const payload = await response.json() as { content?: string; encoding?: string } | null;
+            if (payload?.encoding !== "base64" || typeof payload.content !== "string") {
+              throw new InvalidPackageEvidence(`${label} is missing base64 file contents`);
+            }
+            const encoded = payload.content.replace(/\s+/g, "");
+            const decoded = Buffer.from(encoded, "base64");
+            if (decoded.toString("base64") !== encoded) throw new InvalidPackageEvidence(`${label} has invalid base64`);
+            parsed = JSON.parse(decoded.toString("utf8")) as unknown;
+          } catch (error) {
+            if (error instanceof SyntaxError) throw new InvalidPackageEvidence(`${label} has invalid JSON`);
+            throw error;
           }
-          const decoded = Buffer.from(payload.content.replace(/\s+/g, ""), "base64").toString("utf8");
-          const parsed = JSON.parse(decoded) as unknown;
           if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-            throw new Error(`${label} is not a JSON object`);
+            throw new InvalidPackageEvidence(`${label} is not a JSON object`);
           }
           return parsed as Record<string, unknown>;
         },
       });
     } catch (error) {
       const reason = error instanceof Error ? error.message : String(error);
-      let statusWriteError: string | null = null;
-      try {
-        const statusResponse = await request(`statuses/${head}`, "POST", {
-          state: "error",
-          context: "merge-evidence",
-          description: statusDescription(false, [`evidence read failed: ${reason}`]),
-          ...(runUrl ? { target_url: runUrl } : {}),
-        });
-        if (!statusResponse.ok) {
-          const body = await statusResponse.text();
-          statusWriteError = `POST statuses/${head} returned ${statusResponse.status}: ${body.slice(0, 200)}`;
-        }
-      } catch (writeError) {
-        statusWriteError = `POST statuses/${head} failed: ${writeError instanceof Error ? writeError.message : String(writeError)}`;
-      }
-      if (statusWriteError) {
-        throw new Error(`${reason}; ${statusWriteError}`);
-      }
-      throw error;
+      if (!(error instanceof TransientEvidenceReadError)) return await refuseReadError(error);
+      result = withUnavailableEvidence(undefined, `GitHub evidence could not be read: ${reason}`);
+    }
+
+    let latestPull: Pull | undefined;
+    try {
+      latestPull = await readJson<Pull>(await request(`pulls/${pr}`), `pull #${pr} (pre-publish)`);
+      if (!/^[0-9a-f]{40}$/.test(latestPull?.head?.sha ?? "")) throw new Error("live pull request head is invalid");
+    } catch (error) {
+      latestPull = undefined;
+      const reason = error instanceof Error ? error.message : String(error);
+      if (!(error instanceof TransientEvidenceReadError)) return await refuseReadError(error);
+      result = withUnavailableEvidence(result, `GitHub pull request could not be read before publishing: ${reason}`);
+    }
+    if (latestPull && latestPull.head.sha !== head) {
+      console.log(`merge-evidence: PR #${pr} head moved from ${head} to ${latestPull.head.sha}; skipping status publish`);
+      continue;
+    }
+    if (pull.updated_at && latestPull?.updated_at && latestPull.updated_at !== pull.updated_at) {
+      console.log(`merge-evidence: PR #${pr} updated_at advanced from ${pull.updated_at} to ${latestPull.updated_at}; skipping stale status publish`);
+      continue;
     }
 
     const behindText = result.behindBy === null ? "unavailable" : `${result.behindBy} commit(s)`;
@@ -1408,26 +1522,16 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
       await Bun.write(env.GITHUB_STEP_SUMMARY, lines.join("\n"));
     }
 
-    const latestPullResponse = await request(`pulls/${pr}`);
-    const latestPull = await readJson<Pull>(latestPullResponse, `pull #${pr} (pre-publish)`);
-    if (latestPull.head.sha !== head) {
-      console.log(`merge-evidence: PR #${pr} head moved from ${head} to ${latestPull.head.sha}; skipping status publish`);
-      continue;
-    }
-    if (pull.updated_at && latestPull.updated_at && latestPull.updated_at !== pull.updated_at) {
-      console.log(`merge-evidence: PR #${pr} updated_at advanced from ${pull.updated_at} to ${latestPull.updated_at}; skipping stale status publish`);
-      continue;
-    }
-
+    const status = mergeEvidenceStatus(result);
     const statusResponse = await request(`statuses/${head}`, "POST", {
-      state: result.pending ? "pending" : (result.ok ? "success" : "failure"),
+      state: status.state,
       context: "merge-evidence",
-      description: statusDescription(result.ok, result.pending ? result.missing : result.refused, result.pending),
+      description: status.description,
       ...(runUrl ? { target_url: runUrl } : {}),
     });
     if (!statusResponse.ok) {
       const body = await statusResponse.text();
-      throw new Error(`POST statuses/${head} returned ${statusResponse.status}: ${body.slice(0, 200)}`);
+      throw new Error(`POST statuses/${head} returned ${statusResponse.status}: ${body.slice(0, 200)}${result.pending ? `; ${result.missing.join("; ")}` : ""}`);
     }
   }
   return 0;
