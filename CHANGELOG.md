@@ -31,6 +31,14 @@ Older releases:
 
 ## [Unreleased]
 
+## [3.23.6] - 2026-12-25
+
+### Fixed
+
+- **Search**: Updated suggestion match highlighting in place as the query changes without resetting the highlighted row. (#2250)
+- **Components**: Closed docked-edge overshoot seams on modal bottom sheets and Chromium/Firefox modal drawers; a faint trace stays on WebKit drawers. (#2251)
+- **Scaffold**: Kept factory top and bottom app bars in flow when using `dist/styles.css` with `dist/styles/scaffold.css`. (#2254)
+
 ## [3.23.5] - 2026-12-25
 
 ### Fixed
@@ -723,7 +731,8 @@ Elements batch stylesheet direction reads, and a failed listener leaves other li
 - **Tooltip**: Absent caret uses its built-in default. Clearing the Vue prop restores it. (#849)
 - **Tabs**: Absent scrollable uses its built-in default. Clearing the Vue prop restores it. (#849)
 
-[Unreleased]: https://github.com/floor/material/compare/v3.23.5...HEAD
+[Unreleased]: https://github.com/floor/material/compare/v3.23.6...HEAD
+[3.23.6]: https://github.com/floor/material/compare/v3.23.5...v3.23.6
 [3.23.5]: https://github.com/floor/material/compare/v3.23.4...v3.23.5
 [3.23.4]: https://github.com/floor/material/compare/v3.23.3...v3.23.4
 [3.23.3]: https://github.com/floor/material/compare/v3.23.2...v3.23.3

@@ -16,12 +16,15 @@ $bare-button: 'button:not([class*="#{base.$prefix}-"])';
 
 
 .#{$component} {
-  // Core Properties
-  position: absolute;
+  // Core Properties (custom properties allow an outer layout container such as
+  // a scaffold region to place the bar in flow across cascade layers without
+  // changing selector specificity; a later position modifier on the bar must
+  // come after this rule).
+  position: var(--#{base.$prefix}-top-app-bar-position, absolute);
   top: 0;
   left: 0;
   right: 0;
-  z-index: f.get-z-index('fixed');
+  z-index: var(--#{base.$prefix}-top-app-bar-z-index, #{f.get-z-index('fixed')});
   display: flex;
   align-items: center;
   width: 100%;
