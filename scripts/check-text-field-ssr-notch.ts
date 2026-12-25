@@ -1,7 +1,7 @@
-// Server-rendered outlined <m-text-field> and <m-select> notch width and painted
-// gap before define, on the first frame after define, and once settled in
-// Chromium and WebKit across resting/floated labels and LTR, dir="rtl", and
-// CSS-inherited direction: rtl.
+// Server-rendered outlined <m-text-field> and <m-select> continuous ring width
+// and painted edge before define, on the first frame after define, and once
+// settled in Chromium and WebKit across resting/floated labels and LTR,
+// dir="rtl", and CSS-inherited direction: rtl.
 //
 //   bun run scripts/check-text-field-ssr-notch.ts
 import assert from "node:assert/strict";
@@ -173,34 +173,16 @@ const runEngine = async (engine: "chromium" | "webkit"): Promise<string[]> => {
         const d1 = Math.abs(before.notchWidth - first.notchWidth);
         const d2 = Math.abs(before.notchWidth - settled.notchWidth);
         const phases = [before, first, settled];
-        const expressive = item.kind === "field";
-        let ok: boolean;
-        let detail: string;
-        if (expressive) {
-          // Expressive outlined: one continuous rounded outline with no notch
-          // gap; the ring fills the field, stays painted when a label floats,
-          // and the floated label sits inside at the top (8px, centre 16px).
-          const widthOk = phases.every(s => Math.abs(s.notchWidth - s.fieldWidth) <= LIMIT);
-          const painted = phases.every(s => !isTransparent(s.borderTopColor));
-          const labelOk = !item.floated || phases.every(s => Math.abs(s.labelTop - 8) <= 1 && Math.abs(s.labelCentre - 16) <= 1);
-          const insideOk = phases.every(s => s.labelLeft >= s.notchLeft - 0.5 && s.labelRight <= s.notchRight + 0.5);
-          ok = before.notchWidth > 0 && d1 <= LIMIT && d2 <= LIMIT && widthOk && painted && labelOk && insideOk;
-          detail = `ring=${before.notchWidth.toFixed(2)}->${first.notchWidth.toFixed(2)}->${settled.notchWidth.toFixed(2)} field=${settled.fieldWidth.toFixed(2)} painted=${painted} inside=${insideOk} label=${settled.labelTop.toFixed(2)}@${settled.labelCentre.toFixed(2)}`;
-        } else {
-          // Baseline outlined select keeps the notched outline and its gap.
-          const gapOk = item.floated
-            ? isTransparent(before.borderTopColor) && isTransparent(first.borderTopColor) && isTransparent(settled.borderTopColor)
-            : !isTransparent(before.borderTopColor) && !isTransparent(first.borderTopColor) && !isTransparent(settled.borderTopColor);
-          const parity = Math.abs(settled.notchWidth - settled.expectedWidth);
-          // Floated label fits inside the notch with >= 3px clearance on both sides
-          // (CSS-inherited RTL floated label pivot is tracked separately in #980).
-          const fitOk = !item.floated || item.dirMode === "css-rtl"
-            ? true
-            : (before.labelLeft >= before.notchLeft + 3 && before.labelRight <= before.notchRight - 3 &&
-               settled.labelLeft >= settled.notchLeft + 3 && settled.labelRight <= settled.notchRight - 3);
-          ok = before.notchWidth > 0 && d1 <= LIMIT && d2 <= LIMIT && parity <= LIMIT && gapOk && fitOk;
-          detail = `notch=${before.notchWidth.toFixed(2)}->${first.notchWidth.toFixed(2)}->${settled.notchWidth.toFixed(2)} (exp ${settled.expectedWidth.toFixed(2)}) gap=${gapOk} fit=${fitOk}`;
-        }
+        // Both text field and select outline Expressive: one continuous
+        // rounded outline with no notch gap; the ring fills the field, stays
+        // painted when a label floats, and the floated label sits inside at
+        // the top (8px, centre 16px).
+        const widthOk = phases.every(s => Math.abs(s.notchWidth - s.fieldWidth) <= LIMIT);
+        const painted = phases.every(s => !isTransparent(s.borderTopColor));
+        const labelOk = !item.floated || phases.every(s => Math.abs(s.labelTop - 8) <= 1 && Math.abs(s.labelCentre - 16) <= 1);
+        const insideOk = phases.every(s => s.labelLeft >= s.notchLeft - 0.5 && s.labelRight <= s.notchRight + 0.5);
+        const ok = before.notchWidth > 0 && d1 <= LIMIT && d2 <= LIMIT && widthOk && painted && labelOk && insideOk;
+        const detail = `ring=${before.notchWidth.toFixed(2)}->${first.notchWidth.toFixed(2)}->${settled.notchWidth.toFixed(2)} field=${settled.fieldWidth.toFixed(2)} painted=${painted} inside=${insideOk} label=${settled.labelTop.toFixed(2)}@${settled.labelCentre.toFixed(2)}`;
         console.log(`${ok ? "ok  " : "FAIL"}  ${engine.padEnd(8)}  ${item.name.padEnd(28)}  ${detail}`);
         if (!ok) {
           failures.push(`${engine} ${item.name}: ${detail}`);
@@ -221,4 +203,4 @@ const failures = [
   ...await runEngine("webkit"),
 ];
 assert.equal(failures.length, 0, failures.join("\n"));
-console.log("Outlined text-field (continuous Expressive ring) and select (baseline notch) SSR check passed in Chromium and WebKit.");
+console.log("Outlined text-field and select (continuous Expressive ring) SSR check passed in Chromium and WebKit.");

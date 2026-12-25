@@ -37,7 +37,8 @@ modules.
 - `components/switch/` — disabled track fill, outline and handle in light and dark.
 - `components/solid-forms/` — live FormData for named Solid controls. The test server bundles this example from the local Solid peer and the built adapter.
 - `components/scaffold/` — `<m-scaffold>` in a dashed frame that stands for the window, with width buttons: one or two panes with live size, panes and widths; the supporting pane and its side; opening a message and coming back with the request refused or not; a scaffold in a pane of another; feed.
-- `components/select/` — the trailing arrow takes its colour with the field, and rotates 180° while the menu is open.
+- `components/select/` — the trailing arrow takes its colour with the field, and rotates 180° while the menu is open; a pressed option shows the ripple.
+- `components/text-field-group/` — connected fields in a stack and a row, filled, outlined and dense, with an error and a select; the corners and gaps readout.
 - `components/extended-fab/` — undefined variant and width match omitted ones; a defined global variant wins.
 - `components/navigation-bar/` — the selected horizontal destination's colours; focus kept on a destination when the element is defined after the page was used (a countdown defines it); an icon-less destination declaration omitted with one development warning per host.
 - `components/navigation-rail/` — expanded modal destinations, with live target and indicator widths; focus and scroll kept when the element is defined late; an icon-less destination declaration omitted with one development warning per host.

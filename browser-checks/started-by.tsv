@@ -1,0 +1,5 @@
+# name	arguments	started by: one line for each way another script starts a check
+# that no package.json line runs. compare.ts runs the script in each of them.
+scaffold-element	--engine=chromium	scripts/check-scaffold.ts
+scaffold-element	--engine=firefox	scripts/check-scaffold.ts
+scaffold-element	--engine=webkit	scripts/check-scaffold.ts

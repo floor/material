@@ -1,4 +1,6 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, setDefaultTimeout, test } from "bun:test";
+
+setDefaultTimeout(30_000);
 import { createHash } from "node:crypto";
 import { mkdtemp, mkdir, readdir, rm, writeFile, readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -7,28 +9,32 @@ import * as sass from "sass";
 import { assemble, parseFragment } from "../../scripts/changelog-fragments";
 import { evaluateBackportLabel, isFixTitle } from "../../scripts/release/backport-label";
 import {
+  evaluateLocalBackportPrecheck,
+  formatBackportCheckFailureComment,
   formatConflictComment,
   formatConflictIssue,
+  formatOneLineFailure,
   formatPrepareFailureIssue,
   formatReleasePrBody,
   isRegenerableGeneratedFile,
   nextPatchVersion,
+  parseBackportCliArgs,
   parseStaleMatrixComponents,
   regenerateSassSourceDigests,
   regenerateStylesheetSnapshot,
   runBackportInRepo,
+  verifyBackportInReleaseBranch,
+  waitForBackportInReleaseBranch,
 } from "../../scripts/release/backport";
 import {
   checkForwardMergeVersionFloor,
   compareSemver,
+  formatVersionRegressionIssue,
+  nextVersionAfterForwardMerge,
   runForwardMergeInRepo,
 } from "../../scripts/release/forward-merge";
-import {
-  formatDeclareNextMinorPrBody,
-  isMinorReleaseVersion,
-  runDeclareNextMinorInRepo,
-} from "../../scripts/release/declare-next-minor";
-import { deriveMinorVersion, runWeeklyMinorInRepo } from "../../scripts/release/weekly-minor";
+import { deriveMinorVersion, formatWeeklyMinorPrBody, runWeeklyMinorInRepo } from "../../scripts/release/weekly-minor";
+import { formatReleaseSizeLine } from "../../scripts/release/release-size";
 import { commitPreparedRelease, releaseCommitSubject } from "../../scripts/release-prepare";
 import { dispatchCiForReleaseBranch, hasWorkflowDispatchTrigger, prNumberFromUrl } from "../../scripts/release/dispatch-ci";
 
@@ -114,9 +120,13 @@ describe("backport version and body helpers", () => {
     });
   });
 
-  test("formats release PR body idempotently and conflict payloads clearly", () => {
-    const first = formatReleasePrBody("3.20.1", [{ prNumber: 1908, title: "fix(scroll-field): border", sha: "abc1234" }]);
+  test("formats release PR body idempotently and includes the measured Size line", () => {
+    const first = formatReleasePrBody("3.20.1", [{ prNumber: 1908, title: "fix(scroll-field): border", sha: "abc1234" }], undefined, "Size: 1,234 B packed (+100 B since v3.20.0).");
     expect(first).toContain("#1908");
+    expect(first).toContain("Size: 1,234 B packed (+100 B since v3.20.0).");
+    const updatedSize = formatReleasePrBody("3.20.1", [{ prNumber: 1912, title: "fix(menu): gap", sha: "def5678" }], first, "Size: 1,300 B packed (+166 B since v3.20.0).");
+    expect(updatedSize).toContain("Size: 1,300 B packed (+166 B since v3.20.0).");
+    expect(updatedSize).not.toContain("1,234 B");
     const second = formatReleasePrBody(
       "3.20.1",
       [{ prNumber: 1912, title: "fix(menu): gap", sha: "def5678" }],
@@ -255,6 +265,7 @@ describe("backport and forward-merge on a fixture git repository", () => {
         await writeFile(join(cwd, "CHANGELOG.md"), assembled.changelog);
         for (const n of names) await rm(join(changeDir, n));
         await commitPreparedRelease(cwd, ["package.json", "CHANGELOG.md", ...names.map((n) => join(".changes", n))], version, "Agent: GitHub Actions · backport");
+        return { sizeLine: "Size: 1,234 B packed (+100 B since v3.20.0)." };
       };
 
       const res1 = await runBackportInRepo({
@@ -275,6 +286,7 @@ describe("backport and forward-merge on a fixture git repository", () => {
       expect(res1.reused).toBe(false);
       expect(res1.pushed).toBe(true);
       expect(res1.prLabels).toEqual(["release", "full-ci"]);
+      expect(res1.prBody).toContain("Size: 1,234 B packed (+100 B since v3.20.0).");
       // Verify cherry-pick recorded `-x` provenance line.
       const log1 = await git(work, "log", "-n", "2", "--format=%B", "release/3.20.1");
       expect(log1).toContain(`(cherry picked from commit ${merge1})`);
@@ -480,6 +492,7 @@ describe("backport and forward-merge on a fixture git repository", () => {
         await writeFile(join(cwd, "CHANGELOG.md"), assembled.changelog);
         for (const n of names) await rm(join(changeDir, n));
         await commitPreparedRelease(cwd, ["package.json", "CHANGELOG.md", ...names.map((n) => join(".changes", n))], version, "Agent: GitHub Actions · backport");
+        return { sizeLine: "Size: 1,234 B packed (+100 B since v3.20.0)." };
       };
 
       const res1 = await runBackportInRepo({
@@ -592,6 +605,192 @@ describe("backport and forward-merge on a fixture git repository", () => {
       await rm(fixture.root, { recursive: true, force: true });
     }
   });
+
+  test("reverts a prior release:prepare commit buried under a hand-applied merge before re-preparing (#2131)", async () => {
+    const fixture = await createFixtureRepo();
+    try {
+      const { work } = fixture;
+
+      const realChangelogPrepare = async (cwd: string, version: string) => {
+        const pkg = JSON.parse(await readFile(join(cwd, "package.json"), "utf8"));
+        pkg.version = version;
+        await writeFile(join(cwd, "package.json"), JSON.stringify(pkg, null, 2) + "\n");
+        const changeDir = join(cwd, ".changes");
+        const names = (await readdir(changeDir).catch(() => [] as string[])).filter((n) => n.endsWith(".md")).sort();
+        const fragments = await Promise.all(
+          names.map(async (n) => parseFragment(`.changes/${n}`, await readFile(join(changeDir, n), "utf8"))),
+        );
+        const existing = await readFile(join(cwd, "CHANGELOG.md"), "utf8");
+        const assembled = assemble(existing, fragments, version, "2026-12-23");
+        await writeFile(join(cwd, "CHANGELOG.md"), assembled.changelog);
+        for (const n of names) await rm(join(changeDir, n));
+        await commitPreparedRelease(
+          cwd,
+          ["package.json", "CHANGELOG.md", ...names.map((n) => join(".changes", n))],
+          version,
+          "Agent: Test · backport",
+        );
+      };
+
+      // 1. Backport fix #101 onto release/3.20.1 (leaves prepare commit at HEAD).
+      await git(work, "checkout", "next");
+      await writeFile(join(work, "app.ts"), "export const value = 2;\n");
+      await mkdir(join(work, ".changes"), { recursive: true });
+      await writeFile(join(work, ".changes/fix-first.md"), "Section: Fixed\n\n**Button**: fix value (#101)\n");
+      await git(work, "add", ".");
+      await git(work, "commit", "-m", "fix(app): bump value to 2");
+      const fix1 = await git(work, "rev-parse", "HEAD");
+      await git(work, "push", "origin", "next");
+
+      const res1 = await runBackportInRepo({
+        cwd: work,
+        remote: "origin",
+        mainRef: "origin/main",
+        commitSha: fix1,
+        prNumber: 101,
+        prTitle: "fix(app): bump value to 2",
+        openReleaseBranches: [],
+        push: true,
+        prepare: realChangelogPrepare,
+      });
+      expect(res1.status).toBe("ok");
+
+      // 2. Simulate a hand-applied PR merged onto release/3.20.1 on top of the prepare commit.
+      await git(work, "checkout", "-b", "fix/manual-on-release", "release/3.20.1");
+      await writeFile(join(work, "manual.ts"), "export const manual = true;\n");
+      await mkdir(join(work, ".changes"), { recursive: true });
+      await writeFile(join(work, ".changes/fix-manual.md"), "Section: Fixed\n\n**Dialog**: manual fix (#102)\n");
+      await git(work, "add", ".");
+      await git(work, "commit", "-m", "fix(dialog): manual release fix");
+      await git(work, "checkout", "release/3.20.1");
+      await git(work, "merge", "--no-ff", "fix/manual-on-release", "-m", "Merge pull request #102 from fix/manual-on-release");
+      const manualMergeHead = await git(work, "rev-parse", "HEAD");
+      await git(work, "push", "origin", "release/3.20.1");
+
+      // 3. Backport fix #103 from next: prior prepare commit is buried under manualMergeHead,
+      //    so backport must revert it before re-running release:prepare.
+      await git(work, "checkout", "next");
+      await writeFile(join(work, "other.ts"), "export const other = true;\n");
+      await mkdir(join(work, ".changes"), { recursive: true });
+      await writeFile(join(work, ".changes/fix-second.md"), "Section: Fixed\n\n**Menu**: add other (#103)\n");
+      await git(work, "add", "other.ts", ".changes/fix-second.md");
+      await git(work, "commit", "-m", "fix(other): add other");
+      const fix3 = await git(work, "rev-parse", "HEAD");
+      await git(work, "push", "origin", "next");
+
+      const res2 = await runBackportInRepo({
+        cwd: work,
+        remote: "origin",
+        mainRef: "origin/main",
+        commitSha: fix3,
+        prNumber: 103,
+        prTitle: "fix(other): add other",
+        openReleaseBranches: ["release/3.20.1"],
+        push: true,
+        prepare: realChangelogPrepare,
+      });
+      expect(res2.status).toBe("ok");
+      if (res2.status !== "ok") throw new Error(res2.detail);
+      expect(res2.pushed).toBe(true);
+
+      // Remote release/3.20.1 fast-forwarded on top of the hand-applied merge (no history rewrite).
+      const newHead = await git(work, "rev-parse", "origin/release/3.20.1");
+      await git(work, "merge-base", "--is-ancestor", manualMergeHead, newHead);
+      const subjects = (await git(work, "log", "--format=%s", `${manualMergeHead}..${newHead}`)).split("\n");
+      expect(subjects[0]).toBe(releaseCommitSubject("3.20.1"));
+      expect(subjects.some((s) => s === `Revert "${releaseCommitSubject("3.20.1")}"`)).toBe(true);
+
+      const changelog = await readFile(join(work, "CHANGELOG.md"), "utf8");
+      expect(changelog.match(/## \[3\.20\.1\]/g)?.length).toBe(1);
+      expect(changelog).toContain("fix value (#101)");
+      expect(changelog).toContain("manual fix (#102)");
+      expect(changelog).toContain("add other (#103)");
+
+      // 4. A second hand-applied merge on top of the new prepare commit reverts only the
+      //    latest prepare commit (not the already-reverted first one).
+      await git(work, "checkout", "-b", "fix/manual-2", "release/3.20.1");
+      await writeFile(join(work, "manual2.ts"), "export const manual2 = true;\n");
+      await mkdir(join(work, ".changes"), { recursive: true });
+      await writeFile(join(work, ".changes/fix-manual-2.md"), "Section: Fixed\n\n**Tabs**: second manual fix (#104)\n");
+      await git(work, "add", ".");
+      await git(work, "commit", "-m", "fix(tabs): second manual fix");
+      await git(work, "checkout", "release/3.20.1");
+      await git(work, "merge", "--no-ff", "fix/manual-2", "-m", "Merge pull request #104 from fix/manual-2");
+      const manualMerge2Head = await git(work, "rev-parse", "HEAD");
+      await git(work, "push", "origin", "release/3.20.1");
+
+      await git(work, "checkout", "next");
+      await writeFile(join(work, "third.ts"), "export const third = true;\n");
+      await mkdir(join(work, ".changes"), { recursive: true });
+      await writeFile(join(work, ".changes/fix-third.md"), "Section: Fixed\n\n**Card**: third fix (#105)\n");
+      await git(work, "add", "third.ts", ".changes/fix-third.md");
+      await git(work, "commit", "-m", "fix(card): third fix");
+      const fix5 = await git(work, "rev-parse", "HEAD");
+      await git(work, "push", "origin", "next");
+
+      const res3 = await runBackportInRepo({
+        cwd: work,
+        remote: "origin",
+        mainRef: "origin/main",
+        commitSha: fix5,
+        prNumber: 105,
+        prTitle: "fix(card): third fix",
+        openReleaseBranches: ["release/3.20.1"],
+        push: true,
+        prepare: realChangelogPrepare,
+      });
+      expect(res3.status).toBe("ok");
+      if (res3.status !== "ok") throw new Error(res3.detail);
+      const changelog3 = await readFile(join(work, "CHANGELOG.md"), "utf8");
+      expect(changelog3.match(/## \[3\.20\.1\]/g)?.length).toBe(1);
+      expect(changelog3).toContain("fix value (#101)");
+      expect(changelog3).toContain("manual fix (#102)");
+      expect(changelog3).toContain("add other (#103)");
+      expect(changelog3).toContain("second manual fix (#104)");
+      expect(changelog3).toContain("third fix (#105)");
+      const head3 = await git(work, "rev-parse", "origin/release/3.20.1");
+      await git(work, "merge-base", "--is-ancestor", manualMerge2Head, head3);
+
+      // 5. If reverting the buried prepare commit conflicts (e.g. a manual commit edited
+      //    the same CHANGELOG section), backport aborts cleanly without pushing.
+      await git(work, "checkout", "release/3.20.1");
+      const editedChangelog = (await readFile(join(work, "CHANGELOG.md"), "utf8")).replace(
+        "third fix (#105)",
+        "third fix edited by hand (#105)",
+      );
+      await writeFile(join(work, "CHANGELOG.md"), editedChangelog);
+      await git(work, "add", "CHANGELOG.md");
+      await git(work, "commit", "-m", "docs: edit changelog on release branch");
+      const conflictBaseHead = await git(work, "rev-parse", "HEAD");
+      await git(work, "push", "origin", "release/3.20.1");
+
+      await git(work, "checkout", "next");
+      await writeFile(join(work, "fourth.ts"), "export const fourth = true;\n");
+      await git(work, "add", "fourth.ts");
+      await git(work, "commit", "-m", "fix(app): fourth fix");
+      const fix6 = await git(work, "rev-parse", "HEAD");
+      await git(work, "push", "origin", "next");
+
+      const resRevertConflict = await runBackportInRepo({
+        cwd: work,
+        remote: "origin",
+        mainRef: "origin/main",
+        commitSha: fix6,
+        prNumber: 106,
+        prTitle: "fix(app): fourth fix",
+        openReleaseBranches: ["release/3.20.1"],
+        push: true,
+        prepare: realChangelogPrepare,
+      });
+      expect(resRevertConflict.status).toBe("conflict");
+      if (resRevertConflict.status === "ok") throw new Error("expected revert conflict");
+      expect(resRevertConflict.pushed).toBe(false);
+      expect(await git(work, "rev-parse", "origin/release/3.20.1")).toBe(conflictBaseHead);
+      expect(await git(work, "status", "--porcelain")).toBe("");
+    } finally {
+      await rm(fixture.root, { recursive: true, force: true });
+    }
+  });
 });
 
 describe("weekly minor release on a fixture git repository", () => {
@@ -610,6 +809,7 @@ describe("weekly minor release on a fixture git repository", () => {
         pkg.version = version;
         await writeFile(join(cwd, "package.json"), JSON.stringify(pkg, null, 2) + "\n");
         await commitPreparedRelease(cwd, ["package.json"], version, "Agent: GitHub Actions · weekly-minor");
+        return { sizeLine: "Size: 1,234 B packed (+100 B since v3.20.0)." };
       };
 
       // 1. Empty week (no .changes/*.md fragments): skipped, no branch pushed.
@@ -648,8 +848,10 @@ describe("weekly minor release on a fixture git repository", () => {
       expect(cut.pushed).toBe(true);
       expect(cut.prLabels).toEqual(["release", "full-ci"]);
       expect(cut.prBody).toContain("Full CI green");
-      expect(cut.prBody).toContain("cross-lab");
+      expect(cut.prBody).toContain("Two cross-lab review approvals from distinct labs");
       expect(cut.prBody).toContain(".changes/feature-a.md");
+      expect(cut.prBody).toContain("Size: 1,234 B packed (+100 B since v3.20.0).");
+      expect(formatWeeklyMinorPrBody("3.21.0", ["feature-a.md"], "Size: 1,234 B packed (+100 B since v3.20.0).")).toContain("Size: 1,234 B packed");
 
       // 3. Rerun with release/3.21.0 already open: idempotent skip.
       const rerun = await runWeeklyMinorInRepo({
@@ -662,6 +864,84 @@ describe("weekly minor release on a fixture git repository", () => {
       });
       expect(rerun.ok).toBe(true);
       expect(rerun.skipped).toBe(true);
+    } finally {
+      await rm(fixture.root, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("release-workflow size tables and Size line", () => {
+  test("formats a measured Size line with packed, unpacked, files and over-threshold rows", () => {
+    const base = {
+      package: { size: 1000, unpackedSize: 2000, entryCount: 10 },
+      rows: [
+        { name: "Tarball compressed", gate: "packed" as const, bytes: 1000 },
+        { name: "Component button gzip", gate: "component-gzip" as const, bytes: 400 },
+        { name: "Component core gzip", gate: "component-gzip" as const, bytes: 300 },
+      ],
+    };
+    const head = {
+      package: { size: 4000, unpackedSize: 2200, entryCount: 11 },
+      rows: [
+        { name: "Tarball compressed", gate: "packed" as const, bytes: 4000 },
+        { name: "Component button gzip", gate: "component-gzip" as const, bytes: 1500 },
+        { name: "Component core gzip", gate: "component-gzip" as const, bytes: 350 },
+      ],
+    };
+    const line = formatReleaseSizeLine("v3.20.0", base, head);
+    expect(line.startsWith("Size: ")).toBe(true);
+    expect(line).toContain("4,000 B packed (+3,000 B since v3.20.0)");
+    expect(line).toContain("2,200 B unpacked (+200 B)");
+    expect(line).toContain("11 files (+1)");
+    expect(line).toContain("Tarball compressed 4,000 B vs 1,000 B (+3,000 B)");
+    expect(line).toContain("Component button gzip 1,500 B vs 400 B (+1,100 B)");
+    expect(line).not.toContain("Component core gzip");
+    const quiet = formatReleaseSizeLine("v3.20.0", base, {
+      package: { size: 1100, unpackedSize: 2100, entryCount: 10 },
+      rows: [
+        { name: "Tarball compressed", gate: "packed", bytes: 1100 },
+        { name: "Component button gzip", gate: "component-gzip", bytes: 500 },
+        { name: "Component core gzip", gate: "component-gzip", bytes: 300 },
+      ],
+    });
+    expect(quiet).toContain("over-threshold rows vs v3.20.0: none");
+  });
+
+  test("forward-merge keeps main's README.md and SIZES.md and adds the Size line", async () => {
+    const fixture = await createFixtureRepo();
+    try {
+      const { work } = fixture;
+      await git(work, "checkout", "main");
+      await writeFile(join(work, "README.md"), "# Material\nold readme\n");
+      await writeFile(join(work, "SIZES.md"), "old sizes\n");
+      await git(work, "add", "README.md", "SIZES.md");
+      await git(work, "commit", "-m", "docs: add release size tables");
+      await git(work, "push", "origin", "main");
+      let calls = 0;
+      let seen: { version: string; branch: string; baseTag: string | null } | undefined;
+      const result = await runForwardMergeInRepo({
+        cwd: work,
+        remote: "origin",
+        mainRef: "origin/main",
+        nextRef: "origin/next",
+        version: "3.20.0",
+        npmLatestVersion: "3.20.0",
+        push: false,
+        measureSize: async (_cwd, context) => {
+          calls++;
+          seen = context;
+          return { sizeLine: "Size: 1,234 B packed (+100 B since v3.20.0)." };
+        },
+      });
+      expect(result.status).toBe("merged");
+      if (result.status !== "merged") throw new Error("expected merged result");
+      expect(calls).toBe(1);
+      expect(seen).toEqual({ version: "3.20.0", branch: "forward-merge/v3.20.0", baseTag: "v3.20.0" });
+      expect(result.prBody).toContain("Size: 1,234 B packed (+100 B since v3.20.0).");
+      expect(await git(work, "show", "HEAD:README.md")).toContain("old readme");
+      expect(await git(work, "show", "HEAD:SIZES.md")).toContain("old sizes");
+      expect(result.parents).toHaveLength(2);
+      expect(await git(work, "status", "--porcelain")).toBe("");
     } finally {
       await rm(fixture.root, { recursive: true, force: true });
     }
@@ -704,13 +984,10 @@ describe("release automation workflow files", () => {
     }
 
     const labelWf = YAML.parse(await Bun.file(".github/workflows/backport-label.yml").text()) as {
-      on: { pull_request_target: { branches: string[]; types: string[] } };
       jobs: { "backport-label": { permissions: Record<string, string>; steps: { with?: { ref?: string } }[] } };
     };
-    expect(labelWf.on.pull_request_target.branches).toEqual(["next"]);
-    expect(labelWf.on.pull_request_target.types).toEqual(expect.arrayContaining(["labeled", "unlabeled", "edited", "synchronize"]));
-    expect(labelWf.jobs["backport-label"].permissions).toEqual({ contents: "read" });
-    expect(labelWf.jobs["backport-label"].steps[0]?.with?.ref).toBe("main");
+    expect(labelWf.jobs["backport-label"].permissions).toEqual({ actions: "read", contents: "read", "pull-requests": "read", statuses: "write" });
+    expect(labelWf.jobs["backport-label"].steps[0]?.with?.ref).toBe("${{ github.workflow_sha }}");
 
     const minorWf = YAML.parse(await Bun.file(".github/workflows/weekly-minor.yml").text()) as {
       on: { schedule: { cron: string }[]; workflow_dispatch: unknown };
@@ -734,7 +1011,7 @@ describe("release automation workflow files", () => {
       on: { schedule: { cron: string }[]; workflow_run?: unknown };
       jobs: { "release-forward-merge": { needs: string[]; permissions: Record<string, string> } };
     };
-    expect(publishWf.on.schedule).toEqual([{ cron: "17 18 * * *" }]);
+    expect(publishWf.on.schedule).toEqual([{ cron: "17 2 * * *" }, { cron: "17 14 * * *" }]);
     expect(publishWf.on.workflow_run).toBeUndefined();
     expect(publishWf.jobs["release-forward-merge"].needs).toContain("release-github");
     expect(publishWf.jobs["release-forward-merge"].permissions).toEqual({
@@ -743,34 +1020,78 @@ describe("release automation workflow files", () => {
       "pull-requests": "write",
       issues: "write",
     });
-    // One-a-day guard runs on both schedule and workflow_dispatch.
-    expect(publishText).toContain('bun scripts/next-preview.ts plan "$SOURCE_SHA" "$RUNNER_TEMP/preview-registry.json" preview-source/package.json "$today"');
+    const publishFull = YAML.parse(publishText) as {
+      jobs: {
+        "release-forward-merge": {
+          "timeout-minutes"?: number;
+          steps: { uses?: string; run?: string }[];
+        };
+      };
+    };
+    const fmJob = publishFull.jobs["release-forward-merge"];
+    expect(fmJob["timeout-minutes"]).toBeGreaterThanOrEqual(30);
+    expect(fmJob.steps.some(step => String(step.uses ?? "").includes("actions/setup-node"))).toBe(true);
+    expect(fmJob.steps.some(step => String(step.run ?? "").includes("bun install --frozen-lockfile"))).toBe(true);
+    const minorFull = YAML.parse(await Bun.file(".github/workflows/weekly-minor.yml").text()) as {
+      jobs: { "weekly-minor": { "timeout-minutes"?: number; steps: { uses?: string; run?: string }[] } };
+    };
+    const minorJob = minorFull.jobs["weekly-minor"];
+    expect(minorJob["timeout-minutes"]).toBeGreaterThanOrEqual(30);
+    expect(minorJob.steps.some(step => String(step.uses ?? "").includes("actions/setup-node"))).toBe(true);
+    const weeklyMinorSrc = await Bun.file("scripts/release/weekly-minor.ts").text();
+    expect(weeklyMinorSrc).not.toContain("--skip-measure");
+    expect(weeklyMinorSrc).toContain('"bun", "run", "build"');
+    expect(weeklyMinorSrc).toContain("release-size");
+    // Preview planner runs without a once-per-day cap so the optional second daily run can publish new merges.
+    expect(publishText).toContain('bun scripts/next-preview.ts plan "$SOURCE_SHA" "$RUNNER_TEMP/preview-registry.json" preview-source/package.json >> "$GITHUB_OUTPUT"');
 
-    // Forward-merge never force-pushes.
+    // Forward-merge never force-pushes and now carries the next minor itself.
     const fmSrc = await Bun.file("scripts/release/forward-merge.ts").text();
     expect(fmSrc).not.toContain("--force");
-    // Release workflow also opens the declare-next-minor PR after a minor release.
-    expect(publishText).toContain("bun scripts/release/declare-next-minor.ts");
-    const declareSrc = await Bun.file("scripts/release/declare-next-minor.ts").text();
-    expect(declareSrc).not.toContain("--force");
-    expect(declareSrc).not.toContain("HEAD:next");
-    expect(declareSrc).not.toContain("refs/heads/next");
-    expect(declareSrc).toContain("deriveMinorVersion(");
-    expect(declareSrc).toContain('"no-backport"');
-    // Backport workflow installs Node + Chromium/WebKit via ./.github/actions/browsers
-    // and runs real release:prepare (no --skip-measure) plus post-prepare verification.
+    expect(publishText).not.toContain("declare-next-minor");
+    expect(await Bun.file("scripts/release/declare-next-minor.ts").exists()).toBe(false);
+    // Backport workflow is check-only: no commits, no pushes, no github-actions[bot]
+    // identity; it checks that the open release branch contains the merged PR and its
+    // fragment, and comments on the merged PR on failure.
     const backportWfText = await Bun.file(".github/workflows/backport.yml").text();
-    expect(backportWfText).toContain("actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38");
-    expect(backportWfText).toContain('node-version: "22.23.3"');
-    expect(backportWfText).toContain("uses: ./.github/actions/browsers");
-    expect(backportWfText).toContain("browsers: chromium webkit");
+    const backportWf = YAML.parse(backportWfText) as {
+      jobs: {
+        backport: {
+          "timeout-minutes"?: number;
+          permissions: Record<string, string>;
+          steps: { with?: { ref?: string }; run?: string }[];
+        };
+      };
+    };
+    expect(backportWf.jobs.backport.permissions).toEqual({
+      contents: "read",
+      "pull-requests": "read",
+      issues: "write",
+    });
+    expect(backportWf.jobs.backport.steps[0]?.with?.ref).toBe("${{ github.event.pull_request.merge_commit_sha }}");
+    expect(backportWf.jobs.backport["timeout-minutes"]).toBeGreaterThanOrEqual(15);
+    expect(backportWfText).not.toContain("github-actions[bot]");
+    expect(backportWfText).toContain("bun scripts/release/backport.ts --check");
+    // The check job loads scripts/release/backport.ts, whose import chain reaches
+    // typescript (a devDependency), so the job must run bun install before any bun
+    // invocation — a fresh checkout has no node_modules (#2061 review).
+    const backportRuns = backportWf.jobs.backport.steps.map((step) => step.run ?? "");
+    const firstBunRun = backportRuns.findIndex((run) => /\bbun\s/.test(run) && !run.includes("bun install"));
+    const installRun = backportRuns.findIndex((run) => run.includes("bun install"));
+    expect(firstBunRun).toBeGreaterThanOrEqual(0);
+    expect(installRun).toBeGreaterThanOrEqual(0);
+    expect(installRun).toBeLessThan(firstBunRun);
+    expect(backportRuns[installRun]).toContain("--frozen-lockfile");
     const backportSrc = await Bun.file("scripts/release/backport.ts").text();
     expect(backportSrc).not.toContain("--skip-measure");
+    expect(backportSrc).not.toContain("publishSignedBranchForWorkflow");
     expect(backportSrc).toContain('"pins:check"');
     expect(backportSrc).toContain('"combined-stylesheet-pins:check"');
     expect(backportSrc).toContain('"test/styles/sass-config.test.ts"');
     expect(backportSrc).toContain('"test/styles/typography-stylesheet.test.ts"');
     expect(backportSrc).toContain('"matrix:provenance"');
+    const pkgJson = JSON.parse(await Bun.file("package.json").text()) as { scripts: Record<string, string> };
+    expect(pkgJson.scripts["release:backport"]).toBe("bun run scripts/release/backport.ts");
     const dispatchSrc = await Bun.file("scripts/release/dispatch-ci.ts").text();
     expect(dispatchSrc).toContain('"workflow", "run", "ci.yml"');
     expect(dispatchSrc).toContain("workflow_dispatch");
@@ -778,10 +1099,309 @@ describe("release automation workflow files", () => {
       "scripts/release/backport.ts",
       "scripts/release/forward-merge.ts",
       "scripts/release/weekly-minor.ts",
-      "scripts/release/declare-next-minor.ts",
     ]) {
       const src = await Bun.file(script).text();
       expect(src).toContain("dispatchCiForReleaseBranch(");
+    }
+  });
+});
+
+describe("backport local mode CLI and workflow check-only verifier", () => {
+  test("parseBackportCliArgs requires --agent in local mode, allows --check without it, and formatOneLineFailure outputs one line", () => {
+    expect(() => parseBackportCliArgs(["2040"])).toThrow(/--agent/);
+    expect(() => parseBackportCliArgs(["2040", "--agent", "not-a-valid-signature"])).toThrow(/--agent/);
+    expect(parseBackportCliArgs(["2040", "--agent", "Gemini Neon 4 · reviewer"])).toEqual({
+      mode: "local",
+      prNumber: 2040,
+      agentTrailer: "Agent: Gemini Neon 4 · reviewer",
+    });
+    expect(parseBackportCliArgs(["--pr", "2040", "--agent", "Agent: DeepSeek Flash V4.1 · operator"])).toEqual({
+      mode: "local",
+      prNumber: 2040,
+      agentTrailer: "Agent: DeepSeek Flash V4.1 · operator",
+    });
+    expect(parseBackportCliArgs(["--check"])).toEqual({ mode: "check" });
+    expect(() => parseBackportCliArgs([])).toThrow();
+    expect(() => parseBackportCliArgs(["abc", "--agent", "Gemini Neon 4 · reviewer"])).toThrow();
+
+    const oneLine = formatOneLineFailure(
+      "CONFLICT (content): Merge conflict in src/app.ts\nAutomatic cherry-pick failed\nhint: resolve conflicts",
+      "bun run release:backport 2040",
+    );
+    expect(oneLine).not.toContain("\n");
+    expect(oneLine).toContain("CONFLICT (content): Merge conflict in src/app.ts");
+    expect(oneLine).toContain("bun run release:backport 2040");
+  });
+
+  test("waitForBackportInReleaseBranch polls with backoff for both a first patch (no release branch yet) and a later patch, and fails on timeout", async () => {
+    // 1. First patch: no release branch on attempt 1, appears and passes on attempt 3.
+    const sleepsFirst: number[] = [];
+    let clockFirst = 0;
+    let callsFirst = 0;
+    const firstPatch = await waitForBackportInReleaseBranch({
+      maxWaitMs: 10 * 60 * 1000,
+      initialDelayMs: 5_000,
+      maxDelayMs: 60_000,
+      now: () => clockFirst,
+      sleep: async (ms) => {
+        sleepsFirst.push(ms);
+        clockFirst += ms;
+      },
+      refresh: async () => (callsFirst >= 2 ? ["release/3.20.1"] : []),
+      check: async (branches) => {
+        callsFirst++;
+        if (branches.length === 0) {
+          return {
+            status: "fail",
+            ok: false,
+            reason: "no-release-branch",
+            version: "3.20.1",
+            branch: "release/3.20.1",
+            detail: "no release branch yet",
+            comment: "missing",
+          };
+        }
+        return { status: "ok", ok: true, version: "3.20.1", branch: "release/3.20.1" };
+      },
+    });
+    expect(firstPatch.result.status).toBe("ok");
+    expect(firstPatch.attempts).toBe(3);
+    expect(sleepsFirst).toEqual([5_000, 10_000]);
+
+    // 2. Later patch: open release branch exists, missing commit on attempt 1, lands on attempt 2.
+    const sleepsLater: number[] = [];
+    let clockLater = 0;
+    let callsLater = 0;
+    const laterPatch = await waitForBackportInReleaseBranch({
+      maxWaitMs: 10 * 60 * 1000,
+      initialDelayMs: 5_000,
+      maxDelayMs: 60_000,
+      now: () => clockLater,
+      sleep: async (ms) => {
+        sleepsLater.push(ms);
+        clockLater += ms;
+      },
+      refresh: async () => ["release/3.20.1"],
+      check: async () => {
+        callsLater++;
+        if (callsLater === 1) {
+          return {
+            status: "fail",
+            ok: false,
+            reason: "missing-commit",
+            version: "3.20.1",
+            branch: "release/3.20.1",
+            detail: "commit not pushed yet",
+            comment: "missing",
+          };
+        }
+        return { status: "ok", ok: true, version: "3.20.1", branch: "release/3.20.1" };
+      },
+    });
+    expect(laterPatch.result.status).toBe("ok");
+    expect(laterPatch.attempts).toBe(2);
+    expect(sleepsLater).toEqual([5_000]);
+
+    // 3. Timeout after maxWaitMs: stops polling and returns the last failure.
+    const sleepsTimeout: number[] = [];
+    let clockTimeout = 0;
+    const timedOut = await waitForBackportInReleaseBranch({
+      maxWaitMs: 10 * 60 * 1000,
+      initialDelayMs: 5_000,
+      maxDelayMs: 60_000,
+      now: () => clockTimeout,
+      sleep: async (ms) => {
+        sleepsTimeout.push(ms);
+        clockTimeout += ms;
+      },
+      refresh: async () => [],
+      check: async () => ({
+        status: "fail",
+        ok: false,
+        reason: "no-release-branch",
+        version: "3.20.1",
+        branch: "release/3.20.1",
+        detail: "still no release branch",
+        comment: "missing",
+      }),
+    });
+    expect(timedOut.result.status).toBe("fail");
+    expect(clockTimeout).toBe(10 * 60 * 1000);
+    expect(sleepsTimeout.slice(0, 5)).toEqual([5_000, 10_000, 20_000, 40_000, 60_000]);
+  });
+
+  test("verifyBackportInReleaseBranch checks open release branch, merged commit, and fragment (in .changes or CHANGELOG)", async () => {
+    const fixture = await createFixtureRepo();
+    try {
+      const { work } = fixture;
+
+      // Merge a fix PR with a .changes/ fragment onto next.
+      await git(work, "checkout", "-b", "fix/ripple-bug", "next");
+      await writeFile(join(work, "app.ts"), "export const value = 42;\n");
+      await mkdir(join(work, ".changes"), { recursive: true });
+      await writeFile(
+        join(work, ".changes", "fix-ripple-bug.md"),
+        "Section: Fixed\n\n**Button**: batch position reads (#2040)\n",
+      );
+      await git(work, "add", ".");
+      await git(work, "commit", "-m", "fix(ripple): batch position reads");
+      await git(work, "checkout", "next");
+      await git(work, "merge", "--no-ff", "fix/ripple-bug", "-m", "Merge pull request #2040 from fix/ripple-bug");
+      const mergeSha = await git(work, "rev-parse", "HEAD");
+      await git(work, "push", "origin", "next");
+
+      // 1. Fails when no open release branch exists.
+      const noBranch = await verifyBackportInReleaseBranch({
+        cwd: work,
+        remote: "origin",
+        mainRef: "origin/main",
+        commitSha: mergeSha,
+        prNumber: 2040,
+        prTitle: "fix(ripple): batch position reads",
+        openReleaseBranches: [],
+      });
+      expect(noBranch.ok).toBe(false);
+      if (noBranch.status !== "fail") throw new Error("expected failure");
+      expect(noBranch.reason).toBe("no-release-branch");
+      expect(noBranch.comment).toContain("bun run release:backport 2040");
+
+      // 2. Fails when an open release branch exists but does not contain the merge.
+      await git(work, "checkout", "-b", "release/3.20.1", "origin/main");
+      await git(work, "push", "-u", "origin", "release/3.20.1");
+      const missingCommit = await verifyBackportInReleaseBranch({
+        cwd: work,
+        remote: "origin",
+        mainRef: "origin/main",
+        commitSha: mergeSha,
+        prNumber: 2040,
+        prTitle: "fix(ripple): batch position reads",
+        openReleaseBranches: ["release/3.20.1"],
+      });
+      expect(missingCommit.ok).toBe(false);
+      if (missingCommit.status !== "fail") throw new Error("expected failure");
+      expect(missingCommit.reason).toBe("missing-commit");
+      expect(missingCommit.comment).toContain("release/3.20.1");
+      expect(missingCommit.comment).toContain(mergeSha.slice(0, 9));
+
+      // 3. Fails when commit is cherry-picked but its .changes/ fragment was dropped without being assembled.
+      await git(work, "cherry-pick", "-x", "-m", "1", mergeSha);
+      await git(work, "rm", ".changes/fix-ripple-bug.md");
+      await git(work, "commit", "--amend", "--no-edit");
+      await git(work, "push", "--force-with-lease", "origin", "release/3.20.1");
+      const missingFragment = await verifyBackportInReleaseBranch({
+        cwd: work,
+        remote: "origin",
+        mainRef: "origin/main",
+        commitSha: mergeSha,
+        prNumber: 2040,
+        prTitle: "fix(ripple): batch position reads",
+        openReleaseBranches: ["release/3.20.1"],
+      });
+      expect(missingFragment.ok).toBe(false);
+      if (missingFragment.status !== "fail") throw new Error("expected failure");
+      expect(missingFragment.reason).toBe("missing-fragment");
+      expect(missingFragment.comment).toContain("fix-ripple-bug.md");
+
+      // 4. Passes when local backport runs (cherry-pick -x + release:prepare assembling fragment into CHANGELOG.md).
+      await git(work, "checkout", "origin/main");
+      await git(work, "branch", "-D", "release/3.20.1");
+      await git(work, "push", "origin", "--delete", "release/3.20.1");
+      const localResult = await runBackportInRepo({
+        cwd: work,
+        remote: "origin",
+        mainRef: "origin/main",
+        commitSha: mergeSha,
+        prNumber: 2040,
+        prTitle: "fix(ripple): batch position reads",
+        openReleaseBranches: [],
+        push: true,
+        prepare: async (cwd, version) => {
+          const pkg = JSON.parse(await readFile(join(cwd, "package.json"), "utf8"));
+          pkg.version = version;
+          await writeFile(join(cwd, "package.json"), `${JSON.stringify(pkg, null, 2)}\n`);
+          const names = (await readdir(join(cwd, ".changes"))).filter((n) => n.endsWith(".md")).sort();
+          const frags = await Promise.all(names.map(async (n) => parseFragment(`.changes/${n}`, await readFile(join(cwd, ".changes", n), "utf8"))));
+          const existing = await readFile(join(cwd, "CHANGELOG.md"), "utf8");
+          const assembled = assemble(existing, frags, version, "2026-12-22");
+          await writeFile(join(cwd, "CHANGELOG.md"), assembled.changelog);
+          for (const n of names) await rm(join(cwd, ".changes", n));
+          await commitPreparedRelease(
+            cwd,
+            ["package.json", "CHANGELOG.md", ...names.map((n) => join(".changes", n))],
+            version,
+            "Release: local backport",
+          );
+          return { sizeLine: "Size: 1,000 B packed." };
+        },
+      });
+      if (localResult.status !== "ok") throw new Error(localResult.detail);
+      expect(localResult.status).toBe("ok");
+      // Verify commits on origin/release/3.20.1 carry local git identity, not github-actions.
+      const authors = await git(work, "log", "origin/main..origin/release/3.20.1", "--format=%an <%ae>");
+      expect(authors).not.toContain("github-actions");
+      expect(authors).toContain("Test <test@example.com>");
+
+      const passed = await verifyBackportInReleaseBranch({
+        cwd: work,
+        remote: "origin",
+        mainRef: "origin/main",
+        commitSha: mergeSha,
+        prNumber: 2040,
+        prTitle: "fix(ripple): batch position reads",
+        openReleaseBranches: ["release/3.20.1"],
+      });
+      expect(passed.ok).toBe(true);
+      if (!passed.ok) throw new Error("expected ok");
+      expect(passed.branch).toBe("release/3.20.1");
+      expect(passed.version).toBe("3.20.1");
+
+      // 5. Unattended-safe precheck: no-op on missing backport label, idempotent no-op on second run for the same PR.
+      const noLabel = await evaluateLocalBackportPrecheck({
+        cwd: work,
+        remote: "origin",
+        mainRef: "origin/main",
+        commitSha: mergeSha,
+        prNumber: 2040,
+        prTitle: "fix(ripple): batch position reads",
+        labels: ["no-backport"],
+        openReleaseBranches: ["release/3.20.1"],
+      });
+      expect(noLabel).toEqual({ action: "skip", reason: "no-backport-label", message: expect.stringContaining("#2040") });
+
+      const alreadyDone = await evaluateLocalBackportPrecheck({
+        cwd: work,
+        remote: "origin",
+        mainRef: "origin/main",
+        commitSha: mergeSha,
+        prNumber: 2040,
+        prTitle: "fix(ripple): batch position reads",
+        labels: ["backport"],
+        openReleaseBranches: ["release/3.20.1"],
+      });
+      expect(alreadyDone).toEqual({
+        action: "skip",
+        reason: "already-backported",
+        branch: "release/3.20.1",
+        version: "3.20.1",
+        message: expect.stringContaining("release/3.20.1"),
+      });
+
+      const needsRun = await evaluateLocalBackportPrecheck({
+        cwd: work,
+        remote: "origin",
+        mainRef: "origin/main",
+        commitSha: mergeSha,
+        prNumber: 2040,
+        prTitle: "fix(ripple): batch position reads",
+        labels: ["backport"],
+        openReleaseBranches: [],
+      });
+      expect(needsRun).toEqual({ action: "run" });
+
+      const comment = formatBackportCheckFailureComment(2040, "3.20.1", "release/3.20.1", "missing commit");
+      expect(comment).toContain("bun run release:backport 2040");
+    } finally {
+      await rm(fixture.root, { recursive: true, force: true });
     }
   });
 });
@@ -843,115 +1463,6 @@ describe("CI dispatch guard on release branches", () => {
   });
 });
 
-describe("declare-next-minor after a minor release", () => {
-  test("recognises minor releases and formats the PR body", () => {
-    expect(isMinorReleaseVersion("3.20.0")).toBe(true);
-    expect(isMinorReleaseVersion("3.21.0")).toBe(true);
-    expect(isMinorReleaseVersion("3.20.1")).toBe(false);
-    expect(isMinorReleaseVersion("3.20.0-next.1")).toBe(false);
-
-    const body = formatDeclareNextMinorPrBody("3.20.0", "3.21.0");
-    expect(body).toContain("3.21.0");
-    expect(body).toContain("v3.20.0");
-    expect(body).toContain("package.json");
-    expect(body).toContain("conformance/matrix/index.json");
-  });
-
-  test("dry-run and fixture repo declare X.(Y+1).0 on chore/next-X.(Y+1).0 without pushing to next", async () => {
-    const fixture = await createFixtureRepo();
-    try {
-      const { work } = fixture;
-      // Add conformance/matrix/index.json on next.
-      await git(work, "checkout", "next");
-      await mkdir(join(work, "conformance/matrix"), { recursive: true });
-      await writeFile(
-        join(work, "conformance/matrix/index.json"),
-        JSON.stringify({ schema: 1, material: "3.20.0", commit: "abc1234" }, null, 2) + "\n",
-      );
-      await git(work, "add", "conformance/matrix/index.json");
-      await git(work, "commit", "-m", "chore: add matrix index fixture");
-      await git(work, "push", "origin", "next");
-      const nextBefore = await git(work, "rev-parse", "origin/next");
-
-      // Patch release skips cleanly.
-      const patchSkip = await runDeclareNextMinorInRepo({
-        cwd: work,
-        remote: "origin",
-        nextRef: "origin/next",
-        publishedVersion: "3.20.1",
-        push: false,
-      });
-      expect(patchSkip.status).toBe("skipped");
-      expect(patchSkip.skipped).toBe(true);
-
-      // Dry-run for minor release 3.20.0 derives 3.21.0 and edits only the two lines.
-      const dryRun = await runDeclareNextMinorInRepo({
-        cwd: work,
-        remote: "origin",
-        nextRef: "origin/next",
-        publishedVersion: "3.20.0",
-        push: false,
-      });
-      expect(dryRun.status).toBe("declared");
-      if (dryRun.status !== "declared") throw new Error("expected declared result");
-      expect(dryRun.version).toBe("3.21.0");
-      expect(dryRun.branch).toBe("chore/next-3.21.0");
-      expect(dryRun.pushed).toBe(false);
-      expect(dryRun.prTitle).toBe("release: declare 3.21.0 on next");
-      expect(dryRun.prLabels).toEqual(["no-backport"]);
-      expect(dryRun.prBody).toContain("3.21.0");
-
-      const changedFiles = (await git(work, "diff", "--name-only", "origin/next..HEAD")).split("\n").sort();
-      expect(changedFiles).toEqual(["conformance/matrix/index.json", "package.json"]);
-      const pkg = JSON.parse(await readFile(join(work, "package.json"), "utf8")) as { version: string };
-      const idx = JSON.parse(await readFile(join(work, "conformance/matrix/index.json"), "utf8")) as { material: string };
-      expect(pkg.version).toBe("3.21.0");
-      expect(idx.material).toBe("3.21.0");
-
-      // Pushing publishes only chore/next-3.21.0, never origin/next.
-      const pushed = await runDeclareNextMinorInRepo({
-        cwd: work,
-        remote: "origin",
-        nextRef: "origin/next",
-        publishedVersion: "3.20.0",
-        push: true,
-      });
-      expect(pushed.status).toBe("declared");
-      if (pushed.status !== "declared") throw new Error("expected pushed declared result");
-      expect(pushed.pushed).toBe(true);
-      await git(work, "fetch", "origin");
-      expect(await git(work, "rev-parse", "origin/next")).toBe(nextBefore);
-      expect(await git(work, "rev-parse", "origin/chore/next-3.21.0")).toBe(pushed.headSha);
-
-      // Idempotent skip when the PR branch is already open.
-      const openSkip = await runDeclareNextMinorInRepo({
-        cwd: work,
-        remote: "origin",
-        nextRef: "origin/next",
-        publishedVersion: "3.20.0",
-        openDeclareBranches: ["chore/next-3.21.0"],
-        push: false,
-      });
-      expect(openSkip.status).toBe("skipped");
-
-      // Idempotent skip when next already declares 3.21.0.
-      await git(work, "checkout", "next");
-      await git(work, "merge", "--ff-only", "chore/next-3.21.0");
-      await git(work, "push", "origin", "next");
-      const alreadyDeclared = await runDeclareNextMinorInRepo({
-        cwd: work,
-        remote: "origin",
-        nextRef: "origin/next",
-        publishedVersion: "3.20.0",
-        push: false,
-      });
-      expect(alreadyDeclared.status).toBe("skipped");
-    } finally {
-      await rm(fixture.root, { recursive: true, force: true });
-    }
-  });
-});
-
 describe("forward-merge version-floor guard", () => {
   test("fails when merged next version drops below main, prior next, or npm latest", () => {
     expect(compareSemver("3.20.1", "3.20.0")).toBe(1);
@@ -976,9 +1487,18 @@ describe("forward-merge version-floor guard", () => {
     expect(belowMain.ok).toBe(false);
     if (!belowMain.ok) expect(belowMain.reason).toContain("below main's 3.20.1");
 
+    const equalMain = checkForwardMergeVersionFloor({
+      mergedVersion: "3.21.0",
+      mainVersion: "3.21.0",
+      nextVersion: "3.21.0",
+      npmLatestVersion: "3.21.0",
+    });
+    expect(equalMain.ok).toBe(false);
+    if (!equalMain.ok) expect(equalMain.reason).toContain("not above main's 3.21.0");
+
     const belowLatest = checkForwardMergeVersionFloor({
       mergedVersion: "3.20.1",
-      mainVersion: "3.20.1",
+      mainVersion: "3.20.0",
       nextVersion: "3.20.1",
       npmLatestVersion: "3.20.2",
     });
@@ -986,50 +1506,71 @@ describe("forward-merge version-floor guard", () => {
     if (!belowLatest.ok) expect(belowLatest.reason).toContain("below npm latest 3.20.2");
 
     const belowNext = checkForwardMergeVersionFloor({
-      mergedVersion: "3.20.1",
+      mergedVersion: "3.20.2",
       mainVersion: "3.20.1",
       nextVersion: "3.21.0",
       npmLatestVersion: "3.20.1",
     });
     expect(belowNext.ok).toBe(false);
-    if (!belowNext.ok) expect(belowNext.reason).toContain("lower next package.json version from 3.21.0 to 3.20.1");
+    if (!belowNext.ok) expect(belowNext.reason).toContain("lower next package.json version from 3.21.0 to 3.20.2");
+  });
+
+  test("nextVersionAfterForwardMerge bumps after a minor, keeps a higher next, and refuses next not above published", () => {
+    expect(nextVersionAfterForwardMerge("3.21.0", "3.21.0")).toEqual({ ok: true, version: "3.22.0" });
+    expect(nextVersionAfterForwardMerge("3.21.0", "3.22.0")).toEqual({ ok: true, version: "3.22.0" });
+    expect(nextVersionAfterForwardMerge("3.21.0", "3.23.0")).toEqual({ ok: true, version: "3.23.0" });
+    expect(nextVersionAfterForwardMerge("3.21.1", "3.22.0")).toEqual({ ok: true, version: "3.22.0" });
+    const samePatch = nextVersionAfterForwardMerge("3.21.1", "3.21.1");
+    expect(samePatch.ok).toBe(false);
+    if (samePatch.ok === false) expect(samePatch.reason).toContain("not above the published main version 3.21.1");
+    const stale = nextVersionAfterForwardMerge("3.21.1", "3.21.0");
+    expect(stale.ok).toBe(false);
+    if (stale.ok === false) expect(stale.reason).toContain("not above the published main version 3.21.1");
   });
 
   test("refuses to push a forward-merge whose package.json version is below npm latest", async () => {
     const fixture = await createFixtureRepo();
     try {
       const { work } = fixture;
-      // Publish a patch on main (3.20.1) while npm latest is already 3.20.2.
+      // Publish a minor release on main (3.21.0), so forward-merge moves next to 3.22.0,
+      // while npm latest is already 3.23.0.
       await git(work, "checkout", "main");
-      await writeFile(join(work, "package.json"), JSON.stringify({ name: "material", version: "3.20.1" }, null, 2) + "\n");
-      await git(work, "add", "package.json");
-      await git(work, "commit", "-m", "release: bump material to 3.20.1");
+      await writeFile(join(work, "package.json"), JSON.stringify({ name: "material", version: "3.21.0" }, null, 2) + "\n");
+      await writeFile(join(work, "main-only.txt"), "main\n");
+      await git(work, "add", "package.json", "main-only.txt");
+      await git(work, "commit", "-m", "release: bump material to 3.21.0");
       await git(work, "push", "origin", "main");
+      await git(work, "checkout", "next");
+      await writeFile(join(work, "package.json"), JSON.stringify({ name: "material", version: "3.21.0" }, null, 2) + "\n");
+      await writeFile(join(work, "next-only.txt"), "next\n");
+      await git(work, "add", "package.json", "next-only.txt");
+      await git(work, "commit", "-m", "release: declare 3.21.0 on next");
+      await git(work, "push", "origin", "next");
 
       const blocked = await runForwardMergeInRepo({
         cwd: work,
         remote: "origin",
         mainRef: "origin/main",
         nextRef: "origin/next",
-        version: "3.20.1",
-        npmLatestVersion: "3.20.2",
+        version: "3.21.0",
+        npmLatestVersion: "3.23.0",
         push: true,
       });
       expect(blocked.status).toBe("version-regression");
       expect(blocked.ok).toBe(false);
       expect(blocked.pushed).toBe(false);
       if (blocked.status !== "version-regression") throw new Error("expected version-regression");
-      expect(blocked.detail).toContain("below npm latest 3.20.2");
+      expect(blocked.detail).toContain("below npm latest 3.23.0");
 
       // Nothing was pushed to the remote.
-      const remoteHeads = await git(work, "ls-remote", "--heads", "origin", "forward-merge/v3.20.1");
+      const remoteHeads = await git(work, "ls-remote", "--heads", "origin", "forward-merge/v3.21.0");
       expect(remoteHeads).toBe("");
     } finally {
       await rm(fixture.root, { recursive: true, force: true });
     }
   });
 
-  test("resolves version-only conflicts to next's higher version, aborts on other conflicts, and keeps main's patch when next is not ahead", async () => {
+  test("resolves version-only conflicts to next's higher version and aborts on other conflicts", async () => {
     const fixture = await createFixtureRepo();
     try {
       const { work } = fixture;
@@ -1049,7 +1590,7 @@ describe("forward-merge version-floor guard", () => {
       await git(work, "merge", "--ff-only", "main");
       await git(work, "push", "origin", "next");
 
-      // Case 1 (old case, next not ahead): main publishes 3.21.1 -> forward-merge takes 3.21.1.
+      // Case 1 (next not ahead of the published patch): main publishes 3.21.1 while next is 3.21.0 -> refused.
       await git(work, "checkout", "main");
       await writeFile(join(work, "package.json"), JSON.stringify({ name: "material", version: "3.21.1" }, null, 2) + "\n");
       await writeFile(
@@ -1070,13 +1611,12 @@ describe("forward-merge version-floor guard", () => {
         npmLatestVersion: "3.21.1",
         push: false,
       });
-      expect(notAhead.status).toBe("merged");
-      if (notAhead.status !== "merged") throw new Error("expected merged result when next is not ahead");
-      expect(notAhead.parents).toHaveLength(2);
-      const notAheadPkg = JSON.parse(await readFile(join(work, "package.json"), "utf8")) as { version: string };
-      expect(notAheadPkg.version).toBe("3.21.1");
+      expect(notAhead.status).toBe("version-regression");
+      if (notAhead.status !== "version-regression") throw new Error("expected next version not above published to be refused");
+      expect(notAhead.detail).toContain("not above the published main version 3.21.1");
 
       // Case 2 (next ahead): declare 3.22.0 on next while main is at 3.21.1 (version-only conflict in both files).
+      await git(work, "checkout", "next");
       await git(work, "checkout", "next");
       await writeFile(join(work, "package.json"), JSON.stringify({ name: "material", version: "3.22.0" }, null, 2) + "\n");
       await writeFile(
@@ -1130,6 +1670,482 @@ describe("forward-merge version-floor guard", () => {
       expect(otherConflict.status).toBe("conflict");
       expect(otherConflict.ok).toBe(false);
       expect(otherConflict.pushed).toBe(false);
+    } finally {
+      await rm(fixture.root, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("forward-merge carries the next minor version", () => {
+  test("moves next to X.(Y+1).0 in package.json and conformance/matrix/index.json after a minor release (3.21.0 case)", async () => {
+    const fixture = await createFixtureRepo();
+    try {
+      const { work } = fixture;
+      await git(work, "checkout", "next");
+      await mkdir(join(work, "conformance/matrix"), { recursive: true });
+      await writeFile(join(work, "package.json"), JSON.stringify({ name: "material", version: "3.21.0" }, null, 2) + "\n");
+      await writeFile(
+        join(work, "conformance/matrix/index.json"),
+        JSON.stringify({ schema: 1, material: "3.21.0", commit: "abc1234" }, null, 2) + "\n",
+      );
+      await writeFile(join(work, "next-only.txt"), "next\n");
+      await git(work, "add", "package.json", "conformance/matrix/index.json", "next-only.txt");
+      await git(work, "commit", "-m", "release: declare 3.21.0 on next");
+      await git(work, "push", "origin", "next");
+
+      await git(work, "checkout", "main");
+      await mkdir(join(work, "conformance/matrix"), { recursive: true });
+      await writeFile(join(work, "package.json"), JSON.stringify({ name: "material", version: "3.21.0" }, null, 2) + "\n");
+      await writeFile(
+        join(work, "conformance/matrix/index.json"),
+        JSON.stringify({ schema: 1, material: "3.21.0", commit: "abc1234" }, null, 2) + "\n",
+      );
+      await writeFile(join(work, "main-only.txt"), "main\n");
+      await git(work, "add", "package.json", "conformance/matrix/index.json", "main-only.txt");
+      await git(work, "commit", "-m", "release: bump material to 3.21.0");
+      await git(work, "push", "origin", "main");
+
+      const merged = await runForwardMergeInRepo({
+        cwd: work,
+        remote: "origin",
+        mainRef: "origin/main",
+        nextRef: "origin/next",
+        version: "3.21.0",
+        npmLatestVersion: "3.21.0",
+        push: false,
+      });
+      expect(merged.status).toBe("merged");
+      if (merged.status !== "merged") throw new Error("expected merged result");
+      const pkg = JSON.parse(await readFile(join(work, "package.json"), "utf8")) as { version: string };
+      const idx = JSON.parse(await readFile(join(work, "conformance/matrix/index.json"), "utf8")) as { material: string };
+      expect(pkg.version).toBe("3.22.0");
+      expect(idx.material).toBe("3.22.0");
+      expect(await readFile(join(work, "main-only.txt"), "utf8")).toBe("main\n");
+      expect(await readFile(join(work, "next-only.txt"), "utf8")).toBe("next\n");
+    } finally {
+      await rm(fixture.root, { recursive: true, force: true });
+    }
+  });
+
+  test("refuses a forward-merge when next's version is not above the published version", async () => {
+    const fixture = await createFixtureRepo();
+    try {
+      const { work } = fixture;
+      await git(work, "checkout", "main");
+      await writeFile(join(work, "package.json"), JSON.stringify({ name: "material", version: "3.21.1" }, null, 2) + "\n");
+      await writeFile(join(work, "main-only.txt"), "main\n");
+      await git(work, "add", "package.json", "main-only.txt");
+      await git(work, "commit", "-m", "release: bump material to 3.21.1");
+      await git(work, "push", "origin", "main");
+      await git(work, "checkout", "next");
+      await writeFile(join(work, "package.json"), JSON.stringify({ name: "material", version: "3.21.0" }, null, 2) + "\n");
+      await writeFile(join(work, "next-only.txt"), "next\n");
+      await git(work, "add", "package.json", "next-only.txt");
+      await git(work, "commit", "-m", "release: declare 3.21.0 on next");
+      await git(work, "push", "origin", "next");
+
+      const refused = await runForwardMergeInRepo({
+        cwd: work,
+        remote: "origin",
+        mainRef: "origin/main",
+        nextRef: "origin/next",
+        version: "3.21.1",
+        npmLatestVersion: "3.21.1",
+        push: true,
+      });
+      expect(refused.status).toBe("version-regression");
+      expect(refused.ok).toBe(false);
+      if (refused.status !== "version-regression") throw new Error("expected version-regression");
+      expect(refused.detail).toContain("3.21.0");
+      expect(refused.detail).toContain("3.21.1");
+      const issue = formatVersionRegressionIssue("3.21.1", refused.detail);
+      expect(issue.title).toContain("version guard failed");
+      expect(issue.title).toContain("v3.21.1");
+      expect(issue.body).toContain("not above the published main version 3.21.1");
+      expect(issue.labels).toEqual(["bug"]);
+      const remoteHeads = await git(work, "ls-remote", "--heads", "origin", "forward-merge/v3.21.1");
+      expect(remoteHeads).toBe("");
+    } finally {
+      await rm(fixture.root, { recursive: true, force: true });
+    }
+  });
+
+  test("removes fragments whose entry already shipped in the release changelog and keeps unreleased ones", async () => {
+    const fixture = await createFixtureRepo();
+    try {
+      const { work } = fixture;
+      await git(work, "checkout", "next");
+      await writeFile(join(work, "package.json"), JSON.stringify({ name: "material", version: "3.22.0" }, null, 2) + "\n");
+      await mkdir(join(work, ".changes"), { recursive: true });
+      await writeFile(
+        join(work, ".changes/navigation-rail-fab-elevation.md"),
+        "Section: Fixed\n\n**Navigation rail**: A FAB rests at elevation 0. (#2007)\n",
+      );
+      await writeFile(
+        join(work, ".changes/unreleased-item.md"),
+        "Section: Added\n\n**Button**: A later feature. (#9001)\n",
+      );
+      await git(work, "add", "package.json", ".changes/navigation-rail-fab-elevation.md", ".changes/unreleased-item.md");
+      await git(work, "commit", "-m", "feat(next): post-cut work");
+      await git(work, "push", "origin", "next");
+
+      await git(work, "checkout", "main");
+      await writeFile(join(work, "package.json"), JSON.stringify({ name: "material", version: "3.21.1" }, null, 2) + "\n");
+      await writeFile(
+        join(work, "CHANGELOG.md"),
+        "# Changelog\n\n## [Unreleased]\n\n## [3.21.1] - 2026-12-21\n\n### Fixed\n\n- **Button**: Earlier fix in the same section. (#2006)\n- **Navigation rail**: A FAB rests at elevation 0. (#2007)\n",
+      );
+      await writeFile(join(work, "main-only.txt"), "main\n");
+      await git(work, "add", "package.json", "CHANGELOG.md", "main-only.txt");
+      await git(work, "commit", "-m", "release: bump material to 3.21.1");
+      await git(work, "push", "origin", "main");
+
+      const merged = await runForwardMergeInRepo({
+        cwd: work,
+        remote: "origin",
+        mainRef: "origin/main",
+        nextRef: "origin/next",
+        version: "3.21.1",
+        npmLatestVersion: "3.21.1",
+        push: false,
+      });
+      expect(merged.status).toBe("merged");
+      if (merged.status !== "merged") throw new Error("expected merged result");
+      const files = (await git(work, "ls-tree", "-r", "--name-only", "HEAD", ".changes")).split("\n");
+      expect(files).not.toContain(".changes/navigation-rail-fab-elevation.md");
+      expect(files).toContain(".changes/unreleased-item.md");
+      const pkg = JSON.parse(await readFile(join(work, "package.json"), "utf8")) as { version: string };
+      expect(pkg.version).toBe("3.22.0");
+    } finally {
+      await rm(fixture.root, { recursive: true, force: true });
+    }
+  });
+
+  test("takes main's README.md and SIZES.md when they conflict, without rewriting them", async () => {
+    const fixture = await createFixtureRepo();
+    try {
+      const { work } = fixture;
+      await git(work, "checkout", "next");
+      await writeFile(join(work, "package.json"), JSON.stringify({ name: "material", version: "3.22.0" }, null, 2) + "\n");
+      await writeFile(join(work, "README.md"), "# Material\nnext readme\n");
+      await writeFile(join(work, "SIZES.md"), "next sizes\n");
+      await writeFile(join(work, "next-only.txt"), "next\n");
+      await git(work, "add", "package.json", "README.md", "SIZES.md", "next-only.txt");
+      await git(work, "commit", "-m", "release: declare 3.22.0 on next");
+      await git(work, "push", "origin", "next");
+
+      await git(work, "checkout", "main");
+      await writeFile(join(work, "package.json"), JSON.stringify({ name: "material", version: "3.21.1" }, null, 2) + "\n");
+      await writeFile(join(work, "README.md"), "# Material\nmain readme\n");
+      await writeFile(join(work, "SIZES.md"), "main sizes\n");
+      await writeFile(join(work, "main-only.txt"), "main\n");
+      await git(work, "add", "package.json", "README.md", "SIZES.md", "main-only.txt");
+      await git(work, "commit", "-m", "release: bump material to 3.21.1");
+      await git(work, "push", "origin", "main");
+
+      let measured = 0;
+      const merged = await runForwardMergeInRepo({
+        cwd: work,
+        remote: "origin",
+        mainRef: "origin/main",
+        nextRef: "origin/next",
+        version: "3.21.1",
+        npmLatestVersion: "3.21.1",
+        push: false,
+        measureSize: async () => {
+          measured++;
+          return { sizeLine: "Size: 1 B packed." };
+        },
+      });
+      expect(merged.status).toBe("merged");
+      if (merged.status !== "merged") throw new Error(`expected merged result, got ${merged.status}`);
+      expect(measured).toBe(1);
+      expect(merged.prBody).toContain("Size: 1 B packed.");
+      expect(await readFile(join(work, "README.md"), "utf8")).toContain("main readme");
+      expect(await readFile(join(work, "SIZES.md"), "utf8")).toContain("main sizes");
+      const pkg = JSON.parse(await readFile(join(work, "package.json"), "utf8")) as { version: string };
+      expect(pkg.version).toBe("3.22.0");
+    } finally {
+      await rm(fixture.root, { recursive: true, force: true });
+    }
+  });
+
+  test("forward-merge measures against the newest release tag on main", async () => {
+    const fixture = await createFixtureRepo();
+    try {
+      const { work } = fixture;
+      await git(work, "checkout", "next");
+      await writeFile(join(work, "package.json"), JSON.stringify({ name: "material", version: "3.22.0" }, null, 2) + "\n");
+      await writeFile(join(work, "next-only.txt"), "next\n");
+      await git(work, "add", "package.json", "next-only.txt");
+      await git(work, "commit", "-m", "release: declare 3.22.0 on next");
+      await git(work, "push", "origin", "next");
+
+      await git(work, "checkout", "main");
+      await writeFile(join(work, "package.json"), JSON.stringify({ name: "material", version: "3.21.1" }, null, 2) + "\n");
+      await writeFile(join(work, "main-only.txt"), "main\n");
+      await git(work, "add", "package.json", "main-only.txt");
+      await git(work, "commit", "-m", "release: bump material to 3.21.1");
+      await git(work, "tag", "v3.21.1");
+      await git(work, "push", "origin", "main", "--tags");
+
+      let seen: { version: string; branch: string; baseTag: string | null } | undefined;
+      const merged = await runForwardMergeInRepo({
+        cwd: work,
+        remote: "origin",
+        mainRef: "origin/main",
+        nextRef: "origin/next",
+        version: "3.21.1",
+        npmLatestVersion: "3.21.1",
+        push: false,
+        measureSize: async (_cwd, context) => {
+          seen = context;
+          return { sizeLine: "Size: 1 B packed." };
+        },
+      });
+      expect(merged.status).toBe("merged");
+      if (merged.status !== "merged") throw new Error("expected merged result");
+      expect(seen).toEqual({ version: "3.21.1", branch: "forward-merge/v3.21.1", baseTag: "v3.21.1" });
+    } finally {
+      await rm(fixture.root, { recursive: true, force: true });
+    }
+  });
+
+  test("weekly-minor passes the newest release tag on main as the size base", async () => {
+    const fixture = await createFixtureRepo();
+    try {
+      const { work } = fixture;
+      await git(work, "checkout", "main");
+      await writeFile(join(work, "main-release.txt"), "3.21.0\n");
+      await git(work, "add", "main-release.txt");
+      await git(work, "commit", "-m", "release: bump material to 3.21.0");
+      await git(work, "tag", "v3.21.0");
+      await git(work, "push", "origin", "main", "--tags");
+      await git(work, "checkout", "next");
+      await mkdir(join(work, ".changes"), { recursive: true });
+      await writeFile(join(work, ".changes", "feature.md"), "Section: Added\n\n**Button**: later feature (#9001)\n");
+      await git(work, "add", ".changes/feature.md");
+      await git(work, "commit", "-m", "feat(button): later feature");
+      await git(work, "push", "origin", "next");
+
+      let seen: { baseTag: string | null } | undefined;
+      const cut = await runWeeklyMinorInRepo({
+        cwd: work,
+        remote: "origin",
+        nextRef: "origin/next",
+        openReleaseBranches: [],
+        push: false,
+        prepare: async (...args: unknown[]) => {
+          const [cwd, version, context] = args as [string, string, { baseTag: string | null } | undefined];
+          seen = context;
+          const pkg = JSON.parse(await readFile(join(cwd, "package.json"), "utf8")) as { version: string };
+          pkg.version = version;
+          await writeFile(join(cwd, "package.json"), JSON.stringify(pkg, null, 2) + "\n");
+          await git(cwd, "add", "package.json");
+          await git(cwd, "commit", "-m", `chore(release): ${version}`);
+          return { sizeLine: "Size: 1 B packed." };
+        },
+      });
+      expect(cut.status).toBe("cut");
+      expect(seen?.baseTag).toBe("v3.21.0");
+    } finally {
+      await rm(fixture.root, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("forward-merge matrix record provenance conflicts", () => {
+  const hash = (digit: string): string => digit.repeat(64);
+  const recordJson = (component: string, inputHash: string, measurementHash: string, measured?: string): string =>
+    JSON.stringify({
+      schema: 1,
+      ...(measured ? { measured } : {}),
+      component: { id: component },
+      provenance: { inputHash, measurementHash },
+    }, null, 2) + "\n";
+  const indexJson = (material: string): string =>
+    JSON.stringify({ schema: 1, material, measured: "2026-12-22", components: ["button", "card"], commit: "abc1234" }, null, 2) + "\n";
+
+  const seedMatrixConflict = async (provenanceStub: (nextCardInputHash: string) => string) => {
+    const fixture = await createFixtureRepo();
+    const { work } = fixture;
+    const nextCardInput = hash("c");
+    const nextCardMeasured = hash("d");
+    await git(work, "checkout", "main");
+    await mkdir(join(work, "conformance/matrix"), { recursive: true });
+    await mkdir(join(work, "scripts"), { recursive: true });
+    await writeFile(join(work, "package.json"), JSON.stringify({
+      name: "material", version: "3.21.0", scripts: { "matrix:provenance": "bun scripts/matrix-provenance-stub.ts" },
+    }, null, 2) + "\n");
+    await writeFile(join(work, "conformance/matrix/index.json"), indexJson("3.21.0"));
+    await writeFile(join(work, "conformance/matrix/card.json"), recordJson("card", hash("a"), hash("b")));
+    await writeFile(join(work, "conformance/matrix/button.json"), recordJson("button", hash("e"), hash("f")));
+    await writeFile(join(work, "scripts/matrix-provenance-stub.ts"), provenanceStub(nextCardInput));
+    await git(work, "add", ".");
+    await git(work, "commit", "-m", "release: bump material to 3.21.0");
+    await git(work, "push", "origin", "main");
+    await git(work, "checkout", "next");
+    await git(work, "merge", "--ff-only", "main");
+    await git(work, "push", "origin", "next");
+
+    // Main publishes 3.21.1 and refreshes the record hashes it measured.
+    await git(work, "checkout", "main");
+    await writeFile(join(work, "package.json"), JSON.stringify({
+      name: "material", version: "3.21.1", scripts: { "matrix:provenance": "bun scripts/matrix-provenance-stub.ts" },
+    }, null, 2) + "\n");
+    await writeFile(join(work, "conformance/matrix/index.json"), indexJson("3.21.1"));
+    await writeFile(join(work, "conformance/matrix/card.json"), recordJson("card", hash("1"), hash("2")));
+    await writeFile(join(work, "conformance/matrix/button.json"), recordJson("button", hash("3"), hash("4")));
+    await git(work, "add", "package.json", "conformance/matrix");
+    await git(work, "commit", "-m", "release: bump material to 3.21.1");
+    await git(work, "push", "origin", "main");
+
+    // Next declares 3.22.0 and has its own provenance hashes for the same records.
+    await git(work, "checkout", "next");
+    await writeFile(join(work, "package.json"), JSON.stringify({
+      name: "material", version: "3.22.0", scripts: { "matrix:provenance": "bun scripts/matrix-provenance-stub.ts" },
+    }, null, 2) + "\n");
+    await writeFile(join(work, "conformance/matrix/index.json"), indexJson("3.22.0"));
+    await writeFile(join(work, "conformance/matrix/card.json"), recordJson("card", nextCardInput, nextCardMeasured));
+    await writeFile(join(work, "conformance/matrix/button.json"), recordJson("button", hash("7"), hash("8")));
+    await git(work, "add", "package.json", "conformance/matrix");
+    await git(work, "commit", "-m", "release: declare 3.22.0 on next");
+    await git(work, "push", "origin", "next");
+    return { fixture, nextCardInput, nextCardMeasured };
+  };
+
+  test("takes next's provenance hashes when only matrix provenance hash hunks conflict and verifies matrix:provenance on the merged tree", async () => {
+    const { fixture, nextCardInput, nextCardMeasured } = await seedMatrixConflict(nextCardInput => `
+      import { readFileSync } from "node:fs";
+      const record = JSON.parse(readFileSync("conformance/matrix/card.json", "utf8"));
+      if (record.provenance.inputHash !== ${JSON.stringify(nextCardInput)}) {
+        console.error("matrix-provenance: merged card record does not carry next's hashes");
+        process.exit(1);
+      }
+      console.log("matrix-provenance: checked measurement inputs and src/ content ${hash("0")}");
+    `);
+    try {
+      const { work } = fixture;
+      const merged = await runForwardMergeInRepo({
+        cwd: work,
+        remote: "origin",
+        mainRef: "origin/main",
+        nextRef: "origin/next",
+        version: "3.21.1",
+        npmLatestVersion: "3.21.1",
+        push: false,
+      });
+      expect(merged.status).toBe("merged");
+      if (merged.status !== "merged") throw new Error(`expected merged, got ${merged.status}: ${"detail" in merged ? merged.detail : ""}`);
+      const card = JSON.parse(await readFile(join(work, "conformance/matrix/card.json"), "utf8")) as {
+        provenance: { inputHash: string; measurementHash: string };
+      };
+      expect(card.provenance).toEqual({ inputHash: nextCardInput, measurementHash: nextCardMeasured });
+      const button = JSON.parse(await readFile(join(work, "conformance/matrix/button.json"), "utf8")) as {
+        provenance: { inputHash: string; measurementHash: string };
+      };
+      expect(button.provenance).toEqual({ inputHash: hash("7"), measurementHash: hash("8") });
+      expect(await readFile(join(work, "conformance/matrix/card.json"), "utf8")).not.toContain("<<<<<<<");
+    } finally {
+      await rm(fixture.root, { recursive: true, force: true });
+    }
+  });
+
+  test("refuses to push when matrix:provenance fails on the merged tree, with the reason", async () => {
+    const { fixture } = await seedMatrixConflict(() => `
+      console.error("matrix-provenance: measurement inputs changed for: card. Run bun run build and bun run conformance --matrix for the affected components, then commit their records.");
+      process.exit(1);
+    `);
+    try {
+      const { work } = fixture;
+      const result = await runForwardMergeInRepo({
+        cwd: work,
+        remote: "origin",
+        mainRef: "origin/main",
+        nextRef: "origin/next",
+        version: "3.21.1",
+        npmLatestVersion: "3.21.1",
+        push: true,
+      });
+      expect(result.status).toBe("conflict");
+      expect(result.pushed).toBe(false);
+      if (result.status !== "conflict") throw new Error("expected conflict");
+      expect(result.detail).toContain("matrix:provenance");
+      expect(result.detail).toContain("measurement inputs changed for: card");
+      expect(await git(work, "ls-remote", "--heads", "origin", "forward-merge/v3.21.1")).toBe("");
+    } finally {
+      await rm(fixture.root, { recursive: true, force: true });
+    }
+  });
+
+  test("still refuses a matrix record conflict outside provenance hash fields, and any other conflicting file", async () => {
+    const { fixture } = await seedMatrixConflict(() => "console.log('matrix-provenance: ok');\n");
+    try {
+      const { work } = fixture;
+      // A conflicting measured date beside the provenance hashes in the same record.
+      for (const [side, measured] of [["main", "2026-12-21"], ["next", "2026-12-22"]] as const) {
+        await git(work, "checkout", side);
+        await writeFile(join(work, "conformance/matrix/card.json"), recordJson("card", hash(side === "main" ? "1" : "c"), hash(side === "main" ? "2" : "d"), measured));
+        await git(work, "add", "conformance/matrix/card.json");
+        await git(work, "commit", "-m", `record measured ${side}`);
+        await git(work, "push", "origin", side);
+      }
+      const nonHash = await runForwardMergeInRepo({
+        cwd: work, remote: "origin", mainRef: "origin/main", nextRef: "origin/next",
+        version: "3.21.1", npmLatestVersion: "3.21.1", push: false,
+      });
+      expect(nonHash.status).toBe("conflict");
+      expect(nonHash.pushed).toBe(false);
+      if (nonHash.status !== "conflict") throw new Error("expected conflict");
+      expect(nonHash.detail).toContain("conformance/matrix/card.json");
+
+      // Another conflicting file alongside a provenance-only matrix conflict still refuses.
+      const fixture2 = await seedMatrixConflict(() => "console.log('matrix-provenance: ok');\n");
+      try {
+        const { work: work2 } = fixture2.fixture;
+        for (const [side, value] of [["main", "100"], ["next", "200"]] as const) {
+          await git(work2, "checkout", side);
+          await writeFile(join(work2, "app.ts"), `export const value = ${value};\n`);
+          await git(work2, "add", "app.ts");
+          await git(work2, "commit", "-m", `app ${side}`);
+          await git(work2, "push", "origin", side);
+        }
+        const mixed = await runForwardMergeInRepo({
+          cwd: work2, remote: "origin", mainRef: "origin/main", nextRef: "origin/next",
+          version: "3.21.1", npmLatestVersion: "3.21.1", push: false,
+        });
+        expect(mixed.status).toBe("conflict");
+        expect(mixed.pushed).toBe(false);
+        if (mixed.status !== "conflict") throw new Error("expected conflict");
+        expect(mixed.detail).toContain("app.ts");
+      } finally {
+        await rm(fixture2.fixture.root, { recursive: true, force: true });
+      }
+    } finally {
+      await rm(fixture.root, { recursive: true, force: true });
+    }
+  });
+
+  test("refuses when main changes another field in the same matrix record alongside the hash conflict", async () => {
+    const { fixture } = await seedMatrixConflict(() => "console.log('matrix-provenance: ok');\n");
+    try {
+      const { work } = fixture;
+      await git(work, "checkout", "main");
+      const cardPath = join(work, "conformance/matrix/card.json");
+      const card = JSON.parse(await readFile(cardPath, "utf8")) as { component: Record<string, unknown> };
+      card.component.name = "Card";
+      await writeFile(cardPath, JSON.stringify(card, null, 2) + "\n");
+      await git(work, "add", "conformance/matrix/card.json");
+      await git(work, "commit", "-m", "record: main component name");
+      await git(work, "push", "origin", "main");
+      const result = await runForwardMergeInRepo({
+        cwd: work, remote: "origin", mainRef: "origin/main", nextRef: "origin/next",
+        version: "3.21.1", npmLatestVersion: "3.21.1", push: false,
+      });
+      expect(result.status).toBe("conflict");
+      expect(result.pushed).toBe(false);
+      if (result.status !== "conflict") throw new Error("expected conflict");
+      expect(result.detail).toContain("conformance/matrix/card.json");
     } finally {
       await rm(fixture.root, { recursive: true, force: true });
     }

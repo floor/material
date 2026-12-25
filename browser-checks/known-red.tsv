@@ -1,0 +1,4 @@
+# name	issue: a check that fails on both sides for a fault its issue tracks. The
+# comparison run's table accepts these red pairs and no others. Take a line out
+# with the issue's fix.
+direction-growth	#2027

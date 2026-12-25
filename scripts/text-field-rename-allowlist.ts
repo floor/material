@@ -102,6 +102,11 @@ export const keeps: Array<{ file: string; snippets: string[]; reason: string }> 
     reason: "pins that the generated Svelte index has no Textfield spelling",
   },
   {
+    file: "browser-checks/svelte.pw.ts",
+    snippets: ["/Textfield/"],
+    reason: "pins that the generated Svelte index has no Textfield spelling",
+  },
+  {
     file: "test/styles/text-field-sass.test.ts",
     snippets: ["$textfield", "textfield(", "/textfield/"],
     reason: "pins that the 0.10 Sass names $textfield and textfield() are gone",

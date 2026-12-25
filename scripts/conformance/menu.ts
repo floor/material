@@ -84,7 +84,7 @@ const parts = [
   part("shortcut",`${item} .mtrl-menu__item-shortcut`),
   part("support",".mtrl-menu__item[data-id='b'] .mtrl-menu__item-supporting"),
   part("second",".mtrl-menu__item[data-id='b']"),part("third",".mtrl-menu__item[data-id='c']"),part("last",".mtrl-menu__item[data-id='e']"),
-  part("submenu",".mtrl-menu__item[data-id='d']"),part("divider",".mtrl-menu__divider"),part("group",".mtrl-menu__group"),
+  part("submenu",".mtrl-menu__item[data-id='d']"),part("divider",".mtrl-menu__divider"),part("group",".mtrl-menu__group"),part("secondGroup",".mtrl-menu__group:nth-child(2)"),
   part("groupList",".mtrl-menu__group > ul"),
   part("submenuArrow",".mtrl-menu__item[data-id='d']","::after"),
   part("submenuLayer",".mtrl-menu__item[data-id='d']","::before"),
@@ -277,7 +277,7 @@ await runFieldFixture("menu",cases,id=>id.startsWith("owned-icon-button/")
       ? ["root", "opener", "item", "second", "icon"]
       : id.startsWith("horizontal/")
         ? ["root", "opener", "item", "icon", "label"]
-        : ["root","opener","item","icon","label",...(id.startsWith("segmented")?["group"]:["divider"]),...(id.endsWith("submenu-active")?["childMenu"]:[]),
+        : ["root","opener","item","icon","label",...(id.startsWith("segmented")?["group","secondGroup"]:["divider"]),...(id.endsWith("submenu-active")?["childMenu"]:[]),
   ...(id === "probe-gap/item/typography" ? ["label-text", "trailing-supporting-text"] : []),
   ...(id === "probe-gap/item/supporting" ? ["supporting-text"] : []),
   ...(id === "probe-gap/submenu/rest" ? ["chevron"] : []),

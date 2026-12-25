@@ -1,11 +1,11 @@
 // Events are wake-ups only. Reconcile from the base repository even if a
 // delayed signal arrives after a newer review, CI run or push.
-import { detectLab, parseCommitAuthorLab } from "./release-on-merge";
+import { isIgnoredCiLabelRun, isOutsideContributor, isTeamLogin, matchesPullRequestRun, readCommitAgentTrailer, requiresOutsideCommitTrailer } from "./main-ci-proof";
+import { detectLab } from "./release-on-merge";
 
 const repository = "floor/material";
 const signal = ".github/workflows/outside-pr-state-pr.yml";
 const ci = ".github/workflows/ci.yml";
-const team = new Set(["floor", "drjonze"]);
 const hour = 3_600_000;
 const states = ["needs-review", "maintainer-fixing", "waiting-on-author", "ready-to-merge"] as const;
 type State = typeof states[number];
@@ -57,15 +57,11 @@ interface Delivery {
 }
 
 function outside(pr: Pull): boolean {
-  return pr.base.repo.full_name === repository && !team.has(pr.user.login.toLowerCase()) &&
-    !["MEMBER", "COLLABORATOR", "OWNER"].includes(pr.author_association);
+  return pr.base.repo.full_name === repository && isOutsideContributor(pr);
 }
 
 function matches(pr: Pull, run: Run): boolean {
-  // GitHub leaves pull_requests empty for fork heads.
-  return pr.head.sha === run.head_sha && pr.head.ref === run.head_branch &&
-    !!pr.head.repo && pr.head.repo.id === run.head_repository?.id &&
-    (!run.pull_requests.length || run.pull_requests.some(p => p.number === pr.number));
+  return matchesPullRequestRun(pr, run);
 }
 
 function command(line: string): State | undefined {
@@ -86,10 +82,10 @@ function authorLabs(pr: Pull, commits: Commit[]): Set<string> | null {
       commits.at(-1)?.sha !== pr.head.sha) return null;
   const labs = new Set<string>();
   for (const c of commits) {
-    const author = parseCommitAuthorLab(c.commit.message);
-    if (author) labs.add(author.lab);
-    else if ([c.author, c.committer].some(user => user && team.has(user.login.toLowerCase())) ||
-      /^Agent:/im.test(c.commit.message)) return null;
+    const model = readCommitAgentTrailer(c.commit.message);
+    const lab = model && detectLab(model);
+    if (lab) labs.add(lab);
+    else if (requiresOutsideCommitTrailer(c)) return null;
     // Human contributors need no agent trailer.
   }
   return labs;
@@ -98,7 +94,7 @@ function authorLabs(pr: Pull, commits: Commit[]): Set<string> | null {
 export function outsideState(pr: Pull, reviews: Review[], comments: Comment[], runs: Run[], commits: Commit[], now: number) {
   if (!outside(pr)) return null;
   const current = runs.filter(r => r.event === "pull_request" && matches(pr, r)).sort((a, b) => b.id - a.id);
-  const build = current.find(r => r.path === ci);
+  const build = current.find(r => r.path === ci && !isIgnoredCiLabelRun(r));
   // Use GitHub's event clock, never a contributor's commit date or the PR's
   // updated_at (even labelling the PR changes it). Reopening starts a review too.
   const wake = current.find(r => r.path === signal && r.display_title === "Outside PR " + pr.number);
@@ -116,7 +112,7 @@ export function outsideState(pr: Pull, reviews: Review[], comments: Comment[], r
   let state: State = "needs-review";
   let waiting = 0;
   for (const note of notes) {
-    if (note.user.type !== "User" || !team.has(note.user.login.toLowerCase()) || !(note.at >= since)) continue;
+    if (note.user.type !== "User" || !isTeamLogin(note.user.login) || !(note.at >= since)) continue;
     const body = (note.body ?? "").trim();
     const line = body.split(/\r?\n/, 1)[0].trim();
     const requested = command(line);

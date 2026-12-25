@@ -122,7 +122,16 @@ $link-controls: 'button, a[href], input, select, textarea, summary, iframe, vide
     }
 
     &.#{$component}--state-disabled {
-      background-color: t.color('surface-variant'); // DisabledContainerColor
+      // md.comp.filled-card.disabled.container.color (on-surface) at
+      // md.comp.filled-card.disabled.container.opacity (0.38). Keeping
+      // container opacity at 1 and dimming children avoids 1:1 invisible
+      // text against the on-surface fill.
+      background-color: t.alpha('on-surface', 0.38);
+      opacity: 1;
+
+      > * {
+        opacity: 0.38;
+      }
     }
   }
 
@@ -158,12 +167,27 @@ $link-controls: 'button, a[href], input, select, textarea, summary, iframe, vide
     &.#{$component}--dragging {
       @include m.elevation(3); // DraggedContainerElevation
       @include m.state-layer(t.color('on-surface'), 'dragged');
+      border-color: t.color('outline-variant'); // DraggedOutlineColor (OutlinedCardTokens.kt:43-44)
     }
 
     &.#{$component}--state-disabled {
-      // DisabledOutlineColor at DisabledOutlineOpacity
+      // DisabledOutlineColor (Outline) at DisabledOutlineOpacity (0.12)
+      // (OutlinedCardTokens.kt:36-39). Keeping container opacity at 1
+      // avoids double-multiplying the 0.12 outline by 0.38 (0.05).
       border-color: t.alpha('outline', 0.12);
+      opacity: 1;
+
+      > * {
+        opacity: 0.38;
+      }
     }
+  }
+
+  // Focus state layer (md.comp.{elevated,filled,outlined}-card.focus.state-layer.{color,opacity}):
+  // on-surface at 0.10 on keyboard focus (:focus-visible), alongside the focus ring.
+  &:focus-visible.#{$component}--interactive:where(:not(.#{$component}--dragging)):where(:not(.#{$component}--link)),
+  &.#{$component}--link:where(:not(.#{$component}--dragging)):has(> .#{$component}__link:focus-visible) {
+    @include m.state-layer(t.color('on-surface'), 'focus');
   }
   
   // === Modifiers ===

@@ -125,10 +125,11 @@ test('collapsedWidth selects the narrow collapsed rail and clamps to 80–96', (
     expect(make({ collapsedWidth: 500 }).element.style.getPropertyValue(variable)).toBe('96px');
     expect(make({ collapsedWidth: 500 }).element.style.getPropertyValue(shift)).toBe('0px');
 });
-test('indicatorWidth content-width adds the modifier and defaults to full-width', () => {
-    const modifier = 'mtrl-navigation-rail--content-width-indicator';
-    expect(make({ indicatorWidth: 'content-width' }).element.classList.contains(modifier)).toBe(true);
+test('indicatorWidth defaults to content-width; full-width adds the modifier', () => {
+    const modifier = 'mtrl-navigation-rail--full-width-indicator';
+    expect(make({ indicatorWidth: 'full-width' }).element.classList.contains(modifier)).toBe(true);
     expect(make().element.classList.contains(modifier)).toBe(false);
+    expect(make({ indicatorWidth: 'content-width' }).element.classList.contains(modifier)).toBe(false);
     expect(make({ indicatorWidth: 'other' as never }).element.classList.contains(modifier)).toBe(false);
 });
 test('hidden collapsed rails are inert and show their optional header on expansion', () => {

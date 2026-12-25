@@ -8,7 +8,7 @@ import { join } from "node:path";
 const artifact = "pr-merge-proof";
 const receiptFile = `${artifact}.json`;
 const sha = /^[0-9a-f]{40}$/;
-const positiveId = (id: number): boolean => Number.isSafeInteger(id) && id > 0;
+const positiveId = (id: unknown): id is number => typeof id === "number" && Number.isSafeInteger(id) && id > 0;
 const bodyHash = (body: string | null): string => createHash("sha256").update(body ?? "").digest("hex");
 
 interface Commit {
@@ -40,6 +40,7 @@ interface Run {
   id: number;
   event: string;
   path: string;
+  display_title?: string;
   status: string;
   conclusion: string | null;
   head_sha: string;
@@ -50,6 +51,8 @@ interface Run {
   run_attempt?: number;
 }
 
+export type ReleaseProofScope = "minor" | "patch" | "docs";
+
 export interface MergeProof {
   run: number;
   pull: number;
@@ -58,11 +61,111 @@ export interface MergeProof {
   body: string;
   sizeTag: string;
   sizeBase: string;
+  scope?: ReleaseProofScope;
 }
 
 export interface JobSummary {
   name: string;
   conclusion: string | null;
+}
+
+const team = new Set(["floor", "drjonze"]);
+const teamAssociations = new Set(["OWNER", "MEMBER", "COLLABORATOR"]);
+
+export function isTeamLogin(login: string | null | undefined): boolean {
+  return typeof login === "string" && team.has(login.toLowerCase());
+}
+
+export function isOutsideContributor(pull: {
+  user?: { login?: string } | null;
+  author_association?: string;
+}): boolean {
+  return !isTeamLogin(pull.user?.login) && !teamAssociations.has(pull.author_association ?? "");
+}
+
+export function requiresOutsideCommitTrailer(commit: {
+  author?: { login?: string } | null;
+  committer?: { login?: string } | null;
+  commit: { message: string };
+}): boolean {
+  return isTeamLogin(commit.author?.login) || isTeamLogin(commit.committer?.login) ||
+    /^Agent:/im.test(commit.commit.message);
+}
+
+/** Read the final trailer paragraph, before an optional cherry-pick note. */
+export function readCommitAgentTrailer(message: string | null | undefined): string | null {
+  const clean = (message ?? "").trim()
+    .replace(/(?:^|\r?\n)[ \t]*\(cherry picked from commit [0-9a-f]{40}\)[ \t]*$/i, "")
+    .trimEnd();
+  const block = (clean.split(/\r?\n[ \t]*\r?\n/).at(-1) ?? "").split(/\r?\n/);
+  const trailers = block.map((line) => /^([a-z0-9][a-z0-9-]*):[ \t]*(\S.*)$/i.exec(line.trim()));
+  if (trailers.some((trailer) => !trailer)) return null;
+  const agents = trailers.filter((trailer) => trailer?.[1]?.toLowerCase() === "agent");
+  if (agents.length !== 1) return null;
+  const value = agents[0]?.[2] ?? "";
+  return /^(.+?)\s*·\s*[a-z0-9-]+$/i.exec(value)?.[1]?.trim() ?? null;
+}
+
+export interface OpenPullHead {
+  number: number;
+  state: string;
+  head?: { sha?: string };
+}
+
+export async function listOpenPulls<T extends OpenPullHead = OpenPullHead>(
+  request: (path: string) => Promise<Response>,
+): Promise<T[]> {
+  const values: T[] = [];
+  for (let page = 1; ; page++) {
+    const response = await request(`pulls?state=open&per_page=100&page=${page}`);
+    if (!response.ok) throw new Error(`Open pulls inventory page ${page} returned ${response.status}`);
+    const data: unknown = await response.json();
+    if (!Array.isArray(data)) throw new Error(`Open pulls inventory page ${page} did not return an array`);
+    for (const entry of data as T[]) {
+      if (!positiveId(entry.number) || !sha.test(entry.head?.sha ?? "")) {
+        throw new Error("Open pulls inventory returned an entry without a valid number or head SHA");
+      }
+      values.push(entry);
+    }
+    if (!/rel="next"/.test(response.headers.get("link") ?? "")) return values;
+  }
+}
+
+export function otherOpenPullsAtHead(pulls: OpenPullHead[], head: string, pr: number): number[] {
+  return [...new Set(pulls.filter((pull) => pull.state === "open" && pull.head?.sha === head && pull.number !== pr)
+    .map((pull) => pull.number))].sort((a, b) => a - b);
+}
+
+export interface PullHeadIdentity {
+  number: number;
+  head: { sha: string; ref?: string; repo?: { id?: number } | null };
+}
+
+export interface PullRunIdentity {
+  event?: string;
+  head_sha: string;
+  head_branch?: string;
+  head_repository?: { id?: number } | null;
+  pull_requests?: { number: number }[];
+}
+
+export function isIgnoredCiLabelRun(run: { id: string | number; display_title?: string; conclusion: string | null }): boolean {
+  const marker = /^CI ignored label on PR #[1-9]\d* · run ([1-9]\d*)$/.exec(run.display_title ?? "");
+  return marker?.[1] === String(run.id) && (run.conclusion === "success" || run.conclusion === "skipped");
+}
+
+/** True when a workflow run belongs to this pull request's head commit, branch and repo (handling forks' empty pull_requests list). */
+export function matchesPullRequestRun(pr: PullHeadIdentity, run: PullRunIdentity): boolean {
+  // GitHub leaves pull_requests empty for fork heads.
+  const headRepoId = pr.head.repo?.id;
+  return (
+    pr.head.sha === run.head_sha &&
+    typeof pr.head.ref === "string" &&
+    pr.head.ref === run.head_branch &&
+    typeof headRepoId === "number" &&
+    headRepoId === run.head_repository?.id &&
+    (!run.pull_requests?.length || run.pull_requests.some(p => p.number === pr.number))
+  );
 }
 
 export interface PublishTarget {
@@ -183,15 +286,35 @@ async function verifyBranchCi(push: MainPush, evidence: Evidence, branch: "main"
 
     const query = new URLSearchParams({
       event: "pull_request", branch: pull.head.ref, head_sha: pull.head.sha,
-      created: `<=${pull.merged_at}`, per_page: "1",
+      created: `<=${pull.merged_at}`, per_page: "100",
     });
-    const { workflow_runs: [run] } = await evidence.api<{ workflow_runs: Run[] }>(`${root}/actions/workflows/ci.yml/runs?${query}`);
-    assert(run && positiveId(run.id) && run.event === "pull_request" && run.path === ".github/workflows/ci.yml" &&
-      run.repository.id === push.repository.id && run.head_sha === pull.head.sha && run.head_branch === pull.head.ref &&
-      run.head_repository?.id === push.repository.id && run.status === "completed" && run.conclusion === "success" &&
-      Date.parse(run.updated_at) <= Date.parse(pull.merged_at ?? ""), "the latest CI on the final PR head was not green before merge");
+    const { workflow_runs } = await evidence.api<{ workflow_runs: Run[] }>(`${root}/actions/workflows/ci.yml/runs?${query}`);
+    const greenAtHead = (candidate: Run) => positiveId(candidate.id) && candidate.event === "pull_request" &&
+      candidate.path === ".github/workflows/ci.yml" && candidate.repository.id === push.repository.id &&
+      candidate.head_sha === pull.head.sha && candidate.head_branch === pull.head.ref &&
+      candidate.head_repository?.id === push.repository.id && candidate.status === "completed" && candidate.conclusion === "success" &&
+      Date.parse(candidate.updated_at) <= Date.parse(pull.merged_at ?? "");
+    let run = workflow_runs.find(candidate => !isIgnoredCiLabelRun(candidate));
+    assert(run && greenAtHead(run), "the latest CI on the final PR head was not green before merge");
 
-    const proof = await evidence.receipt(run.id);
+    let proof: MergeProof;
+    try {
+      proof = await evidence.receipt(run.id);
+    } catch (error) {
+      // A label run can mirror the verdict without producing a new receipt.
+      if (!run.display_title?.endsWith(" (full-ci)") || !positiveId(run.run_attempt)) throw error;
+      const { jobs } = await evidence.api<{ jobs: (JobSummary & { steps?: JobSummary[] })[] }>(
+        `${root}/actions/runs/${run.id}/attempts/${run.run_attempt}/jobs?per_page=100`,
+      );
+      const gate = jobs.find(job => job.name === "ci-ok" && job.conclusion === "success");
+      const source = gate?.steps?.find(step => step.conclusion === "success" && /^Reuse full CI run [1-9]\d*$/.test(step.name));
+      const sourceId = Number(source?.name.slice("Reuse full CI run ".length));
+      const original = workflow_runs.find(candidate => candidate.id === sourceId);
+      assert(original && original.id !== run.id && greenAtHead(original) &&
+        Date.parse(original.updated_at) <= Date.parse(run.updated_at), "the full CI run reused by the label has no matching green run");
+      run = original;
+      proof = await evidence.receipt(run.id);
+    }
     assert(proof.run === run.id && proof.pull === pull.number && proof.head === pull.head.sha && sha.test(proof.merge),
       "the size proof is not for this PR and run");
     const tested = await evidence.api<Commit>(`${root}/git/commits/${proof.merge}`);
@@ -207,11 +330,39 @@ async function verifyBranchCi(push: MainPush, evidence: Evidence, branch: "main"
   }
 }
 
-export function checkPublishJobs(jobs: JobSummary[]): string[] {
-  const bad = checkRequiredJobs(jobs);
-  const ciOk = jobs.find((j) => j.name === "ci-ok");
-  if (!ciOk) bad.push("ci-ok: missing");
-  else if (ciOk.conclusion !== "success") bad.push(`ci-ok: ${ciOk.conclusion || "unknown"}`);
+export function checkPublishJobs(
+  jobs: JobSummary[],
+  scope?: ReleaseProofScope,
+  options: { requireCiOk?: boolean } = {},
+): string[] {
+  const bad: string[] = [];
+  if (scope === "docs") {
+    const staticJob = jobs.find((j) => j.name === "static");
+    if (!staticJob) bad.push("static: missing");
+    else if (staticJob.conclusion !== "success") bad.push(`static: ${staticJob.conclusion || "unknown"}`);
+  } else if (scope === "patch") {
+    for (const req of ["static", "build", "package"]) {
+      const match = jobs.find((j) => j.name === req);
+      if (!match) bad.push(`${req}: missing`);
+      else if (match.conclusion !== "success") bad.push(`${req}: ${match.conclusion || "unknown"}`);
+    }
+    for (const [label, match] of REQUIRED_JOB_FAMILIES) {
+      if (label === "build" || label === "package") continue;
+      const nonSkipped = jobs.filter((j) => match(j.name) && j.conclusion !== "skipped");
+      const failed = nonSkipped.filter((j) => j.conclusion !== "success");
+      if (failed.length > 0) {
+        const states = [...new Set(failed.map((j) => j.conclusion || "unknown"))].join(",");
+        bad.push(`${label}: ${states}`);
+      }
+    }
+  } else {
+    bad.push(...checkRequiredJobs(jobs));
+  }
+  if (options.requireCiOk !== false) {
+    const ciOk = jobs.find((j) => j.name === "ci-ok");
+    if (!ciOk) bad.push("ci-ok: missing");
+    else if (ciOk.conclusion !== "success") bad.push(`ci-ok: ${ciOk.conclusion || "unknown"}`);
+  }
   return bad;
 }
 
@@ -233,14 +384,64 @@ export interface PrTestedTreeEvidence {
  * (`refs/pull/N/merge` recorded in `pr-merge-proof.json`) has the exact
  * expected parents `[expectedBase, pull.head.sha]`, the exact `expectedTree`,
  * all required job families (`build`, `package`, `browser`, `comparator`), and
- * `ci-ok: success`.
+ * `ci-ok: success`. A scoped receipt (patch or docs) satisfies the run only
+ * when the release is a patch: `expectedTag` (a stable tag) or `versionKind`
+ * (the publisher's bump kind) marks a minor/major release as full-set only.
  */
+const isPatchTag = (refName?: string): boolean => {
+  if (typeof refName !== "string") return false;
+  const match = /^v(\d+)\.(\d+)\.(\d+)$/.exec(refName);
+  return match !== null && Number(match[3]) > 0;
+};
+
+/**
+ * Verify a `pr-merge-proof` receipt and its CI run jobs for a release PR
+ * (both before merge in release-rehearsal and after merge in publish).
+ */
+export function verifyReceiptForRelease(
+  proof: MergeProof,
+  jobs: JobSummary[],
+  pull: { number: number; head: { sha: string } },
+  runId: number,
+  versionKind?: "patch" | "minor",
+  expectedTag?: string,
+  options: { requireCiOk?: boolean; testedCommit?: Commit; expectedBase?: string; expectedTree?: string } = {},
+): { ok: true } | { ok: false; reason: string } {
+  if (proof.run !== runId || proof.pull !== pull.number || proof.head !== pull.head.sha || !sha.test(proof.merge)) {
+    return { ok: false, reason: `PR #${pull.number} CI run ${runId} pr-merge-proof does not match PR/head/run` };
+  }
+  if (options.testedCommit !== undefined && options.expectedBase !== undefined) {
+    if (options.testedCommit.sha !== proof.merge || !parentsMatch(options.testedCommit, options.expectedBase, pull.head.sha)) {
+      return { ok: false, reason: `PR #${pull.number} CI run ${runId} tested merge parents do not match [${options.expectedBase}, ${pull.head.sha}]` };
+    }
+    if (options.expectedTree !== undefined && options.testedCommit.tree.sha !== options.expectedTree) {
+      return { ok: false, reason: `PR #${pull.number} CI run ${runId} tested merge tree ${options.testedCommit.tree.sha} differs from expected tree ${options.expectedTree}` };
+    }
+  }
+  const needsFullSet = versionKind === "minor" ||
+    (versionKind === undefined && expectedTag !== undefined && !isPatchTag(expectedTag));
+  if (proof.scope && proof.scope !== "minor" && needsFullSet) {
+    const release = expectedTag ?? "minor/major release";
+    return {
+      ok: false,
+      reason: `PR #${pull.number} CI run ${runId} receipt scope '${proof.scope}' does not satisfy ${expectedTag ? `minor/major release ${expectedTag}` : release}`,
+    };
+  }
+  const problems = checkPublishJobs(jobs, proof.scope, { requireCiOk: options.requireCiOk });
+  if (problems.length > 0) {
+    return { ok: false, reason: `PR #${pull.number} CI run ${runId} failed ${proof.scope ?? "full"} ci-ok (${problems.join("; ")})` };
+  }
+  return { ok: true };
+}
+
 export async function verifyPrTestedTreeRun(
   root: string,
   pull: PrTestedTreePull,
   expectedBase: string,
   expectedTree: string,
   evidence: PrTestedTreeEvidence,
+  expectedTag?: string,
+  versionKind?: "patch" | "minor",
 ): Promise<{ ok: true; run: number; tree: string } | { ok: false; reason: string }> {
   if (!positiveId(pull.number) || !sha.test(pull.head.sha) || !pull.merged_at) {
     return { ok: false, reason: "PR metadata is incomplete" };
@@ -305,11 +506,11 @@ export async function verifyPrTestedTreeRun(
       continue;
     }
     const jobs = await evidence.jobs(prRun.id);
-    const problems = checkPublishJobs(jobs);
-    if (problems.length === 0) {
+    const receiptCheck = verifyReceiptForRelease(proof, jobs, pull, prRun.id, versionKind, expectedTag);
+    if (receiptCheck.ok) {
       return { ok: true, run: prRun.id, tree: tested.tree.sha };
     }
-    lastReason = `PR #${pull.number} CI run ${prRun.id} failed full ci-ok (${problems.join("; ")})`;
+    lastReason = "reason" in receiptCheck ? receiptCheck.reason : "receipt verification failed";
   }
   return { ok: false, reason: lastReason };
 }
@@ -352,7 +553,7 @@ export async function verifyReleasePrTreeCi(target: PublishTarget, evidence: Pub
     return { ok: false as const, reason: "no unique merged release PR into main matching second parent" };
   }
   const [pull] = candidates;
-  const verified = await verifyPrTestedTreeRun(root, pull!, firstParent, tagCommit.tree.sha, evidence);
+  const verified = await verifyPrTestedTreeRun(root, pull!, firstParent, tagCommit.tree.sha, evidence, target.refName);
   if (verified.ok === false) return verified;
   return {
     ok: true as const,
@@ -504,9 +705,13 @@ async function recordProof(): Promise<void> {
   const merge = await command(["git", "rev-parse", "HEAD"]);
   const run = Number(GITHUB_RUN_ID);
   assert(positiveId(run) && positiveId(event.number) && merge === GITHUB_SHA && sha.test(event.pull_request.head.sha));
+  const rawScope = process.env.MTRL_RELEASE_SCOPE;
+  const scope: ReleaseProofScope | undefined =
+    rawScope === "minor" || rawScope === "patch" || rawScope === "docs" ? rawScope : undefined;
   const proof: MergeProof = {
     run, pull: event.number, head: event.pull_request.head.sha, merge, body: bodyHash(event.pull_request.body),
     sizeTag: MTRL_SIZE_TAG, sizeBase: MTRL_SIZE_BASE_SHA,
+    ...(scope ? { scope } : {}),
   };
   await Bun.write(`analysis/${receiptFile}`, JSON.stringify(proof));
 }

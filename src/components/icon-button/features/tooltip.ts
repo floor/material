@@ -19,7 +19,7 @@ export const bindTooltip = (component: { element: HTMLElement; resources?: Clean
     const escape = (event: KeyboardEvent) => { if (event.key === "Escape") stop(); };
     cancelPending = () => owner.removeEventListener("keydown", escape, true);
     owner.addEventListener("keydown", escape, true);
-    void import("../../tooltip/tooltip").then(({ createLabelTooltip }) => {
+    void import("../../tooltip/label").then(({ createLabelTooltip }) => {
       const text = label();
       if (resources.destroyed || !button.isConnected || button.disabled || !text || (!hovered && !focused)) return;
       tooltip = createLabelTooltip(button, text);

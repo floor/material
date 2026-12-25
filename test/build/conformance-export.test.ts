@@ -11,7 +11,7 @@ test("the next push exports the pushed checkout with read-only permissions", asy
     on: unknown; permissions: unknown; jobs: { export: { steps: { uses?: string; run?: string; with?: unknown }[] } };
   } } };
   const workflow = YAML.parse(await Bun.file(".github/workflows/conformance-export.yml").text());
-  expect(workflow.on).toEqual({ push: { branches: ["next"] } });
+  expect(workflow.on).toEqual({ push: { branches: ["next"] }, workflow_dispatch: null });
   expect(workflow.permissions).toEqual({ contents: "read" });
   const steps = workflow.jobs.export.steps;
   expect(steps.find(s => s.uses?.startsWith("actions/checkout@"))?.with).toEqual({

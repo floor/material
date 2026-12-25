@@ -23,7 +23,7 @@
 //     image composite), supporting text on-surface-variant.
 // The baseline token table and DSDB snapshot carry the baseline values
 // (Outline/Primary 3dp focus, OnSurface hover) and stay with the `baseline`
-// variant, the 3.16 opt-in and Select.
+// variant and the 3.16 opt-in (the select's `baseline` variant uses them too).
 //
 // The 3.16 compatibility opt-in is checked alongside, since it keeps the
 // baseline appearance.

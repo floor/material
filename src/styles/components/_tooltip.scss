@@ -87,6 +87,29 @@ $arrow-size: 8px;
     @include m.elevation(2);
   }
 
+  // Rich tooltip subhead (RichTooltipTokens.kt:46-50: OnSurfaceVariant, TitleSmall)
+  &__subhead {
+    margin: 0 0 4px;
+    color: t.color('on-surface-variant');
+    @include m.typography('title-small');
+  }
+
+  &__supporting-text {
+    margin: 0;
+  }
+
+  // Rich tooltip action row layout. Actions themselves are drawn with the
+  // library's text Button (`.mtrl-button--text`), which supplies Primary
+  // colour, Label Large typography, state layers, focus ring and ripple.
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: 12px;
+    margin-inline-start: -12px;
+  }
+
   // Plain is M3's plain tooltip, which the base already is (PlainTooltipTokens:
   // inverse-surface, inverse-on-surface). It had its own surface-container-high
   // with an outline, which no M3 source has; its arrows kept painting that
