@@ -53,7 +53,7 @@ type Seen = HTMLElement & {
   _h?: boolean;
   /** An element host under a `dir="auto"` ancestor, whose content resolves its direction. */
   _a?: boolean;
-  /** Zero while queued, a positive direction marker during the write pass. */
+  /** Queued for a connect (-1) or a computed refresh (0), then a positive marker for the write pass. */
   _v?: number;
   /** Where someone listens: the direction last reported, and who asked. */
   _r?: boolean;
@@ -336,6 +336,107 @@ const readHost = (element: Seen, rtl?: boolean): number => {
   return rtl ? 2 : element.closest("[dir=rtl]") ? 3 : 1;
 };
 
+// A sheet can change without a mutation record or a change in rule count.
+// Share scans only during the synchronous read pass, before any listeners run.
+type RuleCache = Map<Document | ShadowRoot | CSSStyleSheet, readonly string[] | null>;
+
+const directionRulesInSheet = (sheet: CSSStyleSheet): readonly string[] | null => {
+  const found: string[] = [];
+  const visit = (rules: CSSRuleList): boolean => {
+    for (let index = 0; index < rules.length; index++) {
+      const rule = rules[index] as CSSRule & { selectorText?: string; style?: CSSStyleDeclaration; cssRules?: CSSRuleList };
+      // An import can supply rules from another, possibly unreadable sheet.
+      if ("styleSheet" in rule) return false;
+      if (rule.style && rule.style.getPropertyValue("direction") !== "") {
+        if (!rule.selectorText || rule.selectorText.includes("&")) return false;
+        found.push(rule.selectorText);
+      }
+      if (rule.cssRules && !visit(rule.cssRules)) return false;
+    }
+    return true;
+  };
+  try {
+    return visit(sheet.cssRules) ? found : null;
+  } catch {
+    // An unreadable sheet leaves the decision to the browser.
+    return null;
+  }
+};
+
+const rootDirectionRules = (root: Document | ShadowRoot, cache: RuleCache): readonly string[] | null => {
+  const known = cache.get(root);
+  if (known !== undefined) return known;
+  const rules: string[] = [];
+  for (const sheet of [...root.styleSheets ?? [], ...root.adoptedStyleSheets ?? []]) {
+    let selectors = cache.get(sheet);
+    if (selectors === undefined) {
+      selectors = directionRulesInSheet(sheet);
+      cache.set(sheet, selectors);
+    }
+    if (selectors === null) {
+      cache.set(root, null);
+      return null;
+    }
+    for (const selector of selectors) rules.push(selector);
+  }
+  cache.set(root, rules);
+  return rules;
+};
+
+const ruleMatches = (node: Element, selector: string): boolean | undefined => {
+  try {
+    return typeof node.matches === "function" ? node.matches(selector) : undefined;
+  } catch {
+    return undefined;
+  }
+};
+
+/**
+ * The marker for a plain element host that needs no computed style read: its
+ * flattened direction comes from the nearest `[dir]` attribute (default ltr)
+ * and no stylesheet rule or inline style can change it. `undefined` asks for
+ * the computed read: `dir="auto"`, inline styles, stylesheets that declare
+ * `direction` or cannot be read, `:host` and `::slotted` direction rules.
+ */
+const markupDirection = (element: Seen, cache?: RuleCache): number | undefined => {
+  let nearest: "ltr" | "rtl" | undefined;
+  let rtlAbove = false;
+  for (let node: Element | null = element; node;) {
+    // SVG carries direction as a presentation attribute (also around foreignObject):
+    // leave that subtree to the computed read.
+    if (node.namespaceURI === "http://www.w3.org/2000/svg"
+      || (typeof node.localName === "string" && node.localName.toLowerCase() === "foreignobject")) return undefined;
+    const inline = (node as HTMLElement).style;
+    if (inline && inline.direction) return undefined;
+    const raw = typeof node.getAttribute === "function" ? node.getAttribute("dir") : null;
+    if (raw !== null) {
+      const value = raw.toLowerCase();
+      if (value !== "ltr" && value !== "rtl") return undefined;
+      if (nearest === undefined) nearest = value;
+      if (value === "rtl") rtlAbove = true;
+    }
+    const slot: HTMLSlotElement | null = (node as HTMLElement).assignedSlot;
+    if (cache) {
+      const root = node.getRootNode() as Document | ShadowRoot;
+      const rules = rootDirectionRules(root, cache);
+      if (rules === null) return undefined;
+      for (const selector of rules) {
+        if (selector.includes(":host") || ruleMatches(node, selector) !== false) return undefined;
+      }
+      if (node.shadowRoot) {
+        const ownRules = rootDirectionRules(node.shadowRoot, cache);
+        if (ownRules === null || ownRules.some(selector => selector.includes(":host"))) return undefined;
+      }
+      if (slot) {
+        const slotRules = rootDirectionRules(slot.getRootNode() as ShadowRoot, cache);
+        if (slotRules === null || slotRules.some(selector => selector.includes("::slotted"))) return undefined;
+      }
+    }
+    node = slot ?? node.parentElement ?? shadowHost(node.getRootNode());
+  }
+  return nearest === "rtl" ? 2 : nearest === "ltr" && rtlAbove ? 3 : 1;
+};
+
 const flush = (ref: WeakRef<Group>, frame: boolean): void => {
   const group = ref.deref();
   if (!group || group.frame !== frame || !group.pending) return;
@@ -343,12 +444,16 @@ const flush = (ref: WeakRef<Group>, frame: boolean): void => {
   group.pending = undefined;
   // A listener can re-follow a host while this pass writes. Any new work is
   // queued in the next collection, and the old marker is invalidated.
+  let cache: RuleCache | undefined;
   for (const host of pending) {
-    if (host._v === 0 && host.ownerDocument === owner) host._v = host.isConnected ? readHost(host) : undefined;
+    if (host.ownerDocument !== owner || host._v === undefined) continue;
+    if (!host.isConnected) host._v = undefined;
+    else if (host._v === -1) host._v = markupDirection(host, cache ??= new Map()) ?? readHost(host);
+    else if (host._v === 0) host._v = readHost(host);
   }
   for (const host of pending) {
     const value = host._v;
-    if (value && host.ownerDocument === owner) {
+    if (value !== undefined && value > 0 && host.ownerDocument === owner) {
       host._v = undefined;
       if (host.isConnected) reflect(host, value === 2, value === 3);
     }
@@ -405,13 +510,15 @@ export function trackDirection(element: Seen, semantic?: true): () => void {
     try { rtl = element.matches(":dir(rtl)"); }
     catch { /* Older engines keep the synchronous computed read. */ }
   }
-  const value = readHost(element, rtl);
+  // Reflect flattened markup immediately. CSS can change between connects,
+  // so only decide whether to skip the computed read when the batch runs.
+  const value = rtl === undefined ? readHost(element) : markupDirection(element) ?? readHost(element, rtl);
   if (rtl === undefined) reflect(element, value === 2, value === 3);
   else {
     element.classList.toggle(PREFIX + "-rtl", value === 2);
     element.classList.toggle(PREFIX + "-ltr", value === 3);
     if (!group.pending || group.frame && (owner.hidden || owner.readyState !== "loading")) schedule(group);
-    element._v = 0;
+    element._v = -1;
     group.pending!.add(element);
   }
 
