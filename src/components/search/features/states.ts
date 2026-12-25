@@ -171,15 +171,6 @@ export const withStates =
       }
       if (dockedScrim) showInTopLayer(dockedScrim, { kind: "popover-manual" });
       showInTopLayer(surface, { kind: "popover-manual" });
-      if (dockedScrim) {
-        const colorProperty = property("scrim-color");
-        dockedScrim.style.removeProperty(colorProperty);
-        const view = surface.ownerDocument.defaultView;
-        const color = view?.getComputedStyle(surface, "::backdrop").backgroundColor;
-        if (color && color !== view?.getComputedStyle(dockedScrim, "::backdrop").backgroundColor) {
-          dockedScrim.style.setProperty(colorProperty, color);
-        }
-      }
       document.addEventListener("pointerdown", onOutside, true);
     }
     // showModal() focuses the first control, the back button; the person was
