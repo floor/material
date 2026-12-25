@@ -720,7 +720,6 @@
     "theme-roles:check": "bunx --bun playwright test browser-checks/theme-roles.pw.ts",
     "theme-origins:check": "bunx --bun playwright test browser-checks/theme-origins.pw.ts",
     "spring-tokens:check": "bunx --bun playwright test browser-checks/spring-tokens.pw.ts",
-    "shape-logical-corners:check": "bunx --bun playwright test browser-checks/shape-logical-corners.pw.ts",
     "root-exports:check": "bun run scripts/root-exports.ts",
     "component-exports:check": "bun run scripts/component-exports.ts",
     "component-exports:update": "bun run scripts/component-exports.ts --update",
