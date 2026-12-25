@@ -31,6 +31,13 @@ Older releases:
 
 ## [Unreleased]
 
+## [3.23.4] - 2026-12-25
+
+### Fixed
+
+- **Tabs**: Centre text and badges together, size the primary indicator to both, and truncate long labels in narrow fixed tabs. (#2245)
+- **Scaffold**: fill leading and trailing height for slotted `<m-navigation-rail>` and standard `<m-navigation-drawer>` elements (#2244)
+
 ## [3.23.3] - 2026-12-25
 
 ### Fixed
@@ -710,7 +717,8 @@ Elements batch stylesheet direction reads, and a failed listener leaves other li
 - **Tooltip**: Absent caret uses its built-in default. Clearing the Vue prop restores it. (#849)
 - **Tabs**: Absent scrollable uses its built-in default. Clearing the Vue prop restores it. (#849)
 
-[Unreleased]: https://github.com/floor/material/compare/v3.23.3...HEAD
+[Unreleased]: https://github.com/floor/material/compare/v3.23.4...HEAD
+[3.23.4]: https://github.com/floor/material/compare/v3.23.3...v3.23.4
 [3.23.3]: https://github.com/floor/material/compare/v3.23.2...v3.23.3
 [3.23.2]: https://github.com/floor/material/compare/v3.23.1...v3.23.2
 [3.23.1]: https://github.com/floor/material/compare/v3.23.0...v3.23.1
