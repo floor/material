@@ -2453,7 +2453,7 @@
           "engines": null,
           "resolved": {
             "elevation": "1dp",
-            "shadow": "rgba(0, 0, 0, 0.3) 0px 1px 2px 0px, rgba(0, 0, 0, 0.15) 0px 1px 3px 1px, rgb(247, 242, 250) 32px 0px 0px 0px"
+            "shadow": "rgba(0, 0, 0, 0.3) 0px 1px 2px 0px, rgba(0, 0, 0, 0.15) 0px 1px 3px 1px"
           }
         },
         "status": {
@@ -2613,8 +2613,9 @@
       }
     ]
   },
+  "measured": "2026-12-25",
   "provenance": {
-    "inputHash": "3addc1f91e5a970a7c89b1c29646a305d9ec5e2576ad4182a963e8656bde5ced",
-    "measurementHash": "24c03dee4bf358240ddf5c168b4f39fccf0519297c48fb80893980be9b946788"
+    "inputHash": "026c9b48b36add5ec3a07fc8384c40d119b7885b4657590d6ef37e686708f858",
+    "measurementHash": "54b1cd6b22877af46cc39a62af926c76ea1a16c2bddaeeffa75a875fae9e1954"
   }
 }
