@@ -1,12 +1,18 @@
 {
-  "version": "3.23.3",
+  "version": "3.23.4",
   "date": "2026-12-25",
   "entries": [
     {
       "type": "Fixed",
-      "component": "Components",
-      "summary": "Clarified how opt-in m- styles work with elements and factories.",
-      "pr": 2016
+      "component": "Tabs",
+      "summary": "Centre text and badges together, size the primary indicator to both, and truncate long labels in narrow fixed tabs.",
+      "pr": 2245
+    },
+    {
+      "type": "Fixed",
+      "component": "Scaffold",
+      "summary": "fill leading and trailing height for slotted `<m-navigation-rail>` and standard `<m-navigation-drawer>` elements",
+      "pr": 2244
     }
   ]
 }
