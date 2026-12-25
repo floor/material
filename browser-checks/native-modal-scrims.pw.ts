@@ -81,23 +81,50 @@ async function observe(page: Page, component: Component, backdropSelector?: stri
       };
     }
 
-    async function record(action: () => void, duration: number) {
+    function findScrimTransitions(scrim: HTMLElement) {
+      const root = scrim.getRootNode() as Document | ShadowRoot;
+      const animations = root.getAnimations().filter(animation =>
+        (animation.effect as KeyframeEffect | null)?.target === scrim);
+      // Chromium and Firefox report "::backdrop"; WebKit reports "" (vs null for element transitions).
+      const backdrop = animations.find(animation => {
+        const effect = animation.effect as KeyframeEffect | null;
+        const pseudo = effect?.pseudoElement;
+        return (animation as CSSTransition).transitionProperty === "opacity"
+          && (pseudo === "::backdrop" || pseudo === "");
+      });
+      return { animations, backdrop };
+    }
+
+    async function record(action: () => void) {
       await nextFrame();
-      const start = performance.now();
       action();
       const samples = [sample(0)];
-      while (samples.at(-1)!.elapsed < duration) {
-        await nextFrame();
-        samples.push(sample(performance.now() - start));
+      const scrim = search ? factory.element.querySelector("[data-search-scrim]") ?? surface : surface;
+      const { animations, backdrop } = findScrimTransitions(scrim);
+      if (backdrop) {
+        const duration = Number(backdrop.effect?.getTiming().duration ?? 0);
+        for (const animation of animations) animation.pause();
+        if (duration > 0) {
+          for (const fraction of [0.15, 0.5, 0.8]) {
+            const at = duration * fraction;
+            for (const animation of animations) animation.currentTime = at;
+            samples.push(sample(at));
+          }
+        }
+        for (const animation of animations) animation.finish();
+        samples.push(sample(duration));
+      } else {
+        for (const animation of animations) animation.finish();
+        samples.push(sample(0));
       }
       return samples;
     }
-    const opened = await record(open, 560);
+    const opened = await record(open);
     let barOnClose: number[] | null = null;
     const closed = await record(() => {
       close();
       if (search) barOnClose = position();
-    }, 240);
+    });
     const scrim: HTMLElement | null = search ? factory.element.querySelector("[data-search-scrim]") : null;
     const barAfter = search ? position() : null;
     const closedOnce = closes === 1;
