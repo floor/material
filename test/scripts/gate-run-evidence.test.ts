@@ -87,7 +87,7 @@ test("7b. an applicable browser unit cannot be reported as not applicable", () =
 
 test("8. an empty CLI lane records its completion and covers its part", () => inScratch((dir) => {
   const actual = Bun.spawnSync(["git", "rev-parse", "HEAD"]).stdout.toString().trim();
-  const localPlan = { ...plan, head: actual };
+  const localPlan = { ...plan, base: actual, head: actual };
   const planPath = join(dir, "plan.json");
   const script = resolve("scripts/gate-log.ts");
   const paths = [1, 2, 3, 4].map((part) => join(dir, `part-${part}.jsonl`));
@@ -149,7 +149,8 @@ test("run and render agree on chunks weighted by the recorded timings at the hea
   git("-c", "user.name=Test", "-c", "user.email=test@example.invalid", "commit", "--no-gpg-sign", "-qm", "record timings");
   writeFileSync(timingsPath, JSON.stringify({ commands: {}, units: [] }));
   const jobs = ["medium", "short", "long", "extra"].map(check => ({ check, command: `printf ${check}`, engine: null }));
-  const localPlan = { base, head: git("rev-parse", "HEAD"), jobs };
+  const commit = git("rev-parse", "HEAD");
+  const localPlan = { base: commit, head: commit, jobs };
   const planPath = join(dir, "plan.json");
   writeFileSync(planPath, JSON.stringify(localPlan));
   const script = resolve("scripts/gate-log.ts");
