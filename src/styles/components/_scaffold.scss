@@ -221,21 +221,26 @@ $fixed-large: v.pane-fixed-width("large");
   &__top {
     grid-area: top;
     min-inline-size: 0;
-
-    // The app bar lies over the top of its positioned container; in the top
-    // region it is in the flow, so the panes start under it.
-    > .#{base.$prefix}-top-app-bar {
-      position: static;
-    }
   }
 
   &__bottom {
     grid-area: bottom;
     min-inline-size: 0;
+  }
 
-    > .#{base.$prefix}-bottom-app-bar {
-      position: static;
-    }
+  // The app bars lie over their positioned container; inside a scaffold region
+  // or pane bar they stay in flow (`position: relative`) while remaining the
+  // containing block for `--center` and `--fab-center`, with `z-index: auto`
+  // so they do not form a stacking context over menus/sheets/rails. `:where()`
+  // keeps specificity at (0,1,0) so plain user CSS still wins.
+  @at-root :where(.#{$component}__top, .#{$component}__pane-bar--top) > .#{base.$prefix}-top-app-bar {
+    position: relative;
+    z-index: auto;
+  }
+
+  @at-root :where(.#{$component}__bottom, .#{$component}__pane-bar--bottom) > .#{base.$prefix}-bottom-app-bar {
+    position: relative;
+    z-index: auto;
   }
 
   // The top and bottom rail regions hold a toolbar, a chat input or a FAB
@@ -558,18 +563,10 @@ $fixed-large: v.pane-fixed-width("large");
 
     &--top {
       grid-row: calc(1 + var(#{$p}-row-offset, 0));
-
-      > .#{base.$prefix}-top-app-bar {
-        position: static;
-      }
     }
 
     &--bottom {
       grid-row: calc(3 + var(#{$p}-row-offset, 0));
-
-      > .#{base.$prefix}-bottom-app-bar {
-        position: static;
-      }
     }
 
     &--detail,

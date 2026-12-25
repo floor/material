@@ -43,10 +43,27 @@ interface CaseReport {
   paneBottom: number;
 }
 
+interface CenterReport {
+  position: string;
+  zIndex: string;
+  barCenterX: number;
+  targetCenterX: number;
+  deltaX: number;
+  barCenterY: number;
+  targetCenterY: number;
+  deltaY: number;
+}
+
 interface FlowWindow extends Window {
   mountTopCase(opts: { type?: string; scrollable?: boolean }): CaseReport;
   mountBottomCase(): CaseReport;
   mountPaneBarCase(): { top: CaseReport; bottom: CaseReport };
+  mountCenterCase(where: "regions" | "split-pane"): {
+    topRest: CenterReport;
+    bottomRest: CenterReport;
+    topScrolled: CenterReport;
+    bottomScrolled: CenterReport;
+  };
   mountElementCase(): CaseReport;
   mountOutsideCase(): { topPosition: string; bottomPosition: string };
 }
@@ -157,6 +174,71 @@ test.beforeAll(async () => {
               };
             };
 
+            w.mountCenterCase = (where: "regions" | "split-pane") => {
+              const makeScrollPage = (text: string) => {
+                const page = document.createElement("div");
+                page.style.height = "1200px";
+                page.textContent = text;
+                return page;
+              };
+              const topBar = createAppBar({ title: "Centered", type: "center", scrollable: false });
+              const fab = document.createElement("button");
+              fab.type = "button";
+              fab.style.width = "56px";
+              fab.style.height = "56px";
+              fab.textContent = "+";
+              const bottomBar = createBottomAppBar({ hasFab: true, fabPosition: "center", fabElement: fab });
+              const detailPage = makeScrollPage("Detail content");
+              const scaffold = where === "regions"
+                ? createScaffold({
+                    layout: "single-pane",
+                    top: topBar.element,
+                    bottom: bottomBar.element,
+                    panes: { main: detailPage },
+                  })
+                : createScaffold({
+                    layout: "list-detail",
+                    panes: { list: makeScrollPage("List content"), detail: detailPage },
+                  });
+              if (where === "split-pane") {
+                scaffold.setPaneBar("detail", "top", topBar.element);
+                scaffold.setPaneBar("detail", "bottom", bottomBar.element);
+              }
+              scaffold.element.style.height = "500px";
+              document.body.replaceChildren(scaffold.element);
+
+              const measureCenter = (bar: Element, target: Element): CenterReport => {
+                const b = bar.getBoundingClientRect();
+                const t = target.getBoundingClientRect();
+                const barCenterX = b.left + b.width / 2;
+                const targetCenterX = t.left + t.width / 2;
+                const barCenterY = b.top + b.height / 2;
+                const targetCenterY = t.top + t.height / 2;
+                const cs = getComputedStyle(bar);
+                return {
+                  position: cs.position,
+                  zIndex: cs.zIndex,
+                  barCenterX: Math.round(barCenterX * 10) / 10,
+                  targetCenterX: Math.round(targetCenterX * 10) / 10,
+                  deltaX: Math.round(Math.abs(targetCenterX - barCenterX) * 10) / 10,
+                  barCenterY: Math.round(barCenterY * 10) / 10,
+                  targetCenterY: Math.round(targetCenterY * 10) / 10,
+                  deltaY: Math.round(Math.abs(targetCenterY - barCenterY) * 10) / 10,
+                };
+              };
+
+              const headline = topBar.element.querySelector(".mtrl-top-app-bar__headline")!;
+              const fabBox = bottomBar.element.querySelector(".mtrl-bottom-app-bar__fab-container")!;
+              const topRest = measureCenter(topBar.element, headline);
+              const bottomRest = measureCenter(bottomBar.element, fabBox);
+
+              const scrollPane = detailPage.closest(".mtrl-scaffold__pane") as HTMLElement | null;
+              if (scrollPane) scrollPane.scrollTop = 240;
+              const topScrolled = measureCenter(topBar.element, headline);
+              const bottomScrolled = measureCenter(bottomBar.element, fabBox);
+              return { topRest, bottomRest, topScrolled, bottomScrolled };
+            };
+
             w.mountElementCase = () => {
               const host = document.createElement("m-scaffold");
               host.setAttribute("layout", "single-pane");
@@ -221,25 +303,43 @@ test("scaffold app bars take room in flow with dist/styles.css + dist/styles/sca
   ];
   for (const { label, opts, minHeight } of topCases) {
     const r = await page.evaluate((o) => (window as unknown as FlowWindow).mountTopCase(o), opts);
-    assert.equal(r.position, "static", `${label}: bar position must be static (got ${JSON.stringify(r)})`);
+    assert.equal(r.position, "relative", `${label}: bar position must be relative (got ${JSON.stringify(r)})`);
     assert(r.regionHeight >= minHeight, `${label}: .mtrl-scaffold__top height ${r.regionHeight} < ${minHeight}`);
     assert(r.paneTop >= r.barBottom, `${label}: pane top ${r.paneTop} overlaps bar bottom ${r.barBottom}`);
   }
 
   // 2. Bottom app bar in scaffold bottom region
   const bottom = await page.evaluate(() => (window as unknown as FlowWindow).mountBottomCase());
-  assert.equal(bottom.position, "static", `bottom app bar position must be static (got ${JSON.stringify(bottom)})`);
+  assert.equal(bottom.position, "relative", `bottom app bar position must be relative (got ${JSON.stringify(bottom)})`);
   assert(bottom.regionHeight >= 80, `bottom region height ${bottom.regionHeight} < 80`);
   assert(bottom.paneBottom <= bottom.barTop, `pane bottom ${bottom.paneBottom} overlaps bottom bar top ${bottom.barTop}`);
 
   // 3. Top and bottom bars inside a pane (paneBars)
   const paneBars = await page.evaluate(() => (window as unknown as FlowWindow).mountPaneBarCase());
-  assert.equal(paneBars.top.position, "static", `pane top bar position must be static (got ${JSON.stringify(paneBars.top)})`);
+  assert.equal(paneBars.top.position, "relative", `pane top bar position must be relative (got ${JSON.stringify(paneBars.top)})`);
   assert(paneBars.top.regionHeight >= 64, `pane top bar region height ${paneBars.top.regionHeight} < 64`);
   assert(paneBars.top.paneTop >= paneBars.top.barBottom, `pane top ${paneBars.top.paneTop} overlaps pane top bar ${paneBars.top.barBottom}`);
-  assert.equal(paneBars.bottom.position, "static", `pane bottom bar position must be static (got ${JSON.stringify(paneBars.bottom)})`);
+  assert.equal(paneBars.bottom.position, "relative", `pane bottom bar position must be relative (got ${JSON.stringify(paneBars.bottom)})`);
   assert(paneBars.bottom.regionHeight >= 80, `pane bottom bar region height ${paneBars.bottom.regionHeight} < 80`);
   assert(paneBars.bottom.paneBottom <= paneBars.bottom.barTop, `pane bottom ${paneBars.bottom.paneBottom} overlaps pane bottom bar ${paneBars.bottom.barTop}`);
+
+  // 3b. Center-aligned title (--center) and centered FAB (--fab-center) in __top/__bottom and in a split-pane bar (at rest and scrolled)
+  await page.setViewportSize({ width: 1000, height: 600 });
+  for (const where of ["regions", "split-pane"] as const) {
+    const c = await page.evaluate((w) => (window as unknown as FlowWindow).mountCenterCase(w), where);
+    for (const [phase, r] of [
+      [`${where} top rest`, c.topRest],
+      [`${where} top scrolled`, c.topScrolled],
+      [`${where} bottom rest`, c.bottomRest],
+      [`${where} bottom scrolled`, c.bottomScrolled],
+    ] as const) {
+      assert.equal(r.position, "relative", `${phase}: position must be relative (got ${JSON.stringify(r)})`);
+      assert.equal(r.zIndex, "auto", `${phase}: z-index must be auto (got ${JSON.stringify(r)})`);
+      assert(r.deltaX <= 1, `${phase}: target center X ${r.targetCenterX} vs bar center X ${r.barCenterX} (delta ${r.deltaX})`);
+      assert(r.deltaY <= 1, `${phase}: target center Y ${r.targetCenterY} vs bar center Y ${r.barCenterY} (delta ${r.deltaY})`);
+    }
+  }
+  await page.setViewportSize({ width: 412, height: 700 });
 
   // 4. <m-app-bar slot="top"> inside <m-scaffold> remains in flow
   const elCase = await page.evaluate(() => (window as unknown as FlowWindow).mountElementCase());
@@ -260,10 +360,10 @@ test("scaffold app bars take room in flow with dist/styles.css + dist/styles/sca
     bar.classList.add("my-user-bar");
     return { before: r.position, after: getComputedStyle(bar).position };
   });
-  assert.equal(userOverride.before, "static");
+  assert.equal(userOverride.before, "relative");
   assert.equal(userOverride.after, "sticky", "plain user CSS (0,1,0) after styles.css must still win");
 
-  // 7. Component sheets (layered) in both load orders: static in scaffold, absolute outside, user CSS wins
+  // 7. Component sheets (layered) in both load orders: relative in scaffold, absolute outside, user CSS wins
   for (const [label, sheets] of [
     ["bar-then-scaffold", [topBarCss, bottomBarCss, scaffoldCss]],
     ["scaffold-then-bar", [scaffoldCss, topBarCss, bottomBarCss]],
@@ -272,9 +372,9 @@ test("scaffold app bars take room in flow with dist/styles.css + dist/styles/sca
     for (const s of sheets) await page.addStyleTag({ content: s });
     await page.addScriptTag({ content: bundleJs });
     const t = await page.evaluate(() => (window as unknown as FlowWindow).mountTopCase({ scrollable: false }));
-    assert.equal(t.position, "static", `${label}: top bar must be static`);
+    assert.equal(t.position, "relative", `${label}: top bar must be relative`);
     const b = await page.evaluate(() => (window as unknown as FlowWindow).mountBottomCase());
-    assert.equal(b.position, "static", `${label}: bottom bar must be static`);
+    assert.equal(b.position, "relative", `${label}: bottom bar must be relative`);
     const o = await page.evaluate(() => (window as unknown as FlowWindow).mountOutsideCase());
     assert.equal(o.topPosition, "absolute", `${label}: outside top bar must stay absolute`);
     assert.equal(o.bottomPosition, "absolute", `${label}: outside bottom bar must stay absolute`);

@@ -132,8 +132,11 @@ $component: '#{base.$prefix}-bottom-app-bar';
   }
 }
 
-// Inside a scaffold region or pane bar, the bar participates in flow so panes
-// end above it (same cascade layer and (0,1,0) specificity as `.#{$component}`).
+// Inside a scaffold region or pane bar, the bar participates in flow while
+// staying the containing block for `--fab-center` (`__fab-container { position: absolute }`)
+// without creating a stacking context (`z-index: auto`). Same cascade layer
+// and (0,1,0) specificity as `.#{$component}`.
 :where(.#{base.$prefix}-scaffold__bottom, .#{base.$prefix}-scaffold__pane-bar--bottom) > .#{$component} {
-  position: static;
+  position: relative;
+  z-index: auto;
 }

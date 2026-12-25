@@ -512,11 +512,13 @@ $bare-button: 'button:not([class*="#{base.$prefix}-"])';
   }
 }
 
-// Inside a scaffold region or pane bar, the bar participates in flow so panes
-// start below it. Keeping this rule in the bar's own sheet gives it the same
-// cascade layer as `.#{$component}` (unlayered in `dist/styles.css`, layered
-// in `dist/styles/top-app-bar.css`), and `:where()` keeps specificity at
-// (0,1,0) so plain user CSS after the sheet still wins.
+// Inside a scaffold region or pane bar, the bar participates in flow while
+// staying the containing block for `--center` (`__headline { position: absolute }`)
+// without creating a stacking context (`z-index: auto`). Keeping this rule in
+// the bar's own sheet gives it the same cascade layer as `.#{$component}`
+// (unlayered in `dist/styles.css`, layered in `dist/styles/top-app-bar.css`),
+// and `:where()` keeps specificity at (0,1,0) so plain user CSS still wins.
 :where(.#{base.$prefix}-scaffold__top, .#{base.$prefix}-scaffold__pane-bar--top) > .#{$component} {
-  position: static;
+  position: relative;
+  z-index: auto;
 }
