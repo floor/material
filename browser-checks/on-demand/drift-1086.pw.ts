@@ -111,8 +111,8 @@ test("dialog divider colors", async ({ launch, launchBrowser, browserName: engin
         const fsDivider = document.querySelector<HTMLElement>(".mtrl-dialog--fullscreen .mtrl-dialog__footer-divider");
         if (!basicDivider || !fsDivider) throw new Error("Dialog footer divider not found");
         return {
-          basicFooterDivider: getComputedStyle(basicDivider).backgroundColor,
-          fullscreenFooterDivider: getComputedStyle(fsDivider).backgroundColor,
+          basicFooterDivider: getComputedStyle(basicDivider).borderTopColor,
+          fullscreenFooterDivider: getComputedStyle(fsDivider).borderTopColor,
           expectedOutline: getComputedStyle(document.querySelector("#probe-outline")!).color,
           expectedSurfaceVariant: getComputedStyle(document.querySelector("#probe-surface-variant")!).color,
         };
