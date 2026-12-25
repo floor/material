@@ -82,6 +82,11 @@ export const withInput =
   let currentValue = config.value || "";
   let currentPlaceholder = config.placeholder || "Search";
   let suggestions: SearchSuggestion[] = normalizeSuggestions(config.suggestions);
+  const valueListeners = new Set<(value: string) => void>();
+  const notifyValueChange = (value: string): void => {
+    valueListeners.forEach((listener) => listener(value));
+  };
+  resources.add(() => valueListeners.clear());
 
   // Helper to get prefixed class names
   const getClass = (className: string): string => {
@@ -166,6 +171,12 @@ export const withInput =
     // An app may clear the query before it supplies another suggestion list.
     const status = component.structure?.status;
     if (!value && suggestions.length === 0 && status?.textContent) status.textContent = "";
+
+    // Notify internal observers (e.g. in-place suggestion highlight) on any value change,
+    // including programmatic setValue(..., false) and clear().
+    if (value !== previousValue) {
+      notifyValueChange(currentValue);
+    }
 
     // Emit input event if value changed and triggering is enabled
     if (triggerEvent && value !== previousValue) {
@@ -324,6 +335,15 @@ export const withInput =
       const target = e.target as HTMLInputElement;
       setValue(target.value, true);
       reopen();
+    });
+    // IME composition may update the field without firing a trailing input event.
+    input.addEventListener("compositionupdate", (e: Event) => {
+      notifyValueChange((e.target as HTMLInputElement).value);
+    });
+    input.addEventListener("compositionend", (e: Event) => {
+      const target = e.target as HTMLInputElement;
+      if (target.value !== currentValue) setValue(target.value, true);
+      else notifyValueChange(currentValue);
     });
     input.addEventListener("click", reopen);
 
@@ -531,6 +551,14 @@ export const withInput =
        * Selects a suggestion
        */
       selectSuggestion,
+
+      /**
+       * Subscribes to any query value change (user typing, IME, programmatic setValue, clear)
+       */
+      onValueChange: (listener: (value: string) => void): (() => void) => {
+        valueListeners.add(listener);
+        return () => { valueListeners.delete(listener); };
+      },
 
       /**
        * Emits an event (for use by other features)

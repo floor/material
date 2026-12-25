@@ -1,6 +1,7 @@
 {
   "checks": [
     "scaffold-adapters:check",
+    "scaffold-app-bar-flow:check",
     "scaffold-back-motion:check",
     "scaffold-containers:check",
     "scaffold-custom-layout:check",

@@ -10,6 +10,7 @@
     "material-compat:check",
     "shape-logical-corners:check",
     "sheet-closed-focus:check",
+    "sheet-overshoot-seam:check",
     "spring-tokens:check"
   ]
 }
