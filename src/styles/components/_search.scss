@@ -125,7 +125,6 @@ $transition-easing: cubic-bezier(0.2, 0, 0, 1);
             inset: var(--#{$component}-top) auto auto var(--#{$component}-left);
             width: var(--#{$component}-width);
             height: auto;
-
         }
 
         .#{$component}__container {
@@ -241,17 +240,20 @@ $transition-easing: cubic-bezier(0.2, 0, 0, 1);
     }
 }
 
-.#{$component}--docked .#{$component}__surface {
-    @include scrim.fade(":popover-open");
+// The bar returns to its normal layout as the independent scrim fades out.
+.#{$component} [data-search-scrim] {
+    position: fixed;
+    inset: 0;
+    width: 0;
+    height: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    pointer-events: none;
+    @include scrim.fade(":popover-open", none);
 
     @media (prefers-reduced-motion: no-preference) {
-        transition: overlay v.motion("duration-short3") allow-discrete;
-    }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-    .#{$component}--contained.#{$component}--docked .#{$component}__surface {
-        transition: padding-inline v.motion("spring-fast-spatial-duration") v.motion("spring-fast-spatial-easing"),
+        transition: display v.motion("duration-short3") allow-discrete,
             overlay v.motion("duration-short3") allow-discrete;
     }
 }

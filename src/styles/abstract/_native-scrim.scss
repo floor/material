@@ -1,7 +1,7 @@
 @use "theme" as t;
 @use "variables" as v;
 
-@mixin fade($open) {
+@mixin fade($open, $pointer-events: revert) {
   &::backdrop {
     background-color: transparent;
     pointer-events: none;
@@ -9,7 +9,7 @@
 
   &#{$open}::backdrop {
     background-color: t.alpha("scrim", 0.32);
-    pointer-events: revert;
+    pointer-events: $pointer-events;
   }
 
   @media (prefers-reduced-motion: no-preference) {

@@ -62,16 +62,18 @@ async function observe(page: Page, component: Component) {
     factory.on(search || rail ? "collapse" : "close", () => { closes++; });
 
     function sample(elapsed: number) {
-      const face = getComputedStyle(surface);
-      const backdrop = getComputedStyle(surface, "::backdrop");
+      const scrim = search ? factory.element.querySelector("[data-search-scrim]") ?? surface : surface;
+      const overlay = getComputedStyle(scrim).getPropertyValue("overlay");
+      const backdrop = getComputedStyle(scrim, "::backdrop");
       pixels.clearRect(0, 0, 1, 1);
       pixels.fillStyle = backdrop.backgroundColor;
       pixels.fillRect(0, 0, 1, 1);
       const alpha = pixels.getImageData(0, 0, 1, 1).data[3]! / 255;
+      const painted = overlay ? overlay === "auto" : scrim.matches(":modal, :popover-open");
       return {
         elapsed: Math.round(elapsed),
-        alpha: alpha * Math.min(Number(backdrop.opacity), 1),
-        overlay: face.getPropertyValue("overlay"),
+        alpha: painted ? alpha * Math.min(Number(backdrop.opacity), 1) : 0,
+        overlay,
         shown: surface.matches(":modal, :popover-open"),
       };
     }
