@@ -1256,4 +1256,53 @@ $populated-sibling: ":is(#{$populated-control}, :where(.#{$component}__input-ins
             --#{$component}-corner-se: #{f.get-shape("extra-small")};
         }
     }
+
+    // Two-axis rows layout (M3 card form, #2064): rows stack with a 2dp gap,
+    // fields inside a row sit side by side with a 2dp gap.
+    &--rows {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    &__row {
+        display: flex;
+        flex-direction: row;
+        align-items: flex-start;
+        gap: 2px;
+
+        > .#{$component},
+        ::slotted(*) {
+            flex: 1 1 0;
+            min-width: 0;
+        }
+
+        // Within a row: a clean field followed by a clean field tightens its
+        // inline-end corners to 4dp.
+        > .#{$component}:not(.#{$component}--error):has(+ .#{$component}:not(.#{$component}--error)) {
+            --#{$component}-corner-se: #{f.get-shape("extra-small")};
+            --#{$component}-corner-ee: #{f.get-shape("extra-small")};
+        }
+
+        // Within a row: a clean field preceded by a clean field tightens its
+        // inline-start corners to 4dp.
+        > .#{$component}:not(.#{$component}--error) + .#{$component}:not(.#{$component}--error) {
+            --#{$component}-corner-ss: #{f.get-shape("extra-small")};
+            --#{$component}-corner-es: #{f.get-shape("extra-small")};
+        }
+    }
+
+    // Between rows: a clean field in a row followed by a row holding a clean
+    // field tightens its block-end corners to 4dp. (:has() cannot nest, so the
+    // next row's cleanliness is matched as a descendant inside the one :has.)
+    &--rows > &__row:has(+ &__row .#{$component}:not(.#{$component}--error)) > .#{$component}:not(.#{$component}--error) {
+        --#{$component}-corner-es: #{f.get-shape("extra-small")};
+        --#{$component}-corner-ee: #{f.get-shape("extra-small")};
+    }
+
+    // Between rows: a clean field in a row preceded by a row holding a clean
+    // field tightens its block-start corners to 4dp.
+    &--rows > &__row:has(.#{$component}:not(.#{$component}--error)) + &__row > .#{$component}:not(.#{$component}--error) {
+        --#{$component}-corner-ss: #{f.get-shape("extra-small")};
+        --#{$component}-corner-se: #{f.get-shape("extra-small")};
+    }
 }
