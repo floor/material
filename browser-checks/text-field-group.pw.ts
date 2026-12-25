@@ -445,6 +445,89 @@ const runEngine = async (engine: "chromium" | "webkit", host: Browser | BrowserC
       assertCorners(`${tagR} initial[0]`, rtl.initial.fields[0]!.corners, [4, 16, 16, 4]);
       assertCorners(`${tagR} initial[1]`, rtl.initial.fields[1]!.corners, [4, 4, 4, 4]);
       assertCorners(`${tagR} initial[2]`, rtl.initial.fields[2]!.corners, [16, 4, 4, 16]);
+
+      // Outlined LTR hover surface: Hebrew text on the first field must not flip its corners.
+      await page.evaluate(({ api }) => {
+        const stage = document.getElementById("stage")!;
+        stage.innerHTML = "";
+        stage.dir = "ltr";
+        const w = window as unknown as {
+          tfGroup: {
+            createTextField: (cfg: Record<string, unknown>) => { element: HTMLElement; input?: HTMLInputElement };
+            createTextFieldGroup: (cfg: Record<string, unknown>) => { element: HTMLElement };
+          };
+          _els?: HTMLElement[];
+          _group?: HTMLElement;
+        };
+        if (api === "factory") {
+          const f0 = w.tfGroup.createTextField({ label: "First", variant: "outlined" });
+          const f1 = w.tfGroup.createTextField({ label: "Second", variant: "outlined" });
+          const input = (f0.input ?? f0.element.querySelector("input"))!;
+          input.value = "שלום עולם";
+          input.dispatchEvent(new Event("input", { bubbles: true }));
+          const group = w.tfGroup.createTextFieldGroup({ orientation: "horizontal", fields: [f0, f1], ariaLabel: "Connected fields" });
+          stage.appendChild(group.element);
+          w._group = group.element;
+        } else {
+          const group = document.createElement("m-text-field-group");
+          group.setAttribute("orientation", "horizontal");
+          group.setAttribute("aria-label", "Connected fields");
+          const els = ["First", "Second"].map((label) => {
+            const el = document.createElement("m-text-field");
+            el.setAttribute("label", label);
+            el.setAttribute("variant", "outlined");
+            group.appendChild(el);
+            return el;
+          });
+          stage.appendChild(group);
+          w._els = els;
+        }
+      }, { api });
+      await settle(page);
+      if (api === "element") {
+        await page.evaluate(() => {
+          const el = (window as unknown as { _els?: HTMLElement[] })._els![0]!;
+          const fieldClass = (window as unknown as { _fieldClass?: string })._fieldClass ?? "mtrl-text-field";
+          const input = el.shadowRoot?.querySelector(`.${fieldClass}__input`) as HTMLInputElement | null;
+          if (input) {
+            input.value = "שלום עולם";
+            input.dispatchEvent(new Event("input", { bubbles: true }));
+          }
+        });
+        await settle(page);
+      }
+      const hoverPoint = await page.evaluate(({ api }) => {
+        const fieldClass = (window as unknown as { _fieldClass?: string })._fieldClass ?? "mtrl-text-field";
+        const w = window as unknown as { _group?: HTMLElement; _els?: HTMLElement[] };
+        const rootEl = api === "factory"
+          ? ((w._group?.children[0] as HTMLElement | undefined) ?? null)
+          : ((w._els?.[0]?.shadowRoot?.querySelector(`.${fieldClass}`) as HTMLElement | undefined) ?? null);
+        const input = rootEl?.querySelector(`.${fieldClass}__input`) as HTMLElement | null;
+        if (!input) return null;
+        const rect = input.getBoundingClientRect();
+        return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+      }, { api });
+      check(hoverPoint !== null, `${engine} ${api} outlined horizontal ltr Hebrew hover input missing`);
+      if (hoverPoint) await page.mouse.move(hoverPoint.x, hoverPoint.y);
+      await settle(page);
+      const hoverCorners = await page.evaluate(({ api }) => {
+        const fieldClass = (window as unknown as { _fieldClass?: string })._fieldClass ?? "mtrl-text-field";
+        const w = window as unknown as { _group?: HTMLElement; _els?: HTMLElement[] };
+        const rootEl = api === "factory"
+          ? ((w._group?.children[0] as HTMLElement | undefined) ?? null)
+          : ((w._els?.[0]?.shadowRoot?.querySelector(`.${fieldClass}`) as HTMLElement | undefined) ?? null);
+        const input = rootEl?.querySelector(`.${fieldClass}__input`) as HTMLElement | null;
+        if (!input) return null;
+        const cs = getComputedStyle(input);
+        return {
+          tl: parseFloat(cs.borderTopLeftRadius),
+          tr: parseFloat(cs.borderTopRightRadius),
+          br: parseFloat(cs.borderBottomRightRadius),
+          bl: parseFloat(cs.borderBottomLeftRadius),
+        };
+      }, { api });
+      check(hoverCorners !== null, `${engine} ${api} outlined horizontal ltr Hebrew hover surface missing input`);
+      if (hoverCorners) assertCorners(`${engine} ${api} outlined horizontal ltr Hebrew hover surface`, hoverCorners, [16, 4, 4, 16]);
     }
 
     // Element rebuild & form.reset() cases (middle field required, vertical stack):

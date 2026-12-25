@@ -1,78 +1,12 @@
 {
-  "version": "3.22.0",
-  "date": "2026-12-21",
+  "version": "3.23.3",
+  "date": "2026-12-25",
   "entries": [
     {
-      "type": "Added",
-      "component": "Shapes",
-      "summary": "Add `shapeClip` and `polygonClip` CSS `shape()` clip-path helpers.",
-      "pr": 1999
-    },
-    {
-      "type": "Added",
-      "component": "Text field",
-      "summary": "`createTextFieldGroup` and `<m-text-field-group>` connect fields and selects in a stack or a row; a field in error separates.",
-      "pr": 1915
-    },
-    {
-      "type": "Changed",
+      "type": "Fixed",
       "component": "Components",
-      "summary": "The React, Vue and Solid Dialog, Side sheet and Tooltip load the styles of their new buttons.",
-      "pr": 2021
-    },
-    {
-      "type": "Changed",
-      "component": "Dialog",
-      "summary": "Dialog header close button now uses the standard IconButton with ripple instead of a bare button",
-      "pr": 2021
-    },
-    {
-      "type": "Changed",
-      "component": "Select",
-      "summary": "Takes the text field's variants; the default is now Expressive filled. `variant=\"baseline\"` keeps the former filled look.",
-      "pr": 1973
-    },
-    {
-      "type": "Changed",
-      "component": "Side sheet",
-      "summary": "Side-sheet close button now uses the standard IconButton with ripple instead of a bare button",
-      "pr": 2021
-    },
-    {
-      "type": "Changed",
-      "component": "Tooltip",
-      "summary": "Rich tooltip actions now render with the library's text Button and ripple (including `href` links) instead of flat action elements",
-      "pr": 1159
-    },
-    {
-      "type": "Fixed",
-      "component": "Date picker",
-      "summary": "today, in-range and year state layers match M3; docked selected icon is OnSurface at rest and OnSurfaceVariant on focus/hover/press.",
-      "pr": 1977
-    },
-    {
-      "type": "Fixed",
-      "component": "FAB menu",
-      "summary": "The scrolling list no longer clips item shadows; a click in the room closes the list while wheel, touch and scrollbar still scroll it.",
-      "pr": 1935
-    },
-    {
-      "type": "Fixed",
-      "component": "Select",
-      "summary": "Filled and outlined selects draw the 3px focus ring on keyboard focus; a pointer press shows none, baseline keeps its line.",
-      "pr": 2028
-    },
-    {
-      "type": "Fixed",
-      "component": "Select",
-      "summary": "Options show the ripple when pressed, as other menu items do.",
-      "pr": 1949
-    },
-    {
-      "type": "Fixed",
-      "component": "Tooltip",
-      "summary": "Rich tooltip link actions follow the Button defaults for size and shape, as button actions do.",
-      "pr": 2028
+      "summary": "Clarified how opt-in m- styles work with elements and factories.",
+      "pr": 2016
     }
   ]
 }

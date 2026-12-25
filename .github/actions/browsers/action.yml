@@ -3,13 +3,14 @@
 # `playwright install --with-deps` runs apt-get on every job, even when the
 # browsers themselves are cached, and a slow Ubuntu mirror then decides how long
 # CI takes: 26 minutes for one step on 2026-10-01, at 59 kB/s. So the packages
-# apt downloads are cached as well, and installed from the files with dpkg, which
-# has no mirror to reach for. The package set is the one `--with-deps` chose;
+# apt downloads are cached as well. On a hit, apt orders the local archives
+# with repository sources disabled. The package set is the one `--with-deps` chose;
 # nothing is left out, and `install-deps --dry-run` checks that on every cached
 # install.
 #
-# On a miss, install dependencies before the browser binaries. Main CI uses
-# one mirror attempt. Other consumers can keep the bounded fallback.
+# On a miss, install dependencies before the browser binaries. Main CI skips
+# retrying timed-out mirror runs, while retrying transient package install
+# errors with backoff. Other consumers also keep the bounded timeout fallback.
 # The cache warmer has a longer deadline and saves the .deb files immediately,
 # even if a later browser download or test fails.
 #
@@ -25,7 +26,7 @@ inputs:
     description: Maximum time for the first system dependency install attempt (GNU timeout duration).
     default: "4m"
   deps-retry-timeout:
-    description: Maximum time for retrying system dependencies on the Ubuntu HTTPS archive. Use 0 for one attempt.
+    description: Maximum time for retrying timed-out system dependencies on the Ubuntu HTTPS archive. Use 0 to disable timeout retries.
     default: "4m"
 
 runs:

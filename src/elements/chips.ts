@@ -72,7 +72,9 @@ const declaredChips = (host: HTMLElement): Chip[] => {
       type,
       ...(selectable === null ? {} : { selectable: selectable !== "false" }),
       leadingIcon: child.getAttribute("icon") ?? undefined,
+      leadingIconDirectional: child.hasAttribute("icon-directional"),
       trailingIcon: child.getAttribute("trailing-icon") ?? undefined,
+      trailingIconDirectional: child.hasAttribute("trailing-icon-directional"),
       avatar: child.getAttribute("avatar") ?? undefined,
       removeLabel: child.getAttribute("remove-label") ?? undefined,
       selected: selectable !== "false" && child.hasAttribute("selected"),
@@ -277,8 +279,10 @@ export const chipDeclaration = {
     variant: { type: "string" },
     /** Markup (HTML). Not sanitized by default: see Markup and sanitizing. */
     icon: { type: "string" },
+    "icon-directional": { type: "boolean" },
     /** Markup (HTML). Not sanitized by default: see Markup and sanitizing. */
     "trailing-icon": { type: "string" },
+    "trailing-icon-directional": { type: "boolean" },
     /** Markup (HTML), not a person's name or an image URL. Not sanitized by default: see Markup and sanitizing. Input chips only; takes precedence over `icon`. */
     avatar: { type: "string" },
     "remove-label": { type: "string" },

@@ -16,9 +16,11 @@
 import { appendFileSync, existsSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { stripVTControlCharacters } from "node:util";
 import { pack, packBySeconds, runUnit, unitFailed, type Timings } from "../browser-checks/timings";
 import type { BrowserSpec } from "./browser-check-command";
 import { GROUPS } from "./ci-checks";
+import { formatCheckCommand, normalizeExpectedCommand } from "./ci-check-plan";
 import { noBrowserUnitsResult, planBrowserChecks, withBrowserSpecs, type BrowserGatePlan, type BrowserGateUnit } from "./gate-browser-plan";
 import { planDigest, readRunEvidence, RUN_SCOPES, type LanePacking, type RunItem, type RunMode, type RunScope, type RunStart } from "./gate-run-evidence";
 import { parseGateLog, type MergeEvidenceRules, type ParsedGateLog } from "./merge-evidence";
@@ -50,6 +52,7 @@ export interface RunRecord {
   exitCode: number;
   seconds: number;
   gate?: GateKind;
+  firstStderrLine?: string;
   /** Engines declared by the check's group in GROUPS (never invented from the plan). */
   declaredEngines?: string[];
   /** One planned unit, or null when every selected engine has no applicable unit. */
@@ -101,6 +104,23 @@ const ENGINE_ORDER = ["chromium", "firefox", "webkit"] as const;
 const FULL_CI_NA_RE = /^n\/a:\s*covered by Full CI (\d{8,})$/;
 const FULL_BUN_TEST_NA_RE = /^n\/a:\s*covered by full bun test\b/i;
 const NO_PLAYWRIGHT_UNITS = "n/a: no Playwright units for ";
+const MAX_STDERR_LINE_LENGTH = 240;
+
+function redactDiagnostic(text: string): string {
+  return stripVTControlCharacters(text)
+    .replace(/\b(?:gh[pousr]_|github_pat_)[A-Za-z0-9_]+/g, "[REDACTED]")
+    .replace(/\bnpm_[A-Za-z0-9]{20,}\b/g, "[REDACTED]")
+    .replace(/(\bBearer[ \t]+)[\w.~+/=-]+/gi, "$1[REDACTED]")
+    .replace(/((?:\b|[_-])(?:key|token|secret)[ \t]*=[ \t]*["']?)[\w+./-]{24,}={0,2}/gi, "$1[REDACTED]");
+}
+
+function summarizeStderrLine(line: string): string {
+  // Clip after redaction so a token cut at the limit cannot leak its prefix.
+  const redacted = redactDiagnostic(line);
+  return redacted.length <= MAX_STDERR_LINE_LENGTH
+    ? redacted
+    : `${redacted.slice(0, MAX_STDERR_LINE_LENGTH - 1)}…`;
+}
 
 export function gateOfJob(job: Pick<GuardJob, "check" | "engine">): GateKind {
   if (job.engine !== null) return "browser";
@@ -131,9 +151,7 @@ export function fullGroupsJobs(comparison?: GuardComparisonRef): GuardJob[] {
     const engines = group.browsers.split(/\s+/).filter(Boolean);
     const targetEngines = engines.length > 0 ? engines : ["chromium"];
     for (const check of group.checks) {
-      const command = check === "matrix:check" && comparison?.base
-        ? `MATRIX_BASE_SHA=${comparison.base} bun run matrix:check`
-        : (check.startsWith("bun ") ? check : `bun run ${check}`);
+      const command = formatCheckCommand(check, comparison);
       for (const engine of targetEngines) {
         out.push({ check, command, engine });
       }
@@ -193,6 +211,11 @@ function validateRecord(record: RunRecord, index: number): void {
   }
   if (typeof record.seconds !== "number" || !Number.isInteger(record.seconds) || record.seconds < 0) {
     throw new Error(`Run record for "${record.command}" has invalid seconds (${record.seconds})`);
+  }
+  if (record.firstStderrLine !== undefined &&
+    (typeof record.firstStderrLine !== "string" || record.firstStderrLine.length > MAX_STDERR_LINE_LENGTH ||
+      /[\r\n]/.test(record.firstStderrLine))) {
+    throw new Error(`Run record for "${record.command}" has an invalid stderr line`);
   }
   if (record.planner !== undefined && (!record.planner
     || !/^[0-9a-f]{40}$/.test(record.planner.head)
@@ -344,6 +367,12 @@ export function renderGateLog(options: RenderGateLogOptions): string {
     : "none";
   const allOk = rows.every((row) => row.result === "pass" || row.result.startsWith("n/a"));
   const total = rows.reduce((sum, row) => sum + row.seconds, 0);
+  const failedCommands = new Set(rows.filter((row) => row.result === "fail").map((row) => row.command));
+  const failureDetails = [...records, ...extraRecords].flatMap(({ command, exitCode, firstStderrLine }) =>
+    exitCode !== 0 && firstStderrLine && failedCommands.has(command)
+      ? [`    stderr (${command.replace(/[\r\n]/g, " ")}): ${summarizeStderrLine(firstStderrLine)}`]
+      : [],
+  );
 
   const lines: string[] = [
     "<!-- material-gate-log v1 -->",
@@ -363,9 +392,9 @@ export function renderGateLog(options: RenderGateLogOptions): string {
     `Size: ${size.trim()}`,
     `Result: ${allOk ? "pass" : "fail"}`,
     `Total: ${total} s`,
-    "",
-    signature.trim(),
   );
+  if (failureDetails.length) lines.push("", "Failure diagnostics", "", ...failureDetails);
+  lines.push("", signature.trim());
   return `${lines.join("\n")}\n`;
 }
 
@@ -388,22 +417,13 @@ export function verifyGateLogCoverage(
   }
   const hasPassingFullBunTest = byCommand.get("bun test")?.result === "pass";
 
-  const comparison = options.comparison ?? (parsed.next && parsed.head
-    ? { base: parsed.next, branch: "next", head: parsed.head }
-    : undefined);
+  const comparison = options.comparison;
   const jobsToCheck = options.requireFullGroups ? withFullGroups(expectedJobs, comparison) : expectedJobs;
 
   const expectedByCommand = new Map<string, { isBrowser: boolean }>();
   const expectedEngines = new Set<string>();
   for (const job of jobsToCheck) {
-    // When guard-checks.ts is invoked with a historical Next SHA (no longer at
-    // origin/next tip), it emits `CHANGELOG_BASE_REF= ` empty; a gate log's
-    // `Next:` header identifies the destination branch as `next` unless
-    // comparison.branch specifies otherwise.
-    const branch = comparison?.branch || "next";
-    const command = parsed.next
-      ? job.command.replace("CHANGELOG_BASE_REF= ", `CHANGELOG_BASE_REF=${branch} `)
-      : job.command;
+    const command = normalizeExpectedCommand(job.check, job.command, comparison);
     const prev = expectedByCommand.get(command);
     if (!prev) expectedByCommand.set(command, { isBrowser: job.engine !== null });
     else if (job.engine !== null) prev.isBrowser = true;
@@ -804,19 +824,29 @@ function runCommands(
         env,
       });
       const seconds = Math.round((Date.now() - t0) / 1000);
+      const stderrLines = child.exitCode === 0 ? [] : child.stderr.toString().trim().split(/\r?\n/);
+      const firstStderrLine = stderrLines[0] && summarizeStderrLine(stderrLines[0]);
+      if (firstStderrLine) stderrLines[0] = firstStderrLine;
       const result: RunRecord = {
         command: job.command,
         exitCode: child.exitCode ?? 1,
         seconds,
         gate,
+        ...(firstStderrLine ? { firstStderrLine } : {}),
         ...(declaredEngines.length > 0 ? { declaredEngines } : {}),
       };
       record(result);
       const status = child.exitCode === 0 ? "pass" : `FAIL(rc=${child.exitCode})`;
       console.log(`ROW|${gate}|${job.command}|${status}|${seconds}`);
       if (child.exitCode !== 0) {
-        const err = `${child.stdout.toString()}\n${child.stderr.toString()}`.trim();
-        if (err) console.error(err.split("\n").slice(-30).join("\n"));
+        const output = `${child.stdout.toString()}\n${stderrLines.join("\n")}`.trim();
+        if (output) {
+          const lines = output.split(/\r?\n/);
+          const excerpt = firstStderrLine && stderrLines.length > 30
+            ? [firstStderrLine, ...lines.slice(-29)]
+            : lines.slice(-30);
+          console.error(excerpt.map(redactDiagnostic).join("\n"));
+        }
         return child.exitCode ?? 1;
       }
     } finally {
