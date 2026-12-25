@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import {
@@ -772,8 +772,10 @@ describe("scripts/gate-log.ts", () => {
         return res.stdout.toString().trim();
       };
       git("init", "-q", "-b", "main");
+      mkdirSync(join(dir, "scripts"), { recursive: true });
+      writeFileSync(join(dir, "scripts/generate-themes.ts"), "export {};\n");
       writeFileSync(join(dir, "README.md"), "base\n");
-      git("add", "README.md");
+      git("add", "scripts/generate-themes.ts", "README.md");
       git("commit", "-q", "-m", "base");
       const baseSha = git("rev-parse", "HEAD");
       writeFileSync(join(dir, "README.extra.md"), "changed\n");
@@ -818,6 +820,84 @@ describe("scripts/gate-log.ts", () => {
       expect(goodVerify.exitCode, `${goodVerify.stdout.toString()}\n${goodVerify.stderr.toString()}`).toBe(0);
 
       writeFileSync(logPath, readFileSync(logPath, "utf8").replace("Lane: fast", "Lane: core"));
+      const badVerify = Bun.spawnSync(["bun", "run", script, "verify", logPath, "--plan", planPath], {
+        cwd: dir,
+        stdout: "pipe",
+        stderr: "pipe",
+      });
+      expect(badVerify.exitCode).not.toBe(0);
+      expect(badVerify.stderr.toString()).toMatch(/Lane/);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test("CLI render and verify derive core lane from base theme imports of generate-themes.ts", () => {
+    const dir = mkdtempSync(join(tmpdir(), "gate-log-theme-lane."));
+    try {
+      const gitEnv = {
+        ...process.env,
+        GIT_AUTHOR_NAME: "Fixture",
+        GIT_AUTHOR_EMAIL: "fixture@example.com",
+        GIT_COMMITTER_NAME: "Fixture",
+        GIT_COMMITTER_EMAIL: "fixture@example.com",
+      };
+      const git = (...args: string[]) => {
+        const res = Bun.spawnSync(["git", ...args], { cwd: dir, env: gitEnv, stdout: "pipe", stderr: "pipe" });
+        if (res.exitCode !== 0) throw new Error(res.stderr.toString());
+        return res.stdout.toString().trim();
+      };
+      git("init", "-q", "-b", "main");
+      mkdirSync(join(dir, "scripts"), { recursive: true });
+      mkdirSync(join(dir, "src/theme"), { recursive: true });
+      writeFileSync(join(dir, "scripts/generate-themes.ts"), 'import { value } from "../src/theme/base-only";\nexport { value };\n');
+      writeFileSync(join(dir, "src/theme/base-only.ts"), "export const value = 1;\n");
+      git("add", "scripts/generate-themes.ts", "src/theme/base-only.ts");
+      git("commit", "-q", "-m", "base");
+      const baseSha = git("rev-parse", "HEAD");
+      writeFileSync(join(dir, "src/theme/base-only.ts"), "export const value = 2;\n");
+      git("add", "src/theme/base-only.ts");
+      git("commit", "-q", "-m", "theme-only change");
+      const headSha = git("rev-parse", "HEAD");
+
+      const plan: GuardPlan = {
+        base: baseSha,
+        head: headSha,
+        jobs: [{ check: "bun test test/build", command: "true", engine: null }],
+      };
+      const planPath = join(dir, "plan.json");
+      const runsPath = join(dir, "runs.jsonl");
+      const logPath = join(dir, "log.md");
+      writeFileSync(planPath, JSON.stringify(plan));
+      const script = resolve(import.meta.dir, "../../scripts/gate-log.ts");
+      const runRes = Bun.spawnSync(["bun", "run", script, "run", "--plan", planPath, "--out", runsPath], {
+        cwd: dir,
+        stdout: "pipe",
+        stderr: "pipe",
+      });
+      expect(runRes.exitCode, `${runRes.stdout.toString()}\n${runRes.stderr.toString()}`).toBe(0);
+
+      const wrongLane = Bun.spawnSync(
+        ["bun", "run", script, "render", "--plan", planPath, "--runs", runsPath, "--lane", "fast", "--size", "own 0 B", "--agent", "Gemini Neon 4 · reviewer", "--out", logPath],
+        { cwd: dir, stdout: "pipe", stderr: "pipe" },
+      );
+      expect(wrongLane.exitCode).not.toBe(0);
+      expect(wrongLane.stderr.toString()).toMatch(/Lane|core/);
+
+      const renderRes = Bun.spawnSync(
+        ["bun", "run", script, "render", "--plan", planPath, "--runs", runsPath, "--lane", "core", "--size", "own 0 B", "--agent", "Gemini Neon 4 · reviewer", "--out", logPath],
+        { cwd: dir, stdout: "pipe", stderr: "pipe" },
+      );
+      expect(renderRes.exitCode, `${renderRes.stdout.toString()}\n${renderRes.stderr.toString()}`).toBe(0);
+      expect(readFileSync(logPath, "utf8")).toContain("Lane: core");
+      const goodVerify = Bun.spawnSync(["bun", "run", script, "verify", logPath, "--plan", planPath], {
+        cwd: dir,
+        stdout: "pipe",
+        stderr: "pipe",
+      });
+      expect(goodVerify.exitCode, `${goodVerify.stdout.toString()}\n${goodVerify.stderr.toString()}`).toBe(0);
+
+      writeFileSync(logPath, readFileSync(logPath, "utf8").replace("Lane: core", "Lane: fast"));
       const badVerify = Bun.spawnSync(["bun", "run", script, "verify", logPath, "--plan", planPath], {
         cwd: dir,
         stdout: "pipe",
