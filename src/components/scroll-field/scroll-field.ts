@@ -34,14 +34,12 @@ type InputModality = "keyboard" | "pointer" | null;
 const documentModality = new WeakMap<Document, { last: InputModality }>();
 
 /**
- * Shared per-document input modality (SSR-safe), installed on the first scroll
- * field in the document and read in the capture phase, so an opener's pointer
- * or key event is seen before the focus it moves. No modality until an input
- * arrives; until then the field follows `:focus-visible`.
+ * Shared per-document input modality (SSR-safe), read in the capture phase so
+ * an opener's pointer or key event is seen before the focus it moves. No
+ * modality until an input arrives; until then the field follows
+ * `:focus-visible`.
  */
-const inputModalityOf = (node: Node): { last: InputModality } => {
-  const doc = node.ownerDocument;
-  if (!doc) return { last: null };
+const modalityOfDocument = (doc: Document): { last: InputModality } => {
   let state = documentModality.get(doc);
   if (!state) {
     state = { last: null };
@@ -51,6 +49,15 @@ const inputModalityOf = (node: Node): { last: InputModality } => {
     doc.addEventListener("keydown", () => { state!.last = "keyboard"; }, true);
   }
   return state;
+};
+
+// Installed when the module loads, so a first click that creates and opens a
+// picker in its handler is seen before the focus that handler moves.
+if (typeof document !== "undefined") modalityOfDocument(document);
+
+const inputModalityOf = (node: Node): { last: InputModality } => {
+  const doc = node.ownerDocument;
+  return doc ? modalityOfDocument(doc) : { last: null };
 };
 
 const matchesSelector = (element: Element, selector: string): boolean => {
