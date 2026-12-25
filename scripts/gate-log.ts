@@ -23,7 +23,7 @@ import { GROUPS } from "./ci-checks";
 import { formatCheckCommand, normalizeExpectedCommand } from "./ci-check-plan";
 import { noBrowserUnitsResult, planBrowserChecks, withBrowserSpecs, type BrowserGatePlan, type BrowserGateUnit } from "./gate-browser-plan";
 import { planDigest, readRunEvidence, RUN_SCOPES, type LanePacking, type RunItem, type RunMode, type RunScope, type RunStart } from "./gate-run-evidence";
-import { parseGateLog, type MergeEvidenceRules, type ParsedGateLog } from "./merge-evidence";
+import { laneOfChangedFiles, parseGateLog, type MergeEvidenceRules, type ParsedGateLog } from "./merge-evidence";
 import { PACKAGE_CHECKS } from "./package-job-checks";
 
 export type GateKind = "repro" | "static" | "tests" | "build" | "package" | "browser" | "extra";
@@ -78,6 +78,10 @@ export interface RenderGateLogOptions {
   fullCiCheck?: FullCiChecker;
   extraRecords?: readonly RunRecord[];
   browserPlan?: BrowserGatePlan;
+  /** Rules and changed files used to derive the lane; when supplied, a mismatched lane is refused. */
+  rules?: MergeEvidenceRules;
+  changedFiles?: readonly string[];
+  extraCorePaths?: readonly string[];
 }
 
 export interface VerifyGateLogOptions {
@@ -88,6 +92,9 @@ export interface VerifyGateLogOptions {
   /** Optional verifier for Full CI runs referenced by the log (defaults to no-op in pure calls; CLI passes gh api verifier). */
   fullCiCheck?: FullCiChecker;
   browserPlan?: BrowserGatePlan;
+  /** Changed files used to derive the lane with laneOfChangedFiles; the log Lane must match. */
+  changedFiles?: readonly string[];
+  extraCorePaths?: readonly string[];
 }
 
 export interface GateLogCoverageResult {
@@ -247,6 +254,10 @@ export function renderGateLog(options: RenderGateLogOptions): string {
   if (!/^[0-9a-f]{40}$/.test(head)) throw new Error(`Invalid Head SHA: ${head}`);
   if (!/^[0-9a-f]{40}$/.test(base)) throw new Error(`Invalid Next SHA: ${base}`);
   if (lane !== "fast" && lane !== "core") throw new Error(`Invalid Lane: ${lane}`);
+  if (options.changedFiles !== undefined && options.rules !== undefined) {
+    const derived = laneOfChangedFiles([...options.changedFiles], options.rules, options.extraCorePaths);
+    if (lane !== derived) throw new Error(`Gate log Lane: ${lane} does not match the lane derived from changed files: ${derived}`);
+  }
   if (!size.trim()) throw new Error("Size line must not be empty");
   if (!/^\*\*Agent:\*\* .+ · .+$/.test(signature.trim())) {
     throw new Error(`Invalid Agent signature line: ${signature}`);
@@ -411,6 +422,13 @@ export function verifyGateLogCoverage(
   options: VerifyGateLogOptions = {},
 ): GateLogCoverageResult {
   const parsed = parseGateLog(body, rules);
+  const laneGaps: string[] = [];
+  if (options.changedFiles !== undefined) {
+    const derived = laneOfChangedFiles([...options.changedFiles], rules, options.extraCorePaths);
+    if (parsed.lane !== derived) {
+      laneGaps.push(`gate log declares Lane: ${parsed.lane ?? "missing"} but changed files require ${derived}`);
+    }
+  }
   const byCommand = new Map<string, { result: string; gate: string; seconds: number }>();
   for (const row of parsed.rows) {
     byCommand.set(row.command, row);
@@ -486,6 +504,7 @@ export function verifyGateLogCoverage(
 
   const gaps = [
     ...parsed.gaps,
+    ...laneGaps,
     ...missing.map((command) => `missing guard-checks pick: ${command}`),
     ...invalidNa.map((detail) => `disallowed n/a on required pick: ${detail}`),
     ...missingEngines.map((engine) => `missing browser engine in Engines line: ${engine}`),
@@ -908,6 +927,17 @@ async function runSubcommand(argv: readonly string[]): Promise<number> {
   return exitCode;
 }
 
+function changedFilesBetween(base: string, head: string): string[] {
+  const res = Bun.spawnSync(["git", "diff", "--name-only", "--no-renames", `${base}...${head}`], {
+    stdout: "pipe",
+    stderr: "pipe",
+  });
+  if (res.exitCode !== 0) {
+    throw new Error(`could not derive changed files for ${base.slice(0, 9)}...${head.slice(0, 9)}: ${res.stderr.toString().trim()}`);
+  }
+  return res.stdout.toString().split(/\r?\n/).map(line => line.trim()).filter(Boolean).sort();
+}
+
 function renderSubcommand(argv: readonly string[]): number {
   const { flags } = parseFlags(argv);
   const planPath = flags.get("plan")?.[0];
@@ -957,6 +987,8 @@ function renderSubcommand(argv: readonly string[]): number {
     if (missing) throw new Error(`${extraPlanPath}: missing extra evidence for ${missing.command}`);
   }
   const signature = agent.startsWith("**Agent:**") ? agent : `**Agent:** ${agent}`;
+  const rules = loadDefaultRules();
+  const changedFiles = changedFilesBetween(plan.base, plan.head);
   const markdown = renderGateLog({
     base: plan.base,
     head: plan.head,
@@ -969,6 +1001,8 @@ function renderSubcommand(argv: readonly string[]): number {
     fullCi,
     fullCiCheck: fullCi ? (id, head) => verifyFullCiRun(id, head, repo) : undefined,
     browserPlan,
+    rules,
+    changedFiles,
   });
 
   const enginesByUnit = new Map(browserPlan?.units.map((unit) => [unit.spec, unit.engine]));
@@ -1021,6 +1055,7 @@ function verifySubcommand(argv: readonly string[]): number {
   if (plan.head !== preliminary.head || plan.base !== (baseOverride ?? preliminary.next)) {
     throw new Error("Gate log head or base does not match the plan");
   }
+  const changedFiles = changedFilesBetween(plan.base, plan.head);
   const needsBrowserPlan = preliminary.rows.some((row) => row.result.startsWith(NO_PLAYWRIGHT_UNITS));
   const browserPlan = needsBrowserPlan
     ? browserPlanAtHead(fullGroups ? withFullGroups(plan.jobs, comparison) : plan.jobs, plan.head)
@@ -1030,6 +1065,7 @@ function verifySubcommand(argv: readonly string[]): number {
     comparison,
     fullCiCheck: (id, head) => verifyFullCiRun(id, head, repo),
     browserPlan,
+    changedFiles,
   });
   const expectedCount = fullGroups ? withFullGroups(plan.jobs, comparison).length : plan.jobs.length;
   if (result.ok) {
