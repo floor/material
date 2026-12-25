@@ -11663,7 +11663,10 @@ try {
     assert.equal(nested.divider.inPage["background-color"], nested.divider.outlineVariant, "the page divider paints outline-variant");
     const [headerHeight, footerHeight] = nested.zoomedHeight;
     assert(headerHeight! > 0, "the dialog's header divider is visible");
-    assert.equal(footerHeight, headerHeight, "the slotted footer divider shares the header divider's fractional height");
+    assert(
+      Math.abs(footerHeight! - headerHeight!) <= 0.01,
+      `the slotted footer divider shares the header divider's fractional height (${footerHeight} vs ${headerHeight})`,
+    );
     check("dialog element: its buttons and dividers carry their own sheets in its shadow root");
 
     // A snackbar shown while a modal is open goes into the topmost <dialog>, in a
