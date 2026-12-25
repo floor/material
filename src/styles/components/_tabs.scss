@@ -115,7 +115,11 @@ $container: "#{base.$prefix}-tabs";
         bottom: 0;
         left: 0;
         right: 0;
-        height: 1px;
+        // Let the browser snap the default height to a device-pixel border width.
+        // The background paints through it and remains customizable.
+        box-sizing: border-box;
+        height: 0;
+        border-top: 1px solid transparent;
         // Decorative: over the tab's bottom pixel, so it must not take the click.
         pointer-events: none;
         background-color: t.color(
