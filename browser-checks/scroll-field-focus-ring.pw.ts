@@ -15,7 +15,7 @@ import { engines, test, type BrowserContext, type Page } from "./fixtures";
 const root = resolve(import.meta.dir, "..");
 const entry = "scroll-field-focus-ring-entry.ts";
 
-type Surface = "picker-factory" | "picker-element" | "field-factory" | "field-element";
+type Surface = "picker-factory" | "picker-element" | "picker-factory-lazy" | "picker-element-lazy" | "field-factory" | "field-element";
 type RingState = {
   active: boolean;
   activeTag: string;
@@ -115,22 +115,35 @@ test.beforeAll(async () => {
                 neutral.type = "button";
                 neutral.textContent = "Elsewhere";
                 stage.append(neutral);
-                if (surface === "picker-factory") {
-                  const picker = createTimePicker({ type: "scroll", format: "24h", value: "07:30", title: "Alarm" });
-                  holder.append(picker.element);
-                  trigger.addEventListener("click", () => picker.open());
-                  this.scriptOpen = () => picker.open();
-                  destroy = () => picker.destroy();
-                } else if (surface === "picker-element") {
-                  const el = document.createElement("m-timepicker");
-                  el.setAttribute("type", "scroll");
-                  el.setAttribute("format", "24h");
-                  el.setAttribute("value", "07:30");
-                  el.setAttribute("label", "Alarm");
-                  holder.append(el);
-                  trigger.addEventListener("click", () => el.show());
-                  this.scriptOpen = () => el.show();
-                  destroy = () => { el.close(); el.remove(); };
+                const lazy = surface.endsWith("-lazy");
+                const createPicker = () => {
+                  if (surface.startsWith("picker-factory")) {
+                    const picker = createTimePicker({ type: "scroll", format: "24h", value: "07:30", title: "Alarm" });
+                    holder.append(picker.element);
+                    trigger.addEventListener("click", () => picker.open());
+                    this.scriptOpen = () => picker.open();
+                    destroy = () => picker.destroy();
+                    picker.open();
+                  } else {
+                    const el = document.createElement("m-timepicker");
+                    el.setAttribute("type", "scroll");
+                    el.setAttribute("format", "24h");
+                    el.setAttribute("value", "07:30");
+                    el.setAttribute("label", "Alarm");
+                    holder.append(el);
+                    trigger.addEventListener("click", () => el.show());
+                    this.scriptOpen = () => el.show();
+                    destroy = () => { el.close(); el.remove(); };
+                    el.show();
+                  }
+                };
+                if (surface.startsWith("picker")) {
+                  if (lazy) {
+                    trigger.addEventListener("click", () => createPicker());
+                    this.scriptOpen = () => createPicker();
+                  } else {
+                    createPicker();
+                  }
                 } else if (surface === "field-factory") {
                   const field = createScrollField({ values, value: "3", label: "Hour" });
                   holder.append(field.element);
@@ -212,7 +225,9 @@ const readRing = (page: Page, surface: Surface): Promise<RingState> =>
 const hasRing = (state: RingState): boolean =>
   state.outlineStyle === "solid" && state.outlineWidth === "3px" && state.outlineOffset === "2px";
 
-const surfaces: Surface[] = ["picker-factory", "picker-element", "field-factory", "field-element"];
+const surfaces: Surface[] = [
+  "picker-factory", "picker-element", "picker-factory-lazy", "picker-element-lazy", "field-factory", "field-element",
+];
 
 const withPage = async (
   context: BrowserContext,
