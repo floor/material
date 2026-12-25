@@ -1,12 +1,12 @@
 {
-  "version": "3.23.1",
+  "version": "3.23.2",
   "date": "2026-12-24",
   "entries": [
     {
       "type": "Fixed",
-      "component": "Components",
-      "summary": "merge-evidence reports a pull request missing only its gate log or signatures as pending, not failed; a real refusal still fails.",
-      "pr": 2206
+      "component": "Scaffold",
+      "summary": "Back brings the list in from the start in compact list-detail layouts, mirrored in RTL.",
+      "pr": 2215
     }
   ]
 }
