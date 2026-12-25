@@ -179,31 +179,34 @@ $component: "#{base.$prefix}-side-sheet";
         .#{$component}__container {
             background-color: t.color("surface-container-low");
             border-radius: v.shape("large");
+            isolation: isolate;
             @include m.elevation(1);
         }
 
         // Cover the gap the spring's overshoot opens at the docked edge without
         // filling the outer CornerLarge cut-outs or expanding scroll overflow
         // inside a transformed scrollable ancestor: the pseudo-element sits
-        // inside the container at the docked edge, inset top and bottom by
+        // 1px inside the container at the docked edge (behind content via
+        // z-index: -1 inside the isolated container), inset top and bottom by
         // CornerLarge with no background, and its paint-only box-shadow extends
-        // 32px outward to hide the vertical gap during overshoot.
+        // 32px outward (1px overlap closes subpixel seams + 31px outward guard).
         &:not(.#{$component}--detached) {
             .#{$component}__container::before {
                 content: "";
                 position: absolute;
+                z-index: -1;
                 inset-block: v.shape("large");
                 inline-size: m.$sheet-overshoot-guard;
                 pointer-events: none;
             }
 
             &.#{$component}--end .#{$component}__container::before {
-                inset-inline-end: 0;
+                inset-inline-end: 1px;
                 box-shadow: calc(m.$sheet-overshoot-guard * var(--#{$component}-direction)) 0 0 0 t.color("surface-container-low");
             }
 
             &.#{$component}--start .#{$component}__container::before {
-                inset-inline-start: 0;
+                inset-inline-start: 1px;
                 box-shadow: calc(-1 * m.$sheet-overshoot-guard * var(--#{$component}-direction)) 0 0 0 t.color("surface-container-low");
             }
         }

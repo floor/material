@@ -279,7 +279,43 @@ test("docked modal side sheet rounds all four corners with clear outer cut-outs 
       assert.equal(Math.round(det.rect.bottom), 600 - 16, `detached ${position} keeps 16px bottom margin`);
     }
 
-    // 3. Opening motion frames (prefers-reduced-motion: no-preference): no gap at docked mid-edge during spring overshoot, clear corners at rest
+    // 3. Deterministic subpixel seam check: pin the sheet's docked edge at
+    // fixed subpixel positions (x.2, x.5, x.8) during overshoot across both
+    // placements and both directions, and verify the container stays a
+    // stacking context (isolation: isolate) in reduced motion.
+    const bodyRgbSubpx = parseRgb("rgb(247, 242, 250)");
+    for (const dir of ["ltr", "rtl"] as const) {
+      for (const position of ["start", "end"] as const) {
+        await mountSheet(page, { api: "factory", position, dir, variant: "modal" });
+        await page.waitForTimeout(40);
+        const isolation = await page.evaluate(() => getComputedStyle(document.querySelector(".mtrl-side-sheet__container")!).isolation);
+        assert.equal(isolation, "isolate", `${browserName}/${dir}/${position}: modal container must isolate its stacking context`);
+        const dockedRight = (dir === "ltr" && position === "end") || (dir === "rtl" && position === "start");
+        for (const shift of [0.8, 0.5, 0.2, 5.8, 5.5, 5.2]) {
+          // Shift inward away from the docked edge to simulate spring overshoot.
+          const dx = dockedRight ? -shift : shift;
+          await page.evaluate((x) => {
+            const container = document.querySelector(".mtrl-side-sheet__container") as HTMLElement;
+            container.style.transition = "none";
+            container.style.transform = `translateX(${x}px)`;
+          }, dx);
+          await page.waitForTimeout(15);
+          const s = await readSheetState(page, "factory");
+          const png = await page.screenshot();
+          const seamX = dockedRight ? Math.floor(s.rect.right) : Math.floor(s.rect.left);
+          const edgeX = dockedRight ? 799 : 0;
+          const seamPx = readPngPixel(png, seamX, 300);
+          const edgePx = readPngPixel(png, edgeX, 300);
+          assert(colorDist(seamPx, bodyRgbSubpx) <= 12,
+            `${browserName}/${dir}/${position}(dx=${dx}): subpixel seam at x=${seamX} showed ${seamPx} instead of sheet ${bodyRgbSubpx}`);
+          assert(colorDist(edgePx, bodyRgbSubpx) <= 12,
+            `${browserName}/${dir}/${position}(dx=${dx}): docked edge at x=${edgeX} showed ${edgePx} instead of sheet ${bodyRgbSubpx}`);
+        }
+        console.log(`${browserName}/subpixel/${dir}/${position} | 6 fractional shifts clean (x.2/x.5/x.8)`);
+      }
+    }
+
+    // 3b. Opening motion frames (prefers-reduced-motion: no-preference): no gap at docked mid-edge during spring overshoot, clear corners at rest
     const motionCtx = await browser.newContext({ viewport: { width: 800, height: 600 }, reducedMotion: "no-preference" });
     const motionPage = await motionCtx.newPage();
     try {
