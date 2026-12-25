@@ -6,9 +6,10 @@
  * pushes `forward-merge/vX.Y.Z`, and opens a PR into `next` labelled `full-ci`.
  */
 import assert from "node:assert/strict";
-import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { lstat, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { readmeSizeTable } from "../readme-sizes";
 import { dispatchCiForReleaseBranch, prNumberFromUrl } from "./dispatch-ci";
 import { latestReleaseTag, refreshReleaseSize } from "./release-size";
 import { publishSignedBranchForWorkflow, type PublishSignedBranch } from "./signed-commits";
@@ -209,14 +210,14 @@ export type ForwardMergeResult =
       readonly detail: string;
     };
 
-async function execGit(cwd: string, args: readonly string[]): Promise<{ code: number; stdout: string; stderr: string }> {
+async function execGit(cwd: string, args: readonly string[], trim = true): Promise<{ code: number; stdout: string; stderr: string }> {
   const proc = Bun.spawn(["git", ...args], { cwd, stdout: "pipe", stderr: "pipe" });
   const [stdout, stderr, code] = await Promise.all([
     new Response(proc.stdout).text(),
     new Response(proc.stderr).text(),
     proc.exited,
   ]);
-  return { code, stdout: stdout.trim(), stderr: stderr.trim() };
+  return { code, stdout: trim ? stdout.trim() : stdout, stderr: stderr.trim() };
 }
 
 async function mustGit(cwd: string, args: readonly string[]): Promise<string> {
@@ -300,7 +301,49 @@ export function formatVersionRegressionIssue(version: string, detail: string): {
   };
 }
 
-const MAIN_RELEASE_TABLE_FILES = new Set(["README.md", "SIZES.md"]);
+// Only this block belongs to the release. Never guess which bytes to replace
+// if the markers are absent, repeated or out of order.
+function sizeBlock(text: string): string | undefined {
+  const table = readmeSizeTable(text);
+  if (table === undefined || text.match(/<!-- \/?sizes -->/g)?.length !== 2) return undefined;
+  return `<!-- sizes -->${table}<!-- /sizes -->`;
+}
+
+async function mergeReadme(cwd: string, mainRef: string, conflict: boolean): Promise<boolean> {
+  const show = (ref: string) => execGit(cwd, ["show", `${ref}:README.md`], false);
+  const [ours, theirs] = await Promise.all([show(conflict ? ":2" : ":0"), show(conflict ? ":3" : mainRef)]);
+  if (ours.code || theirs.code) return !conflict;
+  if (!conflict && !/<!-- \/?sizes -->/.test(ours.stdout + theirs.stdout)) return true;
+  const release = sizeBlock(theirs.stdout);
+  const current = sizeBlock(ours.stdout);
+  if (!release || !current) return false;
+  let contents = ours.stdout.replace(current, () => release);
+  if (conflict) {
+    // Give all three index stages the same size block. Any remaining conflict
+    // is in prose and must go through the ordinary manual resolution path.
+    const ancestor = await show(":1");
+    const baseBlock = sizeBlock(ancestor.stdout);
+    if (ancestor.code || !baseBlock) return false;
+    const scratch = await mkdtemp(join(tmpdir(), "mtrl-fm-readme-"));
+    try {
+      const paths = ["next", "base", "main"].map(name => join(scratch, name));
+      const base = ancestor.stdout.replace(baseBlock, () => release);
+      await Promise.all([contents, base, theirs.stdout].map((text, i) => writeFile(paths[i]!, text)));
+      const merged = await execGit(cwd, ["merge-file", "-p", ...paths], false);
+      if (merged.code !== 0 || sizeBlock(merged.stdout) !== release) return false;
+      contents = merged.stdout;
+    } finally {
+      await rm(scratch, { recursive: true, force: true });
+    }
+  } else if (contents === ours.stdout) return true;
+
+  const path = join(cwd, "README.md");
+  if (!(await lstat(path)).isFile()) return false;
+  await writeFile(path, contents);
+  await mustGit(cwd, ["add", "--", "README.md"]);
+  return true;
+}
+
 const MATRIX_RECORD_FILE = /^conformance\/matrix\/[^/]+\.json$/;
 const PROVENANCE_HASH_LINE = /^\s*"(?:inputHash|measurementHash)"\s*:\s*"[0-9a-f]{64}"\s*,?\s*$/;
 
@@ -418,17 +461,16 @@ async function matrixConflictTouchesOnlyProvenanceHashes(cwd: string, file: stri
   return blocks > 0 && side === null;
 }
 
-async function resolveVersionOnlyConflicts(cwd: string): Promise<{ readonly matrixRecords: readonly string[] } | null> {
+async function resolveForwardFiles(cwd: string, mainRef: string, mergeFailed: boolean): Promise<{ readonly matrixRecords: readonly string[] } | null> {
   const unmergedOut = await execGit(cwd, ["diff", "--name-only", "--diff-filter=U"]);
   if (unmergedOut.code !== 0) return null;
   const unmerged = unmergedOut.stdout.split("\n").map((s) => s.trim()).filter(Boolean);
-  if (unmerged.length === 0) return null;
-  const tableConflicts: string[] = [];
+  if (mergeFailed && unmerged.length === 0) return null;
   const versionConflicts: string[] = [];
   const matrixConflicts: string[] = [];
   for (const file of unmerged) {
-    if (MAIN_RELEASE_TABLE_FILES.has(file)) tableConflicts.push(file);
-    else if (Object.prototype.hasOwnProperty.call(VERSION_CONFLICT_FIELDS, file)) versionConflicts.push(file);
+    if (file === "README.md" || file === "SIZES.md") continue;
+    if (Object.prototype.hasOwnProperty.call(VERSION_CONFLICT_FIELDS, file)) versionConflicts.push(file);
     else if (isMatrixRecordConflictFile(file)) matrixConflicts.push(file);
     else return null;
   }
@@ -444,11 +486,11 @@ async function resolveVersionOnlyConflicts(cwd: string): Promise<{ readonly matr
     }
   }
 
-  for (const file of tableConflicts) {
-    // README.md and SIZES.md describe the last release; take main's side.
-    await mustGit(cwd, ["checkout", "--theirs", "--", file]);
-    await mustGit(cwd, ["add", "--", file]);
-  }
+  if (!(await mergeReadme(cwd, mainRef, unmerged.includes("README.md")))) return null;
+  // SIZES.md is generated in full. README.md also contains hand-written text.
+  const sizes = await execGit(cwd, ["cat-file", "-e", `${mainRef}:SIZES.md`]);
+  if (sizes.code === 0) await mustGit(cwd, ["checkout", mainRef, "--", "SIZES.md"]);
+  else if (unmerged.includes("SIZES.md")) return null;
 
   if (versionConflicts.length > 0) {
     const scratch = await mkdtemp(join(tmpdir(), "mtrl-fm-resolve-"));
@@ -545,39 +587,38 @@ export async function runForwardMergeInRepo(options: ForwardMergeRepoOptions): P
 
   const mergeMessage = `chore(release): forward-merge v${version} from main into next\n\nAgent: GitHub Actions · release-forward-merge`;
   const merge = await execGit(cwd, ["merge", "--no-ff", "--no-commit", mainRef]);
-  let matrixRecords: readonly string[] = [];
-  if (merge.code !== 0) {
-    const resolution = await resolveVersionOnlyConflicts(cwd);
-    if (!resolution) {
-      const unmergedList = await execGit(cwd, ["diff", "--name-only", "--diff-filter=U"]);
-      await execGit(cwd, ["merge", "--abort"]);
-      const conflictFiles = unmergedList.stdout.trim();
-      const rawDetail = merge.stderr || merge.stdout || "merge failed with conflicts";
-      const detail = conflictFiles ? `Conflicting files:\n${conflictFiles}\n\n${rawDetail}` : rawDetail;
-      return {
-        status: "conflict",
-        ok: false,
-        kind: "conflict",
-        branch,
-        pushed: false,
-        detail,
-        issue: {
-          title: `Forward-merge conflict: main (v${version}) -> next`,
-          body: [
-            `Automatic forward-merge of \`main\` (\`v${version}\`) into \`next\` conflicted; nothing was pushed.`,
-            "",
-            "```text",
-            detail.trim(),
-            "```",
-            "",
-            `Resolve locally with \`git checkout -b ${branch} origin/next && git merge --no-ff origin/main\`.`,
-          ].join("\n"),
-          labels: ["bug"],
-        },
-      };
-    }
-    matrixRecords = resolution.matrixRecords;
+  const resolution = await resolveForwardFiles(cwd, mainRef, merge.code !== 0);
+  if (!resolution) {
+    const unmergedList = await execGit(cwd, ["diff", "--name-only", "--diff-filter=U"]);
+    await execGit(cwd, ["merge", "--abort"]);
+    const conflictFiles = unmergedList.stdout.trim();
+    const rawDetail = merge.code === 0
+      ? "README.md: cannot identify a unique release size block"
+      : merge.stderr || merge.stdout || "merge failed with conflicts";
+    const detail = conflictFiles ? `Conflicting files:\n${conflictFiles}\n\n${rawDetail}` : rawDetail;
+    return {
+      status: "conflict",
+      ok: false,
+      kind: "conflict",
+      branch,
+      pushed: false,
+      detail,
+      issue: {
+        title: `Forward-merge conflict: main (v${version}) -> next`,
+        body: [
+          `Automatic forward-merge of \`main\` (\`v${version}\`) into \`next\` conflicted; nothing was pushed.`,
+          "",
+          "```text",
+          detail.trim(),
+          "```",
+          "",
+          `Resolve locally with \`git checkout -b ${branch} origin/next && git merge --no-ff origin/main\`.`,
+        ].join("\n"),
+        labels: ["bug"],
+      },
+    };
   }
+  const { matrixRecords } = resolution;
 
   await removeShippedFragments(cwd);
   const versionFiles = ["package.json", "conformance/matrix/index.json"];
@@ -636,13 +677,6 @@ export async function runForwardMergeInRepo(options: ForwardMergeRepoOptions): P
   if (options.measureSize) {
     const measured = await options.measureSize(cwd, { version, branch, baseTag });
     sizeLine = measured?.sizeLine;
-  }
-  for (const tableFile of MAIN_RELEASE_TABLE_FILES) {
-    const onMain = await execGit(cwd, ["cat-file", "-e", `${mainRef}:${tableFile}`]);
-    if (onMain.code === 0) {
-      await mustGit(cwd, ["checkout", mainRef, "--", tableFile]);
-      await mustGit(cwd, ["add", "--", tableFile]);
-    }
   }
   await mustGit(cwd, ["commit", "-m", mergeMessage]);
 

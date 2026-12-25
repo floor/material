@@ -1,26 +1,41 @@
 import { describe, expect, test } from "bun:test";
+import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import {
   commitAgentTrailer,
+  historySyncPublishFailure,
+  historySyncRecheckOutcome,
   labOf,
   laneOfChangedFiles,
   main,
+  mergeEvidenceStatus,
   prNumberFromEvent,
+  recheckHistorySyncAtPublish,
   statusDescription,
   verifyEvidence,
+  TransientEvidenceReadError,
   type EvidenceInput,
+  type EvidenceResult,
   type JobSummary,
   type MergeEvidenceRules,
   type RunInfo,
 } from "../../scripts/merge-evidence";
 
 import { isOutsideContributor } from "../../scripts/main-ci-proof";
+import {
+  attributeHistoryOnlySync,
+  parseHistorySyncDeclaration,
+  type HistoryOnlySyncInput,
+} from "../../scripts/history-sync";
+import { replayHistorySyncInGitRepo } from "../../scripts/history-sync-replay";
 
 const root = resolve(import.meta.dir, "../..");
 const rules = JSON.parse(readFileSync(resolve(root, ".github/merge-evidence-rules.json"), "utf8")) as MergeEvidenceRules;
 const fixture = JSON.parse(readFileSync(resolve(root, "test/scripts/fixtures/merge-evidence/recorded.json"), "utf8"));
+const syncFixture = JSON.parse(readFileSync(resolve(root, "test/scripts/fixtures/merge-evidence/history-sync.json"), "utf8"));
+const sync2175 = JSON.parse(readFileSync(resolve(root, "test/scripts/fixtures/merge-evidence/history-sync-2175.json"), "utf8"));
 
 const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value));
 const FAST_FILES = ["src/components/button/button.ts"];
@@ -124,12 +139,12 @@ describe("merge evidence", () => {
       body,
       changedFiles,
       readPackageJson: ref => {
-        if (ref === fixture.head) throw new Error("package contents unavailable");
+        if (ref === fixture.head) throw new TransientEvidenceReadError("package contents unavailable");
         return { scripts: { "tooltip-rtl:check": "bunx playwright test browser-checks/tooltip-rtl.pw.ts" } };
       },
     }));
     expect(result.ok).toBe(false);
-    expect(result.gaps.join("\n")).toContain("read head package.json scripts");
+    expect(result.gaps.join("\n")).toContain("head package.json could not be read");
     expect(result.gaps.join("\n")).toContain("bun run tooltip-rtl:check");
   });
 
@@ -432,11 +447,13 @@ describe("merge evidence", () => {
     const failed = await verifyEvidence(input({ body: red }));
     expect(failed.ok).toBe(false);
     expect(failed.gaps.join("\n")).toMatch(/22222222/);
+    expect(mergeEvidenceStatus(failed).state).toBe("failure");
 
     const old = gateLog(text => text.replace("Full CI: 12345678", "Full CI: 33333333"));
     const wrongHead = await verifyEvidence(input({ body: old }));
     expect(wrongHead.ok).toBe(false);
     expect(wrongHead.gaps.join("\n")).toMatch(/33333333/);
+    expect(mergeEvidenceStatus(wrongHead).state).toBe("failure");
 
     const otherWorkflow = gateLog(text => text.replace("Full CI: 12345678", "Full CI: 44444444"));
     const other = await verifyEvidence(input({ body: otherWorkflow }));
@@ -584,7 +601,7 @@ describe("merge evidence", () => {
     expect(logCore.gaps.join("\n")).toMatch(/need 2 distinct lab/i);
   });
 
-  test("an unavailable comparison is a failure, never behind zero", async () => {
+  test("an unavailable comparison stays blocked, never behind zero", async () => {
     const key = `${fixture.branch.commit.sha}...${fixture.head}`;
     const result = await verifyEvidence(input({ compareOverride: { [key]: null } }));
     expect(result.ok).toBe(false);
@@ -592,7 +609,7 @@ describe("merge evidence", () => {
     expect(result.behindBy).toBeNull();
   });
 
-  test("refuses a PR that is not open, is a draft, targets an ungated base, or moved from the checked head", async () => {
+  test("blocks a PR that is closed, is a draft, targets an ungated base, or moved from the checked head", async () => {
     for (const [patch, expected] of [
       [{ state: "closed" }, /open|closed/i],
       [{ draft: true }, /draft/i],
@@ -604,6 +621,68 @@ describe("merge evidence", () => {
       expect(result.ok).toBe(false);
       expect(result.gaps.join("\n")).toMatch(expected);
     }
+  });
+
+  test("a draft or ungated base stays pending, and a real refusal still wins", async () => {
+    for (const patch of [
+      { draft: true },
+      { base: { ...fixture.pull.base, ref: "feature" } },
+    ]) {
+      const result = await verifyEvidence(input({ pull: { ...clone(fixture.pull), ...patch } }));
+      expect(mergeEvidenceStatus(result).state, result.gaps.join("; ")).toBe("pending");
+      expect(result.ok).toBe(false);
+    }
+    const capped = await verifyEvidence(input({ pull: { ...clone(fixture.pull), draft: true, commits: 250 } }));
+    expect(mergeEvidenceStatus(capped).state).toBe("failure");
+  });
+
+  test("retries unavailable CI job reads and stays pending after exhausting the attempts", async () => {
+    for (const recovers of [false, true]) {
+      let reads = 0;
+      const result = await verifyEvidence(input({
+        runJobs: async () => {
+          reads++;
+          if (reads < 3 || !recovers) throw new TransientEvidenceReadError("HTTP 503");
+          return clone(fixture.jobs["12345678"]);
+        },
+      }));
+      expect(reads).toBe(3);
+      expect(mergeEvidenceStatus(result).state).toBe(recovers ? "success" : "pending");
+      if (!recovers) expect(mergeEvidenceStatus(result).description).toMatch(/jobs could not be read/i);
+    }
+  });
+
+  test("a missing named run fails without retrying", async () => {
+    let runReads = 0;
+    const run = await verifyEvidence(input({ run: async () => { runReads++; return null; } }));
+    expect(runReads).toBe(1);
+    expect(mergeEvidenceStatus(run).state).toBe("failure");
+  });
+
+  test("a missing gate comparison fails without retrying", async () => {
+    const missingNext = "f".repeat(40);
+    let comparisons = 0;
+    const recordedCompare = input().compare;
+    const comparison = await verifyEvidence(input({
+      body: gateLog(text => text.replace(/Next: [0-9a-f]{40}/, `Next: ${missingNext}`)),
+      compare: async (base, head) => {
+        if (base === missingNext) { comparisons++; return null; }
+        return recordedCompare(base, head);
+      },
+    }));
+    expect(mergeEvidenceStatus(comparison).state).toBe("failure");
+    expect(comparison.refused.join("\n")).toMatch(/comparison with gate log Next.*not found/);
+    expect(comparisons).toBe(2);
+  });
+
+  test("a named CI run still in progress waits for completion", async () => {
+    const result = await verifyEvidence(input({
+      runOverride: { "12345678": { ...fixture.runs["12345678"], status: "in_progress", conclusion: null } },
+    }));
+    expect(mergeEvidenceStatus(result)).toMatchObject({
+      state: "pending", description: expect.stringContaining("waiting for completion"),
+    });
+    expect(result.ok).toBe(false);
   });
 
   test("release/X.Y.Z is a gated base and verifies its v1 gate log against the release branch", async () => {
@@ -839,7 +918,7 @@ describe("merge evidence", () => {
     };
   };
 
-  test("1. fails closed on HTTP 503 from paginated endpoints (reviews, files) and supersedes earlier green with error status", async () => {
+  test("1. fails closed on HTTP 503 from paginated endpoints (reviews, files) and supersedes earlier green with pending status", async () => {
     const runCli = async (env: NodeJS.ProcessEnv) => {
       const proc = Bun.spawn(["bun", resolve(root, "scripts/merge-evidence.ts"), "--rules", resolve(root, ".github/merge-evidence-rules.json")], {
         env,
@@ -863,17 +942,17 @@ describe("merge evidence", () => {
         ),
         async (env, calls) => {
           const res = await runCli(env);
-          expect(res.code, which).toBe(2);
-          expect(res.stderr, which).toMatch(/503/);
+          expect(res.code, which).toBe(0);
+          expect(calls.filter(c => c.path.split("?")[0]?.endsWith(`/${which}`))).toHaveLength(3);
           const posts = calls.filter(c => c.method === "POST" && c.path.includes(`/statuses/${fixture.head}`));
-          expect(posts.length, `${which} must post error status to supersede prior green`).toBe(1);
-          expect((posts[0]?.body as { state?: string; description?: string })?.state, which).toBe("error");
+          expect(posts.length, `${which} must post pending status to supersede prior green`).toBe(1);
+          expect((posts[0]?.body as { state?: string; description?: string })?.state, which).toBe("pending");
           expect((posts[0]?.body as { description?: string })?.description, which).toMatch(/503/);
         },
       );
     }
 
-    // If writing the error status itself is refused (e.g. HTTP 403), the CLI must fail loudly and report the 403.
+    // If writing the pending status itself is refused (e.g. HTTP 403), the CLI must fail loudly and report the 403.
     await withMockGitHub(
       defaultMockHandler({
         reviewsResponse: () => Response.json({ message: "Service Unavailable" }, { status: 503 }),
@@ -889,26 +968,65 @@ describe("merge evidence", () => {
     );
   });
 
-  test("refuses direct-check coverage when the Contents API cannot supply package.json", async () => {
-    for (const missing of [
-      () => new Response(null, { status: 503 }),
-      () => Response.json({ encoding: "base64" }),
-    ]) {
-      await withMockGitHub(
-        defaultMockHandler({
-          filesResponse: () => Response.json([{ filename: "browser-checks/slider.pw.ts" }]),
-          contentsResponse: path => path === "package.json" ? missing() : null,
-        }),
-        async (env, calls) => {
-          expect(await main(env)).toBe(0);
-          const post = calls.find(call => call.method === "POST" && call.path.includes("/statuses/"));
-          expect(post?.body).toMatchObject({
-            state: "failure",
-            description: expect.stringContaining("package.json"),
-          });
-        },
-      );
+  test("only transient package reads wait; missing or invalid package evidence fails without retrying", async () => {
+    for (const [response, state, attempts] of [
+      [() => new Response(null, { status: 503 }), "pending", 3],
+      [() => new Response(null, { status: 404 }), "failure", 1],
+      [() => Response.json({ encoding: "base64" }), "failure", 1],
+      [() => Response.json({ encoding: "base64", content: "e30=!" }), "failure", 1],
+      [() => Response.json({ encoding: "base64", content: "ew==" }), "failure", 1],
+      [() => Response.json({ encoding: "base64", content: "W10=" }), "failure", 1],
+    ] as const) {
+      await withMockGitHub(defaultMockHandler({
+        filesResponse: () => Response.json([{ filename: "browser-checks/slider.pw.ts" }]),
+        contentsResponse: path => path === "package.json" ? response() : null,
+      }), async (env, calls) => {
+        expect(await main(env)).toBe(0);
+        const post = calls.find(call => call.method === "POST" && call.path.includes("/statuses/"));
+        expect(post?.body).toMatchObject({ state, description: expect.stringContaining("package.json") });
+        expect(calls.filter(call => call.path.includes("/contents/package.json"))).toHaveLength(attempts * 2);
+      });
     }
+  });
+
+  test("invalid package evidence does not skip required publish job checks", async () => {
+    const result = await verifyEvidence(input({
+      body: gateLog(text => text.replace("Full CI: 12345678", "Full CI: 55555555")),
+      pull: { ...clone(fixture.pull), base: { ...clone(fixture.pull.base), ref: "main" } },
+      readPackageJson: ref => {
+        if (ref === fixture.head) throw new TransientEvidenceReadError("HTTP 503");
+        return null;
+      },
+    }));
+    expect(result.refused.join("\n")).toMatch(/package.json was not found/);
+    expect(result.refused.join("\n")).toMatch(/55555555 full job families/);
+    expect(mergeEvidenceStatus(result).state).toBe("failure");
+  });
+
+  test("permission errors and verifier bugs stay errors, but GitHub rate-limit 403s retry then wait", async () => {
+    for (const response of [
+      () => new Response(null, { status: 401 }),
+      () => Response.json({ message: "Forbidden" }, { status: 403 }),
+      () => Response.json({ message: "This account cannot view rate limit settings." }, { status: 403 }),
+    ]) {
+      await withMockGitHub(defaultMockHandler({ reviewsResponse: response }), async (env, calls) => {
+        await expect(main(env)).rejects.toThrow(/401|403/);
+        expect(calls.filter(c => c.path.includes("/reviews?"))).toHaveLength(1);
+        expect(calls.find(c => c.path.includes("/statuses/"))?.body).toMatchObject({ state: "error" });
+      });
+    }
+    for (const [rateLimit, attempts] of [
+      [() => new Response(null, { status: 403, headers: { "x-ratelimit-remaining": "0", "x-ratelimit-reset": "1" } }), 3],
+      [() => Response.json({ message: "You have exceeded a secondary rate limit." }, { status: 403 }), 1],
+    ] as const) {
+      await withMockGitHub(defaultMockHandler({ reviewsResponse: rateLimit }), async (env, calls) => {
+        expect(await main(env)).toBe(0);
+        expect(calls.filter(c => c.path.includes("/reviews?"))).toHaveLength(attempts);
+        expect(calls.find(c => c.path.includes("/statuses/"))?.body).toMatchObject({ state: "pending" });
+      });
+    }
+    await expect(verifyEvidence(input({ run: async () => { throw new Error("verifier bug"); } })))
+      .rejects.toThrow("verifier bug");
   });
 
   test("2. derives core lane from generate-themes.ts src/theme imports at base and from previous_filename on renames", async () => {
@@ -1167,7 +1285,7 @@ describe("merge evidence", () => {
         const code = await main(env);
         expect(code).toBe(0);
         const post = calls.find(c => c.method === "POST" && c.path.includes(`/statuses/${fixture.head}`));
-        expect((post?.body as { state?: string; description?: string })?.state).toBe("failure");
+        expect((post?.body as { state?: string; description?: string })?.state).toBe("pending");
         expect((post?.body as { description?: string })?.description).toMatch(/draft/i);
       },
     );
@@ -1316,10 +1434,9 @@ describe("merge evidence", () => {
       }),
       async (env, calls) => {
         const res = await runCli(env);
-        expect(res.code).toBe(2);
-        expect(res.stderr).toMatch(/503/);
+        expect(res.code).toBe(0);
         const post = calls.find(c => c.method === "POST" && c.path.includes(`/statuses/${fixture.head}`));
-        expect((post?.body as { state?: string })?.state).toBe("error");
+        expect(post?.body).toMatchObject({ state: "pending", description: expect.stringContaining("503") });
       },
     );
   });
@@ -1664,7 +1781,7 @@ describe("merge evidence", () => {
     }
   });
 
-  test("F9d. fails closed with error status when commits/<sha>/pulls returns HTTP 503", async () => {
+  test("F9d. fails closed with pending status when commits/<sha>/pulls returns HTTP 503", async () => {
     const teamCommit = clone(fixture.commits[0]);
     const outsideCommit = {
       sha: "7".repeat(40),
@@ -1689,10 +1806,9 @@ describe("merge evidence", () => {
       }),
       async (env, calls) => {
         const res = await runCli(env);
-        expect(res.code).toBe(2);
-        expect(res.stderr).toMatch(/503/);
+        expect(res.code).toBe(0);
         const post = calls.find(c => c.method === "POST" && c.path.includes(`/statuses/${fixture.head}`));
-        expect((post?.body as { state?: string; description?: string })?.state).toBe("error");
+        expect((post?.body as { state?: string; description?: string })?.state).toBe("pending");
         expect((post?.body as { description?: string })?.description).toMatch(/503/);
       },
     );
@@ -2656,7 +2772,7 @@ describe("merge evidence", () => {
           expect(post?.body).toMatchObject({
             state: "pending",
             context: "merge-evidence",
-            description: "waiting for: gate log v1, 2 cross-lab signs",
+            description: "waiting for: gate log v1 at this head, 2 cross-lab signs",
           });
         },
       );
@@ -2669,7 +2785,7 @@ describe("merge evidence", () => {
           expect(post?.body).toMatchObject({
             state: "pending",
             context: "merge-evidence",
-            description: "waiting for: gate log v1, 1 cross-lab sign",
+            description: "waiting for: gate log v1 at this head, 1 cross-lab sign",
           });
         },
       );
@@ -2716,7 +2832,7 @@ describe("merge evidence", () => {
       expect(mainWaitingCi.missing.join("\n")).toMatch(/Full CI/i);
     });
 
-    test("(b) a sign at a wrong head, a signer from an author lab, or a gate log at a wrong head gets failure", async () => {
+    test("(b) stale signs and logs wait while an author-lab sign or invalid current log gets failure", async () => {
       const fast = gateLog(body => body.replace("Lane: core", "Lane: fast"));
       const gate = { ...clone(fixture.comments[0]), body: fast };
       const wrongHeadSign = {
@@ -2732,15 +2848,15 @@ describe("merge evidence", () => {
         changedFiles: FAST_FILES,
       }));
       expect(wrongHeadResult.ok).toBe(false);
-      expect(wrongHeadResult.pending).toBe(false);
-      expect(wrongHeadResult.refused.length).toBeGreaterThan(0);
+      expect(wrongHeadResult.pending).toBe(true);
+      expect(wrongHeadResult.missing.join("\n")).toMatch(/older head|wrong head/i);
 
       await withMockGitHub(
         defaultMockHandler({ commentsOverride: [gate, wrongHeadSign] }),
         async (env, calls) => {
           expect(await main(env)).toBe(0);
           const post = calls.find(c => c.method === "POST" && c.path.includes(`/statuses/${fixture.head}`));
-          expect((post?.body as { state?: string })?.state).toBe("failure");
+          expect((post?.body as { state?: string })?.state).toBe("pending");
         },
       );
 
@@ -2760,11 +2876,19 @@ describe("merge evidence", () => {
       expect(authorLabResult.pending).toBe(false);
       expect(authorLabResult.refused.join("\n")).toMatch(/author lab/i);
 
-      const wrongHeadGate = gateLog(text => text.replace(`Head: ${fixture.head}`, `Head: ${fixture.oldHead}`));
-      const wrongGateResult = await verifyEvidence(input({ body: wrongHeadGate }));
-      expect(wrongGateResult.ok).toBe(false);
-      expect(wrongGateResult.pending).toBe(false);
-      expect(wrongGateResult.refused.length).toBeGreaterThan(0);
+      const olderHeadGate = gateLog(text => text.replace(`Head: ${fixture.head}`, `Head: ${fixture.oldHead}`));
+      const waiting = await verifyEvidence(input({ body: olderHeadGate }));
+      expect(waiting.ok).toBe(false);
+      expect(mergeEvidenceStatus(waiting)).toMatchObject({
+        state: "pending", description: expect.stringContaining("gate log v1 at this head"),
+      });
+      for (const body of [
+        gateLog(text => text.replace("Result: pass", "Result: fail")),
+        gateLog(text => text.replace(/^Lane:.*$/m, "")),
+      ]) {
+        const failed = await verifyEvidence(input({ body }));
+        expect(mergeEvidenceStatus(failed).state).toBe("failure");
+      }
     });
 
     test("(c) a mix of missing evidence and a real refusal gets failure (red wins)", async () => {
@@ -2775,33 +2899,23 @@ describe("merge evidence", () => {
         created_at: "2026-12-20T13:10:00Z",
         body: `Approve at ${fixture.oldHead}\n\n**Agent:** Gemini Neon 4 · reviewer`,
       };
-      // Missing gate log + wrong-head sign -> red wins.
-      const mixed = await verifyEvidence(input({ comments: [wrongHeadSign], reviews: [] }));
+      // Missing gate log and a known change request are still a refusal.
+      const changes = { ...wrongHeadSign, body: `Changes needed at ${fixture.head}\n\n**Agent:** Gemini Neon 4 · reviewer` };
+      const mixed = await verifyEvidence(input({ comments: [changes], reviews: [] }));
       expect(mixed.ok).toBe(false);
       expect(mixed.pending).toBe(false);
       expect(mixed.missing.length).toBeGreaterThan(0);
-      expect(mixed.refused.length).toBeGreaterThan(0);
+      expect(mixed.refused.join("\n")).toMatch(/changes needed/i);
 
-      await withMockGitHub(
-        defaultMockHandler({ commentsOverride: [wrongHeadSign] }),
-        async (env, calls) => {
-          expect(await main(env)).toBe(0);
-          const post = calls.find(c => c.method === "POST" && c.path.includes(`/statuses/${fixture.head}`));
-          expect((post?.body as { state?: string; description?: string })?.state).toBe("failure");
-          expect((post?.body as { description?: string })?.description).not.toMatch(/^waiting for:/);
-        },
-      );
-
-      // Missing gate log + draft PR -> red wins.
       const draftMissing = await verifyEvidence(input({
         pull: { ...clone(fixture.pull), draft: true },
         comments: [],
         reviews: [],
       }));
       expect(draftMissing.ok).toBe(false);
-      expect(draftMissing.pending).toBe(false);
-      expect(draftMissing.missing.length).toBeGreaterThan(0);
-      expect(draftMissing.refused).toContain("PR is a draft");
+      expect(draftMissing.pending).toBe(true);
+      expect(draftMissing.missing).toContain("PR is a draft");
+      expect(draftMissing.refused).toEqual([]);
     });
 
     test("(d) complete evidence still gets success, including when a later sign at head supersedes an earlier sign at oldHead", async () => {
@@ -2850,5 +2964,637 @@ describe("merge evidence", () => {
       expect(superseded.refused).toEqual([]);
       expect(superseded.missing).toEqual([]);
     });
+  });
+});
+
+describe("history-only sync exemption (item 7)", () => {
+  const syncInput = (overrides: Partial<HistoryOnlySyncInput> = {}): HistoryOnlySyncInput => ({
+    base: syncFixture.base,
+    head: syncFixture.head,
+    pullBaseRef: "next",
+    sameRepo: true,
+    body: syncFixture.body,
+    replay: {
+      ok: true,
+      head: syncFixture.head,
+      parents: [syncFixture.base, syncFixture.secondParent],
+      headTree: syncFixture.headTree,
+      firstParentTree: syncFixture.firstParentTree,
+      secondParentTree: syncFixture.secondParentTree,
+      secondParentDistinctHistory: 1,
+      treeEqualsFirstParent: true,
+    },
+    releaseProof: {
+      declaredBranch: syncFixture.releaseBranch,
+      branchTip: syncFixture.branchTip,
+      sameRepo: true,
+      secondParentIsAncestor: true,
+    },
+    integrationApprovals: ["google", "xai"],
+    ...overrides,
+  });
+
+  test("a valid standalone history-only sync has no content authors and passes on two distinct lab signs", () => {
+    const result = attributeHistoryOnlySync(syncInput());
+    expect(result.ok, result.gaps.join("\n")).toBe(true);
+    expect(result.historyOnly).toBe(true);
+    expect(result.excludedLabs).toEqual([]);
+    expect(result.reviewerLabs).toEqual(["google", "xai"]);
+    expect(result.declaration).toEqual({ secondParent: syncFixture.secondParent, releaseBranch: syncFixture.releaseBranch });
+    expect(attributeHistoryOnlySync(syncInput({ integrationApprovals: ["google"] })).ok).toBe(false);
+  });
+
+  test("a second parent with zero distinct history outside the first parent fails closed", () => {
+    const zero = attributeHistoryOnlySync(syncInput({
+      replay: { ...syncInput().replay, secondParentDistinctHistory: 0 },
+    }));
+    expect(zero.ok).toBe(false);
+    expect(zero.historyOnly).toBe(false);
+    expect(zero.gaps.join("\n")).toMatch(/contributes 0 distinct commit|positive distinct history/);
+
+    const noCount = clone(syncInput().replay);
+    delete noCount.secondParentDistinctHistory;
+    const missing = attributeHistoryOnlySync(syncInput({ replay: noCount }));
+    expect(missing.ok).toBe(false);
+    expect(missing.historyOnly).toBe(false);
+    expect(missing.gaps.join("\n")).toMatch(/distinct history.*could not be read|failing closed/i);
+
+    const invalid = attributeHistoryOnlySync(syncInput({
+      replay: { ...syncInput().replay, secondParentDistinctHistory: Number.NaN },
+    }));
+    expect(invalid.ok).toBe(false);
+    expect(invalid.historyOnly).toBe(false);
+    expect(invalid.gaps.join("\n")).toMatch(/distinct history.*could not be read|failing closed/i);
+  });
+
+  test("an unrelated second parent fails: the actual parent must equal the declared full SHA and be an ancestor of the named release branch", () => {
+    const wrongActual = attributeHistoryOnlySync(syncInput({
+      replay: { ...syncInput().replay, parents: [syncFixture.base, syncFixture.unrelatedParent] },
+    }));
+    expect(wrongActual.ok).toBe(false);
+    expect(wrongActual.historyOnly).toBe(false);
+    expect(wrongActual.gaps.join("\n")).toMatch(/actual second parent 888888888888 does not equal the declared full SHA/);
+
+    const notAncestor = attributeHistoryOnlySync(syncInput({
+      replay: { ...syncInput().replay, parents: [syncFixture.base, syncFixture.unrelatedParent] },
+      body: `- History sync: second parent \`${syncFixture.unrelatedParent}\` on \`release/3.22.1\`.`,
+      releaseProof: { declaredBranch: syncFixture.releaseBranch, branchTip: syncFixture.branchTip, sameRepo: true, secondParentIsAncestor: false },
+    }));
+    expect(notAncestor.ok).toBe(false);
+    expect(notAncestor.gaps.join("\n")).toMatch(/is not an ancestor of release\/3\.22\.1/);
+  });
+
+  test("a tree change fails: the head tree must equal its first parent's tree exactly", () => {
+    const changed = attributeHistoryOnlySync(syncInput({
+      replay: {
+        ...syncInput().replay,
+        headTree: syncFixture.secondParentTree,
+        treeEqualsFirstParent: false,
+      },
+    }));
+    expect(changed.ok).toBe(false);
+    expect(changed.historyOnly).toBe(false);
+    expect(changed.gaps.join("\n")).toMatch(/does not equal first-parent tree/);
+  });
+
+  test("a moved live target tip fails: the first parent must equal the live next tip at verification", () => {
+    const moved = attributeHistoryOnlySync(syncInput({ base: syncFixture.movedTip }));
+    expect(moved.ok).toBe(false);
+    expect(moved.historyOnly).toBe(false);
+    expect(moved.gaps.join("\n")).toMatch(/first parent 111111111111 does not equal the live next tip 777777777777/);
+  });
+
+  test("the declaration must give a full 40-character SHA and a release/X.Y.Z branch", () => {
+    expect(parseHistorySyncDeclaration("- History sync: second parent `3333333` on `release/3.22.1`.").ok).toBe(false);
+    expect(parseHistorySyncDeclaration("- History sync: second parent `" + "3".repeat(40) + "`.").ok).toBe(false);
+    expect(parseHistorySyncDeclaration("- History sync: nothing here.").ok).toBe(false);
+    expect(parseHistorySyncDeclaration(syncFixture.body).ok).toBe(true);
+    const sha = "3".repeat(40);
+    expect(parseHistorySyncDeclaration(`- History sync: second parent \`${sha}\` on \`release/3.22.1-rc.1\`.`).ok).toBe(false);
+    expect(parseHistorySyncDeclaration(`- History sync: second parent \`${sha}\` on \`release/3.22.1\` and \`release/3.23.0\`.`).ok).toBe(false);
+    const noDeclaration = attributeHistoryOnlySync(syncInput({ body: "Merge release backports." }));
+    expect(noDeclaration.ok).toBe(false);
+    expect(noDeclaration.historyOnly).toBe(false);
+    expect(noDeclaration.gaps.join("\n")).toMatch(/no history sync declaration/);
+  });
+
+  test.each([
+    ["a branch suffix", sync2175.body.replace(sync2175.releaseBranch, `${sync2175.releaseBranch}/other`)],
+    ["a branch prefix", sync2175.body.replace(sync2175.releaseBranch, `other/${sync2175.releaseBranch}`)],
+    ["an extra SHA prefix", sync2175.body.replace(sync2175.secondParent, `abcdef1 or ${sync2175.secondParent}`)],
+    ["a SHA suffix", sync2175.body.replace(sync2175.secondParent, `${sync2175.secondParent}-other`)],
+    ["a repeated declaration", `${sync2175.body}\n${sync2175.body}`],
+    ["extra text before the declaration", `quote: ${sync2175.body}`],
+    ["extra text after the declaration", `${sync2175.body} More text.`],
+  ])("rejects a history sync declaration with %s", (_example, body) => {
+    expect(parseHistorySyncDeclaration(body).ok).toBe(false);
+  });
+
+  test("#2175 positive: a standalone history sync with 15 commits on GitHub passes on the head commit's two actual parents", () => {
+    expect(sync2175.commits.length).toBe(15);
+    expect([...new Set([sync2175.head, ...sync2175.commits])].length).toBeGreaterThan(1);
+    const result = attributeHistoryOnlySync({
+      base: sync2175.base,
+      head: sync2175.head,
+      pullBaseRef: "next",
+      sameRepo: true,
+      body: sync2175.body,
+      replay: {
+        ok: true,
+        head: sync2175.head,
+        parents: [sync2175.base, sync2175.secondParent],
+        headTree: sync2175.headTree,
+        firstParentTree: sync2175.firstParentTree,
+        secondParentTree: sync2175.secondParentTree,
+        secondParentDistinctHistory: 1,
+        treeEqualsFirstParent: sync2175.headTree === sync2175.firstParentTree,
+      },
+      releaseProof: {
+        declaredBranch: sync2175.releaseBranch,
+        branchTip: sync2175.branchTip,
+        sameRepo: true,
+        secondParentIsAncestor: true,
+      },
+      integrationApprovals: ["google", "xai"],
+    });
+    expect(result.ok, result.gaps.join("\n")).toBe(true);
+    expect(result.historyOnly).toBe(true);
+    expect(result.excludedLabs).toEqual([]);
+    expect(result.reviewerLabs).toEqual(["google", "xai"]);
+  });
+
+  test("the read-only replay helper reads a true history-only merge and reports a content-changing merge", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "history-sync-replay-test-"));
+    try {
+      const env = {
+        ...process.env,
+        GIT_AUTHOR_NAME: "Fixture",
+        GIT_AUTHOR_EMAIL: "fixture@example.com",
+        GIT_COMMITTER_NAME: "Fixture",
+        GIT_COMMITTER_EMAIL: "fixture@example.com",
+        GIT_CONFIG_NOSYSTEM: "1",
+        GIT_CONFIG_GLOBAL: "/dev/null",
+      };
+      const gitIn = (args: string[]) => {
+        const proc = Bun.spawnSync(["git", "-C", dir, ...args], { env, stdout: "pipe", stderr: "pipe" });
+        if (proc.exitCode !== 0) throw new Error(`git ${args.join(" ")}: ${proc.stderr.toString()}`);
+        return proc.stdout.toString().trim();
+      };
+      gitIn(["init", "-q", "-b", "main"]);
+      writeFileSync(join(dir, "base.txt"), "base\n");
+      gitIn(["add", "."]);
+      gitIn(["commit", "-q", "-m", "chore: base\n\nAgent: DeepSeek V4.1 Flash · implementer"]);
+      const base = gitIn(["rev-parse", "HEAD"]);
+      gitIn(["checkout", "-q", "-b", "side"]);
+      writeFileSync(join(dir, "side.txt"), "side\n");
+      gitIn(["add", "."]);
+      gitIn(["commit", "-q", "-m", "feat: side\n\nAgent: Mistral Large 4 · reviewer"]);
+      const side = gitIn(["rev-parse", "HEAD"]);
+      gitIn(["checkout", "-q", "main"]);
+      gitIn(["merge", "-q", "-s", "ours", "--no-ff", "side", "-m", "chore: history sync\n\nAgent: DeepSeek V4.1 Flash · implementer"]);
+      const oursHead = gitIn(["rev-parse", "HEAD"]);
+      const ours = await replayHistorySyncInGitRepo({ source: dir, head: oursHead, fetchRefs: ["refs/heads/main", "refs/heads/side"] });
+      expect(ours.ok, ours.reason).toBe(true);
+      expect(ours.parents).toEqual([base, side]);
+      expect(ours.treeEqualsFirstParent).toBe(true);
+      expect(ours.headTree).toBe(ours.firstParentTree);
+      expect(ours.secondParentDistinctHistory).toBe(1);
+
+      gitIn(["checkout", "-q", "-b", "regular", base]);
+      gitIn(["merge", "-q", "--no-ff", "side", "-m", "chore: regular merge\n\nAgent: DeepSeek V4.1 Flash · implementer"]);
+      const regularHead = gitIn(["rev-parse", "HEAD"]);
+      const regular = await replayHistorySyncInGitRepo({ source: dir, head: regularHead, fetchRefs: ["refs/heads/regular", "refs/heads/side"] });
+      expect(regular.ok, regular.reason).toBe(true);
+      expect(regular.treeEqualsFirstParent).toBe(false);
+      expect(regular.secondParentDistinctHistory).toBe(1);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test("the isolated replay counts distinct history from the second parent outside the first parent (zero for a common ancestor)", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "history-sync-distinct-test-"));
+    try {
+      const env = {
+        ...process.env,
+        GIT_AUTHOR_NAME: "Fixture",
+        GIT_AUTHOR_EMAIL: "fixture@example.com",
+        GIT_COMMITTER_NAME: "Fixture",
+        GIT_COMMITTER_EMAIL: "fixture@example.com",
+        GIT_CONFIG_NOSYSTEM: "1",
+        GIT_CONFIG_GLOBAL: "/dev/null",
+      };
+      const gitIn = (args: string[], input?: string) =>
+        execFileSync("git", ["-C", dir, ...args], { env, input, encoding: "utf8" }).trim();
+      gitIn(["init", "--bare", "--template=", "-q"]);
+      const tree = (text: string) => {
+        const blob = gitIn(["hash-object", "-w", "--stdin"], text);
+        return gitIn(["mktree"], `100644 blob ${blob}\tfixture.txt\n`);
+      };
+      const commit = (name: string, treeSha: string, ...parents: string[]) =>
+        gitIn(["commit-tree", treeSha, ...parents.flatMap(parent => ["-p", parent]), "-m", `${name}\n\nAgent: Gemini Neon 4 · reviewer`]);
+      const common = commit("common", tree("original"));
+      const baseTree = tree("next");
+      const releaseTree = tree("release");
+      const base = commit("base", baseTree, common);
+      const release = commit("released", releaseTree, common);
+      const releaseTip = commit("release advanced", releaseTree, release);
+      const good = commit("history only", baseTree, base, release);
+      const already = commit("redundant", baseTree, base, common);
+
+      const goodReplay = await replayHistorySyncInGitRepo({ source: dir, head: good });
+      expect(goodReplay.ok, goodReplay.reason).toBe(true);
+      expect(goodReplay.parents).toEqual([base, release]);
+      expect(goodReplay.secondParentDistinctHistory).toBe(1);
+
+      const alreadyReplay = await replayHistorySyncInGitRepo({ source: dir, head: already });
+      expect(alreadyReplay.ok, alreadyReplay.reason).toBe(true);
+      expect(alreadyReplay.parents).toEqual([base, common]);
+      expect(alreadyReplay.secondParentDistinctHistory).toBe(0);
+
+      const releaseProof = {
+        declaredBranch: "release/3.22.1",
+        branchTip: releaseTip,
+        sameRepo: true,
+        secondParentIsAncestor: true,
+      };
+      const decide = (head: string, replay: typeof goodReplay, secondParent: string) => attributeHistoryOnlySync({
+        base,
+        head,
+        pullBaseRef: "next",
+        sameRepo: true,
+        body: `- History sync: second parent \`${secondParent}\` on \`release/3.22.1\`.`,
+        replay,
+        releaseProof,
+        integrationApprovals: ["google", "xai"],
+      });
+      const goodDecision = decide(good, goodReplay, release);
+      expect(goodDecision.ok, goodDecision.gaps.join("\n")).toBe(true);
+      expect(goodDecision.historyOnly).toBe(true);
+      const alreadyDecision = decide(already, alreadyReplay, common);
+      expect(alreadyDecision.ok).toBe(false);
+      expect(alreadyDecision.historyOnly).toBe(false);
+      expect(alreadyDecision.gaps.join("\n")).toMatch(/contributes 0 distinct commit|positive distinct history/);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test("verifyEvidence applies the exemption only to a valid standalone sync and rechecks the live tip", async () => {
+    const base = syncFixture.base;
+    const head = syncFixture.head;
+    const rows = [
+      ["build", "bun run build"],
+      ["static", "bun run lint"],
+      ["static", "bun run ts:check"],
+      ["static", "bun run test:naming"],
+      ["static", "bun run test:types"],
+      ["package", "bun run tooling:check"],
+      ["package", "bun run size:check"],
+      ["static", "bun run ids:check"],
+      ["static", "bun run public-names:check"],
+      ["static", "bun run prefix:check"],
+      ["static", `CHANGELOG_BASE=${base} CHANGELOG_BASE_REF=next CHANGELOG_HEAD=${head} bun run changelog:check`],
+      ["tests", "bun test test/build"],
+    ];
+    const gate = {
+      id: 701, user: { login: "floor" }, author_association: "OWNER", created_at: "2026-12-23T16:00:00Z",
+      body: [
+        "<!-- material-gate-log v1 -->",
+        "Gate log v1",
+        `Head: ${head}`,
+        `Next: ${base}`,
+        "Lane: core",
+        "",
+        "| Gate | Command | Result | Seconds |",
+        "| --- | --- | --- | ---: |",
+        ...rows.map(([g, c]) => `| ${g} | \`${c}\` | pass | 1 |`),
+        "",
+        "Engines: none",
+        "Size: 1,000 B packed (fixture)",
+        "Result: pass",
+        "Total: 12 s",
+        "",
+        "**Agent:** DeepSeek V4.1 Flash · implementer",
+      ].join("\n"),
+    };
+    const signs = [
+      { id: 702, user: { login: "floor" }, author_association: "OWNER", created_at: "2026-12-23T16:01:00Z", body: `Approve at ${head}\n\n**Agent:** Gemini Neon 4 · tester` },
+      { id: 703, user: { login: "floor" }, author_association: "OWNER", created_at: "2026-12-23T16:02:00Z", body: `Approve at ${head}\n\n**Agent:** Grok 4.7 · reviewer` },
+    ];
+    const historyInput = (overrides: Partial<EvidenceInput> = {}): EvidenceInput => ({
+      rules,
+      head,
+      pull: {
+        number: 2195, state: "open", draft: false, author_association: "MEMBER",
+        base: { ref: "next", sha: base },
+        head: { sha: head, ref: "fix/history-sync", repo: { full_name: "floor/material" } },
+        user: { login: "floor", type: "User" }, commits: 1, changed_files: 0, body: syncFixture.body,
+      },
+      branchTip: base,
+      changedFiles: [],
+      commits: [{ sha: head, parents: [{ sha: base }, { sha: syncFixture.secondParent }], commit: { message: "chore: history sync\n\nAgent: DeepSeek V4.1 Flash · implementer" } }],
+      comments: [gate, ...signs],
+      reviews: [],
+      historySync: {
+        replay: {
+          ok: true, head, parents: [base, syncFixture.secondParent],
+          headTree: syncFixture.headTree, firstParentTree: syncFixture.firstParentTree,
+          secondParentTree: syncFixture.secondParentTree, secondParentDistinctHistory: 1, treeEqualsFirstParent: true,
+        },
+        releaseProof: {
+          declaredBranch: syncFixture.releaseBranch, branchTip: syncFixture.branchTip,
+          sameRepo: true, secondParentIsAncestor: true,
+        },
+      },
+      compare: async () => ({ status: "identical", ahead_by: 0, behind_by: 0 }),
+      run: async () => null,
+      runJobs: async () => null,
+      ...overrides,
+    });
+
+    const passed = await verifyEvidence(historyInput());
+    expect(passed.ok, passed.gaps.join("\n")).toBe(true);
+    expect(passed.lane).toBe("core");
+    expect(passed.authorLabs).toEqual([]);
+    expect(passed.reviewerLabs).toEqual(["google", "xai"]);
+    expect(passed.historySync?.historyOnly).toBe(true);
+
+    const moved = await verifyEvidence(historyInput({ branchTip: syncFixture.movedTip }));
+    expect(moved.ok).toBe(false);
+    expect(moved.gaps.join("\n")).toMatch(/first parent 111111111111 does not equal the live next tip 777777777777/);
+
+    const unrelated = await verifyEvidence(historyInput({
+      historySync: {
+        ...historyInput().historySync!,
+        releaseProof: {
+          declaredBranch: syncFixture.releaseBranch, branchTip: syncFixture.branchTip,
+          sameRepo: true, secondParentIsAncestor: false,
+        },
+      },
+    }));
+    expect(unrelated.ok).toBe(false);
+    expect(unrelated.gaps.join("\n")).toMatch(/is not an ancestor of release\/3\.22\.1/);
+
+    const treeChanged = await verifyEvidence(historyInput({
+      historySync: {
+        ...historyInput().historySync!,
+        replay: { ...historyInput().historySync!.replay, treeEqualsFirstParent: false },
+      },
+    }));
+    expect(treeChanged.ok).toBe(false);
+    expect(treeChanged.gaps.join("\n")).toMatch(/does not equal first-parent tree/);
+
+    const oneSign = await verifyEvidence(historyInput({ comments: [gate, signs[0]!] }));
+    expect(oneSign.ok).toBe(false);
+    expect(oneSign.gaps.join("\n")).toMatch(/need 2 distinct lab\(s\)|needs 2 distinct eligible lab approvals/);
+
+    // Like #2175, the GitHub commits list carries the side history with the sync merge commit.
+    const sideCommits = Array.from({ length: 14 }, (_, index) => ({
+      sha: (index + 1).toString(16).padStart(40, "a"),
+      parents: [{ sha: base }],
+      commit: { message: "fix: side history\n\nAgent: Gemini Neon 4 · reviewer" },
+    }));
+    const manyCommits = await verifyEvidence(historyInput({
+      commits: [...sideCommits, historyInput().commits[0]!],
+    }));
+    expect(manyCommits.ok, manyCommits.gaps.join("\n")).toBe(true);
+    expect(manyCommits.historySync?.historyOnly).toBe(true);
+
+    // Positive same-repo identity: a null head.repo must not count as the same repo.
+    const nullRepo = await verifyEvidence(historyInput({
+      pull: { ...historyInput().pull, head: { ...historyInput().pull.head, repo: null } },
+    }));
+    expect(nullRepo.ok).toBe(false);
+    expect(nullRepo.historySync?.historyOnly).toBe(false);
+    expect(nullRepo.gaps.join("\n")).toMatch(/head must be in the same repository/);
+
+    // A second parent that contributes zero distinct history (a common ancestor of next
+    // and release) must not pass verifyEvidence, must not clear content authors, and must fail.
+    const redundant = await verifyEvidence(historyInput({
+      historySync: {
+        ...historyInput().historySync!,
+        replay: { ...historyInput().historySync!.replay, secondParentDistinctHistory: 0 },
+      },
+      commits: [
+        {
+          sha: "a".repeat(40),
+          parents: [{ sha: base }],
+          commit: { message: "fix: side history\n\nAgent: Gemini Neon 4 · reviewer" },
+        },
+        historyInput().commits[0]!,
+      ],
+    }));
+    expect(redundant.ok).toBe(false);
+    expect(redundant.pending).toBe(false);
+    expect(redundant.historySync?.historyOnly).toBe(false);
+    expect(redundant.authorLabs).toEqual(["google"]);
+    expect(redundant.refused.join("\n")).toMatch(/history-only sync: .*(contributes 0 distinct commit|positive distinct history)/);
+
+    const noCountReplay = clone(historyInput().historySync!.replay);
+    delete noCountReplay.secondParentDistinctHistory;
+    const unreadableCount = await verifyEvidence(historyInput({
+      historySync: { ...historyInput().historySync!, replay: noCountReplay },
+    }));
+    expect(unreadableCount.ok).toBe(false);
+    expect(unreadableCount.historySync?.historyOnly).toBe(false);
+    expect(unreadableCount.refused.join("\n")).toMatch(/history-only sync: .*distinct history.*could not be read|failing closed/i);
+
+    // In sync mode the gate base must equal the live first parent, not an older ancestor.
+    const older = "9".repeat(40);
+    const olderGate = {
+      ...gate,
+      id: 704,
+      body: gate.body
+        .replace(`Next: ${base}`, `Next: ${older}`)
+        .replace(`CHANGELOG_BASE=${base}`, `CHANGELOG_BASE=${older}`),
+    };
+    const olderBase = await verifyEvidence(historyInput({ comments: [olderGate, ...signs] }));
+    expect(olderBase.ok).toBe(false);
+    expect(olderBase.gaps.join("\n")).toMatch(/gate base 999999999999 does not equal the live next tip/);
+  });
+
+  test("the final ref recheck returns a failure reason for a failing status when the tip moved or ancestry is lost", async () => {
+    const baseTip = syncFixture.base;
+    const declaration = { secondParent: syncFixture.secondParent, releaseBranch: syncFixture.releaseBranch };
+    const response = (body: unknown) => new Response(JSON.stringify(body), { status: 200 });
+    const readJson = async <T>(res: Response, _label: string): Promise<T> => await res.json() as T;
+    const validRequest = async (path: string) => {
+      if (path.startsWith("branches/")) return response({ commit: { sha: baseTip } });
+      if (path.startsWith("git/ref/heads/")) return response({ ref: `refs/heads/${syncFixture.releaseBranch}`, object: { sha: syncFixture.branchTip } });
+      if (path.startsWith("compare/")) return response({ status: "ahead", ahead_by: 2, behind_by: 0 });
+      return new Response("{}", { status: 404 });
+    };
+    expect(await recheckHistorySyncAtPublish({ baseRef: "next", baseTip, declaration, request: validRequest, readJson })).toEqual({ ok: true });
+
+    const movedRequest = async (path: string) => path.startsWith("branches/")
+      ? response({ commit: { sha: syncFixture.movedTip } })
+      : validRequest(path);
+    const moved = await recheckHistorySyncAtPublish({ baseRef: "next", baseTip, declaration, request: movedRequest, readJson });
+    expect(moved.ok).toBe(false);
+    expect(moved.ok === false && moved.reason).toMatch(/live target tip moved/);
+
+    const lostAncestryRequest = async (path: string) => path.startsWith("compare/")
+      ? response({ status: "diverged", ahead_by: 0, behind_by: 1 })
+      : validRequest(path);
+    const lost = await recheckHistorySyncAtPublish({ baseRef: "next", baseTip, declaration, request: lostAncestryRequest, readJson });
+    expect(lost.ok).toBe(false);
+    expect(lost.ok === false && lost.reason).toMatch(/no longer an ancestor/);
+  });
+
+  test("the publish recheck requires positive distinct history from the declared second parent outside next and fails closed when it is inconclusive", async () => {
+    const { base: baseTip, secondParent, releaseBranch, branchTip } = syncFixture;
+    const declaration = { secondParent, releaseBranch };
+    const response = (body: unknown) => new Response(JSON.stringify(body), { status: 200 });
+    const readJson = async <T>(res: Response, _label: string): Promise<T> => await res.json() as T;
+    const requestFor = (distinct: unknown, releaseCompare: unknown = { status: "ahead", ahead_by: 2, behind_by: 0 }) =>
+      async (path: string) => {
+        if (path.startsWith("branches/")) return response({ commit: { sha: baseTip } });
+        if (path.startsWith("git/ref/heads/")) return response({ ref: `refs/heads/${releaseBranch}`, object: { sha: branchTip } });
+        if (path === `compare/${secondParent}...${branchTip}`) return response(releaseCompare);
+        if (path === `compare/${baseTip}...${secondParent}`) return response(distinct);
+        return new Response("{}", { status: 404 });
+      };
+
+    expect(await recheckHistorySyncAtPublish({
+      baseRef: "next", baseTip, declaration,
+      request: requestFor({ status: "diverged", ahead_by: 1, behind_by: 2 }), readJson,
+    })).toEqual({ ok: true });
+
+    const zero = await recheckHistorySyncAtPublish({
+      baseRef: "next", baseTip, declaration,
+      request: requestFor({ status: "behind", ahead_by: 0, behind_by: 2 }), readJson,
+    });
+    expect(zero.ok).toBe(false);
+    expect(zero.ok === false && zero.reason).toMatch(/distinct history|contributes no distinct/i);
+
+    for (const inconclusive of [
+      { status: "diverged" },
+      { status: "diverged", ahead_by: "1" },
+      { status: "diverged", ahead_by: -1 },
+      { status: "unknown", ahead_by: 1 },
+      { status: "behind", ahead_by: 1, behind_by: 1 },
+      { status: "identical", ahead_by: 1, behind_by: 0 },
+      { ahead_by: 1 },
+      {},
+    ]) {
+      const result = await recheckHistorySyncAtPublish({
+        baseRef: "next", baseTip, declaration, request: requestFor(inconclusive), readJson,
+      });
+      expect(result.ok).toBe(false);
+      expect(result.ok === false && result.reason).toMatch(/distinct history|could not|inconclusive/i);
+    }
+
+    // #2175's ancestor-of-release rule still applies even when the second parent has distinct history.
+    const lostAncestryRequest = requestFor({ status: "diverged", ahead_by: 1, behind_by: 2 }, { status: "diverged", ahead_by: 0, behind_by: 1 });
+    const lost = await recheckHistorySyncAtPublish({
+      baseRef: "next", baseTip, declaration, request: lostAncestryRequest, readJson,
+    });
+    expect(lost.ok).toBe(false);
+    expect(lost.ok === false && lost.reason).toMatch(/no longer an ancestor/);
+  });
+
+  test.each([
+    ["release ref", `git/ref/heads/${syncFixture.releaseBranch}`, { object: { sha: syncFixture.branchTip } }],
+    ["behind count", `compare/${syncFixture.secondParent}...${syncFixture.branchTip}`, { status: "ahead", ahead_by: 2 }],
+  ] as const)("the publish recheck requires the %s", async (_field, target, missing) => {
+    const { base: baseTip, secondParent, releaseBranch, branchTip } = syncFixture;
+    const declaration = { secondParent, releaseBranch };
+    const request = async (path: string) => {
+      if (path === target) return Response.json(missing);
+      if (path === "branches/next") return Response.json({ commit: { sha: baseTip } });
+      if (path === `git/ref/heads/${releaseBranch}`) return Response.json({ ref: `refs/heads/${releaseBranch}`, object: { sha: branchTip } });
+      return Response.json({ status: "ahead", ahead_by: 2, behind_by: 0 });
+    };
+    const readJson = async <T>(res: Response): Promise<T> => await res.json() as T;
+    expect(await recheckHistorySyncAtPublish({ baseRef: "next", baseTip, declaration, request, readJson }))
+      .toMatchObject({ ok: false });
+  });
+
+  test("the publish recheck returns a failing decision on a transport or JSON read error", async () => {
+    const { base: baseTip, secondParent, releaseBranch } = syncFixture;
+    const declaration = { secondParent, releaseBranch };
+    const readJson = async <T>(res: Response): Promise<T> => await res.json() as T;
+    for (const request of [
+      async (): Promise<Response> => { throw new Error("network unavailable"); },
+      async () => new Response("not JSON"),
+    ]) {
+      const result = await recheckHistorySyncAtPublish({ baseRef: "next", baseTip, declaration, request, readJson });
+      expect(result).toMatchObject({ ok: false });
+      expect(result.ok === false && result.reason).toMatch(/read/);
+    }
+  });
+
+  test("the publish recheck requires a declaration", async () => {
+    const baseTip = syncFixture.base;
+    const request = async () => Response.json({ commit: { sha: baseTip } });
+    const readJson = async <T>(res: Response): Promise<T> => await res.json() as T;
+    expect(await recheckHistorySyncAtPublish({ baseRef: "next", baseTip, request, readJson })).toMatchObject({ ok: false });
+  });
+
+  test("a failed pre-publish history-sync re-read fails a pending sync and names the reason", () => {
+    const pendingHistorySync: EvidenceResult = {
+      ok: false,
+      pending: true,
+      gaps: ["no gate log v1 comment on the PR"],
+      missing: ["no gate log v1 comment on the PR"],
+      refused: [],
+      lane: "core",
+      reviewerLabs: [],
+      authorLabs: ["deepseek"],
+      fullCi: [],
+      behindBy: 0,
+      historySync: {
+        historyOnly: true,
+        baseTip: "b".repeat(40),
+        declaration: { secondParent: "c".repeat(40), releaseBranch: "release/3.23.1" },
+      },
+    };
+    const reason = "history sync recheck could not read evidence: live pull request head could not be read";
+    const failed = historySyncPublishFailure(pendingHistorySync, reason);
+    expect(failed.ok).toBe(false);
+    expect(failed.pending).toBe(false);
+    expect(failed.gaps).toContain(reason);
+    expect(failed.refused).toContain(reason);
+    const status = mergeEvidenceStatus(failed);
+    expect(status.state).toBe("failure");
+    expect(status.description).toContain("could not read evidence");
+  });
+
+  test("a failed live-tip or ancestry recheck puts its reason in the history-sync failure description", () => {
+    const passedHistorySync: EvidenceResult = {
+      ok: true,
+      pending: false,
+      gaps: [],
+      missing: [],
+      refused: [],
+      lane: "core",
+      reviewerLabs: ["google", "xai"],
+      authorLabs: [],
+      fullCi: [],
+      behindBy: 0,
+      historySync: {
+        historyOnly: true,
+        baseTip: "b".repeat(40),
+        declaration: { secondParent: "c".repeat(40), releaseBranch: "release/3.23.1" },
+      },
+    };
+    const reason = "live target tip moved from bbbbbbbbbbbb to dddddddddddd";
+    const failed = historySyncRecheckOutcome(passedHistorySync, { ok: false, reason });
+    expect(failed.ok).toBe(false);
+    expect(failed.pending).toBe(false);
+    expect(failed.gaps).toContain(reason);
+    expect(failed.refused).toContain(reason);
+    const status = mergeEvidenceStatus(failed);
+    expect(status.state).toBe("failure");
+    expect(status.description).toContain("live target tip moved");
+    expect(status.description).not.toContain("Merge evidence missing");
+    expect(historySyncRecheckOutcome(passedHistorySync, { ok: true })).toBe(passedHistorySync);
+  });
+
+  test("the workflow trusted list names both history-sync helpers", () => {
+    const workflow = readFileSync(resolve(root, ".github/workflows/merge-evidence.yml"), "utf8");
+    expect(workflow).toMatch(/GITHUB_WORKFLOW_SHA\/scripts\/history-sync\.ts/);
+    expect(workflow).toMatch(/GITHUB_WORKFLOW_SHA\/scripts\/history-sync-replay\.ts/);
   });
 });

@@ -257,8 +257,9 @@ export const createController = <Name extends string>(
     if (!hasLayout && lastVisible !== null) selectedWhileHidden = true;
     const updateSample = lastVisible !== null && hasLayout && ((report && !reportingWidth) || samePanes(lastVisible, visible()));
     selected = next;
-    // The first selection change enables the entering pane's transition.
-    root.setAttribute("data-moved", "");
+    // Returning to the list through a request or a controlled pane write
+    // enters from the opposite edge.
+    root.setAttribute("data-moved", preset === "list-detail" && next === "list" ? "back" : "");
     writeSelection(next);
     const shown = report ? visible() : undefined;
     if (updateSample) {

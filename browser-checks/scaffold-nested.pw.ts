@@ -18,6 +18,33 @@ import assert from "node:assert/strict";
 import { resolve } from "node:path";
 import * as sass from "sass";
 import { name as packageName } from "../package.json";
+
+type ScaffoldElement = HTMLElement & { show(pane: string): boolean; pane: string };
+type ScaffoldFactoryResult = { element: HTMLElement; show(pane: string): boolean; getSize(): string };
+type NestedHarness = {
+  createScaffold(config: Record<string, unknown>): ScaffoldFactoryResult;
+  React: { createRef<T>(): { current: T | null }; createElement(...args: unknown[]): unknown };
+  createRoot(el: Element | null): { render(node: unknown): void; unmount(): void };
+  flushSync(fn: () => void): void;
+  createApp(comp: Record<string, unknown>): { mount(el: Element | string): void; unmount(): void };
+  vueH(...args: unknown[]): unknown;
+  solidComp(...args: unknown[]): unknown;
+  solidRender(fn: () => unknown, el: Element | null): () => void;
+  defineScaffold(): void;
+  scaffoldSpec: Record<string, unknown>;
+  ReactScaffold: unknown;
+  VueScaffold: unknown;
+  SolidScaffold: unknown;
+  createSvelteAdapter(spec: Record<string, unknown>, define: () => unknown, shadow?: boolean): {
+    tag: string;
+    action(el: HTMLElement, props: Record<string, unknown>): { destroy(): void };
+  };
+  reactAdapter(spec: Record<string, unknown>, define: () => string, name?: string): unknown;
+  vueAdapter(spec: Record<string, unknown>, define: () => string, name?: string): unknown;
+  solidAdapter(spec: Record<string, unknown>, define: () => string, name?: string): unknown;
+  registerStyles(styles: Record<string, string>): void;
+};
+type NestedWindow = { __nested: NestedHarness };
 import { engines, test, type Browser, type BrowserContext } from "./fixtures";
 import { renderScaffold } from "../src/components/scaffold/server";
 import { registerStyles } from "../src/elements/styles";
@@ -70,7 +97,7 @@ import { createComponent as vueAdapter } from ${JSON.stringify(resolve(repoRoot,
 import { createComponent as solidAdapter } from ${JSON.stringify(resolve(repoRoot, "src/solid/create.ts"))};
 import { adapter as createSvelteAdapter } from ${JSON.stringify(resolve(repoRoot, "src/svelte/runtime.ts"))};
 import { registerStyles } from ${JSON.stringify(resolve(repoRoot, "src/elements/styles.ts"))};
-(window as any).__nested = {
+(window as unknown as NestedWindow).__nested = {
   React, createRoot, flushSync,
   createApp, vueH,
   solidComp, solidRender,
@@ -222,7 +249,7 @@ async function runInBrowser(browser: Browser) {
     await page.addScriptTag({ content: js });
 
     const factoryResult = await page.evaluate(async () => {
-      const { createScaffold } = (window as any).__nested;
+      const { createScaffold } = (window as unknown as NestedWindow).__nested;
       const host = document.getElementById("host")!;
 
       const innerList = document.createElement("div");
@@ -331,7 +358,7 @@ async function runInBrowser(browser: Browser) {
         defineScaffold, scaffoldSpec,
         ReactScaffold, VueScaffold, SolidScaffold, createSvelteAdapter,
         registerStyles,
-      } = (window as any).__nested;
+      } = (window as unknown as NestedWindow).__nested;
       registerStyles({ scaffold: sheet });
       defineScaffold();
 
@@ -345,7 +372,7 @@ async function runInBrowser(browser: Browser) {
         const wrapper = document.createElement("div");
         wrapper.slot = "detail";
         const sr = wrapper.attachShadow({ mode: "open" });
-        const shadowInner = document.createElement("m-scaffold") as any;
+        const shadowInner = document.createElement("m-scaffold") as ScaffoldElement;
         shadowInner.setAttribute("layout", "list-detail");
         const l = document.createElement("div");
         l.slot = "list";
@@ -371,8 +398,8 @@ async function runInBrowser(browser: Browser) {
       let reactOuterReq = 0;
       let reactInnerChange = 0;
       let reactBlockInner = false;
-      const reactOuterRef = React.createRef<any>();
-      const reactInnerRef = React.createRef<any>();
+      const reactOuterRef = React.createRef<ScaffoldElement>();
+      const reactInnerRef = React.createRef<ScaffoldElement>();
       const reactRoot = createRoot(document.getElementById("react-root")!);
       reactRoot.render(
         React.createElement(
@@ -400,14 +427,14 @@ async function runInBrowser(browser: Browser) {
         ),
       );
       await wait();
-      const reactShowDetail = reactInnerRef.current.show("detail");
+      const reactShowDetail = reactInnerRef.current!.show("detail");
       await wait();
       reactBlockInner = true;
-      const reactShowListBlocked = reactInnerRef.current.show("list");
+      const reactShowListBlocked = reactInnerRef.current!.show("list");
       await wait();
-      const reactShadow = dispatchFromNestedShadow(reactOuterRef.current);
+      const reactShadow = dispatchFromNestedShadow(reactOuterRef.current!);
       await wait();
-      const reactPaneAfterBlock = reactInnerRef.current.pane;
+      const reactPaneAfterBlock = reactInnerRef.current!.pane;
       reactRoot.unmount();
 
       // 2. Vue
@@ -453,8 +480,8 @@ async function runInBrowser(browser: Browser) {
       });
       vueApp.mount(vueHost);
       await wait();
-      const vueOuterEl = document.getElementById("vue-outer") as any;
-      const vueInnerEl = document.getElementById("vue-inner") as any;
+      const vueOuterEl = document.getElementById("vue-outer") as ScaffoldElement;
+      const vueInnerEl = document.getElementById("vue-inner") as ScaffoldElement;
       const vueShowDetail = vueInnerEl.show("detail");
       await wait();
       vueBlockInner = true;
@@ -470,12 +497,12 @@ async function runInBrowser(browser: Browser) {
       let solidOuterReq = 0;
       let solidInnerChange = 0;
       let solidBlockInner = false;
-      let solidOuterEl: any;
-      let solidInnerEl: any;
+      let solidOuterEl!: ScaffoldElement;
+      let solidInnerEl!: ScaffoldElement;
       const solidDispose = solidRender(
         () =>
           solidComp(SolidScaffold, {
-            ref: (el: any) => { solidOuterEl = el; },
+            ref: (el: ScaffoldElement) => { solidOuterEl = el; },
             layout: "list-detail",
             style: "width:1280px;height:180px",
             onPanerequest: (e: Event) => { solidOuterReq++; e.preventDefault(); },
@@ -485,7 +512,7 @@ async function runInBrowser(browser: Browser) {
               list.slot = "list";
               list.textContent = "Outer list";
               const inner = solidComp(SolidScaffold, {
-                ref: (el: any) => { solidInnerEl = el; },
+                ref: (el: ScaffoldElement) => { solidInnerEl = el; },
                 slot: "detail",
                 layout: "list-detail",
                 onPanerequest: (e: Event) => { if (solidBlockInner) e.preventDefault(); },
@@ -521,12 +548,12 @@ async function runInBrowser(browser: Browser) {
       let svelteBlockInner = false;
       const svelteAdapter = createSvelteAdapter(scaffoldSpec, defineScaffold, true);
       const svelteRoot = document.getElementById("svelte-root")!;
-      const svelteOuterEl = document.createElement(svelteAdapter.tag) as any;
+      const svelteOuterEl = document.createElement(svelteAdapter.tag) as ScaffoldElement;
       svelteOuterEl.setAttribute("layout", "list-detail");
       svelteOuterEl.style.cssText = "width:1280px;height:180px";
       const svelteOuterList = document.createElement("div");
       svelteOuterList.slot = "list";
-      const svelteInnerEl = document.createElement(svelteAdapter.tag) as any;
+      const svelteInnerEl = document.createElement(svelteAdapter.tag) as ScaffoldElement;
       svelteInnerEl.slot = "detail";
       svelteInnerEl.setAttribute("layout", "list-detail");
       const svelteInnerList = document.createElement("div");
@@ -673,7 +700,7 @@ for (const mode of ["preview", "server", "factory"] as const) {
       if (mode === "factory") {
         await page.addScriptTag({ content: js });
         await page.evaluate(() => {
-          const { createScaffold } = (window as any).__nested;
+          const { createScaffold } = (window as unknown as NestedWindow).__nested;
           const inner = createScaffold({ safeAreas: true });
           inner.element.id = "inset-opt-in";
           createScaffold({
@@ -703,7 +730,7 @@ test("a nested resizable scaffold keeps its own width through an outer collapse"
     await page.setContent(`<!doctype html><style>body { margin: 0 } ${css}</style>`);
     await page.addScriptTag({ content: js });
     await page.evaluate(() => {
-      const { createScaffold } = (window as any).__nested;
+      const { createScaffold } = (window as unknown as NestedWindow).__nested;
       const inner = createScaffold({
         layout: "list-detail",
         resizable: true,
@@ -766,7 +793,7 @@ test("non-scaffold adapters forward configured events from descendants", async (
     const {
       React, createRoot, flushSync, createApp, vueH, solidComp, solidRender,
       reactAdapter, vueAdapter, solidAdapter, createSvelteAdapter, scaffoldSpec,
-    } = (window as any).__nested;
+    } = (window as unknown as NestedWindow).__nested;
     const spec = { ...scaffoldSpec, name: "event-fixture" };
     const define = () => {
       if (!customElements.get("m-event-fixture")) customElements.define("m-event-fixture", class extends HTMLElement {});
