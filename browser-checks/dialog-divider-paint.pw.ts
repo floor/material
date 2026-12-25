@@ -95,4 +95,24 @@ test("dialog dividers paint equal device-pixel thickness at fractional zoom", as
     assert(pixels[0]! > 0, `${size} at ${zoom} / ${offset}: header line was not painted`);
     assert.equal(pixels[0], pixels[1], `${size} at ${zoom} / ${offset}: different thickness`);
   }
+
+  await page.emulateMedia({ forcedColors: "active" });
+  for (const size of ["medium", "fullscreen"] as const) {
+    await mount(page, module, size);
+    const forced = await page.evaluate(selectors => selectors.map(selector => {
+      const line = document.querySelector(selector)!;
+      const style = getComputedStyle(line);
+      return {
+        height: line.getBoundingClientRect().height,
+        color: style.color,
+        border: style.borderTopColor,
+        style: style.borderTopStyle,
+      };
+    }), selectors);
+    for (const line of forced) {
+      assert.equal(line.height, 1, `${size}: the divider keeps its 1 px box`);
+      assert.equal(line.style, "solid", `${size}: forced colors keep a visible stroke`);
+      assert.equal(line.border, line.color, `${size}: forced colors paint CurrentColor`);
+    }
+  }
 });

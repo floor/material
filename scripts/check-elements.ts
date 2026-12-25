@@ -11623,7 +11623,7 @@ try {
       outlineVariantProbe.style.color = "var(--mtrl-sys-color-outline-variant)";
       page.append(button.element, line.element, outlineProbe, outlineVariantProbe);
       document.body.append(page);
-      const dividerProps = ["height", "background-color", "border-top-width", "border-top-style"];
+      const dividerProps = ["height", "background-color", "border-top-width", "border-top-style", "border-top-color"];
       const readLine = (el: Element) => Object.fromEntries(dividerProps.map((p) => [p, getComputedStyle(el).getPropertyValue(p)]));
       const result = {
         button: { inDialog: read(inDialog), inPage: read(button.element) },
@@ -11642,7 +11642,13 @@ try {
     assert.deepEqual(nested.button.inDialog, nested.button.inPage, "the dialog's button is styled as a button in the page");
     assert.deepEqual(
       nested.divider.inDialog,
-      { ...nested.divider.inPage, "background-color": nested.divider.outline },
+      {
+        "height": nested.divider.inPage.height,
+        "background-color": "rgba(0, 0, 0, 0)",
+        "border-top-width": "1px",
+        "border-top-style": "solid",
+        "border-top-color": nested.divider.outline,
+      },
       "the basic dialog's divider keeps the page divider geometry and paints outline",
     );
     assert.equal(nested.divider.inPage["background-color"], nested.divider.outlineVariant, "the page divider paints outline-variant");
