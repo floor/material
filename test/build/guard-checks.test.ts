@@ -11,7 +11,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, test } from "bun:test";
 import { checkExercises, checksOfScript, componentFolders, componentImports, elementIndex, hostGroups, SMOKE } from "../../scripts/ci-checks";
-import { collectMatrixInputPaths, collectStyleImporters, coreSetChecks, diffCiChecks, diffPackageJson, formatGuardChecks, guardJobs, guardKind, guardPicks, matchingUnitTestTargets, selectGuardChecks, STANDALONE_CHECK_SCRIPTS } from "../../scripts/guard-checks";
+import { collectMatrixInputPaths, collectMatrixReadingTests, collectStyleImporters, coreSetChecks, diffCiChecks, diffPackageJson, formatGuardChecks, guardJobs, guardKind, guardPicks, matchingUnitTestTargets, matrixReadingTestsAtGitRef, selectGuardChecks, STANDALONE_CHECK_SCRIPTS } from "../../scripts/guard-checks";
 
 const root = process.cwd();
 const { scripts } = await Bun.file("package.json").json() as { scripts: Record<string, string> };
@@ -273,6 +273,41 @@ describe("scripts/guard-checks.ts", () => {
     return next;
   };
 
+  test("a changed browser-checks file added by the PR is picked via the head package.json scripts, outside base GROUPS", () => {
+    // A check name the base GROUPS does not list (unlike boolean-value-default).
+    const synthetic = "zz-pr-added-browser:check";
+    const pwFile = "browser-checks/zz-pr-added-browser.pw.ts";
+    expect(synthetic in scripts).toBe(false);
+    const headScripts = { ...scripts, [synthetic]: `bunx --bun playwright test ${pwFile}` };
+    // Gate verify runs the base selector with the head's scripts: the pick
+    // must come from the head scripts, not from base GROUPS.
+    const selected = selectGuardChecks({
+      files: ["package.json", pwFile],
+      components,
+      scripts: headScripts,
+      imports,
+      matrixInputs,
+      packageJsonDiff: {
+        scriptsOnly: true,
+        added: [synthetic],
+        changed: [],
+        removed: [],
+      },
+    });
+    const map = new Map(selected.map((e) => [e.check, e.reasons]));
+    expect(map.get(synthetic)).toContain(`browser check file ${pwFile} in the head's package.json scripts`);
+
+    // Without the head scripts (base package.json only) the same file picks nothing new.
+    const baseSelected = selectGuardChecks({
+      files: [pwFile],
+      components,
+      scripts,
+      imports,
+      matrixInputs,
+    });
+    expect(baseSelected.map((e) => e.check)).not.toContain(synthetic);
+  });
+
   test("package.json scripts-only addition selects the added script instead of the whole matrix", () => {
     const synthetic = "zz-fixture-only:check";
     expect(synthetic in scripts).toBe(false);
@@ -298,7 +333,10 @@ describe("scripts/guard-checks.ts", () => {
     expect(map.get(synthetic)).toContain(`package.json script ${synthetic} added`);
     expect(map.has("scaffold:check")).toBe(true);
     expect(map.has("carousel:check")).toBe(false);
-    expect(selected.filter((e) => guardKind(e.check) === "browser").length).toBeLessThan(21);
+    const scaffoldChecks = namesOf(["src/components/scaffold/element.ts"]).filter(check => guardKind(check) === "browser");
+    expect(scaffoldChecks).toContain("scaffold-back-motion:check");
+    const browserChecks = selected.filter(entry => guardKind(entry.check) === "browser").map(entry => entry.check);
+    expect(browserChecks.sort()).toEqual([...scaffoldChecks, synthetic].sort());
   });
 
   test("package.json non-check script addition does not become a pick while :check and known checks do", () => {
@@ -1100,6 +1138,132 @@ describe("scripts/guard-checks.ts", () => {
     }
   }, 30000);
 
+  test("CLI path: a head that adds a browser-checks file and its package.json script is picked from the head tree", () => {
+    // The case #2099 will hit: the diff has package.json (new script) and
+    // browser-checks/<new>.pw.ts; the base GROUPS cannot name the new check.
+    const repo = mkdtempSync(join(tmpdir(), "guard-head-browser-"));
+    const git = (...args: string[]): string => {
+      const result = Bun.spawnSync(["git", "-C", repo, ...args], { stdout: "pipe", stderr: "pipe" });
+      expect(result.exitCode, result.stderr.toString()).toBe(0);
+      return result.stdout.toString().trim();
+    };
+    try {
+      git("init", "--quiet", "--initial-branch=next");
+      git("config", "user.name", "Fixture");
+      git("config", "user.email", "fixture@example.com");
+      writeFileSync(join(repo, "package.json"), readFileSync("package.json", "utf8"));
+      mkdirSync(join(repo, "src/components"), { recursive: true });
+      mkdirSync(join(repo, "src/styles/components"), { recursive: true });
+      mkdirSync(join(repo, "scripts/conformance"), { recursive: true });
+      writeFileSync(join(repo, "src/components/.gitkeep"), "");
+      writeFileSync(join(repo, "src/styles/components/.gitkeep"), "");
+      writeFileSync(join(repo, "scripts/conformance/matrix-bindings.ts"), "export const bindings = [];\n");
+      git("add", "package.json", "src", "scripts");
+      git("commit", "--quiet", "--no-gpg-sign", "-m", "Base");
+      const base = git("rev-parse", "HEAD");
+      git("update-ref", "refs/remotes/origin/next", base);
+      git("switch", "--quiet", "-c", "candidate");
+      const pwFile = "browser-checks/zz-head-browser.pw.ts";
+      const checkName = "zz-head-browser:check";
+      const pkg = JSON.parse(readFileSync(join(repo, "package.json"), "utf8")) as {
+        scripts: Record<string, string>;
+        exports?: Record<string, unknown>;
+      };
+      expect(checkName in pkg.scripts).toBe(false);
+      pkg.scripts[checkName] = `bunx --bun playwright test ${pwFile}`;
+      // #2099's real case: package.json changes beyond scripts (an exports
+      // entry) AND adds the script, so the narrow scripts-only path cannot
+      // pick it — only the head-tree browser-check loop can.
+      pkg.exports = { ...(pkg.exports ?? {}), "./core/zz-head": "./dist/core/zz-head/index.js" };
+      writeFileSync(join(repo, "package.json"), JSON.stringify(pkg, null, 2) + "\n");
+      mkdirSync(join(repo, "browser-checks"), { recursive: true });
+      writeFileSync(join(repo, pwFile), "// Present only in the candidate.\n");
+      git("add", "package.json", "browser-checks");
+      git("commit", "--quiet", "--no-gpg-sign", "-m", "Add browser check and its script");
+      const head = git("rev-parse", "HEAD");
+      git("switch", "--quiet", "next");
+      expect(readFileSync(join(repo, "package.json"), "utf8")).not.toContain(checkName);
+      expect(existsSync(join(repo, pwFile))).toBe(false);
+      const child = Bun.spawnSync([process.execPath, join(root, "scripts/guard-checks.ts"), "origin/next", head, "--json"], {
+        cwd: repo,
+        env: { ...process.env, CI_LABELS: "" },
+        stdout: "pipe",
+        stderr: "pipe",
+      });
+      expect(child.exitCode, child.stderr.toString()).toBe(0);
+      const parsed = JSON.parse(child.stdout.toString().trim().split("\n")[0]!) as {
+        picks: { command: string; kind: string; reason: string }[];
+      };
+      const added = parsed.picks.find((pick) => pick.command === `bun run ${checkName}`);
+      expect(added?.kind).toBe("browser");
+      expect(added?.reason).toContain(`browser check file ${pwFile} in the head's package.json scripts`);
+      // The scripts-only package.json path must NOT have picked it.
+      expect(added?.reason ?? "").not.toContain(`package.json script ${checkName}`);
+    } finally {
+      rmSync(repo, { recursive: true, force: true });
+    }
+  }, 30000);
+
+  test("CLI path: only a browser-checks file changes and package.json is unchanged, still picked via the head's scripts", () => {
+    // The case the scripts-only path cannot see: the head tree adds
+    // browser-checks/x.pw.ts while package.json is identical at base and head,
+    // so the pick can only come from loading the head package.json scripts.
+    const repo = mkdtempSync(join(tmpdir(), "guard-head-browser-only-"));
+    const git = (...args: string[]): string => {
+      const result = Bun.spawnSync(["git", "-C", repo, ...args], { stdout: "pipe", stderr: "pipe" });
+      expect(result.exitCode, result.stderr.toString()).toBe(0);
+      return result.stdout.toString().trim();
+    };
+    try {
+      git("init", "--quiet", "--initial-branch=next");
+      git("config", "user.name", "Fixture");
+      git("config", "user.email", "fixture@example.com");
+      const pkg = JSON.parse(readFileSync("package.json", "utf8")) as {
+        scripts: Record<string, string>;
+        exports?: Record<string, unknown>;
+      };
+      const pwFile = "browser-checks/zz-unchanged-pkg.pw.ts";
+      const checkName = "zz-unchanged-pkg:check";
+      expect(checkName in pkg.scripts).toBe(false);
+      pkg.scripts[checkName] = `bunx --bun playwright test ${pwFile}`;
+      writeFileSync(join(repo, "package.json"), JSON.stringify(pkg, null, 2) + "\n");
+      mkdirSync(join(repo, "src/components"), { recursive: true });
+      mkdirSync(join(repo, "src/styles/components"), { recursive: true });
+      mkdirSync(join(repo, "scripts/conformance"), { recursive: true });
+      writeFileSync(join(repo, "src/components/.gitkeep"), "");
+      writeFileSync(join(repo, "src/styles/components/.gitkeep"), "");
+      writeFileSync(join(repo, "scripts/conformance/matrix-bindings.ts"), "export const bindings = [];\n");
+      git("add", "package.json", "src", "scripts");
+      git("commit", "--quiet", "--no-gpg-sign", "-m", "Base");
+      const base = git("rev-parse", "HEAD");
+      git("update-ref", "refs/remotes/origin/next", base);
+      git("switch", "--quiet", "-c", "candidate");
+      // Only the browser-checks file changes; package.json is untouched.
+      mkdirSync(join(repo, "browser-checks"), { recursive: true });
+      writeFileSync(join(repo, pwFile), "// Present only in the candidate.\n");
+      git("add", "browser-checks");
+      git("commit", "--quiet", "--no-gpg-sign", "-m", "Add browser check file only");
+      const head = git("rev-parse", "HEAD");
+      git("switch", "--quiet", "next");
+      expect(existsSync(join(repo, pwFile))).toBe(false);
+      const child = Bun.spawnSync([process.execPath, join(root, "scripts/guard-checks.ts"), "origin/next", head, "--json"], {
+        cwd: repo,
+        env: { ...process.env, CI_LABELS: "" },
+        stdout: "pipe",
+        stderr: "pipe",
+      });
+      expect(child.exitCode, child.stderr.toString()).toBe(0);
+      const parsed = JSON.parse(child.stdout.toString().trim().split("\n")[0]!) as {
+        picks: { command: string; kind: string; reason: string }[];
+      };
+      const added = parsed.picks.find((pick) => pick.command === `bun run ${checkName}`);
+      expect(added?.kind).toBe("browser");
+      expect(added?.reason).toContain(`browser check file ${pwFile} in the head's package.json scripts`);
+    } finally {
+      rmSync(repo, { recursive: true, force: true });
+    }
+  }, 30000);
+
   test("picks every release-independent step of ci.yml's package job for #1949, src/, scripts/build*, and styles", () => {
     // Parse ci.yml's package job directly so new package-job steps cannot silently drift.
     const ciYml = readFileSync(join(root, ".github/workflows/ci.yml"), "utf8");
@@ -1552,5 +1716,71 @@ describe("scripts/guard-checks.ts", () => {
       }).map((c) => c.check),
     );
     expect(docsOnly.has("touch-selection:check")).toBe(false);
+  });
+
+  test("a change under conformance/matrix/ picks tests that read conformance/matrix records (#2071)", () => {
+    const repoTests = Bun.spawnSync(["git", "-C", root, "ls-files", "test/"], { stdout: "pipe", stderr: "pipe" })
+      .stdout.toString().split("\n").map((s) => s.trim()).filter((f) => /\.test\.tsx?$/.test(f));
+    const matrixReaders = collectMatrixReadingTests(repoTests, (path) => {
+      try {
+        return readFileSync(join(root, path), "utf8");
+      } catch {
+        return null;
+      }
+    });
+    const gitReaders = matrixReadingTestsAtGitRef("HEAD");
+    expect(gitReaders).toEqual(matrixReaders);
+    for (const required of [
+      "test/scripts/md3io-export-totals.test.ts",
+      "test/scripts/coverage-totals.test.ts",
+      "test/scripts/matrix-appearance-coverage.test.ts",
+      "test/scripts/token-generator.test.ts",
+    ]) {
+      expect(matrixReaders, `missing live matrix reader ${required}`).toContain(required);
+    }
+    for (const excluded of [
+      "test/scripts/gradient-state-layer-probe.test.ts",
+      "test/scripts/matrix-comparable.test.ts",
+      "test/scripts/matrix-inputs.test.ts",
+      "test/scripts/matrix-limit-citation.test.ts",
+      "test/scripts/check-matrix-provenance.test.ts",
+    ]) {
+      expect(matrixReaders, `unexpected non-reader ${excluded}`).not.toContain(excluded);
+    }
+    expect(matrixReaders.some((f) => f.startsWith("test/build/"))).toBe(false);
+
+    const matrixDiff = selectGuardChecks({
+      files: ["conformance/matrix/navigation-bar.json"],
+      components,
+      scripts,
+      imports,
+      elements,
+      exercises,
+      matrixInputs,
+      styleImporters,
+      testFiles: repoTests,
+      matrixReadingTests: matrixReaders,
+    });
+    const matrixChecks = new Set(matrixDiff.map((c) => c.check));
+    expect(matrixChecks.has("bun test test/scripts/md3io-export-totals.test.ts")).toBe(true);
+    for (const reader of matrixReaders) {
+      expect(matrixChecks.has(`bun test ${reader}`), `missing matrix reader ${reader}`).toBe(true);
+    }
+
+    const docsOnly = new Set(
+      selectGuardChecks({
+        files: ["AGENTS.md"],
+        components,
+        scripts,
+        imports,
+        elements,
+        exercises,
+        matrixInputs,
+        styleImporters,
+        testFiles: repoTests,
+        matrixReadingTests: matrixReaders,
+      }).map((c) => c.check),
+    );
+    expect(docsOnly.has("bun test test/scripts/md3io-export-totals.test.ts")).toBe(false);
   });
 });
