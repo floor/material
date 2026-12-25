@@ -1,0 +1,58 @@
+@use "theme" as t;
+@use "variables" as v;
+
+// Match the native dialog's 500 ms entrance and 150 ms exit. An opener
+// without a separate visible class needs a starting style on its backdrop.
+@mixin motion {
+  @media (prefers-reduced-motion: no-preference) {
+    &::backdrop {
+      background-color: transparent;
+      pointer-events: none;
+      transition:
+        background-color v.motion("duration-short3") linear,
+        display v.motion("duration-short3") allow-discrete,
+        overlay v.motion("duration-short3") allow-discrete;
+    }
+
+    &[open]::backdrop {
+      background-color: t.alpha("scrim", 0.32);
+      pointer-events: auto;
+      transition: background-color v.motion("duration-long2") linear;
+
+      @starting-style {
+        background-color: transparent;
+      }
+    }
+
+    @supports (overlay: auto) {
+      transition: display v.motion("duration-short3") allow-discrete,
+        overlay v.motion("duration-short3") allow-discrete;
+
+      &:not([open]) {
+        visibility: hidden;
+        pointer-events: none;
+      }
+
+      &::backdrop {
+        visibility: visible;
+      }
+    }
+
+    // Keep an exiting face out of focus and accessibility navigation while
+    // the browser retains it for paint. The native close still runs at once.
+    @supports (overlay: auto) and (interactivity: inert) {
+      &:not([open]) {
+        visibility: visible;
+        interactivity: inert;
+        transform-origin: top center;
+        transform: translateY(-50px) scaleY(0.35);
+        opacity: 0;
+        transition:
+          transform v.motion("duration-short3") v.motion("easing-emphasized-accelerate"),
+          opacity v.motion("duration-short1") linear v.motion("duration-short2"),
+          display v.motion("duration-short3") allow-discrete,
+          overlay v.motion("duration-short3") allow-discrete;
+      }
+    }
+  }
+}

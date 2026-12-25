@@ -12,6 +12,7 @@
 @use '../abstract/mixins' as m;
 @use '../abstract/theme' as t;
 @use '../abstract/direction' as d;
+@use '../abstract/picker-scrim' as scrim;
 
 $component: '#{base.$prefix}-datepicker';
 $calendar-width: 360px;
@@ -85,6 +86,9 @@ $calendar-width: 360px;
     overflow: auto; color: t.color('on-surface'); background: t.color('surface-container-high');
     border-radius: v.shape('extra-large'); box-shadow: v.elevation('level-3');
     &::backdrop { background: t.alpha('scrim', 0.32); }
+    &.#{$component}--modal.#{$component}--animate {
+      @include scrim.motion;
+    }
   }
   @include m.high-contrast {
     &__calendar:not(.#{$component}--fullscreen) {
