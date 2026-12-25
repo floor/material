@@ -1,6 +1,6 @@
 {
   "name": "material",
-  "version": "3.23.3",
+  "version": "3.23.4",
   "description": "Material Design 3 components for the web: plain JavaScript, web components, and React, Vue, Svelte and Solid components. TypeScript, zero dependencies.",
   "author": "floor",
   "license": "MIT",
@@ -736,6 +736,7 @@
     "scroll-field-border:check": "bunx --bun playwright test browser-checks/scroll-field-border.pw.ts",
     "scroll-field-element:check": "bunx --bun playwright test browser-checks/scroll-field-element.pw.ts",
     "scroll-field-sizing:check": "bunx --bun playwright test browser-checks/scroll-field-sizing.pw.ts",
+    "tabs-badge:check": "bunx --bun playwright test browser-checks/tabs-badge.pw.ts",
     "tabs-fixed-row:check": "bunx --bun playwright test browser-checks/tabs-fixed-row.pw.ts",
     "tabs-divider-hit-target:check": "bunx --bun playwright test browser-checks/tabs-divider-hit-target.pw.ts",
     "slider:check": "bunx --bun playwright test browser-checks/slider.pw.ts && bunx --bun playwright test browser-checks/slider.pw.ts --project=webkit && bunx --bun playwright test browser-checks/slider-ticks.pw.ts && bunx --bun playwright test browser-checks/slider-ticks.pw.ts --project=webkit && bunx --bun playwright test browser-checks/slider-click-sync.pw.ts && bunx --bun playwright test browser-checks/slider-pressed-gap.pw.ts && bunx --bun playwright test browser-checks/slider-value-indicator.pw.ts && bunx --bun playwright test browser-checks/slider-value-typography.pw.ts && bunx --bun playwright test browser-checks/slider-baseline.pw.ts && bunx --bun playwright test browser-checks/slider-baseline-teardrop.pw.ts",
@@ -1020,7 +1021,8 @@
     "scaffold-containers:check": "bunx --bun playwright test browser-checks/scaffold-containers.pw.ts",
     "scaffold-custom-layout:check": "bunx --bun playwright test browser-checks/scaffold-custom-layout.pw.ts",
     "scaffold-breakpoints:check": "bunx --bun playwright test browser-checks/scaffold-breakpoints.pw.ts",
-    "scaffold-back-motion:check": "bunx --bun playwright test browser-checks/scaffold-back-motion.pw.ts"
+    "scaffold-back-motion:check": "bunx --bun playwright test browser-checks/scaffold-back-motion.pw.ts",
+    "scaffold-region-height:check": "bunx --bun playwright test browser-checks/scaffold-region-height.pw.ts"
   },
   "repository": {
     "type": "git",
