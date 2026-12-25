@@ -14,6 +14,7 @@ import type {
   ListItem,
   ListRenderer,
   ListSelection,
+  ListSelectionMode,
   ListTone,
   ListVariant,
 } from "./types";
@@ -60,7 +61,21 @@ export const createBaseConfig = (
   const tone = Object.values(LIST_TONES).includes(merged.tone as ListTone)
     ? (merged.tone as ListTone)
     : undefined;
-  return { ...merged, variant, rowSpacing, tone, items: merged.items ?? [] };
+  // When `selection` is given, it wins over `trackSelection` and `multiSelect`.
+  const selection: ListSelectionMode =
+    config.selection === "none" ||
+    config.selection === "single" ||
+    config.selection === "multiple" ||
+    config.selection === "action"
+      ? config.selection
+      : merged.trackSelection === false
+        ? "none"
+        : merged.multiSelect
+          ? "multiple"
+          : "single";
+  const trackSelection = selection === "single" || selection === "multiple";
+  const multiSelect = selection === "multiple";
+  return { ...merged, variant, rowSpacing, tone, selection, trackSelection, multiSelect, items: merged.items ?? [] };
 };
 
 /**
