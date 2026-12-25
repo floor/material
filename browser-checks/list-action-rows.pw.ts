@@ -18,11 +18,15 @@ import { compileString } from "sass";
 import { engines, test, type Page } from "./fixtures";
 
 engines("chromium", "firefox", "webkit");
+test.use({ hasTouch: true });
 
 type Surface = "factory" | "element";
 
 interface ActionWindow extends Window {
   mountActionList(surface: Surface): void;
+  mountLiveSwitchElement(): void;
+  setElementSelection(mode: string): void;
+  readElementValue(): { value: string | null; values: string[] };
   mountNoneList(surface: Surface): void;
   triggerProgrammatic(surface: Surface): { value: string | null; values: string[] };
   refreshList(surface: Surface): void;
@@ -140,6 +144,37 @@ test.beforeAll(async () => {
                 mountHost(el);
               }
             };
+
+            (window as unknown as Record<string, unknown>).mountLiveSwitchElement = () => {
+              activates = [];
+              changes = 0;
+              escapes = 0;
+              factoryList?.destroy();
+              factoryList = null;
+              const el = document.createElement("m-list") as ListElement;
+              el.setAttribute("selection", "single");
+              for (const [id, headline] of [["share", "Share"], ["link", "Get link"], ["delete", "Delete"]]) {
+                const child = document.createElement("m-list-item");
+                child.setAttribute("value", id);
+                child.textContent = headline;
+                el.append(child);
+              }
+              el.addEventListener("activate", (e) => {
+                activates.push((e as CustomEvent<{ value: string }>).detail.value);
+              });
+              el.addEventListener("change", () => { changes++; });
+              elementList = el;
+              mountHost(el);
+            };
+
+            (window as unknown as Record<string, unknown>).setElementSelection = (mode: string) => {
+              elementList?.setAttribute("selection", mode);
+            };
+
+            (window as unknown as Record<string, unknown>).readElementValue = () => ({
+              value: elementList?.value ?? null,
+              values: elementList?.values ?? [],
+            });
 
             (window as unknown as Record<string, unknown>).mountNoneList = (surface: string) => {
               activates = [];
@@ -327,17 +362,17 @@ async function checkSurface(page: Page, surface: Surface) {
   assert.equal(events.changes, 0, `${surface}: keyboard produces zero change events`);
   assert.equal(events.escapes, 1, `${surface}: Escape must bubble unprevented to sheet`);
 
-  // 4. Repeated Share, Get link, Delete clicks emit activate once each, zero change, no selected class.
+  // 4. Repeated Share, Get link, Delete clicks and real touch tap emit activate once each, zero change, no selected class.
   await page.evaluate(() => (window as unknown as ActionWindow).clearEvents());
   await page.locator('#fixture [data-id="share"] .mtrl-list__action').click();
   await page.locator('#fixture [data-id="share"] .mtrl-list__action').click();
-  await page.locator('#fixture [data-id="link"] .mtrl-list__action').click();
+  await page.locator('#fixture [data-id="link"] .mtrl-list__action').tap();
   await page.locator('#fixture [data-id="delete"] .mtrl-list__action').click();
   // Disabled row cannot be clicked.
   await page.locator('#fixture [data-id="archive"] .mtrl-list__action').click({ force: true });
 
   events = await page.evaluate(() => (window as unknown as ActionWindow).readEvents());
-  assert.deepEqual(events.activates, ["share", "share", "link", "delete"], `${surface}: repeated clicks`);
+  assert.deepEqual(events.activates, ["share", "share", "link", "delete"], `${surface}: repeated clicks and tap`);
   assert.equal(events.changes, 0, `${surface}: zero change events`);
   const afterClicks = await inspectMarkup(page);
   assert.equal(afterClicks.rows.some((r) => r.selected), false, `${surface}: no selected class after clicks`);
@@ -376,5 +411,49 @@ test("list action rows", async ({ page }) => {
 
   await checkSurface(page, "factory");
   await checkSurface(page, "element");
+
+  // 7. Live selection switch on <m-list>: single (with selected row) -> action -> single (no leftover selection, no double events).
+  await page.evaluate(() => (window as unknown as ActionWindow).mountLiveSwitchElement());
+  await page.locator('#fixture [data-id="share"] .mtrl-list__action').waitFor();
+  await page.locator('#fixture [data-id="share"] .mtrl-list__action').click();
+  let val = await page.evaluate(() => (window as unknown as ActionWindow).readElementValue());
+  assert.equal(val.value, "share", "live-switch: share selected before switch");
+  assert.deepEqual(val.values, ["share"], "live-switch: values before switch");
+
+  await page.evaluate(() => {
+    const w = window as unknown as ActionWindow;
+    w.clearEvents();
+    w.setElementSelection("action");
+  });
+  await page.locator('#fixture [data-id="share"] .mtrl-list__action').waitFor();
+  val = await page.evaluate(() => (window as unknown as ActionWindow).readElementValue());
+  assert.equal(val.value, null, "live-switch: no leftover value after switching to action");
+  assert.deepEqual(val.values, [], "live-switch: no leftover values after switching to action");
+  const inAction = await inspectMarkup(page);
+  assert.equal(inAction.rows.some((r) => r.selected), false, "live-switch: no leftover selected class in action");
+  assert.equal(inAction.rows.some((r) => r.ariaPressed !== null), false, "live-switch: no aria-pressed in action");
+
+  await page.locator('#fixture [data-id="share"] .mtrl-list__action').click();
+  await page.locator('#fixture [data-id="link"] .mtrl-list__action').tap();
+  let switchEvents = await page.evaluate(() => (window as unknown as ActionWindow).readEvents());
+  assert.deepEqual(switchEvents.activates, ["share", "link"], "live-switch: activate fires once per press in action");
+  assert.equal(switchEvents.changes, 0, "live-switch: zero change events in action");
+
+  await page.evaluate(() => {
+    const w = window as unknown as ActionWindow;
+    w.clearEvents();
+    w.setElementSelection("single");
+  });
+  await page.locator('#fixture [data-id="delete"] .mtrl-list__action').waitFor();
+  const backSingle = await inspectMarkup(page);
+  assert.equal(backSingle.rows.every((r) => r.ariaPressed === "false"), true, "live-switch: aria-pressed restored in single");
+  await page.locator('#fixture [data-id="delete"] .mtrl-list__action').click();
+  switchEvents = await page.evaluate(() => (window as unknown as ActionWindow).readEvents());
+  assert.deepEqual(switchEvents.activates, ["delete"], "live-switch: activate fires once after switching back to single");
+  assert.equal(switchEvents.changes, 1, "live-switch: change fires once after switching back to single");
+  val = await page.evaluate(() => (window as unknown as ActionWindow).readElementValue());
+  assert.equal(val.value, "delete", "live-switch: delete selected after switching back to single");
+  assert.deepEqual(val.values, ["delete"], "live-switch: values after switching back to single");
+
   assert.deepEqual(errors, [], `unexpected page errors: ${errors.join("; ")}`);
 });
