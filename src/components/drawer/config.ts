@@ -69,19 +69,23 @@ export const getElementConfig = (config: DrawerConfig) => {
   attributes["aria-label"] = config.ariaLabel || config.headline || "Navigation";
   attributes.tabindex = "-1";
 
-  return createElementConfig(config, {
-    // In the top layer the modal root is a native <dialog>, shown with showModal()
-    tag: config.layer === "top" ? "dialog" : "aside",
-    attributes,
-    className: [
-      config.dense ? `${config.prefix}-drawer--dense` : null,
-      config.class,
-    ].filter(Boolean),
-    forwardEvents: {
-      click: true,
-      keydown: true,
-    },
-  });
+  return {
+    ...createElementConfig(config, {
+      // In the top layer the modal root is a native <dialog>, shown with showModal()
+      tag: config.layer === "top" ? "dialog" : "aside",
+      attributes,
+      className: [
+        config.dense ? `${config.prefix}-drawer--dense` : null,
+        config.class,
+      ].filter(Boolean),
+      forwardEvents: {
+        click: true,
+        keydown: true,
+      },
+    }),
+    // The sheet's dock, corners, slide and guard share one direction sign.
+    computedDirection: true,
+  };
 };
 
 /**
