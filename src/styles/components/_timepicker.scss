@@ -7,6 +7,7 @@
 @use '../../styles/abstract/mixins' as m;
 @use '../../styles/abstract/theme' as t;
 @use '../abstract/direction' as d;
+@use '../abstract/picker-scrim' as scrim;
 
 $component: '#{base.$prefix}-time-picker';
 // Keep the embedded field private to the picker. Standalone fields load
@@ -88,6 +89,7 @@ $_standard-default-spatial: 325ms v.spring-linear((
     }
 
     &::backdrop { background: t.alpha('scrim', 0.32); }
+    @include scrim.motion;
     
     // Horizontal (landscape): the time and AM/PM stack beside the dial, and
     // AM/PM lies flat, 216x38dp.

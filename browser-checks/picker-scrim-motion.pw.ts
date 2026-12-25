@@ -69,6 +69,7 @@ async function measure(page: Page, fixture: Fixture) {
     }
 
     const opener = document.getElementById("opener")!;
+    const anchor = opener.getBoundingClientRect();
     const nextFrame = () => new Promise<number>(resolve => requestAnimationFrame(resolve));
     const canvas = document.createElement("canvas");
     canvas.width = canvas.height = 1;
@@ -87,6 +88,8 @@ async function measure(page: Page, fixture: Fixture) {
         elapsed: Math.round(elapsed), alpha: alphaByte / 255, modal: dialog.matches(":modal"),
         display: face.display, opacity: Number(face.opacity), transform: face.transform,
         overlay: face.getPropertyValue("overlay"), focusReturned: document.activeElement === opener,
+        openerReachable: document.elementFromPoint(anchor.x + anchor.width / 2, anchor.y + anchor.height / 2) === opener,
+        interactivity: face.getPropertyValue("interactivity"),
         duration: index === -1 ? "0s" : durations[index % durations.length],
       };
     }
@@ -112,7 +115,10 @@ async function measure(page: Page, fixture: Fixture) {
     await nextFrame();
     open();
     const reopened = await record(() => {}, 210);
-    return { opened, closed, firstCloseEvents, reopened: reopened.every(frame => frame.modal), closes };
+    return {
+      opened, closed, firstCloseEvents, reopened: reopened.every(frame => frame.modal), closes,
+      retainsTopLayer: CSS.supports("overlay", "auto"), cssInert: CSS.supports("interactivity", "inert"),
+    };
   }, fixture);
 }
 
@@ -132,21 +138,33 @@ test("native picker scrims follow dialog timing and keep the close lifecycle", a
   for (const fixture of fixtures) {
     const run = await measure(page, fixture);
     const name = `${fixture.component} ${fixture.surface} ${fixture.animation ?? "normal"}`;
-    console.log("SCRIM_FRAMES", name, JSON.stringify(run));
+    const summarize = (frames: typeof run.opened) => [frames[0], frames[Math.floor(frames.length / 2)], frames.at(-1)];
+    console.log("Picker scrim", name, JSON.stringify({ open: summarize(run.opened), close: summarize(run.closed) }));
     if (fixture.component === "dialog") continue;
     const open = run.opened[0]!;
     const settled = run.opened.at(-1)!;
+    const close = run.closed[0]!;
+    const closed = run.closed.at(-1)!;
     const shades = (frames: typeof run.opened) => frames.some(frame => frame.alpha > 0.06 && frame.alpha < 0.26);
     if (!open.modal || Math.abs(settled.alpha - 0.32) > 0.01) failures.push(`${name}: no modal scrim`);
     if (fixture.animation) {
-      if (Math.abs(open.alpha - 0.32) > 0.01 || shades(run.opened) || shades(run.closed)) failures.push(`${name}: expected an instant scrim`);
+      if (Math.abs(open.alpha - 0.32) > 0.01 || shades(run.opened) || shades(run.closed) || close.display !== "none") {
+        failures.push(`${name}: expected an instant scrim`);
+      }
     } else {
       if (open.alpha > 0.05 || open.duration !== "0.5s" || !shades(run.opened)) failures.push(`${name}: scrim did not fade in over 500 ms`);
-      if (run.closed[0]!.duration !== "0.15s" || !shades(run.closed) || run.closed.at(-1)!.alpha > 0.03) {
+      if (closed.alpha > 0.03 || closed.display !== "none" || close.duration !== "0.15s"
+        || (run.retainsTopLayer ? !shades(run.closed) : close.display !== "none")) {
         failures.push(`${name}: scrim did not fade out over 150 ms`);
       }
+      if (run.retainsTopLayer && run.cssInert) {
+        const faceFades = run.closed.some(frame => frame.opacity > 0 && frame.opacity < 1);
+        if (close.interactivity !== "inert" || !faceFades || closed.transform === close.transform) {
+          failures.push(`${name}: closing face did not animate while inert`);
+        }
+      }
     }
-    if (!run.closed[0]!.focusReturned || run.firstCloseEvents !== 1 || run.closes !== 2 || !run.reopened) {
+    if (!close.focusReturned || !close.openerReachable || run.firstCloseEvents !== 1 || run.closes !== 2 || !run.reopened) {
       failures.push(`${name}: changed close lifecycle`);
     }
   }
