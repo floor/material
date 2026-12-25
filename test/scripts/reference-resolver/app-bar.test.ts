@@ -13,4 +13,10 @@ describe("reference-resolver: app-bar", () => {
       expect(resolveToken(token, { measured: new Set([token]) })).toMatchObject({ state: "measured", inDenominator: true });
     }
   });
+
+  test("the scrolled container elevation is an accepted deviation: color fill, no drop shadow", () => {
+    expect(resolveToken("md.comp.app-bar.on-scroll.container.elevation")).toMatchObject({
+      state: "accepted-deviation", inDenominator: true, reasonCode: "accepted-deviation", issueKey: "app-bar/scroll-elevation",
+    });
+  });
 });
