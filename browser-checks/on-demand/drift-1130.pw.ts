@@ -7,7 +7,7 @@
 // 3. Releasing restores resting widths and clears --pressing.
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
-import { engines, test, type Page } from "../fixtures";
+import { engines, test } from "../fixtures";
 
 const root = resolve(import.meta.dir, "../..");
 const dist = resolve(root, "dist");

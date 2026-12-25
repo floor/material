@@ -1,12 +1,12 @@
 {
-  "version": "3.23.1",
-  "date": "2026-12-24",
+  "version": "3.23.3",
+  "date": "2026-12-25",
   "entries": [
     {
       "type": "Fixed",
       "component": "Components",
-      "summary": "merge-evidence reports a pull request missing only its gate log or signatures as pending, not failed; a real refusal still fails.",
-      "pr": 2206
+      "summary": "Clarified how opt-in m- styles work with elements and factories.",
+      "pr": 2016
     }
   ]
 }
