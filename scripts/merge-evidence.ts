@@ -895,14 +895,14 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
     const marker = String(rules.gateLog.marker ?? "");
     const gateComments = comments.filter(comment =>
       !comment.isMinimized && trustedAuthor(comment) && typeof comment.body === "string" && comment.body.includes(marker));
-    const atHead = gateComments
-      .map(comment => ({ comment, parsed: parseGateLog(comment.body ?? "", rules) }))
-      .filter(entry => entry.parsed.head === head);
+    const parsedComments = gateComments
+      .map(comment => ({ comment, parsed: parseGateLog(comment.body ?? "", rules) }));
+    const atHead = parsedComments.filter(entry => entry.parsed.head === head);
 
-    if (gateComments.length === 0) {
-      missing.push("no gate log v1 comment on the PR");
-    } else if (atHead.length === 0) {
-      refused.push(`no gate log v1 comment at head ${head}`);
+    if (atHead.length === 0) {
+      const malformed = parsedComments.filter(({ parsed }) => !parsed.head);
+      for (const { parsed } of malformed) refused.push(...parsed.gaps.map(gap => `gate log: ${gap}`));
+      missing.push("no gate log v1 comment on the PR at this head");
     } else if (atHead.length > 1) {
       refused.push(`${atHead.length} gate log v1 comments at head ${head}; one per head`);
     } else if (!gatedBase) {
@@ -1148,7 +1148,7 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
 };
 
 const pendingLabel = (gap: string): string => {
-  if (gap === "no gate log v1 comment on the PR") return "gate log v1 at this head";
+  if (gap === "no gate log v1 comment on the PR at this head") return "gate log v1 at this head";
   if (gap === "PR is a draft") return "draft PR to be marked ready";
   const signMatch = /^cross-lab signatures at head \((fast|core) lane\): need (\d+) distinct lab\(s\), have (\d+)/.exec(gap);
   if (signMatch) {
