@@ -28,7 +28,7 @@
  */
 
 import createTooltip, { TOOLTIP_DEFAULTS } from "../components/tooltip";
-import type { TooltipComponent, TooltipConfig, TooltipPosition } from "../components/tooltip/types";
+import type { TooltipAction, TooltipComponent, TooltipConfig, TooltipPosition } from "../components/tooltip/types";
 import { defineElement, type DefineOptions, type ElementInstance, type ElementSpec } from "./define";
 import { shadowHost } from "../core/dom/shadow-host";
 import { addIdRef, removeIdRef } from "../core/dom/attributes";
@@ -44,6 +44,8 @@ interface Wiring {
 const wirings = new WeakMap<TooltipComponent, Wiring>();
 /** Targets set by the `target` property, which win over `for`. */
 const explicit = new WeakMap<TooltipComponent, HTMLElement>();
+/** Action lists set through the `actions` property. */
+const actionsMap = new WeakMap<TooltipComponent, ReadonlyArray<TooltipAction>>();
 let ids = 0;
 
 /** Whether `tree` is the root of `node` or of one of its shadow hosts. */
@@ -63,9 +65,16 @@ const describe = (host: HTMLElement, target: HTMLElement, component: TooltipComp
   // from outside the shadow root
   removeIdRef(target, "aria-describedby", component.element.id);
   // The host's name is the text, so the description reads it once: the
-  // host's own text and the surface's would otherwise both count
-  host.setAttribute("aria-hidden", "true");
-  host.setAttribute("aria-label", component.getText());
+  // host's own text and the surface's would otherwise both count. When the
+  // rich tooltip carries focusable actions inside its shadow root, keep the
+  // host exposed so assistive technology can reach those actions.
+  const hasActions = (actionsMap.get(component)?.length ?? 0) > 0;
+  if (hasActions) host.removeAttribute("aria-hidden");
+  else host.setAttribute("aria-hidden", "true");
+  const description = [host.getAttribute("subhead")?.trim(), component.getText().trim()]
+    .filter(Boolean)
+    .join(". ");
+  host.setAttribute("aria-label", description);
   const tree = host.getRootNode();
   if (target.getRootNode() === tree) {
     if (!host.id) host.id = `m-tooltip-${++ids}`;
@@ -80,7 +89,7 @@ const describe = (host: HTMLElement, target: HTMLElement, component: TooltipComp
     return () => void (reflecting.ariaDescribedByElements = previous);
   }
   if (target.hasAttribute("aria-description")) return () => {};
-  target.setAttribute("aria-description", component.getText());
+  target.setAttribute("aria-description", description);
   return () => target.removeAttribute("aria-description");
 };
 
@@ -118,7 +127,7 @@ const tooltipSpec = {
     };
     return createTooltip({ ...rest, showOnHover: !noShowOnHover, showOnFocus: !noShowOnFocus, layer: "top" });
   },
-  styles: ["tooltip"],
+  styles: ["button", "tooltip"],
   // The host renders nothing itself: the surface is in the top layer
   hostStyles: ":host{display:contents}",
   attributes: {
@@ -128,6 +137,14 @@ const tooltipSpec = {
       config: "text",
       update: (c, _v, host) => {
         c.setText(textOf(host));
+        retarget(c, true);
+      },
+    },
+    subhead: {
+      type: "string",
+      config: "subhead",
+      update: (c, v) => {
+        c.setSubhead(typeof v === "string" ? v : undefined);
         retarget(c, true);
       },
     },
@@ -152,6 +169,15 @@ const tooltipSpec = {
         retarget(c);
       },
     },
+    actions: {
+      get: (c) => actionsMap.get(c) ?? [],
+      set: (c, v) => {
+        const list = Array.isArray(v) ? (v as ReadonlyArray<TooltipAction>) : [];
+        actionsMap.set(c, list);
+        c.setActions(list);
+        retarget(c, true);
+      },
+    },
   },
   methods: ["show", "hide"] as const,
   config: (host) => (host.hasAttribute("text") ? {} : { text: textOf(host) }),
@@ -169,8 +195,13 @@ const tooltipSpec = {
   },
   observeChildren: (host, component) => {
     if (!host.hasAttribute("text")) {
-      component.setText(textOf(host));
-      retarget(component, true);
+      // `describe()` writes `aria-label` on the host, which wakes this
+      // observer again: only new text is applied, not the observer's own write.
+      const text = textOf(host);
+      if (text !== component.getText()) {
+        component.setText(text);
+        retarget(component, true);
+      }
     }
     return true;
   },

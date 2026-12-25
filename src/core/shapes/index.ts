@@ -24,7 +24,9 @@ export type { MaterialShapeName, RadialProfile } from './material';
 export {
   materialShape,
   materialShapePath,
+  polygonClip,
   polygonPath,
+  shapeClip,
   radialProfile,
   shapeCircle,
   shapeSquare,

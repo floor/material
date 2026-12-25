@@ -923,7 +923,7 @@
         "aspect": "colour",
         "m3Token": "md.comp.outlined-segmented-button.pressed.state-layer.opacity",
         "case": "single/pressed (selected)",
-        "element": "state layer",
+        "element": "ripple wave",
         "state": "pressed",
         "density": 0,
         "spec": {
@@ -940,16 +940,15 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "0.08",
+          "value": "0.1",
           "engines": null
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "segmented-button/m3/outlined-segmented-button/selected/focus/icon/color",
@@ -1331,7 +1330,7 @@
         "aspect": "colour",
         "m3Token": "md.comp.outlined-segmented-button.selected.pressed.state-layer.color",
         "case": "single/pressed (selected)",
-        "element": "state layer",
+        "element": "ripple wave",
         "state": "pressed",
         "density": 0,
         "spec": {
@@ -1748,7 +1747,7 @@
         "aspect": "colour",
         "m3Token": "md.comp.outlined-segmented-button.unselected.pressed.state-layer.color",
         "case": "single/pressed (unselected)",
-        "element": "state layer",
+        "element": "ripple wave",
         "state": "pressed",
         "density": 0,
         "spec": {
@@ -2204,7 +2203,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "a3ceb1f144083e5b333d2d659b73f5424b163d9dff78b6a120e32b0a36e2126f",
-    "measurementHash": "2a4d2040ff2b90ed22c86bce533ec0fed01ad858193b0a0b8aab4a529f0bfd94"
+    "inputHash": "424531649d76a6c3f130421863349a45b0fe3d5ca1b5d719c1adc2386c097471",
+    "measurementHash": "136d30617698aa4470dcc4c0a45b8888fcf9e1e2ad451f8372666b03f48f1099"
   }
 }

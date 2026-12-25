@@ -168,7 +168,8 @@ const FIXTURES: Fixture[] = [
     ],
     ltr: {
       label: { left: 68, right: 112, width: 100, boxWidth: 280 },
-      badge: { left: 238, right: 36, width: 6, boxWidth: 280 },
+      // The dot stays on the icon's top end corner when the rail expands (#1982).
+      badge: { left: 54, right: 220, width: 6, boxWidth: 280 },
     },
     mirrored: true,
   },

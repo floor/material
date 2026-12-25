@@ -41,18 +41,22 @@ async function check(page: Page, engine: string, failures: string[]) {
             await page.mouse.down();
             try {
               const paint = await close.evaluate(button => {
-                const state = getComputedStyle(button, "::before");
+                // On a real IconButton with ripple, the held .mtrl-ripple-wave
+                // paints the 0.10 pressed state layer (while ::before drops to 0).
+                const wave = button.querySelector<HTMLElement>(".mtrl-ripple-wave");
+                const state = wave ? getComputedStyle(wave) : getComputedStyle(button, "::before");
                 return {
                   background: state.backgroundColor,
                   closeColour: getComputedStyle(button).color,
                   opacity: Number(state.opacity),
                   active: button.matches(":active"),
+                  waves: button.querySelectorAll(".mtrl-ripple-wave").length,
                 };
               });
-              const reading = `${engine} ${theme} ${direction} ${form} ${variant} ${point} ${paint.background} at ${paint.opacity}, close colour ${paint.closeColour}, active=${paint.active}`;
+              const reading = `${engine} ${theme} ${direction} ${form} ${variant} ${point} ${paint.background} at ${paint.opacity}, close colour ${paint.closeColour}, active=${paint.active}, waves=${paint.waves}`;
               console.log(reading);
               // StateTokens.PressedStateLayerOpacity is 0.1 at the Compose pin.
-              if (!paint.active || paint.opacity !== 0.1 || paint.background !== paint.closeColour) failures.push(reading);
+              if (!paint.active || paint.waves !== 1 || paint.opacity !== 0.1 || paint.background !== paint.closeColour) failures.push(reading);
             } finally {
               await page.mouse.up();
             }

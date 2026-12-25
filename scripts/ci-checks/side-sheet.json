@@ -1,5 +1,6 @@
 {
   "checks": [
+    "close-icon-button-ripple:check",
     "divider-sheet-conformance:check",
     "forced-colors-edges:check",
     "sheet-closed-focus:check",

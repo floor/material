@@ -35,10 +35,39 @@ export function sameMatrixIndexContent(first: MatrixIndex, second: MatrixIndex):
   return canonicalJson(firstContent) === canonicalJson(secondContent);
 }
 
+export function isIsoDate(value: unknown): value is string {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(`${value}T00:00:00.000Z`);
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
 export type ComponentRecord<Row = MatrixRowId> = {
   component: MatrixComponent<Row>;
+  measured?: string;
   provenance: { inputHash: string; measurementHash: string };
 };
+
+type MeasuredRow = MatrixRowId & { material?: unknown };
+
+/** True when a component's row roster or any row's material measurement changed. */
+export function materialMeasurementsChanged<Row extends MeasuredRow>(
+  previous: MatrixComponent<Row> | undefined,
+  next: MatrixComponent<Row>,
+): boolean {
+  if (!previous) return true;
+  const measurementsOf = (component: MatrixComponent<Row>) =>
+    Object.fromEntries(component.properties.map(row => [row.id, row.material ?? null]));
+  return canonicalJson(measurementsOf(previous)) !== canonicalJson(measurementsOf(next));
+}
+
+/** Stamp runDate when measurements changed; preserve previous.measured untouched on a rebind. */
+export function resolveRecordMeasuredDate<Row extends MeasuredRow>(
+  previous: ComponentRecord<Row> | undefined,
+  next: MatrixComponent<Row>,
+  runDate: string,
+): string | undefined {
+  return materialMeasurementsChanged(previous?.component, next) ? runDate : previous?.measured;
+}
 
 export const hasSplitMatrix = (root: string): boolean => existsSync(join(root, matrixDirectory));
 export const matrixJson = (value: unknown): string => JSON.stringify(value, null, 2) + "\n";
@@ -88,8 +117,16 @@ export async function readMatrix<Row = MatrixRowId>(root: string): Promise<Matri
   return composeMatrix(index, records.map(record => record.component), await sourceHash(root));
 }
 
-export function componentRecord<Row>(component: MatrixComponent<Row>, inputHash: string): ComponentRecord<Row> {
-  return { component, provenance: { inputHash, measurementHash: matrixMeasurementHash([component], inputHash) } };
+export function componentRecord<Row>(
+  component: MatrixComponent<Row>,
+  inputHash: string,
+  measured?: string,
+): ComponentRecord<Row> {
+  return {
+    component,
+    ...(measured !== undefined ? { measured } : {}),
+    provenance: { inputHash, measurementHash: matrixMeasurementHash([component], inputHash) },
+  };
 }
 
 /** A single record is published atomically, and a matching record keeps its bytes and timestamp. */

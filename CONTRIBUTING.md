@@ -518,6 +518,22 @@ As the project owner put it on 12 December 2026, “if we wait a week, we have f
    the deadline is four hours from opening. If a design question or a failing check prevents
    a merge, we explain the blocker and the next step.
 
+### Bug reports
+
+When you report a bug without opening a pull request yourself:
+
+1. A maintainer reproduces the reported failure on the base branch with a failing test or
+   browser check before writing a fix. If the report cannot be reproduced, we ask for the
+   missing details in the issue thread.
+2. Once reproduced, a maintainer opens a fix pull request linking your issue (`Fixes #N`)
+   and keeping the reproduction check so the regression cannot return.
+3. Your GitHub handle is credited in the fix pull request body, and any code or patch you
+   shared in the report is credited with a `Co-authored-by:` commit trailer.
+4. Once reviewed and merged, a bug in a released version ships in a patch release; a
+   measured conformance difference from `m3.material.io` or Compose Material 3 is fixed on
+   the preview line (`next`), appears in the nightly preview, and ships in the next minor
+   release. We reply on your issue with the fix pull request and release version.
+
 ### Known trap when matrix hashes conflict
 
 You never need to rebase to resolve a conflict in the conformance matrix’s provenance
@@ -548,6 +564,18 @@ A state command cannot waive review. Each approval must be a separate comment by
 account, beginning with `Approve at <full commit SHA>` and ending with
 `**Agent:** <model> · <role>`. The `three-lab-review` status checks the signatures,
 commit authors and CI. A request for changes clears earlier approvals.
+
+The `merge-evidence` status does not count approvals on outside pull requests.
+`three-lab-review` governs their three cross-lab approvals. Both use the same
+classification. Pull requests from project accounts, organization owners, members,
+and collaborators follow the regular review process regardless of the head repository.
+All other pull requests follow the outside process.
+
+On outside pull requests, `merge-evidence` verifies green `pull_request`-event CI
+for the exact head. A commit needs an `Agent:` trailer when either its author or
+committer uses a project account, or when its message contains an `Agent:` line.
+The final trailer paragraph must contain one `Agent:` entry. A trailing Git
+cherry-pick note is ignored.
 
 Every half hour we flag open pull requests older than four hours and those waiting more
 than two hours without a new push. The extra `outside/overdue` label alerts maintainers

@@ -1,0 +1,56 @@
+# name	text	replacement: the copy with this one text changed must fail.
+bottom-sheet-focus	assert.equal(ring.visible, true, `${engine}: the handle is not focus-visible`);	assert.equal(ring.visible, false, `${engine}: the handle is not focus-visible`);
+drawer-divider	assert.equal(reading.gapBefore, 16, `${engine}: navigation-drawer/divider-top-space/${variant}/rest (${id}) — the space above the divider`);	assert.equal(reading.gapBefore, 17, `${engine}: navigation-drawer/divider-top-space/${variant}/rest (${id}) — the space above the divider`);
+app-bar-scroll-layout	assert.equal(errors.length, 0, errors.join("\n"));	assert.equal(errors.length, 1, errors.join("\n"));
+drawer-focus-offset	assert.equal(ring.visible, true, `${engine}: the item is not focus-visible`);	assert.equal(ring.visible, false, `${engine}: the item is not focus-visible`);
+button-disabled-container	assert.equal(measured.outlinedRest, "rgba(0, 0, 0, 0)", `${engine}/${mode}: resting outlined button should be transparent`);	assert.equal(measured.outlinedRest, "planted", `${engine}/${mode}: resting outlined button should be transparent`);
+icon-button-spring-motion	assert.equal(measured.duration, "0.425s", `${engine}: border-radius transition should use spring-fast-spatial duration (0.425s), got ${measured.duration}`);	assert.equal(measured.duration, "planted", `${engine}: border-radius transition should use spring-fast-spatial duration (0.425s), got ${measured.duration}`);
+base-lite	assert.equal(unrestricted.duration, "1s", "the reduced-motion switch is always on");	assert.equal(unrestricted.duration, "planted", "the reduced-motion switch is always on");
+solid	assert.equal(await uncontrolled.isChecked(), true);	assert.equal(await uncontrolled.isChecked(), false);
+a11y-svg-f	assert.equal(await page.evaluate(() => document.querySelector(".mtrl-checkbox__icon") === null), true);	assert.equal(await page.evaluate(() => document.querySelector(".mtrl-checkbox__icon") === null), false);
+datepicker-load-failure	assert.equal(surfaces.length, 1, "the emitted calendar surface must remain a distinct module");	assert.equal(surfaces.length, 2, "the emitted calendar surface must remain a distinct module");
+segmented-button-aria-label	assert.equal(await radios.nth(0).getAttribute("aria-checked"), "true");	assert.equal(await radios.nth(0).getAttribute("aria-checked"), "planted");
+theme-root-scope	assert.equal(baselineShadow, "#000000", `${order}: unthemed shadow`);	assert.equal(baselineShadow, "planted", `${order}: unthemed shadow`);
+segmented-button-keyboard	assert.equal(typeof js, "string");	assert.equal(typeof js, "planted");
+theme-runtime	assert.equal(Object.keys(measured.expected).length, 41, `the scheme writes 41 roles, wrote ${Object.keys(measured.expected).length}`);	assert.equal(Object.keys(measured.expected).length, 42, `the scheme writes 41 roles, wrote ${Object.keys(measured.expected).length}`);
+vue	assert.equal(await uncontrolled.isChecked(), true);	assert.equal(await uncontrolled.isChecked(), false);
+menu-trailing-icon	assert.equal(a.hasSlot, true, `${engine}: the trailing icon slot exists`);	assert.equal(a.hasSlot, false, `${engine}: the trailing icon slot exists`);
+aria-describedby	assert.equal(r.swUndescribed, "app-note-1 app-note-2", `${browserName}: switch undescribe`);	assert.equal(r.swUndescribed, "planted", `${browserName}: switch undescribe`);
+card-names	assert.equal(await page.locator("#clickable-element").getByRole("button", { name: "Open item" }).count(), 1);	assert.equal(await page.locator("#clickable-element").getByRole("button", { name: "Open item" }).count(), 2);
+input-chip-selection	assert.equal(await mainAction.getAttribute("aria-checked"), "true");	assert.equal(await mainAction.getAttribute("aria-checked"), "planted");
+menu-role-name	assert.equal((await readNames("listbox")).length, 1, `${engine}: listbox menu should expose one listbox role`);	assert.equal((await readNames("listbox")).length, 2, `${engine}: listbox menu should expose one listbox role`);
+scaffold-split-pane	assert.equal(m599.size, "compact");	assert.equal(m599.size, "planted");
+scaffold-nav-swap	assert.equal(state.activeId, "inbox", `width ${width}: selection must persist`);	assert.equal(state.activeId, "planted", `width ${width}: selection must persist`);
+scaffold-rulers	assert.equal(snap.rulers.spacer, 24, `${tag} spacer`);	assert.equal(snap.rulers.spacer, 25, `${tag} spacer`);
+scaffold-server	assert.equal(await cells.first().evaluate((node, previous) => node === previous, first), true);	assert.equal(await cells.first().evaluate((node, previous) => node === previous, first), false);
+toolbar-collapse-label	assert.equal(nested.position, "static");	assert.equal(nested.position, "planted");
+upgrade-control-focus	assert.equal(before.visible, true, "keyboard focus-visible established");	assert.equal(before.visible, false, "keyboard focus-visible established");
+carousel-outlined	assert.equal(rest.outlinedClass, true, `${engine}: outlined class present`);	assert.equal(rest.outlinedClass, false, `${engine}: outlined class present`);
+list-trailing-gap	assert.equal(failures.length, 0, `List content gaps\n${failures.join("\n")}`);	assert.equal(failures.length, 1, `List content gaps\n${failures.join("\n")}`);
+fab-baseline-options	assert.equal(row.width, "40px", `${engine}: ${label} width should be 40px, got ${row.width}`);	assert.equal(row.width, "planted", `${engine}: ${label} width should be 40px, got ${row.width}`);
+dialog-reduced-motion	assert.equal(seen.active, "first", "under reduced motion the first control takes the initial focus");	assert.equal(seen.active, "planted", "under reduced motion the first control takes the initial focus");
+progress-page-values	    const linear = createProgress({ value: 60 });	    { const Native = window.ResizeObserver; window.ResizeObserver = class extends Native { constructor(callback: ResizeObserverCallback) { super((entries, observer) => { setTimeout(() => callback(entries, observer), 100); }); } }; } const linear = createProgress({ value: 60 });
+scaffold-pane-bars	    .pane-content{height:100%;min-height:100%}	    .pane-content{height:100%;min-height:100%} [data-moved] .mtrl-scaffold__pane-bar{translate:4px 0 !important}
+carousel-iframe-drag	      await page.mouse.move(x, y + 60 - step * 24);	      await page.mouse.move(x, y + 60);
+checkbox-selected-outline	assert.equal(failures.length, 0, "Checkbox selected outline failures");	assert.equal(failures.length, 1, "Checkbox selected outline failures");
+drift-822	if (metrics.upper < 48) {	if (metrics.upper < 999) { 
+menu-focus-ring	style.outlineStyle !== "solid"	style.outlineStyle !== "dashed"
+navigation-rail-pressed-state	Math.abs(paint.composite - 0.1) < 0.0001	Math.abs(paint.composite - 0.1) > 0.0001
+search-pressed-state	assert.deepEqual(failures, [], "Search suggestion pressed layers");	assert.deepEqual(failures, ["planted"], "Search suggestion pressed layers");
+select-check-dense	const expectHeight = (density: number): number => 48 - 4 * Math.abs(density);	const expectHeight = (density: number): number => 49 - 4 * Math.abs(density);
+select-conformance	compare(`${variant} ${layer} option height`, height, 48);	compare(`${variant} ${layer} option height`, height, 47);
+select-popup-surface	assert.deepEqual(failures, [], "Select popup surfaces");	assert.deepEqual(failures, ["planted"], "Select popup surfaces");
+select-pressed-state	result.waves === 1	result.waves === 2
+side-sheet-headline	assert.equal(failures.length, 0, failures.join("\n"));	assert.equal(failures.length, 1, failures.join("\n"));
+slider-baseline	assert.deepEqual(rest.thumb, ["20px", "20px"],	assert.deepEqual(rest.thumb, ["21px", "20px"],
+slider-value-typography	assert.equal(metrics.fontSize, "14px",	assert.equal(metrics.fontSize, "15px",
+snackbar-close-insets	const inset = compactClose ? 8 : 12;	const inset = compactClose ? 9 : 12;
+snackbar-close-state-layer	focus.outline.startsWith("solid 2px")	focus.outline.startsWith("solid 3px")
+switch-disabled-track	reference(selected ? "on-surface" : "surface-container-highest", 12)	reference(selected ? "on-surface" : "surface-container-highest", 13)
+switch-icon-and-shadow	if (level !== "Level1")	if (level !== "Level2")
+timepicker-input-focus-border	focused.widths.every(width => width === "2px")	focused.widths.every(width => width === "3px")
+toolbar-vibrant-selected-button	toggle: true, selected: true	toggle: true, selected: false
+tooltip-caret	surfaceGap: caret ? 8 : 4,	surfaceGap: caret ? 9 : 4,
+tooltip-conformance	if (visible !== 1)	if (visible !== 2)
+tooltip-zoom	const expected = DEFAULT_OFFSET * scale;	const expected = DEFAULT_OFFSET * scale + 1;
+tooltip-updates	const STEP_MS = 3_000;	const STEP_MS = 1;

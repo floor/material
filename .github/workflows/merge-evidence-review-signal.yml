@@ -1,0 +1,18 @@
+name: Merge evidence review signal
+run-name: Merge evidence review ${{ github.event.pull_request.number }}
+
+# Reviews may arrive on a pull request revision. This workflow holds no
+# permissions and runs no repository code; it only wakes the merge-evidence
+# workflow on the default branch through workflow_run.
+on:
+  pull_request_review:
+    types: [submitted, edited, dismissed]
+
+permissions: {}
+
+jobs:
+  signal:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - run: echo "Recompute merge evidence on the default branch"

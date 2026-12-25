@@ -543,6 +543,49 @@ describe("verifyReleaseOnMerge", () => {
     expect(res).toMatchObject({ release: true, ok: true, version: "3.19.0" });
   });
 
+  test("refuses a patch or docs receipt offered for a minor release on the publish-on-merge path", async () => {
+    const changelog = "## [3.19.0] - 2026-12-20\n\n### Added\n- Feature.\n";
+    const patchJobs: JobSummary[] = [
+      { name: "static", conclusion: "success" },
+      ...FULL_JOBS,
+    ];
+    const patchReceipt: MergeProof = {
+      run: 901, pull: 1630, head: PR_HEAD_SHA, merge: TESTED_MERGE_SHA,
+      body: sha("7"), sizeTag: "v3.18.3", sizeBase: PARENT_MAIN, scope: "patch",
+    };
+    const patchOffered = makeFixture({
+      packageVersion: "3.19.0",
+      changelog,
+      jobsByRun: { 901: patchJobs },
+      receiptsByRun: { 901: patchReceipt },
+    });
+    const patchResult = await verifyReleaseOnMerge(patchOffered.input, patchOffered.evidence);
+    expect(patchResult).toMatchObject({ release: true, ok: false });
+    if (patchResult.release && !patchResult.ok) {
+      expect(patchResult.message).toContain("scope 'patch' does not satisfy minor/major release");
+    }
+
+    const docsJobs: JobSummary[] = [
+      { name: "static", conclusion: "success" },
+      { name: "build", conclusion: "skipped" },
+      { name: "package", conclusion: "skipped" },
+      { name: "browser", conclusion: "skipped" },
+      { name: "comparators", conclusion: "skipped" },
+      { name: "ci-ok", conclusion: "success" },
+    ];
+    const docsOffered = makeFixture({
+      packageVersion: "3.19.0",
+      changelog,
+      jobsByRun: { 901: docsJobs },
+      receiptsByRun: { 901: { ...patchReceipt, scope: "docs" } },
+    });
+    const docsResult = await verifyReleaseOnMerge(docsOffered.input, docsOffered.evidence);
+    expect(docsResult).toMatchObject({ release: true, ok: false });
+    if (docsResult.release && !docsResult.ok) {
+      expect(docsResult.message).toContain("scope 'docs' does not satisfy minor/major release");
+    }
+  });
+
   test("supports one-CI-per-patch only when backed by a merged fix PR into X.Y.x with valid tested merge tree", async () => {
     const fixRun: NonNullable<Parameters<typeof makeFixture>[0]> = {
       headParents: [{ sha: FIX_BASE_SHA }, { sha: FIX_HEAD_SHA }],
@@ -792,6 +835,24 @@ describe("pure helpers and rollback validation", () => {
     expect(detectLab("unknown-model")).toBeNull();
     expect(parseCommitAuthorLab("fix: x\n\nAgent: Gemini Neon 4 · reviewer")).toEqual({ model: "Gemini Neon 4", lab: "google" });
     expect(parseCommitAuthorLab("fix: x\n\nAgent: Gemini Neon 4 · reviewer\nnot terminal")).toBeNull();
+  });
+
+  test("parseCommitAuthorLab ignores terminal git cherry-pick -x trailers", () => {
+    const releaseBackportMessage = [
+      "test(ci): cover paired browser dependencies and cache fallback",
+      "",
+      "Reproduce #2174 by checking the cached package transaction and the path taken when dependency resolution or the browser check fails.",
+      "",
+      "Co-authored-by: Codex <noreply@openai.com>",
+      "Agent: gpt astra 6.3 · architect",
+      "(cherry picked from commit d2b9d5c5aac71b856f31d94fc5b0307a94076703)",
+    ].join("\n");
+    expect(parseCommitAuthorLab(releaseBackportMessage)).toEqual({ model: "gpt astra 6.3", lab: "openai" });
+    expect(parseCommitAuthorLab("fix: x\n\nAgent: Gemini Neon 4 · reviewer\n(cherry picked from commit d2b9d5c5aac71b856f31d94fc5b0307a94076703)\n(cherry picked from commit 0123456789abcdef0123456789abcdef01234567)")).toEqual({ model: "Gemini Neon 4", lab: "google" });
+
+    expect(parseCommitAuthorLab("fix: x\n\nAgent: Gemini Neon 4 · reviewer\n(cherry picked from commit d2b9d5c5aac71b856f31d94fc5b0307a94076703)\nnot terminal")).toBeNull();
+    expect(parseCommitAuthorLab("fix: x\n\nAgent: Gemini Neon 4 · reviewer\n(cherry picked from commit not-a-sha)")).toBeNull();
+    expect(parseCommitAuthorLab("fix: x\n\nAgent: Gemini Neon 4 · reviewer\nbody after quoted agent\n(cherry picked from commit d2b9d5c5aac71b856f31d94fc5b0307a94076703)")).toBeNull();
   });
 
   test("verifyCrossLabSign, verifyVersionBump, verifyChangelogSection", () => {

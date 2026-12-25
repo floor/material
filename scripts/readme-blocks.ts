@@ -70,8 +70,7 @@ const slug = (heading: string): string =>
 export const headingSlugs = (text: string): Set<string> =>
   new Set([...text.replace(/^```[\s\S]*?^```/gm, "").matchAll(/^#{1,6} (.+)$/gm)].map(match => slug(match[1])));
 
-export const parse = async (file: string): Promise<Doc> => {
-  const text = await Bun.file(file).text();
+export const parseText = (file: string, text: string): Doc => {
   const blocks: Block[] = [];
   const lines = text.split("\n");
   const proseLines: string[] = [];
@@ -97,3 +96,5 @@ export const parse = async (file: string): Promise<Doc> => {
     slugs: headingSlugs(text),
   };
 };
+
+export const parse = async (file: string): Promise<Doc> => parseText(file, await Bun.file(file).text());

@@ -2,10 +2,12 @@
 export { default } from "./text-field";
 // The canonical name, as the root exports it
 export { default as createTextField } from "./text-field";
+export { createTextFieldGroup } from "./group";
 
 // Export types
 export type {
   TextFieldConfig,
+  TextFieldInputDir,
   TextFieldSuggestion,
   TextFieldVariant,
   TextFieldComponent,
@@ -14,4 +16,8 @@ export type {
   TextFieldValuePayload,
   TextFieldFocusPayload,
   TextFieldTrailingPayload,
+  TextFieldGroupOrientation,
+  TextFieldGroupField,
+  TextFieldGroupConfig,
+  TextFieldGroupComponent,
 } from "./types";

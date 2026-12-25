@@ -31,7 +31,7 @@ test("an opt-in declaration child ships as its own Svelte component", () => {
   const entry = {
     baseExports: {},
     exports: { [key]: targets },
-    scripts: { "segmented-button-adapters:check": "bun run scripts/check-segmented-button-adapters.ts" },
+    scripts: { "segmented-button-adapters:check": "bunx --bun playwright test browser-checks/segmented-button-adapters.pw.ts" },
     members: new Set([file.slice(2), `${file.slice(2)}.d.ts`]),
     optIn: new Set(["segmented-button"]),
   };

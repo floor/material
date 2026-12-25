@@ -282,11 +282,13 @@ test("a changed measured row advances the publication metadata in a component-sc
   write(root, "src/index.ts", 'export const padding = "17px";\n');
   await rebuild();
 
+  const today = new Date().toISOString().slice(0, 10);
   await generateInFreshProcess(root, fixtureComponent.components);
   const publication = await Bun.file(join(root, matrixIndexPath)).json();
-  expect(publication).toMatchObject({ commit: nextPublication.materialCommit, measured: nextPublication.measured });
+  expect(publication).toMatchObject({ commit: nextPublication.materialCommit, measured: today });
   const record = await Bun.file(join(root, componentPath("bottom-app-bar"))).json();
   expect(record.component.properties[0].material.value).toBe("17px");
+  expect(record.measured).toBe(today);
   await expect(checkMatrixProvenance(root)).resolves.toEqual({ ok: true, sourceHash: await sourceHash(root) });
   await generateInFreshProcess(root, fixtureComponent.components, true);
 });

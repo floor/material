@@ -23,6 +23,7 @@ export { ExtendedFab } from "./extended-fab";
 export { Checkbox } from "./checkbox";
 export { Slider } from "./slider";
 export { TextField } from "./text-field";
+export { TextFieldGroup } from "./text-field-group";
 export { Radios } from "./radios";
 export { NavigationBar } from "./navigation-bar";
 export { NavigationRail } from "./navigation-rail";

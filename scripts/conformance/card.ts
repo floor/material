@@ -34,28 +34,32 @@ const parts: Part[] = [
 
 const states = ["rest", "hover", "focus", "pressed", "disabled", "dragged"] as const;
 const variants = ["elevated", "filled", "outlined"] as const;
-const cases: Case[] = variants.flatMap(variant =>
-  (["light", "dark"] as const).flatMap(scheme => states.map(state => ({
-    id: `${variant}/${scheme}/${state}`,
-    mount, scheme, settleTransitions: true, properties: [...CONFORMANCE_PROPERTIES, "textAlign"],
-    state,
-    config: { variant, dragged: state === "dragged", disabled: state === "disabled" },
-    parts: [...parts, ...(state === "hover" || state === "pressed" || state === "focus"
-      ? [{ name: "activeState", selector: `.mtrl-card:${state === "pressed" ? "active" : state === "focus" ? "focus-visible" : "hover"}` }]
-      : [])],
-    ...(state === "disabled"
-      ? { stateProbe: { target: { selector: ".mtrl-card" }, marker: { selector: ".mtrl-card.mtrl-card--state-disabled" } } }
-      : state === "dragged"
-        ? { stateProbe: { target: { selector: ".mtrl-card" }, marker: { selector: ".mtrl-card.mtrl-card--dragging" }, drag: { x: 40, y: 40 } } }
+// Run states as the outer loop with `dragged` last: in WebKit, a native HTML5
+// drag leaves pointerdown wedged for subsequent `pressed` ripple waves on the
+// same page, so all `pressed` cases must run before any `dragged` case.
+const cases: Case[] = states.flatMap(state =>
+  variants.flatMap(variant =>
+    (["light", "dark"] as const).map(scheme => ({
+      id: `${variant}/${scheme}/${state}`,
+      mount, scheme, settleTransitions: true, properties: [...CONFORMANCE_PROPERTIES, "textAlign"],
+      state,
+      config: { variant, dragged: state === "dragged", disabled: state === "disabled" },
+      parts: [...parts, ...(state === "hover" || state === "pressed" || state === "focus"
+        ? [{ name: "activeState", selector: `.mtrl-card:${state === "pressed" ? "active" : state === "focus" ? "focus-visible" : "hover"}` }]
+        : [])],
+      ...(state === "disabled"
+        ? { stateProbe: { target: { selector: ".mtrl-card" }, marker: { selector: ".mtrl-card.mtrl-card--state-disabled" } } }
+        : state === "dragged"
+          ? { stateProbe: { target: { selector: ".mtrl-card" }, marker: { selector: ".mtrl-card.mtrl-card--dragging" }, drag: { x: 40, y: 40 } } }
+          : state === "pressed"
+            ? { stateProbe: { target: { selector: ".mtrl-card" }, marker: { selector: ".mtrl-card .mtrl-ripple-wave" }, layer: { part: "wave" } } }
+            : {}),
+      // The card paints its container fill directly.
+      ...(state === "rest"
+        ? { declaredGaps: [{ part: "surface-tint-layer", reason: "The card paints its container fill directly and has no separately painted surface tint layer.", disposition: "literal" as const }] }
         : {}),
-    // The card paints its container fill directly. Keyboard focus paints the
-    // outline ring on the card and leaves the state-layer pseudo unpainted.
-    ...(state === "rest"
-      ? { declaredGaps: [{ part: "surface-tint-layer", reason: "The card paints its container fill directly and has no separately painted surface tint layer.", disposition: "literal" as const }] }
-      : state === "focus"
-        ? { declaredGaps: [{ part: "state-layer", reason: "Keyboard focus paints the outline ring on the card and does not paint the state-layer pseudo.", disposition: "literal" as const }] }
-        : {}),
-  }))),
+    })),
+  ),
 );
 
 const iconCases: Case[] = variants.flatMap(variant =>

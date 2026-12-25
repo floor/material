@@ -46,6 +46,19 @@ export type TooltipVariant = 'default' | 'rich' | 'plain';
 export type TooltipPosition = typeof TOOLTIP_POSITIONS[keyof typeof TOOLTIP_POSITIONS];
 
 /**
+ * Action button rendered inside a rich tooltip.
+ * @category Components
+ */
+export interface TooltipAction {
+  /** Action button label text */
+  label: string;
+  /** Optional link URL; renders an anchor instead of a button when set */
+  href?: string;
+  /** Click handler called when the action is activated */
+  onClick?: (event: MouseEvent) => void;
+}
+
+/**
  * Configuration interface for the Tooltip component
  * @category Components
  */
@@ -55,6 +68,18 @@ export interface TooltipConfig {
    * @example 'Delete item'
    */
   text?: string;
+
+  /**
+   * Optional subhead rendered above the supporting text in rich tooltips
+   * (`md.comp.rich-tooltip.subhead.*`, Title Small, `on-surface-variant`).
+   */
+  subhead?: string;
+
+  /**
+   * Optional action buttons rendered below the supporting text in rich tooltips
+   * (`md.comp.rich-tooltip.action.*`, Label Large, `primary`).
+   */
+  actions?: ReadonlyArray<TooltipAction>;
   
   /** 
    * HTML element that triggers the tooltip
@@ -185,6 +210,20 @@ export interface TooltipComponent {
    * @returns Tooltip text content
    */
   getText: () => string;
+
+  /**
+   * Sets or clears the rich tooltip subhead
+   * @param subhead - Subhead text, or undefined/empty to clear
+   * @returns The tooltip component for chaining
+   */
+  setSubhead: (subhead?: string) => TooltipComponent;
+
+  /**
+   * Sets or clears the rich tooltip action buttons
+   * @param actions - Action definitions, or undefined/empty to clear
+   * @returns The tooltip component for chaining
+   */
+  setActions: (actions?: ReadonlyArray<TooltipAction>) => TooltipComponent;
   
   /**
    * Sets the tooltip position

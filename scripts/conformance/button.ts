@@ -10,7 +10,17 @@
  * Compose is the other column: `COMPOSE_TOKENS_DIR=.compose-tokens-41.1.19
  * bun run scripts/conformance/compose-tokens.ts --only=ButtonMediumTokens,…
  */
+import { compileString } from "sass";
+import { sassOptions } from "../build-styles";
 import { createConformanceHarness, fixtureEngine, selectFixtureCases, type Case } from "./measure";
+
+// The shipped component sheets keep literal type values; the opt-in
+// typescale-token profile is where the LabelLarge role declaration is visible
+// (components may not read --mtrl-sys-typescale-* in the default sheet).
+const labelRoleCss = compileString(
+  '@use "config" with ($typescale-tokens: true);\n@use "components/button";',
+  sassOptions(),
+).css;
 
 const SIZES = ["xs", "s", "m", "l", "xl"] as const;
 const VARIANTS = ["filled", "tonal", "outlined", "elevated", "text"] as const;
@@ -69,6 +79,19 @@ for (const variant of VARIANTS) {
     // from the square fixture without changing the rendered button.
     cases.push({ id: `${variant}/${size}/rest`, mount, config: { variant, size, shape: "round" }, parts });
   }
+}
+
+// LabelLarge and TitleSmall share identical metrics (14px / 500 / 20px / 0.1px);
+// compile xs and s with $typescale-tokens: true so the authored LabelLarge
+// declaration on .mtrl-button (inherited by .mtrl-button__text) resolves the tie.
+for (const size of ["xs", "s"] as const) {
+  cases.push({
+    id: `filled/${size}/label-role`,
+    mount,
+    config: { variant: "filled", size, shape: "round" },
+    styles: labelRoleCss,
+    parts: [{ name: "text", selector: ".mtrl-button", roleDeclarations: true }],
+  });
 }
 
 // The square shape's corner per size (m3.material.io corner sizes table).

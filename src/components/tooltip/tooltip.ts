@@ -4,8 +4,10 @@ import { pipe } from '../../core/compose/pipe';
 import { createBase, withElement } from '../../core/compose/component';
 import { withLifecycle } from '../../core/compose/features/lifecycle';
 import { withAPI } from './api';
+import { createTooltipAction } from './action';
 import { TooltipConfig, TooltipComponent } from './types';
 import { createBaseConfig, getElementConfig, getApiConfig } from './config';
+export { createLabelTooltip } from './label';
 
 /**
  * Creates a unique ID for the tooltip
@@ -20,7 +22,7 @@ const createTooltipId = (): string => {
  * @param {TooltipConfig} config - Tooltip configuration object
  * @returns {TooltipComponent} Tooltip component instance
  */
-const createTooltipComponent = (config: TooltipConfig, labelOnly = false): TooltipComponent => {
+const createTooltipComponent = (config: TooltipConfig): TooltipComponent => {
   const baseConfig = createBaseConfig(config);
 
   try {
@@ -29,7 +31,7 @@ const createTooltipComponent = (config: TooltipConfig, labelOnly = false): Toolt
       createBase,
       withElement(getElementConfig(baseConfig)),
       withLifecycle(),
-      comp => withAPI(getApiConfig(comp), labelOnly)(comp)
+      comp => withAPI(getApiConfig(comp), false, createTooltipAction)(comp)
     )(baseConfig);
     
     // Generate a unique ID
@@ -40,9 +42,9 @@ const createTooltipComponent = (config: TooltipConfig, labelOnly = false): Toolt
       tooltip.setTarget(baseConfig.target);
     }
     
-    // Set text if provided
-    if (baseConfig.text) {
-      tooltip.setText(baseConfig.text);
+    // Set text (or structured rich content) if provided
+    if (baseConfig.text || baseConfig.subhead || baseConfig.actions?.length) {
+      tooltip.setText(baseConfig.text ?? '');
     }
     
     // Show tooltip if initially visible
@@ -58,9 +60,5 @@ const createTooltipComponent = (config: TooltipConfig, labelOnly = false): Toolt
 };
 
 const createTooltip = (config: TooltipConfig = {}): TooltipComponent => createTooltipComponent(config);
-
-/** The trigger already uses this text as its accessible name. */
-export const createLabelTooltip = (target: HTMLElement, text: string): TooltipComponent =>
-  createTooltipComponent({ target, text, variant: "plain", layer: "top" }, true);
 
 export default createTooltip;

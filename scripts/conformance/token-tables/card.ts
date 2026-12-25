@@ -2,9 +2,9 @@ import type { ComponentTables } from "../token-tables";
 
 /**
  * Card. The fixture mounts one card per variant and interacts with it directly:
- * the card element is the container, with separate hover, drag and press
- * layers. Focus paints the outline ring on the card and does not paint the
- * state-layer pseudo. The icon cases add the card-owned header icon.
+ * the card element is the container, with hover, focus and drag state layers on
+ * `::before` and the pressed state layer on the ripple wave. The icon cases add
+ * the card-owned header icon.
  */
 const tables: ComponentTables = {
   parts: {
@@ -12,7 +12,7 @@ const tables: ComponentTables = {
     icon: "icon",
     "hover.state-layer": "layer",
     "dragged.state-layer": "layer",
-    "pressed.state-layer": "layer",
+    "pressed.state-layer": "wave",
     "focus-visible.state-layer": "layer",
   },
   cases: [

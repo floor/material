@@ -288,6 +288,41 @@ export const polygonPath = (polygon: RoundedPolygon, size = 1): string => {
 /** A Material shape as an SVG path in a `size` × `size` box. Carries every shape, as materialShape does. */
 export const materialShapePath = (name: MaterialShapeName, size = 1): string => polygonPath(materialShape(name), size);
 
+const percentage = (value: number): string => `${num(value * 100)}%`;
+
+/**
+ * A polygon outline as a CSS `shape()` clip-path value, in percentages of the
+ * element's box. Uses the polygon's own coordinates directly, matching
+ * `polygonPath(polygon, 100)` without re-normalising, so a later morph does not
+ * jump between frames; an empty polygon returns `""`, as `polygonPath` does.
+ * Clip the picture, not the control: a clipped focus ring or shadow is cut off
+ * too. Coordinates are percentages of the element's box, so a box that is not
+ * square stretches the shape. Pair `polygonClip` with a single `shape*` factory
+ * to avoid bundling all 35 shapes.
+ */
+export const polygonClip = (polygon: RoundedPolygon): string => {
+  const cubics = polygon.cubics;
+  if (!cubics.length) return "";
+  const point = (x: number, y: number): string => `${percentage(x)} ${percentage(y)}`;
+  const commands = [`from ${point(cubics[0]![0], cubics[0]![1])}`];
+  for (const cubic of cubics) {
+    commands.push(
+      `curve to ${point(cubic[6], cubic[7])} with ${point(cubic[2], cubic[3])} / ${point(cubic[4], cubic[5])}`,
+    );
+  }
+  commands.push("close");
+  return `shape(${commands.join(", ")})`;
+};
+
+/**
+ * A Material shape as a CSS `shape()` clip-path value, in percentages of the
+ * element's box. Carries all 35 shapes, as `materialShape` does; pair
+ * `polygonClip` with one `shape*` factory to carry only that shape. Clip the
+ * picture, not the control, so focus rings and shadows stay intact; a box that
+ * is not square stretches the shape.
+ */
+export const shapeClip = (name: MaterialShapeName): string => polygonClip(materialShape(name));
+
 /** A shape's outline as radii at evenly spaced angles around its centre */
 export interface RadialProfile {
   /** Radius at angle i * 2π / radii.length, clockwise from the positive x axis on a y-down canvas */

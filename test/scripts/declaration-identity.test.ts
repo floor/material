@@ -1,9 +1,9 @@
 // test/scripts/declaration-identity.test.ts
 import { describe, expect, test } from "bun:test";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import path, { join } from "node:path";
 import { tmpdir } from "node:os";
-import { compareDeclarationIdentity } from "../../scripts/check-declaration-identity";
+import { compareDeclarationIdentity, isWithinRoot, isExternalDeclaration, wildcardExportEntries } from "../../scripts/check-declaration-identity";
 
 const exports = { ".": { types: "./index.d.ts", import: "./index.js" } };
 
@@ -103,5 +103,44 @@ describe("compareDeclarationIdentity", () => {
   test("checks package augmentations of external DOM symbols", async () => {
     const index = 'export declare const api: HTMLElement;\ndeclare global { interface HTMLElement { customValue: string } }\n';
     await expect(compare({ "index.d.ts": index }, { "index.d.ts": index.replace("customValue: string", "customValue: number") })).rejects.toThrow("StringKeyword -> NumberKeyword");
+  });
+});
+
+describe("Windows-safe declaration paths", () => {
+  const win = [
+    ["C:\\pkg", "C:\\pkg\\dist\\a.d.ts", true],
+    ["C:\\pkg", "C:/pkg/dist/a.d.ts", true],
+    ["C:\\pkg", "c:\\PKG\\dist\\a.d.ts", true],
+    ["C:\\pkg", "C:\\pkg2\\a.d.ts", false],
+    ["C:\\pkg", "C:\\pkg\\..\\outside\\a.d.ts", false],
+    ["C:\\pkg", "D:\\pkg\\a.d.ts", false],
+  ] as const;
+  const posix = [
+    ["/pkg", "/pkg/dist/a.d.ts", true],
+    ["/pkg", "/pkg2/a.d.ts", false],
+    ["/pkg", "/pkg/../outside/a.d.ts", false],
+  ] as const;
+
+  test("containment treats Windows separators, drive letter case and POSIX paths correctly", () => {
+    for (const [root, file, inside] of win) {
+      expect(isWithinRoot(root, file, path.win32)).toBe(inside);
+      expect(isExternalDeclaration(root, file, path.win32)).toBe(!inside);
+    }
+    for (const [root, file, inside] of posix) {
+      expect(isWithinRoot(root, file, path.posix)).toBe(inside);
+      expect(isExternalDeclaration(root, file, path.posix)).toBe(!inside);
+    }
+  });
+
+  test("wildcard export matching normalizes backslash relative paths to /", () => {
+    const entries = wildcardExportEntries(
+      "./dist/components/*",
+      { types: "./dist/components/*/index.d.ts", import: "./dist/components/*/index.js" },
+      ["dist\\components\\button\\index.d.ts", "dist\\components\\card\\index.d.ts", "dist\\other\\button\\index.d.ts"],
+    );
+    expect(entries).toEqual([
+      ["./dist/components/button", "dist/components/button/index.d.ts"],
+      ["./dist/components/card", "dist/components/card/index.d.ts"],
+    ]);
   });
 });

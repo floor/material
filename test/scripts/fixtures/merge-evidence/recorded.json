@@ -1,0 +1,183 @@
+{
+  "head": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+  "oldHead": "d4e5f60718293a4b5c6d7e8f9012345678901234",
+  "next": "c3d4e5f60718293a4b5c6d7e8f90123456789012",
+  "baseTip": "b2c3d4e5f60718293a4b5c6d7e8f901234567890",
+  "changedFiles": [
+    "src/core/theme/index.ts"
+  ],
+  "pull": {
+    "number": 42,
+    "state": "open",
+    "draft": false,
+    "author_association": "MEMBER",
+    "base": { "ref": "next", "sha": "b2c3d4e5f60718293a4b5c6d7e8f901234567890" },
+    "head": { "sha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678" },
+    "user": { "login": "account-author", "type": "User" }
+  },
+  "branch": {
+    "name": "next",
+    "commit": { "sha": "b2c3d4e5f60718293a4b5c6d7e8f901234567890" }
+  },
+  "commits": [
+    {
+      "sha": "d4e5f60718293a4b5c6d7e8f9012345678901234",
+      "parents": [{ "sha": "f5e60718293a4b5c6d7e8f901234567890123456" }],
+      "commit": { "message": "feat: fixture base\n\nAgent: DeepSeek V4.1 Flash · implementer" }
+    },
+    {
+      "sha": "c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f7",
+      "parents": [
+        { "sha": "d4e5f60718293a4b5c6d7e8f9012345678901234" },
+        { "sha": "c3d4e5f60718293a4b5c6d7e8f90123456789012" }
+      ],
+      "commit": { "message": "Merge origin/next into fix/fixture\n\nAgent: Claude Opus 5.5 · orchestrator" }
+    },
+    {
+      "sha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+      "parents": [{ "sha": "c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f7" }],
+      "commit": { "message": "fix: fixture\n\nAgent: DeepSeek V4.1 Flash · implementer" }
+    }
+  ],
+  "comments": [
+    {
+      "id": 1001,
+      "user": { "login": "account-org", "type": "User" },
+      "author_association": "MEMBER",
+      "created_at": "2026-12-20T13:00:00Z",
+      "body": "<!-- material-gate-log v1 -->\nGate log v1\nHead: a1b2c3d4e5f60718293a4b5c6d7e8f9012345678\nNext: c3d4e5f60718293a4b5c6d7e8f90123456789012\nLane: core\n\n| Gate | Command | Result | Seconds |\n| --- | --- | --- | ---: |\n| build | `bun run build` | pass | 42 |\n| static | `bun run lint` | pass | 10 |\n| static | `bun run ts:check` | pass | 12 |\n| static | `bun run test:naming` | pass | 1 |\n| static | `bun run test:types` | pass | 15 |\n| package | `bun run tooling:check` | pass | 20 |\n| package | `bun run size:check` | pass | 5 |\n| static | `bun run ids:check` | pass | 1 |\n| static | `bun run public-names:check` | pass | 1 |\n| static | `bun run prefix:check` | pass | 1 |\n| static | `CHANGELOG_BASE=c3d4e5f60718293a4b5c6d7e8f90123456789012 CHANGELOG_BASE_REF=next CHANGELOG_HEAD=a1b2c3d4e5f60718293a4b5c6d7e8f9012345678 bun run changelog:check` | pass | 1 |\n| tests | `bun test test/build` | pass | 3 |\n| tests | `bun test` | pass | 120 |\n| browser | `bun run core:check` | pass | 210 |\n\nEngines: chromium webkit\nFull CI: 12345678\nSize: 1,000 B packed (fixture)\nResult: pass\nTotal: 442 s\n\nNotes: fixture gate log.\n\n**Agent:** DeepSeek V4.1 Flash · implementer\n"
+    },
+    {
+      "id": 1002,
+      "user": { "login": "account-org", "type": "User" },
+      "author_association": "MEMBER",
+      "created_at": "2026-12-20T13:05:00Z",
+      "body": "Approve at a1b2c3d4e5f60718293a4b5c6d7e8f9012345678\n\n**Agent:** Gemini Neon 4 · medium · reviewer"
+    },
+    {
+      "id": 1003,
+      "user": { "login": "account-org", "type": "User" },
+      "author_association": "MEMBER",
+      "created_at": "2026-12-20T13:06:00Z",
+      "body": "Approve at a1b2c3d4e5f60718293a4b5c6d7e8f9012345678\n\n**Agent:** Grok 4.7 · reviewer\n\n_Posted for the Grok reviewer._\n\n**Agent:** Claude Opus 5.5 · orchestrator"
+    }
+  ],
+  "reviews": [
+    {
+      "id": 2001,
+      "user": { "login": "account-reviewer", "type": "User" },
+      "author_association": "MEMBER",
+      "state": "APPROVED",
+      "commit_id": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+      "submitted_at": "2026-12-20T13:07:00Z",
+      "body": "Looks good.\n\n**Agent:** Claude Sonnet 5.5 · reviewer"
+    }
+  ],
+  "runs": {
+    "12345678": {
+      "id": 12345678,
+      "name": "CI",
+      "path": ".github/workflows/ci.yml",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+      "html_url": "https://github.com/floor/material/actions/runs/12345678"
+    },
+    "22222222": {
+      "id": 22222222,
+      "name": "CI",
+      "path": ".github/workflows/ci.yml",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_sha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+      "html_url": "https://github.com/floor/material/actions/runs/22222222"
+    },
+    "33333333": {
+      "id": 33333333,
+      "name": "CI",
+      "path": ".github/workflows/ci.yml",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "d4e5f60718293a4b5c6d7e8f9012345678901234",
+      "html_url": "https://github.com/floor/material/actions/runs/33333333"
+    },
+    "44444444": {
+      "id": 44444444,
+      "name": "Release",
+      "path": ".github/workflows/publish.yml",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+      "html_url": "https://github.com/floor/material/actions/runs/44444444"
+    },
+    "55555555": {
+      "id": 55555555,
+      "name": "CI",
+      "path": ".github/workflows/ci.yml",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+      "html_url": "https://github.com/floor/material/actions/runs/55555555"
+    },
+    "66666666": {
+      "id": 66666666,
+      "name": "CI",
+      "path": ".github/workflows/ci.yml",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+      "html_url": "https://github.com/floor/material/actions/runs/66666666"
+    }
+  },
+  "jobs": {
+    "12345678": [
+      { "name": "static", "conclusion": "success" },
+      { "name": "build", "conclusion": "success" },
+      { "name": "package", "conclusion": "success" },
+      { "name": "browser (chromium)", "conclusion": "success" },
+      { "name": "comparator", "conclusion": "success" }
+    ],
+    "22222222": [
+      { "name": "build", "conclusion": "failure" },
+      { "name": "package", "conclusion": "success" },
+      { "name": "browser (chromium)", "conclusion": "success" },
+      { "name": "comparator", "conclusion": "success" }
+    ],
+    "33333333": [
+      { "name": "build", "conclusion": "success" },
+      { "name": "package", "conclusion": "success" },
+      { "name": "browser (chromium)", "conclusion": "success" },
+      { "name": "comparator", "conclusion": "success" }
+    ],
+    "44444444": [
+      { "name": "build", "conclusion": "success" },
+      { "name": "package", "conclusion": "success" },
+      { "name": "browser (chromium)", "conclusion": "success" },
+      { "name": "comparator", "conclusion": "success" }
+    ],
+    "55555555": [
+      { "name": "static", "conclusion": "success" },
+      { "name": "build", "conclusion": "success" },
+      { "name": "package", "conclusion": "skipped" },
+      { "name": "browser (chromium)", "conclusion": "skipped" },
+      { "name": "comparator", "conclusion": "skipped" }
+    ]
+  },
+  "compare": {
+    "c3d4e5f60718293a4b5c6d7e8f90123456789012...a1b2c3d4e5f60718293a4b5c6d7e8f9012345678": {
+      "status": "ahead",
+      "ahead_by": 3,
+      "behind_by": 0
+    },
+    "c3d4e5f60718293a4b5c6d7e8f90123456789012...b2c3d4e5f60718293a4b5c6d7e8f901234567890": {
+      "status": "ahead",
+      "ahead_by": 2,
+      "behind_by": 0
+    },
+    "b2c3d4e5f60718293a4b5c6d7e8f901234567890...a1b2c3d4e5f60718293a4b5c6d7e8f9012345678": {
+      "status": "behind",
+      "ahead_by": 0,
+      "behind_by": 4
+    }
+  }
+}

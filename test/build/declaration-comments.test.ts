@@ -1,12 +1,15 @@
 import { expect, test } from "bun:test";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import path, { join } from "node:path";
 import { compareDeclarationIdentity } from "../../scripts/check-declaration-identity";
 import { consolidateDeclarations } from "../../scripts/consolidate-declarations";
 import { printDeclarationModule } from "../../scripts/build-modules";
 import {
   assertImportableDeclarationDocs,
+  declarationReportPath,
+  isLocalDeclarationFile,
+  isWithinRoot,
   stripInternalDeclarationDocs,
 } from "../../scripts/strip-internal-declaration-docs";
 
@@ -394,4 +397,35 @@ test("JavaScript namespace assignments are checked against emitted declaration d
     await rm(source, { recursive: true, force: true });
     await rm(packed, { recursive: true, force: true });
   }
+});
+
+test("strip helpers use pathMod containment for Windows and POSIX declaration paths", () => {
+  const win = [
+    ["C:\\pkg", "C:\\pkg\\dist\\a.d.ts", true],
+    ["C:\\pkg", "C:/pkg/dist/a.d.ts", true],
+    ["C:\\pkg", "c:\\PKG\\dist\\a.d.ts", true],
+    ["C:\\pkg", "C:\\pkg2\\a.d.ts", false],
+    ["C:\\pkg", "C:\\pkg\\..\\outside\\a.d.ts", false],
+    ["C:\\pkg", "D:\\pkg\\a.d.ts", false],
+  ] as const;
+  const posix = [
+    ["/pkg", "/pkg/dist/a.d.ts", true],
+    ["/pkg", "/pkg2/a.d.ts", false],
+    ["/pkg", "/pkg/../outside/a.d.ts", false],
+  ] as const;
+  for (const [root, file, inside] of win) {
+    expect(isWithinRoot(root, file, path.win32)).toBe(inside);
+    expect(isLocalDeclarationFile(file, root, path.win32)).toBe(inside);
+  }
+  for (const [root, file, inside] of posix) {
+    expect(isWithinRoot(root, file, path.posix)).toBe(inside);
+    expect(isLocalDeclarationFile(file, root, path.posix)).toBe(inside);
+  }
+});
+
+test("declaration audit failure paths normalize Windows separators to /", () => {
+  expect(declarationReportPath("C:\\pkg", "C:\\pkg\\components\\widget\\types.d.ts", path.win32))
+    .toBe("components/widget/types.d.ts");
+  expect(declarationReportPath("/pkg", "/pkg/components/widget/types.d.ts", path.posix))
+    .toBe("components/widget/types.d.ts");
 });

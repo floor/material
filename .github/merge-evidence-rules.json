@@ -1,0 +1,162 @@
+{
+  "source": {
+    "repository": "floor/material-vault",
+    "path": "tools/fast-lane-rules.json",
+    "commit": "c71f15ded62029ced08647f1d166ec9b830c9bff"
+  },
+  "repository": "floor/material",
+  "bases": [
+    "next",
+    "main"
+  ],
+  "lanes": {
+    "fast": {
+      "reviewers": 1
+    },
+    "core": {
+      "reviewers": 2,
+      "distinctLabs": true
+    }
+  },
+  "corePaths": [
+    "src/core/**",
+    "src/index.ts",
+    "src/components/index.ts",
+    "src/elements/define.ts",
+    "src/elements/index.ts",
+    "src/elements/styles.ts",
+    "src/elements/lifecycle.ts",
+    "src/elements/adapter.ts",
+    "src/elements/keep.ts",
+    "src/elements/keep-declarations.ts",
+    "src/ssr/**",
+    "src/react/create.ts",
+    "src/react/shadow.ts",
+    "src/vue/create.ts",
+    "src/vue/shadow.ts",
+    "src/solid/create.ts",
+    "src/solid/shadow.ts",
+    "src/svelte/runtime.ts",
+    "src/styles/abstract/**",
+    "src/styles/base/**",
+    "src/styles/themes/**",
+    "src/styles/_config.scss",
+    "src/styles/main.scss",
+    "src/styles/_preupgrade.scss",
+    "src/styles/_element-styles.scss",
+    "src/styles/utilities/_ripple.scss",
+    "src/styles/elements/_config.scss",
+    "src/styles/elements/_index.scss",
+    "src/theme/index.ts",
+    "src/components/carousel/engine/**",
+    "src/components/carousel/windowed-engine.ts",
+    "package.json",
+    "bun.lock",
+    "tsconfig.json",
+    "scripts/build*.ts",
+    "scripts/style-manifest.ts",
+    "scripts/element-modules.ts",
+    "scripts/generate-adapters.ts",
+    "scripts/svelte-package.ts",
+    "scripts/component-exports.ts",
+    "scripts/consolidate-declarations.ts",
+    "scripts/prune-declarations.ts",
+    "scripts/dist-modules.ts",
+    "scripts/strip-internal-declaration-docs.ts",
+    "scripts/check-declaration-identity.ts",
+    "scripts/catalogue-input-graph.ts",
+    "scripts/generate-token-catalogue.ts",
+    "scripts/token-catalogue/**",
+    "scripts/button-style-profile.ts",
+    "scripts/optional-style-profiles.ts",
+    "scripts/bottom-app-bar-toolbar-style.ts",
+    "scripts/generate-themes.ts",
+    "scripts/stage-package.ts",
+    "scripts/package-stage.ts",
+    "scripts/package-styles.ts",
+    "scripts/package-fixture.ts",
+    "scripts/release-*.ts",
+    "scripts/budgets.ts",
+    "scripts/size-policy.ts",
+    "scripts/size-report.ts",
+    "scripts/size.ts",
+    "scripts/size-fixtures.ts",
+    "scripts/check-package-size.ts",
+    ".github/workflows/**",
+    ".github/actions/**",
+    "scripts/ci-checks.ts",
+    "scripts/ci-artifact.ts",
+    "scripts/check-matrix-provenance.ts",
+    "scripts/conformance/matrix-hash.ts",
+    "scripts/conformance/matrix-inputs.ts",
+    "scripts/conformance/matrix-store.ts",
+    "AGENTS.md",
+    "REVIEW.md",
+    "CHARTER.md",
+    ".github/CONTRIBUTING.md",
+    "scripts/merge-evidence.ts",
+    ".github/merge-evidence-rules.json",
+    "scripts/main-ci-proof.ts",
+    "scripts/pr-policy-signal.ts",
+    "scripts/release/backport-label.ts"
+  ],
+  "labs": {
+    "anthropic": {
+      "models": [
+        "Claude"
+      ]
+    },
+    "openai": {
+      "models": [
+        "GPT"
+      ]
+    },
+    "google": {
+      "models": [
+        "Gemini"
+      ]
+    },
+    "xai": {
+      "models": [
+        "Grok"
+      ]
+    },
+    "deepseek": {
+      "models": [
+        "DeepSeek"
+      ]
+    },
+    "moonshot": {
+      "models": [
+        "Kimi"
+      ]
+    },
+    "zhipu": {
+      "models": [
+        "GLM"
+      ]
+    },
+    "mistral": {
+      "models": [
+        "Mistral",
+        "Devstral",
+        "Codestral"
+      ]
+    }
+  },
+  "labMatch": "The model is the text of an Agent line before the ' · ' role separator. Its lab is the first entry whose models list holds a word that starts that text, case-insensitive. An unmatched model counts as an unknown lab, which never satisfies a cross-lab rule; the service tells the lead.",
+  "gateLog": {
+    "marker": "<!-- material-gate-log v1 -->",
+    "header": "^Gate log v1$",
+    "head": "^Head: ([0-9a-f]{40})$",
+    "next": "^Next: ([0-9a-f]{40})$",
+    "lane": "^Lane: (fast|core)$",
+    "row": "^\\| (repro|static|tests|build|package|browser|extra) \\| `?([^|`]+?)`? \\| (pass|fail|n/a(?:: [^|]+)?) \\| (\\d+) \\|$",
+    "engines": "^Engines: (none|(?:chromium|firefox|webkit)(?: (?:chromium|firefox|webkit))*)$",
+    "size": "^Size: (.+)$",
+    "fullCi": "^Full CI: (\\d{8,})$",
+    "result": "^Result: (pass|fail)$",
+    "total": "^Total: (\\d+) s$",
+    "signature": "^\\*\\*Agent:\\*\\* (.+?) · (.+)$"
+  }
+}

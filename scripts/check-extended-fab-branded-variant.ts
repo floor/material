@@ -221,10 +221,21 @@ const run = async (target: Browser | BrowserContext, engine: string): Promise<vo
     const readShadowRef = (level: string) => page.evaluate((id: string) =>
       getComputedStyle(document.getElementById(id)!).boxShadow, `shadow-${level}`);
 
-    const settle = () => page.evaluate(() =>
-      Promise.all(Array.from(document.querySelectorAll<HTMLElement>(".mtrl-extended-fab, m-extended-fab"))
-        .flatMap(element => element.getAnimations({ subtree: true }).map(animation => animation.finished)))
-        .then(() => new Promise(requestAnimationFrame)));
+    // Settled is no animation left running. A transition that another replaces
+    // is cancelled and its `finished` rejects (AbortError), while the new one
+    // still runs: wait for each round to settle, then look again. An element's
+    // own parts animate in its shadow tree, which getAnimations({ subtree: true })
+    // on the host does not return, so its shadow root is asked too (a Set, should
+    // an engine give both).
+    const settle = () => page.evaluate(async () => {
+      const running = () => [...new Set(Array.from(document.querySelectorAll<HTMLElement>(".mtrl-extended-fab, m-extended-fab"))
+        .flatMap(element => [...element.getAnimations({ subtree: true }), ...(element.shadowRoot?.getAnimations() ?? [])]))]
+        .filter(animation => animation.playState !== "finished");
+      for (let animations = running(); animations.length; animations = running()) {
+        await Promise.allSettled(animations.map(animation => animation.finished));
+      }
+      await new Promise(requestAnimationFrame);
+    });
 
     const hover = async (selector: string) => {
       const box = await page.locator(selector).boundingBox();

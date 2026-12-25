@@ -66,6 +66,15 @@ export const TEXT_FIELD_TYPES = {
   MULTILINE: "multiline",
 } as const;
 
+/**
+ * Directionality of the native `<input>` or `<textarea>` inside a text field:
+ * - `"auto"`: browser resolves direction from the text's first strong character
+ * - `"ltr"`: always left-to-right (default for `email`, `url`, and `tel`)
+ * - `"rtl"`: always right-to-left
+ * - `"inherit"`: omit the native `dir` attribute so the control inherits the field's direction
+ */
+export type TextFieldInputDir = "auto" | "ltr" | "rtl" | "inherit";
+
 /** Suggestions are plain text. A distinct value is written when the row is chosen. */
 export type TextFieldSuggestion = string | { text: string; value?: string; disabled?: boolean };
 
@@ -163,11 +172,24 @@ export interface TextFieldConfig {
    */
   enterKeyHint?: "enter" | "done" | "go" | "next" | "previous" | "search" | "send";
 
+  /**
+   * Directionality of the native `<input>` or `<textarea>` (`dir` attribute).
+   * Defaults to `"auto"` (or `"ltr"` for `email`, `url`, and `tel` types,
+   * independently of `inputMode`). `"inherit"` omits the native `dir` attribute.
+   */
+  inputDir?: TextFieldInputDir;
+
   /** Leading icon HTML content. Markup (HTML). Not sanitized by default: see Markup and sanitizing. */
   leadingIcon?: string;
 
+  /** Mirror `leadingIcon` horizontally in RTL (`.mtrl-icon--directional`). @default false */
+  leadingIconDirectional?: boolean;
+
   /** Trailing icon HTML content. Markup (HTML). Not sanitized by default: see Markup and sanitizing. */
   trailingIcon?: string;
+
+  /** Mirror `trailingIcon` horizontally in RTL (`.mtrl-icon--directional`). @default false */
+  trailingIconDirectional?: boolean;
 
   /**
    * Makes the trailing icon a button with this accessible name (clear, show
@@ -176,6 +198,13 @@ export interface TextFieldConfig {
    * Compose's trailing slot holds an `IconButton`.
    */
   trailingIconLabel?: string;
+
+  /**
+   * Accessible status label for a non-interactive trailing icon (e.g. `"Error"`).
+   * Renders the icon span with `role="img"` and `aria-label` instead of
+   * `aria-hidden="true"`. Ignored when `trailingIconLabel` makes it a button.
+   */
+  trailingIconStatus?: string;
 
   /** `trailing` listener registered at creation. */
   onTrailingClick?: TextFieldEvents["trailing"];
@@ -279,12 +308,13 @@ export interface TextFieldComponent {
   /** Trailing icon element (if present) */
   trailingIcon: HTMLElement | null;
 
-  /** Sets the trailing icon HTML content */
   /**
-   * Sets the trailing icon. `label` makes it a button with that accessible name,
-   * an empty one makes it decorative; left out, the icon keeps what it is.
+   * Sets the trailing icon. `label` makes it a button with that accessible name;
+   * an empty `label` makes it non-interactive (decorative unless `options.status`
+   * gives it a `role="img"` status label such as `"Error"`); left out, the icon
+   * keeps its existing role and labels.
    */
-  setTrailingIcon: (html: string, label?: string) => TextFieldComponent;
+  setTrailingIcon: (html: string, label?: string, options?: { status?: string }) => TextFieldComponent;
 
   /** Removes the trailing icon */
   removeTrailingIcon: () => TextFieldComponent;
@@ -422,6 +452,49 @@ export interface BaseComponent {
   isError?: () => boolean;
 }
 
+
+/**
+ * Layout axis for a connected group of text fields (`createTextFieldGroup`).
+ */
+export type TextFieldGroupOrientation = "horizontal" | "vertical";
+
+/**
+ * A field accepted by `createTextFieldGroup`: any text field component
+ * (carrying an `element`) or an `HTMLElement`.
+ */
+export type TextFieldGroupField = { readonly element: HTMLElement } | HTMLElement;
+
+/**
+ * Configuration for `createTextFieldGroup`.
+ */
+export interface TextFieldGroupConfig {
+  /** Layout axis of the connected fields. @default "vertical" */
+  orientation?: TextFieldGroupOrientation;
+  /** Connected text field components or elements to mount in order. */
+  fields?: readonly TextFieldGroupField[];
+  /** Accessible name for the group (`role="group"`). */
+  ariaLabel?: string;
+  /** ID reference for the group's accessible name (`aria-labelledby`). */
+  ariaLabelledBy?: string;
+  /** Additional CSS classes for the group container. */
+  class?: string;
+  /** Class prefix override (defaults to the configured prefix). */
+  prefix?: string;
+}
+
+/**
+ * Connected text field group returned by `createTextFieldGroup`.
+ */
+export interface TextFieldGroupComponent {
+  /** The group container element (`role="group"`). */
+  readonly element: HTMLElement;
+  /** Current layout axis. */
+  readonly orientation: TextFieldGroupOrientation;
+  /** The field components or elements mounted in the group. */
+  readonly fields: readonly TextFieldGroupField[];
+  /** Removes the group container from the DOM. */
+  destroy: () => void;
+}
 
 /**
  * Registers TextFieldConfig with the global defaults map, so
