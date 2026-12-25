@@ -794,7 +794,7 @@ describe("backport and forward-merge on a fixture git repository", () => {
 });
 
 describe("weekly minor release on a fixture git repository", () => {
-  test("derives next untagged X.Y.0, skips empty weeks, cuts release/X.Y.0 with checklist, and is idempotent on rerun", async () => {
+  test("derives next untagged X.Y.0, skips empty and fix-only weeks, cuts release/X.Y.0 with checklist, and is idempotent on rerun", async () => {
     expect(deriveMinorVersion("3.21.0-next.4", ["v3.20.0"])).toEqual({ version: "3.21.0", branch: "release/3.21.0" });
     expect(deriveMinorVersion("3.20.0", ["v3.20.0"])).toEqual({ version: "3.21.0", branch: "release/3.21.0" });
     expect(deriveMinorVersion("3.20.0", ["v3.20.0", "v3.21.0"])).toEqual({ version: "3.22.0", branch: "release/3.22.0" });
@@ -825,9 +825,27 @@ describe("weekly minor release on a fixture git repository", () => {
       expect(empty.skipped).toBe(true);
       expect(empty.version).toBe("3.21.0");
 
-      // 2. Add a fragment on next: cuts release/3.21.0 and returns checklist PR.
       await git(work, "checkout", "next");
       await mkdir(join(work, ".changes"), { recursive: true });
+      await writeFile(join(work, ".changes", "scaffold-back-motion.md"), "Section: Fixed\n\n**Scaffold**: Back restores the list motion (#2215)\n");
+      await git(work, "add", ".changes/scaffold-back-motion.md");
+      await git(work, "commit", "-m", "fix(scaffold): correct back motion");
+      await git(work, "push", "origin", "next");
+
+      const fixOnly = await runWeeklyMinorInRepo({
+        cwd: work,
+        remote: "origin",
+        nextRef: "origin/next",
+        openReleaseBranches: [],
+        push: true,
+        prepare: stubPrepare,
+      });
+      expect(fixOnly.status).toBe("skipped");
+      expect(await git(work, "branch", "--list", "release/3.21.0")).toBe("");
+      expect(await git(work, "ls-remote", "--heads", "origin", "release/3.21.0")).toBe("");
+
+      // A feature on next makes the weekly cut eligible.
+      await git(work, "checkout", "next");
       await writeFile(join(work, ".changes", "feature-a.md"), "Section: Added\n\n**App**: new feature (#301)\n");
       await git(work, "add", ".changes/feature-a.md");
       await git(work, "commit", "-m", "feat(app): add feature a");
