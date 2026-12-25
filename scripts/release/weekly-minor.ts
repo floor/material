@@ -4,13 +4,14 @@
  *
  * Triggered on a weekly Thursday schedule or manual `workflow_dispatch`:
  *   1. Derive `X.Y.0` from `next`'s `package.json` version.
- *   2. Skip cleanly when `next` has no `.changes/*.md` fragments (empty week)
+ *   2. Skip cleanly when `next` has no feature or API-change fragments,
  *      or when an open `release/X.Y.0` PR already exists (idempotent rerun).
  *   3. Cut `release/X.Y.0` from `next`, run `release:prepare --version X.Y.0`,
  *      push, and open the release PR into `next` labelled `release` + `full-ci`
  *      with a release checklist in its body.
  */
 import assert from "node:assert/strict";
+import { FRAGMENT_DIR, parseFragment } from "../changelog-fragments";
 import { dispatchCiForReleaseBranch, prNumberFromUrl } from "./dispatch-ci";
 import { latestReleaseTag, refreshReleaseSize } from "./release-size";
 import { publishSignedBranchForWorkflow, type PublishSignedBranch } from "./signed-commits";
@@ -137,7 +138,7 @@ export async function runWeeklyMinorInRepo(options: WeeklyMinorRepoOptions): Pro
     };
   }
 
-  const entries = await readdir(join(cwd, ".changes")).catch(() => [] as string[]);
+  const entries = await readdir(join(cwd, FRAGMENT_DIR)).catch(() => [] as string[]);
   const fragments = entries.filter((name) => name.endsWith(".md")).sort();
   if (fragments.length === 0) {
     return {
@@ -145,6 +146,21 @@ export async function runWeeklyMinorInRepo(options: WeeklyMinorRepoOptions): Pro
       ok: true,
       skipped: true,
       reason: `No .changes/*.md fragments on ${nextRef} since the last minor; skipping weekly minor cut for ${target.version}.`,
+      version: target.version,
+      branch: target.branch,
+    };
+  }
+
+  const parsedFragments = await Promise.all(fragments.map(async (name) => {
+    const path = join(FRAGMENT_DIR, name);
+    return parseFragment(path, await readFile(join(cwd, path), "utf8"));
+  }));
+  if (parsedFragments.every(({ section }) => section === "Fixed" || section === "Security")) {
+    return {
+      status: "skipped",
+      ok: true,
+      skipped: true,
+      reason: `Only fix or security fragments on ${nextRef}; skipping weekly minor cut for ${target.version}.`,
       version: target.version,
       branch: target.branch,
     };
