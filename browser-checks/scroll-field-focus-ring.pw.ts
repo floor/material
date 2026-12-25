@@ -110,6 +110,11 @@ test.beforeAll(async () => {
                 const holder = document.createElement("div");
                 holder.id = "holder";
                 stage.append(holder);
+                const neutral = document.createElement("button");
+                neutral.id = "neutral";
+                neutral.type = "button";
+                neutral.textContent = "Elsewhere";
+                stage.append(neutral);
                 if (surface === "picker-factory") {
                   const picker = createTimePicker({ type: "scroll", format: "24h", value: "07:30", title: "Alarm" });
                   holder.append(picker.element);
@@ -286,7 +291,7 @@ test("scroll field focus ring follows input modality", async ({ context, browser
     // no ring may be forced on.
     await withPage(context, failures, async (page) => {
       await mount(page, surface);
-      await page.mouse.click(950, 740);
+      await page.locator("#neutral").click();
       await page.evaluate(() => (window as unknown as { __fixture: Fixture }).__fixture.scriptOpen());
       await frames(page);
       const state = await readRing(page, surface);
