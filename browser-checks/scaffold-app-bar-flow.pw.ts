@@ -64,6 +64,7 @@ interface FlowWindow extends Window {
     topScrolled: CenterReport;
     bottomScrolled: CenterReport;
   };
+  mountElementCenterCase(): CenterReport;
   mountElementCase(): CaseReport;
   mountOutsideCase(): { topPosition: string; bottomPosition: string };
 }
@@ -239,6 +240,45 @@ test.beforeAll(async () => {
               return { topRest, bottomRest, topScrolled, bottomScrolled };
             };
 
+            w.mountElementCenterCase = () => {
+              const host = document.createElement("m-scaffold");
+              host.setAttribute("layout", "list-detail");
+              host.style.height = "500px";
+              const list = document.createElement("div");
+              list.setAttribute("slot", "list");
+              list.style.height = "600px";
+              list.textContent = "List content";
+              const detail = document.createElement("div");
+              detail.setAttribute("slot", "detail");
+              detail.style.height = "1200px";
+              detail.textContent = "Detail content";
+              const bar = document.createElement("m-app-bar");
+              bar.setAttribute("slot", "detail-top");
+              bar.setAttribute("type", "center");
+              bar.setAttribute("headline", "Centered");
+              host.append(list, detail, bar);
+              document.body.replaceChildren(host);
+              const inner = bar.shadowRoot?.querySelector(".mtrl-top-app-bar") as HTMLElement;
+              const headline = inner.querySelector(".mtrl-top-app-bar__headline") as HTMLElement;
+              const b = inner.getBoundingClientRect();
+              const t = headline.getBoundingClientRect();
+              const cs = getComputedStyle(inner);
+              const barCenterX = b.left + b.width / 2;
+              const targetCenterX = t.left + t.width / 2;
+              const barCenterY = b.top + b.height / 2;
+              const targetCenterY = t.top + t.height / 2;
+              return {
+                position: cs.position,
+                zIndex: cs.zIndex,
+                barCenterX: Math.round(barCenterX * 10) / 10,
+                targetCenterX: Math.round(targetCenterX * 10) / 10,
+                deltaX: Math.round(Math.abs(targetCenterX - barCenterX) * 10) / 10,
+                barCenterY: Math.round(barCenterY * 10) / 10,
+                targetCenterY: Math.round(targetCenterY * 10) / 10,
+                deltaY: Math.round(Math.abs(targetCenterY - barCenterY) * 10) / 10,
+              };
+            };
+
             w.mountElementCase = () => {
               const host = document.createElement("m-scaffold");
               host.setAttribute("layout", "single-pane");
@@ -341,9 +381,18 @@ test("scaffold app bars take room in flow with dist/styles.css + dist/styles/sca
   }
   await page.setViewportSize({ width: 412, height: 700 });
 
+  // 3c. Centre-aligned <m-app-bar> in a split layout pane bar keeps its title centred and forms no stacking context
+  await page.setViewportSize({ width: 1000, height: 600 });
+  const elementCenter = await page.evaluate(() => (window as unknown as FlowWindow).mountElementCenterCase());
+  assert.equal(elementCenter.position, "relative", `element split-pane center: position must be relative (got ${JSON.stringify(elementCenter)})`);
+  assert.equal(elementCenter.zIndex, "auto", `element split-pane center: z-index must be auto (got ${JSON.stringify(elementCenter)})`);
+  assert(elementCenter.deltaX <= 1, `element split-pane center: target center X ${elementCenter.targetCenterX} vs bar center X ${elementCenter.barCenterX} (delta ${elementCenter.deltaX})`);
+  assert(elementCenter.deltaY <= 1, `element split-pane center: target center Y ${elementCenter.targetCenterY} vs bar center Y ${elementCenter.barCenterY} (delta ${elementCenter.deltaY})`);
+  await page.setViewportSize({ width: 412, height: 700 });
+
   // 4. <m-app-bar slot="top"> inside <m-scaffold> remains in flow
   const elCase = await page.evaluate(() => (window as unknown as FlowWindow).mountElementCase());
-  assert.equal(elCase.position, "static", `<m-app-bar slot="top"> must stay static (got ${JSON.stringify(elCase)})`);
+  assert.equal(elCase.position, "relative", `<m-app-bar slot="top"> must stay in flow as relative (got ${JSON.stringify(elCase)})`);
   assert(elCase.regionHeight >= 64, `<m-app-bar slot="top"> region height ${elCase.regionHeight} < 64`);
   assert(elCase.paneTop >= elCase.barBottom, `<m-app-bar slot="top"> pane top ${elCase.paneTop} overlaps bar bottom ${elCase.barBottom}`);
 
