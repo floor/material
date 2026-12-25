@@ -232,23 +232,45 @@ $section-reveal-scale: var(--#{base.$prefix}-drawer-section-reveal-scale, 0);
             @include m.elevation(1);
         }
 
-        // Cover the gap the spring's overshoot opens at the docked edge
-        // without subpixel seams or elevation bleed at the docked edge.
+        // Cover the gap the spring's overshoot opens at the docked edge. The
+        // solid guard is listed before elevation(1) so elevation blur never
+        // bleeds over it (d=0 in Chromium and Firefox). Because __sheet itself
+        // scrolls (overflow-y: auto; overflow-x: hidden), a ::before guard
+        // would be clipped; during the opening spring only, a discrete
+        // border-image-outset animation adds a 1px overlap so WebKit also
+        // measures d=0, then drops back to none at rest so user borders
+        // (border-inline-end, border-top, longhands) stay untouched.
         &.#{$component}--start .#{$component}__sheet {
-            @include m.sheet-overshoot-guard('left', t.color("surface-container-low"));
+            box-shadow: (-1 * m.$sheet-overshoot-guard) 0 0 0 t.color("surface-container-low"), f.get-elevation(1);
         }
 
         &.#{$component}--end .#{$component}__sheet {
-            @include m.sheet-overshoot-guard('right', t.color("surface-container-low"));
+            box-shadow: m.$sheet-overshoot-guard 0 0 0 t.color("surface-container-low"), f.get-elevation(1);
+        }
+
+        &.#{$component}--open.#{$component}--start .#{$component}__sheet {
+            animation: #{$component}-overshoot-left m.spring-duration(default-spatial) linear;
+        }
+
+        &.#{$component}--open.#{$component}--end .#{$component}__sheet {
+            animation: #{$component}-overshoot-right m.spring-duration(default-spatial) linear;
         }
 
         @include m.rtl {
             &.#{$component}--start .#{$component}__sheet {
-                @include m.sheet-overshoot-guard('right', t.color("surface-container-low"));
+                box-shadow: m.$sheet-overshoot-guard 0 0 0 t.color("surface-container-low"), f.get-elevation(1);
             }
 
             &.#{$component}--end .#{$component}__sheet {
-                @include m.sheet-overshoot-guard('left', t.color("surface-container-low"));
+                box-shadow: (-1 * m.$sheet-overshoot-guard) 0 0 0 t.color("surface-container-low"), f.get-elevation(1);
+            }
+
+            &.#{$component}--open.#{$component}--start .#{$component}__sheet {
+                animation-name: #{$component}-overshoot-right;
+            }
+
+            &.#{$component}--open.#{$component}--end .#{$component}__sheet {
+                animation-name: #{$component}-overshoot-left;
             }
         }
     }
@@ -283,7 +305,11 @@ $section-reveal-scale: var(--#{base.$prefix}-drawer-section-reveal-scale, 0);
 
     &.#{$component}--modal.#{$component}--bottom .#{$component}__sheet {
         // Cover the gap the spring's overshoot opens at the bottom edge
-        @include m.sheet-overshoot-guard('bottom', t.color("surface-container-low"));
+        box-shadow: 0 m.$sheet-overshoot-guard 0 0 t.color("surface-container-low"), f.get-elevation(1);
+    }
+
+    &--modal.#{$component}--bottom.#{$component}--open .#{$component}__sheet {
+        animation: #{$component}-overshoot-bottom m.spring-duration(default-spatial) linear;
     }
 
     // A standard bottom drawer stays in the page: full width, content height,
@@ -328,7 +354,6 @@ $section-reveal-scale: var(--#{base.$prefix}-drawer-section-reveal-scale, 0);
         width: var(--#{base.$prefix}-drawer-width, $default-width);
         max-width: calc(100vw - 56px);
         height: 100%;
-        border: 0 solid transparent;
         overflow-y: auto;
         overflow-x: hidden;
         box-sizing: border-box;
@@ -1036,6 +1061,14 @@ $section-reveal-scale: var(--#{base.$prefix}-drawer-section-reveal-scale, 0);
             transition: none;
         }
 
+        &--modal.#{$component}--open {
+            &.#{$component}--start .#{$component}__sheet,
+            &.#{$component}--end .#{$component}__sheet,
+            &.#{$component}--bottom .#{$component}__sheet {
+                animation: none;
+            }
+        }
+
         &__scrim,
         &--open .#{$component}__scrim--visible {
             transition: none;
@@ -1064,6 +1097,14 @@ $section-reveal-scale: var(--#{base.$prefix}-drawer-section-reveal-scale, 0);
     @include m.high-contrast {
         &__sheet {
             border: 1px solid currentColor;
+        }
+
+        &--modal.#{$component}--open {
+            &.#{$component}--start .#{$component}__sheet,
+            &.#{$component}--end .#{$component}__sheet,
+            &.#{$component}--bottom .#{$component}__sheet {
+                animation: none;
+            }
         }
 
         &__item {
@@ -1146,5 +1187,32 @@ dialog.#{$component} {
         &::backdrop {
             transition: none;
         }
+    }
+}
+
+$drawer-overshoot-overlap: m.$sheet-overshoot-guard + 1px;
+$drawer-overshoot-gradient: linear-gradient(t.color("surface-container-low"), t.color("surface-container-low"));
+
+@keyframes #{$component}-overshoot-left {
+    0%, 100% {
+        border-style: solid;
+        border-width: 0;
+        border-image: #{$drawer-overshoot-gradient} 1 / 0 0 0 #{$drawer-overshoot-overlap} / 0 0 0 #{m.$sheet-overshoot-guard};
+    }
+}
+
+@keyframes #{$component}-overshoot-right {
+    0%, 100% {
+        border-style: solid;
+        border-width: 0;
+        border-image: #{$drawer-overshoot-gradient} 1 / 0 #{$drawer-overshoot-overlap} 0 0 / 0 #{m.$sheet-overshoot-guard} 0 0;
+    }
+}
+
+@keyframes #{$component}-overshoot-bottom {
+    0%, 100% {
+        border-style: solid;
+        border-width: 0;
+        border-image: #{$drawer-overshoot-gradient} 1 / 0 0 #{$drawer-overshoot-overlap} 0 / 0 0 #{m.$sheet-overshoot-guard} 0;
     }
 }
