@@ -1,12 +1,12 @@
 {
-  "version": "3.23.3",
+  "version": "3.23.5",
   "date": "2026-12-25",
   "entries": [
     {
       "type": "Fixed",
-      "component": "Components",
-      "summary": "Clarified how opt-in m- styles work with elements and factories.",
-      "pr": 2016
+      "component": "Side sheet",
+      "summary": "Round all four corners of docked modal side sheets to CornerLarge (16px) with clear outer corner cut-outs",
+      "pr": 2249
     }
   ]
 }
