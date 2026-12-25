@@ -2865,6 +2865,7 @@
     "@media(prefers-contrast: more)",
     "@media(prefers-contrast: more)and (not (prefers-color-scheme: dark))",
     "@media(prefers-contrast: more)and (prefers-color-scheme: dark)",
+    "@media(prefers-reduced-motion: no-preference)",
     "@media(prefers-reduced-motion: reduce)",
     "@property --mtrl-density",
     "@property --mtrl-time-picker-angle",
