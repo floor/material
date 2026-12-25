@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import type createDialog from "../src/components/dialog";
-import { engines, test, type Page } from "./fixtures";
+import { engines, expect, test, type Page } from "./fixtures";
 import { settle } from "../scripts/browser-settle";
 
 engines("chromium", "firefox", "webkit");
@@ -109,10 +109,8 @@ test("dialog dividers paint equal device-pixel thickness at fractional zoom", as
   const normalBrowser = chromium
     ? await launchBrowser({ args: ["--force-device-scale-factor=1", "--window-size=760,600"] })
     : browser;
-  const normalContext = await normalBrowser.newContext({
-    reducedMotion: "reduce",
-    ...(chromium ? { viewport: null } : { viewport: { width: 760, height: 600 }, deviceScaleFactor: 1 }),
-  });
+  const normalOptions = chromium ? { viewport: null } : { viewport: { width: 760, height: 600 }, deviceScaleFactor: 1 };
+  const normalContext = await normalBrowser.newContext({ ...normalOptions, reducedMotion: "reduce" });
   const normalPage = await normalContext.newPage();
   assert.equal(await normalPage.evaluate(() => devicePixelRatio), 1);
   const customColor = [0, 130, 30] as const;
@@ -126,14 +124,18 @@ test("dialog dividers paint equal device-pixel thickness at fractional zoom", as
     await normalPage.addStyleTag({ content: `${customSelector} { height: 2px; }` });
     assert.deepEqual(await heights(normalPage), [2, 2], `${size}: a custom height includes the border`);
     assert.deepEqual(await thickness(normalPage, customColor), [2, 2], `${size}: the custom background fills the taller box`);
+  }
 
-    await normalPage.emulateMedia({ forcedColors: "active" });
-    assert(await normalPage.evaluate(() => matchMedia("(forced-colors: active)").matches));
-    await mount(normalPage, module, size);
-    const color = await normalPage.locator(selectors[0]!).evaluate(line => getComputedStyle(line).color);
-    const ink = color.match(/\d+/g)?.slice(0, 3).map(Number);
-    assert(ink?.length === 3, `${size}: expected an RGB system ink, got ${color}`);
-    assert.deepEqual(await thickness(normalPage, ink), [1, 1], `${size}: both forced-color strokes paint with system ink`);
-    await normalPage.emulateMedia({ forcedColors: "none" });
+  const forcedContext = await normalBrowser.newContext({ ...normalOptions, reducedMotion: "reduce", forcedColors: "active" });
+  const forcedPage = await forcedContext.newPage();
+  assert(await forcedPage.evaluate(() => matchMedia("(forced-colors: active)").matches));
+  for (const size of ["medium", "fullscreen"] as const) {
+    await mount(forcedPage, module, size);
+    await expect.poll(async () => {
+      const color = await forcedPage.locator(selectors[0]!).evaluate(line => getComputedStyle(line).color);
+      const ink = color.match(/\d+/g)?.slice(0, 3).map(Number);
+      assert(ink?.length === 3, `${size}: expected an RGB system ink, got ${color}`);
+      return thickness(forcedPage, ink);
+    }, { message: `${size}: both forced-color strokes paint with system ink` }).toEqual([1, 1]);
   }
 });
