@@ -1,5 +1,6 @@
 // src/components/extended-fab/_styles.scss
 @use 'sass:map';
+@use "../base/directional-icon";
 @use '../../styles/abstract/base' as base;
 @use '../../styles/abstract/variables' as v;
 @use '../../styles/abstract/functions' as f;
@@ -8,6 +9,18 @@
 @use '../../styles/abstract/direction' as d;
 
 $component: '#{base.$prefix}-extended-fab';
+
+// A FAB's elevation, which a container flattens through the inherited
+// --<prefix>-fab-shadow (rest/focus/pressed) and --<prefix>-fab-shadow-hover
+// (hover): the navigation rail sets them to none and level 1, since a FAB
+// nested in another component rests at level 0 and lifts one level on hover.
+// Both cross the FAB element's shadow root like any custom property.
+@mixin _fab-elevation($level) {
+  box-shadow: var(--#{base.$prefix}-fab-shadow, #{f.get-elevation($level)});
+}
+@mixin _fab-hover-elevation($level) {
+  box-shadow: var(--#{base.$prefix}-fab-shadow-hover, var(--#{base.$prefix}-fab-shadow, #{f.get-elevation($level)}));
+}
 
 $sizes: (
   small: (height: 56px, icon: 24px, label: 'title-medium', padding: 16px, gap: 8px, shape: 'large'),
@@ -33,7 +46,7 @@ $sizes: (
   overflow: hidden;
   
   // Extended FAB uses elevation in all variants
-  @include m.elevation(3);
+  @include _fab-elevation(3);
   
   // Transitions for property changes (separated for performance)
   @include m.motion-transition(
@@ -43,21 +56,32 @@ $sizes: (
     color
   );
   
+  // 1 at rest, 0 when compact (a collapsed rail or `--collapsed`).
+  $compact: var(--#{base.$prefix}-extended-fab-compact, 1);
+  // The compact inline padding: the icon centred in the height-square box.
+  $box-padding: calc((var(--#{base.$prefix}-extended-fab-height, 56px) - var(--#{base.$prefix}-extended-fab-icon-size, 24px)) / 2);
   // Small is the default; modifiers supply the expressive dimensions.
   // A collapsed navigation rail supplies compact presentation across slots
   // and shadow roots, including when an element rebuilds its inner button.
-  width: var(--#{base.$prefix}-extended-fab-compact, auto);
+  // Compact closes the gap and the label track and pads each side by half of
+  // (height - icon), which is the FAB box with the icon centred, so the width
+  // stays `auto` and follows the label track continuously in both directions.
+  // A navigation rail sets the resize motion to its own, so the FAB grows
+  // with the rail.
+  width: auto;
   height: var(--#{base.$prefix}-extended-fab-height, 56px);
   min-width: var(--#{base.$prefix}-extended-fab-height, 56px);
-  padding: 0 var(--#{base.$prefix}-extended-fab-compact, var(--#{base.$prefix}-extended-fab-padding, 16px));
+  padding-block: 0;
+  padding-inline: calc(var(--#{base.$prefix}-extended-fab-padding, 16px) * #{$compact} + #{$box-padding} * (1 - #{$compact}));
   gap: var(--#{base.$prefix}-extended-fab-compact, var(--#{base.$prefix}-extended-fab-gap, 8px));
   border-radius: var(--#{base.$prefix}-extended-fab-radius, #{f.get-shape('large')});
 
   // Transition for dimension changes
-  transition: 
-    width 0.3s v.motion('easing-standard'),
-    min-width 0.3s v.motion('easing-standard'),
-    padding 0.3s v.motion('easing-standard');
+  transition:
+    width var(--#{base.$prefix}-extended-fab-resize, 0.3s v.motion('easing-standard')),
+    min-width var(--#{base.$prefix}-extended-fab-resize, 0.3s v.motion('easing-standard')),
+    padding var(--#{base.$prefix}-extended-fab-resize, 0.3s v.motion('easing-standard')),
+    gap var(--#{base.$prefix}-extended-fab-resize, 0.3s v.motion('easing-standard'));
   
   @each $size, $tokens in $sizes {
     &--#{$size} {
@@ -90,7 +114,7 @@ $sizes: (
     --#{base.$prefix}-extended-fab-padding: 16px;
     --#{base.$prefix}-extended-fab-gap: 12px;
     --#{base.$prefix}-extended-fab-radius: #{f.get-shape('large')};
-    padding-inline-end: var(--#{base.$prefix}-extended-fab-compact, 20px);
+    padding-inline-end: calc(20px * #{$compact} + #{$box-padding} * (1 - #{$compact}));
 
     .#{$component}__text {
       @include m.typography('label-large');
@@ -134,17 +158,19 @@ $sizes: (
   // Text styles
   &__text {
     @include m.typography('title-medium');
+    // One grid track holds the label: `0fr` to `1fr` interpolates the label's
+    // width between zero and its own width, which `width: auto` cannot.
+    display: grid;
+    grid-template-columns: minmax(0, var(--#{base.$prefix}-extended-fab-label-track, 1fr));
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    width: var(--#{base.$prefix}-extended-fab-compact, auto);
-    max-width: var(--#{base.$prefix}-extended-fab-compact, 280px);
+    max-width: 280px;
     opacity: var(--#{base.$prefix}-extended-fab-compact, 1);
     margin: 0;
-    transition: 
-      max-width 0.3s v.motion('easing-standard'),
+    transition:
+      grid-template-columns var(--#{base.$prefix}-extended-fab-resize, 0.3s v.motion('easing-standard')),
       opacity 0.2s v.motion('easing-standard'),
-      width 0.3s v.motion('easing-standard'),
       margin 0.3s v.motion('easing-standard');
   }
   
@@ -208,24 +234,25 @@ $sizes: (
 
   &:hover {
     @include m.state-layer(currentColor, 'hover');
-    @include m.elevation(4);
+    @include _fab-hover-elevation(4);
   }
 
   &:focus-visible {
     @include m.state-layer(currentColor, 'focus');
-    @include m.elevation(3);
+    @include _fab-elevation(3);
   }
 
   &:active {
     @include m.state-layer(currentColor, 'pressed');
-    @include m.elevation(3);
+    @include _fab-elevation(3);
   }
 
   // Collapsed state
   &--collapsed {
     // The minimum width above keeps the compact button at its size's height.
     --#{base.$prefix}-extended-fab-compact: 0;
-    
+    --#{base.$prefix}-extended-fab-label-track: 0fr;
+
     .#{$component}__icon {
       margin: 0;
       transform: scale(1);
@@ -235,8 +262,7 @@ $sizes: (
       margin: 0;
       transition: 
         opacity 0.1s v.motion('easing-disappear'),
-        max-width 0.3s v.motion('easing-collapse') 0.05s,
-        width 0.3s v.motion('easing-collapse') 0.05s,
+        grid-template-columns var(--#{base.$prefix}-extended-fab-resize, 0.3s v.motion('easing-collapse') 0.05s),
         margin 0.3s v.motion('easing-collapse') 0.05s;
     }
   }
@@ -249,8 +275,7 @@ $sizes: (
     
     .#{$component}__text {
       transition: 
-        width 0.25s v.motion('easing-expand'),
-        max-width 0.25s v.motion('easing-expand'),
+        grid-template-columns var(--#{base.$prefix}-extended-fab-resize, 0.25s v.motion('easing-expand')),
         opacity 0.2s v.motion('easing-appear') 0.05s,
         margin 0.25s v.motion('easing-expand');
     }
@@ -259,20 +284,20 @@ $sizes: (
   // Long-press state
   &--long-press {
     @include m.state-layer(currentColor, 'dragged');
-    @include m.elevation(3);
+    @include _fab-elevation(3);
   }
   
   // Lowered FABs use their own elevation ladder.
   &.#{$component}--lowered {
-    @include m.elevation(1);
+    @include _fab-elevation(1);
 
     &:hover {
-      @include m.elevation(2);
+      @include _fab-hover-elevation(2);
     }
 
     &:focus-visible,
     &:active {
-      @include m.elevation(1);
+      @include _fab-elevation(1);
     }
   }
 
@@ -361,8 +386,10 @@ $sizes: (
     animation: extended-fab-enter 0.3s v.motion('emphasized-decelerate') forwards;
   }
   
-  // Mobile behaviors
-  @media (max-width: v.breakpoint('sm')) {
+  // Compact window behaviors (< 600dp;
+  // https://m3.material.io/foundations/layout/breakpoints/overview, read 2026-12-23).
+  // Use `not (width >= ...)` so downstream CSS minifiers do not lower it to `max-width: 599.999px`.
+  @media not (width >= v.breakpoint('medium')) {
     &--center-mobile {
       left: 50%;
       transform: translateX(-50%);

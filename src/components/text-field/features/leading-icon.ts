@@ -20,6 +20,12 @@ export interface LeadingIconConfig {
    * Leading icon HTML content
    */
   leadingIcon?: string;
+
+  /**
+   * Mirror `leadingIcon` horizontally in RTL (`.mtrl-icon--directional`).
+   * @default false
+   */
+  leadingIconDirectional?: boolean;
   
   /**
    * CSS class prefix
@@ -87,11 +93,17 @@ export const withLeadingIcon = <T extends LeadingIconConfig & object>(config: T)
   <C extends InputElementComponent>(component: C): C & LeadingIconFeature => {
     // Decorative: the label names the field, and a leading icon takes no action.
     const slot = installTextSlot(component, config, config.leadingIcon, leadingIconSlot);
+    const directionalClass = component.getClass("icon--directional");
+    const syncDirection = (el: HTMLElement | null) => {
+      el?.classList.toggle(directionalClass, Boolean(config.leadingIconDirectional));
+    };
+    syncDirection(slot.element);
     return {
       ...component,
       leadingIcon: slot.element,
       setLeadingIcon(html: string) {
         this.leadingIcon = setTextSlot(slot, html);
+        syncDirection(this.leadingIcon);
         return this;
       },
       removeLeadingIcon() {

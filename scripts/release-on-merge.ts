@@ -88,13 +88,16 @@ export function detectLab(model: string): string | null {
   return prefixMatch[0];
 }
 
+const CHERRY_PICK_TRAILER = /^\(cherry picked from commit [0-9a-f]{40}\)$/;
+
 /**
- * Parse the commit's terminal `Agent: <model> · <role>` trailer. Only the last
- * non-empty line is accepted, so quoted `Agent:` lines in the commit body never
- * count.
+ * Parse the commit's terminal `Agent: <model> · <role>` trailer. Trailing git
+ * cherry-pick `-x` trailers are ignored, then only the last non-empty line is
+ * accepted, so quoted `Agent:` lines in the commit body never count.
  */
 export function parseCommitAuthorLab(message: string): { model: string; lab: string } | null {
   const lines = message.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  while (lines.length > 0 && CHERRY_PICK_TRAILER.test(lines[lines.length - 1]!)) lines.pop();
   if (lines.length === 0) return null;
   const lastLine = lines[lines.length - 1]!;
   const m = /^Agent:\s*(.+?)\s*·\s*[a-z0-9-]+$/i.exec(lastLine);
@@ -110,6 +113,55 @@ export interface IssueComment {
   user: { login: string } | null;
 }
 
+export const RELEASE_BOT_LAB = "github-actions";
+export const RELEASE_BOT_LOGIN = "github-actions[bot]";
+export const RELEASE_PR_BRANCH_RE = /^release\/\d+\.\d+\.\d+$/;
+export const RELEASE_BOT_BRANCH_RE = /^(?:release\/\d+\.\d+\.\d+|forward-merge\/v\d+\.\d+\.\d+)$/;
+
+export interface RepoCommit {
+  sha?: string;
+  author?: { login?: string; type?: string } | null;
+  committer?: { login?: string; type?: string } | null;
+  commit?: {
+    message?: string;
+    verification?: { verified?: boolean; reason?: string; signature?: string | null } | null;
+  } | null;
+}
+
+/**
+ * A commit on a release-bot branch (`release/X.Y.Z` or `forward-merge/vX.Y.Z`)
+ * is proven to be GitHub Actions' own commit only when GitHub's REST commit
+ * endpoint reports:
+ * - `author.login === "github-actions[bot]"` and `author.type === "Bot"`
+ * - `committer` is either GitHub's API signing committer (`web-flow`, per
+ *   https://docs.github.com/en/authentication/managing-commit-signature-verification/about-commit-signature-verification)
+ *   or `github-actions[bot]` (`type === "Bot"`), never a human committer signing
+ *   with the bot's author email
+ * - `verification.verified === true`, `verification.reason === "valid"`, and a
+ *   non-empty `verification.signature`.
+ */
+export function isVerifiedReleaseBotCommit(
+  commit: RepoCommit | null | undefined,
+  headRef: string | undefined,
+  branchPattern: RegExp = RELEASE_BOT_BRANCH_RE,
+): boolean {
+  if (!commit || !headRef || !branchPattern.test(headRef)) return false;
+  if (commit.author?.login !== RELEASE_BOT_LOGIN || commit.author?.type !== "Bot") return false;
+  const committerOk =
+    commit.committer?.login === "web-flow" ||
+    (commit.committer?.login === RELEASE_BOT_LOGIN && commit.committer?.type === "Bot");
+  if (!committerOk) return false;
+  const verification = commit.commit?.verification;
+  return verification?.verified === true &&
+    verification.reason === "valid" &&
+    typeof verification.signature === "string" &&
+    verification.signature.trim().length > 0;
+}
+
+export function isProvenReleaseBotHead(commit: RepoCommit | null | undefined, headRef: string | undefined): boolean {
+  return isVerifiedReleaseBotCommit(commit, headRef, RELEASE_PR_BRANCH_RE);
+}
+
 /**
  * Verify a cross-lab `Approve at <exactHeadSha>` comment from a hard-coded team
  * login (`floor`, `drjonze`). Comments are scanned in chronological order: a
@@ -117,6 +169,8 @@ export interface IssueComment {
  * approval at that SHA.
  * Team members share a GitHub account. We accept the signed comment as proof
  * of the reviewer's lab because GitHub authenticates only the shared login.
+ * A release-bot-authored head (`github-actions`) requires two distinct reviewer
+ * labs; human-authored heads require one distinct reviewer lab.
  */
 export function verifyCrossLabSign(
   comments: readonly IssueComment[],
@@ -130,11 +184,13 @@ export function verifyCrossLabSign(
   const authorLabs = new Set((typeof authorLab === "string" ? [authorLab] : authorLab).map((l) => l.trim()).filter(Boolean));
   if (authorLabs.size === 0) return { ok: false, reason: "no author lab" };
   const authorLabel = [...authorLabs].join(", ");
+  const requiredDistinctLabs = authorLabs.has(RELEASE_BOT_LAB) ? 2 : 1;
 
   const approvePrefix = new RegExp(`^Approve at ${exactHeadSha}(?:[\\s.,;:()\\n]|$)`);
   const changesPrefix = new RegExp(`^Changes requested at ${exactHeadSha}(?:[\\s.,;:()\\n]|$)`);
 
   let activeApproval: { commentId: number; login: string; reviewerLab: string; model: string } | null = null;
+  const approvalsByLab = new Map<string, { commentId: number; login: string; reviewerLab: string; model: string }>();
   let lastReject = `no Approve at ${exactHeadSha} comment from team logins (${[...allowed].join(", ")})`;
 
   for (const comment of comments) {
@@ -144,6 +200,7 @@ export function verifyCrossLabSign(
     if (changesPrefix.test(body)) {
       if (allowed.has(login)) {
         activeApproval = null;
+        approvalsByLab.clear();
         lastReject = `approval at ${exactHeadSha} superseded by Changes requested comment ${comment.id} (${login})`;
       }
       continue;
@@ -174,9 +231,16 @@ export function verifyCrossLabSign(
       continue;
     }
     activeApproval = { commentId: comment.id, login, reviewerLab, model };
+    approvalsByLab.set(reviewerLab, activeApproval);
   }
 
-  if (activeApproval) return { ok: true, ...activeApproval };
+  if (activeApproval && approvalsByLab.size >= requiredDistinctLabs) return { ok: true, ...activeApproval };
+  if (approvalsByLab.size > 0 && approvalsByLab.size < requiredDistinctLabs) {
+    return {
+      ok: false,
+      reason: `release-bot head requires ${requiredDistinctLabs} distinct reviewer labs, have ${approvalsByLab.size} (${[...approvalsByLab.keys()].sort().join(", ")})`,
+    };
+  }
   return { ok: false, reason: lastReject };
 }
 
@@ -241,7 +305,7 @@ export function verifyRollbackVersion(
   return { ok: true, target: target.trim(), from: currentLatest.trim() };
 }
 
-interface GitCommit {
+export interface GitCommit {
   sha: string;
   message: string;
   tree: { sha: string };
@@ -253,23 +317,24 @@ interface PullRequest extends PrTestedTreePull {
   labels: { name: string }[];
 }
 
-interface PullRequestCommit {
+interface PullRequestCommit extends RepoCommit {
   sha: string;
-  commit?: { message?: string } | null;
 }
 
 /**
  * Author labs of the code being released. A plain head commit names its author
- * in its own terminal `Agent:` trailer. A merge head (a merged PR's merge
- * commit, such as the merge of a PR into next later promoted to main) is the
- * merger's commit, so its own trailer names the merger, not the author: take
- * the labs from the merged PRs' own commits instead.
+ * in its own terminal `Agent:` trailer (or is a proven release-bot commit on
+ * `release/X.Y.Z`). A merge head (a merged PR's merge commit, such as the merge
+ * of a PR into next later promoted to main) is the merger's commit, so its own
+ * trailer names the merger, not the author: take the labs from the merged PRs'
+ * own commits instead.
  */
-async function resolveAuthorLabs(
+export async function resolveAuthorLabs(
   sha: string,
   commit: GitCommit,
   root: string,
   evidence: Pick<ReleaseMergeEvidence, "api">,
+  headRef?: string,
 ): Promise<{ ok: true; labs: string[] } | { ok: false; reason: string }> {
   if (commit.parents.length === 2) {
     const pulls = await evidence.api<PullRequest[]>(`${root}/commits/${sha}/pulls?per_page=100`);
@@ -279,13 +344,14 @@ async function resolveAuthorLabs(
     }
     const labs = new Set<string>();
     for (const mergedPull of merged) {
-      const detail = await evidence.api<{ commits?: number | null }>(`${root}/pulls/${mergedPull.number}`);
+      const detail = await evidence.api<{ commits?: number | null; head?: { ref?: string } }>(`${root}/pulls/${mergedPull.number}`);
       const reported = typeof detail.commits === "number" && Number.isSafeInteger(detail.commits) && detail.commits > 0
         ? detail.commits
         : null;
       if (reported === null) {
         return { ok: false, reason: `merged PR #${mergedPull.number} reports no commit total` };
       }
+      const mergedHeadRef = mergedPull.head?.ref ?? detail.head?.ref;
       const bySha = new Map<string, PullRequestCommit>();
       for (let page = 1; page <= 10; page++) {
         const batch = await evidence.api<PullRequestCommit[]>(`${root}/pulls/${mergedPull.number}/commits?per_page=100&page=${page}`);
@@ -297,17 +363,32 @@ async function resolveAuthorLabs(
       }
       for (const prCommit of bySha.values()) {
         const author = parseCommitAuthorLab(prCommit.commit?.message ?? "");
-        if (!author) {
-          return { ok: false, reason: `merged PR #${mergedPull.number} commit ${prCommit.sha} lacks an unambiguous terminal Agent: trailer` };
+        if (author) {
+          labs.add(author.lab);
+          continue;
         }
-        labs.add(author.lab);
+        if (isVerifiedReleaseBotCommit(prCommit, mergedHeadRef)) {
+          labs.add(RELEASE_BOT_LAB);
+          continue;
+        }
+        return { ok: false, reason: `merged PR #${mergedPull.number} commit ${prCommit.sha} lacks an unambiguous terminal Agent: trailer` };
       }
     }
     return { ok: true, labs: [...labs].sort() };
   }
   const author = parseCommitAuthorLab(commit.message);
-  if (!author) return { ok: false, reason: `head commit ${sha} lacks an unambiguous terminal Agent: trailer` };
-  return { ok: true, labs: [author.lab] };
+  if (author) return { ok: true, labs: [author.lab] };
+  if (headRef && RELEASE_PR_BRANCH_RE.test(headRef)) {
+    try {
+      const repoCommit = await evidence.api<RepoCommit>(`${root}/commits/${sha}`);
+      if (isProvenReleaseBotHead(repoCommit, headRef)) {
+        return { ok: true, labs: [RELEASE_BOT_LAB] };
+      }
+    } catch {
+      // Fall through to standard rejection when REST commit cannot be proven.
+    }
+  }
+  return { ok: false, reason: `head commit ${sha} lacks an unambiguous terminal Agent: trailer` };
 }
 
 export interface ReleaseMergeInput {
@@ -386,11 +467,19 @@ export async function verifyReleaseOnMerge(
     return { release: true, ok: false, message: `PR #${pull!.number}: could not read head commit ${pull!.head.sha}` };
   }
 
+  // 0. Version bump: +1 patch or +1 minor over npm latest (major/prerelease/lower/equal refused).
+  //    The kind decides whether a scoped receipt can satisfy the tested-tree proof.
+  const currentLatest = await evidence.npmLatest(input.packageName);
+  const bump = verifyVersionBump(input.packageVersion, currentLatest, input.packageName);
+  if (bump.ok === false) {
+    return { release: true, ok: false, message: `PR #${pull!.number}: ${bump.reason}` };
+  }
+
   // 1. Tested merge tree proof (`pr-merge-proof.json` + full green `ci-ok`) on the release PR,
   //    or (one CI per patch) on a unique merged fix PR into `X.Y.x` whose tested merge tree equals the release tree.
   let ciHead = pull!.head.sha;
   let ciPull = pull!.number;
-  let ciResult = await verifyPrTestedTreeRun(root, pull!, firstParent, mergeCommit.tree.sha, evidence);
+  let ciResult = await verifyPrTestedTreeRun(root, pull!, firstParent, mergeCommit.tree.sha, evidence, undefined, bump.kind);
 
   if (!ciResult.ok && headCommit.parents.length === 2) {
     const fixBase = headCommit.parents[0]!.sha;
@@ -406,7 +495,7 @@ export async function verifyReleaseOnMerge(
       );
       if (mergedFix.length === 1) {
         const [fixPr] = mergedFix;
-        const fixCi = await verifyPrTestedTreeRun(root, fixPr!, fixBase, mergeCommit.tree.sha, evidence);
+        const fixCi = await verifyPrTestedTreeRun(root, fixPr!, fixBase, mergeCommit.tree.sha, evidence, undefined, bump.kind);
         if (fixCi.ok) {
           ciHead = fixPr!.head.sha;
           ciPull = fixPr!.number;
@@ -425,7 +514,7 @@ export async function verifyReleaseOnMerge(
   //    not superseded by a later team `Changes requested at <sha>`. Author
   //    evidence that is missing, incomplete or ambiguous is refused; reusing a
   //    patch CI never replaces it with the CI head's own trailer.
-  const authorLabs = await resolveAuthorLabs(pull!.head.sha, headCommit, root, evidence);
+  const authorLabs = await resolveAuthorLabs(pull!.head.sha, headCommit, root, evidence, pull!.head.ref);
   if (authorLabs.ok === false) {
     return { release: true, ok: false, message: `PR #${pull!.number}: ${authorLabs.reason}` };
   }
@@ -435,14 +524,7 @@ export async function verifyReleaseOnMerge(
     return { release: true, ok: false, message: `PR #${pull!.number}: cross-lab sign failed (${sign.reason})` };
   }
 
-  // 3. Version bump: +1 patch or +1 minor over npm latest (major/prerelease/lower/equal refused).
-  const currentLatest = await evidence.npmLatest(input.packageName);
-  const bump = verifyVersionBump(input.packageVersion, currentLatest, input.packageName);
-  if (bump.ok === false) {
-    return { release: true, ok: false, message: `PR #${pull!.number}: ${bump.reason}` };
-  }
-
-  // 4. Changelog section ## [X.Y.Z].
+  // 3. Changelog section ## [X.Y.Z].
   if (!verifyChangelogSection(input.changelog, input.packageVersion)) {
     return { release: true, ok: false, message: `PR #${pull!.number}: CHANGELOG.md has no ## [${input.packageVersion}] section` };
   }

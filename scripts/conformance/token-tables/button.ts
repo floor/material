@@ -38,6 +38,15 @@ const tables: ComponentTables = {
     ...sizes.map(([, size]) => ({
       match: { size }, fixtureCase: `filled/${size}/rest`, properties: ["leading-space", "trailing-space"],
     })),
+    // LabelLarge and TitleSmall share identical metrics (14px / 500 / 20px / 0.1px);
+    // the label-role cases compile with $typescale-tokens: true so the authored
+    // LabelLarge declaration resolves the tie on xs, s, and the default button.
+    { match: {}, fixtureCase: "filled/s/label-role", properties: ["label-text"] },
+    ...sizes.map(([, size]) => ({
+      match: { size },
+      fixtureCase: size === "xs" || size === "s" ? `filled/${size}/label-role` : `filled/${size}/icon rest`,
+      properties: ["label-text"],
+    })),
     // Filled and tonal buttons have Level0 at rest and paint a Level1 shadow on hover,
     // so container.shadow-color reads the painted hover shadow colour (elevated paints Level1 at rest).
     { match: {}, fixtureCase: "filled/s/icon hover", properties: ["container.shadow-color"] },
@@ -59,17 +68,11 @@ const tables: ComponentTables = {
       { match: { group, toggle: "selected" as const }, fixtureCase: `filled/s/selected (${group} toggle)` },
     ]),
   ],
-  // All three catalogue values are LabelLarge. TitleSmall shares every pinned
-  // property, so a role citation has no unique role and stays without a value.
   // The 12 spring motion tokens specify symbolic fast-spatial physics parameters
   // that CSS expresses as a pre-sampled linear() curve + 425ms duration rather
   // than readable spring physics properties (ExpressiveMotionTokens: stiffness
   // 800, damping 0.6 in src/styles/abstract/_variables.scss:9).
   declared: [
-    ...["label-text", "small.label-text", "xsmall.label-text"].map(token => ({
-      suffix: `md.comp.button.${token}`,
-      reason: "The measured pair is Roboto, 14px, weight 500, line-height 20px, tracking 0.1px. LabelLarge and TitleSmall share it on every pinned property (Compose Plain, 14sp, 20sp, 0.1sp, WeightMedium; site pin Google Sans Text, 14pt, 20pt, 500, 0pt).",
-    })),
     {
       suffix: "pressed.container.corner-size.motion.spring.stiffness",
       reason: "CSS has no spring-physics stiffness property; border-radius transitions with the pre-sampled Expressive fast-spatial linear() curve and 425ms duration (ExpressiveMotionTokens stiffness 800, damping 0.6 in src/styles/abstract/_variables.scss:9, verified by scripts/check-spring-tokens.ts), and the pinned M3 catalogue carries symbolic md.sys.motion.spring.fast.spatial.stiffness with no resolved numeric scalar (https://m3.material.io/components/buttons/specs, read 2026-12-13).",

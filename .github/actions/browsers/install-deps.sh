@@ -3,27 +3,48 @@
 set -euo pipefail
 
 install_from_mirror() {
-  local attempt status start limit attempts=2
-  if [[ $DEPS_RETRY_TIMEOUT == 0 ]]; then attempts=1; fi
-  for ((attempt=1; attempt<=attempts; attempt++)); do
+  local attempt=1 status start limit
+  local -a delays=()
+  read -r -a delays <<< "${DEPS_RETRY_BACKOFF-15 30}"
+  local max_attempts=$((1 + ${#delays[@]}))
+  local allow_timeout_retry=1
+  if [[ $DEPS_RETRY_TIMEOUT == 0 ]]; then allow_timeout_retry=0; fi
+
+  while :; do
     limit=$DEPS_TIMEOUT
-    if [[ $attempt == 2 ]]; then
+    if [[ $attempt -ge 2 && $DEPS_RETRY_TIMEOUT != 0 ]]; then
       limit=$DEPS_RETRY_TIMEOUT
     fi
     start=$SECONDS
-    echo "System packages: mirror attempt $attempt/$attempts (limit $limit)"
+    echo "System packages: mirror attempt $attempt/$max_attempts (limit $limit)"
     if install_attempt "$attempt" "$limit"; then
       echo "System packages: mirror attempt $attempt succeeded in $((SECONDS - start))s"
       return 0
     else
       status=$?
     fi
-    if [[ $attempt < $attempts ]]; then
-      echo "::warning::System package install exited $status after $((SECONDS - start))s; retrying once"
+    if [[ $status == 124 ]]; then
+      if [[ $allow_timeout_retry == 0 ]]; then
+        break
+      fi
+      allow_timeout_retry=0
+      if [[ $max_attempts -gt 2 ]]; then max_attempts=2; fi
     fi
+    if [[ $attempt -ge $max_attempts ]]; then
+      break
+    fi
+    local delay=${delays[$((attempt - 1))]:-0}
+    echo "::warning::System package install exited $status after $((SECONDS - start))s; retrying in ${delay}s"
+    if [[ $delay -gt 0 ]]; then
+      sleep "$delay"
+    fi
+    attempt=$((attempt + 1))
   done
-  if [[ $attempts == 2 ]]; then
+
+  if [[ $attempt == 2 ]]; then
     echo "::error::System package install exited $status after $((SECONDS - start))s on its second attempt"
+  elif [[ $attempt -gt 2 ]]; then
+    echo "::error::System package install exited $status after $((SECONDS - start))s on attempt $attempt/$max_attempts"
   else
     echo "::error::System package install exited $status after $((SECONDS - start))s"
   fi
@@ -56,11 +77,10 @@ make_https_sources() {
 }
 
 install_attempt() {
-  local config=
-  if [[ $1 == 2 ]]; then
-    local fallback
-    fallback=$(mktemp -d "$RUNNER_TEMP/playwright-apt.XXXXXX") || return
-    make_https_sources /etc/apt "$fallback" || return
+  local config= fallback= status=0
+  if [[ $1 -ge 2 ]]; then
+    fallback=$(mktemp -d "${RUNNER_TEMP:-/tmp}/playwright-apt.XXXXXX") || return
+    make_https_sources /etc/apt "$fallback" || { rm -rf "$fallback"; return 1; }
     config="$fallback/apt.conf"
     echo "System packages: retrying Ubuntu archives via https://archive.ubuntu.com/ubuntu/"
   fi
@@ -70,9 +90,12 @@ install_attempt() {
   sudo DEBIAN_FRONTEND=noninteractive timeout --kill-after=15s "$2" bash -c '
     if [[ -n $1 ]]; then export APT_CONFIG="$1"; fi
     shift
-    dpkg --configure -a || apt-get -y -f install || exit
+    apt-get update || exit
+    dpkg --configure -a || apt-get -y --no-remove -f install || exit
     exec "$@"
-  ' bash "$config" "${playwright[@]}" install-deps "${browsers[@]}"
+  ' bash "$config" "${playwright[@]}" install-deps "${browsers[@]}" || status=$?
+  if [[ -n $fallback ]]; then rm -rf "$fallback"; fi
+  return "$status"
 }
 
 main() {
@@ -83,9 +106,16 @@ main() {
   shopt -s nullglob
   local cached=("$packages"/*.deb)
   if [[ $CACHED == true && ${#cached[@]} -gt 0 ]]; then
-    # apt-get can redownload files whose version is also in its package lists.
-    # Use dpkg and let Playwright verify the full dependency set afterwards.
-    if sudo DEBIAN_FRONTEND=noninteractive timeout --kill-after=15s 2m dpkg -i "${cached[@]}" \
+    # Let apt order interdependent upgrades (e.g. libasound2-data and libasound2t64).
+    # Keep both the runner's repositories and its existing indexes out of the
+    # solver. --no-download also prevents apt from staging local .deb files.
+    # Refuse plans that would remove installed packages to make a partial cache fit.
+    local lists
+    if lists=$(mktemp -d "$RUNNER_TEMP/playwright-lists.XXXXXX") \
+      && sudo DEBIAN_FRONTEND=noninteractive timeout --kill-after=15s 2m apt-get \
+        -y --no-remove --no-install-recommends -o Dir::Etc::sourcelist= -o Dir::Etc::sourceparts= \
+        -o Dir::State::lists="$lists" -o Dir::Cache::pkgcache= -o Dir::Cache::srcpkgcache= \
+        install "${cached[@]}" \
       && "${playwright[@]}" install-deps --dry-run "${browsers[@]}"; then
       echo "System packages: ${#cached[@]} installed from the cache, none from the mirror"
       return 0

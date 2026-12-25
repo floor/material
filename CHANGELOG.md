@@ -31,6 +31,155 @@ Older releases:
 
 ## [Unreleased]
 
+## [3.23.3] - 2026-12-25
+
+### Fixed
+
+- **Components**: Clarified how opt-in m- styles work with elements and factories. (#2016)
+
+## [3.23.2] - 2026-12-24
+
+### Fixed
+
+- **Scaffold**: Back brings the list in from the start in compact list-detail layouts, mirrored in RTL. (#2215)
+
+## [3.23.1] - 2026-12-24
+
+### Fixed
+
+- **Components**: merge-evidence reports a pull request missing only its gate log or signatures as pending, not failed; a real refusal still fails. (#2206)
+
+## [3.23.0] - 2026-12-24
+
+Scaffold layouts as data with custom fixed-and-flexible panes, breakpoint-driven containers and visibility, linked SSR, and M3 breakpoints, space, spacing and layout-grid utilities; adaptive Dialog and Menu overlays, Menu point entry and density, directional icons and RTL/LTR islands, Sass `if()` migration, and Text field input direction and accessibility fixes. Tarball compressed: 1,211,821 B (+54,339 B vs 3.22.1; unpacked 6,837,535 B, 1,491 files); packed `all-js` 185,575 B gzip (+4,369 B); component `all` 185,407 B gzip (+4,477 B).
+
+### Added
+
+- **Components**: opt into a responsive dialog or a selection button that opens a radio sheet at compact widths and a menu at wider widths. (#2153)
+- **Scaffold**: Added m.breakpoint() (default $of: pane; $of: panes = area) and mtrl-scaffold-frame, mtrl-scaffold-panes, mtrl-scaffold-pane containers. (#2096)
+- **Scaffold**: opt into breakpoint classes that show or hide content by viewport width, or hide it by scaffold pane width. (#2159)
+- **Scaffold**: resolve Material breakpoints from one Sass map through `material/styles/breakpoints` and local frame values (#2138)
+- **Components**: Add `.mtrl-icon--directional` and `iconDirectional` / `icon-directional` flags for RTL glyph mirroring. (#2167)
+- **Components**: Added Sass M3 layout values $layout-margins, $pane-spacer, $pane-fixed-widths, layout-margin(), and pane-fixed-width(). (#1896)
+- **Components**: Add an opt-in Material column grid with viewport, container, and scaffold pane modes and clamped column spans. (#2154)
+- **Components**: Add opt-in logical margin, padding, and gap utilities through `material/styles/spacing`, with scoped token overrides. (#2134)
+- **Components**: Add the Material 3 spacing scale through Sass and the opt-in `material/styles/space` sheet. (#2133)
+- **Menu**: open at a point with `openAt()` or `<m-menu>.showAt()`, or opt into right-click, touch hold, and keyboard context actions (#2031)
+- **Components**: observe Material breakpoint changes for a mounted element or viewport with the opt-in `material/core/breakpoints` entry. (#2152)
+- **Components**: cap reading width with the optional measure utility or the Sass measure mixin. Both adapt to font size and available space. (#2151)
+- **Components**: Add an opt-in full-width scaffold layout for mixing edge-to-edge and inset content in a single pane or feed. (#2162)
+- **Components**: Publish four scaffold content offsets for aligning pane content below bars, with a frame-relative rhythm and per-pane overrides. (#2157)
+- **Scaffold**: render custom fixed-and-flexible pane layouts with per-pane reflow, resizing, and adaptive navigation (#2101)
+- **Scaffold**: export `defineLayout`, `serializeLayout`, and the five layout presets as data (#2101)
+- **Scaffold**: opt into shared stylesheets in server-rendered scaffolds with `styles: "link"` and `cssBase` (#2124)
+- **Text field**: Add `inputDir` / `input-dir` (default `auto`, `ltr` for email/url/tel) and field-direction input padding. (#2164)
+
+### Changed
+
+- **Components**: Breakpoints follow M3 window size classes; utility classes stay on sm/md/lg/xl at 600/840/1200/1600 px (was 960/1280/1920). (#1896)
+- **Menu**: Move menu/select density to `--mtrl-density` with 48px touch slots, compact fine-pointer pitch, `targetSize`, and `--mtrl-menu-target-min`. (#2156)
+- **Slider**: The layout guide and slider example show how to keep media controls left-to-right on right-to-left pages. (#2166)
+
+### Fixed
+
+- **Scaffold**: Scaffolds with the same pane widths and different breakpoint profiles keep their own pane layouts when mounted together. (#2197)
+- **Scaffold**: Narrow React and Solid pane and defaultPane props to the layout's pane names. (#2128)
+- **Dialog**: use `width < 600px` instead of `max-width: 600px` for compact rules in dialog, top app bar, and extended FAB so 600px stays medium (#2126)
+- **Components**: viewport upper-bound media queries emit negated ranges so the exact 600/840/1200/1600px bounds survive CSS minification (#2148)
+- **Menu**: read shadow hosts via the shared cross-realm `shadowHost` helper in touch-hold resolution (#2031)
+- **Text field**: Include the required asterisk in the accessible name and add trailingIconStatus (trailing-icon-status) for status icons. (#2066)
+- **Components**: Replace deprecated Sass `if()` calls with `@if`/`@else` so Dart Sass 1.95+ compiles without `if-function` warnings. (#2150)
+- **Scaffold**: preserve preset layout typing and infer custom pane names for visibility, adapter events, and element refs. (#2101)
+- **Scaffold**: serve page and generated layout rules from external stylesheets in linked SSR mode so they apply under `style-src 'self'` (#2136)
+- **Scaffold**: keep nested split-pane widths stable through upgrade when rendered on the server (#2123)
+- **Scaffold**: apply insets and outer margins once when nested in a pane, and ignore nested events in adapters (#2097)
+- **Scaffold**: report the panes that actually appear or disappear when the scaffold resizes, including when panes reflow (#2114)
+- **Scaffold**: Render custom Svelte pane and pane-bar snippets instead of dropping slots outside the preset names. (#2125)
+- **Scaffold**: Preserve generic custom layout inference and camelCase pane snippet props in Svelte templates. (#2127)
+- **Tooltip**: cancel a touch hold when the row's `data-id` changes or the pressed `.mtrl-list__action` leaves or hides (#2199)
+- **Tooltip**: `start`/`end` on top/bottom mirror with direction in RTL, and the caret follows the mirrored edge (#2155)
+
+## [3.22.1] - 2026-12-23
+
+### Fixed
+
+- **Bottom sheet**: defer drag arming past 4 px movement so handle clicks animate cleanly and keep short partial sheets open (#2058)
+- **Dialog**: use `not (width >= 600px)` for compact rules in dialog, top app bar, and extended FAB so 600px stays medium (#2130)
+- **FAB menu**: The scrolling list reaches the window edge past the close button, so items scroll behind it. (#1935)
+- **Menu**: `setItems` (and `select.setOptions`) releases the old items' listeners on rebuild, so repeated rebuilds no longer leak them. (#2081)
+- **Components**: Ripple positions are checked once after parsing, not once per element, so pages with many ripples no longer slow down quadratically. (#2027)
+- **Select**: honour `menu: { dense: true }` on select menus by scoping the select item height and typography rule away from `.mtrl-menu--dense` (#2074)
+- **Select**: `setValue()`, `getOptions()`, `setOptions()`, and submenu selection now resolve and mark options inside nested submenus (#2072)
+- **Text field**: Character counters now expose an accessible label stating current and total allowable characters. (#2098)
+
+## [3.22.0] - 2026-12-21
+
+Connected text-field groups, Expressive filled Select variants with keyboard focus ring and option ripple, CSS `shape()` clip-path helpers, Material Button/IconButton controls in Dialog, Side sheet and Rich tooltip, M3 date-picker state-layer conformance, and unclipped scrolling FAB menu shadows. Tarball compressed: 1,155,954 B (+5,660 B vs 3.21.1; unpacked 6,593,800 B, 1,451 files); packed `all-js` 180,583 B gzip (+1,524 B); component `all` 180,231 B gzip (+1,582 B).
+
+### Added
+
+- **Shapes**: Add `shapeClip` and `polygonClip` CSS `shape()` clip-path helpers. (#1999)
+- **Text field**: `createTextFieldGroup` and `<m-text-field-group>` connect fields and selects in a stack or a row; a field in error separates. (#1915)
+
+### Changed
+
+- **Components**: The React, Vue and Solid Dialog, Side sheet and Tooltip load the styles of their new buttons. (#2021)
+- **Dialog**: Dialog header close button now uses the standard IconButton with ripple instead of a bare button (#2021)
+- **Select**: Takes the text field's variants; the default is now Expressive filled. `variant="baseline"` keeps the former filled look. (#1973)
+- **Side sheet**: Side-sheet close button now uses the standard IconButton with ripple instead of a bare button (#2021)
+- **Tooltip**: Rich tooltip actions now render with the library's text Button and ripple (including `href` links) instead of flat action elements (#1159)
+
+### Fixed
+
+- **Date picker**: today, in-range and year state layers match M3; docked selected icon is OnSurface at rest and OnSurfaceVariant on focus/hover/press. (#1977)
+- **FAB menu**: The scrolling list no longer clips item shadows; a click in the room closes the list while wheel, touch and scrollbar still scroll it. (#1935)
+- **Select**: Filled and outlined selects draw the 3px focus ring on keyboard focus; a pointer press shows none, baseline keeps its line. (#2028)
+- **Select**: Options show the ripple when pressed, as other menu items do. (#1949)
+- **Tooltip**: Rich tooltip link actions follow the Button defaults for size and shape, as button actions do. (#2028)
+
+## [3.21.1] - 2026-12-21
+
+### Fixed
+
+- **Navigation rail**: A FAB or extended FAB in the rail header rests at elevation level 0 and lifts to level 1 on hover. (#2007)
+
+## [3.21.0] - 2026-12-21
+
+### Added
+
+- **Components**: opt-in `m-` prefix via `setPrefix("m")`, `material/styles/m` and `material/elements/styles-m`; `PREFIX` is typed `string`. (#1950)
+- **Text field**: `rows` and `maxRows` (element `rows`/`max-rows`) fix a multiline field's visible rows or cap auto-grow; `rows` wins over `maxRows`. (#1916)
+- **Themes**: `createSchemeByName` and `ThemeVariant` name the rainbow and fruit-salad variants, rebuilding the prebuilt theme sheets. (#1550)
+- **Tooltip**: rich tooltips support `subhead` (Title Small) and `actions` buttons with Primary label and hover/focus/pressed state layers. (#1158)
+
+### Changed
+
+- **Button**: progress code defers beside its indicator; initial button bundles drop about 0.4 KB gzip. (#1961)
+- **Components**: Cleanup scopes stay fast-shaped across every component, cutting idle JS heap while keeping Proxy reads working. (#1093)
+- **Components**: wrapper callbacks shared per class, lowering per-instance idle heap by 48-147 B. (#1823)
+- **Switch**: factory creation clones cached input, label, track and container nodes, cutting create+attach time. (#1955)
+
+### Deprecated
+
+- **Components**: default `mtrl-` class and `--mtrl-*` token prefix flips to `m-` in 4.0. Use the m- prefix instead. (#1950)
+
+### Fixed
+
+- **Bottom sheet**: The drag handle bar paints at 40% opacity, matching M3's 0.4 handle opacity token. (#1964)
+- **Card**: paint focus state layer, outlined dragged/disabled outlines, and filled disabled container to match M3 tokens. (#1965)
+- **Extended FAB**: The label resizes smoothly as it extends or collapses, and a collapsed FAB keeps its icon centred. (#1982)
+- **Navigation drawer**: The standard drawer keeps large end corners (0, 16, 16, 0), mirrored in RTL. (#1964)
+- **Navigation rail**: The FAB is centred and extends with the rail, the indicator hugs its label, and badges stay on the icon. (#1982)
+- **Radios**: The unselected pressed state layer uses primary; selected pressed stays on-surface. (#1964)
+- **Text field**: Multi-line fields start at the single-line height and grow with content; a set height scrolls the textarea below the floated label. (#1924)
+- **Themes**: TypeScript resolves `material/themes/*` stylesheet imports through the package's types export. (#1960)
+
+## [3.20.2] - 2026-12-20
+
+### Fixed
+
+- **Tooltip**: An `<m-tooltip for>` with content text updates its text and attributes without freezing the page. (#1985)
+
 ## [3.20.1] - 2026-12-18
 
 ### Fixed
@@ -561,7 +710,16 @@ Elements batch stylesheet direction reads, and a failed listener leaves other li
 - **Tooltip**: Absent caret uses its built-in default. Clearing the Vue prop restores it. (#849)
 - **Tabs**: Absent scrollable uses its built-in default. Clearing the Vue prop restores it. (#849)
 
-[Unreleased]: https://github.com/floor/material/compare/v3.20.1...HEAD
+[Unreleased]: https://github.com/floor/material/compare/v3.23.3...HEAD
+[3.23.3]: https://github.com/floor/material/compare/v3.23.2...v3.23.3
+[3.23.2]: https://github.com/floor/material/compare/v3.23.1...v3.23.2
+[3.23.1]: https://github.com/floor/material/compare/v3.23.0...v3.23.1
+[3.23.0]: https://github.com/floor/material/compare/v3.22.1...v3.23.0
+[3.22.1]: https://github.com/floor/material/compare/v3.22.0...v3.22.1
+[3.22.0]: https://github.com/floor/material/compare/v3.21.1...v3.22.0
+[3.21.1]: https://github.com/floor/material/compare/v3.21.0...v3.21.1
+[3.21.0]: https://github.com/floor/material/compare/v3.20.2...v3.21.0
+[3.20.2]: https://github.com/floor/material/compare/v3.20.1...v3.20.2
 [3.20.1]: https://github.com/floor/material/compare/v3.20.0...v3.20.1
 [3.20.0]: https://github.com/floor/material/compare/v3.19.0...v3.20.0
 [3.19.0]: https://github.com/floor/material/compare/v3.18.7...v3.19.0

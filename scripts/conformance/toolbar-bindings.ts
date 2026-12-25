@@ -25,6 +25,13 @@ const stageInset = (inset: "bottom" | "right"): Probe =>
 
 export const toolbarCoverageSpecs: RowSpec[] = [
   cited(
+    "md.comp.toolbar.floating.container.external-padding",
+    "Container external padding",
+    "spacing",
+    "floating/standard/base/light",
+    stageInset("bottom"),
+  ),
+  cited(
     "md.comp.toolbar.floating.horizontal.container.external-space",
     "Container external space",
     "spacing",

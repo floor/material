@@ -1,4 +1,11 @@
 {
+  "AdaptiveDialogConfig.compactSize": {
+    "kind": "union",
+    "members": [
+      "\"fullscreen\"",
+      "\"medium\""
+    ]
+  },
   "AdaptiveNavigationConfig.active": {
     "kind": "union",
     "members": [
@@ -126,6 +133,16 @@
     "members": [
       "\"modal\"",
       "\"standard\""
+    ]
+  },
+  "Breakpoint": {
+    "kind": "union",
+    "members": [
+      "\"compact\"",
+      "\"expanded\"",
+      "\"extra-large\"",
+      "\"large\"",
+      "\"medium\""
     ]
   },
   "BuiltInThemeName": {
@@ -1329,6 +1346,32 @@
       "BaseComponent"
     ]
   },
+  "LayoutBreakpoint": {
+    "kind": "union",
+    "members": [
+      "\"compact\"",
+      "\"expanded\"",
+      "\"extra-large\"",
+      "\"large\"",
+      "\"medium\"",
+      "number"
+    ]
+  },
+  "LayoutPaneAdapt": {
+    "kind": "union",
+    "members": [
+      "\"hide\"",
+      "\"reflow\""
+    ]
+  },
+  "LayoutPaneWidth": {
+    "kind": "union",
+    "members": [
+      "\"fixed\"",
+      "\"flex\"",
+      "number"
+    ]
+  },
   "LifecycleComponent": {
     "kind": "extends",
     "bases": [
@@ -1385,24 +1428,11 @@
       "3"
     ]
   },
-  "ListSlot.content": {
+  "ListSlot": {
     "kind": "union",
     "members": [
-      "HTMLElement",
-      "string",
-      "{ element: HTMLElement }"
-    ]
-  },
-  "ListSlot.type": {
-    "kind": "union",
-    "members": [
-      "\"avatar\"",
-      "\"control\"",
-      "\"custom\"",
-      "\"icon\"",
-      "\"image\"",
-      "\"text\"",
-      "\"video\""
+      "{ type: \"icon\"; content: string | HTMLElement | { element: HTMLElement; }; directional?: boolean | undefined; }",
+      "{ type: \"text\" | \"avatar\" | \"image\" | \"video\" | \"control\" | \"custom\"; content: string | HTMLElement | { element: HTMLElement; }; }"
     ]
   },
   "ListVariant": {
@@ -1499,6 +1529,15 @@
       "MenuSectionLabel"
     ]
   },
+  "MenuDensity": {
+    "kind": "union",
+    "members": [
+      "-1",
+      "-2",
+      "-3",
+      "0"
+    ]
+  },
   "MenuPosition": {
     "kind": "union",
     "members": [
@@ -1520,6 +1559,14 @@
     "kind": "extends",
     "bases": [
       "MenuEvent"
+    ]
+  },
+  "MenuTargetSize": {
+    "kind": "union",
+    "members": [
+      "\"auto\"",
+      "\"compact\"",
+      "\"touch\""
     ]
   },
   "MenuVariant": {
@@ -1594,6 +1641,13 @@
       "string"
     ]
   },
+  "PresetLayoutDefinition": {
+    "kind": "extends",
+    "bases": [
+      "LayoutDefinition<Name>",
+      "PresetLayoutBrand"
+    ]
+  },
   "ProgressShape": {
     "kind": "union",
     "members": [
@@ -1639,8 +1693,8 @@
   "RenderOptions": {
     "kind": "union",
     "members": [
-      "{ prefix?: string | undefined; nonce?: string | undefined; } & { styles: \"link\"; cssBase: string; }",
-      "{ prefix?: string | undefined; nonce?: string | undefined; } & { styles?: \"inline\" | undefined; }"
+      "{ prefix?: string | undefined; nonce?: string | undefined; scaffoldStylesheetUrl?: ScaffoldStylesheetUrl | undefined; } & { styles: \"link\"; cssBase: string; }",
+      "{ prefix?: string | undefined; nonce?: string | undefined; scaffoldStylesheetUrl?: ScaffoldStylesheetUrl | undefined; } & { styles?: \"inline\" | undefined; }"
     ]
   },
   "ResponsiveConfig.smallScreen.layout": {
@@ -1655,6 +1709,13 @@
     "kind": "extends",
     "bases": [
       "BaseComponent"
+    ]
+  },
+  "ScaffoldConfig.layout": {
+    "kind": "union",
+    "members": [
+      "LayoutDefinition<Pane>",
+      "ScaffoldLayout"
     ]
   },
   "ScaffoldConfig.snapAnchors": {
@@ -1727,6 +1788,20 @@
       "undefined"
     ]
   },
+  "ScaffoldElement.visible[]": {
+    "kind": "union",
+    "members": [
+      "Extra",
+      "Name"
+    ]
+  },
+  "ScaffoldEvents.panechange.visible[]": {
+    "kind": "union",
+    "members": [
+      "Extra",
+      "Pane"
+    ]
+  },
   "ScaffoldLayout": {
     "kind": "union",
     "members": [
@@ -1784,20 +1859,8 @@
   "ScaffoldPaneBarSlot": {
     "kind": "union",
     "members": [
-      "\"detail-bottom\"",
-      "\"detail-top\"",
-      "\"feed-bottom\"",
-      "\"feed-top\"",
-      "\"list-bottom\"",
-      "\"list-top\"",
-      "\"main-bottom\"",
-      "\"main-top\"",
-      "\"primary-bottom\"",
-      "\"primary-top\"",
-      "\"secondary-bottom\"",
-      "\"secondary-top\"",
-      "\"supporting-bottom\"",
-      "\"supporting-top\""
+      "`${Exclude<Pane, \"extra\">}-bottom`",
+      "`${Exclude<Pane, \"extra\">}-top`"
     ]
   },
   "ScaffoldPaneResizeDetail.anchor": {
@@ -1823,6 +1886,24 @@
       "\"top\"",
       "\"top-rail\"",
       "\"trailing\""
+    ]
+  },
+  "ScaffoldRenderAttributes.layout": {
+    "kind": "union",
+    "members": [
+      "LayoutDefinition",
+      "boolean",
+      "null",
+      "number",
+      "string",
+      "undefined"
+    ]
+  },
+  "ScaffoldRenderOptions.styles": {
+    "kind": "union",
+    "members": [
+      "\"inline\"",
+      "\"link\""
     ]
   },
   "ScaffoldResizeMode": {
@@ -1867,6 +1948,7 @@
   "ScaffoldTreeOptions.layout": {
     "kind": "union",
     "members": [
+      "LayoutDefinition",
       "null",
       "string"
     ]
@@ -2137,6 +2219,7 @@
   "SelectVariant": {
     "kind": "union",
     "members": [
+      "\"baseline\"",
       "\"filled\"",
       "\"outlined\""
     ]
@@ -2542,6 +2625,29 @@
     "members": [
       "\"compact\"",
       "\"default\""
+    ]
+  },
+  "TextFieldGroupField": {
+    "kind": "union",
+    "members": [
+      "HTMLElement",
+      "{ readonly element: HTMLElement; }"
+    ]
+  },
+  "TextFieldGroupOrientation": {
+    "kind": "union",
+    "members": [
+      "\"horizontal\"",
+      "\"vertical\""
+    ]
+  },
+  "TextFieldInputDir": {
+    "kind": "union",
+    "members": [
+      "\"auto\"",
+      "\"inherit\"",
+      "\"ltr\"",
+      "\"rtl\""
     ]
   },
   "TextFieldSuggestion": {

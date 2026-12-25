@@ -76,6 +76,46 @@ export function previewIsCurrent(sha: string, preview: { gitHead?: string } | un
   return preview.gitHead === sha;
 }
 
+export function latestPreviewEntry(
+  versions: Record<string, { gitHead?: string }>,
+): { version: string; gitHead?: string } | undefined {
+  let best: { version: string; major: bigint; minor: bigint; seq: bigint; gitHead?: string } | undefined;
+  for (const [version, meta] of Object.entries(versions)) {
+    const match = previewPattern.exec(version);
+    if (!match) continue;
+    const major = BigInt(match[1]!);
+    const minor = BigInt(match[2]!);
+    const seq = BigInt(match[3]!);
+    if (
+      !best ||
+      major > best.major ||
+      (major === best.major && minor > best.minor) ||
+      (major === best.major && minor === best.minor && seq > best.seq)
+    ) {
+      best = { version, major, minor, seq, gitHead: meta?.gitHead };
+    }
+  }
+  return best ? { version: best.version, gitHead: best.gitHead } : undefined;
+}
+
+export function previewHasNoNewMerge(
+  sha: string,
+  versions: Record<string, { gitHead?: string }>,
+  nextTag: string | undefined,
+): { skip: boolean; lastPreview?: string } {
+  assert.match(sha, shaPattern);
+  const previous = nextTag === undefined ? undefined : versions[nextTag];
+  assert(nextTag === undefined || previous, "npm next points to missing metadata");
+  if (previewIsCurrent(sha, previous)) {
+    return { skip: true, lastPreview: nextTag };
+  }
+  const latestPreview = latestPreviewEntry(versions);
+  if (latestPreview && previewIsCurrent(sha, latestPreview)) {
+    return { skip: true, lastPreview: latestPreview.version };
+  }
+  return { skip: false, lastPreview: latestPreview?.version };
+}
+
 export function previewPublishedToday(
   nextTag: string | undefined,
   times: Record<string, string> | undefined,
@@ -87,7 +127,8 @@ export function previewPublishedToday(
 }
 
 export function fullNextPushGreen(sha: string, latest: WorkflowRun | undefined, jobs: WorkflowJob[]): boolean {
-  if (!shaPattern.test(sha) || latest?.event !== "push" || latest.path !== ".github/workflows/ci.yml" ||
+  if (!shaPattern.test(sha) || (latest?.event !== "push" && latest?.event !== "workflow_dispatch") ||
+    latest.path !== ".github/workflows/ci.yml" ||
     latest.head_branch !== "next" || latest.head_sha !== sha || latest.status !== "completed" ||
     latest.conclusion !== "success") return false;
 
@@ -159,9 +200,63 @@ export async function stampPreviewManifest(directory: string, version: string, s
   await Bun.write(file, JSON.stringify({ ...manifest, version, gitHead: sha }, null, 2) + "\n");
 }
 
+const semverPattern = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/;
+
+export function comparePreviewSemver(left: string, right: string): number {
+  const a = semverPattern.exec(left.trim());
+  const b = semverPattern.exec(right.trim());
+  assert(a, `Invalid semver version: ${left}`);
+  assert(b, `Invalid semver version: ${right}`);
+  for (let i = 1; i <= 3; i += 1) {
+    const ai = BigInt(a[i]!);
+    const bi = BigInt(b[i]!);
+    if (ai !== bi) return ai < bi ? -1 : 1;
+  }
+  const aPre = a[4] ? a[4].split(".") : [];
+  const bPre = b[4] ? b[4].split(".") : [];
+  if (aPre.length === 0) return bPre.length === 0 ? 0 : 1;
+  if (bPre.length === 0) return -1;
+  const numeric = /^\d+$/;
+  for (let i = 0; i < Math.min(aPre.length, bPre.length); i += 1) {
+    const ai = aPre[i]!;
+    const bi = bPre[i]!;
+    if (numeric.test(ai) && numeric.test(bi)) {
+      const an = BigInt(ai);
+      const bn = BigInt(bi);
+      if (an !== bn) return an < bn ? -1 : 1;
+    } else if (numeric.test(ai)) {
+      return -1;
+    } else if (numeric.test(bi)) {
+      return 1;
+    } else if (ai !== bi) {
+      return ai < bi ? -1 : 1;
+    }
+  }
+  return aPre.length === bPre.length ? 0 : (aPre.length < bPre.length ? -1 : 1);
+}
+
+export function planPreviewVersion(
+  base: string,
+  versions: string[],
+  nextTag: string | undefined,
+  latest: string,
+): string {
+  assert(latest && /^\d+\.\d+\.\d+$/.test(latest), "Invalid stable npm latest tag");
+  const allocated = nextVersion(base, versions, nextTag);
+  assert(
+    comparePreviewSemver(allocated, latest) > 0,
+    `Planned npm next preview ${allocated} must be strictly greater than npm latest ${latest}`,
+  );
+  return allocated;
+}
+
 export function verifyPreviewTags(tags: Tags, version: string, latest: string): void {
   assert.match(version, previewPattern);
   assert(latest, "Missing baseline npm latest tag");
+  assert(
+    comparePreviewSemver(version, latest) > 0,
+    `npm next preview ${version} must be strictly greater than npm latest ${latest}`,
+  );
   assert.equal(tags.latest, latest,
     `npm latest drifted during preview publication: expected ${latest}, observed ${tags.latest ?? "(missing)"}`);
   assert.equal(tags.next, version,
@@ -192,6 +287,10 @@ export async function pollPreviewTags(options: PollPreviewTagsOptions): Promise<
   const { version, latest, fetchTags, sleep } = options;
   assert.match(version, previewPattern);
   assert(latest, "Missing baseline npm latest tag");
+  assert(
+    comparePreviewSemver(version, latest) > 0,
+    `npm next preview ${version} must be strictly greater than npm latest ${latest}`,
+  );
   const now = options.now ?? Date.now;
   const budgetMs = options.budgetMs ?? PREVIEW_TAGS_POLL_BUDGET_MS;
   const backoffMs = options.backoffMs ?? PREVIEW_TAGS_POLL_BACKOFF_MS;
@@ -256,10 +355,9 @@ async function main(): Promise<void> {
     const [sha, registryFile, manifestFile, todayUtc] = args as [string, string, string, string | undefined];
     const data = await Bun.file(registryFile).json() as Registry;
     const tags = data["dist-tags"];
-    const previous = tags.next === undefined ? undefined : data.versions[tags.next];
-    assert(tags.next === undefined || previous, "npm next points to missing metadata");
-    if (previewIsCurrent(sha, previous)) {
-      console.log("publish=false\nskip_reason=up-to-date");
+    const unchanged = previewHasNoNewMerge(sha, data.versions, tags.next);
+    if (unchanged.skip) {
+      console.log(`publish=false\nskip_reason=up-to-date\nlast_preview=${unchanged.lastPreview ?? ""}`);
       return;
     }
     if (todayUtc && previewPublishedToday(tags.next, data.time, todayUtc)) {
@@ -268,8 +366,8 @@ async function main(): Promise<void> {
     }
     const { name, version } = await Bun.file(manifestFile).json();
     assert.equal(name, "material");
-    assert(tags.latest && /^\d+\.\d+\.\d+$/.test(tags.latest), "Invalid stable npm latest tag");
-    console.log(`publish=true\nversion=${nextVersion(version, Object.keys(data.versions), tags.next)}\nlatest=${tags.latest}\nprevious_next=${tags.next ?? ""}`);
+    const planned = planPreviewVersion(version, Object.keys(data.versions), tags.next, tags.latest ?? "");
+    console.log(`publish=true\nversion=${planned}\nlatest=${tags.latest}\nprevious_next=${tags.next ?? ""}`);
   } else if (command === "stamp") {
     await stampPreviewManifest(...args as [string, string, string]);
   } else if (command === "inspect") {

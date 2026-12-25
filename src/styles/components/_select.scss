@@ -5,24 +5,17 @@
 @use "../../styles/abstract/mixins" as m;
 @use "../../styles/abstract/theme" as t;
 
-@use "../abstract/text-field-baseline";
-
 $component: "#{base.$prefix}-select";
 $field: "#{base.$prefix}-text-field";
 $menu: "#{base.$prefix}-menu";
 
 .#{$component} {
-    // Select has its own baseline text-field token set (M3 Text fields
-    // specs, Text field - Select filled/outlined tokens: 1dp/2dp active
-    // indicator, CornerExtraSmallTop / CornerExtraSmall, SurfaceContainerHighest
-    // outlined field, 3dp focused outline).
-    @include text-field-baseline.appearance;
-    --#{$field}-focus-underline-height: 2px;
-    --#{$field}-outline-focus-width: 3px;
-
-    // Base styles - building on text field base. No width of its own: unsized,
-    // a select is the text field's 280px, as <m-select> is; it took 100% of
-    // its container, which the text field never did.
+    // The field is the text field's own variant rendering: filled (Expressive
+    // filled), outlined (Expressive outlined), or baseline (the baseline filled
+    // field). This sheet adds only select mechanics and the popup rules; it
+    // does not restyle the field. No width of its own: unsized, a select is the
+    // text field's 280px, as <m-select> is; it took 100% of its container,
+    // which the text field never did.
     position: relative;
     cursor: pointer;
 
@@ -40,9 +33,6 @@ $menu: "#{base.$prefix}-menu";
         // maximum left it short of a wider field. Its 112px minimum stays.
         max-width: none;
     }
-
-    // Transition
-    @include m.motion-transition(border-color, background-color, box-shadow);
 
     // Ensure the text field input works with our select. Keep the text field's
     // Primary / Error caret-color tokens (M3 Text field - Select).
@@ -67,6 +57,38 @@ $menu: "#{base.$prefix}-menu";
             // colour transition here makes WebKit finish the arrow later.
             // Only the open-state rotation is the svg's own transition.
             transition: transform v.motion("duration-medium1") v.motion("easing-emphasized");
+        }
+    }
+
+    // Baseline keeps the former select colours: focused trailing icon Primary
+    // (Material select table #1047) and hovered label OnSurface (#1042),
+    // without error or disabled. Filled and outlined follow the Expressive
+    // text field on purpose (#1949), so these two rules stop at baseline.
+    &.#{$field}--baseline {
+        &.#{$field}--focused:not(.#{$field}--error):not(.#{$field}--disabled) .#{$field}__trailing-icon {
+            color: t.color("primary");
+        }
+
+        &:hover:not(.#{$field}--focused):not(.#{$field}--disabled):not(.#{$field}--error):not(:has(.#{$field}__input:disabled)) {
+            .#{$field}__label {
+                color: t.color("on-surface");
+            }
+        }
+    }
+
+    // Keyboard focus ring on Expressive filled and outlined fields (3.22.0).
+    // Baseline keeps its Primary active-indicator underline and gets no ring.
+    // Shown only while the menu is closed so the field and active option never
+    // draw two rings at once.
+    &--keyboard-focus:not(.#{$component}--open):not(.#{$field}--baseline):not(.#{$field}--disabled) {
+        $corner: var(--#{$field}-container-corner, #{f.get-shape("large")});
+
+        > .#{$field}__field {
+            border-start-start-radius: var(--#{$field}-corner-ss, #{$corner});
+            border-start-end-radius: var(--#{$field}-corner-se, #{$corner});
+            border-end-start-radius: var(--#{$field}-corner-es, var(--#{$field}-container-corner-bottom, #{$corner}));
+            border-end-end-radius: var(--#{$field}-corner-ee, var(--#{$field}-container-corner-bottom, #{$corner}));
+            @include m.focus-ring($wrap: false);
         }
     }
 
@@ -104,50 +126,6 @@ $menu: "#{base.$prefix}-menu";
         max-width: initial;
     }
 
-    // Focused trailing icon uses Primary (M3 Text field - Select; error keeps Error).
-    &.#{$field}--focused:not(.#{$field}--error):not(.#{$field}--disabled) .#{$field}__trailing-icon {
-        color: t.color("primary");
-    }
-
-    // Hovered label uses OnSurface on both filled and outlined select (M3 Text field - Select).
-    &:hover:not(.#{$field}--focused):not(.#{$field}--disabled):not(.#{$field}--error):not(:has(.#{$field}__input:disabled)) {
-        .#{$field}__label {
-            color: t.color("on-surface");
-        }
-    }
-
-    // Filled select keeps the 2dp focused active indicator
-    // (md.comp.filled-select.text-field.focus.active-indicator.height = 2dp).
-    &.#{$field}--filled .#{$field}__field::before {
-        height: 2px;
-    }
-
-    // Outlined select tokens (M3 Text field - Select, outlined):
-    // SurfaceContainerHighest container, OnSurface 0.08 hover state layer,
-    // 3dp focus outline, 16sp populated label line-height.
-    $floating-line-height: m.typography-value("body-small", "line-height", 16px);
-    &.#{$field}--outlined {
-        .#{$field}__field {
-            background-color: t.color("surface-container-highest");
-            border-radius: v.shape("extra-small");
-        }
-
-        &:hover:not(.#{$field}--focused):not(.#{$field}--disabled):not(:has(.#{$field}__input:disabled)) .#{$field}__input {
-            background-image: linear-gradient(#{t.alpha("on-surface", 0.08)}, #{t.alpha("on-surface", 0.08)});
-        }
-
-        &.#{$field}--focused {
-            --#{$field}-outline-width: 3px;
-        }
-
-        &:is(
-            :not(.#{$field}--empty),
-            .#{$field}--focused,
-            :has(.#{$field}__input:is(:not(:placeholder-shown), :autofill, :-webkit-autofill))
-        ) .#{$field}__label {
-            line-height: calc(#{$floating-line-height} / 0.75);
-        }
-    }
 }
 
 // The select uses the baseline menu's container tone and corners in every layer.
@@ -183,15 +161,17 @@ $menu: "#{base.$prefix}-menu";
 
 // The top layer mounts beside the field. Option height, LabelLarge typography
 // and 24dp leading icon follow M3 Text field - Select in either layer.
-.#{$component}__menu > .#{base.$prefix}-menu__list {
+// Exclude .mtrl-menu--dense so menu.scss's dense item rules win (#2074).
+.#{$component}__menu:not(.#{$menu}--dense) > .#{base.$prefix}-menu__list {
     > .#{base.$prefix}-menu__item,
     > .#{base.$prefix}-menu__group > ul > .#{base.$prefix}-menu__item {
         @include m.typography("label-large");
-        min-height: calc(3rem - 4px * var(--#{base.$prefix}-menu-density-step, 0));
+        --#{base.$prefix}-menu-row-height: #{f.density(3rem, 36px)};
+        min-height: var(--#{base.$prefix}-menu-row-height);
     }
 }
 
-.#{$component}__menu.#{$menu} .#{$menu}__item-icon {
+.#{$component}__menu.#{$menu}:not(.#{$menu}--dense) .#{$menu}__item-icon {
     width: 24px;
     height: 24px;
 

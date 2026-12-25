@@ -1,0 +1,255 @@
+# One-off, for the move of the browser checks to Playwright's test runner.
+#
+# Every check is run twice in the same job, as its script and as its spec, and
+# the two results are compared (browser-checks/compare.ts). One job for each
+# part in browser-checks/parts.tsv and a few for the planted failures in
+# browser-checks/plants.tsv, all at once; the last job puts their lines in one
+# table. A push that changes a spec, the tool, a list, the runner's config or
+# this file starts a run.
+#
+# It gates nothing. It stays while a check has both a script and a spec: start
+# it by hand on a branch that changes one of the two. It is deleted with the
+# last converted script.
+name: Script against spec
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [pw-all]
+    paths:
+      - .github/workflows/pw-compare.yml
+      - browser-checks/**
+      - playwright.config.ts
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pw-compare-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      runs: ${{ steps.runs.outputs.list }}
+      base: ${{ steps.base.outputs.sha }}
+    steps:
+      # The whole history: the merge base with next is not in a shallow clone.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      # The opt-in bar prototype is measured against the revision this branch
+      # left next at. A base that is the revision under test would measure it
+      # against itself, so that stops the run.
+      - name: Find the base revision
+        id: base
+        shell: bash
+        run: |
+          base=$(git merge-base HEAD origin/next) || { echo "::error::no merge base with origin/next"; exit 1; }
+          if [ "$base" = "$(git rev-parse HEAD)" ]; then
+            echo "::error::the merge base with next is the revision under test; run this on a branch with commits of its own"
+            exit 1
+          fi
+          echo "sha=$base" >> "$GITHUB_OUTPUT"
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: "1.4.5"
+      - run: bun install --frozen-lockfile
+      - run: bun run build
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist
+          path: dist
+          if-no-files-found: error
+          retention-days: 1
+      # The arguments of each compare.ts job: `part 1`, `part 2` and so on, then
+      # the planted failures, ten names to a job.
+      - name: List the runs
+        id: runs
+        shell: bash
+        run: |
+          {
+            grep -v '^#' browser-checks/parts.tsv | cut -f1 | sort -nu | sed 's/^/part /'
+            grep -v '^#' browser-checks/plants.tsv | cut -f1 | xargs -n 10 echo plants
+          } | jq -Rnc '[inputs | select(length > 0)]' > "$RUNNER_TEMP/runs.json"
+          cat "$RUNNER_TEMP/runs.json"
+          echo "list=$(cat "$RUNNER_TEMP/runs.json")" >> "$GITHUB_OUTPUT"
+
+  compare:
+    needs: build
+    runs-on: ubuntu-24.04
+    # The longest pair is a sweep of about twelve minutes for each side on a
+    # faster machine.
+    timeout-minutes: 75
+    container:
+      # Playwright 1.66.1 Noble (linux/amd64), with the three engines and their
+      # system libraries. The CI browser jobs run Firefox and WebKit this way.
+      image: mcr.microsoft.com/playwright@sha256:6e4815b5ff11cda4a541946976a4d75be8ad3aa034198628327e1e251067d79e
+      options: --ipc=host
+    strategy:
+      fail-fast: false
+      matrix:
+        run: ${{ fromJSON(needs.build.outputs.runs) }}
+    name: ${{ matrix.run }}
+    env:
+      # As the CI browser jobs set it.
+      CI_SCREENSHOT_RETRY: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install pinned Bun in the Playwright container
+        # The image has npm but lacks unzip, which setup-bun needs. compare.ts
+        # starts each spec with bunx, which is Bun under that name.
+        run: |
+          npm install --prefix "$RUNNER_TEMP/material-bun" --no-save --no-package-lock --no-audit --no-fund @oven/bun-linux-x64@1.4.5
+          install "$RUNNER_TEMP/material-bun/node_modules/@oven/bun-linux-x64/bin/bun" /usr/local/bin/bun
+          ln -s /usr/local/bin/bun /usr/local/bin/bunx
+      - run: bun install --frozen-lockfile
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: "22.23.3"
+      - name: Check the image holds the lockfile's browsers
+        run: |
+          node <<'NODE'
+          const { accessSync, constants } = require("node:fs")
+          const { version } = require("./node_modules/playwright/package.json")
+          const playwright = require("playwright")
+          for (const engine of ["chromium", "firefox", "webkit"]) accessSync(playwright[engine].executablePath(), constants.X_OK)
+          console.log(`The image holds the three engines of Playwright ${version}`)
+          NODE
+      # As in ci.yml: the opt-in bar prototype compares with a base revision
+      # that builds itself. Here the base is the merge base with next.
+      - name: Look for the opt-in bar prototype in this run
+        id: prototype
+        shell: bash
+        env:
+          RUN: ${{ matrix.run }}
+        run: |
+          if [ "${RUN%% *}" = part ] && grep -qx "${RUN#* }"$'\t'bottom-app-bar-toolbar browser-checks/parts.tsv; then
+            echo "held=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Base revision for the opt-in bar prototype
+        if: steps.prototype.outputs.held == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.build.outputs.base }}
+          path: .prototype-baseline
+          persist-credentials: false
+      - name: Build the baseline fixture
+        if: steps.prototype.outputs.held == 'true'
+        working-directory: .prototype-baseline
+        run: |
+          bun install --frozen-lockfile
+          bun run scripts/build.ts
+      - name: Stage the checkout for the container home directory owner
+        shell: bash
+        # Firefox refuses to run as root with GitHub's mounted /github/home
+        # owned by the runner user. Stage a writable checkout as that user.
+        run: |
+          owner=$(stat -c %u /github/home)
+          group=$(stat -c %g /github/home)
+          as_owner=(setpriv --reuid "$owner" --regid "$group" --clear-groups)
+          staged=$("${as_owner[@]}" mktemp -d /github/home/material-browser.XXXXXX)
+          tar -cf - . | "${as_owner[@]}" tar -xf - -C "$staged"
+          printf 'BROWSER_CHECKOUT=%s\n' "$staged" >> "$GITHUB_ENV"
+      - name: Compare
+        shell: bash
+        env:
+          RUN: ${{ matrix.run }}
+          PROTOTYPE_BASE_SHA: ${{ needs.build.outputs.base }}
+        run: |
+          read -r -a arguments <<< "$RUN"
+          cd "$BROWSER_CHECKOUT"
+          setpriv --reuid "$(stat -c %u /github/home)" --regid "$(stat -c %g /github/home)" --clear-groups \
+            bun browser-checks/compare.ts "${arguments[@]}" | tee "$GITHUB_WORKSPACE/lines.txt"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: lines-${{ strategy.job-index }}
+          path: lines.txt
+          if-no-files-found: ignore
+          retention-days: 7
+
+  table:
+    needs: [build, compare]
+    if: always() && needs.build.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: lines-*
+          path: lines
+      # Red when a pair differs, a pair fails on both sides without an issue in
+      # browser-checks/known-red.tsv, a planted failure stays green, or a line
+      # is missing: a job that stopped early printed fewer lines than its list.
+      - name: One table
+        shell: bash
+        run: |
+          cat lines/*/lines.txt > all.txt 2>/dev/null || true
+          grep '^PAIR' all.txt | sort -t "$(printf '\t')" -k2,2 > pairs.tsv || true
+          grep '^PLANT' all.txt | sort -t "$(printf '\t')" -k2,2 > planted.tsv || true
+          pairs=$(grep -c '^[0-9]' browser-checks/parts.tsv)
+          plants=$(grep -vc -e '^#' -e '^$' browser-checks/plants.tsv)
+          ran=$(grep -c '' pairs.tsv || true)
+          equal=$(awk -F '\t' '$8 == "equal"' pairs.tsv | grep -c '' || true)
+          red=$(awk -F '\t' '$8 ~ /^equal-red/' pairs.tsv | grep -c '' || true)
+          # Red pairs with an issue. A line without an issue number stops the job.
+          known=$(grep -v -e '^#' -e '^$' browser-checks/known-red.tsv || true)
+          bad=$(printf '%s\n' "$known" | grep -v '^$' | grep -cvE "^[a-z0-9-]+$(printf '\t')#[0-9]+$" || true)
+          if [ "$bad" != 0 ]; then
+            echo "::error::browser-checks/known-red.tsv: each line is a check's name, a tab and its issue (#123)"
+            exit 1
+          fi
+          # A listed pair's result says so in the table.
+          printf '%s\n' "$known" | awk -F '\t' -v OFS='\t' '
+            NR == FNR { if ($1 != "") issue[$1] = $2; next }
+            $8 ~ /^equal-red/ && ($2 in issue) { $8 = "known, " issue[$2] ": " $8 }
+            { print }
+          ' - pairs.tsv > marked.tsv
+          mv marked.tsv pairs.tsv
+          listed=$(awk -F '\t' '$8 ~ /^known, #/' pairs.tsv | grep -c '' || true)
+          unlisted=$((red - listed))
+          differ=$(awk -F '\t' '$8 ~ /^DIFFERS/' pairs.tsv | grep -c '' || true)
+          planted=$(grep -c '' planted.tsv || true)
+          missed=$(awk -F '\t' '$3 ~ /^MISSED/' planted.tsv | grep -c '' || true)
+          {
+            echo "## Script against spec at $GITHUB_SHA"
+            echo
+            echo "- Pairs: $ran of $pairs ran. $equal equal, $red equal-red ($listed known, $unlisted without an issue), $differ differ."
+            echo "- Planted failures: $planted of $plants ran. $missed stayed green."
+            echo
+            echo "| check | script | chromium | firefox | webkit | seconds, script/spec | result |"
+            echo "| --- | --- | --- | --- | --- | --- | --- |"
+            awk -F '\t' '{
+              rank = $8 ~ /^DIFFERS/ ? 0 : $8 ~ /^equal-red/ ? 1 : $8 ~ /^known, #/ ? 2 : 3
+              for (i = 3; i <= 6; i++) sub(/^[a-z]+=/, "", $i)
+              gsub(/\|/, "\\|", $8); gsub(/</, "\\&lt;", $8)
+              print rank "\t| " $2 " | " $3 " | " $4 " | " $5 " | " $6 " | " $7 " | " $8 " |"
+            }' pairs.tsv | sort -s -n -k1,1 | cut -f2-
+            echo
+            echo "| planted in | result |"
+            echo "| --- | --- |"
+            awk -F '\t' '{ gsub(/\|/, "\\|", $3); gsub(/</, "\\&lt;", $3); print "| " $2 " | " $3 " |" }' planted.tsv
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "pairs: $ran of $pairs ran, $equal equal, $red equal-red ($listed known, $unlisted without an issue), $differ differ; planted: $planted of $plants ran, $missed stayed green"
+          [ "$ran" = "$pairs" ] && [ "$differ" = 0 ] && [ "$unlisted" = 0 ] && [ "$planted" = "$plants" ] && [ "$missed" = 0 ]
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: results
+          path: |
+            pairs.tsv
+            planted.tsv
+          retention-days: 30

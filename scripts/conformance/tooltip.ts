@@ -9,6 +9,9 @@ type Config = {
   direction: "ltr" | "rtl";
   state: ReadState;
   text?: string;
+  subhead?: string;
+  actions?: ReadonlyArray<{ label: string; href?: string }>;
+  showImmediate?: boolean;
   top?: boolean;
   customCaret?: boolean;
   persistent?: boolean;
@@ -27,6 +30,8 @@ const mount: Case["mount"] = (mtrl, host, data) => {
   const create = mtrl.createTooltip as unknown as (settings: TooltipConfig) => TooltipComponent;
   const tooltip = create({
     target, variant: config.variant, position: config.position, text: config.text ?? "Additional context",
+    ...(config.subhead ? { subhead: config.subhead } : {}),
+    ...(config.actions ? { actions: config.actions } : {}),
     layer: config.top ? "top" : undefined,
     ...(config.customCaret ? { caretShape: "circle" } : {}),
     ...(config.persistent ? { persistent: true, trigger: "click" } : {}),
@@ -36,7 +41,7 @@ const mount: Case["mount"] = (mtrl, host, data) => {
     target.click();
     host.dataset.clicked = "true";
   }
-  else if (config.state === "rest" || config.state === "pressed") tooltip.show(true);
+  else if (config.showImmediate || config.state === "rest" || config.state === "pressed") tooltip.show(true);
 };
 
 const target = "#tooltip-target";
@@ -52,6 +57,7 @@ const parts = [
   part("subhead", `${tooltip} h1,${tooltip} h2,${tooltip} h3,${tooltip} [role='heading']`),
   part("action", `${tooltip} button,${tooltip} a[href]`),
   part("action-label-text", `${tooltip} button,${tooltip} a[href]`),
+  part("action-state-layer", `${tooltip} button,${tooltip} a[href]`, "::before"),
 ];
 const cases: Case[] = [];
 for (const variant of ["plain","rich"] as const) {
@@ -77,21 +83,6 @@ for (const variant of ["plain","rich"] as const) {
             reason: "The rich tooltip paints surface-container directly without a separate surface tint layer (#1160).",
             disposition: "literal" as const,
           },
-          {
-            part: "subhead",
-            reason: "Rich tooltip structured subhead slot is an untracked API gap (#1158).",
-            disposition: "literal" as const,
-          },
-          {
-            part: "action",
-            reason: "Rich tooltip structured action slot is an untracked API gap (#1159).",
-            disposition: "literal" as const,
-          },
-          {
-            part: "action.state-layer",
-            reason: "Rich tooltip structured action state layer depends on the action slot API gap (#1159).",
-            disposition: "literal" as const,
-          },
         ],
       } : {}),
     });
@@ -113,41 +104,34 @@ for (const variant of ["plain","rich"] as const) {
   }
 }
 
-// The rich tooltip writes its text as a text node on the surface. It mounts no
-// subhead and no action, and a press on the anchor dismisses the surface, so
-// the pressed reading is the anchor alone.
-const subheadGap = {
-  part: "subhead",
-  reason: "The rich tooltip paints its text on the surface and mounts no subhead.",
-  disposition: "literal" as const,
+// Rich tooltip structured probes: mount subhead + action button and drive
+// hover, focus, and pressed directly on the action button (#1158, #1159).
+const richAction = `${tooltip} button`;
+const richProbe: Config = {
+  variant: "rich", position: "bottom", direction: "ltr", state: "rest",
+  subhead: "Rich tooltip", actions: [{ label: "Action" }], showImmediate: true,
 };
-const actionGap = {
-  part: "action",
-  reason: "The rich tooltip mounts no action.",
-  disposition: "literal" as const,
-};
-const actionLayerGap = {
-  part: "action.state-layer",
-  reason: "The rich tooltip mounts no action, so it paints no action state layer.",
-  disposition: "literal" as const,
-};
-const richProbe: Config = { variant: "rich", position: "bottom", direction: "ltr", state: "rest" };
-const probe = (id: string, state: ReadState, declaredGaps: Case["declaredGaps"]) => {
+const probe = (id: string, state: ReadState) => {
   const options = { ...richProbe, state };
-  const witness = interaction("verifiedState", target, state).map(entry => (
-    state === "pressed" ? entry : { ...entry, selector: `:root:has(${entry.selector}) ${tooltip}` }
-  ));
+  const witness = interaction("verifiedState", richAction, state);
+  // The held ripple wave paints the pressed state layer on Button actions.
+  const probeParts = state === "pressed"
+    ? parts.map(p => p.name === "action-state-layer" ? part("action-state-layer", `${tooltip} .mtrl-ripple-wave`) : p)
+    : parts;
   cases.push({
     id, mount, config: options, scheme: "light", properties,
-    state, focusTarget: state === "focus" ? target : undefined,
-    parts: [...parts, ...witness],
-    declaredGaps,
+    state,
+    focusTarget: state === "focus" ? richAction : undefined,
+    ...(state === "hover" || state === "pressed"
+      ? { stateProbe: { target: { selector: richAction, document: true } } }
+      : {}),
+    parts: [...probeParts, ...witness],
   });
 };
-probe("probe/rich/rest", "rest", [subheadGap, actionGap]);
-probe("probe/rich/hover", "hover", [actionGap, actionLayerGap]);
-probe("probe/rich/focus", "focus", [actionGap, actionLayerGap]);
-probe("probe/rich/pressed", "pressed", [actionGap, actionLayerGap]);
+probe("probe/rich/rest", "rest");
+probe("probe/rich/hover", "hover");
+probe("probe/rich/focus", "focus");
+probe("probe/rich/pressed", "pressed");
 
 async function measureTooltipBehavior() {
   const engine = fixtureEngine();

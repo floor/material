@@ -1,5 +1,6 @@
 // src/components/fab/_styles.scss
 @use '../../styles/abstract/base' as base;
+@use "../base/directional-icon";
 @use '../../styles/abstract/variables' as v;
 @use '../../styles/abstract/functions' as f;
 @use '../../styles/abstract/mixins' as m;
@@ -7,6 +8,18 @@
 @use '../../styles/abstract/direction' as d;
 
 $component: '#{base.$prefix}-fab';
+
+// A FAB's elevation, which a container flattens through the inherited
+// --<prefix>-fab-shadow (rest/focus/pressed) and --<prefix>-fab-shadow-hover
+// (hover): the navigation rail sets them to none and level 1, since a FAB
+// nested in another component rests at level 0 and lifts one level on hover.
+// Both cross the FAB element's shadow root like any custom property.
+@mixin _fab-elevation($level) {
+  box-shadow: var(--#{base.$prefix}-fab-shadow, #{f.get-elevation($level)});
+}
+@mixin _fab-hover-elevation($level) {
+  box-shadow: var(--#{base.$prefix}-fab-shadow-hover, var(--#{base.$prefix}-fab-shadow, #{f.get-elevation($level)}));
+}
 
 .#{$component} {
   // Base styles
@@ -27,7 +40,7 @@ $component: '#{base.$prefix}-fab';
   overflow: hidden;
   
   // FAB uses elevation in all variants
-  @include m.elevation(3);
+  @include _fab-elevation(3);
   
   // Transitions
   @include m.motion-transition(
@@ -140,30 +153,30 @@ $component: '#{base.$prefix}-fab';
 
   &:hover {
     @include m.state-layer(currentColor, 'hover');
-    @include m.elevation(4);
+    @include _fab-hover-elevation(4);
   }
 
   &:focus-visible {
     @include m.state-layer(currentColor, 'focus');
-    @include m.elevation(3);
+    @include _fab-elevation(3);
   }
 
   &:active {
     @include m.state-layer(currentColor, 'pressed');
-    @include m.elevation(3);
+    @include _fab-elevation(3);
   }
 
   // Lowered FABs use their own elevation ladder.
   &.#{$component}--lowered {
-    @include m.elevation(1);
+    @include _fab-elevation(1);
 
     &:hover {
-      @include m.elevation(2);
+      @include _fab-hover-elevation(2);
     }
 
     &:focus-visible,
     &:active {
-      @include m.elevation(1);
+      @include _fab-elevation(1);
     }
   }
 

@@ -1,0 +1,273 @@
+// src/elements/text-field-group.ts
+/**
+ * `<m-text-field-group>`: connected group of `<m-text-field>` elements.
+ * They stack by default; `orientation="horizontal"` puts them side by side.
+ *
+ * Outer corners stay 16dp (`large`), inner connected corners tighten to 4dp
+ * (`extra-small`) with a 2dp gap, and a field showing an error disconnects so
+ * the corners on both sides of the break return to 16dp until the error clears.
+ *
+ * Parts: `text-field-group`.
+ *
+ * @module elements
+ */
+
+import { createTextFieldGroup } from "../components/text-field/group";
+import type {
+  TextFieldGroupComponent,
+  TextFieldGroupConfig,
+  TextFieldGroupOrientation,
+} from "../components/text-field/types";
+import { PREFIX } from "../core/config";
+import {
+  defineElement,
+  type DefineOptions,
+  type ElementInstance,
+  type ElementSpec,
+} from "./define";
+
+const CORNERS = ["ss", "se", "es", "ee"] as const;
+type Corner = (typeof CORNERS)[number];
+
+const INNER_CORNER = (): string => `var(--${PREFIX}-sys-shape-corner-extra-small, 4px)`;
+const ERROR_CLASS = (): string => `${PREFIX}-text-field--error`;
+const FIELD_CLASS = (): string => `${PREFIX}-text-field`;
+const GROUP_CLASS = (): string => `${PREFIX}-text-field-group`;
+
+const cornerProp = (corner: Corner): string => `--${PREFIX}-text-field-corner-${corner}`;
+
+const isFieldError = (el: HTMLElement): boolean => {
+  const error = ERROR_CLASS();
+  if (el.hasAttribute("error") || el.classList.contains(error)) return true;
+  const inner = el.shadowRoot?.querySelector(`.${FIELD_CLASS()}`);
+  return inner ? inner.classList.contains(error) : false;
+};
+
+const clearCorners = (el: HTMLElement): void => {
+  for (const corner of CORNERS) {
+    const prop = cornerProp(corner);
+    if (el.style.getPropertyValue(prop)) el.style.removeProperty(prop);
+  }
+};
+
+const setCorner = (el: HTMLElement, corner: Corner, active: boolean): void => {
+  const prop = cornerProp(corner);
+  const current = el.style.getPropertyValue(prop).trim();
+  if (active) {
+    const inner = INNER_CORNER();
+    if (current !== inner) el.style.setProperty(prop, inner);
+  } else if (current) {
+    el.style.removeProperty(prop);
+  }
+};
+
+const syncCorners = (
+  children: readonly HTMLElement[],
+  orientation: TextFieldGroupOrientation,
+): void => {
+  const errors = children.map(isFieldError);
+  for (let i = 0; i < children.length; i++) {
+    const el = children[i]!;
+    if (errors[i]) {
+      clearCorners(el);
+      continue;
+    }
+    const prevClean = i > 0 && !errors[i - 1];
+    const nextClean = i < children.length - 1 && !errors[i + 1];
+    if (orientation === "vertical") {
+      setCorner(el, "ss", prevClean);
+      setCorner(el, "se", prevClean);
+      setCorner(el, "es", nextClean);
+      setCorner(el, "ee", nextClean);
+    } else {
+      setCorner(el, "ss", prevClean);
+      setCorner(el, "es", prevClean);
+      setCorner(el, "se", nextClean);
+      setCorner(el, "ee", nextClean);
+    }
+  }
+};
+
+const syncHandlers = new WeakMap<HTMLElement, () => void>();
+const nameObservers = new WeakMap<HTMLElement, MutationObserver[]>();
+
+const labelRoot = (host: HTMLElement): Document | ShadowRoot => host.getRootNode() as Document | ShadowRoot;
+
+const labelById = (host: HTMLElement, id: string): Element | null => {
+  const root = labelRoot(host);
+  if (typeof root.getElementById === "function") return root.getElementById(id);
+  return host.ownerDocument?.getElementById(id) ?? null;
+};
+
+const disconnectNameObservers = (host: HTMLElement): void => {
+  const observers = nameObservers.get(host);
+  if (!observers) return;
+  for (const observer of observers) observer.disconnect();
+  nameObservers.delete(host);
+};
+
+const syncGroupName = (host: HTMLElement, el: HTMLElement): void => {
+  disconnectNameObservers(host);
+  el.removeAttribute("aria-labelledby");
+  const labelledBy = host.getAttribute("aria-labelledby");
+  if (labelledBy) {
+    const ids = labelledBy.trim().split(/\s+/).filter(Boolean);
+    const targets = ids.map((id) => labelById(host, id)).filter((node): node is Element => node !== null);
+    const resolved = targets.map((target) => target.textContent?.trim() ?? "").filter(Boolean).join(" ");
+    if (typeof MutationObserver === "function" && ids.length > 0) {
+      const observers: MutationObserver[] = [];
+      const watch = (node: Node, options: MutationObserverInit): void => {
+        const observer = new MutationObserver(() => syncGroupName(host, el));
+        observer.observe(node, options);
+        observers.push(observer);
+      };
+      for (const target of targets) {
+        watch(target, { characterData: true, childList: true, subtree: true, attributes: true, attributeFilter: ["id"] });
+      }
+      const root = labelRoot(host);
+      const watchRoot = (root as Document).documentElement ?? root;
+      if (watchRoot) watch(watchRoot, { childList: true, subtree: true, attributes: true, attributeFilter: ["id"] });
+      nameObservers.set(host, observers);
+    }
+    if (resolved) {
+      el.setAttribute("aria-label", resolved);
+      return;
+    }
+  }
+  const label = host.getAttribute("aria-label");
+  if (label) el.setAttribute("aria-label", label);
+  else el.removeAttribute("aria-label");
+};
+
+const textFieldGroupSpec = {
+  name: "text-field-group",
+  create: (config) => createTextFieldGroup(config as TextFieldGroupConfig),
+  styles: ["text-field"],
+  hostStyles: ":host{display:block}",
+  attributes: {
+    orientation: {
+      type: "string",
+      config: "orientation",
+      update: (c, v, host) => {
+        const next: TextFieldGroupOrientation = v === "horizontal" ? "horizontal" : "vertical";
+        const group = GROUP_CLASS();
+        c.element.classList.toggle(`${group}--vertical`, next === "vertical");
+        c.element.classList.toggle(`${group}--horizontal`, next === "horizontal");
+        syncHandlers.get(host)?.();
+      },
+    },
+    "aria-label": {
+      type: "string",
+      config: "ariaLabel",
+      update: (c, _v, host) => syncGroupName(host, c.element),
+    },
+    "aria-labelledby": {
+      type: "string",
+      update: (c, _v, host) => syncGroupName(host, c.element),
+    },
+  },
+  setup: (host, c) => {
+    const slot = document.createElement("slot");
+    c.element.appendChild(slot);
+
+    let disposed = false;
+    let tracked: HTMLElement[] = [];
+    const observers: MutationObserver[] = [];
+    const observedShadows = new Set<ShadowRoot>();
+
+    syncGroupName(host, c.element);
+    if (host.hasAttribute("aria-labelledby") && !c.element.hasAttribute("aria-label") && typeof queueMicrotask === "function") {
+      queueMicrotask(() => {
+        if (!disposed) syncGroupName(host, c.element);
+      });
+    }
+
+    const currentOrientation = (): TextFieldGroupOrientation =>
+      host.getAttribute("orientation") === "horizontal" ? "horizontal" : "vertical";
+
+    const sync = (): void => {
+      if (disposed) return;
+      syncCorners(tracked, currentOrientation());
+    };
+
+    const observeShadow = (child: HTMLElement): void => {
+      if (disposed || typeof MutationObserver !== "function") return;
+      const root = child.shadowRoot;
+      if (!root || observedShadows.has(root)) return;
+      observedShadows.add(root);
+      const shadowObserver = new MutationObserver(sync);
+      shadowObserver.observe(root, {
+        subtree: true,
+        childList: true,
+        attributes: true,
+        attributeFilter: ["class"],
+      });
+      observers.push(shadowObserver);
+    };
+
+    const rebind = (): void => {
+      for (const observer of observers) observer.disconnect();
+      observers.length = 0;
+      observedShadows.clear();
+
+      const assigned = typeof slot.assignedElements === "function"
+        ? slot.assignedElements({ flatten: true })
+        : Array.from(host.children);
+      const next = assigned.filter((el): el is HTMLElement => el instanceof HTMLElement);
+
+      for (const prev of tracked) {
+        if (!next.includes(prev)) clearCorners(prev);
+      }
+      tracked = next;
+
+      if (typeof MutationObserver === "function") {
+        for (const child of tracked) {
+          const attrObserver = new MutationObserver(sync);
+          attrObserver.observe(child, { attributes: true, attributeFilter: ["error", "class"] });
+          observers.push(attrObserver);
+
+          if (child.shadowRoot) {
+            observeShadow(child);
+          } else if (child.localName.includes("-") && typeof customElements !== "undefined" && typeof customElements.whenDefined === "function") {
+            void customElements.whenDefined(child.localName).then(() => {
+              if (!disposed && tracked.includes(child)) {
+                observeShadow(child);
+                sync();
+              }
+            });
+          }
+        }
+      }
+      sync();
+    };
+
+    syncHandlers.set(host, sync);
+    slot.addEventListener("slotchange", rebind);
+    rebind();
+
+    return () => {
+      disposed = true;
+      syncHandlers.delete(host);
+      disconnectNameObservers(host);
+      slot.removeEventListener("slotchange", rebind);
+      for (const observer of observers) observer.disconnect();
+      observers.length = 0;
+      for (const child of tracked) clearCorners(child);
+      tracked = [];
+    };
+  },
+} satisfies ElementSpec<TextFieldGroupComponent>;
+
+export const textFieldGroupElement = defineElement<TextFieldGroupComponent>(textFieldGroupSpec);
+export type TextFieldGroupSpec = typeof textFieldGroupSpec;
+/** `<m-text-field-group>` as a ref or a query returns it. */
+export type TextFieldGroupElement = ElementInstance<TextFieldGroupSpec, TextFieldGroupComponent>;
+
+/** Registers `<m-text-field-group>` (or `<prefix-text-field-group>`). */
+export const defineTextFieldGroup = (options?: DefineOptions): string => textFieldGroupElement.define(options);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "m-text-field-group": TextFieldGroupElement;
+  }
+}

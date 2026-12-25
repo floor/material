@@ -94,16 +94,31 @@ def token_classes():
     except Exception as e:
         fail(f"token_classes: generator unavailable: {e}", code=3)
     fault = os.environ.get("M3_EXPORT_FAULT", "")
+    # One generator process classifies every component: spawning bun per
+    # component dominated the export's runtime. Per-component failures are
+    # reported in the batch payload and re-raised by run() exactly as before.
+    batch = (
+        'import { generateComponentRows } from "./scripts/conformance/token-generator.ts";'
+        "const ids = " + json.dumps(ids) + ";"
+        "const out = [];"
+        "for (const cid of ids) {"
+        "  try { out.push({ cid, ok: true, data: generateComponentRows(cid) }); }"
+        "  catch (e) { out.push({ cid, ok: false, error: String((e && e.message) || e) }); }"
+        "}"
+        "console.log(JSON.stringify(out));"
+    )
+    try:
+        done = subprocess.run(["bun", "-e", batch], cwd=WT, capture_output=True, text=True, check=True)
+        results = {r["cid"]: r for r in json.loads(done.stdout)}
+    except Exception as e:
+        fail(f"token_classes: generator unavailable: {e}", code=3)
 
     def run(cid):
         generator_failure(cid, fault)
-        done = subprocess.run(
-            ["bun", "scripts/conformance/token-generator.ts", cid, "--json"],
-            cwd=WT, capture_output=True, text=True,
-        )
-        if done.returncode != 0:
-            raise RuntimeError((done.stderr or done.stdout or "exit %d" % done.returncode).strip().splitlines()[-1])
-        return json.loads(done.stdout)
+        r = results.get(cid)
+        if r is None or not r.get("ok"):
+            raise RuntimeError(((r or {}).get("error") or "missing generator result").strip().splitlines()[-1])
+        return r["data"]
 
     return classify(ids, run)
 
@@ -157,15 +172,156 @@ mat_files = [f.split("/")[-1] for f in ls_proc.stdout.split() if f.endswith(".js
 if not mat_files:
     fail(f"no matrix records found under conformance/matrix/ at {REF}")
 
-MAT = {}
-for f in mat_files:
-    show = subprocess.run(
-        ["git", "-C", REPO, "show", f"{REF_SHA}:conformance/matrix/{f}"],
-        capture_output=True, text=True,
+def _read_git_blobs(repo, oids):
+    if not oids:
+        return {}
+    proc = subprocess.run(
+        ["git", "-C", repo, "cat-file", "--batch"],
+        input=("\n".join(oids) + "\n").encode("utf-8"),
+        capture_output=True,
     )
-    if show.returncode != 0:
-        fail(f"failed to read conformance/matrix/{f} at {REF}: {show.stderr.strip()}")
-    MAT[f] = json.loads(show.stdout)
+    if proc.returncode != 0:
+        fail(f"git cat-file --batch failed: {(proc.stderr or b'').decode('utf-8', 'replace').strip()}")
+    buf = proc.stdout
+    pos = 0
+    out = {}
+    for oid in oids:
+        nl = buf.index(b"\n", pos)
+        header = buf[pos:nl].decode("utf-8", "replace").split()
+        pos = nl + 1
+        if len(header) >= 2 and header[1] == "missing":
+            out[oid] = None
+            continue
+        size = int(header[2])
+        out[oid] = buf[pos:pos + size].decode("utf-8", "replace")
+        pos += size + 1
+    return out
+
+
+MAT = {}
+# One cat-file --batch reads every matrix record: a git show per file
+# dominated the export's runtime.
+_blob_oids = [f"{REF_SHA}:conformance/matrix/{f}" for f in mat_files]
+_blobs = _read_git_blobs(REPO, _blob_oids)
+for f, oid in zip(mat_files, _blob_oids):
+    raw = _blobs.get(oid)
+    if raw is None:
+        fail(f"failed to read conformance/matrix/{f} at {REF}: missing blob {oid}")
+    MAT[f] = json.loads(raw)
+
+
+def _material_measurements(raw):
+    """Extract {row_id: row['material']} from a component matrix record.
+
+    Comparing this map across commits detects only real measurements: added or
+    removed rows, or changes to a row's 'material' object (value, engines, etc.),
+    ignoring provenance hash rebinds and non-measurement metadata such as spec.read.
+    """
+    if raw is None:
+        return None
+    try:
+        doc = json.loads(raw)
+    except Exception:
+        return raw
+    if not isinstance(doc, dict):
+        return None
+    props = (doc.get("component") or {}).get("properties")
+    if not isinstance(props, list):
+        return None
+    out = {}
+    for idx, prop in enumerate(props):
+        if not isinstance(prop, dict):
+            continue
+        key = prop.get("id") if isinstance(prop.get("id"), str) else f"#{idx}"
+        out[key] = prop.get("material")
+    return out
+
+
+def _is_iso_date(value):
+    if not isinstance(value, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", value):
+        return False
+    try:
+        datetime.date.fromisoformat(value)
+        return True
+    except ValueError:
+        return False
+
+
+def _find_substantive_matrix_date(repo, ref_sha, paths, limit=None):
+    cmd = [
+        "git", "-C", repo, "log", "--no-merges", "--raw", "--root",
+        "--no-abbrev", "--no-renames", "--format=COMMIT %H %cs",
+    ]
+    if limit is not None:
+        cmd.extend(["-n", str(limit)])
+    cmd.extend([ref_sha, "--", *paths])
+    log_proc = subprocess.run(cmd, capture_output=True, text=True)
+    if log_proc.returncode != 0:
+        fail(f"failed to read matrix history at {ref_sha}: {(log_proc.stderr or '').strip()}")
+    commits = []
+    cur = None
+    for line in log_proc.stdout.splitlines():
+        if line.startswith("COMMIT "):
+            parts = line.split()
+            if len(parts) >= 3:
+                cur = (parts[1], parts[2], [])
+                commits.append(cur)
+        elif line.startswith(":") and cur is not None:
+            meta, _path = line.split("\t", 1)
+            fields = meta.split()
+            if len(fields) >= 4:
+                cur[2].append((fields[2], fields[3]))
+    zero = "0" * 40
+    for _sha, date, entries in commits:
+        if not entries or not _is_iso_date(date):
+            continue
+        oids = sorted({o for a, b in entries for o in (a, b) if o != zero})
+        blobs = _read_git_blobs(repo, oids)
+        for a, b in entries:
+            if _material_measurements(blobs.get(a)) != _material_measurements(blobs.get(b)):
+                return date
+    return None
+
+
+def resolve_material_measured_date(repo, ref_sha, files, records):
+    """Return the YYYY-MM-DD date material was measured at ref_sha.
+
+    Resolve per component record: if a record carries an explicit YYYY-MM-DD
+    date (measured or provenance.measured), validate it as a real calendar date
+    and use it; otherwise resolve from the newest non-merge commit that
+    added/removed a row or changed a row's 'material' object in the unstamped
+    records. Return the maximum across all records.
+    """
+    resolved = []
+    unstamped_paths = []
+    for fname in files:
+        rec = records.get(fname)
+        explicit = None
+        if isinstance(rec, dict):
+            for candidate in (rec.get("measured"), (rec.get("provenance") or {}).get("measured")):
+                if candidate is None:
+                    continue
+                if not isinstance(candidate, str) or not _is_iso_date(candidate.strip()):
+                    fail(f"invalid measured date in conformance/matrix/{fname}: {candidate!r}")
+                explicit = candidate.strip()
+                break
+        if explicit is not None:
+            resolved.append(explicit)
+        else:
+            unstamped_paths.append(f"conformance/matrix/{fname}")
+    if unstamped_paths:
+        date = _find_substantive_matrix_date(repo, ref_sha, unstamped_paths, limit=64)
+        if date is None:
+            date = _find_substantive_matrix_date(repo, ref_sha, unstamped_paths, limit=None)
+        if not date:
+            fail(f"failed to resolve material measurement date at {ref_sha}")
+        resolved.append(date)
+    if resolved:
+        return max(resolved)
+    fail(f"failed to resolve material measurement date at {ref_sha}")
+
+
+MATERIAL_MEASURED_DATE = resolve_material_measured_date(REPO, REF_SHA, mat_files, MAT)
 
 ROW_INDEX = {}
 for _rec in MAT.values():
@@ -498,7 +654,7 @@ def build(slug, comp):
         "activeTokens": len(tokens),
         "materialRef": REF,
         "materialRefNote": os.environ.get("M3_REF_NOTE", ""),
-        "measured": {"material": {"version": REF_SHA, "date": CATALOGUE.get("read") or "2026-12-07"}},
+        "measured": {"material": {"version": REF_SHA, "date": MATERIAL_MEASURED_DATE}},
         "licence": "M3 reference values are cited to m3.material.io; derived fields come from token ids and values. No site content is copied.",
         "tokens": [],
     }

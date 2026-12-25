@@ -1,18 +1,12 @@
 {
-  "version": "3.20.1",
-  "date": "2026-12-18",
+  "version": "3.23.3",
+  "date": "2026-12-25",
   "entries": [
     {
       "type": "Fixed",
-      "component": "FAB menu",
-      "summary": "hovered and focused item elevation shadows draw unclipped when the menu fits, scrolling vertically only in short viewports.",
-      "pr": 1928
-    },
-    {
-      "type": "Fixed",
-      "component": "Menu",
-      "summary": "The vertical menu's highlighted item keeps the same 4px inset on all four sides of the container.",
-      "pr": 1929
+      "component": "Components",
+      "summary": "Clarified how opt-in m- styles work with elements and factories.",
+      "pr": 2016
     }
   ]
 }

@@ -1,6 +1,9 @@
 {
   "checks": [
+    "adaptive-overlays:check",
+    "close-icon-button-ripple:check",
     "closed-surfaces:check",
+    "compact-breakpoint-600px:check",
     "dialog-afteropen:check",
     "dialog-reduced-motion:check",
     "dialog-small-viewport:check",

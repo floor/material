@@ -13,9 +13,11 @@
  * user or script changes it, and a form reset returns to it. Choosing an
  * option dispatches `change` with its value. The listbox opens in the top
  * layer (the factory's `layer: "top"`), inside the element's shadow root.
- * The popup is the menu's expressive surface; set `popup-surface="baseline"`
- * for M3's select token set, a SurfaceContainer container with baseline rows.
- * The menu shows a leading check on the selected option.
+ * `variant` is TextField's variant: `filled` (the Expressive filled default),
+ * `outlined`, or `baseline` (the baseline filled look). The popup follows the
+ * field: `baseline` defaults `popup-surface` to the baseline menu, otherwise
+ * the menu's expressive surface; an explicit `popup-surface` or the menu
+ * variant still wins. The menu shows a leading check on the selected option.
  * `selected-indicator="none"` turns it off. `menu-density` from 0 to -3
  * shortens only the menu's top and bottom padding; the field's `density`
  * is separate.
@@ -35,6 +37,7 @@ import createSelect from "../components/select";
 import type { MenuPosition } from "../components/menu/types";
 import { innerMenu } from "../components/menu/inner";
 import type { SelectComponent, SelectConfig, SelectOption } from "../components/select/types";
+import type { SelectMenuVariantOwner } from "../components/select/features";
 import type { TextFieldVariant } from "../components/text-field/types";
 import {
   createDeclarationClass, defineElement, DEFAULT_PREFIX, type AttributeValue, type Config, type DefineOptions,
@@ -129,7 +132,11 @@ const selectSpec = {
     variant: {
       type: "string",
       config: "variant",
-      update: (c, v) => void c.textField.setVariant((v === "outlined" ? "outlined" : "filled") as TextFieldVariant),
+      update: (c, v) => {
+        const variant = (v === "outlined" ? "outlined" : v === "baseline" ? "baseline" : "filled") as TextFieldVariant;
+        c.textField.setVariant(variant);
+        (c as SelectComponent & SelectMenuVariantOwner).selectMenuVariant?.(variant);
+      },
     },
     density: { type: "string", config: "density", update: (c, v) => void c.setDensity(String(v ?? "default")) },
     "selected-indicator": { type: "string", config: "selectedIndicator" },

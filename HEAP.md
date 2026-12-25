@@ -1,19 +1,19 @@
 # Idle JavaScript heap
 
-Measured for material 3.20.1 at 25a048e0b7702cf16db34cd9ddbcde661433a3f9 on 2026-12-18 (UTC).
+Measured for material 3.23.3 at 2ccd1fe277b23ca75c35f1cd081f6c32f79b2d6c on 2026-12-25 (UTC).
 Figures are bytes per idle instance, shown as measured / ceiling.
 
 | Component | Instances per trial | Factory | Custom element |
 | --- | ---: | ---: | ---: |
-| textField | 1000 | 9655.0/9920 (pass) | 11251.4/11579 (pass) |
-| carousel | 200 | 13048.5/13312 (pass) | 14180.8/14530 (pass) |
-| button | 1000 | 5008.1/5989 (pass) | 5898.2/7031 (pass) |
-| switch | 1000 | 5095.2/6157 (pass) | 5900.4/7116 (pass) |
-| checkbox | 1000 | 4658.4/5030 (pass) | 5546.0/6062 (pass) |
+| textField | 1000 | 9624.2/9875 (pass) | 11041.9/11579 (pass) |
+| carousel | 200 | 12907.4/13312 (pass) | 13947.2/14530 (pass) |
+| button | 1000 | 4892.4/5217 (pass) | 5732.0/6250 (pass) |
+| switch | 1000 | 4914.9/5315 (pass) | 5582.5/6337 (pass) |
+| checkbox | 1000 | 4475.1/4867 (pass) | 5205.1/5898 (pass) |
 
 ## Method
 
-Headless Chromium (HeadlessChrome/153.0.8010.12), with 3 trials for each component and API. The instance count is listed per row.
+Headless Chromium (HeadlessChrome/161.0.8219.4), with 3 trials for each component and API. The instance count is listed per row.
 After warm-up and teardown, collect garbage twice and read the used JavaScript heap through Chromium DevTools Protocol. Mount the idle instances, repeat the collection and reading, and divide the heap increase by the instance count.
 The table reports the median of those trials. The pass or fail verdict uses the full-precision median.
 The idle ceiling is the ceil of the max of five gate runs plus the greater of 150 B and 2% of that max. The gate reading stays the median of three trials.

@@ -222,7 +222,11 @@ $calendar-width: 360px;
   &__cell--range {
     position: relative;
     background: linear-gradient(transparent 4px, t.color('secondary-container') 4px, t.color('secondary-container') 44px, transparent 44px) no-repeat;
-    .#{$component}__day:not(.#{$component}__day--selected, .#{$component}__day--outside) { color: t.color('on-secondary-container'); }
+    .#{$component}__day:not(.#{$component}__day--selected, .#{$component}__day--outside) {
+      color: t.color('on-secondary-container');
+      // md.comp.date-picker.modal.range-selection.date.in-range.{focus,hover,pressed}.state-layer.color = OnPrimaryContainer.
+      --#{$component}-day-layer: #{t.color('on-primary-container')};
+    }
   }
   &__cell--range-start { background-size: 50% 100%; background-position: var(--#{$component}-start); }
   &__cell--range-end { background-size: 50% 100%; background-position: var(--#{$component}-end); }
@@ -256,7 +260,12 @@ $calendar-width: 360px;
     &:focus-visible { outline: none; &::after { background: color-mix(in srgb, var(--#{$component}-day-layer) #{v.state('focus-state-layer-opacity') * 100%}, transparent); outline: 3px solid t.color('secondary'); outline-offset: 2px; } }
     &:active:not(:disabled)::after { background: color-mix(in srgb, var(--#{$component}-day-layer) #{v.state('pressed-state-layer-opacity') * 100%}, transparent); }
     &--outside { color: t.alpha('on-surface', 0.38); }
-    &--today { color: t.color('primary'); &::before { border: 1px solid t.color('primary'); } }
+    &--today {
+      color: t.color('primary');
+      // md.comp.date-picker.{modal,docked}.date.today.{focus,hover,pressed}.state-layer.color = Primary.
+      --#{$component}-day-layer: #{t.color('primary')};
+      &::before { border: 1px solid t.color('primary'); }
+    }
     &--highlight { text-decoration: underline; }
     &--selected, &--selected:hover:not(:disabled) { color: t.color('on-primary'); --#{$component}-day-layer: #{t.color('on-primary')}; &::before { background: t.color('primary'); } }
     &:disabled { opacity: 0.38; cursor: default; }
@@ -274,9 +283,9 @@ $calendar-width: 360px;
     position: relative; isolation: isolate; justify-self: center;
     width: 72px; max-width: 100%; height: 36px; border: 0; background: transparent;
     border-radius: v.shape('full'); padding: 0;
-    // Compose's year is a transparent Surface when unselected. The ripple
-    // inherits the dialog's OnSurface, even though its label uses OnSurfaceVariant.
-    --#{$component}-choice-layer: #{t.color('on-surface')};
+    // md.comp.date-picker.modal.year-selection.year.unselected.{focus,hover,pressed}.state-layer.color
+    // = OnSurfaceVariant. Docked list rows use the menu token OnSurface below.
+    --#{$component}-choice-layer: #{t.color('on-surface-variant')};
     color: t.color('on-surface-variant'); @include m.typography('body-large'); cursor: pointer;
     .#{base.$prefix}-ripple { color: var(--#{$component}-choice-layer); }
     &::after { content: ''; position: absolute; inset: -6px 0; }
@@ -292,6 +301,14 @@ $calendar-width: 360px;
   &--docked &__month, &--docked &__year {
     display: flex; align-items: center; gap: 16px; width: 100%; height: 48px; min-height: 48px; padding: 0 16px;
     box-sizing: border-box; border-radius: 0; color: t.color('on-surface');
+    // Docked menu list items keep the menu state-layer token OnSurface.
+    --#{$component}-choice-layer: #{t.color('on-surface')};
+    // md.comp.date-picker.docked.menu.list-item.selected.leading-icon.color = OnSurface at rest;
+    // focus, hover and pressed states use OnSurfaceVariant.
+    svg { color: t.color('on-surface'); }
+    &:hover:not(:disabled, :active) svg,
+    &:focus-visible svg,
+    &:active:not(:disabled) svg { color: t.color('on-surface-variant'); }
     &::after { content: none; position: static; }
     &[aria-pressed='true'] { background: t.color('surface-variant'); }
     &[aria-pressed='false']::after { content: ''; width: 24px; height: 24px; flex: 0 0 24px; order: -1; }

@@ -10304,6 +10304,74 @@
         "issue": null
       },
       {
+        "id": "timepicker/probe/scroll-field/container-3-digits-min-width",
+        "property": "Scroll field 3-digit min width",
+        "aspect": "size",
+        "m3Token": "md.comp.scroll-field.container-3-digits.min-width",
+        "case": "standalone/scroll-field-medium/light",
+        "element": "standaloneScroll",
+        "variant": "scroll",
+        "state": "container-3-digits-min-width",
+        "density": 0,
+        "spec": {
+          "value": "120dp",
+          "url": "https://m3.material.io/components/scroll-fields/specs",
+          "section": "Tokens & specs · md.comp.scroll-field.container-3-digits.min-width",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "120px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "Measured 120px matches the pinned md.comp.scroll-field.container-3-digits.min-width token 120dp on m3.material.io/components/scroll-fields/specs (Tokens & specs, read 2026-12-06; live re-read 2026-12-22, TOKEN_TABLE snapshot 2026-12-17_12-20-16); the same site's Guidelines give Medium (3 digits) 144dp (m3.material.io/components/scroll-fields/guidelines, read 2026-12-22). Recorded reference conflict; measured value stays 120px, no paint change.",
+        "issue": null
+      },
+      {
+        "id": "timepicker/probe/scroll-field/container-4-digits-min-width",
+        "property": "Scroll field 4-digit min width",
+        "aspect": "size",
+        "m3Token": "md.comp.scroll-field.container-4-digits.min-width",
+        "case": "standalone/scroll-field-large/light",
+        "element": "standaloneScroll",
+        "variant": "scroll",
+        "state": "container-4-digits-min-width",
+        "density": 0,
+        "spec": {
+          "value": "186dp",
+          "url": "https://m3.material.io/components/scroll-fields/specs",
+          "section": "Tokens & specs · md.comp.scroll-field.container-4-digits.min-width",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "186px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "timepicker/probe/scroll-field/container-color",
         "property": "Scroll field container colour",
         "aspect": "colour",
@@ -10412,9 +10480,8 @@
           "spec": "drift",
           "compose": "no-value"
         },
-        "note": "",
-        "issue": null,
-        "candidate": true
+        "note": "Measured 120px matches the Specs 120dp minimum the component keeps; the pinned md.comp.scroll-field.container.height token is 200dp, a recorded reference conflict with no paint change.",
+        "issue": null
       },
       {
         "id": "timepicker/probe/scroll-field/container-min-height",
@@ -11688,8 +11755,9 @@
       }
     ]
   },
+  "measured": "2026-12-22",
   "provenance": {
-    "inputHash": "c9abe3fa1e7f969953266fd2bf0ade4ba1d44036294fbfb1d4df81949b483eb0",
-    "measurementHash": "38788692c12718a4302fd4579e5e380b1f9f06c843bda546615a2f46b4733660"
+    "inputHash": "3f0ba8fe1f686077db82988f172ce8c018a2979e6b3c7cf3a3ace8e1ac70e645",
+    "measurementHash": "d6d2d0f53e30d14cf17c9e25b0c0b15b4cee2963759ea912ce4624b3d1acfdc7"
   }
 }

@@ -9482,6 +9482,46 @@
         "issue": null
       },
       {
+        "id": "button/m3/button/label-text",
+        "property": "Label text",
+        "aspect": "typography",
+        "m3Token": "md.comp.button.label-text",
+        "case": "filled/s/label-role",
+        "element": "text",
+        "variant": "button",
+        "state": "label-text",
+        "density": 0,
+        "spec": {
+          "value": "LabelLarge",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · md.comp.button.label-text",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "LabelLarge",
+          "engines": null,
+          "resolved": {
+            "size": "14px",
+            "weight": "500",
+            "lineHeight": "20px",
+            "tracking": "0.1px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "button/m3/button/label-text/color",
         "property": "Label text color",
         "aspect": "colour",
@@ -13623,6 +13663,45 @@
         "status": {
           "spec": "match",
           "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "button/m3/button/small/label-text",
+        "property": "Label text",
+        "aspect": "typography",
+        "m3Token": "md.comp.button.small.label-text",
+        "case": "filled/s/label-role",
+        "element": "text",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "LabelLarge",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · md.comp.button.small.label-text",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "LabelLarge",
+          "engines": null,
+          "resolved": {
+            "size": "14px",
+            "weight": "500",
+            "lineHeight": "20px",
+            "tracking": "0.1px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
         },
         "note": "",
         "issue": null
@@ -17839,6 +17918,45 @@
         "issue": null
       },
       {
+        "id": "button/m3/button/xsmall/label-text",
+        "property": "Label text",
+        "aspect": "typography",
+        "m3Token": "md.comp.button.xsmall.label-text",
+        "case": "filled/xs/label-role",
+        "element": "text",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "LabelLarge",
+          "url": "https://m3.material.io/components/buttons/specs",
+          "section": "Tokens & specs · md.comp.button.xsmall.label-text",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "LabelLarge",
+          "engines": null,
+          "resolved": {
+            "size": "14px",
+            "weight": "500",
+            "lineHeight": "20px",
+            "tracking": "0.1px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "button/m3/button/xsmall/outlined/outline/width",
         "property": "Outline width",
         "aspect": "size",
@@ -19525,7 +19643,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "43fb95136591d74aaed5ada1704380b3a2cd10803f47962265d28b733f567d72",
-    "measurementHash": "bd1a34746d8f980baa4c4788f84ba253db58153d77f2613a85bf299fed69ecd1"
+    "inputHash": "96786cca834a761384a9b3983ba3b5440b81f81bbf4edb0bf70acc9a314b000b",
+    "measurementHash": "57872720c5847dd6e0bd250fe7c86f1a1526ec3106af4e652e7c474a83f86dfb"
   }
 }

@@ -3,7 +3,9 @@ import { describe, expect, test } from "bun:test";
 import { chmod, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { runInNewContext } from "node:vm";
 import { browserShards, DISPATCH_ONLY, GROUPS, NIGHTLY_ONLY, RELEASE_ONLY } from "../../scripts/ci-checks";
+import { isIgnoredCiLabelRun } from "../../scripts/main-ci-proof";
 import { COVERED_ALIASES, isCheckCommand, NON_GROUP_COMMANDS } from "./ci-workload";
 
 interface Step {
@@ -22,6 +24,8 @@ interface Job {
   strategy?: { matrix?: { include?: Record<string, string>[] | string } };
 }
 interface Workflow {
+  "run-name"?: string;
+  on?: { workflow_dispatch?: { inputs?: Record<string, unknown> } };
   jobs: Record<string, Job>;
   permissions?: Record<string, string>;
   concurrency?: { group?: string; "cancel-in-progress"?: string };
@@ -30,6 +34,7 @@ interface Workflow {
 // Bun parses YAML; the installed @types/bun does not declare it yet.
 const { YAML } = Bun as unknown as { YAML: { parse(text: string): unknown } };
 const workflow = YAML.parse(await Bun.file(".github/workflows/ci.yml").text()) as Workflow;
+const nightly = "(github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.nightly == true))";
 const manifest = await Bun.file("package.json").json() as { scripts: Record<string, string>; peerDependencies: Record<string, string> };
 const { scripts, peerDependencies: peers } = manifest;
 
@@ -100,7 +105,8 @@ describe("CI (.github/workflows/ci.yml)", () => {
     const { changes, browser } = workflow.jobs;
     const pin = changes.steps.find(step => step.id === "nightly_next")!;
     expect(changes.outputs?.nightly_next_revision).toBe("${{ steps.nightly_next.outputs.sha }}");
-    expect(pin.if).toBe("github.event_name == 'schedule'");
+    expect(workflow.on?.workflow_dispatch?.inputs?.nightly).toMatchObject({ type: "boolean", default: false });
+    expect(pin.if).toBe(nightly);
     expect(pin.run).toContain("refs/heads/next");
 
     const next = "${{ needs.changes.outputs.nightly_next_revision }}";
@@ -119,7 +125,7 @@ describe("CI (.github/workflows/ci.yml)", () => {
     }
     const rootJobs = [workflow.jobs.static, workflow.jobs.tests, workflow.jobs.build];
     for (const job of rootJobs) {
-      expect(job.if).toContain("github.event_name != 'schedule' || needs.changes.outputs.nightly_next_revision != ''");
+      expect(job.if).toContain(`!${nightly} || needs.changes.outputs.nightly_next_revision != ''`);
     }
     const fetch = browser.steps.find(step => step.name === "Fetch verified dist")!;
     expect(fetch.if).toBeUndefined();
@@ -130,15 +136,30 @@ describe("CI (.github/workflows/ci.yml)", () => {
     expect(run?.env?.PROTOTYPE_BASE_SHA).toBe(baseline?.with?.ref);
   });
 
+  test("reports size growth as nightly warnings for a pinned dispatch", () => {
+    const report = workflow.jobs.package.steps.find(step => step.name === "Report and gate growth since the previous release")!;
+    expect(report.env?.NIGHTLY_NEXT_REVISION).toBe("${{ needs.changes.outputs.nightly_next_revision }}");
+    const revision = "a".repeat(40);
+    for (const [pin, expected] of [[revision, `schedule ${revision}`], ["", "workflow_dispatch dispatch-sha"]]) {
+      const result = Bun.spawnSync(
+        ["bash", "-e", "-c", 'bun() { printf "%s %s\n" "$GITHUB_EVENT_NAME" "$GITHUB_SHA"; }\n' + report.run],
+        { env: { ...process.env, NIGHTLY_NEXT_REVISION: pin, GITHUB_EVENT_NAME: "workflow_dispatch", GITHUB_SHA: "dispatch-sha" },
+          stdout: "pipe", stderr: "pipe" },
+      );
+      expect(result.exitCode, result.stderr.toString()).toBe(0);
+      expect(result.stdout.toString().trim()).toBe(expected);
+    }
+  });
+
   test("publishes the nightly verdict on the pinned SHA with a link to the run", () => {
     const check = workflow.jobs.check;
     expect(workflow.permissions?.statuses).toBeUndefined();
     for (const [name, job] of Object.entries(workflow.jobs)) {
-      expect(job.permissions?.statuses).toBe(name === "check" ? "write" : undefined);
+      expect(job.permissions?.statuses).toBe(name === "check" ? "write" : name === "changes" ? "read" : undefined);
     }
     expect(check.permissions).toEqual({ statuses: "write" });
     const status = check.steps.find(step => step.name === "Publish nightly status")!;
-    expect(status.if).toBe("github.event_name == 'schedule'");
+    expect(status.if).toBe(nightly);
     expect(status.env).toEqual({
       GH_TOKEN: "${{ github.token }}",
       NIGHTLY_NEXT_REVISION: "${{ needs.changes.outputs.nightly_next_revision }}",
@@ -158,12 +179,433 @@ describe("CI (.github/workflows/ci.yml)", () => {
       expect(published.stdout.toString().trim().split("\n")).toEqual([
         "api", "--method", "POST", `repos/test/repo/statuses/${revision}`,
         "-f", "context=nightly", "-f", `state=${result === "success" ? "success" : "failure"}`,
+        "-f", `description=${result === "success" ? "nightly green" : "release blocked"}`,
         "-f", "target_url=https://github.example/test/repo/actions/runs/42", "--silent",
       ]);
     }
     const missing = publish("success", "");
     expect(missing.exitCode).toBe(1);
     expect(missing.stdout.toString()).not.toContain("statuses/");
+  });
+
+  test("blocks a release PR cut from next when the nightly status is red or missing within 36h, and skips for patches cut from main", () => {
+    const gate = workflow.jobs.changes.steps.find(step => step.id === "nightly_gate")!;
+    expect(gate).toBeDefined();
+    // Runs only when the PR descends from next (promotion or release/* based on next),
+    // never for a patch release/* cut from main.
+    expect(gate.if).toContain("steps.promotion.outputs.sha != '' || steps.release.outputs.sha != ''");
+    expect(gate.if).not.toContain("startsWith(github.head_ref, 'release/')");
+    expect(gate.run).toContain("/status?per_page=100");
+    expect((workflow.jobs["speed-readings"] as unknown as { name?: string }).name).toBe("speed-readings (notice: run on the server)");
+    expect([workflow.jobs["ci-ok"].needs].flat()).not.toContain("speed-readings");
+    const tip = "b".repeat(40);
+    const earlier = "c".repeat(40);
+    const runGate = (commits: string[], statuses: Record<string, string>, nextTip = tip) => {
+      const mapScript = Object.entries(statuses)
+        .map(([sha, st]) => `if [[ "$2" == *"/${sha}/status"* ]]; then printf '%s\\n' '${st}'; return 0; fi`)
+        .join("\n");
+      const shim = [
+        `git() { if [[ "$*" == *"--format=%ct"* ]]; then printf '%s\\n' "$ORIGIN_TIME"; return 0; fi; if [ "$1" = rev-parse ]; then printf '%s\\n' "$NEXT_TIP"; return 0; fi; if [ "$1" = rev-list ]; then printf '%s\\n' ${commits.map(c => `'${c}'`).join(" ")}; return 0; fi; return 0; }`,
+        `gh() { ${mapScript}\n printf '\\n'; }`,
+      ].join("\n");
+      return Bun.spawnSync(
+        ["bash", "-c", shim + "\n" + gate.run],
+        { env: {
+          ...process.env, RELEASE_NEXT_SHA: tip, RELEASE_ORIGIN_SHA: tip, NEXT_TIP: nextTip,
+          ORIGIN_TIME: "1700000000",
+          GITHUB_REPOSITORY: "test/repo", GITHUB_SERVER_URL: "https://github.example",
+        }, stdout: "pipe", stderr: "pipe" },
+      );
+    };
+    // 1. Tip has no status (later merge moved next), earlier first-parent commit is red -> blocked.
+    const movedAfterRed = runGate([tip, earlier], { [earlier]: "failure" });
+    expect(movedAfterRed.exitCode).toBe(1);
+    expect(movedAfterRed.stdout.toString()).toContain(`release blocked: nightly red on ${earlier}`);
+    // 2. Tip itself is error -> blocked.
+    const tipError = runGate([tip], { [tip]: "error" });
+    expect(tipError.exitCode).toBe(1);
+    expect(tipError.stdout.toString()).toContain(`release blocked: nightly red on ${tip}`);
+    // 3. No commit within 36h carries a nightly status -> blocked.
+    const missing = runGate([tip, earlier], {});
+    expect(missing.exitCode).toBe(1);
+    expect(missing.stdout.toString()).toContain("release blocked: no nightly status on next within 36h");
+    // 4. Tip has no status, earlier first-parent commit is green -> passes.
+    const movedAfterGreen = runGate([tip, earlier], { [earlier]: "success" });
+    expect(movedAfterGreen.exitCode).toBe(0);
+    expect(movedAfterGreen.stdout.toString()).toContain(`nightly status on ${earlier}: success`);
+  });
+
+  test("nightly gate anchors at next's current tip, so a red nightly after the cut blocks", () => {
+    const gate = workflow.jobs.changes.steps.find(step => step.id === "nightly_gate")!;
+    const cut = "c".repeat(40);
+    const later = "d".repeat(40);
+    // The pinned origin (cut) is green. next moved on after the cut to a
+    // commit whose nightly status is red; walking from the pinned origin
+    // would miss it, walking from next's current tip blocks the release.
+    const shim = [
+      `git() {`,
+      `  if [ "$1" = fetch ]; then return 0; fi`,
+      `  if [[ "$*" == *"--format=%ct"* ]]; then printf '%s\\n' "$ORIGIN_TIME"; return 0; fi`,
+      `  if [ "$1" = rev-parse ]; then printf '%s\\n' "$NEXT_TIP"; return 0; fi`,
+      `  if [ "$1" = rev-list ]; then`,
+      `    case "$*" in`,
+      `      *"$NEXT_TIP"*) printf '%s\\n' "$LATER_SHA" "$CUT_SHA" ;;`,
+      `      *"$CUT_SHA"*) printf '%s\\n' "$CUT_SHA" ;;`,
+      `      *) printf '%s\\n' "$LATER_SHA" "$CUT_SHA" ;;`,
+      `    esac; return 0;`,
+      `  fi`,
+      `  return 0`,
+      `}`,
+      `gh() {`,
+      `  if [[ "$2" == *"/${later}/status"* ]]; then printf 'failure\\n';`,
+      `  elif [[ "$2" == *"/${cut}/status"* ]]; then printf 'success\\n';`,
+      `  else printf '\\n'; fi`,
+      `}`,
+    ].join("\n");
+    const result = Bun.spawnSync(
+      ["bash", "-c", shim + "\n" + gate.run],
+      { env: {
+        ...process.env, RELEASE_NEXT_SHA: cut, RELEASE_ORIGIN_SHA: cut,
+        NEXT_TIP: later, LATER_SHA: later, CUT_SHA: cut, ORIGIN_TIME: "1700000000",
+        GITHUB_REPOSITORY: "test/repo", GITHUB_SERVER_URL: "https://github.example",
+      }, stdout: "pipe", stderr: "pipe" },
+    );
+    expect(result.exitCode).toBe(1);
+    expect(result.stdout.toString()).toContain(`release blocked: nightly red on ${later}`);
+  });
+
+  test("nightly gate uses the origin clock and only the newest nightly above the cut", async () => {
+    const gate = workflow.jobs.changes.steps.find(step => step.id === "nightly_gate")!;
+    const now = Math.floor(Date.now() / 1000);
+    const originTime = now - 74 * 3600;
+    const baseTime = originTime - 26 * 3600;
+    const aboveTime = originTime + 24 * 3600;
+    const recoveryTime = originTime + 34 * 3600;
+    const gitSync = (cwd: string, args: string[], extraEnv: Record<string, string> = {}): string => {
+      const res = Bun.spawnSync(["git", ...args], {
+        cwd,
+        env: {
+          ...process.env,
+          GIT_AUTHOR_NAME: "Test", GIT_AUTHOR_EMAIL: "test@example.invalid",
+          GIT_COMMITTER_NAME: "Test", GIT_COMMITTER_EMAIL: "test@example.invalid",
+          ...extraEnv,
+        },
+        stdout: "pipe", stderr: "pipe",
+      });
+      if (res.exitCode !== 0) throw new Error(`git ${args.join(" ")} failed: ${res.stderr.toString()}`);
+      return res.stdout.toString().trim();
+    };
+    const cases = [
+      { name: "green base 74h after origin", base: "success", above: undefined, recovery: false, code: 0, expect: "base-success" },
+      { name: "red nightly above the cut", base: "success", above: "failure", recovery: false, code: 1, expect: "blocked-above" },
+      { name: "green nightly above the cut over a green base", base: "success", above: "success", recovery: false, code: 0, expect: "base-success" },
+      { name: "newer green clears the red above the cut", base: "success", above: "failure", recovery: true, code: 0, expect: "base-success" },
+      { name: "newer green still needs a green base", base: "failure", above: "failure", recovery: true, code: 1, expect: "blocked-base" },
+    ] as const;
+    for (const scenario of cases) {
+      const root = await mkdtemp(join(tmpdir(), "ci-nightly-clock-"));
+      try {
+        const remote = join(root, "origin.git");
+        gitSync(root, ["init", "--bare", "-q", remote]);
+        gitSync(root, ["--git-dir", remote, "config", "uploadpack.allowAnySHA1InWant", "true"]);
+        const seed = join(root, "seed");
+        gitSync(root, ["init", "-q", "-b", "main", seed]);
+        gitSync(seed, ["config", "user.name", "Test"]);
+        gitSync(seed, ["config", "user.email", "test@example.invalid"]);
+        gitSync(seed, ["config", "commit.gpgsign", "false"]);
+        const commit = async (file: string, text: string, message: string, seconds: number): Promise<string> => {
+          await writeFile(join(seed, file), text);
+          gitSync(seed, ["add", file]);
+          const date = new Date(seconds * 1000).toISOString();
+          gitSync(seed, ["commit", "-q", "-m", message], { GIT_AUTHOR_DATE: date, GIT_COMMITTER_DATE: date });
+          return gitSync(seed, ["rev-parse", "HEAD"]);
+        };
+        const base = await commit("base.txt", "base\n", "base", baseTime);
+        gitSync(seed, ["switch", "-q", "-c", "next"]);
+        const origin = await commit("origin.txt", "origin\n", "origin", originTime);
+        let above = "";
+        if (scenario.above !== undefined) {
+          above = await commit("above.txt", "above\n", "above", aboveTime);
+        }
+        const recovery = scenario.recovery ? await commit("recovery.txt", "recovery\n", "recovery", recoveryTime) : "";
+        gitSync(seed, ["push", "-q", remote, "main", "next"]);
+        const work = join(root, "work");
+        gitSync(root, ["clone", "-q", "--depth=1", "--branch", "main", `file://${remote}`, work]);
+        const statuses: Record<string, string> = { [base]: scenario.base };
+        if (above && scenario.above) statuses[above] = scenario.above;
+        if (recovery) statuses[recovery] = "success";
+        const mapScript = Object.entries(statuses)
+          .map(([sha, st]) => `if [[ "$2" == *"/commits/${sha}/status?per_page=100"* ]]; then printf '%s\\n' '${st}'; return 0; fi`)
+          .join("\n");
+        const shim = `gh() {\n${mapScript}\nprintf '\\n';\n}`;
+        const result = Bun.spawnSync(["bash", "-c", shim + "\n" + gate.run], {
+          cwd: work,
+          env: {
+            ...process.env,
+            RELEASE_ORIGIN_SHA: origin,
+            GITHUB_REPOSITORY: "test/repo",
+            GITHUB_SERVER_URL: "https://github.example",
+          },
+          stdout: "pipe", stderr: "pipe",
+        });
+        const stdout = result.stdout.toString();
+        expect(result.exitCode, `${scenario.name}: ${stdout}${result.stderr.toString()}`).toBe(scenario.code);
+        if (scenario.expect === "base-success") {
+          expect(stdout, scenario.name).toContain(`nightly status on ${base}: success`);
+          expect(stdout, scenario.name).not.toContain(`nightly status on ${above}: success`);
+        } else {
+          const blockedSha = scenario.expect === "blocked-base" ? base : above;
+          expect(stdout, scenario.name).toContain(`release blocked: nightly red on ${blockedSha}`);
+        }
+      } finally {
+        await rm(root, { recursive: true, force: true });
+      }
+    }
+  }, 30_000);
+
+  test("identifies the pinned next origin by release kind, not next's mutable tip", async () => {
+    const gitSync = (cwd: string, args: string[]): string => {
+      const res = Bun.spawnSync(["git", ...args], {
+        cwd,
+        env: {
+          ...process.env,
+          GIT_AUTHOR_NAME: "Test", GIT_AUTHOR_EMAIL: "test@example.invalid",
+          GIT_COMMITTER_NAME: "Test", GIT_COMMITTER_EMAIL: "test@example.invalid",
+        },
+        stdout: "pipe", stderr: "pipe",
+      });
+      if (res.exitCode !== 0) throw new Error(`git ${args.join(" ")} failed: ${res.stderr.toString()}`);
+      return res.stdout.toString().trim();
+    };
+    const root = await mkdtemp(join(tmpdir(), "ci-origin-"));
+    try {
+      const remote = join(root, "origin.git");
+      gitSync(root, ["init", "--bare", "-q", remote]);
+      const seed = join(root, "seed");
+      gitSync(root, ["init", "-q", "-b", "main", seed]);
+      gitSync(seed, ["config", "user.name", "Test"]);
+      gitSync(seed, ["config", "user.email", "test@example.invalid"]);
+      gitSync(seed, ["config", "commit.gpgsign", "false"]);
+      const commit = async (file: string, text: string, message: string): Promise<string> => {
+        await writeFile(join(seed, file), text);
+        gitSync(seed, ["add", file]);
+        gitSync(seed, ["commit", "-q", "-m", message]);
+        return gitSync(seed, ["rev-parse", "HEAD"]);
+      };
+      const packageJson = (version: string) => `${JSON.stringify({ name: "material", version }, null, 2)}\n`;
+      const mainBase = await commit("package.json", packageJson("3.20.0"), "base 3.20.0");
+      gitSync(seed, ["tag", "v3.20.0", mainBase]);
+      gitSync(seed, ["switch", "-q", "-c", "next"]);
+      const nextCut = await commit("next.txt", "cut\n", "next cut");
+      const nextTip = await commit("next.txt", "later\n", "next later");
+      gitSync(seed, ["switch", "-q", "-c", "release/3.21.0", nextCut]);
+      const releaseHead = await commit("package.json", packageJson("3.21.0"), "release 3.21.0");
+      gitSync(seed, ["switch", "-q", "-c", "main-promoted", mainBase]);
+      gitSync(seed, ["merge", "--no-ff", "-q", "next", "-m", "promote next"]);
+      const promotedMain = gitSync(seed, ["rev-parse", "HEAD"]);
+      gitSync(seed, ["switch", "-q", "-c", "release/3.20.1", promotedMain]);
+      const patchHead = await commit("package.json", packageJson("3.20.1"), "release 3.20.1");
+      gitSync(seed, ["push", "-q", remote, "main", "next", "release/3.21.0", "main-promoted", "release/3.20.1", "--tags"]);
+
+      let counter = 0;
+      const cloneWork = (): string => {
+        const work = join(root, `work-${++counter}`);
+        gitSync(root, ["clone", "-q", "--depth=1", "--branch", "main", remote, work]);
+        return work;
+      };
+      const runStep = async (id: string, cwd: string, env: Record<string, string>) => {
+        const step = workflow.jobs.changes.steps.find((candidate) => candidate.id === id)!;
+        const outFile = join(cwd, "github-output.txt");
+        await writeFile(outFile, "");
+        const res = Bun.spawnSync(["bash", "-c", step.run!], {
+          cwd,
+          env: { ...process.env, GITHUB_OUTPUT: outFile, GITHUB_REPOSITORY: "floor/material", ...env },
+          stdout: "pipe", stderr: "pipe",
+        });
+        return { code: res.exitCode, output: await readFile(outFile, "utf8"), stderr: res.stderr.toString() };
+      };
+
+      // A minor release branch cut from next, after next moved on: the origin
+      // is the next commit in the PR's history, not the current next tip.
+      const release = await runStep("release", cloneWork(), {
+        BASE_REF: "main", HEAD_REF: "release/3.21.0", PR_HEAD_SHA: releaseHead,
+      });
+      expect(release.code, release.stderr).toBe(0);
+      expect(release.output).toContain(`sha=${nextCut}`);
+
+      // A promotion uses its pinned PR head even when next has moved and the
+      // merge tree no longer equals the fetched tip.
+      const promotion = await runStep("promotion", cloneWork(), {
+        BASE_REF: "main", HEAD_REF: "next", PR_HEAD_SHA: nextCut,
+      });
+      expect(promotion.code, promotion.stderr).toBe(0);
+      expect(promotion.output).toContain(`sha=${nextCut}`);
+
+      // A patch branch cut from main after a promotion has next as an
+      // ancestor; it is still a patch from main and is not gated.
+      const patch = await runStep("release", cloneWork(), {
+        BASE_REF: "main", HEAD_REF: "release/3.20.1", PR_HEAD_SHA: patchHead,
+      });
+      expect(patch.code, patch.stderr).toBe(0);
+      expect(patch.output).not.toContain("sha=");
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
+  test("gates release pull requests by their SemVer bump over the last tag, not by branch name", async () => {
+    const gitSync = (cwd: string, args: string[]): string => {
+      const res = Bun.spawnSync(["git", ...args], {
+        cwd,
+        env: {
+          ...process.env,
+          GIT_AUTHOR_NAME: "Test", GIT_AUTHOR_EMAIL: "test@example.invalid",
+          GIT_COMMITTER_NAME: "Test", GIT_COMMITTER_EMAIL: "test@example.invalid",
+        },
+        stdout: "pipe", stderr: "pipe",
+      });
+      if (res.exitCode !== 0) throw new Error(`git ${args.join(" ")} failed: ${res.stderr.toString()}`);
+      return res.stdout.toString().trim();
+    };
+    const root = await mkdtemp(join(tmpdir(), "ci-semver-"));
+    try {
+      const remote = join(root, "origin.git");
+      gitSync(root, ["init", "--bare", "-q", remote]);
+      const seed = join(root, "seed");
+      gitSync(root, ["init", "-q", "-b", "main", seed]);
+      gitSync(seed, ["config", "user.name", "Test"]);
+      gitSync(seed, ["config", "user.email", "test@example.invalid"]);
+      gitSync(seed, ["config", "commit.gpgsign", "false"]);
+      const packageJson = (version: string) => `${JSON.stringify({ name: "material", version }, null, 2)}\n`;
+      const commit = async (file: string, text: string, message: string): Promise<string> => {
+        await writeFile(join(seed, file), text);
+        gitSync(seed, ["add", file]);
+        gitSync(seed, ["commit", "-q", "-m", message]);
+        return gitSync(seed, ["rev-parse", "HEAD"]);
+      };
+      const mainBase = await commit("package.json", packageJson("3.20.3"), "base 3.20.3");
+      gitSync(seed, ["tag", "v3.20.3", mainBase]);
+      gitSync(seed, ["switch", "-q", "-c", "next"]);
+      const nextCut = await commit("next.txt", "cut\n", "next cut");
+      await commit("next.txt", "later\n", "next later");
+
+      // Minor SemVer bump (3.20.3 -> 3.21.0) on a branch name that does not
+      // end in .0: version decides, so it is cut from next and gated.
+      gitSync(seed, ["switch", "-q", "-c", "release/3.21.1", nextCut]);
+      const minorManifest = JSON.stringify({ name: "material", metadata: { version: "3.20.3" }, version: "3.21.0" }, null, 2);
+      const minorHead = await commit("package.json", minorManifest + "\n", "release 3.21.0 with a nested metadata version");
+
+      // Patch SemVer bump (3.20.3 -> 3.20.4) on a branch named .0: version
+      // decides, so it is not a minor release cut from next and is not gated.
+      gitSync(seed, ["switch", "-q", "-c", "release/3.21.0", mainBase]);
+      const patchHead = await commit("package.json", packageJson("3.20.4"), "patch 3.20.4");
+
+      gitSync(seed, ["push", "-q", remote, "main", "next", "release/3.21.1", "release/3.21.0", "--tags"]);
+
+      let counter = 0;
+      const cloneWork = (): string => {
+        const work = join(root, `work-${++counter}`);
+        gitSync(root, ["clone", "-q", "--depth=1", "--branch", "main", remote, work]);
+        return work;
+      };
+      const runStep = async (id: string, cwd: string, env: Record<string, string>) => {
+        const step = workflow.jobs.changes.steps.find((candidate) => candidate.id === id)!;
+        const outFile = join(cwd, "github-output.txt");
+        await writeFile(outFile, "");
+        const res = Bun.spawnSync(["bash", "-c", step.run!], {
+          cwd,
+          env: { ...process.env, GITHUB_OUTPUT: outFile, GITHUB_REPOSITORY: "floor/material", ...env },
+          stdout: "pipe", stderr: "pipe",
+        });
+        return { code: res.exitCode, output: await readFile(outFile, "utf8"), stderr: res.stderr.toString() };
+      };
+
+      const minor = await runStep("release", cloneWork(), {
+        BASE_REF: "main", HEAD_REF: "release/3.21.1", PR_HEAD_SHA: minorHead,
+      });
+      expect(minor.code, minor.stderr).toBe(0);
+      expect(minor.output).toContain(`sha=${nextCut}`);
+
+      const patch = await runStep("release", cloneWork(), {
+        BASE_REF: "main", HEAD_REF: "release/3.21.0", PR_HEAD_SHA: patchHead,
+      });
+      expect(patch.code, patch.stderr).toBe(0);
+      expect(patch.output).not.toContain("sha=");
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
+  test("fails closed when a gated release's next origin cannot be determined", async () => {
+    const gitSync = (cwd: string, args: string[]): string => {
+      const res = Bun.spawnSync(["git", ...args], {
+        cwd,
+        env: {
+          ...process.env,
+          GIT_AUTHOR_NAME: "Test", GIT_AUTHOR_EMAIL: "test@example.invalid",
+          GIT_COMMITTER_NAME: "Test", GIT_COMMITTER_EMAIL: "test@example.invalid",
+        },
+        stdout: "pipe", stderr: "pipe",
+      });
+      if (res.exitCode !== 0) throw new Error(`git ${args.join(" ")} failed: ${res.stderr.toString()}`);
+      return res.stdout.toString().trim();
+    };
+    const root = await mkdtemp(join(tmpdir(), "ci-origin-"));
+    try {
+      const remote = join(root, "origin.git");
+      gitSync(root, ["init", "--bare", "-q", remote]);
+      const seed = join(root, "seed");
+      gitSync(root, ["init", "-q", "-b", "main", seed]);
+      gitSync(seed, ["config", "user.name", "Test"]);
+      gitSync(seed, ["config", "user.email", "test@example.invalid"]);
+      gitSync(seed, ["config", "commit.gpgsign", "false"]);
+      const commit = async (file: string, text: string): Promise<string> => {
+        await writeFile(join(seed, file), text);
+        gitSync(seed, ["add", file]);
+        gitSync(seed, ["commit", "-q", "-m", file]);
+        return gitSync(seed, ["rev-parse", "HEAD"]);
+      };
+      await commit("base.txt", "base\n");
+      gitSync(seed, ["switch", "-q", "-c", "next"]);
+      const nextTip = await commit("next.txt", "next\n");
+      gitSync(seed, ["switch", "-q", "-c", "release/3.21.0", nextTip]);
+      const releaseHead = await commit("release.txt", "release\n");
+      gitSync(seed, ["push", "-q", remote, "main", "next", "release/3.21.0"]);
+
+      let counter = 0;
+      const cloneWork = (): string => {
+        const work = join(root, `work-${++counter}`);
+        gitSync(root, ["clone", "-q", "--depth=1", "--branch", "main", remote, work]);
+        return work;
+      };
+      const runStep = async (id: string, cwd: string, env: Record<string, string>) => {
+        const step = workflow.jobs.changes.steps.find((candidate) => candidate.id === id)!;
+        const outFile = join(cwd, "github-output.txt");
+        await writeFile(outFile, "");
+        const res = Bun.spawnSync(["bash", "-c", step.run!], {
+          cwd,
+          env: { ...process.env, GITHUB_OUTPUT: outFile, GITHUB_REPOSITORY: "floor/material", ...env },
+          stdout: "pipe", stderr: "pipe",
+        });
+        return { code: res.exitCode, output: await readFile(outFile, "utf8"), stderr: res.stderr.toString() };
+      };
+
+      const promotion = await runStep("promotion", cloneWork(), {
+        BASE_REF: "main", HEAD_REF: "next", PR_HEAD_SHA: "",
+      });
+      expect(promotion.code, "a promotion without a pinned head fails").not.toBe(0);
+      expect(promotion.output).not.toContain("sha=");
+
+      // A minor release branch whose next history cannot be read fails closed.
+      gitSync(root, ["--git-dir", remote, "update-ref", "-d", "refs/heads/next"]);
+      const release = await runStep("release", cloneWork(), {
+        BASE_REF: "main", HEAD_REF: "release/3.21.0", PR_HEAD_SHA: releaseHead,
+      });
+      expect(release.code, "a release branch with no readable next fails").not.toBe(0);
+      expect(release.output).not.toContain("sha=");
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
   });
 
   test("fails the browser job when the nightly Firefox run is missing", async () => {
@@ -190,7 +632,9 @@ describe("CI (.github/workflows/ci.yml)", () => {
     const collect = browser.steps.find(step => step.name === "Collect Firefox twin artifact")!;
     const upload = browser.steps.find(step => step.name === "Firefox twin artifact")!;
     const determinism = browser.steps.find(step => step.name === "Conformance matrix determinism (nightly)")!;
-    const cap = /^\$\{\{ matrix\.group == 'conformance-matrix' && github\.event_name == 'schedule' && (\d+) \|\| 25 \}\}$/.exec(String(browser["timeout-minutes"]));
+    const timeout = String(browser["timeout-minutes"]);
+    expect(timeout).toStartWith(`\${{ matrix.group == 'conformance-matrix' && ${nightly} && `);
+    const cap = / && (\d+) \|\| 25 \}\}$/.exec(timeout);
     expect(Number(cap?.[1])).toBeGreaterThanOrEqual(Number(check["timeout-minutes"]) + Number(determinism["timeout-minutes"]) + 20);
     expect(check.id).toBe("firefox_twin");
     expect(collect.env?.FIREFOX_OUTCOME).toBe("${{ steps.firefox_twin.outcome }}");
@@ -215,7 +659,7 @@ describe("CI (.github/workflows/ci.yml)", () => {
     // Frozen at the migration. Never append new checks here. This catches a
     // simultaneous deletion from package.json and GROUPS during the switch.
     const original = await Bun.file("test/fixtures/ci-browser-baseline.txt").text();
-    const current = new Set(browserCommands);
+    const current = new Set([...browserCommands, ...Object.keys(COVERED_ALIASES).filter(name => name in scripts)]);
     expect(original.trim().split(/\s+/).filter(name => !current.has(name))).toEqual([]);
   });
 
@@ -242,25 +686,27 @@ describe("CI (.github/workflows/ci.yml)", () => {
   });
 
   test("runs the keyboard-focus browser check inside core:check", () => {
-    expect(scripts["keyboard-focus:check"]).toBe("bun run scripts/check-keyboard-focus.ts");
-    expect(scripts["core:check"]).toContain("bun run scripts/check-keyboard-focus.ts");
+    const keyboardFocus = "bunx --bun playwright test browser-checks/keyboard-focus.pw.ts";
+    expect(scripts["keyboard-focus:check"]).toBe(keyboardFocus);
+    expect(scripts["core:check"]).toContain(keyboardFocus);
   });
 
   // Browser groups and comparators can skip on a docs-only or tooling-only diff.
   // The changes job gates entry into CI and can prove that main is covered.
-  const fullCi = "${{ !cancelled() && needs.changes.result != 'skipped' && (github.event_name != 'schedule' || needs.changes.outputs.nightly_next_revision != '') && (needs.changes.result != 'success' || needs.changes.outputs.covered != 'true') }}";
+  const fullCi = `\${{ !cancelled() && needs.changes.result != 'skipped' && (!${nightly} || needs.changes.outputs.nightly_next_revision != '') && (needs.changes.result != 'success' || needs.changes.outputs.covered != 'true') }}`;
+  const nonDocsRelease = fullCi.replace(" }}", " && needs.changes.outputs.release_type != 'docs' }}");
   test("uses only the declared job filters and fails on check errors", () => {
     const browser = workflow.jobs.browser;
     const nightlySteps = ["conformance-firefox:check"].map(command =>
       browser.steps.find(step => commandsOf(browser, step).includes(command)),
     );
     for (const step of nightlySteps) {
-      expect(step?.if).toBe("always() && matrix.group == 'conformance-matrix' && github.event_name == 'schedule'");
+      expect(step?.if).toBe(`always() && matrix.group == 'conformance-matrix' && ${nightly}`);
       expect(step?.["timeout-minutes"]).toBe(24);
       expect(step?.["continue-on-error"]).toBeUndefined();
     }
     const nightlyRtl = browser.steps.find(step => commandsOf(browser, step).includes("conformance-rtl:check"));
-    expect(nightlyRtl?.if).toBe("matrix.group == 'conformance-matrix' && github.event_name == 'schedule'");
+    expect(nightlyRtl?.if).toBe(`matrix.group == 'conformance-matrix' && ${nightly}`);
     expect(nightlyRtl?.["timeout-minutes"]).toBe(24);
     expect(nightlyRtl?.["continue-on-error"]).toBeUndefined();
     // The path filter, which the full-ci label overrides: a labelled pull request runs every job.
@@ -268,6 +714,8 @@ describe("CI (.github/workflows/ci.yml)", () => {
     const ready = "needs.build.result == 'success' && needs.changes.result == 'success'";
     // The browser job runs when the selection is not empty; the comparators with the full matrix only.
     const filters: Record<string, string> = {
+      tests: nonDocsRelease,
+      build: nonDocsRelease,
       browser: `${ready} && needs.changes.outputs.browser == 'true' && ${affected}`,
       comparators: `${ready} && needs.changes.outputs.full == 'true' && ${affected}`,
       // Reads the changes job's outputs, and still runs when that job failed and the build did not.
@@ -275,11 +723,11 @@ describe("CI (.github/workflows/ci.yml)", () => {
       "ssr-worker": "${{ !cancelled() && needs.build.result == 'success' }}",
     };
     const stepFilters: Record<string, string> = {
-      "static:release-sync:check": "github.event_name == 'schedule'",
+      "static:release-sync:check": nightly,
       "package:combined-stylesheet-pins:check": "steps.release.outputs.candidate == 'true'",
       "package:matrix:provenance": "steps.release.outputs.candidate == 'true'",
-      "browser:Run browser shard": "matrix.group != 'conformance-matrix' || github.event_name != 'schedule'",
-      "browser:matrix:determinism": "matrix.group == 'conformance-matrix' && github.event_name == 'schedule'",
+      "browser:Run browser shard": `matrix.group != 'conformance-matrix' || !${nightly}`,
+      "browser:matrix:determinism": `matrix.group == 'conformance-matrix' && ${nightly}`,
     };
     const loose: string[] = [];
     for (const [name, job] of Object.entries(workflow.jobs)) {
@@ -323,22 +771,22 @@ describe("CI (.github/workflows/ci.yml)", () => {
   test("gates ci-ok on every other job, and a skipped job still passes", () => {
     const gate = workflow.jobs["ci-ok"];
     const check = workflow.jobs.check;
-    const jobs = Object.keys(workflow.jobs).filter(name => name !== "ci-ok" && name !== "check" && name !== "nightly-issue").sort();
+    const jobs = Object.keys(workflow.jobs).filter(name => name !== "ci-ok" && name !== "check" && name !== "nightly-issue" && name !== "speed-readings").sort();
     expect([gate.needs].flat().sort()).toEqual(jobs);
-    expect(gate.if).toBe("always()");
+    expect(gate.if).toStartWith("always() &&");
     const body = gate.steps.map(step => step.run ?? "").join("\n");
     expect(body).toContain("success|skipped");
     for (const job of jobs) expect(body).toContain(`needs.${job}.result`);
     expect([check.needs].flat()).toEqual(["ci-ok", "changes"]);
-    expect(check.if).toBe("always()");
+    expect(check.if).toBe(gate.if);
     const mirror = check.steps.map(step => step.run ?? "").join("\n");
     expect(mirror).toContain("[ '${{ needs.ci-ok.result }}' = success ]");
   });
 
-  test("opens, updates idempotently, and closes a single 'nightly red' issue on scheduled runs", async () => {
+  test("opens, updates idempotently, and closes a single 'nightly red' issue on nightly runs", async () => {
     const job = workflow.jobs["nightly-issue"];
     expect(job).toBeDefined();
-    expect(job.if).toBe("always() && github.event_name == 'schedule' && github.repository == 'floor/material'");
+    expect(job.if).toBe(`always() && ${nightly} && github.repository == 'floor/material'`);
     expect([job.needs].flat()).toEqual(["ci-ok", "changes"]);
     expect(job.permissions).toEqual({ actions: "read", issues: "write" });
     expect(job.steps.every(step => !step.uses)).toBe(true);
@@ -452,10 +900,10 @@ printf '%s %s\\n' "$GH_REPO" "$*" >> "${logFile}"
 
   test("classifies a pull request before skipping browser jobs and comparators", () => {
     const changes = workflow.jobs.changes;
-    expect(changes.outputs?.library).toBe("${{ steps.classify.outputs.library }}");
-    expect(changes.outputs?.checks).toBe("${{ steps.classify.outputs.checks }}");
-    expect(changes.outputs?.docs_only).toBe("${{ steps.classify.outputs.docs_only }}");
-    expect(changes.outputs?.run_all).toBe("${{ steps.classify.outputs.run_all }}");
+    expect(changes.outputs?.library).toBe("${{ steps.release_scope.outputs.library || steps.classify.outputs.library }}");
+    expect(changes.outputs?.checks).toBe("${{ steps.release_scope.outputs.checks || steps.classify.outputs.checks }}");
+    expect(changes.outputs?.docs_only).toBe("${{ steps.release_scope.outputs.docs_only || steps.classify.outputs.docs_only }}");
+    expect(changes.outputs?.run_all).toBe("${{ steps.release_scope.outputs.run_all || steps.classify.outputs.run_all }}");
     const script = changes.steps.map(step => step.run ?? "").join("\n");
     expect(script).toContain("README.md) ;;");
     expect(script).toContain("README.md|test/*");
@@ -470,20 +918,22 @@ printf '%s %s\\n' "$GH_REPO" "$*" >> "${logFile}"
 
   test("reuses CI results on main only after a successful tree proof", () => {
     const { changes, static: staticJob, tests, build, package: pack } = workflow.jobs;
-    expect(changes.outputs?.covered).toBe("${{ steps.proof.outcome == 'success' && steps.proof.outputs.covered == 'true' }}");
+    expect(changes.outputs?.covered).toBe("${{ (steps.proof.outcome == 'success' && steps.proof.outputs.covered == 'true') || steps.same_ci.outputs.result != '' }}");
     const proof = changes.steps.find(step => step.run === "bun scripts/main-ci-proof.ts check");
     expect(proof?.if).toBe("github.event_name == 'push' && github.ref == 'refs/heads/main'");
     expect(proof?.["continue-on-error"]).toBe(true);
-    for (const root of [staticJob, tests, build]) {
+    expect(staticJob.needs).toBe("changes");
+    expect(staticJob.if).toBe(fullCi);
+    for (const root of [tests, build]) {
       expect(root.needs).toBe("changes");
-      expect(root.if).toBe(fullCi);
+      expect(root.if).toBe(nonDocsRelease);
     }
     const size = pack.steps.findIndex(step => step.name === "Report and gate growth since the previous release");
     const record = pack.steps.findIndex(step => step.run === "bun scripts/main-ci-proof.ts record");
     expect(size).toBeGreaterThanOrEqual(0);
     expect(record).toBeGreaterThan(size);
-    // Only a full run is evidence: a fast-tier run records nothing main could reuse.
-    const sameRepoPr = "github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && needs.changes.outputs.full == 'true'";
+    // A full run or scoped patch release records merge proof for stable publish.
+    const sameRepoPr = "github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (needs.changes.outputs.full == 'true' || needs.changes.outputs.release_type == 'patch')";
     expect(pack.needs).toEqual(["build", "changes"]);
     expect(pack.steps[record].if).toBe(sameRepoPr);
     const upload = pack.steps.findIndex(step => step.with?.name === "pr-merge-proof");
@@ -511,8 +961,12 @@ printf '%s %s\\n' "$GH_REPO" "$*" >> "${logFile}"
     expect(select?.id).toBe("select");
     expect(select?.if).toBeUndefined();
     expect(select?.["continue-on-error"]).toBeUndefined();
-    expect(select?.env?.CI_LABELS).toBe("${{ join(github.event.pull_request.labels.*.name, ' ') }}");
-    expect(select?.env?.CI_RUN_ALL).toBe("${{ steps.classify.outputs.run_all }}");
+    const fullCiLabel = "${{ (github.event.label.name == 'full-ci' || contains(github.event.pull_request.labels.*.name, 'full-ci')) && 'full-ci' || '' }}";
+    expect(select?.env?.CI_LABELS).toBe(fullCiLabel);
+    expect(changes.steps.find(step => step.id === "release_scope")?.env?.CI_LABELS).toBe(fullCiLabel);
+    expect(select?.env?.CI_RUN_ALL).toBe("${{ steps.release_scope.outputs.run_all || steps.classify.outputs.run_all }}");
+    expect(select?.env?.CI_RELEASE_TYPE).toBe("${{ steps.release_scope.outputs.release_type }}");
+    expect(select?.env?.CI_PACKAGE_JSON_VERSION_ONLY).toBe("${{ steps.release_scope.outputs.package_json_version_only }}");
     // The fast tier is a repository variable: unset, the selection is every check.
     expect(select?.env?.CI_FAST_TIER).toBe("${{ vars.CI_FAST_TIER }}");
     // And only for a pull request into the branch the merge queue protects.
@@ -531,7 +985,7 @@ printf '%s %s\\n' "$GH_REPO" "$*" >> "${logFile}"
     const raw = workflow as unknown as { on: Record<string, unknown> };
     expect(Object.keys(raw.on).sort()).toEqual(["merge_group", "pull_request", "push", "schedule", "workflow_dispatch"]);
     // No job is limited to an event that leaves the merge queue out of the gate.
-    for (const name of ["ci-ok", "check"]) expect(workflow.jobs[name].if).toBe("always()");
+    for (const name of ["ci-ok", "check"]) expect(workflow.jobs[name].if).toBe("always() && (github.event.action != 'labeled' || github.event.label.name == 'full-ci')");
     const classify = workflow.jobs.changes.steps.map(step => step.run ?? "").join("\n");
     expect(classify).toContain('if [ "$EVENT_NAME" != "pull_request" ]; then');
     // A merge queue run compares sizes and prototypes with the commit it is queued on.
@@ -583,19 +1037,103 @@ printf '%s %s\\n' "$GH_REPO" "$*" >> "${logFile}"
     expect(steps.findIndex(step => step.name === "Pack the tarball")).toBeGreaterThan(provenance);
   });
 
-  // The full-ci label is read from the event of a run. Adding it starts no
-  // run by itself (a `labeled` trigger would restart CI on any label): it
-  // takes effect at the next push, or at an edit of the title or description.
-  test("starts a run on a push and on an edit of the pull request, not on a label", () => {
+  test("handles the label event as well as pull request changes", () => {
     const raw = workflow as unknown as { on: { pull_request: { types: string[] } } };
-    expect(raw.on.pull_request.types).toEqual(["opened", "synchronize", "reopened", "edited"]);
+    expect(raw.on.pull_request.types).toEqual(["opened", "synchronize", "reopened", "edited", "labeled"]);
+  });
+
+  test("reuses only a completed full run for this PR, head and base", async () => {
+    const step = workflow.jobs.changes.steps.find(candidate => candidate.id === "same_ci");
+    const head = "b".repeat(40);
+    const base = "c".repeat(40);
+    const expression = /^\$\{\{([\s\S]+)\}\}$/.exec(workflow["run-name"] ?? "")?.[1];
+    if (!expression) throw new Error("CI must define its run-name expression");
+    const displayTitle = (action: string, label: string | null, labelNames: string[] = []): string => {
+      const github = {
+        event_name: "pull_request",
+        event: { action, number: 7, label: { name: label }, pull_request: { base: { sha: base } } },
+        run_id: "16",
+      };
+      // The title uses ordinary logical operators and two Actions helpers.
+      // Project the label names as Actions does before evaluating the expression.
+      return runInNewContext(expression.replaceAll("github.event.pull_request.labels.*.name", "labelNames"), {
+        github,
+        labelNames,
+        contains: (items: string[], name: string) => items.includes(name),
+        format: (template: string, ...args: unknown[]) =>
+          template.replace(/\{(\d+)\}/g, (_, index: string) => String(args[Number(index)])),
+      }, { timeout: 1000, contextCodeGeneration: { strings: false, wasm: false } }) as string;
+    };
+    const display = displayTitle("synchronize", null);
+    const prior = { id: 16, head_sha: head, status: "completed", conclusion: "success", display_title: display };
+    const forced = { ...prior, display_title: displayTitle("labeled", "full-ci", ["full-ci"]) };
+    const ignored = { ...prior, display_title: displayTitle("labeled", "documentation", ["documentation"]) };
+    const fullJobs = [
+      { name: "browser (shard-1)", conclusion: "success" },
+      { name: "comparator (react)", conclusion: "success" },
+    ];
+    const mockGh = `
+      gh() {
+        case "$*" in
+          */ci.yml/runs*) printf '%s\\n' "$PRIOR_RUNS" ;;
+          */jobs*) printf '%s\\n' "$PRIOR_JOBS" ;;
+          *) return 1 ;;
+        esac
+      }
+    `;
+    const dir = await mkdtemp(join(tmpdir(), "ci-reuse-"));
+    const outputFile = join(dir, "outputs");
+    const output = async (runs: unknown[], jobs: unknown[] = fullJobs, releaseScope = false) => {
+      await writeFile(outputFile, "");
+      const child = Bun.spawnSync(["bash", "-c", `${mockGh}\n${step!.run}`], {
+        env: {
+          ...process.env, GITHUB_REPOSITORY: "owner/library", GITHUB_RUN_ID: "17",
+          PR_BASE_SHA: base, PR_HEAD_SHA: head, PR_NUMBER: "7", GITHUB_OUTPUT: outputFile,
+          RELEASE_SCOPE: String(releaseScope),
+          PRIOR_RUNS: JSON.stringify({ workflow_runs: runs }),
+          PRIOR_JOBS: JSON.stringify({ jobs }),
+        },
+        stdout: "pipe", stderr: "pipe",
+      });
+      expect(child.exitCode, child.stderr.toString()).toBe(0);
+      return readFile(outputFile, "utf8");
+    };
+    const result = async (...args: Parameters<typeof output>) =>
+      (await output(...args)).split("\n").find(line => line.startsWith("result="));
+    try {
+      expect(step?.if).toContain("github.event.action == 'opened' && contains(github.event.pull_request.labels.*.name, 'full-ci')");
+      expect(step?.if).toContain("github.event.action == 'labeled' && github.event.label.name == 'full-ci'");
+      expect(isIgnoredCiLabelRun(ignored)).toBe(true);
+      expect(isIgnoredCiLabelRun(prior)).toBe(false);
+      expect(isIgnoredCiLabelRun(forced)).toBe(false);
+      expect(forced.display_title).toBe(`${display} (full-ci)`);
+      expect(displayTitle("opened", null, ["full-ci"])).toBe(forced.display_title);
+      expect(await result([ignored])).toBeUndefined();
+      expect(await result([forced])).toBe("result=success");
+      expect(await result([{ ...forced, conclusion: "failure" }])).toBe("result=failure");
+      expect(await result([prior])).toBe("result=success");
+      expect(await result([prior], fullJobs, true)).toBeUndefined();
+      expect(await result([forced], fullJobs, true)).toBe("result=success");
+      const mirror = { name: "ci-ok", conclusion: "success", steps: [{ name: "Reuse full CI run 15", conclusion: "success" }] };
+      expect(await output([forced], [mirror])).toBe("result=success\nrun=15\n");
+      expect(await result([prior], fullJobs.slice(0, 1))).toBeUndefined();
+      expect(await result([{ ...forced, status: "in_progress" }])).toBeUndefined();
+      expect(await result([{ ...forced, conclusion: "cancelled" }])).toBeUndefined();
+      expect(await result([{ ...forced, id: 17 }])).toBeUndefined();
+      expect(await result([{ ...forced, head_sha: "a".repeat(40) }])).toBeUndefined();
+      expect(await result([{ ...forced, display_title: display.replace("#7", "#8") + " (full-ci)" }])).toBeUndefined();
+      expect(await result([{ ...forced, display_title: display.replace(base, "d".repeat(40)) + " (full-ci)" }])).toBeUndefined();
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
   });
 
   test("cancels a superseded pull request run and never a run on main", () => {
-    expect(workflow.concurrency?.["cancel-in-progress"]).toBe("${{ github.event_name == 'pull_request' }}");
+    expect(workflow.concurrency?.["cancel-in-progress"]).toBe("${{ github.event_name == 'pull_request' && github.event.action != 'opened' && github.event.action != 'labeled' }}");
     const group = workflow.concurrency?.group ?? "";
     expect(group).toContain("github.run_id");
     expect(group).toContain("github.event.pull_request.number");
+    expect(group).toContain("github.event.action != 'labeled' || github.event.label.name == 'full-ci'");
     expect(group).not.toContain("github.ref");
   });
 });

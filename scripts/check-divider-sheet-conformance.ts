@@ -9,6 +9,7 @@
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
 import { launchChromium } from "./browser-profile";
+import { settle } from "./browser-settle";
 import type { BrowserContext, Page } from "playwright";
 import { compileString } from "sass";
 
@@ -53,7 +54,12 @@ const openPage = async (browser: BrowserContext, css: string, js: string): Promi
 
 // The side sheet's inner border color is a custom property. Without the
 // theme the shorthand is invalid and the used width is 0.
-const sideCss = [compile("themes/baseline"), compile("components/side-sheet")].join("\n");
+const sideCss = [
+  compile("themes/baseline"),
+  compile("utilities/ripple"),
+  compile("components/icon-button"),
+  compile("components/side-sheet"),
+].join("\n");
 const sideJs = await bundleSource(`
 import * as mtrl from ${JSON.stringify(resolve(repoRoot, "src/index.ts"))};
 window.mtrl = mtrl;
@@ -108,15 +114,19 @@ try {
   const close = side.page.locator(".mtrl-side-sheet--standard.mtrl-side-sheet--end .mtrl-side-sheet__close");
   const rest = await close.evaluate((el) => Number.parseFloat(getComputedStyle(el, "::before").opacity));
   await close.hover();
+  await settle(side.page);
   const hover = await close.evaluate((el) => Number.parseFloat(getComputedStyle(el, "::before").opacity));
   const box = await close.boundingBox();
   assert(box, "the standard close button has no box");
   await side.page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await side.page.mouse.down();
-  const pressed = await close.evaluate((el) => ({
-    active: el.matches(":active"),
-    opacity: Number.parseFloat(getComputedStyle(el, "::before").opacity),
-  }));
+  const pressed = await close.evaluate((el) => {
+    const wave = el.querySelector<HTMLElement>(".mtrl-ripple-wave");
+    return {
+      active: el.matches(":active"),
+      opacity: wave ? Number.parseFloat(getComputedStyle(wave).opacity) : Number.parseFloat(getComputedStyle(el, "::before").opacity),
+    };
+  });
   await side.page.mouse.up();
 
   const sideReport = { ...sideMeasured, pressed: { rest, hover, ...pressed }, errors: side.errors };
@@ -125,7 +135,7 @@ try {
   assert.deepEqual(sideReport.standardEnd, { start: 1, end: 0 });
   assert.deepEqual(sideReport.standardStart, { start: 0, end: 1 });
   assert.deepEqual(sideReport.modalEnd, { start: 0, end: 0 });
-  assert.equal(sideReport.pressed.rest, 0.08);
+  assert.equal(sideReport.pressed.rest, 0);
   assert.equal(sideReport.pressed.hover, 0.08);
   assert.equal(sideReport.pressed.active, true);
   assert.equal(sideReport.pressed.opacity, 0.1);

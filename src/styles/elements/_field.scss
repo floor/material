@@ -1,6 +1,6 @@
 // src/styles/elements/_field.scss
 // The text field's box before upgrade, shared by <m-text-field>, <m-select>
-// and <m-datepicker>: the container (filled or outlined, default or
+// and <m-datepicker>: the container (filled, outlined or baseline, default or
 // compact), the label and the value on the input's line.
 @use '../abstract/variables' as v;
 @use '../abstract/functions' as f;
@@ -8,7 +8,9 @@
 @use '../abstract/theme' as t;
 
 // 4dp under the field plus one body-small line (16dp). The multiline field
-// adds the same row (elements/_text-field.scss).
+// adds the same row (elements/_text-field.scss). Callers can pass the row the
+// upgraded field uses; select passes the Expressive label-small row (14px)
+// and baseline keeps its 20px row.
 $supporting-row: 20px;
 
 // Limit the painted label without clipping the host or moving its baseline.
@@ -21,9 +23,9 @@ $supporting-row: 20px;
 
 /**
  * The field: a text field, or a select (`$trailing`: the space its trailing
- * icon takes beside the text).
+ * icon takes beside the text; `$support-row`: the reserved supporting row).
  */
-@mixin field($trailing: 0px) {
+@mixin field($trailing: 0px, $support-row: $supporting-row) {
   display: inline-block;
   position: relative;
   box-sizing: border-box;
@@ -37,9 +39,10 @@ $supporting-row: 20px;
   // it, the sibling on this line does not move at upgrade.
   padding-block: f.density(24.5px, 12.5px, 3px) 0;
   padding-inline: v.text-field('padding-horizontal') (v.text-field('padding-horizontal') + $trailing);
-  border-radius: v.text-field('border-radius') v.text-field('border-radius') 0 0;
-  border-bottom: v.text-field('border-width') solid t.color('on-surface-variant');
-  background-color: t.color('surface-container-highest');
+  // Expressive filled: surface container, 16dp on every corner, no active
+  // indicator. The outlined and baseline variants below override this.
+  border-radius: f.get-shape('large');
+  background-color: t.color('surface-container');
   color: t.color('on-surface');
   white-space: nowrap;
   @include m.typography('body-large');
@@ -65,27 +68,48 @@ $supporting-row: 20px;
     @include clip-label($trailing);
   }
 
+  // The Expressive label floats inside the field, at the filled placement.
   &[label][value]:not([value=''])::after {
     top: f.density(8px, 0px, 2px);
-    @include m.typography('body-small');
+    @include m.typography('label-small');
   }
 
-  // Without a label the text is centred in the field
+  // Without a label the text is centred in the field.
   &:not([label]) {
     padding-top: f.density(16.5px, 8.5px, 2px);
   }
 
+  // Outlined Expressive: a 16dp continuous ring in outline-variant, the label
+  // inside at the filled placement, the text 24dp down under a label and 16dp
+  // down without one.
   &[variant='outlined'] {
-    padding-top: f.density(15.5px, 7.5px, 2px);
-    border: v.text-field('border-width') solid t.color('outline');
-    border-radius: v.text-field('border-radius');
-    background: none;
+    padding-top: f.density(23.5px, 11.5px, 3px);
+    border: v.text-field('border-width') solid t.color('outline-variant');
+    border-radius: f.get-shape('large');
+    background: transparent;
+  }
 
-    &[label][value]:not([value=''])::after {
-      top: -8px;
-      padding: 0 4px;
-      inset-inline-start: 12px;
-    }
+  &[variant='outlined']:not([label]) {
+    padding-top: f.density(15.5px, 7.5px, 2px);
+  }
+
+  // Baseline filled: M3 baseline's 4dp top corners, surface-container-highest
+  // and 1dp active indicator; 12dp horizontal padding.
+  &[variant='baseline'] {
+    padding-inline: 12px (12px + $trailing);
+    border-radius: f.get-shape('extra-small') f.get-shape('extra-small') 0 0;
+    border-bottom: v.text-field('border-width') solid t.color('on-surface-variant');
+    background-color: t.color('surface-container-highest');
+  }
+
+  &[variant='baseline'][label]::after {
+    inset-inline-start: 12px;
+  }
+
+  &[variant='baseline'][label][value]:not([value=''])::after {
+    font-size: calc(#{m.typography-value('body-large', 'font-size', 16px)} * 0.75);
+    font-weight: m.typography-value('body-large', 'font-weight', 400);
+    letter-spacing: calc(#{m.typography-value('body-large', 'letter-spacing', 0.5px)} * 0.75);
   }
 
   &[density='compact'] {
@@ -105,43 +129,62 @@ $supporting-row: 20px;
     }
 
     &[variant='outlined'] {
-      padding-top: 7.5px;
+      padding-top: 11.5px;
     }
 
-    // Outlined floats its label on the field's top edge, which does not move.
-    &[variant='outlined'][label][value]:not([value=''])::after {
-      top: -8px;
+    &[variant='outlined']:not([label]) {
+      padding-top: 7.5px;
     }
   }
 
-  // The supporting text row: upgraded, the field gets a row under
-  // it, 4dp and a 16dp body-small line, when it has supporting text or a
-  // counter (a maxlength). The host reserves the row as a transparent bottom
-  // border, so the fill stays on the 56px field (clipped to the padding box)
-  // and the indicator is drawn as the padding box's last pixel line.
+  // The supporting text row: upgraded, the field gets a row under it (14px
+  // Expressive: 2dp gap + 12dp label-small line; 20px baseline: 4dp + 16dp
+  // body-small line), when it has supporting text or a counter (a maxlength).
+  // The host reserves the row as a transparent bottom border, so the fill
+  // stays on the field box (clipped to the padding box) and the indicator is
+  // drawn as the padding box's last pixel line.
   &[supporting-text]:not([supporting-text='']),
   &[maxlength] {
-    $row: $supporting-row;
+    $row: $support-row;
     height: calc(#{f.density(v.text-field('height'), 40px)} + #{$row});
     border-bottom: $row solid transparent;
     background-clip: padding-box;
-    background-image: linear-gradient(to top, #{t.color('on-surface-variant')} v.text-field('border-width'), transparent v.text-field('border-width'));
+
+    // Baseline keeps its 1dp active indicator above the reserved row.
+    &[variant='baseline'] {
+      $baseline-row: 20px;
+      height: calc(#{f.density(v.text-field('height'), 40px)} + #{$baseline-row});
+      border-bottom: $baseline-row solid transparent;
+      background-image: linear-gradient(to top, #{t.color('on-surface-variant')} v.text-field('border-width'), transparent v.text-field('border-width'));
+    }
 
     // Outlined: the outline as an inset ring round the padding box, whose
-    // bottom corners keep their radius inside the reserved border
+    // bottom corners keep their radius inside the reserved border.
     &[variant='outlined'] {
-      padding-top: calc(#{f.density(15.5px, 7.5px, 2px)} + #{v.text-field('border-width')});
+      padding-top: calc(#{f.density(23.5px, 11.5px, 3px)} + #{v.text-field('border-width')});
       padding-inline-start: calc(#{v.text-field('padding-horizontal')} + #{v.text-field('border-width')});
       border-width: 0 0 $row;
-      border-radius: v.text-field('border-radius') / v.text-field('border-radius') v.text-field('border-radius') calc(#{v.text-field('border-radius')} + #{$row}) calc(#{v.text-field('border-radius')} + #{$row});
+      border-radius: f.get-shape('large') / f.get-shape('large') f.get-shape('large') calc(#{f.get-shape('large')} + #{$row}) calc(#{f.get-shape('large')} + #{$row});
       background-image: none;
-      box-shadow: inset 0 0 0 v.text-field('border-width') t.color('outline');
+      box-shadow: inset 0 0 0 v.text-field('border-width') t.color('outline-variant');
+    }
+
+    &[variant='outlined']:not([label]) {
+      padding-top: calc(#{f.density(15.5px, 7.5px, 2px)} + #{v.text-field('border-width')});
     }
 
     &[density='compact'] {
       height: calc(40px + #{$row});
 
+      &[variant='baseline'] {
+        height: calc(40px + 20px);
+      }
+
       &[variant='outlined'] {
+        padding-top: 12.5px;
+      }
+
+      &[variant='outlined']:not([label]) {
         padding-top: calc(7.5px + #{v.text-field('border-width')});
       }
     }

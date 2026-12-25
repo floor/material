@@ -268,61 +268,11 @@ dialog.#{$component} {
         color: t.color("on-surface-variant");
     }
 
+    // Layout placement only; sizing, 48px touch target, state layers, focus
+    // ring and ripple come from the standard s IconButton.
     &-close {
-        font: inherit;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        width: 40px;
-        height: 40px;
+        flex-shrink: 0;
         margin: -8px -8px 0 0;
-        padding: 8px;
-        background: transparent;
-        border: none;
-        border-radius: 50%;
-        cursor: pointer;
-        @include m.touch-control;
-        color: t.color("on-surface-variant");
-        transition: background-color v.motion("duration-short2")
-            v.motion("easing-standard");
-
-        &:hover {
-            background-color: t.alpha("on-surface", 0.08);
-        }
-
-        &:focus {
-            outline: none;
-        }
-
-        &:focus-visible {
-            @include m.focus-ring($wrap: false);
-            background-color: t.alpha("on-surface", v.state("focus-state-layer-opacity"));
-        }
-
-        &:active {
-            background-color: t.alpha("on-surface", v.state("pressed-state-layer-opacity"));
-        }
-
-        svg {
-            width: 24px;
-            height: 24px;
-        }
-
-        // The 40px button carries a 48px target, the icon button's own
-        // mechanism (its --xs/--s ::after): the box reaches 4px past each edge.
-        // m3.material.io, Density: "The default target size should be at least
-        // 48x48 CSS pixels".
-        position: relative;
-
-        &::after {
-            content: "";
-            position: absolute;
-            width: 48px;
-            height: 48px;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-        }
     }
 
     // RTL Support
@@ -559,8 +509,11 @@ dialog.#{$component} {
 }
 
 // Mobile responsiveness
-// MD3: Dialogs may become full-width sheets on mobile
-@media (max-width: v.breakpoint("sm")) {
+// MD3: Dialogs may become full-width sheets on compact windows (< 600dp;
+// https://m3.material.io/foundations/layout/breakpoints/overview, read 2026-12-23).
+// Use `not (width >= ...)` so downstream CSS minifiers (e.g. Bun.build)
+// do not lower `(width < 600px)` to `max-width: 599.999px`.
+@media not (width >= v.breakpoint("medium")) {
     .#{$component} {
         min-width: 280px;
         width: calc(100% - 32px);
@@ -623,7 +576,7 @@ dialog.#{$component} {
     }
 }
 
-@media (width < v.breakpoint("sm")) {
+@media not (width >= v.breakpoint("sm")) {
     .#{$component}__overlay:has(> .#{$component}--fullscreen) {
         padding: 0;
     }

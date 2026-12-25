@@ -12,6 +12,7 @@ export {
 
 // Export types
 export type { 
+  TooltipAction,
   TooltipConfig, 
   TooltipVariant,
   TooltipComponent

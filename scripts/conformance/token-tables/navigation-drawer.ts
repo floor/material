@@ -28,6 +28,7 @@ const tables: ComponentTables = {
   cases: [
     { match: { variant: "modal", state: "rest" }, fixtureCase: "literal/modal-surface/rest" },
     { match: { state: "rest" }, properties: ["scrim.opacity"], fixtureCase: "literal/modal-surface/rest" },
+    { match: { state: "rest" }, properties: ["label-text.weight"], fixtureCase: "probe-gap/destination/unselected/rest" },
     { match: { state: "focus-visible" }, fixtureCase: "standard/light/ltr/selected/focus/0" },
     { match: { state: "hover" }, fixtureCase: "probe-gap/destination/selected/hover" },
     { match: { state: "pressed" }, fixtureCase: "probe-gap/destination/selected/pressed" },

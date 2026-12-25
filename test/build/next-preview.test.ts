@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { nextVersion, previewIsCurrent, previewPublishedToday, fullNextPushGreen, fullNightlyGreen, verifyNextPrCi, stampPreviewManifest, verifyPreviewTags, pollPreviewTags, readPreviewTags } from "../../scripts/next-preview";
+import { nextVersion, planPreviewVersion, previewIsCurrent, latestPreviewEntry, previewHasNoNewMerge, previewPublishedToday, fullNextPushGreen, fullNightlyGreen, verifyNextPrCi, stampPreviewManifest, verifyPreviewTags, pollPreviewTags, readPreviewTags } from "../../scripts/next-preview";
 import { browserShards, GROUPS } from "../../scripts/ci-checks";
 import { run } from "../../scripts/package-fixture";
 
@@ -34,6 +34,19 @@ test("skips exactly the source revision already published", () => {
   expect(previewIsCurrent(sha, {})).toBe(false);
   expect(previewIsCurrent(sha, undefined)).toBe(false);
   expect(() => previewIsCurrent(sha, { gitHead: "garbled" })).toThrow();
+});
+
+test("skips when next has no new merge since the last X.Y.0-next.N even if next dist-tag moved to stable", () => {
+  const versions = {
+    "3.20.0-next.8": { gitHead: other },
+    "3.20.0-next.9": { gitHead: sha },
+    "3.20.1": { gitHead: "c".repeat(40) },
+  };
+  expect(latestPreviewEntry(versions)).toEqual({ version: "3.20.0-next.9", gitHead: sha });
+  // When dist-tag next moved to stable 3.20.1, next branch still at last preview sha must skip.
+  expect(previewHasNoNewMerge(sha, versions, "3.20.1")).toEqual({ skip: true, lastPreview: "3.20.0-next.9" });
+  // When next has a new merge not yet published in latest preview, proceed.
+  expect(previewHasNoNewMerge("d".repeat(40), versions, "3.20.1")).toEqual({ skip: false, lastPreview: "3.20.0-next.9" });
 });
 
 test("enforces at most one preview per UTC day when todayUtc is supplied", () => {
@@ -154,10 +167,22 @@ test("stamps the packed manifest without editing the repository manifest", async
   }
 }, 20_000);
 
-test("verifies the next tag and rejects any latest change", () => {
+test("verifies the next tag and rejects any latest change or next <= latest", async () => {
   expect(() => verifyPreviewTags(tags, "3.20.0-next.4", "3.19.0")).not.toThrow();
   expect(() => verifyPreviewTags(tags, "3.20.0-next.5", "3.19.0")).toThrow();
   expect(() => verifyPreviewTags(tags, "3.20.0-next.4", "3.18.6")).toThrow();
+  // G3: next preview <= npm latest must fail before publish (planPreviewVersion) AND after publish (verify/poll).
+  expect(() => planPreviewVersion("3.20.1", ["3.20.0-next.10"], "3.20.1", "3.20.1")).toThrow(/strictly greater than npm latest/);
+  expect(() => planPreviewVersion("3.20.0", ["3.20.0-next.10"], "3.20.0", "3.20.0")).toThrow(/strictly greater than npm latest/);
+  expect(planPreviewVersion("3.21.0", ["3.20.0-next.10"], "3.20.1", "3.20.1")).toBe("3.21.0-next.0");
+  expect(() => verifyPreviewTags({ latest: "3.20.1", next: "3.20.0-next.10" }, "3.20.0-next.10", "3.20.1")).toThrow(/strictly greater than npm latest/);
+  expect(() => verifyPreviewTags({ latest: "3.20.0", next: "3.20.0-next.10" }, "3.20.0-next.10", "3.20.0")).toThrow(/strictly greater than npm latest/);
+  await expect(pollPreviewTags({
+    version: "3.20.0-next.10",
+    latest: "3.20.1",
+    fetchTags: async () => ({ latest: "3.20.1", next: "3.20.0-next.10" }),
+    sleep: async () => {},
+  })).rejects.toThrow(/strictly greater than npm latest/);
 });
 
 function fakeClock() {
@@ -283,7 +308,8 @@ test("the scheduled verifier is separate from the trusted publisher", async () =
     on: { schedule: { cron: string }[]; workflow_dispatch: { inputs: Record<string, unknown> } };
     jobs: Record<string, { if?: string; needs?: string; permissions: Record<string, string>; steps: { run?: string; uses?: string }[] }>;
   };
-  expect(workflow.on.schedule).toContainEqual({ cron: "17 18 * * *" });
+  expect(workflow.on.schedule).toContainEqual({ cron: "17 2 * * *" });
+  expect(workflow.on.schedule).toContainEqual({ cron: "17 14 * * *" });
   expect(workflow.on.workflow_dispatch.inputs.preview).toMatchObject({ type: "boolean", default: false });
   expect(workflow.on.workflow_dispatch.inputs.dry_run).toMatchObject({ type: "boolean", default: true });
   const verify = workflow.jobs["preview-verify"]!;

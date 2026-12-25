@@ -8,9 +8,10 @@
 //     container at Level2 with CornerExtraSmall, full-width selected rows
 //     painted SurfaceContainerHighest;
 //   - a compact field opens a dense menu, and an explicit menu density wins;
+//   - a press on an option shows the ripple, on either surface;
 //   - an option is the same height inline and in the top layer;
-//   - the trailing arrow is OnSurfaceVariant at rest, Primary on focus and
-//     Error in error;
+//   - the trailing arrow is OnSurfaceVariant at rest and on focus (TextField's
+//     rendering), and Error in error;
 //   - near the bottom the popup flips above the field with the selected
 //     option in view.
 //
@@ -187,6 +188,16 @@ const open = async (page: Page): Promise<void> => {
   await settle(page, { target: "#mount > *" });
 };
 
+const close = async (page: Page): Promise<void> => {
+  await page.keyboard.press("Escape");
+  await page.waitForFunction(() => {
+    const host = document.querySelector<HTMLElement>("#mount > *");
+    const scope: ParentNode = host?.shadowRoot ?? document;
+    const menu = scope.querySelector<HTMLElement>(".mtrl-select__menu");
+    return !menu || !menu.classList.contains("mtrl-menu--visible");
+  });
+};
+
 const run = async (name: "chromium" | "webkit", type: BrowserType): Promise<void> => {
   const browser: Browser = await type.launch({ headless: true });
   try {
@@ -230,6 +241,49 @@ const run = async (name: "chromium" | "webkit", type: BrowserType): Promise<void
         if (selectedItem.radius !== "0px") note(`${tag("baseline")}: selected row radius ${selectedItem.radius}, expected square`);
       }
       console.log(`${tag("baseline")}: ${r.background} ${r.radius} vertical=${r.vertical} selected=${selectedItem?.background ?? "none"} ${selectedItem?.width.toFixed(1)}px ${selectedItem?.radius}`);
+
+      // 2b. A press shows the ripple on either surface, as on any menu item:
+      // one wave, clipped to the item, in place of the static pressed layer.
+      // The option is still chosen, and the field keeps the focus.
+      for (const surface of ["expressive", "baseline"] as const) {
+        await fresh({ popupSurface: surface });
+        for (const [index, text] of [[1, "Pear"], [2, "Plum"]] as const) {
+          await open(page);
+          const option = page.locator("#mount .mtrl-menu__item").nth(index);
+          await option.hover();
+          await page.mouse.down();
+          await settle(page, { target: "#mount > *" });
+          const press = await option.evaluate((item) => {
+            const wave = item.querySelector<HTMLElement>(".mtrl-ripple-wave");
+            const clip = item.querySelector<HTMLElement>(".mtrl-ripple");
+            const root = item.getRootNode() as Document | ShadowRoot;
+            return {
+              waves: item.querySelectorAll(".mtrl-ripple-wave").length,
+              opacity: wave ? getComputedStyle(wave).opacity : "",
+              clipped: !!clip && getComputedStyle(clip).overflow === "hidden" && clip.offsetWidth === item.clientWidth && clip.offsetHeight === item.clientHeight,
+              radius: clip ? getComputedStyle(clip).borderRadius === getComputedStyle(item).borderRadius : false,
+              layer: getComputedStyle(item, "::before").opacity,
+              combobox: root.activeElement?.getAttribute("role") ?? "",
+            };
+          });
+          await page.mouse.up();
+          await page.waitForFunction((text) => {
+            const host = document.querySelector<HTMLElement>("#mount > *")!;
+            return (host.shadowRoot ?? host).querySelector("input")?.value === text;
+          }, text, { timeout: 2000 }).catch(() => note(`${tag(`ripple ${surface} ${text}`)}: the pressed option was not chosen`));
+          const expected = { waves: 1, opacity: "0.1", clipped: true, radius: true, combobox: "combobox" };
+          for (const [key, value] of Object.entries(expected)) {
+            const actual = press[key as keyof typeof expected];
+            if (actual !== value) note(`${tag(`ripple ${surface} ${text}`)}: ${key} ${JSON.stringify(actual)}, expected ${JSON.stringify(value)}`);
+          }
+          console.log(`${tag(`ripple ${surface} ${text}`)}: ${JSON.stringify(press)}`);
+          await page.waitForFunction(() => {
+            const host = document.querySelector<HTMLElement>("#mount > *")!;
+            return !(host.shadowRoot ?? document).querySelector(".mtrl-menu--visible");
+          });
+          await settle(page, { target: "#mount > *" });
+        }
+      }
 
       // 3. A compact field opens a dense menu; an explicit density wins.
       await fresh({ density: "compact" });
@@ -284,8 +338,8 @@ const run = async (name: "chromium" | "webkit", type: BrowserType): Promise<void
       const focus = await settle(page, { target: "#mount > *", read: () => arrowColour(page) }) ?? await arrowColour(page);
       const tokens = (await read(page)).tokens;
       if (rest !== tokens.onSurfaceVariant) note(`${tag("arrow rest")}: ${rest}, expected OnSurfaceVariant ${tokens.onSurfaceVariant}`);
-      if (focus !== tokens.primary) note(`${tag("arrow focus")}: ${focus}, expected Primary ${tokens.primary}`);
-      console.log(`${tag("arrow")}: rest=${rest} focus=${focus} (OnSurfaceVariant ${tokens.onSurfaceVariant}, Primary ${tokens.primary})`);
+      if (focus !== tokens.onSurfaceVariant) note(`${tag("arrow focus")}: ${focus}, expected OnSurfaceVariant ${tokens.onSurfaceVariant}`);
+      console.log(`${tag("arrow")}: rest=${rest} focus=${focus} (OnSurfaceVariant ${tokens.onSurfaceVariant})`);
 
       await fresh({ error: true });
       const errorRest = await arrowColour(page);
@@ -319,6 +373,59 @@ const run = async (name: "chromium" | "webkit", type: BrowserType): Promise<void
       if (!visible) note(`${tag("flip")}: no selected row`);
       else if (visible.selectedTop < visible.listTop - 0.5 || visible.selectedBottom > visible.listBottom + 0.5) note(`${tag("flip")}: selected row ${JSON.stringify(visible)} is outside the visible list`);
       console.log(`${tag("flip")}: menu=${JSON.stringify(r.menuRect)} fieldTop=${r.fieldRect.top.toFixed(1)} selected=${JSON.stringify(visible)}`);
+
+      // 7. Changing the variant after upgrade moves the popup default with the
+      // field, by attribute and by property, unless popupSurface is explicit.
+      if (path === "element") {
+        await fresh({});
+        await page.evaluate(() => document.querySelector("m-select")!.setAttribute("variant", "baseline"));
+        await open(page);
+        r = await read(page);
+        if (r.background !== r.tokens.surfaceContainer) note(`${tag("variant attribute baseline")}: menu ${r.background}, expected SurfaceContainer ${r.tokens.surfaceContainer}`);
+        if (r.radius !== "4px") note(`${tag("variant attribute baseline")}: menu radius ${r.radius}, expected 4px`);
+        if (r.vertical) note(`${tag("variant attribute baseline")}: items are still the expressive (vertical) variant`);
+        console.log(`${tag("variant attribute baseline")}: ${r.background} ${r.radius} vertical=${r.vertical}`);
+        await close(page);
+
+        await page.evaluate(() => {
+          (document.querySelector("m-select") as HTMLElement & { variant: string }).variant = "filled";
+        });
+        await open(page);
+        r = await read(page);
+        if (r.background !== r.tokens.surfaceContainerLow) note(`${tag("variant property filled")}: menu ${r.background}, expected SurfaceContainerLow ${r.tokens.surfaceContainerLow}`);
+        if (r.radius !== "16px") note(`${tag("variant property filled")}: menu radius ${r.radius}, expected 16px`);
+        if (!r.vertical) note(`${tag("variant property filled")}: items are not the expressive (vertical) variant`);
+        console.log(`${tag("variant property filled")}: ${r.background} ${r.radius} vertical=${r.vertical}`);
+        await close(page);
+
+        await page.evaluate(() => {
+          (document.querySelector("m-select") as HTMLElement & { variant: string }).variant = "baseline";
+        });
+        await open(page);
+        r = await read(page);
+        if (r.background !== r.tokens.surfaceContainer) note(`${tag("variant property baseline")}: menu ${r.background}, expected SurfaceContainer ${r.tokens.surfaceContainer}`);
+        if (r.radius !== "4px") note(`${tag("variant property baseline")}: menu radius ${r.radius}, expected 4px`);
+        if (r.vertical) note(`${tag("variant property baseline")}: items are still the expressive (vertical) variant`);
+        console.log(`${tag("variant property baseline")}: ${r.background} ${r.radius} vertical=${r.vertical}`);
+        await close(page);
+
+        await page.evaluate(() => document.querySelector("m-select")!.setAttribute("variant", "outlined"));
+        await open(page);
+        r = await read(page);
+        if (r.background !== r.tokens.surfaceContainerLow) note(`${tag("variant attribute outlined")}: menu ${r.background}, expected SurfaceContainerLow ${r.tokens.surfaceContainerLow}`);
+        if (r.radius !== "16px") note(`${tag("variant attribute outlined")}: menu radius ${r.radius}, expected 16px`);
+        if (!r.vertical) note(`${tag("variant attribute outlined")}: items are not the expressive (vertical) variant`);
+        console.log(`${tag("variant attribute outlined")}: ${r.background} ${r.radius} vertical=${r.vertical}`);
+
+        await fresh({ variant: "baseline", popupSurface: "expressive" });
+        await page.evaluate(() => document.querySelector("m-select")!.setAttribute("variant", "filled"));
+        await open(page);
+        r = await read(page);
+        if (r.background !== r.tokens.surfaceContainerLow) note(`${tag("explicit popupSurface after variant change")}: menu ${r.background}, expected SurfaceContainerLow ${r.tokens.surfaceContainerLow}`);
+        if (r.radius !== "16px") note(`${tag("explicit popupSurface after variant change")}: menu radius ${r.radius}, expected 16px`);
+        if (!r.vertical) note(`${tag("explicit popupSurface after variant change")}: items are not the expressive (vertical) variant`);
+        console.log(`${tag("explicit popupSurface after variant change")}: ${r.background} ${r.radius} vertical=${r.vertical}`);
+      }
 
       await page.close();
     }

@@ -1025,21 +1025,20 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "transparent",
+          "value": "OnSurface",
           "engines": null,
           "resolved": {
-            "light": "#00000000",
-            "dark": "#00000000",
-            "seed": "#00000000"
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "card/m3/elevated-card/focus/state-layer/opacity",
@@ -1065,16 +1064,15 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "0",
+          "value": "0.1",
           "engines": null
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "card/m3/elevated-card/hover/container/elevation",
@@ -1314,7 +1312,7 @@
         "aspect": "colour",
         "m3Token": "md.comp.elevated-card.pressed.state-layer.color",
         "case": "elevated/light/pressed",
-        "element": "layer",
+        "element": "wave",
         "variant": "elevated",
         "state": "pressed",
         "density": 0,
@@ -1358,7 +1356,7 @@
         "aspect": "colour",
         "m3Token": "md.comp.elevated-card.pressed.state-layer.opacity",
         "case": "elevated/light/pressed",
-        "element": "layer",
+        "element": "wave",
         "variant": "elevated",
         "state": "pressed",
         "density": 0,
@@ -1376,16 +1374,15 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "0.08",
+          "value": "0.1",
           "engines": null
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "card/m3/filled-card/container/color",
@@ -1579,21 +1576,20 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "SurfaceVariant",
+          "value": "OnSurface",
           "engines": null,
           "resolved": {
-            "light": "#E7E0EC",
-            "dark": "#49454F",
-            "seed": "#DBE5DD"
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "card/m3/filled-card/disabled/container/elevation",
@@ -1962,21 +1958,20 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "transparent",
+          "value": "OnSurface",
           "engines": null,
           "resolved": {
-            "light": "#00000000",
-            "dark": "#00000000",
-            "seed": "#00000000"
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "card/m3/filled-card/focus/state-layer/opacity",
@@ -2002,16 +1997,15 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "0",
+          "value": "0.1",
           "engines": null
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "card/m3/filled-card/hover/container/elevation",
@@ -2251,7 +2245,7 @@
         "aspect": "colour",
         "m3Token": "md.comp.filled-card.pressed.state-layer.color",
         "case": "filled/light/pressed",
-        "element": "layer",
+        "element": "wave",
         "variant": "filled",
         "state": "pressed",
         "density": 0,
@@ -2295,7 +2289,7 @@
         "aspect": "colour",
         "m3Token": "md.comp.filled-card.pressed.state-layer.opacity",
         "case": "filled/light/pressed",
-        "element": "layer",
+        "element": "wave",
         "variant": "filled",
         "state": "pressed",
         "density": 0,
@@ -2313,16 +2307,15 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "0.08",
+          "value": "0.1",
           "engines": null
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "card/m3/outlined-card/container/color",
@@ -2593,16 +2586,15 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "0.05",
+          "value": "0.12",
           "engines": null
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "card/m3/outlined-card/dragged/container/elevation",
@@ -2671,21 +2663,20 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "OnSurface",
+          "value": "OutlineVariant",
           "engines": null,
           "resolved": {
-            "light": "#1D1B20",
-            "dark": "#E6E0E9",
-            "seed": "#171D1A"
+            "light": "#CAC4D0",
+            "dark": "#49454F",
+            "seed": "#BFC9C2"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "card/m3/outlined-card/dragged/state-layer/color",
@@ -2988,21 +2979,20 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "transparent",
+          "value": "OnSurface",
           "engines": null,
           "resolved": {
-            "light": "#00000000",
-            "dark": "#00000000",
-            "seed": "#00000000"
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "card/m3/outlined-card/focus/state-layer/opacity",
@@ -3028,16 +3018,15 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "0",
+          "value": "0.1",
           "engines": null
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "card/m3/outlined-card/hover/container/elevation",
@@ -3443,7 +3432,7 @@
         "aspect": "colour",
         "m3Token": "md.comp.outlined-card.pressed.state-layer.color",
         "case": "outlined/light/pressed",
-        "element": "layer",
+        "element": "wave",
         "variant": "outlined",
         "state": "pressed",
         "density": 0,
@@ -3487,7 +3476,7 @@
         "aspect": "colour",
         "m3Token": "md.comp.outlined-card.pressed.state-layer.opacity",
         "case": "outlined/light/pressed",
-        "element": "layer",
+        "element": "wave",
         "variant": "outlined",
         "state": "pressed",
         "density": 0,
@@ -3505,16 +3494,15 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "0.08",
+          "value": "0.1",
           "engines": null
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "card/outline-colour/outlined",
@@ -3720,7 +3708,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "d024757d14848165bc2b1be33d0199b5aa552dd77cbd2ed15bcdb9f97b7d27ae",
-    "measurementHash": "70eedfc737af85c744a0fd229ab4d0686bca3d731b20d6c93d605d7d1bbb6a21"
+    "inputHash": "f39fedbf76cec5f3939f79f25a2177e01fec9a12f5e1494c6a08ea5c04b167ed",
+    "measurementHash": "6a724b3f2167e1e50d6a2abe3f999c1732c4e61efc6ee6fb8aaf237628835ace"
   }
 }
