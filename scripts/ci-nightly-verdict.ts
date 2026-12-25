@@ -116,16 +116,35 @@ const EVIDENCE_URL_RE = /^https:\/\/github\.com\/floor\/material\/actions\/runs\
 const WILDCARD_RE = /[*?[\]]/;
 const MAX_QUARANTINE_MS = 14 * 24 * 60 * 60 * 1000;
 
-const parseStrictUtcMs = (value: string | undefined): number | null => {
+export const parseStrictUtcMs = (value: string | undefined): number | null => {
   if (typeof value !== "string" || !ISO_UTC_RE.test(value)) return null;
   const ms = Date.parse(value);
-  return Number.isFinite(ms) ? ms : null;
+  if (!Number.isFinite(ms)) return null;
+  const canonical = value.replace(/(?:\.(\d{1,3}))?Z$/, (_, fraction?: string) =>
+    `.${(fraction ?? "").padEnd(3, "0")}Z`,
+  );
+  return new Date(ms).toISOString() === canonical ? ms : null;
 };
 
 const normalizeSignature = (value: string): string => value.trim().replace(/\s+/g, " ");
 
 const identityKey = (id: FailureIdentity): string =>
   `${id.job}\0${id.check}\0${id.engine}\0${id.caseName}`;
+
+export function matchQuarantineEntry(
+  entries: readonly QuarantineEntry[],
+  failure: NightlyFailure,
+): QuarantineEntry | undefined {
+  const signature = normalizeSignature(failure.signature);
+  return entries.find((entry) =>
+    entry.job === failure.job &&
+    entry.check === failure.check &&
+    entry.engine === failure.engine &&
+    entry.caseName === failure.caseName &&
+    entry.stage === failure.stage &&
+    entry.signature === signature,
+  );
+}
 
 export function validateQuarantinePolicy(
   raw: unknown,
@@ -537,16 +556,7 @@ export function evaluateNightlyVerdict(input: NightlyVerdictInput): NightlyVerdi
         unmatchedFailures.push(failure);
         continue;
       }
-      const normalizedSig = normalizeSignature(failure.signature);
-      const candidate = (validation.policy?.entries ?? []).find(
-        (entry) =>
-          entry.job === failure.job &&
-          entry.check === failure.check &&
-          entry.engine === failure.engine &&
-          entry.caseName === failure.caseName &&
-          entry.stage === failure.stage &&
-          entry.signature === normalizedSig,
-      );
+      const candidate = matchQuarantineEntry(validation.policy?.entries ?? [], failure);
       if (!candidate) {
         unmatchedFailures.push(failure);
         reasons.push(
