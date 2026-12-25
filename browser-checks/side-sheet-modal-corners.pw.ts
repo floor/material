@@ -314,6 +314,31 @@ test("docked modal side sheet rounds all four corners with clear outer cut-outs 
     } finally {
       await motionCtx.close();
     }
+
+    // 4. Forced colors control: modal side sheet keeps its high-contrast edge outline and all four 16px corners
+    const hcCtx = await browser.newContext({ viewport: { width: 800, height: 600 }, reducedMotion: "reduce", forcedColors: "active" });
+    const hcPage = await hcCtx.newPage();
+    try {
+      await mountSheet(hcPage, { api: "factory", position: "end", dir: "ltr", variant: "modal" });
+      await hcPage.waitForTimeout(40);
+      const hc = await hcPage.evaluate(() => {
+        const container = document.querySelector(".mtrl-side-sheet__container") as HTMLElement;
+        const cs = getComputedStyle(container);
+        return {
+          tl: cs.borderTopLeftRadius,
+          tr: cs.borderTopRightRadius,
+          br: cs.borderBottomRightRadius,
+          bl: cs.borderBottomLeftRadius,
+          outlineStyle: cs.outlineStyle,
+          outlineWidth: cs.outlineWidth,
+        };
+      });
+      assert.deepEqual([hc.tl, hc.tr, hc.br, hc.bl], ["16px", "16px", "16px", "16px"], `${browserName}: forced-colors modal corners`);
+      assert.notEqual(hc.outlineStyle, "none", `${browserName}: forced-colors modal keeps high-contrast outline`);
+      assert.notEqual(hc.outlineWidth, "0px", `${browserName}: forced-colors modal keeps non-zero outline width`);
+    } finally {
+      await hcCtx.close();
+    }
   } finally {
     await context.close();
     await browser.close();
