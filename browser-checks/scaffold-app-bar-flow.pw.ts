@@ -368,6 +368,23 @@ test("scaffold app bars take room in flow with dist/styles.css + dist/styles/sca
   assert.equal(userOverride.sticky, "sticky", "plain user CSS .my-user-bar { position: sticky } after styles.css must win");
   assert.equal(userOverride.fixed, "fixed", "plain user CSS .my-bar { position: fixed } after styles.css must win");
 
+  // 6b. A scrim beside the scaffold (position: absolute, inset: 0, no z-index, after it in the DOM) stays above the factory bar
+  const scrimHit = await page.evaluate(() => {
+    (window as unknown as FlowWindow).mountTopCase({ scrollable: false });
+    const bar = document.querySelector(".mtrl-top-app-bar")!;
+    const scrim = document.createElement("div");
+    scrim.id = "scrim";
+    scrim.style.position = "absolute";
+    scrim.style.inset = "0";
+    document.body.append(scrim);
+    const b = bar.getBoundingClientRect();
+    const y = Math.round(b.top + b.height / 2);
+    const hits = [b.left + 16, b.left + b.width / 2, b.right - 16].map((x) => document.elementFromPoint(Math.round(x), y)?.id ?? null);
+    return { zIndex: getComputedStyle(bar).zIndex, hits };
+  });
+  assert.equal(scrimHit.zIndex, "auto", "factory bar inside scaffold must have z-index: auto");
+  assert.deepEqual(scrimHit.hits, ["scrim", "scrim", "scrim"], `scrim must stay above factory bar (got ${JSON.stringify(scrimHit)})`);
+
   // 7. Component sheets (layered) in both load orders: relative in scaffold, absolute outside, user CSS wins
   for (const [label, sheets] of [
     ["bar-then-scaffold", [topBarCss, bottomBarCss, scaffoldCss]],
