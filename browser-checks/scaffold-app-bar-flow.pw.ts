@@ -146,8 +146,9 @@ test.beforeAll(async () => {
               const scaffold = createScaffold({
                 layout: "single-pane",
                 panes: { main: page },
-                paneBars: { main: { top: topBar.element, bottom: bottomBar.element } },
               });
+              scaffold.setPaneBar("main", "top", topBar.element);
+              scaffold.setPaneBar("main", "bottom", bottomBar.element);
               scaffold.element.style.height = "600px";
               document.body.replaceChildren(scaffold.element);
               return {
