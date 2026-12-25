@@ -694,6 +694,13 @@ button.#{$component}__avatar {
     background-color: t.color("outline-variant");
 }
 
+@include m.high-contrast {
+    .#{$component}__suggestion-divider {
+        background-color: CurrentColor;
+        border-top-color: CurrentColor;
+    }
+}
+
 // The live region: read, not seen.
 .#{$component}__status {
     position: absolute;
