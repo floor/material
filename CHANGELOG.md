@@ -31,6 +31,16 @@ Older releases:
 
 ## [Unreleased]
 
+## [3.23.7] - 2026-12-25
+
+### Fixed
+
+- **Time picker**: Use the dialog’s scrim timing when opening and closing the time and date pickers. (#2261)
+- **Scroll field**: Opening or focusing a scroll field or scroll time picker by mouse, touch or script no longer shows the keyboard focus ring. (#2263)
+- **Dialog**: Paint header and footer dividers at the same thickness at fractional zoom. (#2257)
+- **Scaffold**: A centred `<m-app-bar>` in a split layout pane bar is centred on its bar, as the factory bar is. (#2258)
+- **Scaffold**: An app bar nested in a factory scaffold top or bottom bar keeps its outside absolute position and z-index. (#2260)
+
 ## [3.23.6] - 2026-12-25
 
 ### Fixed
@@ -731,7 +741,8 @@ Elements batch stylesheet direction reads, and a failed listener leaves other li
 - **Tooltip**: Absent caret uses its built-in default. Clearing the Vue prop restores it. (#849)
 - **Tabs**: Absent scrollable uses its built-in default. Clearing the Vue prop restores it. (#849)
 
-[Unreleased]: https://github.com/floor/material/compare/v3.23.6...HEAD
+[Unreleased]: https://github.com/floor/material/compare/v3.23.7...HEAD
+[3.23.7]: https://github.com/floor/material/compare/v3.23.6...v3.23.7
 [3.23.6]: https://github.com/floor/material/compare/v3.23.5...v3.23.6
 [3.23.5]: https://github.com/floor/material/compare/v3.23.4...v3.23.5
 [3.23.4]: https://github.com/floor/material/compare/v3.23.3...v3.23.4
