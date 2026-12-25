@@ -21,6 +21,9 @@ type ScrollRuntime = {
 let scrollRuntime: ScrollRuntime | undefined;
 let scrollRuntimePromise: Promise<ScrollRuntime> | undefined;
 
+/** Whether the scroll-mode runtime has arrived, so scroll fields render synchronously. */
+export const scrollRuntimeLoaded = (): boolean => scrollRuntime !== undefined;
+
 /** Loads the scroll-mode runtime the first time a scroll picker is rendered. */
 const loadScrollRuntime = (): Promise<ScrollRuntime> =>
   (scrollRuntimePromise ??= import("./scroll-runtime").then(
@@ -87,7 +90,8 @@ export const renderTimePicker = (
   config: ResolvedTimePickerConfig,
   onTimeChange?: (key: "hours" | "minutes" | "seconds", value: number) => void,
   onSettled?: () => void,
-  onScrollReady?: () => void
+  onScrollReady?: () => void,
+  onScrollError?: () => void
 ): RenderedTimePicker => {
   const runtime = scrollRuntime;
   const deferredScroll = config.type === TIME_PICKER_TYPE.SCROLL && !runtime;
@@ -95,7 +99,10 @@ export const renderTimePicker = (
   if (deferredScroll) {
     loadScrollRuntime().then(
       () => { if (!disposed) onScrollReady?.(); },
-      (error) => { console.error("Time picker scroll runtime failed to load:", error); },
+      (error) => {
+        console.error("Time picker scroll runtime failed to load:", error);
+        if (!disposed) onScrollError?.();
+      },
     );
   }
   // Clear container content

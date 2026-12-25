@@ -910,6 +910,35 @@ test("timepicker scroll deferred loading", async ({ launchBrowser, browserName: 
     } finally {
       await page.close();
     }
+    const inlinePage = await newPage({ fail: true });
+    try {
+      await inlinePage.evaluate(() => {
+        const w = window as unknown as DeferredWindow;
+        const picker = w.createTimePicker({ type: "scroll", inline: true, value: "07:46" });
+        document.body.append(picker.element);
+        w.picker = picker;
+      });
+      let inlineFallback = false;
+      try {
+        await inlinePage.waitForSelector('.mtrl-time-picker__hours[type=text]', { timeout: 2500 });
+        inlineFallback = true;
+      } catch {
+        inlineFallback = false;
+      }
+      assert.ok(inlineFallback, "the failed inline scroll runtime did not fall back to text input fields");
+      const value = await inlinePage.evaluate(() => {
+        const w = window as unknown as DeferredWindow;
+        const hour = w.picker?.element.querySelector<HTMLInputElement>('.mtrl-time-picker__hours[type=text]');
+        if (!hour) return null;
+        hour.value = "08";
+        hour.dispatchEvent(new Event("input", { bubbles: true }));
+        hour.dispatchEvent(new Event("change", { bubbles: true }));
+        return w.picker?.getValue();
+      });
+      assert.equal(value, "08:46");
+    } finally {
+      await inlinePage.close();
+    }
   });
 
   await browser.close();
