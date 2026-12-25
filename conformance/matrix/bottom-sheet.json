@@ -92,7 +92,7 @@
           "engines": null,
           "resolved": {
             "elevation": "1dp",
-            "shadow": "rgb(247, 242, 250) 0px 32px 0px 0px, rgba(0, 0, 0, 0.3) 0px 1px 2px 0px, rgba(0, 0, 0, 0.15) 0px 1px 3px 1px"
+            "shadow": "rgba(0, 0, 0, 0.3) 0px 1px 2px 0px, rgba(0, 0, 0, 0.15) 0px 1px 3px 1px"
           }
         },
         "status": {
@@ -139,7 +139,7 @@
           "engines": null,
           "resolved": {
             "elevation": "1dp",
-            "shadow": "rgb(247, 242, 250) 0px 32px 0px 0px, rgba(0, 0, 0, 0.3) 0px 1px 2px 0px, rgba(0, 0, 0, 0.15) 0px 1px 3px 1px"
+            "shadow": "rgba(0, 0, 0, 0.3) 0px 1px 2px 0px, rgba(0, 0, 0, 0.15) 0px 1px 3px 1px"
           }
         },
         "status": {
@@ -811,7 +811,7 @@
   },
   "measured": "2026-12-25",
   "provenance": {
-    "inputHash": "fc3efa0b771622f613add87841b2d94b3aa6e46a2259183a3520e7be0012c0f4",
-    "measurementHash": "4cea9f34f91b9ef5cec9c990458e3a78d51f8b6ec28771f47bfe0829b392b0dc"
+    "inputHash": "98cea53053a18b18ffe3bba5b29caf4a5048d70b8e6490179784aefcb791e9af",
+    "measurementHash": "111282c7cb9d33e507c4fd9e9cefa39a54673dc9e88db967a9d4e4126f57ddc5"
   }
 }
