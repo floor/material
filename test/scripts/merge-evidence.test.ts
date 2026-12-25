@@ -11,6 +11,7 @@ import {
   prNumberFromEvent,
   statusDescription,
   verifyEvidence,
+  TransientEvidenceReadError,
   type EvidenceInput,
   type JobSummary,
   type MergeEvidenceRules,
@@ -125,7 +126,7 @@ describe("merge evidence", () => {
       body,
       changedFiles,
       readPackageJson: ref => {
-        if (ref === fixture.head) throw new Error("package contents unavailable");
+        if (ref === fixture.head) throw new TransientEvidenceReadError("package contents unavailable");
         return { scripts: { "tooltip-rtl:check": "bunx playwright test browser-checks/tooltip-rtl.pw.ts" } };
       },
     }));
@@ -628,7 +629,7 @@ describe("merge evidence", () => {
       const result = await verifyEvidence(input({
         runJobs: async () => {
           reads++;
-          if (reads < 3 || !recovers) throw new Error("HTTP 503");
+          if (reads < 3 || !recovers) throw new TransientEvidenceReadError("HTTP 503");
           return clone(fixture.jobs["12345678"]);
         },
       }));
@@ -636,6 +637,29 @@ describe("merge evidence", () => {
       expect(mergeEvidenceStatus(result).state).toBe(recovers ? "success" : "pending");
       if (!recovers) expect(mergeEvidenceStatus(result).description).toMatch(/jobs could not be read/i);
     }
+  });
+
+  test("a missing named run fails without retrying", async () => {
+    let runReads = 0;
+    const run = await verifyEvidence(input({ run: async () => { runReads++; return null; } }));
+    expect(runReads).toBe(1);
+    expect(mergeEvidenceStatus(run).state).toBe("failure");
+  });
+
+  test("a missing gate comparison fails without retrying", async () => {
+    const missingNext = "f".repeat(40);
+    let comparisons = 0;
+    const recordedCompare = input().compare;
+    const comparison = await verifyEvidence(input({
+      body: gateLog(text => text.replace(/Next: [0-9a-f]{40}/, `Next: ${missingNext}`)),
+      compare: async (base, head) => {
+        if (base === missingNext) { comparisons++; return null; }
+        return recordedCompare(base, head);
+      },
+    }));
+    expect(mergeEvidenceStatus(comparison).state).toBe("failure");
+    expect(comparison.refused.join("\n")).toMatch(/comparison with gate log Next.*not found/);
+    expect(comparisons).toBe(2);
   });
 
   test("a named CI run still in progress waits for completion", async () => {
@@ -931,26 +955,65 @@ describe("merge evidence", () => {
     );
   });
 
-  test("waits for direct-check coverage when the Contents API cannot supply package.json", async () => {
-    for (const missing of [
-      () => new Response(null, { status: 503 }),
-      () => Response.json({ encoding: "base64" }),
-    ]) {
-      await withMockGitHub(
-        defaultMockHandler({
-          filesResponse: () => Response.json([{ filename: "browser-checks/slider.pw.ts" }]),
-          contentsResponse: path => path === "package.json" ? missing() : null,
-        }),
-        async (env, calls) => {
-          expect(await main(env)).toBe(0);
-          const post = calls.find(call => call.method === "POST" && call.path.includes("/statuses/"));
-          expect(post?.body).toMatchObject({
-            state: "pending",
-            description: expect.stringContaining("package.json"),
-          });
-        },
-      );
+  test("only transient package reads wait; missing or invalid package evidence fails without retrying", async () => {
+    for (const [response, state, attempts] of [
+      [() => new Response(null, { status: 503 }), "pending", 3],
+      [() => new Response(null, { status: 404 }), "failure", 1],
+      [() => Response.json({ encoding: "base64" }), "failure", 1],
+      [() => Response.json({ encoding: "base64", content: "e30=!" }), "failure", 1],
+      [() => Response.json({ encoding: "base64", content: "ew==" }), "failure", 1],
+      [() => Response.json({ encoding: "base64", content: "W10=" }), "failure", 1],
+    ] as const) {
+      await withMockGitHub(defaultMockHandler({
+        filesResponse: () => Response.json([{ filename: "browser-checks/slider.pw.ts" }]),
+        contentsResponse: path => path === "package.json" ? response() : null,
+      }), async (env, calls) => {
+        expect(await main(env)).toBe(0);
+        const post = calls.find(call => call.method === "POST" && call.path.includes("/statuses/"));
+        expect(post?.body).toMatchObject({ state, description: expect.stringContaining("package.json") });
+        expect(calls.filter(call => call.path.includes("/contents/package.json"))).toHaveLength(attempts * 2);
+      });
     }
+  });
+
+  test("invalid package evidence does not skip required publish job checks", async () => {
+    const result = await verifyEvidence(input({
+      body: gateLog(text => text.replace("Full CI: 12345678", "Full CI: 55555555")),
+      pull: { ...clone(fixture.pull), base: { ...clone(fixture.pull.base), ref: "main" } },
+      readPackageJson: ref => {
+        if (ref === fixture.head) throw new TransientEvidenceReadError("HTTP 503");
+        return null;
+      },
+    }));
+    expect(result.refused.join("\n")).toMatch(/package.json was not found/);
+    expect(result.refused.join("\n")).toMatch(/55555555 full job families/);
+    expect(mergeEvidenceStatus(result).state).toBe("failure");
+  });
+
+  test("permission errors and verifier bugs stay errors, but GitHub rate-limit 403s retry then wait", async () => {
+    for (const response of [
+      () => new Response(null, { status: 401 }),
+      () => Response.json({ message: "Forbidden" }, { status: 403 }),
+      () => Response.json({ message: "This account cannot view rate limit settings." }, { status: 403 }),
+    ]) {
+      await withMockGitHub(defaultMockHandler({ reviewsResponse: response }), async (env, calls) => {
+        await expect(main(env)).rejects.toThrow(/401|403/);
+        expect(calls.filter(c => c.path.includes("/reviews?"))).toHaveLength(1);
+        expect(calls.find(c => c.path.includes("/statuses/"))?.body).toMatchObject({ state: "error" });
+      });
+    }
+    for (const [rateLimit, attempts] of [
+      [() => new Response(null, { status: 403, headers: { "x-ratelimit-remaining": "0", "x-ratelimit-reset": "1" } }), 3],
+      [() => Response.json({ message: "You have exceeded a secondary rate limit." }, { status: 403 }), 1],
+    ] as const) {
+      await withMockGitHub(defaultMockHandler({ reviewsResponse: rateLimit }), async (env, calls) => {
+        expect(await main(env)).toBe(0);
+        expect(calls.filter(c => c.path.includes("/reviews?"))).toHaveLength(attempts);
+        expect(calls.find(c => c.path.includes("/statuses/"))?.body).toMatchObject({ state: "pending" });
+      });
+    }
+    await expect(verifyEvidence(input({ run: async () => { throw new Error("verifier bug"); } })))
+      .rejects.toThrow("verifier bug");
   });
 
   test("2. derives core lane from generate-themes.ts src/theme imports at base and from previous_filename on renames", async () => {
