@@ -9,6 +9,7 @@
     "lines-fractional-zoom:check",
     "material-compat:check",
     "native-modal-scrims:check",
+    "shape-logical-corners:check",
     "sheet-closed-focus:check",
     "sheet-overshoot-seam:check",
     "spring-tokens:check"
