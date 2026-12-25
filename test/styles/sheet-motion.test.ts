@@ -92,8 +92,12 @@ describe('spring tokens', () => {
 
 describe('drawer', () => {
   test('the modal sheet opens on the spatial spring and closes on fast effects', () => {
-    expect(value('drawer', '.mtrl-drawer--open .mtrl-drawer__sheet', 'transition')).toBe(on('transform', 'default-spatial'));
-    expect(value('drawer', '.mtrl-drawer__sheet', 'transition')).toBe(on('transform', 'fast-effects'));
+    expect(value('drawer', '.mtrl-drawer--open .mtrl-drawer__sheet', 'transition')).toBe(
+      `${on('transform', 'default-spatial')}, ${on('inset-inline-start', 'default-spatial')}, ${on('inset-inline-end', 'default-spatial')}`,
+    );
+    expect(value('drawer', '.mtrl-drawer__sheet', 'transition')).toBe(
+      `${on('transform', 'fast-effects')}, ${on('inset-inline-start', 'fast-effects')}, ${on('inset-inline-end', 'fast-effects')}`,
+    );
   });
 
   test('the scrim rides with the sheet', () => {
@@ -117,8 +121,10 @@ describe('drawer', () => {
 
   test('the standard sheet keeps the large end corners, mirrored in RTL', () => {
     const indicator = 'var(--mtrl-sys-shape-corner-large, 16px)';
-    expect(value('drawer', '.mtrl-drawer--start .mtrl-drawer__sheet', 'border-top-right-radius')).toBe(indicator);
-    expect(value('drawer', '.mtrl-drawer--end .mtrl-drawer__sheet', 'border-top-left-radius')).toBe(indicator);
+    expect(value('drawer', '.mtrl-drawer--start .mtrl-drawer__sheet', 'border-start-end-radius')).toBe(indicator);
+    expect(value('drawer', '.mtrl-drawer--start .mtrl-drawer__sheet', 'border-end-end-radius')).toBe(indicator);
+    expect(value('drawer', '.mtrl-drawer--end .mtrl-drawer__sheet', 'border-start-start-radius')).toBe(indicator);
+    expect(value('drawer', '.mtrl-drawer--end .mtrl-drawer__sheet', 'border-end-start-radius')).toBe(indicator);
     // No standard override squares the end edge in either direction.
     for (const selector of [
       '.mtrl-drawer--standard.mtrl-drawer--start .mtrl-drawer__sheet',
@@ -126,7 +132,10 @@ describe('drawer', () => {
       '[dir=rtl] .mtrl-drawer--standard:not(:where(.mtrl-ltr, .mtrl-ltr *)).mtrl-drawer--start .mtrl-drawer__sheet',
       '[dir=rtl] .mtrl-drawer--standard:not(:where(.mtrl-ltr, .mtrl-ltr *)).mtrl-drawer--end .mtrl-drawer__sheet',
     ]) {
-      for (const property of ['border-top-left-radius', 'border-top-right-radius', 'border-bottom-left-radius', 'border-bottom-right-radius']) {
+      for (const property of [
+        'border-top-left-radius', 'border-top-right-radius', 'border-bottom-left-radius', 'border-bottom-right-radius',
+        'border-start-start-radius', 'border-start-end-radius', 'border-end-start-radius', 'border-end-end-radius',
+      ]) {
         expect(value('drawer', selector, property), `${selector} ${property}`).toBeUndefined();
       }
     }
@@ -134,10 +143,10 @@ describe('drawer', () => {
 
   test('the modal sheet covers the overshoot gap at the edge it docks to, in either direction', () => {
     const colour = 'var(--mtrl-sys-color-surface-container-low)';
-    expect(value('drawer', '.mtrl-drawer--modal.mtrl-drawer--start .mtrl-drawer__sheet', 'box-shadow')).toEndWith(`, -32px 0 0 0 ${colour}`);
-    expect(value('drawer', '.mtrl-drawer--modal.mtrl-drawer--end .mtrl-drawer__sheet', 'box-shadow')).toEndWith(`, 32px 0 0 0 ${colour}`);
-    expect(value('drawer', '[dir=rtl] .mtrl-drawer--modal:not(:where(.mtrl-ltr, .mtrl-ltr *)).mtrl-drawer--start .mtrl-drawer__sheet', 'box-shadow')).toEndWith(`, 32px 0 0 0 ${colour}`);
-    expect(value('drawer', '[dir=rtl] .mtrl-drawer--modal:not(:where(.mtrl-ltr, .mtrl-ltr *)).mtrl-drawer--end .mtrl-drawer__sheet', 'box-shadow')).toEndWith(`, -32px 0 0 0 ${colour}`);
+    expect(value('drawer', '.mtrl-drawer--modal.mtrl-drawer--start::after, .mtrl-drawer--modal.mtrl-drawer--end::after', 'width')).toBe('32px');
+    expect(value('drawer', '.mtrl-drawer--modal.mtrl-drawer--start::after, .mtrl-drawer--modal.mtrl-drawer--end::after', 'background-color')).toBe(colour);
+    expect(value('drawer', '.mtrl-drawer--modal.mtrl-drawer--start.mtrl-drawer--open::after', 'inset-inline-start')).toBe('-32px');
+    expect(value('drawer', '.mtrl-drawer--modal.mtrl-drawer--end.mtrl-drawer--open::after', 'inset-inline-end')).toBe('-32px');
   });
 
   test('reduced motion stops the open transitions too, not only the closed ones', () => {
@@ -164,8 +173,19 @@ describe('side sheet', () => {
   test('both variants cover the overshoot gap at their edge', () => {
     expect(value('side-sheet', '.mtrl-side-sheet--standard.mtrl-side-sheet--end .mtrl-side-sheet__container', 'box-shadow')).toBe('calc(32px * var(--mtrl-side-sheet-direction)) 0 0 0 var(--mtrl-sys-color-surface)');
     expect(value('side-sheet', '.mtrl-side-sheet--standard.mtrl-side-sheet--start .mtrl-side-sheet__container', 'box-shadow')).toBe('calc(-32px * var(--mtrl-side-sheet-direction)) 0 0 0 var(--mtrl-sys-color-surface)');
-    expect(value('side-sheet', '.mtrl-side-sheet--modal.mtrl-side-sheet--end .mtrl-side-sheet__container', 'box-shadow')).toEndWith(', calc(32px * var(--mtrl-side-sheet-direction)) 0 0 0 var(--mtrl-sys-color-surface-container-low)');
-    expect(value('side-sheet', '.mtrl-side-sheet--modal.mtrl-side-sheet--start .mtrl-side-sheet__container', 'box-shadow')).toEndWith(', calc(-32px * var(--mtrl-side-sheet-direction)) 0 0 0 var(--mtrl-sys-color-surface-container-low)');
+    // Modal sheets round all four corners, so their overshoot guard is an
+    // inset ::before element 1px inside the isolated container (z-index: -1
+    // behind content/scrollbars) whose paint-only box-shadow extends 32px
+    // outward (1px overlap closes subpixel seams + 31px outward guard) without
+    // filling the outer corner cut-outs or adding scroll overflow.
+    expect(value('side-sheet', '.mtrl-side-sheet--modal .mtrl-side-sheet__container', 'isolation')).toBe('isolate');
+    expect(value('side-sheet', '.mtrl-side-sheet--modal:not(.mtrl-side-sheet--detached) .mtrl-side-sheet__container::before', 'z-index')).toBe('-1');
+    expect(value('side-sheet', '.mtrl-side-sheet--modal:not(.mtrl-side-sheet--detached) .mtrl-side-sheet__container::before', 'inset-block')).toBe('var(--mtrl-sys-shape-corner-large, 16px)');
+    expect(value('side-sheet', '.mtrl-side-sheet--modal:not(.mtrl-side-sheet--detached) .mtrl-side-sheet__container::before', 'inline-size')).toBe('32px');
+    expect(value('side-sheet', '.mtrl-side-sheet--modal:not(.mtrl-side-sheet--detached).mtrl-side-sheet--end .mtrl-side-sheet__container::before', 'inset-inline-end')).toBe('1px');
+    expect(value('side-sheet', '.mtrl-side-sheet--modal:not(.mtrl-side-sheet--detached).mtrl-side-sheet--end .mtrl-side-sheet__container::before', 'box-shadow')).toBe('calc(32px * var(--mtrl-side-sheet-direction)) 0 0 0 var(--mtrl-sys-color-surface-container-low)');
+    expect(value('side-sheet', '.mtrl-side-sheet--modal:not(.mtrl-side-sheet--detached).mtrl-side-sheet--start .mtrl-side-sheet__container::before', 'inset-inline-start')).toBe('1px');
+    expect(value('side-sheet', '.mtrl-side-sheet--modal:not(.mtrl-side-sheet--detached).mtrl-side-sheet--start .mtrl-side-sheet__container::before', 'box-shadow')).toBe('calc(-32px * var(--mtrl-side-sheet-direction)) 0 0 0 var(--mtrl-sys-color-surface-container-low)');
   });
 
   test('reduced motion stops the open transitions too', () => {

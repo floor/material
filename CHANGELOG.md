@@ -31,6 +31,31 @@ Older releases:
 
 ## [Unreleased]
 
+## [3.23.5] - 2026-12-25
+
+### Fixed
+
+- **Side sheet**: Round all four corners of docked modal side sheets to CornerLarge (16px) with clear outer corner cut-outs (#2249)
+
+## [3.23.4] - 2026-12-25
+
+### Fixed
+
+- **Tabs**: Centre text and badges together, size the primary indicator to both, and truncate long labels in narrow fixed tabs. (#2245)
+- **Scaffold**: fill leading and trailing height for slotted `<m-navigation-rail>` and standard `<m-navigation-drawer>` elements (#2244)
+
+## [3.23.3] - 2026-12-25
+
+### Fixed
+
+- **Components**: Clarified how opt-in m- styles work with elements and factories. (#2016)
+
+## [3.23.2] - 2026-12-24
+
+### Fixed
+
+- **Scaffold**: Back brings the list in from the start in compact list-detail layouts, mirrored in RTL. (#2215)
+
 ## [3.23.1] - 2026-12-24
 
 ### Fixed
@@ -698,7 +723,11 @@ Elements batch stylesheet direction reads, and a failed listener leaves other li
 - **Tooltip**: Absent caret uses its built-in default. Clearing the Vue prop restores it. (#849)
 - **Tabs**: Absent scrollable uses its built-in default. Clearing the Vue prop restores it. (#849)
 
-[Unreleased]: https://github.com/floor/material/compare/v3.23.1...HEAD
+[Unreleased]: https://github.com/floor/material/compare/v3.23.5...HEAD
+[3.23.5]: https://github.com/floor/material/compare/v3.23.4...v3.23.5
+[3.23.4]: https://github.com/floor/material/compare/v3.23.3...v3.23.4
+[3.23.3]: https://github.com/floor/material/compare/v3.23.2...v3.23.3
+[3.23.2]: https://github.com/floor/material/compare/v3.23.1...v3.23.2
 [3.23.1]: https://github.com/floor/material/compare/v3.23.0...v3.23.1
 [3.23.0]: https://github.com/floor/material/compare/v3.22.1...v3.23.0
 [3.22.1]: https://github.com/floor/material/compare/v3.22.0...v3.22.1

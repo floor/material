@@ -1309,7 +1309,7 @@
           "engines": null,
           "resolved": {
             "elevation": "1dp",
-            "shadow": "rgba(0, 0, 0, 0.3) 0px 1px 2px 0px, rgba(0, 0, 0, 0.15) 0px 1px 3px 1px, rgb(247, 242, 250) 32px 0px 0px 0px"
+            "shadow": "rgba(0, 0, 0, 0.3) 0px 1px 2px 0px, rgba(0, 0, 0, 0.15) 0px 1px 3px 1px"
           }
         },
         "status": {
@@ -1471,8 +1471,17 @@
       }
     ]
   },
+  "measured": "2026-12-25",
   "provenance": {
+<<<<<<< HEAD
     "inputHash": "0647096757b212c62c360e82709db5529dcadb4f210b6a8771f31d8eed11150a",
     "measurementHash": "1811e775e5da4e8ebb26b7f01d863a00fd9ec908ff40b878c539e28eb743402b"
+||||||| 962f17a12
+    "inputHash": "462cead03ca61b61f30d5bf0eae9d769b41f34fd32451472f66473afa9a1238c",
+    "measurementHash": "6a68d6bfdbbdebd61acbf0bcf8987619573058d19310d6075808bf8a48963711"
+=======
+    "inputHash": "bcea7bd38aa46f675bb9a3fd92f7f0ffe150b9ed61b1b9bcf2837cbba6472ae5",
+    "measurementHash": "5db9a10b524554e4548b05352e5708f29844534989a075eaa3f8d664acaffb72"
+>>>>>>> 71c8760e10f0b1ada0d6b3efb5c7d98beb2de99d
   }
 }

@@ -661,8 +661,8 @@
     "build": "bun run scripts/build.ts",
     "test:pages": "bun run scripts/serve-test-pages.ts",
     "prepublishOnly": "bun run build",
-    "lint": "bunx eslint src scripts --ext .ts,.tsx",
-    "lint:fix": "bunx eslint src scripts --ext .ts,.tsx --fix",
+    "lint": "bunx eslint src scripts browser-checks --ext .ts,.tsx",
+    "lint:fix": "bunx eslint src scripts browser-checks --ext .ts,.tsx --fix",
     "test": "bun test",
     "test:naming": "bun run scripts/check-test-naming.ts",
     "test:types": "bun run scripts/check-test-types.ts",
@@ -720,6 +720,7 @@
     "theme-roles:check": "bunx --bun playwright test browser-checks/theme-roles.pw.ts",
     "theme-origins:check": "bunx --bun playwright test browser-checks/theme-origins.pw.ts",
     "spring-tokens:check": "bunx --bun playwright test browser-checks/spring-tokens.pw.ts",
+    "shape-logical-corners:check": "bunx --bun playwright test browser-checks/shape-logical-corners.pw.ts",
     "root-exports:check": "bun run scripts/root-exports.ts",
     "component-exports:check": "bun run scripts/component-exports.ts",
     "component-exports:update": "bun run scripts/component-exports.ts --update",
@@ -737,6 +738,7 @@
     "scroll-field-border:check": "bunx --bun playwright test browser-checks/scroll-field-border.pw.ts",
     "scroll-field-element:check": "bunx --bun playwright test browser-checks/scroll-field-element.pw.ts",
     "scroll-field-sizing:check": "bunx --bun playwright test browser-checks/scroll-field-sizing.pw.ts",
+    "tabs-badge:check": "bunx --bun playwright test browser-checks/tabs-badge.pw.ts",
     "tabs-fixed-row:check": "bunx --bun playwright test browser-checks/tabs-fixed-row.pw.ts",
     "tabs-divider-hit-target:check": "bunx --bun playwright test browser-checks/tabs-divider-hit-target.pw.ts",
     "slider:check": "bunx --bun playwright test browser-checks/slider.pw.ts && bunx --bun playwright test browser-checks/slider.pw.ts --project=webkit && bunx --bun playwright test browser-checks/slider-ticks.pw.ts && bunx --bun playwright test browser-checks/slider-ticks.pw.ts --project=webkit && bunx --bun playwright test browser-checks/slider-click-sync.pw.ts && bunx --bun playwright test browser-checks/slider-pressed-gap.pw.ts && bunx --bun playwright test browser-checks/slider-value-indicator.pw.ts && bunx --bun playwright test browser-checks/slider-value-typography.pw.ts && bunx --bun playwright test browser-checks/slider-baseline.pw.ts && bunx --bun playwright test browser-checks/slider-baseline-teardrop.pw.ts",
@@ -748,6 +750,7 @@
     "tooltip-rtl:check": "bunx --bun playwright test browser-checks/tooltip-rtl.pw.ts",
     "zoom-shadow:check": "bunx --bun playwright test browser-checks/zoom-shadow.pw.ts",
     "drawer:check": "bunx --bun playwright test browser-checks/drawer.pw.ts && bunx --bun playwright test browser-checks/drawer-dense-section-target.pw.ts && bunx --bun playwright test browser-checks/drawer-pressed-layer.pw.ts",
+    "drawer-expand-on-active:check": "bunx --bun playwright test browser-checks/drawer-expand-on-active.pw.ts",
     "drawer-pressed-layer:check": "bunx --bun playwright test browser-checks/drawer-pressed-layer.pw.ts",
     "drawer-focus:check": "bunx --bun playwright test browser-checks/drawer-focus-offset.pw.ts",
     "drawer-header:check": "bunx --bun playwright test browser-checks/drawer-header.pw.ts",
@@ -760,6 +763,7 @@
     "sheet-closed-focus:check": "bunx --bun playwright test browser-checks/sheet-closed-focus.pw.ts",
     "close-icon-button-ripple:check": "bunx --bun playwright test browser-checks/close-icon-button-ripple.pw.ts",
     "side-sheet-divider:check": "bunx --bun playwright test browser-checks/side-sheet-divider.pw.ts",
+    "side-sheet-modal-corners:check": "bunx --bun playwright test browser-checks/side-sheet-modal-corners.pw.ts",
     "side-sheet-pressed-state:check": "bunx --bun playwright test browser-checks/side-sheet-pressed-state.pw.ts",
     "side-sheet-detached:check": "bunx --bun playwright test browser-checks/side-sheet-detached.pw.ts",
     "bottom-sheet-top-inset:check": "bunx --bun playwright test browser-checks/bottom-sheet-top-inset.pw.ts",
@@ -884,6 +888,7 @@
     "menu-pending-keys:check": "bunx --bun playwright test browser-checks/pending-menu-keys.pw.ts",
     "select-opening-keys:check": "bunx --bun playwright test browser-checks/select-opening-keys.pw.ts",
     "select-submenu-values:check": "bunx --bun playwright test browser-checks/select-submenu-values.pw.ts",
+    "select-field-parity:check": "bunx --bun playwright test browser-checks/select-field-parity.pw.ts",
     "select-focus-ring:check": "bunx --bun playwright test browser-checks/select-focus-ring.pw.ts",
     "select-pressed-state:check": "bunx --bun playwright test browser-checks/select-pressed-state.pw.ts && bunx --bun playwright test browser-checks/select-pressed-state.pw.ts --project=webkit",
     "chip-hit-target:check": "bunx --bun playwright test browser-checks/chip-hit-target.pw.ts",
@@ -1023,7 +1028,9 @@
     "scaffold-webkit-zoom:check": "bunx --bun playwright test browser-checks/scaffold-webkit-zoom.pw.ts",
     "scaffold-containers:check": "bunx --bun playwright test browser-checks/scaffold-containers.pw.ts",
     "scaffold-custom-layout:check": "bunx --bun playwright test browser-checks/scaffold-custom-layout.pw.ts",
-    "scaffold-breakpoints:check": "bunx --bun playwright test browser-checks/scaffold-breakpoints.pw.ts"
+    "scaffold-breakpoints:check": "bunx --bun playwright test browser-checks/scaffold-breakpoints.pw.ts",
+    "scaffold-back-motion:check": "bunx --bun playwright test browser-checks/scaffold-back-motion.pw.ts",
+    "scaffold-region-height:check": "bunx --bun playwright test browser-checks/scaffold-region-height.pw.ts"
   },
   "repository": {
     "type": "git",
@@ -1140,6 +1147,14 @@
               "message": "Import from the defining core module instead of a core barrel."
             }
           ]
+        }
+      },
+      {
+        "files": [
+          "browser-checks/**/*.{ts,tsx}"
+        ],
+        "rules": {
+          "@typescript-eslint/no-redeclare": "error"
         }
       }
     ],

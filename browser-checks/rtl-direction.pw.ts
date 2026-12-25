@@ -29,6 +29,7 @@
 // would jump instead of animating.
 import assert from "node:assert/strict";
 import * as sass from "sass";
+import { modalSideSheetFixture } from "../scripts/check-rtl-direction";
 import { engines, test, type Browser, type BrowserContext, type Page } from "./fixtures";
 
 const WIDTH = 600;
@@ -328,23 +329,7 @@ const FIXTURES: Fixture[] = [
     ltr: { container: { tl: 28, tr: 28, br: 0, bl: 0 } },
     mirrored: false,
   },
-  {
-    name: "side-sheet",
-    roots: ".mtrl-side-sheet",
-    html: `<div class="mtrl-side-sheet mtrl-side-sheet--modal mtrl-side-sheet--end">` +
-      `<div class="mtrl-side-sheet__container" style="width:100px;height:80px"></div></div>` +
-      `<div class="mtrl-side-sheet mtrl-side-sheet--modal mtrl-side-sheet--start">` +
-      `<div class="mtrl-side-sheet__container" style="width:100px;height:80px"></div></div>`,
-    reads: [
-      { key: "end", sel: ".mtrl-side-sheet--end .mtrl-side-sheet__container", kind: "corners" },
-      { key: "start", sel: ".mtrl-side-sheet--start .mtrl-side-sheet__container", kind: "corners" },
-    ],
-    ltr: {
-      end: { tl: 16, tr: 0, br: 0, bl: 16 },
-      start: { tl: 0, tr: 16, br: 16, bl: 0 },
-    },
-    mirrored: true,
-  },
+  modalSideSheetFixture,
   {
     name: "switch",
     roots: ".mtrl-switch",

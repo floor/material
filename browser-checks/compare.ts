@@ -47,6 +47,7 @@ const CHILD_TIMEOUT_MS = 1_800_000;
 interface Side { ok: boolean; message: string }
 type SpecResult = Record<Engine, { statuses: string[]; message: string }>;
 
+// eslint-disable-next-line no-control-regex -- stripping ANSI colour codes needs ESC.
 const stripAnsi = (text: string): string => text.replace(/\x1b\[[0-9;]*m/g, "");
 
 /**

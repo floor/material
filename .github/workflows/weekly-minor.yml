@@ -1,8 +1,8 @@
 # Weekly minor release cut (`release/X.Y.0` from `next`, PR into `next`).
 #
 # Runs every Thursday at 16:23 UTC (or via workflow_dispatch). Skips cleanly
-# when `next` has no `.changes/*.md` fragments or when a `release/X.Y.0` PR is
-# already open.
+# when `next` has no feature or API-change fragments, or when a
+# `release/X.Y.0` PR is already open.
 name: Weekly Minor Release
 
 on:
