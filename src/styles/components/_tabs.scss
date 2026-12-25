@@ -127,6 +127,13 @@ $container: "#{base.$prefix}-tabs";
         );
     }
 
+    @include m.high-contrast {
+        &__divider {
+            background-color: CurrentColor;
+            border-top-color: CurrentColor;
+        }
+    }
+
     // Tab indicator styling - base styles
     &__indicator {
         position: absolute;
