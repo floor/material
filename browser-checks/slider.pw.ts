@@ -7,7 +7,7 @@ import { measureSlider } from "../scripts/size-fixtures";
 import type { SliderConfig, SliderComponent } from "../src/components/slider/types";
 import { checkSliderNames } from "../scripts/fixtures/slider-names";
 import { settle } from "../scripts/browser-settle";
-import { engines, test, type Browser, type BrowserContext } from "./fixtures";
+import { engines, test, type BrowserContext } from "./fixtures";
 
 engines("chromium", "webkit");
 
