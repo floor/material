@@ -175,6 +175,63 @@ describe('select', () => {
     expect(select.getValue()).toBeNull();
   });
 
+  test('divider renders as a separator preserving its id on mount, after setOptions, and in a submenu', async () => {
+    const select = await mount({
+      options: [
+        { id: 's', text: 'Small' },
+        { type: 'divider', id: 'init-sep' } as unknown as SelectDivider,
+        { id: 'l', text: 'Large' },
+      ],
+    });
+    select.open();
+    await wait(50);
+    const initialSep = document.querySelector<HTMLElement>('[role="separator"]');
+    expect(initialSep).not.toBeNull();
+    expect(initialSep?.id).toBe('init-sep');
+    select.close();
+    await wait(300);
+
+    select.setOptions([
+      { id: 'a', text: 'Alpha' },
+      { type: 'divider', id: 'updated-sep' } as unknown as SelectDivider,
+      { id: 'b', text: 'Beta' },
+    ]);
+    select.open();
+    await wait(50);
+    const updatedSep = document.querySelector<HTMLElement>('[role="separator"]');
+    expect(updatedSep).not.toBeNull();
+    expect(updatedSep?.id).toBe('updated-sep');
+    select.close();
+    await wait(300);
+    select.destroy();
+
+    const subSelect = await mount({
+      options: [
+        {
+          id: 'more',
+          text: 'More',
+          hasSubmenu: true,
+          submenu: [
+            { id: 'one', text: 'One' },
+            { type: 'divider', id: 'sub-sep' } as unknown as SelectOption,
+            { id: 'two', text: 'Two' },
+          ],
+        },
+        { id: 'plain', text: 'Plain' },
+      ],
+    });
+    subSelect.open();
+    await wait(80);
+    const opener = [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')]
+      .find((item) => item.textContent?.trim().startsWith('More'))!;
+    expect(opener).toBeDefined();
+    opener.click();
+    await wait(80);
+    const subSep = document.querySelector<HTMLElement>('#sub-sep[role="separator"]');
+    expect(subSep).not.toBeNull();
+    subSelect.destroy();
+  });
+
   test('setError shows its message and clearError restores the helper text', async () => {
     const select = await mount({ supportingText: 'Pick one' });
     select.setError(true, 'Required');

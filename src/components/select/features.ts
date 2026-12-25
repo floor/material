@@ -220,7 +220,7 @@ const processMenuItems = (
 ): MenuContent[] => {
   return options.map((option): MenuContent => {
     if (isDivider(option)) {
-      return { type: "divider" }; // Just pass dividers through
+      return option; // Just pass dividers through
     }
 
     // Create a basic menu item
