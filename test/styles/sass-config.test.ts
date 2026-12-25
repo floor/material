@@ -86,6 +86,8 @@ describe("public configure-once Sass", () => {
   // elements/_text-field.scss move elements.
   // The connected group host in elements/_text-field-group.scss (#1915) and the
   // select variants in elements/_field.scss (#1973) move elements.
+  // The shared picker scrim motion in abstract/_picker-scrim.scss moves main.
+  // The dialog divider paint in components/_dialog.scss (#2257) moves main.
   for (const [entry, digest] of Object.entries(baseline.sources)) {
     test(`${entry}: adding the gateway is neutral`, () => {
       const original = compile(`@use "${entry}";`);

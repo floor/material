@@ -64,8 +64,17 @@ interface FlowWindow extends Window {
     topScrolled: CenterReport;
     bottomScrolled: CenterReport;
   };
+  mountElementCenterCase(): CenterReport;
   mountElementCase(): CaseReport;
+  mountNestedCase(outer: "top" | "bottom", inner: "factory" | "element"): nestedReport;
   mountOutsideCase(): { topPosition: string; bottomPosition: string };
+}
+
+interface nestedReport {
+  outer: string;
+  outerZ: string;
+  inner: string;
+  innerZ: string;
 }
 
 test.beforeAll(async () => {
@@ -95,12 +104,15 @@ test.beforeAll(async () => {
             import { createBottomAppBar } from ${JSON.stringify(resolve(dist, "components/bottom-app-bar/index.js"))};
             import { defineScaffold } from ${JSON.stringify(resolve(dist, "components/scaffold/element.js"))};
             import { defineAppBar } from ${JSON.stringify(resolve(dist, "elements/app-bar.js"))};
+            import { defineBottomAppBar } from ${JSON.stringify(resolve(dist, "elements/bottom-app-bar.js"))};
             import { registerStyles } from ${JSON.stringify(resolve(dist, "elements/styles.js"))};
             import ${JSON.stringify(resolve(dist, "elements/css/scaffold.js"))};
             import ${JSON.stringify(resolve(dist, "elements/css/top-app-bar.js"))};
+            import ${JSON.stringify(resolve(dist, "elements/css/bottom-app-bar.js"))};
 
             defineScaffold();
             defineAppBar();
+            defineBottomAppBar();
 
             const makePage = () => {
               const page = document.createElement("div");
@@ -239,6 +251,45 @@ test.beforeAll(async () => {
               return { topRest, bottomRest, topScrolled, bottomScrolled };
             };
 
+            w.mountElementCenterCase = () => {
+              const host = document.createElement("m-scaffold");
+              host.setAttribute("layout", "list-detail");
+              host.style.height = "500px";
+              const list = document.createElement("div");
+              list.setAttribute("slot", "list");
+              list.style.height = "600px";
+              list.textContent = "List content";
+              const detail = document.createElement("div");
+              detail.setAttribute("slot", "detail");
+              detail.style.height = "1200px";
+              detail.textContent = "Detail content";
+              const bar = document.createElement("m-app-bar");
+              bar.setAttribute("slot", "detail-top");
+              bar.setAttribute("type", "center");
+              bar.setAttribute("headline", "Centered");
+              host.append(list, detail, bar);
+              document.body.replaceChildren(host);
+              const inner = bar.shadowRoot?.querySelector(".mtrl-top-app-bar") as HTMLElement;
+              const headline = inner.querySelector(".mtrl-top-app-bar__headline") as HTMLElement;
+              const b = inner.getBoundingClientRect();
+              const t = headline.getBoundingClientRect();
+              const cs = getComputedStyle(inner);
+              const barCenterX = b.left + b.width / 2;
+              const targetCenterX = t.left + t.width / 2;
+              const barCenterY = b.top + b.height / 2;
+              const targetCenterY = t.top + t.height / 2;
+              return {
+                position: cs.position,
+                zIndex: cs.zIndex,
+                barCenterX: Math.round(barCenterX * 10) / 10,
+                targetCenterX: Math.round(targetCenterX * 10) / 10,
+                deltaX: Math.round(Math.abs(targetCenterX - barCenterX) * 10) / 10,
+                barCenterY: Math.round(barCenterY * 10) / 10,
+                targetCenterY: Math.round(targetCenterY * 10) / 10,
+                deltaY: Math.round(Math.abs(targetCenterY - barCenterY) * 10) / 10,
+              };
+            };
+
             w.mountElementCase = () => {
               const host = document.createElement("m-scaffold");
               host.setAttribute("layout", "single-pane");
@@ -253,6 +304,42 @@ test.beforeAll(async () => {
               const region = host.shadowRoot?.querySelector(".mtrl-scaffold__top") ?? null;
               const innerBar = bar.shadowRoot?.querySelector(".mtrl-top-app-bar") ?? bar;
               return measure(region, innerBar, page);
+            };
+
+            w.mountNestedCase = (outerEdge: "top" | "bottom", innerForm: "factory" | "element") => {
+              const page = makePage();
+              let outer: HTMLElement;
+              let nested: HTMLElement;
+              if (outerEdge === "top") {
+                const outerBar = createAppBar({ title: "Outer", scrollable: false });
+                nested = innerForm === "factory"
+                  ? createAppBar({ title: "Inner", scrollable: false }).element
+                  : document.createElement("m-app-bar");
+                if (innerForm === "element") (nested as HTMLElement).setAttribute("headline", "Inner");
+                outerBar.addTrailingElement(nested);
+                outer = outerBar.element;
+                const scaffold = createScaffold({ layout: "single-pane", top: outer, panes: { main: page } });
+                scaffold.element.style.height = "600px";
+                document.body.replaceChildren(scaffold.element);
+              } else {
+                const outerBar = createBottomAppBar({});
+                nested = innerForm === "factory"
+                  ? createBottomAppBar({}).element
+                  : document.createElement("m-bottom-app-bar");
+                outerBar.addAction(nested);
+                outer = outerBar.element;
+                const scaffold = createScaffold({ layout: "single-pane", bottom: outer, panes: { main: page } });
+                scaffold.element.style.height = "600px";
+                document.body.replaceChildren(scaffold.element);
+              }
+              const kind = outerEdge;
+              const innerOf = (bar: HTMLElement): HTMLElement => {
+                if (bar.classList.contains(\`mtrl-\${kind}-app-bar\`)) return bar;
+                return bar.shadowRoot?.querySelector<HTMLElement>(\`.mtrl-\${kind}-app-bar\`) ?? bar;
+              };
+              const outerStyle = getComputedStyle(innerOf(outer));
+              const nestedStyle = getComputedStyle(innerOf(nested));
+              return { outer: outerStyle.position, outerZ: outerStyle.zIndex, inner: nestedStyle.position, innerZ: nestedStyle.zIndex };
             };
 
             w.mountOutsideCase = () => {
@@ -341,11 +428,27 @@ test("scaffold app bars take room in flow with dist/styles.css + dist/styles/sca
   }
   await page.setViewportSize({ width: 412, height: 700 });
 
+  // 3c. Centre-aligned <m-app-bar> in a split layout pane bar keeps its title centred and forms no stacking context
+  await page.setViewportSize({ width: 1000, height: 600 });
+  const elementCenter = await page.evaluate(() => (window as unknown as FlowWindow).mountElementCenterCase());
+  assert.equal(elementCenter.position, "relative", `element split-pane center: position must be relative (got ${JSON.stringify(elementCenter)})`);
+  assert.equal(elementCenter.zIndex, "auto", `element split-pane center: z-index must be auto (got ${JSON.stringify(elementCenter)})`);
+  assert(elementCenter.deltaX <= 1, `element split-pane center: target center X ${elementCenter.targetCenterX} vs bar center X ${elementCenter.barCenterX} (delta ${elementCenter.deltaX})`);
+  assert(elementCenter.deltaY <= 1, `element split-pane center: target center Y ${elementCenter.targetCenterY} vs bar center Y ${elementCenter.barCenterY} (delta ${elementCenter.deltaY})`);
+  await page.setViewportSize({ width: 412, height: 700 });
+
   // 4. <m-app-bar slot="top"> inside <m-scaffold> remains in flow
   const elCase = await page.evaluate(() => (window as unknown as FlowWindow).mountElementCase());
-  assert.equal(elCase.position, "static", `<m-app-bar slot="top"> must stay static (got ${JSON.stringify(elCase)})`);
+  assert.equal(elCase.position, "relative", `<m-app-bar slot="top"> must stay in flow as relative (got ${JSON.stringify(elCase)})`);
   assert(elCase.regionHeight >= 64, `<m-app-bar slot="top"> region height ${elCase.regionHeight} < 64`);
   assert(elCase.paneTop >= elCase.barBottom, `<m-app-bar slot="top"> pane top ${elCase.paneTop} overlaps bar bottom ${elCase.barBottom}`);
+
+  // 4b. A nested app bar inside a factory scaffold bar keeps its outside position and z-index
+  for (const outer of ["top", "bottom"] as const) for (const inner of ["factory", "element"] as const) {
+    const nested = await page.evaluate(({ outer, inner }) => (window as unknown as FlowWindow).mountNestedCase(outer, inner), { outer, inner });
+    assert.deepEqual(nested, { outer: "relative", outerZ: "auto", inner: "absolute", innerZ: "50" },
+      `${outer} factory bar with nested ${inner} bar must keep the nested bar at absolute/50 (got ${JSON.stringify(nested)})`);
+  }
 
   // 5. Bars outside a scaffold remain position: absolute
   const outside = await page.evaluate(() => (window as unknown as FlowWindow).mountOutsideCase());
@@ -367,6 +470,16 @@ test("scaffold app bars take room in flow with dist/styles.css + dist/styles/sca
   assert.equal(userOverride.before, "relative");
   assert.equal(userOverride.sticky, "sticky", "plain user CSS .my-user-bar { position: sticky } after styles.css must win");
   assert.equal(userOverride.fixed, "fixed", "plain user CSS .my-bar { position: fixed } after styles.css must win");
+
+  // 6a. A page rule m-app-bar::part(top-app-bar) { position: sticky } still wins on the element bar
+  await page.addStyleTag({ content: "m-app-bar::part(top-app-bar) { position: sticky; }" });
+  const elementUserOverride = await page.evaluate(() => {
+    (window as unknown as FlowWindow).mountElementCase();
+    const bar = document.querySelector("m-app-bar")!;
+    const inner = bar.shadowRoot!.querySelector(".mtrl-top-app-bar")!;
+    return { position: getComputedStyle(inner).position };
+  });
+  assert.equal(elementUserOverride.position, "sticky", "page rule m-app-bar::part(top-app-bar) { position: sticky } must win on the element bar");
 
   // 6b. A scrim beside the scaffold (position: absolute, inset: 0, no z-index, after it in the DOM) stays above the factory bar
   const scrimHit = await page.evaluate(() => {
