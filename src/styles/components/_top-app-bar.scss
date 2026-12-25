@@ -511,3 +511,12 @@ $bare-button: 'button:not([class*="#{base.$prefix}-"])';
     }
   }
 }
+
+// Inside a scaffold region or pane bar, the bar participates in flow so panes
+// start below it. Keeping this rule in the bar's own sheet gives it the same
+// cascade layer as `.#{$component}` (unlayered in `dist/styles.css`, layered
+// in `dist/styles/top-app-bar.css`), so it wins over `position: absolute`.
+.#{base.$prefix}-scaffold__top > .#{$component},
+.#{base.$prefix}-scaffold__pane-bar--top > .#{$component} {
+  position: static;
+}

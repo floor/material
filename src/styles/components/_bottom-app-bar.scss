@@ -131,3 +131,10 @@ $component: '#{base.$prefix}-bottom-app-bar';
     border-top: 1px solid currentColor;
   }
 }
+
+// Inside a scaffold region or pane bar, the bar participates in flow so panes
+// end above it (same cascade layer as `.#{$component}`).
+.#{base.$prefix}-scaffold__bottom > .#{$component},
+.#{base.$prefix}-scaffold__pane-bar--bottom > .#{$component} {
+  position: static;
+}

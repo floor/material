@@ -232,6 +232,10 @@ $fixed-large: v.pane-fixed-width("large");
   &__bottom {
     grid-area: bottom;
     min-inline-size: 0;
+
+    > .#{base.$prefix}-bottom-app-bar {
+      position: static;
+    }
   }
 
   // The top and bottom rail regions hold a toolbar, a chat input or a FAB
@@ -562,6 +566,10 @@ $fixed-large: v.pane-fixed-width("large");
 
     &--bottom {
       grid-row: calc(3 + var(#{$p}-row-offset, 0));
+
+      > .#{base.$prefix}-bottom-app-bar {
+        position: static;
+      }
     }
 
     &--detail,
