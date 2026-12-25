@@ -455,13 +455,14 @@ dialog.#{$component} {
 .#{$component}__footer-divider {
     margin: 0;
     border: none;
-    // A border snaps its stroke width independently of the line's position.
+    // Let the browser snap the default height to a device-pixel border width.
+    // The background paints through it and remains customizable.
     box-sizing: border-box;
-    height: 1px;
-    background-color: transparent;
+    height: 0;
+    border-top: 1px solid transparent;
     // M3 dialogs specs (2026-12-06): md.comp.dialog.with-divider.divider.color
     // is outline (Compose 08ec699d uses HorizontalDivider -> DividerTokens OutlineVariant).
-    border-top: 1px solid t.color("outline");
+    background-color: t.color("outline");
 }
 
 .#{$component}--fullscreen {
@@ -469,7 +470,7 @@ dialog.#{$component} {
     // is surface-variant (Compose 08ec699d uses HorizontalDivider -> DividerTokens OutlineVariant).
     .#{$component}__header-divider,
     .#{$component}__footer-divider {
-        border-top-color: t.color("surface-variant");
+        background-color: t.color("surface-variant");
     }
 }
 
@@ -501,9 +502,8 @@ dialog.#{$component} {
         border: 2px solid CurrentColor;
     }
 
-    .#{$component}__header-divider,
-    .#{$component}__footer-divider {
-        border-top-color: CurrentColor;
+    .#{$component} :is(.#{$component}__header-divider, .#{$component}__footer-divider) {
+        background-color: CurrentColor;
     }
 
     .#{$component}__header-close:focus-visible {

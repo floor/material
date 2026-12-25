@@ -916,7 +916,7 @@
     "theme-documents:check": "bunx --bun playwright test browser-checks/theme-documents.pw.ts",
     "dialog-afteropen:check": "bunx --bun playwright test browser-checks/dialog-afteropen.pw.ts && bunx --bun playwright test browser-checks/dialog-ssr-upgrade.pw.ts && bunx --bun playwright test browser-checks/a11y-name-role-d.pw.ts && bunx --bun playwright test browser-checks/icon-registry-close.pw.ts",
     "compact-breakpoint-600px:check": "bunx --bun playwright test browser-checks/compact-breakpoint-600px.pw.ts",
-    "dialog-divider-paint:check": "bunx --bun playwright test browser-checks/dialog-divider-paint.pw.ts --project=chromium",
+    "dialog-divider-paint:check": "bunx --bun playwright test browser-checks/dialog-divider-paint.pw.ts",
     "dialog-reduced-motion:check": "bunx --bun playwright test browser-checks/dialog-reduced-motion.pw.ts",
     "dialog-small-viewport:check": "bunx --bun playwright test browser-checks/dialog-small-viewport.pw.ts",
     "layout-count:check": "bunx --bun playwright test browser-checks/layout-count.pw.ts",
