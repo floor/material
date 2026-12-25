@@ -2756,7 +2756,7 @@ describe("merge evidence", () => {
       expect(mainWaitingCi.missing.join("\n")).toMatch(/Full CI/i);
     });
 
-    test("(b) a stale sign waits while an author-lab sign or wrong-head gate log gets failure", async () => {
+    test("(b) stale signs and logs wait while an author-lab sign or invalid current log gets failure", async () => {
       const fast = gateLog(body => body.replace("Lane: core", "Lane: fast"));
       const gate = { ...clone(fixture.comments[0]), body: fast };
       const wrongHeadSign = {
@@ -2800,11 +2800,19 @@ describe("merge evidence", () => {
       expect(authorLabResult.pending).toBe(false);
       expect(authorLabResult.refused.join("\n")).toMatch(/author lab/i);
 
-      const wrongHeadGate = gateLog(text => text.replace(`Head: ${fixture.head}`, `Head: ${fixture.oldHead}`));
-      const wrongGateResult = await verifyEvidence(input({ body: wrongHeadGate }));
-      expect(wrongGateResult.ok).toBe(false);
-      expect(wrongGateResult.pending).toBe(false);
-      expect(wrongGateResult.refused.length).toBeGreaterThan(0);
+      const olderHeadGate = gateLog(text => text.replace(`Head: ${fixture.head}`, `Head: ${fixture.oldHead}`));
+      const waiting = await verifyEvidence(input({ body: olderHeadGate }));
+      expect(waiting.ok).toBe(false);
+      expect(mergeEvidenceStatus(waiting)).toMatchObject({
+        state: "pending", description: expect.stringContaining("gate log v1 at this head"),
+      });
+      for (const body of [
+        gateLog(text => text.replace("Result: pass", "Result: fail")),
+        gateLog(text => text.replace(/^Lane:.*$/m, "")),
+      ]) {
+        const failed = await verifyEvidence(input({ body }));
+        expect(mergeEvidenceStatus(failed).state).toBe("failure");
+      }
     });
 
     test("(c) a mix of missing evidence and a real refusal gets failure (red wins)", async () => {
