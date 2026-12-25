@@ -2936,7 +2936,6 @@
   ],
   "properties": [
     "--active",
-    "--animate",
     "--assist",
     "--avatar",
     "--bar",
