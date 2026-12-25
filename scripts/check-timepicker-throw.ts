@@ -75,6 +75,7 @@ const motion = (page: Page, at: number) =>
 
 const mount = async (page: Page, api: API, format?: "24h") => {
   await page.evaluate(({ api, format }) => (window as unknown as Fixture).mount(api, format), { api, format });
+  await page.locator(`${field} [role="spinbutton"]`).waitFor();
   await page.locator(field).evaluate(hours => {
     const w = window as unknown as Fixture;
     const list = w.list = hours.querySelector<HTMLElement>(".mtrl-scroll-field__container")!;

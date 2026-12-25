@@ -26,10 +26,15 @@ const frameHtml = `<!doctype html><html data-theme="baseline"><meta charset="utf
 import { createCarousel } from "/dist/components/carousel/index.js";
 import { createTimePicker } from "/dist/components/timepicker/index.js";
 const slides = Array.from({ length: 12 }, (_, i) => ({ label: "Slide " + (i + 1) }));
-window.mountInside = (kind) => {
+window.mountInside = async (kind) => {
   const host = document.getElementById("host");
   if (kind === "carousel") window.surface = createCarousel({ parent: host, slides, initialSlide: 2 }).element;
-  else window.surface = createTimePicker({ type: "scroll", inline: true, parent: host, value: "07:46" }).element;
+  else {
+    window.surface = createTimePicker({ type: "scroll", inline: true, parent: host, value: "07:46" }).element;
+    for (let attempt = 0; attempt < 500 && !host.querySelector(".mtrl-time-picker__hours [role=spinbutton]"); attempt++) {
+      await new Promise(resolve => setTimeout(resolve, 0));
+    }
+  }
   window.events = [];
   window.pointerId = null;
   window.surface.addEventListener("gotpointercapture", () => window.events.push("captured"), true);
@@ -66,7 +71,12 @@ window.mountOutside = async (kind) => {
   host.style.width = "380px"; host.style.height = "180px";
   frame.contentDocument.body.append(host);
   if (kind === "carousel") window.surface = createCarousel({ parent: host, slides, initialSlide: 2 }).element;
-  else window.surface = createTimePicker({ type: "scroll", inline: true, parent: host, value: "07:46" }).element;
+  else {
+    window.surface = createTimePicker({ type: "scroll", inline: true, parent: host, value: "07:46" }).element;
+    for (let attempt = 0; attempt < 500 && !host.querySelector(".mtrl-time-picker__hours [role=spinbutton]"); attempt++) {
+      await new Promise(resolve => setTimeout(resolve, 0));
+    }
+  }
   window.ownerIsFrame = window.surface.ownerDocument === frame.contentDocument;
   watch();
 };
@@ -208,7 +218,7 @@ test("carousel iframe drag", async ({ page, browserName }) => {
           document.getElementById("mount")!.append(created);
           await new Promise((done) => { created.onload = done; });
           (window as unknown as { frame?: HTMLIFrameElement }).frame = created;
-          (created.contentWindow as unknown as { mountInside: (kind: Surface) => void }).mountInside(kind);
+          await (created.contentWindow as unknown as { mountInside: (kind: Surface) => Promise<void> }).mountInside(kind);
           (window as unknown as { pointerId: number | null }).pointerId = null;
           (created.contentWindow as unknown as { pointerId: number | null }).pointerId = null;
         }, surface);
@@ -261,7 +271,7 @@ test("carousel iframe drag", async ({ page, browserName }) => {
       document.getElementById("mount")!.append(created);
       await new Promise((done) => { created.onload = done; });
       (window as unknown as { frame?: HTMLIFrameElement }).frame = created;
-      (created.contentWindow as unknown as { mountInside: (kind: Surface) => void }).mountInside("timepicker");
+      await (created.contentWindow as unknown as { mountInside: (kind: Surface) => Promise<void> }).mountInside("timepicker");
       (window as unknown as { surface?: HTMLElement }).surface = (created.contentWindow as unknown as { surface?: HTMLElement }).surface;
     });
     await page.waitForTimeout(120);

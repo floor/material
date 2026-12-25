@@ -20,7 +20,7 @@ const html = `<!doctype html><html data-theme="baseline"><meta charset="utf-8"><
 <link rel="stylesheet" href="/dist/styles.css"><body style="margin:120px 40px;font-family:sans-serif"><div id="a" style="width:280px"></div>
 <script type="module">
 import { createTimePicker } from "/dist/components/timepicker/index.js";
-window.mount = () => {
+window.mount = async () => {
   const host = document.getElementById("a");
   host.replaceChildren();
   window.changes = [];
@@ -31,6 +31,9 @@ window.mount = () => {
   host.append(window.picker.element);
   window.picker.on("change", () => window.changes.push(window.picker.getValue()));
   const hours = host.querySelector(".mtrl-time-picker__hours");
+  for (let attempt = 0; attempt < 500 && !hours.querySelector('[role="spinbutton"]'); attempt++) {
+    await new Promise(resolve => setTimeout(resolve, 0));
+  }
   const list = hours.querySelector(".mtrl-scroll-field__container");
   window.list = list;
   window.position = () => {
@@ -66,13 +69,12 @@ window.mount = () => {
     return distance;
   };
 };
-window.mount();
-window.ready = true;
+window.mount().then(() => { window.ready = true; });
 </script>`;
 
 interface Fixture {
   ready?: boolean;
-  mount: () => void;
+  mount: () => Promise<void>;
   changes: string[];
   events: string[];
   pointerId: number | null;
@@ -275,7 +277,7 @@ const runEngine = async (name: string, page: Page): Promise<void> => {
     // the loss releases from the last held sample whatever coordinates it carries.
     const planted = await page.evaluate(async () => {
       const w = window as unknown as Fixture;
-      w.mount();
+      await w.mount();
       const list = w.list;
       const base = performance.now();
       const send = (type: string, offsetMs: number, clientY: number, buttons: number, clientX = 100) => {
