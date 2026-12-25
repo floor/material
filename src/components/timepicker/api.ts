@@ -87,7 +87,12 @@ export const createTimePickerAPI = (
       expressive,
       config.alternate === TIME_PICKER_TYPE.SCROLL || (dialMode && config.variant !== "baseline")
     );
-    const rendered = renderTimePicker(dialogElement, timeValue, config, notifyInput, inline ? commit : undefined);
+    const rendered = renderTimePicker(dialogElement, timeValue, config, notifyInput, inline ? commit : undefined, () => {
+      if (config.type !== TIME_PICKER_TYPE.SCROLL) return;
+      const wasOpen = isOpen;
+      render();
+      if (wasOpen) focusField();
+    });
     stopFields = rendered.stop;
     clearActionRipples = rendered.dispose;
     setFormValue(formValue, getValue());
