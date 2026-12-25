@@ -417,6 +417,16 @@ test("scaffold app bars take room in flow with dist/styles.css + dist/styles/sca
   assert.equal(userOverride.sticky, "sticky", "plain user CSS .my-user-bar { position: sticky } after styles.css must win");
   assert.equal(userOverride.fixed, "fixed", "plain user CSS .my-bar { position: fixed } after styles.css must win");
 
+  // 6a. A page rule m-app-bar::part(top-app-bar) { position: sticky } still wins on the element bar
+  await page.addStyleTag({ content: "m-app-bar::part(top-app-bar) { position: sticky; }" });
+  const elementUserOverride = await page.evaluate(() => {
+    (window as unknown as FlowWindow).mountElementCase();
+    const bar = document.querySelector("m-app-bar")!;
+    const inner = bar.shadowRoot!.querySelector(".mtrl-top-app-bar")!;
+    return { position: getComputedStyle(inner).position };
+  });
+  assert.equal(elementUserOverride.position, "sticky", "page rule m-app-bar::part(top-app-bar) { position: sticky } must win on the element bar");
+
   // 6b. A scrim beside the scaffold (position: absolute, inset: 0, no z-index, after it in the DOM) stays above the factory bar
   const scrimHit = await page.evaluate(() => {
     (window as unknown as FlowWindow).mountTopCase({ scrollable: false });
