@@ -1821,7 +1821,7 @@ describe("forward-merge carries the next minor version", () => {
     }
   });
 
-  test("takes main's README.md and SIZES.md when they conflict, without rewriting them", async () => {
+  test("an add/add conflict in unmarked README prose stops the forward merge before measurement", async () => {
     const fixture = await createFixtureRepo();
     try {
       const { work } = fixture;
@@ -1857,12 +1857,10 @@ describe("forward-merge carries the next minor version", () => {
           return { sizeLine: "Size: 1 B packed." };
         },
       });
-      expect(merged.status).toBe("merged");
-      if (merged.status !== "merged") throw new Error(`expected merged result, got ${merged.status}`);
-      expect(measured).toBe(1);
-      expect(merged.prBody).toContain("Size: 1 B packed.");
-      expect(await readFile(join(work, "README.md"), "utf8")).toContain("main readme");
-      expect(await readFile(join(work, "SIZES.md"), "utf8")).toContain("main sizes");
+      expect(merged.status).toBe("conflict");
+      expect(measured).toBe(0);
+      expect(await readFile(join(work, "README.md"), "utf8")).toContain("next readme");
+      expect(await readFile(join(work, "SIZES.md"), "utf8")).toContain("next sizes");
       const pkg = JSON.parse(await readFile(join(work, "package.json"), "utf8")) as { version: string };
       expect(pkg.version).toBe("3.22.0");
     } finally {
