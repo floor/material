@@ -772,10 +772,9 @@ test("input chip default state-layer tokens use the equivalent unselected case",
   expect(rows.find(row => row.m3Token === "md.comp.chips.focused.indicator.offset")?.probe).toEqual({
     part: "action", style: "outlineOffset",
   });
-  expect(rows.find(row => row.m3Token === "md.comp.chips.input.padding.trailing")).toMatchObject({
-    case: "input/rest", probe: { part: "action", style: "paddingRight" }, spec: { value: "12dp" },
-  });
-  expect(notMeasurable.some(entry => entry.token === "md.comp.chips.input.padding.trailing")).toBe(false);
+  expect(notMeasurable.find(entry => entry.token === "md.comp.chips.input.padding.trailing")?.reason).toContain("8dp");
+  expect(notMeasurable.find(entry => entry.token === "md.comp.chips.input.padding.trailing")?.reason).toContain("12dp");
+  expect(rows.some(row => row.m3Token === "md.comp.chips.input.padding.trailing")).toBe(false);
   expect(manual.some(entry => entry.token === "md.comp.chips.input.padding.trailing")).toBe(false);
   expect(bindings.find(binding => binding.id === "chips")!.rows
     .find(row => row.m3Token === "md.comp.chips.gap.horizontal")).toMatchObject({
@@ -808,7 +807,6 @@ test("input chip default state-layer tokens use the equivalent unselected case",
     "md.comp.chips.filter.elevated.unselected.container.color",
     "md.comp.chips.unselected.state-layer.color",
     "md.comp.chips.selected.state-layer.color",
-    "md.comp.chips.input.padding.trailing",
   ]) {
     expect(notMeasurable.some(entry => entry.token === token)).toBe(false);
     expect(manual.some(entry => entry.token === token)).toBe(false);

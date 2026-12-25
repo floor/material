@@ -116,6 +116,7 @@ export default {
     { suffix: "md.comp.chips.filter.elevated.unselected.outline.width", reason: "The catalogue's DIPS entry has no numeric magnitude." },
     { suffix: "md.comp.filter-chip.container.shadow-color", reason: "The flat resting filter chip has no painted shadow to sample." },
     { suffix: "md.comp.input-chip.outline.color", reason: "Common token (Outline) disagrees with the per-state unselected outline token (md.comp.input-chip.unselected.outline.color = OutlineVariant, matching Compose InputChipTokens.UnselectedOutlineColor; #1286)." },
+    { suffix: "md.comp.chips.input.padding.trailing", reason: "Both input-chip layouts on https://m3.material.io/components/chips/specs (read 2026-12-25) show a trailing icon with 8dp end padding (measured by md.comp.chips.with-trailing-icon.padding.trailing), and createInputChip always mounts .mtrl-chip__remove. The catalogue's 12dp (space150) no-icon trailing padding is not painted." },
   ],
   manual: [
     { suffix: "selected.outline.width", reason: "The catalogue's DIPS entry has no numeric magnitude." },
