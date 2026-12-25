@@ -6,6 +6,7 @@
     "sheet-closed-focus:check",
     "side-sheet-detached:check",
     "side-sheet-divider:check",
+    "side-sheet-modal-corners:check",
     "side-sheet-pressed-state:check",
     "spring-tokens:check"
   ]
