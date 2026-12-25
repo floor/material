@@ -716,7 +716,7 @@ $_standard-default-spatial: 325ms v.spring-linear((
     background-color: color-mix(in srgb, t.color('on-surface') var(--#{$component}-layer, 0%), t.color('surface-container-lowest'));
 
     &:not([aria-disabled="true"]):hover { --#{$component}-layer: 8%; }
-    &:not([aria-disabled="true"]):focus-visible,
+    &:not([aria-disabled="true"]):focus-visible:not([data-pointer]),
     &:not([aria-disabled="true"])[data-keyboard-focus],
     &:not([aria-disabled="true"]):active { --#{$component}-layer: 10%; }
     &[aria-disabled="true"] { opacity: 0.38; }
