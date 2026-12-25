@@ -187,7 +187,7 @@ export const GROUPS: readonly Group[] = [
   { group: "list-conformance", browsers: "chromium webkit", checks: ["list-conformance:check", "list-item-trailing-slot:check"] },
   { group: "list-drifts", browsers: "chromium webkit", checks: ["list-drifts:check", "list-trailing-gap:check", "list-row-targets:check", "list-selected-state-layer:check"] },
   { group: "search-input-focus", browsers: "chromium firefox webkit", checks: ["search-input-focus:check", "search-pressed-state:check"] },
-  { group: "search-zoom", browsers: "chromium firefox webkit", checks: ["search-zoom:check"] },
+  { group: "search-zoom", browsers: "chromium firefox webkit", checks: ["search-zoom:check", "native-modal-scrims:check"] },
   { group: "zoom-shadow", browsers: "chromium firefox webkit", checks: ["zoom-shadow:check"] },
   { group: "ripple-zoom", browsers: "chromium firefox webkit", checks: ["ripple-zoom:check"] },
   { group: "datepicker-menu-buttons", browsers: "chromium firefox webkit", checks: ["datepicker-menu-buttons:check", "datepicker-pressed-state:check"] },
