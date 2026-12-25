@@ -114,6 +114,13 @@ export const createTabIndicator = (config: TabIndicatorConfig = {}): TabIndicato
   
   // Track current tab to be able to update on resize
   let currentTab: TabComponent | null = null;
+
+  const indicatorContent = (tab: TabComponent): HTMLElement | null => {
+    const label = tab.element.querySelector<HTMLElement>(`.${prefix}-button__text`);
+    return label && tab.element.classList.contains(`${prefix}-tab--text-only`)
+      ? label.closest<HTMLElement>(`.${prefix}-badge__wrapper`) ?? label
+      : label;
+  };
   
   /**
    * Calculates indicator width based on strategy and variant
@@ -128,8 +135,8 @@ export const createTabIndicator = (config: TabIndicatorConfig = {}): TabIndicato
         return tab.element.offsetWidth;
       }
       
-      // For primary tabs (default), use text label width
-      const textElement = tab.element.querySelector(`.${prefix}-button__text`);
+      // For primary tabs (default), use the label group width
+      const textElement = indicatorContent(tab);
       
       if (textElement) {
         return Math.max(textElement.getBoundingClientRect().width - 2 * PRIMARY_INSET, MIN_LENGTH);
@@ -145,7 +152,9 @@ export const createTabIndicator = (config: TabIndicatorConfig = {}): TabIndicato
         return Math.max(tab.element.offsetWidth / 2, 30);
       case 'content':
         // Try to match content width
-        const text = tab.element.querySelector(`.${prefix}-button__text`);
+        const text = mergedConfig.variant === 'secondary'
+          ? tab.element.querySelector(`.${prefix}-button__text`)
+          : indicatorContent(tab);
         if (text) {
           return Math.max(text.clientWidth, 30);
         }
@@ -189,10 +198,10 @@ export const createTabIndicator = (config: TabIndicatorConfig = {}): TabIndicato
   const calculatePosition = (tab: TabComponent, indicatorWidth: number): { left: number } => {
     const { left, width: tabWidth } = getTabPosition(tab.element);
     
-    // For primary tabs with text label width, center under the text
+    // For primary tabs with text label width, center under the label group
     if (mergedConfig.variant !== 'secondary' && 
         (mergedConfig.widthStrategy === 'auto' || mergedConfig.widthStrategy === 'content')) {
-      const textElement = tab.element.querySelector(`.${prefix}-button__text`);
+      const textElement = indicatorContent(tab);
       
       if (textElement) {
         // Get text element position relative to tab
@@ -200,7 +209,7 @@ export const createTabIndicator = (config: TabIndicatorConfig = {}): TabIndicato
         const tabRect = tab.element.getBoundingClientRect();
         const textLeft = textRect.left - tabRect.left;
         
-        // Centred under the text: the 2dp inset on each side, or a short label's
+        // Centred under the label group: the 2dp inset on each side, or a short label's
         // 24dp minimum overhanging it evenly.
         return {
           left: left + textLeft + (textRect.width - indicatorWidth) / 2
