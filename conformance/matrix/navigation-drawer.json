@@ -2615,15 +2615,7 @@
   },
   "measured": "2026-12-25",
   "provenance": {
-<<<<<<< HEAD
-    "inputHash": "2b6e01f46ead3baaceebaa27204d98f698dcbd9a53ba3322192712338faf061c",
-    "measurementHash": "2fb694f02d819fc10fe84057407558430db6f4b8b78b42e732cf1ae25dd8cdec"
-||||||| 962f17a12
-    "inputHash": "ba66be86bf3b696e9334c243e4f7e03f20f220194718ece25ca38cb98f65d59b",
-    "measurementHash": "e9463b0764a35938da34b018020d0589a74cb384306078f8dbcc4757e717176e"
-=======
-    "inputHash": "a9c9186506b277fd69226e8aaa41587adae154179ae88403b4fb6c6c390690f1",
-    "measurementHash": "dded676b660a4beaefbcc0a50c13b36218a0fcf5cef8128fa2055823744dbb9a"
->>>>>>> 71c8760e10f0b1ada0d6b3efb5c7d98beb2de99d
+    "inputHash": "b15addce49b577c1c6d567cf40dadd56fedf584488bfbef131040e9189a07eb7",
+    "measurementHash": "94bf383d36259db271d18513383fa6d59bcb81306a98edcb22e3012bd18e27dd"
   }
 }
