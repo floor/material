@@ -16,6 +16,7 @@ export const NO_BACKPORT_LABEL = "no-backport";
 
 export interface BackportLabelDecision {
   readonly ok: boolean;
+  readonly state: "success" | "pending" | "failure";
   readonly isFix: boolean;
   readonly reason: string;
 }
@@ -31,6 +32,7 @@ export function evaluateBackportLabel(
   if (!isFixTitle(title)) {
     return {
       ok: true,
+      state: "success",
       isFix: false,
       reason: "Pull request title does not start with fix; backport triage label is not required.",
     };
@@ -40,6 +42,7 @@ export function evaluateBackportLabel(
   if (hasBackport && hasNoBackport) {
     return {
       ok: false,
+      state: "failure",
       isFix: true,
       reason: `Fix PR carries both '${BACKPORT_LABEL}' and '${NO_BACKPORT_LABEL}'; keep exactly one.`,
     };
@@ -47,13 +50,15 @@ export function evaluateBackportLabel(
   if (!hasBackport && !hasNoBackport) {
     return {
       ok: false,
+      state: "pending",
       isFix: true,
-      reason: `Fix PR targeting next must carry either '${BACKPORT_LABEL}' or '${NO_BACKPORT_LABEL}'.`,
+      reason: `Waiting for either '${BACKPORT_LABEL}' or '${NO_BACKPORT_LABEL}'.`,
     };
   }
   const chosen = hasBackport ? BACKPORT_LABEL : NO_BACKPORT_LABEL;
   return {
     ok: true,
+    state: "success",
     isFix: true,
     reason: `Fix PR carries '${chosen}'.`,
   };
@@ -82,12 +87,12 @@ export async function publishBackportLabel(
     const others = otherOpenPullsAtHead(inventory, pull.head.sha, pull.number);
     const sharedHead = [pull.number, ...others].map((number) => `#${number}`).join(", ");
     const decision = others.length
-      ? { ok: false, reason: `Commit status is shared by open PRs ${sharedHead}; use distinct PR heads.` }
+      ? { state: "failure", reason: `Commit status is shared by open PRs ${sharedHead}; use distinct PR heads.` }
       : evaluateBackportLabel(current.title, current.labels.map(({ name }) => name));
     console.log(decision.reason);
     const description = decision.reason.length > 140 ? `${decision.reason.slice(0, 137)}...` : decision.reason;
     const response = await request(`statuses/${pull.head.sha}`, "POST", {
-      state: decision.ok ? "success" : "failure",
+      state: decision.state,
       context: "backport-label",
       description,
       ...(runUrl ? { target_url: runUrl } : {}),
