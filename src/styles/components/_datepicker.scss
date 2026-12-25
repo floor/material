@@ -86,7 +86,7 @@ $calendar-width: 360px;
     overflow: auto; color: t.color('on-surface'); background: t.color('surface-container-high');
     border-radius: v.shape('extra-large'); box-shadow: v.elevation('level-3');
     &::backdrop { background: t.alpha('scrim', 0.32); }
-    &.#{$component}--modal.#{$component}--animate {
+    &:where(.#{$component}--modal.#{$component}--animate) {
       @include scrim.motion;
     }
   }
