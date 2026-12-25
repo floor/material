@@ -736,6 +736,7 @@
     "scroll-field:check": "bunx --bun playwright test browser-checks/scroll-field.pw.ts && bunx --bun playwright test browser-checks/scroll-field-repeat.pw.ts",
     "scroll-field-border:check": "bunx --bun playwright test browser-checks/scroll-field-border.pw.ts",
     "scroll-field-element:check": "bunx --bun playwright test browser-checks/scroll-field-element.pw.ts",
+    "scroll-field-focus-ring:check": "bunx --bun playwright test browser-checks/scroll-field-focus-ring.pw.ts",
     "scroll-field-sizing:check": "bunx --bun playwright test browser-checks/scroll-field-sizing.pw.ts",
     "tabs-badge:check": "bunx --bun playwright test browser-checks/tabs-badge.pw.ts",
     "tabs-fixed-row:check": "bunx --bun playwright test browser-checks/tabs-fixed-row.pw.ts",

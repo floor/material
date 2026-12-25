@@ -157,7 +157,7 @@ export const GROUPS: readonly Group[] = [
   { group: "button-group-coupled", browsers: "chromium firefox webkit", checks: ["button-group-coupled:check", "button-group-equal-width:check", "button-selected-square:check", "button-disabled-container:check"] },
   { group: "tabs-fixed-row", browsers: "chromium firefox webkit", checks: ["tabs-fixed-row:check", "tabs-divider-hit-target:check", "tabs-badge:check"] },
   { group: "tabs-scrollable", browsers: "chromium firefox webkit", checks: ["tabs-scrollable:check"] },
-  { group: "timepicker-scroll", browsers: "chromium firefox webkit", checks: ["timepicker-scroll:check"] },
+  { group: "timepicker-scroll", browsers: "chromium firefox webkit", checks: ["timepicker-scroll:check", "scroll-field-focus-ring:check"] },
   { group: "scroll-field", browsers: "chromium webkit", checks: ["scroll-field:check", "scroll-field-border:check", "scroll-field-sizing:check", "scroll-field-element:check"] },
   { group: "components-b", browsers: "chromium webkit", checks: ["consumer:check", "tabs:check", "tooltip-menu:check", "drawer:check", "drawer-pressed-layer:check", "drawer-focus:check", "navigation-bar:check", "toolbar-card:check", "select:check", "select-popup:check"] },
   { group: "components-b-interactions", browsers: "chromium webkit", checks: ["datepicker-deferred:check", "readme-browser:check", "rtl:check", "touch-selection:check", "progress:check", "progress-context-retry:check", "progress-hebrew-rtl:check", "dialog-afteropen:check", "dialog-reduced-motion:check", "segmented-button-aria-label:check", "switch-transition:check", "bottom-sheet:check", "bottom-sheet-focus:check", "snackbar-conformance:check", "snackbar-close-state-layer:check", "aria-describedby:check"] },
