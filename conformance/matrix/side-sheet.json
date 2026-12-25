@@ -1309,7 +1309,7 @@
           "engines": null,
           "resolved": {
             "elevation": "1dp",
-            "shadow": "rgba(0, 0, 0, 0.3) 0px 1px 2px 0px, rgba(0, 0, 0, 0.15) 0px 1px 3px 1px, rgb(247, 242, 250) 32px 0px 0px 0px"
+            "shadow": "rgba(0, 0, 0, 0.3) 0px 1px 2px 0px, rgba(0, 0, 0, 0.15) 0px 1px 3px 1px"
           }
         },
         "status": {
@@ -1471,8 +1471,9 @@
       }
     ]
   },
+  "measured": "2026-12-25",
   "provenance": {
-    "inputHash": "d8554714d0e58442e68b16aa3d3c6f1207bcbf01dd8fbd7968e00e71bdbaaf11",
-    "measurementHash": "cf463f2e0980c1b061ec162a70c9f49522c61a0694d2fc4e37232b0c305edf5b"
+    "inputHash": "0c2c4ba20c3dd138f4aae4d74b8db9b317fed966232cb6657aa373f0be2b68d9",
+    "measurementHash": "825cebbed356011324519611d07d21ab14fa87abd7d78ef27874c337504c403b"
   }
 }
