@@ -981,9 +981,13 @@ $section-reveal-scale: var(--#{base.$prefix}-drawer-section-reveal-scale, 0);
     // rule with neither, so the spec governs.
     &__divider {
         width: calc(100% - 56px);
-        height: 1px;
+        // Let the browser snap the default height to a device-pixel border width.
+        // The background paints through it and remains customizable.
+        box-sizing: border-box;
+        height: 0;
         margin: 16px 28px;
         border: none;
+        border-top: 1px solid transparent;
         // M3 navigation drawer specs: md.comp.navigation-drawer.divider.color is outline.
         background-color: t.color("outline");
     }
@@ -1088,6 +1092,7 @@ $section-reveal-scale: var(--#{base.$prefix}-drawer-section-reveal-scale, 0);
 
         &__divider {
             background-color: currentColor;
+            border-top-color: currentColor;
         }
 
         &__item--header:not([aria-disabled="true"]):is(:hover, :active):not(:has(> &__item-toggle:is(:hover, :active))) {

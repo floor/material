@@ -546,7 +546,11 @@ button.#{$component}__avatar {
 // SearchViewTokens.DividerColor is outline (it was outline-variant).
 .#{$component}__divider {
     width: 100%;
-    height: 1px;
+    // Let the browser snap the default height to a device-pixel border width.
+    // The background paints through it and remains customizable.
+    box-sizing: border-box;
+    height: 0;
+    border-top: 1px solid transparent;
     background-color: t.color("outline");
     flex-shrink: 0;
 }
@@ -560,6 +564,7 @@ button.#{$component}__avatar {
     .#{$component}__divider {
         forced-color-adjust: none;
         background-color: CanvasText;
+        border-top-color: CanvasText;
     }
 
     // Compact docked views fill the viewport. On wider windows the divided
@@ -680,7 +685,11 @@ button.#{$component}__avatar {
 }
 
 .#{$component}__suggestion-divider {
-    height: 1px;
+    // Let the browser snap the default height to a device-pixel border width.
+    // The background paints through it and remains customizable.
+    box-sizing: border-box;
+    height: 0;
+    border-top: 1px solid transparent;
     margin: 8px 0;
     background-color: t.color("outline-variant");
 }
