@@ -155,7 +155,7 @@ export const GROUPS: readonly Group[] = [
   { group: "progress-updates", browsers: "chromium firefox webkit", checks: ["progress-updates:check", "ssr-progress-first-frame:check"] },
   { group: "button-group-pressed-corner", browsers: "chromium webkit", checks: ["button-group-pressed-corner:check"] },
   { group: "button-group-coupled", browsers: "chromium firefox webkit", checks: ["button-group-coupled:check", "button-group-equal-width:check", "button-selected-square:check", "button-disabled-container:check"] },
-  { group: "tabs-fixed-row", browsers: "chromium firefox webkit", checks: ["tabs-fixed-row:check", "tabs-divider-hit-target:check"] },
+  { group: "tabs-fixed-row", browsers: "chromium firefox webkit", checks: ["tabs-fixed-row:check", "tabs-divider-hit-target:check", "tabs-badge:check"] },
   { group: "tabs-scrollable", browsers: "chromium firefox webkit", checks: ["tabs-scrollable:check"] },
   { group: "timepicker-scroll", browsers: "chromium firefox webkit", checks: ["timepicker-scroll:check"] },
   { group: "scroll-field", browsers: "chromium webkit", checks: ["scroll-field:check", "scroll-field-border:check", "scroll-field-sizing:check", "scroll-field-element:check"] },
@@ -210,7 +210,7 @@ export const GROUPS: readonly Group[] = [
   { group: "modal-focus-trap", browsers: "chromium firefox webkit", checks: ["modal-focus-trap:check"] },
   { group: "shadow-host", browsers: "chromium firefox webkit", checks: ["shadow-host:check", "button-part-position:check", "segmented-button-focus:check"] },
   { group: "listbox", browsers: "chromium firefox webkit", checks: ["listbox:check"] },
-  { group: "scaffold-a", browsers: "chromium firefox webkit", checks: ["scaffold:check", "scaffold-package:check", "scaffold-server:check", "scaffold-server-package:check", "scaffold-breakpoints:check", "scaffold-back-motion:check"] },
+  { group: "scaffold-a", browsers: "chromium firefox webkit", checks: ["scaffold:check", "scaffold-package:check", "scaffold-server:check", "scaffold-server-package:check", "scaffold-breakpoints:check", "scaffold-back-motion:check", "scaffold-region-height:check"] },
   { group: "observe-size", browsers: "chromium firefox webkit", checks: ["observe-size:check"] },
   { group: "adaptive-overlays", browsers: "chromium firefox webkit", checks: ["adaptive-overlays:check"] },
   {

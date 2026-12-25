@@ -118,7 +118,7 @@ describe("the browser matrix", () => {
     const scaffoldAShard = browserShards(GROUPS).find(shard => shard.group === "scaffold-a");
     expect(scaffoldAShard?.groups).toEqual([{
       group: "scaffold-a", browsers: "chromium firefox webkit",
-      checks: ["scaffold:check", "scaffold-package:check", "scaffold-server:check", "scaffold-server-package:check", "scaffold-breakpoints:check", "scaffold-back-motion:check"],
+      checks: ["scaffold:check", "scaffold-package:check", "scaffold-server:check", "scaffold-server-package:check", "scaffold-breakpoints:check", "scaffold-back-motion:check", "scaffold-region-height:check"],
     }]);
     const container02 = browserShards(GROUPS).find(shard => shard.group === "container-02");
     expect(container02?.browsers).toBe("chromium firefox webkit");
