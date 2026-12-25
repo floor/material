@@ -2579,6 +2579,13 @@
       "BaseComponent"
     ]
   },
+  "TextFieldComponent.clearButton": {
+    "kind": "union",
+    "members": [
+      "HTMLButtonElement",
+      "null"
+    ]
+  },
   "TextFieldComponent.input": {
     "kind": "union",
     "members": [
@@ -2672,6 +2679,13 @@
     "members": [
       "\"compact\"",
       "\"default\""
+    ]
+  },
+  "TextFieldGroupComponent.rows": {
+    "kind": "union",
+    "members": [
+      "readonly number[]",
+      "undefined"
     ]
   },
   "TextFieldGroupField": {
