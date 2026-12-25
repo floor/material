@@ -8,6 +8,7 @@ type Fixture = {
   component: "timepicker" | "datepicker" | "dialog";
   surface: Surface;
   animation?: "reduced" | "disabled";
+  customColor?: boolean;
 };
 
 let server: ReturnType<typeof Bun.serve>;
@@ -32,6 +33,10 @@ test.afterAll(() => server.stop(true));
 async function measure(page: Page, fixture: Fixture) {
   await page.emulateMedia({ reducedMotion: fixture.animation === "reduced" ? "reduce" : "no-preference" });
   await page.goto(server.url.href);
+  if (fixture.customColor) {
+    const selector = fixture.component === "timepicker" ? ".mtrl-time-picker__dialog" : ".mtrl-datepicker__calendar";
+    await page.addStyleTag({ content: `${selector}::backdrop { background: red; }` });
+  }
   return page.evaluate(async ({ component, surface, animation }) => {
     let dialog: HTMLDialogElement;
     let open: () => void;
@@ -80,12 +85,13 @@ async function measure(page: Page, fixture: Fixture) {
       context.clearRect(0, 0, 1, 1);
       context.fillStyle = backdrop.backgroundColor;
       context.fillRect(0, 0, 1, 1);
-      const alphaByte = context.getImageData(0, 0, 1, 1).data[3]!;
+      const [red, green, blue, alphaByte] = context.getImageData(0, 0, 1, 1).data;
       const properties = backdrop.transitionProperty.split(", ");
       const durations = backdrop.transitionDuration.split(", ");
-      const index = properties.indexOf("background-color");
+      const index = properties.findIndex(property => property === "opacity" || property === "background-color");
       return {
-        elapsed: Math.round(elapsed), alpha: alphaByte / 255, modal: dialog.matches(":modal"),
+        elapsed: Math.round(elapsed), alpha: alphaByte! / 255 * Number(backdrop.opacity), modal: dialog.matches(":modal"),
+        color: [red, green, blue],
         display: face.display, opacity: Number(face.opacity), transform: face.transform,
         overlay: face.getPropertyValue("overlay"), focusReturned: document.activeElement === opener,
         openerReachable: document.elementFromPoint(anchor.x + anchor.width / 2, anchor.y + anchor.height / 2) === opener,
@@ -133,11 +139,13 @@ test("native picker scrims follow dialog timing and keep the close lifecycle", a
     { component: "timepicker", surface: "factory", animation: "reduced" },
     { component: "datepicker", surface: "element", animation: "reduced" },
     { component: "datepicker", surface: "factory", animation: "disabled" },
+    { component: "timepicker", surface: "factory", customColor: true },
+    { component: "datepicker", surface: "factory", customColor: true },
   ];
   const failures: string[] = [];
   for (const fixture of fixtures) {
     const run = await measure(page, fixture);
-    const name = `${fixture.component} ${fixture.surface} ${fixture.animation ?? "normal"}`;
+    const name = `${fixture.component} ${fixture.surface} ${fixture.customColor ? "custom color" : fixture.animation ?? "normal"}`;
     const summarize = (frames: typeof run.opened) => [frames[0], frames[Math.floor(frames.length / 2)], frames.at(-1)];
     console.log("Picker scrim", name, JSON.stringify({ open: summarize(run.opened), close: summarize(run.closed) }));
     if (fixture.component === "dialog") continue;
@@ -145,8 +153,13 @@ test("native picker scrims follow dialog timing and keep the close lifecycle", a
     const settled = run.opened.at(-1)!;
     const close = run.closed[0]!;
     const closed = run.closed.at(-1)!;
-    const shades = (frames: typeof run.opened) => frames.some(frame => frame.alpha > 0.06 && frame.alpha < 0.26);
-    if (!open.modal || Math.abs(settled.alpha - 0.32) > 0.01) failures.push(`${name}: no modal scrim`);
+    const target = fixture.customColor ? 1 : 0.32;
+    const shades = (frames: typeof run.opened) => frames.some(frame => frame.alpha > target * 0.2 && frame.alpha < target * 0.8);
+    if (!open.modal || Math.abs(settled.alpha - target) > 0.01) failures.push(`${name}: no modal scrim`);
+    if (fixture.customColor) {
+      const visible = [...run.opened, ...run.closed].filter(frame => frame.alpha > 0.02);
+      if (visible.some(({ color }) => color.join(",") !== "255,0,0")) failures.push(`${name}: author color was overridden`);
+    }
     if (fixture.animation) {
       if (Math.abs(open.alpha - 0.32) > 0.01 || shades(run.opened) || shades(run.closed) || close.display !== "none") {
         failures.push(`${name}: expected an instant scrim`);
