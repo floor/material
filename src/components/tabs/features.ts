@@ -405,6 +405,12 @@ export const withIndicator =
 
     // Add MutationObserver to detect tab state changes
     const mutationObserver = new MutationObserver((mutations) => {
+      // The DOM-measured indicator must follow an in-place badge update,
+      // including a preceding scrollable tab that changes the active tab's offset.
+      if (mutations.some(mutation => mutation.attributeName === "data-has-badge")) {
+        const activeTab = component.tabs.find(tab => tab.isActive());
+        if (activeTab) indicator.moveToTab(activeTab);
+      }
       for (const mutation of mutations) {
         if (
           mutation.type === "attributes" &&
@@ -424,6 +430,8 @@ export const withIndicator =
         }
       }
     });
+
+    mutationObserver.observe(scrollContainer, { subtree: true, attributeFilter: ["data-has-badge"] });
 
     // Observe all tabs for class changes
     if (Array.isArray(component.tabs)) {
