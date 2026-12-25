@@ -216,6 +216,7 @@ describe("runBackportInRepo", () => {
       pr: f.pr,
       dryRun: true,
       now: () => new Date("2026-12-24T05:06:07Z"),
+      build: async () => { calls.push("build"); },
       prepare: async () => { calls.push("prepare"); },
       push: async () => { calls.push("push"); },
       openPr: async () => { calls.push("openPr"); return "https://example.test/pr/1"; },
@@ -262,6 +263,7 @@ describe("runBackportInRepo", () => {
       pr: f.pr,
       dryRun: false,
       now: () => new Date("2026-12-24T05:06:07Z"),
+      build: async () => {},
       prepare: async (cwd, args) => {
         prepared.push({ cwd, args: [...args] });
         const { version, trailer } = prepareArgsOf(args);
@@ -323,6 +325,7 @@ describe("runBackportInRepo", () => {
       pr,
       dryRun: false,
       now: () => new Date("2026-12-24T05:06:07Z"),
+      build: async () => {},
       prepare: async (cwd, args) => {
         const { version, trailer } = prepareArgsOf(args);
         commit(cwd, `release: bump material to ${version}\n\n${trailer}`, { "RELEASE.md": `${version}\n` });
@@ -352,6 +355,7 @@ describe("runBackportInRepo", () => {
         pr,
         dryRun: false,
         now: () => new Date("2026-12-24T05:06:07Z"),
+        build: async () => { throw new Error("build must not run"); },
         prepare: async () => { throw new Error("prepare must not run"); },
         push: async () => { throw new Error("push must not run"); },
         openPr: async () => { throw new Error("openPr must not run"); },
@@ -359,6 +363,36 @@ describe("runBackportInRepo", () => {
     }
     expect(git(f.root, "branch", "--list", "release/3.23.2")).toBe("");
     expect(git(f.root, "status", "--porcelain")).toBe("");
+  });
+
+  test("builds the receiving tree after the picks and before release:prepare", async () => {
+    const f = fixture();
+    const steps: string[] = [];
+    const result = await runBackportInRepo({
+      cwd: f.root,
+      remote: "origin",
+      pr: f.pr,
+      dryRun: false,
+      now: () => new Date("2026-12-24T05:06:07Z"),
+      build: async (cwd) => {
+        steps.push("build");
+        expect(readFileSync(join(cwd, "src/button.ts"), "utf8")).toContain("a = 2");
+        expect(existsSync(join(cwd, ".changes/fix.md"))).toBe(true);
+        writeFiles(cwd, { "dist/source-hash": "receiving-tree-hash\n" });
+      },
+      prepare: async (cwd, args) => {
+        steps.push("prepare");
+        if (!existsSync(join(cwd, "dist/source-hash"))) {
+          throw new Error("assertDistFromTree: missing dist/source-hash");
+        }
+        const { version, trailer } = prepareArgsOf(args);
+        commit(cwd, `release: bump material to ${version}\n\n${trailer}`, { "RELEASE.md": `${version}\n` });
+      },
+      push: async () => { steps.push("push"); },
+      openPr: async () => { steps.push("openPr"); return "https://example.test/pr/3"; },
+    });
+    expect(result.status).toBe("ok");
+    expect(steps).toEqual(["build", "prepare", "push", "openPr"]);
   });
 
   test("a failed run removes the local release branch it created", async () => {
@@ -369,6 +403,7 @@ describe("runBackportInRepo", () => {
       pr: f.pr,
       dryRun: false,
       now: () => new Date("2026-12-24T05:06:07Z"),
+      build: async () => {},
       prepare: async () => { throw new Error("prepare failed"); },
       push: async () => { throw new Error("push must not run"); },
       openPr: async () => { throw new Error("openPr must not run"); },
