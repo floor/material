@@ -108,8 +108,7 @@ const tabsSpec = {
   get hostStyles(): string {
     return (
       ":host{display:block;contain:layout}" +
-      `:host(:dir(rtl)) :is(.${PREFIX}-tab--icon-only,.${PREFIX}-tab--icon-and-text) .${PREFIX}-badge__wrapper .${PREFIX}-badge--top-right{right:calc(100% - 6px);left:auto}` +
-      `:host(:dir(rtl)) .${PREFIX}-tab--text-only .${PREFIX}-badge__wrapper .${PREFIX}-badge--top-right{right:calc(100% + 4px);left:auto}`
+      `:host(:dir(rtl)) :is(.${PREFIX}-tab--icon-only,.${PREFIX}-tab--icon-and-text) .${PREFIX}-badge__wrapper .${PREFIX}-badge--top-right{right:calc(100% - 6px);left:auto}`
     );
   },
   attributes: {

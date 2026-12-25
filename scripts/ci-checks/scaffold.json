@@ -10,6 +10,7 @@
     "scaffold-pane-bars:check",
     "scaffold-rail-regions:check",
     "scaffold-reflow:check",
+    "scaffold-region-height:check",
     "scaffold-rulers:check",
     "scaffold-server:check",
     "scaffold-split-pane:check",
