@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
-import { expect, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import { settle } from "../scripts/browser-settle";
-import { engines, test } from "./fixtures";
+import { engines, expect, test } from "./fixtures";
 
 engines("chromium", "firefox", "webkit");
 test.use({ contextOptions: { reducedMotion: "reduce" } });
@@ -127,6 +127,7 @@ async function inlineBadge(page: Page, variant: Mount["variant"], dir: Mount["di
   near(dir === "rtl" ? label.left - badge.right : badge.left - label.right, 4, key + " badge gap");
   expect.soft(badge.left - tab.left, key + " badge clearance at left edge").toBeGreaterThanOrEqual(-0.5);
   expect.soft(tab.right - badge.right, key + " badge clearance at right edge").toBeGreaterThanOrEqual(-0.5);
+  near((badge.top + badge.bottom) / 2, (label.top + label.bottom) / 2, key + " line-box centre");
   near(badge.height, dot ? 6 : 16, key + " badge height");
   expect.soft(badge.width, key + " badge width").toBeGreaterThanOrEqual(dot ? 5.5 : 15.5);
   const width = variant === "primary" ? Math.max(24, right - left - 4) : tab.width;
