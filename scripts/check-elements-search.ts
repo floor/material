@@ -78,8 +78,21 @@ export const checkSearch = async ({ browser, page, origin, check, fresh }: Conte
       const r = view.getBoundingClientRect();
       const bar = (root.firstElementChild as HTMLElement).getBoundingClientRect();
       // The surface is only a box: the results and the scrim carry the look.
+      // Docked search paints its scrim on [data-search-scrim]::backdrop while
+      // silencing the surface's own ::backdrop; modal search keeps its own.
       const results = getComputedStyle(root.querySelector('[class*="search__content"]') as HTMLElement).backgroundColor;
-      const scrim = getComputedStyle(view, "::backdrop").backgroundColor;
+      const modal = view.matches(":modal");
+      const viewBackdrop = getComputedStyle(view, "::backdrop");
+      const scrimEl = root.querySelector("[data-search-scrim]") as HTMLElement | null;
+      const scrimBackdrop = scrimEl ? getComputedStyle(scrimEl, "::backdrop") : null;
+      const hasScrim = modal
+        ? viewBackdrop.backgroundColor !== "rgba(0, 0, 0, 0)"
+        : !!scrimEl
+          && scrimEl.matches(":popover-open")
+          && !!scrimBackdrop
+          && scrimBackdrop.backgroundColor !== "rgba(0, 0, 0, 0)"
+          && Number.parseFloat(scrimBackdrop.opacity) === 1
+          && (Number.parseFloat(viewBackdrop.opacity) === 0 || viewBackdrop.backgroundColor === "rgba(0, 0, 0, 0)");
       const list = root.querySelector('[role="listbox"]') as HTMLElement;
       const l = list.getBoundingClientRect();
       const cover = (document.getElementById("cover") as HTMLElement).getBoundingClientRect();
@@ -88,8 +101,8 @@ export const checkSearch = async ({ browser, page, origin, check, fresh }: Conte
       return {
         inRoot: view.getRootNode() === root,
         popoverOpen: view.matches(":popover-open"),
-        modal: view.matches(":modal"),
-        styled: !["rgba(0, 0, 0, 0)", "rgb(255, 0, 0)"].includes(results) && scrim !== "rgba(0, 0, 0, 0)",
+        modal,
+        styled: !["rgba(0, 0, 0, 0)", "rgb(255, 0, 0)"].includes(results) && hasScrim,
         overCover: l.bottom > cover.top && l.top < cover.bottom,
         above: !!hit && view.contains(hit),
         onBar: Math.abs(r.top - bar.top) < 1 && Math.abs(r.left - bar.left) < 1 && Math.abs(r.width - bar.width) < 1,
