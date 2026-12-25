@@ -40,7 +40,9 @@ describe('detached side sheet stylesheet', () => {
   });
 
   test('modal and standard detached containers round all four corners', () => {
-    const selector = `.mtrl-side-sheet--detached:is(.mtrl-side-sheet--standard, .mtrl-side-sheet--modal).mtrl-side-sheet--start .mtrl-side-sheet__container, .mtrl-side-sheet--detached:is(.mtrl-side-sheet--standard, .mtrl-side-sheet--modal).mtrl-side-sheet--end .mtrl-side-sheet__container`;
-    expect(value(selector, 'border-radius')).toBe('var(--mtrl-sys-shape-corner-large, 16px)');
+    expect(value('.mtrl-side-sheet--detached .mtrl-side-sheet__container', 'border-radius')).toBe('var(--mtrl-sys-shape-corner-large, 16px)');
+    // No variant+placement rule overrides the detached border-radius or modal elevation.
+    expect(value('.mtrl-side-sheet--modal.mtrl-side-sheet--end .mtrl-side-sheet__container', 'border-radius')).toBeUndefined();
+    expect(value('.mtrl-side-sheet--modal.mtrl-side-sheet--start .mtrl-side-sheet__container', 'border-radius')).toBeUndefined();
   });
 });
