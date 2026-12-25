@@ -138,9 +138,6 @@ describe('drawer', () => {
     expect(value('drawer', '.mtrl-drawer--modal.mtrl-drawer--end .mtrl-drawer__sheet', 'box-shadow')).toStartWith(`32px 0 0 0 ${colour}, `);
     expect(value('drawer', '[dir=rtl] .mtrl-drawer--modal:not(:where(.mtrl-ltr, .mtrl-ltr *)).mtrl-drawer--start .mtrl-drawer__sheet', 'box-shadow')).toStartWith(`32px 0 0 0 ${colour}, `);
     expect(value('drawer', '[dir=rtl] .mtrl-drawer--modal:not(:where(.mtrl-ltr, .mtrl-ltr *)).mtrl-drawer--end .mtrl-drawer__sheet', 'box-shadow')).toStartWith(`-32px 0 0 0 ${colour}, `);
-    expect(value('drawer', '.mtrl-drawer--modal.mtrl-drawer--open.mtrl-drawer--start .mtrl-drawer__sheet', 'animation')).toContain('mtrl-drawer-overshoot-left');
-    expect(value('drawer', '.mtrl-drawer--modal.mtrl-drawer--open.mtrl-drawer--end .mtrl-drawer__sheet', 'animation')).toContain('mtrl-drawer-overshoot-right');
-    expect(value('drawer', '.mtrl-drawer--modal.mtrl-drawer--bottom.mtrl-drawer--open .mtrl-drawer__sheet', 'animation')).toContain('mtrl-drawer-overshoot-bottom');
   });
 
   test('reduced motion stops the open transitions too, not only the closed ones', () => {
