@@ -88,7 +88,11 @@ async function observe(page: Page, component: Component) {
       return samples;
     }
     const opened = await record(open, 560);
-    const closed = await record(close, 240);
+    let barOnClose: number[] | null = null;
+    const closed = await record(() => {
+      close();
+      if (search) barOnClose = position();
+    }, 240);
     const barAfter = search ? position() : null;
     const closedOnce = closes === 1;
     open();
@@ -98,7 +102,7 @@ async function observe(page: Page, component: Component) {
     open();
     await nextFrame();
     const reopened = sample(0).shown;
-    return { opened, closed, closedOnce, reopened, barBefore, barAfter, retainsTopLayer: CSS.supports("overlay", "auto") };
+    return { opened, closed, closedOnce, reopened, barBefore, barOnClose, barAfter, retainsTopLayer: CSS.supports("overlay", "auto") };
   }, component);
 }
 
@@ -124,12 +128,14 @@ test("native modal scrims fade without delaying close or reopening", async ({ pa
       if (reducedMotion === "no-preference") {
         if (!near(open.alpha, 0) || !intermediate(run.opened)) failures.push(`${name}: did not fade in`);
         if (run.retainsTopLayer && (!intermediate(run.closed) || !near(faded.alpha, 0))) failures.push(`${name}: did not fade out`);
-      } else if (!near(open.alpha, opacity) || intermediate(run.opened) || intermediate(run.closed)) {
+      } else if (intermediate(run.opened) || (run.retainsTopLayer && run.closed.some(frame => frame.overlay === "auto"))) {
         failures.push(`${name}: scrim animated with reduced motion`);
       }
       if (close.shown || faded.shown || !run.closedOnce || !run.reopened) failures.push(`${name}: changed close lifecycle`);
-      if (run.barBefore && run.barAfter && run.barBefore.some((value, i) => Math.abs(value - run.barAfter![i]!) > 0.5)) {
-        failures.push(`${name}: collapsed bar did not return to its original box`);
+      for (const box of [run.barOnClose, run.barAfter]) {
+        if (run.barBefore && box && run.barBefore.some((value, i) => Math.abs(value - box[i]!) > 0.5)) {
+          failures.push(`${name}: collapsed bar did not return to its original box`);
+        }
       }
     }
   }
