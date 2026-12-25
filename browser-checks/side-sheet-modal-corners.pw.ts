@@ -339,6 +339,40 @@ test("docked modal side sheet rounds all four corners with clear outer cut-outs 
     } finally {
       await hcCtx.close();
     }
+
+    // 5. Transformed scrollable ancestor (e.g. a demo frame): the overshoot guard
+    // must not expand scrollWidth beyond clientWidth for either placement in LTR or RTL.
+    for (const dir of ["ltr", "rtl"] as const) {
+      for (const position of ["start", "end"] as const) {
+        await page.setContent(html(dir), { waitUntil: "load" });
+        await page.addScriptTag({ content: bundleJs });
+        const overflow = await page.evaluate(({ position }) => {
+          const stage = document.getElementById("stage")!;
+          const frame = document.createElement("div");
+          frame.style.cssText = "width:480px;height:400px;overflow:auto;transform:translateZ(0);position:relative;";
+          stage.appendChild(frame);
+          const sheet = (window as unknown as {
+            __sideSheet: {
+              createSideSheet: (cfg: Record<string, unknown>) => { element: HTMLElement };
+            };
+          }).__sideSheet.createSideSheet({
+            variant: "modal",
+            position,
+            title: "Inspector",
+            content: "Body copy",
+            open: true,
+          });
+          frame.appendChild(sheet.element);
+          return { scrollWidth: frame.scrollWidth, clientWidth: frame.clientWidth };
+        }, { position });
+        console.log(`${browserName}/transformed-frame/${dir}/${position} | scrollWidth=${overflow.scrollWidth} clientWidth=${overflow.clientWidth}`);
+        assert.equal(
+          overflow.scrollWidth,
+          overflow.clientWidth,
+          `${browserName}/transformed-frame/${dir}/${position}: overshoot guard caused horizontal scroll overflow (${overflow.scrollWidth} > ${overflow.clientWidth})`,
+        );
+      }
+    }
   } finally {
     await context.close();
     await browser.close();
