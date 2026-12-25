@@ -69,7 +69,7 @@ const SHARDS: Readonly<Record<string, readonly string[]>> = {
   // Keep the expensive FAB menu cases in a separate shard from navigation-rail and material-compat.
   "container-08": [
     "navigation-rail", "zoom-shadow", "material-compat", "tabs-scrollable", "tabs-fixed-row",
-    "ripple-zoom", "settle-helper", "boolean-value-default", "forced-colors-buttons", "toolbar-collapse-label",
+    "ripple-zoom", "settle-helper", "shape-logical-corners", "boolean-value-default", "forced-colors-buttons", "toolbar-collapse-label",
     "carousel-reference", "carousel-uncontained-widths", "carousel-loop-inset", "carousel-size-stability", "scroll-field",
   ],
   "container-11": [
@@ -132,7 +132,7 @@ export const GROUPS: readonly Group[] = [
   { group: "heap-budgets-retention", browsers: "chromium", checks: ["heap-budgets-retention:check"] },
   { group: "adapters", browsers: "chromium", checks: ["react:check", "react-ssr:check", "vue:check", "svelte:check", "svelte-ssr:check", "vue-ssr:check", "solid-ssr:check", "solid:check", "solid-ssr:floor", "vue-ssr:floor", "react-types:check", "vue-types:check", "solid-types:check", "svelte-types:check", "react-types:floor", "vue-types:floor", "solid-types:floor", "svelte-types:floor"] },
   { group: "components-a", browsers: "chromium firefox webkit", checks: ["core:check"] },
-  { group: "components-a-interactions", browsers: "chromium firefox webkit", checks: ["carousel:check", "a11y-svg:check", "dialog-small-viewport:check", "dialog-divider-paint:check", "bottom-sheet-top-inset:check", "input-chip-selection:check", "chip-avatar-shape:check", "chip-expressive:check", "shape-clip:check", "split-button:check"] },
+  { group: "components-a-interactions", browsers: "chromium firefox webkit", checks: ["carousel:check", "a11y-svg:check", "dialog-small-viewport:check", "dialog-divider-paint:check", "bottom-sheet-top-inset:check", "input-chip-selection:check", "chip-avatar-shape:check", "chip-expressive:check", "shape-clip:check", "split-button:check", "lines-fractional-zoom:check"] },
   { group: "chip-hit-target", browsers: "chromium firefox webkit", checks: ["chip-hit-target:check"] },
   { group: "carousel-behaviour-a", browsers: "chromium", checks: ["carousel-behaviour-a:check"] },
   { group: "carousel-behaviour-b", browsers: "chromium", checks: ["carousel-behaviour-b:check"] },
@@ -187,7 +187,7 @@ export const GROUPS: readonly Group[] = [
   { group: "list-conformance", browsers: "chromium webkit", checks: ["list-conformance:check", "list-item-trailing-slot:check"] },
   { group: "list-drifts", browsers: "chromium webkit", checks: ["list-drifts:check", "list-trailing-gap:check", "list-row-targets:check", "list-selected-state-layer:check"] },
   { group: "search-input-focus", browsers: "chromium firefox webkit", checks: ["search-input-focus:check", "search-pressed-state:check"] },
-  { group: "search-zoom", browsers: "chromium firefox webkit", checks: ["search-zoom:check"] },
+  { group: "search-zoom", browsers: "chromium firefox webkit", checks: ["search-zoom:check", "native-modal-scrims:check"] },
   { group: "zoom-shadow", browsers: "chromium firefox webkit", checks: ["zoom-shadow:check"] },
   { group: "ripple-zoom", browsers: "chromium firefox webkit", checks: ["ripple-zoom:check"] },
   { group: "datepicker-menu-buttons", browsers: "chromium firefox webkit", checks: ["datepicker-menu-buttons:check", "datepicker-pressed-state:check"] },
@@ -232,6 +232,7 @@ export const GROUPS: readonly Group[] = [
   { group: "card-last-region", browsers: "chromium firefox webkit", checks: ["card-last-region:check"] },
   { group: "card-vertical-actions", browsers: "chromium firefox webkit", checks: ["card-vertical-actions:check"] },
   { group: "settle-helper", browsers: "chromium webkit", checks: ["browser-settle:check"] },
+  { group: "shape-logical-corners", browsers: "chromium firefox webkit", checks: ["shape-logical-corners:check"] },
   { group: "styles", browsers: "chromium", checks: ["preupgrade:check", "tokens:check", "tokens:catalogue-browser:check", "contrast-emit:check", "theme-root-scope:check", "theme-runtime:check", "theme-roles:check", "surface-tint-role:check", "theme-origins:check", "spring-tokens:check", "base-lite:check", "base-elements:check", "typescale-consumers:check", "component-sheets:check", "density:check"] },
   { group: "ssr-a", browsers: "chromium", checks: ["ssr:check:a", "ssr-nonce-csp:check"] },
   { group: "ssr-b", browsers: "firefox webkit", checks: ["ssr:check:b"] },
