@@ -2,6 +2,7 @@
   "checks": [
     "material-compat:check",
     "spring-tokens:check",
+    "tabs-badge:check",
     "tabs-divider-hit-target:check",
     "tabs-fixed-row:check",
     "tabs-scrollable:check",
