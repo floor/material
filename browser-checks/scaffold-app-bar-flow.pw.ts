@@ -66,7 +66,15 @@ interface FlowWindow extends Window {
   };
   mountElementCenterCase(): CenterReport;
   mountElementCase(): CaseReport;
+  mountNestedCase(outer: "top" | "bottom", inner: "factory" | "element"): nestedReport;
   mountOutsideCase(): { topPosition: string; bottomPosition: string };
+}
+
+interface nestedReport {
+  outer: string;
+  outerZ: string;
+  inner: string;
+  innerZ: string;
 }
 
 test.beforeAll(async () => {
@@ -96,12 +104,15 @@ test.beforeAll(async () => {
             import { createBottomAppBar } from ${JSON.stringify(resolve(dist, "components/bottom-app-bar/index.js"))};
             import { defineScaffold } from ${JSON.stringify(resolve(dist, "components/scaffold/element.js"))};
             import { defineAppBar } from ${JSON.stringify(resolve(dist, "elements/app-bar.js"))};
+            import { defineBottomAppBar } from ${JSON.stringify(resolve(dist, "elements/bottom-app-bar.js"))};
             import { registerStyles } from ${JSON.stringify(resolve(dist, "elements/styles.js"))};
             import ${JSON.stringify(resolve(dist, "elements/css/scaffold.js"))};
             import ${JSON.stringify(resolve(dist, "elements/css/top-app-bar.js"))};
+            import ${JSON.stringify(resolve(dist, "elements/css/bottom-app-bar.js"))};
 
             defineScaffold();
             defineAppBar();
+            defineBottomAppBar();
 
             const makePage = () => {
               const page = document.createElement("div");
@@ -295,6 +306,42 @@ test.beforeAll(async () => {
               return measure(region, innerBar, page);
             };
 
+            w.mountNestedCase = (outerEdge: "top" | "bottom", innerForm: "factory" | "element") => {
+              const page = makePage();
+              let outer: HTMLElement;
+              let nested: HTMLElement;
+              if (outerEdge === "top") {
+                const outerBar = createAppBar({ title: "Outer", scrollable: false });
+                nested = innerForm === "factory"
+                  ? createAppBar({ title: "Inner", scrollable: false }).element
+                  : document.createElement("m-app-bar");
+                if (innerForm === "element") (nested as HTMLElement).setAttribute("headline", "Inner");
+                outerBar.addTrailingElement(nested);
+                outer = outerBar.element;
+                const scaffold = createScaffold({ layout: "single-pane", top: outer, panes: { main: page } });
+                scaffold.element.style.height = "600px";
+                document.body.replaceChildren(scaffold.element);
+              } else {
+                const outerBar = createBottomAppBar({});
+                nested = innerForm === "factory"
+                  ? createBottomAppBar({}).element
+                  : document.createElement("m-bottom-app-bar");
+                outerBar.addAction(nested);
+                outer = outerBar.element;
+                const scaffold = createScaffold({ layout: "single-pane", bottom: outer, panes: { main: page } });
+                scaffold.element.style.height = "600px";
+                document.body.replaceChildren(scaffold.element);
+              }
+              const kind = outerEdge;
+              const innerOf = (bar: HTMLElement): HTMLElement => {
+                if (bar.classList.contains(\`mtrl-\${kind}-app-bar\`)) return bar;
+                return bar.shadowRoot?.querySelector<HTMLElement>(\`.mtrl-\${kind}-app-bar\`) ?? bar;
+              };
+              const outerStyle = getComputedStyle(innerOf(outer));
+              const nestedStyle = getComputedStyle(innerOf(nested));
+              return { outer: outerStyle.position, outerZ: outerStyle.zIndex, inner: nestedStyle.position, innerZ: nestedStyle.zIndex };
+            };
+
             w.mountOutsideCase = () => {
               const wrap = document.createElement("div");
               wrap.style.position = "relative";
@@ -395,6 +442,13 @@ test("scaffold app bars take room in flow with dist/styles.css + dist/styles/sca
   assert.equal(elCase.position, "relative", `<m-app-bar slot="top"> must stay in flow as relative (got ${JSON.stringify(elCase)})`);
   assert(elCase.regionHeight >= 64, `<m-app-bar slot="top"> region height ${elCase.regionHeight} < 64`);
   assert(elCase.paneTop >= elCase.barBottom, `<m-app-bar slot="top"> pane top ${elCase.paneTop} overlaps bar bottom ${elCase.barBottom}`);
+
+  // 4b. A nested app bar inside a factory scaffold bar keeps its outside position and z-index
+  for (const outer of ["top", "bottom"] as const) for (const inner of ["factory", "element"] as const) {
+    const nested = await page.evaluate(({ outer, inner }) => (window as unknown as FlowWindow).mountNestedCase(outer, inner), { outer, inner });
+    assert.deepEqual(nested, { outer: "relative", outerZ: "auto", inner: "absolute", innerZ: "50" },
+      `${outer} factory bar with nested ${inner} bar must keep the nested bar at absolute/50 (got ${JSON.stringify(nested)})`);
+  }
 
   // 5. Bars outside a scaffold remain position: absolute
   const outside = await page.evaluate(() => (window as unknown as FlowWindow).mountOutsideCase());
