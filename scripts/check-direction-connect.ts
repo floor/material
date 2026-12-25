@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { errors as playwrightErrors, firefox, webkit, type BrowserContext, type Page } from "playwright";
 import { launchChromium } from "./browser-profile";
-import { directionDefinitions } from "./direction-check-support";
+import { checkDirectionEdit, directionDefinitions, directionEdits } from "./direction-check-support";
 
 type Marker = "" | "ltr" | "rtl";
 type Tree = "light" | "shadow" | "slot" | "declarative";
@@ -734,6 +734,13 @@ const run = async (engine: string, context: BrowserContext): Promise<boolean> =>
     ...fixtures.map((fixture) => ({ name: fixture.name, check: () => checkFixture(page, fixture) })),
     { name: "plain [dir] markup connects with no flush computed read", check: () => checkPlainMarkup(page) },
     { name: "a stylesheet added after the first host sets direction", check: () => checkLateStylesheet(page) },
+    ...directionEdits.map((edit) => ({
+      name: `live direction after ${edit} without a rule count change`,
+      check: async () => {
+        await prepare(page);
+        await checkDirectionEdit(page, edit);
+      },
+    })),
     { name: "an SVG direction ancestor around foreignObject sets direction", check: () => checkSvgDirection(page) },
     { name: "a moved host gets the semantic marker in its new tree", check: () => checkMove(page) },
     { name: "a late dir change updates the markers", check: () => checkUpdate(page, "dir") },
