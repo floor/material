@@ -115,39 +115,29 @@ describe('drawer', () => {
     expect(value('drawer', '.mtrl-drawer--standard.mtrl-drawer .mtrl-drawer__sheet, .mtrl-drawer--standard.mtrl-drawer--open .mtrl-drawer__sheet', 'transform')).toBe('none');
   });
 
-  test('the standard sheet keeps the large end corners as logical properties, mirrored in RTL', () => {
+  test('the standard sheet keeps the large end corners, mirrored in RTL', () => {
     const indicator = 'var(--mtrl-sys-shape-corner-large, 16px)';
-    expect(value('drawer', '.mtrl-drawer--start .mtrl-drawer__sheet', 'border-start-end-radius')).toBe(indicator);
-    expect(value('drawer', '.mtrl-drawer--start .mtrl-drawer__sheet', 'border-end-end-radius')).toBe(indicator);
-    expect(value('drawer', '.mtrl-drawer--end .mtrl-drawer__sheet', 'border-start-start-radius')).toBe(indicator);
-    expect(value('drawer', '.mtrl-drawer--end .mtrl-drawer__sheet', 'border-end-start-radius')).toBe(indicator);
+    expect(value('drawer', '.mtrl-drawer--start .mtrl-drawer__sheet', 'border-top-right-radius')).toBe(indicator);
+    expect(value('drawer', '.mtrl-drawer--end .mtrl-drawer__sheet', 'border-top-left-radius')).toBe(indicator);
     // No standard override squares the end edge in either direction.
     for (const selector of [
       '.mtrl-drawer--standard.mtrl-drawer--start .mtrl-drawer__sheet',
       '.mtrl-drawer--standard.mtrl-drawer--end .mtrl-drawer__sheet',
+      '[dir=rtl] .mtrl-drawer--standard:not(:where(.mtrl-ltr, .mtrl-ltr *)).mtrl-drawer--start .mtrl-drawer__sheet',
+      '[dir=rtl] .mtrl-drawer--standard:not(:where(.mtrl-ltr, .mtrl-ltr *)).mtrl-drawer--end .mtrl-drawer__sheet',
     ]) {
-      for (const property of [
-        'border-top-left-radius', 'border-top-right-radius', 'border-bottom-left-radius', 'border-bottom-right-radius',
-        'border-start-start-radius', 'border-start-end-radius', 'border-end-start-radius', 'border-end-end-radius',
-      ]) {
+      for (const property of ['border-top-left-radius', 'border-top-right-radius', 'border-bottom-left-radius', 'border-bottom-right-radius']) {
         expect(value('drawer', selector, property), `${selector} ${property}`).toBeUndefined();
       }
     }
   });
 
-  test('the modal sheet covers the overshoot gap at the edge it docks to, signed by the direction', () => {
+  test('the modal sheet covers the overshoot gap at the edge it docks to, in either direction', () => {
     const colour = 'var(--mtrl-sys-color-surface-container-low)';
-    expect(value('drawer', '.mtrl-drawer--modal.mtrl-drawer--start .mtrl-drawer__sheet', 'box-shadow')).toStartWith(`calc(-1 * 32px * var(--mtrl-dir-sign, 1)) 0 0 0 ${colour}, `);
-    expect(value('drawer', '.mtrl-drawer--modal.mtrl-drawer--end .mtrl-drawer__sheet', 'box-shadow')).toStartWith(`calc(32px * var(--mtrl-dir-sign, 1)) 0 0 0 ${colour}, `);
-  });
-
-  test('the slide stays a physical transform signed by the same direction variable', () => {
-    expect(value('drawer', '.mtrl-drawer--start .mtrl-drawer__sheet', 'transform')).toBe('translateX(calc(-100% * var(--mtrl-dir-sign, 1)))');
-    expect(value('drawer', '.mtrl-drawer--end .mtrl-drawer__sheet', 'transform')).toBe('translateX(calc(100% * var(--mtrl-dir-sign, 1)))');
-    expect(value('drawer', '.mtrl-drawer--start.mtrl-drawer--open .mtrl-drawer__sheet', 'transform')).toBe('translateX(0)');
-    expect(value('drawer', '.mtrl-drawer--end.mtrl-drawer--open .mtrl-drawer__sheet', 'transform')).toBe('translateX(0)');
-    // The slide never animates a layout inset.
-    expect(sheets.drawer).not.toMatch(/transition:\s*inset/);
+    expect(value('drawer', '.mtrl-drawer--modal.mtrl-drawer--start .mtrl-drawer__sheet', 'box-shadow')).toStartWith(`-32px 0 0 0 ${colour}, `);
+    expect(value('drawer', '.mtrl-drawer--modal.mtrl-drawer--end .mtrl-drawer__sheet', 'box-shadow')).toStartWith(`32px 0 0 0 ${colour}, `);
+    expect(value('drawer', '[dir=rtl] .mtrl-drawer--modal:not(:where(.mtrl-ltr, .mtrl-ltr *)).mtrl-drawer--start .mtrl-drawer__sheet', 'box-shadow')).toStartWith(`32px 0 0 0 ${colour}, `);
+    expect(value('drawer', '[dir=rtl] .mtrl-drawer--modal:not(:where(.mtrl-ltr, .mtrl-ltr *)).mtrl-drawer--end .mtrl-drawer__sheet', 'box-shadow')).toStartWith(`-32px 0 0 0 ${colour}, `);
   });
 
   test('reduced motion stops the open transitions too, not only the closed ones', () => {

@@ -91,8 +91,6 @@ export interface WithElementOptions {
   ariaHidden?: boolean; // Hide from screen readers
   forwardEvents?: Record<string, EventCondition>;
   interactive?: boolean;
-  /** Read the root's computed direction (a stylesheet's included) instead of its `[dir]` ancestors. */
-  computedDirection?: boolean;
   parent?: HTMLElement | string;
 }
 
@@ -313,7 +311,7 @@ export const withElement =
     // A factory's markup is light DOM: no host class crosses a shadow boundary
     // for the sheets to read, and an ancestor `[dir]` would be the page root's.
     // The root carries the direction it resolved instead (core/dom/direction).
-    const untrackDirection = trackFactoryDirection(element, options.computedDirection === true);
+    const untrackDirection = trackFactoryDirection(element);
 
     const cleanupTouch = touchInteractive
       ? setupTouch(element, base, options)
