@@ -224,12 +224,15 @@ async function checkDockedFocusExit(browser: Browser, engine: string) {
         ["Clear then focus returns", ".mtrl-search__clear-button", tab, "#after", "return"],
       ] as const) {
         const label = `${engine} ${form} ${control}`;
+        let paused = false;
         try {
           const input = await mount(page, {
             form, variant: "contained", layout: "docked", mode: "open", theme: "light", pageRule: false,
             value: "Rail", withoutAvatar: control !== "trailing", noCollapse: policy === "off",
           });
           const expanded = () => input.getAttribute("aria-expanded");
+          await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
+          paused = true;
           await input.focus();
           await page.clock.runFor(50);
           assert.equal(await expanded(), "true", "view opens");
@@ -255,6 +258,8 @@ async function checkDockedFocusExit(browser: Browser, engine: string) {
           console.log(label + ": pass");
         } catch (error) {
           failures.push(label + ": " + String(error));
+        } finally {
+          if (paused) await page.clock.resume();
         }
       }
       await checkDockedCloseIntent(page, form, tab, engine);
@@ -291,7 +296,7 @@ async function checkDockedCloseIntent(page: Page, form: string, tab: string, eng
           const after = page.locator("#after");
           // Freeze wall time so the explicit open request arrives just before
           // the previous focus exit would close the view.
-          await page.clock.pauseAt(await page.evaluate(() => Date.now() + 100));
+          await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
           try {
             for (let step = 0; step < 3 && !await after.evaluate(el => el.matches(":focus")); step++) {
               await page.keyboard.press(tab);
