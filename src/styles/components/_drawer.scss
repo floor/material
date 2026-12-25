@@ -1129,6 +1129,9 @@ dialog.#{$component} {
     color: inherit;
     transition: overlay m.spring-duration(fast-effects) allow-discrete;
 
+    // Enter the top layer before the opening backdrop starts its transition.
+    &[open] { transition: none; }
+
     &::backdrop {
         // Same drawer scrim token as the in-page overlay. The generic scrim is 0.32.
         background-color: t.alpha("scrim", 0.4);
@@ -1149,7 +1152,8 @@ dialog.#{$component} {
 
     @include m.reduced-motion {
         &,
-        &::backdrop {
+        &::backdrop,
+        &.#{$component}--open::backdrop {
             transition: none;
         }
     }
