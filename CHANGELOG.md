@@ -35,7 +35,6 @@ Older releases:
 
 ### Fixed
 
-- **Components**: Pull requests awaiting review evidence or backport triage now show pending. (#2234)
 - **Components**: Clarified how opt-in m- styles work with elements and factories. (#2016)
 
 ## [3.23.2] - 2026-12-24

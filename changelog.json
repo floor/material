@@ -5,12 +5,6 @@
     {
       "type": "Fixed",
       "component": "Components",
-      "summary": "Pull requests awaiting review evidence or backport triage now show pending.",
-      "pr": 2234
-    },
-    {
-      "type": "Fixed",
-      "component": "Components",
       "summary": "Clarified how opt-in m- styles work with elements and factories.",
       "pr": 2016
     }
