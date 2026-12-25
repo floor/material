@@ -292,6 +292,80 @@ const checkPlainMarkup = async (page: Page): Promise<void> => {
   });
 };
 
+const checkLateStylesheet = async (page: Page): Promise<void> => {
+  await prepare(page);
+  const actual = await page.evaluate(async () => {
+    window.defineDirectionDivider();
+    const originalAdopted = [...document.adoptedStyleSheets];
+    // Warm the document's cached direction rules with one plain host.
+    const warm = document.createElement("m-divider");
+    document.body.append(warm);
+    await window.settleDirection();
+
+    const addedStyle = document.createElement("style");
+    addedStyle.textContent = ".late-added-rtl { direction: rtl }";
+    document.head.append(addedStyle);
+    const added = document.createElement("m-divider");
+    added.className = "late-added-rtl";
+    const inserted = document.createElement("m-divider");
+    inserted.className = "late-inserted-rtl";
+    const sheet = document.styleSheets[0] as CSSStyleSheet;
+    const insertedAt = sheet.cssRules.length;
+    sheet.insertRule(".late-inserted-rtl { direction: rtl }", insertedAt);
+
+    const adoptedSheet = new CSSStyleSheet();
+    adoptedSheet.replaceSync(".late-adopted-rtl { direction: rtl }");
+    const liveAdopted = new CSSStyleSheet();
+    liveAdopted.replaceSync(".late-adopted-seed {}");
+    document.adoptedStyleSheets = [...originalAdopted, adoptedSheet, liveAdopted];
+    const adopted = document.createElement("m-divider");
+    adopted.className = "late-adopted-rtl";
+    // Warm liveAdopted into the cache before inserting a rule into it.
+    const adoptedWarm = document.createElement("m-divider");
+    document.body.append(added, inserted, adopted, adoptedWarm);
+    await window.settleDirection();
+    liveAdopted.insertRule(".late-adopted-inserted { direction: rtl }", liveAdopted.cssRules.length);
+    const adoptedInserted = document.createElement("m-divider");
+    adoptedInserted.className = "late-adopted-inserted";
+    document.body.append(adoptedInserted);
+    await window.settleDirection();
+    const result = {
+      added: added.classList.contains("mtrl-rtl"),
+      inserted: inserted.classList.contains("mtrl-rtl"),
+      adopted: adopted.classList.contains("mtrl-rtl"),
+      adoptedInserted: adoptedInserted.classList.contains("mtrl-rtl"),
+    };
+    addedStyle.remove();
+    sheet.deleteRule(insertedAt);
+    document.adoptedStyleSheets = originalAdopted;
+    return result;
+  });
+  assert.deepEqual(actual, { added: true, inserted: true, adopted: true, adoptedInserted: true });
+};
+
+const checkSvgDirection = async (page: Page): Promise<void> => {
+  await prepare(page);
+  const actual = await page.evaluate(async () => {
+    window.defineDirectionDivider();
+    const namespace = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(namespace, "svg");
+    svg.setAttribute("direction", "rtl");
+    svg.setAttribute("width", "100");
+    svg.setAttribute("height", "100");
+    const foreign = document.createElementNS(namespace, "foreignObject");
+    foreign.setAttribute("width", "100");
+    foreign.setAttribute("height", "100");
+    svg.append(foreign);
+    const host = document.createElement("m-divider");
+    foreign.append(host);
+    const probe = window.observeDirectionReads([host]);
+    document.body.append(svg);
+    await window.settleDirection();
+    return { final: probe.mark(host), computed: probe.compute(host), reads: probe.reads.length };
+  });
+  assert.deepEqual(actual, { final: "rtl", computed: "rtl", reads: 1 });
+};
+
 const checkBatch = async (page: Page): Promise<void> => {
   await prepare(page);
   const actual = await page.evaluate(async () => {
@@ -677,6 +751,8 @@ const run = async (engine: string, context: BrowserContext): Promise<boolean> =>
   const cases: { name: string; check: () => Promise<void> }[] = [
     ...fixtures.map((fixture) => ({ name: fixture.name, check: () => checkFixture(page, fixture) })),
     { name: "plain [dir] markup connects with no flush computed read", check: () => checkPlainMarkup(page) },
+    { name: "a stylesheet added after the first host sets direction", check: () => checkLateStylesheet(page) },
+    { name: "an SVG direction ancestor around foreignObject sets direction", check: () => checkSvgDirection(page) },
     { name: "a moved host gets the semantic marker in its new tree", check: () => checkMove(page) },
     { name: "a late dir change updates the markers", check: () => checkUpdate(page, "dir") },
     { name: "text replacement under dir=auto updates the markers", check: () => checkUpdate(page, "text") },
