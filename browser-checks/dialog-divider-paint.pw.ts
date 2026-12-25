@@ -27,10 +27,8 @@ html, body { margin: 0; background: white; }
   await page.evaluate(size => {
     const state = window as unknown as DialogWindow;
     state.dividerDialog?.destroy();
-    const content = document.createElement("div");
-    content.textContent = "Dialog content";
     const dialog = state.createDialog({
-      title: "Divider test", content, size, divider: true, animationDuration: 0,
+      title: "Divider test", content: "<div>Dialog content</div>", size, divider: true, animationDuration: 0,
       buttons: [{ text: "Done" }],
     });
     state.dividerDialog = dialog;
