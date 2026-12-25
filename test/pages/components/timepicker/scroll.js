@@ -100,9 +100,14 @@ export const mountScroll = (parent) => {
       readout.setAttribute("aria-live", "polite");
       readout.textContent = "Release a drag to see the pointer samples.";
       body.append(readout);
-      diagnoseThrow(picker.element.querySelector(".mtrl-time-picker__hours .mtrl-scroll-field__list"), (text) => {
-        readout.textContent = text;
-      });
+      void (async () => {
+        let list = null;
+        for (let attempt = 0; attempt < 500 && !list; attempt++) {
+          list = picker.element.querySelector(".mtrl-time-picker__hours .mtrl-scroll-field__list");
+          if (!list) await new Promise(resolve => setTimeout(resolve, 0));
+        }
+        if (list) diagnoseThrow(list, (text) => { readout.textContent = text; });
+      })();
     },
   });
   scenario(parent, {

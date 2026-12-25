@@ -110,7 +110,7 @@ export type Case = {
    * Page-side: mount the component into `host` through the module namespace.
    * `config` is the case's own data, which crosses as JSON: a closure cannot.
    */
-  mount: (mtrl: Record<string, (...args: never[]) => unknown>, host: HTMLElement, config?: unknown) => void;
+  mount: (mtrl: Record<string, (...args: never[]) => unknown>, host: HTMLElement, config?: unknown) => void | Promise<void>;
   /** The case's data for `mount`. */
   config?: unknown;
   /** Parts unavailable at this case's captured state, for the probe binder. */
@@ -412,8 +412,8 @@ export const createConformanceHarness = async (options: HarnessOptions): Promise
             mtrl: unknown,
             host: HTMLElement,
             config: unknown,
-          ) => void;
-          mount(mtrl, host, mountConfig);
+          ) => void | Promise<void>;
+          await mount(mtrl, host, mountConfig);
           for (const [property, value] of probeVariables) document.documentElement.style.setProperty(property, value);
           // A mount that returns before its layout settles (a font, an image,
           // a transition's first frame) gets two frames to commit.

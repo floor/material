@@ -38,7 +38,11 @@ async function mount(page: Page, surface: Surface, mode: Mode, dir: Direction) {
       host.append(picker);
     }
   }, surface);
-  if (mode === "input") await page.getByRole("button", { name: "Toggle input picker" }).click();
+  if (mode === "input") {
+    await page.getByRole("button", { name: "Toggle input picker" }).click();
+  } else {
+    await page.locator('[role="spinbutton"]').first().waitFor();
+  }
 }
 
 const reservationCases = (["12h", "24h"] as const).flatMap(format =>
@@ -87,6 +91,7 @@ async function checkLabelUpgrade(page: Page, format: "12h" | "24h", dir: Directi
     }));
   }, code);
   await page.locator("m-timepicker:defined").waitFor({ state: "attached" });
+  await page.locator('[role="spinbutton"]').first().waitFor();
   await page.evaluate(async () => {
     for (const animation of document.getAnimations()) {
       if (animation.effect?.getComputedTiming().endTime !== Infinity) await animation.finished;
@@ -214,6 +219,7 @@ test("timepicker inline targets", async ({ launchBrowser, browserName: engine })
         const before = await reservedHeight(page);
         await page.addScriptTag({ content: code });
         await page.locator("m-timepicker:defined").waitFor({ state: "attached" });
+        if (markup.includes("inline")) await page.locator('[role="spinbutton"]').first().waitFor();
         const after = await reservedHeight(page);
         const row = `${engine} ${name}: expected ${height} px, ${before.toFixed(2)} → ${after.toFixed(2)} px`;
         const matches = Math.abs(before - height) <= 0.5 && Math.abs(after - height) <= 0.5 && Math.abs(after - before) <= 0.5;

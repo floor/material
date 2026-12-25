@@ -11,8 +11,28 @@ import {
 import { TIMEPICKER_ICONS } from "./constants";
 import { padZero, convertTo12Hour, limitsOf, reachable, constrainTime, secondsOfTime } from "./utils";
 import { createDial, nameFor, type DialSelector } from "./dial";
-import { createScrollField, type ScrollFieldComponent } from "../scroll-field";
-import { scrollValues } from "./scroll";
+import type { ScrollFieldComponent } from "../scroll-field";
+
+type ScrollRuntime = {
+  createScrollField: typeof import("../scroll-field").createScrollField;
+  scrollValues: typeof import("./scroll").scrollValues;
+};
+
+let scrollRuntime: ScrollRuntime | undefined;
+let scrollRuntimePromise: Promise<ScrollRuntime> | undefined;
+
+/** Whether the scroll-mode runtime has arrived, so scroll fields render synchronously. */
+export const scrollRuntimeLoaded = (): boolean => scrollRuntime !== undefined;
+
+/** Loads the scroll-mode runtime the first time a scroll picker is rendered. */
+const loadScrollRuntime = (): Promise<ScrollRuntime> =>
+  (scrollRuntimePromise ??= import("./scroll-runtime").then(
+    (module) => (scrollRuntime = module as unknown as ScrollRuntime),
+    (error) => {
+      scrollRuntimePromise = undefined;
+      throw error;
+    },
+  ));
 
 /** An hour, minute or second box: a radio in dial mode, a number input in input mode, a spinbutton in scroll mode. */
 type TimeField = HTMLInputElement | HTMLButtonElement | HTMLDivElement;
@@ -59,13 +79,32 @@ export interface RenderedTimePicker {
   dispose: () => void;
 }
 
+/**
+ * The synchronous scroll-mode shell while its runtime chunk loads: the title,
+ * content and selectors exist at once; the scroll fields are built when the
+ * runtime arrives and the caller re-renders.
+ */
 export const renderTimePicker = (
   container: HTMLElement,
   timeValue: TimeValue,
   config: ResolvedTimePickerConfig,
   onTimeChange?: (key: "hours" | "minutes" | "seconds", value: number) => void,
-  onSettled?: () => void
+  onSettled?: () => void,
+  onScrollReady?: () => void,
+  onScrollError?: () => void
 ): RenderedTimePicker => {
+  const runtime = scrollRuntime;
+  const deferredScroll = config.type === TIME_PICKER_TYPE.SCROLL && !runtime;
+  let disposed = false;
+  if (deferredScroll) {
+    loadScrollRuntime().then(
+      () => { if (!disposed) onScrollReady?.(); },
+      (error) => {
+        console.error("Time picker scroll runtime failed to load:", error);
+        if (!disposed) onScrollError?.();
+      },
+    );
+  }
   // Clear container content
   container.replaceChildren();
 
@@ -132,8 +171,23 @@ export const renderTimePicker = (
     wrapper.className = `${config.prefix}-time-picker__time-input-field`;
     let field: TimeField;
     if (scrollMode) {
-      const values = scrollValues(min, max, value, unit === "minute" ? minuteStep : unit === "second" ? secondStep : 1);
-      const scroll = scrolls[unit] = createScrollField({
+      if (!runtime) {
+        // While the scroll runtime loads, keep the field's box: the same
+        // classes and inner container give it the scroll field's inline height
+        // and width, so the picker does not shift when the fields arrive.
+        const placeholder = document.createElement("div");
+        placeholder.className = `${config.prefix}-scroll-field ${config.prefix}-scroll-field--small ${config.prefix}-scroll-field--${config.inline ? "fill" : "hug"} ${config.prefix}-time-picker__scroll-field ${config.prefix}-time-picker__${CLASS[unit]}`;
+        placeholder.setAttribute("data-type", unit);
+        placeholder.setAttribute("data-digits", "2");
+        const container = document.createElement("div");
+        container.className = `${config.prefix}-scroll-field__container`;
+        placeholder.appendChild(container);
+        wrapper.appendChild(placeholder);
+        selectors.appendChild(wrapper);
+        return placeholder;
+      }
+      const values = runtime.scrollValues(min, max, value, unit === "minute" ? minuteStep : unit === "second" ? secondStep : 1);
+      const scroll = scrolls[unit] = runtime!.createScrollField({
         prefix: config.prefix,
         ariaLabel: NAME[unit],
         values,
@@ -850,6 +904,7 @@ export const renderTimePicker = (
   return {
     stop: stopFields,
     dispose: () => {
+      disposed = true;
       for (const field of Object.values(scrolls)) field.destroy();
       for (const control of actionControls) ripple.unmount(control);
     },

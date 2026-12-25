@@ -41,6 +41,7 @@ for (const engine of ["chromium", "webkit"] as const) {
           document.querySelector("#mount")!.replaceChildren(fixture.picker.element);
           if (m === "dialog") fixture.picker.open();
         }, { d: dir, m: mode });
+        await page.locator(".mtrl-time-picker__scroll-field.mtrl-time-picker__hours [role=spinbutton]").waitFor({ state: "attached" });
         if (mode === "dialog") {
           await page.evaluate(async () => {
             const dialog = document.querySelector(".mtrl-time-picker__dialog");

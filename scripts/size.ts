@@ -111,7 +111,6 @@ export const KNOWN_DEPS: Partial<Record<ComponentName, readonly ComponentName[]>
   select: ["text-field", "menu"],
   "side-sheet": ["icon-button"],
   tabs: ["button", "badge"],
-  timepicker: ["scroll-field"],
   // The menu's chunk is not listed: split button loads the menu on first open
   // (menu/inner, its symbol module, is the only menu module still initial).
   "split-button": ["button"],
@@ -131,6 +130,7 @@ export const KNOWN_DEFERRED_DEPS: Partial<Record<ComponentName, readonly Compone
   "fab-menu": ["menu"],
   "icon-button": ["tooltip"],
   "split-button": ["menu"],
+  timepicker: ["scroll-field"],
 };
 
 export const SCENARIO_DEFS = [
