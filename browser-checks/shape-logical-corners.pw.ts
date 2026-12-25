@@ -192,11 +192,11 @@ async function runInBrowser(browser: Browser) {
     assert.equal(await readClosedSide("#drawer-closed-css-rtl-start"), "off-right");
     assert.equal(await readClosedSide("#drawer-closed-css-rtl-end"), "off-left");
 
-    // Side sheet modal: --end rounds inline-start, --start rounds inline-end
-    assert.deepEqual(await read("#side-ltr-end .mtrl-side-sheet__container"), { tl: "16px", tr: "0px", bl: "16px", br: "0px" });
-    assert.deepEqual(await read("#side-rtl-end .mtrl-side-sheet__container"), { tl: "0px", tr: "16px", bl: "0px", br: "16px" });
-    assert.deepEqual(await read("#side-ltr-start .mtrl-side-sheet__container"), { tl: "0px", tr: "16px", bl: "0px", br: "16px" });
-    assert.deepEqual(await read("#side-rtl-start .mtrl-side-sheet__container"), { tl: "16px", tr: "0px", bl: "16px", br: "0px" });
+    // Side sheet modal: all four corners are CornerLarge (16px) in both LTR and RTL (f6f9662b6)
+    assert.deepEqual(await read("#side-ltr-end .mtrl-side-sheet__container"), { tl: "16px", tr: "16px", bl: "16px", br: "16px" });
+    assert.deepEqual(await read("#side-rtl-end .mtrl-side-sheet__container"), { tl: "16px", tr: "16px", bl: "16px", br: "16px" });
+    assert.deepEqual(await read("#side-ltr-start .mtrl-side-sheet__container"), { tl: "16px", tr: "16px", bl: "16px", br: "16px" });
+    assert.deepEqual(await read("#side-rtl-start .mtrl-side-sheet__container"), { tl: "16px", tr: "16px", bl: "16px", br: "16px" });
 
     // Bottom sheet: extra-large top (28px)
     assert.deepEqual(await read("#bs-ltr .mtrl-bottom-sheet__container"), { tl: "28px", tr: "28px", bl: "0px", br: "0px" });
