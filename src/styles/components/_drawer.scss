@@ -233,21 +233,22 @@ $section-reveal-scale: var(--#{base.$prefix}-drawer-section-reveal-scale, 0);
         }
 
         // Cover the gap the spring's overshoot opens at the docked edge
+        // without subpixel seams or elevation bleed at the docked edge.
         &.#{$component}--start .#{$component}__sheet {
-            box-shadow: f.get-elevation(1), (-1 * m.$sheet-overshoot-guard) 0 0 0 t.color("surface-container-low");
+            @include m.sheet-overshoot-guard('left', t.color("surface-container-low"));
         }
 
         &.#{$component}--end .#{$component}__sheet {
-            box-shadow: f.get-elevation(1), m.$sheet-overshoot-guard 0 0 0 t.color("surface-container-low");
+            @include m.sheet-overshoot-guard('right', t.color("surface-container-low"));
         }
 
         @include m.rtl {
             &.#{$component}--start .#{$component}__sheet {
-                box-shadow: f.get-elevation(1), m.$sheet-overshoot-guard 0 0 0 t.color("surface-container-low");
+                @include m.sheet-overshoot-guard('right', t.color("surface-container-low"));
             }
 
             &.#{$component}--end .#{$component}__sheet {
-                box-shadow: f.get-elevation(1), (-1 * m.$sheet-overshoot-guard) 0 0 0 t.color("surface-container-low");
+                @include m.sheet-overshoot-guard('left', t.color("surface-container-low"));
             }
         }
     }
@@ -282,7 +283,7 @@ $section-reveal-scale: var(--#{base.$prefix}-drawer-section-reveal-scale, 0);
 
     &.#{$component}--modal.#{$component}--bottom .#{$component}__sheet {
         // Cover the gap the spring's overshoot opens at the bottom edge
-        box-shadow: 0 m.$sheet-overshoot-guard 0 0 t.color("surface-container-low"), f.get-elevation(1);
+        @include m.sheet-overshoot-guard('bottom', t.color("surface-container-low"));
     }
 
     // A standard bottom drawer stays in the page: full width, content height,
@@ -327,6 +328,7 @@ $section-reveal-scale: var(--#{base.$prefix}-drawer-section-reveal-scale, 0);
         width: var(--#{base.$prefix}-drawer-width, $default-width);
         max-width: calc(100vw - 56px);
         height: 100%;
+        border: 0 solid transparent;
         overflow-y: auto;
         overflow-x: hidden;
         box-sizing: border-box;

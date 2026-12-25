@@ -134,10 +134,14 @@ describe('drawer', () => {
 
   test('the modal sheet covers the overshoot gap at the edge it docks to, in either direction', () => {
     const colour = 'var(--mtrl-sys-color-surface-container-low)';
-    expect(value('drawer', '.mtrl-drawer--modal.mtrl-drawer--start .mtrl-drawer__sheet', 'box-shadow')).toEndWith(`, -32px 0 0 0 ${colour}`);
-    expect(value('drawer', '.mtrl-drawer--modal.mtrl-drawer--end .mtrl-drawer__sheet', 'box-shadow')).toEndWith(`, 32px 0 0 0 ${colour}`);
-    expect(value('drawer', '[dir=rtl] .mtrl-drawer--modal:not(:where(.mtrl-ltr, .mtrl-ltr *)).mtrl-drawer--start .mtrl-drawer__sheet', 'box-shadow')).toEndWith(`, 32px 0 0 0 ${colour}`);
-    expect(value('drawer', '[dir=rtl] .mtrl-drawer--modal:not(:where(.mtrl-ltr, .mtrl-ltr *)).mtrl-drawer--end .mtrl-drawer__sheet', 'box-shadow')).toEndWith(`, -32px 0 0 0 ${colour}`);
+    const left = `linear-gradient(${colour}, ${colour}) 1/0 0 0 33px/0 0 0 32px`;
+    const right = `linear-gradient(${colour}, ${colour}) 1/0 33px 0 0/0 32px 0 0`;
+    const bottom = `linear-gradient(${colour}, ${colour}) 1/0 0 33px 0/0 0 32px 0`;
+    expect(value('drawer', '.mtrl-drawer--modal.mtrl-drawer--start .mtrl-drawer__sheet', 'border-image')).toBe(left);
+    expect(value('drawer', '.mtrl-drawer--modal.mtrl-drawer--end .mtrl-drawer__sheet', 'border-image')).toBe(right);
+    expect(value('drawer', '[dir=rtl] .mtrl-drawer--modal:not(:where(.mtrl-ltr, .mtrl-ltr *)).mtrl-drawer--start .mtrl-drawer__sheet', 'border-image')).toBe(right);
+    expect(value('drawer', '[dir=rtl] .mtrl-drawer--modal:not(:where(.mtrl-ltr, .mtrl-ltr *)).mtrl-drawer--end .mtrl-drawer__sheet', 'border-image')).toBe(left);
+    expect(value('drawer', '.mtrl-drawer.mtrl-drawer--modal.mtrl-drawer--bottom .mtrl-drawer__sheet', 'border-image')).toBe(bottom);
   });
 
   test('reduced motion stops the open transitions too, not only the closed ones', () => {

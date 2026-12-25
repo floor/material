@@ -235,8 +235,6 @@ test("modal drawer (side & bottom) and bottom sheet have zero subpixel overshoot
         assert.equal(dSeam, 0, `${browserName}/${c.name}(-${shift}): subpixel seam at ${frac} read ${seamPx} (d=${dSeam}) instead of ${SHEET}`);
         assert.equal(dEdge, 0, `${browserName}/${c.name}(-${shift}): docked edge read ${edgePx} (d=${dEdge}) instead of ${SHEET}`);
       }
-      const isolation = await page.evaluate((sel) => getComputedStyle(document.querySelector(sel)!).isolation, c.sel);
-      assert.equal(isolation, "isolate", `${browserName}/${c.name}: sheet must isolate its stacking context`);
       console.log(`${browserName}/${c.name.padEnd(24)} | ${summary.join(" ")}`);
     }
 
@@ -281,7 +279,7 @@ test("modal drawer (side & bottom) and bottom sheet have zero subpixel overshoot
       });
       stage.appendChild(sheet.element);
       sheet.open();
-      const handle = sheet.element.querySelector(".mtrl-bottom-sheet__drag-handle") as HTMLElement;
+      const handle = sheet.element.querySelector(".mtrl-bottom-sheet__handle") as HTMLElement;
       const container = sheet.element.querySelector(".mtrl-bottom-sheet__container") as HTMLElement;
       const hr = handle.getBoundingClientRect();
       const cr = container.getBoundingClientRect();
@@ -296,22 +294,28 @@ test("modal drawer (side & bottom) and bottom sheet have zero subpixel overshoot
     await page.mouse.up();
     assert(topMidDrag > dragResult.topBefore + 20, `${browserName}: dragging bottom sheet handle did not move container (${topMidDrag} vs ${dragResult.topBefore})`);
 
-    // 4. Forced colors control: both modal drawer and bottom sheet keep their high-contrast outlines
+    // 4. Forced colors control: drawer keeps its 1px border, bottom sheet keeps
+    // its high-contrast outline, and both suppress the overshoot border-image.
     const hcCtx = await browser.newContext({ viewport: { width: 800, height: 600 }, reducedMotion: "reduce", forcedColors: "active" });
     const hcPage = await hcCtx.newPage();
     try {
-      for (const [label, css, markup, sel] of [
-        ["drawer", drawerCss, seamCases[0]!.markup, ".mtrl-drawer__sheet"],
-        ["bottom-sheet", bottomSheetCss, seamCases[5]!.markup, ".mtrl-bottom-sheet__container"],
-      ] as const) {
-        await hcPage.setContent(pageHtml("ltr", css, markup), { waitUntil: "load" });
-        const outline = await hcPage.evaluate((s) => {
-          const cs = getComputedStyle(document.querySelector(s)!);
-          return { style: cs.outlineStyle, width: cs.outlineWidth };
-        }, sel);
-        assert.notEqual(outline.style, "none", `${browserName}/${label}: forced-colors outline missing`);
-        assert.notEqual(outline.width, "0px", `${browserName}/${label}: forced-colors outline width 0`);
-      }
+      await hcPage.setContent(pageHtml("ltr", drawerCss, seamCases[0]!.markup), { waitUntil: "load" });
+      const drawerHc = await hcPage.evaluate(() => {
+        const cs = getComputedStyle(document.querySelector(".mtrl-drawer__sheet")!);
+        return { borderWidth: cs.borderTopWidth, borderStyle: cs.borderTopStyle, borderImageSource: cs.borderImageSource };
+      });
+      assert.equal(drawerHc.borderStyle, "solid", `${browserName}/drawer: forced-colors border missing`);
+      assert.equal(drawerHc.borderWidth, "1px", `${browserName}/drawer: forced-colors 1px border lost`);
+      assert.equal(drawerHc.borderImageSource, "none", `${browserName}/drawer: forced-colors must suppress border-image guard`);
+
+      await hcPage.setContent(pageHtml("ltr", bottomSheetCss, seamCases[5]!.markup), { waitUntil: "load" });
+      const bsHc = await hcPage.evaluate(() => {
+        const cs = getComputedStyle(document.querySelector(".mtrl-bottom-sheet__container")!);
+        return { outlineStyle: cs.outlineStyle, outlineWidth: cs.outlineWidth, borderImageSource: cs.borderImageSource };
+      });
+      assert.notEqual(bsHc.outlineStyle, "none", `${browserName}/bottom-sheet: forced-colors outline missing`);
+      assert.notEqual(bsHc.outlineWidth, "0px", `${browserName}/bottom-sheet: forced-colors outline width 0`);
+      assert.equal(bsHc.borderImageSource, "none", `${browserName}/bottom-sheet: forced-colors must suppress border-image guard`);
     } finally {
       await hcCtx.close();
     }

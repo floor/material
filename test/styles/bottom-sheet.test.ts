@@ -26,10 +26,10 @@ describe('bottom sheet stylesheet', () => {
   test('the container is surface-container-low at level 1', () => {
     expect(value('.mtrl-bottom-sheet__container', 'background-color')).toBe('var(--mtrl-sys-color-surface-container-low)');
     expect(value('.mtrl-bottom-sheet__container', 'color')).toBe('var(--mtrl-sys-color-on-surface)');
-    // DockedStandardContainerElevation is Level1. The solid shadow is listed
-    // first so it paints over that elevation and covers the gap the opening
-    // spring's overshoot leaves at the bottom edge.
-    expect(value('.mtrl-bottom-sheet__container', 'box-shadow')).toBe('0 32px 0 0 var(--mtrl-sys-color-surface-container-low), 0px 1px 2px rgba(0, 0, 0, 0.3), 0px 1px 3px 1px rgba(0, 0, 0, 0.15)');
+    // DockedStandardContainerElevation is Level1; the overshoot guard uses
+    // border-image-outset (33px width / 32px outset = 1px overlap).
+    expect(value('.mtrl-bottom-sheet__container', 'box-shadow')).toBe('0px 1px 2px rgba(0, 0, 0, 0.3), 0px 1px 3px 1px rgba(0, 0, 0, 0.15)');
+    expect(value('.mtrl-bottom-sheet__container', 'border-image')).toBe('linear-gradient(var(--mtrl-sys-color-surface-container-low), var(--mtrl-sys-color-surface-container-low)) 1/0 0 33px 0/0 0 32px 0');
   });
 
   test('only the top corners round, at extra-large', () => {

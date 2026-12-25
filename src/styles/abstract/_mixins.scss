@@ -202,6 +202,30 @@ $icons: (
 // The spring overshoots by about 1.5% of the distance travelled.
 $sheet-overshoot-guard: 32px;
 
+// Paint-only overshoot cover on a square docked edge using border-image-outset:
+// paints 32px outside the border box (no scroll overflow, not clipped by
+// overflow-x/y on scrolling sheets like .mtrl-drawer__sheet) and overlaps the
+// docked edge by 1px inside the border box so it covers both the container's
+// elevation blur and subpixel antialiasing seams across all engines without
+// touching ::before or creating a stacking context.
+@mixin sheet-overshoot-guard($edge, $color) {
+  $overlap: $sheet-overshoot-guard + 1px;
+
+  @if $edge == 'bottom' {
+    border-image: linear-gradient($color, $color) 1 / 0 0 #{$overlap} 0 / 0 0 #{$sheet-overshoot-guard} 0;
+  } @else if $edge == 'left' {
+    border-image: linear-gradient($color, $color) 1 / 0 0 0 #{$overlap} / 0 0 0 #{$sheet-overshoot-guard};
+  } @else if $edge == 'right' {
+    border-image: linear-gradient($color, $color) 1 / 0 #{$overlap} 0 0 / 0 #{$sheet-overshoot-guard} 0 0;
+  } @else {
+    @error "sheet-overshoot-guard: unknown edge '#{$edge}' (expected 'bottom', 'left', or 'right')";
+  }
+
+  @include high-contrast {
+    border-image: none;
+  }
+}
+
 @mixin motion-transition($properties...) {
   $transitions: ();
   @each $prop in $properties {

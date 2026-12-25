@@ -758,6 +758,7 @@
     "bottom-sheet:check": "bunx --bun playwright test browser-checks/bottom-sheet-drag.pw.ts",
     "bottom-sheet-focus:check": "bunx --bun playwright test browser-checks/bottom-sheet-focus.pw.ts",
     "sheet-closed-focus:check": "bunx --bun playwright test browser-checks/sheet-closed-focus.pw.ts",
+    "sheet-overshoot-seam:check": "bunx --bun playwright test browser-checks/sheet-overshoot-seam.pw.ts",
     "close-icon-button-ripple:check": "bunx --bun playwright test browser-checks/close-icon-button-ripple.pw.ts",
     "side-sheet-divider:check": "bunx --bun playwright test browser-checks/side-sheet-divider.pw.ts",
     "side-sheet-pressed-state:check": "bunx --bun playwright test browser-checks/side-sheet-pressed-state.pw.ts",
