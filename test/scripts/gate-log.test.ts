@@ -336,7 +336,7 @@ describe("scripts/gate-log.ts", () => {
     const dir = mkdtempSync(join(tmpdir(), "gate-log-test."));
     try {
       const plan: GuardPlan = {
-        base: BASE,
+        base: checkoutHead(),
         head: checkoutHead(),
         jobs: [
           { check: "lint", command: "printf ok", engine: null },
@@ -417,7 +417,7 @@ describe("scripts/gate-log.ts", () => {
       const refusedScript = join(dir, "refused.sh");
       writeFileSync(refusedScript, `printf '%s\\n' "$MTRL_TEST_REFUSAL" ${details} "$MTRL_TEST_REFUSAL_TAIL" >&2\nexit 2\n`);
       const plan: GuardPlan = {
-        base: BASE,
+        base: checkoutHead(),
         head: checkoutHead(),
         jobs: [{ check: "lint", command: 'sh "$MTRL_TEST_REFUSED_SCRIPT"', engine: null }],
       };
@@ -705,6 +705,126 @@ describe("scripts/gate-log.ts", () => {
       expect(runRes.exitCode).not.toBe(0);
       expect(runRes.stderr.toString()).toContain(".prototype-baseline");
       expect(readFileSync(sentinelPath, "utf8")).toBe("user-owned\n");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test("renderGateLog derives the lane from changed files with laneOfChangedFiles and refuses a mismatch", () => {
+    const fastFiles = ["README.extra.md"];
+    const coreFiles = ["scripts/merge-evidence.ts"];
+    const render = (lane: "fast" | "core", changedFiles: string[]) => renderGateLog({
+      base: BASE,
+      head: HEAD,
+      lane,
+      changedFiles,
+      rules: RULES,
+      jobs: SAMPLE_JOBS,
+      records: SAMPLE_RECORDS,
+      size: "own 0 B",
+      signature: "**Agent:** Gemini Neon 4 · reviewer",
+    });
+    expect(() => render("core", fastFiles)).toThrow(/Lane|fast/);
+    expect(() => render("fast", coreFiles)).toThrow(/Lane|core/);
+    expect(render("fast", fastFiles)).toContain("Lane: fast");
+    expect(render("core", coreFiles)).toContain("Lane: core");
+  });
+
+  test("verifyGateLogCoverage refuses a log whose Lane differs from the lane derived from changed files", () => {
+    const fastFiles = ["README.extra.md"];
+    const coreLog = renderGateLog({
+      base: BASE,
+      head: HEAD,
+      lane: "core",
+      jobs: SAMPLE_JOBS,
+      records: SAMPLE_RECORDS,
+      size: "own 0 B",
+      signature: "**Agent:** Gemini Neon 4 · reviewer",
+    });
+    const mismatch = verifyGateLogCoverage(coreLog, SAMPLE_JOBS, RULES, { changedFiles: fastFiles });
+    expect(mismatch.ok).toBe(false);
+    expect(mismatch.gaps.join("\n")).toMatch(/Lane/);
+    const fastLog = renderGateLog({
+      base: BASE,
+      head: HEAD,
+      lane: "fast",
+      jobs: SAMPLE_JOBS,
+      records: SAMPLE_RECORDS,
+      size: "own 0 B",
+      signature: "**Agent:** Gemini Neon 4 · reviewer",
+    });
+    expect(verifyGateLogCoverage(fastLog, SAMPLE_JOBS, RULES, { changedFiles: fastFiles }).ok).toBe(true);
+  });
+
+  test("CLI render and verify refuse a lane mismatch against the git diff", () => {
+    const dir = mkdtempSync(join(tmpdir(), "gate-log-lane."));
+    try {
+      const gitEnv = {
+        ...process.env,
+        GIT_AUTHOR_NAME: "Fixture",
+        GIT_AUTHOR_EMAIL: "fixture@example.com",
+        GIT_COMMITTER_NAME: "Fixture",
+        GIT_COMMITTER_EMAIL: "fixture@example.com",
+      };
+      const git = (...args: string[]) => {
+        const res = Bun.spawnSync(["git", ...args], { cwd: dir, env: gitEnv, stdout: "pipe", stderr: "pipe" });
+        if (res.exitCode !== 0) throw new Error(res.stderr.toString());
+        return res.stdout.toString().trim();
+      };
+      git("init", "-q", "-b", "main");
+      writeFileSync(join(dir, "README.md"), "base\n");
+      git("add", "README.md");
+      git("commit", "-q", "-m", "base");
+      const baseSha = git("rev-parse", "HEAD");
+      writeFileSync(join(dir, "README.extra.md"), "changed\n");
+      git("add", "README.extra.md");
+      git("commit", "-q", "-m", "fast change");
+      const headSha = git("rev-parse", "HEAD");
+
+      const plan: GuardPlan = {
+        base: baseSha,
+        head: headSha,
+        jobs: [{ check: "bun test test/build", command: "true", engine: null }],
+      };
+      const planPath = join(dir, "plan.json");
+      const runsPath = join(dir, "runs.jsonl");
+      const logPath = join(dir, "log.md");
+      writeFileSync(planPath, JSON.stringify(plan));
+      const script = resolve(import.meta.dir, "../../scripts/gate-log.ts");
+      const runRes = Bun.spawnSync(["bun", "run", script, "run", "--plan", planPath, "--out", runsPath], {
+        cwd: dir,
+        stdout: "pipe",
+        stderr: "pipe",
+      });
+      expect(runRes.exitCode, `${runRes.stdout.toString()}\n${runRes.stderr.toString()}`).toBe(0);
+
+      const wrongLane = Bun.spawnSync(
+        ["bun", "run", script, "render", "--plan", planPath, "--runs", runsPath, "--lane", "core", "--size", "own 0 B", "--agent", "Gemini Neon 4 · reviewer", "--out", logPath],
+        { cwd: dir, stdout: "pipe", stderr: "pipe" },
+      );
+      expect(wrongLane.exitCode).not.toBe(0);
+      expect(wrongLane.stderr.toString()).toMatch(/Lane|fast/);
+
+      const renderRes = Bun.spawnSync(
+        ["bun", "run", script, "render", "--plan", planPath, "--runs", runsPath, "--lane", "fast", "--size", "own 0 B", "--agent", "Gemini Neon 4 · reviewer", "--out", logPath],
+        { cwd: dir, stdout: "pipe", stderr: "pipe" },
+      );
+      expect(renderRes.exitCode, `${renderRes.stdout.toString()}\n${renderRes.stderr.toString()}`).toBe(0);
+      const goodVerify = Bun.spawnSync(["bun", "run", script, "verify", logPath, "--plan", planPath], {
+        cwd: dir,
+        stdout: "pipe",
+        stderr: "pipe",
+      });
+      expect(goodVerify.exitCode, `${goodVerify.stdout.toString()}\n${goodVerify.stderr.toString()}`).toBe(0);
+
+      writeFileSync(logPath, readFileSync(logPath, "utf8").replace("Lane: fast", "Lane: core"));
+      const badVerify = Bun.spawnSync(["bun", "run", script, "verify", logPath, "--plan", planPath], {
+        cwd: dir,
+        stdout: "pipe",
+        stderr: "pipe",
+      });
+      expect(badVerify.exitCode).not.toBe(0);
+      expect(badVerify.stderr.toString()).toMatch(/Lane/);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
