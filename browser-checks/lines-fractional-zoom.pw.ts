@@ -191,7 +191,7 @@ test("lines paint evenly at fractional zoom and keep user overrides", async ({ b
         const style = getComputedStyle(element);
         return { background: style.backgroundColor, border: style.borderTopColor, color: style.color };
       });
-      const ink = rgbOf(forced.background) ?? rgbOf(forced.border) ?? rgbOf(forced.color);
+      const ink = rgbOf(forced.border) ?? rgbOf(forced.color) ?? rgbOf(forced.background);
       assert(ink, `${browserName} ${line.name}: no forced-colors ink in ${JSON.stringify(forced)}`);
       const measured = await thickness(forcedPage, ink, line.selector);
       assert.deepEqual(measured.thickness, [1, 1, 1],
