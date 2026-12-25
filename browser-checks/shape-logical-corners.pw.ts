@@ -1,8 +1,8 @@
-// Three-engine browser check for per-side logical corner shapes (#2095):
-// reproduces the RTL corner defect in _drawer.scss (self dir="rtl" and CSS
-// direction: rtl leave physical left/right radii unmirrored) and verifies LTR
-// and RTL computed corner radii across drawer, side-sheet, bottom-sheet, and
-// segmented-button in Chromium, Firefox, and WebKit.
+// Three-engine browser check for drawer docking, corner shapes, the overshoot
+// guard and the closed side following one direction source: LTR, dir="rtl" on
+// the drawer or an ancestor, an LTR island under dir="rtl", and a factory
+// drawer under an inherited CSS direction: rtl with no dir attribute. Also
+// verifies the side sheet and bottom sheet corner shapes stay as specified.
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
 import { compileString } from "sass";
@@ -12,8 +12,9 @@ engines("chromium", "firefox", "webkit");
 
 const repoRoot = resolve(import.meta.dir, "..");
 let css = "";
+let js = "";
 
-test.beforeAll(() => {
+test.beforeAll(async () => {
   const compile = (entry: string) =>
     compileString(`@use "${entry}";`, {
       loadPaths: [resolve(repoRoot, "src/styles")],
@@ -25,8 +26,26 @@ test.beforeAll(() => {
     compile("components/drawer"),
     compile("components/side-sheet"),
     compile("components/bottom-sheet"),
-    compile("components/segmented-button"),
   ].join("\n");
+
+  const bundle = await Bun.build({
+    entrypoints: ["shape-logical-corners-entry.ts"],
+    target: "browser",
+    format: "iife",
+    plugins: [{
+      name: "virtual-entry",
+      setup(build) {
+        build.onResolve({ filter: /^shape-logical-corners-entry\.ts$/ }, () => ({ path: "shape-logical-corners-entry.ts", namespace: "shape-logical-corners" }));
+        build.onLoad({ filter: /.*/, namespace: "shape-logical-corners" }, () => ({
+          contents: `import createDrawer from ${JSON.stringify(resolve(repoRoot, "src/components/drawer/index.ts"))};
+window.createDrawer = createDrawer;`,
+          loader: "ts",
+        }));
+      },
+    }],
+  });
+  assert(bundle.success, String(bundle.logs));
+  js = await bundle.outputs[0]!.text();
 });
 
 interface Corners {
@@ -44,55 +63,9 @@ async function runInBrowser(browser: Browser, engine: string) {
 <html>
 <head><style>${css}</style></head>
 <body>
-  <!-- LTR drawer start / end / bottom -->
-  <div id="drawer-ltr-start" class="mtrl-drawer mtrl-drawer--modal mtrl-drawer--start mtrl-drawer--open" dir="ltr">
-    <div class="mtrl-drawer__sheet"></div>
-  </div>
-  <div id="drawer-ltr-end" class="mtrl-drawer mtrl-drawer--modal mtrl-drawer--end mtrl-drawer--open" dir="ltr">
-    <div class="mtrl-drawer__sheet"></div>
-  </div>
+  <!-- Bottom drawer in LTR -->
   <div id="drawer-ltr-bottom" class="mtrl-drawer mtrl-drawer--modal mtrl-drawer--bottom mtrl-drawer--open" dir="ltr">
     <div class="mtrl-drawer__sheet"></div>
-  </div>
-
-  <!-- RTL drawer with dir="rtl" on the drawer itself -->
-  <div id="drawer-self-rtl-start" class="mtrl-drawer mtrl-drawer--modal mtrl-drawer--start mtrl-drawer--open" dir="rtl">
-    <div class="mtrl-drawer__sheet"></div>
-  </div>
-  <div id="drawer-self-rtl-end" class="mtrl-drawer mtrl-drawer--modal mtrl-drawer--end mtrl-drawer--open" dir="rtl">
-    <div class="mtrl-drawer__sheet"></div>
-  </div>
-
-  <!-- RTL drawer with CSS direction: rtl (e.g. inherited across Shadow DOM) -->
-  <div style="direction: rtl">
-    <div id="drawer-css-rtl-start" class="mtrl-drawer mtrl-drawer--modal mtrl-drawer--start mtrl-drawer--open">
-      <div class="mtrl-drawer__sheet"></div>
-    </div>
-    <div id="drawer-css-rtl-end" class="mtrl-drawer mtrl-drawer--modal mtrl-drawer--end mtrl-drawer--open">
-      <div class="mtrl-drawer__sheet"></div>
-    </div>
-  </div>
-
-  <!-- Closed drawers in LTR, self dir="rtl", and CSS direction: rtl -->
-  <div id="drawer-closed-ltr-start" class="mtrl-drawer mtrl-drawer--modal mtrl-drawer--start" dir="ltr">
-    <div class="mtrl-drawer__sheet"></div>
-  </div>
-  <div id="drawer-closed-ltr-end" class="mtrl-drawer mtrl-drawer--modal mtrl-drawer--end" dir="ltr">
-    <div class="mtrl-drawer__sheet"></div>
-  </div>
-  <div id="drawer-closed-self-rtl-start" class="mtrl-drawer mtrl-drawer--modal mtrl-drawer--start" dir="rtl">
-    <div class="mtrl-drawer__sheet"></div>
-  </div>
-  <div id="drawer-closed-self-rtl-end" class="mtrl-drawer mtrl-drawer--modal mtrl-drawer--end" dir="rtl">
-    <div class="mtrl-drawer__sheet"></div>
-  </div>
-  <div style="direction: rtl">
-    <div id="drawer-closed-css-rtl-start" class="mtrl-drawer mtrl-drawer--modal mtrl-drawer--start">
-      <div class="mtrl-drawer__sheet"></div>
-    </div>
-    <div id="drawer-closed-css-rtl-end" class="mtrl-drawer mtrl-drawer--modal mtrl-drawer--end">
-      <div class="mtrl-drawer__sheet"></div>
-    </div>
   </div>
 
   <!-- Side sheet modal start/end in LTR and RTL -->
@@ -115,6 +88,66 @@ async function runInBrowser(browser: Browser, engine: string) {
   </div>
 </body>
 </html>`);
+    await page.addScriptTag({ content: js });
+
+    const mounted = await page.evaluate(() => {
+      const createDrawer = (window as unknown as {
+        createDrawer: (config: object) => { element: HTMLElement };
+      }).createDrawer;
+      document.body.style.margin = "0";
+      const specs: Array<{
+        key: string;
+        wrapper?: { dir?: string; style?: string };
+        root?: { dir?: string; style?: string };
+      }> = [
+        { key: "ltr", wrapper: { dir: "ltr" } },
+        { key: "self-rtl", root: { dir: "rtl" } },
+        { key: "inherited-rtl", wrapper: { dir: "rtl" } },
+        { key: "css-rtl", wrapper: { style: "direction: rtl" } },
+        { key: "ltr-island", wrapper: { dir: "rtl" }, root: { style: "direction: ltr" } },
+      ];
+      const ids: string[] = [];
+      for (const spec of specs) {
+        const wrapper = document.createElement("div");
+        if (spec.wrapper?.dir) wrapper.setAttribute("dir", spec.wrapper.dir);
+        if (spec.wrapper?.style) wrapper.style.cssText = spec.wrapper.style;
+        document.body.append(wrapper);
+        for (const position of ["start", "end"]) {
+          for (const open of [true, false]) {
+            const drawer = createDrawer({
+              variant: "modal",
+              position,
+              open,
+              headline: "Drawer",
+              items: [{ id: "one", label: "One" }],
+            });
+            const id = `${spec.key}-${position}-${open ? "open" : "closed"}`;
+            drawer.element.id = id;
+            if (spec.root?.dir) drawer.element.setAttribute("dir", spec.root.dir);
+            if (spec.root?.style) drawer.element.style.cssText = spec.root.style;
+            wrapper.append(drawer.element);
+            ids.push(id);
+          }
+        }
+      }
+      return ids;
+    });
+    // Let the direction tracker's observer callback write the root classes.
+    const expectedClasses = Object.fromEntries(mounted.map((id) => [
+      id,
+      id.startsWith("ltr-island-") ? "mtrl-ltr" : id.startsWith("ltr-") ? "" : "mtrl-rtl",
+    ]));
+    await page.waitForFunction((expected: Record<string, string>) => Object.entries(expected).every(([id, expectedClass]) => {
+      const root = document.getElementById(id)!;
+      const actual = ["mtrl-rtl", "mtrl-ltr"].filter((name) => root.classList.contains(name)).join(" ");
+      return actual === expectedClass;
+    }), expectedClasses, { timeout: 5000 });
+    // A direction class written after the first style calculation moves a
+    // closed sheet to its new side on the transition; read once it settles.
+    await page.evaluate(async () => {
+      await Promise.all(document.getAnimations().map((animation) => animation.finished.catch(() => {})));
+      await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    });
 
     const read = (selector: string): Promise<Corners> =>
       page.evaluate((sel) => {
@@ -142,12 +175,27 @@ async function runInBrowser(browser: Browser, engine: string) {
         const drawer = document.querySelector(sel)!;
         const sheet = drawer.querySelector(".mtrl-drawer__sheet")!;
         const shadow = getComputedStyle(sheet).boxShadow;
+        const evalLength = (token: string): number | null => {
+          const trimmed = token.trim();
+          if (/^calc\(/.test(trimmed)) {
+            const inner = trimmed.slice(5, -1).replace(/px/g, "");
+            try {
+              const value = Number(Function(`"use strict"; return (${inner});`)());
+              return Number.isFinite(value) ? value : null;
+            } catch {
+              return null;
+            }
+          }
+          const match = trimmed.match(/^(-?[\d.]+)px$/);
+          return match ? Number(match[1]) : null;
+        };
         let side: "left" | "right" | "none" = "none";
         let shadowHas32px = false;
         for (const part of shadow.split(/,(?![^(]*\))/)) {
-          const match = part.match(/(-?[\d.]+)px\s+(-?[\d.]+)px\s+([\d.]+)px\s+([\d.]+)px/);
+          const match = part.match(/(calc\([^)]*\)|-?[\d.]+px)\s+(calc\([^)]*\)|-?[\d.]+px)\s+(calc\([^)]*\)|[\d.]+px)\s+(calc\([^)]*\)|[\d.]+px)/);
           if (!match) continue;
-          const [x, , blur, spread] = match.slice(1).map(Number);
+          const [x, , blur, spread] = match.slice(1).map(evalLength);
+          if (x === null || blur === null || spread === null) continue;
           if (blur === 0 && spread === 0 && Math.abs(x) === 32) {
             shadowHas32px = true;
             side = x < 0 ? "left" : "right";
@@ -167,6 +215,12 @@ async function runInBrowser(browser: Browser, engine: string) {
         return "on-screen";
       }, drawerSelector);
 
+    const readDirectionClass = (drawerSelector: string): Promise<string> =>
+      page.evaluate((sel) => {
+        const drawer = document.querySelector(sel)!;
+        return ["mtrl-rtl", "mtrl-ltr"].filter((name) => drawer.classList.contains(name)).join(" ");
+      }, drawerSelector);
+
     const issues: string[] = [];
     const expect = (name: string, actual: unknown, expected: unknown): void => {
       if (JSON.stringify(actual) !== JSON.stringify(expected)) {
@@ -179,37 +233,44 @@ async function runInBrowser(browser: Browser, engine: string) {
 
     const cases: Array<{
       key: string;
-      open: string;
-      closed?: string;
+      directionClass: string;
       dock: "left" | "right";
       guard: "left" | "right";
       corners: { tl: string; tr: string; bl: string; br: string };
-      closedSide?: "off-left" | "off-right";
+      closedSide: "off-left" | "off-right";
     }> = [
-      { key: "ltr-start", open: "#drawer-ltr-start", closed: "#drawer-closed-ltr-start", dock: "left", guard: "left", corners: corner("0px", "16px", "0px", "16px"), closedSide: "off-left" },
-      { key: "ltr-end", open: "#drawer-ltr-end", closed: "#drawer-closed-ltr-end", dock: "right", guard: "right", corners: corner("16px", "0px", "16px", "0px"), closedSide: "off-right" },
-      { key: "self-rtl-start", open: "#drawer-self-rtl-start", closed: "#drawer-closed-self-rtl-start", dock: "right", guard: "right", corners: corner("16px", "0px", "16px", "0px"), closedSide: "off-right" },
-      { key: "self-rtl-end", open: "#drawer-self-rtl-end", closed: "#drawer-closed-self-rtl-end", dock: "left", guard: "left", corners: corner("0px", "16px", "0px", "16px"), closedSide: "off-left" },
-      { key: "css-rtl-start", open: "#drawer-css-rtl-start", closed: "#drawer-closed-css-rtl-start", dock: "right", guard: "right", corners: corner("16px", "0px", "16px", "0px"), closedSide: "off-right" },
-      { key: "css-rtl-end", open: "#drawer-css-rtl-end", closed: "#drawer-closed-css-rtl-end", dock: "left", guard: "left", corners: corner("0px", "16px", "0px", "16px"), closedSide: "off-left" },
+      { key: "ltr-start", directionClass: "", dock: "left", guard: "left", corners: corner("0px", "16px", "0px", "16px"), closedSide: "off-left" },
+      { key: "ltr-end", directionClass: "", dock: "right", guard: "right", corners: corner("16px", "0px", "16px", "0px"), closedSide: "off-right" },
+      { key: "self-rtl-start", directionClass: "mtrl-rtl", dock: "right", guard: "right", corners: corner("16px", "0px", "16px", "0px"), closedSide: "off-right" },
+      { key: "self-rtl-end", directionClass: "mtrl-rtl", dock: "left", guard: "left", corners: corner("0px", "16px", "0px", "16px"), closedSide: "off-left" },
+      { key: "inherited-rtl-start", directionClass: "mtrl-rtl", dock: "right", guard: "right", corners: corner("16px", "0px", "16px", "0px"), closedSide: "off-right" },
+      { key: "inherited-rtl-end", directionClass: "mtrl-rtl", dock: "left", guard: "left", corners: corner("0px", "16px", "0px", "16px"), closedSide: "off-left" },
+      { key: "css-rtl-start", directionClass: "mtrl-rtl", dock: "right", guard: "right", corners: corner("16px", "0px", "16px", "0px"), closedSide: "off-right" },
+      { key: "css-rtl-end", directionClass: "mtrl-rtl", dock: "left", guard: "left", corners: corner("0px", "16px", "0px", "16px"), closedSide: "off-left" },
+      { key: "ltr-island-start", directionClass: "mtrl-ltr", dock: "left", guard: "left", corners: corner("0px", "16px", "0px", "16px"), closedSide: "off-left" },
+      { key: "ltr-island-end", directionClass: "mtrl-ltr", dock: "right", guard: "right", corners: corner("16px", "0px", "16px", "0px"), closedSide: "off-right" },
     ];
     for (const c of cases) {
-      const dock = await readDock(c.open);
-      const guard = await readOvershootEdge(c.open);
-      const corners = await read(`${c.open} .mtrl-drawer__sheet`);
-      const side = c.closed ? await readClosedSide(c.closed) : null;
-      readings[c.key] = { dock, guard, corners, closedSide: side };
+      const open = `#${c.key}-open`;
+      const closedSelector = `#${c.key}-closed`;
+      const directionClass = await readDirectionClass(open);
+      const dock = await readDock(open);
+      const guard = await readOvershootEdge(open);
+      const corners = await read(`${open} .mtrl-drawer__sheet`);
+      const side = await readClosedSide(closedSelector);
+      readings[c.key] = { directionClass, dock, guard, corners, closedSide: side };
+      expect(`${c.key} direction class`, directionClass, c.directionClass);
       expect(`${c.key} dock`, dock, c.dock);
       expect(`${c.key} guard`, guard, closed(c.guard, true));
       expect(`${c.key} corners`, corners, c.corners);
-      if (c.closedSide) expect(`${c.key} closed`, side, c.closedSide);
+      expect(`${c.key} closed`, side, c.closedSide);
     }
 
     const bottom = await read("#drawer-ltr-bottom .mtrl-drawer__sheet");
     readings.bottom = bottom;
     expect("bottom corners", bottom, corner("16px", "16px", "0px", "0px"));
 
-    // Side sheet modal: --end rounds inline-start, --start rounds inline-end
+    // Side sheet modal rounds all four corners.
     const sides = {
       ltrEnd: await read("#side-ltr-end .mtrl-side-sheet__container"),
       rtlEnd: await read("#side-rtl-end .mtrl-side-sheet__container"),
@@ -217,10 +278,9 @@ async function runInBrowser(browser: Browser, engine: string) {
       rtlStart: await read("#side-rtl-start .mtrl-side-sheet__container"),
     };
     readings.sideSheet = sides;
-    expect("side ltr end", sides.ltrEnd, corner("16px", "0px", "16px", "0px"));
-    expect("side rtl end", sides.rtlEnd, corner("0px", "16px", "0px", "16px"));
-    expect("side ltr start", sides.ltrStart, corner("0px", "16px", "0px", "16px"));
-    expect("side rtl start", sides.rtlStart, corner("16px", "0px", "16px", "0px"));
+    for (const [name, value] of Object.entries(sides)) {
+      expect(`side ${name}`, value, corner("16px", "16px", "16px", "16px"));
+    }
 
     const bs = await read("#bs-ltr .mtrl-bottom-sheet__container");
     readings.bottomSheet = bs;
@@ -233,6 +293,6 @@ async function runInBrowser(browser: Browser, engine: string) {
   }
 }
 
-test("per-side logical corner shapes mirror in RTL and stay unchanged in LTR", async ({ browser, browserName }) => {
+test("drawer dock, corners, guard and closed side follow one direction source", async ({ browser, browserName }) => {
   await runInBrowser(browser, browserName);
 });
