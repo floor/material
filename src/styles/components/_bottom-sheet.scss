@@ -263,6 +263,10 @@ dialog.#{$component} {
     &.#{$component}--partial::backdrop,
     &.#{$component}--expanded::backdrop {
         opacity: 1;
+
+        @starting-style {
+            opacity: 0;
+        }
     }
 
     @include m.reduced-motion {

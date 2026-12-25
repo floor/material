@@ -6,6 +6,7 @@
 @use "../abstract/variables" as v;
 @use "../abstract/mixins" as m;
 @use "../abstract/theme" as t;
+@use "../abstract/native-scrim" as scrim;
 
 $component: "#{base.$prefix}-search";
 
@@ -125,9 +126,6 @@ $transition-easing: cubic-bezier(0.2, 0, 0, 1);
             width: var(--#{$component}-width);
             height: auto;
 
-            &::backdrop {
-                background: t.alpha("scrim", 0.32);
-            }
         }
 
         .#{$component}__container {
@@ -240,6 +238,21 @@ $transition-easing: cubic-bezier(0.2, 0, 0, 1);
         .#{$component}__surface {
             padding-inline: $contained-view-margin;
         }
+    }
+}
+
+.#{$component}--docked .#{$component}__surface {
+    @include scrim.fade(":popover-open");
+
+    @media (prefers-reduced-motion: no-preference) {
+        transition: overlay v.motion("duration-short3") allow-discrete;
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .#{$component}--contained.#{$component}--docked .#{$component}__surface {
+        transition: padding-inline v.motion("spring-fast-spatial-duration") v.motion("spring-fast-spatial-easing"),
+            overlay v.motion("duration-short3") allow-discrete;
     }
 }
 

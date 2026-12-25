@@ -1137,6 +1137,10 @@ dialog.#{$component} {
     &.#{$component}--open::backdrop {
         opacity: 1;
         transition: m.spring(opacity, default-spatial);
+
+        @starting-style {
+            opacity: 0;
+        }
     }
 
     @include m.reduced-motion {
