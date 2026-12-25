@@ -244,7 +244,10 @@ async function checkDockedFocusExit(browser: Browser, engine: string) {
             await page.keyboard.press(direction);
           }
           assert.ok(await outside.evaluate(el => el.matches(":focus")), "Tab reaches the outside button");
-          if (policy === "return") await start.focus();
+          if (policy === "return") {
+            await page.waitForTimeout(400);
+            await start.focus();
+          }
           await page.clock.runFor(200);
           assert.equal(await expanded(), policy === "close" ? "false" : "true", "expanded state after the focus exit");
           const focused = policy === "return" ? start : outside;
