@@ -6,6 +6,7 @@ import { posix } from "node:path";
 import {
   checkPublishJobs,
   checkRequiredJobs,
+  isIgnoredCiLabelRun,
   isOutsideContributor,
   listOpenPulls,
   matchesPullRequestRun,
@@ -17,14 +18,37 @@ import {
 } from "./main-ci-proof";
 import { prPolicyRequest, resolvePrPolicyTargets, type PrSignalRequest, type SignalPull } from "./pr-policy-signal";
 import { isVerifiedReleaseBotCommit, RELEASE_BOT_BRANCH_RE, RELEASE_BOT_LOGIN, verifyCrossLabSign } from "./release-on-merge";
-import { gateOfJob, verifyGateLogCoverage, type GuardJob } from "./gate-log";
+import { declaredEnginesOfCheck, gateOfJob, verifyGateLogCoverage, type GuardJob } from "./gate-log";
+import { checksReferencingFile, formatCheckCommand } from "./ci-check-plan";
+import { GROUPS } from "./ci-checks";
 import { classifyReleasePr, isPackageJsonVersionOnly } from "./release-scope";
 
 const DEFAULT_TEAM_LOGINS: readonly string[] = ["floor", "drjonze"];
 
+type PackageScripts = Readonly<Record<string, string>>;
+
+export interface ExpectedCoverageOptions {
+  baseScripts?: PackageScripts;
+  headScripts?: PackageScripts;
+}
+
+const KNOWN_GROUP_CHECKS = new Set<string>(GROUPS.flatMap((group) => [...group.checks]));
+
+const isPlaywrightCommand = (command: string): boolean => /\bplaywright\s+test\b/.test(command);
+const isDirectCheckFile = (file: string): boolean =>
+  file.startsWith("browser-checks/") || file.startsWith("scripts/check-");
+
+const packageScripts = (pkg: Record<string, unknown> | null): PackageScripts | undefined => {
+  const scripts = pkg?.scripts;
+  if (!scripts || typeof scripts !== "object" || Array.isArray(scripts)) return undefined;
+  if (!Object.values(scripts).every(script => typeof script === "string")) return undefined;
+  return scripts as PackageScripts;
+};
+
 export const expectedCoverageJobs = (
   changedFiles: readonly string[],
   comparison: { base: string; branch: string; head: string },
+  options: ExpectedCoverageOptions = {},
 ): GuardJob[] => {
   const jobs: GuardJob[] = [
     { check: "build", command: "bun run build", engine: null },
@@ -39,7 +63,7 @@ export const expectedCoverageJobs = (
     { check: "prefix:check", command: "bun run prefix:check", engine: null },
     {
       check: "changelog:check",
-      command: `CHANGELOG_BASE=${comparison.base} CHANGELOG_BASE_REF=${comparison.branch} CHANGELOG_HEAD=${comparison.head} bun run changelog:check`,
+      command: formatCheckCommand("changelog:check", comparison),
       engine: null,
     },
     { check: "bun test test/build", command: "bun test test/build", engine: null },
@@ -55,13 +79,37 @@ export const expectedCoverageJobs = (
       { check: "forced-colors-edges:check", command: "bun run forced-colors-edges:check", engine: "chromium" },
     );
   }
-  const seen = new Set(jobs.map(job => job.command));
+  const seen = new Set(jobs.map(job => `${job.command}\0${job.engine ?? ""}`));
+  const addJob = (job: GuardJob): void => {
+    const key = `${job.command}\0${job.engine ?? ""}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    jobs.push(job);
+  };
   for (const file of changedFiles) {
     if (!file.startsWith("test/") || !file.endsWith(".test.ts")) continue;
     const command = `bun test ${file}`;
-    if (seen.has(command)) continue;
-    seen.add(command);
-    jobs.push({ check: command, command, engine: null });
+    addJob({ check: command, command, engine: null });
+  }
+  // Resolve each revision before deduplicating the required job keys. A
+  // candidate can keep a script name while changing the file it invokes.
+  for (const scripts of [options.baseScripts, options.headScripts]) {
+    if (!scripts) continue;
+    for (const file of changedFiles.filter(isDirectCheckFile)) {
+      for (const check of checksReferencingFile(file, scripts, KNOWN_GROUP_CHECKS)) {
+        const command = formatCheckCommand(check, comparison);
+        const declaredEngines = declaredEnginesOfCheck(check);
+        if (declaredEngines.length > 0) {
+          for (const engine of declaredEngines) {
+            addJob({ check, command, engine });
+          }
+        } else if (isPlaywrightCommand(scripts[check] ?? "")) {
+          addJob({ check, command, engine: "chromium" });
+        } else {
+          addJob({ check, command, engine: null });
+        }
+      }
+    }
   }
   return jobs;
 };
@@ -143,6 +191,7 @@ export interface RunInfo {
   id: number | string;
   name?: string;
   path?: string;
+  display_title?: string;
   event?: string;
   status: string;
   conclusion: string | null;
@@ -199,8 +248,10 @@ export interface EvidenceInput {
 
 export interface EvidenceResult {
   ok: boolean;
-  pending?: boolean;
+  pending: boolean;
   gaps: string[];
+  missing: string[];
+  refused: string[];
   lane?: string;
   reviewerLabs: string[];
   authorLabs: string[];
@@ -403,12 +454,17 @@ const containsFullHead = (line: string, head: string): boolean => {
 
 const NUMBERED_FINDING_LINE = /^\s*1\.\s+\S/m;
 
-/** The last verdict whose own line carries the exact full head sha, or numbered findings (1. ...) with the full head sha and no approve line. */
-const commentVerdict = (body: string, head: string): "approve" | "changes" | null => {
-  let verdict: "approve" | "changes" | null = null;
+/** The last verdict whose own line carries the exact full head sha, an approval line missing/mismatching the head ("wrong-head"), or numbered findings (1. ...) with the full head sha and no approve line. */
+const commentVerdict = (body: string, head: string): "approve" | "changes" | "wrong-head" | null => {
+  let verdict: "approve" | "changes" | "wrong-head" | null = null;
   for (const line of body.split(/\r?\n/)) {
     const kind = APPROVE_LINE.test(line) ? "approve" : CHANGES_LINE.test(line) ? "changes" : null;
-    if (kind && containsFullHead(line, head)) verdict = kind;
+    if (!kind) continue;
+    if (containsFullHead(line, head)) {
+      verdict = kind;
+    } else if (kind === "approve") {
+      verdict = "wrong-head";
+    }
   }
   if (verdict === null && NUMBERED_FINDING_LINE.test(body) && containsFullHead(body, head)) {
     return "changes";
@@ -516,13 +572,19 @@ const stricterLane = (derived: "fast" | "core", logged: "fast" | "core"): "fast"
 
 interface SignatureEvent {
   lab: string;
-  verdict: "approve" | "changes";
+  verdict: "approve" | "changes" | "wrong-head";
   at: string;
   seq: number;
 }
 
-const signatureEvents = (comments: Comment[], reviews: Review[], rules: MergeEvidenceRules, head: string): SignatureEvent[] => {
+interface SignatureScan {
+  events: SignatureEvent[];
+  unknownLabSigners: string[];
+}
+
+const signatureEvents = (comments: Comment[], reviews: Review[], rules: MergeEvidenceRules, head: string): SignatureScan => {
   const events: SignatureEvent[] = [];
+  const unknownLabSigners: string[] = [];
   const marker = String(rules.gateLog.marker ?? "");
   let seq = 0;
   for (const comment of comments) {
@@ -531,38 +593,107 @@ const signatureEvents = (comments: Comment[], reviews: Review[], rules: MergeEvi
     const body = comment.body ?? "";
     if (marker && body.includes(marker)) continue;
     const line = agentLineOf(body);
-    const lab = line ? labOf(line, rules) : null;
-    if (!lab) continue;
     const verdict = commentVerdict(body, head);
     if (!verdict) continue;
+    const lab = line ? labOf(line, rules) : null;
+    if (!lab) {
+      if (line && (verdict === "approve" || verdict === "wrong-head") && !unknownLabSigners.includes(line)) {
+        unknownLabSigners.push(line);
+      }
+      continue;
+    }
     events.push({ lab, verdict, at: comment.created_at ?? "", seq: seq++ });
   }
   for (const review of reviews) {
     if (!trustedAuthor(review)) continue;
-    if (review.commit_id !== head) continue;
     if (!["APPROVED", "CHANGES_REQUESTED", "COMMENTED"].includes(review.state)) continue;
     const line = agentLineOf(review.body);
-    const lab = line ? labOf(line, rules) : null;
-    if (!lab) continue;
-    let verdict: "approve" | "changes" | null = null;
-    if (review.state === "APPROVED") verdict = "approve";
-    else if (review.state === "CHANGES_REQUESTED") verdict = "changes";
-    else verdict = commentVerdict(review.body ?? "", head);
+    let verdict: "approve" | "changes" | "wrong-head" | null = null;
+    if (review.state === "APPROVED") {
+      verdict = review.commit_id === head ? "approve" : "wrong-head";
+    } else if (review.state === "CHANGES_REQUESTED") {
+      verdict = review.commit_id === head ? "changes" : null;
+    } else {
+      verdict = commentVerdict(review.body ?? "", head);
+    }
     if (!verdict) continue;
+    const lab = line ? labOf(line, rules) : null;
+    if (!lab) {
+      if (line && (verdict === "approve" || verdict === "wrong-head") && !unknownLabSigners.includes(line)) {
+        unknownLabSigners.push(line);
+      }
+      continue;
+    }
     events.push({ lab, verdict, at: review.submitted_at ?? "", seq: seq++ });
   }
-  return events;
+  return { events, unknownLabSigners };
 };
 
-const statusOf = async (compare: EvidenceInput["compare"], base: string, head: string): Promise<CompareInfo | null> => {
-  try {
-    return await compare(base, head);
-  } catch {
-    return null;
+const READ_ATTEMPTS = 3;
+const MAX_RETRY_WAIT_MS = 5_000;
+
+export class TransientEvidenceReadError extends Error {
+  constructor(message: string, readonly retryAfterMs = 0) {
+    super(message);
   }
-};
+}
+
+class InvalidPackageEvidence extends Error {}
+
+async function retryEvidenceRead<T>(read: () => Promise<T>): Promise<T> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await read();
+    } catch (error) {
+      if (!(error instanceof TransientEvidenceReadError) || attempt === READ_ATTEMPTS ||
+          error.retryAfterMs > MAX_RETRY_WAIT_MS) throw error;
+      await Bun.sleep(Math.max(100 * attempt, error.retryAfterMs));
+    }
+  }
+}
+
+async function readAvailable<T>(read: () => T | null | Promise<T | null>) {
+  try {
+    return { value: await retryEvidenceRead(async () => read()), transient: false };
+  } catch (error) {
+    if (!(error instanceof TransientEvidenceReadError)) throw error;
+    return { value: null, transient: true };
+  }
+}
+
+async function readGitHubResponse(label: string, read: () => Promise<Response>): Promise<Response> {
+  let response: Response;
+  try {
+    response = await read();
+  } catch (error) {
+    if (error instanceof TypeError || (error instanceof Error &&
+        (/^(TimeoutError|AbortError|SystemError)$/.test(error.name) ||
+         ("code" in error && /^(EAI_AGAIN|ENOTFOUND|ECONNREFUSED|ECONNRESET|ETIMEDOUT|FailedToOpenSocket)$/.test(String(error.code)))))) {
+      throw new TransientEvidenceReadError(`${label} network request failed`);
+    }
+    throw error;
+  }
+  const retryAfter = response.headers.get("retry-after");
+  const remaining = response.headers.get("x-ratelimit-remaining");
+  const rateLimited = response.status === 429 || (response.status === 403 &&
+    (retryAfter !== null || remaining === "0" || /\brate limit (?:exceeded|reached)\b|\bexceeded\b[^.\n]*\brate limit\b/i.test(await response.clone().text())));
+  if (rateLimited) {
+    const reset = response.headers.get("x-ratelimit-reset");
+    const retryAt = retryAfter !== null
+      ? (/^\d+$/.test(retryAfter) ? Date.now() + Number(retryAfter) * 1000 : Date.parse(retryAfter))
+      : remaining === "0" && reset !== null ? Number(reset) * 1000 : NaN;
+    const wait = Number.isFinite(retryAt) ? Math.max(0, retryAt - Date.now()) : 60_000;
+    throw new TransientEvidenceReadError(`${label} returned ${response.status} (rate limit)`, wait);
+  }
+  if (response.status >= 500) throw new TransientEvidenceReadError(`${label} returned ${response.status}`);
+  return response;
+}
 
 const RELEASE_HEAD_RE = /^release\/\d+\.\d+\.\d+$/;
+
+/** Gated bases: the vendored rules plus any patch release branch `release/X.Y.Z`. */
+export const isGatedBase = (base: string, rules: Pick<MergeEvidenceRules, "bases">): boolean =>
+  rules.bases.includes(base) || RELEASE_HEAD_RE.test(base);
 
 /**
  * The commits a release PR into main is judged by when GitHub cannot list them all, or null
@@ -575,7 +706,7 @@ const releaseCommits = async (input: EvidenceInput): Promise<{ commits: Commit[]
   if (pull.base.ref !== "main" || !RELEASE_HEAD_RE.test(pull.head.ref ?? "")) return null;
   if (pull.head.repo?.full_name !== rules.repository) return null;
   if (Math.max(input.commits.length, pull.commits ?? 0) < PR_COMMITS_CAP) return null;
-  const compared = await statusOf(input.compare, "next", head);
+  const compared = await retryEvidenceRead(async () => input.compare("next", head));
   const commits = compared?.commits;
   const total = compared?.total_commits;
   if (!Array.isArray(commits) || typeof total !== "number" || total !== commits.length || total >= PR_COMMITS_CAP) {
@@ -585,31 +716,34 @@ const releaseCommits = async (input: EvidenceInput): Promise<{ commits: Commit[]
   return { commits };
 };
 
-/** The complete evidence check; returns every gap instead of stopping at the first. */
+/** The complete evidence check; returns every gap split into refused and missing instead of stopping at the first. */
 export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResult> => {
   const { rules, head, pull, branchTip, changedFiles, comments, reviews } = input;
   const release = await releaseCommits(input);
   const commits = release?.commits ?? input.commits;
-  const gaps: string[] = release?.gap ? [release.gap] : [];
+  const refused: string[] = release?.gap ? [release.gap] : [];
+  const missing: string[] = [];
 
-  if (pull.state !== "open") gaps.push(`PR is ${pull.state}, not open`);
-  if (pull.draft) gaps.push("PR is a draft");
-  if (!rules.bases.includes(pull.base.ref)) gaps.push(`base ${pull.base.ref} is not a gated base`);
-  if (pull.head.sha !== head) gaps.push(`PR head ${pull.head.sha.slice(0, 12)} is not the checked head ${head.slice(0, 12)}`);
+  if (pull.state !== "open") refused.push(`PR is ${pull.state}, not open`);
+  if (pull.draft) missing.push("PR is a draft");
+  const releaseBase = RELEASE_HEAD_RE.test(pull.base.ref);
+  const gatedBase = isGatedBase(pull.base.ref, rules);
+  if (!gatedBase) missing.push(`base ${pull.base.ref} is not a gated base`);
+  if (pull.head.sha !== head) refused.push(`PR head ${pull.head.sha.slice(0, 12)} is not the checked head ${head.slice(0, 12)}`);
 
   const commitCount = release ? commits.length : Math.max(commits.length, typeof pull.commits === "number" ? pull.commits : 0);
   if (commitCount >= PR_COMMITS_CAP) {
-    gaps.push(`PR commits reached GitHub API cap (${commitCount} >= ${PR_COMMITS_CAP}); full commit list cannot be verified`);
+    refused.push(`PR commits reached GitHub API cap (${commitCount} >= ${PR_COMMITS_CAP}); full commit list cannot be verified`);
   }
   const fileCount = Math.max(input.fileCount ?? changedFiles.length, typeof pull.changed_files === "number" ? pull.changed_files : 0);
   if (fileCount >= PR_FILES_CAP) {
-    gaps.push(`PR files reached GitHub API cap (${fileCount} >= ${PR_FILES_CAP}); full file list cannot be verified`);
+    refused.push(`PR files reached GitHub API cap (${fileCount} >= ${PR_FILES_CAP}); full file list cannot be verified`);
   }
 
   if (Array.isArray(input.openPulls)) {
     const otherOpenPrs = otherOpenPullsAtHead(input.openPulls, head, pull.number);
     if (otherOpenPrs.length > 0) {
-      gaps.push(`head ${head.slice(0, 12)} is carried by multiple open PRs (also #${otherOpenPrs.join(", #")}); status is per commit`);
+      refused.push(`head ${head.slice(0, 12)} is carried by multiple open PRs (also #${otherOpenPrs.join(", #")}); status is per commit`);
     }
   }
 
@@ -625,13 +759,13 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
     if (model !== null) {
       if (!labOf(model, rules)) {
         unattributedCommits++;
-        gaps.push(`commit ${commit.sha.slice(0, 12)} has unrecognized Agent trailer ${JSON.stringify(model)}`);
+        refused.push(`commit ${commit.sha.slice(0, 12)} has unrecognized Agent trailer ${JSON.stringify(model)}`);
       }
       continue;
     }
     if (requiresOutsideCommitTrailer(commit)) {
       unattributedCommits++;
-      gaps.push(`commit ${commit.sha.slice(0, 12)} has no terminal Agent trailer`);
+      refused.push(`commit ${commit.sha.slice(0, 12)} has no terminal Agent trailer`);
       continue;
     }
     if (outsidePr) continue;
@@ -640,7 +774,7 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
       continue;
     }
     unattributedCommits++;
-    gaps.push(`commit ${commit.sha.slice(0, 12)} has no terminal Agent trailer`);
+    refused.push(`commit ${commit.sha.slice(0, 12)} has no terminal Agent trailer`);
   }
   const sameRepoHead = !pull.head.repo?.full_name || pull.head.repo.full_name === rules.repository;
   const forwardMergeMatch = sameRepoHead && pull.base.ref === "next" && pull.user?.login === RELEASE_BOT_LOGIN && pull.head.ref
@@ -658,12 +792,14 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
     !hasHumanGateLog
   );
 
-  if (isDelegatedBotForwardMerge) {
+  if (isDelegatedBotForwardMerge && refused.length === 0 && missing.length === 0) {
     const derivedLane = laneOfChangedFiles(changedFiles, rules, input.extraCorePaths);
     return {
       ok: false,
       pending: true,
       gaps: ["checked by the auto-merge workflow"],
+      missing: ["checked by the auto-merge workflow"],
+      refused: [],
       lane: derivedLane,
       reviewerLabs: [],
       authorLabs: authors,
@@ -673,10 +809,10 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
   }
 
   if (!outsidePr && authors.length === 0 && unattributedCommits === 0 && !hasVerifiedBotCommit) {
-    gaps.push("author lab unknown: no non-merge commit has a recognized Agent trailer");
+    refused.push("author lab unknown: no non-merge commit has a recognized Agent trailer");
   }
   const hasCorePaths = Array.isArray(rules.corePaths) && rules.corePaths.length > 0;
-  if (!hasCorePaths) gaps.push("rules have no corePaths to derive the lane");
+  if (!hasCorePaths) refused.push("rules have no corePaths to derive the lane");
   const derivedLane = laneOfChangedFiles(changedFiles, rules, input.extraCorePaths);
 
   let loggedLane: string | undefined;
@@ -685,21 +821,18 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
 
   if (outsidePr) {
     const matchingCi = (input.headRuns ?? [])
-      .filter(run => run.event === "pull_request" && run.path === CI_WORKFLOW_PATH && matchesPullRequestRun(pull, run))
+      .filter(run => run.event === "pull_request" && run.path === CI_WORKFLOW_PATH && !isIgnoredCiLabelRun(run) && matchesPullRequestRun(pull, run))
       .sort((a, b) => Number(b.id) - Number(a.id));
     const latestCi = matchingCi[0];
-    if (!latestCi || latestCi.status !== "completed" || latestCi.conclusion !== "success") {
-      gaps.push(`outside PR requires a green pull_request CI run at head ${head.slice(0, 12)}`);
+    if (!latestCi || latestCi.status !== "completed") {
+      missing.push(`outside PR requires a green pull_request CI run at head ${head.slice(0, 12)}`);
+    } else if (latestCi.conclusion !== "success") {
+      refused.push(`outside PR requires a green pull_request CI run at head ${head.slice(0, 12)}`);
     } else {
       const id = String(latestCi.id);
-      let jobs: JobSummary[] | null = null;
-      try {
-        jobs = await input.runJobs(id);
-      } catch {
-        jobs = null;
-      }
+      const { value: jobs, transient } = await readAvailable(() => input.runJobs(id));
       if (!jobs) {
-        gaps.push(`outside PR CI run ${id} jobs could not be read`);
+        (transient ? missing : refused).push(`outside PR CI run ${id} jobs could not be read${transient ? "" : " (not found)"}`);
       } else {
         // The workflow's aggregate knows which browser and comparator jobs
         // were required. A local-gate shortcut can also report green, but its
@@ -707,9 +840,9 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
         const changes = jobs.find((job) => job.name === "changes");
         const aggregate = jobs.find((job) => job.name === "ci-ok");
         if (changes?.conclusion !== "success") {
-          gaps.push(`outside PR CI run ${id} changes classification: ${changes?.conclusion ?? "missing"}`);
+          refused.push(`outside PR CI run ${id} changes classification: ${changes?.conclusion ?? "missing"}`);
         } else if (aggregate?.conclusion !== "success") {
-          gaps.push(`outside PR CI run ${id} aggregate ci-ok: ${aggregate?.conclusion ?? "missing"}`);
+          refused.push(`outside PR CI run ${id} aggregate ci-ok: ${aggregate?.conclusion ?? "missing"}`);
         } else {
           fullCi = [id];
         }
@@ -719,41 +852,72 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
     const marker = String(rules.gateLog.marker ?? "");
     const gateComments = comments.filter(comment =>
       !comment.isMinimized && trustedAuthor(comment) && typeof comment.body === "string" && comment.body.includes(marker));
-    const atHead = gateComments
-      .map(comment => ({ comment, parsed: parseGateLog(comment.body ?? "", rules) }))
-      .filter(entry => entry.parsed.head === head);
+    const parsedComments = gateComments
+      .map(comment => ({ comment, parsed: parseGateLog(comment.body ?? "", rules) }));
+    const atHead = parsedComments.filter(entry => entry.parsed.head === head);
 
-    if (gateComments.length === 0) {
-      gaps.push("no gate log v1 comment on the PR");
-    } else if (atHead.length === 0) {
-      gaps.push(`no gate log v1 comment at head ${head}`);
+    if (atHead.length === 0) {
+      const malformed = parsedComments.filter(({ parsed }) => !parsed.head);
+      for (const { parsed } of malformed) refused.push(...parsed.gaps.map(gap => `gate log: ${gap}`));
+      missing.push("no gate log v1 comment on the PR at this head");
     } else if (atHead.length > 1) {
-      gaps.push(`${atHead.length} gate log v1 comments at head ${head}; one per head`);
+      refused.push(`${atHead.length} gate log v1 comments at head ${head}; one per head`);
+    } else if (!gatedBase) {
+      refused.push(...atHead[0]!.parsed.gaps.map(gap => `gate log: ${gap}`));
     } else {
       const { comment: gateComment, parsed } = atHead[0]!;
-      gaps.push(...parsed.gaps.map(gap => `gate log: ${gap}`));
+      refused.push(...parsed.gaps.map(gap => `gate log: ${gap}`));
       loggedLane = parsed.lane;
       next = parsed.next;
       fullCi = parsed.fullCi;
       const comparison = { base: next ?? branchTip, branch: pull.base.ref, head };
       let requireFullGroups: boolean;
       let releaseType: "minor" | "patch" | "docs" | null = null;
+      const needsDirectScripts = input.expectedJobs === undefined && changedFiles.some(isDirectCheckFile);
+      const effectiveCoverage: ExpectedCoverageOptions = {};
+      let basePkg: Record<string, unknown> | null = null;
+      let headPkg: Record<string, unknown> | null = null;
+      let coverageUnavailable = false;
+      let packageEvidenceInvalid = false;
+      if (pull.base.ref === "main" || needsDirectScripts) {
+        const refs = [
+          { side: "base", ref: pull.base.sha },
+          { side: "head", ref: head },
+        ] as const;
+        const reads = await Promise.allSettled(refs.map(async ({ ref }) =>
+          readAvailable(() => input.readPackageJson?.(ref) ?? null),
+        ));
+        for (const [index, read] of reads.entries()) {
+          const side = refs[index]!.side;
+          const pkg = read.status === "fulfilled" ? read.value.value : null;
+          const scripts = packageScripts(pkg);
+          const unavailable = read.status === "fulfilled" && read.value.transient;
+          if (unavailable) {
+            missing.push(`${side} package.json could not be read`);
+            coverageUnavailable = true;
+          } else if (read.status === "rejected") {
+            if (!(read.reason instanceof InvalidPackageEvidence)) throw read.reason;
+            refused.push(`${side} package.json is invalid: ${read.reason.message}`);
+            packageEvidenceInvalid = true;
+          } else if (needsDirectScripts && scripts === undefined) {
+            refused.push(`cannot read ${side} package.json scripts: missing or invalid scripts map`);
+            packageEvidenceInvalid = true;
+          } else if (input.readPackageJson && pkg === null) {
+            refused.push(`${side} package.json was not found`);
+            packageEvidenceInvalid = true;
+          }
+          if (side === "base") {
+            basePkg = pkg;
+            effectiveCoverage.baseScripts = unavailable || read.status === "rejected" ? {} : scripts;
+          } else {
+            headPkg = pkg;
+            effectiveCoverage.headScripts = unavailable || read.status === "rejected" ? {} : scripts;
+          }
+        }
+      }
       if (input.requireFullGroups !== undefined) {
         requireFullGroups = input.requireFullGroups;
       } else if (pull.base.ref === "main") {
-        let basePkg: Record<string, unknown> | null = null;
-        let headPkg: Record<string, unknown> | null = null;
-        if (input.readPackageJson) {
-          try {
-            [basePkg, headPkg] = await Promise.all([
-              input.readPackageJson(pull.base.sha),
-              input.readPackageJson(head),
-            ]);
-          } catch {
-            basePkg = null;
-            headPkg = null;
-          }
-        }
         const scope = classifyReleasePr({
           files: changedFiles,
           oldVersion: typeof basePkg?.version === "string" ? basePkg.version : null,
@@ -766,7 +930,7 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
       } else {
         requireFullGroups = false;
       }
-      const allJobs = input.expectedJobs ?? expectedCoverageJobs(changedFiles, comparison);
+      const allJobs = input.expectedJobs ?? expectedCoverageJobs(changedFiles, comparison, effectiveCoverage);
       const requiredJobs = releaseType === "docs"
         ? allJobs.filter(job => gateOfJob(job) === "static")
         : allJobs;
@@ -775,19 +939,24 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
         comparison,
       });
       for (const gap of coverage.gaps) {
-        if (!parsed.gaps.includes(gap)) gaps.push(`gate log: ${gap}`);
+        if (!parsed.gaps.includes(gap)) refused.push(`gate log: ${gap}`);
       }
       if (parsed.signatureLab && !(authors.length === 0 && hasVerifiedBotCommit) && !authors.includes(parsed.signatureLab)) {
-        gaps.push(`gate log signature lab ${parsed.signatureLab} is not the author's lab (${authors.join(", ") || "unknown"})`);
+        refused.push(`gate log signature lab ${parsed.signatureLab} is not the author's lab (${authors.join(", ") || "unknown"})`);
       }
       if (next) {
-        const headContains = await statusOf(input.compare, next, head);
-        if (!headContains || !["ahead", "identical"].includes(headContains.status)) {
-          gaps.push(`head ${head.slice(0, 12)} does not contain gate log Next ${next.slice(0, 12)}`);
+        const checkedNext = next;
+        const { value: headContains, transient: headContainsDeferred } = await readAvailable(() => input.compare(checkedNext, head));
+        if (!headContains) {
+          (headContainsDeferred ? missing : refused).push(`comparison with gate log Next ${next.slice(0, 12)} could not be read${headContainsDeferred ? "" : " (not found)"}`);
+        } else if (!["ahead", "identical"].includes(headContains.status)) {
+          refused.push(`head ${head.slice(0, 12)} does not contain gate log Next ${next.slice(0, 12)}`);
         }
-        const baseContains = await statusOf(input.compare, next, branchTip);
-        if (!baseContains || !["ahead", "identical"].includes(baseContains.status)) {
-          gaps.push(`gate log Next ${next.slice(0, 12)} is not an ancestor of ${pull.base.ref} tip ${branchTip.slice(0, 12)}`);
+        const { value: baseContains, transient: baseContainsDeferred } = await readAvailable(() => input.compare(checkedNext, branchTip));
+        if (!baseContains) {
+          (baseContainsDeferred ? missing : refused).push(`comparison of the live base with gate log Next ${next.slice(0, 12)} could not be read${baseContainsDeferred ? "" : " (not found)"}`);
+        } else if (!["ahead", "identical"].includes(baseContains.status)) {
+          refused.push(`gate log Next ${next.slice(0, 12)} is not an ancestor of ${pull.base.ref} tip ${branchTip.slice(0, 12)}`);
         }
       }
       const fullCiLineRe = typeof rules.gateLog.fullCi === "string" ? new RegExp(rules.gateLog.fullCi) : null;
@@ -799,73 +968,94 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
         }
       }
       let greenHeaderFullCi = 0;
+      let pendingHeaderFullCi = false;
       for (const id of fullCi) {
-        const run = await input.run(id);
+        const { value: run, transient } = await readAvailable(() => input.run(id));
         if (!run) {
-          gaps.push(`named full CI run ${id} could not be read`);
+          (transient ? missing : refused).push(`named full CI run ${id} could not be read${transient ? "" : " (not found)"}`);
+          pendingHeaderFullCi ||= transient && headerFullCiIds.has(id);
         } else if (run.name !== CI_WORKFLOW_NAME || run.path !== CI_WORKFLOW_PATH) {
-          gaps.push(`named full CI run ${id} is workflow ${JSON.stringify(run.name ?? "unknown")}, not the CI workflow`);
+          refused.push(`named full CI run ${id} is workflow ${JSON.stringify(run.name ?? "unknown")}, not the CI workflow`);
         } else if (run.head_sha !== head) {
-          gaps.push(`named full CI run ${id} is for ${run.head_sha.slice(0, 12)}, not head ${head.slice(0, 12)}`);
+          refused.push(`named full CI run ${id} is for ${run.head_sha.slice(0, 12)}, not head ${head.slice(0, 12)}`);
         } else if (run.status !== "completed") {
-          gaps.push(`named full CI run ${id} is ${run.status}, not completed`);
+          missing.push(`named full CI run ${id} is ${run.status}; waiting for completion`);
+          pendingHeaderFullCi ||= headerFullCiIds.has(id);
         } else if (run.conclusion !== "success") {
-          gaps.push(`named full CI run ${id} conclusion is ${run.conclusion ?? "none"}, not success`);
+          refused.push(`named full CI run ${id} conclusion is ${run.conclusion ?? "none"}, not success`);
         } else {
-          let jobs: JobSummary[] | null = null;
-          try {
-            jobs = await input.runJobs(id);
-          } catch {
-            jobs = null;
-          }
+          const { value: jobs, transient: jobsDeferred } = await readAvailable(() => input.runJobs(id));
           if (!jobs) {
-            gaps.push(`named full CI run ${id} jobs could not be read`);
+            (jobsDeferred ? missing : refused).push(`named full CI run ${id} jobs could not be read${jobsDeferred ? "" : " (not found)"}`);
+            pendingHeaderFullCi ||= jobsDeferred && headerFullCiIds.has(id);
           } else {
             const badFamilies = pull.base.ref === "main"
-              ? checkPublishJobs(jobs, releaseType ?? "minor")
+              ? (coverageUnavailable && !packageEvidenceInvalid ? [] : checkPublishJobs(jobs, releaseType ?? "minor"))
               : checkRequiredJobs(jobs);
             if (badFamilies.length > 0) {
-              gaps.push(`named full CI run ${id} full job families: ${badFamilies.join("; ")}`);
+              refused.push(`named full CI run ${id} full job families: ${badFamilies.join("; ")}`);
             } else if (headerFullCiIds.has(id)) {
               greenHeaderFullCi++;
             }
           }
         }
       }
-      if (pull.base.ref === "main" && releaseType !== "docs" && greenHeaderFullCi === 0) {
-        gaps.push("release PR into main names no green Full CI run at this head");
+      if (pull.base.ref === "main" && releaseType !== "docs" && greenHeaderFullCi === 0 && !pendingHeaderFullCi) {
+        if (fullCi.length === 0) {
+          missing.push("release PR into main names no green Full CI run at this head");
+        } else {
+          refused.push("release PR into main names no green Full CI run at this head");
+        }
       }
     }
   }
 
-  const lane = outsidePr
+  const computedLane = outsidePr
     ? derivedLane
     : (loggedLane === "fast" || loggedLane === "core" ? stricterLane(derivedLane, loggedLane) : undefined);
+  // A release branch carries the same two-lab signature requirement as a core lane.
+  const lane = releaseBase && computedLane !== undefined ? "core" : computedLane;
 
   let reviewerLabs: string[] = [];
   if (!outsidePr) {
-    const events = signatureEvents(comments, reviews, rules, head);
+    const { events, unknownLabSigners } = signatureEvents(comments, reviews, rules, head);
     const latest = new Map<string, SignatureEvent>();
     for (const event of events.slice().sort((a, b) => a.at.localeCompare(b.at) || a.seq - b.seq)) latest.set(event.lab, event);
     reviewerLabs = [...latest.values()]
       .filter(event => event.verdict === "approve" && !authors.includes(event.lab))
       .map(event => event.lab)
       .sort();
+    const authorApprovals = [...latest.values()]
+      .filter(event => event.verdict === "approve" && authors.includes(event.lab))
+      .map(event => event.lab)
+      .sort();
+    for (const lab of authorApprovals) {
+      refused.push(`signature at head from author lab ${lab}`);
+    }
+    const wrongHeadSigners = [...latest.values()]
+      .filter(event => event.verdict === "wrong-head")
+      .map(event => event.lab)
+      .sort();
+    for (const lab of wrongHeadSigners) {
+      missing.push(`signature at an older head from ${lab}; needs a sign at this head`);
+    }
+    for (const signer of unknownLabSigners) {
+      refused.push(`signature from unrecognized Agent lab ${JSON.stringify(signer)}`);
+    }
     const changesRequested = [...latest.values()]
       .filter(event => event.verdict === "changes")
       .map(event => event.lab)
       .sort();
     if (changesRequested.length > 0) {
-      gaps.push(`changes needed at head from ${changesRequested.join(", ")}`);
+      refused.push(`changes needed at head from ${changesRequested.join(", ")}`);
     }
 
-    if (lane !== undefined) {
-      const laneRule = rules.lanes[lane];
-      if (!laneRule) {
-        gaps.push(`rules have no lane ${lane}`);
-      } else if (reviewerLabs.length < laneRule.reviewers) {
-        gaps.push(`cross-lab signatures at head (${lane} lane): need ${laneRule.reviewers} distinct lab(s), have ${reviewerLabs.length} (${reviewerLabs.join(", ") || "none"})`);
-      }
+    const effectiveLane = lane ?? (releaseBase ? "core" : derivedLane);
+    const laneRule = rules.lanes[effectiveLane];
+    if (!laneRule) {
+      refused.push(`rules have no lane ${effectiveLane}`);
+    } else if (reviewerLabs.length < laneRule.reviewers) {
+      missing.push(`cross-lab signatures at head (${effectiveLane} lane): need ${laneRule.reviewers} distinct lab(s), have ${reviewerLabs.length} (${reviewerLabs.join(", ") || "none"})`);
     }
 
     if (pull.base.ref === "main") {
@@ -880,26 +1070,90 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
       const signAuthorLabs = authors.length === 0 && hasVerifiedBotCommit ? ["github-actions"] : authors;
       const releaseSign = verifyCrossLabSign(issueComments, head, signAuthorLabs, teamLogins);
       if (releaseSign.ok === false) {
-        gaps.push(`release sign (main): ${"reason" in releaseSign ? releaseSign.reason : "missing cross-lab sign"}`);
+        const reason = "reason" in releaseSign ? releaseSign.reason : "missing cross-lab sign";
+        const isMissingSign = (reason.startsWith("no Approve at ") && reviewerLabs.length === 0)
+          || reason.startsWith("release-bot head requires ");
+        if (isMissingSign) {
+          missing.push(`release sign (main): ${reason}`);
+        } else {
+          refused.push(`release sign (main): ${reason}`);
+        }
       }
     }
   }
 
-  const behindCompare = await statusOf(input.compare, branchTip, head);
+  const { value: behindCompare, transient: behindDeferred } = await readAvailable(() => input.compare(branchTip, head));
   let behindBy: number | null = null;
   if (!behindCompare) {
-    gaps.push(`base comparison ${branchTip.slice(0, 12)}...${head.slice(0, 12)} unavailable: behind count unknown`);
+    (behindDeferred ? missing : refused).push(`base comparison ${branchTip.slice(0, 12)}...${head.slice(0, 12)} could not be read; behind count unknown`);
   } else if (typeof behindCompare.behind_by !== "number") {
-    gaps.push(`base comparison ${branchTip.slice(0, 12)}...${head.slice(0, 12)} returned no behind count`);
+    refused.push(`base comparison ${branchTip.slice(0, 12)}...${head.slice(0, 12)} returned no behind count`);
   } else {
     behindBy = Math.max(0, behindCompare.behind_by);
   }
 
-  return { ok: gaps.length === 0, gaps, lane, reviewerLabs, authorLabs: authors, fullCi, behindBy };
+  const gaps = [...refused, ...missing];
+  const ok = gaps.length === 0;
+  const pending = refused.length === 0 && missing.length > 0;
+  return { ok, pending, gaps, missing, refused, lane, reviewerLabs, authorLabs: authors, fullCi, behindBy };
 };
 
-export const statusDescription = (ok: boolean, gaps: string[]): string => {
-  const text = ok ? "Merge evidence passes at this head" : (gaps.join("; ") || "Merge evidence missing");
+const pendingLabel = (gap: string): string => {
+  if (gap === "no gate log v1 comment on the PR at this head") return "gate log v1 at this head";
+  if (gap === "PR is a draft") return "draft PR to be marked ready";
+  const signMatch = /^cross-lab signatures at head \((fast|core) lane\): need (\d+) distinct lab\(s\), have (\d+)/.exec(gap);
+  if (signMatch) {
+    const lane = signMatch[1]!;
+    const need = Number(signMatch[2]!);
+    const have = Number(signMatch[3]!);
+    const remaining = Math.max(1, need - have);
+    const noun = remaining === 1 ? "sign" : "signs";
+    return have === 0
+      ? `${remaining} cross-lab ${noun}`
+      : `${remaining} more cross-lab ${noun} (${lane} lane)`;
+  }
+  if (gap.startsWith("release PR into main names no green Full CI run")) return "full CI run";
+  if (gap.startsWith("release sign (main):")) return "release sign";
+  if (gap.startsWith("outside PR requires a green pull_request CI run")) return "pull_request CI run";
+  return gap;
+};
+
+function withUnavailableEvidence(result: EvidenceResult | undefined, reason: string): EvidenceResult {
+  return {
+    lane: undefined, reviewerLabs: [], authorLabs: [], fullCi: [], behindBy: null, refused: [],
+    ...result,
+    ok: false,
+    pending: !result?.refused.length,
+    missing: [...(result?.missing ?? []), reason],
+    gaps: [...(result?.gaps ?? []), reason],
+  };
+}
+
+export const mergeEvidenceStatus = (
+  result: Pick<EvidenceResult, "ok" | "pending" | "missing" | "refused">,
+): { state: "success" | "pending" | "failure"; description: string } => ({
+  state: result.pending ? "pending" : (result.ok ? "success" : "failure"),
+  description: statusDescription(result.ok, result.pending ? result.missing : result.refused, result.pending),
+});
+
+export const statusDescription = (ok: boolean, gaps: string[], pending = false): string => {
+  let text: string;
+  if (ok) {
+    text = "Merge evidence passes at this head";
+  } else if (pending) {
+    if (gaps.length === 1 && gaps[0] === "checked by the auto-merge workflow") {
+      text = gaps[0];
+    } else {
+      const labels: string[] = [];
+      for (const gap of gaps) {
+        const label = pendingLabel(gap);
+        if (!labels.includes(label)) labels.push(label);
+      }
+      text = `waiting for: ${labels.join(", ") || "evidence"}`;
+    }
+  } else {
+    text = gaps.join("; ") || "Merge evidence missing";
+  }
   return text.length <= 140 ? text : `${text.slice(0, 137).trimEnd()}...`;
 };
 
@@ -984,7 +1238,7 @@ const listCommentsGraphQL = async (
   const comments: Comment[] = [];
   let after: string | null = null;
   for (let page = 1; ; page++) {
-    const response = await fetch(`${base}/graphql`, {
+    const response = await readGitHubResponse(`graphql comments page ${page}`, () => fetch(`${base}/graphql`, {
       method: "POST",
       redirect: "error",
       signal: AbortSignal.timeout(20_000),
@@ -994,7 +1248,7 @@ const listCommentsGraphQL = async (
         "Content-Type": "application/json",
       },
       body: JSON.stringify({ query: COMMENTS_QUERY, variables: { owner, name, number: pr, after } }),
-    });
+    }));
     if (!response.ok) throw new Error(`graphql comments page ${page} returned ${response.status}`);
     const payload = await response.json() as {
       errors?: { message?: string }[];
@@ -1057,7 +1311,11 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
   if (repository !== rules.repository) throw new Error(`repository ${repository} does not match vendored rules ${rules.repository}`);
 
   const apiBase = env.GITHUB_API_URL ?? "https://api.github.com";
-  const request = prPolicyRequest(repository, token, apiBase);
+  const rawRequest = prPolicyRequest(repository, token, apiBase);
+  const readRequest: Request = path => readGitHubResponse(path.split("?")[0]!, () => rawRequest(path));
+  const request: Request = (path, method, body) => method && method !== "GET"
+    ? rawRequest(path, method, body)
+    : retryEvidenceRead(() => readRequest(path));
   const prArg = Number(argValue("--pr"));
   const targets: { pr: number; pull?: Pull }[] = [];
   if (Number.isSafeInteger(prArg) && prArg >= 1) {
@@ -1105,12 +1363,24 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
       return Buffer.from(data.content, data.encoding === "base64" ? "base64" : "utf8").toString("utf8");
     };
 
+    const refuseReadError = async (error: unknown): Promise<never> => {
+      const reason = error instanceof Error ? error.message : String(error);
+      const response = await request(`statuses/${head}`, "POST", {
+        state: "error",
+        context: "merge-evidence",
+        description: statusDescription(false, [`evidence read failed: ${reason}`]),
+        ...(runUrl ? { target_url: runUrl } : {}),
+      });
+      if (!response.ok) throw new Error(`${reason}; POST statuses/${head} returned ${response.status}`);
+      throw error;
+    };
+
     let result: EvidenceResult;
     try {
       const outsidePr = isOutsideContributor(pull);
       const settled = await Promise.allSettled([
         list<Commit>(request, `pulls/${pr}/commits`),
-        listCommentsGraphQL(repository, token, pr, apiBase),
+        retryEvidenceRead(() => listCommentsGraphQL(repository, token, pr, apiBase)),
         list<Review>(request, `pulls/${pr}/reviews`),
         list<{ filename: string; previous_filename?: string }>(request, `pulls/${pr}/files`),
         request(`branches/${branchPath(pull.base.ref)}`).then(res => readJson<{ commit: { sha: string } }>(res, `branch ${pull.base.ref}`)),
@@ -1157,71 +1427,84 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
         comments,
         reviews,
         compare: async (base, h) => {
-          const response = await request(`compare/${base}...${h}`);
+          const response = await readRequest(`compare/${base}...${h}`);
           if (response.status === 404) return null;
           return await readJson<CompareInfo>(response, `compare ${base.slice(0, 8)}...${h.slice(0, 8)}`);
         },
         run: async id => {
-          const response = await request(`actions/runs/${id}`);
+          const response = await readRequest(`actions/runs/${id}`);
           if (response.status === 404) return null;
           return await readJson<RunInfo>(response, `run ${id}`);
         },
-        runJobs: id => listRunJobs(request, id),
+        runJobs: id => listRunJobs(readRequest, id),
         commitPulls: sha => listCommitPulls(request, sha),
         readPackageJson: async ref => {
-          const response = await request(`contents/package.json?ref=${encodeURIComponent(ref)}`);
-          if (!response.ok) return null;
-          const payload = await response.json() as { content?: string; encoding?: string };
-          if (typeof payload.content !== "string") return null;
+          const label = `package.json at ${ref.slice(0, 12)}`;
+          const response = await readRequest(`contents/package.json?ref=${encodeURIComponent(ref)}`);
+          if (response.status === 404) return null;
+          if (!response.ok) throw new Error(`${label} returned ${response.status}`);
+          let parsed: unknown;
           try {
-            const decoded = payload.encoding === "base64"
-              ? Buffer.from(payload.content.replace(/\s+/g, ""), "base64").toString("utf8")
-              : payload.content;
-            const parsed = JSON.parse(decoded) as unknown;
-            return parsed && typeof parsed === "object" && !Array.isArray(parsed)
-              ? parsed as Record<string, unknown>
-              : null;
-          } catch {
-            return null;
+            const payload = await response.json() as { content?: string; encoding?: string } | null;
+            if (payload?.encoding !== "base64" || typeof payload.content !== "string") {
+              throw new InvalidPackageEvidence(`${label} is missing base64 file contents`);
+            }
+            const encoded = payload.content.replace(/\s+/g, "");
+            const decoded = Buffer.from(encoded, "base64");
+            if (decoded.toString("base64") !== encoded) throw new InvalidPackageEvidence(`${label} has invalid base64`);
+            parsed = JSON.parse(decoded.toString("utf8")) as unknown;
+          } catch (error) {
+            if (error instanceof SyntaxError) throw new InvalidPackageEvidence(`${label} has invalid JSON`);
+            throw error;
           }
+          if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+            throw new InvalidPackageEvidence(`${label} is not a JSON object`);
+          }
+          return parsed as Record<string, unknown>;
         },
       });
     } catch (error) {
       const reason = error instanceof Error ? error.message : String(error);
-      let statusWriteError: string | null = null;
-      try {
-        const statusResponse = await request(`statuses/${head}`, "POST", {
-          state: "error",
-          context: "merge-evidence",
-          description: statusDescription(false, [`evidence read failed: ${reason}`]),
-          ...(runUrl ? { target_url: runUrl } : {}),
-        });
-        if (!statusResponse.ok) {
-          const body = await statusResponse.text();
-          statusWriteError = `POST statuses/${head} returned ${statusResponse.status}: ${body.slice(0, 200)}`;
-        }
-      } catch (writeError) {
-        statusWriteError = `POST statuses/${head} failed: ${writeError instanceof Error ? writeError.message : String(writeError)}`;
-      }
-      if (statusWriteError) {
-        throw new Error(`${reason}; ${statusWriteError}`);
-      }
-      throw error;
+      if (!(error instanceof TransientEvidenceReadError)) return await refuseReadError(error);
+      result = withUnavailableEvidence(undefined, `GitHub evidence could not be read: ${reason}`);
+    }
+
+    let latestPull: Pull | undefined;
+    try {
+      latestPull = await readJson<Pull>(await request(`pulls/${pr}`), `pull #${pr} (pre-publish)`);
+      if (!/^[0-9a-f]{40}$/.test(latestPull?.head?.sha ?? "")) throw new Error("live pull request head is invalid");
+    } catch (error) {
+      latestPull = undefined;
+      const reason = error instanceof Error ? error.message : String(error);
+      if (!(error instanceof TransientEvidenceReadError)) return await refuseReadError(error);
+      result = withUnavailableEvidence(result, `GitHub pull request could not be read before publishing: ${reason}`);
+    }
+    if (latestPull && latestPull.head.sha !== head) {
+      console.log(`merge-evidence: PR #${pr} head moved from ${head} to ${latestPull.head.sha}; skipping status publish`);
+      continue;
+    }
+    if (pull.updated_at && latestPull?.updated_at && latestPull.updated_at !== pull.updated_at) {
+      console.log(`merge-evidence: PR #${pr} updated_at advanced from ${pull.updated_at} to ${latestPull.updated_at}; skipping stale status publish`);
+      continue;
     }
 
     const behindText = result.behindBy === null ? "unavailable" : `${result.behindBy} commit(s)`;
     if (result.ok) {
       console.log(`merge-evidence: pass PR #${pr} head ${head} lane ${result.lane} signatures ${result.reviewerLabs.join(", ")}${result.fullCi.length ? ` full-ci ${result.fullCi.join(", ")}` : ""} (behind base ${behindText}, information only)`);
+    } else if (result.pending) {
+      console.log(`merge-evidence: pending PR #${pr} head ${head}`);
+      for (const gap of result.missing) console.log(`- ${gap}`);
     } else {
       console.log(`merge-evidence: fail PR #${pr} head ${head}`);
       for (const gap of result.gaps) console.log(`- ${gap}`);
     }
 
     if (env.GITHUB_STEP_SUMMARY) {
+      const outcome = result.ok ? "pass" : (result.pending ? "pending" : "fail");
       const lines = [
         "## Merge evidence",
         "",
-        `- **Result:** ${result.ok ? "pass" : "fail"}`,
+        `- **Result:** ${outcome}`,
         `- **PR:** #${pr}`,
         `- **Head:** ${head}`,
         `- **Lane:** ${result.lane ?? "unknown"}`,
@@ -1230,33 +1513,27 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
         `- **Named full CI:** ${result.fullCi.join(", ") || "none"}`,
         `- **Behind base:** ${result.behindBy === null ? "unavailable" : `${result.behindBy} commit(s) (information only)`}`,
         "",
-        result.ok ? "Every merge evidence check passed." : "### Gaps\n",
-        ...(result.ok ? [] : result.gaps.map(gap => `- ${gap}`)),
+        result.ok
+          ? "Every merge evidence check passed."
+          : result.pending
+            ? "### Waiting for\n"
+            : "### Gaps\n",
+        ...(result.ok ? [] : (result.pending ? result.missing : result.gaps).map(gap => `- ${gap}`)),
         "",
       ];
       await Bun.write(env.GITHUB_STEP_SUMMARY, lines.join("\n"));
     }
 
-    const latestPullResponse = await request(`pulls/${pr}`);
-    const latestPull = await readJson<Pull>(latestPullResponse, `pull #${pr} (pre-publish)`);
-    if (latestPull.head.sha !== head) {
-      console.log(`merge-evidence: PR #${pr} head moved from ${head} to ${latestPull.head.sha}; skipping status publish`);
-      continue;
-    }
-    if (pull.updated_at && latestPull.updated_at && latestPull.updated_at !== pull.updated_at) {
-      console.log(`merge-evidence: PR #${pr} updated_at advanced from ${pull.updated_at} to ${latestPull.updated_at}; skipping stale status publish`);
-      continue;
-    }
-
+    const status = mergeEvidenceStatus(result);
     const statusResponse = await request(`statuses/${head}`, "POST", {
-      state: result.pending ? "pending" : (result.ok ? "success" : "failure"),
+      state: status.state,
       context: "merge-evidence",
-      description: statusDescription(result.ok, result.gaps),
+      description: status.description,
       ...(runUrl ? { target_url: runUrl } : {}),
     });
     if (!statusResponse.ok) {
       const body = await statusResponse.text();
-      throw new Error(`POST statuses/${head} returned ${statusResponse.status}: ${body.slice(0, 200)}`);
+      throw new Error(`POST statuses/${head} returned ${statusResponse.status}: ${body.slice(0, 200)}${result.pending ? `; ${result.missing.join("; ")}` : ""}`);
     }
   }
   return 0;

@@ -1,0 +1,31 @@
+// src/styles/base/_directional-icon.scss
+@use "../abstract/base" as base;
+
+// Directional icon reflection (RO1).
+// Inherit a private direction sign from the nearest explicit [dir] boundary
+// (reset at LTR) or direction-tracker class (.mtrl-rtl / .mtrl-ltr), crossing
+// shadow hosts via CSS custom property inheritance (no :dir() pseudo-class,
+// which bundlers lower to :lang()). Independent `scale` reflects horizontally
+// once about the glyph centre while leaving transform animations, labels,
+// badges, hit targets, and ripples intact.
+[dir="rtl"],
+:host([dir="rtl"]),
+.#{base.$prefix}-rtl,
+:host(.#{base.$prefix}-rtl) {
+  --#{base.$prefix}-dir-sign: -1;
+}
+
+[dir="ltr"],
+:host([dir="ltr"]),
+.#{base.$prefix}-ltr,
+:host(.#{base.$prefix}-ltr) {
+  --#{base.$prefix}-dir-sign: 1;
+}
+
+:where(.#{base.$prefix}-icon--directional) {
+  display: inline-flex;
+}
+
+.#{base.$prefix}-icon--directional {
+  scale: var(--#{base.$prefix}-dir-sign, 1) 1;
+}

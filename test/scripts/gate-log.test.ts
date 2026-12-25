@@ -131,6 +131,28 @@ describe("scripts/gate-log.ts", () => {
     expect(coverage.failed).toEqual(["bun run lint"]);
   });
 
+  test("rejects recorded stderr lines longer than 240 characters", () => {
+    const record = { ...SAMPLE_RECORDS[0]!, exitCode: 2, firstStderrLine: "x".repeat(240) };
+    expect(parseRunRecords(JSON.stringify(record))).toEqual([record]);
+    expect(() => parseRunRecords(JSON.stringify({ ...record, firstStderrLine: `${record.firstStderrLine}x` })))
+      .toThrow("invalid stderr line");
+  });
+
+  test("redacts stderr when rendering older run records", () => {
+    const token = `ghp_${"a".repeat(36)}`;
+    const markdown = renderGateLog({
+      base: BASE,
+      head: HEAD,
+      lane: "fast",
+      jobs: [SAMPLE_JOBS[0]!],
+      records: [{ ...SAMPLE_RECORDS[0]!, exitCode: 2, firstStderrLine: `Rejected ${token}` }],
+      size: "own 0 B",
+      signature: "**Agent:** Gemini Neon 4 · reviewer",
+    });
+    expect(markdown).toContain("Rejected [REDACTED]");
+    expect(markdown).not.toContain(token);
+  });
+
   test("renderGateLog and verifyGateLogCoverage enforce Full CI run verification when fullCiCheck is supplied", () => {
     const nonBrowserOnly = SAMPLE_RECORDS.filter((r) => !r.declaredEngines);
     expect(() =>
@@ -357,6 +379,84 @@ describe("scripts/gate-log.ts", () => {
         { stdout: "pipe", stderr: "pipe" },
       );
       expect(verifyRes.exitCode).toBe(0);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  const refusal = "Gate refused: pass --browser";
+  const secrets = [
+    `ghp_${"a".repeat(36)}`,
+    `gho_${"b".repeat(36)}`,
+    `github_pat_${"c".repeat(36)}`,
+    `npm_${"d".repeat(36)}`,
+    `${"xyz-abc_123.".repeat(4)}tail`,
+    "0123456789abcdef".repeat(3),
+    `${"Ab9+/zQk".repeat(4)}==`,
+    "URL_safe-0123".repeat(3),
+  ];
+  test.each([
+    { name: "preserve a refusal", input: refusal, expected: refusal, hidden: [] },
+    {
+      name: "cap a long refusal",
+      input: `${refusal} ${"x".repeat(300)}`,
+      expected: `${refusal} ${"x".repeat(238 - refusal.length)}…`,
+      hidden: [],
+    },
+    {
+      name: "redact credentials before capping",
+      input: `${refusal} ${secrets.slice(0, 4).join(" ")} \x1b[32mBearer ${secrets[4]}\x1b[0m key=${secrets[5]} token="${secrets[6]}" secret='${secrets[7]}'`,
+      expected: `${refusal} ${"[REDACTED] ".repeat(4)}Bearer [REDACTED] key=[REDACTED] token="[REDACTED]" secret='[REDACTED]'`,
+      hidden: secrets,
+    },
+  ])("CLI run and render $name", ({ input, expected, hidden }) => {
+    const dir = mkdtempSync(join(tmpdir(), "gate-log-refused."));
+    try {
+      const details = Array.from({ length: 34 }, (_, index) => `'detail ${index + 1}'`).join(" ");
+      const lastDetail = hidden.length ? `detail 35 ${hidden[0]}` : "detail 35";
+      const refusedScript = join(dir, "refused.sh");
+      writeFileSync(refusedScript, `printf '%s\\n' "$MTRL_TEST_REFUSAL" ${details} "$MTRL_TEST_REFUSAL_TAIL" >&2\nexit 2\n`);
+      const plan: GuardPlan = {
+        base: BASE,
+        head: checkoutHead(),
+        jobs: [{ check: "lint", command: 'sh "$MTRL_TEST_REFUSED_SCRIPT"', engine: null }],
+      };
+      const planPath = join(dir, "plan.json");
+      const runsPath = join(dir, "runs.jsonl");
+      writeFileSync(planPath, JSON.stringify(plan));
+
+      const script = resolve(import.meta.dir, "../../scripts/gate-log.ts");
+      const runRes = Bun.spawnSync(["bun", "run", script, "run", "--plan", planPath, "--out", runsPath], {
+        env: {
+          ...process.env,
+          MTRL_TEST_REFUSED_SCRIPT: refusedScript,
+          MTRL_TEST_REFUSAL: input,
+          MTRL_TEST_REFUSAL_TAIL: lastDetail,
+        },
+        stdout: "pipe",
+        stderr: "pipe",
+      });
+      expect(runRes.exitCode).toBe(2);
+      const stderr = runRes.stderr.toString().trimEnd().split("\n");
+      expect(stderr[0]).toBe(expected);
+      expect(stderr.at(-1)).toBe(hidden.length ? "detail 35 [REDACTED]" : "detail 35");
+      expect(stderr).toHaveLength(30);
+      const evidence = readFileSync(runsPath, "utf8");
+      expect(parseRunRecords(evidence.trimEnd().split("\n").slice(1, -1).join("\n"))[0]?.firstStderrLine).toBe(expected);
+
+      const renderRes = Bun.spawnSync([
+        "bun", "run", script, "render", "--plan", planPath, "--runs", runsPath,
+        "--lane", "fast", "--size", "own 0 B", "--agent", "Gemini Neon 4 · reviewer",
+      ], { stdout: "pipe", stderr: "pipe" });
+      expect(renderRes.exitCode, renderRes.stderr.toString()).toBe(0);
+      const markdown = renderRes.stdout.toString();
+      expect(markdown).toContain(expected);
+      for (const secret of hidden) {
+        expect(runRes.stderr.toString()).not.toContain(secret);
+        expect(evidence).not.toContain(secret);
+        expect(markdown).not.toContain(secret);
+      }
+      expect(parseGateLog(markdown, RULES).result).toBe("fail");
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

@@ -97,6 +97,38 @@ test.beforeAll(() => {
         { headers: { "Content-Type": "text/html" } });
       }
       if (name === "fixture.js") {
+        if (url.searchParams.get("mode") === "context-deferred") {
+          return new Response(`
+            import { createDeferredMenu } from "./dist/components/menu/deferred.js";
+            const items = ${JSON.stringify(items)};
+            const events = [];
+            const mount = document.getElementById("mount");
+            const trigger = document.createElement("button");
+            trigger.id = "opener";
+            trigger.textContent = "Context opener";
+            mount.append(trigger);
+            const menu = createDeferredMenu({ opener: trigger, contextMenu: true, offset: 0, items });
+            menu.on("open", () => events.push("open"));
+            menu.on("close", () => events.push("close"));
+            trigger.focus();
+            window.readMenu = () => {
+              const popup = document.querySelector(".mtrl-menu");
+              const rect = popup?.getBoundingClientRect();
+              const openerRect = trigger.getBoundingClientRect();
+              return {
+                open: menu.isOpen(),
+                active: document.activeElement === trigger ? "opener" : document.activeElement?.getAttribute("data-id") ?? document.activeElement?.id ?? null,
+                popup: !!popup,
+                visible: !!popup?.classList.contains("mtrl-menu--visible"),
+                events: events.slice(),
+                menuLeft: rect?.left ?? null,
+                menuTop: rect?.top ?? null,
+                openerLeft: openerRect.left,
+                openerBottom: openerRect.bottom,
+              };
+            };
+          `, { headers: { "Content-Type": "text/javascript" } });
+        }
         const mode = modes.find(candidate => candidate === url.searchParams.get("mode"));
         return new Response(mode && fixture(mode), { headers: { "Content-Type": "text/javascript" } });
       }
@@ -256,4 +288,39 @@ test("pending menu keyboard cases", async ({ page, browserName }) => {
   }
   console.log(`${browserName}: ${passed}/${count} pending-menu keyboard cases passed`);
   assert.equal(failures.length, 0, `${failures.length} pending-menu keyboard cases failed`);
+});
+
+test("pending ContextMenu and Shift+F10 on a lazy context-menu opener open once beside the focused item", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", error => errors.push(error.message));
+  for (const key of ["ContextMenu", "Shift+F10"] as const) {
+    const id = String(next++);
+    let release!: () => void;
+    const ready = new Promise<void>(resolveReady => { release = resolveReady; });
+    const gate = { ready, release, requests: 0 };
+    gates.set(id, gate);
+    try {
+      errors.length = 0;
+      await page.goto(new URL(`${id}/page.html?mode=context-deferred`, server.url).href, { waitUntil: "commit" });
+      await page.waitForFunction(() => window.readMenu?.()?.active === "opener", undefined, { timeout: 2500 });
+      await page.keyboard.press(key);
+      await Bun.sleep(40);
+      assert.equal(gate.requests, 1, `${key}: one lazy menu chunk request while pending`);
+      gate.release();
+      await page.waitForFunction(() => window.menuModuleLoaded === true, undefined, { timeout: 2500 });
+      await page.waitForFunction(() => (window.readMenu?.() as { visible?: boolean } | undefined)?.visible === true, undefined, { timeout: 2500 });
+      await focus(page, "alpha");
+      const reading = await page.evaluate(() => window.readMenu!()) as Reading & { menuLeft: number; menuTop: number; openerLeft: number; openerBottom: number };
+      assert.deepEqual(reading.events, ["open"], `${key}: opens once without a double open`);
+      assert(Math.abs(reading.menuLeft - reading.openerLeft) <= 2, `${key}: anchored at opener left (${reading.menuLeft} vs ${reading.openerLeft})`);
+      assert(Math.abs(reading.menuTop - reading.openerBottom) <= 2, `${key}: anchored at opener bottom (${reading.menuTop} vs ${reading.openerBottom})`);
+      await page.keyboard.press("Escape");
+      await focus(page, "opener");
+      assert.deepEqual((await read(page)).events, ["open", "close"]);
+      assert.deepEqual(errors, []);
+    } finally {
+      gate.release();
+      gates.delete(id);
+    }
+  }
 });
