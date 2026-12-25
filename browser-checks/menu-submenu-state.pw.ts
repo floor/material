@@ -206,7 +206,10 @@ async function checkNestedFocus(page: Page, form: string, mode: "surface" | "hov
     await page.clock.runFor(160);
     const leaf = page.locator(`${childSelector}[data-level="2"] [data-id="raster"]`);
     await leaf.waitFor({ timeout: 1600 });
-    if (mode !== "surface") await page.locator("#outside").focus();
+    if (mode !== "surface") {
+      await page.waitForTimeout(400);
+      await page.locator("#outside").focus();
+    }
     await page.clock.runFor(400);
     const hops = await trace.evaluate(result => result.ids);
     if (mode === "surface") {
