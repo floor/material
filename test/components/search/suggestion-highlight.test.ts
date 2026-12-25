@@ -96,7 +96,7 @@ describe("search suggestion highlight updates in place", () => {
       expect(boldTexts(search.element)).toEqual([null, null, "Lyo"]);
 
       // Query cleared removes all bold matches
-      search.clear(false);
+      search.clear();
       expect(boldTexts(search.element)).toEqual([null, null, null]);
 
       // IME composition updates highlight during compositionupdate and compositionend
