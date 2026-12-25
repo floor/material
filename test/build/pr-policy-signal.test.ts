@@ -96,6 +96,9 @@ test("the backport decision publishes only to the verified PR head and next base
   expect(writes.pop()).toMatchObject({ path: `statuses/${head}`, data: { context: "backport-label", state: "success" } });
   current = { ...pull, labels: [] };
   expect(await publishBackportLabel(request, { workflow_run: run }, repository)).toBe(0);
+  expect(writes.pop()).toMatchObject({ path: `statuses/${head}`, data: { context: "backport-label", state: "pending" } });
+  current = { ...pull, labels: [{ name: "backport" }, { name: "no-backport" }] };
+  expect(await publishBackportLabel(request, { workflow_run: run }, repository)).toBe(0);
   expect(writes.pop()).toMatchObject({ path: `statuses/${head}`, data: { context: "backport-label", state: "failure" } });
   current = { ...pull, head: { ...pull.head, sha: "2".repeat(40) } };
   expect(await publishBackportLabel(request, { workflow_run: run }, repository)).toBe(0);
