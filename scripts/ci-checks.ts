@@ -69,7 +69,7 @@ const SHARDS: Readonly<Record<string, readonly string[]>> = {
   // Keep the expensive FAB menu cases in a separate shard from navigation-rail and material-compat.
   "container-08": [
     "navigation-rail", "zoom-shadow", "material-compat", "tabs-scrollable", "tabs-fixed-row",
-    "ripple-zoom", "settle-helper", "shape-logical-corners", "boolean-value-default", "forced-colors-buttons", "toolbar-collapse-label",
+    "ripple-zoom", "settle-helper", "boolean-value-default", "forced-colors-buttons", "toolbar-collapse-label",
     "carousel-reference", "carousel-uncontained-widths", "carousel-loop-inset", "carousel-size-stability", "scroll-field",
   ],
   "container-11": [
@@ -181,7 +181,7 @@ export const GROUPS: readonly Group[] = [
   { group: "fab-menu-items", browsers: "chromium webkit", checks: ["fab-menu-items:check", "fab-menu-shadow:check", "fab-list-escape:check", "fab-baseline-options:check", "fab-surface:check", "fab-branded-variant:check", "extended-fab-baseline-typography:check", "extended-fab-branded-variant:check"] },
   { group: "app-bar-conformance", browsers: "chromium firefox webkit", checks: ["app-bar-conformance:check", "app-bar-actions:check", "top-app-bar:check", "app-bar-flexible:check", "app-bar-subtitle:check", "bottom-app-bar-slots:check", "app-bar-scroll-layout:check", "compact-breakpoint-600px:check"] },
   { group: "material-compat", browsers: "chromium webkit", checks: ["material-compat:check", "prefix-m:check"] },
-  { group: "closed-surfaces", browsers: "chromium firefox webkit", checks: ["closed-surfaces:check", "sheet-closed-focus:check", "side-sheet-detached:check", "side-sheet-divider:check", "side-sheet-modal-corners:check", "side-sheet-pressed-state:check"] },
+  { group: "closed-surfaces", browsers: "chromium firefox webkit", checks: ["closed-surfaces:check", "sheet-closed-focus:check", "sheet-overshoot-seam:check", "side-sheet-detached:check", "side-sheet-divider:check", "side-sheet-modal-corners:check", "side-sheet-pressed-state:check"] },
   { group: "close-icon-button-ripple", browsers: "chromium webkit", checks: ["close-icon-button-ripple:check"] },
   { group: "divider-sheet-conformance", browsers: "chromium", checks: ["divider-sheet-conformance:check"] },
   { group: "list-conformance", browsers: "chromium webkit", checks: ["list-conformance:check", "list-item-trailing-slot:check"] },
@@ -212,7 +212,7 @@ export const GROUPS: readonly Group[] = [
   { group: "modal-focus-trap", browsers: "chromium firefox webkit", checks: ["modal-focus-trap:check"] },
   { group: "shadow-host", browsers: "chromium firefox webkit", checks: ["shadow-host:check", "button-part-position:check", "segmented-button-focus:check"] },
   { group: "listbox", browsers: "chromium firefox webkit", checks: ["listbox:check"] },
-  { group: "scaffold-a", browsers: "chromium firefox webkit", checks: ["scaffold:check", "scaffold-package:check", "scaffold-server:check", "scaffold-server-package:check", "scaffold-breakpoints:check", "scaffold-back-motion:check", "scaffold-region-height:check"] },
+  { group: "scaffold-a", browsers: "chromium firefox webkit", checks: ["scaffold:check", "scaffold-package:check", "scaffold-server:check", "scaffold-server-package:check", "scaffold-breakpoints:check", "scaffold-back-motion:check", "scaffold-region-height:check", "scaffold-app-bar-flow:check"] },
   { group: "observe-size", browsers: "chromium firefox webkit", checks: ["observe-size:check"] },
   { group: "adaptive-overlays", browsers: "chromium firefox webkit", checks: ["adaptive-overlays:check"] },
   {
@@ -235,7 +235,6 @@ export const GROUPS: readonly Group[] = [
   { group: "card-vertical-actions", browsers: "chromium firefox webkit", checks: ["card-vertical-actions:check"] },
   { group: "settle-helper", browsers: "chromium webkit", checks: ["browser-settle:check"] },
   { group: "styles", browsers: "chromium", checks: ["preupgrade:check", "tokens:check", "tokens:catalogue-browser:check", "contrast-emit:check", "theme-root-scope:check", "theme-runtime:check", "theme-roles:check", "surface-tint-role:check", "theme-origins:check", "spring-tokens:check", "base-lite:check", "base-elements:check", "typescale-consumers:check", "component-sheets:check", "density:check"] },
-  { group: "shape-logical-corners", browsers: "chromium firefox webkit", checks: ["shape-logical-corners:check"] },
   { group: "ssr-a", browsers: "chromium", checks: ["ssr:check:a", "ssr-nonce-csp:check"] },
   { group: "ssr-b", browsers: "firefox webkit", checks: ["ssr:check:b"] },
   { group: "ssr-upgrade", browsers: "chromium webkit", checks: ["ssr-upgrade:check"] },

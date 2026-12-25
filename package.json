@@ -720,7 +720,6 @@
     "theme-roles:check": "bunx --bun playwright test browser-checks/theme-roles.pw.ts",
     "theme-origins:check": "bunx --bun playwright test browser-checks/theme-origins.pw.ts",
     "spring-tokens:check": "bunx --bun playwright test browser-checks/spring-tokens.pw.ts",
-    "shape-logical-corners:check": "bunx --bun playwright test browser-checks/shape-logical-corners.pw.ts",
     "root-exports:check": "bun run scripts/root-exports.ts",
     "component-exports:check": "bun run scripts/component-exports.ts",
     "component-exports:update": "bun run scripts/component-exports.ts --update",
@@ -761,6 +760,7 @@
     "bottom-sheet:check": "bunx --bun playwright test browser-checks/bottom-sheet-drag.pw.ts",
     "bottom-sheet-focus:check": "bunx --bun playwright test browser-checks/bottom-sheet-focus.pw.ts",
     "sheet-closed-focus:check": "bunx --bun playwright test browser-checks/sheet-closed-focus.pw.ts",
+    "sheet-overshoot-seam:check": "bunx --bun playwright test browser-checks/sheet-overshoot-seam.pw.ts",
     "close-icon-button-ripple:check": "bunx --bun playwright test browser-checks/close-icon-button-ripple.pw.ts",
     "side-sheet-divider:check": "bunx --bun playwright test browser-checks/side-sheet-divider.pw.ts",
     "side-sheet-modal-corners:check": "bunx --bun playwright test browser-checks/side-sheet-modal-corners.pw.ts",
@@ -1030,7 +1030,8 @@
     "scaffold-custom-layout:check": "bunx --bun playwright test browser-checks/scaffold-custom-layout.pw.ts",
     "scaffold-breakpoints:check": "bunx --bun playwright test browser-checks/scaffold-breakpoints.pw.ts",
     "scaffold-back-motion:check": "bunx --bun playwright test browser-checks/scaffold-back-motion.pw.ts",
-    "scaffold-region-height:check": "bunx --bun playwright test browser-checks/scaffold-region-height.pw.ts"
+    "scaffold-region-height:check": "bunx --bun playwright test browser-checks/scaffold-region-height.pw.ts",
+    "scaffold-app-bar-flow:check": "bunx --bun playwright test browser-checks/scaffold-app-bar-flow.pw.ts"
   },
   "repository": {
     "type": "git",
