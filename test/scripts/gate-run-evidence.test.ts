@@ -143,9 +143,11 @@ test("run and render agree on chunks weighted by the recorded timings at the hea
   };
   git("init", "-q");
   mkdirSync(join(dir, "browser-checks"));
+  mkdirSync(join(dir, "scripts"));
+  writeFileSync(join(dir, "scripts", "generate-themes.ts"), "export {};\n");
   const timingsPath = join(dir, "browser-checks", "gate-timings.json");
   writeFileSync(timingsPath, JSON.stringify({ commands: { medium: 6, short: 2, long: 9, extra: 4 }, units: [] }));
-  git("add", "browser-checks/gate-timings.json");
+  git("add", "browser-checks/gate-timings.json", "scripts/generate-themes.ts");
   git("-c", "user.name=Test", "-c", "user.email=test@example.invalid", "commit", "--no-gpg-sign", "-qm", "record timings");
   writeFileSync(timingsPath, JSON.stringify({ commands: {}, units: [] }));
   const jobs = ["medium", "short", "long", "extra"].map(check => ({ check, command: `printf ${check}`, engine: null }));

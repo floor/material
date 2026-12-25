@@ -23,7 +23,7 @@ import { GROUPS } from "./ci-checks";
 import { formatCheckCommand, normalizeExpectedCommand } from "./ci-check-plan";
 import { noBrowserUnitsResult, planBrowserChecks, withBrowserSpecs, type BrowserGatePlan, type BrowserGateUnit } from "./gate-browser-plan";
 import { planDigest, readRunEvidence, RUN_SCOPES, type LanePacking, type RunItem, type RunMode, type RunScope, type RunStart } from "./gate-run-evidence";
-import { laneOfChangedFiles, parseGateLog, type MergeEvidenceRules, type ParsedGateLog } from "./merge-evidence";
+import { laneOfChangedFiles, parseGateLog, resolveThemeCorePaths, type MergeEvidenceRules, type ParsedGateLog } from "./merge-evidence";
 import { PACKAGE_CHECKS } from "./package-job-checks";
 
 export type GateKind = "repro" | "static" | "tests" | "build" | "package" | "browser" | "extra";
@@ -938,7 +938,16 @@ function changedFilesBetween(base: string, head: string): string[] {
   return res.stdout.toString().split(/\r?\n/).map(line => line.trim()).filter(Boolean).sort();
 }
 
-function renderSubcommand(argv: readonly string[]): number {
+async function changedFilesAndCorePaths(base: string, head: string): Promise<{ changedFiles: string[]; extraCorePaths: string[] }> {
+  const changedFiles = changedFilesBetween(base, head);
+  const extraCorePaths = await resolveThemeCorePaths(async file => {
+    const res = Bun.spawnSync(["git", "show", `${base}:${file}`], { stdout: "pipe", stderr: "pipe" });
+    return res.exitCode === 0 ? res.stdout.toString() : null;
+  });
+  return { changedFiles, extraCorePaths };
+}
+
+async function renderSubcommand(argv: readonly string[]): Promise<number> {
   const { flags } = parseFlags(argv);
   const planPath = flags.get("plan")?.[0];
   const runPaths = flags.get("runs") ?? [];
@@ -988,7 +997,7 @@ function renderSubcommand(argv: readonly string[]): number {
   }
   const signature = agent.startsWith("**Agent:**") ? agent : `**Agent:** ${agent}`;
   const rules = loadDefaultRules();
-  const changedFiles = changedFilesBetween(plan.base, plan.head);
+  const { changedFiles, extraCorePaths } = await changedFilesAndCorePaths(plan.base, plan.head);
   const markdown = renderGateLog({
     base: plan.base,
     head: plan.head,
@@ -1003,6 +1012,7 @@ function renderSubcommand(argv: readonly string[]): number {
     browserPlan,
     rules,
     changedFiles,
+    extraCorePaths,
   });
 
   const enginesByUnit = new Map(browserPlan?.units.map((unit) => [unit.spec, unit.engine]));
@@ -1018,7 +1028,7 @@ function renderSubcommand(argv: readonly string[]): number {
   return 0;
 }
 
-function verifySubcommand(argv: readonly string[]): number {
+async function verifySubcommand(argv: readonly string[]): Promise<number> {
   const { positional, flags } = parseFlags(argv);
   const logPath = positional[0];
   if (!logPath) {
@@ -1055,7 +1065,7 @@ function verifySubcommand(argv: readonly string[]): number {
   if (plan.head !== preliminary.head || plan.base !== (baseOverride ?? preliminary.next)) {
     throw new Error("Gate log head or base does not match the plan");
   }
-  const changedFiles = changedFilesBetween(plan.base, plan.head);
+  const { changedFiles, extraCorePaths } = await changedFilesAndCorePaths(plan.base, plan.head);
   const needsBrowserPlan = preliminary.rows.some((row) => row.result.startsWith(NO_PLAYWRIGHT_UNITS));
   const browserPlan = needsBrowserPlan
     ? browserPlanAtHead(fullGroups ? withFullGroups(plan.jobs, comparison) : plan.jobs, plan.head)
@@ -1066,6 +1076,7 @@ function verifySubcommand(argv: readonly string[]): number {
     fullCiCheck: (id, head) => verifyFullCiRun(id, head, repo),
     browserPlan,
     changedFiles,
+    extraCorePaths,
   });
   const expectedCount = fullGroups ? withFullGroups(plan.jobs, comparison).length : plan.jobs.length;
   if (result.ok) {
@@ -1081,8 +1092,8 @@ if (import.meta.main) {
   const [subcommand, ...rest] = process.argv.slice(2);
   let code: number;
   if (subcommand === "run") code = await runSubcommand(rest);
-  else if (subcommand === "render") code = renderSubcommand(rest);
-  else if (subcommand === "verify") code = verifySubcommand(rest);
+  else if (subcommand === "render") code = await renderSubcommand(rest);
+  else if (subcommand === "verify") code = await verifySubcommand(rest);
   else {
     console.error("Usage: bun scripts/gate-log.ts <run|render|verify> ...");
     code = 2;
