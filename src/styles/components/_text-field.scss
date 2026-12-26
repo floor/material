@@ -872,11 +872,11 @@ $populated-sibling: ":is(#{$populated-control}, :where(.#{$component}__input-ins
         }
 
         // Hover state: Expressive keeps the outline in outline-variant and
-        // adds the 8% on-surface state layer over the field (the state image
-        // and tonalOutlinedTextFieldColors, TextFieldDefaults.kt:1614-1697).
+        // adds the 8% on-surface state layer over the field in both rest and
+        // error states (m3.material.io/components/text-fields/specs, #2311).
         // The baseline variant and the 3.16 opt-in keep the on-surface outline
         // (HoverOutlineColor) with no layer.
-        &:hover:not(.#{$component}--focused):not(.#{$component}--disabled):not(.#{$component}--error):not(:has(.#{$component}__input:disabled)) .#{$component}__input:not(:disabled) {
+        &:hover:not(.#{$component}--focused):not(.#{$component}--disabled):not(:has(.#{$component}__input:disabled)) .#{$component}__input:not(:disabled) {
             background-image: var(--#{$component}-outlined-hover-layer,
                 linear-gradient(#{t.alpha("on-surface", 0.08)}, #{t.alpha("on-surface", 0.08)}));
         }

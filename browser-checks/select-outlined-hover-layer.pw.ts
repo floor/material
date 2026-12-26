@@ -176,7 +176,7 @@ async function run(browser: Browser | BrowserContext, engine: string) {
         const hovered = await readLayer();
         assertOnSurfaceHoverLayer(hovered.bgImage, hovered.onSurface, `${prefix} hover`);
 
-        // Error hover (#2311): OnSurface at 0.08 while keeping error label and on-error-container outline
+        // Error hover (#2311): OnSurface at 0.08 while keeping on-error-container label and outline
         await mount(kind, { error: true });
         await page.locator(".mtrl-text-field__field").hover();
         await settle(page, { target: ".mtrl-text-field" });
@@ -184,8 +184,8 @@ async function run(browser: Browser | BrowserContext, engine: string) {
         assertOnSurfaceHoverLayer(errorHover.bgImage, errorHover.onSurface, `${prefix} error hover`);
         assert.equal(
           errorHover.labelColor,
-          errorHover.errorColor,
-          `${prefix} error hover label should stay error (${errorHover.errorColor}), got ${errorHover.labelColor}`,
+          errorHover.onErrorContainer,
+          `${prefix} error hover label should stay on-error-container (${errorHover.onErrorContainer}), got ${errorHover.labelColor}`,
         );
         assert.equal(
           errorHover.outlineColor,
