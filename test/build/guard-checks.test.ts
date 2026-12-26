@@ -695,6 +695,17 @@ describe("scripts/guard-checks.ts", () => {
     expect(new Set(core)).toEqual(expected);
   });
 
+  test("shared motion helpers keep the core set and run all three frame checks", () => {
+    const motion = ["bottom-sheet-motion:check", "button-group-selected-label-motion:check", "drawer-section-height-motion:check"];
+    for (const helper of ["sample", "compare", "reference"]) {
+      const checks = namesOf([`browser-checks/motion/${helper}.ts`]);
+      expectCoreSet(checks);
+      for (const check of motion) expect(checks).toContain(check);
+    }
+    const unrelated = namesOf(["browser-checks/motion-spring.pw.ts"]);
+    for (const check of motion) expect(unrelated).not.toContain(check);
+  });
+
   test("shared style partial selects core set, stylesheet checks, and checks of importing components only", () => {
     const selected = byName(["src/styles/abstract/_text-field-baseline.scss"]);
     const names = [...selected.keys()];

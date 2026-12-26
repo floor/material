@@ -859,6 +859,15 @@ export function selectGuardChecks({ files, labels = [], components, scripts, imp
     }
   }
 
+  // The shared fallback above keeps the core set, which excludes these
+  // three specs. A helper-only edit still needs all three consumers.
+  const motionHelpers = files.filter(file => file.startsWith("browser-checks/motion/"));
+  if (motionHelpers.length) {
+    for (const check of ["bottom-sheet-motion:check", "button-group-selected-label-motion:check", "drawer-section-height-motion:check"]) {
+      add(check, `shared motion helper (${summarizeFiles(motionHelpers)})`);
+    }
+  }
+
   // Slow-check rule (merge-gate-workflow.md section 3):
   // - `matrix:variants:check` has no component scope today -> nightly / RC only,
   //   unless explicitly edited.
