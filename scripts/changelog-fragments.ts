@@ -660,10 +660,9 @@ async function checkCommand(): Promise<void> {
   const verified = typeof mainSync === "object" ? mainSync : undefined;
   const errors = lintChanges({ branch, changes, fragments, mainSync: verified });
   // The split pull request introduces the file; once it exists on the base,
-  // only release preparation, backport and the forward merge may edit it.
+  // only release branches and forward-merge branches may edit it.
   if (touched.includes(RELEASE_BASELINE_PATH) && (await treeEntries(base, RELEASE_BASELINE_PATH)).size > 0) {
-    const commitSubjects = (await git(["log", "--format=%s", `${base}..${head}`, "--", RELEASE_BASELINE_PATH])).trim().split(/\r?\n/).filter(Boolean);
-    const refusal = releaseBaselineEditRefusal({ branch, commitSubjects });
+    const refusal = releaseBaselineEditRefusal(branch);
     if (refusal) errors.push(refusal);
   }
   if (changelogChanged && typeof mainSync === "string") {

@@ -13,15 +13,13 @@ afterEach(() => {
 const baseline = "scripts/fixtures/sass-config-release-baseline.json";
 
 describe("release baseline edit guard", () => {
-  test("refuses an ordinary PR and allows release preparation, backport and forward-merge contexts", () => {
-    expect(releaseBaselineEditRefusal({ branch: "fix/button", commitSubjects: ["fix(button): corner radius"] }))
-      .toBe(RELEASE_BASELINE_EDIT_REFUSAL);
-    expect(releaseBaselineEditRefusal({ branch: "fix/button", commitSubjects: [] })).toBe(RELEASE_BASELINE_EDIT_REFUSAL);
-    expect(releaseBaselineEditRefusal({ branch: "release/3.23.10", commitSubjects: ["fix(button): corner radius"] })).toBeNull();
-    expect(releaseBaselineEditRefusal({ branch: "forward-merge/v3.23.10", commitSubjects: ["chore(release): forward-merge v3.23.10 from main into next"] })).toBeNull();
-    expect(releaseBaselineEditRefusal({ branch: "fix/release-cut", commitSubjects: ["release: bump material to 3.23.10"] })).toBeNull();
-    expect(releaseBaselineEditRefusal({ branch: "fix/release-cut", commitSubjects: ["chore(release): 3.23.10"] })).toBeNull();
-    expect(releaseBaselineEditRefusal({ branch: "fix/ordinary", commitSubjects: ["chore(conformance): refresh generated files after backport"] })).toBeNull();
+  test("decides by branch only: release and forward-merge branches are allowed, everything else is refused", () => {
+    expect(releaseBaselineEditRefusal("fix/button")).toBe(RELEASE_BASELINE_EDIT_REFUSAL);
+    expect(releaseBaselineEditRefusal("fix/release-cut")).toBe(RELEASE_BASELINE_EDIT_REFUSAL);
+    expect(releaseBaselineEditRefusal("release/3.23.10")).toBeNull();
+    expect(releaseBaselineEditRefusal("refs/heads/release/3.23.10")).toBeNull();
+    expect(releaseBaselineEditRefusal("forward-merge/v3.23.10")).toBeNull();
+    expect(releaseBaselineEditRefusal("refs/heads/forward-merge/v3.23.10")).toBeNull();
   });
 
   test("the changelog check refuses an ordinary PR editing the release baseline and allows release branches", () => {
@@ -71,7 +69,8 @@ describe("release baseline edit guard", () => {
     git("commit", "-q", "-m", "release: bump material to 3.23.10");
     const releaseHead = git("rev-parse", "HEAD");
     const preparation = check("fix/release-cut", base, releaseHead);
-    expect(preparation.exitCode, String(preparation.stderr ?? "")).toBe(0);
+    expect(preparation.exitCode).toBe(1);
+    expect(String(preparation.stderr ?? "")).toContain(RELEASE_BASELINE_EDIT_REFUSAL);
   });
 
   test("the changelog check allows the pull request that introduces the release baseline", () => {

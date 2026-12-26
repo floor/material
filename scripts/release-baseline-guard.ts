@@ -2,7 +2,9 @@
 //
 // sass-config-release-baseline.json is release-owned: release preparation,
 // backport and the forward merge refresh it; ordinary pull requests must not
-// edit it. This check reads the changed path's commits and the PR branch.
+// edit it. The decision is the PR branch alone: release/X.Y.Z and
+// forward-merge/vX.Y.Z are the release workflows; a backport runs on a release
+// branch. Commit subjects are not inspected.
 export const RELEASE_BASELINE_PATH = "scripts/fixtures/sass-config-release-baseline.json";
 
 export const RELEASE_BASELINE_EDIT_REFUSAL =
@@ -10,20 +12,9 @@ export const RELEASE_BASELINE_EDIT_REFUSAL =
 
 const RELEASE_BRANCH = /^(?:refs\/heads\/)?release\/\d+\.\d+\.\d+$/;
 const FORWARD_MERGE_BRANCH = /^(?:refs\/heads\/)?forward-merge\/v\d+\.\d+\.\d+$/;
-const ALLOWED_SUBJECTS: readonly RegExp[] = [
-  /^release: bump material to \d+\.\d+\.\d+(?:-next\.\d+)?$/,
-  /^chore\(release\): \d+\.\d+\.\d+$/,
-  /^chore\(release\): forward-merge v\d+\.\d+\.\d+ from main into next$/,
-  /^chore\(conformance\): refresh generated files after backport$/,
-];
 
-export function releaseBaselineEditRefusal(input: {
-  readonly branch: string;
-  readonly commitSubjects: readonly string[];
-}): string | null {
-  const branch = input.branch.trim();
-  if (RELEASE_BRANCH.test(branch) || FORWARD_MERGE_BRANCH.test(branch)) return null;
-  const subjects = input.commitSubjects.map(subject => subject.trim()).filter(Boolean);
-  if (subjects.length > 0 && subjects.every(subject => ALLOWED_SUBJECTS.some(pattern => pattern.test(subject)))) return null;
+export function releaseBaselineEditRefusal(branch: string): string | null {
+  const name = branch.trim();
+  if (RELEASE_BRANCH.test(name) || FORWARD_MERGE_BRANCH.test(name)) return null;
   return RELEASE_BASELINE_EDIT_REFUSAL;
 }
