@@ -267,6 +267,9 @@ dialog.#{$component} {
     color: inherit;
     transition: overlay m.spring-duration(default-effects) allow-discrete;
 
+    // Enter the top layer before the opening backdrop starts its transition.
+    &[open] { transition: none; }
+
     &::backdrop {
         background-color: t.alpha("scrim", 0.32);
         opacity: 0;
@@ -276,6 +279,10 @@ dialog.#{$component} {
     &.#{$component}--partial::backdrop,
     &.#{$component}--expanded::backdrop {
         opacity: 1;
+
+        @starting-style {
+            opacity: 0;
+        }
     }
 
     @include m.reduced-motion {

@@ -455,7 +455,11 @@ dialog.#{$component} {
 .#{$component}__footer-divider {
     margin: 0;
     border: none;
-    height: 1px;
+    // Let the browser snap the default height to a device-pixel border width.
+    // The background paints through it and remains customizable.
+    box-sizing: border-box;
+    height: 0;
+    border-top: 1px solid transparent;
     // M3 dialogs specs (2026-12-06): md.comp.dialog.with-divider.divider.color
     // is outline (Compose 08ec699d uses HorizontalDivider -> DividerTokens OutlineVariant).
     background-color: t.color("outline");
@@ -498,9 +502,9 @@ dialog.#{$component} {
         border: 2px solid CurrentColor;
     }
 
-    .#{$component}__header-divider,
-    .#{$component}__footer-divider {
+    .#{$component} :is(.#{$component}__header-divider, .#{$component}__footer-divider) {
         background-color: CurrentColor;
+        border-top-color: CurrentColor;
     }
 
     .#{$component}__header-close:focus-visible {

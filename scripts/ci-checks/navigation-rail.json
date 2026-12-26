@@ -1,6 +1,7 @@
 {
   "checks": [
     "modal-focus-trap:check",
+    "native-modal-scrims:check",
     "navigation-rail-pressed-state:check",
     "navigation-rail:check",
     "ripple-zoom:check",
