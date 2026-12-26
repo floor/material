@@ -22,7 +22,6 @@ import { join, resolve } from "node:path";
 import { stripVTControlCharacters } from "node:util";
 import { pack, packBySeconds, runUnit, unitFailed, type Timings } from "../browser-checks/timings";
 import type { BrowserSpec } from "./browser-check-command";
-import { missingFragmentError, parseNameStatus } from "./changelog-fragments";
 import { GROUPS, selectionRequiresFullGroups } from "./ci-checks";
 import { formatCheckCommand, normalizeExpectedCommand } from "./ci-check-plan";
 import { noBrowserUnitsResult, planBrowserChecks, withBrowserSpecs, type BrowserGatePlan, type BrowserGateUnit } from "./gate-browser-plan";
@@ -684,7 +683,7 @@ export function preflightPullBodyError(body: string, rules: MergeEvidenceRules):
   return undefined;
 }
 
-function preflightSubcommand(argv: readonly string[]): number {
+async function preflightSubcommand(argv: readonly string[]): Promise<number> {
   const { flags, positional } = parseFlags(argv);
   const offline = flags.has("offline");
   const pullNumber = flags.get("pr")?.[0];
@@ -754,6 +753,7 @@ function preflightSubcommand(argv: readonly string[]): number {
       }
     }
 
+    const { missingFragmentError, parseNameStatus } = await import("./changelog-fragments");
     const changes = parseNameStatus(git("diff", "--find-renames", "--name-status", "-z", base, head));
     const fragmentError = missingFragmentError(changes);
     if (fragmentError) errors.push(fragmentError);
@@ -1313,7 +1313,7 @@ async function verifySubcommand(argv: readonly string[]): Promise<number> {
 if (import.meta.main) {
   const [subcommand, ...rest] = process.argv.slice(2);
   let code: number;
-  if (subcommand === "preflight") code = preflightSubcommand(rest);
+  if (subcommand === "preflight") code = await preflightSubcommand(rest);
   else if (subcommand === "run") code = await runSubcommand(rest);
   else if (subcommand === "render") code = await renderSubcommand(rest);
   else if (subcommand === "verify") code = await verifySubcommand(rest);
