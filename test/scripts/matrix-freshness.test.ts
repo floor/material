@@ -313,7 +313,7 @@ test("every script reachable from check.ts is hashed, in the bindings closure, c
 });
 
 describe("matrix freshness plants", () => {
-  test("plant 1: one line changed in a shared source file measures all 38", async () => {
+  test("plant 1: one line changed in a shared source file measures the whole roster", async () => {
     const { root, base } = fixture();
     const shared = readFileSync(join(root, "src/core/shared.ts"), "utf8");
     write(root, "src/core/shared.ts", shared.replace("1", "2"));
@@ -347,14 +347,14 @@ describe("matrix freshness plants", () => {
     );
   });
 
-  test("plant 6: a comment added to one *-bindings.ts file measures all 38", async () => {
+  test("plant 6: a comment added to one *-bindings.ts file measures the whole roster", async () => {
     const { root, base } = fixture();
     const path = "scripts/conformance/badge-bindings.ts";
     write(root, path, `${readFileSync(join(root, path), "utf8")}\n// plant 6 comment\n`);
     expect(await changedComponents(root, ids, base)).toEqual(ids);
   });
 
-  test("plant 4: a base that cannot be read measures all 38", async () => {
+  test("plant 4: a base that cannot be read measures the whole roster", async () => {
     const { root, base, git, commit } = fixture();
     expect(await changedComponents(root, ids, undefined)).toEqual(ids);
     expect(await changedComponents(root, ids, "f".repeat(40))).toEqual(ids);
