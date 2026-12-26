@@ -764,6 +764,7 @@
     "drawer-headline:check": "bunx --bun playwright test browser-checks/drawer-headline.pw.ts",
     "drawer-modal-focus:check": "bunx --bun playwright test browser-checks/drawer-modal-focus.pw.ts",
     "shape-logical-corners:check": "bunx --bun playwright test browser-checks/shape-logical-corners.pw.ts",
+    "shape-mixin-sides:check": "bunx --bun playwright test browser-checks/shape-mixin-sides.pw.ts",
     "bottom-sheet:check": "bunx --bun playwright test browser-checks/bottom-sheet-drag.pw.ts",
     "bottom-sheet-focus:check": "bunx --bun playwright test browser-checks/bottom-sheet-focus.pw.ts",
     "sheet-closed-focus:check": "bunx --bun playwright test browser-checks/sheet-closed-focus.pw.ts",
