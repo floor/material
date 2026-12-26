@@ -626,6 +626,46 @@ test("elements defined after the list connect when they upgrade", async ({ page 
   console.log("list element controls: elements defined after the list connect and are named.");
 });
 
+for (const mode of ["single", "multiple"] as const) {
+  test(`stopped trailing clicks leave later ${mode} row presses independent`, async ({ page }) => {
+    await openPage(page);
+    for (const stop of ["stopPropagation", "stopImmediatePropagation"] as const) {
+      const states = await page.evaluate(async ({ mode, stop }) => {
+        const w = window as unknown as FixtureWindow;
+        w.defineList();
+        const host = document.createElement("m-list") as HTMLElement & { values: string[] };
+        host.setAttribute("selection", mode);
+        host.innerHTML = `
+          <m-list-item value="a" headline="A"><button slot="trailing">More</button></m-list-item>
+          <m-list-item value="b" headline="B"></m-list-item>
+          <m-list-item value="c" headline="C"></m-list-item>`;
+        const button = host.querySelector("button")!;
+        button.addEventListener("click", event => event[stop]());
+        document.querySelector("#element")!.replaceChildren(host);
+        await w.__lc.settle();
+        const events: string[] = [];
+        host.addEventListener("activate", event => events.push("activate " + (event as CustomEvent).detail.value));
+        host.addEventListener("change", event => events.push("change " + (event as CustomEvent).detail.values.join(",")));
+        const read = () => ({ values: [...host.values], events: events.splice(0) });
+        // No intervening frame or microtask. Only a genuinely nested click
+        // belongs to the preceding press.
+        button.click();
+        const stopped = read();
+        w.__lc.clickRow("element", 1);
+        const first = read();
+        w.__lc.clickRow("element", 2);
+        return { stopped, first, second: read() };
+      }, { mode, stop });
+      const values = mode === "multiple" ? ["b", "c"] : ["c"];
+      expect.soft(states, stop).toEqual({
+        stopped: { values: [], events: [] },
+        first: { values: ["b"], events: ["activate b", "change b"] },
+        second: { values, events: ["activate c", "change " + values.join(",")] },
+      });
+    }
+  });
+}
+
 test("a row with m-radios keeps its current behaviour", async ({ page }) => {
   await openPage(page);
   await page.evaluate(() => (window as unknown as FixtureWindow).__lc.mountRadios());
