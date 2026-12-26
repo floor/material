@@ -1,18 +1,48 @@
 {
-  "version": "3.23.10",
+  "version": "3.23.11",
   "date": "2026-12-26",
   "entries": [
     {
       "type": "Fixed",
-      "component": "Bottom sheet",
-      "summary": "Opening and closing are one spring; expanding and collapsing run the full spring to the content's real height.",
-      "pr": 2292
+      "component": "Button group",
+      "summary": "Selected-only labels animate to their actual text width, in step with the button padding and gap.",
+      "pr": 2293
     },
     {
       "type": "Fixed",
-      "component": "Top app bar",
-      "summary": "On scroll, the bar separates by its colour alone, with no drop shadow, as Material describes.",
-      "pr": 2296
+      "component": "Navigation drawer",
+      "summary": "Opening scrim dimming now fades in 250 ms instead of 450 ms (no visible overshoot; opacity stops at 1).",
+      "pr": 2295
+    },
+    {
+      "type": "Fixed",
+      "component": "Navigation drawer",
+      "summary": "Collapsible sections reveal their rows in step with the panel height.",
+      "pr": 2294
+    },
+    {
+      "type": "Fixed",
+      "component": "Extended FAB",
+      "summary": "Entrance animation uses emphasized decelerate instead of CSS `ease`, and expand uses `cubic-bezier(0, 0, 0, 1)`.",
+      "pr": 2295
+    },
+    {
+      "type": "Fixed",
+      "component": "List",
+      "summary": "A trailing `<m-checkbox>` or `<m-switch>` element in a row takes part in the row's selection and takes the row's name.",
+      "pr": 2288
+    },
+    {
+      "type": "Fixed",
+      "component": "List",
+      "summary": "Refreshing list rows preserves the focus of existing row controls.",
+      "pr": 2283
+    },
+    {
+      "type": "Fixed",
+      "component": "Side sheet",
+      "summary": "Opening scrim dimming now fades in 250 ms instead of 450 ms (no visible overshoot; opacity stops at 1).",
+      "pr": 2295
     }
   ]
 }

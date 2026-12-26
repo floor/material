@@ -5,6 +5,7 @@
     "drawer-headline:check",
     "drawer-label-weight:check",
     "drawer-pressed-layer:check",
+    "drawer-section-height-motion:check",
     "drawer:check",
     "lines-fractional-zoom:check",
     "material-compat:check",
