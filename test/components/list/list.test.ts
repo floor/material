@@ -445,6 +445,33 @@ describe("single-select listbox mode", () => {
     expect(anatomyOf(container)).toBe(anatomyOf(options(fresh)[0]!));
   });
 
+  test("refresh preserves a custom option's own description when the row description is removed", async () => {
+    const item: ListItem = { id: "row", headline: "Oberon", supportingText: "Detail" };
+    const customRow = () => {
+      const element = document.createElement("div");
+      element.setAttribute("aria-describedby", "app-note");
+      return (item: ListItem) => {
+        element.replaceChildren();
+        if (item.supportingText) {
+          const supporting = document.createElement("span");
+          supporting.id = "row-note";
+          supporting.className = "mtrl-list__supporting";
+          supporting.textContent = item.supportingText;
+          element.append(supporting);
+        }
+        return element;
+      };
+    };
+    const list = mountBox([item], { renderItem: customRow() });
+    const [option] = options(list);
+    expect(option!.getAttribute("aria-describedby")).toBe("app-note row-note");
+    delete item.supportingText;
+    await list.refresh();
+    const fresh = mountBox([{ ...item }], { renderItem: customRow() });
+    expect(anatomyOf(option!)).toBe(anatomyOf(options(fresh)[0]!));
+    expect(option!.getAttribute("aria-describedby")).toBe("app-note");
+  });
+
   test("refresh uses the action's fallback name when the built-in headline becomes empty", async () => {
     const item: ListItem = { id: "row", headline: "Visible headline", supportingText: "Fallback" };
     const list = mountBox([item]);
