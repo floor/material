@@ -1,19 +1,8 @@
 // src/components/icon-button/icon-button.ts
 
-import { pipe } from '../../core/compose/pipe';
-import { createBase, withElement } from '../../core/compose/component';
-import { withEvents } from '../../core/compose/features/events';
-import { withIcon } from '../../core/compose/features/icon';
-import { withVariant } from '../../core/compose/features/variant';
-import { withSize } from '../../core/compose/features/size';
-import { withRipple } from '../../core/compose/features/ripple';
-import { withDisabled } from '../../core/compose/features/disabled';
-import { withLifecycle } from '../../core/compose/features/lifecycle';
-import { withToggle } from './features/toggle';
 import { bindTooltip } from './features/tooltip';
-import { withAPI } from './api';
+import { composeIconButton } from './compose';
 import { IconButtonConfig, IconButtonComponent } from './types';
-import { createBaseConfig, getElementConfig, getApiConfig } from './config';
 
 /**
  * Creates a new IconButton component with the specified configuration.
@@ -98,37 +87,9 @@ import { createBaseConfig, getElementConfig, getApiConfig } from './config';
  *
  * @category Components
  */
-const createIconButton = (config: IconButtonConfig): IconButtonComponent => {
-  const baseConfig = createBaseConfig(config);
-
-  try {
-    const iconButton = pipe(
-      createBase,
-      withEvents(),
-      withElement(getElementConfig(baseConfig)),
-      withVariant(baseConfig),
-      withSize(baseConfig),
-      withIcon(baseConfig),
-      withDisabled(baseConfig),
-      withToggle(baseConfig),
-      withRipple(baseConfig),
-      withLifecycle(),
-      // Add width class if specified and not default
-      (component) => {
-        if (baseConfig.width && baseConfig.width !== 'default' && component.element) {
-          const className = `${baseConfig.prefix}-${baseConfig.componentName}--${baseConfig.width}`;
-          component.element.classList.add(className);
-        }
-        return component;
-      },
-      (comp) => withAPI(getApiConfig(comp), baseConfig.tooltip === true ? bindTooltip(comp) : undefined)(comp)
-    )(baseConfig);
-
-    return iconButton;
-  } catch (error) {
-    console.error('IconButton creation error:', error);
-    throw new Error(`Failed to create icon button: ${(error as Error).message}`);
-  }
-};
+const createIconButton = (config: IconButtonConfig): IconButtonComponent =>
+  composeIconButton(config, (component, baseConfig) =>
+    baseConfig.tooltip === true ? bindTooltip(component) : undefined
+  );
 
 export default createIconButton;

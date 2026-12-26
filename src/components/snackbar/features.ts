@@ -1,7 +1,7 @@
 // src/components/snackbar/features.ts
 import { compat } from '../../compat/hooks';
-import createButton from '../button';
-import createIconButton from '../icon-button';
+import { composeButton } from '../button/compose';
+import { composeIconButton } from '../icon-button/compose';
 import { BaseComponent, SnackbarConfig, SnackbarTimer } from './types';
 import { SNACKBAR_CLASSES, SNACKBAR_CLOSE_ICON } from './constants';
 import { durationToMs } from './config';
@@ -19,7 +19,7 @@ export const withActionButton = (config: SnackbarConfig) =>
     if (!config.action) return component;
 
     const prefix = config.prefix || PREFIX;
-    const button = createButton({
+    const button = composeButton({
       text: config.action,
       variant: 'text',
       prefix,
@@ -49,7 +49,7 @@ export const withCloseButton = (config: SnackbarConfig) =>
 
     const prefix = config.prefix || PREFIX;
     const closeClass = `${prefix}-${SNACKBAR_CLASSES.CLOSE}`;
-    const button = createIconButton({
+    const button = composeIconButton({
       icon: SNACKBAR_CLOSE_ICON,
       variant: 'standard',
       size: 's',

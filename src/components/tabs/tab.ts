@@ -11,7 +11,7 @@ import { isEmptyBadgeLabel } from "../badge/config";
 import { TabConfig, TabComponent, TabEvents } from "./types";
 import { TAB_LAYOUT } from "./constants";
 import { createTabConfig } from "./config";
-import createButton from "../button";
+import { composeButton } from "../button/compose";
 import createBadge from "../badge";
 
 /**
@@ -44,7 +44,7 @@ export const createTab = (config: TabConfig = {}): TabComponent => {
     )(baseConfig);
 
     // Create a button for the tab
-    const button = createButton({
+    const button = composeButton({
       text: baseConfig.text,
       icon: baseConfig.icon,
       iconDirectional: baseConfig.iconDirectional,

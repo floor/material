@@ -13,7 +13,7 @@ import {
 import type { ApiOptions } from "./api";
 import { roleForDialogSize } from "./config";
 import createButton from "../button";
-import createIconButton from "../icon-button";
+import { composeIconButton } from "../icon-button/compose";
 import { PREFIX } from "../../core/config";
 import { getCleanup, type CleanupScope } from "../../core/compose/cleanup";
 import { addIdRef, removeIdRef } from "../../core/dom/attributes";
@@ -92,7 +92,7 @@ export const withStructure =
       return;
     }
     if (!closeButton) {
-      const iconButton = createIconButton({
+      const iconButton = composeIconButton({
         icon: getIcon("close", `
         <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
           <line x1="18" y1="6" x2="6" y2="18"></line>
