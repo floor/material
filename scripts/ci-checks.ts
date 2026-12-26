@@ -789,6 +789,92 @@ export const select = ({ files, event, ref, labels = [], runAll = false, fastTie
   };
 };
 
+const ELEMENT_HELPER_FILES = new Set([
+  "src/elements/adapter.ts",
+  "src/elements/define.ts",
+  "src/elements/floating-placement.ts",
+  "src/elements/form-button.ts",
+  "src/elements/index.ts",
+  "src/elements/keep-checked.ts",
+  "src/elements/keep-declarations.ts",
+  "src/elements/keep-text.ts",
+  "src/elements/keep.ts",
+  "src/elements/lifecycle.ts",
+  "src/elements/menu-entry.ts",
+  "src/elements/sheet.ts",
+  "src/elements/styles.ts",
+]);
+
+const ELEMENT_COMPONENT_ALIASES: Readonly<Record<string, string>> = {
+  "src/elements/app-bar.ts": "top-app-bar",
+  "src/elements/navigation-drawer.ts": "drawer",
+  "src/elements/text-field-group.ts": "text-field",
+};
+
+/** Minimal selection context derived from changed paths, for callers without a checkout. */
+export const selectionContextFromFiles = (
+  files: readonly string[],
+  scripts: Readonly<Record<string, string>>,
+): {
+  components: Set<string>;
+  scripts: Readonly<Record<string, string>>;
+  imports: Imports;
+  elements: ElementIndex;
+  exercises: ReadonlyMap<string, ReadonlySet<string>>;
+} => {
+  const components = new Set<string>();
+  const byFile = new Map<string, string>();
+  for (const file of files) {
+    const component = /^src\/components\/([^/]+)\//.exec(file)?.[1];
+    if (component) components.add(component);
+    const style = /^src\/styles\/components\/_([^/]+)\.scss$/.exec(file)?.[1];
+    if (style) components.add(style);
+    const element = /^src\/elements\/[^/]+\.ts$/.exec(file)?.[0];
+    if (element && !ELEMENT_HELPER_FILES.has(element)) {
+      const name = ELEMENT_COMPONENT_ALIASES[element] ?? element.slice("src/elements/".length, -".ts".length);
+      components.add(name);
+      byFile.set(element, name);
+    }
+  }
+  return {
+    components,
+    scripts,
+    imports: new Map<string, ReadonlySet<string>>(),
+    elements: { byFile, byTag: new Map() },
+    exercises: new Map<string, ReadonlySet<string>>(),
+  };
+};
+
+/**
+ * The gate-log and merge-evidence question: does the fast-tier selector, asked
+ * about these changed files as guard-checks asks it, return the whole matrix?
+ * The release/docs cases are the caller's policy; this answers the file
+ * classification only.
+ */
+export const selectionRequiresFullGroups = (input: {
+  files: readonly string[];
+  scripts?: Readonly<Record<string, string>>;
+  components?: ReadonlySet<string>;
+  imports?: Imports;
+  elements?: ElementIndex;
+  exercises?: ReadonlyMap<string, ReadonlySet<string>>;
+  labels?: readonly string[];
+}): { full: boolean; reason: string } => {
+  const inferred = selectionContextFromFiles(input.files, input.scripts ?? {});
+  const selection = select({
+    files: [...input.files],
+    labels: input.labels ?? [],
+    fastTier: true,
+    base: QUEUED_BRANCH,
+    components: input.components ?? inferred.components,
+    scripts: input.scripts ?? inferred.scripts,
+    imports: input.imports ?? inferred.imports,
+    elements: input.elements ?? inferred.elements,
+    exercises: input.exercises ?? inferred.exercises,
+  });
+  return { full: selection.full, reason: selection.reason };
+};
+
 /** The repository variable that switches the fast tier on, when it is `1`. */
 export const FAST_TIER_VARIABLE = "CI_FAST_TIER";
 
