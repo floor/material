@@ -128,12 +128,13 @@ export function renderAnatomy(item: ListItem, getClass: (name: string) => string
       const control = controlIn(el);
       if (control) {
         const host = shadowHost(control.getRootNode());
-        if (host) {
+        if (host && checkableElementHost(host)) {
           // The input is in the element's own shadow root, so the row's
           // headline id does not reach it by reference. Name it with the
           // headline text, unless the page already named the element.
-          const pageName = host.getAttribute("aria-label") ?? host.getAttribute("aria-labelledby") ??
-            host.getAttribute("title") ?? host.getAttribute("label") ?? (host.textContent ?? "").trim();
+          const pageName = (host.getAttribute("aria-label") ?? "").trim() ||
+            (host.getAttribute("aria-labelledby") ?? "").trim() || (host.getAttribute("title") ?? "").trim() ||
+            (host.getAttribute("label") ?? "").trim() || (host.textContent ?? "").trim();
           if (!pageName) control.setAttribute("aria-label", (headline.textContent ?? "").trim() || itemLabel(item));
         } else {
           // The row's ids are this component's namespace: a token in it is the
