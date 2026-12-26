@@ -313,7 +313,7 @@ for (const options of centeredScenarios) {
 
 test("slider", async ({ launch, browserName }) => {
 const engine = browserName;
-const artifacts = resolve(engine === "chromium" ? "analysis/slider-dom" : "analysis/slider-dom-webkit");
+const artifacts = resolve(engine === "chromium" ? "analysis/slider-dom" : `analysis/slider-dom-${engine}`);
 await mkdir(artifacts, { recursive: true });
 const context = engine === "chromium" ? await launch() as BrowserContext : null;
 const browser = context?.browser() ?? await launch();
