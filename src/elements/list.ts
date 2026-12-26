@@ -232,7 +232,7 @@ const detail = (component: ListComponent<ListItem>): { value: string | null; val
  * `change`, when the selection moved, once the click has been handled.
  */
 const dispatchActivation = (host: ElementHost<ListComponent<ListItem>>, component: ListComponent<ListItem>): (() => void) => {
-  interface Press { before: string; activated: string | null; nested: boolean; previous?: Press }
+  interface Press { event: MouseEvent; before: string; activated: string | null; nested: boolean; previous?: Press }
   const presses = new WeakMap<Event, Press>();
   let current: Press | undefined;
   const onSelect = (event: SelectEvent<ListItem>): void => {
@@ -240,7 +240,11 @@ const dispatchActivation = (host: ElementHost<ListComponent<ListItem>>, componen
   };
   const capture = (event: MouseEvent): void => {
     if (event.defaultPrevented) return;
+    // A stopped click never reached the bubble listener. Only a click
+    // still being dispatched can own a nested trailing-control press.
+    while (current && (current.event.eventPhase === 0 || current.event === event)) current = current.previous;
     const press: Press = {
+      event,
       before: selectedValues(component).join("\u0000"),
       activated: null,
       nested: current !== undefined,
