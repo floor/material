@@ -11,11 +11,11 @@ import {
   normalizePolygon,
   polygonBounds,
   polygonMaxRadius,
-  materialShape,
+  shape,
   radialProfile,
   pointOnCurve,
 } from '../../src/core/shapes';
-import type { MaterialShapeName } from '../../src/core/shapes';
+import type { ShapeName } from '../../src/core/shapes';
 
 const contiguous = (cubics: readonly (readonly number[])[]): boolean =>
   cubics.every((c, i) => {
@@ -93,13 +93,13 @@ describe('rounded polygons', () => {
 });
 
 describe('material shapes', () => {
-  const names: MaterialShapeName[] = ['softBurst', 'cookie9Sided', 'pentagon', 'pill', 'sunny', 'cookie4Sided', 'oval', 'circle'];
+  const names: ShapeName[] = ['softBurst', 'cookie9Sided', 'pentagon', 'pill', 'sunny', 'cookie4Sided', 'oval', 'circle'];
 
   test('every shape is contiguous and normalised into the unit square', () => {
     for (const name of names) {
-      const shape = materialShape(name);
-      expect(contiguous(shape.cubics)).toBe(true);
-      const b = polygonBounds(shape);
+      const polygon = shape(name);
+      expect(contiguous(polygon.cubics)).toBe(true);
+      const b = polygonBounds(polygon);
       expect(Math.max(b[2] - b[0], b[3] - b[1])).toBeCloseTo(1, 5);
       expect(b[0]).toBeGreaterThanOrEqual(-1e-5);
       expect(b[1]).toBeGreaterThanOrEqual(-1e-5);
@@ -107,28 +107,28 @@ describe('material shapes', () => {
   });
 
   test('the stars have the right number of points', () => {
-    expect(peaks(radialProfile(materialShape('softBurst')).radii)).toBe(10);
-    expect(peaks(radialProfile(materialShape('cookie9Sided')).radii)).toBe(9);
-    expect(peaks(radialProfile(materialShape('sunny')).radii)).toBe(8);
-    expect(peaks(radialProfile(materialShape('cookie4Sided')).radii)).toBe(4);
-    expect(peaks(radialProfile(materialShape('pentagon')).radii)).toBe(5);
+    expect(peaks(radialProfile(shape('softBurst')).radii)).toBe(10);
+    expect(peaks(radialProfile(shape('cookie9Sided')).radii)).toBe(9);
+    expect(peaks(radialProfile(shape('sunny')).radii)).toBe(8);
+    expect(peaks(radialProfile(shape('cookie4Sided')).radii)).toBe(4);
+    expect(peaks(radialProfile(shape('pentagon')).radii)).toBe(5);
   });
 
   test('the pill and the oval are elongated along the same diagonal; the cookies sit within the circle', () => {
     const longest = (radii: Float32Array) => radii.indexOf(Math.max(...radii));
-    const pill = radialProfile(materialShape('pill'));
+    const pill = radialProfile(shape('pill'));
     expect(pill.maxRadius / Math.min(...pill.radii)).toBeGreaterThan(1.2);
     expect(longest(pill.radii)).toBeCloseTo(135, -1);
-    const oval = radialProfile(materialShape('oval'));
+    const oval = radialProfile(shape('oval'));
     expect(oval.maxRadius / Math.min(...oval.radii)).toBeCloseTo(1 / 0.64, 1);
     expect(longest(oval.radii)).toBeCloseTo(135, -1);
-    expect(polygonMaxRadius(materialShape('cookie9Sided'))).toBeLessThanOrEqual(0.5 + 1e-3);
+    expect(polygonMaxRadius(shape('cookie9Sided'))).toBeLessThanOrEqual(0.5 + 1e-3);
     // normalised on the control-point hull, as Compose does, so a hair under 0.5
-    expect(radialProfile(materialShape('circle')).maxRadius).toBeCloseTo(0.5, 1);
+    expect(radialProfile(shape('circle')).maxRadius).toBeCloseTo(0.5, 1);
   });
 
   test('profiles sample the outline around the area centroid at even angles', () => {
-    const profile = radialProfile(materialShape('circle'), 90);
+    const profile = radialProfile(shape('circle'), 90);
     expect(profile.radii.length).toBe(90);
     // Normalised from its control-point hull, which the split first arc makes
     // slightly lopsided: the circle sits 0.004 right of the box's middle, as in
@@ -136,7 +136,7 @@ describe('material shapes', () => {
     expect(profile.centerX).toBeCloseTo(0.504, 3);
     expect(profile.centerY).toBeCloseTo(0.5, 4);
     // the pentagon's mass sits below the middle of its box; the pivot follows it
-    const pentagon = radialProfile(materialShape('pentagon'));
+    const pentagon = radialProfile(shape('pentagon'));
     expect(pentagon.centerY).toBeGreaterThan(0.52);
     // so the sampled outline has its centroid at the pivot
     const centroid = (p: ReturnType<typeof radialProfile>) => {
@@ -153,7 +153,7 @@ describe('material shapes', () => {
       return [cx / (3 * area), cy / (3 * area)];
     };
     for (const name of ['pentagon', 'cookie9Sided', 'softBurst'] as const) {
-      const p = radialProfile(materialShape(name));
+      const p = radialProfile(shape(name));
       const [cx, cy] = centroid(p);
       expect(cx).toBeCloseTo(p.centerX, 3);
       expect(cy).toBeCloseTo(p.centerY, 3);
