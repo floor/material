@@ -169,7 +169,18 @@ export const adapter = (spec: ComponentSpec, define: (options?: DefineOptions) =
     let binding = initial;
     const target = node as unknown as Record<string, unknown>;
 
+    // The action can update before the attribute spread. Apply the slider's
+    // limits first so the handles clamp against this render's bounds. Remove
+    // a dropped prop only if the wrapper previously supplied it.
+    const limits = spec.name === "slider" ? new Set<string>() : null;
     const sync = (): void => {
+      if (limits) for (const key of ["min", "max", "step"]) {
+        const value = toAttribute("number", binding.props[key]);
+        if (value !== undefined) {
+          limits.add(key);
+          if (node.getAttribute(key) !== value) node.setAttribute(key, value);
+        } else if (limits.delete(key)) node.removeAttribute(key);
+      }
       writeDefaults(node, described, (key) => binding.props[key]);
       writeLive(node, described, (property) => binding.live[property]);
     };
