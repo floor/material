@@ -1489,6 +1489,13 @@
    "\"Google Sans Text\", Roboto, sans-serif",
    false,
    true
+  ],
+  [
+   "div",
+   "0px 0px 0px 0px",
+   "\"Google Sans Text\", Roboto, sans-serif",
+   false,
+   true
   ]
  ],
  "button": [

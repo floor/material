@@ -5,6 +5,7 @@
     "closed-surfaces:check",
     "compact-breakpoint-600px:check",
     "dialog-afteropen:check",
+    "dialog-divider-paint:check",
     "dialog-reduced-motion:check",
     "dialog-small-viewport:check",
     "sheet-closed-focus:check"
