@@ -3,9 +3,11 @@
     "close-icon-button-ripple:check",
     "divider-sheet-conformance:check",
     "forced-colors-edges:check",
+    "native-modal-scrims:check",
     "sheet-closed-focus:check",
     "side-sheet-detached:check",
     "side-sheet-divider:check",
+    "side-sheet-modal-corners:check",
     "side-sheet-pressed-state:check",
     "spring-tokens:check"
   ]

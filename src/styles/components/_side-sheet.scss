@@ -1,10 +1,8 @@
 // src/styles/components/_side-sheet.scss
 @use "../abstract/base" as base;
-@use "../abstract/functions" as f;
 @use "../abstract/variables" as v;
 @use "../abstract/mixins" as m;
 @use "../abstract/theme" as t;
-@use "../abstract/direction" as d;
 
 $component: "#{base.$prefix}-side-sheet";
 
@@ -13,9 +11,8 @@ $component: "#{base.$prefix}-side-sheet";
 // implementation, MDC-Android docs/components/SideSheet.md)
 //
 // A surface docked to a vertical edge. Standard sheets sit on `surface` beside
-// the page; modal sheets sit on `surface-container-low` over a scrim. Only the
-// corners facing the page round off, at CornerLarge, so the docked edge stays
-// flush with the screen.
+// the page with square corners; modal sheets sit on `surface-container-low`
+// over a scrim with CornerLarge on all four corners.
 //
 // Positions are logical: `end` is the trailing edge, which follows the writing
 // direction rather than needing a second configuration for right-to-left.
@@ -181,46 +178,36 @@ $component: "#{base.$prefix}-side-sheet";
     &--modal {
         .#{$component}__container {
             background-color: t.color("surface-container-low");
+            border-radius: v.shape("large");
+            isolation: isolate;
             @include m.elevation(1);
         }
 
-        // Only the modal sheet rounds, on its inner edge: CornerLarge where it
-        // faces the page. The standard one is square (MDC
-        // Sheet.Side.Docked.Container.Shape = Corner.None),
-        &.#{$component}--end .#{$component}__container {
-            box-shadow: f.get-elevation(1), calc(m.$sheet-overshoot-guard * var(--#{$component}-direction)) 0 0 0 t.color("surface-container-low");
-            @include d.corners($start-start: v.shape("large"), $end-start: v.shape("large"), $arm: false);
-        }
-
-        &.#{$component}--start .#{$component}__container {
-            box-shadow: f.get-elevation(1), calc(-1 * m.$sheet-overshoot-guard * var(--#{$component}-direction)) 0 0 0 t.color("surface-container-low");
-            @include d.corners($start-end: v.shape("large"), $end-end: v.shape("large"), $arm: false);
-        }
-
-        // The inner edge follows the direction, so the mirrored form is an
-        // arm: the base corners are unset there, not mirrored by the cascade.
-        // One arm per placement, written after its base, the marker on the
-        // sheet root included (the self form). Nothing of it in the logical
-        // form, where the corners mirror natively.
-        &.#{$component}--end {
-            @include d.arms($self: true) {
-                .#{$component}__container {
-                    border-top-left-radius: 0;
-                    border-bottom-left-radius: 0;
-                    border-top-right-radius: v.shape("large");
-                    border-bottom-right-radius: v.shape("large");
-                }
+        // Cover the gap the spring's overshoot opens at the docked edge without
+        // filling the outer CornerLarge cut-outs or expanding scroll overflow
+        // inside a transformed scrollable ancestor: the pseudo-element sits
+        // 1px inside the container at the docked edge (behind content via
+        // z-index: -1 inside the isolated container), inset top and bottom by
+        // CornerLarge with no background, and its paint-only box-shadow extends
+        // 32px outward (1px overlap closes subpixel seams + 31px outward guard).
+        &:not(.#{$component}--detached) {
+            .#{$component}__container::before {
+                content: "";
+                position: absolute;
+                z-index: -1;
+                inset-block: v.shape("large");
+                inline-size: m.$sheet-overshoot-guard;
+                pointer-events: none;
             }
-        }
 
-        &.#{$component}--start {
-            @include d.arms($self: true) {
-                .#{$component}__container {
-                    border-top-right-radius: 0;
-                    border-bottom-right-radius: 0;
-                    border-top-left-radius: v.shape("large");
-                    border-bottom-left-radius: v.shape("large");
-                }
+            &.#{$component}--end .#{$component}__container::before {
+                inset-inline-end: 1px;
+                box-shadow: calc(m.$sheet-overshoot-guard * var(--#{$component}-direction)) 0 0 0 t.color("surface-container-low");
+            }
+
+            &.#{$component}--start .#{$component}__container::before {
+                inset-inline-start: 1px;
+                box-shadow: calc(-1 * m.$sheet-overshoot-guard * var(--#{$component}-direction)) 0 0 0 t.color("surface-container-low");
             }
         }
     }
@@ -287,29 +274,13 @@ $component: "#{base.$prefix}-side-sheet";
             &.#{$component}--start .#{$component}__container { inset-inline-start: 16px; }
         }
 
-        // Detached sheets dock nowhere, so the overshoot guard is gone: its
-        // solid shadow would paint across the 16px gap. Modal keeps its
-        // elevation shadow without the guard.
+        // Detached sheets dock nowhere, so the standard sheet's overshoot guard
+        // is gone: its solid shadow would paint across the 16px gap. Modal
+        // keeps its elevation shadow and has no ::before guard when detached.
         &.#{$component}--standard {
             &.#{$component}--end .#{$component}__container,
             &.#{$component}--start .#{$component}__container {
                 box-shadow: none;
-            }
-        }
-
-        &.#{$component}--modal {
-            &.#{$component}--end .#{$component}__container,
-            &.#{$component}--start .#{$component}__container {
-                box-shadow: f.get-elevation(1);
-            }
-        }
-
-        // Modal corners round on the two inner corners only; detached rounds all four
-        // in both writing directions, outranking the modal's directional arms.
-        &:is(.#{$component}--standard, .#{$component}--modal) {
-            &.#{$component}--start .#{$component}__container,
-            &.#{$component}--end .#{$component}__container {
-                border-radius: v.shape("large");
             }
         }
     }
@@ -346,6 +317,9 @@ dialog.#{$component} {
     color: inherit;
     transition: overlay m.spring-duration(fast-effects) allow-discrete;
 
+    // Enter the top layer before the opening backdrop starts its transition.
+    &[open] { transition: none; }
+
     &::backdrop {
         background-color: t.alpha("scrim", 0.32);
         opacity: 0;
@@ -357,11 +331,16 @@ dialog.#{$component} {
     &.#{$component}--open::backdrop {
         opacity: 1;
         transition: m.spring(opacity, default-spatial);
+
+        @starting-style {
+            opacity: 0;
+        }
     }
 
     @include m.reduced-motion {
         &,
-        &::backdrop {
+        &::backdrop,
+        &.#{$component}--open::backdrop {
             transition: none;
         }
     }

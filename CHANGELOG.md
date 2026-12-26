@@ -31,6 +31,45 @@ Older releases:
 
 ## [Unreleased]
 
+## [3.23.8] - 2026-12-25
+
+### Fixed
+
+- **Navigation drawer**: Dock, corners, slide and overshoot guard follow the nearest direction in RTL. (#2268)
+- **Components**: The tabs, drawer and search 1px lines stay even at fractional zoom and keep user height, background and border overrides. (#2266)
+- **Components**: Fade native scrims for modal sheets, the drawer, the navigation rail, and docked search. (#2264)
+
+## [3.23.7] - 2026-12-25
+
+### Fixed
+
+- **Time picker**: Use the dialog’s scrim timing when opening and closing the time and date pickers. (#2261)
+- **Scroll field**: Opening or focusing a scroll field or scroll time picker by mouse, touch or script no longer shows the keyboard focus ring. (#2263)
+- **Dialog**: Paint header and footer dividers at the same thickness at fractional zoom. (#2257)
+- **Scaffold**: A centred `<m-app-bar>` in a split layout pane bar is centred on its bar, as the factory bar is. (#2258)
+- **Scaffold**: An app bar nested in a factory scaffold top or bottom bar keeps its outside absolute position and z-index. (#2260)
+
+## [3.23.6] - 2026-12-25
+
+### Fixed
+
+- **Search**: Updated suggestion match highlighting in place as the query changes without resetting the highlighted row. (#2250)
+- **Components**: Closed docked-edge overshoot seams on modal bottom sheets and Chromium/Firefox modal drawers; a faint trace stays on WebKit drawers. (#2251)
+- **Scaffold**: Kept factory top and bottom app bars in flow when using `dist/styles.css` with `dist/styles/scaffold.css`. (#2254)
+
+## [3.23.5] - 2026-12-25
+
+### Fixed
+
+- **Side sheet**: Round all four corners of docked modal side sheets to CornerLarge (16px) with clear outer corner cut-outs (#2249)
+
+## [3.23.4] - 2026-12-25
+
+### Fixed
+
+- **Tabs**: Centre text and badges together, size the primary indicator to both, and truncate long labels in narrow fixed tabs. (#2245)
+- **Scaffold**: fill leading and trailing height for slotted `<m-navigation-rail>` and standard `<m-navigation-drawer>` elements (#2244)
+
 ## [3.23.3] - 2026-12-25
 
 ### Fixed
@@ -710,7 +749,12 @@ Elements batch stylesheet direction reads, and a failed listener leaves other li
 - **Tooltip**: Absent caret uses its built-in default. Clearing the Vue prop restores it. (#849)
 - **Tabs**: Absent scrollable uses its built-in default. Clearing the Vue prop restores it. (#849)
 
-[Unreleased]: https://github.com/floor/material/compare/v3.23.3...HEAD
+[Unreleased]: https://github.com/floor/material/compare/v3.23.8...HEAD
+[3.23.8]: https://github.com/floor/material/compare/v3.23.7...v3.23.8
+[3.23.7]: https://github.com/floor/material/compare/v3.23.6...v3.23.7
+[3.23.6]: https://github.com/floor/material/compare/v3.23.5...v3.23.6
+[3.23.5]: https://github.com/floor/material/compare/v3.23.4...v3.23.5
+[3.23.4]: https://github.com/floor/material/compare/v3.23.3...v3.23.4
 [3.23.3]: https://github.com/floor/material/compare/v3.23.2...v3.23.3
 [3.23.2]: https://github.com/floor/material/compare/v3.23.1...v3.23.2
 [3.23.1]: https://github.com/floor/material/compare/v3.23.0...v3.23.1
