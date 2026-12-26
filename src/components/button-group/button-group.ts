@@ -13,7 +13,7 @@ type PressMotionFactory = typeof createPressMotion;
 type PressMotionController = ReturnType<PressMotionFactory>;
 
 let pressMotionFactory: PressMotionFactory | undefined;
-import createIconButton from '../icon-button/icon-button';
+import { composeIconButton } from '../icon-button/compose';
 import createButton from '../button';
 import {
   ButtonGroupConfig,
@@ -409,7 +409,7 @@ const createButtonGroup = (config: ButtonGroupConfig = {}): ButtonGroupComponent
       // Icon-only items are icon buttons (the Material spec allows both in a
       // group); they carry their own toggle state and selected icon.
       const button = (buttonConfig.text === undefined && buttonConfig.icon
-        ? createIconButton({
+        ? composeIconButton({
             ...resolvedConfig,
             // Keep the typed explicit-label contract; runtime callers without
             // one receive the same value fallback as the custom element.

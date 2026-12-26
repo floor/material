@@ -4,7 +4,7 @@
 // colours, state layers, focus ring and touch target with them; this feature
 // only gives them their place in the pair and the shapes that go with it.
 
-import createButton from "../../button";
+import { composeButton } from "../../button/compose";
 import type { ButtonComponent } from "../../button/types";
 import type { ElementComponent } from "../../../core/compose/component";
 import { ButtonsFeature, SplitButtonConfig } from "../types";
@@ -30,7 +30,7 @@ export const withButtons =
     };
 
     // The leading button carries the action: a label, an icon, or both
-    const leading: ButtonComponent = createButton({
+    const leading: ButtonComponent = composeButton({
       ...shared,
       text: config.text,
       icon: config.icon,
@@ -41,7 +41,7 @@ export const withButtons =
     // The trailing button opens the choices. It is a button rather than an
     // icon button so it shares the leading button's colours exactly, which is
     // what the spec asks for: the two halves are one control.
-    const trailing: ButtonComponent = createButton({
+    const trailing: ButtonComponent = composeButton({
       ...shared,
       icon: SPLIT_BUTTON_CHEVRON,
       iconSize: "inherit",
