@@ -1,6 +1,6 @@
 // browser-checks/list-element-controls.pw.ts
 //
-// A list row's trailing <m-checkbox> or <m-switch> (#2288): the row's
+// In multiple selection, a list row's trailing <m-checkbox> or <m-switch> (#2288): the row's
 // selection and the element's shadow input are one control. Starting
 // selection, a press on the row, a press on the control, the accessible name
 // from the headline, a page name that stays, disabled controls and rows, a
@@ -15,7 +15,7 @@ import { engines, expect, test, type Page } from "./fixtures";
 engines("chromium", "firefox", "webkit");
 
 type Kind = "m-checkbox" | "m-switch";
-type Mode = "single" | "multiple";
+type Mode = "none" | "single" | "multiple";
 type Surface = "factory" | "element";
 
 interface RowSpec {
@@ -170,7 +170,7 @@ const installHelpers = async (page: Page): Promise<void> => {
           trailing: { type: "control" as const, content: control },
         };
       });
-      const list = w.createList({ ariaLabel: `Factory ${kind} ${mode}`, multiSelect: mode === "multiple", items: factoryItems });
+      const list = w.createList({ ariaLabel: `Factory ${kind} ${mode}`, trackSelection: mode !== "none", multiSelect: mode === "multiple", items: factoryItems });
       factory.append(list.element);
       (w as unknown as { __factoryList?: unknown }).__factoryList = list;
 
@@ -299,7 +299,109 @@ const matrixRows: RowSpec[] = [
 const expectedNames = (kind: Kind, rows: RowSpec[]): { role: "checkbox" | "switch"; name: string }[] =>
   rows.map((row) => ({ role: kind === "m-checkbox" ? "checkbox" : "switch", name: row.pageName ?? row.headline }));
 
-test("list element controls match the factory control in every engine", async ({ page }) => {
+// #2318. Only multiple selection binds a checkable element to its row.
+// Listen outside both shadow roots so a swallowed or extra change is visible.
+const independentRows: RowSpec[] = [
+  { id: "a", headline: "A", checked: true },
+  { id: "b", headline: "B" },
+  { id: "c", headline: "C", checked: true },
+];
+
+for (const mode of ["none", "single"] as const) {
+  for (const late of [false, true]) {
+    test(`independent trailing elements with selection=${mode} (${late ? "late" : "early"} upgrade)`, async ({ page }) => {
+      await openPage(page);
+      for (const kind of ["m-switch", "m-checkbox"] as const) {
+        const states = await page.evaluate(async ({ mode, late, kind, rows }) => {
+          const w = window as unknown as FixtureWindow;
+          const api = w.__lc;
+          w.defineList();
+          const define = kind === "m-switch" ? w.defineSwitch : w.defineCheckbox;
+          const container = document.querySelector<HTMLElement>("#element")!;
+          let changes = 0;
+          container.onchange = () => { changes++; };
+          if (!late) define();
+          await api.mountPair(kind, mode, rows);
+          if (late) {
+            define();
+            await api.settle();
+          }
+          const host = container.querySelector<HTMLElement & { value: string | null }>("m-list")!;
+          const read = () => [host.value, api.snapshot("element").rows.map(row => row.checked), changes];
+          const initial = read();
+          if (mode === "single") api.clickRow("element", 1);
+          else host.shadowRoot!.querySelectorAll<HTMLElement>(".mtrl-list__headline")[1]!.click();
+          await api.settle();
+          const row = read();
+          host.value = null;
+          const cleared = read();
+          api.clickControl("element", 1);
+          await api.settle();
+          const toggled = read();
+          await api.refresh("element");
+          const refreshed = read();
+          host.value = "a";
+          const assigned = read();
+          host.querySelector("m-list-item")!.setAttribute("headline", "New A");
+          await api.settle();
+          const headline = host.shadowRoot!.querySelector(".mtrl-list__headline")!.textContent;
+          return { initial, row, cleared, toggled, refreshed, assigned, renamed: read(), headline };
+        }, { kind, mode, late, rows: independentRows });
+        const single = mode === "single";
+        const start = [true, false, true];
+        const on = [true, true, true];
+        const count = single ? 1 : 0;
+        expect.soft(states, kind).toEqual({
+          headline: "New A",
+          initial: [null, start, 0],
+          row: [single ? "b" : null, start, count],
+          cleared: [null, start, count],
+          toggled: [null, on, count + 1],
+          refreshed: [null, on, count + 1],
+          assigned: [single ? "a" : null, on, count + 1],
+          renamed: [single ? "a" : null, on, count + 1],
+        });
+      }
+    });
+  }
+}
+
+test("independent native and factory controls when selection is off", async ({ page }) => {
+  await openPage(page);
+  const states = await page.evaluate(async () => {
+    const w = window as unknown as FixtureWindow;
+    const native = document.createElement("input");
+    native.type = "checkbox";
+    native.checked = true;
+    const toggle = w.createSwitch({ checked: true });
+    const input = toggle.element.querySelector("input")!;
+    let changes = 0;
+    for (const control of [native, input]) control.addEventListener("change", () => { changes++; });
+    const list = w.createList({
+      trackSelection: false,
+      items: [
+        { id: "a", headline: "A", trailing: { type: "control", content: native } },
+        { id: "b", headline: "B", trailing: { type: "control", content: toggle } },
+      ],
+    });
+    document.querySelector("#factory")!.append(list.element);
+    const read = () => [native.checked, input.checked, changes, list.getSelectedItemIds()];
+    const initial = read();
+    native.click();
+    await list.refresh();
+    const refreshed = read();
+    list.setSelection(["a"]);
+    list.clearSelection();
+    return { initial, refreshed, cleared: read() };
+  });
+  expect(states).toEqual({
+    initial: [true, true, 0, []],
+    refreshed: [false, true, 1, []],
+    cleared: [false, true, 1, []],
+  });
+});
+
+test("factory controls follow selection and multiple selection also joins checkable elements", async ({ page }) => {
   await openPage(page);
   await page.evaluate(() => {
     const w = window as unknown as FixtureWindow;
@@ -312,8 +414,24 @@ test("list element controls match the factory control in every engine", async ({
     for (const mode of ["single", "multiple"] as const) {
       await page.evaluate(({ kind, mode, rows }) => (window as unknown as FixtureWindow).__lc.mountPair(kind, mode, rows), { kind, mode, rows: matrixRows });
       const initialFactory = await page.evaluate(() => (window as unknown as FixtureWindow).__lc.snapshot("factory"));
-      const initialElement = await page.evaluate(() => (window as unknown as FixtureWindow).__lc.snapshot("element"));
       const label = `${kind} ${mode}`;
+      if (mode === "single") {
+        expect(initialFactory.values, label).toEqual(["a"]);
+        const states = await page.evaluate(async () => {
+          const api = (window as unknown as FixtureWindow).__lc;
+          const read = () => api.snapshot("factory");
+          api.clickRow("factory", 1);
+          await api.refresh("factory");
+          const row = read();
+          api.clickControl("factory", 1);
+          return { row, control: read() };
+        });
+        expect(states.row.values, label).toEqual(["b"]);
+        expect(states.row.rows.map(row => row.checked), label).toEqual([false, true, false, false]);
+        expect(states.control.values, label).toEqual([]);
+        continue;
+      }
+      const initialElement = await page.evaluate(() => (window as unknown as FixtureWindow).__lc.snapshot("element"));
       try {
         expect(initialElement, `${label}: starting selection`).toEqual(initialFactory);
         expect(initialElement.values, `${label}: starting selection values`).toEqual(["a"]);
