@@ -5,6 +5,7 @@ import createTextField, {
   type TextFieldValuePayload,
   type TextFieldFocusPayload,
   type TextFieldTrailingPayload,
+  type TextFieldLeadingPayload,
 } from "../../src/components/text-field";
 import { TEXT_FIELD_EVENTS } from "../../src/components/text-field/constants";
 
@@ -12,7 +13,9 @@ type Equals<A, B> =
   (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;
 
 const field = createTextField();
-export const eventNames: Equals<keyof TextFieldEvents, "input" | "change" | "focus" | "blur" | "trailing"> = true;
+export const eventNames: Equals<keyof TextFieldEvents, "input" | "change" | "focus" | "blur" | "trailing" | "leading"> = true;
+// The leading icon button carries the value and the click, like the trailing one.
+export const leadingShape: Equals<TextFieldLeadingPayload, { value: string; event: MouseEvent }> = true;
 // The trailing icon button carries the value, as the house's events do, and the click
 export const trailingShape: Equals<TextFieldTrailingPayload, { value: string; event: MouseEvent }> = true;
 export const trailingPayload: Equals<Parameters<Parameters<typeof field.on<"trailing">>[1]>[0], TextFieldTrailingPayload> = true;

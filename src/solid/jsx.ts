@@ -119,6 +119,7 @@ declare module "solid-js" {
       "collapse": Ev<"collapse">;
       "expand": Ev<"expand">;
       "input": Ev<"input">;
+      "leading": Ev<"leading">;
       "trailing": Ev<"trailing">;
       "visibility": Ev<"visibility">;
       "open": Ev<"open">;

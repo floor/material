@@ -29,10 +29,11 @@
 
 import { bindSuggestions } from "../components/text-field/features/suggestions";
 import { applyTextFieldRows } from "../components/text-field/features/rows";
+import { syncClearButton } from "../components/text-field/features/clear-button";
 import createTextField from "../components/text-field";
-import { checkTrailingLabel } from "../components/text-field/api";
+import { checkLeadingLabel, checkTrailingLabel } from "../components/text-field/api";
 import { resolveInputDir } from "../components/text-field/config";
-import type { TextFieldComponent, TextFieldConfig, TextFieldTrailingPayload } from "../components/text-field/types";
+import type { TextFieldComponent, TextFieldConfig, TextFieldLeadingPayload, TextFieldTrailingPayload } from "../components/text-field/types";
 import { shadowHost } from "../core/dom/shadow-host";
 import { defineElement, type AttributeValue, type DefineOptions, type ElementHost, type ElementInstance, type ElementSpec } from "./define";
 import { keepingText, TEXT_ORIGIN } from "./keep-text";
@@ -164,7 +165,21 @@ const textFieldSpec = {
     "leading-icon": {
       type: "string",
       config: "leadingIcon",
-      update: (c, v) => void (v ? c.setLeadingIcon(String(v)) : c.removeLeadingIcon()),
+      update: (c, v, host) => void (v ? c.setLeadingIcon(String(v), host.getAttribute("leading-icon-label") ?? "") : c.removeLeadingIcon()),
+    },
+    /**
+     * The leading icon button's accessible name. With it the icon is a button
+     * that emits `leading`; without it, or with an empty value, the icon is
+     * decorative. A change updates the existing icon through the factory setter.
+     */
+    "leading-icon-label": {
+      type: "string",
+      config: "leadingIconLabel",
+      update: (c, v, host) => {
+        const icon = host.getAttribute("leading-icon");
+        if (!icon) return;
+        c.setLeadingIcon(icon, v === null ? "" : String(v));
+      },
     },
     "leading-icon-directional": { type: "boolean", config: "leadingIconDirectional" },
     /** Markup (HTML). Not sanitized by default: see Markup and sanitizing. */
@@ -209,6 +224,12 @@ const textFieldSpec = {
         });
       },
     },
+    /** Cancel (clear) icon button while the field is active and has a value (#2067) */
+    "clear-button": {
+      type: "boolean",
+      config: "clearButton",
+      update: (c, v) => void c.setClearButton(Boolean(v)),
+    },
     maxlength: { type: "number", config: "maxLength", update: inputAttribute("maxlength") },
     // Multiline only: rows fixes the visible line count, max-rows caps
     // auto-grow. Both update live, and rows wins over max-rows.
@@ -225,7 +246,14 @@ const textFieldSpec = {
     pattern: { type: "string", config: "pattern", update: inputAttribute("pattern") },
     // The input's required and the label's asterisk together
     required: { type: "boolean", config: "required", update: (c, v) => void c.setRequired(!!v) },
-    readonly: { type: "boolean", config: "readonly", update: inputAttribute("readonly") },
+    readonly: {
+      type: "boolean",
+      config: "readonly",
+      update: (c, v) => {
+        inputAttribute("readonly")(c, v);
+        syncClearButton(c);
+      },
+    },
     disabled: { type: "boolean", config: "disabled", update: (c, v) => void (v ? c.disable() : c.enable()) },
     error: { type: "boolean", config: "error", update: (c, v) => void c.setError(!!v) },
     autocomplete: { type: "string", config: "autocomplete", update: inputAttribute("autocomplete") },
@@ -269,6 +297,13 @@ const textFieldSpec = {
     input: { detail: (payload) => ({ value: (payload as { value: string }).value }) },
     change: { detail: (payload) => ({ value: (payload as { value: string }).value }) },
     // Beside the value: activating the icon leaves the default value in force.
+    leading: {
+      detail: (payload) => {
+        const { value, event } = payload as TextFieldLeadingPayload;
+        return { value, event };
+      },
+      state: true,
+    },
     trailing: {
       detail: (payload) => {
         const { value, event } = payload as TextFieldTrailingPayload;
@@ -348,11 +383,18 @@ const textFieldSpec = {
   },
 } satisfies ElementSpec<TextFieldElementComponent>;
 
-if (/*#__PURE__*/ (() => { try { return process.env.NODE_ENV !== "production"; } catch { return false; } })() && process.env.NODE_ENV !== "production") Object.assign(textFieldSpec.events.trailing, {
-  listen: (host: HTMLElement): void => {
-    if (host.getAttribute("trailing-icon") && !host.getAttribute("trailing-icon-label")) checkTrailingLabel(host);
-  },
-});
+if (/*#__PURE__*/ (() => { try { return process.env.NODE_ENV !== "production"; } catch { return false; } })() && process.env.NODE_ENV !== "production") {
+  Object.assign(textFieldSpec.events.trailing, {
+    listen: (host: HTMLElement): void => {
+      if (host.getAttribute("trailing-icon") && !host.getAttribute("trailing-icon-label")) checkTrailingLabel(host);
+    },
+  });
+  Object.assign(textFieldSpec.events.leading, {
+    listen: (host: HTMLElement): void => {
+      if (host.getAttribute("leading-icon") && !host.getAttribute("leading-icon-label")) checkLeadingLabel(host);
+    },
+  });
+}
 
 export const textFieldElement = defineElement<TextFieldElementComponent>(textFieldSpec);
 export type TextFieldSpec = typeof textFieldSpec;

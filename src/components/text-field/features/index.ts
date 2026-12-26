@@ -3,6 +3,7 @@
 // Export features
 export { withLeadingIcon } from "./leading-icon";
 export { withTrailingIcon } from "./trailing-icon";
+export { withClearButton, CANCEL_ICON } from "./clear-button";
 export { withPrefixText } from "./prefix-text";
 export { withSuffixText } from "./suffix-text";
 export { withSupportingText } from "./supporting-text";
@@ -15,7 +16,12 @@ export { withRequired } from "./required";
 export { applyTextFieldRows } from "./rows";
 
 // Export interfaces
-export type { LeadingIconComponent, LeadingIconConfig } from "./leading-icon";
+export type { LeadingIconComponent, LeadingIconConfig, TextFieldLeadingPayload } from "./leading-icon";
+export type {
+  ClearButtonComponent,
+  ClearButtonConfig,
+  ClearButtonFeature,
+} from "./clear-button";
 export type {
   TrailingIconComponent,
   TrailingIconConfig,

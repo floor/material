@@ -24,16 +24,32 @@ export function cascadeLayerOrder(): string {
   return styleLayerOrder();
 }
 
-/** JS identifier for a style entry in `dist/elements/styles.js`. */
+/** JS identifier for a style entry's CSS text module under `dist/elements/styles/`. */
 export function styleIdentifier(name: string): string {
   return `s_${name.replace(/-/g, "_")}`;
+}
+
+/** Path under `dist/` of the module holding one element stylesheet's CSS string. */
+export function styleTextModulePath(name: string): string {
+  return `elements/styles/${name}.js`;
+}
+
+/** JS module holding one element stylesheet's CSS string and nothing else. */
+export function styleTextModule(name: string, css: string): string {
+  return `export const ${styleIdentifier(name)} = ${JSON.stringify(css)};\n`;
+}
+
+/** JS module holding the combined pre-upgrade CSS string. */
+export function preupgradeCssModule(css: string): string {
+  return `export const preupgradeCss = ${JSON.stringify(css)};\n`;
 }
 
 /** JS module for one element stylesheet. It registers shadow CSS and nothing else. */
 export function elementStyleModule(name: string, _css: string, imports: string[]): string {
   const id = styleIdentifier(name);
   return imports.map(dependency => `import "./${dependency}.js";`).join("\n") +
-    `\nimport { registerStyles, ${id} } from "../styles.js";\n` +
+    `\nimport { registerStyles } from "../styles.js";\n` +
+    `import { ${id} } from "../styles/${name}.js";\n` +
     `registerStyles({ ${JSON.stringify(name)}: ${id} });\n`;
 }
 
@@ -44,7 +60,7 @@ export function shadowOptIns(styles: Readonly<Record<string, { optIn?: boolean; 
 
 /**
  * JS module for an opt-in entry's shadow stylesheet. Unlike `elementStyleModule`
- * it holds the CSS text itself: `elements/styles.js` never carries it.
+ * it holds the CSS text itself: no styles/ module carries it.
  */
 export function optInElementStyleModule(name: string, css: string): string {
   return `import { registerStyles } from "../styles.js";\nregisterStyles({ ${JSON.stringify(name)}: ${JSON.stringify(css)} });\n`;
@@ -433,7 +449,9 @@ export async function buildStyles(outdir: string, banner: string, graph?: Catalo
  */
 async function emitElementStyles(outdir: string, options: sass.StringOptions<"sync">, banner: string, graph?: CatalogueInputGraph) {
   const dir = `${outdir}/elements/css`;
+  const styleDir = `${outdir}/elements/styles`;
   await mkdir(dir, { recursive: true });
+  await mkdir(styleDir, { recursive: true });
   await mkdir(`${dir}/hosts`, { recursive: true });
   const { elements } = await import("../src/elements");
   const definition = await import("../src/elements/define");
@@ -443,7 +461,7 @@ async function emitElementStyles(outdir: string, options: sass.StringOptions<"sy
     recordStyleInputs(graph, output, compiled);
     const inputs = graph.members.get(`dist/${output}`) ?? [];
     recordCatalogueInputs(graph.members, "dist/elements/preupgrade.css", inputs);
-    recordCatalogueInputs(graph.members, "dist/elements/styles.js", inputs);
+    recordCatalogueInputs(graph.addedMembers, "dist/elements/styles/preupgrade.js", inputs);
   });
   const preupgrade = await preupgradeStyles(Object.values(elements).map(element => element.spec.name), options, recordPreupgrade);
   if (graph) {
@@ -455,7 +473,6 @@ async function emitElementStyles(outdir: string, options: sass.StringOptions<"sy
     const index = sass.compileString('@use "elements";', options);
     recordPreupgradeIndexOutput(graph, "src/styles/elements/_index.scss", index.css);
   }
-  const styleExports: string[] = [];
   const write = async (name: string, source: string, imports: string[]) => {
     const compiled = sass.compileString(`@use "${source}";`, options);
     const { css } = compiled;
@@ -464,9 +481,9 @@ async function emitElementStyles(outdir: string, options: sass.StringOptions<"sy
       recordStyleInputs(graph, `${output}.css`, compiled);
       const inputs = graph.members.get(`dist/${output}.css`) ?? [];
       recordCatalogueInputs(graph.addedMembers, `dist/${output}.js`, inputs);
-      recordCatalogueInputs(graph.members, "dist/elements/styles.js", inputs);
+      recordCatalogueInputs(graph.addedMembers, `dist/${styleTextModulePath(name)}`, inputs);
     }
-    styleExports.push(`export const ${styleIdentifier(name)} = ${JSON.stringify(css)};`);
+    await writeFile(`${styleDir}/${name}.js`, styleTextModule(name, css));
     await writeFile(`${dir}/${name}.js`, elementStyleModule(name, css, imports));
     await writeFile(`${dir}/${name}.css`, css);
   };
@@ -484,11 +501,11 @@ async function emitElementStyles(outdir: string, options: sass.StringOptions<"sy
   await writeFile(`${dir}/index.js`, names.map(name => `import "./${name}.js";`).join("\n") + "\n");
   await writeFile(`${dir}/index.d.ts`, "export {};\n");
   // An opt-in entry that asks for it gets a shadow stylesheet module too, for an
-  // element outside the registry. The module holds its CSS text itself: the
-  // text is not among the exports appended to elements/styles.js below, the
-  // module is not imported by css/index.js (written above, from the registry's
-  // names), and the entry has no pre-upgrade partial. Nothing carries it unless
-  // an app imports `material/elements/css/<name>`.
+  // element outside the registry. The module holds its CSS text itself: no
+  // module under elements/styles/ carries it, the module is not imported by
+  // css/index.js (written above, from the registry's names), and the entry has
+  // no pre-upgrade partial. Nothing carries it unless an app imports
+  // `material/elements/css/<name>`.
   for (const name of shadowOptIns(componentStyles)) {
     const entry = componentStyles[name];
     const source = entry.shadowSource ?? entry.source;
@@ -529,13 +546,11 @@ async function emitElementStyles(outdir: string, options: sass.StringOptions<"sy
   if (graph) {
     const inputs = appBars.loadedUrls.filter(url => url.protocol === "file:").map(url => fileURLToPath(url));
     recordCatalogueInputs(graph.members, "dist/elements/preupgrade.css", inputs);
-    recordCatalogueInputs(graph.members, "dist/elements/styles.js", inputs);
+    recordCatalogueInputs(graph.addedMembers, "dist/elements/styles/preupgrade.js", inputs);
   }
   const all = [...preupgrade].map(([name, rules]) =>
     name === "app-bar" ? appBars.css : name === "top-app-bar" ? "" : rules).join("");
-  styleExports.push(`export const preupgradeCss = ${JSON.stringify(all)};`);
-  const stylesFile = `${outdir}/elements/styles.js`;
-  await writeFile(stylesFile, `${await readFile(stylesFile, "utf8")}${styleExports.join("\n")}\n`);
+  await writeFile(`${styleDir}/preupgrade.js`, preupgradeCssModule(all));
   await mkdir(`${outdir}/elements/preupgrade`, { recursive: true });
   for (const [name, rules] of preupgrade) {
     await writeFile(`${outdir}/elements/preupgrade/${name}.css`, preupgradeStylesheet(rules, banner));
@@ -544,7 +559,8 @@ async function emitElementStyles(outdir: string, options: sass.StringOptions<"sy
   // `import 'material/elements/preupgrade.css'` resolves through the types condition, as `material/styles` does
   await writeFile(`${outdir}/elements/preupgrade.css.d.ts`, "export {};\n");
   await writeFile(`${outdir}/elements/preupgrade.js`,
-    `import { DEFAULT_PREFIX, preupgradeCss, preupgradeSheet } from "./styles.js";\n` +
+    `import { DEFAULT_PREFIX, preupgradeSheet } from "./styles.js";\n` +
+    `import { preupgradeCss } from "./styles/preupgrade.js";\n` +
     `/** The pre-upgrade stylesheet (elements/preupgrade.css) for a tag prefix, default "m". */\n` +
     `export const preupgradeStyles = (prefix = DEFAULT_PREFIX) => preupgradeSheet(preupgradeCss, [prefix]);\n`);
   // Shipped declarations carry signatures, not prose; the one handwritten

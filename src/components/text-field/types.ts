@@ -1,7 +1,9 @@
 // src/components/text-field/types.ts
 import type { EventCallback } from "../../core/state/emitter";
+import type { TextFieldLeadingPayload } from "./features/leading-icon";
 import type { TextFieldTrailingPayload } from "./features/trailing-icon";
 
+export type { TextFieldLeadingPayload };
 export type { TextFieldTrailingPayload };
 
 /**
@@ -185,6 +187,17 @@ export interface TextFieldConfig {
   /** Mirror `leadingIcon` horizontally in RTL (`.mtrl-icon--directional`). @default false */
   leadingIconDirectional?: boolean;
 
+  /**
+   * Makes the leading icon a button with this accessible name (open a menu,
+   * pick a date, …), emitting `leading` when activated; Tab lands on it before
+   * the field. Without it the icon is decorative. M3 draws an interactive
+   * leading icon as an icon button, as Compose's leading slot holds an
+   * `IconButton`.
+   */
+  leadingIconLabel?: string;
+
+  /** `leading` listener registered at creation. */
+  onLeadingClick?: TextFieldEvents["leading"];
   /** Trailing icon HTML content. Markup (HTML). Not sanitized by default: see Markup and sanitizing. */
   trailingIcon?: string;
 
@@ -208,6 +221,16 @@ export interface TextFieldConfig {
 
   /** `trailing` listener registered at creation. */
   onTrailingClick?: TextFieldEvents["trailing"];
+
+  /**
+   * Show a cancel (clear) icon button while the field is active (focused)
+   * and has a value; activating it clears the value, keeps focus in the input
+   * and fires the same `input` event typing would. The button sits inline-end
+   * of the input, before any app `trailingIcon`, which keeps its slot.
+   * Default off. (m3.material.io text fields: "An active state is shown by:
+   * Cursor and cancel icon appearing; Label moving upward.")
+   */
+  clearButton?: boolean;
 
   /** Supporting text content */
   supportingText?: string;
@@ -245,6 +268,8 @@ export interface TextFieldFocusPayload {
 
 /** Events emitted by the text input feature. setValue() is silent. */
 export interface TextFieldEvents {
+  /** The leading icon button was activated (`leadingIconLabel`) */
+  leading: (payload: TextFieldLeadingPayload) => void;
   /** The trailing icon button was activated (`trailingIconLabel`) */
   trailing: (payload: TextFieldTrailingPayload) => void;
   input: (payload: TextFieldValuePayload) => void;
@@ -299,8 +324,11 @@ export interface TextFieldComponent {
   /** Leading icon element (if present) */
   leadingIcon: HTMLElement | null;
 
-  /** Sets the leading icon HTML content */
-  setLeadingIcon: (html: string) => TextFieldComponent;
+  /**
+   * Sets the leading icon. `label` makes it a button with that accessible name,
+   * an empty one makes it decorative; left out, the icon keeps what it is.
+   */
+  setLeadingIcon: (html: string, label?: string) => TextFieldComponent;
 
   /** Removes the leading icon */
   removeLeadingIcon: () => TextFieldComponent;
@@ -318,6 +346,12 @@ export interface TextFieldComponent {
 
   /** Removes the trailing icon */
   removeTrailingIcon: () => TextFieldComponent;
+
+  /** The cancel (clear) icon button element, when `clearButton` is on */
+  clearButton: HTMLButtonElement | null;
+
+  /** Turns the cancel icon button on or off after creation */
+  setClearButton: (enabled: boolean) => TextFieldComponent;
 
   /** Makes the field required or optional, the label's asterisk with it */
   setRequired: (required: boolean) => TextFieldComponent;
@@ -470,6 +504,13 @@ export type TextFieldGroupField = { readonly element: HTMLElement } | HTMLElemen
 export interface TextFieldGroupConfig {
   /** Layout axis of the connected fields. @default "vertical" */
   orientation?: TextFieldGroupOrientation;
+  /**
+   * Row layout for two-axis connected blocks (the M3 card form: one field on
+   * top, two side by side under it). Counts per row, in order; their sum must
+   * equal `fields.length`. Absent means a single row/column on `orientation`
+   * (the 3.22.0 behavior, unchanged).
+   */
+  rows?: readonly number[];
   /** Connected text field components or elements to mount in order. */
   fields?: readonly TextFieldGroupField[];
   /** Accessible name for the group (`role="group"`). */
@@ -490,6 +531,8 @@ export interface TextFieldGroupComponent {
   readonly element: HTMLElement;
   /** Current layout axis. */
   readonly orientation: TextFieldGroupOrientation;
+  /** Parsed row counts when a two-axis `rows` layout is used, else undefined. */
+  readonly rows: readonly number[] | undefined;
   /** The field components or elements mounted in the group. */
   readonly fields: readonly TextFieldGroupField[];
   /** Removes the group container from the DOM. */

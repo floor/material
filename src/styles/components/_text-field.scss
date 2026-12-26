@@ -275,7 +275,8 @@ $populated-sibling: ":is(#{$populated-control}, :where(.#{$component}__input-ins
     // between icons and text 16dp"), and Compose's icon slot keeps its room
     // whatever it draws.
     &__leading-icon[hidden],
-    &__trailing-icon[hidden] {
+    &__trailing-icon[hidden],
+    &__clear-button[hidden] {
         display: none;
     }
 
@@ -290,16 +291,47 @@ $populated-sibling: ":is(#{$populated-control}, :where(.#{$component}__input-ins
         --#{$component}-start: 52px;
     }
 
+    // The cancel (clear) button only appears in the active state with a value
+    // (m3.material.io/components/text-fields/accessibility). While it is hidden
+    // (unfocused, empty, readonly, disabled), the field keeps its normal
+    // inline-end padding (16dp expressive / 12dp baseline per
+    // m3.material.io/components/text-fields/specs). Reserve 52px only while
+    // the button is visible.
+    &--with-clear-button:has(.#{$component}__clear-button:not([hidden])) {
+        --#{$component}-end: 52px;
+    }
+
     &--with-trailing-icon {
         --#{$component}-end: 52px;
+    }
 
-        // A search input with a trailing icon of its own must not also show the
-        // browser's clear button. WebKit and Blink draw it into the input — the
-        // `::-webkit-search-cancel-button` user-agent shadow part — beside ours
-        // (two clears), and `appearance: none` on the input does not remove it.
-        // A search field with no icon of its own keeps the browser's button,
-        // its only clear affordance. `type` is enumerated, so the `i` flag
-        // follows an uppercase `type="SEARCH"` too.
+    // When both clearButton and an app trailing icon are present, the app icon
+    // keeps the outer slot (4px for a button, 12px for a non-button icon) and
+    // the clear button sits inward at 52px so the two 48px touch targets meet
+    // at 48px with zero overlap. While the clear button is hidden (unfocused or
+    // empty), --end stays at 52px; only while it is visible does --end widen to
+    // 100px — a derived value (4px outer edge + two 48px touch targets meeting,
+    // not a published M3 value) so input text clears both controls.
+    &--with-clear-button.#{$component}--with-trailing-icon {
+        .#{$component}__clear-button {
+            inset-inline-end: 52px;
+        }
+
+        &:has(.#{$component}__clear-button:not([hidden])) {
+            --#{$component}-end: 100px;
+        }
+    }
+
+    // A search input with a clear affordance of our own — a trailing icon or
+    // the clear button — must not also show the browser's cancel button.
+    // WebKit and Blink draw it into the input — the
+    // `::-webkit-search-cancel-button` user-agent shadow part — beside ours
+    // (two clears), and `appearance: none` on the input does not remove it.
+    // A search field with neither keeps the browser's button, its only clear
+    // affordance. `type` is enumerated, so the `i` flag follows an uppercase
+    // `type="SEARCH"` too.
+    &--with-trailing-icon,
+    &--with-clear-button {
         .#{$component}__input[type="search" i]::-webkit-search-cancel-button {
             display: none;
         }
@@ -1097,6 +1129,59 @@ $populated-sibling: ":is(#{$populated-control}, :where(.#{$component}__input-ins
 }
 
 // ============================================================================
+// An interactive leading icon
+// ============================================================================
+// With `leadingIconLabel` the leading icon is a button, as an interactive
+// trailing icon is: a 40dp round state layer centred on the 24dp icon and a
+// 48dp target. It sits before the input in the DOM, so Tab lands on it first.
+.#{$component}__leading-icon.#{$component}__leading-icon--button {
+    inset-inline-start: 4px;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    font: inherit;
+    cursor: pointer;
+    pointer-events: auto;
+    @include m.touch-target(48px);
+    // The mixin makes its host relative; the icon stays placed in the field
+    position: absolute;
+
+    // One state layer whose opacity the states set, as the icon button draws it
+    &::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        background-color: currentColor;
+        opacity: 0;
+        pointer-events: none;
+    }
+
+    &:hover:not(:disabled)::before {
+        opacity: 0.08;
+    }
+
+    &:focus-visible {
+        @include m.focus-ring($wrap: false);
+    }
+
+    &:focus-visible::before {
+        opacity: 0.1;
+    }
+
+    &:active:not(:disabled)::before {
+        opacity: v.state("pressed-state-layer-opacity");
+    }
+
+    &:disabled {
+        cursor: default;
+    }
+}
+
+// ============================================================================
 // An interactive trailing icon
 // ============================================================================
 // With `trailingIconLabel` the trailing icon is a button: M3 draws an
@@ -1148,6 +1233,68 @@ $populated-sibling: ":is(#{$populated-control}, :where(.#{$component}__input-ins
         .#{$component}--error & {
             background-color: t.color("error");
         }
+    }
+
+    &:disabled {
+        cursor: default;
+    }
+}
+
+// The cancel (clear) button while the field is active and has a value (#2067):
+// an icon button like the trailing one — 40dp round state layer on the 24dp
+// icon, 48dp target — placed inline-end of the input, before any app trailing
+// icon. `hidden` (not active or empty) hides it via the parts' rule above.
+.#{$component}__clear-button {
+    position: absolute;
+    inset-inline-end: 4px;
+    top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    font: inherit;
+    color: t.color("on-surface-variant");
+    cursor: pointer;
+    z-index: 1;
+    @include m.touch-target(48px);
+    // The mixin makes its host relative; the button stays placed in the field
+    position: absolute;
+
+    svg {
+        width: 24px;
+        height: 24px;
+    }
+
+    &::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        background-color: currentColor;
+        opacity: 0;
+        pointer-events: none;
+    }
+
+    &:hover:not(:disabled)::before {
+        opacity: 0.08;
+    }
+
+    &:focus-visible {
+        @include m.focus-ring($wrap: false);
+    }
+
+    &:focus-visible::before {
+        opacity: 0.1;
+    }
+
+    &:active:not(:disabled)::before {
+        opacity: v.state("pressed-state-layer-opacity");
     }
 
     &:disabled {
@@ -1255,5 +1402,54 @@ $populated-sibling: ":is(#{$populated-control}, :where(.#{$component}__input-ins
             --#{$component}-corner-ss: #{f.get-shape("extra-small")};
             --#{$component}-corner-se: #{f.get-shape("extra-small")};
         }
+    }
+
+    // Two-axis rows layout (M3 card form, #2064): rows stack with a 2dp gap,
+    // fields inside a row sit side by side with a 2dp gap.
+    &--rows {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    &__row {
+        display: flex;
+        flex-direction: row;
+        align-items: flex-start;
+        gap: 2px;
+
+        > .#{$component},
+        ::slotted(*) {
+            flex: 1 1 0;
+            min-width: 0;
+        }
+
+        // Within a row: a clean field followed by a clean field tightens its
+        // inline-end corners to 4dp.
+        > .#{$component}:not(.#{$component}--error):has(+ .#{$component}:not(.#{$component}--error)) {
+            --#{$component}-corner-se: #{f.get-shape("extra-small")};
+            --#{$component}-corner-ee: #{f.get-shape("extra-small")};
+        }
+
+        // Within a row: a clean field preceded by a clean field tightens its
+        // inline-start corners to 4dp.
+        > .#{$component}:not(.#{$component}--error) + .#{$component}:not(.#{$component}--error) {
+            --#{$component}-corner-ss: #{f.get-shape("extra-small")};
+            --#{$component}-corner-es: #{f.get-shape("extra-small")};
+        }
+    }
+
+    // Between rows: a clean field in a row followed by a row holding a clean
+    // field tightens its block-end corners to 4dp. (:has() cannot nest, so the
+    // next row's cleanliness is matched as a descendant inside the one :has.)
+    &--rows > &__row:has(+ &__row .#{$component}:not(.#{$component}--error)) > .#{$component}:not(.#{$component}--error) {
+        --#{$component}-corner-es: #{f.get-shape("extra-small")};
+        --#{$component}-corner-ee: #{f.get-shape("extra-small")};
+    }
+
+    // Between rows: a clean field in a row preceded by a row holding a clean
+    // field tightens its block-start corners to 4dp.
+    &--rows > &__row:has(.#{$component}:not(.#{$component}--error)) + &__row > .#{$component}:not(.#{$component}--error) {
+        --#{$component}-corner-ss: #{f.get-shape("extra-small")};
+        --#{$component}-corner-se: #{f.get-shape("extra-small")};
     }
 }

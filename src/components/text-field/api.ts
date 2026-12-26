@@ -7,6 +7,7 @@ import type {
   TextFieldEvents,
 } from "./types";
 import { warnDev } from "../../core/utils/warn";
+import { withClearButton, syncClearButton } from "./features/clear-button";
 
 /**
  * Component interface with density feature
@@ -22,6 +23,8 @@ type ComponentWithDensity = BaseComponent & {
   isError?: () => boolean;
   field?: HTMLElement;
   input?: HTMLInputElement | HTMLTextAreaElement;
+  leadingIcon?: HTMLElement | null;
+  setLeadingIcon?: (html: string, label?: string) => void;
   trailingIcon?: HTMLElement | null;
   setTrailingIcon?: (html: string, label?: string, options?: { status?: string }) => void;
   setRequired?: (required: boolean) => void;
@@ -44,14 +47,24 @@ export const withAPI =
     const schedulePlacement = (): void => {
       if (component.updateElementPositions) component.schedulePositionUpdate?.();
     };
-    // A trailing icon button is disabled with the field
-    const setTrailingDisabled = (off: boolean): void => {
+    // An icon button is disabled with the field
+    const setIconDisabled = (icon: HTMLElement | null | undefined, off: boolean): void => {
       // By tag, not instanceof: no global HTMLButtonElement is assumed (a server DOM)
-      const icon = component.trailingIcon;
       if (icon?.tagName === "BUTTON") (icon as HTMLButtonElement).disabled = off;
     };
+    const setLeadingDisabled = (off: boolean): void => setIconDisabled(component.leadingIcon, off);
+    const setTrailingDisabled = (off: boolean): void => setIconDisabled(component.trailingIcon, off);
     return {
       element: element,
+      // Cancel (clear) icon attaches lazily on first setClearButton(true) so
+      // idle fields without clearButton pay zero listeners or wrappers.
+      clearButton: null,
+      setClearButton(this: TextFieldComponent, enabled: boolean): TextFieldComponent {
+        if (!enabled) return this;
+        const prefix = fieldClass.endsWith("-text-field") ? fieldClass.slice(0, -11) : undefined;
+        withClearButton({ clearButton: true, prefix, disabled: Boolean(this.input?.disabled) })(this);
+        return this;
+      },
       // The container under the root: what a menu or popover anchors to, so the
       // supporting text row never pushes it down
       field: component.field ?? element,
@@ -137,9 +150,9 @@ export const withAPI =
       get leadingIcon() {
         return component.leadingIcon ?? null;
       },
-      setLeadingIcon(html: string): TextFieldComponent {
+      setLeadingIcon(html: string, label?: string): TextFieldComponent {
         if (component.setLeadingIcon) {
-          component.setLeadingIcon(html);
+          component.setLeadingIcon(html, label);
           // Update positions after changing icon
           schedulePlacement();
         }
@@ -307,12 +320,13 @@ export const withAPI =
         // warnDev retains its defensive environment guard. The pure probe keeps raw
         // ESM safe; the separate literal check lets bundlers erase the entire branch,
         // including its try/catch, in production.
-        if (event === "trailing" && /*#__PURE__*/ (() => { try { return process.env.NODE_ENV !== "production"; } catch { return false; } })() && process.env.NODE_ENV !== "production") {
+        if ((event === "leading" || event === "trailing") && /*#__PURE__*/ (() => { try { return process.env.NODE_ENV !== "production"; } catch { return false; } })() && process.env.NODE_ENV !== "production") {
           // Keep the bridge identity on the owned root only in development, so
           // production has no otherwise-unused per-instance warning state.
           const host = (handler as typeof handler & { __h?: HTMLElement }).__h;
           if (host) (element as HTMLElement & { __h?: HTMLElement }).__h = host;
-          else if (component.trailingIcon?.tagName === "SPAN") checkTrailingLabel((element as HTMLElement & { __h?: HTMLElement }).__h ?? element);
+          else if (event === "leading" && component.leadingIcon?.tagName === "SPAN") checkLeadingLabel((element as HTMLElement & { __h?: HTMLElement }).__h ?? element);
+          else if (event === "trailing" && component.trailingIcon?.tagName === "SPAN") checkTrailingLabel((element as HTMLElement & { __h?: HTMLElement }).__h ?? element);
         }
         return this;
       },
@@ -325,7 +339,9 @@ export const withAPI =
       // State management
       enable(): TextFieldComponent {
         disabled.enable();
+        setLeadingDisabled(false);
         setTrailingDisabled(false);
+        syncClearButton(this);
         return this;
       },
 
@@ -338,7 +354,9 @@ export const withAPI =
 
       disable(): TextFieldComponent {
         disabled.disable();
+        setLeadingDisabled(true);
         setTrailingDisabled(true);
+        syncClearButton(this);
         return this;
       },
 
@@ -360,11 +378,19 @@ export const withAPI =
     };
   };
 
-const warned = /*#__PURE__*/ new WeakSet<HTMLElement>();
+const warnedTrailing = /*#__PURE__*/ new WeakSet<HTMLElement>();
+const warnedLeading = /*#__PURE__*/ new WeakSet<HTMLElement>();
 /** Development diagnostic, shared by the factory and its element host. */
 export const checkTrailingLabel = (element: HTMLElement): void => {
-  if (!warned.has(element)) {
-    warned.add(element);
+  if (!warnedTrailing.has(element)) {
+    warnedTrailing.add(element);
     warnDev('text-field', 'Set trailingIconLabel/trailing-icon-label');
+  }
+};
+/** Development diagnostic, shared by the factory and its element host. */
+export const checkLeadingLabel = (element: HTMLElement): void => {
+  if (!warnedLeading.has(element)) {
+    warnedLeading.add(element);
+    warnDev('text-field', 'Set leadingIconLabel/leading-icon-label');
   }
 };
