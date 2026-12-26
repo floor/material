@@ -89,7 +89,7 @@ const CHILDREN: Record<string, string[]> = {};
 const switched: Record<string, string> = Object.fromEntries(
   Object.entries(scripts).map(([name, command]) => {
     const added: string[] = [];
-    const replaced = command.replace(SCRIPT_RUN, (run, script: string, rest: string) => {
+    let replaced = command.replace(SCRIPT_RUN, (run, script: string, rest: string) => {
       const spec = specOf(script);
       if (!spec) return run;
       for (const child of droppedChildren(script)) {
@@ -100,6 +100,14 @@ const switched: Record<string, string> = Object.fromEntries(
     });
     if (added.length) CHILDREN[name] = added;
     const chained = added.map((child) => (child.startsWith("browser-checks/") ? runSpec(child, []) : `bun run ${child}`));
+    // Keep the historical two runs in the input. The slider spec now also
+    // covers Firefox, so its first two steps become one per named project.
+    if (name === "slider:check") {
+      const file = "browser-checks/slider.pw.ts";
+      const original = [runSpec(file, []), runSpec(file, ["--webkit"])].join(" && ");
+      const projects = [...ENGINES].map(engine => runSpec(file, [`--${engine}`])).join(" && ");
+      replaced = replaced.replace(original, projects);
+    }
     return [name, [replaced, ...chained].join(" && ")];
   }),
 );
