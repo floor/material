@@ -634,6 +634,125 @@ describe("push to next", () => {
     expect(runLookup("workflow_dispatch", "refs/heads/next", sha, pinned)).toBe("Size: next explanation");
   });
 
+  test("falls back to an open forward-merge PR body on workflow_dispatch only when every guard matches", async () => {
+    const workflow = YAML.parse(await Bun.file(".github/workflows/ci.yml").text()) as {
+      jobs: { package: { steps: { name?: string; run?: string }[] } };
+    };
+    const sizeStep = workflow.jobs.package.steps.find((step) => step.name === "Find the merged PR size explanation");
+    expect(sizeStep?.run).toBeDefined();
+
+    const sha = "5710f95aba23203c452e630958d201e4b72f8294";
+    const ref = "refs/heads/forward-merge/v3.23.9";
+    const validPr = {
+      state: "open",
+      merged_at: null,
+      head: { sha, ref: "forward-merge/v3.23.9", repo: { full_name: "floor/material" } },
+      base: { ref: "next" },
+      user: { login: "github-actions[bot]" },
+      body: "Forward-merge\n\nSize: +3,848 B packed from trains in next.",
+    };
+
+    const runLookup = (
+      pullsPayload: unknown[],
+      opts: { event?: string; ref?: string; sha?: string; nightly?: string; mergeGroupRef?: string; pullBody?: string } = {},
+    ): string => {
+      const dir = mkdtempSync(join(tmpdir(), "ci-size-fm-lookup-"));
+      try {
+        mkdirSync(join(dir, "analysis"), { recursive: true });
+        mkdirSync(join(dir, "bin"), { recursive: true });
+        writeFileSync(join(dir, "pulls.json"), JSON.stringify(pullsPayload));
+        writeFileSync(join(dir, "pull-body.txt"), opts.pullBody ?? "Size: queued PR body\n");
+        writeFileSync(
+          join(dir, "bin", "gh"),
+          [
+            "#!/usr/bin/env bash",
+            "if [[ \"$*\" == *\"/pulls/\"* ]]; then",
+            `  cat "${join(dir, "pull-body.txt")}"`,
+            "else",
+            `  cat "${join(dir, "pulls.json")}"`,
+            "fi",
+          ].join("\n") + "\n",
+          { mode: 0o755 },
+        );
+        const proc = Bun.spawnSync(["bash", "-euo", "pipefail", "-c", sizeStep!.run!], {
+          cwd: dir,
+          stdout: "pipe",
+          stderr: "pipe",
+          env: {
+            ...process.env,
+            PATH: `${join(dir, "bin")}:${process.env.PATH ?? ""}`,
+            GITHUB_EVENT_NAME: opts.event ?? "workflow_dispatch",
+            GITHUB_REF: opts.ref ?? ref,
+            GITHUB_SHA: opts.sha ?? sha,
+            NIGHTLY_NEXT_REVISION: opts.nightly ?? "",
+            MERGE_GROUP_REF: opts.mergeGroupRef ?? "",
+            GITHUB_REPOSITORY: "floor/material",
+          },
+        });
+        expect(proc.exitCode, proc.stderr ? proc.stderr.toString() : "").toBe(0);
+        return readFileSync(join(dir, "analysis", "size-push-pr-body.txt"), "utf8").trim();
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    };
+
+    // Exact match on workflow_dispatch is accepted.
+    expect(runLookup([validPr])).toBe(validPr.body);
+
+    // Other head SHA, other head branch, non-forward-merge ref, other base, other author, fork, and closed PR are all refused.
+    expect(runLookup([{ ...validPr, head: { ...validPr.head, sha: "0".repeat(40) } }])).toBe("");
+    expect(runLookup([{ ...validPr, head: { ...validPr.head, ref: "forward-merge/v3.23.10" } }])).toBe("");
+    expect(runLookup([validPr], { ref: "refs/heads/feat/not-forward-merge" })).toBe("");
+    expect(runLookup([{ ...validPr, base: { ref: "main" } }])).toBe("");
+    expect(runLookup([{ ...validPr, user: { login: "someone-else" } }])).toBe("");
+    expect(runLookup([{ ...validPr, head: { ...validPr.head, repo: { full_name: "fork/material" } } }])).toBe("");
+    expect(runLookup([{ ...validPr, state: "closed" }])).toBe("");
+
+    // push, nightly (schedule or NIGHTLY_NEXT_REVISION), and merge_group are unchanged.
+    expect(runLookup([validPr], { event: "push", ref })).toBe("");
+    expect(runLookup([validPr], { event: "schedule", ref: "refs/heads/main", nightly: sha })).toBe("");
+    expect(runLookup([validPr], { event: "workflow_dispatch", ref, nightly: sha })).toBe("");
+    expect(runLookup([validPr], { event: "merge_group", mergeGroupRef: `refs/heads/gh-readonly-queue/main/pr-2284-${sha}` })).toBe("Size: queued PR body");
+
+    // An open forward-merge PR with no Size: line still fails size:report.
+    const noSizeBody = runLookup([{ ...validPr, body: "Forward-merge without a size explanation." }]);
+    expect(noSizeBody).toBe("Forward-merge without a size explanation.");
+    const dir = mkdtempSync(join(tmpdir(), "ci-size-fm-nosize-"));
+    try {
+      const base = join(dir, "base");
+      const head = join(dir, "head");
+      for (const [tree, packageBytes, componentBytes] of [[base, 1000, 100], [head, 4000, 1500]] as const) {
+        mkdirSync(join(tree, "analysis"), { recursive: true });
+        writeFileSync(join(tree, "analysis", "package-size.json"), JSON.stringify({
+          rows: [{ name: "Packed", gate: "packed", bytes: packageBytes }],
+          package: { size: packageBytes },
+        }));
+        writeFileSync(join(tree, "analysis", "component-size.json"), JSON.stringify({
+          rows: [{ name: "Button gzip", gate: "component-gzip", bytes: componentBytes }],
+        }));
+      }
+      writeFileSync(join(head, "analysis", "size-push-pr-body.txt"), `${noSizeBody}\n`);
+      const report = Bun.spawnSync([process.execPath, resolve("scripts/size-report.ts")], {
+        cwd: head,
+        stdout: "pipe",
+        stderr: "pipe",
+        env: {
+          ...process.env,
+          GITHUB_EVENT_NAME: "workflow_dispatch",
+          GITHUB_REF: ref,
+          GITHUB_EVENT_PATH: "",
+          GITHUB_STEP_SUMMARY: "",
+          MTRL_SIZE_BASE: base,
+          MTRL_SIZE_TAG: "v3.23.9",
+          MTRL_SIZE_RELEASE: "false",
+        },
+      });
+      expect(report.exitCode).not.toBe(0);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   // It spawns processes.
   test("reports growth as warnings only on pushes to next and nightly schedule", () => {
     const dir = mkdtempSync(join(tmpdir(), "ci-size-policy-"));
