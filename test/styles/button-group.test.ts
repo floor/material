@@ -96,9 +96,9 @@ describe('button group stylesheet', () => {
 
   test('labels shown on the selected button only', () => {
     expect(value('.mtrl-button-group--labels-selected > .mtrl-button', 'gap')).toBe('0');
-    expect(value('.mtrl-button-group--labels-selected > .mtrl-button .mtrl-button__text', 'max-width')).toBe('0');
+    expect(value('.mtrl-button-group--labels-selected > .mtrl-button .mtrl-button__text', 'grid-template-columns')).toBe('minmax(0, 0fr)');
     expect(value('.mtrl-button-group--labels-selected > .mtrl-button-group__button--selected', 'gap')).toBe('8px');
-    expect(value('.mtrl-button-group--labels-selected > .mtrl-button-group__button--selected .mtrl-button__text', 'max-width')).toBe('12em');
+    expect(value('.mtrl-button-group--labels-selected > .mtrl-button-group__button--selected .mtrl-button__text', 'grid-template-columns')).toBe('minmax(0, 1fr)');
   });
 
   test('size and shape changes ride the fast spatial spring, colours the effects spring', () => {

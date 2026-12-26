@@ -828,6 +828,7 @@
     "button-selected-square:check": "bunx --bun playwright test browser-checks/button-selected-square.pw.ts",
     "button-disabled-container:check": "bunx --bun playwright test browser-checks/button-disabled-container.pw.ts",
     "button-group-pressed-corner:check": "bunx --bun playwright test browser-checks/button-group-pressed-corner.pw.ts",
+    "button-group-selected-label-motion:check": "bunx --bun playwright test browser-checks/button-group-selected-label-motion.pw.ts",
     "button-group-coupled:check": "bunx --bun playwright test browser-checks/button-group-coupled.pw.ts",
     "button-group-equal-width:check": "bunx --bun playwright test browser-checks/button-group-equal-width.pw.ts",
     "menu-context:check": "bunx --bun playwright test browser-checks/menu-context.pw.ts",
