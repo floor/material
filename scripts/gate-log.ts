@@ -97,6 +97,8 @@ export interface VerifyGateLogOptions {
   extraCorePaths?: readonly string[];
   /** Scripts map from `head`'s package.json; when provided, full-GROUPS checks not defined at `head` are skipped. */
   headScripts?: Readonly<Record<string, string>>;
+  /** Include the plain command spellings currently required by the CI lane. */
+  requireLaneCommandForms?: boolean;
 }
 
 export interface GateLogCoverageResult {
@@ -476,11 +478,24 @@ export function verifyGateLogCoverage(
 
   const expectedByCommand = new Map<string, { isBrowser: boolean }>();
   const expectedEngines = new Set<string>();
+  const missingForm = new Map<string, string>();
+  const boundByPlain = new Map<string, string>();
+  const addCommand = (command: string, isBrowser: boolean): void => {
+    expectedByCommand.set(command, { isBrowser: isBrowser || expectedByCommand.get(command)?.isBrowser === true });
+  };
   for (const job of jobsToCheck) {
     const command = normalizeExpectedCommand(job.check, job.command, comparison);
-    const prev = expectedByCommand.get(command);
-    if (!prev) expectedByCommand.set(command, { isBrowser: job.engine !== null });
-    else if (job.engine !== null) prev.isBrowser = true;
+    addCommand(command, job.engine !== null);
+    if (options.requireLaneCommandForms && comparison &&
+      (job.check === "matrix:check" || job.check === "bottom-app-bar-toolbar:check")) {
+      const bound = formatCheckCommand(job.check, comparison);
+      const plain = formatCheckCommand(job.check);
+      addCommand(bound, job.engine !== null);
+      addCommand(plain, job.engine !== null);
+      missingForm.set(bound, "missing comparison-bound command");
+      missingForm.set(plain, "missing plain CI lane command");
+      boundByPlain.set(plain, bound);
+    }
     if (job.engine) expectedEngines.add(job.engine);
   }
 
@@ -513,7 +528,7 @@ export function verifyGateLogCoverage(
         }
         continue;
       }
-      const check = options.browserPlan?.checks.get(command);
+      const check = options.browserPlan?.checks.get(boundByPlain.get(command) ?? command);
       if (check && !check.units.size && row.gate === "browser" && row.seconds === 0 && row.result === noBrowserUnitsResult(check)) continue;
       invalidNa.push(`${command} (${row.result})`);
       continue;
@@ -538,10 +553,18 @@ export function verifyGateLogCoverage(
     }
   }
 
+  const wrongFormGaps = options.requireLaneCommandForms ? parsed.rows.flatMap(({ command }) => {
+    const start = command.indexOf("bun ");
+    if (start <= 0 || expectedByCommand.has(command) || !expectedByCommand.has(command.slice(start))) return [];
+    return /(?:^|[\s=])["']?[0-9a-f]{40}["']?(?=\s)/i.test(command.slice(0, start))
+      ? [`unrecognized SHA-bound gate row: ${command}`]
+      : [];
+  }) : [];
   const gaps = [
     ...parsed.gaps,
     ...laneGaps,
-    ...missing.map((command) => `missing guard-checks pick: ${command}`),
+    ...missing.map((command) => `${missingForm.get(command) ?? "missing guard-checks pick"}: ${command}`),
+    ...wrongFormGaps,
     ...invalidNa.map((detail) => `disallowed n/a on required pick: ${detail}`),
     ...missingEngines.map((engine) => `missing browser engine in Engines line: ${engine}`),
     ...fullCiGaps,
@@ -1104,23 +1127,41 @@ async function verifySubcommand(argv: readonly string[]): Promise<number> {
   const explicitBranch = flags.get("branch")?.[0];
   const releaseFlag = flags.get("release")?.[0];
   const repo = flags.get("repo")?.[0] ?? "floor/material";
-  let plan: GuardPlan;
-  if (planPath) {
-    plan = JSON.parse(readFileSync(planPath, "utf8")) as GuardPlan;
-  } else {
-    const base = baseOverride ?? preliminary.next;
-    if (!base || !preliminary.head) {
-      console.error("Cannot verify coverage: gate log is missing valid Head or Next SHA.");
-      for (const gap of preliminary.gaps) console.error(`  - ${gap}`);
-      return 1;
-    }
-    const selectorRef = flags.get("selector-ref")?.[0] ?? base;
-    plan = loadGuardPlanFromBase(base, preliminary.head, undefined, selectorRef);
+  const base = baseOverride ?? preliminary.next;
+  const head = preliminary.head;
+  if (!base || !head) {
+    console.error("Cannot verify coverage: gate log is missing valid Head or Next SHA.");
+    for (const gap of preliminary.gaps) console.error(`  - ${gap}`);
+    return 1;
   }
-
-  if (plan.head !== preliminary.head || plan.base !== (baseOverride ?? preliminary.next)) {
+  const supplied = planPath ? JSON.parse(readFileSync(planPath, "utf8")) as GuardPlan : undefined;
+  if (supplied && (supplied.head !== head || supplied.base !== base)) {
     throw new Error("Gate log head or base does not match the plan");
   }
+  const selectorRef = flags.get("selector-ref")?.[0] ?? base;
+  const root = process.cwd();
+  const selectors = [...new Set([head, base, selectorRef])].filter(ref =>
+    Bun.spawnSync(["git", "cat-file", "-e", `${ref}:scripts/guard-checks.ts`], {
+      stdout: "ignore", stderr: "ignore",
+    }).exitCode === 0);
+  if (!selectors.length && !supplied) throw new Error("Cannot verify coverage: neither revision has a guard selector");
+
+  const jobs = new Map<string, GuardJob>();
+  for (const ref of selectors) {
+    const selection = loadGuardPlanFromBase(base, head, root, ref);
+    if (selection.head !== head || selection.base !== base || !Array.isArray(selection.jobs)) {
+      throw new Error(`Invalid guard plan from ${ref}`);
+    }
+    for (const job of selection.jobs) {
+      const key = JSON.stringify([job.command, job.engine]);
+      if (!jobs.has(key)) jobs.set(key, job);
+    }
+  }
+  for (const job of supplied?.jobs ?? []) {
+    const key = JSON.stringify([job.command, job.engine]);
+    if (!jobs.has(key)) jobs.set(key, job);
+  }
+  const plan: GuardPlan = { base, head, jobs: [...jobs.values()] };
   const { changedFiles, extraCorePaths } = await changedFilesAndCorePaths(plan.base, plan.head);
   const detectedRelease = isReleaseGateLog({
     changedFiles,
@@ -1141,6 +1182,7 @@ async function verifySubcommand(argv: readonly string[]): Promise<number> {
     : undefined;
   const result = verifyGateLogCoverage(body, plan.jobs, rules, {
     requireFullGroups: fullGroups,
+    requireLaneCommandForms: true,
     comparison,
     fullCiCheck: (id, head) => verifyFullCiRun(id, head, repo),
     browserPlan,
