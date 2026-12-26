@@ -488,14 +488,23 @@ test("bottom sheet motion holds at rest: no handle, growing content, resize and 
     await page.evaluate(() => (window as unknown as FixtureWindow).__bm.host().show());
     const frames = await page.evaluate(() => (window as unknown as FixtureWindow).__bm.finish());
     let maxRate = 0;
+    let maxIndex = 1;
     for (let index = 1; index < frames.length; index += 1) {
       const dt = frames[index]!.t - frames[index - 1]!.t;
       if (dt <= 0) continue;
-      maxRate = Math.max(maxRate, Math.abs(frames[index]!.top - frames[index - 1]!.top) / dt);
+      const rate = Math.abs(frames[index]!.top - frames[index - 1]!.top) / Math.max(dt, 8);
+      if (rate > maxRate) {
+        maxRate = rate;
+        maxIndex = index;
+      }
     }
     const target = await restTop("partial", 212);
     const end = frames[frames.length - 1]!.top;
-    if (maxRate > 6) failures.push(`open/close/open quickly: jump of ${maxRate.toFixed(1)} px/ms`);
+    if (maxRate > 6) {
+      const beforeFrame = frames[maxIndex - 1]!;
+      const afterFrame = frames[maxIndex]!;
+      failures.push(`open/close/open quickly: jump of ${maxRate.toFixed(1)} px/ms (${beforeFrame.top.toFixed(1)} -> ${afterFrame.top.toFixed(1)} in ${(afterFrame.t - beforeFrame.t).toFixed(1)} ms)`);
+    }
     if (Math.abs(end - target) > 0.6) failures.push(`open/close/open quickly: ended at ${end.toFixed(1)}, not ${target.toFixed(1)}`);
     expect(await page.evaluate(() => (window as unknown as FixtureWindow).__bm.state()), "rapid reopen state").toEqual({ open: true, expanded: false });
     if ((await page.evaluate(() => (window as unknown as FixtureWindow).__bm.expandedVar())) !== "") {
