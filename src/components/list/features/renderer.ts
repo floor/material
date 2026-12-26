@@ -2,7 +2,7 @@ import { LIST_EVENTS } from "../constants";
 import { getCleanup } from "../../../core/compose/cleanup";
 import { activeElementOf } from "../../../core/dom/focus";
 import { addIdRef } from "../../../core/dom/attributes";
-import { isDataItem, itemId, itemLabel, renderAnatomy } from "./anatomy";
+import { checkableElementHost, isDataItem, itemId, itemLabel, renderAnatomy } from "./anatomy";
 import type { ListConfig, ListFeatureHost, ListItem, ListRenderer, ListRow, ScrollPosition } from "../types";
 
 export const withRenderer = (config: ListConfig<ListItem>) =>
@@ -18,6 +18,7 @@ export const withRenderer = (config: ListConfig<ListItem>) =>
   component.element.append(container);
   let rows: ListRow[] = [];
   const listeners = new Set<() => void>();
+  const watching = new WeakSet<HTMLElement>();
   const renderAllItems = () => {
     if (resources.destroyed) return;
     const ids = new Set<string>();
@@ -27,50 +28,104 @@ export const withRenderer = (config: ListConfig<ListItem>) =>
       if (ids.has(id)) throw new Error(`Duplicate list item ID: ${id}`);
       ids.add(id);
     }
-    const active = rows.find(row => row.action === activeElementOf(container))?.id;
-    rows = [];
-    const fragment = document.createDocumentFragment();
+    const focused = activeElementOf(container);
+    const active = rows.find(row => row.action === focused)?.id;
+    const previous = new Map(rows.map(row => [row.id, row]));
+    const nextRows: ListRow[] = [];
+    const elements: HTMLElement[] = [];
     items.forEach((item, index) => {
       if (!item) return;
       if (!isDataItem(item)) {
         const element = renderAnatomy(item, getClass);
         element.setAttribute("role", item.kind === "divider" ? "separator" : "presentation");
-        fragment.append(element); return;
+        elements.push(element); return;
       }
+      const id = itemId(item, index);
+      const existing = config.renderItem ? undefined : previous.get(id);
       let element: HTMLElement;
       if (config.renderItem) {
         const content = config.renderItem(item, index);
         if (content.matches("button, input, select, textarea, a")) {
           element = document.createElement("div"); element.append(content);
         } else element = content;
-      } else element = renderAnatomy(item, getClass);
+      } else element = renderAnatomy(item, getClass, existing?.element);
       element.classList.add(getClass("list__item"));
       element.setAttribute("role", "listitem");
-      const id = itemId(item, index); element.dataset.id = id;
-      if (item.disabled) { element.classList.add(getClass("list__item--disabled")); element.setAttribute("aria-disabled", "true"); }
+      element.dataset.id = id;
+      element.classList.toggle(getClass("list__item--disabled"), !!item.disabled);
+      if (item.disabled) element.setAttribute("aria-disabled", "true");
+      else if (existing) element.removeAttribute("aria-disabled");
       let action: HTMLButtonElement | undefined;
       if (config.trackSelection) {
-        action = document.createElement("button"); action.type = "button";
+        action = existing?.action ?? document.createElement("button"); action.type = "button";
         action.className = getClass("list__action"); action.disabled = !!item.disabled;
-        action.setAttribute("aria-pressed", "false");
+        if (!existing?.action) action.setAttribute("aria-pressed", "false");
         const headline = element.querySelector<HTMLElement>(`.${getClass("list__headline")}`);
         const supporting = element.querySelector<HTMLElement>(`.${getClass("list__supporting")}`);
-        if (headline?.id && headline.textContent) action.setAttribute("aria-labelledby", headline.id);
-        else action.setAttribute("aria-label", itemLabel(item) || element.textContent || "Select item");
+        if (headline?.id && headline.textContent) {
+          action.setAttribute("aria-labelledby", headline.id);
+          action.removeAttribute("aria-label");
+        } else {
+          action.removeAttribute("aria-labelledby");
+          action.setAttribute("aria-label", itemLabel(item) || element.textContent || "Select item");
+        }
         if (supporting?.id) addIdRef(action, "aria-describedby", supporting.id);
-        element.classList.add(getClass("list__item--interactive")); element.prepend(action);
+        else action.removeAttribute("aria-describedby");
+        element.classList.add(getClass("list__item--interactive"));
+        if (!existing?.action) element.prepend(action);
       }
-      rows.push({ item, id, index, element, action }); fragment.append(element);
+      nextRows.push({ item, id, index, element, action });
+      elements.push(element);
     });
     if (items.length === 0) {
       const empty = document.createElement("div"); empty.className = getClass("list__empty");
-      empty.setAttribute("role", "presentation"); empty.textContent = "No items"; fragment.append(empty);
+      empty.setAttribute("role", "presentation"); empty.textContent = "No items"; elements.push(empty);
     }
-    container.replaceChildren(fragment);
+    if (config.renderItem) {
+      // Custom renderers still run for every item and own replacement of their content.
+      const fragment = document.createDocumentFragment();
+      for (const element of elements) fragment.append(element);
+      container.replaceChildren(fragment);
+    } else {
+      const retained = new Set(elements);
+      for (const child of Array.from(container.children)) {
+        if (!retained.has(child as HTMLElement)) child.remove();
+      }
+      // Arrange around the focused row, so even a reorder can leave it connected.
+      const pivot = focused === null ? -1 : elements.findIndex(element => element.parentNode === container && element.contains(focused));
+      const place = (from: number, to: number, before: Element | null) => {
+        for (let index = to - 1; index >= from; index--) {
+          const element = elements[index]!;
+          if (element.parentNode !== container || element.nextElementSibling !== before) container.insertBefore(element, before);
+          before = element;
+        }
+      };
+      if (pivot !== -1) place(0, pivot, elements[pivot]!);
+      place(pivot + 1, elements.length, null);
+    }
+    rows = nextRows;
     alignTallRows();
+    watchDeferredControls();
     listeners.forEach(listener => listener());
-    if (active !== undefined) rows.find(row => row.id === active)?.action?.focus();
+    if (active !== undefined && activeElementOf(container) !== focused) rows.find(row => row.id === active)?.action?.focus();
     component.emit?.(LIST_EVENTS.LOAD, { items, loading: false, hasNext: false, hasPrev: false, component: eventTarget.current });
+  };
+  /** A checkable element defined after this list upgrades inside its row: refresh then, to reach its shadow input. */
+  const watchDeferredControls = () => {
+    for (const row of rows) {
+      const slot = row.element.querySelector<HTMLElement>(`.${getClass("list__trailing")}[data-list-control]`);
+      if (!slot) continue;
+      for (const host of Array.from(slot.querySelectorAll<HTMLElement>("*"))) {
+        if (!checkableElementHost(host) || watching.has(host)) continue;
+        const registry = host.ownerDocument.defaultView?.customElements;
+        if (!registry || registry.get(host.localName)) continue;
+        watching.add(host);
+        registry.whenDefined(host.localName).then(() => {
+          watching.delete(host);
+          if (!resources.destroyed && host.isConnected) renderAllItems();
+        }, () => watching.delete(host));
+      }
+    }
   };
   const topAligned = getClass("list__item--top-aligned");
   // ListItem.kt centers below 80 dp and top-aligns at 80. Toggling the class

@@ -272,7 +272,7 @@ scenario(motion, {
     "Move the sliders, then open and close a section (Slow motion makes it easier to see).",
     "Reveal scale 0 grows the rows from the title like a menu; 1 keeps the rows full size and only the height and the fade move.",
   ),
-  expected: "--mtrl-drawer-section-motion-duration, --mtrl-drawer-section-motion-easing and --mtrl-drawer-section-reveal-scale change the panel, the rows and the chevron together. Their defaults are the menu's reveal (250 ms, emphasized, scale 0).",
+  expected: "--mtrl-drawer-section-motion-duration, --mtrl-drawer-section-motion-easing and --mtrl-drawer-section-reveal-scale change the panel, the rows and the chevron together. The height and fade use the menu's timing (250 ms, emphasized). The rows keep their full scale (1) by default.",
   mount: (body) => {
     const controls = document.createElement("div");
     controls.className = "ds-controls";
@@ -287,8 +287,8 @@ scenario(motion, {
         <m-select-option value="linear">linear</m-select-option>
       </m-select>
       <span class="ds-control">Reveal scale
-        <m-slider data-token="scale" min="0" max="1" step="0.1" value="0" aria-label="Reveal scale"></m-slider>
-        <output>0</output></span>`;
+        <m-slider data-token="scale" min="0" max="1" step="0.1" value="1" aria-label="Reveal scale"></m-slider>
+        <output>1</output></span>`;
     const app = appWindow("Tuned", { active: "pages" });
     const duration = controls.querySelector('[data-token="duration"]');
     const easing = controls.querySelector('[data-token="easing"]');

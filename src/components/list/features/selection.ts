@@ -1,6 +1,6 @@
 import { LIST_EVENTS } from "../constants";
 import { getCleanup } from "../../../core/compose/cleanup";
-import { controlIn } from "./anatomy";
+import { checkableElementHost, controlIn } from "./anatomy";
 import type { ListConfig, ListFeatureHost, ListItem, ListSelection, ListRow } from "../types";
 
 export const withSelection = (config: ListConfig<ListItem>) =>
@@ -104,16 +104,26 @@ export const withSelection = (config: ListConfig<ListItem>) =>
     const next = event.key === "Home" ? 0 : event.key === "End" ? enabled.length - 1 : Math.max(0, Math.min(enabled.length - 1, current + (event.key === "ArrowUp" ? -1 : 1)));
     event.preventDefault(); event.stopPropagation(); enabled[next]?.action?.focus();
   };
+  /** The list's change carries the press to the app; a checkable element's own composed change stays inside it. */
+  const stopControlChange = (event: Event) => {
+    if (event.target instanceof Element && checkableElementHost(event.target)) event.stopPropagation();
+  };
   component.element.addEventListener("click", blockDisabled, true);
   component.element.addEventListener("click", activate);
   component.element.addEventListener("keydown", blockDisabled, true);
   component.element.addEventListener("keydown", navigate);
-  if (component.list) resources.add(component.list.onRender(apply));
+  if (config.trackSelection) component.element.addEventListener("change", stopControlChange);
+  if (component.list) resources.add(component.list.onRender(() => {
+    // A row whose control upgraded after it was built starts from the
+    // control's state, as it would have at construction.
+    if (config.trackSelection) follow(); else apply();
+  }));
   resources.add(() => {
     component.element.removeEventListener("click", blockDisabled, true);
     component.element.removeEventListener("click", activate);
     component.element.removeEventListener("keydown", blockDisabled, true);
     component.element.removeEventListener("keydown", navigate);
+    if (config.trackSelection) component.element.removeEventListener("change", stopControlChange);
     selected.clear();
   });
   apply();
