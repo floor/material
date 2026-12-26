@@ -235,6 +235,100 @@ describe("trailing controls", () => {
   });
 });
 
+describe("checkable element trailing controls", () => {
+  const shadowControl = (kind: "m-checkbox" | "m-switch", options: { checked?: boolean; disabled?: boolean; ariaLabel?: string } = {}) => {
+    const host = document.createElement(kind);
+    host.setAttribute("slot", "trailing");
+    if (options.ariaLabel) host.setAttribute("aria-label", options.ariaLabel);
+    const shadow = host.attachShadow({ mode: "open" });
+    const wrapper = document.createElement("div");
+    const input = document.createElement("input");
+    input.type = "checkbox";
+    input.setAttribute("role", kind === "m-switch" ? "switch" : "checkbox");
+    if (options.ariaLabel) input.setAttribute("aria-label", options.ariaLabel);
+    input.checked = !!options.checked;
+    input.disabled = !!options.disabled;
+    wrapper.append(input);
+    shadow.append(wrapper);
+    return { host, input };
+  };
+
+  test("a checkable element's shadow input is the row's control", () => {
+    const box = shadowControl("m-checkbox", { checked: true });
+    const toggle = shadowControl("m-switch");
+    const list = mount([
+      { id: "one", headline: "One", trailing: { type: "control", content: box.host } },
+      { id: "two", headline: "Two", trailing: { type: "control", content: toggle.host } },
+    ], { multiSelect: true });
+    expect(list.getSelectedItemIds()).toEqual(["one"]);
+    expect(action(list, 0).getAttribute("aria-pressed")).toBe("true");
+    action(list, 1).click();
+    expect(toggle.input.checked).toBe(true);
+    expect(list.getSelectedItemIds()).toEqual(["one", "two"]);
+    toggle.input.click();
+    expect(toggle.input.checked).toBe(false);
+    expect(list.getSelectedItemIds()).toEqual(["one"]);
+    list.clearSelection();
+    expect(box.input.checked).toBe(false);
+  });
+
+  test("a shadow control takes the headline name unless the page named it", async () => {
+    const unnamed = shadowControl("m-checkbox");
+    const named = shadowControl("m-switch", { ariaLabel: "Keep" });
+    const list = mount([
+      { id: "a", headline: "Mail", trailing: { type: "control", content: unnamed.host } },
+      { id: "b", headline: "Wi-Fi", trailing: { type: "control", content: named.host } },
+    ]);
+    expect(unnamed.input.getAttribute("aria-label")).toBe("Mail");
+    expect(named.input.getAttribute("aria-label")).toBe("Keep");
+    list.getAllItems()[0]!.headline = "Letters";
+    await list.refresh();
+    expect(unnamed.input.getAttribute("aria-label")).toBe("Letters");
+    expect(named.input.getAttribute("aria-label")).toBe("Keep");
+  });
+
+  test("a plain input in a shadow root is named by the row headline", async () => {
+    const wrapper = document.createElement("div");
+    const shadow = wrapper.attachShadow({ mode: "open" });
+    const input = document.createElement("input");
+    input.type = "checkbox";
+    const list = createList({ items: [{ id: "a", headline: "Mail", trailing: { type: "control", content: input } }] });
+    lists.push(list);
+    shadow.append(list.element);
+    const headlineId = () => row(list, 0).querySelector(".mtrl-list__headline")?.id;
+    expect(input.getAttribute("aria-labelledby")).toBe(headlineId());
+    expect(input.hasAttribute("aria-label")).toBe(false);
+    list.getAllItems()[0]!.headline = "Letters";
+    await list.refresh();
+    expect(input.getAttribute("aria-labelledby")).toBe(headlineId());
+    expect(input.hasAttribute("aria-label")).toBe(false);
+  });
+
+  test("a blank page name on the checkable element falls back to the headline", () => {
+    const blank = shadowControl("m-switch");
+    blank.host.setAttribute("aria-label", "   ");
+    mount([{ id: "a", headline: "Wi-Fi", trailing: { type: "control", content: blank.host } }]);
+    expect(blank.input.getAttribute("aria-label")).toBe("Wi-Fi");
+  });
+
+  test("a radio group's shadow input stays outside the row's control", () => {
+    const host = document.createElement("m-radios");
+    host.setAttribute("slot", "trailing");
+    const shadow = host.attachShadow({ mode: "open" });
+    const wrapper = document.createElement("div");
+    const input = document.createElement("input");
+    input.type = "radio";
+    input.setAttribute("role", "radio");
+    input.checked = true;
+    wrapper.append(input);
+    shadow.append(wrapper);
+    const list = mount([{ id: "r", headline: "Row", trailing: { type: "control", content: host } }]);
+    expect(list.getSelectedItemIds()).toEqual([]);
+    expect(input.checked).toBe(true);
+    expect(input.hasAttribute("aria-label")).toBe(false);
+  });
+});
+
 describe("a row's trailing control and its selection", () => {
   test("a control created checked selects its row at start", () => {
     const on = createSwitch({ checked: true });
