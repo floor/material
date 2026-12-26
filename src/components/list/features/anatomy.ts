@@ -54,7 +54,11 @@ export function renderAnatomy(item: ListItem, getClass: (name: string) => string
     return element;
   };
   const writeText = (element: HTMLElement, value: string) => {
-    if (element.textContent !== value) element.textContent = value;
+    const first = element.firstChild;
+    const matches = value
+      ? element.childNodes.length === 1 && first?.nodeType === 3 && first.nodeValue === value
+      : first === null;
+    if (!matches) element.textContent = value;
   };
   const text = part(row, "text") ?? block("text");
   if (text.parentNode !== row) row.append(text);
