@@ -68,7 +68,7 @@ const SHARDS: Readonly<Record<string, readonly string[]>> = {
   "timepicker-element-motion": ["timepicker-element-motion", "timepicker-toggle-ripple"],
   // Keep the expensive FAB menu cases in a separate shard from navigation-rail and material-compat.
   "container-08": [
-    "navigation-rail", "zoom-shadow", "material-compat", "tabs-scrollable", "tabs-fixed-row",
+    "navigation-rail", "navigation-rail-toggle-ripple", "zoom-shadow", "material-compat", "tabs-scrollable", "tabs-fixed-row",
     "ripple-zoom", "settle-helper", "shape-logical-corners", "boolean-value-default", "forced-colors-buttons", "toolbar-collapse-label",
     "carousel-reference", "carousel-uncontained-widths", "carousel-loop-inset", "carousel-size-stability", "scroll-field",
   ],
