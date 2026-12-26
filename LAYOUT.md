@@ -88,6 +88,7 @@ For direct HTML server rendering before framework SSR, import `material/componen
 **What the scaffold leaves alone:**
 - Content adaptation inside each pane: use `m.breakpoint()` / `@container` against the pane container.
 - Navigation components: bars and rails sit in regions as children; only the opt-in `material/components/scaffold/navigation` subpath (`createAdaptiveNavigation`) imports them.
+- A wrapper around a rail or standard drawer in a leading or trailing slot: the scaffold fills the direct slot child, not a wrapper around it, so the app owns its wrapper and gives it `block-size: 100%` when it uses one.
 - Drawers and overlays: the scaffold has no drawer region; a modal navigation rail or sheet floats over the frame.
 - Application state and persistence: the app owns routing history and any persisted pane width.
 
