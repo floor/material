@@ -96,9 +96,11 @@ describe('drawer', () => {
     expect(value('drawer', '.mtrl-drawer__sheet', 'transition')).toBe(on('transform', 'fast-effects'));
   });
 
-  test('the scrim rides with the sheet', () => {
-    expect(value('drawer', '.mtrl-drawer--open .mtrl-drawer__scrim--visible', 'transition')).toBe(on('opacity', 'default-spatial'));
+  test('the scrim fades in on default effects and out on fast effects', () => {
+    expect(value('drawer', '.mtrl-drawer--open .mtrl-drawer__scrim--visible', 'transition')).toBe(on('opacity', 'default-effects'));
     expect(value('drawer', '.mtrl-drawer__scrim', 'transition')).toBe(on('opacity', 'fast-effects'));
+    expect(value('drawer', 'dialog.mtrl-drawer.mtrl-drawer--open::backdrop', 'transition')).toBe(on('opacity', 'default-effects'));
+    expect(value('drawer', 'dialog.mtrl-drawer::backdrop', 'transition')).toBe(on('opacity', 'fast-effects'));
   });
 
   test('the standard drawer pushes the page on the same springs, and its sheet stretches over the overshoot', () => {
@@ -154,11 +156,13 @@ describe('drawer', () => {
 });
 
 describe('side sheet', () => {
-  test('opens on the spatial spring and closes on fast effects, scrim with it', () => {
+  test('opens on the spatial spring and closes on fast effects, scrim on effects springs', () => {
     expect(value('side-sheet', '.mtrl-side-sheet--open .mtrl-side-sheet__container', 'transition')).toBe(on('transform', 'default-spatial'));
     expect(value('side-sheet', '.mtrl-side-sheet__container', 'transition')).toBe(on('transform', 'fast-effects'));
-    expect(value('side-sheet', '.mtrl-side-sheet--open .mtrl-side-sheet__scrim', 'transition')).toBe(`${on('opacity', 'default-spatial')}, visibility 0s`);
+    expect(value('side-sheet', '.mtrl-side-sheet--open .mtrl-side-sheet__scrim', 'transition')).toBe(`${on('opacity', 'default-effects')}, visibility 0s`);
     expect(value('side-sheet', '.mtrl-side-sheet__scrim', 'transition')).toBe(`${on('opacity', 'fast-effects')}, visibility 0s linear 175ms`);
+    expect(value('side-sheet', 'dialog.mtrl-side-sheet.mtrl-side-sheet--open::backdrop', 'transition')).toBe(on('opacity', 'default-effects'));
+    expect(value('side-sheet', 'dialog.mtrl-side-sheet::backdrop', 'transition')).toBe(on('opacity', 'fast-effects'));
   });
 
   test('both variants cover the overshoot gap at their edge', () => {
