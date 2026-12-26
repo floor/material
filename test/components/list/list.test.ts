@@ -287,6 +287,30 @@ describe("checkable element trailing controls", () => {
     expect(named.input.getAttribute("aria-label")).toBe("Keep");
   });
 
+  test("a plain input in a shadow root is named by the row headline", async () => {
+    const wrapper = document.createElement("div");
+    const shadow = wrapper.attachShadow({ mode: "open" });
+    const input = document.createElement("input");
+    input.type = "checkbox";
+    const list = createList({ items: [{ id: "a", headline: "Mail", trailing: { type: "control", content: input } }] });
+    lists.push(list);
+    shadow.append(list.element);
+    const headlineId = () => row(list, 0).querySelector(".mtrl-list__headline")?.id;
+    expect(input.getAttribute("aria-labelledby")).toBe(headlineId());
+    expect(input.hasAttribute("aria-label")).toBe(false);
+    list.getAllItems()[0]!.headline = "Letters";
+    await list.refresh();
+    expect(input.getAttribute("aria-labelledby")).toBe(headlineId());
+    expect(input.hasAttribute("aria-label")).toBe(false);
+  });
+
+  test("a blank page name on the checkable element falls back to the headline", () => {
+    const blank = shadowControl("m-switch");
+    blank.host.setAttribute("aria-label", "   ");
+    mount([{ id: "a", headline: "Wi-Fi", trailing: { type: "control", content: blank.host } }]);
+    expect(blank.input.getAttribute("aria-label")).toBe("Wi-Fi");
+  });
+
   test("a radio group's shadow input stays outside the row's control", () => {
     const host = document.createElement("m-radios");
     host.setAttribute("slot", "trailing");
