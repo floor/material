@@ -312,7 +312,7 @@ test("scroll field", async ({ launch, browserName }) => {
     check(committed.changes === 1, `${engine} input: change count ${committed.changes}, expected 1`);
 
     // Text-input mode preserves container width in a wide flex row & blur (click outside + Tab) returns to scroll
-    await page.evaluate(() => {
+    await page.evaluate(async () => {
       const { createScrollField, defineScrollField, createTimePicker } = (window as unknown as {
         __m: {
           createScrollField: (c: Record<string, unknown>) => { element: HTMLElement; getValue: () => unknown; getMode: () => string; destroy: () => void };
@@ -339,6 +339,9 @@ test("scroll field", async ({ launch, browserName }) => {
       tp.element.id = "tp-check";
       row.append(temp.element, unit.element, el, outBtn);
       document.body.append(row, tp.element);
+      for (let attempt = 0; attempt < 500 && !tp.element.querySelector(".mtrl-time-picker__hours [role=spinbutton]"); attempt++) {
+        await new Promise(resolve => setTimeout(resolve, 0));
+      }
       (window as unknown as Record<string, unknown>).__pair = { temp, unit, el, tp, row };
     });
 

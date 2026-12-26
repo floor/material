@@ -29,13 +29,17 @@ const html = `<!doctype html><html data-theme="baseline"><meta charset="utf-8"><
 <script type="module">
 import { createTimePicker } from "/dist/components/timepicker/index.js";
 window.changes = [];
-window.make = (options = {}) => {
+window.make = async (options = {}) => {
   const host = document.getElementById("a");
   host.replaceChildren();
   changes.length = 0;
   window.picker = createTimePicker({ type: "scroll", inline: true, value: "07:46", ...options });
   host.append(picker.element);
   picker.on("change", () => changes.push(picker.getValue()));
+  const hours = document.querySelector(".mtrl-time-picker__hours");
+  for (let attempt = 0; attempt < 500 && !hours.querySelector('[role="spinbutton"]'); attempt++) {
+    await new Promise(resolve => setTimeout(resolve, 0));
+  }
 };
 window.hours = () => document.querySelector(".mtrl-time-picker__hours");
 window.list = () => hours().querySelector(".mtrl-scroll-field__list");
@@ -53,7 +57,7 @@ window.position = () => {
   const pitch = parseFloat(getComputedStyle(hours()).getPropertyValue("--mtrl-time-picker-pitch")) || 60;
   return Number(row.textContent) % 12 - dy / pitch;
 };
-make();
+await make();
 window.ready = true;
 </script>`;
 
@@ -76,7 +80,7 @@ interface Fixture {
   changes: string[];
   picker: { getValue: () => string; open: () => void; destroy: () => void };
   ready?: boolean;
-  make: (options?: object) => void;
+  make: (options?: object) => Promise<void>;
   hours: () => HTMLElement;
   list: () => HTMLElement;
   wheel: (init: object, delta?: number) => boolean;
@@ -91,7 +95,7 @@ let checks = 0;
 /** Runs a train of wheel events and reads the field's position on every frame. */
 const turn = (page: Page, train: Train): Promise<Frames> => page.evaluate(async (train) => {
   const w = window as unknown as Fixture;
-  w.make();
+  await w.make();
   await new Promise(done => setTimeout(done, 150));
   let last: number | null = null;
   let turns = 0;
@@ -215,9 +219,9 @@ const cases = async (name: string, page: Page): Promise<void> => {
     assert.equal(tokens.width4, "186px", `container-4-digits min-width 186dp on the inline field: ${JSON.stringify(tokens)}`);
 
     // The same token on the modal's own field, opened the way a consumer opens it.
-    await page.evaluate(() => {
+    await page.evaluate(async () => {
       const w = window as unknown as Fixture;
-      w.make({ inline: false });
+      await w.make({ inline: false });
       w.picker.open();
     });
     await page.waitForTimeout(400);
@@ -422,7 +426,7 @@ const cases = async (name: string, page: Page): Promise<void> => {
   // Two frames into a movement of the hours from 07:46 to 12:46.
   const moving = (options: Record<string, unknown> = {}, then: string = "") => page.evaluate(async ({ options, then }) => {
     const w = window as unknown as Fixture & { picker: Record<string, (value?: string) => void> };
-    w.make(options);
+    await w.make(options);
     const events: string[] = [];
     (w.picker as unknown as { on: (name: string, run: (event: { value: string }) => void) => void }).on("input", event => events.push(event.value));
     await new Promise(done => setTimeout(done, 100));
@@ -528,7 +532,7 @@ const cases = async (name: string, page: Page): Promise<void> => {
   await check("in a dialog OK takes it too, Cancel and close do not", async () => {
     const dialog = (then: string) => page.evaluate(async (then) => {
       const w = window as unknown as Fixture & { picker: { open: () => void; close: () => void; getValue: () => string } };
-      w.make({ inline: false });
+      await w.make({ inline: false });
       w.picker.open();
       await new Promise(done => setTimeout(done, 400));
       for (let i = 0; i < 5; i++) w.wheel({ deltaY: 100 }, -120);
@@ -546,7 +550,7 @@ const cases = async (name: string, page: Page): Promise<void> => {
     for (const options of [{}, { showSeconds: true }, { format: "24h" }]) for (const toggle of [false, true]) {
       const bad = await page.evaluate(async ({ options, toggle }) => {
         const w = window as unknown as Fixture & { picker: { open: () => void; close: () => void } };
-        w.make({ inline: false, value: "10:48:58", ...options });
+        await w.make({ inline: false, value: "10:48:58", ...options });
         w.picker.open();
         await new Promise(done => setTimeout(done, 500));
         const dialog = document.querySelector("dialog[open]")!;
@@ -572,9 +576,9 @@ const cases = async (name: string, page: Page): Promise<void> => {
     await page.setViewportSize(size);
   });
   await check("in a dialog every button is 48 px", async () => {
-    const small = await page.evaluate(() => {
+    const small = await page.evaluate(async () => {
       const w = window as unknown as Fixture & { picker: { open: () => void; close: () => void } };
-      w.make({ inline: false });
+      await w.make({ inline: false });
       w.picker.open();
       // The layout's size: the dialog opens scaled.
       const boxes = ["cancel", "confirm", "toggle-type"].map(part => {
@@ -589,7 +593,7 @@ const cases = async (name: string, page: Page): Promise<void> => {
   await check("two fields moving are one change", async () => {
     assert.deepEqual(await page.evaluate(async () => {
       const w = window as unknown as Fixture;
-      w.make();
+      await w.make();
       await new Promise(done => setTimeout(done, 100));
       for (const unit of ["hours", "minutes"]) {
         const event = new WheelEvent("wheel", { bubbles: true, cancelable: true, deltaY: 100 });

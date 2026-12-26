@@ -147,13 +147,34 @@ describe("the scroll field", () => {
   });
 });
 
+
+/** Waits for the deferred scroll runtime to render the scroll fields. */
+const loaded = async (root: ParentNode): Promise<void> => {
+  for (let attempt = 0; attempt < 500; attempt++) {
+    if (root.querySelectorAll<HTMLElement>("[role=spinbutton]").length >= 2) return;
+    await new Promise(resolve => setTimeout(resolve, 0));
+  }
+  throw new Error("scroll fields did not load");
+};
+
 describe("the scroll time picker", () => {
   beforeEach(() => { document.body.replaceChildren(); });
   const fields = (root: ParentNode) => [...root.querySelectorAll<HTMLElement>("[role=spinbutton]")];
 
-  test("inline it is part of the page: no dialog, no actions, always open", () => {
+  test("returns its shell synchronously and fills the scroll fields once loaded", async () => {
     const picker = createTimePicker({ type: "scroll", inline: true, value: "07:46" });
     document.body.append(picker.element);
+    expect(picker.getValue()).toBe("07:46");
+    expect(picker.element.querySelector(".mtrl-time-picker__hours")).not.toBeNull();
+    expect(picker.element.querySelector(".mtrl-time-picker__toggle-type")).not.toBeNull();
+    await loaded(picker.element);
+    expect(fields(picker.element).map(f => f.getAttribute("aria-label"))).toEqual(["Hour", "Minute"]);
+  });
+
+  test("inline it is part of the page: no dialog, no actions, always open", async () => {
+    const picker = createTimePicker({ type: "scroll", inline: true, value: "07:46" });
+    document.body.append(picker.element);
+    await loaded(picker.element);
     expect(picker.element.querySelector("[role=dialog]")).toBeNull();
     expect(picker.element.querySelector(".mtrl-time-picker__confirm")).toBeNull();
     expect(fields(picker.element).map(f => f.getAttribute("aria-label"))).toEqual(["Hour", "Minute"]);
@@ -162,9 +183,10 @@ describe("the scroll time picker", () => {
     expect(picker.isOpen()).toBe(true);
   });
 
-  test("inline it commits each choice once", () => {
+  test("inline it commits each choice once", async () => {
     const picker = createTimePicker({ type: "scroll", inline: true, value: "07:46" });
     document.body.append(picker.element);
+    await loaded(picker.element);
     const changes: string[] = [];
     picker.on("change", () => changes.push(picker.getValue()));
     key(fields(picker.element)[0], "ArrowDown");
@@ -173,30 +195,34 @@ describe("the scroll time picker", () => {
     expect(changes).toEqual(["08:46", "08:45"]);
   });
 
-  test("a 24 hour picker has hours 00 to 23 and no AM/PM", () => {
+  test("a 24 hour picker has hours 00 to 23 and no AM/PM", async () => {
     const picker = createTimePicker({ type: "scroll", inline: true, format: "24h", value: "23:59" });
     document.body.append(picker.element);
+    await loaded(picker.element);
     key(fields(picker.element)[0], "ArrowDown");
     expect(picker.getValue()).toBe("00:59");
     expect(picker.element.querySelector(".mtrl-time-picker__period")).toBeNull();
   });
 
-  test("a minute step leaves only its minutes", () => {
+  test("a minute step leaves only its minutes", async () => {
     const picker = createTimePicker({ type: "scroll", inline: true, minuteStep: 15, value: "07:00" });
     document.body.append(picker.element);
+    await loaded(picker.element);
     key(fields(picker.element)[1], "ArrowUp");
     expect(picker.getValue()).toBe("07:45");
   });
 
-  test("an inline dial is a scroll picker: Material has no inline dial", () => {
+  test("an inline dial is a scroll picker: Material has no inline dial", async () => {
     const picker = createTimePicker({ type: "dial", inline: true, value: "07:00" });
     document.body.append(picker.element);
+    await loaded(picker.element);
     expect(fields(picker.element).length).toBe(2);
   });
 
-  test("Left and Right move between the fields", () => {
+  test("Left and Right move between the fields", async () => {
     const picker = createTimePicker({ type: "scroll", inline: true, value: "07:00" });
     document.body.append(picker.element);
+    await loaded(picker.element);
     const [hour, minute] = fields(picker.element);
     hour.focus();
     key(hour, "ArrowRight");
@@ -205,9 +231,10 @@ describe("the scroll time picker", () => {
     expect(document.activeElement).toBe(hour);
   });
 
-  test("a whole typed hour moves on to the minutes", () => {
+  test("a whole typed hour moves on to the minutes", async () => {
     const picker = createTimePicker({ type: "scroll", inline: true, value: "07:00" });
     document.body.append(picker.element);
+    await loaded(picker.element);
     const [hour] = fields(picker.element);
     hour.focus();
     key(hour, "9");
@@ -215,9 +242,10 @@ describe("the scroll time picker", () => {
     expect(picker.getValue()).toBe("09:00");
   });
 
-  test("setValue shows the value and fires no change", () => {
+  test("setValue shows the value and fires no change", async () => {
     const picker = createTimePicker({ type: "scroll", inline: true, value: "07:00" });
     document.body.append(picker.element);
+    await loaded(picker.element);
     let changes = 0;
     picker.on("change", () => changes++);
     picker.setValue("10:30");
@@ -225,9 +253,10 @@ describe("the scroll time picker", () => {
     expect(changes).toBe(0);
   });
 
-  test("disabled, nothing can be focused or moved", () => {
+  test("disabled, nothing can be focused or moved", async () => {
     const picker = createTimePicker({ type: "scroll", inline: true, value: "07:00", disabled: true });
     document.body.append(picker.element);
+    await loaded(picker.element);
     for (const f of fields(picker.element)) {
       expect(f.tabIndex).toBe(-1);
       expect(f.getAttribute("aria-disabled")).toBe("true");
@@ -236,9 +265,10 @@ describe("the scroll time picker", () => {
     expect(picker.getValue()).toBe("07:00");
   });
 
-  test("aria-valuemin and aria-valuemax reflect minTime/maxTime and update when another field changes", () => {
+  test("aria-valuemin and aria-valuemax reflect minTime/maxTime and update when another field changes", async () => {
     const picker = createTimePicker({ type: "scroll", inline: true, format: "24h", minTime: "07:15", maxTime: "09:30", value: "07:20" });
     document.body.append(picker.element);
+    await loaded(picker.element);
     const [hour, minute] = fields(picker.element);
     expect([hour.getAttribute("aria-valuemin"), hour.getAttribute("aria-valuemax")]).toEqual(["7", "9"]);
     expect([minute.getAttribute("aria-valuemin"), minute.getAttribute("aria-valuemax")]).toEqual(["15", "59"]);
@@ -248,9 +278,10 @@ describe("the scroll time picker", () => {
     expect([minute.getAttribute("aria-valuemin"), minute.getAttribute("aria-valuemax")]).toEqual(["0", "30"]);
   });
 
-  test("Space moves focus from Hour to Minute and in a dialog to OK, matching Enter", () => {
+  test("Space moves focus from Hour to Minute and in a dialog to OK, matching Enter", async () => {
     const inline = createTimePicker({ type: "scroll", inline: true, value: "07:20" });
     document.body.append(inline.element);
+    await loaded(inline.element);
     const [iHour, iMinute] = fields(inline.element);
     iHour.focus();
     key(iHour, " ");
@@ -261,6 +292,7 @@ describe("the scroll time picker", () => {
     const dialog = createTimePicker({ type: "scroll", value: "07:20" });
     document.body.append(dialog.element);
     dialog.open();
+    await loaded(dialog.dialogElement);
     const [dHour, dMinute] = fields(dialog.dialogElement);
     dHour.focus();
     key(dHour, " ");

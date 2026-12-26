@@ -24,7 +24,7 @@ const html = `<!doctype html><html lang="en" data-theme="baseline"><meta charset
 <body style="margin:24px;min-height:1400px"><div id="host" style="width:280px"></div>
 <script type="module">
 import { createTimePicker } from "/dist/components/timepicker/index.js";
-window.mount = (options) => {
+window.mount = async (options) => {
   const host = document.getElementById("host");
   if (window.picker) window.picker.destroy();
   host.replaceChildren();
@@ -32,6 +32,9 @@ window.mount = (options) => {
   window.picker = createTimePicker({ type: "scroll", inline: true, ...options, ...(openAfterMount ? { open: false } : {}) });
   host.append(window.picker.element);
   if (openAfterMount) window.picker.open();
+  for (let attempt = 0; attempt < 500 && !document.querySelector('[role="spinbutton"]'); attempt++) {
+    await new Promise(resolve => setTimeout(resolve, 0));
+  }
 };
 window.readFields = () => {
   const out = {};
@@ -88,7 +91,7 @@ const runEngine = async (name: string, page: Page): Promise<void> => {
     }
   };
   const mount = (options: Record<string, unknown>) =>
-    page.evaluate(opts => (window as unknown as { mount: (o: Record<string, unknown>) => void }).mount(opts), options);
+    page.evaluate(opts => (window as unknown as { mount: (o: Record<string, unknown>) => Promise<void> }).mount(opts), options);
   const read = (): Promise<Fields> =>
     page.evaluate(() => (window as unknown as { readFields: () => Fields }).readFields());
 

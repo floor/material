@@ -11,13 +11,13 @@ import {
 } from './types';
 import { TIMEPICKER_EVENTS as EVENTS } from './constants';
 import { constrainTime, formatFormValue, limitsOf } from './utils';
-import { nameTimePicker, renderTimePicker } from './render';
+import { nameTimePicker, renderTimePicker, scrollRuntimeLoaded } from './render';
 import type { TimePickerEvents, TimeFormat, TimePickerType, TimePickerOrientation } from './types';
 import type { EventCallback } from '../../core/state/emitter';
 import type { ElementComponent } from '../../core/compose/component';
 import { compat } from '../../compat/hooks';
 import { setFormValue } from '../../core/dom/form-value';
-import { createFocusTrap } from '../../core/dom/focus';
+import { createFocusTrap, deepActiveElement } from '../../core/dom/focus';
 import { onModalEscape, type ModalEscape } from '../../core/dom/layer';
 
 interface ApiOptions {
@@ -87,7 +87,37 @@ export const createTimePickerAPI = (
       expressive,
       config.alternate === TIME_PICKER_TYPE.SCROLL || (dialMode && config.variant !== "baseline")
     );
-    const rendered = renderTimePicker(dialogElement, timeValue, config, notifyInput, inline ? commit : undefined);
+    const rendered = renderTimePicker(
+      dialogElement,
+      timeValue,
+      config,
+      notifyInput,
+      inline ? commit : undefined,
+      () => {
+        if (config.type !== TIME_PICKER_TYPE.SCROLL) return;
+        const previous = deepActiveElement();
+        const wasDialog = previous === dialogElement;
+        const inside = previous !== null && (dialogElement.contains(previous) || baseComponent.element.contains(previous));
+        const selector = inside && !wasDialog ? focusSelector(previous) : null;
+        const wasOpen = isOpen;
+        render();
+        if (wasDialog) {
+          if (wasOpen) focusField();
+        } else {
+          restoreFocus(selector);
+        }
+      },
+      () => {
+        if (config.type !== TIME_PICKER_TYPE.SCROLL) return;
+        const previous = deepActiveElement();
+        const wasDialog = previous === dialogElement;
+        const inside = previous !== null && (dialogElement.contains(previous) || baseComponent.element.contains(previous));
+        const selector = inside && !wasDialog ? focusSelector(previous) : null;
+        timePickerAPI.setType(TIME_PICKER_TYPE.INPUT);
+        if (wasDialog && isOpen) focusField();
+        else restoreFocus(selector);
+      },
+    );
     stopFields = rendered.stop;
     clearActionRipples = rendered.dispose;
     setFormValue(formValue, getValue());
@@ -116,6 +146,20 @@ export const createTimePickerAPI = (
   // nothing.
   const part = (name: string) => `.${config.prefix}-time-picker__${name}`;
   const dialog = dialogElement as HTMLDialogElement;
+
+  /** A stable selector for a control inside the picker, to keep focus across a re-render. */
+  const focusSelector = (element: Element | null): string | null => {
+    if (!(element instanceof HTMLElement) || element === dialogElement) return null;
+    const unit = element.getAttribute("data-type");
+    if (unit) return `[data-type="${unit}"]`;
+    for (const name of ["toggle-type", "cancel", "confirm", "period-am", "period-pm"]) {
+      if (element.classList.contains(`${config.prefix}-time-picker__${name}`)) return part(name);
+    }
+    return null;
+  };
+  const restoreFocus = (selector: string | null): void => {
+    if (selector) dialogElement.querySelector<HTMLElement>(selector)?.focus();
+  };
   // Track open state
   let isOpen = false;
   const focusTrap = createFocusTrap(dialog, { initialFocus: false, wrap: !inline });
@@ -155,13 +199,32 @@ export const createTimePickerAPI = (
     compat?.dial(dialogElement, config.dialSpring, true);
     // Whatever really had focus, through any shadow roots.
     focusTrap.capture();
-    // The top layer, scrim and inert page are the browser's; environments
-    // without dialog methods still get the open state.
-    if (typeof dialog.showModal === 'function' && dialog.isConnected) dialog.showModal();
-    else dialog.setAttribute('open', '');
+    // While the scroll fields load, focus the dialog itself: keeping the
+    // shell inert for the showModal focus step stops it landing on the period
+    // or toggle first, so the hour field is announced once when it arrives.
+    const scrollLoading = config.type === TIME_PICKER_TYPE.SCROLL && !scrollRuntimeLoaded();
+    const inertChildren: HTMLElement[] = [];
+    if (scrollLoading) {
+      dialogElement.tabIndex = -1;
+      for (const child of Array.from(dialogElement.children)) {
+        if (child instanceof HTMLElement) {
+          child.setAttribute("inert", "");
+          inertChildren.push(child);
+        }
+      }
+    }
+    try {
+      // The top layer, scrim and inert page are the browser's; environments
+      // without dialog methods still get the open state.
+      if (typeof dialog.showModal === 'function' && dialog.isConnected) dialog.showModal();
+      else dialog.setAttribute('open', '');
+    } finally {
+      for (const child of inertChildren) child.removeAttribute("inert");
+    }
     dialogElement.classList.add('active');
     focusTrap.activate();
-    focusField();
+    if (scrollLoading) dialogElement.focus();
+    else focusField();
   };
   const focusField = () => {
     const field = dialog.querySelector<HTMLElement>('[data-active="true"]') ?? dialog.querySelector<HTMLElement>('input, [role="spinbutton"], button');
