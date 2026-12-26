@@ -445,6 +445,25 @@ describe("single-select listbox mode", () => {
     expect(anatomyOf(container)).toBe(anatomyOf(options(fresh)[0]!));
   });
 
+  test("refresh uses the action's fallback name when the built-in headline becomes empty", async () => {
+    const item: ListItem = { id: "row", headline: "Visible headline", supportingText: "Fallback" };
+    const list = mountBox([item]);
+    const [option] = options(list);
+    item.headline = "";
+    await list.refresh();
+    const fresh = mountBox([{ ...item }]);
+    expect(options(list)[0]).toBe(option);
+    expect(anatomyOf(option!)).toBe(anatomyOf(options(fresh)[0]!));
+    expect(option!.getAttribute("aria-label")).toBe("Fallback");
+    expect(option!.hasAttribute("aria-labelledby")).toBe(false);
+
+    item.headline = "Visible headline";
+    await list.refresh();
+    const named = mountBox([{ ...item }]);
+    expect(anatomyOf(option!)).toBe(anatomyOf(options(named)[0]!));
+    expect(option!.hasAttribute("aria-label")).toBe(false);
+  });
+
   test("the radio is visual only, aria-hidden, and sits on the requested side", () => {
     const list = mountBox([{ headline: "Luna" }, { headline: "Oberon" }]);
     for (const option of options(list)) {
