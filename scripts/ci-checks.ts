@@ -171,7 +171,7 @@ export const GROUPS: readonly Group[] = [
   { group: "tooltip-rtl", browsers: "chromium firefox webkit", checks: ["tooltip-rtl:check"] },
   { group: "drawer-divider", browsers: "chromium firefox webkit", checks: ["drawer-divider:check", "drawer-expand-on-active:check", "drawer-label-weight:check", "drawer-header:check"] },
   { group: "drawer-headline", browsers: "chromium firefox webkit", checks: ["drawer-headline:check", "drawer-modal-focus:check"] },
-  { group: "slider", browsers: "chromium webkit", checks: ["slider:check", "slider-overlap:check"] },
+  { group: "slider", browsers: "chromium firefox webkit", checks: ["slider:check", "slider-overlap:check"] },
   { group: "menu-context", browsers: "chromium firefox webkit", checks: ["menu-context:check", "menu-opener-zoom:check"] },
   { group: "menu-deferred", browsers: "chromium webkit", checks: ["menu-deferred:check", "menu-container-space:check"] },
   { group: "menu-item-checked", browsers: "chromium", checks: ["menu-item-checked:check"] },
