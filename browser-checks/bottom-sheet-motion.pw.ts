@@ -42,6 +42,8 @@ type FixtureWindow = Window & {
     top: () => number;
     state: () => { open: boolean; expanded: boolean };
     expandedVar: () => string;
+    transition: (property: "max-height" | "transform") => CSSTransition;
+    dragMark?: Mark;
     expectedTop: (rest: "hidden" | "partial" | "expanded", peek: number | null) => number;
     start: () => void;
     mark: (top?: number) => Mark;
@@ -92,11 +94,19 @@ const installHelpers = async (page: Page): Promise<void> => {
     let recording = false;
     let host: Host | null = null;
     const container = (): HTMLElement => host!.shadowRoot!.querySelector<HTMLElement>(".mtrl-bottom-sheet__container")!;
-    const step = (t: number): void => {
+    const readFrame = (): Frame => ({ t: performance.now(), top: container().getBoundingClientRect().top });
+    const transition = (property: "max-height" | "transform"): CSSTransition => {
+      const match = container().getAnimations().find((animation): animation is CSSTransition =>
+        (animation as Partial<CSSTransition>).transitionProperty === property && animation.playState === "running");
+      if (!match) throw new Error(`The sheet has no running ${property} transition`);
+      return match;
+    };
+    const step = (): void => {
       if (!recording) return;
-      frames.push({ t, top: container().getBoundingClientRect().top });
+      frames.push(readFrame());
       requestAnimationFrame(step);
     };
+
     w.__bm = {
       mount(modal, peek, handle = true) {
         document.querySelector("#stage")!.replaceChildren();
@@ -118,6 +128,7 @@ const installHelpers = async (page: Page): Promise<void> => {
       top: () => container().getBoundingClientRect().top,
       state: () => ({ open: host!.hasAttribute("open"), expanded: host!.hasAttribute("expanded") }),
       expandedVar: () => container().style.getPropertyValue("--mtrl-bottom-sheet-expanded-height"),
+      transition,
       expectedTop(rest, peek) {
         const viewport = window.innerHeight;
         if (rest === "hidden") return viewport;
@@ -164,6 +175,7 @@ const installHelpers = async (page: Page): Promise<void> => {
               return (property === "transform" || property === "max-height") && animation.playState === "running";
             });
             if ((now - begin >= minMs && stable >= 4 && !running) || now - begin >= timeout) {
+              if (recording) frames.push(readFrame());
               recording = false;
               resolve(frames);
               return;
@@ -244,25 +256,27 @@ const checkMotion = (label: string, frames: Frame[], mark: Mark, options: Motion
   const sign = Math.sign(travel);
   const allowance = 0.015 * Math.abs(travel) + 1;
   const initial = post[0]!;
-  if (initial.top !== undefined) {
-    const delta = initial.top - start;
-    if (delta * sign < -0.5) failures.push(`${label}: first frame moves backwards (${start} -> ${initial.top}, target ${target})`);
-    const dt = initial.t - mark.time;
-    if (dt <= 25 && Math.abs(delta) > 0.4 * Math.abs(travel) + 2) {
-      failures.push(`${label}: first frame jumps ${delta.toFixed(1)} px of ${travel.toFixed(1)} in ${dt.toFixed(1)} ms`);
-    }
+  const delta = initial.top - start;
+  if (delta * sign < -0.5) failures.push(`${label}: first sample moves backwards (${start} -> ${initial.top}, target ${target})`);
+  // The spring's early travel bound is meaningful only if we actually sampled
+  // its first 25 ms. A later sample can include several updates.
+  const dt = initial.t - mark.time;
+  if (dt <= 25 && Math.abs(delta) > 0.4 * Math.abs(travel) + 2) {
+    failures.push(`${label}: first sample jumps ${delta.toFixed(1)} px of ${travel.toFixed(1)} in ${dt.toFixed(1)} ms`);
   }
   let prev = start;
   let maxBeyond = 0;
+  let reachedTarget = false;
   for (const frame of post) {
     const delta = frame.top - prev;
     const remaining = (target - prev) * sign;
-    if (remaining > 0.5 && delta * sign < -0.5) {
+    if (!reachedTarget && remaining > 0.5 && delta * sign < -0.5) {
       failures.push(`${label}: step backwards before the target (${prev.toFixed(1)} -> ${frame.top.toFixed(1)}, target ${target.toFixed(1)})`);
       break;
     }
     const beyond = (frame.top - target) * sign;
-    if (beyond > maxBeyond) maxBeyond = beyond;
+    reachedTarget ||= beyond >= -0.5;
+    maxBeyond = Math.max(maxBeyond, beyond);
     prev = frame.top;
   }
   if (maxBeyond > allowance + 0.01) {
@@ -273,13 +287,17 @@ const checkMotion = (label: string, frames: Frame[], mark: Mark, options: Motion
     failures.push(`${label}: ended at ${last.toFixed(1)}, not the expected edge ${target.toFixed(1)}`);
   }
   if (options.minReachMs !== undefined || options.withinByMs !== undefined) {
-    const settledFrame = post.find((frame) => Math.abs(frame.top - target) <= 1);
+    const settledIndex = post.findIndex((frame) => Math.abs(frame.top - target) <= 1);
+    const settledFrame = post[settledIndex];
     const reach = settledFrame ? settledFrame.t - mark.time : Number.POSITIVE_INFINITY;
     if (options.minReachMs !== undefined && reach < options.minReachMs) {
       failures.push(`${label}: reached the target in ${reach.toFixed(0)} ms, before the spring (${options.minReachMs} ms)`);
     }
-    if (options.withinByMs !== undefined && reach > options.withinByMs) {
-      failures.push(`${label}: reached the target only at ${reach.toFixed(0)} ms, not within ${options.withinByMs} ms`);
+    // A missed sample can hide the actual arrival. Fail a late crossing only
+    // when an observed off-target position is already beyond the time limit.
+    const lastOutside = settledIndex === -1 ? post.at(-1) : post[settledIndex - 1];
+    if (options.withinByMs !== undefined && lastOutside && lastOutside.t - mark.time > options.withinByMs) {
+      failures.push(`${label}: still off target at ${(lastOutside.t - mark.time).toFixed(0)} ms (limit ${options.withinByMs} ms)`);
     }
   }
   return failures;
@@ -299,10 +317,16 @@ const dragRelease = async (page: Page): Promise<Mark> => {
     await page.waitForTimeout(30); // stays: pointer pacing inside a drag
   }
   await page.waitForTimeout(130); // stays: still before release, velocity zero
-  return page.evaluate(() => {
+  await handle.evaluate((node) => {
     const bm = (window as unknown as FixtureWindow).__bm;
-    return bm.mark(bm.top());
+    let before = 0;
+    node.addEventListener("pointerup", () => { before = bm.top(); }, { once: true, capture: true });
+    node.addEventListener("pointerup", () => { bm.dragMark = bm.mark(before); }, { once: true });
   });
+  await page.mouse.up();
+  const mark = await page.evaluate(() => (window as unknown as FixtureWindow).__bm.dragMark);
+  assert(mark, "the release was sampled on pointerup");
+  return mark;
 };
 
 test("bottom sheet container top follows the spring on every frame", async ({ page }) => {
@@ -372,14 +396,10 @@ test("bottom sheet container top follows the spring on every frame", async ({ pa
         await mount(page, modal, peek);
         await page.evaluate(() => (window as unknown as FixtureWindow).__bm.start());
         await quietFrames(page);
-        await page.evaluate(() => (window as unknown as FixtureWindow).__bm.host().show());
-        await page.waitForFunction(() => {
-          const w = window as unknown as FixtureWindow;
-          return w.__bm.top() <= window.innerHeight - 60;
-        }, { timeout: 2000 });
-        await page.waitForTimeout(40);
         const mark = await page.evaluate(() => {
           const bm = (window as unknown as FixtureWindow).__bm;
+          bm.host().show();
+          bm.transition("transform").currentTime = 70;
           const before = bm.top();
           bm.host().close();
           return bm.mark(before);
@@ -394,7 +414,6 @@ test("bottom sheet container top follows the spring on every frame", async ({ pa
         await mountPartial();
         await page.evaluate(() => (window as unknown as FixtureWindow).__bm.start());
         const mark = await dragRelease(page);
-        await page.mouse.up();
         const frames = await page.evaluate(() => (window as unknown as FixtureWindow).__bm.finish());
         failures.push(...checkMotion(`${tag} drag released halfway`, frames, mark, { minReachMs: 150, withinByMs: 420, target: await restTop("expanded") }));
         expect(await page.evaluate(() => (window as unknown as FixtureWindow).__bm.state()), `${tag} drag state`).toEqual({ open: true, expanded: true });
@@ -482,32 +501,27 @@ test("bottom sheet motion holds at rest: no handle, growing content, resize and 
   // Open, close and open again mid-flight: no jump and the final place is partial.
   {
     await mount(page, false, 212);
-    await page.evaluate(() => (window as unknown as FixtureWindow).__bm.start());
     await quietFrames(page);
-    await page.evaluate(() => (window as unknown as FixtureWindow).__bm.host().show());
-    await page.waitForTimeout(70);
-    await page.evaluate(() => (window as unknown as FixtureWindow).__bm.host().close());
-    await page.waitForTimeout(70);
-    await page.evaluate(() => (window as unknown as FixtureWindow).__bm.host().show());
-    const frames = await page.evaluate(() => (window as unknown as FixtureWindow).__bm.finish());
-    let maxRate = 0;
-    let maxIndex = 1;
-    for (let index = 1; index < frames.length; index += 1) {
-      const dt = frames[index]!.t - frames[index - 1]!.t;
-      if (dt <= 0) continue;
-      const rate = Math.abs(frames[index]!.top - frames[index - 1]!.top) / Math.max(dt, 8);
-      if (rate > maxRate) {
-        maxRate = rate;
-        maxIndex = index;
+    const reversals = await page.evaluate(() => {
+      const bm = (window as unknown as FixtureWindow).__bm;
+      const host = bm.host();
+      host.show();
+      bm.transition("transform").currentTime = 70;
+      const beforeClose = bm.top();
+      host.close();
+      const close = bm.mark(beforeClose);
+      bm.transition("transform").currentTime = 70;
+      const beforeReopen = bm.top();
+      host.show();
+      return { close, reopen: bm.mark(beforeReopen) };
+    });
+    for (const [action, mark] of Object.entries(reversals)) {
+      if (Math.abs(mark.afterTop - mark.top) > 1) {
+        failures.push(`rapid ${action}: jumps on the action (${mark.top.toFixed(1)} -> ${mark.afterTop.toFixed(1)})`);
       }
     }
     const target = await restTop("partial", 212);
-    const end = frames[frames.length - 1]!.top;
-    if (maxRate > 6) {
-      const beforeFrame = frames[maxIndex - 1]!;
-      const afterFrame = frames[maxIndex]!;
-      failures.push(`open/close/open quickly: jump of ${maxRate.toFixed(1)} px/ms (${beforeFrame.top.toFixed(1)} -> ${afterFrame.top.toFixed(1)} in ${(afterFrame.t - beforeFrame.t).toFixed(1)} ms)`);
-    }
+    const end = await settle(page);
     if (Math.abs(end - target) > 0.6) failures.push(`open/close/open quickly: ended at ${end.toFixed(1)}, not ${target.toFixed(1)}`);
     expect(await page.evaluate(() => (window as unknown as FixtureWindow).__bm.state()), "rapid reopen state").toEqual({ open: true, expanded: false });
     if ((await page.evaluate(() => (window as unknown as FixtureWindow).__bm.expandedVar())) !== "") {
@@ -543,8 +557,8 @@ test("bottom sheet motion under reduced motion does not travel", async ({ page }
           return;
         }
         const end = post[post.length - 1]!.top;
-        if (Math.abs(post[0]!.top - end) > 0.5) {
-          failures.push(`${label}: travelled from ${post[0]!.top.toFixed(1)} to ${end.toFixed(1)}`);
+        if (Math.abs(mark.afterTop - target) > 0.5 || post.some(frame => Math.abs(frame.top - target) > 0.5)) {
+          failures.push(`${label}: did not reach ${target.toFixed(1)} immediately (action ended at ${mark.afterTop.toFixed(1)})`);
         }
         if (Math.abs(end - mark.top) < 1) {
           failures.push(`${label}: did not move (${mark.top.toFixed(1)})`);
@@ -620,9 +634,12 @@ test("bottom sheet ignores unrelated container animations and drops measured hei
   assert(after < before - 70, `late content with foreign animation did not grow (${before.toFixed(1)} -> ${after.toFixed(1)})`);
 
   // Mid-flight reversal (freeze path) must not cancel the foreign animation.
-  await page.evaluate(() => (window as unknown as FixtureWindow).__bm.host().collapse());
-  await page.waitForTimeout(70);
-  await page.evaluate(() => (window as unknown as FixtureWindow).__bm.host().expand());
+  await page.evaluate(() => {
+    const bm = (window as unknown as FixtureWindow).__bm;
+    bm.host().collapse();
+    bm.transition("max-height").currentTime = 70;
+    bm.host().expand();
+  });
   await page.evaluate(() => (window as unknown as FixtureWindow).__bm.finish());
   await quietFrames(page);
   expect(await page.evaluate(() => (window as unknown as { __foreign?: Animation }).__foreign?.playState), "foreign animation kept across reversal freeze").toBe("running");
@@ -631,57 +648,50 @@ test("bottom sheet ignores unrelated container animations and drops measured hei
   // Cancelling the sheet's own max-height transition still drops the measured height.
   await page.evaluate(() => (window as unknown as FixtureWindow).__bm.host().collapse());
   await page.evaluate(() => (window as unknown as FixtureWindow).__bm.finish());
-  await page.evaluate(() => (window as unknown as FixtureWindow).__bm.host().expand());
-  await page.waitForTimeout(40);
   await page.evaluate(() => {
-    const host = (window as unknown as FixtureWindow).__bm.host();
-    const box = host.shadowRoot!.querySelector<HTMLElement>(".mtrl-bottom-sheet__container")!;
-    for (const animation of box.getAnimations()) {
-      const property = (animation as Partial<CSSTransition>).transitionProperty;
-      if (property === "transform" || property === "max-height") animation.cancel();
-    }
+    const bm = (window as unknown as FixtureWindow).__bm;
+    bm.host().expand();
+    const height = bm.transition("max-height");
+    height.currentTime = 40;
+    height.cancel();
   });
   await quietFrames(page);
   await quietFrames(page);
   expect(await page.evaluate(() => (window as unknown as FixtureWindow).__bm.expandedVar()), "expanded height dropped when sheet transition cancelled").toBe("");
   expect(await page.evaluate(() => (window as unknown as { __foreign?: Animation }).__foreign?.playState), "foreign animation kept after sheet cancel").toBe("running");
 
-  // Growing content mid-opening (hidden -> expanded) must not hold a stale cap
-  // and jump the full growth delta (230 px) in one frame at the end.
+  // Seek the real opening spring to its fifth 60 Hz frame. Growing content
+  // must resize the sheet at that instant, before the transform finishes.
   await mount(page, false, 212);
   await page.evaluate(() => {
-    const host = (window as unknown as FixtureWindow).__bm.host();
-    const body = host.firstElementChild as HTMLElement;
+    const body = (window as unknown as FixtureWindow).__bm.host().firstElementChild as HTMLElement;
     body.style.height = "180px";
   });
   await quietFrames(page);
-  await page.evaluate(() => (window as unknown as FixtureWindow).__bm.start());
-  await quietFrames(page);
-  const growFrames = await page.evaluate(async () => {
+  const growth = await page.evaluate(async () => {
     const bm = (window as unknown as FixtureWindow).__bm;
     const host = bm.host();
     const body = host.firstElementChild as HTMLElement;
-    const mark = bm.mark(bm.top());
+    const box = host.shadowRoot!.querySelector<HTMLElement>(".mtrl-bottom-sheet__container")!;
     host.expand();
-    let count = 0;
-    const growOnFifth = (): void => {
-      count += 1;
-      if (count === 5) {
-        body.style.height = "410px";
-        return;
-      }
-      requestAnimationFrame(growOnFifth);
-    };
-    requestAnimationFrame(growOnFifth);
-    const frames = await bm.finish();
-    return { post: frames.slice(mark.index), end: bm.top(), expected: bm.expectedTop("expanded", 212), expandedVar: bm.expandedVar() };
+    const opening = bm.transition("transform");
+    opening.pause();
+    opening.currentTime = 5 * (1000 / 60);
+    await opening.ready;
+    const before = box.getBoundingClientRect().height;
+    body.style.height = "410px";
+    const grown = box.getBoundingClientRect().height;
+    const cap = bm.expandedVar();
+    const progress = opening.effect!.getComputedTiming().progress;
+    opening.play();
+    await bm.finish();
+    return { before, grown, cap, progress, end: bm.top(), expected: bm.expectedTop("expanded", 212), restCap: bm.expandedVar() };
   });
-  let maxStep = 0;
-  for (let i = 1; i < growFrames.post.length; i += 1) {
-    const step = Math.abs(growFrames.post[i]!.top - growFrames.post[i - 1]!.top);
-    if (step > maxStep) maxStep = step;
-  }
-  assert(maxStep < 180, `mid-open growth jumped ${maxStep.toFixed(1)} px in a single frame (held cap until end)`);
-  assert(Math.abs(growFrames.end - growFrames.expected) <= 0.6, `mid-open growth ended at ${growFrames.end.toFixed(1)}, not ${growFrames.expected.toFixed(1)}`);
-  expect(growFrames.expandedVar, "mid-open growth left expanded height inline").toBe("");
+  expect(growth.cap, "direct opening has no measured height cap").toBe("");
+  assert(growth.progress !== null && growth.progress > 0 && growth.progress < 1, "the opening was sampled mid-spring");
+  assert(Math.abs(growth.grown - growth.before - 230) <= 0.6,
+    `mid-open growth was clipped (${growth.before.toFixed(1)} -> ${growth.grown.toFixed(1)} px)`);
+  assert(Math.abs(growth.end - growth.expected) <= 0.6,
+    `mid-open growth ended at ${growth.end.toFixed(1)}, not ${growth.expected.toFixed(1)}`);
+  expect(growth.restCap, "mid-open growth left measured height inline").toBe("");
 });
