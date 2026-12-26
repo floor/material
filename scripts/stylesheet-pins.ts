@@ -25,7 +25,8 @@ export const defaultPayloadDrift = (
 };
 
 export const RELEASE_BASELINE_NO_CHANGES = "No release-owned stylesheet baseline values change.";
-export const RELEASE_BASELINE_PR_BODY = "analysis/release-baseline-pr-body.md";
+export const RELEASE_BASELINE_ABSENT_AT_BASE = "No release-owned stylesheet baseline exists at the base revision of this pull request.";
+export const RELEASE_BASELINE_ABSENT_AT_HEAD = "No release-owned stylesheet baseline exists at the head revision of this pull request.";
 
 /** One line per changed release-owned value: `~ key: published -> measured`. */
 export function releaseBaselineDiff(measured: unknown, pinned: unknown): string[] {
@@ -46,12 +47,14 @@ export function releaseBaselineDiff(measured: unknown, pinned: unknown): string[
   return lines;
 }
 
-/** The release PR body section for the diff, empty diff included. */
-export function formatReleaseBaselinePrSection(changes: readonly string[]): string {
-  return [
-    "### Release-owned stylesheet baseline",
-    "",
-    ...(changes.length === 0 ? [RELEASE_BASELINE_NO_CHANGES] : changes.map(line => `- \`${line}\``)),
-    "",
-  ].join("\n");
+/** The release PR body section for the diff, empty diff and missing base included. */
+export function formatReleaseBaselinePrSection(
+  changes: readonly string[],
+  status: "compared" | "absent-base" | "absent-head" = "compared",
+): string {
+  const content = status === "absent-base" ? [RELEASE_BASELINE_ABSENT_AT_BASE]
+    : status === "absent-head" ? [RELEASE_BASELINE_ABSENT_AT_HEAD]
+    : changes.length === 0 ? [RELEASE_BASELINE_NO_CHANGES]
+    : changes.map(line => `- \`${line}\``);
+  return ["### Release-owned stylesheet baseline", "", ...content, ""].join("\n");
 }

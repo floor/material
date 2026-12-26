@@ -232,8 +232,6 @@ describe("backport and forward-merge on a fixture git repository", () => {
         await writeFile(join(cwd, "CHANGELOG.md"), assembled.changelog);
         for (const n of names) await rm(join(changeDir, n));
         await commitPreparedRelease(cwd, ["package.json", "CHANGELOG.md", ...names.map((n) => join(".changes", n))], version, "Agent: GitHub Actions · backport");
-        await mkdir(join(cwd, "analysis"), { recursive: true });
-        await writeFile(join(cwd, "analysis/release-baseline-pr-body.md"), formatReleaseBaselinePrSection(['~ sources.main: "old" -> "new"']));
         return { sizeLine: "Size: 1,234 B packed (+100 B since v3.20.0)." };
       };
 
@@ -257,7 +255,7 @@ describe("backport and forward-merge on a fixture git repository", () => {
       expect(res1.prLabels).toEqual(["release", "full-ci"]);
       expect(res1.prBody).toContain("Size: 1,234 B packed (+100 B since v3.20.0).");
       expect(res1.prBody).toContain("### Release-owned stylesheet baseline");
-      expect(res1.prBody).toContain('- `~ sources.main: "old" -> "new"`');
+      expect(res1.prBody).toContain("No release-owned stylesheet baseline exists at the base revision of this pull request.");
       // Verify cherry-pick recorded `-x` provenance line.
       const log1 = await git(work, "log", "-n", "2", "--format=%B", "release/3.20.1");
       expect(log1).toContain(`(cherry picked from commit ${merge1})`);
@@ -388,6 +386,7 @@ describe("backport and forward-merge on a fixture git repository", () => {
       await writeFile(join(work, "src/menu.ts"), "export const menu = 'base';\n");
       await writeFile(join(work, "src/fab-menu.ts"), "export const fabMenu = 'base';\n");
       await writeFile(join(work, "scripts/fixtures/sass-config-baseline.json"), JSON.stringify({ pin: "base" }, null, 2) + "\n");
+      await writeFile(join(work, "scripts/fixtures/sass-config-release-baseline.json"), JSON.stringify({ sources: { main: "base" } }, null, 2) + "\n");
       await writeFile(join(work, "test/styles/full-stylesheet.snapshot.json"), JSON.stringify({ selectors: [".base"], properties: [] }, null, 2) + "\n");
       await writeFile(join(work, "conformance/matrix/menu.json"), JSON.stringify({ component: { id: "menu", name: "Menu", properties: [{ id: "menu/gap", material: { value: "base" } }] } }, null, 2) + "\n");
       await git(work, "add", ".");
@@ -401,6 +400,7 @@ describe("backport and forward-merge on a fixture git repository", () => {
       await git(work, "checkout", "-b", "fix/menu-inset", "next");
       await writeFile(join(work, "src/menu.ts"), "export const menu = 'fixed-1';\n");
       await writeFile(join(work, "scripts/fixtures/sass-config-baseline.json"), JSON.stringify({ pin: "fix-1" }, null, 2) + "\n");
+      await writeFile(join(work, "scripts/fixtures/sass-config-release-baseline.json"), JSON.stringify({ sources: { main: "fix-1" } }, null, 2) + "\n");
       await writeFile(join(work, "test/styles/full-stylesheet.snapshot.json"), JSON.stringify({ selectors: [".base", ".fix-1"], properties: [] }, null, 2) + "\n");
       await writeFile(join(work, "conformance/matrix/menu.json"), JSON.stringify({ component: { id: "menu", name: "Menu", properties: [{ id: "menu/gap", material: { value: "fix-1" } }] } }, null, 2) + "\n");
       await mkdir(join(work, ".changes"), { recursive: true });
@@ -415,6 +415,7 @@ describe("backport and forward-merge on a fixture git repository", () => {
       // Advance next with a 3.21-only commit so Fix 2's generated files diverge
       // from release/3.20.1 and produce real 3-way conflicts on cherry-pick.
       await writeFile(join(work, "scripts/fixtures/sass-config-baseline.json"), JSON.stringify({ pin: "next-321" }, null, 2) + "\n");
+      await writeFile(join(work, "scripts/fixtures/sass-config-release-baseline.json"), JSON.stringify({ sources: { main: "next-321" } }, null, 2) + "\n");
       await writeFile(join(work, "test/styles/full-stylesheet.snapshot.json"), JSON.stringify({ selectors: [".base", ".fix-1", ".next-321"], properties: [] }, null, 2) + "\n");
       await writeFile(join(work, "conformance/matrix/menu.json"), JSON.stringify({ component: { id: "menu", name: "Menu", properties: [{ id: "menu/gap", material: { value: "next-321" } }] } }, null, 2) + "\n");
       await git(work, "add", ".");
@@ -424,6 +425,7 @@ describe("backport and forward-merge on a fixture git repository", () => {
       await git(work, "checkout", "-b", "fix/fab-shadow", "next");
       await writeFile(join(work, "src/fab-menu.ts"), "export const fabMenu = 'fixed-2';\n");
       await writeFile(join(work, "scripts/fixtures/sass-config-baseline.json"), JSON.stringify({ pin: "fix-2" }, null, 2) + "\n");
+      await writeFile(join(work, "scripts/fixtures/sass-config-release-baseline.json"), JSON.stringify({ sources: { main: "fix-2" } }, null, 2) + "\n");
       await writeFile(join(work, "test/styles/full-stylesheet.snapshot.json"), JSON.stringify({ selectors: [".base", ".fix-1", ".next-321", ".fix-2"], properties: [] }, null, 2) + "\n");
       await writeFile(join(work, "conformance/matrix/menu.json"), JSON.stringify({ component: { id: "menu", name: "Menu", properties: [{ id: "menu/gap", material: { value: "fix-2" } }] } }, null, 2) + "\n");
       await writeFile(join(work, ".changes/fix-fab.md"), "Section: Fixed\n\n**FAB menu**: unclipped shadows (#202)\n");
@@ -441,11 +443,12 @@ describe("backport and forward-merge on a fixture git repository", () => {
         const fabSrc = await readFile(join(cwd, "src/fab-menu.ts"), "utf8");
         const combo = `${menuSrc.includes("fixed-1") ? "m1" : "m0"}+${fabSrc.includes("fixed-2") ? "f2" : "f0"}`;
         await writeFile(join(cwd, "scripts/fixtures/sass-config-baseline.json"), JSON.stringify({ pin: combo }, null, 2) + "\n");
+        await writeFile(join(cwd, "scripts/fixtures/sass-config-release-baseline.json"), JSON.stringify({ sources: { main: combo } }, null, 2) + "\n");
         await writeFile(join(cwd, "test/styles/full-stylesheet.snapshot.json"), JSON.stringify({ selectors: [combo], properties: [] }, null, 2) + "\n");
         await writeFile(join(cwd, "conformance/matrix/menu.json"), JSON.stringify({ component: { id: "menu", name: "Menu", properties: [{ id: "menu/gap", material: { value: combo } }] } }, null, 2) + "\n");
         const dirty = await git(cwd, "diff", "--name-only");
         if (dirty) {
-          await git(cwd, "add", "scripts/fixtures/sass-config-baseline.json", "test/styles/full-stylesheet.snapshot.json", "conformance/matrix/menu.json");
+          await git(cwd, "add", "scripts/fixtures/sass-config-baseline.json", "scripts/fixtures/sass-config-release-baseline.json", "test/styles/full-stylesheet.snapshot.json", "conformance/matrix/menu.json");
           await git(cwd, "commit", "-m", "chore(conformance): refresh generated files after backport");
         }
       };
@@ -463,8 +466,6 @@ describe("backport and forward-merge on a fixture git repository", () => {
         await writeFile(join(cwd, "CHANGELOG.md"), assembled.changelog);
         for (const n of names) await rm(join(changeDir, n));
         await commitPreparedRelease(cwd, ["package.json", "CHANGELOG.md", ...names.map((n) => join(".changes", n))], version, "Agent: GitHub Actions · backport");
-        await mkdir(join(cwd, "analysis"), { recursive: true });
-        await writeFile(join(cwd, "analysis/release-baseline-pr-body.md"), formatReleaseBaselinePrSection(['~ sources.main: "old" -> "new"']));
         return { sizeLine: "Size: 1,234 B packed (+100 B since v3.20.0)." };
       };
 
@@ -481,7 +482,10 @@ describe("backport and forward-merge on a fixture git repository", () => {
         prepare: realChangelogPrepare,
       });
       expect(res1.status).toBe("ok");
+      if (res1.status !== "ok") throw new Error("expected ok");
       expect(regeneratedCalls[0]).toEqual([]);
+      expect(res1.prBody).toContain("### Release-owned stylesheet baseline");
+      expect(res1.prBody).toContain('- `~ sources.main: "base" -> "m1+f0"`');
 
       const res2 = await runBackportInRepo({
         cwd: work,
@@ -501,11 +505,16 @@ describe("backport and forward-merge on a fixture git repository", () => {
       expect(regeneratedCalls[1]).toEqual([
         "conformance/matrix/menu.json",
         "scripts/fixtures/sass-config-baseline.json",
+        "scripts/fixtures/sass-config-release-baseline.json",
         "test/styles/full-stylesheet.snapshot.json",
       ]);
+      expect(res2.prBody).toContain("### Release-owned stylesheet baseline");
+      expect(res2.prBody).toContain('- `~ sources.main: "base" -> "m1+f2"`');
+      expect(res2.prBody).not.toContain("No release-owned stylesheet baseline values change.");
       expect(await readFile(join(work, "src/menu.ts"), "utf8")).toContain("fixed-1");
       expect(await readFile(join(work, "src/fab-menu.ts"), "utf8")).toContain("fixed-2");
       expect(JSON.parse(await readFile(join(work, "scripts/fixtures/sass-config-baseline.json"), "utf8"))).toEqual({ pin: "m1+f2" });
+      expect(JSON.parse(await readFile(join(work, "scripts/fixtures/sass-config-release-baseline.json"), "utf8"))).toEqual({ sources: { main: "m1+f2" } });
       expect(JSON.parse(await readFile(join(work, "conformance/matrix/menu.json"), "utf8"))).toEqual({ component: { id: "menu", name: "Menu", properties: [{ id: "menu/gap", material: { value: "m1+f2" } }] } });
       const changelog = await readFile(join(work, "CHANGELOG.md"), "utf8");
       expect(changelog.match(/## \[3\.20\.1\]/g)?.length).toBe(1);
@@ -781,9 +790,9 @@ describe("weekly minor release on a fixture git repository", () => {
         const pkg = JSON.parse(await readFile(join(cwd, "package.json"), "utf8"));
         pkg.version = version;
         await writeFile(join(cwd, "package.json"), JSON.stringify(pkg, null, 2) + "\n");
-        await commitPreparedRelease(cwd, ["package.json"], version, "Agent: GitHub Actions · weekly-minor");
-        await mkdir(join(cwd, "analysis"), { recursive: true });
-        await writeFile(join(cwd, "analysis/release-baseline-pr-body.md"), formatReleaseBaselinePrSection(['~ sources.main: "old" -> "new"']));
+        await mkdir(join(cwd, "scripts/fixtures"), { recursive: true });
+        await writeFile(join(cwd, "scripts/fixtures/sass-config-release-baseline.json"), `${JSON.stringify({ sources: { main: "new" } }, null, 2)}\n`);
+        await commitPreparedRelease(cwd, ["package.json", "scripts/fixtures/sass-config-release-baseline.json"], version, "Agent: GitHub Actions · weekly-minor");
         return { sizeLine: "Size: 1,234 B packed (+100 B since v3.20.0)." };
       };
 
@@ -825,6 +834,13 @@ describe("weekly minor release on a fixture git repository", () => {
       await git(work, "add", ".changes/feature-a.md");
       await git(work, "commit", "-m", "feat(app): add feature a");
       await git(work, "push", "origin", "next");
+      await mkdir(join(work, "scripts/fixtures"), { recursive: true });
+      await writeFile(join(work, "scripts/fixtures/sass-config-release-baseline.json"), `${JSON.stringify({ sources: { main: "old" } }, null, 2)}\n`);
+      await git(work, "add", "scripts/fixtures/sass-config-release-baseline.json");
+      await git(work, "commit", "-m", "chore(styles): seed release baseline");
+      await git(work, "push", "origin", "next");
+      await mkdir(join(work, "analysis"), { recursive: true });
+      await writeFile(join(work, "analysis/release-baseline-pr-body.md"), formatReleaseBaselinePrSection(['~ sources.main: "stale" -> "old"']));
 
       const cut = await runWeeklyMinorInRepo({
         cwd: work,
@@ -846,6 +862,7 @@ describe("weekly minor release on a fixture git repository", () => {
       expect(cut.prBody).toContain("Size: 1,234 B packed (+100 B since v3.20.0).");
       expect(cut.prBody).toContain("### Release-owned stylesheet baseline");
       expect(cut.prBody).toContain('- `~ sources.main: "old" -> "new"`');
+      expect(cut.prBody).not.toContain("stale");
       expect(formatWeeklyMinorPrBody("3.21.0", ["feature-a.md"], "Size: 1,234 B packed (+100 B since v3.20.0).")).toContain("Size: 1,234 B packed");
       expect(formatWeeklyMinorPrBody("3.21.0", ["feature-a.md"], undefined, formatReleaseBaselinePrSection([]))).toContain("No release-owned stylesheet baseline values change.");
       expect(formatWeeklyMinorPrBody("3.21.0", ["feature-a.md"], undefined, formatReleaseBaselinePrSection(['~ sources.main: "old" -> "new"']))).toContain('- `~ sources.main: "old" -> "new"`');
@@ -861,6 +878,40 @@ describe("weekly minor release on a fixture git repository", () => {
       });
       expect(rerun.ok).toBe(true);
       expect(rerun.skipped).toBe(true);
+    } finally {
+      await rm(fixture.root, { recursive: true, force: true });
+    }
+  });
+
+  test("weekly minor PR body says when the base has no release baseline", async () => {
+    const fixture = await createFixtureRepo();
+    try {
+      const { work } = fixture;
+      await git(work, "checkout", "next");
+      await mkdir(join(work, ".changes"), { recursive: true });
+      await writeFile(join(work, ".changes/feature-b.md"), "Section: Added\n\n**App**: another feature (#302)\n");
+      await git(work, "add", ".changes/feature-b.md");
+      await git(work, "commit", "-m", "feat(app): add feature b");
+      await git(work, "push", "origin", "next");
+      const cut = await runWeeklyMinorInRepo({
+        cwd: work,
+        remote: "origin",
+        nextRef: "origin/next",
+        openReleaseBranches: [],
+        push: false,
+        prepare: async (cwd, version) => {
+          const pkg = JSON.parse(await readFile(join(cwd, "package.json"), "utf8"));
+          pkg.version = version;
+          await writeFile(join(cwd, "package.json"), JSON.stringify(pkg, null, 2) + "\n");
+          await commitPreparedRelease(cwd, ["package.json"], version, "Agent: GitHub Actions · weekly-minor");
+          return { sizeLine: "Size: 1 B packed." };
+        },
+      });
+      expect(cut.status).toBe("cut");
+      if (cut.status !== "cut") throw new Error("expected weekly minor cut");
+      expect(cut.prBody).toContain("### Release-owned stylesheet baseline");
+      expect(cut.prBody).toContain("No release-owned stylesheet baseline exists at the base revision of this pull request.");
+      expect(cut.prBody).not.toContain("No release-owned stylesheet baseline values change.");
     } finally {
       await rm(fixture.root, { recursive: true, force: true });
     }

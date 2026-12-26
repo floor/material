@@ -15,7 +15,7 @@ import { FRAGMENT_DIR, parseFragment } from "../changelog-fragments";
 import { dispatchCiForReleaseBranch, prNumberFromUrl } from "./dispatch-ci";
 import { latestReleaseTag, refreshReleaseSize } from "./release-size";
 import { publishSignedBranchForWorkflow, type PublishSignedBranch } from "./signed-commits";
-import { readReleaseBaselinePrSection } from "../release-prepare";
+import { releaseBaselinePrSectionFromGit } from "../release-prepare";
 import { formatReleaseBaselinePrSection } from "../stylesheet-pins";
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -199,7 +199,7 @@ export async function runWeeklyMinorInRepo(options: WeeklyMinorRepoOptions): Pro
     }
   }
 
-  const baselineSection = await readReleaseBaselinePrSection(cwd);
+  const baselineSection = await releaseBaselinePrSectionFromGit(cwd, baseSha, "HEAD");
   return {
     status: "cut",
     ok: true,

@@ -24,7 +24,7 @@ import assert from "node:assert/strict";
 import { writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { parseFragment } from "../changelog-fragments";
-import { readReleaseBaselinePrSection, releaseCommitSubject } from "../release-prepare";
+import { releaseBaselinePrSectionFromGit, releaseCommitSubject } from "../release-prepare";
 import { formatReleaseBaselinePrSection } from "../stylesheet-pins";
 import { dispatchCiForReleaseBranch, prNumberFromUrl } from "./dispatch-ci";
 import { latestReleaseTag, refreshReleaseSize } from "./release-size";
@@ -791,7 +791,8 @@ export async function runBackportInRepo(options: BackportRepoOptions): Promise<B
       await mustGit(cwd, pushArgs);
     }
   }
-  const baselineSection = await readReleaseBaselinePrSection(cwd);
+  const bodyBase = await mustGit(cwd, ["merge-base", mainRef, "HEAD"]);
+  const baselineSection = await releaseBaselinePrSectionFromGit(cwd, bodyBase, "HEAD");
   const prBody = formatReleasePrBody(
     target.version,
     [{ prNumber, title: prTitle, sha: commitSha }],

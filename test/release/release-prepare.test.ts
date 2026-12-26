@@ -509,7 +509,7 @@ describe("release:prepare refuses to write outside its own files", () => {
     }
   });
 
-  test("a real run with a matching release baseline writes an empty PR body section", async () => {
+  test("a real run with a matching release baseline writes no PR body file", async () => {
     const root = await fixture(true, true);
     try {
       const child = spawnPrepare(root, ["--analysis", join(root, "analysis"),
@@ -519,10 +519,7 @@ describe("release:prepare refuses to write outside its own files", () => {
       expect(code).toBe(0);
       expect(stdout).toContain("No release-owned stylesheet baseline values change.");
       expect(stdout).not.toContain("~ sources.main:");
-      const prBody = await readFile(join(root, "analysis/release-baseline-pr-body.md"), "utf8");
-      expect(prBody).toContain("### Release-owned stylesheet baseline");
-      expect(prBody).toContain("No release-owned stylesheet baseline values change.");
-      expect(prBody).not.toContain("~ sources.main:");
+      expect(await Bun.file(join(root, "analysis/release-baseline-pr-body.md")).exists()).toBe(false);
     } finally {
       await rm(root, { recursive: true, force: true });
     }
@@ -550,10 +547,7 @@ describe("release:prepare refuses to write outside its own files", () => {
       expect(stdout).toContain('~ sources.main: "old" ->');
       expect(stdout).toContain('~ payloads.styles.css: "old" ->');
       expect(stdout).toContain("release:prepare wrote");
-      const prBody = await readFile(join(root, "analysis/release-baseline-pr-body.md"), "utf8");
-      expect(prBody).toContain("### Release-owned stylesheet baseline");
-      expect(prBody).toContain('- `~ sources.main: "old" ->');
-      expect(prBody).toContain('- `~ payloads.styles.css: "old" ->');
+      expect(await Bun.file(join(root, "analysis/release-baseline-pr-body.md")).exists()).toBe(false);
       expect((await git(root, "rev-list", "--count", "HEAD")).trim()).toBe("4");
       const log = await git(root, "log", "-1", "--format=%s%n%b");
       expect(log).toContain("release: bump material to 1.1.0");

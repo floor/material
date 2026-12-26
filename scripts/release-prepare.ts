@@ -19,10 +19,11 @@
  * analysis a previous `bun run size` and `bun run size:check` left in
  * `analysis/`, or `--analysis <dir>`. `--skip-measure` reuses size and heap
  * reports. Every real run reads the combined stylesheet pins from a fresh
- * build and writes the baseline diff section for the release PR body.
+ * build; release PR bodies compare the release baseline at the base sha
+ * against HEAD when the body is written.
  */
 import assert from "node:assert/strict";
-import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 
 import { assemble, CHANGELOG_JSON, FRAGMENT_DIR, parseFragment, type Fragment } from "./changelog-fragments";
@@ -31,7 +32,7 @@ import { hasSplitMatrix, legacyMatrixPath, matrixIndexPath } from "./conformance
 import { HEAP_JSON, HEAP_MARKDOWN, renderHeapMarkdown, type HeapBudgetReport } from "./heap-budget-report";
 import { FILES, installSectionProblems } from "./readme-blocks";
 import { buildReleaseTables, tableDiffs } from "./release-tables";
-import { formatReleaseBaselinePrSection, RELEASE_BASELINE_NO_CHANGES, RELEASE_BASELINE_PR_BODY, releaseBaseline } from "./stylesheet-pins";
+import { formatReleaseBaselinePrSection, RELEASE_BASELINE_NO_CHANGES, releaseBaseline, releaseBaselineDiff } from "./stylesheet-pins";
 import { assertDistFromTree } from "./dist-stamp";
 
 interface Options {
@@ -93,9 +94,19 @@ const run = async (command: string[], cwd: string, env: Record<string, string> =
 /** The release commit subject release:prepare writes (and backport reuse strips). */
 export const releaseCommitSubject = (version: string): string => `release: bump material to ${version}`;
 
-/** The release PR body section release:prepare wrote, or the empty-diff section. */
-export async function readReleaseBaselinePrSection(root: string): Promise<string> {
-  return await readFile(join(root, RELEASE_BASELINE_PR_BODY), "utf8").catch(() => formatReleaseBaselinePrSection([]));
+/** The release PR body section for the release baseline diff between base and head, read from git when the body is written. */
+export async function releaseBaselinePrSectionFromGit(cwd: string, base: string, head = "HEAD"): Promise<string> {
+  const read = async (ref: string): Promise<string | null> => {
+    const child = Bun.spawn(["git", "show", `${ref}:${releaseBaseline}`], { cwd, stdout: "pipe", stderr: "pipe" });
+    const [stdout, , code] = await Promise.all([
+      new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited,
+    ]);
+    return code === 0 ? stdout : null;
+  };
+  const [baseText, headText] = await Promise.all([read(base), read(head)]);
+  if (baseText === null) return formatReleaseBaselinePrSection([], "absent-base");
+  if (headText === null) return formatReleaseBaselinePrSection([], "absent-head");
+  return formatReleaseBaselinePrSection(releaseBaselineDiff(JSON.parse(headText) as unknown, JSON.parse(baseText) as unknown));
 }
 
 /** Stages the prepared release files and commits them with the release subject and trailer. */
@@ -292,8 +303,6 @@ async function main(): Promise<void> {
   if (changelog.json !== undefined) staged.push(CHANGELOG_JSON);
   await commitPreparedRelease(options.root, staged, options.version, options.trailer!);
   const head = (await new Command("git", ["log", "-1", "--oneline"], options.root).text()).trim();
-  await mkdir(join(options.root, "analysis"), { recursive: true });
-  await writeFile(join(options.root, RELEASE_BASELINE_PR_BODY), formatReleaseBaselinePrSection(baselinePlan?.diff ?? []));
   console.log(`\nrelease:prepare wrote ${head}`);
 }
 

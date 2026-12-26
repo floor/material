@@ -15,7 +15,6 @@ import {
   type BackportPrInfo,
 } from "../../scripts/backport";
 import { parseCommitAuthorLab } from "../../scripts/release-on-merge";
-import { formatReleaseBaselinePrSection } from "../../scripts/stylesheet-pins";
 
 const roots: string[] = [];
 afterEach(() => {
@@ -62,7 +61,11 @@ function fixture(): Fixture {
     version: "3.23.1",
     exports: { ".": "./dist/index.js" },
   }, null, 2)}\n`;
-  const base = commit(root, "chore: base", { "package.json": packageJson, "src/button.ts": "export const a = 1;\n" });
+  const base = commit(root, "chore: base", {
+    "package.json": packageJson,
+    "src/button.ts": "export const a = 1;\n",
+    "scripts/fixtures/sass-config-release-baseline.json": `${JSON.stringify({ sources: { main: "base" } }, null, 2)}\n`,
+  });
   git(root, "tag", "v3.23.0", base);
   git(root, "tag", "v3.23.1", base);
   git(root, "checkout", "-qb", "pr-fix");
@@ -270,7 +273,7 @@ describe("runBackportInRepo", () => {
         const { version, trailer } = prepareArgsOf(args);
         commit(cwd, `release: bump material to ${version}\n\n${trailer}`, {
           "RELEASE.md": `${version}\n`,
-          "analysis/release-baseline-pr-body.md": formatReleaseBaselinePrSection(['~ sources.main: "old" -> "new"']),
+          "scripts/fixtures/sass-config-release-baseline.json": `${JSON.stringify({ sources: { main: "next" } }, null, 2)}\n`,
         });
       },
       push: async (_cwd, branch) => { pushed.push(branch); },
@@ -295,7 +298,7 @@ describe("runBackportInRepo", () => {
     expect(opened[0].title).toMatch(/3\.23\.2/);
     expect(opened[0].body).toContain("#2206");
     expect(opened[0].body).toContain("### Release-owned stylesheet baseline");
-    expect(opened[0].body).toContain('- `~ sources.main: "old" -> "new"`');
+    expect(opened[0].body).toContain('- `~ sources.main: "base" -> "next"`');
     expect(result.headSha).toBeDefined();
     expect(result.headSha).toBe(git(f.root, "rev-parse", "release/3.23.2"));
     expect(git(f.root, "rev-parse", "--abbrev-ref", "HEAD")).toBe(f.originalBranch);

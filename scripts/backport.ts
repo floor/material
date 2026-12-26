@@ -21,7 +21,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { apiSurfaceChanges, apiSurfaceFailureMessage } from "./api-surface";
 import { parseCommitAuthorLab } from "./release-on-merge";
-import { readReleaseBaselinePrSection } from "./release-prepare";
+import { releaseBaselinePrSectionFromGit } from "./release-prepare";
 import { formatReleaseBaselinePrSection } from "./stylesheet-pins";
 
 const PATCH_TAG = /^v3\.23\.(0|[1-9]\d*)$/;
@@ -428,7 +428,7 @@ export async function runBackportInRepo(options: BackportRunOptions): Promise<Ba
 
     await (options.build ?? defaultBuild)(cwd);
     await (options.prepare ?? defaultPrepare)(cwd, plan.prepareArgs);
-    const baselineSection = await readReleaseBaselinePrSection(cwd);
+    const baselineSection = await releaseBaselinePrSectionFromGit(cwd, plan.baseSha, "HEAD");
     const headSha = await mustGitTrim(cwd, ["rev-parse", "HEAD"]);
     await (options.push ?? ((repoCwd, branch) => defaultPush(repoCwd, remote, branch)))(cwd, plan.branch);
     const prUrl = await (options.openPr ?? defaultOpenPr)(cwd, {
