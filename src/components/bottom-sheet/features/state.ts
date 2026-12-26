@@ -28,9 +28,7 @@ interface StateComponent {
   structure: {
     scrim: HTMLElement | null;
     container: HTMLElement;
-    content: HTMLElement;
     setContent: (next: string | HTMLElement) => void;
-    setTitle: (next: string) => void;
   };
 }
 
@@ -110,59 +108,85 @@ export const withState =
         state === BOTTOM_SHEET_STATES.EXPANDED && box.offsetHeight > 0 && box.offsetTop < 1,
       );
     };
-    // The expanded state grows to the content's real height, capped by the
-    // window, so the spring finishes at the sheet's own top. The height is
-    // written as a custom property the stylesheet reads; while dragging,
-    // drag.ts writes the same heights inline.
+    // An expand or collapse move runs to the content's real height, read from
+    // the box at max-height 100% (the sheet's own cap): the height is written
+    // as a custom property only for the move and dropped when the spring ends
+    // or is cancelled, so at rest max-height 100% stands and content can grow
+    // freely. drag.ts writes the same heights inline.
     const box = structure.container;
-    const content = structure.content;
     const view = element.ownerDocument.defaultView;
     const expandedVar = `--${PREFIX}-bottom-sheet-expanded-height`;
     const peekValue = `var(--${PREFIX}-bottom-sheet-peek-height, 50%)`;
-    const measureExpanded = (): void => {
-      let natural = 0;
-      for (const child of Array.from(box.children)) {
-        const el = child as HTMLElement;
-        natural += el === content ? Math.max(el.scrollHeight, el.offsetHeight) : el.offsetHeight;
-      }
-      if (natural <= 0) return;
-      const view = box.ownerDocument.defaultView;
-      const value = `${Math.min(natural, view?.innerHeight || natural)}px`;
-      if (box.style.getPropertyValue(expandedVar) !== value) box.style.setProperty(expandedVar, value);
+    let moveRun = 0;
+    /** The container's layout height in its own CSS pixels (not scaled by CSS zoom). */
+    const layoutHeight = (): number => {
+      const computed = view?.getComputedStyle(box).height;
+      const value = computed ? Number.parseFloat(computed) : Number.NaN;
+      return Number.isFinite(value) ? value : box.getBoundingClientRect().height;
+    };
+    const measureHeight = (): number => {
+      const transition = box.style.transition;
+      const maxHeight = box.style.maxHeight;
+      box.style.transition = "none";
+      box.style.maxHeight = "100%";
+      void box.offsetHeight;
+      const height = layoutHeight();
+      box.style.transition = transition;
+      box.style.maxHeight = maxHeight;
+      void box.offsetHeight;
+      return height;
+    };
+    const dropExpandedHeight = (): void => {
+      if (!box.style.getPropertyValue(expandedVar)) return;
+      const transition = box.style.transition;
+      box.style.transition = "none";
+      box.style.removeProperty(expandedVar);
+      void box.offsetHeight;
+      box.style.transition = transition;
+    };
+    const scheduleDrop = (token: number): void => {
+      let checks = 0;
+      const watch = (): void => {
+        if (token !== moveRun) return;
+        void box.offsetHeight;
+        const animations = (box.getAnimations?.() ?? []).filter((animation) => animation.playState === "running");
+        if (animations.length) {
+          void Promise.all(animations.map((animation) => animation.finished.then(() => {}, () => {}))).then(() => {
+            if (token === moveRun) dropExpandedHeight();
+          });
+          return;
+        }
+        if (box.style.transition === "none" || box.style.maxHeight !== "" || checks === 0) {
+          checks += 1;
+          view?.requestAnimationFrame(watch);
+          return;
+        }
+        dropExpandedHeight();
+      };
+      view?.requestAnimationFrame(watch);
     };
     // Replacing the body changes the layout without a state change or a
     // window resize. A later size change of the same node is observed below.
     const placeContent = structure.setContent;
     structure.setContent = (next) => {
       placeContent(next);
-      measureExpanded();
-      syncFullHeight();
-    };
-    const placeTitle = structure.setTitle;
-    structure.setTitle = (next) => {
-      placeTitle(next);
-      measureExpanded();
       syncFullHeight();
     };
     // Growing or shrinking the mounted content moves the container without
     // setContent or a window resize. The class follows that size.
     const boxObserver = typeof ResizeObserver === "function"
       ? new ResizeObserver(() => {
-          if (state === BOTTOM_SHEET_STATES.EXPANDED) {
-            measureExpanded();
-            syncFullHeight();
-          }
+          if (state === BOTTOM_SHEET_STATES.EXPANDED) syncFullHeight();
         })
       : null;
     boxObserver?.observe(box);
-    boxObserver?.observe(content);
-    for (const child of Array.from(content.children)) boxObserver?.observe(child);
 
     const setState = (next: BottomSheetState): void => {
       if (next === state) return;
       const previous = state;
       state = next;
-      measureExpanded();
+      moveRun += 1;
+      const token = moveRun;
       // A move made while the container is still travelling keeps its place:
       // freeze the running transform and height, cancel the transitions, then
       // start the next spring from there. A browser reversing a linear()
@@ -172,16 +196,18 @@ export const withState =
       const animations = box.getAnimations?.() ?? [];
       const running = animations.filter((animation) => animation.playState === "running");
       const frozen: { transform?: string; maxHeight?: string } = {};
-      if (!reduced && previous !== BOTTOM_SHEET_STATES.HIDDEN && running.length) {
+      if (!reduced && running.length) {
         const transform = running.some((animation) => (animation as CSSTransition).transitionProperty === "transform");
         const height = running.some((animation) => (animation as CSSTransition).transitionProperty === "max-height");
         if (transform || height) {
           const root = box.parentElement;
           const boxRect = box.getBoundingClientRect();
           const rootBottom = root?.getBoundingClientRect().bottom ?? view?.innerHeight ?? 0;
-          const offset = boxRect.top - (rootBottom - boxRect.height);
+          const local = layoutHeight();
+          const scale = local > 0 ? boxRect.height / local : 1;
+          const offset = (boxRect.top - (rootBottom - boxRect.height)) / (scale || 1);
           if (transform && Math.abs(offset) > 0.01) frozen.transform = `translateY(${offset}px)`;
-          if (height) frozen.maxHeight = `${boxRect.height}px`;
+          frozen.maxHeight = `${local}px`;
         }
       }
       if (frozen.transform !== undefined || frozen.maxHeight !== undefined) {
@@ -192,23 +218,60 @@ export const withState =
         void box.offsetHeight;
       }
       const moving = frozen.transform !== undefined || frozen.maxHeight !== undefined;
+      let usesHeight = false;
+      let releasesTransition = false;
       // The closed sheet rests at max-height 100%. Before it slides in, give
       // it the height it will have for the move, while it is still offscreen,
       // so only transform travels and the height never pulls the top past
       // its place.
-      if (starting) {
+      if (starting && !moving) {
         box.style.transition = "none";
-        box.style.maxHeight = next === BOTTOM_SHEET_STATES.EXPANDED
-          ? box.style.getPropertyValue(expandedVar) || "100%"
-          : peekValue;
+        if (next === BOTTOM_SHEET_STATES.EXPANDED) {
+          const height = measureHeight();
+          box.style.transition = "none";
+          box.style.maxHeight = `${height}px`;
+          box.style.setProperty(expandedVar, `${height}px`);
+          usesHeight = true;
+        } else {
+          box.style.maxHeight = peekValue;
+        }
         void box.offsetHeight;
+      } else if (starting && next === BOTTOM_SHEET_STATES.EXPANDED) {
+        const height = measureHeight();
+        box.style.setProperty(expandedVar, `${height}px`);
+        usesHeight = true;
+      } else if (!starting && previous !== BOTTOM_SHEET_STATES.EXPANDED && next === BOTTOM_SHEET_STATES.EXPANDED) {
+        const maxHeight = box.style.maxHeight;
+        box.style.transition = "none";
+        box.style.maxHeight = "100%";
+        void box.offsetHeight;
+        const height = layoutHeight();
+        box.style.maxHeight = maxHeight;
+        void box.offsetHeight;
+        box.style.setProperty(expandedVar, `${height}px`);
+        usesHeight = true;
+        releasesTransition = true;
+      } else if (previous === BOTTOM_SHEET_STATES.EXPANDED && next === BOTTOM_SHEET_STATES.PARTIAL && !moving) {
+        const height = layoutHeight();
+        box.style.transition = "none";
+        box.style.setProperty(expandedVar, `${height}px`);
+        void box.offsetHeight;
+        usesHeight = true;
       }
       applyState(next);
-      if (starting || moving) {
+      if (starting && !moving) {
         box.style.transition = "";
-        if (starting || frozen.maxHeight !== undefined) box.style.maxHeight = "";
-        if (frozen.transform !== undefined) box.style.transform = "";
+        box.style.maxHeight = "";
+      } else if (moving) {
+        box.style.transition = "";
+        box.style.maxHeight = "";
+        box.style.transform = "";
+      } else if (releasesTransition || (previous === BOTTOM_SHEET_STATES.EXPANDED && next === BOTTOM_SHEET_STATES.PARTIAL)) {
+        box.style.transition = "";
       }
+      const keepsHeight = usesHeight || box.style.getPropertyValue(expandedVar) !== "";
+      if (next === BOTTOM_SHEET_STATES.HIDDEN) box.style.removeProperty(expandedVar);
+      else if (keepsHeight) scheduleDrop(token);
       trackOpen();
       syncFullHeight();
       component.emit(BOTTOM_SHEET_EVENTS.STATE_CHANGE, { state: next, previous });
@@ -275,13 +338,11 @@ export const withState =
       component.emit(BOTTOM_SHEET_EVENTS.CLOSE);
     }
 
-    measureExpanded();
     applyState(state);
     trackOpen();
     syncFullHeight();
     if (state !== BOTTOM_SHEET_STATES.HIDDEN) onStack(true);
     const onResize = (): void => {
-      measureExpanded();
       if (state === BOTTOM_SHEET_STATES.EXPANDED) syncFullHeight();
     };
     view?.addEventListener("resize", onResize);
