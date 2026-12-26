@@ -48,7 +48,9 @@ export const LIST_SELECTION_MODES = {
   /** Only one item can be selected at a time */
   SINGLE: 'single',
   /** Multiple items can be selected */
-  MULTIPLE: 'multiple'
+  MULTIPLE: 'multiple',
+  /** Action rows: interactive full-row buttons with no selection tracking */
+  ACTION: 'action'
 } as const;
 
 /**
