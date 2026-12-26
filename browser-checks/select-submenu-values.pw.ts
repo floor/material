@@ -82,6 +82,8 @@ type SelectHarness = {
   getText(): string | null;
   setValue(v: string): void;
   open(): void;
+  close(): void;
+  isOpen(): boolean;
   getOptions(): SubmenuOption[];
   setOptions(opts: SubmenuOption[]): void;
 };
@@ -274,6 +276,86 @@ test("select with submenu: setValue, initial value, pointer/keyboard pick, getOp
     tealRole: "menuitem",
     tealChecked: null,
   }, "top-level selection should mark top level as menuitemradio and leave submenu items as menuitem");
+});
+
+test("submenu select replays ArrowDown presses typed before the menu finishes opening (#2309)", async ({ page }) => {
+  await page.goto(`${server.url}index.html`);
+  await page.waitForFunction(() => Boolean((window as unknown as TestWindow).__t?.select));
+
+  // Ensure the menu chunk is loaded, then hold open timers before pressing ArrowDown.
+  await page.evaluate(async () => {
+    const { select, input } = (window as unknown as TestWindow).__t;
+    input.focus();
+    await new Promise((r) => setTimeout(r, 50));
+    const origSetTimeout = window.setTimeout.bind(window);
+    const origClearTimeout = window.clearTimeout.bind(window);
+    const held = new Map<number, () => void>();
+    let nextId = 900_000;
+    let holding = true;
+    (window as unknown as Record<string, unknown>).__releaseOpenTimers = () => {
+      holding = false;
+      window.setTimeout = origSetTimeout;
+      window.clearTimeout = origClearTimeout;
+      const pending = [...held.values()];
+      held.clear();
+      for (const fn of pending) origSetTimeout(fn, 0);
+    };
+    window.setTimeout = ((fn: TimerHandler, delay?: number, ...args: unknown[]) => {
+      if (holding && typeof fn === "function") {
+        const id = ++nextId;
+        held.set(id, () => fn(...args));
+        return id;
+      }
+      return origSetTimeout(fn, delay, ...args);
+    }) as typeof window.setTimeout;
+    window.clearTimeout = ((id?: number) => {
+      if (id !== undefined && held.delete(id)) return;
+      origClearTimeout(id);
+    }) as typeof window.clearTimeout;
+    select.close();
+  });
+
+  // 1. Open via ArrowDown while showTimer/focusTimer are held open.
+  await page.keyboard.press("ArrowDown");
+  const openState = await page.evaluate(() => {
+    const { select } = (window as unknown as TestWindow).__t;
+    const menu = document.querySelector<HTMLElement>(".mtrl-select__menu");
+    return {
+      isOpen: select.isOpen(),
+      hasVisibleClass: menu?.classList.contains("mtrl-menu--visible") ?? false,
+    };
+  });
+  assert.equal(openState.isOpen, true, "ArrowDown should open the submenu select");
+  assert.equal(openState.hasVisibleClass, false, "showTimer should still be held before visible class");
+
+  // 2. Press two fast ArrowDown keys while the menu is open but not yet shown/focused.
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowDown");
+
+  // 3. Release the held open timers so showTimer + focusTimer run and replay queued keys.
+  await page.evaluate(() => {
+    (window as unknown as { __releaseOpenTimers: () => void }).__releaseOpenTimers();
+  });
+  await page.locator(".mtrl-select__menu.mtrl-menu--visible").waitFor({ state: "visible" });
+  await page.waitForFunction(() => {
+    const menu = document.querySelector(".mtrl-select__menu.mtrl-menu--visible");
+    return Boolean(menu && menu.contains(document.activeElement));
+  });
+
+  const activeId = await page.evaluate(() => document.activeElement?.getAttribute("data-id"));
+  assert.equal(activeId, "more", "two queued ArrowDown presses after open should land on 'more' (blue -> green -> more)");
+
+  // Verify the submenu can be opened and selected right after replay.
+  await page.keyboard.press("ArrowRight");
+  await page.locator('.mtrl-menu--submenu .mtrl-menu__item[data-id="rose"]').waitFor({ state: "visible" });
+  await page.waitForFunction(() => document.activeElement?.getAttribute("data-id") === "rose");
+  await page.keyboard.press("Enter");
+  await page.waitForFunction(() => (window as unknown as TestWindow).__t.changes.length === 1);
+  assert.equal(
+    await page.evaluate(() => (window as unknown as TestWindow).__t.select.getValue()),
+    "rose",
+    "selecting 'rose' after replayed ArrowDown navigation should commit the value",
+  );
 });
 
 void dist;
