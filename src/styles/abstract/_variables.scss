@@ -62,7 +62,7 @@ $motion: (
   // Standard easing tokens (Material Design 3 defaults)
   'easing-standard': cubic-bezier(0.2, 0.0, 0.0, 1.0),
   'easing-standard-accelerate': cubic-bezier(0.3, 0.0, 1.0, 1.0),
-  'easing-standard-decelerate': cubic-bezier(0.0, 0.0, 0.2, 1.0),
+  'easing-standard-decelerate': cubic-bezier(0.0, 0.0, 0.0, 1.0),
   
   // Emphasized easing tokens. M3 draws emphasized as a path no single cubic
   // curve matches; this is material-web's approximation (internal/motion/
@@ -73,14 +73,14 @@ $motion: (
   
   // Semantic motion tokens (aliases for better developer experience)
   'easing-accelerated': cubic-bezier(0.3, 0.0, 1.0, 1.0),  // Same as standard-accelerate
-  'easing-decelerated': cubic-bezier(0.0, 0.0, 0.2, 1.0),  // Same as standard-decelerate
+  'easing-decelerated': cubic-bezier(0.0, 0.0, 0.2, 1.0),  // Legacy curve (kept at M2 0, 0, 0.2, 1)
   'easing-exit': cubic-bezier(0.3, 0.0, 1.0, 1.0),         // Element leaving - accelerated motion
   'easing-enter': cubic-bezier(0.0, 0.0, 0.2, 1.0),        // Element entering - decelerated motion
   
   // Animation tokens for specific behaviors
-  'easing-appear': cubic-bezier(0.0, 0.0, 0.2, 1.0),       // Elements appearing (decelerated)
+  'easing-appear': cubic-bezier(0.0, 0.0, 0.0, 1.0),       // Elements appearing (decelerated)
   'easing-disappear': cubic-bezier(0.3, 0.0, 1.0, 1.0),    // Elements disappearing (accelerated)
-  'easing-expand': cubic-bezier(0.0, 0.0, 0.2, 1.0),       // Elements expanding (decelerated)
+  'easing-expand': cubic-bezier(0.0, 0.0, 0.0, 1.0),       // Elements expanding (decelerated)
   'easing-collapse': cubic-bezier(0.3, 0.0, 1.0, 1.0),     // Elements collapsing (accelerated)
 
   // Material 3 expressive motion scheme: springs sampled as linear() easings
