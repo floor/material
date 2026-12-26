@@ -31,6 +31,14 @@ Older releases:
 
 ## [Unreleased]
 
+## [3.23.8] - 2026-12-25
+
+### Fixed
+
+- **Navigation drawer**: Dock, corners, slide and overshoot guard follow the nearest direction in RTL. (#2268)
+- **Components**: The tabs, drawer and search 1px lines stay even at fractional zoom and keep user height, background and border overrides. (#2266)
+- **Components**: Fade native scrims for modal sheets, the drawer, the navigation rail, and docked search. (#2264)
+
 ## [3.23.7] - 2026-12-25
 
 ### Fixed
@@ -741,7 +749,8 @@ Elements batch stylesheet direction reads, and a failed listener leaves other li
 - **Tooltip**: Absent caret uses its built-in default. Clearing the Vue prop restores it. (#849)
 - **Tabs**: Absent scrollable uses its built-in default. Clearing the Vue prop restores it. (#849)
 
-[Unreleased]: https://github.com/floor/material/compare/v3.23.7...HEAD
+[Unreleased]: https://github.com/floor/material/compare/v3.23.8...HEAD
+[3.23.8]: https://github.com/floor/material/compare/v3.23.7...v3.23.8
 [3.23.7]: https://github.com/floor/material/compare/v3.23.6...v3.23.7
 [3.23.6]: https://github.com/floor/material/compare/v3.23.5...v3.23.6
 [3.23.5]: https://github.com/floor/material/compare/v3.23.4...v3.23.5

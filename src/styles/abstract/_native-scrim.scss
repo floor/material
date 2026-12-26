@@ -1,0 +1,32 @@
+@use "theme" as t;
+@use "variables" as v;
+
+@mixin fade($open, $pointer-events: revert, $color: t.alpha("scrim", 0.32)) {
+  &::backdrop {
+    background-color: $color;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  &:where(#{$open})::backdrop {
+    opacity: 1;
+    pointer-events: $pointer-events;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    &::backdrop {
+      transition:
+        opacity v.motion("duration-short3") linear,
+        display v.motion("duration-short3") allow-discrete,
+        overlay v.motion("duration-short3") allow-discrete;
+    }
+
+    &:where(#{$open})::backdrop {
+      transition: opacity v.motion("duration-long2") linear;
+
+      @starting-style {
+        opacity: 0;
+      }
+    }
+  }
+}

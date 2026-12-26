@@ -4,9 +4,12 @@
     "drawer-header:check",
     "drawer-headline:check",
     "drawer-label-weight:check",
-    "drawer:check",
     "drawer-pressed-layer:check",
+    "drawer:check",
+    "lines-fractional-zoom:check",
     "material-compat:check",
+    "native-modal-scrims:check",
+    "shape-logical-corners:check",
     "sheet-closed-focus:check",
     "sheet-overshoot-seam:check",
     "spring-tokens:check"
