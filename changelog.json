@@ -1,36 +1,24 @@
 {
-  "version": "3.23.7",
+  "version": "3.23.8",
   "date": "2026-12-25",
   "entries": [
     {
       "type": "Fixed",
-      "component": "Time picker",
-      "summary": "Use the dialog’s scrim timing when opening and closing the time and date pickers.",
-      "pr": 2261
+      "component": "Navigation drawer",
+      "summary": "Dock, corners, slide and overshoot guard follow the nearest direction in RTL.",
+      "pr": 2268
     },
     {
       "type": "Fixed",
-      "component": "Scroll field",
-      "summary": "Opening or focusing a scroll field or scroll time picker by mouse, touch or script no longer shows the keyboard focus ring.",
-      "pr": 2263
+      "component": "Components",
+      "summary": "The tabs, drawer and search 1px lines stay even at fractional zoom and keep user height, background and border overrides.",
+      "pr": 2266
     },
     {
       "type": "Fixed",
-      "component": "Dialog",
-      "summary": "Paint header and footer dividers at the same thickness at fractional zoom.",
-      "pr": 2257
-    },
-    {
-      "type": "Fixed",
-      "component": "Scaffold",
-      "summary": "A centred `<m-app-bar>` in a split layout pane bar is centred on its bar, as the factory bar is.",
-      "pr": 2258
-    },
-    {
-      "type": "Fixed",
-      "component": "Scaffold",
-      "summary": "An app bar nested in a factory scaffold top or bottom bar keeps its outside absolute position and z-index.",
-      "pr": 2260
+      "component": "Components",
+      "summary": "Fade native scrims for modal sheets, the drawer, the navigation rail, and docked search.",
+      "pr": 2264
     }
   ]
 }

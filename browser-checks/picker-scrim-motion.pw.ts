@@ -99,28 +99,54 @@ async function measure(page: Page, fixture: Fixture) {
         duration: index === -1 ? "0s" : durations[index % durations.length],
       };
     }
-    async function record(action: () => void, duration: number) {
+    function findDialogTransitions() {
+      const root = dialog.getRootNode() as Document | ShadowRoot;
+      const animations = root.getAnimations().filter(animation =>
+        (animation.effect as KeyframeEffect | null)?.target === dialog);
+      // Chromium and Firefox report "::backdrop"; WebKit reports "" (vs null for element transitions).
+      const backdrop = animations.find(animation => {
+        const effect = animation.effect as KeyframeEffect | null;
+        const pseudo = effect?.pseudoElement;
+        return (animation as CSSTransition).transitionProperty === "opacity"
+          && (pseudo === "::backdrop" || pseudo === "");
+      });
+      return { animations, backdrop };
+    }
+
+    async function record(action: () => void) {
       await nextFrame();
-      const start = performance.now();
       action();
       const frames = [sample(0)];
-      while (frames.at(-1)!.elapsed < duration) {
-        await nextFrame();
-        frames.push(sample(performance.now() - start));
+      const { animations, backdrop } = findDialogTransitions();
+      if (backdrop) {
+        const duration = Number(backdrop.effect?.getTiming().duration ?? 0);
+        for (const animation of animations) animation.pause();
+        if (duration > 0) {
+          for (const fraction of [0.15, 0.5, 0.8]) {
+            const at = duration * fraction;
+            for (const animation of animations) animation.currentTime = at;
+            frames.push(sample(at));
+          }
+        }
+        for (const animation of animations) animation.finish();
+        frames.push(sample(duration));
+      } else {
+        for (const animation of animations) animation.finish();
+        frames.push(sample(0));
       }
       return frames;
     }
 
     opener.focus();
-    const opened = await record(open, 560);
-    const closed = await record(close, 210);
+    const opened = await record(open);
+    const closed = await record(close);
     const firstCloseEvents = closes;
     open();
     await nextFrame();
     close();
     await nextFrame();
     open();
-    const reopened = await record(() => {}, 210);
+    const reopened = await record(() => {});
     return {
       opened, closed, firstCloseEvents, reopened: reopened.every(frame => frame.modal), closes,
       retainsTopLayer: CSS.supports("overlay", "auto"), cssInert: CSS.supports("interactivity", "inert"),
