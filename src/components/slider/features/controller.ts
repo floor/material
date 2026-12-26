@@ -424,13 +424,8 @@ export const withTracks =
           : "";
       segment.classList.toggle(component.getClass("slider__segment--active"), active);
     });
-    // The standard track without ticks marks only its inactive end.
-    // Preserve the existing end treatment for centred and range tracks.
-    const standard = !config.centered && !(config.range && state.secondValue !== null);
-    const activeStopAtStart = !standard && cmp(parts[1][0], A0) === 0 && cmp(parts[1][1], parts[1][0]) > 0;
-    const inactiveStopAtStart = cmp(parts[0][1], parts[0][0]) > 0;
-    dots[0].hidden = baseline || !!config.ticks || !(activeStopAtStart || inactiveStopAtStart);
-    dots[0].classList.toggle(component.getClass("slider__dot--active"), !baseline && !config.ticks && activeStopAtStart);
+    // Only non-empty inactive track ends get stops when there are no ticks.
+    dots[0].hidden = baseline || !!config.ticks || cmp(parts[0][1], parts[0][0]) <= 0;
     dots[1].hidden = baseline || !!config.ticks || cmp(parts[2][1], parts[2][0]) <= 0;
     at(dots[0], alongCss(px(STOP_INDICATOR_INSET - STOP_INDICATOR_RADIUS)));
     at(dots[1], alongCss(ap(1, -(STOP_INDICATOR_INSET + STOP_INDICATOR_RADIUS))));
