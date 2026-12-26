@@ -943,6 +943,7 @@
     "timepicker-focus-ring:check": "bunx --bun playwright test browser-checks/timepicker-focus-ring.pw.ts",
     "drawer-section-height-motion:check": "bunx --bun playwright test browser-checks/drawer-section-height-motion.pw.ts",
     "timepicker-dial-targets:check": "bunx --bun playwright test browser-checks/timepicker-dial-targets.pw.ts",
+    "timepicker-toggle-ripple:check": "bunx --bun playwright test browser-checks/timepicker-toggle-ripple.pw.ts",
     "core:check": "bunx --bun playwright test browser-checks/core.pw.ts && bunx --bun playwright test browser-checks/direction-late-mount.pw.ts && bunx --bun playwright test browser-checks/keyboard-focus.pw.ts && bunx --bun playwright test browser-checks/timepicker-transitions.pw.ts && bunx --bun playwright test browser-checks/timepicker-seconds-width.pw.ts && bunx --bun playwright test browser-checks/icon-button-shape-default.pw.ts",
     "a11y-svg:check": "bunx --bun playwright test browser-checks/a11y-svg-f.pw.ts",
     "aria-describedby:check": "bunx --bun playwright test browser-checks/aria-describedby.pw.ts",
