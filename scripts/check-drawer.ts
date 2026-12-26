@@ -526,12 +526,8 @@ try {
   // ========================================================================
   // SECTION MOTION: the open/close follows the menu's timing
   // ========================================================================
-  // The menu reveals with transform scaleY + opacity on duration-medium1
-  // (250ms) + easing-emphasized (styles/components/_menu.scss). The drawer
-  // section uses the same reveal (the shared reveal-motion mixin, owner
-  // 2026-11-28): the rows scale from the header's edge with the fade, and
-  // the panel's height grows on the same tokens so the rows below move in
-  // step; no spring overshoot; the chevron turns on the same duration.
+  // The panel height, row fade and chevron share the menu's 250ms
+  // emphasized timing. The clip reveals full-height rows as the panel grows.
   // Sampled per frame below.
   const motionPage = await browser.browser()!.newPage({ viewport: { width: 640, height: 800 } });
   const motionErrors: string[] = [];
@@ -564,12 +560,11 @@ try {
       chevronEasing: chevronStyle.transitionTimingFunction,
     };
   });
-  // The rows scale and fade on the menu's tokens; the panel's height rides
-  // the same curve, so the scaled rows end exactly on the panel's clip.
+  // The rows keep their full size and fade on the panel's curve.
   assert.equal(timing.closedOpacity, '0', 'a closed section holds opacity 0');
-  assert.equal(timing.closedTransform, 'matrix(1, 0, 0, 0, 0, 0)', 'a closed section holds the rows at scaleY(0), as the menu does');
+  assert.equal(timing.closedTransform, 'matrix(1, 0, 0, 1, 0, 0)', 'a closed section keeps its rows at full scale by default');
   assert.ok(timing.innerTransition.includes('transform') && timing.innerTransition.includes('opacity'),
-    `the rows scale and fade on the menu's tokens: ${timing.innerTransition}`);
+    `the fade and optional scale use the menu's tokens: ${timing.innerTransition}`);
   assert.equal(timing.innerDuration.split(', ')[0], '0.25s', `the container takes the menu's duration-medium1: ${timing.innerDuration}`);
   assert.ok(timing.innerEasing.startsWith('cubic-bezier(0.3, 0, 0, 1)'), `the container takes the menu's emphasized curve: ${timing.innerEasing}`);
   assert.equal(timing.panelDuration.split(', ')[0], '0.25s', `the panel pushes the content below on the menu's duration: ${timing.panelDuration}`);
@@ -604,10 +599,8 @@ try {
   assert.equal(Math.round(frames_rows[frames_rows.length - 1]!.panel), 112, 'the panel reaches its full height (two 56dp rows)');
   assert.ok(frames_rows[frames_rows.length - 1]!.op > 0.95, 'the rows fade in to full opacity');
   assert.equal(frames.full, 56, 'the rows keep their full layout height inside the panel');
-  // The painted row is the layout row scaled by the menu's fraction, which
-  // is the panel's height fraction on every frame.
-  assert.ok(frames_rows.every(f => Math.abs(f.rowH / frames.full - f.fraction) <= 0.03),
-    'the painted rows scale with the panel height on every frame, as the menu scales');
+  assert.ok(frames_rows.every(f => f.rowH === frames.full),
+    'every frame clips rows at their full height');
   // The fade rides the height's curve: the opacity fraction equals the
   // panel's height fraction on every frame (the menu reads the same pair).
   const coupled = frames_rows.every(f => Math.abs(f.op - f.fraction) <= 0.03);
@@ -666,8 +659,8 @@ try {
   assert.ok(midReveal.elapsed < 250, `the focus lands within the reveal's 250ms (elapsed ${midReveal.elapsed}ms)`);
 
   // The visible fraction follows the menu's curve: a menu opens beside the
-  // drawer and both fractions are sampled per frame — the panel's height
-  // fraction and the rows' scale both match the menu's scale fraction.
+  // drawer and the panel's height fraction is compared with the menu's
+  // scale fraction on each frame.
   const paired = await motionPage.evaluate(async () => {
     const menuImport = "./menu-bundle.js";
     const mod = await import(/* @vite-ignore */ menuImport) as { createMenu: (config: object) => { open: () => void; close: () => void; element: HTMLElement } };
@@ -713,12 +706,12 @@ try {
       if (m.menuFraction > 0.02 && m.menuFraction < 0.98) pairedFrames.push(Math.abs(m.menuFraction - p.panelFraction));
     }
     const drift = pairedFrames.length ? Math.max(...pairedFrames) : -1;
-    const rowScale = rows.every(r => Math.abs(r.rowHeight / r.full - r.panelFraction) <= 0.03);
-    return { sampled: pairedFrames.length, drift: +drift.toFixed(3), rowScale };
+    const rowsFullHeight = rows.every(r => r.rowHeight === r.full);
+    return { sampled: pairedFrames.length, drift: +drift.toFixed(3), rowsFullHeight };
   });
   assert.ok(paired.sampled >= 4, `both curves sampled mid-motion (${paired.sampled} frames)`);
   assert.ok(paired.drift <= 0.03, `the panel fraction matches the menu's per frame (worst drift ${paired.drift})`);
-  assert.equal(paired.rowScale, true, "the painted rows scale with the panel on every frame");
+  assert.equal(paired.rowsFullHeight, true, "the rows remain full height on every frame");
   assert.deepEqual(motionErrors, [], 'no page errors on the motion page');
   await motionPage.close();
 
@@ -756,14 +749,14 @@ try {
     const root = window.drawer.element;
     root.style.setProperty('--mtrl-drawer-section-motion-duration', '400ms');
     root.style.setProperty('--mtrl-drawer-section-motion-easing', 'linear');
-    root.style.setProperty('--mtrl-drawer-section-reveal-scale', '1');
+    root.style.setProperty('--mtrl-drawer-section-reveal-scale', '0');
   });
   // The closed transform animates to the new scale: read it once settled.
   await settle(page);
   tokens.tuned = await readTokens();
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  assert.deepEqual(tokens.defaults, { innerDuration: '0.25s', innerEasing: 'cubic-bezier(0.3, 0, 0, 1)', panelDuration: '0.25s', chevronDuration: '0.25s', closedTransform: 'matrix(1, 0, 0, 0, 0, 0)' }, 'the section tokens default to the menu reveal');
-  assert.deepEqual(tokens.tuned, { innerDuration: '0.4s', innerEasing: 'linear', panelDuration: '0.4s', chevronDuration: '0.4s', closedTransform: 'matrix(1, 0, 0, 1, 0, 0)' }, 'the section tokens retune the duration, the curve and the reveal scale together');
+  assert.deepEqual(tokens.defaults, { innerDuration: '0.25s', innerEasing: 'cubic-bezier(0.3, 0, 0, 1)', panelDuration: '0.25s', chevronDuration: '0.25s', closedTransform: 'matrix(1, 0, 0, 1, 0, 0)' }, 'the section uses the menu timing and keeps rows at full scale by default');
+  assert.deepEqual(tokens.tuned, { innerDuration: '0.4s', innerEasing: 'linear', panelDuration: '0.4s', chevronDuration: '0.4s', closedTransform: 'matrix(1, 0, 0, 0, 0, 0)' }, 'the section tokens retune the duration, the curve and the reveal scale together');
 
   // ========================================================================
   // SECTION HEADER: pointer activation on the row and keyboard on the chevron
