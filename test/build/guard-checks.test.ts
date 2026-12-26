@@ -1310,7 +1310,7 @@ describe("scripts/guard-checks.ts", () => {
     const ciYml = readFileSync(join(root, ".github/workflows/ci.yml"), "utf8");
     const packageBlock = ciYml.split(/^  package:\n/m)[1]?.split(/^  [a-z0-9_-]+:\n/m)[0] ?? "";
     expect(packageBlock.length).toBeGreaterThan(0);
-    const excluded = new Set(["size:report", "combined-stylesheet-pins:check", "matrix:provenance"]);
+    const excluded = new Set(["size:report", "release-baseline:report", "combined-stylesheet-pins:check", "matrix:provenance"]);
     const ciPackageChecks = [...packageBlock.matchAll(/^\s+run:\s+bun run ([a-z0-9:_-]+)\s*$/gm)]
       .map((m) => m[1]!)
       .filter((name) => !excluded.has(name));

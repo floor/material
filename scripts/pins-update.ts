@@ -32,10 +32,9 @@
 import { mkdtemp, mkdir, readdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { isDeepStrictEqual } from "node:util";
 import { compatFiles } from "./build-compat";
 import { optionalStyleFiles } from "./optional-style-profiles";
-import { combinedStylesheetPayloads, stylesheetBaseline as FIXTURE, stylesheetPayloadDigest } from "./stylesheet-pins";
+import { combinedStylesheetPayloads, RELEASE_BASELINE_NO_CHANGES, releaseBaseline, releaseBaselineDiff, stylesheetBaseline as FIXTURE, stylesheetPayloadDigest } from "./stylesheet-pins";
 
 const LEGACY_CHECK = "scripts/check-bottom-app-bar-toolbar.ts";
 
@@ -56,10 +55,10 @@ export interface MovedPin {
 export const movedPins = (built: Record<string, string>, pinned: Record<string, string>): MovedPin[] => {
   const moved: MovedPin[] = [];
   for (const path of [...new Set([...Object.keys(pinned), ...Object.keys(built)])].sort()) {
+    if (combinedStylesheetPayloads.some((combined) => combined === path)) continue;
     const was = pinned[path];
     const now = built[path];
     if (was === now) continue;
-    if (was !== undefined && now !== undefined && combinedStylesheetPayloads.some((combined) => combined === path)) continue;
     moved.push({ path, was, now });
   }
   return moved;
@@ -180,29 +179,47 @@ export const updatePins = async (root: string, options: PinsOptions = {}): Promi
   return { moved, pinned, written: write, bytes, pinnedBytes };
 };
 
-export async function updateCombinedPins(root: string, check = false): Promise<boolean> {
+export async function planCombinedPins(root: string) {
   const { assertDistFromTree } = await import("./dist-stamp");
   await assertDistFromTree(root);
   const { measureCombinedPins } = await import("./check-combined-stylesheet-pins");
   const { fixture, measured, pinned } = await measureCombinedPins(root);
-  const changed = !isDeepStrictEqual(measured, pinned);
-  if (changed) {
-    console.log(`Combined stylesheet measurements\n${JSON.stringify(measured, null, 2)}`);
-    if (!check) {
-      Object.assign(fixture.sources, measured.sources);
-      Object.assign(fixture.payloads, measured.payloads);
-      fixture.contrastSplit = measured.contrastSplit;
-      await writeFile(join(root, FIXTURE), `${JSON.stringify(fixture, null, 2)}\n`);
-    }
+  return { fixture, measured, pinned, diff: releaseBaselineDiff(measured, pinned) };
+}
+
+export async function writeCombinedPins(root: string, plan: Awaited<ReturnType<typeof planCombinedPins>>): Promise<boolean> {
+  if (plan.diff.length === 0) return false;
+  const release = plan.fixture as unknown as {
+    buildInputs: Record<string, string>;
+    sources: Record<string, string>;
+    payloads: Record<string, string>;
+    contrastSplit: { sha256: string; length: number };
+    ssr: { rows: unknown[]; modes: Record<string, string> };
+  };
+  release.buildInputs = plan.measured.buildInputs;
+  release.sources = plan.measured.sources;
+  release.payloads = plan.measured.payloads;
+  release.contrastSplit = plan.measured.contrastSplit;
+  release.ssr = { ...release.ssr, modes: plan.measured.ssr.modes };
+  await writeFile(join(root, releaseBaseline), `${JSON.stringify(release, null, 2)}\n`);
+  return true;
+}
+
+export async function updateCombinedPins(root: string, check = false): Promise<boolean> {
+  const plan = await planCombinedPins(root);
+  if (plan.diff.length === 0) {
+    console.log(RELEASE_BASELINE_NO_CHANGES);
+    return false;
   }
-  return changed;
+  console.log(`Release-owned stylesheet baseline changes:\n${plan.diff.map(line => `  ${line}`).join("\n")}`);
+  if (!check) await writeCombinedPins(root, plan);
+  return true;
 }
 
 if (import.meta.main) {
   const check = process.argv.includes("--check");
   if (process.argv.includes("--combined")) {
     const changed = await updateCombinedPins(process.cwd(), check);
-    if (!changed) console.log("All four combined stylesheet pins match.");
     process.exit(check && changed ? 1 : 0);
   }
   const result = await updatePins(process.cwd(), { check, remove: process.argv.includes("--remove") });

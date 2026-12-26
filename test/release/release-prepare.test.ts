@@ -25,15 +25,17 @@ const spawnPrepare = (root: string, args: string[], nightly: "fresh" | "stale" |
     env: { ...process.env, FIXTURE_STYLESHEET_NIGHTLY: nightly },
   });
 
-const pins = "scripts/fixtures/sass-config-baseline.json";
+const pins = "scripts/fixtures/sass-config-release-baseline.json";
 const digest = (css: string) => new Bun.CryptoHasher("sha256").update(css).digest("hex");
 const expectedPins = {
-  sources: { main: digest(".field {\n  color: red;\n}"), menu: "unchanged" },
+  buildInputs: {},
+  sources: { main: digest(".field {\n  color: red;\n}") },
   contrastSplit: { sha256: digest(".field{color:red}"), length: ".field{color:red}".length },
-  payloads: { "styles.css": digest("built CSS"), "elements/styles.js": digest("built JS"), "menu.js": "unchanged" },
+  payloads: { "styles.css": digest("built CSS"), "elements/styles.js": digest("built JS") },
+  ssr: { modes: { inline: digest(""), link: digest("") } },
 };
 
-const fixture = async (withStyles = false): Promise<string> => {
+const fixture = async (withStyles = false, matchingBaseline = false): Promise<string> => {
   const root = await mkdtemp(join(tmpdir(), "release-prepare-"));
   await mkdir(join(root, ".changes"), { recursive: true });
   await mkdir(join(root, "conformance"), { recursive: true });
@@ -69,8 +71,12 @@ const fixture = async (withStyles = false): Promise<string> => {
     await writeFile(join(root, "dist/elements/styles.js"), "built JS");
     await writeFile(join(root, pins), JSON.stringify({
       bun: Bun.version, sass: sass.info, sourceOptions: { loadPaths: ["src/styles"] },
-      sources: { main: "old", menu: "unchanged" }, contrastSplit: { sha256: "old", length: 0 },
-      payloads: { "styles.css": "old", "elements/styles.js": "old", "menu.js": "unchanged" },
+      ...(matchingBaseline ? expectedPins : {
+        buildInputs: {}, sources: { main: "old" }, contrastSplit: { sha256: "old", length: 0 },
+        payloads: { "styles.css": "old", "elements/styles.js": "old" },
+        ssr: { rows: [], modes: { inline: digest(""), link: digest("") } },
+      }),
+      ...(matchingBaseline ? { ssr: { rows: [], ...expectedPins.ssr } } : {}),
     }));
   }
   // The release guard checks the fixture's recorded source content hash.
@@ -389,7 +395,7 @@ describe("release:prepare refuses to write outside its own files", () => {
       expect(code).toBe(0);
       expect(stdout).toContain("(dry run)");
       expect(stdout).toContain("no file written");
-      expect(stdout).toContain("pins:update --combined");
+      expect(stdout).toContain("no release-owned stylesheet baseline in this tree");
       expect(stderr).toBe("");
       expect(await readFile(join(root, "tmp/size/sentinel.txt"), "utf8")).toBe("survives a dry run\n");
       expect(await readFile(join(root, "size-ran.txt"), "utf8").catch(() => null)).toBeNull();
@@ -433,22 +439,87 @@ describe("release:prepare refuses to write outside its own files", () => {
     }
   });
 
-  test("pins:update --combined refreshes only the release pins from a fresh build", async () => {
+  test("pins:update --combined prints the release-owned baseline diff before writing", async () => {
     const root = await fixture(true);
     try {
-      const update = (...args: string[]) => Bun.spawn(["bun", resolve(import.meta.dir, "../../scripts/pins-update.ts"),
-        "--combined", ...args], { cwd: root, stdout: "ignore", stderr: "ignore" }).exited;
+      const update = async (...args: string[]) => {
+        const child = Bun.spawn(["bun", resolve(import.meta.dir, "../../scripts/pins-update.ts"),
+          "--combined", ...args], { cwd: root, stdout: "pipe", stderr: "pipe" });
+        const [stdout, stderr, code] = await Promise.all([
+          new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited,
+        ]);
+        return { stdout, stderr, code };
+      };
       const file = Bun.file(join(root, pins));
       const original = await file.text();
-      expect(await update("--check")).toBe(1);
+      const firstCheck = await update("--check");
+      expect(firstCheck.code).toBe(1);
+      expect(firstCheck.stdout).toContain("Release-owned stylesheet baseline changes:");
+      expect(firstCheck.stdout).toContain('~ sources.main: "old" ->');
+      expect(firstCheck.stdout).toContain('~ payloads.styles.css: "old" ->');
+      expect(firstCheck.stdout).not.toContain('"buildInputs": {');
       expect(await file.text()).toBe(original);
-      expect(await update()).toBe(0);
+      const applied = await update();
+      expect(applied.code).toBe(0);
+      expect(applied.stdout).toContain('~ sources.main: "old" ->');
       expect(await file.json()).toMatchObject(expectedPins);
-      expect(await update("--check")).toBe(0);
+      const settled = await update("--check");
+      expect(settled.code).toBe(0);
+      expect(settled.stdout).toContain("No release-owned stylesheet baseline values change.");
       const refreshed = await file.text();
       await writeFile(join(root, "src/styles/main.scss"), ".changed { color: blue; }");
-      expect(await update()).toBe(1);
+      expect((await update()).code).toBe(1);
       expect(await file.text()).toBe(refreshed);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
+  test("a dry run on a built tree prints the release-owned baseline diff and writes nothing", async () => {
+    const root = await fixture(true);
+    try {
+      const before = await readFile(join(root, pins), "utf8");
+      const child = spawnPrepare(root, ["--analysis", join(root, "analysis"),
+        "--version", "1.1.0", "--date", "2026-11-28", "--dry-run", "--skip-measure"]);
+      const [stdout, stderr, code] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
+      expect(stderr).toBe("");
+      expect(code).toBe(0);
+      expect(stdout).toContain("Release-owned stylesheet baseline changes:");
+      expect(stdout).toContain('~ sources.main: "old" ->');
+      expect(stdout).toContain('~ payloads.styles.css: "old" ->');
+      expect(await readFile(join(root, pins), "utf8")).toBe(before);
+      expect(await Bun.file(join(root, "analysis/release-baseline-pr-body.md")).exists()).toBe(false);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
+  test("a dry run with a matching release baseline says there is no diff", async () => {
+    const root = await fixture(true, true);
+    try {
+      const child = spawnPrepare(root, ["--analysis", join(root, "analysis"),
+        "--version", "1.1.0", "--date", "2026-11-28", "--dry-run", "--skip-measure"]);
+      const [stdout, stderr, code] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
+      expect(stderr).toBe("");
+      expect(code).toBe(0);
+      expect(stdout).toContain("No release-owned stylesheet baseline values change.");
+      expect(stdout).not.toContain("~ sources.main:");
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
+  test("a real run with a matching release baseline writes no PR body file", async () => {
+    const root = await fixture(true, true);
+    try {
+      const child = spawnPrepare(root, ["--analysis", join(root, "analysis"),
+        "--version", "1.1.0", "--date", "2026-11-28", "--skip-measure", "--trailer", "Agent: fixture"]);
+      const [stdout, stderr, code] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
+      expect(stderr).toBe("");
+      expect(code).toBe(0);
+      expect(stdout).toContain("No release-owned stylesheet baseline values change.");
+      expect(stdout).not.toContain("~ sources.main:");
+      expect(await Bun.file(join(root, "analysis/release-baseline-pr-body.md")).exists()).toBe(false);
     } finally {
       await rm(root, { recursive: true, force: true });
     }
@@ -472,7 +543,11 @@ describe("release:prepare refuses to write outside its own files", () => {
       const [stdout, stderr, code] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
       expect(stderr).toContain("No successful scheduled combined stylesheet pin run on main in the last 36 hours");
       expect(code).toBe(0);
+      expect(stdout).toContain("Release-owned stylesheet baseline changes:");
+      expect(stdout).toContain('~ sources.main: "old" ->');
+      expect(stdout).toContain('~ payloads.styles.css: "old" ->');
       expect(stdout).toContain("release:prepare wrote");
+      expect(await Bun.file(join(root, "analysis/release-baseline-pr-body.md")).exists()).toBe(false);
       expect((await git(root, "rev-list", "--count", "HEAD")).trim()).toBe("4");
       const log = await git(root, "log", "-1", "--format=%s%n%b");
       expect(log).toContain("release: bump material to 1.1.0");

@@ -21,6 +21,8 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { apiSurfaceChanges, apiSurfaceFailureMessage } from "./api-surface";
 import { parseCommitAuthorLab } from "./release-on-merge";
+import { releaseBaselinePrSectionFromGit } from "./release-prepare";
+import { formatReleaseBaselinePrSection } from "./stylesheet-pins";
 
 const PATCH_TAG = /^v3\.23\.(0|[1-9]\d*)$/;
 const FRAGMENT_PATH = /^\.changes\/[^/]+\.md$/;
@@ -210,7 +212,7 @@ export function formatBackportPlan(plan: BackportPlan): string {
   ].join("\n");
 }
 
-function formatBackportPrBody(plan: BackportPlan, pr: BackportPrInfo): string {
+function formatBackportPrBody(plan: BackportPlan, pr: BackportPrInfo, baselineSection = formatReleaseBaselinePrSection([])): string {
   const signature = plan.prepareTrailer.replace(/^Agent:\s*/i, "");
   return [
     `## Release ${plan.version}`,
@@ -220,6 +222,8 @@ function formatBackportPrBody(plan: BackportPlan, pr: BackportPrInfo): string {
     `- Base tag: \`${plan.baseTag}\` (${plan.baseSha.slice(0, 9)})`,
     `- Commits: ${plan.commits.map((commit) => `\`${commit.sourceSha.slice(0, 9)}\``).join(", ")}`,
     `- Fragments: ${plan.fragments.map((path) => `\`${path}\``).join(", ")}`,
+    "",
+    baselineSection.trimEnd(),
     "",
     `**Agent:** ${signature}`,
     "",
@@ -424,13 +428,14 @@ export async function runBackportInRepo(options: BackportRunOptions): Promise<Ba
 
     await (options.build ?? defaultBuild)(cwd);
     await (options.prepare ?? defaultPrepare)(cwd, plan.prepareArgs);
+    const baselineSection = await releaseBaselinePrSectionFromGit(cwd, plan.baseSha, "HEAD");
     const headSha = await mustGitTrim(cwd, ["rev-parse", "HEAD"]);
     await (options.push ?? ((repoCwd, branch) => defaultPush(repoCwd, remote, branch)))(cwd, plan.branch);
     const prUrl = await (options.openPr ?? defaultOpenPr)(cwd, {
       base: "main",
       branch: plan.branch,
       title: `chore(release): ${plan.version}`,
-      body: formatBackportPrBody(plan, pr),
+      body: formatBackportPrBody(plan, pr, baselineSection),
       labels: ["release", "full-ci"],
     });
     log(`Opened release PR ${prUrl} for ${plan.branch} at ${headSha}`);

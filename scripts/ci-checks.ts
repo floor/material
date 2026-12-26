@@ -366,7 +366,7 @@ export const SMOKE: readonly string[] = ["core:check", "consumer:check"];
 export const FULL_LABEL = "full-ci";
 
 /** Pin fixtures and tooling covered by the package and unit checks. */
-const NEUTRAL = new Set(["scripts/pins-update.ts", "scripts/fixtures/sass-config-baseline.json", "scripts/fixtures/type-shapes.json"]);
+const NEUTRAL = new Set(["scripts/pins-update.ts", "scripts/fixtures/sass-config-baseline.json", "scripts/fixtures/sass-config-release-baseline.json", "scripts/fixtures/type-shapes.json"]);
 
 export interface Selection {
   /** The whole matrix, the comparators included. */

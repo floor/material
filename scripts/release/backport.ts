@@ -21,11 +21,11 @@
  *   comments loudly on the merged PR if not.
  */
 import assert from "node:assert/strict";
-import { createHash } from "node:crypto";
-import { readFile, writeFile } from "node:fs/promises";
+import { writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { parseFragment } from "../changelog-fragments";
-import { releaseCommitSubject } from "../release-prepare";
+import { releaseBaselinePrSectionFromGit, releaseCommitSubject } from "../release-prepare";
+import { formatReleaseBaselinePrSection } from "../stylesheet-pins";
 import { dispatchCiForReleaseBranch, prNumberFromUrl } from "./dispatch-ci";
 import { latestReleaseTag, refreshReleaseSize } from "./release-size";
 import type { PublishSignedBranch } from "./signed-commits";
@@ -34,9 +34,11 @@ const STABLE_TAG_PATTERN = /^v(\d+)\.(\d+)\.(\d+)$/;
 const RELEASE_BRANCH_PATTERN = /^release\/(\d+)\.(\d+)\.(\d+)$/;
 const MATRIX_COMPONENT_PATTERN = /^conformance\/matrix\/(?!index\.json$)([^/]+)\.json$/;
 const SASS_BASELINE_PATH = "scripts/fixtures/sass-config-baseline.json";
+const SASS_RELEASE_BASELINE_PATH = "scripts/fixtures/sass-config-release-baseline.json";
 const STYLESHEET_SNAPSHOT_PATH = "test/styles/full-stylesheet.snapshot.json";
 const GENERATED_BACKPORT_FILES = new Set([
   SASS_BASELINE_PATH,
+  SASS_RELEASE_BASELINE_PATH,
   STYLESHEET_SNAPSHOT_PATH,
 ]);
 
@@ -78,40 +80,6 @@ export async function regenerateStylesheetSnapshot(cwd: string): Promise<void> {
   }
   const snapshot = { selectors: [...new Set(selectors)].sort(), properties };
   await writeFile(join(cwd, STYLESHEET_SNAPSHOT_PATH), `${JSON.stringify(snapshot, null, 2)}\n`);
-}
-
-/**
- * Recompute every non-`main` `sources.*` digest in `sass-config-baseline.json`
- * (`elements`, `themes/*`) using the same expanded Sass compile that
- * `test/styles/sass-config.test.ts` checks. `sources.main` is owned by
- * `pins:update --combined`.
- */
-export async function regenerateSassSourceDigests(cwd: string): Promise<boolean> {
-  const baselinePath = join(cwd, SASS_BASELINE_PATH);
-  const baseline = JSON.parse(await readFile(baselinePath, "utf8")) as {
-    sources?: Record<string, string>;
-    [key: string]: unknown;
-  };
-  if (!baseline.sources) return false;
-  const sass = await import("sass");
-  let changed = false;
-  for (const [entry, digest] of Object.entries(baseline.sources)) {
-    if (entry === "main") continue;
-    const css = sass.compileString(`@use "${entry}";`, {
-      loadPaths: [join(cwd, "src/styles")],
-      style: "expanded",
-      logger: sass.Logger.silent,
-    }).css;
-    const measured = createHash("sha256").update(css).digest("hex");
-    if (measured !== digest) {
-      baseline.sources[entry] = measured;
-      changed = true;
-    }
-  }
-  if (changed) {
-    await writeFile(baselinePath, `${JSON.stringify(baseline, null, 2)}\n`);
-  }
-  return changed;
 }
 
 export interface PatchTarget {
@@ -216,15 +184,19 @@ export function formatReleasePrBody(
   entries: readonly BackportEntry[],
   existingBody?: string,
   sizeLine?: string,
+  baselineSection?: string,
 ): string {
   const header = `## Release ${version}\n\nAutomated patch backport from \`next\`.\n\n### Included fixes\n`;
   const lines: string[] = [];
   let existingSizeLine: string | undefined;
+  let existingBaseline: string | undefined;
   if (existingBody) {
     for (const line of existingBody.split("\n")) {
       if (/^- #\d+\b/.test(line.trim())) lines.push(line.trim());
       else if (/^Size:[ \t]*\S/.test(line.trim())) existingSizeLine = line.trim();
     }
+    const baselineStart = existingBody.indexOf("### Release-owned stylesheet baseline");
+    if (baselineStart >= 0) existingBaseline = existingBody.slice(baselineStart).trim();
   }
   for (const entry of entries) {
     const marker = `- #${entry.prNumber} `;
@@ -233,7 +205,8 @@ export function formatReleasePrBody(
     }
   }
   const size = sizeLine ?? existingSizeLine;
-  return `${header}${lines.join("\n")}\n${size ? `\n${size}\n` : ""}`;
+  const baseline = baselineSection?.trim() || existingBaseline || formatReleaseBaselinePrSection([]);
+  return `${header}${lines.join("\n")}\n${size ? `\n${size}\n` : ""}\n${baseline}\n`;
 }
 
 export function formatConflictComment(
@@ -818,11 +791,14 @@ export async function runBackportInRepo(options: BackportRepoOptions): Promise<B
       await mustGit(cwd, pushArgs);
     }
   }
+  const bodyBase = await mustGit(cwd, ["merge-base", mainRef, "HEAD"]);
+  const baselineSection = await releaseBaselinePrSectionFromGit(cwd, bodyBase, "HEAD");
   const prBody = formatReleasePrBody(
     target.version,
     [{ prNumber, title: prTitle, sha: commitSha }],
     existingPrBody,
     sizeLine,
+    baselineSection,
   );
   return {
     status: "ok",
@@ -857,9 +833,6 @@ async function regenerateBackportArtifacts(
   await execCommand(cwd, ["bun", "run", "build"]);
   await execCommand(cwd, ["bun", "run", "pins:update"]);
   await execCommand(cwd, ["bun", "run", "pins:update", "--combined"]);
-  if (await Bun.file(join(cwd, SASS_BASELINE_PATH)).exists()) {
-    await regenerateSassSourceDigests(cwd);
-  }
   if (await Bun.file(join(cwd, STYLESHEET_SNAPSHOT_PATH)).exists()) {
     await regenerateStylesheetSnapshot(cwd);
   }

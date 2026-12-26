@@ -25,6 +25,7 @@ import { readdirSync } from "node:fs";
 import { readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { checkForwardMergeVersionFloor } from "./release/forward-merge";
+import { RELEASE_BASELINE_PATH, releaseBaselineEditRefusal } from "./release-baseline-guard";
 
 export const FRAGMENT_DIR = ".changes";
 export const SECTION_ORDER = ["Added", "Changed", "Deprecated", "Removed", "Fixed", "Security"] as const;
@@ -658,6 +659,12 @@ async function checkCommand(): Promise<void> {
   }
   const verified = typeof mainSync === "object" ? mainSync : undefined;
   const errors = lintChanges({ branch, changes, fragments, mainSync: verified });
+  // The split pull request introduces the file; once it exists on the base,
+  // only release branches and forward-merge branches may edit it.
+  if (touched.includes(RELEASE_BASELINE_PATH) && (await treeEntries(base, RELEASE_BASELINE_PATH)).size > 0) {
+    const refusal = releaseBaselineEditRefusal(branch);
+    if (refusal) errors.push(refusal);
+  }
   if (changelogChanged && typeof mainSync === "string") {
     errors.push(`CHANGELOG.md: main release import rejected because ${mainSync}`);
   } else if (verified && !verified.allowChangelog) {

@@ -8,7 +8,7 @@ export const NON_GROUP_COMMANDS = [
   "bun test",
   // build, and the checks that read the built package
   "build", "dist-modules:check", "syntax:check", "typescale-defaults:check", "elements-css:check", "tokens:catalogue:check", "tooling:check", "classes:check", "ssr-comments:check", "ssr-consumer:check", "declaration-docs:check", "declaration-exports:check", "size:check", "readme:check", "notice:check", "docs-imports:check", "styles-package:check", "size",
-  "adapters:size", "size:report",
+  "adapters:size", "size:report", "release-baseline:report",
   // on a release candidate only
   "combined-stylesheet-pins:check", "matrix:provenance",
   // the catalogue identity gate builds the merge base beside this tree, so

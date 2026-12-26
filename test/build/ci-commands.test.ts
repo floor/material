@@ -726,6 +726,7 @@ describe("CI (.github/workflows/ci.yml)", () => {
       "static:release-sync:check": nightly,
       "package:combined-stylesheet-pins:check": "steps.release.outputs.candidate == 'true'",
       "package:matrix:provenance": "steps.release.outputs.candidate == 'true'",
+      "package:release-baseline:report": nightly,
       "browser:Run browser shard": `matrix.group != 'conformance-matrix' || !${nightly}`,
       "browser:matrix:determinism": `matrix.group == 'conformance-matrix' && ${nightly}`,
     };

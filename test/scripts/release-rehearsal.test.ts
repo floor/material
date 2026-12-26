@@ -840,7 +840,7 @@ describe("release rehearsal", () => {
     expect(rehearsalBlock).toMatch(/bun scripts\/release-rehearsal\.ts/);
     expect(rehearsalBlock).toMatch(/git fetch origin next --tags/);
     expect(rehearsalBlock).toMatch(/needs\.changes\.outputs\.release_type != 'docs'/);
-    expect(ci).toMatch(/needs: \[changes, static, tests, build, package, size-comment, browser, identity, comparators, ssr-worker, release-rehearsal\]/);
+    expect(ci).toMatch(/needs: \[changes, static, tests, build, package, size-comment, release-baseline-report, browser, identity, comparators, ssr-worker, release-rehearsal\]/);
     const rehearsalIdx = ci.indexOf("needs.release-rehearsal.result");
     const docsExitIdx = ci.indexOf('if [ "$RELEASE_TYPE" = docs ]');
     expect(rehearsalIdx).toBeGreaterThan(-1);
