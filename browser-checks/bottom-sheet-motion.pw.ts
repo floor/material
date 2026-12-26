@@ -1,0 +1,398 @@
+// browser-checks/bottom-sheet-motion.pw.ts
+//
+// #2292: the top of a bottom sheet's container, sampled on every frame.
+// Opening and closing are one movement on the spring (no jump in the first
+// frames, no step backwards before the target, and nothing past the target
+// beyond the spring's own 1.5% of the travel plus 1px). Expanding and
+// collapsing use the whole spring, to the content's real height. Checked for
+// standard and modal sheets, with and without a peek height, closed while it
+// opens, released halfway through a drag, and under reduced motion.
+import assert from "node:assert/strict";
+import { resolve } from "node:path";
+import { compileString, Logger } from "sass";
+import { engines, expect, test, type Page } from "./fixtures";
+
+engines("chromium", "firefox", "webkit");
+test.use({ viewport: { width: 800, height: 920 } });
+
+interface Frame {
+  t: number;
+  top: number;
+}
+
+interface Mark {
+  index: number;
+  time: number;
+  top: number;
+}
+
+interface Host extends HTMLElement {
+  show: () => unknown;
+  close: () => unknown;
+  expand: () => unknown;
+  collapse: () => unknown;
+}
+
+type FixtureWindow = Window & {
+  defineBottomSheet: typeof import("../src/elements/bottom-sheet").defineBottomSheet;
+  __bm: {
+    mount: (modal: boolean, peek: number | null) => void;
+    host: () => Host;
+    top: () => number;
+    state: () => { open: boolean; expanded: boolean };
+    start: () => void;
+    mark: (top?: number) => Mark;
+    finish: (options?: { minMs?: number; timeout?: number }) => Promise<Frame[]>;
+  };
+};
+
+const root = resolve(import.meta.dir, "..");
+const compile = (source: string): string =>
+  compileString(`@use "${source}";`, { loadPaths: [resolve(root, "src/styles")], style: "compressed", logger: Logger.silent }).css;
+
+let js: string;
+let theme: string;
+let sheetCss: string;
+
+test.beforeAll(async () => {
+  theme = compile("themes/baseline");
+  sheetCss = compile("components/bottom-sheet");
+  const virtualEntry = "bottom-sheet-motion-entry.ts";
+  const bundle = await Bun.build({
+    entrypoints: [virtualEntry],
+    target: "browser",
+    format: "iife",
+    plugins: [{
+      name: "bottom-sheet-motion-fixture",
+      setup(build) {
+        build.onResolve({ filter: /^bottom-sheet-motion-entry\.ts$/ }, () => ({ path: virtualEntry, namespace: "bottom-sheet-motion" }));
+        build.onLoad({ filter: /.*/, namespace: "bottom-sheet-motion" }, () => ({
+          contents: `
+            import { defineBottomSheet } from ${JSON.stringify(resolve(root, "src/elements/bottom-sheet.ts"))};
+            import { registerStyles } from ${JSON.stringify(resolve(root, "src/elements/styles.ts"))};
+            registerStyles({ "bottom-sheet": ${JSON.stringify(sheetCss)} });
+            Object.assign(window, { defineBottomSheet });
+          `,
+          loader: "ts",
+        }));
+      },
+    }],
+  });
+  assert(bundle.success, String(bundle.logs));
+  js = (await bundle.outputs[0]!.text()).replaceAll("\u0000", "\\u0000");
+});
+
+const installHelpers = async (page: Page): Promise<void> => {
+  await page.evaluate(() => {
+    const w = window as unknown as FixtureWindow;
+    let frames: Frame[] = [];
+    let recording = false;
+    let host: Host | null = null;
+    const container = (): HTMLElement => host!.shadowRoot!.querySelector<HTMLElement>(".mtrl-bottom-sheet__container")!;
+    const step = (t: number): void => {
+      if (!recording) return;
+      frames.push({ t, top: container().getBoundingClientRect().top });
+      requestAnimationFrame(step);
+    };
+    w.__bm = {
+      mount(modal, peek) {
+        document.querySelector("#stage")!.replaceChildren();
+        host = document.createElement("m-bottom-sheet") as Host;
+        if (modal) {
+          host.setAttribute("variant", "modal");
+          host.setAttribute("modal", "");
+        }
+        if (peek !== null) host.setAttribute("peek-height", String(peek));
+        host.setAttribute("headline", "Share");
+        const body = document.createElement("div");
+        body.style.height = "560px";
+        body.textContent = "Notes";
+        host.append(body);
+        document.querySelector("#stage")!.append(host);
+      },
+      host: () => host!,
+      top: () => container().getBoundingClientRect().top,
+      state: () => ({ open: host!.hasAttribute("open"), expanded: host!.hasAttribute("expanded") }),
+      start() {
+        frames = [];
+        recording = true;
+        requestAnimationFrame(step);
+      },
+      mark(top) {
+        return { index: frames.length, time: performance.now(), top: top ?? container().getBoundingClientRect().top };
+      },
+      finish({ minMs = 0, timeout = 900 } = {}) {
+        return new Promise<Frame[]>((resolve) => {
+          const begin = performance.now();
+          let last = container().getBoundingClientRect().top;
+          let stable = 0;
+          const check = (): void => {
+            const now = performance.now();
+            const top = container().getBoundingClientRect().top;
+            if (Math.abs(top - last) <= 0.2) stable += 1;
+            else stable = 0;
+            last = top;
+            const running = container().getAnimations().some((animation) => animation.playState === "running");
+            if ((now - begin >= minMs && stable >= 4 && !running) || now - begin >= timeout) {
+              recording = false;
+              resolve(frames);
+              return;
+            }
+            requestAnimationFrame(check);
+          };
+          requestAnimationFrame(check);
+        });
+      },
+    };
+  });
+};
+
+const openPage = async (page: Page): Promise<void> => {
+  await page.setContent('<!doctype html><html lang="en" data-theme="baseline"><body style="margin:0;padding:0"><div id="stage"></div></body></html>');
+  await page.addStyleTag({ content: theme });
+  await page.addScriptTag({ content: js });
+  await page.evaluate(() => (window as unknown as FixtureWindow).defineBottomSheet());
+  await installHelpers(page);
+};
+
+const quietFrames = async (page: Page): Promise<void> => {
+  await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+};
+
+const mount = async (page: Page, modal: boolean, peek: number | null): Promise<void> => {
+  await page.evaluate(({ modal, peek }) => (window as unknown as FixtureWindow).__bm.mount(modal, peek), { modal, peek });
+  await quietFrames(page);
+};
+
+const act = async (page: Page, action: "show" | "close" | "expand" | "collapse"): Promise<Mark> => {
+  await page.evaluate(() => (window as unknown as FixtureWindow).__bm.start());
+  await quietFrames(page);
+  return page.evaluate((name) => {
+    const bm = (window as unknown as FixtureWindow).__bm;
+    const before = bm.top();
+    bm.host()[name]();
+    return bm.mark(before);
+  }, action);
+};
+
+const settle = async (page: Page): Promise<number> => {
+  return page.evaluate(() => (window as unknown as FixtureWindow).__bm.finish().then(() => (window as unknown as FixtureWindow).__bm.top()));
+};
+
+interface MotionOptions {
+  minReachMs?: number;
+}
+
+const checkMotion = (label: string, frames: Frame[], mark: Mark, options: MotionOptions = {}): string[] => {
+  const failures: string[] = [];
+  const post = frames.slice(mark.index);
+  if (post.length < 2) {
+    failures.push(`${label}: too few frames (${frames.length})`);
+    return failures;
+  }
+  const start = mark.top;
+  const target = post[post.length - 1]!.top;
+  const travel = target - start;
+  if (Math.abs(travel) < 1) {
+    failures.push(`${label}: no movement (${start} -> ${target})`);
+    return failures;
+  }
+  const sign = Math.sign(travel);
+  const allowance = 0.015 * Math.abs(travel) + 1;
+  const initial = post[0]!;
+  if (initial.top !== undefined) {
+    const delta = initial.top - start;
+    if (delta * sign < -0.5) failures.push(`${label}: first frame moves backwards (${start} -> ${initial.top}, target ${target})`);
+    const dt = initial.t - mark.time;
+    if (dt <= 25 && Math.abs(delta) > 0.4 * Math.abs(travel) + 2) {
+      failures.push(`${label}: first frame jumps ${delta.toFixed(1)} px of ${travel.toFixed(1)} in ${dt.toFixed(1)} ms`);
+    }
+  }
+  let prev = start;
+  let maxBeyond = 0;
+  for (const frame of post) {
+    const delta = frame.top - prev;
+    const remaining = (target - prev) * sign;
+    if (remaining > 0.5 && delta * sign < -0.5) {
+      failures.push(`${label}: step backwards before the target (${prev.toFixed(1)} -> ${frame.top.toFixed(1)}, target ${target.toFixed(1)})`);
+      break;
+    }
+    const beyond = (frame.top - target) * sign;
+    if (beyond > maxBeyond) maxBeyond = beyond;
+    prev = frame.top;
+  }
+  if (maxBeyond > allowance + 0.01) {
+    failures.push(`${label}: ${maxBeyond.toFixed(1)} px past the target (allowance ${allowance.toFixed(1)})`);
+  }
+  if (Math.abs(target - post[post.length - 1]!.top) > 0.5) {
+    failures.push(`${label}: did not settle (${post[post.length - 1]!.top} vs ${target})`);
+  }
+  if (options.minReachMs !== undefined) {
+    const settledFrame = post.find((frame) => Math.abs(frame.top - target) <= 1);
+    const reach = settledFrame ? settledFrame.t - mark.time : Number.POSITIVE_INFINITY;
+    if (reach < options.minReachMs) {
+      failures.push(`${label}: reached the target in ${reach.toFixed(0)} ms, before the spring (${options.minReachMs} ms)`);
+    }
+  }
+  return failures;
+};
+
+const dragRelease = async (page: Page): Promise<Mark> => {
+  const handle = page.locator(".mtrl-bottom-sheet__handle");
+  const box = await handle.boundingBox();
+  assert(box, "drag handle has no box");
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  const steps = 10;
+  for (let step = 1; step <= steps; step += 1) {
+    await page.mouse.move(x, y - 25 * step);
+    await page.waitForTimeout(30); // stays: pointer pacing inside a drag
+  }
+  await page.waitForTimeout(130); // stays: still before release, velocity zero
+  return page.evaluate(() => {
+    const bm = (window as unknown as FixtureWindow).__bm;
+    return bm.mark(bm.top());
+  });
+};
+
+test("bottom sheet container top follows the spring on every frame", async ({ page }) => {
+  await openPage(page);
+  const failures: string[] = [];
+  for (const modal of [false, true]) {
+    for (const peek of [212, null]) {
+      const tag = `${modal ? "modal" : "standard"} ${peek === null ? "no peek" : `peek ${peek}`}`;
+      const mountPartial = async () => {
+        await mount(page, modal, peek);
+        await page.evaluate(() => (window as unknown as FixtureWindow).__bm.host().show());
+        await settle(page);
+      };
+      const mountExpanded = async () => {
+        await mount(page, modal, peek);
+        await page.evaluate(() => {
+          const host = (window as unknown as FixtureWindow).__bm.host();
+          host.setAttribute("expanded", "");
+          host.setAttribute("open", "");
+        });
+        await settle(page);
+      };
+
+      // Open: hidden -> partial.
+      {
+        await mount(page, modal, peek);
+        const mark = await act(page, "show");
+        const frames = await page.evaluate(() => (window as unknown as FixtureWindow).__bm.finish());
+        failures.push(...checkMotion(`${tag} open`, frames, mark));
+        const state = await page.evaluate(() => (window as unknown as FixtureWindow).__bm.state());
+        expect(state, `${tag} open state`).toEqual({ open: true, expanded: false });
+      }
+
+      // Close: partial -> hidden.
+      {
+        await mountPartial();
+        const mark = await act(page, "close");
+        const frames = await page.evaluate(() => (window as unknown as FixtureWindow).__bm.finish());
+        failures.push(...checkMotion(`${tag} close`, frames, mark));
+        expect(await page.evaluate(() => (window as unknown as FixtureWindow).__bm.state()), `${tag} close state`).toEqual({ open: false, expanded: false });
+      }
+
+      // Expand: partial -> expanded, the whole spatial spring.
+      {
+        await mountPartial();
+        const mark = await act(page, "expand");
+        const frames = await page.evaluate(() => (window as unknown as FixtureWindow).__bm.finish());
+        failures.push(...checkMotion(`${tag} expand`, frames, mark, { minReachMs: 150 }));
+        expect(await page.evaluate(() => (window as unknown as FixtureWindow).__bm.state()), `${tag} expand state`).toEqual({ open: true, expanded: true });
+      }
+
+      // Collapse: expanded -> partial.
+      {
+        await mountExpanded();
+        const mark = await act(page, "collapse");
+        const frames = await page.evaluate(() => (window as unknown as FixtureWindow).__bm.finish());
+        failures.push(...checkMotion(`${tag} collapse`, frames, mark, { minReachMs: 150 }));
+        expect(await page.evaluate(() => (window as unknown as FixtureWindow).__bm.state()), `${tag} collapse state`).toEqual({ open: true, expanded: false });
+      }
+
+      // Closed while it opens: the close reverses from where the sheet is and
+      // reaches hidden without a jump or moving back up.
+      {
+        await mount(page, modal, peek);
+        await page.evaluate(() => (window as unknown as FixtureWindow).__bm.start());
+        await quietFrames(page);
+        await page.evaluate(() => (window as unknown as FixtureWindow).__bm.host().show());
+        await page.waitForTimeout(75);
+        const mark = await page.evaluate(() => {
+          const bm = (window as unknown as FixtureWindow).__bm;
+          const before = bm.top();
+          bm.host().close();
+          return bm.mark(before);
+        });
+        const frames = await page.evaluate(() => (window as unknown as FixtureWindow).__bm.finish());
+        failures.push(...checkMotion(`${tag} closed while opening`, frames, mark));
+        expect(await page.evaluate(() => (window as unknown as FixtureWindow).__bm.state()), `${tag} closed while opening state`).toEqual({ open: false, expanded: false });
+      }
+
+      // Drag released halfway, slowly (velocity zero): settles on the nearest anchor.
+      if (modal === false && peek === 212) {
+        await mountPartial();
+        await page.evaluate(() => (window as unknown as FixtureWindow).__bm.start());
+        const mark = await dragRelease(page);
+        await page.mouse.up();
+        const frames = await page.evaluate(() => (window as unknown as FixtureWindow).__bm.finish());
+        failures.push(...checkMotion(`${tag} drag released halfway`, frames, mark, { minReachMs: 150 }));
+        expect(await page.evaluate(() => (window as unknown as FixtureWindow).__bm.state()), `${tag} drag state`).toEqual({ open: true, expanded: true });
+      }
+    }
+  }
+  assert.equal(failures.length, 0, `Bottom sheet motion failures:\n${failures.join("\n")}`);
+  console.log("bottom sheet motion: every container top follows the spring.");
+});
+
+test("bottom sheet motion under reduced motion does not travel", async ({ page }) => {
+  await openPage(page);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const failures: string[] = [];
+  for (const modal of [false, true]) {
+    for (const peek of [212, null]) {
+      const tag = `${modal ? "modal" : "standard"} ${peek === null ? "no peek" : `peek ${peek}`}`;
+      const checkDirect = async (label: string, run: () => Promise<Mark>, expectedState: { open: boolean; expanded: boolean }) => {
+        const mark = await run();
+        const frames = await page.evaluate(() => (window as unknown as FixtureWindow).__bm.finish({ minMs: 60, timeout: 160 }));
+        const post = frames.slice(mark.index);
+        if (!post.length) {
+          failures.push(`${label}: no frames`);
+          return;
+        }
+        const end = post[post.length - 1]!.top;
+        if (Math.abs(post[0]!.top - end) > 0.5) {
+          failures.push(`${label}: travelled from ${post[0]!.top.toFixed(1)} to ${end.toFixed(1)}`);
+        }
+        if (Math.abs(end - mark.top) < 1) {
+          failures.push(`${label}: did not move (${mark.top.toFixed(1)})`);
+        }
+        expect(await page.evaluate(() => (window as unknown as FixtureWindow).__bm.state()), `${label} state`).toEqual(expectedState);
+      };
+      // Open.
+      await mount(page, modal, peek);
+      const reducedAct = async (name: "show" | "expand" | "collapse" | "close") => {
+        await page.evaluate(() => (window as unknown as FixtureWindow).__bm.start());
+        await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+        return page.evaluate((action) => {
+          const bm = (window as unknown as FixtureWindow).__bm;
+          const before = bm.top();
+          bm.host()[action]();
+          return bm.mark(before);
+        }, name);
+      };
+      await checkDirect(`${tag} reduced open`, () => reducedAct("show"), { open: true, expanded: false });
+      // Expand (partial -> expanded), collapse (expanded -> partial), close.
+      await checkDirect(`${tag} reduced expand`, () => reducedAct("expand"), { open: true, expanded: true });
+      await checkDirect(`${tag} reduced collapse`, () => reducedAct("collapse"), { open: true, expanded: false });
+      await checkDirect(`${tag} reduced close`, () => reducedAct("close"), { open: false, expanded: false });
+    }
+  }
+  assert.equal(failures.length, 0, `Bottom sheet reduced motion failures:\n${failures.join("\n")}`);
+  console.log("bottom sheet motion: reduced motion jumps to the target.");
+});
