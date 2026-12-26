@@ -1942,6 +1942,8 @@
     ".mtrl-search--docked.mtrl-search--view .mtrl-search__surface",
     ".mtrl-search--docked.mtrl-search--view .mtrl-search__surface::backdrop",
     ".mtrl-search--full-width",
+    ".mtrl-search--fullscreen .mtrl-search__container",
+    ".mtrl-search--fullscreen .mtrl-search__surface[data-search-placing]",
     ".mtrl-search--fullscreen.mtrl-search--view .mtrl-search__container",
     ".mtrl-search--fullscreen.mtrl-search--view .mtrl-search__content",
     ".mtrl-search--fullscreen.mtrl-search--view .mtrl-search__surface",
