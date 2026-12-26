@@ -27,6 +27,27 @@ const row = (list: ListComponent<ListItem>, index = 0) => list.element.querySele
 const action = (list: ListComponent<ListItem>, index = 0) => row(list, index).querySelector<HTMLButtonElement>(".mtrl-list__action")!;
 const icon = '<svg viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/></svg>';
 
+/** Compare the whole row, ignoring only attribute order and per-instance IDs. */
+const anatomyOf = (element: HTMLElement): string => {
+  const copy = element.cloneNode(true) as HTMLElement;
+  const nodes = [copy, ...copy.querySelectorAll("*")];
+  const ids = new Map(nodes.filter(node => node.id).map((node, index) => [node.id, "local-" + index]));
+  for (const node of nodes) {
+    if (node.id) node.id = ids.get(node.id)!;
+    for (const attribute of ["aria-labelledby", "aria-describedby"]) {
+      const value = node.getAttribute(attribute);
+      if (value) node.setAttribute(attribute, value.split(" ").map(id => ids.get(id) ?? id).join(" "));
+    }
+    const classes = node.getAttribute("class");
+    if (classes) node.setAttribute("class", classes.split(/\s+/).sort().join(" "));
+    const attributes = Array.from(node.attributes, ({ name, value }) => [name, value] as const)
+      .sort(([a], [b]) => a.localeCompare(b));
+    for (const [name] of attributes) node.removeAttribute(name);
+    for (const [name, value] of attributes) node.setAttribute(name, value);
+  }
+  return copy.outerHTML;
+};
+
 describe("Material list anatomy", () => {
   test("one-, two- and three-line rows expose headline, overline and supporting text", () => {
     const list = mount([{ headline: "One" }, { headline: "Two", supportingText: "Detail" }, { headline: "Three", overline: "Category", supportingText: "Detail" }, { headline: "Wrap", supportingText: "Two lines of details", lines: 3 }]);
@@ -42,6 +63,59 @@ describe("Material list anatomy", () => {
     expect(row(list).querySelector(".mtrl-list__leading svg")).not.toBeNull();
     expect(row(list).querySelector(".mtrl-list__trailing")?.textContent).toBe("<b>5 min</b>");
   });
+  test.each([
+    [{ type: "icon", content: icon }, ""],
+    [{ type: "custom", content: "<span>12</span>" }, "12"],
+  ] as const)("refresh replaces %p with literal text %p even when the text already matches", async (leading, value) => {
+    const item: ListItem = { id: "row", headline: "One", leading };
+    const list = mount([item]);
+    const original = row(list);
+    item.leading = { type: "text", content: value };
+    await list.refresh();
+    const fresh = mount([{ ...item }]);
+    expect(row(list)).toBe(original);
+    expect(anatomyOf(original)).toBe(anatomyOf(row(fresh)));
+  });
+
+  test("refresh keeps the selected action while clearing disabled and supporting state", async () => {
+    const item: ListItem = { id: "row", headline: "Option", supportingText: "Detail", disabled: true };
+    const list = mount([item], { initialSelection: ["row"] });
+    const original = row(list);
+    const button = action(list);
+    item.disabled = false;
+    delete item.supportingText;
+    await list.refresh();
+    const fresh = mount([{ ...item }], { initialSelection: ["row"] });
+    expect(row(list)).toBe(original);
+    expect(action(list)).toBe(button);
+    expect(anatomyOf(original)).toBe(anatomyOf(row(fresh)));
+    expect(button.getAttribute("aria-pressed")).toBe("true");
+  });
+
+  test("insertion and reorder leave the focused action and row anatomy intact", async () => {
+    const items: ListItem[] = [
+      { id: "a", headline: "One" }, { id: "b", headline: "Two" }, { id: "c", headline: "Three" },
+    ];
+    const list = mount(items);
+    const original = row(list, 1);
+    const button = action(list, 1);
+    button.focus();
+    let blurs = 0;
+    button.addEventListener("blur", () => blurs++);
+    const seen = list.getAllItems();
+    seen.unshift({ id: "new", headline: "New" });
+    await list.refresh();
+    expect(row(list, 2)).toBe(original);
+    expect(document.activeElement).toBe(button);
+    seen.unshift(seen.pop()!);
+    await list.refresh();
+    const fresh = mount(seen.map(item => ({ ...item })));
+    expect(row(list, 3)).toBe(original);
+    expect(document.activeElement).toBe(button);
+    expect(blurs).toBe(0);
+    for (const i of seen.keys()) expect(anatomyOf(row(list, i))).toBe(anatomyOf(row(fresh, i)));
+  });
+
   for (const type of ["avatar", "image", "video"] as const) test(`${type} has a dedicated leading slot`, () => {
     const list = mount([{ headline: type, leading: { type, content: '<img src="media.png" alt="">' } }]);
     expect(row(list).querySelector(`.mtrl-list__leading--${type} img`)).not.toBeNull();
@@ -334,6 +408,41 @@ describe("single-select listbox mode", () => {
     expect(headline.textContent).toBe("Oberon");
     expect(option!.getAttribute("aria-labelledby")).toBe(headline.id);
     expect(option!.getAttribute("aria-describedby")).toBe(supporting.id);
+  });
+
+  test("refresh clears an option description when supporting text is removed", async () => {
+    const item: ListItem = { id: "row", headline: "Oberon", supportingText: "Classic chime" };
+    const list = mountBox([item]);
+    const option = options(list)[0]!;
+    option.focus();
+    delete item.supportingText;
+    await list.refresh();
+    const fresh = mountBox([{ ...item }]);
+    expect(options(list)[0]).toBe(option);
+    expect(document.activeElement).toBe(option);
+    expect(anatomyOf(option)).toBe(anatomyOf(options(fresh)[0]!));
+  });
+
+  test.each([true, false])("refresh replaces the option name when headline-only changes from %s", async (hasHeadline) => {
+    const item: ListItem = { id: "row", headline: "Fallback", name: "Fallback" };
+    const rendering = (element: HTMLElement, useHeadline: () => boolean) => () => {
+      if (useHeadline()) {
+        const headline = document.createElement("span");
+        headline.className = "mtrl-list__headline";
+        headline.id = "label";
+        headline.textContent = "Visible headline";
+        element.replaceChildren(headline);
+      } else element.replaceChildren();
+      return element;
+    };
+    let showHeadline = hasHeadline;
+    const container = document.createElement("div");
+    const list = mountBox([item], { renderItem: rendering(container, () => showHeadline) });
+    showHeadline = !showHeadline;
+    await list.refresh();
+    const fresh = mountBox([{ ...item }], { renderItem: rendering(document.createElement("div"), () => showHeadline) });
+    expect(options(list)[0]).toBe(container);
+    expect(anatomyOf(container)).toBe(anatomyOf(options(fresh)[0]!));
   });
 
   test("the radio is visual only, aria-hidden, and sits on the requested side", () => {
