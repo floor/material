@@ -790,6 +790,27 @@ describe("scripts/gate-log.ts", () => {
     expect(verifyGateLogCoverage(fastLog, SAMPLE_JOBS, RULES, { changedFiles: fastFiles }).ok).toBe(true);
   });
 
+  test.each([
+    ["matrix:check", "MATRIX_BASE_SHA"],
+    ["bottom-app-bar-toolbar:check", "PROTOTYPE_BASE_SHA"],
+  ] as const)("lane verification requires both command forms for %s", (check, variable) => {
+    const plain = "bun run " + check;
+    const bound = variable + "=" + BASE + " " + plain;
+    const jobs: GuardJob[] = [{ check, command: bound, engine: "chromium" }];
+    const options = { comparison: { base: BASE, head: HEAD, branch: "next" }, requireLaneCommandForms: true };
+    const log = renderGateLog({
+      base: BASE, head: HEAD, lane: "core", jobs,
+      records: [{ command: bound, exitCode: 0, seconds: 1 }],
+      size: "own 0 B", signature: "**Agent:** Gemini Neon 4 · reviewer",
+    });
+    const withPlain = log.replace("\n\nEngines:", "\n| browser | " + plain + " | pass | 1 |\n\nEngines:");
+    expect(verifyGateLogCoverage(withPlain, jobs, RULES, options).ok).toBe(true);
+    const boundOnly = verifyGateLogCoverage(log, jobs, RULES, options);
+    expect(boundOnly.gaps).toContain("missing plain CI lane command: " + plain);
+    const plainOnly = verifyGateLogCoverage(log.replace(bound, plain), jobs, RULES, options);
+    expect(plainOnly.gaps).toContain("missing comparison-bound command: " + bound);
+  });
+
   test("CLI verify requires the base and head selector union and refuses a SHA prefix on a plain row", () => {
     const dir = mkdtempSync(join(tmpdir(), "gate-log-union."));
     try {
