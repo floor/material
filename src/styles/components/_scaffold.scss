@@ -292,8 +292,10 @@ $fixed-large: v.pane-fixed-width("large");
     // detached sheets, and arbitrary slotted content are never stretched.
     > #{c.tag('navigation-rail')},
     > #{c.tag('navigation-drawer')}:not([modal]),
+    > #{c.tag('drawer')}:not([modal]),
     > slot::slotted(#{c.tag('navigation-rail')}),
-    > slot::slotted(#{c.tag('navigation-drawer')}:not([modal])) {
+    > slot::slotted(#{c.tag('navigation-drawer')}:not([modal])),
+    > slot::slotted(#{c.tag('drawer')}:not([modal])) {
       box-sizing: border-box;
       block-size: 100%;
       min-block-size: 0;
@@ -1121,7 +1123,7 @@ $fixed-large: v.pane-fixed-width("large");
         #{$p}-nested-margin: 0;
       }
 
-      > :is([slot='leading'], [slot='trailing']):is(#{c.tag('navigation-rail')}, #{c.tag('navigation-drawer')}:not([modal])) {
+      > :is([slot='leading'], [slot='trailing']):is(#{c.tag('navigation-rail')}, #{c.tag('navigation-drawer')}:not([modal]), #{c.tag('drawer')}:not([modal])) {
         box-sizing: border-box;
         block-size: 100%;
         min-block-size: 0;
