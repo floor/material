@@ -1205,3 +1205,108 @@ describe("scripts/gate-log.ts", () => {
     expect(passed.ok, passed.gaps.join("\n")).toBe(true);
   });
 });
+
+describe("gate-log preflight", () => {
+  const agent = "Agent: GPT Sol 6.2 · medium · builder";
+  const script = resolve(import.meta.dir, "../../scripts/gate-log.ts");
+
+  function withCheckout(run: (fixture: {
+    dir: string;
+    base: string;
+    git: (...args: string[]) => string;
+    preflight: (...args: string[]) => { exitCode: number; stderr: string };
+  }) => void) {
+    const dir = mkdtempSync(join(tmpdir(), "gate-log-preflight."));
+    try {
+      const git = (...args: string[]) => {
+        const result = Bun.spawnSync([
+          "git", "-c", "user.name=Fixture", "-c", "user.email=fixture@example.com",
+          "-c", "commit.gpgsign=false", ...args,
+        ], { cwd: dir, stdout: "pipe", stderr: "pipe" });
+        expect(result.exitCode, result.stderr.toString()).toBe(0);
+        return result.stdout.toString().trim();
+      };
+      git("init", "-q", "-b", "next");
+      mkdirSync(join(dir, "src"));
+      mkdirSync(join(dir, ".changes"));
+      writeFileSync(join(dir, "src/example.ts"), "export const example = 1;\n");
+      writeFileSync(join(dir, ".changes/earlier.md"), "Section: Fixed\n\n**Example**: Earlier fix. (#1)\n");
+      git("add", ".");
+      git("commit", "-qm", "base");
+      const base = git("rev-parse", "HEAD");
+      git("update-ref", "refs/remotes/origin/next", base);
+      git("switch", "-qc", "fix/example");
+      const preflight = (...args: string[]) => {
+        const result = Bun.spawnSync(["bun", "run", script, "preflight", ...args],
+          { cwd: dir, stdout: "pipe", stderr: "pipe" });
+        return { exitCode: result.exitCode, stderr: result.stderr.toString() };
+      };
+      run({ dir, base, git, preflight });
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }
+
+  test("accepts a known author and a new fragment, using origin/next by default", () => {
+    withCheckout(({ dir, git, preflight }) => {
+      writeFileSync(join(dir, "src/example.ts"), "export const example = 2;\n");
+      writeFileSync(join(dir, ".changes/example.md"), "Section: Fixed\n\n**Example**: Updated example. (#2)\n");
+      git("add", ".");
+      git("commit", "-qm", "fix(example): update source", "-m", agent);
+      const result = preflight();
+      expect(result.exitCode, result.stderr).toBe(0);
+    });
+  });
+
+  test("names both a GitHub Actions merge commit and a commit without a terminal Agent trailer", () => {
+    withCheckout(({ git, preflight }) => {
+      git("commit", "--allow-empty", "-qm", "ordinary commit without a trailer");
+      const missingTrailer = git("rev-parse", "HEAD");
+      git("switch", "-qc", "fix/side");
+      git("commit", "--allow-empty", "-qm", "fix: prepare a merge", "-m", agent);
+      git("switch", "-q", "fix/example");
+      git("-c", "user.name=github-actions[bot]", "-c", "user.email=41898282+github-actions[bot]@users.noreply.github.com",
+        "merge", "--no-ff", "-m", "chore(release): forward-merge into next",
+        "-m", "Agent: GitHub Actions · release-forward-merge", "fix/side");
+      const automationMerge = git("rev-parse", "HEAD");
+      const result = preflight();
+      expect(result.exitCode).toBe(1);
+      expect(result.stderr).toContain(missingTrailer.slice(0, 12));
+      expect(result.stderr).toContain("no terminal Agent trailer");
+      expect(result.stderr).toContain(automationMerge.slice(0, 12));
+      expect(result.stderr).toContain("GitHub Actions");
+    });
+  });
+
+  test("rejects one commit behind and does not count an inherited fragment", () => {
+    withCheckout(({ dir, git, preflight }) => {
+      writeFileSync(join(dir, "src/example.ts"), "export const example = 2;\n");
+      git("add", "src/example.ts");
+      git("commit", "-qm", "fix(example): update source without a fragment", "-m", agent);
+      const head = git("rev-parse", "HEAD");
+      git("switch", "-q", "next");
+      git("commit", "--allow-empty", "-qm", "chore: advance next", "-m", agent);
+      git("update-ref", "refs/remotes/origin/next", "HEAD");
+      const result = preflight("--head", head);
+      expect(result.exitCode).toBe(1);
+      expect(result.stderr).toContain("1 commit(s) behind");
+      expect(result.stderr).toContain("needs one .changes/<slug>.md fragment");
+    });
+  });
+
+  test("accepts 99 commits and rejects 100", () => {
+    withCheckout(({ base, git, preflight }) => {
+      const tree = git("rev-parse", "HEAD^{tree}");
+      let parent = base;
+      for (let index = 0; index < 99; index++) {
+        parent = git("commit-tree", tree, "-p", parent, "-m", "chore: fixture commit", "-m", agent);
+      }
+      const accepted = preflight("--head", parent);
+      expect(accepted.exitCode, accepted.stderr).toBe(0);
+      parent = git("commit-tree", tree, "-p", parent, "-m", "chore: commit 100", "-m", agent);
+      const refused = preflight("--head", parent);
+      expect(refused.exitCode).toBe(1);
+      expect(refused.stderr).toContain("100 commits");
+    });
+  });
+});

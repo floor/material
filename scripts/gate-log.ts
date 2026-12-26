@@ -6,6 +6,8 @@
 // retyped.
 //
 // Subcommands:
+//   preflight Check local history and changelog fragments before running a set
+//             into next. Fetch next first so origin/next names the current tip.
 //   run    Execute jobs from a guard-checks --json plan and record actual
 //          command or Playwright unit results as JSONL.
 //   render Build a v1 gate-log comment from a guard-checks --json plan plus
@@ -19,11 +21,12 @@ import { join, resolve } from "node:path";
 import { stripVTControlCharacters } from "node:util";
 import { pack, packBySeconds, runUnit, unitFailed, type Timings } from "../browser-checks/timings";
 import type { BrowserSpec } from "./browser-check-command";
+import { missingFragmentError, parseNameStatus } from "./changelog-fragments";
 import { GROUPS, selectionRequiresFullGroups } from "./ci-checks";
 import { formatCheckCommand, normalizeExpectedCommand } from "./ci-check-plan";
 import { noBrowserUnitsResult, planBrowserChecks, withBrowserSpecs, type BrowserGatePlan, type BrowserGateUnit } from "./gate-browser-plan";
 import { planDigest, readRunEvidence, RUN_SCOPES, type LanePacking, type RunItem, type RunMode, type RunScope, type RunStart } from "./gate-run-evidence";
-import { laneOfChangedFiles, parseGateLog, resolveThemeCorePaths, type MergeEvidenceRules, type ParsedGateLog } from "./merge-evidence";
+import { commitAgentTrailer, labOf, laneOfChangedFiles, parseGateLog, resolveThemeCorePaths, type MergeEvidenceRules, type ParsedGateLog } from "./merge-evidence";
 import { PACKAGE_CHECKS } from "./package-job-checks";
 
 export type GateKind = "repro" | "static" | "tests" | "build" | "package" | "browser" | "extra";
@@ -665,6 +668,62 @@ function parseFlags(argv: readonly string[]): { positional: string[]; flags: Map
   return { positional, flags };
 }
 
+function preflightSubcommand(argv: readonly string[]): number {
+  const { flags, positional } = parseFlags(argv);
+  if (positional.length || [...flags].some(([name, values]) => !["base", "head"].includes(name) || values.length !== 1)) {
+    console.error("Usage: bun scripts/gate-log.ts preflight [--base origin/next] [--head HEAD]");
+    return 2;
+  }
+
+  const git = (...args: string[]): string => {
+    const result = Bun.spawnSync(["git", ...args], { stdout: "pipe", stderr: "pipe" });
+    if (result.exitCode !== 0) throw new Error(result.stderr.toString().trim() || `git ${args[0]} failed`);
+    return result.stdout.toString();
+  };
+  const resolveCommit = (ref: string): string => git("rev-parse", "--verify", "--end-of-options", `${ref}^{commit}`).trim();
+
+  try {
+    const baseRef = flags.get("base")?.[0] ?? "origin/next";
+    const base = resolveCommit(baseRef);
+    const head = resolveCommit(flags.get("head")?.[0] ?? "HEAD");
+    const counts = /^(\d+)\s+(\d+)$/.exec(git("rev-list", "--left-right", "--count", `${base}...${head}`).trim());
+    if (!counts) throw new Error("could not read ahead and behind counts");
+    const behind = Number(counts[1]);
+    const ahead = Number(counts[2]);
+    const errors: string[] = [];
+    if (behind > 0) errors.push(`head is ${behind} commit(s) behind ${baseRef}; expected 0`);
+    if (ahead >= 100) errors.push(`head adds ${ahead} commits; expected fewer than 100`);
+
+    const rules = loadDefaultRules();
+    // Include merges. A bot merge brought in through another branch is still
+    // a new commit from the perspective of next.
+    const log = git("log", "-z", "--format=%H%x00%s%x00%B", `${base}..${head}`);
+    const fields = log.split("\0");
+    fields.pop();
+    if (fields.length !== ahead * 3) throw new Error("could not read every commit in the comparison");
+    for (let i = 0; i < fields.length; i += 3) {
+      const commit = `${fields[i]!.slice(0, 12)} (${stripVTControlCharacters(fields[i + 1]!)})`;
+      const model = commitAgentTrailer(fields[i + 2]);
+      if (!model) errors.push(`commit ${commit} has no terminal Agent trailer`);
+      else if (!labOf(model, rules)) errors.push(`commit ${commit} has an unrecognized Agent trailer ${JSON.stringify(model)}`);
+    }
+
+    const changes = parseNameStatus(git("diff", "--find-renames", "--name-status", "-z", base, head));
+    const fragmentError = missingFragmentError(changes);
+    if (fragmentError) errors.push(fragmentError);
+    if (errors.length) {
+      console.error("gate-log preflight: FAIL");
+      for (const error of errors) console.error(`  - ${error}`);
+      return 1;
+    }
+    console.log(`gate-log preflight: pass (${ahead} commits, 0 behind ${baseRef} at ${base.slice(0, 12)}, head ${head.slice(0, 12)})`);
+    return 0;
+  } catch (error) {
+    console.error(`gate-log preflight: ${error instanceof Error ? error.message : String(error)}`);
+    return 1;
+  }
+}
+
 function buildRunEnv(baseEnv: Record<string, string | undefined>, planHead?: string): Record<string, string | undefined> {
   const env: Record<string, string | undefined> = { ...baseEnv };
   delete env.GIT_AUTHOR_NAME;
@@ -1203,11 +1262,12 @@ async function verifySubcommand(argv: readonly string[]): Promise<number> {
 if (import.meta.main) {
   const [subcommand, ...rest] = process.argv.slice(2);
   let code: number;
-  if (subcommand === "run") code = await runSubcommand(rest);
+  if (subcommand === "preflight") code = preflightSubcommand(rest);
+  else if (subcommand === "run") code = await runSubcommand(rest);
   else if (subcommand === "render") code = await renderSubcommand(rest);
   else if (subcommand === "verify") code = await verifySubcommand(rest);
   else {
-    console.error("Usage: bun scripts/gate-log.ts <run|render|verify> ...");
+    console.error("Usage: bun scripts/gate-log.ts <preflight|run|render|verify> ...");
     code = 2;
   }
   process.exit(code);
