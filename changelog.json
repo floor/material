@@ -1,12 +1,48 @@
 {
-  "version": "3.23.9",
+  "version": "3.23.11",
   "date": "2026-12-26",
   "entries": [
     {
       "type": "Fixed",
-      "component": "Scaffold",
-      "summary": "Standard `<m-drawer>` in a leading or trailing slot fills the region height like `<m-navigation-drawer>`.",
-      "pr": 2271
+      "component": "Button group",
+      "summary": "Selected-only labels animate to their actual text width, in step with the button padding and gap.",
+      "pr": 2293
+    },
+    {
+      "type": "Fixed",
+      "component": "Navigation drawer",
+      "summary": "Opening scrim dimming now fades in 250 ms instead of 450 ms (no visible overshoot; opacity stops at 1).",
+      "pr": 2295
+    },
+    {
+      "type": "Fixed",
+      "component": "Navigation drawer",
+      "summary": "Collapsible sections reveal their rows in step with the panel height.",
+      "pr": 2294
+    },
+    {
+      "type": "Fixed",
+      "component": "Extended FAB",
+      "summary": "Entrance animation uses emphasized decelerate instead of CSS `ease`, and expand uses `cubic-bezier(0, 0, 0, 1)`.",
+      "pr": 2295
+    },
+    {
+      "type": "Fixed",
+      "component": "List",
+      "summary": "A trailing `<m-checkbox>` or `<m-switch>` element in a row takes part in the row's selection and takes the row's name.",
+      "pr": 2288
+    },
+    {
+      "type": "Fixed",
+      "component": "List",
+      "summary": "Refreshing list rows preserves the focus of existing row controls.",
+      "pr": 2283
+    },
+    {
+      "type": "Fixed",
+      "component": "Side sheet",
+      "summary": "Opening scrim dimming now fades in 250 ms instead of 450 ms (no visible overshoot; opacity stops at 1).",
+      "pr": 2295
     }
   ]
 }
