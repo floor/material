@@ -816,16 +816,16 @@
           }
         },
         "material": {
-          "value": "Level2",
+          "value": "Level0",
           "engines": null,
           "resolved": {
-            "elevation": "3dp",
-            "shadow": "rgba(0, 0, 0, 0.3) 0px 1px 2px 0px, rgba(0, 0, 0, 0.15) 0px 2px 6px 2px"
+            "elevation": "0dp",
+            "shadow": "none"
           }
         },
         "status": {
-          "spec": "match",
-          "compose": "match"
+          "spec": "drift",
+          "compose": "drift"
         },
         "note": "",
         "issue": null
@@ -861,16 +861,16 @@
           }
         },
         "material": {
-          "value": "Level2",
+          "value": "Level0",
           "engines": null,
           "resolved": {
-            "elevation": "3dp",
-            "shadow": "rgba(0, 0, 0, 0.3) 0px 1px 2px 0px, rgba(0, 0, 0, 0.15) 0px 2px 6px 2px"
+            "elevation": "0dp",
+            "shadow": "none"
           }
         },
         "status": {
-          "spec": "match",
-          "compose": "match"
+          "spec": "drift",
+          "compose": "drift"
         },
         "note": "",
         "issue": null
@@ -909,19 +909,20 @@
           }
         },
         "material": {
-          "value": "Level2",
+          "value": "Level0",
           "engines": null,
           "resolved": {
-            "elevation": "3dp",
-            "shadow": "rgba(0, 0, 0, 0.3) 0px 1px 2px 0px, rgba(0, 0, 0, 0.15) 0px 2px 6px 2px"
+            "elevation": "0dp",
+            "shadow": "none"
           }
         },
         "status": {
-          "spec": "match",
-          "compose": "match"
+          "spec": "drift",
+          "compose": "drift"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "app-bar/subtitle-colour/medium-flexible",
@@ -1952,5 +1953,5 @@
       }
     ]
   },
-  "measured": "2026-12-25"
+  "measured": "2026-12-26"
 }
