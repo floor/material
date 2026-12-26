@@ -3,6 +3,7 @@
     "button-group-coupled:check",
     "button-group-equal-width:check",
     "button-group-pressed-corner:check",
+    "button-group-selected-label-motion:check",
     "button-profile:check",
     "button-selected-square:check",
     "density:check",
