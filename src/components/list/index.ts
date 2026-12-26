@@ -24,6 +24,7 @@ export {
 // Export types for TypeScript
 export type {
   ListConfig,
+  ListSelectionMode,
   ListVariant,
   ListItem,
   ListSlot,

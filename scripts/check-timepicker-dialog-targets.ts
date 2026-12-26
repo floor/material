@@ -93,6 +93,9 @@ async function mount(page: Page, surface: Surface, fixture: Fixture, dir: "ltr" 
       picker.show();
     }
   }, { surface, fixture });
+  if (fixture.type === "scroll") {
+    await page.locator('.mtrl-time-picker__dialog[open] [role="spinbutton"]').first().waitFor();
+  }
   const group = page.getByRole("radiogroup", { name: "AM or PM" });
   await group.waitFor();
   await group.evaluate(async element => {

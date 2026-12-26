@@ -567,6 +567,10 @@
       "types": "./dist/core/icons/index.d.ts",
       "import": "./dist/core/icons/index.js"
     },
+    "./core/motion": {
+      "types": "./dist/core/motion/index.d.ts",
+      "import": "./dist/core/motion/index.js"
+    },
     "./core/shapes": {
       "types": "./dist/core/shapes/index.d.ts",
       "import": "./dist/core/shapes/index.js"
@@ -720,6 +724,7 @@
     "theme-roles:check": "bunx --bun playwright test browser-checks/theme-roles.pw.ts",
     "theme-origins:check": "bunx --bun playwright test browser-checks/theme-origins.pw.ts",
     "spring-tokens:check": "bunx --bun playwright test browser-checks/spring-tokens.pw.ts",
+    "motion-spring:check": "bunx --bun playwright test browser-checks/motion-spring.pw.ts",
     "root-exports:check": "bun run scripts/root-exports.ts",
     "component-exports:check": "bun run scripts/component-exports.ts",
     "component-exports:update": "bun run scripts/component-exports.ts --update",
@@ -759,6 +764,7 @@
     "drawer-headline:check": "bunx --bun playwright test browser-checks/drawer-headline.pw.ts",
     "drawer-modal-focus:check": "bunx --bun playwright test browser-checks/drawer-modal-focus.pw.ts",
     "shape-logical-corners:check": "bunx --bun playwright test browser-checks/shape-logical-corners.pw.ts",
+    "shape-mixin-sides:check": "bunx --bun playwright test browser-checks/shape-mixin-sides.pw.ts",
     "bottom-sheet:check": "bunx --bun playwright test browser-checks/bottom-sheet-drag.pw.ts",
     "bottom-sheet-focus:check": "bunx --bun playwright test browser-checks/bottom-sheet-focus.pw.ts",
     "sheet-closed-focus:check": "bunx --bun playwright test browser-checks/sheet-closed-focus.pw.ts",
@@ -882,6 +888,7 @@
     "list-selected-state-layer:check": "bunx --bun playwright test browser-checks/list-selected-state-layer.pw.ts",
     "list-trailing-gap:check": "bunx --bun playwright test browser-checks/list-trailing-gap.pw.ts",
     "list-row-targets:check": "bunx --bun playwright test browser-checks/list-row-targets.pw.ts",
+    "list-action-rows:check": "bunx --bun playwright test browser-checks/list-action-rows.pw.ts",
     "select:check": "bunx --bun playwright test browser-checks/select-on-demand.pw.ts && bunx --bun playwright test browser-checks/icon-registry-expand-more.pw.ts && bunx --bun playwright test browser-checks/select-popup-surface.pw.ts && bunx --bun playwright test browser-checks/select-conformance.pw.ts && bunx --bun playwright test browser-checks/select-outlined-hover-layer.pw.ts",
     "select-popup:check": "bunx --bun playwright test browser-checks/select-popup.pw.ts",
     "menu-pending-keys:check": "bunx --bun playwright test browser-checks/pending-menu-keys.pw.ts",

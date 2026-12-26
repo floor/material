@@ -17,8 +17,10 @@
  * `tone` is a segmented list's row tone: `surface` (the default) or
  * `surface-container`, the tone segmented rows painted before 3.17.0.
  *
- * `selection` is the factory's mode: `single` (the default), `multiple`, or
- * `none` (rows are not interactive). `value` on `<m-list>` and the items'
+ * `selection` is the factory's mode: `single` (the default), `multiple`,
+ * `none` (rows are not interactive), or `action` (full-row action buttons
+ * with no selection tracking; `activate` fires with `{ value }`, no `change`,
+ * and `value`/`values` stay `null`/`[]`). `value` on `<m-list>` and the items'
  * `selected` are the default selection, which moves the live one until the
  * user or script changes it; the `value` property is the live selection (the
  * first selected value, as on a native `<select multiple>`) and `values` all
@@ -32,7 +34,7 @@
 
 import { keepingDeclaredControl } from "./keep-declarations";
 import createList from "../components/list";
-import type { ListComponent, ListConfig, ListItem, ListSlot, SelectEvent } from "../components/list/types";
+import type { ListComponent, ListConfig, ListItem, ListSelectionMode, ListSlot, SelectEvent } from "../components/list/types";
 import { isServerDocument } from "../core/dom/server-document";
 import { safeUrl } from "../core/utils/url";
 import {
@@ -41,7 +43,7 @@ import {
 } from "./define";
 
 /** Config keys the element adds to the factory's. */
-interface ListElementConfig extends Partial<ListConfig<ListItem>> {
+interface ListElementConfig extends Partial<Omit<ListConfig<ListItem>, "selection">> {
   selection?: string;
   /** The `value` attribute, or the live `value` kept over a recreation. */
   selectedValue?: string;
@@ -49,7 +51,7 @@ interface ListElementConfig extends Partial<ListConfig<ListItem>> {
   selectedValues?: string[];
 }
 
-type SelectionMode = "none" | "single" | "multiple";
+type SelectionMode = ListSelectionMode;
 
 /** Values the declared items select by default (their `selected` attribute). */
 const defaultSelected = new WeakMap<ListComponent<ListItem>, string>();
@@ -171,9 +173,10 @@ const readList = (host: HTMLElement): Config => ({ items: declaredItems(host) })
 const create = (config: ListElementConfig): ListComponent<ListItem> => {
   const { selection, selectedValue, selectedValues, ...rest } = config;
   const items = rest.items ?? [];
-  const mode: SelectionMode = selection === "none" || selection === "multiple" ? selection : "single";
+  const mode: SelectionMode = selection === "none" || selection === "multiple" || selection === "action" ? selection : "single";
   let initial: string[];
-  if (selectedValues) initial = selectedValues;
+  if (mode === "action" || mode === "none") initial = [];
+  else if (selectedValues) initial = selectedValues;
   else {
     initial = items.filter((item) => item.selected).map((item) => String(item.id));
     if (selectedValue !== undefined) initial = mode === "multiple" ? [...initial, selectedValue] : [selectedValue];
@@ -183,8 +186,7 @@ const create = (config: ListElementConfig): ListComponent<ListItem> => {
   const component = createList({
     ...rest,
     items: items.map((item) => ({ ...item, selected: undefined })),
-    trackSelection: mode !== "none",
-    multiSelect: mode === "multiple",
+    selection: mode,
     initialSelection: mode === "multiple" ? initial : initial.slice(0, 1),
   });
   defaultSelected.set(component, selectedKey(items));
@@ -198,7 +200,9 @@ const selectedValues = (component: ListComponent<ListItem>): string[] =>
 
 /** Selects exactly these values; a single-selection list keeps the first. */
 const select = (component: ListComponent<ListItem>, values: string[]): void => {
-  component.setSelection(modes.get(component) === "multiple" ? values : values.slice(0, 1));
+  const mode = modes.get(component);
+  if (mode === "action" || mode === "none") return;
+  component.setSelection(mode === "multiple" ? values : values.slice(0, 1));
 };
 
 const toValues = (value: unknown): string[] =>
@@ -213,7 +217,7 @@ const toValues = (value: unknown): string[] =>
  */
 const updateList = (host: HTMLElement, component: ListComponent<ListItem>): boolean => {
   const declared = declaredItems(host);
-  if (selectedKey(declared) !== defaultSelected.get(component)) return false;
+  if (modes.get(component) !== "action" && selectedKey(declared) !== defaultSelected.get(component)) return false;
   const items = component.getAllItems();
   items.splice(0, items.length, ...declared.map((item) => ({ ...item, selected: undefined })));
   void component.refresh();

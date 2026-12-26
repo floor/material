@@ -381,9 +381,33 @@ $sheet-overshoot-guard: 32px;
   }
 }
 
-// Shape
-@mixin shape($size) {
-  border-radius: f.get-shape($size);
+// Shape (https://m3.material.io/styles/shape/corner-radius-scale)
+// Supports uniform corners (`@include shape('large')`) and per-side logical
+// corners (`'top'`, `'start'`, `'end'`, corresponding to M3's corner.<size>.top,
+// corner.<size>.start, and corner.<size>.end tokens). Logical border-radius
+// properties mirror automatically in RTL (`dir="rtl"` or `direction: rtl`).
+@mixin shape($size, $side: null) {
+  $radius: f.get-shape($size);
+  @if $side == null {
+    border-radius: $radius;
+  } @else if $side == "top" {
+    border-start-start-radius: $radius;
+    border-start-end-radius: $radius;
+    border-end-start-radius: 0;
+    border-end-end-radius: 0;
+  } @else if $side == "start" {
+    border-start-start-radius: $radius;
+    border-end-start-radius: $radius;
+    border-start-end-radius: 0;
+    border-end-end-radius: 0;
+  } @else if $side == "end" {
+    border-start-end-radius: $radius;
+    border-end-end-radius: $radius;
+    border-start-start-radius: 0;
+    border-end-start-radius: 0;
+  } @else {
+    @error "Unknown shape side `#{$side}`: expected null, 'top', 'start', or 'end'.";
+  }
 }
 
 // Media Queries

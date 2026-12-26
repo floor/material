@@ -19,7 +19,7 @@ type Config = {
   inputTypography?: boolean;
 };
 
-const mount: Case["mount"] = (mtrl, host, data) => {
+const mount: Case["mount"] = async (mtrl, host, data) => {
   const { direction, seconds, experimental, disabled, toggleToInput, focusUnselected, verifyRest, type, format, orientation, dialVariant = "baseline", standalone, scrollSize = "small", inputTypography } = data as Config;
   const page = window as Window & { measuredTimepicker?: TimePickerComponent };
   page.measuredTimepicker?.destroy();
@@ -88,6 +88,13 @@ const mount: Case["mount"] = (mtrl, host, data) => {
       for (const style of mirrored) style.removeProperty(marker);
     }
     field.parentElement!.append(typography);
+  }
+  if ((experimental === "scroll" || experimental === "inline-scroll") && !toggleToInput) {
+    // Scroll mode loads its runtime on first use; wait for the fields before
+    // reading anything from them.
+    for (let attempt = 0; attempt < 500 && !picker.element.querySelector(".mtrl-time-picker__hours .mtrl-scroll-field__item[data-selected]"); attempt++) {
+      await new Promise(resolve => setTimeout(resolve, 0));
+    }
   }
   if (experimental === "scroll" && !toggleToInput) {
     const unselected = picker.element.querySelector<HTMLElement>(".mtrl-scroll-field__item:not([data-selected]) > .mtrl-scroll-field__label");

@@ -121,7 +121,7 @@ const displayNames: Readonly<Record<string, string>> = {
   timepicker: "Time picker",
 };
 // "Components" is a core change every component receives (the lifecycle, the element base).
-const extraScopes = ["Components", "Themes", "SSR", "Shapes"] as const;
+const extraScopes = ["Components", "Themes", "SSR", "Shapes", "Motion"] as const;
 const componentNames = new Set([
   ...readdirSync(new URL("../src/components/", import.meta.url), { withFileTypes: true })
     .filter(entry => entry.isDirectory())

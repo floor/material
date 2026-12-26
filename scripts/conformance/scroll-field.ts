@@ -4,7 +4,7 @@ import type { Case, State } from "./measure";
 
 type ScrollConfig = { scheme?: "light" | "dark"; seconds?: boolean; bounded?: boolean; unit: "hour" | "minute" | "second" };
 
-const mount: Case["mount"] = (mtrl, host, data) => {
+const mount: Case["mount"] = async (mtrl, host, data) => {
   const { seconds, bounded } = data as ScrollConfig;
   const page = window as Window & { fixtureScrollPicker?: TimePickerComponent };
   page.fixtureScrollPicker?.destroy();
@@ -17,6 +17,9 @@ const mount: Case["mount"] = (mtrl, host, data) => {
   page.fixtureScrollPicker = picker;
   host.append(picker.element);
   picker.open();
+  for (let attempt = 0; attempt < 500 && !picker.element.querySelector('.mtrl-time-picker__scroll-field [data-type="hour"][role="spinbutton"]'); attempt++) {
+    await new Promise(resolve => setTimeout(resolve, 0));
+  }
 };
 
 const dialog = ".mtrl-time-picker__dialog[open]";

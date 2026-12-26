@@ -97,6 +97,9 @@ describe("outside PR decisions at the current head", () => {
     const author = { ...commit, sha: old, commit: { message: "Fix\n\nAgent: Codex · high · builder" } };
     expect(outsideState({ ...pr, commits: 2 }, [], approvals, [run], [author, commit], now)?.state).not.toBe(ready);
     expect(outsideState({ ...pr, commits: 2 }, [], [...approvals, sign("Claude")], [run], [author, commit], now)?.state).toBe(ready);
+    const coAuthor = "Co-authored-by: gemini-code-assist <gemini-code-assist@users.noreply.github.com>";
+    expect(outsideState(pr, [], approvals, [run], [{ ...commit, commit: { message: "Fix\n\nAgent: Grok 4.7 · high · builder\n" + coAuthor } }], now)?.state).toBe(ready);
+    expect(outsideState(pr, [], approvals, [run], [{ ...commit, commit: { message: "Fix\n\n" + coAuthor + "\nAgent: Grok 4.7 · high · builder" } }], now)?.state).toBe(ready);
   });
 });
 

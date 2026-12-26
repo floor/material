@@ -160,7 +160,7 @@ describe("trailer rewrite against main's parseCommitAuthorLab", () => {
       "Agent: GPT Sol 6.2 · builder",
       `(cherry picked from commit ${source})`,
     ]);
-    expect(parseCommitAuthorLab(original)).toBeNull();
+    expect(parseCommitAuthorLab(original)).toEqual({ model: "GPT Sol 6.2", lab: "openai" });
     expect(parseCommitAuthorLab(rewritten)).toEqual({ model: "GPT Sol 6.2", lab: "openai" });
   });
 

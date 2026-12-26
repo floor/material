@@ -1,7 +1,7 @@
 // test/build/main-ci-proof.test.ts
 import { expect, test } from "bun:test";
 import { createHash } from "node:crypto";
-import { verifyMainCi, verifyNextMergeCi, type MainPush, type MergeProof } from "../../scripts/main-ci-proof";
+import { readCommitAgentTrailer, verifyMainCi, verifyNextMergeCi, type MainPush, type MergeProof } from "../../scripts/main-ci-proof";
 
 const sha = (digit: string) => digit.repeat(40);
 
@@ -149,4 +149,10 @@ test.each<[string, (run: ReturnType<typeof fixture>["state"]["queueRun"]) => voi
 test("falls back to the pull request proof when the merge queue left no run", async () => {
   const { check } = fixture();
   expect(await check()).toEqual({ covered: true, run: 85, pull: 42, tree: sha("f") });
+});
+
+test("the Agent line may sit anywhere in the final trailer block", () => {
+  const coAuthor = "Co-authored-by: gemini-code-assist <gemini-code-assist@users.noreply.github.com>";
+  expect(readCommitAgentTrailer("fix: x\n\nAgent: Gemini Neon 4 · reviewer\n" + coAuthor)).toBe("Gemini Neon 4");
+  expect(readCommitAgentTrailer("fix: x\n\n" + coAuthor + "\nAgent: Gemini Neon 4 · reviewer")).toBe("Gemini Neon 4");
 });

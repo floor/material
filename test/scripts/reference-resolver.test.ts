@@ -191,9 +191,9 @@ describe("the reference resolver keeps M3 first and labels Compose falls back", 
     const tints = rows.filter(row => /\.surface-tint-layer\.color$/.test(row.token));
     const deviations = rows.filter(row => row.state === "accepted-deviation");
     expect(tints).toHaveLength(31);
-    expect(deviations).toHaveLength(36);
+    expect(deviations).toHaveLength(37);
     expect(deviations.every(row => row.inDenominator && row.reasonCode === "accepted-deviation")).toBe(true);
-    // The 30 live surface-tint rows, the modal height (#1069), the range band (#1074), the two state-free Switch handle rows (#1780), the Loading indicator default container (#1150) and the Navigation drawer scrim catalogue conflict (#1981).
+    // The 30 live surface-tint rows, the modal height (#1069), the range band (#1074), the two state-free Switch handle rows (#1780), the Loading indicator default container (#1150), the Navigation drawer scrim catalogue conflict (#1981) and the app bar scrolled elevation (color fill, no drop shadow).
     expect(new Set(deviations.map(row => row.issueKey))).toEqual(new Set([
       "surface-tint-layer",
       "datepicker/modal-height",
@@ -201,8 +201,9 @@ describe("the reference resolver keeps M3 first and labels Compose falls back", 
       "switch/handle-size-legacy",
       "loading-indicator/default-container-paint",
       "navigation-drawer/scrim-catalogue-conflict",
+      "app-bar/scroll-elevation",
     ]));
-    expect(new Set(deviations.map(row => row.issue))).toEqual(new Set([1239, 1069, 1074, 1780, 1150, 1981]));
+    expect(new Set(deviations.map(row => row.issue).filter(issue => issue !== undefined))).toEqual(new Set([1239, 1069, 1074, 1780, 1150, 1981]));
     const sample = deviations.find(row => row.issueKey === "surface-tint-layer")!;
     expect(sample.reason).toContain("surface-container roles");
     expect(resolveToken("md.comp.date-picker.modal.container.height")).toMatchObject({

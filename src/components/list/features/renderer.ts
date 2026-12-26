@@ -49,10 +49,11 @@ export const withRenderer = (config: ListConfig<ListItem>) =>
       const id = itemId(item, index); element.dataset.id = id;
       if (item.disabled) { element.classList.add(getClass("list__item--disabled")); element.setAttribute("aria-disabled", "true"); }
       let action: HTMLButtonElement | undefined;
-      if (config.trackSelection) {
+      const actionOnly = config.selection === "action";
+      if (config.trackSelection || actionOnly) {
         action = document.createElement("button"); action.type = "button";
         action.className = getClass("list__action"); action.disabled = !!item.disabled;
-        action.setAttribute("aria-pressed", "false");
+        if (!actionOnly) action.setAttribute("aria-pressed", "false");
         const headline = element.querySelector<HTMLElement>(`.${getClass("list__headline")}`);
         const supporting = element.querySelector<HTMLElement>(`.${getClass("list__supporting")}`);
         if (headline?.id && headline.textContent) action.setAttribute("aria-labelledby", headline.id);
@@ -67,6 +68,11 @@ export const withRenderer = (config: ListConfig<ListItem>) =>
       empty.setAttribute("role", "presentation"); empty.textContent = "No items"; fragment.append(empty);
     }
     container.replaceChildren(fragment);
+    if (config.selection === "action") {
+      const enabled = rows.filter(row => row.action && !row.item.disabled);
+      const tabTarget = (active !== undefined ? enabled.find(row => row.id === active) : undefined) ?? enabled[0];
+      for (const row of rows) if (row.action) row.action.tabIndex = row === tabTarget ? 0 : -1;
+    }
     alignTallRows();
     listeners.forEach(listener => listener());
     if (active !== undefined) rows.find(row => row.id === active)?.action?.focus();
