@@ -152,6 +152,30 @@ describe("the browser matrix", () => {
       expect(group.browsers.split(" ").every((engine) => ["chromium", "firefox", "webkit"].includes(engine))).toBe(true);
     }
   });
+
+  test("declares every engine that a group's direct script checks launch", () => {
+    const root = resolve(import.meta.dir, "../..");
+    const mismatches: string[] = [];
+    for (const group of GROUPS) {
+      const declared = new Set(group.browsers.split(/\s+/).filter(Boolean));
+      for (const check of group.checks) {
+        const cmd = scripts[check] ?? "";
+        const match = /scripts\/[a-z0-9/_-]+\.ts/.exec(cmd);
+        if (!match) continue;
+        const source = readFileSync(resolve(root, match[0]), "utf8");
+        const launched: string[] = [];
+        if (/\b(?:launchChromium|chromium\.launch)\s*\(/.test(source)) launched.push("chromium");
+        if (/\bfirefox\.launch\s*\(/.test(source)) launched.push("firefox");
+        if (/\bwebkit\.launch\s*\(/.test(source)) launched.push("webkit");
+        for (const engine of launched) {
+          if (!declared.has(engine)) {
+            mismatches.push(`${group.group} (${group.browsers}) -> ${check} (${match[0]}) launches ${engine}`);
+          }
+        }
+      }
+    }
+    expect(mismatches).toEqual([]);
+  });
 });
 
 describe("what each check covers", () => {

@@ -201,7 +201,7 @@ export const GROUPS: readonly Group[] = [
   { group: "forced-colors-edges", browsers: "chromium firefox webkit", checks: ["forced-colors-edges:check"] },
   { group: "forced-colors-control-states", browsers: "chromium firefox webkit", checks: ["forced-colors-state:check", "radio-pressed-state:check", "text-field-pressed-state:check", "checkbox-selected-outline:check"] },
   { group: "text-field-preupgrade", browsers: "chromium webkit", checks: ["text-field-preupgrade:check", "text-field-suggestions:check"] },
-  { group: "text-field-expressive", browsers: "chromium webkit", checks: ["text-field-expressive:check", "text-field-layouts:check", "text-field-group:check", "text-field-group-rows:check"] },
+  { group: "text-field-expressive", browsers: "chromium firefox webkit", checks: ["text-field-expressive:check", "text-field-layouts:check", "text-field-group:check", "text-field-group-rows:check"] },
   { group: "text-field-leading-icon", browsers: "chromium firefox webkit", checks: ["text-field-leading-icon:check"] },
   { group: "text-field-clear-button", browsers: "chromium firefox webkit", checks: ["text-field-clear-button:check"] },
   { group: "text-field-error-alert", browsers: "chromium firefox webkit", checks: ["text-field-counter-a11y:check", "text-field-error-alert:check", "text-field-required-asterisk:check"] },
