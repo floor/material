@@ -66,7 +66,6 @@ const SHARDS: Readonly<Record<string, readonly string[]>> = {
   "conformance-matrix": ["conformance-matrix"],
   "menu-context": ["menu-context"],
   "timepicker-element-motion": ["timepicker-element-motion"],
-  "bottom-sheet-motion": ["bottom-sheet-motion"],
   // Keep the expensive FAB menu cases in a separate shard from navigation-rail and material-compat.
   "container-08": [
     "navigation-rail", "zoom-shadow", "material-compat", "tabs-scrollable", "tabs-fixed-row",
@@ -75,7 +74,7 @@ const SHARDS: Readonly<Record<string, readonly string[]>> = {
   ],
   "container-11": [
     "fab-menu-items", "search-trailing-space", "card-last-region", "progress-updates",
-    "theme-documents", "list-drifts", "carousel-ax-tree", "close-icon-button-ripple",
+    "theme-documents", "list-drifts", "carousel-ax-tree", "close-icon-button-ripple", "bottom-sheet-motion",
   ],
   // The sweep measures three engines over three fixtures; each engine runs in
   // its own shard so full CI wall time stays around ~10 minutes.
