@@ -12,6 +12,15 @@ import { engines, test, type BrowserContext } from "./fixtures";
 
 engines("chromium", "firefox", "webkit");
 
+interface CenteredFrame {
+  handleCenter: number;
+  fillWidth: number;
+  centerDrift: number;
+  gap: number;
+  overlap: number;
+  settling: boolean;
+}
+
 declare global {
   interface Window {
     ready: boolean;
@@ -19,6 +28,7 @@ declare global {
     slider: SliderComponent;
     mount: (config: SliderConfig, width: number, theme: string, mode: string) => void;
     tapTrace: { began: number | null; samples: [number, number][] };
+    centeredSettleFrames: Promise<CenteredFrame[]>;
   }
 }
 
@@ -161,6 +171,70 @@ for (const mode of ["light", "dark"] as const) {
     });
   }
 }
+
+test("centered slider keeps its fill anchored during a cross-center settle", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto(`http://127.0.0.1:${server.port}/?motion`);
+  await page.waitForFunction(() => window.ready);
+  await page.evaluate(() => {
+    window.mount({ centered: true, min: -50, max: 50, value: 20, size: "M", showValue: false, ariaLabel: "Volume" },
+      320, "baseline", "light");
+  });
+  await settle(page);
+  const track = await page.locator(".mtrl-slider__track").boundingBox();
+  assert(track);
+  const x = track.x + 6 + (track.width - 12) * 0.21;
+  await page.mouse.move(x, track.y + track.height / 2);
+  await page.evaluate(() => {
+    const track = document.querySelector(".mtrl-slider__track")!.getBoundingClientRect();
+    const center = track.x + track.width / 2;
+    const fill = document.querySelector(".mtrl-slider__segment--active")!;
+    const handle = document.querySelector(".mtrl-slider__handle")!;
+    window.centeredSettleFrames = new Promise(resolve => {
+      document.addEventListener("pointerdown", () => {
+        const start = performance.now();
+        const frames: CenteredFrame[] = [];
+        const sample = () => {
+          const fillBox = fill.getBoundingClientRect();
+          const handleBox = handle.getBoundingClientRect();
+          const handleCenter = (handleBox.left + handleBox.right) / 2;
+          const halfBar = parseFloat(getComputedStyle(handle, "::before").width) / 2;
+          const barStart = handleCenter - halfBar;
+          const barEnd = handleCenter + halfBar;
+          frames.push({
+            handleCenter: handleCenter - center,
+            fillWidth: fillBox.width,
+            centerDrift: Math.min(Math.abs(fillBox.left - center), Math.abs(fillBox.right - center)),
+            gap: Math.max(0, barStart - fillBox.right, fillBox.left - barEnd),
+            overlap: Math.max(0, Math.min(barEnd, fillBox.right) - Math.max(barStart, fillBox.left)),
+            settling: window.slider.element.classList.contains("mtrl-slider--settling"),
+          });
+          if (performance.now() - start < 550) requestAnimationFrame(sample);
+          else resolve(frames);
+        };
+        requestAnimationFrame(sample);
+      }, { capture: true, once: true });
+    });
+  });
+  await page.mouse.down();
+  await page.waitForTimeout(250); // Reproduce the pointer hold before release.
+  await page.mouse.up();
+  const frames = await page.evaluate(() => window.centeredSettleFrames);
+  assert.equal(await page.getByRole("slider").getAttribute("aria-valuenow"), "-29");
+  const moving = frames.filter(frame => frame.settling);
+  const filled = moving.filter(frame => frame.fillWidth > 0.5);
+  assert(new Set(moving.map(frame => Math.round(frame.handleCenter))).size > 3, "the trace captures the handle in motion");
+  assert(filled.length > 0, "the trace captures visible fill while settling");
+  const tolerance = 0.5;
+  assert.deepEqual({
+    anchored: filled.every(frame => frame.centerDrift <= tolerance),
+    maintainsGap: filled.every(frame => frame.gap >= 6 - tolerance),
+    clearsHandle: filled.every(frame => frame.overlap <= tolerance),
+    collapsesNearCenter: moving.every(frame => Math.abs(frame.handleCenter) >= 6 || frame.fillWidth <= tolerance),
+  }, {
+    anchored: true, maintainsGap: true, clearsHandle: true, collapsesNearCenter: true,
+  });
+});
 
 test("slider", async ({ launch, browserName }) => {
 const engine = browserName;
