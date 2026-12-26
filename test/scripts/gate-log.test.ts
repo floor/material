@@ -8,6 +8,7 @@ import {
   gateOfJob,
   isReleaseGateLog,
   parseRunRecords,
+  preflightPullBodyError,
   renderGateLog,
   verifyGateLogCoverage,
   withFullGroups,
@@ -790,6 +791,82 @@ describe("scripts/gate-log.ts", () => {
     expect(verifyGateLogCoverage(fastLog, SAMPLE_JOBS, RULES, { changedFiles: fastFiles }).ok).toBe(true);
   });
 
+  test.each([
+    ["matrix:check", "MATRIX_BASE_SHA"],
+    ["bottom-app-bar-toolbar:check", "PROTOTYPE_BASE_SHA"],
+  ] as const)("lane verification requires both command forms for %s", (check, variable) => {
+    const plain = "bun run " + check;
+    const bound = variable + "=" + BASE + " " + plain;
+    const jobs: GuardJob[] = [{ check, command: bound, engine: "chromium" }];
+    const options = { comparison: { base: BASE, head: HEAD, branch: "next" }, requireLaneCommandForms: true };
+    const log = renderGateLog({
+      base: BASE, head: HEAD, lane: "core", jobs,
+      records: [{ command: bound, exitCode: 0, seconds: 1 }],
+      size: "own 0 B", signature: "**Agent:** Gemini Neon 4 · reviewer",
+    });
+    const withPlain = log.replace("\n\nEngines:", "\n| browser | " + plain + " | pass | 1 |\n\nEngines:");
+    expect(verifyGateLogCoverage(withPlain, jobs, RULES, options).ok).toBe(true);
+    const boundOnly = verifyGateLogCoverage(log, jobs, RULES, options);
+    expect(boundOnly.gaps).toContain("missing plain CI lane command: " + plain);
+    const plainOnly = verifyGateLogCoverage(log.replace(bound, plain), jobs, RULES, options);
+    expect(plainOnly.gaps).toContain("missing comparison-bound command: " + bound);
+  });
+
+  test("CLI verify requires the base and head selector union and refuses a SHA prefix on a plain row", () => {
+    const dir = mkdtempSync(join(tmpdir(), "gate-log-union."));
+    try {
+      const git = (...args: string[]) => {
+        const res = Bun.spawnSync(["git", "-c", "user.name=Fixture", "-c", "user.email=fixture@example.com",
+          "-c", "commit.gpgsign=false", ...args], { cwd: dir, stdout: "pipe", stderr: "pipe" });
+        expect(res.exitCode, res.stderr.toString()).toBe(0);
+        return res.stdout.toString().trim();
+      };
+      git("init", "-q", "-b", "main");
+      mkdirSync(join(dir, "scripts"));
+      const baseJob = { check: "lint", command: "bun run lint", engine: null };
+      const headJob = { check: "ts:check", command: "bun run ts:check", engine: null };
+      const selector = `console.log(JSON.stringify({ base: process.argv[2], head: process.argv[3],
+        jobs: [JSON.parse(await Bun.file("README.md").text())] }));\n`;
+      writeFileSync(join(dir, "scripts/guard-checks.ts"), selector);
+      writeFileSync(join(dir, "scripts/generate-themes.ts"), "export {};\n");
+      writeFileSync(join(dir, "README.md"), JSON.stringify(baseJob));
+      git("add", ".");
+      git("commit", "-qm", "base");
+      const base = git("rev-parse", "HEAD");
+      writeFileSync(join(dir, "README.md"), JSON.stringify(headJob));
+      git("add", "README.md");
+      git("commit", "-qm", "head");
+      const head = git("rev-parse", "HEAD");
+      const planPath = join(dir, "plan.json");
+      const logPath = join(dir, "log.md");
+      const script = resolve(import.meta.dir, "../../scripts/gate-log.ts");
+      const verify = (jobs: GuardJob[], change: (body: string) => string = body => body) => {
+        writeFileSync(planPath, JSON.stringify({ base, head, jobs }));
+        writeFileSync(logPath, change(renderGateLog({
+          base, head, lane: "fast", jobs,
+          records: jobs.map(({ command }) => ({ command, exitCode: 0, seconds: 1 })),
+          size: "own 0 B", signature: "**Agent:** Gemini Neon 4 · reviewer",
+        })));
+        return Bun.spawnSync(["bun", "run", script, "verify", logPath, "--plan", planPath],
+          { cwd: dir, stdout: "pipe", stderr: "pipe" });
+      };
+
+      for (const [present, absent] of [[baseJob, headJob], [headJob, baseJob]] as const) {
+        const miss = verify([present]);
+        expect(miss.stderr.toString()).toContain(`missing guard-checks pick: ${absent.command}`);
+        expect(miss.exitCode).toBe(1);
+      }
+      const green = verify([baseJob, headJob]);
+      expect(green.exitCode, green.stderr.toString()).toBe(0);
+      const prefixed = verify([baseJob, headJob], body => body.replace("Engines: none",
+        `| static | BASE_SHA=${base} bun run lint | pass | 1 |\n\nEngines: none`));
+      expect(prefixed.stderr.toString()).toMatch(/unrecognized SHA-bound gate row/);
+      expect(prefixed.exitCode).toBe(1);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   test("CLI render and verify refuse a lane mismatch against the git diff", () => {
     const dir = mkdtempSync(join(tmpdir(), "gate-log-lane."));
     try {
@@ -926,6 +1003,11 @@ describe("scripts/gate-log.ts", () => {
       expect(readFileSync(logPath, "utf8")).toContain("Lane: core");
       const comparison: GuardComparisonRef = { base: baseSha, branch: "next", head: headSha };
       const fullJobs = withFullGroups(plan.jobs, comparison);
+      for (const job of [...fullJobs]) {
+        if (job.check === "matrix:check" || job.check === "bottom-app-bar-toolbar:check") {
+          fullJobs.push({ ...job, command: "bun run " + job.check });
+        }
+      }
       const fullRecords: RunRecord[] = [...new Set(fullJobs.map(job => job.command))]
         .map(command => ({ command, exitCode: 0, seconds: 0 }));
       writeFileSync(logPath, renderGateLog({
@@ -1122,5 +1204,162 @@ describe("scripts/gate-log.ts", () => {
     });
     const passed = verifyGateLogCoverage(fullLog, [], RULES, { changedFiles: files, headScripts, comparison });
     expect(passed.ok, passed.gaps.join("\n")).toBe(true);
+  });
+});
+
+describe("gate-log preflight", () => {
+  const agent = "Agent: GPT Sol 6.2 · medium · builder";
+  const script = resolve(import.meta.dir, "../../scripts/gate-log.ts");
+
+  function withCheckout(run: (fixture: {
+    dir: string;
+    base: string;
+    git: (...args: string[]) => string;
+    preflight: (...args: string[]) => { exitCode: number; stderr: string };
+  }) => void) {
+    const dir = mkdtempSync(join(tmpdir(), "gate-log-preflight."));
+    try {
+      const git = (...args: string[]) => {
+        const result = Bun.spawnSync([
+          "git", "-c", "user.name=Fixture", "-c", "user.email=fixture@example.com",
+          "-c", "commit.gpgsign=false", ...args,
+        ], { cwd: dir, stdout: "pipe", stderr: "pipe" });
+        expect(result.exitCode, result.stderr.toString()).toBe(0);
+        return result.stdout.toString().trim();
+      };
+      git("init", "-q", "-b", "next");
+      git("remote", "add", "origin", ".");
+      mkdirSync(join(dir, "src"));
+      mkdirSync(join(dir, ".changes"));
+      mkdirSync(join(dir, ".github"));
+      writeFileSync(join(dir, ".github/merge-evidence-rules.json"), JSON.stringify(RULES));
+      writeFileSync(join(dir, "src/example.ts"), "export const example = 1;\n");
+      writeFileSync(join(dir, ".changes/earlier.md"), "Section: Fixed\n\n**Example**: Earlier fix. (#1)\n");
+      git("add", ".");
+      git("commit", "-qm", "base");
+      const base = git("rev-parse", "HEAD");
+      git("update-ref", "refs/remotes/origin/next", base);
+      git("switch", "-qc", "fix/example");
+      const preflight = (...args: string[]) => {
+        const result = Bun.spawnSync(["bun", "run", script, "preflight", ...args],
+          { cwd: dir, stdout: "pipe", stderr: "pipe" });
+        return { exitCode: result.exitCode, stderr: result.stderr.toString() };
+      };
+      run({ dir, base, git, preflight });
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }
+
+  test("accepts a known author and a new fragment, using origin/next by default", () => {
+    withCheckout(({ dir, git, preflight }) => {
+      writeFileSync(join(dir, "src/example.ts"), "export const example = 2;\n");
+      writeFileSync(join(dir, ".changes/example.md"), "Section: Fixed\n\n**Example**: Updated example. (#2)\n");
+      git("add", ".");
+      git("commit", "-qm", "fix(example): update source", "-m", agent);
+      const result = preflight();
+      expect(result.exitCode, result.stderr).toBe(0);
+    });
+  });
+
+  test("names GitHub Actions merges and commits without a terminal Agent trailer", () => {
+    withCheckout(({ git, preflight }) => {
+      git("commit", "--allow-empty", "-qm", "ordinary commit without a trailer");
+      const missingTrailer = git("rev-parse", "HEAD");
+      git("switch", "-qc", "fix/side");
+      git("commit", "--allow-empty", "-qm", "fix: prepare a merge", "-m", agent);
+      git("switch", "-q", "fix/example");
+      git("-c", "user.name=github-actions[bot]", "-c", "user.email=41898282+github-actions[bot]@users.noreply.github.com",
+        "merge", "--no-ff", "-m", "chore(release): forward-merge into next",
+        "-m", "Agent: GitHub Actions · release-forward-merge", "fix/side");
+      const automationMerge = git("rev-parse", "HEAD");
+      git("switch", "-qc", "fix/plain-merge");
+      git("commit", "--allow-empty", "-qm", "fix: prepare a plain merge", "-m", agent);
+      git("switch", "-q", "fix/example");
+      git("merge", "--no-ff", "-m", "Merge a side branch", "fix/plain-merge");
+      const plainMerge = git("rev-parse", "HEAD");
+      const result = preflight();
+      expect(result.exitCode).toBe(1);
+      expect(result.stderr).toContain(missingTrailer.slice(0, 12));
+      expect(result.stderr).toContain("no terminal Agent trailer");
+      expect(result.stderr).toContain(automationMerge.slice(0, 12));
+      expect(result.stderr).toContain("GitHub Actions");
+      expect(result.stderr).toContain(plainMerge.slice(0, 12));
+      expect(result.stderr).toContain("A plain merge needs a commit message ending in a known Agent line.");
+    });
+  });
+
+  test("rejects one commit behind and does not count an inherited fragment", () => {
+    withCheckout(({ dir, git, preflight }) => {
+      writeFileSync(join(dir, "src/example.ts"), "export const example = 2;\n");
+      git("add", "src/example.ts");
+      git("commit", "-qm", "fix(example): update source without a fragment", "-m", agent);
+      const head = git("rev-parse", "HEAD");
+      git("switch", "-q", "next");
+      git("commit", "--allow-empty", "-qm", "chore: advance next", "-m", agent);
+      git("update-ref", "refs/remotes/origin/next", "HEAD");
+      const result = preflight("--head", head);
+      expect(result.exitCode).toBe(1);
+      expect(result.stderr).toContain("1 commit(s) behind");
+      expect(result.stderr).toContain("needs one .changes/<slug>.md fragment");
+    });
+  });
+
+  test("accepts 99 commits and rejects 100", () => {
+    withCheckout(({ base, git, preflight }) => {
+      const tree = git("rev-parse", "HEAD^{tree}");
+      let parent = base;
+      for (let index = 0; index < 99; index++) {
+        parent = git("commit-tree", tree, "-p", parent, "-m", "chore: fixture commit", "-m", agent);
+      }
+      const accepted = preflight("--head", parent);
+      expect(accepted.exitCode, accepted.stderr).toBe(0);
+      parent = git("commit-tree", tree, "-p", parent, "-m", "chore: commit 100", "-m", agent);
+      const refused = preflight("--head", parent);
+      expect(refused.exitCode).toBe(1);
+      expect(refused.stderr).toContain("100 commits");
+    });
+  });
+
+  test("refuses a stale origin/next unless offline mode is explicit", () => {
+    withCheckout(({ git, preflight }) => {
+      git("commit", "--allow-empty", "-qm", "fix: topic", "-m", agent);
+      git("switch", "-q", "next");
+      git("commit", "--allow-empty", "-qm", "chore: update remote next", "-m", agent);
+      const liveNext = git("rev-parse", "HEAD");
+      git("switch", "-q", "fix/example");
+      const stale = preflight();
+      expect(stale.exitCode).toBe(1);
+      expect(stale.stderr).toContain("origin/next is stale");
+      expect(stale.stderr).toContain(liveNext.slice(0, 12));
+      const offline = preflight("--offline");
+      expect(offline.exitCode, offline.stderr).toBe(0);
+    });
+  });
+
+  test("recognizes labs from the base rules instead of the tool checkout", () => {
+    withCheckout(({ dir, git, preflight }) => {
+      git("switch", "-q", "next");
+      writeFileSync(join(dir, ".github/merge-evidence-rules.json"), JSON.stringify({
+        ...RULES, labs: { fixture: { models: ["Fixture Lab"] } },
+      }));
+      git("add", ".github/merge-evidence-rules.json");
+      git("commit", "-qm", "chore: update the base rules");
+      git("update-ref", "refs/remotes/origin/next", "HEAD");
+      git("switch", "-qc", "fix/new-rules");
+      writeFileSync(join(dir, ".github/merge-evidence-rules.json"), JSON.stringify(RULES));
+      git("add", ".github/merge-evidence-rules.json");
+      git("commit", "-qm", "fix: update the rules in the topic", "-m", "Agent: Fixture Lab · builder");
+      const result = preflight();
+      expect(result.exitCode, result.stderr).toBe(0);
+    });
+  });
+
+  test("requires a known Agent lab on the last line of a supplied PR body", () => {
+    expect(preflightPullBodyError("Description\n\n**Agent:** GPT Sol 6.2 · medium · builder\n", RULES)).toBeUndefined();
+    expect(preflightPullBodyError("Description\n\n**Agent:** GPT Sol 6.2 · medium · builder\nContinued", RULES))
+      .toContain("last line");
+    expect(preflightPullBodyError("Description\n\n**Agent:** GitHub Actions · release-forward-merge", RULES))
+      .toContain("GitHub Actions");
   });
 });

@@ -175,6 +175,7 @@ export interface Comment {
   user?: { login?: string; type?: string };
   author_association?: string;
   created_at: string;
+  lastEditedAt?: string | null;
   body: string | null;
   isMinimized?: boolean;
 }
@@ -926,20 +927,25 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
     const marker = String(rules.gateLog.marker ?? "");
     const gateComments = comments.filter(comment =>
       !comment.isMinimized && trustedAuthor(comment) && typeof comment.body === "string" && comment.body.includes(marker));
-    const parsedComments = gateComments
-      .map(comment => ({ comment, parsed: parseGateLog(comment.body ?? "", rules) }));
-    const atHead = parsedComments.filter(entry => entry.parsed.head === head);
+    const headPattern = (rules.gateLog as GateLogRules).head;
+    const active = gateComments
+      .filter(comment => lineMatches(headPattern, comment.body!.split(/\r?\n/).map(line => line.trim())).some(match => match[1] === head))
+      .sort((a, b) => b.created_at.localeCompare(a.created_at) || (b.id ?? 0) - (a.id ?? 0))[0];
 
-    if (atHead.length === 0) {
-      const malformed = parsedComments.filter(({ parsed }) => !parsed.head);
-      for (const { parsed } of malformed) refused.push(...parsed.gaps.map(gap => `gate log: ${gap}`));
+    if (!active) {
+      for (const comment of gateComments) {
+        const parsed = parseGateLog(comment.body!, rules);
+        if (!parsed.head) refused.push(...parsed.gaps.map(gap => `gate log: ${gap}`));
+      }
       missing.push("no gate log v1 comment on the PR at this head");
-    } else if (atHead.length > 1) {
-      refused.push(`${atHead.length} gate log v1 comments at head ${head}; one per head`);
+    } else if (active.lastEditedAt) {
+      refused.push("gate log: newest exact-head comment was edited; post a new comment");
     } else if (!gatedBase) {
-      refused.push(...atHead[0]!.parsed.gaps.map(gap => `gate log: ${gap}`));
+      const parsed = parseGateLog(active.body!, rules);
+      refused.push(...parsed.gaps.map(gap => `gate log: ${gap}`));
     } else {
-      const { comment: gateComment, parsed } = atHead[0]!;
+      const gateComment = active;
+      const parsed = parseGateLog(gateComment.body!, rules);
       refused.push(...parsed.gaps.map(gap => `gate log: ${gap}`));
       loggedLane = parsed.lane;
       next = parsed.next;
@@ -1337,6 +1343,7 @@ query($owner: String!, $name: String!, $number: Int!, $after: String) {
           author { login }
           authorAssociation
           createdAt
+          lastEditedAt
           body
           isMinimized
         }
@@ -1380,6 +1387,7 @@ const listCommentsGraphQL = async (
                 author?: { login?: string } | null;
                 authorAssociation?: string;
                 createdAt?: string;
+                lastEditedAt?: string | null;
                 body?: string | null;
                 isMinimized?: boolean;
               }[];
@@ -1401,6 +1409,7 @@ const listCommentsGraphQL = async (
         user: node.author ? { login: node.author.login } : undefined,
         author_association: node.authorAssociation,
         created_at: node.createdAt ?? "",
+        lastEditedAt: node.lastEditedAt,
         body: node.body ?? null,
         isMinimized: Boolean(node.isMinimized),
       });

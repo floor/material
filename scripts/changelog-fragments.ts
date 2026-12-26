@@ -338,6 +338,14 @@ type MainSync = {
 const touchedPaths = (changes: readonly Change[]) =>
   changes.flatMap(change => change.from === undefined ? [change.path] : [change.from, change.path]);
 
+export function missingFragmentError(changes: readonly Change[], exemptPaths?: ReadonlySet<string>): string | undefined {
+  const needsFragment = touchedPaths(changes).some(path => path.startsWith("src/") && !exemptPaths?.has(path));
+  if (needsFragment && !changes.some(change => change.status.startsWith("A") && isFragment(change.path))) {
+    return `src/: a change under src/ needs one ${FRAGMENT_DIR}/<slug>.md fragment`;
+  }
+  return undefined;
+}
+
 export interface ChangeSet {
   branch: string;
   changes: readonly Change[];
@@ -352,21 +360,17 @@ export function lintChanges({ branch, changes, fragments, mainSync }: ChangeSet)
   // A rename touches both names: a move out of src/ still changed src code,
   // and a move onto CHANGELOG.md is still a direct changelog edit.
   const touched = touchedPaths(changes);
-  const added = changes.filter(change => change.status.startsWith("A"));
-  const fragmentsAdded = added.filter(change => isFragment(change.path));
   const removedFragment = changes.find(change =>
     (change.status.startsWith("D") && isFragment(change.path) && !mainSync?.consumedFragments.has(change.path)) ||
     (change.status.startsWith("R") && change.from !== undefined && isFragment(change.from)));
-  const needsFragment = touched.some(path => path.startsWith("src/") && !mainSync?.sourcePaths.has(path));
   const release = isReleaseBranch(branch);
 
   if (!release) {
     if (touched.includes("CHANGELOG.md") && !isChangelogStyleBranch(branch) && !mainSync?.allowChangelog) {
       errors.push("CHANGELOG.md: a pull request adds .changes/<slug>.md instead; only release/* branches edit CHANGELOG.md");
     }
-    if (needsFragment && fragmentsAdded.length === 0) {
-      errors.push(`src/: a change under src/ needs one ${FRAGMENT_DIR}/<slug>.md fragment`);
-    }
+    const fragmentError = missingFragmentError(changes, mainSync?.sourcePaths);
+    if (fragmentError) errors.push(fragmentError);
     if (removedFragment) {
       errors.push(`${removedFragment.from ?? removedFragment.path}: fragments are deleted by the release assembler, not by a pull request`);
     }
