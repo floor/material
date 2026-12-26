@@ -1,4 +1,5 @@
 import { setHTML } from "../../../core/dom/html";
+import { shadowHost } from "../../../core/dom/shadow-host";
 import type { ListItem, ListSlot } from "../types";
 
 let nextLabel = 0;
@@ -16,9 +17,21 @@ const slotContent = (value: ListSlot): string | HTMLElement => {
   return typeof content === "string" ? content : "element" in content ? content.element : content;
 };
 
-/** The control a slot content holds: itself when checkable, else the first checkable inside it. */
-export const controlIn = (element: HTMLElement): HTMLElement | undefined =>
-  element.matches(checkableControl) ? element : element.querySelector<HTMLElement>(checkableControl) ?? undefined;
+/** A checkable element whose input lives in its own shadow root (m-checkbox, m-switch). */
+export const checkableElementHost = (element: Element): boolean => /-(?:checkbox|switch)$/.test(element.localName);
+
+/** The control a slot content holds: itself when checkable, else the first checkable inside it, including a checkable element's shadow input. */
+export const controlIn = (element: HTMLElement): HTMLElement | undefined => {
+  if (element.matches(checkableControl)) return element;
+  const direct = element.querySelector<HTMLElement>(checkableControl);
+  if (direct) return direct;
+  for (const host of [element, ...Array.from(element.querySelectorAll<HTMLElement>("*"))]) {
+    if (!checkableElementHost(host)) continue;
+    const control = host.shadowRoot?.querySelector<HTMLElement>(checkableControl);
+    if (control) return control;
+  }
+  return undefined;
+};
 
 /** Whether the app already named the control, so the row's name must not replace it. */
 const hasName = (control: HTMLElement): boolean =>
@@ -114,35 +127,45 @@ export function renderAnatomy(item: ListItem, getClass: (name: string) => string
       // markup, so a decorative sibling may come before the control.
       const control = controlIn(el);
       if (control) {
-        // The row's ids are this component's namespace: a token in it is the
-        // list's own reference from an earlier render. Re-point those tokens
-        // at the rebuilt row, keep any the app added, and leave the order.
-        // Only this list's own generated ids, `<list>-<n>-headline` or
-        // `-supporting`, are its to rewrite: an app id that merely starts with
-        // the class keeps its meaning.
-        const block = getClass("list") + "-";
-        const owned = (token: string) => token.startsWith(block) && /^\d+-(?:headline|supporting)$/.test(token.slice(block.length));
-        // HTML's space-separated tokens: ASCII whitespace only. U+00A0 is legal
-        // inside an id, so splitting on \s would break an app token in two.
-        const reference = control.getAttribute("aria-labelledby");
-        const tokens = reference === null ? [] : reference.split(/[ \t\n\f\r]+/);
-        const own = tokens.map(token => (owned(token) ? headline.id : token));
-        const ours = tokens.some(owned);
-        // Only a label holding a list token is the list's to rewrite; app-only
-        // tokens stay exactly as written, whitespace and all.
-        const listName = ours || (reference === null && !hasName(control));
-        if (listName) control.setAttribute("aria-labelledby", ours ? own.join(" ") : headline.id);
-        // A description the app supplied is its own; the list writes one only
-        // when it named the control, and re-points only its own stale tokens.
-        const described = control.getAttribute("aria-describedby");
-        if (described === null) {
-          if (listName && supporting) control.setAttribute("aria-describedby", supporting.id);
+        const host = shadowHost(control.getRootNode());
+        if (host) {
+          // The input is in the element's own shadow root, so the row's
+          // headline id does not reach it by reference. Name it with the
+          // headline text, unless the page already named the element.
+          const pageName = host.getAttribute("aria-label") ?? host.getAttribute("aria-labelledby") ??
+            host.getAttribute("title") ?? host.getAttribute("label") ?? (host.textContent ?? "").trim();
+          if (!pageName) control.setAttribute("aria-label", (headline.textContent ?? "").trim() || itemLabel(item));
         } else {
-          const parts = described.split(/[ \t\n\f\r]+/);
-          if (parts.some(owned)) {
-            const next = parts.map(token => (owned(token) ? (supporting?.id ?? "") : token)).filter(Boolean).join(" ");
-            if (next) control.setAttribute("aria-describedby", next);
-            else control.removeAttribute("aria-describedby");
+          // The row's ids are this component's namespace: a token in it is the
+          // list's own reference from an earlier render. Re-point those tokens
+          // at the rebuilt row, keep any the app added, and leave the order.
+          // Only this list's own generated ids, `<list>-<n>-headline` or
+          // `-supporting`, are its to rewrite: an app id that merely starts with
+          // the class keeps its meaning.
+          const block = getClass("list") + "-";
+          const owned = (token: string) => token.startsWith(block) && /^\d+-(?:headline|supporting)$/.test(token.slice(block.length));
+          // HTML's space-separated tokens: ASCII whitespace only. U+00A0 is legal
+          // inside an id, so splitting on \s would break an app token in two.
+          const reference = control.getAttribute("aria-labelledby");
+          const tokens = reference === null ? [] : reference.split(/[ \t\n\f\r]+/);
+          const own = tokens.map(token => (owned(token) ? headline.id : token));
+          const ours = tokens.some(owned);
+          // Only a label holding a list token is the list's to rewrite; app-only
+          // tokens stay exactly as written, whitespace and all.
+          const listName = ours || (reference === null && !hasName(control));
+          if (listName) control.setAttribute("aria-labelledby", ours ? own.join(" ") : headline.id);
+          // A description the app supplied is its own; the list writes one only
+          // when it named the control, and re-points only its own stale tokens.
+          const described = control.getAttribute("aria-describedby");
+          if (described === null) {
+            if (listName && supporting) control.setAttribute("aria-describedby", supporting.id);
+          } else {
+            const parts = described.split(/[ \t\n\f\r]+/);
+            if (parts.some(owned)) {
+              const next = parts.map(token => (owned(token) ? (supporting?.id ?? "") : token)).filter(Boolean).join(" ");
+              if (next) control.setAttribute("aria-describedby", next);
+              else control.removeAttribute("aria-describedby");
+            }
           }
         }
       }
