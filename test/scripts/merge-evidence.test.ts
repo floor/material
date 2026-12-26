@@ -25,6 +25,7 @@ import {
 } from "../../scripts/merge-evidence";
 
 import { isOutsideContributor } from "../../scripts/main-ci-proof";
+import { renderGateLog, withFullGroups, type RunRecord } from "../../scripts/gate-log";
 import {
   attributeHistoryOnlySync,
   parseHistorySyncDeclaration,
@@ -41,6 +42,26 @@ const sync2175 = JSON.parse(readFileSync(resolve(root, "test/scripts/fixtures/me
 const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value));
 const FAST_FILES = ["src/components/button/button.ts"];
 
+const appendFullGroupRows = (body: string, branch = "next"): string => {
+  const next = /^Next: ([0-9a-f]{40})$/m.exec(body)?.[1];
+  const head = /^Head: ([0-9a-f]{40})$/m.exec(body)?.[1];
+  if (!next || !head) return body;
+  const jobs = withFullGroups([], { base: next, branch, head });
+  const missing = [...new Map(
+    jobs
+      .filter(job => job.engine !== null && !body.includes(`\`${job.command}\``))
+      .map(job => [job.command, job]),
+  ).values()];
+  if (missing.length === 0) return body;
+  const existing = new Set((/^Engines: (.*)$/m.exec(body)?.[1] ?? "").split(/\s+/).filter(engine => engine && engine !== "none"));
+  for (const job of missing) if (job.engine) existing.add(job.engine);
+  const engines = ["chromium", "firefox", "webkit"].filter(engine => existing.has(engine)).join(" ") || "none";
+  const rows = missing.map(job => `| browser | \`${job.command}\` | pass | 0 |`).join("\n");
+  return body
+    .replace(/^Engines: .*$/m, `Engines: ${engines}`)
+    .replace("\n\nEngines:", `\n${rows}\n\nEngines:`);
+};
+
 const input = (overrides: Partial<EvidenceInput> & {
   body?: string;
   compareOverride?: Record<string, unknown>;
@@ -49,6 +70,9 @@ const input = (overrides: Partial<EvidenceInput> & {
 } = {}): EvidenceInput => {
   const { body, compareOverride, runOverride, jobOverride, ...rest } = overrides;
   const comments = overrides.comments ?? clone(fixture.comments);
+  if (body === undefined && overrides.comments === undefined) {
+    comments[0].body = appendFullGroupRows(comments[0].body, overrides.pull?.base?.ref ?? fixture.pull.base.ref);
+  }
   if (body !== undefined) comments[0].body = body;
   const compareMap = { ...clone(fixture.compare), ...(compareOverride ?? {}) };
   const runs = { ...clone(fixture.runs), ...(runOverride ?? {}) };
@@ -76,15 +100,55 @@ const releaseInput = (
   options: { lane?: "fast" | "core"; changedFiles?: string[]; signatures?: typeof fixture.comments } = {},
 ): EvidenceInput => {
   const lane = options.lane ?? "core";
-  const body = gateLog(text => text
+  const body = appendFullGroupRows(gateLog(text => text
     .replace("Lane: core", `Lane: ${lane}`)
-    .replace("CHANGELOG_BASE_REF=next", `CHANGELOG_BASE_REF=${baseRef}`));
+    .replace("CHANGELOG_BASE_REF=next", `CHANGELOG_BASE_REF=${baseRef}`)), baseRef);
   const gate = { ...clone(fixture.comments[0]), body };
   return input({
     pull: { ...clone(fixture.pull), base: { ref: baseRef, sha: fixture.branch.commit.sha } },
     comments: [gate, ...clone(options.signatures ?? fixture.comments.slice(1))],
     reviews: [],
     changedFiles: clone(options.changedFiles ?? fixture.changedFiles),
+  });
+};
+
+const PACKAGE_SCRIPTS = (JSON.parse(readFileSync(resolve(root, "package.json"), "utf8")) as {
+  scripts: Record<string, string>;
+}).scripts;
+
+const releasePackage = (version: string, scripts: Record<string, string> = PACKAGE_SCRIPTS) => ({
+  name: "@floor/material",
+  version,
+  scripts,
+});
+
+const fullReleaseLog = (options: {
+  base: string;
+  head: string;
+  changedFiles: string[];
+  branch?: string;
+  lane?: "fast" | "core";
+  scripts?: Record<string, string>;
+  fullCi?: string;
+}): string => {
+  const comparison = { base: options.base, branch: options.branch ?? "main", head: options.head };
+  const scripts = options.scripts ?? PACKAGE_SCRIPTS;
+  const jobs = withFullGroups(
+    expectedCoverageJobs(options.changedFiles, comparison, { baseScripts: scripts, headScripts: scripts }),
+    comparison,
+    scripts,
+  );
+  const records: RunRecord[] = [...new Set(jobs.map(job => job.command))]
+    .map(command => ({ command, exitCode: 0, seconds: 1 }));
+  return renderGateLog({
+    base: options.base,
+    head: options.head,
+    lane: options.lane ?? "core",
+    jobs,
+    records,
+    ...(options.fullCi ? { fullCi: options.fullCi } : {}),
+    size: "+12 B vs v3.21.0",
+    signature: "**Agent:** Gemini Neon 4 · reviewer",
   });
 };
 
@@ -261,7 +325,7 @@ describe("merge evidence", () => {
           "| browser | `bun run core:check` | n/a: covered by Full CI 12345678 | 0 |",
         ),
     );
-    const result = await verifyEvidence(input({ body: withProseNote }));
+    const result = await verifyEvidence(input({ body: appendFullGroupRows(withProseNote) }));
     expect(result.ok, result.gaps.join("\n")).toBe(true);
     expect(result.fullCi).toEqual(["12345678"]);
 
@@ -318,7 +382,7 @@ describe("merge evidence", () => {
         "| build | `bun run build` | pass | 42 |\n| static | `CHANGELOG_BASE=1234567890abcdef1234567890abcdef12345678 bun run changelog:check` | pass | 1 |",
       ),
     );
-    const shaRes = await verifyEvidence(input({ body: shaInCmd }));
+    const shaRes = await verifyEvidence(input({ body: appendFullGroupRows(shaInCmd) }));
     expect(shaRes.ok, shaRes.gaps.join("\n")).toBe(true);
     expect(shaRes.fullCi).toEqual(["12345678"]);
 
@@ -373,6 +437,7 @@ describe("merge evidence", () => {
       body: `Approve at ${releaseHead}\n\nLive head of #2013 is that SHA.\n\n(The same approval as comment 7902334479, posted again in the reviewer's own layout by the author's lead.)\n\n**Agent:** Grok 4.7 4.7 · reviewer\n`,
     };
     const gate = clone(fixture.comments[0]);
+    gate.body = appendFullGroupRows(gate.body);
     const mainPull = { ...clone(fixture.pull), base: { ...clone(fixture.pull.base), ref: "main" } };
 
     // Comments 7902324692 + 7902334479 satisfy merge-evidence's own two-lab rule,
@@ -420,6 +485,7 @@ describe("merge evidence", () => {
     // `bun test test/styles/fab-styles.test.ts`) had no rows.
     const missingThree = gateLog(text =>
       text
+        .replace("Lane: core", "Lane: fast")
         .replace("| tests | `bun test test/build` | pass | 3 |\n", "")
         .replace(
           "| browser | `bun run core:check` | pass | 210 |",
@@ -1125,8 +1191,8 @@ describe("merge evidence", () => {
         const code = await main(env);
         expect(code).toBe(0);
         const post = calls.find(c => c.method === "POST" && c.path.includes("/statuses/"));
-        expect((post?.body as { state?: string; description?: string })?.state).toBe("pending");
-        expect((post?.body as { description?: string })?.description).toMatch(/waiting for: 1 more cross-lab sign \(core lane\)/i);
+        expect((post?.body as { state?: string; description?: string })?.state).toBe("failure");
+        expect((post?.body as { description?: string })?.description).toMatch(/declares Lane: fast but changed files require core/i);
       },
     );
 
@@ -1139,8 +1205,8 @@ describe("merge evidence", () => {
         const code = await main(env);
         expect(code).toBe(0);
         const post = calls.find(c => c.method === "POST" && c.path.includes("/statuses/"));
-        expect((post?.body as { state?: string; description?: string })?.state).toBe("pending");
-        expect((post?.body as { description?: string })?.description).toMatch(/waiting for: 1 more cross-lab sign \(core lane\)/i);
+        expect((post?.body as { state?: string; description?: string })?.state).toBe("failure");
+        expect((post?.body as { description?: string })?.description).toMatch(/declares Lane: fast but changed files require core/i);
       },
     );
   });
@@ -2341,7 +2407,7 @@ describe("merge evidence", () => {
     expect(ev.gaps.join("\n")).toMatch(/timepicker-dial-targets:check/);
   });
 
-  test("F15. main release PRs use release-scope.ts: patch passes without full groups, docs passes with static rows only, minor (3.21.0) and unreadable version fail closed to full groups", async () => {
+  test("F15. main release PRs use release-scope.ts: patch and minor require full groups, docs passes with static rows only, unreadable version fails closed to full groups", async () => {
     const baseMain = "b03d023a90000000000000000000000000000000";
     const patchHead = "73b15bbe70000000000000000000000000000000";
     const docsHead = "c1d2e3f400000000000000000000000000000000";
@@ -2390,7 +2456,7 @@ describe("merge evidence", () => {
     ];
 
     // 1. Patch release (3.21.0 -> 3.21.1) touching src/styles/components/_fab.scss:
-    // always + style rows + green Full CI, NO 257 full groups -> PASS
+    // a short log without full GROUPS -> REFUSED; the full GROUPS log -> PASS
     const patchLog = [
       "<!-- material-gate-log v1 -->",
       "Gate log v1",
@@ -2453,13 +2519,107 @@ describe("merge evidence", () => {
       ],
       reviews: [],
       readPackageJson: (ref) => ref === baseMain
-        ? { name: "@floor/material", version: "3.21.0" }
-        : { name: "@floor/material", version: "3.21.1" },
+        ? releasePackage("3.21.0")
+        : releasePackage("3.21.1"),
       compare: () => ({ status: "ahead", ahead_by: 1, behind_by: 0 }),
       run: () => ciRunFor(patchHead, "release/3.21.1"),
       runJobs: () => scopedPatchCiJobs,
     });
-    expect(patchEv.ok, patchEv.gaps.join("\n")).toBe(true);
+    expect(patchEv.ok).toBe(false);
+    expect(patchEv.gaps.join("\n")).toMatch(/timepicker-dial-targets:check/);
+
+    const fullPatchLog = fullReleaseLog({
+      base: baseMain,
+      head: patchHead,
+      changedFiles: ["package.json", "CHANGELOG.md", "src/styles/components/_fab.scss"],
+      lane: "core",
+      fullCi: "50725000000",
+    });
+    const fullPatchEv = await verifyEvidence({
+      rules,
+      head: patchHead,
+      pull: {
+        number: 2013,
+        state: "open",
+        draft: false,
+        author_association: "OWNER",
+        user: { login: "floor" },
+        base: { ref: "main", sha: baseMain },
+        head: { ref: "release/3.21.1", sha: patchHead, repo: { id: 1, full_name: rules.repository } },
+      },
+      branchTip: baseMain,
+      changedFiles: ["package.json", "CHANGELOG.md", "src/styles/components/_fab.scss"],
+      commits: [{
+        sha: patchHead,
+        parents: [{ sha: baseMain }],
+        author: { login: "floor" },
+        commit: { message: "chore(release): 3.21.1\n\nAgent: Gemini Neon 4 · reviewer" },
+      }],
+      comments: [
+        { id: 100, author_association: "OWNER", user: { login: "floor" }, body: fullPatchLog, created_at: "2026-12-21T02:55:00Z" },
+        ...signsFor(patchHead),
+      ],
+      reviews: [],
+      readPackageJson: (ref) => ref === baseMain
+        ? releasePackage("3.21.0")
+        : releasePackage("3.21.1"),
+      compare: () => ({ status: "ahead", ahead_by: 1, behind_by: 0 }),
+      run: () => ciRunFor(patchHead, "release/3.21.1"),
+      runJobs: () => scopedPatchCiJobs,
+    });
+    expect(fullPatchEv.ok, fullPatchEv.gaps.join("\n")).toBe(true);
+
+    // headScripts is passed to gate-log: a check absent from the head scripts
+    // is not required, while the same log checked against a full head script
+    // map fails for the absent row.
+    const omittedCheck = "timepicker-dial-targets:check";
+    const headScriptsWithoutCheck = { ...PACKAGE_SCRIPTS };
+    delete headScriptsWithoutCheck[omittedCheck];
+    const patchLogWithoutCheck = fullReleaseLog({
+      base: baseMain,
+      head: patchHead,
+      changedFiles: ["package.json", "CHANGELOG.md", "src/styles/components/_fab.scss"],
+      lane: "core",
+      fullCi: "50725000000",
+      scripts: headScriptsWithoutCheck,
+    });
+    const patchEvidenceWithScripts = (scripts: Record<string, string>) => verifyEvidence({
+      rules,
+      head: patchHead,
+      pull: {
+        number: 2013,
+        state: "open",
+        draft: false,
+        author_association: "OWNER",
+        user: { login: "floor" },
+        base: { ref: "main", sha: baseMain },
+        head: { ref: "release/3.21.1", sha: patchHead, repo: { id: 1, full_name: rules.repository } },
+      },
+      branchTip: baseMain,
+      changedFiles: ["package.json", "CHANGELOG.md", "src/styles/components/_fab.scss"],
+      commits: [{
+        sha: patchHead,
+        parents: [{ sha: baseMain }],
+        author: { login: "floor" },
+        commit: { message: "chore(release): 3.21.1\n\nAgent: Gemini Neon 4 · reviewer" },
+      }],
+      comments: [
+        { id: 100, author_association: "OWNER", user: { login: "floor" }, body: patchLogWithoutCheck, created_at: "2026-12-21T02:55:00Z" },
+        ...signsFor(patchHead),
+      ],
+      reviews: [],
+      readPackageJson: (ref) => ref === baseMain
+        ? releasePackage("3.21.0", scripts)
+        : releasePackage("3.21.1", scripts),
+      compare: () => ({ status: "ahead", ahead_by: 1, behind_by: 0 }),
+      run: () => ciRunFor(patchHead, "release/3.21.1"),
+      runJobs: () => scopedPatchCiJobs,
+    });
+    const withoutScript = await patchEvidenceWithScripts(headScriptsWithoutCheck);
+    expect(withoutScript.ok, withoutScript.gaps.join("\n")).toBe(true);
+    const withScript = await patchEvidenceWithScripts(PACKAGE_SCRIPTS);
+    expect(withScript.ok).toBe(false);
+    expect(withScript.gaps.join("\n")).toContain(omittedCheck);
 
     // 2. Docs-only patch release (3.21.1 -> 3.21.2): ONLY static rows -> PASS
     const docsLog = [
@@ -2468,7 +2628,7 @@ describe("merge evidence", () => {
       "",
       `Head: ${docsHead}`,
       `Next: ${baseMain}`,
-      "Lane: fast",
+      "Lane: core",
       "",
       "| Gate | Command | Result | Time (s) |",
       "| --- | --- | --- | ---: |",
@@ -2515,8 +2675,8 @@ describe("merge evidence", () => {
       ],
       reviews: [],
       readPackageJson: (ref) => ref === baseMain
-        ? { name: "@floor/material", version: "3.21.1" }
-        : { name: "@floor/material", version: "3.21.2" },
+        ? releasePackage("3.21.1")
+        : releasePackage("3.21.2"),
       compare: () => ({ status: "ahead", ahead_by: 1, behind_by: 0 }),
       run: () => null,
       runJobs: () => null,
@@ -2590,8 +2750,8 @@ describe("merge evidence", () => {
       ],
       reviews: [],
       readPackageJson: (ref) => ref === next3210
-        ? { name: "@floor/material", version: "3.20.2" }
-        : { name: "@floor/material", version: "3.21.0" },
+        ? releasePackage("3.20.2")
+        : releasePackage("3.21.0"),
       compare: () => ({ status: "ahead", ahead_by: 1, behind_by: 0 }),
       run: () => ciRunFor(head3210, "release/3.21.0"),
       runJobs: () => ciJobs,
@@ -2599,42 +2759,66 @@ describe("merge evidence", () => {
     expect(minorEv.ok).toBe(false);
     expect(minorEv.gaps.join("\n")).toMatch(/timepicker-dial-targets:check/);
 
+    const fullMinorLog = fullReleaseLog({
+      base: next3210,
+      head: head3210,
+      changedFiles: ["package.json", "CHANGELOG.md", "README.md"],
+      lane: "core",
+      fullCi: "50725000000",
+    });
+    const fullMinorEv = await verifyEvidence({
+      rules,
+      head: head3210,
+      pull: {
+        number: 2008,
+        state: "open",
+        draft: false,
+        author_association: "OWNER",
+        user: { login: "floor" },
+        base: { ref: "main", sha: next3210 },
+        head: { ref: "release/3.21.0", sha: head3210, repo: { id: 1, full_name: rules.repository } },
+      },
+      branchTip: next3210,
+      changedFiles: ["package.json", "CHANGELOG.md", "README.md"],
+      commits: [{
+        sha: head3210,
+        parents: [{ sha: next3210 }],
+        author: { login: "floor" },
+        commit: { message: "release: 3.21.0\n\nAgent: Gemini Neon 4 · reviewer" },
+      }],
+      comments: [
+        { id: 7898169028, author_association: "OWNER", user: { login: "floor" }, body: fullMinorLog, created_at: "2026-12-21T00:40:00Z" },
+        ...signsFor(head3210),
+      ],
+      reviews: [],
+      readPackageJson: (ref) => ref === next3210
+        ? releasePackage("3.20.2")
+        : releasePackage("3.21.0"),
+      compare: () => ({ status: "ahead", ahead_by: 1, behind_by: 0 }),
+      run: () => ciRunFor(head3210, "release/3.21.0"),
+      runJobs: () => ciJobs,
+    });
+    expect(fullMinorEv.ok, fullMinorEv.gaps.join("\n")).toBe(true);
+
     // 5. Patch on src/components/button/button.ts (no style rows, no browser rows in expectedCoverageJobs):
     //    - without Full CI: <id> -> RED ('release PR into main names no green Full CI run at this head')
     //    - with green Full CI: <id> at exact head -> PASS
     //    - with Full CI: <id> at another head -> RED
     const buttonHead = "d4e5f60718293a4b5c6d7e8f9012345678901234";
-    const buttonLogWithoutFullCi = [
-      "<!-- material-gate-log v1 -->",
-      "Gate log v1",
-      "",
-      `Head: ${buttonHead}`,
-      `Next: ${baseMain}`,
-      "Lane: core",
-      "",
-      "| Gate | Command | Result | Time (s) |",
-      "| --- | --- | --- | ---: |",
-      "| build | `bun run build` | pass | 4 |",
-      "| static | `bun run lint` | pass | 2 |",
-      "| static | `bun run ts:check` | pass | 2 |",
-      "| static | `bun run test:naming` | pass | 1 |",
-      "| static | `bun run test:types` | pass | 3 |",
-      "| package | `bun run tooling:check` | pass | 1 |",
-      "| package | `bun run size:check` | pass | 2 |",
-      "| static | `bun run ids:check` | pass | 1 |",
-      "| static | `bun run public-names:check` | pass | 1 |",
-      "| static | `bun run prefix:check` | pass | 1 |",
-      `| static | \`CHANGELOG_BASE=${baseMain} CHANGELOG_BASE_REF=main CHANGELOG_HEAD=${buttonHead} bun run changelog:check\` | pass | 1 |`,
-      "| tests | `bun test test/build` | pass | 5 |",
-      "",
-      "Engines: none",
-      "Size: +8 B vs v3.21.1",
-      "Result: pass",
-      "Total: 24 s",
-      "",
-      "**Agent:** Gemini Neon 4 · reviewer",
-    ].join("\n");
-    const buttonLogWithFullCi = buttonLogWithoutFullCi.replace("Lane: core\n", "Lane: core\nFull CI: 50725000000\n");
+    const buttonChangedFiles = ["package.json", "CHANGELOG.md", "src/components/button/button.ts"];
+    const buttonLogWithoutFullCi = fullReleaseLog({
+      base: baseMain,
+      head: buttonHead,
+      changedFiles: buttonChangedFiles,
+      lane: "core",
+    });
+    const buttonLogWithFullCi = fullReleaseLog({
+      base: baseMain,
+      head: buttonHead,
+      changedFiles: buttonChangedFiles,
+      lane: "core",
+      fullCi: "50725000000",
+    });
 
     const runButtonPatch = (logBody: string, ciRun: ReturnType<typeof ciRunFor> | null) =>
       verifyEvidence({
@@ -2663,8 +2847,8 @@ describe("merge evidence", () => {
         ],
         reviews: [],
         readPackageJson: (ref) => ref === baseMain
-          ? { name: "@floor/material", version: "3.21.1" }
-          : { name: "@floor/material", version: "3.21.2" },
+          ? releasePackage("3.21.1")
+          : releasePackage("3.21.2"),
         compare: () => ({ status: "ahead", ahead_by: 1, behind_by: 0 }),
         run: () => ciRun,
         runJobs: () => scopedPatchCiJobs,
@@ -2708,8 +2892,8 @@ describe("merge evidence", () => {
       ],
       reviews: [],
       readPackageJson: (ref) => ref === baseMain
-        ? { name: "@floor/material", version: "3.21.1" }
-        : { name: "@floor/material", version: "3.21.2" },
+        ? releasePackage("3.21.1")
+        : releasePackage("3.21.2"),
       compare: () => ({ status: "ahead", ahead_by: 1, behind_by: 0 }),
       run: () => ciRunFor(buttonHead, "release/3.21.2"),
       runJobs: () => [
@@ -2750,8 +2934,8 @@ describe("merge evidence", () => {
       ],
       reviews: [],
       readPackageJson: (ref) => ref === baseMain
-        ? { name: "@floor/material", version: "3.21.1" }
-        : { name: "@floor/material", version: "3.21.2" },
+        ? releasePackage("3.21.1")
+        : releasePackage("3.21.2"),
       compare: () => ({ status: "ahead", ahead_by: 1, behind_by: 0 }),
       run: () => ciRunFor(buttonHead, "release/3.21.2"),
       runJobs: () => scopedPatchCiJobs.filter(j => j.name !== "ci-ok"),
@@ -2786,8 +2970,8 @@ describe("merge evidence", () => {
       reviews: [],
       requireFullGroups: false,
       readPackageJson: (ref) => ref === baseMain
-        ? { name: "@floor/material", version: "3.21.1" }
-        : { name: "@floor/material", version: "3.22.0" },
+        ? releasePackage("3.21.1")
+        : releasePackage("3.22.0"),
       compare: () => ({ status: "ahead", ahead_by: 1, behind_by: 0 }),
       run: () => ciRunFor(buttonHead, "release/3.22.0"),
       runJobs: () => scopedPatchCiJobs,
@@ -2796,7 +2980,7 @@ describe("merge evidence", () => {
     expect(skippedCompMinor.gaps.join("\n")).toMatch(/comparator: skipped/);
 
     // 7. Docs-only log naming a docs CI run (static + ci-ok success, rest skipped) -> PASS
-    const docsLogWithCi = docsLog.replace("Lane: fast\n", "Lane: fast\nFull CI: 50725000000\n");
+    const docsLogWithCi = docsLog.replace("Lane: core\n", "Lane: core\nFull CI: 50725000000\n");
     const docsWithCiEv = await verifyEvidence({
       rules,
       head: docsHead,
@@ -2823,8 +3007,8 @@ describe("merge evidence", () => {
       ],
       reviews: [],
       readPackageJson: (ref) => ref === baseMain
-        ? { name: "@floor/material", version: "3.21.1" }
-        : { name: "@floor/material", version: "3.21.2" },
+        ? releasePackage("3.21.1")
+        : releasePackage("3.21.2"),
       compare: () => ({ status: "ahead", ahead_by: 1, behind_by: 0 }),
       run: () => ciRunFor(docsHead, "release/3.21.2"),
       runJobs: () => [
@@ -2837,6 +3021,72 @@ describe("merge evidence", () => {
       ],
     });
     expect(docsWithCiEv.ok, docsWithCiEv.gaps.join("\n")).toBe(true);
+  });
+
+  test("F16. #2225 train into next: shared files select whole; the 119-row log fails and full GROUPS passes", async () => {
+    const files = readFileSync(resolve(root, "test/scripts/fixtures/merge-evidence/pr-2225-files.txt"), "utf8").trim().split("\n");
+    const log119 = readFileSync(resolve(root, "test/scripts/fixtures/merge-evidence/pr-2225-gate-log.md"), "utf8");
+    const head = "f4a7e3c5ca05cd4fbcdba291c8c4278b87180eda";
+    const next = "931e694cba154f664fd74bf9a585e43d4c010449";
+    const pull = {
+      number: 2225,
+      state: "open",
+      draft: false,
+      author_association: "OWNER",
+      user: { login: "floor" },
+      base: { ref: "next", sha: next },
+      head: { ref: "train/3a", sha: head, repo: { id: 1, full_name: rules.repository } },
+      commits: 1,
+      changed_files: files.length,
+      body: "",
+    };
+    const commits = [{
+      sha: head,
+      parents: [{ sha: next }],
+      author: { login: "floor" },
+      commit: { message: "chore(train): 3a\n\nAgent: Gemini Neon 4 · implementer" },
+    }];
+    const signs = [
+      {
+        id: 101,
+        author_association: "OWNER",
+        user: { login: "floor" },
+        body: `Approve at ${head}\n\n**Agent:** Grok 4.7 · reviewer`,
+        created_at: "2026-12-26T02:00:00Z",
+      },
+      {
+        id: 102,
+        author_association: "OWNER",
+        user: { login: "floor" },
+        body: `Approve at ${head}\n\n**Agent:** Mistral Large 4 · reviewer`,
+        created_at: "2026-12-26T02:01:00Z",
+      },
+    ];
+    const evidence = (body: string): EvidenceInput => ({
+      rules,
+      head,
+      pull,
+      branchTip: next,
+      changedFiles: files,
+      commits,
+      comments: [
+        { id: 100, author_association: "OWNER", user: { login: "floor" }, body, created_at: "2026-12-26T01:50:00Z" },
+        ...signs,
+      ],
+      reviews: [],
+      readPackageJson: () => releasePackage("3.24.0"),
+      compare: async () => ({ status: "ahead", ahead_by: 1, behind_by: 0 }),
+      run: async () => null,
+      runJobs: async () => null,
+    });
+    const short = await verifyEvidence(evidence(log119));
+    expect(short.ok).toBe(false);
+    expect(short.gaps.join("\n")).toMatch(/missing guard-checks pick/i);
+    expect(short.gaps.join("\n")).toMatch(/timepicker-dial-targets:check/);
+
+    const fullLog = fullReleaseLog({ base: next, head, changedFiles: files, branch: "next", lane: "core" });
+    const full = await verifyEvidence(evidence(fullLog));
+    expect(full.ok, full.gaps.join("\n")).toBe(true);
   });
 
   describe("pending status for missing evidence vs failure for real refusals", () => {
@@ -2879,7 +3129,10 @@ describe("merge evidence", () => {
 
     test("(a2) a PR with a valid gate log but fewer signs than required, or a main PR waiting for Full CI, gets pending", async () => {
       const oneSignCore = await verifyEvidence(input({
-        comments: [clone(fixture.comments[0]), clone(fixture.comments[1])],
+        comments: [
+          { ...clone(fixture.comments[0]), body: appendFullGroupRows(fixture.comments[0].body) },
+          clone(fixture.comments[1]),
+        ],
         reviews: [],
       }));
       expect(oneSignCore.ok).toBe(false);
