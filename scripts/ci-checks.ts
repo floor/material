@@ -48,7 +48,7 @@ const SHARDS: Readonly<Record<string, readonly string[]>> = {
   "carousel-layout-padding-webkit-ltr": ["carousel-layout-padding-webkit-ltr"],
   "carousel-layout-padding-webkit-rtl": ["carousel-layout-padding-webkit-rtl"],
   "container-07": ["search-zoom", "app-bar-conformance", "card-state-layers", "drawer-divider", "tooltip-hide-delay", "tooltip-rtl", "button-group-pressed-corner", "form-reconnect", "drawer-headline", "list-conformance", "list-row-refresh-focus", "list-element-controls", "drawer-section-height-motion"],
-  "container-06": ["upgrade-focus", "carousel-keyboard", "search-input-focus", "search-fullscreen-jump", "button-group-coupled", "rtl-ltr-island", "directional-icons"],
+  "container-06": ["upgrade-focus", "carousel-keyboard", "search-input-focus", "button-group-coupled", "rtl-ltr-island", "directional-icons"],
   "container-03": ["components-b", "components-b-interactions", "datepicker-menu-buttons"],
   "ssr-b": ["ssr-b"],
   "scaffold-a": ["scaffold-a"],
@@ -64,7 +64,7 @@ const SHARDS: Readonly<Record<string, readonly string[]>> = {
   "host-02": ["elements-b", "styles", "divider-sheet-conformance", "md2"],
   "container-09": ["carousel-compare"],
   "conformance-matrix": ["conformance-matrix"],
-  "menu-context": ["menu-context"],
+  "menu-context": ["menu-context", "search-fullscreen-jump"],
   "timepicker-element-motion": ["timepicker-element-motion"],
   // Keep the expensive FAB menu cases in a separate shard from navigation-rail and material-compat.
   "container-08": [
