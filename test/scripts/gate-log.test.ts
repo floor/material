@@ -303,7 +303,7 @@ describe("scripts/gate-log.ts", () => {
     // The log is from 3.21.0: a check added to GROUPS since has no row in it,
     // and those are the only gaps allowed.
     const newer = [...new Set(groupJobs.map((j) => j.command))]
-      .filter((command) => !RELEASE_LOG_7899660925.includes(``${command}``));
+      .filter((command) => !RELEASE_LOG_7899660925.includes(`\`${command}\``));
     expect(passed.gaps).toEqual(newer.map((command) => `missing guard-checks pick: ${command}`));
     expect(passed.missingEngines).toEqual([]);
 
@@ -824,14 +824,15 @@ describe("scripts/gate-log.ts", () => {
       mkdirSync(join(dir, "scripts"));
       const baseJob = { check: "lint", command: "bun run lint", engine: null };
       const headJob = { check: "ts:check", command: "bun run ts:check", engine: null };
-      const selector = (job: GuardJob) => writeFileSync(join(dir, "scripts/guard-checks.ts"),
-        `console.log(JSON.stringify({ base: process.argv[2], head: process.argv[3], jobs: [${JSON.stringify(job)}] }));\n`);
-      selector(baseJob);
+      const selector = `console.log(JSON.stringify({ base: process.argv[2], head: process.argv[3],
+        jobs: [JSON.parse(await Bun.file("README.md").text())] }));\n`;
+      writeFileSync(join(dir, "scripts/guard-checks.ts"), selector);
+      writeFileSync(join(dir, "README.md"), JSON.stringify(baseJob));
       git("add", ".");
       git("commit", "-qm", "base");
       const base = git("rev-parse", "HEAD");
-      selector(headJob);
-      git("add", ".");
+      writeFileSync(join(dir, "README.md"), JSON.stringify(headJob));
+      git("add", "README.md");
       git("commit", "-qm", "head");
       const head = git("rev-parse", "HEAD");
       const planPath = join(dir, "plan.json");
@@ -840,7 +841,7 @@ describe("scripts/gate-log.ts", () => {
       const verify = (jobs: GuardJob[], change: (body: string) => string = body => body) => {
         writeFileSync(planPath, JSON.stringify({ base, head, jobs }));
         writeFileSync(logPath, change(renderGateLog({
-          base, head, lane: "core", jobs,
+          base, head, lane: "fast", jobs,
           records: jobs.map(({ command }) => ({ command, exitCode: 0, seconds: 1 })),
           size: "own 0 B", signature: "**Agent:** Gemini Neon 4 · reviewer",
         })));
@@ -1000,6 +1001,11 @@ describe("scripts/gate-log.ts", () => {
       expect(readFileSync(logPath, "utf8")).toContain("Lane: core");
       const comparison: GuardComparisonRef = { base: baseSha, branch: "next", head: headSha };
       const fullJobs = withFullGroups(plan.jobs, comparison);
+      for (const job of [...fullJobs]) {
+        if (job.check === "matrix:check" || job.check === "bottom-app-bar-toolbar:check") {
+          fullJobs.push({ ...job, command: "bun run " + job.check });
+        }
+      }
       const fullRecords: RunRecord[] = [...new Set(fullJobs.map(job => job.command))]
         .map(command => ({ command, exitCode: 0, seconds: 0 }));
       writeFileSync(logPath, renderGateLog({

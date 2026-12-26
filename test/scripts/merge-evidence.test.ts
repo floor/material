@@ -285,6 +285,7 @@ describe("merge evidence", () => {
   test.each([
     ["failing", (body: string) => body.replace("Result: pass", "Result: fail"), /Result is fail/],
     ["malformed", (body: string) => body.replace("Gate log v1", "Broken header"), /Gate log v1 header missing/],
+    ["malformed head line", (body: string) => body.replace("Head: " + fixture.head, "Head: " + fixture.head + " "), /Head missing/],
     ["incomplete", (body: string) => body.replace(/^\| static \| \`bun run lint\`.*\n/m, ""), /missing guard-checks pick: bun run lint/],
   ] as const)("refuses a newer %s exact-head log despite an older pass", async (_label, change, reason) => {
     const { current, passing, newer, approvals } = correctedLog(change);
@@ -925,7 +926,7 @@ describe("merge evidence", () => {
     commitsResponse?: () => Response;
     commitPullsResponse?: (sha: string, page: number) => Response;
     contentsResponse?: (path: string) => Response | null;
-    commentsOverride?: { id?: number; user?: { login?: string }; author_association?: string; created_at: string; body: string | null; isMinimized?: boolean }[];
+    commentsOverride?: { id?: number; user?: { login?: string }; author_association?: string; created_at: string; lastEditedAt?: string | null; body: string | null; isMinimized?: boolean }[];
   } = {}) => {
     const fastGate = gateLog(body => body.replace("Lane: core", "Lane: fast"));
     const fastComments = overrides.commentsOverride ?? [
@@ -946,6 +947,7 @@ describe("merge evidence", () => {
                     author: c.user ? { login: c.user.login } : null,
                     authorAssociation: c.author_association ?? "MEMBER",
                     createdAt: c.created_at,
+                    lastEditedAt: c.lastEditedAt,
                     body: c.body,
                     isMinimized: Boolean(c.isMinimized),
                   })),
