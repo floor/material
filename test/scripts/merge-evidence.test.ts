@@ -268,13 +268,49 @@ describe("merge evidence", () => {
     expect(result.gaps.join("\n")).toMatch(/gate log/i);
   });
 
-  test("refuses duplicate gate log comments at the same head", async () => {
-    const comments = clone(fixture.comments);
-    comments.push({ ...clone(comments[0]), id: 1099 });
-    const result = await verifyEvidence(input({ comments }));
+  const correctedLog = (change: (body: string) => string) => {
+    const current = input();
+    const [passing, ...approvals] = current.comments;
+    const newer = { ...passing!, id: 1099, created_at: "2026-12-26T09:00:00Z", body: change(passing!.body!) };
+    return { current, passing: passing!, newer, approvals };
+  };
+
+  test("uses the newest complete gate log even if the older log was incomplete", async () => {
+    const { current, passing, newer, approvals } = correctedLog(body => body);
+    const older = { ...passing, body: passing.body!.replace(/^\| static \| \`bun run lint\`.*\n/m, "") };
+    const result = await verifyEvidence({ ...current, comments: [newer, ...approvals, older] });
+    expect(result.ok, result.gaps.join("\n")).toBe(true);
+  });
+
+  test.each([
+    ["failing", (body: string) => body.replace("Result: pass", "Result: fail"), /Result is fail/],
+    ["malformed", (body: string) => body.replace("Gate log v1", "Broken header"), /Gate log v1 header missing/],
+    ["incomplete", (body: string) => body.replace(/^\| static \| \`bun run lint\`.*\n/m, ""), /missing guard-checks pick: bun run lint/],
+  ] as const)("refuses a newer %s exact-head log despite an older pass", async (_label, change, reason) => {
+    const { current, passing, newer, approvals } = correctedLog(change);
+    const result = await verifyEvidence({ ...current, comments: [passing, newer, ...approvals] });
     expect(result.ok).toBe(false);
-    expect(result.gaps.join("\n")).toMatch(/gate log/i);
-    expect(result.gaps.join("\n")).toMatch(/one|duplicate|multiple/i);
+    expect(result.gaps.join("\n")).toMatch(reason);
+  });
+
+  test("ignores newer untrusted, minimized, and different-head logs", async () => {
+    const { current, passing, newer, approvals } = correctedLog(body => body.replace("Result: pass", "Result: fail"));
+    const result = await verifyEvidence({ ...current, comments: [
+      passing,
+      ...approvals,
+      { ...newer, author_association: "NONE" },
+      { ...newer, isMinimized: true },
+      { ...newer, body: newer.body.replace(fixture.head, fixture.oldHead) },
+    ] });
+    expect(result.ok, result.gaps.join("\n")).toBe(true);
+  });
+
+  test("refuses edits on the newest log and breaks equal creation times by comment ID", async () => {
+    const { current, passing, newer, approvals } = correctedLog(body => body);
+    const edited = { ...newer, created_at: passing.created_at, lastEditedAt: "2026-12-26T09:02:00Z" };
+    const result = await verifyEvidence({ ...current, comments: [edited, passing, ...approvals] });
+    expect(result.ok).toBe(false);
+    expect(result.gaps.join("\n")).toMatch(/gate log.*edited/i);
   });
 
   test("refuses a red gate log row and Result: fail", async () => {

@@ -303,7 +303,7 @@ describe("scripts/gate-log.ts", () => {
     // The log is from 3.21.0: a check added to GROUPS since has no row in it,
     // and those are the only gaps allowed.
     const newer = [...new Set(groupJobs.map((j) => j.command))]
-      .filter((command) => !RELEASE_LOG_7899660925.includes(`\`${command}\``));
+      .filter((command) => !RELEASE_LOG_7899660925.includes(``${command}``));
     expect(passed.gaps).toEqual(newer.map((command) => `missing guard-checks pick: ${command}`));
     expect(passed.missingEngines).toEqual([]);
 
@@ -788,6 +788,59 @@ describe("scripts/gate-log.ts", () => {
       signature: "**Agent:** Gemini Neon 4 · reviewer",
     });
     expect(verifyGateLogCoverage(fastLog, SAMPLE_JOBS, RULES, { changedFiles: fastFiles }).ok).toBe(true);
+  });
+
+  test("CLI verify requires the base and head selector union and refuses a SHA prefix on a plain row", () => {
+    const dir = mkdtempSync(join(tmpdir(), "gate-log-union."));
+    try {
+      const git = (...args: string[]) => {
+        const res = Bun.spawnSync(["git", "-c", "user.name=Fixture", "-c", "user.email=fixture@example.com",
+          "-c", "commit.gpgsign=false", ...args], { cwd: dir, stdout: "pipe", stderr: "pipe" });
+        expect(res.exitCode, res.stderr.toString()).toBe(0);
+        return res.stdout.toString().trim();
+      };
+      git("init", "-q", "-b", "main");
+      mkdirSync(join(dir, "scripts"));
+      const baseJob = { check: "lint", command: "bun run lint", engine: null };
+      const headJob = { check: "ts:check", command: "bun run ts:check", engine: null };
+      const selector = (job: GuardJob) => writeFileSync(join(dir, "scripts/guard-checks.ts"),
+        `console.log(JSON.stringify({ base: process.argv[2], head: process.argv[3], jobs: [${JSON.stringify(job)}] }));\n`);
+      selector(baseJob);
+      git("add", ".");
+      git("commit", "-qm", "base");
+      const base = git("rev-parse", "HEAD");
+      selector(headJob);
+      git("add", ".");
+      git("commit", "-qm", "head");
+      const head = git("rev-parse", "HEAD");
+      const planPath = join(dir, "plan.json");
+      const logPath = join(dir, "log.md");
+      const script = resolve(import.meta.dir, "../../scripts/gate-log.ts");
+      const verify = (jobs: GuardJob[], change: (body: string) => string = body => body) => {
+        writeFileSync(planPath, JSON.stringify({ base, head, jobs }));
+        writeFileSync(logPath, change(renderGateLog({
+          base, head, lane: "core", jobs,
+          records: jobs.map(({ command }) => ({ command, exitCode: 0, seconds: 1 })),
+          size: "own 0 B", signature: "**Agent:** Gemini Neon 4 · reviewer",
+        })));
+        return Bun.spawnSync(["bun", "run", script, "verify", logPath, "--plan", planPath],
+          { cwd: dir, stdout: "pipe", stderr: "pipe" });
+      };
+
+      for (const [present, absent] of [[baseJob, headJob], [headJob, baseJob]] as const) {
+        const miss = verify([present]);
+        expect(miss.stderr.toString()).toContain(`missing guard-checks pick: ${absent.command}`);
+        expect(miss.exitCode).toBe(1);
+      }
+      const green = verify([baseJob, headJob]);
+      expect(green.exitCode, green.stderr.toString()).toBe(0);
+      const prefixed = verify([baseJob, headJob], body => body.replace("Engines: none",
+        `| static | BASE_SHA=${base} bun run lint | pass | 1 |\n\nEngines: none`));
+      expect(prefixed.stderr.toString()).toMatch(/unrecognized SHA-bound gate row/);
+      expect(prefixed.exitCode).toBe(1);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   test("CLI render and verify refuse a lane mismatch against the git diff", () => {
