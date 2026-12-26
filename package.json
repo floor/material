@@ -834,6 +834,7 @@
     "button-group-coupled:check": "bunx --bun playwright test browser-checks/button-group-coupled.pw.ts",
     "button-group-equal-width:check": "bunx --bun playwright test browser-checks/button-group-equal-width.pw.ts",
     "menu-context:check": "bunx --bun playwright test browser-checks/menu-context.pw.ts",
+    "menu-opener-zoom:check": "bunx --bun playwright test browser-checks/menu-opener-zoom.pw.ts",
     "observe-size:check": "bunx --bun playwright test browser-checks/observe-size.pw.ts",
     "measure:check": "bunx --bun playwright test browser-checks/measure.pw.ts",
     "adaptive-overlays:check": "bunx --bun playwright test browser-checks/adaptive-overlays.pw.ts",
