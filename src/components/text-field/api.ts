@@ -7,7 +7,7 @@ import type {
   TextFieldEvents,
 } from "./types";
 import { warnDev } from "../../core/utils/warn";
-import { withClearButton } from "./features/clear-button";
+import { withClearButton, syncClearButton } from "./features/clear-button";
 
 /**
  * Component interface with density feature
@@ -341,6 +341,7 @@ export const withAPI =
         disabled.enable();
         setLeadingDisabled(false);
         setTrailingDisabled(false);
+        syncClearButton(this);
         return this;
       },
 
@@ -355,6 +356,7 @@ export const withAPI =
         disabled.disable();
         setLeadingDisabled(true);
         setTrailingDisabled(true);
+        syncClearButton(this);
         return this;
       },
 

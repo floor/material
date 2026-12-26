@@ -53,6 +53,13 @@ export interface ClearButtonFeature {
 /** Component with clear-button capabilities */
 export interface ClearButtonComponent extends BaseComponent, ClearButtonFeature {}
 
+const refreshers = new WeakMap<object, () => void>();
+
+/** @internal Refresh clear button disabled and hidden state after live disabled/readonly changes. */
+export const syncClearButton = (component: object): void => {
+  refreshers.get(component)?.();
+};
+
 /**
  * Adds the cancel (clear) icon button to a text field (#2067). The button sits
  * inline-end of the input, before any app trailing icon: an app's own
@@ -80,8 +87,10 @@ const attachClearButton = <C extends InputElementComponent>(
       || root.activeElement === button
       || document.activeElement === button
       || movingWithin;
-    const blocked = component.input?.disabled || component.input?.readOnly;
-    button.hidden = !(active && !!component.input?.value) || Boolean(blocked);
+    const isDisabled = Boolean(component.input?.disabled || component.input?.matches?.(':disabled'));
+    button.disabled = isDisabled;
+    const blocked = isDisabled || Boolean(component.input?.readOnly);
+    button.hidden = !(active && !!component.input?.value) || blocked;
   };
 
   const clear = (): void => {
@@ -135,6 +144,7 @@ const attachClearButton = <C extends InputElementComponent>(
   }
 
   const cleanup = (): void => {
+    refreshers.delete(component);
     detach();
     if (input) {
       input.removeEventListener('focus', update);
@@ -155,6 +165,7 @@ const attachClearButton = <C extends InputElementComponent>(
     : undefined;
 
   ensure();
+  refreshers.set(component, () => update());
 
   if ('lifecycle' in component && component.lifecycle?.destroy) {
     const originalDestroy = component.lifecycle.destroy as () => void;
