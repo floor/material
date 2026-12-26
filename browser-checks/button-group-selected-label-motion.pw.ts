@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { engines, test } from "./fixtures";
+import { checkPath, checkToggle, installSampler, togglePlans, type MotionWindow } from "./motion/sample";
+import { cssSpring } from "./motion/reference";
 
 engines("chromium", "firefox", "webkit");
 
@@ -42,7 +44,7 @@ const cases = [
 
 for (const reducedMotion of ["no-preference", "reduce"] as const) {
   for (const [index, direction] of cases) {
-    test(`selected label ${index + 1} opens and closes at its own width (${direction}, ${reducedMotion})`, async ({ page }) => {
+    test(`selected label ${index + 1} opens and closes at its own width (${direction}, ${reducedMotion})`, async ({ page, browserName }) => {
       const server = Bun.serve({
         port: 0,
         fetch(request) {
@@ -62,7 +64,12 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
         await page.goto(server.url.toString());
         await page.waitForFunction(() => document.querySelector("main")?.children.length, null, { timeout: 5000 });
         await page.evaluate(() => document.fonts.ready.then(() => undefined));
-        const result = await page.evaluate(async index => {
+        await page.evaluate(installSampler);
+        const curve = cssSpring("fast-spatial");
+        const reduced = reducedMotion === "reduce";
+        const until = 48;
+        const plans = togglePlans(curve, reduced, until, [84, 100, 142, 250, 283]);
+        const result = await page.evaluate(async ({ index, plans }) => {
           (window as unknown as { labelIndex: string }).labelIndex = String(index);
           const button = document.querySelectorAll<HTMLButtonElement>("main button")[index]!;
           const label = button.querySelector<HTMLElement>(".mtrl-button__text")!;
@@ -73,6 +80,7 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
           button.append(probe);
           const natural = probe.getBoundingClientRect().width;
           probe.remove();
+          button.focus();
           const range = document.createRange();
           const parts = (window as unknown as { richLabelParts: Record<number, Node[]> }).richLabelParts[index] ?? [];
           const readParts = () => parts.map(node => {
@@ -81,48 +89,37 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
             const { left, right, top, bottom } = range.getBoundingClientRect();
             return { left, right, top, bottom };
           });
-          const toggle = (open: boolean) => (window as unknown as { toggleFixture(open: boolean): void }).toggleFixture(open);
+          // Read the original nodes at full expansion before starting close.
+          let expandedParts: ReturnType<typeof readParts> | undefined;
+          const toggle = (open: boolean) => {
+            if (!open) expandedParts ??= readParts();
+            (window as unknown as { toggleFixture(open: boolean): void }).toggleFixture(open);
+          };
           const read = () => {
             const { columnGap, paddingInlineStart } = getComputedStyle(button);
-            return { label: label.getBoundingClientRect().width, gap: parseFloat(columnGap), padding: parseFloat(paddingInlineStart) };
+            return {
+              label: label.getBoundingClientRect().width,
+              gap: parseFloat(columnGap),
+              padding: parseFloat(paddingInlineStart),
+              opacity: parseFloat(getComputedStyle(label).opacity),
+            };
           };
           const animations = () => button.getAnimations({ subtree: true }).filter(animation =>
-            animation instanceof CSSTransition && /width|inline-size|columns|gap|padding/.test(animation.transitionProperty));
-          const frames = async (target: boolean, until = Infinity) => {
-            toggle(target);
-            // Flush the new style, then sample the actual CSS transitions at
-            // frame intervals, independent of how fast the runner schedules rAF.
-            const first = read();
-            const active = animations();
-            for (const animation of active) {
-              animation.pause();
-              animation.currentTime = 0;
-            }
-            await Promise.all(active.map(animation => animation.ready));
-            const end = Math.min(until, Math.max(0, ...active.map(animation => Number(animation.effect?.getComputedTiming().endTime ?? 0))));
-            const trace = [read()];
-            for (let time = 16; time < end; time += 16) {
-              for (const animation of active) animation.currentTime = time;
-              trace.push(read());
-            }
-            for (const animation of active) animation.currentTime = end;
-            trace.push(read());
-            if (end < until) {
-              for (const animation of active) animation.finish();
-              await new Promise(requestAnimationFrame);
-            }
-            return { first, trace, animations: active.length };
-          };
+            animation instanceof CSSTransition && (/width|inline-size|columns|gap|padding/.test(animation.transitionProperty)
+              || (!plans.full.reduced && animation.transitionProperty === "opacity" && (animation.effect as KeyframeEffect).target === label)));
           const closed = read();
-          const open = await frames(true);
-          const expandedParts = readParts();
-          const close = await frames(false);
-          const halfway = await frames(true, 48);
-          const reverse = await frames(false);
-          return { natural, parts: expandedParts, closed, open, close, halfway, reverse };
-        }, index);
-        const { natural, parts, closed, open, close, halfway, reverse } = result;
-        const expanded = open.trace.at(-1)!;
+          const cycles = await (window as unknown as MotionWindow).sampleToggle({ read, toggle, transitions: animations }, plans);
+          return { natural, parts: expandedParts, closed, focused: button === document.activeElement, ...cycles };
+        }, { index, plans });
+        const { natural, parts, closed, open, close, halfway, reverse, live } = result;
+        checkToggle(`${browserName} label ${index} fast spatial`, result, row => row.label,
+          { from: 0, to: natural, bounds: [0, natural], curve, reduced }, until);
+        assert.ok(result.focused, "the selected button keeps focus");
+        const expanded = open.final;
+        // The small fixture centers a 20 px icon in 40 px at rest. The
+        // selected button has an 8 px gap and 16 px inline padding.
+        assert.deepEqual([closed.gap, closed.padding, expanded.gap, expanded.padding], [0, 10, 8, 16]);
+        assert.ok(parts);
         for (let part = 1; part < parts.length; part++) {
           const a = parts[part - 1]!, b = parts[part]!;
           const overlap = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
@@ -131,25 +128,34 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
           assert.ok(gap > -1, `label parts overlap: ${JSON.stringify(parts)}`);
         }
         assert.equal(closed.label, 0);
-        assert.equal(close.trace.at(-1)!.label, 0);
-        assert.equal(reverse.trace.at(-1)!.label, 0);
+        assert.equal(close.final.label, 0);
+        assert.equal(reverse.final.label, 0);
         assert.ok(Math.abs(expanded.label - natural) < 1, `expanded label ${expanded.label}px, text ${natural}px`);
         if (index === 3) {
           const markup = await page.evaluate(() => (window as unknown as { rewriteFixture(): Record<string, boolean> }).rewriteFixture());
           assert.deepEqual(markup, { direct: true, sameOuter: true, plain: true });
         }
         if (reducedMotion === "reduce") {
-          assert.deepEqual(open.first, expanded);
-          assert.deepEqual(close.first, closed);
+          // The global reduction rule still allows opacity, but never travel.
+          const geometry = ({ label, gap, padding }: typeof closed) => ({ label, gap, padding });
+          assert.deepEqual(geometry(open.sync), geometry(expanded));
+          assert.deepEqual(geometry(close.sync), geometry(closed));
           assert.equal(open.animations + close.animations + halfway.animations + reverse.animations, 0);
           return;
         }
-        assert.ok(halfway.trace.at(-1)!.label > 0 && halfway.trace.at(-1)!.label < natural, "reversal starts partway through opening");
-        const phases = { open, close, halfway, reverse };
-        const differences = Object.entries(phases).map(([phase, { trace }]) => [phase, Math.max(...trace.map(frame => {
-          const progress = frame.label / expanded.label;
-          const gap = closed.gap + progress * (expanded.gap - closed.gap);
-          const padding = closed.padding + progress * (expanded.padding - closed.padding);
+        const paint = cssSpring("default-effects");
+        for (const [phase, run, from, to] of [["open", open, 0, 1], ["close", close, 1, 0]] as const) {
+          // The critical 250 ms sample is the end of the shorter effects clock.
+          const frames = run.frames.filter(f => f.time <= paint.duration);
+          checkPath(`${browserName} label ${index} ${phase} opacity`, { ...run, frames }, row => row.opacity,
+            { from, to, curve: paint, opacity: true, reduced });
+        }
+        assert.ok(halfway.final.label > 0 && halfway.final.label < natural, "reversal starts partway through opening");
+        const phases = { open, close, halfway, reverse, liveOpen: live!.open, liveClose: live!.close };
+        const differences = Object.entries(phases).map(([phase, { frames }]) => [phase, Math.max(...frames.map(({ value: frame }) => {
+          const progress = frame.label / natural;
+          const gap = 8 * progress;
+          const padding = 10 + 6 * progress;
           return Math.max(Math.abs(frame.gap - gap), Math.abs(frame.padding - padding));
         }))] as const);
         console.log("Maximum gap or padding drift (px)", Object.fromEntries(differences));

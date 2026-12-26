@@ -11,6 +11,8 @@ import assert from "node:assert/strict";
 import { resolve } from "node:path";
 import { compileString, Logger } from "sass";
 import { engines, expect, test, type Page } from "./fixtures";
+import { cssSpring } from "./motion/reference";
+import { checkPath, installSampler, plan, type MotionWindow } from "./motion/sample";
 
 engines("chromium", "firefox", "webkit");
 test.use({ viewport: { width: 800, height: 920 } });
@@ -25,6 +27,7 @@ interface Mark {
   time: number;
   top: number;
   afterTop: number;
+  velocity?: number;
 }
 
 interface Host extends HTMLElement {
@@ -240,7 +243,9 @@ const checkMotion = (label: string, frames: Frame[], mark: Mark, options: Motion
   const rough = target - before;
   if (Math.abs(rough) > 1) {
     const roughSign = Math.sign(rough);
-    if ((after - before) * roughSign < -Math.max(3, 0.25 * Math.abs(rough))) {
+    const reversing = (mark.velocity ?? 0) * roughSign < 0;
+    const backstep = reversing ? Math.max(3, 0.25 * Math.abs(rough)) : 0.5;
+    if ((after - before) * roughSign < -backstep) {
       failures.push(`${label}: moves backwards on the action (${before.toFixed(1)} -> ${after.toFixed(1)}, target ${target.toFixed(1)})`);
     }
     if (Math.abs(after - before) > Math.max(0.4 * Math.abs(rough) + 2, 4)) {
@@ -329,6 +334,48 @@ const dragRelease = async (page: Page): Promise<Mark> => {
   return mark;
 };
 
+test("sheet edges follow the independent spring references", async ({ page, browserName }) => {
+  await openPage(page);
+  await page.evaluate(installSampler);
+  const spatial = cssSpring("default-spatial");
+  const exit = cssSpring("fast-effects");
+  // The live interaction suite below covers all variants. Also compare
+  // a complete real-time cycle with the animation clock on the reference case.
+  for (const [modal, peek, live] of [
+    [false, 212, false], [false, null, false], [true, 212, false], [true, null, false], [false, 212, true],
+  ] as const) {
+    await mount(page, modal, peek);
+    const tag = `${browserName} ${live ? "live" : "seek"} ${modal ? "modal" : "standard"} peek=${peek}`;
+    const { hidden, partial, expanded, show, expand, collapse, close } = await page.evaluate(async ({ peek, enter, leave }) => {
+      const w = window as unknown as FixtureWindow & MotionWindow;
+      const bm = w.__bm;
+      const host = bm.host();
+      const box = host.shadowRoot!.querySelector<HTMLElement>(".mtrl-bottom-sheet__container")!;
+      const sample = (action: "show" | "expand" | "collapse" | "close") => w.sampleMotion({
+        read: bm.top,
+        act: () => host[action](),
+        transitions: () => box.getAnimations().filter(a => a instanceof CSSTransition
+          && (a.transitionProperty === "transform" || a.transitionProperty === "max-height")),
+      }, action === "close" ? leave : enter);
+      const hidden = bm.expectedTop("hidden", peek);
+      const show = await sample("show");
+      const partial = bm.expectedTop("partial", peek);
+      const expanded = bm.expectedTop("expanded", peek);
+      const expand = await sample("expand");
+      const collapse = await sample("collapse");
+      const close = await sample("close");
+      return { hidden, partial, expanded, show, expand, collapse, close };
+    }, { peek, enter: plan(spatial, { live, critical: [25, 150, 212, 270, 420] }), leave: plan(exit, { live, critical: [25] }) });
+    expect([hidden, expanded], tag).toEqual([920, 240]);
+    const reference = { curve: spatial, endTolerance: 0.5 };
+    checkPath(tag + " open", show, v => v, { ...reference, from: hidden, to: partial });
+    // Intrinsic content limits growth, but a collapsing cap may overshoot.
+    checkPath(tag + " expand", expand, v => v, { ...reference, from: partial, to: expanded, bounds: [expanded, hidden] });
+    checkPath(tag + " collapse", collapse, v => v, { ...reference, from: expanded, to: partial });
+    checkPath(tag + " close", close, v => v, { ...reference, from: partial, to: hidden, curve: exit });
+  }
+});
+
 test("bottom sheet container top follows the spring on every frame", async ({ page }) => {
   await openPage(page);
   const failures: string[] = [];
@@ -399,10 +446,13 @@ test("bottom sheet container top follows the spring on every frame", async ({ pa
         const mark = await page.evaluate(() => {
           const bm = (window as unknown as FixtureWindow).__bm;
           bm.host().show();
-          bm.transition("transform").currentTime = 70;
+          const entry = bm.transition("transform");
+          entry.currentTime = 54;
+          const previous = bm.top();
+          entry.currentTime = 70;
           const before = bm.top();
           bm.host().close();
-          return bm.mark(before);
+          return { ...bm.mark(before), velocity: (before - previous) / 16 };
         });
         const frames = await page.evaluate(() => (window as unknown as FixtureWindow).__bm.finish());
         failures.push(...checkMotion(`${tag} closed while opening`, frames, mark, { target: await restTop("hidden") }));
