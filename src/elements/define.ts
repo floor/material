@@ -621,6 +621,12 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
       }
     }
 
+    override focus(options?: FocusOptions): void {
+      const target = this.component && spec.form?.control?.(this.component);
+      if (target) target.focus(options);
+      else super.focus(options);
+    }
+
     [MOUNT](): void {
       this.connectedCallback();
       this.#exposeParts(this.shadowRoot as ShadowRoot);

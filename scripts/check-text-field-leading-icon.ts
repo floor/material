@@ -290,6 +290,66 @@ const runEngine = async (engine: string, host: Browser | BrowserContext): Promis
           check(client === ssrCanon, `${tag}: client markup equals server markup`);
         }
 
+        // Element API: host.focus(), click on non-focusable part of the field,
+        // and click on an outer <label for> must all land on the input, not the
+        // leading icon button, while Tab order stays button -> input -> clear -> trailing.
+        if (api === "element") {
+          await page.evaluate(() => {
+            const stage = document.getElementById("stage")!;
+            const host = (window as unknown as { __field: HTMLElement }).__field;
+            host.id = "tf-leading-focus";
+            const lbl = document.createElement("label");
+            lbl.id = "outer-label";
+            lbl.setAttribute("for", "tf-leading-focus");
+            lbl.textContent = "Outer date label";
+            stage.insertBefore(lbl, host);
+          });
+          await settle(page);
+
+          // 1a. host.focus()
+          await page.evaluate(() => {
+            (document.getElementById("before") as HTMLElement).focus();
+            (document.getElementById("tf-leading-focus") as HTMLElement).focus();
+          });
+          await settle(page);
+          let hostFocusTarget = await page.evaluate((sel) => {
+            const a = eval(sel) as HTMLElement | null;
+            return a ? (a.className || a.id || a.tagName) : null;
+          }, deepActive);
+          check(String(hostFocusTarget).includes("__input"), `${tag}: host.focus() lands on input, not leading button, got ${hostFocusTarget}`);
+
+          // 1b. Click on a non-focusable part of the field (supporting text / outer wrapper)
+          await page.evaluate(() => { (document.getElementById("before") as HTMLElement).focus(); });
+          await settle(page);
+          const fieldBox = await page.evaluate(() => {
+            const host = document.getElementById("tf-leading-focus")!;
+            const field = host.shadowRoot!.querySelector(".mtrl-text-field__field") as HTMLElement;
+            const r = field.getBoundingClientRect();
+            // Click near the bottom-center of the field box (non-focusable padding/surface area)
+            return { x: r.left + r.width / 2, y: r.bottom - 2 };
+          });
+          await page.mouse.click(fieldBox.x, fieldBox.y);
+          await settle(page);
+          hostFocusTarget = await page.evaluate((sel) => {
+            const a = eval(sel) as HTMLElement | null;
+            return a ? (a.className || a.id || a.tagName) : null;
+          }, deepActive);
+          check(String(hostFocusTarget).includes("__input"), `${tag}: click on non-focusable field area lands on input, got ${hostFocusTarget}`);
+
+          // 1c. Click on an outer <label for="tf-leading-focus">
+          await page.evaluate(() => { (document.getElementById("before") as HTMLElement).focus(); });
+          await settle(page);
+          await page.click("#outer-label");
+          await settle(page);
+          hostFocusTarget = await page.evaluate((sel) => {
+            const a = eval(sel) as HTMLElement | null;
+            return a ? (a.className || a.id || a.tagName) : null;
+          }, deepActive);
+          check(String(hostFocusTarget).includes("__input"), `${tag}: click on outer <label for> lands on input, got ${hostFocusTarget}`);
+
+          await page.evaluate(() => { document.getElementById("outer-label")?.remove(); });
+        }
+
         // Disabled field: Tab skips the button and the input, landing after.
         await page.evaluate((api) => {
           const w = window as unknown as { __field: { element?: HTMLElement; disable?: () => void } };
