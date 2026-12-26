@@ -150,12 +150,20 @@ export const writeDefaults = (element: HTMLElement, described: Described, read: 
   }
 };
 
+const writeProperty = (target: Record<string, unknown>, property: string, value: unknown): void => {
+  if (value !== undefined && target[property] !== value) target[property] = value;
+};
+
 /** Writes live-state props to the element. A prop that is not given leaves the element's own state. */
 export const writeLive = (element: HTMLElement, described: Described, read: (property: string) => unknown): void => {
   const target = element as unknown as Record<string, unknown>;
+  // ScrollField validates value against its current choices. Only it shadows
+  // a values attribute. List.values is the selection, not a list of choices.
+  const valuesFirst = described.shadowedBy.has("values");
+  if (valuesFirst) writeProperty(target, "values", read("values"));
   for (const property of described.properties) {
-    const value = read(property);
-    if (value !== undefined && target[property] !== value) target[property] = value;
+    if (valuesFirst && property === "values") continue;
+    writeProperty(target, property, read(property));
   }
 };
 
