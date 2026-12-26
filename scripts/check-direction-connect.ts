@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { errors as playwrightErrors, firefox, webkit, type BrowserContext, type Page } from "playwright";
 import { launchChromium } from "./browser-profile";
-import { directionDefinitions } from "./direction-check-support";
+import { checkDirectionEdit, directionDefinitions, directionEdits } from "./direction-check-support";
 
 type Marker = "" | "ltr" | "rtl";
 type Tree = "light" | "shadow" | "slot" | "declarative";
@@ -21,6 +21,8 @@ interface Fixture {
   computed: "ltr" | "rtl";
   initial: Marker;
   final: Marker;
+  /** Computed-style reads expected after connect: 0 for plain markup, 1 for stylesheets, auto, shadow and slots. */
+  reads: 0 | 1;
 }
 
 interface DirectionProbe {
@@ -44,21 +46,21 @@ declare global {
 }
 
 const fixtures: Fixture[] = [
-  { name: "agreement: light DOM LTR", semantic: false, computed: "ltr", initial: "", final: "" },
-  { name: "agreement: light DOM RTL", dir: "rtl", semantic: true, computed: "rtl", initial: "rtl", final: "rtl" },
-  { name: "agreement: LTR island", dir: "rtl", innerDir: "ltr", semantic: false, computed: "ltr", initial: "ltr", final: "ltr" },
-  { name: "agreement: RTL above one shadow tree", tree: "shadow", dir: "rtl", semantic: true, computed: "rtl", initial: "rtl", final: "rtl" },
-  { name: "agreement: RTL above two closed shadow trees", tree: "shadow", dir: "rtl", depth: 2, semantic: true, computed: "rtl", initial: "rtl", final: "rtl" },
-  { name: "agreement: RTL on a shadow host", tree: "shadow", hostDir: "rtl", semantic: true, computed: "rtl", initial: "rtl", final: "rtl" },
-  { name: "agreement: RTL inside a shadow tree", tree: "shadow", innerDir: "rtl", semantic: true, computed: "rtl", initial: "rtl", final: "rtl" },
-  { name: "agreement: dir=auto with Hebrew text", dir: "auto", text: "שלום", semantic: true, computed: "rtl", initial: "rtl", final: "rtl" },
-  { name: "agreement: dir=auto with English text", dir: "auto", text: "English", semantic: false, computed: "ltr", initial: "", final: "" },
-  { name: "agreement: shadow tree under dir=auto", tree: "shadow", dir: "auto", text: "שלום", semantic: true, computed: "rtl", initial: "rtl", final: "rtl" },
-  { name: "divergence: stylesheet on ancestor, no dir", sheet: "ancestor", semantic: false, computed: "rtl", initial: "", final: "rtl" },
-  { name: "divergence: stylesheet on host, no dir", sheet: "host", semantic: false, computed: "rtl", initial: "", final: "rtl" },
-  { name: "divergence: foreign RTL slot", tree: "slot", innerDir: "rtl", semantic: false, computed: "rtl", initial: "", final: "rtl" },
-  { name: "divergence: foreign LTR slot in RTL page scope", tree: "slot", dir: "rtl", innerDir: "ltr", semantic: true, computed: "ltr", initial: "rtl", final: "ltr" },
-  { name: "declarative shadow root upgrades synchronously", tree: "declarative", semantic: true, computed: "rtl", initial: "rtl", final: "rtl" },
+  { name: "agreement: light DOM LTR", semantic: false, computed: "ltr", initial: "", final: "", reads: 0 },
+  { name: "agreement: light DOM RTL", dir: "rtl", semantic: true, computed: "rtl", initial: "rtl", final: "rtl", reads: 0 },
+  { name: "agreement: LTR island", dir: "rtl", innerDir: "ltr", semantic: false, computed: "ltr", initial: "ltr", final: "ltr", reads: 0 },
+  { name: "agreement: RTL above one shadow tree", tree: "shadow", dir: "rtl", semantic: true, computed: "rtl", initial: "rtl", final: "rtl", reads: 0 },
+  { name: "agreement: RTL above two closed shadow trees", tree: "shadow", dir: "rtl", depth: 2, semantic: true, computed: "rtl", initial: "rtl", final: "rtl", reads: 0 },
+  { name: "agreement: RTL on a shadow host", tree: "shadow", hostDir: "rtl", semantic: true, computed: "rtl", initial: "rtl", final: "rtl", reads: 0 },
+  { name: "agreement: RTL inside a shadow tree", tree: "shadow", innerDir: "rtl", semantic: true, computed: "rtl", initial: "rtl", final: "rtl", reads: 0 },
+  { name: "agreement: dir=auto with Hebrew text", dir: "auto", text: "שלום", semantic: true, computed: "rtl", initial: "rtl", final: "rtl", reads: 1 },
+  { name: "agreement: dir=auto with English text", dir: "auto", text: "English", semantic: false, computed: "ltr", initial: "", final: "", reads: 1 },
+  { name: "agreement: shadow tree under dir=auto", tree: "shadow", dir: "auto", text: "שלום", semantic: true, computed: "rtl", initial: "rtl", final: "rtl", reads: 1 },
+  { name: "divergence: stylesheet on ancestor, no dir", sheet: "ancestor", semantic: false, computed: "rtl", initial: "", final: "rtl", reads: 1 },
+  { name: "divergence: stylesheet on host, no dir", sheet: "host", semantic: false, computed: "rtl", initial: "", final: "rtl", reads: 1 },
+  { name: "divergence: foreign RTL slot", tree: "slot", innerDir: "rtl", semantic: false, computed: "rtl", initial: "rtl", final: "rtl", reads: 0 },
+  { name: "divergence: foreign LTR slot in RTL page scope", tree: "slot", dir: "rtl", innerDir: "ltr", semantic: true, computed: "ltr", initial: "ltr", final: "ltr", reads: 0 },
+  { name: "declarative shadow root upgrades synchronously", tree: "declarative", semantic: true, computed: "rtl", initial: "rtl", final: "rtl", reads: 0 },
 ];
 
 const dist = process.env.MTRL_DIRECTION_DIST ?? "dist";
@@ -240,7 +242,110 @@ const checkFixture = async (page: Page, fixture: Fixture): Promise<void> => {
     parsed: declarative,
     reusedRoot: declarative,
   });
-  assert.deepEqual({ final, reads }, { final: fixture.final, reads: 1 });
+  assert.deepEqual({ final, reads }, { final: fixture.final, reads: fixture.reads });
+};
+
+const checkPlainMarkup = async (page: Page): Promise<void> => {
+  await prepare(page);
+  const actual = await page.evaluate(async () => {
+    window.defineDirectionDivider();
+    const scope = document.createElement("section");
+    scope.dir = "rtl";
+    const island = document.createElement("section");
+    island.dir = "ltr";
+    scope.append(island);
+    const rtl = document.createElement("m-divider");
+    const ltr = document.createElement("m-divider");
+    const plain = document.createElement("m-divider");
+    const probe = window.observeDirectionReads([rtl, ltr, plain]);
+    document.body.append(plain, scope);
+    scope.append(rtl);
+    island.append(ltr);
+    const initial = [probe.mark(rtl), probe.mark(ltr), probe.mark(plain)];
+    const syncReads = probe.reads.length;
+    await window.settleDirection();
+    return { initial, syncReads, reads: probe.reads.length, final: [probe.mark(rtl), probe.mark(ltr), probe.mark(plain)] };
+  });
+  assert.deepEqual(actual, {
+    initial: ["rtl", "ltr", ""],
+    syncReads: 0,
+    reads: 0,
+    final: ["rtl", "ltr", ""],
+  });
+};
+
+const checkLateStylesheet = async (page: Page): Promise<void> => {
+  await prepare(page);
+  const actual = await page.evaluate(async () => {
+    window.defineDirectionDivider();
+    const originalAdopted = [...document.adoptedStyleSheets];
+    // Warm the document's cached direction rules with one plain host.
+    const warm = document.createElement("m-divider");
+    document.body.append(warm);
+    await window.settleDirection();
+
+    const addedStyle = document.createElement("style");
+    addedStyle.textContent = ".late-added-rtl { direction: rtl }";
+    document.head.append(addedStyle);
+    const added = document.createElement("m-divider");
+    added.className = "late-added-rtl";
+    const inserted = document.createElement("m-divider");
+    inserted.className = "late-inserted-rtl";
+    const sheet = document.styleSheets[0] as CSSStyleSheet;
+    const insertedAt = sheet.cssRules.length;
+    sheet.insertRule(".late-inserted-rtl { direction: rtl }", insertedAt);
+
+    const adoptedSheet = new CSSStyleSheet();
+    adoptedSheet.replaceSync(".late-adopted-rtl { direction: rtl }");
+    const liveAdopted = new CSSStyleSheet();
+    liveAdopted.replaceSync(".late-adopted-seed {}");
+    document.adoptedStyleSheets = [...originalAdopted, adoptedSheet, liveAdopted];
+    const adopted = document.createElement("m-divider");
+    adopted.className = "late-adopted-rtl";
+    // Warm liveAdopted into the cache before inserting a rule into it.
+    const adoptedWarm = document.createElement("m-divider");
+    document.body.append(added, inserted, adopted, adoptedWarm);
+    await window.settleDirection();
+    liveAdopted.insertRule(".late-adopted-inserted { direction: rtl }", liveAdopted.cssRules.length);
+    const adoptedInserted = document.createElement("m-divider");
+    adoptedInserted.className = "late-adopted-inserted";
+    document.body.append(adoptedInserted);
+    await window.settleDirection();
+    const result = {
+      added: added.classList.contains("mtrl-rtl"),
+      inserted: inserted.classList.contains("mtrl-rtl"),
+      adopted: adopted.classList.contains("mtrl-rtl"),
+      adoptedInserted: adoptedInserted.classList.contains("mtrl-rtl"),
+    };
+    addedStyle.remove();
+    sheet.deleteRule(insertedAt);
+    document.adoptedStyleSheets = originalAdopted;
+    return result;
+  });
+  assert.deepEqual(actual, { added: true, inserted: true, adopted: true, adoptedInserted: true });
+};
+
+const checkSvgDirection = async (page: Page): Promise<void> => {
+  await prepare(page);
+  const actual = await page.evaluate(async () => {
+    window.defineDirectionDivider();
+    const namespace = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(namespace, "svg");
+    svg.setAttribute("direction", "rtl");
+    svg.setAttribute("width", "100");
+    svg.setAttribute("height", "100");
+    const foreign = document.createElementNS(namespace, "foreignObject");
+    foreign.setAttribute("width", "100");
+    foreign.setAttribute("height", "100");
+    svg.append(foreign);
+    const host = document.createElement("m-divider");
+    foreign.append(host);
+    const probe = window.observeDirectionReads([host]);
+    document.body.append(svg);
+    await window.settleDirection();
+    return { final: probe.mark(host), computed: probe.compute(host), reads: probe.reads.length };
+  });
+  assert.deepEqual(actual, { final: "rtl", computed: "rtl", reads: 1 });
 };
 
 const checkBatch = async (page: Page): Promise<void> => {
@@ -264,7 +369,7 @@ const checkBatch = async (page: Page): Promise<void> => {
   });
   assert.deepEqual(actual, {
     syncReads: 0,
-    duringReads: [["", ""], ["", ""]],
+    duringReads: [["", ""]],
     final: ["rtl", ""],
     classesChanged: ["rtl"],
   });
@@ -351,12 +456,12 @@ const checkFallback = async (page: Page): Promise<void> => {
 };
 
 const countFixtures = [
-  { name: "light DOM", dir: "rtl", initial: "rtl", final: "rtl" },
-  { name: "LTR island", dir: "rtl", island: true, initial: "ltr", final: "ltr" },
-  { name: "nested shadow trees", dir: "rtl", shadow: true, initial: "rtl", final: "rtl" },
-  { name: "dir=auto", dir: "auto", initial: "rtl", final: "rtl" },
-  { name: "shadow under dir=auto", dir: "auto", shadow: true, initial: "rtl", final: "rtl" },
-  { name: "stylesheet direction", dir: "", sheet: true, initial: "", final: "rtl" },
+  { name: "light DOM", dir: "rtl", initial: "rtl", final: "rtl", reads: 0, batches: 0 },
+  { name: "LTR island", dir: "rtl", island: true, initial: "ltr", final: "ltr", reads: 0, batches: 0 },
+  { name: "nested shadow trees", dir: "rtl", shadow: true, initial: "rtl", final: "rtl", reads: 0, batches: 0 },
+  { name: "dir=auto", dir: "auto", initial: "rtl", final: "rtl", reads: 1000, batches: 1 },
+  { name: "shadow under dir=auto", dir: "auto", shadow: true, initial: "rtl", final: "rtl", reads: 1000, batches: 1 },
+  { name: "stylesheet direction", dir: "", sheet: true, initial: "", final: "rtl", reads: 1000, batches: 1 },
 ];
 
 const checkCount = async (page: Page, fixture: typeof countFixtures[number]): Promise<void> => {
@@ -398,7 +503,7 @@ const checkCount = async (page: Page, fixture: typeof countFixtures[number]): Pr
     };
   }, fixture);
   assert.deepEqual(actual, {
-    syncReads: 0, initialCount: 1000, reads: 1000, batches: 1,
+    syncReads: 0, initialCount: 1000, reads: fixture.reads, batches: fixture.batches,
     synchronousBatch: false, allReadsBeforeMarkers: true, corrected: 1000,
   });
 };
@@ -410,6 +515,7 @@ const checkHidden = async (page: Page): Promise<void> => {
     Object.defineProperty(document, "readyState", { value: "loading" });
     window.defineDirectionDivider();
     const host = document.createElement("m-divider");
+    host.className = "css-rtl";
     const probe = window.observeDirectionReads([host]);
     document.body.append(host);
     const before = probe.reads.length;
@@ -426,6 +532,7 @@ const checkRemoved = async (page: Page): Promise<void> => {
     const gone = document.createElement("m-divider");
     const adopted = document.createElement("m-divider");
     const live = document.createElement("m-divider");
+    gone.className = adopted.className = live.className = "css-rtl";
     const probe = window.observeDirectionReads([gone, adopted, live]);
     document.body.append(gone, adopted, live);
     gone.remove();
@@ -561,7 +668,7 @@ const checkInsideFrame = async (page: Page): Promise<void> => {
       requestAnimationFrame(() => done({ currentFrame, nextFrame: hosts.map(probe.mark), reads: probe.reads.length }));
     }));
   });
-  assert.deepEqual(actual, { currentFrame: ["rtl", "", ""], nextFrame: ["rtl", "rtl", "rtl"], reads: 3 });
+  assert.deepEqual(actual, { currentFrame: ["rtl", "", "rtl"], nextFrame: ["rtl", "rtl", "rtl"], reads: 1 });
 };
 
 const checkDocumentWrite = async (page: Page): Promise<void> => {
@@ -625,6 +732,16 @@ const run = async (engine: string, context: BrowserContext): Promise<boolean> =>
   page.on("pageerror", (error) => errors.push(error.message));
   const cases: { name: string; check: () => Promise<void> }[] = [
     ...fixtures.map((fixture) => ({ name: fixture.name, check: () => checkFixture(page, fixture) })),
+    { name: "plain [dir] markup connects with no flush computed read", check: () => checkPlainMarkup(page) },
+    { name: "a stylesheet added after the first host sets direction", check: () => checkLateStylesheet(page) },
+    ...directionEdits.map((edit) => ({
+      name: `live direction after ${edit} without a rule count change`,
+      check: async () => {
+        await prepare(page);
+        await checkDirectionEdit(page, edit);
+      },
+    })),
+    { name: "an SVG direction ancestor around foreignObject sets direction", check: () => checkSvgDirection(page) },
     { name: "a moved host gets the semantic marker in its new tree", check: () => checkMove(page) },
     { name: "a late dir change updates the markers", check: () => checkUpdate(page, "dir") },
     { name: "text replacement under dir=auto updates the markers", check: () => checkUpdate(page, "text") },
