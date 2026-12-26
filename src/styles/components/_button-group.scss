@@ -284,14 +284,16 @@ $shape: '--#{base.$prefix}-button-shape';
       padding: 0 calc((var(--#{base.$prefix}-button-group-height-scale) - var(--#{base.$prefix}-button-group-icon)) / 2);
 
       .#{$button}__text {
-        display: inline-block;
-        max-width: 0;
+        // Reveal one intrinsic track on the same spring as the gap and
+        // padding, so short labels take the full curve too.
+        display: grid;
+        grid-template-columns: minmax(0, 0fr);
         opacity: 0;
         overflow: hidden;
         white-space: nowrap;
         text-overflow: clip;
         transition:
-          max-width v.motion('spring-fast-spatial-duration') v.motion('spring-fast-spatial-easing'),
+          grid-template-columns v.motion('spring-fast-spatial-duration') v.motion('spring-fast-spatial-easing'),
           opacity v.motion('spring-default-effects-duration') v.motion('spring-default-effects-easing');
       }
     }
@@ -301,7 +303,7 @@ $shape: '--#{base.$prefix}-button-shape';
       padding: 0 v.button('padding-s');
 
       .#{$button}__text {
-        max-width: 12em;
+        grid-template-columns: minmax(0, 1fr);
         opacity: 1;
       }
     }

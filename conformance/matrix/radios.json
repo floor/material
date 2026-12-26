@@ -1506,9 +1506,5 @@
       }
     ]
   },
-  "measured": "2026-12-25",
-  "provenance": {
-    "inputHash": "2688d3186dddb3022313f91c272bfd60c430ce20e761bbc293a8a5bc1308baa4",
-    "measurementHash": "f65da2f5878743a81e11321d06436c3434a2bcc2f80109aaa416935b2b8ff78d"
-  }
+  "measured": "2026-12-25"
 }

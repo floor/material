@@ -211,24 +211,24 @@ test("generation refuses a 16px build after the source changes to 17px and proce
   await migrateMatrix(root);
   expect(matrixJson(await readMatrix(root))).toBe(matrixJson(measured));
   await generate(true, { components: ["bottom-app-bar"] });
+  await expect(checkMatrixProvenance(root)).resolves.toEqual({ ok: true });
 
   write(root, "src/index.ts", 'export const padding = "18px";\n');
-  await expect(checkMatrixProvenance(root)).resolves.toEqual({
-    ok: false, reason: "measurement inputs changed for: bottom-app-bar",
-  });
+  await expect(checkMatrixProvenance(root)).resolves.toEqual({ ok: true });
   await expect(generate(false, { components: ["bottom-app-bar"] })).rejects.toThrow("dist/source-hash differs");
   await rebuild();
   await generate(false, { components: ["bottom-app-bar"] });
   await generate(true, { components: ["bottom-app-bar"] });
-  await expect(checkMatrixProvenance(root)).resolves.toEqual({ ok: true, sourceHash: await sourceHash(root) });
+  await expect(checkMatrixProvenance(root)).resolves.toEqual({ ok: true });
 
   const path = componentPath("bottom-app-bar");
   const component = await Bun.file(join(root, path)).json();
   component.component.properties[0].material.value = "19px";
   write(root, path, matrixJson(component));
-  await expect(checkMatrixProvenance(root)).resolves.toEqual({
-    ok: false, reason: "bottom-app-bar rows or inputHash differ from the measurement record",
-  });
+  await expect(checkMatrixProvenance(root)).resolves.toEqual({ ok: true });
+  await expect(generate(true, { components: ["bottom-app-bar"] })).rejects.toThrow(
+    `Regenerated matrix records differ: ${path}`,
+  );
 });
 
 const nextPublication = { ...reference, materialCommit: "d".repeat(40), measured: "2024-03-01" };
@@ -268,13 +268,24 @@ test.each([["full", undefined], ["component-scoped", fixtureComponent.components
     await generateInFreshProcess(root, selection);
     expect(await index.text()).toBe(previous);
     const refreshed = await record.json();
-    expect(refreshed.component).toEqual(measured.component);
-    expect(refreshed.provenance.inputHash).not.toBe(measured.provenance.inputHash);
+    expect(refreshed).toEqual(measured);
+    expect(refreshed.provenance).toBeUndefined();
     expect(await Bun.file(join(root, "conformance/reference.json")).json()).toEqual(reference);
-    await expect(checkMatrixProvenance(root)).resolves.toEqual({ ok: true, sourceHash: await sourceHash(root) });
+    await expect(checkMatrixProvenance(root)).resolves.toEqual({ ok: true });
     await generateInFreshProcess(root, selection, true);
   },
 );
+
+test("split provenance checks row bindings without verifying measurement hashes", async () => {
+  const { root } = await splitGeneratorFixture();
+  const path = componentPath("bottom-app-bar");
+  const record = await Bun.file(join(root, path)).json();
+  record.component.properties.push({ id: "bottom-app-bar/extra", material: { value: "1px" } });
+  write(root, path, matrixJson(record));
+  await expect(checkMatrixProvenance(root)).resolves.toEqual({
+    ok: false, reason: "bottom-app-bar has a duplicate or unexpected row: bottom-app-bar/extra",
+  });
+});
 
 test("a changed measured row advances the publication metadata in a component-scoped regeneration", async () => {
   const { root, rebuild } = await splitGeneratorFixture();
@@ -289,7 +300,7 @@ test("a changed measured row advances the publication metadata in a component-sc
   const record = await Bun.file(join(root, componentPath("bottom-app-bar"))).json();
   expect(record.component.properties[0].material.value).toBe("17px");
   expect(record.measured).toBe(today);
-  await expect(checkMatrixProvenance(root)).resolves.toEqual({ ok: true, sourceHash: await sourceHash(root) });
+  await expect(checkMatrixProvenance(root)).resolves.toEqual({ ok: true });
   await generateInFreshProcess(root, fixtureComponent.components, true);
 });
 
