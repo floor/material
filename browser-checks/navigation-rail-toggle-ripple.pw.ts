@@ -18,7 +18,7 @@ type FixtureWindow = Window & {
   __rail?: NavigationRailComponent;
   __wave?: Element | null;
   __iconBefore?: string;
-  __focusedBeforeClick?: boolean;
+  __focusBeforeClick?: Element | null;
 };
 
 const root = resolve(import.meta.dir, "..");
@@ -142,6 +142,7 @@ const readPaint = (page: Page, finishTransitions = true) =>
       layer,
       layerRgb: layerColor.rgb,
       baseTransitionDuration: base.transitionDuration,
+      waveTransitionProperty: ink?.transitionProperty,
       waveAlpha,
       waveRgb: waveColor?.rgb ?? null,
       composite: 1 - (1 - layer) * (1 - waveAlpha),
@@ -164,7 +165,10 @@ test("navigation rail menu button keeps and holds its ripple on pointer and keyb
       const expectedRgb = await mountRail(page, { layout, expanded: startExpanded });
       const nextExpanded = !startExpanded;
 
-      // 1. Pointer press, hold, release
+      // 1. Pointer press, hold, release. Engines can move focus on pointerdown.
+      if (layout === "standard") {
+        await page.evaluate(() => document.querySelector<HTMLButtonElement>(".mtrl-navigation-rail__toggle")!.focus());
+      }
       const pt = await toggleBox(page);
       await page.mouse.move(pt.x, pt.y);
       await page.mouse.down();
@@ -174,7 +178,8 @@ test("navigation rail menu button keeps and holds its ripple on pointer and keyb
         const toggle = document.querySelector<HTMLButtonElement>(".mtrl-navigation-rail__toggle")!;
         w.__wave = toggle.querySelector<HTMLElement>(".mtrl-navigation-rail__ripple");
         w.__iconBefore = toggle.querySelector("svg")?.outerHTML ?? "";
-        w.__focusedBeforeClick = document.activeElement === toggle;
+        w.__focusBeforeClick = undefined;
+        toggle.addEventListener("click", () => { w.__focusBeforeClick = document.activeElement; }, { once: true });
       });
       const held = await readPaint(page);
       expect(held.hasWave, `${layout} start=${startExpanded}: wave created on pointerdown`).toBe(true);
@@ -196,8 +201,7 @@ test("navigation rail menu button keeps and holds its ripple on pointer and keyb
           iconChanged: iconAfter !== "" && iconAfter !== w.__iconBefore,
           ariaExpanded: toggle.getAttribute("aria-expanded"),
           ariaLabel: toggle.getAttribute("aria-label"),
-          focusedBefore: w.__focusedBeforeClick,
-          focusedAfter: document.activeElement === toggle,
+          focusUnchanged: document.activeElement === w.__focusBeforeClick,
         };
       });
       expect(afterPointer.iconChanged, `${layout} pointer: icon swapped`).toBe(true);
@@ -205,9 +209,7 @@ test("navigation rail menu button keeps and holds its ripple on pointer and keyb
       expect(afterPointer.ariaLabel, `${layout} pointer: aria-label`).toBe(nextExpanded ? "Collapse navigation" : "Expand navigation");
       if (layout === "standard") {
         expect(afterPointer.sameWave, `${layout} pointer start=${startExpanded}: exact same wave stayed connected after icon swap`).toBe(true);
-        if (afterPointer.focusedBefore) {
-          expect(afterPointer.focusedAfter, `${layout} pointer: icon swap did not lose focus`).toBe(true);
-        }
+        expect(afterPointer.focusUnchanged, `${layout} pointer: icon swap preserved focus at click`).toBe(true);
       }
       await waitWavesCleared(page);
 
@@ -320,7 +322,8 @@ test("navigation rail menu button holds 10% in on-surface-variant across hold, d
   const reentered = await readPaint(page, false);
   expect(reentered.hasWave, "re-enter hover: wave still fading").toBe(true);
   expect(reentered.baseTransitionDuration, "re-enter hover: no ::after opacity transition while wave lives").toBe("0s");
-  assert(reentered.composite <= 0.102, `re-enter hover mid-fade: composite ${reentered.composite} must not exceed 0.10 (layer=${reentered.layer}, waveAlpha=${reentered.waveAlpha})`);
+  expect(reentered.waveTransitionProperty, "re-enter hover: only wave opacity transitions, so its tint follows hover immediately").toBe("opacity");
+  assert(reentered.composite <= 0.101, `re-enter hover mid-fade: composite ${reentered.composite} must not exceed 0.10 (layer=${reentered.layer}, waveAlpha=${reentered.waveAlpha})`);
   await waitWavesCleared(page);
 
   // E. Space held 625 ms keeps 10% like a held pointer
@@ -362,4 +365,20 @@ test("navigation rail menu button holds 10% in on-surface-variant across hold, d
   expect(retainedPressed.beforeDestroy, "keydown sets data-pressed before destroy").toBe(true);
   expect(retainedPressed.afterDestroy, "destroy clears data-pressed").toBe(false);
   expect(retainedPressed.afterKey, "keydown after destroy does not write data-pressed").toBe(false);
+});
+
+test("an ancestor's data-pressed does not end a destination's residual fade", async ({ page }) => {
+  await openPage(page);
+  await mountRail(page, { layout: "standard", expanded: false });
+  const kept = await page.evaluate(() => {
+    document.querySelector("#stage")!.setAttribute("data-pressed", "");
+    const destination = document.querySelector(".mtrl-navigation-rail__item")!;
+    destination.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+    const wave = destination.querySelector<HTMLElement>(".mtrl-navigation-rail__ripple")!;
+    wave.style.transition = "none";
+    wave.style.opacity = "0.05";
+    wave.dispatchEvent(new Event("animationend", { bubbles: true }));
+    return wave.isConnected;
+  });
+  expect(kept).toBe(true);
 });
