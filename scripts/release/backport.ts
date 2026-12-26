@@ -48,16 +48,6 @@ export function isRegenerableGeneratedFile(file: string): boolean {
   return GENERATED_BACKPORT_FILES.has(file) || MATRIX_COMPONENT_PATTERN.test(file);
 }
 
-/** Extract stale component ids from `checkMatrixProvenance`'s failure reason. */
-export function parseStaleMatrixComponents(reason: string): string[] {
-  const match = /^measurement inputs changed for: (.+)$/.exec(reason.trim());
-  if (!match) return [];
-  return match[1]!
-    .split(",")
-    .map((id) => id.trim())
-    .filter(Boolean);
-}
-
 /** Regenerate `test/styles/full-stylesheet.snapshot.json` from `src/styles/main.scss`. */
 export async function regenerateStylesheetSnapshot(cwd: string): Promise<void> {
   const sass = await import("sass");
@@ -879,21 +869,20 @@ async function regenerateBackportArtifacts(
     const match = MATRIX_COMPONENT_PATTERN.exec(file);
     if (match) matrixComponents.add(match[1]!);
   }
-  const { checkMatrixProvenance, provenanceFailure } = await import("../check-matrix-provenance");
-  const provenance = await checkMatrixProvenance(cwd);
-  if (provenance.ok === false) {
-    for (const id of parseStaleMatrixComponents(provenance.reason)) {
-      matrixComponents.add(id);
-    }
+  if (await Bun.file(join(cwd, "conformance/matrix/index.json")).exists()) {
+    const { changedComponents } = await import("../conformance/matrix-changes");
+    const { readMatrixIndex } = await import("../conformance/matrix-store");
+    const { components: ids } = await readMatrixIndex(cwd);
+    const parent = await execGit(cwd, ["rev-parse", "--verify", "HEAD~1"]);
+    const base = parent.code === 0 ? parent.stdout.trim() : undefined;
+    for (const id of await changedComponents(cwd, ids, base)) matrixComponents.add(id);
   }
   if (matrixComponents.size > 0) {
     const list = [...matrixComponents].sort((a, b) => a.localeCompare(b, "en")).join(",");
     await execCommand(cwd, ["bun", "run", "conformance", "--matrix", `--components=${list}`]);
   }
-  const verified = await checkMatrixProvenance(cwd);
-  if (verified.ok === false) {
-    throw new Error(provenanceFailure(verified.reason));
-  }
+  // The receiving branch owns its provenance contract, including hashes on older patch lines.
+  await execCommand(cwd, ["bun", "run", "matrix:provenance"]);
 
   const changedRaw = await mustGit(cwd, ["diff", "--name-only"]);
   const changed = changedRaw

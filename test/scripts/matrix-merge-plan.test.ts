@@ -1,9 +1,8 @@
 import { expect, test } from "bun:test";
 import { sha256 } from "../../scripts/conformance/matrix-hash";
-import { componentRecord } from "../../scripts/conformance/matrix-store";
 import {
   materializeComparison, planComponentMerge, sealComparisonComponent, verifyComparisonComponent,
-  type ComponentExpectation, type ParentComponent,
+  type ComparisonRecord, type ComponentExpectation, type ParentComponent,
 } from "../../scripts/conformance-plan/merge-plan";
 
 const leftRevision = "1".repeat(40);
@@ -13,7 +12,7 @@ const enginePins = [{ name: "chromium", version: "153" }, { name: "webkit", vers
 type Row = { id: string; value: string };
 const row = (key: string, value: string): Row => ({ id: `button/${key}`, value });
 const input = (rows: readonly (readonly [string, string, string, string?])[]) => ({
-  id: "button", name: "Button", inputHash: sha256(JSON.stringify(rows)), engines: enginePins,
+  id: "button", name: "Button", engines: enginePins,
   rows: rows.map(([key, source, id, pair]) => ({
     id: `button/${key}`, receipt: sha256(source),
     cases: [{ fixture: "button", id, modes: ["standard"] as const },
@@ -29,8 +28,6 @@ const parent = (
 test("tampering with a sibling row disqualifies the complete parent proof", () => {
   const prior = parent(leftRevision, base, [row("a", "a"), row("b", "b"), row("c", "c")]);
   prior.record.component.properties[2]!.value = "tampered";
-  // A fresh legacy digest is insufficient: the old row receipts still bind the prior readings.
-  prior.record.provenance.measurementHash = componentRecord(prior.record.component, base.inputHash).provenance.measurementHash;
   const plan = planComponentMerge(base, [prior]);
   expect(plan.rejected).toEqual([{ revision: leftRevision, reason: expect.stringContaining("comparison proof") }]);
   expect(plan.decisions.map(decision => decision.kind)).toEqual(["live", "live", "live"]);
@@ -119,7 +116,7 @@ test("complete reuse materializes a proof in current order without invoking the 
 test("a missing or altered stored row receipt rejects the whole parent", () => {
   const prior = parent(leftRevision, base, [row("a", "a"), row("b", "b"), row("c", "c")]);
   verifyComparisonComponent(prior.record, base, []);
-  delete prior.record.provenance.rowReceipts.rowInputs["button/b"];
+  delete (prior.record as ComparisonRecord<Row>).provenance.rowReceipts.rowInputs["button/b"];
   const plan = planComponentMerge(base, [prior]);
   expect(plan.rejected[0]?.reason).toContain("does not bind");
   expect(plan.decisions.every(decision => decision.kind === "live")).toBe(true);

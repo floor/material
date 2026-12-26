@@ -1,24 +1,26 @@
 /**
- * `matrix:provenance`: the conformance matrix must have been measured on the
- * source tree that carries it.
+ * `matrix:provenance`: structural checks for the conformance matrix.
  *
- * Each component record binds its measurements to the paths and bytes of its
- * inputs. A rebased checkout or a source archive with the same inputs has the
- * same hashes.
+ * It checks the component roster against the index, every record's row IDs
+ * against the fixture bindings, rows removed since the last release tag, and
+ * the fields of `conformance/reference.json`.
  *
- * Run it by hand with `bun run matrix:provenance`; `release:prepare` runs it
- * before it writes the release commit.
+ * Freshness is not proved here: `matrix:check` computes the input hashes at
+ * the merge base and at the head, measures the components whose inputs or
+ * records changed, and compares the measured rows with the committed rows.
  *
- * The guard catches mistakes, not forgery: a hand edit that refreshes both
- * digests is not a fault it tries to detect, because the nightly measures
- * again. It does refuse an empty matrix and a matrix that lost rows the last
- * release tag had unless `conformance/removed-rows/` names them. Without
- * a release tag (an exported archive), that row check is skipped.
+ * Run it by hand with `bun run matrix:provenance`; every gate and
+ * `release:prepare` run it too.
+ *
+ * A legacy `conformance/matrix.json` matrix still carries its own source and
+ * measurement hashes; this check verifies those until the split records carry
+ * the matrix. Without a release tag (an exported archive), the row check is
+ * skipped.
  */
 import { readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { isSha256, matrixMeasurementHash, sourceHash } from "./conformance/matrix-hash";
-import { matrixBindings, matrixInputs } from "./conformance/matrix-inputs";
+import { matrixBindings } from "./conformance/matrix-inputs";
 import { readRemovedRows } from "./conformance/removed-rows";
 import {
   componentPath, hasSplitMatrix, isIsoDate, legacyMatrixPath, matrixIndexPath, readComponentRecords, readMatrixIndex,
@@ -28,7 +30,7 @@ import {
 export { matrixMeasurementHash, sourceHash } from "./conformance/matrix-hash";
 
 export type ProvenanceResult =
-  | { ok: true; sourceHash: string }
+  | { ok: true; sourceHash?: string }
   | { ok: false; reason: string };
 
 const regenerate =
@@ -110,7 +112,8 @@ async function checkLegacyProvenance(root: string): Promise<ProvenanceResult> {
     const id = (row as { id?: unknown } | null)?.id;
     return typeof id === "string" ? [id] : [];
   });
-  return checkSharedProvenance(root, ids, matrix?.commit, found);
+  const shared = await checkSharedProvenance(root, ids, matrix?.commit);
+  return shared.ok ? { ok: true, sourceHash: found } : shared;
 }
 
 export async function checkMatrixProvenance(root: string): Promise<ProvenanceResult> {
@@ -130,38 +133,29 @@ export async function checkMatrixProvenance(root: string): Promise<ProvenanceRes
       throw new Error("matrix index must record schema 1 and the package version");
     }
     if (!isIsoDate(index.measured)) throw new Error("matrix index measured must be a real YYYY-MM-DD date");
-    const inputs = await matrixInputs(root, reader);
     const ids = new Set<string>();
-    const stale: string[] = [];
     for (const record of records) {
       const id = record.component.id;
       const binding = bindingsById.get(id)!;
       const expected = binding.rows.map(row => reader.matrixRowId(id, row.key));
-      if (verifyComponentRecord(record, expected, inputs.get(id)!)) stale.push(id);
+      verifyComponentRecord(record, expected);
       for (const row of record.component.properties) {
         if (ids.has(row.id)) throw new Error(`Duplicate row across matrix components: ${row.id}`);
         ids.add(row.id);
       }
     }
-    if (stale.length) throw new Error(`measurement inputs changed for: ${stale.join(", ")}`);
-    return await checkSharedProvenance(root, [...ids], index.commit, await sourceHash(root));
+    return await checkSharedProvenance(root, [...ids], index.commit);
   } catch (error) {
     return { ok: false, reason: error instanceof Error ? error.message : String(error) };
   }
 }
 
-/** Validate one record without performing a browser run. Returns whether its inputs need refreshing. */
-export function verifyComponentRecord(record: ComponentRecord, expectedIds: string[], inputHash: string): boolean {
-  const { component, provenance } = record;
+/** Validate one record's component rows against the row IDs its fixture binding names. */
+export function verifyComponentRecord<Row extends MatrixRowId>(record: ComponentRecord<Row>, expectedIds: string[]): void {
+  const { component } = record;
   const id = component.id;
   if (record.measured !== undefined && !isIsoDate(record.measured)) {
     throw new Error(`${id} measured must be a real YYYY-MM-DD date`);
-  }
-  if (!isSha256(provenance?.inputHash) || !isSha256(provenance?.measurementHash)) {
-    throw new Error(`${id} has invalid provenance hashes`);
-  }
-  if (matrixMeasurementHash([component], provenance.inputHash) !== provenance.measurementHash) {
-    throw new Error(`${id} rows or inputHash differ from the measurement record`);
   }
   const expected = new Set(expectedIds);
   if (!expected.size || expected.size !== expectedIds.length) throw new Error(`${id} has invalid row bindings`);
@@ -171,10 +165,9 @@ export function verifyComponentRecord(record: ComponentRecord, expectedIds: stri
     }
   }
   if (expected.size) throw new Error(`${id} is missing bound rows: ${[...expected].join(", ")}`);
-  return inputHash !== provenance.inputHash;
 }
 
-async function checkSharedProvenance(root: string, ids: string[], matrixCommit: unknown, found: string): Promise<ProvenanceResult> {
+async function checkSharedProvenance(root: string, ids: string[], matrixCommit: unknown): Promise<ProvenanceResult> {
   if (ids.length === 0) {
     return { ok: false, reason: "conformance/matrix.json has no measured rows" };
   }
@@ -220,14 +213,16 @@ async function checkSharedProvenance(root: string, ids: string[], matrixCommit: 
   if (!hashes || typeof hashes !== "object" || Array.isArray(hashes) || Object.keys(hashes).length === 0) {
     return { ok: false, reason: "conformance/reference.json tokenHashes must be a non-empty object" };
   }
-  return { ok: true, sourceHash: found };
+  return { ok: true };
 }
 
 if (import.meta.main) {
   const root = resolve(import.meta.dir, "..");
   const result = await checkMatrixProvenance(root);
   if (result.ok === true) {
-    console.log(`matrix-provenance: checked measurement inputs and src/ content ${result.sourceHash}`);
+    console.log(result.sourceHash
+      ? `matrix-provenance: checked measurement inputs and src/ content ${result.sourceHash}`
+      : "matrix-provenance: checked matrix structure and reference");
   } else {
     console.error(provenanceFailure(result.reason));
     process.exitCode = 1;
