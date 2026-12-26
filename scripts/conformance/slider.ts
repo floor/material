@@ -49,7 +49,7 @@ const parts = [
   part("handle", handle), part("handleInk", handle, "::before"),
   { ...part("paintedHandle", handle, "::before"), centeredPseudoBox: true },
   part("secondHandle", root+"__handle[data-handle-index='1']"),
-  part("dot", root+"__dot:not([hidden],.mtrl-slider__dot--active)"), part("activeDot", root+"__dot--active:not([hidden])"),
+  part("dot", root+"__dot:not([hidden],.mtrl-slider__dot--active)"),
   part("ticks", root+"__ticks:not([hidden],.mtrl-slider__ticks--active)"),
   part("activeTicks", root+"__ticks--active:not([hidden])"),
   part("tickStroke", `${root}__ticks:not([hidden],.mtrl-slider__ticks--active) svg path`),
@@ -61,7 +61,7 @@ const parts = [
   part("sliderRole", `${handle}[role='slider'][aria-valuenow]`),
 ];
 const properties = [...fieldProperties, "backgroundImage", "backgroundSize", "backgroundPosition", "maskImage",
-  "maskSize", "strokeWidth", "strokeLinecap", "top", "left", "right", "bottom", "scale", "transitionDuration", "transitionProperty", "clipPath",
+  "maskSize", "stroke", "strokeWidth", "strokeLinecap", "top", "left", "right", "bottom", "scale", "transitionDuration", "transitionProperty", "clipPath",
 ];
 const cases: Case[] = [];
 const overlapCase = "xs/range-overlap/light";
@@ -112,7 +112,7 @@ for (const state of ["rest", "focus", "disabled"] as const) {
   const verified = state === "disabled" ? [part("verifiedState", `${handle}[aria-disabled='true']`)]
     : interaction("verifiedState", handle, state);
   cases.push({
-    id: `baseline/${state}/light`, mount, config, scheme: "light", density: 0, properties: [...properties, "stroke"],
+    id: `baseline/${state}/light`, mount, config, scheme: "light", density: 0, properties,
     parts: [part("stateTarget", handle), part("sizeVariant", `${root}--baseline`), ...parts, ...verified],
     before: 120, state, focusTarget: state === "focus" ? handle : undefined,
   });
@@ -122,6 +122,9 @@ await runFieldFixture("slider",cases,id=>[
   ...(id.endsWith("/min") || id.endsWith("/max") ? [] : id === overlapCase ? ["rest"] : ["active","rest"]),
   ...(id.endsWith("/range") || id === overlapCase ? ["secondHandle"] : []),
   ...(id === "xs/label/light" ? ["externalLabel"] : []),
+  // The horizontal SVG path has zero geometric height. Its layer carries the
+  // layout bounds while the stroke supplies the paint measurement.
+  ...(id === "xs/discrete/light" || id === "xs/discrete-disabled/light" ? ["activeTicks"] : []),
   ...(id.startsWith("baseline/") ? ["ticks", "activeTicks"] : []),
   ...(id === "baseline/focus/light" ? ["bubble"] : []),
 ]);
