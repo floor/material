@@ -190,7 +190,8 @@ describe('bottom sheet', () => {
       expect(value('bottom-sheet', `.mtrl-bottom-sheet--${state} .mtrl-bottom-sheet__container`, 'transition')).toBe(`${on('transform', 'default-spatial')}, ${on('max-height', 'default-spatial')}`);
       expect(value('bottom-sheet', `.mtrl-bottom-sheet--${state} .mtrl-bottom-sheet__scrim`, 'transition')).toBe(`${on('opacity', 'default-effects')}, visibility 0s`);
     }
-    expect(value('bottom-sheet', '.mtrl-bottom-sheet__container', 'transition')).toBe(on('transform', 'fast-effects'));
+    expect(value('bottom-sheet', '.mtrl-bottom-sheet__container', 'transition')).toBe(`${on('transform', 'fast-effects')}, max-height 0s linear 175ms`);
+    expect(value('bottom-sheet', '.mtrl-bottom-sheet--expanded .mtrl-bottom-sheet__container', 'max-height')).toBe('var(--mtrl-bottom-sheet-expanded-height, 100%)');
     expect(value('bottom-sheet', '.mtrl-bottom-sheet__scrim', 'transition')).toBe(`${on('opacity', 'default-effects')}, visibility 0s linear 250ms`);
   });
 
