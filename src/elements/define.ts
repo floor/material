@@ -514,6 +514,7 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
     /** Values set before the component exists; allocated on the first one. */
     #pending: Map<string, unknown> | null = null;
     #restoreState: string | null = null;
+    #formDisabled: boolean | null = null;
     #kept: Upgrade | null = null;
     #silent = 0;
     /** The model was changed by the user or by script: its attributes no longer move it. */
@@ -705,6 +706,7 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
     }
 
     formDisabledCallback(disabled: boolean): void {
+      this.#formDisabled = disabled;
       const form = spec.form;
       if (this.component && form?.disable) this.#quietly(() => form.disable?.(this.component as C, disabled));
     }
@@ -882,6 +884,10 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
           this.#dirty = true;
           this.#quietly(() => spec.form?.restore?.(component, state));
         }
+      }
+      if (this.#formDisabled !== null && spec.form?.disable) {
+        const off = this.#formDisabled;
+        this.#quietly(() => spec.form?.disable?.(component, off));
       }
 
       if (spec.form?.activate) {
