@@ -200,13 +200,23 @@ async function checkNestedFocus(page: Page, form: string, mode: "surface" | "hov
     assert.ok(await child.evaluate(element => element.matches(":focus-visible")), "level-one surface starts with visible keyboard focus");
   }
   const trace = await traceMenuFocus(child);
+  let paused = false;
   try {
+    if (mode !== "surface") {
+      // Hold fake time between the steps so a slow browser cannot spend the
+      // pending 300 ms entry timer before focus departs.
+      await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
+      paused = true;
+    }
     if (mode === "key departure") await page.keyboard.press("ArrowRight");
     else await trigger.hover();
     await page.clock.runFor(160);
     const leaf = page.locator(`${childSelector}[data-level="2"] [data-id="raster"]`);
     await leaf.waitFor({ timeout: 1600 });
-    if (mode !== "surface") await page.locator("#outside").focus();
+    if (mode !== "surface") {
+      await page.waitForTimeout(400);
+      await page.locator("#outside").focus();
+    }
     await page.clock.runFor(400);
     const hops = await trace.evaluate(result => result.ids);
     if (mode === "surface") {
@@ -219,6 +229,7 @@ async function checkNestedFocus(page: Page, form: string, mode: "surface" | "hov
   } finally {
     await trace.evaluate(result => result.stop());
     await trace.dispose();
+    if (paused) await page.clock.resume();
   }
 }
 

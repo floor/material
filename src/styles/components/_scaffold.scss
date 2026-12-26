@@ -221,17 +221,41 @@ $fixed-large: v.pane-fixed-width("large");
   &__top {
     grid-area: top;
     min-inline-size: 0;
-
-    // The app bar lies over the top of its positioned container; in the top
-    // region it is in the flow, so the panes start under it.
-    > .#{base.$prefix}-top-app-bar {
-      position: static;
-    }
   }
 
   &__bottom {
     grid-area: bottom;
     min-inline-size: 0;
+  }
+
+  // The app bars lie over their positioned container; inside a scaffold region
+  // or pane bar they stay in flow (`position: relative`) while remaining the
+  // containing block for `--center` and `--fab-center`, with `z-index: auto`
+  // so they do not form a stacking context over menus/sheets/rails. Passing the
+  // values through custom properties works across unlayered `dist/styles.css`
+  // and layered `dist/styles/*.css` in either load order, keeps `.mtrl-*-app-bar`
+  // at (0,1,0) so plain user CSS still wins, and keeps `scaffold` out of
+  // `dist/styles.css`.
+  @at-root :where(.#{$component}__top, .#{$component}__pane-bar--top) > .#{base.$prefix}-top-app-bar {
+    --#{base.$prefix}-top-app-bar-position: relative;
+    --#{base.$prefix}-top-app-bar-z-index: auto;
+
+    // An app bar nested inside this one falls back to its outside position
+    // and z-index instead of inheriting the scaffold's in-flow values.
+    > :where(*) {
+      --#{base.$prefix}-top-app-bar-position: initial;
+      --#{base.$prefix}-top-app-bar-z-index: initial;
+    }
+  }
+
+  @at-root :where(.#{$component}__bottom, .#{$component}__pane-bar--bottom) > .#{base.$prefix}-bottom-app-bar {
+    --#{base.$prefix}-bottom-app-bar-position: relative;
+    --#{base.$prefix}-bottom-app-bar-z-index: auto;
+
+    > :where(*) {
+      --#{base.$prefix}-bottom-app-bar-position: initial;
+      --#{base.$prefix}-bottom-app-bar-z-index: initial;
+    }
   }
 
   // The top and bottom rail regions hold a toolbar, a chat input or a FAB
@@ -261,6 +285,19 @@ $fixed-large: v.pane-fixed-width("large");
   &__trailing {
     display: none;
     min-block-size: 0;
+
+    // M3 navigation rail (m3.material.io/components/navigation-rail/specs) and
+    // standard navigation drawer (m3.material.io/components/navigation-drawer/specs)
+    // span 100% of the window/region height. Targeted so modal drawers,
+    // detached sheets, and arbitrary slotted content are never stretched.
+    > #{c.tag('navigation-rail')},
+    > #{c.tag('navigation-drawer')}:not([modal]),
+    > slot::slotted(#{c.tag('navigation-rail')}),
+    > slot::slotted(#{c.tag('navigation-drawer')}:not([modal])) {
+      box-sizing: border-box;
+      block-size: 100%;
+      min-block-size: 0;
+    }
   }
 
   &__leading {
@@ -541,10 +578,6 @@ $fixed-large: v.pane-fixed-width("large");
 
     &--top {
       grid-row: calc(1 + var(#{$p}-row-offset, 0));
-
-      > .#{base.$prefix}-top-app-bar {
-        position: static;
-      }
     }
 
     &--bottom {
@@ -1086,6 +1119,12 @@ $fixed-large: v.pane-fixed-width("large");
       // Suppress descendant margins while retaining the outer slot's own margin.
       > #{$pane-slots} > * {
         #{$p}-nested-margin: 0;
+      }
+
+      > :is([slot='leading'], [slot='trailing']):is(#{c.tag('navigation-rail')}, #{c.tag('navigation-drawer')}:not([modal])) {
+        box-sizing: border-box;
+        block-size: 100%;
+        min-block-size: 0;
       }
 
       &[margins='compact'] > * {

@@ -68,7 +68,7 @@ const served = renderScaffold({ layout: "list-detail", pane: "detail" }, '<div s
 assert(served.startsWith('<m-scaffold layout="list-detail" pane="detail">'), `the host carries what the app gave: ${served.slice(0, 80)}`);
 assert(served.includes('<template shadowrootmode="open">'), "a declarative root, with no focus delegation");
 assert(!served.includes("shadowrootdelegatesfocus"), "the root does not delegate focus");
-assert(served.includes('<style>m-scaffold>m-app-bar[slot=top]::part(top-app-bar)'), "the page rule is the host's first light child");
+assert(served.includes('<style>:where(m-scaffold>m-app-bar[slot=top])::part(top-app-bar)'), "the page rule is the host's first light child");
 assert(served.includes('data-pane="detail"'), "the tree is written with the pane the app gave");
 assert(served.includes(":host{display:block"), "the host's own rule is inline with the stylesheet");
 assert(served.includes('<div slot="list">List</div>'), "children are the app's markup, unchanged");

@@ -4,7 +4,9 @@
     "bottom-sheet:check",
     "divider-sheet-conformance:check",
     "forced-colors-edges:check",
+    "native-modal-scrims:check",
     "sheet-closed-focus:check",
+    "sheet-overshoot-seam:check",
     "spring-tokens:check"
   ]
 }
