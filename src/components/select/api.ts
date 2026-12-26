@@ -1,5 +1,5 @@
 // src/components/select/api.ts
-import { SelectComponent, ApiOptions, SelectOption, BaseComponent } from "./types";
+import { SelectComponent, ApiOptions, SelectOption, SelectDivider, BaseComponent } from "./types";
 import { MENU } from "../menu/inner";
 import type { SelectMenuDensityOwner } from "./features";
 
@@ -37,7 +37,7 @@ export const withAPI =
 
     getOptions: options.select.getOptions,
 
-    setOptions(newOptions: SelectOption[]): SelectComponent {
+    setOptions(newOptions: Array<SelectOption | SelectDivider>): SelectComponent {
       options.select.setOptions(newOptions);
       return this;
     },

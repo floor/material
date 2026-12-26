@@ -5,7 +5,7 @@ import createTextField from "../text-field";
 import { createOnDemandMenu, type OnDemandMenu } from "../menu/on-demand";
 import { MenuItem, MenuContent, MenuDivider, MenuPosition, MenuVariant } from "../menu/types";
 import { MENU } from "../menu/inner";
-import { SelectOption, SelectConfig, SelectComponent, BaseComponent } from "./types";
+import { SelectOption, SelectDivider, SelectConfig, SelectComponent, BaseComponent } from "./types";
 import { warnUnknownValue } from "../../core/utils/warn";
 import { activeElementOf } from "../../core/dom/focus";
 import { getIcon } from "../../core/icons/registry";
@@ -65,11 +65,11 @@ export interface SelectMenuVariantOwner {
  * inside a `submenu`), skipping dividers and submenu-opener items.
  */
 const findOption = (
-  options: readonly SelectOption[],
+  options: readonly (SelectOption | SelectDivider)[],
   id: string,
 ): SelectOption | undefined => {
   for (const opt of options) {
-    if (!opt || ("type" in opt && (opt as { type?: unknown }).type === "divider")) continue;
+    if (!opt || isDivider(opt)) continue;
     if (!opt.hasSubmenu && opt.id === id) return opt;
     if (Array.isArray(opt.submenu)) {
       const nested = findOption(opt.submenu, id);
@@ -80,16 +80,19 @@ const findOption = (
 };
 
 /**
- * Clones the option tree (every option object and nested `submenu` array) so
- * callers inspecting `getOptions()` cannot mutate internal state.
+ * Clones the selectable option tree (excluding divider entries, cloning every
+ * option object and nested `submenu` array) so callers inspecting
+ * `getOptions()` cannot mutate internal state.
  */
-const cloneOptions = (options: readonly SelectOption[]): SelectOption[] =>
-  options.map((opt) => {
-    if (!opt || typeof opt !== "object") return opt;
-    return Array.isArray(opt.submenu)
-      ? { ...opt, submenu: cloneOptions(opt.submenu) }
-      : { ...opt };
-  });
+const cloneOptions = (options: readonly (SelectOption | SelectDivider)[]): SelectOption[] =>
+  options
+    .filter((opt): opt is SelectOption => !isDivider(opt))
+    .map((opt) => {
+      if (!opt || typeof opt !== "object") return opt;
+      return Array.isArray(opt.submenu)
+        ? { ...opt, submenu: cloneOptions(opt.submenu) }
+        : { ...opt };
+    });
 
 /**
  * Creates a text field for the select component
@@ -190,7 +193,11 @@ export const withTextField =
  * items through `config.menu`, so the data is not known to be one.
  */
 const isSelectOption = (value: unknown): value is SelectOption =>
-  typeof value === "object" && value !== null && "id" in value && "text" in value;
+  typeof value === "object" &&
+  value !== null &&
+  !("type" in value && (value as { type?: unknown }).type === "divider") &&
+  "id" in value &&
+  "text" in value;
 
 /**
  * Recursively processes select options to create menu items
@@ -205,11 +212,11 @@ const isSelectOption = (value: unknown): value is SelectOption =>
  * branch it is true in, but leaves the union intact in the branch after it,
  * so every field read below would still see MenuDivider.
  */
-const isDivider = (option: SelectOption | MenuDivider): option is MenuDivider =>
-  "type" in option && option.type === "divider";
+const isDivider = (option: SelectOption | SelectDivider | MenuDivider): option is SelectDivider | MenuDivider =>
+  typeof option === "object" && option !== null && "type" in option && option.type === "divider";
 
 const processMenuItems = (
-  options: Array<SelectOption | MenuDivider>
+  options: Array<SelectOption | SelectDivider | MenuDivider>
 ): MenuContent[] => {
   return options.map((option): MenuContent => {
     if (isDivider(option)) {
@@ -342,7 +349,7 @@ const setupCombobox = (
   component: BaseComponent,
   textField: NonNullable<BaseComponent["textField"]>,
   menu: OnDemandMenu,
-  state: { options: SelectOption[]; selectedOption: SelectOption | null },
+  state: { options: Array<SelectOption | SelectDivider>; selectedOption: SelectOption | null },
   choose: (option: SelectOption, originalEvent?: Event) => void,
   prefix: string,
 ): void => {
@@ -385,7 +392,10 @@ const setupCombobox = (
     );
   const optionFor = (element: HTMLElement | null): SelectOption | undefined =>
     element
-      ? state.options.find((option) => String(option.id) === element.getAttribute("data-id"))
+      ? state.options.find(
+          (option): option is SelectOption =>
+            !isDivider(option) && String(option.id) === element.getAttribute("data-id"),
+        )
       : undefined;
 
   // The option's top inside the scrolling list. `offsetTop` is layout, so the
@@ -701,7 +711,7 @@ export const withMenu =
     // input keeps focus and owns the keyboard, and the popup is a listbox whose
     // active option the input points at. Options with submenus cannot live in a
     // listbox, so such a select stays a menu button.
-    const listbox = !state.options.some((option) => option && option.hasSubmenu);
+    const listbox = !state.options.some((option) => !isDivider(option) && option.hasSubmenu);
 
     const prefix = config.prefix || DEFAULT_PREFIX;
     const menuClass = `${prefix}-select__menu`;
