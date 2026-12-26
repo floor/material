@@ -2166,4 +2166,120 @@ describe("forward-merge matrix record provenance conflicts", () => {
       await rm(fixture.root, { recursive: true, force: true });
     }
   });
+
+  test("keeps next's deletion when main only refreshes provenance hashes in a deleted matrix record and verifies matrix:provenance", async () => {
+    let provenanceChecks = 0;
+    const { fixture } = await seedMatrixConflict(() => "console.log('matrix-provenance: ok');\n");
+    try {
+      const { work } = fixture;
+      await git(work, "checkout", "next");
+      await git(work, "rm", "--", "conformance/matrix/button.json");
+      await git(work, "commit", "-m", "refactor: drop retired button matrix record");
+      await git(work, "push", "origin", "next");
+
+      const result = await runForwardMergeInRepo({
+        cwd: work,
+        remote: "origin",
+        mainRef: "origin/main",
+        nextRef: "origin/next",
+        version: "3.21.1",
+        npmLatestVersion: "3.21.1",
+        push: false,
+        verifyMatrixProvenance: async (cwd) => {
+          provenanceChecks++;
+          await expect(readFile(join(cwd, "conformance/matrix/button.json"), "utf8")).rejects.toThrow();
+          return { ok: true };
+        },
+      });
+      expect(result.status).toBe("merged");
+      if (result.status !== "merged") throw new Error(`expected merged, got ${result.status}: ${"detail" in result ? result.detail : ""}`);
+      expect(provenanceChecks).toBe(1);
+      await expect(readFile(join(work, "conformance/matrix/button.json"), "utf8")).rejects.toThrow();
+      expect(await git(work, "ls-files", "conformance/matrix/button.json")).toBe("");
+    } finally {
+      await rm(fixture.root, { recursive: true, force: true });
+    }
+  });
+
+  test("refuses a deleted matrix record when main changed content outside provenance hashes", async () => {
+    const { fixture } = await seedMatrixConflict(() => "console.log('matrix-provenance: ok');\n");
+    try {
+      const { work } = fixture;
+      await git(work, "checkout", "main");
+      await writeFile(join(work, "conformance/matrix/button.json"), recordJson("button", hash("3"), hash("4"), "2026-12-26"));
+      await git(work, "add", "conformance/matrix/button.json");
+      await git(work, "commit", "-m", "record: main changed button measured date");
+      await git(work, "push", "origin", "main");
+
+      await git(work, "checkout", "next");
+      await git(work, "rm", "--", "conformance/matrix/button.json");
+      await git(work, "commit", "-m", "refactor: drop button matrix record");
+      await git(work, "push", "origin", "next");
+
+      const result = await runForwardMergeInRepo({
+        cwd: work, remote: "origin", mainRef: "origin/main", nextRef: "origin/next",
+        version: "3.21.1", npmLatestVersion: "3.21.1", push: false,
+      });
+      expect(result.status).toBe("conflict");
+      expect(result.pushed).toBe(false);
+      if (result.status !== "conflict") throw new Error("expected conflict");
+      expect(result.detail).toContain("conformance/matrix/button.json");
+    } finally {
+      await rm(fixture.root, { recursive: true, force: true });
+    }
+  });
+
+  test("refuses modify/delete for a non-matrix file and for a matrix record deleted on main but changed on next", async () => {
+    // 1. Non-matrix file deleted on next and modified on main.
+    const { fixture: f1 } = await seedMatrixConflict(() => "console.log('matrix-provenance: ok');\n");
+    try {
+      const { work } = f1;
+      await git(work, "checkout", "main");
+      await writeFile(join(work, "notes.txt"), "base\n");
+      await git(work, "add", "notes.txt");
+      await git(work, "commit", "-m", "add notes");
+      await git(work, "checkout", "next");
+      await git(work, "merge", "--no-ff", "-X", "ours", "main", "-m", "sync notes");
+      await git(work, "rm", "--", "notes.txt");
+      await git(work, "commit", "-m", "remove notes on next");
+      await git(work, "push", "origin", "next");
+      await git(work, "checkout", "main");
+      await writeFile(join(work, "notes.txt"), "updated on main\n");
+      await git(work, "add", "notes.txt");
+      await git(work, "commit", "-m", "update notes on main");
+      await git(work, "push", "origin", "main");
+
+      const nonMatrix = await runForwardMergeInRepo({
+        cwd: work, remote: "origin", mainRef: "origin/main", nextRef: "origin/next",
+        version: "3.21.1", npmLatestVersion: "3.21.1", push: false,
+      });
+      expect(nonMatrix.status).toBe("conflict");
+      expect(nonMatrix.pushed).toBe(false);
+      if (nonMatrix.status !== "conflict") throw new Error("expected conflict");
+      expect(nonMatrix.detail).toContain("notes.txt");
+    } finally {
+      await rm(f1.root, { recursive: true, force: true });
+    }
+
+    // 2. Matrix record deleted on main and modified on next (stage 2 present, stage 3 absent).
+    const { fixture: f2 } = await seedMatrixConflict(() => "console.log('matrix-provenance: ok');\n");
+    try {
+      const { work } = f2;
+      await git(work, "checkout", "main");
+      await git(work, "rm", "--", "conformance/matrix/button.json");
+      await git(work, "commit", "-m", "remove button matrix record on main");
+      await git(work, "push", "origin", "main");
+
+      const deletedOnMain = await runForwardMergeInRepo({
+        cwd: work, remote: "origin", mainRef: "origin/main", nextRef: "origin/next",
+        version: "3.21.1", npmLatestVersion: "3.21.1", push: false,
+      });
+      expect(deletedOnMain.status).toBe("conflict");
+      expect(deletedOnMain.pushed).toBe(false);
+      if (deletedOnMain.status !== "conflict") throw new Error("expected conflict");
+      expect(deletedOnMain.detail).toContain("conformance/matrix/button.json");
+    } finally {
+      await rm(f2.root, { recursive: true, force: true });
+    }
+  });
 });
