@@ -1,24 +1,12 @@
 {
-  "version": "3.23.8",
-  "date": "2026-12-25",
+  "version": "3.23.9",
+  "date": "2026-12-26",
   "entries": [
     {
       "type": "Fixed",
-      "component": "Navigation drawer",
-      "summary": "Dock, corners, slide and overshoot guard follow the nearest direction in RTL.",
-      "pr": 2268
-    },
-    {
-      "type": "Fixed",
-      "component": "Components",
-      "summary": "The tabs, drawer and search 1px lines stay even at fractional zoom and keep user height, background and border overrides.",
-      "pr": 2266
-    },
-    {
-      "type": "Fixed",
-      "component": "Components",
-      "summary": "Fade native scrims for modal sheets, the drawer, the navigation rail, and docked search.",
-      "pr": 2264
+      "component": "Scaffold",
+      "summary": "Standard `<m-drawer>` in a leading or trailing slot fills the region height like `<m-navigation-drawer>`.",
+      "pr": 2271
     }
   ]
 }
