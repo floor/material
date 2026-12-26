@@ -502,6 +502,14 @@ export function verifyGateLogCoverage(
     }
     if (job.engine) expectedEngines.add(job.engine);
   }
+  if (options.requireLaneCommandForms) {
+    addCommand("bun test", false);
+    missingForm.set("bun test", "missing whole-suite unit test command");
+    if (!options.headScripts || "name:check" in options.headScripts) {
+      addCommand("bun run name:check", false);
+      missingForm.set("bun run name:check", "missing CI lane command");
+    }
+  }
 
   const missing: string[] = [];
   const failed: string[] = [];

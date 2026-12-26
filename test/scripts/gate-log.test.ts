@@ -408,6 +408,10 @@ describe("scripts/gate-log.ts", () => {
         { cwd: dir, stdout: "pipe", stderr: "pipe" },
       );
       expect(renderRes.exitCode, renderRes.stderr.toString()).toBe(0);
+      writeFileSync(logPath, readFileSync(logPath, "utf8").replace(
+        "\n\nEngines:",
+        "\n| static | `bun run name:check` | pass | 1 |\n| tests | `bun test` | pass | 2 |\n\nEngines:",
+      ));
 
       const verifyRes = Bun.spawnSync(
         ["bun", "run", script, "verify", logPath, "--plan", planPath],
@@ -797,11 +801,15 @@ describe("scripts/gate-log.ts", () => {
   ] as const)("lane verification requires both command forms for %s", (check, variable) => {
     const plain = "bun run " + check;
     const bound = variable + "=" + BASE + " " + plain;
-    const jobs: GuardJob[] = [{ check, command: bound, engine: "chromium" }];
+    const jobs: GuardJob[] = [
+      { check: "name:check", command: "bun run name:check", engine: null },
+      { check: "bun test", command: "bun test", engine: null },
+      { check, command: bound, engine: "chromium" },
+    ];
     const options = { comparison: { base: BASE, head: HEAD, branch: "next" }, requireLaneCommandForms: true };
     const log = renderGateLog({
       base: BASE, head: HEAD, lane: "core", jobs,
-      records: [{ command: bound, exitCode: 0, seconds: 1 }],
+      records: jobs.map(({ command }) => ({ command, exitCode: 0, seconds: 1 })),
       size: "own 0 B", signature: "**Agent:** Gemini Neon 4 · reviewer",
     });
     const withPlain = log.replace("\n\nEngines:", "\n| browser | " + plain + " | pass | 1 |\n\nEngines:");
@@ -810,6 +818,32 @@ describe("scripts/gate-log.ts", () => {
     expect(boundOnly.gaps).toContain("missing plain CI lane command: " + plain);
     const plainOnly = verifyGateLogCoverage(log.replace(bound, plain), jobs, RULES, options);
     expect(plainOnly.gaps).toContain("missing comparison-bound command: " + bound);
+  });
+
+  test("lane verification fails when whole-suite bun test or name:check is missing", () => {
+    const jobs: GuardJob[] = [
+      { check: "lint", command: "bun run lint", engine: null },
+      { check: "bun test test/build", command: "bun test test/build", engine: null },
+    ];
+    const options = { comparison: { base: BASE, head: HEAD, branch: "next" }, requireLaneCommandForms: true };
+    const focusedOnly = renderGateLog({
+      base: BASE, head: HEAD, lane: "fast", jobs,
+      records: jobs.map(({ command }) => ({ command, exitCode: 0, seconds: 1 })),
+      size: "own 0 B", signature: "**Agent:** Gemini Neon 4 · reviewer",
+    });
+    const missingBoth = verifyGateLogCoverage(focusedOnly, jobs, RULES, options);
+    expect(missingBoth.ok).toBe(false);
+    expect(missingBoth.gaps).toContain("missing whole-suite unit test command: bun test");
+    expect(missingBoth.gaps).toContain("missing CI lane command: bun run name:check");
+
+    const withBunTest = focusedOnly.replace("\n\nEngines:", "\n| tests | `bun test` | pass | 5 |\n\nEngines:");
+    const missingName = verifyGateLogCoverage(withBunTest, jobs, RULES, options);
+    expect(missingName.ok).toBe(false);
+    expect(missingName.gaps).not.toContain("missing whole-suite unit test command: bun test");
+    expect(missingName.gaps).toContain("missing CI lane command: bun run name:check");
+
+    const withBoth = withBunTest.replace("\n\nEngines:", "\n| static | `bun run name:check` | pass | 1 |\n\nEngines:");
+    expect(verifyGateLogCoverage(withBoth, jobs, RULES, options).ok).toBe(true);
   });
 
   test("CLI verify requires the base and head selector union and refuses a SHA prefix on a plain row", () => {
@@ -840,11 +874,16 @@ describe("scripts/gate-log.ts", () => {
       const planPath = join(dir, "plan.json");
       const logPath = join(dir, "log.md");
       const script = resolve(import.meta.dir, "../../scripts/gate-log.ts");
-      const verify = (jobs: GuardJob[], change: (body: string) => string = body => body) => {
+      const laneJobs: GuardJob[] = [
+        { check: "name:check", command: "bun run name:check", engine: null },
+        { check: "bun test", command: "bun test", engine: null },
+      ];
+      const verify = (jobs: GuardJob[], change: (body: string) => string = body => body, includeLane = true) => {
+        const allJobs = includeLane ? [...jobs, ...laneJobs] : jobs;
         writeFileSync(planPath, JSON.stringify({ base, head, jobs }));
         writeFileSync(logPath, change(renderGateLog({
-          base, head, lane: "fast", jobs,
-          records: jobs.map(({ command }) => ({ command, exitCode: 0, seconds: 1 })),
+          base, head, lane: "fast", jobs: allJobs,
+          records: allJobs.map(({ command }) => ({ command, exitCode: 0, seconds: 1 })),
           size: "own 0 B", signature: "**Agent:** Gemini Neon 4 · reviewer",
         })));
         return Bun.spawnSync(["bun", "run", script, "verify", logPath, "--plan", planPath],
@@ -856,6 +895,10 @@ describe("scripts/gate-log.ts", () => {
         expect(miss.stderr.toString()).toContain(`missing guard-checks pick: ${absent.command}`);
         expect(miss.exitCode).toBe(1);
       }
+      const noLane = verify([baseJob, headJob], body => body, false);
+      expect(noLane.stderr.toString()).toContain("missing whole-suite unit test command: bun test");
+      expect(noLane.stderr.toString()).toContain("missing CI lane command: bun run name:check");
+      expect(noLane.exitCode).toBe(1);
       const green = verify([baseJob, headJob]);
       expect(green.exitCode, green.stderr.toString()).toBe(0);
       const prefixed = verify([baseJob, headJob], body => body.replace("Engines: none",
@@ -923,6 +966,10 @@ describe("scripts/gate-log.ts", () => {
         { cwd: dir, stdout: "pipe", stderr: "pipe" },
       );
       expect(renderRes.exitCode, `${renderRes.stdout.toString()}\n${renderRes.stderr.toString()}`).toBe(0);
+      writeFileSync(logPath, readFileSync(logPath, "utf8").replace(
+        "\n\nEngines:",
+        "\n| static | `bun run name:check` | pass | 1 |\n| tests | `bun test` | pass | 2 |\n\nEngines:",
+      ));
       const goodVerify = Bun.spawnSync(["bun", "run", script, "verify", logPath, "--plan", planPath], {
         cwd: dir,
         stdout: "pipe",
@@ -1003,6 +1050,10 @@ describe("scripts/gate-log.ts", () => {
       expect(readFileSync(logPath, "utf8")).toContain("Lane: core");
       const comparison: GuardComparisonRef = { base: baseSha, branch: "next", head: headSha };
       const fullJobs = withFullGroups(plan.jobs, comparison);
+      fullJobs.push(
+        { check: "name:check", command: "bun run name:check", engine: null },
+        { check: "bun test", command: "bun test", engine: null },
+      );
       for (const job of [...fullJobs]) {
         if (job.check === "matrix:check" || job.check === "bottom-app-bar-toolbar:check") {
           fullJobs.push({ ...job, command: "bun run " + job.check });
