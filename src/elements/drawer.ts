@@ -52,6 +52,8 @@ export const drawerItemDeclaration = {
     expanded: { type: "boolean" },
     /** On a parent item: its header is a destination of its own (see `selectable` on the item config). */
     selectable: { type: "boolean" },
+    /** Overrides the drawer's `expand-on-active` for this section. */
+    "expand-on-active": { type: "boolean-value" },
     disabled: { type: "boolean" },
   },
 } as const;

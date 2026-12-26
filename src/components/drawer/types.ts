@@ -63,6 +63,13 @@ export interface DrawerItemConfig {
    */
   selectable?: boolean;
 
+  /**
+   * Overrides the drawer's `expandOnActive` for this item: when true, a
+   * selectable section expands when it becomes active, by click or by value.
+   * Set false to keep a section collapsed under a drawer that turns it on.
+   */
+  expandOnActive?: boolean;
+
   /** Badge text (e.g. unread count) */
   badge?: string;
 
@@ -211,6 +218,14 @@ export interface DrawerConfig extends BaseComponentConfig {
    * @default false
    */
   dense?: boolean;
+
+  /**
+   * When true, a selectable section expands in the same frame when it becomes
+   * active, by click or by value, and emits `expand`; a later hand collapse
+   * stays collapsed. An item's `expandOnActive` overrides this drawer value.
+   * @default false
+   */
+  expandOnActive?: boolean;
 
   /**
    * Whether items show a ripple on press. The ripple is clipped to the
