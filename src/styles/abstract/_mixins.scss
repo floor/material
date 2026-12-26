@@ -645,8 +645,7 @@ $sheet-overshoot-guard: 32px;
   }
 }
 
-// The menu's reveal, shared so a drawer section cannot drift from it: the
-// surface grows from its top edge with a fade — transform and opacity ride
+// The menu surface grows from its top edge with a fade — transform and opacity ride
 // the same duration and curve (duration-medium1, easing-emphasized). The
 // menu keeps its visibility and pointer-events on its own rules; a caller
 // that hides the closed surface does the same.
