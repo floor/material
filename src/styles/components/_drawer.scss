@@ -57,7 +57,7 @@ $section-reveal-scale: var(--#{base.$prefix}-drawer-section-reveal-scale, 0);
 
         .#{$component}__scrim--visible {
             opacity: 1;
-            transition: m.spring(opacity, default-spatial);
+            transition: m.spring(opacity, default-effects);
         }
     }
 
@@ -1144,11 +1144,10 @@ dialog.#{$component} {
         transition: m.spring(opacity, fast-effects);
     }
 
-    // Opacity past 1 is clamped, so the backdrop takes the sheet's timing
-    // without overshooting
+    // Effects spring: opacity fades without spatial overshoot
     &.#{$component}--open::backdrop {
         opacity: 1;
-        transition: m.spring(opacity, default-spatial);
+        transition: m.spring(opacity, default-effects);
 
         @starting-style {
             opacity: 0;
