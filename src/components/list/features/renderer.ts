@@ -2,7 +2,7 @@ import { LIST_EVENTS } from "../constants";
 import { getCleanup } from "../../../core/compose/cleanup";
 import { activeElementOf } from "../../../core/dom/focus";
 import { addIdRef } from "../../../core/dom/attributes";
-import { isDataItem, itemId, itemLabel, renderAnatomy } from "./anatomy";
+import { checkableElementHost, isDataItem, itemId, itemLabel, renderAnatomy } from "./anatomy";
 import type { ListConfig, ListFeatureHost, ListItem, ListRenderer, ListRow, ScrollPosition } from "../types";
 
 export const withRenderer = (config: ListConfig<ListItem>) =>
@@ -18,6 +18,7 @@ export const withRenderer = (config: ListConfig<ListItem>) =>
   component.element.append(container);
   let rows: ListRow[] = [];
   const listeners = new Set<() => void>();
+  const watching = new WeakSet<HTMLElement>();
   const renderAllItems = () => {
     if (resources.destroyed) return;
     const ids = new Set<string>();
@@ -104,9 +105,27 @@ export const withRenderer = (config: ListConfig<ListItem>) =>
     }
     rows = nextRows;
     alignTallRows();
+    watchDeferredControls();
     listeners.forEach(listener => listener());
     if (active !== undefined && activeElementOf(container) !== focused) rows.find(row => row.id === active)?.action?.focus();
     component.emit?.(LIST_EVENTS.LOAD, { items, loading: false, hasNext: false, hasPrev: false, component: eventTarget.current });
+  };
+  /** A checkable element defined after this list upgrades inside its row: refresh then, to reach its shadow input. */
+  const watchDeferredControls = () => {
+    for (const row of rows) {
+      const slot = row.element.querySelector<HTMLElement>(`.${getClass("list__trailing")}[data-list-control]`);
+      if (!slot) continue;
+      for (const host of Array.from(slot.querySelectorAll<HTMLElement>("*"))) {
+        if (!checkableElementHost(host) || watching.has(host)) continue;
+        const registry = host.ownerDocument.defaultView?.customElements;
+        if (!registry || registry.get(host.localName)) continue;
+        watching.add(host);
+        registry.whenDefined(host.localName).then(() => {
+          watching.delete(host);
+          if (!resources.destroyed && host.isConnected) renderAllItems();
+        }, () => watching.delete(host));
+      }
+    }
   };
   const topAligned = getClass("list__item--top-aligned");
   // ListItem.kt centers below 80 dp and top-aligns at 80. Toggling the class
