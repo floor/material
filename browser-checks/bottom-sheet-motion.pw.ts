@@ -645,4 +645,43 @@ test("bottom sheet ignores unrelated container animations and drops measured hei
   await quietFrames(page);
   expect(await page.evaluate(() => (window as unknown as FixtureWindow).__bm.expandedVar()), "expanded height dropped when sheet transition cancelled").toBe("");
   expect(await page.evaluate(() => (window as unknown as { __foreign?: Animation }).__foreign?.playState), "foreign animation kept after sheet cancel").toBe("running");
+
+  // Growing content mid-opening (hidden -> expanded) must not hold a stale cap
+  // and jump the full growth delta (230 px) in one frame at the end.
+  await mount(page, false, 212);
+  await page.evaluate(() => {
+    const host = (window as unknown as FixtureWindow).__bm.host();
+    const body = host.firstElementChild as HTMLElement;
+    body.style.height = "180px";
+  });
+  await quietFrames(page);
+  await page.evaluate(() => (window as unknown as FixtureWindow).__bm.start());
+  await quietFrames(page);
+  const growFrames = await page.evaluate(async () => {
+    const bm = (window as unknown as FixtureWindow).__bm;
+    const host = bm.host();
+    const body = host.firstElementChild as HTMLElement;
+    const mark = bm.mark(bm.top());
+    host.expand();
+    let count = 0;
+    const growOnFifth = (): void => {
+      count += 1;
+      if (count === 5) {
+        body.style.height = "410px";
+        return;
+      }
+      requestAnimationFrame(growOnFifth);
+    };
+    requestAnimationFrame(growOnFifth);
+    const frames = await bm.finish();
+    return { post: frames.slice(mark.index), end: bm.top(), expected: bm.expectedTop("expanded", 212), expandedVar: bm.expandedVar() };
+  });
+  let maxStep = 0;
+  for (let i = 1; i < growFrames.post.length; i += 1) {
+    const step = Math.abs(growFrames.post[i]!.top - growFrames.post[i - 1]!.top);
+    if (step > maxStep) maxStep = step;
+  }
+  assert(maxStep < 180, `mid-open growth jumped ${maxStep.toFixed(1)} px in a single frame (held cap until end)`);
+  assert(Math.abs(growFrames.end - growFrames.expected) <= 0.6, `mid-open growth ended at ${growFrames.end.toFixed(1)}, not ${growFrames.expected.toFixed(1)}`);
+  expect(growFrames.expandedVar, "mid-open growth left expanded height inline").toBe("");
 });
