@@ -65,7 +65,7 @@ describe("the browser matrix", () => {
     for (const [name, groups] of Object.entries({
       "components-a": ["components-a", "components-a-interactions"],
       "container-03": ["components-b", "components-b-interactions", "datepicker-menu-buttons"],
-      "container-04": ["select-opening-keys", "select-menu-keyboard", "slider", "listbox"],
+      "container-04": ["select-opening-keys", "select-menu-keyboard", "slider", "wrapper-values", "listbox"],
       "forced-colors-edges": ["forced-colors-edges", "forced-colors-control-states"],
     })) {
       expect(shards.find(shard => shard.group === name)?.groups.map(group => group.group)).toEqual(groups);
