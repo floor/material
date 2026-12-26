@@ -2,6 +2,7 @@
 /** A CSS-animated state layer with no document listeners, timers, or animation frames. */
 export function mountRailRipple(root: HTMLElement, className: (part: string) => string): () => void {
     const waveClass = className('__ripple');
+    const togglePressed = `.${className('__toggle')}[data-pressed]`;
     const press = (event: Event): void => {
         const target = (event.target as Element).closest<HTMLElement>(`.${className('__item')}, .${className('__toggle')}`);
         if (!target || !root.contains(target) || target.hasAttribute('aria-disabled'))
@@ -34,7 +35,7 @@ export function mountRailRipple(root: HTMLElement, className: (part: string) => 
         if (!target.classList.contains(waveClass))
             return;
         // A released wave that fades by transition stays until its fade ends.
-        if (event.type === 'animationend' && !target.parentElement?.closest(':active')
+        if (event.type === 'animationend' && !target.parentElement?.closest(`:active, ${togglePressed}`)
             && parseFloat(getComputedStyle(target).opacity) > 0)
             return;
         target.remove();
