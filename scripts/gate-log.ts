@@ -676,6 +676,13 @@ function parseFlags(argv: readonly string[]): { positional: string[]; flags: Map
   return { positional, flags };
 }
 
+export function preflightReleaseHeadError(branch: string, parents: readonly string[]): string | undefined {
+  if (/^release\//.test(branch) && parents.length >= 2) {
+    return `release head on ${branch} is a ${parents.length}-parent merge commit; release-on-merge refuses two-parent release heads that do not merge a PR — rebase or cherry-pick onto main instead`;
+  }
+  return undefined;
+}
+
 export function preflightPullBodyError(body: string, rules: MergeEvidenceRules): string | undefined {
   const agent = agentLineOf(body.trimEnd().split(/\r?\n/).at(-1));
   if (!agent) return "the last line of the PR body must be an Agent signature";
@@ -709,7 +716,18 @@ async function preflightSubcommand(argv: readonly string[]): Promise<number> {
   try {
     const baseRef = flags.get("base")?.[0] ?? "origin/next";
     const base = resolveCommit(baseRef);
-    const head = resolveCommit(flags.get("head")?.[0] ?? "HEAD");
+    const headRef = flags.get("head")?.[0] ?? "HEAD";
+    const head = resolveCommit(headRef);
+    const headBranch = headRef === "HEAD"
+      ? (() => {
+          try {
+            return git("symbolic-ref", "--short", "HEAD").trim();
+          } catch {
+            return "";
+          }
+        })()
+      : headRef.replace(/^refs\/heads\/|^origin\//, "");
+    const headParents = git("rev-list", "--parents", "-n", "1", head).trim().split(" ").slice(1);
     if (!offline) {
       const trackedNext = resolveCommit("refs/remotes/origin/next");
       const remote = /^([0-9a-f]{40})\trefs\/heads\/next$/.exec(
@@ -729,6 +747,8 @@ async function preflightSubcommand(argv: readonly string[]): Promise<number> {
     const behind = Number(counts[1]);
     const ahead = Number(counts[2]);
     const errors: string[] = [];
+    const releaseHeadError = preflightReleaseHeadError(headBranch, headParents);
+    if (releaseHeadError) errors.push(releaseHeadError);
     if (behind > 0) errors.push(`head is ${behind} commit(s) behind ${baseRef}; expected 0`);
     if (ahead >= 100) errors.push(`head adds ${ahead} commits; expected fewer than 100`);
 

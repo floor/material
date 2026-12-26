@@ -1796,4 +1796,95 @@ if (args[0] === "pr" && args[1] === "list") {
     const meSrc = readFileSyncUtf8(resolve(root, "scripts/merge-evidence.ts"));
     expect(meSrc).not.toContain("x-access-token");
   });
+
+  test("waitForCiAtHead returns staleNext immediately when next moves during CI polling", async () => {
+    const next1 = "1".repeat(40);
+    const next2 = "2".repeat(40);
+    const prHead = "3".repeat(40);
+    let polls = 0;
+    let apiCalls = 0;
+    let clock = 1000;
+    const res = await waitForCiAtHead(
+      {
+        number: 2313,
+        state: "open",
+        baseRef: "next",
+        headRef: "forward-merge/v3.23.10",
+        headSha: prHead,
+        treeSha: "4".repeat(40),
+        userLogin: "github-actions[bot]",
+        authorLogin: "github-actions[bot]",
+        verified: true,
+        signature: "sig",
+        parents: [next1, "5".repeat(40)],
+      },
+      clock + 60_000,
+      {
+        repo: "floor/material",
+        expectedNextTip: next1,
+        readNextTip: async () => {
+          polls += 1;
+          return polls >= 2 ? next2 : next1;
+        },
+        api: async () => {
+          apiCalls += 1;
+          return { workflow_runs: [{ id: 1, event: "workflow_dispatch", status: "in_progress", conclusion: null, head_branch: "forward-merge/v3.23.10", head_sha: prHead }] };
+        },
+        pollMs: 1_000,
+        now: () => clock,
+        sleep: async (ms) => { clock += ms; },
+      },
+    );
+    expect(res).toEqual({ ok: false, staleNext: next2 });
+    expect(polls).toBe(2);
+    expect(apiCalls).toBe(1);
+  });
+
+  test("auto-merge restarts on a fresh checkout when next moves past checkoutSha during CI", async () => {
+    const next1 = "a".repeat(40);
+    const next2 = "b".repeat(40);
+    const mainSha = "c".repeat(40);
+    const prHead = "d".repeat(40);
+    const restarted: Array<{ version: string; prNumber: number; nextTip: string; rebuilds: number }> = [];
+    let rebuildCalled = false;
+    const res = await runForwardMergeAutoMerge(
+      { version: "3.23.10", prNumber: 2313 },
+      {
+        checkoutSha: next1,
+        restartOnFreshCheckout: async (params) => { restarted.push(params); },
+        readPr: async () => ({
+          number: 2313,
+          state: "open",
+          baseRef: "next",
+          headRef: "forward-merge/v3.23.10",
+          headSha: prHead,
+          treeSha: "e".repeat(40),
+          userLogin: "github-actions[bot]",
+          authorLogin: "github-actions[bot]",
+          verified: true,
+          signature: "sig",
+          parents: [next1, mainSha],
+        }),
+        readNextTip: async () => next2,
+        readPrMergeCommit: async () => null,
+        readTagCommit: async () => mainSha,
+        isAncestorOfMain: async () => true,
+        waitForCi: async () => ({ ok: false, staleNext: next2 }),
+        checkChangelog: async () => ({ ok: true }),
+        reproduceTree: async () => ({ ok: true, tree: "e".repeat(40) }),
+        setMergeEvidenceStatus: async () => {},
+        rebuildAndDispatch: async () => {
+          rebuildCalled = true;
+          return { ok: false, reason: "should not rebuild in stale checkout" };
+        },
+        mergePr: async () => {},
+        dispatchNextCi: async () => {},
+        dispatchNextConformanceExport: async () => {},
+        openIssue: async () => {},
+      },
+    );
+    expect(res).toEqual({ ok: true, restarted: true, nextTip: next2, rebuilds: 0 });
+    expect(rebuildCalled).toBe(false);
+    expect(restarted).toEqual([{ version: "3.23.10", prNumber: 2313, nextTip: next2, rebuilds: 0 }]);
+  });
 });

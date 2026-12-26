@@ -9,6 +9,7 @@ import {
   isReleaseGateLog,
   parseRunRecords,
   preflightPullBodyError,
+  preflightReleaseHeadError,
   renderGateLog,
   verifyGateLogCoverage,
   withFullGroups,
@@ -1412,5 +1413,30 @@ describe("gate-log preflight", () => {
       .toContain("last line");
     expect(preflightPullBodyError("Description\n\n**Agent:** GitHub Actions · release-forward-merge", RULES))
       .toContain("GitHub Actions");
+  });
+
+  test("refuses a two-parent merge head on a release/* branch before CI", () => {
+    expect(preflightReleaseHeadError("release/3.23.11", ["a".repeat(40), "b".repeat(40)])).toContain("two-parent");
+    expect(preflightReleaseHeadError("release/3.23.11", ["a".repeat(40)])).toBeUndefined();
+    expect(preflightReleaseHeadError("fix/topic", ["a".repeat(40), "b".repeat(40)])).toBeUndefined();
+
+    withCheckout(({ dir, git, preflight }) => {
+      git("switch", "-qc", "side");
+      writeFileSync(join(dir, "side.txt"), "side\n");
+      git("add", "side.txt");
+      git("commit", "-qm", "chore: side change", "-m", "Agent: Gemini Neon 4 · reviewer");
+      git("switch", "-q", "next");
+      git("switch", "-qc", "release/3.23.11");
+      writeFileSync(join(dir, "rel.txt"), "rel\n");
+      git("add", "rel.txt");
+      git("commit", "-qm", "chore: release prep", "-m", "Agent: Gemini Neon 4 · reviewer");
+      const singleParent = preflight("--offline");
+      expect(singleParent.exitCode, singleParent.stderr).toBe(0);
+
+      git("merge", "--no-ff", "side", "-m", "merge side\n\nAgent: Gemini Neon 4 · reviewer");
+      const twoParent = preflight("--offline");
+      expect(twoParent.exitCode).toBe(1);
+      expect(twoParent.stderr).toContain("two-parent release heads");
+    });
   });
 });

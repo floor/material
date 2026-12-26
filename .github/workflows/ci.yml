@@ -516,6 +516,17 @@ jobs:
       - name: Report Bun store cache
         run: echo 'Bun store cache hit=${{ steps.bun-store.outputs.cache-hit || 'false' }}'
       - run: bun install --frozen-lockfile
+      - name: Release preflight refuses a two-parent release head
+        if: github.event_name == 'pull_request' && github.base_ref == 'main' && startsWith(github.head_ref, 'release/')
+        env:
+          PR_HEAD_REF: ${{ github.head_ref }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          parents=($(git rev-list --parents -n 1 "$PR_HEAD_SHA"))
+          if [ "${#parents[@]}" -gt 2 ]; then
+            echo "::error::Release head $PR_HEAD_SHA on $PR_HEAD_REF is a merge commit ($((${#parents[@]} - 1)) parents); release-on-merge refuses two-parent release heads that do not merge a PR — rebase or cherry-pick onto main instead."
+            exit 1
+          fi
       - name: Matrix cutover preserves published bytes and row IDs
         if: github.event_name == 'pull_request'
         env:

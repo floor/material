@@ -58,6 +58,7 @@ export interface AutoMergeOptions {
 
 export type CheckWaitResult =
   | { readonly ok: true; readonly runId?: number }
+  | { readonly ok: false; readonly staleNext: string }
   | { readonly ok: false; readonly reason: string };
 
 export type RebuildResult =
@@ -79,6 +80,13 @@ export interface AutoMergeDeps {
   }) => Promise<{ ok: true; tree: string } | { ok: false; reason: string }>;
   readonly setMergeEvidenceStatus: (headSha: string, state: "success" | "failure", description: string) => Promise<void>;
   readonly rebuildAndDispatch: (pr: ForwardMergePrInfo, version: string) => Promise<RebuildResult>;
+  readonly checkoutSha?: string;
+  readonly restartOnFreshCheckout?: (params: {
+    version: string;
+    prNumber: number;
+    nextTip: string;
+    rebuilds: number;
+  }) => Promise<void>;
   readonly mergePr: (prNumber: number, headSha: string) => Promise<void>;
   readonly dispatchNextCi: () => Promise<void>;
   readonly dispatchNextConformanceExport: () => Promise<void>;
@@ -87,6 +95,7 @@ export interface AutoMergeDeps {
 
 export type AutoMergeResult =
   | { readonly ok: true; readonly mergedHeadSha: string; readonly rebuilds: number }
+  | { readonly ok: true; readonly restarted: true; readonly nextTip: string; readonly rebuilds: number }
   | { readonly ok: false; readonly reason: string };
 
 const DEFAULT_DEADLINE_MS = 55 * 60 * 1000;
@@ -150,6 +159,8 @@ export async function checkForwardMergeChangelog(
 export interface WaitForCiDeps {
   readonly repo: string;
   readonly api: (path: string) => Promise<unknown>;
+  readonly expectedNextTip?: string;
+  readonly readNextTip?: () => Promise<string>;
   readonly pollMs?: number;
   readonly attemptMs?: number;
   readonly now?: () => number;
@@ -174,6 +185,12 @@ export async function waitForCiAtHead(
   const effectiveDeadline = Math.min(perAttemptDeadline, deadlineEpoch);
   let heldRuns: CiRunSummary[] = [];
   while (now() < effectiveDeadline) {
+    if (deps.readNextTip && deps.expectedNextTip) {
+      const liveNext = await deps.readNextTip();
+      if (liveNext !== deps.expectedNextTip) {
+        return { ok: false, staleNext: liveNext };
+      }
+    }
     const runsData = await deps.api(
       `repos/${deps.repo}/actions/workflows/ci.yml/runs?head_sha=${pr.headSha}&per_page=10`,
     ) as { workflow_runs?: CiRunSummary[] };
@@ -346,20 +363,15 @@ export async function runForwardMergeAutoMerge(
         return await failLoudly(`parent 2 (${mainParent}, tag ${expectedTag}) is not an ancestor of main`, pr.headSha);
       }
 
-      // Wait for CI at this exact head (never waits on merge-evidence), bounded by overall deadline.
-      const ci = await deps.waitForCi(pr, deadlineEpoch);
-      if (ci.ok === false) {
-        return await failLoudly(`CI failed at ${pr.headSha}: ${"reason" in ci ? ci.reason : "unknown"}`, pr.headSha);
-      }
-      if (now() >= deadlineEpoch) {
-        return await failLoudly(`overall auto-merge deadline (${deadlineMs} ms) exceeded after CI at ${pr.headSha}`, pr.headSha);
-      }
-
       const handleNextMoved = async (
         pr: ForwardMergePrInfo,
         baseParent: string,
         currentNext: string,
       ): Promise<AutoMergeResult | null> => {
+        if (deps.restartOnFreshCheckout && deps.checkoutSha && deps.checkoutSha !== currentNext) {
+          await deps.restartOnFreshCheckout({ version, prNumber, nextTip: currentNext, rebuilds });
+          return { ok: true, restarted: true, nextTip: currentNext, rebuilds };
+        }
         if (rebuilds >= maxRebuilds) {
           return await failLoudly(
             `next moved from ${baseParent} to ${currentNext} after ${rebuilds} rebuild(s); giving up without merging`,
@@ -396,6 +408,21 @@ export async function runForwardMergeAutoMerge(
         prefetchedPr = syncedPr;
         return null;
       };
+
+      // Wait for CI at this exact head (never waits on merge-evidence), bounded by overall deadline.
+      // If next moves while polling CI, stop waiting immediately and rebuild/restart.
+      const ci = await deps.waitForCi(pr, deadlineEpoch);
+      if (ci.ok === false) {
+        if ("staleNext" in ci) {
+          const outcome = await handleNextMoved(pr, baseParent, ci.staleNext);
+          if (outcome) return outcome;
+          continue;
+        }
+        return await failLoudly(`CI failed at ${pr.headSha}: ${"reason" in ci ? ci.reason : "unknown"}`, pr.headSha);
+      }
+      if (now() >= deadlineEpoch) {
+        return await failLoudly(`overall auto-merge deadline (${deadlineMs} ms) exceeded after CI at ${pr.headSha}`, pr.headSha);
+      }
 
       // Parent 1 must equal next's current tip; if next moved, rebuild and re-check.
       const currentNext = await deps.readNextTip();
@@ -509,8 +536,28 @@ async function main(): Promise<void> {
 
   // Fetch main, next, and tags from the public repo (no token in URL).
   await execCmd(["git", "fetch", "origin", "main", "next", "--tags"]);
+  const checkoutSha = await execCmd(["git", "rev-parse", "HEAD"]);
 
   const deps: AutoMergeDeps = {
+    ...(process.env.GITHUB_ACTIONS === "true"
+      ? {
+          checkoutSha,
+          async restartOnFreshCheckout({ version: ver, prNumber: num }: { version: string; prNumber: number; nextTip: string; rebuilds: number }): Promise<void> {
+            await execCmd([
+              "gh",
+              "workflow",
+              "run",
+              "forward-merge-auto-merge.yml",
+              "--ref",
+              "next",
+              "-f",
+              `version=${ver}`,
+              "-f",
+              `pr_number=${String(num)}`,
+            ]);
+          },
+        }
+      : {}),
     async readPr(num: number): Promise<ForwardMergePrInfo> {
       const pr = JSON.parse(await execCmd(["gh", "api", `repos/${repo}/pulls/${num}`])) as {
         number: number;
@@ -586,6 +633,8 @@ async function main(): Promise<void> {
       return await waitForCiAtHead(pr, deadlineEpoch, {
         repo,
         pollMs,
+        expectedNextTip: pr.parents[0],
+        readNextTip: deps.readNextTip,
         api: async (path) => JSON.parse(await execCmd(["gh", "api", path])),
         sleep,
       });
@@ -677,6 +726,10 @@ async function main(): Promise<void> {
   if (result.ok === false) {
     console.error(`Forward-merge auto-merge failed: ${"reason" in result ? result.reason : "unknown"}`);
     process.exit(1);
+  }
+  if ("restarted" in result && result.restarted) {
+    console.log(`next moved to ${result.nextTip} (checkout was ${checkoutSha}); dispatched fresh forward-merge-auto-merge.yml run on next for PR #${prNumber}.`);
+    return;
   }
   console.log(`Merged forward-merge PR #${prNumber} at ${result.mergedHeadSha} (rebuilds: ${result.rebuilds}) and dispatched CI on next.`);
 }
