@@ -1,12 +1,18 @@
 {
-  "version": "3.23.9",
+  "version": "3.23.10",
   "date": "2026-12-26",
   "entries": [
     {
       "type": "Fixed",
-      "component": "Scaffold",
-      "summary": "Standard `<m-drawer>` in a leading or trailing slot fills the region height like `<m-navigation-drawer>`.",
-      "pr": 2271
+      "component": "Bottom sheet",
+      "summary": "Opening and closing are one spring; expanding and collapsing run the full spring to the content's real height.",
+      "pr": 2292
+    },
+    {
+      "type": "Fixed",
+      "component": "Top app bar",
+      "summary": "On scroll, the bar separates by its colour alone, with no drop shadow, as Material describes.",
+      "pr": 2296
     }
   ]
 }

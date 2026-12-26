@@ -1,6 +1,6 @@
 {
   "name": "material",
-  "version": "3.23.9",
+  "version": "3.23.10",
   "description": "Material Design 3 components for the web: plain JavaScript, web components, and React, Vue, Svelte and Solid components. TypeScript, zero dependencies.",
   "author": "floor",
   "license": "MIT",
@@ -758,6 +758,7 @@
     "drawer-modal-focus:check": "bunx --bun playwright test browser-checks/drawer-modal-focus.pw.ts",
     "shape-logical-corners:check": "bunx --bun playwright test browser-checks/shape-logical-corners.pw.ts",
     "bottom-sheet:check": "bunx --bun playwright test browser-checks/bottom-sheet-drag.pw.ts",
+    "bottom-sheet-motion:check": "bunx --bun playwright test browser-checks/bottom-sheet-motion.pw.ts",
     "bottom-sheet-focus:check": "bunx --bun playwright test browser-checks/bottom-sheet-focus.pw.ts",
     "sheet-closed-focus:check": "bunx --bun playwright test browser-checks/sheet-closed-focus.pw.ts",
     "sheet-overshoot-seam:check": "bunx --bun playwright test browser-checks/sheet-overshoot-seam.pw.ts",

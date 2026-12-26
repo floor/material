@@ -31,6 +31,13 @@ Older releases:
 
 ## [Unreleased]
 
+## [3.23.10] - 2026-12-26
+
+### Fixed
+
+- **Bottom sheet**: Opening and closing are one spring; expanding and collapsing run the full spring to the content's real height. (#2292)
+- **Top app bar**: On scroll, the bar separates by its colour alone, with no drop shadow, as Material describes. (#2296)
+
 ## [3.23.9] - 2026-12-26
 
 ### Fixed
@@ -755,7 +762,8 @@ Elements batch stylesheet direction reads, and a failed listener leaves other li
 - **Tooltip**: Absent caret uses its built-in default. Clearing the Vue prop restores it. (#849)
 - **Tabs**: Absent scrollable uses its built-in default. Clearing the Vue prop restores it. (#849)
 
-[Unreleased]: https://github.com/floor/material/compare/v3.23.9...HEAD
+[Unreleased]: https://github.com/floor/material/compare/v3.23.10...HEAD
+[3.23.10]: https://github.com/floor/material/compare/v3.23.9...v3.23.10
 [3.23.9]: https://github.com/floor/material/compare/v3.23.8...v3.23.9
 [3.23.8]: https://github.com/floor/material/compare/v3.23.7...v3.23.8
 [3.23.7]: https://github.com/floor/material/compare/v3.23.6...v3.23.7
