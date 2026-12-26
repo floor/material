@@ -5,6 +5,7 @@
     "material-compat:check",
     "menu-density-pointer:check",
     "select-check-dense:check",
+    "select-field-parity:check",
     "select-focus-ring:check",
     "select-opening-keys:check",
     "select-popup:check",

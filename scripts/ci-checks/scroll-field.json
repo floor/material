@@ -2,6 +2,7 @@
   "checks": [
     "scroll-field-border:check",
     "scroll-field-element:check",
+    "scroll-field-focus-ring:check",
     "scroll-field-sizing:check",
     "scroll-field:check"
   ]

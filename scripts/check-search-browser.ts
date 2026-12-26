@@ -30,6 +30,17 @@ const layout = (page: Page) => page.evaluate(() => {
   const probe = document.createElement("i"); probe.style.color = "color-mix(in srgb, var(--mtrl-sys-color-scrim) 32%, transparent)"; document.body.append(probe);
   const scrim = getComputedStyle(probe).color; probe.remove();
   const hit = content && content.getBoundingClientRect().height ? document.elementFromPoint(s.left + 20, content.getBoundingClientRect().top + 30) : null;
+  const surfaceBackdrop = getComputedStyle(surface, "::backdrop");
+  const scrimEl = root.querySelector<HTMLElement>("[data-search-scrim]");
+  const scrimBackdrop = scrimEl ? getComputedStyle(scrimEl, "::backdrop") : null;
+  const hasScrim = surface.matches(":modal")
+    ? surfaceBackdrop.backgroundColor === scrim
+    : !!scrimEl
+      && scrimEl.matches(":popover-open")
+      && !!scrimBackdrop
+      && scrimBackdrop.backgroundColor === scrim
+      && Number.parseFloat(scrimBackdrop.opacity) === 1
+      && (Number.parseFloat(surfaceBackdrop.opacity) === 0 || surfaceBackdrop.backgroundColor === "rgba(0, 0, 0, 0)");
   return {
     state: root.classList.contains("mtrl-search--view") ? "view" : "bar",
     root: [Math.round(r.top), Math.round(r.height)],
@@ -38,7 +49,7 @@ const layout = (page: Page) => page.evaluate(() => {
     after: Math.round(document.getElementById("after")!.getBoundingClientRect().top),
     topLayer: surface.matches(":popover-open"),
     popover: surface.hasAttribute("popover"),
-    scrim: getComputedStyle(surface, "::backdrop").backgroundColor === scrim,
+    scrim: hasScrim,
     content: content?.isConnected ? Math.round(content.getBoundingClientRect().height) : 0,
     reachable: hit ? root.contains(hit) : null,
     modal: [surface.tagName, surface.matches(":modal"), surface.getAttribute("role")],
@@ -198,6 +209,7 @@ export async function checkSearch(page: Page): Promise<void> {
   assert.deepEqual([closed.state, closed.root[1], closed.popover], ["bar", 56, false], "docked: a 56dp bar in the page");
   await page.locator(".mtrl-search__input").click();
   await opened(page);
+  await settle(page);
   const docked = await layout(page);
   assert.equal(docked.after, closed.after, "docked: opening does not push the page down");
   assert.equal(docked.root[1], 56, "docked: the bar's place is kept");

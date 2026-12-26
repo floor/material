@@ -41,6 +41,13 @@ const foundationFiles = new Set([
   "ShapeKeyTokens", "ShapeTokens", "StandardMotionTokens", "StateTokens",
   "TypeScaleTokens", "TypefaceTokens", "TypographyKeyTokens", "TypographyTokens",
 ].map(name => `${name}.kt`));
+// Compose autocomplete/select token files have no M3 component page on
+// m3.material.io (sitemap read 2026-12-22); select is verified by parity with
+// text-field in browser-checks/select-field-parity.pw.ts (#2056).
+const nonMatrixFiles = new Set([
+  "FilledAutocompleteTokens.kt",
+  "OutlinedAutocompleteTokens.kt",
+]);
 
 const roles: Record<string, Kind> = {
   ColorSchemeKeyTokens: "colour-role",
@@ -143,7 +150,9 @@ function coverage(matrix: Matrix, inventory: Snapshot, review: Review) {
   for (const files of Object.values(review)) {
     for (const file of Object.keys(files)) fileUse.set(file, (fileUse.get(file) ?? 0) + 1);
   }
-  const componentTokens = Object.fromEntries(Object.entries(inventory.files).filter(([file]) => !foundationFiles.has(file)));
+  const componentTokens = Object.fromEntries(
+    Object.entries(inventory.files).filter(([file]) => !foundationFiles.has(file) && !nonMatrixFiles.has(file)),
+  );
   const unusedFiles = new Set(Object.keys(componentTokens));
   const distinct = new Map<string, Entry>();
   const priority = { "not-applicable": 0, unmeasured: 1, measured: 2 };

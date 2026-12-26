@@ -1,11 +1,12 @@
 import { describe, expect, test } from "bun:test";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import {
   declaredEnginesOfCheck,
   fullGroupsJobs,
   gateOfJob,
+  isReleaseGateLog,
   parseRunRecords,
   renderGateLog,
   verifyGateLogCoverage,
@@ -25,6 +26,14 @@ const RULES = JSON.parse(
 
 const RELEASE_LOG_7899660925 = readFileSync(
   resolve(import.meta.dir, "fixtures/release-gate-log-7899660925.md"),
+  "utf8",
+);
+const RELEASE_LOG_8074796122 = readFileSync(
+  resolve(import.meta.dir, "fixtures/release-gate-log-8074796122.md"),
+  "utf8",
+);
+const RELEASE_LOG_8072682274 = readFileSync(
+  resolve(import.meta.dir, "fixtures/release-gate-log-8072682274.md"),
   "utf8",
 );
 
@@ -336,7 +345,7 @@ describe("scripts/gate-log.ts", () => {
     const dir = mkdtempSync(join(tmpdir(), "gate-log-test."));
     try {
       const plan: GuardPlan = {
-        base: BASE,
+        base: checkoutHead(),
         head: checkoutHead(),
         jobs: [
           { check: "lint", command: "printf ok", engine: null },
@@ -417,7 +426,7 @@ describe("scripts/gate-log.ts", () => {
       const refusedScript = join(dir, "refused.sh");
       writeFileSync(refusedScript, `printf '%s\\n' "$MTRL_TEST_REFUSAL" ${details} "$MTRL_TEST_REFUSAL_TAIL" >&2\nexit 2\n`);
       const plan: GuardPlan = {
-        base: BASE,
+        base: checkoutHead(),
         head: checkoutHead(),
         jobs: [{ check: "lint", command: 'sh "$MTRL_TEST_REFUSED_SCRIPT"', engine: null }],
       };
@@ -705,6 +714,342 @@ describe("scripts/gate-log.ts", () => {
       expect(runRes.exitCode).not.toBe(0);
       expect(runRes.stderr.toString()).toContain(".prototype-baseline");
       expect(readFileSync(sentinelPath, "utf8")).toBe("user-owned\n");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test("renderGateLog derives the lane from changed files with laneOfChangedFiles and refuses a mismatch", () => {
+    const fastFiles = ["README.extra.md"];
+    const coreFiles = ["scripts/merge-evidence.ts"];
+    const render = (lane: "fast" | "core", changedFiles: string[]) => renderGateLog({
+      base: BASE,
+      head: HEAD,
+      lane,
+      changedFiles,
+      rules: RULES,
+      jobs: SAMPLE_JOBS,
+      records: SAMPLE_RECORDS,
+      size: "own 0 B",
+      signature: "**Agent:** Gemini Neon 4 · reviewer",
+    });
+    expect(() => render("core", fastFiles)).toThrow(/Lane|fast/);
+    expect(() => render("fast", coreFiles)).toThrow(/Lane|core/);
+    expect(render("fast", fastFiles)).toContain("Lane: fast");
+    expect(render("core", coreFiles)).toContain("Lane: core");
+  });
+
+  test("verifyGateLogCoverage refuses a log whose Lane differs from the lane derived from changed files", () => {
+    const fastFiles = ["README.extra.md"];
+    const coreLog = renderGateLog({
+      base: BASE,
+      head: HEAD,
+      lane: "core",
+      jobs: SAMPLE_JOBS,
+      records: SAMPLE_RECORDS,
+      size: "own 0 B",
+      signature: "**Agent:** Gemini Neon 4 · reviewer",
+    });
+    const mismatch = verifyGateLogCoverage(coreLog, SAMPLE_JOBS, RULES, { changedFiles: fastFiles });
+    expect(mismatch.ok).toBe(false);
+    expect(mismatch.gaps.join("\n")).toMatch(/Lane/);
+    const fastLog = renderGateLog({
+      base: BASE,
+      head: HEAD,
+      lane: "fast",
+      jobs: SAMPLE_JOBS,
+      records: SAMPLE_RECORDS,
+      size: "own 0 B",
+      signature: "**Agent:** Gemini Neon 4 · reviewer",
+    });
+    expect(verifyGateLogCoverage(fastLog, SAMPLE_JOBS, RULES, { changedFiles: fastFiles }).ok).toBe(true);
+  });
+
+  test("CLI render and verify refuse a lane mismatch against the git diff", () => {
+    const dir = mkdtempSync(join(tmpdir(), "gate-log-lane."));
+    try {
+      const gitEnv = {
+        ...process.env,
+        GIT_AUTHOR_NAME: "Fixture",
+        GIT_AUTHOR_EMAIL: "fixture@example.com",
+        GIT_COMMITTER_NAME: "Fixture",
+        GIT_COMMITTER_EMAIL: "fixture@example.com",
+      };
+      const git = (...args: string[]) => {
+        const res = Bun.spawnSync(["git", ...args], { cwd: dir, env: gitEnv, stdout: "pipe", stderr: "pipe" });
+        if (res.exitCode !== 0) throw new Error(res.stderr.toString());
+        return res.stdout.toString().trim();
+      };
+      git("init", "-q", "-b", "main");
+      mkdirSync(join(dir, "scripts"), { recursive: true });
+      writeFileSync(join(dir, "scripts/generate-themes.ts"), "export {};\n");
+      writeFileSync(join(dir, "README.md"), "base\n");
+      git("add", "scripts/generate-themes.ts", "README.md");
+      git("commit", "-q", "-m", "base");
+      const baseSha = git("rev-parse", "HEAD");
+      writeFileSync(join(dir, "README.extra.md"), "changed\n");
+      git("add", "README.extra.md");
+      git("commit", "-q", "-m", "fast change");
+      const headSha = git("rev-parse", "HEAD");
+
+      const plan: GuardPlan = {
+        base: baseSha,
+        head: headSha,
+        jobs: [{ check: "bun test test/build", command: "true", engine: null }],
+      };
+      const planPath = join(dir, "plan.json");
+      const runsPath = join(dir, "runs.jsonl");
+      const logPath = join(dir, "log.md");
+      writeFileSync(planPath, JSON.stringify(plan));
+      const script = resolve(import.meta.dir, "../../scripts/gate-log.ts");
+      const runRes = Bun.spawnSync(["bun", "run", script, "run", "--plan", planPath, "--out", runsPath], {
+        cwd: dir,
+        stdout: "pipe",
+        stderr: "pipe",
+      });
+      expect(runRes.exitCode, `${runRes.stdout.toString()}\n${runRes.stderr.toString()}`).toBe(0);
+
+      const wrongLane = Bun.spawnSync(
+        ["bun", "run", script, "render", "--plan", planPath, "--runs", runsPath, "--lane", "core", "--size", "own 0 B", "--agent", "Gemini Neon 4 · reviewer", "--out", logPath],
+        { cwd: dir, stdout: "pipe", stderr: "pipe" },
+      );
+      expect(wrongLane.exitCode).not.toBe(0);
+      expect(wrongLane.stderr.toString()).toMatch(/Lane|fast/);
+
+      const renderRes = Bun.spawnSync(
+        ["bun", "run", script, "render", "--plan", planPath, "--runs", runsPath, "--lane", "fast", "--size", "own 0 B", "--agent", "Gemini Neon 4 · reviewer", "--out", logPath],
+        { cwd: dir, stdout: "pipe", stderr: "pipe" },
+      );
+      expect(renderRes.exitCode, `${renderRes.stdout.toString()}\n${renderRes.stderr.toString()}`).toBe(0);
+      const goodVerify = Bun.spawnSync(["bun", "run", script, "verify", logPath, "--plan", planPath], {
+        cwd: dir,
+        stdout: "pipe",
+        stderr: "pipe",
+      });
+      expect(goodVerify.exitCode, `${goodVerify.stdout.toString()}\n${goodVerify.stderr.toString()}`).toBe(0);
+
+      writeFileSync(logPath, readFileSync(logPath, "utf8").replace("Lane: fast", "Lane: core"));
+      const badVerify = Bun.spawnSync(["bun", "run", script, "verify", logPath, "--plan", planPath], {
+        cwd: dir,
+        stdout: "pipe",
+        stderr: "pipe",
+      });
+      expect(badVerify.exitCode).not.toBe(0);
+      expect(badVerify.stderr.toString()).toMatch(/Lane/);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test("CLI render and verify derive core lane from base theme imports of generate-themes.ts", () => {
+    const dir = mkdtempSync(join(tmpdir(), "gate-log-theme-lane."));
+    try {
+      const gitEnv = {
+        ...process.env,
+        GIT_AUTHOR_NAME: "Fixture",
+        GIT_AUTHOR_EMAIL: "fixture@example.com",
+        GIT_COMMITTER_NAME: "Fixture",
+        GIT_COMMITTER_EMAIL: "fixture@example.com",
+      };
+      const git = (...args: string[]) => {
+        const res = Bun.spawnSync(["git", ...args], { cwd: dir, env: gitEnv, stdout: "pipe", stderr: "pipe" });
+        if (res.exitCode !== 0) throw new Error(res.stderr.toString());
+        return res.stdout.toString().trim();
+      };
+      git("init", "-q", "-b", "main");
+      mkdirSync(join(dir, "scripts"), { recursive: true });
+      mkdirSync(join(dir, "src/theme"), { recursive: true });
+      writeFileSync(join(dir, "scripts/generate-themes.ts"), 'import { value } from "../src/theme/base-only";\nexport { value };\n');
+      writeFileSync(join(dir, "src/theme/base-only.ts"), "export const value = 1;\n");
+      git("add", "scripts/generate-themes.ts", "src/theme/base-only.ts");
+      git("commit", "-q", "-m", "base");
+      const baseSha = git("rev-parse", "HEAD");
+      writeFileSync(join(dir, "src/theme/base-only.ts"), "export const value = 2;\n");
+      git("add", "src/theme/base-only.ts");
+      git("commit", "-q", "-m", "theme-only change");
+      const headSha = git("rev-parse", "HEAD");
+
+      const plan: GuardPlan = {
+        base: baseSha,
+        head: headSha,
+        jobs: [{ check: "bun test test/build", command: "true", engine: null }],
+      };
+      const planPath = join(dir, "plan.json");
+      const runsPath = join(dir, "runs.jsonl");
+      const logPath = join(dir, "log.md");
+      writeFileSync(planPath, JSON.stringify(plan));
+      const script = resolve(import.meta.dir, "../../scripts/gate-log.ts");
+      const runRes = Bun.spawnSync(["bun", "run", script, "run", "--plan", planPath, "--out", runsPath], {
+        cwd: dir,
+        stdout: "pipe",
+        stderr: "pipe",
+      });
+      expect(runRes.exitCode, `${runRes.stdout.toString()}\n${runRes.stderr.toString()}`).toBe(0);
+
+      const wrongLane = Bun.spawnSync(
+        ["bun", "run", script, "render", "--plan", planPath, "--runs", runsPath, "--lane", "fast", "--size", "own 0 B", "--agent", "Gemini Neon 4 · reviewer", "--out", logPath],
+        { cwd: dir, stdout: "pipe", stderr: "pipe" },
+      );
+      expect(wrongLane.exitCode).not.toBe(0);
+      expect(wrongLane.stderr.toString()).toMatch(/Lane|core/);
+
+      const renderRes = Bun.spawnSync(
+        ["bun", "run", script, "render", "--plan", planPath, "--runs", runsPath, "--lane", "core", "--size", "own 0 B", "--agent", "Gemini Neon 4 · reviewer", "--out", logPath],
+        { cwd: dir, stdout: "pipe", stderr: "pipe" },
+      );
+      expect(renderRes.exitCode, `${renderRes.stdout.toString()}\n${renderRes.stderr.toString()}`).toBe(0);
+      expect(readFileSync(logPath, "utf8")).toContain("Lane: core");
+      const goodVerify = Bun.spawnSync(["bun", "run", script, "verify", logPath, "--plan", planPath], {
+        cwd: dir,
+        stdout: "pipe",
+        stderr: "pipe",
+      });
+      expect(goodVerify.exitCode, `${goodVerify.stdout.toString()}\n${goodVerify.stderr.toString()}`).toBe(0);
+
+      writeFileSync(logPath, readFileSync(logPath, "utf8").replace("Lane: core", "Lane: fast"));
+      const badVerify = Bun.spawnSync(["bun", "run", script, "verify", logPath, "--plan", planPath], {
+        cwd: dir,
+        stdout: "pipe",
+        stderr: "pipe",
+      });
+      expect(badVerify.exitCode).not.toBe(0);
+      expect(badVerify.stderr.toString()).toMatch(/Lane/);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test("isReleaseGateLog detects release PRs without explicit flags and exempts docs releases", () => {
+    expect(isReleaseGateLog({ branch: "main" })).toBe(true);
+    expect(isReleaseGateLog({ fullCi: "50649580466" })).toBe(true);
+    expect(isReleaseGateLog({ fullCi: ["50649580466"] })).toBe(true);
+    expect(isReleaseGateLog({ body: "CHANGELOG_BASE=abc CHANGELOG_BASE_REF=main bun run changelog:check" })).toBe(true);
+    expect(isReleaseGateLog({ body: "Head: abc\nFull CI: 50649580466\n" })).toBe(true);
+    expect(isReleaseGateLog({ changedFiles: ["CHANGELOG.md", "package.json"] })).toBe(true);
+    expect(isReleaseGateLog({ releaseFlag: "patch" })).toBe(true);
+    expect(isReleaseGateLog({ releaseFlag: "minor" })).toBe(true);
+    expect(isReleaseGateLog({ branch: "next", changedFiles: ["src/index.ts"] })).toBe(false);
+    expect(isReleaseGateLog({ branch: "main", changedFiles: ["CHANGELOG.md"], releaseFlag: "docs" })).toBe(false);
+  });
+
+  test("release log coverage: real 3.23.6 log 8074796122 fails (missing full GROUPS) and real 3.23.5 log 8072682274 passes", () => {
+    // 8074796122: 3.23.6 release PR log missing ~150 GROUPS browser rows.
+    const parsed3236 = parseGateLog(RELEASE_LOG_8074796122, RULES);
+    expect(isReleaseGateLog({ fullCi: parsed3236.fullCi, body: RELEASE_LOG_8074796122 })).toBe(true);
+    const comp3236: GuardComparisonRef = {
+      base: parsed3236.next!,
+      branch: "main",
+      head: parsed3236.head!,
+    };
+    const res3236 = verifyGateLogCoverage(RELEASE_LOG_8074796122, [], RULES, {
+      requireFullGroups: true,
+      comparison: comp3236,
+      fullCiCheck: (id, head) => ({ ok: id === "51835743800" && head === parsed3236.head }),
+    });
+    expect(res3236.ok).toBe(false);
+    expect(res3236.missing.length).toBeGreaterThanOrEqual(150);
+
+    // 8072682274: 3.23.5 release PR log with full GROUPS coverage.
+    const parsed3235 = parseGateLog(RELEASE_LOG_8072682274, RULES);
+    expect(isReleaseGateLog({ fullCi: parsed3235.fullCi, body: RELEASE_LOG_8072682274 })).toBe(true);
+    const comp3235: GuardComparisonRef = {
+      base: parsed3235.next!,
+      branch: "main",
+      head: parsed3235.head!,
+    };
+    const pkgAt3235 = Bun.spawnSync(["git", "show", `${parsed3235.head}:package.json`], {
+      stdout: "pipe",
+      stderr: "pipe",
+    });
+    const headScripts3235 = pkgAt3235.exitCode === 0
+      ? (JSON.parse(pkgAt3235.stdout.toString()) as { scripts: Record<string, string> }).scripts
+      : Object.fromEntries(
+        parsed3235.rows
+          .map((row) => /^.*bun run ([a-z0-9:_-]+)$/.exec(row.command)?.[1])
+          .filter((name): name is string => Boolean(name))
+          .map((name) => [name, "1"]),
+      );
+    const res3235 = verifyGateLogCoverage(RELEASE_LOG_8072682274, [], RULES, {
+      requireFullGroups: true,
+      comparison: comp3235,
+      headScripts: headScripts3235,
+      fullCiCheck: (id, head) => ({ ok: id === "51822430942" && head === parsed3235.head }),
+    });
+    expect(res3235.gaps).toEqual([]);
+    expect(res3235.missing).toEqual([]);
+    expect(res3235.ok).toBe(true);
+  });
+
+  test("CLI render and verify refuse a release log without full GROUPS even when no flag is passed", () => {
+    const dir = mkdtempSync(join(tmpdir(), "gate-log-release-refuse."));
+    try {
+      const gitEnv = {
+        ...process.env,
+        GIT_AUTHOR_NAME: "Fixture",
+        GIT_AUTHOR_EMAIL: "fixture@example.com",
+        GIT_COMMITTER_NAME: "Fixture",
+        GIT_COMMITTER_EMAIL: "fixture@example.com",
+      };
+      const git = (...args: string[]) => {
+        const res = Bun.spawnSync(["git", ...args], { cwd: dir, env: gitEnv, stdout: "pipe", stderr: "pipe" });
+        if (res.exitCode !== 0) throw new Error(res.stderr.toString());
+        return res.stdout.toString().trim();
+      };
+      git("init", "-q", "-b", "main");
+      mkdirSync(join(dir, "scripts"), { recursive: true });
+      writeFileSync(join(dir, "scripts/generate-themes.ts"), "export {};\n");
+      writeFileSync(join(dir, "CHANGELOG.md"), "# Changelog\n");
+      git("add", "scripts/generate-themes.ts", "CHANGELOG.md");
+      git("commit", "-q", "-m", "base");
+      const baseSha = git("rev-parse", "HEAD");
+      writeFileSync(join(dir, "CHANGELOG.md"), "# Changelog\n\n## 3.23.6\n");
+      git("add", "CHANGELOG.md");
+      git("commit", "-q", "-m", "release 3.23.6");
+      const headSha = git("rev-parse", "HEAD");
+
+      const plan: GuardPlan = {
+        base: baseSha,
+        head: headSha,
+        jobs: [{ check: "bun test test/build", command: "true", engine: null }],
+      };
+      const planPath = join(dir, "plan.json");
+      const runsPath = join(dir, "runs.jsonl");
+      const logPath = join(dir, "log.md");
+      writeFileSync(planPath, JSON.stringify(plan));
+      const script = resolve(import.meta.dir, "../../scripts/gate-log.ts");
+      const runRes = Bun.spawnSync(["bun", "run", script, "run", "--plan", planPath, "--out", runsPath], {
+        cwd: dir,
+        stdout: "pipe",
+        stderr: "pipe",
+      });
+      expect(runRes.exitCode, runRes.stderr.toString()).toBe(0);
+
+      // render without --full-groups must refuse on a release diff (CHANGELOG.md touched).
+      const renderRefused = Bun.spawnSync(
+        ["bun", "run", script, "render", "--plan", planPath, "--runs", runsPath, "--lane", "core", "--size", "own 0 B", "--agent", "Gemini Neon 4 · reviewer", "--out", logPath],
+        { cwd: dir, stdout: "pipe", stderr: "pipe" },
+      );
+      expect(renderRefused.exitCode).not.toBe(0);
+      expect(renderRefused.stderr.toString()).toContain("--full-groups");
+
+      // Write an incomplete release gate log (missing GROUPS rows) and verify WITHOUT any flag.
+      const incompleteLog = renderGateLog({
+        base: baseSha,
+        head: headSha,
+        lane: "core",
+        jobs: plan.jobs,
+        records: [{ command: "true", exitCode: 0, seconds: 0 }],
+        size: "own 0 B",
+        signature: "**Agent:** Gemini Neon 4 · reviewer",
+      });
+      writeFileSync(logPath, incompleteLog);
+      const verifyRefused = Bun.spawnSync(["bun", "run", script, "verify", logPath, "--plan", planPath], {
+        cwd: dir,
+        stdout: "pipe",
+        stderr: "pipe",
+      });
+      expect(verifyRefused.exitCode).not.toBe(0);
+      expect(verifyRefused.stderr.toString()).toContain("missing pick(s)");
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

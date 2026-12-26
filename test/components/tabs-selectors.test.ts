@@ -106,7 +106,7 @@ describe('tabs: the stylesheet targets classes the component emits', () => {
     }
   });
 
-  test('the badge offsets hang off the tab itself, for all three layouts', () => {
+  test('icon badges use offsets and direction mirrors for the two icon layouts', () => {
     const badgeRules = selectors().filter((s) => /badge--top-right/.test(s));
     // Each layout has its own rule and its three mirrors: the page's `dir`
     // attribute (guarded at a nearer ltr boundary), the host's class for the
@@ -115,15 +115,36 @@ describe('tabs: the stylesheet targets classes the component emits', () => {
     const isMirror = (s: string): boolean => /^\[dir=|^:where\(:host\(|^:where\(\.mtrl-rtl\)/.test(s);
     const base = badgeRules.filter((s) => !isMirror(s));
     const mirrored = badgeRules.filter(isMirror);
-    expect(base.length).toBe(3);
-    expect(mirrored.length).toBe(9);
+    expect(base.length).toBe(2);
+    expect(mirrored.length).toBe(6);
     for (const rule of badgeRules) {
       const selector = rule
         .replace(/^\[dir=[^\]]*\] /, '')
         .replace(/^:where\(:host\(\.mtrl-rtl\)\) /, '')
         .replace(/^:where\(\.mtrl-rtl\) /, '');
-      expect(/mtrl-tab--(icon-only|text-only|icon-and-text)/.test(selector)).toBe(true);
+      expect(/mtrl-tab--(icon-only|icon-and-text)/.test(selector)).toBe(true);
       expect((selector.match(/mtrl-button\.mtrl-tab/g) ?? []).length).toBeLessThanOrEqual(1);
+    }
+  });
+
+  test('the inline badge rule matches the text tab’s label wrapper', () => {
+    const group = '.mtrl-button.mtrl-tab--text-only .mtrl-badge__wrapper:has(> .mtrl-button__text)';
+    const inlineBadge = group + ' > .mtrl-badge';
+    const rules = selectors();
+    expect(rules.filter(rule => rule.includes('mtrl-tab--text-only') && rule.includes('badge--top-right'))).toEqual([]);
+    expect(rules).toContain(group);
+    const inlineRules = rules.filter(rule => rule === inlineBadge);
+    expect(inlineRules).toEqual([inlineBadge]);
+    expect((inlineRules[0]!.match(/mtrl-button\.mtrl-tab/g) ?? []).length).toBe(1);
+    const declarations = css.split(inlineBadge + ' {')[1]?.split('}')[0];
+    expect(declarations).toContain('position: static;');
+    expect(declarations).toContain('margin-inline-start: 4px;');
+    const tabs = build();
+    try {
+      tabs.getTabs()[1]!.setBadge(3);
+      expect(tabs.element.querySelector(inlineBadge)?.textContent).toBe('3');
+    } finally {
+      tabs.destroy();
     }
   });
 

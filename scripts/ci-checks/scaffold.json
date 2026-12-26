@@ -1,6 +1,7 @@
 {
   "checks": [
     "scaffold-adapters:check",
+    "scaffold-app-bar-flow:check",
     "scaffold-back-motion:check",
     "scaffold-containers:check",
     "scaffold-custom-layout:check",
@@ -10,6 +11,7 @@
     "scaffold-pane-bars:check",
     "scaffold-rail-regions:check",
     "scaffold-reflow:check",
+    "scaffold-region-height:check",
     "scaffold-rulers:check",
     "scaffold-server:check",
     "scaffold-split-pane:check",
