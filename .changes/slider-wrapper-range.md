@@ -1,3 +1,3 @@
 Section: Fixed
 
-**Slider**: In React, Vue, Solid and Svelte, moving a range above its previous upper limit now sets both handles correctly. (#2306)
+**Slider**: Apply both values when a range moves up in any wrapper. Honour new values when Svelte switches range mode. (#2306)
