@@ -37,10 +37,11 @@ interface Host extends HTMLElement {
 type FixtureWindow = Window & {
   defineBottomSheet: typeof import("../src/elements/bottom-sheet").defineBottomSheet;
   __bm: {
-    mount: (modal: boolean, peek: number | null) => void;
+    mount: (modal: boolean, peek: number | null, handle?: boolean) => void;
     host: () => Host;
     top: () => number;
     state: () => { open: boolean; expanded: boolean };
+    expandedVar: () => string;
     expectedTop: (rest: "hidden" | "partial" | "expanded", peek: number | null) => number;
     start: () => void;
     mark: (top?: number) => Mark;
@@ -97,7 +98,7 @@ const installHelpers = async (page: Page): Promise<void> => {
       requestAnimationFrame(step);
     };
     w.__bm = {
-      mount(modal, peek) {
+      mount(modal, peek, handle = true) {
         document.querySelector("#stage")!.replaceChildren();
         host = document.createElement("m-bottom-sheet") as Host;
         if (modal) {
@@ -105,6 +106,7 @@ const installHelpers = async (page: Page): Promise<void> => {
           host.setAttribute("modal", "");
         }
         if (peek !== null) host.setAttribute("peek-height", String(peek));
+        if (!handle) host.setAttribute("no-drag-handle", "");
         host.setAttribute("headline", "Share");
         const body = document.createElement("div");
         body.style.height = "560px";
@@ -115,15 +117,20 @@ const installHelpers = async (page: Page): Promise<void> => {
       host: () => host!,
       top: () => container().getBoundingClientRect().top,
       state: () => ({ open: host!.hasAttribute("open"), expanded: host!.hasAttribute("expanded") }),
+      expandedVar: () => container().style.getPropertyValue("--mtrl-bottom-sheet-expanded-height"),
       expectedTop(rest, peek) {
         const viewport = window.innerHeight;
         if (rest === "hidden") return viewport;
         const box = container();
         const content = box.querySelector<HTMLElement>(".mtrl-bottom-sheet__content")!;
-        let natural = 0;
+        const boxStyle = getComputedStyle(box);
+        let natural = (Number.parseFloat(boxStyle.paddingTop) || 0) + (Number.parseFloat(boxStyle.paddingBottom) || 0);
         for (const child of Array.from(box.children)) {
           const el = child as HTMLElement;
+          const childStyle = getComputedStyle(el);
+          const margins = (Number.parseFloat(childStyle.marginTop) || 0) + (Number.parseFloat(childStyle.marginBottom) || 0);
           natural += el === content ? Math.max(el.scrollHeight, el.offsetHeight) : el.offsetHeight;
+          natural += margins;
         }
         const cap = rest === "expanded" ? viewport : peek ?? viewport * 0.5;
         return viewport - Math.min(natural, cap);
@@ -179,8 +186,8 @@ const quietFrames = async (page: Page): Promise<void> => {
   await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
 };
 
-const mount = async (page: Page, modal: boolean, peek: number | null): Promise<void> => {
-  await page.evaluate(({ modal, peek }) => (window as unknown as FixtureWindow).__bm.mount(modal, peek), { modal, peek });
+const mount = async (page: Page, modal: boolean, peek: number | null, handle = true): Promise<void> => {
+  await page.evaluate(({ modal, peek, handle }) => (window as unknown as FixtureWindow).__bm.mount(modal, peek, handle), { modal, peek, handle });
   await quietFrames(page);
 };
 
@@ -201,6 +208,7 @@ const settle = async (page: Page): Promise<number> => {
 
 interface MotionOptions {
   minReachMs?: number;
+  withinByMs?: number;
   target: number;
 }
 
@@ -261,11 +269,14 @@ const checkMotion = (label: string, frames: Frame[], mark: Mark, options: Motion
   if (Math.abs(last - target) > 0.5) {
     failures.push(`${label}: ended at ${last.toFixed(1)}, not the expected edge ${target.toFixed(1)}`);
   }
-  if (options.minReachMs !== undefined) {
+  if (options.minReachMs !== undefined || options.withinByMs !== undefined) {
     const settledFrame = post.find((frame) => Math.abs(frame.top - target) <= 1);
     const reach = settledFrame ? settledFrame.t - mark.time : Number.POSITIVE_INFINITY;
-    if (reach < options.minReachMs) {
+    if (options.minReachMs !== undefined && reach < options.minReachMs) {
       failures.push(`${label}: reached the target in ${reach.toFixed(0)} ms, before the spring (${options.minReachMs} ms)`);
+    }
+    if (options.withinByMs !== undefined && reach > options.withinByMs) {
+      failures.push(`${label}: reached the target only at ${reach.toFixed(0)} ms, not within ${options.withinByMs} ms`);
     }
   }
   return failures;
@@ -339,7 +350,7 @@ test("bottom sheet container top follows the spring on every frame", async ({ pa
         await mountPartial();
         const mark = await act(page, "expand");
         const frames = await page.evaluate(() => (window as unknown as FixtureWindow).__bm.finish());
-        failures.push(...checkMotion(`${tag} expand`, frames, mark, { minReachMs: 150, target: await restTop("expanded") }));
+        failures.push(...checkMotion(`${tag} expand`, frames, mark, { minReachMs: 150, withinByMs: 420, target: await restTop("expanded") }));
         expect(await page.evaluate(() => (window as unknown as FixtureWindow).__bm.state()), `${tag} expand state`).toEqual({ open: true, expanded: true });
       }
 
@@ -359,7 +370,11 @@ test("bottom sheet container top follows the spring on every frame", async ({ pa
         await page.evaluate(() => (window as unknown as FixtureWindow).__bm.start());
         await quietFrames(page);
         await page.evaluate(() => (window as unknown as FixtureWindow).__bm.host().show());
-        await page.waitForTimeout(75);
+        await page.waitForFunction(() => {
+          const w = window as unknown as FixtureWindow;
+          return w.__bm.top() <= window.innerHeight - 60;
+        }, { timeout: 2000 });
+        await page.waitForTimeout(40);
         const mark = await page.evaluate(() => {
           const bm = (window as unknown as FixtureWindow).__bm;
           const before = bm.top();
@@ -378,13 +393,118 @@ test("bottom sheet container top follows the spring on every frame", async ({ pa
         const mark = await dragRelease(page);
         await page.mouse.up();
         const frames = await page.evaluate(() => (window as unknown as FixtureWindow).__bm.finish());
-        failures.push(...checkMotion(`${tag} drag released halfway`, frames, mark, { minReachMs: 150, target: await restTop("expanded") }));
+        failures.push(...checkMotion(`${tag} drag released halfway`, frames, mark, { minReachMs: 150, withinByMs: 420, target: await restTop("expanded") }));
         expect(await page.evaluate(() => (window as unknown as FixtureWindow).__bm.state()), `${tag} drag state`).toEqual({ open: true, expanded: true });
       }
     }
   }
   assert.equal(failures.length, 0, `Bottom sheet motion failures:\n${failures.join("\n")}`);
   console.log("bottom sheet motion: every container top follows the spring.");
+});
+
+test("bottom sheet motion holds at rest: no handle, growing content, resize and rapid reopen", async ({ page }) => {
+  await openPage(page);
+  const failures: string[] = [];
+  const restTop = (rest: "hidden" | "partial" | "expanded", peek: number | null) =>
+    page.evaluate(({ rest, peek }) => (window as unknown as FixtureWindow).__bm.expectedTop(rest, peek), { rest, peek });
+
+  // No handle: the 24px container padding is part of the measured height.
+  {
+    await mount(page, false, 212, false);
+    await page.evaluate(() => (window as unknown as FixtureWindow).__bm.host().show());
+    await settle(page);
+    const markExpand = await act(page, "expand");
+    const expandFrames = await page.evaluate(() => (window as unknown as FixtureWindow).__bm.finish());
+    failures.push(...checkMotion("no handle expand", expandFrames, markExpand, { minReachMs: 150, withinByMs: 420, target: await restTop("expanded", 212) }));
+    if ((await page.evaluate(() => (window as unknown as FixtureWindow).__bm.expandedVar())) !== "") {
+      failures.push("no handle expand: measured height stayed inline at rest");
+    }
+    const markCollapse = await act(page, "collapse");
+    const collapseFrames = await page.evaluate(() => (window as unknown as FixtureWindow).__bm.finish());
+    failures.push(...checkMotion("no handle collapse", collapseFrames, markCollapse, { minReachMs: 150, target: await restTop("partial", 212) }));
+    if ((await page.evaluate(() => (window as unknown as FixtureWindow).__bm.expandedVar())) !== "") {
+      failures.push("no handle collapse: measured height stayed inline at rest");
+    }
+  }
+
+  // Children added while expanded: at rest max-height 100% stands and the sheet grows.
+  {
+    await mount(page, false, 212);
+    await page.evaluate(() => (window as unknown as FixtureWindow).__bm.host().show());
+    await settle(page);
+    await act(page, "expand");
+    await page.evaluate(() => (window as unknown as FixtureWindow).__bm.finish());
+    const before = await page.evaluate(() => (window as unknown as FixtureWindow).__bm.top());
+    await page.evaluate(async () => {
+      const host = (window as unknown as FixtureWindow).__bm.host();
+      const extra = document.createElement("div");
+      extra.style.height = "120px";
+      extra.textContent = "More";
+      host.append(extra);
+      await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+    });
+    const after = await page.evaluate(() => (window as unknown as FixtureWindow).__bm.top());
+    const expected = await restTop("expanded", 212);
+    if (Math.abs(after - expected) > 0.6) failures.push(`content added while expanded: top ${after.toFixed(1)} not ${expected.toFixed(1)}`);
+    if (!(after < before - 70)) failures.push(`content added while expanded: did not grow (${before.toFixed(1)} -> ${after.toFixed(1)})`);
+    if ((await page.evaluate(() => (window as unknown as FixtureWindow).__bm.expandedVar())) !== "") {
+      failures.push("content added while expanded: measured height stayed inline");
+    }
+  }
+
+  // Resize while open: the rest cap follows the sheet's own viewport.
+  {
+    await mount(page, false, 212);
+    await page.evaluate(() => {
+      const host = (window as unknown as FixtureWindow).__bm.host();
+      host.setAttribute("expanded", "");
+      host.setAttribute("open", "");
+    });
+    await settle(page);
+    await page.setViewportSize({ width: 800, height: 700 });
+    await quietFrames(page);
+    await quietFrames(page);
+    const shrunk = await page.evaluate(() => (window as unknown as FixtureWindow).__bm.top());
+    const expectedShrunk = await restTop("expanded", 212);
+    if (Math.abs(shrunk - expectedShrunk) > 0.6) failures.push(`resize while expanded: top ${shrunk.toFixed(1)} not ${expectedShrunk.toFixed(1)}`);
+    expect(await page.evaluate(() => (window as unknown as FixtureWindow).__bm.state()), "resize state").toEqual({ open: true, expanded: true });
+    await page.setViewportSize({ width: 800, height: 920 });
+    await quietFrames(page);
+    await quietFrames(page);
+    const back = await page.evaluate(() => (window as unknown as FixtureWindow).__bm.top());
+    const expectedBack = await restTop("expanded", 212);
+    if (Math.abs(back - expectedBack) > 0.6) failures.push(`resize back: top ${back.toFixed(1)} not ${expectedBack.toFixed(1)}`);
+  }
+
+  // Open, close and open again mid-flight: no jump and the final place is partial.
+  {
+    await mount(page, false, 212);
+    await page.evaluate(() => (window as unknown as FixtureWindow).__bm.start());
+    await quietFrames(page);
+    await page.evaluate(() => (window as unknown as FixtureWindow).__bm.host().show());
+    await page.waitForTimeout(70);
+    await page.evaluate(() => (window as unknown as FixtureWindow).__bm.host().close());
+    await page.waitForTimeout(70);
+    await page.evaluate(() => (window as unknown as FixtureWindow).__bm.host().show());
+    const frames = await page.evaluate(() => (window as unknown as FixtureWindow).__bm.finish());
+    let maxRate = 0;
+    for (let index = 1; index < frames.length; index += 1) {
+      const dt = frames[index]!.t - frames[index - 1]!.t;
+      if (dt <= 0) continue;
+      maxRate = Math.max(maxRate, Math.abs(frames[index]!.top - frames[index - 1]!.top) / dt);
+    }
+    const target = await restTop("partial", 212);
+    const end = frames[frames.length - 1]!.top;
+    if (maxRate > 6) failures.push(`open/close/open quickly: jump of ${maxRate.toFixed(1)} px/ms`);
+    if (Math.abs(end - target) > 0.6) failures.push(`open/close/open quickly: ended at ${end.toFixed(1)}, not ${target.toFixed(1)}`);
+    expect(await page.evaluate(() => (window as unknown as FixtureWindow).__bm.state()), "rapid reopen state").toEqual({ open: true, expanded: false });
+    if ((await page.evaluate(() => (window as unknown as FixtureWindow).__bm.expandedVar())) !== "") {
+      failures.push("open/close/open quickly: measured height stayed inline");
+    }
+  }
+
+  assert.equal(failures.length, 0, `Bottom sheet rest motion failures:\n${failures.join("\n")}`);
+  console.log("bottom sheet motion: no handle, growing content, resize and rapid reopen hold at rest.");
 });
 
 test("bottom sheet motion under reduced motion does not travel", async ({ page }) => {
