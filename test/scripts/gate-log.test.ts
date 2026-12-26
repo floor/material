@@ -344,9 +344,33 @@ describe("scripts/gate-log.ts", () => {
   test("CLI run -> render -> verify round-trip executes real commands without inventing plan engines", () => {
     const dir = mkdtempSync(join(tmpdir(), "gate-log-test."));
     try {
+      const gitEnv = {
+        ...process.env,
+        GIT_AUTHOR_NAME: "Fixture",
+        GIT_AUTHOR_EMAIL: "fixture@example.com",
+        GIT_COMMITTER_NAME: "Fixture",
+        GIT_COMMITTER_EMAIL: "fixture@example.com",
+      };
+      const git = (...args: string[]) => {
+        const res = Bun.spawnSync(["git", ...args], { cwd: dir, env: gitEnv, stdout: "pipe", stderr: "pipe" });
+        if (res.exitCode !== 0) throw new Error(res.stderr.toString());
+        return res.stdout.toString().trim();
+      };
+      git("init", "-q", "-b", "main");
+      mkdirSync(join(dir, "src/components/button"), { recursive: true });
+      mkdirSync(join(dir, "scripts"), { recursive: true });
+      writeFileSync(join(dir, "scripts/generate-themes.ts"), "export {};\n");
+      writeFileSync(join(dir, "src/components/button/button.ts"), "export const value = 1;\n");
+      git("add", "scripts/generate-themes.ts", "src/components/button/button.ts");
+      git("commit", "-q", "-m", "base");
+      const baseSha = git("rev-parse", "HEAD");
+      writeFileSync(join(dir, "src/components/button/button.ts"), "export const value = 2;\n");
+      git("add", "src/components/button/button.ts");
+      git("commit", "-q", "-m", "component change");
+      const headSha = git("rev-parse", "HEAD");
       const plan: GuardPlan = {
-        base: checkoutHead(),
-        head: checkoutHead(),
+        base: baseSha,
+        head: headSha,
         jobs: [
           { check: "lint", command: "printf ok", engine: null },
           { check: "bun test test/build", command: "true", engine: null },
@@ -359,6 +383,7 @@ describe("scripts/gate-log.ts", () => {
 
       const script = resolve(import.meta.dir, "../../scripts/gate-log.ts");
       const runRes = Bun.spawnSync(["bun", "run", script, "run", "--plan", planPath, "--out", runsPath], {
+        cwd: dir,
         stdout: "pipe",
         stderr: "pipe",
       });
@@ -379,15 +404,15 @@ describe("scripts/gate-log.ts", () => {
           "--agent", "Gemini Neon 4 · reviewer",
           "--out", logPath,
         ],
-        { stdout: "pipe", stderr: "pipe" },
+        { cwd: dir, stdout: "pipe", stderr: "pipe" },
       );
-      expect(renderRes.exitCode).toBe(0);
+      expect(renderRes.exitCode, renderRes.stderr.toString()).toBe(0);
 
       const verifyRes = Bun.spawnSync(
         ["bun", "run", script, "verify", logPath, "--plan", planPath],
-        { stdout: "pipe", stderr: "pipe" },
+        { cwd: dir, stdout: "pipe", stderr: "pipe" },
       );
-      expect(verifyRes.exitCode).toBe(0);
+      expect(verifyRes.exitCode, verifyRes.stderr.toString()).toBe(0);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
@@ -899,6 +924,19 @@ describe("scripts/gate-log.ts", () => {
       );
       expect(renderRes.exitCode, `${renderRes.stdout.toString()}\n${renderRes.stderr.toString()}`).toBe(0);
       expect(readFileSync(logPath, "utf8")).toContain("Lane: core");
+      const comparison: GuardComparisonRef = { base: baseSha, branch: "next", head: headSha };
+      const fullJobs = withFullGroups(plan.jobs, comparison);
+      const fullRecords: RunRecord[] = [...new Set(fullJobs.map(job => job.command))]
+        .map(command => ({ command, exitCode: 0, seconds: 0 }));
+      writeFileSync(logPath, renderGateLog({
+        base: baseSha,
+        head: headSha,
+        lane: "core",
+        jobs: fullJobs,
+        records: fullRecords,
+        size: "own 0 B",
+        signature: "**Agent:** Gemini Neon 4 · reviewer",
+      }));
       const goodVerify = Bun.spawnSync(["bun", "run", script, "verify", logPath, "--plan", planPath], {
         cwd: dir,
         stdout: "pipe",
@@ -1053,5 +1091,36 @@ describe("scripts/gate-log.ts", () => {
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
+  });
+
+  test("#2225 train into next: shared files select whole, so the 119-row log fails and the full GROUPS set passes", () => {
+    const files = readFileSync(resolve(import.meta.dir, "fixtures/merge-evidence/pr-2225-files.txt"), "utf8").trim().split("\n");
+    const log119 = readFileSync(resolve(import.meta.dir, "fixtures/merge-evidence/pr-2225-gate-log.md"), "utf8");
+    const head = "f4a7e3c5ca05cd4fbcdba291c8c4278b87180eda";
+    const next = "931e694cba154f664fd74bf9a585e43d4c010449";
+    const comparison: GuardComparisonRef = { base: next, branch: "next", head };
+    const headScripts = (JSON.parse(readFileSync(resolve(import.meta.dir, "../../package.json"), "utf8")) as {
+      scripts: Record<string, string>;
+    }).scripts;
+
+    const short = verifyGateLogCoverage(log119, [], RULES, { changedFiles: files, headScripts, comparison });
+    expect(short.ok).toBe(false);
+    expect(short.gaps.join("\n")).toMatch(/missing guard-checks pick/i);
+    expect(short.gaps.join("\n")).toMatch(/timepicker-dial-targets:check/);
+
+    const jobs = withFullGroups([], comparison, headScripts);
+    const records: RunRecord[] = [...new Set(jobs.map(job => job.command))]
+      .map(command => ({ command, exitCode: 0, seconds: 0 }));
+    const fullLog = renderGateLog({
+      base: next,
+      head,
+      lane: "core",
+      jobs,
+      records,
+      size: "+1 B",
+      signature: "**Agent:** Gemini Neon 4 · reviewer",
+    });
+    const passed = verifyGateLogCoverage(fullLog, [], RULES, { changedFiles: files, headScripts, comparison });
+    expect(passed.ok, passed.gaps.join("\n")).toBe(true);
   });
 });
