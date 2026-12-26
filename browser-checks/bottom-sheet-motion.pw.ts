@@ -688,7 +688,7 @@ test("bottom sheet ignores unrelated container animations and drops measured hei
     return { before, grown, cap, progress, end: bm.top(), expected: bm.expectedTop("expanded", 212), restCap: bm.expandedVar() };
   });
   expect(growth.cap, "direct opening has no measured height cap").toBe("");
-  assert(growth.progress !== null && growth.progress > 0 && growth.progress < 1, "the opening was sampled mid-spring");
+  assert(typeof growth.progress === "number" && growth.progress > 0 && growth.progress < 1, "the opening was sampled mid-spring");
   assert(Math.abs(growth.grown - growth.before - 230) <= 0.6,
     `mid-open growth was clipped (${growth.before.toFixed(1)} -> ${growth.grown.toFixed(1)} px)`);
   assert(Math.abs(growth.end - growth.expected) <= 0.6,
