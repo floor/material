@@ -76,10 +76,10 @@ export const createTimePickerAPI = (
   const expressive = `${config.prefix}-time-picker--expressive`;
   // Ends a movement of the scroll fields, which a re-render replaces.
   let stopFields: (finish: boolean) => boolean = () => false;
-  let clearActionRipples: (() => void) | undefined;
+  let clearActionRipples: ((keepActions?: boolean) => void) | undefined;
   const render = () => {
     stopFields(false);
-    clearActionRipples?.();
+    clearActionRipples?.(true);
     // The scroll picker and the input it toggles to are M3 Expressive; so is
     // the dial unless the baseline variant is asked for.
     const dialMode = config.type === TIME_PICKER_TYPE.DIAL;
