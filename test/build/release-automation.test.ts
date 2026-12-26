@@ -1966,7 +1966,10 @@ describe("forward-merge matrix record provenance conflicts", () => {
   const indexJson = (material: string): string =>
     JSON.stringify({ schema: 1, material, measured: "2026-12-22", components: ["button", "card"], commit: "abc1234" }, null, 2) + "\n";
 
-  const seedMatrixConflict = async (provenanceStub: (nextCardInputHash: string) => string) => {
+  const seedMatrixConflict = async (
+    provenanceStub: (nextCardInputHash: string) => string,
+    variant?: "hashless" | "equal-rows" | "valid-baseline" | "stale-baseline",
+  ) => {
     const fixture = await createFixtureRepo();
     const { work } = fixture;
     const nextCardInput = hash("c");
@@ -1974,9 +1977,23 @@ describe("forward-merge matrix record provenance conflicts", () => {
     await git(work, "checkout", "main");
     await mkdir(join(work, "conformance/matrix"), { recursive: true });
     await mkdir(join(work, "scripts"), { recursive: true });
-    await writeFile(join(work, "package.json"), JSON.stringify({
-      name: "material", version: "3.21.0", scripts: { "matrix:provenance": "bun scripts/matrix-provenance-stub.ts" },
+    const baseline = "scripts/fixtures/sass-config-baseline.json";
+    const checks: Record<string, string> = { "matrix:provenance": "bun scripts/matrix-provenance-stub.ts" };
+    const hasBaseline = variant === "valid-baseline" || variant === "stale-baseline";
+    if (hasBaseline) {
+      await mkdir(join(work, "scripts/fixtures"), { recursive: true });
+      await writeFile(join(work, baseline), '{ "pin": "base" }\n');
+      Object.assign(checks, {
+        build: 'bun -e \'if (!await Bun.file("next.txt").exists() || !await Bun.file("main.txt").exists()) process.exit(1); await Bun.write("built-pin.txt", "expected")\'',
+        "pins:update": `bun -e 'if (await Bun.file("built-pin.txt").text() !== (await Bun.file("${baseline}").json()).pin) { console.error("stale pin"); process.exit(1); }' --`,
+        "combined-stylesheet-pins:check": "bun -e 'if (!await Bun.file(\"built-pin.txt\").exists()) process.exit(1)'",
+        "styles-package:check": "bun -e 'if (!await Bun.file(\"built-pin.txt\").exists()) process.exit(1)'",
+      });
+    }
+    const writePackage = (version: string) => writeFile(join(work, "package.json"), JSON.stringify({
+      name: "material", version, scripts: checks,
     }, null, 2) + "\n");
+    await writePackage("3.21.0");
     await writeFile(join(work, "conformance/matrix/index.json"), indexJson("3.21.0"));
     await writeFile(join(work, "conformance/matrix/card.json"), recordJson("card", hash("a"), hash("b")));
     await writeFile(join(work, "conformance/matrix/button.json"), recordJson("button", hash("e"), hash("f")));
@@ -1990,29 +2007,77 @@ describe("forward-merge matrix record provenance conflicts", () => {
 
     // Main publishes 3.21.1 and refreshes the record hashes it measured.
     await git(work, "checkout", "main");
-    await writeFile(join(work, "package.json"), JSON.stringify({
-      name: "material", version: "3.21.1", scripts: { "matrix:provenance": "bun scripts/matrix-provenance-stub.ts" },
-    }, null, 2) + "\n");
+    await writePackage("3.21.1");
     await writeFile(join(work, "conformance/matrix/index.json"), indexJson("3.21.1"));
-    await writeFile(join(work, "conformance/matrix/card.json"), recordJson("card", hash("1"), hash("2")));
+    const measured = variant === "equal-rows" ? "2026-12-26" : undefined;
+    await writeFile(join(work, "conformance/matrix/card.json"), recordJson("card", hash("1"), hash("2"), measured));
     await writeFile(join(work, "conformance/matrix/button.json"), recordJson("button", hash("3"), hash("4")));
     await git(work, "add", "package.json", "conformance/matrix");
+    if (hasBaseline) {
+      await writeFile(join(work, baseline), '{ "pin": "main" }\n');
+      await writeFile(join(work, "main.txt"), "main\n");
+      await git(work, "add", baseline, "main.txt");
+    }
     await git(work, "commit", "-m", "release: bump material to 3.21.1");
     await git(work, "push", "origin", "main");
 
     // Next declares 3.22.0 and has its own provenance hashes for the same records.
     await git(work, "checkout", "next");
-    await writeFile(join(work, "package.json"), JSON.stringify({
-      name: "material", version: "3.22.0", scripts: { "matrix:provenance": "bun scripts/matrix-provenance-stub.ts" },
-    }, null, 2) + "\n");
+    await writePackage("3.22.0");
     await writeFile(join(work, "conformance/matrix/index.json"), indexJson("3.22.0"));
-    await writeFile(join(work, "conformance/matrix/card.json"), recordJson("card", nextCardInput, nextCardMeasured));
+    const nextCard = variant === "hashless" || variant === "equal-rows"
+      ? JSON.stringify({ schema: 1, ...(measured ? { measured } : {}), component: { id: "card" } }, null, 2) + "\n"
+      : recordJson("card", nextCardInput, nextCardMeasured);
+    await writeFile(join(work, "conformance/matrix/card.json"), nextCard);
     await writeFile(join(work, "conformance/matrix/button.json"), recordJson("button", hash("7"), hash("8")));
     await git(work, "add", "package.json", "conformance/matrix");
+    if (hasBaseline) {
+      await writeFile(join(work, baseline), JSON.stringify({ pin: variant === "valid-baseline" ? "expected" : "stale" }) + "\n");
+      await writeFile(join(work, "next.txt"), "next\n");
+      await git(work, "add", baseline, "next.txt");
+    }
     await git(work, "commit", "-m", "release: declare 3.22.0 on next");
     await git(work, "push", "origin", "next");
-    return { fixture, nextCardInput, nextCardMeasured };
+    return { fixture, nextCardInput, nextCardMeasured, nextCard, baseline };
   };
+
+  test.each(["hashless", "equal-rows"] as const)("keeps next's %s matrix record", async (variant) => {
+    const { fixture, nextCard } = await seedMatrixConflict(() => `
+      if ((await Bun.file("conformance/matrix/card.json").json()).provenance !== undefined) process.exit(1);
+    `, variant);
+    try {
+      const { work } = fixture;
+      const merged = await runForwardMergeInRepo({
+        cwd: work, remote: "origin", mainRef: "origin/main", nextRef: "origin/next",
+        version: "3.21.1", npmLatestVersion: "3.21.1", push: false,
+      });
+      expect(merged.status).toBe("merged");
+      expect(await git(work, "show", "HEAD:conformance/matrix/card.json")).toBe(nextCard.trim());
+    } finally {
+      await rm(fixture.root, { recursive: true, force: true });
+    }
+  });
+
+  test.each(["valid-baseline", "stale-baseline"] as const)("checks the %s on the merged tree before accepting it", async (variant) => {
+    const { fixture, baseline } = await seedMatrixConflict(() => "console.log('matrix-provenance: ok');\n", variant);
+    try {
+      const { work } = fixture;
+      const expected = await git(work, "show", `origin/next:${baseline}`);
+      const merged = await runForwardMergeInRepo({
+        cwd: work, remote: "origin", mainRef: "origin/main", nextRef: "origin/next",
+        version: "3.21.1", npmLatestVersion: "3.21.1", push: false,
+      });
+      if (variant === "valid-baseline") {
+        if (merged.status !== "merged") throw new Error(`expected merged, got ${merged.status}: ${"detail" in merged ? merged.detail : ""}`);
+        expect(await git(work, "show", `HEAD:${baseline}`)).toBe(expected);
+      } else {
+        expect(merged).toMatchObject({ status: "conflict", pushed: false, detail: expect.stringContaining("stale pin") });
+        expect(await git(work, "rev-parse", "HEAD")).toBe(await git(work, "rev-parse", "origin/next"));
+      }
+    } finally {
+      await rm(fixture.root, { recursive: true, force: true });
+    }
+  });
 
   test("takes next's provenance hashes when only matrix provenance hash hunks conflict and verifies matrix:provenance on the merged tree", async () => {
     const { fixture, nextCardInput, nextCardMeasured } = await seedMatrixConflict(nextCardInput => `
