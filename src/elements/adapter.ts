@@ -157,6 +157,17 @@ const writeProperty = (target: Record<string, unknown>, property: string, value:
 /** Writes live-state props to the element. A prop that is not given leaves the element's own state. */
 export const writeLive = (element: HTMLElement, described: Described, read: (property: string) => unknown): void => {
   const target = element as unknown as Record<string, unknown>;
+  // Each slider handle stops at the other. When the new range lies wholly
+  // above the old one, move the upper handle out of the way first.
+  if (described.shadowedBy.has("second-value") && typeof target.secondValue === "number") {
+    const low = read("value");
+    const high = read("secondValue");
+    if (typeof low === "number" && typeof high === "number" && low > target.secondValue && low <= high) {
+      target.secondValue = high;
+      target.value = low;
+      return;
+    }
+  }
   // ScrollField validates value against its current choices. Only it shadows
   // a values attribute. List.values is the selection, not a list of choices.
   const valuesFirst = described.shadowedBy.has("values");
