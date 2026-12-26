@@ -816,16 +816,16 @@
           }
         },
         "material": {
-          "value": "Level2",
+          "value": "Level0",
           "engines": null,
           "resolved": {
-            "elevation": "3dp",
-            "shadow": "rgba(0, 0, 0, 0.3) 0px 1px 2px 0px, rgba(0, 0, 0, 0.15) 0px 2px 6px 2px"
+            "elevation": "0dp",
+            "shadow": "none"
           }
         },
         "status": {
-          "spec": "match",
-          "compose": "match"
+          "spec": "drift",
+          "compose": "drift"
         },
         "note": "",
         "issue": null
@@ -861,16 +861,16 @@
           }
         },
         "material": {
-          "value": "Level2",
+          "value": "Level0",
           "engines": null,
           "resolved": {
-            "elevation": "3dp",
-            "shadow": "rgba(0, 0, 0, 0.3) 0px 1px 2px 0px, rgba(0, 0, 0, 0.15) 0px 2px 6px 2px"
+            "elevation": "0dp",
+            "shadow": "none"
           }
         },
         "status": {
-          "spec": "match",
-          "compose": "match"
+          "spec": "drift",
+          "compose": "drift"
         },
         "note": "",
         "issue": null
@@ -909,19 +909,20 @@
           }
         },
         "material": {
-          "value": "Level2",
+          "value": "Level0",
           "engines": null,
           "resolved": {
-            "elevation": "3dp",
-            "shadow": "rgba(0, 0, 0, 0.3) 0px 1px 2px 0px, rgba(0, 0, 0, 0.15) 0px 2px 6px 2px"
+            "elevation": "0dp",
+            "shadow": "none"
           }
         },
         "status": {
-          "spec": "match",
-          "compose": "match"
+          "spec": "drift",
+          "compose": "drift"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "app-bar/subtitle-colour/medium-flexible",
@@ -1952,8 +1953,9 @@
       }
     ]
   },
+  "measured": "2026-12-26",
   "provenance": {
-    "inputHash": "9fd85a3a580a874f0c6eeff8b0d5172451b3640b753c346d2b67ae98bd340026",
-    "measurementHash": "d16ab5314aa4bb148f592564e984302fe0973ea5a51b0128424444b8ca08dd19"
+    "inputHash": "7e4548e7eb7f7b0c9ea4f835b9871243535f294474140fada0d3887133a31cd0",
+    "measurementHash": "d2d52c10eb9dd68f0aabcff10dad4b31915385ab336f4b60734e5341baa70386"
   }
 }
