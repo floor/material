@@ -1428,6 +1428,15 @@
       "3"
     ]
   },
+  "ListSelectionMode": {
+    "kind": "union",
+    "members": [
+      "\"action\"",
+      "\"multiple\"",
+      "\"none\"",
+      "\"single\""
+    ]
+  },
   "ListSlot": {
     "kind": "union",
     "members": [
