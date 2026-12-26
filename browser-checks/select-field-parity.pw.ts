@@ -14,15 +14,17 @@ import { createSpecHarness } from "./harness";
 import { engines, test, type Page } from "./fixtures";
 
 type Variant = "filled" | "outlined" | "baseline";
-type State = "rest" | "populated" | "hover" | "focus" | "disabled" | "error" | "error-focus";
+type State = "rest" | "populated" | "hover" | "focus" | "disabled" | "error" | "error-hover" | "error-focus";
 
 type Fixture = Window & {
   mtrl: {
     createSelect: (config: SelectConfig) => SelectComponent;
     createTextField: (config: TextFieldConfig) => TextFieldComponent;
+    createMenu: (config: Record<string, unknown>) => { element: HTMLElement; open: () => void; close: () => void; destroy: () => void };
   };
   paritySelect?: SelectComponent;
   parityTextField?: TextFieldComponent;
+  parityMenu?: { element: HTMLElement; open: () => void; close: () => void; destroy: () => void };
 };
 
 interface FieldSnapshot {
@@ -43,6 +45,7 @@ interface FieldSnapshot {
     lineHeight: string;
     letterSpacing: string;
     fontFamily: string;
+    outlineWidth: string;
     height: number;
   };
   indicator: {
@@ -79,6 +82,8 @@ interface FieldSnapshot {
   trailing: {
     color: string;
     opacity: string;
+    width: number;
+    height: number;
   };
 }
 
@@ -95,7 +100,7 @@ async function mountPair(page: Page, variant: Variant, state: State) {
 
     const populated = state === "populated";
     const disabled = state === "disabled";
-    const error = state === "error" || state === "error-focus";
+    const error = state === "error" || state === "error-hover" || state === "error-focus";
 
     const textField = fixture.mtrl.createTextField({
       variant,
@@ -161,6 +166,7 @@ async function readSnapshot(page: Page, hostSelector: string): Promise<FieldSnap
         lineHeight: inputStyle.lineHeight,
         letterSpacing: inputStyle.letterSpacing,
         fontFamily: inputStyle.fontFamily,
+        outlineWidth: inputStyle.outlineWidth,
         height: Math.round(input.getBoundingClientRect().height),
       },
       indicator: {
@@ -197,6 +203,8 @@ async function readSnapshot(page: Page, hostSelector: string): Promise<FieldSnap
       trailing: {
         color: trailingStyle.color,
         opacity: trailingStyle.opacity,
+        width: Math.round((trailing.querySelector("svg") ?? trailing).getBoundingClientRect().width),
+        height: Math.round((trailing.querySelector("svg") ?? trailing).getBoundingClientRect().height),
       },
     };
   });
@@ -205,7 +213,7 @@ async function readSnapshot(page: Page, hostSelector: string): Promise<FieldSnap
 async function enterState(page: Page, hostSelector: string, state: State) {
   await page.mouse.move(0, 0);
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur?.());
-  if (state === "hover") {
+  if (state === "hover" || state === "error-hover") {
     await page.locator(`${hostSelector} .mtrl-text-field__field`).hover();
   } else if (state === "focus" || state === "error-focus") {
     await page.locator(`${hostSelector} .mtrl-text-field__input`).focus();
@@ -239,7 +247,7 @@ export function diffSnapshots(
 }
 
 const variants: readonly Variant[] = ["filled", "outlined", "baseline"];
-const states: readonly State[] = ["rest", "populated", "hover", "focus", "disabled", "error", "error-focus"];
+const states: readonly State[] = ["rest", "populated", "hover", "focus", "disabled", "error", "error-hover", "error-focus"];
 
 engines("chromium", "firefox", "webkit");
 
@@ -258,6 +266,16 @@ test("select field draws the same values as text-field across filled, outlined, 
         await enterState(page, "#sel-host", state);
         const sel = await readSnapshot(page, "#sel-host");
         failures.push(...diffSnapshots(`${engine}/${variant}/${state}`, variant, state, tf, sel));
+        if (variant === "outlined" && state === "focus" && sel.input.outlineWidth !== "3px") {
+          failures.push(`${engine}/outlined/focus resolved outlineWidth=${sel.input.outlineWidth} (expected 3px)`);
+        }
+        if ((variant === "filled" || variant === "outlined") && state === "hover") {
+          // Direct M3 check: hover.state-layer.color (on-surface) & opacity (0.08).
+          const bg = sel.input.backgroundImage;
+          if (!bg.includes("0.08") || bg === "none") {
+            failures.push(`${engine}/${variant}/hover state-layer backgroundImage=${JSON.stringify(bg)}`);
+          }
+        }
       }
     }
   } finally {
@@ -265,6 +283,125 @@ test("select field draws the same values as text-field across filled, outlined, 
   }
   assert.equal(failures.length, 0, failures.join("\n"));
   console.log(`Select field parity passed in ${engine} (${variants.length * states.length} variant/state pairs).`);
+});
+
+test("select baseline popup matches menu tokens across filled and outlined variants", async ({ launchBrowser, browserName }) => {
+  const engine: Engine = browserName as Engine;
+  const harness = await createSpecHarness({ component: "select", packageEntry: true, engine }, await launchBrowser());
+  const failures: string[] = [];
+  try {
+    const { page } = harness;
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    const readOpenMenu = () => page.evaluate(() => {
+      const menuEl = document.querySelector<HTMLElement>(".mtrl-menu--visible")!;
+      const ms = getComputedStyle(menuEl);
+      const items = Array.from(menuEl.querySelectorAll<HTMLElement>(":scope > .mtrl-menu__list > .mtrl-menu__item"));
+      const divider = menuEl.querySelector<HTMLElement>(".mtrl-menu__divider")!;
+      const normal = items[1]!;
+      const selected = items[0]!;
+      const label = normal.querySelector<HTMLElement>(".mtrl-menu__item-text")!;
+      const leadIcon = normal.querySelector<HTMLElement>(".mtrl-menu__item-icon")!;
+      const subAfter = getComputedStyle(normal, "::after");
+      const ls = getComputedStyle(label);
+      const ds = getComputedStyle(divider);
+      const liRect = leadIcon.getBoundingClientRect();
+      const probe = document.createElement("div");
+      probe.style.backgroundColor = "var(--mtrl-sys-color-surface-container-highest)";
+      document.body.append(probe);
+      const surfaceContainerHighest = getComputedStyle(probe).backgroundColor;
+      probe.remove();
+      return {
+        snapshot: {
+          containerBg: ms.backgroundColor,
+          containerRadius: ms.borderTopLeftRadius,
+          containerShadow: ms.boxShadow,
+          dividerBg: ds.backgroundColor,
+          dividerHeight: ds.height,
+          itemHeight: Math.round(normal.getBoundingClientRect().height),
+          selectedBg: getComputedStyle(selected).backgroundColor,
+          labelColor: ls.color,
+          labelFont: ls.fontFamily,
+          labelSize: ls.fontSize,
+          labelWeight: ls.fontWeight,
+          labelLineHeight: ls.lineHeight,
+          labelTracking: ls.letterSpacing,
+          leadIconColor: getComputedStyle(leadIcon).color,
+          leadIconWidth: Math.round(liRect.width),
+          leadIconHeight: Math.round(liRect.height),
+          subArrowColor: subAfter.backgroundColor,
+          subArrowWidth: subAfter.width,
+          subArrowHeight: subAfter.height,
+        },
+        surfaceContainerHighest,
+      };
+    });
+
+    for (const variant of ["filled", "outlined"] as const) {
+      await page.evaluate(({ variant, icon }) => {
+        const fixture = window as unknown as Fixture;
+        fixture.paritySelect?.destroy();
+        fixture.parityMenu?.destroy();
+        const mount = document.querySelector("#mount")!;
+        mount.innerHTML = '<div id="sel-host" style="width:280px"></div>';
+        const select = fixture.mtrl.createSelect({
+          variant,
+          popupSurface: "baseline",
+          label: "Country",
+          value: "fr",
+          options: [
+            { id: "fr", text: "France", icon },
+            { type: "divider" } as unknown as NonNullable<SelectConfig["options"]>[number],
+            { id: "jp", text: "Japan", icon, hasSubmenu: true, submenu: [{ id: "tyo", text: "Tokyo" }] },
+          ],
+        });
+        fixture.paritySelect = select;
+        document.querySelector("#sel-host")!.append(select.element);
+        select.open();
+      }, { variant, icon: TRAILING_ICON });
+
+      await page.waitForSelector(".mtrl-select__menu.mtrl-menu--visible");
+      await settle(page, { target: ".mtrl-select__menu" });
+      const selRead = await readOpenMenu();
+
+      await page.evaluate(({ icon }) => {
+        const fixture = window as unknown as Fixture;
+        fixture.paritySelect?.destroy();
+        fixture.parityMenu?.destroy();
+        const mount = document.querySelector("#mount")!;
+        mount.innerHTML = '<div id="menu-host" style="position:relative;width:280px"><button id="menu-opener" type="button">Open</button></div>';
+        const opener = document.querySelector<HTMLElement>("#menu-opener")!;
+        const menu = fixture.mtrl.createMenu({
+          opener,
+          variant: "baseline",
+          items: [
+            { id: "fr", text: "France", icon },
+            { type: "divider" },
+            { id: "jp", text: "Japan", icon, hasSubmenu: true, submenu: [{ id: "tyo", text: "Tokyo" }] },
+          ],
+        });
+        fixture.parityMenu = menu;
+        menu.open();
+      }, { icon: TRAILING_ICON });
+
+      await page.waitForSelector(".mtrl-menu--visible");
+      await settle(page, { target: ".mtrl-menu--visible" });
+      const refRead = await readOpenMenu();
+
+      for (const [key, refVal] of Object.entries(refRead.snapshot)) {
+        if (key === "selectedBg") continue;
+        const selVal = (selRead.snapshot as Record<string, unknown>)[key];
+        if (selVal !== refVal) {
+          failures.push(`${engine}/${variant}/menu ${key}: select=${JSON.stringify(selVal)} vs menu=${JSON.stringify(refVal)}`);
+        }
+      }
+      if (selRead.snapshot.selectedBg !== selRead.surfaceContainerHighest) {
+        failures.push(`${engine}/${variant}/menu selectedBg=${selRead.snapshot.selectedBg} vs surface-container-highest=${selRead.surfaceContainerHighest}`);
+      }
+    }
+  } finally {
+    await harness.close();
+  }
+  assert.equal(failures.length, 0, failures.join("\n"));
 });
 
 test("catches a select-only supporting-text difference against text-field", async ({ launchBrowser, browserName }) => {

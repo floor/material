@@ -365,6 +365,58 @@ MATRIX_ALIAS = {
     "text-fields": "text-field",
 }
 
+# Select parity projection (#2056, #2105): select has no M3 component page and
+# builds on text-field + baseline menu. Only tokens whose (variant, state, part,
+# CSS property) are asserted in browser-checks/select-field-parity.pw.ts and
+# whose M3 spec matches the target row are projected here; every unproven or
+# spec-divergent token stays not-yet-measured.
+SELECT_CARET_TOKENS = frozenset({
+    "md.comp.filled-select.text-field.caret.color",
+    "md.comp.filled-select.text-field.error.focus.caret.color",
+    "md.comp.outlined-select.text-field.caret.color",
+    "md.comp.outlined-select.text-field.error.focus.caret.color",
+})
+SELECT_CARET_REASON = "Select is a non-editable combobox/listbox trigger with no text-entry caret (browser-checks/select-field-parity.pw.ts)."
+
+# Four hover state-layer tokens directly asserted in browser-checks/select-field-parity.pw.ts
+# (input.backgroundImage carries on-surface at 0.08 on filled and outlined hover).
+SELECT_DIRECT_HOVER_STATE_LAYER = {
+    "md.comp.filled-select.text-field.hover.state-layer.color": ("on-surface", "match"),
+    "md.comp.filled-select.text-field.hover.state-layer.opacity": ("0.08", "match"),
+    "md.comp.outlined-select.text-field.hover.state-layer.color": ("on-surface", "match"),
+    "md.comp.outlined-select.text-field.hover.state-layer.opacity": ("0.08", "match"),
+}
+
+# Select tokens whose M3 spec differs from text-field (measured directly, not via parity).
+SELECT_SPEC_DIVERGENT = frozenset({
+    "md.comp.filled-select.text-field.focus.trailing-icon.color",
+    "md.comp.filled-select.text-field.hover.label-text.color",
+    "md.comp.outlined-select.text-field.focus.trailing-icon.color",
+    "md.comp.outlined-select.text-field.container.color",
+})
+
+
+def select_parity_target(token_key):
+    """Return the proven counterpart M3 token key for a select token, or None."""
+    if token_key in SELECT_CARET_TOKENS or token_key in SELECT_DIRECT_HOVER_STATE_LAYER or token_key in SELECT_SPEC_DIVERGENT:
+        return None
+    for variant in ("filled", "outlined"):
+        tf_prefix = f"md.comp.{variant}-select.text-field."
+        if token_key.startswith(tf_prefix):
+            suf = token_key[len(tf_prefix):]
+            # SelectConfig has no leadingIcon; error.hover.state-layer on outlined is unverified/absent.
+            if "leading-icon" in suf or "state-layer" in suf:
+                return None
+            return f"md.comp.{variant}-text-field.{suf}"
+        menu_prefix = f"md.comp.{variant}-select.menu."
+        if token_key.startswith(menu_prefix):
+            suf = token_key[len(menu_prefix):]
+            # SelectOption has no trailingIcon on menu items.
+            if "with-trailing-icon" in suf:
+                return None
+            return f"md.comp.menu.{suf}"
+    return None
+
 
 def matrix_for(slug):
     name = MATRIX_ALIAS.get(slug, slug)
@@ -712,6 +764,22 @@ def build(slug, comp):
             planned = TOKEN_CLASS[n]
             if planned.get("cid") and planned.get("key"):
                 row = ROW_INDEX.get(planned["cid"] + "/" + planned["key"])
+        parity_target = None
+        if not row and slug == "text-fields" and value is not None:
+            parity_target = select_parity_target(n)
+            if parity_target:
+                candidates = GLOBAL_ROWS.get(parity_target, [])
+                if candidates:
+                    def _pverdict(candidate_row):
+                        spec = (candidate_row.get("status") or {}).get("spec")
+                        if spec == "drift" and candidate_row.get("candidate") is not True:
+                            return 0
+                        if spec == "drift":
+                            return 1
+                        if spec == "match":
+                            return 2
+                        return 3
+                    row = min(candidates, key=_pverdict)
         mval = mres = None
         mstatus = "no-value"
         mreason = None
@@ -723,12 +791,22 @@ def build(slug, comp):
                 mstate = "not-yet-measured"
                 mreason = "planned row has no record association"
             mstatus = mstate
+        if not row and n in SELECT_CARET_TOKENS:
+            mstatus = "not-applicable"
+            mreason = SELECT_CARET_REASON
+            mval = None
+            mres = None
+        elif not row and n in SELECT_DIRECT_HOVER_STATE_LAYER:
+            mval, mstatus = SELECT_DIRECT_HOVER_STATE_LAYER[n]
+            mreason = "Directly measured in browser-checks/select-field-parity.pw.ts"
         if row:
             mv = row.get("material") or {}
             mval = mv.get("value")
             mres = (mv.get("resolved") or {}).get("radius")
             st = (row.get("status") or {}).get("spec")
             mstatus = {"match": "match", "drift": "differs", "no-value": "not-yet-measured"}.get(st, "not-yet-measured")
+            if parity_target and mstatus in ("match", "differs"):
+                mreason = f"Verified by parity with {parity_target} in browser-checks/select-field-parity.pw.ts"
             if st == "no-value":
                 mreason = "measured but no comparable value"
             # A declared not-measurable token with no comparable reference value
@@ -741,6 +819,8 @@ def build(slug, comp):
                 mres = None
             if st == "drift" and row.get("candidate") is True:
                 mstatus = "drift-candidate"
+                if parity_target:
+                    mreason = f"Verified by parity with {parity_target} in browser-checks/select-field-parity.pw.ts"
         if not row and n in TOKEN_CLASS and TOKEN_CLASS[n]["state"] == "not-applicable":
             mstatus = TOKEN_CLASS[n]["state"]
             mreason = TOKEN_CLASS[n].get("reason")
@@ -774,6 +854,14 @@ def build(slug, comp):
             mreason = stated if stated and stated != "The current M3 variant is missing from the library" else "the library does not implement this variant or API"
             if ni_entry.get("issue"):
                 mise = "floor/material#%s" % ni_entry["issue"]
+        elif mstatus == "not-yet-measured" and re.match(
+            r"^md\.comp\.(?:filled|outlined)-select\.text-field\.(?:(?:disabled|error(?:\.(?:focus|hover))?|focus|hover)\.)?leading-icon\.(?:color|opacity|size)$",
+            n,
+        ):
+            mstatus = "not-implemented"
+            mval = None
+            mres = None
+            mreason = "SelectConfig does not offer a leading icon option"
         fval = None
         fstatus = "no-value"
         if n in FL:
