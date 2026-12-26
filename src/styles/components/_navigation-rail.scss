@@ -97,9 +97,18 @@ $snap: 0s linear $midpoint;
     cursor: pointer;
     // Centred in the collapsed rail: the header's padding is set for the 56dp FAB.
     margin-inline-start: 4px;
-    transition: background-color $effects, margin-inline-start $spatial;
+    transition: margin-inline-start $spatial;
     svg { inline-size: 24px; block-size: 24px; fill: currentColor; }
-    &:hover { background: t.alpha('on-surface', v.state('hover-state-layer-opacity')); }
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      background: currentColor;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity $effects;
+    }
   }
 
   &__items {
@@ -214,29 +223,49 @@ $snap: 0s linear $midpoint;
   $hover: v.state('hover-state-layer-opacity');
   $focus: v.state('focus-state-layer-opacity');
   $pressed: v.state('pressed-state-layer-opacity');
-  &__item { --#{base.$prefix}-navigation-rail-ripple: #{$pressed}; }
-  &__item:hover { --#{base.$prefix}-navigation-rail-ripple: calc((#{$pressed} - #{$hover}) / (1 - #{$hover})); }
-  &__item:focus-visible { --#{base.$prefix}-navigation-rail-ripple: calc((#{$pressed} - #{$focus}) / (1 - #{$focus})); }
-  &__item:hover &__indicator::after { opacity: $hover; }
-  &__item:focus-visible &__indicator::after { opacity: $focus; }
+  &__item, &__toggle { --#{base.$prefix}-navigation-rail-ripple: #{$pressed}; }
+  &__item:hover, &__toggle:hover { --#{base.$prefix}-navigation-rail-ripple: calc((#{$pressed} - #{$hover}) / (1 - #{$hover})); }
+  &__item:focus-visible, &__toggle:focus-visible { --#{base.$prefix}-navigation-rail-ripple: calc((#{$pressed} - #{$focus}) / (1 - #{$focus})); }
+  &__item:hover &__indicator::after, &__toggle:hover::after { opacity: $hover; }
+  &__item:focus-visible &__indicator::after, &__toggle:focus-visible::after { opacity: $focus; }
   // Without a ripple (turned off, or reduced motion) the steady layer shows
   // the press. If the press outlasts the ripple, it takes over at the same
   // coverage the ripple reached.
-  &__item:active &__indicator::after {
+  &__item:active &__indicator::after,
+  &__toggle:active::after,
+  &__toggle[data-pressed]::after {
     opacity: $pressed;
     transition: none;
   }
   // While a ripple lives, the steady layer keeps the hover or focus coverage
   // (positive :has() only: WebKit does not re-match :not(:has()) when the
-  // item becomes :active).
+  // item becomes :active). On the menu button, snap ::after with no transition
+  // while a wave lives so dragging off hover while pressed never stacks a
+  // fading 8% tint under a 10% wave.
   &__item:not(:hover, :focus-visible) &__indicator:has(> &__ripple)::after { opacity: 0; }
   &__item:hover &__indicator:has(> &__ripple)::after { opacity: $hover; }
   &__item:focus-visible &__indicator:has(> &__ripple)::after { opacity: $focus; }
+  &__toggle:not(:hover, :focus-visible):has(> &__ripple)::after { opacity: 0; transition: none; }
+  &__toggle:hover:has(> &__ripple)::after { opacity: $hover; transition: none; }
+  &__toggle:focus-visible:has(> &__ripple)::after { opacity: $focus; transition: none; }
   &__item:active &__ripple {
     opacity: var(--#{base.$prefix}-navigation-rail-ripple);
     transition: none;
   }
-  &__item &__ripple:not(:last-child) { visibility: hidden; }
+  &__item &__ripple:not(:last-child),
+  &__toggle &__ripple:not(:last-child) { visibility: hidden; }
+  // Scale the toggle wave colour alpha with the residual while fading opacity
+  // 1 -> 0 separately, so re-entering :hover mid-fade immediately scales the
+  // wave's alpha down and never exceeds 10% total coverage.
+  &__toggle &__ripple {
+    background: color-mix(in srgb, currentColor calc(var(--#{base.$prefix}-navigation-rail-ripple) * 100%), transparent);
+    @starting-style { opacity: 1; }
+  }
+  &__toggle:active &__ripple,
+  &__toggle[data-pressed] &__ripple {
+    opacity: 1;
+    transition: none;
+  }
   &__item[aria-disabled='true'] &__indicator::after { opacity: 0; }
   // The focus ring is drawn around the pill, not the full-width hit target
   &__item:focus-visible { outline: none; }

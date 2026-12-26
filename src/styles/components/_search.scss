@@ -293,6 +293,10 @@ $transition-easing: cubic-bezier(0.2, 0, 0, 1);
     @include contained-fullscreen;
 }
 
+.#{$component}--fullscreen .#{$component}__surface[data-search-placing] {
+    transition-property: none;
+}
+
 // The results reveal on the emphasized decelerate curve (the
 // --expanding and --collapsing classes were never driven, and are gone).
 .#{$component}--view .#{$component}__content {
@@ -333,6 +337,12 @@ $transition-easing: cubic-bezier(0.2, 0, 0, 1);
         background-color $transition-duration $transition-easing,
         border-radius $transition-duration $transition-easing,
         height $transition-duration $transition-easing;
+}
+
+// Full-screen placement changes immediately in both directions. Keep the
+// header geometry in step with the surface and still fade its state colour.
+.#{$component}--fullscreen .#{$component}__container {
+    transition-property: background-color;
 }
 
 // The bar's hover state layer: on-surface at 8%.
@@ -721,6 +731,16 @@ button.#{$component}__avatar {
         max-width: 100%;
 
         // Compact windows: docked opens full screen, M3's default there.
+        &--docked {
+            .#{$component}__container {
+                transition-property: background-color;
+            }
+
+            .#{$component}__surface[data-search-placing] {
+                transition-property: none;
+            }
+        }
+
         &--docked.#{$component}--view {
             .#{$component}__surface {
                 inset: 0;
