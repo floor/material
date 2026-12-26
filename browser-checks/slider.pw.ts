@@ -53,6 +53,13 @@ server = Bun.serve({ hostname: "127.0.0.1", port: 0, async fetch(request) {
   <style>body{margin:0;padding:0}#host{width:600px}</style></head><body><div id="host"><m-slider value="40" aria-label="Volume"></m-slider></div>
   <script type="module">import "/dist/elements/css/index.js";import {defineAll} from "/dist/elements/index.js";defineAll();window.elementReady=true;</script></body></html>`, { headers: { "Content-Type": "text/html" } });
   }
+  if (url.pathname === "/centered-element") {
+    return new Response(`<!doctype html><html><head>
+      <style>#host{width:320px}</style></head>
+      <body><div id="host"><m-slider centered min="-50" max="50" value="20" size="M" aria-label="Volume"></m-slider></div>
+      <script type="module">import "/dist/elements/css/index.js";import {defineAll} from "/dist/elements/index.js";defineAll();window.elementReady=true;</script>
+      </body></html>`, { headers: { "Content-Type": "text/html" } });
+  }
   if (url.pathname.startsWith("/dist/")) return new Response(Bun.file(`.${url.pathname}`));
   const old = url.searchParams.has("reference");
   // ?motion keeps the slider's own transitions, for the spring check below.
@@ -172,69 +179,137 @@ for (const mode of ["light", "dark"] as const) {
   }
 }
 
-test("centered slider keeps its fill anchored during a cross-center settle", async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: "no-preference" });
-  await page.goto(`http://127.0.0.1:${server.port}/?motion`);
-  await page.waitForFunction(() => window.ready);
-  await page.evaluate(() => {
-    window.mount({ centered: true, min: -50, max: 50, value: 20, size: "M", showValue: false, ariaLabel: "Volume" },
-      320, "baseline", "light");
-  });
-  await settle(page);
-  const track = await page.locator(".mtrl-slider__track").boundingBox();
-  assert(track);
-  const x = track.x + 6 + (track.width - 12) * 0.21;
-  await page.mouse.move(x, track.y + track.height / 2);
-  await page.evaluate(() => {
-    const track = document.querySelector(".mtrl-slider__track")!.getBoundingClientRect();
-    const center = track.x + track.width / 2;
-    const fill = document.querySelector(".mtrl-slider__segment--active")!;
-    const handle = document.querySelector(".mtrl-slider__handle")!;
-    window.centeredSettleFrames = new Promise(resolve => {
-      document.addEventListener("pointerdown", () => {
-        const start = performance.now();
-        const frames: CenteredFrame[] = [];
-        const sample = () => {
-          const fillBox = fill.getBoundingClientRect();
-          const handleBox = handle.getBoundingClientRect();
-          const handleCenter = (handleBox.left + handleBox.right) / 2;
-          const halfBar = parseFloat(getComputedStyle(handle, "::before").width) / 2;
-          const barStart = handleCenter - halfBar;
-          const barEnd = handleCenter + halfBar;
-          frames.push({
-            handleCenter: handleCenter - center,
-            fillWidth: fillBox.width,
-            centerDrift: Math.min(Math.abs(fillBox.left - center), Math.abs(fillBox.right - center)),
-            gap: Math.max(0, barStart - fillBox.right, fillBox.left - barEnd),
-            overlap: Math.max(0, Math.min(barEnd, fillBox.right) - Math.max(barStart, fillBox.left)),
-            settling: window.slider.element.classList.contains("mtrl-slider--settling"),
-          });
-          if (performance.now() - start < 550) requestAnimationFrame(sample);
-          else resolve(frames);
-        };
-        requestAnimationFrame(sample);
-      }, { capture: true, once: true });
+interface CenteredScenario {
+  name: string;
+  rtl?: boolean;
+  vertical?: boolean;
+  topToBottom?: boolean;
+  shadow?: boolean;
+  retarget?: boolean;
+  reduced?: boolean;
+  reduceInFlight?: boolean;
+  unregistered?: boolean;
+}
+
+const centeredScenarios: readonly CenteredScenario[] = [
+  { name: "the factory" },
+  { name: "inherited RTL", rtl: true },
+  { name: "vertical", vertical: true },
+  { name: "top-to-bottom vertical", vertical: true, topToBottom: true },
+  { name: "shadow-only styles", shadow: true },
+  { name: "retargeting in flight", retarget: true },
+  { name: "reduced motion", reduced: true },
+  { name: "reduction in flight", reduceInFlight: true },
+  { name: "without property registration", unregistered: true },
+];
+
+for (const options of centeredScenarios) {
+  test(`centered slider keeps its fill anchored during a cross-center settle for ${options.name}`, async ({ page }) => {
+    if (options.unregistered) await page.addInitScript(() => Object.defineProperty(CSS, "registerProperty", { value: undefined }));
+    await page.emulateMedia({ reducedMotion: options.reduced ? "reduce" : "no-preference" });
+    await page.goto(`http://127.0.0.1:${server.port}/${options.shadow ? "centered-element" : "?motion"}`);
+    if (options.shadow) {
+      await page.waitForFunction(() => window.elementReady);
+    } else {
+      await page.waitForFunction(() => window.ready);
+      await page.evaluate(({ rtl, vertical, topToBottom }) => {
+        if (rtl) document.documentElement.style.direction = "rtl";
+        window.mount({
+          centered: true, min: -50, max: 50, value: 20, size: "M", showValue: false, ariaLabel: "Volume",
+          orientation: vertical ? "vertical" : "horizontal", topToBottom,
+        }, 320, "baseline", "light");
+        if (vertical) window.slider.element.style.height = "320px";
+      }, options);
+    }
+    await settle(page);
+    const track = await page.locator(".mtrl-slider__track").boundingBox();
+    assert(track);
+    const along = (options.vertical ? track.height : track.width) - 12;
+    const offset = 6 + along * 0.21;
+    const x = options.vertical ? track.x + track.width / 2 : options.rtl ? track.x + track.width - offset : track.x + offset;
+    const y = !options.vertical ? track.y + track.height / 2 : options.topToBottom ? track.y + offset : track.y + track.height - offset;
+    await page.mouse.move(x, y);
+    await page.evaluate(({ shadow, vertical }) => {
+      const root = shadow ? document.querySelector("m-slider")!.shadowRoot! : document;
+      const slider = root.querySelector(".mtrl-slider")!;
+      const track = root.querySelector(".mtrl-slider__track")!.getBoundingClientRect();
+      const center = vertical ? track.y + track.height / 2 : track.x + track.width / 2;
+      const fill = root.querySelector(".mtrl-slider__segment--active")!;
+      const handle = root.querySelector(".mtrl-slider__handle")!;
+      window.centeredSettleFrames = new Promise(resolve => {
+        document.addEventListener("pointerdown", () => {
+          const start = performance.now();
+          const frames: CenteredFrame[] = [];
+          const sample = () => {
+            const fillBox = fill.getBoundingClientRect();
+            const handleBox = handle.getBoundingClientRect();
+            const handleCenter = vertical ? handleBox.y + handleBox.height / 2 : handleBox.x + handleBox.width / 2;
+            const bar = getComputedStyle(handle, "::before");
+            const halfBar = parseFloat(vertical ? bar.height : bar.width) / 2;
+            const barStart = handleCenter - halfBar;
+            const barEnd = handleCenter + halfBar;
+            const fillStart = vertical ? fillBox.top : fillBox.left;
+            const fillEnd = vertical ? fillBox.bottom : fillBox.right;
+            frames.push({
+              handleCenter: handleCenter - center,
+              fillWidth: fillEnd - fillStart,
+              centerDrift: Math.min(Math.abs(fillStart - center), Math.abs(fillEnd - center)),
+              gap: Math.max(0, barStart - fillEnd, fillStart - barEnd),
+              overlap: Math.max(0, Math.min(barEnd, fillEnd) - Math.max(barStart, fillStart)),
+              settling: slider.classList.contains("mtrl-slider--settling"),
+            });
+            if (performance.now() - start < 650) requestAnimationFrame(sample);
+            else resolve(frames);
+          };
+          requestAnimationFrame(sample);
+        }, { capture: true, once: true });
+      });
+    }, options);
+    await page.mouse.down();
+    if (options.retarget || options.reduceInFlight) {
+      await page.waitForTimeout(100); // Interrupt the first spring while it is still running.
+      if (options.retarget) {
+        const retarget = await page.evaluate(() => {
+          const handle = window.slider.element.querySelector(".mtrl-slider__handle")!;
+          const track = window.slider.element.querySelector(".mtrl-slider__track")!.getBoundingClientRect();
+          const centerOfHandle = () => {
+            const box = handle.getBoundingClientRect();
+            return box.x + box.width / 2;
+          };
+          const previous = centerOfHandle();
+          window.slider.setValue(32);
+          const target = track.x + 6 + (track.width - 12) * 0.82;
+          return { moved: Math.abs(centerOfHandle() - previous), distance: Math.abs(target - previous) };
+        });
+        assert(retarget.moved < retarget.distance / 10, `retarget moved ${retarget.moved}px of ${retarget.distance}px immediately`);
+      } else {
+        await page.emulateMedia({ reducedMotion: "reduce" });
+        assert.equal(await page.locator(".mtrl-slider__container").evaluate(container => container.getAnimations().length), 0);
+      }
+      await page.waitForTimeout(150);
+    } else {
+      await page.waitForTimeout(250); // Reproduce the pointer hold before release.
+    }
+    await page.mouse.up();
+    const frames = await page.evaluate(() => window.centeredSettleFrames);
+    assert.equal(await page.getByRole("slider").getAttribute("aria-valuenow"), options.retarget ? "32" : "-29");
+    const moving = frames.filter(frame => frame.settling);
+    const filled = moving.filter(frame => frame.fillWidth > 0.5);
+    const positions = new Set(moving.map(frame => Math.round(frame.handleCenter))).size;
+    if (options.reduced || options.unregistered) assert.equal(positions, 1, "the geometry snaps together");
+    else assert(positions > 3, "the trace captures the handle in motion");
+    assert(filled.length > 0, "the trace captures visible fill while settling");
+    const tolerance = 0.5;
+    assert.deepEqual({
+      anchored: filled.every(frame => frame.centerDrift <= tolerance),
+      maintainsGap: filled.every(frame => frame.gap >= 6 - tolerance),
+      clearsHandle: filled.every(frame => frame.overlap <= tolerance),
+      collapsesNearCenter: moving.every(frame => Math.abs(frame.handleCenter) >= 6 || frame.fillWidth <= tolerance),
+    }, {
+      anchored: true, maintainsGap: true, clearsHandle: true, collapsesNearCenter: true,
     });
   });
-  await page.mouse.down();
-  await page.waitForTimeout(250); // Reproduce the pointer hold before release.
-  await page.mouse.up();
-  const frames = await page.evaluate(() => window.centeredSettleFrames);
-  assert.equal(await page.getByRole("slider").getAttribute("aria-valuenow"), "-29");
-  const moving = frames.filter(frame => frame.settling);
-  const filled = moving.filter(frame => frame.fillWidth > 0.5);
-  assert(new Set(moving.map(frame => Math.round(frame.handleCenter))).size > 3, "the trace captures the handle in motion");
-  assert(filled.length > 0, "the trace captures visible fill while settling");
-  const tolerance = 0.5;
-  assert.deepEqual({
-    anchored: filled.every(frame => frame.centerDrift <= tolerance),
-    maintainsGap: filled.every(frame => frame.gap >= 6 - tolerance),
-    clearsHandle: filled.every(frame => frame.overlap <= tolerance),
-    collapsesNearCenter: moving.every(frame => Math.abs(frame.handleCenter) >= 6 || frame.fillWidth <= tolerance),
-  }, {
-    anchored: true, maintainsGap: true, clearsHandle: true, collapsesNearCenter: true,
-  });
-});
+}
 
 test("slider", async ({ launch, browserName }) => {
 const engine = browserName;
