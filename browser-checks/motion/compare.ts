@@ -132,14 +132,14 @@ export function compare(trace: Trace, expected: Expected): Failure[] {
     if (opacity && authored !== undefined && (!Number.isFinite(authored) || Math.abs(authored - value) > tolerance)) {
       failures.push({ kind: "path", time, actual: authored, expected: value });
     }
-    const atTarget = Math.abs(value - to) <= tolerance;
     if (![min, max].every(Number.isFinite)) {
       failures.push({ kind: "invalid", time, actual: value, expected: point });
-    } else if (atTarget && prev && Math.abs(prev.value - to) <= tolerance
-      && Math.abs(point - to) > tolerance && Math.abs(point - value) > tolerance) {
-      failures.push({ kind: "plateau", time, actual: value, expected: point });
     } else if (value < min - tolerance || value > max + tolerance || value < low - tolerance || value > high + tolerance) {
-      failures.push({ kind: "path", time, actual: value, expected: point });
+      // Classify only after applying the live window. The first frame of a
+      // genuine return can still be within one pixel of the clamped edge.
+      const plateau = prev && Math.abs(prev.value - to) <= tolerance && Math.abs(value - to) <= tolerance
+        && Math.abs(point - to) > tolerance;
+      failures.push({ kind: plateau ? "plateau" : "path", time, actual: value, expected: point });
     }
     if (curve.peak !== undefined && travel !== 0) {
       const peak = from + travel * curve.peak;

@@ -75,16 +75,30 @@ test("reverse the real label close at 48 ms and shorten the new transition", () 
   expect(reverseFactor(0.25, 0.5)).toBeCloseTo(0.625);
 });
 
-test("a bounded spring may hit zero early but must come back inside the range", () => {
+describe("bounded spring return", () => {
   // 300 px makes the 0.9% return larger than layout tolerance.
   const expected: Expected = { from: 300, to: 0, curve: cssSpring("fast-spatial"), bounds: [0, Infinity] };
   const returning = recording(300, 0, 425, [
     300, 272.35, 215.85, 150.45, 89.64, 40.27, 5.1, 0, 0, 0, 0, 0, 0, 0, 0,
     0.27, 1.84, 2.45, 2.62, 2.26, 1.47, 0.9, 0.38, 0.08, 0, 0, 0, 0,
   ]);
-  expect(compare(returning, expected)).toEqual([]);
   const pinned = { ...returning, frames: returning.frames.map(f => f.time >= 112 ? { ...f, value: 0 } : f) };
-  expect(compare(pinned, expected)).toContainEqual(expect.objectContaining({ kind: "plateau", time: 288 }));
+
+  test("may hit zero early but must come back inside the range", () => {
+    expect(compare(returning, expected)).toEqual([]);
+    expect(compare(pinned, expected)).toContainEqual(expect.objectContaining({ kind: "plateau", time: 288 }));
+  });
+
+  test("a live return one frame late is valid, a pinned edge is still caught", () => {
+    const lag = (trace: Trace): Trace => ({
+      ...trace, live: true,
+      frames: trace.frames.map(({ time }, i) => ({
+        time, wall: time, value: trace.frames[Math.max(0, i - 1)]!.value,
+      })),
+    });
+    expect(compare(lag(returning), expected)).toEqual([]);
+    expect(compare(lag(pinned), expected)).toContainEqual(expect.objectContaining({ kind: "plateau", time: 272 }));
+  });
 });
 
 const linear = { duration: 96, at: (ms: number) => ms / 96, peak: 1 };
