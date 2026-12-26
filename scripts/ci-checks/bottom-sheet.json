@@ -2,6 +2,7 @@
   "checks": [
     "bottom-sheet-top-inset:check",
     "bottom-sheet:check",
+    "bottom-sheet-motion:check",
     "divider-sheet-conformance:check",
     "forced-colors-edges:check",
     "native-modal-scrims:check",
