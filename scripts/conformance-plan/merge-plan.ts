@@ -1,6 +1,6 @@
 import { verifyComponentRecord } from "../check-matrix-provenance";
 import { canonicalJson, isSha256, sha256 } from "../conformance/matrix-hash";
-import { componentRecord, type ComponentRecord, type MatrixRowId } from "../conformance/matrix-store";
+import type { ComponentRecord, MatrixComponent, MatrixRowId } from "../conformance/matrix-store";
 import type { Engine } from "../conformance/measure";
 
 type Mode = "standard" | "theme" | "metric" | "behavior";
@@ -10,7 +10,6 @@ export type EnginePin = { name: Engine; version: string };
 export type ComponentExpectation = {
   id: string;
   name: string;
-  inputHash: string;
   engines: readonly EnginePin[];
   rows: readonly RowInput[];
 };
@@ -21,7 +20,7 @@ type ReceiptProof = {
   reusedFrom: Record<string, string>;
 };
 export type ComparisonRecord<Row extends MatrixRowId> = ComponentRecord<Row> & {
-  provenance: ComponentRecord<Row>["provenance"] & {
+  provenance: {
     rowReceipts: ReceiptProof & { proofHash: string };
   };
 };
@@ -55,12 +54,12 @@ type CaseReading<Reading> = { fixture: string; id: string; byEngine: ReadonlyMap
 
 const revisionPattern = /^[0-9a-f]{40}$/;
 const rowInputs = (expected: ComponentExpectation) => Object.fromEntries(expected.rows.map(({ id, receipt }) => [id, receipt]));
-const evidenceHash = <Row extends MatrixRowId>(legacy: ComponentRecord<Row>, proof: ReceiptProof) =>
-  sha256(canonicalJson({ ...legacy, rowReceipts: proof }));
+const evidenceHash = <Row extends MatrixRowId>(component: MatrixComponent<Row>, proof: ReceiptProof) =>
+  sha256(canonicalJson({ component, rowReceipts: proof }));
 
 function validateExpected(expected: ComponentExpectation) {
-  const { id, inputHash, rows, engines } = expected;
-  if (!isSha256(inputHash) || !rows.length || new Set(rows.map(row => row.id)).size !== rows.length ||
+  const { id, rows, engines } = expected;
+  if (!rows.length || new Set(rows.map(row => row.id)).size !== rows.length ||
     rows.some(row => !row.id || !isSha256(row.receipt) || !row.cases.length) ||
     !engines.length || new Set(engines.map(engine => engine.name)).size !== engines.length ||
     engines.some(engine => !["chromium", "webkit", "firefox"].includes(engine.name) || !engine.version?.trim())) {
@@ -75,19 +74,17 @@ function verifyLegacy<Row extends MatrixRowId>(record: ComponentRecord<Row>, exp
     component.properties.some((row, index) => row.id !== expected.rows[index]!.id)) {
     throw new Error(`${expected.id} comparison proof has a different component or ordered row roster`);
   }
-  if (verifyComponentRecord(record, expected.rows.map(row => row.id), expected.inputHash)) {
-    throw new Error(`${expected.id} comparison proof has stale component inputs`);
-  }
+  verifyComponentRecord(record, expected.rows.map(row => row.id));
 }
 
 export function sealComparisonComponent<Row extends MatrixRowId>(
   expected: ComponentExpectation, properties: Row[], reusedFrom: Record<string, string> = {},
 ): ComparisonRecord<Row> {
   validateExpected(expected);
-  const legacy = componentRecord({ id: expected.id, name: expected.name, properties }, expected.inputHash);
-  verifyLegacy(legacy, expected);
+  const component = { id: expected.id, name: expected.name, properties };
+  verifyLegacy({ component }, expected);
   const proof: ReceiptProof = { version: 1, engines: expected.engines, rowInputs: rowInputs(expected), reusedFrom };
-  return { ...legacy, provenance: { ...legacy.provenance, rowReceipts: { ...proof, proofHash: evidenceHash(legacy, proof) } } };
+  return { component, provenance: { rowReceipts: { ...proof, proofHash: evidenceHash(component, proof) } } };
 }
 
 export function verifyComparisonComponent<Row extends MatrixRowId>(
@@ -95,14 +92,13 @@ export function verifyComparisonComponent<Row extends MatrixRowId>(
 ): asserts record is ComparisonRecord<Row> {
   validateExpected(expected);
   verifyLegacy(record, expected);
-  const proof = (record as ComparisonRecord<Row>).provenance.rowReceipts;
+  const proof = (record as Partial<ComparisonRecord<Row>>).provenance?.rowReceipts;
   if (!proof || proof.version !== 1 || !isSha256(proof.proofHash) || !proof.reusedFrom ||
     typeof proof.reusedFrom !== "object" || Array.isArray(proof.reusedFrom)) {
     throw new Error(`${expected.id} has no supported comparison proof`);
   }
-  const { inputHash, measurementHash } = record.provenance;
   const { proofHash, ...payload } = proof;
-  if (evidenceHash({ component: record.component, provenance: { inputHash, measurementHash } }, payload) !== proofHash) {
+  if (evidenceHash(record.component, payload) !== proofHash) {
     throw new Error(`${expected.id} comparison proof does not bind the component and its receipts`);
   }
   if (canonicalJson(proof.engines) !== canonicalJson(expected.engines) ||
@@ -167,7 +163,7 @@ export function planComponentMerge<Row extends MatrixRowId>(
       rejected.push({ revision, reason: error instanceof Error ? error.message : String(error) });
       continue;
     }
-    const proof = record.provenance.rowReceipts;
+    const proof = (record as ComparisonRecord<Row>).provenance.rowReceipts;
     const sameEngines = canonicalJson(proof.engines) === canonicalJson(expected.engines);
     for (const row of record.component.properties) {
       const input = current.get(row.id);
