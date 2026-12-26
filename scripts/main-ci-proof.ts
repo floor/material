@@ -92,18 +92,32 @@ export function requiresOutsideCommitTrailer(commit: {
     /^Agent:/im.test(commit.commit.message);
 }
 
-/** Read the final trailer paragraph, before an optional cherry-pick note. */
+const TRAILER_ENTRY = /^([a-z0-9][a-z0-9-]*):[ \t]*(\S.*)$/i;
+const AGENT_TRAILER_VALUE = /^(.+?)\s*·\s*[a-z0-9-]+$/i;
+const CHERRY_PICK_NOTE = /^\(cherry picked from commit [0-9a-f]{40}\)$/i;
+
+/**
+ * Read the Agent trailer's model from the final trailer paragraph. Trailing
+ * Git cherry-pick notes are ignored; the final paragraph must be a strict
+ * trailer block with exactly one Agent entry, in any order.
+ */
 export function readCommitAgentTrailer(message: string | null | undefined): string | null {
-  const clean = (message ?? "").trim()
-    .replace(/(?:^|\r?\n)[ \t]*\(cherry picked from commit [0-9a-f]{40}\)[ \t]*$/i, "")
-    .trimEnd();
-  const block = (clean.split(/\r?\n[ \t]*\r?\n/).at(-1) ?? "").split(/\r?\n/);
-  const trailers = block.map((line) => /^([a-z0-9][a-z0-9-]*):[ \t]*(\S.*)$/i.exec(line.trim()));
-  if (trailers.some((trailer) => !trailer)) return null;
-  const agents = trailers.filter((trailer) => trailer?.[1]?.toLowerCase() === "agent");
+  const lines = (message ?? "").split(/\r?\n/);
+  let end = lines.length - 1;
+  while (end >= 0 && lines[end]!.trim() === "") end--;
+  while (end >= 0 && CHERRY_PICK_NOTE.test(lines[end]!.trim())) {
+    end--;
+    while (end >= 0 && lines[end]!.trim() === "") end--;
+  }
+  if (end < 0) return null;
+  let start = end;
+  while (start > 0 && lines[start - 1]!.trim() !== "") start--;
+  const parsed = lines.slice(start, end + 1).map(line => TRAILER_ENTRY.exec(line.trim()));
+  if (parsed.some(trailer => !trailer)) return null;
+  const agents = parsed.filter(trailer => trailer![1]!.toLowerCase() === "agent");
   if (agents.length !== 1) return null;
-  const value = agents[0]?.[2] ?? "";
-  return /^(.+?)\s*·\s*[a-z0-9-]+$/i.exec(value)?.[1]?.trim() ?? null;
+  const value = agents[0]![2] ?? "";
+  return AGENT_TRAILER_VALUE.exec(value)?.[1]?.trim() ?? null;
 }
 
 export interface OpenPullHead {
