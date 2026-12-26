@@ -417,6 +417,13 @@ test("list element controls keep a name set by the page", async ({ page }) => {
         await (window as unknown as FixtureWindow).__lc.refresh("element");
       });
       expect(await page.locator("#element").getByRole(role, { name: "Renamed by page", exact: true }).count(), "switch: a page name set later stays").toBe(1);
+      await page.evaluate(async () => {
+        const host = document.querySelector<HTMLElement>("#element m-list")!.shadowRoot!.querySelector<HTMLElement>(".mtrl-list__trailing m-switch")!;
+        host.setAttribute("aria-label", "   ");
+        await (window as unknown as FixtureWindow).__lc.settle();
+        await (window as unknown as FixtureWindow).__lc.refresh("element");
+      });
+      expect(await page.locator("#element").getByRole(role, { name: rows[0]!.headline, exact: true }).count(), "switch: a blank page name falls back to the headline").toBe(1);
     }
   }
 });
@@ -525,4 +532,88 @@ test("a row with m-radios keeps its current behaviour", async ({ page }) => {
   const afterRadio = await page.evaluate(() => (window as unknown as FixtureWindow).__lc.radiosState());
   expect(afterRadio, "radio press moves the group and leaves the row selection alone").toEqual({ values: ["row"], radio: "y", checked: ["y"] });
   console.log("list element controls: m-radios row behaviour is unchanged.");
+});
+
+test("a plain trailing input keeps the headline as its name in both forms", async ({ page }) => {
+  await openPage(page);
+  await page.evaluate(async () => {
+    const w = window as unknown as FixtureWindow;
+    w.defineList();
+    const container = document.querySelector<HTMLElement>("#element")!;
+    container.replaceChildren();
+    const host = document.createElement("m-list");
+    host.id = "plain-list";
+    host.setAttribute("aria-label", "Plain element list");
+    const item = document.createElement("m-list-item");
+    item.setAttribute("value", "p");
+    item.setAttribute("headline", "Plain row");
+    const input = document.createElement("input");
+    input.type = "checkbox";
+    input.setAttribute("slot", "trailing");
+    item.append(input);
+    host.append(item);
+    const second = document.createElement("m-list-item");
+    second.setAttribute("value", "q");
+    second.setAttribute("headline", "Second row");
+    host.append(second);
+    container.append(host);
+    await w.__lc.settle();
+  });
+  await page.evaluate(async () => {
+    const w = window as unknown as FixtureWindow;
+    const container = document.querySelector<HTMLElement>("#factory")!;
+    container.replaceChildren();
+    const input = document.createElement("input");
+    input.type = "checkbox";
+    const list = w.createList({
+      ariaLabel: "Plain factory list",
+      items: [
+        { id: "p", headline: "Plain row", trailing: { type: "control", content: input } },
+        { id: "q", headline: "Second row" },
+      ],
+    });
+    container.append(list.element);
+    await w.__lc.settle();
+  });
+  const checkNames = async (stage: string) => {
+    expect(await page.locator("#factory").getByRole("checkbox", { name: "Plain row", exact: true }).count(), `factory plain input name ${stage}`).toBe(1);
+    expect(await page.locator("#element").getByRole("checkbox", { name: "Plain row", exact: true }).count(), `element plain input name ${stage}`).toBe(1);
+    const elementName = await page.evaluate(() => {
+      const host = document.querySelector<HTMLElement & { shadowRoot: ShadowRoot }>("#plain-list")!;
+      const input = host.shadowRoot.querySelector<HTMLInputElement>(".mtrl-list__trailing input[type=checkbox]")!;
+      const row = host.shadowRoot.querySelector<HTMLElement>(".mtrl-list__item")!;
+      return { labelledby: input.getAttribute("aria-labelledby"), ariaLabel: input.getAttribute("aria-label"), headlineId: row.querySelector(".mtrl-list__headline")?.id ?? null };
+    });
+    expect(elementName.headlineId, `element headline id ${stage}`).not.toBeNull();
+    expect(elementName, `element plain input takes the row headline id ${stage}`).toEqual({ labelledby: elementName.headlineId, ariaLabel: null, headlineId: elementName.headlineId });
+  };
+  await checkNames("after mount");
+  await page.evaluate(async () => {
+    const w = window as unknown as FixtureWindow;
+    const factory = (w as unknown as { __factoryList?: { refresh: () => unknown } }).__factoryList;
+    await factory?.refresh();
+    const host = document.querySelector<HTMLElement & { component: { refresh: () => unknown } }>("#plain-list")!;
+    await host.component.refresh();
+    await w.__lc.settle();
+  });
+  await checkNames("after refresh");
+  // A new plain input in the same row's reused trailing box, as after a
+  // re-render or a bound item's control changing.
+  await page.evaluate(async () => {
+    const w = window as unknown as FixtureWindow;
+    const host = document.querySelector<HTMLElement & { component: { refresh: () => unknown } }>("#plain-list")!;
+    const old = host.querySelector('m-list-item[value="p"]')!;
+    const replacement = document.createElement("m-list-item");
+    replacement.setAttribute("value", "p");
+    replacement.setAttribute("headline", "Plain row");
+    const input = document.createElement("input");
+    input.type = "checkbox";
+    input.setAttribute("slot", "trailing");
+    replacement.append(input);
+    old.replaceWith(replacement);
+    await host.component.refresh();
+    await w.__lc.settle();
+  });
+  await checkNames("after a new control");
+  console.log("list element controls: a plain trailing input is named by its row headline.");
 });
