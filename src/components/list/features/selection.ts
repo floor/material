@@ -1,6 +1,6 @@
 import { LIST_EVENTS } from "../constants";
 import { getCleanup } from "../../../core/compose/cleanup";
-import { checkableElementHost, controlIn } from "./anatomy";
+import { controlIn } from "./anatomy";
 import type { ListConfig, ListFeatureHost, ListItem, ListSelection, ListRow } from "../types";
 
 export const withSelection = (config: ListConfig<ListItem>) =>
@@ -106,19 +106,10 @@ export const withSelection = (config: ListConfig<ListItem>) =>
     const next = event.key === "Home" ? 0 : event.key === "End" ? enabled.length - 1 : Math.max(0, Math.min(enabled.length - 1, current + (event.key === "ArrowUp" ? -1 : 1)));
     event.preventDefault(); event.stopPropagation(); enabled[next]?.action?.focus();
   };
-  // Only a joined control has its change reported by the list.
-  const stopControlChange = (event: Event) => {
-    const host = event.target;
-    if (!(host instanceof Element) || !checkableElementHost(host)) return;
-    const row = ownedRow(event);
-    const control = row && controlFor(row);
-    if (control && (control === host || host.shadowRoot?.contains(control))) event.stopPropagation();
-  };
   component.element.addEventListener("click", blockDisabled, true);
   component.element.addEventListener("click", activate);
   component.element.addEventListener("keydown", blockDisabled, true);
   component.element.addEventListener("keydown", navigate);
-  if (config.trackSelection && config.multiSelect) component.element.addEventListener("change", stopControlChange);
   if (component.list) resources.add(component.list.onRender(() => {
     // A row whose control upgraded after it was built starts from the
     // control's state, as it would have at construction.
@@ -129,7 +120,6 @@ export const withSelection = (config: ListConfig<ListItem>) =>
     component.element.removeEventListener("click", activate);
     component.element.removeEventListener("keydown", blockDisabled, true);
     component.element.removeEventListener("keydown", navigate);
-    if (config.trackSelection && config.multiSelect) component.element.removeEventListener("change", stopControlChange);
     selected.clear();
   });
   apply();

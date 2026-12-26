@@ -32,6 +32,7 @@
 
 import { keepingDeclaredControl } from "./keep-declarations";
 import createList from "../components/list";
+import { checkableElementHost, controlIn } from "../components/list/features/anatomy";
 import type { ListComponent, ListConfig, ListItem, ListSlot, SelectEvent } from "../components/list/types";
 import { isServerDocument } from "../core/dom/server-document";
 import { safeUrl } from "../core/utils/url";
@@ -266,10 +267,22 @@ const dispatchActivation = (host: ElementHost<ListComponent<ListItem>>, componen
     if (press.activated !== null) dispatch("activate", { value: press.activated });
     if (selectedValues(component).join("\u0000") !== press.before) dispatch("change", detail(component));
   };
+  // Only this element replaces a joined control's change with a list
+  // change. Factory lists leave the control's event for the page.
+  const multiple = modes.get(component) === "multiple";
+  const stopControlChange = (event: Event) => {
+    const target = event.target;
+    if (!(target instanceof Element) || !checkableElementHost(target)) return;
+    const slot = target.closest<HTMLElement>("[data-list-control]");
+    const control = slot && controlIn(slot);
+    if (control && (control === target || target.shadowRoot?.contains(control))) event.stopPropagation();
+  };
+  if (multiple) component.element.addEventListener("change", stopControlChange);
   component.on("select", onSelect);
   component.element.addEventListener("click", capture, true);
   component.element.addEventListener("click", after);
   return () => {
+    if (multiple) component.element.removeEventListener("change", stopControlChange);
     component.off("select", onSelect);
     component.element.removeEventListener("click", capture, true);
     component.element.removeEventListener("click", after);
