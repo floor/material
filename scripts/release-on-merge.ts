@@ -248,6 +248,7 @@ export function verifyVersionBump(
   candidate: string,
   currentLatest: string,
   packageName = "material",
+  publishedVersions: readonly string[] = [],
 ): { ok: true; kind: "patch" | "minor" } | { ok: false; reason: string } {
   const next = parseStableVersion(candidate);
   if (!next) {
@@ -266,7 +267,19 @@ export function verifyVersionBump(
   if (compareStableVersion(next, latest) <= 0) {
     return { ok: false, reason: `version ${candidate} is equal to or lower than npm latest ${currentLatest}` };
   }
-  if (next.major === latest.major && next.minor === latest.minor && next.patch === latest.patch + 1) {
+  const publishedSet = new Set(publishedVersions);
+  if (publishedSet.has(candidate)) {
+    return { ok: false, reason: `version ${candidate} is already published on npm` };
+  }
+  let highestPublishedPatch = latest.patch;
+  for (const raw of publishedVersions) {
+    const parsed = parseStableVersion(raw);
+    if (parsed && parsed.major === latest.major && parsed.minor === latest.minor && parsed.patch > highestPublishedPatch) {
+      highestPublishedPatch = parsed.patch;
+    }
+  }
+  const expectedPatch = `${latest.major}.${latest.minor}.${highestPublishedPatch + 1}`;
+  if (next.major === latest.major && next.minor === latest.minor && next.patch === highestPublishedPatch + 1) {
     return { ok: true, kind: "patch" };
   }
   if (next.major === latest.major && next.minor === latest.minor + 1 && next.patch === 0) {
@@ -274,7 +287,7 @@ export function verifyVersionBump(
   }
   return {
     ok: false,
-    reason: `version ${candidate} must be exactly one patch (${latest.major}.${latest.minor}.${latest.patch + 1}) or one minor (${latest.major}.${latest.minor + 1}.0) above npm latest ${currentLatest}`,
+    reason: `version ${candidate} must be exactly one patch (${expectedPatch}) or one minor (${latest.major}.${latest.minor + 1}.0) above npm latest ${currentLatest}`,
   };
 }
 
@@ -408,6 +421,7 @@ export interface ReleaseMergeEvidence {
   receipt(run: number): Promise<MergeProof>;
   comments(pull: number): Promise<IssueComment[]>;
   npmLatest(packageName: string): Promise<string>;
+  npmPublishedVersions?(packageName: string): Promise<readonly string[]>;
 }
 
 export type ReleaseMergeResult =
@@ -470,7 +484,10 @@ export async function verifyReleaseOnMerge(
   // 0. Version bump: +1 patch or +1 minor over npm latest (major/prerelease/lower/equal refused).
   //    The kind decides whether a scoped receipt can satisfy the tested-tree proof.
   const currentLatest = await evidence.npmLatest(input.packageName);
-  const bump = verifyVersionBump(input.packageVersion, currentLatest, input.packageName);
+  const publishedVersions = evidence.npmPublishedVersions
+    ? await evidence.npmPublishedVersions(input.packageName)
+    : [];
+  const bump = verifyVersionBump(input.packageVersion, currentLatest, input.packageName, publishedVersions);
   if (bump.ok === false) {
     return { release: true, ok: false, message: `PR #${pull!.number}: ${bump.reason}` };
   }
@@ -588,6 +605,14 @@ function liveEvidence(repository: string): ReleaseMergeEvidence {
       const data = await res.json() as { latest?: string };
       assert(typeof data.latest === "string" && data.latest.length > 0, `npm latest tag missing for ${packageName}`);
       return data.latest;
+    },
+    async npmPublishedVersions(packageName: string): Promise<readonly string[]> {
+      const res = await fetch(`https://registry.npmjs.org/${encodeURIComponent(packageName)}`, {
+        headers: { Accept: "application/vnd.npm.install-v1+json" },
+      });
+      assert(res.ok, `failed to read npm versions for ${packageName} (HTTP ${res.status})`);
+      const data = await res.json() as { versions?: Record<string, unknown> };
+      return Object.keys(data.versions ?? {});
     },
   };
 }

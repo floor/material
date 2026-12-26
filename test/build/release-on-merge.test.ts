@@ -882,4 +882,29 @@ describe("pure helpers and rollback validation", () => {
     expect(verifyRollbackVersion("3.18.4", "3.18.3", published)).toMatchObject({ ok: false });
     expect(verifyRollbackVersion("3.19.0-next.0", "3.18.3", published)).toMatchObject({ ok: false });
   });
+
+  test("verifyVersionBump accepts next unused patch after a rollback while keeping all other refusals", () => {
+    const rolledBack = ["3.23.9", "3.23.10", "3.23.11", "3.23.12-next.0"];
+    // latest rolled back to 3.23.10 while 3.23.11 is published -> 3.23.12 is the next unused patch.
+    expect(verifyVersionBump("3.23.12", "3.23.10", "material", rolledBack)).toEqual({ ok: true, kind: "patch" });
+    // Two rollbacks: 3.23.11 and 3.23.12 published, latest at 3.23.10 -> 3.23.13 accepted, 3.23.12 refused.
+    expect(verifyVersionBump("3.23.13", "3.23.10", "material", [...rolledBack, "3.23.12"])).toEqual({ ok: true, kind: "patch" });
+    expect(verifyVersionBump("3.23.12", "3.23.10", "material", [...rolledBack, "3.23.12"])).toMatchObject({ ok: false });
+    // Already-published version (3.23.11) is refused even though it is latest + 1.
+    expect(verifyVersionBump("3.23.11", "3.23.10", "material", rolledBack)).toMatchObject({ ok: false });
+    // Gaps are refused (3.23.13 when highest published is 3.23.11; 3.23.12 when no rollback occurred).
+    expect(verifyVersionBump("3.23.13", "3.23.10", "material", rolledBack)).toMatchObject({ ok: false });
+    expect(verifyVersionBump("3.23.12", "3.23.10", "material", ["3.23.9", "3.23.10"])).toMatchObject({ ok: false });
+    // Prereleases in published list do not advance the patch floor.
+    expect(verifyVersionBump("3.23.12", "3.23.10", "material", ["3.23.10", "3.23.11-next.0"])).toMatchObject({ ok: false });
+    // Lower, equal, major, minor-gap, and prerelease candidates remain refused.
+    expect(verifyVersionBump("3.23.9", "3.23.10", "material", rolledBack)).toMatchObject({ ok: false });
+    expect(verifyVersionBump("3.23.10", "3.23.10", "material", rolledBack)).toMatchObject({ ok: false });
+    expect(verifyVersionBump("4.0.0", "3.23.10", "material", rolledBack)).toMatchObject({ ok: false });
+    expect(verifyVersionBump("3.25.0", "3.23.10", "material", rolledBack)).toMatchObject({ ok: false });
+    expect(verifyVersionBump("3.23.12-next.1", "3.23.10", "material", rolledBack)).toMatchObject({ ok: false });
+    // Minor bump from latest still works unless already published.
+    expect(verifyVersionBump("3.24.0", "3.23.10", "material", rolledBack)).toEqual({ ok: true, kind: "minor" });
+    expect(verifyVersionBump("3.24.0", "3.23.10", "material", [...rolledBack, "3.24.0"])).toMatchObject({ ok: false });
+  });
 });

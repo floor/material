@@ -44,6 +44,7 @@ export interface AfterReleaseRehearsalResult {
 export interface ReleaseRehearsalEvidence {
   api<T>(path: string): Promise<T>;
   npmLatest(packageName: string): Promise<string>;
+  npmPublishedVersions?(packageName: string): Promise<readonly string[]>;
   receipt(runId: number): Promise<MergeProof>;
   jobs(runId: number): Promise<JobSummary[]>;
   rehearseForwardMerge?: (version: string) => Promise<AfterReleaseRehearsalResult>;
@@ -97,7 +98,10 @@ export async function verifyReleaseRehearsal(
   let kind: "patch" | "minor" | undefined;
   try {
     const currentLatest = await evidence.npmLatest(input.packageName);
-    const bump = verifyVersionBump(input.packageVersion, currentLatest, input.packageName);
+    const publishedVersions = evidence.npmPublishedVersions
+      ? await evidence.npmPublishedVersions(input.packageName)
+      : [];
+    const bump = verifyVersionBump(input.packageVersion, currentLatest, input.packageName, publishedVersions);
     if (bump.ok === false) {
       failures.push("reason" in bump ? bump.reason : "invalid version bump");
     } else if ("kind" in bump) {
@@ -239,6 +243,14 @@ async function runCli(): Promise<void> {
       const data = await res.json() as { version?: string };
       if (!data.version) throw new Error("npm latest response missing version");
       return data.version;
+    },
+    async npmPublishedVersions(packageName: string): Promise<readonly string[]> {
+      const res = await fetch(`https://registry.npmjs.org/${encodeURIComponent(packageName)}`, {
+        headers: { Accept: "application/vnd.npm.install-v1+json" },
+      });
+      if (!res.ok) throw new Error(`npm registry returned HTTP ${res.status}`);
+      const data = await res.json() as { versions?: Record<string, unknown> };
+      return Object.keys(data.versions ?? {});
     },
     async receipt(): Promise<MergeProof> {
       return JSON.parse(await readFile(receiptPath, "utf8")) as MergeProof;
