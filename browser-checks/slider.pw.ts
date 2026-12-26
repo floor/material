@@ -131,6 +131,37 @@ for (const direction of ["ltr", "rtl"] as const) {
   }
 }
 
+for (const mode of ["light", "dark"] as const) {
+  for (const disabled of [false, true]) {
+    test(`selected tick paint in ${mode}, ${disabled ? "disabled" : "enabled"}`, async ({ page }) => {
+      await page.goto(`http://127.0.0.1:${server.port}`);
+      await page.waitForFunction(() => window.ready);
+      const measurements = await page.evaluate(({ mode, disabled }) => {
+        const configurations = [
+          { value: 60 },
+          { value: 60, centered: true, min: -100 },
+          { value: 20, range: true, secondValue: 80 },
+        ];
+        return configurations.map(config => {
+          window.mount({ ...config, size: "M", ticks: true, step: 10, disabled, label: "Volume" }, 320, "baseline", mode);
+          const layer = document.querySelector<HTMLElement>(".mtrl-slider__ticks--active:not([hidden])")!;
+          const path = layer.querySelector("svg path")!;
+          return {
+            drawn: layer.getBoundingClientRect().width > 0,
+            stroke: getComputedStyle(path).stroke,
+            opacity: getComputedStyle(layer).opacity,
+          };
+        });
+      }, { mode, disabled });
+      const stroke = disabled
+        ? mode === "light" ? "rgb(245, 239, 247)" : "rgb(50, 47, 53)"
+        : mode === "light" ? "rgb(255, 255, 255)" : "rgb(56, 30, 114)";
+      const expected = { drawn: true, stroke, opacity: disabled ? "0.12" : "1" };
+      assert.deepEqual(measurements, [expected, expected, expected], "standard, centered and range selected tick paint");
+    });
+  }
+}
+
 test("slider", async ({ launch, browserName }) => {
 const engine = browserName;
 const artifacts = resolve(engine === "chromium" ? "analysis/slider-dom" : "analysis/slider-dom-webkit");

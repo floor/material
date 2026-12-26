@@ -3095,6 +3095,7 @@
     "--mtrl-slider-active-opacity",
     "--mtrl-slider-active-stop-color",
     "--mtrl-slider-active-stop-opacity",
+    "--mtrl-slider-active-tick-color",
     "--mtrl-slider-active-tick-opacity",
     "--mtrl-slider-inactive-opacity",
     "--mtrl-slider-inactive-track-color",
