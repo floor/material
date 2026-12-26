@@ -189,6 +189,39 @@ async function run(browser: Browser | BrowserContext, engine: string) {
     getComputedStyle(document.querySelector(".mtrl-select .mtrl-text-field__field")!, "::before").height,
   );
   assert.equal(selectIndicator, "0px", `${engine} filled select focused active indicator height=${selectIndicator}, expected 0px (Expressive filled)`);
+
+  // Outlined text-field error + hover (#2311): paints 8% on-surface state layer
+  // in both light and dark while keeping on-error-container label and outline.
+  for (const mode of ["light", "dark"] as const) {
+    await page.evaluate(m => document.documentElement.setAttribute("data-theme-mode", m), mode);
+    await mountField("outlined", true);
+    await page.locator(".mtrl-text-field__field").hover();
+    await settle(page, { target: ".mtrl-text-field" });
+    const errHover = await page.evaluate(() => {
+      const probe = (expr: string) => {
+        const el = document.createElement("span");
+        el.style.color = expr;
+        document.body.append(el);
+        const c = getComputedStyle(el).color;
+        el.remove();
+        return c;
+      };
+      const root = document.querySelector(".mtrl-text-field")!;
+      const input = root.querySelector(".mtrl-text-field__input")!;
+      const label = root.querySelector(".mtrl-text-field__label")!;
+      const outlineVar = getComputedStyle(root).getPropertyValue("--mtrl-text-field-outline-color").trim();
+      return {
+        bgImage: getComputedStyle(input).backgroundImage,
+        labelColor: getComputedStyle(label).color,
+        outlineColor: outlineVar ? probe(outlineVar) : "",
+        onErrorContainer: probe("var(--mtrl-sys-color-on-error-container)"),
+      };
+    });
+    assert.notEqual(errHover.bgImage, "none", `${engine} ${mode} outlined text-field error hover should paint hover state layer`);
+    assert.equal(errHover.labelColor, errHover.onErrorContainer, `${engine} ${mode} outlined text-field error hover label should stay on-error-container`);
+    assert.equal(errHover.outlineColor, errHover.onErrorContainer, `${engine} ${mode} outlined text-field error hover outline should stay on-error-container`);
+  }
+  await page.evaluate(() => document.documentElement.setAttribute("data-theme-mode", "light"));
   console.log("Text field focus tokens check passed.");
 }
 

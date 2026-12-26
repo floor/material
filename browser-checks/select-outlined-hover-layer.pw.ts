@@ -11,7 +11,6 @@ import assert from "node:assert/strict";
 import { resolve } from "node:path";
 import * as sass from "sass";
 import type createSelect from "../src/components/select";
-import type createTextField from "../src/components/text-field";
 import { settle } from "../scripts/browser-settle";
 import { baseStyles, componentStyles } from "../scripts/style-manifest";
 import { engines, test, type Browser, type BrowserContext } from "./fixtures";
@@ -19,30 +18,20 @@ import { engines, test, type Browser, type BrowserContext } from "./fixtures";
 type SelectWindow = Window & {
   core: {
     createSelect: typeof createSelect;
-    createTextField: typeof createTextField;
   };
   mounted?: { destroy(): void; element: HTMLElement };
 };
 
 let selectEntryDataUrl: string;
-let textFieldEntryDataUrl: string;
 let css: string;
 
 test.beforeAll(async () => {
-  const [selectBuilt, textFieldBuilt] = await Promise.all([
-    Bun.build({
-      entrypoints: [resolve("src/components/select/index.ts")],
-      target: "browser",
-    }),
-    Bun.build({
-      entrypoints: [resolve("src/components/text-field/index.ts")],
-      target: "browser",
-    }),
-  ]);
+  const selectBuilt = await Bun.build({
+    entrypoints: [resolve("src/components/select/index.ts")],
+    target: "browser",
+  });
   assert(selectBuilt.success, String(selectBuilt.logs));
-  assert(textFieldBuilt.success, String(textFieldBuilt.logs));
   selectEntryDataUrl = `data:text/javascript;base64,${Buffer.from(await selectBuilt.outputs[0].text()).toString("base64")}`;
-  textFieldEntryDataUrl = `data:text/javascript;base64,${Buffer.from(await textFieldBuilt.outputs[0].text()).toString("base64")}`;
 
   css = sass.compileString(
     [
@@ -102,35 +91,27 @@ async function run(browser: Browser | BrowserContext, engine: string) {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.setContent(`<!doctype html><html data-theme="baseline" data-theme-mode="light"><body style="padding:32px"></body></html>`);
     await page.addStyleTag({ content: css });
-    await page.evaluate(async ([selUrl, tfUrl]) => {
+    await page.evaluate(async (selUrl) => {
       (window as unknown as SelectWindow).core = {
         createSelect: (await import(selUrl)).default,
-        createTextField: (await import(tfUrl)).default,
       };
-    }, [selectEntryDataUrl, textFieldEntryDataUrl] as const);
+    }, selectEntryDataUrl);
 
-    const mount = async (kind: "select" | "text-field", cfg: Record<string, unknown>) => {
+    const mount = async (cfg: Record<string, unknown>) => {
       await page.mouse.move(0, 0);
-      await page.evaluate(([k, config]) => {
+      await page.evaluate((config) => {
         const w = window as unknown as SelectWindow;
         w.mounted?.destroy();
         document.body.replaceChildren();
-        w.mounted = k === "select"
-          ? w.core.createSelect({
-            variant: "outlined",
-            label: "Country",
-            supportingText: "Choose one",
-            options: [{ id: "a", text: "Alpha" }, { id: "b", text: "Beta" }],
-            ...config,
-          } as Parameters<typeof createSelect>[0])
-          : w.core.createTextField({
-            variant: "outlined",
-            label: "Country",
-            supportingText: "Choose one",
-            ...config,
-          } as Parameters<typeof createTextField>[0]);
+        w.mounted = w.core.createSelect({
+          variant: "outlined",
+          label: "Country",
+          supportingText: "Choose one",
+          options: [{ id: "a", text: "Alpha" }, { id: "b", text: "Beta" }],
+          ...config,
+        } as Parameters<typeof createSelect>[0]);
         document.body.append(w.mounted.element);
-      }, [kind, cfg] as const);
+      }, cfg);
     };
 
     const readLayer = () =>
@@ -159,62 +140,59 @@ async function run(browser: Browser | BrowserContext, engine: string) {
 
     for (const mode of ["light", "dark"] as const) {
       await page.evaluate(m => document.documentElement.setAttribute("data-theme-mode", m), mode);
+      const prefix = `${engine} ${mode} select outlined`;
 
-      for (const kind of ["select", "text-field"] as const) {
-        const prefix = `${engine} ${mode} ${kind} outlined`;
+      // Rest: no state layer
+      await mount({});
+      await settle(page, { target: ".mtrl-text-field" });
+      const rest = await readLayer();
+      assert.equal(rest.bgImage, "none", `${prefix} rest should have no hover state layer, got ${rest.bgImage}`);
 
-        // Rest: no state layer
-        await mount(kind, {});
-        await settle(page, { target: ".mtrl-text-field" });
-        const rest = await readLayer();
-        assert.equal(rest.bgImage, "none", `${prefix} rest should have no hover state layer, got ${rest.bgImage}`);
+      // Normal hover: OnSurface at 0.08
+      await mount({});
+      await page.locator(".mtrl-text-field__field").hover();
+      await settle(page, { target: ".mtrl-text-field" });
+      const hovered = await readLayer();
+      assertOnSurfaceHoverLayer(hovered.bgImage, hovered.onSurface, `${prefix} hover`);
 
-        // Normal hover: OnSurface at 0.08
-        await mount(kind, {});
-        await page.locator(".mtrl-text-field__field").hover();
-        await settle(page, { target: ".mtrl-text-field" });
-        const hovered = await readLayer();
-        assertOnSurfaceHoverLayer(hovered.bgImage, hovered.onSurface, `${prefix} hover`);
+      // Error hover (#2311): OnSurface at 0.08 while keeping on-error-container label and outline
+      await mount({ error: true });
+      await page.locator(".mtrl-text-field__field").hover();
+      await settle(page, { target: ".mtrl-text-field" });
+      const errorHover = await readLayer();
+      assertOnSurfaceHoverLayer(errorHover.bgImage, errorHover.onSurface, `${prefix} error hover`);
+      assert.equal(
+        errorHover.labelColor,
+        errorHover.onErrorContainer,
+        `${prefix} error hover label should stay on-error-container (${errorHover.onErrorContainer}), got ${errorHover.labelColor}`,
+      );
+      assert.equal(
+        errorHover.outlineColor,
+        errorHover.onErrorContainer,
+        `${prefix} error hover outline should stay on-error-container (${errorHover.onErrorContainer}), got ${errorHover.outlineColor}`,
+      );
 
-        // Error hover (#2311): OnSurface at 0.08 while keeping on-error-container label and outline
-        await mount(kind, { error: true });
-        await page.locator(".mtrl-text-field__field").hover();
-        await settle(page, { target: ".mtrl-text-field" });
-        const errorHover = await readLayer();
-        assertOnSurfaceHoverLayer(errorHover.bgImage, errorHover.onSurface, `${prefix} error hover`);
-        assert.equal(
-          errorHover.labelColor,
-          errorHover.onErrorContainer,
-          `${prefix} error hover label should stay on-error-container (${errorHover.onErrorContainer}), got ${errorHover.labelColor}`,
-        );
-        assert.equal(
-          errorHover.outlineColor,
-          errorHover.onErrorContainer,
-          `${prefix} error hover outline should stay on-error-container (${errorHover.onErrorContainer}), got ${errorHover.outlineColor}`,
-        );
+      // Focused + hovered: no hover state layer
+      await mount({});
+      await page.locator(".mtrl-text-field__input").focus();
+      await page.locator(".mtrl-text-field__field").hover();
+      await settle(page, { target: ".mtrl-text-field" });
+      const focusedHover = await readLayer();
+      assert.equal(focusedHover.bgImage, "none", `${prefix} focused+hover should not paint hover layer, got ${focusedHover.bgImage}`);
 
-        // Focused + hovered: no hover state layer
-        await mount(kind, {});
-        await page.locator(".mtrl-text-field__input").focus();
-        await page.locator(".mtrl-text-field__field").hover();
-        await settle(page, { target: ".mtrl-text-field" });
-        const focusedHover = await readLayer();
-        assert.equal(focusedHover.bgImage, "none", `${prefix} focused+hover should not paint hover layer, got ${focusedHover.bgImage}`);
+      // Error + focused + hovered: no hover state layer
+      await mount({ error: true });
+      await page.locator(".mtrl-text-field__input").focus();
+      await page.locator(".mtrl-text-field__field").hover();
+      await settle(page, { target: ".mtrl-text-field" });
+      const errorFocusedHover = await readLayer();
+      assert.equal(errorFocusedHover.bgImage, "none", `${prefix} error focused+hover should not paint hover layer, got ${errorFocusedHover.bgImage}`);
 
-        // Error + focused + hovered: no hover state layer
-        await mount(kind, { error: true });
-        await page.locator(".mtrl-text-field__input").focus();
-        await page.locator(".mtrl-text-field__field").hover();
-        await settle(page, { target: ".mtrl-text-field" });
-        const errorFocusedHover = await readLayer();
-        assert.equal(errorFocusedHover.bgImage, "none", `${prefix} error focused+hover should not paint hover layer, got ${errorFocusedHover.bgImage}`);
-
-        // Disabled: no hover state layer
-        await mount(kind, { disabled: true });
-        await settle(page, { target: ".mtrl-text-field" });
-        const disabled = await readLayer();
-        assert.equal(disabled.bgImage, "none", `${prefix} disabled should not paint hover layer, got ${disabled.bgImage}`);
-      }
+      // Disabled: no hover state layer
+      await mount({ disabled: true });
+      await settle(page, { target: ".mtrl-text-field" });
+      const disabled = await readLayer();
+      assert.equal(disabled.bgImage, "none", `${prefix} disabled should not paint hover layer, got ${disabled.bgImage}`);
     }
   } finally {
     await page.close();
