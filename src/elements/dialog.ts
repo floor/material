@@ -118,9 +118,10 @@ const create = (config: DialogElementConfig): DialogElementComponent => {
   setFooterAlignment(footer, footerAlignment);
   // The factory draws the divider above its own footer only
   if (config.divider) {
-    dialog.element.append(
-      createDivider({ variant: "full-width", class: `${PREFIX}-dialog__divider ${PREFIX}-dialog__footer-divider` }).element
-    );
+    const divider = createDivider({ variant: "full-width", class: `${PREFIX}-dialog__divider ${PREFIX}-dialog__footer-divider` }).element;
+    // Let dialog CSS size the slotted footer's line like the factory's lines.
+    divider.style.removeProperty("height");
+    dialog.element.append(divider);
   }
   dialog.element.append(footer);
   return Object.assign(dialog, { show: () => dialog.open() });

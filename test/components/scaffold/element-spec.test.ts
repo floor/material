@@ -86,8 +86,9 @@ suite("the scaffold's tree, as a server writes it", () => {
   });
 
   test("the default page rule retains its bytes and declarations add only the named top bars", () => {
-    const defaultRules = "m-scaffold>m-app-bar[slot=top]::part(top-app-bar),m-scaffold>m-app-bar[slot=top]:not(:defined)," +
-      "m-scaffold>:not(m-app-bar)[slot=top]>m-app-bar::part(top-app-bar),m-scaffold>:not(m-app-bar)[slot=top]>m-app-bar:not(:defined){position:static}";
+    const defaultRules = ":where(m-scaffold>m-app-bar[slot=top])::part(top-app-bar)," +
+      ":where(m-scaffold>:not(m-app-bar)[slot=top]>m-app-bar)::part(top-app-bar){position:relative;z-index:auto}" +
+      "m-scaffold>m-app-bar[slot=top]:not(:defined),m-scaffold>:not(m-app-bar)[slot=top]>m-app-bar:not(:defined){position:static}";
     expect(scaffoldPageRules()).toBe(defaultRules);
     expect(scaffoldPageRules("m", "list-bottom")).toBe(defaultRules);
     const declared = scaffoldPageRules("m", ["detail-top"]);
