@@ -632,18 +632,23 @@ describe('slider track geometry', () => {
   });
 
   test('a centred slider: active from the centre, the gap on the handle side only', async () => {
+    const piece = (left: string, width: string, active: boolean) => ({
+      left: `var(--mtrl-slider-segment-start, ${left})`,
+      width: `var(--mtrl-slider-segment-length, ${width})`,
+      active,
+    });
     const above = await sized({ centered: true, min: -50, max: 50, value: 25 });
     expect(segments(above)).toEqual([
-      { left: '0px', width: 'calc(50% - 8px)', active: false },
-      { left: '50%', width: 'calc(25% - 11px)', active: true },
-      { left: 'calc(75% + 5px)', width: 'calc(25% - 5px)', active: false },
+      piece('0px', 'calc(50% - 8px)', false),
+      piece('50%', 'calc(25% - 11px)', true),
+      piece('calc(75% + 5px)', 'calc(25% - 5px)', false),
     ]);
     expect(dots(above)).toEqual(['4px', 'calc(100% - 8px)']);
     const below = await sized({ centered: true, min: -50, max: 50, value: -25 });
     expect(segments(below)).toEqual([
-      { left: '0px', width: 'calc(25% - 5px)', active: false },
-      { left: 'calc(25% + 11px)', width: 'calc(25% - 11px)', active: true },
-      { left: 'calc(50% + 8px)', width: 'calc(50% - 8px)', active: false },
+      piece('0px', 'calc(25% - 5px)', false),
+      piece('calc(25% + 11px)', 'calc(25% - 11px)', true),
+      piece('calc(50% + 8px)', 'calc(50% - 8px)', false),
     ]);
   });
 
