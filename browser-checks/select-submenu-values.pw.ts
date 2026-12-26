@@ -180,7 +180,11 @@ test("select with submenu: setValue, initial value, pointer/keyboard pick, getOp
     (window as unknown as TestWindow).__t.input.focus();
   });
   await page.keyboard.press("ArrowDown");
-  await page.locator('.mtrl-menu__item[data-id="more"]').waitFor({ state: "visible" });
+  await page.locator(".mtrl-select__menu.mtrl-menu--visible").waitFor({ state: "visible" });
+  await page.waitForFunction(() => {
+    const menu = document.querySelector(".mtrl-select__menu.mtrl-menu--visible");
+    return Boolean(menu && menu.contains(document.activeElement));
+  });
   // Step down until focus reaches "More colors"
   for (let i = 0; i < 4; i++) {
     const activeId = await page.evaluate(() => document.activeElement?.getAttribute("data-id"));
