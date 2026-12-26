@@ -29,6 +29,7 @@
 
 import { bindSuggestions } from "../components/text-field/features/suggestions";
 import { applyTextFieldRows } from "../components/text-field/features/rows";
+import { syncClearButton } from "../components/text-field/features/clear-button";
 import createTextField from "../components/text-field";
 import { checkLeadingLabel, checkTrailingLabel } from "../components/text-field/api";
 import { resolveInputDir } from "../components/text-field/config";
@@ -245,7 +246,14 @@ const textFieldSpec = {
     pattern: { type: "string", config: "pattern", update: inputAttribute("pattern") },
     // The input's required and the label's asterisk together
     required: { type: "boolean", config: "required", update: (c, v) => void c.setRequired(!!v) },
-    readonly: { type: "boolean", config: "readonly", update: inputAttribute("readonly") },
+    readonly: {
+      type: "boolean",
+      config: "readonly",
+      update: (c, v) => {
+        inputAttribute("readonly")(c, v);
+        syncClearButton(c);
+      },
+    },
     disabled: { type: "boolean", config: "disabled", update: (c, v) => void (v ? c.disable() : c.enable()) },
     error: { type: "boolean", config: "error", update: (c, v) => void c.setError(!!v) },
     autocomplete: { type: "string", config: "autocomplete", update: inputAttribute("autocomplete") },

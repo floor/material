@@ -413,6 +413,128 @@ const runEngine = async (engine: string, host: Browser | BrowserContext): Promis
         await settle(page);
         const dis = await state();
         check(dis.hidden === true && dis.endPadding === 16, `${tag}: disabled clearButton-only hides button and keeps 16px end padding, hidden=${dis.hidden} endPadding=${dis.endPadding}px`);
+
+        // Finding 2a: field created disabled, then enabled -> clear button becomes enabled, visible on focus, and clears on click; then disabled again -> disabled & hidden.
+        await page.evaluate(({ api }) => {
+          const w = window as unknown as { __field: { element?: HTMLElement; enable?: () => void } };
+          if (api === "factory") w.__field.enable?.();
+          else (w.__field as unknown as HTMLElement).removeAttribute("disabled");
+          const host = (w.__field.element ?? w.__field) as HTMLElement;
+          const scope = host.shadowRoot ?? host;
+          (scope.querySelector(".mtrl-text-field__input") as HTMLElement).focus();
+        }, { api });
+        await settle(page);
+        const afterEnable = await page.evaluate(() => {
+          const w = window as unknown as { __field: { element?: HTMLElement } };
+          const host = (w.__field.element ?? w.__field) as HTMLElement;
+          const scope = host.shadowRoot ?? host;
+          const btn = scope.querySelector(".mtrl-text-field__clear-button") as HTMLButtonElement;
+          return { disabled: btn.disabled, hidden: btn.hidden };
+        });
+        check(afterEnable.disabled === false && afterEnable.hidden === false, `${tag}: enabling a field created disabled enables and shows clear button, got ${JSON.stringify(afterEnable)}`);
+        await page.click(".mtrl-text-field__clear-button").catch(() => {});
+        await settle(page);
+        const afterEnableClick = await state();
+        check(afterEnableClick.value === "", `${tag}: clear button works after enable(), got ${JSON.stringify(afterEnableClick.value)}`);
+
+        // Re-populate and disable() live -> clear button becomes disabled and hidden.
+        await page.evaluate(({ api }) => {
+          const w = window as unknown as { __field: { element?: HTMLElement; disable?: () => void } };
+          const host = (w.__field.element ?? w.__field) as HTMLElement;
+          const scope = host.shadowRoot ?? host;
+          const input = scope.querySelector(".mtrl-text-field__input") as HTMLInputElement;
+          input.value = "Ada";
+          input.dispatchEvent(new Event("input", { bubbles: true }));
+          if (api === "factory") w.__field.disable?.();
+          else (w.__field as unknown as HTMLElement).setAttribute("disabled", "");
+        }, { api });
+        await settle(page);
+        const afterDisable = await page.evaluate(() => {
+          const w = window as unknown as { __field: { element?: HTMLElement } };
+          const host = (w.__field.element ?? w.__field) as HTMLElement;
+          const scope = host.shadowRoot ?? host;
+          const btn = scope.querySelector(".mtrl-text-field__clear-button") as HTMLButtonElement;
+          return { disabled: btn.disabled, hidden: btn.hidden };
+        });
+        check(afterDisable.disabled === true && afterDisable.hidden === true, `${tag}: disable() live disables and hides clear button, got ${JSON.stringify(afterDisable)}`);
+
+        // Finding 2b: surrounding <fieldset disabled> disables/hides clear button, then enabling fieldset restores it.
+        await page.evaluate(({ api }) => {
+          const stage = document.getElementById("stage")!;
+          stage.innerHTML = "";
+          const fs = document.createElement("fieldset");
+          fs.id = "fs-dis";
+          fs.disabled = true;
+          const w = window as unknown as { tf: { createTextField: (cfg: Record<string, unknown>) => { element: HTMLElement } }; __field?: unknown };
+          if (api === "factory") {
+            const field = w.tf.createTextField({ label: "Fieldset", clearButton: true, value: "Ada" });
+            fs.appendChild(field.element);
+            w.__field = field;
+          } else {
+            const el = document.createElement("m-text-field");
+            el.setAttribute("label", "Fieldset");
+            el.setAttribute("clear-button", "");
+            el.setAttribute("value", "Ada");
+            fs.appendChild(el);
+            w.__field = el;
+          }
+          stage.appendChild(fs);
+        }, { api });
+        await settle(page);
+        const fsDisabled = await page.evaluate(() => {
+          const w = window as unknown as { __field: { element?: HTMLElement } };
+          const host = (w.__field.element ?? w.__field) as HTMLElement;
+          const scope = host.shadowRoot ?? host;
+          const btn = scope.querySelector(".mtrl-text-field__clear-button") as HTMLButtonElement;
+          return { matchesDisabled: btn.matches(":disabled"), hidden: btn.hidden };
+        });
+        check(fsDisabled.matchesDisabled === true && fsDisabled.hidden === true, `${tag}: <fieldset disabled> disables and hides clear button, got ${JSON.stringify(fsDisabled)}`);
+        await page.evaluate(() => {
+          (document.getElementById("fs-dis") as HTMLFieldSetElement).disabled = false;
+          const w = window as unknown as { __field: { element?: HTMLElement } };
+          const host = (w.__field.element ?? w.__field) as HTMLElement;
+          const scope = host.shadowRoot ?? host;
+          (scope.querySelector(".mtrl-text-field__input") as HTMLElement).focus();
+        });
+        await settle(page);
+        const fsEnabled = await page.evaluate(() => {
+          const w = window as unknown as { __field: { element?: HTMLElement } };
+          const host = (w.__field.element ?? w.__field) as HTMLElement;
+          const scope = host.shadowRoot ?? host;
+          const btn = scope.querySelector(".mtrl-text-field__clear-button") as HTMLButtonElement;
+          return { disabled: btn.disabled, matchesDisabled: btn.matches(":disabled"), hidden: btn.hidden };
+        });
+        check(!fsEnabled.disabled && !fsEnabled.matchesDisabled && fsEnabled.hidden === false, `${tag}: enabling <fieldset> enables and shows clear button on focus, got ${JSON.stringify(fsEnabled)}`);
+
+        // Finding 3: readonly toggled live while focused with a value hides clear button immediately and restores it when removed.
+        if (api === "element") {
+          await page.evaluate(() => {
+            const stage = document.getElementById("stage")!;
+            stage.innerHTML = "";
+            const el = document.createElement("m-text-field");
+            el.setAttribute("label", "Live RO");
+            el.setAttribute("clear-button", "");
+            el.setAttribute("value", "Ada");
+            stage.appendChild(el);
+            (window as unknown as { __field: unknown }).__field = el;
+            (el.shadowRoot!.querySelector(".mtrl-text-field__input") as HTMLElement).focus();
+          });
+          await settle(page);
+          let roLive = await state();
+          check(roLive.hidden === false, `${tag}: live readonly test starts with visible clear button, got ${roLive.hidden}`);
+          await page.evaluate(() => {
+            ((window as unknown as { __field: HTMLElement }).__field).setAttribute("readonly", "");
+          });
+          await settle(page);
+          roLive = await state();
+          check(roLive.hidden === true, `${tag}: setting readonly while focused hides clear button immediately, got ${roLive.hidden}`);
+          await page.evaluate(() => {
+            ((window as unknown as { __field: HTMLElement }).__field).removeAttribute("readonly");
+          });
+          await settle(page);
+          roLive = await state();
+          check(roLive.hidden === false, `${tag}: removing readonly while focused restores clear button immediately, got ${roLive.hidden}`);
+        }
       }
     }
 
