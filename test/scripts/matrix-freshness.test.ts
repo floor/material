@@ -343,7 +343,7 @@ describe("matrix freshness plants", () => {
     write(check.root, path, matrixJson(record));
     expect(await checkMatrixProvenance(check.root)).toEqual({ ok: true });
     await expect(check.generate(true, { components: ["bottom-app-bar"] })).rejects.toThrow(
-      `Regenerated matrix records differ: ${path}`,
+      new RegExp(`^Regenerated matrix records differ: (?:conformance/matrix/index\\.json, )?${path.replace(".", "\\.")}$`),
     );
   });
 
