@@ -666,6 +666,73 @@ for (const mode of ["single", "multiple"] as const) {
   });
 }
 
+test("page receives a factory control change in either slot and one list change for a joined element", async ({ page }) => {
+  await openPage(page);
+  const changes = await page.evaluate(async () => {
+    const w = window as unknown as FixtureWindow;
+    w.defineSwitch();
+    w.defineList();
+    const seen: string[] = [];
+    document.addEventListener("change", event => seen.push((event.composedPath()[0] as Element).localName));
+    const factory: string[][] = [];
+    for (const multiSelect of [false, true]) {
+      for (const slot of ["leading", "trailing"] as const) {
+        const control = document.createElement("m-switch");
+        const list = w.createList({
+          multiSelect,
+          items: [{ id: "a", headline: "A", [slot]: { type: "control", content: control } }],
+        });
+        document.querySelector("#factory")!.replaceChildren(list.element);
+        await w.__lc.settle();
+        control.shadowRoot!.querySelector("input")!.click();
+        await w.__lc.settle();
+        factory.push(seen.splice(0));
+        list.destroy();
+      }
+    }
+    await w.__lc.mountPair("m-switch", "multiple", [{ id: "a", headline: "A" }]);
+    w.__lc.clickRow("element", 0);
+    await w.__lc.settle();
+    const row = seen.splice(0);
+    w.__lc.clickControl("element", 0);
+    await w.__lc.settle();
+    return { factory, row, direct: seen };
+  });
+  expect(changes).toEqual({
+    factory: [["m-switch"], ["m-switch"], ["m-switch"], ["m-switch"]],
+    row: ["m-list"],
+    direct: ["m-list"],
+  });
+});
+
+test("factory without selection leaves late checkable elements alone", async ({ page }) => {
+  await openPage(page);
+  const states = await page.evaluate(async () => {
+    const w = window as unknown as FixtureWindow;
+    let changes = 0;
+    document.addEventListener("change", () => { changes++; });
+    const controls = [document.createElement("m-switch"), document.createElement("m-checkbox")];
+    controls[0]!.setAttribute("checked", "");
+    const list = w.createList({
+      trackSelection: false,
+      items: controls.map((content, i) => ({
+        id: String(i), headline: String(i), trailing: { type: "control" as const, content },
+      })),
+    });
+    document.querySelector("#factory")!.append(list.element);
+    await w.__lc.settle();
+    w.defineSwitch();
+    w.defineCheckbox();
+    await w.__lc.settle();
+    const read = () => controls.map(control => control.shadowRoot!.querySelector("input")!.checked);
+    const initial = read();
+    list.setSelection(["1"]);
+    await list.refresh();
+    return { initial, refreshed: read(), changes };
+  });
+  expect(states).toEqual({ initial: [true, false], refreshed: [true, false], changes: 0 });
+});
+
 test("a row with m-radios keeps its current behaviour", async ({ page }) => {
   await openPage(page);
   await page.evaluate(() => (window as unknown as FixtureWindow).__lc.mountRadios());
