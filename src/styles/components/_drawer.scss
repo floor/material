@@ -13,16 +13,11 @@ $standard-border-width: 1px;
 // Only used as a CSS fallback if --#{base.$prefix}-drawer-width is not set by JS
 $default-width: 360px;
 
-// Section motion: three component tokens an app can set on the drawer (or any
-// ancestor). Their defaults are the menu's reveal, so the two move together
-// unless an app separates them on purpose. Reduced motion still wins.
-//   --mtrl-drawer-section-motion-duration  (default duration-medium1, 250ms)
-//   --mtrl-drawer-section-motion-easing    (default easing-emphasized)
-//   --mtrl-drawer-section-reveal-scale     (default 0: the rows scale from the
-//     header like a menu; 1: a plain height reveal with the fade)
+// The section height, fade and chevron share the menu's duration and easing.
+// The optional reveal scale adds a transform when a consumer sets it below 1.
 $section-duration: var(--#{base.$prefix}-drawer-section-motion-duration, #{v.motion("duration-medium1")});
 $section-easing: var(--#{base.$prefix}-drawer-section-motion-easing, #{v.motion("easing-emphasized")});
-$section-reveal-scale: var(--#{base.$prefix}-drawer-section-reveal-scale, 0);
+$section-reveal-scale: var(--#{base.$prefix}-drawer-section-reveal-scale, 1);
 
 // ==========================================================================
 // ROOT CONTAINER
@@ -662,15 +657,11 @@ $section-reveal-scale: var(--#{base.$prefix}-drawer-section-reveal-scale, 0);
 
     &__group-items {
         display: grid;
-        grid-template-rows: 0fr;
+        grid-template-rows: minmax(0, 0fr);
         visibility: hidden;
         overflow: hidden;
-        // The panel's height opens and closes on the menu's timing
-        // (m3.material.io/components/menu guidelines read 2026-11-24; the
-        // menu's own reveal is styles/components/_menu.scss: transform
-        // scaleY + opacity, duration-medium1, easing-emphasized) — no
-        // spring, so the content below moves with the same curve the menu
-        // draws.
+        // A single track controls the exposed height and the space
+        // occupied by the section on the menu's easing curve.
         // The panel's visibility is the plumbing around the reveal, not part
         // of it: expanding flips it visible at once — a row has to be
         // focusable the instant its section opens — and collapsing delays
@@ -682,7 +673,7 @@ $section-reveal-scale: var(--#{base.$prefix}-drawer-section-reveal-scale, 0);
     }
 
     &__group--expanded > &__group-items {
-        grid-template-rows: 1fr;
+        grid-template-rows: minmax(0, 1fr);
         visibility: visible;
         transition:
             grid-template-rows $section-duration $section-easing,
@@ -697,23 +688,13 @@ $section-reveal-scale: var(--#{base.$prefix}-drawer-section-reveal-scale, 0);
     }
 
     &__group-items-inner {
-        // min-height: 0 lets the track shrink below the rows' height. The
-        // clip is the panel's overflow: hidden above — during fractional
-        // grid sizing the inner's own box lags the panel (the interpolated
-        // fr track resolves the inner's height as the eased fraction
-        // squared), and an inner clip cut the bottom of the rows while the
-        // panel was already at the menu's fraction. The fade rides the same
-        // tokens as the panel's height.
-        min-height: 0;
-        // The rows grow from the header the way a menu grows from its
-        // opener: the menu's own reveal (scaleY from the top edge with a
-        // fade, duration-medium1, easing-emphasized), shared through the
-        // mixin so the two cannot drift. The panel's height above rides the
-        // same duration and curve, so the rows below the section move in
-        // step with the scale instead of jumping.
-        @include m.reveal-motion;
-        // The drawer's tokens over the shared reveal's literal timing.
+        // Keep the content at its natural height and let the grid's overflow
+        // clip reveal it. A fractional track can stretch the child to a
+        // different height than the panel while it is growing or shrinking.
+        block-size: max-content;
+        opacity: 0;
         transform: scaleY($section-reveal-scale);
+        transform-origin: top center;
         transition:
             transform $section-duration $section-easing,
             opacity $section-duration $section-easing;
