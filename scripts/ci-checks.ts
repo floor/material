@@ -69,7 +69,7 @@ const SHARDS: Readonly<Record<string, readonly string[]>> = {
   // Keep the expensive FAB menu cases in a separate shard from navigation-rail and material-compat.
   "container-08": [
     "navigation-rail", "zoom-shadow", "material-compat", "tabs-scrollable", "tabs-fixed-row",
-    "ripple-zoom", "settle-helper", "shape-logical-corners", "boolean-value-default", "forced-colors-buttons", "toolbar-collapse-label",
+    "ripple-zoom", "settle-helper", "shape-logical-corners", "shape-mixin-sides", "boolean-value-default", "forced-colors-buttons", "toolbar-collapse-label",
     "carousel-reference", "carousel-uncontained-widths", "carousel-loop-inset", "carousel-size-stability", "scroll-field",
   ],
   "container-11": [
@@ -233,6 +233,7 @@ export const GROUPS: readonly Group[] = [
   { group: "card-vertical-actions", browsers: "chromium firefox webkit", checks: ["card-vertical-actions:check"] },
   { group: "settle-helper", browsers: "chromium webkit", checks: ["browser-settle:check"] },
   { group: "shape-logical-corners", browsers: "chromium firefox webkit", checks: ["shape-logical-corners:check"] },
+  { group: "shape-mixin-sides", browsers: "chromium firefox webkit", checks: ["shape-mixin-sides:check"] },
   { group: "styles", browsers: "chromium", checks: ["preupgrade:check", "tokens:check", "tokens:catalogue-browser:check", "contrast-emit:check", "theme-root-scope:check", "theme-runtime:check", "theme-roles:check", "surface-tint-role:check", "theme-origins:check", "spring-tokens:check", "base-lite:check", "base-elements:check", "typescale-consumers:check", "component-sheets:check", "density:check"] },
   { group: "ssr-a", browsers: "chromium", checks: ["ssr:check:a", "ssr-nonce-csp:check"] },
   { group: "ssr-b", browsers: "firefox webkit", checks: ["ssr:check:b"] },
