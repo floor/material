@@ -5,8 +5,17 @@
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
 import { engines, test, type Browser, type BrowserContext } from "./fixtures";
+import type { MotionScheme, MotionSpringToken, SpringEvalOptions, SpringRun, SpringRunOptions, SpringSample, SpringSpec } from "../src/core/motion/spring";
 
 engines("chromium", "firefox", "webkit");
+
+type MotionWindow = Window & {
+  __motion: {
+    motionSpring: (token: MotionSpringToken, scheme?: MotionScheme) => SpringSpec;
+    runSpring: (spec: SpringSpec, options: SpringRunOptions) => SpringRun;
+    evaluateSpring: (spec: SpringSpec, elapsedMs: number, options?: SpringEvalOptions) => SpringSample;
+  };
+};
 
 const repoRoot = resolve(import.meta.dir, "..");
 let js = "";
@@ -25,7 +34,7 @@ test.beforeAll(async () => {
         build.onLoad({ filter: /motion-spring-entry\.ts$/ }, () => ({
           contents: `
 import { evaluateSpring, motionSpring, runSpring } from ${JSON.stringify(resolve(repoRoot, "src/core/motion/index.ts"))};
-(window as any).__motion = { evaluateSpring, motionSpring, runSpring };
+(window as unknown as { __motion: unknown }).__motion = { evaluateSpring, motionSpring, runSpring };
 `,
           loader: "ts",
         }));
@@ -44,7 +53,7 @@ async function runInBrowser(browser: Browser) {
 
     // 1. Expressive fast-spatial (ζ = 0.6, k = 800): overshoots ~9.5%, settles ~420ms
     const exprFast = await page.evaluate(async () => {
-      const { motionSpring, runSpring } = (window as any).__motion;
+      const { motionSpring, runSpring } = (window as MotionWindow).__motion;
       const box = document.getElementById("box")!;
       const values: number[] = [];
       const t0 = performance.now();
@@ -80,7 +89,7 @@ async function runInBrowser(browser: Browser) {
 
     // 2. Standard fast-spatial (ζ = 0.9, k = 1400): minimal bounce (<= 1.01), settles faster (~230ms)
     const stdFast = await page.evaluate(async () => {
-      const { motionSpring, runSpring } = (window as any).__motion;
+      const { motionSpring, runSpring } = (window as MotionWindow).__motion;
       const values: number[] = [];
       const t0 = performance.now();
       const run = runSpring(motionSpring("fast-spatial", "standard"), {
@@ -99,7 +108,7 @@ async function runInBrowser(browser: Browser) {
 
     // 3. Critically damped default-effects (ζ = 1.0, k = 1600): zero overshoot
     const effects = await page.evaluate(async () => {
-      const { motionSpring, runSpring } = (window as any).__motion;
+      const { motionSpring, runSpring } = (window as MotionWindow).__motion;
       const values: number[] = [];
       const t0 = performance.now();
       const run = runSpring(motionSpring("default-effects"), {
@@ -117,7 +126,7 @@ async function runInBrowser(browser: Browser) {
 
     // 4. Mid-flight stop() returns live { value, velocity } for seamless retargeting
     const retarget = await page.evaluate(async () => {
-      const { motionSpring, runSpring } = (window as any).__motion;
+      const { motionSpring, runSpring } = (window as MotionWindow).__motion;
       const spec = motionSpring("default-spatial", "expressive");
       const first = runSpring(spec, { from: 0, to: 1, onFrame: () => {} });
       await new Promise((r) => setTimeout(r, 45));
@@ -147,7 +156,7 @@ async function runInBrowser(browser: Browser) {
     // 5. Reduced motion on by default: immediate jump to target without rAF
     await page.emulateMedia({ reducedMotion: "reduce" });
     const reduced = await page.evaluate(async () => {
-      const { motionSpring, runSpring } = (window as any).__motion;
+      const { motionSpring, runSpring } = (window as MotionWindow).__motion;
       const values: number[] = [];
       const t0 = performance.now();
       const run = runSpring(motionSpring("slow-spatial"), {
