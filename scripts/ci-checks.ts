@@ -65,7 +65,7 @@ const SHARDS: Readonly<Record<string, readonly string[]>> = {
   "container-09": ["carousel-compare"],
   "conformance-matrix": ["conformance-matrix"],
   "menu-context": ["menu-context"],
-  "timepicker-element-motion": ["timepicker-element-motion"],
+  "timepicker-element-motion": ["timepicker-element-motion", "timepicker-toggle-ripple"],
   // Keep the expensive FAB menu cases in a separate shard from navigation-rail and material-compat.
   "container-08": [
     "navigation-rail", "navigation-rail-toggle-ripple", "zoom-shadow", "material-compat", "tabs-scrollable", "tabs-fixed-row",
@@ -229,6 +229,7 @@ export const GROUPS: readonly Group[] = [
   { group: "timepicker-element-motion", browsers: "chromium firefox webkit", checks: ["timepicker-element-motion:check", "picker-scrim-motion:check", "timepicker-dialog-targets:check", "timepicker-inline-targets:check", "timepicker-keyboard:check", "timepicker-input-focus-border:check", "timepicker-focus-ring:check"] },
   { group: "drawer-section-height-motion", browsers: "chromium firefox webkit", checks: ["drawer-section-height-motion:check"] },
   { group: "timepicker-dial-targets", browsers: "chromium webkit", checks: ["timepicker-dial-targets:check"] },
+  { group: "timepicker-toggle-ripple", browsers: "chromium firefox webkit", checks: ["timepicker-toggle-ripple:check"] },
   { group: "upgrade-focus", browsers: "chromium firefox webkit", checks: ["upgrade-focus:check", "upgrade-focus-rest:check", "upgrade-checked-state:check", "upgrade-text-state:check", "upgrade-control-focus:check"] },
   { group: "form-control-state", browsers: "chromium firefox webkit", checks: ["form-control-state:check", "solid-forms:check"] },
   { group: "boolean-value-default", browsers: "chromium firefox webkit", checks: ["boolean-value-default:check"] },
