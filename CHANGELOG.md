@@ -31,6 +31,18 @@ Older releases:
 
 ## [Unreleased]
 
+## [3.23.11] - 2026-12-26
+
+### Fixed
+
+- **Button group**: Selected-only labels animate to their actual text width, in step with the button padding and gap. (#2293)
+- **Navigation drawer**: Opening scrim dimming now fades in 250 ms instead of 450 ms (no visible overshoot; opacity stops at 1). (#2295)
+- **Navigation drawer**: Collapsible sections reveal their rows in step with the panel height. (#2294)
+- **Extended FAB**: Entrance animation uses emphasized decelerate instead of CSS `ease`, and expand uses `cubic-bezier(0, 0, 0, 1)`. (#2295)
+- **List**: A trailing `<m-checkbox>` or `<m-switch>` element in a row takes part in the row's selection and takes the row's name. (#2288)
+- **List**: Refreshing list rows preserves the focus of existing row controls. (#2283)
+- **Side sheet**: Opening scrim dimming now fades in 250 ms instead of 450 ms (no visible overshoot; opacity stops at 1). (#2295)
+
 ## [3.23.10] - 2026-12-26
 
 ### Fixed
@@ -762,7 +774,8 @@ Elements batch stylesheet direction reads, and a failed listener leaves other li
 - **Tooltip**: Absent caret uses its built-in default. Clearing the Vue prop restores it. (#849)
 - **Tabs**: Absent scrollable uses its built-in default. Clearing the Vue prop restores it. (#849)
 
-[Unreleased]: https://github.com/floor/material/compare/v3.23.10...HEAD
+[Unreleased]: https://github.com/floor/material/compare/v3.23.11...HEAD
+[3.23.11]: https://github.com/floor/material/compare/v3.23.10...v3.23.11
 [3.23.10]: https://github.com/floor/material/compare/v3.23.9...v3.23.10
 [3.23.9]: https://github.com/floor/material/compare/v3.23.8...v3.23.9
 [3.23.8]: https://github.com/floor/material/compare/v3.23.7...v3.23.8
