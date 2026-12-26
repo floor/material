@@ -819,9 +819,23 @@ jobs:
             elif [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/next ]; then
               branch=next
             fi
-            gh api "repos/$GITHUB_REPOSITORY/commits/$sha/pulls" |
-              jq -r --arg sha "$sha" --arg branch "$branch" '[.[] | select(.merged_at != null and .merge_commit_sha == $sha and .base.ref == $branch) | .body // ""][0] // ""' \
-              > analysis/size-push-pr-body.txt
+            pulls=$(gh api "repos/$GITHUB_REPOSITORY/commits/$sha/pulls")
+            merged_found=$(jq -r --arg sha "$sha" --arg branch "$branch" '[.[] | select(.merged_at != null and .merge_commit_sha == $sha and .base.ref == $branch)] | length' <<< "$pulls")
+            if [ "$merged_found" -gt 0 ]; then
+              jq -r --arg sha "$sha" --arg branch "$branch" '[.[] | select(.merged_at != null and .merge_commit_sha == $sha and .base.ref == $branch) | .body // ""][0] // ""' <<< "$pulls" \
+                > analysis/size-push-pr-body.txt
+            elif [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] && [ -z "$NIGHTLY_NEXT_REVISION" ]; then
+              head_ref="${GITHUB_REF#refs/heads/}"
+              if [ "$GITHUB_REF" = "refs/heads/$head_ref" ] && [[ "$head_ref" =~ ^forward-merge/v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+                jq -r --arg sha "$GITHUB_SHA" --arg head "$head_ref" --arg repo "$GITHUB_REPOSITORY" \
+                  '[.[] | select(.state == "open" and .merged_at == null and .head.sha == $sha and .head.ref == $head and .head.repo.full_name == $repo and .base.ref == "next" and .user.login == "github-actions[bot]") | .body // ""][0] // ""' \
+                  <<< "$pulls" > analysis/size-push-pr-body.txt
+              else
+                : > analysis/size-push-pr-body.txt
+              fi
+            else
+              : > analysis/size-push-pr-body.txt
+            fi
           fi
       # Nightly runs and direct pushes to next report growth as warnings.
       - name: Report and gate growth since the previous release
