@@ -10,10 +10,12 @@ export const withSelection = (config: ListConfig<ListItem>) =>
   const rows = () => component.list?.getRows() ?? [];
   const rowFor = (id: string | number) => rows().find(row => row.id === String(id));
   const className = component.getClass("list__item--selected");
-  /** A row's trailing checkable control, when it has one: the row's action too. */
+  // Only multiple selection joins a checkable element to the row. Native
+  // controls also join single selection. With tracking off the app owns both.
   const controlFor = (row: ListRow): HTMLElement | undefined => {
+    if (!config.trackSelection) return undefined;
     const slot = row.element.querySelector<HTMLElement>(`.${component.getClass("list__trailing")}[data-list-control]`);
-    return slot ? controlIn(slot) : undefined;
+    return slot ? controlIn(slot, !!config.multiSelect) : undefined;
   };
   /** A control's on state: a native checked box, or an ARIA switch. */
   const isChecked = (control: HTMLElement): boolean =>
@@ -104,15 +106,19 @@ export const withSelection = (config: ListConfig<ListItem>) =>
     const next = event.key === "Home" ? 0 : event.key === "End" ? enabled.length - 1 : Math.max(0, Math.min(enabled.length - 1, current + (event.key === "ArrowUp" ? -1 : 1)));
     event.preventDefault(); event.stopPropagation(); enabled[next]?.action?.focus();
   };
-  /** The list's change carries the press to the app; a checkable element's own composed change stays inside it. */
+  // Only a joined control has its change reported by the list.
   const stopControlChange = (event: Event) => {
-    if (event.target instanceof Element && checkableElementHost(event.target)) event.stopPropagation();
+    const host = event.target;
+    if (!(host instanceof Element) || !checkableElementHost(host)) return;
+    const row = ownedRow(event);
+    const control = row && controlFor(row);
+    if (control && (control === host || host.shadowRoot?.contains(control))) event.stopPropagation();
   };
   component.element.addEventListener("click", blockDisabled, true);
   component.element.addEventListener("click", activate);
   component.element.addEventListener("keydown", blockDisabled, true);
   component.element.addEventListener("keydown", navigate);
-  if (config.trackSelection) component.element.addEventListener("change", stopControlChange);
+  if (config.trackSelection && config.multiSelect) component.element.addEventListener("change", stopControlChange);
   if (component.list) resources.add(component.list.onRender(() => {
     // A row whose control upgraded after it was built starts from the
     // control's state, as it would have at construction.
@@ -123,7 +129,7 @@ export const withSelection = (config: ListConfig<ListItem>) =>
     component.element.removeEventListener("click", activate);
     component.element.removeEventListener("keydown", blockDisabled, true);
     component.element.removeEventListener("keydown", navigate);
-    if (config.trackSelection) component.element.removeEventListener("change", stopControlChange);
+    if (config.trackSelection && config.multiSelect) component.element.removeEventListener("change", stopControlChange);
     selected.clear();
   });
   apply();
