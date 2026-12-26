@@ -2,6 +2,7 @@ import { setHTML } from "../../../core/dom/html";
 import type { ListItem, ListSlot } from "../types";
 
 let nextLabel = 0;
+const slotMarkup = new WeakMap<HTMLElement, string>();
 export const itemLabel = (item: ListItem): string => String(item.headline ?? item.text ?? item.title ?? item.name ?? item.id ?? "");
 export const isDataItem = (item: ListItem): boolean => !item.kind || item.kind === "item";
 export const itemId = (item: ListItem, index: number): string => String(item.id ?? index);
@@ -39,35 +40,72 @@ export function renderAnatomy(item: ListItem, getClass: (name: string) => string
   }
   const doc = row.ownerDocument;
   const lines = item.lines ?? (item.overline && item.supportingText ? 3 : item.overline || item.supportingText ? 2 : 1);
-  row.dataset.lines = String(lines);
-  row.classList.add(getClass(`list__item--${["one", "two", "three"][lines - 1]}-line`));
-  const text = doc.createElement("div"); text.className = getClass("list__text");
-  const appendText = (name: string, value: string) => {
-    const element = doc.createElement("div"); element.className = getClass(`list__${name}`);
-    element.textContent = value; text.append(element); return element;
+  const lineClass = (count: number) => getClass(`list__item--${["one", "two", "three"][count - 1]}-line`);
+  if (row.dataset.lines !== String(lines)) {
+    if (row.dataset.lines) row.classList.remove(lineClass(Number(row.dataset.lines)));
+    row.dataset.lines = String(lines);
+    row.classList.add(lineClass(lines));
+  }
+  const part = (parent: HTMLElement, name: string) =>
+    Array.from(parent.children).find(child => child.classList.contains(getClass(`list__${name}`))) as HTMLElement | undefined;
+  const block = (name: string) => {
+    const element = doc.createElement("div");
+    element.className = getClass(`list__${name}`);
+    return element;
   };
-  const identifier = `${getClass("list")}-${++nextLabel}`;
-  if (item.overline) appendText("overline", item.overline);
-  const headline = appendText("headline", itemLabel(item)); headline.id = `${identifier}-headline`;
-  const supporting = item.supportingText ? appendText("supporting", item.supportingText) : undefined;
-  if (supporting) supporting.id = `${identifier}-supporting`;
-  const slot = (position: "leading" | "trailing", value: ListSlot) => {
-    const el = doc.createElement("div");
+  const writeText = (element: HTMLElement, value: string) => {
+    if (element.textContent !== value) element.textContent = value;
+  };
+  const text = part(row, "text") ?? block("text");
+  if (text.parentNode !== row) row.append(text);
+  const headline = part(text, "headline") ?? block("headline");
+  if (!headline.id) headline.id = `${getClass("list")}-${++nextLabel}-headline`;
+  writeText(headline, itemLabel(item));
+  if (headline.parentNode !== text) text.append(headline);
+
+  const updateTextPart = (name: "overline" | "supporting", value: string | undefined) => {
+    const previous = part(text, name);
+    if (!value) {
+      previous?.remove();
+      return undefined;
+    }
+    const element = previous ?? block(name);
+    writeText(element, value);
+    if (!previous) text.insertBefore(element, name === "overline" ? headline : null);
+    return element;
+  };
+  updateTextPart("overline", item.overline);
+  const supporting = updateTextPart("supporting", item.supportingText);
+  if (supporting && !supporting.id) supporting.id = headline.id.replace(/-headline$/, "-supporting");
+
+  const slot = (position: "leading" | "trailing", value: ListSlot | undefined) => {
+    const previous = part(row, position);
+    if (!value) {
+      previous?.remove();
+      return;
+    }
+    const el = previous ?? block(position);
     el.className = `${getClass(`list__${position}`)} ${getClass(`list__${position}--${value.type}`)}`;
     const content = slotContent(value);
-    if (value.type === "text") el.textContent = typeof content === "string" ? content : content.textContent;
-    else if (typeof content === "string") setHTML(el, content);
-    else el.append(content);
-    if (value.type === "control" || value.type === "custom") el.dataset.listControl = "";
-    else if (value.type === "icon") {
+    if (value.type === "text") {
+      writeText(el, typeof content === "string" ? content : content.textContent ?? "");
+      slotMarkup.delete(el);
+    } else if (typeof content === "string") {
+      if (slotMarkup.get(el) !== content) setHTML(el, content);
+      slotMarkup.set(el, content);
+    } else {
+      slotMarkup.delete(el);
+      if (el.firstChild !== content || el.childNodes.length !== 1) el.replaceChildren(content);
+    }
+    el.toggleAttribute("data-list-control", value.type === "control" || value.type === "custom");
+    if (value.type === "icon") {
       el.setAttribute("aria-hidden", "true");
       if (value.directional) el.classList.add(getClass("icon--directional"));
-    }
+    } else el.removeAttribute("aria-hidden");
     if (value.type === "control") {
       // A control with no name of its own borrows the row's, as the row's own
-      // action button does; a name the app gave always wins. A rebuild makes
-      // new text nodes and new ids, so the row's reference from before is a
-      // dangling one: drop it and take the new row's.
+      // action button does; a name the app gave always wins. A reused
+      // control may still reference another row or removed supporting text.
       // The whole slot, as the selection path searches it: the slot accepts
       // markup, so a decorative sibling may come before the control.
       const control = controlIn(el);
@@ -105,10 +143,9 @@ export function renderAnatomy(item: ListItem, getClass: (name: string) => string
         }
       }
     }
-    return el;
+    if (!previous) row.insertBefore(el, position === "leading" ? text : null);
   };
-  if (item.leading) row.append(slot("leading", item.leading));
-  row.append(text);
-  if (item.trailing) row.append(slot("trailing", item.trailing));
+  slot("leading", item.leading);
+  slot("trailing", item.trailing);
   return row;
 }
