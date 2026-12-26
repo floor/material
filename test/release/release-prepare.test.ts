@@ -25,12 +25,14 @@ const spawnPrepare = (root: string, args: string[], nightly: "fresh" | "stale" |
     env: { ...process.env, FIXTURE_STYLESHEET_NIGHTLY: nightly },
   });
 
-const pins = "scripts/fixtures/sass-config-baseline.json";
+const pins = "scripts/fixtures/sass-config-release-baseline.json";
 const digest = (css: string) => new Bun.CryptoHasher("sha256").update(css).digest("hex");
 const expectedPins = {
-  sources: { main: digest(".field {\n  color: red;\n}"), menu: "unchanged" },
+  buildInputs: {},
+  sources: { main: digest(".field {\n  color: red;\n}") },
   contrastSplit: { sha256: digest(".field{color:red}"), length: ".field{color:red}".length },
-  payloads: { "styles.css": digest("built CSS"), "elements/styles.js": digest("built JS"), "menu.js": "unchanged" },
+  payloads: { "styles.css": digest("built CSS"), "elements/styles.js": digest("built JS") },
+  ssr: { modes: { inline: digest(""), link: digest("") } },
 };
 
 const fixture = async (withStyles = false): Promise<string> => {
@@ -69,8 +71,9 @@ const fixture = async (withStyles = false): Promise<string> => {
     await writeFile(join(root, "dist/elements/styles.js"), "built JS");
     await writeFile(join(root, pins), JSON.stringify({
       bun: Bun.version, sass: sass.info, sourceOptions: { loadPaths: ["src/styles"] },
-      sources: { main: "old", menu: "unchanged" }, contrastSplit: { sha256: "old", length: 0 },
-      payloads: { "styles.css": "old", "elements/styles.js": "old", "menu.js": "unchanged" },
+      buildInputs: {}, sources: { main: "old" }, contrastSplit: { sha256: "old", length: 0 },
+      payloads: { "styles.css": "old", "elements/styles.js": "old" },
+      ssr: { rows: [], modes: { inline: digest(""), link: digest("") } },
     }));
   }
   // The release guard checks the fixture's recorded source content hash.

@@ -29,7 +29,7 @@ import { hasSplitMatrix, legacyMatrixPath, matrixIndexPath } from "./conformance
 import { HEAP_JSON, HEAP_MARKDOWN, renderHeapMarkdown, type HeapBudgetReport } from "./heap-budget-report";
 import { FILES, installSectionProblems } from "./readme-blocks";
 import { buildReleaseTables, tableDiffs } from "./release-tables";
-import { stylesheetBaseline } from "./stylesheet-pins";
+import { releaseBaseline } from "./stylesheet-pins";
 import { assertDistFromTree } from "./dist-stamp";
 
 interface Options {
@@ -241,7 +241,7 @@ async function main(): Promise<void> {
     `CHANGELOG.md: a ${options.version} section from ${fragments.length - changelog.skipped.length} fragment(s)${changelog.skipped.length ? ` (${changelog.skipped.length} already released and skipped: ${changelog.skipped.join(", ")})` : ""}, and ${fragments.map((fragment) => fragment.path).join(", ")} deleted`,
     ...(changelog.json === undefined ? [] : [`${CHANGELOG_JSON}: generated from the same release entries`]),
     `${matrixFile}: material ${matrix.material} → ${options.version}`,
-    `${stylesheetBaseline}: pins:update --combined from the build`,
+    `${releaseBaseline}: pins:update --combined from the build`,
     ...Object.keys(tables).map((path) => `${path}: ${committed[path] === undefined ? "created" : diffs.some((diff) => diff.startsWith(`${path}:`)) ? "changed" : "unchanged"} from the local measurement`),
     ...(hasHeapCheck ? [`${HEAP_MARKDOWN} and ${HEAP_JSON}: release heap measurements`] : []),
   ];
@@ -267,7 +267,7 @@ async function main(): Promise<void> {
 
   const staged = ["package.json", "CHANGELOG.md", matrixFile, ...Object.keys(tables), ...fragments.map((fragment) => fragment.path)];
   staged.push(...Object.keys(heapReports));
-  if (pinsChanged) staged.push(stylesheetBaseline);
+  if (pinsChanged) staged.push(releaseBaseline);
   if (changelog.json !== undefined) staged.push(CHANGELOG_JSON);
   await commitPreparedRelease(options.root, staged, options.version, options.trailer!);
   const head = (await new Command("git", ["log", "-1", "--oneline"], options.root).text()).trim();

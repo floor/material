@@ -1,6 +1,7 @@
 // test/build/combined-stylesheet-pins.test.ts
 import { describe, expect, test } from "bun:test";
 
+import { releaseBaselineDiff } from "../../scripts/check-combined-stylesheet-pins";
 import { defaultPayloadDrift } from "../../scripts/stylesheet-pins";
 
 const pinned = {
@@ -89,5 +90,37 @@ describe("combined stylesheet pin workflows", () => {
     // with combined pins nothing had checked.
     const steps = Object.values(workflow.jobs).flatMap(job => job.steps as { run?: string; if?: string }[]).filter(step => step.run === command);
     expect(steps.map(step => step.if)).toEqual(["steps.release.outputs.candidate == 'true'"]);
+  });
+});
+
+describe("release-owned stylesheet baseline", () => {
+  test("the PR baseline holds per-file payload pins only; release-owned values live in the release baseline", async () => {
+    const pr = await Bun.file("scripts/fixtures/sass-config-baseline.json").json() as { payloads: Record<string, string>; sources?: unknown };
+    expect(Object.keys(pr.payloads).length).toBeGreaterThan(1000);
+    expect(pr.payloads["styles.css"]).toBeUndefined();
+    expect(pr.payloads["elements/styles.js"]).toBeUndefined();
+    expect(pr.sources).toBeUndefined();
+    const release = await Bun.file("scripts/fixtures/sass-config-release-baseline.json").json() as {
+      payloads: Record<string, string>; sources: Record<string, string>; contrastSplit: unknown; ssr: unknown; buildInputs: unknown;
+    };
+    expect(Object.keys(release.payloads).sort()).toEqual(["elements/styles.js", "styles.css"]);
+    expect(Object.keys(release.sources)).toContain("main");
+    expect(release.contrastSplit).toBeTruthy();
+    expect(release.ssr).toBeTruthy();
+    expect(release.buildInputs).toBeTruthy();
+  });
+
+  test("the diff lists changed release values", () => {
+    expect(releaseBaselineDiff({ sources: { main: "new" }, ssr: { modes: { inline: "a" } } }, { sources: { main: "old" }, ssr: { modes: { inline: "a" } } }))
+      .toEqual(['~ sources.main: "old" -> "new"']);
+    expect(releaseBaselineDiff({ sources: {} }, { sources: {} })).toEqual([]);
+  });
+
+  test("the nightly on next posts the release baseline report without gating", async () => {
+    const workflow = await readWorkflow("ci");
+    const steps = Object.values(workflow.jobs).flatMap(job => job.steps as { run?: string; if?: string }[]);
+    const report = steps.find(step => step.run === "bun run release-baseline:report");
+    expect(report).toBeDefined();
+    expect(report!.if).toContain("github.event_name == 'schedule'");
   });
 });

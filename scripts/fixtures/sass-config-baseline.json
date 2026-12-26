@@ -1,42 +1,5 @@
 {
-  "tested": "f19912a04a93ca963342f0c81b0a5367849001ab",
-  "branch": "next",
-  "mainRevision": "e4cd894327c9cf9a4dda1c529d29315e9ff01fef",
-  "ci": 48315892653,
-  "bun": "1.4.5",
-  "sass": "dart-sass\t1.85.1\t(Sass Compiler)\t[Dart]\ndart2js\t3.7.0\t(Dart Compiler)\t[Dart]",
-  "sourceOptions": {
-    "style": "expanded",
-    "prelude": "none",
-    "loadPaths": [
-      "src/styles"
-    ]
-  },
-  "buildInputs": {
-    "bun.lock": "033364af43cf1d5da19165dee96346a1b9b80b651953204df78ac6bef5fa4ac0",
-    "scripts/build.ts": "7f18322c11ed853dc30f4378bb8d0f6e4b8b5a47dc181151a7c42b68b5552001",
-    "scripts/build-styles.ts": "70c08b57f16a723921ec822745b0f9cbc80dcedb0c5c49c018601e3600fc594f",
-    "scripts/style-manifest.ts": "5de56529e2516268c26b7c70b0afe3744a30755c14e8f16ee2c0832dbadc3ad3",
-    "scripts/button-style-profile.ts": "c4af25cc9327089aeb229dd0e260a452d97736376b99cd8ef8f7c575eb31fb9b",
-    "scripts/optional-style-profiles.ts": "001b3cb27a2fa887b73962d06891e1dac67dfe16412a7a9fb4157f834937e5ec"
-  },
-  "contrastSplit": {
-    "sha256": "1b586e2cc78d6584b1456ac6ed82fbf64b00973482ea88ec95af28ccdc0e0d88",
-    "length": 561931
-  },
-  "sources": {
-    "main": "18c121da72cedde75e2da2dae97a62600fd96a22bb1a3ef3d09f97c1fad94630",
-    "themes": "05323b604889d1c7bdc7c03459e5ff641ed2a79557fc4c5c70c51d2458f7a8bf",
-    "elements": "edfad53e0fb20051e0f1329ffc71c592eb3b04a5ea08aaf548a5a321c156f323",
-    "themes/neutral": "e9a059d9e3f7d9aec8fb7432907fd6873384a919265270736023a4e0909fe84d",
-    "themes/vibrant": "9acc53b0050d34945dc6d04875dddbcbcfc78d0e7d43cc794b69ade6aa525bc6",
-    "themes/expressive": "7f04dcacf2d78bde8272f92594e0387f445ff90336b31031dae0589325c8d06f",
-    "themes/fidelity": "3a917c07481cdfdc4e7b5e08dc8c2588fb8d5d05e77beef98bcfb586e93bd9e6",
-    "themes/content": "6a50f63c2c3024dd4d7fc8a31e16c30c3c6cad1a7f37e210e54c140f091d4ce7",
-    "themes/monochrome": "e683cd44f321f9f9ac1a448fa0961f385d36ca32937e968875f6bdda2fb951bc",
-    "themes/rainbow": "2371093de1b88f5c186578070a01e1d3aaa93098b371f5f396c64fab78dccc1b",
-    "themes/fruit-salad": "0df603136f904c23d2315d8a55fc3e9afafdb254a3210297b9b8a0e9729447e6"
-  },
+  "normalization": "remove only a leading material version banner",
   "payloads": {
     "compat/hooks.js": "fc7cf630fbe0c32d70d915f82156e1695bc71acc9519a5c33cd0f0345b3d1b9f",
     "components/badge/api.js": "c1ce0a2196054c06f8e9b8b433d9940128651e62b090f7f935843b8c0f78be6c",
@@ -690,7 +653,6 @@
     "elements/snackbar.js": "4f23d9b14a18cde44f486100ceb6a34feae3e1ef9413f6cb84e58874ed0e7b60",
     "elements/split-button.js": "e3c0c75c309bed510e3f905e9e14998b59555d0e579c24da70713d401b49a694",
     "elements/styles-m.js": "b654c11599a2311fda791710ce5d2a337ac6afbb3138cdadb42ea0b2be76442f",
-    "elements/styles.js": "2e277498f957fa598774e9856b6161f1b72174f3ccd5e25767315c9180d2edf9",
     "elements/switch.js": "6ee1632259ff17a491d481542f6b8e6c478ab334c2106354d590a6cac9f751c0",
     "elements/tabs.js": "17762d0f9b67e9fbffe5220c9d71797c822f9ac8a0e07c942c6c95eb96c5a66a",
     "elements/text-field-group.js": "44c87418361c8cf75a94270c79c6d0363e92cc7ec6a9f373f57f7335b1bc1e56",
@@ -820,7 +782,6 @@
     "ssr/solid.js": "65137f0a07f819f8066ac665d70bbb4fb027f9440453eb94bf36145ecc31b33e",
     "ssr/svelte.js": "1f741a58b9fd0c26d1517fe07382845644626c796d6e2e420f2687cc5c263ef2",
     "ssr/vue.js": "82545059c3d1184b4ec6fca9f0aa8369df8829c0132864793fef1f8a2df257c5",
-    "styles.css": "d0cd1280179183972f4bbc631726030d8da7604b674f8d999aa14df31dc92987",
     "styles/badge.css": "92c2da14fd96d6f039f3f066e9c289c8d4a47208269c9aad706665ceba13bd0a",
     "styles/badge.js": "79dcf8253d668161aecd89b5569468f8a215fce90c85b0431fe0acad512b84a7",
     "styles/base-elements.css": "7b0ed2e80ff85df99af7ecca7ab3a452dca3364ccdc1fccc8fd15845f18f90e0",
@@ -1054,36 +1015,5 @@
     "vue/app-bar.js": "40ea92cb96b31b88d23efa9f9b3b9c851fa34436829f22fd1c19c4ec8057bd40",
     "vue/navigation-drawer-item.js": "744ea4da3a9774ea753d4563c9a79df0cc72e2d76c270d521acd919a69082cc5",
     "vue/navigation-drawer.js": "94c1fd8cff18b97d9d1dce6a19e832583fccc68bad50d7f83ffd6e49a2a152d5"
-  },
-  "normalization": "remove only a leading material version banner",
-  "ssr": {
-    "rows": [
-      {
-        "tag": "m-button",
-        "attributes": {},
-        "children": "Sentinel"
-      },
-      {
-        "tag": "m-text-field",
-        "attributes": {
-          "label": "Name",
-          "value": "Ada",
-          "supporting-text": "Support"
-        },
-        "children": ""
-      },
-      {
-        "tag": "m-badge",
-        "attributes": {
-          "label": "5"
-        },
-        "children": ""
-      }
-    ],
-    "modes": {
-      "inline": "eaa4ccaaae6fb9b4d5b869cacaab7c50d162aa587c1a4d2ce40ad551458d9b28",
-      "link": "1515c2081ba32a62e33c60253100ec58eb608429b0e09a85bd42190df5febec4"
-    },
-    "random": "constant 0.123456 during the synthetic render fixture only"
   }
 }

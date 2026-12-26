@@ -179,7 +179,7 @@ describe("backport version and body helpers", () => {
       await writeFile(join(dir, "src/styles/elements.scss"), "m-button:not(:defined) { display: inline-flex; }\n");
       await writeFile(join(dir, "src/styles/themes/baseline.scss"), ":root { --mtrl-sys-color-primary: #6750a4; }\n");
       await writeFile(
-        join(dir, "scripts/fixtures/sass-config-baseline.json"),
+        join(dir, "scripts/fixtures/sass-config-release-baseline.json"),
         JSON.stringify({
           sources: {
             main: "keep-main-owned-by-combined-pins",
@@ -202,7 +202,7 @@ describe("backport version and body helpers", () => {
 
       const changedFirst = await regenerateSassSourceDigests(dir);
       expect(changedFirst).toBe(true);
-      const updated = JSON.parse(await readFile(join(dir, "scripts/fixtures/sass-config-baseline.json"), "utf8")) as {
+      const updated = JSON.parse(await readFile(join(dir, "scripts/fixtures/sass-config-release-baseline.json"), "utf8")) as {
         sources: Record<string, string>;
       };
       const expectedElements = createHash("sha256")

@@ -842,6 +842,9 @@ jobs:
       - name: Combined stylesheet pins on a release candidate
         if: steps.release.outputs.candidate == 'true'
         run: bun run combined-stylesheet-pins:check
+      - name: Report release-owned stylesheet baseline drift (nightly)
+        if: (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.nightly == true))
+        run: bun run release-baseline:report
       - name: Matrix provenance on a release candidate
         if: steps.release.outputs.candidate == 'true'
         run: bun run matrix:provenance

@@ -686,6 +686,7 @@
     "pins:update": "bun run scripts/pins-update.ts",
     "pins:check": "bun run scripts/pins-update.ts --check",
     "combined-stylesheet-pins:check": "bun run scripts/check-combined-stylesheet-pins.ts",
+    "release-baseline:report": "bun run scripts/report-release-baseline.ts",
     "heap-budgets:check": "bun run scripts/check-heap-budgets.ts",
     "heap-budgets-retention:check": "bun run scripts/check-heap-budgets-retention.ts",
     "readme-browser:check": "bunx --bun playwright test browser-checks/readme-browser.pw.ts",

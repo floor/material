@@ -34,9 +34,11 @@ const STABLE_TAG_PATTERN = /^v(\d+)\.(\d+)\.(\d+)$/;
 const RELEASE_BRANCH_PATTERN = /^release\/(\d+)\.(\d+)\.(\d+)$/;
 const MATRIX_COMPONENT_PATTERN = /^conformance\/matrix\/(?!index\.json$)([^/]+)\.json$/;
 const SASS_BASELINE_PATH = "scripts/fixtures/sass-config-baseline.json";
+const SASS_RELEASE_BASELINE_PATH = "scripts/fixtures/sass-config-release-baseline.json";
 const STYLESHEET_SNAPSHOT_PATH = "test/styles/full-stylesheet.snapshot.json";
 const GENERATED_BACKPORT_FILES = new Set([
   SASS_BASELINE_PATH,
+  SASS_RELEASE_BASELINE_PATH,
   STYLESHEET_SNAPSHOT_PATH,
 ]);
 
@@ -81,13 +83,12 @@ export async function regenerateStylesheetSnapshot(cwd: string): Promise<void> {
 }
 
 /**
- * Recompute every non-`main` `sources.*` digest in `sass-config-baseline.json`
- * (`elements`, `themes/*`) using the same expanded Sass compile that
- * `test/styles/sass-config.test.ts` checks. `sources.main` is owned by
- * `pins:update --combined`.
+ * Recompute every non-`main` `sources.*` digest in
+ * `sass-config-release-baseline.json` using the same expanded Sass compile as
+ * the release baseline check. `sources.main` is owned by `pins:update --combined`.
  */
 export async function regenerateSassSourceDigests(cwd: string): Promise<boolean> {
-  const baselinePath = join(cwd, SASS_BASELINE_PATH);
+  const baselinePath = join(cwd, SASS_RELEASE_BASELINE_PATH);
   const baseline = JSON.parse(await readFile(baselinePath, "utf8")) as {
     sources?: Record<string, string>;
     [key: string]: unknown;
@@ -857,7 +858,7 @@ async function regenerateBackportArtifacts(
   await execCommand(cwd, ["bun", "run", "build"]);
   await execCommand(cwd, ["bun", "run", "pins:update"]);
   await execCommand(cwd, ["bun", "run", "pins:update", "--combined"]);
-  if (await Bun.file(join(cwd, SASS_BASELINE_PATH)).exists()) {
+  if (await Bun.file(join(cwd, SASS_RELEASE_BASELINE_PATH)).exists()) {
     await regenerateSassSourceDigests(cwd);
   }
   if (await Bun.file(join(cwd, STYLESHEET_SNAPSHOT_PATH)).exists()) {
