@@ -11,7 +11,7 @@ import { matrixInputs } from "./matrix-inputs";
 import {
   componentPath, componentRecord, hasSplitMatrix, isIsoDate, legacyMatrixPath, materialMeasurementsChanged,
   matrixIndexPath, matrixJson, readMatrixIndex, resolveRecordMeasuredDate,
-  sameMatrixIndexContent, writeMatrixFile, type ComponentRecord, type MatrixHeader,
+  sameComponentRecord, sameMatrixIndexContent, writeMatrixFile, type ComponentRecord, type MatrixHeader,
 } from "./matrix-store";
 import { bindings, matrixRowId } from "./matrix-bindings";
 import { colourThemes, parseColour, readBlendedColourRoles, readColourRoles, solveBlendedOpacity, type ResolvedColours, type ThemePalettes } from "./matrix-colours";
@@ -944,12 +944,12 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
       throw new Error("conformance/reference.json changed during measurement");
     }
     for (const [position, component] of measuredComponents.entries()) {
-      const inputHash = inputHashes.get(component.id)!;
       const path = componentPath(component.id);
       const measured = resolveRecordMeasuredDate(existingRecords[position], component, runDate);
-      const record = componentRecord(component, inputHash, measured);
+      const record = componentRecord(component, measured);
       if (check) {
-        if (await Bun.file(join(root, path)).text().catch(() => undefined) !== matrixJson(record)) {
+        const committed = await Bun.file(join(root, path)).text().catch(() => undefined);
+        if (!sameComponentRecord(committed, record)) {
           differences.push(path);
           await Bun.write(join(root, "analysis", "conformance-matrix-actual", `${component.id}.json`), matrixJson(record));
         }
