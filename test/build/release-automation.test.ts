@@ -1,11 +1,9 @@
 import { describe, expect, setDefaultTimeout, test } from "bun:test";
 
 setDefaultTimeout(30_000);
-import { createHash } from "node:crypto";
 import { mkdtemp, mkdir, readdir, rm, writeFile, readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import * as sass from "sass";
 import { assemble, parseFragment } from "../../scripts/changelog-fragments";
 import { evaluateBackportLabel, isFixTitle } from "../../scripts/release/backport-label";
 import {
@@ -19,7 +17,6 @@ import {
   isRegenerableGeneratedFile,
   nextPatchVersion,
   parseBackportCliArgs,
-  regenerateSassSourceDigests,
   regenerateStylesheetSnapshot,
   runBackportInRepo,
   verifyBackportInReleaseBranch,
@@ -36,6 +33,7 @@ import { deriveMinorVersion, formatWeeklyMinorPrBody, runWeeklyMinorInRepo } fro
 import { formatReleaseSizeLine } from "../../scripts/release/release-size";
 import { commitPreparedRelease, releaseCommitSubject } from "../../scripts/release-prepare";
 import { dispatchCiForReleaseBranch, hasWorkflowDispatchTrigger, prNumberFromUrl } from "../../scripts/release/dispatch-ci";
+import { formatReleaseBaselinePrSection } from "../../scripts/stylesheet-pins";
 
 const git = async (cwd: string, ...args: string[]): Promise<string> => {
   const proc = Bun.spawn(["git", ...args], {
@@ -140,6 +138,15 @@ describe("backport version and body helpers", () => {
     );
     expect(dup.match(/#1908/g)?.length).toBe(1);
 
+    const section = formatReleaseBaselinePrSection(['~ sources.main: "old" -> "new"']);
+    const withBaseline = formatReleasePrBody("3.20.1", [{ prNumber: 1908, title: "fix(scroll-field): border", sha: "abc1234" }], undefined, "Size: 1,234 B packed (+100 B since v3.20.0).", section);
+    expect(withBaseline).toContain("### Release-owned stylesheet baseline");
+    expect(withBaseline).toContain('- `~ sources.main: "old" -> "new"`');
+    const withoutBaseline = formatReleasePrBody("3.20.1", [{ prNumber: 1908, title: "fix(scroll-field): border", sha: "abc1234" }], withBaseline);
+    expect(withoutBaseline).toContain('- `~ sources.main: "old" -> "new"`');
+    const emptyBaseline = formatReleasePrBody("3.20.1", [{ prNumber: 1908, title: "fix(scroll-field): border", sha: "abc1234" }], undefined, undefined, formatReleaseBaselinePrSection([]));
+    expect(emptyBaseline).toContain("No release-owned stylesheet baseline values change.");
+
     const comment = formatConflictComment(1908, "3.20.1", "release/3.20.1", "CONFLICT in app.ts");
     expect(comment).toContain("release/3.20.1");
     expect(comment).toContain("CONFLICT in app.ts");
@@ -165,29 +172,15 @@ describe("backport version and body helpers", () => {
     expect(prepIssue.labels).toEqual(["backport", "bug"]);
   });
 
-  test("real regeneration helpers rebuild full-stylesheet.snapshot.json and non-main sass-config sources.* digests", async () => {
+  test("real regeneration helpers rebuild full-stylesheet.snapshot.json", async () => {
     const dir = await mkdtemp(join(tmpdir(), "mtrl-backport-regen-"));
     try {
-      await mkdir(join(dir, "src/styles/themes"), { recursive: true });
-      await mkdir(join(dir, "scripts/fixtures"), { recursive: true });
+      await mkdir(join(dir, "src/styles"), { recursive: true });
       await mkdir(join(dir, "test/styles"), { recursive: true });
 
       await writeFile(
         join(dir, "src/styles/main.scss"),
         "/* comment */\n.mtrl-b { --mtrl-z: 1px; }\n.mtrl-a { --mtrl-a: 2px; .nested { color: red; } }\n",
-      );
-      await writeFile(join(dir, "src/styles/elements.scss"), "m-button:not(:defined) { display: inline-flex; }\n");
-      await writeFile(join(dir, "src/styles/themes/baseline.scss"), ":root { --mtrl-sys-color-primary: #6750a4; }\n");
-      await writeFile(
-        join(dir, "scripts/fixtures/sass-config-release-baseline.json"),
-        JSON.stringify({
-          sources: {
-            main: "keep-main-owned-by-combined-pins",
-            elements: "stale-elements-digest",
-            "themes/baseline": "stale-theme-digest",
-          },
-          payloads: {},
-        }, null, 2) + "\n",
       );
 
       await regenerateStylesheetSnapshot(dir);
@@ -199,24 +192,6 @@ describe("backport version and body helpers", () => {
         selectors: [".mtrl-a", ".mtrl-a .nested", ".mtrl-b"],
         properties: ["--mtrl-a", "--mtrl-z"],
       });
-
-      const changedFirst = await regenerateSassSourceDigests(dir);
-      expect(changedFirst).toBe(true);
-      const updated = JSON.parse(await readFile(join(dir, "scripts/fixtures/sass-config-release-baseline.json"), "utf8")) as {
-        sources: Record<string, string>;
-      };
-      const expectedElements = createHash("sha256")
-        .update(sass.compileString('@use "elements";', { loadPaths: [join(dir, "src/styles")], style: "expanded" }).css)
-        .digest("hex");
-      const expectedTheme = createHash("sha256")
-        .update(sass.compileString('@use "themes/baseline";', { loadPaths: [join(dir, "src/styles")], style: "expanded" }).css)
-        .digest("hex");
-      expect(updated.sources.main).toBe("keep-main-owned-by-combined-pins");
-      expect(updated.sources.elements).toBe(expectedElements);
-      expect(updated.sources["themes/baseline"]).toBe(expectedTheme);
-
-      // Second run is a no-op once digests match.
-      expect(await regenerateSassSourceDigests(dir)).toBe(false);
     } finally {
       await rm(dir, { recursive: true, force: true });
     }
@@ -257,6 +232,8 @@ describe("backport and forward-merge on a fixture git repository", () => {
         await writeFile(join(cwd, "CHANGELOG.md"), assembled.changelog);
         for (const n of names) await rm(join(changeDir, n));
         await commitPreparedRelease(cwd, ["package.json", "CHANGELOG.md", ...names.map((n) => join(".changes", n))], version, "Agent: GitHub Actions · backport");
+        await mkdir(join(cwd, "analysis"), { recursive: true });
+        await writeFile(join(cwd, "analysis/release-baseline-pr-body.md"), formatReleaseBaselinePrSection(['~ sources.main: "old" -> "new"']));
         return { sizeLine: "Size: 1,234 B packed (+100 B since v3.20.0)." };
       };
 
@@ -279,6 +256,8 @@ describe("backport and forward-merge on a fixture git repository", () => {
       expect(res1.pushed).toBe(true);
       expect(res1.prLabels).toEqual(["release", "full-ci"]);
       expect(res1.prBody).toContain("Size: 1,234 B packed (+100 B since v3.20.0).");
+      expect(res1.prBody).toContain("### Release-owned stylesheet baseline");
+      expect(res1.prBody).toContain('- `~ sources.main: "old" -> "new"`');
       // Verify cherry-pick recorded `-x` provenance line.
       const log1 = await git(work, "log", "-n", "2", "--format=%B", "release/3.20.1");
       expect(log1).toContain(`(cherry picked from commit ${merge1})`);
@@ -484,6 +463,8 @@ describe("backport and forward-merge on a fixture git repository", () => {
         await writeFile(join(cwd, "CHANGELOG.md"), assembled.changelog);
         for (const n of names) await rm(join(changeDir, n));
         await commitPreparedRelease(cwd, ["package.json", "CHANGELOG.md", ...names.map((n) => join(".changes", n))], version, "Agent: GitHub Actions · backport");
+        await mkdir(join(cwd, "analysis"), { recursive: true });
+        await writeFile(join(cwd, "analysis/release-baseline-pr-body.md"), formatReleaseBaselinePrSection(['~ sources.main: "old" -> "new"']));
         return { sizeLine: "Size: 1,234 B packed (+100 B since v3.20.0)." };
       };
 
@@ -801,6 +782,8 @@ describe("weekly minor release on a fixture git repository", () => {
         pkg.version = version;
         await writeFile(join(cwd, "package.json"), JSON.stringify(pkg, null, 2) + "\n");
         await commitPreparedRelease(cwd, ["package.json"], version, "Agent: GitHub Actions · weekly-minor");
+        await mkdir(join(cwd, "analysis"), { recursive: true });
+        await writeFile(join(cwd, "analysis/release-baseline-pr-body.md"), formatReleaseBaselinePrSection(['~ sources.main: "old" -> "new"']));
         return { sizeLine: "Size: 1,234 B packed (+100 B since v3.20.0)." };
       };
 
@@ -861,7 +844,11 @@ describe("weekly minor release on a fixture git repository", () => {
       expect(cut.prBody).toContain("Two cross-lab review approvals from distinct labs");
       expect(cut.prBody).toContain(".changes/feature-a.md");
       expect(cut.prBody).toContain("Size: 1,234 B packed (+100 B since v3.20.0).");
+      expect(cut.prBody).toContain("### Release-owned stylesheet baseline");
+      expect(cut.prBody).toContain('- `~ sources.main: "old" -> "new"`');
       expect(formatWeeklyMinorPrBody("3.21.0", ["feature-a.md"], "Size: 1,234 B packed (+100 B since v3.20.0).")).toContain("Size: 1,234 B packed");
+      expect(formatWeeklyMinorPrBody("3.21.0", ["feature-a.md"], undefined, formatReleaseBaselinePrSection([]))).toContain("No release-owned stylesheet baseline values change.");
+      expect(formatWeeklyMinorPrBody("3.21.0", ["feature-a.md"], undefined, formatReleaseBaselinePrSection(['~ sources.main: "old" -> "new"']))).toContain('- `~ sources.main: "old" -> "new"`');
 
       // 3. Rerun with release/3.21.0 already open: idempotent skip.
       const rerun = await runWeeklyMinorInRepo({

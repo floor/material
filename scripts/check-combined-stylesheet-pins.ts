@@ -7,7 +7,8 @@ import { pathToFileURL } from "node:url";
 import * as sass from "sass";
 
 import type baseline from "./fixtures/sass-config-release-baseline.json";
-import { combinedStylesheetPayloads, releaseBaseline, stylesheetPayloadDigest } from "./stylesheet-pins";
+import { combinedStylesheetPayloads, releaseBaseline, releaseBaselineDiff, stylesheetPayloadDigest } from "./stylesheet-pins";
+export { releaseBaselineDiff };
 
 export interface ReleaseMeasurements {
   buildInputs: Record<string, string>;
@@ -69,24 +70,6 @@ export async function measureCombinedPins(root: string) {
     ssr: { modes: fixture.ssr.modes },
   };
   return { fixture, measured, pinned };
-}
-
-export function releaseBaselineDiff(measured: unknown, pinned: unknown): string[] {
-  const lines: string[] = [];
-  const walk = (left: unknown, right: unknown, prefix: string): void => {
-    if (left !== null && typeof left === "object" && right !== null && typeof right === "object" &&
-        !Array.isArray(left) && !Array.isArray(right)) {
-      const a = left as Record<string, unknown>;
-      const b = right as Record<string, unknown>;
-      for (const key of [...new Set([...Object.keys(a), ...Object.keys(b)])].sort()) {
-        walk(a[key], b[key], prefix ? `${prefix}.${key}` : key);
-      }
-      return;
-    }
-    if (left !== right) lines.push(`~ ${prefix}: ${JSON.stringify(right)} -> ${JSON.stringify(left)}`);
-  };
-  walk(measured, pinned, "");
-  return lines;
 }
 
 if (import.meta.main) {

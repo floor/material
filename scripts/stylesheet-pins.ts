@@ -23,3 +23,35 @@ export const defaultPayloadDrift = (
   }
   return drifted;
 };
+
+export const RELEASE_BASELINE_NO_CHANGES = "No release-owned stylesheet baseline values change.";
+export const RELEASE_BASELINE_PR_BODY = "analysis/release-baseline-pr-body.md";
+
+/** One line per changed release-owned value: `~ key: published -> measured`. */
+export function releaseBaselineDiff(measured: unknown, pinned: unknown): string[] {
+  const lines: string[] = [];
+  const walk = (left: unknown, right: unknown, prefix: string): void => {
+    if (left !== null && typeof left === "object" && right !== null && typeof right === "object" &&
+        !Array.isArray(left) && !Array.isArray(right)) {
+      const a = left as Record<string, unknown>;
+      const b = right as Record<string, unknown>;
+      for (const key of [...new Set([...Object.keys(a), ...Object.keys(b)])].sort()) {
+        walk(a[key], b[key], prefix ? `${prefix}.${key}` : key);
+      }
+      return;
+    }
+    if (left !== right) lines.push(`~ ${prefix}: ${JSON.stringify(right)} -> ${JSON.stringify(left)}`);
+  };
+  walk(measured, pinned, "");
+  return lines;
+}
+
+/** The release PR body section for the diff, empty diff included. */
+export function formatReleaseBaselinePrSection(changes: readonly string[]): string {
+  return [
+    "### Release-owned stylesheet baseline",
+    "",
+    ...(changes.length === 0 ? [RELEASE_BASELINE_NO_CHANGES] : changes.map(line => `- \`${line}\``)),
+    "",
+  ].join("\n");
+}

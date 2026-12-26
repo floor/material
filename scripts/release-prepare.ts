@@ -12,15 +12,17 @@
  *   bun run release:prepare --version 3.16.11 --trailer "Agent: …"
  *   bun run release:prepare --version 3.16.11 --dry-run
  *
- * A dry run is plan-only: it prints the files it would write and the tables'
- * difference from the committed ones, writes nothing, and does not measure —
- * the size commands write scratch under the checkout. It needs the analysis a
- * previous `bun run size` and `bun run size:check` left in `analysis/`, or
- * `--analysis <dir>`. `--skip-measure` reuses size and heap reports. Every
- * real run reads the combined stylesheet pins from a fresh build.
+ * A dry run is plan-only: it prints the files it would write, the tables'
+ * difference from the committed ones and the release-owned stylesheet
+ * baseline difference from the build; it writes nothing and does not run the
+ * size commands — those write scratch under the checkout. It needs the
+ * analysis a previous `bun run size` and `bun run size:check` left in
+ * `analysis/`, or `--analysis <dir>`. `--skip-measure` reuses size and heap
+ * reports. Every real run reads the combined stylesheet pins from a fresh
+ * build and writes the baseline diff section for the release PR body.
  */
 import assert from "node:assert/strict";
-import { readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 
 import { assemble, CHANGELOG_JSON, FRAGMENT_DIR, parseFragment, type Fragment } from "./changelog-fragments";
@@ -29,7 +31,7 @@ import { hasSplitMatrix, legacyMatrixPath, matrixIndexPath } from "./conformance
 import { HEAP_JSON, HEAP_MARKDOWN, renderHeapMarkdown, type HeapBudgetReport } from "./heap-budget-report";
 import { FILES, installSectionProblems } from "./readme-blocks";
 import { buildReleaseTables, tableDiffs } from "./release-tables";
-import { releaseBaseline } from "./stylesheet-pins";
+import { formatReleaseBaselinePrSection, RELEASE_BASELINE_NO_CHANGES, RELEASE_BASELINE_PR_BODY, releaseBaseline } from "./stylesheet-pins";
 import { assertDistFromTree } from "./dist-stamp";
 
 interface Options {
@@ -90,6 +92,11 @@ const run = async (command: string[], cwd: string, env: Record<string, string> =
 
 /** The release commit subject release:prepare writes (and backport reuse strips). */
 export const releaseCommitSubject = (version: string): string => `release: bump material to ${version}`;
+
+/** The release PR body section release:prepare wrote, or the empty-diff section. */
+export async function readReleaseBaselinePrSection(root: string): Promise<string> {
+  return await readFile(join(root, RELEASE_BASELINE_PR_BODY), "utf8").catch(() => formatReleaseBaselinePrSection([]));
+}
 
 /** Stages the prepared release files and commits them with the release subject and trailer. */
 export async function commitPreparedRelease(
@@ -236,17 +243,31 @@ async function main(): Promise<void> {
 
   await warnIfStylesheetNightlyIsStale();
 
+  const baselinePlan = await Bun.file(join(options.root, releaseBaseline)).exists()
+    ? await (await import("./pins-update")).planCombinedPins(options.root)
+    : undefined;
+  const baselineSummary = baselinePlan === undefined
+    ? "no release-owned stylesheet baseline in this tree"
+    : baselinePlan.diff.length === 0
+      ? "no release-owned values change from the build"
+      : `${baselinePlan.diff.length} release-owned value(s) change from the build`;
   const changes = [
     `package.json: version ${manifest.version} → ${options.version}`,
     `CHANGELOG.md: a ${options.version} section from ${fragments.length - changelog.skipped.length} fragment(s)${changelog.skipped.length ? ` (${changelog.skipped.length} already released and skipped: ${changelog.skipped.join(", ")})` : ""}, and ${fragments.map((fragment) => fragment.path).join(", ")} deleted`,
     ...(changelog.json === undefined ? [] : [`${CHANGELOG_JSON}: generated from the same release entries`]),
     `${matrixFile}: material ${matrix.material} → ${options.version}`,
-    `${releaseBaseline}: pins:update --combined from the build`,
+    `${releaseBaseline}: ${baselineSummary}`,
     ...Object.keys(tables).map((path) => `${path}: ${committed[path] === undefined ? "created" : diffs.some((diff) => diff.startsWith(`${path}:`)) ? "changed" : "unchanged"} from the local measurement`),
     ...(hasHeapCheck ? [`${HEAP_MARKDOWN} and ${HEAP_JSON}: release heap measurements`] : []),
   ];
   console.log(`release:prepare ${options.version}${options.dryRun ? " (dry run)" : ""}\n`);
   for (const change of changes) console.log(`  ${change}`);
+  if (baselinePlan && baselinePlan.diff.length > 0) {
+    console.log("\nRelease-owned stylesheet baseline changes:");
+    for (const line of baselinePlan.diff) console.log(`  ${line}`);
+  } else if (baselinePlan) {
+    console.log(`\n${RELEASE_BASELINE_NO_CHANGES}`);
+  }
   for (const diff of diffs) console.log(`  measurement vs commit: ${diff}`);
 
   if (options.dryRun) {
@@ -254,8 +275,8 @@ async function main(): Promise<void> {
     return;
   }
 
-  const { updateCombinedPins } = await import("./pins-update");
-  const pinsChanged = await updateCombinedPins(options.root);
+  const { writeCombinedPins } = await import("./pins-update");
+  const pinsChanged = baselinePlan === undefined ? false : await writeCombinedPins(options.root, baselinePlan);
   const nextManifest = `${JSON.stringify({ ...manifest, version: options.version }, null, 2)}\n`;
   await writeFile(paths.manifest, nextManifest);
   await writeFile(paths.changelog, changelog.changelog);
@@ -271,6 +292,8 @@ async function main(): Promise<void> {
   if (changelog.json !== undefined) staged.push(CHANGELOG_JSON);
   await commitPreparedRelease(options.root, staged, options.version, options.trailer!);
   const head = (await new Command("git", ["log", "-1", "--oneline"], options.root).text()).trim();
+  await mkdir(join(options.root, "analysis"), { recursive: true });
+  await writeFile(join(options.root, RELEASE_BASELINE_PR_BODY), formatReleaseBaselinePrSection(baselinePlan?.diff ?? []));
   console.log(`\nrelease:prepare wrote ${head}`);
 }
 

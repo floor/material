@@ -15,6 +15,8 @@ import { FRAGMENT_DIR, parseFragment } from "../changelog-fragments";
 import { dispatchCiForReleaseBranch, prNumberFromUrl } from "./dispatch-ci";
 import { latestReleaseTag, refreshReleaseSize } from "./release-size";
 import { publishSignedBranchForWorkflow, type PublishSignedBranch } from "./signed-commits";
+import { readReleaseBaselinePrSection } from "../release-prepare";
+import { formatReleaseBaselinePrSection } from "../stylesheet-pins";
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 
@@ -79,13 +81,20 @@ export function deriveMinorVersion(nextPackageVersion: string, existingTags: rea
   return { version, branch: `release/${version}` };
 }
 
-export function formatWeeklyMinorPrBody(version: string, fragments: readonly string[], sizeLine?: string): string {
+export function formatWeeklyMinorPrBody(
+  version: string,
+  fragments: readonly string[],
+  sizeLine?: string,
+  baselineSection = formatReleaseBaselinePrSection([]),
+): string {
   const list = fragments.map((name) => `- \`.changes/${name}\``).join("\n");
   return [
     `## Weekly minor release ${version}`,
     "",
     `Cut from \`next\` (${fragments.length} changelog fragment${fragments.length === 1 ? "" : "s"}).`,
     ...(sizeLine ? ["", sizeLine] : []),
+    "",
+    baselineSection.trimEnd(),
     "",
     "### Release checklist",
     "- [ ] Full CI green at the exact PR head",
@@ -190,6 +199,7 @@ export async function runWeeklyMinorInRepo(options: WeeklyMinorRepoOptions): Pro
     }
   }
 
+  const baselineSection = await readReleaseBaselinePrSection(cwd);
   return {
     status: "cut",
     ok: true,
@@ -199,7 +209,7 @@ export async function runWeeklyMinorInRepo(options: WeeklyMinorRepoOptions): Pro
     pushed: push,
     headSha,
     prTitle: `chore(release): ${target.version}`,
-    prBody: formatWeeklyMinorPrBody(target.version, fragments, sizeLine),
+    prBody: formatWeeklyMinorPrBody(target.version, fragments, sizeLine, baselineSection),
     prLabels: ["release", "full-ci"],
   };
 }
