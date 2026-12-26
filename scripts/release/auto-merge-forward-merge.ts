@@ -727,7 +727,7 @@ async function main(): Promise<void> {
     console.error(`Forward-merge auto-merge failed: ${"reason" in result ? result.reason : "unknown"}`);
     process.exit(1);
   }
-  if ("restarted" in result && result.restarted) {
+  if ("restarted" in result) {
     console.log(`next moved to ${result.nextTip} (checkout was ${checkoutSha}); dispatched fresh forward-merge-auto-merge.yml run on next for PR #${prNumber}.`);
     return;
   }
