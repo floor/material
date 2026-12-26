@@ -188,7 +188,7 @@ async function main(): Promise<void> {
   const changelog = assemble(await readFile(paths.changelog, "utf8"), fragments, options.version, options.date);
   const matrix = JSON.parse(await readFile(paths.matrix, "utf8")) as { material?: string };
   assert(matrix.material, `${matrixFile} has no material version`);
-  // Check the measured source hash and reference before planning a release.
+  // Check the matrix structure and reference before planning a release.
   const provenance = await checkMatrixProvenance(options.root);
   if (provenance.ok === false) throw new Error(provenanceFailure(provenance.reason));
 

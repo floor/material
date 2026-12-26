@@ -3,7 +3,7 @@ import { checkMatrixProvenance, provenanceFailure } from "../check-matrix-proven
 import { runReferenceChecks, runReferencePlants } from "../check-matrix-references";
 import { entries } from "./entries";
 import { generateMatrix } from "./matrix";
-import { changedComponents, referenceRulesChanged } from "./matrix-changes";
+import { compareMatrix, referenceRulesChanged } from "./matrix-changes";
 import { runMatrixPlants } from "./matrix-plants";
 import { readMatrixIndex } from "./matrix-store";
 
@@ -17,13 +17,14 @@ const stateDriver = Bun.spawn([process.execPath, resolve(import.meta.dir, "check
 });
 if (await stateDriver.exited !== 0) throw new Error("Conformance state driver check failed");
 const { components: ids } = await readMatrixIndex(root);
-const components = changedComponents(root, ids, base);
+const comparison = await compareMatrix(root, ids, base);
+const components = comparison.components;
 if (components.length) {
-  console.log(`Checking matrix components: ${components.join(", ")}`);
+  console.log(`Checking matrix components (${comparison.reason}): ${components.join(", ")}`);
   await generateMatrix(entries, true, { components });
   await runMatrixPlants(root, components);
 } else {
-  console.log("The proposed merge has no changed matrix records. Provenance passed.");
+  console.log(`The proposed merge has no changed matrix records (${comparison.reason}). Provenance passed.`);
 }
 const referenceComponents = referenceRulesChanged(root, base) ? ids : components;
 if (referenceComponents.length) {

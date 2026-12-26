@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs";
+import { existsSync, statSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { join, posix } from "node:path";
 import { componentStyles } from "../style-manifest";
@@ -27,6 +27,121 @@ const reportOnly = new Set([
 type BindingReader = { bindings: FixtureBinding[]; matrixRowId: (component: string, key: string) => string };
 export async function matrixBindings(root: string): Promise<BindingReader> {
   return import(join(root, "scripts/conformance/matrix-bindings.ts")) as Promise<BindingReader>;
+}
+
+/** Resolve a relative import under scripts/conformance/ to a file, never a folder. */
+function resolveClosureFile(root: string, fromPath: string, spec: string): string | null {
+  if (!spec.startsWith(".")) return null;
+  const base = posix.normalize(posix.join(posix.dirname(fromPath), spec));
+  for (const candidate of [base, `${base}.ts`, `${base}.tsx`, `${base}.js`, posix.join(base, "index.ts")]) {
+    if (!candidate.startsWith("scripts/conformance/")) continue;
+    const full = join(root, candidate);
+    if (existsSync(full) && statSync(full).isFile()) return candidate;
+  }
+  return null;
+}
+
+/** The head's matrix-bindings.ts and the value imports it reaches inside scripts/conformance/. */
+export async function matrixBindingsClosure(root: string): Promise<string[]> {
+  const start = "scripts/conformance/matrix-bindings.ts";
+  const seen = new Set<string>();
+  const queue: string[] = [];
+  const add = (path: string) => {
+    if (!path.startsWith("scripts/conformance/") || seen.has(path)) return;
+    seen.add(path);
+    queue.push(path);
+  };
+  add(start);
+  // token-generator.ts line 225 loads the 39 tables under this folder with a
+  // require() of a computed path, which no import scan can see. The folder is
+  // named explicitly so a change to any table fails closed too.
+  add("scripts/conformance/token-tables/");
+  while (queue.length > 0) {
+    const path = queue.pop()!;
+    const full = join(root, path);
+    if (!existsSync(full)) continue;
+    if (statSync(full).isDirectory()) continue;
+    const source = await readFile(full, "utf8");
+    for (const edge of parseModule(source).imports) {
+      if (/^(?:import|export)\s+type\b/.test(edge.text)) continue;
+      const resolved = resolveClosureFile(root, path, edge.spec);
+      if (resolved) {
+        add(resolved);
+        continue;
+      }
+      if (!edge.spec.startsWith(".")) continue;
+      const base = posix.normalize(posix.join(posix.dirname(path), edge.spec));
+      for (const candidate of [base, `${base}.ts`, `${base}.tsx`, `${base}.js`, posix.join(base, "index.ts")]) {
+        if (candidate.startsWith("scripts/conformance/")) add(candidate);
+      }
+    }
+  }
+  return [...seen].sort();
+}
+
+/** The scripts under scripts/ that the start scripts reach through relative value imports. */
+export async function scriptValueImportClosure(root: string, starts: readonly string[]): Promise<string[]> {
+  const seen = new Set<string>();
+  const queue = [...starts];
+  const resolve = (fromPath: string, spec: string): string | null => {
+    if (!spec.startsWith(".")) return null;
+    const base = posix.normalize(posix.join(posix.dirname(fromPath), spec));
+    for (const candidate of [base, `${base}.ts`, `${base}.tsx`, `${base}.js`, posix.join(base, "index.ts")]) {
+      if (!candidate.startsWith("scripts/")) continue;
+      const full = join(root, candidate);
+      if (existsSync(full) && statSync(full).isFile()) return candidate;
+    }
+    return null;
+  };
+  while (queue.length > 0) {
+    const path = queue.pop()!;
+    if (seen.has(path) || !path.startsWith("scripts/")) continue;
+    const full = join(root, path);
+    if (!existsSync(full) || !statSync(full).isFile()) continue;
+    seen.add(path);
+    const source = await readFile(full, "utf8");
+    for (const edge of parseModule(source).imports) {
+      if (/^(?:import|export)\s+type\b/.test(edge.text)) continue;
+      const target = resolve(path, edge.spec);
+      if (target && !seen.has(target)) queue.push(target);
+    }
+  }
+  return [...seen].sort();
+}
+
+/** Every file whose bytes enter a component's computed matrix input hash. */
+export async function matrixHashedPaths(root: string, reader: BindingReader): Promise<Set<string>> {
+  const paths = new Set(await sourceFiles(root));
+  const build = await matrixBuildInputs(async path => {
+    const file = Bun.file(join(root, path));
+    return await file.exists() ? Buffer.from(await file.arrayBuffer()) : null;
+  });
+  for (const [path] of build) paths.add(path);
+  for (const path of await matrixFixtureInputs(root, reader)) paths.add(path);
+  const known = new Set<string>();
+  for (const binding of reader.bindings) {
+    known.add(binding.id);
+    known.add(componentName(binding.id));
+    known.add(binding.fixture);
+    known.add(entries.get(binding.fixture) ?? binding.fixture);
+  }
+  const sourceCache = new Map<string, string | null>();
+  const readSource = async (path: string): Promise<string | null> => {
+    if (sourceCache.has(path)) return sourceCache.get(path)!;
+    const full = join(root, path);
+    if (!existsSync(full)) { sourceCache.set(path, null); return null; }
+    const text = (await readFile(full)).toString("utf8");
+    sourceCache.set(path, text);
+    return text;
+  };
+  for (const binding of reader.bindings) {
+    const entry = entries.get(binding.fixture) ?? binding.fixture;
+    paths.add(`scripts/conformance/${entry}.ts`);
+    for (const [path] of await pageModules(root, binding, known, readSource)) paths.add(path);
+    const resolver = resolverRulePath(binding.id);
+    if (existsSync(join(root, resolver))) paths.add(resolver);
+  }
+  return paths;
 }
 
 /** The build inputs and their local imports, in shared hashing order. */

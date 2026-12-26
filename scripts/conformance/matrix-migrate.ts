@@ -1,11 +1,11 @@
 import { unlink } from "node:fs/promises";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { checkMatrixProvenance, provenanceFailure } from "../check-matrix-provenance";
 import { sha256 } from "./matrix-hash";
-import { matrixBindings, matrixInputs } from "./matrix-inputs";
+import { matrixBindings } from "./matrix-inputs";
 import {
   componentPath, componentRecord, composeMatrix, hasSplitMatrix, legacyMatrixPath,
-  matrixIndexPath, matrixJson, readMatrix, writeMatrixFile, type Matrix,
+  matrixIndexPath, matrixJson, readMatrix, readMatrixIndex, writeMatrixFile, type ComponentRecord, type Matrix,
 } from "./matrix-store";
 
 /** Migrate only from a proved legacy matrix, retaining the exact published bytes. */
@@ -18,13 +18,13 @@ export async function migrateMatrix(root: string): Promise<void> {
   const { components, sourceHash, measurementHash: _digest, ...header } = JSON.parse(bytes.toString()) as Matrix;
   const composed = Buffer.from(matrixJson(composeMatrix(header, components, sourceHash)));
   assertPublishedMatrixUnchanged(bytes, composed);
-  const inputs = await matrixInputs(root, await matrixBindings(root));
   const ids = components.map(component => component.id);
-  if (new Set(ids).size !== ids.length || inputs.size !== ids.length || ids.some(id => !inputs.has(id))) {
+  const bindingIds = (await matrixBindings(root)).bindings.map(binding => binding.id);
+  if (new Set(ids).size !== ids.length || bindingIds.length !== ids.length || ids.some(id => !bindingIds.includes(id))) {
     throw new Error("The legacy matrix and fixture roster differ");
   }
   for (const component of components) {
-    await writeMatrixFile(root, componentPath(component.id), componentRecord(component, inputs.get(component.id)!));
+    await writeMatrixFile(root, componentPath(component.id), componentRecord(component));
   }
   await writeMatrixFile(root, matrixIndexPath, { ...header, components: ids });
   await unlink(path);
@@ -60,4 +60,21 @@ export async function verifyMatrixCutover(root: string, base: string | undefined
   const composed = Buffer.from(matrixJson(matrix));
   assertPublishedMatrixUnchanged(previous.stdout, composed);
   console.log(`Matrix cutover: unchanged published bytes and ${rowIds(matrix).length} row IDs (SHA-256 ${sha256(composed)})`);
+}
+
+/** Remove the old hash envelope while retaining the measured component and its date. */
+export async function removeComponentHashes(root: string): Promise<void> {
+  const { components } = await readMatrixIndex(root);
+  for (const id of components) {
+    const path = componentPath(id);
+    const { provenance: _provenance, ...record } = await Bun.file(join(root, path)).json() as
+      ComponentRecord & { provenance?: { inputHash: string; measurementHash: string } };
+    await writeMatrixFile(root, path, record);
+  }
+  console.log(`Removed stored hashes from ${components.length} component records.`);
+}
+
+if (import.meta.main) {
+  if (process.argv[2] !== "--remove-component-hashes") throw new Error("Expected --remove-component-hashes");
+  await removeComponentHashes(resolve(import.meta.dir, "../.."));
 }
