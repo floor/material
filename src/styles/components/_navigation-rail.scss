@@ -5,6 +5,7 @@
 @use '../abstract/mixins' as m;
 @use '../abstract/variables' as v;
 @use '../abstract/direction' as d;
+@use '../abstract/native-scrim' as scrim;
 
 // M3 Expressive navigation rail.
 // Geometry: Compose NavigationRailCollapsed/Expanded/BaselineItem/VerticalItem/
@@ -403,7 +404,16 @@ $snap: 0s linear $midpoint;
     transition: inline-size $fast-spatial;
     @include m.elevation(2);
     &:not([open]) { display: none; }
-    &::backdrop { background: t.alpha('scrim', 0.32); }
+    @include scrim.fade("[open]");
+
+    @media (prefers-reduced-motion: no-preference) {
+      @supports (overlay: auto) {
+        transition: inline-size $fast-spatial, display v.motion("duration-short3") allow-discrete,
+          overlay v.motion("duration-short3") allow-discrete;
+        &:not([open]) { visibility: hidden; }
+        &::backdrop { visibility: visible; }
+      }
+    }
 
     // Reserve the old dialog gutter on the visual content so the item
     // itself can be hit across the full rail.
