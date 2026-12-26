@@ -2,6 +2,7 @@
 import { describe, expect, test } from "bun:test";
 
 import { releaseBaselineDiff } from "../../scripts/check-combined-stylesheet-pins";
+import { formatTrackingComment, renderReport, syncTrackingComment, type TrackingApi, type TrackingComment, type TrackingIssue } from "../../scripts/report-release-baseline";
 import { defaultPayloadDrift } from "../../scripts/stylesheet-pins";
 
 const pinned = {
@@ -122,5 +123,55 @@ describe("release-owned stylesheet baseline", () => {
     const report = steps.find(step => step.run === "bun run release-baseline:report");
     expect(report).toBeDefined();
     expect(report!.if).toContain("github.event_name == 'schedule'");
+  });
+});
+
+describe("release baseline tracking comment", () => {
+  class FakeTrackingApi implements TrackingApi {
+    issues: TrackingIssue[] = [];
+    comments = new Map<number, TrackingComment[]>();
+    createdComments: { issue: number; body: string }[] = [];
+    updatedComments: { id: number; body: string }[] = [];
+    private nextIssue = 1;
+    private nextComment = 1;
+    async listOpenIssues(): Promise<TrackingIssue[]> { return this.issues; }
+    async createIssue(title: string, _body: string): Promise<{ number: number }> {
+      const issue = { number: this.nextIssue++, title };
+      this.issues.push(issue);
+      this.comments.set(issue.number, []);
+      return issue;
+    }
+    async listComments(issue: number): Promise<TrackingComment[]> { return this.comments.get(issue) ?? []; }
+    async createComment(issue: number, body: string): Promise<unknown> {
+      const comment = { id: this.nextComment++, body };
+      this.comments.get(issue)!.push(comment);
+      this.createdComments.push({ issue, body });
+      return comment;
+    }
+    async updateComment(id: number, body: string): Promise<unknown> {
+      for (const comments of this.comments.values()) {
+        const comment = comments.find(candidate => candidate.id === id);
+        if (comment) comment.body = body;
+      }
+      this.updatedComments.push({ id, body });
+      return {};
+    }
+  }
+
+  test("posts one comment on one tracking issue and edits it only when the diff changes", async () => {
+    const api = new FakeTrackingApi();
+    expect(await syncTrackingComment(api, renderReport(["~ sources.main: old -> new"]))).toBe("created");
+    expect(api.issues).toHaveLength(1);
+    expect(api.createdComments).toHaveLength(1);
+    expect(api.createdComments[0]!.body).toBe(formatTrackingComment(renderReport(["~ sources.main: old -> new"])));
+    expect(api.createdComments[0]!.body).toContain("<!-- material-nightly-release-baseline -->");
+    expect(await syncTrackingComment(api, renderReport(["~ sources.main: old -> new"]))).toBe("unchanged");
+    expect(api.createdComments).toHaveLength(1);
+    expect(api.updatedComments).toEqual([]);
+    expect(await syncTrackingComment(api, renderReport(["~ sources.main: old -> newer"]))).toBe("updated");
+    expect(api.createdComments).toHaveLength(1);
+    expect(api.updatedComments).toHaveLength(1);
+    expect(api.updatedComments[0]!.body).toContain("old -> newer");
+    expect(api.comments.get(1)).toHaveLength(1);
   });
 });

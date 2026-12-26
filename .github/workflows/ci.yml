@@ -660,6 +660,7 @@ jobs:
       contents: read
       pull-requests: read
       actions: read
+      issues: write
     outputs:
       size-report: ${{ steps.size-report.outputs.available }}
     steps:
@@ -844,6 +845,10 @@ jobs:
         run: bun run combined-stylesheet-pins:check
       - name: Report release-owned stylesheet baseline drift (nightly)
         if: (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.nightly == true))
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          RELEASE_BASELINE_POST: "1"
         run: bun run release-baseline:report
       - name: Matrix provenance on a release candidate
         if: steps.release.outputs.candidate == 'true'
