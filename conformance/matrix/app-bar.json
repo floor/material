@@ -921,8 +921,7 @@
           "compose": "drift"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "app-bar/subtitle-colour/medium-flexible",
