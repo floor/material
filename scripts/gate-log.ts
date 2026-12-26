@@ -6,8 +6,9 @@
 // retyped.
 //
 // Subcommands:
-//   preflight Check local history and changelog fragments before running a set
-//             into next. Fetch next first so origin/next names the current tip.
+//   preflight Check history and changelog fragments before running a set into
+//             next. Compare the tracking ref with origin unless --offline is
+//             set. With --pr, also check the PR body's final Agent signature.
 //   run    Execute jobs from a guard-checks --json plan and record actual
 //          command or Playwright unit results as JSONL.
 //   render Build a v1 gate-log comment from a guard-checks --json plan plus
@@ -26,7 +27,7 @@ import { GROUPS, selectionRequiresFullGroups } from "./ci-checks";
 import { formatCheckCommand, normalizeExpectedCommand } from "./ci-check-plan";
 import { noBrowserUnitsResult, planBrowserChecks, withBrowserSpecs, type BrowserGatePlan, type BrowserGateUnit } from "./gate-browser-plan";
 import { planDigest, readRunEvidence, RUN_SCOPES, type LanePacking, type RunItem, type RunMode, type RunScope, type RunStart } from "./gate-run-evidence";
-import { commitAgentTrailer, labOf, laneOfChangedFiles, parseGateLog, resolveThemeCorePaths, type MergeEvidenceRules, type ParsedGateLog } from "./merge-evidence";
+import { agentLineOf, commitAgentTrailer, labOf, laneOfChangedFiles, parseGateLog, resolveThemeCorePaths, type MergeEvidenceRules, type ParsedGateLog } from "./merge-evidence";
 import { PACKAGE_CHECKS } from "./package-job-checks";
 
 export type GateKind = "repro" | "static" | "tests" | "build" | "package" | "browser" | "extra";
@@ -668,24 +669,54 @@ function parseFlags(argv: readonly string[]): { positional: string[]; flags: Map
   return { positional, flags };
 }
 
+export function preflightPullBodyError(body: string, rules: MergeEvidenceRules): string | undefined {
+  const agent = agentLineOf(body.trimEnd().split(/\r?\n/).at(-1));
+  if (!agent) return "the last line of the PR body must be an Agent signature";
+  if (!labOf(agent, rules)) return `the last line of the PR body has an unrecognized Agent signature ${JSON.stringify(agent)}`;
+  return undefined;
+}
+
 function preflightSubcommand(argv: readonly string[]): number {
   const { flags, positional } = parseFlags(argv);
-  if (positional.length || [...flags].some(([name, values]) => !["base", "head"].includes(name) || values.length !== 1)) {
-    console.error("Usage: bun scripts/gate-log.ts preflight [--base origin/next] [--head HEAD]");
+  const offline = flags.has("offline");
+  const pullNumber = flags.get("pr")?.[0];
+  if (positional.length ||
+    [...flags].some(([name, values]) => !["base", "head", "offline", "pr"].includes(name) || values.length !== 1) ||
+    (offline && flags.get("offline")?.[0] !== "true") ||
+    (pullNumber !== undefined && !/^[1-9]\d*$/.test(pullNumber))) {
+    console.error("Usage: bun scripts/gate-log.ts preflight [--base origin/next] [--head HEAD] [--offline] [--pr <number>]");
     return 2;
   }
 
-  const git = (...args: string[]): string => {
-    const result = Bun.spawnSync(["git", ...args], { stdout: "pipe", stderr: "pipe" });
-    if (result.exitCode !== 0) throw new Error(result.stderr.toString().trim() || `git ${args[0]} failed`);
+  const run = (command: string, ...args: string[]): string => {
+    const result = Bun.spawnSync([command, ...args], {
+      stdout: "pipe", stderr: "pipe", timeout: 10_000,
+      env: { ...process.env, GIT_TERMINAL_PROMPT: "0", GH_PROMPT_DISABLED: "1" },
+    });
+    if (result.exitCode !== 0) throw new Error(result.stderr.toString().trim() || `${command} ${args[0]} failed`);
     return result.stdout.toString();
   };
+  const git = (...args: string[]): string => run("git", ...args);
   const resolveCommit = (ref: string): string => git("rev-parse", "--verify", "--end-of-options", `${ref}^{commit}`).trim();
 
   try {
     const baseRef = flags.get("base")?.[0] ?? "origin/next";
     const base = resolveCommit(baseRef);
     const head = resolveCommit(flags.get("head")?.[0] ?? "HEAD");
+    if (!offline) {
+      const trackedNext = resolveCommit("refs/remotes/origin/next");
+      const remote = /^([0-9a-f]{40})\trefs\/heads\/next$/.exec(
+        git("ls-remote", "--exit-code", "origin", "refs/heads/next").trim(),
+      )?.[1];
+      if (!remote) throw new Error("could not read next from origin");
+      if (trackedNext !== remote) {
+        throw new Error(`origin/next is stale (local ${trackedNext.slice(0, 12)}, remote ${remote.slice(0, 12)}). Run git fetch origin next first.`);
+      }
+      if (base !== remote) {
+        throw new Error(`selected base ${base.slice(0, 12)} differs from next at ${remote.slice(0, 12)}. Use --offline for a historical comparison.`);
+      }
+    }
+
     const counts = /^(\d+)\s+(\d+)$/.exec(git("rev-list", "--left-right", "--count", `${base}...${head}`).trim());
     if (!counts) throw new Error("could not read ahead and behind counts");
     const behind = Number(counts[1]);
@@ -694,29 +725,41 @@ function preflightSubcommand(argv: readonly string[]): number {
     if (behind > 0) errors.push(`head is ${behind} commit(s) behind ${baseRef}; expected 0`);
     if (ahead >= 100) errors.push(`head adds ${ahead} commits; expected fewer than 100`);
 
-    const rules = loadDefaultRules();
+    const rulesPath = ".github/merge-evidence-rules.json";
+    const rules = git("ls-tree", "--name-only", base, "--", rulesPath).trim()
+      ? JSON.parse(git("show", `${base}:${rulesPath}`)) as MergeEvidenceRules
+      : loadDefaultRules();
     // Include merges. A bot merge brought in through another branch is still
     // a new commit from the perspective of next.
-    const log = git("log", "-z", "--format=%H%x00%s%x00%B", `${base}..${head}`);
+    const log = git("log", "-z", "--format=%H%x00%P%x00%s%x00%B", `${base}..${head}`);
     const fields = log.split("\0");
     fields.pop();
-    if (fields.length !== ahead * 3) throw new Error("could not read every commit in the comparison");
-    for (let i = 0; i < fields.length; i += 3) {
-      const commit = `${fields[i]!.slice(0, 12)} (${stripVTControlCharacters(fields[i + 1]!)})`;
-      const model = commitAgentTrailer(fields[i + 2]);
-      if (!model) errors.push(`commit ${commit} has no terminal Agent trailer`);
-      else if (!labOf(model, rules)) errors.push(`commit ${commit} has an unrecognized Agent trailer ${JSON.stringify(model)}`);
+    if (fields.length !== ahead * 4) throw new Error("could not read every commit in the comparison");
+    for (let i = 0; i < fields.length; i += 4) {
+      const commit = `${fields[i]!.slice(0, 12)} (${stripVTControlCharacters(fields[i + 2]!)})`;
+      const model = commitAgentTrailer(fields[i + 3]);
+      if (!model) {
+        const mergeHint = fields[i + 1]!.includes(" ") ? ". A plain merge needs a commit message ending in a known Agent line." : "";
+        errors.push(`commit ${commit} has no terminal Agent trailer${mergeHint}`);
+      } else if (!labOf(model, rules)) {
+        errors.push(`commit ${commit} has an unrecognized Agent trailer ${JSON.stringify(model)}`);
+      }
     }
 
     const changes = parseNameStatus(git("diff", "--find-renames", "--name-status", "-z", base, head));
     const fragmentError = missingFragmentError(changes);
     if (fragmentError) errors.push(fragmentError);
+    if (pullNumber !== undefined) {
+      const { body } = JSON.parse(run("gh", "pr", "view", pullNumber, "--json", "body")) as { body?: string | null };
+      const bodyError = preflightPullBodyError(body ?? "", rules);
+      if (bodyError) errors.push(`PR #${pullNumber}: ${bodyError}`);
+    }
     if (errors.length) {
       console.error("gate-log preflight: FAIL");
       for (const error of errors) console.error(`  - ${error}`);
       return 1;
     }
-    console.log(`gate-log preflight: pass (${ahead} commits, 0 behind ${baseRef} at ${base.slice(0, 12)}, head ${head.slice(0, 12)})`);
+    console.log(`gate-log preflight: pass (${ahead} commits, 0 behind ${baseRef} at ${base.slice(0, 12)}, head ${head.slice(0, 12)}${offline ? ", offline" : ""})`);
     return 0;
   } catch (error) {
     console.error(`gate-log preflight: ${error instanceof Error ? error.message : String(error)}`);

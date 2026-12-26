@@ -8,6 +8,7 @@ import {
   gateOfJob,
   isReleaseGateLog,
   parseRunRecords,
+  preflightPullBodyError,
   renderGateLog,
   verifyGateLogCoverage,
   withFullGroups,
@@ -1227,8 +1228,11 @@ describe("gate-log preflight", () => {
         return result.stdout.toString().trim();
       };
       git("init", "-q", "-b", "next");
+      git("remote", "add", "origin", ".");
       mkdirSync(join(dir, "src"));
       mkdirSync(join(dir, ".changes"));
+      mkdirSync(join(dir, ".github"));
+      writeFileSync(join(dir, ".github/merge-evidence-rules.json"), JSON.stringify(RULES));
       writeFileSync(join(dir, "src/example.ts"), "export const example = 1;\n");
       writeFileSync(join(dir, ".changes/earlier.md"), "Section: Fixed\n\n**Example**: Earlier fix. (#1)\n");
       git("add", ".");
@@ -1258,7 +1262,7 @@ describe("gate-log preflight", () => {
     });
   });
 
-  test("names both a GitHub Actions merge commit and a commit without a terminal Agent trailer", () => {
+  test("names GitHub Actions merges and commits without a terminal Agent trailer", () => {
     withCheckout(({ git, preflight }) => {
       git("commit", "--allow-empty", "-qm", "ordinary commit without a trailer");
       const missingTrailer = git("rev-parse", "HEAD");
@@ -1269,12 +1273,19 @@ describe("gate-log preflight", () => {
         "merge", "--no-ff", "-m", "chore(release): forward-merge into next",
         "-m", "Agent: GitHub Actions · release-forward-merge", "fix/side");
       const automationMerge = git("rev-parse", "HEAD");
+      git("switch", "-qc", "fix/plain-merge");
+      git("commit", "--allow-empty", "-qm", "fix: prepare a plain merge", "-m", agent);
+      git("switch", "-q", "fix/example");
+      git("merge", "--no-ff", "-m", "Merge a side branch", "fix/plain-merge");
+      const plainMerge = git("rev-parse", "HEAD");
       const result = preflight();
       expect(result.exitCode).toBe(1);
       expect(result.stderr).toContain(missingTrailer.slice(0, 12));
       expect(result.stderr).toContain("no terminal Agent trailer");
       expect(result.stderr).toContain(automationMerge.slice(0, 12));
       expect(result.stderr).toContain("GitHub Actions");
+      expect(result.stderr).toContain(plainMerge.slice(0, 12));
+      expect(result.stderr).toContain("A plain merge needs a commit message ending in a known Agent line.");
     });
   });
 
@@ -1308,5 +1319,47 @@ describe("gate-log preflight", () => {
       expect(refused.exitCode).toBe(1);
       expect(refused.stderr).toContain("100 commits");
     });
+  });
+
+  test("refuses a stale origin/next unless offline mode is explicit", () => {
+    withCheckout(({ git, preflight }) => {
+      git("commit", "--allow-empty", "-qm", "fix: topic", "-m", agent);
+      git("switch", "-q", "next");
+      git("commit", "--allow-empty", "-qm", "chore: update remote next", "-m", agent);
+      const liveNext = git("rev-parse", "HEAD");
+      git("switch", "-q", "fix/example");
+      const stale = preflight();
+      expect(stale.exitCode).toBe(1);
+      expect(stale.stderr).toContain("origin/next is stale");
+      expect(stale.stderr).toContain(liveNext.slice(0, 12));
+      const offline = preflight("--offline");
+      expect(offline.exitCode, offline.stderr).toBe(0);
+    });
+  });
+
+  test("recognizes labs from the base rules instead of the tool checkout", () => {
+    withCheckout(({ dir, git, preflight }) => {
+      git("switch", "-q", "next");
+      writeFileSync(join(dir, ".github/merge-evidence-rules.json"), JSON.stringify({
+        ...RULES, labs: { fixture: { models: ["Fixture Lab"] } },
+      }));
+      git("add", ".github/merge-evidence-rules.json");
+      git("commit", "-qm", "chore: update the base rules");
+      git("update-ref", "refs/remotes/origin/next", "HEAD");
+      git("switch", "-qc", "fix/new-rules");
+      writeFileSync(join(dir, ".github/merge-evidence-rules.json"), JSON.stringify(RULES));
+      git("add", ".github/merge-evidence-rules.json");
+      git("commit", "-qm", "fix: update the rules in the topic", "-m", "Agent: Fixture Lab · builder");
+      const result = preflight();
+      expect(result.exitCode, result.stderr).toBe(0);
+    });
+  });
+
+  test("requires a known Agent lab on the last line of a supplied PR body", () => {
+    expect(preflightPullBodyError("Description\n\n**Agent:** GPT Sol 6.2 · medium · builder\n", RULES)).toBeUndefined();
+    expect(preflightPullBodyError("Description\n\n**Agent:** GPT Sol 6.2 · medium · builder\nContinued", RULES))
+      .toContain("last line");
+    expect(preflightPullBodyError("Description\n\n**Agent:** GitHub Actions · release-forward-merge", RULES))
+      .toContain("GitHub Actions");
   });
 });
