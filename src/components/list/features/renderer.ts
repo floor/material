@@ -82,7 +82,9 @@ export const withRenderer = (config: ListConfig<ListItem>) =>
     }
     if (config.renderItem) {
       // Custom renderers still run for every item and own replacement of their content.
-      container.replaceChildren(...elements);
+      const fragment = document.createDocumentFragment();
+      for (const element of elements) fragment.append(element);
+      container.replaceChildren(fragment);
     } else {
       const retained = new Set(elements);
       for (const child of Array.from(container.children)) {
