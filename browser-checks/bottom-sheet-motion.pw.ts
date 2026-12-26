@@ -159,7 +159,10 @@ const installHelpers = async (page: Page): Promise<void> => {
             if (Math.abs(top - last) <= 0.2) stable += 1;
             else stable = 0;
             last = top;
-            const running = container().getAnimations().some((animation) => animation.playState === "running");
+            const running = container().getAnimations().some((animation) => {
+              const property = (animation as Partial<CSSTransition>).transitionProperty;
+              return (property === "transform" || property === "max-height") && animation.playState === "running";
+            });
             if ((now - begin >= minMs && stable >= 4 && !running) || now - begin >= timeout) {
               recording = false;
               resolve(frames);
@@ -572,4 +575,74 @@ test("bottom sheet motion under reduced motion does not travel", async ({ page }
   }
   assert.equal(failures.length, 0, `Bottom sheet reduced motion failures:\n${failures.join("\n")}`);
   console.log("bottom sheet motion: reduced motion jumps to the target.");
+});
+
+test("bottom sheet ignores unrelated container animations and drops measured height on cancel", async ({ page }) => {
+  await openPage(page);
+  const restTop = (rest: "hidden" | "partial" | "expanded", peek: number | null) =>
+    page.evaluate(({ rest, peek }) => (window as unknown as FixtureWindow).__bm.expectedTop(rest, peek), { rest, peek });
+
+  await mount(page, false, 212);
+  await page.evaluate(() => (window as unknown as FixtureWindow).__bm.host().show());
+  await settle(page);
+
+  // Start an unrelated endless opacity animation on the container.
+  await page.evaluate(() => {
+    const host = (window as unknown as FixtureWindow).__bm.host();
+    const box = host.shadowRoot!.querySelector<HTMLElement>(".mtrl-bottom-sheet__container")!;
+    (window as unknown as { __foreign?: Animation }).__foreign = box.animate(
+      [{ opacity: 1 }, { opacity: 0.96 }, { opacity: 1 }],
+      { duration: 400, iterations: Number.POSITIVE_INFINITY },
+    );
+  });
+
+  // Expand to rest: measured height must drop despite the endless opacity animation.
+  await act(page, "expand");
+  await page.evaluate(() => (window as unknown as FixtureWindow).__bm.finish());
+  await quietFrames(page);
+
+  expect(await page.evaluate(() => (window as unknown as FixtureWindow).__bm.expandedVar()), "expanded height dropped with foreign animation").toBe("");
+  expect(await page.evaluate(() => (window as unknown as { __foreign?: Animation }).__foreign?.playState), "foreign animation kept after expand").toBe("running");
+
+  // Late content added at rest must not be cut off by a stale measured height.
+  const before = await page.evaluate(() => (window as unknown as FixtureWindow).__bm.top());
+  await page.evaluate(async () => {
+    const host = (window as unknown as FixtureWindow).__bm.host();
+    const extra = document.createElement("div");
+    extra.style.height = "120px";
+    extra.textContent = "Late";
+    host.append(extra);
+    await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+  });
+  const after = await page.evaluate(() => (window as unknown as FixtureWindow).__bm.top());
+  const expected = await restTop("expanded", 212);
+  assert(Math.abs(after - expected) <= 0.6, `late content with foreign animation: top ${after.toFixed(1)} not ${expected.toFixed(1)}`);
+  assert(after < before - 70, `late content with foreign animation did not grow (${before.toFixed(1)} -> ${after.toFixed(1)})`);
+
+  // Mid-flight reversal (freeze path) must not cancel the foreign animation.
+  await page.evaluate(() => (window as unknown as FixtureWindow).__bm.host().collapse());
+  await page.waitForTimeout(70);
+  await page.evaluate(() => (window as unknown as FixtureWindow).__bm.host().expand());
+  await page.evaluate(() => (window as unknown as FixtureWindow).__bm.finish());
+  await quietFrames(page);
+  expect(await page.evaluate(() => (window as unknown as { __foreign?: Animation }).__foreign?.playState), "foreign animation kept across reversal freeze").toBe("running");
+  expect(await page.evaluate(() => (window as unknown as FixtureWindow).__bm.expandedVar()), "expanded height dropped after reversal").toBe("");
+
+  // Cancelling the sheet's own max-height transition still drops the measured height.
+  await page.evaluate(() => (window as unknown as FixtureWindow).__bm.host().collapse());
+  await page.evaluate(() => (window as unknown as FixtureWindow).__bm.finish());
+  await page.evaluate(() => (window as unknown as FixtureWindow).__bm.host().expand());
+  await page.waitForTimeout(40);
+  await page.evaluate(() => {
+    const host = (window as unknown as FixtureWindow).__bm.host();
+    const box = host.shadowRoot!.querySelector<HTMLElement>(".mtrl-bottom-sheet__container")!;
+    for (const animation of box.getAnimations()) {
+      const property = (animation as Partial<CSSTransition>).transitionProperty;
+      if (property === "transform" || property === "max-height") animation.cancel();
+    }
+  });
+  await quietFrames(page);
+  await quietFrames(page);
+  expect(await page.evaluate(() => (window as unknown as FixtureWindow).__bm.expandedVar()), "expanded height dropped when sheet transition cancelled").toBe("");
+  expect(await page.evaluate(() => (window as unknown as { __foreign?: Animation }).__foreign?.playState), "foreign animation kept after sheet cancel").toBe("running");
 });

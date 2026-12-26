@@ -144,12 +144,18 @@ export const withState =
       void box.offsetHeight;
       box.style.transition = transition;
     };
+    const isSheetTransition = (animation: Animation): animation is CSSTransition => {
+      const property = (animation as Partial<CSSTransition>).transitionProperty;
+      return property === "transform" || property === "max-height";
+    };
     const scheduleDrop = (token: number): void => {
       let checks = 0;
       const watch = (): void => {
         if (token !== moveRun) return;
         void box.offsetHeight;
-        const animations = (box.getAnimations?.() ?? []).filter((animation) => animation.playState === "running");
+        const animations = (box.getAnimations?.() ?? []).filter(
+          (animation) => isSheetTransition(animation) && animation.playState === "running",
+        );
         if (animations.length) {
           void Promise.all(animations.map((animation) => animation.finished.then(() => {}, () => {}))).then(() => {
             if (token === moveRun) dropExpandedHeight();
@@ -193,12 +199,12 @@ export const withState =
       // spring on its own jumps to the end of the easing.
       const reduced = view?.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ?? false;
       const starting = previous === BOTTOM_SHEET_STATES.HIDDEN && next !== BOTTOM_SHEET_STATES.HIDDEN;
-      const animations = box.getAnimations?.() ?? [];
-      const running = animations.filter((animation) => animation.playState === "running");
+      const sheetTransitions = (box.getAnimations?.() ?? []).filter(isSheetTransition);
+      const running = sheetTransitions.filter((animation) => animation.playState === "running");
       const frozen: { transform?: string; maxHeight?: string } = {};
       if (!reduced && running.length) {
-        const transform = running.some((animation) => (animation as CSSTransition).transitionProperty === "transform");
-        const height = running.some((animation) => (animation as CSSTransition).transitionProperty === "max-height");
+        const transform = running.some((animation) => animation.transitionProperty === "transform");
+        const height = running.some((animation) => animation.transitionProperty === "max-height");
         if (transform || height) {
           const root = box.parentElement;
           const boxRect = box.getBoundingClientRect();
@@ -211,7 +217,7 @@ export const withState =
         }
       }
       if (frozen.transform !== undefined || frozen.maxHeight !== undefined) {
-        for (const animation of animations) animation.cancel();
+        for (const animation of sheetTransitions) animation.cancel();
         box.style.transition = "none";
         if (frozen.transform !== undefined) box.style.transform = frozen.transform;
         if (frozen.maxHeight !== undefined) box.style.maxHeight = frozen.maxHeight;
