@@ -1,5 +1,5 @@
 // src/components/loading-indicator/constants.ts
-import type { MaterialShapeName } from '../../core/shapes/material';
+import type { ShapeName } from '../../core/shapes/material';
 
 /**
  * Loading indicator measurements and timing (Compose Material 3
@@ -43,7 +43,7 @@ export const LOADING_INDICATOR_SPRING = {
  * (LoadingIndicatorDefaults.IndeterminateIndicatorPolygons)
  * @category Components
  */
-export const LOADING_INDICATOR_SHAPES: readonly MaterialShapeName[] = [
+export const LOADING_INDICATOR_SHAPES: readonly ShapeName[] = [
   'softBurst',
   'cookie9Sided',
   'pentagon',
@@ -58,7 +58,7 @@ export const LOADING_INDICATOR_SHAPES: readonly MaterialShapeName[] = [
  * (LoadingIndicatorDefaults.DeterminateIndicatorPolygons)
  * @category Components
  */
-export const LOADING_INDICATOR_DETERMINATE_SHAPES: readonly MaterialShapeName[] = ['circle', 'softBurst'];
+export const LOADING_INDICATOR_DETERMINATE_SHAPES: readonly ShapeName[] = ['circle', 'softBurst'];
 
 /**
  * CSS class names used by the loading indicator, without the prefix
