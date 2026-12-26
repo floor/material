@@ -660,7 +660,6 @@ jobs:
       contents: read
       pull-requests: read
       actions: read
-      issues: write
     outputs:
       size-report: ${{ steps.size-report.outputs.available }}
     steps:
@@ -846,10 +845,18 @@ jobs:
       - name: Report release-owned stylesheet baseline drift (nightly)
         if: (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.nightly == true))
         env:
-          GH_TOKEN: ${{ github.token }}
-          GITHUB_REPOSITORY: ${{ github.repository }}
-          RELEASE_BASELINE_POST: "1"
-        run: bun run release-baseline:report
+          RELEASE_BASELINE_REPORT_PATH: analysis/release-baseline-report.md
+        run: |
+          mkdir -p analysis
+          bun run release-baseline:report
+      - name: Upload the release baseline report (nightly)
+        if: (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.nightly == true))
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-baseline-report
+          path: analysis/release-baseline-report.md
+          if-no-files-found: error
+          retention-days: 7
       - name: Matrix provenance on a release candidate
         if: steps.release.outputs.candidate == 'true'
         run: bun run matrix:provenance
@@ -964,6 +971,52 @@ jobs:
             gh api --method PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$comment" -F "body=@$report" --silent
           else
             gh api --method POST "$issue/comments" -F "body=@$report" --silent
+          fi
+
+  # Post the nightly release baseline report on one tracking issue. This job
+  # never checks out or runs pull request code, installs dependencies or
+  # builds: it downloads the report artifact and only gh writes the issue.
+  release-baseline-report:
+    needs: package
+    if: (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.nightly == true)) && github.repository == 'floor/material'
+    runs-on: ubuntu-24.04
+    permissions:
+      issues: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-baseline-report
+          path: reports
+      - name: Post the release baseline report on its tracking issue
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          report=reports/release-baseline-report.md
+          [ -s "$report" ] || { echo "::error::release baseline report artifact is missing"; exit 1; }
+          marker='<!-- material-nightly-release-baseline -->'
+          title='nightly release baseline'
+          comment=reports/release-baseline-comment.md
+          { printf '%s\n' "$marker"; cat "$report"; } > "$comment"
+          issue=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues?state=open&per_page=100" |
+            jq -rs --arg title "$title" '[.[][] | select(.pull_request == null and .title == $title) | .number] | min // empty')
+          if [ -z "$issue" ]; then
+            issue=$(gh api --method POST "repos/$GITHUB_REPOSITORY/issues" \
+              -f title="$title" \
+              -f "body=Tracks the nightly diff between next's build and the release-owned stylesheet baseline. One comment below is edited in place when the diff changes." \
+              --jq .number)
+          fi
+          existing=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$issue/comments?per_page=100" |
+            jq -rs --arg marker "$marker" '[.[][] | select(.body | startswith($marker)) | .id] | min // empty')
+          if [ -z "$existing" ]; then
+            gh api --method POST "repos/$GITHUB_REPOSITORY/issues/$issue/comments" -F "body=@$comment" --silent
+          else
+            current=$(gh api "repos/$GITHUB_REPOSITORY/issues/comments/$existing" --jq .body)
+            if [ "$current" != "$(cat "$comment")" ]; then
+              gh api --method PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$existing" -F "body=@$comment" --silent
+            fi
           fi
 
   # The browser checks, in groups that run side by side, on the build's dist/.
@@ -1518,7 +1571,7 @@ jobs:
   ci-ok:
     name: ${{ github.event.action == 'labeled' && github.event.label.name != 'full-ci' && 'ci-ok (label ignored)' || 'ci-ok' }}
     if: always() && (github.event.action != 'labeled' || github.event.label.name == 'full-ci')
-    needs: [changes, static, tests, build, package, size-comment, browser, identity, comparators, ssr-worker, release-rehearsal]
+    needs: [changes, static, tests, build, package, size-comment, release-baseline-report, browser, identity, comparators, ssr-worker, release-rehearsal]
     runs-on: ubuntu-24.04
     steps:
       - name: ${{ needs.changes.outputs.previous_ci_run != '' && format('Reuse full CI run {0}', needs.changes.outputs.previous_ci_run) || 'Every job passed or was skipped' }}
@@ -1598,7 +1651,7 @@ jobs:
             echo 'Same-repository pull request uses local gates'
             exit 0
           fi
-          echo 'changes=${{ needs.changes.result }} static=${{ needs.static.result }} tests=${{ needs.tests.result }} build=${{ needs.build.result }} package=${{ needs.package.result }} size-comment=${{ needs.size-comment.result }} browser=${{ needs.browser.result }} identity=${{ needs.identity.result }} comparators=${{ needs.comparators.result }} ssr-worker=${{ needs.ssr-worker.result }} release-rehearsal=${{ needs.release-rehearsal.result }}'
+          echo 'changes=${{ needs.changes.result }} static=${{ needs.static.result }} tests=${{ needs.tests.result }} build=${{ needs.build.result }} package=${{ needs.package.result }} size-comment=${{ needs.size-comment.result }} release-baseline-report=${{ needs.release-baseline-report.result }} browser=${{ needs.browser.result }} identity=${{ needs.identity.result }} comparators=${{ needs.comparators.result }} ssr-worker=${{ needs.ssr-worker.result }} release-rehearsal=${{ needs.release-rehearsal.result }}'
           accept() {
             case "$1" in
               success|skipped) ;;
@@ -1611,6 +1664,7 @@ jobs:
           accept "${{ needs.build.result }}" build
           accept "${{ needs.package.result }}" package
           accept "${{ needs.size-comment.result }}" size-comment
+          accept "${{ needs.release-baseline-report.result }}" release-baseline-report
           accept "${{ needs.browser.result }}" browser
           accept "${{ needs.identity.result }}" identity
           accept "${{ needs.comparators.result }}" comparators
