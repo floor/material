@@ -146,7 +146,7 @@ export const SCENARIO_DEFS = [
   },
   // material/core/shapes, not the package root: every Material shape by
   // name, and one shape alone, which must not carry the other 34
-  { name: "shapes", imports: ["materialShapePath"] },
+  { name: "shapes", imports: ["shapePath"] },
   { name: "shape-heart", imports: ["shapeHeart", "polygonPath"] },
   // material/components/datepicker/deferred, not the package root: the same
   // date picker with its calendar imported on the first open. Its initial

@@ -1,5 +1,6 @@
 {
   "checks": [
+    "lines-fractional-zoom:check",
     "material-compat:check",
     "spring-tokens:check",
     "tabs-badge:check",

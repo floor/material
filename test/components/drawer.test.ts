@@ -173,6 +173,82 @@ test("selectable sections keep an initial selection, and a panel is named once",
   }
 });
 
+test("expandOnActive expands a selectable section when it becomes active, and an item overrides it", () => {
+  const events: Array<{ type: string; id: string; click: boolean }> = [];
+  const drawer = mount(createDrawer({
+    open: true,
+    expandOnActive: true,
+    onSelect: ({ originalEvent }) => originalEvent.preventDefault(),
+    onExpand: event => events.push({ type: "expand", id: event.id, click: event.originalEvent instanceof MouseEvent }),
+    onCollapse: event => events.push({ type: "collapse", id: event.id, click: event.originalEvent instanceof MouseEvent }),
+    items: [
+      { id: "inbox", label: "Inbox" },
+      { id: "shape", label: "Shape", href: "#shape", items: [{ id: "pages", label: "Pages" }] },
+      { id: "off", label: "No expand", selectable: true, expandOnActive: false, items: [{ id: "off-child", label: "Child" }] },
+      { id: "plain", label: "Plain", items: [{ id: "plain-child", label: "Plain child" }] },
+    ],
+  }));
+  const row = (id: string) => drawer.element.querySelector<HTMLElement>(`[data-id="${id}"]`)!;
+  const toggle = (id: string) => drawer.element.querySelector<HTMLElement>(`.mtrl-drawer__item-toggle[data-id="${id}"]`)!;
+
+  expect(drawer.isSectionExpanded("shape")).toBe(false);
+  row("shape").click();
+  expect(drawer.getActive()).toBe("shape");
+  expect(drawer.isSectionExpanded("shape")).toBe(true);
+  expect(toggle("shape").getAttribute("aria-expanded")).toBe("true");
+  expect(events).toEqual([{ type: "expand", id: "shape", click: true }]);
+
+  toggle("shape").click();
+  expect(drawer.isSectionExpanded("shape")).toBe(false);
+  expect(drawer.getActive()).toBe("shape");
+  expect(events.at(-1)).toEqual({ type: "collapse", id: "shape", click: true });
+
+  drawer.setActive("inbox").setActive("shape");
+  expect(drawer.isSectionExpanded("shape")).toBe(true);
+  expect(events.at(-1)).toEqual({ type: "expand", id: "shape", click: false });
+
+  row("off").click();
+  drawer.setActive("off");
+  expect(drawer.isSectionExpanded("off")).toBe(false);
+  drawer.setActive("plain-child");
+  expect(drawer.isSectionExpanded("plain")).toBe(true);
+  expect(events.filter(event => event.id === "plain")).toEqual([]);
+});
+
+test("expandOnActive defaults to false and an item can opt in", () => {
+  const events: string[] = [];
+  const drawer = mount(createDrawer({
+    open: true,
+    onSelect: ({ originalEvent }) => originalEvent.preventDefault(),
+    onExpand: event => events.push(event.id),
+    items: [
+      { id: "shape", label: "Shape", href: "#shape", items: [{ id: "pages", label: "Pages" }] },
+      { id: "optin", label: "Opt in", selectable: true, expandOnActive: true, items: [{ id: "optin-child", label: "Child" }] },
+    ],
+  }));
+  const row = (id: string) => drawer.element.querySelector<HTMLElement>(`[data-id="${id}"]`)!;
+  row("shape").click();
+  expect(drawer.isSectionExpanded("shape")).toBe(false);
+  drawer.setActive("shape");
+  expect(drawer.isSectionExpanded("shape")).toBe(false);
+  row("optin").click();
+  expect(drawer.isSectionExpanded("optin")).toBe(true);
+  expect(events).toEqual(["optin"]);
+});
+
+test("expandOnActive opens an initially active selectable section unless expanded says otherwise", () => {
+  const open = mount(createDrawer({
+    expandOnActive: true,
+    items: [{ id: "shape", label: "Shape", href: "#shape", active: true, items: [{ id: "pages", label: "Pages" }] }],
+  }));
+  expect(open.isSectionExpanded("shape")).toBe(true);
+  const closed = mount(createDrawer({
+    expandOnActive: true,
+    items: [{ id: "shape", label: "Shape", href: "#shape", active: true, expanded: false, items: [{ id: "pages", label: "Pages" }] }],
+  }));
+  expect(closed.isSectionExpanded("shape")).toBe(false);
+});
+
 test("re-rendering keeps the focus on the same chevron or header", () => {
   const drawer = mount(createDrawer({
     open: true,

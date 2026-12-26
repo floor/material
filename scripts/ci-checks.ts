@@ -69,7 +69,7 @@ const SHARDS: Readonly<Record<string, readonly string[]>> = {
   // Keep the expensive FAB menu cases in a separate shard from navigation-rail and material-compat.
   "container-08": [
     "navigation-rail", "zoom-shadow", "material-compat", "tabs-scrollable", "tabs-fixed-row",
-    "ripple-zoom", "settle-helper", "boolean-value-default", "forced-colors-buttons", "toolbar-collapse-label",
+    "ripple-zoom", "settle-helper", "shape-logical-corners", "boolean-value-default", "forced-colors-buttons", "toolbar-collapse-label",
     "carousel-reference", "carousel-uncontained-widths", "carousel-loop-inset", "carousel-size-stability", "scroll-field",
   ],
   "container-11": [
@@ -132,7 +132,7 @@ export const GROUPS: readonly Group[] = [
   { group: "heap-budgets-retention", browsers: "chromium", checks: ["heap-budgets-retention:check"] },
   { group: "adapters", browsers: "chromium", checks: ["react:check", "react-ssr:check", "vue:check", "svelte:check", "svelte-ssr:check", "vue-ssr:check", "solid-ssr:check", "solid:check", "solid-ssr:floor", "vue-ssr:floor", "react-types:check", "vue-types:check", "solid-types:check", "svelte-types:check", "react-types:floor", "vue-types:floor", "solid-types:floor", "svelte-types:floor"] },
   { group: "components-a", browsers: "chromium firefox webkit", checks: ["core:check"] },
-  { group: "components-a-interactions", browsers: "chromium firefox webkit", checks: ["carousel:check", "a11y-svg:check", "dialog-small-viewport:check", "bottom-sheet-top-inset:check", "input-chip-selection:check", "chip-avatar-shape:check", "chip-expressive:check", "shape-clip:check", "split-button:check"] },
+  { group: "components-a-interactions", browsers: "chromium firefox webkit", checks: ["carousel:check", "a11y-svg:check", "dialog-small-viewport:check", "dialog-divider-paint:check", "bottom-sheet-top-inset:check", "input-chip-selection:check", "chip-avatar-shape:check", "chip-expressive:check", "shape-clip:check", "split-button:check", "lines-fractional-zoom:check"] },
   { group: "chip-hit-target", browsers: "chromium firefox webkit", checks: ["chip-hit-target:check"] },
   { group: "carousel-behaviour-a", browsers: "chromium", checks: ["carousel-behaviour-a:check"] },
   { group: "carousel-behaviour-b", browsers: "chromium", checks: ["carousel-behaviour-b:check"] },
@@ -157,17 +157,17 @@ export const GROUPS: readonly Group[] = [
   { group: "button-group-coupled", browsers: "chromium firefox webkit", checks: ["button-group-coupled:check", "button-group-equal-width:check", "button-selected-square:check", "button-disabled-container:check"] },
   { group: "tabs-fixed-row", browsers: "chromium firefox webkit", checks: ["tabs-fixed-row:check", "tabs-divider-hit-target:check", "tabs-badge:check"] },
   { group: "tabs-scrollable", browsers: "chromium firefox webkit", checks: ["tabs-scrollable:check"] },
-  { group: "timepicker-scroll", browsers: "chromium firefox webkit", checks: ["timepicker-scroll:check"] },
+  { group: "timepicker-scroll", browsers: "chromium firefox webkit", checks: ["timepicker-scroll:check", "scroll-field-focus-ring:check"] },
   { group: "scroll-field", browsers: "chromium webkit", checks: ["scroll-field:check", "scroll-field-border:check", "scroll-field-sizing:check", "scroll-field-element:check"] },
   { group: "components-b", browsers: "chromium webkit", checks: ["consumer:check", "tabs:check", "tooltip-menu:check", "drawer:check", "drawer-pressed-layer:check", "drawer-focus:check", "navigation-bar:check", "toolbar-card:check", "select:check", "select-popup:check"] },
   { group: "components-b-interactions", browsers: "chromium webkit", checks: ["datepicker-deferred:check", "readme-browser:check", "rtl:check", "touch-selection:check", "progress:check", "progress-context-retry:check", "progress-hebrew-rtl:check", "dialog-afteropen:check", "dialog-reduced-motion:check", "segmented-button-aria-label:check", "switch-transition:check", "bottom-sheet:check", "bottom-sheet-focus:check", "snackbar-conformance:check", "snackbar-close-state-layer:check", "aria-describedby:check"] },
   { group: "theme-documents", browsers: "chromium firefox webkit", checks: ["theme-documents:check", "m3-breakpoints:check", "breakpoint-visibility:check", "minified-breakpoint-bounds:check", "space-tokens:check", "layout-grid:check"] },
   { group: "navigation-rail", browsers: "chromium webkit", checks: ["navigation-rail:check", "navigation-rail-pressed-state:check"] },
-  { group: "select-opening-keys", browsers: "chromium firefox webkit", checks: ["select-opening-keys:check", "select-submenu-values:check", "select-focus-ring:check", "select-pressed-state:check"] },
+  { group: "select-opening-keys", browsers: "chromium firefox webkit", checks: ["select-opening-keys:check", "select-submenu-values:check", "select-focus-ring:check", "select-pressed-state:check", "select-field-parity:check"] },
   { group: "select-menu-keyboard", browsers: "chromium firefox webkit", checks: ["menu-pending-keys:check", "select-check-dense:check", "menu-density-pointer:check"] },
   { group: "tooltip-hide-delay", browsers: "chromium webkit", checks: ["tooltip-hide-delay:check", "tooltip-zoom:check", "tooltip:check", "icon-button-tooltip:check", "icon-button-spring-motion:check"] },
   { group: "tooltip-rtl", browsers: "chromium firefox webkit", checks: ["tooltip-rtl:check"] },
-  { group: "drawer-divider", browsers: "chromium firefox webkit", checks: ["drawer-divider:check", "drawer-label-weight:check", "drawer-header:check"] },
+  { group: "drawer-divider", browsers: "chromium firefox webkit", checks: ["drawer-divider:check", "drawer-expand-on-active:check", "drawer-label-weight:check", "drawer-header:check"] },
   { group: "drawer-headline", browsers: "chromium firefox webkit", checks: ["drawer-headline:check", "drawer-modal-focus:check"] },
   { group: "slider", browsers: "chromium webkit", checks: ["slider:check", "slider-overlap:check"] },
   { group: "menu-context", browsers: "chromium firefox webkit", checks: ["menu-context:check"] },
@@ -187,7 +187,7 @@ export const GROUPS: readonly Group[] = [
   { group: "list-conformance", browsers: "chromium webkit", checks: ["list-conformance:check", "list-item-trailing-slot:check"] },
   { group: "list-drifts", browsers: "chromium webkit", checks: ["list-drifts:check", "list-trailing-gap:check", "list-row-targets:check", "list-selected-state-layer:check"] },
   { group: "search-input-focus", browsers: "chromium firefox webkit", checks: ["search-input-focus:check", "search-pressed-state:check"] },
-  { group: "search-zoom", browsers: "chromium firefox webkit", checks: ["search-zoom:check"] },
+  { group: "search-zoom", browsers: "chromium firefox webkit", checks: ["search-zoom:check", "native-modal-scrims:check"] },
   { group: "zoom-shadow", browsers: "chromium firefox webkit", checks: ["zoom-shadow:check"] },
   { group: "ripple-zoom", browsers: "chromium firefox webkit", checks: ["ripple-zoom:check"] },
   { group: "datepicker-menu-buttons", browsers: "chromium firefox webkit", checks: ["datepicker-menu-buttons:check", "datepicker-pressed-state:check"] },
@@ -222,7 +222,7 @@ export const GROUPS: readonly Group[] = [
     checks: ["scaffold-split-pane:check", "scaffold-rail-regions:check", "scaffold-rulers:check", "scaffold-reflow:check", "scaffold-nav-swap:check", "scaffold-nested:check", "scaffold-webkit-zoom:check", "scaffold-containers:check", "scaffold-custom-layout:check"],
   },
   { group: "segmented-button", browsers: "chromium webkit", checks: ["segmented-button:check", "segmented-button-keyboard:check", "segmented-button-server:check", "segmented-button-adapters:check"] },
-  { group: "timepicker-element-motion", browsers: "chromium firefox webkit", checks: ["timepicker-element-motion:check", "timepicker-dialog-targets:check", "timepicker-inline-targets:check", "timepicker-keyboard:check", "timepicker-input-focus-border:check", "timepicker-focus-ring:check"] },
+  { group: "timepicker-element-motion", browsers: "chromium firefox webkit", checks: ["timepicker-element-motion:check", "picker-scrim-motion:check", "timepicker-dialog-targets:check", "timepicker-inline-targets:check", "timepicker-keyboard:check", "timepicker-input-focus-border:check", "timepicker-focus-ring:check"] },
   { group: "timepicker-dial-targets", browsers: "chromium webkit", checks: ["timepicker-dial-targets:check"] },
   { group: "upgrade-focus", browsers: "chromium firefox webkit", checks: ["upgrade-focus:check", "upgrade-focus-rest:check", "upgrade-checked-state:check", "upgrade-text-state:check", "upgrade-control-focus:check"] },
   { group: "form-control-state", browsers: "chromium firefox webkit", checks: ["form-control-state:check", "solid-forms:check"] },
@@ -232,6 +232,7 @@ export const GROUPS: readonly Group[] = [
   { group: "card-last-region", browsers: "chromium firefox webkit", checks: ["card-last-region:check"] },
   { group: "card-vertical-actions", browsers: "chromium firefox webkit", checks: ["card-vertical-actions:check"] },
   { group: "settle-helper", browsers: "chromium webkit", checks: ["browser-settle:check"] },
+  { group: "shape-logical-corners", browsers: "chromium firefox webkit", checks: ["shape-logical-corners:check"] },
   { group: "styles", browsers: "chromium", checks: ["preupgrade:check", "tokens:check", "tokens:catalogue-browser:check", "contrast-emit:check", "theme-root-scope:check", "theme-runtime:check", "theme-roles:check", "surface-tint-role:check", "theme-origins:check", "spring-tokens:check", "base-lite:check", "base-elements:check", "typescale-consumers:check", "component-sheets:check", "density:check"] },
   { group: "ssr-a", browsers: "chromium", checks: ["ssr:check:a", "ssr-nonce-csp:check"] },
   { group: "ssr-b", browsers: "firefox webkit", checks: ["ssr:check:b"] },
@@ -784,6 +785,92 @@ export const select = ({ files, event, ref, labels = [], runAll = false, fastTie
     checks: everyCheck().filter((check) => checks.has(check)),
     matrix: matrixOf(checks),
   };
+};
+
+const ELEMENT_HELPER_FILES = new Set([
+  "src/elements/adapter.ts",
+  "src/elements/define.ts",
+  "src/elements/floating-placement.ts",
+  "src/elements/form-button.ts",
+  "src/elements/index.ts",
+  "src/elements/keep-checked.ts",
+  "src/elements/keep-declarations.ts",
+  "src/elements/keep-text.ts",
+  "src/elements/keep.ts",
+  "src/elements/lifecycle.ts",
+  "src/elements/menu-entry.ts",
+  "src/elements/sheet.ts",
+  "src/elements/styles.ts",
+]);
+
+const ELEMENT_COMPONENT_ALIASES: Readonly<Record<string, string>> = {
+  "src/elements/app-bar.ts": "top-app-bar",
+  "src/elements/navigation-drawer.ts": "drawer",
+  "src/elements/text-field-group.ts": "text-field",
+};
+
+/** Minimal selection context derived from changed paths, for callers without a checkout. */
+export const selectionContextFromFiles = (
+  files: readonly string[],
+  scripts: Readonly<Record<string, string>>,
+): {
+  components: Set<string>;
+  scripts: Readonly<Record<string, string>>;
+  imports: Imports;
+  elements: ElementIndex;
+  exercises: ReadonlyMap<string, ReadonlySet<string>>;
+} => {
+  const components = new Set<string>();
+  const byFile = new Map<string, string>();
+  for (const file of files) {
+    const component = /^src\/components\/([^/]+)\//.exec(file)?.[1];
+    if (component) components.add(component);
+    const style = /^src\/styles\/components\/_([^/]+)\.scss$/.exec(file)?.[1];
+    if (style) components.add(style);
+    const element = /^src\/elements\/[^/]+\.ts$/.exec(file)?.[0];
+    if (element && !ELEMENT_HELPER_FILES.has(element)) {
+      const name = ELEMENT_COMPONENT_ALIASES[element] ?? element.slice("src/elements/".length, -".ts".length);
+      components.add(name);
+      byFile.set(element, name);
+    }
+  }
+  return {
+    components,
+    scripts,
+    imports: new Map<string, ReadonlySet<string>>(),
+    elements: { byFile, byTag: new Map() },
+    exercises: new Map<string, ReadonlySet<string>>(),
+  };
+};
+
+/**
+ * The gate-log and merge-evidence question: does the fast-tier selector, asked
+ * about these changed files as guard-checks asks it, return the whole matrix?
+ * The release/docs cases are the caller's policy; this answers the file
+ * classification only.
+ */
+export const selectionRequiresFullGroups = (input: {
+  files: readonly string[];
+  scripts?: Readonly<Record<string, string>>;
+  components?: ReadonlySet<string>;
+  imports?: Imports;
+  elements?: ElementIndex;
+  exercises?: ReadonlyMap<string, ReadonlySet<string>>;
+  labels?: readonly string[];
+}): { full: boolean; reason: string } => {
+  const inferred = selectionContextFromFiles(input.files, input.scripts ?? {});
+  const selection = select({
+    files: [...input.files],
+    labels: input.labels ?? [],
+    fastTier: true,
+    base: QUEUED_BRANCH,
+    components: input.components ?? inferred.components,
+    scripts: input.scripts ?? inferred.scripts,
+    imports: input.imports ?? inferred.imports,
+    elements: input.elements ?? inferred.elements,
+    exercises: input.exercises ?? inferred.exercises,
+  });
+  return { full: selection.full, reason: selection.reason };
 };
 
 /** The repository variable that switches the fast tier on, when it is `1`. */

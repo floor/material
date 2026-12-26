@@ -239,11 +239,23 @@ $fixed-large: v.pane-fixed-width("large");
   @at-root :where(.#{$component}__top, .#{$component}__pane-bar--top) > .#{base.$prefix}-top-app-bar {
     --#{base.$prefix}-top-app-bar-position: relative;
     --#{base.$prefix}-top-app-bar-z-index: auto;
+
+    // An app bar nested inside this one falls back to its outside position
+    // and z-index instead of inheriting the scaffold's in-flow values.
+    > :where(*) {
+      --#{base.$prefix}-top-app-bar-position: initial;
+      --#{base.$prefix}-top-app-bar-z-index: initial;
+    }
   }
 
   @at-root :where(.#{$component}__bottom, .#{$component}__pane-bar--bottom) > .#{base.$prefix}-bottom-app-bar {
     --#{base.$prefix}-bottom-app-bar-position: relative;
     --#{base.$prefix}-bottom-app-bar-z-index: auto;
+
+    > :where(*) {
+      --#{base.$prefix}-bottom-app-bar-position: initial;
+      --#{base.$prefix}-bottom-app-bar-z-index: initial;
+    }
   }
 
   // The top and bottom rail regions hold a toolbar, a chat input or a FAB
