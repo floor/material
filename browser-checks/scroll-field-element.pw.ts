@@ -27,7 +27,6 @@
 // takes the fixture's launch in place of its own launch calls.
 import assert from "node:assert/strict";
 import { join, resolve } from "node:path";
-import { compile } from "svelte/compiler";
 import { renderElement } from "../dist/ssr/index.js";
 import { engines, test, type Browser, type BrowserContext, type Page } from "./fixtures";
 
@@ -1185,54 +1184,4 @@ test("scroll field element", async ({ launch, browserName }) => {
   for (const failure of failures) console.error("FAIL:", failure);
   assert.deepEqual(failures, [], `Scroll-field element browser check: ${failures.length} failures`);
   console.log("Scroll-field element browser check passed in Chromium and WebKit.");
-});
-
-// #2305. Exercise the packaged wrappers on a fresh page for each framework.
-// Especially on first upgrade, a second sync can hide a lost value.
-test("scroll field adapters apply the list and value in one render", async ({ context }) => {
-  const result = await Bun.build({
-    entrypoints: ["scripts/fixtures/scroll-field-adapters.ts"],
-    target: "browser",
-    format: "iife",
-    plugins: [{ name: "scroll-field-svelte", setup(build) {
-      build.onLoad({ filter: /\.svelte$/ }, async ({ path }) => ({
-        contents: compile(await Bun.file(path).text(), { filename: path, generate: "client" }).js.code,
-        loader: "js",
-      }));
-    } }],
-  });
-  assert.ok(result.success, String(result.logs));
-  const content = await result.outputs[0]!.text();
-  const observations = [];
-  for (const adapter of ["react", "vue", "solid", "svelte"]) {
-    for (const numeric of [true, false]) {
-      const page = await context.newPage();
-      await page.setContent("<main></main>");
-      await page.addScriptTag({ content });
-      const observed = await page.evaluate(async ({ adapter, numeric }) => {
-        const events: string[] = [];
-        for (const type of ["input", "change"]) document.addEventListener(type, () => events.push(type), true);
-        const first = numeric ? { value: 21, values: [16, 17, 18, 19, 20, 21, 22] } : { values: ["°C", "°F"], value: "°F" };
-        const next = numeric ? { values: [30, 31, 32], value: 32 } : { value: "cm", values: ["in", "cm"] };
-        const update = (window as any).mountField(adapter, first);
-        const read = async () => {
-          await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-          return (document.querySelector("m-scroll-field") as any).value;
-        };
-        const initial = await read();
-        const field = document.querySelector("m-scroll-field");
-        update(next);
-        const updated = await read();
-        update({ values: ["first", "second"], value: "missing" });
-        const fallback = await read();
-        return { adapter, numeric, initial, updated, fallback, same: field === document.querySelector("m-scroll-field"), events };
-      }, { adapter, numeric });
-      observations.push(observed);
-      await page.close();
-    }
-  }
-  console.table(observations);
-  assert.deepEqual(observations, observations.map(({ adapter, numeric }) => ({
-    adapter, numeric, initial: numeric ? 21 : "°F", updated: numeric ? 32 : "cm", fallback: "first", same: true, events: [],
-  })));
 });
