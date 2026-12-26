@@ -1445,12 +1445,14 @@ describe("merge evidence", () => {
 
   test("F6. reads Agent from the final trailer paragraph and skips merge commits", async () => {
     const signed = "fix: use the expected layout\n\nAgent: Claude Opus 5.5 · builder";
+    const coAuthor = "Co-authored-by: Claude <noreply@anthropic.com>";
     for (const suffix of [
-      "\nCo-authored-by: Claude <noreply@anthropic.com>",
+      "\n" + coAuthor,
       "\n\n(cherry picked from commit " + "1".repeat(40) + ")",
     ]) {
       expect(commitAgentTrailer(signed + suffix)).toBe("Claude Opus 5.5");
     }
+    expect(commitAgentTrailer("fix: use the expected layout\n\n" + coAuthor + "\nAgent: Claude Opus 5.5 · builder")).toBe("Claude Opus 5.5");
     expect(commitAgentTrailer(signed + "\n\nAnother paragraph")).toBeNull();
     expect(commitAgentTrailer("fix: title\n\nProse before the trailer-looking line.\nAgent: Claude Opus 5.5 · builder")).toBeNull();
     const duplicate = signed + "\nAgent: Gemini Neon 4 · builder";
@@ -1481,6 +1483,13 @@ describe("merge evidence", () => {
     expect(bodyOnlyResult.ok).toBe(false);
     expect(bodyOnlyResult.authorLabs).toEqual([]);
     expect(bodyOnlyResult.gaps.join("\n")).toMatch(/ffffffffffff.*Agent trailer/i);
+
+    const coAuthored = { sha: "9".repeat(40), parents: [{ sha: "b".repeat(40) }], commit: { message: "fix: uses co-authors\n\nAgent: DeepSeek V4.1 Flash · builder\n" + coAuthor } };
+    const coAuthoredResult = await verifyEvidence(input({ commits: [coAuthored] }));
+    expect(coAuthoredResult.ok, coAuthoredResult.gaps.join("\n")).toBe(true);
+    const coAuthorFirst = { sha: "8".repeat(40), parents: [{ sha: "b".repeat(40) }], commit: { message: "fix: co-author first\n\n" + coAuthor + "\nAgent: DeepSeek V4.1 Flash · builder" } };
+    const coAuthorFirstResult = await verifyEvidence(input({ commits: [coAuthorFirst] }));
+    expect(coAuthorFirstResult.ok, coAuthorFirstResult.gaps.join("\n")).toBe(true);
 
     const mergeResult = await verifyEvidence(input({ commits: [baseCommit, mergeCommit] }));
     expect(mergeResult.ok, mergeResult.gaps.join("\n")).toBe(true);

@@ -22,6 +22,7 @@ import { appendFile, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
+  readCommitAgentTrailer,
   verifyPrTestedTreeRun,
   type JobSummary,
   type MergeProof,
@@ -88,21 +89,14 @@ export function detectLab(model: string): string | null {
   return prefixMatch[0];
 }
 
-const CHERRY_PICK_TRAILER = /^\(cherry picked from commit [0-9a-f]{40}\)$/;
-
 /**
- * Parse the commit's terminal `Agent: <model> · <role>` trailer. Trailing git
- * cherry-pick `-x` trailers are ignored, then only the last non-empty line is
- * accepted, so quoted `Agent:` lines in the commit body never count.
+ * Parse the commit's `Agent: <model> · <role>` trailer through the shared
+ * final-paragraph parser. Trailing git cherry-pick `-x` notes are ignored,
+ * and exactly one Agent entry may appear anywhere in the final trailer block.
  */
 export function parseCommitAuthorLab(message: string): { model: string; lab: string } | null {
-  const lines = message.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-  while (lines.length > 0 && CHERRY_PICK_TRAILER.test(lines[lines.length - 1]!)) lines.pop();
-  if (lines.length === 0) return null;
-  const lastLine = lines[lines.length - 1]!;
-  const m = /^Agent:\s*(.+?)\s*·\s*[a-z0-9-]+$/i.exec(lastLine);
-  if (!m) return null;
-  const model = m[1]!.trim();
+  const model = readCommitAgentTrailer(message);
+  if (!model) return null;
   const lab = detectLab(model);
   return lab ? { model, lab } : null;
 }

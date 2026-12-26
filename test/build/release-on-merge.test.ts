@@ -835,6 +835,9 @@ describe("pure helpers and rollback validation", () => {
     expect(detectLab("unknown-model")).toBeNull();
     expect(parseCommitAuthorLab("fix: x\n\nAgent: Gemini Neon 4 · reviewer")).toEqual({ model: "Gemini Neon 4", lab: "google" });
     expect(parseCommitAuthorLab("fix: x\n\nAgent: Gemini Neon 4 · reviewer\nnot terminal")).toBeNull();
+    const coAuthor = "Co-authored-by: gemini-code-assist <gemini-code-assist@users.noreply.github.com>";
+    expect(parseCommitAuthorLab("fix: x\n\nAgent: Gemini Neon 4 · reviewer\n" + coAuthor)).toEqual({ model: "Gemini Neon 4", lab: "google" });
+    expect(parseCommitAuthorLab("fix: x\n\n" + coAuthor + "\nAgent: Gemini Neon 4 · reviewer")).toEqual({ model: "Gemini Neon 4", lab: "google" });
   });
 
   test("parseCommitAuthorLab ignores terminal git cherry-pick -x trailers", () => {
