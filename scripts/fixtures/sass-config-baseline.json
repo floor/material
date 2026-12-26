@@ -281,7 +281,7 @@
     "components/select/api.js": "cdbedbcc93c42ac8c1d97874c52df73e644a5077f7c1a2885292137ff1a26b55",
     "components/select/config.js": "c5ff0efcb709eb7f679bf9ed30c1599fbafca49e8cf84b8b2e89ccb1dc85d03e",
     "components/select/constants.js": "932ed59ea39de6fdc42b1babe47d557a353adbcc04bfd82097bc63826bd23f11",
-    "components/select/features.js": "8f309e94c425f827aeed6e8ca6b4e8f60fdd0927f006073fa68b0e44d3722f7f",
+    "components/select/features.js": "a5dce967e64c6906f25403869008ce84446b43ed6119ce9e7c1f13f3223def33",
     "components/select/index.js": "bb2216e5724deea90853e024d0b90c8ab3248204265ca57762d1f6931b4d8f69",
     "components/select/select.js": "68edfead36e453e3370664a4ff581738f947532c9ced7c3865055d058e36837b",
     "components/side-sheet/api.js": "72854d28910b2986413c66f7fa8c555d0d2d80929021b0c5a67322a1d8dbc020",

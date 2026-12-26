@@ -2209,6 +2209,13 @@
       "string"
     ]
   },
+  "SelectConfig.options[]": {
+    "kind": "union",
+    "members": [
+      "SelectDivider",
+      "SelectOption"
+    ]
+  },
   "SelectConfig.popupSurface": {
     "kind": "union",
     "members": [
