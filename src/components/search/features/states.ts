@@ -208,6 +208,17 @@ export const withStates =
     document.removeEventListener("pointerdown", onOutside, true);
   };
 
+  const beginPlacement = (): (() => void) | undefined => {
+    const surface = component.structure?.surface;
+    if (!surface || currentVariant !== "contained") return;
+    surface.setAttribute("data-search-placing", "");
+    return () => {
+      // Commit the new padding before re-enabling focus-only transitions.
+      void surface.offsetWidth;
+      surface.removeAttribute("data-search-placing");
+    };
+  };
+
   /**
    * Transitions from bar state to view state
    */
@@ -220,6 +231,7 @@ export const withStates =
 
     const element = component.element;
     const structure = component.structure;
+    const endPlacement = beginPlacement();
 
     // Update state
     currentState = SEARCH_STATES.VIEW;
@@ -235,6 +247,7 @@ export const withStates =
     }
 
     openSurface();
+    endPlacement?.();
     structure?.input.setAttribute("aria-expanded", "true");
 
     // Focus input after transition
@@ -260,6 +273,7 @@ export const withStates =
 
     const element = component.element;
     const structure = component.structure;
+    const endPlacement = beginPlacement();
 
     // Update state
     currentState = SEARCH_STATES.BAR;
@@ -277,6 +291,7 @@ export const withStates =
     }
 
     closeSurface(restoreFocus);
+    endPlacement?.();
     structure?.input.setAttribute("aria-expanded", "false");
     structure?.input.removeAttribute("aria-activedescendant");
     if (structure?.status) structure.status.textContent = "";
