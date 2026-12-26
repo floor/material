@@ -226,22 +226,16 @@ export const withState =
       const moving = frozen.transform !== undefined || frozen.maxHeight !== undefined;
       let usesHeight = false;
       let releasesTransition = false;
-      // The closed sheet rests at max-height 100%. Before it slides in, give
-      // it the height it will have for the move, while it is still offscreen,
-      // so only transform travels and the height never pulls the top past
-      // its place.
+      // The closed sheet rests at max-height 100%. Opening directly to expanded
+      // already has its rest cap (max-height 100%), so only transform travels
+      // and mid-open content growth is never held behind a measured cap. Opening
+      // to partial sets the peek height offscreen before sliding in.
       if (starting && !moving) {
-        box.style.transition = "none";
-        if (next === BOTTOM_SHEET_STATES.EXPANDED) {
-          const height = measureHeight();
+        if (next === BOTTOM_SHEET_STATES.PARTIAL) {
           box.style.transition = "none";
-          box.style.maxHeight = `${height}px`;
-          box.style.setProperty(expandedVar, `${height}px`);
-          usesHeight = true;
-        } else {
           box.style.maxHeight = peekValue;
+          void box.offsetHeight;
         }
-        void box.offsetHeight;
       } else if (starting && next === BOTTOM_SHEET_STATES.EXPANDED) {
         const height = measureHeight();
         box.style.setProperty(expandedVar, `${height}px`);
