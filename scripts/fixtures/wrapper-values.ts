@@ -17,7 +17,7 @@ import SvelteApp from "./wrapper-values.svelte";
 
 type Adapter = "react" | "vue" | "solid" | "svelte";
 type FieldProps = { value: number | string; values: (number | string)[] };
-type SliderProps = { range: true; min?: number; max?: number; step?: number; value?: number; secondValue?: number };
+type SliderProps = { range?: boolean; min?: number; max?: number; step?: number; value?: number; secondValue?: number };
 
 function mountControl<T extends object>(adapter: Adapter, initial: T, control: {
   react: (props: T) => ReactElement;
@@ -67,7 +67,7 @@ Object.assign(window, {
       get min() { return props().min; },
       get max() { return props().max; },
       get step() { return props().step; },
-      range: true,
+      get range() { return props().range; },
     }),
     svelte: SvelteSlider,
   }),
