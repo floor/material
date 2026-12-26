@@ -5,6 +5,7 @@
     "datepicker-pressed-state:check",
     "forced-colors-edges:check",
     "form-reconnect:check",
-    "modal-focus-trap:check"
+    "modal-focus-trap:check",
+    "picker-scrim-motion:check"
   ]
 }
