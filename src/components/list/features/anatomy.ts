@@ -21,10 +21,10 @@ const slotContent = (value: ListSlot): string | HTMLElement => {
 export const checkableElementHost = (element: Element): boolean => /-(?:checkbox|switch)$/.test(element.localName);
 
 /** The control a slot content holds: itself when checkable, else the first checkable inside it, including a checkable element's shadow input. */
-export const controlIn = (element: HTMLElement): HTMLElement | undefined => {
-  if (element.matches(checkableControl)) return element;
-  const direct = element.querySelector<HTMLElement>(checkableControl);
-  if (direct) return direct;
+export const controlIn = (element: HTMLElement, includeElements = true): HTMLElement | undefined => {
+  const direct = element.matches(checkableControl) ? element : element.querySelector<HTMLElement>(checkableControl);
+  if (direct) return includeElements || !checkableElementHost(direct) ? direct : undefined;
+  if (!includeElements) return undefined;
   for (const host of [element, ...Array.from(element.querySelectorAll<HTMLElement>("*"))]) {
     if (!checkableElementHost(host)) continue;
     const control = host.shadowRoot?.querySelector<HTMLElement>(checkableControl);
