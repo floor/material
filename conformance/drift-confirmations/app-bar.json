@@ -1,0 +1,6 @@
+{
+  "note": "The scrolled app-bar elevation follows the M3 overview colour fill with no drop shadow; accepted deviation app-bar/scroll-elevation. Only the small row carries an m3Token, so only it was marked candidate.",
+  "confirmed": [
+    "app-bar/scroll-elevation/small"
+  ]
+}
