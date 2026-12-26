@@ -424,11 +424,10 @@ export const withTracks =
           : "";
       segment.classList.toggle(component.getClass("slider__segment--active"), active);
     });
-    // A stop indicator ends each drawn track piece at the outer ends of the track:
-    // an active piece that reaches the start carries the active stop, and an
-    // inactive piece carries the inactive stop. With ticks the ends are ticks
-    // already. Its start is the inset less its radius: 4dp in from the track's end.
-    const activeStopAtStart = cmp(parts[1][0], A0) === 0 && cmp(parts[1][1], parts[1][0]) > 0;
+    // The standard track without ticks marks only its inactive end.
+    // Preserve the existing end treatment for centred and range tracks.
+    const standard = !config.centered && !(config.range && state.secondValue !== null);
+    const activeStopAtStart = !standard && cmp(parts[1][0], A0) === 0 && cmp(parts[1][1], parts[1][0]) > 0;
     const inactiveStopAtStart = cmp(parts[0][1], parts[0][0]) > 0;
     dots[0].hidden = baseline || !!config.ticks || !(activeStopAtStart || inactiveStopAtStart);
     dots[0].classList.toggle(component.getClass("slider__dot--active"), !baseline && !config.ticks && activeStopAtStart);
