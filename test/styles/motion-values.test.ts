@@ -69,4 +69,21 @@ describe('motion keys in src/styles', () => {
     const match = css.match(/\.mtrl-extended-fab--animate-enter\s*\{([^}]*)\}/);
     expect(match?.[1]).toContain('animation: extended-fab-enter 0.3s cubic-bezier(0.05, 0.7, 0.1, 1) forwards;');
   });
+
+  test('easing-standard-decelerate and aliases easing-appear, easing-expand emit cubic-bezier(0, 0, 0, 1)', () => {
+    const css = compile(`
+      @use 'abstract/variables' as v;
+      .a { transition-timing-function: v.motion('easing-standard-decelerate'); }
+      .b { transition-timing-function: v.motion('easing-appear'); }
+      .c { transition-timing-function: v.motion('easing-expand'); }
+    `);
+    expect(css).toContain('.a {\n  transition-timing-function: cubic-bezier(0, 0, 0, 1);\n}');
+    expect(css).toContain('.b {\n  transition-timing-function: cubic-bezier(0, 0, 0, 1);\n}');
+    expect(css).toContain('.c {\n  transition-timing-function: cubic-bezier(0, 0, 0, 1);\n}');
+
+    const fabCss = compile("@use 'components/extended-fab';");
+    const match = fabCss.match(/\.mtrl-extended-fab:not\(\.mtrl-extended-fab--collapsed\)\s+\.mtrl-extended-fab__text\s*\{([^}]*)\}/);
+    expect(match?.[1]).toContain('0.25s cubic-bezier(0, 0, 0, 1)');
+    expect(match?.[1]).toContain('opacity 0.2s cubic-bezier(0, 0, 0, 1) 0.05s');
+  });
 });
