@@ -31,6 +31,12 @@ Older releases:
 
 ## [Unreleased]
 
+## [3.23.9] - 2026-12-26
+
+### Fixed
+
+- **Scaffold**: Standard `<m-drawer>` in a leading or trailing slot fills the region height like `<m-navigation-drawer>`. (#2271)
+
 ## [3.23.8] - 2026-12-25
 
 ### Fixed
@@ -749,7 +755,8 @@ Elements batch stylesheet direction reads, and a failed listener leaves other li
 - **Tooltip**: Absent caret uses its built-in default. Clearing the Vue prop restores it. (#849)
 - **Tabs**: Absent scrollable uses its built-in default. Clearing the Vue prop restores it. (#849)
 
-[Unreleased]: https://github.com/floor/material/compare/v3.23.8...HEAD
+[Unreleased]: https://github.com/floor/material/compare/v3.23.9...HEAD
+[3.23.9]: https://github.com/floor/material/compare/v3.23.8...v3.23.9
 [3.23.8]: https://github.com/floor/material/compare/v3.23.7...v3.23.8
 [3.23.7]: https://github.com/floor/material/compare/v3.23.6...v3.23.7
 [3.23.6]: https://github.com/floor/material/compare/v3.23.5...v3.23.6
