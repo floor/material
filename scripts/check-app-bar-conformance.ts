@@ -5,10 +5,8 @@
  * Each assertion names the row of the 2026-11-18 conformance confirmation it
  * closes, and the token or rule that sets the value:
  *
- * - P1 top app bar: the scrolled bar takes the surface-container color fill and
- *   draws no drop shadow (accepted deviation from OnScrollContainerElevation;
- *   https://m3.material.io/components/app-bars/overview, Differences from M2,
- *   https://m3.material.io/components/app-bars/specs, read 2026-12-25).
+ * - P1 top app bar: the scrolled bar's elevation is Level2
+ *   (OnScrollContainerElevation, tokens/AppBarTokens.kt:34).
  * - P2 top app bar: the leading icon takes OnSurface and the trailing one
  *   OnSurfaceVariant (LeadingIconColor / TrailingIconColor, tokens/AppBarTokens.kt:31,37),
  *   and a slotted bare button takes its slot's colour rather than the page's.
@@ -84,30 +82,27 @@ try {
   }, role);
 
   rows.push({
-    name: "P1 top app bar scrolled color fill and no drop shadow",
+    name: "P1 top app bar scrolled elevation is Level2",
     run: async () => {
       const resting = await page.evaluate(() => {
         const api = (window as unknown as { api: Record<string, unknown> }).api as Record<string, (config: Record<string, unknown>) => Record<string, unknown>>;
         document.body.replaceChildren();
         const bar = api.createTopAppBar!({ title: "Title" }) as unknown as { element: HTMLElement; setScrollState: (value: boolean) => void };
         document.body.append(bar.element);
-        const style = getComputedStyle(bar.element);
-        const shadow = style.boxShadow;
-        const color = style.backgroundColor;
+        const reference = api.createBottomAppBar!({}) as unknown as { element: HTMLElement };
+        document.body.append(reference.element);
+        const shadow = getComputedStyle(bar.element).boxShadow;
         bar.setScrollState(true);
-        return { shadow, color };
+        return { shadow, level2: getComputedStyle(reference.element).boxShadow };
       });
-      // The background color transitions: read it once the transition has run.
+      // The bar transitions its shadow: read it once the transition has run.
       await settle(page);
-      const scrolled = await page.evaluate(() => {
-        const style = getComputedStyle(document.querySelector<HTMLElement>(".mtrl-top-app-bar")!);
-        return { shadow: style.boxShadow, color: style.backgroundColor };
-      });
-      const surfaceContainer = await probe("surface-container");
-      assert.equal(resting.shadow, "none", `P1: the resting bar has a drop shadow: ${resting.shadow}`);
-      assert.equal(scrolled.shadow, "none", `P1: the scrolled bar has a drop shadow: ${scrolled.shadow}`);
-      assert.notEqual(resting.color, scrolled.color, "P1: the scrolled bar does not change container color");
-      assert.equal(scrolled.color, surfaceContainer, `P1: the scrolled bar color is ${scrolled.color}, not surface-container ${surfaceContainer}`);
+      const scrolled = await page.evaluate(() =>
+        getComputedStyle(document.querySelector<HTMLElement>(".mtrl-top-app-bar")!).boxShadow);
+      assert.equal(resting.shadow, "none", `P1: the resting bar has an elevation: ${resting.shadow}`);
+      assert.notEqual(scrolled, "none", "P1: the scrolled bar has no elevation");
+      assert.equal(scrolled, resting.level2, `P1: the scrolled bar's elevation is ${scrolled}, not the Level2 ${resting.level2}`);
+      assert.notEqual(scrolled, resting.shadow);
     },
   });
 

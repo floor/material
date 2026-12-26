@@ -1,12 +1,9 @@
 #!/usr/bin/env bun
 /**
- * Drift check for accepted deviation app-bar/scroll-elevation:
- * m3.material.io/components/app-bars/overview says "On scroll: No drop shadow,
- * instead a color fill creates separation from content", and the specs say
- * "On scroll, the container changes color to surface container", while the
- * token md.comp.app-bar.on-scroll.container.elevation reads Level2. Compose
- * leaves the token unused; MDC-Android hides shadows while keeping elevation.
- * The scrolled flexible bars take the color fill and no drop shadow.
+ * Drift check for M3 flexible app-bar scrolled container elevation
+ * (m3.material.io/components/app-bars/specs, App bar - Common,
+ * md.comp.app-bar.on-scroll.container.elevation = Level2 / 3dp;
+ * Compose AppBarTokens.kt:52 OnScrollContainerElevation = Level2).
  *
  * Runs in Chromium and WebKit, LTR and CSS-only RTL (no dir attribute), light and dark.
  */
@@ -60,43 +57,43 @@ for (const [engine, launcher] of [["chromium", chromium], ["webkit", webkit]] as
             };
           };
           const host = document.getElementById("host")!;
+          const refBar = w.mtrl.createTopAppBar({ type: "small", title: "Ref" });
+          host.append(refBar.element);
+          refBar.setScrollState(true);
+
           const bars = (["medium-flexible", "large-flexible"] as const).map((type) => {
             const bar = w.mtrl.createTopAppBar({ type, title: "Title", subtitle: "Details" });
             host.append(bar.element);
-            const restingStyle = getComputedStyle(bar.element);
-            const restingShadow = restingStyle.boxShadow;
-            const restingColor = restingStyle.backgroundColor;
+            const restingShadow = getComputedStyle(bar.element).boxShadow;
             bar.setScrollState(true);
-            return { type, bar, restingShadow, restingColor };
+            return { type, bar, restingShadow };
           });
-          // The color is a 0.3s transition that starts with the next frame, which
+          // The shadow is a 0.3s transition that starts with the next frame, which
           // a busy page can hold back: wait for the transitions, not for a time.
-          await Promise.all(bars.map(({ bar }) => bar)
+          await Promise.all([refBar, ...bars.map(({ bar }) => bar)]
             .flatMap(({ element }) => element.getAnimations())
             .map((animation) => animation.finished));
-          return bars.map(({ type, bar, restingShadow, restingColor }) => {
-            const style = getComputedStyle(bar.element);
-            return { type, restingShadow, restingColor, scrolledShadow: style.boxShadow, scrolledColor: style.backgroundColor };
-          });
+          const expectedShadow = getComputedStyle(refBar.element).boxShadow;
+          return bars.map(({ type, bar, restingShadow }) => ({
+            type,
+            restingShadow,
+            scrolledShadow: getComputedStyle(bar.element).boxShadow,
+            expectedShadow,
+          }));
         });
 
         for (const r of readings) {
           const label = `${engine}/${dirMode}/${themeMode}/${r.type}`;
-          checks += 3;
+          checks += 2;
           if (r.restingShadow !== "none") {
             failures.push(`FAIL ${label} resting: got ${r.restingShadow}, want none`);
           } else {
             console.log(`PASS ${label} resting: none`);
           }
-          if (r.scrolledShadow !== "none") {
-            failures.push(`FAIL ${label} scrolled: got shadow ${r.scrolledShadow}, want none`);
+          if (r.scrolledShadow === "none" || r.scrolledShadow !== r.expectedShadow) {
+            failures.push(`FAIL ${label} scrolled: got ${r.scrolledShadow}, want ${r.expectedShadow}`);
           } else {
-            console.log(`PASS ${label} scrolled: no drop shadow`);
-          }
-          if (r.scrolledColor === r.restingColor) {
-            failures.push(`FAIL ${label} scrolled: color stayed ${r.scrolledColor}`);
-          } else {
-            console.log(`PASS ${label} scrolled: color fill changed`);
+            console.log(`PASS ${label} scrolled: matches Level2`);
           }
         }
         await page.close();

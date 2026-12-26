@@ -1,8 +1,8 @@
 {
-  "version": "3.23.9",
+  "version": "3.23.8",
   "measured": {
-    "commit": "8ea2f9557bd43fd9de7337896a8d3d5102716472",
-    "date": "2026-12-26"
+    "commit": "601661cd59ba71c30e40b8727102b87c32125bf0",
+    "date": "2026-12-25"
   },
   "method": {
     "browser": "HeadlessChrome/161.0.8219.4",
@@ -16,12 +16,12 @@
       "component": "textField",
       "instances": 1000,
       "factory": {
-        "bytes": 9628.372,
+        "bytes": 9624.272,
         "ceilingBytes": 9875,
         "pass": true
       },
       "element": {
-        "bytes": 11046.744,
+        "bytes": 11017.292,
         "ceilingBytes": 11579,
         "pass": true
       }
@@ -30,12 +30,12 @@
       "component": "carousel",
       "instances": 200,
       "factory": {
-        "bytes": 12904.6,
+        "bytes": 12908.04,
         "ceilingBytes": 13312,
         "pass": true
       },
       "element": {
-        "bytes": 13949.34,
+        "bytes": 13949.5,
         "ceilingBytes": 14530,
         "pass": true
       }
@@ -44,12 +44,12 @@
       "component": "button",
       "instances": 1000,
       "factory": {
-        "bytes": 4892.296,
+        "bytes": 4892.464,
         "ceilingBytes": 5217,
         "pass": true
       },
       "element": {
-        "bytes": 5732.656,
+        "bytes": 5732.6,
         "ceilingBytes": 6250,
         "pass": true
       }
@@ -58,12 +58,12 @@
       "component": "switch",
       "instances": 1000,
       "factory": {
-        "bytes": 4914.896,
+        "bytes": 4914.912,
         "ceilingBytes": 5315,
         "pass": true
       },
       "element": {
-        "bytes": 5580.576,
+        "bytes": 5607.932,
         "ceilingBytes": 6337,
         "pass": true
       }
@@ -72,12 +72,12 @@
       "component": "checkbox",
       "instances": 1000,
       "factory": {
-        "bytes": 4475.168,
+        "bytes": 4475.2,
         "ceilingBytes": 4867,
         "pass": true
       },
       "element": {
-        "bytes": 5253.456,
+        "bytes": 5253.768,
         "ceilingBytes": 5898,
         "pass": true
       }

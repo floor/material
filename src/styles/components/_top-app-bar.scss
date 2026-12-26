@@ -37,7 +37,8 @@ $bare-button: 'button:not([class*="#{base.$prefix}-"])';
   padding: 0 16px;
   
   // Apply transition for scroll behavior
-  transition:
+  transition: 
+    box-shadow 0.3s ease-in-out,
     background-color 0.3s ease-in-out,
     height 0.3s ease-in-out;
   
@@ -255,10 +256,9 @@ $bare-button: 'button:not([class*="#{base.$prefix}-"])';
   // States for on-scroll behavior
   &--scrolled {
     background-color: t.color('surface-container');
-    // M3 separates the scrolled bar with the surface-container fill and states
-    // "No drop shadow, instead a color fill creates separation from content"
-    // (m3.material.io/components/app-bars/overview, Differences from M2, read
-    // 2026-12-25). The elevation token is Level2, but no shadow is drawn.
+    // OnScrollContainerElevation is Level2, not this bar's resting Level0
+    // travelled one step (tokens/AppBarTokens.kt:34; MDC tokens.xml:30).
+    @include m.elevation(2);
 
     // Compress medium and large variants to small on scroll if compressible.
     // The bar keeps one 64dp row: navigation and actions stay reachable
