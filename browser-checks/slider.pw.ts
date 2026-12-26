@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
+import type { Page } from "@playwright/test";
 
 import { measureSlider } from "../scripts/size-fixtures";
 import type { SliderConfig, SliderComponent } from "../src/components/slider/types";
@@ -9,7 +10,7 @@ import { checkSliderNames } from "../scripts/fixtures/slider-names";
 import { settle } from "../scripts/browser-settle";
 import { engines, test, type BrowserContext } from "./fixtures";
 
-engines("chromium", "webkit");
+engines("chromium", "firefox", "webkit");
 
 declare global {
   interface Window {
@@ -57,6 +58,78 @@ server = Bun.serve({ hostname: "127.0.0.1", port: 0, async fetch(request) {
 } });
 });
 test.afterAll(() => { server.stop(true); });
+
+const readSliderStops = (page: Page, direction: "ltr" | "rtl") => page.evaluate(direction => {
+  const track = document.querySelector(".mtrl-slider__track")!.getBoundingClientRect();
+  const logicalStart = (box: DOMRect) => direction === "rtl" ? track.right - box.right : box.left - track.left;
+  const icon = document.querySelector<HTMLElement>(".mtrl-slider__inset-icon:not([hidden])");
+  return {
+    stops: Array.from(document.querySelectorAll<HTMLElement>(".mtrl-slider__dot:not([hidden])"), dot => {
+      const box = dot.getBoundingClientRect();
+      return [Math.round(logicalStart(box)), box.width, box.height];
+    }),
+    icon: icon && {
+      start: Math.round(logicalStart(icon.getBoundingClientRect())),
+      inactive: icon.classList.contains("mtrl-slider__inset-icon--inactive"),
+    },
+  };
+}, direction);
+
+for (const direction of ["ltr", "rtl"] as const) {
+  for (const withIcon of [false, true]) {
+    test(`standard slider stops in ${direction} ${withIcon ? "with" : "without"} an inset icon`, async ({ page }) => {
+      await page.goto(`http://127.0.0.1:${server.port}`);
+      await page.waitForFunction(() => window.ready);
+      const scales = [
+        { value: 5 }, { value: 60 }, { value: 100 },
+        { value: 6, max: 10, step: 1 },
+        { value: 60, max: 100, step: 10 },
+        { value: 0.6, max: 1, step: 0.01 },
+      ];
+      const measurements = [];
+      for (const scale of scales) {
+        await page.evaluate(({ direction, scale, withIcon }) => {
+          document.documentElement.dir = direction;
+          window.mount({
+            size: "M", ...scale, label: "Volume",
+            ...(withIcon && { insetIcon: '<svg viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/></svg>' }),
+          }, 320, "baseline", "light");
+        }, { direction, scale, withIcon });
+        await settle(page);
+        measurements.push({ scale, ...await readSliderStops(page, direction) });
+      }
+      assert.deepEqual(measurements.map(({ scale, stops }) => ({ scale, stops })), [
+        { scale: { value: 5 }, stops: [[312, 4, 4]] },
+        { scale: { value: 60 }, stops: [[312, 4, 4]] },
+        { scale: { value: 100 }, stops: [] },
+        { scale: { value: 6, max: 10, step: 1 }, stops: [[312, 4, 4]] },
+        { scale: { value: 60, max: 100, step: 10 }, stops: [[312, 4, 4]] },
+        { scale: { value: 0.6, max: 1, step: 0.01 }, stops: [[312, 4, 4]] },
+      ]);
+      if (withIcon) {
+        assert.equal(measurements[0]!.icon?.inactive, true, "at a low value the icon moves to the inactive track");
+        assert.deepEqual(measurements[1]!.icon, { start: 6, inactive: false });
+      }
+    });
+  }
+
+  for (const { variant, config, offsets } of [
+    { variant: "standard", config: { value: 40 }, offsets: [312] },
+    { variant: "centered", config: { centered: true, min: -50, max: 50, value: 20 }, offsets: [4, 312] },
+    { variant: "range", config: { range: true, value: 20, secondValue: 70 }, offsets: [4, 312] },
+  ]) {
+    test(`slider variant stops for ${variant} in ${direction}`, async ({ page }) => {
+      await page.goto(`http://127.0.0.1:${server.port}`);
+      await page.waitForFunction(() => window.ready);
+      await page.evaluate(({ direction, config }) => {
+        document.documentElement.dir = direction;
+        window.mount({ ...config, size: "M", label: "Volume" }, 320, "baseline", "light");
+      }, { direction, config });
+      await settle(page);
+      assert.deepEqual((await readSliderStops(page, direction)).stops, offsets.map(offset => [offset, 4, 4]));
+    });
+  }
+}
 
 test("slider", async ({ launch, browserName }) => {
 const engine = browserName;
@@ -182,35 +255,25 @@ const browser = context?.browser() ?? await launch();
             opacity: style.opacity,
           };
         }),
-        activeTrack: (() => {
-          const active = document.querySelector<HTMLElement>(".mtrl-slider__segment--active");
-          return active && active.getBoundingClientRect().width > 0 ? getComputedStyle(active).backgroundColor : null;
-        })(),
         icon: iconBox && { x: iconBox.x - track.x, y: iconBox.y - track.y, size: iconBox.width, inactive: icon!.classList.contains("mtrl-slider__inset-icon--inactive") },
       };
     });
   };
   const near = (actual: number, expected: number, what: string) =>
     assert(Math.abs(actual - expected) < 1, `${what}: ${actual} where M3 puts ${expected}`);
-  // A standard slider puts an active stop at the start of its active track and an
-  // inactive stop at the end of its inactive track, 6px from each track end.
+  // The standard slider marks only the inactive end, 6px from the track end.
   let shown = await paint({ value: 50, label: "Volume" });
   near(shown.handles[0]!.x, 160, "standard handle");
-  assert.deepEqual(shown.dots.map(dot => Math.round(dot.x)), [6, 314], "standard active and inactive stops");
-  assert.deepEqual(shown.dots.map(dot => dot.active), [true, false], "standard active then inactive stop");
-  assert.equal(shown.dots[0]!.background, "rgb(255, 255, 255)", "enabled active stop on-primary");
-  assert.equal(shown.dots[0]!.opacity, "1", "enabled active stop opacity");
-  assert.equal(shown.dots[1]!.background, "rgb(29, 25, 43)", "enabled inactive stop on-secondary-container");
-  assert.equal(shown.dots[1]!.opacity, "1", "enabled inactive stop opacity");
-  assert.notEqual(shown.dots[0]!.background, shown.activeTrack, "active stop paint is independent of the active track");
-  // Disabled: the active stop is inverse-on-surface at 0.38, the inactive stop on-surface at 0.38.
-  const disabled = await paint({ value: 50, disabled: true, label: "Volume" });
-  assert.deepEqual(disabled.dots.map(dot => Math.round(dot.x)), [6, 314], "disabled standard stops");
-  assert.deepEqual(disabled.dots.map(dot => dot.active), [true, false], "disabled active stop");
-  assert.equal(disabled.dots[0]!.background, "rgb(245, 239, 247)", "disabled active stop inverse-on-surface");
-  assert.equal(disabled.dots[0]!.opacity, "0.38", "disabled active stop opacity");
-  assert.equal(disabled.dots[1]!.background, "rgb(29, 27, 32)", "disabled inactive stop on-surface");
-  assert.equal(disabled.dots[1]!.opacity, "0.38", "disabled inactive stop opacity");
+  assert.deepEqual(shown.dots.map(dot => [Math.round(dot.x), dot.active]), [[314, false]], "standard inactive stop");
+  assert.equal(shown.dots[0]!.background, "rgb(29, 25, 43)", "enabled inactive stop on-secondary-container");
+  assert.equal(shown.dots[0]!.opacity, "1", "enabled inactive stop opacity");
+  const disabledStandard = await paint({ value: 50, disabled: true, label: "Volume" });
+  assert.deepEqual(disabledStandard.dots.map(dot => [Math.round(dot.x), dot.active]), [[314, false]], "disabled standard inactive stop");
+  assert.equal(disabledStandard.dots[0]!.background, "rgb(29, 27, 32)", "disabled inactive stop on-surface");
+  assert.equal(disabledStandard.dots[0]!.opacity, "0.38", "disabled inactive stop opacity");
+
+  shown = await paint({ step: 10, ticks: true, value: 50, label: "Volume" });
+  assert.deepEqual(shown.dots, [], "discrete tick marks replace the separate stops");
   // Range and centred sliders are inactive at both ends, so both carry an inactive stop.
   for (const config of [{ range: true, value: 20, secondValue: 80 }, { centered: true, min: -50, max: 50, value: 25 }]) {
     shown = await paint({ ...config, label: "Volume" });
@@ -248,16 +311,9 @@ const browser = context?.browser() ?? await launch();
         near(trailing!.x + trailing!.width, WIDTH, `${name}: trailing track end`);
         assert.deepEqual(trailing!.radius, ["2px", `${corner}px`, `${corner}px`, "2px"], `${name}: trailing track corners`);
       } else assert(value === 0 || value === 100, `${name}: the trailing track is missing`);
-      // The stop's centre is 6px from the end of the track at every size: the active
-      // stop at the start of the active track and the inactive stop at the end of
-      // the trailing piece. At 0 the active piece is empty; at 100 the trailing one is.
-      if (value === 0) {
-        assert.deepEqual(shown.dots.map(dot => [Math.round(dot.x), dot.active]), [[WIDTH - 6, false]], `${name}: inactive end stop`);
-      } else if (value === 100) {
-        assert.deepEqual(shown.dots.map(dot => [Math.round(dot.x), dot.active]), [[6, true]], `${name}: active start stop`);
-      } else {
-        assert.deepEqual(shown.dots.map(dot => [Math.round(dot.x), dot.active]), [[6, true], [WIDTH - 6, false]], `${name}: active and inactive stops`);
-      }
+      // The inactive stop is 6px from the end, while that track piece is drawn.
+      assert.deepEqual(shown.dots.map(dot => [Math.round(dot.x), dot.active]),
+        trailing!.width > 0 ? [[WIDTH - 6, false]] : [], `${name}: inactive end stop`);
     }
   }
   // Every value: both pieces sit inside the track, they stop one gap from the
@@ -296,7 +352,7 @@ const browser = context?.browser() ?? await launch();
   assert.equal(shown.handles[0]!.orientation, "vertical");
   near(shown.track.height, 240, "vertical track length"); near(shown.track.width, 56, "vertical track thickness");
   near(shown.handles[0]!.y, 240 - (144 + END_INSET * (1 - 2 * 0.6)), "vertical handle"); near(shown.handles[0]!.x, 28, "vertical handle centring");
-  assert.deepEqual(shown.dots.map(dot => [Math.round(dot.y), dot.active]), [[234, true], [6, false]], "vertical active and inactive stops");
+  assert.deepEqual(shown.dots.map(dot => [Math.round(dot.y), dot.active]), [[6, false]], "vertical inactive stop");
   // A vertical slider turns the corners with its axis: the outer end is the one the
   // axis starts from, which is the bottom unless topToBottom.
   assert.deepEqual(shown.segments[1]!.radius, ["2px", "2px", "16px", "16px"], "vertical track corners");
