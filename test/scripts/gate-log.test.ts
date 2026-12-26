@@ -827,6 +827,7 @@ describe("scripts/gate-log.ts", () => {
       const selector = `console.log(JSON.stringify({ base: process.argv[2], head: process.argv[3],
         jobs: [JSON.parse(await Bun.file("README.md").text())] }));\n`;
       writeFileSync(join(dir, "scripts/guard-checks.ts"), selector);
+      writeFileSync(join(dir, "scripts/generate-themes.ts"), "export {};\n");
       writeFileSync(join(dir, "README.md"), JSON.stringify(baseJob));
       git("add", ".");
       git("commit", "-qm", "base");
