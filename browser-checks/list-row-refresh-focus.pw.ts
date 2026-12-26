@@ -86,7 +86,10 @@ for (const scenario of cases) {
         const list: ListComponent<ListItem> = fixture.createList({ items, trackSelection: false });
         scroller.append(list.element);
         scope = list.element;
-        update = () => { list.getAllItems()[0]!.supportingText = "After"; return list.refresh(); };
+        update = async () => {
+          list.getAllItems()[0]!.supportingText = "After";
+          await list.refresh();
+        };
       } else {
         const host = document.createElement("m-list");
         host.setAttribute("selection", "none");
