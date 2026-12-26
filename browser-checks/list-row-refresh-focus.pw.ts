@@ -55,6 +55,7 @@ test.beforeAll(async () => {
 
 const cases = [
   "own text", "other text", "other removal", "leading control", "open menu", "selection", "caret", "scroll position",
+  "insert before", "move around", "track selection",
 ] as const;
 
 for (const scenario of cases) {
@@ -92,7 +93,7 @@ for (const scenario of cases) {
         };
       } else {
         const host = document.createElement("m-list");
-        host.setAttribute("selection", "none");
+        host.setAttribute("selection", scenario === "track selection" ? "single" : "none");
         const items = Array.from({ length: scenario === "scroll position" ? 14 : 3 }, (_, i) => {
           const item = document.createElement("m-list-item");
           item.setAttribute("value", String(i));
@@ -106,7 +107,15 @@ for (const scenario of cases) {
         scope = host.shadowRoot!;
         update = () => {
           if (remove) items[scenario === "scroll position" ? 12 : 1]!.remove();
-          else items[changed]!.setAttribute("supporting-text", "After");
+          else if (scenario === "insert before") {
+            const item = document.createElement("m-list-item");
+            item.setAttribute("value", "new");
+            item.setAttribute("headline", "New");
+            host.prepend(item);
+          } else if (scenario === "move around") {
+            host.append(items[0]!);
+            host.prepend(items[2]!);
+          } else items[changed]!.setAttribute("supporting-text", "After");
         };
       }
       await settle();
@@ -146,8 +155,11 @@ for (const scenario of cases) {
       await settle();
       observer.disconnect();
       const changedRow = scope.querySelector('[data-id="' + (scenario === "scroll position" ? 12 : changed) + '"]');
+      const order = Array.from(scope.querySelectorAll<HTMLElement>(".mtrl-list__item"), element => element.dataset.id).join(",");
       const result = {
-        changed: remove ? changedRow === null : changedRow?.querySelector(".mtrl-list__supporting")?.textContent === "After",
+        changed: scenario === "insert before" ? order === "new,0,1,2"
+          : scenario === "move around" ? order === "2,1,0"
+          : remove ? changedRow === null : changedRow?.querySelector(".mtrl-list__supporting")?.textContent === "After",
         controlPreserved: rootControl() === control,
         rowPreserved: scope.querySelector('[data-id="0"]') === row,
         detached,
