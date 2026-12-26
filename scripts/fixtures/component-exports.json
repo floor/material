@@ -4078,6 +4078,11 @@
       "status": "public"
     },
     {
+      "name": "ListSelectionMode",
+      "kind": "type",
+      "status": "public"
+    },
+    {
       "name": "ListSlot",
       "kind": "type",
       "status": "public"
