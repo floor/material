@@ -567,6 +567,10 @@
       "types": "./dist/core/icons/index.d.ts",
       "import": "./dist/core/icons/index.js"
     },
+    "./core/motion": {
+      "types": "./dist/core/motion/index.d.ts",
+      "import": "./dist/core/motion/index.js"
+    },
     "./core/shapes": {
       "types": "./dist/core/shapes/index.d.ts",
       "import": "./dist/core/shapes/index.js"
@@ -720,6 +724,7 @@
     "theme-roles:check": "bunx --bun playwright test browser-checks/theme-roles.pw.ts",
     "theme-origins:check": "bunx --bun playwright test browser-checks/theme-origins.pw.ts",
     "spring-tokens:check": "bunx --bun playwright test browser-checks/spring-tokens.pw.ts",
+    "motion-spring:check": "bunx --bun playwright test browser-checks/motion-spring.pw.ts",
     "root-exports:check": "bun run scripts/root-exports.ts",
     "component-exports:check": "bun run scripts/component-exports.ts",
     "component-exports:update": "bun run scripts/component-exports.ts --update",

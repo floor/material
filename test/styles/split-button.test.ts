@@ -143,6 +143,7 @@ describe('split button stylesheet', () => {
       .toBe('var(--mtrl-split-button-pill)');
     expect(value('.mtrl-split-button--expanded .mtrl-split-button__trailing .mtrl-split-button__chevron', 'rotate')).toBe('180deg');
     expect(value('.mtrl-split-button--expanded .mtrl-split-button__trailing .mtrl-split-button__chevron', 'translate')).toBeUndefined();
+    expect(value('.mtrl-split-button__chevron', 'transition')).toMatch(/^rotate 250ms linear\(/);
   });
 
   test('each half keeps its logical corners in the adopted sheets', () => {
