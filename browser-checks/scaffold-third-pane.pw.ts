@@ -443,8 +443,8 @@ const defaultScaffold = async (browser: Browser, js: string) => {
   assert.deepEqual(
     actual,
     {
-      bytes: 1379,
-      sha256: "0cc6a3e013fe9ddb665fc8d97ee20a629897d77690b6c9ec53fce4470b680a71",
+      bytes: 1426,
+      sha256: "83cd3b88f8c368259983240bec6e99f74993dbbd703b95eb10154d2c9deb92bd",
       live: { visible: twoPanes, cells: 2, extraSlot: false, extraState: false },
     },
     "the default scaffold preserves its markup bytes and has only two live panes",

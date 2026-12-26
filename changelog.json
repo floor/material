@@ -1,24 +1,24 @@
 {
-  "version": "3.23.6",
+  "version": "3.23.8",
   "date": "2026-12-25",
   "entries": [
     {
       "type": "Fixed",
-      "component": "Search",
-      "summary": "Updated suggestion match highlighting in place as the query changes without resetting the highlighted row.",
-      "pr": 2250
+      "component": "Navigation drawer",
+      "summary": "Dock, corners, slide and overshoot guard follow the nearest direction in RTL.",
+      "pr": 2268
     },
     {
       "type": "Fixed",
       "component": "Components",
-      "summary": "Closed docked-edge overshoot seams on modal bottom sheets and Chromium/Firefox modal drawers; a faint trace stays on WebKit drawers.",
-      "pr": 2251
+      "summary": "The tabs, drawer and search 1px lines stay even at fractional zoom and keep user height, background and border overrides.",
+      "pr": 2266
     },
     {
       "type": "Fixed",
-      "component": "Scaffold",
-      "summary": "Kept factory top and bottom app bars in flow when using `dist/styles.css` with `dist/styles/scaffold.css`.",
-      "pr": 2254
+      "component": "Components",
+      "summary": "Fade native scrims for modal sheets, the drawer, the navigation rail, and docked search.",
+      "pr": 2264
     }
   ]
 }
