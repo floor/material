@@ -20,7 +20,7 @@ import { prPolicyRequest, resolvePrPolicyTargets, type PrSignalRequest, type Sig
 import { isVerifiedReleaseBotCommit, RELEASE_BOT_BRANCH_RE, RELEASE_BOT_LOGIN, verifyCrossLabSign } from "./release-on-merge";
 import { declaredEnginesOfCheck, gateOfJob, verifyGateLogCoverage, type GuardJob } from "./gate-log";
 import { checksReferencingFile, formatCheckCommand } from "./ci-check-plan";
-import { GROUPS } from "./ci-checks";
+import { GROUPS, selectionRequiresFullGroups } from "./ci-checks";
 import { classifyReleasePr, isPackageJsonVersionOnly } from "./release-scope";
 import {
   attributeHistoryOnlySync,
@@ -1000,9 +1000,13 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
           labels: (pull.labels ?? []).map(label => label.name ?? "").filter(Boolean),
         });
         releaseType = scope.releaseType;
-        requireFullGroups = releaseType === "minor";
+        requireFullGroups = releaseType === "minor" || releaseType === "patch";
       } else {
-        requireFullGroups = false;
+        requireFullGroups = !historyOnlyValid && selectionRequiresFullGroups({
+          files: changedFiles,
+          scripts: effectiveCoverage.headScripts,
+          labels: (pull.labels ?? []).map(label => label.name ?? "").filter(Boolean),
+        }).full;
       }
       const allJobs = input.expectedJobs ?? expectedCoverageJobs(changedFiles, comparison, effectiveCoverage);
       const requiredJobs = releaseType === "docs"
@@ -1011,6 +1015,9 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
       const coverage = verifyGateLogCoverage(gateComment.body ?? "", requiredJobs, rules, {
         requireFullGroups,
         comparison,
+        headScripts: effectiveCoverage.headScripts,
+        changedFiles: historyOnlyValid ? undefined : changedFiles,
+        extraCorePaths: historyOnlyValid ? undefined : input.extraCorePaths,
       });
       for (const gap of coverage.gaps) {
         if (!parsed.gaps.includes(gap)) refused.push(`gate log: ${gap}`);

@@ -19,7 +19,7 @@ import { join, resolve } from "node:path";
 import { stripVTControlCharacters } from "node:util";
 import { pack, packBySeconds, runUnit, unitFailed, type Timings } from "../browser-checks/timings";
 import type { BrowserSpec } from "./browser-check-command";
-import { GROUPS } from "./ci-checks";
+import { GROUPS, selectionRequiresFullGroups } from "./ci-checks";
 import { formatCheckCommand, normalizeExpectedCommand } from "./ci-check-plan";
 import { noBrowserUnitsResult, planBrowserChecks, withBrowserSpecs, type BrowserGatePlan, type BrowserGateUnit } from "./gate-browser-plan";
 import { planDigest, readRunEvidence, RUN_SCOPES, type LanePacking, type RunItem, type RunMode, type RunScope, type RunStart } from "./gate-run-evidence";
@@ -461,6 +461,10 @@ export function verifyGateLogCoverage(
       laneGaps.push(`gate log declares Lane: ${parsed.lane ?? "missing"} but changed files require ${derived}`);
     }
   }
+  const requireFullGroups = options.requireFullGroups ?? (
+    options.changedFiles !== undefined
+    && selectionRequiresFullGroups({ files: options.changedFiles, scripts: options.headScripts }).full
+  );
   const byCommand = new Map<string, { result: string; gate: string; seconds: number }>();
   for (const row of parsed.rows) {
     byCommand.set(row.command, row);
@@ -468,7 +472,7 @@ export function verifyGateLogCoverage(
   const hasPassingFullBunTest = byCommand.get("bun test")?.result === "pass";
 
   const comparison = options.comparison;
-  const jobsToCheck = options.requireFullGroups ? withFullGroups(expectedJobs, comparison, options.headScripts) : expectedJobs;
+  const jobsToCheck = requireFullGroups ? withFullGroups(expectedJobs, comparison, options.headScripts) : expectedJobs;
 
   const expectedByCommand = new Map<string, { isBrowser: boolean }>();
   const expectedEngines = new Set<string>();
@@ -1126,8 +1130,10 @@ async function verifySubcommand(argv: readonly string[]): Promise<number> {
     releaseFlag,
   });
   const branch = explicitBranch ?? (detectedRelease ? "main" : baseOverride ? "main" : "next");
-  const fullGroups = flags.has("full-groups") || (Boolean(releaseFlag) && releaseFlag !== "docs") || detectedRelease;
   const headScripts = readHeadPackageScripts(plan.head);
+  const selectionFull = releaseFlag !== "docs"
+    && selectionRequiresFullGroups({ files: changedFiles, scripts: headScripts }).full;
+  const fullGroups = flags.has("full-groups") || (Boolean(releaseFlag) && releaseFlag !== "docs") || detectedRelease || selectionFull;
   const comparison: GuardComparisonRef = { base: plan.base, branch, head: plan.head };
   const needsBrowserPlan = preliminary.rows.some((row) => row.result.startsWith(NO_PLAYWRIGHT_UNITS));
   const browserPlan = needsBrowserPlan
