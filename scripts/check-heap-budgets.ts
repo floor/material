@@ -6,7 +6,8 @@
 // Split heap gate rule:
 // - JS data (objects, closures, contexts, arrays, Set/Map/WeakMap backing,
 //   strings — everything non-native except code and metadata) keeps the
-//   written gates: live idle ceilings, factory sub-idle <= +160 B, zero
+//   written gates: live idle ceilings, factory sub-idle <= +510 B (the first
+//   subscription pays the lazily allocated emitter), zero
 //   surviving element hosts, per-event steady-state caps, and repeated-cycle
 //   r2 - r1 JS data <= 4,096 B.
 // - Code + metadata (V8 InstructionStream, BytecodeArray, FeedbackVector,
@@ -107,8 +108,8 @@ const COMPONENT_BUDGETS: readonly ComponentBudget[] = [
     html: '<m-text-field label="Name"></m-text-field>',
     event: "input",
     n: 1000,
-    factoryIdleMaxB: 9875,
-    elementIdleMaxB: 11579,
+    factoryIdleMaxB: 9571,
+    elementIdleMaxB: 11272,
     factoryR2R1DataMaxB: 4096,
     elementR2R1DataMaxB: 4096,
     factoryR2R1CodeMaxB: 32768,
@@ -121,8 +122,8 @@ const COMPONENT_BUDGETS: readonly ComponentBudget[] = [
     html: '<m-carousel variant="multi-browse"><m-carousel-item label="S1"></m-carousel-item><m-carousel-item label="S2"></m-carousel-item><m-carousel-item label="S3"></m-carousel-item></m-carousel>',
     event: "change",
     n: 200,
-    factoryIdleMaxB: 13312,
-    elementIdleMaxB: 14530,
+    factoryIdleMaxB: 12932,
+    elementIdleMaxB: 14231,
     factoryR2R1DataMaxB: 4096,
     elementR2R1DataMaxB: 4096,
     factoryR2R1CodeMaxB: null,
@@ -135,8 +136,8 @@ const COMPONENT_BUDGETS: readonly ComponentBudget[] = [
     html: "<m-button>Save</m-button>",
     event: "click",
     n: 1000,
-    factoryIdleMaxB: 5217,
-    elementIdleMaxB: 6250,
+    factoryIdleMaxB: 4806,
+    elementIdleMaxB: 5904,
     factoryR2R1DataMaxB: 4096,
     elementR2R1DataMaxB: 4096,
     factoryR2R1CodeMaxB: 32768,
@@ -149,8 +150,8 @@ const COMPONENT_BUDGETS: readonly ComponentBudget[] = [
     html: "<m-switch>Dark</m-switch>",
     event: "change",
     n: 1000,
-    factoryIdleMaxB: 5315,
-    elementIdleMaxB: 6337,
+    factoryIdleMaxB: 5067,
+    elementIdleMaxB: 5753,
     factoryR2R1DataMaxB: 4096,
     elementR2R1DataMaxB: 4096,
     factoryR2R1CodeMaxB: 32768,
@@ -163,8 +164,8 @@ const COMPONENT_BUDGETS: readonly ComponentBudget[] = [
     html: "<m-checkbox>Accept</m-checkbox>",
     event: "change",
     n: 1000,
-    factoryIdleMaxB: 4867,
-    elementIdleMaxB: 5898,
+    factoryIdleMaxB: 4627,
+    elementIdleMaxB: 5407,
     factoryR2R1DataMaxB: 4096,
     elementR2R1DataMaxB: 4096,
     factoryR2R1CodeMaxB: 32768,
@@ -172,7 +173,10 @@ const COMPONENT_BUDGETS: readonly ComponentBudget[] = [
   },
 ];
 
-const FACTORY_SUB_DELTA_MAX_B = 160;
+// The first subscription now also pays for the emitter itself (listener
+// storage is allocated lazily), so the sub-idle delta is the emitter plus
+// one listener: max 359.2 B over five gate runs, + the 150 B floor = 510 B.
+const FACTORY_SUB_DELTA_MAX_B = 510;
 const BATCH_DATA_MAX_B = 4096;
 // 1k -> 10k batch code+metadata allowance (16 KiB single-revision tier-up
 // baseline + 16 KiB default allowance over base). The late 10k -> 50k gate
