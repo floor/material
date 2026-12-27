@@ -778,7 +778,9 @@ export const renderTimePicker = (
   const handlePeriodChange = (period: TIME_PERIOD) => {
     if (disabled || timeValue.period === period || !periodAllowed(period)) return;
     const previousValue = { ...timeValue };
-    if (config.inline && scrollMode) started = null;
+    // The period change reports the current scroll position in either mode.
+    // Only further movement should send another input when the fields settle.
+    if (scrollMode) started = null;
     timeValue.period = period;
     // The same hour on the other half of the day.
     timeValue.hours = (timeValue.hours % 12) + (period === TIME_PERIOD.PM ? 12 : 0);
