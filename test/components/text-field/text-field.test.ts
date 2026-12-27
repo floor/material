@@ -492,11 +492,10 @@ describe('text field outline notch', () => {
   // Expressive default uses the continuous ring without a notch gap.
   const legacy = (field: { element: HTMLElement }) =>
     field.element.style.setProperty('--mtrl-text-field-outlined-legacy', '1');
-  // 10px per character of the text copy. The label box is the room, so the
-  // notch must not read it.
+  // 10px per character, the label's untransformed width
   const measureLabel = (field: { element: HTMLElement }) => {
-    const sizer = field.element.querySelector('.mtrl-text-field__sizer') as HTMLElement;
-    Object.defineProperty(sizer, 'offsetWidth', { configurable: true, get: () => (sizer.textContent || '').length * 10 });
+    const label = field.element.querySelector('label') as HTMLElement;
+    Object.defineProperty(label, 'offsetWidth', { configurable: true, get: () => (label.textContent || '').length * 10 });
   };
 
   test('outlined has a leading, notch and trailing segment after the input, hidden from assistive technology', () => {
@@ -528,18 +527,6 @@ describe('text field outline notch', () => {
     await settle();
     expect(part(field, 'notch')?.style.width).toBe('');
     expect(notched(field)).toBe(false);
-    field.destroy();
-  });
-
-  test('the baseline notch follows the text copy when the label box is the room', async () => {
-    const field = mount({ label: 'Name', variant: 'outlined', value: 'Ada' });
-    legacy(field);
-    const label = field.element.querySelector('label') as HTMLElement;
-    const sizer = field.element.querySelector('.mtrl-text-field__sizer') as HTMLElement;
-    Object.defineProperty(label, 'offsetWidth', { configurable: true, get: () => 400 });
-    Object.defineProperty(sizer, 'offsetWidth', { configurable: true, get: () => 40 });
-    await settle();
-    expect(part(field, 'notch')?.style.width).toBe(`${40 * 0.75 + 8}px`);
     field.destroy();
   });
 

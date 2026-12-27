@@ -189,12 +189,7 @@ export const withPlacement =
       // where the stylesheet's [dir] selectors do not (a server's DOM has no
       // computed style: left to right there).
       const rtl = globalThis.getComputedStyle?.(element).direction === "rtl";
-      // The label box is the room, so its used width is not the text. The
-      // notch follows the hidden copy, which shares the label's type.
-      const sizer = labelEl?.parentElement?.querySelector<HTMLElement>(`.${PREFIX}-${COMPONENT}__sizer`);
-      const labelWidth = legacyOutlined && labelEl
-        ? untransformedWidth(sizer ?? labelEl)
-        : 0;
+      const labelWidth = legacyOutlined && labelEl ? untransformedWidth(labelEl) : 0;
       const affixes = [prefixEl, suffixEl].map((affix) => affix?.getBoundingClientRect().width);
 
       return () => {
@@ -223,10 +218,17 @@ export const withPlacement =
           syncNotchLabel(labelEl);
           if (legacyOutlined) {
             if (labelWidth > 0) notch.style.width = `${labelWidth * FLOATED_LABEL_SCALE + NOTCH_PADDING * 2}px`;
+            // WebKit rounds a right-edge transform origin before scaling. Use
+            // the same fractional width for the label's pivot and its notch.
+            labelEl?.style.setProperty(
+              `--${PREFIX}-${COMPONENT}-label-origin-x`,
+              labelWidth > 0 ? `${labelWidth}px` : "",
+            );
           } else {
             // Expressive outlined: the notch segment is the continuous ring;
             // drop any measured width left by a switch from the baseline look.
             notch.style.width = "";
+            labelEl?.style.removeProperty(`--${PREFIX}-${COMPONENT}-label-origin-x`);
           }
           outline.classList.toggle(
             `${outlineClass}--notched`,
@@ -286,10 +288,6 @@ export const withPlacement =
       if (labelEl && typeof ResizeObserver !== "undefined") {
         labelObserver = new ResizeObserver(schedulePositionUpdate);
         labelObserver.observe(labelEl);
-        // The notch follows the text copy. The label box is the room, so a
-        // font load changes the copy and not the box.
-        const sizer = labelEl.parentElement?.querySelector(`.${PREFIX}-${COMPONENT}__sizer`);
-        if (sizer) labelObserver.observe(sizer);
       }
     };
 
