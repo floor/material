@@ -155,14 +155,8 @@ export const getApiConfig = (
     "disabled" | "lifecycle" | "getClass" | "text"
   >
 ) => ({
-  disabled: {
-    enable: () => comp.disabled.enable(),
-    disable: () => comp.disabled.disable(),
-    isDisabled: () => comp.disabled.isDisabled(),
-  },
-  lifecycle: {
-    destroy: () => comp.lifecycle.destroy(),
-  },
+  disabled: comp.disabled,
+  lifecycle: comp.lifecycle,
   className: comp.getClass("extended-fab"),
   text: {
     setText: (text: string) => comp.text.setText(text),
