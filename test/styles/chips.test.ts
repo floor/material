@@ -110,7 +110,8 @@ describe('chip focus and motion', () => {
 describe('trailing action and dragged state', () => {
   test('a filter chip\'s trailing button takes the remove button\'s place and target', () => {
     expect(value(`${root}__trailing-action`, 'width')).toBe('calc(18px + 16px)');
-    expect(value(`${root}__trailing-action::before`, 'inset-inline-start')).toBe('0');
+    expect(value(`${root}__trailing-action::before`, 'inset-inline-start')).toBe('-8px');
+    expect(value(`${root}__trailing-action::before`, 'inset-inline-end')).toBe('-6px');
   });
 
   test('dragged: elevation level 4 and a 0.16 layer', () => {
@@ -172,18 +173,18 @@ describe('the secondary action mirrors in every artefact', () => {
     expect(arms).not.toMatch(/border-(start|end)-(start|end)-radius/);
   });
 
-  test('the target starts at the chip edge, reaches 14px past it and mirrors with direction', () => {
-    expect(value(`${root}__remove::before`, 'inset-inline-start')).toBe('0');
-    expect(value(`${root}__remove::before`, 'inset-inline-end')).toBe('-14px');
+  test('the target reaches 8px inward and 6px past the chip edge, and mirrors with direction', () => {
+    expect(value(`${root}__remove::before`, 'inset-inline-start')).toBe('-8px');
+    expect(value(`${root}__remove::before`, 'inset-inline-end')).toBe('-6px');
     const arms = compileArms();
-    expect(arms).toContain('.mtrl-chip__remove::before, .mtrl-chip__trailing-action::before {\n  left: 0;\n  right: -14px;\n}');
+    expect(arms).toContain('.mtrl-chip__remove::before, .mtrl-chip__trailing-action::before {\n  left: -8px;\n  right: -6px;\n}');
     // WebKit requires the direction guard on the button, before ::before.
     const selectors = ["remove", "trailing-action"].flatMap(part =>
       [":where(.mtrl-rtl)", ":where(:host(.mtrl-rtl))", "[dir=rtl]"].map(ancestor =>
         `${ancestor} .mtrl-chip__${part}:not(:where(.mtrl-ltr, .mtrl-ltr *))::before`
       )
     );
-    expect(arms).toContain(`${selectors.join(", ")} {\n  left: -14px;\n  right: 0;\n}`);
+    expect(arms).toContain(`${selectors.join(", ")} {\n  left: -6px;\n  right: -8px;\n}`);
     expect(arms).not.toMatch(/inset-inline-(start|end)/);
   });
 });

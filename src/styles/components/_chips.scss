@@ -337,16 +337,14 @@ $container: "#{base.$prefix}-chips";
             @include d.sides(0, 0, $arm: false);
         }
     }
-    // The action and trailing controls are adjacent flex items, so their
-    // ::before targets abut at the boundary without overlapping in LTR or RTL.
-    // The secondary target keeps its 34px inside the chip and reaches 14px
-    // past the chip's inline end: 48px overall, with the visible 8dp label
-    // gap, chip width and glyph distances unchanged (#1343). In a chip row
-    // the next chip's painted box still wins the 6px it shares, as in Compose.
+    // The secondary target is 48px wide without changing the visible chip:
+    // 34px over its own control, 8px inward over the chip's trailing gap and
+    // 6px outward, less than the 8px gap between chips, so no neighbour is
+    // covered. LTR and RTL arms mirror the overhang (#1343).
     &__remove, &__trailing-action {
-        &::before { @include d.sides(0, -14px, $arm: false); }
+        &::before { @include d.sides(-8px, -6px, $arm: false); }
         @include d.arms {
-            &::before { left: -14px; right: 0; }
+            &::before { left: -6px; right: -8px; }
         }
     }
 }
