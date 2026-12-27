@@ -231,18 +231,23 @@ describe("inline time picker commits before input (#2336)", () => {
     expect(p.submitted()).toBe("14:15");
   });
 
-  test("<m-timepicker inline> reports committed value and form value inside input, including first commit from empty", async () => {
+  test("<m-timepicker inline> reports committed value, form value, and validity inside input (incl. empty, cases 2/4/5)", async () => {
     const origAttach = HTMLElement.prototype.attachInternals;
     const origCustomElements = (globalThis as { customElements?: CustomElementRegistry }).customElements;
     (globalThis as { customElements?: CustomElementRegistry }).customElements = window.customElements;
     const formValues = new WeakMap<HTMLElement, unknown>();
+    const validState = new WeakMap<HTMLElement, boolean>();
     Object.defineProperty(HTMLElement.prototype, "attachInternals", {
       configurable: true,
       value: function attachInternals(this: HTMLElement) {
+        const host = this;
         return {
-          setFormValue: (v: unknown) => { formValues.set(this, v); },
-          setValidity: () => {},
-          validity: { valid: true, customError: false },
+          setFormValue: (v: unknown) => { formValues.set(host, v); },
+          setValidity: (flags: ValidityStateFlags) => { validState.set(host, !flags.valueMissing); },
+          get validity() {
+            const valid = validState.get(host) ?? true;
+            return { valid, valueMissing: !valid, customError: false };
+          },
         };
       },
     });
@@ -272,7 +277,7 @@ describe("inline time picker commits before input (#2336)", () => {
       ]);
       el.remove();
 
-      // 2. Empty inline element: first commit (12:00 PM -> AM = 00:00) commits before input.
+      // 2. Empty inline element: first commit commits before input, unfinished typing stays empty.
       const emptyEl = document.createElement("m-timepicker") as TimepickerElement;
       emptyEl.setAttribute("inline", "");
       emptyEl.setAttribute("type", "input");
@@ -288,7 +293,6 @@ describe("inline time picker commits before input (#2336)", () => {
         emptyEvents.push({ type: "change", value: detail.value, prop: emptyEl.value, form: formValues.get(emptyEl) });
       });
 
-      // Unfinished typing keeps empty element empty until change.
       const hourInput = emptyEl.shadowRoot!.querySelector<HTMLInputElement>('[data-type="hour"]')!;
       const minuteInput = emptyEl.shadowRoot!.querySelector<HTMLInputElement>('[data-type="minute"]')!;
       const amBtn = emptyEl.shadowRoot!.querySelector<HTMLElement>(".mtrl-time-picker__period-am")!;
@@ -302,7 +306,6 @@ describe("inline time picker commits before input (#2336)", () => {
         { type: "input", value: "", draftValue: `${expectedDraftHour}:${minuteInput.value}`, prop: "", form: "" },
       ]);
 
-      // Reset to empty, then switch period -> first immediate commit updates value and form during input.
       emptyEl.value = "";
       emptyEvents.length = 0;
       const otherBtn = isPm ? amBtn : pmBtn;
@@ -314,10 +317,186 @@ describe("inline time picker commits before input (#2336)", () => {
         { type: "change", value: expectedCommitted, prop: expectedCommitted, form: expectedCommitted },
       ]);
       emptyEl.remove();
+
+      // Case 2: empty element with 09:30 behind it, minute draft 29, ArrowUp to 30 commits 09:30.
+      const c2 = document.createElement("m-timepicker") as TimepickerElement;
+      c2.setAttribute("inline", "");
+      c2.setAttribute("type", "input");
+      c2.setAttribute("value", "09:30");
+      document.body.append(c2);
+      c2.value = "";
+      const c2Events: Array<{ type: string; value: string; draftValue?: string; prop: string; form: unknown }> = [];
+      c2.addEventListener("input", (e) => {
+        const detail = (e as CustomEvent<{ value: string; draftValue: string }>).detail;
+        c2Events.push({ type: "input", value: detail.value, draftValue: detail.draftValue, prop: c2.value, form: formValues.get(c2) });
+      });
+      c2.addEventListener("change", (e) => {
+        const detail = (e as CustomEvent<{ value: string }>).detail;
+        c2Events.push({ type: "change", value: detail.value, prop: c2.value, form: formValues.get(c2) });
+      });
+      const c2Min = c2.shadowRoot!.querySelector<HTMLInputElement>('[data-type="minute"]')!;
+      c2Min.value = "29";
+      c2Min.dispatchEvent(new Event("input", { bubbles: true }));
+      c2Events.length = 0;
+      c2Min.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true, cancelable: true }));
+      expect(c2Events).toEqual([
+        { type: "input", value: "09:30", draftValue: "09:30", prop: "09:30", form: "09:30" },
+        { type: "change", value: "09:30", prop: "09:30", form: "09:30" },
+      ]);
+      c2.remove();
+
+      // Case 4: an input listener clearing el.value is not overwritten by change.
+      const c4 = document.createElement("m-timepicker") as TimepickerElement;
+      c4.setAttribute("inline", "");
+      c4.setAttribute("type", "input");
+      c4.setAttribute("value", "09:30");
+      document.body.append(c4);
+      const c4Events: string[] = [];
+      c4.addEventListener("input", () => {
+        c4Events.push("input");
+        c4.value = "";
+      });
+      c4.addEventListener("change", () => {
+        c4Events.push("change");
+      });
+      c4.shadowRoot!.querySelector<HTMLElement>(".mtrl-time-picker__period-pm")!.click();
+      expect(c4Events).toEqual(["input"]);
+      expect(c4.value).toBe("");
+      expect(formValues.get(c4)).toBe("");
+      c4.remove();
+
+      // Case 5: validity is updated before input and change listeners run on a required empty element.
+      const c5 = document.createElement("m-timepicker") as TimepickerElement;
+      c5.setAttribute("inline", "");
+      c5.setAttribute("type", "input");
+      c5.setAttribute("required", "");
+      document.body.append(c5);
+      expect(validState.get(c5)).toBe(false);
+      const c5Seen: Array<{ type: string; valid: boolean | undefined }> = [];
+      c5.addEventListener("input", () => c5Seen.push({ type: "input", valid: validState.get(c5) }));
+      c5.addEventListener("change", () => c5Seen.push({ type: "change", valid: validState.get(c5) }));
+      const c5Pm = c5.shadowRoot!.querySelector<HTMLElement>(".mtrl-time-picker__period-pm")!;
+      const c5Am = c5.shadowRoot!.querySelector<HTMLElement>(".mtrl-time-picker__period-am")!;
+      (c5Pm.getAttribute("aria-checked") === "true" ? c5Am : c5Pm).click();
+      expect(c5Seen).toEqual([
+        { type: "input", valid: true },
+        { type: "change", valid: true },
+      ]);
+      c5.remove();
       await Promise.resolve();
     } finally {
       Object.defineProperty(HTMLElement.prototype, "attachInternals", { configurable: true, value: origAttach });
       (globalThis as { customElements?: CustomElementRegistry }).customElements = origCustomElements;
+    }
+  });
+
+  test("case 1: echoing setValue(event.value) inside input after minuteStep+maxTime clamp keeps change", () => {
+    const p = setupFactory({ value: "09:30", minuteStep: 15, maxTime: "20:13" });
+    p.picker.on("input", ({ value }) => {
+      p.picker.setValue(value);
+    });
+    p.period("pm").click();
+    expect(p.log.filter((e) => e.source === "listener")).toEqual([
+      { event: "input", source: "listener", value: "20:00", draftValue: "20:00", getter: "20:00", formValue: "20:00" },
+      { event: "change", source: "listener", value: "20:00", getter: "20:00", formValue: "20:00" },
+    ]);
+
+    // A nested unfinished draft typed inside input is not committed by the outer commit.
+    const p2 = setupFactory({ value: "09:30" });
+    let typed = false;
+    p2.picker.on("input", () => {
+      if (typed) return;
+      typed = true;
+      const min = p2.field("minute");
+      min.value = "45";
+      min.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    p2.period("pm").click();
+    expect(p2.picker.getValue()).toBe("21:30");
+    expect(p2.log.filter((e) => e.source === "listener")).toEqual([
+      { event: "input", source: "listener", value: "21:30", draftValue: "21:30", getter: "21:30", formValue: "21:30" },
+      { event: "input", source: "listener", value: "21:30", draftValue: "21:45", getter: "21:30", formValue: "21:30" },
+      { event: "change", source: "listener", value: "21:30", getter: "21:30", formValue: "21:30" },
+    ]);
+  });
+
+  test("case 3: PM while a scroll field is moving emits once without a duplicate at rest and survives same-value setValue echo", () => {
+    const origMatchMedia = window.matchMedia;
+    const origRaf = window.requestAnimationFrame;
+    const origCaf = window.cancelAnimationFrame;
+    let now = 0;
+    const origPerfNow = window.performance.now.bind(window.performance);
+    const rafQueue: Array<{ id: number; cb: FrameRequestCallback }> = [];
+    let nextRaf = 1;
+    const fakeRaf = (cb: FrameRequestCallback) => {
+      const id = nextRaf++;
+      rafQueue.push({ id, cb });
+      return id;
+    };
+    const fakeCaf = (id: number) => {
+      const idx = rafQueue.findIndex((r) => r.id === id);
+      if (idx >= 0) rafQueue.splice(idx, 1);
+    };
+    (window as unknown as { matchMedia: (q: string) => unknown }).matchMedia = (q: string) => ({
+      matches: false,
+      media: q,
+      addEventListener() {},
+      removeEventListener() {},
+    });
+    window.requestAnimationFrame = fakeRaf;
+    window.cancelAnimationFrame = fakeCaf;
+    (globalThis as unknown as { requestAnimationFrame: typeof fakeRaf }).requestAnimationFrame = fakeRaf;
+    (globalThis as unknown as { cancelAnimationFrame: typeof fakeCaf }).cancelAnimationFrame = fakeCaf;
+    window.performance.now = () => now;
+    try {
+      // Case 3a: without setValue echo, PM while Minute is moving emits once, and resting at 21:31 emits no second input.
+      const p1 = setupFactory({ type: TIME_PICKER_TYPE.SCROLL, value: "09:30" });
+      p1.spin("Minute").dispatchEvent(new window.WheelEvent("wheel", { deltaY: 48, bubbles: true, cancelable: true }));
+      expect(rafQueue.length).toBeGreaterThan(0);
+      // Advance frames until Minute crosses 31 while still moving (before rest).
+      for (let i = 0; i < 30 && rafQueue.length > 0 && p1.spin("Minute").getAttribute("aria-valuenow") === "30"; i++) {
+        now += 16;
+        for (const f of rafQueue.splice(0)) f.cb(now);
+      }
+      expect(p1.spin("Minute").getAttribute("aria-valuenow")).toBe("31");
+      expect(rafQueue.length).toBeGreaterThan(0);
+      p1.period("pm").click();
+      for (let i = 0; i < 80 && rafQueue.length > 0; i++) {
+        now += 50;
+        for (const f of rafQueue.splice(0)) f.cb(now);
+      }
+      expect(p1.log.filter((e) => e.source === "listener")).toEqual([
+        { event: "input", source: "listener", value: "21:31", draftValue: "21:31", getter: "21:31", formValue: "21:31" },
+        { event: "change", source: "listener", value: "21:31", getter: "21:31", formValue: "21:31" },
+      ]);
+
+      // Case 3b: with same-value setValue echo inside input while Minute is moving, change is still emitted.
+      const p2 = setupFactory({ type: TIME_PICKER_TYPE.SCROLL, value: "09:30" });
+      p2.picker.on("input", ({ value }) => { p2.picker.setValue(value); });
+      p2.spin("Minute").dispatchEvent(new window.WheelEvent("wheel", { deltaY: 48, bubbles: true, cancelable: true }));
+      expect(rafQueue.length).toBeGreaterThan(0);
+      for (let i = 0; i < 30 && rafQueue.length > 0 && p2.spin("Minute").getAttribute("aria-valuenow") === "30"; i++) {
+        now += 16;
+        for (const f of rafQueue.splice(0)) f.cb(now);
+      }
+      expect(p2.spin("Minute").getAttribute("aria-valuenow")).toBe("31");
+      expect(rafQueue.length).toBeGreaterThan(0);
+      p2.period("pm").click();
+      for (let i = 0; i < 80 && rafQueue.length > 0; i++) {
+        now += 50;
+        for (const f of rafQueue.splice(0)) f.cb(now);
+      }
+      expect(p2.log.filter((e) => e.source === "listener")).toEqual([
+        { event: "input", source: "listener", value: "21:31", draftValue: "21:31", getter: "21:31", formValue: "21:31" },
+        { event: "change", source: "listener", value: "21:31", getter: "21:31", formValue: "21:31" },
+      ]);
+    } finally {
+      (window as unknown as { matchMedia: typeof origMatchMedia }).matchMedia = origMatchMedia;
+      window.requestAnimationFrame = origRaf;
+      window.cancelAnimationFrame = origCaf;
+      (globalThis as unknown as { requestAnimationFrame: typeof origRaf }).requestAnimationFrame = origRaf;
+      (globalThis as unknown as { cancelAnimationFrame: typeof origCaf }).cancelAnimationFrame = origCaf;
+      window.performance.now = origPerfNow;
     }
   });
 });
