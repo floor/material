@@ -3,6 +3,7 @@
     "chip-avatar-shape:check",
     "chip-expressive:check",
     "chip-hit-target:check",
+    "forced-colors-filled-states:check",
     "input-chip-selection:check",
     "material-compat:check",
     "ripple-zoom:check",

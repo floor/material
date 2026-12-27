@@ -1,5 +1,6 @@
 {
   "checks": [
+    "forced-colors-filled-states:check",
     "form-control-state:check",
     "form-reconnect:check",
     "heap-budgets:check",

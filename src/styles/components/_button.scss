@@ -128,6 +128,17 @@ $content-color: (
       &.#{$component}--elevated {
         @include m.high-contrast-edge;
       }
+
+      &:hover {
+        outline: 2px solid Highlight;
+        outline-offset: -2px;
+      }
+
+      &:active,
+      &.#{$component}--active {
+        outline: 3px solid Highlight;
+        outline-offset: -3px;
+      }
     }
   }
 
