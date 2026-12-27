@@ -25,7 +25,7 @@ import type createDatePicker from "../src/components/datepicker";
 import type createDeferredDatePicker from "../src/components/datepicker/deferred";
 import { datepickerElement, type defineDatepicker } from "../src/elements/datepicker";
 import { renderElement } from "../src/ssr";
-import { engines, expect, test } from "./fixtures";
+import { engines, expect, test, type Page } from "./fixtures";
 
 let ssrHtml: string;
 let css: string;
@@ -1343,13 +1343,13 @@ type DockedWindow = MtrlWindow & { log: string[] };
 
 for (const entry of ["default", "deferred"] as const) {
   test.describe(`docked date input (${entry})`, () => {
-    test.beforeEach(async ({ page }) => {
+    const mount = async (page: Page, selectionMode: "single" | "range" = "single") => {
       await page.setContent(`<!doctype html><html lang="en" data-theme="baseline"><style>${css}</style><body><main></main><button id="outside">Outside</button></body></html>`);
       await page.addScriptTag({ content: js });
-      await page.evaluate(kind => {
+      await page.evaluate(({ kind, mode }) => {
         const w = window as unknown as DockedWindow;
         const create = kind === "default" ? w.mtrl.createDatePicker : w.mtrl.createDeferredDatePicker;
-        const picker = create({ variant: "docked", locale: "en-US", animate: false, closeOnSelect: true });
+        const picker = create({ variant: "docked", selectionMode: mode, locale: "en-US", animate: false, closeOnSelect: true });
         document.querySelector("main")!.append(picker.element);
         w.picker = picker;
         w.log = [];
@@ -1357,10 +1357,11 @@ for (const entry of ["default", "deferred"] as const) {
         picker.on("close", () => w.log.push("close"));
         picker.on("change", v => w.log.push(`change:${v.iso}`));
         picker.input.focus();
-      }, entry);
-    });
+      }, { kind: entry, mode: selectionMode });
+    };
 
     test("ArrowDown commits once with or without Enter and focuses the selected day", async ({ page }) => {
+      await mount(page);
       for (const day of ["15", "16"]) {
         await page.evaluate(() => {
           const w = window as unknown as DockedWindow;
@@ -1379,25 +1380,37 @@ for (const entry of ["default", "deferred"] as const) {
       }
     });
 
-    test("a day click survives leaving edited text", async ({ page }) => {
-      await page.keyboard.type("03/15/2026");
-      await page.keyboard.press("ArrowDown");
-      await expect(page.locator('dialog[open] [data-date="2026-03-15"]')).toBeFocused();
-      await page.evaluate(() => {
-        const w = window as unknown as DockedWindow;
-        w.picker.input.select();
-        w.log.length = 0;
+    for (const mode of ["single", "range"] as const) {
+      test(`a day click survives leaving edited text (${mode})`, async ({ page }) => {
+        await mount(page, mode);
+        const date = (d: string) => mode === "single" ? `03/${d}/2026` : `03/${d}/2026 - 03/20/2026`;
+        await page.keyboard.type(date("15"));
+        await page.keyboard.press("ArrowDown");
+        await expect(page.locator('dialog[open] [data-date="2026-03-15"]')).toBeFocused();
+        await page.evaluate(() => {
+          const w = window as unknown as DockedWindow;
+          w.picker.input.select();
+          w.log.length = 0;
+        });
+        await page.keyboard.type(date("16"));
+        await page.locator('[data-date="2026-03-17"]').click();
+        if (mode === "range") {
+          await expect(page.locator('dialog[open] [data-date="2026-03-17"]')).toBeFocused();
+          await page.locator('[data-date="2026-03-20"]').click();
+        }
+        expect(await page.evaluate(() => {
+          const w = window as unknown as DockedWindow;
+          return { open: w.picker.isOpen(), text: w.picker.input.value, events: w.log };
+        })).toEqual({
+          open: false, text: date("17"),
+          events: [mode === "single" ? "change:2026-03-17" : "change:2026-03-17/2026-03-20", "close"],
+        });
       });
-      await page.keyboard.type("03/16/2026");
-      await page.locator('[data-date="2026-03-17"]').click();
-      expect(await page.evaluate(() => {
-        const w = window as unknown as DockedWindow;
-        return { open: w.picker.isOpen(), text: w.picker.input.value, events: w.log, focus: document.activeElement?.tagName };
-      })).toMatchObject({ open: false, text: "03/17/2026" });
-    });
+    }
 
     for (const action of ["ArrowDown", "open"]) {
       test(`${action} respects focus moved by a change listener`, async ({ page }) => {
+        await mount(page);
         await page.evaluate(() => {
           const w = window as unknown as DockedWindow;
           w.picker.on("change", () => document.getElementById("outside")!.focus());

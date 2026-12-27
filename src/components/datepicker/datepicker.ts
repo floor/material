@@ -132,20 +132,17 @@ const createDatePicker = <M extends string = "single">(
       removeIdRef(target, "aria-describedby", targetError.id);
     }
   };
+  let syncedText = "";
   const syncInput = () => {
-    input.value = formatted(committed, committedEnd); setFieldError(input, error, "");
+    syncedText = formatted(committed, committedEnd);
+    input.value = syncedText; setFieldError(input, error, "");
     trigger.setAttribute("aria-label", committed ? `Change date, ${input.value}` : "Choose date");
   };
   const resetDraft = () => { state.selectedDate = committed && new Date(committed); state.rangeEndDate = committedEnd && new Date(committedEnd); };
   const setDisplayDate = (date: Date) => { state.focusedDate = new Date(date); state.currentMonth = date.getMonth(); state.currentYear = date.getFullYear(); };
   const focusCurrent = () => {
     const selector = state.inputMode ? '[data-entry="start"]' : '[data-date][tabindex="0"], [data-month][tabindex="0"], [data-year][tabindex="0"]';
-    const pick = () => dialog.querySelector<HTMLElement>(selector) ?? dialog.querySelector<HTMLElement>('button:not(:disabled)');
-    const target = pick();
-    target?.focus({ preventScroll: true });
-    // Moving focus off a dirty docked input fires native `change` synchronously
-    // and redraws the calendar, detaching `target`: re-focus the replacement.
-    if (opened && target && !target.isConnected) pick()?.focus({ preventScroll: true });
+    (dialog.querySelector<HTMLElement>(selector) ?? dialog.querySelector<HTMLElement>('button:not(:disabled)'))?.focus({ preventScroll: true });
   };
   const track = () => dialog.querySelector<HTMLElement>(`.${cls("track")}`);
   const rtl = (element: HTMLElement) => view.getComputedStyle(element).direction === "rtl";
@@ -260,8 +257,18 @@ const createDatePicker = <M extends string = "single">(
       render(false, action);
     } else close();
   };
+  // Enter always restores the draft and display month. A later native
+  // change for that same text must not replace the day receiving focus.
+  const pendingEdit = () => input.value !== syncedText || input.hasAttribute("aria-invalid");
+  const commitPending = () => { if (pendingEdit()) onInputChange(); };
+  const canOpen = () => !destroyed && !opened && !base.disabled.isDisabled() && !readOnly;
   const open = () => {
-    if (destroyed || opened || base.disabled.isDisabled() || readOnly) return;
+    if (!canOpen()) return;
+    if (!modal && activeElementOf(input) === input) {
+      commitPending();
+      // A change listener may move focus, disable or destroy the picker.
+      if (activeElementOf(input) !== input || !canOpen()) return;
+    }
     opened = true; escapeHeld = false; release();
     guard = modal ? onModalEscape(dialog, escapeOrClose) : eventsFrom(dialog);
     resetDraft();
@@ -394,7 +401,7 @@ const createDatePicker = <M extends string = "single">(
     if (event.key === "Enter" && opened && state.inputMode && event.target instanceof HTMLElement && event.target.hasAttribute("data-entry")) {
       event.preventDefault(); if (validateEntries()) { commitDraft(); close(); } return;
     }
-    if (!opened) { if (event.key === "ArrowDown" && event.target === input) { event.preventDefault(); if (!modal) onInputChange(); open(); } return; }
+    if (!opened) { if (event.key === "ArrowDown" && event.target === input) { event.preventDefault(); open(); } return; }
     if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); if (!event.repeat && !escapeHeld) escapeOrClose(); return; }
     if (event.key === "Tab" && modal) return;
     if (!state.inputMode && state.variant !== "fullscreen" && !event.isComposing && event.shiftKey && !event.ctrlKey && !event.altKey && !event.metaKey && (event.composedPath?.()[0] as Element | undefined)?.localName !== "input") {
@@ -482,24 +489,35 @@ const createDatePicker = <M extends string = "single">(
     if (!modal && event.target instanceof Node && !event.composedPath().includes(base.element)) close(false);
     if (modal && event.target === dialog) { const bounds = dialog.getBoundingClientRect(); if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) close(); }
   };
-  const onDialogClick = (event: MouseEvent) => { onClick(event); onOutside(event); event.stopPropagation(); };
+  // Do not blur and redraw under the pointer. Only a completed day click
+  // supersedes the pending edit, even if it just starts a range.
+  const onDialogMouse = (event: MouseEvent) => {
+    const down = event.type === "mousedown";
+    if (!modal && event.button === 0 && pendingEdit() && activeElementOf(input) === input
+      && event.target instanceof Element && event.target.closest("button[data-date]:enabled")) {
+      if (down) event.preventDefault();
+      else syncInput();
+    }
+    if (down) return;
+    onClick(event); onOutside(event); event.stopPropagation();
+  };
   const onInputClick = () => { if (modal) open(); };
   const onFocusOut = (event: FocusEvent) => {
     // Native focus changes can run microtasks before activeElement has settled.
-    // Use the destination so moving between days cannot close the popup mid-click,
-    // and ignore a detached destination removed by a synchronous redraw.
-    if (!destroyed && opened && !modal && event.relatedTarget instanceof Node && event.relatedTarget.isConnected && !base.element.contains(event.relatedTarget)) close(false);
+    // Use the destination so moving between days cannot close the popup mid-click.
+    if (!destroyed && opened && !modal && event.relatedTarget instanceof Node && !base.element.contains(event.relatedTarget)) close(false);
   };
   const listeners: [EventTarget, string, EventListener, boolean?][] = [
     [base.element, "click", onClick as EventListener],
     [base.element, "keydown", onKey as EventListener],
     [base.element, "focusout", onFocusOut as EventListener],
     [dialog, "focusin", onFocus as EventListener],
-    [dialog, "click", onDialogClick as EventListener],
+    [dialog, "mousedown", onDialogMouse as EventListener],
+    [dialog, "click", onDialogMouse as EventListener],
     [dialog, "input", onEntry],
     [dialog, "scroll", onScroll, true],
     [dialog, "scrollend", onScroll, true],
-    [input, "change", onInputChange],
+    [input, "change", commitPending],
     [input, "click", onInputClick],
     [doc, "keyup", onKeyUp as EventListener, true],
     [doc, "click", onOutside as EventListener],
