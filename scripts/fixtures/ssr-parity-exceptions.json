@@ -78,5 +78,53 @@
     "server": null,
     "browser": "47px",
     "issue": "The server cannot measure text, so a rail renders without the label width that sizes its expanded indicator; the indicator is the full pill until the first client frame measures each label in the expanded type scale and writes it on the item. The fixture labels measure 47px in the fixture page's fonts."
+  },
+  {
+    "element": "scroll-field",
+    "phase": "immediate",
+    "property": "host/shadow/0/1/2/0/style:transform",
+    "server": "translate3d(0, calc(var(--mtrl-scroll-field-pitch, 100%) * 0), 0)",
+    "browser": "translate3d(0px, 0px, 0px)",
+    "issue": "#2332: the server has no computed style, so CSS resolves the row pitch. The browser measures it and writes pixels. timepicker-inline-targets:check compares the row places before and after the upgrade."
+  },
+  {
+    "element": "scroll-field",
+    "phase": "immediate",
+    "property": "host/shadow/0/1/2/1/style:transform",
+    "server": "translate3d(0, calc(var(--mtrl-scroll-field-pitch, 100%) * 1), 0)",
+    "browser": "translate3d(0px, 68px, 0px)",
+    "issue": "#2332: the server has no computed style, so CSS resolves the row pitch. The browser measures it and writes pixels. timepicker-inline-targets:check compares the row places before and after the upgrade."
+  },
+  {
+    "element": "scroll-field",
+    "phase": "immediate",
+    "property": "host/shadow/0/1/2/2/style:transform",
+    "server": "translate3d(0, calc(var(--mtrl-scroll-field-pitch, 100%) * 2), 0)",
+    "browser": "translate3d(0px, 136px, 0px)",
+    "issue": "#2332: the server has no computed style, so CSS resolves the row pitch. The browser measures it and writes pixels. timepicker-inline-targets:check compares the row places before and after the upgrade."
+  },
+  {
+    "element": "scroll-field",
+    "phase": "settled",
+    "property": "host/shadow/0/1/2/0/style:transform",
+    "server": "translate3d(0, calc(var(--mtrl-scroll-field-pitch, 100%) * 0), 0)",
+    "browser": "translate3d(0px, 0px, 0px)",
+    "issue": "#2332: the server has no computed style, so CSS resolves the row pitch. The browser measures it and writes pixels. timepicker-inline-targets:check compares the row places before and after the upgrade."
+  },
+  {
+    "element": "scroll-field",
+    "phase": "settled",
+    "property": "host/shadow/0/1/2/1/style:transform",
+    "server": "translate3d(0, calc(var(--mtrl-scroll-field-pitch, 100%) * 1), 0)",
+    "browser": "translate3d(0px, 68px, 0px)",
+    "issue": "#2332: the server has no computed style, so CSS resolves the row pitch. The browser measures it and writes pixels. timepicker-inline-targets:check compares the row places before and after the upgrade."
+  },
+  {
+    "element": "scroll-field",
+    "phase": "settled",
+    "property": "host/shadow/0/1/2/2/style:transform",
+    "server": "translate3d(0, calc(var(--mtrl-scroll-field-pitch, 100%) * 2), 0)",
+    "browser": "translate3d(0px, 136px, 0px)",
+    "issue": "#2332: the server has no computed style, so CSS resolves the row pitch. The browser measures it and writes pixels. timepicker-inline-targets:check compares the row places before and after the upgrade."
   }
 ]
