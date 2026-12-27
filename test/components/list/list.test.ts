@@ -672,3 +672,119 @@ describe("renderListRow", () => {
     expect(control.hasAttribute("aria-describedby")).toBe(false);
   });
 });
+
+describe("list action rows and selection option precedence", () => {
+  test("selection: action renders full-row buttons without aria-pressed or tracking and emits select repeatedly", () => {
+    const list = createList({
+      selection: "action",
+      trackSelection: true,
+      multiSelect: true,
+      initialSelection: ["share"],
+      items: [
+        { kind: "subheader", headline: "Actions" },
+        { id: "share", headline: "Share", selected: true },
+        { id: "link", headline: "Get link" },
+        { kind: "divider" },
+        { id: "archive", headline: "Archive", disabled: true },
+        { id: "delete", headline: "Delete" },
+      ],
+    });
+    const container = document.createElement("div");
+    container.append(list.element);
+    document.body.append(container);
+
+    const rows = Array.from(list.element.querySelectorAll<HTMLElement>(".mtrl-list__item"));
+    expect(rows.length).toBe(4);
+    for (const row of rows) {
+      const btn = row.querySelector<HTMLButtonElement>(".mtrl-list__action");
+      expect(btn).not.toBeNull();
+      expect(btn!.type).toBe("button");
+      expect(btn!.hasAttribute("aria-pressed")).toBe(false);
+      expect(btn!.hasAttribute("aria-selected")).toBe(false);
+      expect(row.classList.contains("mtrl-list__item--selected")).toBe(false);
+    }
+
+    // Roving tabindex: first enabled row is 0, others -1
+    const [shareBtn, linkBtn, archiveBtn, deleteBtn] = rows.map(r => r.querySelector<HTMLButtonElement>(".mtrl-list__action")!);
+    expect(shareBtn.tabIndex).toBe(0);
+    expect(linkBtn.tabIndex).toBe(-1);
+    expect(archiveBtn.tabIndex).toBe(-1);
+    expect(deleteBtn.tabIndex).toBe(-1);
+
+    // Programmatic selection is ignored
+    list.selectItem("share");
+    list.setSelection(["share", "link"]);
+    expect(list.getSelectedItemIds()).toEqual([]);
+    expect(list.getSelectedItems()).toEqual([]);
+
+    // Repeated clicks emit select without selecting
+    const fired: string[] = [];
+    list.on("select", (e) => fired.push(String(e.value)));
+    shareBtn.click();
+    shareBtn.click();
+    linkBtn.click();
+    deleteBtn.click();
+    expect(fired).toEqual(["share", "share", "link", "delete"]);
+    expect(list.getSelectedItemIds()).toEqual([]);
+    expect(rows.some(r => r.classList.contains("mtrl-list__item--selected"))).toBe(false);
+
+    // Wrapping arrows + Home/End skip disabled rows, dividers and headers; Escape bubbles unprevented
+    shareBtn.focus();
+    shareBtn.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true, cancelable: true }));
+    expect(document.activeElement).toBe(deleteBtn);
+    expect(deleteBtn.tabIndex).toBe(0);
+    expect(shareBtn.tabIndex).toBe(-1);
+
+    deleteBtn.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true }));
+    expect(document.activeElement).toBe(shareBtn);
+
+    shareBtn.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, cancelable: true }));
+    expect(document.activeElement).toBe(linkBtn);
+
+    linkBtn.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, cancelable: true }));
+    expect(document.activeElement).toBe(deleteBtn);
+
+    deleteBtn.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true, cancelable: true }));
+    expect(document.activeElement).toBe(linkBtn);
+
+    linkBtn.dispatchEvent(new KeyboardEvent("keydown", { key: "Home", bubbles: true, cancelable: true }));
+    expect(document.activeElement).toBe(shareBtn);
+
+    shareBtn.dispatchEvent(new KeyboardEvent("keydown", { key: "End", bubbles: true, cancelable: true }));
+    expect(document.activeElement).toBe(deleteBtn);
+
+    const esc = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
+    deleteBtn.dispatchEvent(esc);
+    expect(esc.defaultPrevented).toBe(false);
+
+    // Refresh preserves action-row semantics and no tracking
+    list.refresh();
+    expect(list.getSelectedItemIds()).toEqual([]);
+    expect(list.element.querySelectorAll(".mtrl-list__action[aria-pressed]").length).toBe(0);
+
+    list.destroy();
+    container.remove();
+  });
+
+  test("selection option wins over trackSelection and multiSelect for none, single, and multiple", () => {
+    const items = [{ id: "a", headline: "A" }, { id: "b", headline: "B" }];
+
+    const noneList = createList({ selection: "none", trackSelection: true, multiSelect: true, items });
+    expect(noneList.element.querySelectorAll(".mtrl-list__action").length).toBe(0);
+    noneList.destroy();
+
+    const singleList = createList({ selection: "single", trackSelection: false, multiSelect: true, items });
+    const [a1, b1] = Array.from(singleList.element.querySelectorAll<HTMLButtonElement>(".mtrl-list__action"));
+    a1.click();
+    b1.click();
+    expect(singleList.getSelectedItemIds()).toEqual(["b"]);
+    singleList.destroy();
+
+    const multiList = createList({ selection: "multiple", trackSelection: false, multiSelect: false, items });
+    const [a2, b2] = Array.from(multiList.element.querySelectorAll<HTMLButtonElement>(".mtrl-list__action"));
+    a2.click();
+    b2.click();
+    expect(multiList.getSelectedItemIds()).toEqual(["a", "b"]);
+    multiList.destroy();
+  });
+});

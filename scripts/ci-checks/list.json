@@ -1,5 +1,6 @@
 {
   "checks": [
+    "list-action-rows:check",
     "list-conformance:check",
     "list-drifts:check",
     "list-item-trailing-slot:check",

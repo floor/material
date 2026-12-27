@@ -6,6 +6,7 @@ import type { ListConfig, ListFeatureHost, ListItem, ListSelection, ListRow } fr
 export const withSelection = (config: ListConfig<ListItem>) =>
   <C extends ListFeatureHost>(component: C): C & ListSelection => {
   const resources = getCleanup(component);
+  const actionOnly = config.selection === "action";
   const selected = new Set<string>();
   const rows = () => component.list?.getRows() ?? [];
   const rowFor = (id: string | number) => rows().find(row => row.id === String(id));
@@ -18,7 +19,18 @@ export const withSelection = (config: ListConfig<ListItem>) =>
   /** A control's on state: a native checked box, or an ARIA switch. */
   const isChecked = (control: HTMLElement): boolean =>
     control.matches(":checked") || control.getAttribute("aria-checked") === "true";
+  const setRovingTab = (target?: ListRow) => {
+    const enabled = rows().filter(row => row.action && !row.item.disabled);
+    const active = target && !target.item.disabled ? target : enabled[0];
+    for (const row of rows()) if (row.action) row.action.tabIndex = row === active ? 0 : -1;
+  };
   const apply = () => {
+    if (actionOnly) {
+      selected.clear();
+      for (const row of rows()) row.element.classList.remove(className);
+      if (!rows().some(row => row.action && !row.item.disabled && row.action.tabIndex === 0)) setRovingTab();
+      return;
+    }
     for (const id of selected) if (!rowFor(id)) selected.delete(id);
     for (const row of rows()) {
       const checked = selected.has(row.id);
@@ -64,11 +76,11 @@ export const withSelection = (config: ListConfig<ListItem>) =>
     follow();
   }
   const activate = (event: MouseEvent) => {
-    if (!config.trackSelection || resources.destroyed || event.defaultPrevented) return;
+    if ((!config.trackSelection && !actionOnly) || resources.destroyed || event.defaultPrevented) return;
     const row = ownedRow(event);
     if (!row || row.item.disabled || !(event.target instanceof Element)) return;
     const control = event.target.closest('button, input, select, textarea, a, [contenteditable="true"], [data-list-control]');
-    if (control && control !== row.action) { follow(); return; }
+    if (control && control !== row.action) { if (!actionOnly) follow(); return; }
     const payload = {
       // `value`: the row's id, as the <m-list> element's `activate` carries it.
       // `element` is the row itself; `action` is its primary button.
@@ -78,7 +90,7 @@ export const withSelection = (config: ListConfig<ListItem>) =>
       preventDefault() { this.defaultPrevented = true; },
     };
     component.emit?.(LIST_EVENTS.SELECT, payload);
-    if (payload.defaultPrevented || resources.destroyed) return;
+    if (actionOnly || payload.defaultPrevented || resources.destroyed) return;
     const trailing = controlFor(row);
     if (trailing) {
       // The control is the row's action: a click on the row's text reaches it.
@@ -96,24 +108,41 @@ export const withSelection = (config: ListConfig<ListItem>) =>
     if (ownedRow(event)?.item.disabled) { event.preventDefault(); event.stopPropagation(); }
   };
   const navigate = (event: KeyboardEvent) => {
-    if (!["ArrowUp", "ArrowDown", "Home", "End"].includes(event.key)) return;
+    const keys = actionOnly ? ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End"] : ["ArrowUp", "ArrowDown", "Home", "End"];
+    if (!keys.includes(event.key)) return;
     const row = ownedRow(event);
     if (!row?.action || event.target !== row.action) return;
     const enabled = rows().filter(value => value.action && !value.item.disabled);
+    if (!enabled.length) return;
     const current = enabled.indexOf(row);
-    const next = event.key === "Home" ? 0 : event.key === "End" ? enabled.length - 1 : Math.max(0, Math.min(enabled.length - 1, current + (event.key === "ArrowUp" ? -1 : 1)));
-    event.preventDefault(); event.stopPropagation(); enabled[next]?.action?.focus();
+    const next = event.key === "Home"
+      ? 0
+      : event.key === "End"
+        ? enabled.length - 1
+        : actionOnly
+          ? (current + (event.key === "ArrowUp" || event.key === "ArrowLeft" ? -1 : 1) + enabled.length) % enabled.length
+          : Math.max(0, Math.min(enabled.length - 1, current + (event.key === "ArrowUp" ? -1 : 1)));
+    const target = enabled[next];
+    if (actionOnly && target) setRovingTab(target);
+    event.preventDefault(); event.stopPropagation(); target?.action?.focus();
+  };
+  const onFocusIn = (event: FocusEvent) => {
+    if (!actionOnly) return;
+    const row = ownedRow(event);
+    if (row?.action && event.target === row.action && !row.item.disabled) setRovingTab(row);
   };
   component.element.addEventListener("click", blockDisabled, true);
   component.element.addEventListener("click", activate);
   component.element.addEventListener("keydown", blockDisabled, true);
   component.element.addEventListener("keydown", navigate);
+  if (actionOnly) component.element.addEventListener("focusin", onFocusIn);
   if (component.list) resources.add(component.list.onRender(apply));
   resources.add(() => {
     component.element.removeEventListener("click", blockDisabled, true);
     component.element.removeEventListener("click", activate);
     component.element.removeEventListener("keydown", blockDisabled, true);
     component.element.removeEventListener("keydown", navigate);
+    if (actionOnly) component.element.removeEventListener("focusin", onFocusIn);
     selected.clear();
   });
   apply();

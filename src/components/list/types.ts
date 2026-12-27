@@ -30,6 +30,19 @@ export type ListRowSpacing = 'uniform' | 'lines';
 export type ListTone = 'surface' | 'surface-container';
 
 /**
+ * List row interaction and selection mode.
+ * - none: passive rows with no action button
+ * - single: single tracked selection (default)
+ * - multiple: multiple tracked selection
+ * - action: full-row `<button type="button">` action rows with no selection
+ *   tracking, no `aria-pressed` or `aria-selected`, and roving keyboard
+ *   navigation
+ *
+ * @category Components
+ */
+export type ListSelectionMode = 'none' | 'single' | 'multiple' | 'action';
+
+/**
  * Configuration for the List component
  * @interface ListConfig
  */
@@ -72,6 +85,16 @@ export interface ListConfig<T = unknown> {
    * @returns {HTMLElement} Rendered DOM element
    */
   renderItem?: (item: T, index: number) => HTMLElement;
+
+  /**
+   * Row interaction and selection mode: `'none'`, `'single'` (default),
+   * `'multiple'`, or `'action'` (full-row action buttons with no selection
+   * tracking).
+   *
+   * When both `selection` and `trackSelection` / `multiSelect` are given,
+   * `selection` wins.
+   */
+  selection?: ListSelectionMode;
 
   /**
    * Whether to track item selection
