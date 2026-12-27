@@ -1,6 +1,6 @@
 // src/components/timepicker/utils.ts
 
-import { TimeValue, TIME_PERIOD, type TimeFormat } from "./types";
+import { TimeValue, TIME_PERIOD, type TimeFormat, type ResolvedTimePickerConfig } from "./types";
 
 /**
  * Pads a number with leading zeros to ensure two-digit format
@@ -11,8 +11,7 @@ export const padZero = (num: number): string => {
   return num.toString().padStart(2, "0");
 };
 
-/** Starting draft for a picker without a time. */
-export const currentTime = (showSeconds = false): TimeValue => {
+const currentTime = (showSeconds = false): TimeValue => {
   const now = new Date();
   const hours = now.getHours();
   return {
@@ -151,6 +150,25 @@ export const constrainTime = (
   else return time;
   const [hours, minutes, seconds] = split(total);
   return { hours, minutes, seconds, period: hours >= 12 ? TIME_PERIOD.PM : TIME_PERIOD.AM };
+};
+
+export const timeStep = (step: number): number => Math.max(1, Math.floor(step) || 1);
+export const roundToStep = (value: number, step: number): number => Math.min(Math.round(value / step) * step, 59 - (59 % step));
+
+/** Round the clock seed only. An explicit time can be off-step. */
+export const initialTime = (config: ResolvedTimePickerConfig): TimeValue => {
+  const time = currentTime(config.showSeconds);
+  if (config.inline) return time;
+  const minute = timeStep(config.minuteStep);
+  // Whole minutes only when the picker cannot display seconds.
+  const second = config.showSeconds ? timeStep(config.secondStep) : 60;
+  time.minutes = roundToStep(time.minutes, minute);
+  time.seconds = roundToStep(time.seconds ?? 0, second);
+  const limits = limitsOf(config.minTime, config.maxTime);
+  // Steps restart each hour. Rounding a lower bound up cannot skip :00,
+  // even when the step does not divide 60 (12:57 on a 7-minute step).
+  if (secondsOfTime(time) < limits.min) limits.max = Math.min(limits.max, Math.ceil(limits.min / 3600) * 3600);
+  return constrainTime(time, limits, minute, second);
 };
 
 /**

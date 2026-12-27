@@ -267,6 +267,52 @@ for (const clear of ["change", "input", "script", "fresh"] as const) {
   });
 }
 
+test("empty time picker dialogs show and confirm a selectable draft", async ({ launchBrowser }) => {
+  const browser = await launchBrowser();
+  try {
+    const page = await browser.newPage({ timezoneId: "UTC", reducedMotion: "reduce" });
+    await page.clock.setFixedTime(new Date("2026-12-27T14:07:18Z"));
+    await page.setContent('<!doctype html><form></form>');
+    await page.addScriptTag({ content: code });
+    const results = await page.evaluate(() => {
+      const form = document.querySelector("form")!;
+      const entries = [];
+      for (const type of ["dial", "input", "scroll"]) {
+        for (const [min, max, step, expected] of [
+          ["15:03", "18:00", "900", "15:15"], ["08:00", "13:53", "900", "13:45"],
+          ["08:00", "18:00", "900", "14:00"], ["08:00", "18:00", "15", "14:07:15"],
+        ]) {
+          const host = document.createElement("m-timepicker");
+          for (const [name, value] of Object.entries({ name: "time", type, format: "24h", min, max, step })) host.setAttribute(name, value);
+          form.append(host);
+          for (const source of ["fresh", "cleared"]) {
+            if (source === "cleared") {
+              host.value = "09:30";
+              host.value = "";
+            }
+            host.show();
+            const root = host.shadowRoot!;
+            const draft = Array.from(root.querySelectorAll<HTMLElement>("[data-type]"), field =>
+              (field instanceof HTMLInputElement ? field.value : field.getAttribute("aria-valuenow") ?? field.textContent ?? "").padStart(2, "0"),
+            ).join(":");
+            const before = new FormData(form).get("time");
+            root.querySelector<HTMLElement>(".mtrl-time-picker__confirm")!.click();
+            entries.push({ type, source, expected, before, draft, value: host.value, form: new FormData(form).get("time") });
+          }
+          host.remove();
+        }
+      }
+      return entries;
+    });
+    expect(results).toHaveLength(24);
+    for (const { type, source, expected, ...actual } of results) {
+      expect(actual, `${type} ${source} ${expected}`).toEqual({ before: "", draft: expected, value: expected, form: expected });
+    }
+  } finally {
+    await browser.close();
+  }
+});
+
 test("timepicker inline targets", async ({ launchBrowser, browserName: engine }) => {
   const failures: string[] = [];
   const reservationFailures: string[] = [];
