@@ -32,7 +32,6 @@ export const COVERED_ALIASES: Readonly<Record<string, string>> = {
   "carousel-layout-padding:check": "carousel-layout-padding-chromium:check + both WebKit directions (GROUPS)",
   "carousel-layout-padding-webkit:check": "carousel-layout-padding-webkit-ltr:check + carousel-layout-padding-webkit-rtl:check (GROUPS)",
   "elements:check": "elements:check:a + elements:check:b (GROUPS)",
-  "keyboard-focus:check": "core:check (GROUPS)",
   "pins:check": "pins:update --check (test/build/pins-update.test.ts)",
   "references:check": "matrix:check via scripts/check-matrix-references.ts (GROUPS)",
   "ssr:check": "ssr:check:a + ssr:check:b (GROUPS)",
