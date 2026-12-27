@@ -1,5 +1,6 @@
 {
   "checks": [
+    "bottom-sheet-top-clearance:check",
     "bottom-sheet-top-inset:check",
     "bottom-sheet:check",
     "bottom-sheet-motion:check",
