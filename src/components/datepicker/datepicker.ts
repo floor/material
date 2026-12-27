@@ -273,7 +273,7 @@ const createDatePicker = <M extends string = "single">(
     // The native top layer supplies the scrim and makes the background inert.
     // DOM-only environments without dialog methods still expose the open state.
     if (modal && typeof dialog.showModal === "function" && dialog.isConnected) dialog.showModal();
-    else if (!modal && typeof dialog.show === "function") dialog.show();
+    else if (!modal && typeof dialog.show === "function" && dialog.isConnected) dialog.show();
     else dialog.setAttribute("open", "");
     if (modal) unlock = lockScroll(doc);
     focusTrap.activate();
