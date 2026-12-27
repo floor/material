@@ -1,6 +1,7 @@
 {
   "checks": [
     "button-disabled-container:check",
+    "button-document-adopt:check",
     "button-part-position:check",
     "button-profile:check",
     "button-selected-square:check",
