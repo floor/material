@@ -129,9 +129,6 @@ export const withTrailingIcon = <T extends TrailingIconConfig & object>(config: 
     // schedules a placement update after every one of these calls.
     const PREFIX = config.prefix || DEFAULT_PREFIX;
     const NAME = config.componentName || 'text-field';
-    const iconClass = `${PREFIX}-${NAME}__trailing-icon`;
-    const withIconClass = `${PREFIX}-${NAME}--with-trailing-icon`;
-    const inputIconClass = `${PREFIX}-${NAME}__input--with-trailing-icon`;
 
     // The slot is created when it is first needed, not only when the option was
     // set at creation. The setters used to exist only on a component configured
@@ -164,15 +161,16 @@ export const withTrailingIcon = <T extends TrailingIconConfig & object>(config: 
     };
 
     const create = (): HTMLElement => {
+      const className = `${PREFIX}-${NAME}__trailing-icon`;
       if (!label) {
         const element = document.createElement('span');
-        element.className = iconClass;
+        element.className = className;
         applySpanSemantics(element);
         return element;
       }
       const button = document.createElement('button');
       button.type = 'button';
-      button.className = `${iconClass} ${iconClass}--button`;
+      button.className = `${className} ${className}--button`;
       button.setAttribute('aria-label', label);
       button.disabled = Boolean(component.input?.disabled ?? config.disabled);
       button.addEventListener('click', activate);
@@ -194,8 +192,8 @@ export const withTrailingIcon = <T extends TrailingIconConfig & object>(config: 
       } else {
         fieldOf(component).appendChild(element);
       }
-      component.element.classList.add(withIconClass);
-      if (component.input) component.input.classList.add(inputIconClass);
+      component.element.classList.add(`${PREFIX}-${NAME}--with-trailing-icon`);
+      if (component.input) component.input.classList.add(`${PREFIX}-${NAME}__input--with-trailing-icon`);
       slot = element;
       return element;
     };
@@ -206,8 +204,8 @@ export const withTrailingIcon = <T extends TrailingIconConfig & object>(config: 
       // at the detached node, so a later `setTrailingIcon()` wrote into an element
       // that was no longer in the document and nothing appeared.
       slot = null;
-      component.element.classList.remove(withIconClass);
-      if (component.input) component.input.classList.remove(inputIconClass);
+      component.element.classList.remove(`${PREFIX}-${NAME}--with-trailing-icon`);
+      if (component.input) component.input.classList.remove(`${PREFIX}-${NAME}__input--with-trailing-icon`);
     };
 
     const directionalClass = `${PREFIX}-icon--directional`;

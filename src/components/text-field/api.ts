@@ -28,6 +28,20 @@ type ComponentWithDensity = BaseComponent & {
   isRequired?: () => boolean;
 };
 
+// Shared by the API setters, so it is one function for every field rather
+// than a closure retained on each instance.
+const place = <A extends unknown[]>(
+  component: ComponentWithDensity,
+  schedulePlacement: () => void,
+  setter: ((...args: A) => unknown) | undefined,
+  ...args: A
+): void => {
+  if (setter) {
+    setter.call(component, ...args);
+    schedulePlacement();
+  }
+};
+
 /**
  * Enhances text field component with API methods
  * @param {ApiOptions} options - API configuration
@@ -43,15 +57,6 @@ export const withAPI =
     const variantClass = (variant: TextFieldVariant): string => `${fieldClass}--${variant}`;
     const schedulePlacement = (): void => {
       if (component.updateElementPositions) component.schedulePositionUpdate?.();
-    };
-    const place = <A extends unknown[]>(
-      setter: ((...args: A) => unknown) | undefined,
-      ...args: A
-    ): void => {
-      if (setter) {
-        setter.call(component, ...args);
-        schedulePlacement();
-      }
     };
     // A trailing icon button is disabled with the field
     const setTrailingDisabled = (off: boolean): void => {
@@ -147,12 +152,12 @@ export const withAPI =
         return component.leadingIcon ?? null;
       },
       setLeadingIcon(html: string): TextFieldComponent {
-        place(component.setLeadingIcon, html);
+        place(component, schedulePlacement, component.setLeadingIcon, html);
         return this;
       },
 
       removeLeadingIcon(): TextFieldComponent {
-        place(component.removeLeadingIcon);
+        place(component, schedulePlacement, component.removeLeadingIcon);
         return this;
       },
 
@@ -167,12 +172,12 @@ export const withAPI =
         return component.trailingIcon ?? null;
       },
       setTrailingIcon(html: string, label?: string, options?: { status?: string }): TextFieldComponent {
-        place(component.setTrailingIcon, html, label, options);
+        place(component, schedulePlacement, component.setTrailingIcon, html, label, options);
         return this;
       },
 
       removeTrailingIcon(): TextFieldComponent {
-        place(component.removeTrailingIcon);
+        place(component, schedulePlacement, component.removeTrailingIcon);
         return this;
       },
 
@@ -202,12 +207,12 @@ export const withAPI =
         return component.prefixTextElement ?? null;
       },
       setPrefixText(text: string): TextFieldComponent {
-        place(component.setPrefixText, text);
+        place(component, schedulePlacement, component.setPrefixText, text);
         return this;
       },
 
       removePrefixText(): TextFieldComponent {
-        place(component.removePrefixText);
+        place(component, schedulePlacement, component.removePrefixText);
         return this;
       },
 
@@ -222,12 +227,12 @@ export const withAPI =
         return component.suffixTextElement ?? null;
       },
       setSuffixText(text: string): TextFieldComponent {
-        place(component.setSuffixText, text);
+        place(component, schedulePlacement, component.setSuffixText, text);
         return this;
       },
 
       removeSuffixText(): TextFieldComponent {
-        place(component.removeSuffixText);
+        place(component, schedulePlacement, component.removeSuffixText);
         return this;
       },
 

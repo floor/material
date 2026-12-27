@@ -72,7 +72,6 @@ export const withError =
   <C extends ComponentWithSupportingText>(component: C): C & ErrorComponent => {
     const PREFIX = config.prefix || DEFAULT_PREFIX;
     const COMPONENT = config.componentName || "text-field";
-    const errorClass = `${PREFIX}-${COMPONENT}--error`;
 
     // Track error state
     let errorState = config.error || false;
@@ -90,14 +89,14 @@ export const withError =
     };
 
     // Apply initial error state if configured
-    if (errorState) component.element.classList.add(errorClass);
+    if (errorState) component.element.classList.add(`${PREFIX}-${COMPONENT}--error`);
     markInvalid(errorState);
 
     const applyError = (error: boolean, message?: string): void => {
       errorState = error;
 
       // Toggle error class on the component
-      component.element.classList.toggle(errorClass, error);
+      component.element.classList.toggle(`${PREFIX}-${COMPONENT}--error`, error);
       markInvalid(error);
 
       // If message is provided and component has supporting text capability
