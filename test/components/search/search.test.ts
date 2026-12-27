@@ -57,7 +57,7 @@ const type = (search: { element: HTMLElement }, text: string) => {
   input.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
 };
 const press = (search: { element: HTMLElement }, key: string) =>
-  inputOf(search).dispatchEvent(new dom.window.KeyboardEvent('keydown', { key, bubbles: true }));
+  inputOf(search).dispatchEvent(new dom.window.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
 const options = (search: { element: HTMLElement }) => [...search.element.querySelectorAll('[role="option"]')];
 
 describe('search', () => {
@@ -213,13 +213,15 @@ describe('search', () => {
     const search = await mount({ onSuggestionSelect, onSubmit, suggestions: ['alpha', 'bravo'] });
     search.expand();
     press(search, 'ArrowDown');
-    press(search, 'Tab');
+    // The accepting Tab is consumed: its default navigation is prevented.
+    expect(press(search, 'Tab')).toBe(false);
     expect(search.getValue()).toBe('alpha');
     expect(onSuggestionSelect).toHaveBeenCalledTimes(1);
+    expect(search.getState()).toBe('view');
     expect(inputOf(search).hasAttribute('aria-activedescendant')).toBe(false);
     // The highlight is cleared, so the next Tab navigates instead of
-    // selecting again (#1464).
-    press(search, 'Tab');
+    // selecting again: its default navigation is not prevented (#1464).
+    expect(press(search, 'Tab')).toBe(true);
     expect(onSuggestionSelect).toHaveBeenCalledTimes(1);
     // Enter submits the accepted value instead of selecting again.
     press(search, 'Enter');
