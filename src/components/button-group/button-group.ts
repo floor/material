@@ -6,6 +6,7 @@ import { warnUnknownValue } from '../../core/utils/warn';
 import { createBase, withElement } from '../../core/compose/component';
 import { withEvents } from '../../core/compose/features/events';
 import { withLifecycle } from '../../core/compose/features/lifecycle';
+import { wrapMultipleTextNodes } from '../../core/compose/features/text';
 import { createEmitter } from '../../core/state/emitter';
 import type { createPressMotion } from './press-motion';
 
@@ -421,6 +422,7 @@ const createButtonGroup = (config: ButtonGroupConfig = {}): ButtonGroupComponent
           })
         : createButton({
             ...resolvedConfig,
+            ...(baseConfig.labels === "selected" ? { [wrapMultipleTextNodes]: true } : {}),
             toggle: selectable,
             toggleOnClick: false
           })) as unknown as GroupButton;
