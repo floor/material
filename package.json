@@ -773,6 +773,7 @@
     "side-sheet-modal-corners:check": "bunx --bun playwright test browser-checks/side-sheet-modal-corners.pw.ts",
     "side-sheet-pressed-state:check": "bunx --bun playwright test browser-checks/side-sheet-pressed-state.pw.ts",
     "side-sheet-detached:check": "bunx --bun playwright test browser-checks/side-sheet-detached.pw.ts",
+    "side-sheet-preupgrade-rtl:check": "bunx --bun playwright test browser-checks/side-sheet-preupgrade-rtl.pw.ts",
     "bottom-sheet-top-inset:check": "bunx --bun playwright test browser-checks/bottom-sheet-top-inset.pw.ts",
     "rtl:check": "bunx --bun playwright test browser-checks/rtl.pw.ts",
     "rtl-ltr-island:check": "bunx --bun playwright test browser-checks/rtl-ltr-island.pw.ts",
