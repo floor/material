@@ -527,18 +527,13 @@ print(json.dumps(compose_totals(families, version="1.5.0", date="2026-11-18")))`
   }, 20_000);
 
   test("audits all 203 text-fields rows and fails closed on red, missing, or removed parity", () => {
-    const importParity = `import sys; sys.path.insert(0, ${JSON.stringify(md3ioDir)}); from select_parity import PARITY_MAPPED, PARITY_UNCOVERED, parity_decision, parity_gate`;
+    const importParity = `import sys; sys.path.insert(0, ${JSON.stringify(md3ioDir)}); from select_parity import PARITY_MAPPED, PARITY_UNCOVERED, PARITY_DIRECT, PARITY_NOT_IMPLEMENTED, PARITY_NOT_APPLICABLE, parity_decision, parity_gate`;
     const { code, out, err } = runPython(`${importParity}
 import json, os, shutil, tempfile
-keys = set(PARITY_MAPPED) | set(PARITY_UNCOVERED)
-assert len(PARITY_MAPPED) == 95 and len(PARITY_UNCOVERED) == 108 and len(keys) == 203
-assert set(PARITY_MAPPED).isdisjoint(PARITY_UNCOVERED)
-for token in (
-    "md.comp.filled-select.text-field.focus.trailing-icon.color",
-    "md.comp.outlined-select.text-field.focus.trailing-icon.color",
-    "md.comp.filled-select.text-field.hover.label-text.color",
-):
-    assert token in PARITY_UNCOVERED and "M3 select-vs-text-field spec divergence" in PARITY_UNCOVERED[token]
+keys = set(PARITY_MAPPED) | set(PARITY_UNCOVERED) | set(PARITY_DIRECT) | set(PARITY_NOT_IMPLEMENTED) | set(PARITY_NOT_APPLICABLE)
+assert len(PARITY_MAPPED) == 170 and len(PARITY_UNCOVERED) == 6 and len(PARITY_DIRECT) == 5
+assert len(PARITY_NOT_IMPLEMENTED) == 18 and len(PARITY_NOT_APPLICABLE) == 4
+assert len(PARITY_MAPPED) + len(PARITY_UNCOVERED) + len(PARITY_DIRECT) + len(PARITY_NOT_IMPLEMENTED) + len(PARITY_NOT_APPLICABLE) == len(keys) == 203
 ok_gate = {"ok": True, "reason": ""}
 mapped = "md.comp.filled-select.text-field.input-text.color"
 green_row = {"status": {"spec": "match"}, "material": {"value": "OnSurface"}}
@@ -555,7 +550,15 @@ for reason in ("parity check red", "parity check missing", "parity check removed
     assert down["status"] == "not-yet-measured" and "unavailable" in down["reason"] and reason in down["reason"]
 novalue = parity_decision(mapped, ok_gate, lambda row_id: {"status": {"spec": "match"}, "material": {"value": None}})
 assert novalue["status"] == "not-yet-measured" and "no material value" in novalue["reason"]
-uncovered = "md.comp.filled-select.menu.container.color"
+direct = "md.comp.filled-select.menu.list-item.selected.container.color"
+d = parity_decision(direct, ok_gate, lambda row_id: green_row)
+assert d["status"] == "match" and d["method"] == "parity" and d["value"] == "SurfaceContainerHighest"
+assert parity_decision(direct, {"ok": False, "reason": "removed"}, lambda row_id: green_row)["status"] == "not-yet-measured"
+ni = "md.comp.filled-select.text-field.leading-icon.color"
+assert parity_decision(ni, ok_gate, lambda row_id: green_row)["status"] == "not-implemented"
+na = "md.comp.filled-select.text-field.caret.color"
+assert parity_decision(na, ok_gate, lambda row_id: green_row)["status"] == "not-applicable"
+uncovered = "md.comp.filled-select.menu.list-item.with-trailing-icon.trailing-icon.color"
 left = parity_decision(uncovered, ok_gate, lambda row_id: green_row)
 assert left["status"] == "not-yet-measured" and left["reason"] == PARITY_UNCOVERED[uncovered]
 # Gate accepts the real committed registration/source.
@@ -585,9 +588,9 @@ with tempfile.TemporaryDirectory() as tmp:
     assert red_check["ok"] is False and "notchBorderTopColor" in red_check["reason"]
     open(spec_path, "w", encoding="utf-8").write(spec + "\\ntest.skip('disabled', () => {});\\n")
     assert parity_gate(tmp)["ok"] is False
-print(json.dumps({"mapped": len(PARITY_MAPPED), "left": len(PARITY_UNCOVERED)}))`);
+print(json.dumps({"mapped": len(PARITY_MAPPED), "left": len(PARITY_UNCOVERED), "direct": len(PARITY_DIRECT), "notImplemented": len(PARITY_NOT_IMPLEMENTED), "notApplicable": len(PARITY_NOT_APPLICABLE)}))`);
     expect(code, err).toBe(0);
-    expect(JSON.parse(out.trim())).toEqual({ mapped: 95, left: 108 });
+    expect(JSON.parse(out.trim())).toEqual({ mapped: 170, left: 6, direct: 5, notImplemented: 18, notApplicable: 4 });
   });
 
   test("the exporter leaves all 203 rows uncounted when select-field-parity registration is removed", () => {
@@ -613,9 +616,9 @@ print(json.dumps({"mapped": len(PARITY_MAPPED), "left": len(PARITY_UNCOVERED)}))
       expect(token.implementations.material.reason).toContain("select.json");
       const totals = JSON.parse(readFileSync(join(res.outDir, "totals.json"), "utf8"));
       expect(totals.totals.parity).toBe(0);
-      expect(totals.totals.notYetMeasured).toBe(203);
+      expect(totals.totals.notYetMeasured).toBe(181);
       expect(family.counts.parity).toBe(0);
-      expect(family.counts.notYetMeasured).toBe(203);
+      expect(family.counts.notYetMeasured).toBe(181);
     } finally {
       rmSync(wt, { recursive: true, force: true });
     }

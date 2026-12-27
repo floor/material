@@ -84,14 +84,15 @@ test("text-fields parity rows are counted from select-field-parity with parity a
       expect(token, key).toBeDefined();
       return token!.implementations.material;
     };
-    // 95 of the 203 pending text-fields rows are compared by the parity check against a green
-    // text-field matrix row; the other 108 stay notYetMeasured with an explicit reason.
-    expect(totals.totals.parity).toBe(95);
-    expect(totals.families["text-fields"].parity).toBe(95);
-    expect(totals.totals.match).toBe(4181);
-    expect(totals.totals.measured).toBe(4217);
-    expect(totals.totals.notYetMeasured).toBe(108);
-    expect(textFields.counts).toMatchObject({ match: 467, measured: 494, notYetMeasured: 108, parity: 95, denominator: 625 });
+    // 164 of the 203 pending text-fields rows are compared by the parity check or a direct
+    // assertion against a green matrix row; 18 are not-implemented, 4 not-applicable, and 17
+    // stay notYetMeasured (11 source rows awaiting the baseline proof plus 6 genuinely open).
+    expect(totals.totals.parity).toBe(164);
+    expect(totals.families["text-fields"].parity).toBe(164);
+    expect(totals.totals.match).toBe(4250);
+    expect(totals.totals.measured).toBe(4286);
+    expect(totals.totals.notYetMeasured).toBe(17);
+    expect(textFields.counts).toMatchObject({ match: 536, measured: 563, notYetMeasured: 17, parity: 164, denominator: 621 });
 
     expect(material("md.comp.filled-select.text-field.input-text.color")).toMatchObject({
       status: "match", method: "parity", value: "OnSurface",
@@ -103,15 +104,57 @@ test("text-fields parity rows are counted from select-field-parity with parity a
     expect(material("md.comp.outlined-select.text-field.outline.width")).toMatchObject({
       status: "match", method: "parity",
     });
+    expect(material("md.comp.filled-select.menu.list-item.selected.container.color")).toMatchObject({
+      status: "match", method: "parity", value: "SurfaceContainerHighest",
+    });
+    expect(material("md.comp.outlined-select.menu.list-item.selected.container.color")).toMatchObject({
+      status: "match", method: "parity", value: "SurfaceContainerHighest",
+    });
+    expect(material("md.comp.filled-select.text-field.focus.trailing-icon.color")).toMatchObject({
+      status: "match", method: "parity", value: "Primary",
+    });
+    expect(material("md.comp.outlined-select.text-field.focus.trailing-icon.color")).toMatchObject({
+      status: "match", method: "parity", value: "Primary",
+    });
+    expect(material("md.comp.filled-select.text-field.hover.label-text.color")).toMatchObject({
+      status: "match", method: "parity", value: "OnSurface",
+    });
+    expect(material("md.comp.filled-select.menu.list-item.with-leading-icon.leading-icon.color")).toMatchObject({
+      status: "match", method: "parity", value: "OnSurfaceVariant",
+    });
+    expect(material("md.comp.filled-select.text-field.error.hover.input-text.color")).toMatchObject({
+      status: "match", method: "parity", value: "OnSurface",
+    });
+    expect(material("md.comp.filled-select.text-field.error.hover.state-layer.color")).toMatchObject({
+      status: "match", method: "parity", value: "OnSurface",
+    });
+    expect(material("md.comp.outlined-select.text-field.error.hover.state-layer.opacity")).toMatchObject({
+      status: "match", method: "parity", value: "0.08",
+    });
+    expect(material("md.comp.outlined-select.text-field.hover.state-layer.color")).toMatchObject({
+      status: "match", method: "parity", value: "OnSurface",
+    });
+    expect(material("md.comp.filled-select.text-field.label-text.populated.size")).toMatchObject({
+      status: "match", method: "parity", value: "12px",
+    });
+    expect(material("md.comp.outlined-select.text-field.outline.color")).toMatchObject({
+      status: "match", method: "parity", value: "Outline",
+    });
+    expect(material("md.comp.filled-select.text-field.trailing-icon.size")).toMatchObject({
+      status: "match", method: "parity", value: "24px",
+    });
+
+    expect(material("md.comp.filled-select.text-field.leading-icon.color")).toMatchObject({
+      status: "not-implemented", method: "declared",
+    });
+    expect(String(material("md.comp.filled-select.text-field.leading-icon.color").reason)).toContain("leading icon");
+    expect(material("md.comp.filled-select.text-field.caret.color")).toMatchObject({
+      status: "not-applicable", method: "declared",
+    });
+    expect(String(material("md.comp.filled-select.text-field.caret.color").reason)).toContain("non-editable");
 
     const left = [
-      ["md.comp.filled-select.menu.container.color", "popup"],
-      ["md.comp.filled-select.text-field.leading-icon.color", "leading icon"],
-      ["md.comp.filled-select.text-field.error.hover.input-text.color", "error-hover"],
-      ["md.comp.filled-select.text-field.caret.color", "caretColor"],
-      ["md.comp.filled-select.text-field.trailing-icon.size", "trailing-icon"],
-      ["md.comp.filled-select.text-field.label-text.populated.size", "populated"],
-      ["md.comp.outlined-select.text-field.outline.color", "Baseline 3.16 opt-in"],
+      ["md.comp.filled-select.menu.list-item.with-trailing-icon.trailing-icon.color", "trailing icon"],
       ["md.comp.filled-select.text-field.active-indicator.color", "red"],
       ["md.comp.outlined-select.text-field.container.color", "no analogous"],
       ["md.comp.text-fields.supporting-text.type", "supporting-text.type"],
@@ -120,19 +163,6 @@ test("text-fields parity rows are counted from select-field-parity with parity a
       const entry = material(key);
       expect(entry.status, key).toBe("not-yet-measured");
       expect(String(entry.reason), key).toContain(needle);
-    }
-
-    const divergent = [
-      ["md.comp.filled-select.text-field.focus.trailing-icon.color", "md.sys.color.primary", "OnSurfaceVariant"],
-      ["md.comp.outlined-select.text-field.focus.trailing-icon.color", "md.sys.color.primary", "OnSurfaceVariant"],
-      ["md.comp.filled-select.text-field.hover.label-text.color", "md.sys.color.on-surface", "OnSurfaceVariant"],
-    ] as const;
-    for (const [key, selectValue, textFieldValue] of divergent) {
-      const entry = material(key);
-      expect(entry.status, key).toBe("not-yet-measured");
-      expect(String(entry.reason), key).toContain("M3 select-vs-text-field spec divergence");
-      expect(String(entry.reason), key).toContain(selectValue);
-      expect(String(entry.reason), key).toContain(textFieldValue);
     }
   } finally {
     rmSync(out, { recursive: true, force: true });

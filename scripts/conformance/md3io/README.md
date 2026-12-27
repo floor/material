@@ -24,11 +24,14 @@ its reason and the issue that tracks it.
 
 The `text-fields` rows covered by `select-field-parity:check` are audited row by row in
 `select_parity.py`. A mapped row is `match` with material `method: "parity"` and copies the
-green text-field matrix row it was checked against; the family and totals count objects carry
-`parity` as the source count of those measured rows (a subset, not a separate bucket). The
-parity gate is fail-closed: if the check is missing or removed from its registrations, the
-spec no longer compares a needed field, or a mapped source row is red or missing, its rows
-stay `notYetMeasured` with an explicit reason.
+green text-field or menu matrix row it was checked against; directly asserted select values
+(menu selected container, baseline-only select colours) carry the asserted value and a direct
+`select-field-parity:check` reason. Leading-icon tokens the select API does not offer are
+`notImplemented`, and non-editable select caret tokens are `notApplicable`, both with explicit
+reasons. The family and totals count objects carry `parity` as the source count of those
+measured rows (a subset, not a separate bucket). The parity gate is fail-closed: if the check
+is missing or removed from its registrations, the spec no longer compares a needed field, or
+a mapped source row is red or missing, its rows stay `notYetMeasured` with an explicit reason.
 
 `export-families.py` reads only the committed repository inputs (`conformance/reference-pins.json`,
 the sha256-verified M3 catalogue and Flutter token pins, `conformance/compose-tokens-1.5.0.json`,
