@@ -12,7 +12,7 @@ test("the published heap table renders the same readings as the check", async ()
   expect(new Date(report.measured.date).toISOString().slice(0, 10)).toBe(report.measured.date);
   expect(report.method.browser).toMatch(/^(?:HeadlessChrome|Chrome|Chromium)\/\d+/);
   expect(report.method.trials).toBe(3);
-  expect(report.components.map(row => row.component)).toEqual(["textField", "carousel", "button", "switch", "checkbox"]);
+  expect(report.components.map(row => row.component)).toEqual(["textField", "carousel", "button", "switch", "checkbox", "divider", "badge", "iconButton", "fab", "extendedFab", "progress", "loadingIndicator", "slider", "card", "tooltip", "snackbar", "appBar", "bottomAppBar", "toolbar", "search", "splitButton", "radios", "tabs", "chips", "buttonGroup", "list", "menu", "fabMenu", "select", "navigationBar", "navigationRail", "navigationDrawer", "dialog", "bottomSheet", "sideSheet", "datepicker", "timepicker"]);
   for (const { factory, element, instances } of report.components) {
     expect(instances).toBeGreaterThan(20);
     for (const reading of [factory, element]) {

@@ -2,6 +2,7 @@
   "checks": [
     "boolean-value-default:check",
     "closed-surfaces:check",
+    "heap-budgets:check",
     "material-compat:check",
     "snackbar-close-state-layer:check",
     "snackbar-conformance:check",

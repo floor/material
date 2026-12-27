@@ -2,6 +2,7 @@
   "checks": [
     "button-disabled-container:check",
     "forced-colors-buttons:check",
+    "heap-budgets:check",
     "material-compat:check",
     "menu-pending-keys:check",
     "split-button:check",

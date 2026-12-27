@@ -4,6 +4,7 @@
     "app-bar-conformance:check",
     "app-bar-scroll-layout:check",
     "bottom-app-bar-slots:check",
-    "bottom-app-bar-toolbar:check"
+    "bottom-app-bar-toolbar:check",
+    "heap-budgets:check"
   ]
 }

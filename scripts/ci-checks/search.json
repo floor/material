@@ -3,6 +3,7 @@
     "forced-colors-edges:check",
     "form-control-state:check",
     "form-reconnect:check",
+    "heap-budgets:check",
     "lines-fractional-zoom:check",
     "native-modal-scrims:check",
     "search-focus-margins:check",

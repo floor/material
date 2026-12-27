@@ -1,5 +1,6 @@
 {
   "checks": [
+    "heap-budgets:check",
     "progress-context-retry:check",
     "progress-hebrew-rtl:check",
     "progress-updates:check",
