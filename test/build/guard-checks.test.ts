@@ -1280,7 +1280,9 @@ describe("scripts/guard-checks.ts", () => {
       const liveGuardChecks = readFileSync(join(root, "scripts/guard-checks.ts"), "utf8");
       const gcPath = join(repo, "scripts/guard-checks.ts");
       writeFileSync(gcPath, liveGuardChecks);
-      runGit(repo, "add", "scripts/guard-checks.ts");
+      writeFileSync(join(repo, "scripts/ci-check-plan.ts"), readFileSync(join(root, "scripts/ci-check-plan.ts"), "utf8"));
+      writeFileSync(join(repo, "scripts/ci-checks.ts"), readFileSync(join(root, "scripts/ci-checks.ts"), "utf8"));
+      runGit(repo, "add", "scripts/guard-checks.ts", "scripts/ci-check-plan.ts", "scripts/ci-checks.ts");
       const diffCheck = Bun.spawnSync(["git", "-C", repo, "diff", "--cached", "--quiet"]);
       if (diffCheck.exitCode !== 0) runGit(repo, "commit", "-q", "-m", "test: sync live guard-checks");
       const baseSha = runGit(repo, "rev-parse", "HEAD");
@@ -1350,7 +1352,9 @@ describe("scripts/guard-checks.ts", () => {
 
       // Head commit restores the real guard-checks.ts.
       writeFileSync(gcPath, realSrc);
-      runGit(repo, "add", "scripts/guard-checks.ts");
+      writeFileSync(join(repo, "scripts/ci-check-plan.ts"), readFileSync(join(root, "scripts/ci-check-plan.ts"), "utf8"));
+      writeFileSync(join(repo, "scripts/ci-checks.ts"), readFileSync(join(root, "scripts/ci-checks.ts"), "utf8"));
+      runGit(repo, "add", "scripts/guard-checks.ts", "scripts/ci-check-plan.ts", "scripts/ci-checks.ts");
       runGit(repo, "commit", "-q", "-m", "test: restore selector");
       const fixedHeadSha = runGit(repo, "rev-parse", "HEAD");
 
@@ -1423,7 +1427,9 @@ describe("scripts/guard-checks.ts", () => {
       const emptyBaseSha = runGit(repo, "rev-parse", "HEAD");
 
       writeFileSync(gcPath, realSrc);
-      runGit(repo, "add", "scripts/guard-checks.ts");
+      writeFileSync(join(repo, "scripts/ci-check-plan.ts"), readFileSync(join(root, "scripts/ci-check-plan.ts"), "utf8"));
+      writeFileSync(join(repo, "scripts/ci-checks.ts"), readFileSync(join(root, "scripts/ci-checks.ts"), "utf8"));
+      runGit(repo, "add", "scripts/guard-checks.ts", "scripts/ci-check-plan.ts", "scripts/ci-checks.ts");
       runGit(repo, "commit", "-q", "-m", "test: restore selector");
       const fixedHeadSha = runGit(repo, "rev-parse", "HEAD");
 

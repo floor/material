@@ -1,5 +1,7 @@
 {
   "checks": [
+    "a11y-name-role-e:check",
+    "a18-card-actions:check",
     "boolean-value-default:check",
     "card-actions-gap:check",
     "card-last-region:check",

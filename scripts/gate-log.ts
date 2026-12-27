@@ -160,19 +160,6 @@ export function fullGroupsJobs(comparison?: GuardComparisonRef): GuardJob[] {
     const targetEngines = engines.length > 0 ? engines : ["chromium"];
     for (const check of group.checks) {
       if (headScripts && !(check in headScripts)) continue;
-      if (headScripts) {
-        const scriptBody = headScripts[check]?.trim();
-        if (
-          scriptBody
-          && group.checks.some((other) => {
-            if (other === check) return false;
-            const segments = (headScripts[other] ?? "").split(/\s*&&\s*/).map((part) => part.trim()).filter(Boolean);
-            return segments.length > 1 && segments.includes(scriptBody);
-          })
-        ) {
-          continue;
-        }
-      }
       const command = formatCheckCommand(check, comparison);
       for (const engine of targetEngines) {
         out.push({ check, command, engine });
