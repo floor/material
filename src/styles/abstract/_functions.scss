@@ -191,3 +191,12 @@
   }
   @return string.unquote('-1 * max(#{$floor}, #{$value})');
 }
+
+// The system safe area on one edge: the zone reserved for system UI outside
+// the application space, such as the status bar or the gesture bar
+// (m3.material.io foundations, layout overview, "safety region"). A
+// declaration using this grows by exactly the inset and is unchanged when
+// there is none; the fallback keeps it 0 where env() is not supported.
+@function safe-inset($edge) {
+  @return string.unquote('env(safe-area-inset-#{$edge}, 0px)');
+}

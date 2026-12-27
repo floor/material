@@ -32,9 +32,13 @@ $bare-button: 'button:not([class*="#{base.$prefix}-"])';
   box-sizing: border-box;
   background-color: t.color('surface');
 
-  // Default type (small) - 64dp height as per specs
-  height: 64px;
+  // Default type (small) - 64dp height as per specs. The surface reaches into
+  // the safety region and its content stays below it (#1897): the height and
+  // the block-start padding grow by the same inset, so the content box is
+  // unchanged when there is none.
+  height: calc(64px + f.safe-inset(top));
   padding: 0 16px;
+  padding-top: f.safe-inset(top);
   
   // Apply transition for scroll behavior
   transition:
@@ -138,9 +142,10 @@ $bare-button: 'button:not([class*="#{base.$prefix}-"])';
     }
   }
   
-  // Medium top app bar - 112dp height
+  // Medium top app bar - 112dp height. The surface reaches into the safety
+  // region as above (#1897).
   &--medium {
-    height: 112px;
+    height: calc(112px + f.safe-inset(top));
     flex-direction: column;
     align-items: flex-start;
     justify-content: space-between;

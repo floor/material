@@ -1,5 +1,6 @@
 // src/styles/components/_side-sheet.scss
 @use "../abstract/base" as base;
+@use "../abstract/functions" as f;
 @use "../abstract/variables" as v;
 @use "../abstract/mixins" as m;
 @use "../abstract/theme" as t;
@@ -54,6 +55,9 @@ $component: "#{base.$prefix}-side-sheet";
         position: relative;
         height: 100%;
         max-width: 400px; // side sheet specs, container maximum width
+        // The sheet spans the block, so its block-end content clears the
+        // safety region (#1897); unchanged when there is no inset.
+        padding-bottom: f.safe-inset(bottom);
         display: flex;
         flex-direction: column;
         box-sizing: border-box;

@@ -245,10 +245,15 @@ $component: '#{base.$prefix}-fab';
 
   // Positioning utilities. A logical corner shares the rule of the physical
   // corner it matches left-to-right; the direction arms below flip it.
+  // A fixed corner clears the safety region (#1897): the block offset grows
+  // by the edge's inset, so the FAB stays 16px above the reserved zone and is
+  // unchanged when there is none. The inline offset stays physical at 16px —
+  // the M3 safety region is the status bar and the gesture bar, not the
+  // display's sides.
   &--top-right,
   &--top-end {
     position: fixed;
-    top: 16px;
+    top: calc(16px + f.safe-inset(top));
     right: 16px;
     z-index: v.z-index('dropdown');
   }
@@ -256,7 +261,7 @@ $component: '#{base.$prefix}-fab';
   &--top-left,
   &--top-start {
     position: fixed;
-    top: 16px;
+    top: calc(16px + f.safe-inset(top));
     left: 16px;
     z-index: v.z-index('dropdown');
   }
@@ -264,7 +269,7 @@ $component: '#{base.$prefix}-fab';
   &--bottom-right,
   &--bottom-end {
     position: fixed;
-    bottom: 16px;
+    bottom: calc(16px + f.safe-inset(bottom));
     right: 16px;
     z-index: v.z-index('dropdown');
   }
@@ -272,7 +277,7 @@ $component: '#{base.$prefix}-fab';
   &--bottom-left,
   &--bottom-start {
     position: fixed;
-    bottom: 16px;
+    bottom: calc(16px + f.safe-inset(bottom));
     left: 16px;
     z-index: v.z-index('dropdown');
   }

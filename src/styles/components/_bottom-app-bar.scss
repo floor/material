@@ -39,10 +39,15 @@ $component: '#{base.$prefix}-bottom-app-bar';
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 80px; // Default height as per specs
+  // Default height as per specs. The surface reaches into the safety region
+  // and its content stays above it (#1897): the height and the block-end
+  // padding grow by the same inset, so the content box is unchanged when
+  // there is none.
+  height: calc(80px + f.safe-inset(bottom));
   // Without the base reset: the 12px/16px padding must stay inside the 80px.
   box-sizing: border-box;
   padding: 12px 16px 12px 4px; // top/bottom 12px, right 16px, left 4px
+  padding-bottom: f.safe-inset(bottom);
   background-color: t.color('surface-container');
   // Actions take OnSurfaceVariant (MDC BottomAppBar.md:80, AppBar.kt:656): a
   // slotted icon button carries its own colour, a bare button inherits this

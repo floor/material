@@ -56,6 +56,9 @@ $component: "#{base.$prefix}-bottom-sheet";
         position: relative;
         width: 100%;
         max-width: 640px; // BottomSheetDefaults.SheetMaxWidth
+        // The docked edge clears the safety region (#1897): the content sits
+        // above the gesture bar; unchanged when there is no inset.
+        padding-bottom: f.safe-inset(bottom);
         max-height: 100%;
         display: flex;
         flex-direction: column;

@@ -8,6 +8,7 @@
     "compact-breakpoint-600px:check",
     "material-compat:check",
     "md2:check",
+    "safe-area-insets:check",
     "top-app-bar:check"
   ]
 }
