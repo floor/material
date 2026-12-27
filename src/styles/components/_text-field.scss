@@ -21,27 +21,28 @@ $corner-ee: var(--#{$component}-corner-ee, var(--#{$component}-container-corner-
 $populated-label-size: var(--#{$component}-populated-label-size, calc(#{m.typography-value("label-small", "font-size", 11px)} / 0.75));
 $populated-label-weight: var(--#{$component}-populated-label-weight, #{m.typography-value("label-small", "font-weight", 500)});
 $populated-label-tracking: var(--#{$component}-populated-label-tracking, calc(#{m.typography-value("label-small", "letter-spacing", 0.5px)} / 0.75));
-$label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.125px)";
 
-@mixin centered-label-preview {
-    width: #{$label-preview-width};
-    transform-origin: center top;
-    inset-inline-start: calc(var(--#{$component}-start, 16px) - #{$label-preview-width} * 0.125);
+// The floated label's box, as wide as the room between the content insets
+// divided by the 0.75 scale. Equal margins of an eighth of that box (the
+// amount the scale opens on each side) are added only while the label floats.
+@mixin floated-label-box {
+    width: calc((100% - var(--#{$component}-label-box-start) - var(--#{$component}-label-box-end)) / 0.75);
+    margin-inline: calc((100% - var(--#{$component}-label-box-start) - var(--#{$component}-label-box-end)) / 0.75 * -0.125);
+    text-align: start;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
-
 
 // Right to left. Horizontal insets, padding and outline corners use CSS logical
 // properties, so the first paint mirrors inside a declarative shadow root
-// without script. The label scales from its centre at rest and when floated,
-// so focus and blur do not swap the pivot while the scale is in flight. The
-// floated inset pulls that box back by an eighth of the label's own width:
-// the side a 0.75 scale opens on the inline-start edge. A hidden copy carries the width,
-// because the label cannot be its own anchor and `transform-origin` has no
-// keyword that follows a CSS `direction`. `:dir()` and `[dir]` do not either.
-// The copy's width is rounded up to 0.125px first. Chromium floors a used
-// inset onto a 1/64px step, and an unrounded eighth misses that step, so the
-// scaled edge sits 0.01px off the content. 0.125px times an eighth is one
-// step, so the floored inset and the centre of the scale still meet.
+// without script. While the label floats, its box is the room divided by 0.75
+// and its origin is the top centre, so scale(0.75) fills that room from both
+// edges. The text aligns to the inline start, which follows a stylesheet
+// `direction` when `:dir()` and `[dir]` cannot see it inside the shadow root.
+// The floated margin shares the transform's duration, so the glyphs stay on
+// that edge while the scale is in flight. At rest the label stays the width
+// of its text. A hidden copy carries that text width for the notch.
 
 // Autofill detection animations
 @keyframes onAutoFillStart {
@@ -95,20 +96,26 @@ $populated-sibling: ":is(#{$populated-control}, :where(.#{$component}__input-ins
         @include m.typography("body-large");
         user-select: none;
         position: absolute;
-        inset-inline-start: var(--#{$component}-start, var(--#{$component}-padding-inline, 16px));
+        // One start for the inset and the box, so a floated override (the
+        // baseline 16px) moves both. The end is the content inset.
+        --#{$component}-label-box-start: var(--#{$component}-start, var(--#{$component}-padding-inline, 16px));
+        --#{$component}-label-box-end: var(--#{$component}-end, var(--#{$component}-padding-inline, 16px));
+        inset-inline-start: var(--#{$component}-label-box-start);
         top: 50%;
         transform: translate(var(--#{$component}-label-rest-x, 0px), -50%);
-        transform-origin: left top;
+        transform-origin: top center;
         pointer-events: none;
         color: t.color("on-surface-variant");
         transition:
             transform v.motion("duration-short4") v.motion("easing-emphasized"),
+            margin-inline-start v.motion("duration-short4") v.motion("easing-emphasized"),
             line-height v.motion("duration-short4") v.motion("easing-emphasized"),
             color v.motion("duration-short2") v.motion("easing-standard");
     }
 
-    // The label's unscaled width. Same type as the label, out of the flow,
-    // and absent from the accessibility tree. The floated inset reads it.
+    // The label's unscaled text width. Same type as the label, out of the
+    // flow, and absent from the accessibility tree. The notch reads it: the
+    // label's own box is the room, not the text.
     &__sizer {
         @include m.typography("body-large");
         position: absolute;
@@ -555,6 +562,7 @@ $populated-sibling: ":is(#{$populated-control}, :where(.#{$component}__input-ins
             line-height: calc(#{$floating-line-height} / 0.75);
             // Centre the scaled line 16dp down in the default field.
             transform: translateY(calc(-12px - #{$floating-line-height} / 2)) scale(0.75);
+            @include floated-label-box;
         }
 
         // A prefix or suffix is on the text's line: under a label, 24dp down
@@ -866,9 +874,12 @@ $populated-sibling: ":is(#{$populated-control}, :where(.#{$component}__input-ins
                 - var(--#{$component}-outlined-legacy, 0) * 37.5%
             )) scale(0.75);
             // Baseline floats 16dp in, inside the notch, whatever the icon at
-            // rest; expressive keeps the content start.
-            inset-inline-start: var(--#{$component}-outlined-floated-start,
+            // rest; expressive keeps the content start. The box start follows
+            // the same inset, so the scaled box still fills that room.
+            --#{$component}-label-box-start: var(--#{$component}-outlined-floated-start,
                 var(--#{$component}-start, 16px));
+            inset-inline-start: var(--#{$component}-label-box-start);
+            @include floated-label-box;
         }
 
         // Hover state: Expressive keeps the outline in outline-variant and
@@ -1055,17 +1066,13 @@ $populated-sibling: ":is(#{$populated-control}, :where(.#{$component}__input-ins
         }
     }
 
-    &:dir(rtl) .#{$component}__label,
-    [dir="rtl"] & .#{$component}__label,
-    &[data-mtrl-dir="rtl"] .#{$component}__label,
-    &.#{$component}--rtl .#{$component}__label {
-        transform-origin: var(--#{$component}-label-origin-x, right) top;
-    }
+
 
     // The label's positioning uses a 0.75 scale. Supply prescaled metrics
     // so the populated label paints the Label Small role at its scored size.
     &:not(.#{$component}--empty) {
-        .#{$component}__label {
+        .#{$component}__label,
+        .#{$component}__sizer {
             font-size: $populated-label-size;
             font-weight: $populated-label-weight;
             letter-spacing: $populated-label-tracking;
