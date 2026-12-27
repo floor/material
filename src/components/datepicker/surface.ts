@@ -83,7 +83,10 @@ export function createCalendarSurface(state: DatePickerState, dialog: HTMLDialog
 
   const focusCurrent = () => {
     const selector = state.inputMode ? '[data-entry="start"]' : '[data-date][tabindex="0"], [data-month][tabindex="0"], [data-year][tabindex="0"]';
-    (dialog.querySelector<HTMLElement>(selector) ?? dialog.querySelector<HTMLElement>('button:not(:disabled)'))?.focus({ preventScroll: true });
+    const pick = () => dialog.querySelector<HTMLElement>(selector) ?? dialog.querySelector<HTMLElement>('button:not(:disabled)');
+    const target = pick();
+    target?.focus({ preventScroll: true });
+    if (isOpen() && target && !target.isConnected) pick()?.focus({ preventScroll: true });
   };
   const track = () => dialog.querySelector<HTMLElement>(`.${cls("track")}`);
   const rtl = (element: HTMLElement) => view.getComputedStyle(element).direction === "rtl";
