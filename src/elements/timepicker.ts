@@ -94,11 +94,17 @@ const create = (config: TimepickerElementConfig): TimepickerElementComponent => 
   const picker = createTimePicker({ ...rest, ...steps(step), value: initial || undefined });
   const changes = createEmitter();
   let empty = !initial;
+  let committedValue = picker.getValue();
   const onChange = (event: TimePickerValueEvent): void => {
     empty = false;
+    committedValue = event.value;
     changes.emit("change", event);
   };
   const onInput = (event: TimePickerInputEvent): void => {
+    if (empty && rest.inline && event.value !== committedValue) {
+      empty = false;
+      committedValue = event.value;
+    }
     changes.emit("input", { value: empty ? "" : event.value, draftValue: event.draftValue });
   };
   const onConfirm = (event: TimePickerValueEvent): void => {
@@ -119,6 +125,7 @@ const create = (config: TimepickerElementConfig): TimepickerElementComponent => 
       } else {
         empty = true;
       }
+      committedValue = picker.getValue();
     },
     show: () => void picker.open(),
     close: () => void picker.close(),
@@ -276,6 +283,7 @@ const timepickerSpec = {
     const onChange = (): void => validate(c);
     c.on("open", reflect);
     c.on("close", reflect);
+    c.on("input", onChange);
     c.on("change", onChange);
     // The input mode's native `input` events are composed and would reach the
     // host beside the element's own `input`, which carries the time.
@@ -285,6 +293,7 @@ const timepickerSpec = {
     return () => {
       c.off("open", reflect);
       c.off("close", reflect);
+      c.off("input", onChange);
       c.off("change", onChange);
       c.element.removeEventListener("input", stop);
     };
