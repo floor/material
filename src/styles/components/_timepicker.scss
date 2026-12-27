@@ -922,18 +922,18 @@ $_standard-default-spatial: 325ms v.spring-linear((
     display: flex;
     flex-direction: column;
     justify-content: flex-end;
+    align-items: center;
     gap: 8px;
     width: $minimum-target;
     flex-shrink: 0;
     margin-inline-start: 8px;
   }
 
-  // The 40dp visual buttons keep their 48dp slots: 4dp block padding, 8dp
-  // between them, 96dp in all, so the side column stays 152dp high.
+  // The visible 40dp controls and two 8dp gaps fill the 136dp fields.
+  // md.comp.time-pickers.inline.gap.periods-input-toggle = 8dp.
   .#{$component}__period {
     box-sizing: border-box;
-    height: 96px;
-    padding-block: 4px;
+    padding-block: 0;
     gap: 8px;
     margin: 0 0 auto;
   }
@@ -958,6 +958,8 @@ $_standard-default-spatial: 325ms v.spring-linear((
     width: $minimum-target;
     height: $minimum-target;
     padding: 4px;
+    // Lay out the visible 40dp circle inside the 48dp hit target.
+    margin-block: -4px;
 
     &::before { inset: 4px; }
     &:disabled { color: t.alpha('on-surface', 0.38); background: none; cursor: default; }
