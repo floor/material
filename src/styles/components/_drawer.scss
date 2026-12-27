@@ -4,6 +4,7 @@
 @use "../../styles/abstract/variables" as v;
 @use "../../styles/abstract/functions" as f;
 @use "../../styles/abstract/mixins" as m;
+@use "../abstract/motion-blocks" as motion;
 @use "../../styles/abstract/theme" as t;
 
 $component: "#{base.$prefix}-drawer";
@@ -17,6 +18,7 @@ $default-width: 360px;
 // The optional reveal scale adds a transform when a consumer sets it below 1.
 $section-duration: var(--#{base.$prefix}-drawer-section-motion-duration, #{v.motion("duration-medium1")});
 $section-easing: var(--#{base.$prefix}-drawer-section-motion-easing, #{v.motion("easing-emphasized")});
+$-section-timing: $section-duration $section-easing;
 $section-reveal-scale: var(--#{base.$prefix}-drawer-section-reveal-scale, 1);
 
 // ==========================================================================
@@ -668,7 +670,7 @@ $section-reveal-scale: var(--#{base.$prefix}-drawer-section-reveal-scale, 1);
         // the flip by the same duration, so the shrink is seen before the
         // rows leave the tree.
         transition:
-            grid-template-rows $section-duration $section-easing,
+            motion.grow(block, $-section-timing),
             visibility 0s linear $section-duration;
     }
 
@@ -676,7 +678,7 @@ $section-reveal-scale: var(--#{base.$prefix}-drawer-section-reveal-scale, 1);
         grid-template-rows: minmax(0, 1fr);
         visibility: visible;
         transition:
-            grid-template-rows $section-duration $section-easing,
+            motion.grow(block, $-section-timing),
             visibility 0s;
     }
 
@@ -696,8 +698,8 @@ $section-reveal-scale: var(--#{base.$prefix}-drawer-section-reveal-scale, 1);
         transform: scaleY($section-reveal-scale);
         transform-origin: top center;
         transition:
-            transform $section-duration $section-easing,
-            opacity $section-duration $section-easing;
+            transform $-section-timing,
+            motion.fade($-section-timing);
     }
 
     &__group--expanded &__group-items-inner {
@@ -744,7 +746,7 @@ $section-reveal-scale: var(--#{base.$prefix}-drawer-section-reveal-scale, 1);
         transform: rotate(0deg);
         // The chevron turns on the same duration and curve the section
         // opens with, so the rotation and the reveal read as one motion.
-        transition: transform $section-duration $section-easing;
+        transition: transform $-section-timing;
 
         svg {
             width: 24px;
