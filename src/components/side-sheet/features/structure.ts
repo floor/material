@@ -7,7 +7,7 @@ import { setHTML } from "../../../core/dom/html";
 import { PREFIX } from "../../../core/config";
 import { getIcon } from "../../../core/icons/registry";
 import { getCleanup, type CleanupScope } from "../../../core/compose/cleanup";
-import { composeIconButton } from "../../icon-button/compose";
+import createIconButton from "../../icon-button";
 /** The close affordance: an icon button that needs a name, not just a glyph */
 const CLOSE_ICON = `<svg viewBox="0 -960 960 960" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="m256-200-56-56 224-224-224-224 56-56 224 224 224-224 56 56-224 224 224 224-56 56-224-224-224 224Z"/></svg>`;
 
@@ -88,7 +88,7 @@ export const withStructure =
       }
 
       if (config.closeButton) {
-        const iconButton = composeIconButton({
+        const iconButton = createIconButton({
           icon: getIcon("close", CLOSE_ICON),
           variant: "standard",
           size: "s",
