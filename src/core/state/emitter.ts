@@ -23,21 +23,21 @@ export interface Emitter {
    * @returns Unsubscribe function
    */
   on(event: string, callback: EventCallback): () => void;
-  
+
   /**
    * Unsubscribe from an event
    * @param event - Event name
    * @param callback - Event handler to remove
    */
   off(event: string, callback: EventCallback): void;
-  
+
   /**
    * Emit an event
    * @param event - Event name
    * @param args - Event arguments
    */
   emit(event: string, ...args: unknown[]): void;
-  
+
   /**
    * Clear all event listeners
    */
@@ -49,7 +49,14 @@ export interface Emitter {
  * @returns Event emitter interface
  */
 export const createEmitter = (): Emitter => {
-  const events = new Map<string, EventCallback[]>();
+  // The listener storage is made on the first subscription: an emitter
+  // nobody subscribes to keeps no Map.
+  let events: Map<string, EventCallback[]> | undefined;
+
+  const off = (event: string, callback: EventCallback): void => {
+    const callbacks = events?.get(event) || [];
+    events?.set(event, callbacks.filter(cb => cb !== callback));
+  };
 
   return {
     /**
@@ -59,24 +66,18 @@ export const createEmitter = (): Emitter => {
      * @returns Unsubscribe function
      */
     on: (event: string, callback: EventCallback): (() => void) => {
-      const callbacks = events.get(event) || [];
+      const callbacks = (events ??= new Map()).get(event) || [];
       events.set(event, [...callbacks, callback]);
 
-      return () => {
-        const callbacks = events.get(event) || [];
-        events.set(event, callbacks.filter(cb => cb !== callback));
-      };
+      return () => off(event, callback);
     },
 
     /**
      * Unsubscribe from an event
-     * @param event - Event name 
+     * @param event - Event name
      * @param callback - Event handler to remove
      */
-    off(event: string, callback: EventCallback): void {
-      const callbacks = events.get(event) || [];
-      events.set(event, callbacks.filter(cb => cb !== callback));
-    },
+    off,
 
     /**
      * Emit an event
@@ -84,12 +85,11 @@ export const createEmitter = (): Emitter => {
      * @param args - Event arguments
      */
     emit: (event: string, ...args: unknown[]): void => {
-      const callbacks = events.get(event) || [];
       // Each listener runs on its own: one that throws is reported and the
       // rest still run. Before, a throwing consumer aborted every later
       // listener, and on the lifecycle's unmount that stopped teardown
       // part-way and leaked DOM.
-      callbacks.forEach(cb => {
+      events?.get(event)?.forEach(cb => {
         try {
           cb(...args);
         } catch (error) {
@@ -101,8 +101,6 @@ export const createEmitter = (): Emitter => {
     /**
      * Clear all event listeners
      */
-    clear: (): void => {
-      events.clear();
-    }
+    clear: (): void => events?.clear()
   };
 };

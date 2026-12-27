@@ -59,26 +59,24 @@ export interface EventComponent<E extends EventMap<E> = AnyEvents> extends BaseC
  */
 export const withEvents = <E extends EventMap<E> = AnyEvents>() =>
   <T extends BaseComponent>(component: T): T & EventComponent<E> => {
-    // The listener storage is made on the first subscription: a component
-    // nobody subscribes to keeps no emitter for its events.
-    let emitter: Emitter | undefined;
+    const emitter: Emitter = createEmitter();
     const resources = getCleanup(component);
-    resources.add(() => emitter?.clear());
+    resources.add(() => emitter.clear());
 
     return {
       ...component,
       on<K extends keyof E & string>(event: K, handler: E[K]) {
-        if (!resources.destroyed) (emitter ??= createEmitter()).on(event, handler);
+        if (!resources.destroyed) emitter.on(event, handler);
         return this;
       },
 
       off<K extends keyof E & string>(event: K, handler: E[K]) {
-        emitter?.off(event, handler);
+        emitter.off(event, handler);
         return this;
       },
 
       emit(event: string, data?: unknown) {
-        emitter?.emit(event, data);
+        emitter.emit(event, data);
         return this;
       }
     };
