@@ -267,22 +267,28 @@ for (const options of centeredScenarios) {
     }, options);
     await page.mouse.down();
     if (options.retarget || options.reduceInFlight) {
-      await page.waitForTimeout(100); // Interrupt the first spring while it is still running.
       if (options.retarget) {
         const retarget = await page.evaluate(() => {
           const handle = window.slider.element.querySelector(".mtrl-slider__handle")!;
-          const track = window.slider.element.querySelector(".mtrl-slider__track")!.getBoundingClientRect();
-          const centerOfHandle = () => {
-            const box = handle.getBoundingClientRect();
-            return box.x + box.width / 2;
-          };
-          const previous = centerOfHandle();
+          const container = window.slider.element.querySelector(".mtrl-slider__container")!;
+          const positionSpring = () => container.getAnimations().find(animation =>
+            animation instanceof CSSTransition && animation.transitionProperty === "--mtrl-slider-centered-position");
+          const first = positionSpring();
+          if (!first || first.playState !== "running") throw new Error("Missing first centered position transition");
+          // Firefox can read the last painted frame but retarget from the
+          // spring's later position. Compare both positions at the same time.
+          first.pause();
+          first.currentTime = 100;
+          const previous = handle.getBoundingClientRect().x;
           window.slider.setValue(32);
-          const target = track.x + 6 + (track.width - 12) * 0.82;
-          return { moved: Math.abs(centerOfHandle() - previous), distance: Math.abs(target - previous) };
+          const moved = Math.abs(handle.getBoundingClientRect().x - previous);
+          const second = positionSpring();
+          return { moved, resumed: second !== first && second?.playState === "running" };
         });
-        assert(retarget.moved < retarget.distance / 10, `retarget moved ${retarget.moved}px of ${retarget.distance}px immediately`);
+        assert(retarget.moved <= 0.5, `retarget moved ${retarget.moved}px at the same spring time`);
+        assert(retarget.resumed, "retarget starts a new position transition");
       } else {
+        await page.waitForTimeout(100); // Interrupt the first spring while it is still running.
         await page.emulateMedia({ reducedMotion: "reduce" });
         assert.equal(await page.locator(".mtrl-slider__container").evaluate(container => container.getAnimations().length), 0);
       }
@@ -293,6 +299,9 @@ for (const options of centeredScenarios) {
     await page.mouse.up();
     const frames = await page.evaluate(() => window.centeredSettleFrames);
     assert.equal(await page.getByRole("slider").getAttribute("aria-valuenow"), options.retarget ? "32" : "-29");
+    if (options.retarget) {
+      assert(Math.abs(frames.at(-1)!.handleCenter - along * 0.32) <= 0.5, "retarget reaches the new value");
+    }
     const moving = frames.filter(frame => frame.settling);
     const filled = moving.filter(frame => frame.fillWidth > 0.5);
     const positions = new Set(moving.map(frame => Math.round(frame.handleCenter))).size;
