@@ -88,17 +88,15 @@ $component: '#{base.$prefix}-scroll-field';
   // large (4 digits): 186dp, 24dp padding
   &--small &__container {
     min-width: var(--#{base.$prefix}-scroll-field-min-width, 100px);
-    padding-inline: 16px;
   }
 
   &--medium &__container {
     min-width: var(--#{base.$prefix}-scroll-field-min-width, 120px);
-    padding-inline: 16px;
   }
 
   &--large &__container {
     min-width: var(--#{base.$prefix}-scroll-field-min-width, 186px);
-    padding-inline: 24px;
+    padding-inline: var(--#{base.$prefix}-scroll-field-padding-inline, 24px);
   }
 
   &--fill &__container {
