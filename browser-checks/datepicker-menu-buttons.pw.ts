@@ -1334,6 +1334,92 @@ test("date picker menu buttons", async ({ page, browserName }) => {
     failures.push(`${browserName} a11y & SSR hydrate: ${JSON.stringify(a11yAndHydrate)}`);
   }
 
+  // #2340: Docked picker keyboard (Enter then ArrowDown, and typed date then ArrowDown)
+  // across both default and deferred entries in all three engines.
+  for (const entryName of ["default", "deferred"] as const) {
+    await page.evaluate((kind) => {
+      const w = window as unknown as {
+        mtrl: {
+          createDatePicker: typeof createDatePicker;
+          createDeferredDatePicker: typeof createDeferredDatePicker;
+        };
+        __dp2340?: { picker: ReturnType<typeof createDatePicker>; events: string[] };
+      };
+      const stage = document.getElementById("stage")!;
+      stage.replaceChildren();
+      const events: string[] = [];
+      const picker = (kind === "default" ? w.mtrl.createDatePicker : w.mtrl.createDeferredDatePicker)({
+        variant: "docked",
+        animate: false,
+      });
+      stage.append(picker.element);
+      picker.on("open", () => events.push("open"));
+      picker.on("close", () => events.push("close"));
+      picker.on("change", (v) => events.push(`change:${v.iso}`));
+      w.__dp2340 = { picker, events };
+      picker.input.focus();
+    }, entryName);
+
+    await page.keyboard.type("03/15/2026");
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("ArrowDown");
+    if (entryName === "deferred") await page.waitForTimeout(50);
+    const afterEnterArrow = await page.evaluate(() => {
+      const { picker, events } = (window as unknown as {
+        __dp2340: { picker: ReturnType<typeof createDatePicker>; events: string[] };
+      }).__dp2340;
+      const active = document.activeElement as HTMLElement | null;
+      return {
+        open: picker.isOpen(),
+        nativeOpen: picker.element.querySelector("dialog")?.open ?? false,
+        focusedDay: active?.dataset?.date ?? null,
+        events: [...events],
+      };
+    });
+    if (
+      !afterEnterArrow.open ||
+      !afterEnterArrow.nativeOpen ||
+      afterEnterArrow.focusedDay !== "2026-03-15" ||
+      afterEnterArrow.events.join(",") !== "change:2026-03-15,open"
+    ) {
+      failures.push(`${browserName} ${entryName} Enter+ArrowDown: ${JSON.stringify(afterEnterArrow)}`);
+    }
+
+    await page.keyboard.press("Escape");
+    await page.evaluate(() => {
+      const { picker, events } = (window as unknown as {
+        __dp2340: { picker: ReturnType<typeof createDatePicker>; events: string[] };
+      }).__dp2340;
+      events.length = 0;
+      picker.input.select();
+    });
+    await page.keyboard.type("03/16/2026");
+    await page.keyboard.press("ArrowDown");
+    if (entryName === "deferred") await page.waitForTimeout(50);
+    const afterTypedArrow = await page.evaluate(() => {
+      const { picker, events } = (window as unknown as {
+        __dp2340: { picker: ReturnType<typeof createDatePicker>; events: string[] };
+      }).__dp2340;
+      const active = document.activeElement as HTMLElement | null;
+      return {
+        open: picker.isOpen(),
+        focusedDay: active?.dataset?.date ?? null,
+        events: [...events],
+      };
+    });
+    if (
+      !afterTypedArrow.open ||
+      afterTypedArrow.focusedDay !== "2026-03-16" ||
+      afterTypedArrow.events.join(",") !== "change:2026-03-16,open"
+    ) {
+      failures.push(`${browserName} ${entryName} typed+ArrowDown: ${JSON.stringify(afterTypedArrow)}`);
+    }
+
+    await page.evaluate(() => {
+      (window as unknown as { __dp2340?: { picker: ReturnType<typeof createDatePicker> } }).__dp2340?.picker.destroy();
+    });
+  }
+
   console.log(`${browserName}: all datepicker menu button checks passed (failures: ${failures.length})`);
 
   assert.deepEqual(failures, [], `Date picker menu buttons failures:\n${failures.join("\n")}`);
