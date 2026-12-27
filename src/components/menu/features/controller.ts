@@ -704,7 +704,7 @@ const withController =
           return;
         }
         closeMenu(dismissal, dismissal instanceof KeyboardEvent && dismissal.key === "Escape");
-      }, { cancelOnPointerDown: false, openingEvent: event });
+      }, { cancelOnPointerDown: false, getPopup: () => component.element, openingEvent: event });
       pending = { opener, keys };
       keys.start();
     }
