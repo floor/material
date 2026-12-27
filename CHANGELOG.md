@@ -31,6 +31,23 @@ Older releases:
 
 ## [Unreleased]
 
+## [3.23.13] - 2026-12-27
+
+### Fixed
+
+- **Button group**: Selected-only labels with multiple parts stay on one line and expand in step with the button padding and gap. (#2321)
+- **Menu**: Placement and matched width follow the menu's zoom when it differs from its opener's. (#2298)
+- **Menu**: Menus keep navigation keys pressed while opening. During opening, Enter or Space selects only after navigation or type-ahead. (#2322)
+- **Navigation rail**: The menu button keeps and holds its ripple wave when expanding or collapsing the rail. (#2299)
+- **Scroll field**: React, Vue, Solid and Svelte keep the requested value when the choices and value arrive together. (#2305)
+- **Search**: Full-screen search updates the header height and corners as it opens and closes, so the input moves directly to its final position. (#2303)
+- **Select**: Submenu selects queue and replay keyboard navigation keys pressed while the menu is opening. (#2309)
+- **Slider**: Keep the centered track fill anchored at the midpoint and clear of the handle while it settles across the center. (#2312)
+- **Slider**: Show the stop marker only at the inactive end of a standard continuous slider. (#2308)
+- **Slider**: Apply the Material 3 selected tick colours in enabled and disabled states. (#2310)
+- **Slider**: Apply both values when a range moves up in any wrapper. Honour new values when Svelte changes bounds or switches range mode. (#2306)
+- **Time picker**: The dial/keyboard toggle button keeps its ripple wave when switching between picker modes. (#2302)
+
 ## [3.23.12] - 2026-12-27
 
 ### Fixed
@@ -781,7 +798,8 @@ Elements batch stylesheet direction reads, and a failed listener leaves other li
 - **Tooltip**: Absent caret uses its built-in default. Clearing the Vue prop restores it. (#849)
 - **Tabs**: Absent scrollable uses its built-in default. Clearing the Vue prop restores it. (#849)
 
-[Unreleased]: https://github.com/floor/material/compare/v3.23.12...HEAD
+[Unreleased]: https://github.com/floor/material/compare/v3.23.13...HEAD
+[3.23.13]: https://github.com/floor/material/compare/v3.23.12...v3.23.13
 [3.23.12]: https://github.com/floor/material/compare/v3.23.11...v3.23.12
 [3.23.11]: https://github.com/floor/material/compare/v3.23.10...v3.23.11
 [3.23.10]: https://github.com/floor/material/compare/v3.23.9...v3.23.10
