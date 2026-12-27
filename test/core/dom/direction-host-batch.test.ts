@@ -173,7 +173,9 @@ test("a connected adopted custom host leaves the source queue on re-follow", asy
       await settle();
       expect(moved.ownerDocument).toBe(destination.document);
       expect(marked(moved)).toBe(false);
-      expect(reads).toEqual([{ element: moved, direction: "ltr" }]);
+      // Neither document declares a direction: the source's rtl attribute
+      // must not be read and the destination's default ltr needs no style read.
+      expect(reads).toEqual([]);
     } finally {
       moved.remove();
       await settle();
