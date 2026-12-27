@@ -27,6 +27,7 @@
     "carousel:check",
     "elements:check:a",
     "heap-budgets:check",
+    "ssr-upgrade-webkit:check",
     "ssr-upgrade:check",
     "ssr:check:a",
     "ssr:check:b",
