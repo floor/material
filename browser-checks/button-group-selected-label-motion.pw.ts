@@ -38,13 +38,35 @@ const fixture = `
   window.toggleFixture = open => open ? group.select(window.labelIndex) : group.deselect(window.labelIndex);
 `;
 
+const elementFixture = `
+  import "/dist/elements/css/button-group.js";
+  import "/dist/elements/css/icon-button.js";
+  import { defineButtonGroup } from "/dist/elements/button-group.js";
+  defineButtonGroup();
+  const host = document.createElement("m-button-group");
+  host.setAttribute("kind", "connected");
+  host.setAttribute("selection", "single");
+  host.setAttribute("labels", "selected");
+  for (const [value, text] of ["Alpha", "A longer label that still fits"].entries()) {
+    const item = document.createElement("m-button-group-item");
+    item.setAttribute("icon", '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" /></svg>');
+    item.setAttribute("value", String(value));
+    item.textContent = text;
+    host.append(item);
+  }
+  document.querySelector("main").append(host);
+  host.shadowRoot.querySelector(".mtrl-button-group").style.setProperty("--mtrl-button-group-height", "48px");
+  window.toggleFixture = open => { host.value = open ? window.labelIndex : null; };
+`;
+
 const cases = [
   [0, "ltr"], [1, "ltr"], [2, "ltr"], [2, "rtl"], [3, "ltr"], [3, "rtl"],
+  [0, "ltr", true], [1, "rtl", true],
 ] as const;
 
 for (const reducedMotion of ["no-preference", "reduce"] as const) {
-  for (const [index, direction] of cases) {
-    test(`selected label ${index + 1} opens and closes at its own width (${direction}, ${reducedMotion})`, async ({ page, browserName }) => {
+  for (const [index, direction, shadow = false] of cases) {
+    test(`selected label ${index + 1} opens and closes at its own width (${direction}, ${reducedMotion}${shadow ? ", shadow" : ""})`, async ({ page, browserName }) => {
       const server = Bun.serve({
         port: 0,
         fetch(request) {
@@ -55,7 +77,7 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
             <main style="position:relative;height:600px"></main>
             <script type="module">
               import { ${factory} } from "/dist/${module}/index.js";
-              ${fixture}
+              ${shadow ? elementFixture : fixture}
             </script>`, { headers: { "content-type": "text/html" } });
         },
       });
@@ -71,7 +93,8 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
         const plans = togglePlans(curve, reduced, until, [84, 100, 142, 250, 283]);
         const result = await page.evaluate(async ({ index, plans }) => {
           (window as unknown as { labelIndex: string }).labelIndex = String(index);
-          const button = document.querySelectorAll<HTMLButtonElement>("main button")[index]!;
+          const root = document.querySelector("m-button-group")?.shadowRoot ?? document;
+          const button = root.querySelectorAll<HTMLButtonElement>("button")[index]!;
           const label = button.querySelector<HTMLElement>(".mtrl-button__text")!;
           // Measure the natural, unwrapped content independently of the
           // animated track and of whether its children stack inside the label.
@@ -82,7 +105,7 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
           probe.remove();
           button.focus();
           const range = document.createRange();
-          const parts = (window as unknown as { richLabelParts: Record<number, Node[]> }).richLabelParts[index] ?? [];
+          const parts = (window as unknown as { richLabelParts: Record<number, Node[]> }).richLabelParts?.[index] ?? [];
           const readParts = () => parts.map(node => {
             if (!label.contains(node)) throw new Error("label must retain the nodes the app supplied");
             range.selectNode(node);
@@ -109,7 +132,7 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
               || (!plans.full.reduced && animation.transitionProperty === "opacity" && (animation.effect as KeyframeEffect).target === label)));
           const closed = read();
           const cycles = await (window as unknown as MotionWindow).sampleToggle({ read, toggle, transitions: animations }, plans);
-          return { natural, parts: expandedParts, closed, focused: button === document.activeElement, ...cycles };
+          return { natural, parts: expandedParts, closed, focused: button === root.activeElement, ...cycles };
         }, { index, plans });
         const { natural, parts, closed, open, close, halfway, reverse, live } = result;
         checkToggle(`${browserName} label ${index} fast spatial`, result, row => row.label,
@@ -117,8 +140,8 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
         assert.ok(result.focused, "the selected button keeps focus");
         const expanded = open.final;
         // A trailing icon keeps its 16 px start padding. A leading icon
-        // starts centered (20 px icon in a 40 px control).
-        const startPadding = index === 3 ? 16 : 10;
+        // starts centered (20 px icon inside 40 px or 48 px).
+        const startPadding = index === 3 ? 16 : shadow ? 14 : 10;
         assert.deepEqual([closed.gap, closed.padding, expanded.gap, expanded.padding], [0, startPadding, 8, 16]);
         assert.ok(parts);
         for (let part = 1; part < parts.length; part++) {

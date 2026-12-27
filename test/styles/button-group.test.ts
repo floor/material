@@ -115,3 +115,28 @@ describe('button group stylesheet', () => {
     expect(value('.mtrl-button-group--labels-selected > .mtrl-button .mtrl-button__text', 'text-overflow')).toBe('clip');
   });
 });
+
+describe('intrinsic label motion', () => {
+  const compile = (source: string) => compileString(source, { loadPaths: ['src/styles'] }).css;
+  const blocks = '@use "abstract/motion-blocks" as motion;';
+
+  test('the helpers emit no rules and each returns one transition', () => {
+    expect(compile(blocks)).toBe('');
+    const probe = compile(`${blocks}
+      .probe { transition: motion.grow(inline, 200ms ease), motion.fade(90ms linear); }
+    `);
+    expect(probe).toContain('transition: grid-template-columns 200ms ease, opacity 90ms linear;');
+    expect(() => compile(`${blocks} .probe { transition: motion.grow(width, 200ms ease); }`)).toThrow(/axis/);
+    expect(() => compile(`${blocks} .probe { transition: motion.fade(90ms); }`)).toThrow(/duration and easing/);
+  });
+
+  test('the selected label keeps its two timings with literals or scoped spring tokens', () => {
+    const label = '.mtrl-button-group--labels-selected > .mtrl-button .mtrl-button__text';
+    expect(value(label, 'transition')).toMatch(/^grid-template-columns 425ms linear\(.+\), opacity 250ms linear\(.+\)$/);
+    const scoped = compile(`@use "config" with ($prefix: "demo", $spring-tokens: true);
+      @use "components/button-group";`);
+    const rule = scoped.split(label.replaceAll('mtrl-', 'demo-') + ' {')[1]?.split('}')[0];
+    expect(rule).toContain('grid-template-columns var(--demo-sys-motion-spring-fast-spatial-duration, 425ms) var(--demo-sys-motion-spring-fast-spatial-easing, linear(');
+    expect(rule).toContain('opacity var(--demo-sys-motion-spring-default-effects-duration, 250ms) var(--demo-sys-motion-spring-default-effects-easing, linear(');
+  });
+});

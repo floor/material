@@ -1,0 +1,20 @@
+@use 'sass:list';
+
+// Callers own the start and end styles. Keep their duration and easing
+// together, whether they come from a spring or local custom properties.
+@function -transition($property, $pair) {
+  @if list.length($pair) != 2 or list.separator($pair) != space {
+    @error 'Expected a duration and easing pair';
+  }
+  @return $property $pair;
+}
+
+@function grow($axis, $pair) {
+  @if $axis == inline { @return -transition(grid-template-columns, $pair); }
+  @if $axis == block { @return -transition(grid-template-rows, $pair); }
+  @error 'Expected inline or block axis';
+}
+
+@function fade($pair) {
+  @return -transition(opacity, $pair);
+}

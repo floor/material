@@ -3,6 +3,7 @@
 @use '../../styles/abstract/variables' as v;
 @use '../../styles/abstract/functions' as f;
 @use '../../styles/abstract/mixins' as m;
+@use '../abstract/motion-blocks' as motion;
 @use '../../styles/abstract/theme' as t;
 
 $component: '#{base.$prefix}-button-group';
@@ -35,19 +36,20 @@ $shape: '--#{base.$prefix}-button-shape';
 // --#{base.$prefix}-button-group-pressed-corner and --#{base.$prefix}-button-group-radius.
 // =============================================================================
 
+$-effects: v.motion('spring-default-effects-duration') v.motion('spring-default-effects-easing');
+$-spatial: v.motion('spring-fast-spatial-duration') v.motion('spring-fast-spatial-easing');
+
 // Transitions of a button in the group; the corner shape rides $radius-spring
 @function group-button-transition($radius-spring) {
-  $effects: v.motion('spring-default-effects-duration') v.motion('spring-default-effects-easing');
-  $spatial: v.motion('spring-fast-spatial-duration') v.motion('spring-fast-spatial-easing');
   @return
-    background-color $effects,
-    color $effects,
-    box-shadow $effects,
-    border-color $effects,
+    background-color $-effects,
+    color $-effects,
+    box-shadow $-effects,
+    border-color $-effects,
     border-radius v.motion('#{$radius-spring}-duration') v.motion('#{$radius-spring}-easing'),
     width var(--#{base.$prefix}-button-group-resize-duration, #{v.motion('spring-fast-spatial-duration')}) v.motion('spring-fast-spatial-easing'),
     padding var(--#{base.$prefix}-button-group-resize-duration, #{v.motion('spring-fast-spatial-duration')}) v.motion('spring-fast-spatial-easing'),
-    gap $spatial;
+    gap $-spatial;
 }
 
 .#{$component} {
@@ -292,9 +294,7 @@ $shape: '--#{base.$prefix}-button-shape';
         overflow: hidden;
         white-space: nowrap;
         text-overflow: clip;
-        transition:
-          grid-template-columns v.motion('spring-fast-spatial-duration') v.motion('spring-fast-spatial-easing'),
-          opacity v.motion('spring-default-effects-duration') v.motion('spring-default-effects-easing');
+        transition: motion.grow(inline, $-spatial), motion.fade($-effects);
       }
     }
 
