@@ -1014,6 +1014,7 @@
     "ripple-zoom:check": "bunx --bun playwright test browser-checks/ripple-zoom.pw.ts",
     "datepicker-menu-buttons:check": "bunx --bun playwright test browser-checks/datepicker-menu-buttons.pw.ts",
     "datepicker-pressed-state:check": "bunx --bun playwright test browser-checks/datepicker-pressed-state.pw.ts",
+    "datepicker-outside-contrast:check": "bunx --bun playwright test browser-checks/datepicker-outside-contrast.pw.ts",
     "search-trailing-space:check": "bunx --bun playwright test browser-checks/search-trailing-space.pw.ts",
     "search-focus-margins:check": "bunx --bun playwright test browser-checks/search-focus-margins.pw.ts",
     "surface-tint-role:check": "bunx --bun playwright test browser-checks/surface-tint-role.pw.ts",
