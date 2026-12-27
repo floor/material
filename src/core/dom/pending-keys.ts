@@ -2,8 +2,9 @@
 export const createPendingMenuKeys = (
   opener: HTMLElement,
   close: (event: Event) => void,
-  { cancelOnPointerDown = true, openingEvent }: {
+  { cancelOnPointerDown = true, getPopup, openingEvent }: {
     cancelOnPointerDown?: boolean;
+    getPopup?: () => HTMLElement | undefined;
     openingEvent?: Event;
   } = {},
 ) => {
@@ -12,8 +13,17 @@ export const createPendingMenuKeys = (
     take();
     close(event);
   };
-  const outside = (event: PointerEvent): void => {
-    if (!event.composedPath().includes(opener)) cancel(event);
+  const pointerdown = (event: PointerEvent): void => {
+    const path = event.composedPath();
+    const popup = getPopup?.();
+    // Submenus can live beside their root. Their owner identifies which
+    // popup they belong to even when a top-layer event crosses a shadow root.
+    if (popup && path.some(node => node === popup || (popup.id && node instanceof Element &&
+        node.getAttribute("role") === "menu" && node.getAttribute("data-owner") === popup.id))) {
+      take();
+    } else if (cancelOnPointerDown && !path.includes(opener)) {
+      cancel(event);
+    }
   };
   const keydown = (event: KeyboardEvent): void => {
     if (event === openingEvent) return;
@@ -42,7 +52,7 @@ export const createPendingMenuKeys = (
     if (!keys) return;
     opener.removeEventListener("keydown", keydown);
     opener.removeEventListener("blur", cancel);
-    opener.ownerDocument.removeEventListener("pointerdown", outside, true);
+    opener.ownerDocument.removeEventListener("pointerdown", pointerdown, true);
     const opening = keys;
     keys = undefined;
     return opening;
@@ -54,7 +64,7 @@ export const createPendingMenuKeys = (
       keys = [];
       opener.addEventListener("keydown", keydown);
       opener.addEventListener("blur", cancel);
-      if (cancelOnPointerDown) opener.ownerDocument.addEventListener("pointerdown", outside, true);
+      if (getPopup || cancelOnPointerDown) opener.ownerDocument.addEventListener("pointerdown", pointerdown, true);
     },
     take,
   };

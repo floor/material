@@ -70,7 +70,12 @@ const fixture = (mode: Mode): string => {
 
 const eagerModes = ["menu-factory", "menu-submenu", "menu-element"] as const;
 
-const eagerFixture = (mode: typeof eagerModes[number] | "select-submenu"): string => `
+const selectModes = ["select-submenu", "select-listbox"] as const;
+
+const eagerFixture = (
+  mode: typeof eagerModes[number] | typeof selectModes[number],
+  layer: string | null,
+): string => `
   import createMenu from "./dist/components/menu/index.js";
   import createSelect from "./dist/components/select/index.js";
   import { defineMenu } from "./dist/elements/menu.js";
@@ -82,20 +87,24 @@ const eagerFixture = (mode: typeof eagerModes[number] | "select-submenu"): strin
   trigger.type = "button";
   trigger.textContent = "Actions";
   const mount = document.getElementById("mount");
-  if (${mode !== "select-submenu"}) mount.append(trigger);
+  if (${!mode.startsWith("select-")}) mount.append(trigger);
   let surface;
   let isOpen;
-  if (${mode === "select-submenu"}) {
-    const options = items.map((item, index) => index === 2
+  if (${mode.startsWith("select-")}) {
+    const options = items.map((item, index) => ${mode === "select-submenu"} && index === 2
       ? { ...item, hasSubmenu: true, submenu: [{ id: "child", text: "Child" }] } : item);
-    const select = createSelect({ label: "Actions", options });
+    const select = createSelect({
+      label: "Actions", options,
+      ...(${layer === "top"} ? { layer: "top" } : {}),
+      ...(${layer === "portal"} ? { menu: { container: document.body } } : {}),
+    });
     select.on("open", () => events.push("open"));
     select.on("close", () => events.push("close"));
     select.on("change", ({ value }) => events.push("select:" + value));
     mount.append(select.element);
     trigger = select.textField.input;
     trigger.id = "opener";
-    surface = () => select.element.querySelector(".mtrl-menu");
+    surface = () => document.querySelector(".mtrl-menu");
     isOpen = () => select.isOpen();
   } else if (${mode === "menu-element"}) {
     const host = document.createElement("m-menu");
@@ -118,7 +127,9 @@ const eagerFixture = (mode: typeof eagerModes[number] | "select-submenu"): strin
       items[2].hasSubmenu = true;
       items[2].submenu = [{ id: "child", text: "Child" }];
     }
-    const menu = createMenu({ opener: trigger, items });
+    const menu = createMenu({
+      opener: trigger, items, ...(${layer === "top"} ? { layer: "top" } : {}),
+    });
     menu.on("open", () => events.push("open"));
     menu.on("close", () => events.push("close"));
     menu.on("select", ({ value }) => events.push("select:" + value));
@@ -199,8 +210,8 @@ test.beforeAll(() => {
             };
           `, { headers: { "Content-Type": "text/javascript" } });
         }
-        const eager = [...eagerModes, "select-submenu" as const].find(candidate => candidate === url.searchParams.get("mode"));
-        if (eager) return new Response(eagerFixture(eager), { headers: { "Content-Type": "text/javascript" } });
+        const eager = [...eagerModes, ...selectModes].find(candidate => candidate === url.searchParams.get("mode"));
+        if (eager) return new Response(eagerFixture(eager, url.searchParams.get("layer")), { headers: { "Content-Type": "text/javascript" } });
         const mode = modes.find(candidate => candidate === url.searchParams.get("mode"));
         return new Response(mode && fixture(mode), { headers: { "Content-Type": "text/javascript" } });
       }
@@ -499,5 +510,62 @@ test("opening menu activation requires queued navigation", async ({ page, browse
     }
   }
   console.log(`${browserName}: ${4 * 3 * cases.length - failures.length} opening-menu activation cases passed`);
+  assert.equal(failures.length, 0, failures.join("\n"));
+});
+
+test("pointer inside an opening popup leaves dismissal to the click", async ({ page, browserName }) => {
+  const cases = [
+    { mode: "menu-factory", layer: "inline", hold: true },
+    { mode: "menu-factory", layer: "top", hold: true },
+    { mode: "menu-submenu", layer: "inline", hold: true },
+    { mode: "menu-element", layer: "top", hold: true },
+    { mode: "select-submenu", layer: "inline", hold: false },
+    { mode: "select-submenu", layer: "portal", hold: false },
+    { mode: "select-submenu", layer: "top", hold: false },
+    { mode: "select-listbox", layer: "inline", hold: false },
+    { mode: "select-listbox", layer: "top", hold: false },
+  ];
+  const failures: string[] = [];
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.clock.install();
+  for (const { mode, layer, hold } of cases) {
+    await page.goto(new URL(`${next++}/page.html?mode=${mode}&layer=${layer}`, server.url).href);
+    await focus(page, "opener");
+    if (mode.startsWith("select-")) {
+      await page.evaluate(() => import(new URL("./dist/components/menu/index.js", location.href).href));
+    }
+    await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
+    try {
+      await page.keyboard.press("Enter");
+      if (mode !== "select-listbox") await page.keyboard.press("ArrowDown");
+      await page.clock.runFor(60);
+      const option = page.locator(".mtrl-menu--visible [data-id=alpha]");
+      if (hold) {
+        // Keep focus on the opener during the press, so blur cannot drop the
+        // queue before we verify that pointerdown already did.
+        await option.evaluate(item => item.addEventListener("mousedown", event => event.preventDefault(), { once: true }));
+      }
+      const rect = await option.boundingBox();
+      assert.ok(rect, "the menu item is painted while initial focus is pending");
+      await page.mouse.move(rect.x + rect.width / 2, rect.y + rect.height / 2);
+      await page.mouse.down();
+      assert.deepEqual((await read(page)).events, ["open"], "an inside pointerdown must keep the menu open");
+      if (hold) {
+        await page.clock.runFor(130);
+        assert.equal((await read(page)).active, "alpha", "the press drops queued navigation");
+      }
+      await page.mouse.up();
+      await page.clock.runFor(650);
+      const settled = await read(page);
+      assert.deepEqual(settled.events, ["open", "select:alpha", "close"]);
+      assert.equal(settled.active, "opener", "focus returns to the opener after selection");
+    } catch (error) {
+      failures.push(`${mode} ${layer}: ${String(error)}`);
+    } finally {
+      await page.mouse.up();
+      await page.clock.resume();
+    }
+  }
+  console.log(`${browserName}: ${cases.length - failures.length}/${cases.length} opening-popup pointer cases passed`);
   assert.equal(failures.length, 0, failures.join("\n"));
 });
