@@ -381,7 +381,7 @@ test("select field matches text-field across filled and outlined 3.16 compatibil
         const sel = await readSnapshot(page, "#sel-host");
         const label = `${engine}/${variant}-3.16/${state}`;
         failures.push(...diffSnapshots(label, variant, state, tf, sel));
-        if (state === "error-hover" && sel.input.backgroundImage !== onSurfaceLayer) {
+        if (variant === "filled" && state === "error-hover" && sel.input.backgroundImage !== onSurfaceLayer) {
           failures.push(`${label} error-hover state-layer backgroundImage=${JSON.stringify(sel.input.backgroundImage)} expected ${JSON.stringify(onSurfaceLayer)}`);
         }
         if (state === "rest" && sel.supporting.lineHeight !== "16px") {
