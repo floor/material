@@ -208,11 +208,6 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
 
   // --- DOM structure ---
   const element = document.createElement("div");
-  // The server can seed the rows, but only CSS can resolve a host's pitch.
-  const owner = element.ownerDocument;
-  const serverPitch = isServerDocument(owner) || !owner.defaultView
-    ? `var(--${prefix}-scroll-field-pitch, ${SCROLL_FIELD_DEFAULTS.DEFAULT_PITCH}px)`
-    : undefined;
   const resolvedSize = (): Exclude<ScrollFieldSize, "auto"> =>
     config.size && config.size !== "auto" ? config.size : inferSize(items.map(formatValue));
 
@@ -480,6 +475,12 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
 
   const renderAt = (_positionPx: number): void => {
     const p = pitch();
+    const owner = element.ownerDocument;
+    // A row's own height is the pitch fallback. Resolve it in CSS until the
+    // field has a live document, including fields adopted after creation.
+    const serverPitch = isServerDocument(owner) || !owner.defaultView
+      ? `var(--${prefix}-scroll-field-pitch, 100%)`
+      : undefined;
     const actualPx = engine.position();
     const rowFloat = actualPx / p;
     const centreRow = Math.round(rowFloat);
