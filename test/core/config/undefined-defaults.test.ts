@@ -236,16 +236,16 @@ describe("mergeComponentConfig — explicit undefined keeps defaults (#1458)", (
   });
 
   test("public chip factory blocks untyped global chip.onSelected", () => {
-    const leaked: unknown[] = [];
+    let leaked = 0;
     setComponentDefaults("chip" as never, {
-      onSelected: (chip: unknown) => { leaked.push(chip); },
+      onSelected: () => { leaked++; },
     } as never);
 
     const chip = createFilterChip({ label: "Tag" });
     document.body.append(chip.element);
     chip.element.click();
 
-    expect(leaked).toEqual([]);
+    expect(leaked).toBe(0);
     chip.destroy();
   });
 
