@@ -1051,8 +1051,15 @@ describe("scripts/gate-log.ts", () => {
       stdout: "pipe",
       stderr: "pipe",
     });
+    const ciAt3235 = Bun.spawnSync(["git", "show", `${parsed3235.head}:scripts/ci-checks.ts`], {
+      stdout: "pipe",
+      stderr: "pipe",
+    });
     const headScripts3235 = pkgAt3235.exitCode === 0
-      ? (JSON.parse(pkgAt3235.stdout.toString()) as { scripts: Record<string, string> }).scripts
+      ? Object.fromEntries(
+        Object.entries((JSON.parse(pkgAt3235.stdout.toString()) as { scripts: Record<string, string> }).scripts)
+          .filter(([name]) => ciAt3235.exitCode !== 0 || ciAt3235.stdout.toString().includes(`"${name}"`)),
+      )
       : Object.fromEntries(
         parsed3235.rows
           .map((row) => /^.*bun run ([a-z0-9:_-]+)$/.exec(row.command)?.[1])
@@ -1070,41 +1077,16 @@ describe("scripts/gate-log.ts", () => {
     expect(res3235.ok).toBe(true);
   });
 
-  test("fullGroupsJobs pre-split compatibility skips only exact &&-chained sibling segments in the same group", () => {
+  test("fullGroupsJobs keeps every real GROUPS check present in headScripts, even when a sibling chains the same step", () => {
     const comp: GuardComparisonRef = { base: BASE, branch: "next", head: HEAD };
-    const checksFor = (headScripts: Record<string, string>) =>
-      new Set(withFullGroups([], comp, headScripts).map((job) => job.check));
-
-    // Pre-split: core:check chains exact `bun run scripts/check-keyboard-focus.ts` via && in the same group -> skipped
-    expect(checksFor({
-      "core:check": "bun run scripts/check-core.ts && bun run scripts/check-keyboard-focus.ts",
-      "keyboard-focus:check": "bun run scripts/check-keyboard-focus.ts",
-    }).has("keyboard-focus:check")).toBe(false);
-
-    // Post-split: core:check no longer chains keyboard-focus -> required
-    expect(checksFor({
-      "core:check": "bun run scripts/check-core.ts",
-      "keyboard-focus:check": "bun run scripts/check-keyboard-focus.ts",
-    }).has("keyboard-focus:check")).toBe(true);
-
-    // Substring / extra flag inside && segment must NOT skip -> required
-    expect(checksFor({
-      "core:check": "bun run scripts/check-core.ts && bun run scripts/check-keyboard-focus.ts --grep foo",
-      "keyboard-focus:check": "bun run scripts/check-keyboard-focus.ts",
-    }).has("keyboard-focus:check")).toBe(true);
-
-    // Single-command duplicate (not &&-chained) must NOT skip -> required
-    expect(checksFor({
-      "core:check": "bun run scripts/check-keyboard-focus.ts",
-      "keyboard-focus:check": "bun run scripts/check-keyboard-focus.ts",
-    }).has("keyboard-focus:check")).toBe(true);
-
-    // Chained in a DIFFERENT group (elements-a vs components-a) must NOT skip -> required
-    expect(checksFor({
-      "elements:check:a": "bun run scripts/check-elements.ts && bun run scripts/check-keyboard-focus.ts",
-      "core:check": "bun run scripts/check-core.ts",
-      "keyboard-focus:check": "bun run scripts/check-keyboard-focus.ts",
-    }).has("keyboard-focus:check")).toBe(true);
+    const liveScripts = (JSON.parse(readFileSync(resolve(import.meta.dir, "../../package.json"), "utf8")) as {
+      scripts: Record<string, string>;
+    }).scripts;
+    const checks = new Set(withFullGroups([], comp, liveScripts).map((job) => job.check));
+    expect(checks.has("drawer-pressed-layer:check")).toBe(true);
+    expect(checks.has("scaffold-package:check")).toBe(true);
+    expect(checks.has("scaffold-server-package:check")).toBe(true);
+    expect(checks.has("keyboard-focus:check")).toBe(true);
   });
 
   test("CLI render and verify refuse a release log without full GROUPS even when no flag is passed", () => {

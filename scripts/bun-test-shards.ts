@@ -67,7 +67,7 @@ export function discoverTestFiles(rootDir = process.cwd(), testDir = "test"): st
     if (visitedDirs.has(realDir)) return;
     visitedDirs.add(realDir);
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
-      if (entry.name === "node_modules" || entry.name === ".git") continue;
+      if (entry.name === "node_modules") continue;
       const full = join(dir, entry.name);
       let stat;
       try {
@@ -76,6 +76,9 @@ export function discoverTestFiles(rootDir = process.cwd(), testDir = "test"): st
         continue;
       }
       if (stat.isDirectory()) {
+        // bun test skips hidden directories (e.g. test/.hidden/), while still
+        // discovering dot-prefixed test files (e.g. test/.hidden.test.ts).
+        if (entry.name.startsWith(".")) continue;
         walk(full);
       } else if (stat.isFile() && TEST_FILE_RE.test(entry.name)) {
         out.push(relative(rootDir, full).split("\\").join(posix.sep));
@@ -105,22 +108,45 @@ function extractBunOutputFiles(output: string, cwd: string): string[] {
   return found;
 }
 
-function assertFileSetsMatch(cwd: string, discoveredFiles: readonly string[], bunFiles: readonly string[]): void {
+function isZeroTestFile(cwd: string, file: string, outputFilesReal: ReadonlySet<string>): boolean {
+  const real = toRealPath(cwd, file);
+  if (outputFilesReal.has(real)) return true;
+  const probe = Bun.spawnSync(
+    ["bun", "test", "--test-name-pattern", NEVER_MATCH_PATTERN, file],
+    { cwd, stdout: "pipe", stderr: "pipe" },
+  );
+  const out = `${probe.stdout.toString()}\n${probe.stderr.toString()}`;
+  const ranZero = RAN_SUMMARY_RE.exec(out);
+  return probe.exitCode === 0 && ranZero !== null && Number(ranZero[1]) === 0 && Number(ranZero[2]) === 1;
+}
+
+function assertFileSetsMatch(
+  cwd: string,
+  discoveredFiles: readonly string[],
+  suiteFiles: readonly string[],
+  outputFilesReal: ReadonlySet<string>,
+): void {
   const discoveredByReal = new Map<string, string>();
   for (const file of discoveredFiles) {
     discoveredByReal.set(toRealPath(cwd, file), file);
   }
-  const bunByReal = new Map<string, string>();
-  for (const file of bunFiles) {
-    bunByReal.set(toRealPath(cwd, file), file);
+  const suiteByReal = new Map<string, string>();
+  for (const file of suiteFiles) {
+    suiteByReal.set(toRealPath(cwd, file), file);
   }
   const missedByDiscovery: string[] = [];
-  for (const [real, file] of bunByReal) {
+  for (const [real, file] of suiteByReal) {
     if (!discoveredByReal.has(real)) missedByDiscovery.push(file);
   }
+  const zeroTestFiles: string[] = [];
   const extraInDiscovery: string[] = [];
   for (const [real, file] of discoveredByReal) {
-    if (!bunByReal.has(real)) extraInDiscovery.push(file);
+    if (suiteByReal.has(real)) continue;
+    if (isZeroTestFile(cwd, file, outputFilesReal)) zeroTestFiles.push(file);
+    else extraInDiscovery.push(file);
+  }
+  if (zeroTestFiles.length > 0) {
+    throw new Error(`Test file(s) without tests: ${zeroTestFiles.join(", ")}`);
   }
   if (missedByDiscovery.length > 0 || extraInDiscovery.length > 0) {
     const parts: string[] = [];
@@ -177,6 +203,7 @@ export function countReferenceTests(cwd = process.cwd(), target = "test"): TestR
       throw new Error(`bun test reference count exited ${child.exitCode} without zero-match summary:\n${output.trim()}`);
     }
 
+    const outputFilesReal = new Set(extractBunOutputFiles(output, cwd).map((f) => toRealPath(cwd, f)));
     if (existsSync(xmlPath)) {
       const xml = readFileSync(xmlPath, "utf8");
       if (xml.includes("<testsuites")) {
@@ -187,8 +214,12 @@ export function countReferenceTests(cwd = process.cwd(), target = "test"): TestR
         if (summary.failures > 0) {
           throw new Error(`bun test reference JUnit XML reported ${summary.failures} failure(s)`);
         }
-        const bunFiles = [...new Set([...extractBunOutputFiles(output, cwd), ...summary.suites.map((s) => s.file)])];
-        assertFileSetsMatch(cwd, discoveredFiles, bunFiles);
+        const zeroSuites = summary.suites.filter((s) => s.tests === 0).map((s) => s.file);
+        if (zeroSuites.length > 0) {
+          throw new Error(`Test file(s) without tests: ${zeroSuites.join(", ")}`);
+        }
+        const suiteFiles = summary.suites.map((s) => s.file);
+        assertFileSetsMatch(cwd, discoveredFiles, suiteFiles, outputFilesReal);
         return {
           files: discoveredFiles.length,
           tests: summary.totalTests,
@@ -196,8 +227,7 @@ export function countReferenceTests(cwd = process.cwd(), target = "test"): TestR
       }
     }
     if (match) {
-      const bunFiles = extractBunOutputFiles(output, cwd);
-      assertFileSetsMatch(cwd, discoveredFiles, bunFiles);
+      assertFileSetsMatch(cwd, discoveredFiles, [], outputFilesReal);
       return {
         files: discoveredFiles.length,
         tests: Number(match[2]),
@@ -205,8 +235,7 @@ export function countReferenceTests(cwd = process.cwd(), target = "test"): TestR
     }
     const ranZero = RAN_SUMMARY_RE.exec(output);
     if (child.exitCode === 0 && ranZero && Number(ranZero[1]) === 0) {
-      const bunFiles = extractBunOutputFiles(output, cwd);
-      assertFileSetsMatch(cwd, discoveredFiles, bunFiles);
+      assertFileSetsMatch(cwd, discoveredFiles, [], outputFilesReal);
       return {
         files: discoveredFiles.length,
         tests: 0,
@@ -314,30 +343,10 @@ export function runTestShard(
     const seconds = Math.round((Date.now() - t0) / 1000);
     const output = `${child.stdout.toString()}\n${child.stderr.toString()}`;
     const ranMatch = RAN_SUMMARY_RE.exec(output);
-    const outputFilesReal = new Set(extractBunOutputFiles(output, cwd).map((f) => toRealPath(cwd, f)));
-    const allShardFilesSeenInOutput = shardFiles.every((f) => outputFilesReal.has(toRealPath(cwd, f)));
 
     if (!existsSync(xmlPath)) {
-      if (
-        child.exitCode === 0
-        && ranMatch
-        && Number(ranMatch[1]) === 0
-        && Number(ranMatch[2]) === shardFiles.length
-        && allShardFilesSeenInOutput
-      ) {
-        return {
-          type: "bun-test-shard",
-          head,
-          part,
-          parts,
-          expectedFiles: shardFiles,
-          reportedFiles: [...shardFiles].sort(),
-          tests: 0,
-          failures: 0,
-          skipped: 0,
-          exitCode: 0,
-          seconds,
-        };
+      if (child.exitCode === 0 && ranMatch && Number(ranMatch[1]) === 0) {
+        throw new Error(`Shard ${part}/${parts}: test file(s) without tests: ${shardFiles.join(", ")}`);
       }
       throw new Error(
         `Shard ${part}/${parts} produced no JUnit XML report (exit=${child.exitCode ?? "null"}) for file(s): ${shardFiles.join(", ")}`,
@@ -352,10 +361,9 @@ export function runTestShard(
 
     const xml = readFileSync(xmlPath, "utf8");
     const summary = parseJunitReport(xml);
-    const reportedByReal = new Set(summary.suites.map((s) => toRealPath(cwd, s.file)));
+    const reportedByReal = new Set(summary.suites.filter((s) => s.tests > 0).map((s) => toRealPath(cwd, s.file)));
     const reportedFiles = [...summary.suites.map((s) => s.file)];
-    // Map symlinked/canonicalized XML file paths back to the shard's expected paths
-    // and include legitimate zero-test files that Bun ran without emitting a <testsuite>.
+    // Map symlinked/canonicalized XML file paths back to the shard's expected paths.
     const normalizedReported: string[] = [];
     const expectedByReal = new Map(shardFiles.map((f) => [toRealPath(cwd, f), f]));
     for (const file of reportedFiles) {
@@ -363,11 +371,9 @@ export function runTestShard(
       if (!normalizedReported.includes(mapped)) normalizedReported.push(mapped);
     }
     if (child.exitCode === 0 && Number(ranMatch[2]) === shardFiles.length) {
-      for (const file of shardFiles) {
-        const real = toRealPath(cwd, file);
-        if (!reportedByReal.has(real) && outputFilesReal.has(real) && !normalizedReported.includes(file)) {
-          normalizedReported.push(file);
-        }
+      const zeroTestFiles = shardFiles.filter((file) => !reportedByReal.has(toRealPath(cwd, file)));
+      if (zeroTestFiles.length > 0) {
+        throw new Error(`Shard ${part}/${parts}: test file(s) without tests: ${zeroTestFiles.join(", ")}`);
       }
     }
     return {

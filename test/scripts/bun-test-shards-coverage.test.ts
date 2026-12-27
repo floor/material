@@ -5,11 +5,13 @@ import { join } from "node:path";
 import { countReferenceTests, discoverTestFiles, runTestShard, verifyTestShards } from "../../scripts/bun-test-shards";
 
 // Adversarial coverage for scripts/bun-test-shards.ts:
-// 1. discoverTestFiles must cover every test file `bun test` executes (dot-prefixed,
-//    symlinked, mixed-case extension).
-// 2. runTestShard must handle a non-empty shard that produces no JUnit XML (a zero-test
-//    file, or a test that ends the process mid-run) without a raw ENOENT crash, and
-//    verifyTestShards must accept a zero-test test file.
+// 1. discoverTestFiles matches exactly what `bun test` itself discovers: covers
+//    dot-prefixed test files, symlinked files, and mixed-case extensions while
+//    skipping hidden directories (`test/.hidden/`) just as `bun test` does.
+// 2. A test file without tests fails RED naming that file (no silent pass, no
+//    raw ENOENT crash).
+// 3. A test that ends the process mid-run never yields a raw ENOENT or a green
+//    verified run.
 
 const SOURCE = 'import { expect, test } from "bun:test";\ntest("t", () => expect(1).toBe(1));\n';
 const HEAD = "a".repeat(40);
@@ -40,40 +42,49 @@ function bunReportedFiles(dir: string): string[] {
   return [...xml.matchAll(/<testsuite\b[^>]*\bfile="([^"]+)"/g)].map((match) => match[1]!);
 }
 
-test("discoverTestFiles covers every test file bun test executes (dot-prefixed, symlinked, mixed-case)", () => {
+test("discoverTestFiles matches exactly what bun test discovers (includes dot-prefixed, symlinked, mixed-case; skips hidden dirs)", () => {
   inScratch((dir) => {
     write(dir, "test/a.test.ts", SOURCE);
     write(dir, "test/.hidden.test.ts", SOURCE);
+    write(dir, "test/.hidden/ignored.test.ts", SOURCE);
+    write(dir, "test/sub/.dotdir/deep.test.ts", SOURCE);
     write(dir, "test/UPPER.Test.ts", SOURCE);
     write(dir, "outside/real.test.ts", SOURCE);
     symlinkSync("../outside/real.test.ts", join(dir, "test/link.test.ts"));
 
     const reported = bunReportedFiles(dir).map((file) => realpathSync(file.startsWith("/") ? file : join(dir, file)));
-    expect(reported.length).toBeGreaterThanOrEqual(3);
+    expect(reported.length).toBe(4);
 
     const discovered = discoverTestFiles(dir, "test");
+    expect(discovered).not.toContain("test/.hidden/ignored.test.ts");
+    expect(discovered).not.toContain("test/sub/.dotdir/deep.test.ts");
     const discoveredReal = new Set(discovered.map((file) => realpathSync(join(dir, file))));
-    const missing = reported.filter((file) => !discoveredReal.has(file));
-    expect(missing).toEqual([]);
+    const reportedReal = new Set(reported);
+    expect([...discoveredReal].sort()).toEqual([...reportedReal].sort());
+
+    const reference = countReferenceTests(dir, "test");
+    expect(reference).toEqual({ files: 4, tests: 4 });
   });
 });
 
-test("runTestShard handles a shard with a zero-test file and verifyTestShards accepts it", () => {
+test("a test file without tests fails RED with its filename (no raw ENOENT)", () => {
   inScratch((dir) => {
     write(dir, "test/a.test.ts", SOURCE);
     write(dir, "test/empty.test.ts", "");
     const files = discoverTestFiles(dir, "test");
     expect(files).toContain("test/empty.test.ts");
-    const reference = countReferenceTests(dir, "test");
-    const receipts = [1, 2, 3, 4].map((part) => {
-      try {
-        return runTestShard(part, 4, { cwd: dir, testDir: "test", head: HEAD });
-      } catch (error) {
-        throw new Error(`shard ${part}/4 crashed on a zero-test file: ${(error as Error).message.split("\n")[0]}`);
-      }
-    });
-    expect(receipts.every((receipt) => receipt.exitCode === 0 && receipt.failures === 0)).toBe(true);
-    expect(() => verifyTestShards(receipts, reference, files, HEAD)).not.toThrow();
+
+    expect(() => countReferenceTests(dir, "test")).toThrow(/without tests.*test\/empty\.test\.ts/);
+    expect(() => runTestShard(1, 4, { cwd: dir, testDir: "test", head: HEAD })).toThrow(
+      /without tests.*test\/empty\.test\.ts/,
+    );
+    try {
+      runTestShard(1, 1, { cwd: dir, testDir: "test", filesOverride: ["test/empty.test.ts"], head: HEAD });
+      throw new Error("expected runTestShard to fail on a zero-test shard");
+    } catch (error) {
+      expect((error as NodeJS.ErrnoException).code).not.toBe("ENOENT");
+      expect((error as Error).message).toMatch(/without tests.*test\/empty\.test\.ts/);
+    }
   });
 });
 

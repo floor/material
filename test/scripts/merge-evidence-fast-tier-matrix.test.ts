@@ -1,7 +1,14 @@
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { verifyEvidence, type CompareInfo, type EvidenceInput, type MergeEvidenceRules } from "../../scripts/merge-evidence";
+import {
+  expectedCoverageJobs,
+  verifyEvidence,
+  type CompareInfo,
+  type EvidenceInput,
+  type MergeEvidenceRules,
+} from "../../scripts/merge-evidence";
+import { gateOfJob } from "../../scripts/gate-log";
 
 // Adversarial coverage for scripts/merge-evidence.ts on a fast-tier PR:
 // a component change under src/ is selected for matrix:check by guard-checks
@@ -87,4 +94,74 @@ test("fast-tier src change refuses a log that omits matrix:check and bottom-app-
   const gaps = result.gaps.join("\n");
   expect(gaps).toContain("matrix:check");
   expect(gaps).toContain("bottom-app-bar-toolbar:check");
+});
+
+const buildFastRows = (changedFiles: readonly string[], omitCheck?: string): { rows: string[]; engines: string } => {
+  const comparison = { base: fixture.next, branch: "next", head: fixture.head };
+  const jobs = expectedCoverageJobs(changedFiles, comparison);
+  const seen = new Set<string>();
+  const rows: string[] = [];
+  const engines = new Set<string>();
+  for (const job of jobs) {
+    if (job.check === omitCheck) continue;
+    if (job.engine) engines.add(job.engine);
+    if (seen.has(job.command)) continue;
+    seen.add(job.command);
+    const gate = gateOfJob(job);
+    // Skip always-on rows already rendered by `log(...)`.
+    if (
+      gate === "build"
+      || job.check === "lint"
+      || job.check === "ts:check"
+      || job.check === "test:naming"
+      || job.check === "test:types"
+      || job.check === "tooling:check"
+      || job.check === "size:check"
+      || job.check === "ids:check"
+      || job.check === "public-names:check"
+      || job.check === "prefix:check"
+      || job.check === "changelog:check"
+      || job.check === "bun test test/build"
+    ) continue;
+    rows.push(`| ${gate} | \`${job.command}\` | pass | 5 |`);
+  }
+  const orderedEngines = ["chromium", "firefox", "webkit"].filter((engine) => engines.has(engine)).join(" ") || "none";
+  return { rows, engines: orderedEngines };
+};
+
+test("fast-tier unrelated component change requires base-bound matrix:check and split rows, but not bottom-app-bar-toolbar:check", async () => {
+  const changed = ["src/components/menu/menu.ts"];
+  const { rows, engines } = buildFastRows(changed);
+  expect(rows.some((row) => row.includes("bottom-app-bar-toolbar:check"))).toBe(false);
+  expect(rows.some((row) => row.includes(`MATRIX_BASE_SHA=${fixture.next} bun run matrix:check`))).toBe(true);
+  const body = log(fixture.next, fixture.head, rows).replace("Engines: chromium webkit", `Engines: ${engines}`);
+  const result = await verifyEvidence({ ...input(body), changedFiles: changed });
+  expect(result.ok, result.gaps.join("\n")).toBe(true);
+});
+
+test("fast-tier merge-evidence refuses logs missing any new split row", async () => {
+  const cases: ReadonlyArray<{ changed: string[]; missing: string }> = [
+    { changed: ["src/styles/components/_button.scss"], missing: "forced-colors-edges-firefox:check" },
+    { changed: ["src/components/carousel/carousel.ts"], missing: "ssr-upgrade-webkit:check" },
+    { changed: ["src/components/menu/menu.ts"], missing: "direction-late-mount:check" },
+    { changed: ["src/components/menu/menu.ts"], missing: "keyboard-focus:check" },
+    { changed: ["src/components/menu/menu.ts"], missing: "timepicker-transitions:check" },
+    { changed: ["src/components/menu/menu.ts"], missing: "timepicker-seconds-width:check" },
+    { changed: ["src/components/menu/menu.ts"], missing: "icon-button-shape-default:check" },
+    { changed: ["src/components/checkbox/checkbox.ts"], missing: "a11y-wrapper-opt-in:check" },
+    { changed: ["src/components/radios/radios.ts"], missing: "a11y-name-role-a:check" },
+    { changed: ["src/components/card/card.ts"], missing: "a11y-name-role-e:check" },
+    { changed: ["src/components/card/card.ts"], missing: "a18-card-actions:check" },
+    { changed: ["src/components/timepicker/timepicker.ts"], missing: "timepicker-throw:check" },
+    { changed: ["src/components/timepicker/timepicker.ts"], missing: "timepicker-capture-loss:check" },
+    { changed: ["src/components/timepicker/timepicker.ts"], missing: "timepicker-scroll-bounds:check" },
+    { changed: ["src/components/timepicker/timepicker.ts"], missing: "drift-822:check" },
+  ];
+  for (const { changed, missing } of cases) {
+    const { rows, engines } = buildFastRows(changed, missing);
+    const body = log(fixture.next, fixture.head, rows).replace("Engines: chromium webkit", `Engines: ${engines}`);
+    const result = await verifyEvidence({ ...input(body), changedFiles: changed });
+    expect(result.ok, `expected refusal when ${missing} is omitted for ${changed.join(",")}`).toBe(false);
+    expect(result.gaps.join("\n")).toContain(`bun run ${missing}`);
+  }
 });

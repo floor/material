@@ -31,7 +31,25 @@ import { join, posix } from "node:path";
 import ts from "typescript";
 import type { Engine as BrowserEngine } from "../browser-checks/named-engines";
 import { browserSpecs } from "./browser-check-command";
-import { checkExercises, checksOfScript, componentFolders, componentImports, COVERS, DISPATCH_ONLY, elementIndex, GROUPS, hostGroups, NIGHTLY_ONLY, QUEUED_BRANCH, RELEASE_ONLY, select, SMOKE, type ElementIndex, type Imports } from "./ci-checks";
+import {
+  checkExercises,
+  componentFolders,
+  componentImports,
+  COVERS,
+  DISPATCH_ONLY,
+  elementIndex,
+  enginesForBrowserCheck,
+  filterSelectedChecks,
+  FIXED_BROWSER_ENGINES,
+  GROUPS,
+  isStylesheetChange,
+  NIGHTLY_ONLY,
+  RELEASE_ONLY,
+  selectDiffChecks,
+  SMOKE,
+  type ElementIndex,
+  type Imports,
+} from "./ci-checks";
 import { formatGuardCheckLabel, type CheckComparison } from "./ci-check-plan";
 import { mergeCheckManifests, parseCheckManifest, type CheckManifest } from "./ci-check-manifests";
 import { componentStyles } from "./style-manifest";
@@ -42,6 +60,7 @@ import { matrixBindings, matrixBuildInputs, matrixFixtureInputs } from "./confor
 import { readMatrixIndex } from "./conformance/matrix-store";
 import { PACKAGE_CHECKS, PACKAGE_JOB_CHECKS } from "./package-job-checks";
 
+export { coreSetChecks, isStylesheetChange } from "./ci-checks";
 export { PACKAGE_CHECKS, PACKAGE_JOB_CHECKS } from "./package-job-checks";
 
 export interface GuardCheck {
@@ -59,24 +78,6 @@ export interface GuardPick {
   /** The selector's reasons, joined as in the printed line. */
   reason: string;
 }
-
-const FIXED_BROWSER_ENGINES = new Map<string, BrowserEngine>([
-  ["carousel-layout-padding-chromium:check", "chromium"],
-  ["carousel-layout-padding-webkit:check", "webkit"],
-  ["carousel-layout-padding-webkit-ltr:check", "webkit"],
-  ["carousel-layout-padding-webkit-rtl:check", "webkit"],
-  ["carousel-behaviour-keys-firefox:check", "firefox"],
-  ["carousel-behaviour-keys-webkit:check", "webkit"],
-  ["carousel-fluid-sweep-firefox:check", "firefox"],
-  ["carousel-fluid-sweep-webkit:check", "webkit"],
-  ["conformance-firefox:check", "firefox"],
-  ["forced-colors-edges-firefox:check", "firefox"],
-  ["scaffold-webkit-zoom:check", "webkit"],
-  ["ssr-upgrade-webkit:check", "webkit"],
-]);
-
-const requestedEngines = (labels: readonly string[]): BrowserEngine[] =>
-  ["chromium", ...(["firefox", "webkit"] as const).filter(engine => labels.includes(`browser:${engine}`))];
 
 export interface PackageJsonDiff {
   scriptsOnly: boolean;
@@ -205,29 +206,6 @@ export const matchingUnitTestTargets = (files: readonly string[], testFiles: rea
   return [...targets].sort();
 };
 
-/**
- * The gate's core set for shared/wide changes: the host browser groups plus
- * the smoke checks (43 checks). A full matrix runs on nightly and on
- * release candidates, not on every shared PR.
- */
-export function coreSetChecks(): string[] {
-  const seen = new Set<string>();
-  const out: string[] = [];
-  for (const group of hostGroups()) {
-    for (const check of group.checks) {
-      if (seen.has(check)) continue;
-      seen.add(check);
-      out.push(check);
-    }
-  }
-  for (const check of SMOKE) {
-    if (seen.has(check)) continue;
-    seen.add(check);
-    out.push(check);
-  }
-  return out;
-}
-
 /** Resolve a Sass `@use` / `@forward` specifier relative to `fromFile` or `src/styles`. */
 function resolveSassTarget(root: string, fromFile: string, spec: string): string | null {
   if (!spec || spec.startsWith("sass:")) return null;
@@ -338,14 +316,6 @@ const ALWAYS_CHECKS: readonly { check: string; reason: string }[] = [
   { check: "bun run scripts/generate-adapters.ts --check", reason: "always" },
 ];
 
-const STYLESHEET_CHECKS: readonly string[] = [
-  "bun test test/styles",
-  "styles-package:check",
-  "combined-stylesheet-pins:check",
-  "forced-colors-edges:check",
-  "forced-colors-edges-firefox:check",
-];
-
 /**
  * Check scripts the browser matrix does not select.
  * `checksOfScript` only sees GROUPS, so an unlisted file used to select every
@@ -404,13 +374,6 @@ export const isSharedPreupgradeInput = (file: string): boolean =>
   file === "src/styles/_preupgrade.scss" ||
   file === "src/styles/_element-styles.scss" ||
   file === "scripts/build-styles.ts";
-
-export const isStylesheetChange = (file: string): boolean =>
-  file.startsWith("src/styles/") ||
-  file.endsWith(".scss") ||
-  file.endsWith(".css") ||
-  file === "scripts/build-styles.ts" ||
-  file === "scripts/style-manifest.ts";
 
 const packageJobScripts = (scripts: Readonly<Record<string, string>>): Set<string> => {
   const out = new Set<string>();
@@ -740,21 +703,6 @@ export function selectGuardChecks({ files, labels = [], components, scripts, imp
     return true;
   });
 
-  const stylesheetFiles = effectiveFiles.filter(isStylesheetChange);
-  if (stylesheetFiles.length > 0) {
-    const reason = `stylesheet change (${summarizeFiles(stylesheetFiles)})`;
-    for (const check of STYLESHEET_CHECKS) add(check, reason);
-  }
-
-  const touchSelectionFiles = effectiveFiles.filter((file) =>
-    file.startsWith("src/components/") ||
-    file.startsWith("src/elements/") ||
-    file.startsWith("src/styles/"),
-  );
-  if (touchSelectionFiles.length > 0) {
-    add("touch-selection:check", `touch-selection (${summarizeFiles(touchSelectionFiles)})`);
-  }
-
   const pkgScripts = packageJobScripts(scripts);
   const packageFiles = effectiveFiles.filter((file) => isPackageJobInput(file, pkgScripts));
   if (packageFiles.length > 0) {
@@ -762,31 +710,12 @@ export function selectGuardChecks({ files, labels = [], components, scripts, imp
     for (const check of PACKAGE_JOB_CHECKS) add(check, reason);
   }
 
-  // Select and text field colour drift check (#1040-#1048): select and
-  // text-field components and their stylesheets (including the shared field
-  // baseline partial) carry the rules the drift script measures.
-  const driftFiles = effectiveFiles.filter((file) =>
-    /^src\/components\/(?:select|text-field)\//.test(file) ||
-    /^src\/styles\/components\/_(?:select|text-field)\.scss$/.test(file) ||
-    /^src\/styles\/elements\/_(?:select|text-field)(?:-group)?\.scss$/.test(file) ||
-    file === "src/styles/abstract/_text-field-baseline.scss");
-  if (driftFiles.length > 0) {
-    add("scripts/check-drift-1040.ts", `select/text-field drift (${summarizeFiles(driftFiles)})`);
-  }
   if (testFiles) {
     for (const target of matchingUnitTestTargets(files, testFiles)) {
       add(`bun test ${target}`, `matching unit tests (${target})`);
     }
   }
 
-  const matrixFiles = effectiveFiles.filter(file =>
-    file.startsWith("src/") || file.startsWith("conformance/") ||
-    file.startsWith("scripts/conformance/") || matrixInputs.has(file));
-  if (matrixFiles.length > 0) {
-    const reason = `conformance matrix input (${summarizeFiles(matrixFiles)})`;
-    add("matrix:provenance", reason);
-    add("matrix:check", reason);
-  }
   const matrixRecordFiles = effectiveFiles.filter((file) => file.startsWith("conformance/matrix/"));
   if (matrixRecordFiles.length > 0 && matrixReadingTests) {
     const reason = `reads conformance/matrix (${summarizeFiles(matrixRecordFiles)})`;
@@ -805,79 +734,7 @@ export function selectGuardChecks({ files, labels = [], components, scripts, imp
     for (const check of serverAndAdapterChecks) add(check, reason);
   }
 
-  if (effectiveFiles.length > 0 || files.length === 0) {
-    const ci = select({
-      files: effectiveFiles,
-      fastTier: true,
-      base: QUEUED_BRANCH,
-      components,
-      scripts,
-      imports,
-      elements,
-      exercises,
-    });
-    if (ci.full) {
-      for (const check of coreSetChecks()) add(check, `core set (${ci.reason})`);
-      const componentFiles = effectiveFiles.filter((file) => {
-        const compMatch = /^src\/components\/([^/]+)\//.exec(file);
-        if (compMatch) return components.has(compMatch[1]!);
-        const styleMatch = /^src\/styles\/components\/_([^/]+)\.scss$/.exec(file);
-        if (styleMatch) return components.has(styleMatch[1]!);
-        if (elements?.byFile.has(file)) return true;
-        return false;
-      });
-      if (componentFiles.length > 0) {
-        const componentCi = select({
-          files: componentFiles,
-          fastTier: true,
-          base: QUEUED_BRANCH,
-          components,
-          scripts,
-          imports,
-          elements,
-          exercises,
-        });
-        if (!componentCi.full) {
-          for (const check of componentCi.checks) add(check, "changed component beside a shared file");
-        }
-      }
-      // Shared style change: also run the checks of components whose
-      // stylesheets import the changed partial (directly or transitively).
-      if (stylesheetFiles.length > 0 && styleImporters) {
-        const affected = new Set<string>();
-        for (const file of stylesheetFiles) {
-          const users = styleImporters.get(file);
-          if (!users) continue;
-          for (const component of users) affected.add(component);
-        }
-        if (affected.size > 0) {
-          const reason = `shared style importer (${summarizeFiles(stylesheetFiles)})`;
-          for (const [check, covered] of Object.entries(COVERS)) {
-            if (covered.some((c) => affected.has(c))) add(check, reason);
-          }
-        }
-      }
-    } else {
-      for (const check of ci.checks) add(check, `ci-checks (${ci.reason})`);
-    }
-  }
-
-  // Slow-check rule (merge-gate-workflow.md section 3):
-  // - `matrix:variants:check` has no component scope today -> nightly / RC only,
-  //   unless explicitly edited.
-  // - `forced-colors-edges:check` runs when the diff touches a stylesheet (or
-  //   its own script/registration was edited); otherwise nightly / RC only.
-  // - `matrix:check` (scoped) and `core:check` (smoke) stay.
-  const explicitlyNamed = new Set<string>();
-  for (const file of files) {
-    for (const check of checksOfScript(file, scripts)) explicitlyNamed.add(check);
-    // Include direct edits even for fixed-engine checks outside browser groups.
-    for (const check of FIXED_BROWSER_ENGINES.keys()) {
-      if (!(scripts[check] ?? "").split(/\s+/).includes(file)) continue;
-      explicitlyNamed.add(check);
-      add(check, file);
-    }
-  }
+  const extraExplicitlyNamed = new Set<string>();
   // A browser check the PR itself adds is not in the base GROUPS, so
   // `checksOfScript` cannot see it (this selector runs the base's code during
   // gate verify). Map a changed or added browser-checks file through the
@@ -887,31 +744,42 @@ export function selectGuardChecks({ files, labels = [], components, scripts, imp
     for (const [name, command] of Object.entries(scripts)) {
       if (!isGuardCheckScript(name)) continue;
       if (!(command ?? "").split(/\s+/).includes(file)) continue;
-      explicitlyNamed.add(name);
+      extraExplicitlyNamed.add(name);
       add(name, `browser check file ${file} in the head's package.json scripts`);
     }
   }
   if (narrowPackageJson && packageJsonDiff) {
     for (const name of [...packageJsonDiff.added, ...packageJsonDiff.changed]) {
-      if (isGuardCheckScript(name)) explicitlyNamed.add(name);
+      if (isGuardCheckScript(name)) extraExplicitlyNamed.add(name);
     }
   }
   if (narrowCiChecks && ciChecksDiff) {
-    for (const check of ciChecksDiff.checks) explicitlyNamed.add(check);
+    for (const check of ciChecksDiff.checks) extraExplicitlyNamed.add(check);
   }
 
-  const engines = requestedEngines(labels);
-  return ordered.filter(({ check }) => {
-    const engine = FIXED_BROWSER_ENGINES.get(check);
-    if (engine && !engines.includes(engine) && !explicitlyNamed.has(check)) return false;
-    if (check.startsWith("bun test test/benchmarks/") || /(?:^|\s)MTRL_BENCH=1(?:\s|$)/.test(scripts[check] ?? "")) return false;
-    if (check === "matrix:variants:check" && !explicitlyNamed.has(check)) return false;
-    if (
-      (check === "forced-colors-edges:check" || check === "forced-colors-edges-firefox:check")
-      && stylesheetFiles.length === 0
-      && !explicitlyNamed.has(check)
-    ) return false;
-    return true;
+  const diffSelection = selectDiffChecks({
+    files: effectiveFiles,
+    rawFiles: files,
+    labels,
+    components,
+    scripts,
+    imports,
+    elements,
+    exercises,
+    matrixInputs,
+    styleImporters,
+    includeCoreSetOnFull: true,
+    explicitlyNamed: extraExplicitlyNamed,
+  });
+  for (const { check, reasons } of diffSelection.checks) {
+    for (const reason of reasons) add(check, reason);
+  }
+
+  return filterSelectedChecks(ordered, {
+    labels,
+    scripts,
+    stylesheetFiles: diffSelection.stylesheetFiles,
+    explicitlyNamed: diffSelection.explicitlyNamed,
   });
 }
 
@@ -993,17 +861,13 @@ export function guardJobs(
   comparison?: GuardComparison,
   scripts: Readonly<Record<string, string>> = {},
 ) {
-  const engines = requestedEngines(labels);
   return checks.flatMap(({ check }) => {
     const command = guardCommand(check, comparison);
-    const fixed = FIXED_BROWSER_ENGINES.get(check);
-    const required = [...(scripts[check] ?? "").matchAll(/\s--project=(chromium|firefox|webkit)(?=\s|$)/g)]
-      .map(([, engine]) => engine as BrowserEngine);
-    const jobEngines = guardKind(check) === "browser"
-      ? new Set([...(fixed ? [fixed] : engines), ...required])
+    const jobEngines: readonly (BrowserEngine | null)[] = guardKind(check) === "browser"
+      ? enginesForBrowserCheck(check, labels, scripts)
       : [null];
     const specs = browserSpecs(check, command, scripts[check]);
-    return [...jobEngines].map(engine => ({ check, command, engine, ...(engine && specs ? { specs } : {}) }));
+    return jobEngines.map(engine => ({ check, command, engine, ...(engine && specs ? { specs } : {}) }));
   });
 }
 
