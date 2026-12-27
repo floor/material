@@ -85,7 +85,7 @@ export const renderTimePicker = (
   timeValue: TimeValue,
   config: ResolvedTimePickerConfig,
   onTimeChange?: (key: "hours" | "minutes" | "seconds", value: number) => void,
-  onSettled?: () => void
+  onSettled?: (draftMoved: boolean) => void
 ): RenderedTimePicker => {
   const existing = preservedRenders.get(container);
   const reuseInline = Boolean(
@@ -504,8 +504,10 @@ export const renderTimePicker = (
   };
 
   /** Notifies once, and only when the time differs from `before`. */
-  const notify = (before: TimeValue): void => {
-    if (secondsOfTime(before) !== secondsOfTime(timeValue)) onTimeChange?.("hours", timeValue.hours);
+  const notify = (before: TimeValue, settled = false): void => {
+    const edited = secondsOfTime(before) !== secondsOfTime(timeValue);
+    if (settled && onSettled) onSettled(edited);
+    else if (edited) onTimeChange?.("hours", timeValue.hours);
   };
 
   /** AM and PM: which is selected, and which cannot be reached. */
@@ -611,8 +613,7 @@ export const renderTimePicker = (
         ? (config.format === TIME_FORMAT.MILITARY ? timeValue.hours : timeValue.hours % 12 || 12)
         : type === "minute" ? timeValue.minutes : (timeValue.seconds ?? 0),
     ));
-    notify(previousValue);
-    if (commit) onSettled?.();
+    notify(previousValue, commit);
   };
 
   // Native input keeps the form current while typing. Also accept change
@@ -661,8 +662,7 @@ export const renderTimePicker = (
       setActive("second");
     }
     settle();
-    notify(previousValue);
-    onSettled?.();
+    notify(previousValue, true);
   };
 
   // A clicked text input matches :focus-visible. Mark pointer focus on the
@@ -778,12 +778,14 @@ export const renderTimePicker = (
   const handlePeriodChange = (period: TIME_PERIOD) => {
     if (disabled || timeValue.period === period || !periodAllowed(period)) return;
     const previousValue = { ...timeValue };
+    // The period change reports the current scroll position in either mode.
+    // Only further movement should send another input when the fields settle.
+    if (scrollMode) started = null;
     timeValue.period = period;
     // The same hour on the other half of the day.
     timeValue.hours = (timeValue.hours % 12) + (period === TIME_PERIOD.PM ? 12 : 0);
     settle();
-    notify(previousValue);
-    onSettled?.();
+    notify(previousValue, true);
   };
 
   // Add event listeners for period selectors
@@ -898,8 +900,7 @@ export const renderTimePicker = (
     started = null;
     if (secondsOfTime(previousValue) === secondsOfTime(timeValue)) return;
     settle();
-    notify(previousValue);
-    onSettled?.();
+    notify(previousValue, true);
   }
 
   // Scroll mode: Left and Right move between the fields, which read left to
