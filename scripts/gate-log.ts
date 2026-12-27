@@ -164,9 +164,11 @@ export function fullGroupsJobs(comparison?: GuardComparisonRef): GuardJob[] {
         const scriptBody = headScripts[check]?.trim();
         if (
           scriptBody
-          && group.checks.some(
-            (other) => other !== check && (headScripts[other] ?? "").includes(scriptBody),
-          )
+          && group.checks.some((other) => {
+            if (other === check) return false;
+            const segments = (headScripts[other] ?? "").split(/\s*&&\s*/).map((part) => part.trim()).filter(Boolean);
+            return segments.length > 1 && segments.includes(scriptBody);
+          })
         ) {
           continue;
         }
