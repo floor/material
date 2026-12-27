@@ -965,6 +965,7 @@
     "dist-modules:check": "bun run scripts/check-dist-modules.ts",
     "syntax:check": "bun run scripts/check-syntax-floor.ts",
     "button-part-position:check": "bunx --bun playwright test browser-checks/button-part-position.pw.ts",
+    "button-undefined-defaults:check": "bunx --bun playwright test browser-checks/button-undefined-defaults.pw.ts",
     "shadow-styles:check": "bunx --bun playwright test browser-checks/shadow-styles.pw.ts",
     "preupgrade:check": "bunx --bun playwright test browser-checks/preupgrade.pw.ts",
     "adapters:generate": "bun run scripts/generate-adapters.ts",
