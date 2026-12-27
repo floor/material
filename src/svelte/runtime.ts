@@ -28,7 +28,7 @@ import type { HTMLAttributes } from "svelte/elements";
 import type { DefineOptions, ElementEvents, ElementProperties, ElementProps, ElementSlotProp } from "../elements";
 import { RENDERED_HOST_ATTRIBUTE } from "../elements/styles";
 import { getPrefix, isBrowser } from "../elements/adapter";
-import { hydrationEdits, type AttributeType } from "../elements/define";
+import { finishHydration, hydrationEdits, type AttributeType } from "../elements/define";
 import type {
   ComponentSpec,
   DeclarationSpec,
@@ -287,7 +287,7 @@ export const adapter = (
     sync();
     define({ prefix: getPrefix() });
     adoptEdit();
-    if (node.hasAttribute(RENDERED_HOST_ATTRIBUTE)) hydrationEdits.set(node, null);
+    finishHydration(node);
     sync();
 
     const listeners = events.map((event) => {
