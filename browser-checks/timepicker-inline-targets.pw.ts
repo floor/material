@@ -133,6 +133,7 @@ test.beforeAll(async () => {
       build.onLoad({ filter: /timepicker-inline-targets-entry\.ts$/ }, () => ({
         contents: `
         import createTimePicker from "./src/components/timepicker";
+        import { createScrollField } from "./src/components/scroll-field";
         import { defineScrollField, defineTimepicker, registerStyles } from "./src/elements";
         import { setPrefix } from "./src/core/config";
         registerStyles(${JSON.stringify(elementSheets)});
@@ -140,6 +141,7 @@ test.beforeAll(async () => {
         if (stylePrefix) setPrefix(stylePrefix);
         defineTimepicker();
         window.defineScrollField = defineScrollField;
+        window.createFixtureScrollField = createScrollField;
         window.createTimePicker = createTimePicker;
       `,
         loader: "ts",
@@ -404,6 +406,9 @@ test("server-rendered scroll rows hold their positions through upgrade", async (
     { label: "inline time picker", tag: "m-timepicker", attrs: { inline: true, type: "scroll", value: "07:15" }, pitch: 60 },
     { label: "scroll dialog", tag: "m-timepicker", attrs: { type: "scroll", value: "07:15" }, pitch: 52, dialog: true },
     { label: "plain field", tag: "m-scroll-field", attrs: { values: "1,2,3,4,5", value: "3" }, pitch: 68 },
+    { label: "custom item height only", tag: "m-scroll-field", attrs: { values: "1,2,3,4,5", value: "3", style: "--mtrl-scroll-field-item-height: 64px" }, pitch: 80 },
+    { label: "custom gap only", tag: "m-scroll-field", attrs: { values: "1,2,3,4,5", value: "3", style: "--mtrl-scroll-field-items-gap: 20px" }, pitch: 72 },
+    { label: "minimum row height", tag: "m-scroll-field", attrs: { values: "1,2,3,4,5", value: "3", style: "--mtrl-scroll-field-item-height: 12px; --mtrl-scroll-field-items-gap: 4px" }, pitch: 48 },
     { label: "custom pitch and tag prefix", tag: "demo-scroll-field", attrs: { values: "1,2,3,4,5", value: "3", style: "--mtrl-scroll-field-pitch: 56px" }, pitch: 56, prefix: "demo" },
     { label: "custom CSS prefix", tag: "m-scroll-field", attrs: { values: "1,2,3,4,5", value: "3", style: "--m-scroll-field-pitch: 72px" }, pitch: 72, stylePrefix: "m" },
   ] as const;
@@ -468,7 +473,7 @@ test("server-rendered scroll rows hold their positions through upgrade", async (
         assert.deepEqual(before, after, label);
         assert(before.every(rows => rows.some(row => row.selected && row.center === 0)
           && rows.some(row => Math.abs(row.center) === pitch)), `${label}: expected ${pitch}px, got ${JSON.stringify(before)}`);
-        assert(html.includes(`calc(var(--${rowPrefix}-scroll-field-pitch, 68px) * `), `${label}: CSS pitch survives serialization`);
+        assert(html.includes(`calc(var(--${rowPrefix}-scroll-field-pitch, 100%) * `), `${label}: CSS pitch survives serialization`);
         assert(await host.evaluate((element, prefix) =>
           Array.from(element.shadowRoot!.querySelectorAll<HTMLElement>(`.${prefix}-scroll-field__item`))
             .every(row => /^translate3d\(0px, -?\d+(?:\.\d+)?px, 0px\)$/.test(row.style.transform)),
@@ -483,4 +488,32 @@ test("server-rendered scroll rows hold their positions through upgrade", async (
     await browser.close();
   }
   assert.equal(failures.length, 0, failures.join("\n"));
+});
+
+
+test("a scroll field adopted into a live document uses its measured pitch", async ({ launchBrowser }) => {
+  const browser = await launchBrowser();
+  try {
+    const page = await browser.newPage({ reducedMotion: "reduce" });
+    await page.setContent('<!doctype html><html data-theme="baseline"><body></body></html>');
+    await page.addStyleTag({ content: base + elementSheets["scroll-field"] });
+    const result = await page.evaluate(script => {
+      const inert = document.implementation.createHTMLDocument();
+      const create = new Function("document", script + "\nreturn window.createFixtureScrollField;")(inert) as
+        typeof import("../src/components/scroll-field").createScrollField;
+      const field = create({ values: [1, 2, 3, 4, 5], value: 3 });
+      const createdWithoutView = field.element.ownerDocument === inert && !inert.defaultView;
+      field.element.style.setProperty("--mtrl-scroll-field-item-height", "64px");
+      document.body.append(document.adoptNode(field.element));
+      field.setIndex(2, { force: true });
+      const positions = Array.from(field.element.querySelectorAll<HTMLElement>(".mtrl-scroll-field__item"), row =>
+        Number(/^translate3d\(0px, (-?\d+(?:\.\d+)?)px, 0px\)$/.exec(row.style.transform)?.[1]),
+      ).sort((a, b) => a - b);
+      field.destroy();
+      return { createdWithoutView, positions };
+    }, code);
+    assert.deepEqual(result, { createdWithoutView: true, positions: [-160, -80, 0, 80, 160] });
+  } finally {
+    await browser.close();
+  }
 });
