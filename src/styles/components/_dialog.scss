@@ -16,6 +16,12 @@ $component: "#{base.$prefix}-dialog";
     right: 0;
     bottom: 0;
     background-color: transparent;
+    // The shared safe-area properties inherit (#1897): a page that sets them
+    // on :root would grow a bar inside the dialog; its content reads none.
+    --#{base.$prefix}-safe-area-top: 0px;
+    --#{base.$prefix}-safe-area-right: 0px;
+    --#{base.$prefix}-safe-area-bottom: 0px;
+    --#{base.$prefix}-safe-area-left: 0px;
     visibility: hidden;
     z-index: v.z-index("modal");
     display: flex;

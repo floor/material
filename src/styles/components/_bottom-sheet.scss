@@ -56,6 +56,9 @@ $component: "#{base.$prefix}-bottom-sheet";
         position: relative;
         width: 100%;
         max-width: 640px; // BottomSheetDefaults.SheetMaxWidth
+        // The docked edge clears the safe area (#1897); unchanged when the
+        // page sets none.
+        padding-bottom: f.safe-area(bottom);
         max-height: 100%;
         display: flex;
         flex-direction: column;
@@ -181,6 +184,13 @@ $component: "#{base.$prefix}-bottom-sheet";
     }
 
     &__content {
+        // The shared safe-area properties inherit (#1897): a page that sets
+        // them on :root would grow a bar inside this surface; the surface's
+        // own content reads none.
+        --#{$component}-safe-area-top: 0px;
+        --#{$component}-safe-area-right: 0px;
+        --#{$component}-safe-area-bottom: 0px;
+        --#{$component}-safe-area-left: 0px;
         flex: 1 1 auto;
         min-height: 0;
         overflow-y: auto;

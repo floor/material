@@ -245,35 +245,38 @@ $component: '#{base.$prefix}-fab';
 
   // Positioning utilities. A logical corner shares the rule of the physical
   // corner it matches left-to-right; the direction arms below flip it.
+  // A fixed corner clears the safe area (#1897): each offset grows by its
+  // edge's property, so the FAB stays 16px outside the reserved zone and is
+  // unchanged when the page sets none — the landscape cutout sides included.
   &--top-right,
   &--top-end {
     position: fixed;
-    top: 16px;
-    right: 16px;
+    top: calc(16px + f.safe-area(top));
+    right: calc(16px + f.safe-area(right));
     z-index: v.z-index('dropdown');
   }
 
   &--top-left,
   &--top-start {
     position: fixed;
-    top: 16px;
-    left: 16px;
+    top: calc(16px + f.safe-area(top));
+    left: calc(16px + f.safe-area(left));
     z-index: v.z-index('dropdown');
   }
 
   &--bottom-right,
   &--bottom-end {
     position: fixed;
-    bottom: 16px;
-    right: 16px;
+    bottom: calc(16px + f.safe-area(bottom));
+    right: calc(16px + f.safe-area(right));
     z-index: v.z-index('dropdown');
   }
 
   &--bottom-left,
   &--bottom-start {
     position: fixed;
-    bottom: 16px;
-    left: 16px;
+    bottom: calc(16px + f.safe-area(bottom));
+    left: calc(16px + f.safe-area(left));
     z-index: v.z-index('dropdown');
   }
 

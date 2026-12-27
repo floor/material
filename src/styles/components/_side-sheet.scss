@@ -1,5 +1,6 @@
 // src/styles/components/_side-sheet.scss
 @use "../abstract/base" as base;
+@use "../abstract/functions" as f;
 @use "../abstract/variables" as v;
 @use "../abstract/mixins" as m;
 @use "../abstract/theme" as t;
@@ -54,6 +55,9 @@ $component: "#{base.$prefix}-side-sheet";
         position: relative;
         height: 100%;
         max-width: 400px; // side sheet specs, container maximum width
+        // The sheet spans the block, so its block-end content clears the safe
+        // area (#1897); unchanged when the page sets none.
+        padding-bottom: f.safe-area(bottom);
         display: flex;
         flex-direction: column;
         box-sizing: border-box;
@@ -110,6 +114,13 @@ $component: "#{base.$prefix}-side-sheet";
     }
 
     &__content {
+        // The shared safe-area properties inherit (#1897): a page that sets
+        // them on :root would grow a bar inside this surface; the surface's
+        // own content reads none.
+        --#{$component}-safe-area-top: 0px;
+        --#{$component}-safe-area-right: 0px;
+        --#{$component}-safe-area-bottom: 0px;
+        --#{$component}-safe-area-left: 0px;
         flex: 1 1 auto;
         min-height: 0;
         overflow-y: auto;
@@ -219,6 +230,15 @@ $component: "#{base.$prefix}-side-sheet";
 
         .#{$component}__container {
             transform: translateX(calc(100% * var(--#{$component}-direction)));
+            // The docked inline edge clears the safe area (#1897). The edge
+            // is physical, so the direction arm picks the side's property.
+            padding-inline-end: f.safe-area(right);
+        }
+
+        @include m.rtl {
+            .#{$component}__container {
+                padding-inline-end: f.safe-area(left);
+            }
         }
     }
 
@@ -227,6 +247,14 @@ $component: "#{base.$prefix}-side-sheet";
 
         .#{$component}__container {
             transform: translateX(calc(-100% * var(--#{$component}-direction)));
+            // The docked inline edge clears the safe area (#1897), as above.
+            padding-inline-start: f.safe-area(left);
+        }
+
+        @include m.rtl {
+            .#{$component}__container {
+                padding-inline-start: f.safe-area(right);
+            }
         }
     }
 

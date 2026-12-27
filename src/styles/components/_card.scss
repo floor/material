@@ -12,6 +12,12 @@ $link-controls: 'button, a[href], input, select, textarea, summary, iframe, vide
   // Base styles
   position: relative;
   display: flex;
+  // The shared safe-area properties inherit (#1897): a card sits in page
+  // content, never at the screen edge; a bar inside it reads none.
+  --#{$component}-safe-area-top: 0px;
+  --#{$component}-safe-area-right: 0px;
+  --#{$component}-safe-area-bottom: 0px;
+  --#{$component}-safe-area-left: 0px;
   flex-direction: column;
   box-sizing: border-box;
   border-radius: f.get-shape('medium'); // Use function for MD3 standard shape

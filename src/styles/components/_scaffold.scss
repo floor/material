@@ -200,11 +200,19 @@ $fixed-large: v.pane-fixed-width("large");
 
   // Opt-in physical safe-area padding: keeps bars, rails and panes clear of
   // system UI in both LTR and RTL (including CSS-inherited direction: rtl).
+  // The frame owns the safe area, so the shared properties read 0 inside it
+  // (#1897): a bar, FAB or sheet within the frame never counts the inset
+  // twice, whether the page set the properties itself or a default carried
+  // them in.
   &[data-safe-areas] {
     padding-top: var(#{$p}-safe-top);
     padding-bottom: var(#{$p}-safe-bottom);
     padding-left: var(#{$p}-safe-left);
     padding-right: var(#{$p}-safe-right);
+    --#{base.$prefix}-safe-area-top: 0px;
+    --#{base.$prefix}-safe-area-right: 0px;
+    --#{base.$prefix}-safe-area-bottom: 0px;
+    --#{base.$prefix}-safe-area-left: 0px;
   }
 
   // Library margin density steps using Compose MeasurementTokens

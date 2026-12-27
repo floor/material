@@ -32,9 +32,13 @@ $bare-button: 'button:not([class*="#{base.$prefix}-"])';
   box-sizing: border-box;
   background-color: t.color('surface');
 
-  // Default type (small) - 64dp height as per specs
-  height: 64px;
+  // Default type (small) - 64dp height as per specs. The surface reaches into
+  // the safe area and its content stays below it (#1897): the height and the
+  // block-start padding grow by the same property, so the content box is
+  // unchanged when the page sets no safe area.
+  height: calc(64px + f.safe-area(top));
   padding: 0 16px;
+  padding-top: f.safe-area(top);
   
   // Apply transition for scroll behavior
   transition:
@@ -138,13 +142,14 @@ $bare-button: 'button:not([class*="#{base.$prefix}-"])';
     }
   }
   
-  // Medium top app bar - 112dp height
+  // Medium top app bar - 112dp height; the safe area grows it as above.
   &--medium {
-    height: 112px;
+    height: calc(112px + f.safe-area(top));
     flex-direction: column;
     align-items: flex-start;
     justify-content: space-between;
     padding: 0;
+    padding-top: f.safe-area(top);
     
     .#{$component}__row {
       display: flex;
@@ -178,7 +183,7 @@ $bare-button: 'button:not([class*="#{base.$prefix}-"])';
 
     &:has(.#{$component}__subtitle:not([hidden])) {
       height: auto;
-      min-height: 112px;
+      min-height: calc(112px + f.safe-area(top));
 
       .#{$component}__row:has(> .#{$component}__subtitle:not([hidden])) {
         flex-direction: column;
@@ -195,13 +200,14 @@ $bare-button: 'button:not([class*="#{base.$prefix}-"])';
     }
   }
   
-  // Large top app bar - 152dp height
+  // Large top app bar - 152dp height; the safe area grows it as above.
   &--large {
-    height: 152px;
+    height: calc(152px + f.safe-area(top));
     flex-direction: column;
     align-items: flex-start;
     justify-content: space-between;
     padding: 0;
+    padding-top: f.safe-area(top);
     
     .#{$component}__row {
       display: flex;
@@ -267,10 +273,11 @@ $bare-button: 'button:not([class*="#{base.$prefix}-"])';
     // (TwoRowsTopAppBar, AppBar.kt:2755-2860).
     &.#{$component}--medium.#{$component}--compressible,
     &.#{$component}--large.#{$component}--compressible {
-      height: 64px;
+      height: calc(64px + f.safe-area(top));
       flex-direction: row;
       align-items: center;
       padding: 0 16px;
+      padding-top: f.safe-area(top);
 
       // The two rows dissolve into the bar's own row, so leading, title and
       // trailing order themselves in it: 0, 1, 2.
@@ -295,7 +302,7 @@ $bare-button: 'button:not([class*="#{base.$prefix}-"])';
         align-content: center;
         align-items: center;
         height: auto;
-        min-height: 64px;
+        min-height: calc(64px + f.safe-area(top));
 
         .#{$component}__leading { order: 0; grid-column: 1; grid-row: 1 / 3; }
         .#{$component}__headline {

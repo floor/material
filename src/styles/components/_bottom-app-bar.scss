@@ -39,10 +39,15 @@ $component: '#{base.$prefix}-bottom-app-bar';
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 80px; // Default height as per specs
+  // Default height as per specs. The surface reaches into the safe area and
+  // its content stays above it (#1897): the height and the block-end padding
+  // grow by the same property, so the content box is unchanged when the page
+  // sets no safe area.
+  height: calc(80px + f.safe-area(bottom));
   // Without the base reset: the 12px/16px padding must stay inside the 80px.
   box-sizing: border-box;
   padding: 12px 16px 12px 4px; // top/bottom 12px, right 16px, left 4px
+  padding-bottom: f.safe-area(bottom);
   background-color: t.color('surface-container');
   // Actions take OnSurfaceVariant (MDC BottomAppBar.md:80, AppBar.kt:656): a
   // slotted icon button carries its own colour, a bare button inherits this
@@ -83,7 +88,7 @@ $component: '#{base.$prefix}-bottom-app-bar';
   
   // Adjustment for when FAB is present - use the specified height
   &--with-fab {
-    height: 72px;
+    height: calc(72px + f.safe-area(bottom));
   }
   
   // Adjustment for when FAB is centered
@@ -103,6 +108,7 @@ $component: '#{base.$prefix}-bottom-app-bar';
   // RTL Support
   @include m.rtl {
     padding: 12px 4px 12px 16px;
+    padding-bottom: f.safe-area(bottom);
   }
 
   &:not(.#{$component}--with-fab, .#{$component}-toolbar) {

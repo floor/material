@@ -8,7 +8,7 @@
 @include c.host('navigation-bar') {
   display: block;
   box-sizing: border-box;
-  block-size: calc(64px + env(safe-area-inset-bottom, 0px));
+  block-size: calc(64px + var(--mtrl-safe-area-bottom, env(safe-area-inset-bottom, 0px)));
   background: t.color('surface-container');
 }
 

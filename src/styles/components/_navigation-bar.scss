@@ -99,8 +99,10 @@ $spatial: v.motion('spring-default-spatial-duration') v.motion('spring-default-s
   box-sizing: border-box;
   inline-size: 100%;
   container: #{$component} / inline-size;
-  // The system's bottom inset goes inside the container (Compose windowInsets)
-  padding-block-end: env(safe-area-inset-bottom, 0px);
+  // The system's bottom inset goes inside the container (Compose windowInsets).
+  // Today's env() stays the fallback (#1897): a page that sets the shared
+  // property overrides it, an existing page keeps reading the inset.
+  padding-block-end: var(--#{base.$prefix}-safe-area-bottom, env(safe-area-inset-bottom, 0px));
   background: t.color('surface-container');
   color: t.color('on-surface-variant');
   @include m.elevation(2);

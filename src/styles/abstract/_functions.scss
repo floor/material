@@ -191,3 +191,15 @@
   }
   @return string.unquote('-1 * max(#{$floor}, #{$value})');
 }
+
+// The system safe area on one edge, as a page-set property (#1897). The four
+// --<prefix>-safe-area-{top,right,bottom,left} properties are public (3.24):
+// a page that wants the system insets sets them, a scaffold zeroes them for
+// everything inside its padded frame, and a page that pads itself leaves them
+// unset so nothing doubles. They are 0px when nobody sets them, so an unset
+// page changes nothing. The navigation bar alone keeps today's behaviour as
+// its fallback, because it reads the inset directly today
+// (f.safe-area(bottom, env(safe-area-inset-bottom, 0px))).
+@function safe-area($edge, $fallback: 0px) {
+  @return string.unquote('var(--#{base.$prefix}-safe-area-#{$edge}, #{$fallback})');
+}

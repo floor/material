@@ -20,8 +20,11 @@
   display: flex;
   align-items: center;
   box-sizing: border-box;
-  height: 64px;
+  // As components/_top-app-bar.scss (#1897): the safe area grows the bar
+  // with its content clear of it; unchanged when the page sets none.
+  height: calc(64px + f.safe-area(top));
   padding: 0 12px 0 28px;
+  padding-top: f.safe-area(top);
   background-color: t.color('surface');
   color: t.color('on-surface');
   white-space: nowrap;
@@ -37,33 +40,36 @@
     align-items: flex-end;
     padding-left: 44px;
     padding-bottom: 24px;
-    height: 112px;
+    height: calc(112px + f.safe-area(top));
+    padding-top: f.safe-area(top);
     @include m.typography('headline-small');
   }
 
   &[type='large'] {
     padding-bottom: 28px;
-    height: 152px;
+    height: calc(152px + f.safe-area(top));
+    padding-top: f.safe-area(top);
     @include m.typography('headline-medium');
   }
 
   &:is([type='medium-flexible'], [type='large-flexible']) {
     height: auto;
-    min-block-size: 112px;
+    min-block-size: calc(112px + f.safe-area(top));
     align-items: flex-end;
     padding-block-end: 12px;
+    padding-top: f.safe-area(top);
     white-space: normal;
     @include m.typography('headline-medium');
 
-    &[subtitle]:not([subtitle='']) { min-block-size: 136px; }
+    &[subtitle]:not([subtitle='']) { min-block-size: calc(136px + f.safe-area(top)); }
     &[headline-align='center'] { justify-content: center; }
   }
 
   &[type='large-flexible'] {
-    min-block-size: 120px;
+    min-block-size: calc(120px + f.safe-area(top));
     @include m.typography('display-small');
 
-    &[subtitle]:not([subtitle='']) { min-block-size: 152px; }
+    &[subtitle]:not([subtitle='']) { min-block-size: calc(152px + f.safe-area(top)); }
   }
 
   &:not([inset-layout="wide"]) {
