@@ -1457,6 +1457,44 @@ for (const entry of ["default", "deferred"] as const) {
       });
     }
 
+    for (const text of ["03/16/2026", ""]) {
+      test(`calendar navigation with ${text ? "edited" : "cleared"} text keeps the edit pending`, async ({ page }) => {
+        await mount(page);
+        await page.evaluate(() => { (window as unknown as DockedWindow).picker.setValue("2026-03-15").open(); });
+        const dialog = page.locator("dialog[open]");
+        await expect(dialog.locator('[data-date="2026-03-15"]')).toBeFocused();
+        await page.evaluate(() => (window as unknown as DockedWindow).picker.input.select());
+        if (text) await page.keyboard.type(text);
+        else await page.keyboard.press("Backspace");
+
+        const state = () => page.evaluate(() => {
+          const w = window as unknown as DockedWindow;
+          return { open: w.picker.isOpen(), text: w.picker.input.value, value: w.picker.getFormattedValue(), events: w.log };
+        });
+        const pending = { open: true, text, value: "03/15/2026", events: ["open"] };
+        const press = async (selector: string) => {
+          await dialog.locator(selector).click();
+          expect(await state(), selector).toEqual(pending);
+        };
+        await press('[data-action="month"]');
+        await press('[data-month="3"]');
+        await press('[data-action="year"]');
+        await press('[data-year="2027"]');
+        await press('[data-action="next-year"]');
+        await press('[data-action="next"]');
+        const day = dialog.locator('[data-date="2028-05-17"]');
+        await expect(day).toBeVisible();
+        expect(await state()).toEqual(pending);
+        if (text) {
+          await page.keyboard.press("Enter");
+          expect(await state()).toEqual({ open: true, text, value: text, events: ["open", "change:2026-03-16"] });
+        } else {
+          await day.click();
+          expect(await state()).toEqual({ open: false, text: "05/17/2028", value: "05/17/2028", events: ["open", "change:2028-05-17", "close"] });
+        }
+      });
+    }
+
     for (const action of ["ArrowDown", "open"]) {
       test(`${action} respects focus moved by a change listener`, async ({ page }) => {
         await mount(page);
