@@ -1,3 +1,3 @@
 Section: Fixed
 
-**Slider**: Apply both values when a range moves up in any wrapper. Honour new values when Svelte switches range mode. (#2306)
+**Slider**: Apply both values when a range moves up in any wrapper. Honour new values when Svelte changes bounds or switches range mode. (#2306)
