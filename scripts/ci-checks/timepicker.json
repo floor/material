@@ -16,6 +16,7 @@
     "timepicker-input-focus-border:check",
     "timepicker-keyboard:check",
     "timepicker-scroll:check",
+    "timepicker-small-viewport:check",
     "timepicker-toggle-ripple:check"
   ]
 }

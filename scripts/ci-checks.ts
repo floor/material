@@ -228,7 +228,7 @@ export const GROUPS: readonly Group[] = [
     checks: ["scaffold-split-pane:check", "scaffold-rail-regions:check", "scaffold-rulers:check", "scaffold-reflow:check", "scaffold-nav-swap:check", "scaffold-nested:check", "scaffold-webkit-zoom:check", "scaffold-containers:check", "scaffold-custom-layout:check"],
   },
   { group: "segmented-button", browsers: "chromium webkit", checks: ["segmented-button:check", "segmented-button-keyboard:check", "segmented-button-server:check", "segmented-button-adapters:check"] },
-  { group: "timepicker-element-motion", browsers: "chromium firefox webkit", checks: ["timepicker-element-motion:check", "picker-scrim-motion:check", "timepicker-dialog-targets:check", "timepicker-inline-targets:check", "timepicker-keyboard:check", "timepicker-input-focus-border:check", "timepicker-focus-ring:check"] },
+  { group: "timepicker-element-motion", browsers: "chromium firefox webkit", checks: ["timepicker-element-motion:check", "picker-scrim-motion:check", "timepicker-dialog-targets:check", "timepicker-inline-targets:check", "timepicker-keyboard:check", "timepicker-input-focus-border:check", "timepicker-focus-ring:check", "timepicker-small-viewport:check"] },
   { group: "drawer-section-height-motion", browsers: "chromium firefox webkit", checks: ["drawer-section-height-motion:check"] },
   { group: "timepicker-dial-targets", browsers: "chromium webkit", checks: ["timepicker-dial-targets:check"] },
   { group: "timepicker-toggle-ripple", browsers: "chromium firefox webkit", checks: ["timepicker-toggle-ripple:check"] },
