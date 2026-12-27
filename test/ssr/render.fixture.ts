@@ -115,6 +115,30 @@ test("a prefilled multiline text field renders inside a card", () => {
   expect(card.match(/shadowrootmode="open"/g)).toHaveLength(2);
   expect(card).toContain('Ada</textarea>');
 });
+test("a raised label's first paint centres its box and leaves the sheet's scale", async () => {
+  const { raisedLabelPaint } = await import("../../src/ssr/styles");
+  const paint = raisedLabelPaint("mtrl");
+  expect(paint).toContain("transform-origin: top center");
+  expect(paint).toContain("text-align: start");
+  expect(paint).toContain("margin-inline: calc((100% - var(--mtrl-text-field-label-room-start) - var(--mtrl-text-field-label-room-end)) / 0.75 * -0.125);");
+  expect(paint).toContain(".mtrl-text-field--filled");
+  expect(paint).toContain(".mtrl-text-field--baseline");
+  expect(paint).toContain(".mtrl-text-field--outlined");
+  expect(paint).toContain(".mtrl-text-field--focused");
+  expect(paint).toContain("--mtrl-text-field-outlined-floated-start");
+  expect(paint).not.toMatch(/font-size|font-weight|letter-spacing|line-height|scale\(|transform:/);
+  expect(paint).not.toContain("--mtrl-density");
+  const styleOf = (html: string): string => html.slice(html.indexOf("<style>"), html.indexOf("</style>"));
+  for (const variant of ["filled", "outlined", "baseline"]) {
+    const raised = styleOf(renderElement("m-text-field", { label: "Name", value: "Ada", variant }));
+    expect(raised, variant).toContain(paint);
+  }
+  expect(styleOf(renderElement("m-text-field", {}))).not.toContain("transform-origin: top center");
+  const linked = renderElement("m-text-field", { label: "Name", value: "Ada" }, "", { styles: "link", cssBase: "/css" });
+  expect(linked).not.toContain("top center");
+  const select = styleOf(renderElement("m-select", { label: "Name" }));
+  expect(select).toContain(paint);
+});
 test("declarations and ordinary templates stay inert", () => {
   const html = renderElement("m-tabs", {}, '<m-tab value="a">A</m-tab><template><m-button>Inert</m-button></template>');
   expect(html.match(/shadowrootmode/g)).toHaveLength(1);
