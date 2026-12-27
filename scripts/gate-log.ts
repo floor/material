@@ -102,6 +102,34 @@ const ENGINE_ORDER = ["chromium", "firefox", "webkit"] as const;
 const FULL_CI_NA_RE = /^n\/a:\s*covered by Full CI (\d{8,})$/;
 const FULL_BUN_TEST_NA_RE = /^n\/a:\s*covered by full bun test\b/i;
 const NO_PLAYWRIGHT_UNITS = "n/a: no Playwright units for ";
+const BASE_BOUND_BROWSER_CHECKS: ReadonlySet<string> = new Set([
+  "matrix:check",
+  "bottom-app-bar-toolbar:check",
+]);
+
+/** Whether `command` is a unit test subset already executed by whole-suite `bun test`. */
+export function isBunTestSubset(command: string): boolean {
+  return command.startsWith("bun test ")
+    && !command.includes("test/benchmarks/")
+    && !command.includes("MTRL_BENCH=");
+}
+const MAX_STDERR_LINE_LENGTH = 240;
+
+function redactDiagnostic(text: string): string {
+  return stripVTControlCharacters(text)
+    .replace(/\b(?:gh[pousr]_|github_pat_)[A-Za-z0-9_]+/g, "[REDACTED]")
+    .replace(/\bnpm_[A-Za-z0-9]{20,}\b/g, "[REDACTED]")
+    .replace(/(\bBearer[ \t]+)[\w.~+/=-]+/gi, "$1[REDACTED]")
+    .replace(/((?:\b|[_-])(?:key|token|secret)[ \t]*=[ \t]*["']?)[\w+./-]{24,}={0,2}/gi, "$1[REDACTED]");
+}
+
+function summarizeStderrLine(line: string): string {
+  // Clip after redaction so a token cut at the limit cannot leak its prefix.
+  const redacted = redactDiagnostic(line);
+  return redacted.length <= MAX_STDERR_LINE_LENGTH
+    ? redacted
+    : `${redacted.slice(0, MAX_STDERR_LINE_LENGTH - 1)}…`;
+}
 
 export function gateOfJob(job: Pick<GuardJob, "check" | "engine">): GateKind {
   if (job.engine !== null) return "browser";
@@ -244,14 +272,23 @@ export function renderGateLog(options: RenderGateLogOptions): string {
     if (!list) byCommand.set(rec.command, (list = []));
     list.push(rec);
   }
+  const hasPassingFullBunTest =
+    records.some((rec) => rec.command === "bun test" && rec.exitCode === 0)
+    || extraRecords.some((rec) => rec.command === "bun test" && rec.exitCode === 0);
 
-  // Group expected jobs by exact command in selector order.
-  const grouped = new Map<string, { job: GuardJob; isBrowser: boolean }>();
+  // Group expected jobs by canonical command in selector order.
+  // For matrix:check and bottom-app-bar-toolbar:check, enforce the single
+  // base-bound form so plain duplicates never run or render alongside it.
+  const renderComparison: GuardComparisonRef = { base, branch: "next", head };
+  const grouped = new Map<string, { job: GuardJob; command: string; isBrowser: boolean }>();
   for (const job of jobs) {
-    let entry = grouped.get(job.command);
+    const command = BASE_BOUND_BROWSER_CHECKS.has(job.check)
+      ? formatCheckCommand(job.check, renderComparison)
+      : job.command;
+    let entry = grouped.get(command);
     if (!entry) {
-      entry = { job, isBrowser: job.engine !== null };
-      grouped.set(job.command, entry);
+      entry = { job, command, isBrowser: job.engine !== null };
+      grouped.set(command, entry);
     } else if (job.engine !== null) {
       entry.isBrowser = true;
     }
@@ -260,28 +297,30 @@ export function renderGateLog(options: RenderGateLogOptions): string {
   const missing: string[] = [];
   const rows: Array<{ gate: GateKind; command: string; result: string; seconds: number }> = [];
   const usedEngines = new Set<string>();
+  const recordedBoundForms: string[] = [];
 
-  for (const { job, isBrowser } of grouped.values()) {
+  for (const { job, command, isBrowser } of grouped.values()) {
     const gate = gateOfJob(job);
-    const matched = byCommand.get(job.command);
+    const matched = byCommand.get(command);
     if (isBrowser) {
       if (matched && matched.length > 0) {
+        if (BASE_BOUND_BROWSER_CHECKS.has(job.check)) recordedBoundForms.push(command);
         if (matched.some((record) => record.planner)) {
-          const check = browserPlan?.checks.get(job.command);
-          if (!check) throw new Error(`No Playwright plan for ${job.command}`);
+          const check = browserPlan?.checks.get(command) ?? browserPlan?.checks.get(job.command);
+          if (!check) throw new Error(`No Playwright plan for ${command}`);
           const expected = check.units.size ? check.units : new Set([null]);
           const observed = new Set(matched.map((record) => record.planner?.unit));
           if (matched.some((record) => record.planner?.head !== head)
             || matched.length !== expected.size || [...expected].some((unit) => !observed.has(unit))) {
-            throw new Error(`Incomplete or unexpected Playwright evidence for ${job.command}`);
+            throw new Error(`Incomplete or unexpected Playwright evidence for ${command}`);
           }
           for (const engine of check.engines) usedEngines.add(engine);
           const passed = matched.every((record) => record.exitCode === 0);
           const applicable = check.units.size > 0;
           const seconds = matched.reduce((sum, record) => sum + record.seconds, 0);
-          if (!applicable && seconds !== 0) throw new Error(`Unexpected time for a check without Playwright units: ${job.command}`);
+          if (!applicable && seconds !== 0) throw new Error(`Unexpected time for a check without Playwright units: ${command}`);
           const result = passed ? (applicable ? "pass" : noBrowserUnitsResult(check)) : "fail";
-          rows.push({ gate, command: job.command, result, seconds });
+          rows.push({ gate, command, result, seconds });
           continue;
         }
         const declared = declaredEnginesOfCheck(job.check);
@@ -290,25 +329,28 @@ export function renderGateLog(options: RenderGateLogOptions): string {
         }
         const passed = matched.every((rec) => rec.exitCode === 0);
         const seconds = matched.reduce((sum, rec) => sum + rec.seconds, 0);
-        rows.push({ gate, command: job.command, result: passed ? "pass" : "fail", seconds });
+        rows.push({ gate, command, result: passed ? "pass" : "fail", seconds });
       } else if (fullCi) {
         for (const engine of ENGINE_ORDER) usedEngines.add(engine);
-        rows.push({ gate, command: job.command, result: `n/a: covered by Full CI ${fullCi}`, seconds: 0 });
+        rows.push({ gate, command, result: `n/a: covered by Full CI ${fullCi}`, seconds: 0 });
       } else {
-        missing.push(job.command);
+        missing.push(command);
       }
       continue;
     }
 
     if (!matched || matched.length === 0) {
-      missing.push(job.command);
+      // A unit subset already inside whole-suite `bun test` does not need a
+      // separate re-run when `bun test` itself passed.
+      if (isBunTestSubset(command) && hasPassingFullBunTest) continue;
+      missing.push(command);
       continue;
     }
     const rec = matched[matched.length - 1]!;
-    if (matched.some((record) => record.planner)) throw new Error(`Unexpected Playwright evidence for ${job.command}`);
+    if (matched.some((record) => record.planner)) throw new Error(`Unexpected Playwright evidence for ${command}`);
     rows.push({
       gate: rec.gate ?? gate,
-      command: job.command,
+      command,
       result: rec.exitCode === 0 ? "pass" : "fail",
       seconds: rec.seconds,
     });
@@ -318,10 +360,17 @@ export function renderGateLog(options: RenderGateLogOptions): string {
     throw new Error(`Missing recorded run results for ${missing.length} guard-checks pick(s): ${missing.join(", ")}`);
   }
 
-  // Append any additional actually-run commands not already in guard-checks.
+  // Append any additional actually-run commands not already in guard-checks,
+  // skipping plain duplicates of base-bound comparison checks.
   const seenCommands = new Set(rows.map((row) => row.command));
+  const plainBoundDuplicates = new Set<string>();
+  for (const check of BASE_BOUND_BROWSER_CHECKS) {
+    if (seenCommands.has(formatCheckCommand(check, renderComparison))) {
+      plainBoundDuplicates.add(`bun run ${check}`);
+    }
+  }
   for (const rec of extraRecords) {
-    if (seenCommands.has(rec.command)) continue;
+    if (seenCommands.has(rec.command) || plainBoundDuplicates.has(rec.command)) continue;
     if (rec.planner) throw new Error(`Unexpected extra Playwright evidence for ${rec.command}`);
     seenCommands.add(rec.command);
     const gate: GateKind = rec.gate ?? (rec.declaredEngines?.length ? "browser" : "extra");
@@ -365,6 +414,11 @@ export function renderGateLog(options: RenderGateLogOptions): string {
     "",
     signature.trim(),
   );
+  if (recordedBoundForms.length > 0) {
+    lines.push("", `Note: Comparison-bound form ran: ${recordedBoundForms.map((c) => `\`${c}\``).join(", ")}.`);
+  }
+  if (failureDetails.length) lines.push("", "Failure diagnostics", "", ...failureDetails);
+  lines.push("", signature.trim());
   return `${lines.join("\n")}\n`;
 }
 
@@ -388,12 +442,16 @@ export function verifyGateLogCoverage(
   const hasPassingFullBunTest = byCommand.get("bun test")?.result === "pass";
 
   const comparison = options.comparison;
-  const jobsToCheck = options.requireFullGroups ? withFullGroups(expectedJobs, comparison) : expectedJobs;
+  const boundComparison: GuardComparisonRef | undefined = comparison
+    ?? (parsed.next && parsed.head ? { base: parsed.next, branch: "next", head: parsed.head } : undefined);
+  const jobsToCheck = requireFullGroups ? withFullGroups(expectedJobs, comparison, options.headScripts) : expectedJobs;
 
   const expectedByCommand = new Map<string, { isBrowser: boolean }>();
   const expectedEngines = new Set<string>();
   for (const job of jobsToCheck) {
-    const command = normalizeExpectedCommand(job.check, job.command, comparison);
+    const command = BASE_BOUND_BROWSER_CHECKS.has(job.check) && boundComparison
+      ? normalizeExpectedCommand(job.check, job.command, boundComparison)
+      : normalizeExpectedCommand(job.check, job.command, comparison);
     const prev = expectedByCommand.get(command);
     if (!prev) expectedByCommand.set(command, { isBrowser: job.engine !== null });
     else if (job.engine !== null) prev.isBrowser = true;
@@ -408,6 +466,7 @@ export function verifyGateLogCoverage(
   for (const [command, { isBrowser }] of expectedByCommand) {
     const row = byCommand.get(command);
     if (!row) {
+      if (isBunTestSubset(command) && hasPassingFullBunTest) continue;
       missing.push(command);
       continue;
     }
@@ -705,10 +764,12 @@ export function scheduleLane(
   timings?: GateLaneTimings,
 ): { commands: GuardJob[]; units: BrowserGateUnit[]; empty: string[]; items: RunItem[] } {
   const seen = new Set<string>();
+  const hasFullBunTest = jobs.some((job) => job.command === "bun test");
   const eligible = jobs.filter((job) => {
     const gate = gateOfJob(job);
     if (scope !== "all" && scope !== gate && !(scope === "non-browser" && gate !== "browser")
       && !(scope === "static" && gate === "build")) return false;
+    if (hasFullBunTest && isBunTestSubset(job.command)) return false;
     if (browserPlan?.checks.has(job.command) || seen.has(job.command)) return false;
     seen.add(job.command);
     return true;

@@ -401,11 +401,10 @@ describe("merge evidence", () => {
     expect(nextAllowed.ok, nextAllowed.gaps.join("\n")).toBe(true);
   });
 
-  test("refuses a gate log missing rows for required guard-checks picks via verifyGateLogCoverage", async () => {
-    // Modeled on PR #2013 log 7901946106: full `bun test` passed, but three
-    // guard-checks picks (`bun test test/build`, `bun test test/styles`, and
-    // `bun test test/styles/fab-styles.test.ts`) had no rows.
-    const missingThree = gateLog(text =>
+  test("accepts passing full bun test for unit subsets and refuses missing unit subsets when full bun test did not pass", async () => {
+    // Full `bun test` covers unit subsets (`bun test test/build`, `bun test test/styles`,
+    // `bun test test/styles/fab-styles.test.ts`) without re-running them.
+    const fullBunTestCoversSubsets = gateLog(text =>
       text
         .replace("| tests | `bun test test/build` | pass | 3 |\n", "")
         .replace(
@@ -414,20 +413,17 @@ describe("merge evidence", () => {
         ),
     );
     const changedFiles = ["src/styles/components/_fab.scss", "test/styles/fab-styles.test.ts"];
-    const refused = await verifyEvidence(input({ body: missingThree, changedFiles }));
+    const covered = await verifyEvidence(input({ body: fullBunTestCoversSubsets, changedFiles }));
+    expect(covered.ok, covered.gaps.join("\n")).toBe(true);
+
+    // Without full `bun test`, missing any of the three subset picks is still refused.
+    const withoutFullBunTest = fullBunTestCoversSubsets.replace("| tests | `bun test` | pass | 120 |\n", "");
+    const refused = await verifyEvidence(input({ body: withoutFullBunTest, changedFiles }));
     expect(refused.ok).toBe(false);
     const gapText = refused.gaps.join("\n");
     expect(gapText).toContain("bun test test/build");
     expect(gapText).toContain("bun test test/styles");
     expect(gapText).toContain("bun test test/styles/fab-styles.test.ts");
-
-    // Adding rows for all three picks passes.
-    const complete = missingThree.replace(
-      "| tests | `bun test` | pass | 120 |",
-      "| tests | `bun test test/build` | pass | 3 |\n| tests | `bun test test/styles` | pass | 2 |\n| tests | `bun test test/styles/fab-styles.test.ts` | pass | 1 |\n| tests | `bun test` | pass | 120 |",
-    );
-    const ok = await verifyEvidence(input({ body: complete, changedFiles }));
-    expect(ok.ok, ok.gaps.join("\n")).toBe(true);
   });
 
   test("refuses a named full CI run that is red, for another head, not the CI workflow, or without the full job families", async () => {
@@ -996,13 +992,21 @@ describe("merge evidence", () => {
       },
     );
 
-    // End-to-end via main(): a renamed test file excludes its previous path but STILL requires its new path.
+    // End-to-end via main(): without full `bun test`, a renamed test file excludes its previous path but STILL requires its new path.
     const renamedFiles = [
       { filename: "src/components/button/button.ts", status: "modified" },
       { filename: "test/scripts/new-name.test.ts", previous_filename: "test/scripts/old-name.test.ts", status: "renamed" },
     ];
+    const withoutFullBunTest = gateLog(body => body.replace("Lane: core", "Lane: fast").replace("| tests | `bun test` | pass | 120 |\n", ""));
     await withMockGitHub(
-      defaultMockHandler({ filesResponse: () => Response.json(renamedFiles) }),
+      defaultMockHandler({
+        filesResponse: () => Response.json(renamedFiles),
+        commentsOverride: [
+          { ...clone(fixture.comments[0]), body: withoutFullBunTest },
+          clone(fixture.comments[1]),
+          clone(fixture.comments[2]),
+        ],
+      }),
       async (env, calls) => {
         expect(await main(env)).toBe(0);
         const post = calls.find(c => c.method === "POST" && c.path.includes(`/statuses/${fixture.head}`));
