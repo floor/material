@@ -1,78 +1,18 @@
 {
-  "version": "3.23.13",
+  "version": "3.23.14",
   "date": "2026-12-27",
   "entries": [
     {
       "type": "Fixed",
-      "component": "Button group",
-      "summary": "Selected-only labels with multiple parts stay on one line and expand in step with the button padding and gap.",
-      "pr": 2321
-    },
-    {
-      "type": "Fixed",
-      "component": "Menu",
-      "summary": "Placement and matched width follow the menu's zoom when it differs from its opener's.",
-      "pr": 2298
-    },
-    {
-      "type": "Fixed",
-      "component": "Menu",
-      "summary": "Menus keep navigation keys pressed while opening. During opening, Enter or Space selects only after navigation or type-ahead.",
-      "pr": 2322
-    },
-    {
-      "type": "Fixed",
-      "component": "Navigation rail",
-      "summary": "The menu button keeps and holds its ripple wave when expanding or collapsing the rail.",
-      "pr": 2299
-    },
-    {
-      "type": "Fixed",
       "component": "Scroll field",
-      "summary": "React, Vue, Solid and Svelte keep the requested value when the choices and value arrive together.",
-      "pr": 2305
-    },
-    {
-      "type": "Fixed",
-      "component": "Search",
-      "summary": "Full-screen search updates the header height and corners as it opens and closes, so the input moves directly to its final position.",
-      "pr": 2303
-    },
-    {
-      "type": "Fixed",
-      "component": "Select",
-      "summary": "Submenu selects queue and replay keyboard navigation keys pressed while the menu is opening.",
-      "pr": 2309
-    },
-    {
-      "type": "Fixed",
-      "component": "Slider",
-      "summary": "Keep the centered track fill anchored at the midpoint and clear of the handle while it settles across the center.",
-      "pr": 2312
-    },
-    {
-      "type": "Fixed",
-      "component": "Slider",
-      "summary": "Show the stop marker only at the inactive end of a standard continuous slider.",
-      "pr": 2308
-    },
-    {
-      "type": "Fixed",
-      "component": "Slider",
-      "summary": "Apply the Material 3 selected tick colours in enabled and disabled states.",
-      "pr": 2310
-    },
-    {
-      "type": "Fixed",
-      "component": "Slider",
-      "summary": "Apply both values when a range moves up in any wrapper. Honour new values when Svelte changes bounds or switches range mode.",
-      "pr": 2306
+      "summary": "Server-rendered rows keep their spacing when a time picker or scroll field upgrades.",
+      "pr": 2332
     },
     {
       "type": "Fixed",
       "component": "Time picker",
-      "summary": "The dial/keyboard toggle button keeps its ripple wave when switching between picker modes.",
-      "pr": 2302
+      "summary": "Inline AM/PM and mode controls align with the fields, with 8 px gaps and 48 px touch targets.",
+      "pr": 2327
     }
   ]
 }

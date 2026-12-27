@@ -9,6 +9,7 @@ import { SCROLL_FIELD_DEFAULTS, SCROLL_FIELD_EVENTS } from "./constants";
 import { attachScrollInput, createScrollEngine, type ScrollEngine, type Track } from "../../core/scroll/engine";
 import { createWindow, uniformRange, type WindowPlan } from "../../core/scroll/window";
 import { markPrefixUsed } from "../../core/config";
+import { isServerDocument } from "../../core/dom/server-document";
 import type {
   ScrollFieldComponent,
   ScrollFieldConfig,
@@ -474,6 +475,12 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
 
   const renderAt = (_positionPx: number): void => {
     const p = pitch();
+    const owner = element.ownerDocument;
+    // A row's own height is the pitch fallback. Resolve it in CSS until the
+    // field has a live document, including fields adopted after creation.
+    const serverPitch = isServerDocument(owner) || !owner.defaultView
+      ? `var(--${prefix}-scroll-field-pitch, 100%)`
+      : undefined;
     const actualPx = engine.position();
     const rowFloat = actualPx / p;
     const centreRow = Math.round(rowFloat);
@@ -490,8 +497,10 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
     };
 
     rowWindow.update(plan, windowPx, visibleExtent, [], (node, slot) => {
-      const dy = (slot.occurrence - rowFloat) * p;
-      node.element.style.transform = `translate3d(0, ${dy.toFixed(2)}px, 0)`;
+      const offset = slot.occurrence - rowFloat;
+      node.element.style.transform = serverPitch
+        ? `translate3d(0, calc(${serverPitch} * ${offset}), 0)`
+        : `translate3d(0, ${(offset * p).toFixed(2)}px, 0)`;
       const isSelected = slot.occurrence === centreRow;
       node.element.toggleAttribute("data-selected", isSelected);
       node.element.setAttribute("aria-selected", isSelected ? "true" : "false");
