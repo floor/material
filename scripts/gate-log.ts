@@ -108,7 +108,7 @@ const BASE_BOUND_BROWSER_CHECKS: ReadonlySet<string> = new Set([
 ]);
 
 /** Whether `command` is a plain unit test subset already executed by whole-suite `bun test`. */
-const BUN_TEST_SUBSET_RE = /^bun test(?:\s+[A-Za-z0-9_./-]+)+$/;
+const BUN_TEST_SUBSET_RE = /^bun test(?:\s+(?!-)[A-Za-z0-9_./-]+)+$/;
 export function isBunTestSubset(command: string): boolean {
   return BUN_TEST_SUBSET_RE.test(command) && !command.includes("test/benchmarks/");
 }

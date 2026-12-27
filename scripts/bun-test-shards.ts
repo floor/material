@@ -9,13 +9,15 @@
 //   count                                   Count files & tests at HEAD without running tests.
 //   run --part <i/n> --out <receipt.json>   Run shard i/n with JUnit reporting and write receipt.
 //   verify --receipt <a.json> ...           Verify all parts against HEAD's reference count.
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, posix, relative, resolve } from "node:path";
 
-const TEST_FILE_RE = /(?:^|[._])(?:test|spec)\.(?:ts|tsx|js|jsx|mts|mjs|cts|cjs)$/;
+const TEST_FILE_RE = /(?:^|[._])(?:test|spec)\.(?:ts|tsx|js|jsx|mts|mjs|cts|cjs)$/i;
 const NEVER_MATCH_PATTERN = "^__NEVER_MATCH_GATE_COUNT__$";
 const REFERENCE_RE = /Searched\s+(\d+)\s+files?\s+\(skipping\s+(\d+)\s+tests?\)/;
+const RAN_SUMMARY_RE = /Ran\s+(\d+)\s+tests?\s+across\s+(\d+)\s+files?\./;
+const EXPECTED_SHARD_PARTS = 4;
 
 export interface TestReferenceCount {
   files: number;
@@ -54,19 +56,82 @@ export interface TestShardReceipt {
 export function discoverTestFiles(rootDir = process.cwd(), testDir = "test"): string[] {
   const absTest = resolve(rootDir, testDir);
   const out: string[] = [];
+  const visitedDirs = new Set<string>();
   const walk = (dir: string): void => {
+    let realDir: string;
+    try {
+      realDir = realpathSync(dir);
+    } catch {
+      return;
+    }
+    if (visitedDirs.has(realDir)) return;
+    visitedDirs.add(realDir);
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
-      if (entry.name === "node_modules" || entry.name.startsWith(".")) continue;
+      if (entry.name === "node_modules" || entry.name === ".git") continue;
       const full = join(dir, entry.name);
-      if (entry.isDirectory()) {
+      let stat;
+      try {
+        stat = statSync(full);
+      } catch {
+        continue;
+      }
+      if (stat.isDirectory()) {
         walk(full);
-      } else if (entry.isFile() && TEST_FILE_RE.test(entry.name)) {
+      } else if (stat.isFile() && TEST_FILE_RE.test(entry.name)) {
         out.push(relative(rootDir, full).split("\\").join(posix.sep));
       }
     }
   };
   walk(absTest);
   return out.sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+}
+
+function toRealPath(cwd: string, file: string): string {
+  const abs = file.startsWith("/") ? file : resolve(cwd, file);
+  return realpathSync(abs);
+}
+
+function extractBunOutputFiles(output: string, cwd: string): string[] {
+  const found: string[] = [];
+  for (const rawLine of output.split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line.endsWith(":") || line.length < 2) continue;
+    const candidate = line.slice(0, -1);
+    const abs = candidate.startsWith("/") ? candidate : resolve(cwd, candidate);
+    if (existsSync(abs)) {
+      found.push(candidate.split("\\").join(posix.sep));
+    }
+  }
+  return found;
+}
+
+function assertFileSetsMatch(cwd: string, discoveredFiles: readonly string[], bunFiles: readonly string[]): void {
+  const discoveredByReal = new Map<string, string>();
+  for (const file of discoveredFiles) {
+    discoveredByReal.set(toRealPath(cwd, file), file);
+  }
+  const bunByReal = new Map<string, string>();
+  for (const file of bunFiles) {
+    bunByReal.set(toRealPath(cwd, file), file);
+  }
+  const missedByDiscovery: string[] = [];
+  for (const [real, file] of bunByReal) {
+    if (!discoveredByReal.has(real)) missedByDiscovery.push(file);
+  }
+  const extraInDiscovery: string[] = [];
+  for (const [real, file] of discoveredByReal) {
+    if (!bunByReal.has(real)) extraInDiscovery.push(file);
+  }
+  if (missedByDiscovery.length > 0 || extraInDiscovery.length > 0) {
+    const parts: string[] = [];
+    if (missedByDiscovery.length > 0) {
+      parts.push(`missed by discoverTestFiles: ${missedByDiscovery.slice(0, 5).join(", ")}`);
+    }
+    if (extraInDiscovery.length > 0) {
+      parts.push(`not discovered by bun test: ${extraInDiscovery.slice(0, 5).join(", ")}`);
+    }
+    throw new Error(`discoverTestFiles disagrees with bun test file list (${parts.join("; ")})`);
+  }
 }
 
 /** Deterministically partition a sorted file list into `parts` disjoint shards (round-robin). */
@@ -122,25 +187,29 @@ export function countReferenceTests(cwd = process.cwd(), target = "test"): TestR
         if (summary.failures > 0) {
           throw new Error(`bun test reference JUnit XML reported ${summary.failures} failure(s)`);
         }
-        if (summary.suites.length !== discoveredFiles.length) {
-          throw new Error(`bun test reference JUnit XML reported ${summary.suites.length} file(s), expected ${discoveredFiles.length}`);
-        }
-        if (summary.suites.length > 0 && summary.totalTests > 0) {
-          return {
-            files: summary.suites.length,
-            tests: summary.totalTests,
-          };
-        }
+        const bunFiles = [...new Set([...extractBunOutputFiles(output, cwd), ...summary.suites.map((s) => s.file)])];
+        assertFileSetsMatch(cwd, discoveredFiles, bunFiles);
+        return {
+          files: discoveredFiles.length,
+          tests: summary.totalTests,
+        };
       }
     }
     if (match) {
-      const files = Number(match[1]);
-      if (files !== discoveredFiles.length) {
-        throw new Error(`bun test reference count searched ${files} file(s), expected ${discoveredFiles.length}`);
-      }
+      const bunFiles = extractBunOutputFiles(output, cwd);
+      assertFileSetsMatch(cwd, discoveredFiles, bunFiles);
       return {
-        files,
+        files: discoveredFiles.length,
         tests: Number(match[2]),
+      };
+    }
+    const ranZero = RAN_SUMMARY_RE.exec(output);
+    if (child.exitCode === 0 && ranZero && Number(ranZero[1]) === 0) {
+      const bunFiles = extractBunOutputFiles(output, cwd);
+      assertFileSetsMatch(cwd, discoveredFiles, bunFiles);
+      return {
+        files: discoveredFiles.length,
+        tests: 0,
       };
     }
     throw new Error(`Could not parse bun test reference count from output:\n${output.trim()}`);
@@ -210,8 +279,13 @@ export function runTestShard(
   const cwd = options.cwd ?? process.cwd();
   const testDir = options.testDir ?? "test";
   const allFiles = options.filesOverride ? [...options.filesOverride] : discoverTestFiles(cwd, testDir);
-  const shardFiles = shardTestFiles(allFiles, parts)[part - 1] ?? [];
   const head = options.head ?? currentHead(cwd);
+  if (!options.filesOverride) {
+    // Compare discoverTestFiles against bun's own file list up front so any
+    // mismatch fails the run itself, not only the later verify step.
+    countReferenceTests(cwd, testDir);
+  }
+  const shardFiles = shardTestFiles(allFiles, parts)[part - 1] ?? [];
 
   if (shardFiles.length === 0) {
     return {
@@ -238,15 +312,71 @@ export function runTestShard(
       { cwd, stdout: "pipe", stderr: "pipe" },
     );
     const seconds = Math.round((Date.now() - t0) / 1000);
+    const output = `${child.stdout.toString()}\n${child.stderr.toString()}`;
+    const ranMatch = RAN_SUMMARY_RE.exec(output);
+    const outputFilesReal = new Set(extractBunOutputFiles(output, cwd).map((f) => toRealPath(cwd, f)));
+    const allShardFilesSeenInOutput = shardFiles.every((f) => outputFilesReal.has(toRealPath(cwd, f)));
+
+    if (!existsSync(xmlPath)) {
+      if (
+        child.exitCode === 0
+        && ranMatch
+        && Number(ranMatch[1]) === 0
+        && Number(ranMatch[2]) === shardFiles.length
+        && allShardFilesSeenInOutput
+      ) {
+        return {
+          type: "bun-test-shard",
+          head,
+          part,
+          parts,
+          expectedFiles: shardFiles,
+          reportedFiles: [...shardFiles].sort(),
+          tests: 0,
+          failures: 0,
+          skipped: 0,
+          exitCode: 0,
+          seconds,
+        };
+      }
+      throw new Error(
+        `Shard ${part}/${parts} produced no JUnit XML report (exit=${child.exitCode ?? "null"}) for file(s): ${shardFiles.join(", ")}`,
+      );
+    }
+
+    if (!ranMatch) {
+      throw new Error(
+        `Shard ${part}/${parts} exited without a completion summary (exit=${child.exitCode ?? "null"}) for file(s): ${shardFiles.join(", ")}`,
+      );
+    }
+
     const xml = readFileSync(xmlPath, "utf8");
     const summary = parseJunitReport(xml);
+    const reportedByReal = new Set(summary.suites.map((s) => toRealPath(cwd, s.file)));
+    const reportedFiles = [...summary.suites.map((s) => s.file)];
+    // Map symlinked/canonicalized XML file paths back to the shard's expected paths
+    // and include legitimate zero-test files that Bun ran without emitting a <testsuite>.
+    const normalizedReported: string[] = [];
+    const expectedByReal = new Map(shardFiles.map((f) => [toRealPath(cwd, f), f]));
+    for (const file of reportedFiles) {
+      const mapped = expectedByReal.get(toRealPath(cwd, file)) ?? file;
+      if (!normalizedReported.includes(mapped)) normalizedReported.push(mapped);
+    }
+    if (child.exitCode === 0 && Number(ranMatch[2]) === shardFiles.length) {
+      for (const file of shardFiles) {
+        const real = toRealPath(cwd, file);
+        if (!reportedByReal.has(real) && outputFilesReal.has(real) && !normalizedReported.includes(file)) {
+          normalizedReported.push(file);
+        }
+      }
+    }
     return {
       type: "bun-test-shard",
       head,
       part,
       parts,
       expectedFiles: shardFiles,
-      reportedFiles: summary.suites.map((s) => s.file).sort(),
+      reportedFiles: normalizedReported.sort(),
       tests: summary.totalTests,
       failures: summary.failures,
       skipped: summary.skipped,
@@ -274,7 +404,9 @@ export function verifyTestShards(
   if (receipts.length === 0) throw new Error("No bun test shard receipts provided");
   const parts = receipts[0]!.parts;
   const head = expectedHead;
-  if (!Number.isSafeInteger(parts) || parts < 1) throw new Error(`Invalid parts count: ${parts}`);
+  if (parts !== EXPECTED_SHARD_PARTS) {
+    throw new Error(`Expected ${EXPECTED_SHARD_PARTS} bun test shard parts, got ${parts}`);
+  }
   if (receipts.length !== parts) {
     throw new Error(`Expected ${parts} bun test shard receipts, got ${receipts.length}`);
   }
