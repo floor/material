@@ -5,60 +5,6 @@ import { createEmitter, Emitter } from '../../state/emitter';
 import { BaseComponent, ElementComponent } from '../component';
 
 /**
- * Component with events manager
- */
-interface ComponentWithEvents extends ElementComponent {
-  events: {
-    destroy: () => void;
-  };
-}
-
-/**
- * Component with text manager
- */
-interface ComponentWithText extends ElementComponent {
-  text: {
-    getElement: () => HTMLElement | null;
-  };
-}
-
-/**
- * Component with icon manager
- */
-interface ComponentWithIcon extends ElementComponent {
-  icon: {
-    getElement: () => HTMLElement | null;
-  };
-}
-
-/**
- * Type guards for component managers
- */
-function hasEvents(component: object): component is ComponentWithEvents {
-  return 'events' in component && 
-         typeof component.events === 'object' &&
-         component.events !== null &&
-         'destroy' in component.events &&
-         typeof component.events.destroy === 'function';
-}
-
-function hasText(component: object): component is ComponentWithText {
-  return 'text' in component && 
-         typeof component.text === 'object' &&
-         component.text !== null &&
-         'getElement' in component.text &&
-         typeof component.text.getElement === 'function';
-}
-
-function hasIcon(component: object): component is ComponentWithIcon {
-  return 'icon' in component && 
-         typeof component.icon === 'object' &&
-         component.icon !== null &&
-         'getElement' in component.icon &&
-         typeof component.icon.getElement === 'function';
-}
-
-/**
  * Component managers that can be passed to lifecycle
  */
 export interface ComponentManagers {
@@ -72,6 +18,15 @@ export interface ComponentManagers {
     getElement: () => HTMLElement | null;
   };
   [key: string]: unknown;
+}
+
+// Text and icon managers have the same teardown contract.
+function removeManagedElement(manager: unknown): void {
+  if (manager && typeof manager === 'object' &&
+      'getElement' in manager && typeof manager.getElement === 'function') {
+    const element = manager.getElement();
+    if (element) element.remove();
+  }
 }
 
 /**
@@ -141,12 +96,14 @@ export const withLifecycle = () =>
     const destroyElement = component.destroy?.bind(component);
     // The lifecycle channel is made on the first mount/unmount subscription:
     // a component nobody subscribes to keeps no emitter for it.
-    let emitter: Emitter | null = null;
-    const channel = (): Emitter => (emitter ??= createEmitter());
-    resources.add(() => {
+    let emitter: Emitter | undefined;
+    const subscribe = (event: string, handler: () => void) =>
+      destroyed ? () => {} : (emitter ??= createEmitter()).on(event, handler);
+    const clear = () => {
       emitter?.clear();
-      emitter = null;
-    });
+      emitter = undefined;
+    };
+    resources.add(clear);
 
     // Standalone rather than a method: around twenty feature wrappers save
     // `lifecycle.destroy` and call it back as a plain function, which leaves
@@ -162,8 +119,8 @@ export const withLifecycle = () =>
 
     const lifecycle: Lifecycle = {
       // Mount/Unmount state management
-      onMount: (handler: () => void) => (destroyed ? () => {} : channel().on('mount', handler)),
-      onUnmount: (handler: () => void) => (destroyed ? () => {} : channel().on('unmount', handler)),
+      onMount: handler => subscribe('mount', handler),
+      onUnmount: handler => subscribe('unmount', handler),
       
       mount: () => {
         if (!mounted && !destroyed) {
@@ -183,31 +140,19 @@ export const withLifecycle = () =>
         // First trigger unmount
         unmount();
 
-        emitter?.clear();
-        emitter = null;
+        clear();
         resources.destroy();
 
-        // Clean up all event listeners
-        if (hasEvents(component)) {
-          component.events.destroy();
-        }
-        
-        // Clean up text element
-        if (hasText(component)) {
-          const textElement = component.text.getElement();
-          if (textElement) {
-            textElement.remove();
+        if ('events' in component) {
+          const { events } = component;
+          if (events && typeof events === 'object' &&
+              'destroy' in events && typeof events.destroy === 'function') {
+            events.destroy();
           }
         }
-        
-        // Clean up icon element
-        if (hasIcon(component)) {
-          const iconElement = component.icon.getElement();
-          if (iconElement) {
-            iconElement.remove();
-          }
-        }
-        
+        if ('text' in component) removeManagedElement(component.text);
+        if ('icon' in component) removeManagedElement(component.icon);
+
         // Remove the main element
         if (destroyElement) destroyElement();
         else component.element?.remove();

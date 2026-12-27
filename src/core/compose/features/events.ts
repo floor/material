@@ -4,7 +4,7 @@
  */
 
 import { getCleanup } from '../cleanup';
-import { createEmitter, Emitter, EventCallback } from '../../state/emitter';
+import type { EventCallback } from '../../state/emitter';
 import { BaseComponent } from '../component';
 
 /**
@@ -59,24 +59,37 @@ export interface EventComponent<E extends EventMap<E> = AnyEvents> extends BaseC
  */
 export const withEvents = <E extends EventMap<E> = AnyEvents>() =>
   <T extends BaseComponent>(component: T): T & EventComponent<E> => {
-    const emitter: Emitter = createEmitter();
+    // A component only needs the listener map, not a second set of methods.
+    // Replace each list so a dispatch keeps its original order and membership.
+    let listeners: Map<string, EventCallback[]> | undefined;
     const resources = getCleanup(component);
-    resources.add(() => emitter.clear());
+    resources.add(() => listeners?.clear());
 
     return {
       ...component,
       on<K extends keyof E & string>(event: K, handler: E[K]) {
-        if (!resources.destroyed) emitter.on(event, handler);
+        if (!resources.destroyed) {
+          listeners ??= new Map();
+          const current = listeners.get(event);
+          listeners.set(event, current ? [...current, handler] : [handler]);
+        }
         return this;
       },
 
       off<K extends keyof E & string>(event: K, handler: E[K]) {
-        emitter.off(event, handler);
+        const current = listeners?.get(event);
+        if (current) listeners?.set(event, current.filter(cb => cb !== handler));
         return this;
       },
 
       emit(event: string, data?: unknown) {
-        emitter.emit(event, data);
+        listeners?.get(event)?.forEach(cb => {
+          try {
+            cb(data);
+          } catch (error) {
+            console.error(`A listener for "${event}" threw:`, error);
+          }
+        });
         return this;
       }
     };
