@@ -31,6 +31,13 @@ Older releases:
 
 ## [Unreleased]
 
+## [3.23.15] - 2026-12-27
+
+### Fixed
+
+- **Scroll field**: Honour `--mtrl-scroll-field-padding-inline` at every size (`small`, `medium`, `large`) for both the class and the element. (#2333)
+- **Time picker**: Commit inline choices before emitting `input` so listeners, getters, and form data already read the new time. (#2336)
+
 ## [3.23.14] - 2026-12-27
 
 ### Fixed
@@ -805,7 +812,8 @@ Elements batch stylesheet direction reads, and a failed listener leaves other li
 - **Tooltip**: Absent caret uses its built-in default. Clearing the Vue prop restores it. (#849)
 - **Tabs**: Absent scrollable uses its built-in default. Clearing the Vue prop restores it. (#849)
 
-[Unreleased]: https://github.com/floor/material/compare/v3.23.14...HEAD
+[Unreleased]: https://github.com/floor/material/compare/v3.23.15...HEAD
+[3.23.15]: https://github.com/floor/material/compare/v3.23.14...v3.23.15
 [3.23.14]: https://github.com/floor/material/compare/v3.23.13...v3.23.14
 [3.23.13]: https://github.com/floor/material/compare/v3.23.12...v3.23.13
 [3.23.12]: https://github.com/floor/material/compare/v3.23.11...v3.23.12
