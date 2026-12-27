@@ -295,14 +295,12 @@ export const createCardActions = (config: CardActionsConfig = {}): HTMLElement =
 };
 
 /**
- * Controls inside a clickable card. One string, shared with the click guard.
- * Exact slot names: `actions` and `header-action`.
- * Placed after `card__actions` and `card__header-action` so those names are
- * already in the chunk.
+ * Controls inside a clickable card, shared with the click guard. Light-DOM
+ * children are found from the host; factory cards contain them directly.
  * @see https://m3.material.io/components/cards/accessibility
  */
 export const NESTED_ACTION_SELECTOR =
-  "button,a[href],input,select,textarea,m-button,m-icon-button,[role=button],[role=link],slot[name=actions],slot[name=header-action]";
+  "button,a[href],input,select,textarea,m-button,m-icon-button,[role=button],[role=link]";
 
 /**
  * Creates a card media component

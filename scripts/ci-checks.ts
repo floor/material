@@ -244,7 +244,7 @@ export const GROUPS: readonly Group[] = [
   { group: "boolean-value-default", browsers: "chromium firefox webkit", checks: ["boolean-value-default:check"] },
   { group: "form-reconnect", browsers: "chromium firefox webkit", checks: ["form-reconnect:check"] },
   { group: "card-state-layers", browsers: "chromium webkit", checks: ["card-state-layers:check", "card-names:check", "card-actions-gap:check", "card-link:check"] },
-  { group: "card-last-region", browsers: "chromium firefox webkit", checks: ["card-last-region:check"] },
+  { group: "card-last-region", browsers: "chromium firefox webkit", checks: ["card-last-region:check", "card-promoted-actions:check"] },
   { group: "card-vertical-actions", browsers: "chromium firefox webkit", checks: ["card-vertical-actions:check"] },
   { group: "settle-helper", browsers: "chromium webkit", checks: ["browser-settle:check"] },
   { group: "shape-logical-corners", browsers: "chromium firefox webkit", checks: ["shape-logical-corners:check"] },
