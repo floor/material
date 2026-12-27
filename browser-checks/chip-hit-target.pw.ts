@@ -30,8 +30,10 @@ test.afterAll(() => {
 });
 
 const title = ["Input chips · factory", "Input chips · element", "Selected filter chips · factory"];
-const secondaryInward = 8;
+const secondaryInward = 0;
 const secondaryOverhang = 6;
+const secondaryWidth = 34 + secondaryInward + secondaryOverhang;
+const secondaryHeight = 48;
 const failures: string[] = [];
 const selectedShapeOnly = false;
 
@@ -158,11 +160,11 @@ test("chip hit target", async ({ launchBrowser, browserName }) => {
                 afterTarget: at(r.width + target.overhang + 0.75),
               };
             }, { inward: secondaryInward, overhang: secondaryOverhang });
-            if (!lane || lane.targetWidth < 48 || lane.targetHeight < 48
+            if (!lane || Math.abs(lane.targetWidth - secondaryWidth) > 0.01 || lane.targetHeight < secondaryHeight
               || Math.abs(lane.inward - secondaryInward) > 0.01 || Math.abs(lane.overhang - secondaryOverhang) > 0.01
               || lane.beforeTarget || !lane.atTargetStart || !lane.atStart || !lane.atButtonEnd || !lane.afterTarget
               || (secondaryOverhang > 1 && lane.overhangHit !== true)) {
-              failures.push(`${label}: the 48x48 remove target reaches ${secondaryInward} px inward and ${secondaryOverhang} px past the chip end: ${JSON.stringify(lane)}`);
+              failures.push(`${label}: the ${secondaryWidth}x${secondaryHeight} remove target reaches ${secondaryInward} px inward and ${secondaryOverhang} px past the chip end: ${JSON.stringify(lane)}`);
             }
 
             const neighbours = await demo.evaluate(article => {
@@ -201,7 +203,8 @@ test("chip hit target", async ({ launchBrowser, browserName }) => {
                 if (!surface) return { error: "no chip to measure" };
                 const style = document.createElement("style");
                 const resetClass = "mtrl-chip-target-before";
-                style.textContent = `.${resetClass} .mtrl-chip__remove::before, .${resetClass} .mtrl-chip__trailing-action::before { left: 0 !important; right: 0 !important; }`;
+                const baseCss = `.${resetClass} .mtrl-chip__remove::before, .${resetClass} .mtrl-chip__trailing-action::before { left: 0 !important; right: 0 !important; }`;
+                style.textContent = baseCss;
                 document.head.append(style);
                 const row = document.createElement("div");
                 row.style.cssText = "position:absolute;left:0;top:0;visibility:hidden;overflow-x:auto;display:flex;gap:8px;width:220px";
@@ -231,23 +234,74 @@ test("chip hit target", async ({ launchBrowser, browserName }) => {
                 row.remove();
                 tight.remove();
                 style.remove();
-                return { before, after, chipWidth };
+
+                const realWrap = document.createElement("div");
+                realWrap.style.cssText = "position:absolute;left:0;top:0;visibility:hidden;width:220px";
+                const host = document.createElement("m-chips");
+                host.setAttribute("scrollable", "");
+                host.setAttribute("aria-label", "Scrollable set");
+                for (let i = 0; i < 4; i++) {
+                  const chip = document.createElement("m-chip");
+                  chip.setAttribute("variant", "input");
+                  chip.setAttribute("value", `v${i}`);
+                  chip.textContent = i === 0 ? "Alex" : `Item ${i + 1}`;
+                  host.append(chip);
+                }
+                realWrap.append(host);
+                document.body.append(realWrap);
+                const shadow = host.shadowRoot;
+                const container = shadow?.querySelector(".mtrl-chips__container") as HTMLElement | null;
+                const realStyle = document.createElement("style");
+                shadow?.append(realStyle);
+                container?.getBoundingClientRect();
+                const realAfter = { client: container?.clientWidth ?? null, scroll: container?.scrollWidth ?? null };
+                realStyle.textContent = baseCss;
+                const realBefore = { client: container?.clientWidth ?? null, scroll: container?.scrollWidth ?? null };
+                realWrap.remove();
+
+                const smallRow = document.createElement("div");
+                smallRow.style.cssText = "position:absolute;left:0;top:0;opacity:0;display:flex;gap:4px";
+                for (let i = 0; i < 2; i++) {
+                  const clone = surface.cloneNode(true) as HTMLElement;
+                  clone.style.flexShrink = "0";
+                  smallRow.append(clone);
+                }
+                document.body.append(smallRow);
+                const smallChips = [...smallRow.querySelectorAll(".mtrl-chip")] as HTMLElement[];
+                const first = smallChips[0]!.getBoundingClientRect();
+                const second = smallChips[1]!.getBoundingClientRect();
+                const y = first.top + first.height / 2;
+                const hitRoot = (inner ?? article.ownerDocument) as ShadowRoot | Document;
+                const prevRemove = smallChips[0]!.querySelector(".mtrl-chip__remove, .mtrl-chip__trailing-action")!;
+                const gapMid = hitRoot.elementFromPoint(first.right + (second.left - first.right) / 2, y);
+                const nextEdge = hitRoot.elementFromPoint(second.left + 0.5, y);
+                const smallGap = {
+                  gap: second.left - first.right,
+                  gapMidHitsRemove: !!gapMid && prevRemove.contains(gapMid),
+                  nextEdgeHitsNext: !!nextEdge && (smallChips[1] === nextEdge || smallChips[1]!.contains(nextEdge)),
+                };
+                smallRow.remove();
+                return { before, after, chipWidth, realBefore, realAfter, smallGap };
               });
-              if ("error" in scroll || !scroll.before || !scroll.after) {
+              if ("error" in scroll || !scroll.before || !scroll.after || !scroll.realBefore || !scroll.realAfter) {
                 failures.push(`${label}: scrollWidth fixture: ${JSON.stringify(scroll)}`);
               } else {
-                const equalRow = scroll.after.rowScroll === scroll.before.rowScroll;
-                const equalTight = scroll.after.tightScroll === scroll.before.tightScroll;
-                const tightFits = scroll.after.tightScroll === scroll.after.tightClient;
+                const rowDelta = scroll.after.rowScroll - scroll.before.rowScroll;
+                const tightDelta = scroll.after.tightScroll - scroll.before.tightScroll;
+                const rawAccepted = (rowDelta === 0 || rowDelta === secondaryOverhang)
+                  && (tightDelta === 0 || tightDelta === secondaryOverhang);
                 const rowScrolls = scroll.before.rowScroll > scroll.before.rowClient;
-                if (!equalRow || !equalTight || !tightFits || !rowScrolls) {
-                  failures.push(`${label}: target changes scrollWidth before/after: ${JSON.stringify(scroll)}`);
+                const realSame = scroll.realAfter.scroll === scroll.realBefore.scroll
+                  && scroll.realAfter.client === scroll.realBefore.client;
+                const smallGapOk = Math.abs(scroll.smallGap.gap - 4) < 0.01
+                  && scroll.smallGap.gapMidHitsRemove && scroll.smallGap.nextEdgeHitsNext;
+                if (!rawAccepted || !rowScrolls || !realSame || !smallGapOk) {
+                  failures.push(`${label}: scrollWidth/small-gap: ${JSON.stringify(scroll)}`);
                 }
-                console.log(`${label}: scrollWidth before ${JSON.stringify(scroll.before)} after ${JSON.stringify(scroll.after)}`);
+                console.log(`${label}: scrollWidth before ${JSON.stringify(scroll.before)} after ${JSON.stringify(scroll.after)} real ${JSON.stringify(scroll.realBefore)}/${JSON.stringify(scroll.realAfter)} smallGap ${JSON.stringify(scroll.smallGap)}`);
               }
+
             }
-
-
             const rows = await demo.evaluate(article => {
               const inner = article.querySelector("m-chips")?.shadowRoot;
               const root = inner ?? article;
@@ -315,9 +369,9 @@ test("chip hit target", async ({ launchBrowser, browserName }) => {
       // A removable chip's close target is 48 px tall on a 32 px row: 8 px of
       // overhang above and below. Rows that carry one keep a 16 px gap, so two
       // rows' remove targets abut without overlapping; containers without a
-      // remove keep the 8 px default. Horizontally the target reaches 8 px
-      // inward over the action target, the strip the action loses, and 6 px
-      // past the chip, short of the 8 px gap before the next chip (#1343).
+      // remove keep the 8 px default. Horizontally the target starts at the
+      // action target's end, takes no label text, and reaches 6 px past the
+      // chip, leaving 2 px before the next chip at the 8 px gap (#1343).
       const standalone = page.locator("article").filter({ has: page.getByRole("heading", { name: "Standalone input chips in a wrapping row" }) });
       await standalone.scrollIntoViewIfNeeded();
       for (const standaloneDir of ["ltr", "rtl"] as const) {

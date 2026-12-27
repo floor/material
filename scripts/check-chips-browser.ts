@@ -15,10 +15,9 @@ type ChipWindow = Window & {
 export async function checkChipSecondaryTargets(page: Page): Promise<void> {
   for (const dir of ["ltr", "rtl"] as const) {
     for (const variant of ["input", "filter"] as const) {
-      // The 34px secondary button's 48px target reaches 8px inward over the
-      // action target (#1343), so its hit region starts 42px from the inline
-      // end; probe 2px on each side of that boundary.
-      for (const [fromEnd, expected] of [[40, "secondary"], [44, "primary"]] as const) {
+      // The 34px secondary button plus its 6px outward target starts 34px
+      // from the inline end (#1343); probe 2px on each side of that boundary.
+      for (const [fromEnd, expected] of [[32, "secondary"], [36, "primary"]] as const) {
         const point = await page.evaluate(({ dir, variant, fromEnd }) => {
           const { createInputChip, createFilterChip } = (window as unknown as ChipWindow).core;
           const host = document.createElement("div");
