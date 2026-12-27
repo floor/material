@@ -51,15 +51,16 @@ test.beforeAll(async () => {
     const path = new URL(request.url).pathname;
     if (path === "/fixture.js") return new Response(module, { headers: { "content-type": "text/javascript" } });
     if (path === "/fixture.css") return new Response(css, { headers: { "content-type": "text/css" } });
-    return new Response(`<!doctype html><html lang="en" data-theme="baseline">
-      <script type="module" src="/fixture.js"></script></html>`, { headers: { "content-type": "text/html" } });
+    return new Response(`<!doctype html><html lang="en" data-theme="baseline"><head>
+      <link rel="stylesheet" href="/fixture.css"></head>
+      <body><script type="module" src="/fixture.js"></script></body></html>`, { headers: { "content-type": "text/html" } });
   } });
 });
 test.afterAll(() => server?.stop());
 
 const visit = async (page: Page, width: number) => {
   await page.setViewportSize({ width, height: 640 });
-  await page.goto(server.url);
+  await page.goto(server.url.href);
   await page.waitForFunction(() => (window as unknown as Lab).ready);
   await page.evaluate(() => (window as unknown as Lab).open());
   await page.waitForTimeout(400);
