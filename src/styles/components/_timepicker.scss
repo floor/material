@@ -529,32 +529,33 @@ $_standard-default-spatial: 325ms v.spring-linear((
     gap: 8px;
   }
 
-  // Responsive adjustments
+  // Responsive adjustments. The dialog box keeps the time-picker layout at
+  // every width — its own width between the 280px minimum and the 328px
+  // maximum, the extra-large radius, centered margins (#1455): the time
+  // picker spec gives the input dialog 24dp padding and a dynamic size with
+  // no sub-600 full-width rule (read 2026-12-27), and the dialog guidance's
+  // compact full-screen is a distinct variant, not a basic dialog stretched
+  // edge to edge. Only the horizontal variant still stacks below 600px,
+  // where its 520px width no longer fits beside itself.
   @media (max-width: 599px) {
     &__dialog {
-      width: 100%;
-      max-width: 100%;
-      min-height: 460px;
-      border-radius: 0;
-      margin: 0;
-      
       &--horizontal {
         flex-direction: column;
-        
+
         .#{$component}__content {
           flex-direction: column;
         }
-        
+
         .#{$component}__dial {
           margin-inline-start: 0;
         }
       }
     }
-    
+
     &__input-container {
       margin: 16px 0;
     }
-    
+
   }
 }
 
