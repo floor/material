@@ -121,7 +121,8 @@ export const describe = (spec: ComponentSpec): Described => {
     attributes.set(shadowed ? `default${pascal(key)}` : key, { name, type: attribute.type, shadowed });
   }
   if (spec.slot) attributes.set(spec.slot.attribute, { name: spec.slot.attribute, type: "string", shadowed: false });
-  const shadowedBy = new Map([...attributes.values()].filter((a) => a.shadowed).map((a) => [a.name, a]));
+  const shadowedBy = new Map<string, AttributeProp>();
+  for (const attr of attributes.values()) if (attr.shadowed) shadowedBy.set(attr.name, attr);
   return {
     attributes,
     properties,
@@ -150,12 +151,31 @@ export const writeDefaults = (element: HTMLElement, described: Described, read: 
   }
 };
 
+const writeProperty = (target: Record<string, unknown>, property: string, value: unknown): void => {
+  if (value !== undefined && target[property] !== value) target[property] = value;
+};
+
 /** Writes live-state props to the element. A prop that is not given leaves the element's own state. */
 export const writeLive = (element: HTMLElement, described: Described, read: (property: string) => unknown): void => {
   const target = element as unknown as Record<string, unknown>;
+  // Each slider handle stops at the other. When the new range lies wholly
+  // above the old one, move the upper handle out of the way first.
+  if (described.shadowedBy.has("second-value") && typeof target.secondValue === "number") {
+    const low = read("value");
+    const high = read("secondValue");
+    if (typeof low === "number" && typeof high === "number" && low > target.secondValue && low <= high) {
+      target.secondValue = high;
+      target.value = low;
+      return;
+    }
+  }
+  // ScrollField validates value against its current choices. Only it shadows
+  // a values attribute. List.values is the selection, not a list of choices.
+  const valuesFirst = described.shadowedBy.has("values");
+  if (valuesFirst) writeProperty(target, "values", read("values"));
   for (const property of described.properties) {
-    const value = read(property);
-    if (value !== undefined && target[property] !== value) target[property] = value;
+    if (valuesFirst && property === "values") continue;
+    writeProperty(target, property, read(property));
   }
 };
 
