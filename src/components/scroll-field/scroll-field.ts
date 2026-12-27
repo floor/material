@@ -9,6 +9,7 @@ import { SCROLL_FIELD_DEFAULTS, SCROLL_FIELD_EVENTS } from "./constants";
 import { attachScrollInput, createScrollEngine, type ScrollEngine, type Track } from "../../core/scroll/engine";
 import { createWindow, uniformRange, type WindowPlan } from "../../core/scroll/window";
 import { markPrefixUsed } from "../../core/config";
+import { isServerDocument } from "../../core/dom/server-document";
 import type {
   ScrollFieldComponent,
   ScrollFieldConfig,
@@ -207,6 +208,11 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
 
   // --- DOM structure ---
   const element = document.createElement("div");
+  // The server can seed the rows, but only CSS can resolve a host's pitch.
+  const owner = element.ownerDocument;
+  const serverPitch = isServerDocument(owner) || !owner.defaultView
+    ? `var(--${prefix}-scroll-field-pitch, ${SCROLL_FIELD_DEFAULTS.DEFAULT_PITCH}px)`
+    : undefined;
   const resolvedSize = (): Exclude<ScrollFieldSize, "auto"> =>
     config.size && config.size !== "auto" ? config.size : inferSize(items.map(formatValue));
 
@@ -490,8 +496,10 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
     };
 
     rowWindow.update(plan, windowPx, visibleExtent, [], (node, slot) => {
-      const dy = (slot.occurrence - rowFloat) * p;
-      node.element.style.transform = `translate3d(0, ${dy.toFixed(2)}px, 0)`;
+      const offset = slot.occurrence - rowFloat;
+      node.element.style.transform = serverPitch
+        ? `translate3d(0, calc(${serverPitch} * ${offset}), 0)`
+        : `translate3d(0, ${(offset * p).toFixed(2)}px, 0)`;
       const isSelected = slot.occurrence === centreRow;
       node.element.toggleAttribute("data-selected", isSelected);
       node.element.setAttribute("aria-selected", isSelected ? "true" : "false");
