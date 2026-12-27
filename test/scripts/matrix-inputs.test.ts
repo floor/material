@@ -81,6 +81,8 @@ test("unimported non-member component edits do not stale any matrix page", () =>
   await write("src/elements/orphan.ts", "export const tag = 'm-orphan';");
   await write("src/styles/components/_orphan.scss", ".mtrl-orphan { display: block; }");
   await write("src/styles/elements/_orphan.scss", "m-orphan { display: block; }");
+  await write("src/elements/grouped.ts", "export const tag = 'm-grouped';");
+  await write("src/styles/elements/_grouped.scss", "m-grouped { display: flex; }");
   expect(await changed()).toEqual([]);
 }));
 
@@ -388,6 +390,8 @@ test.each([
   "src/styles/components/_scaffold.scss",
   "src/styles/components/_scaffold-shadow.scss",
   "src/components/listbox/listbox.ts",
+  "src/elements/text-field-group.ts",
+  "src/styles/elements/_text-field-group.scss",
 ])("editing unimported non-member %s changes no page input hash", path => withLiveEdit(
   path,
   text => `${text}\n// non-member edit\n`,

@@ -504,9 +504,20 @@ export async function matrixInputs(root: string, reader: BindingReader): Promise
   const members = new Set(reader.bindings.map(binding => componentName(binding.id)));
   const files = await sourceFiles(root);
   const components = new Set(members);
+  const elementModules = new Set<string>();
+  const elementSheets = new Set<string>();
   for (const path of files) {
     const dir = /^src\/components\/([^/]+)\//.exec(path)?.[1];
-    if (dir) components.add(componentName(dir));
+    if (dir) { components.add(componentName(dir)); continue; }
+    const element = /^src\/elements\/([^/.]+)\.ts$/.exec(path)?.[1];
+    if (element && element !== "index") { elementModules.add(element); continue; }
+    const sheet = /^src\/styles\/elements\/_([^/.]+)\.scss$/.exec(path)?.[1];
+    if (sheet && sheet !== "index") elementSheets.add(sheet);
+  }
+  // An element wrapper with its own pre-upgrade stylesheet (such as
+  // text-field-group) is a component rather than shared element infrastructure.
+  for (const name of elementModules) {
+    if (elementSheets.has(name)) components.add(componentName(name));
   }
   const shadowOwners = new Map<string, string>();
   for (const [name, style] of Object.entries(componentStyles)) {
