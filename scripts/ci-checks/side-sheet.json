@@ -10,6 +10,7 @@
     "side-sheet-divider:check",
     "side-sheet-modal-corners:check",
     "side-sheet-pressed-state:check",
+    "side-sheet-preupgrade-rtl:check",
     "spring-tokens:check"
   ]
 }
