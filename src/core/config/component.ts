@@ -63,14 +63,6 @@ export const mergeComponentConfig = function createComponentConfig<T extends Bas
     componentName as keyof ComponentConfigMap,
   );
 
-  // First check for className, fall back to class
-  const userClassName =
-    userConfig.className !== undefined
-      ? userConfig.className
-      : userConfig.class;
-  const defaultClassName =
-    defaults.className !== undefined ? defaults.className : defaults.class;
-
   // Create a new object with proper precedence:
   // 1. Component defaults (lowest priority)
   // 2. Global defaults (medium priority)
@@ -83,15 +75,27 @@ export const mergeComponentConfig = function createComponentConfig<T extends Bas
     componentName,
     prefix: PREFIX,
     // Use className as the canonical property, falling back to alternatives
-    className: userClassName !== undefined ? userClassName : defaultClassName,
-  };
+    className:
+      userConfig.className ??
+      userConfig.class ??
+      defaults.className ??
+      defaults.class,
+  } as Record<string, unknown>;
+
+  // Restore defaults overwritten with explicit undefined; defined global defaults win.
+  for (const key in config) {
+    if (config[key] === undefined && key !== "className") {
+      const globalVal = (globalDefaults as Record<string, unknown> | undefined)?.[key];
+      config[key] = globalVal !== undefined ? globalVal : (defaults as Record<string, unknown>)[key];
+    }
+  }
 
   // Remove potentially confusing duplicate class property
-  if ("class" in config && config.className !== undefined) {
+  if (config.className !== undefined) {
     delete config.class;
   }
 
-  return config;
+  return config as T & { componentName: string; prefix: string };
 };
 
 /** Merges component defaults, registry defaults and caller overrides. */
@@ -118,15 +122,12 @@ export const createComponentConfig: <T extends BaseComponentConfig & object>(
  */
 export const processClassNames = (
   classNames: string | string[] | null,
-): string => {
-  if (!classNames) return "";
-
-  if (typeof classNames === "string") return classNames;
-
-  return classNames
-    .filter(Boolean) // Remove null, undefined, empty strings
-    .join(" ");
-};
+): string =>
+  !classNames
+    ? ""
+    : typeof classNames === "string"
+      ? classNames
+      : classNames.filter(Boolean).join(" ");
 
 /**
  * Creates a configuration object for withElement HOC
@@ -158,27 +159,15 @@ export const createElementConfig = (
     interactive?: boolean;
   },
 ) => {
-  // Handle class and className from both sources
-  const configClasses = config.className || config.class;
-  const optionsClasses = options.className;
-
-  // Combine all classes
-  // The guard narrows the array to strings: a plain Boolean filter keeps the
-  // element type, so under strictNullChecks every component's element config
-  // failed to type-check against withElement
-  const combinedClassNames = [
-    ...(Array.isArray(configClasses) ? configClasses : [configClasses]),
-    ...(Array.isArray(optionsClasses) ? optionsClasses : [optionsClasses]),
-  ].filter((name): name is string => Boolean(name));
-
-  // Set up element attributes
-  const elementAttributes = options.attributes || {};
+  const combinedClassNames = [config.className || config.class, options.className]
+    .flat()
+    .filter(Boolean) as string[];
 
   return {
     tag: options.tag,
     componentName: config.componentName,
-    attributes: elementAttributes,
-    className: combinedClassNames.length > 0 ? combinedClassNames : undefined,
+    attributes: options.attributes || {},
+    className: combinedClassNames.length ? combinedClassNames : undefined,
     // Common HTML attributes
     id: config.id,
     name: config.name,
