@@ -49,7 +49,8 @@ export const createTimePickerAPI = (
   timeValue: TimeValue,
   config: ResolvedTimePickerConfig,
   options: ApiOptions,
-  formValue: HTMLInputElement | null = null
+  formValue: HTMLInputElement | null = null,
+  host?: { empty: boolean }
 ): TimePickerComponent => {
   // A draft and a committed value. The renderer edits `timeValue`
   // in place: that is the draft, shown while the picker is open. OK commits
@@ -61,27 +62,7 @@ export const createTimePickerAPI = (
   const getValue = () => format(committed);
   // Inline there is no OK: a choice that has come to rest commits.
   const inline = config.inline === true;
-  // Tracks an inline choice already committed before `input` so `commit()`
-  // emits exactly one `change` afterwards.
-  let pendingChange = false;
-  // The committed value changed: the form, then `change`.
-  const notifyChange = () => {
-    const value = getValue();
-    setFormValue(formValue, value);
-    options.events.emit(EVENTS.CHANGE, { value });
-  };
-  // The draft changed: `input`, as a native input's. For an inline choice that
-  // commits immediately, update committed state and the form before notifying.
-  const notifyInput = (_key?: string, _value?: number, settled = false) => {
-    if (inline && settled) {
-      const before = getValue();
-      committed = { ...timeValue };
-      const after = getValue();
-      if (after !== before) {
-        setFormValue(formValue, after);
-        pendingChange = true;
-      }
-    }
+  const notifyInput = () => {
     const event = { value: getValue(), draftValue: format(timeValue) };
     options.events.emit(EVENTS.INPUT, event);
   };
@@ -110,12 +91,17 @@ export const createTimePickerAPI = (
     Object.assign(timeValue, committed);
     render();
   };
-  const commit = () => {
+  const commit = (draftMoved = false) => {
     const before = getValue();
+    const first = inline && host?.empty;
+    if (first) host.empty = false;
     committed = { ...timeValue };
-    const changed = pendingChange || getValue() !== before;
-    pendingChange = false;
-    if (changed) notifyChange();
+    const value = getValue();
+    const changed = first || value !== before;
+    if (changed) setFormValue(formValue, value);
+    if (draftMoved) notifyInput();
+    if (changed && getValue() === value && !(inline && host?.empty))
+      options.events.emit(EVENTS.CHANGE, { value });
   };
   let disabled = config.disabled === true;
   const markDisabled = () => {
@@ -271,7 +257,6 @@ export const createTimePickerAPI = (
         timeValue.period = hours >= 12 ? TIME_PERIOD.PM : TIME_PERIOD.AM;
         
         committed = { ...timeValue };
-        pendingChange = false;
 
         // Re-render time picker, which writes the form value. Silently: a
         // value set by script emits neither `change` nor onChange, as a
