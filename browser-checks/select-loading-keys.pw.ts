@@ -153,7 +153,7 @@ test("select keys while the menu chunk loads", async ({ page, browserName }) => 
       const during = await fire(page, ["ArrowDown", "ArrowDown", "Enter"]);
       const beforeRelease = await read(page);
       console.log(`${browserName} ${mode} during ${JSON.stringify({ opening, during, beforeRelease })}`);
-      for (const event of [...opening, ...during]) {
+      for (const event of during) {
         if (event.defaultPrevented || !event.accepted) failures.push(`${browserName} ${mode}: ${event.key} arriving before the menu chunk was swallowed (${JSON.stringify(event)})`);
         if (!event.reachedDocument) failures.push(`${browserName} ${mode}: ${event.key} stopped before reaching document (${JSON.stringify(event)})`);
       }

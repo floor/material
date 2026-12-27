@@ -372,7 +372,15 @@ const setupCombobox = (
   let buffer = "";
   let lastTyped = 0;
   let connected = false;
+  let menuLoaded = false;
   let queued: KeyboardEvent[] = [];
+  menu.whenReady(() => { menuLoaded = true; });
+  const claim = (event: KeyboardEvent): void => {
+    // A closed select's keyboard map is its own before the menu chunk has
+    // arrived; keys that arrive while the open select waits for the menu are
+    // left to the browser and queued for replay.
+    if (menuLoaded || !menu.isOpen()) event.preventDefault();
+  };
 
   const options = (): HTMLElement[] =>
     Array.from(menu.element.querySelectorAll<HTMLElement>('[role="option"]'));
@@ -536,7 +544,7 @@ const setupCombobox = (
     const isOpen = menu.isOpen();
     const printable = e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey;
     if (isOpen && !connected && (printable || /^(Arrow(Down|Up)|Page(Down|Up)|Home|End|Enter| )$/.test(e.key))) {
-      e.preventDefault();
+      claim(e);
       queued.push(e);
       return;
     }
@@ -546,49 +554,49 @@ const setupCombobox = (
     const index = active ? list.indexOf(active) : -1;
 
     if (e.altKey && e.key === "ArrowDown") {
-      e.preventDefault();
+      claim(e);
       if (!isOpen) open("selected", e);
       return;
     }
     if (e.altKey && e.key === "ArrowUp") {
-      e.preventDefault();
+      claim(e);
       if (isOpen) commit(e);
       return;
     }
 
     switch (e.key) {
       case "ArrowDown":
-        e.preventDefault();
+        claim(e);
         if (!isOpen) open("selected", e);
         else move(index + 1);
         return;
       case "ArrowUp":
-        e.preventDefault();
+        claim(e);
         if (!isOpen) open("selected", e);
         else move(index - 1);
         return;
       case "Home":
-        e.preventDefault();
+        claim(e);
         if (!isOpen) open("first", e);
         else move(0);
         return;
       case "End":
-        e.preventDefault();
+        claim(e);
         if (!isOpen) open("last", e);
         else move(list.length - 1);
         return;
       case "PageDown":
         if (!isOpen) return;
-        e.preventDefault();
+        claim(e);
         move(index + PAGE);
         return;
       case "PageUp":
         if (!isOpen) return;
-        e.preventDefault();
+        claim(e);
         move(index - PAGE);
         return;
       case "Enter":
-        e.preventDefault();
+        claim(e);
         // A held Enter repeats. Only the first press opens or chooses; a
         // repeat must not choose and then reopen the listbox.
         if (e.repeat) return;
@@ -597,7 +605,7 @@ const setupCombobox = (
         return;
       case "Escape":
         if (!isOpen) return;
-        e.preventDefault();
+        claim(e);
         close(e);
         return;
       case "Tab":
@@ -610,14 +618,14 @@ const setupCombobox = (
 
     // Space selects, unless it continues a search already being typed
     if (e.key === " " && !buffer) {
-      e.preventDefault();
+      claim(e);
       if (isOpen) commit(e);
       else open("selected", e);
       return;
     }
 
     if (printable) {
-      e.preventDefault();
+      claim(e);
       if (!isOpen) open("selected", e);
       if (!menu.isOpen()) return;
       if (!connected) queued.push(e);
@@ -741,11 +749,12 @@ export const withMenu =
     const menuRootClass = menuRootClassFor(baselineSurface, menuVariant);
     const menuDensity = menuDensityFor(config, config.density || "default");
     const selectedIndicator = menuOptionIndicator ?? config.selectedIndicator ?? "check";
+    let menuLoaded = false;
     const pending = listbox
       ? null
       : createPendingMenuKeys(textField.input, (event: Event) => {
           menu.close(event, false);
-        }, { getPopup: (): HTMLElement => menu.element });
+        }, { getPopup: (): HTMLElement => menu.element, swallow: () => menuLoaded });
     // One settings object, kept: a density set after creation and before the
     // first open is what the menu is created with.
     const menuSettings = {
@@ -774,6 +783,7 @@ export const withMenu =
       prepareSurface: compat?.select(component.element, config),
     };
     const menu = createOnDemandMenu(menuSettings, initialItems);
+    menu.whenReady(() => { menuLoaded = true; });
     if (pending) {
       menu.on("close", pending.take);
       const { destroy } = menu;
@@ -882,7 +892,7 @@ export const withMenu =
           pending?.start();
           menu.open(e, "keyboard");
         } else if (e.key === "Escape" && menu.isOpen()) {
-          e.preventDefault();
+          if (menuLoaded) e.preventDefault();
           menu.close(e);
         }
       });

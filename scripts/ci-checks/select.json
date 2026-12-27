@@ -7,6 +7,7 @@
     "select-check-dense:check",
     "select-field-parity:check",
     "select-focus-ring:check",
+    "select-loading-keys:check",
     "select-opening-keys:check",
     "select-popup:check",
     "select-pressed-state:check",
