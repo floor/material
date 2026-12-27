@@ -40,7 +40,7 @@ const LIMIT = 0.5;
 const INSET_LIMIT = 1;
 
 /**
- * Judges the first frame after the upgrade against the replay waiver.
+ * Judges the first frame after the upgrade against the replay waiver (#2354).
  *
  * The replay is nondeterministic: the upgrade's class reconciliation starts
  * the floated label's transition on an already-floated field, and which of
