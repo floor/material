@@ -378,7 +378,7 @@ that carries the `full-ci` label.
 - In CI, a pull request into any branch other than `main` runs the full matrix.
 - Adding `full-ci` starts full CI, including on documents-only pull requests. An opening or label event uses the result of an earlier full run for the same pull request, head and base when available.
 - `ci-ok` (and `check`, which mirrors it) fails when a job the run was meant to run was skipped. On a `release/*` pull request, `ci-ok` fails if `changes`, `build`, `package`, `browser`, or `comparators` was skipped or if the selected browser matrix was not the full one.
-- To pick every check the gate runs for a diff, run `bun scripts/guard-checks.ts <base> <head>` (or `<base>..<head>`). It prints one check per line with its reason and combines `scripts/ci-checks.ts`, shared pre-upgrade inputs (`*-server:check` and `*-adapters:check`), `scripts/conformance/matrix-inputs.ts` (`matrix:provenance` and `matrix:check`), stylesheet checks, and the always-on gates with `build` first.
+- To pick every check the gate runs for a diff, run `bun scripts/guard-checks.ts <base> <head>` (or `<base>..<head>`). It prints one check per line with its reason and combines `scripts/ci-checks.ts`, shared pre-upgrade inputs (`*-server:check` and `*-adapters:check`), `scripts/conformance/matrix-inputs.ts` (`matrix:provenance` and `matrix:check`), the matrix comparison (picks `matrix:check` whenever `compareMatrix` names at least one component), stylesheet checks, and the always-on gates with `build` first.
 
 ## Commit and pull request format
 

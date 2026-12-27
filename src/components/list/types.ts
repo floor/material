@@ -178,9 +178,9 @@ export interface ListItem {
    *
    * A control with no accessible name of its own takes the row's headline
    * as its name and the supporting text as its description; a name the app
-   * gave always wins. With `trackSelection`, a checkable control is the
-   * row's action too: a click on the row reaches it, and the row's selected
-   * state follows the control's.
+   * gave always wins. With `trackSelection`, a native checkable control and
+   * its row share selection. A trailing `<m-switch>` or `<m-checkbox>`
+   * shares selection only when `multiSelect` is also on.
    */
   trailing?: ListSlot;
   /** Blocks user activation; programmatic selection is still allowed. */

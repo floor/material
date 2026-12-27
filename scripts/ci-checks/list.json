@@ -2,7 +2,9 @@
   "checks": [
     "list-conformance:check",
     "list-drifts:check",
+    "list-element-controls:check",
     "list-item-trailing-slot:check",
+    "list-row-refresh-focus:check",
     "list-row-targets:check",
     "list-selected-state-layer:check",
     "list-trailing-gap:check",
