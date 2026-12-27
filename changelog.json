@@ -1,18 +1,18 @@
 {
-  "version": "3.23.14",
+  "version": "3.23.15",
   "date": "2026-12-27",
   "entries": [
     {
       "type": "Fixed",
       "component": "Scroll field",
-      "summary": "Server-rendered rows keep their spacing when a time picker or scroll field upgrades.",
-      "pr": 2332
+      "summary": "Honour `--mtrl-scroll-field-padding-inline` at every size (`small`, `medium`, `large`) for both the class and the element.",
+      "pr": 2333
     },
     {
       "type": "Fixed",
       "component": "Time picker",
-      "summary": "Inline AM/PM and mode controls align with the fields, with 8 px gaps and 48 px touch targets.",
-      "pr": 2327
+      "summary": "Commit inline choices before emitting `input` so listeners, getters, and form data already read the new time.",
+      "pr": 2336
     }
   ]
 }
