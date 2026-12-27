@@ -65,12 +65,14 @@ const entries = {
       : "export const render = () => renderToString(h(App, { lower: 25 }));"}
   `,
   vue: (client: boolean) => `
-    import { createSSRApp, h as vnode, onMounted, ref, vModelCheckbox, vModelSelect, vModelText, withDirectives } from "vue";
+    import { createSSRApp, h as vnode, nextTick, ref, vModelCheckbox, vModelSelect, vModelText, withDirectives } from "vue";
     ${client ? "" : 'import { renderToString } from "@vue/server-renderer";'}
     const app = lower => createSSRApp({
       setup() {
         const models = { "edit-text": ref("Ada"), "edit-autofill": ref("Ada") };
         const reports = ref({ "edit-text": [], "edit-autofill": [] });
+        const plainText = ref("Ada");
+        const plainAutofill = ref("Ada");
         const h = (component, props, children) => {
           const model = models[props.id];
           return vnode(component, model ? {
@@ -78,11 +80,14 @@ const entries = {
             "onUpdate:modelValue": value => { reports.value[props.id].push(value); model.value = value; },
           } : props, children ? { default: children } : undefined);
         };
-        const native = (tag, id, directive, value, props, children) =>
-          withDirectives(vnode(tag, { id, ...props, "onUpdate:modelValue": () => {} }, children), [[directive, value]]);
-        ${client ? "onMounted(ready);" : ""}
+        const native = (tag, id, directive, value, props, children, update = () => {}) =>
+          withDirectives(vnode(tag, { id, ...props, "onUpdate:modelValue": update }, children), [[directive, value]]);
         return () => [
           ...view(h, lower),
+          native("input", "plain-text", vModelText, plainText.value, { value: plainText.value }, undefined,
+            value => { plainText.value = value; }),
+          native("input", "plain-autofill", vModelText, plainAutofill.value,
+            { value: plainAutofill.value, autocomplete: "given-name" }, undefined, value => { plainAutofill.value = value; }),
           native("input", "plain-checkbox", vModelCheckbox, false, { type: "checkbox" }),
           native("select", "plain-select", vModelSelect, "a", {}, [
             vnode("option", { value: "a" }, "Alpha"), vnode("option", { value: "b" }, "Beta"),
@@ -93,7 +98,7 @@ const entries = {
         ];
       },
     });
-    ${client ? "window.hydrateEdits = () => app(30).mount(root());"
+    ${client ? "window.hydrateEdits = async () => { app(30).mount(root()); await nextTick(); ready(); };"
       : "export const render = () => renderToString(app(25));"}
   `,
   solid: (client: boolean) => `
@@ -175,7 +180,7 @@ test.beforeAll(async () => {
     };
     fixtures.set(framework, {
       html: `<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="/styles.css">${fixture.head?.() ?? ""}
-        <main>${references}${framework === "vue" ? "" : nativeChoices}<div id="root">${await fixture.render()}</div></main><script type="module" src="client.js"></script>`,
+        <main>${framework === "vue" ? "" : references + nativeChoices}<div id="root">${await fixture.render()}</div></main><script type="module" src="client.js"></script>`,
       js: await bundle(framework, true),
     });
   }
