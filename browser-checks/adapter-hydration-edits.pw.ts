@@ -65,13 +65,32 @@ const entries = {
       : "export const render = () => renderToString(h(App, { lower: 25 }));"}
   `,
   vue: (client: boolean) => `
-    import { createSSRApp, h as vnode, onMounted } from "vue";
+    import { createSSRApp, h as vnode, onMounted, ref, vModelCheckbox, vModelSelect, vModelText, withDirectives } from "vue";
     ${client ? "" : 'import { renderToString } from "@vue/server-renderer";'}
-    const h = (component, props, children) => vnode(component, props, children ? { default: children } : undefined);
     const app = lower => createSSRApp({
       setup() {
+        const models = { "edit-text": ref("Ada"), "edit-autofill": ref("Ada") };
+        const reports = ref({ "edit-text": [], "edit-autofill": [] });
+        const h = (component, props, children) => {
+          const model = models[props.id];
+          return vnode(component, model ? {
+            ...props, value: undefined, modelValue: model.value,
+            "onUpdate:modelValue": value => { reports.value[props.id].push(value); model.value = value; },
+          } : props, children ? { default: children } : undefined);
+        };
+        const native = (tag, id, directive, value, props, children) =>
+          withDirectives(vnode(tag, { id, ...props, "onUpdate:modelValue": () => {} }, children), [[directive, value]]);
         ${client ? "onMounted(ready);" : ""}
-        return () => view(h, lower);
+        return () => [
+          ...view(h, lower),
+          native("input", "plain-checkbox", vModelCheckbox, false, { type: "checkbox" }),
+          native("select", "plain-select", vModelSelect, "a", {}, [
+            vnode("option", { value: "a" }, "Alpha"), vnode("option", { value: "b" }, "Beta"),
+          ]),
+          native("input", "plain-lower", vModelText, lower, { type: "range", value: lower }),
+          native("input", "plain-upper", vModelText, 75, { type: "range", value: 75 }),
+          vnode("output", { id: "vue-bound-state" }, JSON.stringify(reports.value)),
+        ];
       },
     });
     ${client ? "window.hydrateEdits = () => app(30).mount(root());"
@@ -135,6 +154,8 @@ async function bundle(framework: Framework, client: boolean): Promise<string> {
 const references = `
   <label>Plain text <input id="plain-text" value="Ada"></label>
   <label>Plain autofill <input id="plain-autofill" value="Ada" autocomplete="given-name"></label>
+`;
+const nativeChoices = `
   <label>Plain checkbox <input type="checkbox" id="plain-checkbox"></label>
   <label>Plain select <select id="plain-select"><option value="a">Alpha</option><option value="b">Beta</option></select></label>
   <label>Plain lower <input type="range" id="plain-lower" value="25"></label>
@@ -154,7 +175,7 @@ test.beforeAll(async () => {
     };
     fixtures.set(framework, {
       html: `<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="/styles.css">${fixture.head?.() ?? ""}
-        <main>${references}<div id="root">${await fixture.render()}</div></main><script type="module" src="client.js"></script>`,
+        <main>${references}${framework === "vue" ? "" : nativeChoices}<div id="root">${await fixture.render()}</div></main><script type="module" src="client.js"></script>`,
       js: await bundle(framework, true),
     });
   }
@@ -230,11 +251,11 @@ for (const framework of frameworks) {
       expect(await input.evaluate((node: HTMLInputElement) => [node.selectionStart, node.selectionEnd])).toEqual([4, 4]);
     }
 
-    await page.evaluate(() => {
+    await page.evaluate((vue) => {
       // The app also updates the untouched lower value between the server and client.
-      document.querySelector<HTMLInputElement>("#plain-lower")!.value = "30";
+      if (!vue) document.querySelector<HTMLInputElement>("#plain-lower")!.value = "30";
       (window as HydrationWindow).hydrateEdits();
-    });
+    }, framework === "vue");
     await page.waitForFunction(() => (window as HydrationWindow).hydrationReady === true);
     expect(await page.evaluate(() => (window as HydrationWindow).serverHosts!
       .every(host => document.getElementById(host.id) === host))).toBe(true);
@@ -247,6 +268,11 @@ for (const framework of frameworks) {
     await expect(page.locator("#edit-select")).toHaveJSProperty("value", await page.locator("#plain-select").inputValue());
     await expect(handles.nth(0)).toHaveAttribute("aria-valuenow", await page.locator("#plain-lower").inputValue());
     await expect(handles.nth(1)).toHaveAttribute("aria-valuenow", await page.locator("#plain-upper").inputValue());
+    if (framework === "vue") {
+      await expect(page.locator("#vue-bound-state")).toHaveText(JSON.stringify({
+        "edit-text": ["Ada!!"], "edit-autofill": ["Grace"],
+      }));
+    }
     if (framework === "svelte") {
       await expect(page.locator("#bound-state")).toHaveText(JSON.stringify(["Ada!!", "Grace", true, "b", 30, 76]));
     }
