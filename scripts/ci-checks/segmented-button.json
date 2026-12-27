@@ -1,5 +1,6 @@
 {
   "checks": [
+    "heap-budgets:check:c",
     "segmented-button-adapters:check",
     "segmented-button-aria-label:check",
     "segmented-button-focus:check",

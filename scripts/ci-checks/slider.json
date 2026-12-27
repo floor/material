@@ -1,6 +1,7 @@
 {
   "checks": [
     "form-reconnect:check",
+    "heap-budgets:check:c",
     "slider:check",
     "slider-overlap:check",
     "spring-tokens:check",

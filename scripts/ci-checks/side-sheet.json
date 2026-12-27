@@ -3,6 +3,7 @@
     "close-icon-button-ripple:check",
     "divider-sheet-conformance:check",
     "forced-colors-edges:check",
+    "heap-budgets:check:b",
     "native-modal-scrims:check",
     "sheet-closed-focus:check",
     "side-sheet-detached:check",

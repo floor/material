@@ -20,6 +20,7 @@
 import { appendFileSync, existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, posix, resolve } from "node:path";
 import { mergeCheckManifests, readCheckManifests, unknownManifestChecks } from "./ci-check-manifests";
+import { HEAP_BUDGET_CHECKS, heapBudgetCheck, heapBudgetComponentsFor, heapBudgetPartOfComponent, isHeapBudgetPart } from "./heap-budget-parts";
 import { entries as conformanceEntries } from "./conformance/entries";
 import { parseText as parseReadmeBlocks } from "./readme-blocks";
 import { isHotPath } from "./release-scope";
@@ -87,7 +88,10 @@ const SHARDS: Readonly<Record<string, readonly string[]>> = {
   "bottom-app-bar-toolbar": ["bottom-app-bar-toolbar"],
   "layout-count": ["layout-count"],
   "measure": ["measure"],
-  "heap-budgets": ["heap-budgets"],
+  "heap-budgets-a": ["heap-budgets-a"],
+  "heap-budgets-b": ["heap-budgets-b"],
+  "heap-budgets-c": ["heap-budgets-c"],
+  "heap-budgets-d": ["heap-budgets-d"],
   "heap-budgets-retention": ["heap-budgets-retention"],
 };
 
@@ -128,7 +132,10 @@ export const GROUPS: readonly Group[] = [
   { group: "elements-a", browsers: "chromium", checks: ["elements:check:a"] },
   { group: "elements-b", browsers: "chromium", checks: ["elements:check:b"] },
   { group: "shadow-styles", browsers: "chromium", checks: ["shadow-styles:check"] },
-  { group: "heap-budgets", browsers: "chromium", checks: ["heap-budgets:check"] },
+  { group: "heap-budgets-a", browsers: "chromium", checks: ["heap-budgets:check:a"] },
+  { group: "heap-budgets-b", browsers: "chromium", checks: ["heap-budgets:check:b"] },
+  { group: "heap-budgets-c", browsers: "chromium", checks: ["heap-budgets:check:c"] },
+  { group: "heap-budgets-d", browsers: "chromium", checks: ["heap-budgets:check:d"] },
   { group: "heap-budgets-retention", browsers: "chromium", checks: ["heap-budgets-retention:check"] },
   { group: "adapters", browsers: "chromium", checks: ["react:check", "react-ssr:check", "vue:check", "svelte:check", "svelte-ssr:check", "vue-ssr:check", "solid-ssr:check", "solid:check", "solid-ssr:floor", "vue-ssr:floor", "react-types:check", "vue-types:check", "solid-types:check", "svelte-types:check", "react-types:floor", "vue-types:floor", "solid-types:floor", "svelte-types:floor"] },
   { group: "components-a", browsers: "chromium firefox webkit", checks: ["core:check"] },
@@ -640,6 +647,16 @@ export const checkExercises = async (
       const arg = file.startsWith("browser-checks/")
         ? grep >= 0 ? /@([\w-]+)/.exec(rest[grep + 1] ?? "")?.[1] : undefined
         : /^[a-z0-9-]+/.exec(rest[0] ?? "")?.[0];
+      // The heap check takes a part letter (a-d), and each part names only
+      // the components whose rows it measures.
+      if (file === "scripts/check-heap-budgets.ts") {
+        if (isHeapBudgetPart(arg)) {
+          for (const name of heapBudgetComponentsFor(arg)) if (components.has(name)) covered.add(name);
+        } else {
+          for (const name of await refsOf(file)) covered.add(name);
+        }
+        continue;
+      }
       // Single-case invocations of scripts/check-elements.ts (menu-opening-focus,
       // menu-dense-padding, card-actions-gap), or of its spec, run only that
       // named case (tagged in COVERS), not the full check-elements suite.
@@ -735,6 +752,7 @@ export const select = ({ files, event, ref, labels = [], runAll = false, fastTie
   if (!files.length) return whole("an empty diff: nothing says what to leave out");
   if (runAll) return whole("the workflow asked for every check");
   const checks = new Set<string>();
+  const direct = new Set<string>();
   const changed = new Set<string>();
   const sharedInputs: string[] = [];
   for (const file of files) {
@@ -742,7 +760,10 @@ export const select = ({ files, event, ref, labels = [], runAll = false, fastTie
     const affected = scopedPatch ? hotPathImporters?.components.get(file) : undefined;
     const directChecks = scopedPatch ? hotPathImporters?.checks.get(file) : undefined;
     for (const component of affected ?? []) changed.add(component);
-    for (const check of directChecks ?? []) checks.add(check);
+    for (const check of directChecks ?? []) {
+      checks.add(check);
+      direct.add(check);
+    }
     if (scopedPatch && file.startsWith("src/styles/elements/")) {
       checks.add("preupgrade:check");
       if (!affected?.size && !directChecks?.size) sharedInputs.push(file);
@@ -753,7 +774,12 @@ export const select = ({ files, event, ref, labels = [], runAll = false, fastTie
       if (!scopedPatch) return whole(`${asked.why} is shared, or unknown to scripts/ci-checks.ts`);
       if (!affected?.size && !directChecks?.size) sharedInputs.push(file);
     }
-    if (asked.kind === "checks") for (const check of asked.checks) checks.add(check);
+    if (asked.kind === "checks") {
+      for (const check of asked.checks) {
+        checks.add(check);
+        direct.add(check);
+      }
+    }
     if (asked.kind === "component") changed.add(asked.name);
   }
   if (sharedInputs.length) {
@@ -773,14 +799,28 @@ export const select = ({ files, event, ref, labels = [], runAll = false, fastTie
       for (const check of hotPathImporters.componentChecks.get(name) ?? []) checks.add(check);
     }
   }
+  const heapChecks = new Set(HEAP_BUDGET_CHECKS);
   for (const [check, covered] of Object.entries(COVERS)) {
+    if (heapChecks.has(check)) continue;
     if (covered.some((name) => touched.has(name))) checks.add(check);
   }
   // The checks that explicitly exercise a touched component, derived from
   // the code. Checks that reach components only through the library or elements
   // index stay in the full sweep (next, nightly, pre-cut), not per PR.
   for (const [check, covered] of exercises) {
+    if (heapChecks.has(check)) continue;
     if ([...covered].some((name) => touched.has(name))) checks.add(check);
+  }
+  // Heap rows follow the changed components (not the components built on
+  // them): a component PR runs only its row's part, while a shared change
+  // widens earlier and a release runs every part.
+  for (const check of direct) if (heapChecks.has(check)) checks.add(check);
+  for (const name of changed) {
+    const part = heapBudgetPartOfComponent(name);
+    if (part) checks.add(heapBudgetCheck(part));
+  }
+  if (releaseType === "patch" || releaseType === "minor") {
+    for (const check of HEAP_BUDGET_CHECKS) checks.add(check);
   }
   if (touched.size) for (const check of SMOKE) checks.add(check);
   const names = [...changed].sort().join(", ");

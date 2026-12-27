@@ -2,6 +2,7 @@
   "checks": [
     "boolean-value-default:check",
     "forced-colors-edges:check",
+    "heap-budgets:check:d",
     "icon-button-tooltip:check",
     "material-compat:check",
     "tooltip-hide-delay:check",

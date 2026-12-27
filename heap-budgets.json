@@ -1,7 +1,7 @@
 {
-  "version": "3.23.14",
+  "version": "3.24.0",
   "measured": {
-    "commit": "0cc0ca4bff198d2fbe0c4f5676ea27c95629e2f4",
+    "commit": "7872dea7b9ce4497dfecb4761bbacb359f667434",
     "date": "2026-12-27"
   },
   "method": {
@@ -16,12 +16,12 @@
       "component": "textField",
       "instances": 1000,
       "factory": {
-        "bytes": 9624.256,
+        "bytes": 9623.872,
         "ceilingBytes": 9875,
         "pass": true
       },
       "element": {
-        "bytes": 11047.932,
+        "bytes": 11015.808,
         "ceilingBytes": 11579,
         "pass": true
       }
@@ -30,12 +30,12 @@
       "component": "carousel",
       "instances": 200,
       "factory": {
-        "bytes": 12907.48,
+        "bytes": 12906,
         "ceilingBytes": 13312,
         "pass": true
       },
       "element": {
-        "bytes": 13947.84,
+        "bytes": 13949.26,
         "ceilingBytes": 14530,
         "pass": true
       }
@@ -44,12 +44,12 @@
       "component": "button",
       "instances": 1000,
       "factory": {
-        "bytes": 4912.384,
+        "bytes": 4891.928,
         "ceilingBytes": 5217,
         "pass": true
       },
       "element": {
-        "bytes": 5746.12,
+        "bytes": 5732.036,
         "ceilingBytes": 6250,
         "pass": true
       }
@@ -58,12 +58,12 @@
       "component": "switch",
       "instances": 1000,
       "factory": {
-        "bytes": 4914.908,
+        "bytes": 4914.544,
         "ceilingBytes": 5315,
         "pass": true
       },
       "element": {
-        "bytes": 5581.54,
+        "bytes": 5582.556,
         "ceilingBytes": 6337,
         "pass": true
       }
@@ -72,13 +72,489 @@
       "component": "checkbox",
       "instances": 1000,
       "factory": {
-        "bytes": 4475.236,
+        "bytes": 4474.756,
         "ceilingBytes": 4867,
         "pass": true
       },
       "element": {
-        "bytes": 5204.38,
+        "bytes": 5253.884,
         "ceilingBytes": 5898,
+        "pass": true
+      }
+    },
+    {
+      "component": "divider",
+      "instances": 1000,
+      "factory": {
+        "bytes": 1367.492,
+        "ceilingBytes": 1561,
+        "pass": true
+      },
+      "element": {
+        "bytes": 1699.8,
+        "ceilingBytes": 1867,
+        "pass": true
+      }
+    },
+    {
+      "component": "badge",
+      "instances": 1000,
+      "factory": {
+        "bytes": 2947.084,
+        "ceilingBytes": 3109,
+        "pass": true
+      },
+      "element": {
+        "bytes": 3278.52,
+        "ceilingBytes": 3452,
+        "pass": true
+      }
+    },
+    {
+      "component": "iconButton",
+      "instances": 1000,
+      "factory": {
+        "bytes": 5345.496,
+        "ceilingBytes": 5496,
+        "pass": true
+      },
+      "element": {
+        "bytes": 6161.248,
+        "ceilingBytes": 6333,
+        "pass": true
+      }
+    },
+    {
+      "component": "fab",
+      "instances": 1000,
+      "factory": {
+        "bytes": 4137.232,
+        "ceilingBytes": 4253,
+        "pass": true
+      },
+      "element": {
+        "bytes": 4621.932,
+        "ceilingBytes": 4771,
+        "pass": true
+      }
+    },
+    {
+      "component": "extendedFab",
+      "instances": 1000,
+      "factory": {
+        "bytes": 4705.456,
+        "ceilingBytes": 4811,
+        "pass": true
+      },
+      "element": {
+        "bytes": 5718.556,
+        "ceilingBytes": 5815,
+        "pass": true
+      }
+    },
+    {
+      "component": "progress",
+      "instances": 1000,
+      "factory": {
+        "bytes": 6763.048,
+        "ceilingBytes": 6944,
+        "pass": true
+      },
+      "element": {
+        "bytes": 7024.024,
+        "ceilingBytes": 7256,
+        "pass": true
+      }
+    },
+    {
+      "component": "loadingIndicator",
+      "instances": 1000,
+      "factory": {
+        "bytes": 3300.828,
+        "ceilingBytes": 3471,
+        "pass": true
+      },
+      "element": {
+        "bytes": 3573.924,
+        "ceilingBytes": 3770,
+        "pass": true
+      }
+    },
+    {
+      "component": "slider",
+      "instances": 1000,
+      "factory": {
+        "bytes": 8288.532,
+        "ceilingBytes": 8477,
+        "pass": true
+      },
+      "element": {
+        "bytes": 9105.348,
+        "ceilingBytes": 9322,
+        "pass": true
+      }
+    },
+    {
+      "component": "card",
+      "instances": 1000,
+      "factory": {
+        "bytes": 3110.532,
+        "ceilingBytes": 3245,
+        "pass": true
+      },
+      "element": {
+        "bytes": 3286.296,
+        "ceilingBytes": 3446,
+        "pass": true
+      }
+    },
+    {
+      "component": "tooltip",
+      "instances": 1000,
+      "factory": {
+        "bytes": 3402.572,
+        "ceilingBytes": 3527,
+        "pass": true
+      },
+      "element": {
+        "bytes": 3783.344,
+        "ceilingBytes": 3925,
+        "pass": true
+      }
+    },
+    {
+      "component": "snackbar",
+      "instances": 1000,
+      "factory": {
+        "bytes": 4013.792,
+        "ceilingBytes": 4138,
+        "pass": true
+      },
+      "element": {
+        "bytes": 5192.34,
+        "ceilingBytes": 5356,
+        "pass": true
+      }
+    },
+    {
+      "component": "appBar",
+      "instances": 500,
+      "factory": {
+        "bytes": 2748.28,
+        "ceilingBytes": 2896,
+        "pass": true
+      },
+      "element": {
+        "bytes": 3870.176,
+        "ceilingBytes": 4034,
+        "pass": true
+      }
+    },
+    {
+      "component": "bottomAppBar",
+      "instances": 500,
+      "factory": {
+        "bytes": 2156.952,
+        "ceilingBytes": 2303,
+        "pass": true
+      },
+      "element": {
+        "bytes": 2665.624,
+        "ceilingBytes": 2825,
+        "pass": true
+      }
+    },
+    {
+      "component": "toolbar",
+      "instances": 500,
+      "factory": {
+        "bytes": 3090.088,
+        "ceilingBytes": 3238,
+        "pass": true
+      },
+      "element": {
+        "bytes": 4726.544,
+        "ceilingBytes": 4867,
+        "pass": true
+      }
+    },
+    {
+      "component": "search",
+      "instances": 500,
+      "factory": {
+        "bytes": 8462.464,
+        "ceilingBytes": 8615,
+        "pass": true
+      },
+      "element": {
+        "bytes": 10373.128,
+        "ceilingBytes": 10754,
+        "pass": true
+      }
+    },
+    {
+      "component": "splitButton",
+      "instances": 500,
+      "factory": {
+        "bytes": 15378.544,
+        "ceilingBytes": 15711,
+        "pass": true
+      },
+      "element": {
+        "bytes": 14858.072,
+        "ceilingBytes": 15181,
+        "pass": true
+      }
+    },
+    {
+      "component": "radios",
+      "instances": 500,
+      "factory": {
+        "bytes": 4006.904,
+        "ceilingBytes": 4168,
+        "pass": true
+      },
+      "element": {
+        "bytes": 4991.736,
+        "ceilingBytes": 5184,
+        "pass": true
+      }
+    },
+    {
+      "component": "tabs",
+      "instances": 500,
+      "factory": {
+        "bytes": 20150.52,
+        "ceilingBytes": 20616,
+        "pass": true
+      },
+      "element": {
+        "bytes": 21100.784,
+        "ceilingBytes": 21607,
+        "pass": true
+      }
+    },
+    {
+      "component": "chips",
+      "instances": 500,
+      "factory": {
+        "bytes": 15089.232,
+        "ceilingBytes": 15485,
+        "pass": true
+      },
+      "element": {
+        "bytes": 16515.176,
+        "ceilingBytes": 17088,
+        "pass": true
+      }
+    },
+    {
+      "component": "buttonGroup",
+      "instances": 500,
+      "factory": {
+        "bytes": 15517.768,
+        "ceilingBytes": 15819,
+        "pass": true
+      },
+      "element": {
+        "bytes": 17001.136,
+        "ceilingBytes": 17431,
+        "pass": true
+      }
+    },
+    {
+      "component": "list",
+      "instances": 500,
+      "factory": {
+        "bytes": 5559.704,
+        "ceilingBytes": 5749,
+        "pass": true
+      },
+      "element": {
+        "bytes": 7205.832,
+        "ceilingBytes": 7381,
+        "pass": true
+      }
+    },
+    {
+      "component": "menu",
+      "instances": 500,
+      "factory": {
+        "bytes": 11749.776,
+        "ceilingBytes": 12000,
+        "pass": true
+      },
+      "element": {
+        "bytes": 13767.864,
+        "ceilingBytes": 14080,
+        "pass": true
+      }
+    },
+    {
+      "component": "fabMenu",
+      "instances": 1000,
+      "factory": {
+        "bytes": 24748.312,
+        "ceilingBytes": 25176,
+        "pass": true
+      },
+      "element": {
+        "bytes": 26634.308,
+        "ceilingBytes": 27144,
+        "pass": true
+      }
+    },
+    {
+      "component": "select",
+      "instances": 500,
+      "factory": {
+        "bytes": 16017.056,
+        "ceilingBytes": 16368,
+        "pass": true
+      },
+      "element": {
+        "bytes": 17168.352,
+        "ceilingBytes": 17645,
+        "pass": true
+      }
+    },
+    {
+      "component": "navigationBar",
+      "instances": 200,
+      "factory": {
+        "bytes": 3104.52,
+        "ceilingBytes": 3250,
+        "pass": true
+      },
+      "element": {
+        "bytes": 4288.3,
+        "ceilingBytes": 4463,
+        "pass": true
+      }
+    },
+    {
+      "component": "navigationRail",
+      "instances": 200,
+      "factory": {
+        "bytes": 3925.32,
+        "ceilingBytes": 4083,
+        "pass": true
+      },
+      "element": {
+        "bytes": 5464.98,
+        "ceilingBytes": 5602,
+        "pass": true
+      }
+    },
+    {
+      "component": "navigationDrawer",
+      "instances": 200,
+      "factory": {
+        "bytes": 6934.68,
+        "ceilingBytes": 7097,
+        "pass": true
+      },
+      "element": {
+        "bytes": 9236.5,
+        "ceilingBytes": 9495,
+        "pass": true
+      }
+    },
+    {
+      "component": "dialog",
+      "instances": 200,
+      "factory": {
+        "bytes": 6850.96,
+        "ceilingBytes": 6994,
+        "pass": true
+      },
+      "element": {
+        "bytes": 8644.8,
+        "ceilingBytes": 8820,
+        "pass": true
+      }
+    },
+    {
+      "component": "bottomSheet",
+      "instances": 200,
+      "factory": {
+        "bytes": 5492.28,
+        "ceilingBytes": 5611,
+        "pass": true
+      },
+      "element": {
+        "bytes": 7325.72,
+        "ceilingBytes": 7496,
+        "pass": true
+      }
+    },
+    {
+      "component": "sideSheet",
+      "instances": 200,
+      "factory": {
+        "bytes": 9602.94,
+        "ceilingBytes": 9800,
+        "pass": true
+      },
+      "element": {
+        "bytes": 10968.44,
+        "ceilingBytes": 11211,
+        "pass": true
+      }
+    },
+    {
+      "component": "datepicker",
+      "instances": 200,
+      "factory": {
+        "bytes": 7284.64,
+        "ceilingBytes": 7551,
+        "pass": true
+      },
+      "element": {
+        "bytes": 8872.08,
+        "ceilingBytes": 9020,
+        "pass": true
+      }
+    },
+    {
+      "component": "timepicker",
+      "instances": 500,
+      "factory": {
+        "bytes": 9157.68,
+        "ceilingBytes": 9415,
+        "pass": true
+      },
+      "element": {
+        "bytes": 11000.224,
+        "ceilingBytes": 11333,
+        "pass": true
+      }
+    },
+    {
+      "component": "scrollField",
+      "instances": 500,
+      "factory": {
+        "bytes": 7473.248,
+        "ceilingBytes": 7569,
+        "pass": true
+      },
+      "element": {
+        "bytes": 9373.648,
+        "ceilingBytes": 9547,
+        "pass": true
+      }
+    },
+    {
+      "component": "segmentedButton",
+      "instances": 500,
+      "factory": {
+        "bytes": 5065.608,
+        "ceilingBytes": 5266,
+        "pass": true
+      },
+      "element": {
+        "bytes": 6320.6,
+        "ceilingBytes": 6514,
         "pass": true
       }
     }

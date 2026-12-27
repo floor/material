@@ -1,6 +1,7 @@
 {
   "checks": [
     "divider-sheet-conformance:check",
-    "drawer-divider:check"
+    "drawer-divider:check",
+    "heap-budgets:check:d"
   ]
 }

@@ -1,5 +1,6 @@
 {
   "checks": [
+    "heap-budgets:check:c",
     "modal-focus-trap:check",
     "native-modal-scrims:check",
     "navigation-rail-pressed-state:check",

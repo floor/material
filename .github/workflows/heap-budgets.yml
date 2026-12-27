@@ -26,6 +26,10 @@ jobs:
     if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [a, b, c, d]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -41,13 +45,17 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bunx playwright install chromium
       - run: bun run build
-      - name: Verify per-instance and per-event heap budgets
-        run: bun run heap-budgets:check
+      - name: Verify per-instance and per-event heap budgets (part ${{ matrix.part }})
+        run: bun run heap-budgets:check:${{ matrix.part }}
 
   verify-next:
     if: github.event_name == 'schedule' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [a, b, c, d]
     steps:
       - id: next_ref
         shell: bash
@@ -70,5 +78,5 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bunx playwright install chromium
       - run: bun run build
-      - name: Verify per-instance and per-event heap budgets on next
-        run: bun run heap-budgets:check
+      - name: Verify per-instance and per-event heap budgets on next (part ${{ matrix.part }})
+        run: bun run heap-budgets:check:${{ matrix.part }}

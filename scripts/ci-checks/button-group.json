@@ -8,6 +8,7 @@
     "button-selected-square:check",
     "density:check",
     "forced-colors-buttons:check",
+    "heap-budgets:check:d",
     "preupgrade:check",
     "ripple-zoom:check",
     "spring-tokens:check"

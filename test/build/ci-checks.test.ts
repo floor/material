@@ -12,6 +12,7 @@ import { namedEngines } from "../../browser-checks/named-engines";
 import { browserSpecs } from "../../scripts/browser-check-command";
 import { browserShards, checkExercises, checksOfScript, COVERS, elementIndex, FAST_TIER_VARIABLE, FULL_LABEL, GROUPS, NO_CHECK_OF_ITS_OWN, SMOKE, classify, componentFolders, componentImports, dependentsOf, hostGroups, select } from "../../scripts/ci-checks";
 import { manifestPlacementFailures, mergeCheckManifests, parseCheckManifest, readCheckManifests, unknownManifestChecks } from "../../scripts/ci-check-manifests";
+import { HEAP_BUDGET_PARTS, heapBudgetCheck, heapBudgetPartOfComponent } from "../../scripts/heap-budget-parts";
 
 const { YAML } = Bun as unknown as { YAML: { parse(text: string): unknown } };
 
@@ -49,9 +50,9 @@ describe("the browser matrix", () => {
     }
   });
 
-  test("packs the full matrix into 41 shards with every group and engine", () => {
+  test("packs the full matrix into 44 shards with every group and engine", () => {
     const shards = browserShards(GROUPS);
-    expect(shards).toHaveLength(41);
+    expect(shards).toHaveLength(44);
     expect(shards.find(shard => shard.group === "layout-count")).toEqual({
       group: "layout-count",
       browsers: "chromium",
@@ -84,7 +85,7 @@ describe("the browser matrix", () => {
       "carousel-layout-padding-chromium", "carousel-layout-padding-webkit-ltr", "carousel-layout-padding-webkit-rtl",
       "carousel-fluid", "carousel-fluid-firefox", "carousel-fluid-webkit",
       "timepicker-scroll", "timepicker-element-motion",
-      "scaffold-a", "ssr-b", "heap-budgets", "heap-budgets-retention",
+      "scaffold-a", "ssr-b", "heap-budgets-a", "heap-budgets-b", "heap-budgets-c", "heap-budgets-d", "heap-budgets-retention",
     ]) {
       expect(shards.find(shard => shard.group === name)?.groups).toEqual(GROUPS.filter(group => group.group === name));
     }
@@ -189,6 +190,16 @@ describe("what each check covers", () => {
     expect(manifestPlacementFailures(withNew, manifests)).toEqual(["brand-new: no manifest scripts/ci-checks/brand-new.json"]);
   });
 
+  test("each component manifest names the heap part that holds its row", () => {
+    const manifests = readCheckManifests(resolve(import.meta.dir, "../.."));
+    for (const comp of components) {
+      const listed = manifests.get(comp)!.checks.filter((check) => check.startsWith("heap-budgets:check"));
+      const part = heapBudgetPartOfComponent(comp);
+      const expected = NO_CHECK_OF_ITS_OWN.includes(comp) || !part ? [] : [heapBudgetCheck(part)];
+      expect(listed, comp).toEqual(expected);
+    }
+  });
+
   test("COVERS and NO_CHECK_OF_ITS_OWN are exactly the manifests merged", () => {
     const manifests = readCheckManifests(resolve(import.meta.dir, "../.."));
     const merged = mergeCheckManifests(manifests);
@@ -212,7 +223,7 @@ describe("the fast tier", () => {
     const result = pick(["src/components/carousel/engine/windowed.ts", ".changes/carousel.md", "scripts/fixtures/sass-config-baseline.json", "test/components/carousel/carousel.test.ts"]);
     expect(result.full).toBe(false);
     expect(result.checks).toEqual(expect.arrayContaining(["carousel-behaviour-a:check", "carousel-behaviour-b:check", "carousel-behaviour-keys-firefox:check", "carousel-behaviour-keys-webkit:check", "carousel-compare:check", "carousel-engine:check", "carousel-fluid-sweep-firefox:check", "carousel-fluid-sweep-webkit:check", "carousel-fluid-sweep:check", "carousel-iframe-drag:check", "carousel-layout-padding-chromium:check", "carousel-layout-padding-webkit-ltr:check", "carousel-layout-padding-webkit-rtl:check",
-      "carousel-loop-inset:check", "carousel-reference:check", "carousel-uncontained-widths:check", "carousel:check", "consumer:check", "core:check", "heap-budgets:check", "zoom-shadow:check"]));
+      "carousel-loop-inset:check", "carousel-reference:check", "carousel-uncontained-widths:check", "carousel:check", "consumer:check", "core:check", "heap-budgets:check:d", "zoom-shadow:check"]));
     // The checks that explicitly name carousel in their scripts or fixtures run
     // too: the ones that were red after #1565 because nothing picked them.
     expect(result.checks).toEqual(expect.arrayContaining(["elements:check:a", "elements:check:b", "ssr:check:a", "ssr:check:b", "ssr-upgrade:check", "preupgrade:check", "shadow-styles:check", "layout-count:check"]));
@@ -223,7 +234,7 @@ describe("the fast tier", () => {
       expect(result.checks).not.toContain(excluded);
     }
     expect(result.matrix.map((group) => group.group)).toEqual(expect.arrayContaining(["carousel-behaviour-a", "carousel-behaviour-b", "carousel-behaviour-keys-firefox", "carousel-behaviour-keys-webkit", "carousel-compare", "carousel-engine",
-      "carousel-fluid", "carousel-fluid-firefox", "carousel-fluid-webkit", "carousel-layout-padding-chromium", "carousel-layout-padding-webkit-ltr", "carousel-layout-padding-webkit-rtl", "carousel-loop-inset", "carousel-reference", "carousel-uncontained-widths", "components-a", "components-b", "elements-a", "elements-b", "heap-budgets", "layout-count", "ssr-a", "ssr-b", "ssr-upgrade", "zoom-shadow"]));
+      "carousel-fluid", "carousel-fluid-firefox", "carousel-fluid-webkit", "carousel-layout-padding-chromium", "carousel-layout-padding-webkit-ltr", "carousel-layout-padding-webkit-rtl", "carousel-loop-inset", "carousel-reference", "carousel-uncontained-widths", "components-a", "components-b", "elements-a", "elements-b", "heap-budgets-d", "layout-count", "ssr-a", "ssr-b", "ssr-upgrade", "zoom-shadow"]));
     // A group keeps only its selected checks, in their order.
     expect(result.matrix.find((group) => group.group === "components-a")?.checks).toEqual(["core:check"]);
     expect(result.matrix.find((group) => group.group === "components-a-interactions")?.checks).toEqual(["carousel:check"]);
@@ -272,14 +283,27 @@ describe("the fast tier", () => {
     }
   });
 
-  test("heap-budgets:check runs for its five measured components and for src/core", () => {
-    for (const comp of ["carousel", "text-field", "button", "switch", "checkbox"]) {
+  test("each heap-budget part runs for its measured components, and all parts for src/core, src/theme and releases", () => {
+    const allHeapChecks = HEAP_BUDGET_PARTS.map(heapBudgetCheck);
+    const measured = ["carousel", "text-field", "button", "switch", "checkbox", "divider", "icon-button", "fab", "extended-fab", "progress", "loading-indicator", "slider", "card", "tooltip", "snackbar", "top-app-bar", "bottom-app-bar", "toolbar", "search", "split-button", "radios", "tabs", "chips", "button-group", "list", "menu", "fab-menu", "select", "navigation-bar", "navigation-rail", "drawer", "dialog", "bottom-sheet", "side-sheet", "datepicker", "timepicker", "scroll-field", "segmented-button"];
+    for (const comp of measured) {
+      const part = heapBudgetPartOfComponent(comp);
+      expect(part, comp).toBeDefined();
       const result = pick([`src/components/${comp}/index.ts`]);
-      expect(result.checks, comp).toContain("heap-budgets:check");
+      expect(result.full, comp).toBe(false);
+      expect(result.checks, comp).toContain(heapBudgetCheck(part!));
+      for (const other of HEAP_BUDGET_PARTS.filter((candidate) => candidate !== part)) {
+        expect(result.checks, `${comp} must not run part ${other}`).not.toContain(heapBudgetCheck(other));
+      }
     }
-    const coreResult = pick(["src/core/dom/focus.ts"]);
-    expect(coreResult.full).toBe(true);
-    expect(coreResult.checks).toContain("heap-budgets:check");
+    for (const file of ["src/core/dom/focus.ts", "src/theme/index.ts"]) {
+      const result = pick([file]);
+      expect(result.full, file).toBe(true);
+      for (const check of allHeapChecks) expect(result.checks, file).toContain(check);
+    }
+    const release = select({ files: ["src/components/snackbar/snackbar.ts"], base: "main", releaseType: "patch", components, scripts, imports, elements, exercises });
+    expect(release.full).toBe(false);
+    for (const check of allHeapChecks) expect(release.checks, "patch release").toContain(check);
   });
 
   test("select-check-dense:check runs for select changes", () => {

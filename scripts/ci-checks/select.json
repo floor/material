@@ -2,6 +2,7 @@
   "checks": [
     "form-control-state:check",
     "form-reconnect:check",
+    "heap-budgets:check:d",
     "material-compat:check",
     "menu-density-pointer:check",
     "select-check-dense:check",

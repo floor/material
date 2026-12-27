@@ -3,6 +3,7 @@
     "carousel-iframe-drag:check",
     "forced-colors-edges:check",
     "form-reconnect:check",
+    "heap-budgets:check:c",
     "material-compat:check",
     "modal-focus-trap:check",
     "picker-scrim-motion:check",
