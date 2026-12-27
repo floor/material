@@ -120,6 +120,14 @@ export const sliderCoverageSpecs: RowSpec[] = [
   cited("md.comp.slider.xlarge.icon.padding", "Inset icon padding", "spacing", "xl/rest/light", inset("insetIcon", "active", "left"), "size xl"),
   // The stop is 4px wide and its start is 8px in, so the trailing edge is 4dp from the track end.
   cited("md.comp.slider.stop-indicator.trailing-space", "Stop indicator trailing space", "spacing", "xs/rest/light", inset("dot", "track", "right")),
+  // M3 anatomy callout 2 points at a selected tick. Read its painted SVG stroke
+  // for colour and the tick layer for opacity.
+  cited("md.comp.slider.active.stop-indicator.container.color", "Active stop indicator container color", "colour", "xs/discrete/light", css("activeTickStroke", "stroke")),
+  cited("md.comp.slider.active.stop-indicator.container.opacity", "Active stop indicator container opacity", "colour", "xs/discrete/light",
+    { part: "activeTickStroke", read: "opacity", paint: "stroke", opacityAncestor: "activeTicks" }),
+  cited("md.comp.slider.stop-indicator.color-selected", "Stop indicator color selected", "colour", "xs/discrete/light", css("activeTickStroke", "stroke")),
+  cited("md.comp.slider.disabled.active.stop-indicator.container.color", "Disabled active stop indicator container color", "colour", "xs/discrete-disabled/light", css("activeTickStroke", "stroke")),
+  cited("md.comp.slider.disabled.stop-indicator.color-selected", "Stop indicator color selected", "colour", "xs/discrete-disabled/light", css("activeTickStroke", "stroke")),
   // The inactive track is on the trailing side. The gap is the same 6dp ThumbTrackGapSize as leading-space.
   cited(
     "md.comp.slider.active.handle.trailing-space",
@@ -154,9 +162,6 @@ const painted: ReadonlyArray<readonly [string, string, string]> = [
   ["stop-indicator.container.opacity", "container.opacity", "dot"],
   ["inactive.stop-indicator.container.color", "container.color", "dot"],
   ["inactive.stop-indicator.container.opacity", "container.opacity", "dot"],
-  ["active.stop-indicator.container.color", "container.color", "activeDot"],
-  ["active.stop-indicator.container.opacity", "container.opacity", "activeDot"],
-  ["stop-indicator.color-selected", "container.color", "activeDot"],
   ["stop.color", "icon.color", "ticks"],
   ["value-indicator.container.color", "container.color", "bubble"],
   ["value-indicator.label.label-text.color", "label-text.color", "bubble"],

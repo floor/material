@@ -9920,20 +9920,15 @@ try {
     assert.deepEqual(await menuState(), { open: false, attribute: false });
     check("menu: ArrowRight opens the submenu on its first item, ArrowLeft returns to Share, a hover opens it");
 
-    // Acceptance: arrows pressed before the menu's initial focus are not
-    // undone by it. A menu opened with a key focuses its first item on a 100ms
-    // timer; here that timer is held until the arrows have been handled, the order
-    // fast keys (or a paused page) produce. Today the timer then puts focus back
-    // on the first item.
+    // Hold initial focus so both arrows arrive during opening. Once it runs,
+    // replay must reach the same item as two arrows after a settled Enter.
     await (async () => {
       await page.evaluate(() => {
         const timeout = window.setTimeout, clear = window.clearTimeout;
         const held = new Map<number, () => void>();
         let next = -1;
-        // Every 100ms timer the page sets during this case is held; the menu's own
-        // are 0, 20 and 100ms, and the 100ms one is its initial focus. A held timer
-        // has an id of its own and can be cleared, so a fix that cancels the
-        // initial focus is seen as one, like a fix that guards it.
+        // The menu schedules initial focus 100ms after placement. Keep held
+        // timers cancellable and let the placement timer run normally.
         window.setTimeout = ((callback: () => void, delay?: number, ...rest: unknown[]) => {
           if (delay !== 100) return timeout(callback, delay, ...rest);
           held.set(next, callback);
@@ -9948,28 +9943,25 @@ try {
           held.clear();
         } });
       });
-      let before: string | null;
       try {
         await page.focus("#mb");
         await page.keyboard.press("Enter");
-        // Wait for placement while the initial focus timer is still held.
         await page.locator("#mm .mtrl-menu--visible").waitFor({ state: "visible", timeout: 5000 });
         assert.equal((await menuState()).open, true, "the menu opened with Enter");
-        for (const key of ["ArrowDown", "ArrowDown"]) await page.keyboard.press(key);
-        before = await focused();
-        assert.notEqual(before, "mb", "the arrows moved focus into the menu");
+        for (const key of ["ArrowDown", "ArrowDown"]) {
+          await page.keyboard.press(key);
+          assert.equal(await focused(), "mb", "navigation waits on the opener for initial focus");
+        }
+        assert.deepEqual(await log(), [{ type: "open", detail: {} }], "queued arrows do not select an item");
       } finally {
         await page.evaluate(() => (window as unknown as { releaseTimers: () => void }).releaseTimers());
       }
-      await wait(50);
-      const after = await focused();
+      assert.equal(await focused(), "Share", "initial focus on Copy, then Cut (disabled but focusable), then Share");
+      await settle();
+      assert.equal(await focused(), "Share", "opening must not move focus back to Copy after replay");
       await page.keyboard.press("Escape");
       await settle();
-      await log();
-      // The known bug is this one move, back to the first item. Any other change of
-      // focus is not the known bug and fails as usual.
-      assert(!(after === "Copy" && before !== "Copy"), "The menu's initial focus moved focus back to the first item, after arrows had moved it on");
-      assert.equal(after, before, "focus stays where the arrows put it once the menu's initial focus has run");
+      assert.deepEqual(await log(), [{ type: "close", detail: {} }], "replay navigates without selecting");
     })();
 
     await page.evaluate(() => (document.getElementById("mm") as Host & { show: () => void }).show());
