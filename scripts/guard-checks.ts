@@ -5,7 +5,7 @@
 // repository already knows:
 // - scripts/ci-checks.ts (GROUPS, hostGroups, SMOKE, and the components-built-on
 //   rule) and the per-component check manifests scripts/ci-checks/<component>.json;
-// - shared/wide changes -> the core set (hostGroups + SMOKE, 34 checks), plus
+// - shared/wide changes -> the core set (hostGroups + SMOKE, 43 checks), plus
 //   for shared style partials the checks of components whose stylesheets import
 //   the changed partial;
 // - slow-check rule -> `matrix:variants:check` moves to nightly/RC;
@@ -67,7 +67,9 @@ const FIXED_BROWSER_ENGINES = new Map<string, BrowserEngine>([
   ["carousel-fluid-sweep-firefox:check", "firefox"],
   ["carousel-fluid-sweep-webkit:check", "webkit"],
   ["conformance-firefox:check", "firefox"],
+  ["forced-colors-edges-firefox:check", "firefox"],
   ["scaffold-webkit-zoom:check", "webkit"],
+  ["ssr-upgrade-webkit:check", "webkit"],
 ]);
 
 const requestedEngines = (labels: readonly string[]): BrowserEngine[] =>
@@ -156,7 +158,7 @@ export const matchingUnitTestTargets = (files: readonly string[], testFiles: rea
 
 /**
  * The gate's core set for shared/wide changes: the host browser groups plus
- * the two smoke checks (34 checks). A full matrix runs on nightly and on
+ * the smoke checks (43 checks). A full matrix runs on nightly and on
  * release candidates, not on every shared PR.
  */
 export function coreSetChecks(): string[] {
@@ -292,6 +294,7 @@ const STYLESHEET_CHECKS: readonly string[] = [
   "styles-package:check",
   "combined-stylesheet-pins:check",
   "forced-colors-edges:check",
+  "forced-colors-edges-firefox:check",
 ];
 
 /**
@@ -804,7 +807,11 @@ export function selectGuardChecks({ files, labels = [], components, scripts, imp
     if (engine && !engines.includes(engine) && !explicitlyNamed.has(check)) return false;
     if (check.startsWith("bun test test/benchmarks/") || /(?:^|\s)MTRL_BENCH=1(?:\s|$)/.test(scripts[check] ?? "")) return false;
     if (check === "matrix:variants:check" && !explicitlyNamed.has(check)) return false;
-    if (check === "forced-colors-edges:check" && stylesheetFiles.length === 0 && !explicitlyNamed.has(check)) return false;
+    if (
+      (check === "forced-colors-edges:check" || check === "forced-colors-edges-firefox:check")
+      && stylesheetFiles.length === 0
+      && !explicitlyNamed.has(check)
+    ) return false;
     return true;
   });
 }
