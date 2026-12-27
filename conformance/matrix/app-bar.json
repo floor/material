@@ -816,16 +816,16 @@
           }
         },
         "material": {
-          "value": "Level2",
+          "value": "Level0",
           "engines": null,
           "resolved": {
-            "elevation": "3dp",
-            "shadow": "rgba(0, 0, 0, 0.3) 0px 1px 2px 0px, rgba(0, 0, 0, 0.15) 0px 2px 6px 2px"
+            "elevation": "0dp",
+            "shadow": "none"
           }
         },
         "status": {
-          "spec": "match",
-          "compose": "match"
+          "spec": "drift",
+          "compose": "drift"
         },
         "note": "",
         "issue": null
@@ -861,16 +861,16 @@
           }
         },
         "material": {
-          "value": "Level2",
+          "value": "Level0",
           "engines": null,
           "resolved": {
-            "elevation": "3dp",
-            "shadow": "rgba(0, 0, 0, 0.3) 0px 1px 2px 0px, rgba(0, 0, 0, 0.15) 0px 2px 6px 2px"
+            "elevation": "0dp",
+            "shadow": "none"
           }
         },
         "status": {
-          "spec": "match",
-          "compose": "match"
+          "spec": "drift",
+          "compose": "drift"
         },
         "note": "",
         "issue": null
@@ -909,16 +909,16 @@
           }
         },
         "material": {
-          "value": "Level2",
+          "value": "Level0",
           "engines": null,
           "resolved": {
-            "elevation": "3dp",
-            "shadow": "rgba(0, 0, 0, 0.3) 0px 1px 2px 0px, rgba(0, 0, 0, 0.15) 0px 2px 6px 2px"
+            "elevation": "0dp",
+            "shadow": "none"
           }
         },
         "status": {
-          "spec": "match",
-          "compose": "match"
+          "spec": "drift",
+          "compose": "drift"
         },
         "note": "",
         "issue": null
@@ -1952,9 +1952,5 @@
       }
     ]
   },
-  "measured": "2026-12-25",
-  "provenance": {
-    "inputHash": "0ec8eef866435b17e68bfa84513d4ecede7f3276a1ceeb8ad2368c4529cc7b02",
-    "measurementHash": "f2afa180efdf6161f9caec57acafa385fb678fc928c9dec472ea603ac8014df1"
-  }
+  "measured": "2026-12-26"
 }

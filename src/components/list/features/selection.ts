@@ -10,10 +10,12 @@ export const withSelection = (config: ListConfig<ListItem>) =>
   const rows = () => component.list?.getRows() ?? [];
   const rowFor = (id: string | number) => rows().find(row => row.id === String(id));
   const className = component.getClass("list__item--selected");
-  /** A row's trailing checkable control, when it has one: the row's action too. */
+  // Only multiple selection joins a checkable element to the row. Native
+  // controls also join single selection. With tracking off the app owns both.
   const controlFor = (row: ListRow): HTMLElement | undefined => {
+    if (!config.trackSelection) return undefined;
     const slot = row.element.querySelector<HTMLElement>(`.${component.getClass("list__trailing")}[data-list-control]`);
-    return slot ? controlIn(slot) : undefined;
+    return slot ? controlIn(slot, !!config.multiSelect) : undefined;
   };
   /** A control's on state: a native checked box, or an ARIA switch. */
   const isChecked = (control: HTMLElement): boolean =>
@@ -108,7 +110,11 @@ export const withSelection = (config: ListConfig<ListItem>) =>
   component.element.addEventListener("click", activate);
   component.element.addEventListener("keydown", blockDisabled, true);
   component.element.addEventListener("keydown", navigate);
-  if (component.list) resources.add(component.list.onRender(apply));
+  if (component.list) resources.add(component.list.onRender(() => {
+    // A row whose control upgraded after it was built starts from the
+    // control's state, as it would have at construction.
+    if (config.trackSelection) follow(); else apply();
+  }));
   resources.add(() => {
     component.element.removeEventListener("click", blockDisabled, true);
     component.element.removeEventListener("click", activate);

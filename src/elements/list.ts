@@ -32,6 +32,7 @@
 
 import { keepingDeclaredControl } from "./keep-declarations";
 import createList from "../components/list";
+import { checkableElementHost, controlIn } from "../components/list/features/anatomy";
 import type { ListComponent, ListConfig, ListItem, ListSlot, SelectEvent } from "../components/list/types";
 import { isServerDocument } from "../core/dom/server-document";
 import { safeUrl } from "../core/utils/url";
@@ -232,28 +233,56 @@ const detail = (component: ListComponent<ListItem>): { value: string | null; val
  * `change`, when the selection moved, once the click has been handled.
  */
 const dispatchActivation = (host: ElementHost<ListComponent<ListItem>>, component: ListComponent<ListItem>): (() => void) => {
-  let before = "";
-  let activated: string | null = null;
+  interface Press { event: MouseEvent; before: string; activated: string | null; nested: boolean; previous?: Press }
+  const presses = new WeakMap<Event, Press>();
+  let current: Press | undefined;
   const onSelect = (event: SelectEvent<ListItem>): void => {
-    activated = String(event.item.id);
+    if (current) current.activated = String(event.item.id);
   };
-  const capture = (): void => {
-    activated = null;
-    before = selectedValues(component).join("\u0000");
+  const capture = (event: MouseEvent): void => {
+    if (event.defaultPrevented) return;
+    // A stopped click never reached the bubble listener. Only a click
+    // still being dispatched can own a nested trailing-control press.
+    while (current && (current.event.eventPhase === 0 || current.event === event)) current = current.previous;
+    const press: Press = {
+      event,
+      before: selectedValues(component).join("\u0000"),
+      activated: null,
+      nested: current !== undefined,
+      ...(current ? { previous: current } : {}),
+    };
+    presses.set(event, press);
+    current = press;
   };
-  const after = (): void => {
-    const value = activated;
-    activated = null;
-    if (value === null) return;
+  const after = (event: MouseEvent): void => {
+    const press = presses.get(event);
+    if (!press) return;
+    presses.delete(event);
+    if (current === press) current = press.previous;
+    // A trailing control's click runs inside the row's own press; the row's
+    // outer press reports the selection change once.
+    if (press.nested) return;
     const dispatch = (type: string, detail: unknown): boolean =>
       host.dispatchEvent(new CustomEvent(type, { detail, bubbles: true, composed: true }));
-    dispatch("activate", { value });
-    if (selectedValues(component).join("\u0000") !== before) dispatch("change", detail(component));
+    if (press.activated !== null) dispatch("activate", { value: press.activated });
+    if (selectedValues(component).join("\u0000") !== press.before) dispatch("change", detail(component));
   };
+  // Only this element replaces a joined control's change with a list
+  // change. Factory lists leave the control's event for the page.
+  const multiple = modes.get(component) === "multiple";
+  const stopControlChange = (event: Event) => {
+    const target = event.target;
+    if (!(target instanceof Element) || !checkableElementHost(target)) return;
+    const slot = target.closest<HTMLElement>("[data-list-control]");
+    const control = slot && controlIn(slot);
+    if (control && (control === target || target.shadowRoot?.contains(control))) event.stopPropagation();
+  };
+  if (multiple) component.element.addEventListener("change", stopControlChange);
   component.on("select", onSelect);
   component.element.addEventListener("click", capture, true);
   component.element.addEventListener("click", after);
   return () => {
+    if (multiple) component.element.removeEventListener("change", stopControlChange);
     component.off("select", onSelect);
     component.element.removeEventListener("click", capture, true);
     component.element.removeEventListener("click", after);
