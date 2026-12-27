@@ -595,4 +595,21 @@ describe("createScrollField", () => {
     expect(input.value).toBe("75");
     sf.destroy();
   });
+
+  test("ignores inherited Object.prototype key names on keydown without preventing default", () => {
+    const sf = createScrollField({ values: [10, 20, 30], value: 20, loop: false });
+    document.body.appendChild(sf.element);
+    const container = sf.element.querySelector(".mtrl-scroll-field__container") as HTMLElement;
+    const changes: unknown[] = [];
+    sf.on("change", (d) => changes.push(d.value));
+
+    for (const k of ["toString", "constructor", "valueOf"]) {
+      const ev = new KeyboardEvent("keydown", { key: k, bubbles: true, cancelable: true });
+      container.dispatchEvent(ev);
+      expect(ev.defaultPrevented).toBe(false);
+    }
+    expect(sf.getValue()).toBe(20);
+    expect(changes).toEqual([]);
+    sf.destroy();
+  });
 });

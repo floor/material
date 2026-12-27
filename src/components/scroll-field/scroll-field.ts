@@ -814,7 +814,7 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
       return;
     }
     const delta = KEY_STEPS[e.key];
-    if (delta) {
+    if (typeof delta === "number") {
       e.preventDefault();
       stepBy(delta);
     } else if (e.key === "Home" || e.key === "End") {
