@@ -172,8 +172,9 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
         width: 100%;
         box-sizing: border-box;
 
-        // State layer effects
-        &:hover {
+        // State layer effects (exclude disabled items so hover/press neither
+        // paint over them nor override a preserved focus layer).
+        &:where(:not(.#{$component}__item--disabled)):hover {
             @include m.state-layer($state-layer-color, "hover");
         }
 
@@ -209,7 +210,7 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
             outline-offset: -3px;
         }
 
-        &:active {
+        &:where(:not(.#{$component}__item--disabled)):active {
             @include m.state-layer($state-layer-color, "pressed");
         }
 
@@ -265,13 +266,6 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
             &.#{$component}__item--submenu::after {
                 background-color: currentColor;
             }
-
-            &:hover,
-            &:active {
-                &::before {
-                    opacity: 0;
-                }
-            }
         }
 
         // Selected state for select component
@@ -284,7 +278,7 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
             color: t.color("on-secondary-container");
 
 
-            &:hover {
+            &:where(:not(.#{$component}__item--disabled)):hover {
                 @include m.state-layer(t.color("on-secondary-container"), "hover");
             }
 
@@ -293,7 +287,7 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
                 @include m.state-layer(t.color("on-secondary-container"), "focus");
             }
 
-            &:active {
+            &:where(:not(.#{$component}__item--disabled)):active {
                 @include m.state-layer(t.color("on-secondary-container"), "pressed");
             }
 
@@ -333,13 +327,6 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
             &.#{$component}__item--disabled {
                 background-color: t.alpha("secondary-container", 0.38);
                 color: t.alpha("on-secondary-container", 0.38);
-
-                &:hover,
-                &:active {
-                    &::before {
-                        opacity: 0;
-                    }
-                }
             }
         }
 
@@ -573,7 +560,8 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
                 padding-inline-end: 48px;
             }
 
-            &:is(:hover, :focus-visible, .#{$component}__item--active, :active):where(:not(.#{$component}__item--selected)) {
+            &:is(:focus-visible, .#{$component}__item--active):where(:not(.#{$component}__item--selected)),
+            &:where(:not(.#{$component}__item--disabled)):is(:hover, :active):where(:not(.#{$component}__item--selected)) {
                 border-radius: var(--#{$prefix}-compat-menu-item-state-radius, #{v.shape("extra-small")});
             }
 
@@ -582,7 +570,7 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
                 color: var(--#{$prefix}-menu-selected-label);
                 border-radius: v.shape("medium"); // ItemSelectedShape
 
-                &:hover {
+                &:where(:not(.#{$component}__item--disabled)):hover {
                     @include m.state-layer(var(--#{$prefix}-menu-selected-label), "hover");
                 }
 
@@ -591,7 +579,7 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
                     @include m.state-layer(var(--#{$prefix}-menu-selected-label), "focus");
                 }
 
-                &:active {
+                &:where(:not(.#{$component}__item--disabled)):active {
                     @include m.state-layer(var(--#{$prefix}-menu-selected-label), "pressed");
                 }
 
@@ -603,13 +591,6 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
                 &.#{$component}__item--disabled {
                     background-color: var(--#{$prefix}-menu-selected-disabled-container);
                     color: color-mix(in srgb, var(--#{$prefix}-menu-selected-label) 38%, transparent);
-
-                    &:hover,
-                    &:active {
-                        &::before {
-                            opacity: 0;
-                        }
-                    }
                 }
             }
 
@@ -783,7 +764,8 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
                 background-color v.motion("duration-short2")
                     v.motion("easing-standard");
 
-            &:is(:hover, :focus-visible, .#{$component}__item--active, :active):where(:not(.#{$component}__item--selected)) {
+            &:is(:focus-visible, .#{$component}__item--active):where(:not(.#{$component}__item--selected)),
+            &:where(:not(.#{$component}__item--disabled)):is(:hover, :active):where(:not(.#{$component}__item--selected)) {
                 border-radius: v.shape("medium");
             }
 
@@ -791,11 +773,12 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
                 background-color: var(--#{$prefix}-menu-selected-container);
                 color: var(--#{$prefix}-menu-selected-label);
 
-                &:is(:hover, :focus-visible, .#{$component}__item--active, :active) {
+                &:is(:focus-visible, .#{$component}__item--active),
+                &:where(:not(.#{$component}__item--disabled)):is(:hover, :active) {
                     border-radius: v.shape("full");
                 }
 
-                &:hover {
+                &:where(:not(.#{$component}__item--disabled)):hover {
                     @include m.state-layer(var(--#{$prefix}-menu-selected-label), "hover");
                 }
 
@@ -804,7 +787,7 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
                     @include m.state-layer(var(--#{$prefix}-menu-selected-label), "focus");
                 }
 
-                &:active {
+                &:where(:not(.#{$component}__item--disabled)):active {
                     @include m.state-layer(var(--#{$prefix}-menu-selected-label), "pressed");
                 }
 
@@ -820,13 +803,6 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
                 &.#{$component}__item--disabled {
                     background-color: var(--#{$prefix}-menu-selected-disabled-container);
                     color: color-mix(in srgb, var(--#{$prefix}-menu-selected-label) 38%, transparent);
-
-                    &:hover,
-                    &:active {
-                        &::before {
-                            opacity: 0;
-                        }
-                    }
                 }
             }
 
