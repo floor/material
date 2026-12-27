@@ -3,6 +3,7 @@
     "datepicker-deferred:check",
     "datepicker-menu-buttons:check",
     "datepicker-pressed-state:check",
+    "forced-colors-edges-firefox:check",
     "forced-colors-edges:check",
     "form-reconnect:check",
     "modal-focus-trap:check",
