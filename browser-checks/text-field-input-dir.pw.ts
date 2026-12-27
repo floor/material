@@ -189,7 +189,7 @@ test("text-field inputDir: defaults, field-direction padding, editing, overrides
     assert.deepEqual(beforeUpgrade.flippedEmail, { dir: "ltr", paddingLeft: 52, paddingRight: 16, iconOnRight: false, fullHitArea: true },
       "a CSS-only direction change moves the allowance before upgrade");
 
-    // 2. Upgrade <m-text-field> and verify hydration + live attribute updates & type recreation
+    // 2. Upgrade <m-text-field> and verify hydration + live attribute updates & type dir
     const afterUpgrade = await page.evaluate(() => {
       const w = window as unknown as { __api: GlobalApi };
       w.__api.defineTextField();
@@ -213,7 +213,7 @@ test("text-field inputDir: defaults, field-direction padding, editing, overrides
       emailHost.removeAttribute("input-dir");
       const restoredDefault = emailInput.getAttribute("dir");
 
-      // Changing type recreates control and reapplies type default
+      // Changing type reapplies the type default (single-line in place, multiline rebuild)
       emailHost.setAttribute("type", "text");
       const afterTypeText = emailHost.shadowRoot!.querySelector<HTMLInputElement>("input")!.getAttribute("dir");
       emailHost.setAttribute("type", "multiline");

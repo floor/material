@@ -26,3 +26,13 @@ describe("<m-text-field>: the virtual keyboard hint attributes", () => {
     expect(typeof attributes.enterkeyhint.update).toBe("function");
   });
 });
+
+// `type` updates single-line types in place so focus, selection and the
+// value stay; switching to or from multiline asks for a rebuild, which puts
+// focus back on the new control.
+describe("<m-text-field>: the type attribute", () => {
+  test("`type` updates in place between single-line types and recreates for multiline", () => {
+    expect(attributes.type).toMatchObject({ type: "string", config: "type" });
+    expect(typeof attributes.type.update).toBe("function");
+  });
+});

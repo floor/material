@@ -15,6 +15,7 @@
     "text-field-required-asterisk:check",
     "text-field-submit-invalid:check",
     "text-field-suggestions:check",
+    "text-field-type-focus:check",
     "undefined-defaults:check",
     "upgrade-control-focus:check",
     "upgrade-text-state:check"

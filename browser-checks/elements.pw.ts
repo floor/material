@@ -2071,7 +2071,7 @@ try {
       return { invalid, type: input.type, value: t.value };
     });
     assert.deepEqual(typed, { invalid: false, type: "email", value: "nope" });
-    check("text field: required and type constraints report validity to the form, and type recreates keeping the value");
+    check("text field: required and type constraints report validity to the form, and changing type keeps the value");
 
     await page.evaluate(() => ((document.getElementById("t") as HTMLElement & { value: string }).value = ""));
     await page.click("#outer");
