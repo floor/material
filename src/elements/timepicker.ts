@@ -40,7 +40,7 @@
  */
 
 import { compat } from "../compat/hooks";
-import createTimePicker from "../components/timepicker";
+import { buildTimePicker } from "../components/timepicker/timepicker";
 import {
   TIME_FORMAT, TIME_PICKER_ORIENTATION, TIME_PICKER_TYPE,
   type TimePickerComponent, type TimePickerConfig, type TimePickerEvents, type TimePickerInputEvent, type TimePickerValueEvent,
@@ -91,41 +91,36 @@ const steps = (step: number | undefined): Partial<TimePickerConfig> => {
 const create = (config: TimepickerElementConfig): TimepickerElementComponent => {
   const { step, required, value, ...rest } = config;
   const initial = value && TIME.test(value) ? value : "";
-  const picker = createTimePicker({ ...rest, ...steps(step), value: initial || undefined });
+  const host = { empty: !initial };
+  const picker = buildTimePicker({ ...rest, ...steps(step), value: initial || undefined }, host);
   const changes = createEmitter();
-  let empty = !initial;
-  let committedValue = picker.getValue();
   const onChange = (event: TimePickerValueEvent): void => {
-    empty = false;
-    committedValue = event.value;
+    host.empty = false;
+    validate(component);
     changes.emit("change", event);
   };
   const onInput = (event: TimePickerInputEvent): void => {
-    if (empty && rest.inline && event.value !== committedValue) {
-      empty = false;
-      committedValue = event.value;
-    }
-    changes.emit("input", { value: empty ? "" : event.value, draftValue: event.draftValue });
+    validate(component);
+    changes.emit("input", { value: host.empty ? "" : event.value, draftValue: event.draftValue });
   };
   const onConfirm = (event: TimePickerValueEvent): void => {
-    if (empty) onChange(event);
+    if (host.empty) onChange(event);
   };
   picker.on("change", onChange);
   picker.on("input", onInput);
   picker.on("confirm", onConfirm);
 
-  return {
+  const component: TimepickerElementComponent = {
     element: picker.element,
     picker,
-    getValue: () => (empty ? "" : picker.getValue()),
+    getValue: () => (host.empty ? "" : picker.getValue()),
     setValue: (next) => {
       if (next && TIME.test(next)) {
-        empty = false;
+        host.empty = false;
         picker.setValue(next);
       } else {
-        empty = true;
+        host.empty = true;
       }
-      committedValue = picker.getValue();
     },
     show: () => void picker.open(),
     close: () => void picker.close(),
@@ -142,6 +137,7 @@ const create = (config: TimepickerElementConfig): TimepickerElementComponent => 
       picker.destroy();
     },
   };
+  return component;
 };
 
 const hosts = new WeakMap<TimepickerElementComponent, ElementHost<TimepickerElementComponent>>();
@@ -280,11 +276,8 @@ const timepickerSpec = {
     validate(c);
     // `open` reflects the dialog's state, as on <dialog>.
     const reflect = (): void => void host.toggleAttribute("open", c.isOpen());
-    const onChange = (): void => validate(c);
     c.on("open", reflect);
     c.on("close", reflect);
-    c.on("input", onChange);
-    c.on("change", onChange);
     // The input mode's native `input` events are composed and would reach the
     // host beside the element's own `input`, which carries the time.
     const stop = (event: Event): void => event.stopPropagation();
@@ -293,8 +286,6 @@ const timepickerSpec = {
     return () => {
       c.off("open", reflect);
       c.off("close", reflect);
-      c.off("input", onChange);
-      c.off("change", onChange);
       c.element.removeEventListener("input", stop);
     };
   },
