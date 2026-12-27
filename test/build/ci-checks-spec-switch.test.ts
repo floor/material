@@ -12,7 +12,7 @@
 // spawned or imported and its spec no longer names joins the parent's
 // command, as its own spec when it has one. Each independently selected
 // check runs its own steps. With every converted script in package.json switched:
-// - the components it exercises (checkExercises) are the same;
+// - the specs keep the components their scripts exercised, adding Select for pending menu keys;
 // - a change to the spec picks the checks a change to the script picked (classify);
 // - its membership in the theme, SSR and badge sets (collectHotPathImporters) is the same.
 // No browser runs: the selector only reads files.
@@ -177,14 +177,15 @@ describe("the selector, with each check named by its spec instead of its script"
     });
   });
 
-  test("every check exercises the same components", async () => {
+  test("the specs keep component coverage and add Select to the pending menu check", async () => {
     const before = await checkExercises(scripts, components, elements);
     const after = await checkExercises(pkg.scripts, components, elements);
     const afterOf = (check: string): string[] => sorted(after.get(check));
     const differ = everyCheck
       .filter((check) => JSON.stringify(sorted(before.get(check))) !== JSON.stringify(afterOf(check)))
       .map((check) => `${check}: ${sorted(before.get(check)).join(",") || "-"} -> ${afterOf(check).join(",") || "-"}`);
-    expect(differ).toEqual([]);
+    // After the switch, #2322 added keyboard and pointer cases for submenu and listbox selects.
+    expect(differ).toEqual(["menu-pending-keys:check: fab-menu,menu -> fab-menu,menu,select"]);
   }, 120_000);
 
   test("a changed spec picks the checks its changed script picked", () => {
