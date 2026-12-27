@@ -36,7 +36,7 @@ const svelteApp = `<script>
   <SelectOption value="a">Alpha</SelectOption>
   <SelectOption value="b">Beta</SelectOption>
 </Select>
-<Slider id="edit-range" range min={0} max={100} step={1} bind:value={lower} bind:secondValue={upper} />
+<Slider id="edit-range" range min={0} max={100} step={1} defaultSecondValue={75} bind:value={lower} bind:secondValue={upper} />
 <output id="bound-state">{JSON.stringify([text, autofill, checked, selected, lower, upper])}</output>`;
 
 const view = `
@@ -48,7 +48,7 @@ const view = (h, lower) => [
     h(SelectOption, { value: "a", key: "a" }, () => "Alpha"),
     h(SelectOption, { value: "b", key: "b" }, () => "Beta"),
   ]),
-  h(Slider, { id: "edit-range", min: 0, max: 100, step: 1, range: true, value: lower, secondValue: 75 }),
+  h(Slider, { id: "edit-range", min: 0, max: 100, step: 1, range: true, defaultSecondValue: 75, value: lower, secondValue: 75 }),
 ];
 `;
 
@@ -238,6 +238,8 @@ for (const framework of frameworks) {
     await expect(page.locator("#edit-select")).toHaveJSProperty("value", "b");
 
     const handles = page.locator("#edit-range").getByRole("slider");
+    await expect(handles.nth(0)).toHaveAttribute("aria-valuenow", "25");
+    await expect(handles.nth(1)).toHaveAttribute("aria-valuenow", "75");
     await page.locator("#plain-upper").press("ArrowRight");
     await handles.nth(1).press("ArrowRight");
     await expect(handles.nth(1)).toHaveAttribute("aria-valuenow", "76");
