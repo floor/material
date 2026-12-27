@@ -177,7 +177,7 @@ describe("the selector, with each check named by its spec instead of its script"
     });
   });
 
-  test("the specs keep component coverage and add Select to the pending menu check", async () => {
+  test("the specs include the component coverage added since the switch", async () => {
     const before = await checkExercises(scripts, components, elements);
     const after = await checkExercises(pkg.scripts, components, elements);
     const afterOf = (check: string): string[] => sorted(after.get(check));
@@ -185,7 +185,10 @@ describe("the selector, with each check named by its spec instead of its script"
       .filter((check) => JSON.stringify(sorted(before.get(check))) !== JSON.stringify(afterOf(check)))
       .map((check) => `${check}: ${sorted(before.get(check)).join(",") || "-"} -> ${afterOf(check).join(",") || "-"}`);
     // After the switch, #2322 added keyboard and pointer cases for submenu and listbox selects.
-    expect(differ).toEqual(["menu-pending-keys:check: fab-menu,menu -> fab-menu,menu,select"]);
+    expect(differ).toEqual([
+      "menu-pending-keys:check: fab-menu,menu -> fab-menu,menu,select",
+      "timepicker-inline-targets:check: timepicker -> scroll-field,timepicker",
+    ]);
   }, 120_000);
 
   test("a changed spec picks the checks its changed script picked", () => {
@@ -211,7 +214,8 @@ describe("the selector, with each check named by its spec instead of its script"
       }
     }
     expect(before.theme.size + before.ssr.size + before.badge.size).toBeGreaterThan(0);
-    expect(differ).toEqual([]);
+    // The inline picker check now measures the declarative shadow tree through upgrade.
+    expect(differ).toEqual(["ssr: timepicker-inline-targets:check joined"]);
   }, 120_000);
 
   test("a spec's helpers under browser-checks/ are followed through their own imports", () => {
