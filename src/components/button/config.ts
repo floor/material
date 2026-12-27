@@ -1,5 +1,6 @@
 // src/components/button/config.ts
 import { mergeComponentConfig, createElementConfig } from "../../core/config/component";
+import { keepDefaults } from "../../core/config/keep-defaults";
 import { ButtonConfig } from "./types";
 import {
   BUTTON_VARIANTS,
@@ -40,7 +41,12 @@ export const defaultConfig: ButtonConfig = {
  * @internal
  */
 export const createBaseConfig = (config: ButtonConfig = {}, isolated = false): ButtonConfig =>
-  mergeComponentConfig(defaultConfig, config, "button", isolated);
+  keepDefaults(
+    mergeComponentConfig(defaultConfig, config, "button", isolated),
+    defaultConfig,
+    "button",
+    isolated,
+  );
 
 /**
  * Generates element configuration for the Button component.
@@ -54,7 +60,7 @@ export const createBaseConfig = (config: ButtonConfig = {}, isolated = false): B
  */
 export const getElementConfig = (config: ButtonConfig) => {
   // Create the attributes object
-  const attributes: Record<string, string | boolean | undefined> = {
+  const attributes: Record<string, string | boolean> = {
     type: config.type || "button",
   };
 

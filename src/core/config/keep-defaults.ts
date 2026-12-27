@@ -8,10 +8,13 @@ export const keepDefaults = <T extends object>(
   merged: T,
   defaults: T,
   componentName: string,
+  isolated = false,
 ): T => {
   const target = merged as Record<PropertyKey, unknown>;
   const builtInDefaults = defaults as Record<PropertyKey, unknown>;
-  const globalDefaults = getComponentDefaults(componentName as keyof ComponentConfigMap) as Record<PropertyKey, unknown>;
+  const globalDefaults = (isolated
+    ? {}
+    : getComponentDefaults(componentName as keyof ComponentConfigMap)) as Record<PropertyKey, unknown>;
   const isEnumerable = Object.prototype.propertyIsEnumerable;
   for (const key of Reflect.ownKeys(target)) {
     // The merge resolves className separately and may remove the class alias.
