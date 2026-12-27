@@ -122,14 +122,8 @@ export const getElementConfig = (config: FabConfig) => {
 export const getApiConfig = (
   comp: Pick<FabComponent, "disabled" | "lifecycle" | "getClass">
 ) => ({
-  disabled: {
-    enable: () => comp.disabled.enable(),
-    disable: () => comp.disabled.disable(),
-    isDisabled: () => comp.disabled.isDisabled(),
-  },
-  lifecycle: {
-    destroy: () => comp.lifecycle.destroy(),
-  },
+  disabled: comp.disabled,
+  lifecycle: comp.lifecycle,
   className: comp.getClass("fab"),
 });
 
