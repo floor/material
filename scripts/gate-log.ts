@@ -196,6 +196,17 @@ export function fullGroupsJobs(
     const targetEngines = engines.length > 0 ? engines : ["chromium"];
     for (const check of group.checks) {
       if (headScripts && !(check in headScripts)) continue;
+      if (headScripts) {
+        const scriptBody = headScripts[check]?.trim();
+        if (
+          scriptBody
+          && group.checks.some(
+            (other) => other !== check && (headScripts[other] ?? "").includes(scriptBody),
+          )
+        ) {
+          continue;
+        }
+      }
       const command = formatCheckCommand(check, comparison);
       for (const engine of targetEngines) {
         out.push({ check, command, engine });
