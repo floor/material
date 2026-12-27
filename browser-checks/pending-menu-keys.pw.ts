@@ -18,7 +18,7 @@ const items = [
 const modes = ["split-factory", "fab-factory", "fab-element", "split-element"] as const;
 type Mode = typeof modes[number];
 
-const fixture = (mode: Mode): string => {
+const fixture = (mode: Mode, presentation: "list" | "menu" = "menu", recordChanges = false): string => {
   const split = mode.startsWith("split");
   const name = split ? "split-button" : "fab-menu";
   const factory = mode.endsWith("factory");
@@ -33,15 +33,16 @@ const fixture = (mode: Mode): string => {
     const mount = document.getElementById("mount");
     let root;
     if (${factory}) {
-      const component = create({ ariaLabel: "Actions", text: "Action", presentation: "menu", items });
+      const component = create({ ariaLabel: "Actions", text: "Action", presentation: "${presentation}", items });
       component.on("${open}", () => events.push("open"));
       component.on("${close}", () => events.push("close"));
       component.on("select", ({ value }) => events.push("select:" + value));
+      ${recordChanges && split ? 'component.on("change", () => events.push("change"));' : ""}
       mount.append(component.element);
       root = document;
     } else {
       const host = document.createElement("m-${name}");
-      host.setAttribute("presentation", "menu");
+      host.setAttribute("presentation", "${presentation}");
       host.setAttribute("label", "Action");
       host.setAttribute("aria-label", "Actions");
       for (const item of items) {
@@ -213,7 +214,8 @@ test.beforeAll(() => {
         const eager = [...eagerModes, ...selectModes].find(candidate => candidate === url.searchParams.get("mode"));
         if (eager) return new Response(eagerFixture(eager, url.searchParams.get("layer")), { headers: { "Content-Type": "text/javascript" } });
         const mode = modes.find(candidate => candidate === url.searchParams.get("mode"));
-        return new Response(mode && fixture(mode), { headers: { "Content-Type": "text/javascript" } });
+        const presentation = url.searchParams.get("presentation") === "list" ? "list" : "menu";
+        return new Response(mode && fixture(mode, presentation, url.searchParams.has("recordChanges")), { headers: { "Content-Type": "text/javascript" } });
       }
       if (!name.startsWith("dist/")) return new Response(null, { status: 404 });
       const path = resolve(dist, name.slice(5));
@@ -568,4 +570,47 @@ test("pointer inside an opening popup leaves dismissal to the click", async ({ p
   }
   console.log(`${browserName}: ${cases.length - failures.length}/${cases.length} opening-popup pointer cases passed`);
   assert.equal(failures.length, 0, failures.join("\n"));
+});
+
+test("split button and FAB keep normal click order during keyboard opening", async ({ page }) => {
+  test.setTimeout(30_000);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.clock.install();
+  for (const mode of modes) {
+    for (const presentation of mode.startsWith("fab") ? ["menu", "list"] : ["menu"]) {
+      await page.goto(new URL(`${next++}/page.html?mode=${mode}&presentation=${presentation}&recordChanges`, server.url).href);
+      await focus(page, "opener");
+      await page.evaluate(() => import(new URL("./dist/components/menu/index.js", location.href).href));
+      await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
+      try {
+        await page.keyboard.press("Enter");
+        if (presentation === "menu") {
+          await page.locator(".mtrl-menu").waitFor({ state: "attached", timeout: 1_800 });
+        }
+        await page.clock.runFor(60);
+        const description = `${mode} ${presentation}`;
+        const selecting = mode === "split-factory" ? ["open", "change"] : ["open"];
+        assert.deepEqual((await read(page)).events, selecting, description);
+        if (presentation === "menu") assert.equal((await read(page)).active, "opener", description);
+        const option = presentation === "list"
+          ? page.locator(".mtrl-fab-menu__item").nth(1)
+          : page.locator(".mtrl-menu--visible [data-id=beta]");
+        const rect = await option.boundingBox({ timeout: 1_800 });
+        assert.ok(rect, description);
+        await page.mouse.move(rect.x + rect.width / 2, rect.y + rect.height / 2);
+        await page.mouse.down();
+        assert.deepEqual((await read(page)).events, selecting, description);
+        await page.mouse.up();
+        await page.clock.runFor(700);
+        const settled = await read(page);
+        assert.deepEqual(settled.events, mode === "split-factory"
+          ? ["open", "change", "select:beta", "close", "change"]
+          : ["open", "select:beta", "close"], description);
+        assert.equal(settled.active, "opener", description);
+      } finally {
+        await page.mouse.up();
+        await page.clock.resume();
+      }
+    }
+  }
 });
