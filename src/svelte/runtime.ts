@@ -213,7 +213,7 @@ const focused = (): Element | null => {
 };
 
 const captureFocus = (): void => {
-  const host = savedFocus ? null : focused();
+  const host = focused();
   if (!host) return;
   let target: Element = host;
   while (target.shadowRoot?.activeElement) target = target.shadowRoot.activeElement;
@@ -223,14 +223,16 @@ const captureFocus = (): void => {
   queueMicrotask(() => { if (savedFocus === snap) savedFocus = null; });
 };
 
+const disabledTarget = (el: Element): boolean => el.matches("[disabled],[aria-disabled='true']");
+
 const restoreFocus = (node: HTMLElement, tag: string, after?: boolean): void => {
   if (!savedFocus || focused()) return;
   const [host, el, options] = savedFocus;
   if (host !== node && !node.contains(host) && (after || host.localName !== tag)) return;
   const target = el.isConnected ? el
-    : after && host === node && node.isConnected && !node.matches("[disabled],[aria-disabled='true']") ? node
+    : after && host === node && node.isConnected ? node
     : null;
-  if (!target) return;
+  if (!target || disabledTarget(target) || disabledTarget(host)) return;
   target.focus(options);
   if (after && focused()) savedFocus = null;
 };
