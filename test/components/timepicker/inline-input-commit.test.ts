@@ -519,9 +519,9 @@ describe("inline time picker commits before input (#2336)", () => {
       }
       expect(rafQueue).toHaveLength(0);
       const value = inline ? "21:31" : "09:30";
-      const input = { event: "input", value, draftValue: "21:31", getter: value, formValue: value };
-      const change = { event: "change", value, getter: value, formValue: value };
-      for (const source of ["callback", "listener"]) {
+      const input = { event: "input", value, draftValue: "21:31", getter: value, formValue: value } as const;
+      const change = { event: "change", value, getter: value, formValue: value } as const;
+      for (const source of ["callback", "listener"] as const) {
         expect(p.log.filter(e => e.source === source)).toEqual(
           inline ? [{ ...input, source }, { ...change, source }] : [{ ...input, source }],
         );
