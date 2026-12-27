@@ -30,7 +30,7 @@ type TooltipStep = (
  */
 export const composeIconButton = (
   config: IconButtonConfig,
-  tooltip: TooltipStep = () => undefined,
+  tooltip?: TooltipStep,
 ): IconButtonComponent => {
   const baseConfig = createBaseConfig(config);
 
@@ -48,13 +48,12 @@ export const composeIconButton = (
       withLifecycle(),
       // Add width class if specified and not default
       (component) => {
-        if (baseConfig.width && baseConfig.width !== 'default' && component.element) {
-          const className = `${baseConfig.prefix}-${baseConfig.componentName}--${baseConfig.width}`;
-          component.element.classList.add(className);
+        if (baseConfig.width && baseConfig.width !== 'default') {
+          component.element.classList.add(`${baseConfig.prefix}-${baseConfig.componentName}--${baseConfig.width}`);
         }
         return component;
       },
-      (comp) => withAPI(getApiConfig(comp), tooltip(comp, baseConfig))(comp)
+      (comp) => withAPI(getApiConfig(comp), tooltip?.(comp, baseConfig))(comp)
     )(baseConfig);
 
     return iconButton;

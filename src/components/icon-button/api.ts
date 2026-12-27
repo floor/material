@@ -86,6 +86,24 @@ interface ComponentWithElements {
   removeClass?: (...classes: string[]) => unknown;
 }
 
+const variants = ["filled", "tonal", "outlined", "standard"] as const;
+const sizes = ["xs", "s", "m", "l", "xl"] as const;
+const shapes = ["round", "square"] as const;
+const widths = ["narrow", "default", "wide"] as const;
+const readClass = (el: HTMLElement, baseClass: string, list: readonly string[], fallback: string): string =>
+  list.find((name) => el.classList.contains(`${baseClass}--${name}`)) ?? fallback;
+const writeClass = (
+  el: HTMLElement,
+  baseClass: string,
+  list: readonly string[],
+  value: string,
+  fallback: string | null = null,
+): void => {
+  const classList = el.classList;
+  classList.remove(...list.map((name) => `${baseClass}--${name}`));
+  if (value !== fallback) classList.add(`${baseClass}--${value}`);
+};
+
 /**
  * Enhances an IconButton component with public API methods
  *
@@ -103,6 +121,7 @@ export const withAPI =
   (component: ComponentWithElements): IconButtonComponent => {
     const compName = component.componentName || "icon-button";
     const baseClass = component.getClass(compName);
+    const el = component.element as HTMLButtonElement;
 
     // Create the icon API wrapper
     const iconAPI = {
@@ -116,7 +135,7 @@ export const withAPI =
 
     // Create the IconButton component with all API methods
     const iconButtonComponent: IconButtonComponent = {
-      element: component.element as HTMLButtonElement,
+      element: el,
       icon: iconAPI,
 
       disabled: {
@@ -131,99 +150,48 @@ export const withAPI =
 
       getClass: component.getClass,
 
-      getValue: () => (component.element as HTMLButtonElement).value,
+      getValue: () => el.value,
 
       setValue(value: string) {
-        (component.element as HTMLButtonElement).value = value;
+        el.value = value;
         return iconButtonComponent;
       },
 
       getVariant() {
-        const variants: IconButtonVariant[] = [
-          "filled",
-          "tonal",
-          "outlined",
-          "standard",
-        ];
-        for (const variant of variants) {
-          if (
-            component.element.classList.contains(`${baseClass}--${variant}`)
-          ) {
-            return variant;
-          }
-        }
-        return "standard";
+        return readClass(el, baseClass, variants, "standard") as IconButtonVariant;
       },
 
       setVariant(variant: IconButtonVariant | string) {
-        const variants = ["filled", "tonal", "outlined", "standard"];
-        variants.forEach((v) => {
-          component.element.classList.remove(`${baseClass}--${v}`);
-        });
-        component.element.classList.add(`${baseClass}--${variant}`);
+        writeClass(el, baseClass, variants, variant);
         return iconButtonComponent;
       },
 
       getSize() {
-        const sizes: IconButtonSize[] = ["xs", "s", "m", "l", "xl"];
-        for (const size of sizes) {
-          if (component.element.classList.contains(`${baseClass}--${size}`)) {
-            return size;
-          }
-        }
-        return "s";
+        return readClass(el, baseClass, sizes, "s") as IconButtonSize;
       },
 
       setSize(size: IconButtonSize | string) {
-        const sizes = ["xs", "s", "m", "l", "xl"];
-        sizes.forEach((s) => {
-          component.element.classList.remove(`${baseClass}--${s}`);
-        });
-        if (size !== "s") {
-          component.element.classList.add(`${baseClass}--${size}`);
-        }
+        writeClass(el, baseClass, sizes, size, "s");
         return iconButtonComponent;
       },
 
       getShape() {
-        const shapes: IconButtonShape[] = ["round", "square"];
-        for (const shape of shapes) {
-          if (component.element.classList.contains(`${baseClass}--${shape}`)) {
-            return shape;
-          }
-        }
-        return "round";
+        return readClass(el, baseClass, shapes, "round") as IconButtonShape;
       },
 
       setShape(shape: IconButtonShape | string) {
-        const shapes = ["round", "square"];
-        shapes.forEach((s) => {
-          component.element.classList.remove(`${baseClass}--${s}`);
-        });
         // The round class is always added: the per-size radii and the
         // selected/pressed morph are keyed on it (see config.ts).
-        component.element.classList.add(`${baseClass}--${shape}`);
+        writeClass(el, baseClass, shapes, shape);
         return iconButtonComponent;
       },
 
       getWidth() {
-        const widths: IconButtonWidth[] = ["narrow", "default", "wide"];
-        for (const width of widths) {
-          if (component.element.classList.contains(`${baseClass}--${width}`)) {
-            return width;
-          }
-        }
-        return "default";
+        return readClass(el, baseClass, widths, "default") as IconButtonWidth;
       },
 
       setWidth(width: IconButtonWidth | string) {
-        const widths = ["narrow", "default", "wide"];
-        widths.forEach((w) => {
-          component.element.classList.remove(`${baseClass}--${w}`);
-        });
-        if (width !== "default") {
-          component.element.classList.add(`${baseClass}--${width}`);
-        }
+        writeClass(el, baseClass, widths, width, "default");
         return iconButtonComponent;
       },
 
@@ -258,9 +226,7 @@ export const withAPI =
       },
 
       setSelectedIcon(icon: string) {
-        if (toggleState) {
-          toggleState.setSelectedIcon(icon);
-        }
+        toggleState?.setSelectedIcon(icon);
         return iconButtonComponent;
       },
 
@@ -273,23 +239,17 @@ export const withAPI =
       },
 
       select() {
-        if (toggleState) {
-          toggleState.select();
-        }
+        toggleState?.select();
         return iconButtonComponent;
       },
 
       deselect() {
-        if (toggleState) {
-          toggleState.deselect();
-        }
+        toggleState?.deselect();
         return iconButtonComponent;
       },
 
       toggleSelected() {
-        if (toggleState) {
-          toggleState.toggle();
-        }
+        toggleState?.toggle();
         return iconButtonComponent;
       },
 
@@ -298,7 +258,7 @@ export const withAPI =
       },
 
       setAriaLabel(label: string) {
-        component.element.setAttribute("aria-label", label);
+        el.setAttribute("aria-label", label);
         updateTooltip?.(label);
         return iconButtonComponent;
       },
@@ -318,20 +278,14 @@ export const withAPI =
       },
 
       addClass(...classes: string[]) {
-        if (component.addClass) {
-          component.addClass(...classes);
-        } else {
-          classes.forEach((cls) => component.element.classList.add(cls));
-        }
+        if (component.addClass) component.addClass(...classes);
+        else classes.forEach((cls) => el.classList.add(cls));
         return iconButtonComponent;
       },
 
       removeClass(...classes: string[]) {
-        if (component.removeClass) {
-          component.removeClass(...classes);
-        } else {
-          classes.forEach((cls) => component.element.classList.remove(cls));
-        }
+        if (component.removeClass) component.removeClass(...classes);
+        else classes.forEach((cls) => el.classList.remove(cls));
         return iconButtonComponent;
       },
     };

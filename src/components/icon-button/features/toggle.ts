@@ -159,26 +159,19 @@ export const withToggle =
   <C extends ComponentWithIcon>(component: C): C & ToggleComponent => {
     // If toggle is not enabled, return component with minimal toggle interface
     if (!config.toggle) {
+      const noop = function (this: ToggleManager) {
+        return this;
+      };
       return {
         ...component,
         toggleState: {
-          select: function () {
-            return this;
-          },
-          deselect: function () {
-            return this;
-          },
-          toggle: function () {
-            return this;
-          },
+          select: noop,
+          deselect: noop,
+          toggle: noop,
           isSelected: () => false,
           isToggle: () => false,
-          setIcon: function () {
-            return this;
-          },
-          setSelectedIcon: function () {
-            return this;
-          },
+          setIcon: noop,
+          setSelectedIcon: noop,
           getSelectedIcon: () => "",
         },
       };
@@ -187,6 +180,7 @@ export const withToggle =
     const prefix = config.prefix || PREFIX;
     const componentName = config.componentName || "icon-button";
     const selectedClass = `${prefix}-${componentName}--selected`;
+    const element = component.element;
 
     // Internal state
     let isSelected = config.selected || false;
@@ -213,7 +207,7 @@ export const withToggle =
      * Updates aria-pressed attribute for accessibility
      */
     const updateAriaPressed = (): void => {
-      component.element.setAttribute("aria-pressed", String(isSelected));
+      element.setAttribute("aria-pressed", String(isSelected));
     };
 
     // Create toggle manager
@@ -221,7 +215,7 @@ export const withToggle =
       select() {
         if (!isSelected) {
           isSelected = true;
-          component.element.classList.add(selectedClass);
+          element.classList.add(selectedClass);
           updateIcon();
           updateAriaPressed();
         }
@@ -231,7 +225,7 @@ export const withToggle =
       deselect() {
         if (isSelected) {
           isSelected = false;
-          component.element.classList.remove(selectedClass);
+          element.classList.remove(selectedClass);
           updateIcon();
           updateAriaPressed();
         }
@@ -278,7 +272,7 @@ export const withToggle =
 
     // Initialize state
     if (isSelected) {
-      component.element.classList.add(selectedClass);
+      element.classList.add(selectedClass);
       updateAriaPressed();
       updateIcon();
     } else {
@@ -295,17 +289,17 @@ export const withToggle =
       // state. The DOM `toggle` 0.10 also dispatched is gone in material 3.0.0:
       // it shared its name with the native ToggleEvent.
       // `value` is the button's value, as every model event carries.
-      const value = (component.element as HTMLButtonElement).value;
+      const value = (element as HTMLButtonElement).value;
       component.emit?.("change", { selected: isSelected, value });
     };
 
     if (toggleOnClick) {
-      component.element.addEventListener("click", handleClick);
+      element.addEventListener("click", handleClick);
       // The lifecycle feature is composed after this one, so hooking
       // component.lifecycle here would find nothing; the cleanup registry
       // runs on destroy whichever feature registered first.
       getCleanup(component).add(() =>
-        component.element.removeEventListener("click", handleClick),
+        element.removeEventListener("click", handleClick),
       );
     }
 

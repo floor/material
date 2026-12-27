@@ -8,14 +8,6 @@ import {
   createElementConfig,
 } from "../../core/config/component";
 import { IconButtonConfig } from "./types";
-import {
-  ICON_BUTTON_VARIANTS,
-  ICON_BUTTON_SIZES,
-  ICON_BUTTON_SHAPES,
-  ICON_BUTTON_WIDTHS,
-  ICON_BUTTON_TYPES,
-  DEFAULT_RIPPLE_CONFIG,
-} from "./constants";
 
 /**
  * Default configuration for the IconButton component
@@ -27,18 +19,18 @@ import {
  * @internal
  */
 export const defaultConfig: Partial<IconButtonConfig> = {
-  variant: ICON_BUTTON_VARIANTS.STANDARD,
-  size: ICON_BUTTON_SIZES.S,
-  shape: ICON_BUTTON_SHAPES.ROUND,
-  width: ICON_BUTTON_WIDTHS.DEFAULT,
+  variant: "standard",
+  size: "s",
+  shape: "round",
+  width: "default",
   disabled: false,
-  type: ICON_BUTTON_TYPES.BUTTON,
+  type: "button",
   toggle: false,
   selected: false,
   ripple: true,
   tooltip: false,
   rippleConfig: {
-    duration: DEFAULT_RIPPLE_CONFIG.DURATION,
+    duration: 450,
   },
 };
 
@@ -104,10 +96,11 @@ export const getElementConfig = (config: IconButtonConfig) => {
 
   // Create component-specific classes
   const componentClasses: string[] = [];
+  const base = `${PREFIX}-icon-button`;
 
   // Add size class (default is 's')
   if (config.size && config.size !== "s") {
-    componentClasses.push(`${PREFIX}-icon-button--${config.size}`);
+    componentClasses.push(`${base}--${config.size}`);
   }
 
   // Add shape class, the default round included: the selected and pressed
@@ -115,28 +108,22 @@ export const getElementConfig = (config: IconButtonConfig) => {
   // off the merge: a call that passes the key with an undefined value (a
   // spread options object) overwrites the default with it, and a missing
   // --round leaves the container at the default size's radius at every size.
-  const shape = config.shape || ICON_BUTTON_SHAPES.ROUND;
-  componentClasses.push(`${PREFIX}-icon-button--${shape}`);
+  const shape = config.shape || "round";
+  componentClasses.push(`${base}--${shape}`);
 
   // Add width class (default is 'default')
   if (config.width && config.width !== "default") {
-    componentClasses.push(`${PREFIX}-icon-button--${config.width}`);
+    componentClasses.push(`${base}--${config.width}`);
   }
 
   // Add toggle class if in toggle mode
-  if (config.toggle) {
-    componentClasses.push(`${PREFIX}-icon-button--toggle`);
-  }
+  if (config.toggle) componentClasses.push(`${base}--toggle`);
 
   // Add selected class if initially selected
-  if (config.toggle && config.selected) {
-    componentClasses.push(`${PREFIX}-icon-button--selected`);
-  }
+  if (config.toggle && config.selected) componentClasses.push(`${base}--selected`);
 
   // Add disabled class if disabled
-  if (config.disabled === true) {
-    componentClasses.push(`${PREFIX}-icon-button--disabled`);
-  }
+  if (config.disabled === true) componentClasses.push(`${base}--disabled`);
 
   // Merge user-provided class/className with component classes
   const userClasses = config.className || config.class;
@@ -198,14 +185,8 @@ export const getApiConfig = (comp: {
     getSelectedIcon: () => string;
   };
 }) => ({
-  disabled: {
-    enable: () => comp.disabled.enable(),
-    disable: () => comp.disabled.disable(),
-    isDisabled: () => comp.disabled.isDisabled(),
-  },
-  lifecycle: {
-    destroy: () => comp.lifecycle.destroy(),
-  },
+  disabled: comp.disabled,
+  lifecycle: comp.lifecycle,
   toggleState: comp.toggleState,
 });
 
