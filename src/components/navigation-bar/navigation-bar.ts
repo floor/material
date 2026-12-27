@@ -2,9 +2,9 @@
 import { PREFIX } from '../../core/config';
 import { pipe } from '../../core/compose/pipe';
 import { createBase, withElement } from '../../core/compose/component';
+import { addListener, emitListeners, removeListener, type ListenerMap } from '../../core/compose/features/events';
 import { withLifecycle } from '../../core/compose/features/lifecycle';
 import { createElementConfig } from '../../core/config/component';
-import { createEmitter } from '../../core/state/emitter';
 import { activeElementOf } from '../../core/dom/focus';
 import { mountRailRipple } from '../../core/navigation/ripple';
 import {
@@ -34,7 +34,7 @@ export default function createNavigationBar(config: NavigationBarConfig = {}): N
     const root: HTMLElement = component.element;
     const getClass: (name: string) => string = component.getClass;
     const cls = (part: string): string => getClass(`navigation-bar${part}`);
-    const emitter = createEmitter();
+    let listeners: ListenerMap | undefined;
     let destroyed = false;
     let hidden = false;
 
@@ -68,7 +68,7 @@ export default function createNavigationBar(config: NavigationBarConfig = {}): N
         if (destroyed || hidden === value) return;
         hidden = value;
         root.classList.toggle(cls('--hidden'), value);
-        emitter.emit('visibility', { hidden: value });
+        if (listeners) emitListeners(listeners, 'visibility', { hidden: value });
     };
 
     const handleClick = (event: MouseEvent): void => {
@@ -83,7 +83,7 @@ export default function createNavigationBar(config: NavigationBarConfig = {}): N
         if (item.href && (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0)) return;
         api.setActive(item.id);
         const detail = { id: item.id, value: item.id, index, originalEvent: event };
-        emitter.emit('select', detail);
+        if (listeners) emitListeners(listeners, 'select', detail);
     };
 
     // Left and right along the bar, mirrored under RTL; direction read when the key is pressed
@@ -130,7 +130,8 @@ export default function createNavigationBar(config: NavigationBarConfig = {}): N
         scrollTarget?.removeEventListener('scroll', handleScroll);
         removeRipple?.();
         nodes.clear();
-        emitter.clear();
+        listeners?.clear();
+        listeners = undefined;
         originalDestroy();
     };
     component.lifecycle.destroy = destroy;
@@ -166,8 +167,14 @@ export default function createNavigationBar(config: NavigationBarConfig = {}): N
         hide: () => { setHidden(true); return api; },
         show: () => { setHidden(false); return api; },
         isHidden: () => hidden,
-        on(event, handler) { if (!destroyed) emitter.on(event, handler as never); return api; },
-        off(event, handler) { emitter.off(event, handler as never); return api; },
+        on(event, handler) {
+            if (!destroyed) addListener(listeners ??= new Map(), event, handler);
+            return api;
+        },
+        off(event, handler) {
+            if (listeners) removeListener(listeners, event, handler);
+            return api;
+        },
     };
     render();
     // A config option is the listener registered at creation, ahead of any

@@ -1,9 +1,8 @@
 // src/components/segmented-button/segmented-button.ts
 import { pipe } from '../../core/compose/pipe';
 import { createBase, withElement } from '../../core/compose/component';
-import { withEvents } from '../../core/compose/features/events';
+import { addListener, emitListeners, removeListener, withEvents, type ListenerMap } from '../../core/compose/features/events';
 import { withLifecycle } from '../../core/compose/features/lifecycle';
-import { createEmitter } from '../../core/state/emitter';
 import { warnUnknownValue } from '../../core/utils/warn';
 import { SegmentedButtonConfig, SegmentedButtonComponent, SegmentedButtonEvent, SelectionMode, Density, Segment } from './types';
 import { createBaseConfig, getContainerConfig, toDensity, densityValue } from './config';
@@ -57,7 +56,7 @@ const createSegmentedButton = (config: SegmentedButtonConfig = {}): SegmentedBut
   const baseConfig = createBaseConfig(config);
   const mode = baseConfig.mode === SelectionMode.MULTI ? SelectionMode.MULTI : SelectionMode.SINGLE;
   const prefix = baseConfig.prefix;
-  const emitter = createEmitter();
+  let listeners: ListenerMap | undefined;
   let currentDensity = toDensity(baseConfig.density);
 
   try {
@@ -123,7 +122,7 @@ const createSegmentedButton = (config: SegmentedButtonConfig = {}): SegmentedBut
       const value = getSelectedValues();
       if (value.length !== oldValue.length || value.some(v => !oldValue.includes(v))) {
         const changeEvent: SegmentedButtonEvent = { selected: getSelected(), value, oldValue };
-        emitter.emit('change', changeEvent);
+        if (listeners) emitListeners(listeners, 'change', changeEvent);
       }
     };
 
@@ -265,12 +264,12 @@ const createSegmentedButton = (config: SegmentedButtonConfig = {}): SegmentedBut
       },
 
       on(event, handler) {
-        emitter.on(event, handler);
+        addListener(listeners ??= new Map(), event, handler);
         return this;
       },
 
       off(event, handler) {
-        emitter.off(event, handler);
+        if (listeners) removeListener(listeners, event, handler);
         return this;
       },
 
@@ -281,7 +280,8 @@ const createSegmentedButton = (config: SegmentedButtonConfig = {}): SegmentedBut
           segment.element.removeEventListener('focusin', handleSegmentFocus);
           segment.destroy();
         });
-        emitter.clear();
+        listeners?.clear();
+        listeners = undefined;
         component.lifecycle.destroy();
       }
     };

@@ -1,29 +1,10 @@
 import { expect, mock, test } from 'bun:test';
+import { observeMaps } from '../../../utils/observe-maps';
 import type { BaseComponent } from '../../../../src/core/compose/component';
 import { withEvents } from '../../../../src/core/compose/features/events';
 import { withLifecycle } from '../../../../src/core/compose/features/lifecycle';
 
 const compose = () => withLifecycle()(withEvents()({} as BaseComponent));
-
-// Observe actual storage synchronously. A silent emit after destroy alone
-// cannot distinguish releasing the listeners from just blocking dispatch.
-function observeMaps(run: () => void) {
-  const maps: Map<unknown, unknown>[] = [];
-  const Original = globalThis.Map;
-  class ObservedMap<K, V> extends Original<K, V> {
-    constructor(entries?: Iterable<readonly [K, V]> | null) {
-      super(entries);
-      maps.push(this);
-    }
-  }
-  globalThis.Map = ObservedMap as typeof Map;
-  try {
-    run();
-    return maps;
-  } finally {
-    globalThis.Map = Original;
-  }
-}
 
 test('idle use and subscriptions after destroy allocate no listener maps', () => {
   const maps = observeMaps(() => {

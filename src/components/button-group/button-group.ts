@@ -4,10 +4,9 @@ import { effectiveZoom } from '../../core/dom/zoom';
 import { pipe } from '../../core/compose/pipe';
 import { warnUnknownValue } from '../../core/utils/warn';
 import { createBase, withElement } from '../../core/compose/component';
-import { withEvents } from '../../core/compose/features/events';
+import { addListener, emitListeners, removeListener, withEvents, type ListenerMap } from '../../core/compose/features/events';
 import { withLifecycle } from '../../core/compose/features/lifecycle';
 import { wrapMultipleTextNodes } from '../../core/compose/features/text';
-import { createEmitter } from '../../core/state/emitter';
 import type { createPressMotion } from './press-motion';
 
 type PressMotionFactory = typeof createPressMotion;
@@ -113,7 +112,7 @@ type GroupButton = ButtonComponent & {
 const createButtonGroup = (config: ButtonGroupConfig = {}): ButtonGroupComponent => {
   // Process configuration
   const baseConfig = createBaseConfig(config);
-  const emitter = createEmitter();
+  let listeners: ListenerMap | undefined;
 
   // Track current state
   let currentVariant: ButtonGroupVariant = baseConfig.variant || BUTTON_GROUP_DEFAULTS.VARIANT;
@@ -364,7 +363,7 @@ const createButtonGroup = (config: ButtonGroupConfig = {}): ButtonGroupComponent
         button,
         originalEvent
       };
-      emitter.emit('change', changeEvent);
+      if (listeners) emitListeners(listeners, 'change', changeEvent);
     };
 
     /**
@@ -449,7 +448,7 @@ const createButtonGroup = (config: ButtonGroupConfig = {}): ButtonGroupComponent
             index: index,
             originalEvent: originalEvent
           };
-          emitter.emit('click', groupEvent);
+          if (listeners) emitListeners(listeners, 'click', groupEvent);
           if (selection !== 'none') {
             const value = valueOf(button);
             const isSelected = selectedValues.has(value);
@@ -469,7 +468,7 @@ const createButtonGroup = (config: ButtonGroupConfig = {}): ButtonGroupComponent
           index: index,
           originalEvent: originalEvent
         };
-        emitter.emit('focus', groupEvent);
+        if (listeners) emitListeners(listeners, 'focus', groupEvent);
       });
       button.on('blur', ({ originalEvent }) => {
         const groupEvent: ButtonGroupEvent = {
@@ -478,7 +477,7 @@ const createButtonGroup = (config: ButtonGroupConfig = {}): ButtonGroupComponent
           index: index,
           originalEvent: originalEvent
         };
-        emitter.emit('blur', groupEvent);
+        if (listeners) emitListeners(listeners, 'blur', groupEvent);
       });
       component.element.appendChild(button.element);
       buttons.push(button);
@@ -678,12 +677,12 @@ const createButtonGroup = (config: ButtonGroupConfig = {}): ButtonGroupComponent
       },
 
       on(event, handler) {
-        emitter.on(event, handler);
+        addListener(listeners ??= new Map(), event, handler);
         return this;
       },
 
       off(event, handler) {
-        emitter.off(event, handler);
+        if (listeners) removeListener(listeners, event, handler);
         return this;
       },
 
@@ -701,8 +700,8 @@ const createButtonGroup = (config: ButtonGroupConfig = {}): ButtonGroupComponent
         // Clear buttons array
         buttons.length = 0;
 
-        // Clear emitter
-        emitter.clear();
+        listeners?.clear();
+        listeners = undefined;
 
         // Destroy base component
         component.lifecycle.destroy();

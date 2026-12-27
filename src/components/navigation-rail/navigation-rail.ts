@@ -1,9 +1,9 @@
 import { PREFIX } from "../../core/config";
 import { pipe } from '../../core/compose/pipe';
 import { createBase, withElement } from '../../core/compose/component';
+import { addListener, emitListeners, removeListener, type ListenerMap } from '../../core/compose/features/events';
 import { withLifecycle } from '../../core/compose/features/lifecycle';
 import { createElementConfig } from '../../core/config/component';
-import { createEmitter } from '../../core/state/emitter';
 import { mountRailRipple } from './ripple';
 import { createBaseConfig } from './config';
 import { NAVIGATION_RAIL_DEFAULTS } from './constants';
@@ -61,7 +61,7 @@ export default function createNavigationRail(config: NavigationRailConfig = {}):
     const root: HTMLElement = component.element;
     const getClass: (name: string) => string = component.getClass;
     const cls = (part: string): string => getClass(`navigation-rail${part}`);
-    const emitter = createEmitter();
+    let listeners: ListenerMap | undefined;
     let expanded = !!options.expanded;
     let destroyed = false;
     // While the rail changes width the label and badge fade out and back in
@@ -299,7 +299,7 @@ export default function createNavigationRail(config: NavigationRailConfig = {}):
         expanded = value;
         startSwitch();
         synchronize();
-        emitter.emit(value ? 'expand' : 'collapse', { expanded: value });
+        if (listeners) emitListeners(listeners, value ? 'expand' : 'collapse', { expanded: value });
         return api;
     };
     const handleClick = (event: MouseEvent): void => {
@@ -329,7 +329,7 @@ export default function createNavigationRail(config: NavigationRailConfig = {}):
         api.setActive(item.id);
         // `value`: the id, as the <m-navigation-rail> element's `change` carries it.
         const detail = { id: item.id, value: item.id, index, originalEvent: event };
-        emitter.emit('select', detail);
+        if (listeners) emitListeners(listeners, 'select', detail);
     };
     const handleKeydown = (event: KeyboardEvent): void => {
         moveDestinationFocus(event, nodes, destinations, { next: 'ArrowDown', previous: 'ArrowUp' });
@@ -363,7 +363,8 @@ export default function createNavigationRail(config: NavigationRailConfig = {}):
         removeTogglePress?.();
         removeRipple?.();
         nodes.clear();
-        emitter.clear();
+        listeners?.clear();
+        listeners = undefined;
         originalDestroy();
     };
     component.lifecycle.destroy = destroy;
@@ -396,9 +397,14 @@ export default function createNavigationRail(config: NavigationRailConfig = {}):
             }
             return api;
         },
-        on(event, handler) { if (!destroyed)
-            emitter.on(event, handler); return api; },
-        off(event, handler) { emitter.off(event, handler); return api; },
+        on(event, handler) {
+            if (!destroyed) addListener(listeners ??= new Map(), event, handler);
+            return api;
+        },
+        off(event, handler) {
+            if (listeners) removeListener(listeners, event, handler);
+            return api;
+        },
     };
     render();
     synchronize();
