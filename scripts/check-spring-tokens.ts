@@ -134,7 +134,7 @@ function assertSheets(): { off: string; on: string } {
 
   const on = compile(ON_SOURCE);
   const emitted = declarations(on);
-  assert.equal(emitted.size, 13, `expected 13 spring properties, got ${[...emitted.keys()].join(" ")}`);
+  assert.equal(emitted.size, 19, `expected 19 spring properties, got ${[...emitted.keys()].join(" ")}`);
   for (const [name, value] of emitted) {
     assert.doesNotMatch(value, /var\(/, `${name} reads itself`);
     assert.notEqual(value, "0ms", `${name} was reset`);
@@ -644,7 +644,7 @@ const CONSUMERS = [
   "src/styles/components/_toolbar.scss",
 ];
 
-const SPRING_KEY = /spring-(?:fast|default|slow)-(?:spatial|effects)|spring-fast-spatial-clamped/;
+const SPRING_KEY = /spring-(?:(?:standard-)?(?:fast|default|slow)-spatial|(?:fast|default|slow)-effects|fast-spatial-clamped)/;
 // `group-button-transition` passes the role into `v.motion` in its body.
 const THROUGH_ACCESSOR = /v\.motion\(|m\.spring(?:-duration)?\(|v\.spring-duration-div\(|v\.spring-delay-scale\(|group-button-transition\(/;
 
@@ -678,6 +678,15 @@ async function assertInventory(): Promise<void> {
       if (!SPRING_KEY.test(code)) continue;
       assert.match(code, THROUGH_ACCESSOR, `${file} reads a spring outside the accessor: ${line.trim()}`);
     }
+  }
+  // Standard spring keys must be caught when read outside the accessor.
+  for (const rawLine of [
+    "transition: rotate map.get($motion, 'spring-standard-fast-spatial-duration');",
+    "transition: rotate map.get($motion, 'spring-standard-default-spatial-easing');",
+    "transition: rotate map.get($motion, 'spring-standard-slow-spatial-duration');",
+  ]) {
+    assert(SPRING_KEY.test(rawLine), `SPRING_KEY missed standard spring key: ${rawLine}`);
+    assert(!THROUGH_ACCESSOR.test(rawLine), `THROUGH_ACCESSOR should reject raw read: ${rawLine}`);
   }
   const runtime: string[] = [];
   for (const file of await walk("src", ".ts")) {
@@ -881,7 +890,7 @@ async function assertPacked(): Promise<void> {
       .replace('"components/navigation-rail"', '"material/src/styles/components/navigation-rail"')
       .replace('"components/fab-menu"', '"material/src/styles/components/fab-menu"'));
     assert.equal(packedOn, compile(on));
-    assert.equal(declarations(packedOn).size, 13);
+    assert.equal(declarations(packedOn).size, 19);
     assert.match(flat(packedOn), new RegExp(escapeRegExp(RAIL_MIDPOINT)));
     assert.match(flat(packedOn), new RegExp(escapeRegExp(FAB_DELAY)));
   } finally {

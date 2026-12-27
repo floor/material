@@ -1577,6 +1577,24 @@
       "\"vertical\""
     ]
   },
+  "MotionScheme": {
+    "kind": "union",
+    "members": [
+      "\"expressive\"",
+      "\"standard\""
+    ]
+  },
+  "MotionSpringToken": {
+    "kind": "union",
+    "members": [
+      "\"default-effects\"",
+      "\"default-spatial\"",
+      "\"fast-effects\"",
+      "\"fast-spatial\"",
+      "\"slow-effects\"",
+      "\"slow-spatial\""
+    ]
+  },
   "NavigationBarConfig.hideOnScroll": {
     "kind": "union",
     "members": [
@@ -2517,6 +2535,25 @@
       "\"filled\"",
       "\"outlined\"",
       "\"tonal\""
+    ]
+  },
+  "SpringRunOptions": {
+    "kind": "extends",
+    "bases": [
+      "SpringEvalOptions"
+    ]
+  },
+  "SpringRunOptions.reducedMotion": {
+    "kind": "union",
+    "members": [
+      "'auto'",
+      "boolean"
+    ]
+  },
+  "SpringSample": {
+    "kind": "extends",
+    "bases": [
+      "SpringState"
     ]
   },
   "StateComponentConfig": {

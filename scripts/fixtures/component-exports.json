@@ -2304,6 +2304,63 @@
       "status": "public"
     }
   ],
+  "core/motion": [
+    {
+      "name": "evaluateSpring",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "MotionScheme",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "motionSpring",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "MotionSpringToken",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "runSpring",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "SpringEvalOptions",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "SpringRun",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "SpringRunOptions",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "SpringSample",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "SpringSpec",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "SpringState",
+      "kind": "type",
+      "status": "public"
+    }
+  ],
   "core/shapes": [
     {
       "name": "circle",

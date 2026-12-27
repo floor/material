@@ -231,7 +231,7 @@ $gap: 2px;
     flex: none;
     position: relative;
     inset-inline-start: var(--#{$component}-chevron-offset);
-    transition: rotate v.motion("duration-medium1") v.motion("easing-standard");
+    transition: rotate v.motion("spring-standard-fast-spatial-duration") v.motion("spring-standard-fast-spatial-easing");
   }
 
   // ---------------------------------------------------------------------------
