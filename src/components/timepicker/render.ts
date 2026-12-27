@@ -84,7 +84,7 @@ export const renderTimePicker = (
   container: HTMLElement,
   timeValue: TimeValue,
   config: ResolvedTimePickerConfig,
-  onTimeChange?: (key: "hours" | "minutes" | "seconds", value: number) => void,
+  onTimeChange?: (key: "hours" | "minutes" | "seconds", value: number, settled?: boolean) => void,
   onSettled?: () => void
 ): RenderedTimePicker => {
   const existing = preservedRenders.get(container);
@@ -504,8 +504,8 @@ export const renderTimePicker = (
   };
 
   /** Notifies once, and only when the time differs from `before`. */
-  const notify = (before: TimeValue): void => {
-    if (secondsOfTime(before) !== secondsOfTime(timeValue)) onTimeChange?.("hours", timeValue.hours);
+  const notify = (before: TimeValue, settled = false): void => {
+    if (secondsOfTime(before) !== secondsOfTime(timeValue)) onTimeChange?.("hours", timeValue.hours, settled);
   };
 
   /** AM and PM: which is selected, and which cannot be reached. */
@@ -611,7 +611,7 @@ export const renderTimePicker = (
         ? (config.format === TIME_FORMAT.MILITARY ? timeValue.hours : timeValue.hours % 12 || 12)
         : type === "minute" ? timeValue.minutes : (timeValue.seconds ?? 0),
     ));
-    notify(previousValue);
+    notify(previousValue, commit);
     if (commit) onSettled?.();
   };
 
@@ -661,7 +661,7 @@ export const renderTimePicker = (
       setActive("second");
     }
     settle();
-    notify(previousValue);
+    notify(previousValue, true);
     onSettled?.();
   };
 
@@ -782,7 +782,7 @@ export const renderTimePicker = (
     // The same hour on the other half of the day.
     timeValue.hours = (timeValue.hours % 12) + (period === TIME_PERIOD.PM ? 12 : 0);
     settle();
-    notify(previousValue);
+    notify(previousValue, true);
     onSettled?.();
   };
 
@@ -898,7 +898,7 @@ export const renderTimePicker = (
     started = null;
     if (secondsOfTime(previousValue) === secondsOfTime(timeValue)) return;
     settle();
-    notify(previousValue);
+    notify(previousValue, true);
     onSettled?.();
   }
 
