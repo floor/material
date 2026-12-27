@@ -452,3 +452,219 @@ test("menu and select density: pointer-aware hit slots, overrides, and surface r
     server.stop(true);
   }
 });
+
+test("disabled menu and select items: no hover/press layer or radius morph, focus preserved", async ({ launchBrowser, browserName }) => {
+  const server = Bun.serve({
+    hostname: "127.0.0.1",
+    port: 0,
+    fetch(request) {
+      const url = new URL(request.url);
+      if (url.pathname.startsWith("/dist/")) {
+        return new Response(Bun.file(resolve(dist, url.pathname.slice("/dist/".length))));
+      }
+      return new Response(HTML, { headers: { "content-type": "text/html; charset=utf-8" } });
+    },
+  });
+
+  const browser = await launchBrowser();
+  const baseUrl = `http://127.0.0.1:${server.port}/`;
+  const failures: string[] = [];
+
+  try {
+    const context = await browser.newContext({ viewport: { width: 960, height: 720 } });
+    const page = await context.newPage();
+    await page.goto(baseUrl, { waitUntil: "domcontentloaded" });
+    await page.waitForFunction(() => (window as unknown as { __ready?: boolean }).__ready === true);
+
+    type ItemState = {
+      hover: boolean;
+      active: boolean;
+      focusVisible: boolean;
+      beforeOpacity: number;
+      beforeContent: string;
+      borderRadius: string;
+      waves: number;
+      focusToken: number;
+      hoverToken: number;
+    };
+
+    const readItemState = (locator: import("@playwright/test").Locator): Promise<ItemState> =>
+      locator.evaluate((el) => {
+        const before = getComputedStyle(el, "::before");
+        const root = getComputedStyle(document.documentElement);
+        return {
+          hover: el.matches(":hover"),
+          active: el.matches(":active"),
+          focusVisible: el.matches(":focus-visible"),
+          beforeOpacity: before.content === "none" ? 0 : Number(before.opacity),
+          beforeContent: before.content,
+          borderRadius: getComputedStyle(el).borderRadius,
+          waves: el.querySelectorAll(".mtrl-ripple-wave").length,
+          focusToken: Number(root.getPropertyValue("--mtrl-sys-state-focus-state-layer-opacity")),
+          hoverToken: Number(root.getPropertyValue("--mtrl-sys-state-hover-state-layer-opacity")),
+        };
+      });
+
+    const probePointer = async (
+      locator: import("@playwright/test").Locator,
+      label: string,
+      opts: { expectLayerZero: boolean; expectSameRadius: boolean; expectFocusLayer?: boolean },
+    ) => {
+      await page.mouse.move(4, 4);
+      const rest = await readItemState(locator);
+      const box = await locator.boundingBox();
+      assert(box, `${label} has a bounding box`);
+      const cx = box.x + box.width / 2;
+      const cy = box.y + box.height / 2;
+
+      await page.mouse.move(cx, cy);
+      await settle(page);
+      const hovered = await readItemState(locator);
+
+      await page.mouse.down();
+      await settle(page);
+      const pressed = await readItemState(locator);
+      await page.mouse.up();
+      await page.mouse.move(4, 4);
+
+      if (opts.expectLayerZero) {
+        if (hovered.beforeOpacity !== 0 || hovered.waves !== 0) {
+          failures.push(`${browserName} ${label} hover: opacity=${hovered.beforeOpacity} waves=${hovered.waves}`);
+        }
+        if (pressed.beforeOpacity !== 0 || pressed.waves !== 0) {
+          failures.push(`${browserName} ${label} press: opacity=${pressed.beforeOpacity} waves=${pressed.waves} active=${pressed.active}`);
+        }
+      }
+      if (opts.expectFocusLayer) {
+        if (Math.abs(hovered.beforeOpacity - hovered.focusToken) > 0.005) {
+          failures.push(`${browserName} ${label} focus+hover: opacity=${hovered.beforeOpacity} expected=${hovered.focusToken}`);
+        }
+        if (Math.abs(pressed.beforeOpacity - pressed.focusToken) > 0.005) {
+          failures.push(`${browserName} ${label} focus+press: opacity=${pressed.beforeOpacity} expected=${pressed.focusToken}`);
+        }
+      }
+      if (opts.expectSameRadius) {
+        if (hovered.borderRadius !== rest.borderRadius) {
+          failures.push(`${browserName} ${label} hover radius: ${rest.borderRadius} -> ${hovered.borderRadius}`);
+        }
+        if (pressed.borderRadius !== rest.borderRadius) {
+          failures.push(`${browserName} ${label} press radius: ${rest.borderRadius} -> ${pressed.borderRadius}`);
+        }
+      }
+    };
+
+    // 1. Select: baseline, vertical standard, vertical vibrant (disabled unselected, disabled selected, active+pointer).
+    for (const style of ["baseline", "standard", "vibrant"] as const) {
+      await page.evaluate((style) => {
+        const w = window as unknown as { __api: GlobalApi; __sel?: SelectComponent; __menu?: MenuComponent };
+        w.__sel?.destroy();
+        w.__menu?.destroy();
+        w.__sel = w.__api.createSelect({
+          label: "Fruit",
+          value: "sel-dis",
+          options: [
+            { id: "ok", text: "Enabled" },
+            { id: "dis", text: "Disabled", disabled: true },
+            { id: "sel-dis", text: "Selected Disabled", disabled: true },
+          ],
+          ...(style === "baseline" ? {} : { menu: { variant: "vertical", color: style } }),
+        });
+        document.getElementById("mount")!.replaceChildren(w.__sel.element);
+        w.__sel.open();
+      }, style);
+      await page.locator(".mtrl-select__menu").waitFor({ state: "visible" });
+      await settle(page, { target: ".mtrl-select__menu" });
+
+      for (const [id, tag] of [["dis", "unselected"], ["sel-dis", "selected"]] as const) {
+        const item = page.locator(`.mtrl-select__menu .mtrl-menu__item[data-id="${id}"]`);
+        await probePointer(item, `select ${style} disabled-${tag}`, { expectLayerZero: true, expectSameRadius: true });
+
+        // Active option under pointer keeps its focus state layer.
+        await item.evaluate((el) => el.classList.add("mtrl-menu__item--active"));
+        await probePointer(item, `select ${style} active-disabled-${tag}`, {
+          expectLayerZero: false,
+          expectSameRadius: false,
+          expectFocusLayer: true,
+        });
+        await item.evaluate((el) => el.classList.remove("mtrl-menu__item--active"));
+      }
+    }
+
+    // 2. Menu: baseline, vertical (with compat state-radius + dense), horizontal (standard/vibrant), submenu, keyboard focus+pointer.
+    for (const cfg of [
+      { name: "menu baseline", variant: "baseline" as const, color: "standard" as const, dense: false, compatRadius: false },
+      { name: "menu vertical standard", variant: "vertical" as const, color: "standard" as const, dense: false, compatRadius: true },
+      { name: "menu vertical vibrant dense", variant: "vertical" as const, color: "vibrant" as const, dense: true, compatRadius: true },
+      { name: "menu horizontal standard", variant: "horizontal" as const, color: "standard" as const, dense: false, compatRadius: false },
+      { name: "menu horizontal vibrant", variant: "horizontal" as const, color: "vibrant" as const, dense: false, compatRadius: false },
+    ]) {
+      await page.evaluate((cfg) => {
+        const w = window as unknown as { __api: GlobalApi; __sel?: SelectComponent; __menu?: MenuComponent };
+        w.__sel?.destroy();
+        w.__menu?.destroy();
+        const opener = document.getElementById("opener")!;
+        w.__menu = w.__api.createMenu({
+          opener,
+          variant: cfg.variant,
+          color: cfg.color,
+          dense: cfg.dense,
+          items: [
+            { id: "ok", text: "Enabled" },
+            { id: "dis", text: "Disabled", disabled: true },
+            { id: "sel-dis", text: "Selected Disabled", disabled: true },
+            { id: "sub-dis", text: "Submenu Disabled", disabled: true, submenu: [{ id: "child", text: "Child" }] },
+          ],
+        });
+        if (cfg.compatRadius) {
+          w.__menu.element.style.setProperty("--mtrl-compat-menu-item-state-radius", "12px");
+        }
+        w.__menu.open();
+        w.__menu.element.querySelector('.mtrl-menu__item[data-id="sel-dis"]')?.classList.add("mtrl-menu__item--selected");
+      }, cfg);
+      await page.locator(".mtrl-menu--visible").waitFor({ state: "visible" });
+      await settle(page, { target: ".mtrl-menu--visible" });
+
+      for (const [id, tag] of [["dis", "unselected"], ["sel-dis", "selected"], ["sub-dis", "submenu"]] as const) {
+        const item = page.locator(`.mtrl-menu--visible .mtrl-menu__item[data-id="${id}"]`);
+        await probePointer(item, `${cfg.name} disabled-${tag}`, { expectLayerZero: true, expectSameRadius: true });
+      }
+
+      // Keyboard focus on a disabled item keeps its focus state layer when hovered or pressed.
+      const disItem = page.locator('.mtrl-menu--visible .mtrl-menu__item[data-id="dis"]');
+      const okItem = page.locator('.mtrl-menu--visible .mtrl-menu__item[data-id="ok"]');
+      await okItem.focus();
+      await page.keyboard.press(cfg.variant === "horizontal" ? "ArrowRight" : "ArrowDown");
+      const hasFocusVisible = await disItem.evaluate((el) => el.matches(":focus-visible"));
+      if (hasFocusVisible) {
+        await probePointer(disItem, `${cfg.name} focus-visible-disabled`, {
+          expectLayerZero: false,
+          expectSameRadius: false,
+          expectFocusLayer: true,
+        });
+      }
+
+      // Clear focus before checking enabled item hover layer and radius morph.
+      await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+      await page.mouse.move(4, 4);
+      const okRest = await readItemState(okItem);
+      const okBox = await okItem.boundingBox();
+      assert(okBox, `${cfg.name} enabled item has box`);
+      await page.mouse.move(okBox.x + okBox.width / 2, okBox.y + okBox.height / 2);
+      await settle(page);
+      const okHovered = await readItemState(okItem);
+      if (Math.abs(okHovered.beforeOpacity - okHovered.hoverToken) > 0.005) {
+        failures.push(`${browserName} ${cfg.name} enabled hover: opacity=${okHovered.beforeOpacity} expected=${okHovered.hoverToken}`);
+      }
+      if (cfg.variant === "horizontal" && okHovered.borderRadius === okRest.borderRadius) {
+        failures.push(`${browserName} ${cfg.name} enabled hover radius did not morph: ${okHovered.borderRadius}`);
+      }
+    }
+
+    await context.close();
+  } finally {
+    await browser.close();
+    server.stop(true);
+  }
+
+  assert.deepEqual(failures, [], `Disabled menu/select item checks in ${browserName}`);
+});
