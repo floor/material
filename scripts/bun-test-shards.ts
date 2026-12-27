@@ -88,6 +88,7 @@ export function shardTestFiles(files: readonly string[], parts = 4): string[][] 
  * pass, even when `test.skip()` entries are present).
  */
 export function countReferenceTests(cwd = process.cwd(), target = "test"): TestReferenceCount {
+  const discoveredFiles = discoverTestFiles(cwd, target);
   const scratch = mkdtempSync(join(tmpdir(), "bun-test-ref-"));
   const xmlPath = join(scratch, "ref.xml");
   try {
@@ -96,10 +97,34 @@ export function countReferenceTests(cwd = process.cwd(), target = "test"): TestR
       { cwd, stdout: "pipe", stderr: "pipe" },
     );
     const output = `${child.stdout.toString()}\n${child.stderr.toString()}`;
+    if (/# Unhandled error\b|SyntaxError:|\b\d+\s+errors?\b/.test(output)) {
+      throw new Error(`bun test failed to load all test files cleanly:\n${output.trim()}`);
+    }
+    const unexpectedErrorLine = output.split(/\r?\n/).find(
+      (line) => /^error:\s/i.test(line.trim()) && !line.includes(`regex "${NEVER_MATCH_PATTERN}" matched 0 tests`),
+    );
+    if (unexpectedErrorLine) {
+      throw new Error(`bun test reported an error while counting tests: ${unexpectedErrorLine.trim()}`);
+    }
+
+    const match = REFERENCE_RE.exec(output);
+    if (child.exitCode !== 0 && !match) {
+      throw new Error(`bun test reference count exited ${child.exitCode} without zero-match summary:\n${output.trim()}`);
+    }
+
     if (existsSync(xmlPath)) {
       const xml = readFileSync(xmlPath, "utf8");
       if (xml.includes("<testsuites")) {
+        if (/<(?:failure|error)\b/.test(xml)) {
+          throw new Error("bun test reference JUnit XML contains load/test errors or failures");
+        }
         const summary = parseJunitReport(xml);
+        if (summary.failures > 0) {
+          throw new Error(`bun test reference JUnit XML reported ${summary.failures} failure(s)`);
+        }
+        if (summary.suites.length !== discoveredFiles.length) {
+          throw new Error(`bun test reference JUnit XML reported ${summary.suites.length} file(s), expected ${discoveredFiles.length}`);
+        }
         if (summary.suites.length > 0 && summary.totalTests > 0) {
           return {
             files: summary.suites.length,
@@ -108,10 +133,13 @@ export function countReferenceTests(cwd = process.cwd(), target = "test"): TestR
         }
       }
     }
-    const match = REFERENCE_RE.exec(output);
     if (match) {
+      const files = Number(match[1]);
+      if (files !== discoveredFiles.length) {
+        throw new Error(`bun test reference count searched ${files} file(s), expected ${discoveredFiles.length}`);
+      }
       return {
-        files: Number(match[1]),
+        files,
         tests: Number(match[2]),
       };
     }
@@ -166,7 +194,11 @@ export function parseJunitReport(xml: string): JunitSummary {
 
 function currentHead(cwd: string): string {
   const res = Bun.spawnSync(["git", "rev-parse", "HEAD"], { cwd, stdout: "pipe", stderr: "pipe" });
-  return res.exitCode === 0 ? res.stdout.toString().trim() : "unknown";
+  const sha = res.exitCode === 0 ? res.stdout.toString().trim() : "";
+  if (res.exitCode !== 0 || !/^[0-9a-f]{40}$/.test(sha)) {
+    throw new Error(`Failed to resolve git HEAD in ${cwd}: ${res.stderr.toString().trim() || "not a valid 40-hex SHA"}`);
+  }
+  return sha;
 }
 
 /** Run shard `part`/`parts` with JUnit output and return its receipt. */
@@ -234,11 +266,14 @@ export function verifyTestShards(
   receipts: readonly TestShardReceipt[],
   reference: TestReferenceCount,
   allFiles: readonly string[],
-  expectedHead?: string,
+  expectedHead: string,
 ): { files: number; tests: number; skipped: number; seconds: number } {
+  if (!expectedHead || !/^[0-9a-f]{40}$/.test(expectedHead)) {
+    throw new Error(`verifyTestShards requires a valid 40-hex expectedHead (got ${String(expectedHead)})`);
+  }
   if (receipts.length === 0) throw new Error("No bun test shard receipts provided");
   const parts = receipts[0]!.parts;
-  const head = expectedHead ?? receipts[0]!.head;
+  const head = expectedHead;
   if (!Number.isSafeInteger(parts) || parts < 1) throw new Error(`Invalid parts count: ${parts}`);
   if (receipts.length !== parts) {
     throw new Error(`Expected ${parts} bun test shard receipts, got ${receipts.length}`);
