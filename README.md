@@ -80,6 +80,8 @@ element when it mounts. The frameworks are optional peers.
 | Svelte 5 | `material/svelte` | [Svelte](https://md3.io/develop/frameworks/svelte/) |
 | Solid | `material/solid` | [Solid](https://md3.io/develop/frameworks/solid/) |
 
+With Svelte 5.57.2 or newer, a focused control keeps its focus during hydration. [Svelte hydration fix](https://github.com/sveltejs/svelte/pull/18855)
+
 ### Server rendering
 
 Use `renderElement` from `material/ssr` or the bridge for your framework. These render declarative
