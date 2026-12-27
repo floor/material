@@ -134,10 +134,12 @@ test("text-fields parity rows are counted from select-field-parity with parity a
     });
     expect(String(material("md.comp.outlined-select.text-field.error.hover.state-layer.color").reason)).toContain("m3.material.io");
     expect(String(material("md.comp.outlined-select.text-field.error.hover.state-layer.color").reason)).toContain("background-image none");
+    expect(String(material("md.comp.outlined-select.text-field.error.hover.state-layer.color").reason)).toContain("#2311");
     expect(material("md.comp.outlined-select.text-field.error.hover.state-layer.opacity")).toMatchObject({
       status: "differs",
     });
     expect(String(material("md.comp.outlined-select.text-field.error.hover.state-layer.opacity").reason)).toContain("0.08");
+    expect(String(material("md.comp.outlined-select.text-field.error.hover.state-layer.opacity").reason)).toContain("#2311");
     expect(material("md.comp.outlined-select.text-field.hover.state-layer.color")).toMatchObject({
       status: "match", method: "parity", value: "OnSurface",
     });

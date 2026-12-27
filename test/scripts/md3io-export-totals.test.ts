@@ -556,7 +556,7 @@ assert d["status"] == "match" and d["method"] == "parity" and d["value"] == "Sur
 assert parity_decision(direct, {"ok": False, "reason": "removed"}, lambda row_id: green_row)["status"] == "not-yet-measured"
 differs = "md.comp.outlined-select.text-field.error.hover.state-layer.color"
 df = parity_decision(differs, ok_gate, lambda row_id: green_row)
-assert df["status"] == "differs" and df["method"] == "measured" and "background-image none" in df["reason"]
+assert df["status"] == "differs" and df["method"] == "measured" and "background-image none" in df["reason"] and "#2311" in df["reason"]
 assert parity_decision(differs, {"ok": False, "reason": "removed"}, lambda row_id: green_row)["status"] == "not-yet-measured"
 ni = "md.comp.filled-select.text-field.leading-icon.color"
 assert parity_decision(ni, ok_gate, lambda row_id: green_row)["status"] == "not-implemented"

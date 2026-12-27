@@ -30,7 +30,7 @@ green text-field or menu matrix row it was checked against; directly asserted se
 `notImplemented`, and non-editable select caret tokens are `notApplicable`, both with explicit
 reasons. A measured mismatch (outlined select error-hover paints no state layer while the M3
 baseline select table specifies on-surface at 0.08) is `differs` with the measured evidence
-and M3 reference in its reason. The family and totals count objects carry `parity` as the source count of those
+and M3 reference in its reason, tracked as #2311 (fix planned for 3.23.17). The family and totals count objects carry `parity` as the source count of those
 measured rows (a subset, not a separate bucket). The parity gate is fail-closed: if the check
 is missing or removed from its registrations, the spec no longer compares a needed field, or
 a mapped source row is red or missing, its rows stay `notYetMeasured` with an explicit reason.
