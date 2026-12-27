@@ -19,7 +19,6 @@ import {
   isRegenerableGeneratedFile,
   nextPatchVersion,
   parseBackportCliArgs,
-  parseStaleMatrixComponents,
   regenerateSassSourceDigests,
   regenerateStylesheetSnapshot,
   runBackportInRepo,
@@ -150,7 +149,7 @@ describe("backport version and body helpers", () => {
     expect(issue.body).toContain("CONFLICT in app.ts");
   });
 
-  test("classifies only regenerable generated files and parses stale matrix components", () => {
+  test("classifies only regenerable generated files", () => {
     expect(isRegenerableGeneratedFile("scripts/fixtures/sass-config-baseline.json")).toBe(true);
     expect(isRegenerableGeneratedFile("test/styles/full-stylesheet.snapshot.json")).toBe(true);
     expect(isRegenerableGeneratedFile("conformance/matrix/menu.json")).toBe(true);
@@ -159,13 +158,6 @@ describe("backport version and body helpers", () => {
     expect(isRegenerableGeneratedFile("src/components/menu/menu.ts")).toBe(false);
     expect(isRegenerableGeneratedFile(".changes/fix-menu.md")).toBe(false);
     expect(isRegenerableGeneratedFile("package.json")).toBe(false);
-
-    expect(parseStaleMatrixComponents("measurement inputs changed for: menu, fab-menu, select")).toEqual([
-      "menu",
-      "fab-menu",
-      "select",
-    ]);
-    expect(parseStaleMatrixComponents("matrix index has no material version")).toEqual([]);
 
     const prepIssue = formatPrepareFailureIssue(1930, "fix(menu): gap", "3.20.1", "release/3.20.1", "pins:check failed");
     expect(prepIssue.title).toBe("Backport prepare failed: #1930 (fix(menu): gap) -> release/3.20.1");
@@ -418,7 +410,7 @@ describe("backport and forward-merge on a fixture git repository", () => {
       await writeFile(join(work, "src/fab-menu.ts"), "export const fabMenu = 'base';\n");
       await writeFile(join(work, "scripts/fixtures/sass-config-baseline.json"), JSON.stringify({ pin: "base" }, null, 2) + "\n");
       await writeFile(join(work, "test/styles/full-stylesheet.snapshot.json"), JSON.stringify({ selectors: [".base"], properties: [] }, null, 2) + "\n");
-      await writeFile(join(work, "conformance/matrix/menu.json"), JSON.stringify({ inputHash: "base" }, null, 2) + "\n");
+      await writeFile(join(work, "conformance/matrix/menu.json"), JSON.stringify({ component: { id: "menu", name: "Menu", properties: [{ id: "menu/gap", material: { value: "base" } }] } }, null, 2) + "\n");
       await git(work, "add", ".");
       await git(work, "commit", "-m", "chore: seed generated fixtures");
       await git(work, "push", "origin", "main");
@@ -431,7 +423,7 @@ describe("backport and forward-merge on a fixture git repository", () => {
       await writeFile(join(work, "src/menu.ts"), "export const menu = 'fixed-1';\n");
       await writeFile(join(work, "scripts/fixtures/sass-config-baseline.json"), JSON.stringify({ pin: "fix-1" }, null, 2) + "\n");
       await writeFile(join(work, "test/styles/full-stylesheet.snapshot.json"), JSON.stringify({ selectors: [".base", ".fix-1"], properties: [] }, null, 2) + "\n");
-      await writeFile(join(work, "conformance/matrix/menu.json"), JSON.stringify({ inputHash: "fix-1" }, null, 2) + "\n");
+      await writeFile(join(work, "conformance/matrix/menu.json"), JSON.stringify({ component: { id: "menu", name: "Menu", properties: [{ id: "menu/gap", material: { value: "fix-1" } }] } }, null, 2) + "\n");
       await mkdir(join(work, ".changes"), { recursive: true });
       await writeFile(join(work, ".changes/fix-menu.md"), "Section: Fixed\n\n**Menu**: equal inset (#201)\n");
       await git(work, "add", ".");
@@ -445,7 +437,7 @@ describe("backport and forward-merge on a fixture git repository", () => {
       // from release/3.20.1 and produce real 3-way conflicts on cherry-pick.
       await writeFile(join(work, "scripts/fixtures/sass-config-baseline.json"), JSON.stringify({ pin: "next-321" }, null, 2) + "\n");
       await writeFile(join(work, "test/styles/full-stylesheet.snapshot.json"), JSON.stringify({ selectors: [".base", ".fix-1", ".next-321"], properties: [] }, null, 2) + "\n");
-      await writeFile(join(work, "conformance/matrix/menu.json"), JSON.stringify({ inputHash: "next-321" }, null, 2) + "\n");
+      await writeFile(join(work, "conformance/matrix/menu.json"), JSON.stringify({ component: { id: "menu", name: "Menu", properties: [{ id: "menu/gap", material: { value: "next-321" } }] } }, null, 2) + "\n");
       await git(work, "add", ".");
       await git(work, "commit", "-m", "feat(other): next-only work");
 
@@ -454,7 +446,7 @@ describe("backport and forward-merge on a fixture git repository", () => {
       await writeFile(join(work, "src/fab-menu.ts"), "export const fabMenu = 'fixed-2';\n");
       await writeFile(join(work, "scripts/fixtures/sass-config-baseline.json"), JSON.stringify({ pin: "fix-2" }, null, 2) + "\n");
       await writeFile(join(work, "test/styles/full-stylesheet.snapshot.json"), JSON.stringify({ selectors: [".base", ".fix-1", ".next-321", ".fix-2"], properties: [] }, null, 2) + "\n");
-      await writeFile(join(work, "conformance/matrix/menu.json"), JSON.stringify({ inputHash: "fix-2" }, null, 2) + "\n");
+      await writeFile(join(work, "conformance/matrix/menu.json"), JSON.stringify({ component: { id: "menu", name: "Menu", properties: [{ id: "menu/gap", material: { value: "fix-2" } }] } }, null, 2) + "\n");
       await writeFile(join(work, ".changes/fix-fab.md"), "Section: Fixed\n\n**FAB menu**: unclipped shadows (#202)\n");
       await git(work, "add", ".");
       await git(work, "commit", "-m", "fix(fab-menu): unclipped shadows");
@@ -471,7 +463,7 @@ describe("backport and forward-merge on a fixture git repository", () => {
         const combo = `${menuSrc.includes("fixed-1") ? "m1" : "m0"}+${fabSrc.includes("fixed-2") ? "f2" : "f0"}`;
         await writeFile(join(cwd, "scripts/fixtures/sass-config-baseline.json"), JSON.stringify({ pin: combo }, null, 2) + "\n");
         await writeFile(join(cwd, "test/styles/full-stylesheet.snapshot.json"), JSON.stringify({ selectors: [combo], properties: [] }, null, 2) + "\n");
-        await writeFile(join(cwd, "conformance/matrix/menu.json"), JSON.stringify({ inputHash: combo }, null, 2) + "\n");
+        await writeFile(join(cwd, "conformance/matrix/menu.json"), JSON.stringify({ component: { id: "menu", name: "Menu", properties: [{ id: "menu/gap", material: { value: combo } }] } }, null, 2) + "\n");
         const dirty = await git(cwd, "diff", "--name-only");
         if (dirty) {
           await git(cwd, "add", "scripts/fixtures/sass-config-baseline.json", "test/styles/full-stylesheet.snapshot.json", "conformance/matrix/menu.json");
@@ -533,7 +525,7 @@ describe("backport and forward-merge on a fixture git repository", () => {
       expect(await readFile(join(work, "src/menu.ts"), "utf8")).toContain("fixed-1");
       expect(await readFile(join(work, "src/fab-menu.ts"), "utf8")).toContain("fixed-2");
       expect(JSON.parse(await readFile(join(work, "scripts/fixtures/sass-config-baseline.json"), "utf8"))).toEqual({ pin: "m1+f2" });
-      expect(JSON.parse(await readFile(join(work, "conformance/matrix/menu.json"), "utf8"))).toEqual({ inputHash: "m1+f2" });
+      expect(JSON.parse(await readFile(join(work, "conformance/matrix/menu.json"), "utf8"))).toEqual({ component: { id: "menu", name: "Menu", properties: [{ id: "menu/gap", material: { value: "m1+f2" } }] } });
       const changelog = await readFile(join(work, "CHANGELOG.md"), "utf8");
       expect(changelog.match(/## \[3\.20\.1\]/g)?.length).toBe(1);
       expect(changelog).toContain("equal inset (#201)");
@@ -1110,6 +1102,8 @@ describe("release automation workflow files", () => {
     expect(backportSrc).toContain('"matrix:provenance"');
     const pkgJson = JSON.parse(await Bun.file("package.json").text()) as { scripts: Record<string, string> };
     expect(pkgJson.scripts["release:backport"]).toBe("bun run scripts/release/backport.ts");
+    expect(backportSrc).toContain("changedComponents");
+    expect(backportSrc).not.toContain("measurement inputs changed for");
     const dispatchSrc = await Bun.file("scripts/release/dispatch-ci.ts").text();
     expect(dispatchSrc).toContain('"workflow", "run", "ci.yml"');
     expect(dispatchSrc).toContain("workflow_dispatch");
@@ -1982,7 +1976,10 @@ describe("forward-merge matrix record provenance conflicts", () => {
   const indexJson = (material: string): string =>
     JSON.stringify({ schema: 1, material, measured: "2026-12-22", components: ["button", "card"], commit: "abc1234" }, null, 2) + "\n";
 
-  const seedMatrixConflict = async (provenanceStub: (nextCardInputHash: string) => string) => {
+  const seedMatrixConflict = async (
+    provenanceStub: (nextCardInputHash: string) => string,
+    variant?: "hashless" | "equal-rows" | "valid-baseline" | "stale-baseline",
+  ) => {
     const fixture = await createFixtureRepo();
     const { work } = fixture;
     const nextCardInput = hash("c");
@@ -1990,9 +1987,23 @@ describe("forward-merge matrix record provenance conflicts", () => {
     await git(work, "checkout", "main");
     await mkdir(join(work, "conformance/matrix"), { recursive: true });
     await mkdir(join(work, "scripts"), { recursive: true });
-    await writeFile(join(work, "package.json"), JSON.stringify({
-      name: "material", version: "3.21.0", scripts: { "matrix:provenance": "bun scripts/matrix-provenance-stub.ts" },
+    const baseline = "scripts/fixtures/sass-config-baseline.json";
+    const checks: Record<string, string> = { "matrix:provenance": "bun scripts/matrix-provenance-stub.ts" };
+    const hasBaseline = variant === "valid-baseline" || variant === "stale-baseline";
+    if (hasBaseline) {
+      await mkdir(join(work, "scripts/fixtures"), { recursive: true });
+      await writeFile(join(work, baseline), '{ "pin": "base" }\n');
+      Object.assign(checks, {
+        build: 'bun -e \'if (!await Bun.file("next.txt").exists() || !await Bun.file("main.txt").exists()) process.exit(1); await Bun.write("built-pin.txt", "expected")\'',
+        "pins:update": `bun -e 'if (await Bun.file("built-pin.txt").text() !== (await Bun.file("${baseline}").json()).pin) { console.error("stale pin"); process.exit(1); }' --`,
+        "combined-stylesheet-pins:check": "bun -e 'if (!await Bun.file(\"built-pin.txt\").exists()) process.exit(1)'",
+        "styles-package:check": "bun -e 'if (!await Bun.file(\"built-pin.txt\").exists()) process.exit(1)'",
+      });
+    }
+    const writePackage = (version: string) => writeFile(join(work, "package.json"), JSON.stringify({
+      name: "material", version, scripts: checks,
     }, null, 2) + "\n");
+    await writePackage("3.21.0");
     await writeFile(join(work, "conformance/matrix/index.json"), indexJson("3.21.0"));
     await writeFile(join(work, "conformance/matrix/card.json"), recordJson("card", hash("a"), hash("b")));
     await writeFile(join(work, "conformance/matrix/button.json"), recordJson("button", hash("e"), hash("f")));
@@ -2006,29 +2017,77 @@ describe("forward-merge matrix record provenance conflicts", () => {
 
     // Main publishes 3.21.1 and refreshes the record hashes it measured.
     await git(work, "checkout", "main");
-    await writeFile(join(work, "package.json"), JSON.stringify({
-      name: "material", version: "3.21.1", scripts: { "matrix:provenance": "bun scripts/matrix-provenance-stub.ts" },
-    }, null, 2) + "\n");
+    await writePackage("3.21.1");
     await writeFile(join(work, "conformance/matrix/index.json"), indexJson("3.21.1"));
-    await writeFile(join(work, "conformance/matrix/card.json"), recordJson("card", hash("1"), hash("2")));
+    const measured = variant === "equal-rows" ? "2026-12-26" : undefined;
+    await writeFile(join(work, "conformance/matrix/card.json"), recordJson("card", hash("1"), hash("2"), measured));
     await writeFile(join(work, "conformance/matrix/button.json"), recordJson("button", hash("3"), hash("4")));
     await git(work, "add", "package.json", "conformance/matrix");
+    if (hasBaseline) {
+      await writeFile(join(work, baseline), '{ "pin": "main" }\n');
+      await writeFile(join(work, "main.txt"), "main\n");
+      await git(work, "add", baseline, "main.txt");
+    }
     await git(work, "commit", "-m", "release: bump material to 3.21.1");
     await git(work, "push", "origin", "main");
 
     // Next declares 3.22.0 and has its own provenance hashes for the same records.
     await git(work, "checkout", "next");
-    await writeFile(join(work, "package.json"), JSON.stringify({
-      name: "material", version: "3.22.0", scripts: { "matrix:provenance": "bun scripts/matrix-provenance-stub.ts" },
-    }, null, 2) + "\n");
+    await writePackage("3.22.0");
     await writeFile(join(work, "conformance/matrix/index.json"), indexJson("3.22.0"));
-    await writeFile(join(work, "conformance/matrix/card.json"), recordJson("card", nextCardInput, nextCardMeasured));
+    const nextCard = variant === "hashless" || variant === "equal-rows"
+      ? JSON.stringify({ schema: 1, ...(measured ? { measured } : {}), component: { id: "card" } }, null, 2) + "\n"
+      : recordJson("card", nextCardInput, nextCardMeasured);
+    await writeFile(join(work, "conformance/matrix/card.json"), nextCard);
     await writeFile(join(work, "conformance/matrix/button.json"), recordJson("button", hash("7"), hash("8")));
     await git(work, "add", "package.json", "conformance/matrix");
+    if (hasBaseline) {
+      await writeFile(join(work, baseline), JSON.stringify({ pin: variant === "valid-baseline" ? "expected" : "stale" }) + "\n");
+      await writeFile(join(work, "next.txt"), "next\n");
+      await git(work, "add", baseline, "next.txt");
+    }
     await git(work, "commit", "-m", "release: declare 3.22.0 on next");
     await git(work, "push", "origin", "next");
-    return { fixture, nextCardInput, nextCardMeasured };
+    return { fixture, nextCardInput, nextCardMeasured, nextCard, baseline };
   };
+
+  test.each(["hashless", "equal-rows"] as const)("keeps next's %s matrix record", async (variant) => {
+    const { fixture, nextCard } = await seedMatrixConflict(() => `
+      if ((await Bun.file("conformance/matrix/card.json").json()).provenance !== undefined) process.exit(1);
+    `, variant);
+    try {
+      const { work } = fixture;
+      const merged = await runForwardMergeInRepo({
+        cwd: work, remote: "origin", mainRef: "origin/main", nextRef: "origin/next",
+        version: "3.21.1", npmLatestVersion: "3.21.1", push: false,
+      });
+      expect(merged.status).toBe("merged");
+      expect(await git(work, "show", "HEAD:conformance/matrix/card.json")).toBe(nextCard.trim());
+    } finally {
+      await rm(fixture.root, { recursive: true, force: true });
+    }
+  });
+
+  test.each(["valid-baseline", "stale-baseline"] as const)("checks the %s on the merged tree before accepting it", async (variant) => {
+    const { fixture, baseline } = await seedMatrixConflict(() => "console.log('matrix-provenance: ok');\n", variant);
+    try {
+      const { work } = fixture;
+      const expected = await git(work, "show", `origin/next:${baseline}`);
+      const merged = await runForwardMergeInRepo({
+        cwd: work, remote: "origin", mainRef: "origin/main", nextRef: "origin/next",
+        version: "3.21.1", npmLatestVersion: "3.21.1", push: false,
+      });
+      if (variant === "valid-baseline") {
+        if (merged.status !== "merged") throw new Error(`expected merged, got ${merged.status}: ${"detail" in merged ? merged.detail : ""}`);
+        expect(await git(work, "show", `HEAD:${baseline}`)).toBe(expected);
+      } else {
+        expect(merged).toMatchObject({ status: "conflict", pushed: false, detail: expect.stringContaining("stale pin") });
+        expect(await git(work, "rev-parse", "HEAD")).toBe(await git(work, "rev-parse", "origin/next"));
+      }
+    } finally {
+      await rm(fixture.root, { recursive: true, force: true });
+    }
+  });
 
   test("takes next's provenance hashes when only matrix provenance hash hunks conflict and verifies matrix:provenance on the merged tree", async () => {
     const { fixture, nextCardInput, nextCardMeasured } = await seedMatrixConflict(nextCardInput => `
@@ -2164,6 +2223,122 @@ describe("forward-merge matrix record provenance conflicts", () => {
       expect(result.detail).toContain("conformance/matrix/card.json");
     } finally {
       await rm(fixture.root, { recursive: true, force: true });
+    }
+  });
+
+  test("keeps next's deletion when main only refreshes provenance hashes in a deleted matrix record and verifies matrix:provenance", async () => {
+    let provenanceChecks = 0;
+    const { fixture } = await seedMatrixConflict(() => "console.log('matrix-provenance: ok');\n");
+    try {
+      const { work } = fixture;
+      await git(work, "checkout", "next");
+      await git(work, "rm", "--", "conformance/matrix/button.json");
+      await git(work, "commit", "-m", "refactor: drop retired button matrix record");
+      await git(work, "push", "origin", "next");
+
+      const result = await runForwardMergeInRepo({
+        cwd: work,
+        remote: "origin",
+        mainRef: "origin/main",
+        nextRef: "origin/next",
+        version: "3.21.1",
+        npmLatestVersion: "3.21.1",
+        push: false,
+        verifyMatrixProvenance: async (cwd) => {
+          provenanceChecks++;
+          await expect(readFile(join(cwd, "conformance/matrix/button.json"), "utf8")).rejects.toThrow();
+          return { ok: true };
+        },
+      });
+      expect(result.status).toBe("merged");
+      if (result.status !== "merged") throw new Error(`expected merged, got ${result.status}: ${"detail" in result ? result.detail : ""}`);
+      expect(provenanceChecks).toBe(1);
+      await expect(readFile(join(work, "conformance/matrix/button.json"), "utf8")).rejects.toThrow();
+      expect(await git(work, "ls-files", "conformance/matrix/button.json")).toBe("");
+    } finally {
+      await rm(fixture.root, { recursive: true, force: true });
+    }
+  });
+
+  test("refuses a deleted matrix record when main changed content outside provenance hashes", async () => {
+    const { fixture } = await seedMatrixConflict(() => "console.log('matrix-provenance: ok');\n");
+    try {
+      const { work } = fixture;
+      await git(work, "checkout", "main");
+      await writeFile(join(work, "conformance/matrix/button.json"), recordJson("button", hash("3"), hash("4"), "2026-12-26"));
+      await git(work, "add", "conformance/matrix/button.json");
+      await git(work, "commit", "-m", "record: main changed button measured date");
+      await git(work, "push", "origin", "main");
+
+      await git(work, "checkout", "next");
+      await git(work, "rm", "--", "conformance/matrix/button.json");
+      await git(work, "commit", "-m", "refactor: drop button matrix record");
+      await git(work, "push", "origin", "next");
+
+      const result = await runForwardMergeInRepo({
+        cwd: work, remote: "origin", mainRef: "origin/main", nextRef: "origin/next",
+        version: "3.21.1", npmLatestVersion: "3.21.1", push: false,
+      });
+      expect(result.status).toBe("conflict");
+      expect(result.pushed).toBe(false);
+      if (result.status !== "conflict") throw new Error("expected conflict");
+      expect(result.detail).toContain("conformance/matrix/button.json");
+    } finally {
+      await rm(fixture.root, { recursive: true, force: true });
+    }
+  });
+
+  test("refuses modify/delete for a non-matrix file and for a matrix record deleted on main but changed on next", async () => {
+    // 1. Non-matrix file deleted on next and modified on main.
+    const { fixture: f1 } = await seedMatrixConflict(() => "console.log('matrix-provenance: ok');\n");
+    try {
+      const { work } = f1;
+      await git(work, "checkout", "main");
+      await writeFile(join(work, "notes.txt"), "base\n");
+      await git(work, "add", "notes.txt");
+      await git(work, "commit", "-m", "add notes");
+      await git(work, "checkout", "next");
+      await git(work, "merge", "--no-ff", "-X", "ours", "main", "-m", "sync notes");
+      await git(work, "rm", "--", "notes.txt");
+      await git(work, "commit", "-m", "remove notes on next");
+      await git(work, "push", "origin", "next");
+      await git(work, "checkout", "main");
+      await writeFile(join(work, "notes.txt"), "updated on main\n");
+      await git(work, "add", "notes.txt");
+      await git(work, "commit", "-m", "update notes on main");
+      await git(work, "push", "origin", "main");
+
+      const nonMatrix = await runForwardMergeInRepo({
+        cwd: work, remote: "origin", mainRef: "origin/main", nextRef: "origin/next",
+        version: "3.21.1", npmLatestVersion: "3.21.1", push: false,
+      });
+      expect(nonMatrix.status).toBe("conflict");
+      expect(nonMatrix.pushed).toBe(false);
+      if (nonMatrix.status !== "conflict") throw new Error("expected conflict");
+      expect(nonMatrix.detail).toContain("notes.txt");
+    } finally {
+      await rm(f1.root, { recursive: true, force: true });
+    }
+
+    // 2. Matrix record deleted on main and modified on next (stage 2 present, stage 3 absent).
+    const { fixture: f2 } = await seedMatrixConflict(() => "console.log('matrix-provenance: ok');\n");
+    try {
+      const { work } = f2;
+      await git(work, "checkout", "main");
+      await git(work, "rm", "--", "conformance/matrix/button.json");
+      await git(work, "commit", "-m", "remove button matrix record on main");
+      await git(work, "push", "origin", "main");
+
+      const deletedOnMain = await runForwardMergeInRepo({
+        cwd: work, remote: "origin", mainRef: "origin/main", nextRef: "origin/next",
+        version: "3.21.1", npmLatestVersion: "3.21.1", push: false,
+      });
+      expect(deletedOnMain.status).toBe("conflict");
+      expect(deletedOnMain.pushed).toBe(false);
+      if (deletedOnMain.status !== "conflict") throw new Error("expected conflict");
+      expect(deletedOnMain.detail).toContain("conformance/matrix/button.json");
+    } finally {
+      await rm(f2.root, { recursive: true, force: true });
     }
   });
 });

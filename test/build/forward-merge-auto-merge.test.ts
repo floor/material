@@ -654,7 +654,7 @@ describe("after-release automated forward-merge (points 2 & 3)", () => {
     expect(staleHeadDeps.mergedCalls).toEqual([{ prNumber: 2050, headSha: headSha2 }]);
   });
 
-  test("real 3.21.1 parents: 887ff4410 + d4b82d2ef reproduces identical tree twice; 9fe6802d7 + d4b82d2ef refuses loudly naming conflicting files", async () => {
+  test("real 3.21.1 parents reproduce identical trees and refuse when the release changes a conflicting matrix row", async () => {
     const main3211 = "d4b82d2ef9ef6b39ba6eeee9b052638f420fd20b";
     const nextPreBump = "887ff441083bda331401032ea8489aa259df3e4d";
     const nextConflict = "9fe6802d7f738bd06d6bc80e8fd7a353dc918381";
@@ -699,21 +699,31 @@ describe("after-release automated forward-merge (points 2 & 3)", () => {
       if ("tree" in run1 && "tree" in run2) {
         expect(run1.tree).toBe(run2.tree);
       }
+
+      // The historical hashes alone are now resolvable. Plant a real release
+      // change in a conflicting record to exercise the content refusal.
+      const file = "conformance/matrix/app-bar.json";
+      await git(cloneDir, ["checkout", "--detach", main3211]);
+      const record = JSON.parse(await readFile(join(cloneDir, file), "utf8")) as {
+        component: { properties: [{ material: { value: string } }] };
+      };
+      record.component.properties[0].material.value = "Different surface";
+      await writeFile(join(cloneDir, file), JSON.stringify(record, null, 2) + "\n");
+      await git(cloneDir, ["add", file]);
+      await git(cloneDir, ["commit", "-m", "test: change a measured release row"]);
+
+      const conflict = await reproduceForwardMergeTreeInRepo({
+        cwd: cloneDir,
+        version: "3.21.1",
+        baseParent: nextConflict,
+        mainParent: await git(cloneDir, ["rev-parse", "HEAD"]),
+      });
+      expect(conflict).toMatchObject({
+        ok: false,
+        reason: expect.stringContaining(file),
+      });
     } finally {
       await rm(scratch, { recursive: true, force: true });
-    }
-
-    // Conflicting merge on real parents 9fe6802d7 (next, 3.22.0) + d4b82d2ef (v3.21.1 main)
-    const conflict = await reproduceForwardMergeTreeInRepo({
-      cwd: root,
-      version: "3.21.1",
-      baseParent: nextConflict,
-      mainParent: main3211,
-    });
-    expect(conflict.ok).toBe(false);
-    if ("reason" in conflict) {
-      expect(conflict.reason).toMatch(/conflict/i);
-      expect(conflict.reason).toMatch(/conformance\/matrix/);
     }
   }, 30_000);
 

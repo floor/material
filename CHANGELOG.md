@@ -31,6 +31,38 @@ Older releases:
 
 ## [Unreleased]
 
+## [3.23.12] - 2026-12-27
+
+### Fixed
+
+- **List**: Trailing `m-checkbox` and `m-switch` keep their own checked state and change events in single or non-selectable lists. (#2318)
+- **List**: Stopping a button click inside a row no longer silences later `activate` and `change` events. (#2319)
+
+## [3.23.11] - 2026-12-26
+
+### Fixed
+
+- **Button group**: Selected-only labels animate to their actual text width, in step with the button padding and gap. (#2293)
+- **Navigation drawer**: Opening scrim dimming now fades in 250 ms instead of 450 ms (no visible overshoot; opacity stops at 1). (#2295)
+- **Navigation drawer**: Collapsible sections reveal their rows in step with the panel height. (#2294)
+- **Extended FAB**: Entrance animation uses emphasized decelerate instead of CSS `ease`, and expand uses `cubic-bezier(0, 0, 0, 1)`. (#2295)
+- **List**: A trailing `<m-checkbox>` or `<m-switch>` element in a row takes part in the row's selection and takes the row's name. (#2288)
+- **List**: Refreshing list rows preserves the focus of existing row controls. (#2283)
+- **Side sheet**: Opening scrim dimming now fades in 250 ms instead of 450 ms (no visible overshoot; opacity stops at 1). (#2295)
+
+## [3.23.10] - 2026-12-26
+
+### Fixed
+
+- **Bottom sheet**: Opening and closing are one spring; expanding and collapsing run the full spring to the content's real height. (#2292)
+- **Top app bar**: On scroll, the bar separates by its colour alone, with no drop shadow, as Material describes. (#2296)
+
+## [3.23.9] - 2026-12-26
+
+### Fixed
+
+- **Scaffold**: Standard `<m-drawer>` in a leading or trailing slot fills the region height like `<m-navigation-drawer>`. (#2271)
+
 ## [3.23.8] - 2026-12-25
 
 ### Fixed
@@ -749,7 +781,11 @@ Elements batch stylesheet direction reads, and a failed listener leaves other li
 - **Tooltip**: Absent caret uses its built-in default. Clearing the Vue prop restores it. (#849)
 - **Tabs**: Absent scrollable uses its built-in default. Clearing the Vue prop restores it. (#849)
 
-[Unreleased]: https://github.com/floor/material/compare/v3.23.8...HEAD
+[Unreleased]: https://github.com/floor/material/compare/v3.23.12...HEAD
+[3.23.12]: https://github.com/floor/material/compare/v3.23.11...v3.23.12
+[3.23.11]: https://github.com/floor/material/compare/v3.23.10...v3.23.11
+[3.23.10]: https://github.com/floor/material/compare/v3.23.9...v3.23.10
+[3.23.9]: https://github.com/floor/material/compare/v3.23.8...v3.23.9
 [3.23.8]: https://github.com/floor/material/compare/v3.23.7...v3.23.8
 [3.23.7]: https://github.com/floor/material/compare/v3.23.6...v3.23.7
 [3.23.6]: https://github.com/floor/material/compare/v3.23.5...v3.23.6

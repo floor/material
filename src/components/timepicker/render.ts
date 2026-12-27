@@ -20,7 +20,28 @@ type TimeField = HTMLInputElement | HTMLButtonElement | HTMLDivElement;
 let fieldIds = 0;
 
 import { createRipple } from "../../core/compose/features/ripple";
+import { setHTML } from "../../core/dom/html";
 import { stylePickerButton } from "../../core/dom/picker-buttons";
+
+interface PreservedRender {
+  inline: boolean;
+  actions: HTMLDivElement;
+  toggleTypeButton: HTMLButtonElement;
+  cancelButton: HTMLButtonElement;
+  confirmButton: HTMLButtonElement;
+  ripple: ReturnType<typeof createRipple>;
+  content?: HTMLDivElement;
+  inputContainer?: HTMLDivElement;
+  side?: HTMLDivElement;
+}
+
+const preservedRenders = new WeakMap<HTMLElement, PreservedRender>();
+
+const removeChildrenExcept = (parent: HTMLElement, keep: Node): void => {
+  for (const child of Array.from(parent.childNodes)) {
+    if (child !== keep) child.remove();
+  }
+};
 /** Keep the heading and dialog name in sync without replacing focused controls. */
 export const nameTimePicker = (container: HTMLElement, config: ResolvedTimePickerConfig): void => {
   let title = container.querySelector<HTMLElement>(`.${config.prefix}-time-picker__title`);
@@ -56,7 +77,7 @@ export interface RenderedTimePicker {
   /** Ends a movement of the scroll fields; reports whether one was running. */
   stop: (finish: boolean) => boolean;
   /** Releases what the render attached to its action buttons. */
-  dispose: () => void;
+  dispose: (keepActions?: boolean) => void;
 }
 
 export const renderTimePicker = (
@@ -66,20 +87,64 @@ export const renderTimePicker = (
   onTimeChange?: (key: "hours" | "minutes" | "seconds", value: number) => void,
   onSettled?: () => void
 ): RenderedTimePicker => {
-  // Clear container content
-  container.replaceChildren();
+  const existing = preservedRenders.get(container);
+  const reuseInline = Boolean(
+    config.inline &&
+    existing?.inline &&
+    existing.content?.parentElement === container &&
+    existing.inputContainer?.parentElement === existing.content &&
+    existing.side?.parentElement === existing.inputContainer &&
+    existing.toggleTypeButton.parentElement === existing.side
+  );
+  const reuseDialog = Boolean(
+    !config.inline &&
+    existing &&
+    !existing.inline &&
+    existing.actions.parentElement === container
+  );
+  const reused = reuseInline || reuseDialog ? existing : undefined;
+  if (existing && !reused) {
+    for (const control of [existing.toggleTypeButton, existing.cancelButton, existing.confirmButton]) {
+      existing.ripple.unmount(control);
+    }
+    preservedRenders.delete(container);
+  }
 
-  nameTimePicker(container, config);
+  let content: HTMLDivElement;
+  let inputContainer: HTMLDivElement;
+  if (reuseInline && reused?.content && reused.inputContainer && reused.side) {
+    removeChildrenExcept(container, reused.content);
+    nameTimePicker(container, config);
+    content = reused.content;
+    inputContainer = reused.inputContainer;
+    removeChildrenExcept(content, inputContainer);
+    removeChildrenExcept(inputContainer, reused.side);
+    removeChildrenExcept(reused.side, reused.toggleTypeButton);
+  } else if (reuseDialog && reused) {
+    removeChildrenExcept(container, reused.actions);
+    nameTimePicker(container, config);
+    content = document.createElement("div");
+    content.className = `${config.prefix}-time-picker__content`;
+    container.insertBefore(content, reused.actions);
+    inputContainer = document.createElement("div");
+    inputContainer.className = `${config.prefix}-time-picker__input-container`;
+    content.appendChild(inputContainer);
+  } else {
+    // Clear container content
+    container.replaceChildren();
 
-  // Create content container
-  const content = document.createElement("div");
-  content.className = `${config.prefix}-time-picker__content`;
-  container.appendChild(content);
+    nameTimePicker(container, config);
 
-  // Create time input container (same for both modes)
-  const inputContainer = document.createElement("div");
-  inputContainer.className = `${config.prefix}-time-picker__input-container`;
-  content.appendChild(inputContainer);
+    // Create content container
+    content = document.createElement("div");
+    content.className = `${config.prefix}-time-picker__content`;
+    container.appendChild(content);
+
+    // Create time input container (same for both modes)
+    inputContainer = document.createElement("div");
+    inputContainer.className = `${config.prefix}-time-picker__input-container`;
+    content.appendChild(inputContainer);
+  }
 
   // Determine display hours based on format
   const { hours: displayHours } =
@@ -104,7 +169,8 @@ export const renderTimePicker = (
     selectors.setAttribute("role", "radiogroup");
     selectors.setAttribute("aria-label", "Time");
   }
-  inputContainer.appendChild(selectors);
+  if (reuseInline && reused?.side) inputContainer.insertBefore(selectors, reused.side);
+  else inputContainer.appendChild(selectors);
 
   const SELECT: Record<DialSelector, string> = { hour: "Select hour", minute: "Select minutes", second: "Select seconds" };
   const NAME: Record<DialSelector, string> = { hour: "Hour", minute: "Minute", second: "Second" };
@@ -241,11 +307,15 @@ export const renderTimePicker = (
   }
 
   // Inline, AM/PM and the toggle share a column beside the fields.
-  let side = inputContainer;
+  let side: HTMLDivElement = inputContainer;
   if (config.inline) {
-    side = document.createElement("div");
-    side.className = `${config.prefix}-time-picker__side`;
-    inputContainer.appendChild(side);
+    if (reuseInline && reused?.side) {
+      side = reused.side;
+    } else {
+      side = document.createElement("div");
+      side.className = `${config.prefix}-time-picker__side`;
+      inputContainer.appendChild(side);
+    }
   }
 
   // Add period selector for 12-hour format
@@ -280,7 +350,8 @@ export const renderTimePicker = (
     periodContainer.appendChild(amPeriod);
     periodContainer.appendChild(pmPeriod);
     if (disabled) periodContainer.setAttribute("aria-disabled", "true");
-    side.appendChild(periodContainer);
+    if (reuseInline && reused) side.insertBefore(periodContainer, reused.toggleTypeButton);
+    else side.appendChild(periodContainer);
   }
 
   // The dial's container (hidden in the other modes; the scroll picker has none)
@@ -300,54 +371,89 @@ export const renderTimePicker = (
   });
   dialContainer.appendChild(dial.element);
 
-  // Create actions container
-  const actions = document.createElement("div");
-  actions.className = `${config.prefix}-time-picker__actions`;
-  if (!config.inline) container.appendChild(actions);
+  const toggleAriaLabel = config.type !== TIME_PICKER_TYPE.INPUT
+    ? "Toggle input picker"
+    : config.alternate === TIME_PICKER_TYPE.SCROLL ? "Toggle scroll picker" : "Toggle dial picker";
+  const toggleIcon = config.type !== TIME_PICKER_TYPE.INPUT
+    ? config.keyboardIcon || TIMEPICKER_ICONS.KEYBOARD
+    : config.alternate === TIME_PICKER_TYPE.SCROLL
+      ? config.scrollIcon || TIMEPICKER_ICONS.SCROLL
+      : config.clockIcon || TIMEPICKER_ICONS.CLOCK;
 
-  // Create type toggle button
-  const toggleTypeButton = document.createElement("button");
-  toggleTypeButton.className = `${config.prefix}-time-picker__toggle-type`;
-  // Without this a button defaults to type="submit", and this one sits inside
-  // whatever form the picker was placed in. Cancel and confirm already set it.
-  toggleTypeButton.setAttribute("type", "button");
-  toggleTypeButton.setAttribute(
-    "aria-label",
-    config.type !== TIME_PICKER_TYPE.INPUT
-      ? "Toggle input picker"
-      : config.alternate === TIME_PICKER_TYPE.SCROLL ? "Toggle scroll picker" : "Toggle dial picker"
-  );
-  toggleTypeButton.disabled = disabled;
-  stylePickerButton(toggleTypeButton, config.prefix, {
-    icon: config.type !== TIME_PICKER_TYPE.INPUT
-      ? config.keyboardIcon || TIMEPICKER_ICONS.KEYBOARD
-      : config.alternate === TIME_PICKER_TYPE.SCROLL
-        ? config.scrollIcon || TIMEPICKER_ICONS.SCROLL
-        : config.clockIcon || TIMEPICKER_ICONS.CLOCK,
-  });
-  (config.inline ? side : actions).appendChild(toggleTypeButton);
+  let actions: HTMLDivElement;
+  let toggleTypeButton: HTMLButtonElement;
+  let cancelButton: HTMLButtonElement;
+  let confirmButton: HTMLButtonElement;
+  let ripple: ReturnType<typeof createRipple>;
+  let actionControls: HTMLButtonElement[];
 
-  // Create action buttons container
-  const actionButtons = document.createElement("div");
-  actionButtons.className = `${config.prefix}-time-picker__action-buttons`;
-  actions.appendChild(actionButtons);
+  if (reused) {
+    actions = reused.actions;
+    toggleTypeButton = reused.toggleTypeButton;
+    cancelButton = reused.cancelButton;
+    confirmButton = reused.confirmButton;
+    ripple = reused.ripple;
+    actionControls = [toggleTypeButton, cancelButton, confirmButton];
 
-  // Create cancel button
-  const cancelButton = document.createElement("button");
-  cancelButton.className = `${config.prefix}-time-picker__cancel`;
-  stylePickerButton(cancelButton, config.prefix, { text: config.cancelText || "Cancel" });
-  cancelButton.setAttribute("type", "button");
-  actionButtons.appendChild(cancelButton);
+    toggleTypeButton.setAttribute("aria-label", toggleAriaLabel);
+    toggleTypeButton.disabled = disabled;
+    const iconEl = toggleTypeButton.querySelector<HTMLElement>(`.${config.prefix}-icon`);
+    if (iconEl) setHTML(iconEl, toggleIcon);
 
-  // Create confirm button
-  const confirmButton = document.createElement("button");
-  confirmButton.className = `${config.prefix}-time-picker__confirm`;
-  stylePickerButton(confirmButton, config.prefix, { text: config.confirmText || "OK" });
-  confirmButton.setAttribute("type", "button");
-  actionButtons.appendChild(confirmButton);
-  const ripple = createRipple();
-  const actionControls = [toggleTypeButton, cancelButton, confirmButton];
-  for (const control of actionControls) ripple.mount(control);
+    const cancelText = cancelButton.querySelector<HTMLElement>(`.${config.prefix}-button__text`);
+    if (cancelText) cancelText.textContent = config.cancelText || "Cancel";
+    const confirmText = confirmButton.querySelector<HTMLElement>(`.${config.prefix}-button__text`);
+    if (confirmText) confirmText.textContent = config.confirmText || "OK";
+  } else {
+    // Create actions container
+    actions = document.createElement("div");
+    actions.className = `${config.prefix}-time-picker__actions`;
+    if (!config.inline) container.appendChild(actions);
+
+    // Create type toggle button
+    toggleTypeButton = document.createElement("button");
+    toggleTypeButton.className = `${config.prefix}-time-picker__toggle-type`;
+    // Without this a button defaults to type="submit", and this one sits inside
+    // whatever form the picker was placed in. Cancel and confirm already set it.
+    toggleTypeButton.setAttribute("type", "button");
+    toggleTypeButton.setAttribute("aria-label", toggleAriaLabel);
+    toggleTypeButton.disabled = disabled;
+    stylePickerButton(toggleTypeButton, config.prefix, { icon: toggleIcon });
+    (config.inline ? side : actions).appendChild(toggleTypeButton);
+
+    // Create action buttons container
+    const actionButtons = document.createElement("div");
+    actionButtons.className = `${config.prefix}-time-picker__action-buttons`;
+    actions.appendChild(actionButtons);
+
+    // Create cancel button
+    cancelButton = document.createElement("button");
+    cancelButton.className = `${config.prefix}-time-picker__cancel`;
+    stylePickerButton(cancelButton, config.prefix, { text: config.cancelText || "Cancel" });
+    cancelButton.setAttribute("type", "button");
+    actionButtons.appendChild(cancelButton);
+
+    // Create confirm button
+    confirmButton = document.createElement("button");
+    confirmButton.className = `${config.prefix}-time-picker__confirm`;
+    stylePickerButton(confirmButton, config.prefix, { text: config.confirmText || "OK" });
+    confirmButton.setAttribute("type", "button");
+    actionButtons.appendChild(confirmButton);
+
+    ripple = createRipple();
+    actionControls = [toggleTypeButton, cancelButton, confirmButton];
+    for (const control of actionControls) ripple.mount(control);
+
+    preservedRenders.set(container, {
+      inline: config.inline === true,
+      actions,
+      toggleTypeButton,
+      cancelButton,
+      confirmButton,
+      ripple,
+      ...(config.inline ? { content, inputContainer, side } : {}),
+    });
+  }
 
 
   // Track active selector for clock dial
@@ -849,9 +955,12 @@ export const renderTimePicker = (
   }
   return {
     stop: stopFields,
-    dispose: () => {
+    dispose: (keepActions = false) => {
       for (const field of Object.values(scrolls)) field.destroy();
-      for (const control of actionControls) ripple.unmount(control);
+      if (!keepActions) {
+        for (const control of actionControls) ripple.unmount(control);
+        preservedRenders.delete(container);
+      }
     },
   };
 };
