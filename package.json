@@ -896,6 +896,7 @@
     "select-submenu-values:check": "bunx --bun playwright test browser-checks/select-submenu-values.pw.ts",
     "select-field-parity:check": "bunx --bun playwright test browser-checks/select-field-parity.pw.ts",
     "select-focus-ring:check": "bunx --bun playwright test browser-checks/select-focus-ring.pw.ts",
+    "menu-disabled-press:check": "bunx --bun playwright test browser-checks/menu-disabled-press.pw.ts",
     "select-pressed-state:check": "bunx --bun playwright test browser-checks/select-pressed-state.pw.ts && bunx --bun playwright test browser-checks/select-pressed-state.pw.ts --project=webkit",
     "chip-hit-target:check": "bunx --bun playwright test browser-checks/chip-hit-target.pw.ts",
     "snackbar-conformance:check": "bunx --bun playwright test browser-checks/snackbar-close-insets.pw.ts",

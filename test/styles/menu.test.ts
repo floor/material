@@ -133,7 +133,8 @@ describe('menu stylesheet', () => {
     // it can be focused and read; it just does nothing, so no pointer block
     expect(value('.mtrl-menu__item--disabled', 'pointer-events')).toBeUndefined();
     expect(value('.mtrl-menu__item--disabled', 'cursor')).toBe('default');
-    expect(value('.mtrl-menu__item--disabled:hover::before, .mtrl-menu__item--disabled:active::before', 'opacity')).toBe('0');
+    expect(value('.mtrl-menu__item--disabled.mtrl-menu__item:hover::before, .mtrl-menu__item--disabled.mtrl-menu__item:active::before', 'opacity')).toBe('0');
+    expect(value('.mtrl-menu__item--selected.mtrl-menu__item--disabled:hover::before, .mtrl-menu__item--selected.mtrl-menu__item--disabled:active::before', 'opacity')).toBe('0');
   });
 
   test('the divider is 1dp of surface-variant with 8dp above and below', () => {
