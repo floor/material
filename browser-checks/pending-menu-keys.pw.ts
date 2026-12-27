@@ -68,6 +68,63 @@ const fixture = (mode: Mode): string => {
   `;
 };
 
+const eagerModes = ["menu-factory", "menu-submenu", "menu-element"] as const;
+
+const eagerFixture = (mode: typeof eagerModes[number]): string => `
+  import createMenu from "./dist/components/menu/index.js";
+  import { defineMenu } from "./dist/elements/menu.js";
+  import "./dist/elements/css/menu.js";
+  const items = ${JSON.stringify(items)};
+  const events = [];
+  const trigger = document.createElement("button");
+  trigger.id = "opener";
+  trigger.type = "button";
+  trigger.textContent = "Actions";
+  const mount = document.getElementById("mount");
+  mount.append(trigger);
+  let surface;
+  let isOpen;
+  if (${mode === "menu-element"}) {
+    const host = document.createElement("m-menu");
+    host.setAttribute("anchor", trigger.id);
+    for (const { id, text } of items) {
+      const item = document.createElement("m-menu-item");
+      item.setAttribute("value", id);
+      item.textContent = text;
+      host.append(item);
+    }
+    host.addEventListener("open", () => events.push("open"));
+    host.addEventListener("close", () => events.push("close"));
+    host.addEventListener("select", ({ detail }) => events.push("select:" + detail.value));
+    mount.append(host);
+    defineMenu();
+    surface = () => host.shadowRoot.querySelector(".mtrl-menu");
+    isOpen = () => host.hasAttribute("open");
+  } else {
+    if (${mode === "menu-submenu"}) {
+      items[1].hasSubmenu = true;
+      items[1].submenu = [{ id: "child", text: "Child" }];
+    }
+    const menu = createMenu({ opener: trigger, items });
+    menu.on("open", () => events.push("open"));
+    menu.on("close", () => events.push("close"));
+    menu.on("select", ({ value }) => events.push("select:" + value));
+    surface = () => menu.element;
+    isOpen = () => menu.isOpen();
+  }
+  trigger.focus();
+  window.readMenu = () => {
+    let active = document.activeElement;
+    while (active?.shadowRoot?.activeElement) active = active.shadowRoot.activeElement;
+    return {
+      open: isOpen(),
+      active: active === surface() ? "surface" : active?.getAttribute("data-id") ?? active?.id ?? null,
+      popup: !!surface()?.isConnected,
+      events: events.slice(),
+    };
+  };
+`;
+
 type Reading = { open: boolean; active: string | null; popup: boolean; events: string[] };
 declare global {
   interface Window {
@@ -91,7 +148,7 @@ test.beforeAll(() => {
         return new Response(`<!doctype html><html data-theme="baseline">
           <link rel="stylesheet" href="dist/styles.css">
           <div id="mount" style="position:absolute;top:250px;left:300px"></div>
-          <button id="outside" style="position:absolute;top:470px;left:300px">Outside</button>
+          <input id="outside" aria-label="Outside" style="position:absolute;top:470px;left:300px">
           <div id="outside-pointer" style="width:80px;height:40px" onmousedown="event.preventDefault()">Outside pointer</div>
           <script type="module" src="fixture.js${url.search}"></script>`,
         { headers: { "Content-Type": "text/html" } });
@@ -129,6 +186,8 @@ test.beforeAll(() => {
             };
           `, { headers: { "Content-Type": "text/javascript" } });
         }
+        const eager = eagerModes.find(candidate => candidate === url.searchParams.get("mode"));
+        if (eager) return new Response(eagerFixture(eager), { headers: { "Content-Type": "text/javascript" } });
         const mode = modes.find(candidate => candidate === url.searchParams.get("mode"));
         return new Response(mode && fixture(mode), { headers: { "Content-Type": "text/javascript" } });
       }
@@ -323,4 +382,62 @@ test("pending ContextMenu and Shift+F10 on a lazy context-menu opener open once 
       gates.delete(id);
     }
   }
+});
+
+test("eager menu navigation waits for initial focus", async ({ page, browserName }) => {
+  const cases = [
+    { name: "Down", keys: ["ArrowDown"], active: "beta" },
+    { name: "Up", keys: ["ArrowUp"], active: "birch" },
+    { name: "Home", keys: ["End", "Home", "ArrowDown"], active: "beta" },
+    { name: "End", keys: ["End"], active: "birch" },
+    { name: "Two arrows", keys: ["ArrowDown", "ArrowDown"], active: "birch" },
+    { name: "Enter", keys: ["ArrowDown", "Enter"], active: "beta" },
+    { name: "Space", keys: ["ArrowDown", "Space"], active: "beta" },
+    { name: "Escape", keys: ["ArrowDown", "Escape"], active: "opener", closed: true },
+    { name: "Tab", keys: ["ArrowDown", "Tab"], active: "outside", closed: true },
+    { name: "Pointer", keys: [], active: "surface", pointer: true },
+  ];
+  const failures: string[] = [];
+  await page.clock.install();
+  for (const mode of eagerModes) {
+    for (const delay of [0, 40, 80]) {
+      for (const { name, keys, active, closed, pointer } of cases) {
+        const description = `${browserName} ${mode} ${delay} ms ${name}`;
+        await page.goto(new URL(`${next++}/page.html?mode=${mode}`, server.url).href);
+        await focus(page, "opener");
+        await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
+        try {
+          if (pointer) await page.locator("#opener").click();
+          else await page.keyboard.press("Enter");
+          const opening = await read(page);
+          assert.equal(opening.open, true);
+          assert.equal(opening.popup, true);
+          assert.deepEqual(opening.events, ["open"]);
+          if (delay) await page.clock.runFor(delay);
+          if (!pointer) {
+            assert.equal((await read(page)).active, "opener", "initial focus has not reached the menu");
+            for (const key of keys) await page.keyboard.press(key);
+            if (!closed) assert.equal((await read(page)).active, "opener", "navigation must wait for initial focus");
+          }
+          await page.clock.runFor(250);
+          const settled = await read(page);
+          assert.equal(settled.active, active, "focus after opening settles");
+          assert.equal(settled.open, !closed);
+          assert.deepEqual(settled.events, closed ? ["open", "close"] : ["open"]);
+          if (pointer) {
+            await page.keyboard.press("ArrowDown");
+            assert.equal((await read(page)).active, "alpha", "the first arrow after pointer open marks the first item");
+            await page.keyboard.press("Enter");
+            assert.deepEqual((await read(page)).events, ["open", "select:alpha", "close"]);
+          }
+        } catch (error) {
+          failures.push(`${description}: ${String(error)}`);
+        } finally {
+          await page.clock.resume();
+        }
+      }
+    }
+  }
+  console.log(`${browserName}: ${eagerModes.length * 3 * cases.length - failures.length} eager-menu keyboard cases passed`);
+  assert.equal(failures.length, 0, failures.join("\n"));
 });

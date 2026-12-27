@@ -16,6 +16,7 @@ import { eventWithin, focusWithin } from "./layer";
 import { createRipple } from "../../../core/compose/features/ripple";
 import { holdContains } from "../../../core/dom/hold";
 import { deepActiveElement } from "../../../core/dom/focus";
+import { createPendingMenuKeys } from "../../../core/dom/pending-keys";
 import { createSubmenuLoader, hasNestedItems, MenuSubmenuApi } from "./loader";
 import { eventsFrom, onTopLayerClose, showInTopLayer, type EventsFrom } from "../../../core/dom/layer";
 
@@ -186,10 +187,18 @@ const withController =
 
   let anchorPoint: { x: number; y: number } | undefined;
   let pointFocus: HTMLElement | undefined;
+  let pending: { opener: HTMLElement; keys: ReturnType<typeof createPendingMenuKeys> } | undefined;
+  let inertOnExit = false;
+  const takeOpeningKeys = () => {
+    const keys = pending?.keys.take();
+    pending = undefined;
+    return keys;
+  };
 
   /** Positions from the current point or opener. */
   const reposition = (): void => {
     const opener = getOpenerElement();
+    if (pending && opener !== pending.opener) takeOpeningKeys();
     if (opener || anchorPoint) component.position?.positionMenu(opener ?? component.element, anchorPoint);
   };
 
@@ -651,9 +660,9 @@ const withController =
     menuOpened(registryEntry, event);
 
     const focusOrigin = !listbox && (interactionType === "keyboard" || point) ? deepActiveElement() : undefined;
+    const opener = getOpenerElement();
     pointFocus = undefined;
     if (point) {
-      const opener = getOpenerElement();
       const active = focusOrigin as HTMLElement | null | undefined;
       const target = (event?.composedPath()[0] ?? event?.target) as Element | undefined;
       const control = target?.closest?.("button,a[href],input,select,textarea,[tabindex]") as HTMLElement | null | undefined;
@@ -664,7 +673,8 @@ const withController =
     // Open from here on. A close still on its way out is abandoned.
     state.visible = true;
     finishSelectionExit();
-    if (config.takePendingKeys) component.element.inert = false;
+    if (config.takePendingKeys || inertOnExit) component.element.inert = false;
+    inertOnExit = false;
     tasks.clearTimeout(hideTimer);
     tasks.clearTimeout(removeTimer);
 
@@ -684,6 +694,20 @@ const withController =
       mountMenu();
     }
     if (topLayer) showInTopLayer(component.element, { kind: "popover-manual" });
+
+    if (interactionType === "keyboard" && !config.takePendingKeys &&
+        opener && focusOrigin instanceof HTMLElement && holdContains(opener, focusOrigin)) {
+      const keys = createPendingMenuKeys(focusOrigin, (dismissal) => {
+        if (dismissal instanceof FocusEvent && dismissal.relatedTarget instanceof Node &&
+            focusWithin(config, component.element, dismissal.relatedTarget)) {
+          takeOpeningKeys();
+          return;
+        }
+        closeMenu(dismissal, dismissal instanceof KeyboardEvent && dismissal.key === "Escape");
+      }, { replayActivation: false, cancelOnPointerDown: false, openingEvent: event });
+      pending = { opener, keys };
+      keys.start();
+    }
 
     // Step 2: Use a small delay to ensure DOM operations are complete
     showTimer = tasks.setTimeout(() => {
@@ -713,7 +737,7 @@ const withController =
       // A listbox leaves focus on its combobox.
       if (!listbox && state.visible) {
         const timer = tasks.setTimeout(() => {
-          const keys = config.takePendingKeys?.();
+          const keys = takeOpeningKeys() ?? config.takePendingKeys?.();
           if (focusOrigin !== undefined) {
             const focused = deepActiveElement();
             if (focused !== focusOrigin && !focusWithin(config, component.element, focused)) return;
@@ -771,9 +795,11 @@ const withController =
     state.visible = false;
     if (choosing) markSelectionExit(choosing);
     // Tab from the opener must skip the surface while its exit still paints.
-    if (config.takePendingKeys && !restoreFocus && event instanceof KeyboardEvent && event.key === "Tab") {
+    if ((pending || config.takePendingKeys) && !restoreFocus && event instanceof KeyboardEvent && event.key === "Tab") {
       component.element.inert = true;
+      inertOnExit = true;
     }
+    takeOpeningKeys();
     stopInitialMount();
     tasks.clearTimeout(showTimer);
     tasks.clearTimeout(focusTimer);
@@ -1064,6 +1090,7 @@ const withController =
     const originalDestroy = component.lifecycle.destroy || (() => {});
     component.lifecycle.destroy = () => {
       if (tasks.destroyed) return;
+      takeOpeningKeys();
       stopInitialMount();
       tasks.destroy();
       stopLayerClose?.();
