@@ -2,8 +2,24 @@ import { DATEPICKER_ICONS } from "./constants";
 import { setHTML } from "../../core/dom/html";
 import { createElement } from "../../core/dom/create";
 import { stylePickerButton } from "../../core/dom/picker-buttons";
+import type { LiveRegion } from "../../core/dom/live";
 import type { DatePickerState } from "./types";
 import { civilDate, dtf, formatDate, generateCalendarDates, getMonthNames, getWeekdayNames, isSameDay, parseDate } from "./utils";
+
+/** Replace the calendar without disconnecting the live region during navigation. */
+export function updateCalendar(state: DatePickerState, dialog: HTMLElement, live: LiveRegion): void {
+  const content = renderCalendar(state);
+  const previous = live.element.previousElementSibling;
+  if (previous) previous.replaceWith(content);
+  else dialog.replaceChildren(content, live.element);
+
+  // With focus in the edited input, the open menu cannot announce itself.
+  const date = dtf(state.locale, { month: "long", year: "numeric" }).format(civilDate(state.currentYear, state.currentMonth, 1));
+  const menu = state.currentView !== "day" && state.hasFocusedEdit()
+    ? content.querySelector('[role="group"]')?.getAttribute("aria-label")
+    : null;
+  live.announce(menu ? `${menu}, ${date}` : date);
+}
 
 /** Rendering is passive: one delegated listener owns each picker, including rerenders. */
 export function renderCalendar(state: DatePickerState): HTMLElement {

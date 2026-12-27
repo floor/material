@@ -14,8 +14,8 @@ import { PREFIX } from "../../core/config";
 import { createBaseConfig, getContainerConfig } from "./config";
 import { withAPI } from "./api";
 import { createRipple } from "../../core/compose/features/ripple";
-import { renderCalendar } from "./render";
-import { addDays, addMonths, civilDate, dtf, formatDate, getDaysInMonth, getFirstDayOfWeek, getLocaleDateFormat, isSameDay, parseDate, parseInputDate, resolveLocale, toIsoValue } from "./utils";
+import { updateCalendar } from "./render";
+import { addDays, addMonths, civilDate, formatDate, getDaysInMonth, getFirstDayOfWeek, getLocaleDateFormat, isSameDay, parseDate, parseInputDate, resolveLocale, toIsoValue } from "./utils";
 import type { DatePickerComponent, DatePickerConfig, DatePickerInput, DatePickerState, DatePickerValue, DatePickerValueOf, DatePickerView } from "./types";
 
 const isRangeObject = (value: DatePickerInput): value is { start: Date | string; end: Date | string } =>
@@ -210,7 +210,7 @@ const createDatePicker = <M extends string = "single">(
     ripple ??= createRipple();
     announcement ??= createLiveRegion(undefined, { className: cls("sr-only") });
     dialog.classList.toggle(base.getClass("datepicker--input"), state.inputMode);
-    dialog.replaceChildren(renderCalendar(state), announcement.element);
+    updateCalendar(state, dialog, announcement);
     if (!rendered) {
       rendered = true;
       initialInputDates = undefined;
@@ -224,7 +224,6 @@ const createDatePicker = <M extends string = "single">(
     if (current && kept) current.scrollTop = kept.top + (shiftBy === null ? 0 : current.scrollHeight - kept.height);
     shiftBy = null;
     centre();
-    announcement.announce(dtf(state.locale, { month: "long", year: "numeric" }).format(civilDate(state.currentYear, state.currentMonth, 1)));
     // Navigation repaints the calendar without blurring an unfinished edit.
     if ((action || focus) && state.hasFocusedEdit()) return;
     if (action) (dialog.querySelector<HTMLElement>(`[data-action="${action}"]:not(:disabled)`) ?? dialog.querySelector<HTMLElement>(`[data-action="${modal || action.endsWith("year") ? "year" : "month"}"]`))?.focus({ preventScroll: true });

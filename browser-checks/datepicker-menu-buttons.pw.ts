@@ -1408,12 +1408,19 @@ for (const entry of ["default", "deferred"] as const) {
       });
     }
 
-    for (const text of ["03/16/2026", ""]) {
-      test(`calendar navigation with ${text ? "edited" : "cleared"} text keeps the edit pending`, async ({ page }) => {
-        await mount(page);
-        await page.evaluate(() => { (window as unknown as DockedWindow).picker.setValue("2026-03-15").open(); });
+    for (const [kind, text] of [
+      ["edited", "03/16/2026"], ["cleared", ""], ["invalid", "02/31/2026"], ["range", "03/16/2026 - 03/21/2026"],
+    ] as const) {
+      test(`calendar navigation with ${kind} text keeps the edit pending`, async ({ page }) => {
+        const range = kind === "range";
+        await mount(page, range ? "range" : "single");
+        await page.evaluate(range => {
+          (window as unknown as DockedWindow).picker.setValue(range ? ["2026-03-15", "2026-03-20"] : "2026-03-15").open();
+        }, range);
         const dialog = page.locator("dialog[open]");
         await expect(dialog.locator('[data-date="2026-03-15"]')).toBeFocused();
+        const live = dialog.locator('[aria-live="polite"][aria-atomic="true"]');
+        await expect(live).toHaveText("March 2026");
         await page.evaluate(() => (window as unknown as DockedWindow).picker.input.select());
         if (text) await page.keyboard.type(text);
         else await page.keyboard.press("Backspace");
@@ -1422,23 +1429,30 @@ for (const entry of ["default", "deferred"] as const) {
           const w = window as unknown as DockedWindow;
           return { open: w.picker.isOpen(), text: w.picker.input.value, value: w.picker.getFormattedValue(), events: w.log };
         });
-        const pending = { open: true, text, value: "03/15/2026", events: ["open"] };
-        const press = async (selector: string) => {
+        const pending = { open: true, text, value: range ? "03/15/2026 - 03/20/2026" : "03/15/2026", events: ["open"] };
+        const press = async (selector: string, announcement: string) => {
           await dialog.locator(selector).click();
           expect(await state(), selector).toEqual(pending);
+          expect(await page.evaluate(() => document.activeElement === (window as unknown as DockedWindow).picker.input)).toBe(true);
+          await expect(live).toHaveText(announcement);
         };
-        await press('[data-action="month"]');
-        await press('[data-month="3"]');
-        await press('[data-action="year"]');
-        await press('[data-year="2027"]');
-        await press('[data-action="next-year"]');
-        await press('[data-action="next"]');
+        await press('[data-action="month"]', "Choose month, March 2026");
+        await press('[data-month="2"]', "March 2026");
+        await press('[data-action="year"]', "Choose year, March 2026");
+        await press('[data-action="year"]', "March 2026");
+        await press('[data-action="month"]', "Choose month, March 2026");
+        await press('[data-month="3"]', "April 2026");
+        await press('[data-action="year"]', "Choose year, April 2026");
+        await press('[data-year="2027"]', "April 2027");
+        await press('[data-action="next-year"]', "April 2028");
+        await press('[data-action="next"]', "May 2028");
         const day = dialog.locator('[data-date="2028-05-17"]');
         await expect(day).toBeVisible();
         expect(await state()).toEqual(pending);
-        if (text) {
+        if (kind === "edited" || range) {
           await page.keyboard.press("Enter");
-          expect(await state()).toEqual({ open: true, text, value: text, events: ["open", "change:2026-03-16"] });
+          const iso = range ? "2026-03-16/2026-03-21" : "2026-03-16";
+          expect(await state()).toEqual({ open: true, text, value: text, events: ["open", `change:${iso}`] });
         } else {
           await day.click();
           expect(await state()).toEqual({ open: false, text: "05/17/2028", value: "05/17/2028", events: ["open", "change:2028-05-17", "close"] });
