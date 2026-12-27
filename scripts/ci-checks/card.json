@@ -8,7 +8,7 @@
     "card-state-layers:check",
     "card-vertical-actions:check",
     "forced-colors-edges:check",
-    "heap-budgets:check",
+    "heap-budgets:check:d",
     "material-compat:check",
     "md2:check",
     "ripple-zoom:check",

@@ -1,7 +1,7 @@
 {
   "checks": [
     "bottom-app-bar-toolbar:check",
-    "heap-budgets:check",
+    "heap-budgets:check:d",
     "spring-tokens:check",
     "toolbar-card:check",
     "toolbar-collapse-label:check",

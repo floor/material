@@ -640,7 +640,7 @@ describe("scripts/guard-checks.ts", () => {
     expectCoreSet(selected.map((e) => e.check));
   });
 
-  test("scripts/check-heap-budgets.ts selects heap-budgets:check and stays off the full matrix", () => {
+  test("scripts/check-heap-budgets.ts selects every heap-budget part and stays off the full matrix", () => {
     const names = namesOf(["scripts/check-heap-budgets.ts"]);
     expect(names).toEqual([
       "build",
@@ -657,9 +657,14 @@ describe("scripts/guard-checks.ts", () => {
       "changelog:check",
       "bun test test/build",
       "bun run scripts/generate-adapters.ts --check",
-      "heap-budgets:check",
+      "heap-budgets:check:a",
+      "heap-budgets:check:b",
+      "heap-budgets:check:c",
+      "heap-budgets:check:d",
     ]);
-    expect(byName(["scripts/check-heap-budgets.ts"]).get("heap-budgets:check")).toEqual([expect.stringMatching(/^ci-checks \(the fast tier: 1 of \d+ checks\)$/)]);
+    for (const check of ["heap-budgets:check:a", "heap-budgets:check:b", "heap-budgets:check:c", "heap-budgets:check:d"]) {
+      expect(byName(["scripts/check-heap-budgets.ts"]).get(check)).toEqual([expect.stringMatching(/^ci-checks \(the fast tier: 4 of \d+ checks\)$/)]);
+    }
   });
 
   test("scripts/check-review-current.ts uses the always-run reporter fixtures", () => {

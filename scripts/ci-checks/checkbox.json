@@ -3,7 +3,7 @@
     "checkbox-selected-outline:check",
     "forced-colors-state:check",
     "form-reconnect:check",
-    "heap-budgets:check",
+    "heap-budgets:check:b",
     "spring-tokens:check",
     "upgrade-checked-state:check",
     "upgrade-control-focus:check"

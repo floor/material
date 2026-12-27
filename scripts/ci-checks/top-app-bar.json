@@ -6,7 +6,7 @@
     "app-bar-scroll-layout:check",
     "app-bar-subtitle:check",
     "compact-breakpoint-600px:check",
-    "heap-budgets:check",
+    "heap-budgets:check:b",
     "material-compat:check",
     "md2:check",
     "top-app-bar:check"

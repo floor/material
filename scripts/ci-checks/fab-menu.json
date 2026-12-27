@@ -7,7 +7,7 @@
     "fab-menu-shadow:check",
     "forced-colors-buttons:check",
     "forced-colors-edges:check",
-    "heap-budgets:check",
+    "heap-budgets:check:d",
     "menu-pending-keys:check",
     "spring-tokens:check"
   ]

@@ -5,7 +5,7 @@
     "datepicker-pressed-state:check",
     "forced-colors-edges:check",
     "form-reconnect:check",
-    "heap-budgets:check",
+    "heap-budgets:check:b",
     "modal-focus-trap:check",
     "picker-scrim-motion:check"
   ]

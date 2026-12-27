@@ -8,7 +8,7 @@
     "drawer-pressed-layer:check",
     "drawer-section-height-motion:check",
     "drawer:check",
-    "heap-budgets:check",
+    "heap-budgets:check:b",
     "lines-fractional-zoom:check",
     "material-compat:check",
     "native-modal-scrims:check",

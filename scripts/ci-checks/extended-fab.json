@@ -6,6 +6,6 @@
     "fab-baseline-options:check",
     "fab-surface:check",
     "forced-colors-buttons:check",
-    "heap-budgets:check"
+    "heap-budgets:check:d"
   ]
 }

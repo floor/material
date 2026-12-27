@@ -1,6 +1,6 @@
 {
   "checks": [
-    "heap-budgets:check",
+    "heap-budgets:check:b",
     "lines-fractional-zoom:check",
     "material-compat:check",
     "spring-tokens:check",
