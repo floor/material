@@ -903,6 +903,11 @@
     "status": "public"
   },
   {
+    "name": "SelectDivider",
+    "kind": "type",
+    "status": "public"
+  },
+  {
     "name": "SelectEvent",
     "kind": "type",
     "status": "public"

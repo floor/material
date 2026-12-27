@@ -63,13 +63,28 @@ export interface SelectOption {
 }
 
 /**
+ * A visual divider between option groups in a Select menu.
+ * Carries no value or display text; skipped by `getOptions()` and `setValue()`.
+ */
+export interface SelectDivider {
+  /**
+   * Discriminant identifying a visual divider entry
+   */
+  type: "divider";
+
+  id?: never;
+  text?: never;
+  value?: never;
+}
+
+/**
  * Configuration interface for the Select component
  */
 export interface SelectConfig {
   /**
-   * Array of options to display in the select menu
+   * Array of options (and optional dividers) to display in the select menu
    */
-  options?: SelectOption[];
+  options?: Array<SelectOption | SelectDivider>;
 
   /**
    * Currently selected value (option id)
@@ -280,17 +295,18 @@ export interface SelectComponent {
   getSelectedOption: () => SelectOption | null;
 
   /**
-   * Gets all available options in their configured tree shape, with nested
-   * submenu options preserved on each parent option's `submenu` array.
+   * Gets all selectable options (excluding divider entries) in their configured
+   * tree shape, with nested submenu options preserved on each parent option's
+   * `submenu` array.
    */
   getOptions: () => SelectOption[];
 
   /**
    * Sets new options
-   * @param options - New options array
+   * @param options - New options array (may include divider entries)
    * @returns Select component for chaining
    */
-  setOptions: (options: SelectOption[]) => SelectComponent;
+  setOptions: (options: Array<SelectOption | SelectDivider>) => SelectComponent;
 
   /**
    * Opens the select menu. When it returns, `isOpen()` is true, the input has
@@ -443,7 +459,7 @@ export interface ApiOptions {
     getText: () => string;
     getSelectedOption: () => SelectOption | null;
     getOptions: () => SelectOption[];
-    setOptions: (options: SelectOption[]) => void;
+    setOptions: (options: Array<SelectOption | SelectDivider>) => void;
     open: () => void;
     close: () => void;
     isOpen: () => boolean;
@@ -472,7 +488,7 @@ export interface SelectController {
   getText: () => string;
   getSelectedOption: () => SelectOption | null;
   getOptions: () => SelectOption[];
-  setOptions: (options: SelectOption[]) => BaseComponent;
+  setOptions: (options: Array<SelectOption | SelectDivider>) => BaseComponent;
   open: (event?: Event, interactionType?: "mouse" | "keyboard") => BaseComponent;
   close: (event?: Event) => BaseComponent;
   isOpen: () => boolean;
