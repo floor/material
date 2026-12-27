@@ -62,6 +62,7 @@ const createDatePicker = <M extends string = "single">(
     dateFormat: settings.dateFormat || getLocaleDateFormat(locale), variant: settings.variant === "modal" || settings.variant === "modal-input" || settings.variant === "fullscreen" ? settings.variant : "docked",
     selectionMode: settings.selectionMode === "range" ? "range" : "single", inputMode: settings.variant === "modal-input",
     specialDates: (settings.specialDates ?? []).map(item => ({ ...item })),
+    hasFocusedEdit: () => !modal && activeElementOf(input) === input && pendingEdit(),
     isAllowed: date => (!state.minDate || date >= state.minDate) && (!state.maxDate || date <= state.maxDate) && !state.specialDates.some(item => { const special = parseDate(item.date); return item.disabled && special && isSameDay(date, special); }),
   };
   const modal = state.variant !== "docked";
@@ -224,6 +225,8 @@ const createDatePicker = <M extends string = "single">(
     shiftBy = null;
     centre();
     announcement.announce(dtf(state.locale, { month: "long", year: "numeric" }).format(civilDate(state.currentYear, state.currentMonth, 1)));
+    // Navigation repaints the calendar without blurring an unfinished edit.
+    if ((action || focus) && state.hasFocusedEdit()) return;
     if (action) (dialog.querySelector<HTMLElement>(`[data-action="${action}"]:not(:disabled)`) ?? dialog.querySelector<HTMLElement>(`[data-action="${modal || action.endsWith("year") ? "year" : "month"}"]`))?.focus({ preventScroll: true });
     else if (focus) focusCurrent();
   };
@@ -493,10 +496,10 @@ const createDatePicker = <M extends string = "single">(
   // supersedes the pending edit, even if it just starts a range.
   const onDialogMouse = (event: MouseEvent) => {
     const down = event.type === "mousedown";
-    if (!modal && event.button === 0 && pendingEdit() && activeElementOf(input) === input
-      && event.target instanceof Element && event.target.closest("button[data-date]:enabled")) {
-      if (down) event.preventDefault();
-      else syncInput();
+    if (event.button === 0 && state.hasFocusedEdit() && event.target instanceof Element) {
+      const button = event.target.closest("button:enabled");
+      if (down && button) event.preventDefault();
+      else if (button?.hasAttribute("data-date")) syncInput();
     }
     if (down) return;
     onClick(event); onOutside(event); event.stopPropagation();

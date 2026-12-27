@@ -153,6 +153,8 @@ export function createCalendarSurface(state: DatePickerState, dialog: HTMLDialog
     shiftBy = null;
     centre();
     announcement.announce(dtf(state.locale, { month: "long", year: "numeric" }).format(civilDate(state.currentYear, state.currentMonth, 1)));
+    // Navigation repaints the calendar without blurring an unfinished edit.
+    if ((action || focus) && state.hasFocusedEdit()) return;
     if (action) (dialog.querySelector<HTMLElement>(`[data-action="${action}"]:not(:disabled)`) ?? dialog.querySelector<HTMLElement>(`[data-action="${modal || action.endsWith("year") ? "year" : "month"}"]`))?.focus({ preventScroll: true });
     else if (focus) focusCurrent();
   };
