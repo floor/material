@@ -327,7 +327,8 @@ $component: '#{base.$prefix}-slider';
 
   // The centered fill follows one coordinate through zero. Its derived
   // geometry has no independent transitions that can strand either edge.
-  &--centered:not(.#{$component}--range).#{$component}--settling {
+  // Keep the selector class-only so inline SSR can prune it before upgrade.
+  &--centered-motion.#{$component}--settling {
     .#{$component}__handle, .#{$component}__segment { transition: none; }
     .#{$component}__value--visible { transition: $bubble-enter; }
 
