@@ -207,6 +207,36 @@ describe('search', () => {
     expect(search.getState()).toBe('bar');
   });
 
+  test('Tab accepts the highlighted suggestion, clears the highlight and leaves the next Tab free', async () => {
+    const onSuggestionSelect = mock((_suggestion: unknown) => {});
+    const onSubmit = mock((_value: unknown) => {});
+    const search = await mount({ onSuggestionSelect, onSubmit, suggestions: ['alpha', 'bravo'] });
+    search.expand();
+    press(search, 'ArrowDown');
+    press(search, 'Tab');
+    expect(search.getValue()).toBe('alpha');
+    expect(onSuggestionSelect).toHaveBeenCalledTimes(1);
+    expect(inputOf(search).hasAttribute('aria-activedescendant')).toBe(false);
+    // The highlight is cleared, so the next Tab navigates instead of
+    // selecting again (#1464).
+    press(search, 'Tab');
+    expect(onSuggestionSelect).toHaveBeenCalledTimes(1);
+    // Enter submits the accepted value instead of selecting again.
+    press(search, 'Enter');
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    expect(onSuggestionSelect).toHaveBeenCalledTimes(1);
+  });
+
+  test('Shift+Tab does not accept; it navigates backwards', async () => {
+    const onSuggestionSelect = mock((_suggestion: unknown) => {});
+    const search = await mount({ onSuggestionSelect, suggestions: ['alpha', 'bravo'] });
+    search.expand();
+    press(search, 'ArrowDown');
+    inputOf(search).dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Tab', shiftKey: true, bubbles: true }));
+    expect(onSuggestionSelect).not.toHaveBeenCalled();
+    expect(search.getValue()).toBe('');
+  });
+
   test('view mode is configurable and changeable', async () => {
     const search = await mount({ viewMode: 'docked' });
     expect(search.getViewMode()).toBe('docked');
