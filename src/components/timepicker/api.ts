@@ -10,7 +10,7 @@ import {
   TIME_PERIOD
 } from './types';
 import { TIMEPICKER_EVENTS as EVENTS } from './constants';
-import { constrainTime, currentTime, formatFormValue, limitsOf, secondsOfTime } from './utils';
+import { constrainTime, initialTime, formatFormValue, limitsOf, secondsOfTime } from './utils';
 import { nameTimePicker, renderTimePicker } from './render';
 import type { TimePickerEvents, TimeFormat, TimePickerType, TimePickerOrientation } from './types';
 import type { EventCallback } from '../../core/state/emitter';
@@ -88,7 +88,7 @@ export const createTimePickerAPI = (
   };
   const restoreDraft = () => {
     stopFields(false);
-    Object.assign(timeValue, host?.empty ? currentTime(config.showSeconds) : committed);
+    Object.assign(timeValue, host?.empty ? initialTime(config) : committed);
     render();
   };
   const commit = (draftMoved = false) => {

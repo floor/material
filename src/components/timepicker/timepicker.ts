@@ -10,7 +10,7 @@ import {
 } from "./types";
 import { createBaseConfig, getContainerConfig, getApiConfig } from "./config";
 import { createTimePickerAPI } from "./api";
-import { currentTime, parseTime, formatFormValue } from "./utils";
+import { initialTime, parseTime, formatFormValue } from "./utils";
 import { createFormValue } from "../../core/dom/form-value";
 
 /**
@@ -70,7 +70,7 @@ export const buildTimePicker = (
 
     const timeValue = baseConfig.value
       ? parseTime(baseConfig.value, baseConfig.format)
-      : currentTime(baseConfig.showSeconds);
+      : initialTime(baseConfig);
 
     // A time picker renders no form control of its own, so without this it
     // submits nothing. It lives on the component's own element rather than in
