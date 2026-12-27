@@ -71,3 +71,33 @@ test.each(["input", "script", "fresh"])("an empty dialog opens with a current-ti
     setSystemTime();
   }
 });
+
+test("only an empty dialog starts on a selectable step", () => {
+  try {
+    setSystemTime(new Date(2026, 11, 27, 8, 0));
+    const create = (options: Record<string, unknown> = {}) => mount(timepickerElement.spec.create({
+      type: "input", format: "24h", minTime: "12:00", maxTime: "14:00", ...options,
+    }));
+    const dialog = create();
+    const draft = (c: typeof dialog) => Array.from(c.picker.dialogElement.querySelectorAll<HTMLInputElement>(
+      "input[data-type]",
+    ), field => field.value).join(":");
+    expect(draft(dialog)).toBe("12:00");
+    dialog.show();
+    expect(draft(dialog)).toBe("12:00");
+    expect(dialog.getValue()).toBe("");
+    expect(draft(create({ minTime: "12:57", minuteStep: 7 }))).toBe("13:00");
+    expect(draft(create({ inline: true }))).toBe("08:00");
+    expect(draft(create({ value: "06:30" }))).toBe("06:30");
+
+    setSystemTime(new Date(2026, 11, 27, 14, 7, 18));
+    dialog.close();
+    dialog.show();
+    expect(draft(dialog)).toBe("14:00");
+    expect(draft(create({ maxTime: "18:00", minuteStep: 15 }))).toBe("14:00");
+    expect(draft(create({ maxTime: "18:00", showSeconds: true, secondStep: 15 }))).toBe("14:07:15");
+    expect(draft(create({ maxTime: "18:00", minTime: "14:07:15" }))).toBe("14:08");
+  } finally {
+    setSystemTime();
+  }
+});
