@@ -13,6 +13,7 @@ const compile = (...entries: string[]) => sass.compileString(entries.map(name =>
   loadPaths: [resolve("src/styles")], style: "compressed", logger: sass.Logger.silent,
 }).css;
 let sheets: Record<string, string>;
+let elementSheets: Record<string, string>;
 let base: string;
 let beforeUpgrade: ReturnType<typeof preupgradeSheet>;
 const entry = resolve("timepicker-inline-targets-entry.ts");
@@ -119,7 +120,8 @@ test.beforeAll(async () => {
     "icon-button": compile("components/icon-button"),
     timepicker: compile("components/timepicker"),
   };
-  registerStyles(sheets);
+  elementSheets = { ...sheets, "scroll-field": compile("components/scroll-field") };
+  registerStyles(elementSheets);
   base = compile(...baseStyles);
   beforeUpgrade = preupgradeSheet(compile("elements/timepicker"));
   const bundle = await Bun.build({
@@ -131,9 +133,15 @@ test.beforeAll(async () => {
       build.onLoad({ filter: /timepicker-inline-targets-entry\.ts$/ }, () => ({
         contents: `
         import createTimePicker from "./src/components/timepicker";
-        import { defineTimepicker, registerStyles } from "./src/elements";
-        registerStyles(${JSON.stringify(sheets)});
+        import { createScrollField } from "./src/components/scroll-field";
+        import { defineScrollField, defineTimepicker, registerStyles } from "./src/elements";
+        import { setPrefix } from "./src/core/config";
+        registerStyles(${JSON.stringify(elementSheets)});
+        const stylePrefix = document.documentElement.dataset.stylePrefix;
+        if (stylePrefix) setPrefix(stylePrefix);
         defineTimepicker();
+        window.defineScrollField = defineScrollField;
+        window.createFixtureScrollField = createScrollField;
         window.createTimePicker = createTimePicker;
       `,
         loader: "ts",
@@ -388,6 +396,123 @@ test("timepicker inline focus rings and toggle layers", async ({ launchBrowser, 
       assert.equal(await toggle.getAttribute("aria-label"), "Toggle scroll picker");
       assert(await wave.evaluate(node => node.isConnected), "the pressed ripple survives the mode switch");
     }
+  } finally {
+    await browser.close();
+  }
+});
+
+test("server-rendered scroll rows hold their positions through upgrade", async ({ launchBrowser }) => {
+  const cases = [
+    { label: "inline time picker", tag: "m-timepicker", attrs: { inline: true, type: "scroll", value: "07:15" }, pitch: 60 },
+    { label: "scroll dialog", tag: "m-timepicker", attrs: { type: "scroll", value: "07:15" }, pitch: 52, dialog: true },
+    { label: "plain field", tag: "m-scroll-field", attrs: { values: "1,2,3,4,5", value: "3" }, pitch: 68 },
+    { label: "custom item height only", tag: "m-scroll-field", attrs: { values: "1,2,3,4,5", value: "3", style: "--mtrl-scroll-field-item-height: 64px" }, pitch: 80 },
+    { label: "custom gap only", tag: "m-scroll-field", attrs: { values: "1,2,3,4,5", value: "3", style: "--mtrl-scroll-field-items-gap: 20px" }, pitch: 72 },
+    { label: "minimum row height", tag: "m-scroll-field", attrs: { values: "1,2,3,4,5", value: "3", style: "--mtrl-scroll-field-item-height: 12px; --mtrl-scroll-field-items-gap: 4px" }, pitch: 48 },
+    { label: "custom pitch and tag prefix", tag: "demo-scroll-field", attrs: { values: "1,2,3,4,5", value: "3", style: "--mtrl-scroll-field-pitch: 56px" }, pitch: 56, prefix: "demo" },
+    { label: "custom CSS prefix", tag: "m-scroll-field", attrs: { values: "1,2,3,4,5", value: "3", style: "--m-scroll-field-pitch: 72px" }, pitch: 72, stylePrefix: "m" },
+  ] as const;
+  const browser = await launchBrowser();
+  const failures: string[] = [];
+  try {
+    for (const { label, tag, attrs, pitch, ...variant } of cases) {
+      const page = await browser.newPage({ reducedMotion: "reduce" });
+      try {
+        const prefix = "prefix" in variant ? variant.prefix : undefined;
+        const dialog = "dialog" in variant;
+        const stylePrefix = "stylePrefix" in variant ? variant.stylePrefix : undefined;
+        const rowPrefix = stylePrefix ?? "mtrl";
+        const renderOptions = { prefix };
+        // The global CSS prefix locks on first component creation. Render the
+        // alternative in a fresh process, like an app opting in at startup.
+        const html = stylePrefix ? (() => {
+          const result = Bun.spawnSync(["bun", "-e", `
+            import { setPrefix } from "./src/core/config";
+            import { registerStyles } from "./src/elements";
+            import { renderElement } from "./src/ssr";
+            setPrefix(${JSON.stringify(stylePrefix)});
+            registerStyles(${JSON.stringify(elementSheets)});
+            process.stdout.write(renderElement(${JSON.stringify(tag)}, ${JSON.stringify(attrs)}, "", ${JSON.stringify(renderOptions)}));
+          `], { stdout: "pipe", stderr: "pipe" });
+          assert.equal(result.exitCode, 0, result.stderr.toString());
+          return result.stdout.toString();
+        })() : renderElement(tag, attrs, "", renderOptions);
+        assert(html.includes('shadowrootmode="open"'), `${label}: no declarative shadow root in ${html.slice(0, 400)}`);
+        await page.setContent(`<!doctype html><html data-theme="baseline" data-style-prefix="${stylePrefix ?? ""}"><body>${html}</body></html>`);
+        await page.addStyleTag({ content: base });
+        const host = page.locator(tag);
+        // Only a closed picker has server rows. Reveal its native dialog so
+        // their geometry can be measured, then open the upgraded picker.
+        if (dialog) await host.evaluate(element => element.shadowRoot!.querySelector("dialog")!.show());
+        const snapshot = () => host.evaluate((element, prefix) => {
+          if (!element.shadowRoot) throw new Error("Missing declarative shadow root");
+          return Array.from(element.shadowRoot.querySelectorAll(`.${prefix}-scroll-field__list`), list => {
+            const { top, height } = list.getBoundingClientRect();
+            if (!height) throw new Error("Scroll field is hidden");
+            return Array.from(list.children, row => {
+              const box = row.getBoundingClientRect();
+              return {
+                value: row.textContent,
+                selected: row.hasAttribute("data-selected"),
+                center: Math.round((box.top + box.height / 2 - top - height / 2) * 100) / 100,
+              };
+            });
+          });
+        }, rowPrefix);
+        const before = await snapshot();
+        assert(before.length > 0 && before.every(rows => rows.length > 1), `${label}: rows missing in ${JSON.stringify(before)}`);
+        await page.addScriptTag({ content: code });
+        if (tag.endsWith("scroll-field")) await page.evaluate(prefix => {
+          (window as unknown as { defineScrollField: (options: { prefix?: string }) => void }).defineScrollField({ prefix });
+        }, prefix);
+        if (dialog) await host.evaluate(element => (element as HTMLElement & { show(): void }).show());
+        await host.evaluate(element => customElements.whenDefined(element.localName).then(() => new Promise<void>(
+          resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+        )));
+        const after = await snapshot();
+        assert.deepEqual(before, after, label);
+        assert(before.every(rows => rows.some(row => row.selected && row.center === 0)
+          && rows.some(row => Math.abs(row.center) === pitch)), `${label}: expected ${pitch}px, got ${JSON.stringify(before)}`);
+        assert(html.includes(`calc(var(--${rowPrefix}-scroll-field-pitch, 100%) * `), `${label}: CSS pitch survives serialization`);
+        assert(await host.evaluate((element, prefix) =>
+          Array.from(element.shadowRoot!.querySelectorAll<HTMLElement>(`.${prefix}-scroll-field__item`))
+            .every(row => /^translate3d\(0px, -?\d+(?:\.\d+)?px, 0px\)$/.test(row.style.transform)),
+        rowPrefix), `${label}: client rows retain pixel transforms`);
+      } catch (error) {
+        failures.push(`${label}: ${(error as Error).message}`);
+      } finally {
+        await page.close();
+      }
+    }
+  } finally {
+    await browser.close();
+  }
+  assert.equal(failures.length, 0, failures.join("\n"));
+});
+
+
+test("a scroll field adopted into a live document uses its measured pitch", async ({ launchBrowser }) => {
+  const browser = await launchBrowser();
+  try {
+    const page = await browser.newPage({ reducedMotion: "reduce" });
+    await page.setContent('<!doctype html><html data-theme="baseline"><body></body></html>');
+    await page.addStyleTag({ content: base + elementSheets["scroll-field"] });
+    const result = await page.evaluate(script => {
+      const inert = document.implementation.createHTMLDocument();
+      const create = new Function("document", script + "\nreturn window.createFixtureScrollField;")(inert) as
+        typeof import("../src/components/scroll-field").createScrollField;
+      const field = create({ values: [1, 2, 3, 4, 5], value: 3 });
+      const createdWithoutView = field.element.ownerDocument === inert && !inert.defaultView;
+      field.element.style.setProperty("--mtrl-scroll-field-item-height", "64px");
+      document.body.append(document.adoptNode(field.element));
+      field.setIndex(2, { force: true });
+      const positions = Array.from(field.element.querySelectorAll<HTMLElement>(".mtrl-scroll-field__item"), row =>
+        Number(/^translate3d\(0px, (-?\d+(?:\.\d+)?)px, 0px\)$/.exec(row.style.transform)?.[1]),
+      ).sort((a, b) => a - b);
+      field.destroy();
+      return { createdWithoutView, positions };
+    }, code);
+    assert.deepEqual(result, { createdWithoutView: true, positions: [-160, -80, 0, 80, 160] });
   } finally {
     await browser.close();
   }

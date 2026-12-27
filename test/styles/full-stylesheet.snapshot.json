@@ -2537,7 +2537,6 @@
     ".mtrl-time-picker__inline .mtrl-time-picker__time-input-field",
     ".mtrl-time-picker__inline .mtrl-time-picker__title",
     ".mtrl-time-picker__inline .mtrl-time-picker__toggle-type",
-    ".mtrl-time-picker__inline .mtrl-time-picker__toggle-type::before",
     ".mtrl-time-picker__inline .mtrl-time-picker__toggle-type:disabled",
     ".mtrl-time-picker__inline :is(.mtrl-time-picker__hours,.mtrl-time-picker__minutes,.mtrl-time-picker__seconds),.mtrl-time-picker__inline :is(.mtrl-time-picker__hours,.mtrl-time-picker__minutes,.mtrl-time-picker__seconds)[type=text]",
     ".mtrl-time-picker__inline [type=text]:disabled",
