@@ -1,6 +1,6 @@
 {
   "checks": [
-    "heap-budgets:check:c",
+    "heap-budgets:check:a",
     "navigation-bar:check",
     "ripple-zoom:check",
     "scaffold-nav-swap:check",

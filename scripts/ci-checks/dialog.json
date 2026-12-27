@@ -8,7 +8,7 @@
     "dialog-divider-paint:check",
     "dialog-reduced-motion:check",
     "dialog-small-viewport:check",
-    "heap-budgets:check:b",
+    "heap-budgets:check:a",
     "sheet-closed-focus:check"
   ]
 }

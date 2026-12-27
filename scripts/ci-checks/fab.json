@@ -8,7 +8,7 @@
     "fab-menu-ripple:check",
     "fab-surface:check",
     "forced-colors-buttons:check",
-    "heap-budgets:check:d",
+    "heap-budgets:check:a",
     "ripple-zoom:check"
   ]
 }

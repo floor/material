@@ -1,6 +1,6 @@
 {
   "checks": [
-    "heap-budgets:check:a",
+    "heap-budgets:check:d",
     "ssr-progress-first-frame:check",
     "theme-documents:check"
   ]

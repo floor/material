@@ -1,7 +1,7 @@
 {
   "checks": [
     "adaptive-overlays:check",
-    "heap-budgets:check:d",
+    "heap-budgets:check:a",
     "menu-container-space:check",
     "menu-context:check",
     "menu-deferred:check",

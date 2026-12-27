@@ -1,6 +1,6 @@
 {
   "checks": [
-    "heap-budgets:check:c",
+    "heap-budgets:check:d",
     "scroll-field-border:check",
     "scroll-field-element:check",
     "scroll-field-focus-ring:check",
