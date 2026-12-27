@@ -1,7 +1,8 @@
 // src/components/select/features.ts
 import { compat } from "../../compat/hooks";
 import { processClassNames, type BaseComponentConfig } from "../../core/config/component";
-import createTextField from "../text-field";
+import { composeTextField } from "../text-field/compose";
+import { createBaseConfig as createTextFieldConfig } from "../text-field/config";
 import { createOnDemandMenu, type OnDemandMenu } from "../menu/on-demand";
 import { MenuItem, MenuContent, MenuDivider, MenuPosition, MenuVariant } from "../menu/types";
 import { MENU } from "../menu/inner";
@@ -118,7 +119,7 @@ export const withTextField =
     // filled (Expressive filled, the default), outlined (Expressive outlined),
     // or baseline (the baseline filled field). Select adds only the dropdown
     // arrow and popup behaviour, never a second set of field styles.
-    const textField = createTextField({
+    const textField = composeTextField(createTextFieldConfig({
       class: processClassNames((config as BaseComponentConfig).className || ""),
       label: config.label,
       variant: config.variant || "filled",
@@ -131,7 +132,7 @@ export const withTextField =
       error: config.error,
       trailingIcon: dropdownIcon,
       readonly: true, // Make readonly since selection happens via menu
-    });
+    }));
 
     // Add select-specific class
     textField.element.classList.add(`${config.prefix || DEFAULT_PREFIX}-select`);
