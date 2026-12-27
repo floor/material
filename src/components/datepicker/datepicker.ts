@@ -262,12 +262,11 @@ const createDatePicker = <M extends string = "single">(
   // Enter always restores the draft and display month. A later native
   // change for that same text must not replace the day receiving focus.
   const pendingEdit = () => input.value !== syncedText || input.hasAttribute("aria-invalid");
-  const commitPending = () => { if (pendingEdit()) onInputChange(); };
   const canOpen = () => !destroyed && !opened && !base.disabled.isDisabled() && !readOnly;
   const open = () => {
     if (!canOpen()) return;
-    if (!modal && activeElementOf(input) === input) {
-      commitPending();
+    if (state.hasFocusedEdit()) {
+      onInputChange();
       // A change listener may move focus, disable or destroy the picker.
       if (activeElementOf(input) !== input || !canOpen()) return;
     }
@@ -294,6 +293,18 @@ const createDatePicker = <M extends string = "single">(
     centre(); reveal();
     trigger.setAttribute("aria-expanded", "true"); focusCurrent(); base.emit("open", { value: getValue() });
   };
+  // Both entry and clearing restore the draft, even when the value is
+  // unchanged. Only a user edit that changes the value emits an event.
+  const applyDates = (start: Date | null, end: Date | null, emit: boolean) => {
+    const changed = committed?.getTime() !== start?.getTime() || committedEnd?.getTime() !== end?.getTime();
+    committed = start;
+    committedEnd = end;
+    resetDraft();
+    if (start) setDisplayDate(start);
+    syncInput();
+    render();
+    if (emit && changed) emitChange();
+  };
   const assignValue = (input: DatePickerInput, emit: boolean) => {
     // A range as { start, end } too, besides the pair.
     const given = isRangeObject(input) ? [input.start, input.end] as [Date | string, Date | string] : input;
@@ -304,18 +315,8 @@ const createDatePicker = <M extends string = "single">(
     const start = parseDate(Array.isArray(value) ? value[0] : value);
     const end = Array.isArray(value) ? parseDate(value[1]) : null;
     if (!start || !state.isAllowed(start) || Array.isArray(value) && (!end || !state.isAllowed(end))) return;
-    const nextStart = end && end < start ? end : start;
-    const nextEnd = end && end < start ? start : end;
-    const changed = (committed?.getTime() ?? null) !== nextStart.getTime() || (committedEnd?.getTime() ?? null) !== (nextEnd?.getTime() ?? null);
-    committed = nextStart; committedEnd = nextEnd;
-    resetDraft(); setDisplayDate(committed); syncInput(); render(); if (emit && changed) emitChange();
-  };
-  // setValue() and clear() are silent, as a native input set by script; the
-  // user's entry and the calendar emit `change`.
-  const clearValue = (emit: boolean) => {
-    if (destroyed) return;
-    const changed = committed !== null || committedEnd !== null;
-    committed = null; committedEnd = null; resetDraft(); syncInput(); render(); if (emit && changed) emitChange();
+    if (end && end < start) applyDates(end, start, emit);
+    else applyDates(start, end, emit);
   };
   const validateEntries = (): boolean => {
     const fields = Array.from(dialog.querySelectorAll<HTMLInputElement>('[data-entry]'));
@@ -337,9 +338,9 @@ const createDatePicker = <M extends string = "single">(
     return valid;
   };
   const onEntry = () => { validateEntries(); };
-  const onInputChange = () => {
-    if (modal || destroyed || base.disabled.isDisabled()) return;
-    if (!input.value.trim()) { clearValue(true); return; }
+  const onInputChange = (event?: Event) => {
+    if (modal || destroyed || base.disabled.isDisabled() || (event && !pendingEdit())) return;
+    if (!input.value.trim()) { applyDates(null, null, true); return; }
     const pieces = state.selectionMode === "range" ? input.value.split(' - ') : [input.value];
     const dates = pieces.map(value => parseInputDate(value, state.dateFormat, state.locale));
     if (dates.length !== (state.selectionMode === 'range' ? 2 : 1) || dates.some(date => !date || !state.isAllowed(date)) || dates[1] && dates[0] && dates[1] < dates[0]) {
@@ -519,7 +520,7 @@ const createDatePicker = <M extends string = "single">(
     [dialog, "input", onEntry],
     [dialog, "scroll", onScroll, true],
     [dialog, "scrollend", onScroll, true],
-    [input, "change", commitPending],
+    [input, "change", onInputChange],
     [input, "click", onInputClick],
     [doc, "keyup", onKeyUp as EventListener, true],
     [doc, "click", onOutside as EventListener],
@@ -593,7 +594,7 @@ const createDatePicker = <M extends string = "single">(
     setRequired(value) { input.required = value; if (!value) syncInput(); return api; }, checkValidity, reportValidity,
     setSupportingText(text) { help.textContent = text || state.dateFormat; return api; },
     setAriaLabel(label) { settings.ariaLabel = label; nameDialog(); return api; },
-    clear() { clearValue(false); return api; },
+    clear() { if (!destroyed) applyDates(null, null, false); return api; },
     enable() { setDisabled(false); return api; }, disable() { setDisabled(true); return api; },
     setMinDate: setBound("minDate"),
     setMaxDate: setBound("maxDate"),
