@@ -130,37 +130,40 @@ test("chip hit target", async ({ launchBrowser, browserName }) => {
               const remove = chip.querySelector(".mtrl-chip__remove, .mtrl-chip__trailing-action")!;
               const style = getComputedStyle(remove, "::before");
               const r = remove.getBoundingClientRect();
+              const width = parseFloat(style.width);
+              const height = parseFloat(style.height);
+              const rtl = getComputedStyle(remove).direction === "rtl";
+              const dir = rtl ? -1 : 1;
               const targetLeft = r.left + (parseFloat(style.left) || 0);
-              // The ::before is centred on its button (inset-block-start 50%,
-              // translate -50%), so derive the box from the measured heights.
-              const targetTop = r.top + (r.height - parseFloat(style.height)) / 2;
-              const targetRight = targetLeft + parseFloat(style.width);
-              const midY = targetTop + parseFloat(style.height) / 2;
+              const targetRight = targetLeft + width;
+              const inlineStart = rtl ? r.right : r.left;
+              const inlineEnd = rtl ? r.left : r.right;
+              const targetInlineStart = rtl ? targetRight : targetLeft;
+              const targetInlineEnd = rtl ? targetLeft : targetRight;
+              const midY = r.top + (r.height - height) / 2 + height / 2;
               const hitsAt = (x: number) => remove.contains(root.elementFromPoint(x, midY));
-              return { beforeLeft: hitsAt(targetLeft - 2), atStart: hitsAt(targetLeft + 2), atEnd: hitsAt(targetRight - 2), afterRight: hitsAt(targetRight + 2) };
+              const at = (fromInlineStart: number) => hitsAt(inlineStart + dir * fromInlineStart);
+              return {
+                targetWidth: width,
+                targetHeight: height,
+                startsAtButton: Math.abs(targetInlineStart - inlineStart) < 0.01,
+                overhang: (targetInlineEnd - inlineEnd) * dir,
+                beforeStart: at(-2),
+                atStart: at(2),
+                atButtonEnd: at(r.width - 2),
+                pastButtonEnd: at(r.width + 2),
+                pastTarget: at(width + 2),
+              };
             });
-            if (lane.beforeLeft || !lane.atStart || !lane.atEnd || lane.afterRight) {
-              failures.push(`${label}: the remove target spans its button and stops at its edges: ${JSON.stringify(lane)}`);
+            if (!lane.startsAtButton || Math.abs(lane.overhang - 14) > 0.01 || lane.targetWidth < 48 || lane.targetHeight < 48 || lane.beforeStart || !lane.atStart || !lane.atButtonEnd || !lane.pastButtonEnd || lane.pastTarget) {
+              failures.push(`${label}: the 48x48 remove target starts at its button and reaches 14 px past the chip end: ${JSON.stringify(lane)}`);
             }
 
-            const overlaps = await demo.evaluate(article => {
+            const neighbours = await demo.evaluate(article => {
               const inner = article.querySelector("m-chips")?.shadowRoot;
               const root = inner ?? article;
+              const hitRoot = (inner ?? article.ownerDocument) as ShadowRoot | Document;
               const chips = Array.from(root.querySelectorAll(".mtrl-chip")) as HTMLElement[];
-              const targetBox = (el: Element | null) => {
-                if (!el) return null;
-                const style = getComputedStyle(el, "::before");
-                const rect = el.getBoundingClientRect();
-                const left = rect.left + (parseFloat(style.left) || 0);
-                const width = parseFloat(style.width);
-                const height = parseFloat(style.height);
-                const top = rect.top + (rect.height - height) / 2;
-                return { left, top, right: left + width, bottom: top + height };
-              };
-              const targets = chips.map(chip => [
-                targetBox(chip.querySelector(".mtrl-chip__action")),
-                targetBox(chip.querySelector(".mtrl-chip__remove, .mtrl-chip__trailing-action")),
-              ].filter((box): box is NonNullable<typeof box> => box !== null));
               const issues: string[] = [];
               for (let i = 0; i < chips.length; i++) {
                 for (let j = i + 1; j < chips.length; j++) {
@@ -171,18 +174,18 @@ test("chip hit target", async ({ launchBrowser, browserName }) => {
                   if (paintedH > 0.5 && paintedV > 0.5) {
                     issues.push(`painted chips ${i}/${j} overlap by ${paintedH.toFixed(2)}x${paintedV.toFixed(2)}px`);
                   }
-                  for (const ta of targets[i]!) for (const tb of targets[j]!) {
-                    const horizontal = Math.min(ta.right, tb.right) - Math.max(ta.left, tb.left);
-                    const vertical = Math.min(ta.bottom, tb.bottom) - Math.max(ta.top, tb.top);
-                    if (horizontal > 0.5 && vertical > 0.5) {
-                      issues.push(`targets ${i}/${j} overlap by ${horizontal.toFixed(2)}x${vertical.toFixed(2)}px`);
+                  const midY = b.top + b.height / 2;
+                  for (const [where, x] of [["start", b.left + 2], ["middle", b.left + b.width / 2], ["end", b.right - 2]] as const) {
+                    const el = hitRoot.elementFromPoint(x, midY);
+                    if (!el || (el !== chips[j] && !chips[j]!.contains(el))) {
+                      issues.push(`a point at chip ${j}'s ${where} answers ${el?.localName ?? "nothing"}, not chip ${j}`);
                     }
                   }
                 }
               }
               return issues;
             });
-            if (overlaps.length) failures.push(`${label}: neighbouring chips overlap: ${overlaps.join("; ")}`);
+            if (neighbours.length) failures.push(`${label}: neighbouring chips overlap: ${neighbours.join("; ")}`);
 
             const rows = await demo.evaluate(article => {
               const inner = article.querySelector("m-chips")?.shadowRoot;
@@ -307,7 +310,7 @@ test("chip hit target", async ({ launchBrowser, browserName }) => {
         if (geometry.pitch < 16) bad.push(`row gap ${geometry.pitch}, want >= 16`);
         if (geometry.rowPitch < 48) bad.push(`row pitch ${geometry.rowPitch}, want >= 48`);
         if (geometry.removeHeight !== null && geometry.removeHeight < 48) bad.push(`remove target height ${geometry.removeHeight}, want >= 48`);
-        // A 48x48px target without altering the 8dp inter-chip gap (#1343).
+        // The 48px target extends 14px past the chip while the layout and 8dp gap stay as Material shows them (#1343).
         if (geometry.removeWidth !== null && geometry.removeWidth < 48) bad.push(`remove target width ${geometry.removeWidth}, want >= 48`);
         if (geometry.actionHeight !== null && geometry.actionHeight < 48) bad.push(`action target ${geometry.actionHeight}, want >= 48`);
         if (geometry.firstBottom !== null && geometry.secondTop !== null && geometry.firstBottom - geometry.secondTop > 0.5) {

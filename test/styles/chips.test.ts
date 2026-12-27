@@ -26,10 +26,9 @@ describe('chip targets and geometry', () => {
     expect(value('.mtrl-chips__container', 'gap')).toBe('var(--mtrl-chips-row-gap, 8px) 8px');
   });
 
-  test('the remove lane is 48px wide with its glyph 8px from the edge', () => {
-    expect(value(`${root}__remove`, 'width')).toBe('48px');
-    expect(value(`${root}__remove`, 'padding-inline-start')).toBe('22px');
-    expect(value(`${root}__remove`, 'padding-inline-end')).toBe('8px');
+  test('the remove icon sits 8px from the label and 8px from the edge', () => {
+    expect(value(`${root}__remove`, 'width')).toBe('calc(18px + 16px)');
+    expect(value(`${root}__remove`, 'padding')).toBe('0 8px');
     expect(value(`${root}__remove`, 'justify-content')).toBe('center');
   });
 
@@ -110,7 +109,7 @@ describe('chip focus and motion', () => {
 
 describe('trailing action and dragged state', () => {
   test('a filter chip\'s trailing button takes the remove button\'s place and target', () => {
-    expect(value(`${root}__trailing-action`, 'width')).toBe('48px');
+    expect(value(`${root}__trailing-action`, 'width')).toBe('calc(18px + 16px)');
     expect(value(`${root}__trailing-action::before`, 'inset-inline-start')).toBe('0');
   });
 
@@ -173,18 +172,18 @@ describe('the secondary action mirrors in every artefact', () => {
     expect(arms).not.toMatch(/border-(start|end)-(start|end)-radius/);
   });
 
-  test('the target starts at the chip edge and mirrors with direction', () => {
+  test('the target starts at the chip edge, reaches 14px past it and mirrors with direction', () => {
     expect(value(`${root}__remove::before`, 'inset-inline-start')).toBe('0');
-    expect(value(`${root}__remove::before`, 'inset-inline-end')).toBe('0');
+    expect(value(`${root}__remove::before`, 'inset-inline-end')).toBe('-14px');
     const arms = compileArms();
-    expect(arms).toContain('.mtrl-chip__remove::before, .mtrl-chip__trailing-action::before {\n  left: 0;\n}');
+    expect(arms).toContain('.mtrl-chip__remove::before, .mtrl-chip__trailing-action::before {\n  left: 0;\n  right: -14px;\n}');
     // WebKit requires the direction guard on the button, before ::before.
     const selectors = ["remove", "trailing-action"].flatMap(part =>
       [":where(.mtrl-rtl)", ":where(:host(.mtrl-rtl))", "[dir=rtl]"].map(ancestor =>
         `${ancestor} .mtrl-chip__${part}:not(:where(.mtrl-ltr, .mtrl-ltr *))::before`
       )
     );
-    expect(arms).toContain(`${selectors.join(", ")} {\n  left: 0;\n  right: 0;\n}`);
+    expect(arms).toContain(`${selectors.join(", ")} {\n  left: -14px;\n  right: 0;\n}`);
     expect(arms).not.toMatch(/inset-inline-(start|end)/);
   });
 });

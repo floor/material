@@ -1,3 +1,3 @@
 Section: Fixed
 
-**Chips**: give the input chip remove and filter chip trailing-action targets a 48×48px hit area without overlapping the primary action or neighbouring chips (#1343)
+**Chips**: give the input chip remove and filter chip trailing-action hit targets a 48×48px area reaching 14px past the chip, leaving the visible chip, label cut and state layer unchanged (#1343)
