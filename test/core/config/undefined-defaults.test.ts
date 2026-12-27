@@ -1,4 +1,6 @@
-import { afterEach, describe, expect, test } from "bun:test";
+import { afterAll, afterEach, beforeAll, describe, expect, test } from "bun:test";
+import { JSDOM } from "jsdom";
+import { installGlobals } from "../../dom-globals";
 import {
   createComponentConfig,
   mergeComponentConfig,
@@ -22,8 +24,36 @@ import {
 import { createConfig as createToolbarConfig } from "../../../src/components/toolbar/config";
 import { createBaseConfig as createTooltipConfig } from "../../../src/components/tooltip/config";
 import { createConfig as createTopAppBarConfig } from "../../../src/components/top-app-bar/config";
+import { createAssistChip } from "../../../src/components/chips/factories";
+import { createDeferredMenu } from "../../../src/components/menu/deferred";
 
 describe("mergeComponentConfig — explicit undefined keeps defaults (#1458)", () => {
+  let restoreGlobals: (() => void) | undefined;
+
+  beforeAll(() => {
+    const dom = new JSDOM("<!doctype html><html><body></body></html>", { pretendToBeVisual: true });
+    restoreGlobals = installGlobals({
+      window: dom.window,
+      document: dom.window.document,
+      HTMLElement: dom.window.HTMLElement,
+      HTMLButtonElement: dom.window.HTMLButtonElement,
+      Element: dom.window.Element,
+      Node: dom.window.Node,
+      Event: dom.window.Event,
+      CustomEvent: dom.window.CustomEvent,
+      MouseEvent: dom.window.MouseEvent,
+      KeyboardEvent: dom.window.KeyboardEvent,
+      DOMException: dom.window.DOMException,
+      MutationObserver: dom.window.MutationObserver,
+      requestAnimationFrame: dom.window.requestAnimationFrame.bind(dom.window),
+      cancelAnimationFrame: dom.window.cancelAnimationFrame.bind(dom.window),
+    });
+  });
+
+  afterAll(() => {
+    restoreGlobals?.();
+  });
+
   afterEach(() => {
     clearGlobalDefaults();
   });
@@ -158,6 +188,63 @@ describe("mergeComponentConfig — explicit undefined keeps defaults (#1458)", (
 
     expect(withClassAlias.className).toBe("alias-cls");
     expect("class" in withClassAlias).toBe(false);
+
+    const withNullClassName = createComponentConfig(
+      { className: "default-cls" },
+      { className: null as unknown as string },
+      "button",
+    );
+    expect(withNullClassName.className).toBeNull();
+
+    const withNullClassAlias = createComponentConfig(
+      { className: "default-cls" },
+      { class: null as unknown as string },
+      "button",
+    );
+    expect(withNullClassAlias.className).toBeNull();
+  });
+
+  test("deferred menu does not reintroduce global default menu.on handlers", async () => {
+    const globalSeen: string[] = [];
+    const outerSeen: string[] = [];
+    setComponentDefaults("menu", {
+      on: {
+        open: () => { globalSeen.push("open"); },
+      },
+    });
+
+    const opener = document.createElement("button");
+    document.body.append(opener);
+    const menu = createDeferredMenu({
+      opener,
+      items: [{ id: "a", text: "Alpha" }],
+      on: {
+        open: () => { outerSeen.push("open"); },
+      },
+    });
+
+    menu.open();
+    await new Promise((r) => setTimeout(r, 30));
+
+    expect(outerSeen).toEqual(["open"]);
+    expect(globalSeen).toEqual([]);
+
+    menu.destroy();
+    opener.remove();
+  });
+
+  test("public chip factory blocks untyped global chip.onSelected", () => {
+    const leaked: unknown[] = [];
+    setComponentDefaults("chip" as never, {
+      onSelected: (chip: unknown) => { leaked.push(chip); },
+    } as never);
+
+    const chip = createAssistChip({ text: "Tag" });
+    document.body.append(chip.element);
+    chip.element.click();
+
+    expect(leaked).toEqual([]);
+    chip.destroy();
   });
 
   test("representative component config factories keep defaults on explicit undefined", () => {
