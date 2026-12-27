@@ -513,6 +513,31 @@ async function measureChangedLayout(page: Page, kind: "label" | "font" | "font-f
 
 engines("chromium", "firefox", "webkit");
 
+for (const mode of ["factory", "element"]) {
+  test("changing motion preference during release restores neutral widths (" + mode + ")", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto(server.url.href);
+    await page.waitForFunction(() => window.groupFixture);
+    const rest = await page.evaluate(mode => {
+      const fixture = window.groupFixture;
+      const rest = fixture.mount(mode, {});
+      const root = document.querySelector("m-button-group")?.shadowRoot ?? document;
+      // Keep the animation alive through the round trip, even on a busy runner.
+      const group = root.querySelector<HTMLElement>(".mtrl-button-group")!;
+      group.style.setProperty("--mtrl-button-group-release-duration", "30s");
+      fixture.pointer("pointerdown", 10, 0);
+      return rest;
+    }, mode);
+    await page.waitForFunction(() => window.groupFixture.resting().moving);
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.evaluate(() => window.groupFixture.pointer("pointerup", 10));
+    await page.waitForFunction(() => (Number(window.groupFixture.pressTiming(0).time) > 0));
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.waitForFunction(() => !window.groupFixture.resting().moving, null, { timeout: 2000 });
+    assert.deepEqual(await page.evaluate(() => window.groupFixture.resting().box), rest);
+  });
+}
+
 test("button group coupled release", async ({ launchBrowser, browserName }) => {
   const failures: string[] = [];
   const browser = await launchBrowser();
