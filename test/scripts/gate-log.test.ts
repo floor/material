@@ -1070,6 +1070,43 @@ describe("scripts/gate-log.ts", () => {
     expect(res3235.ok).toBe(true);
   });
 
+  test("fullGroupsJobs pre-split compatibility skips only exact &&-chained sibling segments in the same group", () => {
+    const comp: GuardComparisonRef = { base: BASE, branch: "next", head: HEAD };
+    const checksFor = (headScripts: Record<string, string>) =>
+      new Set(withFullGroups([], comp, headScripts).map((job) => job.check));
+
+    // Pre-split: core:check chains exact `bun run scripts/check-keyboard-focus.ts` via && in the same group -> skipped
+    expect(checksFor({
+      "core:check": "bun run scripts/check-core.ts && bun run scripts/check-keyboard-focus.ts",
+      "keyboard-focus:check": "bun run scripts/check-keyboard-focus.ts",
+    }).has("keyboard-focus:check")).toBe(false);
+
+    // Post-split: core:check no longer chains keyboard-focus -> required
+    expect(checksFor({
+      "core:check": "bun run scripts/check-core.ts",
+      "keyboard-focus:check": "bun run scripts/check-keyboard-focus.ts",
+    }).has("keyboard-focus:check")).toBe(true);
+
+    // Substring / extra flag inside && segment must NOT skip -> required
+    expect(checksFor({
+      "core:check": "bun run scripts/check-core.ts && bun run scripts/check-keyboard-focus.ts --grep foo",
+      "keyboard-focus:check": "bun run scripts/check-keyboard-focus.ts",
+    }).has("keyboard-focus:check")).toBe(true);
+
+    // Single-command duplicate (not &&-chained) must NOT skip -> required
+    expect(checksFor({
+      "core:check": "bun run scripts/check-keyboard-focus.ts",
+      "keyboard-focus:check": "bun run scripts/check-keyboard-focus.ts",
+    }).has("keyboard-focus:check")).toBe(true);
+
+    // Chained in a DIFFERENT group (elements-a vs components-a) must NOT skip -> required
+    expect(checksFor({
+      "elements:check:a": "bun run scripts/check-elements.ts && bun run scripts/check-keyboard-focus.ts",
+      "core:check": "bun run scripts/check-core.ts",
+      "keyboard-focus:check": "bun run scripts/check-keyboard-focus.ts",
+    }).has("keyboard-focus:check")).toBe(true);
+  });
+
   test("CLI render and verify refuse a release log without full GROUPS even when no flag is passed", () => {
     const dir = mkdtempSync(join(tmpdir(), "gate-log-release-refuse."));
     try {
