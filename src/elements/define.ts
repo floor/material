@@ -496,6 +496,17 @@ const hasContent = (host: HTMLElement): boolean => {
 
 /** @internal The server-rendered properties edited before the adapter took ownership. */
 export const hydrationEdits = new WeakMap<HTMLElement, readonly string[] | null>();
+const hydrationDefaults = new WeakMap<HTMLElement, readonly unknown[]>();
+
+/** @internal Ends the handoff so subsequent updates belong to the adapter. */
+export const finishHydration = (host: HTMLElement): void => {
+  if (hydrationDefaults.delete(host)) hydrationEdits.set(host, null);
+};
+
+const sameModelValue = (previous: unknown, current: unknown): boolean =>
+  Object.is(previous, current) ||
+  (Array.isArray(previous) && Array.isArray(current) && previous.length === current.length &&
+    previous.every((value, i) => Object.is(value, current[i])));
 
 /** The element class for a spec. Called on first use, never at import. */
 export const createElementClass = <C extends ElementComponent>(spec: ElementSpec<C>): CustomElementConstructor => {
@@ -503,12 +514,6 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
   // The live properties an attribute is the default of, and those attributes.
   const backed = [...(spec.model ? [spec.model] : []), ...(spec.defaults ?? [])];
   const backing = new Set(backed.map(kebab));
-
-  const keepEdit = (host: HTMLElement): void => {
-    if (backed.length && host.hasAttribute(RENDERED_HOST_ATTRIBUTE) && !hydrationEdits.has(host)) {
-      hydrationEdits.set(host, backed);
-    }
-  };
 
   class MElement extends HTMLElement implements ElementHost<C> {
     static formAssociated = !!spec.form;
@@ -545,7 +550,14 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
       const host = event.currentTarget as MElement;
       if (event.target === host) {
         host.#dirty = true;
-        keepEdit(host);
+        host.#keepHydrationEdit();
+      }
+    }
+
+    #keepHydrationEdit(): void {
+      const defaults = hydrationDefaults.get(this);
+      if (defaults) {
+        hydrationEdits.set(this, backed.filter((name, i) => !sameModelValue(defaults[i], this.getProperty(name))));
       }
     }
 
@@ -707,6 +719,7 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
       }
       this.#dirty = true; // a restored state is the user's, as natively
       this.#quietly(() => form.restore?.(this.component as C, state));
+      this.#keepHydrationEdit();
       this.#syncForm();
     }
 
@@ -881,12 +894,20 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
         if (property) this.#quietly(() => property.set(component, value));
       }
       this.#pending = null;
+      if (backed.length && this.hasAttribute(RENDERED_HOST_ATTRIBUTE) &&
+          !hydrationDefaults.has(this) && hydrationEdits.get(this) !== null) {
+        hydrationDefaults.set(this, backed.map(name => {
+          const value = this.getProperty(name);
+          return Array.isArray(value) ? [...value] : value;
+        }));
+      }
       if (this.#restoreState !== null) {
         const state = this.#restoreState;
         this.#restoreState = null;
         if (spec.form?.acceptsState?.(this, component) !== false) {
           this.#dirty = true;
           this.#quietly(() => spec.form?.restore?.(component, state));
+          this.#keepHydrationEdit();
         }
       }
 
@@ -916,7 +937,7 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
       // The first build over server markup: back on the new nodes what was noted.
       const kept = this.#kept;
       this.#kept = null;
-      if (kept?.(root)) keepEdit(this);
+      if (kept?.(root)) this.#keepHydrationEdit();
       else this.#syncForm();
       kept?.focus?.(root);
     }

@@ -101,12 +101,16 @@ test("adopts a range slider changed after upgrade but before hydration", () => {
   const [, upper] = host.shadowRoot!.querySelectorAll('[role="slider"]');
   key(upper, "ArrowRight");
   expect(host.secondValue).toBe(76);
+  let value = 30; // The app updated the lower handle after rendering the HTML.
   let secondValue = 75;
   adapter(sliderElement.spec, define, false, sliderFeature).action(host, {
-    props: { range: true }, live: { value: 25, secondValue },
-    set: { secondValue: value => { secondValue = Number(value); } },
+    props: { range: true }, live: { value, secondValue },
+    set: {
+      value: next => { value = Number(next); },
+      secondValue: next => { secondValue = Number(next); },
+    },
   });
-  expect([host.value, host.secondValue, secondValue]).toEqual([25, 76, 76]);
+  expect([host.value, host.secondValue, value, secondValue]).toEqual([30, 76, 30, 76]);
 });
 
 test("adopts a select changed after upgrade but before hydration", async () => {
@@ -142,4 +146,30 @@ test("adopts a select changed after upgrade but before hydration", async () => {
     props: {}, live: { value }, set: { value: next => { value = String(next); } },
   });
   expect([host.value, value]).toEqual(["b", "b"]);
+});
+
+test.each([false, true])("adopts a form value restored by the browser (after upgrade=%p)", (upgraded) => {
+  const prefix = upgraded ? "restore-upgraded" : "restore-declared";
+  const name = `${prefix}-text-field`;
+  const doc = setup(`<${name} label="Name" value="Ada" data-mtrl-ssr></${name}>`);
+  const host = doc.querySelector<HTMLElement & { value: string; formStateRestoreCallback(state: string): void }>(name)!;
+  const define = () => defineTextField({ prefix });
+  if (upgraded) {
+    define();
+    host.formStateRestoreCallback("Grace");
+  } else {
+    const root = host.attachShadow({ mode: "open" });
+    root.innerHTML = '<input part="input" value="Ada" data-mtrl-text-origin="editable">';
+    Object.defineProperty(host, "attachShadow", {
+      value: () => { root.replaceChildren(); return root; },
+    });
+    // Browser autofill can change the native control before the element is defined.
+    root.querySelector("input")!.value = "Grace";
+  }
+  expect(doc.activeElement === doc.body).toBe(true);
+  let value = "Ada";
+  adapter(textFieldElement.spec, define).action(host, {
+    props: {}, live: { value }, set: { value: next => { value = String(next); } },
+  });
+  expect([host.value, value]).toEqual(["Grace", "Grace"]);
 });
