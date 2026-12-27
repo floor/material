@@ -2332,3 +2332,124 @@ describe("forward-merge matrix record provenance conflicts", () => {
     }
   });
 });
+
+describe("forward-merge matrix record measured stamp conflicts", () => {
+  const hash = (digit: string): string => digit.repeat(64);
+  const record = (
+    rows: readonly string[],
+    options: { measured?: string; provenance?: { inputHash: string; measurementHash: string } } = {},
+  ): string => JSON.stringify({
+    schema: 1,
+    ...(options.measured ? { measured: options.measured } : {}),
+    component: { id: "card", rows },
+    ...(options.provenance ? { provenance: options.provenance } : {}),
+  }, null, 2) + "\n";
+  const index = (material: string): string =>
+    JSON.stringify({ schema: 1, material, measured: "2026-12-22", components: ["card"], commit: "abc1234" }, null, 2) + "\n";
+
+  const seedMeasuredStampConflict = async (spec: {
+    mainRows: readonly string[];
+    nextRows: readonly string[];
+    mainMeasured?: string;
+    nextMeasured?: string;
+  }) => {
+    const fixture = await createFixtureRepo();
+    const { work } = fixture;
+    const scripts = { "matrix:provenance": "bun scripts/matrix-provenance-stub.ts" };
+    const writePackage = (version: string) => writeFile(join(work, "package.json"), JSON.stringify({
+      name: "material", version, scripts,
+    }, null, 2) + "\n");
+    await git(work, "checkout", "main");
+    await mkdir(join(work, "conformance/matrix"), { recursive: true });
+    await mkdir(join(work, "scripts"), { recursive: true });
+    await writePackage("3.21.0");
+    await writeFile(join(work, "conformance/matrix/index.json"), index("3.21.0"));
+    await writeFile(join(work, "conformance/matrix/card.json"), record(["old"], { provenance: { inputHash: hash("a"), measurementHash: hash("b") } }));
+    await writeFile(join(work, "scripts/matrix-provenance-stub.ts"), "console.log('matrix-provenance: ok');\n");
+    await git(work, "add", ".");
+    await git(work, "commit", "-m", "release: bump material to 3.21.0");
+    await git(work, "push", "origin", "main");
+    await git(work, "checkout", "next");
+    await git(work, "merge", "--ff-only", "main");
+    await git(work, "push", "origin", "next");
+
+    // Main publishes 3.21.1 with changed rows and refreshed provenance hashes.
+    await git(work, "checkout", "main");
+    await writePackage("3.21.1");
+    await writeFile(join(work, "conformance/matrix/index.json"), index("3.21.1"));
+    await writeFile(join(work, "conformance/matrix/card.json"), record(spec.mainRows, {
+      ...(spec.mainMeasured ? { measured: spec.mainMeasured } : {}),
+      provenance: { inputHash: hash("1"), measurementHash: hash("2") },
+    }));
+    await git(work, "add", "package.json", "conformance/matrix");
+    await git(work, "commit", "-m", "release: bump material to 3.21.1");
+    await git(work, "push", "origin", "main");
+
+    // Next declares 3.22.0 with its own rows and a pre-provenance measured stamp.
+    await git(work, "checkout", "next");
+    await writePackage("3.22.0");
+    await writeFile(join(work, "conformance/matrix/index.json"), index("3.22.0"));
+    const nextCard = record(spec.nextRows, spec.nextMeasured ? { measured: spec.nextMeasured } : {});
+    await writeFile(join(work, "conformance/matrix/card.json"), nextCard);
+    await git(work, "add", "package.json", "conformance/matrix");
+    await git(work, "commit", "-m", "release: declare 3.22.0 on next");
+    await git(work, "push", "origin", "next");
+    return { fixture, nextCard };
+  };
+
+  test("keeps next's record when rows are equal and only next carries a measured stamp", async () => {
+    const { fixture, nextCard } = await seedMeasuredStampConflict({
+      mainRows: ["new"], nextRows: ["new"], nextMeasured: "2026-12-26",
+    });
+    try {
+      const { work } = fixture;
+      const merged = await runForwardMergeInRepo({
+        cwd: work, remote: "origin", mainRef: "origin/main", nextRef: "origin/next",
+        version: "3.21.1", npmLatestVersion: "3.21.1", push: false,
+      });
+      expect(merged.status).toBe("merged");
+      if (merged.status !== "merged") throw new Error(`expected merged, got ${merged.status}: ${"detail" in merged ? merged.detail : ""}`);
+      expect(await git(work, "show", "HEAD:conformance/matrix/card.json")).toBe(nextCard.trim());
+    } finally {
+      await rm(fixture.root, { recursive: true, force: true });
+    }
+  });
+
+  test("still refuses when one row changed beside next's measured stamp", async () => {
+    const { fixture } = await seedMeasuredStampConflict({
+      mainRows: ["new"], nextRows: ["other"], nextMeasured: "2026-12-26",
+    });
+    try {
+      const { work } = fixture;
+      const result = await runForwardMergeInRepo({
+        cwd: work, remote: "origin", mainRef: "origin/main", nextRef: "origin/next",
+        version: "3.21.1", npmLatestVersion: "3.21.1", push: false,
+      });
+      expect(result.status).toBe("conflict");
+      expect(result.pushed).toBe(false);
+      if (result.status !== "conflict") throw new Error("expected conflict");
+      expect(result.detail).toContain("conformance/matrix/card.json");
+    } finally {
+      await rm(fixture.root, { recursive: true, force: true });
+    }
+  });
+
+  test("refuses when both carry measured stamps that differ", async () => {
+    const { fixture } = await seedMeasuredStampConflict({
+      mainRows: ["new"], nextRows: ["new"], mainMeasured: "2026-12-21", nextMeasured: "2026-12-22",
+    });
+    try {
+      const { work } = fixture;
+      const result = await runForwardMergeInRepo({
+        cwd: work, remote: "origin", mainRef: "origin/main", nextRef: "origin/next",
+        version: "3.21.1", npmLatestVersion: "3.21.1", push: false,
+      });
+      expect(result.status).toBe("conflict");
+      expect(result.pushed).toBe(false);
+      if (result.status !== "conflict") throw new Error("expected conflict");
+      expect(result.detail).toContain("conformance/matrix/card.json");
+    } finally {
+      await rm(fixture.root, { recursive: true, force: true });
+    }
+  });
+});

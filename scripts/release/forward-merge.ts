@@ -317,17 +317,29 @@ const canonicalJson = (value: unknown): string => {
 };
 
 /** The record as canonical JSON with only provenance.inputHash/measurementHash removed. */
-function matrixRecordWithoutProvenanceHashes(source: string): string | null {
+function matrixRecordWithoutProvenanceHashes(source: string, options: { dropMeasured?: boolean } = {}): string | null {
   try {
     const parsed = JSON.parse(source) as unknown;
     if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) return null;
-    const record = parsed as { provenance?: unknown };
+    const record = parsed as { provenance?: unknown; measured?: unknown };
+    if (options.dropMeasured) delete record.measured;
     if (record.provenance !== null && typeof record.provenance === "object" && !Array.isArray(record.provenance)) {
       const { inputHash: _inputHash, measurementHash: _measurementHash, ...rest } = record.provenance as Record<string, unknown>;
       if (Object.keys(rest).length) record.provenance = rest;
       else delete record.provenance;
     }
     return canonicalJson(record);
+  } catch {
+    return null;
+  }
+}
+
+/** Whether the record carries a top-level measured stamp, or null when it is not a JSON object. */
+function matrixRecordHasMeasured(source: string): boolean | null {
+  try {
+    const parsed = JSON.parse(source) as unknown;
+    if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) return null;
+    return Object.prototype.hasOwnProperty.call(parsed, "measured");
   } catch {
     return null;
   }
@@ -381,9 +393,14 @@ async function canKeepNextMatrixRecord(cwd: string, file: string): Promise<boole
   if (main.code !== 0) return false;
   const mainContent = matrixRecordWithoutProvenanceHashes(main.stdout);
   if (mainContent === null) return false;
+  const mainHasMeasured = matrixRecordHasMeasured(main.stdout);
+  if (mainHasMeasured === null) return false;
   const mainOnlyRefreshed = base.code === 0 && matrixRecordWithoutProvenanceHashes(base.stdout) === mainContent;
   if (next.code === 0) {
-    const nextContent = matrixRecordWithoutProvenanceHashes(next.stdout);
+    // A record written before the provenance layout carries a top-level
+    // measured stamp main never had. Leave next's stamp out only while main
+    // has none; rows and every other field stay strict.
+    const nextContent = matrixRecordWithoutProvenanceHashes(next.stdout, { dropMeasured: !mainHasMeasured });
     return nextContent !== null && (mainOnlyRefreshed || mainContent === nextContent);
   }
 
