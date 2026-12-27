@@ -662,6 +662,16 @@ const clientXOf = (e: SliderPointerEvent): number =>
 const clientYOf = (e: SliderPointerEvent): number =>
   "touches" in e ? e.touches[0].clientY : e.clientY;
 
+// A range may also carry the public centered class, but only a single
+// handle drives the shared position used to animate through zero.
+const setSettling = (component: ControllerHost, config: SliderConfig, active: boolean): void => {
+  const classes = component.element.classList;
+  classes.toggle(component.getClass("slider--settling"), active);
+  if (config.centered && !config.range) {
+    classes.toggle(component.getClass("slider--centered-motion"), active);
+  }
+};
+
 /**
  * Add controller functionality to slider component
  * Manages state, events, user interactions, and UI rendering
@@ -905,7 +915,6 @@ export const withController =
   let rendered: { value: number; secondValue: number | null } | null = null;
   let settleTimer: ReturnType<typeof setTimeout> | null = null;
   const settle = (entering: boolean) => {
-    const settling = component.getClass("slider--settling");
     const changed = rendered !== null &&
       (rendered.value !== state.value || rendered.secondValue !== state.secondValue);
     rendered = { value: state.value, secondValue: state.secondValue };
@@ -913,15 +922,15 @@ export const withController =
     if (state.dragging || entering) {
       if (settleTimer !== null) clearTimeout(settleTimer);
       settleTimer = null;
-      component.element.classList.remove(settling);
+      setSettling(component, config, false);
       return;
     }
     if (!changed) return;
-    component.element.classList.add(settling);
+    setSettling(component, config, true);
     if (settleTimer !== null) clearTimeout(settleTimer);
     settleTimer = setTimeout(() => {
       settleTimer = null;
-      component.element.classList.remove(settling);
+      setSettling(component, config, false);
     }, SETTLE_MS);
   };
 
