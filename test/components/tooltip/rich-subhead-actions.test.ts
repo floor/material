@@ -344,40 +344,39 @@ describe("rich tooltip subhead and actions (#1158, #1159)", () => {
     }
   });
 
-  test("global button ripple:false removes ripples from button and link tooltip actions", () => {
+  test("global button ripple:false removes the button action ripple; link actions keep their default ripple", () => {
     try {
       setComponentDefaults("button", { ripple: false });
       const tip = createTooltip({
         variant: "rich",
-        text: "No ripples",
+        text: "No button ripple",
         actions: [
           { label: "Action" },
           { label: "Docs", href: "https://example.com" },
         ],
       });
-      const actions = Array.from(tip.element.querySelectorAll<HTMLElement>(".mtrl-tooltip__action"));
-      expect(actions).toHaveLength(2);
-      for (const action of actions) expect(action.querySelector(".mtrl-ripple")).toBeNull();
+      const [button, link] = Array.from(tip.element.querySelectorAll<HTMLElement>(".mtrl-tooltip__action"));
+      expect(button!.querySelector(".mtrl-ripple")).toBeNull();
+      expect(link!.querySelector(".mtrl-ripple")).not.toBeNull();
       tip.destroy();
     } finally {
       clearGlobalDefaults();
     }
   });
 
-  test("a global button rippleConfig duration controls the ripple on button and link actions", async () => {
+  test("a global button rippleConfig duration controls the button action ripple; link actions keep the default", async () => {
     try {
       setComponentDefaults("button", { rippleConfig: { duration: 20 } });
       const tip = createTooltip({
         variant: "rich",
-        text: "Fast ripples",
+        text: "Fast button ripple",
         actions: [
           { label: "Action" },
           { label: "Docs", href: "https://example.com" },
         ],
       });
-      const actions = Array.from(tip.element.querySelectorAll<HTMLElement>(".mtrl-tooltip__action"));
-      expect(actions).toHaveLength(2);
-      for (const action of actions) {
+      const [button, link] = Array.from(tip.element.querySelectorAll<HTMLElement>(".mtrl-tooltip__action"));
+      for (const action of [button!, link!]) {
         const layer = action.querySelector(".mtrl-ripple");
         expect(layer).not.toBeNull();
         action.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true, clientX: 1, clientY: 1 }));
@@ -385,7 +384,8 @@ describe("rich tooltip subhead and actions (#1158, #1159)", () => {
         document.dispatchEvent(new MouseEvent("pointerup", { bubbles: true }));
       }
       await new Promise((resolve) => setTimeout(resolve, 80));
-      for (const action of actions) expect(action.querySelector(".mtrl-ripple-wave")).toBeNull();
+      expect(button!.querySelector(".mtrl-ripple-wave")).toBeNull();
+      expect(link!.querySelector(".mtrl-ripple-wave")).not.toBeNull();
       tip.destroy();
     } finally {
       clearGlobalDefaults();

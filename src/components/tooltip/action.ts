@@ -1,5 +1,6 @@
 // src/components/tooltip/action.ts
 import { createBaseConfig } from "../button/config";
+import { DEFAULT_RIPPLE_CONFIG } from "../button/constants";
 import { createRipple } from "../../core/compose/features/ripple";
 import type { TooltipAction } from "./types";
 
@@ -43,7 +44,11 @@ export const createTooltipAction: TooltipActionBuilder = (
   label.textContent = action.label;
   element.appendChild(label);
 
-  const ripple = resolved.ripple ? createRipple(resolved.rippleConfig) : undefined;
+  // Next's behaviour: button actions follow the resolved Button ripple and
+  // rippleConfig; link actions always mount the default ripple.
+  const ripple = action.href
+    ? createRipple({ duration: DEFAULT_RIPPLE_CONFIG.DURATION })
+    : resolved.ripple ? createRipple(resolved.rippleConfig) : undefined;
   ripple?.mount(element);
 
   let handler: EventListener | undefined;
