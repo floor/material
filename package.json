@@ -896,6 +896,7 @@
     "select-popup:check": "bunx --bun playwright test browser-checks/select-popup.pw.ts",
     "menu-pending-keys:check": "bunx --bun playwright test browser-checks/pending-menu-keys.pw.ts",
     "select-opening-keys:check": "bunx --bun playwright test browser-checks/select-opening-keys.pw.ts",
+    "select-loading-keys:check": "bunx --bun playwright test browser-checks/select-loading-keys.pw.ts",
     "select-submenu-values:check": "bunx --bun playwright test browser-checks/select-submenu-values.pw.ts",
     "select-field-parity:check": "bunx --bun playwright test browser-checks/select-field-parity.pw.ts",
     "select-focus-ring:check": "bunx --bun playwright test browser-checks/select-focus-ring.pw.ts",
