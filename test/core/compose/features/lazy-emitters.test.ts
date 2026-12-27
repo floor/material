@@ -135,3 +135,54 @@ test('mount and unmount support removal, run once and forget both sets on unmoun
   lifecycle.unmount();
   expect(calls).toEqual(['mount', 'unmount']);
 });
+
+test('component and lifecycle events with the same names keep their own listeners and arity', () => {
+  const component = compose();
+  const componentCalls = mock((...args: unknown[]) => args);
+  const lifecycleCalls = mock((...args: unknown[]) => args);
+  component.on('mount', componentCalls).on('unmount', componentCalls);
+  component.lifecycle.onMount(lifecycleCalls);
+  component.lifecycle.onUnmount(lifecycleCalls);
+  component.lifecycle.mount();
+  component.lifecycle.unmount();
+  expect(componentCalls).not.toHaveBeenCalled();
+  component.emit('mount').emit('unmount', 42);
+  expect(componentCalls.mock.calls).toEqual([[undefined], [42]]);
+  expect(lifecycleCalls.mock.calls).toEqual([[], []]);
+  component.lifecycle.destroy();
+});
+
+test('destroy during dispatch clears both maps before later cleanup and finishes only the current snapshot', () => {
+  const component = compose();
+  const calls: string[] = [];
+  const maps = observeMaps(() => {
+    component.on('change', () => {
+      calls.push('first');
+      component.lifecycle.destroy();
+    });
+    component.on('change', () => calls.push('second'));
+    component.lifecycle.onUnmount(() => calls.push('unmount'));
+  });
+  let sizes: number[] = [];
+  component.resources!.add(() => {
+    calls.push('cleanup');
+    sizes = maps.map(map => map.size);
+    component.emit('change');
+  });
+  component.lifecycle.mount();
+  component.emit('change').emit('change');
+  expect(sizes).toEqual([0, 0]);
+  expect(calls).toEqual(['first', 'unmount', 'cleanup', 'second']);
+});
+
+test('destroy from an unmount listener can release the channel during that unmount', () => {
+  const { lifecycle } = compose();
+  const last = mock(() => {});
+  lifecycle.onUnmount(lifecycle.destroy);
+  lifecycle.onUnmount(last);
+  lifecycle.mount();
+  lifecycle.unmount();
+  expect(last).toHaveBeenCalledTimes(1);
+  lifecycle.mount();
+  expect(lifecycle.isMounted()).toBe(false);
+});

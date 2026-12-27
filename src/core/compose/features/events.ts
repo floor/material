@@ -48,6 +48,30 @@ export interface EventComponent<E extends EventMap<E> = AnyEvents> extends BaseC
   emit(event: string, data?: unknown): this;
 }
 
+// Composition shares these operations, never the maps. A listener can add
+// or remove handlers during dispatch without changing its current snapshot.
+export type ListenerMap = Map<string, EventCallback[]>;
+
+export function addListener(listeners: ListenerMap, event: string, handler: EventCallback): void {
+  const current = listeners.get(event);
+  listeners.set(event, current ? [...current, handler] : [handler]);
+}
+
+export function removeListener(listeners: ListenerMap, event: string, handler: EventCallback): void {
+  const current = listeners.get(event);
+  if (current) listeners.set(event, current.filter(cb => cb !== handler));
+}
+
+export function emitListeners(listeners: ListenerMap, event: string, ...args: unknown[]): void {
+  listeners.get(event)?.forEach(cb => {
+    try {
+      cb(...args);
+    } catch (error) {
+      console.error(`A listener for "${event}" threw:`, error);
+    }
+  });
+}
+
 /**
  * Adds event handling capabilities to a component
  * Returns event system ready to use immediately
@@ -59,37 +83,27 @@ export interface EventComponent<E extends EventMap<E> = AnyEvents> extends BaseC
  */
 export const withEvents = <E extends EventMap<E> = AnyEvents>() =>
   <T extends BaseComponent>(component: T): T & EventComponent<E> => {
-    // A component only needs the listener map, not a second set of methods.
-    // Replace each list so a dispatch keeps its original order and membership.
-    let listeners: Map<string, EventCallback[]> | undefined;
+    let listeners: ListenerMap | undefined;
     const resources = getCleanup(component);
-    resources.add(() => listeners?.clear());
+    resources.add(() => {
+      listeners?.clear();
+      listeners = undefined;
+    });
 
     return {
       ...component,
       on<K extends keyof E & string>(event: K, handler: E[K]) {
-        if (!resources.destroyed) {
-          listeners ??= new Map();
-          const current = listeners.get(event);
-          listeners.set(event, current ? [...current, handler] : [handler]);
-        }
+        if (!resources.destroyed) addListener(listeners ??= new Map(), event, handler);
         return this;
       },
 
       off<K extends keyof E & string>(event: K, handler: E[K]) {
-        const current = listeners?.get(event);
-        if (current) listeners?.set(event, current.filter(cb => cb !== handler));
+        if (listeners) removeListener(listeners, event, handler);
         return this;
       },
 
       emit(event: string, data?: unknown) {
-        listeners?.get(event)?.forEach(cb => {
-          try {
-            cb(data);
-          } catch (error) {
-            console.error(`A listener for "${event}" threw:`, error);
-          }
-        });
+        if (listeners) emitListeners(listeners, event, data);
         return this;
       }
     };

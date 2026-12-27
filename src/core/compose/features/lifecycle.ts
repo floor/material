@@ -1,7 +1,7 @@
 // src/core/compose/features/lifecycle.ts
 
 import { getCleanup } from '../cleanup';
-import { createEmitter, Emitter } from '../../state/emitter';
+import { addListener, emitListeners, removeListener, type ListenerMap } from './events';
 import { BaseComponent, ElementComponent } from '../component';
 
 /**
@@ -94,14 +94,16 @@ export const withLifecycle = () =>
     let mounted = false;
     let destroyed = false;
     const destroyElement = component.destroy?.bind(component);
-    // The lifecycle channel is made on the first mount/unmount subscription:
-    // a component nobody subscribes to keeps no emitter for it.
-    let emitter: Emitter | undefined;
-    const subscribe = (event: string, handler: () => void) =>
-      destroyed ? () => {} : (emitter ??= createEmitter()).on(event, handler);
+    let listeners: ListenerMap | undefined;
+    const subscribe = (event: string, handler: () => void) => {
+      if (destroyed) return () => {};
+      addListener(listeners ??= new Map(), event, handler);
+      // The disposer needs only this map, not the component's lifetime.
+      return removeListener.bind(undefined, listeners, event, handler);
+    };
     const clear = () => {
-      emitter?.clear();
-      emitter = undefined;
+      listeners?.clear();
+      listeners = undefined;
     };
     resources.add(clear);
 
@@ -112,8 +114,9 @@ export const withLifecycle = () =>
     const unmount = () => {
       if (mounted) {
         mounted = false;
-        emitter?.emit('unmount');
-        emitter?.clear();
+        if (listeners) emitListeners(listeners, 'unmount');
+        // A listener can destroy the component during unmount.
+        listeners?.clear();
       }
     };
 
@@ -125,7 +128,7 @@ export const withLifecycle = () =>
       mount: () => {
         if (!mounted && !destroyed) {
           mounted = true;
-          emitter?.emit('mount');
+          if (listeners) emitListeners(listeners, 'mount');
         }
       },
 
