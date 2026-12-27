@@ -704,7 +704,7 @@ const withController =
           return;
         }
         closeMenu(dismissal, dismissal instanceof KeyboardEvent && dismissal.key === "Escape");
-      }, { replayActivation: false, cancelOnPointerDown: false, openingEvent: event });
+      }, { cancelOnPointerDown: false, openingEvent: event });
       pending = { opener, keys };
       keys.start();
     }

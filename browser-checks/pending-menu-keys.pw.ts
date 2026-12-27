@@ -70,21 +70,34 @@ const fixture = (mode: Mode): string => {
 
 const eagerModes = ["menu-factory", "menu-submenu", "menu-element"] as const;
 
-const eagerFixture = (mode: typeof eagerModes[number]): string => `
+const eagerFixture = (mode: typeof eagerModes[number] | "select-submenu"): string => `
   import createMenu from "./dist/components/menu/index.js";
+  import createSelect from "./dist/components/select/index.js";
   import { defineMenu } from "./dist/elements/menu.js";
   import "./dist/elements/css/menu.js";
   const items = ${JSON.stringify(items)};
   const events = [];
-  const trigger = document.createElement("button");
+  let trigger = document.createElement("button");
   trigger.id = "opener";
   trigger.type = "button";
   trigger.textContent = "Actions";
   const mount = document.getElementById("mount");
-  mount.append(trigger);
+  if (${mode !== "select-submenu"}) mount.append(trigger);
   let surface;
   let isOpen;
-  if (${mode === "menu-element"}) {
+  if (${mode === "select-submenu"}) {
+    const options = items.map((item, index) => index === 2
+      ? { ...item, hasSubmenu: true, submenu: [{ id: "child", text: "Child" }] } : item);
+    const select = createSelect({ label: "Actions", options });
+    select.on("open", () => events.push("open"));
+    select.on("close", () => events.push("close"));
+    select.on("change", ({ value }) => events.push("select:" + value));
+    mount.append(select.element);
+    trigger = select.textField.input;
+    trigger.id = "opener";
+    surface = () => select.element.querySelector(".mtrl-menu");
+    isOpen = () => select.isOpen();
+  } else if (${mode === "menu-element"}) {
     const host = document.createElement("m-menu");
     host.setAttribute("anchor", trigger.id);
     for (const { id, text } of items) {
@@ -102,8 +115,8 @@ const eagerFixture = (mode: typeof eagerModes[number]): string => `
     isOpen = () => host.hasAttribute("open");
   } else {
     if (${mode === "menu-submenu"}) {
-      items[1].hasSubmenu = true;
-      items[1].submenu = [{ id: "child", text: "Child" }];
+      items[2].hasSubmenu = true;
+      items[2].submenu = [{ id: "child", text: "Child" }];
     }
     const menu = createMenu({ opener: trigger, items });
     menu.on("open", () => events.push("open"));
@@ -186,7 +199,7 @@ test.beforeAll(() => {
             };
           `, { headers: { "Content-Type": "text/javascript" } });
         }
-        const eager = eagerModes.find(candidate => candidate === url.searchParams.get("mode"));
+        const eager = [...eagerModes, "select-submenu" as const].find(candidate => candidate === url.searchParams.get("mode"));
         if (eager) return new Response(eagerFixture(eager), { headers: { "Content-Type": "text/javascript" } });
         const mode = modes.find(candidate => candidate === url.searchParams.get("mode"));
         return new Response(mode && fixture(mode), { headers: { "Content-Type": "text/javascript" } });
@@ -391,8 +404,6 @@ test("eager menu navigation waits for initial focus", async ({ page, browserName
     { name: "Home", keys: ["End", "Home", "ArrowDown"], active: "beta" },
     { name: "End", keys: ["End"], active: "birch" },
     { name: "Two arrows", keys: ["ArrowDown", "ArrowDown"], active: "birch" },
-    { name: "Enter", keys: ["ArrowDown", "Enter"], active: "beta" },
-    { name: "Space", keys: ["ArrowDown", "Space"], active: "beta" },
     { name: "Escape", keys: ["ArrowDown", "Escape"], active: "opener", closed: true },
     { name: "Tab", keys: ["ArrowDown", "Tab"], active: "outside", closed: true },
     { name: "Pointer", keys: [], active: "surface", pointer: true },
@@ -439,5 +450,54 @@ test("eager menu navigation waits for initial focus", async ({ page, browserName
     }
   }
   console.log(`${browserName}: ${eagerModes.length * 3 * cases.length - failures.length} eager-menu keyboard cases passed`);
+  assert.equal(failures.length, 0, failures.join("\n"));
+});
+
+test("opening menu activation requires queued navigation", async ({ page, browserName }) => {
+  const cases = [
+    { name: "Double Enter", keys: ["Enter"], active: "alpha" },
+    { name: "Double Space", opening: "Space", keys: ["Space"], active: "alpha" },
+    { name: "Down then Enter", keys: ["ArrowDown", "Enter"], selected: "beta" },
+    { name: "Down then Space", keys: ["ArrowDown", "Space"], selected: "beta" },
+    { name: "Type-ahead then Enter", keys: ["b", "Enter"], selected: "beta" },
+    { name: "Repeat after Down", keys: ["ArrowDown"], active: "beta", repeat: true },
+  ];
+  const failures: string[] = [];
+  await page.clock.install();
+  for (const mode of [...eagerModes, "select-submenu"]) {
+    for (const delay of [0, 40, 80]) {
+      for (const { name, opening = "Enter", keys, selected, active, repeat } of cases) {
+        const description = `${browserName} ${mode} ${delay} ms ${name}`;
+        await page.goto(new URL(`${next++}/page.html?mode=${mode}`, server.url).href);
+        await focus(page, "opener");
+        // Warm the select's lazy module so the measured window begins during
+        // the same opening phase for all four kinds of opener.
+        if (mode === "select-submenu") {
+          await page.evaluate(() => import(new URL("./dist/components/menu/index.js", location.href).href));
+        }
+        await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
+        try {
+          if (repeat) await page.keyboard.down(opening);
+          else await page.keyboard.press(opening);
+          if (delay) await page.clock.runFor(delay);
+          assert.equal((await read(page)).active, "opener", "initial focus has not reached the menu");
+          for (const key of keys) await page.keyboard.press(key);
+          if (repeat) await page.keyboard.down(opening);
+          assert.deepEqual((await read(page)).events, ["open"]);
+          await page.clock.runFor(250);
+          const settled = await read(page);
+          assert.deepEqual(settled.events, selected ? ["open", "select:" + selected, "close"] : ["open"]);
+          assert.equal(settled.open, !selected);
+          assert.equal(settled.active, selected ? "opener" : active);
+        } catch (error) {
+          failures.push(`${description}: ${String(error)}`);
+        } finally {
+          if (repeat) await page.keyboard.up(opening);
+          await page.clock.resume();
+        }
+      }
+    }
+  }
+  console.log(`${browserName}: ${4 * 3 * cases.length - failures.length} opening-menu activation cases passed`);
   assert.equal(failures.length, 0, failures.join("\n"));
 });
