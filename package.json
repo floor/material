@@ -966,6 +966,7 @@
     "syntax:check": "bun run scripts/check-syntax-floor.ts",
     "button-part-position:check": "bunx --bun playwright test browser-checks/button-part-position.pw.ts",
     "datepicker-mouse-open-focus:check": "bunx --bun playwright test browser-checks/datepicker-mouse-open-focus.pw.ts",
+    "undefined-defaults:check": "bunx --bun playwright test browser-checks/undefined-defaults.pw.ts",
     "shadow-styles:check": "bunx --bun playwright test browser-checks/shadow-styles.pw.ts",
     "preupgrade:check": "bunx --bun playwright test browser-checks/preupgrade.pw.ts",
     "adapters:generate": "bun run scripts/generate-adapters.ts",
