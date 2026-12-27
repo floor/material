@@ -26,15 +26,15 @@ engines("chromium", "firefox", "webkit");
 for (const flag of [undefined, "--text-field", "--button-focus-known"] as const) {
   test(flag ? `upgrade checked adapters @${flag.slice(2)}` : "upgrade checked adapters", async ({ launchBrowser, browserName: engine }) => {
     const text = flag === "--text-field";
-    const knownSvelteFocus = flag === "--button-focus-known";
-    const file = knownSvelteFocus ? "button" : text ? "text-field" : "checkbox";
-    const exported = knownSvelteFocus ? "Button" : text ? "TextField" : "Checkbox";
+    const buttonFocus = flag === "--button-focus-known";
+    const file = buttonFocus ? "button" : text ? "text-field" : "checkbox";
+    const exported = buttonFocus ? "Button" : text ? "TextField" : "Checkbox";
     const model = text ? '{ value: "Seed" } : { defaultValue: "Seed" }' : '{ checked: false } : { defaultChecked: false }';
     const fixtures = {
       props: `const props = controlled => ({
     id: "subject", name: "q", "aria-label": "Choice",
-    ${knownSvelteFocus ? 'label: "Save",' : text ? "" : 'value: "yes",'}
-    ...(${knownSvelteFocus ? "{}" : `controlled ? ${model}`})
+    ${buttonFocus ? 'label: "Save",' : text ? "" : 'value: "yes",'}
+    ...(${buttonFocus ? "{}" : `controlled ? ${model}`})
   });`,
       App: resolve(root, "scripts/upgrade-checked-app.svelte"),
     };
@@ -108,7 +108,7 @@ for (const flag of [undefined, "--text-field", "--button-focus-known"] as const)
       import Field from "${dist}/svelte/${exported}.svelte";
       let props = $props();
     </script>
-    ${knownSvelteFocus ? "<Field {...props}>Save</Field>" : "<Field {...props} />"}`
+    ${buttonFocus ? "<Field {...props}>Save</Field>" : "<Field {...props} />"}`
                 : await Bun.file(path).text(), { filename: path, generate: inBrowser ? "client" : "server" }).js.code,
               loader: "js",
             }));
@@ -123,7 +123,7 @@ for (const flag of [undefined, "--text-field", "--button-focus-known"] as const)
     const files: string[] = [];
     const fixturesByAdapter = new Map<Adapter, AdapterFixture>();
     try {
-      for (const adapter of knownSvelteFocus ? ["svelte"] as const : adapters) {
+      for (const adapter of buttonFocus ? ["svelte"] as const : adapters) {
         const file = resolve(output, adapter + ".mjs");
         const code = await bundle(adapter, "bun");
         await Bun.write(file, code);
@@ -143,9 +143,9 @@ for (const flag of [undefined, "--text-field", "--button-focus-known"] as const)
       const failures: string[] = [];
       const browser = await launchBrowser();
       try {
-        for (const [adapter, fixture] of fixturesByAdapter) for (const controlled of knownSvelteFocus ? [false] : [true, false])
+        for (const [adapter, fixture] of fixturesByAdapter) for (const controlled of buttonFocus ? [false] : [true, false])
           for (const definedFirst of [true, false]) {
-            const label = [engine, adapter, knownSvelteFocus ? "known hydration focus loss" : controlled ? "controlled" : "default", definedFirst ? "definition first" : "adapter first"].join(" | ");
+            const label = [engine, adapter, buttonFocus ? "hydration focus" : controlled ? "controlled" : "default", definedFirst ? "definition first" : "adapter first"].join(" | ");
             const page = await browser.newPage();
             page.setDefaultTimeout(5_000);
             const errors: Error[] = [];
@@ -156,7 +156,7 @@ for (const flag of [undefined, "--text-field", "--button-focus-known"] as const)
               const host = page.locator("#subject");
               assert.equal(await host.evaluate(node => !!node.shadowRoot && !customElements.get(node.localName)), true);
               const input = page.locator("#subject input");
-              if (knownSvelteFocus) {
+              if (buttonFocus) {
                 await page.keyboard.press(engine === "webkit" ? "Alt+Tab" : "Tab");
                 assert.equal(await host.evaluate(node => node.shadowRoot!.activeElement?.localName), "button");
               } else if (text) {
@@ -170,7 +170,7 @@ for (const flag of [undefined, "--text-field", "--button-focus-known"] as const)
               await page.addScriptTag({ content: fixture.code });
               if (definedFirst) {
                 await page.evaluate(() => (window as unknown as { defineCase(): void }).defineCase());
-                if (knownSvelteFocus)
+                if (buttonFocus)
                   assert.equal(await host.evaluate(node => node.shadowRoot!.activeElement?.localName), "button", "definition alone keeps focus");
               }
               await page.evaluate(controlled => (window as unknown as { hydrateCase(controlled: boolean): void }).hydrateCase(controlled), controlled);
@@ -178,10 +178,9 @@ for (const flag of [undefined, "--text-field", "--button-focus-known"] as const)
                 (window as unknown as { caseReady?: boolean }).caseReady === true && !!customElements.get(tag), "m-" + file);
               await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
               assert.deepEqual(errors, []);
-              if (knownSvelteFocus) {
-                // Svelte hydration clears focus even when the element already kept it.
-                assert.equal(await page.evaluate(() => document.activeElement?.localName), "body");
-                assert.ok(await host.evaluate(node => !!node.shadowRoot!.querySelector("button")));
+              if (buttonFocus) {
+                assert.equal(await page.evaluate(() => document.activeElement?.id), "subject");
+                assert.equal(await host.evaluate(node => node.shadowRoot!.activeElement?.localName), "button");
               } else {
                 const submitted = await page.locator("#form").evaluate((form: HTMLFormElement) => new FormData(form).get("q"));
                 if (text) {
