@@ -85,8 +85,10 @@ interface ComponentBudget {
 }
 
 // The five leading components from the memory specification first
-// (textField, carousel, button, switch, checkbox), then the other 32 public
-// root components measured by the five-run idle sweep at 3.24.0.
+// (textField, carousel, button, switch, checkbox), then the other 34
+// components (the 32 remaining public root components plus the opt-in
+// scroll-field and segmented-button subpath entries) measured by the
+// five-run idle sweep at 3.24.0.
 // Live idle ceilings = ceil(max of 5 gate runs + max(150 B, 2% of that max)).
 // The reading compared with a ceiling stays the median of 3 trials. A ceiling
 // cannot see a loss under the margin plus swing, about 150-300 B per leaf.
@@ -618,7 +620,35 @@ const COMPONENT_BUDGETS: readonly ComponentBudget[] = [
     elementR2R1DataMaxB: 4096,
     factoryR2R1CodeMaxB: null,
     elementR2R1CodeMaxB: null,
+  },  {
+    id: "scrollField",
+    tag: "m-scroll-field",
+    factory: "M.createScrollField({ label: \"Hour\", values: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], value: 7, textInput: false, loop: true })",
+    html: "<m-scroll-field label=\"Hour\" values=\"1,2,3,4,5,6,7,8,9,10,11,12\" value=\"7\" loop></m-scroll-field>",
+    event: "change",
+    n: 500,
+    factoryIdleMaxB: 7569,
+    elementIdleMaxB: 9547,
+    factoryR2R1DataMaxB: 4096,
+    elementR2R1DataMaxB: 4096,
+    factoryR2R1CodeMaxB: null,
+    elementR2R1CodeMaxB: null,
   },
+  {
+    id: "segmentedButton",
+    tag: "m-segmented-button",
+    factory: "M.createSegmentedButton({ segments: [{ value: \"a\", text: \"A\", selected: true }, { value: \"b\", text: \"B\" }] })",
+    html: "<m-segmented-button value=\"a\"><m-segment value=\"a\">A</m-segment><m-segment value=\"b\">B</m-segment></m-segmented-button>",
+    event: "change",
+    n: 500,
+    factoryIdleMaxB: 5266,
+    elementIdleMaxB: 6514,
+    factoryR2R1DataMaxB: 4096,
+    elementR2R1DataMaxB: 4096,
+    factoryR2R1CodeMaxB: null,
+    elementR2R1CodeMaxB: null,
+  },
+
 ];
 
 const FACTORY_SUB_DELTA_MAX_B = 160;
@@ -662,8 +692,12 @@ const styleEntries = Object.fromEntries(
 );
 
 const entrySource = [
-  `export * as components from ${JSON.stringify(join(distDir, "components/index.js"))};`,
+  `import * as rootComponents from ${JSON.stringify(join(distDir, "components/index.js"))};`,
+  `import { createScrollField } from ${JSON.stringify(join(distDir, "components/scroll-field/index.js"))};`,
+  `import { createSegmentedButton } from ${JSON.stringify(join(distDir, "components/segmented-button/index.js"))};`,
+  `export const components = { ...rootComponents, createScrollField, createSegmentedButton };`,
   `export { defineAll, registerStyles } from ${JSON.stringify(join(distDir, "elements/index.js"))};`,
+  `export { defineSegmentedButton } from ${JSON.stringify(join(distDir, "components/segmented-button/element.js"))};`,
 ].join("\n");
 
 const built = await Bun.build({
@@ -721,8 +755,8 @@ const specsMap = Object.fromEntries(
 
 const fixtureScript = (mode: "factory" | "element", checkShape: boolean): string =>
   [
-    'import { components as M, defineAll, registerStyles } from "/material.js";',
-    mode === "element" ? `registerStyles(${JSON.stringify(styleEntries)}); defineAll();` : "",
+    'import { components as M, defineAll, registerStyles, defineSegmentedButton } from "/material.js";',
+    mode === "element" ? `registerStyles(${JSON.stringify(styleEntries)}); defineAll(); defineSegmentedButton();` : "",
     `const SPECS = ${JSON.stringify(specsMap)};`,
     `const MAKERS = Object.fromEntries(Object.entries(SPECS).map(([id, s]) => [id, new Function("M", "section", "return " + s.factory)]));`,
     'const bench = document.querySelector("#bench");',

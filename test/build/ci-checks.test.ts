@@ -271,7 +271,7 @@ describe("the fast tier", () => {
   });
 
   test("heap-budgets:check runs for every measured component and for src/core", () => {
-    for (const comp of ["carousel", "text-field", "button", "switch", "checkbox", "divider", "icon-button", "fab", "extended-fab", "progress", "loading-indicator", "slider", "card", "tooltip", "snackbar", "top-app-bar", "bottom-app-bar", "toolbar", "search", "split-button", "radios", "tabs", "chips", "button-group", "list", "menu", "fab-menu", "select", "navigation-bar", "navigation-rail", "drawer", "dialog", "bottom-sheet", "side-sheet", "datepicker", "timepicker"]) {
+    for (const comp of ["carousel", "text-field", "button", "switch", "checkbox", "divider", "icon-button", "fab", "extended-fab", "progress", "loading-indicator", "slider", "card", "tooltip", "snackbar", "top-app-bar", "bottom-app-bar", "toolbar", "search", "split-button", "radios", "tabs", "chips", "button-group", "list", "menu", "fab-menu", "select", "navigation-bar", "navigation-rail", "drawer", "dialog", "bottom-sheet", "side-sheet", "datepicker", "timepicker", "scroll-field", "segmented-button"]) {
       const result = pick([`src/components/${comp}/index.ts`]);
       expect(result.checks, comp).toContain("heap-budgets:check");
     }
