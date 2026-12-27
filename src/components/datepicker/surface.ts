@@ -17,9 +17,9 @@
 import { addIdRef, removeIdRef } from "../../core/dom/attributes";
 import { activeElementOf } from "../../core/dom/focus";
 import { createLiveRegion } from "../../core/dom/live";
-import { renderCalendar } from "./render";
+import { renderCalendar, updateCalendar } from "./render";
 import type { DatePickerLoadErrorPayload, DatePickerState } from "./types";
-import { addDays, addMonths, civilDate, dtf, formatDate, getDaysInMonth, getFirstDayOfWeek, parseDate, parseInputDate } from "./utils";
+import { addDays, addMonths, civilDate, formatDate, getDaysInMonth, getFirstDayOfWeek, parseDate, parseInputDate } from "./utils";
 
 const scrollLocks = new WeakMap<Document, { count: number; overflow: string }>();
 function lockScroll(doc: Document): () => void {
@@ -147,12 +147,11 @@ export function createCalendarSurface(state: DatePickerState, dialog: HTMLDialog
     const previous = list();
     const kept = previous && { top: previous.scrollTop, height: previous.scrollHeight };
     dialog.classList.toggle(`${state.prefix}-datepicker--input`, state.inputMode);
-    dialog.replaceChildren(renderCalendar(state), announcement.element);
+    updateCalendar(state, dialog, announcement);
     const current = list();
     if (current && kept) current.scrollTop = kept.top + (shiftBy === null ? 0 : current.scrollHeight - kept.height);
     shiftBy = null;
     centre();
-    announcement.announce(dtf(state.locale, { month: "long", year: "numeric" }).format(civilDate(state.currentYear, state.currentMonth, 1)));
     // Navigation repaints the calendar without blurring an unfinished edit.
     if ((action || focus) && state.hasFocusedEdit()) return;
     if (action) (dialog.querySelector<HTMLElement>(`[data-action="${action}"]:not(:disabled)`) ?? dialog.querySelector<HTMLElement>(`[data-action="${modal || action.endsWith("year") ? "year" : "month"}"]`))?.focus({ preventScroll: true });
