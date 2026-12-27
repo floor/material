@@ -15,7 +15,7 @@ import { engines, test } from "./fixtures";
 
 const ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M5 11h14v2H5z"/></svg>';
 
-type PathName = "factory" | "element" | "ssr";
+type PathName = "factory" | "element" | "ssr" | "ssr-upgrade";
 
 interface Measured {
   handleW: number;
@@ -60,7 +60,9 @@ test.beforeAll(async () => {
       const path = new URL(request.url).pathname;
       if (path === "/__app.js") return new Response(js, { headers: { "Content-Type": "text/javascript" } });
       if (path === "/__styles.css") return new Response(pageCss, { headers: { "Content-Type": "text/css" } });
-      const body = path === "/ssr" ? ssrMarkup : `<div id="mount"></div><script type="module" src="/__app.js"></script>`;
+      const body = path === "/ssr"
+        ? `${ssrMarkup}<script type="module" src="/__app.js"></script>`
+        : `<div id="mount"></div><script type="module" src="/__app.js"></script>`;
       return new Response(
         `<!doctype html><html data-theme="baseline"><head>
 <link rel="stylesheet" href="/__styles.css">
@@ -83,7 +85,7 @@ test("switch unselected icon", async ({ launchBrowser, browserName }) => {
   const origin = `http://127.0.0.1:${server.port}`;
 
   const mount = async (path: PathName, options: { disabled?: boolean; rtl?: boolean; theme?: "light" | "dark" }) => {
-    if (path === "ssr") {
+    if (path === "ssr" || path === "ssr-upgrade") {
       ssrMarkup = renderElement("m-switch", {
         id: "sw",
         "unselected-icon": ICON,
@@ -91,6 +93,21 @@ test("switch unselected icon", async ({ launchBrowser, browserName }) => {
         disabled: !!options.disabled,
       });
       await page.goto(`${origin}/ssr`);
+      if (path === "ssr-upgrade") {
+        await page.waitForFunction(() => (window as unknown as { ready?: boolean }).ready === true);
+        await page.evaluate((sheets) => {
+          const w = window as unknown as {
+            defineSwitch: () => void;
+            registerStyles: (css: Record<string, string>) => void;
+          };
+          w.registerStyles(sheets);
+          w.defineSwitch();
+        }, sheets);
+        await page.waitForFunction(() => {
+          const host = document.querySelector("#sw") as HTMLElement & { component?: unknown };
+          return !!host?.component && !!host.shadowRoot?.querySelector(".mtrl-switch__thumb-icon--unselected");
+        });
+      }
     } else {
       await page.goto(origin);
       await page.waitForFunction(() => (window as unknown as { ready?: boolean }).ready === true);
@@ -178,7 +195,7 @@ test("switch unselected icon", async ({ launchBrowser, browserName }) => {
   };
 
   try {
-    for (const path of ["factory", "element", "ssr"] as const) {
+    for (const path of ["factory", "element", "ssr", "ssr-upgrade"] as const) {
       for (const theme of ["light", "dark"] as const) {
         await mount(path, { theme });
         const rest = await read(path);

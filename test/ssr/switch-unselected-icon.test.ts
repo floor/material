@@ -8,6 +8,8 @@ test("server markup for <m-switch unselected-icon> includes the unselected handl
   const html = renderElement("m-switch", { "unselected-icon": ICON, "aria-label": "Off" });
   expect(html.includes("shadowrootmode")).toBe(true);
   expect(html).toContain("mtrl-switch--icons");
-  expect(html).toContain("mtrl-switch__thumb-icon--unselected");
-  expect(html).toContain('<path d="M5 11h14v2H5z"/>');
+  const shadow = /<template\b[^>]*\bshadowrootmode="open"[^>]*>([\s\S]*?)<\/template>/.exec(html)?.[1] ?? "";
+  const unselected = /<span\b[^>]*\bmtrl-switch__thumb-icon--unselected\b[^>]*>[\s\S]*?<\/span>/.exec(shadow)?.[0] ?? "";
+  expect(unselected).toContain("mtrl-switch__thumb-icon--unselected");
+  expect(unselected).toContain('<path d="M5 11h14v2H5z"></path>');
 });
