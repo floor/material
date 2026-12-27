@@ -1,18 +1,18 @@
 {
-  "version": "3.23.12",
+  "version": "3.23.14",
   "date": "2026-12-27",
   "entries": [
     {
       "type": "Fixed",
-      "component": "List",
-      "summary": "Trailing `m-checkbox` and `m-switch` keep their own checked state and change events in single or non-selectable lists.",
-      "pr": 2318
+      "component": "Scroll field",
+      "summary": "Server-rendered rows keep their spacing when a time picker or scroll field upgrades.",
+      "pr": 2332
     },
     {
       "type": "Fixed",
-      "component": "List",
-      "summary": "Stopping a button click inside a row no longer silences later `activate` and `change` events.",
-      "pr": 2319
+      "component": "Time picker",
+      "summary": "Inline AM/PM and mode controls align with the fields, with 8 px gaps and 48 px touch targets.",
+      "pr": 2327
     }
   ]
 }
