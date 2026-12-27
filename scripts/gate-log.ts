@@ -21,8 +21,8 @@ import type { BrowserSpec } from "./browser-check-command";
 import { GROUPS } from "./ci-checks";
 import { formatCheckCommand, normalizeExpectedCommand } from "./ci-check-plan";
 import { noBrowserUnitsResult, planBrowserChecks, withBrowserSpecs, type BrowserGatePlan, type BrowserGateUnit } from "./gate-browser-plan";
-import { planDigest, readRunEvidence, RUN_SCOPES, type LanePacking, type RunItem, type RunMode, type RunScope, type RunStart } from "./gate-run-evidence";
-import { parseGateLog, type MergeEvidenceRules, type ParsedGateLog } from "./merge-evidence";
+import { planDigest, readRunEvidence, RUN_SCOPES, verifyStaticBuildReceipt, type LanePacking, type RunItem, type RunMode, type RunScope, type RunStart } from "./gate-run-evidence";
+import { laneOfChangedFiles, parseGateLog, resolveThemeCorePaths, type MergeEvidenceRules, type ParsedGateLog } from "./merge-evidence";
 import { PACKAGE_CHECKS } from "./package-job-checks";
 
 export type GateKind = "repro" | "static" | "tests" | "build" | "package" | "browser" | "extra";
@@ -713,21 +713,30 @@ export function scheduleLane(
     seen.add(job.command);
     return true;
   });
+  const gateRank = (job: GuardJob): number => {
+    const gate = gateOfJob(job);
+    if (gate === "static" || gate === "build") return 0;
+    if (gate === "browser") return 2;
+    return 1;
+  };
+  const ordered = scope === "all" || scope === "non-browser"
+    ? [...eligible].sort((a, b) => gateRank(a) - gateRank(b))
+    : eligible;
   let commands: GuardJob[];
   let units: BrowserGateUnit[];
   if (timings) {
     const work = [
-      ...eligible.map(job => ({ job, seconds: timings.commands.get(job.check) ?? 10 })),
+      ...ordered.map(job => ({ job, seconds: timings.commands.get(job.check) ?? 10 })),
       ...(browserPlan?.units ?? []).map(unit => ({ ...unit, seconds: timings.units.get(unit.spec) ?? unit.seconds })),
     ];
     const lane = packBySeconds(work, parts)[part - 1]!;
     const chosen = new Set(lane.flatMap(item => "job" in item ? [item.job] : []));
-    commands = eligible.filter(job => chosen.has(job));
+    commands = ordered.filter(job => chosen.has(job));
     units = lane.filter((item): item is BrowserGateUnit => !("job" in item));
   } else {
     // Older receipts are bound to the original command slices and unit lanes.
-    const size = Math.ceil(eligible.length / parts);
-    commands = eligible.slice((part - 1) * size, part * size);
+    const size = Math.ceil(ordered.length / parts);
+    commands = ordered.slice((part - 1) * size, part * size);
     units = browserPlan ? pack(browserPlan.units, parts)[part - 1]! : [];
   }
   const empty = browserPlan && part === 1
@@ -821,13 +830,22 @@ async function runSubcommand(argv: readonly string[]): Promise<number> {
   const planPath = flags.get("plan")?.[0];
   const outPath = flags.get("out")?.[0];
   if (!planPath || !outPath) {
-    console.error("Usage: bun scripts/gate-log.ts run --plan <guard.json> --out <results.jsonl> [--only static|tests|package|browser|non-browser] [--chunk <i/n>] [--browser-runner commands|planner] [--config <merge-gate.json>]");
+    console.error("Usage: bun scripts/gate-log.ts run --plan <guard.json> --out <results.jsonl> [--only static|tests|package|browser|non-browser] [--chunk <i/n> | --part <i/n> --static-receipt <static.jsonl>] [--browser-runner commands|planner] [--config <merge-gate.json>]");
     return 2;
   }
   const plan = JSON.parse(readFileSync(planPath, "utf8")) as GuardPlan;
-  const scope = RUN_SCOPES.find((name) => name === (flags.get("only")?.[0] ?? "all"));
-  if (!scope) throw new Error(`Unknown run scope: ${flags.get("only")?.[0]}`);
-  const chunk = flags.get("chunk")?.[0] ?? "1/1";
+  const partFlag = flags.get("part")?.[0];
+  const chunkFlag = flags.get("chunk")?.[0];
+  const onlyFlag = flags.get("only")?.[0];
+  if (partFlag && chunkFlag) {
+    throw new Error("Pass either --part i/n or --chunk i/n, not both");
+  }
+  if (partFlag && onlyFlag && onlyFlag !== "browser") {
+    throw new Error(`--part ${partFlag} is browser-only (cannot combine with --only ${onlyFlag})`);
+  }
+  const scope = RUN_SCOPES.find((name) => name === (partFlag ? "browser" : (onlyFlag ?? "all")));
+  if (!scope) throw new Error(`Unknown run scope: ${onlyFlag}`);
+  const chunk = partFlag ?? chunkFlag ?? "1/1";
   const match = /^(\d+)[/](\d+)$/.exec(chunk);
   const part = Number(match?.[1]);
   const parts = Number(match?.[2]);
@@ -842,6 +860,32 @@ async function runSubcommand(argv: readonly string[]): Promise<number> {
   const comparison: GuardComparisonRef = { base: plan.base, branch: flags.get("branch")?.[0] ?? "next", head: plan.head };
   const fullGroups = flags.has("full-groups") || flags.get("release")?.[0] === "minor";
   const jobs = fullGroups ? withFullGroups(plan.jobs, comparison) : plan.jobs;
+
+  const staticReceipt = flags.get("static-receipt")?.[0];
+  if (partFlag) {
+    if (!staticReceipt) {
+      throw new Error(`--part ${partFlag} refuses to start without --static-receipt <static.jsonl> proving static and build passed at ${plan.head}`);
+    }
+    const requiredStatic = [...new Set(
+      jobs
+        .filter((job) => {
+          const gate = gateOfJob(job);
+          return gate === "static" || gate === "build";
+        })
+        .map((job) => job.command),
+    )];
+    verifyStaticBuildReceipt(staticReceipt, plan, requiredStatic, parseRunRecords);
+  } else if (staticReceipt) {
+    const requiredStatic = [...new Set(
+      jobs
+        .filter((job) => {
+          const gate = gateOfJob(job);
+          return gate === "static" || gate === "build";
+        })
+        .map((job) => job.command),
+    )];
+    verifyStaticBuildReceipt(staticReceipt, plan, requiredStatic, parseRunRecords);
+  }
   const wanted = browserRunner(flags);
   const browserPlan = wanted === "planner" && (scope === "all" || scope === "browser") && existsSync("browser-checks/timings.ts")
     ? browserPlanAtHead(jobs, plan.head)
