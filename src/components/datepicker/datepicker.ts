@@ -290,13 +290,20 @@ const createDatePicker = <M extends string = "single">(
     const start = parseDate(Array.isArray(value) ? value[0] : value);
     const end = Array.isArray(value) ? parseDate(value[1]) : null;
     if (!start || !state.isAllowed(start) || Array.isArray(value) && (!end || !state.isAllowed(end))) return;
-    committed = end && end < start ? end : start; committedEnd = end && end < start ? start : end;
+    const nextStart = end && end < start ? end : start;
+    const nextEnd = end && end < start ? start : end;
+    if (emit && (committed?.getTime() ?? null) === nextStart.getTime() && (committedEnd?.getTime() ?? null) === (nextEnd?.getTime() ?? null)) {
+      syncInput();
+      return;
+    }
+    committed = nextStart; committedEnd = nextEnd;
     resetDraft(); setDisplayDate(committed); syncInput(); render(); if (emit) emitChange();
   };
   // setValue() and clear() are silent, as a native input set by script; the
   // user's entry and the calendar emit `change`.
   const clearValue = (emit: boolean) => {
     if (destroyed) return;
+    if (emit && !committed && !committedEnd) { syncInput(); return; }
     committed = null; committedEnd = null; resetDraft(); syncInput(); render(); if (emit) emitChange();
   };
   const validateEntries = (): boolean => {
@@ -385,7 +392,7 @@ const createDatePicker = <M extends string = "single">(
     if (event.key === "Enter" && opened && state.inputMode && event.target instanceof HTMLElement && event.target.hasAttribute("data-entry")) {
       event.preventDefault(); if (validateEntries()) { commitDraft(); close(); } return;
     }
-    if (!opened) { if (event.key === "ArrowDown" && event.target === input) { event.preventDefault(); open(); } return; }
+    if (!opened) { if (event.key === "ArrowDown" && event.target === input) { event.preventDefault(); if (!modal) onInputChange(); open(); } return; }
     if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); if (!event.repeat && !escapeHeld) escapeOrClose(); return; }
     if (event.key === "Tab" && modal) return;
     if (!state.inputMode && state.variant !== "fullscreen" && !event.isComposing && event.shiftKey && !event.ctrlKey && !event.altKey && !event.metaKey && (event.composedPath?.()[0] as Element | undefined)?.localName !== "input") {
