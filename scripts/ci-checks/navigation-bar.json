@@ -1,5 +1,6 @@
 {
   "checks": [
+    "navigation-bar-horizontal-active-label:check",
     "navigation-bar:check",
     "ripple-zoom:check",
     "scaffold-nav-swap:check",

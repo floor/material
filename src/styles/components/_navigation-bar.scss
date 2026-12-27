@@ -81,6 +81,11 @@ $spatial: v.motion('spring-default-spatial-duration') v.motion('spring-default-s
   }
   .#{$component}__icon,
   .#{$component}__label { margin: 0; }
+  // The inline label sits inside the active secondary-container pill and shares
+  // the active icon's colour (Compose ShortNavigationBar.kt:295
+  // selectedTextColorStartIconPosition = OnSecondaryContainer; matches
+  // navigation-rail--expanded and keeps WCAG contrast across contrast modes).
+  .#{$component}__item--active .#{$component}__label { color: t.color('on-secondary-container'); }
   .#{$component}__badge {
     @include d.start(calc(28px + var(--#{$component}-dot-shift, 0px)), $arm: false);
     inset-block-start: 6px;
