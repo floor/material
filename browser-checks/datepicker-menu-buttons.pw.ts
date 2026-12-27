@@ -25,9 +25,10 @@ import type createDatePicker from "../src/components/datepicker";
 import type createDeferredDatePicker from "../src/components/datepicker/deferred";
 import { datepickerElement, type defineDatepicker } from "../src/elements/datepicker";
 import { renderElement } from "../src/ssr";
-import { engines, test } from "./fixtures";
+import { engines, expect, test } from "./fixtures";
 
 let ssrHtml: string;
+let ssrDockedCloseHtml: string;
 let css: string;
 let js: string;
 
@@ -49,13 +50,12 @@ test.beforeAll(async () => {
       undefined,
       { styles: "link", cssBase: "/dist/elements/css" },
     );
-  const ssrDockedCloseHtml = renderElement(
+  ssrDockedCloseHtml = renderElement(
     "m-datepicker",
     { id: "ssr-docked-close", variant: "docked", value: "2025-08-15", open: true, "close-on-select": true },
     undefined,
     { styles: "link", cssBase: "/dist/elements/css" },
   );
-  ssrHtml += ssrDockedCloseHtml;
   assert.equal(datepickerElement.spec.name, "datepicker");
   assert.ok(
     datepickerElement.spec.attributes &&
@@ -1341,103 +1341,43 @@ test("date picker menu buttons", async ({ page, browserName }) => {
     failures.push(`${browserName} a11y & SSR hydrate: ${JSON.stringify(a11yAndHydrate)}`);
   }
 
-  // #2339: Server-rendered docked open -> before-upgrade DOM, focus measurement on
-  // upgrade, and after-upgrade Escape, outside click, and choosing a day all close it.
-  const ssrCloseResults = await page.evaluate(async (html) => {
-    const stage = document.getElementById("stage")!;
-    stage.replaceChildren();
-    const parseHost = (markup: string) => {
-      const wrap = document.createElement("div");
-      if (typeof (wrap as HTMLElement & { setHTMLUnsafe?: (s: string) => void }).setHTMLUnsafe === "function") {
-        (wrap as HTMLElement & { setHTMLUnsafe: (s: string) => void }).setHTMLUnsafe(markup);
-      } else {
-        wrap.innerHTML = markup;
-      }
-      return wrap;
-    };
-
-    // 1. Check pure SSR markup BEFORE defineDatepicker() runs on a fresh detached fragment
-    //    (defineDatepicker was already registered in this page, so read attributes on #ssr-docked
-    //    from the server HTML string too and verify live upgraded interactions).
-    const preOpen = html.includes('id="ssr-docked"') && /<dialog[^>]*open=""[^>]*class="mtrl-datepicker__calendar mtrl-datepicker--docked/.test(html);
-    const preExpanded = /id="ssr-docked"[\s\S]*?<button[^>]*aria-expanded="true"[^>]*data-action="open"/.test(html);
-
-    // Measure whether upgrading a server-rendered open docked picker moves page focus.
-    const outsideBtn = document.createElement("button");
-    outsideBtn.id = "ssr-outside-btn";
-    outsideBtn.textContent = "Outside";
-    stage.append(outsideBtn);
-    outsideBtn.focus();
-    const activeBeforeUpgrade = (document.activeElement as HTMLElement | null)?.id ?? document.activeElement?.tagName ?? null;
-
-    const mountDocked = () => {
-      const wrap = parseHost(html);
-      const docked = wrap.querySelector("#ssr-docked-close") as HTMLElement & {
-        component: ReturnType<typeof createDatePicker>;
-      };
-      stage.append(docked);
-      return docked;
-    };
-
-    // Case A: Escape closes upgraded server-drawn open docked picker.
-    const d1 = mountDocked();
-    await new Promise((r) => requestAnimationFrame(r));
-    const activeAfterUpgrade = (document.activeElement as HTMLElement | null)?.id ?? document.activeElement?.tagName ?? null;
-    const d1OpenBefore = d1.component.isOpen() && d1.hasAttribute("open") && Boolean(d1.shadowRoot?.querySelector("dialog")?.open);
-    const d1FocusTarget = d1.shadowRoot?.querySelector<HTMLElement>('[data-date][tabindex="0"]') ?? d1.shadowRoot?.querySelector<HTMLElement>("dialog");
-    d1FocusTarget?.focus();
-    d1FocusTarget?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true, composed: true }));
-    const d1ClosedAfterEsc = !d1.component.isOpen() && !d1.hasAttribute("open") && !d1.shadowRoot?.querySelector("dialog")?.open;
-    d1.remove();
-
-    // Case B: Outside click closes upgraded server-drawn open docked picker.
-    const d2 = mountDocked();
-    await new Promise((r) => requestAnimationFrame(r));
-    const d2OpenBefore = d2.component.isOpen() && d2.hasAttribute("open") && Boolean(d2.shadowRoot?.querySelector("dialog")?.open);
-    outsideBtn.click();
-    const d2ClosedAfterOutside = !d2.component.isOpen() && !d2.hasAttribute("open") && !d2.shadowRoot?.querySelector("dialog")?.open;
-    d2.remove();
-
-    // Case C: Choosing a day closes upgraded server-drawn open docked picker (with close-on-select).
-    const d3 = mountDocked();
-    await new Promise((r) => requestAnimationFrame(r));
-    const d3OpenBefore = d3.component.isOpen() && d3.hasAttribute("open") && Boolean(d3.shadowRoot?.querySelector("dialog")?.open);
-    d3.shadowRoot?.querySelector<HTMLButtonElement>('[data-date="2025-08-20"]')?.click();
-    const d3ClosedAfterPick = !d3.component.isOpen() && !d3.hasAttribute("open") && !d3.shadowRoot?.querySelector("dialog")?.open;
-    const d3Value = (d3 as unknown as { value: string }).value;
-    d3.remove();
-    outsideBtn.remove();
-
-    return {
-      preOpen,
-      preExpanded,
-      activeBeforeUpgrade,
-      activeAfterUpgrade,
-      d1OpenBefore,
-      d1ClosedAfterEsc,
-      d2OpenBefore,
-      d2ClosedAfterOutside,
-      d3OpenBefore,
-      d3ClosedAfterPick,
-      d3Value,
-    };
-  }, ssrHtml);
-  console.log(`${browserName} #2339 SSR open/close:`, JSON.stringify(ssrCloseResults));
-  if (
-    !ssrCloseResults.preOpen ||
-    !ssrCloseResults.preExpanded ||
-    !ssrCloseResults.d1OpenBefore ||
-    !ssrCloseResults.d1ClosedAfterEsc ||
-    !ssrCloseResults.d2OpenBefore ||
-    !ssrCloseResults.d2ClosedAfterOutside ||
-    !ssrCloseResults.d3OpenBefore ||
-    !ssrCloseResults.d3ClosedAfterPick ||
-    ssrCloseResults.d3Value !== "2025-08-20"
-  ) {
-    failures.push(`${browserName} #2339 SSR open/close: ${JSON.stringify(ssrCloseResults)}`);
-  }
-
   console.log(`${browserName}: all datepicker menu button checks passed (failures: ${failures.length})`);
 
   assert.deepEqual(failures, [], `Date picker menu buttons failures:\n${failures.join("\n")}`);
 });
+
+// A new page for each action keeps the custom element registry empty until
+// the browser has parsed the server's declarative shadow root.
+for (const action of ["Escape", "outside click", "day selection"]) {
+  test(`server-rendered docked calendar stays open through upgrade and closes on ${action}`, async ({ page }) => {
+    await page.setContent(`<!doctype html><html lang="en"><body><button id="outside">Outside</button>${ssrDockedCloseHtml}</body></html>`);
+    const host = page.locator("m-datepicker");
+    const state = () => page.evaluate(() => {
+      const picker = document.querySelector("m-datepicker")!;
+      const root = picker.shadowRoot!;
+      return {
+        defined: picker.matches(":defined"),
+        api: picker.component?.isOpen() ?? null,
+        open: picker.hasAttribute("open"),
+        dialog: root.querySelector("dialog")!.open,
+        expanded: root.querySelector('[data-action="open"]')!.getAttribute("aria-expanded"),
+      };
+    });
+    const outside = page.locator("#outside");
+    await outside.focus();
+    expect(await state()).toEqual({ defined: false, api: null, open: true, dialog: true, expanded: "true" });
+    await expect(outside).toBeFocused();
+
+    await page.addScriptTag({ content: js });
+    await page.evaluate(() => { (window as unknown as MtrlWindow).mtrl.defineDatepicker(); });
+    expect(await state()).toEqual({ defined: true, api: true, open: true, dialog: true, expanded: "true" });
+    await expect(host.locator('[data-date="2025-08-15"]')).toBeFocused();
+
+    if (action === "Escape") await page.keyboard.press("Escape");
+    else if (action === "outside click") await outside.click();
+    else await host.locator('[data-date="2025-08-20"]').click();
+
+    expect(await state()).toEqual({ defined: true, api: false, open: false, dialog: false, expanded: "false" });
+    await expect(host).toHaveJSProperty("value", action === "day selection" ? "2025-08-20" : "2025-08-15");
+  });
+}
