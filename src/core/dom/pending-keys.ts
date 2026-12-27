@@ -2,8 +2,7 @@
 export const createPendingMenuKeys = (
   opener: HTMLElement,
   close: (event: Event) => void,
-  { replayActivation = true, cancelOnPointerDown = true, openingEvent }: {
-    replayActivation?: boolean;
+  { cancelOnPointerDown = true, openingEvent }: {
     cancelOnPointerDown?: boolean;
     openingEvent?: Event;
   } = {},
@@ -34,7 +33,9 @@ export const createPendingMenuKeys = (
     if (!activation && !typeahead && !/^(Arrow(Down|Up)|Down|Up|Home|End)$/.test(event.key)) return;
     event.preventDefault();
     event.stopPropagation();
-    if (activation && (!replayActivation || event.repeat)) return;
+    // The opening gesture may be repeated before focus moves. Only arm
+    // activation after a navigation or type-ahead key enters the queue.
+    if (activation && (event.repeat || !keys?.length)) return;
     if (keys && keys.length < 32) keys.push(event);
   };
   function take(): readonly KeyboardEvent[] | undefined {
