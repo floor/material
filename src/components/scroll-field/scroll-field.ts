@@ -25,6 +25,7 @@ import type {
 } from "./types";
 
 const mod = (value: number, by: number): number => ((value % by) + by) % by;
+const KEY_STEPS: Record<string, number> = { ArrowDown: 1, ArrowUp: -1, PageDown: 10, PageUp: -10 };
 let nextFieldId = 0;
 
 const normalizeItem = (item: ScrollFieldItem): ScrollFieldOption =>
@@ -139,6 +140,23 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
     return loop ? mod(rawIndex, count) : Math.max(0, Math.min(count - 1, rawIndex));
   };
 
+  const tryAllowed = (cand: number): number => {
+    if (!loop && (cand < 0 || cand >= items.length)) return -1;
+    const idx = clampOrWrapIndex(cand);
+    return isIndexAllowed(idx) ? idx : -1;
+  };
+
+  const scanAllowed = (fromIndex: number, dir: 1 | -1, startDist = 1): number => {
+    const count = items.length;
+    for (let dist = startDist; dist < count; dist++) {
+      const cand = fromIndex + dist * dir;
+      if (!loop && (cand < 0 || cand >= count)) break;
+      const idx = clampOrWrapIndex(cand);
+      if (isIndexAllowed(idx)) return idx;
+    }
+    return -1;
+  };
+
   const nearestAllowedIndex = (rawIndex: number, direction = 0): number => {
     const count = items.length;
     if (count === 0) return 0;
@@ -146,16 +164,10 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
     if (isIndexAllowed(base)) return base;
     const stepDir = direction < 0 ? -1 : 1;
     for (let dist = 1; dist < count; dist++) {
-      const a = base + dist * stepDir;
-      if (loop || (a >= 0 && a < count)) {
-        const idx = clampOrWrapIndex(a);
-        if (isIndexAllowed(idx)) return idx;
-      }
-      const b = base - dist * stepDir;
-      if (loop || (b >= 0 && b < count)) {
-        const idx = clampOrWrapIndex(b);
-        if (isIndexAllowed(idx)) return idx;
-      }
+      const a = tryAllowed(base + dist * stepDir);
+      if (a >= 0) return a;
+      const b = tryAllowed(base - dist * stepDir);
+      if (b >= 0) return b;
     }
     return base;
   };
@@ -725,17 +737,6 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
     return -1;
   };
 
-  const findNextAllowed = (fromIndex: number, dir: 1 | -1): number => {
-    const count = items.length;
-    for (let dist = 1; dist < count; dist++) {
-      const cand = fromIndex + dist * dir;
-      if (!loop && (cand < 0 || cand >= count)) break;
-      const idx = clampOrWrapIndex(cand);
-      if (isIndexAllowed(idx)) return idx;
-    }
-    return fromIndex;
-  };
-
   const commitKeyboardIndex = (targetIdx: number, visualDir: -1 | 0 | 1 = 0): void => {
     if (items.length === 0 || !isIndexAllowed(targetIdx)) return;
     const p = pitch();
@@ -769,39 +770,19 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
 
   const stepBy = (delta: number): void => {
     if (disabled || items.length === 0 || delta === 0) return;
-    const count = items.length;
     const dir: 1 | -1 = delta > 0 ? 1 : -1;
-    const steps = Math.min(Math.abs(delta), Math.max(1, count - 1));
-    let targetIdx = currentIndex;
+    const steps = Math.min(Math.abs(delta), Math.max(1, items.length - 1));
+    let found: number;
     if (steps === 1) {
-      targetIdx = findNextAllowed(currentIndex, dir);
+      found = scanAllowed(currentIndex, dir);
     } else {
-      const raw = loop
-        ? mod(currentIndex + dir * steps, count)
-        : Math.max(0, Math.min(count - 1, currentIndex + dir * steps));
-      if (isIndexAllowed(raw)) {
-        targetIdx = raw;
-      } else {
-        // Scan outward in dir first, then back toward currentIndex if finite end is disallowed.
-        let found = -1;
-        for (let dist = 1; dist < count; dist++) {
-          const cand = raw + dist * dir;
-          if (!loop && (cand < 0 || cand >= count)) break;
-          const idx = clampOrWrapIndex(cand);
-          if (isIndexAllowed(idx)) { found = idx; break; }
-        }
-        if (found < 0 && !loop) {
-          for (let dist = 1; dist < count; dist++) {
-            const cand = raw - dist * dir;
-            if (cand < 0 || cand >= count) break;
-            if (isIndexAllowed(cand)) { found = cand; break; }
-          }
-        }
-        if (found >= 0) targetIdx = found;
-      }
+      const raw = clampOrWrapIndex(currentIndex + dir * steps);
+      // Scan outward in dir first, then back toward currentIndex if finite end is disallowed.
+      found = scanAllowed(raw, dir, 0);
+      if (found < 0 && !loop) found = scanAllowed(raw, -dir as 1 | -1);
     }
-    if (targetIdx !== currentIndex) {
-      commitKeyboardIndex(targetIdx, dir);
+    if (found >= 0 && found !== currentIndex) {
+      commitKeyboardIndex(found, dir);
     }
   };
 
@@ -832,36 +813,18 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
     ) {
       return;
     }
-    if (e.key === "ArrowDown") {
+    const delta = KEY_STEPS[e.key];
+    if (delta) {
       e.preventDefault();
-      stepBy(1);
-    } else if (e.key === "ArrowUp") {
+      stepBy(delta);
+    } else if (e.key === "Home" || e.key === "End") {
       e.preventDefault();
-      stepBy(-1);
-    } else if (e.key === "PageDown") {
-      e.preventDefault();
-      stepBy(10);
-    } else if (e.key === "PageUp") {
-      e.preventDefault();
-      stepBy(-10);
-    } else if (e.key === "Home") {
-      e.preventDefault();
-      let first = -1;
-      for (let i = 0; i < items.length; i++) {
-        if (isIndexAllowed(i)) { first = i; break; }
-      }
-      if (first >= 0) commitKeyboardIndex(first, 0);
-    } else if (e.key === "End") {
-      e.preventDefault();
-      let last = -1;
-      for (let i = items.length - 1; i >= 0; i--) {
-        if (isIndexAllowed(i)) { last = i; break; }
-      }
-      if (last >= 0) commitKeyboardIndex(last, 0);
+      const idx = e.key === "Home" ? scanAllowed(0, 1, 0) : scanAllowed(items.length - 1, -1, 0);
+      if (idx >= 0) commitKeyboardIndex(idx, 0);
     } else if ((e.key === "Enter" || e.key === " ") && allowTextInput) {
       e.preventDefault();
       setMode("input");
-    } else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    } else if (e.key.length === 1) {
       typeBuffer += e.key;
       if (typeTimer) clearTimeout(typeTimer);
       typeTimer = setTimeout(() => { typeBuffer = ""; }, 700);
@@ -950,19 +913,10 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
       syncAria();
       setMode("scroll");
       container.focus();
-    } else if (e.key === "ArrowDown") {
+    } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();
       e.stopPropagation();
-      stepBy(1);
-      const cur = items[currentIndex];
-      if (cur) {
-        input.value = formatValue(cur);
-        syncInputSizer();
-      }
-    } else if (e.key === "ArrowUp") {
-      e.preventDefault();
-      e.stopPropagation();
-      stepBy(-1);
+      stepBy(e.key === "ArrowDown" ? 1 : -1);
       const cur = items[currentIndex];
       if (cur) {
         input.value = formatValue(cur);
