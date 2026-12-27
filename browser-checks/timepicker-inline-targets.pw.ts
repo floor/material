@@ -150,14 +150,17 @@ test("timepicker inline targets", async ({ launchBrowser, browserName: engine })
   let passed = 0;
   let reservationsPassed = 0;
   const browser = await launchBrowser();
+  // Give the 320px picker exactly 4px of viewport space on each side so we
+  // can hit-test the entire target beyond the visible column.
+  const compactViewport = { width: 328, height: 640 };
   try {
     for (const surface of ["factory", "element", "server"] as const) {
       for (const mode of ["scroll", "input"] as const) {
         for (const dir of ["ltr", "rtl"] as const) {
-          const page = await browser.newPage({ viewport: { width: 360, height: 640 }, reducedMotion: "reduce" });
+          const page = await browser.newPage({ viewport: compactViewport, reducedMotion: "reduce" });
           const label = `${engine} ${surface} ${mode} ${dir}`;
           try {
-            await mount(page, surface, mode, dir);
+            await mount(page, surface, mode, dir, "12h", true);
             const buttons = page.getByRole("radiogroup", { name: "AM or PM" }).getByRole("radio")
               .or(page.getByRole("button", { name: mode === "scroll" ? "Toggle input picker" : "Toggle scroll picker" }));
             await buttons.first().waitFor();
@@ -186,7 +189,12 @@ test("timepicker inline targets", async ({ launchBrowser, browserName: engine })
               const last = toggle!.getBoundingClientRect();
               const paint = getComputedStyle(toggle!, "::before");
               const root = toggle!.getRootNode() as Document | ShadowRoot;
-              const field = toggle!.closest(".mtrl-time-picker__input-container")!.querySelector(".mtrl-time-picker__hours")!.getBoundingClientRect();
+              const row = toggle!.closest(".mtrl-time-picker__input-container")!;
+              const rowBox = row.getBoundingClientRect();
+              const host = document.querySelector("main")!.getBoundingClientRect();
+              const field = row.querySelector(".mtrl-time-picker__seconds")!.getBoundingClientRect();
+              const fields = row.querySelector(".mtrl-time-picker__selectors")!.getBoundingClientRect();
+              const rtl = getComputedStyle(row).direction === "rtl";
               const midX = (rect: DOMRect) => rect.left + rect.width / 2;
               const toggleX = (last.left + parseFloat(paint.left) + last.right - parseFloat(paint.right)) / 2;
               const hit = (element: Element, y: number) => element.contains(root.elementFromPoint(midX(second), y));
@@ -198,12 +206,18 @@ test("timepicker inline targets", async ({ launchBrowser, browserName: engine })
                 topOffset: first.top - field.top,
                 bottomOffset: last.bottom - parseFloat(paint.bottom) - field.bottom,
                 fieldHeight: field.height,
+                fieldsGap: rtl ? fields.left - first.right : first.left - fields.right,
+                trailingInset: rtl ? first.left - host.left : host.right - first.right,
+                targetReach: rtl ? rowBox.left - last.left : last.right - rowBox.right,
+                secondsFit: field.left >= fields.left && field.right <= fields.right,
+                horizontalScroll: document.documentElement.scrollWidth - document.documentElement.clientWidth,
                 seam: hit(pm!, last.top - 1) && hit(toggle!, last.top + 1),
               };
             });
             assert.deepEqual(geometry, {
               firstGap: 8, toggleGap: 8, periodOffset: 0, toggleOffset: 0,
-              topOffset: 0, bottomOffset: 0, fieldHeight: 136, seam: true,
+              topOffset: 0, bottomOffset: 0, fieldHeight: 136, fieldsGap: 8, trailingInset: 0,
+              targetReach: 4, secondsFit: true, horizontalScroll: 0, seam: true,
             });
             passed++;
           } catch (error) {
@@ -217,7 +231,7 @@ test("timepicker inline targets", async ({ launchBrowser, browserName: engine })
     for (const surface of ["factory", "element", "server"] as const) {
       for (const mode of ["scroll", "input"] as const) {
         for (const dir of ["ltr", "rtl"] as const) {
-          const page = await browser.newPage({ viewport: { width: 360, height: 640 }, reducedMotion: "reduce" });
+          const page = await browser.newPage({ viewport: compactViewport, reducedMotion: "reduce" });
           const label = `${engine} ${surface} ${mode} ${dir} 24h with seconds at 320 px`;
           try {
             await mount(page, surface, mode, dir, "24h", true);
@@ -227,17 +241,32 @@ test("timepicker inline targets", async ({ launchBrowser, browserName: engine })
               const root = button.getRootNode() as Document | ShadowRoot;
               const target = button.getBoundingClientRect();
               const field = root.querySelector(".mtrl-time-picker__seconds")!.getBoundingClientRect();
-              const row = button.closest(".mtrl-time-picker__input-container")!.getBoundingClientRect();
+              const container = button.closest(".mtrl-time-picker__input-container")!;
+              const row = container.getBoundingClientRect();
+              const fields = container.querySelector(".mtrl-time-picker__selectors")!.getBoundingClientRect();
               const host = document.querySelector("main")!.getBoundingClientRect();
               const paint = getComputedStyle(button, "::before");
+              const rtl = getComputedStyle(button).direction === "rtl";
+              const visibleLeft = target.left + parseFloat(paint.left);
+              const visibleRight = target.right - parseFloat(paint.right);
+              const y = target.top + target.height / 2;
+              const hit = (x: number) => button.contains(root.elementFromPoint(x, y));
               return {
                 targetSize: [target.width, target.height],
                 bottomOffset: target.bottom - parseFloat(paint.bottom) - field.bottom,
                 fieldHeight: field.height,
-                fits: row.left >= host.left && row.right <= host.right && (row.left <= target.left && target.right <= row.right),
+                fieldsGap: rtl ? fields.left - visibleRight : visibleLeft - fields.right,
+                trailingInset: rtl ? visibleLeft - host.left : host.right - visibleRight,
+                targetReach: rtl ? row.left - target.left : target.right - row.right,
+                secondsFit: field.left >= fields.left && field.right <= fields.right,
+                hitEdges: hit(target.left + 1) && hit(target.right - 1),
+                horizontalScroll: document.documentElement.scrollWidth - document.documentElement.clientWidth,
               };
             });
-            assert.deepEqual(layout, { targetSize: [48, 48], bottomOffset: 0, fieldHeight: 136, fits: true });
+            assert.deepEqual(layout, {
+              targetSize: [48, 48], bottomOffset: 0, fieldHeight: 136, fieldsGap: 8, trailingInset: 0,
+              targetReach: 4, secondsFit: true, hitEdges: true, horizontalScroll: 0,
+            });
             passed++;
           } catch (error) {
             failures.push(`${label}: ${(error as Error).message}`);

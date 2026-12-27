@@ -924,8 +924,9 @@ $_standard-default-spatial: 325ms v.spring-linear((
     justify-content: flex-end;
     align-items: center;
     gap: 8px;
-    width: $minimum-target;
+    width: var(--#{$component}-period-size);
     flex-shrink: 0;
+    // md.comp.time-pickers.gap.fields-periods = 8dp.
     margin-inline-start: 8px;
   }
 
@@ -959,7 +960,7 @@ $_standard-default-spatial: 325ms v.spring-linear((
     height: $minimum-target;
     padding: 4px;
     // Lay out the visible 40dp circle inside the 48dp hit target.
-    margin-block: -4px;
+    margin: -4px;
 
     &::before { inset: 4px; }
     &:disabled { color: t.alpha('on-surface', 0.38); background: none; cursor: default; }
