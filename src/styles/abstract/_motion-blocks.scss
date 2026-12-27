@@ -18,3 +18,15 @@
 @function fade($pair) {
   @return -transition(opacity, $pair);
 }
+
+@function move($property, $pair) {
+  @return -transition($property, $pair);
+}
+
+// An exiting surface must preserve its measured size until it is offscreen.
+@function surface($phase, $size, $pair) {
+  $travel: move(transform, $pair);
+  @if $phase == open { @return $travel, move($size, $pair); }
+  @if $phase == close { @return $travel, $size 0s linear list.nth($pair, 1); }
+  @error 'Expected open or close phase';
+}

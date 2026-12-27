@@ -115,3 +115,25 @@ describe('bottom sheet stylesheet', () => {
     expect(arms).not.toContain('.mtrl-rtl');
   });
 });
+
+describe('sheet motion', () => {
+  const probe = (phase: string) => compileString(`
+    @use "abstract/motion-blocks" as motion;
+    .sheet { transition: motion.surface(${phase}, max-height, 160ms ease); }
+  `, { loadPaths: ['src/styles'] }).css;
+
+  test('the measured height travels on open and resets only after close', () => {
+    expect(probe('open')).toContain('transition: transform 160ms ease, max-height 160ms ease;');
+    expect(probe('close')).toContain('transition: transform 160ms ease, max-height 0s linear 160ms;');
+    expect(() => probe('other')).toThrow(/phase/);
+  });
+
+  test('both open states share a spatial clock, separate from exit and the scrim', () => {
+    for (const state of ['partial', 'expanded']) {
+      const travel = value(`.mtrl-bottom-sheet--${state} .mtrl-bottom-sheet__container`, 'transition');
+      expect(travel).toMatch(/^transform (450ms linear\(.+?\)), max-height \1$/);
+    }
+    expect(value('.mtrl-bottom-sheet__container', 'transition')).toMatch(/^transform 175ms linear\(.+\), max-height 0s linear 175ms$/);
+    expect(value('.mtrl-bottom-sheet__scrim', 'transition')).toMatch(/^opacity 250ms linear\(.+\), visibility 0s linear 250ms$/);
+  });
+});
