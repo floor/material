@@ -55,7 +55,7 @@ export default function createNavigationBar(config: NavigationBarConfig = {}): N
             destinations.append(element);
         }
         updateSelection(items, nodes, cls);
-        // The centred arrangement of horizontal items depends on how many there are
+        // Expose the destination count for custom layout rules
         root.style.setProperty(`--${PREFIX}-navigation-bar-count`, String(items.length));
         if (focusedId) {
             const previous = nodes.get(focusedId);

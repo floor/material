@@ -21,7 +21,6 @@ $spatial: v.motion('spring-default-spatial-duration') v.motion('spring-default-s
 // indicator and the label: 6 + 32 + 4 + 16 + 6 = 64. Items share the width
 // equally (ShortNavigationBarArrangement.EqualWeight).
 @mixin vertical {
-  .#{$component}__items { padding-inline: 0; }
   .#{$component}__content {
     flex-direction: column;
     block-size: 64px;
@@ -59,12 +58,9 @@ $spatial: v.motion('spring-default-spatial-duration') v.motion('spring-default-s
 
 // Icon beside the label (NavigationBarHorizontalItemTokens), M3 Expressive's
 // medium-width bar: a 40dp indicator around the icon, 4dp and the label, with
-// 16dp at each end; the items centred (ShortNavigationBarArrangement.Centered:
-// ((100 - 10 * (n + 3)) / 2)% of the bar on each side, none past six items).
+// 16dp at each end; items share the full width of the growing bar equally
+// (Compose ShortNavigationBarArrangement.EqualWeight, ShortNavigationBar.kt).
 @mixin horizontal {
-  .#{$component}__items {
-    padding-inline: max(0%, calc((100% - 10% * (var(--#{base.$prefix}-navigation-bar-count, 3) + 3)) / 2));
-  }
   .#{$component}__content {
     flex-direction: row;
     gap: 4px;
@@ -112,6 +108,7 @@ $spatial: v.motion('spring-default-spatial-duration') v.motion('spring-default-s
     display: flex;
     box-sizing: border-box;
     inline-size: 100%;
+    padding-inline: 0;
   }
 
   // Each destination spans its share of the bar: the hit target; the indicator
