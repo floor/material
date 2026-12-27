@@ -10,6 +10,8 @@
 
 import {
   DEFAULT_PREFIX,
+  finishHydration,
+  hydrationEdits,
   type AttributeType,
   type DefineOptions,
   type ElementAttributes,
@@ -155,8 +157,26 @@ const writeProperty = (target: Record<string, unknown>, property: string, value:
   if (value !== undefined && target[property] !== value) target[property] = value;
 };
 
+/** An early definition (even of a sibling) can make a host interactive before mount.
+ * Only close the handoff after define() has also adopted any inert control's edit. */
+export const editedProperties = (element: HTMLElement, finish = true): readonly string[] | null | undefined => {
+  const edited = hydrationEdits.get(element);
+  if (finish) finishHydration(element);
+  return edited;
+};
+
 /** Writes live-state props to the element. A prop that is not given leaves the element's own state. */
-export const writeLive = (element: HTMLElement, described: Described, read: (property: string) => unknown): void => {
+export const writeLive = (
+  element: HTMLElement, described: Described, read: (property: string) => unknown, edited?: readonly string[] | null
+): void => {
+  if (edited) {
+    // Read even a skipped prop so reactive frameworks subscribe to future writes.
+    const source = read;
+    read = property => {
+      const value = source(property);
+      return edited.includes(property) ? undefined : value;
+    };
+  }
   const target = element as unknown as Record<string, unknown>;
   // Each slider handle stops at the other. When the new range lies wholly
   // above the old one, move the upper handle out of the way first.
