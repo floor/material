@@ -107,6 +107,46 @@ export async function checkDatePickerEnter(page: Page): Promise<void> {
     }
   }
   console.log("Passed datepicker Enter: 16 single-date cases save once, close and restore field focus; four range controls preserve endpoint selection and confirmation.");
+
+  // #2340: Docked picker — typing a date, Enter, then ArrowDown keeps the calendar
+  // open with focus on the committed day and emits change only once. Typing a new
+  // date without Enter and pressing ArrowDown commits it before opening.
+  await page.evaluate(() => {
+    const state = window as unknown as EnterWindow;
+    const host = document.createElement("div"); host.dir = "ltr";
+    document.body.append(host);
+    state.enterHost = host; state.enterEvents = [];
+    state.enterPicker = state.core.createDatePicker({ variant: "docked", animate: false });
+    state.enterPicker.element.id = "enter-picker";
+    host.append(state.enterPicker.element);
+    state.enterPicker.on("open", () => state.enterEvents.push("open"));
+    state.enterPicker.on("close", () => state.enterEvents.push("close"));
+    state.enterPicker.on("change", value => state.enterEvents.push(`change:${value.iso}`));
+    state.enterPicker.input.focus();
+  });
+  try {
+    await page.keyboard.type("03/15/2026");
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("ArrowDown");
+    const afterEnterArrow = await snapshot(page);
+    assert.equal(afterEnterArrow.open, true, "docked Enter + ArrowDown keeps calendar open");
+    assert.equal(afterEnterArrow.nativeOpen, true, "docked Enter + ArrowDown keeps native dialog open");
+    assert.equal(afterEnterArrow.focusedDay, "2026-03-15", "docked Enter + ArrowDown focuses the committed day");
+    assert.deepEqual(afterEnterArrow.events, ["change:2026-03-15", "open"], "docked Enter + ArrowDown emits change once then open");
+
+    await page.keyboard.press("Escape");
+    await page.evaluate(() => {
+      const state = window as unknown as EnterWindow;
+      state.enterEvents.length = 0;
+      state.enterPicker.input.select();
+    });
+    await page.keyboard.type("03/16/2026");
+    await page.keyboard.press("ArrowDown");
+    const afterTypedArrow = await snapshot(page);
+    assert.equal(afterTypedArrow.open, true, "docked typed date + ArrowDown keeps calendar open");
+    assert.equal(afterTypedArrow.focusedDay, "2026-03-16", "docked typed date + ArrowDown focuses the newly typed day");
+    assert.deepEqual(afterTypedArrow.events, ["change:2026-03-16", "open"], "docked typed date + ArrowDown commits once then opens");
+  } finally { await cleanup(page); }
 }
 
 let bundleJs: string;

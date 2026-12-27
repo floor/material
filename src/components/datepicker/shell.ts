@@ -218,13 +218,20 @@ export function createDatePickerShell<M extends string = "single">(
     const start = parseDate(Array.isArray(value) ? value[0] : value);
     const end = Array.isArray(value) ? parseDate(value[1]) : null;
     if (!start || !state.isAllowed(start) || Array.isArray(value) && (!end || !state.isAllowed(end))) return;
-    committed = end && end < start ? end : start; committedEnd = end && end < start ? start : end;
+    const nextStart = end && end < start ? end : start;
+    const nextEnd = end && end < start ? start : end;
+    if (emit && (committed?.getTime() ?? null) === nextStart.getTime() && (committedEnd?.getTime() ?? null) === (nextEnd?.getTime() ?? null)) {
+      syncInput();
+      return;
+    }
+    committed = nextStart; committedEnd = nextEnd;
     resetDraft(); setDisplayDate(committed); syncInput(); renderSurface(); if (emit) emitChange();
   };
   // setValue() and clear() are silent, as a native input set by script; the
   // user's entry and the calendar emit `change`.
   const clearValue = (emit: boolean) => {
     if (destroyed) return;
+    if (emit && !committed && !committedEnd) { syncInput(); return; }
     committed = null; committedEnd = null; resetDraft(); syncInput(); renderSurface(); if (emit) emitChange();
   };
   const onInputChange = () => {
@@ -250,7 +257,7 @@ export function createDatePickerShell<M extends string = "single">(
   };
   const onKey = (event: KeyboardEvent) => {
     if (event.key === "Enter" && event.target === input && !modal) { event.preventDefault(); onInputChange(); return; }
-    if (!opened) { if (event.key === "ArrowDown" && event.target === input) { event.preventDefault(); open(); } return; }
+    if (!opened) { if (event.key === "ArrowDown" && event.target === input) { event.preventDefault(); if (!modal) onInputChange(); open(); } return; }
     if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); if (!event.repeat && !escapeHeld) escapeOrClose(); return; }
     if (event.key === "Tab" && modal) return;
     keySurface(event);
