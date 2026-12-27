@@ -682,10 +682,11 @@ describe("CI (.github/workflows/ci.yml)", () => {
     expect(ran.filter(command => command !== "bun test" && !(command in scripts))).toEqual([]);
   });
 
-  test("runs the keyboard-focus browser check inside core:check", () => {
+  test("runs the keyboard-focus browser check in components-a and SMOKE", () => {
     const keyboardFocus = "bunx --bun playwright test browser-checks/keyboard-focus.pw.ts";
     expect(scripts["keyboard-focus:check"]).toBe(keyboardFocus);
-    expect(scripts["core:check"]).toContain(keyboardFocus);
+    expect(GROUPS.find((group) => group.group === "components-a")?.checks).toContain("keyboard-focus:check");
+    expect(COMMANDS).toContain("keyboard-focus:check");
   });
 
   // Browser groups and comparators can skip on a docs-only or tooling-only diff.

@@ -39,6 +39,7 @@ export interface Group {
 const SHARDS: Readonly<Record<string, readonly string[]>> = {
   "components-a": ["components-a", "components-a-interactions"],
   "ssr-upgrade": ["ssr-upgrade"],
+  "ssr-upgrade-webkit": ["ssr-upgrade-webkit"],
   // These existing carousel checks each take more than the merged-shard budget.
   "carousel-behaviour-keys-firefox": ["carousel-behaviour-keys-firefox"],
   "carousel-behaviour-keys-webkit": ["carousel-behaviour-keys-webkit"],
@@ -58,6 +59,7 @@ const SHARDS: Readonly<Record<string, readonly string[]>> = {
   "container-05": ["menu-submenu-state", "menu-focus-ring", "closed-surfaces", "card-vertical-actions"],
   "container-04": ["select-opening-keys", "select-menu-keyboard", "slider", "wrapper-values", "listbox"],
   "forced-colors-edges": ["forced-colors-edges", "forced-colors-control-states"],
+  "forced-colors-edges-firefox": ["forced-colors-edges-firefox"],
   "timepicker-scroll": ["timepicker-scroll"],
   "container-01": ["form-control-state", "timepicker-dial-targets", "timepicker-toggle-ripple", "text-field-preupgrade", "text-field-expressive", "text-field-error-alert", "text-field-submit-invalid", "text-field-input-dir", "modal-focus-trap", "chip-hit-target", "shadow-host"],
   "host-01": ["elements-a", "ssr-a", "button-profile"],
@@ -126,12 +128,12 @@ export function browserShards(selected: readonly Group[]) {
 // does not matter.
 export const GROUPS: readonly Group[] = [
   { group: "elements-a", browsers: "chromium", checks: ["elements:check:a"] },
-  { group: "elements-b", browsers: "chromium", checks: ["elements:check:b"] },
+  { group: "elements-b", browsers: "chromium", checks: ["elements:check:b", "a11y-name-role-a:check", "a11y-wrapper-opt-in:check", "a11y-name-role-e:check", "a18-card-actions:check"] },
   { group: "shadow-styles", browsers: "chromium", checks: ["shadow-styles:check"] },
   { group: "heap-budgets", browsers: "chromium", checks: ["heap-budgets:check"] },
   { group: "heap-budgets-retention", browsers: "chromium", checks: ["heap-budgets-retention:check"] },
   { group: "adapters", browsers: "chromium", checks: ["react:check", "react-ssr:check", "vue:check", "svelte:check", "svelte-ssr:check", "vue-ssr:check", "solid-ssr:check", "solid:check", "solid-ssr:floor", "vue-ssr:floor", "react-types:check", "vue-types:check", "solid-types:check", "svelte-types:check", "react-types:floor", "vue-types:floor", "solid-types:floor", "svelte-types:floor"] },
-  { group: "components-a", browsers: "chromium firefox webkit", checks: ["core:check"] },
+  { group: "components-a", browsers: "chromium firefox webkit", checks: ["core:check", "direction-late-mount:check", "keyboard-focus:check", "timepicker-transitions:check", "timepicker-seconds-width:check", "icon-button-shape-default:check"] },
   { group: "components-a-interactions", browsers: "chromium firefox webkit", checks: ["carousel:check", "a11y-svg:check", "dialog-small-viewport:check", "dialog-divider-paint:check", "bottom-sheet-top-inset:check", "input-chip-selection:check", "chip-avatar-shape:check", "chip-expressive:check", "shape-clip:check", "split-button:check", "lines-fractional-zoom:check"] },
   { group: "chip-hit-target", browsers: "chromium firefox webkit", checks: ["chip-hit-target:check"] },
   { group: "carousel-behaviour-a", browsers: "chromium", checks: ["carousel-behaviour-a:check"] },
@@ -157,7 +159,7 @@ export const GROUPS: readonly Group[] = [
   { group: "button-group-coupled", browsers: "chromium firefox webkit", checks: ["button-group-coupled:check", "button-group-equal-width:check", "button-selected-square:check", "button-disabled-container:check", "undefined-defaults:check", "button-group-selected-label-motion:check"] },
   { group: "tabs-fixed-row", browsers: "chromium firefox webkit", checks: ["tabs-fixed-row:check", "tabs-divider-hit-target:check", "tabs-badge:check"] },
   { group: "tabs-scrollable", browsers: "chromium firefox webkit", checks: ["tabs-scrollable:check"] },
-  { group: "timepicker-scroll", browsers: "chromium firefox webkit", checks: ["timepicker-scroll:check", "scroll-field-focus-ring:check"] },
+  { group: "timepicker-scroll", browsers: "chromium firefox webkit", checks: ["timepicker-scroll:check", "timepicker-throw:check", "timepicker-capture-loss:check", "timepicker-scroll-bounds:check", "drift-822:check", "scroll-field-focus-ring:check"] },
   { group: "scroll-field", browsers: "chromium webkit", checks: ["scroll-field:check", "scroll-field-border:check", "scroll-field-sizing:check", "scroll-field-element:check"] },
   { group: "components-b", browsers: "chromium webkit", checks: ["consumer:check", "tabs:check", "tooltip-menu:check", "drawer:check", "drawer-pressed-layer:check", "drawer-focus:check", "navigation-bar:check", "toolbar-card:check", "select:check", "select-popup:check"] },
   { group: "components-b-interactions", browsers: "chromium webkit", checks: ["datepicker-deferred:check", "readme-browser:check", "rtl:check", "touch-selection:check", "progress:check", "progress-context-retry:check", "progress-hebrew-rtl:check", "dialog-afteropen:check", "dialog-reduced-motion:check", "segmented-button-aria-label:check", "switch-transition:check", "bottom-sheet:check", "bottom-sheet-focus:check", "snackbar-conformance:check", "snackbar-close-state-layer:check", "aria-describedby:check"] },
@@ -204,7 +206,8 @@ export const GROUPS: readonly Group[] = [
   { group: "md2", browsers: "chromium webkit", checks: ["md2:check"] },
   { group: "button-profile", browsers: "chromium", checks: ["button-profile:check"] },
   { group: "forced-colors-buttons", browsers: "chromium firefox webkit", checks: ["forced-colors-buttons:check"] },
-  { group: "forced-colors-edges", browsers: "chromium firefox webkit", checks: ["forced-colors-edges:check"] },
+  { group: "forced-colors-edges", browsers: "chromium", checks: ["forced-colors-edges:check"] },
+  { group: "forced-colors-edges-firefox", browsers: "firefox", checks: ["forced-colors-edges-firefox:check"] },
   { group: "forced-colors-control-states", browsers: "chromium firefox webkit", checks: ["forced-colors-state:check", "radio-pressed-state:check", "text-field-pressed-state:check", "checkbox-selected-outline:check"] },
   { group: "text-field-preupgrade", browsers: "chromium webkit", checks: ["text-field-preupgrade:check", "text-field-suggestions:check"] },
   { group: "text-field-expressive", browsers: "chromium webkit", checks: ["text-field-expressive:check", "text-field-layouts:check", "text-field-group:check"] },
@@ -244,7 +247,8 @@ export const GROUPS: readonly Group[] = [
   { group: "styles", browsers: "chromium", checks: ["preupgrade:check", "tokens:check", "tokens:catalogue-browser:check", "contrast-emit:check", "theme-root-scope:check", "theme-runtime:check", "theme-roles:check", "surface-tint-role:check", "theme-origins:check", "spring-tokens:check", "base-lite:check", "base-elements:check", "typescale-consumers:check", "component-sheets:check", "density:check"] },
   { group: "ssr-a", browsers: "chromium", checks: ["ssr:check:a", "ssr-nonce-csp:check"] },
   { group: "ssr-b", browsers: "firefox webkit", checks: ["ssr:check:b"] },
-  { group: "ssr-upgrade", browsers: "chromium webkit", checks: ["ssr-upgrade:check"] },
+  { group: "ssr-upgrade", browsers: "chromium", checks: ["ssr-upgrade:check"] },
+  { group: "ssr-upgrade-webkit", browsers: "webkit", checks: ["ssr-upgrade-webkit:check"] },
   { group: "measure", browsers: "chromium firefox webkit", checks: ["measure:check"] },
   { group: "layout-count", browsers: "chromium", checks: ["layout-count:check"] },
 ];
@@ -361,7 +365,15 @@ export const DISPATCH_ONLY: Readonly<Record<string, NonGroupCheck>> = {
 export const NO_CHECK_OF_ITS_OWN: readonly string[] = mergedManifests.noCheckOfItsOwn;
 
 /** Run in the fast tier whenever library code changed: the core's own check and a consumer's build. */
-export const SMOKE: readonly string[] = ["core:check", "consumer:check"];
+export const SMOKE: readonly string[] = [
+  "core:check",
+  "direction-late-mount:check",
+  "keyboard-focus:check",
+  "timepicker-transitions:check",
+  "timepicker-seconds-width:check",
+  "icon-button-shape-default:check",
+  "consumer:check",
+];
 
 /** A pull request with this label runs the full matrix. */
 export const FULL_LABEL = "full-ci";
