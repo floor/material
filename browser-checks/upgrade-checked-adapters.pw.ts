@@ -179,9 +179,9 @@ for (const flag of [undefined, "--text-field", "--button-focus-known"] as const)
               await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
               assert.deepEqual(errors, []);
               if (knownSvelteFocus) {
-                // Svelte hydration clears focus even when the element already kept it.
-                assert.equal(await page.evaluate(() => document.activeElement?.localName), "body");
-                assert.ok(await host.evaluate(node => !!node.shadowRoot!.querySelector("button")));
+                // Svelte hydration keeps focus on the focused button (both definition-first and adapter-first).
+                assert.equal(await page.evaluate(() => document.activeElement?.id), "subject");
+                assert.equal(await host.evaluate(node => node.shadowRoot!.activeElement?.localName), "button");
               } else {
                 const submitted = await page.locator("#form").evaluate((form: HTMLFormElement) => new FormData(form).get("q"));
                 if (text) {

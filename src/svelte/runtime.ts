@@ -114,12 +114,65 @@ export interface Adapter {
   action: Action<HTMLElement, Binding>;
 }
 
+interface FocusSnapshot {
+  active: Element;
+  target: HTMLElement;
+  visible: boolean;
+}
+
+// Svelte's `<svelte:element>` calls `anchor.before(element)` during hydration,
+// moving an already-connected host in the DOM and blurring it before
+// `use:action` upgrades the element. Snapshot the focused control when
+// `adapter()` runs (before that move) and restore it in the action before
+// `define()` so `spec.keep` still sees the focused declarative control (and
+// already-upgraded or slotted controls keep focus too).
+let pendingFocus: FocusSnapshot | null = null;
+
+const focusLost = (): boolean => {
+  const current = document.activeElement;
+  return !current || current === document.body || current === document.documentElement;
+};
+
+const captureFocus = (): void => {
+  if (typeof document === "undefined" || pendingFocus) return;
+  const active = document.activeElement;
+  if (!active || active === document.body || active === document.documentElement) return;
+  let target: Element = active;
+  while (target.shadowRoot?.activeElement) target = target.shadowRoot.activeElement;
+  if (typeof (target as HTMLElement).focus !== "function") return;
+  let visible = false;
+  try { visible = target.matches(":focus-visible"); } catch { /* ignore unsupported selector */ }
+  const snapshot: FocusSnapshot = { active, target: target as HTMLElement, visible };
+  pendingFocus = snapshot;
+  queueMicrotask(() => { if (pendingFocus === snapshot) pendingFocus = null; });
+};
+
+const restoreFocus = (node: HTMLElement, tag: string, afterDefine: boolean): void => {
+  const snapshot = pendingFocus;
+  if (!snapshot || !focusLost()) return;
+  const { active, target, visible } = snapshot;
+  const owned = active === node || node.contains(active) || (!afterDefine && active.localName === tag);
+  if (!owned) return;
+  const options = { preventScroll: true, focusVisible: visible } as FocusOptions;
+  if (target.isConnected) {
+    target.focus(options);
+    if (afterDefine && !focusLost()) pendingFocus = null;
+    return;
+  }
+  if (afterDefine && active === node && node.isConnected && !node.hasAttribute("disabled") && node.getAttribute("aria-disabled") !== "true") {
+    node.focus(options);
+    if (!focusLost()) pendingFocus = null;
+  }
+};
+
 /**
  * The runtime of the Svelte component for an element.
  * @param spec - The element's spec (`switchElement.spec`)
  * @param define - Registers the element and anything it needs (`defineSwitch`)
  */
 export const adapter = (spec: ComponentSpec, define: (options?: DefineOptions) => string, ownEventsOnly = false): Adapter => {
+  captureFocus();
+  const tag = `${getPrefix()}-${spec.name}`;
   const described = describe(spec);
   const { attributes, properties, events, form } = described;
   const eventProps = new Set(events.map((event) => `on${event}`));
@@ -186,8 +239,10 @@ export const adapter = (spec: ComponentSpec, define: (options?: DefineOptions) =
     };
 
     sync();
+    restoreFocus(node, tag, false);
     define({ prefix: getPrefix() });
     sync();
+    restoreFocus(node, tag, true);
 
     const listeners = events.map((event) => {
       const listener = (e: Event): void => {
@@ -214,7 +269,7 @@ export const adapter = (spec: ComponentSpec, define: (options?: DefineOptions) =
     };
   };
 
-  return { tag: `${getPrefix()}-${spec.name}`, attributes: hostAttributes, snippets, action };
+  return { tag, attributes: hostAttributes, snippets, action };
 };
 
 /** The runtime of the Svelte component for a declaration child; its parent registers the tag. */
