@@ -211,6 +211,62 @@ test("inline time commits reach listeners and the form before input returns", as
   }
 });
 
+for (const clear of ["change", "input", "script", "fresh"] as const) {
+  test(`empty time picker dialog opens on the current time (${clear})`, async ({ launchBrowser }) => {
+    const browser = await launchBrowser();
+    try {
+      const page = await browser.newPage({ timezoneId: "UTC", reducedMotion: "reduce" });
+      await page.clock.setFixedTime(new Date("2026-12-27T14:07:18Z"));
+      await page.setContent('<!doctype html><form></form>');
+      await page.addScriptTag({ content: code });
+      const result = await page.evaluate(source => {
+        const form = document.querySelector("form")!;
+        const host = document.createElement("m-timepicker");
+        host.setAttribute("name", "appointment");
+        host.setAttribute("required", "");
+        host.setAttribute("type", "input");
+        if (source !== "fresh") host.setAttribute("value", "09:30");
+        form.append(host);
+        const root = host.shadowRoot!;
+        const click = (part: string) => root.querySelector<HTMLElement>(`.mtrl-time-picker__${part}`)!.click();
+        const events: string[] = [];
+        const snapshot = () => ({
+          value: host.value, form: new FormData(form).get("appointment"), valid: form.checkValidity(), events: events.splice(0),
+        });
+        for (const name of ["input", "change", "confirm"]) {
+          host.addEventListener(name, e => events.push(`${name}:${(e as CustomEvent<{ value: string }>).detail.value}`));
+        }
+        if (source === "change" || source === "input") {
+          host.addEventListener(source, () => { host.value = ""; }, { once: true });
+          host.show();
+          click("period-pm");
+          click(source === "change" ? "confirm" : "cancel");
+        } else if (source === "script") host.value = "";
+        const empty = snapshot();
+        host.show();
+        const field = (unit: string) => root.querySelector<HTMLInputElement>(`[data-type="${unit}"]`)!.value;
+        const draft = { ...snapshot(), hour: field("hour"), minute: field("minute"),
+          pm: root.querySelector(".mtrl-time-picker__period-pm")!.getAttribute("aria-checked") };
+        click("confirm");
+        const first = snapshot();
+        host.show();
+        click("confirm");
+        return { empty, draft, first, unchanged: snapshot() };
+      }, clear);
+      const empty = { value: "", form: "", valid: false, events: [] };
+      const filled = { value: "14:07", form: "14:07", valid: true };
+      expect(result).toEqual({
+        empty: { ...empty, events: clear === "change" ? ["input:09:30", "change:21:30", "confirm:"] : clear === "input" ? ["input:09:30"] : [] },
+        draft: { ...empty, hour: "02", minute: "07", pm: "true" },
+        first: { ...filled, events: ["change:14:07", "confirm:14:07"] },
+        unchanged: { ...filled, events: ["confirm:14:07"] },
+      });
+    } finally {
+      await browser.close();
+    }
+  });
+}
+
 test("timepicker inline targets", async ({ launchBrowser, browserName: engine }) => {
   const failures: string[] = [];
   const reservationFailures: string[] = [];
