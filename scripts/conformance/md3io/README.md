@@ -22,6 +22,14 @@ covers as a deliberate deviation from M3 (the surface-tint overlay, replaced by 
 paints directly). Such a row stays in the denominator, is never counted as measured, and carries
 its reason and the issue that tracks it.
 
+The `text-fields` rows covered by `select-field-parity:check` are audited row by row in
+`select_parity.py`. A mapped row is `match` with material `method: "parity"` and copies the
+green text-field matrix row it was checked against; the family and totals count objects carry
+`parity` as the source count of those measured rows (a subset, not a separate bucket). The
+parity gate is fail-closed: if the check is missing or removed from its registrations, the
+spec no longer compares a needed field, or a mapped source row is red or missing, its rows
+stay `notYetMeasured` with an explicit reason.
+
 `export-families.py` reads only the committed repository inputs (`conformance/reference-pins.json`,
 the sha256-verified M3 catalogue and Flutter token pins, `conformance/compose-tokens-1.5.0.json`,
 and `conformance/matrix/*.json` at `M3_MATRIX_REF`) and fails loudly if any required input is missing,
@@ -46,7 +54,7 @@ It writes `totals.json` next to the family files and prints the gate-log totals 
 
 `denominator = measured + notYetMeasured + notMeasurable + notImplemented + acceptedDeviation`
 
-For every bucket (`match`, `candidate`, `differs`, `notYetMeasured`, `notMeasurable`, `notImplemented`,
+For every bucket (`match`, `candidate`, `differs`, `parity`, `notYetMeasured`, `notMeasurable`, `notImplemented`,
 `acceptedDeviation`, `measured`, `denominator`, `excludedNotApplicable`, `excludedNoValue`),
 `sum(family.counts[bucket]) == totals.json.totals[bucket]`, verified at export time by
 `verify_export_agreement`.

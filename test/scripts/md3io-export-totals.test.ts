@@ -526,6 +526,95 @@ print(json.dumps(compose_totals(families, version="1.5.0", date="2026-11-18")))`
     }
   }, 20_000);
 
+  test("audits all 203 text-fields rows and fails closed on red, missing, or removed parity", () => {
+    const importParity = `import sys; sys.path.insert(0, ${JSON.stringify(md3ioDir)}); from select_parity import PARITY_MAPPED, PARITY_UNCOVERED, parity_decision, parity_gate`;
+    const { code, out, err } = runPython(`${importParity}
+import json, os, shutil, tempfile
+keys = set(PARITY_MAPPED) | set(PARITY_UNCOVERED)
+assert len(PARITY_MAPPED) == 98 and len(PARITY_UNCOVERED) == 105 and len(keys) == 203
+assert set(PARITY_MAPPED).isdisjoint(PARITY_UNCOVERED)
+ok_gate = {"ok": True, "reason": ""}
+mapped = "md.comp.filled-select.text-field.input-text.color"
+green_row = {"status": {"spec": "match"}, "material": {"value": "OnSurface"}}
+decision = parity_decision(mapped, ok_gate, lambda row_id: green_row if row_id == PARITY_MAPPED[mapped]["row"] else None)
+assert decision["status"] == "match" and decision["method"] == "parity" and decision["value"] == "OnSurface"
+assert "select-field-parity:check" in decision["reason"]
+red_row = {"status": {"spec": "drift"}, "material": {"value": "transparent"}}
+red = parity_decision(mapped, ok_gate, lambda row_id: red_row)
+assert red["status"] == "not-yet-measured" and "red" in red["reason"] and "fail-closed" in red["reason"]
+missing = parity_decision(mapped, ok_gate, lambda row_id: None)
+assert missing["status"] == "not-yet-measured" and "missing" in missing["reason"]
+for reason in ("parity check red", "parity check missing", "parity check removed"):
+    down = parity_decision(mapped, {"ok": False, "reason": reason}, lambda row_id: green_row)
+    assert down["status"] == "not-yet-measured" and "unavailable" in down["reason"] and reason in down["reason"]
+novalue = parity_decision(mapped, ok_gate, lambda row_id: {"status": {"spec": "match"}, "material": {"value": None}})
+assert novalue["status"] == "not-yet-measured" and "no material value" in novalue["reason"]
+uncovered = "md.comp.filled-select.menu.container.color"
+left = parity_decision(uncovered, ok_gate, lambda row_id: green_row)
+assert left["status"] == "not-yet-measured" and left["reason"] == PARITY_UNCOVERED[uncovered]
+# Gate accepts the real committed registration/source.
+repo = ${JSON.stringify(repo)}
+assert parity_gate(repo)["ok"] is True
+with tempfile.TemporaryDirectory() as tmp:
+    for rel in ("package.json", "scripts/ci-checks.ts", "scripts/ci-checks/select.json", "browser-checks/select-field-parity.pw.ts"):
+        os.makedirs(os.path.dirname(os.path.join(tmp, rel)) or tmp, exist_ok=True)
+        shutil.copy(os.path.join(repo, rel), os.path.join(tmp, rel))
+    manifest_path = os.path.join(tmp, "scripts/ci-checks/select.json")
+    manifest = json.load(open(manifest_path, encoding="utf-8"))
+    manifest["checks"] = [c for c in manifest["checks"] if c != "select-field-parity:check"]
+    json.dump(manifest, open(manifest_path, "w", encoding="utf-8"))
+    removed = parity_gate(tmp)
+    assert removed["ok"] is False and "select.json" in removed["reason"]
+    shutil.copy(os.path.join(repo, "scripts/ci-checks/select.json"), manifest_path)
+    package_path = os.path.join(tmp, "package.json")
+    package = json.load(open(package_path, encoding="utf-8"))
+    package["scripts"].pop("select-field-parity:check")
+    json.dump(package, open(package_path, "w", encoding="utf-8"))
+    assert parity_gate(tmp)["ok"] is False
+    shutil.copy(os.path.join(repo, "package.json"), package_path)
+    spec_path = os.path.join(tmp, "browser-checks/select-field-parity.pw.ts")
+    spec = open(spec_path, encoding="utf-8").read()
+    open(spec_path, "w", encoding="utf-8").write(spec.replace("notchBorderTopColor: notchStyle?.borderTopColor ?? null", ""))
+    red_check = parity_gate(tmp)
+    assert red_check["ok"] is False and "notchBorderTopColor" in red_check["reason"]
+    open(spec_path, "w", encoding="utf-8").write(spec + "\\ntest.skip('disabled', () => {});\\n")
+    assert parity_gate(tmp)["ok"] is False
+print(json.dumps({"mapped": len(PARITY_MAPPED), "left": len(PARITY_UNCOVERED)}))`);
+    expect(code, err).toBe(0);
+    expect(JSON.parse(out.trim())).toEqual({ mapped: 98, left: 105 });
+  });
+
+  test("the exporter leaves all 203 rows uncounted when select-field-parity registration is removed", () => {
+    const wt = makeTempWorktree((dir) => {
+      symlinkSync(join(repo, "browser-checks"), join(dir, "browser-checks"));
+      symlinkSync(join(repo, "scripts", "ci-checks.ts"), join(dir, "scripts", "ci-checks.ts"));
+      mkdirSync(join(dir, "scripts", "ci-checks"), { recursive: true });
+      for (const name of readdirSync(join(repo, "scripts", "ci-checks"))) {
+        if (name === "select.json") continue;
+        symlinkSync(join(repo, "scripts", "ci-checks", name), join(dir, "scripts", "ci-checks", name));
+      }
+      const manifest = JSON.parse(readFileSync(join(repo, "scripts", "ci-checks", "select.json"), "utf8"));
+      manifest.checks = manifest.checks.filter((check: string) => check !== "select-field-parity:check");
+      writeFileSync(join(dir, "scripts", "ci-checks", "select.json"), JSON.stringify(manifest, null, 2) + "\n");
+    });
+    try {
+      const res = runExporter(wt);
+      expect(res.code, res.err || res.out).toBe(0);
+      const family = JSON.parse(readFileSync(join(res.outDir, "text-fields-family.json"), "utf8"));
+      const token = family.tokens.find((entry: { key: string }) => entry.key === "md.comp.filled-select.text-field.input-text.color");
+      expect(token.implementations.material.status).toBe("not-yet-measured");
+      expect(token.implementations.material.reason).toContain("unavailable");
+      expect(token.implementations.material.reason).toContain("select.json");
+      const totals = JSON.parse(readFileSync(join(res.outDir, "totals.json"), "utf8"));
+      expect(totals.totals.parity).toBe(0);
+      expect(totals.totals.notYetMeasured).toBe(203);
+      expect(family.counts.parity).toBe(0);
+      expect(family.counts.notYetMeasured).toBe(203);
+    } finally {
+      rmSync(wt, { recursive: true, force: true });
+    }
+  }, 30_000);
+
   test("ignores provenance-only hash rebinds and spec.read-only commits when resolving measured.material.date", () => {
     const wt = mkdtempSync(join(tmpdir(), "md3io-date-wt-"));
     try {
