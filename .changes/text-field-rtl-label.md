@@ -1,3 +1,3 @@
 Section: Fixed
 
-**Text field**: A raised label's first paint is a centred box, so both directions start it on the same edge. (#1066)
+**Text field**: On right-to-left pages, a server-rendered raised label starts at the correct edge from the first paint. (#1066)

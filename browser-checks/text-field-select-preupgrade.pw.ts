@@ -10,7 +10,6 @@ import * as sass from "sass";
 import { baseStyles, componentStyles } from "../scripts/style-manifest";
 import { registerStyles } from "../src/elements/styles";
 import { renderElement } from "../src/ssr";
-import { knownFirstPaintVerdict, missingKnownRows, type KnownOutcome } from "../scripts/preupgrade-known-rows";
 import { test, type Browser, type BrowserContext, type Page } from "./fixtures";
 
 const root = resolve(import.meta.dir, "..");
@@ -186,11 +185,6 @@ const checkOverflow = async (page: Page, html: string, tag: string, attribute: "
 
 test("text field and select pre-upgrade", async ({ launch, browserName: engine }) => {
   const edgeOnly = engine === "firefox";
-  // The known first-paint rows of issue #1066 live in preupgrade-known-rows.ts,
-  // with the verdict that keeps the waiver on the first paint alone: a listed
-  // row's settled geometry still asserts, and a listed row that heals fails the
-  // stale check so its entry is removed with the fix.
-  const knownOutcomes = new Map<string, KnownOutcome>();
   const handle = engine === "chromium"
     ? await launch({ viewport: { width: 800, height: 720 } })
     : await launch();
@@ -312,7 +306,23 @@ test("text field and select pre-upgrade", async ({ launch, browserName: engine }
           const root = host.shadowRoot!;
           const hb = host.getBoundingClientRect();
           const label = root.querySelector<HTMLElement>(".mtrl-text-field__label")!;
-          const lb = label.getBoundingClientRect();
+          const range = label.ownerDocument.createRange();
+          range.selectNodeContents(label);
+          const rects = range.getClientRects();
+          let x = Infinity;
+          let y = Infinity;
+          let right = -Infinity;
+          let bottom = -Infinity;
+          for (let i = 0; i < rects.length; i++) {
+            const rect = rects[i]!;
+            if (rect.width === 0 && rect.height === 0) continue;
+            x = Math.min(x, rect.x);
+            y = Math.min(y, rect.y);
+            right = Math.max(right, rect.right);
+            bottom = Math.max(bottom, rect.bottom);
+          }
+          if (right === -Infinity) throw new Error("label has no painted text rectangles");
+          const lb = { x, y, width: right - x, height: bottom - y, right };
           const trailing = withTrailing ? root.querySelector<HTMLElement>(".mtrl-text-field__trailing-icon") : null;
           const tb = trailing ? trailing.getBoundingClientRect() : null;
           return {
@@ -330,7 +340,23 @@ test("text field and select pre-upgrade", async ({ launch, browserName: engine }
             const root = host.shadowRoot!;
             const hb = host.getBoundingClientRect();
             const label = root.querySelector<HTMLElement>(".mtrl-text-field__label")!;
-            const lb = label.getBoundingClientRect();
+            const range = label.ownerDocument.createRange();
+            range.selectNodeContents(label);
+            const rects = range.getClientRects();
+            let x = Infinity;
+            let y = Infinity;
+            let right = -Infinity;
+            let bottom = -Infinity;
+            for (let i = 0; i < rects.length; i++) {
+              const rect = rects[i]!;
+              if (rect.width === 0 && rect.height === 0) continue;
+              x = Math.min(x, rect.x);
+              y = Math.min(y, rect.y);
+              right = Math.max(right, rect.right);
+              bottom = Math.max(bottom, rect.bottom);
+            }
+            if (right === -Infinity) throw new Error("label has no painted text rectangles");
+            const lb = { x, y, width: right - x, height: bottom - y, right };
             const trailing = withTrailing ? root.querySelector<HTMLElement>(".mtrl-text-field__trailing-icon") : null;
             const tb = trailing ? trailing.getBoundingClientRect() : null;
             done({
@@ -343,48 +369,10 @@ test("text field and select pre-upgrade", async ({ launch, browserName: engine }
         await page.waitForTimeout(120);
         const settled = await page.evaluate(snap, item.hasTrailing);
         const maxD = (a: Box, b: Box) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y), Math.abs(a.width - b.width), Math.abs(a.height - b.height));
-        const nonXLabelD = (a: Box, b: Box) => Math.max(Math.abs(a.y - b.y), Math.abs(a.width - b.width), Math.abs(a.height - b.height));
         const d1 = Math.max(maxD(before.label, first.label), before.trailing && first.trailing ? maxD(before.trailing, first.trailing) : 0);
         const d2 = Math.max(maxD(before.label, settled.label), before.trailing && settled.trailing ? maxD(before.trailing, settled.trailing) : 0);
-        const otherDelta = Math.max(
-          nonXLabelD(before.label, first.label),
-          nonXLabelD(before.label, settled.label),
-          before.trailing && first.trailing ? maxD(before.trailing, first.trailing) : 0,
-          before.trailing && settled.trailing ? maxD(before.trailing, settled.trailing) : 0,
-        );
         const insetOk = Math.abs(before.rightInset - 16) <= 1 && Math.abs(settled.rightInset - 16) <= 1;
         const ok = d1 <= LIMIT && d2 <= LIMIT && insetOk;
-        const knownKey = `${engine} ${item.name}`;
-        // The waiver covers the documented #1066 first-paint inline-end inset
-        // mismatch alone. Every other geometry failure stays active, and a
-        // listed row that passes the entire predicate is reported as stale.
-        const verdict = knownFirstPaintVerdict(knownKey, {
-          firstPaint: d1,
-          settled: d2,
-          beforeRightInset: before.rightInset,
-          firstRightInset: first.rightInset,
-          settledRightInset: settled.rightInset,
-          expectedRightInset: 16,
-          settledLabelWidth: settled.label.width,
-          otherDelta,
-        });
-        if (verdict.kind === "known") {
-          knownOutcomes.set(knownKey, "known");
-          console.log(`known  ${engine.padEnd(8)}  ${item.name.padEnd(40)}  d1=${d1.toFixed(2)}px d2=${d2.toFixed(2)}px rightInset=${before.rightInset.toFixed(1)}->${settled.rightInset.toFixed(1)}  #1066`);
-          continue;
-        }
-        if (verdict.kind === "stale") {
-          knownOutcomes.set(knownKey, "stale");
-          console.log(`FAIL  ${engine.padEnd(8)}  ${item.name.padEnd(40)}  d1=${d1.toFixed(2)}px d2=${d2.toFixed(2)}px rightInset=${before.rightInset.toFixed(1)}->${settled.rightInset.toFixed(1)}  stale known row, ${verdict.reason}`);
-          failures.push(`${engine} ${item.name}: stale known row (#1066), ${verdict.reason}`);
-          continue;
-        }
-        if (verdict.kind === "regression") {
-          knownOutcomes.set(knownKey, "regression");
-          console.log(`FAIL  ${engine.padEnd(8)}  ${item.name.padEnd(40)}  d1=${d1.toFixed(2)}px d2=${d2.toFixed(2)}px rightInset=${before.rightInset.toFixed(1)}->${settled.rightInset.toFixed(1)}  known row, ${verdict.reason}`);
-          failures.push(`${engine} ${item.name}: known row (#1066), ${verdict.reason}`);
-          continue;
-        }
         console.log(`${ok ? "ok  " : "FAIL"}  ${engine.padEnd(8)}  ${item.name.padEnd(40)}  d1=${d1.toFixed(2)}px d2=${d2.toFixed(2)}px rightInset=${before.rightInset.toFixed(1)}->${settled.rightInset.toFixed(1)}`);
         if (!ok) failures.push(`${engine} ${item.name}: d1=${d1.toFixed(2)}px d2=${d2.toFixed(2)}px rightInset=${before.rightInset.toFixed(1)}->${settled.rightInset.toFixed(1)}`);
       } finally {
@@ -613,15 +601,6 @@ test("text field and select pre-upgrade", async ({ launch, browserName: engine }
     if (browser) await browser.close();
   }
 
-  // Every listed key for this engine must be exercised in a full run; stale and
-  // regressed keys are already recorded explicitly above, so only genuinely
-  // unvisited keys are reported as missing here.
-  if (only.length === 0) {
-    const missing = missingKnownRows(knownOutcomes).filter((key) => key.startsWith(`${engine} `));
-    if (missing.length) {
-      failures.push(`known first-paint rows missing from the full run (#1066): ${missing.join(", ")}`);
-    }
-  }
   assert.equal(failures.length, 0, failures.join("\n"));
-  console.log(`Text field and select pre-upgrade check passed in ${engine}, with the filed first-paint rows known (#1066).`);
+  console.log(`Text field and select pre-upgrade check passed in ${engine}.`);
 });

@@ -71,6 +71,8 @@ export interface PlacementComponent extends BaseComponent {
    * @returns The component instance for chaining
    */
   updateElementPositions: () => PlacementComponent;
+  /** Stamps `--rtl` during upgrade for a server-rendered label that is already raised. */
+  stampRaisedDirection: () => void;
   /** Queue a placement update owned by this component lifecycle. */
   schedulePositionUpdate: () => void;
 }
@@ -245,6 +247,28 @@ export const withPlacement =
       };
     };
 
+    /**
+     * A server-rendered label that is already raised would otherwise keep
+     * `transform-origin: left top` until the placement batch's timeout.
+     * The marker is stamped in the upgrade turn, after the field is
+     * connected. Any other field returns before the direction is read.
+     */
+    const stampRaisedDirection = (): void => {
+      if (destroyed) return;
+      const element = component.element;
+      if (!element?.isConnected) return;
+      const host = shadowHost(element.getRootNode());
+      if (!host?.hasAttribute("data-mtrl-ssr")) return;
+      if (!element.querySelector(`.${PREFIX}-${COMPONENT}__label`)) return;
+      const marked = (modifier: string): boolean => element.classList.contains(`${PREFIX}-${COMPONENT}--${modifier}`);
+      const raised = !marked("empty") || marked("focused") || (component.input?.value ?? "") !== "";
+      if (!raised) return;
+      const rtl = globalThis.getComputedStyle?.(element).direction === "rtl";
+      element.classList.toggle(`${PREFIX}-${COMPONENT}--rtl`, rtl === true);
+      if (rtl) element.setAttribute("data-mtrl-dir", "rtl");
+      else element.removeAttribute("data-mtrl-dir");
+    };
+
     /** Places the elements now: this field's read, then its write. */
     const updateElementPositions = () => {
       ensureListening();
@@ -340,6 +364,7 @@ export const withPlacement =
     return {
       ...component,
       schedulePositionUpdate,
+      stampRaisedDirection,
       updateElementPositions: () => {
         updateElementPositions();
         return component as unknown as C & PlacementComponent;
