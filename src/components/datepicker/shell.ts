@@ -220,19 +220,16 @@ export function createDatePickerShell<M extends string = "single">(
     if (!start || !state.isAllowed(start) || Array.isArray(value) && (!end || !state.isAllowed(end))) return;
     const nextStart = end && end < start ? end : start;
     const nextEnd = end && end < start ? start : end;
-    if (emit && (committed?.getTime() ?? null) === nextStart.getTime() && (committedEnd?.getTime() ?? null) === (nextEnd?.getTime() ?? null)) {
-      syncInput();
-      return;
-    }
+    const changed = (committed?.getTime() ?? null) !== nextStart.getTime() || (committedEnd?.getTime() ?? null) !== (nextEnd?.getTime() ?? null);
     committed = nextStart; committedEnd = nextEnd;
-    resetDraft(); setDisplayDate(committed); syncInput(); renderSurface(); if (emit) emitChange();
+    resetDraft(); setDisplayDate(committed); syncInput(); renderSurface(); if (emit && changed) emitChange();
   };
   // setValue() and clear() are silent, as a native input set by script; the
   // user's entry and the calendar emit `change`.
   const clearValue = (emit: boolean) => {
     if (destroyed) return;
-    if (emit && !committed && !committedEnd) { syncInput(); return; }
-    committed = null; committedEnd = null; resetDraft(); syncInput(); renderSurface(); if (emit) emitChange();
+    const changed = committed !== null || committedEnd !== null;
+    committed = null; committedEnd = null; resetDraft(); syncInput(); renderSurface(); if (emit && changed) emitChange();
   };
   const onInputChange = () => {
     if (modal || destroyed || base.disabled.isDisabled()) return;
@@ -273,8 +270,9 @@ export function createDatePickerShell<M extends string = "single">(
   const onInputClick = () => { if (modal) open(); };
   const onFocusOut = (event: FocusEvent) => {
     // Native focus changes can run microtasks before activeElement has settled.
-    // Use the destination so moving between days cannot close the popup mid-click.
-    if (!destroyed && opened && !modal && event.relatedTarget instanceof Node && !base.element.contains(event.relatedTarget)) close(false);
+    // Use the destination so moving between days cannot close the popup mid-click,
+    // and ignore a detached destination removed by a synchronous redraw.
+    if (!destroyed && opened && !modal && event.relatedTarget instanceof Node && event.relatedTarget.isConnected && !base.element.contains(event.relatedTarget)) close(false);
   };
   const listeners: [EventTarget, string, EventListener, boolean?][] = [
     [base.element, "click", onClick as EventListener],
