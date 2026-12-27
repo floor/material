@@ -81,6 +81,19 @@ export const expectedCoverageJobs = (
       { check: "forced-colors-edges:check", command: "bun run forced-colors-edges:check", engine: "chromium" },
     );
   }
+  const hasMatrixInput = changedFiles.some(
+    file => file.startsWith("src/") || file.startsWith("conformance/") || file.startsWith("scripts/conformance/"),
+  );
+  if (hasMatrixInput) {
+    const matrixCmd = formatCheckCommand("matrix:check", comparison);
+    for (const engine of declaredEnginesOfCheck("matrix:check")) {
+      jobs.push({ check: "matrix:check", command: matrixCmd, engine });
+    }
+    const toolbarCmd = formatCheckCommand("bottom-app-bar-toolbar:check", comparison);
+    for (const engine of declaredEnginesOfCheck("bottom-app-bar-toolbar:check")) {
+      jobs.push({ check: "bottom-app-bar-toolbar:check", command: toolbarCmd, engine });
+    }
+  }
   const seen = new Set(jobs.map(job => `${job.command}\0${job.engine ?? ""}`));
   const addJob = (job: GuardJob): void => {
     const key = `${job.command}\0${job.engine ?? ""}`;
