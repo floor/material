@@ -111,3 +111,37 @@ export function readRunEvidence(
   }
   return results;
 }
+
+/**
+ * Verify that `receiptPath` is a complete, green static+build receipt for the
+ * exact `plan` head, base, and digest covering every `requiredCommands` item.
+ * Throws if any check failed, is missing, or belongs to a different head/plan.
+ */
+export function verifyStaticBuildReceipt(
+  receiptPath: string,
+  plan: GuardPlan,
+  requiredCommands: readonly string[],
+  parseRecords: (text: string) => RunRecord[],
+): void {
+  const digest = planDigest(plan);
+  const { header, records } = readEvidence(receiptPath, plan, digest, parseRecords);
+  if (header.scope !== "static" && header.scope !== "non-browser" && header.scope !== "all") {
+    throw new Error(`${receiptPath}: static receipt must have scope static, non-browser, or all (got ${header.scope})`);
+  }
+  if (header.part !== 1 || header.parts !== 1) {
+    throw new Error(`${receiptPath}: static receipt must be a complete single-part run (got ${header.part}/${header.parts})`);
+  }
+  const byCommand = new Map<string, RunRecord>();
+  for (const record of records) {
+    byCommand.set(record.command, record);
+  }
+  for (const command of requiredCommands) {
+    const rec = byCommand.get(command);
+    if (!rec) {
+      throw new Error(`${receiptPath}: static receipt is missing required static/build check "${command}"`);
+    }
+    if (rec.exitCode !== 0) {
+      throw new Error(`${receiptPath}: static receipt has failing check "${command}" (exit ${rec.exitCode})`);
+    }
+  }
+}
