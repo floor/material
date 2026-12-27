@@ -116,9 +116,10 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
           { from: 0, to: natural, bounds: [0, natural], curve, reduced }, until);
         assert.ok(result.focused, "the selected button keeps focus");
         const expanded = open.final;
-        // The small fixture centers a 20 px icon in 40 px at rest. The
-        // selected button has an 8 px gap and 16 px inline padding.
-        assert.deepEqual([closed.gap, closed.padding, expanded.gap, expanded.padding], [0, 10, 8, 16]);
+        // A trailing icon keeps its 16 px start padding. A leading icon
+        // starts centered (20 px icon in a 40 px control).
+        const startPadding = index === 3 ? 16 : 10;
+        assert.deepEqual([closed.gap, closed.padding, expanded.gap, expanded.padding], [0, startPadding, 8, 16]);
         assert.ok(parts);
         for (let part = 1; part < parts.length; part++) {
           const a = parts[part - 1]!, b = parts[part]!;
@@ -155,7 +156,7 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
         const differences = Object.entries(phases).map(([phase, { frames }]) => [phase, Math.max(...frames.map(({ value: frame }) => {
           const progress = frame.label / natural;
           const gap = 8 * progress;
-          const padding = 10 + 6 * progress;
+          const padding = startPadding + (16 - startPadding) * progress;
           return Math.max(Math.abs(frame.gap - gap), Math.abs(frame.padding - padding));
         }))] as const);
         console.log("Maximum gap or padding drift (px)", Object.fromEntries(differences));
