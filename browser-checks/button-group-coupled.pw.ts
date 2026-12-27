@@ -531,12 +531,70 @@ for (const mode of ["factory", "element"]) {
     await page.waitForFunction(() => window.groupFixture.resting().moving);
     await page.emulateMedia({ reducedMotion: "no-preference" });
     await page.evaluate(() => window.groupFixture.pointer("pointerup", 10));
-    await page.waitForFunction(() => (Number(window.groupFixture.pressTiming(0).time) > 0));
+    await page.waitForFunction(() => Number(window.groupFixture.pressTiming(0).time) > 0);
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.waitForFunction(() => !window.groupFixture.resting().moving, null, { timeout: 2000 });
     assert.deepEqual(await page.evaluate(() => window.groupFixture.resting().box), rest);
   });
 }
+
+test("changing motion preference finishes the held cue and its replacement", async ({ page }) => {
+  let resume!: () => void;
+  const blocked = new Promise<void>(resolve => { resume = resolve; });
+  await page.route(/press-motion/, async route => { await blocked; await route.continue(); });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  try {
+    await page.goto(server.url.href);
+    await page.waitForFunction(() => window.groupFixture);
+    await page.evaluate(() => {
+      window.groupFixture.mount("factory", {});
+      window.groupFixture.pointer("pointerdown", 11, 0);
+    });
+    await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => {
+      document.querySelector(".mtrl-button-group")!.remove();
+      resolve();
+    })));
+    await page.waitForFunction(() => !window.groupFixture.resting().moving, null, { timeout: 2000 });
+    const rest = await page.evaluate(() => {
+      const fixture = window.groupFixture;
+      const rest = fixture.mount("factory", {});
+      const group = document.querySelector<HTMLElement>(".mtrl-button-group")!;
+      group.style.setProperty("--mtrl-button-group-press-duration", "30s");
+      fixture.pointer("pointerdown", 1, 0);
+      fixture.pointer("pointerup", 1);
+      if (fixture.resting().moving) throw new Error("the first cue survived release");
+      fixture.pointer("pointerdown", 2, 0);
+      return rest;
+    });
+    const finishPress = async () => {
+      await page.waitForFunction(() => {
+        const { time } = window.groupFixture.pressTiming(0);
+        return time !== null && time > 0 && time < 30000;
+      });
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await page.waitForFunction(() => window.groupFixture.pressTiming(0).time === 30000, null, { timeout: 2000 });
+      assert.ok(await page.evaluate(() => window.groupFixture.width(0)) > rest.buttons[0].width + 1);
+    };
+    await finishPress();
+    const held = await page.evaluate(() => window.groupFixture.width(0));
+    resume();
+    await page.waitForSelector(".mtrl-button-group--pressing");
+    assert.ok(Math.abs(await page.evaluate(() => window.groupFixture.width(0)) - held) < 0.5);
+    await page.evaluate(() => window.groupFixture.pointer("pointerup", 2));
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.evaluate(() => window.groupFixture.pointer("pointerdown", 3, 0));
+    await finishPress();
+    const neutral = await page.evaluate(() => {
+      window.groupFixture.pointer("pointerup", 3);
+      return window.groupFixture.resting();
+    });
+    assert.deepEqual(neutral, { box: rest, moving: false });
+    const button = page.locator("main button").first();
+    await button.press("Space");
+    assert.equal(await button.evaluate(node => node === document.activeElement), true);
+    assert.equal(await page.evaluate(() => window.groupFixture.resting().moving), false);
+  } finally { resume(); }
+});
 
 test("button group coupled release", async ({ launchBrowser, browserName }) => {
   const failures: string[] = [];

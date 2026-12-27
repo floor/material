@@ -1,11 +1,12 @@
 import { effectiveZoom } from "../../core/dom/zoom";
 import { shadowHost } from "../../core/dom/shadow-host";
+import { readReduction, untilReduced } from "../../core/motion/preference";
 import { BUTTON_GROUP_COMPRESSION_LIMIT } from "./constants";
 
 type Displacement = { width: number; left: number; right: number };
 type Neutral = Displacement & { iconRoom: number };
 const geometry = /^(?:width$|inlineSize$|(?:min|max)(?:Width|InlineSize)$|padding|flex)/;
-type Motion = { from: Displacement[]; to: Displacement[]; animations: Animation[]; frame: number };
+type Motion = { from: Displacement[]; to: Displacement[]; animations: Animation[]; frame?: number; dispose?: () => void };
 
 const zero = (): Displacement => ({ width: 0, left: 0, right: 0 });
 const blend = (a: number, b: number, progress: number): number => a + (b - a) * progress;
@@ -66,7 +67,8 @@ export function createPressMotion(group: HTMLElement, buttons: HTMLElement[], pr
 
   const stopMotion = () => {
     if (!motion) return;
-    if (motion.frame) view!.cancelAnimationFrame(motion.frame);
+    if (motion.frame !== undefined) view!.cancelAnimationFrame(motion.frame);
+    motion.dispose?.();
     for (const animation of motion.animations) animation.cancel();
     motion = undefined;
   };
@@ -100,7 +102,7 @@ export function createPressMotion(group: HTMLElement, buttons: HTMLElement[], pr
   const start = (from: Displacement[], pressed: number | undefined) => {
     const style = view!.getComputedStyle(group);
     const to = targets(neutral, pressed, ratio, style.direction === "rtl");
-    const reduced = view!.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const reduced = readReduction(view!);
     const phase = pressed === undefined ? "release" : "press";
     const durationValue = style.getPropertyValue(`--${prefix}-button-group-${phase}-duration`).trim();
     const duration = Math.max(0, (parseFloat(durationValue) || 0) * (durationValue.endsWith("ms") ? 1 : 1000));
@@ -114,13 +116,13 @@ export function createPressMotion(group: HTMLElement, buttons: HTMLElement[], pr
       animation.currentTime = reduced ? duration : 0;
       return animation;
     });
-    const stage: Motion = { from, to, animations, frame: 0 };
+    const stage: Motion = { from, to, animations };
     motion = stage;
     if (reduced || duration === 0) return;
     let started: number | undefined;
     const paint = (time: number) => {
       if (motion !== stage) return;
-      stage.frame = 0;
+      stage.frame = undefined;
       if (!group.isConnected || appOwnsGeometry()) { cancel(); return; }
       started ??= time;
       // Some engines start separate effects on different frames. Give all
@@ -129,8 +131,17 @@ export function createPressMotion(group: HTMLElement, buttons: HTMLElement[], pr
       for (const animation of animations) animation.currentTime = elapsed;
       if (elapsed < duration) stage.frame = view!.requestAnimationFrame(paint);
       else if (pressed === undefined) cancel();
+      else stage.dispose?.();
     };
     stage.frame = view!.requestAnimationFrame(paint);
+    stage.dispose = untilReduced(view!, () => {
+      if (motion !== stage) return;
+      if (pressed === undefined || !group.isConnected || appOwnsGeometry()) { cancel(); return; }
+      // A held press keeps its target width until the pointer lifts.
+      if (stage.frame !== undefined) view!.cancelAnimationFrame(stage.frame);
+      stage.frame = undefined;
+      for (const animation of animations) animation.currentTime = duration;
+    });
   };
 
   const target = () => [...pointers.values()].at(-1);

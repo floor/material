@@ -41,6 +41,15 @@ beforeAll(() => {
 });
 
 describe('button group press motion', () => {
+  test('the transfer owns width and padding only while pressing', () => {
+    const duration = '--mtrl-button-group-resize-duration';
+    expect(value('.mtrl-button-group--pressing', duration)).toBe('0ms');
+    const transition = value('.mtrl-button-group > .mtrl-button', 'transition')!;
+    for (const property of ['width', 'padding']) {
+      expect(timing(transition, property).duration).toBe(`var(${duration}, 425ms)`);
+    }
+  });
+
   for (const child of ['.mtrl-button', '.mtrl-icon-button']) {
     test(`${child}: the press takes a spring that cannot drive the corner below zero`, () => {
       const pressed = timing(value(`.mtrl-button-group > ${child}:active`, 'transition')!, 'border-radius');

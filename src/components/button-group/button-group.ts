@@ -1,5 +1,6 @@
 // src/components/button-group/button-group.ts
 
+import { readReduction, untilReduced } from '../../core/motion/preference';
 import { effectiveZoom } from '../../core/dom/zoom';
 import { pipe } from '../../core/compose/pipe';
 import { warnUnknownValue } from '../../core/utils/warn';
@@ -197,12 +198,17 @@ const createButtonGroup = (config: ButtonGroupConfig = {}): ButtonGroupComponent
     // A synchronous first-frame press path while the optional motion chunk is
     // still in flight: it starts the transfer from the geometry the group
     // already has, and the chunk's own motion replaces it when it lands.
-    let firstFrameMotions: Animation[] = [];
+    let stopCue: (() => void) | undefined;
     let destroyed = false;
     const pendingPointers = new Map<number, { index: number; event: PointerEvent }>();
     let clearPendingListeners: (() => void) | undefined;
 
+    const clearCue = () => {
+      stopCue?.();
+      stopCue = undefined;
+    };
     const clearPendingPress = () => {
+      clearCue();
       pendingPointers.clear();
       clearPendingListeners?.();
       clearPendingListeners = undefined;
@@ -211,8 +217,6 @@ const createButtonGroup = (config: ButtonGroupConfig = {}): ButtonGroupComponent
     const cancelPressMotion = () => {
       clearPendingPress();
       pressMotion?.cancel();
-      for (const motion of firstFrameMotions) motion.cancel();
-      firstFrameMotions = [];
     };
 
     // The same width transfer the motion chunk performs, computed from the
@@ -223,7 +227,7 @@ const createButtonGroup = (config: ButtonGroupConfig = {}): ButtonGroupComponent
       const pressed = elements[index];
       const view = pressed?.ownerDocument.defaultView;
       if (!pressed || !view || typeof pressed.animate !== "function" || buttons[index]?.disabled?.isDisabled()) return;
-      if (view.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+      if (readReduction(view)) return;
       const groupStyle = view.getComputedStyle(component.element);
       const durationValue = groupStyle.getPropertyValue(`--${baseConfig.prefix}-button-group-press-duration`).trim();
       const duration = Math.max(0, (parseFloat(durationValue) || 0) * (durationValue.endsWith("ms") ? 1 : 1000));
@@ -260,14 +264,33 @@ const createButtonGroup = (config: ButtonGroupConfig = {}): ButtonGroupComponent
           paddingRight: `${Math.max(0, neutral.right + delta.right)}px`
         };
       };
-      for (const motion of firstFrameMotions) motion.cancel();
+      const cue: Animation[] = [];
       try {
-        firstFrameMotions = elements.map((element, i) =>
+        elements.forEach((element, i) => cue.push(
           element.animate([keyframe(boxes[i], { width: 0, left: 0, right: 0 }), keyframe(boxes[i], deltas[i])],
-            { duration, easing, fill: "both" }));
+            { duration, easing, fill: "both" })));
+        const dispose = untilReduced(view, () => {
+          for (const motion of cue) motion.finish();
+        });
+        // A detached group may never get the matching pointerup while the
+        // controller loads. Check connectivity only while the cue is moving.
+        const check = () => {
+          if (!component.element.isConnected) clearPendingPress();
+          else frame = view.requestAnimationFrame(check);
+        };
+        let frame = view.requestAnimationFrame(check);
+        const done = () => {
+          view.cancelAnimationFrame(frame);
+          dispose();
+        };
+        cue[0].onfinish = done;
+        stopCue = () => {
+          done();
+          for (const motion of cue) motion.cancel();
+        };
       } catch {
         // A malformed custom easing leaves the group without the cue.
-        firstFrameMotions = [];
+        for (const motion of cue) motion.cancel();
       }
     };
 
@@ -280,6 +303,7 @@ const createButtonGroup = (config: ButtonGroupConfig = {}): ButtonGroupComponent
       if (event.button !== 0 || destroyed || !component.element.isConnected) return;
       pendingPointers.delete(event.pointerId);
       pendingPointers.set(event.pointerId, { index, event });
+      clearCue();
       startFirstFrameCue(index);
       if (!clearPendingListeners) {
         const owner = component.element.ownerDocument;
@@ -287,8 +311,7 @@ const createButtonGroup = (config: ButtonGroupConfig = {}): ButtonGroupComponent
           if (!pendingPointers.delete(up.pointerId)) return;
           // A fallback cue that outlived the chunk would hold the widths; let
           // CSS restore them once the pointer is gone.
-          for (const motion of firstFrameMotions) motion.cancel();
-          firstFrameMotions = [];
+          clearCue();
         };
         owner.addEventListener("pointerup", drop);
         owner.addEventListener("pointercancel", drop);
@@ -297,26 +320,7 @@ const createButtonGroup = (config: ButtonGroupConfig = {}): ButtonGroupComponent
           owner.removeEventListener("pointercancel", drop);
         };
       }
-      if (pressMotionLoading) return;
-      pressMotionLoading = true;
-      void import("./press-motion").then(({ createPressMotion: factory }) => {
-        pressMotionFactory = factory;
-        if (destroyed || kind !== 'standard' || expandedRatio <= 0 || currentOrientation !== 'horizontal' ||
-            !component.element.isConnected || pendingPointers.size === 0) return;
-        pressMotion ??= factory(component.element, buttons.map(item => item.element), baseConfig.prefix, expandedRatio);
-        for (const pending of pendingPointers.values()) {
-          if (!buttons[pending.index]?.disabled?.isDisabled()) {
-            for (const motion of firstFrameMotions) motion.cancel();
-            firstFrameMotions = [];
-            pressMotion.press(pending.index, pending.event);
-          }
-        }
-      }).catch(() => {
-        // The button group continues to work if its optional press-motion chunk cannot load.
-      }).finally(() => {
-        pressMotionLoading = false;
-        clearPendingPress();
-      });
+      warmPressMotion();
     };
 
     // Warm the optional press-motion chunk when the page goes idle, so a first
@@ -331,8 +335,7 @@ const createButtonGroup = (config: ButtonGroupConfig = {}): ButtonGroupComponent
         pressMotion ??= factory(component.element, buttons.map(item => item.element), baseConfig.prefix, expandedRatio);
         for (const pending of pendingPointers.values()) {
           if (!buttons[pending.index]?.disabled?.isDisabled()) {
-            for (const motion of firstFrameMotions) motion.cancel();
-            firstFrameMotions = [];
+            clearCue();
             pressMotion.press(pending.index, pending.event);
           }
         }
