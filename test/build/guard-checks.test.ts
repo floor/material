@@ -316,35 +316,42 @@ describe("scripts/guard-checks.ts", () => {
     beforeEach(() => fixture.prepare());
     afterAll(() => fixture?.cleanup());
 
-    test("CLI formats one deduplicated check per line with its reason on real commit ranges", () => {
-      const hasCommit = (rev: string) =>
-        Bun.spawnSync(["git", "cat-file", "-e", `${rev}^{commit}`], { stdout: "ignore", stderr: "ignore" }).exitCode === 0;
-      const ranges: Array<readonly [readonly string[], readonly string[]]> = [];
-      if (hasCommit("5ab1e7739") && hasCommit("4db5bbe54")) {
-        ranges.push([["5ab1e7739", "4db5bbe54"], ["build", "scaffold-server:check", "scaffold-adapters:check", "styles-package:check", "combined-stylesheet-pins:check"]]);
-      }
-      if (hasCommit("94bf48a44^") && hasCommit("94bf48a44")) {
-        ranges.push([["94bf48a44^..94bf48a44"], ["build", "matrix:provenance", "matrix:check"]]);
-      }
-      if (ranges.length === 0) {
-        ranges.push([["HEAD", "HEAD"], ["build", "lint", "ts:check", "tooling:check", "ids:check", "public-names:check", "bun test --isolate test/build"]]);
-      }
-      for (const [args, required] of ranges) {
-        const child = Bun.spawnSync(["bun", "scripts/guard-checks.ts", ...args], { cwd: fixture.cwd, env: fixture.env, stdout: "pipe", stderr: "pipe" });
-        expect(child.exitCode, child.stderr.toString()).toBe(0);
-        const lines = child.stdout.toString().trim().split("\n");
-        const checks = lines.map((line) => line.split("  # ")[0]!);
-        expect(checks[0]).toBe("build");
-        expect(new Set(checks).size).toBe(checks.length);
-        for (const line of lines) expect(line).toContain("  # ");
-        for (const req of required) {
-          if (req === "matrix:check") {
-            expect(checks.find(check => check.endsWith(" bun run matrix:check"))).toMatch(/^MATRIX_BASE_SHA=[0-9a-f]{40} bun run matrix:check$/);
-          } else {
-            expect(checks).toContain(req);
-          }
+    const hasGuardCommit = (rev: string) =>
+      Bun.spawnSync(["git", "cat-file", "-e", `${rev}^{commit}`], { stdout: "ignore", stderr: "ignore" }).exitCode === 0;
+    const guardRanges: Array<readonly [readonly string[], readonly string[]]> = [];
+    if (hasGuardCommit("5ab1e7739") && hasGuardCommit("4db5bbe54")) {
+      guardRanges.push([["5ab1e7739", "4db5bbe54"], ["build", "scaffold-server:check", "scaffold-adapters:check", "styles-package:check", "combined-stylesheet-pins:check"]]);
+    }
+    if (hasGuardCommit("94bf48a44^") && hasGuardCommit("94bf48a44")) {
+      guardRanges.push([["94bf48a44^..94bf48a44"], ["build", "matrix:provenance", "matrix:check"]]);
+    }
+    if (guardRanges.length === 0) {
+      guardRanges.push([["HEAD", "HEAD"], ["build", "lint", "ts:check", "tooling:check", "ids:check", "public-names:check", "bun test --isolate test/build"]]);
+    }
+    const checkGuardRange = (args: readonly string[], required: readonly string[]) => {
+      const child = Bun.spawnSync(["bun", "scripts/guard-checks.ts", ...args], { cwd: fixture.cwd, env: fixture.env, stdout: "pipe", stderr: "pipe" });
+      expect(child.exitCode, child.stderr.toString()).toBe(0);
+      const lines = child.stdout.toString().trim().split("\n");
+      const checks = lines.map((line) => line.split("  # ")[0]!);
+      expect(checks[0]).toBe("build");
+      expect(new Set(checks).size).toBe(checks.length);
+      for (const line of lines) expect(line).toContain("  # ");
+      for (const req of required) {
+        if (req === "matrix:check") {
+          expect(checks.find(check => check.endsWith(" bun run matrix:check"))).toMatch(/^MATRIX_BASE_SHA=[0-9a-f]{40} bun run matrix:check$/);
+        } else {
+          expect(checks).toContain(req);
         }
       }
+    };
+    guardRanges.forEach(([args, required], index) => {
+      test(index === 0
+        ? "CLI formats one deduplicated check per line with its reason on real commit ranges"
+        : "CLI formats one deduplicated check per line with its reason on a single-commit real range", () => {
+        checkGuardRange(args, required);
+      });
+    });
+    test("formatGuardChecks puts the always build check and its reason first", () => {
       const formatted = formatGuardChecks(pick(["AGENTS.md"]));
       expect(formatted.split("\n")[0]).toBe("build  # always (first)");
     });
