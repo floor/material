@@ -1,14 +1,15 @@
 // browser-checks/navigation-ripple-share.pw.ts
 //
-// #1431: the navigation bar and the navigation rail now share one ripple
-// implementation (src/core/navigation/ripple.ts, parameterized by `rail`), and
-// the rail's module is a thin delegate. This check is the browser-side
-// regression evidence for the share, in Chromium and WebKit: pointer and
-// keyboard presses on both components mount a wave at the measured geometry
-// and remove it again, reduced motion mounts none, a held rail toggle keeps
-// the #2299 behaviour (pressed at animationend the wave is removed and the
-// steady layer takes over; released mid-fade the wave stays until its
-// transition ends), and destroy() detaches the listeners and the waves.
+// #1431: the navigation bar and the navigation rail share one ripple
+// implementation (src/core/navigation/ripple.ts) and the rail's module is a
+// plain re-export. This check is the browser-side regression evidence for the
+// share, in Chromium, Firefox and WebKit: mouse, touch and keyboard presses
+// on both components mount a wave at the measured geometry and remove it
+// again, an animationcancel removes it, twenty quick bar presses leave no
+// wave behind, reduced motion mounts none, a held rail toggle keeps the #2299
+// behaviour (pressed at animationend the wave is removed and the steady
+// layer takes over; released mid-fade the wave stays until its transition
+// ends), and destroy() detaches the listeners and the waves.
 import assert from "node:assert/strict";
 import type { NavigationBarComponent, NavigationBarConfig } from "../src/components/navigation-bar/types";
 import type { NavigationRailComponent, NavigationRailConfig } from "../src/components/navigation-rail/types";
@@ -17,7 +18,7 @@ import type { Engine } from "../scripts/conformance/measure";
 import { createSpecHarness } from "./harness";
 import { engines, test, type Page } from "./fixtures";
 
-engines("chromium", "webkit");
+engines("chromium", "firefox", "webkit");
 
 type Fixture = Window & {
   mtrl: {
@@ -129,6 +130,15 @@ const finishWaveAnimations = (page: Page, prefix: string): Promise<void> =>
     await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
   }, prefix);
 
+/** Cancel every wave animation, firing animationcancel. */
+const cancelWaveAnimations = (page: Page, prefix: string): Promise<void> =>
+  page.evaluate(async (p) => {
+    for (const wave of document.querySelectorAll<HTMLElement>(`.${p}__ripple`)) {
+      for (const animation of wave.getAnimations()) animation.cancel();
+    }
+    await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+  }, prefix);
+
 const frames = (page: Page): Promise<void> =>
   page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
 
@@ -152,17 +162,18 @@ test("navigation bar and rail share one ripple implementation", async ({ launchB
     console.log(line);
     if (!condition) failures.push(line);
   };
-  const harness = await createSpecHarness({ component: "navigation-rail", packageEntry: true, engine }, await launchBrowser());
+  const browser = await launchBrowser();
+  const harness = await createSpecHarness({ component: "navigation-rail", packageEntry: true, engine }, browser);
   const { page } = harness;
 
   try {
-    // A. Bar, pointer: the wave is mounted at the pointer with the measured
+    // A. Bar, mouse: the wave is mounted at the pointer with the measured
     //    size, and a held press removes it at animationend (the steady layer
-    //    takes over) — the bar keeps its measure-then-append behaviour.
+    //    takes over).
     await mountBar(page);
     const barPoint = await pointerDownOn(page, `.${BAR}__item[data-id='search']`);
     let wave = await readWave(page, BAR, 1, barPoint);
-    check("bar pointer mounts a wave at the pointer", geometryOk(wave), geometryDetail(wave));
+    check("bar mouse mounts a wave at the pointer", geometryOk(wave), geometryDetail(wave));
     await finishWaveAnimations(page, BAR);
     wave = await readWave(page, BAR, 1, barPoint);
     check("bar held press removes the wave at animationend", !wave.present, `present=${wave.present}`);
@@ -180,12 +191,12 @@ test("navigation bar and rail share one ripple implementation", async ({ launchB
     await settle(page, { target: `.${BAR}__item[data-id='search']` });
     check("bar keyboard wave cleared after settle", (await waveCount(page, BAR)) === 0, `waves=${await waveCount(page, BAR)}`);
 
-    // C. Rail, pointer released before the wave ends: the fade-keep guard
+    // C. Rail, mouse released before the wave ends: the fade-keep guard
     //    (#2299) holds the wave at animationend and transitionend removes it.
     await mountRail(page);
     const railPoint = await pointerDownOn(page, `.${RAIL}__item >> nth=1`);
     wave = await readWave(page, RAIL, 1, railPoint);
-    check("rail pointer mounts a wave at the pointer", geometryOk(wave), geometryDetail(wave));
+    check("rail mouse mounts a wave at the pointer", geometryOk(wave), geometryDetail(wave));
     await page.mouse.up();
     await finishWaveAnimations(page, RAIL);
     wave = await readWave(page, RAIL, 1, railPoint);
@@ -258,8 +269,61 @@ test("navigation bar and rail share one ripple implementation", async ({ launchB
     check("released rail toggle clears data-pressed", !released, `pressed=${released}`);
     await settle(page);
 
-    // G. destroy() removes the listeners and every wave: a press after destroy
-    //    mounts nothing.
+    // G. Cancel: cancelling a held bar wave's animation removes it at once.
+    await mountBar(page);
+    await pointerDownOn(page, `.${BAR}__item[data-id='search']`);
+    wave = await readWave(page, BAR, 1);
+    check("bar wave present before cancel", wave.present, `present=${wave.present}`);
+    await cancelWaveAnimations(page, BAR);
+    check("animationcancel removes the held bar wave", (await waveCount(page, BAR)) === 0, `waves=${await waveCount(page, BAR)}`);
+    await page.mouse.up();
+    await settle(page);
+
+    // H. Twenty quick bar presses leave no wave behind: a bar wave's opacity
+    //    is animation-driven to 0, so the fade-keep guard never holds one,
+    //    and with no opacity transition no transitionend ever removes a
+    //    wrongly kept wave either — a kept wave would linger and be counted.
+    await mountBar(page);
+    const barBox = await page.locator(`.${BAR}__item[data-id='search']`).boundingBox();
+    assert(barBox, "bar item has no box");
+    for (let i = 0; i < 20; i++) {
+      await page.mouse.move(barBox.x + barBox.width / 2, barBox.y + barBox.height / 2);
+      await page.mouse.down();
+      await page.mouse.up();
+    }
+    await settle(page, { target: `.${BAR}__item[data-id='search']` });
+    const after20 = await waveCount(page, BAR);
+    check("bar leaves no wave after 20 quick presses", after20 === 0, `waves=${after20}`);
+
+    // I. Touch: a tap on a bar item and a rail item mounts and then clears a
+    //    wave. Runs in a hasTouch context on the harness's own page URL.
+    const touchContext = await browser.newContext({ hasTouch: true, viewport: { width: 900, height: 600 } });
+    const touchPage = await touchContext.newPage();
+    try {
+      await touchPage.goto(harness.url);
+      await touchPage.waitForFunction(() => (window as unknown as { __ready?: boolean }).__ready === true);
+      await mountBar(touchPage);
+      const touchBarBox = await touchPage.locator(`.${BAR}__item[data-id='search']`).boundingBox();
+      assert(touchBarBox, "bar item has no box on the touch page");
+      await touchPage.touchscreen.tap(touchBarBox.x + touchBarBox.width / 2, touchBarBox.y + touchBarBox.height / 2);
+      const barTapWave = await readWave(touchPage, BAR, 1);
+      check("bar touch tap mounts a wave", barTapWave.present, `present=${barTapWave.present}`);
+      await settle(touchPage, { target: `.${BAR}__item[data-id='search']` });
+      check("bar touch wave cleared after settle", (await waveCount(touchPage, BAR)) === 0, `waves=${await waveCount(touchPage, BAR)}`);
+      await mountRail(touchPage);
+      const touchRailBox = await touchPage.locator(`.${RAIL}__item >> nth=1`).boundingBox();
+      assert(touchRailBox, "rail item has no box on the touch page");
+      await touchPage.touchscreen.tap(touchRailBox.x + touchRailBox.width / 2, touchRailBox.y + touchRailBox.height / 2);
+      const railTapWave = await readWave(touchPage, RAIL, 1);
+      check("rail touch tap mounts a wave", railTapWave.present, `present=${railTapWave.present}`);
+      await settle(touchPage, { target: `.${RAIL}__item >> nth=1` });
+      check("rail touch wave cleared after settle", (await waveCount(touchPage, RAIL)) === 0, `waves=${await waveCount(touchPage, RAIL)}`);
+    } finally {
+      await touchContext.close();
+    }
+
+    // J. destroy() removes the listeners and every wave: a press after
+    //    destroy mounts nothing.
     await mountBar(page);
     const lifecycle = await page.evaluate((prefix) => {
       const w = window as unknown as Fixture;

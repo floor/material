@@ -782,7 +782,7 @@
     "navigation-rail:check": "bunx --bun playwright test browser-checks/navigation-rail.pw.ts",
     "navigation-rail-pressed-state:check": "bunx --bun playwright test browser-checks/navigation-rail-pressed-state.pw.ts && bunx --bun playwright test browser-checks/navigation-rail-pressed-state.pw.ts --project=webkit",
     "navigation-rail-toggle-ripple:check": "bunx --bun playwright test browser-checks/navigation-rail-toggle-ripple.pw.ts",
-    "navigation-ripple-share:check": "bunx --bun playwright test browser-checks/navigation-ripple-share.pw.ts && bunx --bun playwright test browser-checks/navigation-ripple-share.pw.ts --project=webkit",
+    "navigation-ripple-share:check": "bunx --bun playwright test browser-checks/navigation-ripple-share.pw.ts && bunx --bun playwright test browser-checks/navigation-ripple-share.pw.ts --project=firefox && bunx --bun playwright test browser-checks/navigation-ripple-share.pw.ts --project=webkit",
     "upgrade-checked-state:check": "bunx --bun playwright test browser-checks/upgrade-checked-state.pw.ts && bunx --bun playwright test browser-checks/upgrade-checked-adapters.pw.ts",
     "upgrade-text-state:check": "bunx --bun playwright test browser-checks/upgrade-text-state.pw.ts && bunx --bun playwright test browser-checks/upgrade-checked-adapters.pw.ts -g '@text-field$'",
     "form-reconnect:check": "bunx --bun playwright test browser-checks/form-reconnect.pw.ts",
