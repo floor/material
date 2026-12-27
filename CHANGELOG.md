@@ -31,6 +31,13 @@ Older releases:
 
 ## [Unreleased]
 
+## [3.23.14] - 2026-12-27
+
+### Fixed
+
+- **Scroll field**: Server-rendered rows keep their spacing when a time picker or scroll field upgrades. (#2332)
+- **Time picker**: Inline AM/PM and mode controls align with the fields, with 8 px gaps and 48 px touch targets. (#2327)
+
 ## [3.23.13] - 2026-12-27
 
 ### Fixed
@@ -798,7 +805,8 @@ Elements batch stylesheet direction reads, and a failed listener leaves other li
 - **Tooltip**: Absent caret uses its built-in default. Clearing the Vue prop restores it. (#849)
 - **Tabs**: Absent scrollable uses its built-in default. Clearing the Vue prop restores it. (#849)
 
-[Unreleased]: https://github.com/floor/material/compare/v3.23.13...HEAD
+[Unreleased]: https://github.com/floor/material/compare/v3.23.14...HEAD
+[3.23.14]: https://github.com/floor/material/compare/v3.23.13...v3.23.14
 [3.23.13]: https://github.com/floor/material/compare/v3.23.12...v3.23.13
 [3.23.12]: https://github.com/floor/material/compare/v3.23.11...v3.23.12
 [3.23.11]: https://github.com/floor/material/compare/v3.23.10...v3.23.11
