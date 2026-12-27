@@ -85,14 +85,15 @@ test("text-fields parity rows are counted from select-field-parity with parity a
       return token!.implementations.material;
     };
     // 173 of the 203 pending text-fields rows are compared by the parity check or a direct
-    // assertion against a green matrix row; 18 are not-implemented, 4 not-applicable, and 8
-    // stay notYetMeasured with explicit reasons.
+    // assertion against a green matrix row; 18 are not-implemented, 4 not-applicable, 2
+    // measured differs (outlined error-hover state layer), and 6 stay notYetMeasured.
     expect(totals.totals.parity).toBe(173);
     expect(totals.families["text-fields"].parity).toBe(173);
     expect(totals.totals.match).toBe(4270);
-    expect(totals.totals.measured).toBe(4295);
-    expect(totals.totals.notYetMeasured).toBe(8);
-    expect(textFields.counts).toMatchObject({ match: 556, measured: 572, notYetMeasured: 8, parity: 173, denominator: 621 });
+    expect(totals.totals.measured).toBe(4297);
+    expect(totals.totals.notYetMeasured).toBe(6);
+    expect(totals.totals.differs).toBe(5);
+    expect(textFields.counts).toMatchObject({ match: 556, measured: 574, notYetMeasured: 6, parity: 173, denominator: 621 });
 
     expect(material("md.comp.filled-select.text-field.input-text.color")).toMatchObject({
       status: "match", method: "parity", value: "OnSurface",
@@ -128,10 +129,15 @@ test("text-fields parity rows are counted from select-field-parity with parity a
     expect(material("md.comp.filled-select.text-field.error.hover.state-layer.color")).toMatchObject({
       status: "match", method: "parity", value: "OnSurface",
     });
-    expect(material("md.comp.outlined-select.text-field.error.hover.state-layer.opacity")).toMatchObject({
-      status: "not-yet-measured",
+    expect(material("md.comp.outlined-select.text-field.error.hover.state-layer.color")).toMatchObject({
+      status: "differs",
     });
-    expect(String(material("md.comp.outlined-select.text-field.error.hover.state-layer.opacity").reason)).toContain("no input background-image");
+    expect(String(material("md.comp.outlined-select.text-field.error.hover.state-layer.color").reason)).toContain("m3.material.io");
+    expect(String(material("md.comp.outlined-select.text-field.error.hover.state-layer.color").reason)).toContain("background-image none");
+    expect(material("md.comp.outlined-select.text-field.error.hover.state-layer.opacity")).toMatchObject({
+      status: "differs",
+    });
+    expect(String(material("md.comp.outlined-select.text-field.error.hover.state-layer.opacity").reason)).toContain("0.08");
     expect(material("md.comp.outlined-select.text-field.hover.state-layer.color")).toMatchObject({
       status: "match", method: "parity", value: "OnSurface",
     });
@@ -163,7 +169,6 @@ test("text-fields parity rows are counted from select-field-parity with parity a
     const left = [
       ["md.comp.filled-select.menu.list-item.with-trailing-icon.trailing-icon.color", "trailing icon"],
       ["md.comp.outlined-select.text-field.container.color", "no analogous"],
-      ["md.comp.outlined-select.text-field.error.hover.state-layer.color", "no input background-image"],
       ["md.comp.text-fields.supporting-text.type", "supporting-text.type"],
     ] as const;
     for (const [key, needle] of left) {

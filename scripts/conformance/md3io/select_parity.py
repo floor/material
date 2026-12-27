@@ -200,8 +200,6 @@ PARITY_UNCOVERED = {
     'md.comp.outlined-select.menu.list-item.with-trailing-icon.trailing-icon.color': 'select-field-parity:check opens the baseline popup but SelectOption has no trailing icon option, so no menu item with a trailing icon is measured',
     'md.comp.outlined-select.menu.list-item.with-trailing-icon.trailing-icon.size': 'select-field-parity:check opens the baseline popup but SelectOption has no trailing icon option, so no menu item with a trailing icon is measured',
     'md.comp.outlined-select.text-field.container.color': 'no analogous text-field matrix row exists for this outlined select token and select-field-parity:check does not read the outlined field container background colour; left uncounted',
-    'md.comp.outlined-select.text-field.error.hover.state-layer.color': 'outlined error-hover paints no input background-image (computed none), so the M3 on-surface 0.08 state-layer token is unproven; left notYetMeasured',
-    'md.comp.outlined-select.text-field.error.hover.state-layer.opacity': 'outlined error-hover paints no input background-image (computed none), so the M3 on-surface 0.08 state-layer token is unproven; left notYetMeasured',
     'md.comp.text-fields.supporting-text.type': "select-field-parity:check compares Select's supporting metrics against Text field's rendered metrics; it does not compare this text-fields composite supporting-text.type reference (text-field row text-field/m3/text-fields/supporting-text/type is no-value); left uncounted",
 }
 
@@ -211,6 +209,11 @@ PARITY_DIRECT = {
     'md.comp.filled-select.text-field.hover.label-text.color': {'value': 'OnSurface', 'resolved': {'light': '#1D1B20', 'dark': '#E6E0E9', 'seed': '#171D1A'}, 'reason': 'select-field-parity:check: baseline variant hover asserts the select label color equals on-surface (M3 select value; default Expressive matches text-field OnSurfaceVariant)'},
     'md.comp.outlined-select.menu.list-item.selected.container.color': {'value': 'SurfaceContainerHighest', 'resolved': {'light': '#E6E0E9', 'dark': '#36343B', 'seed': '#DEE4DE'}, 'reason': 'select-field-parity:check: baseline popup asserts the selected row background equals surface-container-highest (M3 select value; the menu baseline row is SecondaryContainer, a different token)'},
     'md.comp.outlined-select.text-field.focus.trailing-icon.color': {'value': 'Primary', 'resolved': {'light': '#6750A4', 'dark': '#D0BCFF', 'seed': '#1F6A4E'}, 'reason': 'select-field-parity:check: baseline variant focus asserts the select trailing icon color equals primary (M3 select value; default Expressive matches text-field OnSurfaceVariant)'},
+}
+
+PARITY_DIFFERS = {
+    'md.comp.outlined-select.text-field.error.hover.state-layer.color': "M3 text-fields specs baseline token set Text field - Select, outlined (m3.material.io/components/text-fields/specs, read 2026-12-27) specifies md.comp.outlined-select.text-field.error.hover.state-layer.color = md.sys.color.on-surface; select-field-parity:check measured outlined error-hover input background-image none in chromium, firefox, and webkit, so the component paints no error-hover state layer (normal outlined hover does paint on-surface 0.08)",
+    'md.comp.outlined-select.text-field.error.hover.state-layer.opacity': "M3 text-fields specs baseline token set Text field - Select, outlined (m3.material.io/components/text-fields/specs, read 2026-12-27) specifies md.comp.outlined-select.text-field.error.hover.state-layer.opacity = md.sys.state.hover.state-layer-opacity (0.08); select-field-parity:check measured outlined error-hover input background-image none in chromium, firefox, and webkit, so the component paints no error-hover state layer (normal outlined hover does paint on-surface 0.08)",
 }
 
 PARITY_NOT_IMPLEMENTED = {
@@ -298,6 +301,7 @@ PARITY_SPEC_MARKERS = (
     'sel.input.backgroundImage !== hoverLayer',
     'hover state-layer backgroundImage',
     'error-hover state-layer backgroundImage',
+    'for (const state of ["rest", "populated", "hover", "focus", "error-hover"] as const) {',
     'populated painted label',
     'baseline focus trailing.color',
     'baseline hover label.color',
@@ -378,6 +382,14 @@ def parity_decision(token, gate, row_for):
         return {"status": "not-implemented", "reason": PARITY_NOT_IMPLEMENTED[token]}
     if token in PARITY_NOT_APPLICABLE:
         return {"status": "not-applicable", "reason": PARITY_NOT_APPLICABLE[token]}
+    differs = PARITY_DIFFERS.get(token)
+    if differs is not None:
+        if not gate.get("ok"):
+            return {
+                "status": "not-yet-measured",
+                "reason": f"select-field-parity:check unavailable ({gate.get('reason') or 'not registered'}); measured differs row left uncounted",
+            }
+        return {"status": "differs", "method": "measured", "value": None, "reason": differs}
     direct = PARITY_DIRECT.get(token)
     if direct is not None:
         if not gate.get("ok"):
