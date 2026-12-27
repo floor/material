@@ -1,7 +1,7 @@
 // src/components/search/features/suggestions.ts
 
 import { SearchConfig, SearchStructure, SearchSuggestion } from "../types";
-import { SEARCH_CLASSES, SEARCH_DEFAULTS, SEARCH_KEYS, SEARCH_ICONS } from "../constants";
+import { SEARCH_CLASSES, SEARCH_DEFAULTS, SEARCH_KEYS, SEARCH_ICONS, SEARCH_VIEW_MODES } from "../constants";
 import { createElement } from "../../../core/dom/create";
 import { decorativeIconsOn } from "../../../core/compose/features/icon-opt-in";
 import type { EventCallback } from "../../../core/state/emitter";
@@ -36,6 +36,7 @@ interface SuggestionsHost {
   states?: {
     collapse: () => void;
     isExpanded: () => boolean;
+    getViewMode: () => string;
   };
   on?: (event: string, handler: EventCallback) => unknown;
 }
@@ -343,8 +344,12 @@ export const withSuggestions =
       component.input.selectSuggestion(suggestion);
     }
 
-    // Collapse after selection (optional, based on config)
-    if (component.states?.collapse) {
+    // A full-screen view collapses after a selection; a docked view stays
+    // open. Accepting a suggestion is not a dismissal — the back icon, the
+    // scrim and Escape are (#1464) — and M3 keeps the search visible after
+    // a query executes (m3.material.io/components/search/guidelines, read
+    // 2026-12-27).
+    if (component.states?.collapse && component.states.getViewMode() !== SEARCH_VIEW_MODES.DOCKED) {
       component.states.collapse();
     }
   };
@@ -395,8 +400,11 @@ export const withSuggestions =
           break;
 
         case SEARCH_KEYS.TAB:
-          // Select highlighted on tab if present
+          // Accepting the highlighted suggestion consumes Tab, as Enter does:
+          // the value fills, focus stays in the input and the docked view
+          // stays open, instead of the focus move dismissing it (#1464).
           if (highlightedIndex >= 0) {
+            e.preventDefault();
             selectHighlighted();
           }
           break;

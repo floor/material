@@ -190,7 +190,7 @@ describe('search', () => {
     expect(options(search).length).toBe(2);
   });
 
-  test('choosing a suggestion sets the value, reports it and closes the view', async () => {
+  test('choosing a suggestion sets the value, reports it and keeps the docked view open', async () => {
     const onSuggestionSelect = mock((_suggestion: unknown) => {});
     const search = await mount({ onSuggestionSelect });
     search.expand();
@@ -198,6 +198,12 @@ describe('search', () => {
     (options(search)[0] as HTMLElement).click();
     expect(search.getValue()).toBe('g');
     expect(onSuggestionSelect).toHaveBeenCalledTimes(1);
+    // Accepting a suggestion is not a dismissal: the back icon, the scrim
+    // and Escape are (#1464). The full-screen view still closes.
+    expect(search.getState()).toBe('view');
+    search.setViewMode('fullscreen');
+    search.expand();
+    (options(search)[0] as HTMLElement).click();
     expect(search.getState()).toBe('bar');
   });
 
