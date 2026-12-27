@@ -11,16 +11,15 @@
  * modules), and two components ship only those two. Every component with Bun;
  * the switch and the pair with Vite (Rolldown) too.
  *
+ * The element and the adapter sides come out of ONE minified split build
+ * with the two entries, so the code they share is one chunk with one set of
+ * shortened names on both sides: over = brotli(shared + adapter entry) -
+ * brotli(shared + element entry), and a delta carries the adapter's own cost,
+ * not the name noise of two independent minified builds.
+ *
  * Measured with brotli (quality 11, what a CDN serves), not gzip: a gate on
  * deltas between bundles of very different sizes must not depend on gzip's
- * 32 KB window. Minified, the React adapter adds +2712 B to select
- * and +2709 B to switch; gzip measured them +1866 and +959, because in
- * select's 140 KB bundle the adapter runtime sits beyond 32 KB from the
- * element code it compresses against. Brotli measures +878 and +872. React
- * stays under 1.1 KB, and so does Solid (datepicker +1072). Vue's
- * declarative-shadow hook measured +1205 on split-button and the bottom app
- * bar. Svelte's branch is larger; the largest measured is the Svelte switch
- * + button pair, +1587.
+ * 32 KB window.
  *
  * Build first:
  *   bun run build && bun run adapters:size
@@ -38,10 +37,7 @@ import { elementModules, pascal } from "./element-modules";
 
 /**
  * The adapter's own runtime (create.ts or runtime.js) and wrapper, brotli
- * bytes, on top of the element: the largest measured, +1587, and headroom.
- * The largest over is +1626 (Svelte switch + button), tightened before 3.0.0 against 3d942098, Node 22.23.3 / npm 10.9.9.
- * +1,615 against b9dab36e, Node 22.23.3 / npm 10.9.9. The 100 B floor would be
- * 1,750, above the ceiling next had before this PR (1,700), so it stays 1,700.
+ * bytes, on top of the element. The limit stays 1,700.
  */
 const ADAPTER_MARGIN = 1700;
 
@@ -52,6 +48,7 @@ const FRAMEWORKS = [
   { dir: "svelte", component: pascal },
 ] as const;
 const EXTERNAL = /^(react|react-dom|vue|solid-js|svelte)(\/|$)/;
+const BUN_EXTERNAL = ["react", "react/*", "react-dom", "react-dom/*", "vue", "solid-js", "solid-js/*", "svelte", "svelte/*"];
 
 const svelteForBun: BunPlugin = {
   name: "svelte",
@@ -72,33 +69,74 @@ const svelteForVite: Plugin = {
 const brotli = (code: string): number =>
   brotliCompressSync(code, { params: { [constants.BROTLI_PARAM_QUALITY]: 11 } }).length;
 
-const fixture = await createPackageFixture();
-const { directory } = fixture;
-let entries = 0;
-
-/** Writes an entry that keeps `names` alive, returning its path. */
-const entry = async (code: string): Promise<string> => {
-  const path = join(directory, `entry-${entries++}.js`);
-  await writeFile(path, code);
-  return path;
-};
-
-const withBun = async (code: string): Promise<number> => {
+/**
+ * One minified Bun split build of the two entries. A side is the brotli of
+ * its entry output plus every chunk reachable from it, so what the two
+ * entries share is one chunk with one set of names on both sides and the
+ * difference carries only the side's own code.
+ */
+export const splitSizesBun = async (elementPath: string, adapterPath: string): Promise<[number, number]> => {
   const result = await Bun.build({
-    entrypoints: [await entry(code)], minify: true, target: "browser", plugins: [svelteForBun],
-    external: ["react", "react/*", "react-dom", "react-dom/*", "vue", "solid-js", "solid-js/*", "svelte", "svelte/*"],
+    entrypoints: [elementPath, adapterPath], splitting: true, minify: true, target: "browser",
+    plugins: [svelteForBun], external: BUN_EXTERNAL,
   });
   assert(result.success, result.logs.map(String).join("\n"));
-  return brotli((await Promise.all(result.outputs.filter((o) => o.kind === "entry-point").map((o) => o.text()))).join(""));
+  const outputs = await Promise.all(result.outputs.map(async (output) => ({
+    name: output.path.replace(/^.*(\/+)/, ""),
+    text: await output.text(),
+  })));
+  const known = new Set(outputs.map((output) => output.name));
+  // The artifact carries no import list; a split output keeps its chunk
+  // specifiers as string literals, which name the graph's edges.
+  const edgesOf = (output: { name: string; text: string }): string[] =>
+    [...output.text.matchAll(/["'](\.[^"']*\.js)["']/g)]
+      .map((match) => match[1]!.replace(/^(?:\.\/)+/, ""))
+      .filter((name) => known.has(name));
+  const side = (entryFile: string): number => {
+    const entryName = entryFile.replace(/^(?:.*\/)+/, "");
+    const start = outputs.find((output) => output.name === entryName);
+    assert(start, `no Bun output for ${entryFile}`);
+    const seen = new Set<string>();
+    const stack = [entryName];
+    while (stack.length) {
+      const name = stack.pop()!;
+      if (seen.has(name)) continue;
+      seen.add(name);
+      const output = outputs.find((candidate) => candidate.name === name)!;
+      for (const imported of edgesOf(output)) stack.push(imported);
+    }
+    return brotli([...seen].map((name) => outputs.find((candidate) => candidate.name === name)!.text).join(""));
+  };
+  return [side(elementPath), side(adapterPath)];
 };
 
-const withVite = async (code: string): Promise<number> => {
+/** The same split measurement through Vite (Rolldown): a side is its entry
+ * chunk plus every chunk reachable through the imports the bundler names. */
+export const splitSizesVite = async (elementPath: string, adapterPath: string): Promise<[number, number]> => {
   const output = (await viteBuild({
-    root: directory, logLevel: "silent", configFile: false, plugins: [svelteForVite],
-    build: { write: false, minify: true, rollupOptions: { input: await entry(code), external: (id: string) => EXTERNAL.test(id) } },
+    root: process.cwd(), logLevel: "silent", configFile: false, plugins: [svelteForVite],
+    build: {
+      write: false, minify: true,
+      rollupOptions: { input: [elementPath, adapterPath], external: (id: string) => EXTERNAL.test(id) },
+    },
   })) as Rolldown.RolldownOutput | Rolldown.RolldownOutput[];
-  const chunks = (Array.isArray(output) ? output : [output]).flatMap((o) => o.output).filter((o) => o.type === "chunk");
-  return brotli(chunks.map((chunk) => (chunk as Rolldown.OutputChunk).code).join(""));
+  const chunks = (Array.isArray(output) ? output : [output]).flatMap((o) => o.output).filter((o): o is Rolldown.OutputChunk => o.type === "chunk");
+  const byName = new Map(chunks.map((chunk) => [chunk.fileName, chunk]));
+  const side = (entryFile: string): number => {
+    const entry = chunks.find((chunk) => chunk.isEntry && (chunk.facadeModuleId?.endsWith(entryFile.split("/").pop()!) || chunk.name === entryFile.split("/").pop()!.replace(/\.[^.]*$/, "")));
+    assert(entry, `no entry chunk for ${entryFile}`);
+    const seen = new Set<string>();
+    const stack = [entry.fileName];
+    while (stack.length) {
+      const fileName = stack.pop()!;
+      if (seen.has(fileName)) continue;
+      seen.add(fileName);
+      const chunk = byName.get(fileName);
+      if (chunk) for (const imported of chunk.imports) if (byName.has(imported)) stack.push(imported);
+    }
+    return brotli([...seen].map((fileName) => byName.get(fileName)!.code).join(""));
+  };
+  return [side(elementPath), side(adapterPath)];
 };
 
 const elementImport = (names: string[]): string => {
@@ -116,42 +154,63 @@ const adapterImport = (framework: (typeof FRAMEWORKS)[number], names: string[]):
 console.log(${components.join(", ")});`;
 };
 
-const failures: string[] = [];
-const verify = (label: string, adapter: number, element: number): string => {
-  const over = adapter - element;
-  if (over > ADAPTER_MARGIN) failures.push(`${label}: ${adapter} B brotli, ${over} B over the element's ${element} B (margin ${ADAPTER_MARGIN})`);
-  return `${String(adapter).padStart(8)} ${`${over >= 0 ? "+" : ""}${over}`.padStart(7)}`;
-};
+if (import.meta.main) {
+  const fixture = await createPackageFixture();
+  const { directory } = fixture;
+  let entries = 0;
+  const entry = async (code: string): Promise<string> => {
+    const path = join(directory, `entry-${entries++}.js`);
+    await writeFile(path, code);
+    return path;
+  };
 
-try {
-  console.log(`\n${"component".padEnd(20)}${"element".padStart(9)}${FRAMEWORKS.map((f) => f.dir.padStart(16)).join("")}   (brotli B, and over the element)`);
-  for (const { name } of elementModules) {
-    const element = await withBun(elementImport([name]));
-    const cells: string[] = [];
-    for (const framework of FRAMEWORKS) {
-      cells.push(verify(`${framework.dir} ${name} (Bun)`, await withBun(adapterImport(framework, [name])), element));
+  const failures: string[] = [];
+  const verify = (label: string, adapter: number, element: number): string => {
+    const over = adapter - element;
+    if (over > ADAPTER_MARGIN) failures.push(`${label}: ${adapter} B brotli, ${over} B over the element's ${element} B (margin ${ADAPTER_MARGIN})`);
+    return `${String(adapter).padStart(8)} ${`${over >= 0 ? "+" : ""}${over}`.padStart(7)}`;
+  };
+
+  try {
+    console.log(`\n${"component".padEnd(20)}${"element".padStart(9)}${FRAMEWORKS.map((f) => f.dir.padStart(16)).join("")}   (brotli B, and over the element; one split build per column)`);
+    for (const { name } of elementModules) {
+      const cells: string[] = [];
+      let elementBase = 0;
+      for (const framework of FRAMEWORKS) {
+        const [element, adapter] = await splitSizesBun(await entry(elementImport([name])), await entry(adapterImport(framework, [name])));
+        elementBase ||= element;
+        cells.push(verify(`${framework.dir} ${name} (Bun)`, adapter, element));
+      }
+      console.log(`${name.padEnd(20)}${String(elementBase).padStart(9)}${cells.join("")}`);
     }
-    console.log(`${name.padEnd(20)}${String(element).padStart(9)}${cells.join("")}`);
+
+    const pair = ["switch", "button"];
+    const pairCells = [];
+    let pairBase = 0;
+    for (const framework of FRAMEWORKS) {
+      const [element, adapter] = await splitSizesBun(await entry(elementImport(pair)), await entry(adapterImport(framework, pair)));
+      pairBase ||= element;
+      pairCells.push(verify(`${framework.dir} ${pair.join(" + ")} (Bun)`, adapter, element));
+    }
+    console.log(`${pair.join(" + ").padEnd(20)}${String(pairBase).padStart(9)}${pairCells.join("")}`);
+
+    for (const names of [["switch"], pair]) {
+      const cells = [];
+      let base = 0;
+      for (const framework of FRAMEWORKS) {
+        const [element, adapter] = await splitSizesVite(await entry(elementImport(names)), await entry(adapterImport(framework, names)));
+        base ||= element;
+        cells.push(verify(`${framework.dir} ${names.join(" + ")} (Vite)`, adapter, element));
+      }
+      console.log(`${`${names.join(" + ")} (Vite)`.padEnd(20)}${String(base).padStart(9)}${cells.join("")}`);
+    }
+  } finally {
+    await fixture.cleanup();
   }
 
-  const pair = ["switch", "button"];
-  const pairElement = await withBun(elementImport(pair));
-  const pairCells = [];
-  for (const framework of FRAMEWORKS) pairCells.push(verify(`${framework.dir} ${pair.join(" + ")} (Bun)`, await withBun(adapterImport(framework, pair)), pairElement));
-  console.log(`${pair.join(" + ").padEnd(20)}${String(pairElement).padStart(9)}${pairCells.join("")}`);
-
-  for (const names of [["switch"], pair]) {
-    const element = await withVite(elementImport(names));
-    const cells = [];
-    for (const framework of FRAMEWORKS) cells.push(verify(`${framework.dir} ${names.join(" + ")} (Vite)`, await withVite(adapterImport(framework, names)), element));
-    console.log(`${`${names.join(" + ")} (Vite)`.padEnd(20)}${String(element).padStart(9)}${cells.join("")}`);
+  if (failures.length) {
+    console.error(`\n${failures.length} adapter import(s) over budget:\n  ${failures.join("\n  ")}`);
+    process.exit(1);
   }
-} finally {
-  await fixture.cleanup();
+  console.log(`\nadapters: every component's import is within ${ADAPTER_MARGIN} B brotli of its element's`);
 }
-
-if (failures.length) {
-  console.error(`\n${failures.length} adapter import(s) over budget:\n  ${failures.join("\n  ")}`);
-  process.exit(1);
-}
-console.log(`\nadapters: every component's import is within ${ADAPTER_MARGIN} B brotli of its element's`);
