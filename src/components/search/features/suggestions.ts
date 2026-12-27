@@ -344,11 +344,15 @@ export const withSuggestions =
       component.input.selectSuggestion(suggestion);
     }
 
+    // Accepting clears the highlight: the next Tab leaves the field, and
+    // Enter submits the accepted value instead of selecting again (#1464).
+    setHighlightedIndex(-1);
+
     // A full-screen view collapses after a selection; a docked view stays
-    // open. Accepting a suggestion is not a dismissal — the back icon, the
-    // scrim and Escape are (#1464) — and M3 keeps the search visible after
-    // a query executes (m3.material.io/components/search/guidelines, read
-    // 2026-12-27).
+    // open (#1464). Of the dismissals, the search page states the back
+    // icon: it releases focus and returns the bar
+    // (m3.material.io/components/search/guidelines, read 2026-12-27). The
+    // page does not state what a selection does to the view.
     if (component.states?.collapse && component.states.getViewMode() !== SEARCH_VIEW_MODES.DOCKED) {
       component.states.collapse();
     }
@@ -400,10 +404,10 @@ export const withSuggestions =
           break;
 
         case SEARCH_KEYS.TAB:
-          // Accepting the highlighted suggestion consumes Tab, as Enter does:
-          // the value fills, focus stays in the input and the docked view
-          // stays open, instead of the focus move dismissing it (#1464).
-          if (highlightedIndex >= 0) {
+          // Tab accepts the highlighted suggestion; Shift+Tab keeps
+          // navigating backwards. The search page specifies no Tab
+          // behaviour, so the accept is #1464's rule.
+          if (highlightedIndex >= 0 && !e.shiftKey) {
             e.preventDefault();
             selectHighlighted();
           }
