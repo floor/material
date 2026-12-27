@@ -98,14 +98,16 @@ $container: "#{base.$prefix}-chips";
     &--input.#{$component}--leading &__action { padding-inline-start: 8px; }
     &--input.#{$component}--trailing &__action { padding-inline-end: 8px; }
     &--input.#{$component}--avatar &__action { padding-inline-start: 4px; }
-    // The remove icon sits 8dp from the label (the button's start padding) and 8dp
-    // from the chip's edge (site, Compose): 8 + 18 + 8 = 34px, keeping the label's
-    // action box flush against the label so the 48px close target never covers text.
     // A filter chip's trailing button takes the same place and target.
     &:has(> &__remove, > &__trailing-action) &__action { padding-inline-end: 0; }
     &__remove, &__trailing-action {
-        width: calc(#{v.chip("icon-size")} + 16px);
-        padding: 0 8px;
+        // The 48px close lane carries its 18px glyph 8px from the end edge
+        // (site, Compose), leaving 22px before it from the label: 8 + 14 to
+        // reach the 48x48dp target without covering the label (#1343).
+        width: 48px;
+        padding-block: 0;
+        padding-inline-start: 22px;
+        padding-inline-end: 8px;
         justify-content: center;
         // The start corners only, without the arm: one aggregated arm below
         // carries the mirrored form for both subjects at a shorter prelude
@@ -130,12 +132,12 @@ $container: "#{base.$prefix}-chips";
     // for Remove) must have a 48x48dp interaction target that doesn't interfere
     // with the chip's primary action (such as Edit or Drag). To achieve this,
     // apply a minimum width of 88dp to the chip, or 42dp to the label text." The
-    // target runs its 48px back from the chip's end, so the chip is at least 88
-    // wide and the label at least 42: content and floor then meet exactly (input:
-    // 12 + 42 + 8 + 26 = 88), the primary action keeps the first 40px and the
-    // secondary control the last 48, without a gap between them.
+    // 48px remove lane runs back from the chip's end, so the chip stays at least
+    // 88 wide and the label at least 28: content and floor meet exactly (input:
+    // 12 + 28 + 48 = 88; filter: 16 + 28 + 48 = 92), the primary action keeps
+    // the first 40px and the secondary control the last 48, without overlap.
     &:has(> &__remove, > &__trailing-action) { min-width: 88px; }
-    &:has(> &__remove, > &__trailing-action) &__label { min-width: 42px; }
+    &:has(> &__remove, > &__trailing-action) &__label { min-width: 28px; }
     &__label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     &__leading-icon, &__trailing-icon, &__checkmark {
         display: inline-flex;
@@ -338,8 +340,8 @@ $container: "#{base.$prefix}-chips";
         }
     }
     // The action and trailing controls are adjacent flex items, so their
-    // ::before targets abut at the boundary without overlapping in LTR or RTL
-    // (34px wide inside the chip; 34 vs 48dp horizontal gap tracked in #1343).
+    // ::before targets abut at the boundary without overlapping in LTR or RTL;
+    // the remove lane is 48px wide inside the 8dp inter-chip gap.
     &__remove, &__trailing-action {
         &::before { @include d.start(0, $arm: false); }
         @include d.arms {

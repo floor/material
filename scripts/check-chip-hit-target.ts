@@ -130,6 +130,47 @@ try {
                 failures.push(`${label}: the remove target spans its button and stops at its edges: ${JSON.stringify(lane)}`);
               }
 
+              const overlaps = await demo.evaluate(article => {
+                const inner = article.querySelector("m-chips")?.shadowRoot;
+                const root = inner ?? article;
+                const chips = Array.from(root.querySelectorAll(".mtrl-chip")) as HTMLElement[];
+                const targetBox = (el: Element | null) => {
+                  if (!el) return null;
+                  const style = getComputedStyle(el, "::before");
+                  const rect = el.getBoundingClientRect();
+                  const left = rect.left + (parseFloat(style.left) || 0);
+                  const width = parseFloat(style.width);
+                  const height = parseFloat(style.height);
+                  const top = rect.top + (rect.height - height) / 2;
+                  return { left, top, right: left + width, bottom: top + height };
+                };
+                const targets = chips.map(chip => [
+                  targetBox(chip.querySelector(".mtrl-chip__action")),
+                  targetBox(chip.querySelector(".mtrl-chip__remove, .mtrl-chip__trailing-action")),
+                ].filter((box): box is NonNullable<typeof box> => box !== null));
+                const issues: string[] = [];
+                for (let i = 0; i < chips.length; i++) {
+                  for (let j = i + 1; j < chips.length; j++) {
+                    const a = chips[i]!.getBoundingClientRect();
+                    const b = chips[j]!.getBoundingClientRect();
+                    const paintedH = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+                    const paintedV = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+                    if (paintedH > 0.5 && paintedV > 0.5) {
+                      issues.push(`painted chips ${i}/${j} overlap by ${paintedH.toFixed(2)}x${paintedV.toFixed(2)}px`);
+                    }
+                    for (const ta of targets[i]!) for (const tb of targets[j]!) {
+                      const horizontal = Math.min(ta.right, tb.right) - Math.max(ta.left, tb.left);
+                      const vertical = Math.min(ta.bottom, tb.bottom) - Math.max(ta.top, tb.top);
+                      if (horizontal > 0.5 && vertical > 0.5) {
+                        issues.push(`targets ${i}/${j} overlap by ${horizontal.toFixed(2)}x${vertical.toFixed(2)}px`);
+                      }
+                    }
+                  }
+                }
+                return issues;
+              });
+              if (overlaps.length) failures.push(`${label}: neighbouring chips overlap: ${overlaps.join("; ")}`);
+
               const rows = await demo.evaluate(article => {
                 const inner = article.querySelector("m-chips")?.shadowRoot;
                 const root = inner ?? article;
@@ -167,7 +208,7 @@ try {
                   const style = el ? getComputedStyle(el, "::before") : null;
                   return style ? { height: parseFloat(style.height), width: parseFloat(style.width) } : null;
                 });
-                if (!trailing || trailing.height < 48) failures.push(`${label}: filter menu target ${trailing?.height ?? "missing"}, want >= 48`);
+                if (!trailing || trailing.height < 48 || trailing.width < 48) failures.push(`${label}: filter menu target ${trailing ? `${trailing.width}x${trailing.height}` : "missing"}, want >= 48x48`);
               }
               const lower = await chips.nth(rows.lowerIndex).elementHandle();
               assert(lower, `${label}: lower chip exists`);
@@ -253,8 +294,8 @@ try {
           if (geometry.pitch < 16) bad.push(`row gap ${geometry.pitch}, want >= 16`);
           if (geometry.rowPitch < 48) bad.push(`row pitch ${geometry.rowPitch}, want >= 48`);
           if (geometry.removeHeight !== null && geometry.removeHeight < 48) bad.push(`remove target height ${geometry.removeHeight}, want >= 48`);
-          // 34px target without altering the 8dp inter-chip gap; remaining 34 vs 48dp gap tracked in #1343.
-          if (geometry.removeWidth !== null && geometry.removeWidth < 34) bad.push(`remove target width ${geometry.removeWidth}, want >= 34`);
+          // A 48x48px target without altering the 8dp inter-chip gap (#1343).
+          if (geometry.removeWidth !== null && geometry.removeWidth < 48) bad.push(`remove target width ${geometry.removeWidth}, want >= 48`);
           if (geometry.actionHeight !== null && geometry.actionHeight < 48) bad.push(`action target ${geometry.actionHeight}, want >= 48`);
           if (geometry.firstBottom !== null && geometry.secondTop !== null && geometry.firstBottom - geometry.secondTop > 0.5) {
             bad.push(`remove targets overlap across rows: ${geometry.firstBottom} > ${geometry.secondTop}`);

@@ -4123,7 +4123,7 @@ try {
   }
 
   // ---------------------------------------------------------------- chips: the secondary action's 88 px floor
-  // Keep the 88 px layout floor and the 30 px secondary target separate
+  // Keep the 88 px layout floor and the 48 px secondary target separate
   // from the label. Factory chips sit alone, element chips reserve row gaps.
   await fresh(
     page,
@@ -4187,7 +4187,7 @@ try {
         const rect = root.getBoundingClientRect();
         const width = rect.width;
         const issues: string[] = [];
-        const secondaryWidth = 34;
+        const secondaryWidth = 48;
         const secondaryHeight = 48;
         if (width < 88) issues.push(`${round(width)} px wide (the floor is 88)`);
         // The target stays flush with the chip's inline end.
@@ -4295,7 +4295,7 @@ try {
     for (const line of measured.boundaries) console.log(line);
     for (const line of measured.failures) console.log(`  FAIL ${line}`);
     assert.deepEqual(measured.failures, []);
-    check("chips: a chip with a secondary action keeps the 88 px floor, its 34 px remove lane, and the two regions tile");
+    check("chips: a chip with a secondary action keeps the 88 px floor, its 48 px remove lane, and the two regions tile");
   }
 
   // ---------------------------------------------------------------- text field: the trailing icon button's 48 px target
