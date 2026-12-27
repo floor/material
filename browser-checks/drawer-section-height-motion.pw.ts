@@ -124,6 +124,14 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
           if (end < until) {
             for (const animation of active) animation.finish();
             await new Promise(requestAnimationFrame);
+          } else {
+            // Keep the interrupted transition at the sampled position. Firefox
+            // can otherwise derive the reversal's start from elapsed document
+            // time, independently of the paused transition's currentTime.
+            for (const animation of active) {
+              animation.timeline = null;
+              animation.currentTime = end;
+            }
           }
           return { trace, animations: active.length, end };
         };
