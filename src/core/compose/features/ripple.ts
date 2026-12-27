@@ -179,6 +179,14 @@ export const createRipple = (config: RippleConfig = {}): RippleController => {
           left: `${(event.clientX - bounds.left) / scale - size / 2}px`,
           top: `${(event.clientY - bounds.top) / scale - size / 2}px`,
         });
+        // Which pointer pressed: a release belongs to the press that made it,
+        // so a touch lifting fades the touch's wave and never the wave of a
+        // mouse button that is still held (m3.material.io, applying states:
+        // a ripple signifies one pressed state, its tap or its click). The
+        // pair, not the id alone, is the identity: Firefox numbers a touch
+        // pointer 0, which a mouse can be numbered too.
+        const pointerType = event.pointerType;
+        const pointerId = event.pointerId;
         let timer: number | undefined;
         let released = false;
         const removeListeners = (): void => {
@@ -190,8 +198,20 @@ export const createRipple = (config: RippleConfig = {}): RippleController => {
           wave.remove();
           waves?.delete(dispose);
         };
-        const release = (): void => {
+        const release = (event?: Event): void => {
           if (released) return;
+          if (event) {
+            const type = (event as PointerEvent).pointerType;
+            if (type !== undefined) {
+              // A pointer release ends only the wave that pointer pressed
+              if (type !== pointerType || (event as PointerEvent).pointerId !== pointerId) return;
+            } else if (pointerType !== undefined && pointerType !== "mouse") {
+              // A release with no pointer identity of its own (mouseleave, or
+              // a synthetic event without pointer data) can only end a press
+              // of the mouse, or one that carried no identity either
+              return;
+            }
+          }
           released = true;
           removeListeners();
           wave.classList.add("fade-out");
