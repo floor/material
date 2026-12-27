@@ -2,7 +2,7 @@
   "checks": [
     "forced-colors-state:check",
     "form-reconnect:check",
-    "heap-budgets:check:a",
+    "heap-budgets:check:d",
     "md2:check",
     "spring-tokens:check",
     "switch-transition:check",

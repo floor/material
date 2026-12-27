@@ -1,6 +1,6 @@
 {
   "checks": [
-    "heap-budgets:check:b",
+    "heap-budgets:check:c",
     "list-conformance:check",
     "list-drifts:check",
     "list-element-controls:check",

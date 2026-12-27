@@ -221,7 +221,7 @@ describe("the fast tier", () => {
     const result = pick(["src/components/carousel/engine/windowed.ts", ".changes/carousel.md", "scripts/fixtures/sass-config-baseline.json", "test/components/carousel/carousel.test.ts"]);
     expect(result.full).toBe(false);
     expect(result.checks).toEqual(expect.arrayContaining(["carousel-behaviour-a:check", "carousel-behaviour-b:check", "carousel-behaviour-keys-firefox:check", "carousel-behaviour-keys-webkit:check", "carousel-compare:check", "carousel-engine:check", "carousel-fluid-sweep-firefox:check", "carousel-fluid-sweep-webkit:check", "carousel-fluid-sweep:check", "carousel-iframe-drag:check", "carousel-layout-padding-chromium:check", "carousel-layout-padding-webkit-ltr:check", "carousel-layout-padding-webkit-rtl:check",
-      "carousel-loop-inset:check", "carousel-reference:check", "carousel-uncontained-widths:check", "carousel:check", "consumer:check", "core:check", "heap-budgets:check:c", "zoom-shadow:check"]));
+      "carousel-loop-inset:check", "carousel-reference:check", "carousel-uncontained-widths:check", "carousel:check", "consumer:check", "core:check", "heap-budgets:check:d", "zoom-shadow:check"]));
     // The checks that explicitly name carousel in their scripts or fixtures run
     // too: the ones that were red after #1565 because nothing picked them.
     expect(result.checks).toEqual(expect.arrayContaining(["elements:check:a", "elements:check:b", "ssr:check:a", "ssr:check:b", "ssr-upgrade:check", "preupgrade:check", "shadow-styles:check", "layout-count:check"]));
@@ -232,7 +232,7 @@ describe("the fast tier", () => {
       expect(result.checks).not.toContain(excluded);
     }
     expect(result.matrix.map((group) => group.group)).toEqual(expect.arrayContaining(["carousel-behaviour-a", "carousel-behaviour-b", "carousel-behaviour-keys-firefox", "carousel-behaviour-keys-webkit", "carousel-compare", "carousel-engine",
-      "carousel-fluid", "carousel-fluid-firefox", "carousel-fluid-webkit", "carousel-layout-padding-chromium", "carousel-layout-padding-webkit-ltr", "carousel-layout-padding-webkit-rtl", "carousel-loop-inset", "carousel-reference", "carousel-uncontained-widths", "components-a", "components-b", "elements-a", "elements-b", "heap-budgets-c", "layout-count", "ssr-a", "ssr-b", "ssr-upgrade", "zoom-shadow"]));
+      "carousel-fluid", "carousel-fluid-firefox", "carousel-fluid-webkit", "carousel-layout-padding-chromium", "carousel-layout-padding-webkit-ltr", "carousel-layout-padding-webkit-rtl", "carousel-loop-inset", "carousel-reference", "carousel-uncontained-widths", "components-a", "components-b", "elements-a", "elements-b", "heap-budgets-d", "layout-count", "ssr-a", "ssr-b", "ssr-upgrade", "zoom-shadow"]));
     // A group keeps only its selected checks, in their order.
     expect(result.matrix.find((group) => group.group === "components-a")?.checks).toEqual(["core:check"]);
     expect(result.matrix.find((group) => group.group === "components-a-interactions")?.checks).toEqual(["carousel:check"]);

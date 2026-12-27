@@ -2,7 +2,7 @@
   "checks": [
     "forced-colors-buttons:check",
     "form-reconnect:check",
-    "heap-budgets:check:d",
+    "heap-budgets:check:a",
     "icon-button-spring-motion:check",
     "icon-button-tooltip:check",
     "ripple-zoom:check"

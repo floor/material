@@ -26,7 +26,7 @@
     "carousel-wheel-snap:check",
     "carousel:check",
     "elements:check:a",
-    "heap-budgets:check:c",
+    "heap-budgets:check:d",
     "ssr-upgrade:check",
     "ssr:check:a",
     "ssr:check:b",

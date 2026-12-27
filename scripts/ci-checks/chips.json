@@ -3,7 +3,7 @@
     "chip-avatar-shape:check",
     "chip-expressive:check",
     "chip-hit-target:check",
-    "heap-budgets:check:a",
+    "heap-budgets:check:c",
     "input-chip-selection:check",
     "material-compat:check",
     "ripple-zoom:check",
