@@ -16,6 +16,9 @@ Definition (one source, one number):
 - Denominator identity (holds per family and globally):
     denominator = measured + notYetMeasured + notMeasurable + notImplemented + acceptedDeviation
     measured    = match + candidate + differs
+- `parity` counts the subset of `measured` rows whose material implementation
+  names `method: "parity"` (a select row verified by select-field-parity:check).
+  It is a source count, not a separate denominator bucket.
 - Sum identity (guaranteed by construction):
     totals[k] == sum(per_family[slug][k] for slug in per_family)
   for every bucket in COUNT_KEYS.
@@ -42,6 +45,7 @@ COUNT_KEYS = (
     "match",
     "candidate",
     "differs",
+    "parity",
     "notYetMeasured",
     "notMeasurable",
     "notImplemented",
@@ -90,6 +94,10 @@ def entry_status(entry, impl="material"):
     return ((entry.get("implementations") or {}).get(impl) or {}).get("status") or "no-value"
 
 
+def entry_method(entry, impl="material"):
+    return ((entry.get("implementations") or {}).get(impl) or {}).get("method") or ""
+
+
 def _stem_matches(family_slug, key):
     """True when the key's `md.comp.<part>` segment matches `family_slug` (plural-insensitive)."""
     parts = key.split(".")
@@ -109,10 +117,11 @@ def _choose_owner(key, candidate_families):
     return unique_fams[0]
 
 
-def _bucket_counts(statuses):
+def _bucket_counts(statuses, parity=0):
     counts = collections.Counter(statuses)
     out = {name: counts.get(status, 0) for status, name in DENOMINATOR_BUCKETS.items()}
     out["measured"] = out["match"] + out["candidate"] + out["differs"]
+    out["parity"] = parity
     out["denominator"] = (
         out["measured"]
         + out["notYetMeasured"]
@@ -143,26 +152,41 @@ def compute_export_totals(families, compose_version=None, compose_date=None):
             key = entry.get("key")
             if not is_token_key(key):
                 continue
-            key_rows[key].append((fam, entry_status(entry, "material"), entry_status(entry, "compose")))
+            key_rows[key].append((
+                fam,
+                entry_status(entry, "material"),
+                entry_method(entry, "material"),
+                entry_status(entry, "compose"),
+            ))
 
     owners = {}
     resolved_material = {}
+    resolved_method = {}
     resolved_compose = {}
     for key, rows in key_rows.items():
-        owners[key] = _choose_owner(key, [fam for fam, _, _ in rows])
+        owners[key] = _choose_owner(key, [fam for fam, _, _, _ in rows])
         mat = rows[0][1]
-        for _, st, _ in rows[1:]:
+        method = rows[0][2]
+        for _, st, md, _ in rows[1:]:
             if st in MEASURED and mat not in MEASURED:
                 mat = st
+                method = md
         resolved_material[key] = mat
-        comp = next((cst for _, _, cst in rows if cst not in EXCLUDED), rows[0][2])
+        resolved_method[key] = method
+        comp = next((cst for _, _, _, cst in rows if cst not in EXCLUDED), rows[0][3])
         resolved_compose[key] = comp
 
     owned_statuses = {fam: [] for fam in family_order}
+    owned_parity = {fam: 0 for fam in family_order}
     for key, owner in owners.items():
         owned_statuses.setdefault(owner, []).append(resolved_material[key])
+        if resolved_material[key] in MEASURED and resolved_method.get(key) == "parity":
+            owned_parity[owner] = owned_parity.get(owner, 0) + 1
 
-    per_family = {fam: _bucket_counts(owned_statuses.get(fam, [])) for fam in family_order}
+    per_family = {
+        fam: _bucket_counts(owned_statuses.get(fam, []), owned_parity.get(fam, 0))
+        for fam in family_order
+    }
 
     shared_keys = {}
     for fam, entries in families:
@@ -250,8 +274,10 @@ def verify_export_agreement(export_dir):
             + counts["acceptedDeviation"]
         ):
             raise ValueError(f"{slug}-family.json fails denominator identity")
+        if counts.get("parity", 0) > counts["measured"]:
+            raise ValueError(f"{slug}-family.json parity exceeds measured")
         for k in COUNT_KEYS:
-            summed[k] += counts[k]
+            summed[k] += counts.get(k, 0)
 
     if set(families_in_totals.keys()) != seen_slugs:
         raise ValueError(
@@ -259,10 +285,12 @@ def verify_export_agreement(export_dir):
         )
 
     for k in COUNT_KEYS:
-        if summed[k] != totals.get(k):
+        if summed[k] != totals.get(k, 0):
             raise ValueError(
                 f"totals.json totals.{k} ({totals.get(k)}) != sum of family counts ({summed[k]})"
             )
+    if totals.get("parity", 0) > totals["measured"]:
+        raise ValueError(f"totals.json parity ({totals.get('parity')}) exceeds measured ({totals['measured']})")
 
     compose = totals_doc.get("compose")
     if isinstance(compose, dict):
@@ -288,5 +316,6 @@ def gate_line(totals):
         "md3.io export totals (unique token keys): denominator {denominator}, measured {measured} "
         "(match {match}, candidate {candidate}, differs {differs}), notYetMeasured {notYetMeasured}, "
         "notMeasurable {notMeasurable}, notImplemented {notImplemented}, acceptedDeviation {acceptedDeviation} "
-        "(outside denominator: notApplicable {excludedNotApplicable}, noValue {excludedNoValue})"
+        "(outside denominator: notApplicable {excludedNotApplicable}, noValue {excludedNoValue}), "
+        "parity {parity}"
     ).format(**fields)

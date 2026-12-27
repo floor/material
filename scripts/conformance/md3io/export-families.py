@@ -7,6 +7,7 @@ REF = os.environ.get("M3_MATRIX_REF", "origin/next")
 
 sys.path.insert(0, os.path.join(WT, "scripts/conformance/md3io"))
 from generator_guard import classify, generator_failure  # noqa: E402
+from select_parity import parity_decision, parity_gate  # noqa: E402
 from export_totals import (  # noqa: E402
     compute_export_totals,
     gate_line,
@@ -124,6 +125,7 @@ def token_classes():
 
 
 TOKEN_CLASS = token_classes()
+PARITY_GATE = parity_gate(WT)
 
 
 def resolver_classes():
@@ -774,6 +776,19 @@ def build(slug, comp):
             mreason = stated if stated and stated != "The current M3 variant is missing from the library" else "the library does not implement this variant or API"
             if ni_entry.get("issue"):
                 mise = "floor/material#%s" % ni_entry["issue"]
+        parity_sourced = False
+        if norm(slug) == "text-fields" and mstatus == "not-yet-measured":
+            decision = parity_decision(n, PARITY_GATE, ROW_INDEX.get)
+            if decision is not None:
+                if decision["status"] == "match":
+                    mstatus = "match"
+                    mval = decision.get("value")
+                    mres = decision.get("resolved")
+                    mreason = decision.get("reason")
+                    parity_sourced = True
+                else:
+                    mstatus = decision["status"]
+                    mreason = decision.get("reason")
         fval = None
         fstatus = "no-value"
         if n in FL:
@@ -816,7 +831,7 @@ def build(slug, comp):
                     "value": mval,
                     "resolved": mres,
                     "status": mstatus,
-                    "method": ("declared" if mstatus in ("not-implemented", "not-applicable", "accepted-deviation") else "measured"),
+                    "method": ("parity" if parity_sourced else ("declared" if mstatus in ("not-implemented", "not-applicable", "accepted-deviation") else "measured")),
                     **({"reason": mreason} if mreason else {}),
                     **({"issue": mise} if mise else {}),
                 },
