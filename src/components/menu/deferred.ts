@@ -282,7 +282,7 @@ export const createDeferredMenu = (config: DeferredMenuConfig): DeferredMenuComp
       abortLoad = reject;
       import("./index").then(({ default: createMenu }) => {
         if (destroyed) return;
-        menu = createMenu({ ...config, opener: openerTarget, items, position, on: undefined, visible: false, manualOpen: true });
+        menu = createMenu({ ...config, opener: openerTarget, items, position, on: {}, visible: false, manualOpen: true });
         menu.setSelected(selected);
         // The eager opener prepares an IDREF at construction. A preloaded,
         // detached surface must not leave that dangling reference on the page.
