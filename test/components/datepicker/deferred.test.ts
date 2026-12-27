@@ -147,6 +147,24 @@ for (const [name, create] of [["default", createDatePicker], ["deferred", create
     expect(dialogOf(picker).getAttribute("aria-labelledby")).toBeTruthy();
   });
 
+  test(`${name}: ArrowDown respects focus moved by the input change listener (#2340)`, () => {
+    const picker = mount({ variant: "docked", animate: false, locale: "en-US" }, create);
+    const other = document.createElement("button");
+    document.body.append(other);
+    const events: string[] = [];
+    picker.on("change", value => {
+      events.push(value.iso);
+      other.focus();
+    });
+    picker.on("open", () => events.push("open"));
+    picker.input.focus();
+    picker.input.value = "03/15/2026";
+    picker.input.dispatchEvent(new dom.window.KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true }));
+    expect(events).toEqual(["2026-03-15"]);
+    expect(document.activeElement === other).toBe(true);
+    expect(picker.isOpen()).toBe(false);
+  });
+
   test(`${name}: docked Enter restores range draft, empty half-range, and navigated month without duplicate change (#2340)`, async () => {
     // 1. Docked range, committed Sep 10-15, open, click Sep 20 (half a range),
     //    focus input, Enter -> draft Sep 20 is discarded, clicking Sep 25 starts a new range.
