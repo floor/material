@@ -121,7 +121,8 @@ export const describe = (spec: ComponentSpec): Described => {
     attributes.set(shadowed ? `default${pascal(key)}` : key, { name, type: attribute.type, shadowed });
   }
   if (spec.slot) attributes.set(spec.slot.attribute, { name: spec.slot.attribute, type: "string", shadowed: false });
-  const shadowedBy = new Map([...attributes.values()].filter((a) => a.shadowed).map((a) => [a.name, a]));
+  const shadowedBy = new Map<string, AttributeProp>();
+  for (const attr of attributes.values()) if (attr.shadowed) shadowedBy.set(attr.name, attr);
   return {
     attributes,
     properties,

@@ -480,7 +480,7 @@
     "core/utils/theme.js": "0300f454f1b4f9725ca12f05d1d14cdf73f07f396f7c831df6c44ed898218d4a",
     "core/utils/url.js": "8aeaaa74dfe47b4b6cfb7516a1facb0604899af3739ab918885dadc9a22d6dd9",
     "core/utils/warn.js": "2d0cf196d6b966e063e6a901946ebb6daf041a84b3d266c2923fb18189622762",
-    "elements/adapter.js": "bbede57b1591b97e854d012521d885a9e731454fd7b845a4aea42a00acaf643a",
+    "elements/adapter.js": "650d98062f260ff21ee8bdc89165d240bf4373d999cb507a8d45c15662ffeb21",
     "elements/badge.js": "68b25350f4e354a15a7811dd88f19c28f067dbb7edfebe76c61864d760685bd2",
     "elements/bottom-app-bar.js": "272f650108548b87c53bfedacc89c31fdf91e4eae85b3e862a6e6ddbf40b8b8a",
     "elements/bottom-sheet.js": "40da466dc18edd08b393d2d94b5354fa29bf78db0a4d302524ae1eb79a5149b3",
