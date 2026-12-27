@@ -1,3 +1,3 @@
 Section: Fixed
 
-**Time picker**: OK respects a listener clearing the value. Empty dialogs reopen with the current time as a draft. (#2337)
+**Time picker**: OK respects a listener clearing the value without firing a second change. (#2337)
