@@ -956,13 +956,11 @@ $_standard-default-spatial: 325ms v.spring-linear((
     position: relative;
     display: grid;
     place-items: center;
-    width: $minimum-target;
-    height: $minimum-target;
-    padding: 4px;
-    // Lay out the visible 40dp circle inside the 48dp hit target.
-    margin: -4px;
+    // The icon button's ::after keeps the 48dp hit target around this box.
+    width: var(--#{$component}-period-size);
+    height: var(--#{$component}-period-size);
+    padding: 0;
 
-    &::before { inset: 4px; }
     &:disabled { color: t.alpha('on-surface', 0.38); background: none; cursor: default; }
   }
 
