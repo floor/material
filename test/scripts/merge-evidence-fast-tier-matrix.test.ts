@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { verifyEvidence, type EvidenceInput, type MergeEvidenceRules } from "../../scripts/merge-evidence";
+import { verifyEvidence, type CompareInfo, type EvidenceInput, type MergeEvidenceRules } from "../../scripts/merge-evidence";
 
 // Adversarial coverage for scripts/merge-evidence.ts on a fast-tier PR:
 // a component change under src/ is selected for matrix:check by guard-checks
@@ -24,7 +24,7 @@ const input = (body: string): EvidenceInput => ({
   commits: clone(fixture.commits),
   comments: [{ ...clone(fixture.comments[0]), body }, ...clone(fixture.comments.slice(1))],
   reviews: clone(fixture.reviews),
-  compare: async (base: string, head: string) => (clone(fixture.compare) as Record<string, unknown>)[`${base}...${head}`] ?? null,
+  compare: async (base: string, head: string) => (clone(fixture.compare) as Record<string, CompareInfo>)[`${base}...${head}`] ?? null,
   run: async (id: string) => (fixture.runs[id] ?? null),
   runJobs: async (id: string) => (fixture.jobs[id] ?? null),
 });
