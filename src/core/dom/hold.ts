@@ -67,102 +67,186 @@ export function isHoldSurface(root: HTMLElement, path: HoldPath): boolean {
   return false;
 }
 
-class DocumentHold {
-  private rootListeners = new WeakMap<EventTarget, Set<Registration>>();
-  private count = 0;
-  private pending?: Press;
-  private downStarted = new WeakMap<PointerEvent, number | null>();
-  private guard?: Guard;
-  private timer?: number;
-  private observer?: MutationObserver;
-  private watching = false;
-  private readonly view: Window & typeof globalThis;
+type DocumentHold = {
+  register(root: HTMLElement | ShadowRoot, registration: Registration): () => void;
+  suppresses(target: HTMLElement): boolean;
+};
 
-  constructor(private readonly doc: Document, view: Window & typeof globalThis) {
-    this.view = view;
-    doc.addEventListener("pointerdown", this.newDown, true);
-  }
+function createDocumentHold(doc: Document, view: Window & typeof globalThis): DocumentHold {
+  const rootListeners = new WeakMap<EventTarget, Set<Registration>>();
+  const downStarted = new WeakMap<PointerEvent, number | null>();
+  let count = 0;
+  let pending: Press | undefined;
+  let guard: Guard | undefined;
+  let timer: number | undefined;
+  let observer: MutationObserver | undefined;
+  let watching = false;
 
-  private watch(): void {
-    if (this.watching) return;
-    this.watching = true;
-    const { doc, view } = this;
-    doc.addEventListener("pointermove", this.move, true);
-    doc.addEventListener("pointerup", this.up, true);
-    doc.addEventListener("pointercancel", this.captureLost, true);
-    doc.addEventListener("lostpointercapture", this.captureLost, true);
-    doc.addEventListener("scroll", this.cancelPending, true);
-    doc.addEventListener("visibilitychange", this.visibility);
-    doc.addEventListener("keydown", this.keyboard, true);
-    doc.addEventListener("contextmenu", this.context, true);
-    doc.addEventListener("click", this.click, true);
-    view.addEventListener("blur", this.abort);
-    view.addEventListener("pagehide", this.abort);
-  }
+  const clearTimer = (): void => {
+    view.clearTimeout(timer);
+    timer = undefined;
+  };
 
-  register(root: HTMLElement | ShadowRoot, registration: Registration): () => void {
-    let list = this.rootListeners.get(root);
-    if (!list) {
-      list = new Set();
-      this.rootListeners.set(root, list);
-      root.addEventListener("pointerdown", this.collect, true);
-    }
-    list.add(registration);
-    this.count++;
-    return () => {
-      if (!list.delete(registration)) return;
-      if (!list.size) {
-        this.rootListeners.delete(root);
-        root.removeEventListener("pointerdown", this.collect, true);
-      }
-      if (this.pending?.winner.registration === registration) this.cancelPending();
-      this.count--;
-      this.teardownIfIdle();
-    };
-  }
+  const detachShadows = (press: Press): void => {
+    for (const root of press.shadows) root.removeEventListener("scroll", cancelPending, true);
+    observer?.disconnect();
+    observer = undefined;
+  };
 
-  suppresses(target: HTMLElement): boolean {
-    const press = this.guard?.press ?? this.pending;
-    return !!press && press.winner.registration.kind !== "tooltip" && press.targets.has(target);
-  }
+  const setWatching = (on: boolean): void => {
+    watching = on;
+    const method = on ? "addEventListener" : "removeEventListener";
+    for (const [target, type, fn, capture] of listeners) target[method](type, fn, capture);
+  };
 
-  private collect = (incoming: Event): void => {
-    const down = incoming as PointerEvent;
-    if (down.pointerType !== "touch" || !down.isPrimary || down.button !== 0 || !down.currentTarget ||
-        this.downStarted.get(down) === null) return;
+  const unwatchIfIdle = (): void => {
+    if (!pending && !guard && watching) setWatching(false);
+  };
 
-    const path = down.composedPath();
-    const registrations = this.rootListeners.get(down.currentTarget);
-    for (const registration of registrations ?? []) {
-      const claim = registration.resolve(down, path);
-      if (!claim) continue;
-      if (this.downStarted.get(down) === null || !registrations?.has(registration)) {
-        claim.cancel();
-        continue;
-      }
-      this.offer(down, { registration, claim });
-    }
+  const teardownIfIdle = (): void => {
+    if (count || guard) return;
+    cancelPending();
+    doc.removeEventListener("pointerdown", newDown, true);
+    delete (doc as HoldDocument)[KEY];
+  };
 
-    const press = this.pending;
-    if (press?.down !== down) return;
-    for (const entry of path) {
-      const root = entry as ShadowRoot | undefined;
-      if (root?.nodeType !== 11 || !shadowHost(root) || press.shadows.has(root)) continue;
-      press.shadows.add(root);
-      root.addEventListener("scroll", this.cancelPending, true);
+  const cancelPending = (): void => {
+    const press = pending;
+    if (!press) return;
+    pending = undefined;
+    downStarted.set(press.down, null);
+    detachShadows(press);
+    clearTimer();
+    press.restoreCallout?.();
+    press.winner.claim.cancel();
+    unwatchIfIdle();
+  };
+
+  const clearGuard = (): void => {
+    if (!guard) return;
+    guard.press.restoreCallout?.();
+    guard = undefined;
+    clearTimer();
+    unwatchIfIdle();
+    teardownIfIdle();
+  };
+
+  const startGuardExpiry = (): void => {
+    clearTimer();
+    timer = view.setTimeout(clearGuard, 700);
+  };
+
+  const newDown = (down: PointerEvent): void => {
+    const start = view.performance.now();
+    cancelPending();
+    clearGuard();
+    downStarted.set(down, start);
+  };
+
+  const keyboard = (): void => { clearGuard(); };
+  const abort = (): void => { cancelPending(); clearGuard(); };
+  const visibility = (): void => { if (doc.hidden) abort(); };
+
+  const move = (event: PointerEvent): void => {
+    const down = pending?.down;
+    if (down?.pointerId === event.pointerId && distance(event, down) > 8) cancelPending();
+  };
+
+  const up = (event: PointerEvent): void => {
+    if (pending?.down.pointerId === event.pointerId) cancelPending();
+    if (guard?.press.down.pointerId !== event.pointerId) return;
+    guard.release = event;
+    startGuardExpiry();
+  };
+
+  const captureLost = (event: PointerEvent): void => {
+    if (pending?.down.pointerId === event.pointerId) cancelPending();
+    if (guard?.press.down.pointerId === event.pointerId && !guard.release && timer === undefined) startGuardExpiry();
+  };
+
+  const context = (event: MouseEvent): void => {
+    const press = guard?.press ?? pending;
+    if (!press?.winner || press.winner.registration.kind === "tooltip") return;
+    const pointer = event as PointerEvent;
+    if (pointer.pointerType && (pointer.pointerType !== "touch" || pointer.pointerId !== press.down.pointerId)) return;
+    if (!inPath(press.winner.claim.target, event.composedPath()) || (!pointer.pointerType && distance(event, press.down) > 8)) return;
+    event.preventDefault();
+  };
+
+  const click = (event: MouseEvent): void => {
+    if (!guard?.release || guard.clicked || event.detail <= 0) return;
+    const pointer = event as PointerEvent;
+    const sameTarget = inPath(guard.press.winner!.claim.target, event.composedPath()) || event.target === guard.release.target;
+    const samePoint = distance(event, guard.release) <= 8;
+    if (pointer.pointerType === "touch" ? pointer.pointerId !== guard.press.down.pointerId || (!sameTarget && !samePoint) : !sameTarget || !samePoint) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    guard.clicked = true;
+  };
+
+  const listeners: readonly [EventTarget, string, EventListener, boolean?][] = [
+    [doc, "pointermove", move as EventListener, true],
+    [doc, "pointerup", up as EventListener, true],
+    [doc, "pointercancel", captureLost as EventListener, true],
+    [doc, "lostpointercapture", captureLost as EventListener, true],
+    [doc, "scroll", cancelPending, true],
+    [doc, "visibilitychange", visibility],
+    [doc, "keydown", keyboard, true],
+    [doc, "contextmenu", context as EventListener, true],
+    [doc, "click", click as EventListener, true],
+    [view, "blur", abort],
+    [view, "pagehide", abort],
+  ];
+
+  const observeValidity = (claim: HoldClaim): void => {
+    if (!view.MutationObserver) return;
+    observer = new view.MutationObserver(() => { if (!claim.valid()) cancelPending(); });
+    const attributes = ["disabled", "aria-disabled", "inert", "hidden", "id", "data-id"];
+    for (let node: Element | null = claim.target; node; node = parent(node)) {
+      observer.observe(node, { childList: true, attributeFilter: attributes, subtree: node === claim.target });
+      if (node.parentNode?.nodeType === 11) observer.observe(node.parentNode, { childList: true });
     }
   };
 
-  private offer(down: PointerEvent, candidate: Candidate): void {
-    const press = this.pending;
+  const watchWinner = (press: Press): void => {
+    observer?.disconnect();
+    press.restoreCallout?.();
+    press.restoreCallout = undefined;
+    const { claim, registration } = press.winner;
+    observeValidity(claim);
+    if (registration.kind === "tooltip") return;
+    const { style } = claim.target;
+    const property = "-webkit-touch-callout";
+    const previous = style.getPropertyValue(property);
+    const previousPriority = style.getPropertyPriority(property);
+    style.setProperty(property, "none");
+    press.restoreCallout = () => {
+      if (style.getPropertyValue(property) === "none") style.setProperty(property, previous, previousPriority);
+    };
+  };
+
+  const commit = (press: Press): void => {
+    const winner = press.winner;
+    if (pending !== press || !winner || !winner.claim.valid()) { if (pending === press) cancelPending(); return; }
+    const { clientX, clientY } = press.down;
+    pending = undefined;
+    detachShadows(press);
+    timer = undefined;
+    if (winner.registration.kind !== "tooltip") guard = { press };
+    winner.claim.commit({ clientX, clientY, originalEvent: press.down });
+    unwatchIfIdle();
+  };
+
+  const offer = (down: PointerEvent, candidate: Candidate): void => {
+    const press = pending;
     if (!press) {
-      const pending = { down, winner: candidate, targets: new Set([candidate.claim.target]), shadows: new Set<ShadowRoot>() };
-      this.pending = pending;
-      this.watch();
-      this.watchWinner(pending);
-      const now = this.view.performance.now();
-      const elapsed = now - (this.downStarted.get(down) ?? now);
-      this.timer = this.view.setTimeout(() => this.commit(pending), Math.max(0, 500 - elapsed));
+      const next: Press = { down, winner: candidate, targets: new Set([candidate.claim.target]), shadows: new Set() };
+      pending = next;
+      if (!watching) setWatching(true);
+      watchWinner(next);
+      const now = view.performance.now();
+      const elapsed = now - (downStarted.get(down) ?? now);
+      timer = view.setTimeout(() => commit(next), Math.max(0, 500 - elapsed));
       return;
     }
 
@@ -176,149 +260,65 @@ class DocumentHold {
       return;
     }
     press.winner = candidate;
-    this.watchWinner(press);
+    watchWinner(press);
     previous.claim.cancel();
-  }
+  };
 
-  private watchWinner(press: Press): void {
-    this.observer?.disconnect();
-    press.restoreCallout?.();
-    press.restoreCallout = undefined;
-    const { claim, registration } = press.winner;
-    this.observeValidity(claim);
-    if (registration.kind === "tooltip") return;
-    const { style } = claim.target;
-    const property = "-webkit-touch-callout";
-    const previous = style.getPropertyValue(property);
-    const previousPriority = style.getPropertyPriority(property);
-    style.setProperty(property, "none");
-    press.restoreCallout = () => {
-      if (style.getPropertyValue(property) === "none") style.setProperty(property, previous, previousPriority);
-    };
-  }
+  const collect = (incoming: Event): void => {
+    const down = incoming as PointerEvent;
+    if (down.pointerType !== "touch" || !down.isPrimary || down.button !== 0 || !down.currentTarget ||
+        downStarted.get(down) === null) return;
 
-  private observeValidity(claim: HoldClaim): void {
-    if (!this.view.MutationObserver) return;
-    const observer = new this.view.MutationObserver(() => { if (!claim.valid()) this.cancelPending(); });
-    this.observer = observer;
-    const attributes = ["disabled", "aria-disabled", "inert", "hidden", "id", "data-id"];
-    for (let node: Element | null = claim.target; node; node = parent(node)) {
-      observer.observe(node, { childList: true, attributeFilter: attributes, subtree: node === claim.target });
-      if (node.parentNode?.nodeType === 11) observer.observe(node.parentNode, { childList: true });
+    const path = down.composedPath();
+    const registrations = rootListeners.get(down.currentTarget);
+    for (const registration of registrations ?? []) {
+      const claim = registration.resolve(down, path);
+      if (!claim) continue;
+      if (downStarted.get(down) === null || !registrations?.has(registration)) {
+        claim.cancel();
+        continue;
+      }
+      offer(down, { registration, claim });
     }
-  }
 
-  private commit(press: Press): void {
-    const winner = press.winner;
-    if (this.pending !== press || !winner || !winner.claim.valid()) { if (this.pending === press) this.cancelPending(); return; }
-    const { clientX, clientY } = press.down;
-    this.pending = undefined;
-    this.detachShadows(press);
-    this.timer = undefined;
-    if (winner.registration.kind !== "tooltip") this.guard = { press };
-    winner.claim.commit({ clientX, clientY, originalEvent: press.down });
-    this.unwatchIfIdle();
-  }
-
-  private cancelPending = (): void => {
-    const press = this.pending;
-    if (!press) return;
-    this.pending = undefined;
-    this.downStarted.set(press.down, null);
-    this.detachShadows(press);
-    this.clearTimer();
-    press.restoreCallout?.();
-    press.winner.claim.cancel();
-    this.unwatchIfIdle();
-  };
-  private detachShadows(press: Press): void {
-    for (const root of press.shadows) root.removeEventListener("scroll", this.cancelPending, true);
-    this.observer?.disconnect();
-    this.observer = undefined;
-  }
-  private clearTimer(): void {
-    this.view.clearTimeout(this.timer);
-    this.timer = undefined;
-  }
-  private clearGuard(): void {
-    if (!this.guard) return;
-    this.guard.press.restoreCallout?.();
-    this.guard = undefined;
-    this.clearTimer();
-    this.unwatchIfIdle();
-    this.teardownIfIdle();
-  }
-  private newDown = (down: PointerEvent): void => {
-    const start = this.view.performance.now();
-    this.cancelPending();
-    this.clearGuard();
-    this.downStarted.set(down, start);
-  };
-  private keyboard = (): void => { this.clearGuard(); };
-  private abort = (): void => { this.cancelPending(); this.clearGuard(); };
-  private visibility = (): void => { if (this.doc.hidden) this.abort(); };
-  private move = (event: PointerEvent): void => {
-    const down = this.pending?.down;
-    if (down?.pointerId === event.pointerId && distance(event, down) > 8) this.cancelPending();
-  };
-  private up = (event: PointerEvent): void => {
-    if (this.pending?.down.pointerId === event.pointerId) this.cancelPending();
-    if (this.guard?.press.down.pointerId !== event.pointerId) return;
-    this.guard.release = event;
-    this.startGuardExpiry();
-  };
-  private captureLost = (event: PointerEvent): void => {
-    if (this.pending?.down.pointerId === event.pointerId) this.cancelPending();
-    if (this.guard?.press.down.pointerId === event.pointerId && !this.guard.release && this.timer === undefined) this.startGuardExpiry();
-  };
-  private startGuardExpiry(): void {
-    this.clearTimer();
-    this.timer = this.view.setTimeout(() => this.clearGuard(), 700);
-  }
-  private context = (event: MouseEvent): void => {
-    const press = this.guard?.press ?? this.pending;
-    if (!press?.winner || press.winner.registration.kind === "tooltip") return;
-    const pointer = event as PointerEvent;
-    if (pointer.pointerType && (pointer.pointerType !== "touch" || pointer.pointerId !== press.down.pointerId)) return;
-    if (!inPath(press.winner.claim.target, event.composedPath()) || (!pointer.pointerType && distance(event, press.down) > 8)) return;
-    event.preventDefault();
-  };
-  private click = (event: MouseEvent): void => {
-    const guard = this.guard;
-    if (!guard?.release || guard.clicked || event.detail <= 0) return;
-    const pointer = event as PointerEvent;
-    const sameTarget = inPath(guard.press.winner!.claim.target, event.composedPath()) || event.target === guard.release.target;
-    const samePoint = distance(event, guard.release) <= 8;
-    if (pointer.pointerType === "touch" ? pointer.pointerId !== guard.press.down.pointerId || (!sameTarget && !samePoint) : !sameTarget || !samePoint) return;
-    event.preventDefault();
-    event.stopImmediatePropagation();
-    guard.clicked = true;
+    const press = pending;
+    if (press?.down !== down) return;
+    for (const entry of path) {
+      const root = entry as ShadowRoot | undefined;
+      if (root?.nodeType !== 11 || !shadowHost(root) || press.shadows.has(root)) continue;
+      press.shadows.add(root);
+      root.addEventListener("scroll", cancelPending, true);
+    }
   };
 
-  private unwatchIfIdle(): void {
-    if (this.pending || this.guard || !this.watching) return;
-    this.watching = false;
-    const { doc, view } = this;
-    doc.removeEventListener("pointermove", this.move, true);
-    doc.removeEventListener("pointerup", this.up, true);
-    doc.removeEventListener("pointercancel", this.captureLost, true);
-    doc.removeEventListener("lostpointercapture", this.captureLost, true);
-    doc.removeEventListener("scroll", this.cancelPending, true);
-    doc.removeEventListener("visibilitychange", this.visibility);
-    doc.removeEventListener("keydown", this.keyboard, true);
-    doc.removeEventListener("contextmenu", this.context, true);
-    doc.removeEventListener("click", this.click, true);
-    view.removeEventListener("blur", this.abort);
-    view.removeEventListener("pagehide", this.abort);
-  }
+  doc.addEventListener("pointerdown", newDown, true);
 
-  private teardownIfIdle(): void {
-    if (this.count || this.guard) return;
-    this.cancelPending();
-    const doc = this.doc;
-    doc.removeEventListener("pointerdown", this.newDown, true);
-    delete (doc as HoldDocument)[KEY];
-  }
+  return {
+    register(root, registration) {
+      let list = rootListeners.get(root);
+      if (!list) {
+        list = new Set();
+        rootListeners.set(root, list);
+        root.addEventListener("pointerdown", collect, true);
+      }
+      list.add(registration);
+      count++;
+      return () => {
+        if (!list.delete(registration)) return;
+        if (!list.size) {
+          rootListeners.delete(root);
+          root.removeEventListener("pointerdown", collect, true);
+        }
+        if (pending?.winner.registration === registration) cancelPending();
+        count--;
+        teardownIfIdle();
+      };
+    },
+    suppresses(target) {
+      const press = guard?.press ?? pending;
+      return !!press && press.winner.registration.kind !== "tooltip" && press.targets.has(target);
+    },
+  };
 }
 
 type HoldDocument = Document & { [KEY]?: DocumentHold };
@@ -328,7 +328,7 @@ export function registerHold(root: HTMLElement | ShadowRoot, options: Registrati
   const document = root.ownerDocument as HoldDocument;
   const view = document.defaultView;
   if (!view) return () => {};
-  return (document[KEY] ??= new DocumentHold(document, view)).register(root, { ...options });
+  return (document[KEY] ??= createDocumentHold(document, view)).register(root, { ...options });
 }
 
 export function holdSuppressesTooltip(target: HTMLElement): boolean {
