@@ -89,6 +89,7 @@ export function createDatePickerShell<M extends string = "single">(
     dateFormat: settings.dateFormat || getLocaleDateFormat(locale), variant: settings.variant === "modal" || settings.variant === "modal-input" || settings.variant === "fullscreen" ? settings.variant : "docked",
     selectionMode: settings.selectionMode === "range" ? "range" : "single", inputMode: settings.variant === "modal-input",
     specialDates: (settings.specialDates ?? []).map(item => ({ ...item })),
+    hasFocusedEdit: () => !modal && activeElementOf(input) === input && pendingEdit(),
     isAllowed: date => (!state.minDate || date >= state.minDate) && (!state.maxDate || date <= state.maxDate) && !state.specialDates.some(item => { const special = parseDate(item.date); return item.disabled && special && isSameDay(date, special); }),
   };
   const modal = state.variant !== "docked";
@@ -282,10 +283,10 @@ export function createDatePickerShell<M extends string = "single">(
   // supersedes the pending edit, even if it just starts a range.
   const onDialogMouse = (event: MouseEvent) => {
     const down = event.type === "mousedown";
-    if (!modal && event.button === 0 && pendingEdit() && activeElementOf(input) === input
-      && event.target instanceof Element && event.target.closest("button[data-date]:enabled")) {
-      if (down) event.preventDefault();
-      else syncInput();
+    if (event.button === 0 && state.hasFocusedEdit() && event.target instanceof Element) {
+      const button = event.target.closest("button:enabled");
+      if (down && button) event.preventDefault();
+      else if (button?.hasAttribute("data-date")) syncInput();
     }
     if (down) return;
     clickSurface(event); onOutside(event); event.stopPropagation();
