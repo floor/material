@@ -5,6 +5,7 @@ import * as sass from "sass";
 import { renderElement } from "../src/ssr/index";
 import { registerStyles } from "../src/elements/index";
 import type createTimePicker from "../src/components/timepicker";
+import type { TimepickerElement } from "../src/elements/timepicker";
 import { preupgradeSheet } from "../src/elements/styles";
 import { baseStyles } from "../scripts/style-manifest";
 import { engines, expect, test, type Page } from "./fixtures";
@@ -150,6 +151,64 @@ test.beforeAll(async () => {
   });
   assert(bundle.success, String(bundle.logs));
   code = await bundle.outputs[0]!.text();
+});
+
+test("inline time commits reach listeners and the form before input returns", async ({ launchBrowser }) => {
+  const browser = await launchBrowser();
+  try {
+    const page = await browser.newPage({ reducedMotion: "reduce" });
+    await page.setContent('<!doctype html><form></form>');
+    await page.addScriptTag({ content: code });
+    const observed = await page.evaluate(() => {
+      const form = document.querySelector("form")!;
+      const submitted = () => new FormData(form).get("appointment");
+      const choosePM = (root: ParentNode) =>
+        root.querySelector<HTMLElement>(".mtrl-time-picker__period-pm")!.click();
+      type Payload = { value: string; draftValue?: string };
+      // Snapshot synchronously. A read after click() would miss a late commit.
+      const snapshot = (type: string, data: Payload, getter: string | undefined) => ({
+        type, value: data.value, draft: data.draftValue ?? null, getter, submitted: submitted(),
+      });
+      type Row = ReturnType<typeof snapshot>;
+      const callbacks: Row[] = [];
+      const listeners: Row[] = [];
+      const element: Row[] = [];
+      const create = (window as unknown as { createTimePicker: typeof createTimePicker }).createTimePicker;
+      const picker = create({
+        inline: true, type: "input", format: "12h", name: "appointment", value: "09:30",
+        onInput: data => { callbacks.push(snapshot("input", data, picker.getValue())); },
+        onChange: data => { callbacks.push(snapshot("change", data, picker.getValue())); },
+      });
+      picker.on("input", data => { listeners.push(snapshot("input", data, picker.getValue())); });
+      picker.on("change", data => { listeners.push(snapshot("change", data, picker.getValue())); });
+      form.append(picker.element);
+      choosePM(picker.dialogElement);
+      picker.destroy();
+
+      const host = document.createElement("m-timepicker") as TimepickerElement;
+      host.setAttribute("inline", "");
+      host.setAttribute("type", "input");
+      host.setAttribute("format", "12h");
+      host.setAttribute("name", "appointment");
+      host.setAttribute("value", "09:30");
+      form.replaceChildren(host);
+      // Start empty with a deterministic 09:30 on the face.
+      host.value = "";
+      const empty = [host.value, submitted()];
+      for (const type of ["input", "change"]) {
+        host.addEventListener(type, event => {
+          element.push(snapshot(type, (event as CustomEvent<Payload>).detail, host.value));
+        });
+      }
+      choosePM(host.shadowRoot!);
+      return { empty, callbacks, listeners, element };
+    });
+    const commit = { value: "21:30", getter: "21:30", submitted: "21:30" };
+    const events = [{ type: "input", draft: "21:30", ...commit }, { type: "change", draft: null, ...commit }];
+    expect(observed).toEqual({ empty: ["", ""], callbacks: events, listeners: events, element: events });
+  } finally {
+    await browser.close();
+  }
 });
 
 test("timepicker inline targets", async ({ launchBrowser, browserName: engine }) => {
