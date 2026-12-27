@@ -22,8 +22,9 @@ import { createFormValue } from "../../core/dom/form-value";
  */
 let pickers = 0;
 
-const createTimePicker = (
-  config: TimePickerConfig = {}
+export const buildTimePicker = (
+  config: TimePickerConfig = {},
+  host?: { empty: boolean }
 ): TimePickerComponent => {
   const baseConfig = createBaseConfig(config);
 
@@ -102,7 +103,8 @@ const createTimePicker = (
       timeValue,
       baseConfig,
       getApiConfig(baseComponent),
-      formValue
+      formValue,
+      host
     );
 
     // Open when the factory returns, as every overlay's `open` option: the
@@ -119,4 +121,5 @@ const createTimePicker = (
   }
 };
 
+const createTimePicker: (config?: TimePickerConfig) => TimePickerComponent = buildTimePicker;
 export default createTimePicker;
