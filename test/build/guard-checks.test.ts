@@ -688,11 +688,27 @@ describe("scripts/guard-checks.ts", () => {
     expectCoreSet(names);
   });
 
-  test("core set is hostGroups plus SMOKE (34 checks)", () => {
+  test("core set is hostGroups plus SMOKE (43 checks; +9 from split elements-b and core:check rows)", () => {
+    const splitAdditions = [
+      // Split out of elements:check:b (elements-b host group)
+      "a11y-name-role-a:check",
+      "a11y-wrapper-opt-in:check",
+      "a11y-name-role-e:check",
+      "a18-card-actions:check",
+      // Split out of core:check (SMOKE)
+      "direction-late-mount:check",
+      "keyboard-focus:check",
+      "timepicker-transitions:check",
+      "timepicker-seconds-width:check",
+      "icon-button-shape-default:check",
+    ];
     const expected = new Set([...hostGroups().flatMap((g) => g.checks), ...SMOKE]);
     const core = coreSetChecks();
-    expect(core.length).toBe(34);
+    expect(core.length).toBe(43);
     expect(new Set(core)).toEqual(expected);
+    for (const check of splitAdditions) {
+      expect(core).toContain(check);
+    }
   });
 
   test("shared style partial selects core set, stylesheet checks, and checks of importing components only", () => {
