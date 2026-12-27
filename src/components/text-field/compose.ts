@@ -17,36 +17,31 @@ import {
   withSupportingText,
   withTrailingIcon,
 } from "./features";
-import type { withCounter } from "./features/counter";
-import type { withLeadingIcon } from "./features/leading-icon";
-import type { withPrefixText } from "./features/prefix-text";
-import type { withSuffixText } from "./features/suffix-text";
 import { TextFieldConfig, TextFieldComponent } from "./types";
-import { getElementConfig, getApiConfig } from "./config";
+import { createBaseConfig, getElementConfig, getApiConfig } from "./config";
+
+/** An enhancer the shared pipe can splice in; identity where a caller skips it. */
+export type TextFieldStep = <C>(component: C) => C;
+export type TextFieldFeature = (config: TextFieldConfig) => TextFieldStep;
+
+const identity: TextFieldStep = (component) => component;
+const noFeature = (): TextFieldStep => identity;
 
 /**
- * The optional features a caller can add to the shared text-field pipe.
- * Select leaves them out so their modules stay out of its graph.
- */
-export interface TextFieldSteps {
-  leadingIcon?: typeof withLeadingIcon;
-  prefixText?: typeof withPrefixText;
-  suffixText?: typeof withSuffixText;
-  counter?: typeof withCounter;
-}
-
-const identity = <C>(component: C): C => component;
-
-/**
- * Builds a text field from an already resolved config. The common pipe ends at
- * the API; callers that need rows or suggestions apply them to the result.
+ * Builds a text field from config. The common pipe ends at the API; callers
+ * that need rows or suggestions pass them in `after`.
  */
 export const composeTextField = (
-  baseConfig: TextFieldConfig,
-  steps: TextFieldSteps = {},
+  config: TextFieldConfig = {},
+  leadingIcon: TextFieldFeature = noFeature,
+  prefixText: TextFieldFeature = noFeature,
+  suffixText: TextFieldFeature = noFeature,
+  counter: TextFieldFeature = noFeature,
+  after: (textField: TextFieldComponent, baseConfig: TextFieldConfig) => TextFieldComponent = identity,
 ): TextFieldComponent => {
+  const baseConfig = createBaseConfig(config);
   try {
-    return pipe(
+    const textField = pipe(
       createBase, // Base component structure
       withEvents(), // Event handling system
       withElement(getElementConfig(baseConfig)), // Create DOM element
@@ -64,28 +59,21 @@ export const composeTextField = (
       withDensity(baseConfig), // Apply density level, to the input too: it has to exist first
       withTextLabel(baseConfig), // Add text label
       withRequired(baseConfig), // The required asterisk on the label
-      steps.leadingIcon ? steps.leadingIcon(baseConfig) : identity,
+      leadingIcon(baseConfig),
       withTrailingIcon(baseConfig), // Add trailing icon (if specified)
-      steps.prefixText ? steps.prefixText(baseConfig) : identity,
-      steps.suffixText ? steps.suffixText(baseConfig) : identity,
+      prefixText(baseConfig),
+      suffixText(baseConfig),
       withSupportingText(baseConfig), // Add supporting/helper text (if specified)
       withError(baseConfig), // Add error state management
-      steps.counter ? steps.counter(baseConfig) : identity,
+      counter(baseConfig),
       withDisabled(baseConfig), // Add disabled state management
       withPlacement(), // Add dynamic positioning for elements
       (comp) => withAPI(getApiConfig(comp))(comp) // Add public API
     )(baseConfig) as TextFieldComponent;
+    return after(textField, baseConfig);
   } catch (error) {
-    console.error(
-      "TextField creation error:",
-      error instanceof Error ? error.message : String(error)
-    );
-    throw new Error(
-      `Failed to create text field: ${
-        error instanceof Error ? error.message : String(error)
-      }`
-    );
+    const message = error instanceof Error ? error.message : String(error);
+    console.error("TextField creation error:", message);
+    throw new Error(`Failed to create text field: ${message}`);
   }
 };
-
-export default composeTextField;
