@@ -954,6 +954,7 @@
     "drawer-section-height-motion:check": "bunx --bun playwright test browser-checks/drawer-section-height-motion.pw.ts",
     "timepicker-dial-targets:check": "bunx --bun playwright test browser-checks/timepicker-dial-targets.pw.ts",
     "timepicker-toggle-ripple:check": "bunx --bun playwright test browser-checks/timepicker-toggle-ripple.pw.ts",
+    "ripple-pointer-release:check": "bunx --bun playwright test browser-checks/ripple-pointer-release.pw.ts",
     "core:check": "bunx --bun playwright test browser-checks/core.pw.ts",
     "direction-late-mount:check": "bunx --bun playwright test browser-checks/direction-late-mount.pw.ts",
     "timepicker-transitions:check": "bunx --bun playwright test browser-checks/timepicker-transitions.pw.ts",
