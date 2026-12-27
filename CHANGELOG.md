@@ -31,6 +31,13 @@ Older releases:
 
 ## [Unreleased]
 
+## [3.23.12] - 2026-12-27
+
+### Fixed
+
+- **List**: Trailing `m-checkbox` and `m-switch` keep their own checked state and change events in single or non-selectable lists. (#2318)
+- **List**: Stopping a button click inside a row no longer silences later `activate` and `change` events. (#2319)
+
 ## [3.23.11] - 2026-12-26
 
 ### Fixed
@@ -774,7 +781,8 @@ Elements batch stylesheet direction reads, and a failed listener leaves other li
 - **Tooltip**: Absent caret uses its built-in default. Clearing the Vue prop restores it. (#849)
 - **Tabs**: Absent scrollable uses its built-in default. Clearing the Vue prop restores it. (#849)
 
-[Unreleased]: https://github.com/floor/material/compare/v3.23.11...HEAD
+[Unreleased]: https://github.com/floor/material/compare/v3.23.12...HEAD
+[3.23.12]: https://github.com/floor/material/compare/v3.23.11...v3.23.12
 [3.23.11]: https://github.com/floor/material/compare/v3.23.10...v3.23.11
 [3.23.10]: https://github.com/floor/material/compare/v3.23.9...v3.23.10
 [3.23.9]: https://github.com/floor/material/compare/v3.23.8...v3.23.9
