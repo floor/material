@@ -115,8 +115,8 @@ try {
           assert.equal(result.chipHeight, 32, `painted chip height (${result.chipHeight}px) != 32px`);
           assert.equal(result.glyphEndInset, 8, `close glyph end inset (${result.glyphEndInset}px) != 8px`);
           assert.ok(result.hitHeight >= 48, `close target hit height (${result.hitHeight}px) < 48px`);
-          // The close target is 48px wide, reaching 14px past the chip end while
-          // the visible glyph stays 8px from that edge (#1343).
+          // The close target is 48px wide, reaching 8px inward and 6px past the
+          // chip end while the visible glyph stays 8px from that edge (#1343).
           assert.ok(result.beforeWidth >= 48, `close target ::before width (${result.beforeWidth}px) < 48px`);
           assert.ok(result.hitWidth >= 48, `close target hit width (${result.hitWidth}px) < 48px`);
           console.log(`PASS ${label}: hitWidth=${result.hitWidth}px (::before ${result.beforeWidth}px), hitHeight=${result.hitHeight}px, chipHeight=${result.chipHeight}px, glyphEndInset=${result.glyphEndInset}px`);
