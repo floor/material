@@ -348,6 +348,64 @@ const runEngine = async (engine: "chromium" | "webkit", launch: (options?: { vie
     console.log(`${engine} fill width ${round(fill.container.width)} fixed width ${round(fixed.container.width)}`);
     check(Math.abs(fill.container.width - 360) <= 0.5, `${engine} fill: width ${round(fill.container.width)}, expected 360`);
     check(Math.abs(fixed.container.width - 150) <= 0.5, `${engine} fixed: width ${round(fixed.container.width)}, expected 150`);
+
+    // #2333: --mtrl-scroll-field-padding-inline overrides inline padding at every size
+    // for both the factory class and the custom element, while defaults stay 16/16/24px.
+    const paddingResults = await page.evaluate(() => {
+      const { createScrollField, defineScrollField } = (window as unknown as {
+        __m: {
+          createScrollField: (c: Record<string, unknown>) => { element: HTMLElement };
+          defineScrollField: () => void;
+        };
+      }).__m;
+      defineScrollField();
+      const host = document.getElementById("host")!;
+      host.replaceChildren();
+      const sizes: Array<["small" | "medium" | "large", number]> = [
+        ["small", 16],
+        ["medium", 16],
+        ["large", 24],
+      ];
+      const out: Array<{ label: string; expected: number; left: number; right: number }> = [];
+      for (const [size, defPad] of sizes) {
+        for (const custom of [null, "36px"] as const) {
+          const expected = custom ? 36 : defPad;
+          const sf = createScrollField({ values: ["0", "500"], value: "500", size });
+          if (custom) sf.element.style.setProperty("--mtrl-scroll-field-padding-inline", custom);
+          host.append(sf.element);
+          const container = sf.element.querySelector(".mtrl-scroll-field__container") as HTMLElement;
+          const cs = getComputedStyle(container);
+          out.push({
+            label: `class ${size} ${custom ? "custom" : "default"}`,
+            expected,
+            left: parseFloat(cs.paddingLeft) || 0,
+            right: parseFloat(cs.paddingRight) || 0,
+          });
+
+          const el = document.createElement("m-scroll-field");
+          el.setAttribute("size", size);
+          el.setAttribute("values", "0,500");
+          el.setAttribute("value", "500");
+          if (custom) el.style.setProperty("--mtrl-scroll-field-padding-inline", custom);
+          host.append(el);
+          const elContainer = el.shadowRoot!.querySelector(".mtrl-scroll-field__container") as HTMLElement;
+          const elCs = getComputedStyle(elContainer);
+          out.push({
+            label: `element ${size} ${custom ? "custom" : "default"}`,
+            expected,
+            left: parseFloat(elCs.paddingLeft) || 0,
+            right: parseFloat(elCs.paddingRight) || 0,
+          });
+        }
+      }
+      return out;
+    });
+    for (const r of paddingResults) {
+      check(
+        Math.abs(r.left - r.expected) <= 0.5 && Math.abs(r.right - r.expected) <= 0.5,
+        `${engine} padding-inline ${r.label}: got ${round(r.left)}/${round(r.right)}px, expected ${r.expected}px`,
+      );
+    }
     await page.close();
   } finally {
     await ctx.close();
