@@ -745,7 +745,7 @@ export const withMenu =
       ? null
       : createPendingMenuKeys(textField.input, (event: Event) => {
           menu.close(event, false);
-        });
+        }, { getPopup: (): HTMLElement => menu.element });
     // One settings object, kept: a density set after creation and before the
     // first open is what the menu is created with.
     const menuSettings = {
