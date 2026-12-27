@@ -5,6 +5,7 @@
     "button-profile:check",
     "button-selected-square:check",
     "forced-colors-buttons:check",
+    "forced-colors-filled-states:check",
     "form-reconnect:check",
     "heap-budgets:check",
     "md2:check",

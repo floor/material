@@ -903,6 +903,7 @@
     "forced-colors-buttons:check": "bunx --bun playwright test browser-checks/forced-colors-buttons.pw.ts",
     "forced-colors-edges:check": "bunx --bun playwright test browser-checks/forced-colors-edges.pw.ts",
     "forced-colors-state:check": "bunx --bun playwright test browser-checks/forced-colors-state.pw.ts",
+    "forced-colors-filled-states:check": "bunx --bun playwright test browser-checks/forced-colors-filled-states.pw.ts",
     "checkbox-selected-outline:check": "bunx --bun playwright test browser-checks/checkbox-selected-outline.pw.ts && bunx --bun playwright test browser-checks/checkbox-selected-outline.pw.ts --project=webkit",
     "radio-pressed-state:check": "bunx --bun playwright test browser-checks/radio-pressed-state.pw.ts",
     "listbox:check": "bunx --bun playwright test browser-checks/listbox.pw.ts && bunx --bun playwright test browser-checks/listbox-rtl.pw.ts && bunx --bun playwright test browser-checks/listbox-forced-colors.pw.ts",

@@ -290,6 +290,25 @@ $container: "#{base.$prefix}-chips";
         opacity: 0;
     }
     &:hover:not(.#{$component}--disabled)::after { opacity: v.state("hover-state-layer-opacity"); }
+
+    @include m.high-contrast {
+        &:not(.#{$component}--disabled):not(:focus-visible):not(:has(:focus-visible)) {
+            &.#{$component}--selected {
+                outline: 1px solid CanvasText;
+                outline-offset: -1px;
+            }
+
+            &:hover {
+                outline: 2px solid Highlight;
+                outline-offset: -2px;
+            }
+
+            &:active {
+                outline: 3px solid Highlight;
+                outline-offset: -3px;
+            }
+        }
+    }
     // Keyboard focus only: a click leaves no focus layer.
     &:is(:has(:focus-visible), :focus-visible):not(.#{$component}--disabled):not(.#{$component}--pointer-focus)::after { opacity: v.state("focus-state-layer-opacity"); }
     // A press on a rippled action is the ripple's to draw; the remove and
