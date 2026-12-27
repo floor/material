@@ -26,6 +26,7 @@ import type { Snippet } from "svelte";
 import type { Action } from "svelte/action";
 import type { HTMLAttributes } from "svelte/elements";
 import type { DefineOptions, ElementEvents, ElementProperties, ElementProps, ElementSlotProp } from "../elements";
+import { restoreHydrationFocus, watchHydrationFocus } from "./hydration-focus";
 import { RENDERED_HOST_ATTRIBUTE } from "../elements/styles";
 import { isBrowser } from "#svelte-browser";
 import { getPrefix } from "../elements/adapter";
@@ -122,10 +123,7 @@ export const sliderFeature: AdapterFeature = () => {
   return {
     attrs(node, props) {
       for (const key of ["min", "max", "step", "range"]) {
-        const raw = props[key];
-        const value = raw === undefined || raw === null || (key === "range" && (raw === false || raw === "false"))
-          ? undefined
-          : key === "range" ? "" : String(raw);
+        const value = attrValue(key === "range" ? "boolean" : "number", props[key]);
         if (value !== undefined) {
           seen.add(key);
           if (node.getAttribute(key) !== value) node.setAttribute(key, value);
@@ -172,7 +170,7 @@ interface Described {
   events: string[];
   form: boolean;
   slots: readonly string[];
-  shadowed: Map<string, Attr>;
+  shadowed?: Map<string, Attr>;
 }
 
 const camel = (name: string): string => name.replace(/-([a-z])/g, (_: string, c: string) => c.toUpperCase());
@@ -188,13 +186,13 @@ const attrValue = (type: AttributeType, value: unknown): string | undefined => {
 const read = (spec: ComponentSpec): Described => {
   const properties = Object.keys(spec.properties ?? {});
   const attributes = new Map<string, Attr>();
-  const shadowed = new Map<string, Attr>();
+  const shadowed = isBrowser ? undefined : new Map<string, Attr>();
   for (const [name, a] of Object.entries(spec.attributes ?? {})) {
     const key = camel(name);
     const isShadowed = properties.includes(key);
     const attr: Attr = { name, type: a.type, shadowed: isShadowed };
     attributes.set(isShadowed ? `default${key[0].toUpperCase()}${key.slice(1)}` : key, attr);
-    if (isShadowed) shadowed.set(name, attr);
+    if (isShadowed) shadowed?.set(name, attr);
   }
   if (spec.slot) attributes.set(spec.slot.attribute, { name: spec.slot.attribute, type: "string", shadowed: false });
   return { attributes, properties, events: Object.keys(spec.events ?? {}), form: !!spec.form, slots: spec.slots ?? [], shadowed };
@@ -211,6 +209,7 @@ export const adapter = (
   ownEventsOnly = false,
   feature?: AdapterFeature,
 ): Adapter => {
+  watchHydrationFocus();
   const described = read(spec);
   const { attributes, properties, events, form, shadowed } = described;
   const hooks = feature?.();
@@ -233,12 +232,12 @@ export const adapter = (
         result[key] = value;
       }
     }
-    if (!isBrowser) for (const property of properties) {
+    if (shadowed) for (const property of properties) {
       const attribute = shadowed.get(property);
       const value = attribute ? attrValue(attribute.type, live[property]) : undefined;
       if (attribute && value !== undefined) result[attribute.name] ??= value;
     }
-    if (shadow) {
+    if (!isBrowser && shadow) {
       result[RENDERED_HOST_ATTRIBUTE] = "";
       if (spec.marker) result[spec.marker] = "";
     }
@@ -286,6 +285,7 @@ export const adapter = (
     };
     adoptEdit();
     sync();
+    restoreHydrationFocus(node);
     define({ prefix: getPrefix() });
     adoptEdit();
     finishHydration(node);
