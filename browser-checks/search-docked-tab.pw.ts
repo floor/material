@@ -80,7 +80,7 @@ test.afterAll(() => server?.stop());
 type SearchLab = Lab & { search: { element: HTMLElement; expand(): void; getState(): string } };
 
 const visit = async (page: Page) => {
-  await page.goto(server.url);
+  await page.goto(server.url.href);
   await page.waitForFunction(() => (window as unknown as Lab).ready);
 };
 
