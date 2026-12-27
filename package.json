@@ -843,6 +843,7 @@
     "menu-container-space:check": "bunx --bun playwright test browser-checks/menu-container-space.pw.ts",
     "card-state-layers:check": "bunx --bun playwright test browser-checks/card-state-layers.pw.ts",
     "card-last-region:check": "bunx --bun playwright test browser-checks/card-last-region.pw.ts",
+    "card-promoted-actions:check": "bunx --bun playwright test browser-checks/card-promoted-actions.pw.ts",
     "input-chip-selection:check": "bunx --bun playwright test browser-checks/input-chip-selection.pw.ts",
     "chip-avatar-shape:check": "bunx --bun playwright test browser-checks/chip-avatar-shape.pw.ts",
     "chip-expressive:check": "bun run scripts/check-chip-expressive.ts",
