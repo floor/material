@@ -10,7 +10,7 @@ import {
   TIME_PERIOD
 } from './types';
 import { TIMEPICKER_EVENTS as EVENTS } from './constants';
-import { constrainTime, formatFormValue, limitsOf } from './utils';
+import { constrainTime, formatFormValue, limitsOf, secondsOfTime } from './utils';
 import { nameTimePicker, renderTimePicker } from './render';
 import type { TimePickerEvents, TimeFormat, TimePickerType, TimePickerOrientation } from './types';
 import type { EventCallback } from '../../core/state/emitter';
@@ -245,10 +245,11 @@ export const createTimePickerAPI = (
           throw new Error('Invalid time format. Use HH:MM or HH:MM:SS (24-hour format).');
         }
 
-        // A value an inline picker already shows, as when an app writes back
-        // what `change` gave it: re-rendering would take the person's focus.
+        // A controlled echo keeps focus only if the fields still show that
+        // value. Writing the committed time over a draft must reset the fields.
         const moved = stopFields(false);
-        if (inline && !moved && hours * 3600 + minutes * 60 + seconds === committed.hours * 3600 + committed.minutes * 60 + (committed.seconds ?? 0)) return this;
+        const next = hours * 3600 + minutes * 60 + seconds;
+        if (inline && !moved && next === secondsOfTime(committed) && next === secondsOfTime(timeValue)) return this;
 
         // Update time value: committed, and the draft with it
         timeValue.hours = hours;
