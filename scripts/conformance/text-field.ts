@@ -1,9 +1,14 @@
 import type { TextFieldComponent, TextFieldConfig } from "../../src/components/text-field/types";
 import type { Case } from "./measure";
-import { textFieldBaselineCases, textFieldBaselineSuffix } from "./text-field-baseline";
+import {
+  textFieldBaselineCases,
+  textFieldBaselineSuffix,
+  textFieldBaselineVariantCases,
+  textFieldBaselineVariantSuffix,
+} from "./text-field-baseline";
 import { fieldProperties, interaction, part, runFieldFixture, type ReadState } from "./field-fixture";
 
-type Data = { variant:"filled"|"outlined"; direction:"ltr"|"rtl"; state:ReadState; error?:boolean; compact?:boolean; populated?:boolean; multiline?:boolean; decorative?:boolean; withoutIcons?:boolean; withoutAffixes?:boolean; labelWidth?:string; scope?:"populated"; paintedLabel?:boolean; focusOffset?:boolean; compatCss?:string; suggestions?:boolean };
+type Data = { variant:"filled"|"outlined"|"baseline"; direction:"ltr"|"rtl"; state:ReadState; error?:boolean; compact?:boolean; populated?:boolean; multiline?:boolean; decorative?:boolean; withoutIcons?:boolean; withoutAffixes?:boolean; labelWidth?:string; scope?:"populated"; paintedLabel?:boolean; focusOffset?:boolean; compatCss?:string; suggestions?:boolean };
 
 const mount: Case["mount"] = (mtrl,host,data) => {
   const {variant,direction,state,error,compact,populated,multiline,decorative,withoutIcons,withoutAffixes,labelWidth,paintedLabel,focusOffset,compatCss,suggestions} = data as Data;
@@ -240,9 +245,22 @@ for (const id of textFieldBaselineCases) {
       : item);
   cases.push({ ...original, id: id + textFieldBaselineSuffix, config: { ...(original.config as Data), compatCss }, parts: legacyParts });
 }
+for (const id of textFieldBaselineVariantCases) {
+  const original = defaultCases.get(id);
+  if (!original) throw new Error(`Missing Text Field Baseline variant source fixture: ${id}`);
+  cases.push({
+    ...original,
+    id: id + textFieldBaselineVariantSuffix,
+    config: { ...(original.config as Data), variant: "baseline" },
+  });
+}
 
 await runFieldFixture("text-field", cases, caseId => {
-  const id = caseId.endsWith(textFieldBaselineSuffix) ? caseId.slice(0, -textFieldBaselineSuffix.length) : caseId;
+  const id = caseId.endsWith(textFieldBaselineSuffix)
+    ? caseId.slice(0, -textFieldBaselineSuffix.length)
+    : caseId.endsWith(textFieldBaselineVariantSuffix)
+      ? caseId.slice(0, -textFieldBaselineVariantSuffix.length)
+      : caseId;
   return [
     "root", "field", "input", "label", "helper",
     ...(id.endsWith("/suggestions") ? ["suggestions", "verifiedState"] : []),
