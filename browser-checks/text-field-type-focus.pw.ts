@@ -57,7 +57,7 @@ type FixtureWindow = Window & {
 async function open(page: Page): Promise<string[]> {
   const errors: string[] = [];
   page.on("pageerror", error => errors.push(error.message));
-  await page.setContent(`<!doctype html><html data-theme="baseline"><head><meta charset="utf-8"><style>${css}</style></head><body></body></html>`);
+  await page.setContent(`<!doctype html><html data-theme="baseline"><head><meta charset="utf-8"><style>${css}\n.mtrl-text-field, .mtrl-text-field * { transition: none !important; }</style></head><body></body></html>`);
   await page.addScriptTag({ content: client });
   await page.evaluate(() => {
     const w = window as unknown as FixtureWindow;
@@ -90,10 +90,33 @@ async function open(page: Page): Promise<string[]> {
     resetForm.append(field("rf", { value: "Seed" }));
     document.body.append(resetForm);
 
+    const pressForm = document.createElement("form");
+    pressForm.id = "press-form";
+    const press = field("press", {
+      type: "password", value: "secret",
+      "trailing-icon": icon, "trailing-icon-label": "Show password",
+    });
+    press.addEventListener("trailing", () => {
+      const show = press.getAttribute("type") === "password";
+      press.setAttribute("type", show ? "text" : "password");
+      press.setAttribute("trailing-icon-label", show ? "Hide password" : "Show password");
+    });
+    pressForm.append(press);
+    document.body.append(pressForm);
+
+    const numberForm = document.createElement("form");
+    numberForm.id = "number-form";
+    numberForm.append(field("number", { type: "text", value: "abc" }));
+    const dateForm = document.createElement("form");
+    dateForm.id = "date-form";
+    dateForm.append(field("date", { type: "text", value: "abc" }));
+    document.body.append(numberForm, dateForm);
+
     document.body.append(
       field("caret", { type: "password", value: "secret" }),
       field("mf", { value: "hello" }),
       field("plain", { type: "text", value: "plain" }),
+      field("emptyref", { type: "text", value: "" }),
       Object.assign(document.createElement("button"), { id: "outside", type: "button", textContent: "Outside" }),
     );
   });
@@ -148,6 +171,34 @@ test("text-field type changes keep focus and protection", async ({ launchBrowser
     assert.equal(iconToggle.hide.type, "password");
     assert.equal(iconToggle.hide.value, "secret");
     assert.equal(iconToggle.hide.label, "Show password");
+
+    // 1b. Pressing the trailing button keeps focus on it even when the unfocused input still has a selection.
+    await page.evaluate(() => {
+      const host = document.getElementById("press") as FieldHost;
+      const root = host.shadowRoot!;
+      const input = root.querySelector("input") as HTMLInputElement;
+      input.focus();
+      input.setSelectionRange(1, 4, "backward");
+      root.querySelector("button")!.focus();
+    });
+    await page.locator("#press").locator("button").click();
+    const pressed = await page.evaluate(() => {
+      const host = document.getElementById("press") as FieldHost;
+      const root = host.shadowRoot!;
+      const input = root.querySelector("input") as HTMLInputElement;
+      const button = root.querySelector("button")!;
+      return {
+        buttonFocused: root.activeElement === button && document.activeElement === host,
+        inputFocused: root.activeElement === input,
+        type: input.type,
+        value: input.value,
+        selection: [input.selectionStart, input.selectionEnd],
+      };
+    });
+    assert.equal(pressed.buttonFocused, true, `${browserName}: pressing the button keeps focus on the button`);
+    assert.equal(pressed.inputFocused, false, `${browserName}: an unfocused input is not refocused`);
+    assert.equal(pressed.type, "text");
+    assert.equal(pressed.value, "secret");
 
     // 2. A focused input keeps focus, caret and selection across single-line type changes.
     const caret = await page.evaluate(() => {
@@ -221,6 +272,39 @@ test("text-field type changes keep focus and protection", async ({ launchBrowser
     assert.equal(multiline.toText.tag, "input");
     assert.equal(multiline.toText.value, "hello");
     assert.deepEqual(multiline.unfocusedChange, { outsideFocused: true, hostFocused: false, tag: "textarea" }, `${browserName}: an unfocused field does not steal focus on rebuild`);
+
+    // 3b. Switching text "abc" to number or date empties the value and follows through state, label and form value.
+    const sanitized = await page.evaluate(() => {
+      const read = (id: string, formId: string) => {
+        const host = document.getElementById(id) as FieldHost;
+        const root = host.shadowRoot!;
+        const input = root.querySelector("input") as HTMLInputElement;
+        const label = root.querySelector(".mtrl-text-field__label") as HTMLElement;
+        return {
+          value: host.value,
+          inputValue: input.value,
+          empty: root.classList.contains("mtrl-text-field--empty"),
+          labelTransform: getComputedStyle(label).transform,
+          submitted: new FormData(document.getElementById(formId) as HTMLFormElement).get(id),
+        };
+      };
+      const emptyRef = document.getElementById("emptyref") as FieldHost;
+      const emptyLabel = getComputedStyle(emptyRef.shadowRoot!.querySelector(".mtrl-text-field__label") as HTMLElement).transform;
+      const before = { number: read("number", "number-form"), date: read("date", "date-form") };
+      document.getElementById("number")!.setAttribute("type", "number");
+      document.getElementById("date")!.setAttribute("type", "date");
+      const after = { number: read("number", "number-form"), date: read("date", "date-form") };
+      return { before, after, emptyLabel };
+    });
+    assert.notEqual(sanitized.before.number.labelTransform, sanitized.emptyLabel, `${browserName}: a populated label floats`);
+    assert.equal(sanitized.before.number.submitted, "abc");
+    assert.equal(sanitized.before.date.submitted, "abc");
+    for (const kind of ["number", "date"] as const) {
+      assert.deepEqual(sanitized.after[kind], {
+        value: "", inputValue: "", empty: true,
+        labelTransform: sanitized.emptyLabel, submitted: "",
+      }, `${browserName}: text to ${kind} empties value, field state, label and form value`);
+    }
 
     // 4. Value, form reset and password protection stay as before.
     const protection = await page.evaluate(() => {

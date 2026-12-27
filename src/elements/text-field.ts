@@ -164,7 +164,9 @@ const textFieldSpec = {
         const accepts = acceptsState(host, c);
         const root = input.getRootNode() as ShadowRoot | Document;
         const focused = root.activeElement === input;
-        const selection = readSelection(input);
+        // An unfocused input has no caret to keep; touching its selection in
+        // WebKit can pull focus back from the button that was just pressed.
+        const selection = focused ? readSelection(input) : null;
         if (input.localName === "input") input.setAttribute("type", raw || "text");
         if (focused && (input.getRootNode() as ShadowRoot | Document).activeElement !== input) {
           input.focus({ preventScroll: true });
