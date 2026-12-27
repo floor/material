@@ -5,12 +5,18 @@
 // jump in the FIRST FRAME AFTER the upgrade: upgrading an already-floated
 // field replays the float transition, so one frame sits at the rest
 // position before the label settles exactly where the server painted it.
-// That replay is its own assertion — known only in the four rows measured
-// with it, and only while the first paint and the settled raster stay on
-// target — filed as its own issue (the number slots in when filed).
+// That replay is its own assertion (#2354), known only in the rows it was
+// measured on, and only while the #1066 geometry it was measured on stays
+// fixed: the first frame's inset sits at the rest position's inset too, the
+// server paint and the settled raster are both on target.
 
-/** Floated label CSS scale factor (`transform: scale(0.75)`). */
-export const FLOATED_LABEL_SCALE = 0.75;
+/** Row keys: `<engine> <case name>`, as the check prints them. */
+export const KNOWN_FIRST_FRAME: ReadonlySet<string> = new Set([
+  "chromium SSR css-rtl text-field filled floated",
+  "chromium SSR css-rtl select filled floated",
+  "chromium SSR css-rtl select outlined floated",
+  "webkit SSR css-rtl text-field filled floated",
+]);
 
 export type FirstFrameReadings = {
   /** The server paint against the first frame after the upgrade. */
@@ -27,8 +33,6 @@ export type FirstFrameReadings = {
   expectedRightInset: number;
 };
 
-export type KnownOutcome = "known" | "regression";
-
 export type KnownVerdict =
   | { kind: "not-known" }
   | { kind: "known" }
@@ -40,18 +44,19 @@ const LIMIT = 0.5;
 const INSET_LIMIT = 1;
 
 /**
- * Judges the first frame after the upgrade against the replay waiver (#2354).
+ * Judges one row against the first-frame replay waiver (#2354).
  *
- * The replay is nondeterministic: the upgrade's class reconciliation starts
- * the floated label's transition on an already-floated field, and which of
- * the rows the sampling frame catches at the rest position differs run to
- * run — so the waiver is the phenomenon, not a fixed row set. Returns `known`
- * only when the frame actually moved (more than the limit) while the #1066
- * geometry stays fixed: the server paint and the settled raster are both on
- * target. A row whose first paint or settled raster regressed returns
- * `regression` — the replay never excuses the geometry it was measured on.
+ * Returns `known` only when a measured row actually shows the replay (the
+ * first frame moved more than the limit, and its inset sits at the rest
+ * position's inset, away from the target) while the #1066 geometry it was
+ * filed under stays fixed: the server paint and the settled raster are both
+ * on target. Returns `stale`-as-regression when a listed row's replay is
+ * gone, and `regression` when a listed row's first paint or settled raster
+ * regressed — the replay never excuses the geometry it was measured on.
  */
-export function firstFrameVerdict(readings: FirstFrameReadings): KnownVerdict {
+export function firstFrameVerdict(key: string, readings: FirstFrameReadings): KnownVerdict {
+  if (!KNOWN_FIRST_FRAME.has(key)) return { kind: "not-known" };
+
   const beforeInsetOk = Math.abs(readings.beforeRightInset - readings.expectedRightInset) <= INSET_LIMIT;
   const settledInsetOk = Math.abs(readings.settledRightInset - readings.expectedRightInset) <= INSET_LIMIT;
   const firstPaintOk = readings.settled <= LIMIT && beforeInsetOk && settledInsetOk;
@@ -63,7 +68,21 @@ export function firstFrameVerdict(readings: FirstFrameReadings): KnownVerdict {
     };
   }
 
-  if (readings.firstPaint <= LIMIT) return { kind: "not-known" };
+  if (readings.firstPaint <= LIMIT) {
+    return {
+      kind: "regression",
+      reason: "the replay is gone; remove the row from KNOWN_FIRST_FRAME",
+    };
+  }
+
+  // The replay's signature: the first frame sits at the rest position, whose
+  // inline-end inset is away from the target the server already painted.
+  if (Math.abs(readings.firstRightInset - readings.expectedRightInset) <= INSET_LIMIT) {
+    return {
+      kind: "regression",
+      reason: `the first frame moved (${readings.firstPaint.toFixed(2)}px) but its inset is on target (${readings.firstRightInset.toFixed(1)}), so it is not the #2354 replay`,
+    };
+  }
 
   return { kind: "known" };
 }

@@ -12,7 +12,7 @@ import { launchChromium } from "./browser-profile";
 import { baseStyles, componentStyles } from "./style-manifest";
 import { registerStyles } from "../src/elements/styles";
 import { renderElement } from "../src/ssr";
-import { firstFrameVerdict, type KnownOutcome } from "./preupgrade-known-rows";
+import { firstFrameVerdict } from "./preupgrade-known-rows";
 
 const root = resolve(import.meta.dir, "..");
 const LIMIT = 0.5;
@@ -22,11 +22,10 @@ const only = process.argv.slice(2);
 
 // #1066's first-paint rows assert strictly: the server paint and the settled
 // raster must both be on target, with no waiver. What stays known lives in
-// preupgrade-known-rows.ts as the FIRST-FRAME replay — the one frame after
-// the upgrade that replays the float transition on an already-floated field —
-// its own assertion under an unfiled issue, waived only while the geometry it
-// was measured on stays fixed.
-const knownOutcomes = new Map<string, KnownOutcome>();
+// preupgrade-known-rows.ts as the FIRST-FRAME replay (#2354) — the one frame
+// after the upgrade that replays the float transition on an already-floated
+// field — known only on the rows it was measured on, and only while the
+// geometry it was measured on stays fixed.
 
 const compile = (...entries: string[]): string => sass.compileString(
   entries.map((entry) => `@use "${entry}";`).join("\n"),
@@ -290,6 +289,7 @@ const runEngine = async (engine: "chromium" | "webkit" | "firefox", edgeOnly = f
       { name: "SSR css-rtl select filled resting", dirAttr: false, markup: renderElement("m-select", { label: "Favorite country" }, '<m-select-option value="a">Alpha</m-select-option>'), hasTrailing: true },
       { name: "SSR css-rtl select outlined resting", dirAttr: false, markup: renderElement("m-select", { variant: "outlined", label: "Favorite country" }, '<m-select-option value="a">Alpha</m-select-option>'), hasTrailing: true },
       { name: "SSR css-rtl text-field filled floated", dirAttr: false, markup: renderElement("m-text-field", { label: "Email address", value: "ada@example.com" }), hasTrailing: false },
+      { name: "SSR css-rtl text-field baseline floated", dirAttr: false, markup: renderElement("m-text-field", { variant: "baseline", label: "Email address", value: "ada@example.com" }), hasTrailing: false },
       { name: "SSR css-rtl text-field outlined floated", dirAttr: false, markup: renderElement("m-text-field", { variant: "outlined", label: "Email address", value: "ada@example.com" }), hasTrailing: false },
       { name: "SSR css-rtl select filled floated", dirAttr: false, markup: renderElement("m-select", { label: "Favorite country", value: "a" }, '<m-select-option value="a">Alpha</m-select-option>'), hasTrailing: true },
       { name: "SSR css-rtl select outlined floated", dirAttr: false, markup: renderElement("m-select", { variant: "outlined", label: "Favorite country", value: "a" }, '<m-select-option value="a">Alpha</m-select-option>'), hasTrailing: true },
@@ -359,14 +359,12 @@ const runEngine = async (engine: "chromium" | "webkit" | "firefox", edgeOnly = f
           expectedRightInset: 16,
         });
         if (verdict.kind === "known") {
-          knownOutcomes.set(`${engine} ${item.name}`, "known");
-          console.log(`known  ${engine.padEnd(8)}  ${item.name.padEnd(40)}  d1=${d1.toFixed(2)}px d2=${d2.toFixed(2)}px rightInset=${before.rightInset.toFixed(1)}->${settled.rightInset.toFixed(1)}  first-frame replay`);
+          console.log(`known  ${engine.padEnd(8)}  ${item.name.padEnd(40)}  d1=${d1.toFixed(2)}px d2=${d2.toFixed(2)}px rightInset=${before.rightInset.toFixed(1)}->${settled.rightInset.toFixed(1)}  #2354`);
           continue;
         }
         if (verdict.kind === "regression") {
-          knownOutcomes.set(`${engine} ${item.name}`, "regression");
-          console.log(`FAIL  ${engine.padEnd(8)}  ${item.name.padEnd(40)}  d1=${d1.toFixed(2)}px d2=${d2.toFixed(2)}px rightInset=${before.rightInset.toFixed(1)}->${settled.rightInset.toFixed(1)}  known row, ${verdict.reason}`);
-          failures.push(`${engine} ${item.name}: known row (first-frame replay), ${verdict.reason}`);
+          console.log(`FAIL  ${engine.padEnd(8)}  ${item.name.padEnd(40)}  d1=${d1.toFixed(2)}px d2=${d2.toFixed(2)}px rightInset=${before.rightInset.toFixed(1)}->${settled.rightInset.toFixed(1)}  #2354 row, ${verdict.reason}`);
+          failures.push(`${engine} ${item.name}: #2354 row, ${verdict.reason}`);
           continue;
         }
         const ok = firstPaintOk && !firstFrameJump;

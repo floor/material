@@ -224,8 +224,10 @@ test("eligible link and inline sequences match browser adoption names", () => {
       for (const name of Array.from((node as Element).classList)) present.add(name);
     }
     // The field specs append the direction-neutral first-paint label after
-    // the pruned sheet (#1066), under the same class prefix.
-    const expected = spec.styles.includes("text-field")
+    // the pruned sheet (#1066), under the same class prefix, and only when
+    // the rendered root carries a label — a field group or a no-label field
+    // gets no label rules.
+    const expected = spec.styles.includes("text-field") && (present.has(`${PREFIX}-text-field__label`))
       ? `${pruneStyles(full, present)}\n${rewriteStylePrefix(firstPaintDirectionNeutralLabel(), PREFIX)}`
       : pruneStyles(full, present);
     expect(sheet, spec.name).toBe(expected);

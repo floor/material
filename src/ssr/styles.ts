@@ -11,14 +11,15 @@ import type { RenderOptions } from "./render-element";
  * A CSS-only `direction: rtl` is invisible to `:dir()` and `[dir]`, so the
  * emitted sheet's physical `transform-origin` anchored the label's
  * `scale(0.75)` at the left edge even when the stylesheet direction is rtl.
- * The appended rules split the scale — `scale(1, 0.75)`, so the inline axis
- * has no pivot to get wrong — and paint the populated metrics directly (the
- * `/ 0.75` prescale fed the uniform scale; times `0.75` lands on the same
- * scored size). The box, the position and the vertical geometry are those of
- * the settled label, so the first paint equals the settled paint in both
- * directions and the upgrade does not move the label. The baseline variant
- * keeps its own Body Large rules; the appended rules name filled and
- * outlined only. Inline mode only: link mode serves whole files.
+ * The appended rules use no scale at all: the populated metrics paint
+ * directly (the `/ 0.75` prescale fed the settled sheet's uniform scale;
+ * times `0.75` lands on the same scored size), the line height is the
+ * floated line's own, and only a translate moves the label — so no edge can
+ * be wrong in any direction, and an empty focused or autofilled label gets
+ * the same size. The baseline variant rides the same rules: its token block
+ * sets the populated metrics to Body Large, and the same multiplication
+ * paints its 12px. Inline mode only: link mode serves whole files. No rules
+ * are appended when the rendered root has no label.
  */
 export const firstPaintDirectionNeutralLabel = (): string => {
   const field = "mtrl-text-field";
@@ -27,20 +28,22 @@ export const firstPaintDirectionNeutralLabel = (): string => {
   const legacy = `var(--${field}-outlined-legacy, 0)`;
   const autofill = `:is(:not(:placeholder-shown), :autofill, :-webkit-autofill)`;
   const floatedFilled = `.${field}--filled:not(.${field}--empty) ${label}, .${field}--filled.${field}--focused ${label}, .${field}--filled:has(.${field}__input${autofill}) ${label}`;
+  const floatedBaseline = `.${field}--baseline:not(.${field}--empty) ${label}, .${field}--baseline.${field}--focused ${label}, .${field}--baseline:has(.${field}__input${autofill}) ${label}`;
   const floatedOutlined = `.${field}--outlined:not(.${field}--empty) ${label}, .${field}--outlined.${field}--focused ${label}, .${field}--outlined:has(.${field}__input${autofill}) ${label}`;
+  const populatedPainted = [
+    `  font-size: calc(var(--${populated}-size, calc(11px / 0.75)) * 0.75);`,
+    `  font-weight: var(--${populated}-weight, 500);`,
+    `  letter-spacing: calc(var(--${populated}-tracking, calc(0.5px / 0.75)) * 0.75);`,
+    `  line-height: 16px;`,
+  ];
   return [
-    `${label} { transform-origin: center top; }`,
-    `${floatedFilled} {`,
-    `  transform: translateY(calc(-12px - 16px / 2)) scale(1, 0.75);`,
-    `  transform-origin: center top;`,
+    `${floatedFilled}, ${floatedBaseline} {`,
+    `  transform: translateY(calc(-12px - 16px / 2));`,
+    ...populatedPainted,
     `}`,
     `${floatedOutlined} {`,
-    `  transform: translateY(calc((1 - ${legacy}) * -20px - max(${legacy} * 20px, ${legacy} * (28px + var(--mtrl-density, 0) * 2px)) - ${legacy} * 37.5%)) scale(1, 0.75);`,
-    `  transform-origin: center top;`,
-    `}`,
-    `.${field}--filled:not(.${field}--empty) ${label}, .${field}--outlined:not(.${field}--empty) ${label} {`,
-    `  font-size: calc(var(--${populated}-size, calc(11px / 0.75)) * 0.75);`,
-    `  letter-spacing: calc(var(--${populated}-tracking, calc(0.5px / 0.75)) * 0.75);`,
+    `  transform: translateY(calc((1 - ${legacy}) * -20px - max(${legacy} * 20px, ${legacy} * (28px + var(--mtrl-density, 0) * 2px)) - ${legacy} * 37.5%));`,
+    ...populatedPainted,
     `}`,
   ].join("\n");
 };
@@ -69,13 +72,15 @@ export const renderStyles = (spec: ElementSpec<ElementComponent>, options: Rende
   })];
   const css = sources.join("\n");
   // The direction-neutral first-paint label rides along whenever the sheet
-  // set includes the shared field styles (the text field and the select),
-  // rewritten under the same class prefix as the sheets it follows — the
-  // tag prefix in RenderOptions names elements, not classes. Appended after
-  // pruning: the pruner owns the sheet rules and re-serializes them, so it
-  // must not rewrite the override, whose selectors match by construction.
+  // set includes the shared field styles (the text field and the select) AND
+  // the rendered root carries a label — a field group or a no-label field
+  // gets no label rules (#1066 P3). Rewritten under the same class prefix as
+  // the sheets it follows — the tag prefix in RenderOptions names elements,
+  // not classes. Appended after pruning: the pruner owns the sheet rules and
+  // re-serializes them, so it must not rewrite the override, whose selectors
+  // match by construction.
   const pruned = present === undefined ? css : pruneStyles(css, present);
-  const withFirstPaint = spec.styles.includes("text-field")
+  const withFirstPaint = spec.styles.includes("text-field") && (present === undefined || present.has(`${PREFIX}-text-field__label`))
     ? `${pruned}\n${rewriteStylePrefix(firstPaintDirectionNeutralLabel(), PREFIX)}`
     : pruned;
   return `<style${nonceAttr}>${rawText("style", withFirstPaint)}</style>`;
