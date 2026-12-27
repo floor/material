@@ -1,7 +1,11 @@
 // src/components/select/features.ts
 import { compat } from "../../compat/hooks";
 import { processClassNames, type BaseComponentConfig } from "../../core/config/component";
-import { composeTextField } from "../text-field/compose";
+import { composeTextField, type TextFieldFeature } from "../text-field/compose";
+import { withCounter } from "../text-field/features/counter";
+import { withLeadingIcon } from "../text-field/features/leading-icon";
+import { withPrefixText } from "../text-field/features/prefix-text";
+import { withSuffixText } from "../text-field/features/suffix-text";
 import { createOnDemandMenu, type OnDemandMenu } from "../menu/on-demand";
 import { MenuItem, MenuContent, MenuDivider, MenuPosition, MenuVariant } from "../menu/types";
 import { MENU } from "../menu/inner";
@@ -118,20 +122,29 @@ export const withTextField =
     // filled (Expressive filled, the default), outlined (Expressive outlined),
     // or baseline (the baseline filled field). Select adds only the dropdown
     // arrow and popup behaviour, never a second set of field styles.
-    const textField = composeTextField({
-      class: processClassNames((config as BaseComponentConfig).className || ""),
-      label: config.label,
-      variant: config.variant || "filled",
-      density: config.density || "default",
-      value: initialText,
-      name: config.name,
-      disabled: config.disabled,
-      required: config.required,
-      supportingText: config.supportingText,
-      error: config.error,
-      trailingIcon: dropdownIcon,
-      readonly: true, // Make readonly since selection happens via menu
-    });
+    const textField = composeTextField(
+      {
+        class: processClassNames((config as BaseComponentConfig).className || ""),
+        label: config.label,
+        variant: config.variant || "filled",
+        density: config.density || "default",
+        value: initialText,
+        name: config.name,
+        disabled: config.disabled,
+        required: config.required,
+        supportingText: config.supportingText,
+        error: config.error,
+        trailingIcon: dropdownIcon,
+        readonly: true, // Make readonly since selection happens via menu
+      },
+      // Select exposes textField: TextFieldComponent, so its optional setters
+      // must keep reaching these features. Rows and suggestions are not
+      // reachable from that API and stay out.
+      withLeadingIcon as unknown as TextFieldFeature,
+      withPrefixText as unknown as TextFieldFeature,
+      withSuffixText as unknown as TextFieldFeature,
+      withCounter as unknown as TextFieldFeature,
+    );
 
     // Add select-specific class
     textField.element.classList.add(`${config.prefix || DEFAULT_PREFIX}-select`);

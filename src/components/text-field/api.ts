@@ -44,6 +44,15 @@ export const withAPI =
     const schedulePlacement = (): void => {
       if (component.updateElementPositions) component.schedulePositionUpdate?.();
     };
+    const place = <A extends unknown[]>(
+      setter: ((...args: A) => unknown) | undefined,
+      ...args: A
+    ): void => {
+      if (setter) {
+        setter.call(component, ...args);
+        schedulePlacement();
+      }
+    };
     // A trailing icon button is disabled with the field
     const setTrailingDisabled = (off: boolean): void => {
       // By tag, not instanceof: no global HTMLButtonElement is assumed (a server DOM)
@@ -138,20 +147,12 @@ export const withAPI =
         return component.leadingIcon ?? null;
       },
       setLeadingIcon(html: string): TextFieldComponent {
-        if (component.setLeadingIcon) {
-          component.setLeadingIcon(html);
-          // Update positions after changing icon
-          schedulePlacement();
-        }
+        place(component.setLeadingIcon, html);
         return this;
       },
 
       removeLeadingIcon(): TextFieldComponent {
-        if (component.removeLeadingIcon) {
-          component.removeLeadingIcon();
-          // Update positions after removing icon
-          schedulePlacement();
-        }
+        place(component.removeLeadingIcon);
         return this;
       },
 
@@ -166,20 +167,12 @@ export const withAPI =
         return component.trailingIcon ?? null;
       },
       setTrailingIcon(html: string, label?: string, options?: { status?: string }): TextFieldComponent {
-        if (component.setTrailingIcon) {
-          component.setTrailingIcon(html, label, options);
-          // Update positions after changing icon
-          schedulePlacement();
-        }
+        place(component.setTrailingIcon, html, label, options);
         return this;
       },
 
       removeTrailingIcon(): TextFieldComponent {
-        if (component.removeTrailingIcon) {
-          component.removeTrailingIcon();
-          // Update positions after removing icon
-          schedulePlacement();
-        }
+        place(component.removeTrailingIcon);
         return this;
       },
 
@@ -209,20 +202,12 @@ export const withAPI =
         return component.prefixTextElement ?? null;
       },
       setPrefixText(text: string): TextFieldComponent {
-        if (component.setPrefixText) {
-          component.setPrefixText(text);
-          // Update positions after changing prefix
-          schedulePlacement();
-        }
+        place(component.setPrefixText, text);
         return this;
       },
 
       removePrefixText(): TextFieldComponent {
-        if (component.removePrefixText) {
-          component.removePrefixText();
-          // Update positions after removing prefix
-          schedulePlacement();
-        }
+        place(component.removePrefixText);
         return this;
       },
 
@@ -237,20 +222,12 @@ export const withAPI =
         return component.suffixTextElement ?? null;
       },
       setSuffixText(text: string): TextFieldComponent {
-        if (component.setSuffixText) {
-          component.setSuffixText(text);
-          // Update positions after changing suffix
-          schedulePlacement();
-        }
+        place(component.setSuffixText, text);
         return this;
       },
 
       removeSuffixText(): TextFieldComponent {
-        if (component.removeSuffixText) {
-          component.removeSuffixText();
-          // Update positions after removing suffix
-          schedulePlacement();
-        }
+        place(component.removeSuffixText);
         return this;
       },
 
