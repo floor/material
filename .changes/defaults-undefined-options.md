@@ -1,3 +1,3 @@
 Section: Fixed
 
-**Component defaults** still apply when an option is explicitly `undefined`. This lets callers pass through optional values without clearing configured defaults. (#1458)
+**Components**: Defaults still apply when an option is explicitly `undefined`, so optional values can be passed through unchanged. (#1458)
