@@ -2,6 +2,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, test } from "bun:test
 import { JSDOM } from "jsdom";
 import { installGlobals } from "../../dom-globals";
 import {
+  type BaseComponentConfig,
   createComponentConfig,
   mergeComponentConfig,
 } from "../../../src/core/config/component";
@@ -24,7 +25,7 @@ import {
 import { createConfig as createToolbarConfig } from "../../../src/components/toolbar/config";
 import { createBaseConfig as createTooltipConfig } from "../../../src/components/tooltip/config";
 import { createConfig as createTopAppBarConfig } from "../../../src/components/top-app-bar/config";
-import { createAssistChip } from "../../../src/components/chips/factories";
+import { createFilterChip } from "../../../src/components/chips/factories";
 import { createDeferredMenu } from "../../../src/components/menu/deferred";
 
 describe("mergeComponentConfig — explicit undefined keeps defaults (#1458)", () => {
@@ -45,6 +46,7 @@ describe("mergeComponentConfig — explicit undefined keeps defaults (#1458)", (
       KeyboardEvent: dom.window.KeyboardEvent,
       DOMException: dom.window.DOMException,
       MutationObserver: dom.window.MutationObserver,
+      getComputedStyle: dom.window.getComputedStyle.bind(dom.window),
       requestAnimationFrame: dom.window.requestAnimationFrame.bind(dom.window),
       cancelAnimationFrame: dom.window.cancelAnimationFrame.bind(dom.window),
     });
@@ -180,7 +182,7 @@ describe("mergeComponentConfig — explicit undefined keeps defaults (#1458)", (
     expect(withDefaultClass.className).toBe("default-cls");
     expect((withDefaultClass as Record<string, unknown>).unknownOpt).toBeUndefined();
 
-    const withClassAlias = createComponentConfig(
+    const withClassAlias = createComponentConfig<BaseComponentConfig>(
       { className: "default-cls" },
       { className: undefined, class: "alias-cls" },
       "button",
@@ -189,14 +191,14 @@ describe("mergeComponentConfig — explicit undefined keeps defaults (#1458)", (
     expect(withClassAlias.className).toBe("alias-cls");
     expect("class" in withClassAlias).toBe(false);
 
-    const withNullClassName = createComponentConfig(
+    const withNullClassName = createComponentConfig<BaseComponentConfig>(
       { className: "default-cls" },
       { className: null as unknown as string },
       "button",
     );
     expect(withNullClassName.className).toBeNull();
 
-    const withNullClassAlias = createComponentConfig(
+    const withNullClassAlias = createComponentConfig<BaseComponentConfig>(
       { className: "default-cls" },
       { class: null as unknown as string },
       "button",
@@ -223,8 +225,8 @@ describe("mergeComponentConfig — explicit undefined keeps defaults (#1458)", (
       },
     });
 
+    await menu.preload();
     menu.open();
-    await new Promise((r) => setTimeout(r, 30));
 
     expect(outerSeen).toEqual(["open"]);
     expect(globalSeen).toEqual([]);
@@ -239,7 +241,7 @@ describe("mergeComponentConfig — explicit undefined keeps defaults (#1458)", (
       onSelected: (chip: unknown) => { leaked.push(chip); },
     } as never);
 
-    const chip = createAssistChip({ text: "Tag" });
+    const chip = createFilterChip({ label: "Tag" });
     document.body.append(chip.element);
     chip.element.click();
 
@@ -248,20 +250,21 @@ describe("mergeComponentConfig — explicit undefined keeps defaults (#1458)", (
   });
 
   test("representative component config factories keep defaults on explicit undefined", () => {
-    const factories: Array<[string, (cfg: Record<string, unknown>) => Record<string, unknown>, Record<string, unknown>?]> = [
-      ["badge", createBadgeConfig as (c: Record<string, unknown>) => Record<string, unknown>],
-      ["bottom-app-bar", createBottomAppBarConfig as (c: Record<string, unknown>) => Record<string, unknown>],
-      ["button", createButtonConfig as (c: Record<string, unknown>) => Record<string, unknown>],
-      ["card", createCardConfig as (c: Record<string, unknown>) => Record<string, unknown>],
-      ["datepicker", createDatepickerConfig as (c: Record<string, unknown>) => Record<string, unknown>],
-      ["dialog", createDialogConfig as (c: Record<string, unknown>) => Record<string, unknown>],
-      ["extended-fab", createExtendedFabConfig as (c: Record<string, unknown>) => Record<string, unknown>],
-      ["menu", createMenuConfig as (c: Record<string, unknown>) => Record<string, unknown>, { opener: "#trigger" }],
-      ["tabs", createTabsConfig as (c: Record<string, unknown>) => Record<string, unknown>],
-      ["tab", createTabConfig as (c: Record<string, unknown>) => Record<string, unknown>],
-      ["toolbar", createToolbarConfig as (c: Record<string, unknown>) => Record<string, unknown>],
-      ["tooltip", createTooltipConfig as (c: Record<string, unknown>) => Record<string, unknown>],
-      ["top-app-bar", createTopAppBarConfig as (c: Record<string, unknown>) => Record<string, unknown>],
+    type ConfigFactory = (cfg: Record<string, unknown>) => Record<string, unknown>;
+    const factories: Array<[string, ConfigFactory, Record<string, unknown>?]> = [
+      ["badge", createBadgeConfig as unknown as ConfigFactory],
+      ["bottom-app-bar", createBottomAppBarConfig as unknown as ConfigFactory],
+      ["button", createButtonConfig as unknown as ConfigFactory],
+      ["card", createCardConfig as unknown as ConfigFactory],
+      ["datepicker", createDatepickerConfig as unknown as ConfigFactory],
+      ["dialog", createDialogConfig as unknown as ConfigFactory],
+      ["extended-fab", createExtendedFabConfig as unknown as ConfigFactory],
+      ["menu", createMenuConfig as unknown as ConfigFactory, { opener: "#trigger" }],
+      ["tabs", createTabsConfig as unknown as ConfigFactory],
+      ["tab", createTabConfig as unknown as ConfigFactory],
+      ["toolbar", createToolbarConfig as unknown as ConfigFactory],
+      ["tooltip", createTooltipConfig as unknown as ConfigFactory],
+      ["top-app-bar", createTopAppBarConfig as unknown as ConfigFactory],
     ];
 
     for (const [name, factory, seed = {}] of factories) {
