@@ -1,10 +1,11 @@
 // test/elements/styles-sheet-list.test.ts
 //
 // The constructable path of applyStyles memoizes the sheet list per entry
-// set, and registerStyles drops that memo: a re-registration of the same
-// names (a prefix retag, a theme swap) must not keep serving the previous
-// sheets. jsdom has no adoptedStyleSheets, so the constructable environment
-// is faked here; the fallback path is covered by the element suites.
+// set and document, and registerStyles drops that memo: a re-registration of
+// the same names (a prefix retag, a theme swap) must not keep serving the
+// previous sheets. jsdom has no adoptedStyleSheets, so the constructable
+// environment is faked here; the fallback path is covered by the element
+// suites.
 import { afterAll, describe, expect, test } from "bun:test";
 
 class FakeSheet {
@@ -59,6 +60,32 @@ describe("applyStyles sheet list memo", () => {
     // A root that asks again after the re-registration gets the new sheets.
     apply(first, ["probe"]);
     expect((first.adoptedStyleSheets[0] as FakeSheet).text).toBe("a{color:blue}");
+  });
+
+  test("each document gets sheets its own constructor made, shared within that document", () => {
+    class FirstSheet extends FakeSheet {}
+    class SecondSheet extends FakeSheet {}
+    class FirstRoot extends FakeShadowRoot {}
+    class SecondRoot extends FakeShadowRoot {}
+    const firstDocument = { defaultView: { CSSStyleSheet: FirstSheet, ShadowRoot: FirstRoot } } as unknown as Document;
+    const secondDocument = { defaultView: { CSSStyleSheet: SecondSheet, ShadowRoot: SecondRoot } } as unknown as Document;
+    const first = Object.assign(new FirstRoot(), { ownerDocument: firstDocument });
+    const firstPeer = Object.assign(new FirstRoot(), { ownerDocument: firstDocument });
+    const second = Object.assign(new SecondRoot(), { ownerDocument: secondDocument });
+
+    registerStyles({ probe: "a{color:red}" });
+    apply(first, ["probe"]);
+    apply(firstPeer, ["probe"]);
+    apply(second, ["probe"]);
+    expect(first.adoptedStyleSheets[0]).toBeInstanceOf(FirstSheet);
+    expect(second.adoptedStyleSheets[0]).toBeInstanceOf(SecondSheet);
+    expect(firstPeer.adoptedStyleSheets).toBe(first.adoptedStyleSheets);
+    expect(second.adoptedStyleSheets).not.toBe(first.adoptedStyleSheets);
+
+    registerStyles({ probe: "a{color:blue}" });
+    apply(second, ["probe"]);
+    expect(second.adoptedStyleSheets[0]).toBeInstanceOf(SecondSheet);
+    expect((second.adoptedStyleSheets[0] as FakeSheet).text).toBe("a{color:blue}");
   });
 
   test("a name containing a newline never aliases two names", () => {
