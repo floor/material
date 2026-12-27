@@ -38,12 +38,11 @@ export const withDensity =
   <C extends DensityComponent>(component: C): C => {
     const PREFIX = config.prefix || DEFAULT_PREFIX;
     const COMPONENT = config.componentName || "text-field";
-    const densityClass = `${PREFIX}-${COMPONENT}--density-`;
     const density = config.density || "default";
 
     // Apply initial density class
     if (density !== "default") {
-      component.element.classList.add(`${densityClass}${density}`);
+      component.element.classList.add(`${PREFIX}-${COMPONENT}--density-${density}`);
     }
 
     // Set data attribute for styling hooks
@@ -60,11 +59,14 @@ export const withDensity =
      */
     const setDensity = (newDensity: string) => {
       // Remove existing density classes
-      component.element.classList.remove(`${densityClass}default`, `${densityClass}compact`);
+      component.element.classList.remove(
+        `${PREFIX}-${COMPONENT}--density-default`,
+        `${PREFIX}-${COMPONENT}--density-compact`
+      );
 
       // Add new density class if not default
       if (newDensity !== "default") {
-        component.element.classList.add(`${densityClass}${newDensity}`);
+        component.element.classList.add(`${PREFIX}-${COMPONENT}--density-${newDensity}`);
       }
 
       // Update data attribute
