@@ -26,7 +26,7 @@ import { isServerDocument } from "../core/dom/server-document";
 import { PREFIX } from "../core/config";
 import { trackDirection } from "../core/dom/direction";
 import { bindSlotHost, syncSlottedIcon } from "../core/compose/features/icon-slot";
-import { applyStyles, DEFAULT_PREFIX, hasStyles, registerStyles } from "./styles";
+import { applyStyles, DEFAULT_PREFIX, hasStyles, registerStyles, RENDERED_HOST_ATTRIBUTE } from "./styles";
 import type { Keeping, Upgrade } from "./keep";
 
 /** The part of a component the element relies on. */
@@ -505,6 +505,9 @@ const hasContent = (host: HTMLElement): boolean => {
   return false;
 };
 
+/** @internal The server-rendered properties edited before the adapter took ownership. */
+export const hydrationEdits = new WeakMap<HTMLElement, readonly string[] | null>();
+
 /** The element class for a spec. Called on first use, never at import. */
 export const createElementClass = <C extends ElementComponent>(spec: ElementSpec<C>): CustomElementConstructor => {
   const staticServer = hasStaticServerMount(spec);
@@ -512,6 +515,12 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
   const backed = [...(spec.model ? [spec.model] : []), ...(spec.defaults ?? [])];
   const backing = new Set(backed.map(kebab));
   const styleEntries = [`host:${spec.name}`, ...SHADOW_BASE_STYLES, ...spec.styles] as const;
+
+  const keepEdit = (host: HTMLElement): void => {
+    if (backed.length && host.hasAttribute(RENDERED_HOST_ATTRIBUTE) && !hydrationEdits.has(host)) {
+      hydrationEdits.set(host, backed);
+    }
+  };
 
   class MElement extends HTMLElement implements ElementHost<C> {
     static formAssociated = !!spec.form;
@@ -548,7 +557,10 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
     /** One dirty marker for every instance: the host is the listener's current target. */
     static #userChanged(event: Event): void {
       const host = event.currentTarget as MElement;
-      if (event.target === host) host.#dirty = true;
+      if (event.target === host) {
+        host.#dirty = true;
+        keepEdit(host);
+      }
     }
 
     /**
@@ -931,7 +943,8 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
       // The first build over server markup: back on the new nodes what was noted.
       const kept = this.#kept;
       this.#kept = null;
-      if (!kept?.(root)) this.#syncForm();
+      if (kept?.(root)) keepEdit(this);
+      else this.#syncForm();
       kept?.focus?.(root);
     }
 

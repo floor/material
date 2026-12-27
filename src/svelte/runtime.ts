@@ -28,7 +28,7 @@ import type { HTMLAttributes } from "svelte/elements";
 import type { DefineOptions, ElementEvents, ElementProperties, ElementProps, ElementSlotProp } from "../elements";
 import { RENDERED_HOST_ATTRIBUTE } from "../elements/styles";
 import { getPrefix, isBrowser } from "../elements/adapter";
-import type { AttributeType } from "../elements/define";
+import { hydrationEdits, type AttributeType } from "../elements/define";
 import type {
   ComponentSpec,
   DeclarationSpec,
@@ -272,8 +272,22 @@ export const adapter = (
       }
     };
 
+    const adoptEdit = (): void => {
+      const edited = hydrationEdits.get(node);
+      if (!edited) return;
+      binding = { ...binding, live: { ...binding.live } };
+      for (const property of edited) {
+        const value = target[property];
+        if (value === binding.live[property]) continue;
+        binding.live[property] = value;
+        binding.set[property]?.(value);
+      }
+    };
+    adoptEdit();
     sync();
     define({ prefix: getPrefix() });
+    adoptEdit();
+    if (node.hasAttribute(RENDERED_HOST_ATTRIBUTE)) hydrationEdits.set(node, null);
     sync();
 
     const listeners = events.map((event) => {

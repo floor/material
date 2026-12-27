@@ -1,0 +1,145 @@
+import { afterAll, afterEach, expect, test } from "bun:test";
+import { JSDOM } from "jsdom";
+import { checkboxElement } from "../../src/elements/checkbox";
+import { selectElement } from "../../src/elements/select";
+import { sliderElement } from "../../src/elements/slider";
+import { switchElement } from "../../src/elements/switch";
+import { defineElement } from "../../src/elements/define";
+import { registerStyles } from "../../src/elements/styles";
+import { textFieldElement } from "../../src/elements/text-field";
+import { adapter, sliderFeature } from "../../src/svelte/runtime";
+import { installGlobals } from "../dom-globals";
+
+const dom = new JSDOM("", { url: "http://localhost/", pretendToBeVisual: true });
+const w = dom.window;
+// jsdom provides ElementInternals but lacks these form methods.
+Object.defineProperty(w.HTMLElement.prototype, "attachInternals", {
+  value: () => ({ setFormValue() {}, setValidity() {}, validity: { valid: true } }),
+});
+let restore: () => void;
+
+function setup(markup: string): Document {
+  restore = installGlobals({
+    window: w, document: w.document, HTMLElement: w.HTMLElement, Element: w.Element,
+    Node: w.Node, Event: w.Event, MouseEvent: w.MouseEvent, KeyboardEvent: w.KeyboardEvent,
+    FocusEvent: w.FocusEvent, CustomEvent: w.CustomEvent, MutationObserver: w.MutationObserver,
+    customElements: w.customElements, getComputedStyle: w.getComputedStyle.bind(w),
+  });
+  w.document.body.innerHTML = markup;
+  registerStyles({
+    ripple: "", "text-field": "", checkbox: "", switch: "", select: "", menu: "", slider: "",
+  });
+  return w.document;
+}
+
+afterEach(async () => {
+  dom.window.document.body.replaceChildren();
+  await Promise.resolve();
+  restore();
+});
+
+afterAll(() => w.close());
+
+// Build the real element classes against this suite's DOM realm.
+const defineTextField = defineElement(textFieldElement.spec).define;
+
+test.each([false, true])("adopts the pre-hydration edit and caret into the binding (already upgraded=%p)", (upgraded) => {
+  const name = upgraded ? "hydration-peer-text-field" : "m-text-field";
+  const doc = setup(`<${name} label="Name" value="Ada" data-mtrl-ssr></${name}>`);
+  const host = doc.querySelector<HTMLElement>(name)!;
+  const root = host.attachShadow({ mode: "open" });
+  root.innerHTML = '<input part="input" value="Ada" data-mtrl-text-origin="editable">';
+  // Defining an element may re-attach its declarative root in a browser.
+  // Model that operation in jsdom while using the real element's upgrade.
+  Object.defineProperty(host, "attachShadow", {
+    value: () => { root.replaceChildren(); return root; },
+  });
+  const before = root.querySelector("input")!;
+  before.value = "Ada!!";
+  before.focus();
+  before.setSelectionRange(4, 4);
+  const define = () => defineTextField(upgraded ? { prefix: "hydration-peer" } : undefined);
+  const runtime = adapter(textFieldElement.spec, define);
+  doc.body.append(host);
+  expect(doc.activeElement === doc.body).toBe(true);
+  if (upgraded) define();
+  let bound = "Ada";
+  runtime.action(host, { props: {}, live: { value: bound }, set: { value: v => { bound = String(v); } } });
+
+  const after = root.querySelector("input")!;
+  expect([after.value, after.selectionStart, after.selectionEnd, bound]).toEqual(["Ada!!", 4, 4, "Ada!!"]);
+});
+
+const checkables = [defineElement(checkboxElement.spec), defineElement(switchElement.spec)];
+test.each(checkables)("adopts checked before hydration ($spec.name)", ({ spec, define }) => {
+  const name = `m-${spec.name}`;
+  const doc = setup(`<${name} data-mtrl-ssr></${name}>`);
+  const host = doc.querySelector<HTMLElement & { checked: boolean }>(name)!;
+  const root = host.attachShadow({ mode: "open" });
+  root.innerHTML = '<input part="input" type="checkbox">';
+  Object.defineProperty(host, "attachShadow", {
+    value: () => { root.replaceChildren(); return root; },
+  });
+  root.querySelector("input")!.click();
+  expect(root.querySelector("input")!.checked).toBe(true);
+  let checked = false;
+  adapter(spec, define).action(host, {
+    props: {}, live: { checked }, set: { checked: value => { checked = Boolean(value); } },
+  });
+  expect([host.checked, checked]).toEqual([true, true]);
+});
+
+const key = (node: Element, value: string) => node.dispatchEvent(new w.KeyboardEvent("keydown", {
+  key: value, bubbles: true, cancelable: true,
+}));
+
+test("adopts a range slider changed after upgrade but before hydration", () => {
+  const doc = setup('<m-slider data-mtrl-ssr value="25" range second-value="75"></m-slider>');
+  const host = doc.querySelector("m-slider")!;
+  const define = defineElement(sliderElement.spec).define;
+  define();
+  const [, upper] = host.shadowRoot!.querySelectorAll('[role="slider"]');
+  key(upper, "ArrowRight");
+  expect(host.secondValue).toBe(76);
+  let secondValue = 75;
+  adapter(sliderElement.spec, define, false, sliderFeature).action(host, {
+    props: { range: true }, live: { value: 25, secondValue },
+    set: { secondValue: value => { secondValue = Number(value); } },
+  });
+  expect([host.value, host.secondValue, secondValue]).toEqual([25, 76, 76]);
+});
+
+test("adopts a select changed after upgrade but before hydration", async () => {
+  const doc = setup(`<m-select data-mtrl-ssr value="a"><m-select-option value="a">A</m-select-option>
+    <m-select-option value="b">B</m-select-option></m-select>`);
+  const host = doc.querySelector("m-select")!;
+  const define = defineElement(selectElement.spec).define;
+  define();
+  const input = host.shadowRoot!.querySelector("input")!;
+  host.component!.open("keyboard");
+  expect(host.component!.isOpen()).toBe(true);
+  await new Promise<void>((resolve, reject) => {
+    const ready = () => {
+      if (!host.shadowRoot!.querySelector('[role="option"]') && !doc.querySelector('[role="option"]')) return;
+      clearTimeout(timeout);
+      observer.disconnect();
+      resolve();
+    };
+    const observer = new w.MutationObserver(ready);
+    const timeout = setTimeout(() => {
+      observer.disconnect();
+      reject(new Error("Select options did not mount"));
+    }, 1000);
+    observer.observe(host.shadowRoot!, { childList: true, subtree: true });
+    observer.observe(doc.body, { childList: true, subtree: true });
+    ready();
+  });
+  key(input, "ArrowDown");
+  key(input, "Enter");
+  expect(host.value).toBe("b");
+  let value = "a";
+  adapter(selectElement.spec, define).action(host, {
+    props: {}, live: { value }, set: { value: next => { value = String(next); } },
+  });
+  expect([host.value, value]).toEqual(["b", "b"]);
+});
