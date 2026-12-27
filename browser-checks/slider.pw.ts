@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
+import type { Page } from "@playwright/test";
 
 import { measureSlider } from "../scripts/size-fixtures";
 import type { SliderConfig, SliderComponent } from "../src/components/slider/types";
@@ -9,7 +10,16 @@ import { checkSliderNames } from "../scripts/fixtures/slider-names";
 import { settle } from "../scripts/browser-settle";
 import { engines, test, type BrowserContext } from "./fixtures";
 
-engines("chromium", "webkit");
+engines("chromium", "firefox", "webkit");
+
+interface CenteredFrame {
+  handleCenter: number;
+  fillWidth: number;
+  centerDrift: number;
+  gap: number;
+  overlap: number;
+  settling: boolean;
+}
 
 declare global {
   interface Window {
@@ -18,6 +28,7 @@ declare global {
     slider: SliderComponent;
     mount: (config: SliderConfig, width: number, theme: string, mode: string) => void;
     tapTrace: { began: number | null; samples: [number, number][] };
+    centeredSettleFrames: Promise<CenteredFrame[]>;
   }
 }
 
@@ -42,6 +53,13 @@ server = Bun.serve({ hostname: "127.0.0.1", port: 0, async fetch(request) {
   <style>body{margin:0;padding:0}#host{width:600px}</style></head><body><div id="host"><m-slider value="40" aria-label="Volume"></m-slider></div>
   <script type="module">import "/dist/elements/css/index.js";import {defineAll} from "/dist/elements/index.js";defineAll();window.elementReady=true;</script></body></html>`, { headers: { "Content-Type": "text/html" } });
   }
+  if (url.pathname === "/centered-element") {
+    return new Response(`<!doctype html><html><head>
+      <style>#host{width:320px}</style></head>
+      <body><div id="host"><m-slider centered min="-50" max="50" value="20" size="M" aria-label="Volume"></m-slider></div>
+      <script type="module">import "/dist/elements/css/index.js";import {defineAll} from "/dist/elements/index.js";defineAll();window.elementReady=true;</script>
+      </body></html>`, { headers: { "Content-Type": "text/html" } });
+  }
   if (url.pathname.startsWith("/dist/")) return new Response(Bun.file(`.${url.pathname}`));
   const old = url.searchParams.has("reference");
   // ?motion keeps the slider's own transitions, for the spring check below.
@@ -58,9 +76,253 @@ server = Bun.serve({ hostname: "127.0.0.1", port: 0, async fetch(request) {
 });
 test.afterAll(() => { server.stop(true); });
 
+const readSliderStops = (page: Page, direction: "ltr" | "rtl") => page.evaluate(direction => {
+  const track = document.querySelector(".mtrl-slider__track")!.getBoundingClientRect();
+  const logicalStart = (box: DOMRect) => direction === "rtl" ? track.right - box.right : box.left - track.left;
+  const icon = document.querySelector<HTMLElement>(".mtrl-slider__inset-icon:not([hidden])");
+  return {
+    stops: Array.from(document.querySelectorAll<HTMLElement>(".mtrl-slider__dot:not([hidden])"), dot => {
+      const box = dot.getBoundingClientRect();
+      return [Math.round(logicalStart(box)), box.width, box.height];
+    }),
+    icon: icon && {
+      start: Math.round(logicalStart(icon.getBoundingClientRect())),
+      inactive: icon.classList.contains("mtrl-slider__inset-icon--inactive"),
+    },
+  };
+}, direction);
+
+for (const direction of ["ltr", "rtl"] as const) {
+  for (const withIcon of [false, true]) {
+    test(`standard slider stops in ${direction} ${withIcon ? "with" : "without"} an inset icon`, async ({ page }) => {
+      await page.goto(`http://127.0.0.1:${server.port}`);
+      await page.waitForFunction(() => window.ready);
+      const scales = [
+        { value: 5 }, { value: 60 }, { value: 100 },
+        { value: 6, max: 10, step: 1 },
+        { value: 60, max: 100, step: 10 },
+        { value: 0.6, max: 1, step: 0.01 },
+      ];
+      const measurements = [];
+      for (const scale of scales) {
+        await page.evaluate(({ direction, scale, withIcon }) => {
+          document.documentElement.dir = direction;
+          window.mount({
+            size: "M", ...scale, label: "Volume",
+            ...(withIcon && { insetIcon: '<svg viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/></svg>' }),
+          }, 320, "baseline", "light");
+        }, { direction, scale, withIcon });
+        await settle(page);
+        measurements.push({ scale, ...await readSliderStops(page, direction) });
+      }
+      assert.deepEqual(measurements.map(({ scale, stops }) => ({ scale, stops })), [
+        { scale: { value: 5 }, stops: [[312, 4, 4]] },
+        { scale: { value: 60 }, stops: [[312, 4, 4]] },
+        { scale: { value: 100 }, stops: [] },
+        { scale: { value: 6, max: 10, step: 1 }, stops: [[312, 4, 4]] },
+        { scale: { value: 60, max: 100, step: 10 }, stops: [[312, 4, 4]] },
+        { scale: { value: 0.6, max: 1, step: 0.01 }, stops: [[312, 4, 4]] },
+      ]);
+      if (withIcon) {
+        assert.equal(measurements[0]!.icon?.inactive, true, "at a low value the icon moves to the inactive track");
+        assert.deepEqual(measurements[1]!.icon, { start: 6, inactive: false });
+      }
+    });
+  }
+
+  for (const { variant, config, offsets } of [
+    { variant: "standard", config: { value: 40 }, offsets: [312] },
+    { variant: "centered", config: { centered: true, min: -50, max: 50, value: 20 }, offsets: [4, 312] },
+    { variant: "range", config: { range: true, value: 20, secondValue: 70 }, offsets: [4, 312] },
+  ]) {
+    test(`slider variant stops for ${variant} in ${direction}`, async ({ page }) => {
+      await page.goto(`http://127.0.0.1:${server.port}`);
+      await page.waitForFunction(() => window.ready);
+      await page.evaluate(({ direction, config }) => {
+        document.documentElement.dir = direction;
+        window.mount({ ...config, size: "M", label: "Volume" }, 320, "baseline", "light");
+      }, { direction, config });
+      await settle(page);
+      assert.deepEqual((await readSliderStops(page, direction)).stops, offsets.map(offset => [offset, 4, 4]));
+    });
+  }
+}
+
+for (const mode of ["light", "dark"] as const) {
+  for (const disabled of [false, true]) {
+    test(`selected tick paint in ${mode}, ${disabled ? "disabled" : "enabled"}`, async ({ page }) => {
+      await page.goto(`http://127.0.0.1:${server.port}`);
+      await page.waitForFunction(() => window.ready);
+      const measurements = await page.evaluate(({ mode, disabled }) => {
+        const configurations = [
+          { value: 60 },
+          { value: 60, centered: true, min: -100 },
+          { value: 20, range: true, secondValue: 80 },
+        ];
+        return configurations.map(config => {
+          window.mount({ ...config, size: "M", ticks: true, step: 10, disabled, label: "Volume" }, 320, "baseline", mode);
+          const layer = document.querySelector<HTMLElement>(".mtrl-slider__ticks--active:not([hidden])")!;
+          const path = layer.querySelector("svg path")!;
+          return {
+            drawn: layer.getBoundingClientRect().width > 0,
+            stroke: getComputedStyle(path).stroke,
+            opacity: getComputedStyle(layer).opacity,
+          };
+        });
+      }, { mode, disabled });
+      const stroke = disabled
+        ? mode === "light" ? "rgb(245, 239, 247)" : "rgb(50, 47, 53)"
+        : mode === "light" ? "rgb(255, 255, 255)" : "rgb(56, 30, 114)";
+      const expected = { drawn: true, stroke, opacity: disabled ? "0.12" : "1" };
+      assert.deepEqual(measurements, [expected, expected, expected], "standard, centered and range selected tick paint");
+    });
+  }
+}
+
+interface CenteredScenario {
+  name: string;
+  rtl?: boolean;
+  vertical?: boolean;
+  topToBottom?: boolean;
+  shadow?: boolean;
+  retarget?: boolean;
+  reduced?: boolean;
+  reduceInFlight?: boolean;
+  unregistered?: boolean;
+}
+
+const centeredScenarios: readonly CenteredScenario[] = [
+  { name: "the factory" },
+  { name: "inherited RTL", rtl: true },
+  { name: "vertical", vertical: true },
+  { name: "top-to-bottom vertical", vertical: true, topToBottom: true },
+  { name: "shadow-only styles", shadow: true },
+  { name: "retargeting in flight", retarget: true },
+  { name: "reduced motion", reduced: true },
+  { name: "reduction in flight", reduceInFlight: true },
+  { name: "without property registration", unregistered: true },
+];
+
+for (const options of centeredScenarios) {
+  test(`centered slider keeps its fill anchored during a cross-center settle for ${options.name}`, async ({ page }) => {
+    if (options.unregistered) await page.addInitScript(() => Object.defineProperty(CSS, "registerProperty", { value: undefined }));
+    await page.emulateMedia({ reducedMotion: options.reduced ? "reduce" : "no-preference" });
+    await page.goto(`http://127.0.0.1:${server.port}/${options.shadow ? "centered-element" : "?motion"}`);
+    if (options.shadow) {
+      await page.waitForFunction(() => window.elementReady);
+    } else {
+      await page.waitForFunction(() => window.ready);
+      await page.evaluate(({ rtl, vertical, topToBottom }) => {
+        if (rtl) document.documentElement.style.direction = "rtl";
+        window.mount({
+          centered: true, min: -50, max: 50, value: 20, size: "M", showValue: false, ariaLabel: "Volume",
+          orientation: vertical ? "vertical" : "horizontal", topToBottom,
+        }, 320, "baseline", "light");
+        if (vertical) window.slider.element.style.height = "320px";
+      }, options);
+    }
+    await settle(page);
+    const track = await page.locator(".mtrl-slider__track").boundingBox();
+    assert(track);
+    const along = (options.vertical ? track.height : track.width) - 12;
+    const offset = 6 + along * 0.21;
+    const x = options.vertical ? track.x + track.width / 2 : options.rtl ? track.x + track.width - offset : track.x + offset;
+    const y = !options.vertical ? track.y + track.height / 2 : options.topToBottom ? track.y + offset : track.y + track.height - offset;
+    await page.mouse.move(x, y);
+    await page.evaluate(({ shadow, vertical }) => {
+      const root = shadow ? document.querySelector("m-slider")!.shadowRoot! : document;
+      const slider = root.querySelector(".mtrl-slider")!;
+      const track = root.querySelector(".mtrl-slider__track")!.getBoundingClientRect();
+      const center = vertical ? track.y + track.height / 2 : track.x + track.width / 2;
+      const fill = root.querySelector(".mtrl-slider__segment--active")!;
+      const handle = root.querySelector(".mtrl-slider__handle")!;
+      window.centeredSettleFrames = new Promise(resolve => {
+        document.addEventListener("pointerdown", () => {
+          const start = performance.now();
+          const frames: CenteredFrame[] = [];
+          const sample = () => {
+            const fillBox = fill.getBoundingClientRect();
+            const handleBox = handle.getBoundingClientRect();
+            const handleCenter = vertical ? handleBox.y + handleBox.height / 2 : handleBox.x + handleBox.width / 2;
+            const bar = getComputedStyle(handle, "::before");
+            const halfBar = parseFloat(vertical ? bar.height : bar.width) / 2;
+            const barStart = handleCenter - halfBar;
+            const barEnd = handleCenter + halfBar;
+            const fillStart = vertical ? fillBox.top : fillBox.left;
+            const fillEnd = vertical ? fillBox.bottom : fillBox.right;
+            frames.push({
+              handleCenter: handleCenter - center,
+              fillWidth: fillEnd - fillStart,
+              centerDrift: Math.min(Math.abs(fillStart - center), Math.abs(fillEnd - center)),
+              gap: Math.max(0, barStart - fillEnd, fillStart - barEnd),
+              overlap: Math.max(0, Math.min(barEnd, fillEnd) - Math.max(barStart, fillStart)),
+              settling: slider.classList.contains("mtrl-slider--settling"),
+            });
+            if (performance.now() - start < 650) requestAnimationFrame(sample);
+            else resolve(frames);
+          };
+          requestAnimationFrame(sample);
+        }, { capture: true, once: true });
+      });
+    }, options);
+    await page.mouse.down();
+    if (options.retarget || options.reduceInFlight) {
+      if (options.retarget) {
+        const retarget = await page.evaluate(() => {
+          const handle = window.slider.element.querySelector(".mtrl-slider__handle")!;
+          const container = window.slider.element.querySelector(".mtrl-slider__container")!;
+          const positionSpring = () => container.getAnimations().find(animation =>
+            animation instanceof CSSTransition && animation.transitionProperty === "--mtrl-slider-centered-position");
+          const first = positionSpring();
+          if (!first || first.playState !== "running") throw new Error("Missing first centered position transition");
+          // Firefox can read the last painted frame but retarget from the
+          // spring's later position. Compare both positions at the same time.
+          first.pause();
+          first.currentTime = 100;
+          const previous = handle.getBoundingClientRect().x;
+          window.slider.setValue(32);
+          const moved = Math.abs(handle.getBoundingClientRect().x - previous);
+          const second = positionSpring();
+          return { moved, resumed: second !== first && second?.playState === "running" };
+        });
+        assert(retarget.moved <= 0.5, `retarget moved ${retarget.moved}px at the same spring time`);
+        assert(retarget.resumed, "retarget starts a new position transition");
+      } else {
+        await page.waitForTimeout(100); // Interrupt the first spring while it is still running.
+        await page.emulateMedia({ reducedMotion: "reduce" });
+        assert.equal(await page.locator(".mtrl-slider__container").evaluate(container => container.getAnimations().length), 0);
+      }
+      await page.waitForTimeout(150);
+    } else {
+      await page.waitForTimeout(250); // Reproduce the pointer hold before release.
+    }
+    await page.mouse.up();
+    const frames = await page.evaluate(() => window.centeredSettleFrames);
+    assert.equal(await page.getByRole("slider").getAttribute("aria-valuenow"), options.retarget ? "32" : "-29");
+    if (options.retarget) {
+      assert(Math.abs(frames.at(-1)!.handleCenter - along * 0.32) <= 0.5, "retarget reaches the new value");
+    }
+    const moving = frames.filter(frame => frame.settling);
+    const filled = moving.filter(frame => frame.fillWidth > 0.5);
+    const positions = new Set(moving.map(frame => Math.round(frame.handleCenter))).size;
+    if (options.reduced || options.unregistered) assert.equal(positions, 1, "the geometry snaps together");
+    else assert(positions > 3, "the trace captures the handle in motion");
+    assert(filled.length > 0, "the trace captures visible fill while settling");
+    const tolerance = 0.5;
+    assert.deepEqual({
+      anchored: filled.every(frame => frame.centerDrift <= tolerance),
+      maintainsGap: filled.every(frame => frame.gap >= 6 - tolerance),
+      clearsHandle: filled.every(frame => frame.overlap <= tolerance),
+      collapsesNearCenter: moving.every(frame => Math.abs(frame.handleCenter) >= 6 || frame.fillWidth <= tolerance),
+    }, {
+      anchored: true, maintainsGap: true, clearsHandle: true, collapsesNearCenter: true,
+    });
+  });
+}
+
 test("slider", async ({ launch, browserName }) => {
 const engine = browserName;
-const artifacts = resolve(engine === "chromium" ? "analysis/slider-dom" : "analysis/slider-dom-webkit");
+const artifacts = resolve(engine === "chromium" ? "analysis/slider-dom" : `analysis/slider-dom-${engine}`);
 await mkdir(artifacts, { recursive: true });
 const context = engine === "chromium" ? await launch() as BrowserContext : null;
 const browser = context?.browser() ?? await launch();
@@ -182,35 +444,25 @@ const browser = context?.browser() ?? await launch();
             opacity: style.opacity,
           };
         }),
-        activeTrack: (() => {
-          const active = document.querySelector<HTMLElement>(".mtrl-slider__segment--active");
-          return active && active.getBoundingClientRect().width > 0 ? getComputedStyle(active).backgroundColor : null;
-        })(),
         icon: iconBox && { x: iconBox.x - track.x, y: iconBox.y - track.y, size: iconBox.width, inactive: icon!.classList.contains("mtrl-slider__inset-icon--inactive") },
       };
     });
   };
   const near = (actual: number, expected: number, what: string) =>
     assert(Math.abs(actual - expected) < 1, `${what}: ${actual} where M3 puts ${expected}`);
-  // A standard slider puts an active stop at the start of its active track and an
-  // inactive stop at the end of its inactive track, 6px from each track end.
+  // The standard slider marks only the inactive end, 6px from the track end.
   let shown = await paint({ value: 50, label: "Volume" });
   near(shown.handles[0]!.x, 160, "standard handle");
-  assert.deepEqual(shown.dots.map(dot => Math.round(dot.x)), [6, 314], "standard active and inactive stops");
-  assert.deepEqual(shown.dots.map(dot => dot.active), [true, false], "standard active then inactive stop");
-  assert.equal(shown.dots[0]!.background, "rgb(255, 255, 255)", "enabled active stop on-primary");
-  assert.equal(shown.dots[0]!.opacity, "1", "enabled active stop opacity");
-  assert.equal(shown.dots[1]!.background, "rgb(29, 25, 43)", "enabled inactive stop on-secondary-container");
-  assert.equal(shown.dots[1]!.opacity, "1", "enabled inactive stop opacity");
-  assert.notEqual(shown.dots[0]!.background, shown.activeTrack, "active stop paint is independent of the active track");
-  // Disabled: the active stop is inverse-on-surface at 0.38, the inactive stop on-surface at 0.38.
-  const disabled = await paint({ value: 50, disabled: true, label: "Volume" });
-  assert.deepEqual(disabled.dots.map(dot => Math.round(dot.x)), [6, 314], "disabled standard stops");
-  assert.deepEqual(disabled.dots.map(dot => dot.active), [true, false], "disabled active stop");
-  assert.equal(disabled.dots[0]!.background, "rgb(245, 239, 247)", "disabled active stop inverse-on-surface");
-  assert.equal(disabled.dots[0]!.opacity, "0.38", "disabled active stop opacity");
-  assert.equal(disabled.dots[1]!.background, "rgb(29, 27, 32)", "disabled inactive stop on-surface");
-  assert.equal(disabled.dots[1]!.opacity, "0.38", "disabled inactive stop opacity");
+  assert.deepEqual(shown.dots.map(dot => [Math.round(dot.x), dot.active]), [[314, false]], "standard inactive stop");
+  assert.equal(shown.dots[0]!.background, "rgb(29, 25, 43)", "enabled inactive stop on-secondary-container");
+  assert.equal(shown.dots[0]!.opacity, "1", "enabled inactive stop opacity");
+  const disabledStandard = await paint({ value: 50, disabled: true, label: "Volume" });
+  assert.deepEqual(disabledStandard.dots.map(dot => [Math.round(dot.x), dot.active]), [[314, false]], "disabled standard inactive stop");
+  assert.equal(disabledStandard.dots[0]!.background, "rgb(29, 27, 32)", "disabled inactive stop on-surface");
+  assert.equal(disabledStandard.dots[0]!.opacity, "0.38", "disabled inactive stop opacity");
+
+  shown = await paint({ step: 10, ticks: true, value: 50, label: "Volume" });
+  assert.deepEqual(shown.dots, [], "discrete tick marks replace the separate stops");
   // Range and centred sliders are inactive at both ends, so both carry an inactive stop.
   for (const config of [{ range: true, value: 20, secondValue: 80 }, { centered: true, min: -50, max: 50, value: 25 }]) {
     shown = await paint({ ...config, label: "Volume" });
@@ -248,16 +500,9 @@ const browser = context?.browser() ?? await launch();
         near(trailing!.x + trailing!.width, WIDTH, `${name}: trailing track end`);
         assert.deepEqual(trailing!.radius, ["2px", `${corner}px`, `${corner}px`, "2px"], `${name}: trailing track corners`);
       } else assert(value === 0 || value === 100, `${name}: the trailing track is missing`);
-      // The stop's centre is 6px from the end of the track at every size: the active
-      // stop at the start of the active track and the inactive stop at the end of
-      // the trailing piece. At 0 the active piece is empty; at 100 the trailing one is.
-      if (value === 0) {
-        assert.deepEqual(shown.dots.map(dot => [Math.round(dot.x), dot.active]), [[WIDTH - 6, false]], `${name}: inactive end stop`);
-      } else if (value === 100) {
-        assert.deepEqual(shown.dots.map(dot => [Math.round(dot.x), dot.active]), [[6, true]], `${name}: active start stop`);
-      } else {
-        assert.deepEqual(shown.dots.map(dot => [Math.round(dot.x), dot.active]), [[6, true], [WIDTH - 6, false]], `${name}: active and inactive stops`);
-      }
+      // The inactive stop is 6px from the end, while that track piece is drawn.
+      assert.deepEqual(shown.dots.map(dot => [Math.round(dot.x), dot.active]),
+        trailing!.width > 0 ? [[WIDTH - 6, false]] : [], `${name}: inactive end stop`);
     }
   }
   // Every value: both pieces sit inside the track, they stop one gap from the
@@ -296,7 +541,7 @@ const browser = context?.browser() ?? await launch();
   assert.equal(shown.handles[0]!.orientation, "vertical");
   near(shown.track.height, 240, "vertical track length"); near(shown.track.width, 56, "vertical track thickness");
   near(shown.handles[0]!.y, 240 - (144 + END_INSET * (1 - 2 * 0.6)), "vertical handle"); near(shown.handles[0]!.x, 28, "vertical handle centring");
-  assert.deepEqual(shown.dots.map(dot => [Math.round(dot.y), dot.active]), [[234, true], [6, false]], "vertical active and inactive stops");
+  assert.deepEqual(shown.dots.map(dot => [Math.round(dot.y), dot.active]), [[6, false]], "vertical inactive stop");
   // A vertical slider turns the corners with its axis: the outer end is the one the
   // axis starts from, which is the bottom unless topToBottom.
   assert.deepEqual(shown.segments[1]!.radius, ["2px", "2px", "16px", "16px"], "vertical track corners");

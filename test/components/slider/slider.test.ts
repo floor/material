@@ -569,16 +569,16 @@ describe('slider track geometry', () => {
     expect(end.style.insetInlineStart).toBe('calc(100% - 8px)');
   });
 
-  test('a standard slider: active from the start, 8px gaps, a start active stop and an end inactive stop', async () => {
+  test('a standard slider: active from the start, 8px gaps and one inactive end stop', async () => {
     const slider = await sized({ value: 50 });
     expect(segments(slider).slice(1)).toEqual([
       { left: '0px', width: 'calc(50% - 8px)', active: true },
       { left: 'calc(50% + 8px)', width: 'calc(50% - 8px)', active: false },
     ]);
-    // Each centre is 6px from a track end: the 4px box starts 2px before.
-    expect(dots(slider)).toEqual(['4px', 'calc(100% - 8px)']);
+    // The centre is 6px from the track end: the 4px box starts 2px before.
+    expect(dots(slider)).toEqual([null, 'calc(100% - 8px)']);
     const [start, end] = Array.from(slider.element.querySelectorAll<HTMLElement>('.mtrl-slider__dot'));
-    expect(start!.classList.contains('mtrl-slider__dot--active')).toBe(true);
+    expect(start!.classList.contains('mtrl-slider__dot--active')).toBe(false);
     expect(end!.classList.contains('mtrl-slider__dot--active')).toBe(false);
     expect(handles(slider)[0]!.style.insetInlineStart).toBe('calc(50% + 0px)');
   });
@@ -607,7 +607,7 @@ describe('slider track geometry', () => {
     // value 96: the inactive track runs 290.48 to 300, out to the track's end and stop.
     const high = await sized({ value: 96 });
     expect(segments(high)[2]!.width).toBe('calc(4% - 2.48px)');
-    expect(dots(high)).toEqual(['4px', 'calc(100% - 8px)']);
+    expect(dots(high)).toEqual([null, 'calc(100% - 8px)']);
     // A range whose low handle sits inside its own gap still has no start piece:
     // it would only fill the end's inset, so the threshold drops it.
     const range = await sized({ range: true, value: 2, secondValue: 80 });
@@ -615,10 +615,10 @@ describe('slider track geometry', () => {
     expect(dots(range)).toEqual([null, 'calc(100% - 8px)']);
   });
 
-  test('at the maximum the inactive track and its stop are gone while the active start stop stays', async () => {
+  test('at the maximum the inactive track is gone and no stop remains', async () => {
     const slider = await sized({ value: 100 });
     expect(segments(slider)[2]!.width).toBe('0px');
-    expect(dots(slider)).toEqual(['4px', null]);
+    expect(dots(slider)).toEqual([null, null]);
   });
 
   test('a range slider: active between the handles, a stop at each end', async () => {
@@ -632,18 +632,23 @@ describe('slider track geometry', () => {
   });
 
   test('a centred slider: active from the centre, the gap on the handle side only', async () => {
+    const piece = (left: string, width: string, active: boolean) => ({
+      left: `var(--mtrl-slider-segment-start, ${left})`,
+      width: `var(--mtrl-slider-segment-length, ${width})`,
+      active,
+    });
     const above = await sized({ centered: true, min: -50, max: 50, value: 25 });
     expect(segments(above)).toEqual([
-      { left: '0px', width: 'calc(50% - 8px)', active: false },
-      { left: '50%', width: 'calc(25% - 11px)', active: true },
-      { left: 'calc(75% + 5px)', width: 'calc(25% - 5px)', active: false },
+      piece('0px', 'calc(50% - 8px)', false),
+      piece('50%', 'calc(25% - 11px)', true),
+      piece('calc(75% + 5px)', 'calc(25% - 5px)', false),
     ]);
     expect(dots(above)).toEqual(['4px', 'calc(100% - 8px)']);
     const below = await sized({ centered: true, min: -50, max: 50, value: -25 });
     expect(segments(below)).toEqual([
-      { left: '0px', width: 'calc(25% - 5px)', active: false },
-      { left: 'calc(25% + 11px)', width: 'calc(25% - 11px)', active: true },
-      { left: 'calc(50% + 8px)', width: 'calc(50% - 8px)', active: false },
+      piece('0px', 'calc(25% - 5px)', false),
+      piece('calc(25% + 11px)', 'calc(25% - 11px)', true),
+      piece('calc(50% + 8px)', 'calc(50% - 8px)', false),
     ]);
   });
 
@@ -700,6 +705,22 @@ describe('slider track geometry', () => {
 // the indicator's entrance and a drag skip the spring.
 describe('slider settling', () => {
   const SETTLING = 'mtrl-slider--settling';
+
+  test('centered motion is temporary and leaves ranges on the ordinary spring', async () => {
+    const single = await mount({ centered: true, min: -50, max: 50, value: 20 });
+    const range = await mount({ centered: true, range: true, min: -50, max: 50, value: -20, secondValue: 20 });
+    const motion = 'mtrl-slider--centered-motion';
+    expect(range.element.classList.contains('mtrl-slider--centered')).toBe(true);
+    expect(range.element.classList.contains('mtrl-slider--range')).toBe(true);
+    expect(single.element.classList.contains(motion)).toBe(false);
+    single.setValue(-10);
+    range.setValue(-10);
+    expect(single.element.classList.contains(motion)).toBe(true);
+    expect(range.element.classList.contains(SETTLING)).toBe(true);
+    expect(range.element.classList.contains(motion)).toBe(false);
+    await wait(475);
+    expect(single.element.classList.contains(motion)).toBe(false);
+  });
 
   test('the first render does not settle', async () => {
     const slider = await mount({ value: 60 });
