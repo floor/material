@@ -84,6 +84,48 @@ describe("svelte adapter hydration focus", () => {
     await flushMicrotasks();
   });
 
+  test("the last focused component wins when focus moves after an earlier capture", async () => {
+    const doc = setupDom(`<m-button id="a" tabindex="0">One</m-button><m-switch id="b" tabindex="0">Two</m-switch>`);
+    const a = doc.getElementById("a") as HTMLElement;
+    const b = doc.getElementById("b") as HTMLElement;
+    a.focus();
+    expect(doc.activeElement).toBe(a);
+
+    const runtimeA = adapter(spec, () => "m-button");
+    b.focus();
+    expect(doc.activeElement).toBe(b);
+    const runtimeB = adapter({ name: "switch" }, () => "m-switch");
+
+    // Both hosts are moved before their actions run: focus was lost from B.
+    b.blur();
+    expect(doc.activeElement).toBe(doc.body);
+
+    const handleA = runtimeA.action(a, emptyBinding);
+    const handleB = runtimeB.action(b, emptyBinding);
+    expect(doc.activeElement).toBe(b);
+    if (handleA) handleA.destroy?.();
+    if (handleB) handleB.destroy?.();
+    await flushMicrotasks();
+  });
+
+  test("does not restore a connected target that became aria-disabled after capture", async () => {
+    const doc = setupDom(`<m-card id="card"><button id="inner" aria-disabled="false">Go</button></m-card>`);
+    const card = doc.getElementById("card") as HTMLElement;
+    const inner = doc.getElementById("inner") as HTMLButtonElement;
+    inner.focus();
+    expect(doc.activeElement).toBe(inner);
+
+    const runtime = adapter(cardSpec, () => "m-card");
+    inner.setAttribute("aria-disabled", "true");
+    inner.blur();
+    expect(doc.activeElement).toBe(doc.body);
+
+    const handle = runtime.action(card, emptyBinding);
+    expect(doc.activeElement).toBe(doc.body);
+    if (handle) handle.destroy?.();
+    await flushMicrotasks();
+  });
+
   test("does not give focus to an unfocused page", async () => {
     const doc = setupDom(`<m-button id="btn" tabindex="0">Save</m-button>`);
     const host = doc.getElementById("btn") as HTMLElement;

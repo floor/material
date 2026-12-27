@@ -24,7 +24,7 @@ const runEngines: EngineName[] = requested ? [requested as EngineName] : ["chrom
 const ICON = "<svg viewBox='0 0 24 24'><path d='M4 4h16v16H4z'/></svg>";
 
 const appSource = `<script lang="ts">
-  import { Button, Switch, TextField, NavigationBar, NavigationBarItem, Card } from "material/svelte";
+  import { Button, Switch, TextField, NavigationBar, NavigationBarItem, Card, Dialog } from "material/svelte";
   let checked = $state(true);
   let text = $state("Ada");
   let nav = $state("home");
@@ -39,6 +39,7 @@ const appSource = `<script lang="ts">
   <NavigationBarItem value="library" icon=${JSON.stringify(ICON)}>Library</NavigationBarItem>
 </NavigationBar>
 <Card id="card"><input id="slotted-input" value="hello" /><Button id="nested-btn">Nested</Button></Card>
+<Dialog id="closed-dialog" headline="Closed"><button id="closed-btn">Inside closed</button></Dialog>
 `;
 
 const dir = await mkdtemp(join(tmpdir(), "mtrl-svelte-hydrate-focus-"));
@@ -237,7 +238,7 @@ import App from "./__svelte_hydrate_focus_app.svelte";
           await page.close();
         }
 
-        // 3. TextField focus and pre-hydration edit
+        // 3. TextField focus, pre-hydration edit and selection
         {
           const { page, errors } = await open();
           await page.locator("#before").focus();
@@ -247,10 +248,32 @@ import App from "./__svelte_hydrate_focus_app.svelte";
           }
           const before = await readActive(page);
           assert.equal(before.host, "tf", `${engineName}: Tab reached #tf before hydration (got ${JSON.stringify(before)})`);
+          await page.keyboard.type("!!");
+          await page.keyboard.press("ArrowLeft");
+          const field = (): Promise<{ value: string | null; start: number | null; end: number | null; active: string | null }> =>
+            page.evaluate(() => {
+              const host = document.getElementById("tf");
+              const input = host?.shadowRoot?.querySelector("input") as HTMLInputElement | null;
+              return {
+                value: input?.value ?? null,
+                start: input?.selectionStart ?? null,
+                end: input?.selectionEnd ?? null,
+                active: host?.shadowRoot?.activeElement?.localName ?? null,
+              };
+            });
+          const editedBefore = await field();
+          assert.equal(editedBefore.value, "Ada!!", `${engineName}: text-field edit applied before hydration`);
+          assert.equal(editedBefore.start, 4, `${engineName}: text-field selection before hydration`);
+          assert.equal(editedBefore.end, 4, `${engineName}: text-field selection end before hydration`);
           await hydrateAndSettle(page);
           const after = await readActive(page);
-          check(engineName, "text-field keeps focus", after.host === "tf" && after.tag === "input",
-            `after=${JSON.stringify(after)} errors=${JSON.stringify(errors)}`);
+          const editedAfter = await field();
+          check(engineName, "text-field keeps focus, edit and selection",
+            after.host === "tf" && after.tag === "input"
+              && editedAfter.value === editedBefore.value
+              && editedAfter.start === editedBefore.start && editedAfter.end === editedBefore.end
+              && editedAfter.active === "input",
+            `after=${JSON.stringify(after)} field=${JSON.stringify(editedAfter)} before=${JSON.stringify(editedBefore)} errors=${JSON.stringify(errors)}`);
           await page.close();
         }
 
@@ -325,6 +348,67 @@ import App from "./__svelte_hydrate_focus_app.svelte";
           check(engineName, "outside element keeps focus",
             after.docId === "outside",
             `after=${JSON.stringify(after)} errors=${JSON.stringify(errors)}`);
+          await page.close();
+        }
+
+        // 8. A component disabled after the capture is not refocused
+        {
+          const { page, errors } = await open();
+          await page.locator("#before").focus();
+          await page.keyboard.press(TAB);
+          const before = await readActive(page);
+          assert.equal(before.host, "btn", `${engineName}: Tab reached #btn before disable (got ${JSON.stringify(before)})`);
+          await page.evaluate(() => document.getElementById("btn")?.setAttribute("aria-disabled", "true"));
+          await hydrateAndSettle(page);
+          const after = await readActive(page);
+          check(engineName, "disabled button is not refocused",
+            after.host !== "btn" && after.docId !== "btn" && after.docTag === "body",
+            `after=${JSON.stringify(after)} errors=${JSON.stringify(errors)}`);
+          await page.close();
+        }
+
+        // 9. Focus moving after the capture: the last focused component wins
+        {
+          const { page, errors } = await open();
+          const focusedBefore = await page.evaluate(() => {
+            const btn = document.getElementById("btn")!;
+            let moved = false;
+            // The hydration move of the first host blurs it; move focus to the
+            // second component before its adapter captures.
+            btn.addEventListener("blur", () => {
+              if (moved) return;
+              moved = true;
+              document.getElementById("btn-second")?.focus();
+            }, { once: true });
+            btn.focus();
+            return document.activeElement?.id ?? null;
+          });
+          assert.equal(focusedBefore, "btn", `${engineName}: #btn focused before hydration`);
+          await hydrateAndSettle(page);
+          const after = await readActive(page);
+          check(engineName, "focus moved after capture keeps the last focused component",
+            after.host === "btn-second" && after.tag === "button",
+            `after=${JSON.stringify(after)} errors=${JSON.stringify(errors)}`);
+          await page.close();
+        }
+
+        // 10. A closed component does not take focus during hydration
+        {
+          const { page, errors } = await open();
+          const before = await page.evaluate(() => {
+            const dialog = document.getElementById("closed-dialog");
+            const button = document.getElementById("closed-btn") as HTMLElement | null;
+            button?.focus();
+            return {
+              active: document.activeElement?.id ?? null,
+              inside: !!dialog && !!document.activeElement && dialog.contains(document.activeElement),
+            };
+          });
+          await hydrateAndSettle(page);
+          const after = await readActive(page);
+          check(engineName, "closed dialog is not given focus",
+            after.host !== "closed-dialog" && after.docId !== "closed-btn",
+            `before=${JSON.stringify(before)} after=${JSON.stringify(after)} errors=${JSON.stringify(errors)}`);
           await page.close();
         }
       } finally {
