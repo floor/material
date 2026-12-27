@@ -7,7 +7,7 @@ import { registerStyles } from "../src/elements/index";
 import type createTimePicker from "../src/components/timepicker";
 import { preupgradeSheet } from "../src/elements/styles";
 import { baseStyles } from "../scripts/style-manifest";
-import { engines, test, type Page } from "./fixtures";
+import { engines, expect, test, type Page } from "./fixtures";
 
 const compile = (...entries: string[]) => sass.compileString(entries.map(name => `@use "${name}";`).join("\n"), {
   loadPaths: [resolve("src/styles")], style: "compressed", logger: sass.Logger.silent,
@@ -180,7 +180,7 @@ test("timepicker inline targets", async ({ launchBrowser, browserName: engine })
             assert.equal(targets.length, 3);
             // md.comp.time-pickers.inline.period-selector.width = 40dp: the
             // period option is visually 40x40dp; its ::after box keeps the
-            // 48dp hit target, and the mode toggle stays 48x48dp.
+            // 48dp hit target. The mode toggle uses the same visible and hit sizes.
             assert(targets.every(({ width, height, hitWidth, hitHeight }) =>
               width >= 40 && height >= 40 && hitWidth === 48 && hitHeight === 48), JSON.stringify(targets));
             const geometry = await buttons.evaluateAll(([am, pm, toggle]) => {
@@ -188,6 +188,9 @@ test("timepicker inline targets", async ({ launchBrowser, browserName: engine })
               const second = pm!.getBoundingClientRect();
               const last = toggle!.getBoundingClientRect();
               const paint = getComputedStyle(toggle!, "::before");
+              const hitBox = getComputedStyle(toggle!, "::after");
+              const inlineReach = (parseFloat(hitBox.width) - last.width) / 2;
+              const hitTop = last.top - (parseFloat(hitBox.height) - last.height) / 2;
               const root = toggle!.getRootNode() as Document | ShadowRoot;
               const row = toggle!.closest(".mtrl-time-picker__input-container")!;
               const rowBox = row.getBoundingClientRect();
@@ -208,10 +211,10 @@ test("timepicker inline targets", async ({ launchBrowser, browserName: engine })
                 fieldHeight: field.height,
                 fieldsGap: rtl ? fields.left - first.right : first.left - fields.right,
                 trailingInset: rtl ? first.left - host.left : host.right - first.right,
-                targetReach: rtl ? rowBox.left - last.left : last.right - rowBox.right,
+                targetReach: inlineReach + (rtl ? rowBox.left - last.left : last.right - rowBox.right),
                 secondsFit: field.left >= fields.left && field.right <= fields.right,
                 horizontalScroll: document.documentElement.scrollWidth - document.documentElement.clientWidth,
-                seam: hit(pm!, last.top - 1) && hit(toggle!, last.top + 1),
+                seam: hit(pm!, hitTop - 1) && hit(toggle!, hitTop + 1),
               };
             });
             assert.deepEqual(geometry, {
@@ -246,20 +249,23 @@ test("timepicker inline targets", async ({ launchBrowser, browserName: engine })
               const fields = container.querySelector(".mtrl-time-picker__selectors")!.getBoundingClientRect();
               const host = document.querySelector("main")!.getBoundingClientRect();
               const paint = getComputedStyle(button, "::before");
+              const hitBox = getComputedStyle(button, "::after");
+              const hitWidth = parseFloat(hitBox.width);
+              const inlineReach = (hitWidth - target.width) / 2;
               const rtl = getComputedStyle(button).direction === "rtl";
               const visibleLeft = target.left + parseFloat(paint.left);
               const visibleRight = target.right - parseFloat(paint.right);
               const y = target.top + target.height / 2;
               const hit = (x: number) => button.contains(root.elementFromPoint(x, y));
               return {
-                targetSize: [target.width, target.height],
+                targetSize: [hitWidth, parseFloat(hitBox.height)],
                 bottomOffset: target.bottom - parseFloat(paint.bottom) - field.bottom,
                 fieldHeight: field.height,
                 fieldsGap: rtl ? fields.left - visibleRight : visibleLeft - fields.right,
                 trailingInset: rtl ? visibleLeft - host.left : host.right - visibleRight,
-                targetReach: rtl ? row.left - target.left : target.right - row.right,
+                targetReach: inlineReach + (rtl ? row.left - target.left : target.right - row.right),
                 secondsFit: field.left >= fields.left && field.right <= fields.right,
-                hitEdges: hit(target.left + 1) && hit(target.right - 1),
+                hitEdges: hit(target.left - inlineReach + 1) && hit(target.right + inlineReach - 1),
                 horizontalScroll: document.documentElement.scrollWidth - document.documentElement.clientWidth,
               };
             });
@@ -323,4 +329,66 @@ test("timepicker inline targets", async ({ launchBrowser, browserName: engine })
   for (const failure of reservationFailures) console.error(failure);
   console.log(`${reservationsPassed}/${reservationsPassed + reservationFailures.length} pre-upgrade reservation cases passed.`);
   if (failures.length || reservationFailures.length) throw new Error(`${passed}/${passed + failures.length} inline geometry and target cases passed.\n${reservationsPassed}/${reservationsPassed + reservationFailures.length} pre-upgrade reservation cases passed.`);
+});
+
+test("timepicker inline focus rings and toggle layers", async ({ launchBrowser, browserName }) => {
+  const browser = await launchBrowser();
+  const page = await browser.newPage({ viewport: { width: 360, height: 190 }, deviceScaleFactor: 2, reducedMotion: "reduce" });
+  try {
+    for (const forcedColors of browserName === "chromium" ? ["none", "active"] as const : ["none"] as const) {
+      await page.emulateMedia({ forcedColors });
+      await mount(page, "factory", "scroll", "ltr");
+      await page.keyboard.press("Tab");
+      const pm = page.getByRole("radio", { name: "PM", exact: true });
+      const toggle = page.locator(".mtrl-time-picker__toggle-type");
+      const outlines = [];
+      for (const button of [pm, toggle]) {
+        await button.focus();
+        outlines.push(await button.evaluate(element => {
+          const { width, height } = element.getBoundingClientRect();
+          const style = getComputedStyle(element);
+          const thickness = parseFloat(style.outlineWidth);
+          const offset = parseFloat(style.outlineOffset);
+          return {
+            focusVisible: element.matches(":focus-visible"),
+            style: style.outlineStyle,
+            color: style.outlineColor,
+            thickness,
+            offset,
+            outer: [width + 2 * (thickness + offset), height + 2 * (thickness + offset)],
+          };
+        }));
+      }
+      const [period, mode] = outlines;
+      assert.deepEqual(mode, period, forcedColors);
+      assert.deepEqual(period, {
+        focusVisible: true, style: "solid", color: period?.color, thickness: 3, offset: 2, outer: [50, 50],
+      });
+
+      await toggle.blur();
+      await toggle.hover();
+      await expect.poll(() => toggle.evaluate(button => getComputedStyle(button, "::before").opacity)).toBe("0.08");
+      const layers = await toggle.evaluate(button => {
+        const { width, height } = button.getBoundingClientRect();
+        const hover = getComputedStyle(button, "::before");
+        const ripple = button.querySelector(".mtrl-ripple")!;
+        const box = ripple.getBoundingClientRect();
+        return {
+          hovered: button.matches(":hover"),
+          hover: [width - parseFloat(hover.left) - parseFloat(hover.right), height - parseFloat(hover.top) - parseFloat(hover.bottom)],
+          ripple: [box.width, box.height],
+          radius: getComputedStyle(ripple).borderTopLeftRadius,
+          clip: getComputedStyle(ripple).overflow,
+        };
+      });
+      assert.deepEqual(layers, { hovered: true, hover: [40, 40], ripple: [40, 40], radius: "20px", clip: "hidden" });
+      await page.mouse.down();
+      const wave = await toggle.locator(".mtrl-ripple-wave.active").elementHandle({ timeout: 2000 });
+      await page.mouse.up();
+      assert.equal(await toggle.getAttribute("aria-label"), "Toggle scroll picker");
+      assert(await wave.evaluate(node => node.isConnected), "the pressed ripple survives the mode switch");
+    }
+  } finally {
+    await browser.close();
+  }
 });
