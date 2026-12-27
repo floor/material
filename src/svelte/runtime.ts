@@ -199,6 +199,42 @@ const read = (spec: ComponentSpec): Described => {
   return { attributes, properties, events: Object.keys(spec.events ?? {}), form: !!spec.form, slots: spec.slots ?? [], shadowed };
 };
 
+// Svelte's `<svelte:element>` calls `anchor.before(element)` during hydration,
+// moving an already-connected host in the DOM and blurring it before
+// `use:action` upgrades the element. Snapshot the focused control when
+// `adapter()` runs (before that move) and restore it in the action before
+// `define()` so `spec.keep` still sees the focused declarative control (and
+// already-upgraded or slotted controls keep focus too).
+let savedFocus: readonly [Element, HTMLElement, FocusOptions] | null = null;
+
+const focused = (): Element | null => {
+  const el = typeof document === "undefined" ? null : document.activeElement;
+  return !el || el === document.body || el === document.documentElement ? null : el;
+};
+
+const captureFocus = (): void => {
+  const host = savedFocus ? null : focused();
+  if (!host) return;
+  let target: Element = host;
+  while (target.shadowRoot?.activeElement) target = target.shadowRoot.activeElement;
+  if (typeof (target as HTMLElement).focus !== "function") return;
+  const snap = [host, target as HTMLElement, { preventScroll: true, focusVisible: target.matches(":focus-visible") } as FocusOptions] as const;
+  savedFocus = snap;
+  queueMicrotask(() => { if (savedFocus === snap) savedFocus = null; });
+};
+
+const restoreFocus = (node: HTMLElement, tag: string, after?: boolean): void => {
+  if (!savedFocus || focused()) return;
+  const [host, el, options] = savedFocus;
+  if (host !== node && !node.contains(host) && (after || host.localName !== tag)) return;
+  const target = el.isConnected ? el
+    : after && host === node && node.isConnected && !node.matches("[disabled],[aria-disabled='true']") ? node
+    : null;
+  if (!target) return;
+  target.focus(options);
+  if (after && focused()) savedFocus = null;
+};
+
 /**
  * The runtime of the Svelte component for an element.
  * @param spec - The element's spec (`switchElement.spec`)
@@ -210,6 +246,8 @@ export const adapter = (
   ownEventsOnly = false,
   feature?: AdapterFeature,
 ): Adapter => {
+  captureFocus();
+  const tag = `${getPrefix()}-${spec.name}`;
   const described = read(spec);
   const { attributes, properties, events, form, shadowed } = described;
   const hooks = feature?.();
@@ -273,8 +311,10 @@ export const adapter = (
     };
 
     sync();
+    restoreFocus(node, tag);
     define({ prefix: getPrefix() });
     sync();
+    restoreFocus(node, tag, true);
 
     const listeners = events.map((event) => {
       const listener = (e: Event): void => {
@@ -301,7 +341,7 @@ export const adapter = (
     };
   };
 
-  return { tag: `${getPrefix()}-${spec.name}`, attributes: hostAttributes, snippets, action };
+  return { tag, attributes: hostAttributes, snippets, action };
 };
 
 /** The runtime of the Svelte component for a declaration child; its parent registers the tag. */

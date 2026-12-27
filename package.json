@@ -827,6 +827,7 @@
     "text-field-input-dir:check": "bunx --bun playwright test browser-checks/text-field-input-dir.pw.ts",
     "modal-focus-trap:check": "bunx --bun playwright test browser-checks/modal-focus-trap.pw.ts",
     "upgrade-focus-rest:check": "bunx --bun playwright test browser-checks/upgrade-focus-rest.pw.ts && bunx --bun playwright test browser-checks/upgrade-checked-adapters.pw.ts -g '@button-focus-known$'",
+    "svelte-hydration-focus:check": "bun run scripts/check-svelte-hydration-focus.ts",
     "upgrade-focus:check": "bunx --bun playwright test browser-checks/upgrade-focus.pw.ts && bunx --bun playwright test browser-checks/upgrade-focus.pw.ts --project=firefox && bunx --bun playwright test browser-checks/upgrade-focus.pw.ts --project=webkit",
     "button-selected-square:check": "bunx --bun playwright test browser-checks/button-selected-square.pw.ts",
     "button-disabled-container:check": "bunx --bun playwright test browser-checks/button-disabled-container.pw.ts",
