@@ -18,9 +18,9 @@ test("scroll-field SSR uses the CSS row pitch for every size", () => {
     const html = renderElement("m-scroll-field", { size, values: "XS,S,M,L,XL,XXL", value: "L" });
     const shadow = parsed(html).querySelector("template")!.content;
     const offsets = Array.from(shadow.querySelectorAll(".mtrl-scroll-field__item"), row =>
-      Number(/translate3d\(0, (-?[\d.]+)px, 0\)/.exec(row.getAttribute("style") ?? "")?.[1]),
+      Number(/translate3d\(0, calc\(var\(--mtrl-scroll-field-pitch, 68px\) \* (-?\d+)\), 0\)/.exec(row.getAttribute("style") ?? "")?.[1]),
     ).sort((a, b) => a - b);
-    expect(offsets, size).toEqual([-136, -68, 0, 68, 136]);
+    expect(offsets, size).toEqual([-2, -1, 0, 1, 2]);
   }
 });
 
