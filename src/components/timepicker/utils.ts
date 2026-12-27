@@ -11,6 +11,18 @@ export const padZero = (num: number): string => {
   return num.toString().padStart(2, "0");
 };
 
+/** Starting draft for a picker without a time. */
+export const currentTime = (showSeconds = false): TimeValue => {
+  const now = new Date();
+  const hours = now.getHours();
+  return {
+    hours,
+    minutes: now.getMinutes(),
+    seconds: showSeconds ? now.getSeconds() : 0,
+    period: hours >= 12 ? TIME_PERIOD.PM : TIME_PERIOD.AM,
+  };
+};
+
 /**
  * Converts a time string to a TimeValue object
  * @param {string} timeString - Time string in 24-hour format (HH:MM or HH:MM:SS)
@@ -54,14 +66,7 @@ export const parseTime = (
   } catch (error) {
     console.error("Error parsing time:", error);
 
-    // Return current time as fallback
-    const now = new Date();
-    const hours = now.getHours();
-    const minutes = now.getMinutes();
-    const seconds = now.getSeconds();
-    const period = hours >= 12 ? TIME_PERIOD.PM : TIME_PERIOD.AM;
-
-    return { hours, minutes, seconds, period };
+    return currentTime(true);
   }
 };
 
