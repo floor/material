@@ -148,6 +148,7 @@ export async function collectImportableDeclarations(
   packageRoot: string,
   exportsMap: unknown,
   packageName = "material",
+  options: ts.CompilerOptions = {},
 ): Promise<{
   entries: DeclarationEntry[];
   program: ts.Program;
@@ -164,7 +165,7 @@ export async function collectImportableDeclarations(
     ...dtsFiles.map(file => join(root, file)),
   ])];
 
-  const program = ts.createProgram(rootNames, COMPILER_OPTIONS);
+  const program = ts.createProgram(rootNames, { ...COMPILER_OPTIONS, ...options });
   const checker = program.getTypeChecker();
 
   const importableStatements = new Set<ts.Statement>();
@@ -303,9 +304,10 @@ function isJsDocComment(comment: string): boolean {
 export async function stripInternalDeclarationDocs(
   outdir: string,
   exportsMap: unknown,
+  options: ts.CompilerOptions = {},
 ): Promise<StripInternalDocsResult> {
   const root = resolve(outdir);
-  const { program, importableStatements } = await collectImportableDeclarations(root, exportsMap);
+  const { program, importableStatements } = await collectImportableDeclarations(root, exportsMap, "material", options);
   const allFiles = await filesUnder(root);
   const dtsFiles = allFiles.filter(file => file.endsWith(".d.ts")).sort();
 
@@ -409,6 +411,7 @@ export async function assertImportableDeclarationDocs(
   packageRoot: string,
   referenceRoot: string,
   exportsMap?: unknown,
+  options: ts.CompilerOptions = {},
 ): Promise<string[]> {
   const root = resolve(packageRoot);
   const refRoot = resolve(referenceRoot);
@@ -416,10 +419,10 @@ export async function assertImportableDeclarationDocs(
     ? { name: "material", exports: exportsMap }
     : await Bun.file(join(root, "package.json")).json() as { name?: string; exports?: unknown };
 
-  const packed = await collectImportableDeclarations(root, manifest.exports, manifest.name ?? "material");
+  const packed = await collectImportableDeclarations(root, manifest.exports, manifest.name ?? "material", options);
   const refs = new Map(packed.entries.map(entry => [entry.specifier, resolveReferenceFile(entry.types, refRoot)]));
   const sourceFiles = (await filesUnder(refRoot)).filter(file => /\.(?:tsx?|mts|cts|js)$/.test(file));
-  const sourceProgram = ts.createProgram(sourceFiles.map(file => join(refRoot, file)), { ...COMPILER_OPTIONS, allowJs: true, jsx: ts.JsxEmit.Preserve });
+  const sourceProgram = ts.createProgram(sourceFiles.map(file => join(refRoot, file)), { ...COMPILER_OPTIONS, allowJs: true, jsx: ts.JsxEmit.Preserve, ...options });
   const sourceChecker = sourceProgram.getTypeChecker();
   const failures = new Set<string>();
   const seenSymbols = new Map<ts.Symbol, Set<ts.Symbol>>();

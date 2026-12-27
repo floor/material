@@ -70,6 +70,15 @@ test("timepicker transitions", async ({ launch, launchBrowser, browserName: engi
       all: face.getAnimations({ subtree: true }).length,
     };
   }, mode);
+  const point = async (name: string) => {
+    const option = page.getByRole("option", { name, exact: true });
+    // A loaded page can find the option before its new dialog has a box;
+    // wait for it to be visible before taking its centre.
+    await option.waitFor({ state: "visible" });
+    const box = await option.boundingBox();
+    assert(box);
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  };
   const dialTiming = () => page.locator(".mtrl-time-picker__dial-face").evaluate(el => {
     const style = getComputedStyle(el);
     return { duration: style.transitionDuration, easing: style.transitionTimingFunction };
@@ -125,27 +134,20 @@ test("timepicker transitions", async ({ launch, launchBrowser, browserName: engi
       check(`${reduced}/${mode}: old digits cleaned up`, settled.digits.length === 1 && settled.digits[0].first === newFirst && settled.all === 0);
       markup.push(await page.locator(".mtrl-time-picker__dialog").evaluate(el => el.outerHTML));
     }
-    const target = await page.getByRole("option", { name: "Hour 3 of 12", exact: true }).boundingBox();
-    assert(target);
-    await page.mouse.move(target.x + target.width / 2, target.y + target.height / 2);
+    const target = await point("Hour 3 of 12");
+    await page.mouse.move(target.x, target.y);
     await page.mouse.down();
     const clicked = await snapshot();
     console.log(`${reduced ? "reduced" : "normal"}/dial: ${JSON.stringify(clicked)}`);
     check(`${reduced}: dial click hand motion`, reduced ? clicked.all === 0 : clicked.hand > 0);
-    const dragTarget = await page.getByRole("option", { name: "Hour 6 of 12", exact: true }).boundingBox();
-    assert(dragTarget);
-    await page.mouse.move(dragTarget.x + dragTarget.width / 2, dragTarget.y + dragTarget.height / 2);
+    const dragTarget = await point("Hour 6 of 12");
+    await page.mouse.move(dragTarget.x, dragTarget.y);
     check(`${reduced}: dragging follows immediately`, (await snapshot()).hand === 0);
     await page.mouse.up();
   }
   // Real pointer events: normal click noise must not cancel a spring; an old
   // hour-selection timer must not cut a later selection short.
   const face = page.locator(".mtrl-time-picker__dial-face");
-  const point = async (name: string) => {
-    const box = await page.getByRole("option", { name, exact: true }).boundingBox();
-    assert(box);
-    return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-  };
   for (const reduced of [false, true]) {
     await page.emulateMedia({ reducedMotion: reduced ? "reduce" : "no-preference" });
     await mount();
