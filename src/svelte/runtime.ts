@@ -114,55 +114,40 @@ export interface Adapter {
   action: Action<HTMLElement, Binding>;
 }
 
-interface FocusSnapshot {
-  active: Element;
-  target: HTMLElement;
-  visible: boolean;
-}
-
 // Svelte's `<svelte:element>` calls `anchor.before(element)` during hydration,
 // moving an already-connected host in the DOM and blurring it before
 // `use:action` upgrades the element. Snapshot the focused control when
 // `adapter()` runs (before that move) and restore it in the action before
 // `define()` so `spec.keep` still sees the focused declarative control (and
 // already-upgraded or slotted controls keep focus too).
-let pendingFocus: FocusSnapshot | null = null;
+let savedFocus: readonly [Element, HTMLElement, FocusOptions] | null = null;
 
-const focusLost = (): boolean => {
-  const current = document.activeElement;
-  return !current || current === document.body || current === document.documentElement;
+const focused = (): Element | null => {
+  const el = typeof document === "undefined" ? null : document.activeElement;
+  return !el || el === document.body || el === document.documentElement ? null : el;
 };
 
 const captureFocus = (): void => {
-  if (typeof document === "undefined" || pendingFocus) return;
-  const active = document.activeElement;
-  if (!active || active === document.body || active === document.documentElement) return;
-  let target: Element = active;
+  const host = savedFocus ? null : focused();
+  if (!host) return;
+  let target: Element = host;
   while (target.shadowRoot?.activeElement) target = target.shadowRoot.activeElement;
   if (typeof (target as HTMLElement).focus !== "function") return;
-  let visible = false;
-  try { visible = target.matches(":focus-visible"); } catch { /* ignore unsupported selector */ }
-  const snapshot: FocusSnapshot = { active, target: target as HTMLElement, visible };
-  pendingFocus = snapshot;
-  queueMicrotask(() => { if (pendingFocus === snapshot) pendingFocus = null; });
+  const snap = [host, target as HTMLElement, { preventScroll: true, focusVisible: target.matches(":focus-visible") } as FocusOptions] as const;
+  savedFocus = snap;
+  queueMicrotask(() => { if (savedFocus === snap) savedFocus = null; });
 };
 
-const restoreFocus = (node: HTMLElement, tag: string, afterDefine: boolean): void => {
-  const snapshot = pendingFocus;
-  if (!snapshot || !focusLost()) return;
-  const { active, target, visible } = snapshot;
-  const owned = active === node || node.contains(active) || (!afterDefine && active.localName === tag);
-  if (!owned) return;
-  const options = { preventScroll: true, focusVisible: visible } as FocusOptions;
-  if (target.isConnected) {
-    target.focus(options);
-    if (afterDefine && !focusLost()) pendingFocus = null;
-    return;
-  }
-  if (afterDefine && active === node && node.isConnected && !node.hasAttribute("disabled") && node.getAttribute("aria-disabled") !== "true") {
-    node.focus(options);
-    if (!focusLost()) pendingFocus = null;
-  }
+const restoreFocus = (node: HTMLElement, tag: string, after?: boolean): void => {
+  if (!savedFocus || focused()) return;
+  const [host, el, options] = savedFocus;
+  if (host !== node && !node.contains(host) && (after || host.localName !== tag)) return;
+  const target = el.isConnected ? el
+    : after && host === node && node.isConnected && !node.matches("[disabled],[aria-disabled='true']") ? node
+    : null;
+  if (!target) return;
+  target.focus(options);
+  if (after && focused()) savedFocus = null;
 };
 
 /**
@@ -239,7 +224,7 @@ export const adapter = (spec: ComponentSpec, define: (options?: DefineOptions) =
     };
 
     sync();
-    restoreFocus(node, tag, false);
+    restoreFocus(node, tag);
     define({ prefix: getPrefix() });
     sync();
     restoreFocus(node, tag, true);
