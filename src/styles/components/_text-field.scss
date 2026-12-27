@@ -661,6 +661,15 @@ $populated-sibling: ":is(#{$populated-control}, :where(.#{$component}__input-ins
                 // (baseline keeps its 2px token).
                 border-top: var(--#{$component}-focus-underline-height, 3px) solid CanvasText;
             }
+
+            &:hover:not(.#{$component}--focused):not(.#{$component}--disabled):not(:has(.#{$component}__input:disabled)) .#{$component}__field::before {
+                opacity: 1;
+                background-color: transparent;
+                height: 0;
+                // Hover uses a linear-gradient state layer that forced-colors
+                // strips; draw a 1px CanvasText underline so hover stays visible.
+                border-top: 1px solid CanvasText;
+            }
         }
     }
 
