@@ -23,7 +23,9 @@ import { createOnDemandMenu, type OnDemandMenu } from "../../menu/on-demand";
  * @returns {Function} Higher-order function that adds the menu
  */
 export const makeMenu = (config: SplitButtonConfig, trailing: HTMLElement, items: MenuContent[]): OnDemandMenu => {
-  const pending = createPendingMenuKeys(trailing, (event: Event) => { menu.close(event, false); });
+  const pending = createPendingMenuKeys(trailing, (event: Event) => {
+    menu.close(event, false);
+  }, { getPopup: (): HTMLElement => menu.element });
   // Aligned to the trailing button and 4dp from it, as the guidelines ask.
   // The component opens and closes it, so the menu does not listen to the
   // opener itself.
