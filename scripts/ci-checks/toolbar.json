@@ -3,6 +3,7 @@
     "bottom-app-bar-toolbar:check",
     "spring-tokens:check",
     "toolbar-card:check",
+    "toolbar-center-narrow-gap:check",
     "toolbar-collapse-label:check",
     "toolbar-vibrant-selected-button:check"
   ]

@@ -124,8 +124,12 @@ $item: '--#{$component}-item';
   }
 
   &--center .#{$component}__bar {
+    min-width: 0;
     justify-content: center;
-    gap: 32px;
+    // Shrink the 32dp centered gap down to the 4dp docked floor
+    // (ContainerMinSpacing) when five 40dp icon buttons do not fit, while
+    // leaving wider bars (>= 328px inner width) at exactly 32px (#2351).
+    gap: clamp(4px, calc(25% - 50px), 32px);
   }
 
   // Floating: the bar is the pill; the FAB sits beside it

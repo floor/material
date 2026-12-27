@@ -199,7 +199,7 @@ export const GROUPS: readonly Group[] = [
   { group: "datepicker-menu-buttons", browsers: "chromium firefox webkit", checks: ["datepicker-menu-buttons:check", "datepicker-pressed-state:check"] },
   { group: "search-trailing-space", browsers: "chromium webkit", checks: ["search-trailing-space:check", "search-focus-margins:check"] },
   { group: "conformance-matrix", browsers: "chromium firefox webkit", checks: ["matrix:check", "matrix:variants:check"] },
-  { group: "toolbar-collapse-label", browsers: "chromium firefox webkit", checks: ["toolbar-collapse-label:check", "toolbar-vibrant-selected-button:check"] },
+  { group: "toolbar-collapse-label", browsers: "chromium firefox webkit", checks: ["toolbar-collapse-label:check", "toolbar-center-narrow-gap:check", "toolbar-vibrant-selected-button:check"] },
   { group: "bottom-app-bar-toolbar", browsers: "chromium", checks: ["bottom-app-bar-toolbar:check"] },
   { group: "md2", browsers: "chromium webkit", checks: ["md2:check"] },
   { group: "button-profile", browsers: "chromium", checks: ["button-profile:check"] },

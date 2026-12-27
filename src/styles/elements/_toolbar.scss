@@ -20,7 +20,7 @@
 
   &[arrangement='center'] {
     justify-content: center;
-    gap: 32px;
+    gap: clamp(4px, calc(25% - 50px), 32px);
   }
 
   &[variant='floating'] {
