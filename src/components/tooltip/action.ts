@@ -1,6 +1,5 @@
 // src/components/tooltip/action.ts
 import { createBaseConfig } from "../button/config";
-import { DEFAULT_RIPPLE_CONFIG } from "../button/constants";
 import { createRipple } from "../../core/compose/features/ripple";
 import type { TooltipAction } from "./types";
 
@@ -33,15 +32,19 @@ export const createTooltipAction: TooltipActionBuilder = (
   const resolved = createBaseConfig({ variant: "text", prefix });
   const element = action.href ? doc.createElement("a") : doc.createElement("button");
   if (action.href) (element as HTMLAnchorElement).href = action.href;
-  else (element as HTMLButtonElement).type = "button";
+  else (element as HTMLButtonElement).type = resolved.type || "button";
   element.className = `${prefix}-button ${prefix}-button--text ${prefix}-button--${resolved.size} ${prefix}-button--${resolved.shape} ${actionClass}`;
+  if (!action.href && resolved.disabled) {
+    element.classList.add(`${prefix}-button--disabled`);
+    element.setAttribute("disabled", "true");
+  }
   const label = doc.createElement("span");
   label.className = `${prefix}-button__text`;
   label.textContent = action.label;
   element.appendChild(label);
 
-  const ripple = createRipple({ duration: DEFAULT_RIPPLE_CONFIG.DURATION });
-  ripple.mount(element);
+  const ripple = resolved.ripple ? createRipple(resolved.rippleConfig) : undefined;
+  ripple?.mount(element);
 
   let handler: EventListener | undefined;
   if (action.onClick) {
@@ -53,7 +56,7 @@ export const createTooltipAction: TooltipActionBuilder = (
     element,
     destroy: () => {
       if (handler) element.removeEventListener("click", handler);
-      ripple.unmount(element);
+      ripple?.unmount(element);
     },
   };
 };
