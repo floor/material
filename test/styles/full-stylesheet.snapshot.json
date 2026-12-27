@@ -2334,6 +2334,7 @@
     ".mtrl-text-field--outlined.mtrl-text-field--error",
     ".mtrl-text-field--outlined.mtrl-text-field--error .mtrl-text-field__label",
     ".mtrl-text-field--outlined.mtrl-text-field--error:hover:not(.mtrl-text-field--focused):not(.mtrl-text-field--disabled)",
+    ".mtrl-text-field--outlined.mtrl-text-field--error:hover:not(.mtrl-text-field--focused):not(.mtrl-text-field--disabled) .mtrl-text-field__input:not(:disabled)",
     ".mtrl-text-field--outlined.mtrl-text-field--focused",
     ".mtrl-text-field--outlined.mtrl-text-field--focused .mtrl-text-field__label",
     ".mtrl-text-field--outlined:has(>.mtrl-text-field__field>.mtrl-text-field__label) .mtrl-text-field__prefix,.mtrl-text-field--outlined:has(>.mtrl-text-field__field>.mtrl-text-field__label) .mtrl-text-field__suffix",
