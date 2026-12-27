@@ -62,7 +62,7 @@ export interface SwitchConfig {
 
   /**
    * Icon HTML in the unselected handle, which then grows to 24dp (M3's icons on
-   * both states).
+   * both states). Markup (HTML). Not sanitized by default: see Markup and sanitizing.
    */
   unselectedIcon?: string;
 

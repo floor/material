@@ -778,6 +778,7 @@
     "conformance-firefox:check": "bun run scripts/conformance/firefox.ts",
     "conformance-rtl:check": "bun run scripts/conformance/rtl.ts",
     "switch-transition:check": "bunx --bun playwright test browser-checks/switch-transition.pw.ts && bunx --bun playwright test browser-checks/switch-disabled-track.pw.ts && bunx --bun playwright test browser-checks/switch-icon-and-shadow.pw.ts",
+    "switch-unselected-icon:check": "bunx --bun playwright test browser-checks/switch-unselected-icon.pw.ts",
     "navigation-bar:check": "bunx --bun playwright test browser-checks/navigation-bar.pw.ts",
     "navigation-rail:check": "bunx --bun playwright test browser-checks/navigation-rail.pw.ts",
     "navigation-rail-pressed-state:check": "bunx --bun playwright test browser-checks/navigation-rail-pressed-state.pw.ts && bunx --bun playwright test browser-checks/navigation-rail-pressed-state.pw.ts --project=webkit",
