@@ -50,6 +50,18 @@ describe('bottom sheet stylesheet', () => {
     expect(value('.mtrl-bottom-sheet', 'align-items')).toBe('flex-end');
   });
 
+  test('an expanded sheet keeps 72dp top clearance in compact windows and 56dp above 640dp', () => {
+    // M3 bottom-sheets specs ("Measurements"): 72dp top margin compact, 56dp above 640dp
+    expect(value('.mtrl-bottom-sheet__container', 'max-height')).toBe('calc(100% - 72px)');
+    expect(value('.mtrl-bottom-sheet--expanded .mtrl-bottom-sheet__container', 'max-height')).toBe(
+      'var(--mtrl-bottom-sheet-expanded-height, calc(100% - 72px))',
+    );
+    expect(css).toMatch(/@media \(min-width: 641px\)[\s\S]*?\.mtrl-bottom-sheet__container\s*\{[\s\S]*?max-height:\s*calc\(100% - 56px\);/);
+    expect(css).toMatch(
+      /@media \(min-width: 641px\)[\s\S]*?\.mtrl-bottom-sheet--expanded \.mtrl-bottom-sheet__container\s*\{[\s\S]*?max-height:\s*var\(--mtrl-bottom-sheet-expanded-height, calc\(100% - 56px\)\);/,
+    );
+  });
+
   // The handle is a 48dp button (Compose: 22dp vertical padding round
   // the bar, and the minimum interactive size) drawing the bar
   test('the drag handle is a 48dp button drawing the 32 by 4dp bar in on-surface-variant at 0.4 opacity', () => {

@@ -156,7 +156,8 @@ try {
     await frames(2);
     // A dialog enters in a later frame, so its open spring actually runs.
     // Wait until that spring has landed on the anchor before dragging it.
-    const band = open === "expanded" ? [0, 24] : [220, 260];
+    // At 800px wide (> 640dp), M3 gives an expanded sheet a 56dp top clearance.
+    const band = open === "expanded" ? [48, 72] : [220, 260];
     await page.waitForFunction((range) => {
       const top = (window as unknown as PageState).containerOf().getBoundingClientRect().top;
       return top >= range[0] && top <= range[1];
@@ -178,7 +179,7 @@ try {
       container.style.maxHeight = value;
       return container.getBoundingClientRect().height;
     };
-    const expanded = heightOf("100%");
+    const expanded = heightOf("");
     const partial = heightOf("var(--mtrl-bottom-sheet-peek-height, 50%)");
     container.style.maxHeight = savedHeight;
     container.style.transition = savedTransition;

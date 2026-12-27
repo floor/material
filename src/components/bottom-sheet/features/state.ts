@@ -109,14 +109,16 @@ export const withState =
       );
     };
     // An expand or collapse move runs to the content's real height, read from
-    // the box at max-height 100% (the sheet's own cap): the height is written
-    // as a custom property only for the move and dropped when the spring ends
-    // or is cancelled, so at rest max-height 100% stands and content can grow
-    // freely. drag.ts writes the same heights inline.
+    // the box under the stylesheet's own expanded cap (keeping the responsive
+    // top clearance): the height is written as a custom property only for the
+    // move and dropped when the spring ends or is cancelled, so at rest the
+    // stylesheet cap stands and content can grow or resize freely.
     const box = structure.container;
     const view = element.ownerDocument.defaultView;
     const expandedVar = `--${PREFIX}-bottom-sheet-expanded-height`;
     const peekValue = `var(--${PREFIX}-bottom-sheet-peek-height, 50%)`;
+    const partialClass = `${root}--${BOTTOM_SHEET_STATES.PARTIAL}`;
+    const expandedClass = `${root}--${BOTTOM_SHEET_STATES.EXPANDED}`;
     let moveRun = 0;
     /** The container's layout height in its own CSS pixels (not scaled by CSS zoom). */
     const layoutHeight = (): number => {
@@ -124,16 +126,28 @@ export const withState =
       const value = computed ? Number.parseFloat(computed) : Number.NaN;
       return Number.isFinite(value) ? value : box.getBoundingClientRect().height;
     };
-    const measureHeight = (): number => {
+    const measureHeight = (keepNoTransition = false): number => {
       const transition = box.style.transition;
       const maxHeight = box.style.maxHeight;
+      const savedExpanded = box.style.getPropertyValue(expandedVar);
+      const wasPartial = element.classList.contains(partialClass);
       box.style.transition = "none";
-      box.style.maxHeight = "100%";
+      box.style.maxHeight = "";
+      if (savedExpanded) box.style.removeProperty(expandedVar);
+      if (wasPartial) {
+        element.classList.remove(partialClass);
+        element.classList.add(expandedClass);
+      }
       void box.offsetHeight;
       const height = layoutHeight();
-      box.style.transition = transition;
+      if (wasPartial) {
+        element.classList.remove(expandedClass);
+        element.classList.add(partialClass);
+      }
+      if (savedExpanded) box.style.setProperty(expandedVar, savedExpanded);
       box.style.maxHeight = maxHeight;
       void box.offsetHeight;
+      if (!keepNoTransition) box.style.transition = transition;
       return height;
     };
     const dropExpandedHeight = (): void => {
@@ -226,10 +240,11 @@ export const withState =
       const moving = frozen.transform !== undefined || frozen.maxHeight !== undefined;
       let usesHeight = false;
       let releasesTransition = false;
-      // The closed sheet rests at max-height 100%. Opening directly to expanded
-      // already has its rest cap (max-height 100%), so only transform travels
-      // and mid-open content growth is never held behind a measured cap. Opening
-      // to partial sets the peek height offscreen before sliding in.
+      // The closed sheet rests at the expanded cap (with top clearance).
+      // Opening directly to expanded already has its rest cap, so only
+      // transform travels and mid-open content growth is never held behind a
+      // measured cap. Opening to partial sets the peek height offscreen before
+      // sliding in.
       if (starting && !moving) {
         if (next === BOTTOM_SHEET_STATES.PARTIAL) {
           box.style.transition = "none";
@@ -241,13 +256,7 @@ export const withState =
         box.style.setProperty(expandedVar, `${height}px`);
         usesHeight = true;
       } else if (!starting && previous !== BOTTOM_SHEET_STATES.EXPANDED && next === BOTTOM_SHEET_STATES.EXPANDED) {
-        const maxHeight = box.style.maxHeight;
-        box.style.transition = "none";
-        box.style.maxHeight = "100%";
-        void box.offsetHeight;
-        const height = layoutHeight();
-        box.style.maxHeight = maxHeight;
-        void box.offsetHeight;
+        const height = measureHeight(true);
         box.style.setProperty(expandedVar, `${height}px`);
         usesHeight = true;
         releasesTransition = true;

@@ -52,6 +52,17 @@ describe('bottom sheet corners at the viewport edge', () => {
     expect(sheet.element.classList.contains('mtrl-bottom-sheet--full-height')).toBe(true);
   });
 
+  test('an expanded sheet with top clearance keeps full-height off', () => {
+    const sheet = make({ content: '<p>Tall</p>' });
+    rect(sheet, 72, 628);
+    sheet.expand();
+    expect(sheet.element.classList.contains('mtrl-bottom-sheet--full-height')).toBe(false);
+
+    rect(sheet, 56, 644);
+    sheet.element.ownerDocument.defaultView?.dispatchEvent(new Event('resize'));
+    expect(sheet.element.classList.contains('mtrl-bottom-sheet--full-height')).toBe(false);
+  });
+
   test('a short expanded sheet stays rounded', () => {
     const sheet = make({ content: '<p>Short</p>' });
     rect(sheet, 400, 200);

@@ -56,7 +56,9 @@ $component: "#{base.$prefix}-bottom-sheet";
         position: relative;
         width: 100%;
         max-width: 640px; // BottomSheetDefaults.SheetMaxWidth
-        max-height: 100%;
+        // M3 bottom-sheets specs ("Measurements"): 72dp top margin in compact
+        // windows (<= 640dp), narrowing to 56dp above 640dp.
+        max-height: calc(100% - 72px);
         display: flex;
         flex-direction: column;
         box-sizing: border-box;
@@ -91,17 +93,20 @@ $component: "#{base.$prefix}-bottom-sheet";
         // BottomSheet shows on the default spatial spring and hides on fast
         // effects. While it slides out it keeps the height it had, so the
         // percentage translation moves the same distance; the rest height
-        // (max-height 100%) is taken with no transition once it is offscreen.
+        // (max-height with top clearance) is taken with no transition once it
+        // is offscreen.
         transform: translateY(100%);
         transition:
             m.spring(transform, fast-effects),
             max-height 0s linear m.spring-duration(fast-effects);
 
         // M3 bottom-sheets specs ("Measurements"): when the window width
-        // exceeds 640dp, bottom sheets adjust to have 56dp side margins
-        // (keeping the 640dp maximum once the window reaches 752dp).
+        // exceeds 640dp, bottom sheets adjust to 56dp side margins (keeping
+        // the 640dp maximum once the window reaches 752dp) and a 56dp top
+        // margin instead of 72dp.
         @media (min-width: 641px) {
             margin-inline: 56px;
+            max-height: calc(100% - 56px);
         }
 
         // Without the handle, inset the first visible headline or content.
@@ -213,11 +218,15 @@ $component: "#{base.$prefix}-bottom-sheet";
 
     &--expanded {
         .#{$component}__container {
-            // The content's real height (capped by the window), measured by
-            // the state feature, so the spring ends at the sheet's own top.
+            // The content's real height (capped by the top clearance), measured
+            // by the state feature, so the spring ends at the sheet's own top.
             transform: translateY(0);
-            max-height: var(--#{$component}-expanded-height, 100%);
+            max-height: var(--#{$component}-expanded-height, calc(100% - 72px));
             transition: m.spring(transform, default-spatial), m.spring(max-height, default-spatial);
+
+            @media (min-width: 641px) {
+                max-height: var(--#{$component}-expanded-height, calc(100% - 56px));
+            }
             // level with the top of the screen, the corners square off
             // (DockedMinimizedContainerShape is CornerNone)
             &:where(.#{$component}--full-height *) {

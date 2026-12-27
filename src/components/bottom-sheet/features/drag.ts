@@ -1,10 +1,11 @@
 // src/components/bottom-sheet/features/drag.ts
 
 import { BottomSheetState } from "../types";
-import { BOTTOM_SHEET_DEFAULTS, BOTTOM_SHEET_EVENTS, BOTTOM_SHEET_STATES } from "../constants";
+import { BOTTOM_SHEET_CLASSES, BOTTOM_SHEET_DEFAULTS, BOTTOM_SHEET_EVENTS, BOTTOM_SHEET_STATES } from "../constants";
 import { PREFIX } from "../../../core/config";
 
 interface DragComponent {
+  getClass?: (name: string) => string;
   emit: (event: string, data?: unknown) => unknown;
   on?: (event: string, handler: () => void) => unknown;
   off?: (event: string, handler: () => void) => unknown;
@@ -140,8 +141,24 @@ export const withDrag = () => <C extends DragComponent>(component: C) => {
     for (const animation of (node.getAnimations?.() ?? []).filter(isSheetTransition)) animation.cancel();
     style.transition = "none";
     const heightOf = (value: string): number => { style.maxHeight = value; return node.getBoundingClientRect().height; };
-    full = heightOf("100%");
-    peek = heightOf(`var(--${PREFIX}-bottom-sheet-peek-height, 50%)`);
+    const rootClass = component.getClass?.(BOTTOM_SHEET_CLASSES.ROOT) ?? `${PREFIX}-bottom-sheet`;
+    const partialClass = `${rootClass}--${PARTIAL}`;
+    const expandedClass = `${rootClass}--${EXPANDED}`;
+    const expandedVar = `--${PREFIX}-bottom-sheet-expanded-height`;
+    const savedExpanded = style.getPropertyValue(expandedVar);
+    const wasPartial = root.classList.contains(partialClass);
+    if (savedExpanded) style.removeProperty(expandedVar);
+    if (wasPartial) {
+      root.classList.remove(partialClass);
+      root.classList.add(expandedClass);
+    }
+    full = heightOf("");
+    if (wasPartial) {
+      root.classList.remove(expandedClass);
+      root.classList.add(partialClass);
+    }
+    if (savedExpanded) style.setProperty(expandedVar, savedExpanded);
+    peek = Math.min(heightOf(`var(--${PREFIX}-bottom-sheet-peek-height, 50%)`), full);
     from = Math.min(Math.max(seen.top - (rootBox.bottom - full), 0), Math.max(full, 0));
     offset = from;
     place(offset);
