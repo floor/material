@@ -531,8 +531,14 @@ print(json.dumps(compose_totals(families, version="1.5.0", date="2026-11-18")))`
     const { code, out, err } = runPython(`${importParity}
 import json, os, shutil, tempfile
 keys = set(PARITY_MAPPED) | set(PARITY_UNCOVERED)
-assert len(PARITY_MAPPED) == 98 and len(PARITY_UNCOVERED) == 105 and len(keys) == 203
+assert len(PARITY_MAPPED) == 95 and len(PARITY_UNCOVERED) == 108 and len(keys) == 203
 assert set(PARITY_MAPPED).isdisjoint(PARITY_UNCOVERED)
+for token in (
+    "md.comp.filled-select.text-field.focus.trailing-icon.color",
+    "md.comp.outlined-select.text-field.focus.trailing-icon.color",
+    "md.comp.filled-select.text-field.hover.label-text.color",
+):
+    assert token in PARITY_UNCOVERED and "M3 select-vs-text-field spec divergence" in PARITY_UNCOVERED[token]
 ok_gate = {"ok": True, "reason": ""}
 mapped = "md.comp.filled-select.text-field.input-text.color"
 green_row = {"status": {"spec": "match"}, "material": {"value": "OnSurface"}}
@@ -581,7 +587,7 @@ with tempfile.TemporaryDirectory() as tmp:
     assert parity_gate(tmp)["ok"] is False
 print(json.dumps({"mapped": len(PARITY_MAPPED), "left": len(PARITY_UNCOVERED)}))`);
     expect(code, err).toBe(0);
-    expect(JSON.parse(out.trim())).toEqual({ mapped: 98, left: 105 });
+    expect(JSON.parse(out.trim())).toEqual({ mapped: 95, left: 108 });
   });
 
   test("the exporter leaves all 203 rows uncounted when select-field-parity registration is removed", () => {

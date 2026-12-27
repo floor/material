@@ -84,14 +84,14 @@ test("text-fields parity rows are counted from select-field-parity with parity a
       expect(token, key).toBeDefined();
       return token!.implementations.material;
     };
-    // 98 of the 203 pending text-fields rows are compared by the parity check against a green
-    // text-field matrix row; the other 105 stay notYetMeasured with an explicit reason.
-    expect(totals.totals.parity).toBe(98);
-    expect(totals.families["text-fields"].parity).toBe(98);
-    expect(totals.totals.match).toBe(4184);
-    expect(totals.totals.measured).toBe(4220);
-    expect(totals.totals.notYetMeasured).toBe(105);
-    expect(textFields.counts).toMatchObject({ match: 470, measured: 497, notYetMeasured: 105, parity: 98, denominator: 625 });
+    // 95 of the 203 pending text-fields rows are compared by the parity check against a green
+    // text-field matrix row; the other 108 stay notYetMeasured with an explicit reason.
+    expect(totals.totals.parity).toBe(95);
+    expect(totals.families["text-fields"].parity).toBe(95);
+    expect(totals.totals.match).toBe(4181);
+    expect(totals.totals.measured).toBe(4217);
+    expect(totals.totals.notYetMeasured).toBe(108);
+    expect(textFields.counts).toMatchObject({ match: 467, measured: 494, notYetMeasured: 108, parity: 95, denominator: 625 });
 
     expect(material("md.comp.filled-select.text-field.input-text.color")).toMatchObject({
       status: "match", method: "parity", value: "OnSurface",
@@ -120,6 +120,19 @@ test("text-fields parity rows are counted from select-field-parity with parity a
       const entry = material(key);
       expect(entry.status, key).toBe("not-yet-measured");
       expect(String(entry.reason), key).toContain(needle);
+    }
+
+    const divergent = [
+      ["md.comp.filled-select.text-field.focus.trailing-icon.color", "md.sys.color.primary", "OnSurfaceVariant"],
+      ["md.comp.outlined-select.text-field.focus.trailing-icon.color", "md.sys.color.primary", "OnSurfaceVariant"],
+      ["md.comp.filled-select.text-field.hover.label-text.color", "md.sys.color.on-surface", "OnSurfaceVariant"],
+    ] as const;
+    for (const [key, selectValue, textFieldValue] of divergent) {
+      const entry = material(key);
+      expect(entry.status, key).toBe("not-yet-measured");
+      expect(String(entry.reason), key).toContain("M3 select-vs-text-field spec divergence");
+      expect(String(entry.reason), key).toContain(selectValue);
+      expect(String(entry.reason), key).toContain(textFieldValue);
     }
   } finally {
     rmSync(out, { recursive: true, force: true });
