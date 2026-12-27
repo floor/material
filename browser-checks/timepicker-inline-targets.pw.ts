@@ -434,7 +434,7 @@ test("server-rendered scroll rows hold their positions through upgrade", async (
             registerStyles(${JSON.stringify(elementSheets)});
             process.stdout.write(renderElement(${JSON.stringify(tag)}, ${JSON.stringify(attrs)}, "", ${JSON.stringify(renderOptions)}));
           `]);
-          assert.equal(result.exitCode, 0, result.stderr.toString());
+          assert.equal(result.exitCode, 0, result.stderr?.toString());
           return result.stdout.toString();
         })() : renderElement(tag, attrs, "", renderOptions);
         assert(html.includes('shadowrootmode="open"'), `${label}: no declarative shadow root in ${html.slice(0, 400)}`);
