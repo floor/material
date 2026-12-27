@@ -232,20 +232,72 @@ describe("scripts/gate-log.ts", () => {
     expect(staticRes.invalidNa.some((s) => s.includes("bun run lint"))).toBe(true);
   });
 
-  test("verifyGateLogCoverage fails when bun test test/build is dropped even if bun test is present", () => {
-    const markdown = renderGateLog({
+  test("verifyGateLogCoverage accepts passing full bun test for unit subsets and rejects when bun test is missing or failed", () => {
+    const withFullBunTest = renderGateLog({
       base: BASE,
       head: HEAD,
       lane: "core",
       jobs: SAMPLE_JOBS,
-      records: SAMPLE_RECORDS,
+      records: SAMPLE_RECORDS.filter((r) => r.command !== "bun test test/build"),
+      extraRecords: [{ command: "bun test", exitCode: 0, seconds: 325, gate: "tests" }],
       size: "own 0 B",
       signature: "**Agent:** Gemini Neon 4 · reviewer",
-    }).replace("| tests | `bun test test/build` | pass | 70 |", "| tests | `bun test` | pass | 325 |");
+    });
+    expect(withFullBunTest).not.toContain("`bun test test/build`");
+    expect(withFullBunTest).toContain("| tests | `bun test` | pass | 325 |");
+    expect(verifyGateLogCoverage(withFullBunTest, SAMPLE_JOBS, RULES).ok).toBe(true);
 
-    const result = verifyGateLogCoverage(markdown, SAMPLE_JOBS, RULES);
-    expect(result.ok).toBe(false);
-    expect(result.missing).toEqual(["bun test test/build"]);
+    // Without passing full `bun test`, omitting `bun test test/build` still fails.
+    const withoutBunTest = withFullBunTest.replace("| tests | `bun test` | pass | 325 |\n", "");
+    const missingResult = verifyGateLogCoverage(withoutBunTest, SAMPLE_JOBS, RULES);
+    expect(missingResult.ok).toBe(false);
+    expect(missingResult.missing).toEqual(["bun test test/build"]);
+  });
+
+  test("matrix:check and bottom-app-bar-toolbar:check accept only the base-bound form and record which form ran", () => {
+    const matrixCmd = `MATRIX_BASE_SHA=${BASE} bun run matrix:check`;
+    const toolbarCmd = `PROTOTYPE_BASE_SHA=${BASE} bun run bottom-app-bar-toolbar:check`;
+    const jobs: GuardJob[] = [
+      ...SAMPLE_JOBS,
+      { check: "matrix:check", command: "bun run matrix:check", engine: "chromium" },
+      { check: "bottom-app-bar-toolbar:check", command: "bun run bottom-app-bar-toolbar:check", engine: "chromium" },
+    ];
+    const records: RunRecord[] = [
+      ...SAMPLE_RECORDS,
+      { command: matrixCmd, exitCode: 0, seconds: 290, declaredEngines: ["chromium", "firefox", "webkit"] },
+      { command: toolbarCmd, exitCode: 0, seconds: 48, declaredEngines: ["chromium", "webkit"] },
+    ];
+    // Passing plain duplicates in extraRecords does not duplicate them in the log.
+    const log = renderGateLog({
+      base: BASE,
+      head: HEAD,
+      lane: "core",
+      jobs,
+      records,
+      extraRecords: [
+        { command: "bun run matrix:check", exitCode: 0, seconds: 290, gate: "browser" },
+        { command: "bun run bottom-app-bar-toolbar:check", exitCode: 0, seconds: 48, gate: "browser" },
+      ],
+      size: "own 0 B",
+      signature: "**Agent:** Gemini Neon 4 · reviewer",
+    });
+    expect(log).toContain(`| browser | \`${matrixCmd}\` | pass | 290 |`);
+    expect(log).toContain(`| browser | \`${toolbarCmd}\` | pass | 48 |`);
+    expect(log).not.toContain("| browser | `bun run matrix:check` |");
+    expect(log).not.toContain("| browser | `bun run bottom-app-bar-toolbar:check` |");
+    expect(log).toContain(`Note: Comparison-bound form ran: \`${matrixCmd}\`, \`${toolbarCmd}\`.`);
+    expect(verifyGateLogCoverage(log, jobs, RULES, { comparison: { base: BASE, branch: "next", head: HEAD } }).ok).toBe(true);
+
+    // Plain form NEVER counts for base-bound checks.
+    const plainMatrixLog = log.replace(matrixCmd, "bun run matrix:check");
+    const plainRes = verifyGateLogCoverage(plainMatrixLog, jobs, RULES, { comparison: { base: BASE, branch: "next", head: HEAD } });
+    expect(plainRes.ok).toBe(false);
+    expect(plainRes.missing).toContain(matrixCmd);
+
+    const plainToolbarLog = log.replace(toolbarCmd, "bun run bottom-app-bar-toolbar:check");
+    const plainToolbarRes = verifyGateLogCoverage(plainToolbarLog, jobs, RULES, { comparison: { base: BASE, branch: "next", head: HEAD } });
+    expect(plainToolbarRes.ok).toBe(false);
+    expect(plainToolbarRes.missing).toContain(toolbarCmd);
   });
 
   test("verifyGateLogCoverage fails when changelog:check omits CHANGELOG_BASE_REF or CHANGELOG_HEAD", () => {
