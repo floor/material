@@ -10,7 +10,7 @@ import {
   TIME_PERIOD
 } from './types';
 import { TIMEPICKER_EVENTS as EVENTS } from './constants';
-import { constrainTime, formatFormValue, limitsOf, secondsOfTime } from './utils';
+import { constrainTime, currentTime, formatFormValue, limitsOf, secondsOfTime } from './utils';
 import { nameTimePicker, renderTimePicker } from './render';
 import type { TimePickerEvents, TimeFormat, TimePickerType, TimePickerOrientation } from './types';
 import type { EventCallback } from '../../core/state/emitter';
@@ -88,19 +88,19 @@ export const createTimePickerAPI = (
   };
   const restoreDraft = () => {
     stopFields(false);
-    Object.assign(timeValue, committed);
+    Object.assign(timeValue, host?.empty ? currentTime(config.showSeconds) : committed);
     render();
   };
   const commit = (draftMoved = false) => {
-    const before = getValue();
-    const first = inline && host?.empty;
-    if (first) host.empty = false;
+    // Fill an empty element once, before listeners can clear it again.
+    const before = host?.empty ? "" : getValue();
+    if (host) host.empty = false;
     committed = { ...timeValue };
     const value = getValue();
-    const changed = first || value !== before;
+    const changed = value !== before;
     if (changed) setFormValue(formValue, value);
     if (draftMoved) notifyInput();
-    if (changed && getValue() === value && !(inline && host?.empty))
+    if (changed && getValue() === value && !host?.empty)
       options.events.emit(EVENTS.CHANGE, { value });
   };
   let disabled = config.disabled === true;
@@ -137,7 +137,7 @@ export const createTimePickerAPI = (
       Object.assign(timeValue, constrainTime(timeValue, limitsOf(config.minTime, config.maxTime), config.minuteStep, config.secondStep));
     }
     commit();
-    options.events.emit(EVENTS.CONFIRM, { value: getValue() });
+    options.events.emit(EVENTS.CONFIRM, { value: host?.empty ? "" : getValue() });
     timePickerAPI.close();
   };
   // The picker's place among the open modals, while it is open: Escape is a
