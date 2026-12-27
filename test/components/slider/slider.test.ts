@@ -706,6 +706,22 @@ describe('slider track geometry', () => {
 describe('slider settling', () => {
   const SETTLING = 'mtrl-slider--settling';
 
+  test('centered motion is temporary and leaves ranges on the ordinary spring', async () => {
+    const single = await mount({ centered: true, min: -50, max: 50, value: 20 });
+    const range = await mount({ centered: true, range: true, min: -50, max: 50, value: -20, secondValue: 20 });
+    const motion = 'mtrl-slider--centered-motion';
+    expect(range.element.classList.contains('mtrl-slider--centered')).toBe(true);
+    expect(range.element.classList.contains('mtrl-slider--range')).toBe(true);
+    expect(single.element.classList.contains(motion)).toBe(false);
+    single.setValue(-10);
+    range.setValue(-10);
+    expect(single.element.classList.contains(motion)).toBe(true);
+    expect(range.element.classList.contains(SETTLING)).toBe(true);
+    expect(range.element.classList.contains(motion)).toBe(false);
+    await wait(475);
+    expect(single.element.classList.contains(motion)).toBe(false);
+  });
+
   test('the first render does not settle', async () => {
     const slider = await mount({ value: 60 });
     expect(slider.element.classList.contains(SETTLING)).toBe(false);
