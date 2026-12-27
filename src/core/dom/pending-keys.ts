@@ -1,5 +1,13 @@
 /** Hold menu navigation and activation until the first item has focus. */
-export const createPendingMenuKeys = (opener: HTMLElement, close: (event: Event) => void) => {
+export const createPendingMenuKeys = (
+  opener: HTMLElement,
+  close: (event: Event) => void,
+  { replayActivation = true, cancelOnPointerDown = true, openingEvent }: {
+    replayActivation?: boolean;
+    cancelOnPointerDown?: boolean;
+    openingEvent?: Event;
+  } = {},
+) => {
   let keys: KeyboardEvent[] | undefined;
   const cancel = (event: Event): void => {
     take();
@@ -9,6 +17,7 @@ export const createPendingMenuKeys = (opener: HTMLElement, close: (event: Event)
     if (!event.composedPath().includes(opener)) cancel(event);
   };
   const keydown = (event: KeyboardEvent): void => {
+    if (event === openingEvent) return;
     if (event.key === "Tab") {
       cancel(event);
       return;
@@ -25,7 +34,7 @@ export const createPendingMenuKeys = (opener: HTMLElement, close: (event: Event)
     if (!activation && !typeahead && !/^(Arrow(Down|Up)|Down|Up|Home|End)$/.test(event.key)) return;
     event.preventDefault();
     event.stopPropagation();
-    if (activation && event.repeat) return;
+    if (activation && (!replayActivation || event.repeat)) return;
     if (keys && keys.length < 32) keys.push(event);
   };
   function take(): readonly KeyboardEvent[] | undefined {
@@ -44,7 +53,7 @@ export const createPendingMenuKeys = (opener: HTMLElement, close: (event: Event)
       keys = [];
       opener.addEventListener("keydown", keydown);
       opener.addEventListener("blur", cancel);
-      opener.ownerDocument.addEventListener("pointerdown", outside, true);
+      if (cancelOnPointerDown) opener.ownerDocument.addEventListener("pointerdown", outside, true);
     },
     take,
   };
