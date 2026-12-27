@@ -244,6 +244,7 @@ const createDatePicker = <M extends string = "single">(
   const close = (restoreFocus = true) => {
     if (!opened) return;
     opened = false; escapeHeld = false; release(); clearRipples();
+    dialog.removeAttribute("data-pointer");
     if (typeof dialog.close === "function") dialog.close(); else dialog.removeAttribute("open");
     unlock?.(); unlock = undefined; resetDraft();
     trigger.setAttribute("aria-expanded", "false");
@@ -263,7 +264,7 @@ const createDatePicker = <M extends string = "single">(
   // change for that same text must not replace the day receiving focus.
   const pendingEdit = () => input.value !== syncedText || input.hasAttribute("aria-invalid");
   const canOpen = () => !destroyed && !opened && !base.disabled.isDisabled() && !readOnly;
-  const open = () => {
+  const open = (pointer = false) => {
     if (!canOpen()) return;
     if (state.hasFocusedEdit()) {
       onInputChange();
@@ -271,6 +272,7 @@ const createDatePicker = <M extends string = "single">(
       if (activeElementOf(input) !== input || !canOpen()) return;
     }
     opened = true; escapeHeld = false; release();
+    dialog.toggleAttribute("data-pointer", pointer);
     guard = modal ? onModalEscape(dialog, escapeOrClose) : eventsFrom(dialog);
     resetDraft();
     state.inputMode = state.variant === "modal-input";
@@ -372,7 +374,7 @@ const createDatePicker = <M extends string = "single">(
     const target = event.target instanceof Element ? event.target.closest<HTMLElement>('button') : null;
     if (!target || !base.element.contains(target) || target.hasAttribute('disabled')) return;
     const action = target.dataset.action;
-    if (action === "open") { opened ? close() : open(); return; }
+    if (action === "open") { opened ? close() : open(event.detail > 0); return; }
     if (!opened) return;
     if (target.dataset.date) { select(parseDate(target.dataset.date)!); return; }
     if (target.dataset.month) { clampDisplayDate(state.currentYear, Number(target.dataset.month)); state.currentView = "day"; render(false, modal ? "year" : "month"); return; }
@@ -405,6 +407,7 @@ const createDatePicker = <M extends string = "single">(
       event.preventDefault(); if (validateEntries()) { commitDraft(); close(); } return;
     }
     if (!opened) { if (event.key === "ArrowDown" && event.target === input) { event.preventDefault(); open(); } return; }
+    dialog.removeAttribute("data-pointer");
     if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); if (!event.repeat && !escapeHeld) escapeOrClose(); return; }
     if (event.key === "Tab" && modal) return;
     if (!state.inputMode && state.variant !== "fullscreen" && !event.isComposing && event.shiftKey && !event.ctrlKey && !event.altKey && !event.metaKey && (event.composedPath?.()[0] as Element | undefined)?.localName !== "input") {
@@ -504,7 +507,7 @@ const createDatePicker = <M extends string = "single">(
     if (down) return;
     onClick(event); onOutside(event); event.stopPropagation();
   };
-  const onInputClick = () => { if (modal) open(); };
+  const onInputClick = (event: MouseEvent) => { if (modal) open(event.detail > 0); };
   const onFocusOut = (event: FocusEvent) => {
     // Native focus changes can run microtasks before activeElement has settled.
     // Use the destination so moving between days cannot close the popup mid-click.
@@ -521,7 +524,7 @@ const createDatePicker = <M extends string = "single">(
     [dialog, "scroll", onScroll, true],
     [dialog, "scrollend", onScroll, true],
     [input, "change", onInputChange],
-    [input, "click", onInputClick],
+    [input, "click", onInputClick as EventListener],
     [doc, "keyup", onKeyUp as EventListener, true],
     [doc, "click", onOutside as EventListener],
   ];

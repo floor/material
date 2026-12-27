@@ -176,6 +176,7 @@ export function createDatePickerShell<M extends string = "single">(
   const close = (restoreFocus = true) => {
     if (!opened) return;
     opened = false; escapeHeld = false; release();
+    dialog.removeAttribute("data-pointer");
     if (typeof dialog.close === "function") dialog.close(); else dialog.removeAttribute("open");
     hideSurface();
     resetDraft();
@@ -196,7 +197,7 @@ export function createDatePickerShell<M extends string = "single">(
   // change for that same text must not replace the day receiving focus.
   const pendingEdit = () => input.value !== syncedText || input.hasAttribute("aria-invalid");
   const canOpen = () => !destroyed && !opened && !base.disabled.isDisabled() && !readOnly;
-  const open = () => {
+  const open = (pointer = false) => {
     if (!canOpen()) return;
     if (state.hasFocusedEdit()) {
       onInputChange();
@@ -204,6 +205,7 @@ export function createDatePickerShell<M extends string = "single">(
       if (activeElementOf(input) !== input || !canOpen()) return;
     }
     opened = true; escapeHeld = false; release();
+    dialog.toggleAttribute("data-pointer", pointer);
     guard = modal ? onModalEscape(dialog, escapeOrClose) : eventsFrom(dialog);
     resetDraft(); state.inputMode = state.variant === "modal-input"; state.listStart = undefined;
     let initial = committed ?? today;
@@ -261,7 +263,7 @@ export function createDatePickerShell<M extends string = "single">(
     if (!target || !base.element.contains(target) || target.hasAttribute('disabled')) return;
     // The calendar's own buttons stop their click at the dialog; this is the
     // trigger's open/close.
-    if (target.dataset.action === "open" && !dialog.contains(target)) { opened ? close() : open(); }
+    if (target.dataset.action === "open" && !dialog.contains(target)) { opened ? close() : open(event.detail > 0); }
   };
   const onKeyUp = (event: KeyboardEvent) => {
     if (event.key === "Escape") escapeHeld = false;
@@ -269,6 +271,7 @@ export function createDatePickerShell<M extends string = "single">(
   const onKey = (event: KeyboardEvent) => {
     if (event.key === "Enter" && event.target === input && !modal) { event.preventDefault(); onInputChange(); return; }
     if (!opened) { if (event.key === "ArrowDown" && event.target === input) { event.preventDefault(); open(); } return; }
+    dialog.removeAttribute("data-pointer");
     if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); if (!event.repeat && !escapeHeld) escapeOrClose(); return; }
     if (event.key === "Tab" && modal) return;
     keySurface(event);
@@ -292,7 +295,7 @@ export function createDatePickerShell<M extends string = "single">(
     if (down) return;
     clickSurface(event); onOutside(event); event.stopPropagation();
   };
-  const onInputClick = () => { if (modal) open(); };
+  const onInputClick = (event: MouseEvent) => { if (modal) open(event.detail > 0); };
   const onFocusOut = (event: FocusEvent) => {
     // Native focus changes can run microtasks before activeElement has settled.
     // Use the destination so moving between days cannot close the popup mid-click.
@@ -305,7 +308,7 @@ export function createDatePickerShell<M extends string = "single">(
     [dialog, "mousedown", onDialogMouse as EventListener],
     [dialog, "click", onDialogMouse as EventListener],
     [input, "change", onInputChange],
-    [input, "click", onInputClick],
+    [input, "click", onInputClick as EventListener],
     [doc, "keyup", onKeyUp as EventListener, true],
     [doc, "click", onOutside as EventListener],
   ];
