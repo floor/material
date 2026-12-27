@@ -1,5 +1,6 @@
 {
   "checks": [
+    "adapter-hydration-edits:check",
     "form-control-state:check",
     "form-reconnect:check",
     "heap-budgets:check",
