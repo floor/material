@@ -190,6 +190,7 @@ const selectSpec = {
   config: (host): Config => ({ options: declaredOptions(host) }) satisfies SelectConfig,
   setup: (host, c) => {
     hosts.set(c, host);
+    c.textField.stampRaisedDirection?.();
     validate(c);
     const onChange = (): void => validate(c);
     c.on("change", onChange);

@@ -118,9 +118,15 @@ test("a prefilled multiline text field renders inside a card", () => {
 test("a raised label's first paint centres its box and leaves the sheet's scale", async () => {
   const { raisedLabelPaint } = await import("../../src/ssr/styles");
   const paint = raisedLabelPaint("mtrl");
+  expect(paint).toContain("box-sizing: border-box");
+  expect(paint).toContain("width: calc((100% - var(--mtrl-text-field-label-room-start) - var(--mtrl-text-field-label-room-end)) / 0.75);");
   expect(paint).toContain("transform-origin: top center");
   expect(paint).toContain("text-align: start");
+  expect(paint).toContain("padding-inline-end: calc((100% - var(--mtrl-text-field-label-room-start) - var(--mtrl-text-field-label-room-end)) / 3);");
   expect(paint).toContain("margin-inline: calc((100% - var(--mtrl-text-field-label-room-start) - var(--mtrl-text-field-label-room-end)) / 0.75 * -0.125);");
+  expect(paint).not.toMatch(/nowrap|ellipsis|overflow:/);
+  const room = 248;
+  expect(room / 0.75 - room / 3).toBe(room);
   expect(paint).toContain(".mtrl-text-field--filled");
   expect(paint).toContain(".mtrl-text-field--baseline");
   expect(paint).toContain(".mtrl-text-field--outlined");

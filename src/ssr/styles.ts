@@ -12,11 +12,14 @@ import type { RenderOptions } from "./render-element";
  * invisible to `:dir()` inside the shadow root, so that origin stays on the
  * left until upgrade. The box here is the room between the content insets
  * divided by 0.75, with an equal negative margin on each side and origin
- * top centre. The sheet's own transform and line height are not restated:
- * both are transitioned, and a second scale or a different line height
- * would replay. Font is not restated either, so an empty focused label
- * keeps the body size. Appended only when the rendered root has a label.
- * Link mode serves the sheet files unchanged.
+ * top centre. The box is border-box, and its end padding is a third of the
+ * room, so the text measure is the room and the glyphs still start at the
+ * box edge. Wrapping, clipping and ellipsis stay the sheet's: the settled
+ * label has none of those. Transform and line height are not restated, and
+ * neither is the font, so an empty focused label keeps the body size.
+ * Appended only when the rendered root has a label. Link mode serves the
+ * sheet files unchanged, so a page that links the stylesheets keeps the
+ * old edge.
  */
 export const raisedLabelPaint = (prefix: string): string => {
   const field = `${prefix}-text-field`;
@@ -31,13 +34,12 @@ export const raisedLabelPaint = (prefix: string): string => {
   const room = (start: string): string => [
     `--${field}-label-room-start: ${start};`,
     `--${field}-label-room-end: ${end};`,
+    "box-sizing: border-box;",
     `width: calc((100% - var(--${field}-label-room-start) - var(--${field}-label-room-end)) / 0.75);`,
+    `padding-inline-end: calc((100% - var(--${field}-label-room-start) - var(--${field}-label-room-end)) / 3);`,
     `margin-inline: calc((100% - var(--${field}-label-room-start) - var(--${field}-label-room-end)) / 0.75 * -0.125);`,
     "transform-origin: top center;",
     "text-align: start;",
-    "white-space: nowrap;",
-    "overflow: hidden;",
-    "text-overflow: ellipsis;",
   ].map(line => `  ${line}`).join("\n");
   const filledStart = `var(--${field}-start, var(--${field}-padding-inline, 16px))`;
   const outlinedStart = `var(--${field}-outlined-floated-start, var(--${field}-start, 16px))`;
