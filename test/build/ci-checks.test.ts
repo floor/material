@@ -8,6 +8,8 @@ import { describe, expect, test } from "bun:test";
 import { mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { namedEngines } from "../../browser-checks/named-engines";
+import { browserSpecs } from "../../scripts/browser-check-command";
 import { browserShards, checkExercises, checksOfScript, COVERS, elementIndex, FAST_TIER_VARIABLE, FULL_LABEL, GROUPS, NO_CHECK_OF_ITS_OWN, SMOKE, classify, componentFolders, componentImports, dependentsOf, hostGroups, select } from "../../scripts/ci-checks";
 import { manifestPlacementFailures, mergeCheckManifests, parseCheckManifest, readCheckManifests, unknownManifestChecks } from "../../scripts/ci-check-manifests";
 
@@ -65,7 +67,7 @@ describe("the browser matrix", () => {
     for (const [name, groups] of Object.entries({
       "components-a": ["components-a", "components-a-interactions"],
       "container-03": ["components-b", "components-b-interactions", "datepicker-menu-buttons"],
-      "container-04": ["select-opening-keys", "select-menu-keyboard", "slider", "listbox"],
+      "container-04": ["select-opening-keys", "select-menu-keyboard", "slider", "wrapper-values", "listbox"],
       "forced-colors-edges": ["forced-colors-edges", "forced-colors-control-states"],
     })) {
       expect(shards.find(shard => shard.group === name)?.groups.map(group => group.group)).toEqual(groups);
@@ -317,6 +319,22 @@ describe("the fast tier", () => {
     expect(result.full).toBe(false);
     for (const check of ["dialog-afteropen:check", "closed-surfaces:check", "list-conformance:check", "listbox:check"]) expect(result.checks).toContain(check);
   });
+
+  for (const name of ["slider", "wrapper-values", "select-submenu-values"]) {
+    test(`a standalone ${name} selection installs and runs each declared engine once`, () => {
+      const file = `browser-checks/${name}.pw.ts`;
+      const check = `${name}:check`;
+      const engines = namedEngines(readFileSync(file, "utf8"));
+      const result = pick([file]);
+      expect(result.full).toBe(false);
+      const group = result.matrix.find(({ checks }) => checks.includes(check));
+      expect(group?.browsers.split(" ")).toEqual(engines);
+      const steps = browserSpecs(check, `bun run ${check}`, scripts[check]);
+      const runs = steps?.filter(step => step.file === file)
+        .flatMap(step => step.project ? [step.project] : engines);
+      expect(runs).toEqual(engines);
+    });
+  }
 
   test("runs sheet closed focus in the closed-surfaces group on all three engines", () => {
     const result = pick(["browser-checks/sheet-closed-focus.pw.ts"]);

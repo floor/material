@@ -8,6 +8,7 @@ import { MENU } from "../menu/inner";
 import { SelectOption, SelectConfig, SelectComponent, BaseComponent } from "./types";
 import { warnUnknownValue } from "../../core/utils/warn";
 import { activeElementOf } from "../../core/dom/focus";
+import { createPendingMenuKeys } from "../../core/dom/pending-keys";
 import { getIcon } from "../../core/icons/registry";
 import { PREFIX as DEFAULT_PREFIX } from "../../core/config";
 
@@ -740,6 +741,11 @@ export const withMenu =
     const menuRootClass = menuRootClassFor(baselineSurface, menuVariant);
     const menuDensity = menuDensityFor(config, config.density || "default");
     const selectedIndicator = menuOptionIndicator ?? config.selectedIndicator ?? "check";
+    const pending = listbox
+      ? null
+      : createPendingMenuKeys(textField.input, (event: Event) => {
+          menu.close(event, false);
+        }, { getPopup: (): HTMLElement => menu.element });
     // One settings object, kept: a density set after creation and before the
     // first open is what the menu is created with.
     const menuSettings = {
@@ -758,6 +764,7 @@ export const withMenu =
       container: component.element,
       ...(config.layer ? { layer: config.layer } : {}),
       ...(listbox ? { manualOpen: true, listbox: true, closeOnEscape: false } : {}),
+      ...(pending ? { takePendingKeys: pending.take } : {}),
       // The baseline look is the rows too, not the surface alone; an
       // explicit menu variant is the caller's, and comes after it.
       ...(baselineSurface ? { variant: "baseline" as const } : {}),
@@ -767,6 +774,14 @@ export const withMenu =
       prepareSurface: compat?.select(component.element, config),
     };
     const menu = createOnDemandMenu(menuSettings, initialItems);
+    if (pending) {
+      menu.on("close", pending.take);
+      const { destroy } = menu;
+      menu.destroy = () => {
+        pending.take();
+        destroy();
+      };
+    }
     // The field's compact density carries into the menu; an explicit menu step
     // wins. Called by the API's setDensity, and read here for the first menu.
     const applyMenuDensity = (fieldDensity: string): void => {
@@ -864,6 +879,7 @@ export const withMenu =
 
           // Open menu with keyboard interaction. The open event is emitted from
           // the menu's own open handler below, for every way of opening.
+          pending?.start();
           menu.open(e, "keyboard");
         } else if (e.key === "Escape" && menu.isOpen()) {
           e.preventDefault();
@@ -1047,6 +1063,7 @@ export const withMenu =
           event?: Event,
           interactionType: "mouse" | "keyboard" = "mouse",
         ) => {
+          if (interactionType === "keyboard" && !menu.isOpen()) pending?.start();
           menu.open(event, interactionType);
           return component;
         },

@@ -106,6 +106,22 @@ test('destroy releases interaction, supports repeated calls, and cannot restart'
     expect(rail.element.isConnected).toBe(false);
     expect(rail.isExpanded()).toBe(false);
 });
+test('destroy clears a keyboard-held toggle and releases all of its press listeners', () => {
+    const rail = make({ ripple: false });
+    const toggle = rail.element.querySelector<HTMLButtonElement>('.mtrl-navigation-rail__toggle')!;
+    const press = () => toggle.dispatchEvent(new KeyboardEvent('keydown', { key: ' ' }));
+    press();
+    expect(toggle.hasAttribute('data-pressed')).toBe(true);
+    rail.destroy();
+    expect(toggle.hasAttribute('data-pressed')).toBe(false);
+    press();
+    expect(toggle.hasAttribute('data-pressed')).toBe(false);
+    toggle.setAttribute('data-pressed', '');
+    toggle.dispatchEvent(new KeyboardEvent('keyup', { key: ' ' }));
+    expect(toggle.hasAttribute('data-pressed')).toBe(true);
+    toggle.dispatchEvent(new Event('blur'));
+    expect(toggle.hasAttribute('data-pressed')).toBe(true);
+});
 test('replacing items normalizes selection and moves focus away from a newly disabled destination', () => {
     const rail = make();
     rail.element.querySelector<HTMLElement>('[data-id="home"]')!.focus();
