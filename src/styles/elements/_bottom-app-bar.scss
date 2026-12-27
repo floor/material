@@ -49,8 +49,6 @@
       anchor-name: --bottom-app-bar;
     }
 
-    &:has(> [slot='fab'])::before { height: 72px; }
-
     > :not([slot]) {
       position: absolute;
       anchor-name: --bottom-app-bar-action;

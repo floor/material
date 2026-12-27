@@ -935,6 +935,7 @@
     "toolbar-collapse-label:check": "bunx --bun playwright test browser-checks/toolbar-collapse-label.pw.ts",
     "toolbar-vibrant-selected-button:check": "bunx --bun playwright test browser-checks/toolbar-vibrant-selected-button.pw.ts && bunx --bun playwright test browser-checks/toolbar-vibrant-selected-button.pw.ts --project=webkit",
     "toolbar-card:check": "bunx --bun playwright test browser-checks/toolbar-card.pw.ts && bunx --bun playwright test browser-checks/toolbar-disabled-tabstop.pw.ts",
+    "bottom-app-bar-fab-height:check": "bunx --bun playwright test browser-checks/bottom-app-bar-fab-height.pw.ts",
     "bottom-app-bar-slots:check": "bunx --bun playwright test browser-checks/bottom-app-bar-slots.pw.ts",
     "bottom-app-bar-toolbar:check": "bunx --bun playwright test browser-checks/bottom-app-bar-toolbar.pw.ts",
     "keyboard-focus:check": "bunx --bun playwright test browser-checks/keyboard-focus.pw.ts",

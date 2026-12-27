@@ -81,9 +81,11 @@ $component: '#{base.$prefix}-bottom-app-bar';
     margin-left: auto;
   }
   
-  // Adjustment for when FAB is present - use the specified height
+  // Material 3's baseline bottom app bar uses one 80dp height for every
+  // configuration; the 72dp with-fab container height token is deprecated
+  // (https://m3.material.io/components/toolbars/specs, read 2026-12-27).
   &--with-fab {
-    height: 72px;
+    height: 80px;
   }
   
   // Adjustment for when FAB is centered
