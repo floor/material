@@ -1,5 +1,5 @@
 /**
- * Drift check for #1054/#1343: input chip close target is at least 48x48px while
+ * Drift check for #1054/#1343: input chip close target is 40x48px while
  * the painted chip stays 32px tall and the close glyph stays 8px from the end edge.
  *
  * Reference:
@@ -120,10 +120,10 @@ test("drift 1054: input chip close target", async ({ launch, browserName: engine
       assert.equal(result.chipHeight, 32, `painted chip height (${result.chipHeight}px) != 32px`);
       assert.equal(result.glyphEndInset, 8, `close glyph end inset (${result.glyphEndInset}px) != 8px`);
       assert.ok(result.hitHeight >= 48, `close target hit height (${result.hitHeight}px) < 48px`);
-      // The close target is 48px wide, reaching 8px inward and 6px past the
-      // chip end while the visible glyph stays 8px from that edge (#1343).
-      assert.ok(result.beforeWidth >= 48, `close target ::before width (${result.beforeWidth}px) < 48px`);
-      assert.ok(result.hitWidth >= 48, `close target hit width (${result.hitWidth}px) < 48px`);
+      // The close target is 40px wide (34px button + 6px into the gap),
+      // covering no label text; the glyph stays 8px from the end edge (#1343).
+      assert.ok(result.beforeWidth >= 40, `close target ::before width (${result.beforeWidth}px) < 40px`);
+      assert.ok(result.hitWidth >= 40, `close target hit width (${result.hitWidth}px) < 40px`);
       console.log(`PASS ${label}: hitWidth=${result.hitWidth}px (::before ${result.beforeWidth}px), hitHeight=${result.hitHeight}px, chipHeight=${result.chipHeight}px, glyphEndInset=${result.glyphEndInset}px`);
     } catch (error) {
       failures += 1;

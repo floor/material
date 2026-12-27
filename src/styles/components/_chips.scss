@@ -337,14 +337,14 @@ $container: "#{base.$prefix}-chips";
             @include d.sides(0, 0, $arm: false);
         }
     }
-    // The secondary target is 48px wide without changing the visible chip:
-    // 34px over its own control, 8px inward over the chip's trailing gap and
-    // 6px outward, less than the 8px gap between chips, so no neighbour is
-    // covered. LTR and RTL arms mirror the overhang (#1343).
+    // The secondary target is 40x48px while the visible chip stays as Material
+    // draws it: the 34px control plus 6px past the chip's inline end, inside
+    // the 8px gap between chips, leaving 2px to the next chip and covering no
+    // label text. LTR and RTL arms mirror the overhang (#1343).
     &__remove, &__trailing-action {
-        &::before { @include d.sides(-8px, -6px, $arm: false); }
+        &::before { @include d.sides(0, -6px, $arm: false); }
         @include d.arms {
-            &::before { left: -6px; right: -8px; }
+            &::before { left: -6px; right: 0; }
         }
     }
 }

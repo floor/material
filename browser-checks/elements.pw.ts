@@ -4188,13 +4188,14 @@ try {
         const width = rect.width;
         const issues: string[] = [];
         const secondaryInside = 34;
-        const secondaryInward = 8;
+        const secondaryInward = 0;
         const secondaryOverhang = 6;
         const secondaryWidth = secondaryInside + secondaryInward + secondaryOverhang;
         const secondaryHeight = 48;
         if (width < 88) issues.push(`${round(width)} px wide (the floor is 88)`);
-        // The 48px target starts 8px inside the button's inline start and
-        // reaches 6px past the chip's inline end, less than the 8px chip gap (#1343).
+        // The 40x48px target starts where the remove control starts (no label
+        // text covered) and reaches 6px past the chip end, 2px short of the
+        // next chip at the 8px gap (#1343).
         const secondary = root.querySelector(".mtrl-chip__remove, .mtrl-chip__trailing-action") as HTMLElement | null;
         if (secondary) {
           const target = getComputedStyle(secondary, "::before");
@@ -4300,7 +4301,7 @@ try {
     for (const line of measured.boundaries) console.log(line);
     for (const line of measured.failures) console.log(`  FAIL ${line}`);
     assert.deepEqual(measured.failures, []);
-    check("chips: a chip with a secondary action keeps the 88 px floor and a 48 px target reaching 8 px inward and 6 px past the end");
+    check("chips: a chip with a secondary action keeps the 88 px floor and a 40x48 px target reaching 6 px past the end");
   }
 
   // ---------------------------------------------------------------- text field: the trailing icon button's 48 px target
