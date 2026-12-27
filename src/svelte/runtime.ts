@@ -27,7 +27,8 @@ import type { Action } from "svelte/action";
 import type { HTMLAttributes } from "svelte/elements";
 import type { DefineOptions, ElementEvents, ElementProperties, ElementProps, ElementSlotProp } from "../elements";
 import { RENDERED_HOST_ATTRIBUTE } from "../elements/styles";
-import { getPrefix, isBrowser } from "../elements/adapter";
+import { isBrowser } from "#svelte-browser";
+import { getPrefix } from "../elements/adapter";
 import { finishHydration, hydrationEdits, type AttributeType } from "../elements/define";
 import type {
   ComponentSpec,

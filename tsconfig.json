@@ -7,6 +7,9 @@
     "useDefineForClassFields": false,
     "module": "ESNext",
     "moduleResolution": "node",
+    "paths": {
+      "#svelte-browser": ["./src/elements/adapter.ts"]
+    },
     "declaration": true,
     "outDir": "./dist",
     "esModuleInterop": true,

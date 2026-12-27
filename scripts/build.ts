@@ -58,7 +58,7 @@ try {
     const manifest = {
       ...distribution,
       main: relocate(pkg.main), module: relocate(pkg.module), types: relocate(pkg.types),
-      exports: relocate(pkg.exports),
+      exports: relocate(pkg.exports), imports: relocate(pkg.imports),
     };
     // The nested manifest lets the prunes below and the reachability checks
     // read the relocated export map in place. It is not a published file:
@@ -93,7 +93,7 @@ try {
 
     // A module no export target reaches and no shipped module imports is a
     // file no consumer can load: ship the reachable tree and nothing beside it.
-    const modules = await pruneUnreachableModules(staging, manifest.exports, manifest.name);
+    const modules = await pruneUnreachableModules(staging, manifest.exports, manifest.name, manifest.imports);
     console.log(`Pruned ${modules.removed.length} unreachable modules (${modules.bytes} bytes)`);
 
     // Readable, comment-stripped modules: indentation and blank lines go, tokens

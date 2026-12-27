@@ -99,7 +99,9 @@ function exportedFiles(specifier: string, packageName: string, exports: unknown)
  * relative ones and this package's own subpaths, and those must ship with it.
  * `packageName` is the name those self-imports start with.
  */
-export async function walkDistModules(distDir: string, exports: unknown, packageName = ""): Promise<ModuleWalk> {
+export async function walkDistModules(
+  distDir: string, exports: unknown, packageName = "", imports?: unknown,
+): Promise<ModuleWalk> {
   const root = resolve(distDir);
   const files = new Set(await filesUnder(root));
   const roots = new Set<string>();
@@ -131,19 +133,30 @@ export async function walkDistModules(distDir: string, exports: unknown, package
     const source = await readFile(join(root, file), "utf8");
     for (const specifier of moduleSpecifiersOf(file.endsWith(".svelte") ? scriptOf(source) : source)) {
       const selfImport = packageName !== "" && (specifier === packageName || specifier.startsWith(`${packageName}/`));
-      if (!specifier.startsWith(".") && !selfImport) continue;
-      const candidates = specifier.startsWith(".")
-        ? [resolveSpecifier(file, specifier, files)]
-        : exportedFiles(specifier, packageName, exports);
-      const target = candidates?.find((candidate) => candidate !== undefined && files.has(candidate));
-      if (!target) throw new Error(`${file} imports ${specifier}, which the build does not ship`);
-      if (target.endsWith(".svelte")) {
-        if (components.has(target)) continue;
-        components.add(target);
-        queue.push(target);
-      } else if (target.endsWith(".js") && !reachable.has(target)) {
-        reachable.add(target);
-        queue.push(target);
+      const local = specifier.startsWith(".");
+      const internal = specifier.startsWith("#");
+      if (!local && !internal && !selfImport) continue;
+      let targets: string[];
+      if (internal) {
+        const entry = (imports as Record<string, unknown> | undefined)?.[specifier];
+        targets = exportTargets(entry).filter(target => target.startsWith("./")).map(target => target.slice(2));
+      } else {
+        const candidates = local ? [resolveSpecifier(file, specifier, files)] : exportedFiles(specifier, packageName, exports);
+        const target = candidates?.find(candidate => candidate !== undefined && files.has(candidate));
+        targets = target ? [target] : [];
+      }
+      if (!targets.length || targets.some(target => !files.has(target))) {
+        throw new Error(`${file} imports ${specifier}, which the build does not ship`);
+      }
+      for (const target of targets) {
+        if (target.endsWith(".svelte")) {
+          if (components.has(target)) continue;
+          components.add(target);
+          queue.push(target);
+        } else if (target.endsWith(".js") && !reachable.has(target)) {
+          reachable.add(target);
+          queue.push(target);
+        }
       }
     }
   }
@@ -165,9 +178,11 @@ export interface PruneModulesResult {
  * Remove the dist JS modules no `exports` target reaches, directly or through
  * the imports of another module that ships.
  */
-export async function pruneUnreachableModules(distDir: string, exports: unknown, packageName = ""): Promise<PruneModulesResult> {
+export async function pruneUnreachableModules(
+  distDir: string, exports: unknown, packageName = "", imports?: unknown,
+): Promise<PruneModulesResult> {
   const root = resolve(distDir);
-  const { unreachable } = await walkDistModules(distDir, exports, packageName);
+  const { unreachable } = await walkDistModules(distDir, exports, packageName, imports);
   let bytes = 0;
   for (const file of unreachable) {
     bytes += (await stat(join(root, file))).size;

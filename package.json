@@ -48,6 +48,12 @@
   "main": "./dist/index.js",
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
+  "imports": {
+    "#svelte-browser": {
+      "browser": "./dist/svelte/browser.js",
+      "default": "./dist/elements/adapter.js"
+    }
+  },
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",

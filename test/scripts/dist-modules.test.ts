@@ -135,6 +135,22 @@ describe("walkDistModules", () => {
     }
   });
 
+  test("keeps every condition of a reachable internal import", async () => {
+    const directory = await tree({
+      "index.js": 'export { browser } from "#environment";',
+      "client.js": "export const browser = true;",
+      "server.js": "export const browser = false;",
+    });
+    try {
+      const imports = { "#environment": { browser: "./client.js", default: "./server.js" } };
+      const walk = await walkDistModules(directory, { ".": "./index.js" }, "pkg", imports);
+      expect(walk.reachable).toEqual(["client.js", "index.js", "server.js"]);
+      expect(walk.unreachable).toEqual([]);
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  });
+
   test("fails when a Svelte component imports a file the build does not ship", async () => {
     const directory = await tree({
       "index.js": 'export { default as View } from "./View.svelte";\n',
