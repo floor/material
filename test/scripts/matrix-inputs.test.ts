@@ -17,6 +17,7 @@ const reference = {
 async function withComponentInputs(run: (fixture: {
   write: (path: string, value: string) => Promise<void>;
   changed: () => Promise<string[]>;
+  resetBaseline: () => Promise<void>;
 }) => Promise<void>) {
   const root = await mkdtemp(join(tmpdir(), "material-matrix-inputs-"));
   const write = async (path: string, value: string) => {
@@ -43,11 +44,12 @@ async function withComponentInputs(run: (fixture: {
       write("conformance/spec-values.json", '{"badge/height":{"value":"24dp"}}'),
       write("package.json", "{}"),
     ]);
-    const baseline = await matrixInputs(root, reader);
+    let baseline = await matrixInputs(root, reader);
+    const resetBaseline = async () => { baseline = await matrixInputs(root, reader); };
     const changed = async () => [...await matrixInputs(root, reader)]
       .filter(([id, hash]) => hash !== baseline.get(id)).map(([id]) => id);
 
-    await run({ write, changed });
+    await run({ write, changed, resetBaseline });
   } finally {
     await rm(root, { recursive: true, force: true });
   }
@@ -59,6 +61,42 @@ test("component input changes follow source dependencies and leave unrelated rec
 
   await write("src/components/button/button.ts", "export const height = 40;");
   await write("src/unknown-global-input.txt", "Shared input");
+  expect(await changed()).toEqual(["button", "card", "badge"]);
+}));
+
+test("framework adapter edits do not stale any matrix page", () => withComponentInputs(async ({ write, changed }) => {
+  for (const path of [
+    "src/react/button.ts",
+    "src/solid/button.ts",
+    "src/vue/button.ts",
+    "src/svelte/runtime.ts",
+  ]) {
+    await write(path, `// ${path}\nexport const adapter = 1;`);
+    expect(await changed()).toEqual([]);
+  }
+}));
+
+test("unimported non-member component edits do not stale any matrix page", () => withComponentInputs(async ({ write, changed }) => {
+  await write("src/components/orphan/orphan.ts", "export const size = 1;");
+  await write("src/elements/orphan.ts", "export const tag = 'm-orphan';");
+  await write("src/styles/components/_orphan.scss", ".mtrl-orphan { display: block; }");
+  await write("src/styles/elements/_orphan.scss", "m-orphan { display: block; }");
+  expect(await changed()).toEqual([]);
+}));
+
+test("a non-member component imported by a member stales only that member and its dependents", () => withComponentInputs(async ({ write, changed, resetBaseline }) => {
+  await write("src/components/leaf/leaf.ts", "export const pad = 4;");
+  await write("src/components/helper/helper.ts", "import { pad } from '../leaf/leaf'; export const gap = pad + 4;");
+  await write("src/components/card/card.ts", "import { height } from '../button/button'; import { gap } from '../helper/helper'; export const minimum = height + gap;");
+  expect(await changed()).toEqual(["card"]);
+
+  await resetBaseline();
+  await write("src/components/leaf/leaf.ts", "export const pad = 6;");
+  expect(await changed()).toEqual(["card"]);
+}));
+
+test("shared element infrastructure still stales every matrix page", () => withComponentInputs(async ({ write, changed }) => {
+  await write("src/elements/define.ts", "export const define = () => {};");
   expect(await changed()).toEqual(["button", "card", "badge"]);
 }));
 
@@ -329,6 +367,47 @@ test("editing the shared resolver core rehashes every page", () => withLiveEdit(
   ),
   changed => {
     expect(changed).toEqual(everyPage());
+  },
+), 120_000);
+
+test.each([
+  "src/react/button.ts",
+  "src/solid/button.ts",
+  "src/vue/button.ts",
+  "src/svelte/runtime.ts",
+])("editing framework adapter %s changes no page input hash", path => withLiveEdit(
+  path,
+  text => `${text}\n// adapter edit\n`,
+  changed => {
+    expect(changed).toEqual([]);
+  },
+), 120_000);
+
+test.each([
+  "src/components/scaffold/scaffold.ts",
+  "src/styles/components/_scaffold.scss",
+  "src/styles/components/_scaffold-shadow.scss",
+  "src/components/listbox/listbox.ts",
+])("editing unimported non-member %s changes no page input hash", path => withLiveEdit(
+  path,
+  text => `${text}\n// non-member edit\n`,
+  changed => {
+    expect(changed).toEqual([]);
+  },
+), 120_000);
+
+test.each([
+  "src/components/scroll-field/scroll-field.ts",
+  "src/styles/components/_scroll-field.scss",
+])("editing non-member %s stales timepicker and leaves unrelated pages valid", path => withLiveEdit(
+  path,
+  text => `${text}\n// scroll-field edit\n`,
+  changed => {
+    expect(changed).toContain("timepicker");
+    expect(changed).not.toEqual(everyPage());
+    expect(changed).not.toContain("chips");
+    expect(changed).not.toContain("radios");
+    expect(changed).not.toContain("slider");
   },
 ), 120_000);
 
