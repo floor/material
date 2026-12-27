@@ -4,9 +4,11 @@ import "./css.fixture";
 import { parseHTML } from "linkedom";
 import { cases } from "../../scripts/fixtures/preupgrade-cases";
 import { elements, cardElement, buttonElement } from "../../src/elements";
-import { registerStyles, RENDERED_HOST_ATTRIBUTE, styleText } from "../../src/elements/styles";
+import { registerStyles, RENDERED_HOST_ATTRIBUTE, rewriteStylePrefix, styleText } from "../../src/elements/styles";
 import { SHADOW_BASE_STYLES, hostStyleText, type ElementSpec, type ElementComponent } from "../../src/elements/define";
 import { pruneStyles } from "../../src/ssr/prune-styles";
+import { firstPaintDirectionNeutralLabel } from "../../src/ssr/styles";
+import { PREFIX } from "../../src/core/config";
 import { configureHTML } from "../../src/core/dom/html";
 const { renderElement } = await import("../../src/ssr");
 
@@ -221,7 +223,12 @@ test("eligible link and inline sequences match browser adoption names", () => {
     for (const node of Array.from(parsed(inline).querySelector("template")!.content.querySelectorAll("*"))) {
       for (const name of Array.from((node as Element).classList)) present.add(name);
     }
-    expect(sheet, spec.name).toBe(pruneStyles(full, present));
+    // The field specs append the direction-neutral first-paint label after
+    // the pruned sheet (#1066), under the same class prefix.
+    const expected = spec.styles.includes("text-field")
+      ? `${pruneStyles(full, present)}\n${rewriteStylePrefix(firstPaintDirectionNeutralLabel(), PREFIX)}`
+      : pruneStyles(full, present);
+    expect(sheet, spec.name).toBe(expected);
     expect(sheet.startsWith(hostStyleText(spec)), spec.name).toBe(true);
   }
 });
