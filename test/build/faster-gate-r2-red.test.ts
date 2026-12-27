@@ -8,6 +8,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
 import {
+  COVERS,
   GROUPS,
   checkExercises,
   componentFolders,
@@ -81,7 +82,7 @@ describe("faster-gate round-2 invariants (a90dd03ce)", () => {
     const components = await componentFolders();
     const imports = await componentImports(components);
     const elements = await elementIndex(components);
-    const exercises = await checkExercises(components, headPkg.scripts, elements);
+    const exercises = await checkExercises(headPkg.scripts, components, elements);
     const matrixInputs = await collectMatrixInputPaths(REPO_ROOT);
     const styleImporters = collectStyleImporters(REPO_ROOT, components);
 
@@ -142,9 +143,37 @@ describe("faster-gate round-2 invariants (a90dd03ce)", () => {
         const baseComps = await baseCi.componentFolders();
         const baseImports = await baseCi.componentImports(baseComps);
         const baseElements = await baseCi.elementIndex(baseComps);
-        const baseExercises = await baseCi.checkExercises(baseComps, basePkg.scripts, baseElements);
+        const baseExercises = await baseCi.checkExercises(basePkg.scripts, baseComps, baseElements);
         const baseMatrix = await baseGuard.collectMatrixInputPaths(tmp);
         const baseStyleImp = baseGuard.collectStyleImporters(tmp, baseComps);
+
+        // Pre-split `elements:check:b` chained four component-specific a11y specs onto
+        // `elements.pw.ts -g '@b$'`, running them as collateral on every component.
+        // Post-split, each runs on every shared/core file AND on every component
+        // (and dependent) covered by its own check; only unrelated component-only
+        // diffs omit the unrelated split spec.
+        const ELEMENTS_B_SPLIT_SPECS: Readonly<Record<string, string>> = {
+          "chromium::bunx --bun playwright test browser-checks/a11y-name-role-a.pw.ts": "a11y-name-role-a:check",
+          "chromium::bunx --bun playwright test browser-checks/a11y-wrapper-opt-in.pw.ts": "a11y-wrapper-opt-in:check",
+          "chromium::bunx --bun playwright test browser-checks/a11y-name-role-e.pw.ts": "a11y-name-role-e:check",
+          "chromium::bunx --bun playwright test browser-checks/a18-card-actions.pw.ts": "a18-card-actions:check",
+        };
+        const SHARED_TEST_FILES = new Set([
+          "src/core/dom/events.ts",
+          "src/styles/abstract/_mixins.scss",
+          "src/styles/tokens/_color.scss",
+          "src/styles/base/_reset.scss",
+          "src/elements/base.ts",
+          "src/elements/ssr.ts",
+          "scripts/build.ts",
+          "scripts/ci-checks.ts",
+          "package.json",
+        ]);
+        const componentOfFile = (file: string): string | null =>
+          /^src\/components\/([^/]+)\//.exec(file)?.[1]
+          ?? /^src\/styles\/components\/_([^/]+)\.scss$/.exec(file)?.[1]
+          ?? elements.byFile.get(file)
+          ?? null;
 
         const regressions: string[] = [];
         for (const file of testFiles) {
@@ -172,11 +201,20 @@ describe("faster-gate round-2 invariants (a90dd03ce)", () => {
           });
           const bExp = expandBrowserPicks(bPicks, basePkg.scripts, baseCi.GROUPS);
           const hExp = expandBrowserPicks(hPicks, headPkg.scripts, GROUPS);
+          const comp = componentOfFile(file);
+          const isShared = SHARED_TEST_FILES.has(file) || comp === null;
           // forced-colors-edges.pw.ts declares engines("chromium", "firefox") only, so ignore
           // the pre-split GROUPS webkit entry that always skipped inside Playwright.
-          const lost = [...bExp].filter(
-            (entry) => !hExp.has(entry) && entry !== "webkit::bunx --bun playwright test browser-checks/forced-colors-edges.pw.ts",
-          );
+          const lost = [...bExp].filter((entry) => {
+            if (hExp.has(entry)) return false;
+            if (entry === "webkit::bunx --bun playwright test browser-checks/forced-colors-edges.pw.ts") return false;
+            const splitCheck = ELEMENTS_B_SPLIT_SPECS[entry];
+            if (splitCheck && !isShared && comp) {
+              const covered = new Set([...(COVERS[splitCheck] ?? []), ...(exercises.get(splitCheck) ?? [])]);
+              if (!covered.has(comp)) return false;
+            }
+            return true;
+          });
           if (lost.length > 0) regressions.push(`${file}: ${lost.join(", ")}`);
         }
         expect(regressions).toEqual([]);
@@ -193,7 +231,7 @@ describe("faster-gate round-2 invariants (a90dd03ce)", () => {
     const components = await componentFolders();
     const imports = await componentImports(components);
     const elements = await elementIndex(components);
-    const exercises = await checkExercises(components, headPkg.scripts, elements);
+    const exercises = await checkExercises(headPkg.scripts, components, elements);
     const matrixInputs = await collectMatrixInputPaths(REPO_ROOT);
     const styleImporters = collectStyleImporters(REPO_ROOT, components);
 

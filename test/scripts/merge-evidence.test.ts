@@ -25,7 +25,7 @@ import {
 } from "../../scripts/merge-evidence";
 
 import { isOutsideContributor } from "../../scripts/main-ci-proof";
-import { renderGateLog, withFullGroups, type RunRecord } from "../../scripts/gate-log";
+import { gateOfJob, renderGateLog, withFullGroups, type RunRecord } from "../../scripts/gate-log";
 import {
   attributeHistoryOnlySync,
   parseHistorySyncDeclaration,
@@ -42,25 +42,37 @@ const sync2175 = JSON.parse(readFileSync(resolve(root, "test/scripts/fixtures/me
 const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value));
 const FAST_FILES = ["src/components/button/button.ts"];
 
-const appendFullGroupRows = (body: string, branch = "next"): string => {
+const appendCoverageRows = (
+  body: string,
+  changedFiles: readonly string[],
+  options: { branch?: string; fullGroups?: boolean; skipUnitSubsets?: boolean } = {},
+): string => {
   const next = /^Next: ([0-9a-f]{40})$/m.exec(body)?.[1];
   const head = /^Head: ([0-9a-f]{40})$/m.exec(body)?.[1];
   if (!next || !head) return body;
-  const jobs = withFullGroups([], { base: next, branch, head });
+  const comparison = { base: next, branch: options.branch ?? "next", head };
+  const baseJobs = expectedCoverageJobs(changedFiles, comparison);
+  const jobs = options.fullGroups ? withFullGroups(baseJobs, comparison) : baseJobs;
   const missing = [...new Map(
     jobs
-      .filter(job => job.engine !== null && !body.includes(`\`${job.command}\``))
+      .filter(job => {
+        if (options.skipUnitSubsets && job.command.startsWith("bun test ")) return false;
+        return !body.includes(`\`${job.command}\``);
+      })
       .map(job => [job.command, job]),
   ).values()];
   if (missing.length === 0) return body;
   const existing = new Set((/^Engines: (.*)$/m.exec(body)?.[1] ?? "").split(/\s+/).filter(engine => engine && engine !== "none"));
-  for (const job of missing) if (job.engine) existing.add(job.engine);
+  for (const job of jobs) if (job.engine) existing.add(job.engine);
   const engines = ["chromium", "firefox", "webkit"].filter(engine => existing.has(engine)).join(" ") || "none";
-  const rows = missing.map(job => `| browser | \`${job.command}\` | pass | 0 |`).join("\n");
+  const rows = missing.map(job => `| ${gateOfJob(job)} | \`${job.command}\` | pass | 0 |`).join("\n");
   return body
     .replace(/^Engines: .*$/m, `Engines: ${engines}`)
     .replace("\n\nEngines:", `\n${rows}\n\nEngines:`);
 };
+
+const appendFullGroupRows = (body: string, branch = "next"): string =>
+  appendCoverageRows(body, fixture.changedFiles, { branch, fullGroups: true });
 
 const input = (overrides: Partial<EvidenceInput> & {
   body?: string;
@@ -93,7 +105,15 @@ const input = (overrides: Partial<EvidenceInput> & {
   };
 };
 
-const gateLog = (patch: (body: string) => string): string => patch(clone(fixture.comments[0].body));
+const gateLog = (
+  patch: (body: string) => string,
+  changedFiles: readonly string[] = FAST_FILES,
+): string => {
+  const patched = patch(clone(fixture.comments[0].body));
+  return /^Lane:\s*fast$/m.test(patched)
+    ? appendCoverageRows(patched, changedFiles, { skipUnitSubsets: true })
+    : patched;
+};
 
 const releaseInput = (
   baseRef: string,
@@ -175,7 +195,7 @@ describe("merge evidence", () => {
   test.each(["base", "head"] as const)("requires usable package scripts at the %s for direct checks", async side => {
     const changedFiles = ["browser-checks/slider.pw.ts"];
     const readRef = side === "base" ? fixture.pull.base.sha : fixture.head;
-    const body = gateLog(text => text.replace("Lane: core", "Lane: fast"));
+    const body = gateLog(text => text.replace("Lane: core", "Lane: fast"), changedFiles);
     for (const unavailable of [null, {}, { scripts: [] }, { scripts: { "slider:check": 42 } }]) {
       const result = await verifyEvidence(input({
         body,
@@ -188,18 +208,19 @@ describe("merge evidence", () => {
   });
 
   test("requires a package reader for direct checks but not for source-only coverage", async () => {
-    const body = gateLog(text => text.replace("Lane: core", "Lane: fast"));
+    const body = gateLog(text => text.replace("Lane: core", "Lane: fast"), ["browser-checks/slider.pw.ts"]);
     const direct = await verifyEvidence(input({ body, changedFiles: ["browser-checks/slider.pw.ts"] }));
     expect(direct.ok).toBe(false);
     expect(direct.gaps.join("\n")).toContain("read base package.json scripts");
 
-    const source = await verifyEvidence(input({ body, changedFiles: ["src/components/slider/slider.ts"] }));
+    const sourceBody = gateLog(text => text.replace("Lane: core", "Lane: fast"), ["src/components/slider/slider.ts"]);
+    const source = await verifyEvidence(input({ body: sourceBody, changedFiles: ["src/components/slider/slider.ts"] }));
     expect(source.ok, source.gaps.join("\n")).toBe(true);
   });
 
   test("preserves the valid side when the other direct-check package read throws", async () => {
     const changedFiles = ["browser-checks/tooltip-rtl.pw.ts"];
-    const body = gateLog(text => text.replace("Lane: core", "Lane: fast"));
+    const body = gateLog(text => text.replace("Lane: core", "Lane: fast"), changedFiles);
     const result = await verifyEvidence(input({
       body,
       changedFiles,
@@ -215,7 +236,7 @@ describe("merge evidence", () => {
 
   test("requires a base direct check when the head reuses its script name for another file", async () => {
     const changedFiles = ["browser-checks/tooltip-rtl.pw.ts"];
-    const body = gateLog(text => text.replace("Lane: core", "Lane: fast"));
+    const body = gateLog(text => text.replace("Lane: core", "Lane: fast"), changedFiles);
     const readPackageJson = (ref: string) => ({
       scripts: {
         "tooltip-rtl:check": ref === fixture.head
@@ -482,6 +503,7 @@ describe("merge evidence", () => {
   test("accepts passing full bun test for unit subsets and refuses missing unit subsets when full bun test did not pass", async () => {
     // Full `bun test` covers unit subsets (`bun test test/build`, `bun test test/styles`,
     // `bun test test/styles/fab-styles.test.ts`) without re-running them.
+    const changedFiles = ["src/styles/components/_fab.scss", "test/styles/fab-styles.test.ts"];
     const fullBunTestCoversSubsets = gateLog(text =>
       text
         .replace("Lane: core", "Lane: fast")
@@ -490,8 +512,8 @@ describe("merge evidence", () => {
           "| browser | `bun run core:check` | pass | 210 |",
           "| package | `bun run styles-package:check` | pass | 10 |\n| package | `bun run combined-stylesheet-pins:check` | pass | 1 |\n| browser | `bun run forced-colors-edges:check` | n/a: covered by Full CI 12345678 | 0 |\n| browser | `bun run core:check` | pass | 210 |",
         ),
+      changedFiles,
     );
-    const changedFiles = ["src/styles/components/_fab.scss", "test/styles/fab-styles.test.ts"];
     const covered = await verifyEvidence(input({ body: fullBunTestCoversSubsets, changedFiles }));
     expect(covered.ok, covered.gaps.join("\n")).toBe(true);
 

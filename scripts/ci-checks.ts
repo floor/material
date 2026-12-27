@@ -19,7 +19,9 @@
 // know, a change to shared code, a component with no check of its own.
 import { appendFileSync, existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, posix, resolve } from "node:path";
+import type { Engine as BrowserEngine } from "../browser-checks/named-engines";
 import { mergeCheckManifests, readCheckManifests, unknownManifestChecks } from "./ci-check-manifests";
+import { isMatrixInputFile } from "./ci-check-plan";
 import { entries as conformanceEntries } from "./conformance/entries";
 import { parseText as parseReadmeBlocks } from "./readme-blocks";
 import { isHotPath } from "./release-scope";
@@ -892,6 +894,361 @@ export const selectionRequiresFullGroups = (input: {
   });
   return { full: selection.full, reason: selection.reason };
 };
+
+interface SyncCheckoutContext {
+  components: Set<string>;
+  imports: Map<string, Set<string>>;
+  elements: ElementIndex;
+}
+
+const syncContextCache = new Map<string, SyncCheckoutContext | null>();
+
+function walkTsFilesSync(rootDir: string, prefix = "", out: string[] = []): string[] {
+  for (const entry of readdirSync(rootDir, { withFileTypes: true })) {
+    const rel = prefix ? `${prefix}/${entry.name}` : entry.name;
+    const full = join(rootDir, entry.name);
+    if (entry.isDirectory()) walkTsFilesSync(full, rel, out);
+    else if (/\.(?:ts|tsx)$/.test(entry.name)) out.push(rel);
+  }
+  return out;
+}
+
+function checkoutSelectionContextSync(root: string): SyncCheckoutContext | null {
+  if (syncContextCache.has(root)) return syncContextCache.get(root)!;
+  const componentsDir = join(root, "src/components");
+  if (!existsSync(componentsDir)) {
+    syncContextCache.set(root, null);
+    return null;
+  }
+  const components = new Set<string>();
+  for (const entry of readdirSync(componentsDir, { withFileTypes: true })) {
+    if (entry.isDirectory()) components.add(entry.name);
+  }
+  const imports = new Map<string, Set<string>>();
+  const addImport = (from: string, to: string): void => {
+    if (from === to) return;
+    let set = imports.get(from);
+    if (!set) imports.set(from, (set = new Set()));
+    set.add(to);
+  };
+  for (const file of walkTsFilesSync(componentsDir)) {
+    const owner = file.split("/")[0]!;
+    if (!components.has(owner)) continue;
+    const text = readFileSync(join(componentsDir, file), "utf8");
+    for (const match of text.matchAll(/(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)["']([^"']+)["']/g)) {
+      const specifier = match[1]!;
+      if (!specifier.startsWith(".")) continue;
+      const target = posix.normalize(posix.join("src/components", posix.dirname(file), specifier));
+      if (target === "src/components" || target === "src/components/index" || target === "src/components/index.ts") addImport(owner, "*");
+      const folder = /^src\/components\/([^/]+)/.exec(target)?.[1];
+      if (folder && components.has(folder)) addImport(owner, folder);
+    }
+  }
+  const stylesDir = join(root, "src/styles/components");
+  if (existsSync(stylesDir)) {
+    for (const entry of readdirSync(stylesDir, { withFileTypes: true })) {
+      if (!entry.isFile() || !/^_.*\.scss$/.test(entry.name)) continue;
+      const owner = entry.name.replace(/^_|\.scss$/g, "");
+      if (!components.has(owner)) continue;
+      const text = readFileSync(join(stylesDir, entry.name), "utf8");
+      for (const spec of sassImportSpecs(text)) {
+        const name = posix.basename(spec).replace(/^_|\.scss$/g, "");
+        if (/^\.?\/?_?[\w-]+(?:\.scss)?$/.test(spec) && components.has(name)) addImport(owner, name);
+      }
+    }
+  }
+  const byTag = new Map<string, string>();
+  const byFile = new Map<string, string>();
+  const elementsDir = join(root, "src/elements");
+  if (existsSync(elementsDir)) {
+    for (const entry of readdirSync(elementsDir, { withFileTypes: true })) {
+      if (!entry.isFile() || !entry.name.endsWith(".ts") || entry.name === "index.ts") continue;
+      const rel = `src/elements/${entry.name}`;
+      const text = readFileSync(join(elementsDir, entry.name), "utf8");
+      const component = /["']\.\.\/components\/([^/"']+)(?:\/|["'])/.exec(text)?.[1];
+      if (!component || !components.has(component)) continue;
+      byFile.set(rel, component);
+      for (const match of text.matchAll(/["'](m-[a-z0-9-]+)["']/g)) byTag.set(match[1]!, component);
+    }
+  }
+  const ctx: SyncCheckoutContext = { components, imports, elements: { byTag, byFile } };
+  syncContextCache.set(root, ctx);
+  return ctx;
+}
+
+/**
+ * Single-engine checks that only run when their browser engine is requested by
+ * a `browser:<engine>` label (or when the check itself is explicitly edited).
+ */
+export const FIXED_BROWSER_ENGINES: ReadonlyMap<string, BrowserEngine> = new Map<string, BrowserEngine>([
+  ["carousel-layout-padding-chromium:check", "chromium"],
+  ["carousel-layout-padding-webkit:check", "webkit"],
+  ["carousel-layout-padding-webkit-ltr:check", "webkit"],
+  ["carousel-layout-padding-webkit-rtl:check", "webkit"],
+  ["carousel-behaviour-keys-firefox:check", "firefox"],
+  ["carousel-behaviour-keys-webkit:check", "webkit"],
+  ["carousel-fluid-sweep-firefox:check", "firefox"],
+  ["carousel-fluid-sweep-webkit:check", "webkit"],
+  ["conformance-firefox:check", "firefox"],
+  ["scaffold-webkit-zoom:check", "webkit"],
+]);
+
+/** Single-engine split checks that run on every matching diff without a browser:* label. */
+export const ALWAYS_SINGLE_ENGINE_CHECKS: ReadonlyMap<string, BrowserEngine> = new Map<string, BrowserEngine>([
+  ["forced-colors-edges-firefox:check", "firefox"],
+  ["ssr-upgrade-webkit:check", "webkit"],
+]);
+
+export const requestedEngines = (labels: readonly string[]): BrowserEngine[] =>
+  ["chromium", ...(["firefox", "webkit"] as const).filter((engine) => labels.includes(`browser:${engine}`))];
+
+/** Resolve the execution engines for a browser check under `labels` and `scripts`. */
+export const enginesForBrowserCheck = (
+  check: string,
+  labels: readonly string[] = [],
+  scripts: Readonly<Record<string, string>> = {},
+): BrowserEngine[] => {
+  const fixed = FIXED_BROWSER_ENGINES.get(check) ?? ALWAYS_SINGLE_ENGINE_CHECKS.get(check);
+  const required = [...(scripts[check] ?? "").matchAll(/\s--project=(chromium|firefox|webkit)(?=\s|$)/g)]
+    .map(([, engine]) => engine as BrowserEngine);
+  return [...new Set([...(fixed ? [fixed] : requestedEngines(labels)), ...required])];
+};
+
+export const isStylesheetChange = (file: string): boolean =>
+  file.startsWith("src/styles/") ||
+  file.endsWith(".scss") ||
+  file.endsWith(".css") ||
+  file === "scripts/build-styles.ts" ||
+  file === "scripts/style-manifest.ts";
+
+export const STYLESHEET_CHECKS: readonly string[] = [
+  "bun test test/styles",
+  "styles-package:check",
+  "combined-stylesheet-pins:check",
+  "forced-colors-edges:check",
+  "forced-colors-edges-firefox:check",
+];
+
+export const isTouchSelectionInput = (file: string): boolean =>
+  file.startsWith("src/components/") ||
+  file.startsWith("src/elements/") ||
+  file.startsWith("src/styles/");
+
+export const isSelectTextFieldDriftInput = (file: string): boolean =>
+  /^src\/components\/(?:select|text-field)\//.test(file) ||
+  /^src\/styles\/components\/_(?:select|text-field)\.scss$/.test(file) ||
+  /^src\/styles\/elements\/_(?:select|text-field)(?:-group)?\.scss$/.test(file) ||
+  file === "src/styles/abstract/_text-field-baseline.scss";
+
+/**
+ * The gate's core set for shared/wide changes: the host browser groups plus
+ * the smoke checks (43 checks). A full matrix runs on nightly and on
+ * release candidates, not on every shared PR.
+ */
+export function coreSetChecks(): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const group of hostGroups()) {
+    for (const check of group.checks) {
+      if (seen.has(check)) continue;
+      seen.add(check);
+      out.push(check);
+    }
+  }
+  for (const check of SMOKE) {
+    if (seen.has(check)) continue;
+    seen.add(check);
+    out.push(check);
+  }
+  return out;
+}
+
+const summarizeDiffFiles = (files: readonly string[]): string => {
+  const unique = [...new Set(files)].sort();
+  if (unique.length <= 3) return unique.join(", ");
+  return `${unique.slice(0, 3).join(", ")} +${unique.length - 3} more`;
+};
+
+export interface DiffCheckPick {
+  check: string;
+  reasons: string[];
+}
+
+export interface DiffCheckSelectionInput {
+  /** Diff files to evaluate (already narrowed by guard-checks when applicable). */
+  files: readonly string[];
+  /** Raw changed files (for direct explicit check matching); defaults to `files`. */
+  rawFiles?: readonly string[];
+  labels?: readonly string[];
+  scripts?: Readonly<Record<string, string>>;
+  components?: ReadonlySet<string>;
+  imports?: Imports;
+  elements?: ElementIndex;
+  exercises?: ReadonlyMap<string, ReadonlySet<string>>;
+  matrixInputs?: ReadonlySet<string>;
+  styleImporters?: ReadonlyMap<string, ReadonlySet<string>>;
+  /** Include `coreSetChecks()` when `select()` returns `full` (true for guard-checks, false for merge-evidence where full-groups coverage is handled separately). */
+  includeCoreSetOnFull?: boolean;
+  /** Additional explicitly named checks (e.g. from narrowed package.json or ci-checks diffs). */
+  explicitlyNamed?: ReadonlySet<string>;
+  /** Repo root for synchronous checkout context discovery when components/imports/elements are omitted. */
+  root?: string;
+}
+
+/**
+ * Shared diff-check selection used by both `scripts/guard-checks.ts` and
+ * `scripts/merge-evidence.ts` so both agree on stylesheet checks, matrix
+ * inputs, touch-selection, select/text-field drift, and fast-tier `select()`
+ * picks (including split rows) from one single source of truth.
+ */
+export function selectDiffChecks(input: DiffCheckSelectionInput): {
+  checks: DiffCheckPick[];
+  stylesheetFiles: string[];
+  explicitlyNamed: Set<string>;
+} {
+  const files = input.files;
+  const rawFiles = input.rawFiles ?? files;
+  const scripts = input.scripts ?? {};
+  const root = input.root ?? resolve(import.meta.dir, "..");
+  const checkout =
+    input.components && input.imports && input.elements
+      ? null
+      : checkoutSelectionContextSync(root);
+  const inferred = selectionContextFromFiles(files, scripts);
+  const components = input.components ?? checkout?.components ?? inferred.components;
+  const imports = input.imports ?? checkout?.imports ?? inferred.imports;
+  const elements = input.elements ?? checkout?.elements ?? inferred.elements;
+  const exercises = input.exercises;
+
+  const ordered: DiffCheckPick[] = [];
+  const byCheck = new Map<string, DiffCheckPick>();
+  const add = (check: string, reason: string): void => {
+    let entry = byCheck.get(check);
+    if (!entry) {
+      entry = { check, reasons: [] };
+      byCheck.set(check, entry);
+      ordered.push(entry);
+    }
+    if (!entry.reasons.includes(reason)) entry.reasons.push(reason);
+  };
+
+  const stylesheetFiles = files.filter(isStylesheetChange);
+  if (stylesheetFiles.length > 0) {
+    const reason = `stylesheet change (${summarizeDiffFiles(stylesheetFiles)})`;
+    for (const check of STYLESHEET_CHECKS) add(check, reason);
+  }
+
+  const touchSelectionFiles = files.filter(isTouchSelectionInput);
+  if (touchSelectionFiles.length > 0) {
+    add("touch-selection:check", `touch-selection (${summarizeDiffFiles(touchSelectionFiles)})`);
+  }
+
+  const driftFiles = files.filter(isSelectTextFieldDriftInput);
+  if (driftFiles.length > 0) {
+    add("scripts/check-drift-1040.ts", `select/text-field drift (${summarizeDiffFiles(driftFiles)})`);
+  }
+
+  const matrixFiles = files.filter((file) => isMatrixInputFile(file, input.matrixInputs));
+  if (matrixFiles.length > 0) {
+    const reason = `conformance matrix input (${summarizeDiffFiles(matrixFiles)})`;
+    add("matrix:provenance", reason);
+    add("matrix:check", reason);
+  }
+
+  if (files.length > 0 || rawFiles.length === 0) {
+    const ci = select({
+      files: [...files],
+      fastTier: true,
+      base: QUEUED_BRANCH,
+      components,
+      scripts,
+      imports,
+      elements,
+      exercises,
+    });
+    if (ci.full) {
+      if (input.includeCoreSetOnFull) {
+        for (const check of coreSetChecks()) add(check, `core set (${ci.reason})`);
+      }
+      const componentFiles = files.filter((file) => {
+        const compMatch = /^src\/components\/([^/]+)\//.exec(file);
+        if (compMatch) return components.has(compMatch[1]!);
+        const styleMatch = /^src\/styles\/components\/_([^/]+)\.scss$/.exec(file);
+        if (styleMatch) return components.has(styleMatch[1]!);
+        return elements.byFile.has(file);
+      });
+      if (componentFiles.length > 0) {
+        const componentCi = select({
+          files: componentFiles,
+          fastTier: true,
+          base: QUEUED_BRANCH,
+          components,
+          scripts,
+          imports,
+          elements,
+          exercises,
+        });
+        if (!componentCi.full) {
+          for (const check of componentCi.checks) add(check, "changed component beside a shared file");
+        }
+      }
+      if (stylesheetFiles.length > 0 && input.styleImporters) {
+        const affected = new Set<string>();
+        for (const file of stylesheetFiles) {
+          const users = input.styleImporters.get(file);
+          if (!users) continue;
+          for (const component of users) affected.add(component);
+        }
+        if (affected.size > 0) {
+          const reason = `shared style importer (${summarizeDiffFiles(stylesheetFiles)})`;
+          for (const [check, covered] of Object.entries(COVERS)) {
+            if (covered.some((c) => affected.has(c))) add(check, reason);
+          }
+        }
+      }
+    } else {
+      for (const check of ci.checks) add(check, `ci-checks (${ci.reason})`);
+    }
+  }
+
+  const explicitlyNamed = new Set<string>(input.explicitlyNamed ?? []);
+  for (const file of rawFiles) {
+    for (const check of checksOfScript(file, scripts)) explicitlyNamed.add(check);
+    for (const check of FIXED_BROWSER_ENGINES.keys()) {
+      if (!(scripts[check] ?? "").split(/\s+/).includes(file)) continue;
+      explicitlyNamed.add(check);
+      add(check, file);
+    }
+  }
+
+  return { checks: ordered, stylesheetFiles, explicitlyNamed };
+}
+
+/** Shared slow-check and fixed-engine filter applied by both guard-checks and merge-evidence. */
+export function filterSelectedChecks<T extends { check: string }>(
+  checks: readonly T[],
+  options: {
+    labels?: readonly string[];
+    scripts?: Readonly<Record<string, string>>;
+    stylesheetFiles: readonly string[];
+    explicitlyNamed: ReadonlySet<string>;
+  },
+): T[] {
+  const engines = requestedEngines(options.labels ?? []);
+  const scripts = options.scripts ?? {};
+  return checks.filter(({ check }) => {
+    const engine = FIXED_BROWSER_ENGINES.get(check);
+    if (engine && !engines.includes(engine) && !options.explicitlyNamed.has(check)) return false;
+    if (check.startsWith("bun test test/benchmarks/") || /(?:^|\s)MTRL_BENCH=1(?:\s|$)/.test(scripts[check] ?? "")) return false;
+    if (check === "matrix:variants:check" && !options.explicitlyNamed.has(check)) return false;
+    if (
+      (check === "forced-colors-edges:check" || check === "forced-colors-edges-firefox:check")
+      && options.stylesheetFiles.length === 0
+      && !options.explicitlyNamed.has(check)
+    ) return false;
+    return true;
+  });
+}
 
 /** The repository variable that switches the fast tier on, when it is `1`. */
 export const FAST_TIER_VARIABLE = "CI_FAST_TIER";

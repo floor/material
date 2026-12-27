@@ -20,7 +20,14 @@ import { prPolicyRequest, resolvePrPolicyTargets, type PrSignalRequest, type Sig
 import { isVerifiedReleaseBotCommit, RELEASE_BOT_BRANCH_RE, RELEASE_BOT_LOGIN, verifyCrossLabSign } from "./release-on-merge";
 import { declaredEnginesOfCheck, gateOfJob, verifyGateLogCoverage, type GuardJob } from "./gate-log";
 import { checksReferencingFile, formatCheckCommand } from "./ci-check-plan";
-import { GROUPS, selectionRequiresFullGroups } from "./ci-checks";
+import {
+  enginesForBrowserCheck,
+  filterSelectedChecks,
+  GROUPS,
+  selectDiffChecks,
+  selectionRequiresFullGroups,
+} from "./ci-checks";
+import { PACKAGE_CHECKS } from "./package-job-checks";
 import { classifyReleasePr, isPackageJsonVersionOnly } from "./release-scope";
 import {
   attributeHistoryOnlySync,
@@ -39,9 +46,15 @@ export interface ExpectedCoverageOptions {
   headScripts?: PackageScripts;
   /** Paths removed at head (deleted files or previous paths of renames), which cannot be passed to `bun test <file>`. */
   removedFiles?: readonly string[];
+  /** Pull request labels (e.g. `browser:firefox`, `browser:webkit`) for engine and fixed-engine selection. */
+  labels?: readonly string[];
 }
 
 const KNOWN_GROUP_CHECKS = new Set<string>(GROUPS.flatMap((group) => [...group.checks]));
+const NON_BROWSER_DIFF_CHECKS = new Set<string>([
+  "matrix:provenance",
+  ...PACKAGE_CHECKS,
+]);
 
 const isPlaywrightCommand = (command: string): boolean => /\bplaywright\s+test\b/.test(command);
 const isDirectCheckFile = (file: string): boolean =>
@@ -77,30 +90,6 @@ export const expectedCoverageJobs = (
     },
     { check: "bun test test/build", command: "bun test test/build", engine: null },
   ];
-  const hasStyles = changedFiles.some(
-    file => file.startsWith("src/styles/") || file.endsWith(".scss") || file.endsWith(".css"),
-  );
-  if (hasStyles) {
-    jobs.push(
-      { check: "bun test test/styles", command: "bun test test/styles", engine: null },
-      { check: "styles-package:check", command: "bun run styles-package:check", engine: null },
-      { check: "combined-stylesheet-pins:check", command: "bun run combined-stylesheet-pins:check", engine: null },
-      { check: "forced-colors-edges:check", command: "bun run forced-colors-edges:check", engine: "chromium" },
-    );
-  }
-  const hasMatrixInput = changedFiles.some(
-    file => file.startsWith("src/") || file.startsWith("conformance/") || file.startsWith("scripts/conformance/"),
-  );
-  if (hasMatrixInput) {
-    const matrixCmd = formatCheckCommand("matrix:check", comparison);
-    for (const engine of declaredEnginesOfCheck("matrix:check")) {
-      jobs.push({ check: "matrix:check", command: matrixCmd, engine });
-    }
-    const toolbarCmd = formatCheckCommand("bottom-app-bar-toolbar:check", comparison);
-    for (const engine of declaredEnginesOfCheck("bottom-app-bar-toolbar:check")) {
-      jobs.push({ check: "bottom-app-bar-toolbar:check", command: toolbarCmd, engine });
-    }
-  }
   const seen = new Set(jobs.map(job => `${job.command}\0${job.engine ?? ""}`));
   const addJob = (job: GuardJob): void => {
     const key = `${job.command}\0${job.engine ?? ""}`;
@@ -108,6 +97,33 @@ export const expectedCoverageJobs = (
     seen.add(key);
     jobs.push(job);
   };
+  const effectiveScripts = options.headScripts ?? options.baseScripts;
+  const labels = options.labels ?? [];
+  const diffSelection = selectDiffChecks({
+    files: changedFiles,
+    labels,
+    scripts: effectiveScripts,
+    includeCoreSetOnFull: false,
+  });
+  const selectedChecks = filterSelectedChecks(diffSelection.checks, {
+    labels,
+    scripts: effectiveScripts,
+    stylesheetFiles: diffSelection.stylesheetFiles,
+    explicitlyNamed: diffSelection.explicitlyNamed,
+  });
+  for (const { check } of selectedChecks) {
+    const command = formatCheckCommand(check, comparison);
+    if (check.startsWith("bun test") || NON_BROWSER_DIFF_CHECKS.has(check)) {
+      addJob({ check, command, engine: null });
+      continue;
+    }
+    const engines = check === "matrix:check"
+      ? declaredEnginesOfCheck("matrix:check")
+      : enginesForBrowserCheck(check, labels, effectiveScripts);
+    for (const engine of engines) {
+      addJob({ check, command, engine });
+    }
+  }
   const removed = new Set(options.removedFiles ?? []);
   for (const file of changedFiles) {
     if (removed.has(file) || !file.startsWith("test/") || !file.endsWith(".test.ts")) continue;
@@ -961,7 +977,8 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
       let requireFullGroups: boolean;
       let releaseType: "minor" | "patch" | "docs" | null = null;
       const needsDirectScripts = input.expectedJobs === undefined && changedFiles.some(isDirectCheckFile);
-      const effectiveCoverage: ExpectedCoverageOptions = { removedFiles: input.removedFiles };
+      const pullLabels = (pull.labels ?? []).map(label => label.name ?? "").filter(Boolean);
+      const effectiveCoverage: ExpectedCoverageOptions = { removedFiles: input.removedFiles, labels: pullLabels };
       let basePkg: Record<string, unknown> | null = null;
       let headPkg: Record<string, unknown> | null = null;
       let coverageUnavailable = false;
