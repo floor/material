@@ -263,7 +263,7 @@ $calendar-width: 360px;
     &:hover:not(:disabled)::after { background: color-mix(in srgb, var(--#{$component}-day-layer) #{v.state('hover-state-layer-opacity') * 100%}, transparent); }
     &:focus-visible { outline: none; &::after { background: color-mix(in srgb, var(--#{$component}-day-layer) #{v.state('focus-state-layer-opacity') * 100%}, transparent); outline: 3px solid t.color('secondary'); outline-offset: 2px; } }
     &:active:not(:disabled)::after { background: color-mix(in srgb, var(--#{$component}-day-layer) #{v.state('pressed-state-layer-opacity') * 100%}, transparent); }
-    &--outside { color: t.alpha('on-surface', 0.38); }
+    &--outside { color: t.color('on-surface-variant'); }
     &--today {
       color: t.color('primary');
       // md.comp.date-picker.{modal,docked}.date.today.{focus,hover,pressed}.state-layer.color = Primary.
