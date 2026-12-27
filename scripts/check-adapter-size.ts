@@ -70,48 +70,59 @@ const brotli = (code: string): number =>
   brotliCompressSync(code, { params: { [constants.BROTLI_PARAM_QUALITY]: 11 } }).length;
 
 /**
- * One minified Bun split build of the two entries. A side is the brotli of
- * its entry output plus every chunk reachable from it, so what the two
- * entries share is one chunk with one set of names on both sides and the
- * difference carries only the side's own code.
+ * One minified Bun split build of the two entries. Each side is ONE brotli
+ * stream: the chunks both entries reach first (shared, so the same names on
+ * both sides), then the chunks only that side reaches. The import/export
+ * wiring the split adds between chunks is split artefact, not shipped code,
+ * and is longer on the adapter side: it is removed from both sides before
+ * compressing.
  */
+const STRIP_SPLIT_WIRING = /import\s*["'][^"']+["'];?|export\s*\{[^}]*\};?/g;
+
 export const splitSizesBun = async (elementPath: string, adapterPath: string): Promise<[number, number]> => {
   const result = await Bun.build({
     entrypoints: [elementPath, adapterPath], splitting: true, minify: true, target: "browser",
     plugins: [svelteForBun], external: BUN_EXTERNAL,
   });
   assert(result.success, result.logs.map(String).join("\n"));
+  // The raw text keeps the chunk specifiers that name the graph's edges.
   const outputs = await Promise.all(result.outputs.map(async (output) => ({
     name: output.path.replace(/^.*(\/+)/, ""),
-    text: await output.text(),
+    raw: await output.text(),
   })));
   const known = new Set(outputs.map((output) => output.name));
-  // The artifact carries no import list; a split output keeps its chunk
-  // specifiers as string literals, which name the graph's edges.
-  const edgesOf = (output: { name: string; text: string }): string[] =>
-    [...output.text.matchAll(/["'](\.[^"']*\.js)["']/g)]
-      .map((match) => match[1]!.replace(/^(?:\.\/)+/, ""))
-      .filter((name) => known.has(name));
-  const side = (entryFile: string): number => {
+  const textOf = (name: string): string =>
+    outputs.find((candidate) => candidate.name === name)!.raw.replace(STRIP_SPLIT_WIRING, "");
+  const reachable = (entryFile: string): Set<string> => {
     const entryName = entryFile.replace(/^(?:.*\/)+/, "");
-    const start = outputs.find((output) => output.name === entryName);
-    assert(start, `no Bun output for ${entryFile}`);
+    assert(known.has(entryName), `no Bun output for ${entryFile}`);
     const seen = new Set<string>();
     const stack = [entryName];
     while (stack.length) {
       const name = stack.pop()!;
       if (seen.has(name)) continue;
       seen.add(name);
-      const output = outputs.find((candidate) => candidate.name === name)!;
-      for (const imported of edgesOf(output)) stack.push(imported);
+      const raw = outputs.find((candidate) => candidate.name === name)!.raw;
+      for (const match of raw.matchAll(/["']([^"']*\.js)["']/g)) {
+        const imported = match[1]!.replace(/^(?:\.\/)+/, "");
+        if (known.has(imported)) stack.push(imported);
+      }
     }
-    return brotli([...seen].map((name) => outputs.find((candidate) => candidate.name === name)!.text).join(""));
+    return seen;
   };
-  return [side(elementPath), side(adapterPath)];
+  const element = reachable(elementPath);
+  const adapter = reachable(adapterPath);
+  const shared = [...element].filter((name) => adapter.has(name)).sort();
+  const stream = (own: Set<string>): number => {
+    const names = [...shared, ...[...own].filter((name) => !adapter.has(name) || !element.has(name)).sort()];
+    return brotli(names.map(textOf).join("\n"));
+  };
+  return [stream(element), stream(adapter)];
 };
 
-/** The same split measurement through Vite (Rolldown): a side is its entry
- * chunk plus every chunk reachable through the imports the bundler names. */
+/** The same split measurement through Vite (Rolldown): each side is one
+ * brotli stream over the chunks both entries reach, then its own, with the
+ * split's import/export wiring removed from both sides the same way. */
 export const splitSizesVite = async (elementPath: string, adapterPath: string): Promise<[number, number]> => {
   const output = (await viteBuild({
     root: process.cwd(), logLevel: "silent", configFile: false, plugins: [svelteForVite],
@@ -121,22 +132,36 @@ export const splitSizesVite = async (elementPath: string, adapterPath: string): 
     },
   })) as Rolldown.RolldownOutput | Rolldown.RolldownOutput[];
   const chunks = (Array.isArray(output) ? output : [output]).flatMap((o) => o.output).filter((o): o is Rolldown.OutputChunk => o.type === "chunk");
-  const byName = new Map(chunks.map((chunk) => [chunk.fileName, chunk]));
-  const side = (entryFile: string): number => {
-    const entry = chunks.find((chunk) => chunk.isEntry && (chunk.facadeModuleId?.endsWith(entryFile.split("/").pop()!) || chunk.name === entryFile.split("/").pop()!.replace(/\.[^.]*$/, "")));
+  const entryOf = (entryFile: string): Rolldown.OutputChunk => {
+    const leaf = entryFile.split("/").pop()!;
+    const entry = chunks.find((chunk) => chunk.isEntry && (chunk.facadeModuleId?.endsWith(leaf) || chunk.name === leaf.replace(/\.[^.]*$/, "")));
     assert(entry, `no entry chunk for ${entryFile}`);
-    const seen = new Set<string>();
-    const stack = [entry.fileName];
-    while (stack.length) {
-      const fileName = stack.pop()!;
-      if (seen.has(fileName)) continue;
-      seen.add(fileName);
-      const chunk = byName.get(fileName);
-      if (chunk) for (const imported of chunk.imports) if (byName.has(imported)) stack.push(imported);
-    }
-    return brotli([...seen].map((fileName) => byName.get(fileName)!.code).join(""));
+    return entry;
   };
-  return [side(elementPath), side(adapterPath)];
+  const reachable = (entry: Rolldown.OutputChunk): Set<Rolldown.OutputChunk> => {
+    const byFile = new Map(chunks.map((chunk) => [chunk.fileName, chunk]));
+    const seen = new Set<Rolldown.OutputChunk>();
+    const stack = [entry];
+    while (stack.length) {
+      const chunk = stack.pop()!;
+      if (seen.has(chunk)) continue;
+      seen.add(chunk);
+      for (const imported of chunk.imports) {
+        const target = byFile.get(imported);
+        if (target) stack.push(target);
+      }
+    }
+    return seen;
+  };
+  const element = reachable(entryOf(elementPath));
+  const adapter = reachable(entryOf(adapterPath));
+  const shared = [...element].filter((chunk) => adapter.has(chunk)).sort((a, b) => a.fileName.localeCompare(b.fileName));
+  const textOf = (chunk: Rolldown.OutputChunk): string => chunk.code.replace(STRIP_SPLIT_WIRING, "");
+  const stream = (own: Set<Rolldown.OutputChunk>): number => {
+    const parts = [...shared, ...[...own].filter((chunk) => !adapter.has(chunk) || !element.has(chunk)).sort((a, b) => a.fileName.localeCompare(b.fileName))];
+    return brotli(parts.map(textOf).join("\n"));
+  };
+  return [stream(element), stream(adapter)];
 };
 
 const elementImport = (names: string[]): string => {
