@@ -129,15 +129,27 @@ test("a raised label's first paint centres its box and leaves the sheet's scale"
   expect(paint).not.toMatch(/font-size|font-weight|letter-spacing|line-height|scale\(|transform:/);
   expect(paint).not.toContain("--mtrl-density");
   const styleOf = (html: string): string => html.slice(html.indexOf("<style>"), html.indexOf("</style>"));
-  for (const variant of ["filled", "outlined", "baseline"]) {
-    const raised = styleOf(renderElement("m-text-field", { label: "Name", value: "Ada", variant }));
-    expect(raised, variant).toContain(paint);
+  const rows: Array<[string, string]> = [
+    ["filled", renderElement("m-text-field", { label: "Name", value: "Ada" })],
+    ["outlined", renderElement("m-text-field", { label: "Name", value: "Ada", variant: "outlined" })],
+    ["baseline", renderElement("m-text-field", { label: "Name", value: "Ada", variant: "baseline" })],
+    ["textarea", renderElement("m-text-field", { label: "Name", type: "multiline", value: "Ada" })],
+    ["select", renderElement("m-select", { label: "Pet", value: "cat" }, '<m-select-option value="cat">Cat</m-select-option>')],
+  ];
+  for (const [name, html] of rows) {
+    expect(styleOf(html), name).toContain(paint);
+    expect(styleOf(html).slice(styleOf(html).indexOf(paint)), name).not.toMatch(/font-size|line-height|transform:/);
   }
+  expect(rows[3]![1]).toContain("<textarea");
+  // 37.5% of the floated line (16px / 0.75) is 8px. The sheet keeps that term;
+  // the first-paint box does not replace the transform.
+  expect((16 / 0.75) * 0.375).toBe(8);
+  const legacy = styleOf(rows[1]![1]);
+  expect(legacy).toContain("var(--mtrl-text-field-outlined-legacy, 0) * 37.5%");
+  expect(legacy).toContain("--mtrl-text-field-outlined-floated-start");
   expect(styleOf(renderElement("m-text-field", {}))).not.toContain("transform-origin: top center");
   const linked = renderElement("m-text-field", { label: "Name", value: "Ada" }, "", { styles: "link", cssBase: "/css" });
   expect(linked).not.toContain("top center");
-  const select = styleOf(renderElement("m-select", { label: "Name" }));
-  expect(select).toContain(paint);
 });
 test("declarations and ordinary templates stay inert", () => {
   const html = renderElement("m-tabs", {}, '<m-tab value="a">A</m-tab><template><m-button>Inert</m-button></template>');
