@@ -2,6 +2,8 @@
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
 import * as sass from "sass";
+import { renderElement } from "../src/ssr/index";
+import { registerStyles } from "../src/elements/index";
 import type createTimePicker from "../src/components/timepicker";
 import { preupgradeSheet } from "../src/elements/styles";
 import { baseStyles } from "../scripts/style-manifest";
@@ -17,28 +19,32 @@ const entry = resolve("timepicker-inline-targets-entry.ts");
 let code: string;
 
 
-type Surface = "factory" | "element";
+type Surface = "factory" | "element" | "server";
 type Mode = "scroll" | "input";
 type Direction = "ltr" | "rtl";
 
-async function mount(page: Page, surface: Surface, mode: Mode, dir: Direction) {
-  await page.setContent(`<!doctype html><html dir="${dir}" data-theme="baseline"><body><main style="width: 320px; margin: auto"></main></body></html>`);
+async function mount(page: Page, surface: Surface, mode: Mode, dir: Direction, format: "12h" | "24h" = "12h", seconds = false) {
+  const value = seconds ? "07:00:15" : "07:00";
+  const attrs = { format, value, type: mode, inline: "", ...(seconds ? { "show-seconds": "" } : {}) };
+  const markup = surface === "server" ? renderElement("m-timepicker", attrs) : "";
+  await page.setContent(`<!doctype html><html dir="${dir}" data-theme="baseline"><body><main style="width: 320px; margin: 24px auto">${markup}</main></body></html>`);
   await page.addStyleTag({ content: surface === "factory" ? base + Object.values(sheets).join("") : base });
+  if (surface === "server") {
+    assert(await page.locator("m-timepicker").evaluate(host => !!host.shadowRoot), "SSR shadow root before upgrade");
+    return;
+  }
   await page.addScriptTag({ content: code });
-  await page.evaluate(surface => {
+  await page.evaluate(({ surface, attrs, seconds }) => {
     const host = document.querySelector("main")!;
     if (surface === "factory") {
       const create = (window as unknown as { createTimePicker: typeof createTimePicker }).createTimePicker;
-      host.append(create({ format: "12h", value: "07:00", type: "scroll", inline: true }).element);
+      host.append(create({ format: attrs.format, value: attrs.value, type: attrs.type, inline: true, showSeconds: seconds }).element);
     } else {
       const picker = document.createElement("m-timepicker");
-      for (const [key, value] of Object.entries({ format: "12h", value: "07:00", type: "scroll", inline: "" })) {
-        picker.setAttribute(key, value);
-      }
+      for (const [key, value] of Object.entries(attrs)) picker.setAttribute(key, value);
       host.append(picker);
     }
-  }, surface);
-  if (mode === "input") await page.getByRole("button", { name: "Toggle input picker" }).click();
+  }, { surface, attrs, seconds });
 }
 
 const reservationCases = (["12h", "24h"] as const).flatMap(format =>
@@ -50,7 +56,7 @@ const reservationCases = (["12h", "24h"] as const).flatMap(format =>
     ] as const).map(({ name, attribute, headline }) => ({
       name: `${format} ${mode} ${name}`,
       markup: `<m-timepicker inline format="${format}" type="${mode}" value="07:00" ${attribute}></m-timepicker>`,
-      height: (format === "12h" ? 152 : 136) + headline,
+      height: 136 + headline,
     })),
   ),
 );
@@ -113,6 +119,7 @@ test.beforeAll(async () => {
     "icon-button": compile("components/icon-button"),
     timepicker: compile("components/timepicker"),
   };
+  registerStyles(sheets);
   base = compile(...baseStyles);
   beforeUpgrade = preupgradeSheet(compile("elements/timepicker"));
   const bundle = await Bun.build({
@@ -144,7 +151,7 @@ test("timepicker inline targets", async ({ launchBrowser, browserName: engine })
   let reservationsPassed = 0;
   const browser = await launchBrowser();
   try {
-    for (const surface of ["factory", "element"] as const) {
+    for (const surface of ["factory", "element", "server"] as const) {
       for (const mode of ["scroll", "input"] as const) {
         for (const dir of ["ltr", "rtl"] as const) {
           const page = await browser.newPage({ viewport: { width: 360, height: 640 }, reducedMotion: "reduce" });
@@ -173,10 +180,64 @@ test("timepicker inline targets", async ({ launchBrowser, browserName: engine })
             // 48dp hit target, and the mode toggle stays 48x48dp.
             assert(targets.every(({ width, height, hitWidth, hitHeight }) =>
               width >= 40 && height >= 40 && hitWidth === 48 && hitHeight === 48), JSON.stringify(targets));
-            for (let index = 1; index < targets.length; index++) {
-              const above = targets[index - 1]!;
-              assert(above.top + above.height <= targets[index]!.top, "targets must not overlap");
-            }
+            const geometry = await buttons.evaluateAll(([am, pm, toggle]) => {
+              const first = am!.getBoundingClientRect();
+              const second = pm!.getBoundingClientRect();
+              const last = toggle!.getBoundingClientRect();
+              const paint = getComputedStyle(toggle!, "::before");
+              const root = toggle!.getRootNode() as Document | ShadowRoot;
+              const field = toggle!.closest(".mtrl-time-picker__input-container")!.querySelector(".mtrl-time-picker__hours")!.getBoundingClientRect();
+              const midX = (rect: DOMRect) => rect.left + rect.width / 2;
+              const toggleX = (last.left + parseFloat(paint.left) + last.right - parseFloat(paint.right)) / 2;
+              const hit = (element: Element, y: number) => element.contains(root.elementFromPoint(midX(second), y));
+              return {
+                firstGap: second.top - first.bottom,
+                toggleGap: last.top + parseFloat(paint.top) - second.bottom,
+                periodOffset: midX(first) - midX(second),
+                toggleOffset: toggleX - midX(second),
+                topOffset: first.top - field.top,
+                bottomOffset: last.bottom - parseFloat(paint.bottom) - field.bottom,
+                fieldHeight: field.height,
+                seam: hit(pm!, last.top - 1) && hit(toggle!, last.top + 1),
+              };
+            });
+            assert.deepEqual(geometry, {
+              firstGap: 8, toggleGap: 8, periodOffset: 0, toggleOffset: 0,
+              topOffset: 0, bottomOffset: 0, fieldHeight: 136, seam: true,
+            });
+            passed++;
+          } catch (error) {
+            failures.push(`${label}: ${(error as Error).message}`);
+          } finally {
+            await page.close();
+          }
+        }
+      }
+    }
+    for (const surface of ["factory", "element", "server"] as const) {
+      for (const mode of ["scroll", "input"] as const) {
+        for (const dir of ["ltr", "rtl"] as const) {
+          const page = await browser.newPage({ viewport: { width: 360, height: 640 }, reducedMotion: "reduce" });
+          const label = `${engine} ${surface} ${mode} ${dir} 24h with seconds at 320 px`;
+          try {
+            await mount(page, surface, mode, dir, "24h", true);
+            const toggle = page.getByRole("button", { name: mode === "scroll" ? "Toggle input picker" : "Toggle scroll picker" });
+            assert.equal(await page.getByRole("radiogroup", { name: "AM or PM" }).count(), 0);
+            const layout = await toggle.evaluate(button => {
+              const root = button.getRootNode() as Document | ShadowRoot;
+              const target = button.getBoundingClientRect();
+              const field = root.querySelector(".mtrl-time-picker__seconds")!.getBoundingClientRect();
+              const row = button.closest(".mtrl-time-picker__input-container")!.getBoundingClientRect();
+              const host = document.querySelector("main")!.getBoundingClientRect();
+              const paint = getComputedStyle(button, "::before");
+              return {
+                targetSize: [target.width, target.height],
+                bottomOffset: target.bottom - parseFloat(paint.bottom) - field.bottom,
+                fieldHeight: field.height,
+                fits: row.left >= host.left && row.right <= host.right && (row.left <= target.left && target.right <= row.right),
+              };
+            });
+            assert.deepEqual(layout, { targetSize: [48, 48], bottomOffset: 0, fieldHeight: 136, fits: true });
             passed++;
           } catch (error) {
             failures.push(`${label}: ${(error as Error).message}`);
@@ -229,8 +290,8 @@ test("timepicker inline targets", async ({ launchBrowser, browserName: engine })
     await browser.close();
   }
   for (const failure of failures) console.error(failure);
-  console.log(`${passed}/${passed + failures.length} inline AM/PM and mode target cases passed.`);
+  console.log(`${passed}/${passed + failures.length} inline geometry and target cases passed.`);
   for (const failure of reservationFailures) console.error(failure);
   console.log(`${reservationsPassed}/${reservationsPassed + reservationFailures.length} pre-upgrade reservation cases passed.`);
-  if (failures.length || reservationFailures.length) throw new Error(`${passed}/${passed + failures.length} inline AM/PM and mode target cases passed.\n${reservationsPassed}/${reservationsPassed + reservationFailures.length} pre-upgrade reservation cases passed.`);
+  if (failures.length || reservationFailures.length) throw new Error(`${passed}/${passed + failures.length} inline geometry and target cases passed.\n${reservationsPassed}/${reservationsPassed + reservationFailures.length} pre-upgrade reservation cases passed.`);
 });
