@@ -104,6 +104,24 @@ print(gate_line(totals))`);
     expect(line).toContain("(outside denominator: notApplicable 1, noValue 1)");
   });
 
+  test("counts parity-sourced matches as match/measured and reports parity as their source", () => {
+    const { code, out, err } = runPython(`${importTotals}
+import json
+families = [
+  ("alpha", [
+    {"key": "md.comp.p.one", "implementations": {"material": {"status": "match", "method": "parity"}}},
+    {"key": "md.comp.p.two", "implementations": {"material": {"status": "match", "method": "measured"}}},
+  ]),
+]
+print(json.dumps(global_totals(families)))`);
+    expect(code, err).toBe(0);
+    const totals = JSON.parse(out.trim());
+    expect(totals.parity).toBe(1);
+    expect(totals.match).toBe(2);
+    expect(totals.measured).toBe(2);
+    expect(totals.denominator).toBe(2);
+  });
+
   test("a key measured on one page only is measured once, not zero or twice", () => {
     const { code, out, err } = runPython(`${importTotals}
 import json

@@ -64,3 +64,64 @@ test("the site manifest binds every exported file and the unique-key counts to H
     rmSync(out, { recursive: true, force: true });
   }
 }, 30_000);
+
+test("text-fields parity rows are counted from select-field-parity with parity as the source", async () => {
+  const out = mkdtempSync(join(tmpdir(), "conformance-export-parity-"));
+  try {
+    const proc = Bun.spawnSync(command.split(" "), {
+      stderr: "pipe",
+      stdout: "pipe",
+      env: { ...process.env, M3_EXPORT_OUT: out, M3_MATRIX_REF: "HEAD", M3_MATERIAL_BRANCH: "next" },
+    });
+    expect(proc.exitCode, proc.stderr.toString()).toBe(0);
+    const totals = await Bun.file(join(out, "totals.json")).json();
+    const textFields = await Bun.file(join(out, "text-fields-family.json")).json();
+    const tokens = new Map<string, { implementations: { material: Record<string, unknown> & { status: string; method?: string; reason?: string; value?: unknown } } }>(
+      textFields.tokens.map((token: { key: string }) => [token.key, token]),
+    );
+    const material = (key: string) => {
+      const token = tokens.get(key);
+      expect(token, key).toBeDefined();
+      return token!.implementations.material;
+    };
+    // 98 of the 203 pending text-fields rows are compared by the parity check against a green
+    // text-field matrix row; the other 105 stay notYetMeasured with an explicit reason.
+    expect(totals.totals.parity).toBe(98);
+    expect(totals.families["text-fields"].parity).toBe(98);
+    expect(totals.totals.match).toBe(4184);
+    expect(totals.totals.measured).toBe(4220);
+    expect(totals.totals.notYetMeasured).toBe(105);
+    expect(textFields.counts).toMatchObject({ match: 470, measured: 497, notYetMeasured: 105, parity: 98, denominator: 625 });
+
+    expect(material("md.comp.filled-select.text-field.input-text.color")).toMatchObject({
+      status: "match", method: "parity", value: "OnSurface",
+    });
+    expect(material("md.comp.filled-select.text-field.input-text.color").reason).toContain("select-field-parity:check");
+    expect(material("md.comp.filled-select.text-field.container.shape")).toMatchObject({
+      status: "match", method: "parity", value: "CornerExtraSmallTop",
+    });
+    expect(material("md.comp.outlined-select.text-field.outline.width")).toMatchObject({
+      status: "match", method: "parity",
+    });
+
+    const left = [
+      ["md.comp.filled-select.menu.container.color", "popup"],
+      ["md.comp.filled-select.text-field.leading-icon.color", "leading icon"],
+      ["md.comp.filled-select.text-field.error.hover.input-text.color", "error-hover"],
+      ["md.comp.filled-select.text-field.caret.color", "caretColor"],
+      ["md.comp.filled-select.text-field.trailing-icon.size", "trailing-icon"],
+      ["md.comp.filled-select.text-field.label-text.populated.size", "populated"],
+      ["md.comp.outlined-select.text-field.outline.color", "Baseline 3.16 opt-in"],
+      ["md.comp.filled-select.text-field.active-indicator.color", "red"],
+      ["md.comp.outlined-select.text-field.container.color", "no analogous"],
+      ["md.comp.text-fields.supporting-text.type", "supporting-text.type"],
+    ] as const;
+    for (const [key, needle] of left) {
+      const entry = material(key);
+      expect(entry.status, key).toBe("not-yet-measured");
+      expect(String(entry.reason), key).toContain(needle);
+    }
+  } finally {
+    rmSync(out, { recursive: true, force: true });
+  }
+}, 30_000);
