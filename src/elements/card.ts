@@ -34,7 +34,7 @@
 import { keepingSingleControl } from "./keep";
 import createCard from "../components/card";
 import { cardLink, setCardLinkDisabled, syncCardLinkFallback } from "../components/card/link";
-import { syncCardHeadline } from "../components/card/api";
+import { syncCardHeadline, syncNestedActions } from "../components/card/api";
 import { createCardActions, createCardContent, createCardHeader, createCardMedia } from "../components/card/content";
 import type { CardActionsConfig, CardComponent, CardConfig, CardHeaderConfig } from "../components/card/types";
 import { PREFIX } from "../core/config";
@@ -166,6 +166,7 @@ const syncHeadline = (host: HTMLElement, component: CardComponent): void => {
 const updateCard = (host: HTMLElement, component: CardComponent): boolean => {
   if (layoutOf(regionsOf(host), hasAuthoredHeading(host)) !== builtRegions.get(component)) return false;
   syncHeadline(host, component);
+  syncNestedActions(component.element, component.config, host);
   return true;
 };
 
@@ -229,7 +230,16 @@ const cardSpec = {
   config: readCard,
   setup: (host, c) => {
     syncHeadline(host, c);
+    syncNestedActions(c.element, c.config, host);
     setDisabled(c, host.hasAttribute("disabled"));
+    const sync = (): void => {
+      if (host.component === c) syncNestedActions(c.element, c.config, host);
+    };
+    const slots = Array.from(c.element.querySelectorAll("slot"));
+    for (const slot of slots) slot.addEventListener("slotchange", sync);
+    return () => {
+      for (const slot of slots) slot.removeEventListener("slotchange", sync);
+    };
   },
   observeChildren: updateCard,
 } satisfies ElementSpec<CardComponent>;
