@@ -144,6 +144,39 @@ describe("inline time picker commits before input (#2336)", () => {
     ]);
   });
 
+  test("setValue of the committed time discards a pending inline draft silently", () => {
+    const p = setupFactory();
+    const minute = p.field("minute");
+    minute.value = "45";
+    minute.dispatchEvent(new Event("input", { bubbles: true }));
+    expect(p.log.filter(e => e.source === "listener").map(e => e.draftValue)).toEqual(["09:45"]);
+    expect(p.picker.getValue()).toBe("09:30");
+
+    p.log.length = 0;
+    p.picker.setValue("09:30");
+    expect(p.field("minute").value).toBe("30");
+    expect(p.field("minute").getAttribute("aria-valuenow")).toBe("30");
+    p.field("minute").dispatchEvent(new Event("change", { bubbles: true }));
+    expect([p.picker.getValue(), p.submitted(), p.log]).toEqual(["09:30", "09:30", []]);
+
+    const restored = p.field("minute");
+    restored.focus();
+    p.picker.setValue("09:30");
+    expect(document.activeElement).toBe(restored);
+  });
+
+  test("a replacement value written inside inline input wins without a stale change", () => {
+    const p = setupFactory();
+    p.picker.on("input", () => { p.picker.setValue("12:45"); });
+    p.period("pm").click();
+    expect(p.log.map(e => [e.source, e.event, e.value])).toEqual([
+      ["callback", "input", "21:30"],
+      ["listener", "input", "21:30"],
+    ]);
+    expect([p.picker.getValue(), p.submitted()]).toEqual(["12:45", "12:45"]);
+    expect([p.field("hour").value, p.field("minute").value]).toEqual(["12", "45"]);
+  });
+
   test("factory inline scroll field at rest commits before input, then emits one change", () => {
     const origMatchMedia = window.matchMedia;
     (window as unknown as { matchMedia: (q: string) => unknown }).matchMedia = (q: string) => ({
@@ -365,6 +398,23 @@ describe("inline time picker commits before input (#2336)", () => {
       expect(formValues.get(c4)).toBe("");
       c4.remove();
 
+      // A replacement in an input listener must win on the host and in the form too.
+      const replacement = document.createElement("m-timepicker") as TimepickerElement;
+      replacement.setAttribute("inline", "");
+      replacement.setAttribute("type", "input");
+      replacement.setAttribute("value", "09:30");
+      document.body.append(replacement);
+      const seen: string[] = [];
+      replacement.addEventListener("input", () => {
+        seen.push("input");
+        replacement.value = "12:45";
+      });
+      replacement.addEventListener("change", () => seen.push("change"));
+      replacement.shadowRoot!.querySelector<HTMLElement>(".mtrl-time-picker__period-pm")!.click();
+      expect(seen).toEqual(["input"]);
+      expect([replacement.value, formValues.get(replacement)]).toEqual(["12:45", "12:45"]);
+      replacement.remove();
+
       // Case 5: validity is updated before input and change listeners run on a required empty element.
       const c5 = document.createElement("m-timepicker") as TimepickerElement;
       c5.setAttribute("inline", "");
@@ -420,7 +470,7 @@ describe("inline time picker commits before input (#2336)", () => {
     ]);
   });
 
-  test("case 3: PM while a scroll field is moving emits once without a duplicate at rest and survives same-value setValue echo", () => {
+  test.each(["inline", "inline echo", "dialog"])("PM during minute motion sends no duplicate input at rest (%s)", mode => {
     const origMatchMedia = window.matchMedia;
     const origRaf = window.requestAnimationFrame;
     const origCaf = window.cancelAnimationFrame;
@@ -449,47 +499,38 @@ describe("inline time picker commits before input (#2336)", () => {
     (globalThis as unknown as { cancelAnimationFrame: typeof fakeCaf }).cancelAnimationFrame = fakeCaf;
     window.performance.now = () => now;
     try {
-      // Case 3a: without setValue echo, PM while Minute is moving emits once, and resting at 21:31 emits no second input.
-      const p1 = setupFactory({ type: TIME_PICKER_TYPE.SCROLL, value: "09:30" });
-      p1.spin("Minute").dispatchEvent(new window.WheelEvent("wheel", { deltaY: 48, bubbles: true, cancelable: true }));
+      const inline = mode !== "dialog";
+      const p = setupFactory({ inline, type: TIME_PICKER_TYPE.SCROLL });
+      if (!inline) p.picker.open();
+      if (mode === "inline echo") p.picker.on("input", ({ value }) => { p.picker.setValue(value); });
+      p.spin("Minute").dispatchEvent(new window.WheelEvent("wheel", { deltaY: 48, bubbles: true, cancelable: true }));
       expect(rafQueue.length).toBeGreaterThan(0);
       // Advance frames until Minute crosses 31 while still moving (before rest).
-      for (let i = 0; i < 30 && rafQueue.length > 0 && p1.spin("Minute").getAttribute("aria-valuenow") === "30"; i++) {
+      for (let i = 0; i < 30 && rafQueue.length > 0 && p.spin("Minute").getAttribute("aria-valuenow") === "30"; i++) {
         now += 16;
         for (const f of rafQueue.splice(0)) f.cb(now);
       }
-      expect(p1.spin("Minute").getAttribute("aria-valuenow")).toBe("31");
+      expect(p.spin("Minute").getAttribute("aria-valuenow")).toBe("31");
       expect(rafQueue.length).toBeGreaterThan(0);
-      p1.period("pm").click();
+      p.period("pm").click();
       for (let i = 0; i < 80 && rafQueue.length > 0; i++) {
         now += 50;
         for (const f of rafQueue.splice(0)) f.cb(now);
       }
-      expect(p1.log.filter((e) => e.source === "listener")).toEqual([
-        { event: "input", source: "listener", value: "21:31", draftValue: "21:31", getter: "21:31", formValue: "21:31" },
-        { event: "change", source: "listener", value: "21:31", getter: "21:31", formValue: "21:31" },
-      ]);
-
-      // Case 3b: with same-value setValue echo inside input while Minute is moving, change is still emitted.
-      const p2 = setupFactory({ type: TIME_PICKER_TYPE.SCROLL, value: "09:30" });
-      p2.picker.on("input", ({ value }) => { p2.picker.setValue(value); });
-      p2.spin("Minute").dispatchEvent(new window.WheelEvent("wheel", { deltaY: 48, bubbles: true, cancelable: true }));
-      expect(rafQueue.length).toBeGreaterThan(0);
-      for (let i = 0; i < 30 && rafQueue.length > 0 && p2.spin("Minute").getAttribute("aria-valuenow") === "30"; i++) {
-        now += 16;
-        for (const f of rafQueue.splice(0)) f.cb(now);
+      expect(rafQueue).toHaveLength(0);
+      const value = inline ? "21:31" : "09:30";
+      const input = { event: "input", value, draftValue: "21:31", getter: value, formValue: value };
+      const change = { event: "change", value, getter: value, formValue: value };
+      for (const source of ["callback", "listener"]) {
+        expect(p.log.filter(e => e.source === source)).toEqual(
+          inline ? [{ ...input, source }, { ...change, source }] : [{ ...input, source }],
+        );
       }
-      expect(p2.spin("Minute").getAttribute("aria-valuenow")).toBe("31");
-      expect(rafQueue.length).toBeGreaterThan(0);
-      p2.period("pm").click();
-      for (let i = 0; i < 80 && rafQueue.length > 0; i++) {
-        now += 50;
-        for (const f of rafQueue.splice(0)) f.cb(now);
+      if (!inline) {
+        p.picker.dialogElement.querySelector<HTMLButtonElement>(".mtrl-time-picker__confirm")!.click();
+        expect(p.log.filter(e => e.source === "listener").map(e => e.event)).toEqual(["input", "change", "confirm"]);
+        expect([p.picker.getValue(), p.submitted()]).toEqual(["21:31", "21:31"]);
       }
-      expect(p2.log.filter((e) => e.source === "listener")).toEqual([
-        { event: "input", source: "listener", value: "21:31", draftValue: "21:31", getter: "21:31", formValue: "21:31" },
-        { event: "change", source: "listener", value: "21:31", getter: "21:31", formValue: "21:31" },
-      ]);
     } finally {
       (window as unknown as { matchMedia: typeof origMatchMedia }).matchMedia = origMatchMedia;
       window.requestAnimationFrame = origRaf;
