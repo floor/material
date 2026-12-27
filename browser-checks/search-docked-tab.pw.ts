@@ -40,7 +40,12 @@ test.beforeAll(async () => {
               suggestions: ["alpha", "bravo", "charlie"],
               ariaLabel: "Search",
               onSubmit: () => { (window as typeof Lab).submits++; },
-              onSuggestionSelect: (s) => { (window as typeof Lab).selections.push(String((s as { text?: string }).text ?? s)); },
+              onSuggestionSelect: (event) => {
+                // The callback receives the suggestionSelect SearchEvent;
+                // the suggestion rides on it.
+                const suggestion = (event as unknown as { suggestion: { text: string } }).suggestion;
+                (window as typeof Lab).selections.push(String(suggestion?.text ?? "?"));
+              },
             });
             document.body.append(search.element);
             (window as typeof Lab).search = search;
@@ -64,9 +69,10 @@ test.beforeAll(async () => {
     const path = new URL(request.url).pathname;
     if (path === "/fixture.js") return new Response(module, { headers: { "content-type": "text/javascript" } });
     if (path === "/fixture.css") return new Response(css, { headers: { "content-type": "text/css" } });
-    return new Response(`<!doctype html><html lang="en" data-theme="baseline">
-      <a href="#" id="before">Before</a><body></body>
-      <script type="module" src="/fixture.js"></script></html>`, { headers: { "content-type": "text/html" } });
+    return new Response(`<!doctype html><html lang="en" data-theme="baseline"><head>
+      <link rel="stylesheet" href="/fixture.css"></head>
+      <body><a href="#" id="before">Before</a>
+      <script type="module" src="/fixture.js"></script></body></html>`, { headers: { "content-type": "text/html" } });
   } });
 });
 test.afterAll(() => server?.stop());
