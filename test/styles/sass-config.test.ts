@@ -89,6 +89,7 @@ describe("public configure-once Sass", () => {
   // The shared picker scrim motion in abstract/_picker-scrim.scss moves main.
   // The dialog divider paint in components/_dialog.scss (#2257) moves main.
   // The native backdrop motion in abstract/_native-scrim.scss moves main.
+  // The outlined error hover layer in components/_text-field.scss moves main (#2311).
   for (const [entry, digest] of Object.entries(baseline.sources)) {
     test(`${entry}: adding the gateway is neutral`, () => {
       const original = compile(`@use "${entry}";`);
