@@ -16,6 +16,7 @@ import {
   type JobSummary,
   type OpenPullHead,
 } from "./main-ci-proof";
+import { outsideClaimConflict } from "./outside-claims";
 import { prPolicyRequest, resolvePrPolicyTargets, type PrSignalRequest, type SignalPull } from "./pr-policy-signal";
 import { isVerifiedReleaseBotCommit, RELEASE_BOT_BRANCH_RE, RELEASE_BOT_LOGIN, verifyCrossLabSign } from "./release-on-merge";
 import { declaredEnginesOfCheck, gateOfJob, verifyGateLogCoverage, type GuardJob } from "./gate-log";
@@ -513,6 +514,7 @@ export const GATE_CORE_PATHS: readonly string[] = [
   "scripts/release/backport-label.ts",
   "scripts/history-sync.ts",
   "scripts/history-sync-replay.ts",
+  "scripts/outside-claims.ts",
 ];
 
 /** Our signatures and gate logs come from the organization account (owner or member). */
@@ -773,6 +775,10 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
 
   const releaseBotPr = isReleaseBotPr(pull, rules.repository);
   const outsidePr = !releaseBotPr && isOutsideContributor(pull);
+  if (!outsidePr && Array.isArray(input.openPulls)) {
+    const conflict = outsideClaimConflict(pull, input.openPulls, rules.repository);
+    if (conflict) refused.push(conflict);
+  }
   const sameRepoHead = !pull.head.repo?.full_name || pull.head.repo.full_name === rules.repository;
   const { events: signatureEventsAtHead, unknownLabSigners } = outsidePr
     ? { events: [] as SignatureEvent[], unknownLabSigners: [] as string[] }
