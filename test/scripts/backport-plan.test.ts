@@ -15,6 +15,10 @@ const head = "5".repeat(40);
 const sourceHead = "6".repeat(40);
 const sourceBase = "7".repeat(40);
 const sourceMerge = "8".repeat(40);
+const initialPlanCommit = "a".repeat(40);
+const advancedPlanCommit = "b".repeat(40);
+const previousTag = "refs/tags/v3.23.15";
+const releasePlanHistory = `log --first-parent --reverse --full-history --format=%H ${base}..${head} -- ${BACKPORT_PLAN_PATH}`;
 const patch = { filename: "src/example.ts", status: "modified", patch: "-before\n+after", additions: 1, deletions: 1 };
 const plan = `Release: 3.23.16\nNext: ${cutoff}\nDefer #12 to 3.23.17 | needs a scoped follow-up\n`;
 
@@ -36,12 +40,14 @@ function fixture() {
     api: async () => { throw new Error("the previous cutoff should be used instead of the release date"); },
     git: async args => {
       switch (args.join(" ")) {
+        case `ls-tree ${base} -- ${BACKPORT_PLAN_PATH}`:
+          return { code: 0, stdout: `100644 blob ${base}\t${BACKPORT_PLAN_PATH}\n` };
+        case releasePlanHistory:
+          return { code: 0, stdout: `${head}\n` };
         case `show ${base}:${BACKPORT_PLAN_PATH}`:
           return { code: 0, stdout: `Release: 3.23.15\nNext: ${previousCutoff}\nDefer #12 to 3.23.16 | needs attention\n` };
         case `show ${head}:${BACKPORT_PLAN_PATH}`: return { code: 0, stdout: plan };
         case `rev-list --first-parent ${afterFreeze}`: return { code: 0, stdout: `${afterFreeze}\n${cutoff}\n${sourceMerge}\n${previousCutoff}\n` };
-        case `merge-base --is-ancestor ${previousCutoff} ${cutoff}`: return { code: 0, stdout: "" };
-        case `rev-list --first-parent ${previousCutoff}..${cutoff}`: return { code: 0, stdout: `${cutoff}\n${sourceMerge}\n` };
         default: throw new Error(`unexpected git ${args.join(" ")}`);
       }
     },
@@ -62,7 +68,7 @@ function fixture() {
       }
     },
   };
-  return { input, setReleaseMessage: (message: string) => { releaseCommit = { ...releaseCommit, commit: { message } }; } };
+  return { input, source, setReleaseMessage: (message: string) => { releaseCommit = { ...releaseCommit, commit: { message } }; } };
 }
 
 describe("release backport plan", () => {
@@ -99,6 +105,130 @@ describe("release backport plan", () => {
   test("recognizes #2353 as a squash, carries forward the previous deferral, and stops at the freeze", async () => {
     const { input } = fixture();
     expect(await rehearseBackportPlan(input)).toEqual({ cutoff, carried: [2353], deferred: [12], failures: [], pending: [] });
+  });
+
+  test("refuses a cutoff rewind anywhere in the release branch history", async () => {
+    const { input } = fixture();
+    const git = input.git;
+    input.git = async args => {
+      switch (args.join(" ")) {
+        case releasePlanHistory: return { code: 0, stdout: `${initialPlanCommit}\n${advancedPlanCommit}\n${head}\n` };
+        case `show ${initialPlanCommit}:${BACKPORT_PLAN_PATH}`: return { code: 0, stdout: plan };
+        case `show ${advancedPlanCommit}:${BACKPORT_PLAN_PATH}`: return { code: 0, stdout: plan.replace(cutoff, afterFreeze) };
+        default: return git(args);
+      }
+    };
+    await expect(rehearseBackportPlan(input)).rejects.toThrow("backport cutoff moved backward");
+  });
+
+  test("uses the previously published tag's recorded freeze when the base lacks a plan", async () => {
+    const { input } = fixture();
+    const git = input.git;
+    input.git = async args => {
+      switch (args.join(" ")) {
+        case `ls-tree ${base} -- ${BACKPORT_PLAN_PATH}`:
+        case `show ${base}:${BACKPORT_PLAN_PATH}`: return { code: args[0] === "show" ? 128 : 0, stdout: "" };
+        case `ls-tree ${previousTag} -- ${BACKPORT_PLAN_PATH}`:
+          return { code: 0, stdout: `100644 blob ${base}\t${BACKPORT_PLAN_PATH}\n` };
+        case `show ${previousTag}:${BACKPORT_PLAN_PATH}`: return git(["show", `${base}:${BACKPORT_PLAN_PATH}`]);
+        default: return git(args);
+      }
+    };
+    expect(await rehearseBackportPlan(input)).toMatchObject({ carried: [2353], deferred: [12], failures: [] });
+  });
+
+  test("fails closed when the previous freeze is unrecorded", async () => {
+    const { input } = fixture();
+    const git = input.git;
+    input.git = async args => {
+      switch (args.join(" ")) {
+        case `ls-tree ${base} -- ${BACKPORT_PLAN_PATH}`:
+        case `ls-tree ${previousTag} -- ${BACKPORT_PLAN_PATH}`: return { code: 0, stdout: "" };
+        case `show ${base}:${BACKPORT_PLAN_PATH}`: return { code: 128, stdout: "" };
+        default: return git(args);
+      }
+    };
+    await expect(rehearseBackportPlan(input)).rejects.toThrow("could not determine the recorded next freeze for v3.23.15");
+  });
+
+  test("a first plan can name the earlier freeze and prove a carry from the previous release", async () => {
+    const { input, source, setReleaseMessage } = fixture();
+    const git = input.git;
+    const read = input.read;
+    const tagged = "d".repeat(40);
+    const previousBase = "e".repeat(40);
+    const previousHead = "f".repeat(40);
+    const bootstrap = `Release: 3.23.16\nNext: ${cutoff}\nStart: ${previousCutoff} from #2353 | verified prior freeze\n`;
+    const previousRelease = {
+      number: 2347, merged: true, merged_at: "2026-12-27T20:43:59Z", merge_commit_sha: tagged,
+      base: { ref: "main", sha: previousBase, repo: { full_name: rules.repository } },
+      head: { ref: "release/3.23.15", sha: previousHead }, commits: 1,
+    };
+    setReleaseMessage("chore: record release bookkeeping");
+    input.git = async args => {
+      switch (args.join(" ")) {
+        case `ls-tree ${base} -- ${BACKPORT_PLAN_PATH}`:
+        case `ls-tree ${previousTag} -- ${BACKPORT_PLAN_PATH}`: return { code: 0, stdout: "" };
+        case `show ${head}:${BACKPORT_PLAN_PATH}`: return { code: 0, stdout: bootstrap };
+        case `rev-list --parents -n 1 ${previousTag}`:
+          return { code: 0, stdout: `${tagged} ${previousBase} ${previousHead}\n` };
+        case `merge-base --is-ancestor ${tagged} ${base}`: return { code: 0, stdout: "" };
+        default: return git(args);
+      }
+    };
+    input.read = async (uri, ...args) => {
+      switch (uri.split("?")[0]) {
+        case `commits/${tagged}/pulls`: return Response.json([previousRelease]);
+        case `commits/${head}/pulls`: return Response.json([]);
+        case `commits/${head}`: return Response.json({ sha: head, files: [{ ...patch, filename: BACKPORT_PLAN_PATH }] });
+        case `commits/${previousHead}`: return Response.json({ sha: previousHead, files: [patch] });
+        case `compare/${previousBase}...${previousHead}`: return Response.json({ total_commits: 1, commits: [{
+          sha: previousHead, parents: [{ sha: previousBase }],
+          commit: { message: `fix: carry #2353\n\nRelease-Carry: #2353 ${sourceMerge}\n\nAgent: GPT Sol 6.2 · builder` },
+        }] });
+        default: return read(uri, ...args);
+      }
+    };
+    input.api = async <T>(path: string) => {
+      if (path === `repos/${rules.repository}/pulls/2353`) return source as T;
+      expect(path).toBe(`repos/${rules.repository}/pulls/2347`);
+      return previousRelease as T;
+    };
+    expect(await rehearseBackportPlan(input)).toEqual({ cutoff, carried: [2353], deferred: [], failures: [], pending: [] });
+  });
+
+  test("distinguishes a failed read of the previous plan from an absent path", async () => {
+    const { input } = fixture();
+    const git = input.git;
+    input.git = async args => args.join(" ") === `show ${base}:${BACKPORT_PLAN_PATH}`
+      ? { code: 128, stdout: "" } : git(args);
+    await expect(rehearseBackportPlan(input)).rejects.toThrow(`could not read ${BACKPORT_PLAN_PATH} at ${base}`);
+  });
+
+  for (const merge of [undefined, "c".repeat(40)]) {
+    test(`re-reads a merged next PR if the association's merge SHA is ${merge ? "different" : "missing"}`, async () => {
+      const { input, source } = fixture();
+      const read = input.read;
+      input.read = (uri, ...args) => uri.startsWith(`commits/${sourceMerge}/pulls?`)
+        ? Promise.resolve(Response.json([{ ...source, merge_commit_sha: merge }])) : read(uri, ...args);
+      const refreshed: string[] = [];
+      input.api = async <T>(path: string) => {
+        refreshed.push(path);
+        return source as T;
+      };
+      expect(await rehearseBackportPlan(input)).toMatchObject({ carried: [2353], failures: [] });
+      expect(refreshed).toEqual([`repos/${rules.repository}/pulls/2353`]);
+    });
+  }
+
+  test("refuses an associated merged next PR whose refreshed merge SHA still differs", async () => {
+    const { input, source } = fixture();
+    const read = input.read;
+    const inconsistent = { ...source, merge_commit_sha: "c".repeat(40) };
+    input.read = (uri, ...args) => uri.startsWith(`commits/${sourceMerge}/pulls?`)
+      ? Promise.resolve(Response.json([inconsistent])) : read(uri, ...args);
+    input.api = async <T>() => inconsistent as T;
+    await expect(rehearseBackportPlan(input)).rejects.toThrow(`could not verify PR #2353 merged as ${sourceMerge}`);
   });
 
   test("a single cherry-pick cannot satisfy a multi-commit backport", async () => {

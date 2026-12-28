@@ -1,12 +1,16 @@
 import { join } from "node:path";
-import { mergedReleaseSource, releaseSourceLabs, releaseSourceReaders, type MergeEvidenceRules, type Pull } from "../merge-evidence";
+import { mergedReleaseSource, releaseSourceLabs, releaseSourceReaders, type MergeEvidenceRules, type Pull, type ReleasePullSource } from "../merge-evidence";
 
 export const BACKPORT_PLAN_PATH = "release-backports.txt";
 const SHA = /^[0-9a-f]{40}$/;
 const VERSION = /^(\d+)\.(\d+)\.(\d+)$/;
 
+const START = /^Start: ([0-9a-f]{40}) from #([1-9]\d*) \| (\S.*)$/;
+type Start = { cutoff: string; source: number };
+
 interface BackportPlan {
   cutoff: string;
+  start?: Start;
   deferred: Map<number, string>;
 }
 
@@ -19,6 +23,15 @@ export function parseBackportPlan(text: string, version: string): BackportPlan {
   }
   const nextPatch = `${major}.${minor}.${Number(patch) + 1}`;
   const deferred = new Map<number, string>();
+  let start: Start | undefined;
+  if (entries[0]?.startsWith("Start:")) {
+    const initial = START.exec(entries.shift()!);
+    const source = Number(initial?.[2]);
+    if (!initial || !Number.isSafeInteger(source)) {
+      throw new Error(`${BACKPORT_PLAN_PATH} has an invalid starting freeze`);
+    }
+    start = { cutoff: initial[1]!, source };
+  }
   for (const line of entries) {
     const match = /^Defer #([1-9]\d*) to (\d+\.\d+\.\d+) \| (\S.*)$/.exec(line);
     const number = Number(match?.[1]);
@@ -27,7 +40,7 @@ export function parseBackportPlan(text: string, version: string): BackportPlan {
     }
     deferred.set(number, match[3]!);
   }
-  return { cutoff, deferred };
+  return { cutoff, deferred, ...(start ? { start } : {}) };
 }
 
 export async function initializeBackportPlan(root: string, version: string, cutoff: string): Promise<boolean> {
@@ -72,78 +85,200 @@ interface BackportRehearsalInput {
   read: Parameters<typeof releaseSourceReaders>[0];
 }
 
-export async function rehearseBackportPlan(input: BackportRehearsalInput) {
-  const { rules, repository, pull, previousVersion, version, liveNext, api, git, read } = input;
-  const apiRoot = `repos/${repository}`;
-  const previous = await git(["show", `${pull.base.sha}:${BACKPORT_PLAN_PATH}`]);
-  const current = await git(["show", `${pull.head.sha}:${BACKPORT_PLAN_PATH}`]);
-  if (current.code !== 0) throw new Error(`release head must commit ${BACKPORT_PLAN_PATH}`);
-  const plan = parseBackportPlan(current.stdout, version);
-  // The previous patch's file survives the merge back. A minor release can inherit it,
-  // so its recorded version may be older than the current base's package version.
-  const previousPlan = previous.code === 0
-    ? parseBackportPlan(previous.stdout, /^Release: (\d+\.\d+\.\d+)$/m.exec(previous.stdout)?.[1] ?? "")
-    : undefined;
-  const checkedAncestry = async (before: string, after: string) => {
-    const result = await git(["merge-base", "--is-ancestor", before, after]);
-    if (result.code > 1) throw new Error(`cannot read ancestry ${before}..${after}`);
-    return result.code === 0;
-  };
-  if (!SHA.test(liveNext)) throw new Error("could not resolve live next for the backport cutoff");
-  const firstParents = await git(["rev-list", "--first-parent", liveNext]);
-  if (firstParents.code !== 0 || !firstParents.stdout.trim().split("\n").includes(plan.cutoff)) {
-    throw new Error(`backport cutoff ${plan.cutoff} must belong to the first-parent history of next`);
+type Git = BackportRehearsalInput["git"];
+
+async function readPlanFile(git: Git, ref: string): Promise<string> {
+  const blob = await git(["show", `${ref}:${BACKPORT_PLAN_PATH}`]);
+  if (blob.code !== 0) throw new Error(`could not read ${BACKPORT_PLAN_PATH} at ${ref}`);
+  return blob.stdout;
+}
+
+async function readPreviousFreeze(git: Git, base: string, version: string): Promise<BackportPlan | undefined> {
+  if (!VERSION.test(version)) throw new Error(`invalid previous release version ${version}`);
+  for (const ref of [base, `refs/tags/v${version}`]) {
+    const tree = await git(["ls-tree", ref, "--", BACKPORT_PLAN_PATH]);
+    if (tree.code !== 0) throw new Error(`could not inspect ${BACKPORT_PLAN_PATH} at ${ref}`);
+    if (!tree.stdout.trim()) continue;
+    const text = await readPlanFile(git, ref);
+    // A minor release can inherit a file that records an older patch.
+    if (text.split(/\r?\n/, 1)[0] === `Release: ${version}`) return parseBackportPlan(text, version);
   }
-  if (previousPlan && !await checkedAncestry(previousPlan.cutoff, plan.cutoff)) {
-    throw new Error("backport cutoff cannot precede the previous recorded cutoff");
+  return undefined;
+}
+
+async function verifyCutoffHistory(
+  git: Git,
+  pull: Pull,
+  version: string,
+  initial: string,
+  plan: BackportPlan,
+  nextPositions: ReadonlyMap<string, number>,
+): Promise<void> {
+  const history = await git(["log", "--first-parent", "--reverse", "--full-history", "--format=%H",
+    `${pull.base.sha}..${pull.head.sha}`, "--", BACKPORT_PLAN_PATH]);
+  if (history.code !== 0) throw new Error(`could not read release branch history for ${BACKPORT_PLAN_PATH}`);
+
+  let last = initial;
+  let recorded = false;
+  let recordedStart = false;
+  for (const commit of history.stdout.trim().split("\n").filter(Boolean)) {
+    if (!SHA.test(commit)) throw new Error("release branch history returned an invalid commit SHA");
+    const [release, freeze, starting] = (await readPlanFile(git, commit)).split(/\r?\n/, 3);
+    if (!recorded && release !== `Release: ${version}`) continue;
+    const cutoff = release === `Release: ${version}` && /^Next: ([0-9a-f]{40})$/.exec(freeze ?? "")?.[1];
+    if (!cutoff || !nextPositions.has(cutoff)) {
+      throw new Error(`backport cutoff at ${commit} must belong to the first-parent history of next`);
+    }
+    if (recordedStart || starting?.startsWith("Start:")) {
+      const match = START.exec(starting ?? "");
+      if (!plan.start || match?.[1] !== plan.start.cutoff || Number(match[2]) !== plan.start.source) {
+        throw new Error(`backport starting freeze changed at ${commit}`);
+      }
+      recordedStart = true;
+    }
+    const position = nextPositions.get(cutoff)!;
+    if (position > nextPositions.get(last)!) {
+      throw new Error(`backport cutoff moved backward at ${commit}: ${last} to ${cutoff}`);
+    }
+    last = cutoff;
+    recorded = true;
+  }
+  if (!recorded || last !== plan.cutoff || (plan.start && !recordedStart)) {
+    throw new Error("release branch history does not prove the current backport cutoff");
+  }
+}
+
+async function exactNextPull(
+  api: BackportRehearsalInput["api"],
+  repository: string,
+  sha: string,
+  association: ReleasePullSource,
+): Promise<ReleasePullSource> {
+  const matches = (pull: ReleasePullSource) =>
+    pull.number === association.number && pull.base?.ref === "next"
+    && mergedReleaseSource(pull, repository) && pull.merge_commit_sha === sha && Array.isArray(pull.labels);
+  if (matches(association)) return association;
+  if (!Number.isSafeInteger(association.number) || association.number < 1) {
+    throw new Error(`next commit ${sha} has a pull request association without a valid number`);
+  }
+  const problem = `could not verify PR #${association.number} merged as ${sha} with readable labels`;
+  let refreshed: ReleasePullSource;
+  try {
+    refreshed = await api<ReleasePullSource>(`repos/${repository}/pulls/${association.number}`);
+  } catch (error) {
+    throw new Error(problem, { cause: error });
+  }
+  if (!refreshed || !matches(refreshed)) throw new Error(problem);
+  return refreshed;
+}
+
+async function readPublishedRelease(input: BackportRehearsalInput): Promise<Pull> {
+  const { previousVersion, git, api, repository, pull, read } = input;
+  const tag = `refs/tags/v${previousVersion}`;
+  const graph = await git(["rev-list", "--parents", "-n", "1", tag]);
+  const [merge, base, head, extra] = graph.stdout.trim().split(/\s+/);
+  if (graph.code !== 0 || !merge || !base || !head || extra || ![merge, base, head].every(sha => SHA.test(sha))) {
+    throw new Error(`could not prove the published merge for v${previousVersion}`);
+  }
+  if ((await git(["merge-base", "--is-ancestor", merge, pull.base.sha])).code !== 0) {
+    throw new Error(`published v${previousVersion} does not belong to the receiving release history`);
   }
   const sources = releaseSourceReaders(read);
-  // First-parent commits identify merges into next. Comparing exact identities
-  // avoids a search-index lag near the freeze and excludes later next merges.
-  let publishedAt: string | undefined;
-  if (!previousPlan) {
-    const published = await api<{ published_at?: string }>(`${apiRoot}/releases/tags/v${previousVersion}`);
-    if (!published.published_at || !Number.isFinite(Date.parse(published.published_at))) {
-      throw new Error(`could not read the publication boundary of v${previousVersion}`);
-    }
-    publishedAt = published.published_at;
+  const associations = await sources.readReleaseAssociations(merge);
+  const branch = `release/${previousVersion}`;
+  const matches = (source: ReleasePullSource) => mergedReleaseSource(source, repository)
+    && source.merge_commit_sha === merge && source.base.ref === "main"
+    && source.head?.sha === head && source.head.ref === branch;
+  const releases = associations?.filter(matches);
+  const association = releases?.length === 1 ? releases[0] : undefined;
+  if (!association) throw new Error(`could not verify the published pull request for v${previousVersion}`);
+  const release = await api<ReleasePullSource>(`repos/${repository}/pulls/${association.number}`);
+  if (!release || release.number !== association.number || !matches(release)
+      || typeof release.commits !== "number" || !Number.isSafeInteger(release.commits) || release.commits < 1) {
+    throw new Error(`could not verify the published pull request for v${previousVersion}`);
   }
-  const nextHistory = await git(["rev-list", "--first-parent", ...(previousPlan
-    ? [`${previousPlan.cutoff}..${plan.cutoff}`]
-    : [`--since-as-filter=${publishedAt}`, plan.cutoff])]);
-  if (nextHistory.code !== 0) throw new Error(`could not read next through ${plan.cutoff}`);
+  return {
+    number: release.number,
+    state: "closed",
+    draft: false,
+    commits: release.commits,
+    base: { ref: "main", sha: base },
+    head: { ref: branch, sha: head, repo: { full_name: repository } },
+  };
+}
+
+export async function rehearseBackportPlan(input: BackportRehearsalInput) {
+  const { rules, repository, pull, previousVersion, version, liveNext, api, git, read } = input;
+  const plan = parseBackportPlan(await readPlanFile(git, pull.head.sha), version);
+  const previousPlan = await readPreviousFreeze(git, pull.base.sha, previousVersion);
+  if (previousPlan && plan.start) throw new Error("a starting freeze is only valid for the first backport plan");
+  const initial = previousPlan?.cutoff ?? plan.start?.cutoff;
+  if (!initial) throw new Error(`could not determine the recorded next freeze for v${previousVersion}`);
+
+  if (!SHA.test(liveNext)) throw new Error("could not resolve live next for the backport cutoff");
+  const firstParents = await git(["rev-list", "--first-parent", liveNext]);
+  if (firstParents.code !== 0) throw new Error(`could not read first-parent history of next at ${liveNext}`);
+  const commits = firstParents.stdout.trim().split("\n");
+  const nextPositions = new Map(commits.map((sha, position) => [sha, position]));
+  if (!nextPositions.has(plan.cutoff)) {
+    throw new Error(`backport cutoff ${plan.cutoff} must belong to the first-parent history of next`);
+  }
+  if (!nextPositions.has(initial)) {
+    throw new Error(`recorded freeze for v${previousVersion} does not belong to the first-parent history of next`);
+  }
+  await verifyCutoffHistory(git, pull, version, initial, plan, nextPositions);
+
+  const sources = releaseSourceReaders(read);
+  // Start at the recorded freeze, including any next merges before publication.
+  const mergedShas = commits.slice(nextPositions.get(plan.cutoff)!, nextPositions.get(initial)!);
   const required = new Set(previousPlan?.deferred.keys());
-  const mergedShas = nextHistory.stdout.trim().split("\n").filter(Boolean);
   for (let offset = 0; offset < mergedShas.length; offset += 8) {
     const linked = await Promise.all(mergedShas.slice(offset, offset + 8).map(async sha => {
       if (!SHA.test(sha)) throw new Error("next history returned an invalid commit SHA");
       const associations = await sources.readReleaseAssociations(sha);
       if (!associations) throw new Error(`could not read pull requests associated with next commit ${sha}`);
-      const merged = associations.filter(pr => mergedReleaseSource(pr, repository) && pr.base.ref === "next" &&
-        pr.merge_commit_sha === sha);
-      for (const pr of merged) {
-        if (!Array.isArray(pr.labels) || (publishedAt && !Number.isFinite(Date.parse(pr.merged_at ?? "")))) {
-          throw new Error(`could not read the labels or merge date of PR #${pr.number}`);
-        }
-      }
-      return merged.filter(pr => (!publishedAt || Date.parse(pr.merged_at!) >= Date.parse(publishedAt)) &&
-        pr.labels!.some(label => label.name === "backport"));
+      const candidates = associations.filter(pr =>
+        (pr.merged === true || pr.merged_at != null || (pr.merged == null && pr.merged_at === undefined))
+        && (!pr.base?.ref || pr.base.ref === "next")
+        && (!pr.base?.repo?.full_name || pr.base.repo.full_name === repository));
+      const merged = await Promise.all(candidates.map(pr => exactNextPull(api, repository, sha, pr)));
+      return merged.filter(pr => pr.labels!.some(label => label.name === "backport"));
     }));
     for (const pr of linked.flat()) required.add(pr.number);
   }
-  const history = await sources.readReleaseHistory(pull.base.sha, pull.head.sha);
-  if (!history) throw new Error("could not read the complete release history");
   const missing: string[] = [];
   const refused: string[] = [];
   const carried = new Set<number>();
-  await releaseSourceLabs({
-    rules, pull, head: pull.head.sha, commits: history,
-    ...sources, readReleaseHistory: () => history,
-    readPackageJson: async ref => {
-      const manifest = await git(["show", `${ref}:package.json`]);
-      return manifest.code === 0 ? JSON.parse(manifest.stdout) as Record<string, unknown> : null;
-    },
-  }, history, missing, refused, carried);
+  const collectCarries = async (release: Pull, result: Set<number>) => {
+    const history = await sources.readReleaseHistory(release.base.sha, release.head.sha);
+    if (!history) throw new Error(`could not read the complete release history of PR #${release.number}`);
+    await releaseSourceLabs({
+      rules, pull: release, head: release.head.sha, commits: history,
+      ...sources, readReleaseHistory: () => history,
+      readPackageJson: async ref => {
+        const manifest = await git(["show", `${ref}:package.json`]);
+        return manifest.code === 0 ? JSON.parse(manifest.stdout) as Record<string, unknown> : null;
+      },
+    }, history, missing, refused, result);
+  };
+  if (plan.start) {
+    const { source: number, cutoff } = plan.start;
+    const source = await api<ReleasePullSource>(`repos/${repository}/pulls/${number}`);
+    const position = nextPositions.get(source?.merge_commit_sha ?? "");
+    if (!source || source.number !== number || source.base?.ref !== "next"
+        || !mergedReleaseSource(source, repository) || position === undefined || commits[position + 1] !== cutoff
+        || !mergedShas.includes(source.merge_commit_sha!)) {
+      throw new Error(`starting freeze must be the first parent of the merged next PR #${number}`);
+    }
+    const publishedCarries = new Set<number>();
+    await collectCarries(await readPublishedRelease(input), publishedCarries);
+    if (!publishedCarries.has(number)) {
+      throw new Error(`starting freeze source PR #${number} was not verified as carried by v${previousVersion}`);
+    }
+    required.add(number);
+    for (const carry of publishedCarries) carried.add(carry);
+  }
+  await collectCarries(pull, carried);
   const result = backportCoverage(required, carried, plan);
   return { cutoff: plan.cutoff, carried: [...carried].filter(number => required.has(number)), ...result,
     failures: [...refused, ...(missing.length === 0 ? result.failures : [])], pending: missing };
