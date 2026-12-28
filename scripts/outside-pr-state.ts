@@ -36,6 +36,7 @@ interface Pull {
 }
 
 interface Comment {
+  id?: number;
   user: { login: string; type: string };
   body: string | null;
   created_at: string;
@@ -290,6 +291,36 @@ async function readIssue(api: Request, cache: Map<number, IssueInfo | null>, num
   }
 }
 
+const CLAIM_COMMENT_MARKER = "<!-- outside-claim -->";
+
+async function syncClaimComment(
+  api: Request,
+  issueNumber: number,
+  holder: { login: string; prNumber: number } | null,
+): Promise<void> {
+  let comments: Comment[];
+  try {
+    comments = await list<Comment>(api, `issues/${issueNumber}/comments`);
+  } catch {
+    return;
+  }
+  const existing = comments.find(comment => comment.body?.includes(CLAIM_COMMENT_MARKER));
+  if (holder) {
+    const login = holder.login.replace(/^@+/, "");
+    const body = `This one is taken: ${login} is working on it in #${holder.prNumber}.\n\n${CLAIM_COMMENT_MARKER}`;
+    if (existing) {
+      if (existing.body === body || existing.id == null) return;
+      await api(`issues/comments/${existing.id}`, "PATCH", { body });
+    } else {
+      await api(`issues/${issueNumber}/comments`, "POST", { body });
+    }
+  } else if (existing) {
+    const body = `This one is free again.\n\n${CLAIM_COMMENT_MARKER}`;
+    if (existing.body === body || existing.id == null) return;
+    await api(`issues/comments/${existing.id}`, "PATCH", { body });
+  }
+}
+
 async function addClaim(api: Request, cache: Map<number, IssueInfo | null>, number: number): Promise<boolean> {
   const issue = await readIssue(api, cache, number);
   // The issues endpoint also returns pull requests; links to either are data.
@@ -381,8 +412,9 @@ async function reconcileClaims(
   details: Map<number, ClaimDetail>,
   now: number,
   errors: string[],
+  landedIssues: ReadonlySet<number> = new Set(),
 ) {
-  const desired = new Set<number>();
+  const desired = new Map<number, { login: string; prNumber: number }>();
   const outsideLinked = new Set<number>();
   const openPullsWithRefs: Pull[] = [];
   // A failed read anywhere in this run means desired may be incomplete: never remove claims.
@@ -412,7 +444,12 @@ async function reconcileClaims(
         const lastActivity = lastAuthorActivityAt(pr, detail.comments, detail.reviews, detail.commits, now);
         if (waiting && waitingMsSinceActivity(detail.result.waitingPeriods, lastActivity, now) >= expiry) continue;
       }
-      for (const number of links.issues) desired.add(number);
+      for (const number of links.issues) {
+        const current = desired.get(number);
+        if (!current || pr.number < current.prNumber) {
+          desired.set(number, { login: pr.user.login, prNumber: pr.number });
+        }
+      }
     } catch (error) {
       errors.push(`PR #${listed.number} claims: ${errorMessage(error)}`);
       skipRemovals = true;
@@ -428,20 +465,35 @@ async function reconcileClaims(
     if (!skipRemovals && !desired.has(issue.number)) {
       try {
         await removeClaim(api, issue.number, issue);
+        if (issue.state !== "closed" && !landedIssues.has(issue.number)) {
+          await syncClaimComment(api, issue.number, null);
+        }
       } catch (error) {
         errors.push(`remove claim #${issue.number}: ${errorMessage(error)}`);
       }
     }
   }
-  for (const number of desired) {
-    if (labeledNumbers.has(number)) continue;
-    try {
-      await addClaim(api, cache, number);
-    } catch (error) {
-      errors.push(`add claim #${number}: ${errorMessage(error)}`);
+  for (const [number, holder] of desired) {
+    if (!labeledNumbers.has(number)) {
+      try {
+        const added = await addClaim(api, cache, number);
+        if (added) await syncClaimComment(api, number, holder);
+      } catch (error) {
+        errors.push(`add claim #${number}: ${errorMessage(error)}`);
+      }
+    } else {
+      const issue = cache.get(number);
+      if (issue && !issue.pull_request && issue.state !== "closed") {
+        try {
+          await syncClaimComment(api, number, holder);
+        } catch (error) {
+          errors.push(`claim comment #${number}: ${errorMessage(error)}`);
+        }
+      }
     }
   }
-  const activeClaims = skipRemovals ? new Set([...labeledNumbers, ...desired]) : desired;
+  const desiredNumbers = new Set(desired.keys());
+  const activeClaims = skipRemovals ? new Set([...labeledNumbers, ...desiredNumbers]) : desiredNumbers;
   for (const pr of openPullsWithRefs) {
     if (pr.state !== "open" || outside(pr) || isClaimExemptPull(pr, repository)) continue;
     const fixed = fixedIssueResult(pr.body, pr.title);
@@ -571,6 +623,7 @@ export async function reconcile(api: Request, event: string, data: Delivery, now
   const openPulls = await list<Pull>(api, "pulls?state=open");
   const details = new Map<number, ClaimDetail>();
   const heads = new Map<string, boolean>();
+  const landedIssues = new Set<number>();
   for (const candidate of external) {
     const n = candidate.number;
     try {
@@ -581,6 +634,9 @@ export async function reconcile(api: Request, event: string, data: Delivery, now
         await label(api, pr, []);
         if (isMerged(pr) && await landedInBranch(api, pr, pr.base?.ref ?? "next", branchCache)) {
           await thankLandedPull(api, pr);
+          for (const issueNumber of linkedIssueResult(pr.body, pr.closingIssuesReferences).issues) {
+            landedIssues.add(issueNumber);
+          }
         }
         continue;
       }
@@ -612,7 +668,7 @@ export async function reconcile(api: Request, event: string, data: Delivery, now
       errors.push(`PR #${n}: ${errorMessage(error)}`);
     }
   }
-  await reconcileClaims(api, openPulls, details, now, errors);
+  await reconcileClaims(api, openPulls, details, now, errors, landedIssues);
   for (const [sha, passed] of heads) {
     try {
       await status(api, sha, passed);
