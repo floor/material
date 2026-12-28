@@ -25,6 +25,10 @@ test.beforeAll(async () => {
     ...baseStyles,
     ...resolveStyleDependencies(["toolbar", "menu"]).map(name => componentStyles[name]!.source),
   ])]);
+  const toolbarOnlyCss = compileCss([...new Set([
+    ...baseStyles,
+    ...resolveStyleDependencies(["toolbar"]).map(name => componentStyles[name]!.source),
+  ])]);
   const entry = resolve("toolbar-overflow-fixture.ts");
   const script = await Bun.build({
     entrypoints: [entry],
@@ -54,8 +58,10 @@ test.beforeAll(async () => {
       const path = new URL(request.url).pathname;
       if (path === "/fixture.js") return new Response(module, { headers: { "content-type": "text/javascript" } });
       if (path === "/fixture.css") return new Response(pageCss, { headers: { "content-type": "text/css" } });
+      if (path === "/toolbar-only.css") return new Response(toolbarOnlyCss, { headers: { "content-type": "text/css" } });
+      const toolbarOnly = path === "/toolbar-only";
       return new Response(`<!doctype html><html lang="en" data-theme="baseline">
-        <head><link rel="stylesheet" href="/fixture.css">
+        <head><link rel="stylesheet" href="${toolbarOnly ? "/toolbar-only.css" : "/fixture.css"}">
         <style>body{margin:0}#pane{position:relative;overflow:hidden;margin:20px}#pane.rtl{direction:rtl}</style></head>
         <body><div id="pane"></div><button id="outside">Outside</button>
         <script type="module" src="/fixture.js"></script></body></html>`, { headers: { "content-type": "text/html" } });
@@ -1035,6 +1041,11 @@ test("shared page menu: page rows stay first with a divider, rows update on resi
   await page.locator(".mtrl-menu .mtrl-menu__item", { hasText: "Share" }).click();
   await page.waitForFunction(() => document.querySelector(".mtrl-menu--visible") === null);
   assert.equal(await page.evaluate(() => (window as unknown as { menuClicks: Record<string, number> }).menuClicks.Share), 1);
+  assert.deepEqual(
+    await page.evaluate(() => (window as unknown as { pageSelects: string[] }).pageSelects),
+    ["page-copy"],
+    "the page callback never fires for an automatic row"
+  );
 });
 
 test("menu focus: Enter opens at the remembered row, Escape returns to More, a returning focused row closes and takes focus", async ({ page }) => {
@@ -1068,4 +1079,39 @@ test("menu focus: Enter opens at the remembered row, Escape returns to More, a r
     && document.activeElement?.getAttribute("aria-label") === "Text colour"
   );
   assert.equal(await page.locator("#focus-menu .mtrl-toolbar__strip > .mtrl-toolbar__item--parked").count(), 0);
+});
+
+test("separate stylesheets: toolbar's alone leaves the overflow menu unstyled; adding the menu sheet styles it", async ({ page }) => {
+  const rowStyle = () => page.evaluate(() => {
+    const item = document.querySelector<HTMLElement>(".mtrl-menu .mtrl-menu__item")!;
+    const menu = document.querySelector<HTMLElement>(".mtrl-menu")!;
+    const row = getComputedStyle(item);
+    const sheet = getComputedStyle(menu);
+    return {
+      display: row.display,
+      minHeight: row.minHeight,
+      itemBackground: row.backgroundColor,
+      menuBackground: sheet.backgroundColor,
+    };
+  });
+  await page.goto(`${server.url.href}toolbar-only`);
+  await page.waitForFunction(() => Reflect.get(window, "ready") === true);
+  await mountFactory(page, { id: "styles-only", width: 320, labels: LABELS });
+  await settle(page);
+  await page.locator("#styles-only .mtrl-toolbar__overflow").click();
+  await page.waitForSelector(".mtrl-menu--visible");
+  const withoutMenuSheet = await rowStyle();
+  assert.notEqual(withoutMenuSheet.display, "flex", "without the menu sheet the row is not laid out as a menu row");
+  assert.equal(withoutMenuSheet.menuBackground, "rgba(0, 0, 0, 0)", "without the menu sheet the menu surface is unpainted");
+
+  await page.goto(server.url.href);
+  await page.waitForFunction(() => Reflect.get(window, "ready") === true);
+  await mountFactory(page, { id: "styles-with-menu", width: 320, labels: LABELS });
+  await settle(page);
+  await page.locator("#styles-with-menu .mtrl-toolbar__overflow").click();
+  await page.waitForSelector(".mtrl-menu--visible");
+  const withMenuSheet = await rowStyle();
+  assert.equal(withMenuSheet.display, "flex", "with the menu sheet the row lays out");
+  assert.notEqual(withMenuSheet.menuBackground, "rgba(0, 0, 0, 0)", "with the menu sheet the surface is painted");
+  assert.ok(parseFloat(withMenuSheet.minHeight) >= 40, `menu row height ${withMenuSheet.minHeight}`);
 });

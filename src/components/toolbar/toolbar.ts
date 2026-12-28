@@ -205,6 +205,11 @@ const createToolbar = (config: ToolbarConfig = {}): ToolbarComponent => {
         ...(directional ? { iconDirectional: true } : {}),
         ...(element.matches(":disabled,[disabled],[aria-disabled='true']") ? { disabled: true } : {}),
         ...(toggle ? { role: "menuitemcheckbox" as const, checked: pressed } : {}),
+        action: () => {
+          if (moved.includes(element) && !element.matches(":disabled,[disabled],[aria-disabled='true']")) {
+            element.click();
+          }
+        },
       };
     });
     if (!page.length || !auto.length) return auto.length ? auto : page;
@@ -228,17 +233,8 @@ const createToolbar = (config: ToolbarConfig = {}): ToolbarComponent => {
       row.focus();
     }
   };
-  const choose = (event: { item: MenuItem }): void => {
-    const id = event.item.id;
-    if (!id.startsWith(prefix)) return;
-    const element = dataKeys()[Number(id.slice(prefix.length))];
-    if (element && moved.includes(element) && !element.matches(":disabled,[disabled],[aria-disabled='true']")) {
-      element.click();
-    }
-  };
   const bind = (target: MenuComponent): void => {
     live = target;
-    target.on("select", (event) => choose(event));
     target.on("positioned", () => reveal());
     target.on("open", () => {
       stateObserver?.disconnect();

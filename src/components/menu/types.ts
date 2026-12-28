@@ -109,6 +109,12 @@ export interface MenuItem<TData = unknown> {
   checked?: boolean;
 
   /**
+   * Runs when this row is chosen, instead of emitting the menu's `select`
+   * event, so another listener (the page's own menu callback) does not see it.
+   */
+  action?: () => void;
+
+  /**
    * Whether this item has a submenu
    * If true, the item will show an indicator and can open a nested menu
    */

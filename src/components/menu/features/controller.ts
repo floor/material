@@ -518,13 +518,15 @@ const withController =
     const previousChoice = choosing;
     choosing = listbox ? null : e.currentTarget as HTMLElement;
     try {
-      const selectEvent = eventHelpers.triggerEvent("select", {
-        item,
-        itemId: item.id,
-        // The <m-menu> element's field
-        value: item.id,
-        itemData: item.data,
-      }, e);
+      const selectEvent = item.action
+        ? (item.action(), { defaultPrevented: false })
+        : eventHelpers.triggerEvent("select", {
+            item,
+            itemId: item.id,
+            // The <m-menu> element's field
+            value: item.id,
+            itemData: item.data,
+          }, e);
       if (config.closeOnSelect && !selectEvent.defaultPrevented) closeMenu(e, true);
     } finally {
       choosing = previousChoice;

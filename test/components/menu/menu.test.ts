@@ -1063,3 +1063,23 @@ describe('menuitemcheckbox rows keep their own checked state', () => {
     menu.destroy();
   });
 });
+
+describe('an item action keeps the page select event isolated', () => {
+  test('the action runs and select is not emitted for that row', () => {
+    const selected: string[] = [];
+    const actions: string[] = [];
+    const menu = createMenu({
+      opener,
+      items: [
+        { id: 'plain', text: 'Plain' },
+        { id: 'private', text: 'Private', action: () => actions.push('private') },
+      ],
+      on: { select: (event) => selected.push(event.item.id) },
+    });
+    const rows = Array.from(menu.element.querySelectorAll<HTMLElement>('.mtrl-menu__item'));
+    rows[1]!.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
+    expect(actions).toEqual(['private']);
+    expect(selected).toEqual([]);
+    menu.destroy();
+  });
+});
