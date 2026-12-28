@@ -10,9 +10,16 @@ const node = Bun.which("node");
 if (!node) throw new Error("The repository settings tests require Node.");
 const cli = [node, "--experimental-strip-types", fileURLToPath(new URL("../../scripts/repository-settings.ts", import.meta.url))];
 
-function fixture(
-  options: { errorMethod?: string; drift?: boolean; update?: boolean; brokenJson?: boolean; networkError?: boolean } = {},
-) {
+type ReadOverride = { endpoint: "approval" | "repository"; body: unknown };
+
+function fixture(options: {
+  errorMethod?: string;
+  drift?: boolean;
+  update?: boolean;
+  brokenJson?: boolean;
+  networkError?: boolean;
+  readOverride?: ReadOverride;
+} = {}) {
   const calls: { method: string; url: string; body: unknown }[] = [];
   const logs: string[] = [];
   const { approval_policy, ...mergeSettings } = config;
@@ -26,8 +33,12 @@ function fixture(
     if (options.networkError) throw new Error("Network unreachable");
     if (options.brokenJson) return new Response("{");
     if (method === options.errorMethod) return new Response("read or update failed", { status: 503 });
-    const data = url.endsWith("/fork-pr-contributor-approval") ? approvals : merge;
-    if (method === "GET") return Response.json(data);
+    const endpoint = url.endsWith("/fork-pr-contributor-approval") ? "approval" : "repository";
+    const data = endpoint === "approval" ? approvals : merge;
+    if (method === "GET") {
+      const override = options.readOverride;
+      return Response.json(override?.endpoint === endpoint ? override.body : data);
+    }
     if (options.update !== false) Object.assign(data, body);
     return method === "PUT" ? new Response(null, { status: 204 }) : Response.json(data);
   }) as typeof fetch;
@@ -75,6 +86,24 @@ test("a broken API response or network error fails before any write", async () =
     [{ networkError: true }, /request failed/],
   ] as const) {
     const { request, calls, logs, log } = fixture(options);
+    await expect(reconcileSettings(config, "apply", "fixture", request, log)).rejects.toThrow(error);
+    expect(calls.map(call => call.method)).toEqual(["GET", "GET"]);
+    expect(logs.join("\n")).not.toContain("applied");
+  }
+});
+
+test("API responses must be objects with correctly typed fields before any write", async () => {
+  const cases: { readOverride: ReadOverride; error: RegExp }[] = [
+    { readOverride: { endpoint: "approval", body: { approval_policy: 123 } }, error: /Unexpected fork contributor approval policy/ },
+    { readOverride: { endpoint: "repository", body: { ...config, allow_merge_commit: "true" } }, error: /Expected a boolean/ },
+  ];
+  for (const endpoint of ["approval", "repository"] as const) {
+    for (const body of [null, [], 123]) {
+      cases.push({ readOverride: { endpoint, body }, error: /Expected a repository settings object/ });
+    }
+  }
+  for (const { readOverride, error } of cases) {
+    const { request, calls, logs, log } = fixture({ readOverride });
     await expect(reconcileSettings(config, "apply", "fixture", request, log)).rejects.toThrow(error);
     expect(calls.map(call => call.method)).toEqual(["GET", "GET"]);
     expect(logs.join("\n")).not.toContain("applied");
@@ -138,7 +167,7 @@ test("an explicit local dry run prints desired settings without a token", () => 
   expect(actions.stderr.toString()).toContain("--dry-run is for local use only");
 });
 
-test("the entry point rejects a missing or malformed settings file", async () => {
+test("the entry point rejects missing, malformed, or incorrectly typed settings files", async () => {
   const cwd = await mkdtemp(join(tmpdir(), "material-repository-settings-"));
   const cmd = [...cli, "--dry-run"];
   try {
@@ -150,6 +179,20 @@ test("the entry point rejects a missing or malformed settings file", async () =>
     const malformed = Bun.spawnSync(cmd, { cwd, env: {}, stdout: "pipe", stderr: "pipe" });
     expect(malformed.exitCode).toBe(1);
     expect(malformed.stderr.toString()).toContain(".github/repository-settings.json contains invalid JSON");
+
+    for (const [invalid, error] of [
+      [{ ...config, approval_policy: false }, "Unexpected fork contributor approval policy"],
+      [{ ...config, allow_merge_commit: "true" }, "Expected a boolean"],
+      [{ ...config, allow_squash_merge: 0 }, "Expected a boolean"],
+      [{ ...config, allow_rebase_merge: null }, "Expected a boolean"],
+      [{ ...config, allow_auto_merge: [] }, "Expected a boolean"],
+    ] as const) {
+      await writeFile(join(cwd, ".github", "repository-settings.json"), JSON.stringify(invalid));
+      const wrongType = Bun.spawnSync(cmd, { cwd, env: {}, stdout: "pipe", stderr: "pipe" });
+      expect(wrongType.exitCode).toBe(1);
+      expect(wrongType.stderr.toString()).toContain(error);
+      expect(wrongType.stdout.toString()).not.toContain("Desired settings");
+    }
   } finally {
     await rm(cwd, { recursive: true, force: true });
   }
@@ -161,10 +204,12 @@ test("the workflow gates the only secret to the settings environment on main", a
   const workflow = YAML.parse(yaml) as {
     on: Record<string, unknown>;
     permissions: Record<string, string>;
+    env?: Record<string, string>;
     jobs: Record<string, {
       if: string;
       environment: string;
-      steps: { run?: string; uses?: string }[];
+      env?: Record<string, string>;
+      steps: { run?: string; uses?: string; env?: Record<string, string> }[];
     }>;
   };
   expect(Object.keys(workflow.on).sort()).toEqual(["push", "schedule", "workflow_dispatch"]);
@@ -176,9 +221,14 @@ test("the workflow gates the only secret to the settings environment on main", a
     "(github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event_name == 'schedule')");
   expect(job.environment).toBe("settings");
   expect(job.steps[0]?.run).toContain("git fetch --depth=1 https://github.com/floor/material.git refs/heads/main");
-  expect(yaml.match(/secrets\.[A-Z_]+/g)).toEqual(["secrets.SETTINGS_TOKEN"]);
+  const last = job.steps.at(-1);
+  expect(last?.run).toBe("node --experimental-strip-types scripts/repository-settings.ts");
+  expect(last?.env).toEqual({ SETTINGS_TOKEN: "${{ secrets.SETTINGS_TOKEN }}" });
+  for (const env of [workflow.env, job.env, ...job.steps.slice(0, -1).map(step => step.env)]) {
+    expect(Object.keys(env ?? {})).not.toContain("SETTINGS_TOKEN");
+    expect(Object.values(env ?? {}).join("\n")).not.toContain("secrets.SETTINGS_TOKEN");
+  }
   expect(job.steps.every(step => !Object.hasOwn(step, "uses"))).toBe(true);
-  expect(job.steps.at(-1)?.run).toBe("node --experimental-strip-types scripts/repository-settings.ts");
 });
 
 test("the entry point rejects pull requests and dispatches from other refs", () => {
