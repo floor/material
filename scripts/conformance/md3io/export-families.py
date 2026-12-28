@@ -562,6 +562,158 @@ SEM = [
 ]
 SIZE = {"xs": "xsmall", "s": "small", "m": "medium", "l": "large", "xl": "xlarge"}
 
+# Audited parity allowlist for browser-checks/select-field-parity.pw.ts (#2105).
+# select has no standalone spec-matrix file because it renders a text-field and
+# is checked by computed-style parity against createTextField across filled,
+# outlined, and baseline variants in states: rest, populated, hover, focus,
+# disabled, error, error-focus.
+#
+# Only suffixes whose exact part, state, variant, and CSS property are genuinely
+# compared by select-field-parity.pw.ts belong here. Everything else stays
+# not-yet-measured:
+# - *.menu.* (40): popup menu is never opened or read by select-field-parity.pw.ts
+# - *.leading-icon.* (18): mountPair() never passes leadingIcon; readSnapshot() never reads it
+# - *.error.hover.* (14): error-hover is not in states[]
+# - *.caret.color / *.error.focus.caret.color (4): caretColor is not in readSnapshot()
+# - *.trailing-icon.size (2): trailing only reads color and opacity, not box size
+# - *.error(.focus).supporting-text.color (4): readSnapshot() reads .mtrl-text-field__supporting,
+#   not .mtrl-text-field__helper--error where the error colour rule lives
+# - *.label-text.populated.{size,line-height} (4): readSnapshot() does not read transform scale(0.75)
+# - outlined-select tokens without an outlined-text-field counterpart (3)
+# - tokens whose M3 spec differs from text-field (4, including the two baseline-only
+#   overrides skipped in diffSnapshots)
+# - outlined baseline-3.16-only rows (7): select-field-parity.pw.ts does not mount
+#   data-material-compat="3.16" on outlined (guarded dynamically below as well)
+SELECT_PARITY_SUFFIXES = {
+    "filled": frozenset({
+        "active-indicator.color",
+        "active-indicator.height",
+        "container.color",
+        "container.height",
+        "container.shape",
+        "disabled.active-indicator.color",
+        "disabled.active-indicator.height",
+        "disabled.active-indicator.opacity",
+        "disabled.container.color",
+        "disabled.container.opacity",
+        "disabled.input-text.color",
+        "disabled.input-text.opacity",
+        "disabled.label-text.color",
+        "disabled.label-text.opacity",
+        "disabled.supporting-text.color",
+        "disabled.supporting-text.opacity",
+        "disabled.trailing-icon.color",
+        "disabled.trailing-icon.opacity",
+        "error.active-indicator.color",
+        "error.focus.active-indicator.color",
+        "error.focus.input-text.color",
+        "error.focus.label-text.color",
+        "error.focus.trailing-icon.color",
+        "error.input-text.color",
+        "error.label-text.color",
+        "error.trailing-icon.color",
+        "focus.active-indicator.color",
+        "focus.active-indicator.height",
+        "focus.input-text.color",
+        "focus.label-text.color",
+        "focus.supporting-text.color",
+        "hover.active-indicator.color",
+        "hover.active-indicator.height",
+        "hover.input-text.color",
+        "hover.state-layer.color",
+        "hover.state-layer.opacity",
+        "hover.supporting-text.color",
+        "hover.trailing-icon.color",
+        "input-text.color",
+        "input-text.font",
+        "input-text.line-height",
+        "input-text.size",
+        "input-text.tracking",
+        "input-text.weight",
+        "label-text.color",
+        "label-text.font",
+        "label-text.line-height",
+        "label-text.size",
+        "label-text.tracking",
+        "label-text.weight",
+        "supporting-text.color",
+        "supporting-text.font",
+        "supporting-text.line-height",
+        "supporting-text.size",
+        "supporting-text.tracking",
+        "supporting-text.weight",
+        "trailing-icon.color",
+    }),
+    "outlined": frozenset({
+        "container.height",
+        "disabled.input-text.color",
+        "disabled.input-text.opacity",
+        "disabled.label-text.color",
+        "disabled.label-text.opacity",
+        "disabled.outline.color",
+        "disabled.outline.opacity",
+        "disabled.outline.width",
+        "disabled.supporting-text.color",
+        "disabled.supporting-text.opacity",
+        "disabled.trailing-icon.color",
+        "disabled.trailing-icon.opacity",
+        "error.focus.input-text.color",
+        "error.focus.label-text.color",
+        "error.focus.outline.color",
+        "error.focus.trailing-icon.color",
+        "error.input-text.color",
+        "error.label-text.color",
+        "error.outline.color",
+        "error.trailing-icon.color",
+        "focus.input-text.color",
+        "focus.label-text.color",
+        "focus.supporting-text.color",
+        "hover.input-text.color",
+        "hover.label-text.color",
+        "hover.outline.width",
+        "hover.supporting-text.color",
+        "hover.trailing-icon.color",
+        "input-text.color",
+        "input-text.font",
+        "input-text.line-height",
+        "input-text.size",
+        "input-text.tracking",
+        "input-text.weight",
+        "label-text.color",
+        "label-text.font",
+        "label-text.line-height",
+        "label-text.size",
+        "label-text.tracking",
+        "label-text.weight",
+        "outline.width",
+        "supporting-text.color",
+        "supporting-text.font",
+        "supporting-text.line-height",
+        "trailing-icon.color",
+    }),
+}
+
+
+def select_parity_counterpart(token_name):
+    """Return (variant, counterpart_text_field_token) when select-field-parity:check
+    truly compares `token_name` against text-field; otherwise None."""
+    for variant in ("filled", "outlined"):
+        prefix = f"md.comp.{variant}-select.text-field."
+        if token_name.startswith(prefix):
+            suffix = token_name[len(prefix):]
+            if suffix in SELECT_PARITY_SUFFIXES[variant]:
+                return variant, f"md.comp.{variant}-text-field.{suffix}"
+            return None
+    return None
+
+
+def _is_baseline_316_row(row):
+    return (
+        "baseline-3.16" in (row.get("case") or "")
+        or "Baseline 3.16" in (row.get("variant") or "")
+    )
+
+
 files_written = []
 FAMILY_TOKENS = []
 
@@ -572,6 +724,7 @@ def build(slug, comp):
         return False
     page = comp.get("url") or f"https://m3.material.io/components/{slug}/specs"
     active_names = {t["token"] for t in tokens}
+    token_values = {t["token"]: t.get("value") for t in tokens}
 
     rev = collections.defaultdict(set)
     compose_stats = {"total": 0, "mappedDirect": 0, "mappedByPointer": 0, "unmapped": 0}
@@ -678,40 +831,53 @@ def build(slug, comp):
                 corner = pascal(".".join(value.split(".")[3:]))
                 shape = {"corner": corner, "size": CORNER.get(corner)}
         syms = sorted(rev.get(n, []))
-        row = None
-        token_rows = []
-        direct_rows = []
-        if mat:
-            for rid, toks in row_tokens.items():
-                if n in toks:
-                    pp = next((candidate for candidate in mat["component"]["properties"] if id(candidate) == rid), None)
-                    if pp:
-                        token_rows.append(pp)
-                        if n in row_direct.get(rid, set()):
-                            direct_rows.append(pp)
-        for _extra in GLOBAL_ROWS.get(n, []):
-            if _extra not in token_rows:
-                token_rows.append(_extra)
-                direct_rows.append(_extra)
-        if token_rows:
-            def verdict(candidate_row):
-                spec = (candidate_row.get("status") or {}).get("spec")
-                if spec == "drift" and candidate_row.get("candidate") is not True:
-                    return 0
-                if spec == "drift":
-                    return 1
-                if spec == "match":
-                    return 2
-                return 3
+        def resolve_token_row(tok_name):
+            cand_rows = []
+            cand_direct = []
+            if mat:
+                for rid, toks in row_tokens.items():
+                    if tok_name in toks:
+                        pp = next((candidate for candidate in mat["component"]["properties"] if id(candidate) == rid), None)
+                        if pp:
+                            cand_rows.append(pp)
+                            if tok_name in row_direct.get(rid, set()):
+                                cand_direct.append(pp)
+            for _extra in GLOBAL_ROWS.get(tok_name, []):
+                if _extra not in cand_rows:
+                    cand_rows.append(_extra)
+                    cand_direct.append(_extra)
+            if cand_rows:
+                def verdict(candidate_row):
+                    spec = (candidate_row.get("status") or {}).get("spec")
+                    if spec == "drift" and candidate_row.get("candidate") is not True:
+                        return 0
+                    if spec == "drift":
+                        return 1
+                    if spec == "match":
+                        return 2
+                    return 3
 
-            # A .font token prefers rows that cite it directly over rows mapped
-            # only through a Compose typography symbol.
-            candidates = direct_rows or token_rows if n.endswith(".font") else token_rows
-            row = min(candidates, key=verdict)
-        if not row and n in TOKEN_CLASS:
-            planned = TOKEN_CLASS[n]
-            if planned.get("cid") and planned.get("key"):
-                row = ROW_INDEX.get(planned["cid"] + "/" + planned["key"])
+                # A .font token prefers rows that cite it directly over rows mapped
+                # only through a Compose typography symbol.
+                candidates = cand_direct or cand_rows if tok_name.endswith(".font") else cand_rows
+                return min(candidates, key=verdict)
+            if tok_name in TOKEN_CLASS:
+                planned = TOKEN_CLASS[tok_name]
+                if planned.get("cid") and planned.get("key"):
+                    return ROW_INDEX.get(planned["cid"] + "/" + planned["key"])
+            return None
+
+        row = resolve_token_row(n)
+        if not row and norm(slug) == "text-fields":
+            parity = select_parity_counterpart(n)
+            if parity is not None:
+                parity_variant, counterpart = parity
+                if counterpart in token_values and token_values[counterpart] == value:
+                    counter_row = resolve_token_row(counterpart)
+                    # Outlined select-field-parity tests Expressive outlined only (not data-material-compat="3.16");
+                    # filled tests both filled and baseline (whose appearance mixin matches 3.16 for filled).
+                    if counter_row and (parity_variant != "outlined" or not _is_baseline_316_row(counter_row)):
+                        row = counter_row
         mval = mres = None
         mstatus = "no-value"
         mreason = None

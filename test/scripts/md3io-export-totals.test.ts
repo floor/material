@@ -624,4 +624,116 @@ print(json.dumps(compose_totals(families, version="1.5.0", date="2026-11-18")))`
       rmSync(wt, { recursive: true, force: true });
     }
   }, 30_000);
+
+  test("maps only select rows truly compared by select-field-parity:check and keeps uncovered rows not-yet-measured", () => {
+    const paritySource = readFileSync(join(repo, "browser-checks/select-field-parity.pw.ts"), "utf8");
+    expect(paritySource).toContain('const variants: readonly Variant[] = ["filled", "outlined", "baseline"];');
+    expect(paritySource).toContain('const states: readonly State[] = ["rest", "populated", "hover", "focus", "disabled", "error", "error-focus"];');
+    expect(paritySource).not.toContain("error-hover");
+    expect(paritySource).not.toContain("leadingIcon");
+    expect(paritySource).not.toContain("caretColor");
+    expect(paritySource).not.toContain("mtrl-text-field__helper");
+
+    const outDir = mkdtempSync(join(tmpdir(), "md3io-select-parity-"));
+    try {
+      const proc = Bun.spawnSync(["python3", "-I", join(md3ioDir, "export-families.py")], {
+        cwd: repo,
+        env: {
+          ...process.env,
+          M3_EXPORT_OUT: outDir,
+          M3_MATRIX_WORKTREE: repo,
+          M3_MATRIX_REF: "HEAD",
+          M3_MATERIAL_BRANCH: "next",
+        },
+        stdout: "pipe",
+        stderr: "pipe",
+      });
+      expect(proc.exitCode, proc.stderr.toString() || proc.stdout.toString()).toBe(0);
+
+      const totalsDoc = JSON.parse(readFileSync(join(outDir, "totals.json"), "utf8"));
+      const tfDoc = JSON.parse(readFileSync(join(outDir, "text-fields-family.json"), "utf8"));
+      const byKey = new Map<string, {
+        key: string;
+        value: unknown;
+        implementations: { material: { value: unknown; status: string } };
+      }>(tfDoc.tokens.map((t: { key: string }) => [t.key, t]));
+
+      // Exact post-mapping counts (102 select tokens mapped; 101 stay not-yet-measured).
+      expect(tfDoc.counts.measured).toBe(501);
+      expect(tfDoc.counts.notYetMeasured).toBe(101);
+      expect(totalsDoc.totals.notYetMeasured).toBe(101);
+
+      const measuredSelect = tfDoc.tokens.filter((t: { key: string; implementations: { material: { status: string } } }) =>
+        (t.key.startsWith("md.comp.filled-select.") || t.key.startsWith("md.comp.outlined-select."))
+        && ["match", "differs", "drift-candidate"].includes(t.implementations.material.status));
+      expect(measuredSelect).toHaveLength(102);
+
+      // Every mapped select token must match its text-field counterpart's spec, measured value, and status.
+      for (const tok of measuredSelect) {
+        const counterpartKey = tok.key
+          .replace("md.comp.filled-select.text-field.", "md.comp.filled-text-field.")
+          .replace("md.comp.outlined-select.text-field.", "md.comp.outlined-text-field.");
+        const counterpart = byKey.get(counterpartKey);
+        expect(counterpart, `missing counterpart for ${tok.key}`).toBeDefined();
+        expect(tok.value, `spec mismatch for ${tok.key}`).toBe(counterpart!.value);
+        expect(tok.implementations.material.status, `status mismatch for ${tok.key}`).toBe(counterpart!.implementations.material.status);
+        expect(tok.implementations.material.value, `value mismatch for ${tok.key}`).toBe(counterpart!.implementations.material.value);
+      }
+
+      // Representative mapped tokens across match, differs, and drift-candidate verdicts.
+      expect(byKey.get("md.comp.filled-select.text-field.container.height")?.implementations.material).toMatchObject({ value: "56px", status: "match" });
+      expect(byKey.get("md.comp.filled-select.text-field.hover.state-layer.opacity")?.implementations.material).toMatchObject({ value: "0.08", status: "match" });
+      expect(byKey.get("md.comp.filled-select.text-field.active-indicator.height")?.implementations.material).toMatchObject({ value: "0px", status: "differs" });
+      expect(byKey.get("md.comp.filled-select.text-field.supporting-text.line-height")?.implementations.material).toMatchObject({ value: "12px", status: "drift-candidate" });
+      expect(byKey.get("md.comp.outlined-select.text-field.disabled.outline.opacity")?.implementations.material).toMatchObject({ value: "0.12", status: "match" });
+      expect(byKey.get("md.comp.outlined-select.text-field.focus.label-text.color")?.implementations.material).toMatchObject({ value: "OnSurfaceVariant", status: "differs" });
+      expect(byKey.get("md.comp.outlined-select.text-field.supporting-text.line-height")?.implementations.material).toMatchObject({ value: "12px", status: "drift-candidate" });
+
+      // Every uncovered category must remain not-yet-measured.
+      const mustStayNotYetMeasured = [
+        // Non-select row
+        "md.comp.text-fields.supporting-text.type",
+        // Popup menu (never opened/measured)
+        "md.comp.filled-select.menu.container.color",
+        "md.comp.outlined-select.menu.list-item.container.height",
+        // Leading icon (never mounted/read)
+        "md.comp.filled-select.text-field.leading-icon.color",
+        "md.comp.outlined-select.text-field.disabled.leading-icon.opacity",
+        // Untested error-hover state
+        "md.comp.filled-select.text-field.error.hover.label-text.color",
+        "md.comp.outlined-select.text-field.error.hover.outline.color",
+        // Unread CSS properties: caretColor, trailing size, helper--error color, populated transform scale
+        "md.comp.filled-select.text-field.caret.color",
+        "md.comp.outlined-select.text-field.error.focus.caret.color",
+        "md.comp.filled-select.text-field.trailing-icon.size",
+        "md.comp.outlined-select.text-field.trailing-icon.size",
+        "md.comp.filled-select.text-field.error.supporting-text.color",
+        "md.comp.outlined-select.text-field.error.focus.supporting-text.color",
+        "md.comp.filled-select.text-field.label-text.populated.size",
+        "md.comp.outlined-select.text-field.label-text.populated.line-height",
+        // No outlined-text-field counterpart
+        "md.comp.outlined-select.text-field.container.color",
+        "md.comp.outlined-select.text-field.hover.state-layer.color",
+        "md.comp.outlined-select.text-field.hover.state-layer.opacity",
+        // M3 spec differs from text-field (and baseline overrides skipped in diffSnapshots)
+        "md.comp.filled-select.text-field.focus.trailing-icon.color",
+        "md.comp.filled-select.text-field.hover.label-text.color",
+        "md.comp.outlined-select.text-field.focus.trailing-icon.color",
+        "md.comp.outlined-select.text-field.focus.outline.width",
+        // Outlined baseline-3.16-only rows (data-material-compat="3.16" not mounted by parity check)
+        "md.comp.outlined-select.text-field.container.shape",
+        "md.comp.outlined-select.text-field.outline.color",
+        "md.comp.outlined-select.text-field.hover.outline.color",
+        "md.comp.outlined-select.text-field.focus.outline.color",
+        "md.comp.outlined-select.text-field.supporting-text.size",
+        "md.comp.outlined-select.text-field.supporting-text.tracking",
+        "md.comp.outlined-select.text-field.supporting-text.weight",
+      ];
+      for (const key of mustStayNotYetMeasured) {
+        expect(byKey.get(key)?.implementations.material.status, `${key} must stay not-yet-measured`).toBe("not-yet-measured");
+      }
+    } finally {
+      rmSync(outDir, { recursive: true, force: true });
+    }
+  }, 30_000);
 });
