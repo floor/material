@@ -13,7 +13,7 @@ import {
   type MergeEvidenceRules,
   type PublishSnapshot,
 } from "../../scripts/approval-rules";
-import { verifyEvidence } from "../../scripts/merge-evidence";
+import { verifyEvidence, type EvidenceResult } from "../../scripts/merge-evidence";
 import { replayInput, type FrozenPullRequest } from "./fixtures/approval-rules/replay";
 
 const root = resolve(import.meta.dir, "../..");
@@ -24,7 +24,7 @@ const frozen = JSON.parse(new TextDecoder().decode(Bun.gunzipSync(readFileSync(r
 };
 const baseline = JSON.parse(readFileSync(resolve(root, "test/scripts/fixtures/approval-rules/merged-prs-expected.json"), "utf8")) as {
   format: string;
-  results: { number: number; result: unknown }[];
+  results: { number: number; result: EvidenceResult }[];
 };
 const parity = JSON.parse(readFileSync(resolve(root, "test/scripts/fixtures/merge-evidence/release-signature-parity.json"), "utf8")) as {
   number: number;
@@ -156,7 +156,7 @@ describe("approval rules", () => {
     const gemini = sign(1, "Gemini Neon 4", "2026-12-28T01:00:00Z");
     const gemini2 = sign(2, "Gemini Pro 3", "2026-12-28T01:01:00Z");
     const grok = sign(3, "Grok 4.7", "2026-12-28T01:02:00Z");
-    const snapshot = (commits: ReturnType<typeof commit>[], comments: LaneSnapshot["comments"] = []) => ({
+    const snapshot = (commits: ReturnType<typeof commit>[], comments: LaneSnapshot["comments"] = []): LaneSnapshot => ({
       format: APPROVAL_SNAPSHOT_FORMAT,
       rulesRevision: rules.source.commit,
       head,
@@ -242,7 +242,7 @@ describe("approval rules", () => {
           "2375": { pull: { ...outsidePull, state: "closed" }, commits: [{ sha: outsideCommit.sha }] },
         },
         hasCarriedPullReader: true,
-      } as LaneSnapshot;
+      } as unknown as LaneSnapshot;
       const oneLab = decideLane({ ...baseSnapshot, comments: [grok] }, rules);
       expect(oneLab.ok).toBe(false);
       expect(oneLab.refused).toEqual([]);
@@ -445,7 +445,7 @@ describe("approval rules", () => {
       const expected = verifyCrossLabSign(record.comments, record.head, authorLabs!, ["floor"]);
       const actual = decidePublish(snapshot, rules);
       expect(actual.publishSign?.ok, `#${record.number}`).toBe(expected.ok);
-      if (!expected.ok && actual.publishSign?.ok === false) expect(actual.publishSign.reason).toBe(expected.reason);
+      if (!expected.ok && actual.publishSign?.ok === false) expect(actual.publishSign.reason).toBe((expected as unknown as { reason: string }).reason);
       if (expected.ok) expect(actual.publishSign?.commentId).toBe(expected.commentId);
     }
   });

@@ -1601,7 +1601,7 @@ describe("merge evidence", () => {
 
     test("accepts the 3.23.16 Grok and GLM approvals", async () => {
       const result = await verifyEvidence(shipped(["Grok 4.7", "GLM 5"]));
-      expect(result.authorLabs.toSorted()).toEqual(["deepseek", "google", "openai"]);
+      expect([...result.authorLabs].sort()).toEqual(["deepseek", "google", "openai"]);
       expect(result.reviewerLabs).toEqual(["xai", "zhipu"]);
       expect(result.ok, result.gaps.join("\n")).toBe(true);
     });
@@ -1623,7 +1623,7 @@ describe("merge evidence", () => {
       evidence.readReleaseAssociations = async () => [(await evidence.readReleasePull!(2353))!.pull];
       const result = await verifyEvidence(evidence);
       expect(result.ok, result.gaps.join("\n")).toBe(true);
-      expect(result.authorLabs.toSorted()).toEqual(["deepseek", "google", "openai"]);
+      expect([...result.authorLabs].sort()).toEqual(["deepseek", "google", "openai"]);
     });
 
     test("refuses a replay that does not match the declared source patch", async () => {

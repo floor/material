@@ -338,6 +338,21 @@ export function verifyCrossLabSign(
 }
 
 
+export interface GateLogRules {
+  marker?: string;
+  header?: string;
+  head?: string;
+  next?: string;
+  lane?: string;
+  engines?: string;
+  size?: string;
+  result?: string;
+  total?: string;
+  row?: string;
+  signature?: string;
+  fullCi?: string;
+}
+
 export interface MergeEvidenceRules {
   source: { repository: string; path: string; commit: string };
   repository: string;
@@ -1291,11 +1306,6 @@ function decisionCollector() {
         fullCi: [],
         behindBy: null,
         ...fields,
-        gaps,
-        missing,
-        refused,
-        reasons: [...refusedReasons, ...missingReasons],
-        outcome,
       };
     },
   };
