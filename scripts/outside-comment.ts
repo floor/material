@@ -40,9 +40,10 @@ export interface MarkerInspection {
   marker: ParsedCommentMarker | null;
 }
 
-// Date and time words/promises are refused everywhere in comment text.
+// Date and time words/promises are refused with context so ordinary prose
+// ("within the button", "works now", "until focus leaves") still passes.
 const TIME_WORD_NAMES = [
-  "today", "tomorrow", "tonight", "yesterday", "soon", "within", "until", "now",
+  "today", "tomorrow", "tonight", "yesterday", "soon", "shortly", "asap",
   "later", "eventually", "currently", "recently", "immediately", "moment", "moments",
   "morning", "afternoon", "evening", "night", "midnight", "noon",
 ];
@@ -55,18 +56,34 @@ const MONTH_NAMES = [
   "september", "october", "november", "december",
   "jan", "feb", "mar", "apr", "jun", "jul", "aug", "sep", "sept", "oct", "nov", "dec",
 ];
+const capitalize = (value: string): string => value.charAt(0).toUpperCase() + value.slice(1);
+const CAPITALIZED_CALENDAR = [...new Set([...MONTH_NAMES, ...WEEKDAY_NAMES].map(capitalize))];
+const escapeRegExp = (value: string): string => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const DURATION_UNIT = "(?:seconds?|secs?|minutes?|mins?|hours?|hrs?|days?|weeks?|months?|years?)";
 const MONTH_ALT = `(?:${MONTH_NAMES.join("|")})`;
+const CAPITALIZED_CALENDAR_ALT = `(?:${CAPITALIZED_CALENDAR.map(escapeRegExp).join("|")})`;
 const TIME_PATTERNS: readonly RegExp[] = [
-  new RegExp(`\\b(?:${[...TIME_WORD_NAMES, ...WEEKDAY_NAMES, ...MONTH_NAMES].join("|")})\\b`, "i"),
+  new RegExp(`\\b(?:${TIME_WORD_NAMES.join("|")})\\b`, "i"),
   /\b(?:next|this|last)\s+(?:week|month|year|morning|afternoon|evening|night)\b/i,
+  /\bnext\s+release\b/i,
+  /\bin\s+20\d{2}\b/i,
+  /\bin\s+a\s+(?:bit|while)\b/i,
+  /\bright\s+now\b/i,
+  new RegExp(`\\b${CAPITALIZED_CALENDAR_ALT}\\b`),
   /\b\d{4}[-/]\d{1,2}[-/]\d{1,2}\b/,
   /\b\d{1,2}\/\d{1,2}(?:\/\d{2,4})?\b/,
   /\b\d{1,2}\.\d{1,2}\.(?:19|20)\d{2}\b/,
   new RegExp(`\\b\\d{1,2}\\s+${MONTH_ALT}(?:\\s+\\d{4})?\\b|\\b${MONTH_ALT}\\s+\\d{1,2}\\b`, "i"),
   /\b\d{1,2}:\d{2}(?::\d{2})?\b|\b\d{1,2}(?::\d{2})?\s*(?:am|pm)\b/i,
   new RegExp(`\\b\\d+\\s*${DURATION_UNIT}\\b`, "i"),
-  new RegExp(`\\b(?:a|an|one|two|three|four|five|few|couple of)\\s+${DURATION_UNIT}\\b`, "i"),
+  /\b\d+\s*(?:h|hr|hrs|d)\b/i,
+  new RegExp(`\\b(?:(?:a|an)\\s+)?(?:couple(?:\\s+of)?|few)\\s+${DURATION_UNIT}\\b|\\b(?:a|an|one|two|three|four|five|six|seven|eight|nine|ten)\\s+${DURATION_UNIT}\\b`, "i"),
+  new RegExp(`\\bwithin\\s+(?:(?:a|an|one|two|three|four|five|few|couple(?:\\s+of)?|\\d+)\\s+)*${DURATION_UNIT}\\b`, "i"),
+  new RegExp(`\\buntil\\s+(?:(?:a|an|one|two|three|four|five|few|couple(?:\\s+of)?|\\d+)\\s+)*${DURATION_UNIT}\\b`, "i"),
+  /\buntil\s+(?:today|tomorrow|tonight|yesterday|soon|shortly|asap|later|eventually|now)\b/i,
+  /\buntil\s+\d/,
+  new RegExp(`\\buntil\\s+${CAPITALIZED_CALENDAR_ALT}\\b`),
+  /\buntil\s+(?:next|this|last)\s+(?:week|month|year|morning|afternoon|evening|night)\b/i,
 ];
 
 const BANNED_PHRASE_PATTERNS: readonly RegExp[] = [
@@ -118,15 +135,14 @@ const ROLE_INSIDE_WORDS = [
   "lane", "lanes", "carry", "carries", "carried", "carrying",
   "gate", "gates", "gated", "gating", "seat", "seats",
   "reviewer", "reviewers", "pins", "pin", "chain", "chains", "chained",
-  "route", "routes", "routed", "routing", "lab", "labs",
-  "builder", "builders", "tester", "testers", "implementer", "implementers",
+  "lab", "labs", "builder", "builders", "tester", "testers", "implementer", "implementers",
   "operator", "operators", "orchestrator", "orchestrators",
 ];
-const escapeRegExp = (value: string): string => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const INSIDE_WORD_RE = new RegExp(
   `\\b(?:${[...ROLE_INSIDE_WORDS, ...MODEL_NAMES, ...PERSONA_NAMES].map(escapeRegExp).join("|")})\\b`,
   "i",
 );
+const ROUTE_LABEL_RE = /\broute\s+[ABC]\b/;
 const THANKS_RE = /\bthank(?:s|ed|ing|ful)?\b|\bthank\s+you\b|\bgrateful\b|\bappreciat(?:e|es|ed|ing|ion)\b|\bcheers\b/i;
 
 const MAX_CONTENT_LINES = 5;
@@ -166,6 +182,13 @@ const splitCommentBody = (body: string): SplitCommentBody => {
   return { contentLines, contentText: contentLines.join("\n"), signatureLine, lines };
 };
 
+// Backticked code and file paths are references, not wording to police for inside words/dates.
+const stripCodeAndPaths = (text: string): string =>
+  text
+    .replace(/^ {0,3}(`{3,}|~{3,})[^\n]*\n[\s\S]*?^ {0,3}\1[ \t]*$/gm, " ")
+    .replace(/`[^`\n]*`/g, " ")
+    .replace(/(^|[\s("'=:])((?:https?:\/\/|www\.)\S+|(?:\.{0,2}\/)?(?:[A-Za-z0-9_.@-]+\/)+[A-Za-z0-9_.@-]+\.[A-Za-z0-9]+|[A-Za-z0-9_.@-]+\.(?:ts|tsx|js|jsx|mjs|cjs|json|md|scss|css|html|yml|yaml|svelte|vue))\b/g, "$1 ");
+
 /** Canonical visible text hash: excludes the leading marker, blank lines and Agent footer. */
 export function hashCommentText(body: string): string {
   return createHash("sha256").update(splitCommentBody(body).contentText).digest("hex").slice(0, 16);
@@ -185,8 +208,9 @@ export function validateCommentContent(body: string, options: ContentValidationO
     errors.push(`word limit: ${wordCount} words (max ${MAX_CONTENT_WORDS})`);
     codes.push("word-limit");
   }
+  const sanitizedText = stripCodeAndPaths(contentText);
   for (const pattern of TIME_PATTERNS) {
-    const match = pattern.exec(contentText);
+    const match = pattern.exec(sanitizedText);
     if (match) {
       errors.push(`date/time is not allowed: ${JSON.stringify(match[0])}`);
       codes.push("date-time");
@@ -201,7 +225,7 @@ export function validateCommentContent(body: string, options: ContentValidationO
       break;
     }
   }
-  const inside = INSIDE_WORD_RE.exec(contentText);
+  const inside = INSIDE_WORD_RE.exec(sanitizedText) ?? ROUTE_LABEL_RE.exec(sanitizedText);
   if (inside) {
     errors.push(`inside word outside the Agent signature: ${JSON.stringify(inside[0])}`);
     codes.push("inside-word");

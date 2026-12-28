@@ -16,7 +16,6 @@
     "verdict": "reject",
     "reasons": [
       "word-limit",
-      "date-time",
       "banned-phrase",
       "inside-word",
       "thanks"
@@ -49,7 +48,6 @@
     "verdict": "reject",
     "reasons": [
       "word-limit",
-      "date-time",
       "banned-phrase",
       "inside-word",
       "thanks"
@@ -92,8 +90,7 @@
     "pr": 2379,
     "verdict": "reject",
     "reasons": [
-      "word-limit",
-      "date-time"
+      "word-limit"
     ]
   },
   {
@@ -150,7 +147,6 @@
     "verdict": "reject",
     "reasons": [
       "word-limit",
-      "date-time",
       "banned-phrase",
       "thanks"
     ]
@@ -189,7 +185,6 @@
     "verdict": "reject",
     "reasons": [
       "word-limit",
-      "date-time",
       "banned-phrase",
       "thanks"
     ]
@@ -228,7 +223,6 @@
     "verdict": "reject",
     "reasons": [
       "word-limit",
-      "date-time",
       "banned-phrase",
       "thanks"
     ]
@@ -249,7 +243,6 @@
     "verdict": "reject",
     "reasons": [
       "word-limit",
-      "date-time",
       "banned-phrase",
       "thanks"
     ]
@@ -289,7 +282,6 @@
     "verdict": "reject",
     "reasons": [
       "word-limit",
-      "date-time",
       "banned-phrase",
       "inside-word",
       "thanks"
@@ -321,7 +313,6 @@
     "verdict": "reject",
     "reasons": [
       "word-limit",
-      "date-time",
       "banned-phrase",
       "inside-word",
       "thanks"
@@ -342,7 +333,6 @@
     "pr": 2400,
     "verdict": "reject",
     "reasons": [
-      "date-time",
       "banned-phrase",
       "thanks"
     ]
@@ -359,7 +349,6 @@
     "verdict": "reject",
     "reasons": [
       "word-limit",
-      "date-time",
       "banned-phrase",
       "thanks"
     ]
@@ -390,7 +379,6 @@
     "pr": 2401,
     "verdict": "reject",
     "reasons": [
-      "date-time",
       "banned-phrase",
       "inside-word",
       "thanks"
@@ -457,7 +445,6 @@
     "verdict": "reject",
     "reasons": [
       "word-limit",
-      "date-time",
       "banned-phrase",
       "inside-word",
       "thanks"
@@ -468,7 +455,6 @@
     "pr": 2403,
     "verdict": "reject",
     "reasons": [
-      "date-time",
       "banned-phrase",
       "inside-word",
       "thanks"
@@ -514,7 +500,6 @@
     "pr": 2406,
     "verdict": "reject",
     "reasons": [
-      "date-time",
       "banned-phrase",
       "inside-word",
       "thanks"
@@ -581,7 +566,6 @@
     "pr": 2427,
     "verdict": "reject",
     "reasons": [
-      "date-time",
       "banned-phrase",
       "thanks"
     ]
@@ -603,7 +587,6 @@
     "pr": 2428,
     "verdict": "reject",
     "reasons": [
-      "date-time",
       "banned-phrase",
       "thanks"
     ]
@@ -626,7 +609,6 @@
     "verdict": "reject",
     "reasons": [
       "word-limit",
-      "date-time",
       "banned-phrase",
       "inside-word",
       "thanks"
@@ -638,7 +620,6 @@
     "verdict": "reject",
     "reasons": [
       "word-limit",
-      "date-time",
       "banned-phrase",
       "inside-word",
       "thanks"

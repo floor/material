@@ -121,7 +121,7 @@ describe("scripts/outside-comment.ts", () => {
 
   test("any date, time or timing promise is refused", () => {
     const samples = [
-      "today", "tomorrow", "soon", "within", "until",
+      "today", "tomorrow", "soon",
       "Monday", "Sunday", "Mon", "Fri", "Sat",
       "January", "December", "Jan", "Dec",
       "2026-12-28", "30 Dec", "Dec 30", "23:00", "15 min", "2 hours",
@@ -155,7 +155,7 @@ describe("scripts/outside-comment.ts", () => {
     const insideSamples = [
       w("la", "ne"), w("car", "ry"), w("car", "ries"), w("car", "ried"),
       w("ga", "te"), w("se", "at"), w("re", "viewer"), w("pi", "ns"),
-      w("ch", "ain"), w("ro", "ute"),
+      w("ch", "ain"),
       w("Gem", "ini"), w("G", "rok"), w("Deep", "Seek"), w("G", "LM"),
       w("Clau", "de"), w("G", "PT"), w("Op", "us"), w("Son", "net"), w("Hai", "ku"),
       w("Pri", "am"), w("At", "las"), w("Cir", "ce"), w("Hya", "cinth"),
@@ -355,4 +355,70 @@ describe("scripts/outside-comment.ts", () => {
       globalThis.fetch = originalFetch;
     }
   });
+  test("context-sensitive date/time promises are refused", () => {
+    const refused: [string, string][] = [
+      ["shortly", "We will look at this shortly."],
+      ["four-digit year", "It ships in 2026."],
+      ["a couple days", "It takes a couple days."],
+      ["a couple of days", "It takes a couple of days."],
+      ["a few hours", "It takes a few hours."],
+      ["in a bit", "We will check in a bit."],
+      ["ASAP", "Please reply ASAP."],
+      ["next release", "It will be in the next release."],
+      ["24h", "It needs 24h."],
+      ["3d", "It needs 3d."],
+      ["within 2 hours", "We will check within 2 hours."],
+      ["within a day", "We will check within a day."],
+      ["within minutes", "We will check within minutes."],
+      ["within a few days", "We will check within a few days."],
+      ["until tomorrow", "It waits until tomorrow."],
+      ["until Monday", "It waits until Monday."],
+      ["until May 5", "It waits until May 5."],
+      ["until 2026-12-30", "It waits until 2026-12-30."],
+      ["May 5", "It lands May 5."],
+      ["5 May", "It lands 5 May."],
+      ["in May", "It lands in May."],
+      ["on Sat", "It lands on Sat."],
+      ["Sat,", "It lands Sat, as planned."],
+      ["by Sun", "It lands by Sun."],
+    ];
+    for (const [name, sentence] of refused) {
+      const result = validateCommentContent(sentence, { moment: "answer" });
+      expect(result.ok, name).toBe(false);
+      expect(result.codes, name).toContain("date-time");
+    }
+    const routeLabel = validateCommentContent("This follows route A.", { moment: "answer" });
+    expect(routeLabel.ok).toBe(false);
+    expect(routeLabel.codes).toContain("inside-word");
+  });
+
+  test("ordinary prose, lowercase words, paths and backticked code pass", () => {
+    const passed = [
+      "The pressed layer stays within the button.",
+      "It works now.",
+      "Clearing aria-label now removes the attribute.",
+      "It waits until focus leaves.",
+      "The focus does not route away from the dialog.",
+      "This may be fine for the layout.",
+      "The cat sat on the mat.",
+      "The sun is bright outside.",
+      "See scripts/gate-log.ts for the comparison.",
+      "See src/components/button/api.ts and package.json.",
+      "Run `scripts/gate-log.ts` and `2026-12-28` and `gate` and `soon`.",
+    ];
+    for (const sentence of passed) {
+      const result = validateCommentContent(sentence, { moment: "answer" });
+      expect(result.ok, `${sentence}: ${result.errors.join("; ")}`).toBe(true);
+    }
+  });
+
+  test("the next versioned patch phrase passes on landed while vague next release is refused", () => {
+    const patch = validateCommentContent("The next 3.23 patch includes the fix.\nThank you.", { moment: "landed" });
+    expect(patch.ok, patch.errors.join("; ")).toBe(true);
+    expect(patch.codes).not.toContain("date-time");
+    const vague = validateCommentContent("The next release includes the fix.\nThank you.", { moment: "landed" });
+    expect(vague.ok).toBe(false);
+    expect(vague.codes).toContain("date-time");
+  });
+
 });
