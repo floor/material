@@ -19,7 +19,7 @@ import { join, resolve } from "node:path";
 import { stripVTControlCharacters } from "node:util";
 import { pack, packBySeconds, runUnit, unitFailed, type Timings } from "../browser-checks/timings";
 import type { BrowserSpec } from "./browser-check-command";
-import { GROUPS, selectionRequiresFullGroups } from "./ci-checks";
+import { declaredEnginesOfCheck, enginesForBrowserCheck, GROUPS, selectionRequiresFullGroups } from "./ci-checks";
 import { formatCheckCommand, normalizeExpectedCommand } from "./ci-check-plan";
 import { noBrowserUnitsResult, planBrowserChecks, withBrowserSpecs, type BrowserGatePlan, type BrowserGateUnit } from "./gate-browser-plan";
 import { planDigest, readRunEvidence, RUN_SCOPES, verifyStaticBuildReceipt, type LanePacking, type RunItem, type RunMode, type RunScope, type RunStart } from "./gate-run-evidence";
@@ -151,15 +151,7 @@ export function gateOfJob(job: Pick<GuardJob, "check" | "engine" | "engines">): 
   return "static";
 }
 
-/** Return the engines declared by `GROUPS` for a browser check, or `[]` if none. */
-export function declaredEnginesOfCheck(check: string): string[] {
-  for (const group of GROUPS) {
-    if (group.checks.includes(check)) {
-      return group.browsers.split(/\s+/).filter(Boolean);
-    }
-  }
-  return [];
-}
+export { declaredEnginesOfCheck };
 
 /**
  * Detect whether a gate log or change belongs to a release PR (into `main`),
@@ -214,7 +206,11 @@ export function withFullGroups(
   headScripts?: Readonly<Record<string, string>>,
 ): GuardJob[] {
   const out: GuardJob[] = [...jobs];
-  const seen = new Set(jobs.map((job) => `${job.command}\0${job.engine ?? ""}`));
+  const seen = new Set<string>();
+  for (const job of jobs) {
+    const engines = job.engines?.length ? job.engines : [job.engine ?? ""];
+    for (const engine of engines) seen.add(`${job.command}\0${engine}`);
+  }
   for (const job of fullGroupsJobs(comparison, headScripts)) {
     const key = `${job.command}\0${job.engine ?? ""}`;
     if (!seen.has(key)) {
@@ -336,10 +332,11 @@ export function renderGateLog(options: RenderGateLogOptions): string {
       ? formatCheckCommand(job.check, renderComparison)
       : job.command;
     let entry = grouped.get(command);
+    const isBrowser = job.engine !== null || Boolean(job.engines?.length);
     if (!entry) {
-      entry = { job, command, isBrowser: job.engine !== null };
+      entry = { job, command, isBrowser };
       grouped.set(command, entry);
-    } else if (job.engine !== null) {
+    } else if (isBrowser) {
       entry.isBrowser = true;
     }
   }
@@ -935,7 +932,7 @@ function runCommands(
 ): number {
   for (const job of jobs) {
     const gate = gateOfJob(job);
-    const declaredEngines = gate === "browser" ? declaredEnginesOfCheck(job.check) : [];
+    const declaredEngines = gate === "browser" ? enginesForBrowserCheck(job.check) : [];
     const cleanupBaseline = job.check === "bottom-app-bar-toolbar:check"
       ? preparePrototypeBaseline(base, process.cwd(), env)
       : null;
