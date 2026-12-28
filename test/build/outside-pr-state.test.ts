@@ -111,6 +111,9 @@ function fixture(pulls: TestPull[] = [pr], comments = [] as typeof approvals, re
   const api = async (path: string, method = "GET", data?: unknown) => {
     if (path === "graphql") {
       const { query } = data as { query: string };
+      if (query.includes("closingIssuesReferences")) {
+        return Response.json({ data: { repository: { pullRequest: { closingIssuesReferences: { nodes: [] } } } } });
+      }
       if (query.startsWith("mutation")) { writes.push("pin"); pinned = true; }
       return Response.json({ data: { repository: { pinnedIssues: { nodes: pinned ? [{ issue: queue }] : [] } } } });
     }
@@ -545,6 +548,10 @@ describe("outside PR delivery", () => {
         .map(suffix => ({ name: "outside/" + suffix }));
       const api = async (path: string, method = "GET", data?: unknown) => {
         if (path === "graphql") {
+          const body = data as { query?: string } | undefined;
+          if (body?.query?.includes("closingIssuesReferences")) {
+            return Response.json({ data: { repository: { pullRequest: { closingIssuesReferences: { nodes: [] } } } } });
+          }
           return Response.json({ data: { repository: { pinnedIssues: { nodes: [{ issue: queue }] } } } });
         }
         if (method !== "GET") {
@@ -570,7 +577,7 @@ describe("outside PR delivery", () => {
     });
   }
 
-  test("one broken PR in a sweep does not stop reconciling the remaining PRs and fails at the end", async () => {
+  test("one broken PR in a sweep does not stop reconciling the remaining PRs, skips claim removals, and fails at the end", async () => {
     const secondHead = "e".repeat(40);
     const secondPr = { ...pr, number: 43, body: "Fixes #9", head: { sha: secondHead, ref: "fix-two", repo: { id: 3 } } };
     const { api, writes } = fixture([pr, secondPr]);
@@ -585,6 +592,9 @@ describe("outside PR delivery", () => {
       if (method === "GET" && route === "pulls/43/commits") return Response.json([{ ...commit, sha: secondHead }]);
       if (method === "GET" && route === "pulls/43/reviews") return Response.json([]);
       if (method === "GET" && route === "issues/43/comments") return Response.json([]);
+      if (method === "GET" && path.startsWith("issues?") && path.includes("labels=")) {
+        return Response.json([{ number: 7, state: "open", labels: [{ name: "outside/claimed" }] }]);
+      }
       if (method === "GET" && path.startsWith("issues?")) return Response.json([]);
       if (method === "GET" && route === "issues/9") return Response.json({ number: 9, state: "open", labels: [] });
       return api(path, method, data);
@@ -592,10 +602,41 @@ describe("outside PR delivery", () => {
     await expect(reconcile(wrapped, "schedule", {}, now)).rejects.toThrow(/pulls\/42|#42/);
     expect(writes).toContainEqual(["POST", "issues/43/labels", { labels: ["outside/needs-review"] }]);
     expect(writes).toContainEqual(["POST", "issues/9/labels", { labels: ["outside/claimed"] }]);
+    expect(writes).not.toContainEqual(["DELETE", "issues/7/labels/outside%2Fclaimed", undefined]);
     expect(writes).toContainEqual(["POST", `statuses/${secondHead}`, expect.objectContaining({ context: "three-lab-review", state: "pending" })]);
     const patch = writes.find(([method, path]) => method === "PATCH" && path === "issues/91");
     expect(patch).toBeDefined();
     expect((patch![2] as { body: string }).body).toContain("- #43 — outside/needs-review");
+  });
+
+  test("a GraphQL failure reading closingIssuesReferences never removes existing claims, still adds valid claims, and fails at the end", async () => {
+    const secondHead = "e".repeat(40);
+    const secondPr = { ...pr, number: 43, body: "Fixes #9", head: { sha: secondHead, ref: "fix-two", repo: { id: 3 } } };
+    const { api, writes } = fixture([{ ...pr, body: "" }, secondPr]);
+    const wrapped = async (path: string, method = "GET", data?: unknown) => {
+      const route = path.split("?")[0];
+      if (path === "graphql") {
+        const body = data as { query?: string; variables?: { number?: number } };
+        if (body?.query?.includes("closingIssuesReferences") && body.variables?.number === 42) {
+          const error = new Error("POST graphql returned 502") as Error & { status?: number };
+          error.status = 502;
+          throw error;
+        }
+      }
+      if (method === "GET" && route === "pulls/43") return Response.json(secondPr);
+      if (method === "GET" && route === "pulls/43/commits") return Response.json([{ ...commit, sha: secondHead }]);
+      if (method === "GET" && route === "pulls/43/reviews") return Response.json([]);
+      if (method === "GET" && route === "issues/43/comments") return Response.json([]);
+      if (method === "GET" && path.startsWith("issues?") && path.includes("labels=")) {
+        return Response.json([{ number: 7, state: "open", labels: [{ name: "outside/claimed" }] }]);
+      }
+      if (method === "GET" && path.startsWith("issues?")) return Response.json([]);
+      if (method === "GET" && route === "issues/9") return Response.json({ number: 9, state: "open", labels: [] });
+      return api(path, method, data);
+    };
+    await expect(reconcile(wrapped, "schedule", {}, now)).rejects.toThrow(/502|#42/);
+    expect(writes).not.toContainEqual(["DELETE", "issues/7/labels/outside%2Fclaimed", undefined]);
+    expect(writes).toContainEqual(["POST", "issues/9/labels", { labels: ["outside/claimed"] }]);
   });
 
   test("DELETE of an already-removed label (404) counts as done", async () => {
