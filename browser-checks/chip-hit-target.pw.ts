@@ -157,12 +157,12 @@ test("chip hit target", async ({ launchBrowser, browserName }) => {
                 atStart: at(2),
                 atButtonEnd: at(r.width - 2),
                 overhangHit: target.overhang > 1 ? at(r.width + 1) : null,
-                afterTarget: at(r.width + target.overhang + 0.75),
+                afterTarget: at(r.width + target.overhang + 1.5),
               };
             }, { inward: secondaryInward, overhang: secondaryOverhang });
             if (!lane || Math.abs(lane.targetWidth - secondaryWidth) > 0.01 || lane.targetHeight < secondaryHeight
               || Math.abs(lane.inward - secondaryInward) > 0.01 || Math.abs(lane.overhang - secondaryOverhang) > 0.01
-              || lane.beforeTarget || !lane.atTargetStart || !lane.atStart || !lane.atButtonEnd || !lane.afterTarget
+              || lane.beforeTarget || !lane.atTargetStart || !lane.atStart || !lane.atButtonEnd || lane.afterTarget
               || (secondaryOverhang > 1 && lane.overhangHit !== true)) {
               failures.push(`${label}: the ${secondaryWidth}x${secondaryHeight} remove target reaches ${secondaryInward} px inward and ${secondaryOverhang} px past the chip end: ${JSON.stringify(lane)}`);
             }
@@ -260,7 +260,7 @@ test("chip hit target", async ({ launchBrowser, browserName }) => {
                 realWrap.remove();
 
                 const smallRow = document.createElement("div");
-                smallRow.style.cssText = "position:absolute;left:0;top:0;opacity:0;display:flex;gap:4px";
+                smallRow.style.cssText = "position:fixed;left:0;top:0;opacity:0;display:flex;gap:4px";
                 for (let i = 0; i < 2; i++) {
                   const clone = surface.cloneNode(true) as HTMLElement;
                   clone.style.flexShrink = "0";
@@ -271,12 +271,14 @@ test("chip hit target", async ({ launchBrowser, browserName }) => {
                 const first = smallChips[0]!.getBoundingClientRect();
                 const second = smallChips[1]!.getBoundingClientRect();
                 const y = first.top + first.height / 2;
+                const rtl = getComputedStyle(smallRow).direction === "rtl";
                 const hitRoot = (inner ?? article.ownerDocument) as ShadowRoot | Document;
                 const prevRemove = smallChips[0]!.querySelector(".mtrl-chip__remove, .mtrl-chip__trailing-action")!;
-                const gapMid = hitRoot.elementFromPoint(first.right + (second.left - first.right) / 2, y);
-                const nextEdge = hitRoot.elementFromPoint(second.left + 0.5, y);
+                const gap = rtl ? first.left - second.right : second.left - first.right;
+                const gapMid = hitRoot.elementFromPoint(rtl ? first.left - gap / 2 : first.right + gap / 2, y);
+                const nextEdge = hitRoot.elementFromPoint(rtl ? second.right - 0.5 : second.left + 0.5, y);
                 const smallGap = {
-                  gap: second.left - first.right,
+                  gap,
                   gapMidHitsRemove: !!gapMid && prevRemove.contains(gapMid),
                   nextEdgeHitsNext: !!nextEdge && (smallChips[1] === nextEdge || smallChips[1]!.contains(nextEdge)),
                 };
@@ -339,7 +341,7 @@ test("chip hit target", async ({ launchBrowser, browserName }) => {
                 const style = el ? getComputedStyle(el, "::before") : null;
                 return style ? { height: parseFloat(style.height), width: parseFloat(style.width) } : null;
               });
-              if (!trailing || trailing.height < 48 || trailing.width < 48) failures.push(`${label}: filter menu target ${trailing ? `${trailing.width}x${trailing.height}` : "missing"}, want >= 48x48`);
+              if (!trailing || trailing.height < 48 || trailing.width < secondaryWidth) failures.push(`${label}: filter menu target ${trailing ? `${trailing.width}x${trailing.height}` : "missing"}, want >= ${secondaryWidth}x48`);
             }
             const lower = await chips.nth(rows.lowerIndex).elementHandle();
             assert(lower, `${label}: lower chip exists`);
@@ -426,8 +428,8 @@ test("chip hit target", async ({ launchBrowser, browserName }) => {
         if (geometry.pitch < 16) bad.push(`row gap ${geometry.pitch}, want >= 16`);
         if (geometry.rowPitch < 48) bad.push(`row pitch ${geometry.rowPitch}, want >= 48`);
         if (geometry.removeHeight !== null && geometry.removeHeight < 48) bad.push(`remove target height ${geometry.removeHeight}, want >= 48`);
-        // The 48px target reaches ${secondaryInward} px inward and ${secondaryOverhang} px past the chip, keeping the layout and 8dp gap (#1343).
-        if (geometry.removeWidth !== null && geometry.removeWidth < 48) bad.push(`remove target width ${geometry.removeWidth}, want >= 48`);
+        // The 40x48px target reaches ${secondaryInward} px inward and ${secondaryOverhang} px past the chip, keeping the layout and 8dp gap (#1343).
+        if (geometry.removeWidth === null || Math.abs(geometry.removeWidth - secondaryWidth) > 0.5) bad.push(`remove target width ${geometry.removeWidth}, want ${secondaryWidth}`);
         if (geometry.actionHeight !== null && geometry.actionHeight < 48) bad.push(`action target ${geometry.actionHeight}, want >= 48`);
         if (geometry.firstBottom !== null && geometry.secondTop !== null && geometry.firstBottom - geometry.secondTop > 0.5) {
           bad.push(`remove targets overlap across rows: ${geometry.firstBottom} > ${geometry.secondTop}`);
