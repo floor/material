@@ -40,6 +40,10 @@ jobs:
             echo "expected exactly one tarball, found $#" >&2
             exit 1
           fi
+          sha512="$(node -e 'const fs=require("fs"),crypto=require("crypto");process.stdout.write(crypto.createHash("sha512").update(fs.readFileSync(process.argv[1])).digest("hex"))' "$1")"
+          name="$(node -p 'require("./package.json").name')"
+          version="$(node -p 'require("./package.json").version')"
+          printf 'name=%s\\nversion=%s\\nsha512=%s\\n' "$name" "$version" "$sha512" >> "$GITHUB_OUTPUT"
   release-verify:
     runs-on: ubuntu-latest
     steps:
@@ -67,6 +71,9 @@ jobs:
             echo "expected exactly one tarball, found $#" >&2
             exit 1
           fi
+          sha512="$(node -e 'const fs=require("fs"),crypto=require("crypto");process.stdout.write(crypto.createHash("sha512").update(fs.readFileSync(process.argv[1])).digest("hex"))' "$1")"
+          integrity="sha512-$(node -e 'const fs=require("fs"),crypto=require("crypto");process.stdout.write(crypto.createHash("sha512").update(fs.readFileSync(process.argv[1])).digest("base64"))' "$1")"
+          printf 'sha512=%s\\nintegrity=%s\\n' "$sha512" "$integrity" >> "$GITHUB_OUTPUT"
 `;
 
 const ciWorkflow = `name: CI
@@ -89,6 +96,27 @@ jobs:
             echo "expected exactly one candidate tarball, found $#" >&2
             exit 1
           fi
+          tgz="$1"
+          node -e '
+            const fs = require("fs");
+            const path = require("path");
+            const crypto = require("crypto");
+            const { execFileSync } = require("child_process");
+            const tgz = process.argv[1];
+            const bytes = fs.readFileSync(tgz);
+            const sha512 = crypto.createHash("sha512").update(bytes).digest("hex");
+            const integrity = "sha512-" + crypto.createHash("sha512").update(bytes).digest("base64");
+            const pkg = JSON.parse(execFileSync("tar", ["-xzOf", tgz, "package/package.json"], { encoding: "utf8" }));
+            const meta = {
+              name: pkg.name,
+              version: pkg.version,
+              filename: path.basename(tgz),
+              sha512,
+              integrity,
+              commit: process.env.GITHUB_SHA || "",
+            };
+            fs.writeFileSync("analysis/release-candidate/release-tarball.json", JSON.stringify(meta, null, 2) + "\\n");
+          ' "$tgz"
 `;
 
 const catalogueBuild = (note?: string) => `import { execFileSync } from "node:child_process";
@@ -338,6 +366,94 @@ writeFileSync(\`\${PACKAGE_STAGE}/dist/only-in-head.txt\`, "changed stager\\n");
           workflow.replace(
             "npm pack --pack-destination ../analysis/release-candidate",
             "npm pack --pack-destination ../analysis/release-candidate --ignore-scripts",
+          ),
+        );
+      });
+      const result = check(repo, base, head);
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain('ci.yml "Pack release candidate tarball" step drifted');
+    } finally {
+      rmSync(repo, { recursive: true, force: true });
+    }
+  }, 60_000);
+
+  test("fails when publish.yml adds an extra command before npm pack", () => {
+    const { repo, base } = fixtureRepo();
+    try {
+      const head = commit(repo, "publish extra command before npm pack", () => {
+        const path = join(repo, ".github/workflows/publish.yml");
+        const workflow = readFileSync(path, "utf8");
+        writeFileSync(
+          path,
+          workflow.replace(
+            "          npm pack --pack-destination ..",
+            "          echo extra >> dist/out.txt\n          npm pack --pack-destination ..",
+          ),
+        );
+      });
+      const result = check(repo, base, head);
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain('"Pack the tarball" step drifted');
+    } finally {
+      rmSync(repo, { recursive: true, force: true });
+    }
+  }, 60_000);
+
+  test("fails when publish.yml swaps two lines in Pack the tarball", () => {
+    const { repo, base } = fixtureRepo();
+    try {
+      const head = commit(repo, "publish swapped pack lines", () => {
+        const path = join(repo, ".github/workflows/publish.yml");
+        const workflow = readFileSync(path, "utf8");
+        writeFileSync(
+          path,
+          workflow.replace(
+            "          npm pack --pack-destination ..\n          set -- ../material-*.tgz",
+            "          set -- ../material-*.tgz\n          npm pack --pack-destination ..",
+          ),
+        );
+      });
+      const result = check(repo, base, head);
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain('"Pack the tarball" step drifted');
+    } finally {
+      rmSync(repo, { recursive: true, force: true });
+    }
+  }, 60_000);
+
+  test("fails when ci.yml adds an extra command before npm pack", () => {
+    const { repo, base } = fixtureRepo();
+    try {
+      const head = commit(repo, "ci extra command before npm pack", () => {
+        const path = join(repo, ".github/workflows/ci.yml");
+        const workflow = readFileSync(path, "utf8");
+        writeFileSync(
+          path,
+          workflow.replace(
+            "            npm pack --pack-destination ../analysis/release-candidate",
+            "            echo extra >> dist/out.txt\n            npm pack --pack-destination ../analysis/release-candidate",
+          ),
+        );
+      });
+      const result = check(repo, base, head);
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain('ci.yml "Pack release candidate tarball" step drifted');
+    } finally {
+      rmSync(repo, { recursive: true, force: true });
+    }
+  }, 60_000);
+
+  test("fails when ci.yml swaps two lines in Pack release candidate tarball", () => {
+    const { repo, base } = fixtureRepo();
+    try {
+      const head = commit(repo, "ci swapped pack lines", () => {
+        const path = join(repo, ".github/workflows/ci.yml");
+        const workflow = readFileSync(path, "utf8");
+        writeFileSync(
+          path,
+          workflow.replace(
+            "            npm pkg delete scripts eslintConfig typedocOptions\n            npm pack --pack-destination ../analysis/release-candidate",
+            "            npm pack --pack-destination ../analysis/release-candidate\n            npm pkg delete scripts eslintConfig typedocOptions",
           ),
         );
       });
