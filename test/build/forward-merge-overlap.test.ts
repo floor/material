@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { runForwardMergeInRepo } from "../../scripts/release/forward-merge";
 import { changesIncludedInNext, nextCoversMainCiChecks } from "../../scripts/release/forward-merge-overlap";
 
@@ -35,6 +35,14 @@ function readme(intro: string, size: string, end = "Guide"): string {
   return `\n# Material\n${intro}\n\n<!-- sizes -->\n| Import | ${size} kB |\n<!-- /sizes -->\n\n${end}\n\n`;
 }
 
+async function writeFiles(dir: string, files: Record<string, string>): Promise<void> {
+  for (const [path, text] of Object.entries(files)) {
+    const target = join(dir, path);
+    await mkdir(dirname(target), { recursive: true });
+    await writeFile(target, text);
+  }
+}
+
 async function fixture(
   nextFiles: Record<string, string>,
   mainFiles: Record<string, string>,
@@ -52,7 +60,7 @@ async function fixture(
     "shared.txt": "base\n",
     ...baseFiles,
   };
-  for (const [path, text] of Object.entries(base)) await writeFile(join(dir, path), text);
+  await writeFiles(dir, base);
   await git(dir, ["add", "."]);
   await git(dir, ["commit", "-m", "chore: base"]);
 
@@ -63,7 +71,7 @@ async function fixture(
     "SIZES.md": "next sizes\n",
     ...nextFiles,
   };
-  for (const [path, text] of Object.entries(next)) await writeFile(join(dir, path), text);
+  await writeFiles(dir, next);
   await git(dir, ["add", "."]);
   await git(dir, ["commit", "-m", "chore: next"]);
   const nextSha = await git(dir, ["rev-parse", "HEAD"]);
@@ -76,7 +84,7 @@ async function fixture(
     "SIZES.md": "release 3.21.1 sizes\n",
     ...mainFiles,
   };
-  for (const [path, text] of Object.entries(main)) await writeFile(join(dir, path), text);
+  await writeFiles(dir, main);
   await git(dir, ["add", "."]);
   await git(dir, ["commit", "-m", "release: bump material to 3.21.1"]);
   const mainSha = await git(dir, ["rev-parse", "HEAD"]);
