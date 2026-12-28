@@ -20,10 +20,12 @@ permissions:
   issues: write
   pull-requests: write
 
-# Every reconcile is serialized and never cancelled; each message kind checks
-# its hidden marker inside this group, so a repeated delivery cannot post twice.
+# Every reconcile is serialized with intake in one shared, never-cancelled,
+# queued group; each message checks its hidden marker inside it, so two
+# workflows cannot greet or move the same pull request at once and waiting
+# deliveries are not dropped.
 concurrency:
-  group: outside-pr-state
+  group: outside-pr-writes
   queue: max
   cancel-in-progress: false
 

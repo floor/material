@@ -14,10 +14,12 @@ permissions:
   issues: write
   pull-requests: write
 
-# One never-cancelled group per pull request (or discussion) and message kind,
-# so a duplicate delivery waits for the marker check instead of racing it.
+# One never-cancelled, queued group shared with the state sweep, so intake
+# and sweep cannot greet or move the same pull request at once and waiting
+# deliveries are not dropped. The hidden marker is checked inside this group.
 concurrency:
-  group: outside-intake-${{ github.event_name == 'workflow_run' && format('pr-{0}-greeting', github.event.workflow_run.pull_requests[0].number || github.event.workflow_run.id) || (github.event_name == 'issue_comment' && github.event.issue.pull_request && format('pr-{0}-greeting', github.event.issue.number)) || format('{0}-{1}', github.event_name, github.event.comment.id || github.event.issue.number) }}
+  group: outside-pr-writes
+  queue: max
   cancel-in-progress: false
 
 jobs:
@@ -97,15 +99,29 @@ jobs:
             path === 'graphql'
               ? request('POST', 'graphql', data)
               : request(method, repoPath + '/' + path, data);
+          const actionLogin = 'github-actions[bot]';
+          const publisherLogins = new Set(['floor', actionLogin]);
+          const isOutsideAccount = (item) => {
+            const accountLogin = typeof item?.user?.login === 'string' ? item.user.login.toLowerCase() : '';
+            return item?.user?.type === 'User'
+              && accountLogin !== ''
+              && !publisherLogins.has(accountLogin)
+              && !accountLogin.endsWith('[bot]')
+              && typeof item.author_association === 'string'
+              && !['OWNER', 'MEMBER', 'COLLABORATOR'].includes(item.author_association);
+          };
           let issue = event.issue;
+          let fetchedPull = null;
           if (isPull) {
             const raw = (await readFile('intake-pr/pr-number.txt', 'utf8')).trim();
             if (!/^[1-9]\d*$/.test(raw)) throw new Error('Invalid pull request number artifact');
             const prNumber = Number(raw);
             if (!Number.isSafeInteger(prNumber) || prNumber < 1) throw new Error('Invalid pull request number');
             issue = await (await request('GET', repoPath + '/pulls/' + prNumber)).json();
+            fetchedPull = issue;
             const run = event.workflow_run;
             if (!/^[0-9a-f]{40}$/.test(run?.head_sha) || !Number.isSafeInteger(run?.head_repository?.id)
+              || issue.number !== prNumber
               || issue.base?.repo?.full_name !== repository || issue.head?.sha !== run.head_sha
               || issue.head?.repo?.id !== run.head_repository.id || issue.head?.ref !== run.head_branch
               || run.pull_requests?.length && !run.pull_requests.some((pull) => pull.number === prNumber)) {
@@ -119,17 +135,22 @@ jobs:
               if (candidates.length === 100 || matching.length !== 1 || matching[0].number !== prNumber) process.exit(0);
             }
           }
+          const isPullDiscussion = isPull || Boolean(event.issue?.pull_request);
+          if (isComment && isPullDiscussion) {
+            if (!Number.isSafeInteger(event.issue?.number) || event.issue.number < 1) throw new Error('Invalid issue number');
+            const pr = await (await request('GET', repoPath + '/pulls/' + event.issue.number)).json();
+            if (!pr || pr.number !== event.issue.number) process.exit(0);
+            fetchedPull = pr;
+            issue = { ...event.issue, ...pr, labels: event.issue.labels ?? pr.labels, body: pr.body ?? event.issue.body };
+          }
+          if (isPullDiscussion) {
+            if (!fetchedPull
+              || fetchedPull.state !== 'open'
+              || fetchedPull.base?.repo?.full_name !== repository
+              || !isOutsideAccount(fetchedPull)) process.exit(0);
+          }
           const subject = isComment ? event.comment : issue;
-          const actionLogin = 'github-actions[bot]';
-          const publisherLogins = new Set(['floor', actionLogin]);
-          const login = typeof subject?.user?.login === 'string' ? subject.user.login.toLowerCase() : '';
-          const outside = subject?.user?.type === 'User'
-            && login !== ''
-            && !publisherLogins.has(login)
-            && !login.endsWith('[bot]')
-            && typeof subject.author_association === 'string'
-            && !['OWNER', 'MEMBER', 'COLLABORATOR'].includes(subject.author_association);
-          if (!outside) process.exit(0);
+          if (!isOutsideAccount(subject)) process.exit(0);
           if (!Number.isSafeInteger(issue?.number) || issue.number < 1) throw new Error('Invalid issue number');
           if (isComment && (!Number.isSafeInteger(subject.id) || subject.id < 1)) throw new Error('Invalid comment ID');
 
@@ -138,7 +159,6 @@ jobs:
           const labelNames = (item) => new Set((item.labels ?? []).map((label) => label.name));
           if (isComment && !labelNames(issue).has(newLabel)) process.exit(0);
           const discussion = repoPath + '/issues/' + issue.number;
-          const isPullDiscussion = isPull || Boolean(issue.pull_request);
           const greeting = repoName === 'material'
             ? await import(pathToFileURL((process.env.RUNNER_TEMP || '/tmp') + '/outside-greeting.mjs').href)
             : null;
@@ -155,10 +175,6 @@ jobs:
           const introduction = isPullDiscussion
             ? `Thanks for this pull request. The ${teamName} team will review it here and may ask for changes or tests before merging.`
             : `Thanks for opening this. The ${teamName} team will reply here: for a bug, once we have tried to reproduce it; for a request or a question, with our answer.`;
-          if (useGreeting && !isPull) {
-            const pr = await (await request('GET', repoPath + '/pulls/' + issue.number)).json();
-            issue = { ...issue, ...pr, labels: issue.labels ?? pr.labels, body: pr.body ?? issue.body };
-          }
           let movedToNext = false;
           if (useGreeting && greeting.shouldMoveToNext(issue, repository)) {
             movedToNext = await greeting.moveToNext(apiAdapter, issue, repository);
