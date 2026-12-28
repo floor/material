@@ -19,7 +19,7 @@ import { join, resolve } from "node:path";
 import { stripVTControlCharacters } from "node:util";
 import { pack, packBySeconds, runUnit, unitFailed, type Timings } from "../browser-checks/timings";
 import type { BrowserSpec } from "./browser-check-command";
-import { countReferenceTests, discoverTestFiles, readBoundTestShards, runTestShard, writeBoundTestShard } from "./bun-test-shards";
+import { assertCleanCheckoutAtHead, countReferenceTests, discoverTestFiles, readBoundTestShards, runTestShard, writeBoundTestShard } from "./bun-test-shards";
 import { declaredEnginesOfCheck, enginesForBrowserCheck, GROUPS, selectionRequiresFullGroups } from "./ci-checks";
 import { formatCheckCommand, normalizeExpectedCommand } from "./ci-check-plan";
 import { noBrowserUnitsResult, planBrowserChecks, withBrowserSpecs, type BrowserGatePlan, type BrowserGateUnit } from "./gate-browser-plan";
@@ -1023,12 +1023,9 @@ async function runSubcommand(argv: readonly string[]): Promise<number> {
     if (!Number.isSafeInteger(unitPart) || !Number.isSafeInteger(unitParts) || unitParts !== 4 || unitPart < 1 || unitPart > unitParts) {
       throw new Error(`Invalid --unit-part ${unitPartFlag}; expected i/4 (1-indexed)`);
     }
-    const actualHead = Bun.spawnSync(["git", "rev-parse", "HEAD"], { stdout: "pipe", stderr: "pipe" });
-    if (actualHead.exitCode !== 0 || actualHead.stdout.toString().trim() !== plan.head) {
-      throw new Error(`Gate run needs a checkout at ${plan.head}`);
-    }
+    const tree = assertCleanCheckoutAtHead(process.cwd(), plan.head);
     const receipt = runTestShard(unitPart, unitParts, { head: plan.head });
-    writeBoundTestShard(outPath, plan, receipt);
+    writeBoundTestShard(outPath, plan, receipt, tree);
     console.log(`UNIT_SHARD|${receipt.part}/${receipt.parts}|files=${receipt.reportedFiles.length}|tests=${receipt.tests}|failures=${receipt.failures}|${receipt.seconds}s`);
     return receipt.exitCode;
   }
@@ -1178,11 +1175,8 @@ async function renderSubcommand(argv: readonly string[]): Promise<number> {
     : [];
   const extraRecords: RunRecord[] = [];
   if (unitShardPaths.length > 0) {
-    const actualHead = Bun.spawnSync(["git", "rev-parse", "HEAD"], { stdout: "pipe", stderr: "pipe" });
-    if (actualHead.exitCode !== 0 || actualHead.stdout.toString().trim() !== plan.head) {
-      throw new Error(`Unit-shard verification needs a checkout at ${plan.head}`);
-    }
-    const verified = readBoundTestShards(unitShardPaths, plan, countReferenceTests(), discoverTestFiles());
+    const tree = assertCleanCheckoutAtHead(process.cwd(), plan.head);
+    const verified = readBoundTestShards(unitShardPaths, plan, countReferenceTests(), discoverTestFiles(), tree);
     if (jobs.some((job) => job.command === "bun test")) records.push(verified.record);
     else extraRecords.push(verified.record);
   }

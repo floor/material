@@ -3,13 +3,16 @@
 //
 // Deterministic 4-part sharding for `bun test` with an exact-head file and test
 // count check so no file or test can be silently dropped across shards.
+// Trust boundary: bound shard receipts share the same local-generation trust as
+// hand-generated gate logs — bound by HEAD, HEAD^{tree}, plan digest, and the
+// test file inventory rather than cryptographic signing.
 //
 // Subcommands:
 //   list [--parts 4]                        Print sorted test files and shard sizes.
 //   count                                   Count files & tests at HEAD without running tests.
 //   run --part <i/n> --out <receipt.json>   Run shard i/n with JUnit reporting and write receipt.
 //   verify --receipt <a.json> ...           Verify all parts against HEAD's reference count.
-import { existsSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, lstatSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, posix, relative, resolve } from "node:path";
 import type { GuardPlan, RunRecord } from "./gate-log";
@@ -57,6 +60,8 @@ export interface TestShardReceipt {
 export interface BoundTestShardStart {
   type: "start";
   head: string;
+  /** Git tree hash (`HEAD^{tree}`) proving the clean checkout tree at `head`. */
+  tree: string;
   base: string;
   digest: string;
   scope: "tests";
@@ -496,21 +501,74 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
 }
 
 /**
- * Write a bound JSONL unit-shard receipt tied to `plan` (`head`, `base`,
- * `planDigest(plan)`, `expectedFiles`, and `end.count`), matching the
+ * Assert that `cwd` is checked out at `expectedHead` with a completely clean
+ * working tree (no modified, deleted, staged, or untracked files — ignoring
+ * only a symlinked `node_modules` worktree link) and return `HEAD^{tree}`.
+ */
+export function assertCleanCheckoutAtHead(cwd: string, expectedHead: string): string {
+  if (!/^[0-9a-f]{40}$/.test(expectedHead)) {
+    throw new Error(`Expected a 40-hex commit SHA, got ${String(expectedHead)}`);
+  }
+  const actualHead = currentHead(cwd);
+  if (actualHead !== expectedHead) {
+    throw new Error(`Unit-shard checkout HEAD ${actualHead} does not match plan head ${expectedHead}`);
+  }
+  const treeRes = Bun.spawnSync(["git", "rev-parse", "HEAD^{tree}"], { cwd, stdout: "pipe", stderr: "pipe" });
+  const tree = treeRes.exitCode === 0 ? treeRes.stdout.toString().trim() : "";
+  if (treeRes.exitCode !== 0 || !/^[0-9a-f]{40}$/.test(tree)) {
+    throw new Error(`Failed to resolve git HEAD^{tree} in ${cwd}: ${treeRes.stderr.toString().trim() || "invalid tree SHA"}`);
+  }
+  const statusRes = Bun.spawnSync(["git", "status", "--porcelain=v1", "--untracked-files=all"], {
+    cwd,
+    stdout: "pipe",
+    stderr: "pipe",
+  });
+  if (statusRes.exitCode !== 0) {
+    throw new Error(`Failed to inspect git working tree in ${cwd}: ${statusRes.stderr.toString().trim()}`);
+  }
+  const dirty = statusRes.stdout
+    .toString()
+    .split(/\r?\n/)
+    .filter((line) => line.length > 0)
+    .filter((line) => {
+      if (line === "?? node_modules") {
+        try {
+          return !lstatSync(join(cwd, "node_modules")).isSymbolicLink();
+        } catch {
+          return true;
+        }
+      }
+      return true;
+    });
+  if (dirty.length > 0) {
+    throw new Error(
+      `Refusing unit-shard operation on a dirty working tree (${dirty.length} path(s), e.g. ${dirty.slice(0, 3).join(", ")})`,
+    );
+  }
+  return tree;
+}
+
+/**
+ * Write a bound JSONL unit-shard receipt tied to `plan` (`head`, `tree`,
+ * `base`, `planDigest(plan)`, `expectedFiles`, and `end.count`), matching the
  * evidence envelope enforced by `scripts/gate-run-evidence.ts`.
  */
 export function writeBoundTestShard(
   outPath: string,
   plan: GuardPlan,
   receipt: TestShardReceipt,
+  tree: string,
 ): void {
   if (receipt.head !== plan.head) {
     throw new Error(`Unit shard receipt head ${receipt.head} does not match plan head ${plan.head}`);
   }
+  if (!/^[0-9a-f]{40}$/.test(tree)) {
+    throw new Error(`Unit shard receipt requires a valid 40-hex HEAD^{tree} hash (got ${String(tree)})`);
+  }
   const start: BoundTestShardStart = {
     type: "start",
     head: plan.head,
+    tree,
     base: plan.base,
     digest: planDigest(plan),
     scope: "tests",
@@ -528,15 +586,20 @@ export function writeBoundTestShard(
 
 /**
  * Read and verify all 4 bound JSONL unit-shard receipts against `plan`
- * (`head`, `base`, `planDigest(plan)`, `expectedFiles`, and `end.count`) and
- * against HEAD's exact `reference` counts and `allFiles` inventory.
+ * (`head`, `expectedTree`, `base`, `planDigest(plan)`, `expectedFiles`, and
+ * `end.count`) and against HEAD's exact `reference` counts and `allFiles`
+ * inventory.
  */
 export function readBoundTestShards(
   paths: readonly string[],
   plan: GuardPlan,
   reference: TestReferenceCount,
   allFiles: readonly string[],
+  expectedTree: string,
 ): VerifiedBoundShards {
+  if (!/^[0-9a-f]{40}$/.test(expectedTree)) {
+    throw new Error(`readBoundTestShards requires a valid 40-hex expectedTree (got ${String(expectedTree)})`);
+  }
   if (paths.length === 0) throw new Error("No bound unit-shard receipt files provided");
   const digest = planDigest(plan);
   const expectedShards = shardTestFiles(allFiles, EXPECTED_SHARD_PARTS);
@@ -563,6 +626,9 @@ export function readBoundTestShards(
     }
     if (start.head !== plan.head) {
       throw new Error(`${path}: unit-shard head ${String(start.head)} does not match plan head ${plan.head}`);
+    }
+    if (start.tree !== expectedTree) {
+      throw new Error(`${path}: unit-shard tree ${String(start.tree)} does not match HEAD^{tree} ${expectedTree}`);
     }
     if (start.base !== plan.base) {
       throw new Error(`${path}: unit-shard base ${String(start.base)} does not match plan base ${plan.base}`);
