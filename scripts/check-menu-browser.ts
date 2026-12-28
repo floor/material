@@ -197,7 +197,8 @@ export async function checkMenuDisabledColors(page: Page): Promise<void> {
         await page.waitForFunction(() => document.getAnimations().length === 0);
         const hovered = await page.evaluate((id) => {
           const element = document.querySelector(`[data-id="${id}"]`)!;
-          return { hover: element.matches(":hover"), layer: getComputedStyle(element, "::before").opacity };
+          const before = getComputedStyle(element, "::before");
+          return { hover: element.matches(":hover"), layer: before.content === "none" ? "0" : before.opacity };
         }, id);
         assert.ok(hovered.hover, `${name} ${id}: the pointer is not over the item`);
         assert.equal(hovered.layer, "0", `${name} ${id}: the hover state layer is ${hovered.layer}, not 0`);
