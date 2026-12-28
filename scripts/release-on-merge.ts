@@ -54,23 +54,25 @@ export function compareStableVersion(a: StableVersion, b: StableVersion): number
 }
 
 const KNOWN_LAB_MODELS: ReadonlyArray<readonly [string, RegExp]> = [
-  ["anthropic", /^(claude|anthropic)\b/i],
-  ["google", /^(gemini|google)\b/i],
-  ["deepseek", /^deepseek\b/i],
-  ["zhipu", /^(glm|zhipu|zhipuai)\b/i],
-  ["xai", /^(grok|xai)\b/i],
-  ["mistral", /^mistral\b/i],
-  ["openai", /^(gpt|codex|openai|o[134]|sol|astra)\b/i],
+  ["anthropic", /^(claude|anthropic)(?![a-z0-9_])/i],
+  ["google", /^(gemini|google)(?![a-z0-9_])/i],
+  ["deepseek", /^deepseek(?![a-z0-9_])/i],
+  ["zhipu", /^(glm|zhipu|zhipuai)(?![a-z0-9_])/i],
+  ["xai", /^(grok|xai)(?![a-z0-9_])/i],
+  ["mistral", /^(mistral|devstral|codestral)(?![a-z0-9_])/i],
+  ["moonshot", /^(kimi|moonshot)(?![a-z0-9_])/i],
+  ["openai", /^(gpt|codex|openai|o[134]|sol|astra)(?![a-z0-9_])/i],
 ];
 
 const LAB_MENTION_PATTERNS: ReadonlyArray<readonly [string, RegExp]> = [
-  ["anthropic", /\b(claude|anthropic)\b/i],
-  ["google", /\b(gemini|google)\b/i],
-  ["deepseek", /\bdeepseek\b/i],
-  ["zhipu", /\b(glm|zhipu|zhipuai)\b/i],
-  ["xai", /\b(grok|xai)\b/i],
-  ["mistral", /\bmistral\b/i],
-  ["openai", /\b(gpt|codex|openai|o[134]|sol|astra)\b/i],
+  ["anthropic", /claude|anthropic/i],
+  ["google", /gemini|google/i],
+  ["deepseek", /deepseek/i],
+  ["zhipu", /glm|zhipu|zhipuai/i],
+  ["xai", /grok|(?<![a-z0-9])xai(?![a-z0-9])/i],
+  ["mistral", /mistral|devstral|codestral/i],
+  ["moonshot", /kimi|moonshot/i],
+  ["openai", /gpt|codex|openai|astra|(?<![a-z0-9])(?:o[134]|sol)(?![a-z0-9])/i],
 ];
 
 export function mentionedModelLabs(model: string): string[] {
