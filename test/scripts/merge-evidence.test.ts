@@ -180,7 +180,7 @@ describe("merge evidence", () => {
     expect(result.ok, result.gaps.join("\n")).toBe(true);
     expect(result.gaps).toEqual([]);
     expect(result.lane).toBe("core");
-    expect(result.reviewerLabs.sort()).toEqual(["anthropic", "google", "xai"]);
+    expect(result.reviewerLabs.sort()).toEqual(["google", "xai"]);
     expect(result.fullCi).toEqual(["12345678"]);
     expect(result.behindBy).toBe(4);
   });
@@ -269,13 +269,81 @@ describe("merge evidence", () => {
     expect(result.reviewerLabs).toEqual(["xai"]);
   });
 
-  test("a native GitHub APPROVED review at the head counts by its Agent line lab", async () => {
+  test("formal approval requires both the standalone line and the exact review commit", async () => {
     const fast = gateLog(body => body.replace("Lane: core", "Lane: fast"));
     const comments = clone(fixture.comments);
     comments[0].body = fast;
-    const result = await verifyEvidence(input({ comments: [comments[0]], reviews: clone(fixture.reviews), changedFiles: FAST_FILES }));
+    const evaluate = (reviews: EvidenceInput["reviews"]) =>
+      verifyEvidence(input({ comments: [comments[0]], reviews, changedFiles: FAST_FILES }));
+    expect((await evaluate(clone(fixture.reviews))).reviewerLabs).toEqual([]);
+    const review = { ...fixture.reviews[0], body: `Approve at ${fixture.head}\n\n**Agent:** Claude Sonnet 5.5 · reviewer` };
+    expect((await evaluate([{ ...review, commit_id: fixture.oldHead }])).reviewerLabs).toEqual([]);
+    expect((await evaluate([{ ...review, state: "COMMENTED" }])).reviewerLabs).toEqual([]);
+    const result = await evaluate([review]);
     expect(result.ok, result.gaps.join("\n")).toBe(true);
     expect(result.reviewerLabs).toEqual(["anthropic"]);
+  });
+
+  describe("signature parity with the frozen lane reader", () => {
+    const decisions = JSON.parse(readFileSync(resolve(root, "test/scripts/fixtures/merge-evidence/release-signature-parity.json"), "utf8")) as {
+      name: string; number: number; head: string; lane: "core" | "fast"; authors: string[];
+      expected: string[]; ready: boolean; comments: EvidenceInput["comments"];
+    }[];
+    for (const decision of decisions) {
+      test(`#${decision.number} ${decision.name} agrees with the lane reader`, async () => {
+        const result = await verifyEvidence(input({
+          head: decision.head,
+          pull: { ...fixture.pull, number: decision.number, head: { sha: decision.head } },
+          comments: decision.comments,
+          reviews: [],
+          commits: decision.authors.map((lab, index) => ({
+            sha: String(index).padStart(40, "0"), commit: { message: `fix: source change\n\nAgent: ${rules.labs[lab]!.models[0]} · builder` },
+          })),
+        }));
+        expect(result.reviewerLabs).toEqual(decision.expected);
+        expect(result.reviewerLabs.length >= rules.lanes[decision.lane].reviewers)
+          .toBe(decision.ready);
+      });
+    }
+
+    const reviewerComment = { ...fixture.comments[1], body: `Approve at ${fixture.head}\n\n**Agent:** Gemini Neon 4 · reviewer` };
+    test.each([
+      [`Approve at ${fixture.head}. More text on the same line`, "reviewer"],
+      [`Approve at ${fixture.head}`, "tester"],
+      [`Approve at ${fixture.head}`, "Reviewer"],
+    ])("requires a standalone approval and literal reviewer role (%s, %s)", async (approval, role) => {
+      const result = await verifyEvidence(input({ comments: [{
+        ...reviewerComment, body: `${approval}\n\n**Agent:** Gemini Neon 4 · ${role}`,
+      }], reviews: [] }));
+      expect(result.reviewerLabs).toEqual([]);
+    });
+    test("stricter: a collaborator does not count as an owner or member", async () => {
+      const result = await verifyEvidence(input({ comments: [{ ...reviewerComment, author_association: "COLLABORATOR" }], reviews: [] }));
+      expect(result.reviewerLabs).toEqual([]);
+    });
+    test("stricter: a later changes verdict revokes an approval from the same lab", async () => {
+      const result = await verifyEvidence(input({ comments: [reviewerComment, {
+        ...reviewerComment, created_at: "2027-01-01T00:00:00Z",
+        body: `Changes requested at ${fixture.head}\n\n**Agent:** Gemini Neon 4 · reviewer`,
+      }], reviews: [] }));
+      expect(result.reviewerLabs).toEqual([]);
+      expect(result.refused).toContain("changes needed at head from google");
+    });
+    test("stricter: an approved formal review must also be attached to the exact commit", async () => {
+      const result = await verifyEvidence(input({ comments: [], reviews: [{
+        ...fixture.reviews[0], body: reviewerComment.body, commit_id: fixture.oldHead,
+      }] }));
+      expect(result.reviewerLabs).toEqual([]);
+    });
+    test("stricter: a standalone approval in prose does not satisfy main's publish signature", async () => {
+      const result = await verifyEvidence(input({
+        pull: { ...fixture.pull, base: { ...fixture.pull.base, ref: "main" } },
+        comments: [{ ...reviewerComment, user: { login: "floor" }, body: `The checks passed.\n\n${reviewerComment.body}` }],
+        reviews: [],
+      }));
+      expect(result.reviewerLabs).toEqual(["google"]);
+      expect(result.gaps.join("\n")).toContain("release sign (main)");
+    });
   });
 
   test("refuses a missing gate log", async () => {
@@ -463,22 +531,25 @@ describe("merge evidence", () => {
     gate.body = appendFullGroupRows(gate.body);
     const mainPull = { ...clone(fixture.pull), base: { ...clone(fixture.pull.base), ref: "main" } };
 
-    // Comments 7902324692 + 7902334479 satisfy merge-evidence's own two-lab rule,
-    // but neither satisfies release-on-merge's verifyCrossLabSign (Approve first, bold **Agent:** last).
+    // A strict standalone approval below some prose counts toward the lane,
+    // but still does not satisfy publish's required opening and terminal signature.
+    const standalone = { ...comment7902324692, id: 7902324693,
+      body: comment7902324692.body.replace("Approved at", "Approve at") };
     const refused = await verifyEvidence(input({
       pull: mainPull,
-      comments: [gate, comment7902324692, comment7902334479],
+      comments: [gate, comment7902324692, comment7902334479, standalone],
       reviews: [],
       expectedJobs: [],
       requireFullGroups: false,
     }));
     expect(refused.ok).toBe(false);
     expect(refused.gaps.join("\n")).toMatch(/release sign \(main\)/i);
+    expect(refused.reviewerLabs).toEqual(["mistral", "xai"]);
 
     // Adding comment 7902745684 (Approve at <head> first, bold **Agent:** last) passes verifyCrossLabSign.
     const passed = await verifyEvidence(input({
       pull: mainPull,
-      comments: [gate, comment7902324692, comment7902334479, comment7902745684],
+      comments: [gate, comment7902324692, comment7902334479, standalone, comment7902745684],
       reviews: [],
       expectedJobs: [],
       requireFullGroups: false,
@@ -496,7 +567,7 @@ describe("merge evidence", () => {
 
     // PRs targeting next are not gated by release-on-merge's main-only sign layout.
     const nextAllowed = await verifyEvidence(input({
-      comments: [gate, comment7902324692, comment7902334479],
+      comments: [gate, comment7902324692, comment7902334479, standalone],
       reviews: [],
     }));
     expect(nextAllowed.ok, nextAllowed.gaps.join("\n")).toBe(true);
@@ -4525,7 +4596,7 @@ describe("history-only sync exemption (item 7)", () => {
       ].join("\n"),
     };
     const signs = [
-      { id: 702, user: { login: "floor" }, author_association: "OWNER", created_at: "2026-12-23T16:01:00Z", body: `Approve at ${head}\n\n**Agent:** Gemini Neon 4 · tester` },
+      { id: 702, user: { login: "floor" }, author_association: "OWNER", created_at: "2026-12-23T16:01:00Z", body: `Approve at ${head}\n\n**Agent:** Gemini Neon 4 · reviewer` },
       { id: 703, user: { login: "floor" }, author_association: "OWNER", created_at: "2026-12-23T16:02:00Z", body: `Approve at ${head}\n\n**Agent:** Grok 4.7 · reviewer` },
     ];
     const historyInput = (overrides: Partial<EvidenceInput> = {}): EvidenceInput => ({

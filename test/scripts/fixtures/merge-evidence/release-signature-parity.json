@@ -1,0 +1,226 @@
+[
+  {
+    "name": "3.23.12 (would have needed one more reviewer)",
+    "number": 2323,
+    "head": "e4e35b66ba23462985306f0d7ecf0154421955f6",
+    "lane": "core",
+    "authors": [
+      "deepseek",
+      "openai"
+    ],
+    "expected": [
+      "xai"
+    ],
+    "comments": [
+      {
+        "source": "IC_kwDOAdqMo88AAAAB406_2w",
+        "body": "Approve at e4e35b66ba23462985306f0d7ecf0154421955f6\n**Agent:** Mistral Large 4 · tester",
+        "author_association": "OWNER",
+        "created_at": "2026-12-27T01:22:46Z",
+        "isMinimized": false
+      },
+      {
+        "source": "IC_kwDOAdqMo88AAAAB41GQ_w",
+        "body": "Approve at e4e35b66ba23462985306f0d7ecf0154421955f6\n**Agent:** Grok 4.7 · reviewer",
+        "author_association": "OWNER",
+        "created_at": "2026-12-27T01:32:25Z",
+        "isMinimized": false
+      }
+    ],
+    "ready": false
+  },
+  {
+    "name": "3.23.13 (would have needed one more reviewer)",
+    "number": 2325,
+    "head": "b152de3c84408b5f4bc4b2f0226280ce645e360a",
+    "lane": "core",
+    "authors": [
+      "deepseek",
+      "google",
+      "openai"
+    ],
+    "expected": [
+      "xai"
+    ],
+    "comments": [
+      {
+        "source": "IC_kwDOAdqMo88AAAAB48FhRw",
+        "body": "Approve at b152de3c84408b5f4bc4b2f0226280ce645e360a\n**Agent:** Mistral Large 4 · tester",
+        "author_association": "OWNER",
+        "created_at": "2026-12-27T08:39:12Z",
+        "isMinimized": false
+      },
+      {
+        "source": "IC_kwDOAdqMo88AAAAB48Su2g",
+        "body": "Approve at b152de3c84408b5f4bc4b2f0226280ce645e360a\n**Agent:** Grok 4.7 · reviewer",
+        "author_association": "OWNER",
+        "created_at": "2026-12-27T08:51:36Z",
+        "isMinimized": false
+      }
+    ],
+    "ready": false
+  },
+  {
+    "name": "3.23.14",
+    "number": 2342,
+    "head": "8bd2903fb89757d6f129e957c93126813018973d",
+    "lane": "core",
+    "authors": [
+      "anthropic",
+      "deepseek",
+      "openai"
+    ],
+    "expected": [
+      "google",
+      "xai"
+    ],
+    "comments": [
+      {
+        "source": "IC_kwDOAdqMo88AAAAB5CpasA",
+        "body": "Approve at 8bd2903fb89757d6f129e957c93126813018973d\n**Agent:** Gemini Neon 4 · reviewer",
+        "author_association": "OWNER",
+        "created_at": "2026-12-27T14:44:56Z",
+        "isMinimized": false
+      },
+      {
+        "source": "IC_kwDOAdqMo88AAAAB5C0t4A",
+        "body": "Approve at 8bd2903fb89757d6f129e957c93126813018973d\n**Agent:** Grok 4.7 · reviewer",
+        "author_association": "OWNER",
+        "created_at": "2026-12-27T14:54:29Z",
+        "isMinimized": false
+      }
+    ],
+    "ready": true
+  },
+  {
+    "name": "3.23.15",
+    "number": 2347,
+    "head": "74a28ed12668f9857074fcb05004c794343d3e6b",
+    "lane": "core",
+    "authors": [
+      "google",
+      "openai"
+    ],
+    "expected": [
+      "deepseek",
+      "xai"
+    ],
+    "comments": [
+      {
+        "source": "IC_kwDOAdqMo88AAAAB5JMjxQ",
+        "body": "Approve at 74a28ed12668f9857074fcb05004c794343d3e6b\n**Agent:** DeepSeek V4.1 Flash · reviewer",
+        "author_association": "OWNER",
+        "created_at": "2026-12-27T20:32:10Z",
+        "isMinimized": false
+      },
+      {
+        "source": "IC_kwDOAdqMo88AAAAB5JNmNA",
+        "body": "Approve at 74a28ed12668f9857074fcb05004c794343d3e6b\n**Agent:** Grok 4.7 · reviewer",
+        "author_association": "OWNER",
+        "created_at": "2026-12-27T20:33:03Z",
+        "isMinimized": false
+      }
+    ],
+    "ready": true
+  },
+  {
+    "name": "3.23.16",
+    "number": 2370,
+    "head": "c0e050b5766ad22a25f8c8829df05427e6d9a592",
+    "lane": "core",
+    "authors": [
+      "openai"
+    ],
+    "expected": [
+      "xai",
+      "zhipu"
+    ],
+    "comments": [
+      {
+        "source": "IC_kwDOAdqMo88AAAAB5XZFUw",
+        "body": "Approve at c0e050b5766ad22a25f8c8829df05427e6d9a592\n**Agent:** Grok 4.7 · reviewer",
+        "author_association": "OWNER",
+        "created_at": "2026-12-28T08:46:12Z",
+        "isMinimized": false
+      },
+      {
+        "source": "IC_kwDOAdqMo88AAAAB5XcgpQ",
+        "body": "Approve at c0e050b5766ad22a25f8c8829df05427e6d9a592\n**Agent:** GLM 5.3 · reviewer",
+        "author_association": "OWNER",
+        "created_at": "2026-12-28T08:48:32Z",
+        "isMinimized": false
+      }
+    ],
+    "ready": true
+  },
+  {
+    "name": "3.23.16 integration",
+    "number": 2353,
+    "head": "817ff03c0b015988b0d24fd8524546101959edf9",
+    "lane": "core",
+    "authors": [
+      "deepseek",
+      "google",
+      "openai"
+    ],
+    "expected": [
+      "xai",
+      "zhipu"
+    ],
+    "comments": [
+      {
+        "source": "IC_kwDOAdqMo88AAAAB5S4Weg",
+        "body": "Approve at 817ff03c0b015988b0d24fd8524546101959edf9\n**Agent:** Grok 4.7 · reviewer",
+        "author_association": "OWNER",
+        "created_at": "2026-12-28T05:13:28Z",
+        "isMinimized": false
+      },
+      {
+        "source": "IC_kwDOAdqMo88AAAAB5S6Chg",
+        "body": "Approve at 817ff03c0b015988b0d24fd8524546101959edf9\n**Agent:** Claude Opus 5.6 · orchestrator",
+        "author_association": "OWNER",
+        "created_at": "2026-12-28T05:14:50Z",
+        "isMinimized": false
+      },
+      {
+        "source": "IC_kwDOAdqMo88AAAAB5WiNJg",
+        "body": "Approve at 817ff03c0b015988b0d24fd8524546101959edf9\n**Agent:** GLM 5.3 · reviewer",
+        "author_association": "OWNER",
+        "created_at": "2026-12-28T08:08:55Z",
+        "isMinimized": false
+      }
+    ],
+    "ready": true
+  },
+  {
+    "name": "3.23.16 integration before the second reviewer",
+    "number": 2353,
+    "head": "817ff03c0b015988b0d24fd8524546101959edf9",
+    "lane": "core",
+    "authors": [
+      "deepseek",
+      "google",
+      "openai"
+    ],
+    "expected": [
+      "xai"
+    ],
+    "comments": [
+      {
+        "source": "IC_kwDOAdqMo88AAAAB5S4Weg",
+        "body": "Approve at 817ff03c0b015988b0d24fd8524546101959edf9\n**Agent:** Grok 4.7 · reviewer",
+        "author_association": "OWNER",
+        "created_at": "2026-12-28T05:13:28Z",
+        "isMinimized": false
+      },
+      {
+        "source": "IC_kwDOAdqMo88AAAAB5S6Chg",
+        "body": "Approve at 817ff03c0b015988b0d24fd8524546101959edf9\n**Agent:** Claude Opus 5.6 · orchestrator",
+        "author_association": "OWNER",
+        "created_at": "2026-12-28T05:14:50Z",
+        "isMinimized": false
+      }
+    ],
+    "ready": false
+  }
+]
