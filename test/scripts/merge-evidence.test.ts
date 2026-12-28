@@ -5902,4 +5902,57 @@ describe("outside real commits and merge commits", () => {
       }
     }
   });
+
+  test("F18. an internal fast PR with a signed commit and an unsigned two-parent merge commit is refused with two eligible signs", async () => {
+    const unsignedMerge = {
+      sha: fixture.head,
+      parents: [{ sha: "1".repeat(40) }, { sha: "2".repeat(40) }],
+      author: { login: "floor", type: "User" },
+      committer: { login: "floor", type: "User" },
+      commit: { message: "Merge branch 'next' into feature" },
+    };
+    const result = await verifyEvidence(input({
+      pull: { ...clone(fixture.pull), body: "" },
+      changedFiles: ["docs/note.md"],
+      commits: [clone(fixture.commits[0]), unsignedMerge],
+      comments: [fastGate(), sign(950, "Gemini Neon 4"), sign(951, "Grok 4.7")] as typeof fixture.comments,
+      reviews: [],
+    }));
+    expect(result.ok).toBe(false);
+    expect(result.pending).toBe(false);
+    expect(result.refused.join("\n")).toMatch(/a1b2c3d4e5f6.*(?:Agent trailer|unrecognized Agent trailer)/i);
+  });
+
+  test("F19. a carry with a verified outside source needs two labs even when all signed commits are ours", async () => {
+    const ownCommit = {
+      sha: "7".repeat(40),
+      parents: [{ sha: "0".repeat(40) }],
+      author: { login: "floor", type: "User" },
+      committer: { login: "floor", type: "User" },
+      commit: { message: "fix: our own signed change\n\nAgent: DeepSeek V4.1 Flash · builder" },
+    };
+    const sourcePull = {
+      number: 500,
+      state: "closed",
+      user: { login: "alice-contributor", type: "User" },
+      author_association: "FIRST_TIME_CONTRIBUTOR",
+      base: { ref: "next", sha: "0".repeat(40), repo: { full_name: rules.repository } },
+      head: { ref: "fix", sha: ownCommit.sha, repo: { full_name: "alice-contributor/material" } },
+    };
+    const run = (comments: unknown[]) => verifyEvidence(input({
+      pull: { ...clone(fixture.pull), body: "Carries #500" },
+      changedFiles: ["docs/note.md"],
+      commits: [clone(fixture.commits[0]), ownCommit, mergeOf(ownCommit.sha)],
+      comments: [fastGate(), ...comments] as typeof fixture.comments,
+      reviews: [],
+      readCarriedPull: async (number: number) => number === 500
+        ? { pull: sourcePull, commits: [{ sha: ownCommit.sha }] }
+        : null,
+    }));
+    const oneLab = await run([sign(960, "Grok 4.7")]);
+    expect(oneLab.ok).toBe(false);
+    expect(oneLab.missing.join("\n")).toMatch(/need 2 distinct lab/);
+    const twoLabs = await run([sign(961, "Grok 4.7"), sign(962, "Claude Opus 5.5")]);
+    expect(twoLabs.ok, twoLabs.gaps.join("; ")).toBe(true);
+  });
 });

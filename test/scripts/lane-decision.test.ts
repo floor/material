@@ -1794,4 +1794,157 @@ describe("outside real commits, recognised labs and merge commits", () => {
     expect(outsideResult.outcome, outsideResult.reason).toBe("pass");
     expect(outsideResult.required).toBe(2);
   });
+
+  test("internal fast PR with one signed commit and an unsigned two-parent merge commit is refused even with two eligible signs", () => {
+    const signedOurCommit: LaneCommit = {
+      oid: "f".repeat(40),
+      messageBody: "fix: our signed change\n\nAgent: Gemini · builder",
+      origin: "team",
+      parentCount: 1,
+    };
+    const unsignedOurMerge: LaneCommit = {
+      oid: HEAD,
+      messageBody: "Merge branch 'next' into feature",
+      origin: "team",
+      parentCount: 2,
+    };
+    const result = decideLaneApprovals({
+      ...baseSnapshot,
+      lane: "fast",
+      commits: [signedOurCommit, unsignedOurMerge],
+      events: [approval("70", "Grok 4.7"), approval("71", "Claude Opus 5.5")],
+    }, REPO_RULES);
+    expect(result.outcome).toBe("refused");
+    expect(result.reason).toBe("a PR or commit signature has no recognized author lab");
+    expect(result.approvals).toEqual([]);
+  });
+
+  test("pull metadata number, baseRepo, headOid and GitHub author login are checked", () => {
+    const pullBase: LanePullMetadata = {
+      number: 2375,
+      login: "alice-contributor",
+      type: "User",
+      baseRepo: "floor/material",
+      headRepo: "alice-contributor/material",
+      headRef: "fix/outside",
+      baseRef: "next",
+      headOid: HEAD,
+      outside: true,
+    };
+    const contributor: LaneCommit = {
+      oid: HEAD,
+      messageBody: UNKNOWN_OUTSIDE_TRAILER,
+      origin: "verified-outside",
+      parentCount: 1,
+      author: { login: "alice-contributor", type: "User" },
+      committer: { login: "alice-contributor", type: "User" },
+    };
+    const valid = decide({
+      commits: [contributor],
+      pull: pullBase,
+      events: [approval("80", "GPT"), approval("81", "Grok")],
+    }, REPO_RULES);
+    expect(valid.outcome, valid.reason).toBe("pass");
+    expect(valid.required).toBe(2);
+    const parsedValid = decideLaneRequest(makeRequest({
+      commits: [contributor],
+      pull: pullBase,
+      events: [approval("80", "GPT"), approval("81", "Grok")],
+    }, { pr: 2375 }), REPO_RULES);
+    expect(parsedValid.outcome, parsedValid.reason).toBe("pass");
+
+    const numberMismatch = decideLaneRequest(makeRequest({
+      commits: [contributor],
+      pull: pullBase,
+      events: [approval("80", "GPT"), approval("81", "Grok")],
+    }, { pr: 2376 }), REPO_RULES);
+    expect(numberMismatch.outcome).toBe("refused");
+    expect(numberMismatch.reason).toBe("pull number does not match request");
+
+    expect(decide({
+      commits: [contributor],
+      pull: { ...pullBase, baseRepo: "alice-contributor/material" },
+      events: [approval("80", "GPT"), approval("81", "Grok")],
+    }, REPO_RULES).outcome).toBe("refused");
+
+    expect(decide({
+      commits: [contributor],
+      pull: { ...pullBase, headOid: "c".repeat(40) },
+      events: [approval("80", "GPT"), approval("81", "Grok")],
+    }, REPO_RULES).outcome).toBe("waiting");
+
+    const authorMismatch = decide({
+      commits: [{ ...contributor, author: { login: "someone-else", type: "User" } }],
+      pull: pullBase,
+      events: [approval("80", "GPT"), approval("81", "Grok")],
+    }, REPO_RULES);
+    expect(authorMismatch.outcome).toBe("refused");
+    expect(decide({
+      commits: [{ ...contributor, author: null }],
+      pull: pullBase,
+      events: [approval("80", "GPT"), approval("81", "Grok")],
+    }, REPO_RULES).outcome).toBe("waiting");
+
+    for (const badPull of [
+      { ...pullBase, number: 0 },
+      { ...pullBase, baseRepo: " " },
+      { ...pullBase, headOid: "short" },
+      { ...pullBase, headOid: undefined },
+    ]) {
+      expect(decide({
+        commits: [contributor],
+        pull: badPull,
+        events: [approval("80", "GPT"), approval("81", "Grok")],
+      }, REPO_RULES).outcome).toBe("waiting");
+    }
+  });
+
+  test("snapshot.carriesOutside keeps two labs on fast even when all commits look like ours", () => {
+    const ownCommit: LaneCommit = {
+      oid: HEAD,
+      messageBody: "fix: our own signed change\n\nAgent: Gemini · builder",
+      origin: "team",
+      parentCount: 1,
+    };
+    const one = decideLaneApprovals({
+      ...baseSnapshot,
+      commits: [ownCommit],
+      events: [second],
+    }, REPO_RULES);
+    expect(one.outcome, one.reason).toBe("pass");
+    expect(one.required).toBe(1);
+
+    const carriedOne = decideLaneApprovals({
+      ...baseSnapshot,
+      commits: [ownCommit],
+      events: [second],
+      carriesOutside: true,
+    }, REPO_RULES);
+    expect(carriedOne.outcome).toBe("waiting");
+    expect(carriedOne.required).toBe(2);
+
+    const carriedTwo = decideLaneApprovals({
+      ...baseSnapshot,
+      commits: [ownCommit],
+      events: [second, approval("90", "Claude Opus 5.5")],
+      carriesOutside: true,
+    }, REPO_RULES);
+    expect(carriedTwo.outcome, carriedTwo.reason).toBe("pass");
+    expect(carriedTwo.required).toBe(2);
+
+    const request = decideLaneRequest(makeRequest({
+      commits: [ownCommit],
+      events: [second],
+      carriesOutside: true,
+    }), REPO_RULES);
+    expect(request.outcome).toBe("waiting");
+    expect(request.required).toBe(2);
+
+    const badFlag = evaluateLaneStdin(JSON.stringify(makeRequest({
+      commits: [ownCommit],
+      events: [second],
+      carriesOutside: "yes" as unknown as boolean,
+    })), REPO_RULES);
+    expect(badFlag.outcome).toBe("waiting");
+  });
 });

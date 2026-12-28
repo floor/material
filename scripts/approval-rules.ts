@@ -1931,11 +1931,14 @@ export interface LaneApprovalRules {
 }
 
 export interface LanePullMetadata {
+  number?: number;
   login: string;
   type: string;
+  baseRepo?: string;
   headRepo: string;
   headRef: string;
   baseRef: string;
+  headOid?: string;
   outside: boolean;
 }
 
@@ -1984,6 +1987,9 @@ export interface LaneApprovalSnapshot {
   // An incomplete read or ambiguous chronology must set complete to false.
   events: readonly LaneEvidence[];
   pull?: LanePullMetadata;
+  // Trusted reader assertion that our PR carries a verified outside source even
+  // when every commit looks like ours; keeps the two-lab floor on fast.
+  carriesOutside?: boolean;
 }
 
 export interface LaneApprovalDecision {
@@ -2196,6 +2202,9 @@ export function decideLaneApprovals(snapshot: LaneApprovalSnapshot, rules: LaneA
     return result("refused", "unknown lane");
   }
   required = laneRule.reviewers;
+  if (snapshot.carriesOutside !== undefined && typeof snapshot.carriesOutside !== "boolean") {
+    return result("waiting", "incomplete or inconsistent lane evidence");
+  }
   const head = snapshot.head.toLowerCase();
   const oids = new Set(snapshot.commits.map(commit => commit.oid.toLowerCase()));
   if (
@@ -2206,6 +2215,28 @@ export function decideLaneApprovals(snapshot: LaneApprovalSnapshot, rules: LaneA
     snapshot.commits.some(commit => !LANE_SHA_RE.test(commit.oid))
   ) {
     return result("waiting", "incomplete or inconsistent lane evidence");
+  }
+  const pull = snapshot.pull;
+  if (pull) {
+    const identityFields = [pull.number, pull.baseRepo, pull.headOid];
+    if (identityFields.some(value => value !== undefined) && identityFields.some(value => value === undefined)) {
+      return result("waiting", "incomplete or inconsistent lane evidence");
+    }
+    if (pull.number !== undefined && (typeof pull.number !== "number" || !Number.isSafeInteger(pull.number) || pull.number < 1)) {
+      return result("waiting", "incomplete or inconsistent lane evidence");
+    }
+    if (pull.baseRepo !== undefined && (typeof pull.baseRepo !== "string" || pull.baseRepo.trim().length === 0)) {
+      return result("waiting", "incomplete or inconsistent lane evidence");
+    }
+    if (pull.headOid !== undefined && (typeof pull.headOid !== "string" || !LANE_SHA_RE.test(pull.headOid))) {
+      return result("waiting", "incomplete or inconsistent lane evidence");
+    }
+    if (pull.baseRepo !== undefined && pull.baseRepo !== snapshot.repository) {
+      return result("refused", "wrong repository for Material lane");
+    }
+    if (pull.headOid !== undefined && pull.headOid.toLowerCase() !== head) {
+      return result("waiting", "incomplete or inconsistent lane evidence");
+    }
   }
 
   // Validate every commit origin up front before granting any merge, bot, or trailer exemption.
@@ -2231,9 +2262,16 @@ export function decideLaneApprovals(snapshot: LaneApprovalSnapshot, rules: LaneA
   const prLab = prParsed ? laneLabOf(prParsed.model, rules) : undefined;
   if (!prLab) notices.push("PR body has no valid terminal Agent signature");
 
-  const pull = snapshot.pull;
-  const isOutsidePull = pull?.outside === true;
-  if (isOutsidePull) required = Math.max(required, 2);
+  const pullMetadata = pull;
+  const isOutsidePull = pullMetadata?.outside === true;
+  const strictOutsideIdentity = Boolean(
+    isOutsidePull &&
+    pullMetadata &&
+    pullMetadata.number !== undefined &&
+    pullMetadata.baseRepo !== undefined &&
+    pullMetadata.headOid !== undefined
+  );
+  if (isOutsidePull || snapshot.carriesOutside === true) required = Math.max(required, 2);
 
   const isBotBranchPull = Boolean(
     pull &&
@@ -2283,6 +2321,20 @@ export function decideLaneApprovals(snapshot: LaneApprovalSnapshot, rules: LaneA
       author: commit.author ?? null,
       committer: commit.committer ?? null,
     });
+
+    if (commit.origin === "verified-outside" && strictOutsideIdentity && pullMetadata) {
+      const authorLogin = commit.author?.login;
+      if (
+        pullMetadata.login.trim().length === 0 ||
+        typeof authorLogin !== "string" ||
+        authorLogin.trim().length === 0
+      ) {
+        return result("waiting", "incomplete or inconsistent lane evidence");
+      }
+      if (authorLogin.toLowerCase() !== pullMetadata.login.toLowerCase()) {
+        return result("refused", "verified-outside commit author does not match pull author login");
+      }
+    }
 
     if (commit.origin === "verified-outside" && !teamIdentity) {
       const line = laneCommitSignature(commit.messageBody);
@@ -2612,7 +2664,8 @@ export function decideLaneRequest(rawRequest: unknown, rules: LaneApprovalRules)
     typeof rawSnapshot.complete !== "boolean" ||
     typeof rawSnapshot.body !== "string" ||
     !Array.isArray(rawSnapshot.commits) ||
-    !Array.isArray(rawSnapshot.events)
+    !Array.isArray(rawSnapshot.events) ||
+    (rawSnapshot.carriesOutside !== undefined && typeof rawSnapshot.carriesOutside !== "boolean")
   ) {
     return makeResult({
       rulesRevision,
@@ -2628,6 +2681,9 @@ export function decideLaneRequest(rawRequest: unknown, rules: LaneApprovalRules)
 
   let pullMeta: LanePullMetadata | undefined;
   if (rawSnapshot.pull !== undefined) {
+    const identityPresent = isPlainObject(rawSnapshot.pull)
+      ? [rawSnapshot.pull.number, rawSnapshot.pull.baseRepo, rawSnapshot.pull.headOid]
+      : [];
     if (
       !isPlainObject(rawSnapshot.pull) ||
       typeof rawSnapshot.pull.login !== "string" ||
@@ -2635,7 +2691,16 @@ export function decideLaneRequest(rawRequest: unknown, rules: LaneApprovalRules)
       typeof rawSnapshot.pull.headRepo !== "string" ||
       typeof rawSnapshot.pull.headRef !== "string" ||
       typeof rawSnapshot.pull.baseRef !== "string" ||
-      typeof rawSnapshot.pull.outside !== "boolean"
+      typeof rawSnapshot.pull.outside !== "boolean" ||
+      (identityPresent.some(value => value !== undefined) && identityPresent.some(value => value === undefined)) ||
+      (rawSnapshot.pull.number !== undefined &&
+        (typeof rawSnapshot.pull.number !== "number" ||
+          !Number.isSafeInteger(rawSnapshot.pull.number) ||
+          rawSnapshot.pull.number < 1)) ||
+      (rawSnapshot.pull.baseRepo !== undefined &&
+        (typeof rawSnapshot.pull.baseRepo !== "string" || rawSnapshot.pull.baseRepo.trim().length === 0)) ||
+      (rawSnapshot.pull.headOid !== undefined &&
+        (typeof rawSnapshot.pull.headOid !== "string" || !LANE_SHA_RE.test(rawSnapshot.pull.headOid)))
     ) {
       return makeResult({
         rulesRevision,
@@ -2649,13 +2714,28 @@ export function decideLaneRequest(rawRequest: unknown, rules: LaneApprovalRules)
       });
     }
     pullMeta = {
+      ...(rawSnapshot.pull.number !== undefined ? { number: rawSnapshot.pull.number } : {}),
       login: rawSnapshot.pull.login,
       type: rawSnapshot.pull.type,
+      ...(rawSnapshot.pull.baseRepo !== undefined ? { baseRepo: rawSnapshot.pull.baseRepo } : {}),
       headRepo: rawSnapshot.pull.headRepo,
       headRef: rawSnapshot.pull.headRef,
       baseRef: rawSnapshot.pull.baseRef,
+      ...(rawSnapshot.pull.headOid !== undefined ? { headOid: rawSnapshot.pull.headOid } : {}),
       outside: rawSnapshot.pull.outside,
     };
+    if (pullMeta.number !== undefined && pullMeta.number !== pr) {
+      return makeResult({
+        rulesRevision,
+        pr,
+        baseTip,
+        head,
+        lane,
+        outcome: "refused",
+        reason: "pull number does not match request",
+        required,
+      });
+    }
   }
 
   const commits: LaneCommit[] = [];
@@ -2794,6 +2874,7 @@ export function decideLaneRequest(rawRequest: unknown, rules: LaneApprovalRules)
       commits,
       events,
       ...(pullMeta ? { pull: pullMeta } : {}),
+      ...(rawSnapshot.carriesOutside !== undefined ? { carriesOutside: rawSnapshot.carriesOutside } : {}),
     },
     rules,
   );
