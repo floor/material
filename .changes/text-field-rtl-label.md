@@ -1,3 +1,3 @@
 Section: Fixed
 
-**Text field**: On right-to-left pages, a server-rendered raised label starts at the correct edge from the first paint. (#1066)
+**Text field**: With inline server-rendered styles, raised labels start at the correct edge on right-to-left pages. (#1066)
