@@ -12,6 +12,7 @@
     "spring-tokens:check",
     "toolbar-collapse-label:check",
     "toolbar-vibrant-selected-button:check",
+    "undefined-defaults:check",
     "upgrade-focus-rest:check"
   ]
 }
