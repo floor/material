@@ -553,7 +553,7 @@ export async function reconcile(api: Request, event: string, data: Delivery, now
     if (pr.state !== "closed" || outside(pr) || !isMerged(pr) || carriedPullNumbers(pr.body).size === 0) continue;
     try {
       if (await landedInBranch(api, pr, pr.base?.ref ?? "next", branchCache)) {
-        await thankCarriedOutsidePulls(api, pr);
+        await thankCarriedOutsidePulls(api, pr, branchCache);
       }
     } catch (error) {
       errors.push(`PR #${pr.number} carried thanks: ${errorMessage(error)}`);

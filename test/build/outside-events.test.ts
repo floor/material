@@ -84,6 +84,25 @@ async function replay(eventFile: string, pulls: Record<number, unknown>, eventNa
         }
         return Response.json({});
       }
+      const pullCommitsMatch = /^\/repos\/floor\/material\/pulls\/(\d+)\/commits$/.exec(path);
+      if (pullCommitsMatch) {
+        const number = Number(pullCommitsMatch[1]);
+        if (number === 1583) {
+          return Response.json([{
+            sha: "75a14546ac38223f5d1a62da8409945a6d7b71df",
+            author: { login: "jay23606" },
+            commit: { author: { email: "jay23606@users.noreply.github.com" } },
+          }]);
+        }
+        if (number === 1584) {
+          return Response.json([{
+            sha: "9".repeat(40),
+            author: { login: "floor" },
+            commit: { author: { email: "jay23606@users.noreply.github.com" } },
+          }]);
+        }
+        return Response.json([]);
+      }
       const pullMatch = /^\/repos\/floor\/material\/pulls\/(\d+)$/.exec(path);
       if (pullMatch) {
         const pull = pulls[Number(pullMatch[1])];
@@ -315,13 +334,15 @@ test("replaying the recorded schedule payload greets an open unmarked outside PR
     expect(pr.base.ref).toBe("next");
     expect(comments[42]).toHaveLength(1);
     expect(comments[42]![0]!.body).toContain("<!-- outside-intake:pull_request:42 -->");
-    expect(comments[42]![0]!.body).toContain("We moved it to `next`, where the coming release is built. If that causes conflicts, we solve them.");
+    expect(comments[42]![0]!.body).toContain("We moved it to `next`, where the coming release is built. If that causes any conflicts, we will fix them for you.");
     expect(comments[42]![0]!.body).toContain("- #7 is reserved for you while you work on it.");
-    expect(comments[42]![0]!.body).toContain("- #9 is already being worked on in #43. A maintainer will tell you what we suggest.");
+    expect(comments[42]![0]!.body).toContain("- #9 is already being worked on in #43. A maintainer will reply here with the next step.");
     expect(comments[42]![0]!.body).toContain("- #12 is a free good first issue you could work on instead.");
     expect(comments[42]![0]!.body).not.toContain("#8 is reserved");
     expect(comments[42]![0]!.body).not.toContain("@someone");
     expect(comments[42]![0]!.body).not.toContain("markdown");
+    expect(comments[42]![0]!.body).toContain("- A maintainer usually replies here within one hour.");
+    expect(comments[42]![0]!.body).toContain("other routine work");
     expect(comments[42]![0]!.body).not.toContain("same day");
   } finally {
     server.stop(true);

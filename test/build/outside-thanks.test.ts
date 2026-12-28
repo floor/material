@@ -51,6 +51,7 @@ function fixture(
   pulls: Record<number, unknown>,
   comments: Record<number, unknown[]> = {},
   cherryPicks: Record<string, number[]> = {},
+  pullCommits: Record<number, unknown[]> = {},
 ) {
   const store: Record<number, Record<string, unknown>[]> = {};
   for (const [key, values] of Object.entries(comments)) store[Number(key)] = [...values as Record<string, unknown>[]];
@@ -86,10 +87,14 @@ function fixture(
     }
     const commentsMatch = /^issues\/(\d+)\/comments$/.exec(route);
     if (commentsMatch) return Response.json(store[Number(commentsMatch[1])] ?? []);
+    const pullCommitsMatch = /^pulls\/(\d+)\/commits$/.exec(route);
+    if (pullCommitsMatch) return Response.json(pullCommits[Number(pullCommitsMatch[1])] ?? []);
     const commitPullsMatch = /^commits\/([0-9a-f]{40})\/pulls$/.exec(route);
     if (commitPullsMatch) {
       return Response.json((cherryPicks[commitPullsMatch[1]!] ?? []).map(number => ({ number })));
     }
+    if (route === "git/ref/heads/next") return Response.json({ object: { sha: "f".repeat(40) } });
+    if (/^compare\/.*\.\.\.f{40}$/.test(route)) return Response.json({ status: "ahead" });
     throw new Error(`unexpected request ${path}`);
   };
   return { api, writes, store };
@@ -97,10 +102,10 @@ function fixture(
 
 test("the landed and shipped messages are the fixed text plus handle, version and link only", () => {
   expect(landedMessage("alice-contributor", "next")).toBe(
-    "Thank you, @alice-contributor! Your change is merged and ships in the next release. Nothing more is needed from you.",
+    "Thank you, @alice-contributor! Your change is merged and ships in the next release. Nothing more is needed from you. We will post here again when it is released.",
   );
   expect(landedMessage("alice-contributor", "main")).toBe(
-    "Thank you, @alice-contributor! Your change is merged and ships in the next stable release. Nothing more is needed from you.",
+    "Thank you, @alice-contributor! Your change is merged and ships in the next stable release. Nothing more is needed from you. We will post here again when it is released.",
   );
   expect(landedMessage("alice-contributor", "3.18.x")).toContain("ships in the next patch release.");
   expect(landedMessage("alice-contributor", "release/3.18.x")).toContain("ships in the next patch release.");
@@ -114,8 +119,9 @@ test("the landed and shipped messages are the fixed text plus handle, version an
   expect(shippedMessage("alice-contributor", "3.24.0", [501, 500])).toBe(
     "Released today in material 3.24.0: https://github.com/floor/material/releases/tag/v3.24.0. Thank you, @alice-contributor! This release also includes your pull requests #500, #501.",
   );
-  expect(waitingReminderMessage("alice-contributor")).toContain("day 14");
-  expect(waitingReminderMessage("alice-contributor")).toContain("pull request stays open");
+  expect(waitingReminderMessage("alice-contributor")).toBe(
+    "Hi @alice-contributor! Whenever you have time, we would be glad to read your reply here. If we have not heard back by day 14, the issue becomes free for others. Your pull request stays open, so you can continue at any time. Thank you for your work so far!\n\n_This is an automatic message._",
+  );
   for (const text of [landedMessage("alice", "next"), shippedMessage("alice", "3.24.0")]) {
     expect(text).not.toContain("@someone");
     expect(text).not.toContain("markdown");
@@ -142,7 +148,10 @@ test("a landed outside pull request gets one marked thank-you and a later marker
 });
 
 test("a merge commit of ours still thanks the outside author once, and a carried PR thanks its outside pull request", async () => {
-  const { api, writes } = fixture({ 500: outside, 600: team });
+  const { api, writes } = fixture({ 500: outside, 600: team }, {}, {}, {
+    600: [{ sha: "1".repeat(40), author: { login: "floor" }, commit: { author: { email: "alice@example.com" } } }],
+    500: [{ sha: "2".repeat(40), author: { login: "alice-contributor" }, commit: { author: { email: "alice@example.com" } } }],
+  });
   expect(await thankCarriedOutsidePulls(api, team)).toEqual([500]);
   expect(writes).toEqual([
     ["POST", "issues/500/comments", { body: `${landedMarker(500)}\n\n${landedMessage("alice-contributor", "next")}` }],
@@ -217,7 +226,7 @@ test("commit subjects and full messages name pull requests from GitHub, merge-tr
     "merge: #1584 unbound rows\n\nCarries #1583 by an outside contributor",
     "Carries #601 by @bob: carried change",
     "Fix #999 is not a pull request",
-  ])).toEqual([601, 1583, 1584]);
+  ])).toEqual([1584]);
   expect(previousStableVersion(
     "# Changelog\n\n[3.24.0]: https://github.com/floor/material/compare/v3.23.15...v3.24.0\n",
     "3.24.0",
@@ -226,17 +235,26 @@ test("commit subjects and full messages name pull requests from GitHub, merge-tr
 });
 
 test("a stable release comments version and notes link once, on the first stable version only", async () => {
-  const otherOutside = { ...outside, number: 601, user: { login: "bob-contributor", type: "User" }, body: "Fixes #8" };
-  const teamOther = { ...team, number: 502, body: "Internal change" };
+  const otherOutside = {
+    ...outside,
+    number: 601,
+    merge_commit_sha: "b".repeat(40),
+    user: { login: "bob-contributor", type: "User" },
+    body: "Fixes #8",
+  };
+  const teamOther = { ...team, number: 502, merge_commit_sha: "9".repeat(40), body: "Internal change" };
   const carriedTeam = { ...team, number: 600, body: "Carries #601" };
-  const { api, writes, store } = fixture({ 500: outside, 502: teamOther, 600: carriedTeam, 601: otherOutside });
-  const messages = [
-    "Merge pull request #500: outside work",
-    "Merge PR #600: carry outside work",
-    "Merge pull request #502: ours",
+  const { api, writes, store } = fixture({ 500: outside, 502: teamOther, 600: carriedTeam, 601: otherOutside }, {}, {}, {
+    600: [{ sha: "3".repeat(40), author: { login: "floor" }, commit: { author: { email: "bob@example.com" } } }],
+    601: [{ sha: "4".repeat(40), author: { login: "bob-contributor" }, commit: { author: { email: "bob@example.com" } } }],
+  });
+  const commits = [
+    { sha: outside.merge_commit_sha, message: "Merge pull request #500: outside work" },
+    { sha: team.merge_commit_sha, message: "Merge PR #600: carry outside work" },
+    { sha: teamOther.merge_commit_sha, message: "Merge pull request #502: ours" },
   ];
   const releaseNow = Date.parse("2026-12-22T12:00:00Z");
-  expect(await thankStableRelease(api, "3.24.0", messages, releaseNow)).toEqual([500, 601]);
+  expect(await thankStableRelease(api, "3.24.0", commits, releaseNow)).toEqual([500, 601]);
   const expected500 = `${shippedMarker(500)}\n\n${shippedMessage("alice-contributor", "3.24.0")}`;
   const expected601 = `${shippedMarker(601)}\n\n${shippedMessage("bob-contributor", "3.24.0")}`;
   expect(writes).toEqual([
@@ -244,25 +262,33 @@ test("a stable release comments version and notes link once, on the first stable
     ["POST", "issues/601/comments", { body: expected601 }],
   ]);
   expect(store[500]![0]!.body).toContain("<!-- outside-thanks:shipped:500 -->");
-  expect(await thankStableRelease(api, "3.24.0", messages, releaseNow)).toEqual([]);
+  expect(await thankStableRelease(api, "3.24.0", commits, releaseNow)).toEqual([]);
   // A backport or republished release never posts a second version message.
-  expect(await thankStableRelease(api, "3.23.17", messages, releaseNow + 3 * 24 * 3_600_000)).toEqual([]);
+  expect(await thankStableRelease(api, "3.23.17", commits, releaseNow + 3 * 24 * 3_600_000)).toEqual([]);
   expect(writes).toHaveLength(2);
 });
 
 test("one shipped message per person per release goes on their latest pull request and names the others", async () => {
-  const second = { ...outside, number: 501, created_at: "2026-12-21T12:00:00Z" };
+  const second = {
+    ...outside,
+    number: 501,
+    merge_commit_sha: "1".repeat(40),
+    created_at: "2026-12-21T12:00:00Z",
+  };
   const { api, writes, store } = fixture({ 500: outside, 501: second });
-  const messages = ["Merge pull request #500: first", "Merge pull request #501: second"];
+  const commits = [
+    { sha: outside.merge_commit_sha, message: "Merge pull request #500: first" },
+    { sha: second.merge_commit_sha, message: "Merge pull request #501: second" },
+  ];
   const releaseNow = Date.parse("2026-12-22T12:00:00Z");
-  expect(await thankStableRelease(api, "3.24.0", messages, releaseNow)).toEqual([501]);
+  expect(await thankStableRelease(api, "3.24.0", commits, releaseNow)).toEqual([501]);
   expect(writes).toEqual([
     ["POST", "issues/501/comments", {
       body: `${shippedMarker(500)}\n${shippedMarker(501)}\n\n${shippedMessage("alice-contributor", "3.24.0", [500])}`,
     }],
   ]);
   expect(store[500]).toBeUndefined();
-  expect(await thankStableRelease(api, "3.24.0", messages, releaseNow)).toEqual([]);
+  expect(await thankStableRelease(api, "3.24.0", commits, releaseNow)).toEqual([]);
   expect(writes).toHaveLength(1);
 });
 
@@ -271,17 +297,133 @@ test("reverted work gets no shipped message", async () => {
     'Revert "Merge pull request #500: outside work"',
     'Revert "fix(button): round shape (#501)"',
   ])).toEqual([500, 501]);
-  const { api, writes } = fixture({ 500: outside, 600: team });
+  const { api, writes } = fixture({ 500: outside, 600: team }, {}, {}, {
+    600: [{ author: { login: "floor" }, commit: { author: { email: "alice@example.com" } } }],
+    500: [{ author: { login: "alice-contributor" }, commit: { author: { email: "alice@example.com" } } }],
+  });
   expect(await thankStableRelease(api, "3.24.0", [
-    "Merge pull request #500: outside work",
-    'Revert "Merge pull request #500: outside work"',
+    { sha: outside.merge_commit_sha, message: "Merge pull request #500: outside work" },
+    { sha: "7".repeat(40), message: 'Revert "Merge pull request #500: outside work"' },
   ], Date.parse("2026-12-22T12:00:00Z"))).toEqual([]);
   expect(writes).toEqual([]);
   expect(await thankStableRelease(api, "3.24.0", [
-    "Merge PR #600: carry outside work",
-    'Revert "Merge PR #600: carry outside work"',
+    { sha: team.merge_commit_sha, message: "Merge PR #600: carry outside work" },
+    { sha: "8".repeat(40), message: 'Revert "Merge PR #600: carry outside work"' },
   ], Date.parse("2026-12-22T12:00:00Z"))).toEqual([]);
   expect(writes).toEqual([]);
+});
+
+test("a release does not thank a pull request merely named by commit prose or Carries lines", async () => {
+  const { api, writes } = fixture({ 500: outside });
+  expect(await thankStableRelease(api, "3.24.0", [{
+    sha: "1".repeat(40),
+    message: "fix: unrelated change (#500)\n\nCarries #500 and mentions #600",
+  }], Date.parse("2026-12-22T12:00:00Z"))).toEqual([]);
+  expect(writes).toEqual([]);
+});
+
+test("a carried pull request is credited only when the carrier is ours, merged in the range, says Carries and shares a commit author", async () => {
+  const outside1863 = {
+    ...outside,
+    number: 1863,
+    merge_commit_sha: "a".repeat(40),
+    user: { login: "luckey8031", type: "User" },
+    body: "Fixes #7",
+  };
+  const carrier2374 = {
+    ...team,
+    number: 2374,
+    merge_commit_sha: "b".repeat(40),
+    body: "Carries #1863 by @luckey8031.",
+  };
+  const commitMap = {
+    2374: [{
+      sha: "2".repeat(40),
+      author: { login: "floor" },
+      commit: { author: { email: "luckey8031@users.noreply.github.com" } },
+    }],
+    1863: [{
+      sha: "3".repeat(40),
+      author: { login: "luckey8031" },
+      commit: { author: { email: "luckey8031@users.noreply.github.com" } },
+    }],
+  };
+  const range = [{
+    sha: carrier2374.merge_commit_sha,
+    message: "Merge pull request #2374: cherry-pick contributor work",
+  }];
+  const releaseNow = Date.parse("2026-12-22T12:00:00Z");
+  // #1863 is carried by #2374 as a cherry-pick with a new sha: no ancestry is required.
+  const ok = fixture({ 1863: outside1863, 2374: carrier2374 }, {}, {}, commitMap);
+  expect(await thankStableRelease(ok.api, "3.24.0", range, releaseNow)).toEqual([1863]);
+  expect(ok.writes).toEqual([
+    ["POST", "issues/1863/comments", { body: `${shippedMarker(1863)}\n\n${shippedMessage("luckey8031", "3.24.0")}` }],
+  ]);
+
+  const notOurs = fixture({ 1863: outside1863, 2374: { ...carrier2374, author_association: "COLLABORATOR" } }, {}, {}, commitMap);
+  expect(await thankStableRelease(notOurs.api, "3.24.0", range, releaseNow)).toEqual([]);
+  expect(notOurs.writes).toEqual([]);
+
+  const outOfRange = fixture({ 1863: outside1863, 2374: carrier2374 }, {}, {}, commitMap);
+  expect(await thankStableRelease(outOfRange.api, "3.24.0", [{
+    sha: "4".repeat(40),
+    message: range[0]!.message,
+  }], releaseNow)).toEqual([]);
+  expect(outOfRange.writes).toEqual([]);
+
+  const unmerged = fixture({ 1863: outside1863, 2374: { ...carrier2374, merged: false, merged_at: null } }, {}, {}, commitMap);
+  expect(await thankStableRelease(unmerged.api, "3.24.0", range, releaseNow)).toEqual([]);
+  expect(unmerged.writes).toEqual([]);
+
+  const noCarries = fixture({ 1863: outside1863, 2374: { ...carrier2374, body: "Internal change" } }, {}, {}, commitMap);
+  expect(await thankStableRelease(noCarries.api, "3.24.0", range, releaseNow)).toEqual([]);
+  expect(noCarries.writes).toEqual([]);
+
+  const wrongAuthor = fixture({ 1863: outside1863, 2374: carrier2374 }, {}, {}, {
+    2374: [{ author: { login: "floor" }, commit: { author: { email: "floor@example.com" } } }],
+    1863: [{ author: { login: "luckey8031" }, commit: { author: { email: "luckey@example.com" } } }],
+  });
+  expect(await thankStableRelease(wrongAuthor.api, "3.24.0", range, releaseNow)).toEqual([]);
+  expect(wrongAuthor.writes).toEqual([]);
+  expect(await thankCarriedOutsidePulls(wrongAuthor.api, carrier2374)).toEqual([]);
+  expect(wrongAuthor.writes).toEqual([]);
+});
+
+test("every pull request that got the landed message is reached by the release message unless its work was reverted", async () => {
+  const revertedOutside = {
+    ...outside,
+    number: 502,
+    merge_commit_sha: "2".repeat(40),
+    user: { login: "carol-contributor", type: "User" },
+  };
+  const bobOutside = {
+    ...outside,
+    number: 601,
+    merge_commit_sha: "3".repeat(40),
+    user: { login: "bob-contributor", type: "User" },
+  };
+  const carrier = { ...team, number: 600, body: "Carries #601" };
+  const { api, writes, store } = fixture({ 500: outside, 502: revertedOutside, 600: carrier, 601: bobOutside }, {}, {}, {
+    600: [{ author: { login: "floor" }, commit: { author: { email: "bob@example.com" } } }],
+    601: [{ author: { login: "bob-contributor" }, commit: { author: { email: "bob@example.com" } } }],
+  });
+  expect(await thankLandedPull(api, outside)).toBe(true);
+  expect(await thankLandedPull(api, revertedOutside)).toBe(true);
+  expect(await thankCarriedOutsidePulls(api, carrier)).toEqual([601]);
+  expect(writes).toHaveLength(3);
+  const commits = [
+    { sha: outside.merge_commit_sha, message: "Merge pull request #500: direct" },
+    { sha: revertedOutside.merge_commit_sha, message: "Merge pull request #502: undone" },
+    { sha: "4".repeat(40), message: 'Revert "Merge pull request #502: undone"' },
+    { sha: carrier.merge_commit_sha, message: "Merge pull request #600: carry" },
+  ];
+  expect(await thankStableRelease(api, "3.24.0", commits, Date.parse("2026-12-22T12:00:00Z"))).toEqual([500, 601]);
+  expect(store[502]).toHaveLength(1);
+  expect(store[502]![0]!.body).toContain(landedMarker(502));
+  expect(store[502]![0]!.body).not.toContain("outside-thanks:shipped");
+  expect(store[500]![1]!.body).toContain(shippedMarker(500));
+  expect(store[601]![1]!.body).toContain(shippedMarker(601));
+  expect(writes).toHaveLength(5);
 });
 
 test("the day-10 waiting reminder is sent once, stays out before day 10 and at day 14", async () => {
@@ -300,15 +442,38 @@ test("the day-10 waiting reminder is sent once, stays out before day 10 and at d
   expect(waitingReminderMessage("alice-contributor")).not.toContain("@someone");
 });
 
-test("a cherry-picked commit without a PR number in its subject resolves the original commit's pull request", async () => {
-  const original = "a".repeat(40);
+test("a cherry-picked commit without a PR number in its subject resolves its own merge commit's pull request", async () => {
+  const original = outside.merge_commit_sha;
   const { api, writes } = fixture({ 500: outside }, {}, { [original]: [500] });
-  expect(await thankStableRelease(api, "3.24.0", [
-    `fix(button): round shape\n\n(cherry picked from commit ${original})`,
-  ], Date.parse("2026-12-22T12:00:00Z"))).toEqual([500]);
+  expect(await thankStableRelease(api, "3.24.0", [{
+    sha: "c".repeat(40),
+    message: `fix(button): round shape\n\n(cherry picked from commit ${original})`,
+  }], Date.parse("2026-12-22T12:00:00Z"))).toEqual([500]);
   expect(writes).toEqual([
     ["POST", "issues/500/comments", { body: `${shippedMarker(500)}\n\n${shippedMessage("alice-contributor", "3.24.0")}` }],
   ]);
+  // A cherry-pick note pointing at another pull request's commit does not credit this one.
+  const mismatch = fixture({ 500: outside }, {}, { ["a".repeat(40)]: [500] });
+  expect(await thankStableRelease(mismatch.api, "3.24.0", [{
+    sha: "c".repeat(40),
+    message: `fix(button): shape\n\n(cherry picked from commit ${"a".repeat(40)})`,
+  }], Date.parse("2026-12-22T12:00:00Z"))).toEqual([]);
+  expect(mismatch.writes).toEqual([]);
+});
+
+test("a cherry-pick note whose source commit is missing (422) is skipped instead of failing the release", async () => {
+  const base = fixture({ 500: outside });
+  const api = async (path: string, method = "GET", data?: unknown) => {
+    if (/^commits\/[0-9a-f]{40}\/pulls$/.test(path.split("?")[0]!)) {
+      return Response.json({ message: "No commit found for SHA" }, { status: 422 });
+    }
+    return base.api(path, method, data);
+  };
+  expect(await thankStableRelease(api, "3.24.0", [{
+    sha: "e".repeat(40),
+    message: `fix(button): shape\n\n(cherry picked from commit ${"a".repeat(40)})`,
+  }], Date.parse("2026-12-22T12:00:00Z"))).toEqual([]);
+  expect(base.writes).toEqual([]);
 });
 
 test("a release within a day of the merge replaces the landed comment with one shipped comment", async () => {
@@ -323,7 +488,8 @@ test("a release within a day of the merge replaces the landed comment with one s
     }],
   };
   const existing = fixture({ 500: outside }, landed);
-  expect(await thankStableRelease(existing.api, "3.24.0", ["Merge pull request #500: work"], released)).toEqual([500]);
+  const commits = [{ sha: outside.merge_commit_sha, message: "Merge pull request #500: work" }];
+  expect(await thankStableRelease(existing.api, "3.24.0", commits, released)).toEqual([500]);
   expect(existing.writes).toEqual([
     ["PATCH", "issues/comments/77", {
       body: `${landedMarker(500)}\n${shippedMarker(500)}\n\n${shippedMessage("alice-contributor", "3.24.0")}`,
@@ -332,7 +498,7 @@ test("a release within a day of the merge replaces the landed comment with one s
   expect(existing.store[500]).toHaveLength(1);
 
   const early = fixture({ 500: outside });
-  expect(await thankStableRelease(early.api, "3.24.0", ["Merge pull request #500: work"], released)).toEqual([500]);
+  expect(await thankStableRelease(early.api, "3.24.0", commits, released)).toEqual([500]);
   expect(early.writes).toEqual([
     ["POST", "issues/500/comments", {
       body: `${landedMarker(500)}\n${shippedMarker(500)}\n\n${shippedMessage("alice-contributor", "3.24.0")}`,
@@ -372,6 +538,7 @@ async function releaseCliFixture(dryRun: boolean, revertKind?: "body" | "subject
     return result.stdout.toString().trim();
   };
   const writes: { method: string; path: string; body: string }[] = [];
+  let headSha = "";
   const server = Bun.serve({
     hostname: "127.0.0.1",
     port: 0,
@@ -385,7 +552,7 @@ async function releaseCliFixture(dryRun: boolean, revertKind?: "body" | "subject
       if (url.pathname === "/repos/floor/material/pulls/500") {
         return Response.json({
           number: 500, merged: true, merged_at: "2026-12-20T10:00:00Z",
-          merge_commit_sha: "d".repeat(40),
+          merge_commit_sha: headSha || "d".repeat(40),
           user: { login: "alice-contributor", type: "User" }, author_association: "CONTRIBUTOR",
           title: "**@someone** markdown title",
           base: { ref: "next" },
@@ -406,6 +573,7 @@ async function releaseCliFixture(dryRun: boolean, revertKind?: "body" | "subject
   git("add", "note.txt");
   git("commit", "-m", "Merge pull request #500: outside work");
   const outsideCommit = git("rev-parse", "HEAD");
+  headSha = outsideCommit;
   if (revertKind) {
     writeFileSync(join(cwd, "note.txt"), "undo\n");
     git("add", "note.txt");

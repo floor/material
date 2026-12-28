@@ -346,7 +346,17 @@ describe("outside PR delivery", () => {
       const route = path.split("?")[0];
       if (route === "pulls") return Response.json([]);
       if (route === "pulls/42") return Response.json(internal);
+      if (route === "pulls/42/commits") return Response.json([{
+        sha: "1".repeat(40),
+        author: { login: "floor" },
+        commit: { author: { email: "alice@example.com" } },
+      }]);
       if (route === "pulls/500") return Response.json(carried);
+      if (route === "pulls/500/commits") return Response.json([{
+        sha: "2".repeat(40),
+        author: { login: "alice-contributor" },
+        commit: { author: { email: "alice@example.com" } },
+      }]);
       if (route === "issues/500/comments") return Response.json(comments);
       if (route === "git/ref/heads/next") return Response.json({ object: { sha: "f".repeat(40) } });
       if (route.startsWith("compare/")) return Response.json({ status: "ahead" });

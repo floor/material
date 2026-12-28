@@ -120,12 +120,12 @@ export function greetingText(body, options = {}) {
   const reserved = reservedIssues(body, closingIssuesReferences).issues;
   const lines = ["Thank you for this pull request. **Nothing is needed from you right now.**"];
   if (movedToNext) {
-    lines.push("", "We moved it to `next`, where the coming release is built. If that causes conflicts, we solve them.");
+    lines.push("", "We moved it to `next`, where the coming release is built. If that causes any conflicts, we will fix them for you.");
   }
   lines.push(
     "",
-    "- A maintainer replies here within one hour.",
-    "- We take care of generated files, the changelog and other small mechanical work.",
+    "- A maintainer usually replies here within one hour.",
+    "- We take care of generated files, the changelog and other routine work.",
   );
   if (reserved.length) {
     let conflict = false;
@@ -133,14 +133,14 @@ export function greetingText(body, options = {}) {
       const other = otherPullFor(alreadyReserved, number);
       if (other) conflict = true;
       lines.push(other
-        ? `- #${number} is already being worked on in #${other}. A maintainer will tell you what we suggest.`
+        ? `- #${number} is already being worked on in #${other}. A maintainer will reply here with the next step.`
         : `- #${number} is reserved for you while you work on it.`);
     }
     if (conflict && Number.isSafeInteger(freeGoodFirstIssue) && freeGoodFirstIssue > 0) {
       lines.push(`- #${freeGoodFirstIssue} is a free good first issue you could work on instead.`);
     }
   } else {
-    lines.push("- Does this solve an issue? Write `Fixes #123` in the description and we reserve it for you.");
+    lines.push("- If this solves an issue, add `Fixes #123` to the description and we will reserve it for you.");
   }
   lines.push("", "_This is an automatic message._");
   return lines.join("\n");
