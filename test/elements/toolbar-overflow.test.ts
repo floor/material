@@ -276,12 +276,16 @@ describe("slotted toolbar overflow", () => {
     row._a();
     expect(activations).toBe(1);
     let updates = 0;
-    const host = document.createElement("div");
+    const host = document.createElement("div") as HTMLElement & {
+      component?: { bar?: HTMLElement; resources?: { destroyed: boolean; add(cleanup: () => void): void } };
+    };
     const child = document.createElement("span");
     child.textContent = "one";
     host.append(child);
     document.body.append(host);
-    watchSlotted(host, { _u: () => updates++ } as unknown as HTMLElement & { _u?: () => void });
+    const bar = { _u: () => updates++ } as unknown as HTMLElement & { _u?: () => void; _w?: boolean };
+    host.component = { bar, resources: { destroyed: false, add() {} } };
+    watchSlotted(host, bar);
     expect(updates).toBe(1);
     updates = 0;
     const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
@@ -449,7 +453,10 @@ describe("slotted toolbar overflow", () => {
     host.append(nested, direct);
     document.body.append(host);
     let updates = 0;
-    const bar = { _u: () => { updates++; } } as unknown as HTMLElement & { _u?: () => void };
+    const bar = { _u: () => { updates++; } } as unknown as HTMLElement & { _u?: () => void; _w?: boolean };
+    (host as HTMLElement & {
+      component?: { bar?: HTMLElement; resources?: { destroyed: boolean; add(cleanup: () => void): void } };
+    }).component = { bar, resources: { destroyed: false, add() {} } };
     const stop = watchSlotted(host, bar);
     expect(typeof stop).toBe("function");
     expect(updates).toBe(1);
@@ -475,11 +482,11 @@ describe("slotted toolbar overflow", () => {
   test("slotted watch registers its cleanup with toolbar resources and skips a destroyed toolbar", () => {
     const cleanups: (() => void)[] = [];
     const host = document.createElement("div") as HTMLElement & {
-      component?: { resources?: { destroyed: boolean; add(cleanup: () => void): void } };
+      component?: { bar?: HTMLElement; resources?: { destroyed: boolean; add(cleanup: () => void): void } };
     };
-    host.component = { resources: { destroyed: false, add: (cleanup: () => void) => { cleanups.push(cleanup); } } };
     let updates = 0;
     const bar = { _u: () => { updates++; } } as unknown as HTMLElement & { _u?: () => void; _w?: boolean };
+    host.component = { bar, resources: { destroyed: false, add: (cleanup: () => void) => { cleanups.push(cleanup); } } };
     const stop = watchSlotted(host, bar);
     expect(cleanups).toHaveLength(1);
     expect(updates).toBe(1);
@@ -487,9 +494,12 @@ describe("slotted toolbar overflow", () => {
     cleanups[0]!();
     expect(updates).toBe(1);
     const destroyedHost = document.createElement("div") as HTMLElement & {
-      component?: { resources?: { destroyed: boolean; add(cleanup: () => void): void } };
+      component?: { bar?: HTMLElement; resources?: { destroyed: boolean; add(cleanup: () => void): void } };
     };
-    destroyedHost.component = { resources: { destroyed: true, add: (cleanup: () => void) => { cleanups.push(cleanup); } } };
+    destroyedHost.component = {
+      bar: document.createElement("div"),
+      resources: { destroyed: true, add: (cleanup: () => void) => { cleanups.push(cleanup); } },
+    };
     const skipped = watchSlotted(destroyedHost, { _u: () => { updates++; } } as unknown as HTMLElement & { _u?: () => void; _w?: boolean });
     expect(typeof skipped).toBe("function");
     expect(updates).toBe(1);
@@ -544,5 +554,55 @@ describe("slotted toolbar overflow", () => {
     expect(other.getAttribute("tabindex")).toBe("-1");
     second.destroy();
     expect(other.getAttribute("tabindex")).toBe("0");
+  });
+  test("slotted watch installs nothing when the toolbar was removed before the leaf arrived", async () => {
+    const host = document.createElement("div") as HTMLElement & {
+      component?: { bar?: HTMLElement; resources?: { destroyed: boolean; add(cleanup: () => void): void } } | null;
+    };
+    host.component = null;
+    const child = document.createElement("span");
+    child.setAttribute("label", "one");
+    host.append(child);
+    document.body.append(host);
+    let updates = 0;
+    const bar = { _u: () => { updates++; } } as unknown as HTMLElement & { _u?: () => void; _w?: boolean };
+    const stop = watchSlotted(host, bar);
+    expect(typeof stop).toBe("function");
+    expect(bar._w).toBeUndefined();
+    const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
+    child.setAttribute("label", "two");
+    await tick();
+    child.dispatchEvent(new Event("change", { bubbles: true }));
+    await tick();
+    expect(updates).toBe(0);
+    stop();
+  });
+
+  test("slotted watch installs nothing on a stale bar after the toolbar was rebuilt before the leaf arrived", async () => {
+    const host = document.createElement("div") as HTMLElement & {
+      component?: { bar?: HTMLElement; resources?: { destroyed: boolean; add(cleanup: () => void): void } } | null;
+    };
+    const cleanups: (() => void)[] = [];
+    host.component = {
+      bar: document.createElement("div"),
+      resources: { destroyed: false, add: (cleanup: () => void) => { cleanups.push(cleanup); } },
+    };
+    const child = document.createElement("span");
+    child.setAttribute("label", "one");
+    host.append(child);
+    document.body.append(host);
+    let updates = 0;
+    const bar = { _u: () => { updates++; } } as unknown as HTMLElement & { _u?: () => void; _w?: boolean };
+    const stop = watchSlotted(host, bar);
+    expect(typeof stop).toBe("function");
+    expect(bar._w).toBeUndefined();
+    expect(cleanups).toHaveLength(0);
+    const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
+    child.setAttribute("label", "two");
+    await tick();
+    child.dispatchEvent(new Event("change", { bubbles: true }));
+    await tick();
+    expect(updates).toBe(0);
+    stop();
   });
 });

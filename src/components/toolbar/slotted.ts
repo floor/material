@@ -38,10 +38,14 @@ export default (element: HTMLElement) => {
 };
 
 export const watch = (host: HTMLElement, bar: HTMLElement & { _u?: () => void; _w?: boolean }): (() => void) => {
-  const resources = (host as HTMLElement & {
-    component?: { resources?: { destroyed?: boolean; add(cleanup: () => void): void } };
-  }).component?.resources;
-  if (bar._w || resources?.destroyed) return () => {};
+  const component = (host as HTMLElement & {
+    component?: {
+      bar?: HTMLElement;
+      resources?: { destroyed?: boolean; add(cleanup: () => void): void };
+    } | null;
+  }).component;
+  const resources = component?.resources;
+  if (bar._w || !resources || resources.destroyed || component?.bar !== bar) return () => {};
   bar._w = true;
   const foreign = (node: Node): boolean => {
     for (let element = (node.nodeType === 1 ? node : node.parentElement) as Element | null;
