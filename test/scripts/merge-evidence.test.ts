@@ -38,6 +38,13 @@ const rules = JSON.parse(readFileSync(resolve(root, ".github/merge-evidence-rule
 const fixture = JSON.parse(readFileSync(resolve(root, "test/scripts/fixtures/merge-evidence/recorded.json"), "utf8"));
 const syncFixture = JSON.parse(readFileSync(resolve(root, "test/scripts/fixtures/merge-evidence/history-sync.json"), "utf8"));
 const sync2175 = JSON.parse(readFileSync(resolve(root, "test/scripts/fixtures/merge-evidence/history-sync-2175.json"), "utf8"));
+type CiJobFixture = { name: string; status: string; conclusion: string };
+const CI_RUN_JOBS = JSON.parse(
+  readFileSync(resolve(root, "test/scripts/fixtures/ci-run-jobs.json"), "utf8"),
+) as Record<string, CiJobFixture[]>;
+const FULL_CI_JOBS = CI_RUN_JOBS["52285261398"]!;
+const SMALL_CI_JOBS = CI_RUN_JOBS["52332584396"]!;
+fixture.jobs["12345678"] = FULL_CI_JOBS;
 
 const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value));
 const FAST_FILES = ["src/components/button/button.ts"];
@@ -562,6 +569,113 @@ describe("merge evidence", () => {
     expect(unreadable.gaps.join("\n")).toMatch(/66666666.*jobs/i);
   });
 
+  test("named Full CI per-row job proof uses the real full and small run lists", async () => {
+    const withCoreFullCiRow = (id: string) => appendFullGroupRows(gateLog(text => text.replace(
+      "| browser | `bun run core:check` | pass | 210 |",
+      `| browser | \`bun run core:check\` | n/a: covered by Full CI ${id} | 0 |`,
+    )));
+    const body = withCoreFullCiRow("12345678");
+    const full = await verifyEvidence(input({ body, runJobs: () => FULL_CI_JOBS }));
+    expect(full.ok, full.gaps.join("\n")).toBe(true);
+
+    const small = await verifyEvidence(input({ body, runJobs: () => SMALL_CI_JOBS }));
+    expect(small.ok).toBe(false);
+    expect(small.gaps.join("\n")).toContain("bun run core:check");
+
+    for (const [label, mutate] of [
+      ["skipped", (jobs: CiJobFixture[]) => jobs.map(job => job.name === "browser (components-a)" ? { ...job, conclusion: "skipped" } : job)],
+      ["failed", (jobs: CiJobFixture[]) => jobs.map(job => job.name === "browser (components-a)" ? { ...job, conclusion: "failure" } : job)],
+      ["incomplete", (jobs: CiJobFixture[]) => jobs.map(job => job.name === "browser (components-a)" ? { ...job, status: "in_progress", conclusion: "success" } : job)],
+    ] as const) {
+      const result = await verifyEvidence(input({ body, runJobs: () => mutate(FULL_CI_JOBS) }));
+      expect(result.ok, label).toBe(false);
+      expect(result.gaps.join("\n"), label).toContain("bun run core:check");
+    }
+
+    const unreadable = await verifyEvidence(input({ body, runJobs: () => null }));
+    expect(unreadable.ok).toBe(false);
+    expect(unreadable.gaps.join("\n")).toContain("bun run core:check");
+  });
+
+  test("real push-to-next run covers host rows on its small job list and names missing shards", async () => {
+    const baseMain = "b03d023a90000000000000000000000000000000";
+    const patchHead = "73b15bbe70000000000000000000000000000000";
+    const smallRunId = "52332584396";
+    const changedFiles = ["package.json", "CHANGELOG.md", "src/styles/components/_fab.scss"];
+    const baseLog = fullReleaseLog({
+      base: baseMain,
+      head: patchHead,
+      changedFiles,
+      lane: "core",
+      fullCi: "50725000000",
+    });
+    const withHostFullCi = baseLog
+      .replace("Full CI: 50725000000", `Full CI: ${smallRunId}`)
+      .replace(
+        "| browser | `bun run elements:check:a` | pass | 1 |",
+        `| browser | \`bun run elements:check:a\` | n/a: covered by Full CI ${smallRunId} | 0 |`,
+      )
+      .replace(
+        "| browser | `bun run md2:check` | pass | 1 |",
+        `| browser | \`bun run md2:check\` | n/a: covered by Full CI ${smallRunId} | 0 |`,
+      )
+      .replace(
+        "| browser | `bun run segmented-button:check` | pass | 1 |",
+        `| browser | \`bun run segmented-button:check\` | n/a: covered by Full CI ${smallRunId} | 0 |`,
+      );
+    expect(withHostFullCi.match(/n\/a: covered by Full CI 52332584396/g)).toHaveLength(3);
+    const withCoreFullCi = withHostFullCi.replace(
+      "| browser | `bun run core:check` | pass | 1 |",
+      `| browser | \`bun run core:check\` | n/a: covered by Full CI ${smallRunId} | 0 |`,
+    );
+    expect(withCoreFullCi).toContain("bun run core:check` | n/a: covered by Full CI 52332584396");
+    const inputFor = (body: string) => ({
+      rules,
+      head: patchHead,
+      pull: {
+        number: 2014,
+        state: "open",
+        draft: false,
+        author_association: "OWNER",
+        user: { login: "floor" },
+        base: { ref: "main", sha: baseMain },
+        head: { ref: "release/3.21.1", sha: patchHead, repo: { id: 1, full_name: rules.repository } },
+      },
+      branchTip: baseMain,
+      changedFiles,
+      commits: [{
+        sha: patchHead,
+        parents: [{ sha: baseMain }],
+        author: { login: "floor" },
+        commit: { message: "chore(release): 3.21.1\n\nAgent: Gemini Neon 4 · reviewer" },
+      }],
+      comments: [
+        { id: 2014, author_association: "OWNER", user: { login: "floor" }, body, created_at: "2026-12-21T04:00:00Z" },
+        { id: 2015, author_association: "OWNER", user: { login: "floor" }, body: `Approve at ${patchHead}\n\n**Agent:** Grok 4.7 · reviewer`, created_at: "2026-12-21T04:01:00Z" },
+        { id: 2016, author_association: "OWNER", user: { login: "floor" }, body: `Approve at ${patchHead}\n\n**Agent:** Mistral Large 4 · reviewer`, created_at: "2026-12-21T04:02:00Z" },
+      ],
+      reviews: [],
+      readPackageJson: (ref: string) => ref === baseMain ? releasePackage("3.21.0") : releasePackage("3.21.1"),
+      compare: () => ({ status: "ahead", ahead_by: 1, behind_by: 0 }),
+      run: () => ({
+        id: 50725000001,
+        name: "CI",
+        path: ".github/workflows/ci.yml",
+        event: "push",
+        head_sha: patchHead,
+        head_branch: "release/3.21.1",
+        status: "completed",
+        conclusion: "success",
+      }),
+      runJobs: () => SMALL_CI_JOBS,
+    });
+    const hostPass = await verifyEvidence(inputFor(withHostFullCi));
+    expect(hostPass.ok, hostPass.gaps.join("\n")).toBe(true);
+    const missingNamed = await verifyEvidence(inputFor(withCoreFullCi));
+    expect(missingNamed.ok).toBe(false);
+    expect(missingNamed.gaps.join("\n")).toContain("bun run core:check");
+  });
+
   test("same-lab, unknown-lab, stale-head, truncated-head and changes-needed comments never count as signatures", async () => {
     const fast = gateLog(body => body.replace("Lane: core", "Lane: fast"));
     const gate = { ...clone(fixture.comments[0]), body: fast };
@@ -740,6 +854,51 @@ describe("merge evidence", () => {
       expect(reads).toBe(3);
       expect(mergeEvidenceStatus(result).state).toBe(recovers ? "success" : "pending");
       if (!recovers) expect(mergeEvidenceStatus(result).description).toMatch(/jobs could not be read/i);
+    }
+  });
+
+  test("reads every /actions/runs/<id>/jobs page and fails closed on a later page", async () => {
+    const coreFullCiRow = gateLog(text => text
+      .replace("Lane: core", "Lane: fast")
+      .replace(
+        "| browser | `bun run core:check` | pass | 210 |",
+        "| browser | `bun run core:check` | n/a: covered by Full CI 12345678 | 0 |",
+      ));
+    const overrides = {
+      commentsOverride: [
+        { ...clone(fixture.comments[0]), body: coreFullCiRow },
+        clone(fixture.comments[1]),
+      ],
+    };
+    const page1 = Array.from({ length: 100 }, (_, index) => ({
+      name: index === 0 ? "build" : index === 1 ? "package" : index === 2 ? "comparator (material-elements)" : `filler-${index}`,
+      status: "completed",
+      conclusion: "success",
+    }));
+    const page2 = [{ name: "browser (components-a)", status: "completed", conclusion: "success" }];
+    for (const failPage2 of [false, true]) {
+      const pages: string[] = [];
+      const base = defaultMockHandler(overrides);
+      await withMockGitHub((req, url) => {
+        if (url.pathname.endsWith("/actions/runs/12345678/jobs")) {
+          const page = url.searchParams.get("page") ?? "1";
+          pages.push(page);
+          if (page === "2" && failPage2) return Response.json({ message: "Service Unavailable" }, { status: 503 });
+          return Response.json({ total_count: 101, jobs: page === "2" ? page2 : page1 });
+        }
+        return base(req, url);
+      }, async (env, recorded) => {
+        expect(await main(env)).toBe(0);
+        expect(pages).toContain("1");
+        expect(pages).toContain("2");
+        const post = recorded.find((call) => call.method === "POST" && call.path.includes(`/statuses/${fixture.head}`));
+        if (failPage2) {
+          expect(post?.body).toMatchObject({ state: "failure" });
+          expect((post?.body as { description?: string })?.description).toMatch(/jobs could not be read/i);
+        } else {
+          expect(post?.body).toMatchObject({ state: "success" });
+        }
+      });
     }
   });
 

@@ -4,11 +4,13 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import {
   declaredEnginesOfCheck,
+  fullCiJobForGateCommand,
   fullGroupsJobs,
   gateOfJob,
   isReleaseGateLog,
   parseRunRecords,
   renderGateLog,
+  verifyFullCiRun,
   verifyGateLogCoverage,
   withFullGroups,
   type GuardComparisonRef,
@@ -36,6 +38,26 @@ const RELEASE_LOG_8072682274 = readFileSync(
   resolve(import.meta.dir, "fixtures/release-gate-log-8072682274.md"),
   "utf8",
 );
+
+type JobFixture = { name: string; status: string; conclusion: string };
+const CI_RUN_JOBS = JSON.parse(
+  readFileSync(resolve(import.meta.dir, "fixtures/ci-run-jobs.json"), "utf8"),
+) as Record<string, JobFixture[]>;
+const FULL_CI_RUN = "52285261398";
+const SMALL_CI_RUN = "52332584396";
+const FULL_CI_JOBS = CI_RUN_JOBS[FULL_CI_RUN]!;
+const SMALL_CI_JOBS = CI_RUN_JOBS[SMALL_CI_RUN]!;
+const COMPLETE_CI_JOBS: JobFixture[] = [
+  ...FULL_CI_JOBS,
+  { name: "browser (forced-colors-edges-firefox)", status: "completed", conclusion: "success" },
+  { name: "browser (ssr-upgrade-webkit)", status: "completed", conclusion: "success" },
+];
+
+const fullCiVerifier = (runId: string, jobs: readonly JobFixture[]) =>
+  (id: string, head: string) => ({
+    ok: id === runId && head === HEAD,
+    ...(id === runId && head === HEAD ? { jobs } : {}),
+  });
 
 const BASE = "393aaf84e0ed5358f4f2b5039437176b56566611";
 const HEAD = "305f4d2042eabf27b380ec4775adbab92aacff98";
@@ -185,7 +207,7 @@ describe("scripts/gate-log.ts", () => {
       jobs: SAMPLE_JOBS,
       records: nonBrowserOnly,
       fullCi: "50649580466",
-      fullCiCheck: () => ({ ok: true }),
+      fullCiCheck: fullCiVerifier("50649580466", FULL_CI_JOBS),
       size: "own 0 B",
       signature: "**Agent:** Gemini Neon 4 · reviewer",
     });
@@ -194,7 +216,7 @@ describe("scripts/gate-log.ts", () => {
     expect(markdown).toContain("Engines: chromium firefox webkit");
 
     const ok = verifyGateLogCoverage(markdown, SAMPLE_JOBS, RULES, {
-      fullCiCheck: (id, head) => ({ ok: id === "50649580466" && head === HEAD }),
+      fullCiCheck: fullCiVerifier("50649580466", FULL_CI_JOBS),
     });
     expect(ok.ok).toBe(true);
 
@@ -203,6 +225,271 @@ describe("scripts/gate-log.ts", () => {
     });
     expect(badCi.ok).toBe(false);
     expect(badCi.gaps.some((g) => g.includes("conclusion is failure"))).toBe(true);
+  });
+
+  test("real Full CI run 52285261398 proves covered rows across its browser shards", () => {
+    const matrixCmd = `MATRIX_BASE_SHA=${BASE} bun run matrix:check`;
+    const toolbarCmd = `PROTOTYPE_BASE_SHA=${BASE} bun run bottom-app-bar-toolbar:check`;
+    const jobs: GuardJob[] = [
+      ...SAMPLE_JOBS,
+      { check: "matrix:check", command: "bun run matrix:check", engine: "chromium" },
+      { check: "bottom-app-bar-toolbar:check", command: "bun run bottom-app-bar-toolbar:check", engine: "chromium" },
+      { check: "core:check", command: "bun run core:check", engine: "chromium" },
+      { check: "text-field-preupgrade:check", command: "bun run text-field-preupgrade:check", engine: "chromium" },
+    ];
+    const records = SAMPLE_RECORDS.filter((record) => !record.declaredEngines);
+    const fullCiCheck = fullCiVerifier(FULL_CI_RUN, FULL_CI_JOBS);
+    const log = renderGateLog({
+      base: BASE,
+      head: HEAD,
+      lane: "core",
+      jobs,
+      records,
+      fullCi: FULL_CI_RUN,
+      fullCiCheck,
+      size: "own 0 B",
+      signature: "**Agent:** Gemini Neon 4 · reviewer",
+    });
+    for (const command of [
+      "bun run elements:check:a",
+      matrixCmd,
+      "bun run matrix:check",
+      toolbarCmd,
+      "bun run bottom-app-bar-toolbar:check",
+      "bun run core:check",
+      "bun run text-field-preupgrade:check",
+    ]) {
+      expect(log).toContain(`| browser | \`${command}\` | n/a: covered by Full CI ${FULL_CI_RUN} | 0 |`);
+    }
+    const parsed = parseGateLog(log, RULES);
+    expect(parsed.gaps).toEqual([]);
+    const covered = verifyGateLogCoverage(log, jobs, RULES, {
+      comparison: { base: BASE, branch: "next", head: HEAD },
+      fullCiCheck,
+    });
+    expect(covered.ok, covered.gaps.join("\n")).toBe(true);
+  });
+
+  test("real push-to-next run 52332584396 proves host shards and names missing shards", () => {
+    const matrixCmd = `MATRIX_BASE_SHA=${BASE} bun run matrix:check`;
+    const toolbarCmd = `PROTOTYPE_BASE_SHA=${BASE} bun run bottom-app-bar-toolbar:check`;
+    const hostJobs: GuardJob[] = [
+      ...SAMPLE_JOBS,
+      { check: "md2:check", command: "bun run md2:check", engine: "chromium" },
+      { check: "segmented-button:check", command: "bun run segmented-button:check", engine: "chromium" },
+    ];
+    const allJobs: GuardJob[] = [
+      ...hostJobs,
+      { check: "matrix:check", command: "bun run matrix:check", engine: "chromium" },
+      { check: "bottom-app-bar-toolbar:check", command: "bun run bottom-app-bar-toolbar:check", engine: "chromium" },
+      { check: "core:check", command: "bun run core:check", engine: "chromium" },
+      { check: "text-field-preupgrade:check", command: "bun run text-field-preupgrade:check", engine: "chromium" },
+    ];
+    const records = SAMPLE_RECORDS.filter((record) => !record.declaredEngines);
+    const comparison = { base: BASE, branch: "next", head: HEAD };
+    const smallCheck = fullCiVerifier(SMALL_CI_RUN, SMALL_CI_JOBS);
+    const hostLog = renderGateLog({
+      base: BASE,
+      head: HEAD,
+      lane: "core",
+      jobs: hostJobs,
+      records,
+      fullCi: SMALL_CI_RUN,
+      fullCiCheck: smallCheck,
+      size: "own 0 B",
+      signature: "**Agent:** Gemini Neon 4 · reviewer",
+    });
+    for (const command of ["bun run elements:check:a", "bun run md2:check", "bun run segmented-button:check"]) {
+      expect(hostLog).toContain(`| browser | \`${command}\` | n/a: covered by Full CI ${SMALL_CI_RUN} | 0 |`);
+    }
+    expect(parseGateLog(hostLog, RULES).gaps).toEqual([]);
+    expect(verifyGateLogCoverage(hostLog, hostJobs, RULES, { comparison, fullCiCheck: smallCheck }).ok).toBe(true);
+
+    const fullCheck = fullCiVerifier(FULL_CI_RUN, FULL_CI_JOBS);
+    const fullLog = renderGateLog({
+      base: BASE,
+      head: HEAD,
+      lane: "core",
+      jobs: allJobs,
+      records,
+      fullCi: FULL_CI_RUN,
+      fullCiCheck: fullCheck,
+      size: "own 0 B",
+      signature: "**Agent:** Gemini Neon 4 · reviewer",
+    });
+    let failure = "";
+    try {
+      renderGateLog({
+        base: BASE,
+        head: HEAD,
+        lane: "core",
+        jobs: allJobs,
+        records,
+        fullCi: SMALL_CI_RUN,
+        fullCiCheck: smallCheck,
+        size: "own 0 B",
+        signature: "**Agent:** Gemini Neon 4 · reviewer",
+      });
+    } catch (error) {
+      failure = error instanceof Error ? error.message : String(error);
+    }
+    const missingCommands = [
+      matrixCmd,
+      "bun run matrix:check",
+      toolbarCmd,
+      "bun run bottom-app-bar-toolbar:check",
+      "bun run core:check",
+      "bun run text-field-preupgrade:check",
+    ];
+    for (const command of missingCommands) expect(failure).toContain(command);
+
+    const smallLog = fullLog.replaceAll(FULL_CI_RUN, SMALL_CI_RUN);
+    const verify = verifyGateLogCoverage(smallLog, allJobs, RULES, { comparison, fullCiCheck: smallCheck });
+    expect(verify.ok).toBe(false);
+    for (const command of missingCommands) expect(verify.missing).toContain(command);
+    expect(verify.missing).not.toContain("bun run elements:check:a");
+    expect(verify.missing).not.toContain("bun run md2:check");
+  });
+
+  test("Full CI job proof fails closed for skipped, failed, incomplete, unknown, or unreadable jobs", () => {
+    const matrixCmd = `MATRIX_BASE_SHA=${BASE} bun run matrix:check`;
+    const toolbarCmd = `PROTOTYPE_BASE_SHA=${BASE} bun run bottom-app-bar-toolbar:check`;
+    const jobs: GuardJob[] = [
+      ...SAMPLE_JOBS,
+      { check: "matrix:check", command: matrixCmd, engine: "chromium" },
+      { check: "bottom-app-bar-toolbar:check", command: toolbarCmd, engine: "chromium" },
+    ];
+    const records = SAMPLE_RECORDS.filter((record) => !record.declaredEngines);
+    const fullLog = renderGateLog({
+      base: BASE,
+      head: HEAD,
+      lane: "core",
+      jobs,
+      records,
+      fullCi: FULL_CI_RUN,
+      fullCiCheck: fullCiVerifier(FULL_CI_RUN, FULL_CI_JOBS),
+      size: "own 0 B",
+      signature: "**Agent:** Gemini Neon 4 · reviewer",
+    });
+    const comparison = { base: BASE, branch: "next", head: HEAD };
+    const cases: Array<{ label: string; command: string; check: ReturnType<typeof fullCiVerifier> }> = [
+      {
+        label: "skipped job",
+        command: "bun run elements:check:a",
+        check: fullCiVerifier(FULL_CI_RUN, FULL_CI_JOBS.map((job) =>
+          job.name === "browser (host-01)" ? { ...job, conclusion: "skipped" } : job)),
+      },
+      {
+        label: "failed job",
+        command: matrixCmd,
+        check: fullCiVerifier(FULL_CI_RUN, FULL_CI_JOBS.map((job) =>
+          job.name === "browser (conformance-matrix)" ? { ...job, conclusion: "failure" } : job)),
+      },
+      {
+        label: "non-completed job",
+        command: toolbarCmd,
+        check: fullCiVerifier(FULL_CI_RUN, FULL_CI_JOBS.map((job) =>
+          job.name === "browser (bottom-app-bar-toolbar)" ? { ...job, status: "in_progress", conclusion: "success" } : job)),
+      },
+      {
+        label: "unreadable job list",
+        command: "bun run elements:check:a",
+        check: () => ({ ok: true }) as ReturnType<ReturnType<typeof fullCiVerifier>>,
+      },
+    ];
+    for (const { label, command, check } of cases) {
+      let failure = "";
+      try {
+        renderGateLog({
+          base: BASE,
+          head: HEAD,
+          lane: "core",
+          jobs,
+          records,
+          fullCi: FULL_CI_RUN,
+          fullCiCheck: check,
+          size: "own 0 B",
+          signature: "**Agent:** Gemini Neon 4 · reviewer",
+        });
+      } catch (error) {
+        failure = error instanceof Error ? error.message : String(error);
+      }
+      expect(failure, label).toContain(command);
+      const verify = verifyGateLogCoverage(fullLog, jobs, RULES, { comparison, fullCiCheck: check });
+      expect(verify.ok, label).toBe(false);
+      expect(verify.missing, label).toContain(command);
+    }
+    const unknownJob: GuardJob[] = [
+      ...SAMPLE_JOBS,
+      { check: "custom-browser:check", command: "bun run custom-browser:check", engine: "chromium" },
+    ];
+    let unknownFailure = "";
+    try {
+      renderGateLog({
+        base: BASE,
+        head: HEAD,
+        lane: "core",
+        jobs: unknownJob,
+        records,
+        fullCi: FULL_CI_RUN,
+        fullCiCheck: fullCiVerifier(FULL_CI_RUN, FULL_CI_JOBS),
+        size: "own 0 B",
+        signature: "**Agent:** Gemini Neon 4 · reviewer",
+      });
+    } catch (error) {
+      unknownFailure = error instanceof Error ? error.message : String(error);
+    }
+    expect(unknownFailure).toContain("bun run custom-browser:check");
+  });
+
+  test("verifyFullCiRun paginates every jobs page and fails closed on a later page error", () => {
+    const dir = mkdtempSync(join(tmpdir(), "gate-log-full-ci-run."));
+    try {
+      const fake = join(dir, "fake-gh.ts");
+      writeFileSync(fake, `
+const path = process.argv[3] ?? "";
+if (path.endsWith("/actions/runs/50707464547")) {
+  console.log(JSON.stringify({ status: "completed", conclusion: "success", head_sha: ${JSON.stringify(HEAD)} }));
+} else if (path.includes("/actions/runs/50707464547/jobs")) {
+  const page = Number(new URL("https://x/" + path).searchParams.get("page") ?? "1");
+  if (page === 2 && process.env.MTRL_FAKE_GH_FAIL === "1") {
+    console.error("page two unavailable");
+    process.exit(1);
+  }
+  const jobs = page === 1
+    ? Array.from({ length: 100 }, (_, i) => ({ name: "filler-" + i, status: "completed", conclusion: "success" }))
+    : [{ name: "browser (host-01)", status: "completed", conclusion: "success" }];
+  console.log(JSON.stringify({ total_count: 101, jobs }));
+} else {
+  console.error("unexpected path " + path);
+  process.exit(1);
+}
+`);
+      const gh = join(dir, "gh");
+      writeFileSync(gh, `#!/bin/sh\nexec ${JSON.stringify(process.execPath)} ${JSON.stringify(fake)} "$@"\n`, { mode: 0o755 });
+      const moduleUrl = new URL("../../scripts/gate-log.ts", import.meta.url).href;
+      const run = (failPage2: boolean) => {
+        const env: Record<string, string> = { ...process.env, PATH: `${dir}:${process.env.PATH ?? ""}` };
+        if (failPage2) env.MTRL_FAKE_GH_FAIL = "1";
+        else delete env.MTRL_FAKE_GH_FAIL;
+        const child = Bun.spawnSync([
+          process.execPath,
+          "-e",
+          `import { verifyFullCiRun } from ${JSON.stringify(moduleUrl)}; console.log(JSON.stringify(verifyFullCiRun("50707464547", ${JSON.stringify(HEAD)})));`,
+        ], { env, stdout: "pipe", stderr: "pipe" });
+        expect(child.exitCode, child.stderr.toString()).toBe(0);
+        return JSON.parse(child.stdout.toString()) as { ok: boolean; reason?: string; jobs?: JobFixture[] };
+      };
+      const ok = run(false);
+      expect(ok.ok, ok.reason).toBe(true);
+      expect(ok.jobs).toHaveLength(101);
+      expect(ok.jobs?.some((job) => job.name === "browser (host-01)" && job.conclusion === "success")).toBe(true);
+      const failed = run(true);
+      expect(failed.ok).toBe(false);
+      expect(failed.reason).toMatch(/page 2/);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   test("verifyGateLogCoverage rejects 'n/a: not selected' on any required pick (browser or non-browser)", () => {
@@ -320,6 +607,7 @@ describe("scripts/gate-log.ts", () => {
       { check: "matrix:check", command: plainMatrixCmd, engine: "chromium" },
       { check: "bottom-app-bar-toolbar:check", command: plainToolbarCmd, engine: "chromium" },
     ];
+    const fullCiCheck = fullCiVerifier(fullCi, FULL_CI_JOBS);
     const log = renderGateLog({
       base: BASE,
       head: HEAD,
@@ -327,6 +615,7 @@ describe("scripts/gate-log.ts", () => {
       jobs,
       records: SAMPLE_RECORDS,
       fullCi,
+      fullCiCheck,
       size: "own 0 B",
       signature: "**Agent:** Gemini Neon 4 · reviewer",
     });
@@ -340,7 +629,7 @@ describe("scripts/gate-log.ts", () => {
     expect(parsedCommands).toEqual(expect.arrayContaining([matrixCmd, toolbarCmd, plainMatrixCmd, plainToolbarCmd]));
     const covered = verifyGateLogCoverage(log, jobs, RULES, {
       comparison: { base: BASE, branch: "next", head: HEAD },
-      fullCiCheck: (id, head) => ({ ok: id === fullCi && head === HEAD }),
+      fullCiCheck,
     });
     expect(covered.ok, covered.gaps.join("\n")).toBe(true);
   });
@@ -486,13 +775,25 @@ describe("scripts/gate-log.ts", () => {
     const passed = verifyGateLogCoverage(RELEASE_LOG_7899660925, [], RULES, {
       requireFullGroups: true,
       comparison,
-      fullCiCheck: (id, head) => ({ ok: id === "50707464547" && head === releaseHead }),
+      fullCiCheck: (id, head) => ({
+        ok: id === "50707464547" && head === releaseHead,
+        ...(id === "50707464547" && head === releaseHead ? { jobs: COMPLETE_CI_JOBS } : {}),
+      }),
     });
-    // The log is from 3.21.0: a check added to GROUPS since has no row in it,
-    // and those are the only gaps allowed.
+    // The log is from 3.21.0: checks added to GROUPS since have no row in it,
+    // and historical Full CI rows for checks that no longer map to a shard
+    // fail closed by name.
     const newer = [...new Set(groupJobs.map((j) => j.command))]
       .filter((command) => !RELEASE_LOG_7899660925.includes(`\`${command}\``));
-    expect(passed.gaps).toEqual(newer.map((command) => `missing guard-checks pick: ${command}`));
+    const unmappedFullCiRows = [...new Set(passed.parsed.rows
+      .filter((row) => /^n\/a:\s*covered by Full CI /.test(row.result) && fullCiJobForGateCommand(row.command) === null)
+      .map((row) => row.command))];
+    expect(unmappedFullCiRows.length).toBeGreaterThan(0);
+    expect(passed.gaps).toEqual([
+      ...newer.map((command) => `missing guard-checks pick: ${command}`),
+      ...unmappedFullCiRows.map((command) => `missing guard-checks pick: ${command}`),
+      ...unmappedFullCiRows.map((command) => `${command}: no CI browser shard maps ${command}`),
+    ]);
     expect(passed.missingEngines).toEqual([]);
 
     // Losing a row the release did record MUST fail.
@@ -511,6 +812,7 @@ describe("scripts/gate-log.ts", () => {
     expect(failedEngines.missingEngines).toEqual(expect.arrayContaining(["firefox", "webkit"]));
 
     // Rendering with withFullGroups + Full CI covers every GROUPS check and passes verify.
+    const fullCiCheck = fullCiVerifier("50649580466", COMPLETE_CI_JOBS);
     const fullLog = renderGateLog({
       base: BASE,
       head: HEAD,
@@ -518,6 +820,7 @@ describe("scripts/gate-log.ts", () => {
       jobs: withFullGroups(SAMPLE_JOBS, { base: BASE, branch: "next", head: HEAD }),
       records: SAMPLE_RECORDS.filter((r) => !r.declaredEngines),
       fullCi: "50649580466",
+      fullCiCheck,
       size: "own 0 B",
       signature: "**Agent:** Gemini Neon 4 · reviewer",
     });
@@ -525,6 +828,7 @@ describe("scripts/gate-log.ts", () => {
     const verifiedRendered = verifyGateLogCoverage(fullLog, SAMPLE_JOBS, RULES, {
       requireFullGroups: true,
       comparison: { base: BASE, branch: "next", head: HEAD },
+      fullCiCheck,
     });
     expect(verifiedRendered.ok).toBe(true);
   });
@@ -1173,7 +1477,10 @@ describe("scripts/gate-log.ts", () => {
     const res3236 = verifyGateLogCoverage(RELEASE_LOG_8074796122, [], RULES, {
       requireFullGroups: true,
       comparison: comp3236,
-      fullCiCheck: (id, head) => ({ ok: id === "51835743800" && head === parsed3236.head }),
+      fullCiCheck: (id, head) => ({
+        ok: id === "51835743800" && head === parsed3236.head,
+        ...(id === "51835743800" && head === parsed3236.head ? { jobs: COMPLETE_CI_JOBS } : {}),
+      }),
     });
     expect(res3236.ok).toBe(false);
     expect(res3236.missing.length).toBeGreaterThanOrEqual(150);
@@ -1209,7 +1516,10 @@ describe("scripts/gate-log.ts", () => {
       requireFullGroups: true,
       comparison: comp3235,
       headScripts: headScripts3235,
-      fullCiCheck: (id, head) => ({ ok: id === "51822430942" && head === parsed3235.head }),
+      fullCiCheck: (id, head) => ({
+        ok: id === "51822430942" && head === parsed3235.head,
+        ...(id === "51822430942" && head === parsed3235.head ? { jobs: COMPLETE_CI_JOBS } : {}),
+      }),
     });
     expect(res3235.gaps).toEqual([]);
     expect(res3235.missing).toEqual([]);

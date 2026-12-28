@@ -20,7 +20,7 @@ import {
 import { CLAIM_LABEL, CLOSING_ISSUES_QUERY, carriedPullNumbers, checkOutsideClaims, fixedIssueResult, isClaimExemptPull, parseClosingIssuesReferencesResponse } from "./outside-claims";
 import { prPolicyRequest, resolvePrPolicyTargets, type PrSignalRequest, type SignalPull } from "./pr-policy-signal";
 import { isVerifiedReleaseBotCommit, RELEASE_BOT_BRANCH_RE, RELEASE_BOT_LOGIN, verifyCrossLabSign } from "./release-on-merge";
-import { gateOfJob, verifyGateLogCoverage, type GuardJob } from "./gate-log";
+import { gateOfJob, verifyGateLogCoverage, type FullCiVerification, type GuardJob } from "./gate-log";
 import { checksReferencingFile, formatCheckCommand } from "./ci-check-plan";
 import {
   ALWAYS_SINGLE_ENGINE_CHECKS,
@@ -1050,6 +1050,57 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
       loggedLane = parsed.lane;
       next = parsed.next;
       fullCi = parsed.fullCi;
+      const fullCiRunReads = new Map<string, { value: RunInfo | null; transient: boolean }>();
+      const fullCiJobsReads = new Map<string, { value: JobSummary[] | null; transient: boolean }>();
+      const readFullCiRun = async (id: string) => {
+        let read = fullCiRunReads.get(id);
+        if (!read) {
+          read = await readAvailable(() => input.run(id));
+          fullCiRunReads.set(id, read);
+        }
+        return read;
+      };
+      const readFullCiJobs = async (id: string) => {
+        let read = fullCiJobsReads.get(id);
+        if (!read) {
+          read = await readAvailable(() => input.runJobs(id));
+          fullCiJobsReads.set(id, read);
+        }
+        return read;
+      };
+      for (const id of fullCi) {
+        const runRead = await readFullCiRun(id);
+        const run = runRead.value;
+        if (run && run.name === CI_WORKFLOW_NAME && run.path === CI_WORKFLOW_PATH &&
+            run.head_sha === head && run.status === "completed" && run.conclusion === "success") {
+          await readFullCiJobs(id);
+        }
+      }
+      const fullCiCheckForCoverage = (id: string, expectedHead: string): FullCiVerification => {
+        const runRead = fullCiRunReads.get(id);
+        const run = runRead?.value;
+        if (!run) {
+          const transient = runRead?.transient ?? false;
+          return { ok: false, reason: `named full CI run ${id} could not be read${transient ? "" : " (not found)"}` };
+        }
+        if (run.name !== CI_WORKFLOW_NAME || run.path !== CI_WORKFLOW_PATH) {
+          return { ok: false, reason: `named full CI run ${id} is workflow ${JSON.stringify(run.name ?? "unknown")}, not the CI workflow` };
+        }
+        if (run.head_sha !== expectedHead) {
+          return { ok: false, reason: `named full CI run ${id} is for ${run.head_sha.slice(0, 12)}, not head ${expectedHead.slice(0, 12)}` };
+        }
+        if (run.status !== "completed") {
+          return { ok: false, reason: `named full CI run ${id} is ${run.status}; waiting for completion` };
+        }
+        if (run.conclusion !== "success") {
+          return { ok: false, reason: `named full CI run ${id} conclusion is ${run.conclusion ?? "none"}, not success` };
+        }
+        const jobsRead = fullCiJobsReads.get(id);
+        if (!jobsRead?.value) {
+          return { ok: false, reason: `named full CI run ${id} jobs could not be read${jobsRead?.transient ? "" : " (not found)"}` };
+        }
+        return { ok: true, jobs: jobsRead.value };
+      };
       const comparison = { base: next ?? branchTip, branch: pull.base.ref, head };
       let requireFullGroups: boolean;
       let releaseType: "minor" | "patch" | "docs" | null = null;
@@ -1146,12 +1197,14 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
         const coverage = verifyGateLogCoverage(gateComment.body ?? "", requiredJobs, rules, {
           requireFullGroups,
           comparison,
+          fullCiCheck: fullCiCheckForCoverage,
           headScripts: effectiveCoverage.headScripts,
           changedFiles: historyOnlyValid ? undefined : changedFiles,
           extraCorePaths: historyOnlyValid ? undefined : input.extraCorePaths,
         });
         for (const gap of coverage.gaps) {
-          if (!parsed.gaps.includes(gap)) refused.push(`gate log: ${gap}`);
+          const line = `gate log: ${gap}`;
+          if (!parsed.gaps.includes(gap) && !refused.includes(line)) refused.push(line);
         }
       }
       if (!historyOnlyValid && parsed.signatureLab && !(effectiveAuthors.length === 0 && hasVerifiedBotCommit) && !effectiveAuthors.includes(parsed.signatureLab)) {
@@ -1186,7 +1239,7 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
       let greenHeaderFullCi = 0;
       let pendingHeaderFullCi = false;
       for (const id of fullCi) {
-        const { value: run, transient } = await readAvailable(() => input.run(id));
+        const { value: run, transient } = await readFullCiRun(id);
         if (!run) {
           (transient ? missing : refused).push(`named full CI run ${id} could not be read${transient ? "" : " (not found)"}`);
           pendingHeaderFullCi ||= transient && headerFullCiIds.has(id);
@@ -1200,7 +1253,7 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
         } else if (run.conclusion !== "success") {
           refused.push(`named full CI run ${id} conclusion is ${run.conclusion ?? "none"}, not success`);
         } else {
-          const { value: jobs, transient: jobsDeferred } = await readAvailable(() => input.runJobs(id));
+          const { value: jobs, transient: jobsDeferred } = await readFullCiJobs(id);
           if (!jobs) {
             (jobsDeferred ? missing : refused).push(`named full CI run ${id} jobs could not be read${jobsDeferred ? "" : " (not found)"}`);
             pendingHeaderFullCi ||= jobsDeferred && headerFullCiIds.has(id);
@@ -1514,17 +1567,31 @@ const readCarriedPullEvidence = async (read: Request, number: number): Promise<C
 
 const listRunJobs = async (request: Request, id: string): Promise<JobSummary[] | null> => {
   const jobs: JobSummary[] = [];
+  let totalCount: number | undefined;
   for (let page = 1; ; page++) {
+    if (page > 1000) throw new Error(`run ${id} jobs list did not finish paginating`);
     const response = await request(`actions/runs/${id}/jobs?per_page=100&page=${page}`);
     if (response.status === 404) return null;
-    const data = await readJson<{ total_count?: number; jobs?: { name?: unknown; conclusion?: unknown }[] }>(response, `run ${id} jobs`);
+    const data = await readJson<{
+      total_count?: unknown;
+      jobs?: { name?: unknown; conclusion?: unknown; status?: unknown }[];
+    }>(response, `run ${id} jobs`);
     if (!Array.isArray(data.jobs)) throw new Error(`run ${id} jobs page ${page} did not return a jobs array`);
+    if (typeof data.total_count === "number" && Number.isFinite(data.total_count)) totalCount = data.total_count;
     const pageJobs = data.jobs;
     for (const job of pageJobs) {
-      jobs.push({ name: String(job.name ?? ""), conclusion: typeof job.conclusion === "string" ? job.conclusion : null });
+      jobs.push({
+        name: String(job.name ?? ""),
+        conclusion: typeof job.conclusion === "string" ? job.conclusion : null,
+        status: typeof job.status === "string" ? job.status : null,
+      });
     }
-    if (pageJobs.length < 100 || jobs.length >= (data.total_count ?? jobs.length)) return jobs;
+    if (pageJobs.length < 100 || (typeof totalCount === "number" && jobs.length >= totalCount)) break;
   }
+  if (typeof totalCount === "number" && jobs.length !== totalCount) {
+    throw new Error(`run ${id} jobs list is incomplete (${jobs.length} of ${totalCount})`);
+  }
+  return jobs;
 };
 
 const branchPath = (branch: string): string => branch.split("/").map(encodeURIComponent).join("/");

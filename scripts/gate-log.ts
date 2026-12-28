@@ -20,8 +20,9 @@ import { stripVTControlCharacters } from "node:util";
 import { pack, packBySeconds, runUnit, unitFailed, type Timings } from "../browser-checks/timings";
 import type { BrowserSpec } from "./browser-check-command";
 import { assertCleanCheckoutAtHead, countReferenceTests, discoverTestFiles, readBoundTestShards, runTestShard, writeBoundTestShard } from "./bun-test-shards";
-import { declaredEnginesOfCheck, enginesForBrowserCheck, GROUPS, selectionRequiresFullGroups } from "./ci-checks";
+import { browserShardForCheck, declaredEnginesOfCheck, enginesForBrowserCheck, GROUPS, selectionRequiresFullGroups } from "./ci-checks";
 import { formatCheckCommand, normalizeExpectedCommand } from "./ci-check-plan";
+import { jobCoverageProblem, type JobSummary } from "./main-ci-proof";
 import { noBrowserUnitsResult, planBrowserChecks, withBrowserSpecs, type BrowserGatePlan, type BrowserGateUnit } from "./gate-browser-plan";
 import { planDigest, readRunEvidence, RUN_SCOPES, verifyStaticBuildReceipt, type LanePacking, type RunItem, type RunMode, type RunScope, type RunStart } from "./gate-run-evidence";
 import { laneOfChangedFiles, parseGateLog, resolveThemeCorePaths, type MergeEvidenceRules, type ParsedGateLog } from "./merge-evidence";
@@ -65,6 +66,8 @@ export interface RunRecord {
 export interface FullCiVerification {
   ok: boolean;
   reason?: string;
+  /** Jobs of the verified run; required to prove each `n/a: covered by Full CI` row. */
+  jobs?: readonly JobSummary[];
 }
 
 export type FullCiChecker = (runId: string, head: string) => FullCiVerification;
@@ -120,6 +123,22 @@ const BASE_BOUND_BROWSER_CHECKS: ReadonlySet<string> = new Set([
   "matrix:check",
   "bottom-app-bar-toolbar:check",
 ]);
+
+/** The check a gate-log command runs, after stripping comparison env prefixes. */
+export const checkOfGateCommand = (command: string): string | null => {
+  const stripped = command.trim().replace(/^(?:[A-Za-z_][A-Za-z0-9_]*=\S*\s+)+/, "");
+  if (!stripped.startsWith("bun run ")) return null;
+  const check = stripped.slice("bun run ".length).trim().split(/\s+/)[0];
+  return check || null;
+};
+
+/** The CI `browser (<shard>)` job that runs a gate-log row, or null when no shard runs it. */
+export const fullCiJobForGateCommand = (command: string): string | null => {
+  const check = checkOfGateCommand(command);
+  if (!check) return null;
+  const shard = browserShardForCheck(check);
+  return shard === null ? null : `browser (${shard})`;
+};
 
 /** Whether `command` is a plain isolated unit test subset already executed by whole-suite `bun test --isolate`. */
 const BUN_TEST_SUBSET_RE = /^bun test --isolate(?:\s+(?!-)[A-Za-z0-9_./-]+)+$/;
@@ -222,20 +241,24 @@ export function withFullGroups(
   return out;
 }
 
-/** Verify via `gh api` that a GitHub Actions Full CI run is a completed success at `head`. */
+/** Verify via `gh api` that a GitHub Actions Full CI run is a completed success at `head`, with its complete job list. */
 export function verifyFullCiRun(runId: string, head: string, repo = "floor/material"): FullCiVerification {
   if (!/^\d{8,}$/.test(runId)) return { ok: false, reason: `invalid Full CI run id: ${runId}` };
-  const child = Bun.spawnSync(
-    ["gh", "api", `repos/${repo}/actions/runs/${runId}`],
-    { stdout: "pipe", stderr: "pipe" },
-  );
-  if (child.exitCode !== 0) {
-    return { ok: false, reason: `gh api failed for Full CI ${runId}: ${child.stderr.toString().trim()}` };
-  }
-  let data: { status?: string; conclusion?: string | null; head_sha?: string };
-  try {
-    data = JSON.parse(child.stdout.toString()) as { status?: string; conclusion?: string | null; head_sha?: string };
-  } catch {
+  const read = (path: string): { ok: boolean; data?: unknown; reason?: string } => {
+    const child = Bun.spawnSync(["gh", "api", path], { stdout: "pipe", stderr: "pipe" });
+    if (child.exitCode !== 0) {
+      return { ok: false, reason: `gh api failed for Full CI ${runId}: ${child.stderr.toString().trim()}` };
+    }
+    try {
+      return { ok: true, data: JSON.parse(child.stdout.toString()) as unknown };
+    } catch {
+      return { ok: false, reason: `unparseable gh api response for Full CI ${runId}` };
+    }
+  };
+  const runRead = read(`repos/${repo}/actions/runs/${runId}`);
+  if (!runRead.ok) return { ok: false, reason: runRead.reason ?? `gh api failed for Full CI ${runId}` };
+  const data = runRead.data as { status?: string; conclusion?: string | null; head_sha?: string } | null;
+  if (!data || typeof data !== "object") {
     return { ok: false, reason: `unparseable gh api response for Full CI ${runId}` };
   }
   if (data.status !== "completed") {
@@ -247,7 +270,39 @@ export function verifyFullCiRun(runId: string, head: string, repo = "floor/mater
   if (data.head_sha !== head) {
     return { ok: false, reason: `Full CI ${runId} head_sha is ${data.head_sha ?? "missing"} (expected ${head})` };
   }
-  return { ok: true };
+  const jobs: JobSummary[] = [];
+  let totalCount: number | undefined;
+  for (let page = 1; ; page++) {
+    if (page > 1000) return { ok: false, reason: `Full CI ${runId} jobs list did not finish paginating` };
+    const jobRead = read(`repos/${repo}/actions/runs/${runId}/jobs?per_page=100&page=${page}`);
+    if (!jobRead.ok) {
+      return { ok: false, reason: `gh api failed for Full CI ${runId} jobs page ${page}: ${jobRead.reason ?? "unknown failure"}` };
+    }
+    const pageData = jobRead.data as { total_count?: unknown; jobs?: unknown } | null;
+    if (!pageData || typeof pageData !== "object" || !Array.isArray(pageData.jobs)) {
+      return { ok: false, reason: `unparseable gh api jobs response for Full CI ${runId} page ${page}` };
+    }
+    if (typeof pageData.total_count === "number" && Number.isFinite(pageData.total_count)) {
+      totalCount = pageData.total_count;
+    }
+    for (const raw of pageData.jobs) {
+      const job = raw as { name?: unknown; conclusion?: unknown; status?: unknown } | null;
+      if (!job || typeof job !== "object" || typeof job.name !== "string" || !job.name) {
+        return { ok: false, reason: `unparseable gh api job in Full CI ${runId} page ${page}` };
+      }
+      jobs.push({
+        name: job.name,
+        conclusion: typeof job.conclusion === "string" ? job.conclusion : null,
+        status: typeof job.status === "string" ? job.status : null,
+      });
+    }
+    if (pageData.jobs.length < 100) break;
+    if (typeof pageData.total_count === "number" && jobs.length >= pageData.total_count) break;
+  }
+  if (totalCount !== undefined && jobs.length !== totalCount) {
+    return { ok: false, reason: `Full CI ${runId} jobs list is incomplete (${jobs.length} of ${totalCount})` };
+  }
+  return { ok: true, jobs };
 }
 
 function validateRecord(record: RunRecord, index: number): void {
@@ -303,13 +358,25 @@ export function renderGateLog(options: RenderGateLogOptions): string {
   if (!/^\*\*Agent:\*\* .+ · .+$/.test(signature.trim())) {
     throw new Error(`Invalid Agent signature line: ${signature}`);
   }
+  let fullCiVerification: FullCiVerification | undefined;
   if (fullCi !== undefined) {
     if (!/^\d{8,}$/.test(fullCi)) throw new Error(`Invalid Full CI run id: ${fullCi}`);
     if (fullCiCheck) {
-      const verified = fullCiCheck(fullCi, head);
-      if (!verified.ok) throw new Error(verified.reason ?? `Full CI ${fullCi} is not a completed success at ${head}`);
+      fullCiVerification = fullCiCheck(fullCi, head);
+      if (!fullCiVerification.ok) throw new Error(fullCiVerification.reason ?? `Full CI ${fullCi} is not a completed success at ${head}`);
     }
   }
+  const fullCiFailureReasons = new Map<string, string>();
+  const fullCiRowProblem = (command: string): string | null => {
+    if (!fullCi) return null;
+    const job = fullCiJobForGateCommand(command);
+    if (!job) return `no CI browser shard maps ${command}`;
+    if (!fullCiVerification) return `Full CI ${fullCi} jobs were not read`;
+    if (!fullCiVerification.ok) return fullCiVerification.reason ?? `Full CI ${fullCi} failed verification`;
+    if (!fullCiVerification.jobs) return `Full CI ${fullCi} jobs were not read`;
+    const problem = jobCoverageProblem(fullCiVerification.jobs, job);
+    return problem ? `Full CI ${fullCi} ${problem}` : null;
+  };
 
   for (const [i, rec] of records.entries()) validateRecord(rec, i);
   for (const [i, rec] of extraRecords.entries()) validateRecord(rec, i);
@@ -400,8 +467,14 @@ export function renderGateLog(options: RenderGateLogOptions): string {
         const seconds = matched.reduce((sum, rec) => sum + rec.seconds, 0);
         rows.push({ gate, command, result: passed ? "pass" : "fail", seconds });
       } else if (fullCi) {
-        for (const engine of ENGINE_ORDER) usedEngines.add(engine);
-        rows.push({ gate, command, result: `n/a: covered by Full CI ${fullCi}`, seconds: 0 });
+        const problem = fullCiRowProblem(command);
+        if (problem) {
+          missing.push(command);
+          fullCiFailureReasons.set(command, problem);
+        } else {
+          for (const engine of ENGINE_ORDER) usedEngines.add(engine);
+          rows.push({ gate, command, result: `n/a: covered by Full CI ${fullCi}`, seconds: 0 });
+        }
       } else {
         missing.push(command);
       }
@@ -444,12 +517,18 @@ export function renderGateLog(options: RenderGateLogOptions): string {
     const required = matchedBoundChecks.has(check) || explicitPlainChecks.has(check);
     if (plainRecords.length === 0) {
       if (fullCi) {
-        rows.push({
-          gate: "browser",
-          command: plainCommand,
-          result: `n/a: covered by Full CI ${fullCi}`,
-          seconds: 0,
-        });
+        const problem = fullCiRowProblem(plainCommand);
+        if (problem) {
+          missing.push(plainCommand);
+          fullCiFailureReasons.set(plainCommand, problem);
+        } else {
+          rows.push({
+            gate: "browser",
+            command: plainCommand,
+            result: `n/a: covered by Full CI ${fullCi}`,
+            seconds: 0,
+          });
+        }
       } else if (required) {
         missing.push(plainCommand);
       }
@@ -471,9 +550,13 @@ export function renderGateLog(options: RenderGateLogOptions): string {
   }
 
   if (missing.length > 0) {
-    const missingPlain = missing.some((command) => plainFormCommands.has(command));
-    const plainDetail = missingPlain ? " (plain form required alongside the comparison-bound row)" : "";
-    throw new Error(`Missing recorded run results for ${missing.length} guard-checks pick(s): ${missing.join(", ")}${plainDetail}`);
+    const details: string[] = [];
+    if (missing.some((command) => plainFormCommands.has(command))) {
+      details.push("plain form required alongside the comparison-bound row");
+    }
+    for (const [command, reason] of fullCiFailureReasons) details.push(`${command}: ${reason}`);
+    const detail = details.length ? ` (${details.join("; ")})` : "";
+    throw new Error(`Missing recorded run results for ${missing.length} guard-checks pick(s): ${missing.join(", ")}${detail}`);
   }
 
   // When a passing full `bun test --isolate` record (e.g. from verified unit
@@ -612,7 +695,35 @@ export function verifyGateLogCoverage(
   const missing: string[] = [];
   const failed: string[] = [];
   const invalidNa: string[] = [];
-  const referencedFullCiIds = new Set<string>(parsed.fullCi);
+  const referencedFullCiIds = new Set<string>();
+  for (const row of parsed.rows) {
+    const m = FULL_CI_NA_RE.exec(row.result);
+    if (m) referencedFullCiIds.add(m[1]!);
+  }
+  const fullCiChecks = new Map<string, FullCiVerification>();
+  const fullCiGaps: string[] = [];
+  if (options.fullCiCheck && parsed.head) {
+    for (const runId of referencedFullCiIds) {
+      const verified = options.fullCiCheck(runId, parsed.head);
+      fullCiChecks.set(runId, verified);
+      if (!verified.ok) fullCiGaps.push(verified.reason ?? `Full CI ${runId} failed verification`);
+    }
+  }
+  const rowProofGaps: string[] = [];
+  const addMissing = (command: string): void => {
+    if (!missing.includes(command)) missing.push(command);
+  };
+  const fullCiRowProblem = (command: string, runId: string): string | null => {
+    const job = fullCiJobForGateCommand(command);
+    if (!job) return `no CI browser shard maps ${command}`;
+    const verified = fullCiChecks.get(runId);
+    if (!verified) return `Full CI ${runId} jobs were not read`;
+    if (!verified.ok) return verified.reason ?? `Full CI ${runId} failed verification`;
+    if (!verified.jobs) return `Full CI ${runId} jobs were not read`;
+    const problem = jobCoverageProblem(verified.jobs, job);
+    return problem ? `Full CI ${runId} ${problem}` : null;
+  };
+  const proofChecked = new Set<string>();
 
   for (const [command, { isBrowser }] of expectedByCommand) {
     const row = byCommand.get(command);
@@ -637,6 +748,12 @@ export function verifyGateLogCoverage(
         if (!parsed.fullCi.includes(m[1]!)) {
           invalidNa.push(`${command} (references Full CI ${m[1]} not listed in Full CI header)`);
         }
+        const problem = fullCiRowProblem(command, m[1]!);
+        if (problem) {
+          addMissing(command);
+          rowProofGaps.push(`${command}: ${problem}`);
+        }
+        proofChecked.add(command);
         continue;
       }
       const check = options.browserPlan?.checks.get(command);
@@ -650,18 +767,23 @@ export function verifyGateLogCoverage(
     invalidNa.push(`${command} (${row.result})`);
   }
 
+  // Every Full CI n/a row, including extra rows outside the expected picks,
+  // must prove its exact browser shard job in the named run.
+  for (const row of parsed.rows) {
+    if (proofChecked.has(row.command)) continue;
+    const m = FULL_CI_NA_RE.exec(row.result);
+    if (!m) continue;
+    const problem = fullCiRowProblem(row.command, m[1]!);
+    if (problem) {
+      addMissing(row.command);
+      rowProofGaps.push(`${row.command}: ${problem}`);
+    }
+  }
+
   const reportedEngines = new Set((parsed.engines ?? "").split(/\s+/).filter((e) => e && e !== "none"));
   const missingEngines: string[] = [];
   for (const engine of expectedEngines) {
     if (!reportedEngines.has(engine)) missingEngines.push(engine);
-  }
-
-  const fullCiGaps: string[] = [];
-  if (options.fullCiCheck && parsed.head) {
-    for (const runId of referencedFullCiIds) {
-      const verified = options.fullCiCheck(runId, parsed.head);
-      if (!verified.ok) fullCiGaps.push(verified.reason ?? `Full CI ${runId} failed verification`);
-    }
   }
 
   const gaps = [
@@ -672,6 +794,7 @@ export function verifyGateLogCoverage(
     ...invalidNa.map((detail) => `disallowed n/a on required pick: ${detail}`),
     ...missingEngines.map((engine) => `missing browser engine in Engines line: ${engine}`),
     ...fullCiGaps,
+    ...rowProofGaps,
   ];
 
   return {

@@ -122,6 +122,21 @@ export function browserShards(selected: readonly Group[]) {
   return shards;
 }
 
+let shardByCheck: Map<string, string> | undefined;
+
+/** The `browser (<shard>)` job that runs a GROUPS check, or null when no shard runs it. */
+export function browserShardForCheck(check: string): string | null {
+  if (!shardByCheck) {
+    shardByCheck = new Map();
+    for (const shard of browserShards(GROUPS)) {
+      for (const group of shard.groups) {
+        for (const name of group.checks) shardByCheck.set(name, shard.group);
+      }
+    }
+  }
+  return shardByCheck.get(check) ?? null;
+}
+
 // A run takes as long as its slowest group, so a check that grows moves to a
 // group of its own rather than making one group longer. Every check is in
 // exactly one group. The `:floor` commands run a check again on the lowest

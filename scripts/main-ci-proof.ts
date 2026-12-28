@@ -67,6 +67,23 @@ export interface MergeProof {
 export interface JobSummary {
   name: string;
   conclusion: string | null;
+  status?: string | null;
+}
+
+/** A job that exists in a completed success state. Missing status is accepted for legacy fixtures. */
+export const isCompletedSuccessJob = (job: JobSummary): boolean =>
+  job.conclusion === "success" && (job.status === undefined || job.status === null || job.status === "completed");
+
+export const jobState = (job: JobSummary): string =>
+  (job.status && job.status !== "completed" ? job.status : job.conclusion) || "unknown";
+
+/** Why a named CI job is not a completed success, or null when it is. */
+export function jobCoverageProblem(jobs: readonly JobSummary[], name: string): string | null {
+  const matched = jobs.filter((job) => job.name === name);
+  if (matched.length === 0) return `${name}: missing`;
+  const bad = matched.find((job) => !isCompletedSuccessJob(job));
+  if (!bad) return null;
+  return `${name}: ${jobState(bad)}`;
 }
 
 const team = new Set(["floor", "drjonze"]);
@@ -232,9 +249,9 @@ export function checkRequiredJobs(jobs: JobSummary[]): string[] {
       bad.push(`${label}: missing`);
       continue;
     }
-    const failed = matched.filter((j) => j.conclusion !== "success");
+    const failed = matched.filter((j) => !isCompletedSuccessJob(j));
     if (failed.length > 0) {
-      const states = [...new Set(failed.map((j) => j.conclusion || "unknown"))].join(",");
+      const states = [...new Set(failed.map(jobState))].join(",");
       bad.push(`${label}: ${states}`);
     }
   }
@@ -368,19 +385,19 @@ export function checkPublishJobs(
   if (scope === "docs") {
     const staticJob = jobs.find((j) => j.name === "static");
     if (!staticJob) bad.push("static: missing");
-    else if (staticJob.conclusion !== "success") bad.push(`static: ${staticJob.conclusion || "unknown"}`);
+    else if (!isCompletedSuccessJob(staticJob)) bad.push(`static: ${jobState(staticJob)}`);
   } else if (scope === "patch") {
     for (const req of ["static", "build", "package"]) {
       const match = jobs.find((j) => j.name === req);
       if (!match) bad.push(`${req}: missing`);
-      else if (match.conclusion !== "success") bad.push(`${req}: ${match.conclusion || "unknown"}`);
+      else if (!isCompletedSuccessJob(match)) bad.push(`${req}: ${jobState(match)}`);
     }
     for (const [label, match] of REQUIRED_JOB_FAMILIES) {
       if (label === "build" || label === "package") continue;
       const nonSkipped = jobs.filter((j) => match(j.name) && j.conclusion !== "skipped");
-      const failed = nonSkipped.filter((j) => j.conclusion !== "success");
+      const failed = nonSkipped.filter((j) => !isCompletedSuccessJob(j));
       if (failed.length > 0) {
-        const states = [...new Set(failed.map((j) => j.conclusion || "unknown"))].join(",");
+        const states = [...new Set(failed.map(jobState))].join(",");
         bad.push(`${label}: ${states}`);
       }
     }
@@ -390,7 +407,7 @@ export function checkPublishJobs(
   if (options.requireCiOk !== false) {
     const ciOk = jobs.find((j) => j.name === "ci-ok");
     if (!ciOk) bad.push("ci-ok: missing");
-    else if (ciOk.conclusion !== "success") bad.push(`ci-ok: ${ciOk.conclusion || "unknown"}`);
+    else if (!isCompletedSuccessJob(ciOk)) bad.push(`ci-ok: ${jobState(ciOk)}`);
   }
   return bad;
 }
@@ -702,7 +719,7 @@ export function ghEvidence(repository: string): PublishEvidence {
       const out = await command([
         "gh", "api", "--paginate",
         `repos/${repository}/actions/runs/${run}/jobs?per_page=100`,
-        "--jq", ".jobs[] | {name, conclusion}",
+        "--jq", ".jobs[] | {name, conclusion, status}",
       ]);
       return out.split("\n").filter(Boolean).map((line) => JSON.parse(line) as JobSummary);
     },

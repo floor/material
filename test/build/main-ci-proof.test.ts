@@ -1,7 +1,42 @@
 // test/build/main-ci-proof.test.ts
 import { expect, test } from "bun:test";
 import { createHash } from "node:crypto";
-import { verifyMainCi, verifyNextMergeCi, type MainPush, type MergeProof } from "../../scripts/main-ci-proof";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { checkRequiredJobs, jobCoverageProblem, verifyMainCi, verifyNextMergeCi, type MainPush, type MergeProof } from "../../scripts/main-ci-proof";
+
+type FixtureJob = { name: string; status: string; conclusion: string };
+const CI_RUN_JOBS = JSON.parse(
+  readFileSync(resolve(import.meta.dir, "../scripts/fixtures/ci-run-jobs.json"), "utf8"),
+) as Record<string, FixtureJob[]>;
+const FULL_CI_JOBS = CI_RUN_JOBS["52285261398"]!;
+const SMALL_CI_JOBS = CI_RUN_JOBS["52332584396"]!;
+
+test("jobCoverageProblem proves exact CI shard jobs from the real full and small run lists", () => {
+  for (const name of ["browser (host-01)", "browser (host-02)", "browser (host-03)"]) {
+    expect(jobCoverageProblem(FULL_CI_JOBS, name)).toBeNull();
+    expect(jobCoverageProblem(SMALL_CI_JOBS, name)).toBeNull();
+  }
+  for (const name of [
+    "browser (conformance-matrix)",
+    "browser (bottom-app-bar-toolbar)",
+    "browser (components-a)",
+    "browser (container-01)",
+    "browser (container-11)",
+  ]) {
+    expect(jobCoverageProblem(FULL_CI_JOBS, name), name).toBeNull();
+    expect(jobCoverageProblem(SMALL_CI_JOBS, name), name).toMatch(new RegExp(`${name.replace(/[()]/g, "\\$&")}.*missing`, "i"));
+  }
+  const withJob = (patch: Partial<FixtureJob>) =>
+    FULL_CI_JOBS.map(job => job.name === "browser (host-01)" ? { ...job, ...patch } : job);
+  expect(jobCoverageProblem(withJob({ conclusion: "skipped" }), "browser (host-01)")).toMatch(/skipped/);
+  expect(jobCoverageProblem(withJob({ conclusion: "failure" }), "browser (host-01)")).toMatch(/failure/);
+  expect(jobCoverageProblem(withJob({ status: "in_progress", conclusion: "success" }), "browser (host-01)"))
+    .toMatch(/in_progress|completed/);
+  expect(checkRequiredJobs(FULL_CI_JOBS)).toEqual([]);
+  expect(checkRequiredJobs(SMALL_CI_JOBS)).toEqual(["comparator: skipped"]);
+  expect(checkRequiredJobs(withJob({ status: "in_progress", conclusion: "success" }))).toEqual(["browser: in_progress"]);
+});
 
 const sha = (digit: string) => digit.repeat(40);
 
