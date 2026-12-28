@@ -8,9 +8,9 @@
 //    (never silently falling back to a shorter list).
 // 4. Verifies how head-only files are handled against the trusted base context.
 import { describe, expect, test } from "bun:test";
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { join, resolve } from "node:path";
 import { MissingSelectionContextError, selectionRequiresFullGroups } from "../../scripts/ci-checks";
 import type { GuardJob } from "../../scripts/gate-log";
 import {
@@ -20,9 +20,9 @@ import {
   type EvidenceInput,
   type MergeEvidenceRules,
 } from "../../scripts/merge-evidence";
+import { materializeMergeEvidenceWorkflow, parseMergeEvidenceWorkflow } from "./workflow-archive";
 
 const REPO_ROOT = resolve(import.meta.dir, "../..");
-const WORKFLOW_PATH = resolve(REPO_ROOT, ".github/workflows/merge-evidence.yml");
 const RULES = JSON.parse(
   readFileSync(resolve(REPO_ROOT, ".github/merge-evidence-rules.json"), "utf8"),
 ) as MergeEvidenceRules;
@@ -35,68 +35,8 @@ const COMPARISON = {
   head: "b".repeat(40),
 };
 
-interface WorkflowDownloads {
-  singleFiles: Array<{ src: string; dest: string }>;
-  tarPatterns: string[];
-}
-
-function parseWorkflowDownloads(workflowText: string): WorkflowDownloads {
-  const singleFiles: Array<{ src: string; dest: string }> = [];
-  const curlRe =
-    /curl\s+[^\n]*?"https:\/\/raw\.githubusercontent\.com\/floor\/material\/\$GITHUB_WORKFLOW_SHA\/([^"]+)"\s+-o\s+"\$RUNNER_TEMP\/([^"]+)"/g;
-  for (const match of workflowText.matchAll(curlRe)) {
-    singleFiles.push({ src: match[1]!, dest: match[2]! });
-  }
-  const tarBlock = /tar\s+-xz\s+--strip-components=1\s+--wildcards\s+-C\s+"\$RUNNER_TEMP"([\s\S]*?)(?:\n\s*-\s+name:|\n\s*$)/m.exec(
-    workflowText,
-  );
-  const tarPatterns = tarBlock
-    ? [...tarBlock[1]!.matchAll(/'(\*\/[^']+)'/g)].map((m) => m[1]!)
-    : [];
-  return { singleFiles, tarPatterns };
-}
-
-function materializeWorkflowDir(dir: string, downloads: WorkflowDownloads, includeTarball: boolean): void {
-  for (const { src, dest } of downloads.singleFiles) {
-    const out = join(dir, dest);
-    mkdirSync(dirname(out), { recursive: true });
-    cpSync(resolve(REPO_ROOT, src), out);
-  }
-  if (!includeTarball) return;
-  const tarball = join(dir, ".trusted-base.tar.gz");
-  try {
-    const archive = Bun.spawnSync(
-      [
-        "tar",
-        "-czf",
-        tarball,
-        "--transform",
-        "s,^,floor-material-trusted/,",
-        "-C",
-        REPO_ROOT,
-        "scripts/ci-checks",
-        "src",
-      ],
-      { stdout: "pipe", stderr: "pipe" },
-    );
-    if (archive.exitCode !== 0) {
-      throw new Error(`tar create failed: ${archive.stderr.toString()}`);
-    }
-    const extract = Bun.spawnSync(
-      ["tar", "-xzf", tarball, "--strip-components=1", "--wildcards", "-C", dir, ...downloads.tarPatterns],
-      { stdout: "pipe", stderr: "pipe" },
-    );
-    if (extract.exitCode !== 0) {
-      throw new Error(`tar extract failed: ${extract.stderr.toString()}`);
-    }
-  } finally {
-    rmSync(tarball, { force: true });
-  }
-}
-
 describe("merge-evidence workflow context parity and fail-closed", () => {
-  const workflowText = readFileSync(WORKFLOW_PATH, "utf8");
-  const downloads = parseWorkflowDownloads(workflowText);
+  const { workflowText, downloads } = parseMergeEvidenceWorkflow(REPO_ROOT);
 
   test("workflow downloads only from GITHUB_WORKFLOW_SHA (no actions/checkout) and extracts manifests + src context", () => {
     expect(workflowText).not.toMatch(/actions\/checkout/);
@@ -120,7 +60,7 @@ describe("merge-evidence workflow context parity and fail-closed", () => {
 
     const tmp = mkdtempSync(join(tmpdir(), "merge-evidence-wf-parity-"));
     try {
-      materializeWorkflowDir(tmp, downloads, true);
+      materializeMergeEvidenceWorkflow(REPO_ROOT, tmp, downloads, true);
       const script = `
         const mod = await import(${JSON.stringify(join(tmp, "scripts/merge-evidence.ts"))});
         const comparison = ${JSON.stringify(COMPARISON)};
@@ -155,7 +95,7 @@ describe("merge-evidence workflow context parity and fail-closed", () => {
   test("fails closed with a clear refusal when manifests or selection context are missing (never returns a shorter list)", async () => {
     const tmp = mkdtempSync(join(tmpdir(), "merge-evidence-wf-failclosed-"));
     try {
-      materializeWorkflowDir(tmp, downloads, false);
+      materializeMergeEvidenceWorkflow(REPO_ROOT, tmp, downloads, false);
       const probe = Bun.spawnSync(
         [
           "bun",
@@ -173,20 +113,22 @@ describe("merge-evidence workflow context parity and fail-closed", () => {
       rmSync(tmp, { recursive: true, force: true });
     }
 
-    // Verify each missing piece individually: scripts/ci-checks, src/components, src/styles/components, src/elements.
-    for (const removedSubtree of [
-      "scripts/ci-checks",
-      "src/components",
-      "src/styles/components",
-      "src/elements",
+    // Verify each missing piece individually: scripts/ci-checks, one single missing manifest
+    // (F5: carousel.json), src/components, src/styles/components, src/elements.
+    for (const removedEntry of [
+      { path: "scripts/ci-checks", changed: ["src/components/button/button.ts"], pattern: /manifests/i },
+      { path: "scripts/ci-checks/carousel.json", changed: ["src/components/carousel/carousel.ts"], pattern: /carousel.*no manifest/i },
+      { path: "src/components", changed: ["src/components/button/button.ts"], pattern: /selection context/i },
+      { path: "src/styles/components", changed: ["src/components/button/button.ts"], pattern: /selection context/i },
+      { path: "src/elements", changed: ["src/components/button/button.ts"], pattern: /selection context/i },
     ]) {
       const partial = mkdtempSync(join(tmpdir(), "merge-evidence-wf-partial-"));
       try {
-        materializeWorkflowDir(partial, downloads, true);
-        rmSync(join(partial, removedSubtree), { recursive: true, force: true });
+        materializeMergeEvidenceWorkflow(REPO_ROOT, partial, downloads, true);
+        rmSync(join(partial, removedEntry.path), { recursive: true, force: true });
 
         expect(() =>
-          expectedCoverageJobs(["src/components/button/button.ts"], COMPARISON, { contextRoot: partial }),
+          expectedCoverageJobs(removedEntry.changed, COMPARISON, { contextRoot: partial }),
         ).toThrow(MissingSelectionContextError);
 
         const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v));
@@ -195,7 +137,7 @@ describe("merge-evidence workflow context parity and fail-closed", () => {
           head: FIXTURE.head,
           pull: clone(FIXTURE.pull),
           branchTip: FIXTURE.branch.commit.sha,
-          changedFiles: ["src/components/button/button.ts"],
+          changedFiles: removedEntry.changed,
           commits: clone(FIXTURE.commits),
           comments: [
             { ...clone(FIXTURE.comments[0]), body: clone(FIXTURE.comments[0].body).replace("Lane: core", "Lane: fast") },
@@ -211,7 +153,7 @@ describe("merge-evidence workflow context parity and fail-closed", () => {
         const result = await verifyEvidence(input);
         expect(result.ok).toBe(false);
         expect(result.pending).toBe(false);
-        expect(result.refused.join("\n")).toMatch(/cannot verify coverage:.*(?:manifests|selection context)/i);
+        expect(result.refused.join("\n")).toMatch(removedEntry.pattern);
       } finally {
         rmSync(partial, { recursive: true, force: true });
       }
@@ -221,7 +163,7 @@ describe("merge-evidence workflow context parity and fail-closed", () => {
   test("head-only unknown components, elements, and manifests fail wide to full GROUPS under the trusted base context", () => {
     const tmp = mkdtempSync(join(tmpdir(), "merge-evidence-wf-headonly-"));
     try {
-      materializeWorkflowDir(tmp, downloads, true);
+      materializeMergeEvidenceWorkflow(REPO_ROOT, tmp, downloads, true);
       expect(
         selectionRequiresFullGroups({
           files: ["src/components/brand-new-widget/index.ts"],
