@@ -161,7 +161,11 @@ export const withAPI =
         // everywhere else.
         const value = options.value.getValue();
         if (prevValue !== value) {
-          element.setAttribute("aria-valuenow", value.toString());
+          // An indeterminate bar has no value to announce: setValue() keeps
+          // aria-valuenow off until the bar is determinate again.
+          if (!options.state.isIndeterminate()) {
+            element.setAttribute("aria-valuenow", value.toString());
+          }
 
           // Update label if present
           const label = comp.label;

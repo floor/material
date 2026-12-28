@@ -157,6 +157,21 @@ describe('progress', () => {
     expect(progress.element.classList.contains('mtrl-progress--indeterminate')).toBe(false);
   });
 
+  // An indeterminate bar has no value to announce, but setValue() wrote
+  // aria-valuenow anyway: a screen reader then announced a fixed percentage
+  // instead of "busy". Switching indeterminate off brings the value back.
+  test('setValue() on an indeterminate indicator keeps aria-valuenow absent until it is determinate', () => {
+    const progress = createProgress({ indeterminate: true });
+    progress.setValue(40);
+    expect(progress.getValue()).toBe(40);
+    expect(progress.element.hasAttribute('aria-valuenow')).toBe(false);
+    expect(progress.isIndeterminate()).toBe(true);
+    progress.setIndeterminate(false);
+    expect(progress.element.getAttribute('aria-valuenow')).toBe('40');
+    progress.setValue(70);
+    expect(progress.element.getAttribute('aria-valuenow')).toBe('70');
+  });
+
   // The root is a div, which carries no `disabled` property, so withDisabled
   // could only record the state as a class and an attribute — while
   // isDisabled() read the property alone and answered false forever. progress
