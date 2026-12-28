@@ -70,7 +70,7 @@ const forcedColorsRules = (css: string): Map<string, string> => {
 };
 
 describe("every filled control keeps hover and press in forced colours (#1469)", () => {
-  test("the filled button paints the shared ladder on every variant", () => {
+  test("the button paints the ladder on every variant and the rest edge on the filled three", () => {
     const rules = forcedColorsRules(compile("components/button"));
     const hover = [...rules.keys()].find(selector => selector.includes(".mtrl-button") && selector.endsWith(":hover"));
     expect(hover, "the button needs a hover rule inside forced colours").toBeDefined();
@@ -78,6 +78,14 @@ describe("every filled control keeps hover and press in forced colours (#1469)",
     const pressed = [...rules.keys()].find(selector => selector.includes(".mtrl-button") && /:active$/.test(selector));
     expect(pressed, "the button needs a pressed rule inside forced colours").toBeDefined();
     expect(rules.get(pressed!)).toContain("outline: 3px solid Highlight");
+    // The rest edge is the filled three's alone: outlined has its border and
+    // a text button stays bare.
+    const edged = [...rules.keys()].filter(selector =>
+      selector.includes(".mtrl-button") && /--(filled|tonal|elevated)$/.test(selector) &&
+      rules.get(selector)?.includes("1px solid CanvasText"));
+    expect(edged.length, "the filled, tonal and elevated buttons keep their rest edge").toBe(3);
+    const flat = [...rules.keys()].filter(selector => selector.includes(".mtrl-button--outlined") || selector.includes(".mtrl-button--text"));
+    expect(flat.filter(selector => rules.get(selector)?.includes("1px solid CanvasText")), "outlined and text buttons carry no rest edge").toEqual([]);
   });
 
   test("the chip keeps its selected edge and paints hover and press above it", () => {

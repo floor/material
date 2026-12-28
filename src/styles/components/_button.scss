@@ -122,15 +122,21 @@ $content-color: (
   }
 
   // In forced colours every button surface flattens to a Canvas box, so the
-  // state ladder is variant-neutral (#1469): every interactive variant —
-  // filled, tonal, elevated, outlined and text — keeps the edge at rest and
-  // the shared hover and press outlines, and the toggle, group and split
-  // buttons ride the same rules through the button class they contain. The
-  // --active class keeps its 3px step through the shared press rule; the
-  // focus ring stays as it is, outside this block.
+  // hover and press outlines are variant-neutral (#1469): every interactive
+  // variant — filled, tonal, elevated, outlined and text — keeps the shared
+  // state ladder, and the toggle, group and split buttons ride the same
+  // rules through the button class they contain. The REST edge stays as it
+  // was: only filled, tonal and elevated carry it (an outlined button has
+  // its own border, a text button stays bare). The --active class keeps its
+  // 3px step through the shared press rule; the focus ring stays as it is,
+  // outside this block.
   @include m.high-contrast {
     &:not(:focus-visible, :disabled, [aria-disabled="true"]) {
-      @include m.high-contrast-edge;
+      &.#{$component}--filled,
+      &.#{$component}--tonal,
+      &.#{$component}--elevated {
+        @include m.high-contrast-edge;
+      }
 
       @include m.high-contrast-states;
 
