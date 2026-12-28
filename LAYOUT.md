@@ -25,7 +25,6 @@ const detail = document.createElement("article");
 detail.textContent = "Select a message";
 
 const scaffold = createScaffold({
-  layout: "list-detail",
   panes: { list, detail },
 });
 host.append(scaffold.element);
