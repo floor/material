@@ -228,6 +228,8 @@ describe("ci-ok", () => {
     expect(selectStep?.env?.BASE_SHA).toBe("${{ github.event.pull_request.base.sha }}");
     expect(selectStep?.run).toContain('git archive "$BASE_SHA"');
     expect(selectStep?.run).toContain('CI_HEAD_ROOT="$head_dir"');
+    expect(selectStep?.run).not.toContain("CI_RUN_ALL=true bun scripts/ci-checks.ts select");
+    expect(selectStep?.run).toContain("exit 1");
     expect(gate.steps[0]?.env?.SELECTED_CHECKS).toBe("${{ needs.changes.outputs.selected_checks }}");
     expect(gate.steps[0]?.env?.OMITTED_CHECKS).toBe("${{ needs.changes.outputs.omitted_checks }}");
     expect(gate.steps[0]?.env?.SELECTION_REASON).toBe("${{ needs.changes.outputs.selection_reason }}");

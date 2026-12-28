@@ -10,7 +10,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { namedEngines } from "../../browser-checks/named-engines";
 import { browserSpecs } from "../../scripts/browser-check-command";
-import { browserShards, checkExercises, checkTestInputs, checksOfScript, COVERS, elementIndex, FAST_TIER_VARIABLE, FULL_LABEL, GROUPS, NO_CHECK_OF_ITS_OWN, SMOKE, classify, componentFolders, componentImports, dependentsOf, hostGroups, readCorePaths, select, selectionPicks, unionSelections } from "../../scripts/ci-checks";
+import { browserShards, checkExercises, checkTestInputs, checksOfScript, COVERS, elementIndex, FAST_TIER_VARIABLE, FULL_LABEL, GROUPS, NO_CHECK_OF_ITS_OWN, SMOKE, classify, componentFolders, componentImports, dependentsOf, hostGroups, readCorePaths, sanitizeSelectionReason, select, selectionPicks, unionSelections } from "../../scripts/ci-checks";
 import { manifestPlacementFailures, mergeCheckManifests, parseCheckManifest, readCheckManifests, unknownManifestChecks } from "../../scripts/ci-check-manifests";
 
 const { YAML } = Bun as unknown as { YAML: { parse(text: string): unknown } };
@@ -629,6 +629,17 @@ describe("fork pull requests into next", () => {
     );
     expect(lost.full).toBe(false);
     for (const check of [...sliderChecks, ...dialogChecks]) expect(lost.checks).toContain(check);
+  });
+
+  test("sanitizeSelectionReason neutralizes workflow commands, HTML, and markdown from fork file names", () => {
+    const hostile = "\n::error::pwned\n##[set-output]<script>`bad`</script> is shared";
+    const safe = sanitizeSelectionReason(hostile);
+    expect(safe).not.toContain("\n");
+    expect(safe).not.toContain("::");
+    expect(safe).not.toContain("##[");
+    expect(safe).not.toContain("<");
+    expect(safe).not.toContain(">");
+    expect(safe).not.toContain("`");
   });
 
   test("runs from an archived base checkout with no node_modules and emits selected and omitted checks", () => {

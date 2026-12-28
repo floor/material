@@ -877,6 +877,15 @@ const NO_ELEMENTS: ElementIndex = { byTag: new Map(), byFile: new Map() };
 const NO_EXERCISES: ReadonlyMap<string, ReadonlySet<string>> = new Map();
 const THEME_GENERATOR = "scripts/generate-themes.ts";
 
+/** Sanitize selection reason text before emitting to CI logs, GITHUB_OUTPUT, or step summaries. */
+export const sanitizeSelectionReason = (reason: string): string =>
+  reason
+    .replace(/[\r\n\t]+/g, " ")
+    .replace(/::/g, ": :")
+    .replace(/##\[/g, "# #[")
+    .replace(/[`<>]/g, "")
+    .trim();
+
 /** Union of two selections (e.g. base graph and head graph): full wins; otherwise union of checks. */
 export const unionSelections = (a: Selection, b: Selection): Selection => {
   if (a.full) return a;
@@ -2104,7 +2113,7 @@ if (import.meta.main && process.argv[2] === "select") {
     const selectedChecks = selectionPicks(result);
     const selectedSet = new Set(selectedChecks);
     const omittedChecks = [...new Set(everyCheck())].filter((check) => !selectedSet.has(check)).sort();
-    const reasonLine = result.reason.replace(/[\r\n]+/g, " ");
+    const reasonLine = sanitizeSelectionReason(result.reason);
     appendFileSync(
       process.env.GITHUB_OUTPUT,
       `full=${result.full}\nforced=${result.forced}\nbrowser=${matrix.length > 0}\nbrowser_matrix=${JSON.stringify(matrix)}\nselection_reason=${reasonLine}\nselected_checks=${selectedChecks.join(" ")}\nomitted_checks=${omittedChecks.join(" ")}\n`,
