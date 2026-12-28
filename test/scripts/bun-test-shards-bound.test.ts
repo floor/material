@@ -144,6 +144,62 @@ describe("bound unit-shard receipts", () => {
     });
   });
 
+  test.each([
+    ["ignored extra", "test/tmp/extra.test.ts"],
+    ["assume-unchanged edit", "test/a.test.ts"],
+    ["skip-worktree deletion", "test/e.test.ts"],
+  ])("both CLI modes refuse a Git-hidden %s", (kind, path) => {
+    withFixture((dir, outDir) => {
+      const git = (...args: string[]) => {
+        const res = Bun.spawnSync(["git", ...args], { cwd: dir, stdout: "pipe", stderr: "pipe" });
+        expect(res.exitCode, res.stderr.toString()).toBe(0);
+        return res.stdout.toString().trim();
+      };
+      git("init", "-q");
+      git("config", "user.name", "Test");
+      git("config", "user.email", "test@example.invalid");
+      writeFileSync(join(dir, ".gitignore"), "tmp/\n");
+      git("add", ".");
+      git("commit", "-qm", "tests");
+      const head = git("rev-parse", "HEAD");
+      const tree = git("rev-parse", "HEAD^{tree}");
+      const plan: GuardPlan = { ...SAMPLE_PLAN, base: head, head };
+      const planPath = join(outDir, "plan.json");
+      writeFileSync(planPath, JSON.stringify(plan));
+      const shards = [1, 2, 3, 4].flatMap(part => {
+        const out = join(outDir, `unit-${part}.jsonl`);
+        writeBoundTestShard(out, plan, runTestShard(part, 4, { cwd: dir, head }), tree);
+        return ["--unit-shards", out];
+      });
+
+      const testPath = join(dir, path);
+      if (kind === "ignored extra") {
+        mkdirSync(join(dir, "test/tmp"));
+        writeFileSync(testPath, 'import { test } from "bun:test"; test("extra", () => {});\n');
+      } else if (kind === "assume-unchanged edit") {
+        git("update-index", "--assume-unchanged", path);
+        writeFileSync(testPath, 'import { test } from "bun:test"; test("changed", () => {});\n');
+      } else {
+        git("update-index", "--skip-worktree", path);
+        rmSync(testPath);
+      }
+      expect(git("status", "--porcelain=v1", "--untracked-files=all")).toBe("");
+
+      for (const args of [
+        ["run", "--unit-part", "1/4"],
+        ["render", ...shards, "--lane", "fast", "--size", "0 B", "--agent", "Test"],
+      ]) {
+        const result = Bun.spawnSync(
+          [process.execPath, GATE_LOG, ...args, "--plan", planPath, "--out", join(outDir, `${args[0]}.out`)],
+          { cwd: dir, stdout: "pipe", stderr: "pipe" },
+        );
+        expect(result.exitCode, result.stderr.toString()).not.toBe(0);
+        expect(result.stderr.toString()).toContain("unit-shard test file");
+        expect(result.stderr.toString()).toContain(path);
+      }
+    });
+  });
+
   test("CLI run --unit-part 1/4..4/4 and render --unit-shards round-trip passes verifyGateLogCoverage and refuses plain/invalid shards", () => {
     withFixture((dir, outDir) => {
       const git = (...args: string[]) => {
