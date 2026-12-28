@@ -1,7 +1,7 @@
 // test/build/main-ci-proof.test.ts
 import { expect, test } from "bun:test";
 import { createHash } from "node:crypto";
-import { verifyMainCi, type MainPush, type MergeProof } from "../../scripts/main-ci-proof";
+import { isOutsidePullRequest, verifyMainCi, type MainPush, type MergeProof } from "../../scripts/main-ci-proof";
 
 const sha = (digit: string) => digit.repeat(40);
 
@@ -126,4 +126,27 @@ test.each<[string, (run: ReturnType<typeof fixture>["state"]["queueRun"]) => voi
 test("falls back to the pull request proof when the merge queue left no run", async () => {
   const { check } = fixture();
   expect(await check()).toEqual({ covered: true, run: 85, pull: 42, tree: sha("f") });
+});
+
+test("shared outside pull predicate requires a present person login, another or deleted head repo, and outside contributor", () => {
+  const fork = {
+    user: { login: "alice-contributor", type: "User" },
+    author_association: "FIRST_TIME_CONTRIBUTOR",
+    head: { repo: { full_name: "alice-contributor/material" } },
+  };
+  expect(isOutsidePullRequest(fork)).toBe(true);
+  expect(isOutsidePullRequest({ ...fork, head: { repo: null } })).toBe(true);
+  expect(isOutsidePullRequest({ ...fork, head: { repo: { full_name: "floor/material" } } })).toBe(false);
+  expect(isOutsidePullRequest({ ...fork, head: {} })).toBe(false);
+  expect(isOutsidePullRequest({ ...fork, head: { repo: {} } })).toBe(false);
+  expect(isOutsidePullRequest({ ...fork, head: { repo: { full_name: "" } } })).toBe(false);
+  expect(isOutsidePullRequest({ ...fork, user: { type: "User" } })).toBe(false);
+  expect(isOutsidePullRequest({ ...fork, user: { login: "  ", type: "User" } })).toBe(false);
+  expect(isOutsidePullRequest({ ...fork, user: { login: "github-actions[bot]", type: "Bot" } })).toBe(false);
+  expect(isOutsidePullRequest({ ...fork, user: { login: "github-actions[bot]", type: "Bot" }, head: { repo: null } })).toBe(false);
+  expect(isOutsidePullRequest({ ...fork, user: { login: "someone" } })).toBe(true);
+  expect(isOutsidePullRequest({ ...fork, user: { type: "User" }, head: { repo: null } })).toBe(false);
+  expect(isOutsidePullRequest({ ...fork, user: { login: "floor", type: "User" } })).toBe(false);
+  expect(isOutsidePullRequest({ ...fork, author_association: "MEMBER" })).toBe(false);
+  expect(isOutsidePullRequest({ ...fork, user: { login: "Organization", type: "Organization" }, head: { repo: null } })).toBe(false);
 });
