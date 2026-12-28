@@ -94,3 +94,30 @@ test("countReferenceTests handles files with test.skip() alongside active tests"
   expect(verified.tests).toBe(10);
   expect(verified.skipped).toBe(1);
 }));
+
+test("countReferenceTests and sharded runs agree on describe.skip suites with beforeAll/afterAll hooks", () => inFixture((dir) => {
+  writeFileSync(
+    join(dir, "test/bench-like.test.ts"),
+    [
+      'import { afterAll, beforeAll, describe, expect, test } from "bun:test";',
+      'describe.skip("skipped suite", () => {',
+      "  beforeAll(() => {});",
+      "  afterAll(() => {});",
+      '  test("one", () => expect(1).toBe(1));',
+      '  test("two", () => expect(2).toBe(2));',
+      "});",
+      "",
+    ].join("\n"),
+  );
+  const files = discoverTestFiles(dir, "test");
+  const reference = countReferenceTests(dir, "test");
+  expect(reference).toEqual({ files: 6, tests: 10 });
+  const head = "1".repeat(40);
+  const receipts: TestShardReceipt[] = [1, 2, 3, 4].map((part) =>
+    runTestShard(part, 4, { cwd: dir, testDir: "test", head }),
+  );
+  const verified = verifyTestShards(receipts, reference, files, head);
+  expect(verified.files).toBe(6);
+  expect(verified.tests).toBe(10);
+  expect(verified.skipped).toBe(2);
+}));

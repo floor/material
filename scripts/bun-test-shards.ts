@@ -297,6 +297,24 @@ export function parseJunitReport(xml: string): JunitSummary {
     if (!Number.isFinite(val)) throw new Error(`Invalid JUnit XML: missing numeric attribute "${name}"`);
     return val;
   };
+  // Bun 1.4.5's JUnit reporter emits synthetic `<testcase name="(unnamed)" ...>`
+  // placeholders (with no `line=` attribute) for skipped beforeAll/afterAll hooks
+  // inside `describe.skip(...)` during real runs, while omitting them under
+  // `--test-name-pattern`. Exclude those hook placeholders from per-file and
+  // total counts so sharded runs and the reference count measure the exact same
+  // set of real tests.
+  const unnamedByFile = new Map<string, number>();
+  let totalUnnamedHooks = 0;
+  for (const tc of xml.matchAll(/<testcase\b([^>]*)>/g)) {
+    const attrs = tc[1]!;
+    if (attr(attrs, "name") !== "(unnamed)" || attr(attrs, "line") !== undefined) continue;
+    totalUnnamedHooks++;
+    const file = attr(attrs, "file");
+    if (file) {
+      const normalized = file.split("\\").join(posix.sep);
+      unnamedByFile.set(normalized, (unnamedByFile.get(normalized) ?? 0) + 1);
+    }
+  }
   const suites: SuiteReport[] = [];
   const suiteRe = /<testsuite\b([^>]*)>/g;
   let m: RegExpExecArray | null;
@@ -309,17 +327,18 @@ export function parseJunitReport(xml: string): JunitSummary {
     // outermost suite per file (first occurrence in Bun's JUnit output).
     const normalized = file.split("\\").join(posix.sep);
     if (suites.some((s) => s.file === normalized)) continue;
+    const unnamed = unnamedByFile.get(normalized) ?? 0;
     suites.push({
       file: normalized,
-      tests: num(attrs, "tests"),
+      tests: Math.max(0, num(attrs, "tests") - unnamed),
       failures: num(attrs, "failures"),
-      skipped: num(attrs, "skipped"),
+      skipped: Math.max(0, num(attrs, "skipped") - unnamed),
     });
   }
   return {
-    totalTests: num(rootMatch[1]!, "tests"),
+    totalTests: Math.max(0, num(rootMatch[1]!, "tests") - totalUnnamedHooks),
     failures: num(rootMatch[1]!, "failures"),
-    skipped: num(rootMatch[1]!, "skipped"),
+    skipped: Math.max(0, num(rootMatch[1]!, "skipped") - totalUnnamedHooks),
     suites,
   };
 }
