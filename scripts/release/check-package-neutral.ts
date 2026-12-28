@@ -9,6 +9,16 @@
 // else is red. Each commit is checked out in a clean worktree, installed from
 // its own frozen lockfile, built with its REAL commit id, and staged, manifested
 // and packed by its OWN publish.yml steps.
+//
+// Known gaps (this check is an early warning; the real comparison of the two
+// CI-built packages is the proof):
+//   - Alias bodies: package.json script bodies are expanded only from literal
+//     `bun run <name>` mentions in the scanned workflow, action and package
+//     script text; alias bodies reached any other way, or that invoke a script
+//     indirectly, are not followed into the chain script list.
+//   - Imports of workflow-only scripts: relative imports are followed only for
+//     the build and staging closure. A script called by another workflow job
+//     is hashed directly, without following the scripts it imports.
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { existsSync, lstatSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
