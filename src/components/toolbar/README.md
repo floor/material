@@ -53,3 +53,19 @@ A callback returning nothing owns its opener. The toolbar adds no second More bu
 ## Style files
 
 With separate stylesheets, load `material/styles/base`, `material/styles/toolbar` and `material/styles/menu`. The toolbar sheet does not carry Menu's styles. Without the Menu sheet automatic overflow stays off: the strip scrolls as it did before and no automatic More appears, while a page-supplied opener stays as it is. A development build logs one console hint naming `material/styles/menu`. If the Menu sheet loads after the toolbar, the bar starts overflowing once its styles apply. The full `material/styles` sheet includes both.
+
+## Toolbar element
+
+`<m-toolbar>` (`defineToolbar`) takes its actions as light-DOM children in the default slot. Named `<m-icon-button>` and `<m-button>` hosts, default or custom prefix, can move into More like factory items; each host carries the library's prefix-independent marker (`data-mtrl-icon-button`, `data-mtrl-button`) for the marker-aware `::slotted()` styles. Unnamed buttons, text fields and composite or unknown controls stay pinned on the bar.
+
+```html
+<m-toolbar variant="floating" placement="bottom" aria-label="Formatting">
+  <m-icon-button aria-label="Bold" icon="…" toggle></m-icon-button>
+  <m-icon-button aria-label="Italic" icon="…"></m-icon-button>
+  <m-button>Share</m-button>
+</m-toolbar>
+```
+
+A parked host gets the reserved `data-mtrl-parked` attribute alongside `inert` and a `-1` tabindex; its own class attribute and state are left alone. While the menu is open the rows follow the host's `aria-label`, `label`, icon, toggle, selected and disabled state. Set `no-auto-overflow` on the element to turn automatic movement off in place: every action stays on the bar and the strip scrolls locally. A manual `<m-menu slot="overflow">` stays anchored to More as before and keeps automatic movement off.
+
+For the element, import `material/elements/css/toolbar` to register its shadow styles (the overflow menu's stylesheet loads on first More).
