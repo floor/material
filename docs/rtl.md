@@ -81,7 +81,7 @@ For separate leading and trailing icons, choose their directions independently. 
 <figure lang="ar" dir="rtl">
   <figcaption>رسالة صوتية من ليلى</figcaption>
   <div dir="ltr">
-    <m-slider min="0" max="90" value="30" step="1"
+    <m-slider max="90" value="30"
               aria-label="موضع التشغيل بالثواني"></m-slider>
     <span>0:30 / 1:30</span>
   </div>
