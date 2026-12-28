@@ -309,6 +309,42 @@ describe("scripts/gate-log.ts", () => {
     expect(boundToolbarRes.missing).toContain(toolbarCmd);
   });
 
+  test("Full CI covers both plain and comparison-bound base check rows on a release log", () => {
+    const fullCi = "50707464547";
+    const matrixCmd = `MATRIX_BASE_SHA=${BASE} bun run matrix:check`;
+    const toolbarCmd = `PROTOTYPE_BASE_SHA=${BASE} bun run bottom-app-bar-toolbar:check`;
+    const plainMatrixCmd = "bun run matrix:check";
+    const plainToolbarCmd = "bun run bottom-app-bar-toolbar:check";
+    const jobs: GuardJob[] = [
+      ...SAMPLE_JOBS,
+      { check: "matrix:check", command: plainMatrixCmd, engine: "chromium" },
+      { check: "bottom-app-bar-toolbar:check", command: plainToolbarCmd, engine: "chromium" },
+    ];
+    const log = renderGateLog({
+      base: BASE,
+      head: HEAD,
+      lane: "core",
+      jobs,
+      records: SAMPLE_RECORDS,
+      fullCi,
+      size: "own 0 B",
+      signature: "**Agent:** Gemini Neon 4 · reviewer",
+    });
+    for (const command of [matrixCmd, toolbarCmd, plainMatrixCmd, plainToolbarCmd]) {
+      expect(log).toContain(`| browser | \`${command}\` | n/a: covered by Full CI ${fullCi} | 0 |`);
+    }
+    const parsed = parseGateLog(log, RULES);
+    expect(parsed.gaps).toEqual([]);
+    expect(parsed.fullCi).toContain(fullCi);
+    const parsedCommands = parsed.rows.map((row) => row.command);
+    expect(parsedCommands).toEqual(expect.arrayContaining([matrixCmd, toolbarCmd, plainMatrixCmd, plainToolbarCmd]));
+    const covered = verifyGateLogCoverage(log, jobs, RULES, {
+      comparison: { base: BASE, branch: "next", head: HEAD },
+      fullCiCheck: (id, head) => ({ ok: id === fullCi && head === HEAD }),
+    });
+    expect(covered.ok, covered.gaps.join("\n")).toBe(true);
+  });
+
   test("renderGateLog names the missing plain form when the comparison-bound row is present", () => {
     const matrixCmd = `MATRIX_BASE_SHA=${BASE} bun run matrix:check`;
     const toolbarCmd = `PROTOTYPE_BASE_SHA=${BASE} bun run bottom-app-bar-toolbar:check`;

@@ -443,7 +443,16 @@ export function renderGateLog(options: RenderGateLogOptions): string {
     ];
     const required = matchedBoundChecks.has(check) || explicitPlainChecks.has(check);
     if (plainRecords.length === 0) {
-      if (required) missing.push(plainCommand);
+      if (fullCi) {
+        rows.push({
+          gate: "browser",
+          command: plainCommand,
+          result: `n/a: covered by Full CI ${fullCi}`,
+          seconds: 0,
+        });
+      } else if (required) {
+        missing.push(plainCommand);
+      }
       continue;
     }
     const declared = declaredEnginesOfCheck(check);
