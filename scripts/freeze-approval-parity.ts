@@ -3,18 +3,68 @@
 // then regenerate the pre-move baseline with the base commit. Run on the server;
 // reads go only through `gh api`, and writes only under
 // test/scripts/fixtures/approval-rules.
+//
+// Strict recorder rule: every read either succeeds completely, or is a documented
+// 404/410 recorded as "absent", or stops the whole capture with the path in the
+// error. Errors are never turned into null and never cached.
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { verifyEvidence, type Commit, type EvidenceInput, type MergeEvidenceRules, type Pull } from "./merge-evidence";
+import {
+  PR_COMMITS_CAP,
+  PR_FILES_CAP,
+  verifyEvidence,
+  type Commit,
+  type EvidenceInput,
+  type MergeEvidenceRules,
+  type Pull,
+} from "./merge-evidence";
 
 const root = resolve(import.meta.dir, "..");
 const fixtureDir = join(root, "test/scripts/fixtures/approval-rules");
 const fixturePath = join(fixtureDir, "merged-prs.json.gz");
 const expectedPath = join(fixtureDir, "merged-prs-expected.json");
+const notePath = join(fixtureDir, "merged-prs-note.md");
 const rules = JSON.parse(readFileSync(join(root, ".github/merge-evidence-rules.json"), "utf8")) as MergeEvidenceRules;
 const repository = "floor/material";
+const MAX_PAGES = 30;
+const COMMIT_FILES_TRUNCATED_AT = 300;
+
+export const ABSENT = "absent" as const;
+export type Absent = typeof ABSENT;
+export type ReadStatus = "complete" | "absent" | "truncated";
+export type ReadResult<T> =
+  | { status: "complete"; value: T }
+  | { status: "absent" }
+  | { status: "truncated"; value: T };
+export type FrozenTruncated<T> = { truncated: true; value: T };
+export type FrozenValue<T> = T | Absent | FrozenTruncated<T>;
+
+export const isAbsent = (value: unknown): value is Absent => value === ABSENT;
+export const isTruncatedFrozen = <T = unknown>(value: unknown): value is FrozenTruncated<T> =>
+  Boolean(value) && typeof value === "object" && !Array.isArray(value) &&
+  (value as any).truncated === true && "value" in (value as any) &&
+  Object.keys(value as object).every(key => key === "truncated" || key === "value");
+
+export function toFrozen<T>(result: ReadResult<T>): FrozenValue<T> {
+  if (result.status === "absent") return ABSENT;
+  if (result.status === "truncated") return { truncated: true, value: result.value };
+  return result.value;
+}
+
+export function frozenEvidence<T>(value: FrozenValue<T>): T | null {
+  if (isAbsent(value) || isTruncatedFrozen<T>(value)) return null;
+  return value;
+}
+
+export class RecorderError extends Error {
+  constructor(public readonly path: string, message: string) {
+    super(message.includes(path) ? message : `${path}: ${message}`);
+    this.name = "RecorderError";
+  }
+}
 
 export class GhApiError extends Error {
   constructor(
@@ -22,12 +72,63 @@ export class GhApiError extends Error {
     public readonly status: number | null,
     message: string,
   ) {
-    super(message);
+    super(message.includes(path) ? message : `GitHub ${path}: ${message}`);
     this.name = "GhApiError";
   }
 }
 
-async function spawnGhApi(args: string[]): Promise<{ stdout: string; stderr: string; code: number }> {
+export class CaptureCounts {
+  private counts = new Map<string, Record<ReadStatus, number>>();
+
+  reset(): void {
+    this.counts.clear();
+  }
+
+  record(field: string, status: ReadStatus): void {
+    let row = this.counts.get(field);
+    if (!row) {
+      row = { complete: 0, absent: 0, truncated: 0 };
+      this.counts.set(field, row);
+    }
+    row[status]++;
+  }
+
+  summaryLines(): string[] {
+    return [...this.counts.keys()].sort().map(field => {
+      const row = this.counts.get(field)!;
+      return `${field}: complete=${row.complete}, absent=${row.absent}, truncated=${row.truncated}`;
+    });
+  }
+}
+
+export class ReadCache<T> {
+  private map = new Map<string, FrozenValue<T>>();
+
+  constructor(private readonly field: string, private readonly counts: CaptureCounts) {}
+
+  async get(key: string, read: () => Promise<ReadResult<T>>): Promise<FrozenValue<T>> {
+    if (this.map.has(key)) return this.map.get(key)!;
+    const result = await read(); // errors propagate; nothing about an error is cached
+    const stored = toFrozen(result);
+    this.counts.record(this.field, result.status);
+    this.map.set(key, stored);
+    return stored;
+  }
+
+  toRecord(): Record<string, FrozenValue<T>> {
+    return Object.fromEntries(this.map.entries());
+  }
+}
+
+export type GhSpawnResult = { stdout: string; stderr: string; code: number };
+export type GhRunner = (args: string[]) => Promise<GhSpawnResult>;
+export interface GhCallOptions {
+  runner?: GhRunner;
+  attempts?: number;
+  retryDelayMs?: number;
+}
+
+async function spawnGhRaw(args: string[]): Promise<GhSpawnResult> {
   const child = Bun.spawn(["gh", ...args], {
     stdout: "pipe",
     stderr: "pipe",
@@ -41,76 +142,238 @@ async function spawnGhApi(args: string[]): Promise<{ stdout: string; stderr: str
   return { stdout, stderr, code };
 }
 
+const parseHttpStatus = (detail: string): number | null => {
+  const match = /HTTP (\d{3})/.exec(detail) ?? /\((\d{3})\)/.exec(detail);
+  return match ? Number(match[1]) : null;
+};
+const isRetryableStatus = (status: number | null): boolean =>
+  status === 403 || status === 429 || status === 502 || status === 503 || status === 504;
+
+function isTimeoutError(error: unknown): boolean {
+  if (!(error instanceof Error)) return false;
+  return /^(TimeoutError|AbortError)$/.test(error.name) ||
+    /timeout|timed out/i.test(error.message) ||
+    ("code" in error && /^(ETIMEDOUT|ESOCKETTIMEDOUT)$/.test(String((error as any).code)));
+}
+
+const sleep = (ms: number): Promise<void> => new Promise(resolveTimeout => setTimeout(resolveTimeout, ms));
+
+/** Run gh with bounded retries for 403/429/502/503/504 and timeouts; then stop. */
+async function runGh(args: string[], label: string, options: GhCallOptions = {}): Promise<string> {
+  const runner = options.runner ?? spawnGhRaw;
+  const attempts = Math.max(1, options.attempts ?? 3);
+  const retryDelayMs = options.retryDelayMs ?? 500;
+  let lastStatus: number | null = null;
+  let lastDetail = "no attempt";
+  for (let attempt = 1; attempt <= attempts; attempt++) {
+    let result: GhSpawnResult;
+    try {
+      result = await runner(args);
+    } catch (error) {
+      lastStatus = null;
+      lastDetail = error instanceof Error ? error.message : String(error);
+      if (isTimeoutError(error) && attempt < attempts) {
+        await sleep(retryDelayMs * attempt);
+        continue;
+      }
+      throw new GhApiError(label, null, isTimeoutError(error)
+        ? `timeout after ${attempt} attempt(s): ${lastDetail}`
+        : `gh failed after ${attempt} attempt(s): ${lastDetail}`);
+    }
+    if (result.code === 0) return result.stdout;
+    lastDetail = result.stderr.trim().replace(/\s+/g, " ").slice(0, 300) || `gh exited ${result.code}`;
+    lastStatus = parseHttpStatus(lastDetail);
+    if (lastStatus === 404 || lastStatus === 410 || !isRetryableStatus(lastStatus)) {
+      throw new GhApiError(label, lastStatus, lastDetail);
+    }
+    if (attempt < attempts) await sleep(retryDelayMs * attempt);
+  }
+  throw new GhApiError(label, lastStatus, `failed after ${attempts} attempt(s): ${lastDetail}`);
+}
+
 /** Read one REST path through `gh api`; no auth or login data lives here. */
-export async function ghApi<T = unknown>(path: string, options: { accept?: string; raw?: boolean } = {}): Promise<T> {
+export async function ghApi<T = unknown>(
+  path: string,
+  options: GhCallOptions & { accept?: string; raw?: boolean } = {},
+): Promise<T> {
   const fullPath = `repos/${repository}/${path}`;
   const args = ["api", fullPath];
   if (options.accept) args.push("-H", `Accept: ${options.accept}`);
-  const { stdout, stderr, code } = await spawnGhApi(args);
-  if (code !== 0) {
-    const detail = stderr.trim().replace(/\s+/g, " ").slice(0, 300) || `gh api exited ${code}`;
-    const statusMatch = /HTTP (\d{3})/.exec(detail) ?? /\((\d{3})\)/.exec(detail);
-    const status = statusMatch ? Number(statusMatch[1]) : null;
-    throw new GhApiError(path, status, `GitHub ${path}: ${detail}`);
-  }
+  const stdout = await runGh(args, path, options);
   if (options.raw) return stdout as T;
   try {
     return JSON.parse(stdout) as T;
   } catch {
-    throw new GhApiError(path, null, `GitHub ${path} returned invalid JSON`);
+    throw new RecorderError(path, "returned invalid JSON");
   }
 }
 
-async function ghApiMaybe<T = unknown>(path: string, options: { accept?: string; raw?: boolean } = {}): Promise<T | null> {
+/** Convert a documented 404/410 into absent; every other error stops the capture. */
+export async function ghRead<T = unknown>(
+  path: string,
+  options: GhCallOptions & { accept?: string; raw?: boolean } = {},
+): Promise<ReadResult<T>> {
   try {
-    return await ghApi<T>(path, options);
+    return { status: "complete", value: await ghApi<T>(path, options) };
   } catch (error) {
-    if (error instanceof GhApiError && (error.status === 404 || error.status === 410)) return null;
+    if (error instanceof GhApiError && (error.status === 404 || error.status === 410)) return { status: "absent" };
     throw error;
   }
+}
+
+export const COMMENTS_QUERY = `query($owner: String!, $name: String!, $number: Int!, $after: String) {
+  repository(owner: $owner, name: $name) {
+    pullRequest(number: $number) {
+      comments(first: 100, after: $after) {
+        totalCount
+        pageInfo { hasNextPage endCursor }
+        nodes {
+          databaseId
+          author { login __typename }
+          authorAssociation
+          createdAt
+          body
+          isMinimized
+        }
+      }
+    }
+  }
+}`;
+
+export const REVIEWS_QUERY = `query($owner: String!, $name: String!, $number: Int!, $after: String) {
+  repository(owner: $owner, name: $name) {
+    pullRequest(number: $number) {
+      reviews(first: 100, after: $after) {
+        totalCount
+        pageInfo { hasNextPage endCursor }
+        nodes {
+          databaseId
+          author { login __typename }
+          authorAssociation
+          submittedAt
+          body
+          state
+          isMinimized
+          commit { oid }
+        }
+      }
+    }
+  }
+}`;
+
+async function ghGraphql<T>(
+  label: string,
+  query: string,
+  variables: Record<string, string | number | null>,
+  options: GhCallOptions = {},
+): Promise<T> {
+  const args = ["api", "graphql", "-f", `query=${query}`];
+  for (const [key, value] of Object.entries(variables)) {
+    if (value === null || value === undefined) continue;
+    if (typeof value === "number") args.push("-F", `${key}=${value}`);
+    else args.push("-f", `${key}=${value}`);
+  }
+  const stdout = await runGh(args, label, options);
+  let payload: { data?: T; errors?: { message?: string }[] };
+  try {
+    payload = JSON.parse(stdout) as { data?: T; errors?: { message?: string }[] };
+  } catch {
+    throw new RecorderError(label, "returned invalid JSON");
+  }
+  if (Array.isArray(payload?.errors) && payload.errors.length > 0) {
+    throw new RecorderError(label, `graphql errors: ${payload.errors.map(error => error.message ?? "error").join("; ")}`);
+  }
+  if (!payload?.data) throw new RecorderError(label, "returned no data");
+  return payload.data;
+}
+
+export function normalizeComment(comment: any) {
+  return {
+    id: comment.id,
+    user: comment.user?.login ? { login: comment.user.login, type: comment.user.type } : undefined,
+    author_association: comment.author_association,
+    created_at: comment.created_at,
+    body: comment.body ?? "",
+    ...(comment.isMinimized ? { isMinimized: true } : {}),
+  };
+}
+
+export function normalizeReview(review: any) {
+  return {
+    id: review.id,
+    user: review.user?.login ? { login: review.user.login, type: review.user.type } : undefined,
+    author_association: review.author_association,
+    body: review.body ?? "",
+    state: review.state ?? "",
+    commit_id: review.commit_id,
+    submitted_at: review.submitted_at,
+    ...(review.isMinimized ? { isMinimized: true } : {}),
+  };
+}
+
+export function normalizeGraphqlComment(node: any) {
+  return normalizeComment({
+    id: node.databaseId,
+    user: node.author ? { login: node.author.login, type: node.author.__typename } : null,
+    author_association: node.authorAssociation,
+    created_at: node.createdAt,
+    body: node.body ?? "",
+    isMinimized: Boolean(node.isMinimized),
+  });
+}
+
+export function normalizeGraphqlReview(node: any) {
+  return normalizeReview({
+    id: node.databaseId,
+    user: node.author ? { login: node.author.login, type: node.author.__typename } : null,
+    author_association: node.authorAssociation,
+    body: node.body ?? "",
+    state: node.state ?? "",
+    commit_id: node.commit?.oid,
+    submitted_at: node.submittedAt,
+    isMinimized: Boolean(node.isMinimized),
+  });
 }
 
 function withPage(path: string, page: number): string {
   return `${path}${path.includes("?") ? "&" : "?"}per_page=100&page=${page}`;
 }
 
-async function pages<T>(path: string): Promise<T[]> {
-  const out: T[] = [];
-  for (let page = 1; page <= 30; page++) {
-    const data = await ghApi<T[]>(withPage(path, page));
-    if (!Array.isArray(data)) throw new Error(`GitHub ${path} did not return an array`);
-    out.push(...data);
-    if (data.length < 100) return out;
+export type PageGetter<T> = (url: string) => Promise<ReadResult<T>>;
+
+async function pageResult(getPage: PageGetter<unknown>, url: string): Promise<ReadResult<unknown>> {
+  try {
+    return await getPage(url);
+  } catch (error) {
+    if (error instanceof GhApiError && (error.status === 404 || error.status === 410)) return { status: "absent" };
+    throw error;
   }
-  throw new Error(`GitHub ${path} exceeded 30 pages`);
 }
 
-async function pageObjects<T>(path: string, rows: (page: any) => T[] | undefined): Promise<T[] | null> {
+export async function readArrayPages<T>(
+  path: string,
+  getPage: PageGetter<unknown> = url => ghRead<unknown>(url),
+  options: { maxPages?: number; truncatedAt?: number } = {},
+): Promise<ReadResult<T[]>> {
+  const maxPages = options.maxPages ?? MAX_PAGES;
   const out: T[] = [];
-  for (let page = 1; page <= 30; page++) {
-    const data = await ghApi<any>(withPage(path, page));
-    const items = rows(data);
-    if (!Array.isArray(items)) return null;
-    out.push(...items);
-    if (typeof data?.total_count === "number" && out.length >= data.total_count) return out;
-    if (items.length < 100) return out;
-  }
-  return null;
-}
-
-const emailPattern = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
-function clean(value: unknown): unknown {
-  if (typeof value === "string") return value.replace(emailPattern, "[redacted-email]");
-  if (Array.isArray(value)) return value.map(clean);
-  if (value && typeof value === "object") {
-    const out: Record<string, unknown> = {};
-    for (const [key, entry] of Object.entries(value as Record<string, unknown>)) {
-      if (key === "email" || key === "avatar_url" || key === "gravatar_id" || key === "node_id") continue;
-      out[key] = clean(entry);
+  for (let page = 1; page <= maxPages; page++) {
+    const url = withPage(path, page);
+    const result = await pageResult(getPage, url);
+    if (result.status === "absent") {
+      if (page === 1) return { status: "absent" };
+      throw new RecorderError(url, "returned 404/410 after an earlier page was present");
     }
-    return out;
+    if (result.status === "truncated") throw new RecorderError(url, "returned an unexpected truncated page");
+    const data = result.value;
+    if (!Array.isArray(data)) throw new RecorderError(url, "did not return an array");
+    out.push(...(data as T[]));
+    if (options.truncatedAt !== undefined && out.length >= options.truncatedAt) {
+      return { status: "truncated", value: out };
+    }
+    if (data.length < 100) return { status: "complete", value: out };
   }
-  return value;
+  throw new RecorderError(path, `exceeded ${maxPages} pages`);
 }
 
 function normalizeCommit(c: any): Commit {
@@ -154,42 +417,44 @@ function normalizePull(p: any): Pull {
   };
 }
 
-function normalizeReleasePull(p: any) {
+export function normalizeReleasePull(p: any) {
   return {
     number: p.number,
     merged: p.merged,
     merged_at: p.merged_at ?? null,
     merge_commit_sha: p.merge_commit_sha ?? null,
     commits: p.commits,
-    base: { sha: p.base?.sha, ref: p.base?.ref, repo: p.base?.repo ? { full_name: p.base.repo.full_name } : null },
-    head: { sha: p.head?.sha, ref: p.head?.ref },
+    base: {
+      sha: p.base?.sha,
+      ref: p.base?.ref,
+      repo: p.base?.repo ? { full_name: p.base.repo.full_name, fork: p.base.repo.fork } : null,
+    },
+    head: {
+      sha: p.head?.sha,
+      ref: p.head?.ref,
+      repo: p.head?.repo ? { full_name: p.head.repo.full_name, fork: p.head.repo.fork } : null,
+    },
     author_association: p.author_association,
     user: p.user?.login ? { login: p.user.login, type: p.user.type } : undefined,
     labels: Array.isArray(p.labels) ? p.labels.map((label: any) => ({ name: label.name })) : undefined,
   };
 }
 
-function normalizeComment(comment: any) {
+export function normalizeCarriedPull(p: any) {
   return {
-    id: comment.id,
-    user: comment.user?.login ? { login: comment.user.login, type: comment.user.type } : undefined,
-    author_association: comment.author_association,
-    created_at: comment.created_at,
-    body: comment.body ?? "",
-    ...(comment.isMinimized ? { isMinimized: true } : {}),
-  };
-}
-
-function normalizeReview(review: any) {
-  return {
-    id: review.id,
-    user: review.user?.login ? { login: review.user.login, type: review.user.type } : undefined,
-    author_association: review.author_association,
-    body: review.body ?? "",
-    state: review.state ?? "",
-    commit_id: review.commit_id,
-    submitted_at: review.submitted_at,
-    ...(review.isMinimized ? { isMinimized: true } : {}),
+    number: p.number,
+    head: p.head ? {
+      sha: p.head.sha,
+      ref: p.head.ref,
+      repo: p.head.repo ? { full_name: p.head.repo.full_name, fork: p.head.repo.fork } : null,
+    } : null,
+    user: p.user?.login ? { login: p.user.login, type: p.user.type } : undefined,
+    author_association: p.author_association,
+    base: p.base ? {
+      ref: p.base.ref,
+      sha: p.base.sha,
+      repo: p.base.repo ? { full_name: p.base.repo.full_name } : null,
+    } : null,
   };
 }
 
@@ -205,56 +470,446 @@ function normalizeFile(file: any) {
   };
 }
 
-export type CommitPageGetter = (path: string) => Promise<any>;
+function mapCommitFiles(path: string, rawFiles: any[]): ReturnType<typeof normalizeFile>[] {
+  return rawFiles.map(file => {
+    if (typeof file?.filename !== "string" || file.filename.length === 0) {
+      throw new RecorderError(path, "file list contains an entry without a filename");
+    }
+    return normalizeFile(file);
+  });
+}
 
 /**
- * Read every page of a commit's file list. A page that is malformed or has the
- * wrong sha marks the whole list unreadable (return null) instead of silently
- * returning a partial or always-null value. A 404/410 first page is null.
+ * Read every page of a commit's file list. 404/410 on the first page is absent;
+ * a malformed page stops the capture; 300 or more files is truncated.
  */
 export async function readReleaseFiles(
   sha: string,
-  getPage: CommitPageGetter = path => ghApiMaybe<any>(path),
-): Promise<ReturnType<typeof normalizeFile>[] | null> {
-  let pageUnreadable = false;
+  getPage: PageGetter<unknown> = url => ghRead<unknown>(url),
+): Promise<ReadResult<ReturnType<typeof normalizeFile>[]>> {
+  const path = `commits/${sha}`;
   const rawFiles: any[] = [];
-  let page = 1;
-  for (; page <= 30; page++) {
-    let data: any;
-    try {
-      data = await getPage(`commits/${sha}?per_page=100&page=${page}`);
-    } catch (error) {
-      if (error instanceof GhApiError && (error.status === 404 || error.status === 410)) return null;
-      throw error;
+  for (let page = 1; page <= MAX_PAGES; page++) {
+    const url = `commits/${sha}?per_page=100&page=${page}`;
+    const result = await pageResult(getPage, url);
+    if (result.status === "absent") {
+      if (page === 1) return { status: "absent" };
+      throw new RecorderError(url, "returned 404/410 after an earlier page was present");
     }
-    if (data === null) {
-      if (page === 1) return null;
-      pageUnreadable = true;
-      break;
+    if (result.status === "truncated") throw new RecorderError(url, "returned an unexpected truncated page");
+    const data = result.value;
+    if (!data || typeof data !== "object" || (data as any).sha !== sha || !Array.isArray((data as any).files)) {
+      throw new RecorderError(url, `did not return sha ${sha} and a files array`);
     }
-    if (data?.sha !== sha || !Array.isArray(data?.files)) {
-      pageUnreadable = true;
-      break;
+    rawFiles.push(...(data as any).files);
+    if (rawFiles.length >= COMMIT_FILES_TRUNCATED_AT) {
+      return { status: "truncated", value: mapCommitFiles(url, rawFiles) };
     }
-    rawFiles.push(...data.files);
-    if (data.files.length < 100) break;
+    if ((data as any).files.length < 100) {
+      return { status: "complete", value: mapCommitFiles(url, rawFiles) };
+    }
   }
-  if (page > 30) pageUnreadable = true;
-  if (pageUnreadable) return null;
-  const files = rawFiles
-    .filter(file => typeof file?.filename === "string" && file.filename.length > 0)
-    .map(normalizeFile);
-  return files.length === rawFiles.length ? files : null;
+  throw new RecorderError(path, `exceeded ${MAX_PAGES} pages`);
 }
 
-function isReleaseEntry(pull: any): boolean {
-  return Array.isArray(pull?.labels) && pull.labels.some((label: any) => label?.name === "release");
+export async function readComparePages(
+  base: string,
+  head: string,
+  getPage: PageGetter<unknown> = url => ghRead<unknown>(url),
+  options: { maxPages?: number } = {},
+): Promise<ReadResult<{ status: string; ahead_by: number; behind_by: number; total_commits: number; commits: Commit[] }>> {
+  const path = `compare/${base}...${head}`;
+  const maxPages = options.maxPages ?? MAX_PAGES;
+  const commits: Commit[] = [];
+  let meta: { status: string; ahead_by: number; behind_by: number; total_commits: number } | null = null;
+  for (let page = 1; page <= maxPages; page++) {
+    const url = withPage(path, page);
+    const result = await pageResult(getPage, url);
+    if (result.status === "absent") {
+      if (page === 1) return { status: "absent" };
+      throw new RecorderError(url, "returned 404/410 after an earlier page was present");
+    }
+    if (result.status === "truncated") throw new RecorderError(url, "returned an unexpected truncated page");
+    const data = result.value as any;
+    if (!data || typeof data !== "object" || typeof data.total_commits !== "number" ||
+        !Number.isSafeInteger(data.total_commits) || !Array.isArray(data.commits)) {
+      throw new RecorderError(url, "did not return total_commits and a commits array");
+    }
+    if (!meta) {
+      meta = {
+        status: data.status,
+        ahead_by: data.ahead_by,
+        behind_by: data.behind_by,
+        total_commits: data.total_commits,
+      };
+    } else if (data.total_commits !== meta.total_commits) {
+      throw new RecorderError(url, `total_commits changed from ${meta.total_commits} to ${data.total_commits}`);
+    }
+    commits.push(...data.commits.map(normalizeCommit));
+    if (meta.total_commits >= PR_COMMITS_CAP) return { status: "truncated", value: { ...meta, commits } };
+    if (commits.length >= meta.total_commits) return { status: "complete", value: { ...meta, commits } };
+    if (data.commits.length < 100) {
+      throw new RecorderError(url, `read ${commits.length} commits before total_commits ${meta.total_commits}`);
+    }
+  }
+  throw new RecorderError(path, `exceeded ${maxPages} pages`);
 }
 
-/**
- * Refuse to freeze a release whose captured lists are all empty (or whose file
- * lists are all unreadable). Guard against a silent recorder regression.
- */
+export async function readObjectArrayPages<T>(
+  path: string,
+  selectRows: (page: any) => T[] | undefined,
+  getPage: PageGetter<unknown> = url => ghRead<unknown>(url),
+  options: { maxPages?: number } = {},
+): Promise<ReadResult<T[]>> {
+  const maxPages = options.maxPages ?? MAX_PAGES;
+  const out: T[] = [];
+  for (let page = 1; page <= maxPages; page++) {
+    const url = withPage(path, page);
+    const result = await pageResult(getPage, url);
+    if (result.status === "absent") {
+      if (page === 1) return { status: "absent" };
+      throw new RecorderError(url, "returned 404/410 after an earlier page was present");
+    }
+    if (result.status === "truncated") throw new RecorderError(url, "returned an unexpected truncated page");
+    const data = result.value as any;
+    if (!data || typeof data !== "object") throw new RecorderError(url, "did not return an object");
+    const rows = selectRows(data);
+    if (!Array.isArray(rows)) throw new RecorderError(url, "did not return the expected array");
+    out.push(...rows);
+    if (typeof data.total_count === "number") {
+      if (out.length > data.total_count) {
+        throw new RecorderError(url, `read ${out.length} items but total_count is ${data.total_count}`);
+      }
+      if (out.length >= data.total_count) return { status: "complete", value: out };
+      if (rows.length < 100) {
+        throw new RecorderError(url, `read ${out.length} items before total_count ${data.total_count}`);
+      }
+    } else if (rows.length < 100) {
+      return { status: "complete", value: out };
+    }
+  }
+  throw new RecorderError(path, `exceeded ${maxPages} pages`);
+}
+
+export function reconcilePullCount(kind: "commits" | "files", path: string, expected: number, read: number): "complete" | "truncated" {
+  const cap = kind === "commits" ? PR_COMMITS_CAP : PR_FILES_CAP;
+  if (expected >= cap) return "truncated";
+  if (read !== expected) {
+    throw new RecorderError(path, `read ${read} ${kind} but GitHub reports ${expected}`);
+  }
+  return "complete";
+}
+
+async function readPullCommits(pr: number, expected: number): Promise<ReadResult<any[]>> {
+  const path = `pulls/${pr}/commits`;
+  const result = expected >= PR_COMMITS_CAP
+    ? await readArrayPages<any>(path, undefined, { truncatedAt: PR_COMMITS_CAP })
+    : await readArrayPages<any>(path);
+  if (result.status === "absent") return result;
+  const status = reconcilePullCount("commits", path, expected, result.value.length);
+  if (result.status === "truncated" || status === "truncated") {
+    return { status: "truncated", value: result.value.map(normalizeCommit) };
+  }
+  return { status: "complete", value: result.value.map(normalizeCommit) };
+}
+
+async function readPullFiles(pr: number, expected: number): Promise<ReadResult<any[]>> {
+  const path = `pulls/${pr}/files`;
+  const result = expected >= PR_FILES_CAP
+    ? await readArrayPages<any>(path, undefined, { truncatedAt: PR_FILES_CAP })
+    : await readArrayPages<any>(path);
+  if (result.status === "absent") return result;
+  const status = reconcilePullCount("files", path, expected, result.value.length);
+  if (result.status === "truncated" || status === "truncated") return { status: "truncated", value: result.value };
+  return { status: "complete", value: result.value };
+}
+
+function changedFileLists(files: any[]): { changedFiles: string[]; removedFiles: string[] } {
+  const changedFiles: string[] = [];
+  const removedFiles: string[] = [];
+  for (const file of files) {
+    if (typeof file?.filename !== "string") continue;
+    if (!changedFiles.includes(file.filename)) changedFiles.push(file.filename);
+    if (file.previous_filename && !removedFiles.includes(file.previous_filename)) removedFiles.push(file.previous_filename);
+    if (file.status === "removed" && !removedFiles.includes(file.filename)) removedFiles.push(file.filename);
+  }
+  return { changedFiles, removedFiles };
+}
+
+const cleanEmailPattern = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
+function clean(value: unknown): unknown {
+  if (typeof value === "string") return value.replace(cleanEmailPattern, "[redacted-email]");
+  if (Array.isArray(value)) return value.map(clean);
+  if (value && typeof value === "object") {
+    const out: Record<string, unknown> = {};
+    for (const [key, entry] of Object.entries(value as Record<string, unknown>)) {
+      if (key === "email" || key === "avatar_url" || key === "gravatar_id" || key === "node_id") continue;
+      out[key] = clean(entry);
+    }
+    return out;
+  }
+  return value;
+}
+
+export class Recorder {
+  readonly counts = new CaptureCounts();
+  readonly comments = new ReadCache<any[]>("comments", this.counts);
+  readonly reviews = new ReadCache<any[]>("reviews", this.counts);
+  readonly compares = new ReadCache<any>("compares", this.counts);
+  readonly packages = new ReadCache<any>("packages", this.counts);
+  readonly runs = new ReadCache<any>("runs", this.counts);
+  readonly runJobsCache = new ReadCache<any>("runJobs", this.counts);
+  readonly releasePulls = new ReadCache<any>("releasePulls", this.counts);
+  readonly releaseAssociations = new ReadCache<any>("releaseAssociations", this.counts);
+  readonly releaseFiles = new ReadCache<any>("releaseFiles", this.counts);
+  readonly releaseHistoryCache = new ReadCache<any>("releaseHistory", this.counts);
+  readonly carriedPulls = new ReadCache<any>("carriedPulls", this.counts);
+
+  async pullComments(pr: number, options: GhCallOptions = {}): Promise<FrozenValue<any[]>> {
+    return await this.comments.get(String(pr), () => readPullComments(pr, options));
+  }
+
+  async pullReviews(pr: number, options: GhCallOptions = {}): Promise<FrozenValue<any[]>> {
+    return await this.reviews.get(String(pr), () => readPullReviews(pr, options));
+  }
+
+  async compare(base: string, head: string): Promise<FrozenValue<any>> {
+    const key = `${base}...${head}`;
+    return await this.compares.get(key, () => readComparePages(base, head));
+  }
+
+  async packageJson(ref: string): Promise<FrozenValue<any>> {
+    return await this.packages.get(ref, () => readPackageJsonStrict(ref));
+  }
+
+  async run(id: string): Promise<FrozenValue<any>> {
+    return await this.runs.get(id, () => readRunStrict(id));
+  }
+
+  async runJobs(id: string): Promise<FrozenValue<any>> {
+    return await this.runJobsCache.get(id, async () => {
+      const runStored = await this.run(id);
+      if (isAbsent(runStored)) return { status: "absent" };
+      const run = frozenEvidence(runStored);
+      if (!run || !Number.isSafeInteger(run.run_attempt)) {
+        throw new RecorderError(`actions/runs/${id}`, "run has no numeric run_attempt");
+      }
+      const path = `actions/runs/${id}/attempts/${run.run_attempt}/jobs`;
+      const result = await readObjectArrayPages<any>(path, page => page?.jobs);
+      if (result.status !== "complete") return result;
+      return {
+        status: "complete" as const,
+        value: result.value.map(job => ({
+          name: job.name,
+          run_id: job.run_id,
+          run_attempt: job.run_attempt,
+          head_sha: job.head_sha,
+          status: job.status,
+          conclusion: job.conclusion,
+        })),
+      };
+    });
+  }
+
+  async releasePull(number: number): Promise<FrozenValue<any>> {
+    const key = String(number);
+    return await this.releasePulls.get(key, async () => {
+      const metadata = await ghRead<any>(`pulls/${number}`);
+      if (metadata.status === "absent") return metadata;
+      const pull = metadata.value;
+      if (!pull?.head || !pull?.base || typeof pull.commits !== "number" || typeof pull.changed_files !== "number") {
+        throw new RecorderError(`pulls/${number}`, "returned no head, base, commits and changed_files");
+      }
+      const commits = await readPullCommits(number, pull.commits);
+      if (commits.status === "absent") return commits;
+      const comments = await this.pullComments(number);
+      if (isAbsent(comments)) throw new RecorderError(`graphql comments PR #${number}`, "returned absent");
+      const files = await readPullFiles(number, pull.changed_files);
+      if (files.status === "absent") return files;
+      const truncated = commits.status === "truncated" || files.status === "truncated";
+      const value = {
+        pull: normalizeReleasePull(pull),
+        commits: commits.value,
+        comments: frozenEvidence(comments) ?? [],
+        files: files.value.filter((file: any) => typeof file?.filename === "string").map(normalizeFile),
+      };
+      return truncated ? { status: "truncated" as const, value } : { status: "complete" as const, value };
+    });
+  }
+
+  async associations(sha: string): Promise<FrozenValue<any>> {
+    return await this.releaseAssociations.get(sha, async () => {
+      const result = await readArrayPages<any>(`commits/${sha}/pulls`);
+      if (result.status !== "complete") return result;
+      return { status: "complete" as const, value: result.value.map(normalizeReleasePull) };
+    });
+  }
+
+  async releaseFilesFor(sha: string): Promise<FrozenValue<any>> {
+    return await this.releaseFiles.get(sha, () => readReleaseFiles(sha));
+  }
+
+  async releaseHistory(base: string, head: string): Promise<FrozenValue<any>> {
+    const key = `${base}...${head}`;
+    return await this.releaseHistoryCache.get(key, async () => {
+      const result = await readComparePages(base, head);
+      if (result.status === "absent") return result;
+      if (result.status === "truncated") return { status: "truncated" as const, value: result.value.commits };
+      const value = result.value;
+      if (value.commits.length !== value.total_commits ||
+          !value.commits.some(commit => commit.sha === head) ||
+          new Set(value.commits.map(commit => commit.sha)).size !== value.commits.length ||
+          value.commits.some(commit => !/^[0-9a-f]{40}$/.test(commit.sha) || typeof commit.commit?.message !== "string")) {
+        throw new RecorderError(`compare/${key}`, "release history is incomplete or mismatched");
+      }
+      return { status: "complete" as const, value: value.commits };
+    });
+  }
+
+  async carriedPull(number: number): Promise<FrozenValue<any>> {
+    const key = String(number);
+    return await this.carriedPulls.get(key, async () => {
+      const metadata = await ghRead<any>(`pulls/${number}`);
+      if (metadata.status === "absent") return metadata;
+      const pull = metadata.value;
+      if (!pull?.head || typeof pull.commits !== "number" || typeof pull.changed_files !== "number") {
+        throw new RecorderError(`pulls/${number}`, "returned no head, commits and changed_files");
+      }
+      const commits = await readPullCommits(number, pull.commits);
+      if (commits.status === "absent") return commits;
+      const comments = await this.pullComments(number);
+      if (isAbsent(comments)) throw new RecorderError(`graphql comments PR #${number}`, "returned absent");
+      const files = await readPullFiles(number, pull.changed_files);
+      if (files.status === "absent") return files;
+      const lists = changedFileLists(files.value);
+      const truncated = commits.status === "truncated" || files.status === "truncated";
+      const value = {
+        pull: normalizeCarriedPull(pull),
+        commits: commits.value.map(commit => ({ sha: commit.sha })),
+        comments: frozenEvidence(comments) ?? [],
+        files: files.value.filter((file: any) => typeof file?.filename === "string").map(normalizeFile),
+        changedFiles: lists.changedFiles,
+        ...(lists.removedFiles.length ? { removedFiles: lists.removedFiles } : {}),
+      };
+      return truncated ? { status: "truncated" as const, value } : { status: "complete" as const, value };
+    });
+  }
+}
+
+async function readPullComments(pr: number, options: GhCallOptions = {}): Promise<ReadResult<any[]>> {
+  const label = `graphql comments PR #${pr}`;
+  let after: string | null = null;
+  const nodes: any[] = [];
+  let totalCount: number | null = null;
+  for (let page = 1; page <= MAX_PAGES; page++) {
+    const data = await ghGraphql<{ repository?: { pullRequest?: { comments?: any } } }>(
+      label,
+      COMMENTS_QUERY,
+      { owner: "floor", name: "material", number: pr, after },
+      options,
+    );
+    const connection = data?.repository?.pullRequest?.comments;
+    if (!connection || !Array.isArray(connection.nodes) ||
+        typeof connection.totalCount !== "number" || !connection.pageInfo) {
+      throw new RecorderError(`${label} page ${page}`, "returned no comments connection");
+    }
+    if (totalCount === null) totalCount = connection.totalCount;
+    else if (connection.totalCount !== totalCount) {
+      throw new RecorderError(`${label} page ${page}`, `totalCount changed from ${totalCount} to ${connection.totalCount}`);
+    }
+    nodes.push(...connection.nodes.map(normalizeGraphqlComment));
+    if (!connection.pageInfo.hasNextPage) {
+      if (nodes.length !== totalCount) {
+        throw new RecorderError(label, `read ${nodes.length} comments but totalCount is ${totalCount}`);
+      }
+      return { status: "complete", value: nodes };
+    }
+    if (typeof connection.pageInfo.endCursor !== "string" || connection.pageInfo.endCursor.length === 0) {
+      throw new RecorderError(`${label} page ${page}`, "is missing endCursor");
+    }
+    after = connection.pageInfo.endCursor;
+  }
+  throw new RecorderError(label, `exceeded ${MAX_PAGES} pages`);
+}
+
+async function readPullReviews(pr: number, options: GhCallOptions = {}): Promise<ReadResult<any[]>> {
+  const label = `graphql reviews PR #${pr}`;
+  let after: string | null = null;
+  const nodes: any[] = [];
+  let totalCount: number | null = null;
+  for (let page = 1; page <= MAX_PAGES; page++) {
+    const data = await ghGraphql<{ repository?: { pullRequest?: { reviews?: any } } }>(
+      label,
+      REVIEWS_QUERY,
+      { owner: "floor", name: "material", number: pr, after },
+      options,
+    );
+    const connection = data?.repository?.pullRequest?.reviews;
+    if (!connection || !Array.isArray(connection.nodes) ||
+        typeof connection.totalCount !== "number" || !connection.pageInfo) {
+      throw new RecorderError(`${label} page ${page}`, "returned no reviews connection");
+    }
+    if (totalCount === null) totalCount = connection.totalCount;
+    else if (connection.totalCount !== totalCount) {
+      throw new RecorderError(`${label} page ${page}`, `totalCount changed from ${totalCount} to ${connection.totalCount}`);
+    }
+    nodes.push(...connection.nodes.map(normalizeGraphqlReview));
+    if (!connection.pageInfo.hasNextPage) {
+      if (nodes.length !== totalCount) {
+        throw new RecorderError(label, `read ${nodes.length} reviews but totalCount is ${totalCount}`);
+      }
+      return { status: "complete", value: nodes };
+    }
+    if (typeof connection.pageInfo.endCursor !== "string" || connection.pageInfo.endCursor.length === 0) {
+      throw new RecorderError(`${label} page ${page}`, "is missing endCursor");
+    }
+    after = connection.pageInfo.endCursor;
+  }
+  throw new RecorderError(label, `exceeded ${MAX_PAGES} pages`);
+}
+
+async function readPackageJsonStrict(ref: string): Promise<ReadResult<any>> {
+  const path = `contents/package.json?ref=${ref}`;
+  const result = await ghRead<string>(path, { accept: "application/vnd.github.raw+json", raw: true });
+  if (result.status === "absent") return result;
+  let value: any;
+  try {
+    value = JSON.parse(result.value);
+  } catch {
+    throw new RecorderError(path, "returned invalid JSON");
+  }
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    throw new RecorderError(path, "did not return a JSON object");
+  }
+  return { status: "complete", value };
+}
+
+async function readRunStrict(id: string): Promise<ReadResult<any>> {
+  const path = `actions/runs/${id}`;
+  const result = await ghRead<any>(path);
+  if (result.status === "absent") return result;
+  const run = result.value;
+  if (!run || typeof run !== "object") throw new RecorderError(path, "did not return an object");
+  return {
+    status: "complete",
+    value: {
+      id: run.id,
+      name: run.name,
+      path: run.path,
+      display_title: run.display_title,
+      event: run.event,
+      status: run.status,
+      conclusion: run.conclusion,
+      head_sha: run.head_sha,
+      head_branch: run.head_branch,
+      head_repository: run.head_repository?.id ? { id: run.head_repository.id } : null,
+      pull_requests: (run.pull_requests ?? []).map((pr: any) => ({ number: pr.number })),
+      html_url: run.html_url,
+      run_attempt: run.run_attempt,
+    },
+  };
+}
+
 export function assertReleaseListsNotEmpty(
   number: number,
   pull: any,
@@ -266,9 +921,15 @@ export function assertReleaseListsNotEmpty(
     carriedPulls?: Record<string, unknown>;
   },
 ): void {
-  if (!isReleaseEntry(pull)) return;
+  const labels = Array.isArray(pull?.labels) ? pull.labels.map((label: any) => label?.name) : [];
+  if (!labels.includes("release")) return;
   const asList = (value: unknown): unknown[] => {
     if (Array.isArray(value)) return value;
+    if (isTruncatedFrozen(value)) {
+      const inner = (value as FrozenTruncated<unknown>).value;
+      if (Array.isArray(inner)) return inner;
+      if (inner && typeof inner === "object" && Array.isArray((inner as any).commits)) return (inner as any).commits;
+    }
     if (value && typeof value === "object" && Array.isArray((value as any).commits)) return (value as any).commits;
     return [];
   };
@@ -281,299 +942,183 @@ export function assertReleaseListsNotEmpty(
     ...Object.values(lists.carriedPulls ?? {}).map(asList),
   ];
   if (!fileLists.length || !fileLists.some(list => list.length > 0) || !allLists.some(list => list.length > 0)) {
-    throw new Error(`recorder: release #${number} has every list empty`);
+    throw new RecorderError(`release #${number}`, "has every list empty");
   }
 }
 
-const commitFilesCache = new Map<string, any>();
-async function releaseFiles(sha: string) {
-  if (commitFilesCache.has(sha)) return commitFilesCache.get(sha);
-  const value = await readReleaseFiles(sha);
-  commitFilesCache.set(sha, value);
-  return value;
+export function formatCaptureNote(input: {
+  capturedAt: string;
+  oldArchiveSha256: string;
+  oldExpectedSha256: string;
+  newArchiveSha256: string;
+  newExpectedSha256: string;
+  counts: CaptureCounts;
+}): string {
+  return [
+    "# Approval parity capture note",
+    "",
+    `Captured at ${input.capturedAt}.`,
+    "",
+    "## sha256 sums",
+    "",
+    `- old merged-prs.json.gz: ${input.oldArchiveSha256}`,
+    `- old merged-prs-expected.json: ${input.oldExpectedSha256}`,
+    `- new merged-prs.json.gz: ${input.newArchiveSha256}`,
+    `- new merged-prs-expected.json: ${input.newExpectedSha256}`,
+    "",
+    "## Read counts per field (complete, absent, truncated)",
+    "",
+    ...input.counts.summaryLines().map(line => `- ${line}`),
+    "",
+  ].join("\n");
 }
 
-const sourcePullCache = new Map<number, any>();
-async function releasePull(number: number) {
-  if (sourcePullCache.has(number)) return sourcePullCache.get(number);
-  const pull = await ghApiMaybe<any>(`pulls/${number}`);
-  if (!pull?.head || !pull?.base) {
-    sourcePullCache.set(number, null);
-    return null;
+async function freezeEntry(number: number, recorder: Recorder) {
+  const pullPath = `pulls/${number}`;
+  const rawPullResult = await ghRead<any>(pullPath);
+  if (rawPullResult.status === "absent") throw new RecorderError(pullPath, "returned 404/410 for a frozen entry");
+  const rawPull = rawPullResult.value;
+  if (!rawPull || typeof rawPull !== "object" || typeof rawPull.commits !== "number" ||
+      typeof rawPull.changed_files !== "number") {
+    throw new RecorderError(pullPath, "returned no commits and changed_files counts");
   }
-  const commits = (await pages<any>(`pulls/${number}/commits`)).map(normalizeCommit);
-  const comments = (await pages<any>(`issues/${number}/comments`)).map(normalizeComment);
-  const files = (await pages<any>(`pulls/${number}/files`)).filter((file: any) => typeof file?.filename === "string").map(normalizeFile);
-  const value = { pull: normalizeReleasePull(pull), commits, comments, files };
-  sourcePullCache.set(number, value);
-  return value;
-}
-
-const associationCache = new Map<string, any>();
-async function associations(sha: string) {
-  if (associationCache.has(sha)) return associationCache.get(sha);
-  let value: any = null;
-  const list: any[] = [];
-  try {
-    for (let page = 1; page <= 30; page++) {
-      const data = await ghApiMaybe<any>(`commits/${sha}/pulls?per_page=100&page=${page}`);
-      if (data === null) { value = null; break; }
-      if (!Array.isArray(data)) { value = null; break; }
-      list.push(...data.map(normalizeReleasePull));
-      if (data.length < 100) { value = list; break; }
-      if (page === 30) value = null;
-    }
-  } catch {
-    value = null;
-  }
-  associationCache.set(sha, value);
-  return value;
-}
-
-const compareCache = new Map<string, any>();
-async function compare(base: string, head: string) {
-  const key = `${base}...${head}`;
-  if (compareCache.has(key)) return compareCache.get(key);
-  let value: any = null;
-  let meta: any;
-  const commits: any[] = [];
-  try {
-    for (let page = 1; page <= 30; page++) {
-      const data = await ghApiMaybe<any>(`compare/${key}?per_page=100&page=${page}`);
-      if (data === null) { value = null; break; }
-      meta ??= data;
-      const batch = Array.isArray(data?.commits) ? data.commits : [];
-      commits.push(...batch.map(normalizeCommit));
-      const total = typeof meta?.total_commits === "number" ? meta.total_commits : undefined;
-      if (batch.length < 100 || (total !== undefined && commits.length >= total)) {
-        if (!meta) value = null;
-        else value = {
-          status: meta.status,
-          ahead_by: meta.ahead_by,
-          behind_by: meta.behind_by,
-          ...(typeof meta.total_commits === "number" ? { total_commits: meta.total_commits } : {}),
-          commits,
-        };
-        break;
-      }
-      if (page === 30) value = null;
-    }
-  } catch {
-    value = null;
-  }
-  compareCache.set(key, value);
-  return value;
-}
-
-async function releaseHistory(base: string, head: string) {
-  const value = await compare(base, head);
-  if (!value || typeof value.total_commits !== "number" || value.commits.length !== value.total_commits ||
-      !value.commits.some((commit: Commit) => commit.sha === head) ||
-      new Set(value.commits.map((commit: Commit) => commit.sha)).size !== value.commits.length ||
-      value.commits.some((commit: Commit) => !/^[0-9a-f]{40}$/.test(commit.sha) || typeof commit.commit?.message !== "string")) return null;
-  return value.commits;
-}
-
-const packageCache = new Map<string, any>();
-async function packageJson(ref: string) {
-  if (packageCache.has(ref)) return packageCache.get(ref);
-  const text = await ghApiMaybe<string>(`contents/package.json?ref=${ref}`, { accept: "application/vnd.github.raw+json", raw: true });
-  let value: any = null;
-  if (text !== null) {
-    try { value = JSON.parse(text); } catch { value = null; }
-  }
-  packageCache.set(ref, value);
-  return value;
-}
-
-const runCache = new Map<string, any>();
-async function runInfo(id: string) {
-  if (runCache.has(id)) return runCache.get(id);
-  const run = await ghApiMaybe<any>(`actions/runs/${id}`);
-  const value: any = run ? {
-    id: run.id,
-    name: run.name,
-    path: run.path,
-    display_title: run.display_title,
-    event: run.event,
-    status: run.status,
-    conclusion: run.conclusion,
-    head_sha: run.head_sha,
-    head_branch: run.head_branch,
-    head_repository: run.head_repository?.id ? { id: run.head_repository.id } : null,
-    pull_requests: (run.pull_requests ?? []).map((pr: any) => ({ number: pr.number })),
-    html_url: run.html_url,
-    run_attempt: run.run_attempt,
-  } : null;
-  runCache.set(id, value);
-  return value;
-}
-
-const jobsCache = new Map<string, any>();
-async function runJobs(id: string) {
-  if (jobsCache.has(id)) return jobsCache.get(id);
-  const run = await runInfo(id);
-  if (!run || !Number.isSafeInteger(run.run_attempt)) {
-    jobsCache.set(id, null);
-    return null;
-  }
-  const jobs = await pageObjects<any>(`actions/runs/${id}/attempts/${run.run_attempt}/jobs`, page => page?.jobs);
-  const value = jobs?.map(job => ({
-    name: job.name,
-    run_id: job.run_id,
-    run_attempt: job.run_attempt,
-    head_sha: job.head_sha,
-    status: job.status,
-    conclusion: job.conclusion,
-  })) ?? null;
-  jobsCache.set(id, value);
-  return value;
-}
-
-const carriedCache = new Map<number, any>();
-async function carriedPull(number: number) {
-  if (carriedCache.has(number)) return carriedCache.get(number);
-  const pull = await ghApiMaybe<any>(`pulls/${number}`);
-  if (!pull) { carriedCache.set(number, null); return null; }
-  const commits = await pages<any>(`pulls/${number}/commits`);
-  const comments = (await pages<any>(`issues/${number}/comments`)).map(normalizeComment);
-  const files = await pages<any>(`pulls/${number}/files`);
-  const changedFiles: string[] = [];
-  const removedFiles: string[] = [];
-  for (const file of files) {
-    if (typeof file.filename !== "string") continue;
-    if (!changedFiles.includes(file.filename)) changedFiles.push(file.filename);
-    if (file.previous_filename && !removedFiles.includes(file.previous_filename)) removedFiles.push(file.previous_filename);
-    if (file.status === "removed" && !removedFiles.includes(file.filename)) removedFiles.push(file.filename);
-  }
-  const value = {
-    pull: {
-      number: pull.number,
-      head: pull.head ? { sha: pull.head.sha, ref: pull.head.ref } : null,
-      user: pull.user?.login ? { login: pull.user.login, type: pull.user.type } : undefined,
-      author_association: pull.author_association,
-      base: pull.base?.repo ? { repo: { full_name: pull.base.repo.full_name } } : null,
-    },
-    commits: commits.map(commit => ({ sha: commit.sha })),
-    comments,
-    files: files.filter((file: any) => typeof file?.filename === "string").map(normalizeFile),
-    changedFiles,
-    ...(removedFiles.length ? { removedFiles } : {}),
-  };
-  carriedCache.set(number, value);
-  return value;
-}
-
-async function freezeEntry(number: number) {
-  const rawPull = await ghApi<any>(`pulls/${number}`);
+  recorder.counts.record("pull", "complete");
   const pull = normalizePull(rawPull);
-  const comments = (await pages<any>(`issues/${number}/comments`)).map(normalizeComment);
-  const reviews = (await pages<any>(`pulls/${number}/reviews`)).map(normalizeReview);
-  const commits = (await pages<any>(`pulls/${number}/commits`)).map(normalizeCommit);
-  const files = await pages<any>(`pulls/${number}/files`);
-  const changedFiles: string[] = [];
-  const removedFiles: string[] = [];
-  for (const file of files) {
-    if (typeof file.filename !== "string") continue;
-    if (!changedFiles.includes(file.filename)) changedFiles.push(file.filename);
-    if (file.previous_filename && !removedFiles.includes(file.previous_filename)) removedFiles.push(file.previous_filename);
-    if (file.status === "removed" && !removedFiles.includes(file.filename)) removedFiles.push(file.filename);
-  }
 
-  const compares: Record<string, any> = {};
-  const packages: Record<string, any> = {};
-  const runs: Record<string, any> = {};
-  const runJobsMap: Record<string, any> = {};
-  const releasePulls: Record<string, any> = {};
-  const releaseAssociations: Record<string, any> = {};
-  const releaseFilesMap: Record<string, any> = {};
-  const releaseHistoryMap: Record<string, any> = {};
-  const carriedPulls: Record<string, any> = {};
+  const commentsStored = await recorder.pullComments(number);
+  if (isAbsent(commentsStored)) throw new RecorderError(`graphql comments PR #${number}`, "returned absent");
+  const reviewsStored = await recorder.pullReviews(number);
+  if (isAbsent(reviewsStored)) throw new RecorderError(`graphql reviews PR #${number}`, "returned absent");
+  const commitsResult = await readPullCommits(number, rawPull.commits);
+  if (commitsResult.status === "absent") throw new RecorderError(`pulls/${number}/commits`, "returned 404/410 for required pull commits");
+  const filesResult = await readPullFiles(number, rawPull.changed_files);
+  if (filesResult.status === "absent") throw new RecorderError(`pulls/${number}/files`, "returned 404/410 for required pull files");
+  recorder.counts.record("commits", commitsResult.status);
+  recorder.counts.record("files", filesResult.status);
+  const lists = changedFileLists(filesResult.value);
+  const entryTruncated = commitsResult.status === "truncated" || filesResult.status === "truncated";
+
+  const local: {
+    compares: Record<string, FrozenValue<any>>;
+    packages: Record<string, FrozenValue<any>>;
+    runs: Record<string, FrozenValue<any>>;
+    runJobs: Record<string, FrozenValue<any>>;
+    releasePulls: Record<string, FrozenValue<any>>;
+    releaseAssociations: Record<string, FrozenValue<any>>;
+    releaseFiles: Record<string, FrozenValue<any>>;
+    releaseHistory: Record<string, FrozenValue<any>>;
+    carriedPulls: Record<string, FrozenValue<any>>;
+  } = {
+    compares: {}, packages: {}, runs: {}, runJobs: {}, releasePulls: {},
+    releaseAssociations: {}, releaseFiles: {}, releaseHistory: {}, carriedPulls: {},
+  };
+
   const input: EvidenceInput = {
     rules,
     head: pull.head.sha,
     pull,
     branchTip: pull.base.sha,
-    changedFiles,
-    ...(removedFiles.length ? { removedFiles } : {}),
-    commits,
-    comments,
-    reviews,
+    changedFiles: lists.changedFiles,
+    ...(lists.removedFiles.length ? { removedFiles: lists.removedFiles } : {}),
+    commits: commitsResult.value,
+    comments: frozenEvidence(commentsStored) ?? [],
+    reviews: frozenEvidence(reviewsStored) ?? [],
     compare: async (base, head) => {
       const key = `${base}...${head}`;
-      if (!(key in compares)) compares[key] = await compare(base, head);
-      return compares[key];
+      const stored = await recorder.compare(base, head);
+      local.compares[key] = stored;
+      return frozenEvidence(stored);
     },
     run: async id => {
-      if (!(id in runs)) runs[id] = await runInfo(id);
-      return runs[id];
+      const stored = await recorder.run(id);
+      local.runs[id] = stored;
+      return frozenEvidence(stored);
     },
     runJobs: async id => {
-      if (!(id in runJobsMap)) runJobsMap[id] = await runJobs(id);
-      return runJobsMap[id];
+      const stored = await recorder.runJobs(id);
+      local.runJobs[id] = stored;
+      return frozenEvidence(stored);
     },
     readPackageJson: async ref => {
-      if (!(ref in packages)) packages[ref] = await packageJson(ref);
-      return packages[ref];
+      const stored = await recorder.packageJson(ref);
+      local.packages[ref] = stored;
+      return frozenEvidence(stored);
     },
-    readReleasePull: async number => {
-      const key = String(number);
-      if (!(key in releasePulls)) releasePulls[key] = await releasePull(number);
-      return releasePulls[key];
+    readReleasePull: async sourceNumber => {
+      const key = String(sourceNumber);
+      const stored = await recorder.releasePull(sourceNumber);
+      local.releasePulls[key] = stored;
+      return frozenEvidence(stored);
     },
     readReleaseAssociations: async sha => {
-      if (!(sha in releaseAssociations)) releaseAssociations[sha] = await associations(sha);
-      return releaseAssociations[sha];
+      const stored = await recorder.associations(sha);
+      local.releaseAssociations[sha] = stored;
+      return frozenEvidence(stored);
     },
     readReleaseFiles: async sha => {
-      if (!(sha in releaseFilesMap)) releaseFilesMap[sha] = await releaseFiles(sha);
-      return releaseFilesMap[sha];
+      const stored = await recorder.releaseFilesFor(sha);
+      local.releaseFiles[sha] = stored;
+      return frozenEvidence(stored);
     },
     readReleaseHistory: async (base, head) => {
       const key = `${base}...${head}`;
-      if (!(key in releaseHistoryMap)) releaseHistoryMap[key] = await releaseHistory(base, head);
-      return releaseHistoryMap[key];
+      const stored = await recorder.releaseHistory(base, head);
+      local.releaseHistory[key] = stored;
+      return frozenEvidence(stored);
     },
-    readCarriedPull: async number => {
-      const key = String(number);
-      if (!(key in carriedPulls)) carriedPulls[key] = await carriedPull(number);
-      return carriedPulls[key];
+    readCarriedPull: async carriedNumber => {
+      const key = String(carriedNumber);
+      const stored = await recorder.carriedPull(carriedNumber);
+      local.carriedPulls[key] = stored;
+      return frozenEvidence(stored);
     },
   };
   await verifyEvidence(input);
-  for (const key of Object.keys(releasePulls)) {
-    if (!(key in carriedPulls)) carriedPulls[key] = await carriedPull(Number(key));
-    const sourceHead = releasePulls[key]?.pull?.head?.sha;
-    const carriedHead = carriedPulls[key]?.pull?.head?.sha;
+  for (const key of Object.keys(local.releasePulls)) {
+    if (!(key in local.carriedPulls)) local.carriedPulls[key] = await recorder.carriedPull(Number(key));
+    const unwrap = (value: FrozenValue<any>): any => {
+      if (isAbsent(value)) return null;
+      if (isTruncatedFrozen(value)) return value.value;
+      return value;
+    };
+    const source = unwrap(local.releasePulls[key]);
+    const carried = unwrap(local.carriedPulls[key]);
+    const sourceHead = source?.pull?.head?.sha;
+    const carriedHead = carried?.pull?.head?.sha;
     if (sourceHead && carriedHead !== sourceHead) {
-      throw new Error(`recorder: carried PR #${key} head ${carriedHead ?? "missing"} does not match release source head ${sourceHead}`);
+      throw new RecorderError(`carriedPulls #${key}`, `head ${carriedHead ?? "missing"} does not match release source head ${sourceHead}`);
     }
   }
   assertReleaseListsNotEmpty(number, pull, {
-    releaseFiles: releaseFilesMap,
-    releaseAssociations,
-    releasePulls,
-    releaseHistory: releaseHistoryMap,
-    carriedPulls,
+    releaseFiles: local.releaseFiles,
+    releaseAssociations: local.releaseAssociations,
+    releasePulls: local.releasePulls,
+    releaseHistory: local.releaseHistory,
+    carriedPulls: local.carriedPulls,
   });
   return clean({
     number,
     pull,
-    comments,
-    reviews,
-    commits,
-    changedFiles,
-    ...(removedFiles.length ? { removedFiles } : {}),
-    compares,
-    packages,
-    runs,
-    runJobs: runJobsMap,
-    releasePulls,
-    releaseAssociations,
-    releaseFiles: releaseFilesMap,
-    releaseHistory: releaseHistoryMap,
-    carriedPulls,
+    comments: frozenEvidence(commentsStored) ?? [],
+    reviews: frozenEvidence(reviewsStored) ?? [],
+    commits: commitsResult.value,
+    changedFiles: lists.changedFiles,
+    ...(lists.removedFiles.length ? { removedFiles: lists.removedFiles } : {}),
+    ...(entryTruncated ? { truncated: true } : {}),
+    compares: local.compares,
+    packages: local.packages,
+    runs: local.runs,
+    runJobs: local.runJobs,
+    releasePulls: local.releasePulls,
+    releaseAssociations: local.releaseAssociations,
+    releaseFiles: local.releaseFiles,
+    releaseHistory: local.releaseHistory,
+    carriedPulls: local.carriedPulls,
   }) as any;
+}
+
+function sha256File(path: string): string {
+  return createHash("sha256").update(readFileSync(path)).digest("hex");
 }
 
 function regenerateBaseline() {
@@ -601,11 +1146,14 @@ console.log("baseline results", results.length);
 }
 
 async function main() {
+  const oldArchiveSha256 = sha256File(fixturePath);
+  const oldExpectedSha256 = sha256File(expectedPath);
   const previous = JSON.parse(new TextDecoder().decode(Bun.gunzipSync(readFileSync(fixturePath)))) as { entries: { number: number }[] };
   const numbers = previous.entries.map(entry => entry.number);
+  const recorder = new Recorder();
   const entries: any[] = [];
   for (const [index, number] of numbers.entries()) {
-    entries.push(await freezeEntry(number));
+    entries.push(await freezeEntry(number, recorder));
     if ((index + 1) % 10 === 0) console.log(`frozen ${index + 1}/${numbers.length}`);
   }
   const frozen = { format: "approval-rules-frozen-prs-v1", entries };
@@ -613,6 +1161,16 @@ async function main() {
   writeFileSync(fixturePath, Bun.gzipSync(text));
   console.log(`wrote ${fixturePath} (${entries.length} pull requests)`);
   regenerateBaseline();
+  const note = formatCaptureNote({
+    capturedAt: new Date().toISOString(),
+    oldArchiveSha256,
+    oldExpectedSha256,
+    newArchiveSha256: sha256File(fixturePath),
+    newExpectedSha256: sha256File(expectedPath),
+    counts: recorder.counts,
+  });
+  writeFileSync(notePath, note);
+  console.log(note);
   execFileSync("bun", ["test", "test/scripts/approval-rules.test.ts"], { cwd: root, stdio: "inherit" });
 }
 

@@ -22,26 +22,38 @@ export interface FrozenPullRequest {
   carriedPulls?: Record<string, any>;
 }
 
+const frozenValue = <T>(raw: unknown): T | null => {
+  if (raw === null || raw === undefined || raw === "absent") return null;
+  if (typeof raw === "object" && !Array.isArray(raw) && (raw as { truncated?: unknown }).truncated === true &&
+      Object.keys(raw).every(key => key === "truncated" || key === "value")) return null;
+  return raw as T;
+};
+
 export function replayInput(entry: FrozenPullRequest, rules: MergeEvidenceRules): EvidenceInput {
   const pull = structuredClone(entry.pull);
+  const commits = frozenValue<EvidenceInput["commits"]>(entry.commits) ?? [];
+  const comments = frozenValue<EvidenceInput["comments"]>(entry.comments) ?? [];
+  const reviews = frozenValue<EvidenceInput["reviews"]>(entry.reviews) ?? [];
+  const changedFiles = frozenValue<string[]>(entry.changedFiles) ?? [];
+  const removedFiles = frozenValue<string[]>(entry.removedFiles);
   return {
     rules: structuredClone(rules),
     head: pull.head.sha,
     pull,
     branchTip: pull.base.sha,
-    changedFiles: [...entry.changedFiles],
-    ...(entry.removedFiles ? { removedFiles: [...entry.removedFiles] } : {}),
-    commits: structuredClone(entry.commits),
-    comments: structuredClone(entry.comments),
-    reviews: structuredClone(entry.reviews),
-    compare: async (base, head) => entry.compares[`${base}...${head}`] ?? null,
-    run: async id => entry.runs[id] ?? null,
-    runJobs: async id => entry.runJobs[id] ?? null,
-    readPackageJson: async ref => entry.packages[ref] ?? null,
-    readReleasePull: async number => entry.releasePulls?.[String(number)] ?? null,
-    readReleaseAssociations: async sha => entry.releaseAssociations?.[sha] ?? null,
-    readReleaseFiles: async sha => entry.releaseFiles?.[sha] ?? null,
-    readReleaseHistory: async (base, head) => entry.releaseHistory?.[`${base}...${head}`] ?? null,
-    ...(entry.carriedPulls ? { readCarriedPull: async number => entry.carriedPulls![String(number)] ?? null } : {}),
+    changedFiles: [...changedFiles],
+    ...(removedFiles ? { removedFiles: [...removedFiles] } : {}),
+    commits: structuredClone(commits),
+    comments: structuredClone(comments),
+    reviews: structuredClone(reviews),
+    compare: async (base, head) => frozenValue(entry.compares[`${base}...${head}`]),
+    run: async id => frozenValue(entry.runs[id]),
+    runJobs: async id => frozenValue(entry.runJobs[id]),
+    readPackageJson: async ref => frozenValue(entry.packages[ref]),
+    readReleasePull: async number => frozenValue(entry.releasePulls?.[String(number)]),
+    readReleaseAssociations: async sha => frozenValue(entry.releaseAssociations?.[sha]),
+    readReleaseFiles: async sha => frozenValue(entry.releaseFiles?.[sha]),
+    readReleaseHistory: async (base, head) => frozenValue(entry.releaseHistory?.[`${base}...${head}`]),
+    ...(entry.carriedPulls ? { readCarriedPull: async number => frozenValue(entry.carriedPulls![String(number)]) } : {}),
   };
 }
