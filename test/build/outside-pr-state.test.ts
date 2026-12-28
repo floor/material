@@ -335,13 +335,25 @@ describe("outside PR delivery", () => {
     const day = 24;
     const waiting = comment("State: waiting-on-author", 1 * day);
     const { api, writes } = fixture([{ ...pr, body: "Fixes #7" }], [waiting]);
-    const labeled = [{ number: 7, state: "open", labels: [{ name: "outside/claimed" }] }];
+    const issueLabels = new Map<number, Set<string>>([[7, new Set(["outside/claimed"])]]);
     const wrapped = async (path: string, method = "GET", data?: unknown) => {
-      if (method === "GET" && path.startsWith("issues?") && path.includes("labels=")) return Response.json(labeled);
+      if (method === "GET" && path.startsWith("issues?") && path.includes("labels=")) {
+        return Response.json([...issueLabels.entries()].map(([number, labels]) => ({
+          number,
+          state: "open",
+          labels: [...labels].map(name => ({ name })),
+        })));
+      }
+      const deleted = method === "DELETE" ? /^issues\/(\d+)\/labels\/(.+)$/.exec(path) : null;
+      if (deleted) issueLabels.get(Number(deleted[1]))?.delete(decodeURIComponent(deleted[2]!));
       return api(path, method, data);
     };
     await reconcile(wrapped, "workflow_run", { workflow_run: signal }, opened + 16 * day * hour);
     expect(writes).toContainEqual(["DELETE", "issues/7/labels/outside%2Fclaimed", undefined]);
+    const claimedAfter = new Set(
+      [...issueLabels.entries()].filter(([, labels]) => labels.has("outside/claimed")).map(([number]) => number),
+    );
+    expect([...claimedAfter]).toEqual([]);
     const ours = {
       number: 99,
       state: "open",
@@ -356,7 +368,7 @@ describe("outside PR delivery", () => {
       labels: [{ name: "outside/waiting-on-author" }],
       base: { repo: { full_name: "floor/material" } },
     };
-    expect(checkOutsideClaims(ours, [ours, waitingPull], new Set()).conflict).toBeNull();
+    expect(checkOutsideClaims(ours, [ours, waitingPull], claimedAfter).conflict).toBeNull();
   });
 
   test("a future committer date does not keep a waiting claim alive", async () => {
