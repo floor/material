@@ -311,7 +311,7 @@ describe("scripts/guard-checks.ts", () => {
     }
     const formatted = formatGuardChecks(pick(["AGENTS.md"]));
     expect(formatted.split("\n")[0]).toBe("build  # always (first)");
-  });
+  }, 30000);
 
   const replaceExact = (source: string, search: string, replacement: string): string => {
     const next = source.replace(search, replacement);

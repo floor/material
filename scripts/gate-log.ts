@@ -508,7 +508,7 @@ export function verifyGateLogCoverage(
     if (job.engine) expectedEngines.add(job.engine);
   }
 
-  const missing: string[] = [];
+  const missing = [...selectorCommands].filter(command => !byCommand.has(command));
   const failed: string[] = [];
   const invalidNa: string[] = [];
   const referencedFullCiIds = new Set<string>(parsed.fullCi);
@@ -516,7 +516,7 @@ export function verifyGateLogCoverage(
   for (const [command, { isBrowser }] of expectedByCommand) {
     const row = byCommand.get(command);
     if (!row) {
-      missing.push(command);
+      if (!selectorCommands.has(command)) missing.push(command);
       continue;
     }
     if (row.result === "pass") continue;
