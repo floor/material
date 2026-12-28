@@ -4,7 +4,7 @@
  * so `aria-label` is its accessible name.
  *
  * `variant`, `size` (`default`, `medium`, `large`, or `small` — baseline,
- * not recommended in Expressive), `position` and `aria-label` have no setter
+ * not recommended in Expressive) and `aria-label` have no setter
  * on the FAB: changing one recreates it. `variant="surface"` is the baseline
  * Surface color style (surface-container-high fill, primary foreground).
  * `type="submit"` and `type="reset"` act on the host's form.
@@ -40,7 +40,13 @@ const fabSpec = {
     icon: { type: "string", config: "icon", update: (c, v) => void c.setIcon(String(v ?? "")) },
     "icon-directional": { type: "boolean", config: "iconDirectional" },
     /** @deprecated Physical alias, does not mirror in RTL; removal in 4.0. */
-    position: { type: "string", config: "position" },
+    position: {
+      type: "string",
+      config: "position",
+      update: (c, v, host) => {
+        if (!host.hasAttribute("placement")) c.setPosition(String(v ?? ""));
+      },
+    },
     placement: { type: "string", config: "placement" },
     value: { type: "string", config: "value", update: (c, v) => void c.setValue(String(v ?? "")) },
     type: typeAttribute,

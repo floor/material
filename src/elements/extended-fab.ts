@@ -4,7 +4,7 @@
  * element. Children are the label.
  *
  * `variant`, `size` (`small`, `medium`, `large`, or `baseline` — baseline,
- * not recommended in Expressive), `width`, `icon-position`, `position`,
+ * not recommended in Expressive), `width`, `icon-position`,
  * `collapse-on-scroll` and `aria-label` have no setter on the extended FAB:
  * changing one recreates it. `variant="surface"` is the baseline Surface
  * color style (surface-container-high fill, primary foreground).
@@ -46,7 +46,13 @@ const extendedFabSpec = {
     "icon-directional": { type: "boolean", config: "iconDirectional" },
     "icon-position": { type: "string", config: "iconPosition" },
     /** @deprecated Physical alias, does not mirror in RTL; removal in 4.0. */
-    position: { type: "string", config: "position" },
+    position: {
+      type: "string",
+      config: "position",
+      update: (c, v, host) => {
+        if (!host.hasAttribute("placement")) c.setPosition(String(v ?? ""));
+      },
+    },
     placement: { type: "string", config: "placement" },
     "collapse-on-scroll": { type: "boolean", config: "collapseOnScroll" },
     value: { type: "string", config: "value", update: (c, v) => void c.setValue(String(v ?? "")) },
