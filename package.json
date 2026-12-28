@@ -669,7 +669,6 @@
     "ids:check": "bun run scripts/check-internal-ids.ts",
     "prefix:check": "bun run scripts/check-prefix.ts",
     "prefix-m:check": "bunx --bun playwright test browser-checks/prefix-m.pw.ts",
-    "search-docked-tab:check": "bunx --bun playwright test browser-checks/search-docked-tab.pw.ts",
     "public-names:check": "bun run scripts/check-public-names.ts",
     "commit-messages:check": "bun run scripts/check-commit-messages.ts",
     "release-sync:check": "bun run scripts/check-release-sync.ts",

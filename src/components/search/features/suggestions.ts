@@ -1,7 +1,7 @@
 // src/components/search/features/suggestions.ts
 
 import { SearchConfig, SearchStructure, SearchSuggestion } from "../types";
-import { SEARCH_CLASSES, SEARCH_DEFAULTS, SEARCH_KEYS, SEARCH_ICONS, SEARCH_VIEW_MODES } from "../constants";
+import { SEARCH_CLASSES, SEARCH_DEFAULTS, SEARCH_KEYS, SEARCH_ICONS } from "../constants";
 import { createElement } from "../../../core/dom/create";
 import { decorativeIconsOn } from "../../../core/compose/features/icon-opt-in";
 import type { EventCallback } from "../../../core/state/emitter";
@@ -36,7 +36,6 @@ interface SuggestionsHost {
   states?: {
     collapse: () => void;
     isExpanded: () => boolean;
-    getViewMode: () => string;
   };
   on?: (event: string, handler: EventCallback) => unknown;
 }
@@ -344,16 +343,8 @@ export const withSuggestions =
       component.input.selectSuggestion(suggestion);
     }
 
-    // Accepting clears the highlight: the next Tab leaves the field, and
-    // Enter submits the accepted value instead of selecting again (#1464).
-    setHighlightedIndex(-1);
-
-    // A full-screen view collapses after a selection; a docked view stays
-    // open (#1464). Of the dismissals, the search page states the back
-    // icon: it releases focus and returns the bar
-    // (m3.material.io/components/search/guidelines, read 2026-12-27). The
-    // page does not state what a selection does to the view.
-    if (component.states?.collapse && component.states.getViewMode() !== SEARCH_VIEW_MODES.DOCKED) {
+    // Collapse after selection (optional, based on config)
+    if (component.states?.collapse) {
       component.states.collapse();
     }
   };
@@ -404,11 +395,8 @@ export const withSuggestions =
           break;
 
         case SEARCH_KEYS.TAB:
-          // Tab accepts the highlighted suggestion; Shift+Tab keeps
-          // navigating backwards. The search page specifies no Tab
-          // behaviour, so the accept is #1464's rule.
-          if (highlightedIndex >= 0 && !e.shiftKey) {
-            e.preventDefault();
+          // Select highlighted on tab if present
+          if (highlightedIndex >= 0) {
             selectHighlighted();
           }
           break;

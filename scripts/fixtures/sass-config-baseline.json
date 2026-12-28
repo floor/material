@@ -267,7 +267,7 @@
     "components/search/features/input.js": "36c4c02a8cb977df59ecfb129c51eb38c2606c27191fa9b5690df98e18b4bd25",
     "components/search/features/states.js": "54bbfd235ced96759ef8096a68d06a07fe71c0e2b7ddb6b56d5a6a627ea9e652",
     "components/search/features/structure.js": "5792105ec8e70641768abbb61ec4bdc355b30c7878af610b6861a4f52c9d1275",
-    "components/search/features/suggestions.js": "88173e6f4358549d1f4071b7deb148c6762569a440a3e57d2b4abd8a92122e6f",
+    "components/search/features/suggestions.js": "0bb406af508fa4a160b4dc7d9eb5e731a9fa4e17928eb5313d3b03b8d9492441",
     "components/search/index.js": "e80242ddad07d0c229fa86169ce580ac2346ff321d7558535e99080700dc5923",
     "components/search/search.js": "662492b4734970c3a719992f03e1f799170ca3e0e7d804d4d1b1dc74f4f14d33",
     "components/segmented-button/config.js": "ae7a330399583e199db9a67d7d50aecaf43334f6d147df1512d69e3c2ba3508e",
