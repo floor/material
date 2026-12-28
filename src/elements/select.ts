@@ -31,10 +31,10 @@
  * @module elements
  */
 
-import { stampRaisedDirection } from "../components/text-field/features/placement";
 import { PREFIX } from "../core/config";
 import { keepingSingleControl } from "./keep";
 import createSelect from "../components/select";
+import { stampRaisedDirection } from "../components/text-field/features/placement";
 import type { MenuPosition } from "../components/menu/types";
 import { innerMenu } from "../components/menu/inner";
 import type { SelectComponent, SelectConfig, SelectOption } from "../components/select/types";
