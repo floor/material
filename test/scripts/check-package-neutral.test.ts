@@ -19,7 +19,38 @@ const basePackage = {
   scripts: { build: "bun build-fixture.ts" },
 };
 
-function writeFixtureFiles(repo: string, packageJson: typeof basePackage, options: { build?: string; readme?: string; source?: string } = {}) {
+const publishWorkflow = `name: Publish
+on: workflow_dispatch
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Stage the published tree
+        run: bun scripts/stage-package.ts
+      - name: The published manifest and README
+        working-directory: .package-stage
+        run: |
+          npm pkg delete scripts eslintConfig typedocOptions
+      - name: Pack the tarball
+        working-directory: .package-stage
+        run: |
+          npm pack --pack-destination ..
+          set -- ../material-*.tgz
+          if [ "$#" -ne 1 ] || [ ! -f "$1" ]; then
+            echo "expected exactly one tarball, found $#" >&2
+            exit 1
+          fi
+`;
+
+const catalogueBuild = (note?: string) => `import { execFileSync } from "node:child_process";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+mkdirSync("dist/tokens", { recursive: true });
+writeFileSync("dist/out.txt", readFileSync("src/source.txt", "utf8"));
+const commit = process.env.MTRL_CATALOGUE_COMMIT ?? execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
+writeFileSync("dist/tokens/catalogue.json", JSON.stringify({ sourceCommit: commit${note ? `, note: ${JSON.stringify(note)}` : ""} }) + "\\n");
+`;
+
+function writeFixtureFiles(repo: string, packageJson: typeof basePackage, options: { build?: string; readme?: string; source?: string; workflow?: string } = {}) {
   mkdirSync(join(repo, "src/styles"), { recursive: true });
   mkdirSync(join(repo, ".github/workflows"), { recursive: true });
   writeFileSync(join(repo, "package.json"), JSON.stringify(packageJson, null, 2) + "\n");
@@ -28,16 +59,7 @@ function writeFixtureFiles(repo: string, packageJson: typeof basePackage, option
   writeFileSync(join(repo, "src/source.txt"), options.source ?? "same content\n");
   writeFileSync(join(repo, "src/styles/fixture.scss"), "a { color: red; }\n");
   writeFileSync(join(repo, "build-fixture.ts"), options.build ?? buildSource);
-  writeFileSync(join(repo, ".github/workflows/publish.yml"), `name: Publish
-on: workflow_dispatch
-jobs:
-  verify:
-    runs-on: ubuntu-latest
-    steps:
-      - name: The published manifest and README
-        run: |
-          npm pkg delete scripts eslintConfig typedocOptions
-`);
+  writeFileSync(join(repo, ".github/workflows/publish.yml"), options.workflow ?? publishWorkflow);
 }
 
 function git(repo: string, args: string[]): string {
@@ -54,9 +76,9 @@ function git(repo: string, args: string[]): string {
   }).trim();
 }
 
-function fixtureRepo(options: { build?: string } = {}): { repo: string; base: string } {
+function fixtureRepo(options: { build?: string; workflow?: string } = {}): { repo: string; base: string } {
   const repo = mkdtempSync(join(tmpdir(), "package-neutral-test-"));
-  writeFixtureFiles(repo, basePackage, { build: options.build });
+  writeFixtureFiles(repo, basePackage, { build: options.build, workflow: options.workflow });
   git(repo, ["init", "-q"]);
   git(repo, ["add", "-A"]);
   git(repo, ["commit", "-qm", "base"]);
@@ -92,22 +114,55 @@ describe("check-package-neutral", () => {
     }
   }, 60_000);
 
-  test("ignores checkout-specific token catalogue sourceCommit provenance", () => {
-    const catalogueBuild = `import { execFileSync } from "node:child_process";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-mkdirSync("dist/tokens", { recursive: true });
-writeFileSync("dist/out.txt", readFileSync("src/source.txt", "utf8"));
-const commit = process.env.MTRL_CATALOGUE_COMMIT ?? execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
-writeFileSync("dist/tokens/catalogue.json", JSON.stringify({ sourceCommit: commit }) + "\\n");
-`;
-    const { repo, base } = fixtureRepo({ build: catalogueBuild });
+  test("passes as sourceCommit only when each build records its own commit id", () => {
+    const { repo, base } = fixtureRepo({ build: catalogueBuild() });
     try {
       const head = commit(repo, "tooling only after catalogue build", () => {
         writeFileSync(join(repo, "scripts-note.txt"), "tooling\n");
       });
       const result = check(repo, base, head);
       expect(result.status, result.stderr).toBe(0);
-      expect(result.stdout).toContain("package neutral: identical");
+      expect(result.stdout).toContain("package neutral: sourceCommit only");
+      expect(result.stdout).toContain("dist/tokens/catalogue.json sourceCommit differs");
+      expect(result.stdout).toContain(base);
+      expect(result.stdout).toContain(head);
+    } finally {
+      rmSync(repo, { recursive: true, force: true });
+    }
+  }, 60_000);
+
+  test("fails when one build records a wrong catalogue commit id", () => {
+    const { repo, base } = fixtureRepo({ build: catalogueBuild() });
+    try {
+      const head = commit(repo, "wrong catalogue commit id", () => {
+        writeFileSync(join(repo, "build-fixture.ts"), `import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+mkdirSync("dist/tokens", { recursive: true });
+writeFileSync("dist/out.txt", readFileSync("src/source.txt", "utf8"));
+writeFileSync("dist/tokens/catalogue.json", JSON.stringify({ sourceCommit: ${JSON.stringify(base)} }) + "\\n");
+`);
+      });
+      const result = check(repo, base, head);
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain("package neutral: FAILED");
+      expect(result.stderr).toContain("package/dist/tokens/catalogue.json");
+      expect(result.stderr).toContain("sourceCommit");
+      expect(result.stderr).toContain("does not equal packaged commit");
+    } finally {
+      rmSync(repo, { recursive: true, force: true });
+    }
+  }, 60_000);
+
+  test("fails when a second catalogue field differs", () => {
+    const { repo, base } = fixtureRepo({ build: catalogueBuild("base") });
+    try {
+      const head = commit(repo, "second catalogue field", () => {
+        writeFileSync(join(repo, "build-fixture.ts"), catalogueBuild("head"));
+      });
+      const result = check(repo, base, head);
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain("package neutral: FAILED");
+      expect(result.stderr).toContain("package/dist/tokens/catalogue.json");
+      expect(result.stderr).toContain("a field other than sourceCommit differs");
     } finally {
       rmSync(repo, { recursive: true, force: true });
     }
@@ -124,6 +179,40 @@ writeFileSync("dist/tokens/catalogue.json", JSON.stringify({ sourceCommit: commi
       expect(result.stdout).toContain("package neutral: README.md only");
       expect(result.stdout).toContain("package/README.md: byte ");
       expect(result.stdout).toMatch(/(?:0x[0-9a-f]{2}|EOF) != (?:0x[0-9a-f]{2}|EOF)/);
+    } finally {
+      rmSync(repo, { recursive: true, force: true });
+    }
+  }, 60_000);
+
+  test("passes README.md only with real catalogue sourceCommit differences", () => {
+    const { repo, base } = fixtureRepo({ build: catalogueBuild() });
+    try {
+      const head = commit(repo, "readme and catalogue provenance", () => {
+        writeFileSync(join(repo, "README.md"), "# Package neutral fixture\nchanged line\n");
+      });
+      const result = check(repo, base, head);
+      expect(result.status, result.stderr).toBe(0);
+      expect(result.stdout).toContain("package neutral: README.md only");
+      expect(result.stdout).toContain("dist/tokens/catalogue.json sourceCommit differs");
+      expect(result.stdout).toContain("package/README.md: byte ");
+    } finally {
+      rmSync(repo, { recursive: true, force: true });
+    }
+  }, 60_000);
+
+  test("fails when publish.yml's staging step drifts", () => {
+    const { repo, base } = fixtureRepo();
+    try {
+      const head = commit(repo, "stage drift", () => {
+        const workflow = readFileSync(join(repo, ".github/workflows/publish.yml"), "utf8");
+        writeFileSync(
+          join(repo, ".github/workflows/publish.yml"),
+          workflow.replace("bun scripts/stage-package.ts", "bun scripts/other-stage.ts"),
+        );
+      });
+      const result = check(repo, base, head);
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain('publish.yml "Stage the published tree" step drifted');
     } finally {
       rmSync(repo, { recursive: true, force: true });
     }

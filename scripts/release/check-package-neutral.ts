@@ -1,18 +1,21 @@
 #!/usr/bin/env bun
-// Check OD-20261228-07 / OD-20261228-08: two commits produce the same npm
-// package, except that a change in package/README.md alone is allowed.
-// Results: "identical", "README.md only" (passes and prints the README
-// difference for release notes), or anything else is red.
-// Each commit is checked out in a clean worktree, built, staged/manifested and
-// packed through scripts/package-fixture.ts (the exact publish.yml steps).
+// Check OD-20261228-07 / OD-20261228-08 / the strict sourceCommit rule: two
+// commits produce the same npm package, except that
+//   - package/dist/tokens/catalogue.json may differ ONLY in its sourceCommit
+//     field, and in each build that field MUST equal the commit being packed;
+//   - package/README.md content may differ (alone or with that sourceCommit).
+// Results: "identical", "sourceCommit only", "README.md only", or anything
+// else is red. Each commit is checked out in a clean worktree, built with its
+// real commit id, staged/manifested and packed through scripts/package-fixture.ts.
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { existsSync, lstatSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
-import { createPackageFixture, run } from "../package-fixture";
+import { createPackageFixture, PUBLISH_STEP, publishStepCommands, run } from "../package-fixture";
+import { PACKAGE_STAGE } from "../package-stage";
 
-interface BuiltPackage {
+export interface BuiltPackage {
   commit: string;
   bytes: Buffer;
   sha512: string;
@@ -20,11 +23,57 @@ interface BuiltPackage {
 
 const sha512 = (bytes: Uint8Array): string => createHash("sha512").update(bytes).digest("hex");
 
-// The token catalogue records the commit it was built from (`sourceCommit`),
-// so two different commits always differ there when each builds its own HEAD.
-// Package neutrality compares package content: pin the same normalized commit
-// for both builds, as package-fixture does for reproducible size measurements.
-const NORMALIZED_CATALOGUE_COMMIT = "0".repeat(40);
+const { YAML } = Bun as unknown as { YAML: { parse(text: string): unknown } };
+
+interface WorkflowStep {
+  name?: string;
+  run?: string;
+  "working-directory"?: string;
+}
+
+/**
+ * Assert the publish workflow still stages, strips and packs what
+ * package-fixture.ts does, so the check cannot silently drift from a release.
+ * The manifest step's commands are read directly from publish.yml by
+ * publishStepCommands() and executed by createPackageFixture(), so a change to
+ * the deleted manifest fields is followed automatically; this guard catches
+ * changes to the surrounding staging/pack contract.
+ */
+async function assertPublishPackingContract(worktree: string): Promise<void> {
+  const workflow = YAML.parse(readFileSync(join(worktree, ".github/workflows/publish.yml"), "utf8")) as {
+    jobs?: { verify?: { steps?: WorkflowStep[] } };
+  };
+  const steps = workflow.jobs?.verify?.steps;
+  if (!Array.isArray(steps)) throw new Error("publish.yml verify job has no steps to mirror");
+  const stage = steps.find(step => step.name === "Stage the published tree");
+  if (!stage || (stage.run ?? "").trim() !== "bun scripts/stage-package.ts" || stage["working-directory"] !== undefined) {
+    throw new Error(`publish.yml "Stage the published tree" step drifted from ${PACKAGE_STAGE} staging (expected bun scripts/stage-package.ts)`);
+  }
+  if (PACKAGE_STAGE !== ".package-stage") throw new Error(`PACKAGE_STAGE drifted from publish.yml (${PACKAGE_STAGE})`);
+  const manifest = steps.find(step => step.name === PUBLISH_STEP);
+  if (!manifest || !(manifest.run ?? "").trim()) throw new Error(`publish.yml has no run for "${PUBLISH_STEP}"`);
+  if (manifest["working-directory"] !== PACKAGE_STAGE) {
+    throw new Error(`publish.yml "${PUBLISH_STEP}" step no longer runs in ${PACKAGE_STAGE}`);
+  }
+  const pack = steps.find(step => step.name === "Pack the tarball");
+  if (!pack || !(pack.run ?? "").trim().startsWith("npm pack --pack-destination ..")) {
+    throw new Error(`publish.yml "Pack the tarball" step drifted from npm pack in ${PACKAGE_STAGE}`);
+  }
+  if (pack["working-directory"] !== PACKAGE_STAGE) {
+    throw new Error(`publish.yml "Pack the tarball" step no longer runs in ${PACKAGE_STAGE}`);
+  }
+  const inStage = steps.filter(step => step["working-directory"] === PACKAGE_STAGE);
+  if (inStage.some(step => step !== manifest && step !== pack)) {
+    throw new Error(`publish.yml has another step running in ${PACKAGE_STAGE} that package-fixture does not mirror`);
+  }
+  const original = process.cwd();
+  process.chdir(worktree);
+  try {
+    await publishStepCommands();
+  } finally {
+    process.chdir(original);
+  }
+}
 
 function git(args: string[], cwd: string): string {
   return execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
@@ -60,13 +109,14 @@ async function buildPackage(commit: string, repo: string, nodeModules: string | 
   delete process.env.MTRL_PACKAGE_TARBALL;
   try {
     git(["worktree", "add", "--detach", worktree, commit], repo);
+    await assertPublishPackingContract(worktree);
     if (nodeModules) {
       try { symlinkSync(realpathSync(nodeModules), join(worktree, "node_modules"), "dir"); } catch { /* build must report any failure */ }
     }
     try {
-      // env(1) sets the variable for the build; Bun.spawn does not inherit
-      // process.env mutations made after startup.
-      await run(["env", "-u", "MTRL_PACKAGE_TARBALL", `MTRL_CATALOGUE_COMMIT=${NORMALIZED_CATALOGUE_COMMIT}`, "bun", "run", "build"], worktree);
+      // Both builds keep their REAL commit id: unset any caller override so
+      // the token catalogue records the commit checked out in this worktree.
+      await run(["env", "-u", "MTRL_PACKAGE_TARBALL", "-u", "MTRL_CATALOGUE_COMMIT", "bun", "run", "build"], worktree);
     } catch (error) {
       throw new Error(`build failed at ${commit.slice(0, 12)}: ${error instanceof Error ? error.message : String(error)}`);
     }
@@ -77,6 +127,15 @@ async function buildPackage(commit: string, repo: string, nodeModules: string | 
     process.chdir(worktree);
     let cleanup: (() => Promise<void>) | undefined;
     try {
+      // Packing is delegated to existing scripts/package-fixture.ts, not
+      // copied: createPackageFixture() calls stagePackage() from
+      // scripts/package-stage.ts -- the same function publish.yml's step "Stage
+      // the published tree" runs via `bun scripts/stage-package.ts` to produce
+      // .package-stage -- then runs publish.yml's verify step "The published
+      // manifest and README" read from .github/workflows/publish.yml by its
+      // step name (publishStepCommands(), so the deleted manifest fields are
+      // the workflow's), and npm-packs that staged tree.
+      // assertPublishPackingContract() fails above if those workflow steps drift.
       const fixture = await createPackageFixture();
       cleanup = fixture.cleanup;
       const filename = (fixture.pack as { filename?: unknown }).filename;
@@ -158,9 +217,38 @@ interface Difference {
   detail: string;
 }
 
-const README_FILE = "package/README.md";
+interface Comparison {
+  differences: Difference[];
+  catalogueSourceCommit: { without: string; withTooling: string } | null;
+}
 
-function compareTarballs(without: BuiltPackage, withTooling: BuiltPackage): Difference[] {
+const README_FILE = "package/README.md";
+const CATALOGUE_FILE = "package/dist/tokens/catalogue.json";
+const SOURCE_COMMIT_PLACEHOLDER = "0".repeat(40);
+
+function checkCatalogueSourceCommit(text: string, commit: string):
+  | { ok: true; value: string; normalized: string }
+  | { ok: false; detail: string } {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    return { ok: false, detail: "is not valid JSON" };
+  }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return { ok: false, detail: "is not a JSON object" };
+  const value = (parsed as Record<string, unknown>).sourceCommit;
+  if (typeof value !== "string") return { ok: false, detail: "has no string sourceCommit field" };
+  const matches = [...text.matchAll(/("sourceCommit"\s*:\s*")([0-9a-f]{40})(")/g)];
+  if (matches.length !== 1) return { ok: false, detail: `has ${matches.length} sourceCommit fields, expected 1` };
+  const match = matches[0]!;
+  if (match[2] !== value) return { ok: false, detail: "sourceCommit field does not match its parsed JSON value" };
+  if (value !== commit) return { ok: false, detail: `sourceCommit ${value} does not equal packaged commit ${commit}` };
+  const start = match.index!;
+  const normalized = text.slice(0, start) + match[1] + SOURCE_COMMIT_PLACEHOLDER + match[3] + text.slice(start + match[0].length);
+  return { ok: true, value, normalized };
+}
+
+function compareTarballs(without: BuiltPackage, withTooling: BuiltPackage): Comparison {
   const left = mkdtempSync(join(tmpdir(), "package-neutral-without-"));
   const right = mkdtempSync(join(tmpdir(), "package-neutral-with-"));
   try {
@@ -193,6 +281,31 @@ function compareTarballs(without: BuiltPackage, withTooling: BuiltPackage): Diff
         add({ file: path, kind: "changed", detail: `${path}: archive metadata differs` });
       }
     }
+    let catalogueSourceCommit: { without: string; withTooling: string } | null = null;
+    const leftCatalogue = join(left, CATALOGUE_FILE);
+    const rightCatalogue = join(right, CATALOGUE_FILE);
+    if (existsSync(leftCatalogue) && existsSync(rightCatalogue)) {
+      const leftBytes = readFileSync(leftCatalogue);
+      const rightBytes = readFileSync(rightCatalogue);
+      const leftCheck = checkCatalogueSourceCommit(leftBytes.toString("utf8"), without.commit);
+      const rightCheck = checkCatalogueSourceCommit(rightBytes.toString("utf8"), withTooling.commit);
+      if (!leftCheck.ok || !rightCheck.ok) {
+        const reasons: string[] = [];
+        if (!leftCheck.ok) reasons.push(`without-tooling ${leftCheck.detail}`);
+        if (!rightCheck.ok) reasons.push(`with-tooling ${rightCheck.detail}`);
+        add({ file: CATALOGUE_FILE, kind: "changed", detail: `${CATALOGUE_FILE}: ${reasons.join("; ")}` });
+      } else if (!leftBytes.equals(rightBytes)) {
+        if (leftCheck.normalized === rightCheck.normalized) {
+          catalogueSourceCommit = { without: leftCheck.value, withTooling: rightCheck.value };
+        } else {
+          add({
+            file: CATALOGUE_FILE,
+            kind: "changed",
+            detail: `${CATALOGUE_FILE}: ${firstDifference(Buffer.from(leftCheck.normalized), Buffer.from(rightCheck.normalized))} (a field other than sourceCommit differs)`,
+          });
+        }
+      }
+    }
     const leftFiles = walkFiles(left).filter(file => file !== ARCHIVE_NAME);
     const rightFiles = walkFiles(right).filter(file => file !== ARCHIVE_NAME);
     const all = [...new Set([...leftFiles, ...rightFiles])].sort();
@@ -207,13 +320,14 @@ function compareTarballs(without: BuiltPackage, withTooling: BuiltPackage): Diff
         add({ file, kind: "only-in-without-tooling", detail: `${file}: only in without-tooling` });
         continue;
       }
+      if (file === CATALOGUE_FILE) continue;
       const a = readFileSync(leftPath);
       const b = readFileSync(rightPath);
       if (!a.equals(b)) {
         add({ file, kind: "changed", detail: `${file}: ${firstDifference(a, b)}` });
       }
     }
-    return differences;
+    return { differences, catalogueSourceCommit };
   } finally {
     rmSync(left, { recursive: true, force: true });
     rmSync(right, { recursive: true, force: true });
@@ -235,19 +349,29 @@ async function main(): Promise<void> {
   const nodeModules = existsSync(join(repo, "node_modules")) ? join(repo, "node_modules") : null;
   const without = await buildPackage(withoutCommit, repo, nodeModules);
   const withTooling = await buildPackage(withCommit, repo, nodeModules);
-  if (without.sha512 === withTooling.sha512) {
+  const { differences, catalogueSourceCommit } = compareTarballs(without, withTooling);
+  const sameTarball = without.sha512 === withTooling.sha512;
+  const suffix = catalogueSourceCommit
+    ? `; dist/tokens/catalogue.json sourceCommit differs (${catalogueSourceCommit.without} -> ${catalogueSourceCommit.withTooling})`
+    : "";
+  if (differences.length === 0 && sameTarball) {
     console.log(`package neutral: identical (${withoutCommit.slice(0, 12)} and ${withCommit.slice(0, 12)} have the same tarball sha512 ${without.sha512})`);
     return;
   }
-  const differences = compareTarballs(without, withTooling);
+  if (differences.length === 0 && catalogueSourceCommit) {
+    console.log(`package neutral: sourceCommit only (${withoutCommit.slice(0, 12)} vs ${withCommit.slice(0, 12)})${suffix}`);
+    console.log(`without-tooling sha512: ${without.sha512}`);
+    console.log(`with-tooling sha512:    ${withTooling.sha512}`);
+    return;
+  }
   if (differences.length === 1 && differences[0]!.kind === "changed" && differences[0]!.file === README_FILE) {
-    console.log(`package neutral: README.md only (${withoutCommit.slice(0, 12)} vs ${withCommit.slice(0, 12)})`);
+    console.log(`package neutral: README.md only (${withoutCommit.slice(0, 12)} vs ${withCommit.slice(0, 12)})${suffix}`);
     console.log(`without-tooling sha512: ${without.sha512}`);
     console.log(`with-tooling sha512:    ${withTooling.sha512}`);
     console.log(differences[0]!.detail);
     return;
   }
-  console.error(`package neutral: FAILED (${withoutCommit.slice(0, 12)} vs ${withCommit.slice(0, 12)})`);
+  console.error(`package neutral: FAILED (${withoutCommit.slice(0, 12)} vs ${withCommit.slice(0, 12)})${suffix}`);
   console.error(`without-tooling sha512: ${without.sha512}`);
   console.error(`with-tooling sha512:    ${withTooling.sha512}`);
   if (differences.length === 0) console.error("tarball bytes differ, but every unpacked file is identical (archive metadata differs)");
