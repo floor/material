@@ -191,3 +191,57 @@ test("a one-engine group cannot hide lost engines in a changed command", () => {
   expect(result.ok).toBe(false);
   expect(result.gaps.join("\n")).toContain("browser-checks/slider.pw.ts firefox");
 });
+
+test("treats unchanged multi-engines() specs as unchanged when editing a check, but still refuses a changed multi-call list", () => {
+  const multi = [
+    'engines("chromium", "webkit");',
+    'test.describe("nested", () => {',
+    '  engines("chromium");',
+    '});',
+  ].join("\n");
+  const base = { "elements:check:a": `${pw("elements")} && ${pw("a11y-name-role-a")}` };
+  const head = {
+    "elements:check:a": pw("elements"),
+    "a11y-name-role-a:check": pw("a11y-name-role-a"),
+  };
+  const unchanged = {
+    readBaseSpec: (file: string) => file === "browser-checks/elements.pw.ts" ? multi : "",
+    readHeadSpec: (file: string) => file === "browser-checks/elements.pw.ts" ? `${multi}\n// comment` : "",
+  };
+  expect(coverage(base, head, Object.keys(head), unchanged).ok).toBe(true);
+  expect(coverage(base, { ...head, "elements:check:a": `${pw("elements")} --project=chromium` }, Object.keys(head), unchanged).ok).toBe(false);
+
+  const altered = {
+    readBaseSpec: (file: string) => file === "browser-checks/elements.pw.ts" ? multi : "",
+    readHeadSpec: (file: string) => file === "browser-checks/elements.pw.ts"
+      ? multi.replace('engines("chromium", "webkit")', 'engines("chromium")')
+      : "",
+  };
+  const failed = coverage(base, head, Object.keys(head), altered, ["browser-checks/elements.pw.ts"]);
+  expect(failed.ok).toBe(false);
+  expect(failed.gaps.join("\n")).toContain("engine declaration");
+});
+
+test("preserves fixed env prefixes like SHARD and ROWS while allowing ENGINES to split", () => {
+  const behaviour = "test/pages/components/carousel/engine-option/behaviour.ts";
+  const baseShard = { "carousel-behaviour-a:check": `SHARD=1/2 bun run ${behaviour}` };
+  expect(coverage(baseShard, { "carousel-behaviour-a:check": `SHARD=1/2 bun run ${behaviour}` }, ["carousel-behaviour-a:check"]).ok).toBe(true);
+  expect(coverage(baseShard, { "carousel-behaviour-a-copy:check": `SHARD=1/2 bun run ${behaviour}` }, ["carousel-behaviour-a-copy:check"], {}, [], ["carousel-behaviour-a:check"]).ok).toBe(true);
+  expect(coverage(baseShard, { "carousel-behaviour-a:check": `SHARD=2/2 bun run ${behaviour}` }).ok).toBe(false);
+  expect(coverage(baseShard, { "carousel-behaviour-a:check": `bun run ${behaviour}` }).ok).toBe(false);
+
+  const baseKeys = { "carousel-behaviour-keys:check": `ENGINES=firefox,webkit ROWS=keys bun run ${behaviour}` };
+  const splitKeys = {
+    "carousel-behaviour-keys-firefox:check": `ENGINES=firefox ROWS=keys bun run ${behaviour}`,
+    "carousel-behaviour-keys-webkit:check": `ENGINES=webkit ROWS=keys bun run ${behaviour}`,
+  };
+  expect(coverage(baseKeys, splitKeys, Object.keys(splitKeys), {}, [], ["carousel-behaviour-keys:check"]).ok).toBe(true);
+  expect(coverage(baseKeys, {
+    ...splitKeys,
+    "carousel-behaviour-keys-webkit:check": `ENGINES=webkit bun run ${behaviour}`,
+  }, Object.keys(splitKeys), {}, [], ["carousel-behaviour-keys:check"]).ok).toBe(false);
+  expect(coverage(baseKeys, {
+    ...splitKeys,
+    "carousel-behaviour-keys-webkit:check": `ENGINES=webkit ROWS=other bun run ${behaviour}`,
+  }, Object.keys(splitKeys), {}, [], ["carousel-behaviour-keys:check"]).ok).toBe(false);
+});

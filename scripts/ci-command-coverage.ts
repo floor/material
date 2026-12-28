@@ -19,6 +19,7 @@ interface TestTarget {
   runner: "playwright" | "bun-test" | "script";
   file: string;
   engine?: Engine;
+  env?: string;
   include?: string;
   exclude?: string;
   args?: string;
@@ -27,6 +28,8 @@ interface TestTarget {
 const PLAYWRIGHT_FILE = /^(?:\.\/)?browser-checks\/(?:[\w-]+\/)*[\w.-]+\.pw\.ts$/;
 const UNIT_TARGET = /^(?:\.\/)?test(?:\/[\w.-]+)*\/?$/;
 const SCRIPT_FILE = /^(?:\.\/)?scripts\/(?:[\w-]+\/)*[\w.-]+\.(?:[cm]?ts|[cm]?js)$/;
+const TEST_PAGE_FILE = /^(?:\.\/)?test\/pages\/[\w./-]+\.ts$/;
+const ENV_ASSIGNMENT = /^[A-Z_][A-Z0-9_]*=.*$/;
 const CHECK_NAME = /(?:^check:|:check(?::|$)|^test(?::|$)|:floor$)/;
 
 const require = createRequire(import.meta.url);
@@ -56,10 +59,17 @@ function literalSteps(command: string): string[][] | null {
   return result.at(-1)!.length ? result : null;
 }
 
-function readDeclaredEngines(file: string, text: string): readonly Engine[] | null {
+interface EngineDeclaration {
+  engines: readonly Engine[] | null;
+  calls: readonly string[] | null;
+}
+
+function readEngineDeclaration(file: string, text: string): EngineDeclaration {
   const parser: typeof ts = require("typescript");
   const source = parser.createSourceFile(file, text, parser.ScriptTarget.Latest, true, parser.ScriptKind.TS);
-  if ((source as ts.SourceFile & { parseDiagnostics: readonly ts.Diagnostic[] }).parseDiagnostics.length) return null;
+  if ((source as ts.SourceFile & { parseDiagnostics: readonly ts.Diagnostic[] }).parseDiagnostics.length) {
+    return { engines: null, calls: null };
+  }
   const aliases = new Set(["engines"]);
   for (const statement of source.statements) {
     if (!parser.isImportDeclaration(statement)) continue;
@@ -85,13 +95,25 @@ function readDeclaredEngines(file: string, text: string): readonly Engine[] | nu
     parser.forEachChild(node, visit);
   }
   visit(source);
-  if (indirect) return null;
-  if (!declarations.length) return ENGINES;
+  if (indirect) return { engines: null, calls: null };
+  if (!declarations.length) return { engines: ENGINES, calls: [] };
+  const scopeOf = (node: ts.Node): string => {
+    const chain: string[] = [];
+    let cur: ts.Node | undefined = node.parent;
+    while (cur) {
+      if (parser.isCallExpression(cur)) chain.push(cur.expression.getText(source).replace(/\s+/g, " "));
+      cur = cur.parent;
+    }
+    return chain.join(">");
+  };
+  const calls = declarations.map(call => `${scopeOf(call)}:${call.getText(source).replace(/\s+/g, " ").trim()}`);
   const call = declarations[0]!;
   if (declarations.length !== 1 || !parser.isIdentifier(call.expression) || call.questionDotToken
-      || !parser.isExpressionStatement(call.parent) || call.parent.parent !== source || !call.arguments.length) return null;
+      || !parser.isExpressionStatement(call.parent) || call.parent.parent !== source || !call.arguments.length) {
+    return { engines: null, calls };
+  }
   const values = call.arguments.map(arg => parser.isStringLiteral(arg) ? arg.text : "");
-  return values.every(isEngine) ? values : null;
+  return { engines: values.every(isEngine) ? values : null, calls };
 }
 
 function testModifiers(file: string, text: string | null): Set<string> {
@@ -135,11 +157,25 @@ function readTests(
 ): TestTarget[] | null {
   const targets: TestTarget[] = [];
   for (const step of steps) {
-    const [first, ...rest] = step;
-    const browserEnv = first?.startsWith("BROWSERS=") ? first.slice("BROWSERS=".length).split(/\s+/) : undefined;
-    const scriptEnv = first?.startsWith("ENGINES=") ? first.slice("ENGINES=".length).split(",") : undefined;
+    let browserEnv: string[] | undefined;
+    let scriptEnv: string[] | undefined;
+    const fixedEnv: string[] = [];
+    let cursor = 0;
+    while (cursor < step.length && ENV_ASSIGNMENT.test(step[cursor]!)) {
+      const token = step[cursor++]!;
+      if (token.startsWith("BROWSERS=")) {
+        if (browserEnv) return null;
+        browserEnv = token.slice("BROWSERS=".length).split(/\s+/);
+      } else if (token.startsWith("ENGINES=")) {
+        if (scriptEnv) return null;
+        scriptEnv = token.slice("ENGINES=".length).split(",");
+      } else {
+        fixedEnv.push(token);
+      }
+    }
     if ((browserEnv && !browserEnv.every(isEngine)) || (scriptEnv && !scriptEnv.every(isEngine))) return null;
-    const argv = browserEnv || scriptEnv ? rest : step;
+    const argv = step.slice(cursor);
+    const env = fixedEnv.length ? JSON.stringify([...fixedEnv].sort()) : undefined;
     const playwright = argv.slice(0, 4).join(" ") === "bunx --bun playwright test";
     const unit = argv[0] === "bun" && argv[1] === "test";
     if (playwright || unit) {
@@ -179,12 +215,12 @@ function readTests(
           if (onlyFiles && !onlyFiles.has(file)) continue;
           const supported = readSpec?.(file) ?? ENGINES;
           for (const engine of engines.filter(engine => supported.includes(engine))) {
-            targets.push({ runner: "playwright", file, engine, include, exclude });
+            targets.push({ runner: "playwright", file, engine, env, include, exclude });
           }
         }
       } else {
         const args = unitOptions.length ? JSON.stringify(unitOptions.sort()) : undefined;
-        for (const file of files.length ? files : ["."]) targets.push({ runner: "bun-test", file, include, args });
+        for (const file of files.length ? files : ["."]) targets.push({ runner: "bun-test", file, env, include, args });
       }
       continue;
     }
@@ -192,17 +228,17 @@ function readTests(
     const offset = argv[0] === "bun" && argv[1] === "run" ? 2 : 1;
     const file = argv[offset];
     if (!file) return null;
-    if (SCRIPT_FILE.test(file) || (scriptEnv && /^test\/pages\/[\w./-]+\.ts$/.test(file))) {
+    if (SCRIPT_FILE.test(file) || TEST_PAGE_FILE.test(file)) {
       if (file.split("/").includes("..")) return null;
       const args = JSON.stringify([argv[0], ...argv.slice(offset + 1)]);
       for (const engine of scriptEnv ?? [undefined]) {
         if (engine !== undefined && !isEngine(engine)) return null;
-        targets.push({ runner: "script", file: file.replace(/^\.\//, ""), args, engine });
+        targets.push({ runner: "script", file: file.replace(/^\.\//, ""), env, args, engine });
       }
       continue;
     }
     // A named script alias must resolve to known literal invocations.
-    if (scriptEnv || offset !== 2 || argv.length !== 3 || visiting.has(file) || !Object.hasOwn(scripts, file)) return null;
+    if (scriptEnv || fixedEnv.length || offset !== 2 || argv.length !== 3 || visiting.has(file) || !Object.hasOwn(scripts, file)) return null;
     const nested = literalSteps(scripts[file]!);
     const resolved = nested && readTests(nested, scripts, new Set([...visiting, file]), readSpec, onlyFiles);
     if (!resolved) return null;
@@ -212,7 +248,8 @@ function readTests(
 }
 
 const covers = (candidate: TestTarget, original: TestTarget): boolean =>
-  candidate.runner === original.runner && candidate.engine === original.engine && candidate.args === original.args
+  candidate.runner === original.runner && candidate.engine === original.engine
+  && candidate.env === original.env && candidate.args === original.args
   && (candidate.file === original.file
     || (candidate.runner === "bun-test" && (candidate.file === "." || original.file.startsWith(`${candidate.file}/`))))
   && (candidate.include === undefined || candidate.include === original.include)
@@ -221,6 +258,7 @@ const covers = (candidate: TestTarget, original: TestTarget): boolean =>
 const identity = (target: TestTarget): string => [
   target.file,
   target.engine,
+  target.env,
   target.include && `grep ${JSON.stringify(target.include)}`,
   target.exclude && `grep-invert ${JSON.stringify(target.exclude)}`,
   target.args && target.args !== "[]" ? target.args : undefined,
@@ -272,12 +310,26 @@ export function checkCommandCoverage(
   const head = new Map<string, readonly Engine[]>();
   const gaps: string[] = [];
   for (const file of browserFiles) {
-    for (const [side, lookup, specs] of [["base", readBaseSpec, base], ["head", readHeadSpec, head]] as const) {
+    const readSide = (lookup?: ReadSpec): EngineDeclaration => {
       const source = lookup?.(file);
-      const engines = source === undefined ? ENGINES : source === null ? [] : readDeclaredEngines(file, source);
-      if (engines === null) gaps.push(`cannot read ${side} engine declaration in ${file}`);
-      specs.set(file, engines ?? []);
+      if (source === undefined) return { engines: ENGINES, calls: [] };
+      if (source === null) return { engines: [], calls: null };
+      return readEngineDeclaration(file, source);
+    };
+    const baseDecl = readSide(readBaseSpec);
+    const headDecl = readSide(readHeadSpec);
+    const sameCalls = baseDecl.calls !== null && headDecl.calls !== null
+      && baseDecl.calls.length === headDecl.calls.length
+      && baseDecl.calls.every((call, index) => call === headDecl.calls![index]);
+    if (sameCalls && (baseDecl.engines === null || headDecl.engines === null)) {
+      base.set(file, ENGINES);
+      head.set(file, ENGINES);
+      continue;
     }
+    if (baseDecl.engines === null) gaps.push(`cannot read base engine declaration in ${file}`);
+    if (headDecl.engines === null) gaps.push(`cannot read head engine declaration in ${file}`);
+    base.set(file, baseDecl.engines ?? []);
+    head.set(file, headDecl.engines ?? []);
     if (changedFiles.includes(file)) {
       const missing = base.get(file)?.filter(engine => !head.get(file)!.includes(engine)) ?? [];
       if (missing.length) gaps.push(`changed browser spec is missing coverage for ${missing.map(engine => `${file} ${engine}`).join(", ")}`);
