@@ -10,7 +10,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { namedEngines } from "../../browser-checks/named-engines";
 import { browserSpecs } from "../../scripts/browser-check-command";
-import { browserShards, checkExercises, checksOfScript, COVERS, elementIndex, FAST_TIER_VARIABLE, FULL_LABEL, GROUPS, NO_CHECK_OF_ITS_OWN, SMOKE, classify, componentFolders, componentImports, dependentsOf, hostGroups, select } from "../../scripts/ci-checks";
+import { browserShards, checkExercises, checksOfScript, COVERS, elementIndex, FAST_TIER_VARIABLE, FULL_LABEL, GROUPS, NO_CHECK_OF_ITS_OWN, SMOKE, classify, componentFolders, componentImports, dependentsOf, hostGroups, readCorePaths, select, selectionPicks } from "../../scripts/ci-checks";
 import { manifestPlacementFailures, mergeCheckManifests, parseCheckManifest, readCheckManifests, unknownManifestChecks } from "../../scripts/ci-check-manifests";
 
 const { YAML } = Bun as unknown as { YAML: { parse(text: string): unknown } };
@@ -518,6 +518,101 @@ describe("the switch", () => {
 
   test("on, the same change runs the fast tier", () => {
     expect(pick(["src/components/carousel/carousel.ts"]).full).toBe(false);
+  });
+});
+
+describe("fork pull requests into next", () => {
+  const corePaths = readCorePaths(".");
+  const forkPick = (files: string[], extra: { labels?: string[]; runAll?: boolean; base?: string; forkPr?: boolean } = {}) =>
+    select({ files, components, scripts, imports, elements, exercises, fastTier: false, base: "next", forkPr: true, corePaths, ...extra });
+
+  test("selects only the touched component checks for a fork PR into next without CI_FAST_TIER", () => {
+    const result = forkPick(["src/components/carousel/carousel.ts"]);
+    expect(result.full).toBe(false);
+    expect(result.forced).toBe(false);
+    expect(selectionPicks(result)).toEqual(selectionPicks(pick(["src/components/carousel/carousel.ts"])));
+  });
+
+  test("does not narrow a fork PR targeting main without CI_FAST_TIER", () => {
+    const result = forkPick(["src/components/carousel/carousel.ts"], { base: "main" });
+    expect(result.full).toBe(true);
+  });
+
+  test("runs the full matrix when a fork edits ci-checks.ts, a manifest, a workflow, or any corePaths file", () => {
+    for (const file of [
+      "scripts/ci-checks.ts",
+      "scripts/ci-checks/button.json",
+      ".github/workflows/ci.yml",
+      "src/components/carousel/engine/state.ts",
+      "src/styles/elements/_config.scss",
+      "src/elements/define.ts",
+      "unknown/file.ts",
+    ]) {
+      const result = forkPick(["src/components/carousel/carousel.ts", file]);
+      expect(result.full, file).toBe(true);
+    }
+    expect(forkPick(["src/components/carousel/carousel.ts"], { labels: [FULL_LABEL] })).toMatchObject({ full: true, forced: true });
+  });
+
+  test("real diffs (#2399, #2406, #2438) select the exact same checks as our own gate", () => {
+    const cases = [
+      ["#2399", [".changes/button-icon-focus.md", "scripts/fixtures/sass-config-baseline.json", "src/elements/button.ts", "test/elements/button-icon.test.ts"]],
+      ["#2406", [".changes/progress-shape-sync.md", "scripts/fixtures/sass-config-baseline.json", "src/components/progress/api.ts", "src/components/progress/config.ts", "test/components/progress/progress.test.ts", "test/elements/progress.test.ts"]],
+      ["#2438", [".changes/navigation-drawer-label.md", "scripts/fixtures/sass-config-baseline.json", "src/elements/navigation-drawer.ts", "test/elements/drawer.test.ts"]],
+    ] as const;
+    for (const [label, files] of cases) {
+      const forkResult = forkPick([...files]);
+      const gateResult = pick([...files]);
+      expect(forkResult.full, label).toBe(false);
+      expect(selectionPicks(forkResult), label).toEqual(selectionPicks(gateResult));
+      expect(forkResult.checks.length, label).toBeLessThan(every.length);
+    }
+  });
+
+  test("runs from an archived base checkout with no node_modules and emits selected and omitted checks", () => {
+    const dir = mkdtempSync(join(tmpdir(), "ci-checks-archive-"));
+    try {
+      const archive = Bun.spawnSync(["bash", "-lc", `git archive HEAD | tar -x -C "${dir}"`], { stdout: "pipe", stderr: "pipe" });
+      expect(archive.exitCode, archive.stderr.toString()).toBe(0);
+      writeFileSync(join(dir, "scripts", "ci-checks.ts"), readFileSync("scripts/ci-checks.ts"));
+      expect(readdirSync(dir)).not.toContain("node_modules");
+      const changedPath = join(dir, "changed-files.txt");
+      const outputPath = join(dir, "github-output.txt");
+      writeFileSync(changedPath, "src/elements/navigation-drawer.ts\ntest/elements/drawer.test.ts\n");
+      const run = Bun.spawnSync([process.execPath, "scripts/ci-checks.ts", "select"], {
+        cwd: dir,
+        stdout: "pipe",
+        stderr: "pipe",
+        env: {
+          PATH: process.env.PATH ?? "",
+          CI_CHANGED_FILES: changedPath,
+          CI_EVENT_NAME: "pull_request",
+          CI_REF: "refs/pull/2438/merge",
+          CI_BASE_REF: "next",
+          CI_FORK_PR: "1",
+          CI_FAST_TIER: "",
+          CI_LABELS: "",
+          CI_RUN_ALL: "false",
+          GITHUB_OUTPUT: outputPath,
+        },
+      });
+      expect(run.exitCode, run.stderr.toString()).toBe(0);
+      const out = Object.fromEntries(
+        readFileSync(outputPath, "utf8").trim().split("\n").map((line) => {
+          const i = line.indexOf("=");
+          return [line.slice(0, i), line.slice(i + 1)];
+        }),
+      );
+      expect(out.full).toBe("false");
+      expect(out.browser).toBe("true");
+      const selected = out.selected_checks!.split(" ").filter(Boolean);
+      const omitted = out.omitted_checks!.split(" ").filter(Boolean);
+      expect(selected).toEqual(selectionPicks(pick(["src/elements/navigation-drawer.ts", "test/elements/drawer.test.ts"])));
+      expect(selected.length + omitted.length).toBe(new Set(every).size);
+      expect(omitted.some((check) => selected.includes(check))).toBe(false);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
 
