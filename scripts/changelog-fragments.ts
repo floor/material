@@ -25,6 +25,7 @@ import { readdirSync } from "node:fs";
 import { readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { checkForwardMergeVersionFloor } from "./release/forward-merge";
+import { isOutsidePullRequest, type OutsidePullRequest } from "./main-ci-proof";
 import { githubCreditApi, handlesFromCommitAuthors, outsideCreditErrors } from "./outside-credit";
 import { changelogSection } from "./release-notes";
 
@@ -393,27 +394,35 @@ export interface ChangeSet {
   /** Fragment sources by path, for every fragment the change adds or edits. */
   fragments: ReadonlyMap<string, string>;
   mainSync?: MainSync;
+  /** A proven outside pull request: a missing fragment is a notice, not an error. */
+  outsidePullRequest?: boolean;
+}
+
+/** True when the change touches src/ without adding a fragment and needs one. */
+export function needsChangelogFragment({ branch, changes, mainSync }: Pick<ChangeSet, "branch" | "changes" | "mainSync">): boolean {
+  if (isReleaseBranch(branch)) return false;
+  const touched = touchedPaths(changes);
+  const needsFragment = touched.some(path => path.startsWith("src/") && !mainSync?.sourcePaths.has(path));
+  const fragmentsAdded = changes.some(change => change.status.startsWith("A") && isFragment(change.path));
+  return needsFragment && !fragmentsAdded;
 }
 
 /** The rules a pull request's diff must satisfy. Returns one message per failure. */
-export function lintChanges({ branch, changes, fragments, mainSync }: ChangeSet): string[] {
+export function lintChanges({ branch, changes, fragments, mainSync, outsidePullRequest = false }: ChangeSet): string[] {
   const errors: string[] = [];
   // A rename touches both names: a move out of src/ still changed src code,
   // and a move onto CHANGELOG.md is still a direct changelog edit.
   const touched = touchedPaths(changes);
-  const added = changes.filter(change => change.status.startsWith("A"));
-  const fragmentsAdded = added.filter(change => isFragment(change.path));
   const removedFragment = changes.find(change =>
     (change.status.startsWith("D") && isFragment(change.path) && !mainSync?.consumedFragments.has(change.path)) ||
     (change.status.startsWith("R") && change.from !== undefined && isFragment(change.from)));
-  const needsFragment = touched.some(path => path.startsWith("src/") && !mainSync?.sourcePaths.has(path));
   const release = isReleaseBranch(branch);
 
   if (!release) {
     if (touched.includes("CHANGELOG.md") && !isChangelogStyleBranch(branch) && !mainSync?.allowChangelog) {
       errors.push("CHANGELOG.md: a pull request adds .changes/<slug>.md instead; only release/* branches edit CHANGELOG.md");
     }
-    if (needsFragment && fragmentsAdded.length === 0) {
+    if (!outsidePullRequest && needsChangelogFragment({ branch, changes, mainSync })) {
       errors.push(`src/: a change under src/ needs one ${FRAGMENT_DIR}/<slug>.md fragment`);
     }
     if (removedFragment) {
@@ -678,6 +687,34 @@ async function verifyMainSync(
   return { allowChangelog: imported !== undefined, consumedFragments, ...sourceImports };
 }
 
+/** True only for a pull_request event payload whose pull request is an outside pull request. */
+export function eventIsOutsidePullRequest(event: unknown, repository = "floor/material"): boolean {
+  if (!event || typeof event !== "object" || Array.isArray(event)) return false;
+  const pull = (event as { pull_request?: unknown }).pull_request;
+  if (!pull || typeof pull !== "object" || Array.isArray(pull)) return false;
+  return isOutsidePullRequest(pull as OutsidePullRequest, repository);
+}
+
+async function outsidePullRequestContext(env: NodeJS.ProcessEnv): Promise<{ outside: boolean; number?: number }> {
+  if (env.GITHUB_EVENT_NAME !== "pull_request") return { outside: false };
+  const path = env.GITHUB_EVENT_PATH;
+  if (!path) return { outside: false };
+  let event: unknown;
+  try {
+    event = await Bun.file(path).json();
+  } catch {
+    return { outside: false };
+  }
+  const repository = env.GITHUB_REPOSITORY?.trim() || "floor/material";
+  const number = event && typeof event === "object" && !Array.isArray(event)
+    ? (event as { number?: unknown }).number
+    : undefined;
+  return {
+    outside: eventIsOutsidePullRequest(event, repository),
+    ...(typeof number === "number" && Number.isSafeInteger(number) && number > 0 ? { number } : {}),
+  };
+}
+
 async function checkCommand(): Promise<void> {
   const event = process.env.GITHUB_EVENT_NAME;
   if (event !== undefined && event !== "pull_request") {
@@ -707,7 +744,14 @@ async function checkCommand(): Promise<void> {
     }
   }
   const verified = typeof mainSync === "object" ? mainSync : undefined;
-  const errors = lintChanges({ branch, changes, fragments, mainSync: verified });
+  const outside = await outsidePullRequestContext(process.env);
+  const notedMissingFragment = outside.outside && needsChangelogFragment({ branch, changes, mainSync: verified });
+  if (notedMissingFragment) {
+    console.log(`changelog:check: notice: outside pull request${outside.number === undefined ? "" : ` #${outside.number}`} is missing a ${FRAGMENT_DIR}/<slug>.md fragment for its src/ change; tests continue`);
+  }
+  const errors = lintChanges({
+    branch, changes, fragments, mainSync: verified, outsidePullRequest: outside.outside,
+  });
   if (changelogChanged && typeof mainSync === "string") {
     errors.push(`CHANGELOG.md: main release import rejected because ${mainSync}`);
   } else if (verified && !verified.allowChangelog) {
@@ -735,6 +779,10 @@ async function checkCommand(): Promise<void> {
   }
   if (verified) {
     console.log(`changelog:check: verified main merge into next; ${added} fragment(s)`);
+    return;
+  }
+  if (notedMissingFragment) {
+    console.log(`changelog:check: outside pull request; missing fragment noted; ${added} fragment(s)`);
     return;
   }
   console.log(`changelog:check: ${added} fragment(s); ${changes.some(change => change.path.startsWith("src/")) ? "src/ change has one" : "no src/ change"}`);

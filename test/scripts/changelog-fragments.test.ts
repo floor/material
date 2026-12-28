@@ -8,8 +8,10 @@ import {
   changelogJson,
   SECTION_ORDER,
   lintChanges,
+  eventIsOutsidePullRequest,
   fragmentEntry,
   MAX_ENTRY_LENGTH,
+  needsChangelogFragment,
   parseFragment,
   parseNameStatus,
   renderSection,
@@ -339,6 +341,248 @@ describe("the pull request rules", () => {
     expect(rules("fix/x", [change("A", ".changes/bad.md")], new Map([[".changes/bad.md", "No header."]])))
       .toEqual(['.changes/bad.md: expected "Section:" or "Migration:" on line 1, got "No header."']);
   });
+
+  test("an outside pull request waives only the missing fragment error", () => {
+    const sourceOnly = [change("M", "src/components/button/button.ts")];
+    expect(needsChangelogFragment({ branch: "fix/x", changes: sourceOnly })).toBe(true);
+    expect(needsChangelogFragment({ branch: "fix/x", changes: [...sourceOnly, change("A", ".changes/button.md")] })).toBe(false);
+    expect(needsChangelogFragment({ branch: "release/3.14.2", changes: sourceOnly })).toBe(false);
+    expect(lintChanges({ branch: "fix/x", changes: sourceOnly, fragments: new Map(), outsidePullRequest: true })).toEqual([]);
+    expect(lintChanges({
+      branch: "fix/x",
+      changes: [...sourceOnly, change("M", "CHANGELOG.md")],
+      fragments: new Map(),
+      outsidePullRequest: true,
+    })).toEqual([
+      "CHANGELOG.md: a pull request adds .changes/<slug>.md instead; only release/* branches edit CHANGELOG.md",
+    ]);
+    expect(lintChanges({
+      branch: "fix/x",
+      changes: [...sourceOnly, change("A", ".changes/bad.md")],
+      fragments: new Map([[".changes/bad.md", "No header."]]),
+      outsidePullRequest: true,
+    })).toEqual(['.changes/bad.md: expected "Section:" or "Migration:" on line 1, got "No header."']);
+  });
+});
+
+describe("outside pull request event classification", () => {
+  // Real payload fields from floor/material #2399, #2401 and #2403.
+  type OutsidePull = { number: number; login: string; head: string; title: string };
+  const outsidePulls: OutsidePull[] = [
+    { number: 2399, login: "33GRIM33", head: "33GRIM33/material", title: "fix(elements): preserve button focus when updating the icon" },
+    { number: 2401, login: "lechu776", head: "lechu776/material", title: "fix(button-group): normalize empty and invalid variant and density (#2397)" },
+    { number: 2403, login: "diosmentiras", head: "diosmentiras/material", title: "fix(elements): keep split-button focus when its accessible labels change" },
+  ];
+
+  const eventFor = (pull: OutsidePull, overrides: {
+    user?: unknown;
+    author_association?: unknown;
+    head?: unknown;
+  } = {}) => ({
+    action: "opened",
+    number: pull.number,
+    repository: { full_name: "floor/material" },
+    pull_request: {
+      number: pull.number,
+      title: pull.title,
+      user: { login: pull.login, type: "User" },
+      author_association: "NONE",
+      head: { ref: "fix/outside", sha: "b".repeat(40), repo: { id: 1515236660, full_name: pull.head } },
+      base: { ref: "next", sha: "a".repeat(40), repo: { full_name: "floor/material" } },
+      ...overrides,
+    },
+  });
+
+  test.each(outsidePulls)("treats the real #$number payload as outside", (pull) => {
+    expect(eventIsOutsidePullRequest(eventFor(pull))).toBe(true);
+    expect(eventIsOutsidePullRequest(eventFor(pull), "floor/material")).toBe(true);
+    expect(eventIsOutsidePullRequest(eventFor(pull), pull.head)).toBe(false);
+  });
+
+  test("accepts a deleted fork for a user, but rejects bot and non-user payloads", () => {
+    const pull = outsidePulls[0]!;
+    expect(eventIsOutsidePullRequest(eventFor(pull, { head: { ref: "fix/outside", repo: null } }))).toBe(true);
+    expect(eventIsOutsidePullRequest(eventFor(pull, { user: { login: "renovate[bot]", type: "Bot" }, head: { repo: null } }))).toBe(false);
+    expect(eventIsOutsidePullRequest(eventFor(pull, { user: { login: pull.login, type: "Organization" }, head: { repo: null } }))).toBe(false);
+  });
+
+  const event2399 = eventFor(outsidePulls[0]!);
+  const event2401 = eventFor(outsidePulls[1]!);
+  const event2403 = eventFor(outsidePulls[2]!);
+  test.each([
+    ["null", null],
+    ["array", []],
+    ["string", "pull_request"],
+    ["empty object", {}],
+    ["missing pull_request", { number: 2399 }],
+    ["null pull_request", { pull_request: null }],
+    ["array pull_request", { pull_request: [] }],
+    ["missing user", { ...event2399, pull_request: { ...event2399.pull_request, user: null } }],
+    ["empty login", { ...event2399, pull_request: { ...event2399.pull_request, user: { login: "", type: "User" } } }],
+    ["missing head", { ...event2399, pull_request: { ...event2399.pull_request, head: undefined } }],
+    ["empty head repo", { ...event2399, pull_request: { ...event2399.pull_request, head: { repo: { full_name: "" } } } }],
+    ["same repository head", { ...event2399, pull_request: { ...event2399.pull_request, head: { repo: { full_name: "floor/material" } } } }],
+    ["team login with fork head", { ...event2399, pull_request: { ...event2399.pull_request, user: { login: "floor", type: "User" }, author_association: "OWNER" } }],
+    ["member association with fork head", { ...event2401, pull_request: { ...event2401.pull_request, user: { login: "drjonze", type: "User" }, author_association: "MEMBER" } }],
+    ["collaborator association with fork head", { ...event2403, pull_request: { ...event2403.pull_request, user: { login: "alice", type: "User" }, author_association: "COLLABORATOR" } }],
+  ])("fails closed for %s", (_label, event) => {
+    expect(eventIsOutsidePullRequest(event)).toBe(false);
+  });
+
+  function fixture(run: (repo: {
+    check: (env?: Record<string, string | undefined>) => ReturnType<typeof Bun.spawnSync>;
+    writeEvent: (event: unknown) => string;
+  }) => void, headFiles: Record<string, string> = { "src/button.ts": "export const changed = true;\n" }) {
+    const cwd = mkdtempSync(join(tmpdir(), "material-outside-changelog-"));
+    const gitEnv = {
+      ...process.env,
+      GIT_AUTHOR_NAME: "Test",
+      GIT_AUTHOR_EMAIL: "test@example.com",
+      GIT_COMMITTER_NAME: "Test",
+      GIT_COMMITTER_EMAIL: "test@example.com",
+    };
+    const git = (...args: string[]) => {
+      const result = Bun.spawnSync(["git", ...args], { cwd, env: gitEnv, stdout: "pipe", stderr: "pipe" });
+      if (!result.success) throw new Error(`git ${args[0]} exited ${result.exitCode}: ${String(result.stderr)}`);
+      return result.stdout.toString().trim();
+    };
+    const commit = (label: string, files: Record<string, string>) => {
+      for (const [path, content] of Object.entries(files)) {
+        mkdirSync(dirname(join(cwd, path)), { recursive: true });
+        writeFileSync(join(cwd, path), content);
+      }
+      git("add", "--all");
+      git("commit", "--quiet", "-m", label);
+      return git("rev-parse", "HEAD");
+    };
+    const inherited = { ...process.env };
+    for (const key of [
+      "GITHUB_EVENT_NAME", "GITHUB_EVENT_PATH", "GITHUB_REPOSITORY", "GITHUB_HEAD_REF",
+      "CHANGELOG_BASE", "CHANGELOG_BASE_REF", "CHANGELOG_HEAD", "CHANGELOG_PR_BODY", "CHANGELOG_PR_LABELS",
+    ]) delete inherited[key];
+    try {
+      git("init", "--quiet");
+      const base = commit("base", { "CHANGELOG.md": CHANGELOG, "src/button.ts": "export const changed = false;\n" });
+      const head = commit("change", headFiles);
+      const eventPath = join(cwd, "event.json");
+      const writeEvent = (event: unknown) => {
+        writeFileSync(eventPath, typeof event === "string" ? event : JSON.stringify(event));
+        return eventPath;
+      };
+      const check = (overrides: Record<string, string | undefined> = {}) => {
+        const values: Record<string, string | undefined> = {
+          ...inherited,
+          GITHUB_EVENT_NAME: "pull_request",
+          GITHUB_REPOSITORY: "floor/material",
+          GITHUB_HEAD_REF: "fix/outside",
+          CHANGELOG_BASE: base,
+          CHANGELOG_BASE_REF: "next",
+          CHANGELOG_HEAD: head,
+          ...overrides,
+        };
+        const env: Record<string, string> = {};
+        for (const [key, value] of Object.entries(values)) if (value !== undefined) env[key] = value;
+        return Bun.spawnSync(
+          [process.execPath, resolve(import.meta.dir, "../../scripts/changelog-fragments.ts"), "check"],
+          { cwd, env },
+        );
+      };
+      run({ check, writeEvent });
+    } finally {
+      rmSync(cwd, { recursive: true, force: true });
+    }
+  }
+
+  test.each(outsidePulls)("missing fragment for outside #$number emits a notice and exits 0", (pull) => {
+    fixture(({ check, writeEvent }) => {
+      const eventPath = writeEvent(eventFor(pull));
+      const result = check({ GITHUB_EVENT_PATH: eventPath });
+      expect(result.exitCode).toBe(0);
+      expect(result.stderr.toString()).toBe("");
+      const stdout = result.stdout.toString();
+      expect(stdout).toContain(`notice: outside pull request #${pull.number} is missing a .changes/<slug>.md fragment`);
+      expect(stdout).toContain("tests continue");
+      expect(stdout).toContain("outside pull request; missing fragment noted; 0 fragment(s)");
+      expect(stdout).not.toContain("src/ change has one");
+    });
+  });
+
+  test("an outside pull request with a valid fragment keeps the normal check", () => {
+    fixture(({ check, writeEvent }) => {
+      const eventPath = writeEvent(eventFor(outsidePulls[1]!));
+      const result = check({ GITHUB_EVENT_PATH: eventPath });
+      expect(result.exitCode).toBe(0);
+      expect(result.stdout.toString()).toContain("1 fragment(s); src/ change has one");
+      expect(result.stdout.toString()).not.toContain("notice: outside pull request");
+    }, {
+      "src/button.ts": "export const changed = true;\n",
+      ".changes/button-group-normalize.md": "Section: Fixed\n\n**Button group**: Empty or invalid variant and density use the configured defaults. (#2401)\n",
+    });
+  });
+
+  test("an outside pull request still fails on a malformed fragment", () => {
+    fixture(({ check, writeEvent }) => {
+      const eventPath = writeEvent(eventFor(outsidePulls[2]!));
+      const result = check({ GITHUB_EVENT_PATH: eventPath });
+      expect(result.exitCode).toBe(1);
+      expect(result.stderr.toString()).toContain('.changes/bad.md: expected "Section:"');
+    }, {
+      "src/button.ts": "export const changed = true;\n",
+      ".changes/bad.md": "No header.\n",
+    });
+  });
+
+  test("an outside pull request still fails on a CHANGELOG.md edit", () => {
+    fixture(({ check, writeEvent }) => {
+      const eventPath = writeEvent(eventFor(outsidePulls[0]!));
+      const result = check({ GITHUB_EVENT_PATH: eventPath, CHANGELOG_BASE_REF: "main" });
+      expect(result.exitCode).toBe(1);
+      expect(result.stderr.toString()).toContain("CHANGELOG.md: a pull request adds .changes/<slug>.md instead");
+      expect(result.stdout.toString()).toContain("notice: outside pull request #2399 is missing a .changes/<slug>.md fragment");
+    }, {
+      "src/button.ts": "export const changed = true;\n",
+      "CHANGELOG.md": CHANGELOG.replace("## [Unreleased]", "## [Unreleased]\n\n- Hand edit. (#2399)"),
+    });
+  });
+
+  test.each([
+    ["same-repository branch", eventFor(outsidePulls[0]!, { head: { ref: "fix/outside", repo: { full_name: "floor/material" } } })],
+    ["team login with fork head", eventFor(outsidePulls[0]!, { user: { login: "floor", type: "User" }, author_association: "OWNER" })],
+    ["member association with fork head", eventFor(outsidePulls[1]!, { user: { login: "drjonze", type: "User" }, author_association: "MEMBER" })],
+    ["collaborator association with fork head", eventFor(outsidePulls[2]!, { user: { login: "alice", type: "User" }, author_association: "COLLABORATOR" })],
+    ["bot with fork head", eventFor(outsidePulls[0]!, { user: { login: "renovate[bot]", type: "Bot" }, author_association: "NONE" })],
+    ["missing login with fork head", eventFor(outsidePulls[1]!, { user: { login: "", type: "User" }, author_association: "NONE" })],
+    ["missing head repo", eventFor(outsidePulls[2]!, { head: { ref: "fix/outside" } })],
+  ])("team or unproven PR (%s) still fails for a missing fragment", (_label, event) => {
+    fixture(({ check, writeEvent }) => {
+      const eventPath = writeEvent(event);
+      const result = check({ GITHUB_EVENT_PATH: eventPath });
+      expect(result.exitCode).toBe(1);
+      expect(result.stderr.toString()).toContain("src/: a change under src/ needs one .changes/<slug>.md fragment");
+      expect(result.stdout.toString()).not.toContain("notice: outside pull request");
+    });
+  });
+
+  test.each([
+    ["absent event path", () => ({ GITHUB_EVENT_PATH: undefined }), () => event2399],
+    ["absent event name", (eventPath: string) => ({ GITHUB_EVENT_NAME: undefined, GITHUB_EVENT_PATH: eventPath }), () => event2399],
+    ["missing event file", (eventPath: string) => ({ GITHUB_EVENT_PATH: join(dirname(eventPath), "missing.json") }), () => event2399],
+    ["malformed event JSON", (eventPath: string) => ({ GITHUB_EVENT_PATH: eventPath }), () => "{not json"],
+    ["array event JSON", (eventPath: string) => ({ GITHUB_EVENT_PATH: eventPath }), () => []],
+    ["event without pull_request", (eventPath: string) => ({ GITHUB_EVENT_PATH: eventPath }), () => ({ number: 2399 })],
+    ["event with null pull_request", (eventPath: string) => ({ GITHUB_EVENT_PATH: eventPath }), () => ({ number: 2399, pull_request: null })],
+  ])(
+    "fails closed without a trustworthy outside context (%s)",
+    (_label, envFor, eventForCase) => {
+      fixture(({ check, writeEvent }) => {
+        const eventPath = writeEvent(eventForCase());
+        const result = check(envFor(eventPath));
+        expect(result.exitCode).toBe(1);
+        expect(result.stderr.toString()).toContain("src/: a change under src/ needs one .changes/<slug>.md fragment");
+        expect(result.stdout.toString()).not.toContain("notice: outside pull request");
+      });
+    },
+  );
 });
 
 describe("a main release import into next", () => {
