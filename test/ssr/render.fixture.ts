@@ -115,6 +115,49 @@ test("a prefilled multiline text field renders inside a card", () => {
   expect(card.match(/shadowrootmode="open"/g)).toHaveLength(2);
   expect(card).toContain('Ada</textarea>');
 });
+test("a raised label's first paint centres its box and leaves the sheet's scale", async () => {
+  const { raisedLabelPaint } = await import("../../src/ssr/styles");
+  const paint = raisedLabelPaint("mtrl");
+  expect(paint).toContain("box-sizing: border-box");
+  expect(paint).toContain("width: calc((100% - var(--mtrl-text-field-label-room-start) - var(--mtrl-text-field-label-room-end)) / 0.75);");
+  expect(paint).toContain("transform-origin: top center");
+  expect(paint).toContain("text-align: start");
+  expect(paint).toContain("padding-inline-end: calc((100% - var(--mtrl-text-field-label-room-start) - var(--mtrl-text-field-label-room-end)) / 3);");
+  expect(paint).toContain("margin-inline: calc((100% - var(--mtrl-text-field-label-room-start) - var(--mtrl-text-field-label-room-end)) / 0.75 * -0.125);");
+  expect(paint).not.toMatch(/nowrap|ellipsis|overflow:/);
+  expect(paint).toContain("--mtrl-text-field-label-room-end: 0px;");
+  const room = 280 - 16;
+  expect(room / 0.75 - room / 3).toBe(room);
+  expect(paint).toContain(".mtrl-text-field--filled");
+  expect(paint).toContain(".mtrl-text-field--baseline");
+  expect(paint).toContain(".mtrl-text-field--outlined");
+  expect(paint).toContain(".mtrl-text-field--focused");
+  expect(paint).toContain("--mtrl-text-field-outlined-floated-start");
+  expect(paint).not.toMatch(/font-size|font-weight|letter-spacing|line-height|scale\(|transform:/);
+  expect(paint).not.toContain("--mtrl-density");
+  const styleOf = (html: string): string => html.slice(html.indexOf("<style>"), html.indexOf("</style>"));
+  const rows: Array<[string, string]> = [
+    ["filled", renderElement("m-text-field", { label: "Name", value: "Ada" })],
+    ["outlined", renderElement("m-text-field", { label: "Name", value: "Ada", variant: "outlined" })],
+    ["baseline", renderElement("m-text-field", { label: "Name", value: "Ada", variant: "baseline" })],
+    ["textarea", renderElement("m-text-field", { label: "Name", type: "multiline", value: "Ada" })],
+    ["select", renderElement("m-select", { label: "Pet", value: "cat" }, '<m-select-option value="cat">Cat</m-select-option>')],
+  ];
+  for (const [name, html] of rows) {
+    expect(styleOf(html), name).toContain(paint);
+    expect(styleOf(html).slice(styleOf(html).indexOf(paint)), name).not.toMatch(/font-size|line-height|transform:/);
+  }
+  expect(rows[3]![1]).toContain("<textarea");
+  // 37.5% of the floated line (16px / 0.75) is 8px. The sheet keeps that term;
+  // the first-paint box does not replace the transform.
+  expect((16 / 0.75) * 0.375).toBe(8);
+  const legacy = styleOf(rows[1]![1]);
+  expect(legacy).toContain("var(--mtrl-text-field-outlined-legacy, 0) * 37.5%");
+  expect(legacy).toContain("--mtrl-text-field-outlined-floated-start");
+  expect(styleOf(renderElement("m-text-field", {}))).not.toContain("transform-origin: top center");
+  const linked = renderElement("m-text-field", { label: "Name", value: "Ada" }, "", { styles: "link", cssBase: "/css" });
+  expect(linked).not.toContain("top center");
+});
 test("declarations and ordinary templates stay inert", () => {
   const html = renderElement("m-tabs", {}, '<m-tab value="a">A</m-tab><template><m-button>Inert</m-button></template>');
   expect(html.match(/shadowrootmode/g)).toHaveLength(1);

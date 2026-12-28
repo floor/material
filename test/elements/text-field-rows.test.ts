@@ -4,13 +4,33 @@ import { afterAll, afterEach, beforeEach, describe, expect, test } from "bun:tes
 import { JSDOM } from "jsdom";
 
 const dom = new JSDOM("<!DOCTYPE html><html><body></body></html>", { url: "http://localhost/", pretendToBeVisual: true });
+// jsdom does not inherit `direction` into a shadow tree. Walk to the host so a
+// field reads the direction the page set, which is what a browser computes.
+const nativeGetComputedStyle = dom.window.getComputedStyle.bind(dom.window);
+const getComputedStyle = (element: Element, pseudo?: string): CSSStyleDeclaration => {
+  const style = nativeGetComputedStyle(element, pseudo);
+  if (pseudo) return style;
+  return new Proxy(style, {
+    get(target, prop, receiver) {
+      if (prop !== "direction") return Reflect.get(target, prop, receiver);
+      const specified = (node: Node | null): string => {
+        if (node instanceof dom.window.HTMLElement && node.style.direction) return node.style.direction;
+        if (node?.parentElement) return specified(node.parentElement);
+        const root = node?.getRootNode();
+        if (root && root !== node && "host" in root) return specified((root as ShadowRoot).host);
+        return "";
+      };
+      return specified(element) || Reflect.get(target, prop, receiver);
+    },
+  });
+};
 const globals = {
   window: dom.window, document: dom.window.document, HTMLElement: dom.window.HTMLElement,
   Element: dom.window.Element, Node: dom.window.Node, Event: dom.window.Event,
   MouseEvent: dom.window.MouseEvent, KeyboardEvent: dom.window.KeyboardEvent,
   FocusEvent: dom.window.FocusEvent, CustomEvent: dom.window.CustomEvent,
   MutationObserver: dom.window.MutationObserver, customElements: dom.window.customElements,
-  getComputedStyle: dom.window.getComputedStyle.bind(dom.window),
+  getComputedStyle,
 };
 
 import { defineTextField, textFieldElement } from "../../src/elements/text-field";
@@ -54,6 +74,48 @@ const rowsClass = "mtrl-text-field--rows";
 const maxRowsClass = "mtrl-text-field--max-rows";
 const rowsVar = "--mtrl-text-field-rows";
 const maxRowsVar = "--mtrl-text-field-max-rows";
+
+describe("<m-text-field>: a raised server label takes direction in the upgrade turn", () => {
+  const field = (host: Element) => host.shadowRoot!.querySelector(".mtrl-text-field") as HTMLElement;
+
+  test("a raised field from server markup stamps rtl before the placement timeout", () => {
+    const host = document.createElement("m-text-field");
+    host.setAttribute("data-mtrl-ssr", "");
+    host.setAttribute("label", "Name");
+    host.setAttribute("value", "Ada");
+    host.style.direction = "rtl";
+    document.body.append(host);
+    expect(field(host).classList.contains("mtrl-text-field--rtl")).toBe(true);
+    expect(field(host).getAttribute("data-mtrl-dir")).toBe("rtl");
+  });
+
+  test("a raised server label in a left-to-right field gains no marker", () => {
+    const host = document.createElement("m-text-field");
+    host.setAttribute("data-mtrl-ssr", "");
+    host.setAttribute("label", "Name");
+    host.setAttribute("value", "Ada");
+    host.style.direction = "ltr";
+    document.body.append(host);
+    expect(field(host).classList.contains("mtrl-text-field--rtl")).toBe(false);
+    expect(field(host).hasAttribute("data-mtrl-dir")).toBe(false);
+  });
+
+  test("a resting server label and a field the page created wait for placement", () => {
+    const resting = document.createElement("m-text-field");
+    resting.setAttribute("data-mtrl-ssr", "");
+    resting.setAttribute("label", "Name");
+    resting.style.direction = "rtl";
+    const created = document.createElement("m-text-field");
+    created.setAttribute("label", "Name");
+    created.setAttribute("value", "Ada");
+    created.style.direction = "rtl";
+    document.body.append(resting, created);
+    expect(field(resting).classList.contains("mtrl-text-field--rtl")).toBe(false);
+    expect(field(resting).hasAttribute("data-mtrl-dir")).toBe(false);
+    expect(field(created).classList.contains("mtrl-text-field--rtl")).toBe(false);
+    expect(field(created).hasAttribute("data-mtrl-dir")).toBe(false);
+  });
+});
 
 describe("<m-text-field>: rows and max-rows", () => {
   test("`rows` and `max-rows` map to rows and maxRows and update live", () => {

@@ -76,6 +76,24 @@ export interface PlacementComponent extends BaseComponent {
 }
 
 /**
+ * Set the direction of an already-raised server label in the upgrade turn,
+ * before the deferred placement pass can replace its first-paint styling.
+ */
+export const stampRaisedDirection = (element: HTMLElement, value: string): void => {
+  if (!element.isConnected) return;
+  const host = shadowHost(element.getRootNode());
+  if (!host?.hasAttribute("data-mtrl-ssr")) return;
+  const field = `${DEFAULT_PREFIX}-text-field`;
+  if (!element.querySelector(`.${field}__label`)) return;
+  const classes = element.classList;
+  if (classes.contains(`${field}--empty`) && !classes.contains(`${field}--focused`) && value === "") return;
+  const rtl = globalThis.getComputedStyle?.(element).direction === "rtl";
+  classes.toggle(`${field}--rtl`, rtl);
+  if (rtl) element.setAttribute("data-mtrl-dir", "rtl");
+  else element.removeAttribute("data-mtrl-dir");
+};
+
+/**
  * Handles dynamic positioning of text field elements (label, prefix, suffix)
  * This feature should be added last in the pipe to ensure all elements exist
  *

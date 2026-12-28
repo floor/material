@@ -35,6 +35,38 @@ test("the select element maps filled, outlined and baseline to the text field's 
     expect(root.querySelector(".mtrl-text-field--filled")).not.toBeNull();
     host.removeAttribute("variant");
     expect(root.querySelector(".mtrl-text-field--filled")).not.toBeNull();
+    const native = w.getComputedStyle.bind(w);
+    globalThis.getComputedStyle = ((element: Element, pseudo?: string) => {
+      const style = native(element, pseudo);
+      if (pseudo) return style;
+      return new Proxy(style, {
+        get(target, prop, receiver) {
+          if (prop !== "direction") return Reflect.get(target, prop, receiver);
+          const specified = (node: Node | null): string => {
+            if (node instanceof w.HTMLElement && node.style.direction) return node.style.direction;
+            if (node?.parentElement) return specified(node.parentElement);
+            const rootNode = node?.getRootNode();
+            if (rootNode && rootNode !== node && "host" in rootNode) return specified((rootNode as ShadowRoot).host);
+            return "";
+          };
+          return specified(element) || Reflect.get(target, prop, receiver);
+        },
+      });
+    }) as typeof w.getComputedStyle;
+    const raised = w.document.createElement("m-select") as SelectElement;
+    raised.setAttribute("data-mtrl-ssr", "");
+    raised.setAttribute("label", "Fruit");
+    raised.setAttribute("value", "apple");
+    raised.style.direction = "rtl";
+    const chosen = w.document.createElement("m-select-option");
+    chosen.setAttribute("value", "apple");
+    chosen.textContent = "Apple";
+    raised.append(chosen);
+    w.document.body.append(raised);
+    const field = raised.shadowRoot!.querySelector(".mtrl-text-field")!;
+    expect(field.classList.contains("mtrl-text-field--rtl")).toBe(true);
+    expect(field.getAttribute("data-mtrl-dir")).toBe("rtl");
+    raised.remove();
     host.remove();
     await Promise.resolve();
   } finally {

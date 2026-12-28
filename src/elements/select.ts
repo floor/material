@@ -31,6 +31,7 @@
  * @module elements
  */
 
+import { stampRaisedDirection } from "../components/text-field/features/placement";
 import { PREFIX } from "../core/config";
 import { keepingSingleControl } from "./keep";
 import createSelect from "../components/select";
@@ -190,6 +191,7 @@ const selectSpec = {
   config: (host): Config => ({ options: declaredOptions(host) }) satisfies SelectConfig,
   setup: (host, c) => {
     hosts.set(c, host);
+    stampRaisedDirection(c.textField.element, c.textField.input.value);
     validate(c);
     const onChange = (): void => validate(c);
     c.on("change", onChange);
