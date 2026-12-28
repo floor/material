@@ -1,3 +1,3 @@
 Section: Fixed
 
-**Search**: Tab chooses the highlighted suggestion, the highlight clears so the next Tab leaves the field and Enter submits, Shift+Tab does not accept, and choosing a suggestion closes the docked view and dispatches close. (#1464)
+**Search**: Tab accepts the highlighted suggestion and stays in the field; the next Tab leaves, and Enter then submits. (#1464)
