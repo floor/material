@@ -14,7 +14,7 @@
  *   5. On conflict or prepare failure: do not push; comment on the merged PR
  *      and open an issue labelled `backport` + `bug`.
  *
- * Check-only mode (`bun scripts/release/backport.ts --check`, run by CI):
+ * Manual check-only mode (`bun scripts/release/backport.ts --check`):
  *   Never commits or pushes. Verifies that an open `release/X.Y.N` branch
  *   contains the merged PR's commit and its `.changes/` fragment (either still
  *   in `.changes/` or assembled into `CHANGELOG.md` under `## [X.Y.N]`), and
@@ -26,6 +26,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { parseFragment } from "../changelog-fragments";
 import { releaseCommitSubject } from "../release-prepare";
+import { BACKPORT_PLAN_PATH, initializeBackportPlan } from "./backport-plan";
 import { dispatchCiForReleaseBranch, prNumberFromUrl } from "./dispatch-ci";
 import { latestReleaseTag, refreshReleaseSize } from "./release-size";
 import type { PublishSignedBranch } from "./signed-commits";
@@ -1026,6 +1027,11 @@ async function runLocalMode(prNumber: number, agentTrailer: string): Promise<voi
       push: true,
       regenerate: (repoCwd, conflicted) => regenerateBackportArtifacts(repoCwd, conflicted, agentTrailer),
       prepare: async (repoCwd, version) => {
+        const cutoff = await mustGit(repoCwd, ["rev-parse", "origin/next"]);
+        if (await initializeBackportPlan(repoCwd, version, cutoff)) {
+          await mustGit(repoCwd, ["add", "--", BACKPORT_PLAN_PATH]);
+          await mustGit(repoCwd, ["commit", "-m", "chore(release): record the backport cutoff", "-m", agentTrailer]);
+        }
         await execCommand(repoCwd, [
           "bun",
           "run",

@@ -30,7 +30,6 @@ describe("the CI toolchain is pinned", () => {
       ".github/actions/browsers/action.yml",
       ".github/workflows/api-surface.yml",
       ".github/workflows/backport-label.yml",
-      ".github/workflows/backport.yml",
       ".github/workflows/cache.yml",
       ".github/workflows/ci.yml",
       ".github/workflows/combined-stylesheet-pins.yml",

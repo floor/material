@@ -21,6 +21,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { apiSurfaceChanges, apiSurfaceFailureMessage } from "./api-surface";
 import { parseCommitAuthorLab } from "./release-on-merge";
+import { BACKPORT_PLAN_PATH, initializeBackportPlan } from "./release/backport-plan";
 
 const PATCH_TAG = /^v3\.23\.(0|[1-9]\d*)$/;
 const FRAGMENT_PATH = /^\.changes\/[^/]+\.md$/;
@@ -428,6 +429,14 @@ export async function runBackportInRepo(options: BackportRunOptions): Promise<Ba
         cwd,
         `chore(backport): copy .changes fragment from #${pr.number}\n\n${plan.prepareTrailer}\n`,
       );
+    }
+
+    if (!options.prepare) {
+      const cutoff = await mustGitTrim(cwd, ["rev-parse", `${remote}/next`]);
+      if (await initializeBackportPlan(cwd, plan.version, cutoff)) {
+        await mustGitTrim(cwd, ["add", "--", BACKPORT_PLAN_PATH]);
+        await commitWithMessage(cwd, `chore(release): record the backport cutoff\n\n${plan.prepareTrailer}\n`);
+      }
     }
 
     await (options.build ?? defaultBuild)(cwd);

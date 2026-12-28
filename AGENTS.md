@@ -289,6 +289,18 @@ entries end with “Use X instead.” A date prefix orders fragments within a se
 `changelog:check` validates new and edited fragments. Release branches assemble the
 fragments into `CHANGELOG.md`. The `docs/changelog-style` migration may edit the history.
 
+## Patch release backports
+
+Commit `release-backports.txt` on the patch release branch. The first two lines are
+`Release: X.Y.Z` and `Next: <full SHA when this release was frozen>`. The backport commands
+initialize the file and preserve its cutoff when reusing the release branch.
+
+The release check accounts for merged `backport` PRs through that cutoff and any
+previously deferred fixes. Include every due fix or add one line per deferral, for
+example `Defer #123 to 3.23.18 | waiting for the follow-up fix`. A later merge into
+`next` is outside the frozen cutoff. The rehearsal also checks that the release
+can merge back into the live `next` branch.
+
 ## Size budgets and pins
 
 The package job compares each CI run for a pull request or a push to `main` with the latest `v*` release tag reachable from its base. It reports the base-release size, the measured size and the delta for every row. Its growth thresholds are 2,048 B for the compressed tarball and 1,024 B for a component's gzip measurement. Only the owner changes the thresholds in `scripts/budgets.ts`.

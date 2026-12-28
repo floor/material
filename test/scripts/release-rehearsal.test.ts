@@ -114,6 +114,8 @@ function baseEvidence(overrides: Partial<ReleaseRehearsalEvidence> = {}): Releas
       // Pre-merge rehearsal runs before ci-ok, so ci-ok is not yet present.
       return FULL_GREEN_JOBS.filter((j) => j.name !== "ci-ok");
     },
+    rehearseForwardMerge: async () => ({ ok: true, tree: TREE_SHA }),
+    rehearseBackports: async () => ({ failures: [], pending: [] }),
     ...overrides,
   };
 }
@@ -828,7 +830,24 @@ describe("release rehearsal", () => {
     expect(directForwardMerge.failures.join("\n")).toMatch(/lacks an unambiguous terminal Agent/i);
   });
 
-  test("ci.yml runs release-rehearsal before ci-ok with read-only permissions and skips docs-only release PRs", () => {
+  test("a docs-only patch still requires the backport plan and a reproduced merge-back tree", async () => {
+    const common = baseEvidence({
+      npmLatest: async () => "3.21.1",
+      receipt: async () => { throw new Error("docs-only runs have no package receipt"); },
+    });
+    const patch = baseInput({ docsOnly: true, packageVersion: "3.21.2",
+      changelog: "## [3.21.2] - 2026-12-21\n\n- Clarify usage\n" });
+    const success = await verifyReleaseRehearsal(patch, common);
+    expect(success.ok, success.failures.join("\n")).toBe(true);
+    const blocked = await verifyReleaseRehearsal(patch, { ...common,
+      rehearseForwardMerge: async () => ({ ok: true }),
+      rehearseBackports: async () => ({ failures: ["#2353 is missing"], pending: [] }),
+    });
+    expect(blocked.failures).toContain("after-release forward-merge rehearsal did not reproduce a tree");
+    expect(blocked.failures).toContain("backport plan: #2353 is missing");
+  });
+
+  test("ci.yml runs release-rehearsal before ci-ok with read-only permissions and only downloads the tested-tree receipt for non-docs releases", () => {
     const ci = readFileSync(resolve(root, ".github/workflows/ci.yml"), "utf8");
     expect(ci).not.toMatch(/^\s{2}pull_request_target:/m);
     expect(ci).toMatch(/^\s{2}release-rehearsal:/m);
@@ -845,6 +864,6 @@ describe("release rehearsal", () => {
     const docsExitIdx = ci.indexOf('if [ "$RELEASE_TYPE" = docs ]');
     expect(rehearsalIdx).toBeGreaterThan(-1);
     expect(docsExitIdx).toBeGreaterThan(-1);
-    expect(docsExitIdx).toBeLessThan(rehearsalIdx);
+    expect(rehearsalIdx).toBeLessThan(docsExitIdx);
   });
 });

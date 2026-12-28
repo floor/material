@@ -963,10 +963,9 @@ describe("release automation workflow files", () => {
   const { YAML } = Bun as unknown as { YAML: { parse(text: string): Record<string, unknown> } };
   const pinnedSha = /@[0-9a-f]{40}$/;
 
-  test("backport-label.yml, backport.yml, weekly-minor.yml, preview-after-nightly.yml, and publish.yml enforce concurrency, timeouts, pinned SHAs, CI dispatch, and least privilege", async () => {
+  test("backport-label.yml, weekly-minor.yml, preview-after-nightly.yml, and publish.yml enforce concurrency, timeouts, pinned SHAs, CI dispatch, and least privilege", async () => {
     for (const file of [
       ".github/workflows/backport-label.yml",
-      ".github/workflows/backport.yml",
       ".github/workflows/weekly-minor.yml",
       ".github/workflows/preview-after-nightly.yml",
       ".github/workflows/publish.yml",
@@ -1061,38 +1060,9 @@ describe("release automation workflow files", () => {
     expect(fmSrc).not.toContain("--force");
     expect(publishText).not.toContain("declare-next-minor");
     expect(await Bun.file("scripts/release/declare-next-minor.ts").exists()).toBe(false);
-    // Backport workflow is check-only: no commits, no pushes, no github-actions[bot]
-    // identity; it checks that the open release branch contains the merged PR and its
-    // fragment, and comments on the merged PR on failure.
-    const backportWfText = await Bun.file(".github/workflows/backport.yml").text();
-    const backportWf = YAML.parse(backportWfText) as {
-      jobs: {
-        backport: {
-          "timeout-minutes"?: number;
-          permissions: Record<string, string>;
-          steps: { with?: { ref?: string }; run?: string }[];
-        };
-      };
-    };
-    expect(backportWf.jobs.backport.permissions).toEqual({
-      contents: "read",
-      "pull-requests": "read",
-      issues: "write",
-    });
-    expect(backportWf.jobs.backport.steps[0]?.with?.ref).toBe("${{ github.event.pull_request.merge_commit_sha }}");
-    expect(backportWf.jobs.backport["timeout-minutes"]).toBeGreaterThanOrEqual(15);
-    expect(backportWfText).not.toContain("github-actions[bot]");
-    expect(backportWfText).toContain("bun scripts/release/backport.ts --check");
-    // The check job loads scripts/release/backport.ts, whose import chain reaches
-    // typescript (a devDependency), so the job must run bun install before any bun
-    // invocation — a fresh checkout has no node_modules (#2061 review).
-    const backportRuns = backportWf.jobs.backport.steps.map((step) => step.run ?? "");
-    const firstBunRun = backportRuns.findIndex((run) => /\bbun\s/.test(run) && !run.includes("bun install"));
-    const installRun = backportRuns.findIndex((run) => run.includes("bun install"));
-    expect(firstBunRun).toBeGreaterThanOrEqual(0);
-    expect(installRun).toBeGreaterThanOrEqual(0);
-    expect(installRun).toBeLessThan(firstBunRun);
-    expect(backportRuns[installRun]).toContain("--frozen-lockfile");
+    // Backport labels are recorded on merged PRs. Release rehearsal is the
+    // only CI check of whether the deferred or carried fixes are accounted for.
+    expect(await Bun.file(".github/workflows/backport.yml").exists()).toBe(false);
     const backportSrc = await Bun.file("scripts/release/backport.ts").text();
     expect(backportSrc).not.toContain("--skip-measure");
     expect(backportSrc).not.toContain("publishSignedBranchForWorkflow");

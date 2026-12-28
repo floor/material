@@ -222,16 +222,17 @@ export interface CarriedPullEvidence {
   commits: readonly { sha: string }[];
 }
 
-interface ReleasePullSource {
+export interface ReleasePullSource {
   number: number;
   merged?: boolean;
   merged_at?: string | null;
   merge_commit_sha?: string | null;
   commits?: number;
-  base: { sha: string; repo?: { full_name?: string } | null };
+  base: { sha: string; ref?: string; repo?: { full_name?: string } | null };
   head: { sha: string; ref?: string };
   author_association?: string;
   user?: { login?: string; type?: string };
+  labels?: { name?: string }[];
 }
 
 interface ReleaseCommitFile {
@@ -897,7 +898,7 @@ const LEGACY_CARRY = /^Apply the reviewed patch delta from #([1-9]\d*) \(([0-9a-
 const CHERRY_SOURCE = /^\(cherry picked from commit ([0-9a-f]{40})\)$/;
 const RELEASE_FILES = new Set([
   "CHANGELOG.md", "changelog.json", "README.md", "SIZES.md", "HEAP.md", "heap-budgets.json",
-  "package.json", "scripts/fixtures/sass-config-baseline.json", "test/styles/full-stylesheet.snapshot.json",
+  "package.json", "release-backports.txt", "scripts/fixtures/sass-config-baseline.json", "test/styles/full-stylesheet.snapshot.json",
 ]);
 
 function releaseBookkeepingFile(path: string): boolean {
@@ -920,7 +921,7 @@ function releaseCarryRecord(message: string) {
   return { sha: cherry };
 }
 
-function mergedReleaseSource(pull: ReleasePullSource, repository: string): boolean {
+export function mergedReleaseSource(pull: ReleasePullSource, repository: string): boolean {
   const timestamp = pull.merged_at;
   const parsed = typeof timestamp === "string" ? Date.parse(timestamp) : NaN;
   const datedMerge = typeof timestamp === "string" && Number.isFinite(parsed) &&
@@ -958,18 +959,26 @@ function releasePatch(files: ReleaseCommitFile[]): string | null {
   return JSON.stringify(entries.sort());
 }
 
-async function verifyReleaseReplay(input: EvidenceInput, commit: string, source: string): Promise<boolean | null> {
+async function verifyReleaseReplay(input: Pick<EvidenceInput, "readReleaseFiles">, commit: string, source: string): Promise<boolean | null> {
   const files = await Promise.all([commit, source].map(async sha =>
     (await readAvailable(() => input.readReleaseFiles?.(sha) ?? null)).value));
   const [picked, original] = files.map(fileList => fileList ? releasePatch(fileList) : null);
   return picked == null || original == null ? null : picked === original;
 }
 
-async function releaseSourceLabs(input: EvidenceInput, commits: Commit[], missing: string[], refused: string[]): Promise<string[]> {
+type ReleaseSourceInput = Pick<EvidenceInput,
+  "pull" | "rules" | "head" | "commits" | "readPackageJson" | "readReleasePull" |
+  "readReleaseAssociations" | "readReleaseFiles" | "readReleaseHistory"
+>;
+
+export async function releaseSourceLabs(
+  input: ReleaseSourceInput, commits: Commit[], missing: string[], refused: string[], carried?: Set<number>,
+): Promise<string[]> {
   const { pull, rules } = input;
   if (pull.base.ref !== "main" || !RELEASE_HEAD_RE.test(pull.head.ref ?? "") ||
       pull.head.repo?.full_name !== rules.repository) return [];
   const labs = new Set<string>();
+  const partialCarries = new Map<number, { matched: Set<string>; needed: string[] }>();
   const sourceReads = new Map<number, Promise<ReleaseSourceEvidence | null>>();
   const readSource = (number: number) => {
     let read = sourceReads.get(number);
@@ -1042,6 +1051,19 @@ async function releaseSourceLabs(input: EvidenceInput, commits: Commit[], missin
         }
       }
       found = true;
+      if (carried) {
+        if (record.base !== undefined || sourceSha === source.pull.merge_commit_sha) {
+          carried.add(number);
+        } else {
+          let partial = partialCarries.get(number);
+          if (!partial) {
+            partial = { matched: new Set(), needed: source.commits
+              .filter(entry => (entry.parents?.length ?? 0) <= 1).map(entry => entry.sha) };
+            partialCarries.set(number, partial);
+          }
+          partial.matched.add(sourceSha);
+        }
+      }
       for (const lab of authorLabs(source.commits, rules, source.pull.head.ref, true)) labs.add(lab);
     }
     if (found || unreadable || declared) continue;
@@ -1064,6 +1086,9 @@ async function releaseSourceLabs(input: EvidenceInput, commits: Commit[], missin
         refused.push(`release commit ${short} changes package.json beyond its version without a verified source PR`);
       }
     }
+  }
+  for (const [number, partial] of partialCarries) {
+    if (partial.needed.length > 0 && partial.needed.every(sha => partial.matched.has(sha))) carried?.add(number);
   }
   return [...labs];
 }
@@ -1747,6 +1772,17 @@ async function readReleaseHistory(read: Request, base: string, head: string): Pr
   return completeCommitHistory(commits, total, head) ? commits : null;
 }
 
+export function releaseSourceReaders(read: Request) {
+  return {
+    readReleasePull: (number: number) => readReleasePullSource(read, number),
+    readReleaseAssociations: (sha: string) => collectReleasePages<ReleasePullSource, ReleasePullSource[]>(
+      read, `commits/${sha}/pulls`, page => page,
+    ),
+    readReleaseFiles: (sha: string) => readReleaseCommitFiles(read, sha),
+    readReleaseHistory: (base: string, head: string) => readReleaseHistory(read, base, head),
+  };
+}
+
 async function readClaimedIssues(
   read: Request,
   pull: Pull,
@@ -2288,12 +2324,7 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
         },
         runJobs: id => listRunJobs(readRequest, id),
         readCarriedPull: number => readCarriedPullEvidence(readRequest, number),
-        readReleasePull: number => readReleasePullSource(readRequest, number),
-        readReleaseAssociations: sha => collectReleasePages<ReleasePullSource, ReleasePullSource[]>(
-          readRequest, `commits/${sha}/pulls`, page => page,
-        ),
-        readReleaseFiles: sha => readReleaseCommitFiles(readRequest, sha),
-        readReleaseHistory: (base, h) => readReleaseHistory(readRequest, base, h),
+        ...releaseSourceReaders(readRequest),
         removedFiles,
         readPackageJson: async ref => {
           const label = `package.json at ${ref.slice(0, 12)}`;

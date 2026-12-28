@@ -66,7 +66,7 @@ export function isHotPath(file: string): boolean {
 
 export function isDocOrChangelogFile(file: string, packageJsonVersionOnly: boolean): boolean {
   if (file === "package.json") return packageJsonVersionOnly;
-  if (file === "CHANGELOG.md" || file.startsWith(".changes/")) return true;
+  if (file === "CHANGELOG.md" || file === "release-backports.txt" || file.startsWith(".changes/")) return true;
   if (file === "README.md") return false;
   if (file === "CHARTER.md" || file === "AGENTS.md") return true;
   if (file.startsWith("docs/") || file.startsWith(".github/ISSUE_TEMPLATE/")) return true;

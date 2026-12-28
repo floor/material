@@ -1473,8 +1473,8 @@ jobs:
           echo "Notice: run speed readings on the server until the server posts a commit status the gate can read."
 
   # Pre-merge release rehearsal: runs publish's own checks (changelog section,
-  # version step vs npm latest, author lab including merge heads, and
-  # pr-merge-proof receipt + green required jobs) on the open release PR head,
+  # version step vs npm latest, author lab including merge heads, patch
+  # backport plan, merge-back rehearsal, and tested-tree receipt) on the open release PR head,
   # before ci-ok (never waiting for its own CI run) with read-only permissions.
   release-rehearsal:
     if: >-
@@ -1484,7 +1484,6 @@ jobs:
       needs.changes.outputs.previous_ci == '' &&
       github.base_ref == 'main' &&
       github.event.pull_request.head.repo.full_name == github.repository &&
-      needs.changes.outputs.release_type != 'docs' &&
       (startsWith(github.head_ref, 'release/') || github.head_ref == 'next' || contains(github.event.pull_request.labels.*.name, 'release'))
     needs: [changes, static, tests, build, package, browser, identity, comparators, ssr-worker]
     runs-on: ubuntu-24.04
@@ -1502,13 +1501,15 @@ jobs:
           bun-version: "1.4.5"
       - run: bun install --frozen-lockfile
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: needs.changes.outputs.release_type != 'docs'
         continue-on-error: true
         with:
           name: pr-merge-proof
           path: analysis
-      - name: Rehearse publish and after-release checks on the release PR head
+      - name: Verify the release backports and rehearse the merge back
         env:
           GH_TOKEN: ${{ github.token }}
+          RELEASE_SCOPE: ${{ needs.changes.outputs.release_type }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           PR_BASE_REF: ${{ github.base_ref }}
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
@@ -1548,13 +1549,13 @@ jobs:
               echo '::error::Release pull request requires static to succeed (got ${{ needs.static.result }})'
               exit 1
             fi
-            if [ "$RELEASE_TYPE" = docs ]; then
-              echo 'Docs-only or changelog-only release pull request: static checks passed'
-              exit 0
-            fi
             if [ '${{ needs.release-rehearsal.result }}' != success ]; then
               echo '::error::Release pull request requires release-rehearsal to succeed (got ${{ needs.release-rehearsal.result }})'
               exit 1
+            fi
+            if [ "$RELEASE_TYPE" = docs ]; then
+              echo 'Docs-only or changelog-only release pull request: static checks and release rehearsal passed'
+              exit 0
             fi
             if [ "$RELEASE_TYPE" = patch ]; then
               for pair in \

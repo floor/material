@@ -6,6 +6,8 @@
 // `release-notes.ts`, `release-on-merge.ts`, and `main-ci-proof.ts` without
 // copying any rule.
 import { readFile } from "node:fs/promises";
+import { type MergeEvidenceRules, type Pull } from "./merge-evidence";
+import { rehearseBackportPlan } from "./release/backport-plan";
 import { verifyReceiptForRelease, type JobSummary, type MergeProof } from "./main-ci-proof";
 import { hasWorkflowDispatchTrigger } from "./release/dispatch-ci";
 import { reproduceForwardMergeTreeInRepo } from "./release/forward-merge";
@@ -29,6 +31,7 @@ export interface ReleaseRehearsalInput {
     headSha: string;
     mergeTreeSha: string;
   };
+  docsOnly?: boolean;
   runId: number;
   packageName: string;
   packageVersion: string;
@@ -46,7 +49,8 @@ export interface ReleaseRehearsalEvidence {
   npmLatest(packageName: string): Promise<string>;
   receipt(runId: number): Promise<MergeProof>;
   jobs(runId: number): Promise<JobSummary[]>;
-  rehearseForwardMerge?: (version: string) => Promise<AfterReleaseRehearsalResult>;
+  rehearseForwardMerge: (version: string) => Promise<AfterReleaseRehearsalResult>;
+  rehearseBackports: (previousVersion: string) => Promise<{ failures: string[]; pending: string[] }>;
   readWorkflowFile?: (ref: "next" | "head", path: string) => Promise<string | null>;
 }
 
@@ -95,8 +99,9 @@ export async function verifyReleaseRehearsal(
 
   // 2. Version step: +1 patch or +1 minor with patch 0 over npm latest (publish's verifyVersionBump).
   let kind: "patch" | "minor" | undefined;
+  let currentLatest: string | undefined;
   try {
-    const currentLatest = await evidence.npmLatest(input.packageName);
+    currentLatest = await evidence.npmLatest(input.packageName);
     const bump = verifyVersionBump(input.packageVersion, currentLatest, input.packageName);
     if (bump.ok === false) {
       failures.push("reason" in bump ? bump.reason : "invalid version bump");
@@ -111,7 +116,7 @@ export async function verifyReleaseRehearsal(
   let authorLabs: string[] = [];
   if (!SHA_RE.test(input.pull.headSha)) {
     failures.push(`invalid PR head SHA "${input.pull.headSha}"`);
-  } else {
+  } else if (!input.docsOnly) {
     try {
       const headCommit = await evidence.api<GitCommit>(`${root}/git/commits/${input.pull.headSha}`);
       const resolved = await resolveAuthorLabs(input.pull.headSha, headCommit, root, evidence, input.pull.headRef);
@@ -128,42 +133,54 @@ export async function verifyReleaseRehearsal(
   // 4. Tested-tree receipt: pr-merge-proof present, matches current refs/pull/N/merge
   //    (parents [baseSha, headSha] and same tree), scope satisfies version kind,
   //    and this run's required jobs are green (without waiting for ci-ok).
-  try {
-    const proof = await evidence.receipt(input.runId);
-    const testedCommit = await evidence.api<GitCommit>(`${root}/git/commits/${proof.merge}`);
-    const jobs = await evidence.jobs(input.runId);
-    const receiptCheck = verifyReceiptForRelease(
-      proof,
-      jobs,
-      { number: input.pull.number, head: { sha: input.pull.headSha } },
-      input.runId,
-      kind,
-      undefined,
-      {
-        requireCiOk: false,
-        testedCommit,
-        expectedBase: input.pull.baseSha,
-        expectedTree: input.pull.mergeTreeSha,
-      },
-    );
-    if (receiptCheck.ok === false) {
-      failures.push("reason" in receiptCheck ? receiptCheck.reason : "receipt verification failed");
+  if (!input.docsOnly) {
+    try {
+      const proof = await evidence.receipt(input.runId);
+      const testedCommit = await evidence.api<GitCommit>(`${root}/git/commits/${proof.merge}`);
+      const jobs = await evidence.jobs(input.runId);
+      const receiptCheck = verifyReceiptForRelease(
+        proof,
+        jobs,
+        { number: input.pull.number, head: { sha: input.pull.headSha } },
+        input.runId,
+        kind,
+        undefined,
+        {
+          requireCiOk: false,
+          testedCommit,
+          expectedBase: input.pull.baseSha,
+          expectedTree: input.pull.mergeTreeSha,
+        },
+      );
+      if (receiptCheck.ok === false) {
+        failures.push("reason" in receiptCheck ? receiptCheck.reason : "receipt verification failed");
+      }
+    } catch (error) {
+      failures.push(`PR #${input.pull.number} CI run ${input.runId} is missing pr-merge-proof receipt (${error instanceof Error ? error.message : String(error)})`);
     }
-  } catch (error) {
-    failures.push(`PR #${input.pull.number} CI run ${input.runId} is missing pr-merge-proof receipt (${error instanceof Error ? error.message : String(error)})`);
   }
 
   // 5. After-release forward-merge rehearsal (#2024): verify main -> next forward-merge
   //    reproduces cleanly without conflicts or version regression, and that next/main carry
   //    the workflow_dispatch triggers needed to start CI, conformance-export, and auto-merge.
-  if (evidence.rehearseForwardMerge) {
+  try {
+    const fm = await evidence.rehearseForwardMerge(input.packageVersion);
+    if (!fm.ok) {
+      failures.push(`after-release forward-merge rehearsal failed: ${fm.reason ?? "unknown error"}`);
+    } else if (!fm.tree || !SHA_RE.test(fm.tree)) {
+      failures.push("after-release forward-merge rehearsal did not reproduce a tree");
+    }
+  } catch (error) {
+    failures.push(`after-release forward-merge rehearsal threw: ${error instanceof Error ? error.message : String(error)}`);
+  }
+
+  if (kind === "patch" && currentLatest) {
     try {
-      const fm = await evidence.rehearseForwardMerge(input.packageVersion);
-      if (!fm.ok) {
-        failures.push(`after-release forward-merge rehearsal failed: ${fm.reason ?? "unknown error"}`);
-      }
+      const backports = await evidence.rehearseBackports(currentLatest);
+      failures.push(...backports.failures.map(reason => `backport plan: ${reason}`));
+      failures.push(...backports.pending.map(reason => `backport plan waiting for evidence: ${reason}`));
     } catch (error) {
-      failures.push(`after-release forward-merge rehearsal threw: ${error instanceof Error ? error.message : String(error)}`);
+      failures.push(`backport plan: ${error instanceof Error ? error.message : String(error)}`);
     }
   }
 
@@ -190,9 +207,14 @@ export async function verifyReleaseRehearsal(
   return { ok: failures.length === 0, kind, authorLabs, failures };
 }
 
-async function execGitOut(args: readonly string[]): Promise<string | null> {
+async function execGit(args: readonly string[]): Promise<{ code: number; stdout: string }> {
   const proc = Bun.spawn(["git", ...args], { stdout: "pipe", stderr: "pipe" });
   const [stdout, code] = await Promise.all([new Response(proc.stdout).text(), proc.exited]);
+  return { code, stdout };
+}
+
+async function execGitOut(args: readonly string[]): Promise<string | null> {
+  const { code, stdout } = await execGit(args);
   return code === 0 ? stdout.trim() : null;
 }
 
@@ -268,7 +290,25 @@ async function runCli(): Promise<void> {
       if (res.ok === false) {
         return { ok: false, reason: "reason" in res ? res.reason : "forward-merge reproduction failed" };
       }
-      return { ok: true, tree: "tree" in res ? res.tree : undefined };
+      const tree = "tree" in res ? res.tree : undefined;
+      if (tree) console.log(`after-release forward-merge rehearsal: pass (next ${nextSha}, tree ${tree})`);
+      return { ok: true, tree };
+    },
+    async rehearseBackports(previousVersion) {
+      const pull = await api<Pull>(`repos/${repository}/pulls/${prNumber}`);
+      if (pull.state !== "open" || pull.base.ref !== "main" || pull.base.sha !== baseSha ||
+          pull.head.sha !== headSha || pull.head.repo?.full_name !== repository) {
+        throw new Error("release PR moved or does not match the rehearsed head and base");
+      }
+      const liveNext = await execGitOut(["rev-parse", "origin/next"]);
+      if (!liveNext) throw new Error("could not resolve origin/next");
+      const rules = JSON.parse(await readFile(".github/merge-evidence-rules.json", "utf8")) as MergeEvidenceRules;
+      const result = await rehearseBackportPlan({ rules, repository, pull, version: pkg.version, previousVersion,
+        liveNext, api, git: execGit, read: path => fetch(`https://api.github.com/repos/${repository}/${path}`, { headers }) });
+      if (result.failures.length === 0 && result.pending.length === 0) {
+        console.log(`release backports: pass (next ${result.cutoff}, carried ${result.carried.length}, deferred ${result.deferred.length})`);
+      }
+      return result;
     },
     async readWorkflowFile(ref: "next" | "head", path: string): Promise<string | null> {
       const gitRef = ref === "next" ? "origin/next" : "HEAD";
@@ -281,6 +321,7 @@ async function runCli(): Promise<void> {
       repository,
       pull: { number: prNumber, baseRef, baseSha, headRef, headSha, mergeTreeSha },
       runId,
+      docsOnly: process.env.RELEASE_SCOPE === "docs",
       packageName: pkg.name,
       packageVersion: pkg.version,
       changelog,
