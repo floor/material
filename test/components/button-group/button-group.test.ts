@@ -8,6 +8,7 @@ import { JSDOM } from "jsdom";
 // Set up JSDOM environment
 let dom: JSDOM;
 let document: Document;
+const idleCallbacks: Array<() => void> = [];
 
 let restoreDOM: (() => void) | undefined;
 beforeEach(() => {
@@ -16,6 +17,12 @@ beforeEach(() => {
     pretendToBeVisual: true,
   });
   document = dom.window.document;
+  // The press-motion chunk warms when the page goes idle; record the
+  // callbacks so a test can run that warm-up and await its import.
+  (dom.window as unknown as { requestIdleCallback: (callback: () => void, options?: { timeout: number }) => number }).requestIdleCallback = (callback) => {
+    idleCallbacks.push(callback);
+    return idleCallbacks.length;
+  };
   restoreDOM = installGlobals({
     document: document,
     window: dom.window,
@@ -31,7 +38,10 @@ beforeEach(() => {
   }, () => dom.window.close());
 });
 
-afterEach(() => restoreDOM?.());
+afterEach(() => {
+  idleCallbacks.length = 0;
+  restoreDOM?.();
+});
 
 // Import after setting up JSDOM
 import createButtonGroup from "../../../src/components/button-group/button-group";
@@ -66,6 +76,12 @@ const pointer = (target: EventTarget, type: string): void => {
   target.dispatchEvent(new dom.window.MouseEvent(type, { bubbles: true, button: 0 }));
 };
 const endpoint = (button: HTMLElement): Keyframe | undefined => endpoints.get(button)?.[1];
+
+/** Run the scheduled press-motion warm-ups and wait for their chunk to install. */
+const warmUpPressMotion = async (): Promise<void> => {
+  for (const callback of idleCallbacks.splice(0)) callback();
+  await import("../../../src/components/button-group/press-motion");
+};
 
 describe("Button Group Component", () => {
   describe("Creation", () => {
@@ -749,10 +765,11 @@ describe("Button group selection (Material 3 kinds)", () => {
     expect(group.element.style.getPropertyValue("--mtrl-button-group-height")).toBe("40px");
   });
 
-  it("a pressed button in a standard group widens by 15% and its neighbours narrow", () => {
+  it("a pressed button in a standard group widens by 15% and its neighbours narrow", async () => {
     const group = createButtonGroup({ buttons: [{ text: "A" }, { text: "B" }, { text: "C" }] });
     document.body.appendChild(group.element);
     group.buttons.forEach((b) => motionButton(b.element, 100, 16));
+    await warmUpPressMotion();
     pointer(group.buttons[1].element, "pointerdown");
     expect(endpoint(group.buttons[1].element)?.width).toBe("115px");
     expect(endpoint(group.buttons[0].element)?.width).toBe("92.5px");
@@ -767,10 +784,11 @@ describe("Button group selection (Material 3 kinds)", () => {
     group.destroy();
   });
 
-  it("a neighbour gives no more than its facing padding; an end button takes all its growth from one side", () => {
+  it("a neighbour gives no more than its facing padding; an end button takes all its growth from one side", async () => {
     const group = createButtonGroup({ buttons: [{ text: "A" }, { text: "B" }] });
     document.body.appendChild(group.element);
     group.buttons.forEach((b) => motionButton(b.element, 100, 4));
+    await warmUpPressMotion();
     pointer(group.buttons[0].element, "pointerdown");
     // 15% of 100 is 15, but the neighbour's facing padding is 4: it gives the
     // padding and no more, so its label never clips, and the pressed button
@@ -781,7 +799,7 @@ describe("Button group selection (Material 3 kinds)", () => {
     pointer(document, "pointerup");
   });
 
-  it("at each size a neighbour gives up to that size's facing padding", () => {
+  it("at each size a neighbour gives up to that size's facing padding", async () => {
     // The token paddings are 12 at xs, 16 at s and 24 at m; the compression
     // limit stays 24. A pressed end button asks for 15 (15% of 100): xs caps
     // it at the 12dp padding, s and m sit under their own padding and give
@@ -795,6 +813,7 @@ describe("Button group selection (Material 3 kinds)", () => {
       const group = createButtonGroup({ size, buttons: [{ text: "A" }, { text: "B" }] });
       document.body.appendChild(group.element);
       group.buttons.forEach((b) => motionButton(b.element, 100, padding));
+      await warmUpPressMotion();
       pointer(group.buttons[1].element, "pointerdown");
       expect(endpoint(group.buttons[0].element)?.width).toBe(`${100 - limit}px`);
       expect(endpoint(group.buttons[0].element)?.paddingRight).toBe(facingAfter);
@@ -804,11 +823,12 @@ describe("Button group selection (Material 3 kinds)", () => {
     }
   });
 
-  it("in rtl the neighbour's facing side swaps", () => {
+  it("in rtl the neighbour's facing side swaps", async () => {
     const group = createButtonGroup({ buttons: [{ text: "A" }, { text: "B" }] });
     document.body.appendChild(group.element);
     group.element.style.direction = "rtl";
     group.buttons.forEach((b) => motionButton(b.element, 100, 16));
+    await warmUpPressMotion();
     pointer(group.buttons[1].element, "pointerdown");
     // 15% of 100 is 15, under the 16dp padding: the neighbour's left side,
     // the one facing the pressed button in rtl, gives it up; the right side
@@ -819,7 +839,7 @@ describe("Button group selection (Material 3 kinds)", () => {
     pointer(document, "pointerup");
   });
 
-  it("icon buttons, which have no padding, still make room for a pressed neighbour", () => {
+  it("icon buttons, which have no padding, still make room for a pressed neighbour", async () => {
     const icon = '<svg viewBox="0 0 24 24"></svg>';
     const group = createButtonGroup({
       buttons: [
@@ -830,6 +850,7 @@ describe("Button group selection (Material 3 kinds)", () => {
     });
     document.body.appendChild(group.element);
     group.buttons.forEach((b) => motionButton(b.element, 40, 0));
+    await warmUpPressMotion();
     // the end button takes 15% of 40 from its only neighbour
     pointer(group.buttons[2].element, "pointerdown");
     expect(endpoint(group.buttons[2].element)?.width).toBe("46px");
@@ -847,10 +868,11 @@ describe("Button group selection (Material 3 kinds)", () => {
     group.destroy();
   });
 
-  it("a neighbour gives up no more than the 24dp compression limit", () => {
+  it("a neighbour gives up no more than the 24dp compression limit", async () => {
     const group = createButtonGroup({ buttons: [{ text: "A" }, { text: "B" }] });
     document.body.appendChild(group.element);
     group.buttons.forEach((b) => motionButton(b.element, 200, 30));
+    await warmUpPressMotion();
     pointer(group.buttons[0].element, "pointerdown");
     // 15% of 200 would be 30
     expect(endpoint(group.buttons[1].element)?.width).toBe("176px");
@@ -859,15 +881,16 @@ describe("Button group selection (Material 3 kinds)", () => {
     pointer(document, "pointerup");
   });
 
-  it("connected groups and expandedRatio 0 do not change widths on press", () => {
+  it("connected groups and expandedRatio 0 do not change widths on press", async () => {
     const connected = createButtonGroup({ kind: "connected", buttons: [{ text: "A" }, { text: "B" }] });
     document.body.append(connected.element);
     connected.buttons.forEach((b) => motionButton(b.element, 100, 16));
-    pointer(connected.buttons[0].element, "pointerdown");
-    expect(endpoint(connected.buttons[0].element)).toBeUndefined();
     const still = createButtonGroup({ expandedRatio: 0, buttons: [{ text: "A" }, { text: "B" }] });
     document.body.append(still.element);
     still.buttons.forEach((b) => motionButton(b.element, 100, 16));
+    await warmUpPressMotion();
+    pointer(connected.buttons[0].element, "pointerdown");
+    expect(endpoint(connected.buttons[0].element)).toBeUndefined();
     pointer(still.buttons[0].element, "pointerdown");
     expect(endpoint(still.buttons[0].element)).toBeUndefined();
   });
