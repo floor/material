@@ -1,0 +1,2959 @@
+{
+ "format": "approval-rules-baseline-v1",
+ "results": [
+  {
+   "number": 2373,
+   "result": {
+    "ok": false,
+    "pending": false,
+    "gaps": [
+     "PR is closed, not open",
+     "no gate log v1 comment on the PR at this head",
+     "cross-lab signatures at head (fast lane): need 1 distinct lab(s), have 0 (none)"
+    ],
+    "missing": [
+     "no gate log v1 comment on the PR at this head",
+     "cross-lab signatures at head (fast lane): need 1 distinct lab(s), have 0 (none)"
+    ],
+    "refused": [
+     "PR is closed, not open"
+    ],
+    "reviewerLabs": [],
+    "authorLabs": [
+     "openai"
+    ],
+    "fullCi": [],
+    "behindBy": 0
+   }
+  },
+  {
+   "number": 2370,
+   "result": {
+    "ok": false,
+    "pending": false,
+    "gaps": [
+     "PR is closed, not open",
+     "gate log: missing guard-checks pick: bun test --isolate test/build",
+     "gate log: missing guard-checks pick: bun test --isolate test/styles",
+     "gate log: missing guard-checks pick: bun run forced-colors-edges-firefox:check",
+     "gate log: missing guard-checks pick: bun run a11y-name-role-a:check",
+     "gate log: missing guard-checks pick: bun run a11y-name-role-e:check",
+     "gate log: missing guard-checks pick: bun run direction-late-mount:check",
+     "gate log: missing guard-checks pick: bun run keyboard-focus:check",
+     "gate log: missing guard-checks pick: bun run timepicker-transitions:check",
+     "gate log: missing guard-checks pick: bun run timepicker-seconds-width:check",
+     "gate log: missing guard-checks pick: bun run icon-button-shape-default:check",
+     "gate log: missing guard-checks pick: bun run timepicker-throw:check",
+     "gate log: missing guard-checks pick: bun run timepicker-capture-loss:check",
+     "gate log: missing guard-checks pick: bun run timepicker-scroll-bounds:check",
+     "gate log: missing guard-checks pick: bun run drift-822:check",
+     "gate log: missing guard-checks pick: bun run select-field-parity:check",
+     "gate log: missing guard-checks pick: bun run drawer-expand-on-active:check",
+     "gate log: missing guard-checks pick: bun test --isolate test/components/datepicker/datepicker.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/components/datepicker/deferred.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/components/datepicker/input.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/components/timepicker/empty-element.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/core/config/undefined-defaults.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/ssr/datepicker-open.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/styles/menu.test.ts",
+     "named full CI run 52255832853 could not be read (not found)",
+     "release PR into main names no green Full CI run at this head",
+     "release commit 6379ebb55f61: carried PR #2353 could not be read completely",
+     "release commit 4d9d7efea224 has unreadable source pull request associations",
+     "release commit dfc4ae46078f has unreadable source pull request associations",
+     "release commit c0e050b5766a has unreadable source pull request associations"
+    ],
+    "missing": [
+     "release commit 6379ebb55f61: carried PR #2353 could not be read completely",
+     "release commit 4d9d7efea224 has unreadable source pull request associations",
+     "release commit dfc4ae46078f has unreadable source pull request associations",
+     "release commit c0e050b5766a has unreadable source pull request associations"
+    ],
+    "refused": [
+     "PR is closed, not open",
+     "gate log: missing guard-checks pick: bun test --isolate test/build",
+     "gate log: missing guard-checks pick: bun test --isolate test/styles",
+     "gate log: missing guard-checks pick: bun run forced-colors-edges-firefox:check",
+     "gate log: missing guard-checks pick: bun run a11y-name-role-a:check",
+     "gate log: missing guard-checks pick: bun run a11y-name-role-e:check",
+     "gate log: missing guard-checks pick: bun run direction-late-mount:check",
+     "gate log: missing guard-checks pick: bun run keyboard-focus:check",
+     "gate log: missing guard-checks pick: bun run timepicker-transitions:check",
+     "gate log: missing guard-checks pick: bun run timepicker-seconds-width:check",
+     "gate log: missing guard-checks pick: bun run icon-button-shape-default:check",
+     "gate log: missing guard-checks pick: bun run timepicker-throw:check",
+     "gate log: missing guard-checks pick: bun run timepicker-capture-loss:check",
+     "gate log: missing guard-checks pick: bun run timepicker-scroll-bounds:check",
+     "gate log: missing guard-checks pick: bun run drift-822:check",
+     "gate log: missing guard-checks pick: bun run select-field-parity:check",
+     "gate log: missing guard-checks pick: bun run drawer-expand-on-active:check",
+     "gate log: missing guard-checks pick: bun test --isolate test/components/datepicker/datepicker.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/components/datepicker/deferred.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/components/datepicker/input.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/components/timepicker/empty-element.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/core/config/undefined-defaults.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/ssr/datepicker-open.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/styles/menu.test.ts",
+     "named full CI run 52255832853 could not be read (not found)",
+     "release PR into main names no green Full CI run at this head"
+    ],
+    "lane": "core",
+    "reviewerLabs": [
+     "xai",
+     "zhipu"
+    ],
+    "authorLabs": [
+     "openai"
+    ],
+    "fullCi": [
+     "52255832853"
+    ],
+    "behindBy": 0
+   }
+  },
+  {
+   "number": 2353,
+   "result": {
+    "ok": false,
+    "pending": false,
+    "gaps": [
+     "PR is closed, not open",
+     "gate log: missing guard-checks pick: bun test --isolate test/build",
+     "gate log: missing guard-checks pick: bun test --isolate test/styles",
+     "gate log: missing guard-checks pick: bun run forced-colors-edges-firefox:check",
+     "gate log: missing guard-checks pick: bun run a11y-name-role-a:check",
+     "gate log: missing guard-checks pick: bun run a11y-name-role-e:check",
+     "gate log: missing guard-checks pick: bun run direction-late-mount:check",
+     "gate log: missing guard-checks pick: bun run keyboard-focus:check",
+     "gate log: missing guard-checks pick: bun run timepicker-transitions:check",
+     "gate log: missing guard-checks pick: bun run timepicker-seconds-width:check",
+     "gate log: missing guard-checks pick: bun run icon-button-shape-default:check",
+     "gate log: missing guard-checks pick: bun run timepicker-throw:check",
+     "gate log: missing guard-checks pick: bun run timepicker-capture-loss:check",
+     "gate log: missing guard-checks pick: bun run timepicker-scroll-bounds:check",
+     "gate log: missing guard-checks pick: bun run drift-822:check",
+     "gate log: missing guard-checks pick: bun test --isolate test/components/datepicker/datepicker.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/components/datepicker/deferred.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/components/datepicker/input.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/components/timepicker/empty-element.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/core/config/undefined-defaults.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/ssr/datepicker-open.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/styles/menu.test.ts"
+    ],
+    "missing": [],
+    "refused": [
+     "PR is closed, not open",
+     "gate log: missing guard-checks pick: bun test --isolate test/build",
+     "gate log: missing guard-checks pick: bun test --isolate test/styles",
+     "gate log: missing guard-checks pick: bun run forced-colors-edges-firefox:check",
+     "gate log: missing guard-checks pick: bun run a11y-name-role-a:check",
+     "gate log: missing guard-checks pick: bun run a11y-name-role-e:check",
+     "gate log: missing guard-checks pick: bun run direction-late-mount:check",
+     "gate log: missing guard-checks pick: bun run keyboard-focus:check",
+     "gate log: missing guard-checks pick: bun run timepicker-transitions:check",
+     "gate log: missing guard-checks pick: bun run timepicker-seconds-width:check",
+     "gate log: missing guard-checks pick: bun run icon-button-shape-default:check",
+     "gate log: missing guard-checks pick: bun run timepicker-throw:check",
+     "gate log: missing guard-checks pick: bun run timepicker-capture-loss:check",
+     "gate log: missing guard-checks pick: bun run timepicker-scroll-bounds:check",
+     "gate log: missing guard-checks pick: bun run drift-822:check",
+     "gate log: missing guard-checks pick: bun test --isolate test/components/datepicker/datepicker.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/components/datepicker/deferred.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/components/datepicker/input.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/components/timepicker/empty-element.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/core/config/undefined-defaults.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/ssr/datepicker-open.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/styles/menu.test.ts"
+    ],
+    "lane": "core",
+    "reviewerLabs": [
+     "xai",
+     "zhipu"
+    ],
+    "authorLabs": [
+     "google",
+     "openai",
+     "deepseek"
+    ],
+    "fullCi": [],
+    "behindBy": 0
+   }
+  },
+  {
+   "number": 2350,
+   "result": {
+    "ok": false,
+    "pending": false,
+    "gaps": [
+     "PR is closed, not open",
+     "no gate log v1 comment on the PR at this head",
+     "cross-lab signatures at head (fast lane): need 1 distinct lab(s), have 0 (none)"
+    ],
+    "missing": [
+     "no gate log v1 comment on the PR at this head",
+     "cross-lab signatures at head (fast lane): need 1 distinct lab(s), have 0 (none)"
+    ],
+    "refused": [
+     "PR is closed, not open"
+    ],
+    "reviewerLabs": [],
+    "authorLabs": [
+     "google",
+     "openai"
+    ],
+    "fullCi": [],
+    "behindBy": 0
+   }
+  },
+  {
+   "number": 2347,
+   "result": {
+    "ok": false,
+    "pending": false,
+    "gaps": [
+     "PR is closed, not open",
+     "gate log: missing guard-checks pick: bun test --isolate test/build",
+     "gate log: missing guard-checks pick: bun test --isolate test/styles",
+     "gate log: missing guard-checks pick: bun run forced-colors-edges-firefox:check",
+     "gate log: missing guard-checks pick: bun run direction-late-mount:check",
+     "gate log: missing guard-checks pick: bun run keyboard-focus:check",
+     "gate log: missing guard-checks pick: bun run timepicker-transitions:check",
+     "gate log: missing guard-checks pick: bun run timepicker-seconds-width:check",
+     "gate log: missing guard-checks pick: bun run icon-button-shape-default:check",
+     "gate log: missing guard-checks pick: bun run timepicker-throw:check",
+     "gate log: missing guard-checks pick: bun run timepicker-capture-loss:check",
+     "gate log: missing guard-checks pick: bun run timepicker-scroll-bounds:check",
+     "gate log: missing guard-checks pick: bun run drift-822:check",
+     "gate log: missing guard-checks pick: bun test --isolate test/components/timepicker/inline-input-commit.test.ts",
+     "named full CI run 52151959405 could not be read (not found)",
+     "release PR into main names no green Full CI run at this head",
+     "release commit 0c514e3211b0 has unreadable source pull request associations",
+     "release commit 050126044717 has unreadable source pull request associations",
+     "release commit b6443cc5690d has unreadable source pull request associations",
+     "release commit 515411f44846 has unreadable source pull request associations",
+     "release commit 9be01a6c937d has unreadable source pull request associations",
+     "release commit 450e829f0815 has unreadable source pull request associations",
+     "release commit a5e7f4846cc6 has unreadable source pull request associations",
+     "release commit 9bd0419ebf9a has unreadable source pull request associations",
+     "release commit 74a28ed12668 has unreadable source pull request associations"
+    ],
+    "missing": [
+     "release commit 0c514e3211b0 has unreadable source pull request associations",
+     "release commit 050126044717 has unreadable source pull request associations",
+     "release commit b6443cc5690d has unreadable source pull request associations",
+     "release commit 515411f44846 has unreadable source pull request associations",
+     "release commit 9be01a6c937d has unreadable source pull request associations",
+     "release commit 450e829f0815 has unreadable source pull request associations",
+     "release commit a5e7f4846cc6 has unreadable source pull request associations",
+     "release commit 9bd0419ebf9a has unreadable source pull request associations",
+     "release commit 74a28ed12668 has unreadable source pull request associations"
+    ],
+    "refused": [
+     "PR is closed, not open",
+     "gate log: missing guard-checks pick: bun test --isolate test/build",
+     "gate log: missing guard-checks pick: bun test --isolate test/styles",
+     "gate log: missing guard-checks pick: bun run forced-colors-edges-firefox:check",
+     "gate log: missing guard-checks pick: bun run direction-late-mount:check",
+     "gate log: missing guard-checks pick: bun run keyboard-focus:check",
+     "gate log: missing guard-checks pick: bun run timepicker-transitions:check",
+     "gate log: missing guard-checks pick: bun run timepicker-seconds-width:check",
+     "gate log: missing guard-checks pick: bun run icon-button-shape-default:check",
+     "gate log: missing guard-checks pick: bun run timepicker-throw:check",
+     "gate log: missing guard-checks pick: bun run timepicker-capture-loss:check",
+     "gate log: missing guard-checks pick: bun run timepicker-scroll-bounds:check",
+     "gate log: missing guard-checks pick: bun run drift-822:check",
+     "gate log: missing guard-checks pick: bun test --isolate test/components/timepicker/inline-input-commit.test.ts",
+     "named full CI run 52151959405 could not be read (not found)",
+     "release PR into main names no green Full CI run at this head"
+    ],
+    "lane": "core",
+    "reviewerLabs": [
+     "deepseek",
+     "xai"
+    ],
+    "authorLabs": [
+     "google",
+     "openai"
+    ],
+    "fullCi": [
+     "52151959405"
+    ],
+    "behindBy": 0
+   }
+  },
+  {
+   "number": 2346,
+   "result": {
+    "ok": false,
+    "pending": false,
+    "gaps": [
+     "PR is closed, not open",
+     "gate log: missing guard-checks pick: bun test --isolate test/build",
+     "gate log: missing guard-checks pick: bun test --isolate test/styles",
+     "gate log: missing guard-checks pick: bun run forced-colors-edges-firefox:check",
+     "gate log: missing guard-checks pick: bun run direction-late-mount:check",
+     "gate log: missing guard-checks pick: bun run keyboard-focus:check",
+     "gate log: missing guard-checks pick: bun run timepicker-transitions:check",
+     "gate log: missing guard-checks pick: bun run timepicker-seconds-width:check",
+     "gate log: missing guard-checks pick: bun run icon-button-shape-default:check",
+     "gate log: missing guard-checks pick: bun run timepicker-throw:check",
+     "gate log: missing guard-checks pick: bun run timepicker-capture-loss:check",
+     "gate log: missing guard-checks pick: bun run timepicker-scroll-bounds:check",
+     "gate log: missing guard-checks pick: bun run drift-822:check",
+     "gate log: missing guard-checks pick: bun test --isolate test/components/timepicker/inline-input-commit.test.ts"
+    ],
+    "missing": [],
+    "refused": [
+     "PR is closed, not open",
+     "gate log: missing guard-checks pick: bun test --isolate test/build",
+     "gate log: missing guard-checks pick: bun test --isolate test/styles",
+     "gate log: missing guard-checks pick: bun run forced-colors-edges-firefox:check",
+     "gate log: missing guard-checks pick: bun run direction-late-mount:check",
+     "gate log: missing guard-checks pick: bun run keyboard-focus:check",
+     "gate log: missing guard-checks pick: bun run timepicker-transitions:check",
+     "gate log: missing guard-checks pick: bun run timepicker-seconds-width:check",
+     "gate log: missing guard-checks pick: bun run icon-button-shape-default:check",
+     "gate log: missing guard-checks pick: bun run timepicker-throw:check",
+     "gate log: missing guard-checks pick: bun run timepicker-capture-loss:check",
+     "gate log: missing guard-checks pick: bun run timepicker-scroll-bounds:check",
+     "gate log: missing guard-checks pick: bun run drift-822:check",
+     "gate log: missing guard-checks pick: bun test --isolate test/components/timepicker/inline-input-commit.test.ts"
+    ],
+    "lane": "fast",
+    "reviewerLabs": [
+     "deepseek"
+    ],
+    "authorLabs": [
+     "google",
+     "openai"
+    ],
+    "fullCi": [],
+    "behindBy": 0
+   }
+  },
+  {
+   "number": 2345,
+   "result": {
+    "ok": false,
+    "pending": false,
+    "gaps": [
+     "PR is closed, not open",
+     "no gate log v1 comment on the PR at this head",
+     "cross-lab signatures at head (fast lane): need 1 distinct lab(s), have 0 (none)"
+    ],
+    "missing": [
+     "no gate log v1 comment on the PR at this head",
+     "cross-lab signatures at head (fast lane): need 1 distinct lab(s), have 0 (none)"
+    ],
+    "refused": [
+     "PR is closed, not open"
+    ],
+    "reviewerLabs": [],
+    "authorLabs": [
+     "openai",
+     "google",
+     "deepseek",
+     "anthropic"
+    ],
+    "fullCi": [],
+    "behindBy": 0
+   }
+  },
+  {
+   "number": 2342,
+   "result": {
+    "ok": false,
+    "pending": false,
+    "gaps": [
+     "PR is closed, not open",
+     "gate log: missing guard-checks pick: bun test --isolate test/build",
+     "gate log: missing guard-checks pick: bun test --isolate test/styles",
+     "gate log: missing guard-checks pick: bun run forced-colors-edges-firefox:check",
+     "gate log: missing guard-checks pick: bun run direction-late-mount:check",
+     "gate log: missing guard-checks pick: bun run keyboard-focus:check",
+     "gate log: missing guard-checks pick: bun run timepicker-transitions:check",
+     "gate log: missing guard-checks pick: bun run timepicker-seconds-width:check",
+     "gate log: missing guard-checks pick: bun run icon-button-shape-default:check",
+     "gate log: missing guard-checks pick: bun run timepicker-throw:check",
+     "gate log: missing guard-checks pick: bun run timepicker-capture-loss:check",
+     "gate log: missing guard-checks pick: bun run timepicker-scroll-bounds:check",
+     "gate log: missing guard-checks pick: bun run drift-822:check",
+     "gate log: missing guard-checks pick: bun test --isolate test/build/ci-checks-spec-switch.test.ts",
+     "named full CI run 52111172657 could not be read (not found)",
+     "release PR into main names no green Full CI run at this head",
+     "release commit df35335eab91 has unreadable source pull request associations",
+     "release commit 1f7c83cdcbba has unreadable source pull request associations",
+     "release commit 4b0bead1ec04 has unreadable source pull request associations",
+     "release commit 88bf0dd803f2 has unreadable source pull request associations",
+     "release commit 988a4ac10854 has unreadable source pull request associations",
+     "release commit 2905530e4ac5 has unreadable source pull request associations",
+     "release commit e3f822b8acd3 has unreadable source pull request associations",
+     "release commit f527aa03d8fd has unreadable source pull request associations",
+     "release commit 6780a6678e3d has unreadable source pull request associations",
+     "release commit c3ca2d5ecfcf has unreadable source pull request associations",
+     "release commit 0cc0ca4bff19 has unreadable source pull request associations",
+     "release commit e098b7ee5b47 has unreadable source pull request associations",
+     "release commit ffee91cf177a has unreadable source pull request associations",
+     "release commit 8bd2903fb897 has unreadable source pull request associations"
+    ],
+    "missing": [
+     "release commit df35335eab91 has unreadable source pull request associations",
+     "release commit 1f7c83cdcbba has unreadable source pull request associations",
+     "release commit 4b0bead1ec04 has unreadable source pull request associations",
+     "release commit 88bf0dd803f2 has unreadable source pull request associations",
+     "release commit 988a4ac10854 has unreadable source pull request associations",
+     "release commit 2905530e4ac5 has unreadable source pull request associations",
+     "release commit e3f822b8acd3 has unreadable source pull request associations",
+     "release commit f527aa03d8fd has unreadable source pull request associations",
+     "release commit 6780a6678e3d has unreadable source pull request associations",
+     "release commit c3ca2d5ecfcf has unreadable source pull request associations",
+     "release commit 0cc0ca4bff19 has unreadable source pull request associations",
+     "release commit e098b7ee5b47 has unreadable source pull request associations",
+     "release commit ffee91cf177a has unreadable source pull request associations",
+     "release commit 8bd2903fb897 has unreadable source pull request associations"
+    ],
+    "refused": [
+     "PR is closed, not open",
+     "gate log: missing guard-checks pick: bun test --isolate test/build",
+     "gate log: missing guard-checks pick: bun test --isolate test/styles",
+     "gate log: missing guard-checks pick: bun run forced-colors-edges-firefox:check",
+     "gate log: missing guard-checks pick: bun run direction-late-mount:check",
+     "gate log: missing guard-checks pick: bun run keyboard-focus:check",
+     "gate log: missing guard-checks pick: bun run timepicker-transitions:check",
+     "gate log: missing guard-checks pick: bun run timepicker-seconds-width:check",
+     "gate log: missing guard-checks pick: bun run icon-button-shape-default:check",
+     "gate log: missing guard-checks pick: bun run timepicker-throw:check",
+     "gate log: missing guard-checks pick: bun run timepicker-capture-loss:check",
+     "gate log: missing guard-checks pick: bun run timepicker-scroll-bounds:check",
+     "gate log: missing guard-checks pick: bun run drift-822:check",
+     "gate log: missing guard-checks pick: bun test --isolate test/build/ci-checks-spec-switch.test.ts",
+     "named full CI run 52111172657 could not be read (not found)",
+     "release PR into main names no green Full CI run at this head"
+    ],
+    "lane": "core",
+    "reviewerLabs": [
+     "google",
+     "xai"
+    ],
+    "authorLabs": [
+     "openai",
+     "deepseek",
+     "anthropic"
+    ],
+    "fullCi": [
+     "52111172657"
+    ],
+    "behindBy": 0
+   }
+  },
+  {
+   "number": 2328,
+   "result": {
+    "ok": false,
+    "pending": false,
+    "gaps": [
+     "PR is closed, not open",
+     "gate log: missing guard-checks pick: bun test --isolate test/build",
+     "gate log: missing guard-checks pick: bun test --isolate test/styles",
+     "gate log: missing guard-checks pick: bun run forced-colors-edges-firefox:check",
+     "gate log: missing guard-checks pick: bun run direction-late-mount:check",
+     "gate log: missing guard-checks pick: bun run keyboard-focus:check",
+     "gate log: missing guard-checks pick: bun run timepicker-transitions:check",
+     "gate log: missing guard-checks pick: bun run timepicker-seconds-width:check",
+     "gate log: missing guard-checks pick: bun run icon-button-shape-default:check",
+     "gate log: missing guard-checks pick: bun run timepicker-throw:check",
+     "gate log: missing guard-checks pick: bun run timepicker-capture-loss:check",
+     "gate log: missing guard-checks pick: bun run timepicker-scroll-bounds:check",
+     "gate log: missing guard-checks pick: bun run drift-822:check",
+     "gate log: missing guard-checks pick: bun test --isolate test/build/ci-checks-spec-switch.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/build/release-automation.test.ts"
+    ],
+    "missing": [],
+    "refused": [
+     "PR is closed, not open",
+     "gate log: missing guard-checks pick: bun test --isolate test/build",
+     "gate log: missing guard-checks pick: bun test --isolate test/styles",
+     "gate log: missing guard-checks pick: bun run forced-colors-edges-firefox:check",
+     "gate log: missing guard-checks pick: bun run direction-late-mount:check",
+     "gate log: missing guard-checks pick: bun run keyboard-focus:check",
+     "gate log: missing guard-checks pick: bun run timepicker-transitions:check",
+     "gate log: missing guard-checks pick: bun run timepicker-seconds-width:check",
+     "gate log: missing guard-checks pick: bun run icon-button-shape-default:check",
+     "gate log: missing guard-checks pick: bun run timepicker-throw:check",
+     "gate log: missing guard-checks pick: bun run timepicker-capture-loss:check",
+     "gate log: missing guard-checks pick: bun run timepicker-scroll-bounds:check",
+     "gate log: missing guard-checks pick: bun run drift-822:check",
+     "gate log: missing guard-checks pick: bun test --isolate test/build/ci-checks-spec-switch.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/build/release-automation.test.ts"
+    ],
+    "lane": "fast",
+    "reviewerLabs": [
+     "google",
+     "xai"
+    ],
+    "authorLabs": [
+     "openai",
+     "deepseek",
+     "anthropic"
+    ],
+    "fullCi": [],
+    "behindBy": 0
+   }
+  },
+  {
+   "number": 2325,
+   "result": {
+    "ok": false,
+    "pending": false,
+    "gaps": [
+     "PR is closed, not open",
+     "gate log: missing guard-checks pick: bun test --isolate test/build",
+     "gate log: missing guard-checks pick: bun test --isolate test/styles",
+     "gate log: missing guard-checks pick: bun run forced-colors-edges-firefox:check",
+     "gate log: missing guard-checks pick: bun run a11y-name-role-a:check",
+     "gate log: missing guard-checks pick: bun run a11y-wrapper-opt-in:check",
+     "gate log: missing guard-checks pick: bun run direction-late-mount:check",
+     "gate log: missing guard-checks pick: bun run keyboard-focus:check",
+     "gate log: missing guard-checks pick: bun run timepicker-transitions:check",
+     "gate log: missing guard-checks pick: bun run timepicker-seconds-width:check",
+     "gate log: missing guard-checks pick: bun run icon-button-shape-default:check",
+     "gate log: missing guard-checks pick: bun run undefined-defaults:check",
+     "gate log: missing guard-checks pick: bun run timepicker-throw:check",
+     "gate log: missing guard-checks pick: bun run timepicker-capture-loss:check",
+     "gate log: missing guard-checks pick: bun run timepicker-scroll-bounds:check",
+     "gate log: missing guard-checks pick: bun run drift-822:check",
+     "gate log: missing guard-checks pick: bun run select-field-parity:check",
+     "gate log: missing guard-checks pick: bun test --isolate test/build/ci-checks-spec-switch.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/build/ci-checks.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/build/release-automation.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/components/slider/slider.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/styles/slider.test.ts",
+     "named full CI run 52079840766 could not be read (not found)",
+     "release PR into main names no green Full CI run at this head",
+     "release commit 04be542e79ca has unreadable source pull request associations",
+     "release commit 89432df75e7e has unreadable source pull request associations",
+     "release commit 88e370a25368 has unreadable source pull request associations",
+     "release commit 2035f3f2f8f1 has unreadable source pull request associations",
+     "release commit 0c4e3bf6e284 has unreadable source pull request associations",
+     "release commit b986735c32e0 has unreadable source pull request associations",
+     "release commit 039fd4f09b1f has unreadable source pull request associations",
+     "release commit cbc2704df7e6 has unreadable source pull request associations",
+     "release commit 2a873fe907fb has unreadable source pull request associations",
+     "release commit 0f29baa8f4ce has unreadable source pull request associations",
+     "release commit b744c8e63dc3 has unreadable source pull request associations",
+     "release commit 238830b7b73f has unreadable source pull request associations",
+     "release commit 8c4d3b7b1120 has unreadable source pull request associations",
+     "release commit 2d1e8d487606 has unreadable source pull request associations",
+     "release commit ae4e1cf2a693 has unreadable source pull request associations",
+     "release commit 985c47eea726 has unreadable source pull request associations",
+     "release commit 4de38ea985e0 has unreadable source pull request associations",
+     "release commit 9c13ecd4eeae has unreadable source pull request associations",
+     "release commit 86745de30634 has unreadable source pull request associations",
+     "release commit 9d5248ddee01 has unreadable source pull request associations",
+     "release commit a1598edd96d6 has unreadable source pull request associations",
+     "release commit f012cce6e0f6 has unreadable source pull request associations",
+     "release commit 82f565812c41 has unreadable source pull request associations",
+     "release commit e921847c851c has unreadable source pull request associations",
+     "release commit 0235ab57e158 has unreadable source pull request associations",
+     "release commit f16ecc494899 has unreadable source pull request associations",
+     "release commit 2f67732212b3 has unreadable source pull request associations",
+     "release commit b8cc78a282c5 has unreadable source pull request associations",
+     "release commit 9bceab36d34e has unreadable source pull request associations",
+     "release commit 21ede67cb437 has unreadable source pull request associations",
+     "release commit a4e9a26db7c7 has unreadable source pull request associations",
+     "release commit b678d0ae3605 has unreadable source pull request associations",
+     "release commit 0e832ffb4180 has unreadable source pull request associations",
+     "release commit 27117b8ba325 has unreadable source pull request associations",
+     "release commit dc46bd9b6adf has unreadable source pull request associations",
+     "release commit 0f2a4a26f00a has unreadable source pull request associations",
+     "release commit 287016db3d4d has unreadable source pull request associations",
+     "release commit 1a21b6b59774 has unreadable source pull request associations",
+     "release commit cb55711018ee has unreadable source pull request associations",
+     "release commit 91cb65cdadc9 has unreadable source pull request associations",
+     "release commit 9af5a764e003 has unreadable source pull request associations",
+     "release commit 8bd081eb03f6 has unreadable source pull request associations",
+     "release commit 3a7895d7d700 has unreadable source pull request associations",
+     "release commit 66bda8950a9d has unreadable source pull request associations",
+     "release commit 370e55612d65 has unreadable source pull request associations",
+     "release commit 5942fe1474b1 has unreadable source pull request associations",
+     "release commit cc65f1a0ec30 has unreadable source pull request associations",
+     "release commit b152de3c8440 has unreadable source pull request associations",
+     "cross-lab signatures at head (core lane): need 2 distinct lab(s), have 1 (xai)"
+    ],
+    "missing": [
+     "release commit 04be542e79ca has unreadable source pull request associations",
+     "release commit 89432df75e7e has unreadable source pull request associations",
+     "release commit 88e370a25368 has unreadable source pull request associations",
+     "release commit 2035f3f2f8f1 has unreadable source pull request associations",
+     "release commit 0c4e3bf6e284 has unreadable source pull request associations",
+     "release commit b986735c32e0 has unreadable source pull request associations",
+     "release commit 039fd4f09b1f has unreadable source pull request associations",
+     "release commit cbc2704df7e6 has unreadable source pull request associations",
+     "release commit 2a873fe907fb has unreadable source pull request associations",
+     "release commit 0f29baa8f4ce has unreadable source pull request associations",
+     "release commit b744c8e63dc3 has unreadable source pull request associations",
+     "release commit 238830b7b73f has unreadable source pull request associations",
+     "release commit 8c4d3b7b1120 has unreadable source pull request associations",
+     "release commit 2d1e8d487606 has unreadable source pull request associations",
+     "release commit ae4e1cf2a693 has unreadable source pull request associations",
+     "release commit 985c47eea726 has unreadable source pull request associations",
+     "release commit 4de38ea985e0 has unreadable source pull request associations",
+     "release commit 9c13ecd4eeae has unreadable source pull request associations",
+     "release commit 86745de30634 has unreadable source pull request associations",
+     "release commit 9d5248ddee01 has unreadable source pull request associations",
+     "release commit a1598edd96d6 has unreadable source pull request associations",
+     "release commit f012cce6e0f6 has unreadable source pull request associations",
+     "release commit 82f565812c41 has unreadable source pull request associations",
+     "release commit e921847c851c has unreadable source pull request associations",
+     "release commit 0235ab57e158 has unreadable source pull request associations",
+     "release commit f16ecc494899 has unreadable source pull request associations",
+     "release commit 2f67732212b3 has unreadable source pull request associations",
+     "release commit b8cc78a282c5 has unreadable source pull request associations",
+     "release commit 9bceab36d34e has unreadable source pull request associations",
+     "release commit 21ede67cb437 has unreadable source pull request associations",
+     "release commit a4e9a26db7c7 has unreadable source pull request associations",
+     "release commit b678d0ae3605 has unreadable source pull request associations",
+     "release commit 0e832ffb4180 has unreadable source pull request associations",
+     "release commit 27117b8ba325 has unreadable source pull request associations",
+     "release commit dc46bd9b6adf has unreadable source pull request associations",
+     "release commit 0f2a4a26f00a has unreadable source pull request associations",
+     "release commit 287016db3d4d has unreadable source pull request associations",
+     "release commit 1a21b6b59774 has unreadable source pull request associations",
+     "release commit cb55711018ee has unreadable source pull request associations",
+     "release commit 91cb65cdadc9 has unreadable source pull request associations",
+     "release commit 9af5a764e003 has unreadable source pull request associations",
+     "release commit 8bd081eb03f6 has unreadable source pull request associations",
+     "release commit 3a7895d7d700 has unreadable source pull request associations",
+     "release commit 66bda8950a9d has unreadable source pull request associations",
+     "release commit 370e55612d65 has unreadable source pull request associations",
+     "release commit 5942fe1474b1 has unreadable source pull request associations",
+     "release commit cc65f1a0ec30 has unreadable source pull request associations",
+     "release commit b152de3c8440 has unreadable source pull request associations",
+     "cross-lab signatures at head (core lane): need 2 distinct lab(s), have 1 (xai)"
+    ],
+    "refused": [
+     "PR is closed, not open",
+     "gate log: missing guard-checks pick: bun test --isolate test/build",
+     "gate log: missing guard-checks pick: bun test --isolate test/styles",
+     "gate log: missing guard-checks pick: bun run forced-colors-edges-firefox:check",
+     "gate log: missing guard-checks pick: bun run a11y-name-role-a:check",
+     "gate log: missing guard-checks pick: bun run a11y-wrapper-opt-in:check",
+     "gate log: missing guard-checks pick: bun run direction-late-mount:check",
+     "gate log: missing guard-checks pick: bun run keyboard-focus:check",
+     "gate log: missing guard-checks pick: bun run timepicker-transitions:check",
+     "gate log: missing guard-checks pick: bun run timepicker-seconds-width:check",
+     "gate log: missing guard-checks pick: bun run icon-button-shape-default:check",
+     "gate log: missing guard-checks pick: bun run undefined-defaults:check",
+     "gate log: missing guard-checks pick: bun run timepicker-throw:check",
+     "gate log: missing guard-checks pick: bun run timepicker-capture-loss:check",
+     "gate log: missing guard-checks pick: bun run timepicker-scroll-bounds:check",
+     "gate log: missing guard-checks pick: bun run drift-822:check",
+     "gate log: missing guard-checks pick: bun run select-field-parity:check",
+     "gate log: missing guard-checks pick: bun test --isolate test/build/ci-checks-spec-switch.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/build/ci-checks.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/build/release-automation.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/components/slider/slider.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/styles/slider.test.ts",
+     "named full CI run 52079840766 could not be read (not found)",
+     "release PR into main names no green Full CI run at this head"
+    ],
+    "lane": "core",
+    "reviewerLabs": [
+     "xai"
+    ],
+    "authorLabs": [
+     "openai",
+     "google",
+     "deepseek"
+    ],
+    "fullCi": [
+     "52079840766"
+    ],
+    "behindBy": 0
+   }
+  },
+  {
+   "number": 2317,
+   "result": {
+    "ok": false,
+    "pending": false,
+    "gaps": [
+     "PR is closed, not open",
+     "gate log: missing guard-checks pick: bun test --isolate test/build",
+     "gate log: missing guard-checks pick: bun test --isolate test/styles",
+     "gate log: missing guard-checks pick: bun run forced-colors-edges-firefox:check",
+     "gate log: missing guard-checks pick: bun run a11y-name-role-a:check",
+     "gate log: missing guard-checks pick: bun run a11y-wrapper-opt-in:check",
+     "gate log: missing guard-checks pick: bun run direction-late-mount:check",
+     "gate log: missing guard-checks pick: bun run keyboard-focus:check",
+     "gate log: missing guard-checks pick: bun run timepicker-transitions:check",
+     "gate log: missing guard-checks pick: bun run timepicker-seconds-width:check",
+     "gate log: missing guard-checks pick: bun run icon-button-shape-default:check",
+     "gate log: missing guard-checks pick: bun run undefined-defaults:check",
+     "gate log: missing guard-checks pick: bun test --isolate test/build/ci-checks-spec-switch.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/build/ci-checks.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/components/slider/slider.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/styles/slider.test.ts"
+    ],
+    "missing": [],
+    "refused": [
+     "PR is closed, not open",
+     "gate log: missing guard-checks pick: bun test --isolate test/build",
+     "gate log: missing guard-checks pick: bun test --isolate test/styles",
+     "gate log: missing guard-checks pick: bun run forced-colors-edges-firefox:check",
+     "gate log: missing guard-checks pick: bun run a11y-name-role-a:check",
+     "gate log: missing guard-checks pick: bun run a11y-wrapper-opt-in:check",
+     "gate log: missing guard-checks pick: bun run direction-late-mount:check",
+     "gate log: missing guard-checks pick: bun run keyboard-focus:check",
+     "gate log: missing guard-checks pick: bun run timepicker-transitions:check",
+     "gate log: missing guard-checks pick: bun run timepicker-seconds-width:check",
+     "gate log: missing guard-checks pick: bun run icon-button-shape-default:check",
+     "gate log: missing guard-checks pick: bun run undefined-defaults:check",
+     "gate log: missing guard-checks pick: bun test --isolate test/build/ci-checks-spec-switch.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/build/ci-checks.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/components/slider/slider.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/styles/slider.test.ts"
+    ],
+    "lane": "core",
+    "reviewerLabs": [
+     "deepseek",
+     "xai"
+    ],
+    "authorLabs": [
+     "openai",
+     "google"
+    ],
+    "fullCi": [],
+    "behindBy": 0
+   }
+  },
+  {
+   "number": 2324,
+   "result": {
+    "ok": false,
+    "pending": false,
+    "gaps": [
+     "PR is closed, not open",
+     "no gate log v1 comment on the PR at this head",
+     "cross-lab signatures at head (fast lane): need 1 distinct lab(s), have 0 (none)"
+    ],
+    "missing": [
+     "no gate log v1 comment on the PR at this head",
+     "cross-lab signatures at head (fast lane): need 1 distinct lab(s), have 0 (none)"
+    ],
+    "refused": [
+     "PR is closed, not open"
+    ],
+    "reviewerLabs": [],
+    "authorLabs": [
+     "openai",
+     "deepseek"
+    ],
+    "fullCi": [],
+    "behindBy": 0
+   }
+  },
+  {
+   "number": 2323,
+   "result": {
+    "ok": false,
+    "pending": false,
+    "gaps": [
+     "PR is closed, not open",
+     "gate log: missing guard-checks pick: bun test --isolate test/build",
+     "gate log: missing guard-checks pick: bun run a11y-name-role-a:check",
+     "gate log: missing guard-checks pick: bun run direction-late-mount:check",
+     "gate log: missing guard-checks pick: bun run keyboard-focus:check",
+     "gate log: missing guard-checks pick: bun run timepicker-transitions:check",
+     "gate log: missing guard-checks pick: bun run timepicker-seconds-width:check",
+     "gate log: missing guard-checks pick: bun run icon-button-shape-default:check",
+     "gate log: missing guard-checks pick: bun run select-field-parity:check",
+     "gate log: missing guard-checks pick: bun run menu-opener-zoom:check",
+     "named full CI run 52035629335 could not be read (not found)",
+     "release PR into main names no green Full CI run at this head",
+     "release commit f856927c1203 has unreadable source pull request associations",
+     "release commit 0016d2837f1e has unreadable source pull request associations",
+     "release commit 3da3e387f6be has unreadable source pull request associations",
+     "release commit 16dd436a5e8d has unreadable source pull request associations",
+     "release commit 6058667ff584 has unreadable source pull request associations",
+     "release commit c8698d9ee91a has unreadable source pull request associations",
+     "release commit 89f0b2f5e53c has unreadable source pull request associations",
+     "release commit 9a3c051a943a has unreadable source pull request associations",
+     "release commit 6288a25133bc has unreadable source pull request associations",
+     "release commit 68bcdb1be29a has unreadable source pull request associations",
+     "release commit b7260f8a2752 has unreadable source pull request associations",
+     "release commit e4e35b66ba23 has unreadable source pull request associations",
+     "cross-lab signatures at head (core lane): need 2 distinct lab(s), have 1 (xai)"
+    ],
+    "missing": [
+     "release commit f856927c1203 has unreadable source pull request associations",
+     "release commit 0016d2837f1e has unreadable source pull request associations",
+     "release commit 3da3e387f6be has unreadable source pull request associations",
+     "release commit 16dd436a5e8d has unreadable source pull request associations",
+     "release commit 6058667ff584 has unreadable source pull request associations",
+     "release commit c8698d9ee91a has unreadable source pull request associations",
+     "release commit 89f0b2f5e53c has unreadable source pull request associations",
+     "release commit 9a3c051a943a has unreadable source pull request associations",
+     "release commit 6288a25133bc has unreadable source pull request associations",
+     "release commit 68bcdb1be29a has unreadable source pull request associations",
+     "release commit b7260f8a2752 has unreadable source pull request associations",
+     "release commit e4e35b66ba23 has unreadable source pull request associations",
+     "cross-lab signatures at head (core lane): need 2 distinct lab(s), have 1 (xai)"
+    ],
+    "refused": [
+     "PR is closed, not open",
+     "gate log: missing guard-checks pick: bun test --isolate test/build",
+     "gate log: missing guard-checks pick: bun run a11y-name-role-a:check",
+     "gate log: missing guard-checks pick: bun run direction-late-mount:check",
+     "gate log: missing guard-checks pick: bun run keyboard-focus:check",
+     "gate log: missing guard-checks pick: bun run timepicker-transitions:check",
+     "gate log: missing guard-checks pick: bun run timepicker-seconds-width:check",
+     "gate log: missing guard-checks pick: bun run icon-button-shape-default:check",
+     "gate log: missing guard-checks pick: bun run select-field-parity:check",
+     "gate log: missing guard-checks pick: bun run menu-opener-zoom:check",
+     "named full CI run 52035629335 could not be read (not found)",
+     "release PR into main names no green Full CI run at this head"
+    ],
+    "lane": "core",
+    "reviewerLabs": [
+     "xai"
+    ],
+    "authorLabs": [
+     "openai",
+     "deepseek"
+    ],
+    "fullCi": [
+     "52035629335"
+    ],
+    "behindBy": 0
+   }
+  },
+  {
+   "number": 2320,
+   "result": {
+    "ok": false,
+    "pending": false,
+    "gaps": [
+     "PR is closed, not open",
+     "gate log: missing guard-checks pick: bun test --isolate test/build",
+     "gate log: missing guard-checks pick: bun run a11y-name-role-a:check",
+     "gate log: missing guard-checks pick: bun run direction-late-mount:check",
+     "gate log: missing guard-checks pick: bun run keyboard-focus:check",
+     "gate log: missing guard-checks pick: bun run timepicker-transitions:check",
+     "gate log: missing guard-checks pick: bun run timepicker-seconds-width:check",
+     "gate log: missing guard-checks pick: bun run icon-button-shape-default:check"
+    ],
+    "missing": [],
+    "refused": [
+     "PR is closed, not open",
+     "gate log: missing guard-checks pick: bun test --isolate test/build",
+     "gate log: missing guard-checks pick: bun run a11y-name-role-a:check",
+     "gate log: missing guard-checks pick: bun run direction-late-mount:check",
+     "gate log: missing guard-checks pick: bun run keyboard-focus:check",
+     "gate log: missing guard-checks pick: bun run timepicker-transitions:check",
+     "gate log: missing guard-checks pick: bun run timepicker-seconds-width:check",
+     "gate log: missing guard-checks pick: bun run icon-button-shape-default:check"
+    ],
+    "lane": "fast",
+    "reviewerLabs": [
+     "deepseek",
+     "google"
+    ],
+    "authorLabs": [
+     "openai"
+    ],
+    "fullCi": [],
+    "behindBy": 0
+   }
+  },
+  {
+   "number": 2316,
+   "result": {
+    "ok": false,
+    "pending": false,
+    "gaps": [
+     "PR is closed, not open",
+     "no gate log v1 comment on the PR at this head",
+     "cross-lab signatures at head (fast lane): need 1 distinct lab(s), have 0 (none)"
+    ],
+    "missing": [
+     "no gate log v1 comment on the PR at this head",
+     "cross-lab signatures at head (fast lane): need 1 distinct lab(s), have 0 (none)"
+    ],
+    "refused": [
+     "PR is closed, not open"
+    ],
+    "reviewerLabs": [],
+    "authorLabs": [
+     "deepseek",
+     "google",
+     "openai"
+    ],
+    "fullCi": [],
+    "behindBy": 0
+   }
+  },
+  {
+   "number": 2314,
+   "result": {
+    "ok": false,
+    "pending": false,
+    "gaps": [
+     "PR is closed, not open",
+     "gate log: missing guard-checks pick: bun test --isolate test/build",
+     "gate log: missing guard-checks pick: bun test --isolate test/styles",
+     "gate log: missing guard-checks pick: bun run forced-colors-edges-firefox:check",
+     "gate log: missing guard-checks pick: bun run a11y-name-role-a:check",
+     "gate log: missing guard-checks pick: bun run direction-late-mount:check",
+     "gate log: missing guard-checks pick: bun run keyboard-focus:check",
+     "gate log: missing guard-checks pick: bun run timepicker-transitions:check",
+     "gate log: missing guard-checks pick: bun run timepicker-seconds-width:check",
+     "gate log: missing guard-checks pick: bun run icon-button-shape-default:check",
+     "gate log: missing guard-checks pick: bun run select-field-parity:check",
+     "gate log: missing guard-checks pick: bun run drawer-expand-on-active:check",
+     "gate log: missing guard-checks pick: bun run menu-opener-zoom:check",
+     "gate log: missing guard-checks pick: bun test --isolate test/components/list/list.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/styles/button-group.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/styles/motion-values.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/styles/sheet-motion.test.ts",
+     "named full CI run 52015419775 could not be read (not found)",
+     "release PR into main names no green Full CI run at this head",
+     "release commit ba64da1ca89d has unreadable source pull request associations",
+     "release commit ea08e22fd69d has unreadable source pull request associations",
+     "release commit 60e7780c29ff has unreadable source pull request associations",
+     "release commit 6d29273e5c02 has unreadable source pull request associations",
+     "release commit 8f569c73d2e3 has unreadable source pull request associations",
+     "release commit 8a3ea51f881d has unreadable source pull request associations",
+     "release commit b6ad0a636245 has unreadable source pull request associations",
+     "release commit 89a7edae3b1e has unreadable source pull request associations",
+     "release commit 9468f99c4e12 has unreadable source pull request associations",
+     "release commit e7c38b050b97 has unreadable source pull request associations",
+     "release commit f7e88b713574 has unreadable source pull request associations",
+     "release commit 53401bf3b399 has unreadable source pull request associations",
+     "release commit 8a2ef9ef4b50 has unreadable source pull request associations",
+     "release commit 754deaf43674 has unreadable source pull request associations",
+     "release commit 0d3339f0ff8f has unreadable source pull request associations",
+     "release commit 224e1adbb4a9 has unreadable source pull request associations",
+     "release commit b3a8645126a4 has unreadable source pull request associations",
+     "release commit 0b8b1f3fe66c has unreadable source pull request associations",
+     "release commit eb906e66b54b has unreadable source pull request associations",
+     "release commit 5e269aaecce6 has unreadable source pull request associations",
+     "release commit 85ad9af62595 has unreadable source pull request associations",
+     "release commit 4838233c9da6 has unreadable source pull request associations",
+     "release commit e7b08e32659f has unreadable source pull request associations",
+     "release commit 43d2f7d5b94d has unreadable source pull request associations",
+     "release commit d1f793c46dff has unreadable source pull request associations",
+     "cross-lab signatures at head (core lane): need 2 distinct lab(s), have 1 (xai)"
+    ],
+    "missing": [
+     "release commit ba64da1ca89d has unreadable source pull request associations",
+     "release commit ea08e22fd69d has unreadable source pull request associations",
+     "release commit 60e7780c29ff has unreadable source pull request associations",
+     "release commit 6d29273e5c02 has unreadable source pull request associations",
+     "release commit 8f569c73d2e3 has unreadable source pull request associations",
+     "release commit 8a3ea51f881d has unreadable source pull request associations",
+     "release commit b6ad0a636245 has unreadable source pull request associations",
+     "release commit 89a7edae3b1e has unreadable source pull request associations",
+     "release commit 9468f99c4e12 has unreadable source pull request associations",
+     "release commit e7c38b050b97 has unreadable source pull request associations",
+     "release commit f7e88b713574 has unreadable source pull request associations",
+     "release commit 53401bf3b399 has unreadable source pull request associations",
+     "release commit 8a2ef9ef4b50 has unreadable source pull request associations",
+     "release commit 754deaf43674 has unreadable source pull request associations",
+     "release commit 0d3339f0ff8f has unreadable source pull request associations",
+     "release commit 224e1adbb4a9 has unreadable source pull request associations",
+     "release commit b3a8645126a4 has unreadable source pull request associations",
+     "release commit 0b8b1f3fe66c has unreadable source pull request associations",
+     "release commit eb906e66b54b has unreadable source pull request associations",
+     "release commit 5e269aaecce6 has unreadable source pull request associations",
+     "release commit 85ad9af62595 has unreadable source pull request associations",
+     "release commit 4838233c9da6 has unreadable source pull request associations",
+     "release commit e7b08e32659f has unreadable source pull request associations",
+     "release commit 43d2f7d5b94d has unreadable source pull request associations",
+     "release commit d1f793c46dff has unreadable source pull request associations",
+     "cross-lab signatures at head (core lane): need 2 distinct lab(s), have 1 (xai)"
+    ],
+    "refused": [
+     "PR is closed, not open",
+     "gate log: missing guard-checks pick: bun test --isolate test/build",
+     "gate log: missing guard-checks pick: bun test --isolate test/styles",
+     "gate log: missing guard-checks pick: bun run forced-colors-edges-firefox:check",
+     "gate log: missing guard-checks pick: bun run a11y-name-role-a:check",
+     "gate log: missing guard-checks pick: bun run direction-late-mount:check",
+     "gate log: missing guard-checks pick: bun run keyboard-focus:check",
+     "gate log: missing guard-checks pick: bun run timepicker-transitions:check",
+     "gate log: missing guard-checks pick: bun run timepicker-seconds-width:check",
+     "gate log: missing guard-checks pick: bun run icon-button-shape-default:check",
+     "gate log: missing guard-checks pick: bun run select-field-parity:check",
+     "gate log: missing guard-checks pick: bun run drawer-expand-on-active:check",
+     "gate log: missing guard-checks pick: bun run menu-opener-zoom:check",
+     "gate log: missing guard-checks pick: bun test --isolate test/components/list/list.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/styles/button-group.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/styles/motion-values.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/styles/sheet-motion.test.ts",
+     "named full CI run 52015419775 could not be read (not found)",
+     "release PR into main names no green Full CI run at this head"
+    ],
+    "lane": "core",
+    "reviewerLabs": [
+     "xai"
+    ],
+    "authorLabs": [
+     "openai",
+     "deepseek",
+     "google"
+    ],
+    "fullCi": [
+     "52015419775"
+    ],
+    "behindBy": 0
+   }
+  },
+  {
+   "number": 2304,
+   "result": {
+    "ok": false,
+    "pending": false,
+    "gaps": [
+     "PR is closed, not open",
+     "gate log: missing guard-checks pick: bun test --isolate test/build",
+     "gate log: missing guard-checks pick: bun test --isolate test/styles",
+     "gate log: missing guard-checks pick: bun run forced-colors-edges-firefox:check",
+     "gate log: missing guard-checks pick: bun run a11y-name-role-a:check",
+     "gate log: missing guard-checks pick: bun run direction-late-mount:check",
+     "gate log: missing guard-checks pick: bun run keyboard-focus:check",
+     "gate log: missing guard-checks pick: bun run timepicker-transitions:check",
+     "gate log: missing guard-checks pick: bun run timepicker-seconds-width:check",
+     "gate log: missing guard-checks pick: bun run icon-button-shape-default:check",
+     "gate log: missing guard-checks pick: bun run timepicker-throw:check",
+     "gate log: missing guard-checks pick: bun run timepicker-capture-loss:check",
+     "gate log: missing guard-checks pick: bun run timepicker-scroll-bounds:check",
+     "gate log: missing guard-checks pick: bun run drift-822:check",
+     "gate log: missing guard-checks pick: bun test --isolate test/build/forward-merge-auto-merge.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/build/release-automation.test.ts"
+    ],
+    "missing": [],
+    "refused": [
+     "PR is closed, not open",
+     "gate log: missing guard-checks pick: bun test --isolate test/build",
+     "gate log: missing guard-checks pick: bun test --isolate test/styles",
+     "gate log: missing guard-checks pick: bun run forced-colors-edges-firefox:check",
+     "gate log: missing guard-checks pick: bun run a11y-name-role-a:check",
+     "gate log: missing guard-checks pick: bun run direction-late-mount:check",
+     "gate log: missing guard-checks pick: bun run keyboard-focus:check",
+     "gate log: missing guard-checks pick: bun run timepicker-transitions:check",
+     "gate log: missing guard-checks pick: bun run timepicker-seconds-width:check",
+     "gate log: missing guard-checks pick: bun run icon-button-shape-default:check",
+     "gate log: missing guard-checks pick: bun run timepicker-throw:check",
+     "gate log: missing guard-checks pick: bun run timepicker-capture-loss:check",
+     "gate log: missing guard-checks pick: bun run timepicker-scroll-bounds:check",
+     "gate log: missing guard-checks pick: bun run drift-822:check",
+     "gate log: missing guard-checks pick: bun test --isolate test/build/forward-merge-auto-merge.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/build/release-automation.test.ts"
+    ],
+    "lane": "core",
+    "reviewerLabs": [
+     "deepseek",
+     "xai"
+    ],
+    "authorLabs": [
+     "openai",
+     "google"
+    ],
+    "fullCi": [],
+    "behindBy": 0
+   }
+  },
+  {
+   "number": 2297,
+   "result": {
+    "ok": false,
+    "pending": false,
+    "gaps": [
+     "PR is closed, not open",
+     "gate log: missing guard-checks pick: bun test --isolate test/build",
+     "gate log: missing guard-checks pick: bun test --isolate test/styles",
+     "gate log: missing guard-checks pick: bun run forced-colors-edges-firefox:check",
+     "gate log: missing guard-checks pick: bun run a11y-name-role-a:check",
+     "gate log: missing guard-checks pick: bun run direction-late-mount:check",
+     "gate log: missing guard-checks pick: bun run keyboard-focus:check",
+     "gate log: missing guard-checks pick: bun run timepicker-transitions:check",
+     "gate log: missing guard-checks pick: bun run timepicker-seconds-width:check",
+     "gate log: missing guard-checks pick: bun run icon-button-shape-default:check",
+     "gate log: missing guard-checks pick: bun run select-field-parity:check",
+     "gate log: missing guard-checks pick: bun run menu-opener-zoom:check",
+     "gate log: missing guard-checks pick: bun test --isolate test/build/forward-merge-auto-merge.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/build/release-automation.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/scripts/reference-resolver.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/scripts/reference-resolver/app-bar.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/styles/sheet-motion.test.ts",
+     "named full CI run 52003218487 could not be read (not found)",
+     "release PR into main names no green Full CI run at this head",
+     "release commit e2201cb7269c has unreadable source pull request associations",
+     "release commit 88cc509f96f9 has unreadable source pull request associations",
+     "release commit 0673f81142a9 has unreadable source pull request associations",
+     "release commit 8afca6c22a13 has unreadable source pull request associations",
+     "release commit 13e32ce84003 has unreadable source pull request associations",
+     "release commit c6466eac278d has unreadable source pull request associations",
+     "release commit 025da07869a7 has unreadable source pull request associations",
+     "release commit 095dfafcaf5f has unreadable source pull request associations",
+     "release commit 348bf5d50c41 has unreadable source pull request associations",
+     "release commit 2bbb127f5849 has unreadable source pull request associations",
+     "release commit b6d888f6d17a has unreadable source pull request associations",
+     "release commit 6db298edf318 has unreadable source pull request associations",
+     "release commit 979a9df8fcf8 has unreadable source pull request associations",
+     "release commit adb7c04e4ed3 has unreadable source pull request associations",
+     "release commit fb3368756fbd has unreadable source pull request associations",
+     "release commit a36b66ba4292 has unreadable source pull request associations",
+     "release commit 8ed549224574 has unreadable source pull request associations",
+     "release commit 833d6ad01af5 has unreadable source pull request associations",
+     "release commit cd5e7483e5b1 has unreadable source pull request associations",
+     "release commit 43345002bc90 has unreadable source pull request associations",
+     "release commit adaf33ff638d has unreadable source pull request associations",
+     "release commit 1f7245b6ed99 has unreadable source pull request associations",
+     "release commit b5264044c042 has unreadable source pull request associations",
+     "cross-lab signatures at head (core lane): need 2 distinct lab(s), have 1 (xai)"
+    ],
+    "missing": [
+     "release commit e2201cb7269c has unreadable source pull request associations",
+     "release commit 88cc509f96f9 has unreadable source pull request associations",
+     "release commit 0673f81142a9 has unreadable source pull request associations",
+     "release commit 8afca6c22a13 has unreadable source pull request associations",
+     "release commit 13e32ce84003 has unreadable source pull request associations",
+     "release commit c6466eac278d has unreadable source pull request associations",
+     "release commit 025da07869a7 has unreadable source pull request associations",
+     "release commit 095dfafcaf5f has unreadable source pull request associations",
+     "release commit 348bf5d50c41 has unreadable source pull request associations",
+     "release commit 2bbb127f5849 has unreadable source pull request associations",
+     "release commit b6d888f6d17a has unreadable source pull request associations",
+     "release commit 6db298edf318 has unreadable source pull request associations",
+     "release commit 979a9df8fcf8 has unreadable source pull request associations",
+     "release commit adb7c04e4ed3 has unreadable source pull request associations",
+     "release commit fb3368756fbd has unreadable source pull request associations",
+     "release commit a36b66ba4292 has unreadable source pull request associations",
+     "release commit 8ed549224574 has unreadable source pull request associations",
+     "release commit 833d6ad01af5 has unreadable source pull request associations",
+     "release commit cd5e7483e5b1 has unreadable source pull request associations",
+     "release commit 43345002bc90 has unreadable source pull request associations",
+     "release commit adaf33ff638d has unreadable source pull request associations",
+     "release commit 1f7245b6ed99 has unreadable source pull request associations",
+     "release commit b5264044c042 has unreadable source pull request associations",
+     "cross-lab signatures at head (core lane): need 2 distinct lab(s), have 1 (xai)"
+    ],
+    "refused": [
+     "PR is closed, not open",
+     "gate log: missing guard-checks pick: bun test --isolate test/build",
+     "gate log: missing guard-checks pick: bun test --isolate test/styles",
+     "gate log: missing guard-checks pick: bun run forced-colors-edges-firefox:check",
+     "gate log: missing guard-checks pick: bun run a11y-name-role-a:check",
+     "gate log: missing guard-checks pick: bun run direction-late-mount:check",
+     "gate log: missing guard-checks pick: bun run keyboard-focus:check",
+     "gate log: missing guard-checks pick: bun run timepicker-transitions:check",
+     "gate log: missing guard-checks pick: bun run timepicker-seconds-width:check",
+     "gate log: missing guard-checks pick: bun run icon-button-shape-default:check",
+     "gate log: missing guard-checks pick: bun run select-field-parity:check",
+     "gate log: missing guard-checks pick: bun run menu-opener-zoom:check",
+     "gate log: missing guard-checks pick: bun test --isolate test/build/forward-merge-auto-merge.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/build/release-automation.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/scripts/reference-resolver.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/scripts/reference-resolver/app-bar.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/styles/sheet-motion.test.ts",
+     "named full CI run 52003218487 could not be read (not found)",
+     "release PR into main names no green Full CI run at this head"
+    ],
+    "lane": "core",
+    "reviewerLabs": [
+     "xai"
+    ],
+    "authorLabs": [
+     "deepseek",
+     "google",
+     "openai"
+    ],
+    "fullCi": [
+     "52003218487"
+    ],
+    "behindBy": 0
+   }
+  },
+  {
+   "number": 2296,
+   "result": {
+    "ok": false,
+    "pending": false,
+    "gaps": [
+     "PR is closed, not open",
+     "gate log: missing guard-checks pick: bun test --isolate test/build",
+     "gate log: missing guard-checks pick: bun test --isolate test/styles",
+     "gate log: missing guard-checks pick: bun run forced-colors-edges-firefox:check",
+     "gate log: missing guard-checks pick: bun run a11y-name-role-a:check",
+     "gate log: missing guard-checks pick: bun run direction-late-mount:check",
+     "gate log: missing guard-checks pick: bun run keyboard-focus:check",
+     "gate log: missing guard-checks pick: bun run timepicker-transitions:check",
+     "gate log: missing guard-checks pick: bun run timepicker-seconds-width:check",
+     "gate log: missing guard-checks pick: bun run icon-button-shape-default:check",
+     "gate log: missing guard-checks pick: bun run menu-opener-zoom:check",
+     "gate log: missing guard-checks pick: bun test --isolate test/build/ci-checks.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/build/guard-checks.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/build/release-automation.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/components/list/list.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/scripts/check-matrix-provenance.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/scripts/matrix-freshness.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/scripts/matrix-layout.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/scripts/matrix-merge-plan.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/scripts/reference-resolver.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/scripts/reference-resolver/app-bar.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/styles/button-group.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/styles/motion-values.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/styles/sheet-motion.test.ts"
+    ],
+    "missing": [],
+    "refused": [
+     "PR is closed, not open",
+     "gate log: missing guard-checks pick: bun test --isolate test/build",
+     "gate log: missing guard-checks pick: bun test --isolate test/styles",
+     "gate log: missing guard-checks pick: bun run forced-colors-edges-firefox:check",
+     "gate log: missing guard-checks pick: bun run a11y-name-role-a:check",
+     "gate log: missing guard-checks pick: bun run direction-late-mount:check",
+     "gate log: missing guard-checks pick: bun run keyboard-focus:check",
+     "gate log: missing guard-checks pick: bun run timepicker-transitions:check",
+     "gate log: missing guard-checks pick: bun run timepicker-seconds-width:check",
+     "gate log: missing guard-checks pick: bun run icon-button-shape-default:check",
+     "gate log: missing guard-checks pick: bun run menu-opener-zoom:check",
+     "gate log: missing guard-checks pick: bun test --isolate test/build/ci-checks.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/build/guard-checks.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/build/release-automation.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/components/list/list.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/scripts/check-matrix-provenance.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/scripts/matrix-freshness.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/scripts/matrix-layout.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/scripts/matrix-merge-plan.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/scripts/reference-resolver.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/scripts/reference-resolver/app-bar.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/styles/button-group.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/styles/motion-values.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/styles/sheet-motion.test.ts"
+    ],
+    "lane": "core",
+    "reviewerLabs": [
+     "xai",
+     "zhipu"
+    ],
+    "authorLabs": [
+     "deepseek",
+     "openai",
+     "google"
+    ],
+    "fullCi": [],
+    "behindBy": 0
+   }
+  },
+  {
+   "number": 2285,
+   "result": {
+    "ok": false,
+    "pending": false,
+    "gaps": [
+     "PR is closed, not open",
+     "no gate log v1 comment on the PR at this head",
+     "cross-lab signatures at head (core lane): need 2 distinct lab(s), have 0 (none)"
+    ],
+    "missing": [
+     "no gate log v1 comment on the PR at this head",
+     "cross-lab signatures at head (core lane): need 2 distinct lab(s), have 0 (none)"
+    ],
+    "refused": [
+     "PR is closed, not open"
+    ],
+    "reviewerLabs": [],
+    "authorLabs": [
+     "google"
+    ],
+    "fullCi": [],
+    "behindBy": 0
+   }
+  },
+  {
+   "number": 2287,
+   "result": {
+    "ok": false,
+    "pending": false,
+    "gaps": [
+     "PR is closed, not open",
+     "gate log: missing guard-checks pick: bun test --isolate test/build",
+     "gate log: missing guard-checks pick: bun test --isolate test/build/release-automation.test.ts",
+     "gate log: missing guard-checks pick: bun run a11y-name-role-a:check",
+     "gate log: missing guard-checks pick: bun run a11y-wrapper-opt-in:check",
+     "gate log: missing guard-checks pick: bun run a11y-name-role-e:check",
+     "gate log: missing guard-checks pick: bun run a18-card-actions:check",
+     "gate log: missing guard-checks pick: bun run direction-late-mount:check",
+     "gate log: missing guard-checks pick: bun run keyboard-focus:check",
+     "gate log: missing guard-checks pick: bun run timepicker-transitions:check",
+     "gate log: missing guard-checks pick: bun run timepicker-seconds-width:check",
+     "gate log: missing guard-checks pick: bun run icon-button-shape-default:check",
+     "gate log: missing guard-checks pick: bun run undefined-defaults:check",
+     "gate log: missing guard-checks pick: bun run button-group-selected-label-motion:check",
+     "gate log: missing guard-checks pick: bun run timepicker-throw:check",
+     "gate log: missing guard-checks pick: bun run timepicker-capture-loss:check",
+     "gate log: missing guard-checks pick: bun run timepicker-scroll-bounds:check",
+     "gate log: missing guard-checks pick: bun run drift-822:check",
+     "gate log: missing guard-checks pick: bun run bottom-sheet-motion:check",
+     "gate log: missing guard-checks pick: bun run wrapper-values:check",
+     "gate log: missing guard-checks pick: bun run menu-opener-zoom:check",
+     "gate log: missing guard-checks pick: bun run list-row-refresh-focus:check",
+     "gate log: missing guard-checks pick: bun run list-element-controls:check",
+     "gate log: missing guard-checks pick: bun run search-fullscreen-jump:check",
+     "gate log: missing guard-checks pick: bun run navigation-rail-toggle-ripple:check",
+     "gate log: missing guard-checks pick: bun run datepicker-mouse-open-focus:check",
+     "gate log: missing guard-checks pick: bun run forced-colors-edges-firefox:check",
+     "gate log: missing guard-checks pick: bun run drawer-section-height-motion:check",
+     "gate log: missing guard-checks pick: bun run timepicker-toggle-ripple:check",
+     "gate log: missing guard-checks pick: bun run ssr-upgrade-webkit:check"
+    ],
+    "missing": [],
+    "refused": [
+     "PR is closed, not open",
+     "gate log: missing guard-checks pick: bun test --isolate test/build",
+     "gate log: missing guard-checks pick: bun test --isolate test/build/release-automation.test.ts",
+     "gate log: missing guard-checks pick: bun run a11y-name-role-a:check",
+     "gate log: missing guard-checks pick: bun run a11y-wrapper-opt-in:check",
+     "gate log: missing guard-checks pick: bun run a11y-name-role-e:check",
+     "gate log: missing guard-checks pick: bun run a18-card-actions:check",
+     "gate log: missing guard-checks pick: bun run direction-late-mount:check",
+     "gate log: missing guard-checks pick: bun run keyboard-focus:check",
+     "gate log: missing guard-checks pick: bun run timepicker-transitions:check",
+     "gate log: missing guard-checks pick: bun run timepicker-seconds-width:check",
+     "gate log: missing guard-checks pick: bun run icon-button-shape-default:check",
+     "gate log: missing guard-checks pick: bun run undefined-defaults:check",
+     "gate log: missing guard-checks pick: bun run button-group-selected-label-motion:check",
+     "gate log: missing guard-checks pick: bun run timepicker-throw:check",
+     "gate log: missing guard-checks pick: bun run timepicker-capture-loss:check",
+     "gate log: missing guard-checks pick: bun run timepicker-scroll-bounds:check",
+     "gate log: missing guard-checks pick: bun run drift-822:check",
+     "gate log: missing guard-checks pick: bun run bottom-sheet-motion:check",
+     "gate log: missing guard-checks pick: bun run wrapper-values:check",
+     "gate log: missing guard-checks pick: bun run menu-opener-zoom:check",
+     "gate log: missing guard-checks pick: bun run list-row-refresh-focus:check",
+     "gate log: missing guard-checks pick: bun run list-element-controls:check",
+     "gate log: missing guard-checks pick: bun run search-fullscreen-jump:check",
+     "gate log: missing guard-checks pick: bun run navigation-rail-toggle-ripple:check",
+     "gate log: missing guard-checks pick: bun run datepicker-mouse-open-focus:check",
+     "gate log: missing guard-checks pick: bun run forced-colors-edges-firefox:check",
+     "gate log: missing guard-checks pick: bun run drawer-section-height-motion:check",
+     "gate log: missing guard-checks pick: bun run timepicker-toggle-ripple:check",
+     "gate log: missing guard-checks pick: bun run ssr-upgrade-webkit:check"
+    ],
+    "lane": "fast",
+    "reviewerLabs": [
+     "xai",
+     "zhipu"
+    ],
+    "authorLabs": [
+     "deepseek",
+     "google"
+    ],
+    "fullCi": [],
+    "behindBy": 0
+   }
+  },
+  {
+   "number": 2274,
+   "result": {
+    "ok": false,
+    "pending": false,
+    "gaps": [
+     "PR is closed, not open",
+     "gate log: missing guard-checks pick: bun test --isolate test/build",
+     "gate log: missing guard-checks pick: bun test --isolate test/styles",
+     "gate log: missing guard-checks pick: bun run forced-colors-edges-firefox:check",
+     "gate log: missing guard-checks pick: bun run direction-late-mount:check",
+     "gate log: missing guard-checks pick: bun run keyboard-focus:check",
+     "gate log: missing guard-checks pick: bun run timepicker-transitions:check",
+     "gate log: missing guard-checks pick: bun run timepicker-seconds-width:check",
+     "gate log: missing guard-checks pick: bun run icon-button-shape-default:check",
+     "gate log: missing guard-checks pick: bun test --isolate test/build/release-automation.test.ts",
+     "named full CI run 51936938895 could not be read (not found)",
+     "release PR into main names no green Full CI run at this head",
+     "release commit c4b968c25834 has unreadable source pull request associations",
+     "release commit 782b60a51581 has unreadable source pull request associations",
+     "release commit f4c1c443c16f has unreadable source pull request associations",
+     "release commit c05e06a8f46f has unreadable source pull request associations",
+     "release commit 79423252b8ad has unreadable source pull request associations",
+     "release commit 0543d77afcaf has unreadable source pull request associations",
+     "release commit e381875a6364 has unreadable source pull request associations",
+     "release commit 8ea2f9557bd4 has unreadable source pull request associations",
+     "release commit 0dd5656bebaf has unreadable source pull request associations",
+     "release commit 19912cffb85f has unreadable source pull request associations",
+     "release commit 175db24ccf05 has unreadable source pull request associations",
+     "release commit 4b6222f75e0f has unreadable source pull request associations",
+     "release commit d6912ead6452 has unreadable source pull request associations",
+     "release commit 760bd893d9dd has unreadable source pull request associations",
+     "release commit 4f38b6118019 has unreadable source pull request associations",
+     "cross-lab signatures at head (core lane): need 2 distinct lab(s), have 1 (zhipu)"
+    ],
+    "missing": [
+     "release commit c4b968c25834 has unreadable source pull request associations",
+     "release commit 782b60a51581 has unreadable source pull request associations",
+     "release commit f4c1c443c16f has unreadable source pull request associations",
+     "release commit c05e06a8f46f has unreadable source pull request associations",
+     "release commit 79423252b8ad has unreadable source pull request associations",
+     "release commit 0543d77afcaf has unreadable source pull request associations",
+     "release commit e381875a6364 has unreadable source pull request associations",
+     "release commit 8ea2f9557bd4 has unreadable source pull request associations",
+     "release commit 0dd5656bebaf has unreadable source pull request associations",
+     "release commit 19912cffb85f has unreadable source pull request associations",
+     "release commit 175db24ccf05 has unreadable source pull request associations",
+     "release commit 4b6222f75e0f has unreadable source pull request associations",
+     "release commit d6912ead6452 has unreadable source pull request associations",
+     "release commit 760bd893d9dd has unreadable source pull request associations",
+     "release commit 4f38b6118019 has unreadable source pull request associations",
+     "cross-lab signatures at head (core lane): need 2 distinct lab(s), have 1 (zhipu)"
+    ],
+    "refused": [
+     "PR is closed, not open",
+     "gate log: missing guard-checks pick: bun test --isolate test/build",
+     "gate log: missing guard-checks pick: bun test --isolate test/styles",
+     "gate log: missing guard-checks pick: bun run forced-colors-edges-firefox:check",
+     "gate log: missing guard-checks pick: bun run direction-late-mount:check",
+     "gate log: missing guard-checks pick: bun run keyboard-focus:check",
+     "gate log: missing guard-checks pick: bun run timepicker-transitions:check",
+     "gate log: missing guard-checks pick: bun run timepicker-seconds-width:check",
+     "gate log: missing guard-checks pick: bun run icon-button-shape-default:check",
+     "gate log: missing guard-checks pick: bun test --isolate test/build/release-automation.test.ts",
+     "named full CI run 51936938895 could not be read (not found)",
+     "release PR into main names no green Full CI run at this head"
+    ],
+    "lane": "core",
+    "reviewerLabs": [
+     "zhipu"
+    ],
+    "authorLabs": [
+     "deepseek",
+     "google"
+    ],
+    "fullCi": [
+     "51936938895"
+    ],
+    "behindBy": 0
+   }
+  },
+  {
+   "number": 2271,
+   "result": {
+    "ok": false,
+    "pending": false,
+    "gaps": [
+     "PR is closed, not open",
+     "gate log: missing guard-checks pick: bun test --isolate test/build",
+     "gate log: missing guard-checks pick: bun test --isolate test/styles",
+     "gate log: missing guard-checks pick: bun run forced-colors-edges-firefox:check",
+     "gate log: missing guard-checks pick: bun run direction-late-mount:check",
+     "gate log: missing guard-checks pick: bun run keyboard-focus:check",
+     "gate log: missing guard-checks pick: bun run timepicker-transitions:check",
+     "gate log: missing guard-checks pick: bun run timepicker-seconds-width:check",
+     "gate log: missing guard-checks pick: bun run icon-button-shape-default:check"
+    ],
+    "missing": [],
+    "refused": [
+     "PR is closed, not open",
+     "gate log: missing guard-checks pick: bun test --isolate test/build",
+     "gate log: missing guard-checks pick: bun test --isolate test/styles",
+     "gate log: missing guard-checks pick: bun run forced-colors-edges-firefox:check",
+     "gate log: missing guard-checks pick: bun run direction-late-mount:check",
+     "gate log: missing guard-checks pick: bun run keyboard-focus:check",
+     "gate log: missing guard-checks pick: bun run timepicker-transitions:check",
+     "gate log: missing guard-checks pick: bun run timepicker-seconds-width:check",
+     "gate log: missing guard-checks pick: bun run icon-button-shape-default:check"
+    ],
+    "lane": "fast",
+    "reviewerLabs": [
+     "xai",
+     "zhipu"
+    ],
+    "authorLabs": [
+     "deepseek",
+     "google"
+    ],
+    "fullCi": [],
+    "behindBy": 0
+   }
+  },
+  {
+   "number": 2219,
+   "result": {
+    "ok": false,
+    "pending": false,
+    "gaps": [
+     "PR is closed, not open",
+     "no gate log v1 comment on the PR at this head",
+     "cross-lab signatures at head (fast lane): need 1 distinct lab(s), have 0 (none)"
+    ],
+    "missing": [
+     "no gate log v1 comment on the PR at this head",
+     "cross-lab signatures at head (fast lane): need 1 distinct lab(s), have 0 (none)"
+    ],
+    "refused": [
+     "PR is closed, not open"
+    ],
+    "reviewerLabs": [],
+    "authorLabs": [
+     "openai"
+    ],
+    "fullCi": [],
+    "behindBy": 0
+   }
+  },
+  {
+   "number": 2212,
+   "result": {
+    "ok": false,
+    "pending": false,
+    "gaps": [
+     "PR is closed, not open",
+     "no gate log v1 comment on the PR at this head",
+     "cross-lab signatures at head (fast lane): need 1 distinct lab(s), have 0 (none)"
+    ],
+    "missing": [
+     "no gate log v1 comment on the PR at this head",
+     "cross-lab signatures at head (fast lane): need 1 distinct lab(s), have 0 (none)"
+    ],
+    "refused": [
+     "PR is closed, not open"
+    ],
+    "reviewerLabs": [],
+    "authorLabs": [
+     "openai"
+    ],
+    "fullCi": [],
+    "behindBy": 0
+   }
+  },
+  {
+   "number": 2243,
+   "result": {
+    "ok": false,
+    "pending": false,
+    "gaps": [
+     "PR is closed, not open",
+     "gate log: missing guard-checks pick: bun test --isolate test/build",
+     "gate log: missing guard-checks pick: bun test --isolate test/build/ci-receipts.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/build/ci-retry-policy.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/build/shadow-author-proof.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/build/shadow-minor-staging.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/build/shadow-owner-promotion.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/build/shadow-patch-orchestration.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/build/shadow-review-router.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/scripts/gate-log.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/scripts/independent-verifier.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/scripts/merge-evidence.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/scripts/merge-writer-shadow.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/scripts/release-freeze-shadow.test.ts",
+     "gate log: missing guard-checks pick: bun run a11y-name-role-a:check",
+     "gate log: missing guard-checks pick: bun run a11y-wrapper-opt-in:check",
+     "gate log: missing guard-checks pick: bun run a11y-name-role-e:check",
+     "gate log: missing guard-checks pick: bun run a18-card-actions:check",
+     "gate log: missing guard-checks pick: bun run direction-late-mount:check",
+     "gate log: missing guard-checks pick: bun run keyboard-focus:check",
+     "gate log: missing guard-checks pick: bun run timepicker-transitions:check",
+     "gate log: missing guard-checks pick: bun run timepicker-seconds-width:check",
+     "gate log: missing guard-checks pick: bun run icon-button-shape-default:check",
+     "gate log: missing guard-checks pick: bun run undefined-defaults:check",
+     "gate log: missing guard-checks pick: bun run button-group-selected-label-motion:check",
+     "gate log: missing guard-checks pick: bun run timepicker-throw:check",
+     "gate log: missing guard-checks pick: bun run timepicker-capture-loss:check",
+     "gate log: missing guard-checks pick: bun run timepicker-scroll-bounds:check",
+     "gate log: missing guard-checks pick: bun run drift-822:check",
+     "gate log: missing guard-checks pick: bun run bottom-sheet-motion:check",
+     "gate log: missing guard-checks pick: bun run wrapper-values:check",
+     "gate log: missing guard-checks pick: bun run menu-opener-zoom:check",
+     "gate log: missing guard-checks pick: bun run list-row-refresh-focus:check",
+     "gate log: missing guard-checks pick: bun run list-element-controls:check",
+     "gate log: missing guard-checks pick: bun run search-fullscreen-jump:check",
+     "gate log: missing guard-checks pick: bun run navigation-rail-toggle-ripple:check",
+     "gate log: missing guard-checks pick: bun run datepicker-mouse-open-focus:check",
+     "gate log: missing guard-checks pick: bun run forced-colors-edges-firefox:check",
+     "gate log: missing guard-checks pick: bun run drawer-section-height-motion:check",
+     "gate log: missing guard-checks pick: bun run timepicker-toggle-ripple:check",
+     "gate log: missing guard-checks pick: bun run ssr-upgrade-webkit:check"
+    ],
+    "missing": [],
+    "refused": [
+     "PR is closed, not open",
+     "gate log: missing guard-checks pick: bun test --isolate test/build",
+     "gate log: missing guard-checks pick: bun test --isolate test/build/ci-receipts.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/build/ci-retry-policy.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/build/shadow-author-proof.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/build/shadow-minor-staging.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/build/shadow-owner-promotion.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/build/shadow-patch-orchestration.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/build/shadow-review-router.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/scripts/gate-log.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/scripts/independent-verifier.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/scripts/merge-evidence.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/scripts/merge-writer-shadow.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/scripts/release-freeze-shadow.test.ts",
+     "gate log: missing guard-checks pick: bun run a11y-name-role-a:check",
+     "gate log: missing guard-checks pick: bun run a11y-wrapper-opt-in:check",
+     "gate log: missing guard-checks pick: bun run a11y-name-role-e:check",
+     "gate log: missing guard-checks pick: bun run a18-card-actions:check",
+     "gate log: missing guard-checks pick: bun run direction-late-mount:check",
+     "gate log: missing guard-checks pick: bun run keyboard-focus:check",
+     "gate log: missing guard-checks pick: bun run timepicker-transitions:check",
+     "gate log: missing guard-checks pick: bun run timepicker-seconds-width:check",
+     "gate log: missing guard-checks pick: bun run icon-button-shape-default:check",
+     "gate log: missing guard-checks pick: bun run undefined-defaults:check",
+     "gate log: missing guard-checks pick: bun run button-group-selected-label-motion:check",
+     "gate log: missing guard-checks pick: bun run timepicker-throw:check",
+     "gate log: missing guard-checks pick: bun run timepicker-capture-loss:check",
+     "gate log: missing guard-checks pick: bun run timepicker-scroll-bounds:check",
+     "gate log: missing guard-checks pick: bun run drift-822:check",
+     "gate log: missing guard-checks pick: bun run bottom-sheet-motion:check",
+     "gate log: missing guard-checks pick: bun run wrapper-values:check",
+     "gate log: missing guard-checks pick: bun run menu-opener-zoom:check",
+     "gate log: missing guard-checks pick: bun run list-row-refresh-focus:check",
+     "gate log: missing guard-checks pick: bun run list-element-controls:check",
+     "gate log: missing guard-checks pick: bun run search-fullscreen-jump:check",
+     "gate log: missing guard-checks pick: bun run navigation-rail-toggle-ripple:check",
+     "gate log: missing guard-checks pick: bun run datepicker-mouse-open-focus:check",
+     "gate log: missing guard-checks pick: bun run forced-colors-edges-firefox:check",
+     "gate log: missing guard-checks pick: bun run drawer-section-height-motion:check",
+     "gate log: missing guard-checks pick: bun run timepicker-toggle-ripple:check",
+     "gate log: missing guard-checks pick: bun run ssr-upgrade-webkit:check"
+    ],
+    "lane": "core",
+    "reviewerLabs": [
+     "mistral",
+     "zhipu"
+    ],
+    "authorLabs": [
+     "openai",
+     "deepseek"
+    ],
+    "fullCi": [],
+    "behindBy": 0
+   }
+  },
+  {
+   "number": 2224,
+   "result": {
+    "ok": false,
+    "pending": false,
+    "gaps": [
+     "PR is closed, not open",
+     "PR is a draft",
+     "no gate log v1 comment on the PR at this head",
+     "cross-lab signatures at head (fast lane): need 1 distinct lab(s), have 0 (none)"
+    ],
+    "missing": [
+     "PR is a draft",
+     "no gate log v1 comment on the PR at this head",
+     "cross-lab signatures at head (fast lane): need 1 distinct lab(s), have 0 (none)"
+    ],
+    "refused": [
+     "PR is closed, not open"
+    ],
+    "reviewerLabs": [],
+    "authorLabs": [
+     "openai"
+    ],
+    "fullCi": [],
+    "behindBy": 0
+   }
+  },
+  {
+   "number": 2223,
+   "result": {
+    "ok": false,
+    "pending": false,
+    "gaps": [
+     "PR is closed, not open",
+     "PR is a draft",
+     "no gate log v1 comment on the PR at this head",
+     "cross-lab signatures at head (fast lane): need 1 distinct lab(s), have 0 (none)"
+    ],
+    "missing": [
+     "PR is a draft",
+     "no gate log v1 comment on the PR at this head",
+     "cross-lab signatures at head (fast lane): need 1 distinct lab(s), have 0 (none)"
+    ],
+    "refused": [
+     "PR is closed, not open"
+    ],
+    "reviewerLabs": [],
+    "authorLabs": [
+     "openai"
+    ],
+    "fullCi": [],
+    "behindBy": 0
+   }
+  },
+  {
+   "number": 2222,
+   "result": {
+    "ok": false,
+    "pending": false,
+    "gaps": [
+     "PR is closed, not open",
+     "PR is a draft",
+     "no gate log v1 comment on the PR at this head",
+     "cross-lab signatures at head (fast lane): need 1 distinct lab(s), have 0 (none)"
+    ],
+    "missing": [
+     "PR is a draft",
+     "no gate log v1 comment on the PR at this head",
+     "cross-lab signatures at head (fast lane): need 1 distinct lab(s), have 0 (none)"
+    ],
+    "refused": [
+     "PR is closed, not open"
+    ],
+    "reviewerLabs": [],
+    "authorLabs": [
+     "openai"
+    ],
+    "fullCi": [],
+    "behindBy": 0
+   }
+  },
+  {
+   "number": 2220,
+   "result": {
+    "ok": false,
+    "pending": false,
+    "gaps": [
+     "PR is closed, not open",
+     "PR is a draft",
+     "no gate log v1 comment on the PR at this head",
+     "cross-lab signatures at head (fast lane): need 1 distinct lab(s), have 0 (none)"
+    ],
+    "missing": [
+     "PR is a draft",
+     "no gate log v1 comment on the PR at this head",
+     "cross-lab signatures at head (fast lane): need 1 distinct lab(s), have 0 (none)"
+    ],
+    "refused": [
+     "PR is closed, not open"
+    ],
+    "reviewerLabs": [],
+    "authorLabs": [
+     "openai"
+    ],
+    "fullCi": [],
+    "behindBy": 0
+   }
+  },
+  {
+   "number": 2218,
+   "result": {
+    "ok": false,
+    "pending": false,
+    "gaps": [
+     "PR is closed, not open",
+     "no gate log v1 comment on the PR at this head",
+     "cross-lab signatures at head (fast lane): need 1 distinct lab(s), have 0 (none)"
+    ],
+    "missing": [
+     "no gate log v1 comment on the PR at this head",
+     "cross-lab signatures at head (fast lane): need 1 distinct lab(s), have 0 (none)"
+    ],
+    "refused": [
+     "PR is closed, not open"
+    ],
+    "reviewerLabs": [],
+    "authorLabs": [
+     "openai"
+    ],
+    "fullCi": [],
+    "behindBy": 0
+   }
+  },
+  {
+   "number": 2217,
+   "result": {
+    "ok": false,
+    "pending": false,
+    "gaps": [
+     "PR is closed, not open",
+     "no gate log v1 comment on the PR at this head",
+     "cross-lab signatures at head (fast lane): need 1 distinct lab(s), have 0 (none)"
+    ],
+    "missing": [
+     "no gate log v1 comment on the PR at this head",
+     "cross-lab signatures at head (fast lane): need 1 distinct lab(s), have 0 (none)"
+    ],
+    "refused": [
+     "PR is closed, not open"
+    ],
+    "reviewerLabs": [],
+    "authorLabs": [
+     "openai"
+    ],
+    "fullCi": [],
+    "behindBy": 0
+   }
+  },
+  {
+   "number": 2216,
+   "result": {
+    "ok": false,
+    "pending": false,
+    "gaps": [
+     "PR is closed, not open",
+     "no gate log v1 comment on the PR at this head",
+     "cross-lab signatures at head (fast lane): need 1 distinct lab(s), have 0 (none)"
+    ],
+    "missing": [
+     "no gate log v1 comment on the PR at this head",
+     "cross-lab signatures at head (fast lane): need 1 distinct lab(s), have 0 (none)"
+    ],
+    "refused": [
+     "PR is closed, not open"
+    ],
+    "reviewerLabs": [],
+    "authorLabs": [
+     "openai"
+    ],
+    "fullCi": [],
+    "behindBy": 0
+   }
+  },
+  {
+   "number": 2214,
+   "result": {
+    "ok": false,
+    "pending": false,
+    "gaps": [
+     "PR is closed, not open",
+     "no gate log v1 comment on the PR at this head",
+     "cross-lab signatures at head (fast lane): need 1 distinct lab(s), have 0 (none)"
+    ],
+    "missing": [
+     "no gate log v1 comment on the PR at this head",
+     "cross-lab signatures at head (fast lane): need 1 distinct lab(s), have 0 (none)"
+    ],
+    "refused": [
+     "PR is closed, not open"
+    ],
+    "reviewerLabs": [],
+    "authorLabs": [
+     "openai"
+    ],
+    "fullCi": [],
+    "behindBy": 0
+   }
+  },
+  {
+   "number": 2087,
+   "result": {
+    "ok": false,
+    "pending": false,
+    "gaps": [
+     "PR is closed, not open",
+     "no gate log v1 comment on the PR at this head",
+     "cross-lab signatures at head (core lane): need 2 distinct lab(s), have 0 (none)"
+    ],
+    "missing": [
+     "no gate log v1 comment on the PR at this head",
+     "cross-lab signatures at head (core lane): need 2 distinct lab(s), have 0 (none)"
+    ],
+    "refused": [
+     "PR is closed, not open"
+    ],
+    "reviewerLabs": [],
+    "authorLabs": [
+     "deepseek",
+     "google"
+    ],
+    "fullCi": [],
+    "behindBy": 0
+   }
+  },
+  {
+   "number": 2247,
+   "result": {
+    "ok": false,
+    "pending": false,
+    "gaps": [
+     "PR is closed, not open",
+     "no gate log v1 comment on the PR at this head",
+     "cross-lab signatures at head (fast lane): need 1 distinct lab(s), have 0 (none)"
+    ],
+    "missing": [
+     "no gate log v1 comment on the PR at this head",
+     "cross-lab signatures at head (fast lane): need 1 distinct lab(s), have 0 (none)"
+    ],
+    "refused": [
+     "PR is closed, not open"
+    ],
+    "reviewerLabs": [],
+    "authorLabs": [
+     "deepseek"
+    ],
+    "fullCi": [],
+    "behindBy": 0
+   }
+  },
+  {
+   "number": 2225,
+   "result": {
+    "ok": false,
+    "pending": false,
+    "gaps": [
+     "PR is closed, not open",
+     "gate log: missing guard-checks pick: bun test --isolate test/build",
+     "gate log: missing guard-checks pick: bun run direction-late-mount:check",
+     "gate log: missing guard-checks pick: bun run keyboard-focus:check",
+     "gate log: missing guard-checks pick: bun run timepicker-transitions:check",
+     "gate log: missing guard-checks pick: bun run timepicker-seconds-width:check",
+     "gate log: missing guard-checks pick: bun run icon-button-shape-default:check",
+     "gate log: missing guard-checks pick: bun run drawer-section-height-motion:check",
+     "gate log: missing guard-checks pick: bun test --isolate test/components/drawer.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/core/material-shapes.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/core/shape-morph.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/core/shapes.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/elements/drawer.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/fixtures/schema-callers/schema-callers.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/scripts/gate-log.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/scripts/gate-run-evidence.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/scripts/probe-resolver.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/scripts/probe-sweep.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/scripts/token-generator.test.ts",
+     "gate log: missing guard-checks pick: PROTOTYPE_BASE_SHA=931e694cba154f664fd74bf9a585e43d4c010449 bun run bottom-app-bar-toolbar:check"
+    ],
+    "missing": [],
+    "refused": [
+     "PR is closed, not open",
+     "gate log: missing guard-checks pick: bun test --isolate test/build",
+     "gate log: missing guard-checks pick: bun run direction-late-mount:check",
+     "gate log: missing guard-checks pick: bun run keyboard-focus:check",
+     "gate log: missing guard-checks pick: bun run timepicker-transitions:check",
+     "gate log: missing guard-checks pick: bun run timepicker-seconds-width:check",
+     "gate log: missing guard-checks pick: bun run icon-button-shape-default:check",
+     "gate log: missing guard-checks pick: bun run drawer-section-height-motion:check",
+     "gate log: missing guard-checks pick: bun test --isolate test/components/drawer.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/core/material-shapes.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/core/shape-morph.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/core/shapes.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/elements/drawer.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/fixtures/schema-callers/schema-callers.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/scripts/gate-log.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/scripts/gate-run-evidence.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/scripts/probe-resolver.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/scripts/probe-sweep.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/scripts/token-generator.test.ts",
+     "gate log: missing guard-checks pick: PROTOTYPE_BASE_SHA=931e694cba154f664fd74bf9a585e43d4c010449 bun run bottom-app-bar-toolbar:check"
+    ],
+    "lane": "core",
+    "reviewerLabs": [
+     "mistral",
+     "zhipu"
+    ],
+    "authorLabs": [
+     "google",
+     "deepseek"
+    ],
+    "fullCi": [],
+    "behindBy": 0
+   }
+  },
+  {
+   "number": 2093,
+   "result": {
+    "ok": false,
+    "pending": false,
+    "gaps": [
+     "PR is closed, not open",
+     "no gate log v1 comment on the PR at this head",
+     "cross-lab signatures at head (core lane): need 2 distinct lab(s), have 0 (none)"
+    ],
+    "missing": [
+     "no gate log v1 comment on the PR at this head",
+     "cross-lab signatures at head (core lane): need 2 distinct lab(s), have 0 (none)"
+    ],
+    "refused": [
+     "PR is closed, not open"
+    ],
+    "reviewerLabs": [],
+    "authorLabs": [
+     "google"
+    ],
+    "fullCi": [],
+    "behindBy": 0
+   }
+  },
+  {
+   "number": 2091,
+   "result": {
+    "ok": false,
+    "pending": false,
+    "gaps": [
+     "PR is closed, not open",
+     "no gate log v1 comment on the PR at this head",
+     "cross-lab signatures at head (core lane): need 2 distinct lab(s), have 0 (none)"
+    ],
+    "missing": [
+     "no gate log v1 comment on the PR at this head",
+     "cross-lab signatures at head (core lane): need 2 distinct lab(s), have 0 (none)"
+    ],
+    "refused": [
+     "PR is closed, not open"
+    ],
+    "reviewerLabs": [],
+    "authorLabs": [
+     "google"
+    ],
+    "fullCi": [],
+    "behindBy": 0
+   }
+  },
+  {
+   "number": 2065,
+   "result": {
+    "ok": false,
+    "pending": false,
+    "gaps": [
+     "PR is closed, not open",
+     "no gate log v1 comment on the PR at this head",
+     "cross-lab signatures at head (core lane): need 2 distinct lab(s), have 0 (none)"
+    ],
+    "missing": [
+     "no gate log v1 comment on the PR at this head",
+     "cross-lab signatures at head (core lane): need 2 distinct lab(s), have 0 (none)"
+    ],
+    "refused": [
+     "PR is closed, not open"
+    ],
+    "reviewerLabs": [],
+    "authorLabs": [
+     "google"
+    ],
+    "fullCi": [],
+    "behindBy": 0
+   }
+  },
+  {
+   "number": 1980,
+   "result": {
+    "ok": false,
+    "pending": false,
+    "gaps": [
+     "PR is closed, not open",
+     "no gate log v1 comment on the PR at this head",
+     "cross-lab signatures at head (fast lane): need 1 distinct lab(s), have 0 (none)"
+    ],
+    "missing": [
+     "no gate log v1 comment on the PR at this head",
+     "cross-lab signatures at head (fast lane): need 1 distinct lab(s), have 0 (none)"
+    ],
+    "refused": [
+     "PR is closed, not open"
+    ],
+    "reviewerLabs": [],
+    "authorLabs": [
+     "google"
+    ],
+    "fullCi": [],
+    "behindBy": 0
+   }
+  },
+  {
+   "number": 2262,
+   "result": {
+    "ok": false,
+    "pending": false,
+    "gaps": [
+     "PR is closed, not open",
+     "no gate log v1 comment on the PR at this head",
+     "cross-lab signatures at head (core lane): need 2 distinct lab(s), have 0 (none)"
+    ],
+    "missing": [
+     "no gate log v1 comment on the PR at this head",
+     "cross-lab signatures at head (core lane): need 2 distinct lab(s), have 0 (none)"
+    ],
+    "refused": [
+     "PR is closed, not open"
+    ],
+    "reviewerLabs": [],
+    "authorLabs": [
+     "google",
+     "deepseek"
+    ],
+    "fullCi": [],
+    "behindBy": 0
+   }
+  },
+  {
+   "number": 2256,
+   "result": {
+    "ok": false,
+    "pending": false,
+    "gaps": [
+     "PR is closed, not open",
+     "no gate log v1 comment on the PR at this head",
+     "cross-lab signatures at head (fast lane): need 1 distinct lab(s), have 0 (none)"
+    ],
+    "missing": [
+     "no gate log v1 comment on the PR at this head",
+     "cross-lab signatures at head (fast lane): need 1 distinct lab(s), have 0 (none)"
+    ],
+    "refused": [
+     "PR is closed, not open"
+    ],
+    "reviewerLabs": [],
+    "authorLabs": [
+     "deepseek"
+    ],
+    "fullCi": [],
+    "behindBy": 14
+   }
+  },
+  {
+   "number": 2115,
+   "result": {
+    "ok": false,
+    "pending": false,
+    "gaps": [
+     "PR is closed, not open",
+     "gate log: missing guard-checks pick: bun test --isolate test/build",
+     "gate log: missing guard-checks pick: bun test --isolate test/fixtures/schema-callers/schema-callers.test.ts",
+     "cross-lab signatures at head (fast lane): need 1 distinct lab(s), have 0 (none)"
+    ],
+    "missing": [
+     "cross-lab signatures at head (fast lane): need 1 distinct lab(s), have 0 (none)"
+    ],
+    "refused": [
+     "PR is closed, not open",
+     "gate log: missing guard-checks pick: bun test --isolate test/build",
+     "gate log: missing guard-checks pick: bun test --isolate test/fixtures/schema-callers/schema-callers.test.ts"
+    ],
+    "lane": "fast",
+    "reviewerLabs": [],
+    "authorLabs": [
+     "google"
+    ],
+    "fullCi": [],
+    "behindBy": 0
+   }
+  },
+  {
+   "number": 2273,
+   "result": {
+    "ok": false,
+    "pending": false,
+    "gaps": [
+     "PR is closed, not open",
+     "no gate log v1 comment on the PR at this head",
+     "cross-lab signatures at head (core lane): need 2 distinct lab(s), have 0 (none)"
+    ],
+    "missing": [
+     "no gate log v1 comment on the PR at this head",
+     "cross-lab signatures at head (core lane): need 2 distinct lab(s), have 0 (none)"
+    ],
+    "refused": [
+     "PR is closed, not open"
+    ],
+    "reviewerLabs": [],
+    "authorLabs": [
+     "openai",
+     "deepseek",
+     "google"
+    ],
+    "fullCi": [],
+    "behindBy": 0
+   }
+  },
+  {
+   "number": 2272,
+   "result": {
+    "ok": false,
+    "pending": false,
+    "gaps": [
+     "PR is closed, not open",
+     "gate log: missing guard-checks pick: bun test --isolate test/build",
+     "gate log: missing guard-checks pick: bun test --isolate test/styles",
+     "gate log: missing guard-checks pick: bun run forced-colors-edges-firefox:check",
+     "gate log: missing guard-checks pick: bun run a11y-name-role-a:check",
+     "gate log: missing guard-checks pick: bun run direction-late-mount:check",
+     "gate log: missing guard-checks pick: bun run keyboard-focus:check",
+     "gate log: missing guard-checks pick: bun run timepicker-transitions:check",
+     "gate log: missing guard-checks pick: bun run timepicker-seconds-width:check",
+     "gate log: missing guard-checks pick: bun run icon-button-shape-default:check",
+     "gate log: missing guard-checks pick: bun run bottom-sheet-motion:check",
+     "gate log: missing guard-checks pick: bun run select-field-parity:check",
+     "gate log: missing guard-checks pick: bun run drawer-expand-on-active:check",
+     "gate log: missing guard-checks pick: bun run menu-opener-zoom:check",
+     "gate log: missing guard-checks pick: bun run search-fullscreen-jump:check",
+     "gate log: missing guard-checks pick: bun run navigation-rail-toggle-ripple:check",
+     "gate log: missing guard-checks pick: bun run drawer-section-height-motion:check",
+     "gate log: missing guard-checks pick: bun test --isolate test/scripts/merge-evidence.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/styles/sass-config.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/styles/shape-logical-corners.test.ts",
+     "named full CI run 51864821790 could not be read (not found)",
+     "release PR into main names no green Full CI run at this head",
+     "release commit d0c3bc95a1dd has unreadable source pull request associations",
+     "release commit 9a01cb84d3e3 has unreadable source pull request associations",
+     "release commit 514e190215aa has unreadable source pull request associations",
+     "release commit e13893a63c51 has unreadable source pull request associations",
+     "release commit 6d1d13a71a64 has unreadable source pull request associations",
+     "release commit 1396239e3c7e has unreadable source pull request associations",
+     "release commit cf5734101c10 has unreadable source pull request associations",
+     "release commit f60112af5188 has unreadable source pull request associations",
+     "release commit 7937f0261932 has unreadable source pull request associations",
+     "release commit bae08a98d120 has unreadable source pull request associations",
+     "release commit 54c00387d01e has unreadable source pull request associations",
+     "release commit 428eb5e94352 has unreadable source pull request associations",
+     "release commit 668dfc1821bb has unreadable source pull request associations",
+     "release commit 68c7acc03c9c has unreadable source pull request associations",
+     "release commit a935a263d765 has unreadable source pull request associations",
+     "release commit 90a52694003b has unreadable source pull request associations",
+     "release commit 167f3fb6e3bf has unreadable source pull request associations",
+     "release commit d180f4f0c906 has unreadable source pull request associations",
+     "release commit a4238de8fc67 has unreadable source pull request associations",
+     "release commit 092d6b1d5549 has unreadable source pull request associations",
+     "release commit 1e02f7dc63ed has unreadable source pull request associations",
+     "release commit 04adfb974d00 has unreadable source pull request associations",
+     "release commit 30b73aa02e43 has unreadable source pull request associations",
+     "release commit 90cb654a61b5 has unreadable source pull request associations",
+     "release commit 91643bab8da5 has unreadable source pull request associations",
+     "release commit 11b6f5c3e564 has unreadable source pull request associations",
+     "release commit 623360686347 has unreadable source pull request associations",
+     "release commit f5b7e2ac9e8b has unreadable source pull request associations",
+     "release commit ce89c1294924 has unreadable source pull request associations",
+     "release commit 89ec61acedc0 has unreadable source pull request associations"
+    ],
+    "missing": [
+     "release commit d0c3bc95a1dd has unreadable source pull request associations",
+     "release commit 9a01cb84d3e3 has unreadable source pull request associations",
+     "release commit 514e190215aa has unreadable source pull request associations",
+     "release commit e13893a63c51 has unreadable source pull request associations",
+     "release commit 6d1d13a71a64 has unreadable source pull request associations",
+     "release commit 1396239e3c7e has unreadable source pull request associations",
+     "release commit cf5734101c10 has unreadable source pull request associations",
+     "release commit f60112af5188 has unreadable source pull request associations",
+     "release commit 7937f0261932 has unreadable source pull request associations",
+     "release commit bae08a98d120 has unreadable source pull request associations",
+     "release commit 54c00387d01e has unreadable source pull request associations",
+     "release commit 428eb5e94352 has unreadable source pull request associations",
+     "release commit 668dfc1821bb has unreadable source pull request associations",
+     "release commit 68c7acc03c9c has unreadable source pull request associations",
+     "release commit a935a263d765 has unreadable source pull request associations",
+     "release commit 90a52694003b has unreadable source pull request associations",
+     "release commit 167f3fb6e3bf has unreadable source pull request associations",
+     "release commit d180f4f0c906 has unreadable source pull request associations",
+     "release commit a4238de8fc67 has unreadable source pull request associations",
+     "release commit 092d6b1d5549 has unreadable source pull request associations",
+     "release commit 1e02f7dc63ed has unreadable source pull request associations",
+     "release commit 04adfb974d00 has unreadable source pull request associations",
+     "release commit 30b73aa02e43 has unreadable source pull request associations",
+     "release commit 90cb654a61b5 has unreadable source pull request associations",
+     "release commit 91643bab8da5 has unreadable source pull request associations",
+     "release commit 11b6f5c3e564 has unreadable source pull request associations",
+     "release commit 623360686347 has unreadable source pull request associations",
+     "release commit f5b7e2ac9e8b has unreadable source pull request associations",
+     "release commit ce89c1294924 has unreadable source pull request associations",
+     "release commit 89ec61acedc0 has unreadable source pull request associations"
+    ],
+    "refused": [
+     "PR is closed, not open",
+     "gate log: missing guard-checks pick: bun test --isolate test/build",
+     "gate log: missing guard-checks pick: bun test --isolate test/styles",
+     "gate log: missing guard-checks pick: bun run forced-colors-edges-firefox:check",
+     "gate log: missing guard-checks pick: bun run a11y-name-role-a:check",
+     "gate log: missing guard-checks pick: bun run direction-late-mount:check",
+     "gate log: missing guard-checks pick: bun run keyboard-focus:check",
+     "gate log: missing guard-checks pick: bun run timepicker-transitions:check",
+     "gate log: missing guard-checks pick: bun run timepicker-seconds-width:check",
+     "gate log: missing guard-checks pick: bun run icon-button-shape-default:check",
+     "gate log: missing guard-checks pick: bun run bottom-sheet-motion:check",
+     "gate log: missing guard-checks pick: bun run select-field-parity:check",
+     "gate log: missing guard-checks pick: bun run drawer-expand-on-active:check",
+     "gate log: missing guard-checks pick: bun run menu-opener-zoom:check",
+     "gate log: missing guard-checks pick: bun run search-fullscreen-jump:check",
+     "gate log: missing guard-checks pick: bun run navigation-rail-toggle-ripple:check",
+     "gate log: missing guard-checks pick: bun run drawer-section-height-motion:check",
+     "gate log: missing guard-checks pick: bun test --isolate test/scripts/merge-evidence.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/styles/sass-config.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/styles/shape-logical-corners.test.ts",
+     "named full CI run 51864821790 could not be read (not found)",
+     "release PR into main names no green Full CI run at this head"
+    ],
+    "lane": "core",
+    "reviewerLabs": [
+     "mistral",
+     "zhipu"
+    ],
+    "authorLabs": [
+     "openai",
+     "deepseek",
+     "google"
+    ],
+    "fullCi": [
+     "51864821790"
+    ],
+    "behindBy": 0
+   }
+  },
+  {
+   "number": 2270,
+   "result": {
+    "ok": false,
+    "pending": false,
+    "gaps": [
+     "PR is closed, not open",
+     "no gate log v1 comment on the PR at this head",
+     "cross-lab signatures at head (core lane): need 2 distinct lab(s), have 0 (none)"
+    ],
+    "missing": [
+     "no gate log v1 comment on the PR at this head",
+     "cross-lab signatures at head (core lane): need 2 distinct lab(s), have 0 (none)"
+    ],
+    "refused": [
+     "PR is closed, not open"
+    ],
+    "reviewerLabs": [],
+    "authorLabs": [
+     "deepseek",
+     "openai",
+     "google"
+    ],
+    "fullCi": [],
+    "behindBy": 0
+   }
+  },
+  {
+   "number": 2267,
+   "result": {
+    "ok": false,
+    "pending": false,
+    "gaps": [
+     "PR is closed, not open",
+     "gate log: missing guard-checks pick: bun test --isolate test/build",
+     "gate log: missing guard-checks pick: bun test --isolate test/styles",
+     "gate log: missing guard-checks pick: bun run forced-colors-edges-firefox:check",
+     "gate log: missing guard-checks pick: bun run direction-late-mount:check",
+     "gate log: missing guard-checks pick: bun run keyboard-focus:check",
+     "gate log: missing guard-checks pick: bun run timepicker-transitions:check",
+     "gate log: missing guard-checks pick: bun run timepicker-seconds-width:check",
+     "gate log: missing guard-checks pick: bun run icon-button-shape-default:check",
+     "gate log: missing guard-checks pick: bun run undefined-defaults:check",
+     "gate log: missing guard-checks pick: bun run timepicker-throw:check",
+     "gate log: missing guard-checks pick: bun run timepicker-capture-loss:check",
+     "gate log: missing guard-checks pick: bun run timepicker-scroll-bounds:check",
+     "gate log: missing guard-checks pick: bun run drift-822:check",
+     "gate log: missing guard-checks pick: bun run wrapper-values:check",
+     "gate log: missing guard-checks pick: bun run datepicker-mouse-open-focus:check",
+     "gate log: missing guard-checks pick: bun run timepicker-toggle-ripple:check",
+     "gate log: missing guard-checks pick: bun test --isolate test/components/scaffold/element-spec.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/styles/sass-config.test.ts",
+     "named full CI run 51852928834 could not be read (not found)",
+     "release PR into main names no green Full CI run at this head",
+     "release commit 70d8791897e3 has unreadable source pull request associations",
+     "release commit efc9559601f9 has unreadable source pull request associations",
+     "release commit 23fb10b05cae has unreadable source pull request associations",
+     "release commit 155fb4355b11 has unreadable source pull request associations",
+     "release commit cb5a52445386 has unreadable source pull request associations",
+     "release commit 9d1f8fa45f91 has unreadable source pull request associations",
+     "release commit 6cb2344eca73 has unreadable source pull request associations",
+     "release commit 7128176888af has unreadable source pull request associations",
+     "release commit 91fc79b901c5 has unreadable source pull request associations",
+     "release commit 2ebba9bf5d54 has unreadable source pull request associations",
+     "release commit 3e00bdb3a4b6 has unreadable source pull request associations",
+     "release commit 5257b9ab29ca has unreadable source pull request associations",
+     "release commit 126818c6322e has unreadable source pull request associations",
+     "release commit 3fc5101b1926 has unreadable source pull request associations",
+     "release commit ce00de037049 has unreadable source pull request associations",
+     "release commit 46b2c7175118 has unreadable source pull request associations",
+     "release commit a2ffdee5526d has unreadable source pull request associations",
+     "release commit 535b5919f463 has unreadable source pull request associations",
+     "release commit e1696022feac has unreadable source pull request associations",
+     "release commit a6e8614aed88 has unreadable source pull request associations",
+     "release commit efa301237b69 has unreadable source pull request associations",
+     "release commit 2e7d7f28b49a has unreadable source pull request associations",
+     "release commit e1a06fa02b24 has unreadable source pull request associations",
+     "release commit 310556561694 has unreadable source pull request associations",
+     "release commit 1495588180e1 has unreadable source pull request associations",
+     "release commit 38e0c428be4a has unreadable source pull request associations",
+     "release commit adf40ca816fd has unreadable source pull request associations",
+     "release commit 3ec931c30fe0 has unreadable source pull request associations",
+     "release commit 657ecdcdc985 has unreadable source pull request associations",
+     "release commit d60c59f7761e has unreadable source pull request associations",
+     "release commit dde4db582a7b has unreadable source pull request associations",
+     "release commit 4b4d8a577249 has unreadable source pull request associations",
+     "release commit ff4e0e8ed9c5 has unreadable source pull request associations",
+     "release commit 6566723a2508 has unreadable source pull request associations",
+     "release commit fea131da2330 has unreadable source pull request associations",
+     "release commit 3e924472e17d has unreadable source pull request associations",
+     "release commit 0f7e93968368 has unreadable source pull request associations",
+     "release commit ac041cda5c71 has unreadable source pull request associations"
+    ],
+    "missing": [
+     "release commit 70d8791897e3 has unreadable source pull request associations",
+     "release commit efc9559601f9 has unreadable source pull request associations",
+     "release commit 23fb10b05cae has unreadable source pull request associations",
+     "release commit 155fb4355b11 has unreadable source pull request associations",
+     "release commit cb5a52445386 has unreadable source pull request associations",
+     "release commit 9d1f8fa45f91 has unreadable source pull request associations",
+     "release commit 6cb2344eca73 has unreadable source pull request associations",
+     "release commit 7128176888af has unreadable source pull request associations",
+     "release commit 91fc79b901c5 has unreadable source pull request associations",
+     "release commit 2ebba9bf5d54 has unreadable source pull request associations",
+     "release commit 3e00bdb3a4b6 has unreadable source pull request associations",
+     "release commit 5257b9ab29ca has unreadable source pull request associations",
+     "release commit 126818c6322e has unreadable source pull request associations",
+     "release commit 3fc5101b1926 has unreadable source pull request associations",
+     "release commit ce00de037049 has unreadable source pull request associations",
+     "release commit 46b2c7175118 has unreadable source pull request associations",
+     "release commit a2ffdee5526d has unreadable source pull request associations",
+     "release commit 535b5919f463 has unreadable source pull request associations",
+     "release commit e1696022feac has unreadable source pull request associations",
+     "release commit a6e8614aed88 has unreadable source pull request associations",
+     "release commit efa301237b69 has unreadable source pull request associations",
+     "release commit 2e7d7f28b49a has unreadable source pull request associations",
+     "release commit e1a06fa02b24 has unreadable source pull request associations",
+     "release commit 310556561694 has unreadable source pull request associations",
+     "release commit 1495588180e1 has unreadable source pull request associations",
+     "release commit 38e0c428be4a has unreadable source pull request associations",
+     "release commit adf40ca816fd has unreadable source pull request associations",
+     "release commit 3ec931c30fe0 has unreadable source pull request associations",
+     "release commit 657ecdcdc985 has unreadable source pull request associations",
+     "release commit d60c59f7761e has unreadable source pull request associations",
+     "release commit dde4db582a7b has unreadable source pull request associations",
+     "release commit 4b4d8a577249 has unreadable source pull request associations",
+     "release commit ff4e0e8ed9c5 has unreadable source pull request associations",
+     "release commit 6566723a2508 has unreadable source pull request associations",
+     "release commit fea131da2330 has unreadable source pull request associations",
+     "release commit 3e924472e17d has unreadable source pull request associations",
+     "release commit 0f7e93968368 has unreadable source pull request associations",
+     "release commit ac041cda5c71 has unreadable source pull request associations"
+    ],
+    "refused": [
+     "PR is closed, not open",
+     "gate log: missing guard-checks pick: bun test --isolate test/build",
+     "gate log: missing guard-checks pick: bun test --isolate test/styles",
+     "gate log: missing guard-checks pick: bun run forced-colors-edges-firefox:check",
+     "gate log: missing guard-checks pick: bun run direction-late-mount:check",
+     "gate log: missing guard-checks pick: bun run keyboard-focus:check",
+     "gate log: missing guard-checks pick: bun run timepicker-transitions:check",
+     "gate log: missing guard-checks pick: bun run timepicker-seconds-width:check",
+     "gate log: missing guard-checks pick: bun run icon-button-shape-default:check",
+     "gate log: missing guard-checks pick: bun run undefined-defaults:check",
+     "gate log: missing guard-checks pick: bun run timepicker-throw:check",
+     "gate log: missing guard-checks pick: bun run timepicker-capture-loss:check",
+     "gate log: missing guard-checks pick: bun run timepicker-scroll-bounds:check",
+     "gate log: missing guard-checks pick: bun run drift-822:check",
+     "gate log: missing guard-checks pick: bun run wrapper-values:check",
+     "gate log: missing guard-checks pick: bun run datepicker-mouse-open-focus:check",
+     "gate log: missing guard-checks pick: bun run timepicker-toggle-ripple:check",
+     "gate log: missing guard-checks pick: bun test --isolate test/components/scaffold/element-spec.test.ts",
+     "gate log: missing guard-checks pick: bun test --isolate test/styles/sass-config.test.ts",
+     "named full CI run 51852928834 could not be read (not found)",
+     "release PR into main names no green Full CI run at this head"
+    ],
+    "lane": "core",
+    "reviewerLabs": [
+     "mistral",
+     "zhipu"
+    ],
+    "authorLabs": [
+     "deepseek",
+     "openai",
+     "google"
+    ],
+    "fullCi": [
+     "51852928834"
+    ],
+    "behindBy": 0
+   }
+  },
+  {
+   "number": 2265,
+   "result": {
+    "ok": false,
+    "pending": false,
+    "gaps": [
+     "PR is closed, not open",
+     "no gate log v1 comment on the PR at this head",
+     "cross-lab signatures at head (core lane): need 2 distinct lab(s), have 0 (none)"
+    ],
+    "missing": [
+     "no gate log v1 comment on the PR at this head",
+     "cross-lab signatures at head (core lane): need 2 distinct lab(s), have 0 (none)"
+    ],
+    "refused": [
+     "PR is closed, not open"
+    ],
+    "reviewerLabs": [],
+    "authorLabs": [
+     "google"
+    ],
+    "fullCi": [],
+    "behindBy": 0
+   }
+  },
+  {
+   "number": 2259,
+   "result": {
+    "ok": false,
+    "pending": false,
+    "gaps": [
+     "PR is closed, not open",
+     "gate log: gate log declares Lane: core but changed files require fast",
+     "gate log: missing guard-checks pick: bun test --isolate test/build",
+     "gate log: missing guard-checks pick: bun run keyboard-focus:check",
+     "named full CI run 51838905580 could not be read (not found)",
+     "release PR into main names no green Full CI run at this head",
+     "release commit adbd465c66a3 has unreadable source pull request associations",
+     "release commit 34345efafed4 has unreadable source pull request associations",
+     "release commit b0ef3fcc5598 has unreadable source pull request associations",
+     "release commit b0f960c86b7c has unreadable source pull request associations",
+     "release commit 6ad17e476c6e has unreadable source pull request associations",
+     "release commit 30d78dce59f7 has unreadable source pull request associations",
+     "release commit 23880c3976fd has unreadable source pull request associations",
+     "release commit 0dba22adf751 has unreadable source pull request associations"
+    ],
+    "missing": [
+     "release commit adbd465c66a3 has unreadable source pull request associations",
+     "release commit 34345efafed4 has unreadable source pull request associations",
+     "release commit b0ef3fcc5598 has unreadable source pull request associations",
+     "release commit b0f960c86b7c has unreadable source pull request associations",
+     "release commit 6ad17e476c6e has unreadable source pull request associations",
+     "release commit 30d78dce59f7 has unreadable source pull request associations",
+     "release commit 23880c3976fd has unreadable source pull request associations",
+     "release commit 0dba22adf751 has unreadable source pull request associations"
+    ],
+    "refused": [
+     "PR is closed, not open",
+     "gate log: gate log declares Lane: core but changed files require fast",
+     "gate log: missing guard-checks pick: bun test --isolate test/build",
+     "gate log: missing guard-checks pick: bun run keyboard-focus:check",
+     "named full CI run 51838905580 could not be read (not found)",
+     "release PR into main names no green Full CI run at this head"
+    ],
+    "lane": "core",
+    "reviewerLabs": [
+     "mistral",
+     "zhipu"
+    ],
+    "authorLabs": [
+     "google"
+    ],
+    "fullCi": [
+     "51838905580"
+    ],
+    "behindBy": 0
+   }
+  },
+  {
+   "number": 2255,
+   "result": {
+    "ok": false,
+    "pending": false,
+    "gaps": [
+     "PR is closed, not open",
+     "no gate log v1 comment on the PR at this head",
+     "cross-lab signatures at head (fast lane): need 1 distinct lab(s), have 0 (none)"
+    ],
+    "missing": [
+     "no gate log v1 comment on the PR at this head",
+     "cross-lab signatures at head (fast lane): need 1 distinct lab(s), have 0 (none)"
+    ],
+    "refused": [
+     "PR is closed, not open"
+    ],
+    "reviewerLabs": [],
+    "authorLabs": [
+     "google",
+     "openai"
+    ],
+    "fullCi": [],
+    "behindBy": 0
+   }
+  },
+  {
+   "number": 2253,
+   "result": {
+    "ok": false,
+    "pending": false,
+    "gaps": [
+     "PR is closed, not open",
+     "gate log: gate log declares Lane: core but changed files require fast",
+     "gate log: missing guard-checks pick: bun test --isolate test/build",
+     "gate log: missing guard-checks pick: bun run keyboard-focus:check",
+     "named full CI run 51822430942 could not be read (not found)",
+     "release PR into main names no green Full CI run at this head",
+     "release commit 26ee0f5fe78d has unreadable source pull request associations",
+     "release commit f6f9662b66e6 has unreadable source pull request associations",
+     "release commit 2111de2946a6 has unreadable source pull request associations",
+     "release commit 72eb115c044e has unreadable source pull request associations",
+     "release commit cc903489b350 has unreadable source pull request associations",
+     "release commit c0349762b4c7 has unreadable source pull request associations",
+     "release commit 08f70280a729 has unreadable source pull request associations",
+     "release commit e7a53456c3a0 has unreadable source pull request associations",
+     "release commit 6e72aa9f1285 has unreadable source pull request associations",
+     "release commit 04cb93d3543b has unreadable source pull request associations",
+     "release commit 8e0f201674cc has unreadable source pull request associations"
+    ],
+    "missing": [
+     "release commit 26ee0f5fe78d has unreadable source pull request associations",
+     "release commit f6f9662b66e6 has unreadable source pull request associations",
+     "release commit 2111de2946a6 has unreadable source pull request associations",
+     "release commit 72eb115c044e has unreadable source pull request associations",
+     "release commit cc903489b350 has unreadable source pull request associations",
+     "release commit c0349762b4c7 has unreadable source pull request associations",
+     "release commit 08f70280a729 has unreadable source pull request associations",
+     "release commit e7a53456c3a0 has unreadable source pull request associations",
+     "release commit 6e72aa9f1285 has unreadable source pull request associations",
+     "release commit 04cb93d3543b has unreadable source pull request associations",
+     "release commit 8e0f201674cc has unreadable source pull request associations"
+    ],
+    "refused": [
+     "PR is closed, not open",
+     "gate log: gate log declares Lane: core but changed files require fast",
+     "gate log: missing guard-checks pick: bun test --isolate test/build",
+     "gate log: missing guard-checks pick: bun run keyboard-focus:check",
+     "named full CI run 51822430942 could not be read (not found)",
+     "release PR into main names no green Full CI run at this head"
+    ],
+    "lane": "core",
+    "reviewerLabs": [
+     "mistral",
+     "zhipu"
+    ],
+    "authorLabs": [
+     "google",
+     "openai"
+    ],
+    "fullCi": [
+     "51822430942"
+    ],
+    "behindBy": 0
+   }
+  },
+  {
+   "number": 2252,
+   "result": {
+    "ok": false,
+    "pending": false,
+    "gaps": [
+     "PR is closed, not open",
+     "no gate log v1 comment on the PR at this head",
+     "cross-lab signatures at head (fast lane): need 1 distinct lab(s), have 0 (none)"
+    ],
+    "missing": [
+     "no gate log v1 comment on the PR at this head",
+     "cross-lab signatures at head (fast lane): need 1 distinct lab(s), have 0 (none)"
+    ],
+    "refused": [
+     "PR is closed, not open"
+    ],
+    "reviewerLabs": [],
+    "authorLabs": [
+     "openai",
+     "google"
+    ],
+    "fullCi": [],
+    "behindBy": 0
+   }
+  },
+  {
+   "number": 2248,
+   "result": {
+    "ok": false,
+    "pending": false,
+    "gaps": [
+     "PR is closed, not open",
+     "gate log: gate log declares Lane: core but changed files require fast",
+     "gate log: missing guard-checks pick: bun test --isolate test/build",
+     "gate log: missing guard-checks pick: bun run keyboard-focus:check",
+     "named full CI run 51812915206 could not be read (not found)",
+     "release PR into main names no green Full CI run at this head",
+     "release commit 525efe2e9cff has unreadable source pull request associations",
+     "release commit 4843b8fd2bf0 has unreadable source pull request associations",
+     "release commit 05d9cf2f187f has unreadable source pull request associations",
+     "release commit 0448516ec16d has unreadable source pull request associations",
+     "release commit 7ab587f8011a has unreadable source pull request associations",
+     "release commit 2213b5de6c41 has unreadable source pull request associations",
+     "release commit 425b1efccdf6 has unreadable source pull request associations",
+     "release commit 0e85718ce332 has unreadable source pull request associations",
+     "release commit 216167e02ee3 has unreadable source pull request associations",
+     "release commit 2a21d44b895b has unreadable source pull request associations",
+     "release commit a2906cdf9c92 has unreadable source pull request associations"
+    ],
+    "missing": [
+     "release commit 525efe2e9cff has unreadable source pull request associations",
+     "release commit 4843b8fd2bf0 has unreadable source pull request associations",
+     "release commit 05d9cf2f187f has unreadable source pull request associations",
+     "release commit 0448516ec16d has unreadable source pull request associations",
+     "release commit 7ab587f8011a has unreadable source pull request associations",
+     "release commit 2213b5de6c41 has unreadable source pull request associations",
+     "release commit 425b1efccdf6 has unreadable source pull request associations",
+     "release commit 0e85718ce332 has unreadable source pull request associations",
+     "release commit 216167e02ee3 has unreadable source pull request associations",
+     "release commit 2a21d44b895b has unreadable source pull request associations",
+     "release commit a2906cdf9c92 has unreadable source pull request associations"
+    ],
+    "refused": [
+     "PR is closed, not open",
+     "gate log: gate log declares Lane: core but changed files require fast",
+     "gate log: missing guard-checks pick: bun test --isolate test/build",
+     "gate log: missing guard-checks pick: bun run keyboard-focus:check",
+     "named full CI run 51812915206 could not be read (not found)",
+     "release PR into main names no green Full CI run at this head"
+    ],
+    "lane": "core",
+    "reviewerLabs": [
+     "mistral",
+     "zhipu"
+    ],
+    "authorLabs": [
+     "openai",
+     "google"
+    ],
+    "fullCi": [
+     "51812915206"
+    ],
+    "behindBy": 0
+   }
+  },
+  {
+   "number": 2242,
+   "result": {
+    "ok": false,
+    "pending": false,
+    "gaps": [
+     "PR is closed, not open",
+     "gate log: gate log declares Lane: core but changed files require fast",
+     "gate log: missing guard-checks pick: bun test --isolate test/build",
+     "gate log: missing guard-checks pick: bun run a11y-name-role-a:check",
+     "gate log: missing guard-checks pick: bun run a11y-wrapper-opt-in:check",
+     "gate log: missing guard-checks pick: bun run a11y-name-role-e:check",
+     "gate log: missing guard-checks pick: bun run a18-card-actions:check",
+     "gate log: missing guard-checks pick: bun run direction-late-mount:check",
+     "gate log: missing guard-checks pick: bun run keyboard-focus:check",
+     "gate log: missing guard-checks pick: bun run timepicker-transitions:check",
+     "gate log: missing guard-checks pick: bun run timepicker-seconds-width:check",
+     "gate log: missing guard-checks pick: bun run icon-button-shape-default:check",
+     "gate log: missing guard-checks pick: bun run dialog-divider-paint:check",
+     "gate log: missing guard-checks pick: bun run lines-fractional-zoom:check",
+     "gate log: missing guard-checks pick: bun run undefined-defaults:check",
+     "gate log: missing guard-checks pick: bun run button-group-selected-label-motion:check",
+     "gate log: missing guard-checks pick: bun run tabs-badge:check",
+     "gate log: missing guard-checks pick: bun run timepicker-throw:check",
+     "gate log: missing guard-checks pick: bun run timepicker-capture-loss:check",
+     "gate log: missing guard-checks pick: bun run timepicker-scroll-bounds:check",
+     "gate log: missing guard-checks pick: bun run drift-822:check",
+     "gate log: missing guard-checks pick: bun run scroll-field-focus-ring:check",
+     "gate log: missing guard-checks pick: bun run bottom-sheet-motion:check",
+     "gate log: missing guard-checks pick: bun run select-field-parity:check",
+     "gate log: missing guard-checks pick: bun run wrapper-values:check",
+     "gate log: missing guard-checks pick: bun run drawer-expand-on-active:check",
+     "gate log: missing guard-checks pick: bun run menu-opener-zoom:check",
+     "gate log: missing guard-checks pick: bun run sheet-overshoot-seam:check",
+     "gate log: missing guard-checks pick: bun run side-sheet-modal-corners:check",
+     "gate log: missing guard-checks pick: bun run list-row-refresh-focus:check",
+     "gate log: missing guard-checks pick: bun run list-element-controls:check",
+     "gate log: missing guard-checks pick: bun run search-fullscreen-jump:check",
+     "gate log: missing guard-checks pick: bun run native-modal-scrims:check",
+     "gate log: missing guard-checks pick: bun run navigation-rail-toggle-ripple:check",
+     "gate log: missing guard-checks pick: bun run datepicker-mouse-open-focus:check",
+     "gate log: missing guard-checks pick: bun run forced-colors-edges-firefox:check",
+     "gate log: missing guard-checks pick: bun run scaffold-region-height:check",
+     "gate log: missing guard-checks pick: bun run scaffold-app-bar-flow:check",
+     "gate log: missing guard-checks pick: bun run picker-scrim-motion:check",
+     "gate log: missing guard-checks pick: bun run drawer-section-height-motion:check",
+     "gate log: missing guard-checks pick: bun run timepicker-toggle-ripple:check",
+     "gate log: missing guard-checks pick: bun run shape-logical-corners:check",
+     "gate log: missing guard-checks pick: bun run ssr-upgrade-webkit:check"
+    ],
+    "missing": [],
+    "refused": [
+     "PR is closed, not open",
+     "gate log: gate log declares Lane: core but changed files require fast",
+     "gate log: missing guard-checks pick: bun test --isolate test/build",
+     "gate log: missing guard-checks pick: bun run a11y-name-role-a:check",
+     "gate log: missing guard-checks pick: bun run a11y-wrapper-opt-in:check",
+     "gate log: missing guard-checks pick: bun run a11y-name-role-e:check",
+     "gate log: missing guard-checks pick: bun run a18-card-actions:check",
+     "gate log: missing guard-checks pick: bun run direction-late-mount:check",
+     "gate log: missing guard-checks pick: bun run keyboard-focus:check",
+     "gate log: missing guard-checks pick: bun run timepicker-transitions:check",
+     "gate log: missing guard-checks pick: bun run timepicker-seconds-width:check",
+     "gate log: missing guard-checks pick: bun run icon-button-shape-default:check",
+     "gate log: missing guard-checks pick: bun run dialog-divider-paint:check",
+     "gate log: missing guard-checks pick: bun run lines-fractional-zoom:check",
+     "gate log: missing guard-checks pick: bun run undefined-defaults:check",
+     "gate log: missing guard-checks pick: bun run button-group-selected-label-motion:check",
+     "gate log: missing guard-checks pick: bun run tabs-badge:check",
+     "gate log: missing guard-checks pick: bun run timepicker-throw:check",
+     "gate log: missing guard-checks pick: bun run timepicker-capture-loss:check",
+     "gate log: missing guard-checks pick: bun run timepicker-scroll-bounds:check",
+     "gate log: missing guard-checks pick: bun run drift-822:check",
+     "gate log: missing guard-checks pick: bun run scroll-field-focus-ring:check",
+     "gate log: missing guard-checks pick: bun run bottom-sheet-motion:check",
+     "gate log: missing guard-checks pick: bun run select-field-parity:check",
+     "gate log: missing guard-checks pick: bun run wrapper-values:check",
+     "gate log: missing guard-checks pick: bun run drawer-expand-on-active:check",
+     "gate log: missing guard-checks pick: bun run menu-opener-zoom:check",
+     "gate log: missing guard-checks pick: bun run sheet-overshoot-seam:check",
+     "gate log: missing guard-checks pick: bun run side-sheet-modal-corners:check",
+     "gate log: missing guard-checks pick: bun run list-row-refresh-focus:check",
+     "gate log: missing guard-checks pick: bun run list-element-controls:check",
+     "gate log: missing guard-checks pick: bun run search-fullscreen-jump:check",
+     "gate log: missing guard-checks pick: bun run native-modal-scrims:check",
+     "gate log: missing guard-checks pick: bun run navigation-rail-toggle-ripple:check",
+     "gate log: missing guard-checks pick: bun run datepicker-mouse-open-focus:check",
+     "gate log: missing guard-checks pick: bun run forced-colors-edges-firefox:check",
+     "gate log: missing guard-checks pick: bun run scaffold-region-height:check",
+     "gate log: missing guard-checks pick: bun run scaffold-app-bar-flow:check",
+     "gate log: missing guard-checks pick: bun run picker-scrim-motion:check",
+     "gate log: missing guard-checks pick: bun run drawer-section-height-motion:check",
+     "gate log: missing guard-checks pick: bun run timepicker-toggle-ripple:check",
+     "gate log: missing guard-checks pick: bun run shape-logical-corners:check",
+     "gate log: missing guard-checks pick: bun run ssr-upgrade-webkit:check"
+    ],
+    "lane": "core",
+    "reviewerLabs": [
+     "xai",
+     "zhipu"
+    ],
+    "authorLabs": [
+     "google",
+     "mistral",
+     "deepseek",
+     "openai"
+    ],
+    "fullCi": [],
+    "behindBy": 0
+   }
+  },
+  {
+   "number": 2239,
+   "result": {
+    "ok": false,
+    "pending": false,
+    "gaps": [
+     "PR is closed, not open",
+     "no gate log v1 comment on the PR at this head",
+     "cross-lab signatures at head (fast lane): need 1 distinct lab(s), have 0 (none)"
+    ],
+    "missing": [
+     "no gate log v1 comment on the PR at this head",
+     "cross-lab signatures at head (fast lane): need 1 distinct lab(s), have 0 (none)"
+    ],
+    "refused": [
+     "PR is closed, not open"
+    ],
+    "reviewerLabs": [],
+    "authorLabs": [
+     "openai"
+    ],
+    "fullCi": [],
+    "behindBy": 0
+   }
+  },
+  {
+   "number": 2233,
+   "result": {
+    "ok": false,
+    "pending": false,
+    "gaps": [
+     "PR is closed, not open",
+     "no gate log v1 comment on the PR at this head",
+     "cross-lab signatures at head (fast lane): need 1 distinct lab(s), have 0 (none)"
+    ],
+    "missing": [
+     "no gate log v1 comment on the PR at this head",
+     "cross-lab signatures at head (fast lane): need 1 distinct lab(s), have 0 (none)"
+    ],
+    "refused": [
+     "PR is closed, not open"
+    ],
+    "reviewerLabs": [],
+    "authorLabs": [
+     "openai"
+    ],
+    "fullCi": [],
+    "behindBy": 0
+   }
+  },
+  {
+   "number": 2230,
+   "result": {
+    "ok": false,
+    "pending": false,
+    "gaps": [
+     "PR is closed, not open",
+     "no gate log v1 comment on the PR at this head",
+     "cross-lab signatures at head (fast lane): need 1 distinct lab(s), have 0 (none)"
+    ],
+    "missing": [
+     "no gate log v1 comment on the PR at this head",
+     "cross-lab signatures at head (fast lane): need 1 distinct lab(s), have 0 (none)"
+    ],
+    "refused": [
+     "PR is closed, not open"
+    ],
+    "reviewerLabs": [],
+    "authorLabs": [
+     "google"
+    ],
+    "fullCi": [],
+    "behindBy": 0
+   }
+  },
+  {
+   "number": 2221,
+   "result": {
+    "ok": false,
+    "pending": false,
+    "gaps": [
+     "PR is closed, not open",
+     "PR is a draft",
+     "no gate log v1 comment on the PR at this head",
+     "cross-lab signatures at head (fast lane): need 1 distinct lab(s), have 0 (none)"
+    ],
+    "missing": [
+     "PR is a draft",
+     "no gate log v1 comment on the PR at this head",
+     "cross-lab signatures at head (fast lane): need 1 distinct lab(s), have 0 (none)"
+    ],
+    "refused": [
+     "PR is closed, not open"
+    ],
+    "reviewerLabs": [],
+    "authorLabs": [
+     "openai"
+    ],
+    "fullCi": [],
+    "behindBy": 0
+   }
+  },
+  {
+   "number": 2188,
+   "result": {
+    "ok": false,
+    "pending": false,
+    "gaps": [
+     "PR is closed, not open",
+     "no gate log v1 comment on the PR at this head",
+     "signature at an older head from openai; needs a sign at this head",
+     "cross-lab signatures at head (fast lane): need 1 distinct lab(s), have 0 (none)"
+    ],
+    "missing": [
+     "no gate log v1 comment on the PR at this head",
+     "signature at an older head from openai; needs a sign at this head",
+     "cross-lab signatures at head (fast lane): need 1 distinct lab(s), have 0 (none)"
+    ],
+    "refused": [
+     "PR is closed, not open"
+    ],
+    "reviewerLabs": [],
+    "authorLabs": [
+     "google",
+     "deepseek"
+    ],
+    "fullCi": [],
+    "behindBy": 0
+   }
+  }
+ ]
+}

@@ -18,36 +18,38 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { stripVTControlCharacters } from "node:util";
 import { pack, packBySeconds, runUnit, unitFailed, type Timings } from "../browser-checks/timings";
-import type { BrowserSpec } from "./browser-check-command";
 import { assertCleanCheckoutAtHead, countReferenceTests, discoverTestFiles, readBoundTestShards, runTestShard, writeBoundTestShard } from "./bun-test-shards";
-import { declaredEnginesOfCheck, enginesForBrowserCheck, GROUPS, selectionRequiresFullGroups } from "./ci-checks";
-import { formatCheckCommand, normalizeExpectedCommand } from "./ci-check-plan";
+import { declaredEnginesOfCheck, enginesForBrowserCheck, selectionRequiresFullGroups } from "./ci-checks";
+import { formatCheckCommand } from "./ci-check-plan";
 import { noBrowserUnitsResult, planBrowserChecks, withBrowserSpecs, type BrowserGatePlan, type BrowserGateUnit } from "./gate-browser-plan";
 import { planDigest, readRunEvidence, RUN_SCOPES, verifyStaticBuildReceipt, type LanePacking, type RunItem, type RunMode, type RunScope, type RunStart } from "./gate-run-evidence";
-import { laneOfChangedFiles, parseGateLog, resolveThemeCorePaths, type MergeEvidenceRules, type ParsedGateLog } from "./merge-evidence";
-import { PACKAGE_CHECKS } from "./package-job-checks";
-
-export type GateKind = "repro" | "static" | "tests" | "build" | "package" | "browser" | "extra";
-
-export interface GuardJob {
-  check: string;
-  command: string;
-  engine: string | null;
-  /** All engines executed by a single multi-engine command (e.g. `matrix:check`), so one row still requires all of them on `Engines:`. */
-  engines?: readonly string[];
-  specs?: BrowserSpec[];
-}
+import { resolveThemeCorePaths } from "./merge-evidence";
+import {
+  BASE_BOUND_BROWSER_CHECKS,
+  NO_PLAYWRIGHT_UNITS,
+  fullGroupsJobs,
+  gateOfJob,
+  isBunTestSubset,
+  laneOfChangedFiles,
+  parseGateLog,
+  verifyGateLogCoverage,
+  withFullGroups,
+  type FullCiChecker,
+  type FullCiVerification,
+  type GateKind,
+  type GateLogCoverageResult,
+  type GuardComparisonRef,
+  type GuardJob,
+  type MergeEvidenceRules,
+  type VerifyGateLogOptions,
+} from "./approval-rules";
+export type { FullCiChecker, FullCiVerification, GateKind, GateLogCoverageResult, GuardComparisonRef, GuardJob, VerifyGateLogOptions };
+export { fullGroupsJobs, gateOfJob, isBunTestSubset, verifyGateLogCoverage, withFullGroups };
 
 export interface GuardPlan {
   base: string;
   head: string;
   jobs: GuardJob[];
-}
-
-export interface GuardComparisonRef {
-  base: string;
-  branch: string;
-  head: string;
 }
 
 export interface RunRecord {
@@ -61,13 +63,6 @@ export interface RunRecord {
   /** One planned unit, or null when every selected engine has no applicable unit. */
   planner?: { head: string; unit: string | null };
 }
-
-export interface FullCiVerification {
-  ok: boolean;
-  reason?: string;
-}
-
-export type FullCiChecker = (runId: string, head: string) => FullCiVerification;
 
 export interface RenderGateLogOptions {
   base: string;
@@ -87,45 +82,7 @@ export interface RenderGateLogOptions {
   extraCorePaths?: readonly string[];
 }
 
-export interface VerifyGateLogOptions {
-  /** Require every browser check in `GROUPS` (e.g. for a release gate log). */
-  requireFullGroups?: boolean;
-  /** Comparison metadata for formatting GROUPS commands (e.g. MATRIX_BASE_SHA=<base>). */
-  comparison?: GuardComparisonRef;
-  /** Optional verifier for Full CI runs referenced by the log (defaults to no-op in pure calls; CLI passes gh api verifier). */
-  fullCiCheck?: FullCiChecker;
-  browserPlan?: BrowserGatePlan;
-  /** Changed files used to derive the lane with laneOfChangedFiles; the log Lane must match. */
-  changedFiles?: readonly string[];
-  extraCorePaths?: readonly string[];
-  /** Scripts map from `head`'s package.json; when provided, full-GROUPS checks not defined at `head` are skipped. */
-  headScripts?: Readonly<Record<string, string>>;
-}
-
-export interface GateLogCoverageResult {
-  ok: boolean;
-  parsed: ParsedGateLog;
-  missing: string[];
-  failed: string[];
-  invalidNa: string[];
-  missingEngines: string[];
-  gaps: string[];
-}
-
 const ENGINE_ORDER = ["chromium", "firefox", "webkit"] as const;
-const FULL_CI_NA_RE = /^n\/a:\s*covered by Full CI (\d{8,})$/;
-const FULL_BUN_TEST_NA_RE = /^n\/a:\s*covered by full bun test\b/i;
-const NO_PLAYWRIGHT_UNITS = "n/a: no Playwright units for ";
-const BASE_BOUND_BROWSER_CHECKS: ReadonlySet<string> = new Set([
-  "matrix:check",
-  "bottom-app-bar-toolbar:check",
-]);
-
-/** Whether `command` is a plain isolated unit test subset already executed by whole-suite `bun test --isolate`. */
-const BUN_TEST_SUBSET_RE = /^bun test --isolate(?:\s+(?!-)[A-Za-z0-9_./-]+)+$/;
-export function isBunTestSubset(command: string): boolean {
-  return BUN_TEST_SUBSET_RE.test(command) && !command.includes("test/benchmarks/");
-}
 const MAX_STDERR_LINE_LENGTH = 240;
 
 function redactDiagnostic(text: string): string {
@@ -142,14 +99,6 @@ function summarizeStderrLine(line: string): string {
   return redacted.length <= MAX_STDERR_LINE_LENGTH
     ? redacted
     : `${redacted.slice(0, MAX_STDERR_LINE_LENGTH - 1)}…`;
-}
-
-export function gateOfJob(job: Pick<GuardJob, "check" | "engine" | "engines">): GateKind {
-  if (job.engine !== null || (job.engines && job.engines.length > 0)) return "browser";
-  if (job.check === "build") return "build";
-  if (job.check.startsWith("bun test")) return "tests";
-  if (PACKAGE_CHECKS.has(job.check)) return "package";
-  return "static";
 }
 
 export { declaredEnginesOfCheck };
@@ -174,52 +123,6 @@ export function isReleaseGateLog(options: {
   }
   if (options.changedFiles?.includes("CHANGELOG.md")) return true;
   return false;
-}
-
-/**
- * Build the full `GROUPS` browser job list (required on release logs),
- * using the comparison base for `matrix:check`
- * and each group's declared `browsers` engines.
- */
-export function fullGroupsJobs(
-  comparison?: GuardComparisonRef,
-  headScripts?: Readonly<Record<string, string>>,
-): GuardJob[] {
-  const out: GuardJob[] = [];
-  for (const group of GROUPS) {
-    const engines = group.browsers.split(/\s+/).filter(Boolean);
-    const targetEngines = engines.length > 0 ? engines : ["chromium"];
-    for (const check of group.checks) {
-      if (headScripts && !(check in headScripts)) continue;
-      const command = formatCheckCommand(check, comparison);
-      for (const engine of targetEngines) {
-        out.push({ check, command, engine });
-      }
-    }
-  }
-  return out;
-}
-
-/** Merge `guard-checks --json` jobs with the full `GROUPS` browser set. */
-export function withFullGroups(
-  jobs: readonly GuardJob[],
-  comparison?: GuardComparisonRef,
-  headScripts?: Readonly<Record<string, string>>,
-): GuardJob[] {
-  const out: GuardJob[] = [...jobs];
-  const seen = new Set<string>();
-  for (const job of jobs) {
-    const engines = job.engines?.length ? job.engines : [job.engine ?? ""];
-    for (const engine of engines) seen.add(`${job.command}\0${engine}`);
-  }
-  for (const job of fullGroupsJobs(comparison, headScripts)) {
-    const key = `${job.command}\0${job.engine ?? ""}`;
-    if (!seen.has(key)) {
-      seen.add(key);
-      out.push(job);
-    }
-  }
-  return out;
 }
 
 /** Verify via `gh api` that a GitHub Actions Full CI run is a completed success at `head`. */
@@ -510,131 +413,6 @@ export function renderGateLog(options: RenderGateLogOptions): string {
   if (failureDetails.length) lines.push("", "Failure diagnostics", "", ...failureDetails);
   lines.push("", signature.trim());
   return `${lines.join("\n")}\n`;
-}
-
-/**
- * Verify that a posted gate-log v1 comment parses cleanly under the vendored
- * rules AND covers every command picked by `guard-checks --json` (and every
- * `GROUPS` check when `requireFullGroups` is true) verbatim.
- * Designed so `scripts/merge-evidence.ts` can call it directly.
- */
-export function verifyGateLogCoverage(
-  body: string,
-  expectedJobs: readonly GuardJob[],
-  rules: MergeEvidenceRules,
-  options: VerifyGateLogOptions = {},
-): GateLogCoverageResult {
-  const parsed = parseGateLog(body, rules);
-  const laneGaps: string[] = [];
-  if (options.changedFiles !== undefined) {
-    const derived = laneOfChangedFiles([...options.changedFiles], rules, options.extraCorePaths);
-    if (parsed.lane !== derived) {
-      laneGaps.push(`gate log declares Lane: ${parsed.lane ?? "missing"} but changed files require ${derived}`);
-    }
-  }
-  const requireFullGroups = options.requireFullGroups ?? (
-    options.changedFiles !== undefined
-    && selectionRequiresFullGroups({ files: options.changedFiles, scripts: options.headScripts }).full
-  );
-  const byCommand = new Map<string, { result: string; gate: string; seconds: number }>();
-  for (const row of parsed.rows) {
-    byCommand.set(row.command, row);
-  }
-  const hasPassingFullBunTest = byCommand.get("bun test --isolate")?.result === "pass";
-
-  const comparison = options.comparison;
-  const jobsToCheck = requireFullGroups ? withFullGroups(expectedJobs, comparison, options.headScripts) : expectedJobs;
-
-  const expectedByCommand = new Map<string, { isBrowser: boolean }>();
-  const expectedEngines = new Set<string>();
-  const comparisonGaps: string[] = [];
-  for (const job of jobsToCheck) {
-    if (BASE_BOUND_BROWSER_CHECKS.has(job.check) && !comparison && (job.command === job.check || job.command === `bun run ${job.check}`)) {
-      comparisonGaps.push(`comparison-bound check ${job.check} requires a trusted comparison ref`);
-    }
-    const command = normalizeExpectedCommand(job.check, job.command, comparison);
-    const jobEngines = job.engines?.length ? job.engines : (job.engine ? [job.engine] : []);
-    const isBrowser = job.engine !== null || jobEngines.length > 0;
-    const prev = expectedByCommand.get(command);
-    if (!prev) expectedByCommand.set(command, { isBrowser });
-    else if (isBrowser) prev.isBrowser = true;
-    for (const engine of jobEngines) expectedEngines.add(engine);
-  }
-
-  const missing: string[] = [];
-  const failed: string[] = [];
-  const invalidNa: string[] = [];
-  const referencedFullCiIds = new Set<string>(parsed.fullCi);
-
-  for (const [command, { isBrowser }] of expectedByCommand) {
-    const row = byCommand.get(command);
-    if (!row) {
-      if (isBunTestSubset(command) && hasPassingFullBunTest) continue;
-      missing.push(command);
-      continue;
-    }
-    if (row.result === "pass") continue;
-    if (row.result === "fail") {
-      failed.push(command);
-      continue;
-    }
-    // Only specific, justified n/a forms may cover a required pick:
-    // - browser pick: `n/a: covered by Full CI <runId>` (and <runId> must be in Full CI header)
-    // - browser pick with no Playwright units in the exact-head plan
-    // - focused `bun test <path>` pick: `n/a: covered by full bun test...` when `bun test` passed
-    if (isBrowser) {
-      const m = FULL_CI_NA_RE.exec(row.result);
-      if (m) {
-        referencedFullCiIds.add(m[1]!);
-        if (!parsed.fullCi.includes(m[1]!)) {
-          invalidNa.push(`${command} (references Full CI ${m[1]} not listed in Full CI header)`);
-        }
-        continue;
-      }
-      const check = options.browserPlan?.checks.get(command);
-      if (check && !check.units.size && row.gate === "browser" && row.seconds === 0 && row.result === noBrowserUnitsResult(check)) continue;
-      invalidNa.push(`${command} (${row.result})`);
-      continue;
-    }
-    if (command.startsWith("bun test --isolate ") && hasPassingFullBunTest && FULL_BUN_TEST_NA_RE.test(row.result)) {
-      continue;
-    }
-    invalidNa.push(`${command} (${row.result})`);
-  }
-
-  const reportedEngines = new Set((parsed.engines ?? "").split(/\s+/).filter((e) => e && e !== "none"));
-  const missingEngines: string[] = [];
-  for (const engine of expectedEngines) {
-    if (!reportedEngines.has(engine)) missingEngines.push(engine);
-  }
-
-  const fullCiGaps: string[] = [];
-  if (options.fullCiCheck && parsed.head) {
-    for (const runId of referencedFullCiIds) {
-      const verified = options.fullCiCheck(runId, parsed.head);
-      if (!verified.ok) fullCiGaps.push(verified.reason ?? `Full CI ${runId} failed verification`);
-    }
-  }
-
-  const gaps = [
-    ...parsed.gaps,
-    ...laneGaps,
-    ...comparisonGaps,
-    ...missing.map((command) => `missing guard-checks pick: ${command}`),
-    ...invalidNa.map((detail) => `disallowed n/a on required pick: ${detail}`),
-    ...missingEngines.map((engine) => `missing browser engine in Engines line: ${engine}`),
-    ...fullCiGaps,
-  ];
-
-  return {
-    ok: gaps.length === 0 && failed.length === 0,
-    parsed,
-    missing,
-    failed,
-    invalidNa,
-    missingEngines,
-    gaps,
-  };
 }
 
 function loadDefaultRules(): MergeEvidenceRules {

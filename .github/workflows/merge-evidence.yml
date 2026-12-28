@@ -55,6 +55,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           mkdir -p "$RUNNER_TEMP/scripts/conformance" "$RUNNER_TEMP/browser-checks"
+          curl -fsS --retry 10 --retry-max-time 120 "https://raw.githubusercontent.com/floor/material/$GITHUB_WORKFLOW_SHA/scripts/approval-rules.ts" -o "$RUNNER_TEMP/scripts/approval-rules.ts"
           curl -fsS --retry 10 --retry-max-time 120 "https://raw.githubusercontent.com/floor/material/$GITHUB_WORKFLOW_SHA/scripts/merge-evidence.ts" -o "$RUNNER_TEMP/scripts/merge-evidence.ts"
           curl -fsS --retry 10 --retry-max-time 120 "https://raw.githubusercontent.com/floor/material/$GITHUB_WORKFLOW_SHA/scripts/history-sync.ts" -o "$RUNNER_TEMP/scripts/history-sync.ts"
           curl -fsS --retry 10 --retry-max-time 120 "https://raw.githubusercontent.com/floor/material/$GITHUB_WORKFLOW_SHA/scripts/history-sync-replay.ts" -o "$RUNNER_TEMP/scripts/history-sync-replay.ts"
