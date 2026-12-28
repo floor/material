@@ -109,7 +109,7 @@ describe("scripts/gate-log.ts", () => {
       const result = verifyGateLogCoverage(markdown, SAMPLE_JOBS, RULES, { comparison, selectorCommands });
       expect(result.ok).toBe(omitted === undefined);
       expect(result.missing).toEqual(omitted ? [omitted] : []);
-      expect(result.gaps).toEqual(omitted ? [`the gate log is missing passing rows for selector picks: ${omitted}`] : []);
+      expect(result.gaps).toEqual(omitted ? [`missing row for selector pick: ${omitted}`] : []);
     }
   });
 

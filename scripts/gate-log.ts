@@ -601,9 +601,7 @@ export function verifyGateLogCoverage(
     ...parsed.gaps,
     ...laneGaps,
     ...commandGaps,
-    ...(missingSelectorCommands.length
-      ? [`the gate log is missing passing rows for selector picks: ${missingSelectorCommands.join(", ")}`]
-      : []),
+    ...missingSelectorCommands.map(command => `missing row for selector pick: ${command}`),
     ...missing.filter(command => !selectorCommands.has(command)).map((command) => `missing guard-checks pick: ${command}`),
     ...invalidNa.map((detail) => `disallowed n/a on required pick: ${detail}`),
     ...missingEngines.map((engine) => `missing browser engine in Engines line: ${engine}`),
@@ -682,6 +680,7 @@ function readArchivedLaneSelection(
         ...process.env,
         CI_CHANGED_FILES: changedFiles,
         CI_EVENT_NAME: "pull_request",
+        // The deployed merge lane uses main's fast tier even for a PR into next.
         CI_BASE_REF: QUEUED_BRANCH,
         CI_FAST_TIER: "1",
         CI_LABELS: "",
@@ -737,6 +736,16 @@ export function loadLaneSelectionAtBase(
   return readArchivedLaneSelection(base, changedFilesBetween(base, head, repoRoot), repoRoot, releaseType, coverage);
 }
 
+const runLaneGit = (repo: string, args: readonly string[]) => {
+  const result = Bun.spawnSync(["git", "-C", repo, ...args], {
+    stdout: "pipe",
+    stderr: "pipe",
+    timeout: 60_000,
+    env: { ...process.env, GIT_TERMINAL_PROMPT: "0" },
+  });
+  return { exitCode: result.exitCode, stderr: result.stderr.toString().trim() };
+};
+
 /** Fetch only the verified base tip. Candidate code never enters this checkout. */
 export function readRemoteLaneSelection(
   repository: string,
@@ -744,6 +753,7 @@ export function readRemoteLaneSelection(
   files: readonly string[],
   releaseType: ReleaseType | null,
   coverage: LaneCoverageContext,
+  git: typeof runLaneGit = runLaneGit,
 ): LaneSelection {
   if (!files.length) return { picks: [], engines: {} };
   if (!/^[0-9a-f]{40}$/.test(base) || !/^[\w.-]+\/[\w.-]+$/.test(repository)) {
@@ -752,13 +762,8 @@ export function readRemoteLaneSelection(
   const repo = mkdtempSync(join(tmpdir(), "gate-lane-git."));
   try {
     const run = (args: readonly string[]) => {
-      const result = Bun.spawnSync(["git", "-C", repo, ...args], {
-        stdout: "pipe",
-        stderr: "pipe",
-        timeout: 60_000,
-        env: { ...process.env, GIT_TERMINAL_PROMPT: "0" },
-      });
-      if (result.exitCode !== 0) throw new Error(`could not read trusted lane base ${base}: ${result.stderr.toString().trim()}`);
+      const { exitCode, stderr } = git(repo, args);
+      if (exitCode !== 0) throw new Error(`could not read trusted lane base ${base}: ${stderr}`);
     };
     run(["init", "--bare", "--quiet"]);
     run(["fetch", "--quiet", "--no-tags", "--depth=1", `https://github.com/${repository}.git`, base]);

@@ -415,7 +415,7 @@ export const parseGateLog = (body: string, rules: MergeEvidenceRules): ParsedGat
     if (rowMatch) {
       const [, gate, command, result, seconds] = rowMatch;
       parsed.rows.push({ gate: gate!, command: command!.trim(), result: result!, seconds: Number(seconds) });
-      if (result === "fail") gaps.push(`row failed: ${gate} ${command!.trim()}`);
+      if (result === "fail") gaps.push(`red row: ${gate} ${command!.trim()}`);
       continue;
     }
     const cells = line.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map(cell => cell.trim());
