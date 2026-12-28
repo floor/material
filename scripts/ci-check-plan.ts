@@ -75,6 +75,7 @@ export const isGateSelectorFile = (file: string): boolean =>
   || file === "scripts/ci-checks.ts"
   || file === "scripts/merge-evidence.ts"
   || file === "scripts/ci-check-plan.ts"
+  || file === "scripts/ci-command-coverage.ts"
   || file === "scripts/gate-log.ts"
   || file === "scripts/release-scope.ts"
   || file.startsWith("scripts/ci-checks/");
