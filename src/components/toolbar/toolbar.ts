@@ -13,7 +13,6 @@ import createIconButton from "../icon-button/icon-button";
 import createButton from "../button";
 import { createConfig, resolveColor, OVERFLOW_ICON } from "./config";
 import { TOOLBAR_EVENTS, TOOLBAR_PLACEMENTS, TOOLBAR_VARIANTS, type ToolbarColor } from "./constants";
-import { createToolbarOverflow, type ToolbarOverflow, type ToolbarPageOpener } from "./overflow";
 import type {
   ToolbarConfig,
   ToolbarComponent,
@@ -92,19 +91,17 @@ const createToolbar = (config: ToolbarConfig = {}): ToolbarComponent => {
   if (vertical) bar.setAttribute("aria-orientation", "vertical");
   root.appendChild(bar);
 
-  // The action strip inside the bar: the items, which scroll locally when
-  // they cannot fit; the More button stays in the bar outside the scroller.
+  // The action strip scrolls locally inside the bar: one max-content grid
+  // track per item, minmax(48px, max-content). The More button stays in the
+  // bar outside the scroller, and the FAB outside the bar.
   const strip = document.createElement("div");
   strip.className = `${block}__strip`;
   bar.appendChild(strip);
 
-  // Items the toolbar created, destroyed with it or when removed; canOverflow
-  // marks a named button that can become a menu row.
-  interface CreatedItem {
-    destroy(): void;
-    canOverflow: boolean;
-  }
-  const created = new Map<HTMLElement, CreatedItem>();
+  const created = new Map<HTMLElement, { destroy(): void }>();
+  // Named toolbar-created buttons that can become menu rows, with their config.
+  const data = new Map<HTMLElement, ToolbarItem>();
+  const parked = `${block}__item--parked`;
 
   // The focus target of an item: a control, a web component's host (it
   // delegates focus to its control), or the first control inside it.
@@ -122,20 +119,20 @@ const createToolbar = (config: ToolbarConfig = {}): ToolbarComponent => {
     );
 
   let overflowButton: HTMLElement | null = null;
-  let overflowController: ToolbarOverflow | null = null;
+  let connect: () => void = () => {};
 
   const roving = createRoving({
     container: bar,
     vertical: () => vertical,
     targets: () =>
       [...stripItems(), ...(overflowButton ? [overflowButton] : [])]
-        .filter((element) => !element.classList.contains(`${block}__item--parked`))
+        .filter((element) => !element.classList.contains(parked))
         .map(targetOf)
         .filter((target): target is HTMLElement => target !== null),
   });
   const onSlotChange = () => {
     roving.sync();
-    overflowController?.schedule();
+    connect();
   };
   bar.addEventListener("slotchange", onSlotChange);
   resources.add(() => {
@@ -148,100 +145,52 @@ const createToolbar = (config: ToolbarConfig = {}): ToolbarComponent => {
     const buttonItem = item as ToolbarButtonItem;
     const made =
       typeof buttonItem.text === "string" ? createButton(buttonItem) : createIconButton(item as IconButtonConfig);
-    const canOverflow =
-      typeof buttonItem.text === "string"
-        ? buttonItem.text.trim().length > 0
-        : typeof (item as IconButtonConfig).ariaLabel === "string" &&
-          ((item as IconButtonConfig).ariaLabel as string).trim().length > 0;
-    created.set(made.element, { destroy: made.destroy, canOverflow });
+    created.set(made.element, made);
+    if (((item as IconButtonConfig).ariaLabel || buttonItem.text || "").trim().length > 0) {
+      data.set(made.element, item);
+    }
     return made.element;
   };
 
-  const isComposableMenu = (value: unknown): value is { getItems(): unknown; setItems(items: unknown[]): unknown } =>
-    !!value &&
-    typeof value === "object" &&
-    typeof (value as { getItems?: unknown }).getItems === "function" &&
-    typeof (value as { setItems?: unknown }).setItems === "function";
-
-  let pageOverflowButton: HTMLElement | null = null;
-  let autoOverflowButton: HTMLElement | null = null;
-  let pageOpener: ToolbarPageOpener = { kind: "auto", button: null };
-
-  if (settings.overflow) {
-    const button = createIconButton({
-      icon: settings.overflowIcon || OVERFLOW_ICON,
-      ariaLabel: settings.overflowLabel || "More options",
-      class: `${block}__overflow`,
-    });
-    // The button declares what it opens and whether it is open, as the split
-    // button's trailing button does (split-button/features/buttons.ts). A
-    // slotted menu's opener wiring is what would otherwise write the second,
-    // and the server serializes this shadow before that menu is mounted.
-    button.element.setAttribute("aria-haspopup", "menu");
-    button.element.setAttribute("aria-expanded", "false");
-    created.set(button.element, { destroy: button.destroy, canOverflow: false });
-    pageOverflowButton = button.element;
-    overflowButton = pageOverflowButton;
-    bar.appendChild(pageOverflowButton);
-    const menu = settings.overflow(pageOverflowButton) as
-      | { destroy?: () => void; getItems?: () => unknown; setItems?: (items: unknown[]) => unknown }
-      | null
-      | undefined;
-    if (typeof menu?.destroy === "function") resources.add(() => menu.destroy!());
-    if (isComposableMenu(menu)) {
-      let rows: unknown = [];
-      try {
-        rows = menu.getItems();
-      } catch {
-        rows = [];
-      }
-      pageOpener =
-        Array.isArray(rows) && rows.length > 0
-          ? { kind: "shared", button: pageOverflowButton }
-          : { kind: "auto", button: pageOverflowButton };
-    } else {
-      // A callback returning nothing (or an opaque object) owns its opener:
-      // the toolbar preserves it, does not move actions into it, and scrolls
-      // the action strip when the row is crowded.
-      pageOpener = { kind: "owned", button: pageOverflowButton };
-    }
-  }
-
-  const ensureAutoButton = (): HTMLElement => {
-    if (pageOpener.kind === "auto" && pageOpener.button) return pageOpener.button;
-    if (!autoOverflowButton) {
+  const opener = (): HTMLElement => {
+    if (!overflowButton) {
       const button = createIconButton({
         icon: settings.overflowIcon || OVERFLOW_ICON,
         ariaLabel: settings.overflowLabel || "More options",
         class: `${block}__overflow`,
       });
-      button.element.setAttribute("aria-haspopup", "menu");
-      button.element.setAttribute("aria-expanded", "false");
-      created.set(button.element, { destroy: button.destroy, canOverflow: false });
-      autoOverflowButton = button.element;
-      overflowButton = autoOverflowButton;
-      bar.appendChild(autoOverflowButton);
+      overflowButton = button.element;
+      // The button declares what it opens and whether it is open, as the split
+      // button's trailing button does (split-button/features/buttons.ts).
+      overflowButton.setAttribute("aria-haspopup", "menu");
+      overflowButton.setAttribute("aria-expanded", "false");
+      created.set(overflowButton, button);
+      bar.append(overflowButton);
     }
-    return autoOverflowButton;
+    return overflowButton;
   };
-  const autoButton = (): HTMLElement | null =>
-    pageOpener.kind === "auto" ? (pageOpener.button ?? autoOverflowButton) : null;
+  interface PageMenu {
+    destroy?: () => void;
+    getItems?: () => unknown[];
+    setItems?: (items: unknown[]) => unknown;
+  }
+  const menu = settings.overflow?.(opener()) as PageMenu | null | undefined;
+  const opaque = !!settings.overflow && !menu?.setItems;
+  if (typeof menu?.destroy === "function") resources.add(() => menu.destroy!());
 
   const add = (item: ToolbarItem): HTMLElement => {
     const element = build(item);
     strip.appendChild(element);
     roving.sync();
-    overflowController?.schedule();
+    connect();
     return element;
   };
   (settings.items ?? []).forEach(add);
 
-  let fabElement: HTMLElement | null = null;
   if (settings.fab) {
     const fab = document.createElement("div");
     fab.className = `${block}__fab`;
-    fabElement = elementOf(settings.fab);
-    fab.appendChild(fabElement);
+    fab.appendChild(elementOf(settings.fab));
     root.classList.add(`${block}--with-fab`);
     // The FAB's side along the layout; the DOM order keeps the focus order visual.
     if (settings.fabPosition === "start") {
@@ -252,26 +201,128 @@ const createToolbar = (config: ToolbarConfig = {}): ToolbarComponent => {
     }
   }
 
-  overflowController = createToolbarOverflow({
-    root,
-    bar,
-    strip,
-    block,
-    variant,
-    arrangement: settings.arrangement,
-    vertical,
-    placement: settings.placement,
-    autoOverflow: settings.autoOverflow,
-    items: stripItems,
-    fab: () => fabElement,
-    targetOf,
-    isMovable: (element) => created.get(element)?.canOverflow ?? false,
-    pageOpener: () => pageOpener,
-    autoButton,
-    ensureAutoButton,
-    rovingSync: () => roving.sync(),
-  });
-  overflowController.schedule();
+  // Overflow runtime: measure the strip in one stretched read batch, park
+  // trailing movable actions, and manage focus. The ResizeObserver watches a
+  // zero-cross-size ruler in the unpainted frame (or the parent of an unplaced
+  // floating frame) and the intrinsic items/FAB, never the pill or strip.
+  let remembered: HTMLElement | null = null;
+  let moved: HTMLElement[] = [];
+  let release: (element: HTMLElement) => void = () => {};
+  const ownerView = root.ownerDocument.defaultView as (Window & { ResizeObserver?: typeof ResizeObserver }) | null;
+  const Resize = ownerView?.ResizeObserver;
+  if (!isServerDocument(root.ownerDocument) && Resize) {
+    const gauge = document.createElement("i");
+    gauge.className = `${block}__gauge`;
+    gauge.setAttribute("aria-hidden", "true");
+    root.append(gauge);
+    const ownedInert = new WeakSet<HTMLElement>();
+    const park = (element: HTMLElement, hide: boolean): void => {
+      if (element.classList.contains(parked) === hide) return;
+      element.classList.toggle(parked, hide);
+      if (hide) {
+        if (!element.hasAttribute("inert")) {
+          element.setAttribute("inert", "");
+          ownedInert.add(element);
+        }
+        const target = targetOf(element) ?? element;
+        if (typeof target.tabIndex === "number") target.tabIndex = -1;
+      } else if (ownedInert.has(element)) {
+        element.removeAttribute("inert");
+        ownedInert.delete(element);
+      }
+    };
+    release = (element) => park(element, false);
+    const size = (element: Element): number => {
+      const box = element.getBoundingClientRect();
+      return vertical ? box.height : box.width;
+    };
+    const fit = (): void => {
+      if (root.classList.contains(`${block}--hidden`)) return;
+      const list = stripItems();
+      bar.setAttribute("data-measure", "");
+      const space = size(strip);
+      const items = list.map((element) => ({ size: size(element), movable: data.has(element) }));
+      bar.removeAttribute("data-measure");
+      if (!space) return;
+      const manual = opaque || !!menu?.getItems?.().length;
+      const slots = items.map((item) => Math.max(48, item.size));
+      const sizes = slots.map((slot) => slot + 4);
+      let total = sizes.reduce((a, b) => a + b, 0) + (manual ? 52 : 0);
+      let keep = items.length;
+      let more = manual;
+      if (settings.autoOverflow && !opaque) {
+        for (let i = keep; total > space + 4 && i--; ) {
+          if (!items[i]!.movable) continue;
+          if (!more) total += 52;
+          more = true;
+          keep = i;
+          total -= sizes[i]!;
+        }
+      }
+      const nextMoved: HTMLElement[] = [];
+      for (let i = keep; i < items.length; i++) if (items[i]!.movable) nextMoved.push(list[i]!);
+      const slotCount = items.length - nextMoved.length + (more ? 1 : 0);
+      const focus = (element: HTMLElement): boolean => element.matches(":focus-within");
+      if (more) {
+        park(opener(), false);
+        const focused = nextMoved.find(focus);
+        if (focused) {
+          remembered = focused;
+          overflowButton?.focus();
+        }
+      }
+      const old = moved;
+      for (const element of old) park(element, false);
+      for (const element of nextMoved) park(element, true);
+      if (overflowButton && !more) {
+        if (focus(overflowButton)) {
+          const enabled = (element: HTMLElement | null | undefined): element is HTMLElement =>
+            !!element && list.includes(element) && !element.matches(":disabled,[disabled],[aria-disabled=true]");
+          const pick = (enabled(remembered) && remembered) || old.find(enabled) || list.find(enabled) || bar;
+          (targetOf(pick) ?? pick).focus();
+        }
+        remembered = null;
+        park(overflowButton, true);
+      }
+      const scroll = total > space + 4;
+      const axis = vertical ? "gridTemplateRows" : "gridTemplateColumns";
+      const parkedSet = new Set(nextMoved);
+      strip.style[axis] = scroll
+        ? items
+            .map((_, index) => (parkedSet.has(list[index]!) ? "" : `${slots[index]}px`))
+            .filter(Boolean)
+            .join(" ")
+        : "";
+      if (variant === TOOLBAR_VARIANTS.DOCKED) {
+        const gap = slotCount > 1
+          ? Math.min(
+              settings.arrangement === "center" ? 32 : Infinity,
+              Math.max(4, 4 + (space + 4 - total) / (slotCount - 1))
+            )
+          : 0;
+        bar.style.gap = `${gap}px`;
+      } else {
+        bar.style.gap = more && slotCount === 1 ? "0px" : "";
+      }
+      moved = nextMoved;
+      roving.sync();
+    };
+    const observer = new Resize(() => fit());
+    connect = () => {
+      observer.disconnect();
+      observer.observe(gauge);
+      for (const element of [...stripItems(), ...root.querySelectorAll(`.${block}__fab`)]) {
+        observer.observe(element, { box: "border-box" });
+      }
+    };
+    connect();
+    resources.add(() => {
+      observer.disconnect();
+      release = () => {};
+      for (const element of [...moved, ...(overflowButton ? [overflowButton] : [])]) park(element, false);
+      moved = [];
+    });
+  }
 
   let visible = true;
   const setVisible = (next: boolean) => {
@@ -282,7 +333,7 @@ const createToolbar = (config: ToolbarConfig = {}): ToolbarComponent => {
     // accessibility tree (Compose makes the scrolled-off toolbar unfocusable).
     if (visible) root.removeAttribute("inert");
     else root.setAttribute("inert", "");
-    if (visible) overflowController?.schedule();
+    if (visible) connect();
     component.emit(visible ? TOOLBAR_EVENTS.SHOW : TOOLBAR_EVENTS.HIDE);
   };
 
@@ -346,7 +397,6 @@ const createToolbar = (config: ToolbarConfig = {}): ToolbarComponent => {
     resources.add(() => target.removeEventListener("scroll", onScroll));
   }
 
-  resources.add(() => overflowController?.destroy());
   resources.add(() => {
     created.forEach((item) => item.destroy());
     created.clear();
@@ -369,6 +419,9 @@ const createToolbar = (config: ToolbarConfig = {}): ToolbarComponent => {
     remove(item: ToolbarElementItem) {
       const element = elementOf(item);
       if (element.parentNode !== strip || element === overflowButton) return this;
+      release(element);
+      moved = moved.filter((el) => el !== element);
+      data.delete(element);
       const made = created.get(element);
       if (made) {
         created.delete(element);
@@ -376,7 +429,7 @@ const createToolbar = (config: ToolbarConfig = {}): ToolbarComponent => {
       }
       element.remove();
       roving.sync();
-      overflowController?.schedule();
+      connect();
       return this;
     },
 

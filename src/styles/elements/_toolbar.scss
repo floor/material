@@ -1,9 +1,6 @@
 // src/styles/elements/_toolbar.scss
 // <m-toolbar> before upgrade: the docked bar or the floating pill, with the
 // items in a row (a column when vertical) and the FAB after them.
-@use 'sass:map';
-@use 'sass:string';
-@use '../abstract/functions' as f;
 @use '../abstract/variables' as v;
 @use '../abstract/mixins' as m;
 @use '../abstract/theme' as t;
@@ -11,35 +8,12 @@
 
 // As components/_toolbar.scss: 64px, docked padded 16px at each end with 48px
 // item slots spread across the width (4px minimum gap) or centred; floating
-// padded 8px with 48px item slots 4px apart. A narrower icon button keeps its
-// visual size and takes equal margins inside its slot.
-$slot: 48px;
-@function slot-margin($size) {
-  @return string.unquote('max(0px, calc((#{$slot} - (#{$size})) / 2))');
-}
-$icon-sizes: (
-  'xs': 32px,
-  's': 40px,
-  'm': 56px,
-  'l': 96px,
-  'xl': 136px,
-);
-$icon-widths: (
-  'default': ('xs': 32px, 's': 40px, 'm': 56px, 'l': 96px, 'xl': 136px),
-  'narrow': ('xs': 28px, 's': 32px, 'm': 48px, 'l': 64px, 'xl': 104px),
-  'wide': ('xs': 40px, 's': 52px, 'm': 72px, 'l': 128px, 'xl': 184px),
-);
-$default-icon-size: f.density(40px, 32px);
-@mixin icon-slot($width, $height) {
-  margin-inline: slot-margin($width);
-  margin-block: slot-margin($height);
-}
-
+// padded 8px with 48px item slots 4px apart.
 @include c.host('toolbar') {
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: max-content;
-  grid-auto-rows: max-content;
+  grid-auto-columns: minmax(48px, max-content);
+  grid-auto-rows: minmax(48px, max-content);
   align-items: center;
   justify-items: center;
   justify-content: space-between;
@@ -48,32 +22,6 @@ $default-icon-size: f.density(40px, 32px);
   min-height: 64px;
   padding-inline: 16px;
   background-color: t.color('surface-container');
-
-  > #{c.tag('icon-button')} {
-    @include icon-slot($default-icon-size, $default-icon-size);
-
-    @each $size, $dim in $icon-sizes {
-      @if $size != 's' {
-        &[size='#{$size}'] {
-          @include icon-slot(f.density(map.get($icon-widths, 'default', $size), 32px), f.density($dim, 32px));
-        }
-      }
-    }
-
-    @each $variant in ('narrow', 'wide') {
-      &[width='#{$variant}'] {
-        @include icon-slot(f.density-visible(map.get($icon-widths, $variant, 's'), 32px), f.density(40px, 32px));
-
-        @each $size, $dim in $icon-sizes {
-          @if $size != 's' {
-            &[size='#{$size}'] {
-              @include icon-slot(f.density-visible(map.get($icon-widths, $variant, $size), 32px), f.density($dim, 32px));
-            }
-          }
-        }
-      }
-    }
-  }
 
   &[arrangement='center'] {
     justify-content: center;

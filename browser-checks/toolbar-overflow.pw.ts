@@ -229,6 +229,7 @@ test("geometry: two 150px fields in a 320px floating pane scroll the strip witho
     assert.equal(measured.stripOverflow, "auto");
     assert(measured.bar.left >= measured.pane.left && measured.bar.right <= measured.pane.right, `rtl ${rtl}: the pill stays inside the 320px pane`);
   }
+  assert.equal(await page.locator("#fields .mtrl-toolbar__overflow").count(), 0, "pinned fields alone show no More");
 });
 
 test("geometry: with a page More button the fields keep their width and More stays outside the scroller", async ({ page }) => {
@@ -505,4 +506,357 @@ test("page opener modes: shared keeps the opener slot, opaque scrolls, empty use
   assert.equal(empty.parked.length, 5);
   assert.equal(empty.more.visible, true);
   assert.equal(await page.evaluate(() => document.querySelectorAll("#empty .mtrl-toolbar__overflow").length), 1, "no second More button");
+});
+
+type FixtureApi = {
+  createToolbar: (config: Record<string, unknown>) => {
+    element: HTMLElement;
+    bar: HTMLElement;
+    getItems(): HTMLElement[];
+    destroy(): void;
+  };
+  createMenu: (config: Record<string, unknown>) => { destroy(): void };
+};
+
+test("empty frame passes page clicks through and exposes just one labelled toolbar", async ({ page }) => {
+  await visit(page);
+  await page.evaluate(() => {
+    (window as unknown as { failures: string[] }).failures = [];
+    window.addEventListener("error", (event) => (window as unknown as { failures: string[] }).failures.push(event.message));
+  });
+  for (const rtl of [false, true]) {
+    await mountFactory(page, { id: "frame", width: 640, labels: LABELS.slice(0, 3), rtl });
+    await settle(page);
+    const points = await page.evaluate(() => {
+      const outer = document.getElementById("frame")!;
+      const bar = outer.querySelector("[role=toolbar]")!;
+      const pane = document.getElementById("pane")!;
+      const r = outer.getBoundingClientRect();
+      const pill = bar.getBoundingClientRect();
+      const p = pane.getBoundingClientRect();
+      const clicks = ((window as unknown as { clicks: string[] }).clicks = []);
+      bar.addEventListener("click", () => clicks.push("bar"));
+      return [pill.left - 60, pill.right + 60].map((x, index) => {
+        const y = (pill.top + pill.bottom) / 2;
+        if (!(r.left < x && r.right > x && r.top < y && r.bottom > y)) throw new Error("not inside frame");
+        const button = document.createElement("button");
+        button.textContent = `under ${index}`;
+        button.style.cssText = `position:absolute;left:${x - p.left - 20}px;top:${y - p.top - 20}px;width:40px;height:40px`;
+        button.onclick = () => clicks.push(button.textContent!);
+        pane.prepend(button);
+        return { x, y };
+      });
+    });
+    for (const { x, y } of points) await page.mouse.click(x, y);
+    await page.getByRole("button", { name: "Bold" }).click({ timeout: 2000 });
+    assert.deepEqual(
+      await page.evaluate(() => (window as unknown as { clicks: string[] }).clicks),
+      ["under 0", "under 1", "bar"]
+    );
+    const snapshot = await page.locator("#frame").ariaSnapshot();
+    assert.equal(snapshot, await page.getByRole("toolbar", { name: "frame" }).ariaSnapshot());
+    assert.equal((snapshot.match(/- toolbar /g) ?? []).length, 1);
+    assert.equal((snapshot.match(/- button /g) ?? []).length, 3);
+    assert.equal(await page.locator("#frame").evaluate((el) => el.tabIndex), -1);
+  }
+  assert.deepEqual(await page.evaluate(() => (window as unknown as { failures: string[] }).failures), []);
+});
+
+test("every icon slot keeps its 48px floor and wider controls keep their size", async ({ page }) => {
+  await visit(page);
+  const results = await page.evaluate((icon) => {
+    const pane = document.getElementById("pane")!;
+    pane.style.width = "1200px";
+    pane.style.height = "1200px";
+    const api = (window as unknown as { api: FixtureApi }).api;
+    const failures: Record<string, unknown>[] = [];
+    let probes = 0;
+    const bars: { tb: ReturnType<FixtureApi["createToolbar"]>; vertical: boolean; rtl: boolean; size: string; width: string }[] = [];
+    for (const vertical of [false, true]) {
+      for (const rtl of [false, true]) {
+        for (const size of ["xs", "s", "m", "l", "xl"]) {
+          for (const width of ["narrow", "default", "wide"]) {
+            const item = { icon, ariaLabel: "Example", width, size };
+            const tb = api.createToolbar({
+              variant: "floating",
+              orientation: vertical ? "vertical" : "horizontal",
+              placement: vertical ? "start" : "bottom",
+              items: [item, item],
+            });
+            tb.element.dir = rtl ? "rtl" : "ltr";
+            pane.append(tb.element);
+            bars.push({ tb, vertical, rtl, size, width });
+          }
+        }
+      }
+    }
+    return new Promise<{ probes: number; failures: Record<string, unknown>[] }>((resolve) =>
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        for (const { tb, vertical, rtl, size, width } of bars) {
+          const [a, b] = tb.getItems().map((el) => el.getBoundingClientRect());
+          const axis = vertical ? "height" : "width";
+          const pos = vertical ? "y" : "x";
+          const actual = tb.bar.getBoundingClientRect()[axis];
+          const slot = Math.max(48, a![axis]);
+          const expected = 2 * slot + 20;
+          if (a![axis] <= 0 || Math.abs(actual - expected) > 0.1 || Math.abs(Math.abs(b![pos] - a![pos]) - slot - 4) > 0.1) {
+            failures.push({ vertical, rtl, size, width, control: a![axis], actual, expected, distance: b![pos] - a![pos] });
+          }
+          probes++;
+          tb.destroy();
+        }
+        resolve({ probes, failures });
+      })))
+  }, ICON);
+  assert.ok(results.probes === 60, `60 icon combinations probed, got ${results.probes}`);
+  assert.deepEqual(results.failures, []);
+});
+
+test("wide pinned fields grow after first layout without dropping their 48px neighbours", async ({ page }) => {
+  await visit(page);
+  for (const rtl of [false, true]) {
+    await page.evaluate(({ rtl, icon }) => {
+      const api = (window as unknown as { api: FixtureApi }).api;
+      const pane = document.getElementById("pane")!;
+      pane.style.cssText = "width:320px;height:120px";
+      const field = document.createElement("input");
+      field.style.cssText = "box-sizing:border-box;width:150px;height:40px";
+      field.id = "resize-field";
+      const item = { icon, size: "xs", width: "narrow", ariaLabel: "Short" };
+      const tb = api.createToolbar({ variant: "floating", placement: "bottom", items: [item, field, item], autoOverflow: false });
+      tb.element.dir = rtl ? "rtl" : "ltr";
+      pane.replaceChildren(tb.element);
+    }, { rtl, icon: ICON });
+    for (const value of [150, 225, 370, 145]) {
+      await page.locator("#resize-field").evaluate((el, n) => { (el as HTMLElement).style.width = `${n}px`; }, value);
+      await settle(page);
+      const measured = await page.locator("#resize-field").evaluate((input) => {
+        const rect = input.getBoundingClientRect();
+        const [a, b] = [input.previousElementSibling, input.nextElementSibling].map((el) => el!.getBoundingClientRect());
+        const distance = (r: DOMRect) => Math.abs(r.left + r.width / 2 - rect.left - rect.width / 2) - rect.width / 2;
+        return {
+          width: rect.width,
+          first: distance(a!),
+          last: distance(b!),
+          scroll: (input.closest(".mtrl-toolbar__strip") as HTMLElement).scrollWidth,
+        };
+      });
+      assert.equal(measured.width, value);
+      assert.equal(measured.first, 28);
+      assert.equal(measured.last, 28);
+      assert.ok(measured.scroll >= value + 104, `width ${value}: scroll ${measured.scroll}`);
+    }
+  }
+});
+
+test("fit thresholds: growing restores actions one by one, spare space does not stretch, 80 actions keep the split", async ({ page }) => {
+  await visit(page);
+  for (const [width, visible] of [[320, 4], [355, 4], [356, 5], [407, 5], [408, 6], [459, 6], [460, 7], [511, 7], [512, 9]] as const) {
+    await mountFactory(page, { id: "grow", width, labels: LABELS });
+    await settle(page);
+    const split = await splitOf(page, "grow");
+    assert.equal(split.visible.length, visible, `pane ${width}`);
+    assert.equal(split.parked.length, 9 - visible, `pane ${width}`);
+    assert.equal(split.more.visible, visible < 9, `pane ${width}`);
+  }
+  for (const arrangement of ["spread", "center"] as const) {
+    await mountFactory(page, { id: "float-wide", width: 800, arrangement, labels: LABELS });
+    await settle(page);
+    const measured = await page.evaluate(() => {
+      const bar = document.querySelector("#float-wide .mtrl-toolbar__bar") as HTMLElement;
+      return { width: Math.round(bar.getBoundingClientRect().width * 100) / 100, gap: getComputedStyle(bar).gap };
+    });
+    assert.equal(measured.width, 480, `floating ${arrangement}: nine 48px slots + gaps + padding`);
+    assert.equal(measured.gap, "4px");
+    assert.equal((await splitOf(page, "float-wide")).visible.length, 9);
+  }
+  await page.evaluate((icon) => {
+    const api = (window as unknown as { api: FixtureApi }).api;
+    const pane = document.getElementById("pane")!;
+    pane.style.width = "320px";
+    pane.style.height = "200px";
+    const items = Array.from({ length: 80 }, (_, index) => ({ icon, ariaLabel: `Action ${index}` }));
+    const tb = api.createToolbar({ variant: "floating", placement: "bottom", ariaLabel: "Many", items });
+    tb.element.id = "many";
+    pane.replaceChildren(tb.element);
+  }, ICON);
+  await settle(page);
+  const many = await splitOf(page, "many");
+  assert.equal(many.visible.length, 4);
+  assert.equal(many.parked.length, 76);
+  assert.equal(many.more.visible, true);
+});
+
+test("fit FAB reserve: floating and docked leave the FAB size plus 8px, centre gap follows", async ({ page }) => {
+  await visit(page);
+  for (const [fab, visible, parked] of [[false, 7, 2], [true, 5, 4]] as const) {
+    await mountFactory(page, { id: "fab-float", width: 464, labels: LABELS, fab });
+    await settle(page);
+    const split = await splitOf(page, "fab-float");
+    assert.equal(split.visible.length, visible, `floating fab ${fab}`);
+    assert.equal(split.parked.length, parked, `floating fab ${fab}`);
+    assert.equal(split.more.visible, true);
+  }
+  for (const [fab, visible, parked] of [[false, 9, 0], [true, 6, 3]] as const) {
+    await mountFactory(page, { id: "fab-dock", width: 504, variant: "docked", labels: LABELS, fab });
+    await settle(page);
+    const split = await splitOf(page, "fab-dock");
+    assert.equal(split.visible.length, visible, `docked fab ${fab}`);
+    assert.equal(split.parked.length, parked, `docked fab ${fab}`);
+  }
+  await mountFactory(page, { id: "fab-center", width: 720, variant: "docked", arrangement: "center", labels: LABELS, fab: true });
+  await settle(page);
+  assert.equal((await splitOf(page, "fab-center")).visible.length, 9);
+  const gap = await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector("#fab-center .mtrl-toolbar__bar") as HTMLElement).gap));
+  assert.ok(Math.abs(gap - 24) < 0.001, `docked centre with FAB gap ${gap}, expected 24`);
+});
+
+test("fit pinned fields: mixed widths stay in source order, a too-wide field keeps More and scrolls", async ({ page }) => {
+  await visit(page);
+  await page.evaluate((icon) => {
+    const api = (window as unknown as { api: FixtureApi }).api;
+    const pane = document.getElementById("pane")!;
+    pane.style.width = "320px";
+    pane.style.height = "200px";
+    const field = (label: string, width: number) => {
+      const input = document.createElement("input");
+      input.setAttribute("aria-label", label);
+      input.style.cssText = `width:${width}px;height:40px;box-sizing:border-box;padding:0;border:1px solid #000`;
+      return input;
+    };
+    const mixed = api.createToolbar({
+      variant: "floating",
+      placement: "bottom",
+      ariaLabel: "Mixed",
+      items: [
+        { icon, ariaLabel: "Bold" },
+        { icon, ariaLabel: "Italic" },
+        field("Field", 120),
+        { icon, ariaLabel: "Underline" },
+        { icon, ariaLabel: "Strike" },
+        { icon, ariaLabel: "Highlight" },
+      ],
+    });
+    mixed.element.id = "mixed";
+    const wide = api.createToolbar({
+      variant: "floating",
+      placement: "bottom",
+      ariaLabel: "Wide",
+      items: [field("Wide field", 250), { icon, ariaLabel: "Bold" }, { icon, ariaLabel: "Italic" }],
+    });
+    wide.element.id = "wide";
+    pane.replaceChildren(mixed.element, wide.element);
+  }, ICON);
+  await settle(page);
+  const mixed = await splitOf(page, "mixed");
+  assert.deepEqual(mixed.visible, ["Bold", "Field"]);
+  assert.deepEqual(mixed.parked, ["Italic", "Underline", "Strike", "Highlight"]);
+  assert.equal(mixed.more.visible, true);
+  const wide = await splitOf(page, "wide");
+  assert.deepEqual(wide.visible, ["Wide field"]);
+  assert.deepEqual(wide.parked, ["Bold", "Italic"]);
+  assert.equal(wide.more.visible, true);
+  assert.equal(await page.evaluate(() => {
+    const strip = document.querySelector("#wide .mtrl-toolbar__strip") as HTMLElement;
+    return strip.scrollWidth > strip.clientWidth;
+  }), true, "the too-wide pinned field scrolls the strip with More kept");
+});
+
+test("fit narrow item slots: 30px takes a 48px slot, 70px keeps its width, tracks clear when they fit", async ({ page }) => {
+  await visit(page);
+  for (const [width, grows, columns] of [[169, true, "48px 70px"], [170, false, ""]] as const) {
+    await page.evaluate(({ width, label }) => {
+      const api = (window as unknown as { api: FixtureApi }).api;
+      const pane = document.getElementById("pane")!;
+      pane.style.width = `${width}px`;
+      pane.style.height = "200px";
+      const item = (name: string, itemWidth: number) => {
+        const div = document.createElement("div");
+        div.setAttribute("aria-label", name);
+        div.style.cssText = `width:${itemWidth}px;height:40px`;
+        return div;
+      };
+      const tb = api.createToolbar({
+        variant: "floating",
+        placement: "bottom",
+        ariaLabel: label,
+        items: [item("Narrow", 30), item("Wide", 70)],
+      });
+      tb.element.id = "slots";
+      pane.replaceChildren(tb.element);
+    }, { width, label: `Slots ${width}` });
+    await settle(page);
+    const measured = await page.evaluate(() => {
+      const strip = document.querySelector("#slots .mtrl-toolbar__strip") as HTMLElement;
+      const [a, b] = Array.from(strip.children as HTMLCollectionOf<HTMLElement>).map((el) => el.getBoundingClientRect());
+      return {
+        widths: [a!.width, b!.width],
+        scrollWidth: strip.scrollWidth,
+        clientWidth: strip.clientWidth,
+        template: strip.style.gridTemplateColumns,
+      };
+    });
+    assert.deepEqual(measured.widths, [30, 70]);
+    assert.equal(measured.scrollWidth > measured.clientWidth, grows, `pane ${width}`);
+    assert.equal(measured.template, columns, `pane ${width}`);
+  }
+});
+
+test("fit docked alignment: both arrangements keep the same action count and gaps at every width", async ({ page }) => {
+  await visit(page);
+  const visibleFor = new Map<number, number>([[320, 4], [360, 5], [412, 6], [495, 7], [496, 9], [600, 9], [700, 9], [720, 9], [1000, 9]]);
+  const gapFor = new Map<number, [number, number]>([
+    [495, [79 / 7, 79 / 7]], [496, [4, 4]], [600, [17, 17]], [700, [29.5, 29.5]], [720, [32, 32]], [1000, [67, 32]],
+  ]);
+  for (const width of visibleFor.keys()) {
+    const splits: Record<string, string[]> = {};
+    for (const arrangement of ["spread", "center"] as const) {
+      await mountFactory(page, { id: `align-${arrangement}`, width, variant: "docked", arrangement, labels: LABELS });
+      await settle(page);
+      const split = await splitOf(page, `align-${arrangement}`);
+      assert.equal(split.visible.length, visibleFor.get(width), `${arrangement} at ${width}`);
+      assert.equal(split.parked.length, 9 - visibleFor.get(width)!, `${arrangement} at ${width}`);
+      assert.equal(split.more.visible, visibleFor.get(width)! < 9, `${arrangement} at ${width}`);
+      splits[arrangement] = split.visible;
+      const expected = gapFor.get(width);
+      if (expected) {
+        const gap = await page.evaluate((id) => parseFloat(getComputedStyle(document.querySelector(`#${id} .mtrl-toolbar__bar`) as HTMLElement).gap), `align-${arrangement}`);
+        const want = arrangement === "spread" ? expected[0] : expected[1];
+        assert.ok(Math.abs(gap - want) < 0.001, `${arrangement} at ${width}: gap ${gap}, expected ${want}`);
+      }
+    }
+    assert.deepEqual(splits.spread, splits.center, `width ${width}: alignment preserves the action count`);
+  }
+});
+
+test("fit vertical and unplaced: height thresholds, vertical FAB, unplaced frame room", async ({ page }) => {
+  await visit(page);
+  for (const [height, visible] of [[528, 9], [527, 7]] as const) {
+    await mountFactory(page, { id: "vert", width: 400, height, orientation: "vertical", placement: "end", labels: LABELS });
+    await settle(page);
+    const split = await splitOf(page, "vert");
+    assert.equal(split.visible.length, visible, `vertical height ${height}`);
+    assert.equal(split.parked.length, 9 - visible);
+    assert.equal(split.more.visible, visible < 9);
+  }
+  for (const [height, visible] of [[640, 9], [576, 7]] as const) {
+    await mountFactory(page, { id: "vert-fab", width: 400, height, orientation: "vertical", placement: "end", labels: LABELS, fab: true });
+    await settle(page);
+    const split = await splitOf(page, "vert-fab");
+    assert.equal(split.visible.length, visible, `vertical FAB height ${height}`);
+    assert.equal(split.parked.length, 9 - visible);
+  }
+  await mountFactory(page, { id: "unplaced-h", width: 400, height: 200, placement: "none", labels: LABELS });
+  await settle(page);
+  const unplacedH = await splitOf(page, "unplaced-h");
+  assert.equal(unplacedH.visible.length, 6);
+  assert.equal(unplacedH.parked.length, 3);
+  assert.equal(unplacedH.more.visible, true);
+  for (const [height, visible] of [[480, 9], [479, 7]] as const) {
+    await mountFactory(page, { id: "unplaced-v", width: 400, height, orientation: "vertical", placement: "none", labels: LABELS });
+    await settle(page);
+    const split = await splitOf(page, "unplaced-v");
+    assert.equal(split.visible.length, visible, `unplaced vertical height ${height}`);
+    assert.equal(split.parked.length, 9 - visible);
+  }
 });

@@ -75,8 +75,7 @@ const toolbarSpec = {
   create: (config) => create(config as ToolbarConfig),
   // The overflow button is an icon button in the toolbar's own shadow root.
   styles: ["icon-button", "toolbar"],
-  // A floating toolbar is as wide as its pill and FAB, as before upgrade.
-  hostStyles: ":host{display:block}:host([variant=floating]){width:fit-content}",
+  hostStyles: ":host{display:block}",
   attributes: {
     variant: { type: "string", config: "variant" },
     color: { type: "string", config: "color", update: (c, v) => c.setColor(v === null ? "standard" : String(v)) },
