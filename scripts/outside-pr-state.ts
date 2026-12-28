@@ -1,12 +1,16 @@
 // Events are wake-ups only. Reconcile from the base repository even if a
 // delayed signal arrives after a newer review, CI run or push.
-import { isIgnoredCiLabelRun, isOutsideContributor, isTeamCommit, isTeamLogin, matchesPullRequestRun, readCommitAgentTrailer, requiresOutsideCommitTrailer } from "./main-ci-proof";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { isIgnoredCiLabelRun, isOutsideContributor, isTeamCommit, isTeamLogin, matchesPullRequestRun } from "./main-ci-proof";
+import { analyzeCommitTrailers, reviewerLabOf, type Commit as ApprovalCommit, type MergeEvidenceRules } from "./approval-rules";
 import { CLAIM_LABEL, CLOSING_ISSUES_QUERY, WAITING_ON_AUTHOR_LABEL, carriedPullNumbers, checkOutsideClaims, fixedIssueResult, isClaimExemptPull, linkedIssueResult, overLimitNotice, parseClosingIssuesReferencesResponse } from "./outside-claims";
 import { collectReservations, greetPull, moveToNext, shouldMoveToNext } from "./outside-greeting.mjs";
 import { isMerged, landedInBranch, remindWaitingAuthor, thankCarriedOutsidePulls, thankLandedPull } from "./outside-thanks";
-import { detectLab } from "./release-on-merge";
 
 const repository = "floor/material";
+const rules = JSON.parse(readFileSync(resolve(import.meta.dir, "../.github/merge-evidence-rules.json"), "utf8")) as MergeEvidenceRules;
+const THREE_LAB_REVIEWER_FLOOR = 3;
 const signal = ".github/workflows/outside-pr-state-pr.yml";
 const ci = ".github/workflows/ci.yml";
 const hour = 3_600_000;
@@ -94,24 +98,27 @@ interface Commit {
   };
 }
 
-function authorLabs(pr: Pull, commits: Commit[]): Set<string> | null {
+function authorLabs(pr: Pull, commits: Commit[]): { labs: Set<string>; reviewerFloor: number } | null {
   // The PR commits endpoint stops at 250. Never grant a green status from
   // a truncated history or from a head that moved during pagination.
   if (!pr.commits || new Set(commits.map(c => c.sha)).size !== pr.commits ||
       commits.at(-1)?.sha !== pr.head.sha) return null;
-  const labs = new Set<string>();
-  for (const c of commits) {
-    const model = readCommitAgentTrailer(c.commit.message);
-    const lab = model && detectLab(model);
-    if (lab) labs.add(lab);
-    else if (isTeamCommit(c)) return null;
-    else if (model) {
-      // Outside contributor's unrecognized Agent trailer counts as lab unknown and never blocks.
-      continue;
-    } else if (requiresOutsideCommitTrailer(c)) return null;
-    // Human contributors need no agent trailer.
-  }
-  return labs;
+  const analysis = analyzeCommitTrailers(commits as ApprovalCommit[], {
+    rules,
+    headRef: pr.head.ref,
+    outsidePr: true,
+    carriedNumbers: new Set(),
+    carriedPulls: {},
+    hasCarriedPullReader: false,
+  });
+  // Team commits stay strict; unknown or non-terminal outside trailers are lab unknown.
+  if (analysis.refusals.length > 0) return null;
+  // Use the shared rule's reviewer floor (2 for lab unknown) and never drop below three-lab-review's 3.
+  const sharedReviewerFloor = analysis.outsideUnknownLab ? 2 : 1;
+  return {
+    labs: new Set(analysis.labs),
+    reviewerFloor: Math.max(THREE_LAB_REVIEWER_FLOOR, sharedReviewerFloor),
+  };
 }
 
 export function outsideStateDetails(pr: Pull, reviews: Review[], comments: Comment[], runs: Run[], commits: Commit[], _now?: number) {
@@ -130,7 +137,7 @@ export function outsideStateDetails(pr: Pull, reviews: Review[], comments: Comme
       .map(r => ({ ...r, at: Date.parse(r.submitted_at), review: r.state })),
   ].sort((a, b) => a.at - b.at);
 
-  const authors = authorLabs(pr, commits);
+  const authorEvidence = authorLabs(pr, commits);
   const approvals = new Set<string>();
   let state: State = "needs-review";
   let waitingSince: number | null = null;
@@ -150,8 +157,8 @@ export function outsideStateDetails(pr: Pull, reviews: Review[], comments: Comme
     } else if (!note.review && note.user.login === "floor" &&
       /^Approve at ([a-f0-9]{40})(?:[\s.,;:()]|$)/.exec(line)?.[1] === pr.head.sha) {
       const signature = /^\*\*Agent:\*\*\s*(.+?)\s*·\s*[a-z0-9-]+$/i.exec(body.split(/\r?\n/).at(-1)!.trim());
-      const lab = signature && detectLab(signature[1]);
-      if (lab && authors && !authors.has(lab)) approvals.add(lab);
+      const lab = signature && reviewerLabOf(signature[1], rules);
+      if (lab && authorEvidence && !authorEvidence.labs.has(lab)) approvals.add(lab);
       state = "maintainer-fixing";
     } else if (requested || note.review || line.startsWith("Reviewed at " + pr.head.sha)) {
       state = "maintainer-fixing";
@@ -162,7 +169,7 @@ export function outsideStateDetails(pr: Pull, reviews: Review[], comments: Comme
       waitingSince = null;
     }
   }
-  if (approvals.size >= 3 && !pr.draft && build?.conclusion === "success") state = "ready-to-merge";
+  if (authorEvidence && approvals.size >= authorEvidence.reviewerFloor && !pr.draft && build?.conclusion === "success") state = "ready-to-merge";
   if (state === "waiting-on-author") {
     if (waitingSince !== null) waitingPeriods.push([waitingSince, null]);
   } else {

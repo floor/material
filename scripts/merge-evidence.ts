@@ -10,7 +10,6 @@ import {
   listOpenPulls,
   matchesPullRequestRun,
   readCommitAgentTrailer,
-  requiresOutsideCommitTrailer,
   type JobSummary,
   type OpenPullHead,
 } from "./main-ci-proof";
@@ -630,7 +629,7 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
     if (isVerifiedReleaseBotCommit(commit, pull.head.ref)) return false;
     const model = readCommitAgentTrailer(commit.commit?.message);
     if (model !== null) return labOf(model, rules) === null && !isTeamCommit(commit);
-    return !requiresOutsideCommitTrailer(commit);
+    return !isTeamCommit(commit);
   });
   if (hasCarriedPullReader && carriedNumbers.length > 0 && mayNeedCarriedPull) {
     for (const number of carriedNumbers) {

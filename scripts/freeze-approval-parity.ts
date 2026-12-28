@@ -456,7 +456,7 @@ async function freezeEntry(number: number) {
 function regenerateBaseline() {
   const baselineRoot = mkdtempSync(join(tmpdir(), "approval-rules-baseline-"));
   try {
-    execFileSync("git", ["-C", root, "worktree", "add", "--detach", baselineRoot, "2200bba4a"], { stdio: "pipe" });
+    execFileSync("git", ["-C", root, "worktree", "add", "--detach", baselineRoot, "189d326ce"], { stdio: "pipe" });
     const runner = join(baselineRoot, "baseline-runner.ts");
     const rulesPath = join(root, ".github/merge-evidence-rules.json");
     const replayPath = join(root, "test/scripts/fixtures/approval-rules/replay.ts");

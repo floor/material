@@ -15,7 +15,6 @@ import {
   matchesPullRequestRun,
   otherOpenPullsAtHead,
   readCommitAgentTrailer,
-  requiresOutsideCommitTrailer,
   type JobSummary,
   type OpenPullHead,
 } from "./main-ci-proof";
@@ -592,7 +591,7 @@ export const authorLabs = (commits: Commit[], rules: MergeEvidenceRules, headRef
 
 type CommitTrailerRefusalCode = "commit.agent-unknown" | "commit.agent-missing";
 
-interface CommitTrailerAnalysis {
+export interface CommitTrailerAnalysis {
   labs: string[];
   unattributedCommits: number;
   hasCarriedOutsideCommit: boolean;
@@ -602,22 +601,25 @@ interface CommitTrailerAnalysis {
   refusals: { code: CommitTrailerRefusalCode; message: string }[];
 }
 
+export interface CommitTrailerAnalysisOptions {
+  rules: MergeEvidenceRules;
+  headRef?: string;
+  outsidePr: boolean;
+  carriedNumbers: ReadonlySet<number>;
+  carriedPulls: Readonly<Record<string, CarriedPullEvidence | null>>;
+  hasCarriedPullReader: boolean;
+}
+
 /**
- * Shared author-trailer rule for both decision users. An outside contributor's
- * unrecognized Agent trailer, or none, is lab unknown: it never refuses; when
- * carried into our PR it sets the two-distinct-lab floor. Our own commits keep
- * the strict refusal for unknown or missing terminals.
+ * Shared author-trailer rule for merge-evidence, lane and three-lab-review. An
+ * outside contributor's unrecognized or non-terminal Agent trailer, or none,
+ * is lab unknown: it never refuses; when carried into our PR it sets the
+ * two-distinct-lab floor. Our own commits keep the strict refusal for unknown
+ * or missing terminals.
  */
-function analyzeCommitTrailers(
+export function analyzeCommitTrailers(
   commits: readonly Commit[],
-  options: {
-    rules: MergeEvidenceRules;
-    headRef?: string;
-    outsidePr: boolean;
-    carriedNumbers: ReadonlySet<number>;
-    carriedPulls: Readonly<Record<string, CarriedPullEvidence | null>>;
-    hasCarriedPullReader: boolean;
-  },
+  options: CommitTrailerAnalysisOptions,
 ): CommitTrailerAnalysis {
   const labs: string[] = [];
   const notes: string[] = [];
@@ -665,19 +667,18 @@ function analyzeCommitTrailers(
       });
       continue;
     }
-    if (requiresOutsideCommitTrailer(commit)) {
-      unattributedCommits++;
-      refusals.push({
-        code: "commit.agent-missing",
-        message: `commit ${commit.sha.slice(0, 12)} has no terminal Agent trailer`,
-      });
+    const hasAgentLine = /^Agent:/im.test(commit.commit?.message ?? "");
+    if (options.outsidePr && !teamCommit) {
+      if (hasAgentLine) {
+        notes.push(`commit ${commit.sha.slice(0, 12)} has an Agent line that is not a valid terminal trailer (lab unknown)`);
+      }
+      outsideUnknownLab = true;
       continue;
     }
-    if (options.outsidePr) {
-      if (!teamCommit) outsideUnknownLab = true;
-      continue;
-    }
-    if (isCarriedOutsideSha(commit.sha)) {
+    if (!options.outsidePr && !teamCommit && isCarriedOutsideSha(commit.sha)) {
+      if (hasAgentLine) {
+        notes.push(`carried commit ${commit.sha.slice(0, 12)} has an Agent line that is not a valid terminal trailer (lab unknown; requires 2 distinct lab approvals)`);
+      }
       hasCarriedOutsideCommit = true;
       continue;
     }

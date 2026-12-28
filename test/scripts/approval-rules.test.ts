@@ -49,42 +49,14 @@ const deepFreeze = <T>(value: T): T => {
 };
 
 describe("approval rules", () => {
-  test("frozen last-60 merged PR inputs replay to the same decision as the pre-move reader, except the two outside unknown-lab cases the rule explains", async () => {
+  test("frozen 62 merged PR inputs replay to the same decision as the pre-move reader", async () => {
     expect(frozen.format).toBe("approval-rules-frozen-prs-v1");
     expect(frozen.entries).toHaveLength(62);
     expect(baseline.results).toHaveLength(62);
     const expectedByNumber = new Map(baseline.results.map(item => [item.number, item.result]));
-    // The two real outside-contributor cases added for the unknown-lab rule:
-    // the old reader refused the unrecognized Agent trailer; the new rule only
-    // records it as lab unknown and does not refuse the line. The frozen replay
-    // has no headRuns, so the outside CI wait remains.
-    const unknownLabCases = new Map([
-      [2375, 'commit 1a1fb5c1ec54 has unrecognized Agent trailer "OpenAI GPT (version not exposed) · effort not exposed"'],
-      [2378, 'commit 8979d174540e has unrecognized Agent trailer "OpenAI GPT (version not exposed) · effort not exposed"'],
-    ]);
     for (const entry of frozen.entries) {
       const result = await verifyEvidence(replayInput(entry, rules));
-      const expected = expectedByNumber.get(entry.number) as Record<string, unknown>;
-      const explainedRefusal = unknownLabCases.get(entry.number);
-      if (!explainedRefusal) {
-        expect(result, `PR #${entry.number} decision`).toEqual(expected);
-        continue;
-      }
-      expect(result.refused, `PR #${entry.number} refused`).toEqual([]);
-      expect(result.pending, `PR #${entry.number} pending`).toBe(true);
-      expect((result.notes ?? []).join("\n"), `PR #${entry.number} notes`).toContain("lab unknown");
-      expect(result.missing, `PR #${entry.number} missing`).toEqual(expected.missing);
-      const actualRest = { ...(result as unknown as Record<string, unknown>) };
-      delete actualRest.refused;
-      delete actualRest.pending;
-      delete actualRest.gaps;
-      delete actualRest.notes;
-      const expectedRest = { ...expected };
-      delete expectedRest.refused;
-      delete expectedRest.pending;
-      delete expectedRest.gaps;
-      expect(actualRest, `PR #${entry.number} unchanged fields`).toEqual(expectedRest);
-      expect(expected.refused, `PR #${entry.number} old refusal`).toEqual([explainedRefusal]);
+      expect(result, `PR #${entry.number} decision`).toEqual(expectedByNumber.get(entry.number));
     }
   });
 
@@ -197,6 +169,7 @@ describe("approval rules", () => {
     for (const [label, message] of [
       ["unknown line", "fix: typo\n\nAgent: Acme Local Model 1 · contributor"],
       ["no line", "fix: typo"],
+      ["non-terminal Agent line", "fix: typo\n\nAgent: Gemini Neon 4 · contributor\n\nTrailing line"],
     ] as const) {
       test(`lane: outside contributor ${label} is lab unknown and needs two different labs`, () => {
         const noApproval = decideLane(snapshot([commit(message)]), rules);
@@ -213,7 +186,7 @@ describe("approval rules", () => {
         const twoOfTwoLabs = decideLane(snapshot([commit(message)], [gemini, grok]), rules);
         expect(twoOfTwoLabs.ok, twoOfTwoLabs.gaps.join("\n")).toBe(true);
         expect(twoOfTwoLabs.reviewerLabs).toEqual(["google", "xai"]);
-        if (label === "unknown line") expect(noApproval.notes?.join("\n")).toContain("lab unknown");
+        if (label !== "no line") expect(noApproval.notes?.join("\n")).toContain("lab unknown");
       });
 
       test(`lane: team commit with an ${label} is refused`, () => {

@@ -3014,8 +3014,8 @@
      "gate log: missing guard-checks pick: bun run menu-dense-padding:check",
      "gate log: missing guard-checks pick: bun run menu-visible-startup:check",
      "gate log: missing guard-checks pick: bun run menu-item-inset:check",
-     "gate log: missing guard-checks pick: bun run fab-menu-items:check",
      "gate log: missing guard-checks pick: bun run fab-menu-shadow:check",
+     "gate log: missing guard-checks pick: bun run fab-menu-items:check",
      "gate log: missing guard-checks pick: bun run fab-list-escape:check",
      "gate log: missing guard-checks pick: bun run fab-baseline-options:check",
      "gate log: missing guard-checks pick: bun run fab-surface:check",
@@ -3320,8 +3320,8 @@
      "gate log: missing guard-checks pick: bun run menu-dense-padding:check",
      "gate log: missing guard-checks pick: bun run menu-visible-startup:check",
      "gate log: missing guard-checks pick: bun run menu-item-inset:check",
-     "gate log: missing guard-checks pick: bun run fab-menu-items:check",
      "gate log: missing guard-checks pick: bun run fab-menu-shadow:check",
+     "gate log: missing guard-checks pick: bun run fab-menu-items:check",
      "gate log: missing guard-checks pick: bun run fab-list-escape:check",
      "gate log: missing guard-checks pick: bun run fab-baseline-options:check",
      "gate log: missing guard-checks pick: bun run fab-surface:check",
@@ -3467,16 +3467,16 @@
    "number": 2375,
    "result": {
     "ok": false,
-    "pending": false,
+    "pending": true,
     "gaps": [
-     "commit 1a1fb5c1ec54 has unrecognized Agent trailer \"OpenAI GPT (version not exposed) · effort not exposed\"",
      "outside PR requires a green pull_request CI run at head 1a1fb5c1ec54"
     ],
     "missing": [
      "outside PR requires a green pull_request CI run at head 1a1fb5c1ec54"
     ],
-    "refused": [
-     "commit 1a1fb5c1ec54 has unrecognized Agent trailer \"OpenAI GPT (version not exposed) · effort not exposed\""
+    "refused": [],
+    "notes": [
+     "commit 1a1fb5c1ec54 has unrecognized Agent trailer \"OpenAI GPT (version not exposed) · effort not exposed\" (lab unknown)"
     ],
     "lane": "fast",
     "reviewerLabs": [],
@@ -3489,16 +3489,16 @@
    "number": 2378,
    "result": {
     "ok": false,
-    "pending": false,
+    "pending": true,
     "gaps": [
-     "commit 8979d174540e has unrecognized Agent trailer \"OpenAI GPT (version not exposed) · effort not exposed\"",
      "outside PR requires a green pull_request CI run at head 8979d174540e"
     ],
     "missing": [
      "outside PR requires a green pull_request CI run at head 8979d174540e"
     ],
-    "refused": [
-     "commit 8979d174540e has unrecognized Agent trailer \"OpenAI GPT (version not exposed) · effort not exposed\""
+    "refused": [],
+    "notes": [
+     "commit 8979d174540e has unrecognized Agent trailer \"OpenAI GPT (version not exposed) · effort not exposed\" (lab unknown)"
     ],
     "lane": "fast",
     "reviewerLabs": [],

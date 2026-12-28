@@ -2290,7 +2290,7 @@ describe("merge evidence", () => {
     expect(mixedCommitter.ok).toBe(false);
     expect(mixedCommitter.gaps.join("\n")).toMatch(/222222222222.*Agent trailer/i);
 
-    // (2) Outside commit carrying a non-terminal Agent: line -> fails.
+    // (2) Outside commit carrying a non-terminal Agent: line -> lab unknown, never refused.
     const strayAgent = await verifyEvidence(input({
       pull: outsidePull,
       changedFiles: FAST_FILES,
@@ -2298,9 +2298,17 @@ describe("merge evidence", () => {
       comments: [],
       reviews: [],
       headRuns: [matchingForkCiRun],
+      jobOverride: {
+        "12345678": [
+          ...fixture.jobs["12345678"],
+          { name: "changes", conclusion: "success" },
+          { name: "ci-ok", conclusion: "success" },
+        ],
+      },
     }));
-    expect(strayAgent.ok).toBe(false);
-    expect(strayAgent.gaps.join("\n")).toMatch(/333333333333.*Agent trailer/i);
+    expect(strayAgent.ok, strayAgent.gaps.join("\n")).toBe(true);
+    expect(strayAgent.authorLabs).toEqual([]);
+    expect((strayAgent.notes ?? []).join("\n")).toContain("not a valid terminal trailer");
 
     // (2) Maintainer follow-up without Agent trailer -> fails.
     const missingOurTrailer = await verifyEvidence(input({
@@ -2456,6 +2464,21 @@ describe("merge evidence", () => {
     expect(unknownOutside.authorLabs).toEqual([]);
     expect((unknownOutside.notes ?? []).join("\n")).toContain("Acme Local Model 1");
 
+    // 2b. Non-terminal Agent line (even with a known model) on an outside commit: lab unknown, never refused.
+    const malformedMessage = "fix(chip): trim gap\n\nAgent: Gemini Neon 4 · contributor\n\nTrailing line";
+    const malformedOutside = await verifyEvidence(input({
+      pull: outsidePull,
+      changedFiles: FAST_FILES,
+      commits: [makeOutsideCommit(malformedMessage)],
+      comments: [],
+      reviews: [],
+      headRuns: [matchingForkCiRun],
+      jobOverride: { "12345678": [...fixture.jobs["12345678"], ...ciVerdict] },
+    }));
+    expect(malformedOutside.ok, malformedOutside.gaps.join("\n")).toBe(true);
+    expect(malformedOutside.authorLabs).toEqual([]);
+    expect((malformedOutside.notes ?? []).join("\n")).toContain("not a valid terminal trailer");
+
     // 3. Carried outside commit with #2375 line on our fast-lane PR:
     //    one approval = still waiting; two approvals from same lab = still waiting; two distinct labs = satisfied.
     const teamCommit = clone(fixture.commits[0]);
@@ -2488,6 +2511,21 @@ describe("merge evidence", () => {
     expect(twoDistinctLabs.ok, twoDistinctLabs.gaps.join("\n")).toBe(true);
     expect((twoDistinctLabs.notes ?? []).join("\n")).toContain("lab unknown");
 
+    // 3b. Carried outside commit with a non-terminal Agent line is also lab unknown and needs two distinct labs.
+    const malformedCarriedCommit = makeOutsideCommit(malformedMessage, "6".repeat(40));
+    const malformedCarried = await verifyEvidence(input({
+      pull: { ...clone(fixture.pull), body: "Carries #2375" },
+      changedFiles: ["docs/note.md"],
+      commits: [malformedCarriedCommit, teamCommit],
+      comments: [fastGate, geminiSign1, grokSign],
+      reviews: [],
+      readCarriedPull: async (number: number) => number === 2375
+        ? { pull: { ...outsidePull, state: "closed" }, commits: [{ sha: malformedCarriedCommit.sha }] }
+        : null,
+    }));
+    expect(malformedCarried.ok, malformedCarried.gaps.join("\n")).toBe(true);
+    expect((malformedCarried.notes ?? []).join("\n")).toContain("not a valid terminal trailer");
+
     // 4. One of OUR commits with an unknown name = refused.
     const unknownInternal = await verifyEvidence(input({
       commits: [{
@@ -2519,6 +2557,25 @@ describe("merge evidence", () => {
     }));
     expect(unknownTeamOnOutside.ok).toBe(false);
     expect(unknownTeamOnOutside.refused.join("\n")).toMatch(/unrecognized Agent trailer/i);
+
+    // A team commit with a non-terminal Agent line stays strictly refused.
+    const malformedTeamOnOutside = await verifyEvidence(input({
+      pull: outsidePull,
+      changedFiles: FAST_FILES,
+      commits: [{
+        sha: fixture.head,
+        parents: [{ sha: "0".repeat(40) }],
+        author: { login: "floor" },
+        committer: { login: "floor" },
+        commit: { message: "chore: fixup\n\nAgent: Gemini Neon 4 · builder\n\nTrailing line" },
+      }],
+      comments: [],
+      reviews: [],
+      headRuns: [matchingForkCiRun],
+      jobOverride: { "12345678": [...fixture.jobs["12345678"], ...ciVerdict] },
+    }));
+    expect(malformedTeamOnOutside.ok).toBe(false);
+    expect(malformedTeamOnOutside.refused.join("\n")).toMatch(/no terminal Agent trailer/i);
 
     // 6. Missing GitHub logins + our git author/committer name = refused; missing logins + contributor name = neutral note.
     const missingLoginsTeamName = await verifyEvidence(input({
@@ -2742,7 +2799,7 @@ describe("merge evidence", () => {
     }
   });
 
-  test("F9c. never accepts a team-authored, team-committed, or stray-Agent trailerless commit even with Carries #N and matching SHA", async () => {
+  test("F9c. never accepts a team-authored or team-committed trailerless commit even with Carries #N and matching SHA", async () => {
     const teamCommit = clone(fixture.commits[0]);
     const outsidePull = {
       number: 500,
@@ -2774,17 +2831,6 @@ describe("merge evidence", () => {
           commit: { message: "fix(button): team author without trailer" },
         },
         prefix: "aaaaaaaaaaaa",
-      },
-      {
-        label: "stray Agent line in body",
-        commit: {
-          sha: "b".repeat(40),
-          parents: [{ sha: "0".repeat(40) }],
-          author: { login: "alice-contributor" },
-          committer: { login: "alice-contributor" },
-          commit: { message: "fix(button): typo\n\nAgent: Mystery 1 · helper\n\nTrailing line" },
-        },
-        prefix: "bbbbbbbbbbbb",
       },
     ];
     for (const { label, commit, prefix } of cases) {

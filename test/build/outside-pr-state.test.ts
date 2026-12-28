@@ -92,7 +92,7 @@ describe("outside PR decisions at the current head", () => {
     expect(state(approvals, [run], [{ ...commit, author: member }])).not.toBe(ready);
     expect(outsideState({ ...pr, draft: true }, [], approvals, [run], [commit], now)?.state).not.toBe(ready);
     expect(state([...approvals, comment("Changes requested at " + sha, 1)])).not.toBe(ready);
-    const author = { ...commit, sha: old, commit: { message: "Fix\n\nAgent: Codex · high · builder" } };
+    const author = { ...commit, sha: old, commit: { message: "Fix\n\nAgent: GPT · high · builder" } };
     expect(outsideState({ ...pr, commits: 2 }, [], approvals, [run], [author, commit], now)?.state).not.toBe(ready);
     expect(outsideState({ ...pr, commits: 2 }, [], [...approvals, sign("Claude")], [run], [author, commit], now)?.state).toBe(ready);
   });
@@ -107,6 +107,24 @@ describe("outside PR decisions at the current head", () => {
     // Team commit with unknown trailer still blocks ready-to-merge.
     const teamUnknown = { ...commit, author: member, committer: member, commit: { message: "fix\n\nAgent: Acme Local Model 1 · builder" } };
     expect(outsideState(pr, [], approvals, [run], [teamUnknown], now)?.state).not.toBe(ready);
+
+    // An Agent line that is not a valid terminal trailer is lab unknown for an outside commit,
+    // never counts that known model as an author lab, and keeps the three-lab floor.
+    const malformedCommit = {
+      ...commit,
+      commit: { message: "fix\n\nAgent: Gemini Neon 4 · contributor\n\nTrailing line" },
+    };
+    expect(outsideState(pr, [], approvals.slice(0, 2), [run], [malformedCommit], now)?.state).not.toBe(ready);
+    expect(outsideState(pr, [], [sign("Gemini"), sign("Gemini")], [run], [malformedCommit], now)?.state).not.toBe(ready);
+    expect(outsideState(pr, [], approvals, [run], [malformedCommit], now)?.state).toBe(ready);
+
+    const teamMalformed = {
+      ...commit,
+      author: member,
+      committer: member,
+      commit: { message: "fix\n\nAgent: Gemini Neon 4 · builder\n\nTrailing line" },
+    };
+    expect(outsideState(pr, [], approvals, [run], [teamMalformed], now)?.state).not.toBe(ready);
 
     // Missing GitHub logins + our git name blocks ready-to-merge; missing logins + contributor name stays lab unknown.
     const missingLoginsTeamName = {
