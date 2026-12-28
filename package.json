@@ -1004,6 +1004,7 @@
     "comparators:check": "bun run scripts/check-comparators.ts",
     "md2:check": "bunx --bun playwright test browser-checks/md2.pw.ts",
     "button-profile:check": "bunx --bun playwright test browser-checks/button-profile.pw.ts && bun run scripts/check-button-density.ts",
+    "search-docked-tab:check": "bunx --bun playwright test browser-checks/search-docked-tab.pw.ts",
     "search-input-focus:check": "bunx --bun playwright test browser-checks/search-input-focus.pw.ts",
     "search-fullscreen-jump:check": "bunx --bun playwright test browser-checks/search-fullscreen-jump.pw.ts",
     "search-pressed-state:check": "bunx --bun playwright test browser-checks/search-pressed-state.pw.ts && bunx --bun playwright test browser-checks/search-pressed-state.pw.ts --project=webkit",

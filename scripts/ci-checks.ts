@@ -190,7 +190,7 @@ export const GROUPS: readonly Group[] = [
   { group: "list-row-refresh-focus", browsers: "chromium firefox webkit", checks: ["list-row-refresh-focus:check"] },
   { group: "list-element-controls", browsers: "chromium firefox webkit", checks: ["list-element-controls:check"] },
   { group: "list-drifts", browsers: "chromium webkit", checks: ["list-drifts:check", "list-trailing-gap:check", "list-row-targets:check", "list-selected-state-layer:check"] },
-  { group: "search-input-focus", browsers: "chromium firefox webkit", checks: ["search-input-focus:check", "search-pressed-state:check"] },
+  { group: "search-input-focus", browsers: "chromium firefox webkit", checks: ["search-input-focus:check", "search-pressed-state:check", "search-docked-tab:check"] },
   { group: "search-fullscreen-jump", browsers: "chromium firefox webkit", checks: ["search-fullscreen-jump:check"] },
   { group: "search-zoom", browsers: "chromium firefox webkit", checks: ["search-zoom:check", "native-modal-scrims:check"] },
   { group: "zoom-shadow", browsers: "chromium firefox webkit", checks: ["zoom-shadow:check"] },

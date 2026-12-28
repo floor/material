@@ -343,7 +343,11 @@ export const withSuggestions =
       component.input.selectSuggestion(suggestion);
     }
 
-    // Collapse after selection (optional, based on config)
+    // Accepting clears the highlight: the next Tab leaves the field, and
+    // Enter submits the accepted value instead of selecting again (#1464).
+    setHighlightedIndex(-1);
+
+    // Choosing a suggestion closes the view after selection (optional, based on config)
     if (component.states?.collapse) {
       component.states.collapse();
     }
@@ -395,8 +399,11 @@ export const withSuggestions =
           break;
 
         case SEARCH_KEYS.TAB:
-          // Select highlighted on tab if present
-          if (highlightedIndex >= 0) {
+          // Tab accepts the highlighted suggestion; Shift+Tab keeps
+          // navigating backwards. Accepting clears the highlight, so the next
+          // Tab leaves the field and Enter submits the accepted value (#1464).
+          if (highlightedIndex >= 0 && !e.shiftKey) {
+            e.preventDefault();
             selectHighlighted();
           }
           break;

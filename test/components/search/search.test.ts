@@ -37,6 +37,7 @@ g.MutationObserver = dom.window.MutationObserver;
 g.getComputedStyle = dom.window.getComputedStyle.bind(dom.window);
 g.requestAnimationFrame = (cb: FrameRequestCallback) => setTimeout(() => cb(Date.now()), 0);
 g.cancelAnimationFrame = () => {};
+(dom.window.HTMLElement.prototype as unknown as { scrollIntoView: () => void }).scrollIntoView = () => {};
 
 import createSearch from '../../../src/components/search';
 
@@ -192,13 +193,52 @@ describe('search', () => {
 
   test('choosing a suggestion sets the value, reports it and closes the view', async () => {
     const onSuggestionSelect = mock((_suggestion: unknown) => {});
-    const search = await mount({ onSuggestionSelect });
+    const onCollapse = mock(() => {});
+    const search = await mount({ onSuggestionSelect, onCollapse });
     search.expand();
     search.setSuggestions([{ text: 'Gamma', value: 'g' }]);
     (options(search)[0] as HTMLElement).click();
     expect(search.getValue()).toBe('g');
     expect(onSuggestionSelect).toHaveBeenCalledTimes(1);
     expect(search.getState()).toBe('bar');
+    expect(onCollapse).toHaveBeenCalledTimes(1);
+  });
+
+  test('Tab accepts the highlighted suggestion, closes the docked view, clears the highlight and leaves the next Tab free', async () => {
+    const onSuggestionSelect = mock((_suggestion: unknown) => {});
+    const onSubmit = mock((_value: unknown) => {});
+    const onCollapse = mock(() => {});
+    const search = await mount({ onSuggestionSelect, onSubmit, onCollapse, suggestions: ['alpha', 'bravo'] });
+    search.expand();
+    const input = inputOf(search);
+    input.focus();
+    press(search, 'ArrowDown');
+    press(search, 'Tab');
+    expect(search.getValue()).toBe('alpha');
+    expect(search.getState()).toBe('bar');
+    expect(onCollapse).toHaveBeenCalledTimes(1);
+    expect(onSuggestionSelect).toHaveBeenCalledTimes(1);
+    expect(document.activeElement).toBe(input);
+    expect(input.hasAttribute('aria-activedescendant')).toBe(false);
+    // The highlight is cleared, so the next Tab navigates instead of
+    // selecting again.
+    press(search, 'Tab');
+    expect(onSuggestionSelect).toHaveBeenCalledTimes(1);
+    // Enter submits the accepted value instead of selecting again.
+    press(search, 'Enter');
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    expect(onSuggestionSelect).toHaveBeenCalledTimes(1);
+  });
+
+  test('Shift+Tab does not accept; it navigates backwards', async () => {
+    const onSuggestionSelect = mock((_suggestion: unknown) => {});
+    const search = await mount({ onSuggestionSelect, suggestions: ['alpha', 'bravo'] });
+    search.expand();
+    press(search, 'ArrowDown');
+    inputOf(search).dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Tab', shiftKey: true, bubbles: true, cancelable: true }));
+    expect(onSuggestionSelect).not.toHaveBeenCalled();
+    expect(search.getValue()).toBe('');
+    expect(search.getState()).toBe('view');
   });
 
   test('view mode is configurable and changeable', async () => {
