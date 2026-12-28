@@ -8,9 +8,12 @@
  * `type="section"` a section headline (its text) and with `type="divider"` a
  * divider. The drawer reads
  * them into the factory's config and updates in place when they change; the
- * children stay where the framework put them. `value` on the drawer is the
- * default destination, which moves the live one until the user or script
- * changes it; the `value` property is the live one.
+ * children stay where the framework put them. An item with nested items is a
+ * collapsible section: it opens and closes with the menu's scale-and-fade
+ * motion, since Material defines no drawer sub-menu but defines the menu
+ * (https://m3.material.io/components/menus/guidelines, read 2026-12-27).
+ * `value` on the drawer is the default destination, which moves the live one
+ * until the user or script changes it; the `value` property is the live one.
  *
  * `open` shows the drawer, as on the factory: without it the drawer is
  * collapsed to no width and inert. `modal` makes it the modal drawer in the

@@ -146,4 +146,66 @@ for (const [name, create] of [["default", createDatePicker], ["deferred", create
     await landed(picker);
     expect(dialogOf(picker).getAttribute("aria-labelledby")).toBeTruthy();
   });
+
+  test(`${name}: ArrowDown respects focus moved by the input change listener (#2340)`, () => {
+    const picker = mount({ variant: "docked", animate: false, locale: "en-US" }, create);
+    const other = document.createElement("button");
+    document.body.append(other);
+    const events: string[] = [];
+    picker.on("change", value => {
+      events.push(value.iso);
+      other.focus();
+    });
+    picker.on("open", () => events.push("open"));
+    picker.input.focus();
+    picker.input.value = "03/15/2026";
+    picker.input.dispatchEvent(new dom.window.KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true }));
+    expect(events).toEqual(["2026-03-15"]);
+    expect(document.activeElement === other).toBe(true);
+    expect(picker.isOpen()).toBe(false);
+  });
+
+  test(`${name}: docked Enter restores range draft, empty half-range, and navigated month without duplicate change (#2340)`, async () => {
+    // 1. Docked range, committed Sep 10-15, open, click Sep 20 (half a range),
+    //    focus input, Enter -> draft Sep 20 is discarded, clicking Sep 25 starts a new range.
+    const range = mount({ variant: "docked", selectionMode: "range", value: ["2026-09-10", "2026-09-15"], animate: false }, create);
+    const rangeChanges: string[] = [];
+    range.on("change", (v) => rangeChanges.push(v.iso));
+    range.open();
+    await landed(range);
+    dialogOf(range).querySelector<HTMLButtonElement>('[data-date="2026-09-20"]')!.click();
+    range.input.focus();
+    range.input.dispatchEvent(new dom.window.KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+    expect(rangeChanges).toEqual([]);
+    dialogOf(range).querySelector<HTMLButtonElement>('[data-date="2026-09-25"]')!.click();
+    expect(rangeChanges).toEqual([]);
+
+    // 2. Docked range, empty committed value, open, click Sep 20 (half a range),
+    //    focus empty input, Enter -> draft Sep 20 is cleared, clicking Sep 25 starts a new range.
+    const emptyRange = mount({ variant: "docked", selectionMode: "range", animate: false }, create);
+    const emptyChanges: string[] = [];
+    emptyRange.on("change", (v) => emptyChanges.push(v.iso));
+    emptyRange.open();
+    await landed(emptyRange);
+    emptyRange.calendar.goToDate(new Date(2026, 8, 1));
+    dialogOf(emptyRange).querySelector<HTMLButtonElement>('[data-date="2026-09-20"]')!.click();
+    emptyRange.input.focus();
+    emptyRange.input.dispatchEvent(new dom.window.KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+    expect(emptyChanges).toEqual([]);
+    dialogOf(emptyRange).querySelector<HTMLButtonElement>('[data-date="2026-09-25"]')!.click();
+    expect(emptyChanges).toEqual([]);
+
+    // 3. Single mode, after going to another month, Enter brings back the month of the committed date.
+    const single = mount({ variant: "docked", value: "2026-09-15", animate: false }, create);
+    const singleChanges: string[] = [];
+    single.on("change", (v) => singleChanges.push(v.iso));
+    single.open();
+    await landed(single);
+    single.calendar.nextMonth();
+    expect(dialogOf(single).textContent).toContain("Oct");
+    single.input.focus();
+    single.input.dispatchEvent(new dom.window.KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+    expect(singleChanges).toEqual([]);
+    expect(dialogOf(single).textContent).toContain("Sep");
+  });
 }
