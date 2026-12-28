@@ -114,6 +114,11 @@ function authorLabs(pr: Pull, commits: Commit[]): Set<string> | null {
   return labs;
 }
 
+/** The same strict author-lab set the state machine uses; null means incomplete or invalid history. */
+export function outsideAuthorLabs(pr: Pull, commits: Commit[]): Set<string> | null {
+  return authorLabs(pr, commits);
+}
+
 export function outsideStateDetails(pr: Pull, reviews: Review[], comments: Comment[], runs: Run[], commits: Commit[], _now?: number) {
   if (!outside(pr)) return null;
   const current = runs.filter(r => r.event === "pull_request" && matches(pr, r)).sort((a, b) => b.id - a.id);
@@ -147,6 +152,9 @@ export function outsideStateDetails(pr: Pull, reviews: Review[], comments: Comme
     } else if (requested && requested !== "ready-to-merge") {
       approvals.clear();
       state = requested;
+    } else if (!note.review && isTeamLogin(note.user.login) &&
+      /^READY at ([a-f0-9]{40})(?:[\s.,;:()]|$)/.exec(line)?.[1] === pr.head.sha) {
+      state = "maintainer-fixing";
     } else if (!note.review && note.user.login === "floor" &&
       /^Approve at ([a-f0-9]{40})(?:[\s.,;:()]|$)/.exec(line)?.[1] === pr.head.sha) {
       const signature = /^\*\*Agent:\*\*\s*(.+?)\s*·\s*[a-z0-9-]+$/i.exec(body.split(/\r?\n/).at(-1)!.trim());
