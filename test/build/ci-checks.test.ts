@@ -604,6 +604,19 @@ describe("fork pull requests into next", () => {
     expect(missing.full).toBe(true);
   });
 
+  test("a fork PR changing a test page or a fixture runs everything", () => {
+    for (const file of ["test/pages/components/button/index.html", "test/fixtures/shadow-host.ts"]) {
+      const result = forkPick([file], { changedLines: diffFor(file, "+  changed") });
+      expect(result, file).toMatchObject({ full: true, reason: "a test page changed" });
+    }
+  });
+
+  test("a quoted line in a changed src stylesheet counts as a changed import", () => {
+    const file = "src/styles/components/_button.scss";
+    const result = forkPick([file], { changedLines: diffFor(file, `-  "dialog";`) });
+    expect(result).toMatchObject({ full: true, reason: "an import changed" });
+  });
+
   test("no file in scripts/ or browser-checks/ builds a test/pages or test/fixtures path from a template string", async () => {
     const templateInput = /`(?:\.\/)?(?:test\/pages|test\/fixtures)\/[^`]*\$\{/;
     const hits: string[] = [];
