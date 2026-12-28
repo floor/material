@@ -102,7 +102,9 @@ const queue = {
   body: "intro\n<!-- outside-queue:start -->\n- #5 — outside/needs-review\n<!-- outside-queue:end -->\nfooter",
 };
 
-function fixture(pulls = [pr], comments = [] as typeof approvals, reviews = [] as typeof review[], fresh = false) {
+type TestPull = typeof pr & { body?: string | null; merged?: boolean };
+
+function fixture(pulls: TestPull[] = [pr], comments = [] as typeof approvals, reviews = [] as typeof review[], fresh = false) {
   const writes: unknown[] = [];
   let pinned = !fresh;
   const labels: { name: string }[] = [];
@@ -359,7 +361,8 @@ describe("outside PR delivery", () => {
       for (const number of removed) {
         expect(writes).toContainEqual(["DELETE", `issues/${number}/labels/outside%2Fclaimed`, undefined]);
       }
-      for (const number of [7, 8].filter(number => !removed.includes(number))) {
+      const removedNumbers: number[] = [...removed];
+      for (const number of [7, 8].filter(number => !removedNumbers.includes(number))) {
         expect(writes).not.toContainEqual(["DELETE", `issues/${number}/labels/outside%2Fclaimed`, undefined]);
       }
     });
