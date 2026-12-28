@@ -530,23 +530,45 @@ export const componentImports = async (components: ReadonlySet<string>): Promise
 
 /**
  * The custom element tags to the component they wrap, read from src/elements:
- * each element file maps its tags (`"m-carousel"`) to its class and imports its
- * component (`../components/carousel/…`). `byFile` keys `src/elements/<name>.ts`.
+ * each element file maps its tags (`"m-carousel"`) to its class and its
+ * component imports name the component it wraps (`../components/carousel/…`).
+ * `byFile` keys `src/elements/<name>.ts`.
  */
 export interface ElementIndex {
   byTag: ReadonlyMap<string, string>;
   byFile: ReadonlyMap<string, string>;
 }
 
-export const elementIndex = async (components: ReadonlySet<string>): Promise<ElementIndex> => {
+const ELEMENT_COMPONENT_OVERRIDES: Readonly<Record<string, string>> = {
+  // File -> component when neither the file name nor a single import settles it.
+};
+
+/** The component one element source wraps, from its component imports. */
+export const elementComponentOf = (file: string, text: string, components: ReadonlySet<string>): string | undefined => {
+  const candidates = [...new Set([...text.matchAll(/["']\.\.\/components\/([^/"']+)/g)]
+    .map(match => match[1]!)
+    .filter(name => components.has(name)))];
+  if (candidates.length === 0) return undefined;
+  const fileComponent = file.replace(/^.*\//, "").replace(/\.ts$/, "");
+  if (candidates.includes(fileComponent)) return fileComponent;
+  if (candidates.length === 1) return candidates[0]!;
+  const override = ELEMENT_COMPONENT_OVERRIDES[`${fileComponent}.ts`] ?? ELEMENT_COMPONENT_OVERRIDES[file];
+  if (override) return override;
+  throw new Error(`${file}: ambiguous component: its imports name ${candidates.map(candidate => `"${candidate}"`).join(", ")}`);
+};
+
+export const elementIndex = async (
+  components: ReadonlySet<string>,
+  readText: (path: string) => string | Promise<string> = path => Bun.file(path).text(),
+): Promise<ElementIndex> => {
   const byTag = new Map<string, string>();
   const byFile = new Map<string, string>();
   for await (const file of new Bun.Glob("*.ts").scan({ cwd: "src/elements" })) {
     if (file === "index.ts") continue;
     const path = `src/elements/${file}`;
-    const text = await Bun.file(path).text();
-    const component = /["']\.\.\/components\/([^/"']+)(?:\/|["'])/.exec(text)?.[1];
-    if (!component || !components.has(component)) continue;
+    const text = await readText(path);
+    const component = elementComponentOf(path, text, components);
+    if (!component) continue;
     byFile.set(path, component);
     for (const match of text.matchAll(/["'](m-[a-z0-9-]+)["']/g)) byTag.set(match[1]!, component);
   }
@@ -965,7 +987,13 @@ function requireTrustedSelectionContext(root: string): {
   covers: Readonly<Record<string, readonly string[]>>;
   noCheckOfItsOwn: readonly string[];
 } {
-  const checkout = checkoutSelectionContextSync(root);
+  let checkout: SyncCheckoutContext | null;
+  try {
+    checkout = checkoutSelectionContextSync(root);
+  } catch (error) {
+    if (error instanceof MissingSelectionContextError) throw error;
+    throw new MissingSelectionContextError(error instanceof Error ? error.message : String(error));
+  }
   if (!checkout || checkout.components.size === 0 || checkout.elements.byFile.size === 0) {
     throw new MissingSelectionContextError(
       "trusted repository selection context (src/components/, src/styles/components/, src/elements/) is missing; refusing to fall back to a shorter check list",
@@ -1049,8 +1077,8 @@ function checkoutSelectionContextSync(root: string): SyncCheckoutContext | null 
     if (!entry.isFile() || !entry.name.endsWith(".ts") || entry.name === "index.ts") continue;
     const rel = `src/elements/${entry.name}`;
     const text = readFileSync(join(elementsDir, entry.name), "utf8");
-    const component = /["']\.\.\/components\/([^/"']+)(?:\/|["'])/.exec(text)?.[1];
-    if (!component || !components.has(component)) continue;
+    const component = elementComponentOf(rel, text, components);
+    if (!component) continue;
     byFile.set(rel, component);
     for (const match of text.matchAll(/["'](m-[a-z0-9-]+)["']/g)) byTag.set(match[1]!, component);
   }
@@ -1554,7 +1582,7 @@ export const collectHotPathImporters = (
 
   // Element pre-upgrade sheets are compiled as their own entry and are not
   // imported by component sheets. Map each to its component from the real
-  // references: the element source imports its component folder and names the
+  // references: elementComponentOf maps the element source, which names the
   // tags its specs declare; the sheet names those tags (c.host/tag/...) and
   // shared element partials are reached through its Sass imports.
   const elementSpecs = new Map<string, string>();
@@ -1563,13 +1591,7 @@ export const collectHotPathImporters = (
     for (const entry of readdirSync(elementsSourceDir)) {
       if (!entry.endsWith(".ts") || entry === "index.ts") continue;
       const text = stripComments(readFileSync(join(elementsSourceDir, entry), "utf8"));
-      let component: string | undefined;
-      for (const match of text.matchAll(/["']\.\.\/components\/([^/"']+)(?:\/|["'])/g)) {
-        if (components.has(match[1]!)) {
-          component = match[1]!;
-          break;
-        }
-      }
+      const component = elementComponentOf(`src/elements/${entry}`, text, components);
       if (!component) continue;
       for (const match of text.matchAll(/\bname:\s*["']([a-z0-9-]+)["']/g)) elementSpecs.set(match[1]!, component);
       for (const match of text.matchAll(/\bcreate[A-Za-z0-9_]*Spec\(\s*["']([a-z0-9-]+)["']/g)) elementSpecs.set(match[1]!, component);
