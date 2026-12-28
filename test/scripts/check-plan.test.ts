@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import {
@@ -10,7 +10,7 @@ import {
   normalizeExpectedCommand,
 } from "../../scripts/ci-check-plan";
 import { GROUPS, NO_BROWSER_BASELINE, checkExercises, componentFolders, componentImports, elementIndex, select, selectionPicks } from "../../scripts/ci-checks";
-import { changedFilesBetween, fullGroupsJobs, gateReleaseType, laneCoverageJobs, loadLaneSelectionAtBase, renderGateLog, verifyGateLogCoverage, type GuardComparisonRef, type GuardJob, type RunRecord } from "../../scripts/gate-log";
+import { changedFilesBetween, fullGroupsJobs, gateReleaseType, laneCoverageJobs, loadLaneSelectionAtBase, readRemoteLaneSelection, renderGateLog, verifyGateLogCoverage, type GuardComparisonRef, type GuardJob, type RunRecord } from "../../scripts/gate-log";
 import { expectedCoverageJobs, verifyEvidence, type MergeEvidenceRules } from "../../scripts/merge-evidence";
 
 const ROOT = resolve(import.meta.dir, "../..");
@@ -340,6 +340,8 @@ describe("#2171 shared check command formatting and trusted plan (4a)", () => {
       engines: Object.fromEntries(GROUPS.flatMap(group => group.checks.map(check => [check, group.browsers.split(" ")]))),
     });
     expect(archivedSelector(conformance).picks).toEqual(["matrix:check", "matrix:variants:check"]);
+    expect(runSelectJson(conformance, { CI_BASE_REF: "next" }).picks).toContain("carousel:check");
+    expect(runSelectJson(conformance, { CI_FAST_TIER: "" }).picks).toContain("carousel:check");
     const jobsWithMatrix: GuardJob[] = [...conformanceJobs,
       { check: "matrix:check", command: formatCheckCommand("matrix:check", comparison), engine: "chromium" },
       { check: "matrix:check", command: "bun run matrix:check", engine: "chromium" },
@@ -356,7 +358,7 @@ describe("#2171 shared check command formatting and trusted plan (4a)", () => {
       ],
     };
     const refusal = await verifyEvidence(conformanceInput);
-    expect(refusal.gaps).toContain("gate log: the gate log is missing passing rows for selector picks: bun run matrix:variants:check");
+    expect(refusal.gaps).toContain("gate log: missing row for selector pick: bun run matrix:variants:check");
 
     const variant = { check: "matrix:variants:check", command: "bun run matrix:variants:check", engine: "chromium" };
     const red = renderGateLog({
@@ -368,8 +370,31 @@ describe("#2171 shared check command formatting and trusted plan (4a)", () => {
       ...conformanceInput,
       comments: [{ ...conformanceInput.comments[0]!, body: red }, ...signComments],
     });
-    expect(redResult.gaps).toContain("gate log: row failed: browser bun run matrix:variants:check");
-    expect(redResult.gaps.some(gap => gap.includes("missing passing rows"))).toBe(false);
+    expect(redResult.gaps).toContain("gate log: red row: browser bun run matrix:variants:check");
+    expect(redResult.gaps.some(gap => gap.includes("missing row"))).toBe(false);
+  });
+
+  test("a failed remote lane read stops without returning partial picks", () => {
+    const comparison = { base: BASE, head: HEAD, branch: "next" };
+    const files = ["conformance/coverage-map.json"];
+    for (const failed of ["init", "fetch"]) {
+      let checkout: string | undefined;
+      const calls: string[][] = [];
+      expect(() => readRemoteLaneSelection(RULES.repository, BASE, files, null, { comparison }, (repo, args) => {
+        checkout = repo;
+        expect(existsSync(repo)).toBe(true);
+        calls.push([...args]);
+        return args[0] === failed
+          ? { exitCode: 1, stderr: `${failed} failed` }
+          : { exitCode: 0, stderr: "" };
+      })).toThrow(`could not read trusted lane base ${BASE}: ${failed} failed`);
+      expect(calls.map(args => args[0])).toEqual(failed === "init" ? ["init"] : ["init", "fetch"]);
+      if (failed === "fetch") expect(calls[1]?.at(-1)).toBe(BASE);
+      expect(existsSync(checkout!)).toBe(false);
+    }
+    expect(() => readRemoteLaneSelection(RULES.repository, "refs/heads/next", files, null, { comparison }, () => {
+      throw new Error("unexpected git invocation");
+    })).toThrow("invalid trusted lane base or repository");
   });
 
   test("trusted merge-evidence plan runs in a clean archive under bun --no-install (no node_modules or typescript)", () => {
