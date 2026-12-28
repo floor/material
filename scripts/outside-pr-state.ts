@@ -292,57 +292,61 @@ async function readIssue(api: Request, cache: Map<number, IssueInfo | null>, num
 }
 
 const CLAIM_COMMENT_MARKER = "<!-- outside-claim -->";
+const MAX_CLAIM_HOLDERS = 32;
 
 const isOwnBotComment = (comment: Comment): boolean =>
   comment.user?.type === "Bot" && comment.user?.login === "github-actions[bot]";
 
-async function loadRecentClosedPulls(api: Request, cache: { value?: Pull[] | null }): Promise<Pull[] | null> {
-  if (cache.value !== undefined) return cache.value;
-  try {
-    const response = await api("pulls?state=closed&sort=updated&direction=desc&per_page=100");
-    if (!response.ok) {
-      cache.value = null;
-      return null;
-    }
-    const pulls = await response.json();
-    cache.value = Array.isArray(pulls) ? pulls as Pull[] : null;
-    return cache.value;
-  } catch {
-    cache.value = null;
-    return null;
-  }
+const claimMarker = (body: string): string => body.trimEnd().split(/\r?\n/).at(-1) ?? "";
+
+function claimHistory(body: string): number[] {
+  const marker = claimMarker(body);
+  const fields = marker === CLAIM_COMMENT_MARKER
+    ? (/^This one is taken: [^\r\n]+ is working on it in #([1-9]\d*)\./.exec(body)?.slice(1) ?? [])
+    : /^<!-- outside-claim: ([1-9]\d*(?:,[1-9]\d*)*) -->$/.exec(marker)?.[1]?.split(",");
+  if (!fields || fields.length > MAX_CLAIM_HOLDERS) throw new Error("invalid claim holder history");
+  const history = fields.map(Number);
+  if (!history.every(Number.isSafeInteger)) throw new Error("invalid claim holder number");
+  return [...new Set(history)];
 }
 
-async function canMarkIssueFree(
+function claimNotice(text: string, history: readonly number[]): string {
+  if (history.length > MAX_CLAIM_HOLDERS) throw new Error("claim holder history limit reached");
+  const marker = history.length ? `<!-- outside-claim: ${history.join(",")} -->` : CLAIM_COMMENT_MARKER;
+  return `${text}\n\n${marker}`;
+}
+
+type ClaimRelease = "free" | "landed" | "carried";
+
+async function claimRelease(
   api: Request,
   issueNumber: number,
-  priorPrNumber: number | null,
+  history: readonly number[],
   openPulls: Pull[],
-  closedPullsCache: { value?: Pull[] | null },
-): Promise<boolean> {
-  for (const pr of openPulls) {
-    if (pr.state !== "open" || outside(pr)) continue;
-    if (priorPrNumber !== null && carriedPullNumbers(pr.body).has(priorPrNumber)) return false;
-  }
-  const closedPulls = await loadRecentClosedPulls(api, closedPullsCache);
-  if (!closedPulls) return false;
+  closedPullsCache: { value?: Promise<Pull[]> },
+): Promise<ClaimRelease> {
+  const holders = new Set(history);
+  const carriesHolder = (pr: Pull) => !outside(pr)
+    && [...carriedPullNumbers(pr.body)].some(number => holders.has(number));
+  if (openPulls.some(pr => pr.state === "open" && carriesHolder(pr))) return "carried";
+  // A carrier can have landed before the most recent page of closed PRs.
+  const closedPulls = await (closedPullsCache.value ??= list<Pull>(api, "pulls?state=closed&sort=updated&direction=desc"));
   for (const pr of closedPulls) {
     if (!isMerged(pr)) continue;
-    if (priorPrNumber !== null && pr.number === priorPrNumber) return false;
-    if (!outside(pr) && priorPrNumber !== null && carriedPullNumbers(pr.body).has(priorPrNumber)) return false;
-    if (fixedIssueResult(pr.body, pr.title).issues.has(issueNumber)) return false;
-  }
-  if (priorPrNumber !== null && !closedPulls.some(pr => pr.number === priorPrNumber)) {
-    try {
-      const response = await api(`pulls/${priorPrNumber}`);
-      if (!response.ok) return false;
-      const priorPr = await response.json() as Pull;
-      if (isMerged(priorPr)) return false;
-    } catch {
-      return false;
+    if (holders.has(pr.number) || carriesHolder(pr) || fixedIssueResult(pr.body, pr.title).issues.has(issueNumber)) {
+      return "landed";
     }
   }
-  return true;
+  const closed = new Set(closedPulls.map(pr => pr.number));
+  for (const number of history) {
+    if (closed.has(number)) continue;
+    const response = await api(`pulls/${number}`);
+    if (!response.ok) throw new Error(`GET pulls/${number} returned ${response.status}`);
+    const priorPr = await response.json() as Pull | null;
+    if (!priorPr?.state) throw new Error(`invalid pull request #${number}`);
+    if (isMerged(priorPr)) return "landed";
+  }
+  return "free";
 }
 
 async function syncClaimComment(
@@ -350,32 +354,32 @@ async function syncClaimComment(
   issueNumber: number,
   holder: { login: string; prNumber: number } | null,
   openPulls: Pull[],
-  closedPullsCache: { value?: Pull[] | null },
-): Promise<void> {
-  let comments: Comment[];
-  try {
-    comments = await list<Comment>(api, `issues/${issueNumber}/comments`);
-  } catch {
-    return;
-  }
-  const existing = comments.find(comment => isOwnBotComment(comment) && comment.body?.includes(CLAIM_COMMENT_MARKER));
+  closedPullsCache: { value?: Promise<Pull[]> },
+): Promise<ClaimRelease> {
+  const comments = await list<Comment>(api, `issues/${issueNumber}/comments`);
+  const existing = comments.find(comment => isOwnBotComment(comment)
+    && /^<!-- outside-claim[ :]/.test(claimMarker(comment.body ?? "")));
+  const history = existing ? claimHistory(existing.body ?? "") : [];
+  let body: string;
   if (holder) {
     const login = holder.login.replace(/^@+/, "");
-    const body = `This one is taken: ${login} is working on it in #${holder.prNumber}.\n\n${CLAIM_COMMENT_MARKER}`;
-    if (existing) {
-      if (existing.body === body || existing.id == null) return;
-      await api(`issues/comments/${existing.id}`, "PATCH", { body });
-    } else {
-      await api(`issues/${issueNumber}/comments`, "POST", { body });
-    }
-  } else if (existing) {
-    const body = `This one is free again.\n\n${CLAIM_COMMENT_MARKER}`;
-    if (existing.body === body || existing.id == null) return;
-    const priorPrMatch = /in #(\d+)\./.exec(existing.body ?? "");
-    const priorPrNumber = priorPrMatch ? Number(priorPrMatch[1]) : null;
-    if (!await canMarkIssueFree(api, issueNumber, priorPrNumber, openPulls, closedPullsCache)) return;
-    await api(`issues/comments/${existing.id}`, "PATCH", { body });
+    const holders = [...new Set([...history, holder.prNumber])];
+    body = claimNotice(`This one is taken: ${login} is working on it in #${holder.prNumber}.`, holders);
+  } else {
+    if (!existing) return "free";
+    // A previous attempt can have updated the comment before label removal failed.
+    body = claimNotice("This one is free again.", history);
+    if (existing.body === body) return "free";
+    const state = await claimRelease(api, issueNumber, history, openPulls, closedPullsCache);
+    if (state !== "free") return state;
   }
+  if (existing?.body === body) return "free";
+  if (existing && existing.id == null) throw new Error("claim comment is missing its id");
+  const path = existing ? `issues/comments/${existing.id}` : `issues/${issueNumber}/comments`;
+  const method = existing ? "PATCH" : "POST";
+  const response = await api(path, method, { body });
+  if (!response.ok) throw new Error(`${method} ${path} returned ${response.status}`);
+  return "free";
 }
 
 async function addClaim(api: Request, cache: Map<number, IssueInfo | null>, number: number): Promise<boolean> {
@@ -513,7 +517,7 @@ async function reconcileClaims(
     }
   }
   const cache = new Map<number, IssueInfo | null>();
-  const closedPullsCache: { value?: Pull[] | null } = {};
+  const closedPullsCache: { value?: Promise<Pull[]> } = {};
   const labeled = await list<IssueInfo>(api, `issues?state=all&labels=${encodeURIComponent(CLAIM_LABEL)}`);
   const labeledNumbers = new Set<number>();
   for (const issue of labeled) {
@@ -522,10 +526,12 @@ async function reconcileClaims(
     labeledNumbers.add(issue.number);
     if (!skipRemovals && !desired.has(issue.number)) {
       try {
-        await removeClaim(api, issue.number, issue);
         if (issue.state !== "closed" && !landedIssues.has(issue.number)) {
-          await syncClaimComment(api, issue.number, null, openPulls, closedPullsCache);
+          const outcome = await syncClaimComment(api, issue.number, null, openPulls, closedPullsCache);
+          if (outcome === "carried") continue;
         }
+        await removeClaim(api, issue.number, issue);
+        labeledNumbers.delete(issue.number);
       } catch (error) {
         errors.push(`remove claim #${issue.number}: ${errorMessage(error)}`);
       }
@@ -550,8 +556,7 @@ async function reconcileClaims(
       }
     }
   }
-  const desiredNumbers = new Set(desired.keys());
-  const activeClaims = skipRemovals ? new Set([...labeledNumbers, ...desiredNumbers]) : desiredNumbers;
+  const activeClaims = new Set([...labeledNumbers, ...desired.keys()]);
   for (const pr of openPullsWithRefs) {
     if (pr.state !== "open" || outside(pr) || isClaimExemptPull(pr, repository)) continue;
     const fixed = fixedIssueResult(pr.body, pr.title);
