@@ -1231,6 +1231,7 @@ export const withSize =
   <C extends DialogStructured>(
     component: C,
   ): C & Pick<ApiOptions, "size"> => {
+  let currentSize: string = component.config.size || "medium";
   return {
     ...component,
     size: {
@@ -1241,6 +1242,7 @@ export const withSize =
       setSize(size: string) {
         const active = adaptive ? activeElementOf(component.element) : null;
         const hadFocus = active && component.element.contains(active);
+        const prefix = `${component.getClass("dialog")}--`;
         // Define all possible sizes
         const ALL_SIZES = [
           "small",
@@ -1250,21 +1252,19 @@ export const withSize =
           "fullscreen",
         ];
 
-        // Remove existing size classes
+        // Remove existing size classes (including any prior unknown size)
+        if (currentSize && currentSize !== "medium") {
+          removeClass(component.element, `${prefix}${currentSize}`);
+        }
         ALL_SIZES.forEach((sizeValue) => {
-          removeClass(
-            component.element,
-            `${component.getClass("dialog")}--${sizeValue}`,
-          );
+          removeClass(component.element, `${prefix}${sizeValue}`);
         });
 
         // Add new size class if not medium (default)
         if (size !== "medium") {
-          addClass(
-            component.element,
-            `${component.getClass("dialog")}--${size}`,
-          );
+          addClass(component.element, `${prefix}${size}`);
         }
+        currentSize = size;
 
         // The hero icon and its centered layout belong to the basic dialog;
         // a full-screen dialog leads with its close affordance. Keep the
