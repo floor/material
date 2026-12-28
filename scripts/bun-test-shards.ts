@@ -12,6 +12,8 @@
 import { existsSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, posix, relative, resolve } from "node:path";
+import type { GuardPlan, RunRecord } from "./gate-log";
+import { planDigest } from "./gate-run-evidence";
 
 const TEST_FILE_RE = /(?:^|[._])(?:test|spec)\.(?:ts|tsx|js|jsx|mts|mjs|cts|cjs)$/i;
 const NEVER_MATCH_PATTERN = "^__NEVER_MATCH_GATE_COUNT__$";
@@ -50,6 +52,25 @@ export interface TestShardReceipt {
   skipped: number;
   exitCode: number;
   seconds: number;
+}
+
+export interface BoundTestShardStart {
+  type: "start";
+  head: string;
+  base: string;
+  digest: string;
+  scope: "tests";
+  part: number;
+  parts: number;
+  expectedFiles: string[];
+}
+
+export interface VerifiedBoundShards {
+  files: number;
+  tests: number;
+  skipped: number;
+  seconds: number;
+  record: RunRecord;
 }
 
 /** Recursively discover test files under `testDir`, sorted lexicographically as POSIX paths. */
@@ -468,6 +489,138 @@ export function verifyTestShards(
   }
 
   return { files: seenFiles.size, tests: totalTests, skipped: totalSkipped, seconds: totalSeconds };
+}
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/**
+ * Write a bound JSONL unit-shard receipt tied to `plan` (`head`, `base`,
+ * `planDigest(plan)`, `expectedFiles`, and `end.count`), matching the
+ * evidence envelope enforced by `scripts/gate-run-evidence.ts`.
+ */
+export function writeBoundTestShard(
+  outPath: string,
+  plan: GuardPlan,
+  receipt: TestShardReceipt,
+): void {
+  if (receipt.head !== plan.head) {
+    throw new Error(`Unit shard receipt head ${receipt.head} does not match plan head ${plan.head}`);
+  }
+  const start: BoundTestShardStart = {
+    type: "start",
+    head: plan.head,
+    base: plan.base,
+    digest: planDigest(plan),
+    scope: "tests",
+    part: receipt.part,
+    parts: receipt.parts,
+    expectedFiles: [...receipt.expectedFiles],
+  };
+  const end = { type: "end", count: 1 };
+  writeFileSync(
+    outPath,
+    `${JSON.stringify(start)}\n${JSON.stringify(receipt)}\n${JSON.stringify(end)}\n`,
+    { flag: "wx" },
+  );
+}
+
+/**
+ * Read and verify all 4 bound JSONL unit-shard receipts against `plan`
+ * (`head`, `base`, `planDigest(plan)`, `expectedFiles`, and `end.count`) and
+ * against HEAD's exact `reference` counts and `allFiles` inventory.
+ */
+export function readBoundTestShards(
+  paths: readonly string[],
+  plan: GuardPlan,
+  reference: TestReferenceCount,
+  allFiles: readonly string[],
+): VerifiedBoundShards {
+  if (paths.length === 0) throw new Error("No bound unit-shard receipt files provided");
+  const digest = planDigest(plan);
+  const expectedShards = shardTestFiles(allFiles, EXPECTED_SHARD_PARTS);
+  const receipts: TestShardReceipt[] = [];
+
+  for (const path of paths) {
+    const raw = readFileSync(path, "utf8").trimEnd();
+    const lines = raw ? raw.split(/\r?\n/) : [];
+    if (lines.length < 3) {
+      throw new Error(`${path}: bound unit-shard receipt must contain start, receipt, and end lines`);
+    }
+    let start: unknown;
+    let end: unknown;
+    let bodyLines: unknown[];
+    try {
+      start = JSON.parse(lines[0]!);
+      end = JSON.parse(lines.at(-1)!);
+      bodyLines = lines.slice(1, -1).map((line) => JSON.parse(line));
+    } catch (error) {
+      throw new Error(`${path}: invalid JSON in bound unit-shard receipt`, { cause: error });
+    }
+    if (!isPlainObject(start) || start.type !== "start") {
+      throw new Error(`${path}: missing bound unit-shard start header`);
+    }
+    if (start.head !== plan.head) {
+      throw new Error(`${path}: unit-shard head ${String(start.head)} does not match plan head ${plan.head}`);
+    }
+    if (start.base !== plan.base) {
+      throw new Error(`${path}: unit-shard base ${String(start.base)} does not match plan base ${plan.base}`);
+    }
+    if (start.digest !== digest) {
+      throw new Error(`${path}: unit-shard plan digest does not match`);
+    }
+    if (start.scope !== "tests") {
+      throw new Error(`${path}: unit-shard scope must be "tests" (got ${String(start.scope)})`);
+    }
+    if (
+      typeof start.part !== "number"
+      || typeof start.parts !== "number"
+      || !Number.isSafeInteger(start.part)
+      || !Number.isSafeInteger(start.parts)
+      || start.parts !== EXPECTED_SHARD_PARTS
+      || start.part < 1
+      || start.part > start.parts
+    ) {
+      throw new Error(`${path}: invalid unit-shard part ${String(start.part)}/${String(start.parts)}`);
+    }
+    if (!Array.isArray(start.expectedFiles)) {
+      throw new Error(`${path}: missing unit-shard expectedFiles inventory`);
+    }
+    const plannedFiles = expectedShards[start.part - 1] ?? [];
+    if (JSON.stringify(start.expectedFiles) !== JSON.stringify(plannedFiles)) {
+      throw new Error(`${path}: unit-shard ${start.part}/${start.parts} expectedFiles does not match deterministic partition`);
+    }
+    if (!isPlainObject(end) || end.type !== "end") {
+      throw new Error(`${path}: missing bound unit-shard end marker`);
+    }
+    if (end.count !== bodyLines.length || bodyLines.length !== 1) {
+      throw new Error(`${path}: unit-shard end count (${String(end.count)}) does not match record count (${bodyLines.length})`);
+    }
+    const rec = bodyLines[0];
+    if (!isPlainObject(rec) || rec.type !== "bun-test-shard") {
+      throw new Error(`${path}: invalid unit-shard receipt record`);
+    }
+    const receipt = rec as unknown as TestShardReceipt;
+    if (receipt.head !== start.head || receipt.part !== start.part || receipt.parts !== start.parts) {
+      throw new Error(`${path}: unit-shard receipt metadata disagrees with start header`);
+    }
+    if (JSON.stringify(receipt.expectedFiles) !== JSON.stringify(start.expectedFiles)) {
+      throw new Error(`${path}: unit-shard receipt expectedFiles disagrees with start header`);
+    }
+    receipts.push(receipt);
+  }
+
+  const verified = verifyTestShards(receipts, reference, allFiles, plan.head);
+  return {
+    ...verified,
+    record: {
+      command: "bun test",
+      exitCode: 0,
+      seconds: verified.seconds,
+      gate: "tests",
+    },
+  };
 }
 
 function parseFlags(argv: readonly string[]): Map<string, string[]> {
