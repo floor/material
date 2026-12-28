@@ -2205,6 +2205,43 @@ describe("merge evidence", () => {
     }));
     expect(missingLoginsContributorName.ok, missingLoginsContributorName.gaps.join("\n")).toBe(true);
     expect((missingLoginsContributorName.notes ?? []).join("\n")).toContain("lab unknown");
+
+    // 7. Missing GitHub logins + "floor team server" git name = refused (both on outside PR and inside Carries #2375).
+    const teamServerCommit = {
+      sha: "8".repeat(40),
+      parents: [{ sha: "0".repeat(40) }],
+      author: null,
+      committer: null,
+      commit: {
+        message: "chore: server fixup\n\nAgent: Acme Local Model 1 · builder",
+        author: { name: "floor team server" },
+        committer: { name: "floor team server" },
+      },
+    };
+    const teamServerOnOutside = await verifyEvidence(input({
+      pull: outsidePull,
+      changedFiles: FAST_FILES,
+      commits: [{ ...teamServerCommit, sha: fixture.head }],
+      comments: [],
+      reviews: [],
+      headRuns: [matchingForkCiRun],
+      jobOverride: { "12345678": [...fixture.jobs["12345678"], ...ciVerdict] },
+    }));
+    expect(teamServerOnOutside.ok).toBe(false);
+    expect(teamServerOnOutside.refused.join("\n")).toMatch(/unrecognized Agent trailer/i);
+
+    const teamServerCarried = await verifyEvidence(input({
+      pull: { ...clone(fixture.pull), body: "Carries #2375" },
+      changedFiles: ["docs/note.md"],
+      commits: [teamServerCommit, teamCommit],
+      comments: [fastGate, geminiSign1, grokSign],
+      reviews: [],
+      readCarriedPull: async (number: number) => number === 2375
+        ? { pull: { ...outsidePull, state: "closed" }, commits: [{ sha: teamServerCommit.sha }] }
+        : null,
+    }));
+    expect(teamServerCarried.ok).toBe(false);
+    expect(teamServerCarried.refused.join("\n")).toMatch(/unrecognized Agent trailer/i);
   });
 
   test("F9a. accepts a trailerless outside commit only with Carries #N, exact SHA in #N, non-team author, and two cross-lab signs even in fast lane", async () => {

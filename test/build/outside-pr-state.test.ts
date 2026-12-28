@@ -121,6 +121,14 @@ describe("outside PR decisions at the current head", () => {
       commit: { message: "fix\n\nAgent: Acme Local Model 1 · contributor", author: { name: "Alice Contributor" }, committer: { name: "Alice Contributor" } },
     };
     expect(outsideState(pr, [], approvals, [run], [missingLoginsContributorName], now)?.state).toBe(ready);
+
+    const missingLoginsTeamServer = {
+      ...commit,
+      author: null,
+      committer: null,
+      commit: { message: "fix\n\nAgent: Acme Local Model 1 · builder", author: { name: "floor team server" }, committer: { name: "floor team server" } },
+    };
+    expect(outsideState(pr, [], approvals, [run], [missingLoginsTeamServer], now)?.state).not.toBe(ready);
   });
 });
 
