@@ -474,17 +474,19 @@ export const classify = (
   elements?: ElementIndex,
   testInputs?: ReadonlyMap<string, ReadonlySet<string>>,
 ):
-  { kind: "none" } | { kind: "full"; why: string } | { kind: "component"; name: string } | { kind: "checks"; checks: string[] } => {
+  { kind: "none" } | { kind: "full"; why: string } | { kind: "component"; name: string; checks?: string[] } | { kind: "checks"; checks: string[] } => {
   if (NEUTRAL.has(file)) return { kind: "none" };
   // README.md holds examples a browser check runs.
   if (file === "README.md") return { kind: "checks", checks: ["readme-browser:check"] };
   if (file.endsWith(".md") || file.startsWith("docs/") || file.startsWith(".changes/") || file.startsWith(".github/ISSUE_TEMPLATE/")) return { kind: "none" };
   // Browser checks read test/pages/** and test/fixtures/**: map to the checks
-  // that read them (or the component page they belong to); unknown -> full.
+  // that read them (plus the component page they belong to); unknown -> full.
   if (file.startsWith("test/pages/") || file.startsWith("test/fixtures/")) {
-    const pageComponent = /^test\/pages\/components\/([^/]+)\//.exec(file)?.[1];
-    if (pageComponent && components.has(pageComponent)) return { kind: "component", name: pageComponent };
     const readers = checksReadingTestInput(file, testInputs);
+    const pageComponent = /^test\/pages\/components\/([^/]+)\//.exec(file)?.[1];
+    if (pageComponent && components.has(pageComponent)) {
+      return readers.length ? { kind: "component", name: pageComponent, checks: readers } : { kind: "component", name: pageComponent };
+    }
     if (readers.length) return { kind: "checks", checks: readers };
     return { kind: "full", why: file };
   }
@@ -960,11 +962,9 @@ export const select = ({ files, event, ref, labels = [], runAll = false, fastTie
     if (asked.kind === "component") {
       changed.add(asked.name);
       // Include every component imported by a changed element source, and any
-      // direct browser-check readers of a changed test/pages component file.
+      // direct browser-check readers returned alongside a component page.
       for (const extra of elements.allByFile?.get(file) ?? []) changed.add(extra);
-      if (file.startsWith("test/pages/")) {
-        for (const check of checksReadingTestInput(file, testInputs)) checks.add(check);
-      }
+      for (const check of asked.checks ?? []) checks.add(check);
     }
   }
   if (sharedInputs.length) {

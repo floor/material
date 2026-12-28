@@ -600,6 +600,20 @@ describe("fork pull requests into next", () => {
       fastTier: false, base: "next", forkPr: true, corePaths,
     });
     expect(sharedPage.full).toBe(true);
+
+    const crossComponentInputs = new Map<string, ReadonlySet<string>>([
+      ["test/pages/components/slider/", new Set(["tabs:check"])],
+    ]);
+    const classified = classify("test/pages/components/slider/index.html", components, scripts, elements, crossComponentInputs);
+    expect(classified).toEqual({ kind: "component", name: "slider", checks: ["tabs:check"] });
+    const crossSelected = select({
+      files: ["test/pages/components/slider/index.html"],
+      components, scripts, imports, elements, exercises, testInputs: crossComponentInputs,
+      fastTier: false, base: "next", forkPr: true, corePaths,
+    });
+    expect(crossSelected.full).toBe(false);
+    expect(crossSelected.checks).toContain("slider:check");
+    expect(crossSelected.checks).toContain("tabs:check");
   });
 
   test("union of base and head graphs catches an element gaining or losing a component import", async () => {
