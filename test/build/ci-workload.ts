@@ -5,7 +5,7 @@ export const NON_GROUP_COMMANDS = [
   // static
   "ts:check", "lint", "test:naming", "test:types", "ids:check", "public-names:check", "prefix:check", "commit-messages:check", "changelog:check", "name:check", "matrix:provenance",
   // tests
-  "bun test",
+  "bun test --isolate",
   // build, and the checks that read the built package
   "build", "dist-modules:check", "syntax:check", "typescale-defaults:check", "elements-css:check", "tokens:catalogue:check", "tooling:check", "classes:check", "ssr-comments:check", "ssr-consumer:check", "declaration-docs:check", "declaration-exports:check", "size:check", "readme:check", "notice:check", "docs-imports:check", "styles-package:check", "size",
   "adapters:size", "size:report",

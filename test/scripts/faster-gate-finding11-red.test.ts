@@ -69,11 +69,12 @@ describe("Finding 11 regressions", () => {
     }
   });
 
-  test("isBunTestSubset rejects flag arguments like --preload", () => {
-    expect(isBunTestSubset("bun test test/build --preload x")).toBe(false);
-    expect(isBunTestSubset("bun test --preload x test/build")).toBe(false);
-    expect(isBunTestSubset("bun test -t foo test/build")).toBe(false);
-    expect(isBunTestSubset("bun test test/build")).toBe(true);
+  test("isBunTestSubset requires --isolate and rejects flag arguments like --preload", () => {
+    expect(isBunTestSubset("bun test test/build")).toBe(false);
+    expect(isBunTestSubset("bun test --isolate test/build --preload x")).toBe(false);
+    expect(isBunTestSubset("bun test --isolate --preload x test/build")).toBe(false);
+    expect(isBunTestSubset("bun test --isolate -t foo test/build")).toBe(false);
+    expect(isBunTestSubset("bun test --isolate test/build")).toBe(true);
   });
 
   test("verifyTestShards rejects 2 parts of 2 instead of 4 parts", () => {

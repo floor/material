@@ -59,8 +59,8 @@ const log = (base: string, head: string, comparisonRows: string[]): string =>
     "| static | `bun run public-names:check` | pass | 1 |",
     "| static | `bun run prefix:check` | pass | 1 |",
     `| static | \`CHANGELOG_BASE=${base} CHANGELOG_BASE_REF=next CHANGELOG_HEAD=${head} bun run changelog:check\` | pass | 1 |`,
-    "| tests | `bun test test/build` | pass | 1 |",
-    "| tests | `bun test` | pass | 120 |",
+    "| tests | `bun test --isolate test/build` | pass | 1 |",
+    "| tests | `bun test --isolate` | pass | 120 |",
     ...comparisonRows,
     "",
     "Engines: chromium webkit",
@@ -123,7 +123,7 @@ const buildFastRows = (changedFiles: readonly string[], omitCheck?: string): { r
       || job.check === "public-names:check"
       || job.check === "prefix:check"
       || job.check === "changelog:check"
-      || job.check === "bun test test/build"
+      || job.check === "bun test --isolate test/build"
     ) continue;
     rows.push(`| ${gate} | \`${job.command}\` | pass | 5 |`);
   }
@@ -253,4 +253,26 @@ test("for every GROUPS command, guardJobs plan job and expectedCoverageJobs cove
   const localRefused = verifyGateLogCoverage(chromiumOnly, matrixPlan, rules, { comparison });
   expect(localRefused.ok).toBe(false);
   expect(localRefused.missingEngines).toEqual(["firefox", "webkit"]);
+});
+
+test("merge-evidence refuses gate logs whose unit test rows omit --isolate", async () => {
+  const changed = ["src/components/menu/menu.ts"];
+  const { rows, engines } = buildFastRows(changed);
+  const passingBody = log(fixture.next, fixture.head, rows).replace("Engines: chromium webkit", `Engines: ${engines}`);
+  const ok = await verifyEvidence({ ...input(passingBody), changedFiles: changed });
+  expect(ok.ok, ok.gaps.join("\n")).toBe(true);
+
+  const withoutIsolateBoth = passingBody
+    .replace("| tests | `bun test --isolate test/build` | pass | 1 |", "| tests | `bun test test/build` | pass | 1 |")
+    .replace("| tests | `bun test --isolate` | pass | 120 |", "| tests | `bun test` | pass | 120 |");
+  const refusedBoth = await verifyEvidence({ ...input(withoutIsolateBoth), changedFiles: changed });
+  expect(refusedBoth.ok).toBe(false);
+  expect(refusedBoth.gaps.join("\n")).toContain("bun test --isolate test/build");
+
+  const plainFullOnly = passingBody
+    .replace("| tests | `bun test --isolate test/build` | pass | 1 |\n", "")
+    .replace("| tests | `bun test --isolate` | pass | 120 |", "| tests | `bun test` | pass | 120 |");
+  const refusedFullOnly = await verifyEvidence({ ...input(plainFullOnly), changedFiles: changed });
+  expect(refusedFullOnly.ok).toBe(false);
+  expect(refusedFullOnly.gaps.join("\n")).toContain("bun test --isolate test/build");
 });

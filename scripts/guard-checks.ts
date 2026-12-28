@@ -312,7 +312,7 @@ const ALWAYS_CHECKS: readonly { check: string; reason: string }[] = [
   { check: "prefix:check", reason: "always" },
   { check: "commit-messages:check", reason: "always" },
   { check: "changelog:check", reason: "always" },
-  { check: "bun test test/build", reason: "always" },
+  { check: "bun test --isolate test/build", reason: "always" },
   { check: "bun run scripts/generate-adapters.ts --check", reason: "always" },
 ];
 
@@ -328,16 +328,16 @@ const ALWAYS_CHECKS: readonly { check: string; reason: string }[] = [
  * helper `scripts/review-current.ts` stays on the wide path.
  */
 export const STANDALONE_CHECK_SCRIPTS: Readonly<Record<string, readonly string[]>> = {
-  "scripts/changelog-fragments.ts": ["bun test test/scripts/changelog-fragments.test.ts"],
+  "scripts/changelog-fragments.ts": ["bun test --isolate test/scripts/changelog-fragments.test.ts"],
   "scripts/check-drift-1040.ts": ["scripts/check-drift-1040.ts"],
   "scripts/check-prefix.ts": ["prefix:check"],
   "scripts/check-release-sync.ts": ["release-sync:check"],
-  "scripts/check-review-current.ts": ["bun test test/build"],
+  "scripts/check-review-current.ts": ["bun test --isolate test/build"],
   // Run through check-elements.ts menu-dense-padding: an edit to the helper
   // runs that check, not the whole matrix.
   "scripts/check-menu-dense-padding.ts": ["menu-dense-padding:check"],
   // Tooling for the picker itself: its tests cover it.
-  "scripts/guard-checks.ts": ["bun test test/build"],
+  "scripts/guard-checks.ts": ["bun test --isolate test/build"],
 };
 
 /** Components the matrix comparison names between `base` and `head`, read from a checkout of head. */
@@ -688,7 +688,7 @@ export function selectGuardChecks({ files, labels = [], components, scripts, imp
       add(check, `scripts/ci-checks ${check} added/changed`);
     }
     if (!testFiles || testFiles.some((file) => /^test\/scripts\/.*\.test\.tsx?$/.test(file))) {
-      add("bun test test/scripts", "scripts/ci-checks entries changed");
+      add("bun test --isolate test/scripts", "scripts/ci-checks entries changed");
     }
   }
   for (const file of files) {
@@ -712,14 +712,14 @@ export function selectGuardChecks({ files, labels = [], components, scripts, imp
 
   if (testFiles) {
     for (const target of matchingUnitTestTargets(files, testFiles)) {
-      add(`bun test ${target}`, `matching unit tests (${target})`);
+      add(`bun test --isolate ${target}`, `matching unit tests (${target})`);
     }
   }
 
   const matrixRecordFiles = effectiveFiles.filter((file) => file.startsWith("conformance/matrix/"));
   if (matrixRecordFiles.length > 0 && matrixReadingTests) {
     const reason = `reads conformance/matrix (${summarizeFiles(matrixRecordFiles)})`;
-    for (const testFile of matrixReadingTests) add(`bun test ${testFile}`, reason);
+    for (const testFile of matrixReadingTests) add(`bun test --isolate ${testFile}`, reason);
   }
   if (matrixChanged && matrixChanged.length > 0) {
     add("matrix:check", `matrix comparison names components (${summarizeFiles(matrixChanged)})`);
