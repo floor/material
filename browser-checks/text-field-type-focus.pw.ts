@@ -179,7 +179,6 @@ test("text-field type changes keep focus and protection", async ({ launchBrowser
       const input = root.querySelector("input") as HTMLInputElement;
       input.focus();
       input.setSelectionRange(1, 4, "backward");
-      root.querySelector("button")!.focus();
     });
     await page.locator("#press").locator("button").click();
     const pressed = await page.evaluate(() => {
@@ -274,16 +273,17 @@ test("text-field type changes keep focus and protection", async ({ launchBrowser
     assert.deepEqual(multiline.unfocusedChange, { outsideFocused: true, hostFocused: false, tag: "textarea" }, `${browserName}: an unfocused field does not steal focus on rebuild`);
 
     // 3b. Switching text "abc" to number or date empties the value and follows through state, label and form value.
-    const sanitized = await page.evaluate(() => {
+    const sanitized = await page.evaluate(async () => {
       const read = (id: string, formId: string) => {
         const host = document.getElementById(id) as FieldHost;
         const root = host.shadowRoot!;
         const input = root.querySelector("input") as HTMLInputElement;
+        const field = root.querySelector(".mtrl-text-field") as HTMLElement;
         const label = root.querySelector(".mtrl-text-field__label") as HTMLElement;
         return {
           value: host.value,
           inputValue: input.value,
-          empty: root.classList.contains("mtrl-text-field--empty"),
+          empty: field.classList.contains("mtrl-text-field--empty"),
           labelTransform: getComputedStyle(label).transform,
           submitted: new FormData(document.getElementById(formId) as HTMLFormElement).get(id),
         };
@@ -293,6 +293,8 @@ test("text-field type changes keep focus and protection", async ({ launchBrowser
       const before = { number: read("number", "number-form"), date: read("date", "date-form") };
       document.getElementById("number")!.setAttribute("type", "number");
       document.getElementById("date")!.setAttribute("type", "date");
+      // Let the label's float transition settle before reading its transform.
+      await new Promise(resolve => setTimeout(resolve, 400));
       const after = { number: read("number", "number-form"), date: read("date", "date-form") };
       return { before, after, emptyLabel };
     });

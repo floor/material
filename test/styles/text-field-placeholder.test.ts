@@ -42,8 +42,8 @@ test('a resting label hides the prefix and the suffix, in both variants', () => 
   for (const selector of restingAffixes) {
     expect(selector).not.toMatch(/--filled|--outlined/);
     expect(selector).toContain(':not(.mtrl-text-field--focused)');
-    // The float rules' complement: a value or an autofill floats the label
-    expect(selector).toContain(':not(:has(.mtrl-text-field__input:is(:not(:placeholder-shown), :autofill, :-webkit-autofill)))');
+    // The float rules' complement: a text-like value or an autofill floats the label
+    expect(selector).toContain(':not(:has(.mtrl-text-field__input:is(:is(:not([type]), [type=text i], [type=search i], [type=url i], [type=tel i], [type=email i], [type=password i]):not(:placeholder-shown), :autofill, :-webkit-autofill)))');
   }
 });
 

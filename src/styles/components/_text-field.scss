@@ -64,7 +64,11 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
 
 // In current markup the input's boxless wrapper is the outline's sibling.
 // The direct-input arm also covers markup from before the wrapper.
-$populated-control: ".#{$component}__input:is(:not(:placeholder-shown), :autofill, :-webkit-autofill)";
+// Only text-like types reflect an empty value through :placeholder-shown;
+// number, date and other pickers never match it when empty, so their label
+// floats from the script's --empty class (and autofill) instead.
+$placeholder-control: ":is(:not([type]), [type=text i], [type=search i], [type=url i], [type=tel i], [type=email i], [type=password i])";
+$populated-control: ".#{$component}__input:is(#{$placeholder-control}:not(:placeholder-shown), :autofill, :-webkit-autofill)";
 $populated-sibling: ":is(#{$populated-control}, :where(.#{$component}__input-insets):has(> #{$populated-control}))";
 
 // ===== BASE STYLES =====
@@ -174,7 +178,7 @@ $populated-sibling: ":is(#{$populated-control}, :where(.#{$component}__input-ins
     // prefix and suffix appear as it floats, like the placeholder.
     // Resting is the float rules' complement: empty to the script and to the
     // input itself, and not focused.
-    &--empty:has(> .#{$component}__field > .#{$component}__label):not(.#{$component}--focused):not(:has(.#{$component}__input:is(:not(:placeholder-shown), :autofill, :-webkit-autofill))) {
+    &--empty:has(> .#{$component}__field > .#{$component}__label):not(.#{$component}--focused):not(:has(#{$populated-control})) {
         :is(.#{$component}__prefix, .#{$component}__suffix) {
             opacity: 0;
         }
@@ -551,7 +555,7 @@ $populated-sibling: ":is(#{$populated-control}, :where(.#{$component}__input-ins
         $floating-line-height: m.typography-value("body-small", "line-height", 16px);
         &:not(.#{$component}--empty) .#{$component}__label,
         &.#{$component}--focused .#{$component}__label,
-        &:has(.#{$component}__input:is(:not(:placeholder-shown), :autofill, :-webkit-autofill)) .#{$component}__label {
+        &:has(#{$populated-control}) .#{$component}__label {
             line-height: calc(#{$floating-line-height} / 0.75);
             // Centre the scaled line 16dp down in the default field.
             transform: translateY(calc(-12px - #{$floating-line-height} / 2)) scale(0.75);
@@ -857,7 +861,7 @@ $populated-sibling: ":is(#{$populated-control}, :where(.#{$component}__input-ins
         $floating-line-height: m.typography-value("body-small", "line-height", 16px);
         &:not(.#{$component}--empty) .#{$component}__label,
         &.#{$component}--focused .#{$component}__label,
-        &:has(.#{$component}__input:is(:not(:placeholder-shown), :autofill, :-webkit-autofill)) .#{$component}__label {
+        &:has(#{$populated-control}) .#{$component}__label {
             line-height: calc(#{$floating-line-height} / 0.75);
             transform: translateY(calc(
                 (1 - var(--#{$component}-outlined-legacy, 0)) * -20px
