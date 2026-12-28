@@ -4,6 +4,7 @@
 // issue and pull request references from fixed keywords; no body text is ever
 // executed, interpolated into a request or used as a command.
 import { isOutsideContributor } from "./main-ci-proof";
+import { RELEASE_BOT_LOGIN } from "./release-on-merge";
 
 export const CLAIM_LABEL = "outside/claimed";
 export const WAITING_ON_AUTHOR_LABEL = "outside/waiting-on-author";
@@ -109,7 +110,46 @@ export interface ClaimPull {
   user?: { login?: string; type?: string } | null;
   author_association?: string;
   base?: { ref?: string; repo?: { full_name?: string } | null } | null;
-  head?: { sha?: string; ref?: string } | null;
+  head?: { sha?: string; ref?: string; repo?: { full_name?: string } | null } | null;
+}
+
+export const CLOSING_ISSUES_QUERY = `
+query($owner: String!, $name: String!, $number: Int!) {
+  repository(owner: $owner, name: $name) {
+    pullRequest(number: $number) {
+      closingIssuesReferences(first: 10) {
+        nodes {
+          number
+          repository { nameWithOwner }
+        }
+      }
+    }
+  }
+}`;
+
+export function parseClosingIssuesReferencesResponse(
+  data: unknown,
+  number: number,
+  repository = "floor/material",
+): number[] {
+  const record = data as {
+    repository?: {
+      pullRequest?: {
+        closingIssuesReferences?: {
+          nodes?: { number?: unknown; repository?: { nameWithOwner?: string } }[];
+        };
+      } | null;
+    };
+  } | null | undefined;
+  const prData = record?.repository?.pullRequest;
+  if (prData === null) return [];
+  const nodes = prData?.closingIssuesReferences?.nodes;
+  if (!Array.isArray(nodes)) {
+    throw new Error(`Could not read closingIssuesReferences for PR #${number}`);
+  }
+  return nodes
+    .filter(node => typeof node?.number === "number" && (!node.repository?.nameWithOwner || node.repository.nameWithOwner === repository))
+    .map(node => node.number as number);
 }
 
 export function overLimitNotice(number: number): string {
@@ -121,16 +161,28 @@ export interface OutsideClaimCheck {
   notices: string[];
 }
 
-/** Release promotions into main and forward merges from main into next replay already-landed commits. */
-export function isClaimExemptPull(pull: Pick<ClaimPull, "base" | "head">): boolean {
+/**
+ * Release branches into main keep the exemption by name because nothing else
+ * is allowed to merge into main. Forward merges into next are exempt only when
+ * opened by the release bot from the same repository.
+ */
+export function isClaimExemptPull(
+  pull: Pick<ClaimPull, "base" | "head" | "user">,
+  repository = "floor/material",
+): boolean {
   if (pull.base?.ref === "main" && /^release\/\d+\.\d+\.\d+$/.test(pull.head?.ref ?? "")) return true;
-  if (pull.base?.ref === "next" && /^forward-merge\/v?\d+\.\d+\.\d+$/.test(pull.head?.ref ?? "")) return true;
+  if (
+    pull.base?.ref === "next"
+    && /^forward-merge\/v?\d+\.\d+\.\d+$/.test(pull.head?.ref ?? "")
+    && pull.user?.login === RELEASE_BOT_LOGIN
+    && (!pull.head?.repo?.full_name || pull.head.repo.full_name === repository)
+  ) return true;
   return false;
 }
 
 /**
- * Our pull request is checked for every issue it links. It conflicts when an
- * open outside pull request links the same issue AND (the issue carries
+ * Our pull request is checked for every confirmed issue it links. It conflicts
+ * when an open outside pull request links the same issue AND (the issue carries
  * outside/claimed OR that outside pull request does not carry
  * outside/waiting-on-author). A missing label therefore frees an issue only
  * when the outside pull request is waiting on its author.
@@ -141,19 +193,23 @@ export function checkOutsideClaims(
   claimedIssues: ReadonlySet<number>,
   repository = "floor/material",
   branchCommits: ReadonlySet<string> = new Set(),
+  confirmedIssues?: ReadonlySet<number>,
 ): OutsideClaimCheck {
   const notices: string[] = [];
   const pass = (): OutsideClaimCheck => ({ conflict: null, notices });
   if (isOutsideContributor(pull)) return pass();
   if (pull.base?.repo?.full_name && pull.base.repo.full_name !== repository) return pass();
-  if (isClaimExemptPull(pull)) return pass();
+  if (isClaimExemptPull(pull, repository)) return pass();
   const fixed = fixedIssueResult(pull.body, pull.title);
   if (fixed.overLimit) {
     return { conflict: `Fixes more than ${MAX_FIXED_ISSUES} issues; outside claims cannot be checked.`, notices };
   }
-  if (!fixed.issues.size) return pass();
+  const checkedIssues = confirmedIssues
+    ? new Set([...fixed.issues].filter(number => confirmedIssues.has(number)))
+    : fixed.issues;
+  if (!checkedIssues.size) return pass();
   const carried = carriedPullNumbers(pull.body);
-  const conflicts: { pull: number; issues: number[] }[] = [];
+  const conflicts: { pull: number; issues: number[]; carried: boolean; headSha?: string }[] = [];
   const seen = new Set<number>();
   for (const other of openPulls) {
     if (other.number === pull.number || seen.has(other.number)) continue;
@@ -168,20 +224,24 @@ export function checkOutsideClaims(
     }
     const waitingOnAuthor = (other.labels ?? []).some(label => label.name === WAITING_ON_AUTHOR_LABEL);
     const overlap = [...linked.issues]
-      .filter(number => fixed.issues.has(number) && (claimedIssues.has(number) || !waitingOnAuthor))
+      .filter(number => checkedIssues.has(number) && (claimedIssues.has(number) || !waitingOnAuthor))
       .sort((a, b) => a - b);
-    const carriesHead = carried.has(other.number)
+    const carries = carried.has(other.number);
+    const carriesHead = carries
       && typeof other.head?.sha === "string"
       && branchCommits.has(other.head.sha);
     if (!overlap.length || carriesHead) continue;
-    conflicts.push({ pull: other.number, issues: overlap });
+    conflicts.push({ pull: other.number, issues: overlap, carried: carries, headSha: other.head?.sha });
   }
   if (!conflicts.length) return pass();
   const issues = [...new Set(conflicts.flatMap(conflict => conflict.issues))].sort((a, b) => a - b);
   const pulls = conflicts.map(conflict => `#${conflict.pull}`).join(", ");
-  const carries = conflicts.map(conflict => `"Carries #${conflict.pull}"`).join(", ");
+  const allCarriedWithSha = conflicts.every(conflict => conflict.carried && typeof conflict.headSha === "string" && conflict.headSha.length >= 7);
+  const action = allCarriedWithSha
+    ? `merge their latest head (${conflicts.map(conflict => conflict.headSha!.slice(0, 7)).join(", ")})`
+    : `merge their branch into ours with ${conflicts.map(conflict => `"Carries #${conflict.pull}"`).join(", ")}`;
   return {
-    conflict: `Fixes ${issues.map(number => `#${number}`).join(", ")} with open outside PR ${pulls}; merge their branch into ours with ${carries}, or once it closes comment to re-run merge-evidence.`,
+    conflict: `Fixes ${issues.map(number => `#${number}`).join(", ")} with open outside PR ${pulls}; ${action}, or comment or push to check again.`,
     notices,
   };
 }
@@ -192,6 +252,7 @@ export function outsideClaimConflict(
   claimedIssues: ReadonlySet<number>,
   repository = "floor/material",
   branchCommits: ReadonlySet<string> = new Set(),
+  confirmedIssues?: ReadonlySet<number>,
 ): string | null {
-  return checkOutsideClaims(pull, openPulls, claimedIssues, repository, branchCommits).conflict;
+  return checkOutsideClaims(pull, openPulls, claimedIssues, repository, branchCommits, confirmedIssues).conflict;
 }

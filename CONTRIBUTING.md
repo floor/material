@@ -569,4 +569,4 @@ On outside pull requests, `merge-evidence` verifies green `pull_request`-event C
 for the exact head. A commit needs an `Agent:` trailer when either its author or
 committer uses a project account, or when its message contains an `Agent:` line.
 The final trailer paragraph must contain one `Agent:` entry. A trailing Git
-cherry-pick note is ignored.
+cherry-pick note is ignored. Use an e-mail that is linked to your account.
