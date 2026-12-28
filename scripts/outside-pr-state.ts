@@ -324,7 +324,7 @@ function lastAuthorActivityAt(pr: Pull, comments: Comment[], reviews: Review[], 
     if (review.user.login.toLowerCase() === login) latest = Math.max(latest, bounded(review.submitted_at));
   }
   for (const commit of commits) {
-    if (isTeamLogin(commit.author?.login)) continue;
+    if (isTeamCommit(commit)) continue;
     latest = Math.max(latest, bounded(commit.commit.committer?.date ?? commit.commit.author?.date));
   }
   return latest;
