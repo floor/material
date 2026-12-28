@@ -59,6 +59,7 @@ const HEAD = "a".repeat(40);
 const BASE_TIP = "b".repeat(40);
 const TEAM_OID = "9".repeat(40);
 const OUTSIDE_TRAILER = "Agent: OpenAI GPT (version not exposed) · effort not exposed · contributor";
+const UNKNOWN_OUTSIDE_TRAILER = "Agent: Acme Local Model 1 · contributor";
 const VALID_PGP = "-----BEGIN PGP SIGNATURE-----\nverified-bot\n-----END PGP SIGNATURE-----";
 
 const ORACLE_RULES: LaneApprovalRules = {
@@ -100,7 +101,7 @@ const teamGeminiCommit: LaneCommit = {
 };
 const outsideCommit: LaneCommit = {
   oid: HEAD,
-  messageBody: OUTSIDE_TRAILER,
+  messageBody: UNKNOWN_OUTSIDE_TRAILER,
   origin: "verified-outside",
 };
 
@@ -156,7 +157,7 @@ const runCli = (
 };
 
 describe("decideLaneApprovals core lane rules", () => {
-  test("Material #2375 counts an outside signature as unknown and requires two distinct labs even on fast", () => {
+  test("Material #2375/#2378 outside contributor lines are lab unknown and exclude recognised labs, with two distinct labs even on fast", () => {
     expect(decide({ events: [] })).toMatchObject({
       outcome: "waiting",
       required: 2,
@@ -184,9 +185,16 @@ describe("decideLaneApprovals core lane rules", () => {
         { lab: "xai", id: "2" },
       ],
     });
+    expect(decide({ commits: [teamGeminiCommit, { ...outsideCommit, messageBody: OUTSIDE_TRAILER }] })).toMatchObject({
+      outcome: "waiting",
+      required: 2,
+      authorLabs: ["google", "openai"],
+      unknownCommits: [HEAD],
+      approvals: [{ lab: "xai", id: "2" }],
+    });
   });
 
-  test("authors come ONLY from non-merge commit trailers, never PR body/opener, and unsigned PR body is a notice only", () => {
+  test("authors come ONLY from commit trailers (including merge commits), never PR body/opener, and unsigned PR body is a notice only", () => {
     const claudeApproval = approval("10", "Claude Opus 5.6");
     const openerNotAuthor = decide(
       {
@@ -208,7 +216,7 @@ describe("decideLaneApprovals core lane rules", () => {
       approvals: [{ lab: "anthropic", id: "10" }],
     });
 
-    const mergeIgnored = decide(
+    const mergeCounted = decide(
       {
         commits: [
           { oid: "1".repeat(40), messageBody: "Agent: Gemini Neon 4 · builder", origin: "team", parentCount: 1 },
@@ -218,10 +226,23 @@ describe("decideLaneApprovals core lane rules", () => {
       },
       REPO_RULES,
     );
-    expect(mergeIgnored).toMatchObject({
+    expect(mergeCounted).toMatchObject({
+      outcome: "waiting",
+      authorLabs: ["google", "deepseek"],
+      approvals: [],
+    });
+    expect(
+      decide({
+        commits: [
+          { oid: "1".repeat(40), messageBody: "Agent: Gemini Neon 4 · builder", origin: "team", parentCount: 1 },
+          { oid: HEAD, messageBody: "Merge next\n\nAgent: DeepSeek V4.1 Flash · operator", origin: "team", parentCount: 2 },
+        ],
+        events: [approval("11", "DeepSeek V4.1 Flash"), approval("12", "Grok 4.7")],
+      }, REPO_RULES),
+    ).toMatchObject({
       outcome: "pass",
-      authorLabs: ["google"],
-      approvals: [{ lab: "deepseek", id: "11" }],
+      authorLabs: ["google", "deepseek"],
+      approvals: [{ lab: "xai", id: "12" }],
     });
 
     // Historical fixture omitting parentCount stays conservative (no merge exemption -> refuses trailerless merge text).
@@ -272,14 +293,13 @@ describe("decideLaneApprovals core lane rules", () => {
       outside: true,
     };
 
-    // Missing, unrecognized, or non-terminal Agent lines on non-team verified-outside commits count as lab unknown
+    // Missing or unrecognized Agent lines on non-team verified-outside commits count as lab unknown
     // (never refuse) and require >=2 distinct eligible labs.
     for (const messageBody of [
       "",
       "fix(button): fix typo in aria label",
-      OUTSIDE_TRAILER,
+      UNKNOWN_OUTSIDE_TRAILER,
       "fix: typo\n\nAgent: Acme Local Model 1 · contributor",
-      "fix: typo\n\nAgent: Gemini · contributor\n\nTrailing line",
       "fix: x\n\n**Agent:** OpenAI GPT · contributor",
     ]) {
       expect(
@@ -330,6 +350,37 @@ describe("decideLaneApprovals core lane rules", () => {
           { lab: "xai", id: "2" },
         ],
       });
+    }
+
+    // A recognized lab named in a contributor line cannot sign, even when the Agent line is
+    // non-terminal or uses a vendor label rather than the exact model prefix.
+    for (const messageBody of [
+      "fix: typo\n\nAgent: Gemini · contributor\n\nTrailing line",
+      OUTSIDE_TRAILER,
+      "fix: typo\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
+    ]) {
+      const expectedLab = messageBody.includes("Gemini") ? "google" : messageBody.includes("Claude") ? "anthropic" : "openai";
+      const snapshotFor = (events: LaneApprovalSnapshot["events"]) => decide({
+        body: "",
+        pull: outsidePullMeta,
+        commits: [{ oid: HEAD, messageBody, origin: "verified-outside", parentCount: 1 }],
+        events,
+      }, REPO_RULES);
+      expect(snapshotFor([]), `${messageBody} blocks ${expectedLab}`).toMatchObject({
+        outcome: "waiting",
+        required: 2,
+        authorLabs: [expectedLab],
+        unknownCommits: [HEAD],
+        approvals: [],
+      });
+      const otherSigners = expectedLab === "google"
+        ? [first, second]
+        : expectedLab === "anthropic"
+          ? [first, second]
+          : [second, approval("3", "Gemini")];
+      const signed = snapshotFor(otherSigners);
+      expect(signed.outcome, `${messageBody} two other labs: ${signed.reason}`).toBe("pass");
+      expect(signed.approvals.map(item => item.lab).sort(), messageBody).not.toContain(expectedLab);
     }
 
     // Recognized outside author (GPT -> openai) excludes openai AND still requires >=2 distinct eligible labs.
@@ -692,7 +743,7 @@ describe("decideLaneApprovals core lane rules", () => {
       "Description",
       "",
       "Co-authored-by: Example <example@example.org>",
-      OUTSIDE_TRAILER,
+      UNKNOWN_OUTSIDE_TRAILER,
       "",
       `(cherry picked from commit ${"c".repeat(40)})`,
       `(cherry picked from commit ${"d".repeat(40)})`,
@@ -1379,7 +1430,7 @@ describe("scripts/lane-decision.ts offline CLI contract", () => {
       notices: ["PR body has no valid terminal Agent signature"],
     });
 
-    // PR #2342 (3.23.14) and #2353 (3.23.16 integration): 3-part effort trailers + merge commit skipped -> pass.
+    // PR #2342 (3.23.14) and #2353 (3.23.16 integration): 3-part effort trailers + merge commit lines -> pass.
     const res2342 = JSON.parse(runCli(JSON.stringify(toRequest(byNumber.get(2342)!, "core"))).stdout) as MaterialLaneResult;
     expect(res2342).toMatchObject({
       pr: 2342,
@@ -1406,13 +1457,15 @@ describe("scripts/lane-decision.ts offline CLI contract", () => {
       expect(res.approvals.map(a => a.lab), `#${prNum}`).toEqual(["xai"]);
     }
 
-    // Frozen outside PRs #2375 and #2378: lab unknown, waiting for 2 distinct labs.
+    // Frozen outside PRs #2375 and #2378: Agent line lab unknown, recognized OpenAI mention
+    // excluded from signing, waiting for 2 distinct labs.
     for (const prNum of [2375, 2378]) {
       const res = JSON.parse(
         runCli(JSON.stringify(toRequest(byNumber.get(prNum)!, "fast", { outside: true }))).stdout,
       ) as MaterialLaneResult;
       expect(res.outcome, `#${prNum}`).toBe("waiting");
       expect(res.required, `#${prNum}`).toBe(2);
+      expect(res.authorLabs, `#${prNum}`).toEqual(["openai"]);
       expect(res.unknownCommits, `#${prNum}`).toEqual([byNumber.get(prNum)!.pull.head.sha]);
     }
 
@@ -1424,7 +1477,7 @@ describe("scripts/lane-decision.ts offline CLI contract", () => {
       outcome: "waiting",
       delegated: true,
       reason: LANE_DELEGATED_REASON,
-      authorLabs: ["openai"],
+      authorLabs: ["openai", "deepseek"],
       approvals: [],
     });
     const res2373Restored = JSON.parse(
@@ -1622,5 +1675,123 @@ describe("adjacent terminal reviewer signature compatibility", () => {
     ).toBe("pass");
 
     expect(decide({ events: [first, review(adjacent, "APPROVED", "c".repeat(40))] }).outcome).toBe("waiting");
+  });
+});
+
+
+describe("outside real commits, recognised labs and merge commits", () => {
+  test("recognised labs in contributor Agent or Co-authored lines cannot sign and two others are needed on fast", () => {
+    const cases = [
+      {
+        name: "#2378 OpenAI GPT line",
+        messageBody: "fix(divider): preserve the line\n\nCo-authored-by: Codex <noreply@openai.com>\nAgent: OpenAI GPT (version not exposed) · effort not exposed · contributor",
+        blockedModel: "OpenAI GPT (version not exposed)",
+        otherModel: "Claude Opus 5.5",
+        blockedLab: "openai",
+      },
+      {
+        name: "#2399 Codex GPT line",
+        messageBody: "fix(elements): preserve focus\n\nCo-authored-by: Codex <noreply@openai.com>\nAgent: Codex GPT-6 · unspecified · contributor",
+        blockedModel: "GPT-6",
+        otherModel: "Claude Opus 5.5",
+        blockedLab: "openai",
+      },
+      {
+        name: "#2416 Co-authored-by Claude line",
+        messageBody: "fix(button): remove aria-label\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
+        blockedModel: "Claude Opus 5.6",
+        otherModel: "Gemini Neon 4",
+        blockedLab: "anthropic",
+      },
+      {
+        name: "#2403 Codex outside contributor role",
+        messageBody: "fix: contributor change\n\nCo-authored-by: Codex <noreply@openai.com>\nAgent: Codex GPT-6 · unspecified · outside contributor",
+        blockedModel: "GPT-6",
+        otherModel: "Claude Opus 5.5",
+        blockedLab: "openai",
+      },
+      {
+        name: "#2386 GPT-6 three-part contributor line",
+        messageBody: "fix: contributor change\n\nCo-authored-by: Codex <noreply@openai.com>\nAgent: GPT-6 · effort not exposed · contributor",
+        blockedModel: "GPT-6",
+        otherModel: "Claude Opus 5.5",
+        blockedLab: "openai",
+      },
+    ];
+    for (const entry of cases) {
+      const contributor: LaneCommit = {
+        oid: HEAD,
+        messageBody: entry.messageBody,
+        origin: "verified-outside",
+        parentCount: 1,
+        author: { login: "contributor", type: "User" },
+        committer: { login: "contributor", type: "User" },
+      };
+      const snapshot: LaneApprovalSnapshot = {
+        ...baseSnapshot,
+        commits: [teamGeminiCommit, contributor],
+        events: [
+          approval("30", entry.blockedModel),
+          approval("31", entry.otherModel),
+        ],
+      };
+      const blocked = decideLaneApprovals(snapshot, REPO_RULES);
+      expect(blocked.authorLabs, entry.name).toContain(entry.blockedLab);
+      expect(blocked.outcome, `${entry.name} blocked signer`).toBe("waiting");
+      expect(blocked.approvals.map(item => item.lab), entry.name).not.toContain(entry.blockedLab);
+      expect(blocked.required, entry.name).toBe(2);
+
+      const otherLabs: Record<string, string> = entry.blockedLab === "anthropic"
+        ? { first: "Grok 4.7", second: "GPT-6" }
+        : { first: "Grok 4.7", second: "Claude Opus 5.5" };
+      const allowed = decideLaneApprovals({
+        ...snapshot,
+        events: [approval("32", otherLabs.first), approval("33", otherLabs.second)],
+      }, REPO_RULES);
+      expect(allowed.outcome, `${entry.name}: ${allowed.reason}`).toBe("pass");
+      expect(allowed.required).toBe(2);
+    }
+  });
+
+  test("team merge commits need an Agent line and count their lab; outside merge commits follow the outside rule", () => {
+    const mergeWithLine: LaneCommit = {
+      oid: HEAD,
+      messageBody: "Merge next\n\nAgent: DeepSeek V4.1 Flash · operator",
+      origin: "team",
+      parentCount: 2,
+    };
+    const selfSign = decideLaneApprovals({
+      ...baseSnapshot,
+      commits: [teamGeminiCommit, mergeWithLine],
+      events: [approval("40", "DeepSeek V4.1 Flash")],
+    }, REPO_RULES);
+    expect(selfSign.authorLabs).toContain("deepseek");
+    expect(selfSign.outcome).toBe("waiting");
+
+    const mergeWithoutLine: LaneCommit = {
+      oid: HEAD,
+      messageBody: "Merge branch 'next' into feature",
+      origin: "team",
+      parentCount: 2,
+    };
+    expect(decideLaneApprovals({
+      ...baseSnapshot,
+      commits: [teamGeminiCommit, mergeWithoutLine],
+      events: [first, second],
+    }, REPO_RULES).outcome).toBe("refused");
+
+    const outsideMerge: LaneCommit = {
+      oid: HEAD,
+      messageBody: "Merge branch 'next' into contributor",
+      origin: "verified-outside",
+      parentCount: 2,
+    };
+    const outsideResult = decideLaneApprovals({
+      ...baseSnapshot,
+      commits: [teamGeminiCommit, outsideMerge],
+      events: [approval("41", "Grok 4.7"), approval("42", "Claude Opus 5.5")],
+    }, REPO_RULES);
+    expect(outsideResult.outcome, outsideResult.reason).toBe("pass");
+    expect(outsideResult.required).toBe(2);
   });
 });

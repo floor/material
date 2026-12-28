@@ -277,12 +277,12 @@ describe("merge evidence", () => {
     const evaluate = (reviews: EvidenceInput["reviews"]) =>
       verifyEvidence(input({ comments: [comments[0]], reviews, changedFiles: FAST_FILES }));
     expect((await evaluate(clone(fixture.reviews))).reviewerLabs).toEqual([]);
-    const review = { ...fixture.reviews[0], body: `Approve at ${fixture.head}\n\n**Agent:** Claude Sonnet 5.5 · reviewer` };
+    const review = { ...fixture.reviews[0], body: `Approve at ${fixture.head}\n\n**Agent:** Grok 4.7 · reviewer` };
     expect((await evaluate([{ ...review, commit_id: fixture.oldHead }])).reviewerLabs).toEqual([]);
     expect((await evaluate([{ ...review, state: "COMMENTED" }])).reviewerLabs).toEqual([]);
     const result = await evaluate([review]);
     expect(result.ok, result.gaps.join("\n")).toBe(true);
-    expect(result.reviewerLabs).toEqual(["anthropic"]);
+    expect(result.reviewerLabs).toEqual(["xai"]);
   });
 
   describe("signature parity with the frozen lane reader", () => {
@@ -1813,7 +1813,7 @@ describe("merge evidence", () => {
     );
   });
 
-  test("F6. reads Agent from the final trailer paragraph and skips merge commits", async () => {
+  test("F6. reads Agent from the final trailer paragraph and requires it on merge commits too", async () => {
     const signed = "fix: use the expected layout\n\nAgent: Claude Opus 5.5 · builder";
     for (const suffix of [
       "\nCo-authored-by: Claude <noreply@anthropic.com>",
@@ -1853,7 +1853,8 @@ describe("merge evidence", () => {
     expect(bodyOnlyResult.gaps.join("\n")).toMatch(/ffffffffffff.*Agent trailer/i);
 
     const mergeResult = await verifyEvidence(input({ commits: [baseCommit, mergeCommit] }));
-    expect(mergeResult.ok, mergeResult.gaps.join("\n")).toBe(true);
+    expect(mergeResult.ok).toBe(false);
+    expect(mergeResult.gaps.join("\n")).toMatch(/eeeeeeeeeeee.*Agent trailer/i);
   });
 
   test("F6b. accepts a verified release-bot commit only on release branches and refuses a spoofed trailer", async () => {
@@ -2480,7 +2481,7 @@ describe("merge evidence", () => {
       jobOverride: { "12345678": [...fixture.jobs["12345678"], ...ciVerdict] },
     }));
     expect(pr2375.ok, pr2375.gaps.join("\n")).toBe(true);
-    expect(pr2375.authorLabs).toEqual([]);
+    expect(pr2375.authorLabs).toEqual(["openai"]);
     expect((pr2375.notes ?? []).join("\n")).toContain("lab unknown");
 
     // 2. Unknown outside model name on an outside PR: never refused, neutral note, lab unknown.
@@ -2509,7 +2510,7 @@ describe("merge evidence", () => {
       jobOverride: { "12345678": [...fixture.jobs["12345678"], ...ciVerdict] },
     }));
     expect(malformedOutside.ok, malformedOutside.gaps.join("\n")).toBe(true);
-    expect(malformedOutside.authorLabs).toEqual([]);
+    expect(malformedOutside.authorLabs).toEqual(["google"]);
     expect((malformedOutside.notes ?? []).join("\n")).toContain("not a valid terminal trailer");
 
     // 3. Carried outside commit with #2375 line on our fast-lane PR:
@@ -2545,12 +2546,13 @@ describe("merge evidence", () => {
     expect((twoDistinctLabs.notes ?? []).join("\n")).toContain("lab unknown");
 
     // 3b. Carried outside commit with a non-terminal Agent line is also lab unknown and needs two distinct labs.
+    const claudeSign = { ...clone(fixture.comments[2]), id: 5004, body: `Approve at ${fixture.head}\n\n**Agent:** Claude Opus 5.5 · reviewer` };
     const malformedCarriedCommit = makeOutsideCommit(malformedMessage, "6".repeat(40));
     const malformedCarried = await verifyEvidence(input({
       pull: { ...clone(fixture.pull), body: "Carries #2375" },
       changedFiles: ["docs/note.md"],
       commits: [malformedCarriedCommit, teamCommit],
-      comments: [fastGate, geminiSign1, grokSign],
+      comments: [fastGate, grokSign, claudeSign],
       reviews: [],
       readCarriedPull: async (number: number) => number === 2375
         ? { pull: { ...outsidePull, state: "closed" }, commits: [{ sha: malformedCarriedCommit.sha }] }
@@ -2587,7 +2589,6 @@ describe("merge evidence", () => {
     expect(knownCarriedNamedLab.refused.join("\n")).toContain("signature at head from author lab google");
     expect(knownCarriedNamedLab.missing.join("\n")).toContain("need 2 distinct lab(s)");
 
-    const claudeSign = { ...clone(fixture.comments[2]), id: 5004, body: `Approve at ${fixture.head}\n\n**Agent:** Claude Opus 5.5 · reviewer` };
     const knownCarriedTwoOtherLabs = await verifyEvidence(knownCarriedInput([fastGate, grokSign, claudeSign]));
     expect(knownCarriedTwoOtherLabs.ok, knownCarriedTwoOtherLabs.gaps.join("\n")).toBe(true);
 
@@ -3269,6 +3270,62 @@ describe("merge evidence", () => {
     expect(cappedList.pending).toBe(true);
     expect(cappedList.refused).toEqual([]);
     expect(cappedList.missing.join("\n")).toContain("pulls/500/commits");
+
+    // Incomplete lists that do contain the exact SHA must still wait, never pass.
+    const shortListWithSha = await verifyEvidence(input({
+      pull: { ...clone(fixture.pull), body: "Carries #500" },
+      changedFiles: ["docs/note.md"],
+      commits: [outsideCommit, teamCommit],
+      comments: fastComments,
+      reviews: [],
+      readCarriedPull: async () => ({
+        pull: { ...outsidePull, commits: 5 },
+        commits: [{ sha: outsideCommit.sha }],
+      }),
+    }));
+    expect(shortListWithSha.ok).toBe(false);
+    expect(shortListWithSha.pending).toBe(true);
+    expect(shortListWithSha.refused).toEqual([]);
+    expect(shortListWithSha.missing.join("\n")).toContain("pulls/500/commits");
+
+    const cappedListWithSha = await verifyEvidence(input({
+      pull: { ...clone(fixture.pull), body: "Carries #500" },
+      changedFiles: ["docs/note.md"],
+      commits: [outsideCommit, teamCommit],
+      comments: fastComments,
+      reviews: [],
+      readCarriedPull: async () => ({
+        pull: outsidePull,
+        commits: [{ sha: outsideCommit.sha }, ...cappedCommits.slice(0, 249)],
+      }),
+    }));
+    expect(cappedListWithSha.ok).toBe(false);
+    expect(cappedListWithSha.pending).toBe(true);
+    expect(cappedListWithSha.refused).toEqual([]);
+    expect(cappedListWithSha.missing.join("\n")).toContain("pulls/500/commits");
+
+    // One unreadable Carries #N still waits even when another carried PR names the exact SHA.
+    const mixedCarries = await verifyEvidence(input({
+      pull: { ...clone(fixture.pull), body: "Carries #500, #501" },
+      changedFiles: ["docs/note.md"],
+      commits: [outsideCommit, teamCommit],
+      comments: fastComments,
+      reviews: [],
+      readCarriedPull: async (number: number) => {
+        if (number === 500) {
+          throw new TransientEvidenceReadError("carried PR #500 (pulls/500/commits) page 1 returned 503");
+        }
+        return {
+          pull: { ...outsidePull, number: 501 },
+          commits: [{ sha: outsideCommit.sha }],
+        };
+      },
+    }));
+    expect(mixedCarries.ok).toBe(false);
+    expect(mixedCarries.pending).toBe(true);
+    expect(mixedCarries.refused).toEqual([]);
+    expect(mixedCarries.missing.join("\n")).toContain("pulls/500/commits");
+    expect(mixedCarries.missing.join("\n")).toContain("503");
 
     // 4. Complete list without SHA proves absence and refuses.
     const completeWithoutSha = await verifyEvidence(input({
@@ -5390,7 +5447,7 @@ describe("history-only sync exemption (item 7)", () => {
     expect(redundant.ok).toBe(false);
     expect(redundant.pending).toBe(false);
     expect(redundant.historySync?.historyOnly).toBe(false);
-    expect(redundant.authorLabs).toEqual(["google"]);
+    expect(redundant.authorLabs).toEqual(["google", "deepseek"]);
     expect(redundant.refused.join("\n")).toMatch(/history-only sync: .*(contributes 0 distinct commit|positive distinct history)/);
 
     const noCountReplay = clone(historyInput().historySync!.replay);
@@ -5598,5 +5655,251 @@ describe("history-only sync exemption (item 7)", () => {
     const workflow = readFileSync(resolve(root, ".github/workflows/merge-evidence.yml"), "utf8");
     expect(workflow).toMatch(/GITHUB_WORKFLOW_SHA\/scripts\/history-sync\.ts/);
     expect(workflow).toMatch(/GITHUB_WORKFLOW_SHA\/scripts\/history-sync-replay\.ts/);
+  });
+});
+
+
+describe("outside real commits and merge commits", () => {
+  const fastGate = () => {
+    const gate = clone(fixture.comments[0]);
+    gate.body = gate.body.replace("Lane: core", "Lane: fast");
+    return gate;
+  };
+  const sign = (id: number, model: string) => {
+    const base = clone(fixture.comments[2]);
+    base.id = id;
+    base.body = `Approve at ${fixture.head}\n\n**Agent:** ${model} · reviewer`;
+    return base;
+  };
+  const outsidePull = (commit: { sha: string; author?: { login?: string } | null }, number = 500) => ({
+    number,
+    state: "closed",
+    user: { login: commit.author?.login ?? "alice-contributor", type: "User" },
+    author_association: "FIRST_TIME_CONTRIBUTOR",
+    base: { ref: "next", sha: "0".repeat(40), repo: { full_name: rules.repository } },
+    head: { ref: "fix", sha: commit.sha, repo: { full_name: "alice-contributor/material" } },
+  });
+  const mergeOf = (contributorSha: string, message = "Merge branch 'carry' into fix/carry\n\nAgent: DeepSeek V4.1 Flash · builder") => ({
+    sha: fixture.head,
+    parents: [{ sha: "0".repeat(40) }, { sha: contributorSha }],
+    author: { login: "floor", type: "User" },
+    committer: { login: "floor", type: "User" },
+    commit: { message },
+  });
+  const carried = async (
+    commit: { sha: string; parents: { sha: string }[]; author?: { login?: string; type?: string } | null; committer?: { login?: string; type?: string } | null; commit: { message: string; author?: { name?: string } | null; committer?: { name?: string } | null } },
+    comments: unknown[],
+    body = "Carries #500",
+    number = 500,
+  ) => verifyEvidence(input({
+    pull: { ...clone(fixture.pull), body },
+    changedFiles: ["docs/note.md"],
+    commits: [clone(fixture.commits[0]), commit, mergeOf(commit.sha)],
+    comments: [fastGate(), ...comments] as typeof fixture.comments,
+    reviews: [],
+    readCarriedPull: async (requested: number) => requested === number
+      ? { pull: outsidePull(commit, number), commits: [{ sha: commit.sha }] }
+      : null,
+  }));
+
+  test("F14. our merge commit needs a terminal Agent line even when it hides an extra change", async () => {
+    const files = [...fixture.changedFiles, "src/components/button/extra-change.ts"];
+    const comments = clone(fixture.comments);
+    comments[0].body = appendCoverageRows(comments[0].body, files, { branch: fixture.pull.base.ref, fullGroups: true });
+    const hiddenMerge = {
+      sha: fixture.head,
+      parents: [{ sha: "1".repeat(40) }, { sha: "2".repeat(40) }],
+      author: { login: "floor", type: "User" },
+      committer: { login: "floor", type: "User" },
+      commit: { message: "Merge branch 'carry' into fix/button" },
+    };
+    const result = await verifyEvidence(input({
+      commits: [clone(fixture.commits[0]), hiddenMerge],
+      changedFiles: files,
+      comments,
+    }));
+    expect(result.ok).toBe(false);
+    expect(result.refused.join("\n")).toMatch(/a1b2c3d4e5f6.*(?:Agent trailer|unrecognized Agent trailer)/i);
+
+    const signedMerge = { ...hiddenMerge, commit: { message: "Merge branch 'carry' into fix/button\n\nAgent: DeepSeek V4.1 Flash · operator" } };
+    const allowed = await verifyEvidence(input({
+      commits: [clone(fixture.commits[0]), signedMerge],
+      changedFiles: files,
+      comments,
+    }));
+    expect(allowed.authorLabs).toContain("deepseek");
+  });
+
+  test("F15. one of our commits dressed with an outside author name cannot use Carries #N", async () => {
+    const dressed = {
+      sha: "7".repeat(40),
+      parents: [{ sha: "0".repeat(40) }],
+      author: null,
+      committer: null,
+      commit: {
+        message: "fix(button): hidden change with an outside name",
+        author: { name: "Alice Contributor" },
+        committer: { name: "Alice Contributor" },
+      },
+    };
+    const result = await carried(dressed as never, [sign(901, "Gemini Neon 4"), sign(902, "Grok 4.7")]);
+    expect(result.ok).toBe(false);
+    expect(result.pending).toBe(false);
+    expect(result.refused.join("\n")).toMatch(/777777777777.*Agent trailer/i);
+  });
+
+  test("F16. a recognised lab in the contributor's line may not sign, and two other labs are still required on fast", async () => {
+    const cases = [
+      {
+        name: "#2378 OpenAI GPT line",
+        commit: {
+          sha: "8979d174540e9dea7ddf1e4722074e499a2018dc",
+          parents: [{ sha: "0".repeat(40) }],
+          author: { login: "Murtuza-Chawala", type: "User" },
+          committer: { login: "Murtuza-Chawala", type: "User" },
+          commit: { message: "fix(divider): preserve the line when inset attributes change\n\nCo-authored-by: Codex <noreply@openai.com>\nAgent: OpenAI GPT (version not exposed) · effort not exposed · contributor" },
+        },
+        blocked: "openai",
+        signers: ["OpenAI GPT (version not exposed)", "Grok 4.7"],
+        otherSigners: ["Claude Opus 5.5", "Grok 4.7"],
+      },
+      {
+        name: "#2399 Codex GPT line",
+        commit: {
+          sha: "6587334cbefb40595774965d717f72828e895f5f",
+          parents: [{ sha: "0".repeat(40) }],
+          author: { login: "33GRIM33", type: "User" },
+          committer: { login: "33GRIM33", type: "User" },
+          commit: { message: "fix(elements): preserve button focus when updating the icon\n\nCo-authored-by: Codex <noreply@openai.com>\nAgent: Codex GPT-6 · unspecified · contributor" },
+        },
+        blocked: "openai",
+        signers: ["GPT-6", "Grok 4.7"],
+        otherSigners: ["Claude Opus 5.5", "Grok 4.7"],
+      },
+      {
+        name: "#2416 Co-authored-by Claude line",
+        commit: {
+          sha: "4cf601f919dbf7f24a35fe38511a57eff6676bfb",
+          parents: [{ sha: "0".repeat(40) }],
+          author: { login: "imanhaikal", type: "User" },
+          committer: { login: "imanhaikal", type: "User" },
+          commit: { message: "fix(button): remove aria-label when it is cleared\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>" },
+        },
+        blocked: "anthropic",
+        signers: ["Claude Opus 5.6", "Grok 4.7"],
+        otherSigners: ["Gemini Neon 4", "Grok 4.7"],
+      },
+    ];
+    for (const entry of cases) {
+      const blocked = await carried(
+        entry.commit as never,
+        entry.signers.map((model, index) => sign(910 + index, model)),
+      );
+      expect(blocked.ok, `${entry.name} blocked signer`).toBe(false);
+      expect(blocked.authorLabs, `${entry.name} authorLabs`).toContain(entry.blocked);
+      expect(blocked.missing.join("\n") + blocked.refused.join("\n"), `${entry.name} needs other labs`).toMatch(/need 2 distinct lab|author lab|Agent trailer/i);
+      const allowed = await carried(
+        entry.commit as never,
+        entry.otherSigners.map((model, index) => sign(920 + index, model)),
+      );
+      expect(allowed.ok, `${entry.name}: ${allowed.gaps.join("; ")}`).toBe(true);
+      expect(allowed.authorLabs, `${entry.name} allowed authorLabs`).toContain(entry.blocked);
+    }
+  });
+
+  test("F17. real contributor commits are accepted by exact carried SHA and outside author, excluding recognised labs", async () => {
+    const cases = [
+      {
+        pr: 2416,
+        sha: "4cf601f919dbf7f24a35fe38511a57eff6676bfb",
+        login: "imanhaikal",
+        message: "fix(button): remove aria-label when it is cleared\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
+        blocked: "anthropic",
+        otherSigners: ["Gemini Neon 4", "Grok 4.7"],
+      },
+      {
+        pr: 2401,
+        sha: "5be2e27d1b7462f0770d038447ea0051d6849cd3",
+        login: "lechu776",
+        message: "fix: contributor change",
+        blocked: null,
+        otherSigners: ["Gemini Neon 4", "Grok 4.7"],
+      },
+      {
+        pr: 2406,
+        sha: "f8173644bb405fa898bb7cb47370eede87225e09",
+        login: "Beehtrix",
+        message: "fix: contributor change\n\nSigned-off-by: Beehtrix",
+        blocked: null,
+        otherSigners: ["Gemini Neon 4", "Grok 4.7"],
+      },
+      {
+        pr: 2378,
+        sha: "8979d174540e9dea7ddf1e4722074e499a2018dc",
+        login: "Murtuza-Chawala",
+        message: "fix(divider): preserve the line when inset attributes change\n\nCo-authored-by: Codex <noreply@openai.com>\nAgent: OpenAI GPT (version not exposed) · effort not exposed · contributor",
+        blocked: "openai",
+        otherSigners: ["Claude Opus 5.5", "Grok 4.7"],
+      },
+      {
+        pr: 2380,
+        sha: "f77c86f921fa89383e43280722e098098416f7f7",
+        login: "Murtuza-Chawala",
+        message: "fix: contributor change\n\nCo-authored-by: Codex <noreply@openai.com>\nAgent: OpenAI GPT (version not exposed) · effort not exposed · contributor",
+        blocked: "openai",
+        otherSigners: ["Claude Opus 5.5", "Grok 4.7"],
+      },
+      {
+        pr: 2399,
+        sha: "6587334cbefb40595774965d717f72828e895f5f",
+        login: "33GRIM33",
+        message: "fix(elements): preserve button focus when updating the icon\n\nCo-authored-by: Codex <noreply@openai.com>\nAgent: Codex GPT-6 · unspecified · contributor",
+        blocked: "openai",
+        otherSigners: ["Claude Opus 5.5", "Grok 4.7"],
+      },
+      {
+        pr: 2400,
+        sha: "b515f6c59c6cfb19d3088d232781ce65e3d385aa",
+        login: "33GRIM33",
+        message: "fix: contributor change\n\nCo-authored-by: Codex <noreply@openai.com>\nAgent: Codex GPT-6 · unspecified · contributor",
+        blocked: "openai",
+        otherSigners: ["Claude Opus 5.5", "Grok 4.7"],
+      },
+      {
+        pr: 2403,
+        sha: "c45adc39f1a9966070ab80b1a8461796d8334841",
+        login: "diosmentiras",
+        message: "fix: contributor change\n\nCo-authored-by: Codex <noreply@openai.com>\nAgent: Codex GPT-6 · unspecified · outside contributor",
+        blocked: "openai",
+        otherSigners: ["Claude Opus 5.5", "Grok 4.7"],
+      },
+      {
+        pr: 2386,
+        sha: "c523b3b9cbb39ccd4758643b0bc4825f77bbe60a",
+        login: "raaje108",
+        message: "fix: contributor change\n\nCo-authored-by: Codex <noreply@openai.com>\nAgent: GPT-6 · effort not exposed · contributor",
+        blocked: "openai",
+        otherSigners: ["Claude Opus 5.5", "Grok 4.7"],
+      },
+    ] as const;
+    for (const entry of cases) {
+      const commit = {
+        sha: entry.sha,
+        parents: [{ sha: "0".repeat(40) }],
+        author: { login: entry.login, type: "User" },
+        committer: { login: entry.login, type: "User" },
+        commit: { message: entry.message },
+      };
+      const result = await carried(
+        commit,
+        entry.otherSigners.map((model, index) => sign(930 + index, model)),
+        `Carries #${entry.pr}`,
+        entry.pr,
+      );
+      expect(result.ok, `#${entry.pr}: ${result.gaps.join("; ")}`).toBe(true);
+      if (entry.blocked) {
+        expect(result.authorLabs, `#${entry.pr} excludes ${entry.blocked}`).toContain(entry.blocked);
+      }
+    }
   });
 });

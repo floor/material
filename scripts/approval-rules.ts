@@ -12,6 +12,7 @@ import {
   isIgnoredCiLabelRun,
   isOutsideContributor,
   isTeamCommit,
+  isTeamLogin,
   matchesPullRequestRun,
   otherOpenPullsAtHead,
   readCommitAgentTrailer,
@@ -581,6 +582,43 @@ export function reviewerLabOf(agentText: string, rules: MergeEvidenceRules): str
   return mentions.size === 1 ? matchedLab : null;
 }
 
+function mentionedRuleLabs(text: string, rules: MergeEvidenceRules): string[] {
+  const found = new Set<string>();
+  const escape = (term: string) => term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  for (const [lab, entry] of Object.entries(rules.labs)) {
+    const terms = [lab, ...(entry.models ?? [])].filter(term => typeof term === "string" && term.length > 0);
+    if (terms.some(term => new RegExp(`(?<![a-z0-9_])${escape(term)}(?![a-z0-9_])`, "i").test(text))) found.add(lab);
+  }
+  for (const lab of mentionedModelLabs(text)) {
+    if (Object.prototype.hasOwnProperty.call(rules.labs, lab)) found.add(lab);
+  }
+  return [...found];
+}
+
+/** Labs a contributor names on their Agent or Co-authored-by lines, even when the Agent line is not a valid trailer. */
+export function contributorLineLabs(message: string | null | undefined, rules: MergeEvidenceRules): string[] {
+  const found = new Set<string>();
+  for (const line of (message ?? "").split(/\r?\n/)) {
+    const match = /^\s*(Agent|Co-authored-by)\s*:\s*(.+)$/i.exec(line);
+    if (!match) continue;
+    const value = match[2]!.trim();
+    const candidate = match[1]!.toLowerCase() === "agent" ? value.split("·", 1)[0]!.trim() : value;
+    if (!candidate) continue;
+    const lab = labOf(candidate, rules);
+    if (lab) found.add(lab);
+    for (const mentioned of mentionedRuleLabs(candidate, rules)) found.add(mentioned);
+  }
+  return [...found];
+}
+
+function hasVerifiedOutsideAuthor(commit: Commit): boolean {
+  const login = commit.author?.login;
+  if (typeof login !== "string" || !login.trim()) return false;
+  if (commit.author?.type !== undefined && commit.author.type !== "User") return false;
+  if (isTeamLogin(login)) return false;
+  return !isTeamCommit(commit);
+}
+
 /** Branches the release workflow opens: forward-merge and release PRs. */
 export const RELEASE_BOT_BRANCH = RELEASE_BOT_BRANCH_RE;
 export const FORWARD_MERGE_BRANCH = /^forward-merge\/v(\d+\.\d+\.\d+)$/;
@@ -591,7 +629,7 @@ export const isReleaseBotPr = (pull: Pull, repository: string): boolean =>
   pull.head.repo?.full_name === repository;
 
 /** Labs named by terminal Agent trailers, in commit order. */
-export const authorLabs = (commits: Commit[], rules: MergeEvidenceRules, headRef?: string, includeMerges = false): string[] => {
+export const authorLabs = (commits: Commit[], rules: MergeEvidenceRules, headRef?: string, includeMerges = true): string[] => {
   const labs: string[] = [];
   for (const commit of commits) {
     if (!includeMerges && (commit.parents?.length ?? 0) > 1) continue;
@@ -647,12 +685,13 @@ export function cherryPickSources(message: string | null | undefined): string[] 
 /**
  * Shared author-trailer rule for merge-evidence, lane and three-lab-review. An
  * outside contributor's unrecognized or non-terminal Agent trailer, or none,
- * is lab unknown: it never refuses. The two-distinct-lab floor rises only when
- * the pull request itself is from outside, or our pull request carries an
- * outside contributor's commit by its sha or a cherry-pick line naming a
- * commit of a Carries #N pull request; whatever its Agent line says, and a
- * named lab is still added to labs so it cannot approve. Our own commits keep
- * the strict refusal for unknown or missing terminals and do not raise it.
+ * is lab unknown and never refuses in an outside PR, or in our PR only when
+ * the exact sha (or a cherry-pick line naming it) is in an outside Carries #N
+ * pull request and its author is verified as outside; otherwise it refuses.
+ * Labs named on a non-team commit's Agent or Co-authored-by lines are added to
+ * labs so they cannot approve. Our own commits, including merge commits (apart
+ * from verified release-bot commits), keep the strict refusal for unknown or
+ * missing terminals and do not raise the outside floor unless carried.
  */
 export function analyzeCommitTrailers(
   commits: readonly Commit[],
@@ -673,6 +712,7 @@ export function analyzeCommitTrailers(
   let hasCarriedOutsideCommit = false;
   let hasOutsideCommit = options.outsidePr;
   let outsideUnknownLab = false;
+  const pushLab = (lab: string) => { if (!labs.includes(lab)) labs.push(lab); };
   const inspectCarriedSha = (sha: string): { matched: boolean; unreadable: CommitTrailerAnalysis["missing"] } => {
     const unreadable: CommitTrailerAnalysis["missing"] = [];
     if (options.carriedNumbers.size === 0) return { matched: false, unreadable };
@@ -686,6 +726,7 @@ export function analyzeCommitTrailers(
       return { matched: false, unreadable };
     }
     const carriedPullErrors = options.carriedPullErrors ?? {};
+    let matched = false;
     for (const number of options.carriedNumbers) {
       const readError = carriedPullErrors[String(number)];
       if (readError) {
@@ -716,7 +757,6 @@ export function analyzeCommitTrailers(
       }
       if (baseRepo !== options.rules.repository) continue;
       if (!isOutsideContributor(carried.pull)) continue;
-      if (carried.commits.some(entry => entry.sha === sha)) return { matched: true, unreadable: [] };
       const expectedCommits = carried.pull.commits;
       if (
         carried.commits.length >= PR_COMMITS_CAP ||
@@ -726,17 +766,20 @@ export function analyzeCommitTrailers(
           code: "carried.incomplete",
           message: `carried PR #${number} (pulls/${number}/commits) commit list is incomplete (${carried.commits.length} of ${expectedCommits ?? carried.commits.length})`,
         });
+        continue;
       }
+      if (carried.commits.some(entry => entry.sha === sha)) matched = true;
     }
-    return { matched: false, unreadable };
+    return { matched, unreadable };
   };
   for (const commit of commits) {
-    if ((commit.parents?.length ?? 0) > 1) continue;
     if (isVerifiedReleaseBotCommit(commit, options.headRef)) continue;
     const teamCommit = isTeamCommit(commit);
     const message = commit.commit?.message ?? "";
     const model = readCommitAgentTrailer(message);
     const recognizedLab = model !== null ? labOf(model, options.rules) : null;
+    const verifiedOutsideAuthor = hasVerifiedOutsideAuthor(commit);
+    const contributorLabs = !teamCommit ? contributorLineLabs(message, options.rules) : [];
     // Team commits without a recognized Agent trailer always refuse and can never rely on carried
     // outside provenance. Every other commit — including team commits with a recognized trailer —
     // still checks carried PRs so carrying a team-authored commit by SHA from an outside PR keeps
@@ -759,25 +802,27 @@ export function analyzeCommitTrailers(
     }
     if (directCarry.matched || cherryCarryMatched) {
       hasOutsideCommit = true;
-    } else {
-      for (const item of [...directCarry.unreadable, ...cherryUnreadable]) {
-        pushMissing(item.code, item.message);
-      }
+    }
+    for (const item of [...directCarry.unreadable, ...cherryUnreadable]) {
+      pushMissing(item.code, item.message);
     }
     if (model !== null) {
       if (recognizedLab) {
-        if (!labs.includes(recognizedLab)) labs.push(recognizedLab);
+        pushLab(recognizedLab);
+        for (const lab of contributorLabs) pushLab(lab);
         continue;
       }
       if (options.outsidePr && !teamCommit) {
         const note = `commit ${commit.sha.slice(0, 12)} has unrecognized Agent trailer ${JSON.stringify(model)} (lab unknown)`;
         notes.push(note);
+        for (const lab of contributorLabs) pushLab(lab);
         outsideUnknownLab = true;
         continue;
       }
-      if (!options.outsidePr && !teamCommit && directCarry.matched) {
+      if (!options.outsidePr && !teamCommit && directCarry.matched && verifiedOutsideAuthor) {
         const note = `carried commit ${commit.sha.slice(0, 12)} has unrecognized Agent trailer ${JSON.stringify(model)} (lab unknown; requires 2 distinct lab approvals)`;
         notes.push(note);
+        for (const lab of contributorLabs) pushLab(lab);
         hasCarriedOutsideCommit = true;
         continue;
       }
@@ -797,13 +842,15 @@ export function analyzeCommitTrailers(
       if (hasAgentLine) {
         notes.push(`commit ${commit.sha.slice(0, 12)} has an Agent line that is not a valid terminal trailer (lab unknown)`);
       }
+      for (const lab of contributorLabs) pushLab(lab);
       outsideUnknownLab = true;
       continue;
     }
-    if (!options.outsidePr && !teamCommit && directCarry.matched) {
+    if (!options.outsidePr && !teamCommit && directCarry.matched && verifiedOutsideAuthor) {
       if (hasAgentLine) {
         notes.push(`carried commit ${commit.sha.slice(0, 12)} has an Agent line that is not a valid terminal trailer (lab unknown; requires 2 distinct lab approvals)`);
       }
+      for (const lab of contributorLabs) pushLab(lab);
       hasCarriedOutsideCommit = true;
       continue;
     }
@@ -1484,7 +1531,6 @@ export function decideMergeEvidence(snapshot: MergeEvidenceSnapshot, rules: Merg
   for (const gap of snapshot.releaseRefused) c.refusedPush("release.source", gap);
   for (const gap of snapshot.releaseMissing) c.missingPush("release.source", gap);
   const carriedAuthors = snapshot.carriedAuthors;
-  const authors = [...new Set([...ownAuthors, ...carriedAuthors])];
   const hasVerifiedBotCommit = commits.some(commit => isVerifiedReleaseBotCommit(commit, pull.head.ref));
   const carriedNumbers = new Set(!outsidePr ? snapshot.carriedNumbers : []);
   const commitAnalysis = analyzeCommitTrailers(commits, {
@@ -1496,6 +1542,7 @@ export function decideMergeEvidence(snapshot: MergeEvidenceSnapshot, rules: Merg
     carriedPullErrors: snapshot.carriedPullErrors,
     hasCarriedPullReader: snapshot.hasCarriedPullReader,
   });
+  const authors = [...new Set([...ownAuthors, ...carriedAuthors, ...commitAnalysis.labs])];
   const unattributedCommits = commitAnalysis.unattributedCommits;
   const hasOutsideCommit = commitAnalysis.hasOutsideCommit;
   const notes = [...(snapshot.releaseNotes ?? []), ...commitAnalysis.notes];
@@ -1557,7 +1604,7 @@ export function decideMergeEvidence(snapshot: MergeEvidenceSnapshot, rules: Merg
   const effectiveAuthors = historyOnlyValid ? [] : authors;
 
   if (!outsidePr && !historyOnlyValid && authors.length === 0 && unattributedCommits === 0 && !hasVerifiedBotCommit) {
-    c.refusedPush("author.unknown", "author lab unknown: no non-merge commit has a recognized Agent trailer");
+    c.refusedPush("author.unknown", "author lab unknown: no commit has a recognized Agent trailer");
   }
   const hasCorePaths = Array.isArray(rules.corePaths) && rules.corePaths.length > 0;
   if (!hasCorePaths) c.refusedPush("rules.core-paths", "rules have no corePaths to derive the lane");
@@ -2218,10 +2265,6 @@ export function decideLaneApprovals(snapshot: LaneApprovalSnapshot, rules: LaneA
       required = Math.max(required, 2);
     }
 
-    // Only explicit parentCount > 1 from the trusted reader exempts a merge commit.
-    // Historical snapshots omitting parentCount remain conservative (no merge exemption).
-    if (typeof commit.parentCount === "number" && commit.parentCount > 1) continue;
-
     if (verifiedBot) continue;
 
     // On a same-repo release/forward-merge branch, a commit claiming github-actions[bot]
@@ -2247,13 +2290,13 @@ export function decideLaneApprovals(snapshot: LaneApprovalSnapshot, rules: LaneA
       const lab = parsed
         ? laneLabOf(parsed.model, rules)
         : (line ? laneLabOf(line.split("·")[0]!.trim(), rules) : undefined);
-      if (lab) {
-        authors.add(lab);
-      } else {
+      if (lab) authors.add(lab);
+      else {
         // Material reviewed outside policy: an outside contributor's missing, unrecognized,
         // or non-terminal Agent line is lab unknown (never refuses) and requires 2 distinct labs.
         unknownCommits.push(commit.oid);
       }
+      for (const mentioned of contributorLineLabs(commit.messageBody, rules)) authors.add(mentioned);
       continue;
     }
 

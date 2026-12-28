@@ -1,93 +1,87 @@
 {
  "format": "approval-rules-replay-differences-v1",
  "differences": {
-  "2370": {
-   "ok": false,
-   "pending": false,
-   "lane": "core",
-   "gaps": [
-    "PR is closed, not open",
-    "gate log: missing guard-checks pick: bun test --isolate test/build",
-    "gate log: missing guard-checks pick: bun test --isolate test/styles",
-    "gate log: missing guard-checks pick: bun run forced-colors-edges-firefox:check",
-    "gate log: missing guard-checks pick: bun run a11y-name-role-a:check",
-    "gate log: missing guard-checks pick: bun run a11y-name-role-e:check",
-    "gate log: missing guard-checks pick: bun run direction-late-mount:check",
-    "gate log: missing guard-checks pick: bun run keyboard-focus:check",
-    "gate log: missing guard-checks pick: bun run timepicker-transitions:check",
-    "gate log: missing guard-checks pick: bun run timepicker-seconds-width:check",
-    "gate log: missing guard-checks pick: bun run icon-button-shape-default:check",
-    "gate log: missing guard-checks pick: bun run timepicker-throw:check",
-    "gate log: missing guard-checks pick: bun run timepicker-capture-loss:check",
-    "gate log: missing guard-checks pick: bun run timepicker-scroll-bounds:check",
-    "gate log: missing guard-checks pick: bun run drift-822:check",
-    "gate log: missing guard-checks pick: bun run select-field-parity:check",
-    "gate log: missing guard-checks pick: bun run drawer-expand-on-active:check",
-    "gate log: missing guard-checks pick: bun test --isolate test/components/datepicker/datepicker.test.ts",
-    "gate log: missing guard-checks pick: bun test --isolate test/components/datepicker/deferred.test.ts",
-    "gate log: missing guard-checks pick: bun test --isolate test/components/datepicker/input.test.ts",
-    "gate log: missing guard-checks pick: bun test --isolate test/components/timepicker/empty-element.test.ts",
-    "gate log: missing guard-checks pick: bun test --isolate test/core/config/undefined-defaults.test.ts",
-    "gate log: missing guard-checks pick: bun test --isolate test/ssr/datepicker-open.test.ts",
-    "gate log: missing guard-checks pick: bun test --isolate test/styles/menu.test.ts"
-   ],
-   "missing": [],
-   "reviewerLabs": [
-    "xai",
-    "zhipu"
-   ],
-   "authorLabs": [
-    "openai",
-    "google",
-    "deepseek"
-   ]
-  },
-  "2353": {
-   "ok": false,
-   "pending": false,
-   "lane": "core",
-   "gaps": [
-    "PR is closed, not open",
-    "gate log: missing guard-checks pick: bun test --isolate test/build",
-    "gate log: missing guard-checks pick: bun test --isolate test/styles",
-    "gate log: missing guard-checks pick: bun run forced-colors-edges-firefox:check",
-    "gate log: missing guard-checks pick: bun run a11y-name-role-a:check",
-    "gate log: missing guard-checks pick: bun run a11y-name-role-e:check",
-    "gate log: missing guard-checks pick: bun run direction-late-mount:check",
-    "gate log: missing guard-checks pick: bun run keyboard-focus:check",
-    "gate log: missing guard-checks pick: bun run timepicker-transitions:check",
-    "gate log: missing guard-checks pick: bun run timepicker-seconds-width:check",
-    "gate log: missing guard-checks pick: bun run icon-button-shape-default:check",
-    "gate log: missing guard-checks pick: bun run timepicker-throw:check",
-    "gate log: missing guard-checks pick: bun run timepicker-capture-loss:check",
-    "gate log: missing guard-checks pick: bun run timepicker-scroll-bounds:check",
-    "gate log: missing guard-checks pick: bun run drift-822:check",
-    "gate log: missing guard-checks pick: bun test --isolate test/components/datepicker/datepicker.test.ts",
-    "gate log: missing guard-checks pick: bun test --isolate test/components/datepicker/deferred.test.ts",
-    "gate log: missing guard-checks pick: bun test --isolate test/components/datepicker/input.test.ts",
-    "gate log: missing guard-checks pick: bun test --isolate test/components/timepicker/empty-element.test.ts",
-    "gate log: missing guard-checks pick: bun test --isolate test/core/config/undefined-defaults.test.ts",
-    "gate log: missing guard-checks pick: bun test --isolate test/ssr/datepicker-open.test.ts",
-    "gate log: missing guard-checks pick: bun test --isolate test/styles/menu.test.ts"
-   ],
-   "missing": [],
-   "reviewerLabs": [
-    "xai",
-    "zhipu"
-   ],
-   "authorLabs": [
-    "google",
-    "openai",
-    "deepseek"
-   ]
-  },
-  "2346": {
+  "2115": {
    "ok": false,
    "pending": false,
    "lane": "fast",
    "gaps": [
     "PR is closed, not open",
     "gate log: missing guard-checks pick: bun test --isolate test/build",
+    "gate log: missing guard-checks pick: bun test --isolate test/fixtures/schema-callers/schema-callers.test.ts",
+    "cross-lab signatures at head (fast lane): need 1 distinct lab(s), have 0 (none)"
+   ],
+   "missing": [
+    "cross-lab signatures at head (fast lane): need 1 distinct lab(s), have 0 (none)"
+   ],
+   "reviewerLabs": [],
+   "authorLabs": [
+    "google"
+   ]
+  },
+  "2252": {
+   "ok": false,
+   "pending": false,
+   "gaps": [
+    "PR is closed, not open",
+    "no gate log v1 comment on the PR at this head",
+    "cross-lab signatures at head (core lane): need 2 distinct lab(s), have 0 (none)"
+   ],
+   "missing": [
+    "no gate log v1 comment on the PR at this head",
+    "cross-lab signatures at head (core lane): need 2 distinct lab(s), have 0 (none)"
+   ],
+   "reviewerLabs": [],
+   "authorLabs": [
+    "openai",
+    "google",
+    "deepseek"
+   ]
+  },
+  "2255": {
+   "ok": false,
+   "pending": false,
+   "gaps": [
+    "PR is closed, not open",
+    "no gate log v1 comment on the PR at this head",
+    "cross-lab signatures at head (core lane): need 2 distinct lab(s), have 0 (none)"
+   ],
+   "missing": [
+    "no gate log v1 comment on the PR at this head",
+    "cross-lab signatures at head (core lane): need 2 distinct lab(s), have 0 (none)"
+   ],
+   "reviewerLabs": [],
+   "authorLabs": [
+    "google",
+    "openai",
+    "deepseek"
+   ]
+  },
+  "2265": {
+   "ok": false,
+   "pending": false,
+   "gaps": [
+    "PR is closed, not open",
+    "no gate log v1 comment on the PR at this head",
+    "cross-lab signatures at head (core lane): need 2 distinct lab(s), have 0 (none)"
+   ],
+   "missing": [
+    "no gate log v1 comment on the PR at this head",
+    "cross-lab signatures at head (core lane): need 2 distinct lab(s), have 0 (none)"
+   ],
+   "reviewerLabs": [],
+   "authorLabs": [
+    "google",
+    "deepseek"
+   ]
+  },
+  "2274": {
+   "ok": false,
+   "pending": false,
+   "lane": "core",
+   "gaps": [
+    "PR is closed, not open",
+    "gate log: missing guard-checks pick: bun test --isolate test/build",
     "gate log: missing guard-checks pick: bun test --isolate test/styles",
     "gate log: missing guard-checks pick: bun run forced-colors-edges-firefox:check",
     "gate log: missing guard-checks pick: bun run direction-late-mount:check",
@@ -95,22 +89,21 @@
     "gate log: missing guard-checks pick: bun run timepicker-transitions:check",
     "gate log: missing guard-checks pick: bun run timepicker-seconds-width:check",
     "gate log: missing guard-checks pick: bun run icon-button-shape-default:check",
-    "gate log: missing guard-checks pick: bun run timepicker-throw:check",
-    "gate log: missing guard-checks pick: bun run timepicker-capture-loss:check",
-    "gate log: missing guard-checks pick: bun run timepicker-scroll-bounds:check",
-    "gate log: missing guard-checks pick: bun run drift-822:check",
-    "gate log: missing guard-checks pick: bun test --isolate test/components/timepicker/inline-input-commit.test.ts"
+    "gate log: missing guard-checks pick: bun test --isolate test/build/release-automation.test.ts",
+    "cross-lab signatures at head (core lane): need 2 distinct lab(s), have 1 (zhipu)"
    ],
-   "missing": [],
+   "missing": [
+    "cross-lab signatures at head (core lane): need 2 distinct lab(s), have 1 (zhipu)"
+   ],
    "reviewerLabs": [
-    "deepseek"
+    "zhipu"
    ],
    "authorLabs": [
-    "google",
-    "openai"
+    "deepseek",
+    "google"
    ]
   },
-  "2325": {
+  "2297": {
    "ok": false,
    "pending": false,
    "lane": "core",
@@ -120,23 +113,54 @@
     "gate log: missing guard-checks pick: bun test --isolate test/styles",
     "gate log: missing guard-checks pick: bun run forced-colors-edges-firefox:check",
     "gate log: missing guard-checks pick: bun run a11y-name-role-a:check",
-    "gate log: missing guard-checks pick: bun run a11y-wrapper-opt-in:check",
     "gate log: missing guard-checks pick: bun run direction-late-mount:check",
     "gate log: missing guard-checks pick: bun run keyboard-focus:check",
     "gate log: missing guard-checks pick: bun run timepicker-transitions:check",
     "gate log: missing guard-checks pick: bun run timepicker-seconds-width:check",
     "gate log: missing guard-checks pick: bun run icon-button-shape-default:check",
-    "gate log: missing guard-checks pick: bun run undefined-defaults:check",
-    "gate log: missing guard-checks pick: bun run timepicker-throw:check",
-    "gate log: missing guard-checks pick: bun run timepicker-capture-loss:check",
-    "gate log: missing guard-checks pick: bun run timepicker-scroll-bounds:check",
-    "gate log: missing guard-checks pick: bun run drift-822:check",
     "gate log: missing guard-checks pick: bun run select-field-parity:check",
-    "gate log: missing guard-checks pick: bun test --isolate test/build/ci-checks-spec-switch.test.ts",
-    "gate log: missing guard-checks pick: bun test --isolate test/build/ci-checks.test.ts",
+    "gate log: missing guard-checks pick: bun run menu-opener-zoom:check",
+    "gate log: missing guard-checks pick: bun test --isolate test/build/forward-merge-auto-merge.test.ts",
     "gate log: missing guard-checks pick: bun test --isolate test/build/release-automation.test.ts",
-    "gate log: missing guard-checks pick: bun test --isolate test/components/slider/slider.test.ts",
-    "gate log: missing guard-checks pick: bun test --isolate test/styles/slider.test.ts",
+    "gate log: missing guard-checks pick: bun test --isolate test/scripts/reference-resolver.test.ts",
+    "gate log: missing guard-checks pick: bun test --isolate test/scripts/reference-resolver/app-bar.test.ts",
+    "gate log: missing guard-checks pick: bun test --isolate test/styles/sheet-motion.test.ts",
+    "cross-lab signatures at head (core lane): need 2 distinct lab(s), have 1 (xai)"
+   ],
+   "missing": [
+    "cross-lab signatures at head (core lane): need 2 distinct lab(s), have 1 (xai)"
+   ],
+   "reviewerLabs": [
+    "xai"
+   ],
+   "authorLabs": [
+    "deepseek",
+    "google",
+    "openai"
+   ]
+  },
+  "2314": {
+   "ok": false,
+   "pending": false,
+   "lane": "core",
+   "gaps": [
+    "PR is closed, not open",
+    "gate log: missing guard-checks pick: bun test --isolate test/build",
+    "gate log: missing guard-checks pick: bun test --isolate test/styles",
+    "gate log: missing guard-checks pick: bun run forced-colors-edges-firefox:check",
+    "gate log: missing guard-checks pick: bun run a11y-name-role-a:check",
+    "gate log: missing guard-checks pick: bun run direction-late-mount:check",
+    "gate log: missing guard-checks pick: bun run keyboard-focus:check",
+    "gate log: missing guard-checks pick: bun run timepicker-transitions:check",
+    "gate log: missing guard-checks pick: bun run timepicker-seconds-width:check",
+    "gate log: missing guard-checks pick: bun run icon-button-shape-default:check",
+    "gate log: missing guard-checks pick: bun run select-field-parity:check",
+    "gate log: missing guard-checks pick: bun run drawer-expand-on-active:check",
+    "gate log: missing guard-checks pick: bun run menu-opener-zoom:check",
+    "gate log: missing guard-checks pick: bun test --isolate test/components/list/list.test.ts",
+    "gate log: missing guard-checks pick: bun test --isolate test/styles/button-group.test.ts",
+    "gate log: missing guard-checks pick: bun test --isolate test/styles/motion-values.test.ts",
+    "gate log: missing guard-checks pick: bun test --isolate test/styles/sheet-motion.test.ts",
     "cross-lab signatures at head (core lane): need 2 distinct lab(s), have 1 (xai)"
    ],
    "missing": [
@@ -147,8 +171,8 @@
    ],
    "authorLabs": [
     "openai",
-    "google",
-    "deepseek"
+    "deepseek",
+    "google"
    ]
   },
   "2317": {
@@ -211,7 +235,7 @@
     "deepseek"
    ]
   },
-  "2314": {
+  "2325": {
    "ok": false,
    "pending": false,
    "lane": "core",
@@ -221,18 +245,23 @@
     "gate log: missing guard-checks pick: bun test --isolate test/styles",
     "gate log: missing guard-checks pick: bun run forced-colors-edges-firefox:check",
     "gate log: missing guard-checks pick: bun run a11y-name-role-a:check",
+    "gate log: missing guard-checks pick: bun run a11y-wrapper-opt-in:check",
     "gate log: missing guard-checks pick: bun run direction-late-mount:check",
     "gate log: missing guard-checks pick: bun run keyboard-focus:check",
     "gate log: missing guard-checks pick: bun run timepicker-transitions:check",
     "gate log: missing guard-checks pick: bun run timepicker-seconds-width:check",
     "gate log: missing guard-checks pick: bun run icon-button-shape-default:check",
+    "gate log: missing guard-checks pick: bun run undefined-defaults:check",
+    "gate log: missing guard-checks pick: bun run timepicker-throw:check",
+    "gate log: missing guard-checks pick: bun run timepicker-capture-loss:check",
+    "gate log: missing guard-checks pick: bun run timepicker-scroll-bounds:check",
+    "gate log: missing guard-checks pick: bun run drift-822:check",
     "gate log: missing guard-checks pick: bun run select-field-parity:check",
-    "gate log: missing guard-checks pick: bun run drawer-expand-on-active:check",
-    "gate log: missing guard-checks pick: bun run menu-opener-zoom:check",
-    "gate log: missing guard-checks pick: bun test --isolate test/components/list/list.test.ts",
-    "gate log: missing guard-checks pick: bun test --isolate test/styles/button-group.test.ts",
-    "gate log: missing guard-checks pick: bun test --isolate test/styles/motion-values.test.ts",
-    "gate log: missing guard-checks pick: bun test --isolate test/styles/sheet-motion.test.ts",
+    "gate log: missing guard-checks pick: bun test --isolate test/build/ci-checks-spec-switch.test.ts",
+    "gate log: missing guard-checks pick: bun test --isolate test/build/ci-checks.test.ts",
+    "gate log: missing guard-checks pick: bun test --isolate test/build/release-automation.test.ts",
+    "gate log: missing guard-checks pick: bun test --isolate test/components/slider/slider.test.ts",
+    "gate log: missing guard-checks pick: bun test --isolate test/styles/slider.test.ts",
     "cross-lab signatures at head (core lane): need 2 distinct lab(s), have 1 (xai)"
    ],
    "missing": [
@@ -243,11 +272,59 @@
    ],
    "authorLabs": [
     "openai",
-    "deepseek",
-    "google"
+    "google",
+    "deepseek"
    ]
   },
-  "2297": {
+  "2346": {
+   "ok": false,
+   "pending": false,
+   "lane": "fast",
+   "gaps": [
+    "PR is closed, not open",
+    "gate log: missing guard-checks pick: bun test --isolate test/build",
+    "gate log: missing guard-checks pick: bun test --isolate test/styles",
+    "gate log: missing guard-checks pick: bun run forced-colors-edges-firefox:check",
+    "gate log: missing guard-checks pick: bun run direction-late-mount:check",
+    "gate log: missing guard-checks pick: bun run keyboard-focus:check",
+    "gate log: missing guard-checks pick: bun run timepicker-transitions:check",
+    "gate log: missing guard-checks pick: bun run timepicker-seconds-width:check",
+    "gate log: missing guard-checks pick: bun run icon-button-shape-default:check",
+    "gate log: missing guard-checks pick: bun run timepicker-throw:check",
+    "gate log: missing guard-checks pick: bun run timepicker-capture-loss:check",
+    "gate log: missing guard-checks pick: bun run timepicker-scroll-bounds:check",
+    "gate log: missing guard-checks pick: bun run drift-822:check",
+    "gate log: missing guard-checks pick: bun test --isolate test/components/timepicker/inline-input-commit.test.ts"
+   ],
+   "missing": [],
+   "reviewerLabs": [
+    "deepseek"
+   ],
+   "authorLabs": [
+    "google",
+    "openai"
+   ]
+  },
+  "2350": {
+   "ok": false,
+   "pending": false,
+   "gaps": [
+    "PR is closed, not open",
+    "no gate log v1 comment on the PR at this head",
+    "cross-lab signatures at head (fast lane): need 1 distinct lab(s), have 0 (none)"
+   ],
+   "missing": [
+    "no gate log v1 comment on the PR at this head",
+    "cross-lab signatures at head (fast lane): need 1 distinct lab(s), have 0 (none)"
+   ],
+   "reviewerLabs": [],
+   "authorLabs": [
+    "google",
+    "openai",
+    "deepseek"
+   ]
+  },
+  "2353": {
    "ok": false,
    "pending": false,
    "lane": "core",
@@ -257,33 +334,37 @@
     "gate log: missing guard-checks pick: bun test --isolate test/styles",
     "gate log: missing guard-checks pick: bun run forced-colors-edges-firefox:check",
     "gate log: missing guard-checks pick: bun run a11y-name-role-a:check",
+    "gate log: missing guard-checks pick: bun run a11y-name-role-e:check",
     "gate log: missing guard-checks pick: bun run direction-late-mount:check",
     "gate log: missing guard-checks pick: bun run keyboard-focus:check",
     "gate log: missing guard-checks pick: bun run timepicker-transitions:check",
     "gate log: missing guard-checks pick: bun run timepicker-seconds-width:check",
     "gate log: missing guard-checks pick: bun run icon-button-shape-default:check",
-    "gate log: missing guard-checks pick: bun run select-field-parity:check",
-    "gate log: missing guard-checks pick: bun run menu-opener-zoom:check",
-    "gate log: missing guard-checks pick: bun test --isolate test/build/forward-merge-auto-merge.test.ts",
-    "gate log: missing guard-checks pick: bun test --isolate test/build/release-automation.test.ts",
-    "gate log: missing guard-checks pick: bun test --isolate test/scripts/reference-resolver.test.ts",
-    "gate log: missing guard-checks pick: bun test --isolate test/scripts/reference-resolver/app-bar.test.ts",
-    "gate log: missing guard-checks pick: bun test --isolate test/styles/sheet-motion.test.ts",
-    "cross-lab signatures at head (core lane): need 2 distinct lab(s), have 1 (xai)"
+    "gate log: missing guard-checks pick: bun run timepicker-throw:check",
+    "gate log: missing guard-checks pick: bun run timepicker-capture-loss:check",
+    "gate log: missing guard-checks pick: bun run timepicker-scroll-bounds:check",
+    "gate log: missing guard-checks pick: bun run drift-822:check",
+    "gate log: missing guard-checks pick: bun test --isolate test/components/datepicker/datepicker.test.ts",
+    "gate log: missing guard-checks pick: bun test --isolate test/components/datepicker/deferred.test.ts",
+    "gate log: missing guard-checks pick: bun test --isolate test/components/datepicker/input.test.ts",
+    "gate log: missing guard-checks pick: bun test --isolate test/components/timepicker/empty-element.test.ts",
+    "gate log: missing guard-checks pick: bun test --isolate test/core/config/undefined-defaults.test.ts",
+    "gate log: missing guard-checks pick: bun test --isolate test/ssr/datepicker-open.test.ts",
+    "gate log: missing guard-checks pick: bun test --isolate test/styles/menu.test.ts"
    ],
-   "missing": [
-    "cross-lab signatures at head (core lane): need 2 distinct lab(s), have 1 (xai)"
-   ],
+   "missing": [],
    "reviewerLabs": [
-    "xai"
+    "xai",
+    "zhipu"
    ],
    "authorLabs": [
-    "deepseek",
     "google",
-    "openai"
+    "openai",
+    "deepseek",
+    "anthropic"
    ]
   },
-  "2274": {
+  "2370": {
    "ok": false,
    "pending": false,
    "lane": "core",
@@ -292,41 +373,85 @@
     "gate log: missing guard-checks pick: bun test --isolate test/build",
     "gate log: missing guard-checks pick: bun test --isolate test/styles",
     "gate log: missing guard-checks pick: bun run forced-colors-edges-firefox:check",
+    "gate log: missing guard-checks pick: bun run a11y-name-role-a:check",
+    "gate log: missing guard-checks pick: bun run a11y-name-role-e:check",
     "gate log: missing guard-checks pick: bun run direction-late-mount:check",
     "gate log: missing guard-checks pick: bun run keyboard-focus:check",
     "gate log: missing guard-checks pick: bun run timepicker-transitions:check",
     "gate log: missing guard-checks pick: bun run timepicker-seconds-width:check",
     "gate log: missing guard-checks pick: bun run icon-button-shape-default:check",
-    "gate log: missing guard-checks pick: bun test --isolate test/build/release-automation.test.ts",
-    "cross-lab signatures at head (core lane): need 2 distinct lab(s), have 1 (zhipu)"
+    "gate log: missing guard-checks pick: bun run timepicker-throw:check",
+    "gate log: missing guard-checks pick: bun run timepicker-capture-loss:check",
+    "gate log: missing guard-checks pick: bun run timepicker-scroll-bounds:check",
+    "gate log: missing guard-checks pick: bun run drift-822:check",
+    "gate log: missing guard-checks pick: bun run select-field-parity:check",
+    "gate log: missing guard-checks pick: bun run drawer-expand-on-active:check",
+    "gate log: missing guard-checks pick: bun test --isolate test/components/datepicker/datepicker.test.ts",
+    "gate log: missing guard-checks pick: bun test --isolate test/components/datepicker/deferred.test.ts",
+    "gate log: missing guard-checks pick: bun test --isolate test/components/datepicker/input.test.ts",
+    "gate log: missing guard-checks pick: bun test --isolate test/components/timepicker/empty-element.test.ts",
+    "gate log: missing guard-checks pick: bun test --isolate test/core/config/undefined-defaults.test.ts",
+    "gate log: missing guard-checks pick: bun test --isolate test/ssr/datepicker-open.test.ts",
+    "gate log: missing guard-checks pick: bun test --isolate test/styles/menu.test.ts"
    ],
-   "missing": [
-    "cross-lab signatures at head (core lane): need 2 distinct lab(s), have 1 (zhipu)"
-   ],
+   "missing": [],
    "reviewerLabs": [
+    "xai",
     "zhipu"
    ],
    "authorLabs": [
-    "deepseek",
-    "google"
+    "openai",
+    "google",
+    "deepseek"
    ]
   },
-  "2115": {
+  "2373": {
+   "ok": false,
+   "pending": false,
+   "gaps": [
+    "PR is closed, not open",
+    "no gate log v1 comment on the PR at this head",
+    "cross-lab signatures at head (fast lane): need 1 distinct lab(s), have 0 (none)"
+   ],
+   "missing": [
+    "no gate log v1 comment on the PR at this head",
+    "cross-lab signatures at head (fast lane): need 1 distinct lab(s), have 0 (none)"
+   ],
+   "reviewerLabs": [],
+   "authorLabs": [
+    "openai",
+    "deepseek"
+   ]
+  },
+  "2375": {
    "ok": false,
    "pending": false,
    "lane": "fast",
    "gaps": [
     "PR is closed, not open",
-    "gate log: missing guard-checks pick: bun test --isolate test/build",
-    "gate log: missing guard-checks pick: bun test --isolate test/fixtures/schema-callers/schema-callers.test.ts",
-    "cross-lab signatures at head (fast lane): need 1 distinct lab(s), have 0 (none)"
+    "outside PR requires a green pull_request CI run at head 1a1fb5c1ec54"
    ],
    "missing": [
-    "cross-lab signatures at head (fast lane): need 1 distinct lab(s), have 0 (none)"
+    "outside PR requires a green pull_request CI run at head 1a1fb5c1ec54"
    ],
    "reviewerLabs": [],
    "authorLabs": [
-    "google"
+    "openai"
+   ]
+  },
+  "2378": {
+   "ok": false,
+   "pending": true,
+   "lane": "fast",
+   "gaps": [
+    "outside PR requires a green pull_request CI run at head 8979d174540e"
+   ],
+   "missing": [
+    "outside PR requires a green pull_request CI run at head 8979d174540e"
+   ],
+   "reviewerLabs": [],
+   "authorLabs": [
+    "openai"
    ]
   }
  },

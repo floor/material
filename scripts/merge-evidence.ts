@@ -636,14 +636,12 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
   const carriedPullErrors: Record<string, string> = {};
   const hasCarriedPullReader = Boolean(input.readCarriedPull);
   const hasInvalidTeamCommit = !outsidePr && commits.some(commit => {
-    if ((commit.parents?.length ?? 0) > 1) return false;
     if (isVerifiedReleaseBotCommit(commit, pull.head.ref)) return false;
     if (!isTeamCommit(commit)) return false;
     const model = readCommitAgentTrailer(commit.commit?.message ?? "");
     return model === null || labOf(model, rules) === null;
   });
   const mayNeedCarriedPull = !outsidePr && !hasInvalidTeamCommit && commits.some(commit => {
-    if ((commit.parents?.length ?? 0) > 1) return false;
     if (isVerifiedReleaseBotCommit(commit, pull.head.ref)) return false;
     return true;
   });

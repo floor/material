@@ -106,12 +106,12 @@ const deepFreeze = <T>(value: T): T => {
 };
 
 describe("approval rules", () => {
-  test("frozen 62 merged PR inputs replay with only the 10 written differences from base 37cd3db82", async () => {
+  test("frozen 62 merged PR inputs replay with only the 17 written differences from base 37cd3db82", async () => {
     expect(frozen.format).toBe("approval-rules-frozen-prs-v1");
     expect(frozen.entries).toHaveLength(62);
     expect(baseline.results).toHaveLength(62);
     expect(replayDifferences.format).toBe("approval-rules-replay-differences-v1");
-    expect(Object.keys(replayDifferences.differences)).toHaveLength(10);
+    expect(Object.keys(replayDifferences.differences)).toHaveLength(17);
     expect(Object.keys(replayDifferences.notes)).toHaveLength(62);
     for (const entry of frozen.entries) {
       const result = await verifyEvidence(replayInput(entry, rules));
@@ -294,7 +294,6 @@ describe("approval rules", () => {
     for (const [label, message] of [
       ["unknown line", "fix: typo\n\nAgent: Acme Local Model 1 · contributor"],
       ["no line", "fix: typo"],
-      ["non-terminal Agent line", "fix: typo\n\nAgent: Gemini Neon 4 · contributor\n\nTrailing line"],
     ] as const) {
       test(`lane: outside contributor ${label} is lab unknown and needs two different labs`, () => {
         const noApproval = decideLane(snapshot([commit(message)]), rules);
@@ -313,7 +312,33 @@ describe("approval rules", () => {
         expect(twoOfTwoLabs.reviewerLabs).toEqual(["google", "xai"]);
         if (label !== "no line") expect(noApproval.notes?.join("\n")).toContain("lab unknown");
       });
+    }
 
+    test("lane: outside contributor non-terminal Agent line is lab unknown and its recognised lab cannot sign", () => {
+      const message = "fix: typo\n\nAgent: Gemini Neon 4 · contributor\n\nTrailing line";
+      const mistral = sign(4, "Mistral Large 4", "2026-12-28T01:03:00Z");
+      const noApproval = decideLane(snapshot([commit(message)]), rules);
+      expect(noApproval.ok).toBe(false);
+      expect(noApproval.refused).toEqual([]);
+      expect(noApproval.authorLabs).toEqual(["google"]);
+      expect(noApproval.notes?.join("\n")).toContain("lab unknown");
+      const twoGemini = decideLane(snapshot([commit(message)], [gemini, gemini2]), rules);
+      expect(twoGemini.ok).toBe(false);
+      expect(twoGemini.refused).toEqual([]);
+      expect(twoGemini.reviewerLabs).toEqual([]);
+      const geminiAndGrok = decideLane(snapshot([commit(message)], [gemini, grok]), rules);
+      expect(geminiAndGrok.ok).toBe(false);
+      expect(geminiAndGrok.reviewerLabs).toEqual(["xai"]);
+      const twoOtherLabs = decideLane(snapshot([commit(message)], [grok, mistral]), rules);
+      expect(twoOtherLabs.ok, twoOtherLabs.gaps.join("\n")).toBe(true);
+      expect(twoOtherLabs.reviewerLabs).toEqual(["mistral", "xai"]);
+    });
+
+    for (const [label, message] of [
+      ["unknown Agent line", "fix: typo\n\nAgent: Acme Local Model 1 · contributor"],
+      ["no Agent line", "fix: typo"],
+      ["non-terminal Agent line", "fix: typo\n\nAgent: Gemini Neon 4 · contributor\n\nTrailing line"],
+    ] as const) {
       test(`lane: team commit with an ${label} is refused`, () => {
         const result = decideLane(snapshot([commit(message, "floor")], [gemini, grok]), rules);
         expect(result.ok).toBe(false);

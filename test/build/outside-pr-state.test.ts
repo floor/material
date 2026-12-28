@@ -109,14 +109,15 @@ describe("outside PR decisions at the current head", () => {
     expect(outsideState(pr, [], approvals, [run], [teamUnknown], now)?.state).not.toBe(ready);
 
     // An Agent line that is not a valid terminal trailer is lab unknown for an outside commit,
-    // never counts that known model as an author lab, and keeps the three-lab floor.
+    // but its recognized lab cannot sign and the three-lab floor remains in force.
     const malformedCommit = {
       ...commit,
       commit: { message: "fix\n\nAgent: Gemini Neon 4 · contributor\n\nTrailing line" },
     };
     expect(outsideState(pr, [], approvals.slice(0, 2), [run], [malformedCommit], now)?.state).not.toBe(ready);
     expect(outsideState(pr, [], [sign("Gemini"), sign("Gemini")], [run], [malformedCommit], now)?.state).not.toBe(ready);
-    expect(outsideState(pr, [], approvals, [run], [malformedCommit], now)?.state).toBe(ready);
+    expect(outsideState(pr, [], approvals, [run], [malformedCommit], now)?.state).not.toBe(ready);
+    expect(outsideState(pr, [], [sign("Claude"), sign("GPT"), sign("DeepSeek")], [run], [malformedCommit], now)?.state).toBe(ready);
 
     const teamMalformed = {
       ...commit,
