@@ -545,7 +545,7 @@ const sassImportSpecs = (text: string): string[] => {
  * Sass: every `@use`, `@forward` and `@import` between the stylesheets of
  * src/styles/components.
  */
-export const componentImports = async (components: ReadonlySet<string>, root = "."): Promise<Map<string, Set<string>>> => {
+export const componentImports = async (components: ReadonlySet<string>): Promise<Map<string, Set<string>>> => {
   const imports = new Map<string, Set<string>>();
   const add = (from: string, to: string): void => {
     if (from === to) return;
@@ -553,7 +553,7 @@ export const componentImports = async (components: ReadonlySet<string>, root = "
     if (!set) imports.set(from, (set = new Set()));
     set.add(to);
   };
-  const compDir = join(root, "src/components");
+  const compDir = "src/components";
   if (existsSync(compDir)) {
     for await (const file of new Bun.Glob("**/*.{ts,tsx}").scan({ cwd: compDir })) {
       const owner = file.split("/")[0]!;
@@ -569,7 +569,7 @@ export const componentImports = async (components: ReadonlySet<string>, root = "
       }
     }
   }
-  const styleDir = join(root, "src/styles/components");
+  const styleDir = "src/styles/components";
   if (existsSync(styleDir)) {
     for await (const file of new Bun.Glob("_*.scss").scan({ cwd: styleDir })) {
       const owner = file.replace(/^_|\.scss$/g, "");
@@ -622,14 +622,13 @@ export const elementComponentOf = (file: string, text: string, components: Reado
 
 export const elementIndex = async (
   components: ReadonlySet<string>,
-  readText?: (path: string) => string | Promise<string>,
-  root = ".",
+  readText: (path: string) => string | Promise<string> = path => Bun.file(path).text(),
 ): Promise<ElementIndex> => {
-  const read = readText ?? ((path: string) => Bun.file(join(root, path)).text());
+  const read = readText;
   const byTag = new Map<string, string>();
   const byFile = new Map<string, string>();
   const allByFile = new Map<string, ReadonlySet<string>>();
-  const elementsDir = join(root, "src/elements");
+  const elementsDir = "src/elements";
   if (existsSync(elementsDir)) {
     for await (const file of new Bun.Glob("*.ts").scan({ cwd: elementsDir })) {
       if (file === "index.ts") continue;
@@ -683,13 +682,12 @@ export const checkExercises = async (
   scripts: Readonly<Record<string, string>>,
   components: ReadonlySet<string>,
   elements: ElementIndex,
-  root = ".",
 ): Promise<Map<string, ReadonlySet<string>>> => {
   // Per scripts/ file, the components it names explicitly.
   const refsOfFile = new Map<string, Set<string>>();
   const refsOf = async (rawPath: string): Promise<Set<string>> => {
     const path = posix.normalize(rawPath);
-    const fullPath = join(root, path);
+    const fullPath = path;
     // Only modules under scripts/, browser-checks/ and test/fixtures/ are
     // scanned; a src/ or dist/ reference is a component ref, already collected
     // by the patterns above.
@@ -729,7 +727,7 @@ export const checkExercises = async (
         locals.push(target.endsWith(".ts") ? target : `${target}.ts`);
       }
       for (const match of text.matchAll(/scripts\/([\w.-]+)\$\{[^}]*\}\.ts/g)) {
-        for await (const file of new Bun.Glob(`scripts/${match[1]!}*.ts`).scan({ cwd: root })) locals.push(file);
+        for await (const file of new Bun.Glob(`scripts/${match[1]!}*.ts`).scan({ cwd: "." })) locals.push(file);
       }
       for (const target of locals) {
         for (const name of await refsOf(target)) refs.add(name);
@@ -766,12 +764,11 @@ export const checkExercises = async (
  */
 export const checkTestInputs = async (
   scripts: Readonly<Record<string, string>>,
-  root = ".",
 ): Promise<Map<string, ReadonlySet<string>>> => {
   const inputsOfFile = new Map<string, Set<string>>();
   const inputsOf = async (rawPath: string): Promise<Set<string>> => {
     const path = posix.normalize(rawPath);
-    const fullPath = join(root, path);
+    const fullPath = path;
     if (SKIP_EXERCISE_MODULES.has(path) || !(path.startsWith("scripts/") || path.startsWith("browser-checks/") || path.startsWith("test/fixtures/")) || !path.endsWith(".ts") || !existsSync(fullPath)) {
       return new Set();
     }
@@ -796,7 +793,7 @@ export const checkTestInputs = async (
         locals.push(norm);
       }
       for (const match of text.matchAll(/scripts\/([\w.-]+)\$\{[^}]*\}\.ts/g)) {
-        for await (const file of new Bun.Glob(`scripts/${match[1]!}*.ts`).scan({ cwd: root })) locals.push(file);
+        for await (const file of new Bun.Glob(`scripts/${match[1]!}*.ts`).scan({ cwd: "." })) locals.push(file);
       }
       for (const target of locals) {
         for (const ref of await inputsOf(target)) found.add(ref);
@@ -853,6 +850,8 @@ export interface SelectInput {
   forkPr?: boolean;
   /** Core path globs (from `.github/merge-evidence-rules.json`); any match forces the full matrix on a fork PR. */
   corePaths?: readonly string[];
+  /** The fork PR diff text (`git diff --text base...head`); a src import change runs everything. */
+  changedLines?: string;
   /** Release PR scope (`minor`, `patch`, `docs`), set for `release/*` PRs into `main`. */
   releaseType?: "minor" | "patch" | "docs";
   /** True when `package.json` changed only its `version` field. */
@@ -888,23 +887,30 @@ export const sanitizeSelectionReason = (reason: string): string =>
     .replace(/[`<>]/g, "")
     .trim();
 
-/** Union of two selections (e.g. base graph and head graph): full wins; otherwise union of checks. */
-export const unionSelections = (a: Selection, b: Selection): Selection => {
-  if (a.full) return a;
-  if (b.full) return b;
-  const checks = new Set([...a.checks, ...b.checks]);
-  const ordered = everyCheck().filter((check) => checks.has(check));
-  const same = ordered.length === a.checks.length && ordered.every((c, i) => c === a.checks[i]);
-  return {
-    full: false,
-    forced: a.forced || b.forced,
-    reason: same ? a.reason : `${a.reason} (union with head: ${ordered.length} of ${everyCheck().length} checks)`,
-    checks: ordered,
-    matrix: matrixOf(checks),
-  };
-};
+const IMPORT_CHANGE = /\b(?:import|require)\b|@(?:use|import|forward)\b|\bload-css\b|\bexport\b[^;\n]*\bfrom\b|["'`](?:\.\.?\/)/;
 
-export const select = ({ files, event, ref, labels = [], runAll = false, fastTier = false, base, forkPr = false, corePaths, releaseType, packageJsonVersionOnly = false, hotPathImporters, covers = COVERS, noCheckOfItsOwn = NO_CHECK_OF_ITS_OWN, components, scripts, imports, elements = NO_ELEMENTS, exercises = NO_EXERCISES, testInputs }: SelectInput): Selection => {
+/** True when any added or removed line in a changed src/ file carries an import or relative path. */
+export function srcImportChanged(changedLines: string): boolean {
+  let files: string[] = [];
+  for (const line of changedLines.split("\n")) {
+    if (line.startsWith("diff --git ")) {
+      const match = /^diff --git a\/(.+) b\/(.+)$/.exec(line);
+      files = match ? [match[1]!, match[2]!] : [];
+      continue;
+    }
+    if (line.startsWith("+++ ") || line.startsWith("--- ")) {
+      const path = line.startsWith("+++ b/") ? line.slice(6) : line.startsWith("--- a/") ? line.slice(6) : undefined;
+      if (path && !files.includes(path)) files.push(path);
+      continue;
+    }
+    if (!line.startsWith("+") && !line.startsWith("-")) continue;
+    if (!files.some((file) => file.startsWith("src/"))) continue;
+    if (IMPORT_CHANGE.test(line.slice(1))) return true;
+  }
+  return false;
+}
+
+export const select = ({ files, event, ref, labels = [], runAll = false, fastTier = false, base, forkPr = false, corePaths, changedLines, releaseType, packageJsonVersionOnly = false, hotPathImporters, covers = COVERS, noCheckOfItsOwn = NO_CHECK_OF_ITS_OWN, components, scripts, imports, elements = NO_ELEMENTS, exercises = NO_EXERCISES, testInputs }: SelectInput): Selection => {
   if (!files) {
     if (event === "push" && ref === "refs/heads/next") {
       const matrix = hostGroups();
@@ -936,6 +942,10 @@ export const select = ({ files, event, ref, labels = [], runAll = false, fastTie
   if (!forkFast && base !== QUEUED_BRANCH) return whole(`the pull request targets ${base ?? "an unknown branch"}: only ${QUEUED_BRANCH} has a merge queue to run the full matrix before a merge`);
   if (!files.length) return whole("an empty diff: nothing says what to leave out");
   if (runAll) return whole("the workflow asked for every check");
+  if (forkFast) {
+    if (changedLines === undefined) return whole("the changed lines are missing");
+    if (srcImportChanged(changedLines)) return whole("an import changed");
+  }
   const checks = new Set<string>();
   const changed = new Set<string>();
   const sharedInputs: string[] = [];
@@ -1576,9 +1586,9 @@ export function filterSelectedChecks<T extends { check: string }>(
 export const FAST_TIER_VARIABLE = "CI_FAST_TIER";
 
 /** The folders of src/components, read from the checkout. */
-export const componentFolders = async (root = "."): Promise<Set<string>> => {
+export const componentFolders = async (): Promise<Set<string>> => {
   const names = new Set<string>();
-  const dir = join(root, "src/components");
+  const dir = "src/components";
   if (!existsSync(dir)) return names;
   for await (const path of new Bun.Glob("*/").scan({ cwd: dir, onlyFiles: false })) names.add(path.replace(/\/$/, ""));
   return names;
@@ -2036,6 +2046,8 @@ if (import.meta.main && process.argv[2] === "select") {
   const fastTier = process.env.CI_FAST_TIER === "1";
   const forkPr = process.env.CI_FORK_PR === "1";
   const corePaths = forkPr ? readCorePaths(".") : undefined;
+  const linesPath = process.env.CI_CHANGED_LINES;
+  const changedLines = linesPath && existsSync(linesPath) ? readFileSync(linesPath, "utf8") : undefined;
   const imports = await componentImports(components);
   const exercises = await checkExercises(scripts, components, elements);
   const testInputs = await checkTestInputs(scripts);
@@ -2049,12 +2061,13 @@ if (import.meta.main && process.argv[2] === "select") {
     base: process.env.CI_BASE_REF || undefined,
     forkPr,
     corePaths,
+    changedLines,
     releaseType,
     packageJsonVersionOnly: process.env.CI_PACKAGE_JSON_VERSION_ONLY === "true",
     hotPathImporters: releaseType === "patch" ? collectHotPathImporters(".", components, elements) : undefined,
     scripts,
   };
-  let result = select({
+  const result = select({
     ...commonInput,
     components,
     imports,
@@ -2062,26 +2075,6 @@ if (import.meta.main && process.argv[2] === "select") {
     exercises,
     testInputs,
   });
-  // When a fork PR runs the trusted base selector, also read the import/element
-  // graph from the PR head tree (as plain text, never executing fork code) and
-  // take the union of picks so newly added or removed imports are both covered.
-  const headRoot = process.env.CI_HEAD_ROOT?.trim();
-  if (!result.full && headRoot && existsSync(headRoot) && resolve(headRoot) !== resolve(".")) {
-    const headComponents = await componentFolders(headRoot);
-    const headElements = await elementIndex(headComponents, undefined, headRoot);
-    const headImports = await componentImports(headComponents, headRoot);
-    const headExercises = await checkExercises(scripts, headComponents, headElements, headRoot);
-    const headTestInputs = await checkTestInputs(scripts, headRoot);
-    const headResult = select({
-      ...commonInput,
-      components: headComponents,
-      imports: headImports,
-      elements: headElements,
-      exercises: headExercises,
-      testInputs: headTestInputs,
-    });
-    result = unionSelections(result, headResult);
-  }
   // Machine mode: exactly one line, the picks the human output names, sorted
   // and unique. TeamCLI reads it, and refuses an empty list, so a diff that
   // picks no browser check prints the static baseline instead. When verified

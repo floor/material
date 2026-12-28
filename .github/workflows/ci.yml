@@ -214,9 +214,11 @@ jobs:
           if git merge-base --is-ancestor "$BASE_SHA" HEAD 2>/dev/null; then
             echo "diff $BASE_SHA...HEAD"
             status=$(git diff -M --name-status "$BASE_SHA...HEAD")
+            git diff --text "$BASE_SHA...HEAD" > "$RUNNER_TEMP/changed-lines.txt"
           else
             echo "shallow checkout has no merge base; comparing $BASE_SHA to HEAD"
             status=$(git diff -M --name-status "$BASE_SHA" HEAD)
+            git diff --text "$BASE_SHA" HEAD > "$RUNNER_TEMP/changed-lines.txt"
           fi
           names=$(printf '%s\n' "$status" | awk -F '\t' '$1 ~ /^[RC]/ { print $2; print $3; next } NF >= 2 { print $2 }')
           # The list the selection step reads. No file means every check.
@@ -298,6 +300,7 @@ jobs:
         id: select
         env:
           CI_CHANGED_FILES: ${{ runner.temp }}/changed-files.txt
+          CI_CHANGED_LINES: ${{ runner.temp }}/changed-lines.txt
           # Event and ref let a push to next run the host-* browser groups only, leaving main unchanged.
           CI_EVENT_NAME: ${{ github.event_name }}
           CI_REF: ${{ github.ref }}
@@ -315,7 +318,6 @@ jobs:
         run: |
           set -euo pipefail
           if [ "$CI_FORK_PR" = "1" ]; then
-            head_dir="$PWD"
             base_dir="$RUNNER_TEMP/base-selector"
             rm -rf "$base_dir"
             mkdir -p "$base_dir"
@@ -323,7 +325,7 @@ jobs:
               echo "::error::Cannot archive trusted base commit for fork PR selection; refusing to run untrusted head selector"
               exit 1
             fi
-            (cd "$base_dir" && CI_HEAD_ROOT="$head_dir" bun scripts/ci-checks.ts select)
+            (cd "$base_dir" && bun scripts/ci-checks.ts select)
           else
             bun scripts/ci-checks.ts select
           fi
