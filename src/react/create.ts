@@ -26,6 +26,7 @@ import {
   describe,
   describeDeclaration,
   editedProperties,
+  excludingEdits,
   getPrefix,
   isBrowser,
   pascal,
@@ -184,7 +185,7 @@ export const createComponent = <S, E extends HTMLElement>(
       const el = element.current;
       if (!el) return;
       edited ??= editedProperties(el);
-      writeLive(el, described, (property) => live[property], edited);
+      writeLive(el, described, excludingEdits(property => live[property], edited));
     });
 
     React.useEffect(() => {
