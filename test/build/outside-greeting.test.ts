@@ -1,5 +1,8 @@
 // test/build/outside-greeting.test.ts
-import { expect, test } from "bun:test";
+import { afterAll, expect, test } from "bun:test";
+import { cpSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import {
   CLOSING_ISSUES_QUERY,
   collectReservations,
@@ -19,6 +22,13 @@ import {
   linkedIssueResult,
   parseClosingIssuesReferencesResponse as parseClaimsClosingIssuesReferencesResponse,
 } from "../../scripts/outside-claims";
+
+const savedOutsideComments = process.env.OUTSIDE_COMMENTS;
+process.env.OUTSIDE_COMMENTS = "on";
+afterAll(() => {
+  if (savedOutsideComments === undefined) delete process.env.OUTSIDE_COMMENTS;
+  else process.env.OUTSIDE_COMMENTS = savedOutsideComments;
+});
 
 test("the material greeting says what happens next and by when, with the exact fixed wording", () => {
   expect(greetingText("A fix.")).toBe([
@@ -160,6 +170,33 @@ test("the sweep greets an unmarked pull request once and posts nothing on a reru
   expect(JSON.stringify(writes)).not.toContain("@someone");
 });
 
+test("greetPull posts nothing unless OUTSIDE_COMMENTS is exactly on", async () => {
+  const saved = process.env.OUTSIDE_COMMENTS;
+  const writes: unknown[] = [];
+  const api = async (path: string, method = "GET", data?: unknown) => {
+    writes.push([method, path, data]);
+    if (method === "POST") return Response.json({});
+    if (path.startsWith("issues/42/comments")) return Response.json([]);
+    throw new Error(path);
+  };
+  const pull = { number: 42, body: "Fixes #7", title: "title" };
+  try {
+    for (const value of [undefined, "", "ON", "true", "on "]) {
+      if (value === undefined) delete process.env.OUTSIDE_COMMENTS;
+      else process.env.OUTSIDE_COMMENTS = value;
+      writes.length = 0;
+      expect(await greetPull(api, pull)).toBe(false);
+      expect(writes).toEqual([]);
+    }
+    process.env.OUTSIDE_COMMENTS = "on";
+    expect(await greetPull(api, pull)).toBe(true);
+    expect(writes).toHaveLength(1);
+  } finally {
+    if (saved === undefined) delete process.env.OUTSIDE_COMMENTS;
+    else process.env.OUTSIDE_COMMENTS = saved;
+  }
+});
+
 test("sidebar links reserve issues and another open pull request linking one is named with a free good first issue", async () => {
   const graphql = async (path: string, method = "GET", data?: unknown) => {
     if (path !== "graphql") {
@@ -241,4 +278,94 @@ test("outside-intake shares the greeting script for material pull requests and l
   const state = YAML.parse(stateRaw);
   expect(intake.concurrency).toEqual({ group: "outside-pr-writes", queue: "max", "cancel-in-progress": false });
   expect(state.concurrency).toEqual(intake.concurrency);
+  expect(raw).toContain("OUTSIDE_COMMENTS: ${{ vars.OUTSIDE_COMMENTS }}");
+  expect(raw).toContain("const commentsOn = process.env.OUTSIDE_COMMENTS === 'on'");
+  expect(stateRaw).toContain("OUTSIDE_COMMENTS: ${{ vars.OUTSIDE_COMMENTS }}");
+});
+
+test("the outside-intake workflow posts no comment without OUTSIDE_COMMENTS exactly on, and still labels", async () => {
+  const raw = await Bun.file(".github/workflows/outside-intake.yml").text();
+  const match = /node --input-type=module <<'JS'\n([\s\S]*?)\n\s*JS\n/.exec(raw);
+  expect(match).not.toBeNull();
+  const code = match![1]!.replaceAll("'https://api.github.com/'", "'http://127.0.0.1:0/'");
+  const writes: { method: string; path: string; body: unknown }[] = [];
+  const server = Bun.serve({
+    hostname: "127.0.0.1",
+    port: 0,
+    async fetch(request) {
+      const url = new URL(request.url);
+      const path = url.pathname;
+      if (request.method !== "GET") {
+        const body = await request.json().catch(() => ({}));
+        writes.push({ method: request.method, path, body });
+        if (path.endsWith("/labels")) {
+          const labels = ((body as { labels?: string[] }).labels ?? []).map((name) => ({ name }));
+          return Response.json(labels);
+        }
+        return Response.json({ id: 1 });
+      }
+      if (path === "/repos/floor/material/issues/42") {
+        return Response.json({
+          number: 42, state: "open", title: "a fix",
+          user: { login: "new-contributor", type: "User" },
+          author_association: "FIRST_TIME_CONTRIBUTOR",
+          body: "Fixes #7", labels: [],
+        });
+      }
+      if (path === "/repos/floor/material/issues/42/comments") {
+        return Response.json([]);
+      }
+      if (path.startsWith("/repos/floor/material/labels/")) {
+        return Response.json({ name: path.split("/").pop() });
+      }
+      return Response.json({ message: "Not Found" }, { status: 404 });
+    },
+  });
+  const dir = mkdtempSync(join(tmpdir(), "outside-intake-"));
+  try {
+    writeFileSync(join(dir, "intake.mjs"), code.replaceAll("'http://127.0.0.1:0/'", `'http://127.0.0.1:${server.port}/'`));
+    cpSync("scripts/outside-greeting.mjs", join(dir, "outside-greeting.mjs"));
+    writeFileSync(join(dir, "event.json"), JSON.stringify({
+      action: "opened",
+      repository: { private: false, name: "material", full_name: "floor/material" },
+      issue: {
+        number: 42, state: "open", title: "a fix",
+        user: { login: "new-contributor", type: "User" },
+        author_association: "FIRST_TIME_CONTRIBUTOR",
+        body: "Fixes #7", labels: [],
+      },
+    }));
+    const run = async (value: string | undefined) => {
+      writes.length = 0;
+      const env = {
+        ...process.env,
+        GITHUB_TOKEN: "test-token",
+        GITHUB_REPOSITORY: "floor/material",
+        GITHUB_EVENT_NAME: "issues",
+        GITHUB_EVENT_PATH: join(dir, "event.json"),
+        RUNNER_TEMP: dir,
+      };
+      if (value === undefined) delete env.OUTSIDE_COMMENTS;
+      else env.OUTSIDE_COMMENTS = value;
+      const proc = Bun.spawn([process.execPath, join(dir, "intake.mjs")], { env, stdout: "pipe", stderr: "pipe" });
+      const [, stderr, exitCode] = await Promise.all([
+        new Response(proc.stdout).text(),
+        new Response(proc.stderr).text(),
+        proc.exited,
+      ]);
+      expect(stderr, exitCode).toBe("");
+      expect(exitCode).toBe(0);
+      return [...writes];
+    };
+    for (const value of [undefined, "", "ON", "true"]) {
+      const result = await run(value);
+      expect(result.filter((w) => w.path.endsWith("/comments"))).toEqual([]);
+      expect(result.some((w) => w.path.endsWith("/labels"))).toBe(true);
+    }
+    const on = await run("on");
+    expect(on.filter((w) => w.path === "/repos/floor/material/issues/42/comments")).toHaveLength(1);
+  } finally {
+    server.stop(true);
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
