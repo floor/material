@@ -1255,6 +1255,50 @@ test("page callback id like an automatic row id still reaches the page callback"
   );
 });
 
+test("shared row identity: Enter on a parked Share never activates a page Copy with the same candidate id", async ({ page }) => {
+  await visit(page);
+  await mountFactory(page, {
+    id: "mine", width: 630, labels: LABELS, overflow: "shared",
+    pageItems: [{ id: "__mtrl-toolbar-8", text: "Copy" }],
+  });
+  await settle(page);
+  await page.evaluate(() => {
+    const share = document.querySelector<HTMLElement>('#mine [aria-label="Share"]')!;
+    share.addEventListener("click", () => { document.body.dataset.clicked = "Share"; });
+    share.focus();
+    document.getElementById("pane")!.style.width = "320px";
+  });
+  await page.waitForFunction(() => document.activeElement?.getAttribute("aria-label") === "More options");
+  await page.keyboard.press("Enter");
+  await page.waitForSelector(".mtrl-menu--visible");
+  await page.waitForFunction(() => document.activeElement?.matches(".mtrl-menu__item"));
+  await settle(page);
+  assert.equal(await page.evaluate(() => document.activeElement?.textContent?.trim()), "Share");
+  await page.keyboard.press("Enter");
+  await page.waitForFunction(() => !document.querySelector(".mtrl-menu--visible"));
+  assert.deepEqual(await page.evaluate(() => [document.body.dataset.clicked, Reflect.get(window, "pageSelects")]), ["Share", []]);
+});
+
+test("shared row identity: selecting a page id after opening keeps automatic actions plain", async ({ page }) => {
+  await visit(page);
+  const id = "__mtrl-toolbar-8";
+  await mountFactory(page, {
+    id: "mine", width: 320, labels: LABELS, overflow: "shared",
+    pageItems: [{ id, text: "Copy" }, { id: "__mtrl-toolbar-9", text: "Paste" }],
+  });
+  await settle(page);
+  await page.locator("#mine .mtrl-toolbar__overflow").click();
+  await page.waitForSelector(".mtrl-menu--visible");
+  await page.evaluate(id => {
+    (window as unknown as { pm: { setSelected(id: string): void } }).pm.setSelected(id);
+  }, id);
+  const rows = await menuRows(page);
+  const share = rows.find(row => row.text === "Share")!;
+  assert.deepEqual([share.role, share.checked, share.selected], ["menuitem", null, false]);
+  assert.deepEqual(rows.filter(row => row.selected).map(row => row.id), [id]);
+  assert.equal(new Set(rows.map(row => row.id)).size, rows.length);
+});
+
 test("shared state observer: disabled follows a resize while open and a change made while closed", async ({ page }) => {
   await visit(page);
   await mountFactory(page, { id: "mine", width: 630, labels: LABELS, overflow: "shared" });
