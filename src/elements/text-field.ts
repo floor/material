@@ -27,6 +27,7 @@
  * @module elements
  */
 
+import { stampRaisedDirection } from "../components/text-field/features/placement";
 import { bindSuggestions } from "../components/text-field/features/suggestions";
 import { applyTextFieldRows } from "../components/text-field/features/rows";
 import createTextField from "../components/text-field";
@@ -291,7 +292,7 @@ const textFieldSpec = {
   setup: (host, c) => {
     // After the field is in the shadow, so a raised server label can read
     // direction in this turn instead of waiting for placement's timeout.
-    c.stampRaisedDirection?.();
+    stampRaisedDirection(c.element, c.input.value);
     // The rendered input records its original type before any script can
     // switch it. The marker also distinguishes older markup at upgrade.
     c.input.setAttribute(TEXT_ORIGIN, acceptsState(host, c) ? "editable" : "protected");

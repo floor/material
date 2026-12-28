@@ -18,7 +18,6 @@ type ComponentWithDensity = BaseComponent & {
   };
   updateElementPositions?: () => void;
   schedulePositionUpdate?: () => void;
-  stampRaisedDirection?: () => void;
   setError?: (error: boolean, message?: string) => void;
   isError?: () => boolean;
   field?: HTMLElement;
@@ -253,10 +252,6 @@ export const withAPI =
           schedulePlacement();
         }
         return this;
-      },
-
-      stampRaisedDirection(): void {
-        component.stampRaisedDirection?.();
       },
 
       // Update positioning manually (useful after DOM updates)
