@@ -1122,7 +1122,7 @@ describe("scripts/gate-log.ts", () => {
         head: headSha,
         lane: "core",
         jobs: plan.jobs,
-        records: [{ command: "true", exitCode: 0, seconds: 0 }],
+        records: [{ command: "bun run ids:check", exitCode: 0, seconds: 0 }],
         size: "own 0 B",
         signature: "**Agent:** Gemini Neon 4 · reviewer",
       });
