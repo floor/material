@@ -1,5 +1,6 @@
 {
   "checks": [
+    "adapter-hydration-edits:check",
     "checkbox-selected-outline:check",
     "forced-colors-state:check",
     "form-reconnect:check",
