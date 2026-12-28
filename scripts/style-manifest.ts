@@ -74,7 +74,7 @@ export const componentStyles: Record<
   "navigation-rail": { source: "components/navigation-rail", dependencies: [] },
   list: { source: "components/list", dependencies: [] },
   tooltip: { source: "components/tooltip", dependencies: ["button"] },
-  toolbar: { source: "components/toolbar", dependencies: ["button", "icon-button"] },
+  toolbar: { source: "components/toolbar", dependencies: ["button", "icon-button"], optionalDependencies: ["menu"] },
   // The lean selection popup: `material/styles/listbox` is the only sheet that
   // carries it. It is not in main.scss, so it never reaches `material/styles`.
   // It claims the root-menu registry slot so a popup and a menu never share the

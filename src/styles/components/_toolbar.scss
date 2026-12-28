@@ -417,14 +417,14 @@ slot:not([name])::slotted(:is([data-mtrl-icon-button], m-icon-button)) {
 .#{base.$prefix}-toolbar__gauge {
   position: absolute;
   width: 100%;
-  height: 0;
+  height: var(--#{base.$prefix}-menu-ready, 0px);
   inset: 0;
   visibility: hidden;
 }
 
 .#{base.$prefix}-toolbar--vertical .#{base.$prefix}-toolbar__gauge {
   height: 100%;
-  width: 0;
+  width: var(--#{base.$prefix}-menu-ready, 0px);
 }
 
 // One read batch stretches bar and strip to the available room, with More out

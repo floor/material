@@ -33,6 +33,7 @@ test.beforeAll(async () => {
   const script = await Bun.build({
     entrypoints: [entry],
     target: "browser",
+    define: { "process.env.NODE_ENV": '"development"' },
     plugins: [{
       name: "toolbar-overflow-fixture",
       setup(build) {
@@ -51,20 +52,50 @@ test.beforeAll(async () => {
   });
   assert(script.success, String(script.logs));
   const module = await script.outputs[0]!.text();
+  const splitEntry = resolve("toolbar-overflow-split.ts");
+  const splitScript = await Bun.build({
+    entrypoints: [splitEntry],
+    target: "browser",
+    splitting: true,
+    format: "esm",
+    define: { "process.env.NODE_ENV": '"development"' },
+    plugins: [{
+      name: "toolbar-overflow-split",
+      setup(build) {
+        build.onResolve({ filter: /toolbar-overflow-split\.ts$/ }, () => ({ path: splitEntry }));
+        build.onLoad({ filter: /toolbar-overflow-split\.ts$/ }, () => ({
+          loader: "ts",
+          contents: `
+            import createToolbar from "./src/components/toolbar/toolbar";
+            window.api = { createToolbar };
+            window.ready = true;
+          `,
+        }));
+      },
+    }],
+  });
+  assert(splitScript.success, String(splitScript.logs));
+  const splitModule = await splitScript.outputs.find((output) => output.kind === "entry-point")!.text();
+  const splitChunks = new Map(splitScript.outputs.filter((output) => output.kind === "chunk").map((output) => [`/${output.path.split("/").pop()}`, output]));
   server = Bun.serve({
     hostname: "127.0.0.1",
     port: 0,
-    fetch(request) {
+    async fetch(request) {
       const path = new URL(request.url).pathname;
       if (path === "/fixture.js") return new Response(module, { headers: { "content-type": "text/javascript" } });
+      if (path === "/fixture-split.js") return new Response(splitModule, { headers: { "content-type": "text/javascript" } });
+      if (splitChunks.has(path)) {
+        return new Response(await splitChunks.get(path)!.text(), { headers: { "content-type": "text/javascript" } });
+      }
       if (path === "/fixture.css") return new Response(pageCss, { headers: { "content-type": "text/css" } });
       if (path === "/toolbar-only.css") return new Response(toolbarOnlyCss, { headers: { "content-type": "text/css" } });
       const toolbarOnly = path === "/toolbar-only";
+      const scriptPath = path === "/cold" ? "/fixture-split.js" : "/fixture.js";
       return new Response(`<!doctype html><html lang="en" data-theme="baseline">
         <head><link rel="stylesheet" href="${toolbarOnly ? "/toolbar-only.css" : "/fixture.css"}">
         <style>body{margin:0}#pane{position:relative;overflow:hidden;margin:20px}#pane.rtl{direction:rtl}</style></head>
         <body><div id="pane"></div><button id="outside">Outside</button>
-        <script type="module" src="/fixture.js"></script></body></html>`, { headers: { "content-type": "text/html" } });
+        <script type="module" src="${scriptPath}"></script></body></html>`, { headers: { "content-type": "text/html" } });
     },
   });
 });
@@ -127,13 +158,25 @@ const mountFactory = (
     fab?: boolean;
     disabled?: string[];
     itemKind?: "icon" | "input";
+    pageItems?: { id: string; text: string; data?: Record<string, unknown> }[];
   }
 ): Promise<void> =>
   page.evaluate(({ options, labels, icon, itemKind }) => {
     const api = (window as unknown as {
       api: {
-        createToolbar: (config: Record<string, unknown>) => { element: HTMLElement };
-        createMenu: (config: Record<string, unknown>) => { destroy(): void };
+        createToolbar: (config: Record<string, unknown>) => {
+          element: HTMLElement;
+          bar: HTMLElement;
+          getItems(): HTMLElement[];
+          remove(item: HTMLElement): void;
+          destroy(): void;
+        };
+        createMenu: (config: Record<string, unknown>) => {
+          destroy(): void;
+          getItems?: () => unknown[];
+          setItems?: (items: unknown[]) => void;
+          setSelected?: (id: string | null) => void;
+        };
       };
     }).api;
     const pane = document.getElementById("pane") as HTMLElement;
@@ -165,13 +208,20 @@ const mountFactory = (
       ...(options.arrangement ? { arrangement: options.arrangement } : {}),
       ...(options.autoOverflow === false ? { autoOverflow: false } : {}),
     };
-    let menu: { destroy(): void } | null = null;
+    let menu: {
+      destroy(): void;
+      getItems?: () => unknown[];
+      setItems?: (items: unknown[]) => void;
+      setSelected?: (id: string | null) => void;
+    } | null = null;
+    const selects = ((window as unknown as { pageSelects: unknown[] }).pageSelects = []);
     if (options.overflow && options.overflow !== "none") {
       config.overflow = (opener: HTMLElement) => {
         if (options.overflow === "opaque") return null;
         menu = api.createMenu({
           opener,
-          items: options.overflow === "shared" ? [{ id: "page-row", text: "Page action" }] : [],
+          items: options.pageItems ?? (options.overflow === "shared" ? [{ id: "page-row", text: "Page action" }] : []),
+          on: { select: (event: { item: { id: string; data?: { page?: number } } }) => selects.push([event.item.id, event.item.data?.page]) },
         });
         return menu;
       };
@@ -185,6 +235,7 @@ const mountFactory = (
     const toolbar = api.createToolbar(config);
     toolbar.element.id = options.id;
     pane.appendChild(toolbar.element);
+    Object.assign(window as unknown as { pm: unknown; bar: unknown }, { pm: menu, bar: toolbar });
   }, { options, labels: LABELS, icon: ICON, itemKind: options.itemKind ?? "icon" });
 
 test("geometry: two 150px fields in a 320px floating pane scroll the strip without shrinking or overlapping", async ({ page }) => {
@@ -1081,28 +1132,38 @@ test("menu focus: Enter opens at the remembered row, Escape returns to More, a r
   assert.equal(await page.locator("#focus-menu .mtrl-toolbar__strip > .mtrl-toolbar__item--parked").count(), 0);
 });
 
-test("separate stylesheets: toolbar's alone leaves the overflow menu unstyled; adding the menu sheet styles it", async ({ page }) => {
-  const rowStyle = () => page.evaluate(() => {
-    const item = document.querySelector<HTMLElement>(".mtrl-menu .mtrl-menu__item")!;
-    const menu = document.querySelector<HTMLElement>(".mtrl-menu")!;
-    const row = getComputedStyle(item);
-    const sheet = getComputedStyle(menu);
-    return {
-      display: row.display,
-      minHeight: row.minHeight,
-      itemBackground: row.backgroundColor,
-      menuBackground: sheet.backgroundColor,
-    };
-  });
+test("separate stylesheets: without the menu sheet the strip scrolls and there is no automatic More; with it the menu works", async ({ page }) => {
+  const warnings: string[] = [];
+  page.on("console", (message) => { if (message.type() === "warning") warnings.push(message.text()); });
   await page.goto(`${server.url.href}toolbar-only`);
   await page.waitForFunction(() => Reflect.get(window, "ready") === true);
   await mountFactory(page, { id: "styles-only", width: 320, labels: LABELS });
   await settle(page);
-  await page.locator("#styles-only .mtrl-toolbar__overflow").click();
+  const bare = await page.evaluate(() => {
+    const root = document.getElementById("styles-only") as HTMLElement;
+    const strip = root.querySelector(".mtrl-toolbar__strip") as HTMLElement;
+    return {
+      more: root.querySelectorAll(".mtrl-toolbar__overflow").length,
+      parked: root.querySelectorAll(".mtrl-toolbar__item--parked").length,
+      scrollWidth: strip.scrollWidth,
+      clientWidth: strip.clientWidth,
+    };
+  });
+  assert.equal(bare.more, 0, "no automatic More without the menu stylesheet");
+  assert.equal(bare.parked, 0, "no action is parked without the menu stylesheet");
+  assert.ok(bare.scrollWidth > bare.clientWidth, "the strip scrolls as it did before");
+  assert.equal(warnings.filter((line) => line.includes("material/styles/menu")).length, 1, "one development hint names the missing stylesheet");
+
+  await mountFactory(page, { id: "styles-shared", width: 320, labels: LABELS, overflow: "shared" });
+  await settle(page);
+  const shared = await splitOf(page, "styles-shared");
+  assert.equal(shared.more.visible, true, "the page's own opener stays as it is");
+  assert.equal(shared.parked.length, 0, "no automatic parking without the menu stylesheet");
+  assert.equal(shared.visible.length, 9);
+  await page.locator("#styles-shared .mtrl-toolbar__overflow").click();
   await page.waitForSelector(".mtrl-menu--visible");
-  const withoutMenuSheet = await rowStyle();
-  assert.notEqual(withoutMenuSheet.display, "flex", "without the menu sheet the row is not laid out as a menu row");
-  assert.equal(withoutMenuSheet.menuBackground, "rgba(0, 0, 0, 0)", "without the menu sheet the menu surface is unpainted");
+  await page.keyboard.press("Escape");
+  await page.waitForFunction(() => document.querySelector(".mtrl-menu--visible") === null);
 
   await page.goto(server.url.href);
   await page.waitForFunction(() => Reflect.get(window, "ready") === true);
@@ -1110,8 +1171,304 @@ test("separate stylesheets: toolbar's alone leaves the overflow menu unstyled; a
   await settle(page);
   await page.locator("#styles-with-menu .mtrl-toolbar__overflow").click();
   await page.waitForSelector(".mtrl-menu--visible");
-  const withMenuSheet = await rowStyle();
+  const withMenuSheet = await page.evaluate(() => {
+    const item = document.querySelector<HTMLElement>(".mtrl-menu .mtrl-menu__item")!;
+    const menu = document.querySelector<HTMLElement>(".mtrl-menu")!;
+    const row = getComputedStyle(item);
+    const sheet = getComputedStyle(menu);
+    return { display: row.display, minHeight: row.minHeight, menuBackground: sheet.backgroundColor };
+  });
   assert.equal(withMenuSheet.display, "flex", "with the menu sheet the row lays out");
   assert.notEqual(withMenuSheet.menuBackground, "rgba(0, 0, 0, 0)", "with the menu sheet the surface is painted");
   assert.ok(parseFloat(withMenuSheet.minHeight) >= 40, `menu row height ${withMenuSheet.minHeight}`);
+});
+
+const resizePane = async (page: Page, width: number): Promise<void> => {
+  await page.evaluate((width) => { (document.getElementById("pane") as HTMLElement).style.width = `${width}px`; }, width);
+  await settle(page);
+  await settle(page);
+};
+
+test("empty page menu: automatic More parks actions in a narrow bar and disappears once every action fits", async ({ page }) => {
+  await visit(page);
+  await mountFactory(page, { id: "mine", width: 320, labels: LABELS, overflow: "empty" });
+  await settle(page);
+  const narrow = await splitOf(page, "mine");
+  assert.equal(narrow.parked.length, 5);
+  assert.equal(narrow.more.visible, true);
+  await resizePane(page, 512);
+  const a = await splitOf(page, "mine");
+  assert.equal(a.visible.length, 9, "all nine actions fit at 512");
+  assert.equal(a.parked.length, 0);
+  assert.equal(a.more.visible, false, "no More once every action fits");
+  await resizePane(page, 620);
+  const b = await splitOf(page, "mine");
+  assert.equal(b.visible.length, 9);
+  assert.equal(b.more.visible, false, "no empty More at 620");
+  assert.equal(await page.evaluate(() => (window as unknown as { pm: { getItems(): unknown[] } }).pm.getItems().length), 0);
+});
+
+test("autoOverflow false: a page setItems replacement survives a resize", async ({ page }) => {
+  await visit(page);
+  await mountFactory(page, {
+    id: "mine", width: 500, labels: LABELS, autoOverflow: false, overflow: "shared",
+    pageItems: [{ id: "old", text: "Old", data: { page: 1 } }],
+  });
+  await settle(page);
+  await page.evaluate(() => {
+    (window as unknown as { pm: { setItems(items: unknown[]): void } }).pm.setItems([{ id: "new", text: "New", data: { page: 2 } }]);
+  });
+  await resizePane(page, 460);
+  await page.locator("#mine .mtrl-toolbar__overflow").click();
+  await page.waitForSelector(".mtrl-menu--visible");
+  const items = await page.evaluate(() =>
+    (window as unknown as { pm: { getItems(): { id: string; data?: { page?: number } }[] } }).pm.getItems()
+      .map((item) => [item.id, item.data?.page])
+  );
+  assert.deepEqual(items, [["new", 2]]);
+  assert.deepEqual((await menuRows(page)).map((row) => row.text), ["New"]);
+});
+
+test("page callback id like an automatic row id still reaches the page callback", async ({ page }) => {
+  await visit(page);
+  await mountFactory(page, {
+    id: "mine", width: 320, labels: LABELS, overflow: "shared",
+    pageItems: [{ id: "__mtrl-toolbar-8", text: "Copy", data: { page: 1 } }],
+  });
+  await settle(page);
+  await page.evaluate(() => {
+    const clicks = ((window as unknown as { clicks: string[] }).clicks = []);
+    for (const element of Array.from(document.querySelectorAll<HTMLElement>("#mine .mtrl-toolbar__strip > *"))) {
+      element.addEventListener("click", () => clicks.push(element.getAttribute("aria-label")!));
+    }
+  });
+  await page.locator("#mine .mtrl-toolbar__overflow").click();
+  await page.waitForSelector(".mtrl-menu--visible");
+  await page.locator(".mtrl-menu .mtrl-menu__item", { hasText: "Copy" }).click();
+  await page.waitForFunction(() => document.querySelector(".mtrl-menu--visible") === null);
+  assert.deepEqual(
+    await page.evaluate(() => [
+      (window as unknown as { pageSelects: unknown[] }).pageSelects,
+      (window as unknown as { clicks: string[] }).clicks,
+    ]),
+    [[["__mtrl-toolbar-8", 1]], []]
+  );
+});
+
+test("shared state observer: disabled follows a resize while open and a change made while closed", async ({ page }) => {
+  await visit(page);
+  await mountFactory(page, { id: "mine", width: 630, labels: LABELS, overflow: "shared" });
+  await settle(page);
+  assert.equal((await splitOf(page, "mine")).parked.length, 0, "nothing is parked at 630");
+  await page.locator("#mine .mtrl-toolbar__overflow").click();
+  await page.waitForSelector(".mtrl-menu--visible");
+  await resizePane(page, 320);
+  await page.evaluate(() => {
+    (document.querySelector('#mine [aria-label="Share"]') as HTMLButtonElement).disabled = true;
+  });
+  await page.waitForFunction(() => {
+    const rows = Array.from(document.querySelectorAll(".mtrl-menu .mtrl-menu__item"));
+    return rows.some((row) => row.textContent?.trim() === "Share" && row.getAttribute("aria-disabled") === "true");
+  }, undefined, { timeout: 3000 });
+  assert.equal(await page.locator(".mtrl-menu .mtrl-menu__item", { hasText: "Share" }).getAttribute("aria-disabled"), "true");
+  await page.keyboard.press("Escape");
+  await page.waitForFunction(() => document.querySelectorAll(".mtrl-menu").length === 0, undefined, { timeout: 3000 });
+
+  await mountFactory(page, { id: "closed", width: 320, labels: LABELS, overflow: "none" });
+  await settle(page);
+  await page.locator("#closed .mtrl-toolbar__overflow").click();
+  await page.waitForSelector(".mtrl-menu--visible");
+  await page.keyboard.press("Escape");
+  await page.waitForSelector(".mtrl-menu--visible", { state: "detached", timeout: 3000 });
+  await page.evaluate(() => {
+    (document.querySelector('#closed [aria-label="Share"]') as HTMLButtonElement).disabled = true;
+  });
+  await settle(page);
+  await page.locator("#closed .mtrl-toolbar__overflow").click();
+  await page.waitForSelector(".mtrl-menu--visible");
+  await page.waitForFunction(() => {
+    const rows = Array.from(document.querySelectorAll(".mtrl-menu .mtrl-menu__item"));
+    return rows.some((row) => row.textContent?.trim() === "Share" && row.getAttribute("aria-disabled") === "true");
+  }, undefined, { timeout: 3000 });
+  assert.equal(await page.locator(".mtrl-menu .mtrl-menu__item", { hasText: "Share" }).getAttribute("aria-disabled"), "true");
+});
+
+test("removing an earlier action before ResizeObserver runs keeps the clicked row's target", async ({ page }) => {
+  await visit(page);
+  await mountFactory(page, { id: "mine", width: 320, labels: LABELS });
+  await settle(page);
+  await page.evaluate(() => {
+    const presses = ((window as unknown as { presses: string[] }).presses = []);
+    for (const element of Array.from(document.querySelectorAll<HTMLElement>("#mine .mtrl-toolbar__strip > *"))) {
+      element.addEventListener("click", () => presses.push(element.getAttribute("aria-label")!));
+    }
+  });
+  await page.locator("#mine .mtrl-toolbar__overflow").click();
+  await page.waitForSelector(".mtrl-menu--visible");
+  const presses = await page.evaluate(() => {
+    const row = Array.from(document.querySelectorAll<HTMLElement>(".mtrl-menu .mtrl-menu__item"))
+      .find((element) => element.textContent?.trim() === "Highlight")!;
+    const bar = (window as unknown as { bar: { remove(item: HTMLElement): void; getItems(): HTMLElement[] } }).bar;
+    bar.remove(bar.getItems()[0]!);
+    row.click();
+    return (window as unknown as { presses: string[] }).presses;
+  });
+  assert.deepEqual(presses, ["Highlight"]);
+});
+
+test("page selection does not turn automatic action rows into radios", async ({ page }) => {
+  await visit(page);
+  await mountFactory(page, {
+    id: "mine", width: 320, labels: LABELS, overflow: "shared",
+    pageItems: [{ id: "copy", text: "Copy", data: { page: 1 } }],
+  });
+  await settle(page);
+  await page.evaluate(() => {
+    (window as unknown as { pm: { setSelected(id: string | null): void } }).pm.setSelected("copy");
+  });
+  await page.locator("#mine .mtrl-toolbar__overflow").click();
+  await page.waitForSelector(".mtrl-menu--visible");
+  const rows = await menuRows(page);
+  const byText = (text: string) => rows.find((row) => row.text === text)!;
+  assert.equal(byText("Share").role, "menuitem");
+  assert.equal(byText("Link").role, "menuitem");
+  assert.equal(byText("Copy").role, "menuitemradio");
+  assert.equal(byText("Copy").checked, "true");
+  assert.equal(byText("Copy").selected, true);
+});
+
+const visitSplit = async (page: Page): Promise<void> => {
+  await page.goto(`${server.url.href}cold`);
+  await page.waitForFunction(() => Reflect.get(window, "ready") === true);
+};
+
+const mountCold = async (page: Page, dbl = false): Promise<void> => {
+  await page.evaluate(({ labels, icon, dbl }) => {
+    const api = (window as unknown as {
+      api: { createToolbar: (config: Record<string, unknown>) => { element: HTMLElement; getItems(): HTMLElement[] } };
+    }).api;
+    const pane = document.getElementById("pane") as HTMLElement;
+    pane.style.cssText = "width:320px;height:560px;position:relative;overflow:visible";
+    const presses = ((window as unknown as { presses: string[]; bars: Record<string, unknown> }).presses = []);
+    const bars = ((window as unknown as { bars: Record<string, unknown> }).bars = {});
+    for (const id of (dbl ? ["A", "B"] : ["A"])) {
+      const holder = document.createElement("div");
+      holder.id = id;
+      holder.style.cssText = "position:relative;height:270px;width:320px";
+      const toolbar = api.createToolbar({
+        variant: "floating",
+        placement: "bottom",
+        ariaLabel: id,
+        items: labels.map((ariaLabel) => ({ ariaLabel: id + ariaLabel, icon })),
+      });
+      toolbar.element.id = `${id}bar`;
+      bars[id] = toolbar;
+      holder.append(toolbar.element);
+      pane.append(holder);
+      for (const element of toolbar.getItems()) {
+        element.addEventListener("click", () => presses.push(element.getAttribute("aria-label")!));
+      }
+    }
+  }, { labels: LABELS, icon: ICON, dbl });
+  await settle(page);
+};
+
+const coldMore = (page: Page, id = "A") => page.locator(`#${id} .mtrl-toolbar__overflow`);
+const visibleRows = (page: Page): Promise<string[]> => page.locator(".mtrl-menu--visible .mtrl-menu__item").allTextContents();
+
+test("cold menu chunk failure: local scrolling returns, More leaves the focus order and no row is parked", async ({ page }) => {
+  await visitSplit(page);
+  await mountCold(page);
+  let requests = 0;
+  await page.route("**/*.js", async (route) => { requests++; await route.abort(); });
+  await coldMore(page).click();
+  await page.waitForTimeout(300);
+  const got = await page.evaluate(() => {
+    const strip = document.querySelector("#A .mtrl-toolbar__strip") as HTMLElement;
+    return [
+      strip.querySelectorAll("[inert]").length,
+      strip.scrollWidth > strip.clientWidth,
+      (document.querySelector("#A .mtrl-toolbar__overflow") as HTMLElement).hasAttribute("inert"),
+    ];
+  });
+  assert.ok(requests > 0, "the deferred menu chunk was requested");
+  assert.deepEqual(got, [0, true, true]);
+});
+
+for (const cancel of ["outside", "escape", "hide", "grow", "destroy", "second"] as const) {
+  test(`cold delayed menu import: ${cancel} cancels the pending open`, async ({ page }) => {
+    await visitSplit(page);
+    await mountCold(page, cancel === "second");
+    let unlock!: () => void;
+    const gate = new Promise<void>((resolve) => { unlock = resolve; });
+    let started!: (value: boolean) => void;
+    const ready = new Promise<boolean | void>((resolve) => { started = resolve; });
+    await page.route("**/*.js", async (route) => { started(true); await gate; await route.continue(); });
+    await coldMore(page).click();
+    const split = await Promise.race([ready, page.waitForTimeout(1300).then(() => false)]);
+    assert.ok(split, "expected a split menu chunk");
+    if (cancel === "outside") await page.locator("#outside").click();
+    if (cancel === "escape") await page.keyboard.press("Escape");
+    if (cancel === "hide") await page.evaluate(() => {
+      (window as unknown as { bars: { A: { hide(): void } } }).bars.A.hide();
+    });
+    if (cancel === "grow") await page.evaluate(() => {
+      (document.getElementById("A") as HTMLElement).style.width = "650px";
+    });
+    if (cancel === "destroy") await page.evaluate(() => {
+      (window as unknown as { bars: { A: { destroy(): void } } }).bars.A.destroy();
+    });
+    if (cancel === "second") await coldMore(page, "B").click();
+    await settle(page);
+    unlock();
+    await page.waitForTimeout(450);
+    await settle(page);
+    const rows = await visibleRows(page);
+    if (cancel === "second") {
+      assert.deepEqual(rows, ["BText colour", "BHighlight", "BAlign", "BLink", "BShare"]);
+    } else {
+      assert.deepEqual(rows, []);
+    }
+  });
+}
+
+test("cold two toolbars sequential: A, B, A each act on their own items", async ({ page }) => {
+  await visitSplit(page);
+  await mountCold(page, true);
+  for (const id of ["A", "B", "A"]) {
+    await coldMore(page, id).click();
+    await page.waitForFunction(
+      (id) => Array.from(document.querySelectorAll(".mtrl-menu--visible .mtrl-menu__item")).some((row) => row.textContent?.trim() === `${id}Share`),
+      id,
+      { timeout: 3000 },
+    );
+    await page.locator(".mtrl-menu--visible .mtrl-menu__item", { hasText: `${id}Share` }).click();
+    await settle(page);
+  }
+  assert.deepEqual(await page.evaluate(() => (window as unknown as { presses: string[] }).presses), ["AShare", "BShare", "AShare"]);
+});
+
+test("cold partial return: growing restores the focused row, closes the menu and focuses the original", async ({ page }) => {
+  await visitSplit(page);
+  await mountCold(page);
+  await coldMore(page).click();
+  await page.waitForSelector(".mtrl-menu--visible", { timeout: 3000 });
+  await settle(page);
+  await page.locator(".mtrl-menu--visible .mtrl-menu__item", { hasText: "AText colour" }).focus();
+  await page.evaluate(() => { (document.getElementById("A") as HTMLElement).style.width = "360px"; });
+  await page.waitForFunction(
+    () => document.activeElement?.getAttribute("aria-label") === "AText colour"
+      && document.querySelectorAll(".mtrl-menu--visible").length === 0
+      && document.querySelector("#A .mtrl-toolbar__overflow")?.getAttribute("aria-expanded") === "false",
+    undefined,
+    { timeout: 3000 },
+  );
+  assert.deepEqual(
+    await page.evaluate(() => [
+      document.activeElement?.getAttribute("aria-label"),
+      document.querySelectorAll(".mtrl-menu--visible").length,
+      document.querySelector("#A .mtrl-toolbar__overflow")?.getAttribute("aria-expanded"),
+    ]),
+    ["AText colour", 0, "false"],
+  );
 });
