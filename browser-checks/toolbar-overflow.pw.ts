@@ -1468,6 +1468,48 @@ test("removing an earlier action before ResizeObserver runs keeps the clicked ro
   assert.deepEqual(presses, ["Highlight"]);
 });
 
+for (const mode of ["owned", "shared"] as const) {
+  test(`open More drops a removed action (${mode} menu)`, async ({ page }) => {
+    await visit(page);
+    await mountFactory(page, {
+      id: "remove-row",
+      width: 320,
+      labels: LABELS,
+      overflow: mode === "shared" ? "shared" : "none",
+      ...(mode === "shared" ? { pageItems: [] } : {}),
+    });
+    await settle(page);
+    await page.evaluate(() => {
+      const clicks: Record<string, number> = {};
+      (window as unknown as { rowClicks: Record<string, number> }).rowClicks = clicks;
+      for (const element of Array.from(document.querySelectorAll<HTMLElement>("#remove-row .mtrl-toolbar__strip > *"))) {
+        element.addEventListener("click", () => {
+          const label = element.getAttribute("aria-label")!;
+          clicks[label] = (clicks[label] ?? 0) + 1;
+        });
+      }
+    });
+    await page.locator("#remove-row .mtrl-toolbar__overflow").click();
+    await page.waitForSelector(".mtrl-menu--visible");
+    await settle(page);
+    await page.locator(".mtrl-menu .mtrl-menu__item", { hasText: "Highlight" }).focus();
+    assert.equal(await activeRowText(page), "Highlight");
+    await page.evaluate(() => {
+      const bar = (window as unknown as { bar: { remove(item: HTMLElement): void; getItems(): HTMLElement[] } }).bar;
+      bar.remove(bar.getItems()[8]!);
+    });
+    await settle(page);
+    await settle(page);
+    assert.equal(await page.locator(".mtrl-menu--visible").count(), 1, "the menu stays open");
+    assert.deepEqual((await menuRows(page)).map((row) => row.text), ["Text colour", "Highlight", "Align", "Link"]);
+    assert.equal(await page.locator(".mtrl-menu--visible .mtrl-menu__item", { hasText: "Share" }).count(), 0);
+    assert.equal(await activeRowText(page), "Highlight");
+    await page.locator(".mtrl-menu .mtrl-menu__item", { hasText: "Highlight" }).click();
+    await page.waitForFunction(() => document.querySelector(".mtrl-menu--visible") === null);
+    assert.equal(await page.evaluate(() => (window as unknown as { rowClicks: Record<string, number> }).rowClicks.Highlight), 1);
+  });
+}
+
 test("page selection does not turn automatic action rows into radios", async ({ page }) => {
   await visit(page);
   await mountFactory(page, {
