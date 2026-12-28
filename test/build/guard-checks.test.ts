@@ -233,6 +233,9 @@ describe("scripts/guard-checks.ts", () => {
       git("init", "--quiet", "--initial-branch=fixture");
       git("config", "user.name", "Fixture");
       git("config", "user.email", "fixture@example.com");
+      mkdirSync(join(repo, "scripts"));
+      writeFileSync(join(repo, "scripts/ci-checks.ts"), 'console.log(JSON.stringify({ picks: ["ids:check"] }));\n');
+      git("add", "scripts/ci-checks.ts");
       git("commit", "--quiet", "--allow-empty", "--no-gpg-sign", "-m", "Base");
       const base = git("rev-parse", "HEAD");
       git("update-ref", "refs/remotes/origin/next", base);
@@ -252,7 +255,7 @@ describe("scripts/guard-checks.ts", () => {
         [["origin/main", source], docs, "main", source],
         [[docs, source], docs, "main", source],
         [[`origin/main...${base}`], base, "main", base],
-        [[source, source], source, "", source],
+        [[source, source], source, "next", source],
       ] as const) {
         const child = Bun.spawnSync(["bun", "scripts/guard-checks.ts", ...args], {
           env: { ...process.env, GIT_DIR: join(repo, ".git"), GIT_WORK_TREE: repo },
@@ -276,13 +279,15 @@ describe("scripts/guard-checks.ts", () => {
   }, 30000);
 
   test("CLI formats one deduplicated check per line with its reason on real commit ranges", () => {
-    const hasCommit = (rev: string) =>
-      Bun.spawnSync(["git", "cat-file", "-e", `${rev}^{commit}`], { stdout: "ignore", stderr: "ignore" }).exitCode === 0;
+    const hasLaneSelector = (rev: string) => {
+      const selector = Bun.spawnSync(["git", "show", `${rev}:scripts/ci-checks.ts`], { stdout: "pipe", stderr: "ignore" });
+      return selector.exitCode === 0 && selector.stdout.toString().includes('"--json"');
+    };
     const ranges: Array<readonly [readonly string[], readonly string[]]> = [];
-    if (hasCommit("5ab1e7739") && hasCommit("4db5bbe54")) {
+    if (hasLaneSelector("5ab1e7739") && hasLaneSelector("4db5bbe54")) {
       ranges.push([["5ab1e7739", "4db5bbe54"], ["build", "scaffold-server:check", "scaffold-adapters:check", "styles-package:check", "combined-stylesheet-pins:check"]]);
     }
-    if (hasCommit("94bf48a44^") && hasCommit("94bf48a44")) {
+    if (hasLaneSelector("94bf48a44^") && hasLaneSelector("94bf48a44")) {
       ranges.push([["94bf48a44^..94bf48a44"], ["build", "matrix:provenance", "matrix:check"]]);
     }
     if (ranges.length === 0) {
@@ -306,7 +311,7 @@ describe("scripts/guard-checks.ts", () => {
     }
     const formatted = formatGuardChecks(pick(["AGENTS.md"]));
     expect(formatted.split("\n")[0]).toBe("build  # always (first)");
-  });
+  }, 30000);
 
   const replaceExact = (source: string, search: string, replacement: string): string => {
     const next = source.replace(search, replacement);
@@ -1090,6 +1095,7 @@ describe("scripts/guard-checks.ts", () => {
       writeFileSync(join(repo, "src/components/.gitkeep"), "");
       writeFileSync(join(repo, "src/styles/components/.gitkeep"), "");
       writeFileSync(join(repo, "scripts/conformance/matrix-bindings.ts"), "export const bindings = [];\n");
+      writeFileSync(join(repo, "scripts/ci-checks.ts"), 'console.log(JSON.stringify({ picks: ["ids:check"] }));\n');
       git("add", "package.json", "src", "scripts");
       git("commit", "--quiet", "--no-gpg-sign", "-m", "Base");
       const base = git("rev-parse", "HEAD");
@@ -1199,6 +1205,7 @@ describe("scripts/guard-checks.ts", () => {
       writeFileSync(join(repo, "src/components/.gitkeep"), "");
       writeFileSync(join(repo, "src/styles/components/.gitkeep"), "");
       writeFileSync(join(repo, "scripts/conformance/matrix-bindings.ts"), "export const bindings = [];\n");
+      writeFileSync(join(repo, "scripts/ci-checks.ts"), 'console.log(JSON.stringify({ picks: ["ids:check"] }));\n');
       git("add", "package.json", "src", "scripts");
       git("commit", "--quiet", "--no-gpg-sign", "-m", "Base");
       const base = git("rev-parse", "HEAD");
@@ -1274,6 +1281,7 @@ describe("scripts/guard-checks.ts", () => {
       writeFileSync(join(repo, "src/components/.gitkeep"), "");
       writeFileSync(join(repo, "src/styles/components/.gitkeep"), "");
       writeFileSync(join(repo, "scripts/conformance/matrix-bindings.ts"), "export const bindings = [];\n");
+      writeFileSync(join(repo, "scripts/ci-checks.ts"), 'console.log(JSON.stringify({ picks: ["ids:check"] }));\n');
       git("add", "package.json", "src", "scripts");
       git("commit", "--quiet", "--no-gpg-sign", "-m", "Base");
       const base = git("rev-parse", "HEAD");

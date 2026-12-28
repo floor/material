@@ -8,9 +8,8 @@
 // - shared/wide changes -> the core set (hostGroups + SMOKE, 34 checks), plus
 //   for shared style partials the checks of components whose stylesheets import
 //   the changed partial;
-// - slow-check rule -> `matrix:variants:check` moves to nightly/RC;
-//   `forced-colors-edges:check` runs when a stylesheet changes (otherwise nightly);
-//   `matrix:check` (scoped) and `core:check` (smoke) stay;
+// - guard-only slow-check filtering, then the trusted lane picks and
+//   merge-evidence requirements are added to the executable plan;
 // - shared pre-upgrade inputs -> every `*-server:check` and `*-adapters:check`;
 // - scripts/conformance/matrix-inputs.ts -> `matrix:provenance` and `matrix:check`;
 // - stylesheet changes -> `bun test test/styles`, `styles-package:check`,
@@ -32,7 +31,7 @@ import ts from "typescript";
 import type { Engine as BrowserEngine } from "../browser-checks/named-engines";
 import { browserSpecs } from "./browser-check-command";
 import { checkExercises, checksOfScript, componentFolders, componentImports, COVERS, DISPATCH_ONLY, elementIndex, GROUPS, hostGroups, NIGHTLY_ONLY, QUEUED_BRANCH, RELEASE_ONLY, select, SMOKE, type ElementIndex, type Imports } from "./ci-checks";
-import { formatGuardCheckLabel, type CheckComparison } from "./ci-check-plan";
+import { formatGuardCheckLabel, isGateSelectorFile, unionCheckScripts, type CheckComparison } from "./ci-check-plan";
 import { mergeCheckManifests, parseCheckManifest, type CheckManifest } from "./ci-check-manifests";
 import { componentStyles } from "./style-manifest";
 import { entries } from "./conformance/entries";
@@ -40,6 +39,8 @@ import { compareMatrix } from "./conformance/matrix-changes";
 import { sourceFiles } from "./conformance/matrix-hash";
 import { matrixBindings, matrixBuildInputs, matrixFixtureInputs } from "./conformance/matrix-inputs";
 import { readMatrixIndex } from "./conformance/matrix-store";
+import { changedFilesBetween, gateReleaseType, laneCoverageJobs, loadLaneSelectionAtBase, unionGuardJobs, type GuardJob } from "./gate-log";
+import { expectedCoverageJobs } from "./merge-evidence";
 import { PACKAGE_CHECKS, PACKAGE_JOB_CHECKS } from "./package-job-checks";
 
 export { PACKAGE_CHECKS, PACKAGE_JOB_CHECKS } from "./package-job-checks";
@@ -1020,15 +1021,6 @@ function changelogBaseBranch(ref: string, commit: string): string {
   return matching.length === 1 ? matching[0]! : "";
 }
 
-function changedFilesFromGit(range: string): string[] {
-  const child = Bun.spawnSync(["git", "diff", "--name-only", range], { stdout: "pipe", stderr: "pipe" });
-  if (child.exitCode !== 0) {
-    const err = child.stderr.toString().trim();
-    throw new Error(`git diff --name-only ${range} failed: ${err || `exit ${child.exitCode}`}`);
-  }
-  return child.stdout.toString().split("\n").map((line) => line.trim()).filter(Boolean);
-}
-
 function testFilesAtGitRef(ref: string): string[] {
   const tree = Bun.spawnSync(["git", "ls-tree", "-r", "--name-only", "-z", ref, "--", "test"], {
     stdout: "pipe",
@@ -1069,30 +1061,29 @@ function readJsonAtGitRef(ref: string, path: string): Record<string, unknown> | 
   }
 }
 
-function resolveRangeRefs(args: readonly string[]): { range: string; baseRef: string; headRef: string; requestedBase: string } {
+function resolveRangeRefs(args: readonly string[]): { baseRef: string; headRef: string; requestedBase: string } {
   if (args.length === 2) {
     const [baseRef, headRef] = args as readonly [string, string];
-    return { range: `${baseRef}..${headRef}`, baseRef, headRef, requestedBase: baseRef };
+    return { baseRef, headRef, requestedBase: baseRef };
   }
   const arg = args[0]!;
   if (arg.includes("...")) {
-    const [left = "HEAD", right = "HEAD"] = arg.split("...");
-    const mb = Bun.spawnSync(["git", "merge-base", left || "HEAD", right || "HEAD"], { stdout: "pipe", stderr: "pipe" });
-    const baseRef = mb.exitCode === 0 ? mb.stdout.toString().trim() : (left || "HEAD");
-    return { range: arg, baseRef, headRef: right || "HEAD", requestedBase: left || "HEAD" };
+    const [left, right] = arg.split("...");
+    const requestedBase = left || "HEAD";
+    const headRef = right || "HEAD";
+    const mb = Bun.spawnSync(["git", "merge-base", requestedBase, headRef], { stdout: "pipe", stderr: "pipe" });
+    if (mb.exitCode !== 0) throw new Error(mb.stderr.toString().trim() || "could not resolve merge base");
+    return { baseRef: mb.stdout.toString().trim(), headRef, requestedBase };
   }
   if (arg.includes("..")) {
-    const [left = "HEAD", right = "HEAD"] = arg.split("..");
-    return { range: arg, baseRef: left || "HEAD", headRef: right || "HEAD", requestedBase: left || "HEAD" };
+    const [left, right] = arg.split("..");
+    const baseRef = left || "HEAD";
+    return { baseRef, headRef: right || "HEAD", requestedBase: baseRef };
   }
-  return { range: `${arg}..HEAD`, baseRef: arg, headRef: "HEAD", requestedBase: arg };
+  return { baseRef: arg, headRef: "HEAD", requestedBase: arg };
 }
 
-export const isSelectorFile = (file: string): boolean =>
-  file === "scripts/guard-checks.ts" ||
-  file === "scripts/package-job-checks.ts" ||
-  file === "scripts/ci-checks.ts" ||
-  file.startsWith("scripts/ci-checks/");
+export const isSelectorFile = isGateSelectorFile;
 
 export function mergeBaseSelectorChecks(
   headChecks: readonly GuardCheck[],
@@ -1244,16 +1235,17 @@ if (import.meta.main) {
     console.error("Usage: bun scripts/guard-checks.ts <base> <head> | <base>..<head> [--json]");
     process.exit(1);
   }
-  const { range, baseRef, headRef, requestedBase } = resolveRangeRefs(args);
-  const files = changedFilesFromGit(range);
+  const { baseRef, headRef, requestedBase } = resolveRangeRefs(args);
   const baseCommit = revParse(`${baseRef}^{commit}`);
   const headCommit = revParse(`${headRef}^{commit}`);
-  if (!baseCommit || !headCommit) throw new Error(`Invalid comparison range: ${range}`);
+  if (!baseCommit || !headCommit) throw new Error(`Invalid comparison range: ${baseRef}...${headRef}`);
+  const files = changedFilesBetween(baseCommit, headCommit);
   const comparison = {
     base: baseCommit,
-    branch: changelogBaseBranch(requestedBase, requestedBase === baseRef ? baseCommit : revParse(`${requestedBase}^{commit}`)),
+    branch: process.env.CI_GUARD_BASE_REF || changelogBaseBranch(requestedBase, requestedBase === baseRef ? baseCommit : revParse(`${requestedBase}^{commit}`)) || "next",
     head: headCommit,
   };
+  if (!/^[a-zA-Z0-9._/-]+$/.test(comparison.branch)) throw new Error("Invalid gate comparison branch");
   // Read changed package scripts and CI definitions/manifests from the candidate's
   // Git tree. The test inventory below also comes from the candidate.
   let packageJsonDiff: PackageJsonDiff | undefined;
@@ -1296,7 +1288,9 @@ if (import.meta.main) {
     collectMatrixInputPaths(root),
     matrixComponentsChanged(root, baseCommit, headCommit),
   ]);
-  const scripts = headScripts ?? localPkg.scripts;
+  const trustedScripts = (readJsonAtGitRef(baseCommit, "package.json") as { scripts?: Record<string, string> } | null)?.scripts;
+  const scripts = isInnerBaseRun ? trustedScripts ?? localPkg.scripts
+    : unionCheckScripts(trustedScripts, headScripts ?? localPkg.scripts) ?? localPkg.scripts;
   const [imports, elements] = await Promise.all([
     componentImports(components),
     existsSync(join(root, "src/elements")) ? elementIndex(components) : Promise.resolve(undefined),
@@ -1313,11 +1307,48 @@ if (import.meta.main) {
     const baseCheckNames = runBaseSelectorChecks(root, baseCommit, headCommit);
     checks = mergeBaseSelectorChecks(checks, baseCheckNames);
   }
+  // The inner selector contributes its own guard picks. The outer plan adds
+  // the lane and merge-evidence requirements once, after guard-only filters.
+  const reasons = new Map(guardPicks(checks, comparison).map(pick => [pick.command, pick.reason]));
+  const docs = gateReleaseType(comparison, files, labels) === "docs";
+  let jobs: GuardJob[] = guardJobs(checks, labels, comparison, scripts);
+  if (!isInnerBaseRun) {
+    const removedFiles = files.filter(file => file.endsWith(".test.ts") && !testFiles.includes(file));
+    const laneSelection = loadLaneSelectionAtBase(baseCommit, headCommit, root, docs ? "docs" : null, {
+      comparison, removedFiles, labels,
+    });
+    const laneJobs = laneCoverageJobs(laneSelection, comparison).map(job => {
+      const specs = job.engine && browserSpecs(job.check, job.command, scripts[job.check]);
+      return specs ? { ...job, specs } : job;
+    });
+    for (const { command } of laneJobs) {
+      if (!reasons.has(command)) reasons.set(command, "merge lane selector");
+    }
+    const coverage = expectedCoverageJobs(files, comparison, {
+      baseScripts: trustedScripts,
+      headScripts: scripts,
+      removedFiles,
+    });
+    for (const { command } of [...coverage, ...(laneSelection.baseCoverage ?? [])]) {
+      if (!reasons.has(command)) reasons.set(command, "merge evidence coverage");
+    }
+    jobs = unionGuardJobs(jobs, laneJobs, laneSelection.baseCoverage ?? [], coverage);
+  }
+  if (docs) jobs = jobs.filter(job => job.engine === null);
+  const picks = [...new Map(jobs.map(job => [job.command, {
+    command: job.command,
+    kind: job.engine ? "browser" : guardKind(job.check),
+    reason: reasons.get(job.command)!,
+  }])).values()];
   if (json) {
-    const picks = guardPicks(checks, comparison);
-    const jobs = guardJobs(checks, labels, comparison, scripts);
     console.log(JSON.stringify({ base: baseCommit, head: headCommit, picks, jobs }));
   } else {
-    console.log(formatGuardChecks(checks, comparison));
+    const names = new Map(jobs.map(job => [
+      job.command,
+      job.command === guardCommand(job.check, comparison)
+        ? formatGuardCheckLabel(job.check, comparison)
+        : job.command,
+    ]));
+    console.log(picks.map(({ command, reason }) => `${names.get(command)}  # ${reason}`).join("\n"));
   }
 }

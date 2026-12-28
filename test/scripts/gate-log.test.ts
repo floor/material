@@ -9,6 +9,7 @@ import {
   isReleaseGateLog,
   parseRunRecords,
   renderGateLog,
+  unionGuardJobs,
   verifyGateLogCoverage,
   withFullGroups,
   type GuardComparisonRef,
@@ -16,6 +17,7 @@ import {
   type GuardPlan,
   type RunRecord,
 } from "../../scripts/gate-log";
+import { laneCommands } from "../../scripts/ci-check-plan";
 import { GROUPS } from "../../scripts/ci-checks";
 import { guardKind, PACKAGE_CHECKS } from "../../scripts/guard-checks";
 import { parseGateLog, type MergeEvidenceRules } from "../../scripts/merge-evidence";
@@ -77,6 +79,38 @@ describe("scripts/gate-log.ts", () => {
     }
     expect(declaredEnginesOfCheck("elements:check:a")).toContain("chromium");
     expect(declaredEnginesOfCheck("lint")).toEqual([]);
+  });
+
+  test("requires passing plain and bound lane rows even if the supplied guard plan omits them", () => {
+    const comparison = { base: BASE, head: HEAD, branch: "next" };
+    const selectorCommands = laneCommands(["matrix:check", "matrix:variants:check"], comparison);
+    const bound = `MATRIX_BASE_SHA=${BASE} bun run matrix:check`;
+    const plain = "bun run matrix:check";
+    const variants = "bun run matrix:variants:check";
+    expect(selectorCommands).toEqual([bound, plain, variants]);
+    const matrixJobs: GuardJob[] = selectorCommands.map(command => ({
+      check: command === variants ? "matrix:variants:check" : "matrix:check",
+      command,
+      engine: "chromium",
+    }));
+    const jobs = unionGuardJobs(SAMPLE_JOBS, [{ ...matrixJobs[0]!, engine: null }], matrixJobs);
+    expect(jobs.filter(job => job.command === bound)).toEqual([matrixJobs[0]!]);
+    const records = [...SAMPLE_RECORDS, ...matrixJobs.map(job => ({ command: job.command, exitCode: 0, seconds: 1 }))];
+    for (const omitted of [undefined, ...selectorCommands]) {
+      const markdown = renderGateLog({
+        base: BASE,
+        head: HEAD,
+        lane: "core",
+        jobs: jobs.filter(job => job.command !== omitted),
+        records: records.filter(record => record.command !== omitted),
+        size: "1,150,050 B packed.",
+        signature: "**Agent:** Gemini Neon 4 · reviewer",
+      });
+      const result = verifyGateLogCoverage(markdown, SAMPLE_JOBS, RULES, { comparison, selectorCommands });
+      expect(result.ok).toBe(omitted === undefined);
+      expect(result.missing).toEqual(omitted ? [omitted] : []);
+      expect(result.gaps).toEqual(omitted ? [`the gate log is missing passing rows for selector picks: ${omitted}`] : []);
+    }
   });
 
   test("renderGateLog builds a valid v1 log from guard-checks jobs and actual run outputs", () => {
@@ -361,6 +395,9 @@ describe("scripts/gate-log.ts", () => {
       mkdirSync(join(dir, "scripts"), { recursive: true });
       writeFileSync(join(dir, "scripts/generate-themes.ts"), "export {};\n");
       writeFileSync(join(dir, "src/components/button/button.ts"), "export const value = 1;\n");
+      writeFileSync(join(dir, "scripts/ci-checks.ts"), 'console.log(JSON.stringify({ picks: ["ids:check"] }));\n');
+      writeFileSync(join(dir, "package.json"), JSON.stringify({ scripts: { "ids:check": "true" } }));
+      git("add", "scripts/ci-checks.ts", "package.json");
       git("add", "scripts/generate-themes.ts", "src/components/button/button.ts");
       git("commit", "-q", "-m", "base");
       const baseSha = git("rev-parse", "HEAD");
@@ -373,7 +410,7 @@ describe("scripts/gate-log.ts", () => {
         head: headSha,
         jobs: [
           { check: "lint", command: "printf ok", engine: null },
-          { check: "bun test test/build", command: "true", engine: null },
+          { check: "ids:check", command: "bun run ids:check", engine: null },
         ],
       };
       const planPath = join(dir, "plan.json");
@@ -391,7 +428,7 @@ describe("scripts/gate-log.ts", () => {
       const recorded = parseRunRecords(readFileSync(runsPath, "utf8").trimEnd().split("\n").slice(1, -1).join("\n"));
       expect(recorded.map((r) => ({ command: r.command, exitCode: r.exitCode, declaredEngines: r.declaredEngines }))).toEqual([
         { command: "printf ok", exitCode: 0, declaredEngines: undefined },
-        { command: "true", exitCode: 0, declaredEngines: undefined },
+        { command: "bun run ids:check", exitCode: 0, declaredEngines: undefined },
       ]);
 
       const renderRes = Bun.spawnSync(
@@ -809,6 +846,9 @@ describe("scripts/gate-log.ts", () => {
       mkdirSync(join(dir, "scripts"), { recursive: true });
       writeFileSync(join(dir, "scripts/generate-themes.ts"), "export {};\n");
       writeFileSync(join(dir, "README.md"), "base\n");
+      writeFileSync(join(dir, "scripts/ci-checks.ts"), 'console.log(JSON.stringify({ picks: ["ids:check"] }));\n');
+      writeFileSync(join(dir, "package.json"), JSON.stringify({ scripts: { "ids:check": "true" } }));
+      git("add", "scripts/ci-checks.ts", "package.json");
       git("add", "scripts/generate-themes.ts", "README.md");
       git("commit", "-q", "-m", "base");
       const baseSha = git("rev-parse", "HEAD");
@@ -820,7 +860,7 @@ describe("scripts/gate-log.ts", () => {
       const plan: GuardPlan = {
         base: baseSha,
         head: headSha,
-        jobs: [{ check: "bun test test/build", command: "true", engine: null }],
+        jobs: [{ check: "ids:check", command: "bun run ids:check", engine: null }],
       };
       const planPath = join(dir, "plan.json");
       const runsPath = join(dir, "runs.jsonl");
@@ -886,6 +926,9 @@ describe("scripts/gate-log.ts", () => {
       mkdirSync(join(dir, "src/theme"), { recursive: true });
       writeFileSync(join(dir, "scripts/generate-themes.ts"), 'import { value } from "../src/theme/base-only";\nexport { value };\n');
       writeFileSync(join(dir, "src/theme/base-only.ts"), "export const value = 1;\n");
+      writeFileSync(join(dir, "scripts/ci-checks.ts"), 'console.log(JSON.stringify({ picks: ["ids:check"] }));\n');
+      writeFileSync(join(dir, "package.json"), JSON.stringify({ scripts: { "ids:check": "true" } }));
+      git("add", "scripts/ci-checks.ts", "package.json");
       git("add", "scripts/generate-themes.ts", "src/theme/base-only.ts");
       git("commit", "-q", "-m", "base");
       const baseSha = git("rev-parse", "HEAD");
@@ -897,7 +940,7 @@ describe("scripts/gate-log.ts", () => {
       const plan: GuardPlan = {
         base: baseSha,
         head: headSha,
-        jobs: [{ check: "bun test test/build", command: "true", engine: null }],
+        jobs: [{ check: "ids:check", command: "bun run ids:check", engine: null }],
       };
       const planPath = join(dir, "plan.json");
       const runsPath = join(dir, "runs.jsonl");
@@ -1037,6 +1080,9 @@ describe("scripts/gate-log.ts", () => {
       mkdirSync(join(dir, "scripts"), { recursive: true });
       writeFileSync(join(dir, "scripts/generate-themes.ts"), "export {};\n");
       writeFileSync(join(dir, "CHANGELOG.md"), "# Changelog\n");
+      writeFileSync(join(dir, "scripts/ci-checks.ts"), 'console.log(JSON.stringify({ picks: ["ids:check"] }));\n');
+      writeFileSync(join(dir, "package.json"), JSON.stringify({ scripts: { "ids:check": "true", "core:check": "true" } }));
+      git("add", "scripts/ci-checks.ts", "package.json");
       git("add", "scripts/generate-themes.ts", "CHANGELOG.md");
       git("commit", "-q", "-m", "base");
       const baseSha = git("rev-parse", "HEAD");
@@ -1048,7 +1094,7 @@ describe("scripts/gate-log.ts", () => {
       const plan: GuardPlan = {
         base: baseSha,
         head: headSha,
-        jobs: [{ check: "bun test test/build", command: "true", engine: null }],
+        jobs: [{ check: "ids:check", command: "bun run ids:check", engine: null }],
       };
       const planPath = join(dir, "plan.json");
       const runsPath = join(dir, "runs.jsonl");
@@ -1076,7 +1122,7 @@ describe("scripts/gate-log.ts", () => {
         head: headSha,
         lane: "core",
         jobs: plan.jobs,
-        records: [{ command: "true", exitCode: 0, seconds: 0 }],
+        records: [{ command: "bun run ids:check", exitCode: 0, seconds: 0 }],
         size: "own 0 B",
         signature: "**Agent:** Gemini Neon 4 · reviewer",
       });

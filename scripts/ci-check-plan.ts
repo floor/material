@@ -67,6 +67,33 @@ export const formatPlanCommands = (
   return picks.map((pick) => formatCheckCommand(pick, resolved));
 };
 
+/** Changes to any of these inputs must retain the trusted base's selection. */
+export const isGateSelectorFile = (file: string): boolean =>
+  file === "package.json"
+  || file === "scripts/guard-checks.ts"
+  || file === "scripts/package-job-checks.ts"
+  || file === "scripts/ci-checks.ts"
+  || file === "scripts/merge-evidence.ts"
+  || file === "scripts/ci-check-plan.ts"
+  || file === "scripts/gate-log.ts"
+  || file === "scripts/release-scope.ts"
+  || file.startsWith("scripts/ci-checks/");
+
+/** A candidate script map can add checks to the trusted base's inventory. */
+export const unionCheckScripts = (
+  baseScripts?: Readonly<Record<string, string>>,
+  headScripts?: Readonly<Record<string, string>>,
+): Readonly<Record<string, string>> | undefined =>
+  baseScripts ? { ...baseScripts, ...headScripts } : headScripts;
+
+/** The lane accepts plain selector commands and comparison-bound jobs need their exact inputs. */
+export function laneCommands(picks: readonly string[], comparison: CheckComparison): string[] {
+  return [...new Set(picks.flatMap(check => [
+    formatCheckCommand(check, comparison),
+    formatCheckCommand(check),
+  ]))];
+}
+
 /**
  * Normalize an expected job command when verifying a gate log against a
  * caller-supplied trusted comparison ref:

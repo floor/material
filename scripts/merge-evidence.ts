@@ -18,10 +18,10 @@ import {
 } from "./main-ci-proof";
 import { prPolicyRequest, resolvePrPolicyTargets, type PrSignalRequest, type SignalPull } from "./pr-policy-signal";
 import { isVerifiedReleaseBotCommit, RELEASE_BOT_BRANCH_RE, RELEASE_BOT_LOGIN, verifyCrossLabSign } from "./release-on-merge";
-import { declaredEnginesOfCheck, gateOfJob, verifyGateLogCoverage, type GuardJob } from "./gate-log";
-import { checksReferencingFile, formatCheckCommand } from "./ci-check-plan";
+import { declaredEnginesOfCheck, gateOfJob, laneCoverageJobs, readRemoteLaneSelection, verifyGateLogCoverage, type GuardJob, type LaneCoverageContext, type LaneSelection } from "./gate-log";
+import { checksReferencingFile, formatCheckCommand, isGateSelectorFile, laneCommands, unionCheckScripts } from "./ci-check-plan";
 import { GROUPS, selectionRequiresFullGroups } from "./ci-checks";
-import { classifyReleasePr, isPackageJsonVersionOnly } from "./release-scope";
+import { classifyReleasePr, isPackageJsonVersionOnly, type ReleaseType } from "./release-scope";
 import {
   attributeHistoryOnlySync,
   parseHistorySyncDeclaration,
@@ -251,6 +251,9 @@ export interface EvidenceInput {
   teamLogins?: readonly string[];
   expectedJobs?: readonly GuardJob[];
   requireFullGroups?: boolean;
+  readLaneSelection?: (
+    base: string, files: readonly string[], releaseType: ReleaseType | null, context: LaneCoverageContext,
+  ) => LaneSelection | Promise<LaneSelection>;
   readPackageJson?: (ref: string) => Record<string, unknown> | null | Promise<Record<string, unknown> | null>;
   compare: (base: string, head: string) => CompareInfo | null | Promise<CompareInfo | null>;
   run: (id: string) => RunInfo | null | Promise<RunInfo | null>;
@@ -947,7 +950,8 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
       const comparison = { base: next ?? branchTip, branch: pull.base.ref, head };
       let requireFullGroups: boolean;
       let releaseType: "minor" | "patch" | "docs" | null = null;
-      const needsDirectScripts = input.expectedJobs === undefined && changedFiles.some(isDirectCheckFile);
+      const needsDirectScripts = input.expectedJobs === undefined
+        && changedFiles.some(file => isDirectCheckFile(file) || (input.readPackageJson && isGateSelectorFile(file)));
       const effectiveCoverage: ExpectedCoverageOptions = { removedFiles: input.removedFiles };
       let basePkg: Record<string, unknown> | null = null;
       let headPkg: Record<string, unknown> | null = null;
@@ -955,7 +959,7 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
       let packageEvidenceInvalid = false;
       if (pull.base.ref === "main" || needsDirectScripts) {
         const refs = [
-          { side: "base", ref: pull.base.sha },
+          { side: "base", ref: branchTip },
           { side: "head", ref: head },
         ] as const;
         const reads = await Promise.allSettled(refs.map(async ({ ref }) =>
@@ -1004,17 +1008,34 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
       } else {
         requireFullGroups = !historyOnlyValid && selectionRequiresFullGroups({
           files: changedFiles,
-          scripts: effectiveCoverage.headScripts,
+          scripts: unionCheckScripts(effectiveCoverage.baseScripts, effectiveCoverage.headScripts),
           labels: (pull.labels ?? []).map(label => label.name ?? "").filter(Boolean),
         }).full;
       }
-      const allJobs = input.expectedJobs ?? expectedCoverageJobs(changedFiles, comparison, effectiveCoverage);
+      const laneSelection: LaneSelection = historyOnlyValid || !input.readLaneSelection
+        ? { picks: [], engines: {} }
+        : await input.readLaneSelection(branchTip, changedFiles, releaseType, {
+            comparison,
+            removedFiles: input.removedFiles,
+            labels: (pull.labels ?? []).flatMap(label => label.name ? [label.name] : []),
+          });
+      const picks = releaseType === "docs"
+        ? laneSelection.picks.filter(check => !laneSelection.engines[check]?.length)
+        : laneSelection.picks;
+      const allJobs = [
+        ...(laneSelection.baseCoverage ?? []),
+        ...(input.expectedJobs ?? expectedCoverageJobs(changedFiles, comparison, effectiveCoverage)),
+        ...laneCoverageJobs({ ...laneSelection, picks }, comparison),
+      ];
       const requiredJobs = releaseType === "docs"
         ? allJobs.filter(job => gateOfJob(job) === "static")
         : allJobs;
       const coverage = verifyGateLogCoverage(gateComment.body ?? "", requiredJobs, rules, {
+        selectorCommands: laneCommands(picks, comparison),
+        selectorFullCi: releaseType === "minor" || releaseType === "patch",
         requireFullGroups,
         comparison,
+        baseScripts: laneSelection.baseScripts ?? effectiveCoverage.baseScripts,
         headScripts: effectiveCoverage.headScripts,
         changedFiles: historyOnlyValid ? undefined : changedFiles,
         extraCorePaths: historyOnlyValid ? undefined : input.extraCorePaths,
@@ -1515,7 +1536,10 @@ export const recheckHistorySyncAtPublish = async (
   }
 };
 
-export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number> {
+export async function main(
+  env: NodeJS.ProcessEnv = process.env,
+  loadLaneSelection: typeof readRemoteLaneSelection = readRemoteLaneSelection,
+): Promise<number> {
   const args = process.argv.slice(2);
   const argValue = (name: string): string | undefined => {
     const index = args.indexOf(name);
@@ -1695,6 +1719,7 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
         runJobs: id => listRunJobs(readRequest, id),
         commitPulls: sha => listCommitPulls(request, sha),
         removedFiles,
+        readLaneSelection: (base, files, releaseType, context) => loadLaneSelection(repository, base, files, releaseType, context),
         readPackageJson: async ref => {
           const label = `package.json at ${ref.slice(0, 12)}`;
           const response = await readRequest(`contents/package.json?ref=${encodeURIComponent(ref)}`);

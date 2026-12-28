@@ -19,12 +19,13 @@ import { join, resolve } from "node:path";
 import { stripVTControlCharacters } from "node:util";
 import { pack, packBySeconds, runUnit, unitFailed, type Timings } from "../browser-checks/timings";
 import type { BrowserSpec } from "./browser-check-command";
-import { GROUPS, selectionRequiresFullGroups } from "./ci-checks";
-import { formatCheckCommand, normalizeExpectedCommand } from "./ci-check-plan";
+import { GROUPS, QUEUED_BRANCH, selectionRequiresFullGroups } from "./ci-checks";
+import { formatCheckCommand, isGateSelectorFile, laneCommands, normalizeExpectedCommand, unionCheckScripts } from "./ci-check-plan";
 import { noBrowserUnitsResult, planBrowserChecks, withBrowserSpecs, type BrowserGatePlan, type BrowserGateUnit } from "./gate-browser-plan";
 import { planDigest, readRunEvidence, RUN_SCOPES, type LanePacking, type RunItem, type RunMode, type RunScope, type RunStart } from "./gate-run-evidence";
 import { laneOfChangedFiles, parseGateLog, resolveThemeCorePaths, type MergeEvidenceRules, type ParsedGateLog } from "./merge-evidence";
 import { PACKAGE_CHECKS } from "./package-job-checks";
+import { classifyReleasePr, isPackageJsonVersionOnly, type ReleaseType } from "./release-scope";
 
 export type GateKind = "repro" | "static" | "tests" | "build" | "package" | "browser" | "extra";
 
@@ -85,6 +86,10 @@ export interface RenderGateLogOptions {
 }
 
 export interface VerifyGateLogOptions {
+  /** Exact passing rows demanded by the merge lane's trusted selector. */
+  selectorCommands?: readonly string[];
+  /** Stable releases can prove browser rows with their verified Full CI run. */
+  selectorFullCi?: boolean;
   /** Require every browser check in `GROUPS` (e.g. for a release gate log). */
   requireFullGroups?: boolean;
   /** Comparison metadata for formatting GROUPS commands (e.g. MATRIX_BASE_SHA=<base>). */
@@ -95,7 +100,8 @@ export interface VerifyGateLogOptions {
   /** Changed files used to derive the lane with laneOfChangedFiles; the log Lane must match. */
   changedFiles?: readonly string[];
   extraCorePaths?: readonly string[];
-  /** Scripts map from `head`'s package.json; when provided, full-GROUPS checks not defined at `head` are skipped. */
+  /** Trusted base and candidate script inventories, unioned for full-GROUPS coverage. */
+  baseScripts?: Readonly<Record<string, string>>;
   headScripts?: Readonly<Record<string, string>>;
 }
 
@@ -193,6 +199,24 @@ export function fullGroupsJobs(
     }
   }
   return out;
+}
+
+/** Combine required rows, preferring an engine-specific job over an unbound duplicate. */
+export function unionGuardJobs(...lists: readonly (readonly GuardJob[])[]): GuardJob[] {
+  const commands = new Map<string, Map<string | null, GuardJob>>();
+  for (const list of lists) {
+    for (const job of list) {
+      let engines = commands.get(job.command);
+      if (!engines) commands.set(job.command, engines = new Map());
+      if (job.engine) engines.delete(null);
+      else if (engines.size > 0) continue;
+      const previous = engines.get(job.engine);
+      if (!previous || (!previous.specs && job.specs)) engines.set(job.engine, job);
+    }
+  }
+  const order: readonly GateKind[] = ["build", "static", "package", "tests", "browser"];
+  return [...commands.values()].flatMap(engines => [...engines.values()])
+    .sort((left, right) => order.indexOf(gateOfJob(left)) - order.indexOf(gateOfJob(right)));
 }
 
 /** Merge `guard-checks --json` jobs with the full `GROUPS` browser set. */
@@ -472,18 +496,26 @@ export function verifyGateLogCoverage(
   const hasPassingFullBunTest = byCommand.get("bun test")?.result === "pass";
 
   const comparison = options.comparison;
-  const jobsToCheck = requireFullGroups ? withFullGroups(expectedJobs, comparison, options.headScripts) : expectedJobs;
+  const selectorCommands = new Set(options.selectorCommands);
+  const jobsToCheck = requireFullGroups
+    ? withFullGroups(expectedJobs, comparison, unionCheckScripts(options.baseScripts, options.headScripts))
+    : expectedJobs;
 
   const expectedByCommand = new Map<string, { isBrowser: boolean }>();
   const expectedEngines = new Set<string>();
   for (const job of jobsToCheck) {
-    const command = normalizeExpectedCommand(job.check, job.command, comparison);
+    const command = selectorCommands.has(job.command)
+      ? job.command
+      : normalizeExpectedCommand(job.check, job.command, comparison);
     const prev = expectedByCommand.get(command);
     if (!prev) expectedByCommand.set(command, { isBrowser: job.engine !== null });
     else if (job.engine !== null) prev.isBrowser = true;
     if (job.engine) expectedEngines.add(job.engine);
   }
 
+  for (const command of selectorCommands) {
+    if (!expectedByCommand.has(command)) expectedByCommand.set(command, { isBrowser: false });
+  }
   const missing: string[] = [];
   const failed: string[] = [];
   const invalidNa: string[] = [];
@@ -498,6 +530,11 @@ export function verifyGateLogCoverage(
     if (row.result === "pass") continue;
     if (row.result === "fail") {
       failed.push(command);
+      continue;
+    }
+    if (selectorCommands.has(command)
+        && !(options.selectorFullCi && isBrowser && FULL_CI_NA_RE.test(row.result))) {
+      invalidNa.push(`${command} (${row.result})`);
       continue;
     }
     // Only specific, justified n/a forms may cover a required pick:
@@ -538,10 +575,14 @@ export function verifyGateLogCoverage(
     }
   }
 
+  const missingSelectorCommands = missing.filter(command => selectorCommands.has(command));
   const gaps = [
     ...parsed.gaps,
     ...laneGaps,
-    ...missing.map((command) => `missing guard-checks pick: ${command}`),
+    ...(missingSelectorCommands.length
+      ? [`the gate log is missing passing rows for selector picks: ${missingSelectorCommands.join(", ")}`]
+      : []),
+    ...missing.filter(command => !selectorCommands.has(command)).map((command) => `missing guard-checks pick: ${command}`),
     ...invalidNa.map((detail) => `disallowed n/a on required pick: ${detail}`),
     ...missingEngines.map((engine) => `missing browser engine in Engines line: ${engine}`),
     ...fullCiGaps,
@@ -563,24 +604,7 @@ function loadDefaultRules(): MergeEvidenceRules {
   return JSON.parse(readFileSync(path, "utf8")) as MergeEvidenceRules;
 }
 
-/**
- * Run the base commit's own `scripts/guard-checks.ts` from a detached worktree
- * checked out at `base`, never the current working tree's selector.
- */
-export function loadGuardPlanFromBase(
-  base: string,
-  head: string,
-  repoRoot = resolve(import.meta.dir, ".."),
-  selectorRef = base,
-): GuardPlan {
-  const gitDirRes = Bun.spawnSync(["git", "-C", repoRoot, "rev-parse", "--absolute-git-dir"], {
-    stdout: "pipe",
-    stderr: "pipe",
-  });
-  if (gitDirRes.exitCode !== 0) {
-    throw new Error(`rev-parse --absolute-git-dir failed: ${gitDirRes.stderr.toString().trim()}`);
-  }
-  const gitDir = gitDirRes.stdout.toString().trim();
+function withSelectorArchive<T>(repoRoot: string, selectorRef: string, run: (dir: string) => T): T {
   const tempDir = mkdtempSync(join(tmpdir(), "gate-log-base."));
   const tarPath = join(tempDir, ".base-archive.tar");
   try {
@@ -599,6 +623,156 @@ export function loadGuardPlanFromBase(
     if (untar.exitCode !== 0) {
       throw new Error(`tar extract at ${selectorRef} failed: ${untar.stderr.toString().trim()}`);
     }
+    return run(tempDir);
+  } finally {
+    rmSync(tempDir, { recursive: true, force: true });
+  }
+}
+
+export interface LaneSelection {
+  picks: readonly string[];
+  engines: Readonly<Record<string, readonly string[]>>;
+  baseCoverage?: readonly GuardJob[];
+  baseScripts?: Readonly<Record<string, string>>;
+}
+
+export interface LaneCoverageContext {
+  comparison: GuardComparisonRef;
+  removedFiles?: readonly string[];
+  labels?: readonly string[];
+}
+
+/** Run the deployed lane profile from the trusted branch's checkout. */
+function readArchivedLaneSelection(
+  base: string,
+  files: readonly string[],
+  repoRoot: string,
+  releaseType?: ReleaseType | null,
+  coverage?: LaneCoverageContext,
+): LaneSelection {
+  if (!files.length) return { picks: [], engines: {} };
+  return withSelectorArchive(repoRoot, base, dir => {
+    const changedFiles = join(dir, ".lane-changed-files");
+    writeFileSync(changedFiles, `${files.join("\n")}\n`);
+    const child = Bun.spawnSync(["bun", "scripts/ci-checks.ts", "select", "--json"], {
+      cwd: dir,
+      env: {
+        ...process.env,
+        CI_CHANGED_FILES: changedFiles,
+        CI_EVENT_NAME: "pull_request",
+        CI_BASE_REF: QUEUED_BRANCH,
+        CI_FAST_TIER: "1",
+        CI_LABELS: "",
+        CI_RUN_ALL: "",
+        CI_RELEASE_TYPE: releaseType === "docs" ? "docs" : "",
+        CI_BASE_SHA: "",
+        CI_HEAD_SHA: "",
+        GITHUB_OUTPUT: "",
+        GH_TOKEN: undefined,
+        GITHUB_TOKEN: undefined,
+      },
+      stdout: "pipe",
+      stderr: "pipe",
+    });
+    if (child.exitCode !== 0) throw new Error(`lane selector (${base.slice(0, 9)}) failed: ${child.stderr.toString().trim()}`);
+    const { picks } = JSON.parse(child.stdout.toString()) as { picks?: unknown };
+    if (!Array.isArray(picks) || picks.length === 0 || !picks.every(pick => typeof pick === "string" && pick.length > 0)) {
+      throw new Error(`lane selector (${base.slice(0, 9)}) did not return valid picks`);
+    }
+    if (coverage) {
+      writeFileSync(join(dir, ".lane-coverage"), JSON.stringify({ ...coverage, files }));
+    }
+    const policy = Bun.spawnSync(["bun", "--no-install", "--eval", `
+      import { existsSync } from "node:fs";
+      import * as selector from "./scripts/ci-checks.ts";
+      const declarations = selector.GROUPS ?? [];
+      const engines = Object.fromEntries(declarations.flatMap(group =>
+        group.checks.map(check => [check, group.browsers.split(/\\s+/).filter(Boolean)])));
+      let baseCoverage;
+      let baseScripts;
+      if (existsSync(".lane-coverage") && existsSync("scripts/merge-evidence.ts")) {
+        const { expectedCoverageJobs } = await import("./scripts/merge-evidence.ts");
+        const { comparison, files, removedFiles, labels } = await Bun.file(".lane-coverage").json();
+        ({ scripts: baseScripts } = await Bun.file("package.json").json());
+        baseCoverage = expectedCoverageJobs(files, comparison, { baseScripts, removedFiles, labels });
+      }
+      console.log(JSON.stringify({ engines, baseCoverage, baseScripts }));
+    `], { cwd: dir, stdout: "pipe", stderr: "pipe" });
+    if (policy.exitCode !== 0) throw new Error(`could not read trusted lane policy at ${base}: ${policy.stderr.toString().trim()}`);
+    const requirements = JSON.parse(policy.stdout.toString().trim().split("\n").at(-1)!) as Omit<LaneSelection, "picks">;
+    return { picks, ...requirements };
+  });
+}
+
+/** Use the pinned base locally. The hosted verifier supplies the live GitHub base tip. */
+export function loadLaneSelectionAtBase(
+  base: string,
+  head: string,
+  repoRoot = process.cwd(),
+  releaseType?: ReleaseType | null,
+  coverage?: LaneCoverageContext,
+): LaneSelection {
+  return readArchivedLaneSelection(base, changedFilesBetween(base, head, repoRoot), repoRoot, releaseType, coverage);
+}
+
+/** Fetch only the verified base tip. Candidate code never enters this checkout. */
+export function readRemoteLaneSelection(
+  repository: string,
+  base: string,
+  files: readonly string[],
+  releaseType: ReleaseType | null,
+  coverage: LaneCoverageContext,
+): LaneSelection {
+  if (!files.length) return { picks: [], engines: {} };
+  if (!/^[0-9a-f]{40}$/.test(base) || !/^[\w.-]+\/[\w.-]+$/.test(repository)) {
+    throw new Error("invalid trusted lane base or repository");
+  }
+  const repo = mkdtempSync(join(tmpdir(), "gate-lane-git."));
+  try {
+    const run = (args: readonly string[]) => {
+      const result = Bun.spawnSync(["git", "-C", repo, ...args], {
+        stdout: "pipe",
+        stderr: "pipe",
+        timeout: 60_000,
+        env: { ...process.env, GIT_TERMINAL_PROMPT: "0" },
+      });
+      if (result.exitCode !== 0) throw new Error(`could not read trusted lane base ${base}: ${result.stderr.toString().trim()}`);
+    };
+    run(["init", "--bare", "--quiet"]);
+    run(["fetch", "--quiet", "--no-tags", "--depth=1", `https://github.com/${repository}.git`, base]);
+    return readArchivedLaneSelection(base, files, repo, releaseType, coverage);
+  } finally {
+    rmSync(repo, { recursive: true, force: true });
+  }
+}
+
+/** Format the lane inventory with the browser engines declared by its groups. */
+export function laneCoverageJobs(selection: LaneSelection, comparison: GuardComparisonRef): GuardJob[] {
+  return selection.picks.flatMap(check => {
+    const engines = selection.engines[check] ?? [];
+    return laneCommands([check], comparison).flatMap(command =>
+      (engines.length ? engines : [null]).map(engine => ({ check, command, engine })),
+    );
+  });
+}
+
+/** Run the base commit's own guard selector in a trusted archive. */
+export function loadGuardPlanFromBase(
+  base: string,
+  head: string,
+  repoRoot = resolve(import.meta.dir, ".."),
+  selectorRef = base,
+  branch?: string,
+): GuardPlan {
+  const gitDirRes = Bun.spawnSync(["git", "-C", repoRoot, "rev-parse", "--absolute-git-dir"], {
+    stdout: "pipe",
+    stderr: "pipe",
+  });
+  if (gitDirRes.exitCode !== 0) {
+    throw new Error(`rev-parse --absolute-git-dir failed: ${gitDirRes.stderr.toString().trim()}`);
+  }
+  const gitDir = gitDirRes.stdout.toString().trim();
+  return withSelectorArchive(repoRoot, selectorRef, tempDir => {
     const repoNodeModules = join(repoRoot, "node_modules");
     const wtNodeModules = join(tempDir, "node_modules");
     if (existsSync(repoNodeModules) && !existsSync(wtNodeModules)) {
@@ -606,15 +780,13 @@ export function loadGuardPlanFromBase(
     }
     const child = Bun.spawnSync(
       ["bun", "run", join(tempDir, "scripts/guard-checks.ts"), base, head, "--json"],
-      { cwd: tempDir, env: { ...process.env, GIT_DIR: gitDir }, stdout: "pipe", stderr: "pipe" },
+      { cwd: tempDir, env: { ...process.env, GIT_DIR: gitDir, CI_GUARD_BASE_REF: branch }, stdout: "pipe", stderr: "pipe" },
     );
     if (child.exitCode !== 0) {
       throw new Error(`base guard-checks.ts (${base.slice(0, 9)}) failed (exit ${child.exitCode}): ${child.stderr.toString().trim()}`);
     }
     return JSON.parse(child.stdout.toString()) as GuardPlan;
-  } finally {
-    rmSync(tempDir, { recursive: true, force: true });
-  }
+  });
 }
 
 function parseFlags(argv: readonly string[]): { positional: string[]; flags: Map<string, string[]> } {
@@ -861,22 +1033,28 @@ async function runBrowserLanes(
 
 function runCommands(
   jobs: readonly GuardJob[],
-  base: string,
+  comparison: GuardComparisonRef,
   env: Record<string, string | undefined>,
   record: (result: RunRecord) => void,
 ): number {
   for (const job of jobs) {
     const gate = gateOfJob(job);
     const declaredEngines = gate === "browser" ? declaredEnginesOfCheck(job.check) : [];
-    const cleanupBaseline = job.check === "bottom-app-bar-toolbar:check"
-      ? preparePrototypeBaseline(base, process.cwd(), env)
-      : null;
+    const toolbar = job.check === "bottom-app-bar-toolbar:check";
+    const cleanupBaseline = toolbar ? preparePrototypeBaseline(comparison.base, process.cwd(), env) : null;
+    const jobEnv = toolbar ? { ...env, PROTOTYPE_BASE_SHA: comparison.base }
+      : job.command === "bun run changelog:check" ? {
+        ...env,
+        CHANGELOG_BASE: comparison.base,
+        CHANGELOG_BASE_REF: comparison.branch,
+        CHANGELOG_HEAD: comparison.head,
+      } : env;
     try {
       const t0 = Date.now();
       const child = Bun.spawnSync(["sh", "-c", job.command], {
         stdout: "pipe",
         stderr: "pipe",
-        env,
+        env: jobEnv,
       });
       const seconds = Math.round((Date.now() - t0) / 1000);
       const stderrLines = child.exitCode === 0 ? [] : child.stderr.toString().trim().split(/\r?\n/);
@@ -934,9 +1112,16 @@ async function runSubcommand(argv: readonly string[]): Promise<number> {
   if (actual.exitCode !== 0 || actual.stdout.toString().trim() !== plan.head) {
     throw new Error(`Gate run needs a checkout at ${plan.head}`);
   }
-  const comparison: GuardComparisonRef = { base: plan.base, branch: flags.get("branch")?.[0] ?? "next", head: plan.head };
-  const fullGroups = flags.has("full-groups") || flags.get("release")?.[0] === "minor";
-  const jobs = fullGroups ? withFullGroups(plan.jobs, comparison) : plan.jobs;
+  const releaseFlag = flags.get("release")?.[0];
+  const comparison: GuardComparisonRef = {
+    base: plan.base, branch: flags.get("branch")?.[0] ?? (releaseFlag === "docs" ? "main" : "next"), head: plan.head,
+  };
+  const docs = comparison.branch === "main"
+    && gateReleaseType(comparison, changedFilesBetween(plan.base, plan.head)) === "docs";
+  const fullGroups = !docs && (flags.has("full-groups") || releaseFlag === "minor");
+  const scripts = unionCheckScripts(readHeadPackageScripts(plan.base), readHeadPackageScripts(plan.head));
+  const jobs = fullGroups ? withFullGroups(plan.jobs, comparison, scripts)
+    : docs ? plan.jobs.filter(job => gateOfJob(job) !== "browser") : plan.jobs;
   const wanted = browserRunner(flags);
   const browserPlan = wanted === "planner" && (scope === "all" || scope === "browser") && existsSync("browser-checks/timings.ts")
     ? browserPlanAtHead(jobs, plan.head)
@@ -955,7 +1140,7 @@ async function runSubcommand(argv: readonly string[]): Promise<number> {
     count++;
   };
   const env = buildRunEnv(process.env, plan.head);
-  const commandExit = runCommands(scheduled.commands, plan.base, env, record);
+  const commandExit = runCommands(scheduled.commands, comparison, env, record);
   const exitCode = commandExit || (browserPlan
     ? await runBrowserLanes(browserPlan, plan.head, record, env, scheduled.units, scheduled.empty, part, parts)
     : 0);
@@ -963,8 +1148,9 @@ async function runSubcommand(argv: readonly string[]): Promise<number> {
   return exitCode;
 }
 
-function changedFilesBetween(base: string, head: string): string[] {
-  const res = Bun.spawnSync(["git", "diff", "--name-only", "--no-renames", `${base}...${head}`], {
+export function changedFilesBetween(base: string, head: string, repoRoot = process.cwd(), removedOnly = false): string[] {
+  const res = Bun.spawnSync(["git", "-C", repoRoot, "diff", "--name-only", "--no-renames",
+    ...(removedOnly ? ["--diff-filter=D"] : []), `${base}...${head}`], {
     stdout: "pipe",
     stderr: "pipe",
   });
@@ -983,15 +1169,41 @@ async function changedFilesAndCorePaths(base: string, head: string): Promise<{ c
   return { changedFiles, extraCorePaths };
 }
 
-function readHeadPackageScripts(head: string): Record<string, string> | undefined {
-  const res = Bun.spawnSync(["git", "show", `${head}:package.json`], { stdout: "pipe", stderr: "pipe" });
-  if (res.exitCode !== 0) return undefined;
+function readPackageAt(ref: string, repoRoot = process.cwd()): Record<string, unknown> | null {
+  const res = Bun.spawnSync(["git", "-C", repoRoot, "show", `${ref}:package.json`], { stdout: "pipe", stderr: "pipe" });
+  if (res.exitCode !== 0) return null;
   try {
-    const parsed = JSON.parse(res.stdout.toString()) as { scripts?: Record<string, string> };
-    return parsed.scripts && typeof parsed.scripts === "object" ? parsed.scripts : undefined;
+    return JSON.parse(res.stdout.toString()) as Record<string, unknown>;
   } catch {
-    return undefined;
+    return null;
   }
+}
+
+function scriptsOf(manifest: Record<string, unknown> | null): Record<string, string> | undefined {
+  const scripts = manifest?.scripts;
+  return scripts && typeof scripts === "object" ? scripts as Record<string, string> : undefined;
+}
+
+function readHeadPackageScripts(head: string): Record<string, string> | undefined {
+  return scriptsOf(readPackageAt(head));
+}
+
+export function gateReleaseType(
+  comparison: GuardComparisonRef,
+  files: readonly string[],
+  labels: readonly string[] = [],
+  repoRoot = process.cwd(),
+): ReleaseType | null {
+  if (comparison.branch !== "main") return null;
+  const base = readPackageAt(comparison.base, repoRoot);
+  const head = readPackageAt(comparison.head, repoRoot);
+  return classifyReleasePr({
+    files,
+    oldVersion: typeof base?.version === "string" ? base.version : null,
+    newVersion: typeof head?.version === "string" ? head.version : null,
+    packageJsonVersionOnly: isPackageJsonVersionOnly(base, head),
+    labels,
+  }).releaseType;
 }
 
 async function renderSubcommand(argv: readonly string[]): Promise<number> {
@@ -1006,8 +1218,7 @@ async function renderSubcommand(argv: readonly string[]): Promise<number> {
   const extraPaths = flags.get("extra-runs") ?? [];
   const extraPlanPath = flags.get("extra-plan")?.[0];
   const releaseFlag = flags.get("release")?.[0];
-  const fullGroups = flags.has("full-groups") || (Boolean(releaseFlag) && releaseFlag !== "docs");
-  const branch = flags.get("branch")?.[0] ?? "next";
+  const branch = flags.get("branch")?.[0] ?? (releaseFlag === "docs" ? "main" : "next");
   const repo = flags.get("repo")?.[0] ?? "floor/material";
 
   if (!planPath || !lane || !size || !agent || (runPaths.length === 0 && !fullCi)) {
@@ -1016,13 +1227,42 @@ async function renderSubcommand(argv: readonly string[]): Promise<number> {
   }
 
   const plan = JSON.parse(readFileSync(planPath, "utf8")) as GuardPlan;
-  if (isReleaseGateLog({ branch, fullCi, releaseFlag }) && !fullGroups) {
+  const { changedFiles, extraCorePaths } = await changedFilesAndCorePaths(plan.base, plan.head);
+  const comparison: GuardComparisonRef = { base: plan.base, branch, head: plan.head };
+  const releaseType = gateReleaseType(comparison, changedFiles);
+  const docs = releaseType === "docs";
+  const fullGroups = !docs && (flags.has("full-groups") || (Boolean(releaseFlag) && releaseFlag !== "docs"));
+  if (!docs && isReleaseGateLog({ changedFiles, branch, fullCi, releaseFlag }) && !fullGroups) {
     console.error("gate-log render: refusing to render a release gate log without --full-groups (release PRs must cover the full GROUPS + guard-checks set).");
     return 1;
   }
-  const headScripts = readHeadPackageScripts(plan.head);
-  const comparison: GuardComparisonRef = { base: plan.base, branch, head: plan.head };
-  const jobs = fullGroups ? withFullGroups(plan.jobs, comparison, headScripts) : plan.jobs;
+  const scripts = unionCheckScripts(readHeadPackageScripts(plan.base), readHeadPackageScripts(plan.head));
+  const jobs = fullGroups ? withFullGroups(plan.jobs, comparison, scripts)
+    : docs ? plan.jobs.filter(job => gateOfJob(job) !== "browser") : plan.jobs;
+  if (changedFiles.length) assertTrustedSelectorRef(plan.base, branch);
+  const laneSelection = loadLaneSelectionAtBase(plan.base, plan.head, process.cwd(), releaseType, {
+    comparison, removedFiles: changedFilesBetween(plan.base, plan.head, process.cwd(), true),
+  });
+  const selectorCommands = laneCommands(laneSelection.picks, comparison);
+  const planned = new Set(jobs.map(job => job.command));
+  const missing = selectorCommands.filter(command => !planned.has(command));
+  if (missing.length) {
+    console.error(`gate-log render: plan is missing selector picks: ${missing.join(", ")}`);
+    return 1;
+  }
+  {
+    const baseGuardJobs = changedFiles.some(isGateSelectorFile)
+      ? loadGuardPlanFromBase(plan.base, plan.head, process.cwd(), plan.base, branch).jobs
+      : [];
+    const missingBaseline = [...new Set([...baseGuardJobs, ...(laneSelection.baseCoverage ?? [])]
+      .filter(job => !docs || gateOfJob(job) !== "browser")
+      .map(job => normalizeExpectedCommand(job.check, job.command, comparison))
+      .filter(command => !planned.has(command)))];
+    if (missingBaseline.length) {
+      console.error(`gate-log render: plan is missing base guard picks: ${missingBaseline.join(", ")}`);
+      return 1;
+    }
+  }
   let browserPlan: BrowserGatePlan | undefined;
   let timings: GateLaneTimings | undefined;
   const timingsFor = (header: RunStart) => header.packing ? (timings ??= gateLaneTimingsAtHead(plan.head)) : undefined;
@@ -1047,11 +1287,6 @@ async function renderSubcommand(argv: readonly string[]): Promise<number> {
     const recorded = new Set(extraRecords.map((record) => record.command));
     const missing = extraPlan.jobs.find((job) => !recorded.has(job.command));
     if (missing) throw new Error(`${extraPlanPath}: missing extra evidence for ${missing.command}`);
-  }
-  const { changedFiles, extraCorePaths } = await changedFilesAndCorePaths(plan.base, plan.head);
-  if (isReleaseGateLog({ changedFiles, branch, fullCi, releaseFlag }) && !fullGroups) {
-    console.error("gate-log render: refusing to render a release gate log without --full-groups (release PRs must cover the full GROUPS + guard-checks set).");
-    return 1;
   }
   const signature = agent.startsWith("**Agent:**") ? agent : `**Agent:** ${agent}`;
   const rules = loadDefaultRules();
@@ -1085,6 +1320,21 @@ async function renderSubcommand(argv: readonly string[]): Promise<number> {
   return 0;
 }
 
+function assertTrustedSelectorRef(ref: string, branch: string): void {
+  if (!/^[0-9a-f]{40}$/.test(ref) || !/^[a-zA-Z0-9._/-]+$/.test(branch)) {
+    throw new Error("invalid trusted selector ref or branch");
+  }
+  const remotes = [`refs/remotes/origin/${branch}`, "refs/remotes/origin/main", "refs/remotes/origin/next"];
+  // A deliberately offline checkout can pin a selector explicitly. When
+  // protected remote refs are present the pin must be part of their history.
+  const refs = remotes.filter(protectedRef =>
+    Bun.spawnSync(["git", "show-ref", "--verify", "--quiet", protectedRef]).exitCode === 0,
+  );
+  if (refs.length && !refs.some(protectedRef =>
+    Bun.spawnSync(["git", "merge-base", "--is-ancestor", ref, protectedRef]).exitCode === 0,
+  )) throw new Error(`selector ref ${ref} is outside protected branch history`);
+}
+
 async function verifySubcommand(argv: readonly string[]): Promise<number> {
   const { positional, flags } = parseFlags(argv);
   const logPath = positional[0];
@@ -1104,24 +1354,14 @@ async function verifySubcommand(argv: readonly string[]): Promise<number> {
   const explicitBranch = flags.get("branch")?.[0];
   const releaseFlag = flags.get("release")?.[0];
   const repo = flags.get("repo")?.[0] ?? "floor/material";
-  let plan: GuardPlan;
-  if (planPath) {
-    plan = JSON.parse(readFileSync(planPath, "utf8")) as GuardPlan;
-  } else {
-    const base = baseOverride ?? preliminary.next;
-    if (!base || !preliminary.head) {
-      console.error("Cannot verify coverage: gate log is missing valid Head or Next SHA.");
-      for (const gap of preliminary.gaps) console.error(`  - ${gap}`);
-      return 1;
-    }
-    const selectorRef = flags.get("selector-ref")?.[0] ?? base;
-    plan = loadGuardPlanFromBase(base, preliminary.head, undefined, selectorRef);
+  const base = baseOverride ?? preliminary.next;
+  const head = preliminary.head;
+  if (!base || !head) {
+    console.error("Cannot verify coverage: gate log is missing valid Head or Next SHA.");
+    for (const gap of preliminary.gaps) console.error(`  - ${gap}`);
+    return 1;
   }
-
-  if (plan.head !== preliminary.head || plan.base !== (baseOverride ?? preliminary.next)) {
-    throw new Error("Gate log head or base does not match the plan");
-  }
-  const { changedFiles, extraCorePaths } = await changedFilesAndCorePaths(plan.base, plan.head);
+  const { changedFiles, extraCorePaths } = await changedFilesAndCorePaths(base, head);
   const detectedRelease = isReleaseGateLog({
     changedFiles,
     branch: explicitBranch,
@@ -1129,26 +1369,57 @@ async function verifySubcommand(argv: readonly string[]): Promise<number> {
     body,
     releaseFlag,
   });
-  const branch = explicitBranch ?? (detectedRelease ? "main" : baseOverride ? "main" : "next");
-  const headScripts = readHeadPackageScripts(plan.head);
-  const selectionFull = releaseFlag !== "docs"
-    && selectionRequiresFullGroups({ files: changedFiles, scripts: headScripts }).full;
-  const fullGroups = flags.has("full-groups") || (Boolean(releaseFlag) && releaseFlag !== "docs") || detectedRelease || selectionFull;
-  const comparison: GuardComparisonRef = { base: plan.base, branch, head: plan.head };
+  const branch = explicitBranch ?? (detectedRelease || baseOverride || releaseFlag === "docs" ? "main" : "next");
+  const comparison: GuardComparisonRef = { base, branch, head };
+  if (changedFiles.length) assertTrustedSelectorRef(base, branch);
+  const selectorRefArg = flags.get("selector-ref")?.[0];
+  const selectorRef = selectorRefArg
+    ? Bun.spawnSync(["git", "rev-parse", "--verify", "--end-of-options", `${selectorRefArg}^{commit}`], {
+      stdout: "pipe", stderr: "pipe",
+    }).stdout.toString().trim()
+    : base;
+  if (changedFiles.length || selectorRefArg) assertTrustedSelectorRef(selectorRef, branch);
+
+  const plan: GuardPlan = planPath ? JSON.parse(readFileSync(planPath, "utf8")) as GuardPlan
+    : loadGuardPlanFromBase(base, head, process.cwd(), base, branch);
+  if (plan.head !== head || plan.base !== base) throw new Error("Gate log head or base does not match the plan");
+  const baseJobs = planPath && changedFiles.some(isGateSelectorFile)
+    ? loadGuardPlanFromBase(base, head, process.cwd(), base, branch).jobs
+    : [];
+  const baseScripts = readHeadPackageScripts(base);
+  const headScripts = readHeadPackageScripts(head);
+  const scripts = unionCheckScripts(baseScripts, headScripts);
+  const releaseType = gateReleaseType(comparison, changedFiles);
+  const docs = releaseType === "docs";
+  const selectionFull = !docs && selectionRequiresFullGroups({ files: changedFiles, scripts }).full;
+  const fullGroups = !docs && (flags.has("full-groups") || (Boolean(releaseFlag) && releaseFlag !== "docs")
+    || detectedRelease || selectionFull);
+  const context = { comparison, removedFiles: changedFilesBetween(base, head, process.cwd(), true) };
+  const selectionRefs = [...new Set([base, selectorRef])];
+  const selections = selectionRefs.map(ref => readArchivedLaneSelection(ref, changedFiles, process.cwd(), releaseType, context));
+  const selectorCommands = laneCommands(selections.flatMap(selection => selection.picks), comparison);
+  const union = unionGuardJobs(baseJobs, plan.jobs, ...selections.flatMap(selection => [
+    selection.baseCoverage ?? [],
+    laneCoverageJobs(selection, comparison),
+  ]));
+  const jobs = docs ? union.filter(job => gateOfJob(job) !== "browser") : union;
   const needsBrowserPlan = preliminary.rows.some((row) => row.result.startsWith(NO_PLAYWRIGHT_UNITS));
   const browserPlan = needsBrowserPlan
-    ? browserPlanAtHead(fullGroups ? withFullGroups(plan.jobs, comparison, headScripts) : plan.jobs, plan.head)
+    ? browserPlanAtHead(fullGroups ? withFullGroups(jobs, comparison, scripts) : jobs, head)
     : undefined;
-  const result = verifyGateLogCoverage(body, plan.jobs, rules, {
+  const result = verifyGateLogCoverage(body, jobs, rules, {
+    selectorCommands,
+    selectorFullCi: releaseType === "minor" || releaseType === "patch",
     requireFullGroups: fullGroups,
     comparison,
-    fullCiCheck: (id, head) => verifyFullCiRun(id, head, repo),
+    fullCiCheck: (id, verifiedHead) => verifyFullCiRun(id, verifiedHead, repo),
     browserPlan,
     changedFiles,
     extraCorePaths,
+    baseScripts,
     headScripts,
   });
-  const expectedCount = fullGroups ? withFullGroups(plan.jobs, comparison, headScripts).length : plan.jobs.length;
+  const expectedCount = fullGroups ? withFullGroups(jobs, comparison, scripts).length : jobs.length;
   if (result.ok) {
     console.log(`gate-log verify: pass (${expectedCount} ${fullGroups ? "full-GROUPS + guard-checks" : "guard-checks"} picks covered at ${plan.head.slice(0, 9)} over ${plan.base.slice(0, 9)})`);
     return 0;
