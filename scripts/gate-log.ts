@@ -19,6 +19,7 @@ import { join, resolve } from "node:path";
 import { stripVTControlCharacters } from "node:util";
 import { pack, packBySeconds, runUnit, unitFailed, type Timings } from "../browser-checks/timings";
 import type { BrowserSpec } from "./browser-check-command";
+import { countReferenceTests, discoverTestFiles, readBoundTestShards, runTestShard, writeBoundTestShard } from "./bun-test-shards";
 import { declaredEnginesOfCheck, enginesForBrowserCheck, GROUPS, selectionRequiresFullGroups } from "./ci-checks";
 import { formatCheckCommand, normalizeExpectedCommand } from "./ci-check-plan";
 import { noBrowserUnitsResult, planBrowserChecks, withBrowserSpecs, type BrowserGatePlan, type BrowserGateUnit } from "./gate-browser-plan";
@@ -345,6 +346,7 @@ export function renderGateLog(options: RenderGateLogOptions): string {
   const rows: Array<{ gate: GateKind; command: string; result: string; seconds: number }> = [];
   const usedEngines = new Set<string>();
   const recordedBoundForms: string[] = [];
+  let coveredUnitSubset = false;
 
   for (const { job, command, isBrowser } of grouped.values()) {
     const gate = gateOfJob(job);
@@ -389,7 +391,10 @@ export function renderGateLog(options: RenderGateLogOptions): string {
     if (!matched || matched.length === 0) {
       // A unit subset already inside whole-suite `bun test` does not need a
       // separate re-run when `bun test` itself passed.
-      if (isBunTestSubset(command) && hasPassingFullBunTest) continue;
+      if (isBunTestSubset(command) && hasPassingFullBunTest) {
+        coveredUnitSubset = true;
+        continue;
+      }
       missing.push(command);
       continue;
     }
@@ -407,6 +412,25 @@ export function renderGateLog(options: RenderGateLogOptions): string {
 
   if (missing.length > 0) {
     throw new Error(`Missing recorded run results for ${missing.length} guard-checks pick(s): ${missing.join(", ")}`);
+  }
+
+  // When a passing full `bun test` record (e.g. from verified unit shards)
+  // covered skipped unit subsets without `bun test` appearing in `jobs` or
+  // `extraRecords`, emit the `bun test` row so verification sees it.
+  if (
+    coveredUnitSubset
+    && !rows.some((row) => row.command === "bun test")
+    && !extraRecords.some((rec) => rec.command === "bun test")
+  ) {
+    const bunTestRecords = records.filter((rec) => rec.command === "bun test");
+    if (bunTestRecords.length > 0) {
+      rows.push({
+        gate: "tests",
+        command: "bun test",
+        result: "pass",
+        seconds: bunTestRecords.reduce((sum, rec) => sum + rec.seconds, 0),
+      });
+    }
   }
 
   // Append any additional actually-run commands not already in guard-checks,
@@ -981,13 +1005,33 @@ async function runSubcommand(argv: readonly string[]): Promise<number> {
   const planPath = flags.get("plan")?.[0];
   const outPath = flags.get("out")?.[0];
   if (!planPath || !outPath) {
-    console.error("Usage: bun scripts/gate-log.ts run --plan <guard.json> --out <results.jsonl> [--only static|tests|package|browser|non-browser] [--chunk <i/n> | --part <i/n> --static-receipt <static.jsonl>] [--browser-runner commands|planner] [--config <merge-gate.json>]");
+    console.error("Usage: bun scripts/gate-log.ts run --plan <guard.json> --out <results.jsonl> [--only static|tests|package|browser|non-browser] [--unit-part <i/4> | --chunk <i/n> | --part <i/n> --static-receipt <static.jsonl>] [--browser-runner commands|planner] [--config <merge-gate.json>]");
     return 2;
   }
   const plan = JSON.parse(readFileSync(planPath, "utf8")) as GuardPlan;
+  const unitPartFlag = flags.get("unit-part")?.[0];
   const partFlag = flags.get("part")?.[0];
   const chunkFlag = flags.get("chunk")?.[0];
   const onlyFlag = flags.get("only")?.[0];
+  if (unitPartFlag) {
+    if (partFlag || chunkFlag || (onlyFlag && onlyFlag !== "tests")) {
+      throw new Error("--unit-part i/4 runs unit-test shards only (cannot combine with --part, --chunk, or non-tests --only)");
+    }
+    const unitMatch = /^(\d+)[/](\d+)$/.exec(unitPartFlag);
+    const unitPart = Number(unitMatch?.[1]);
+    const unitParts = Number(unitMatch?.[2]);
+    if (!Number.isSafeInteger(unitPart) || !Number.isSafeInteger(unitParts) || unitParts !== 4 || unitPart < 1 || unitPart > unitParts) {
+      throw new Error(`Invalid --unit-part ${unitPartFlag}; expected i/4 (1-indexed)`);
+    }
+    const actualHead = Bun.spawnSync(["git", "rev-parse", "HEAD"], { stdout: "pipe", stderr: "pipe" });
+    if (actualHead.exitCode !== 0 || actualHead.stdout.toString().trim() !== plan.head) {
+      throw new Error(`Gate run needs a checkout at ${plan.head}`);
+    }
+    const receipt = runTestShard(unitPart, unitParts, { head: plan.head });
+    writeBoundTestShard(outPath, plan, receipt);
+    console.log(`UNIT_SHARD|${receipt.part}/${receipt.parts}|files=${receipt.reportedFiles.length}|tests=${receipt.tests}|failures=${receipt.failures}|${receipt.seconds}s`);
+    return receipt.exitCode;
+  }
   if (partFlag && chunkFlag) {
     throw new Error("Pass either --part i/n or --chunk i/n, not both");
   }
@@ -1094,6 +1138,7 @@ async function renderSubcommand(argv: readonly string[]): Promise<number> {
   const { flags } = parseFlags(argv);
   const planPath = flags.get("plan")?.[0];
   const runPaths = flags.get("runs") ?? [];
+  const unitShardPaths = flags.get("unit-shards") ?? [];
   const lane = flags.get("lane")?.[0] as "fast" | "core" | undefined;
   const size = flags.get("size")?.[0];
   const agent = flags.get("agent")?.[0];
@@ -1106,8 +1151,8 @@ async function renderSubcommand(argv: readonly string[]): Promise<number> {
   const branch = flags.get("branch")?.[0] ?? "next";
   const repo = flags.get("repo")?.[0] ?? "floor/material";
 
-  if (!planPath || !lane || !size || !agent || (runPaths.length === 0 && !fullCi)) {
-    console.error("Usage: bun scripts/gate-log.ts render --plan <guard.json> --runs <a.jsonl> [--runs <b.jsonl> ...] --lane <fast|core> --size <text> --agent '<Model · role>' [--full-ci <id>] [--full-groups] [--extra-plan <extra.json> --extra-runs <c.jsonl>] [--out <log.md>]");
+  if (!planPath || !lane || !size || !agent || (runPaths.length === 0 && unitShardPaths.length === 0 && !fullCi)) {
+    console.error("Usage: bun scripts/gate-log.ts render --plan <guard.json> --runs <a.jsonl> [--runs <b.jsonl> ...] [--unit-shards <u.jsonl> ...] --lane <fast|core> --size <text> --agent '<Model · role>' [--full-ci <id>] [--full-groups] [--extra-plan <extra.json> --extra-runs <c.jsonl>] [--out <log.md>]");
     return 2;
   }
 
@@ -1122,24 +1167,35 @@ async function renderSubcommand(argv: readonly string[]): Promise<number> {
   let browserPlan: BrowserGatePlan | undefined;
   let timings: GateLaneTimings | undefined;
   const timingsFor = (header: RunStart) => header.packing ? (timings ??= gateLaneTimingsAtHead(plan.head)) : undefined;
-  const records = readRunEvidence(runPaths, plan, (header) => {
-    if (header.mode === "planner") {
-      if (header.scope !== "all" && header.scope !== "browser") throw new Error("planner evidence must include browser work");
-      browserPlan ??= browserPlanAtHead(jobs, plan.head);
+  const records = runPaths.length > 0
+    ? readRunEvidence(runPaths, plan, (header) => {
+        if (header.mode === "planner") {
+          if (header.scope !== "all" && header.scope !== "browser") throw new Error("planner evidence must include browser work");
+          browserPlan ??= browserPlanAtHead(jobs, plan.head);
+        }
+        return scheduleLane(jobs, header.scope, header.part, header.parts, header.mode === "planner" ? browserPlan : undefined, timingsFor(header)).items;
+      }, parseRunRecords)
+    : [];
+  const extraRecords: RunRecord[] = [];
+  if (unitShardPaths.length > 0) {
+    const actualHead = Bun.spawnSync(["git", "rev-parse", "HEAD"], { stdout: "pipe", stderr: "pipe" });
+    if (actualHead.exitCode !== 0 || actualHead.stdout.toString().trim() !== plan.head) {
+      throw new Error(`Unit-shard verification needs a checkout at ${plan.head}`);
     }
-    return scheduleLane(jobs, header.scope, header.part, header.parts, header.mode === "planner" ? browserPlan : undefined, timingsFor(header)).items;
-  }, parseRunRecords);
-  let extraRecords: RunRecord[] = [];
+    const verified = readBoundTestShards(unitShardPaths, plan, countReferenceTests(), discoverTestFiles());
+    if (jobs.some((job) => job.command === "bun test")) records.push(verified.record);
+    else extraRecords.push(verified.record);
+  }
   if (extraPaths.length || extraPlanPath) {
     if (!extraPlanPath || !extraPaths.length) throw new Error("--extra-runs and --extra-plan must be supplied together");
     const extraPlan = JSON.parse(readFileSync(extraPlanPath, "utf8")) as GuardPlan;
     if (extraPlan.head !== plan.head || extraPlan.base !== plan.base) throw new Error(`${extraPlanPath}: extra plan head or base differs`);
     const planned = new Set(jobs.map((job) => job.command));
     if (extraPlan.jobs.some((job) => planned.has(job.command))) throw new Error(`${extraPlanPath}: extra plan overlaps the guard plan`);
-    extraRecords = readRunEvidence(extraPaths, extraPlan, (header) => {
+    extraRecords.push(...readRunEvidence(extraPaths, extraPlan, (header) => {
       if (header.mode !== "commands") throw new Error("extra evidence must use commands mode");
       return scheduleLane(extraPlan.jobs, header.scope, header.part, header.parts, undefined, timingsFor(header)).items;
-    }, parseRunRecords);
+    }, parseRunRecords));
     const recorded = new Set(extraRecords.map((record) => record.command));
     const missing = extraPlan.jobs.find((job) => !recorded.has(job.command));
     if (missing) throw new Error(`${extraPlanPath}: missing extra evidence for ${missing.command}`);
