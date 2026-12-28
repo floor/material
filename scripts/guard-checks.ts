@@ -33,13 +33,14 @@ import { browserSpecs } from "./browser-check-command";
 import { checkExercises, checksOfScript, componentFolders, componentImports, COVERS, DISPATCH_ONLY, elementIndex, GROUPS, hostGroups, NIGHTLY_ONLY, QUEUED_BRANCH, RELEASE_ONLY, select, SMOKE, type ElementIndex, type Imports } from "./ci-checks";
 import { formatGuardCheckLabel, isGateSelectorFile, unionCheckScripts, type CheckComparison } from "./ci-check-plan";
 import { mergeCheckManifests, parseCheckManifest, type CheckManifest } from "./ci-check-manifests";
+import { checkCommandCoverage } from "./ci-command-coverage";
 import { componentStyles } from "./style-manifest";
 import { entries } from "./conformance/entries";
 import { compareMatrix } from "./conformance/matrix-changes";
 import { sourceFiles } from "./conformance/matrix-hash";
 import { matrixBindings, matrixBuildInputs, matrixFixtureInputs } from "./conformance/matrix-inputs";
 import { readMatrixIndex } from "./conformance/matrix-store";
-import { changedFilesBetween, gateReleaseType, laneCoverageJobs, loadLaneSelectionAtBase, unionGuardJobs, type GuardJob } from "./gate-log";
+import { changedFilesBetween, declaredEnginesOfCheck, gateReleaseType, laneCoverageJobs, loadLaneSelectionAtBase, unionGuardJobs, type GuardJob } from "./gate-log";
 import { expectedCoverageJobs } from "./merge-evidence";
 import { PACKAGE_CHECKS, PACKAGE_JOB_CHECKS } from "./package-job-checks";
 
@@ -1333,6 +1334,18 @@ if (import.meta.main) {
       if (!reasons.has(command)) reasons.set(command, "merge evidence coverage");
     }
     jobs = unionGuardJobs(jobs, laneJobs, laneSelection.baseCoverage ?? [], coverage);
+    if (trustedScripts && headScripts) {
+      const headEngines = Object.fromEntries([...new Set(jobs.map(job => job.check))]
+        .map(check => [check, declaredEnginesOfCheck(check)] as const)
+        .filter(([, engines]) => engines.length));
+      const commandGaps = checkCommandCoverage({
+        baseScripts: trustedScripts,
+        headScripts,
+        baseEngines: laneSelection.engines,
+        headEngines,
+      }, new Set(jobs.map(job => job.check)));
+      if (commandGaps.length) throw new Error(commandGaps.join("\n"));
+    }
   }
   if (docs) jobs = jobs.filter(job => job.engine === null);
   const picks = [...new Map(jobs.map(job => [job.command, {

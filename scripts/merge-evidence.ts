@@ -1037,6 +1037,11 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
       const coverage = verifyGateLogCoverage(gateComment.body ?? "", requiredJobs, rules, {
         selectorCommands: laneCommands(picks, comparison),
         selectorFullCi: releaseType === "minor" || releaseType === "patch",
+        scriptCoverage: effectiveCoverage.headScripts && (laneSelection.baseScripts || effectiveCoverage.baseScripts) ? {
+          baseScripts: laneSelection.baseScripts ?? effectiveCoverage.baseScripts!,
+          headScripts: effectiveCoverage.headScripts,
+          baseEngines: laneSelection.engines,
+        } : undefined,
         requireFullGroups,
         comparison,
         baseScripts: laneSelection.baseScripts ?? effectiveCoverage.baseScripts,

@@ -21,6 +21,7 @@ import { pack, packBySeconds, runUnit, unitFailed, type Timings } from "../brows
 import type { BrowserSpec } from "./browser-check-command";
 import { GROUPS, QUEUED_BRANCH, selectionRequiresFullGroups } from "./ci-checks";
 import { changedCheckDefinitions, formatCheckCommand, isGateSelectorFile, laneCommands, normalizeExpectedCommand, unionCheckScripts } from "./ci-check-plan";
+import { checkCommandCoverage, type CheckScriptCoverage } from "./ci-command-coverage";
 import { noBrowserUnitsResult, planBrowserChecks, withBrowserSpecs, type BrowserGatePlan, type BrowserGateUnit } from "./gate-browser-plan";
 import { planDigest, readRunEvidence, RUN_SCOPES, type LanePacking, type RunItem, type RunMode, type RunScope, type RunStart } from "./gate-run-evidence";
 import { laneOfChangedFiles, parseGateLog, resolveThemeCorePaths, type MergeEvidenceRules, type ParsedGateLog } from "./merge-evidence";
@@ -91,6 +92,7 @@ export interface VerifyGateLogOptions {
   selectorCommands?: readonly string[];
   /** Stable releases can prove browser rows with their verified Full CI run. */
   selectorFullCi?: boolean;
+  scriptCoverage?: CheckScriptCoverage;
   /** Require every browser check in `GROUPS` (e.g. for a release gate log). */
   requireFullGroups?: boolean;
   /** Comparison metadata for formatting GROUPS commands (e.g. MATRIX_BASE_SHA=<base>). */
@@ -578,10 +580,21 @@ export function verifyGateLogCoverage(
     }
   }
 
+  const scriptCoverage = options.scriptCoverage;
+  const commandGaps = scriptCoverage ? checkCommandCoverage(scriptCoverage, new Set(
+    Object.keys(scriptCoverage.headScripts).filter(check => {
+      const row = byCommand.get(formatCheckCommand(check, comparison)) ?? byCommand.get(`bun run ${check}`);
+      if (row?.result === "pass") return true;
+      if (!options.selectorFullCi || row?.gate !== "browser") return false;
+      const full = FULL_CI_NA_RE.exec(row.result)?.[1];
+      return full !== undefined && parsed.fullCi.includes(full);
+    }),
+  )) : [];
   const missingSelectorCommands = missing.filter(command => selectorCommands.has(command));
   const gaps = [
     ...parsed.gaps,
     ...laneGaps,
+    ...commandGaps,
     ...(missingSelectorCommands.length
       ? [`the gate log is missing passing rows for selector picks: ${missingSelectorCommands.join(", ")}`]
       : []),
@@ -1266,6 +1279,15 @@ async function renderSubcommand(argv: readonly string[]): Promise<number> {
       return 1;
     }
   }
+  const commandGaps = checkCommandCoverage({
+    baseScripts: laneSelection.baseScripts ?? readHeadPackageScripts(plan.base) ?? {},
+    headScripts: readHeadPackageScripts(plan.head) ?? {},
+    baseEngines: laneSelection.engines,
+  }, new Set(jobs.map(job => job.check)));
+  if (commandGaps.length) {
+    for (const gap of commandGaps) console.error(`gate-log render: ${gap}`);
+    return 1;
+  }
   let browserPlan: BrowserGatePlan | undefined;
   let timings: GateLaneTimings | undefined;
   const timingsFor = (header: RunStart) => header.packing ? (timings ??= gateLaneTimingsAtHead(plan.head)) : undefined;
@@ -1414,6 +1436,11 @@ async function verifySubcommand(argv: readonly string[]): Promise<number> {
   const result = verifyGateLogCoverage(body, jobs, rules, {
     selectorCommands,
     selectorFullCi: releaseType === "minor" || releaseType === "patch",
+    scriptCoverage: baseScripts && headScripts ? {
+      baseScripts,
+      headScripts,
+      baseEngines: selections[0]?.engines,
+    } : undefined,
     requireFullGroups: fullGroups,
     comparison,
     fullCiCheck: (id, verifiedHead) => verifyFullCiRun(id, verifiedHead, repo),
