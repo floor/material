@@ -40,6 +40,8 @@ interface WorkflowJob {
 }
 
 interface WorkflowFile {
+  env?: Record<string, unknown>;
+  defaults?: Record<string, unknown>;
   jobs?: Record<string, WorkflowJob>;
 }
 
@@ -47,6 +49,62 @@ interface PublishPipeline {
   stageRun: string;
   manifestRun: string;
   packCommand: string;
+}
+
+const PACKAGE_JOB_CHANGED = "the package job changed: update this check first";
+
+// Complete canonical SHA-256 of each package-producing job (workflow env,
+// workflow defaults, and the entire job definition: all steps, env, working
+// directories, conditions and commands in order). Any change anywhere in these
+// jobs must be reviewed and mirrored here before neutrality can pass.
+const PUBLISH_JOB_SHA256 = {
+  verify: "2068f2dceb7521aaf5c0980edf4fb07afe0e76d142298be7750d734d75b31fc7",
+  "release-verify": "a834fdcbd37bd68b62a403aefe16cca76bf6998442386260ffdf4567c7796481",
+  "preview-verify": "9e4f16eb6df5bba45173a9de119da435fed0cb198ba5beb43389d7bc7e1e371b",
+} as const;
+
+const CI_PACKAGE_JOB_SHA256 = "11d888a692df3648212637e4119e1c64a043a9eb7507475b7d9816fe1a4323ad";
+
+function canonicalValue(value: unknown): unknown {
+  if (typeof value === "string") return value.replace(/\r\n/g, "\n");
+  if (Array.isArray(value)) return value.map(canonicalValue);
+  if (value && typeof value === "object") {
+    const out: Record<string, unknown> = {};
+    for (const key of Object.keys(value as Record<string, unknown>).sort()) {
+      const entry = (value as Record<string, unknown>)[key];
+      if (entry !== undefined) out[key] = canonicalValue(entry);
+    }
+    return out;
+  }
+  return value;
+}
+
+function hashPackageJob(workflow: WorkflowFile, jobName: string): string {
+  const job = workflow.jobs?.[jobName];
+  if (!job) throw new Error(`${jobName}: ${PACKAGE_JOB_CHANGED} (job missing)`);
+  const payload = JSON.stringify(canonicalValue({
+    env: workflow.env ?? null,
+    defaults: workflow.defaults ?? null,
+    job,
+  }));
+  return createHash("sha256").update(payload).digest("hex");
+}
+
+function assertPackageJobUnchanged(workflow: WorkflowFile, jobName: string, expectedSha256: string, label: string): void {
+  const actual = hashPackageJob(workflow, jobName);
+  if (actual !== expectedSha256) {
+    throw new Error(`${label}: ${PACKAGE_JOB_CHANGED} (expected sha256 ${expectedSha256}, found ${actual})`);
+  }
+}
+
+function assertNoUnexpectedPackagingJobs(workflow: WorkflowFile, file: string, allowed: ReadonlySet<string>): void {
+  for (const [name, job] of Object.entries(workflow.jobs ?? {})) {
+    if (allowed.has(name)) continue;
+    const text = JSON.stringify(job);
+    if (text.includes("npm pack") || text.includes("stage-package")) {
+      throw new Error(`${file} ${name}: ${PACKAGE_JOB_CHANGED} (unexpected packaging job)`);
+    }
+  }
 }
 
 function errorMessage(error: unknown): string {
@@ -231,24 +289,21 @@ function validateReleaseCandidate(workflow: WorkflowFile, ciWorkflow: WorkflowFi
  */
 async function assertPublishPackingContract(worktree: string): Promise<PublishPipeline> {
   const workflow = readWorkflow(worktree, ".github/workflows/publish.yml");
+  assertNoUnexpectedPackagingJobs(workflow, "publish.yml", new Set(Object.keys(PUBLISH_JOB_SHA256)));
+  assertPackageJobUnchanged(workflow, "verify", PUBLISH_JOB_SHA256.verify, "publish.yml verify");
+  assertPackageJobUnchanged(workflow, "release-verify", PUBLISH_JOB_SHA256["release-verify"], "publish.yml release-verify");
+  assertPackageJobUnchanged(workflow, "preview-verify", PUBLISH_JOB_SHA256["preview-verify"], "publish.yml preview-verify");
   const tagPipeline = validatePackagingJob(workflow, "verify", false);
-  const jobNames = Object.keys(workflow.jobs ?? {});
-  const stablePipeline = jobNames.includes("release-verify")
-    ? validatePackagingJob(workflow, "release-verify", true)
-    : null;
-  if (!stablePipeline && jobNames.some(name => name.startsWith("release-"))) {
-    throw new Error("publish.yml has release jobs but no release-verify packaging job to mirror");
-  }
-  if (stablePipeline && (tagPipeline.stageRun !== stablePipeline.stageRun ||
+  const stablePipeline = validatePackagingJob(workflow, "release-verify", true);
+  if (tagPipeline.stageRun !== stablePipeline.stageRun ||
       tagPipeline.manifestRun.trim() !== stablePipeline.manifestRun.trim() ||
-      tagPipeline.packCommand !== stablePipeline.packCommand)) {
-    throw new Error("publish.yml verify and release-verify packaging steps differ");
+      tagPipeline.packCommand !== stablePipeline.packCommand) {
+    throw new Error(`publish.yml verify and release-verify packaging steps differ: ${PACKAGE_JOB_CHANGED}`);
   }
-  if (stablePipeline) {
-    const ciPath = join(worktree, ".github/workflows/ci.yml");
-    const ciWorkflow = existsSync(ciPath) ? readWorkflow(worktree, ".github/workflows/ci.yml") : null;
-    validateReleaseCandidate(workflow, ciWorkflow, stablePipeline.manifestRun);
-  }
+  const ciWorkflow = readWorkflow(worktree, ".github/workflows/ci.yml");
+  assertNoUnexpectedPackagingJobs(ciWorkflow, "ci.yml", new Set(["package", "identity"]));
+  assertPackageJobUnchanged(ciWorkflow, "package", CI_PACKAGE_JOB_SHA256, "ci.yml package");
+  validateReleaseCandidate(workflow, ciWorkflow, stablePipeline.manifestRun);
   const original = process.cwd();
   process.chdir(worktree);
   try {

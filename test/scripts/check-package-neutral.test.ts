@@ -19,105 +19,8 @@ const basePackage = {
   scripts: { build: "bun build-fixture.ts" },
 };
 
-const publishWorkflow = `name: Publish
-on: workflow_dispatch
-jobs:
-  verify:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Stage the published tree
-        run: bun scripts/stage-package.ts
-      - name: The published manifest and README
-        working-directory: .package-stage
-        run: |
-          npm pkg delete scripts eslintConfig typedocOptions
-      - name: Pack the tarball
-        working-directory: .package-stage
-        run: |
-          npm pack --pack-destination ..
-          set -- ../material-*.tgz
-          if [ "$#" -ne 1 ] || [ ! -f "$1" ]; then
-            echo "expected exactly one tarball, found $#" >&2
-            exit 1
-          fi
-          sha512="$(node -e 'const fs=require("fs"),crypto=require("crypto");process.stdout.write(crypto.createHash("sha512").update(fs.readFileSync(process.argv[1])).digest("hex"))' "$1")"
-          name="$(node -p 'require("./package.json").name')"
-          version="$(node -p 'require("./package.json").version')"
-          printf 'name=%s\\nversion=%s\\nsha512=%s\\n' "$name" "$version" "$sha512" >> "$GITHUB_OUTPUT"
-  release-verify:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Reuse release candidate tarball from verified CI
-        id: candidate
-        run: |
-          # pkg.name !== EXPECTED_NAME || pkg.version !== EXPECTED_VERSION
-          # meta.name !== pkg.name || meta.version !== pkg.version || meta.sha512 !== sha512 || meta.integrity !== integrity
-          true
-      - name: Stage the published tree
-        if: steps.gate.outputs.release == 'true' && steps.candidate.outputs.reused != 'true'
-        run: bun scripts/stage-package.ts
-      - name: The published manifest and README
-        if: steps.gate.outputs.release == 'true' && steps.candidate.outputs.reused != 'true'
-        working-directory: .package-stage
-        run: |
-          npm pkg delete scripts eslintConfig typedocOptions
-      - name: Pack the tarball
-        if: steps.gate.outputs.release == 'true' && steps.candidate.outputs.reused != 'true'
-        working-directory: .package-stage
-        run: |
-          npm pack --pack-destination ..
-          set -- ../material-*.tgz
-          if [ "$#" -ne 1 ] || [ ! -f "$1" ]; then
-            echo "expected exactly one tarball, found $#" >&2
-            exit 1
-          fi
-          sha512="$(node -e 'const fs=require("fs"),crypto=require("crypto");process.stdout.write(crypto.createHash("sha512").update(fs.readFileSync(process.argv[1])).digest("hex"))' "$1")"
-          integrity="sha512-$(node -e 'const fs=require("fs"),crypto=require("crypto");process.stdout.write(crypto.createHash("sha512").update(fs.readFileSync(process.argv[1])).digest("base64"))' "$1")"
-          printf 'sha512=%s\\nintegrity=%s\\n' "$sha512" "$integrity" >> "$GITHUB_OUTPUT"
-`;
-
-const ciWorkflow = `name: CI
-on: pull_request
-jobs:
-  package:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Pack release candidate tarball
-        run: |
-          mkdir -p analysis/release-candidate
-          bun scripts/stage-package.ts
-          (
-            cd .package-stage
-            npm pkg delete scripts eslintConfig typedocOptions
-            npm pack --pack-destination ../analysis/release-candidate
-          )
-          set -- analysis/release-candidate/material-*.tgz
-          if [ "$#" -ne 1 ] || [ ! -f "$1" ]; then
-            echo "expected exactly one candidate tarball, found $#" >&2
-            exit 1
-          fi
-          tgz="$1"
-          node -e '
-            const fs = require("fs");
-            const path = require("path");
-            const crypto = require("crypto");
-            const { execFileSync } = require("child_process");
-            const tgz = process.argv[1];
-            const bytes = fs.readFileSync(tgz);
-            const sha512 = crypto.createHash("sha512").update(bytes).digest("hex");
-            const integrity = "sha512-" + crypto.createHash("sha512").update(bytes).digest("base64");
-            const pkg = JSON.parse(execFileSync("tar", ["-xzOf", tgz, "package/package.json"], { encoding: "utf8" }));
-            const meta = {
-              name: pkg.name,
-              version: pkg.version,
-              filename: path.basename(tgz),
-              sha512,
-              integrity,
-              commit: process.env.GITHUB_SHA || "",
-            };
-            fs.writeFileSync("analysis/release-candidate/release-tarball.json", JSON.stringify(meta, null, 2) + "\\n");
-          ' "$tgz"
-`;
+const realPublishWorkflow = readFileSync(join(repoRoot, ".github/workflows/publish.yml"), "utf8");
+const realCiWorkflow = readFileSync(join(repoRoot, ".github/workflows/ci.yml"), "utf8");
 
 const catalogueBuild = (note?: string) => `import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -137,8 +40,8 @@ function writeFixtureFiles(repo: string, packageJson: typeof basePackage, option
   writeFileSync(join(repo, "src/source.txt"), options.source ?? "same content\n");
   writeFileSync(join(repo, "src/styles/fixture.scss"), "a { color: red; }\n");
   writeFileSync(join(repo, "build-fixture.ts"), options.build ?? buildSource);
-  writeFileSync(join(repo, ".github/workflows/publish.yml"), options.workflow ?? publishWorkflow);
-  writeFileSync(join(repo, ".github/workflows/ci.yml"), options.ciWorkflow ?? ciWorkflow);
+  writeFileSync(join(repo, ".github/workflows/publish.yml"), options.workflow ?? realPublishWorkflow);
+  writeFileSync(join(repo, ".github/workflows/ci.yml"), options.ciWorkflow ?? realCiWorkflow);
   // Use the repository's real staging entry point and helpers in the fixture.
   for (const file of ["scripts/stage-package.ts", "scripts/package-stage.ts", "scripts/package-styles.ts"]) {
     writeFileSync(join(repo, file), readFileSync(join(repoRoot, file), "utf8"));
@@ -313,7 +216,8 @@ writeFileSync(\`\${PACKAGE_STAGE}/dist/only-in-head.txt\`, "changed stager\\n");
       });
       const result = check(repo, base, head);
       expect(result.status).toBe(1);
-      expect(result.stderr).toContain('publish.yml "Stage the published tree" step drifted');
+      expect(result.stderr).toContain("publish.yml verify");
+      expect(result.stderr).toContain("the package job changed: update this check first");
     } finally {
       rmSync(repo, { recursive: true, force: true });
     }
@@ -329,7 +233,8 @@ writeFileSync(\`\${PACKAGE_STAGE}/dist/only-in-head.txt\`, "changed stager\\n");
       });
       const result = check(repo, base, head);
       expect(result.status).toBe(1);
-      expect(result.stderr).toContain('"Pack the tarball" step drifted');
+      expect(result.stderr).toContain("publish.yml verify");
+      expect(result.stderr).toContain("the package job changed: update this check first");
     } finally {
       rmSync(repo, { recursive: true, force: true });
     }
@@ -348,8 +253,8 @@ writeFileSync(\`\${PACKAGE_STAGE}/dist/only-in-head.txt\`, "changed stager\\n");
       });
       const result = check(repo, base, head);
       expect(result.status).toBe(1);
-      expect(result.stderr).toContain("release-verify");
-      expect(result.stderr).toContain('"Pack the tarball" step drifted');
+      expect(result.stderr).toContain("publish.yml release-verify");
+      expect(result.stderr).toContain("the package job changed: update this check first");
     } finally {
       rmSync(repo, { recursive: true, force: true });
     }
@@ -371,7 +276,8 @@ writeFileSync(\`\${PACKAGE_STAGE}/dist/only-in-head.txt\`, "changed stager\\n");
       });
       const result = check(repo, base, head);
       expect(result.status).toBe(1);
-      expect(result.stderr).toContain('ci.yml "Pack release candidate tarball" step drifted');
+      expect(result.stderr).toContain("ci.yml package");
+      expect(result.stderr).toContain("the package job changed: update this check first");
     } finally {
       rmSync(repo, { recursive: true, force: true });
     }
@@ -393,7 +299,8 @@ writeFileSync(\`\${PACKAGE_STAGE}/dist/only-in-head.txt\`, "changed stager\\n");
       });
       const result = check(repo, base, head);
       expect(result.status).toBe(1);
-      expect(result.stderr).toContain('"Pack the tarball" step drifted');
+      expect(result.stderr).toContain("publish.yml verify");
+      expect(result.stderr).toContain("the package job changed: update this check first");
     } finally {
       rmSync(repo, { recursive: true, force: true });
     }
@@ -415,7 +322,8 @@ writeFileSync(\`\${PACKAGE_STAGE}/dist/only-in-head.txt\`, "changed stager\\n");
       });
       const result = check(repo, base, head);
       expect(result.status).toBe(1);
-      expect(result.stderr).toContain('"Pack the tarball" step drifted');
+      expect(result.stderr).toContain("publish.yml verify");
+      expect(result.stderr).toContain("the package job changed: update this check first");
     } finally {
       rmSync(repo, { recursive: true, force: true });
     }
@@ -437,7 +345,8 @@ writeFileSync(\`\${PACKAGE_STAGE}/dist/only-in-head.txt\`, "changed stager\\n");
       });
       const result = check(repo, base, head);
       expect(result.status).toBe(1);
-      expect(result.stderr).toContain('ci.yml "Pack release candidate tarball" step drifted');
+      expect(result.stderr).toContain("ci.yml package");
+      expect(result.stderr).toContain("the package job changed: update this check first");
     } finally {
       rmSync(repo, { recursive: true, force: true });
     }
@@ -459,7 +368,74 @@ writeFileSync(\`\${PACKAGE_STAGE}/dist/only-in-head.txt\`, "changed stager\\n");
       });
       const result = check(repo, base, head);
       expect(result.status).toBe(1);
-      expect(result.stderr).toContain('ci.yml "Pack release candidate tarball" step drifted');
+      expect(result.stderr).toContain("ci.yml package");
+      expect(result.stderr).toContain("the package job changed: update this check first");
+    } finally {
+      rmSync(repo, { recursive: true, force: true });
+    }
+  }, 60_000);
+
+  test("fails when publish.yml adds an extra root step between stage and pack", () => {
+    const { repo, base } = fixtureRepo();
+    try {
+      const head = commit(repo, "extra root step between stage and pack", () => {
+        const path = join(repo, ".github/workflows/publish.yml");
+        const workflow = readFileSync(path, "utf8");
+        writeFileSync(
+          path,
+          workflow.replace(
+            "      - name: Pack the tarball",
+            "      - name: Extra root step\n        run: echo extra >> .package-stage/dist/out.txt\n      - name: Pack the tarball",
+          ),
+        );
+      });
+      const result = check(repo, base, head);
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain("publish.yml verify");
+      expect(result.stderr).toContain("the package job changed: update this check first");
+    } finally {
+      rmSync(repo, { recursive: true, force: true });
+    }
+  }, 60_000);
+
+  test("fails when publish.yml changes an env value in a package job", () => {
+    const { repo, base } = fixtureRepo();
+    try {
+      const head = commit(repo, "changed env in publish verify", () => {
+        const path = join(repo, ".github/workflows/publish.yml");
+        const workflow = readFileSync(path, "utf8");
+        writeFileSync(
+          path,
+          workflow.replace('TEAM_LOGINS: "floor,drjonze"', 'TEAM_LOGINS: "floor"'),
+        );
+      });
+      const result = check(repo, base, head);
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain("publish.yml verify");
+      expect(result.stderr).toContain("the package job changed: update this check first");
+    } finally {
+      rmSync(repo, { recursive: true, force: true });
+    }
+  }, 60_000);
+
+  test("fails when ci.yml adds an extra step in the candidate package job", () => {
+    const { repo, base } = fixtureRepo();
+    try {
+      const head = commit(repo, "extra step in ci package job", () => {
+        const path = join(repo, ".github/workflows/ci.yml");
+        const workflow = readFileSync(path, "utf8");
+        writeFileSync(
+          path,
+          workflow.replace(
+            "      - name: Pack release candidate tarball",
+            "      - name: Extra CI package step\n        run: echo extra >> dist/out.txt\n      - name: Pack release candidate tarball",
+          ),
+        );
+      });
+      const result = check(repo, base, head);
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain("ci.yml package");
+      expect(result.stderr).toContain("the package job changed: update this check first");
     } finally {
       rmSync(repo, { recursive: true, force: true });
     }
