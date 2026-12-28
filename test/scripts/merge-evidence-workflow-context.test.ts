@@ -82,8 +82,12 @@ describe("merge-evidence workflow context parity and fail-closed", () => {
       for (const c of cases) {
         const repoJobs = expectedCoverageJobs(c.files, COMPARISON);
         expect(isolated[c.name]).toEqual(repoJobs);
-        expect(repoJobs.filter((job) => job.check === "matrix:check")).toHaveLength(1);
-        expect(isolated[c.name]!.filter((job) => job.check === "matrix:check")).toHaveLength(1);
+        const repoMatrix = repoJobs.filter((job) => job.check === "matrix:check");
+        const isolatedMatrix = isolated[c.name]!.filter((job) => job.check === "matrix:check");
+        expect(repoMatrix).toHaveLength(1);
+        expect(isolatedMatrix).toHaveLength(1);
+        expect(repoMatrix[0]!.engines).toEqual(["chromium", "firefox", "webkit"]);
+        expect(isolatedMatrix[0]!.engines).toEqual(["chromium", "firefox", "webkit"]);
         // Sanity check that full component coverage is actually loaded (not a degraded short list).
         expect(repoJobs.length).toBeGreaterThan(30);
       }

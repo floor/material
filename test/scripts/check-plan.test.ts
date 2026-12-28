@@ -184,7 +184,9 @@ describe("#2171 shared check command formatting and trusted plan (4a)", () => {
       for (const job of list) {
         if (seen.has(job.command)) continue;
         seen.add(job.command);
-        const engines = list.filter((j) => j.command === job.command && j.engine).map((j) => j.engine!);
+        const engines = list
+          .filter((j) => j.command === job.command)
+          .flatMap((j) => j.engines ?? (j.engine ? [j.engine] : []));
         out.push({
           command: job.command,
           exitCode: 0,

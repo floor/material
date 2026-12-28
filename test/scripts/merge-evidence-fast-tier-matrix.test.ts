@@ -104,7 +104,7 @@ const buildFastRows = (changedFiles: readonly string[], omitCheck?: string): { r
   const engines = new Set<string>();
   for (const job of jobs) {
     if (job.check === omitCheck) continue;
-    if (job.engine) engines.add(job.engine);
+    for (const engine of job.engines ?? (job.engine ? [job.engine] : [])) engines.add(engine);
     if (seen.has(job.command)) continue;
     seen.add(job.command);
     const gate = gateOfJob(job);
@@ -164,4 +164,29 @@ test("fast-tier merge-evidence refuses logs missing any new split row", async ()
     expect(result.ok, `expected refusal when ${missing} is omitted for ${changed.join(",")}`).toBe(false);
     expect(result.gaps.join("\n")).toContain(`bun run ${missing}`);
   }
+});
+
+test("stylesheet change requires one matrix:check row whose Engines line names chromium, firefox, and webkit", async () => {
+  const changed = ["src/styles/components/_button.scss"];
+  const comparison = { base: fixture.next, branch: "next", head: fixture.head };
+  const jobs = expectedCoverageJobs(changed, comparison);
+  const matrixJobs = jobs.filter((job) => job.check === "matrix:check");
+  expect(matrixJobs).toHaveLength(1);
+  expect(matrixJobs[0]!.engines).toEqual(["chromium", "firefox", "webkit"]);
+
+  const { rows } = buildFastRows(changed);
+  expect(rows.filter((row) => row.includes("matrix:check"))).toHaveLength(1);
+
+  const chromiumOnlyBody = log(fixture.next, fixture.head, rows).replace("Engines: chromium webkit", "Engines: chromium");
+  const refused = await verifyEvidence({ ...input(chromiumOnlyBody), changedFiles: changed });
+  expect(refused.ok).toBe(false);
+  expect(refused.gaps.join("\n")).toContain("missing browser engine in Engines line: firefox");
+  expect(refused.gaps.join("\n")).toContain("missing browser engine in Engines line: webkit");
+
+  const allThreeBody = log(fixture.next, fixture.head, rows).replace(
+    "Engines: chromium webkit",
+    "Engines: chromium firefox webkit",
+  );
+  const passed = await verifyEvidence({ ...input(allThreeBody), changedFiles: changed });
+  expect(passed.ok, passed.gaps.join("\n")).toBe(true);
 });

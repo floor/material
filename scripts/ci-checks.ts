@@ -1086,6 +1086,35 @@ export const ALWAYS_SINGLE_ENGINE_CHECKS: ReadonlyMap<string, BrowserEngine> = n
   ["ssr-upgrade-webkit:check", "webkit"],
 ]);
 
+/**
+ * Browser checks that run multiple fixed engines inside a single command
+ * (not dispatched per-engine by the Playwright planner), so merge-evidence
+ * requires ONE row for the command while still requiring every declared engine
+ * on the gate log's `Engines:` line.
+ */
+export const SELF_CONTAINED_MULTI_ENGINE_CHECKS: ReadonlySet<string> = new Set([
+  "matrix:check",
+  "matrix:variants:check",
+  "chip-expressive:check",
+  "shape-clip:check",
+  "carousel-engine:check",
+  "carousel-compare:check",
+  "menu-setitems-listeners:check",
+  "scaffold:check",
+  "scaffold-package:check",
+  "scaffold-server:check",
+  "scaffold-server-package:check",
+  "scaffold-adapters:check",
+  "segmented-button:check",
+  "ssr:check:b",
+  "split-button:check",
+  "select-check-dense:check",
+  "slider:check",
+  "material-compat:check",
+  "timepicker-input-focus-border:check",
+  "upgrade-focus:check",
+]);
+
 export const requestedEngines = (labels: readonly string[]): BrowserEngine[] =>
   ["chromium", ...(["firefox", "webkit"] as const).filter((engine) => labels.includes(`browser:${engine}`))];
 
