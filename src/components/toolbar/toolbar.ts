@@ -222,11 +222,16 @@ const createToolbar = (config: ToolbarConfig = {}): ToolbarComponent => {
   const sync = (): void => {
     if (!menu || !live) return;
     const current = live.getItems();
-    if (current !== projected) page = current;
+    if (current !== projected) {
+      page = projected
+        ? current.filter(item => !projected!.includes(item) || page.includes(item))
+        : current;
+    }
   };
   const activeId = (): string | null =>
     live?.element.querySelector<HTMLElement>("[data-id]:focus-within")?.getAttribute("data-id") ?? null;
-  const lookup = (id: string): HTMLElement | null => live!.element.querySelector<HTMLElement>(`[data-id="${id}"]`);
+  const lookup = (id: string): HTMLElement | undefined =>
+    [...live!.element.querySelectorAll<HTMLElement>("[data-id]")].find(row => row.getAttribute("data-id") === id);
   const update = (): void => {
     if (!live) return;
     sync();

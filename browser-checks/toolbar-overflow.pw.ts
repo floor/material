@@ -1522,3 +1522,50 @@ test("cold partial return: growing restores the focused row, closes the menu and
     ["AText colour", 0, "false"],
   );
 });
+
+const openSharedMenu = async (page: Page, id = "copy"): Promise<void> => {
+  await visit(page);
+  await mountFactory(page, {
+    id: "mine", width: 320, labels: LABELS, overflow: "shared",
+    pageItems: [{ id, text: "Copy", data: { page: 1 } }],
+  });
+  await settle(page);
+  await page.locator("#mine .mtrl-toolbar__overflow").click({ timeout: 3000 });
+  await page.waitForSelector(".mtrl-menu--visible", { timeout: 3000 });
+  await settle(page);
+  await page.waitForTimeout(250);
+};
+const activeRowText = (page: Page): Promise<string | undefined> =>
+  page.evaluate(() => document.activeElement?.textContent?.trim().slice(0, 18));
+
+test("shared row identity: a page row id with a quote keeps focus across a resize", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await openSharedMenu(page, 'say"yes');
+  await page.locator(".mtrl-menu .mtrl-menu__item", { hasText: "Copy" }).focus();
+  await resizePane(page, 360);
+  assert.deepEqual(errors, []);
+  assert.equal(await activeRowText(page), "Copy");
+});
+
+test("shared row identity: focus stays on Highlight after the first button is removed", async ({ page }) => {
+  await openSharedMenu(page);
+  await page.locator(".mtrl-menu .mtrl-menu__item", { hasText: "Highlight" }).focus();
+  await page.evaluate(() => {
+    const bar = (window as unknown as { bar: { remove(item: HTMLElement): void; getItems(): HTMLElement[] } }).bar;
+    bar.remove(bar.getItems()[0]!);
+  });
+  await settle(page);
+  await settle(page);
+  assert.equal(await activeRowText(page), "Highlight");
+});
+
+test("shared row identity: a page row appended to current items does not duplicate Share", async ({ page }) => {
+  await openSharedMenu(page);
+  await page.evaluate(() => {
+    const pm = (window as unknown as { pm: { getItems(): unknown[]; setItems(items: unknown[]): void } }).pm;
+    pm.setItems([...pm.getItems(), { id: "extra", text: "Extra" }]);
+  });
+  await resizePane(page, 360);
+  assert.equal(await page.locator(".mtrl-menu--visible .mtrl-menu__item", { hasText: "Share" }).count(), 1);
+});
