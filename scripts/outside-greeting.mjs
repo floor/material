@@ -111,7 +111,12 @@ function otherPullFor(otherReservations, issue) {
 
 /** The greeting text, without its hidden marker. */
 export function greetingText(body, options = {}) {
-  const { closingIssuesReferences = [], alreadyReserved = null, movedToNext = false } = options;
+  const {
+    closingIssuesReferences = [],
+    alreadyReserved = null,
+    movedToNext = false,
+    freeGoodFirstIssue = null,
+  } = options;
   const reserved = reservedIssues(body, closingIssuesReferences).issues;
   const lines = ["Thank you for this pull request. **Nothing is needed from you right now.**"];
   if (movedToNext) {
@@ -123,11 +128,16 @@ export function greetingText(body, options = {}) {
     "- We take care of generated files, the changelog and other small mechanical work.",
   );
   if (reserved.length) {
+    let conflict = false;
     for (const number of reserved) {
       const other = otherPullFor(alreadyReserved, number);
+      if (other) conflict = true;
       lines.push(other
         ? `- #${number} is already being worked on in #${other}. A maintainer will tell you what we suggest.`
         : `- #${number} is reserved for you while you work on it.`);
+    }
+    if (conflict && Number.isSafeInteger(freeGoodFirstIssue) && freeGoodFirstIssue > 0) {
+      lines.push(`- #${freeGoodFirstIssue} is a free good first issue you could work on instead.`);
     }
   } else {
     lines.push("- Does this solve an issue? Write `Fixes #123` in the description and we reserve it for you.");
@@ -141,6 +151,32 @@ export function greetingCommentBody(number, body, options = {}) {
   return `${greetingMarker(number)}\n\n${greetingText(body, options)}`;
 }
 
+/** One free good-first-issue number for an already-reserved greeting, if any. */
+export async function pickFreeGoodFirstIssue(api, reserved, repository = "floor/material") {
+  const candidates = [];
+  for (let page = 1; page <= 10; page++) {
+    const response = await api(
+      `issues?state=open&labels=${encodeURIComponent("good first issue")}&per_page=100&page=${page}`,
+    );
+    if (!response?.ok) throw new Error(`GET good first issue candidates page ${page} returned ${response?.status ?? "no response"}`);
+    const batch = await response.json();
+    if (!Array.isArray(batch)) throw new Error(`GET good first issue candidates page ${page} did not return an array`);
+    candidates.push(...batch);
+    if (!/\brel="next"/.test(response.headers.get("link") ?? "") || batch.length < 100) break;
+  }
+  const free = candidates.filter((issue) => {
+    if (!Number.isSafeInteger(issue?.number) || issue.number < 1) return false;
+    if (issue.pull_request) return false;
+    if (issue.state && issue.state !== "open") return false;
+    if (reserved.has(issue.number)) return false;
+    const names = (issue.labels ?? []).map(label => typeof label === "string" ? label : label?.name).filter(Boolean);
+    if (names.includes("outside/claimed")) return false;
+    if (Array.isArray(issue.assignees) && issue.assignees.length > 0) return false;
+    return true;
+  }).sort((a, b) => a.number - b.number);
+  return free[0]?.number ?? null;
+}
+
 /**
  * Open pull requests other than this one that link the same issues. Every open
  * pull request counts; sidebar links are read through the same API adapter.
@@ -149,20 +185,27 @@ export async function collectReservations(api, pull, openPulls, repository = "fl
   const closingIssuesReferences = await readClosingIssuesReferences(api, pull.number, repository);
   const own = reservedIssues(pull.body, closingIssuesReferences);
   const alreadyReserved = new Map();
-  if (own.overLimit || own.issues.length === 0) return { closingIssuesReferences, alreadyReserved };
+  if (own.overLimit || own.issues.length === 0) {
+    return { closingIssuesReferences, alreadyReserved, freeGoodFirstIssue: null };
+  }
+  const linkedNumbers = new Set(own.issues);
   for (const other of openPulls ?? []) {
     if (!other || other.number === pull.number) continue;
     if (other.state && other.state !== "open") continue;
     const otherRefs = await readClosingIssuesReferences(api, other.number, repository);
     const linked = reservedIssues(other.body, otherRefs);
     if (linked.overLimit) continue;
+    for (const issue of linked.issues) linkedNumbers.add(issue);
     for (const issue of own.issues) {
       if (!linked.issues.includes(issue)) continue;
       const existing = alreadyReserved.get(issue);
       if (existing === undefined || other.number < existing) alreadyReserved.set(issue, other.number);
     }
   }
-  return { closingIssuesReferences, alreadyReserved };
+  const freeGoodFirstIssue = alreadyReserved.size > 0
+    ? await pickFreeGoodFirstIssue(api, linkedNumbers, repository)
+    : null;
+  return { closingIssuesReferences, alreadyReserved, freeGoodFirstIssue };
 }
 
 /** True when this is an outside account's open pull request based on main. */

@@ -278,7 +278,12 @@ test("replaying the recorded schedule payload greets an open unmarked outside PR
       if (path === "/repos/floor/material/labels") return Response.json(labels);
       if (path === "/repos/floor/material/issues/7") return Response.json({ number: 7, state: "open", labels: [] });
       if (path === "/repos/floor/material/issues/9") return Response.json({ number: 9, state: "open", labels: [] });
-      if (path === "/repos/floor/material/issues") return Response.json([]);
+      if (path === "/repos/floor/material/issues") {
+        if (url.searchParams.get("labels") === "good first issue") {
+          return Response.json([{ number: 12, state: "open", labels: [{ name: "good first issue" }] }]);
+        }
+        return Response.json([]);
+      }
       if (/^\/repos\/floor\/material\/commits\/[0-9a-f]{40}\/statuses$/.test(path)) return Response.json(statuses);
       if (path === "/graphql") return Response.json({ data: { repository: { pullRequest: { closingIssuesReferences: { nodes: [] } } } } });
       return Response.json({ message: "Not Found" }, { status: 404 });
@@ -313,6 +318,7 @@ test("replaying the recorded schedule payload greets an open unmarked outside PR
     expect(comments[42]![0]!.body).toContain("We moved it to `next`, where the coming release is built. If that causes conflicts, we solve them.");
     expect(comments[42]![0]!.body).toContain("- #7 is reserved for you while you work on it.");
     expect(comments[42]![0]!.body).toContain("- #9 is already being worked on in #43. A maintainer will tell you what we suggest.");
+    expect(comments[42]![0]!.body).toContain("- #12 is a free good first issue you could work on instead.");
     expect(comments[42]![0]!.body).not.toContain("#8 is reserved");
     expect(comments[42]![0]!.body).not.toContain("@someone");
     expect(comments[42]![0]!.body).not.toContain("markdown");
