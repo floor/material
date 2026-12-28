@@ -84,10 +84,12 @@ const entries = {
           withDirectives(vnode(tag, { id, ...props, "onUpdate:modelValue": update }, children), [[directive, value]]);
         return () => [
           ...view(h, lower),
-          native("input", "plain-text", vModelText, plainText.value, { value: plainText.value }, undefined,
+          // Let v-model supply the SSR value. A vnode value prop is written during
+          // hydration before the directive can adopt edits from the native input.
+          native("input", "plain-text", vModelText, plainText.value, {}, undefined,
             value => { plainText.value = value; }),
           native("input", "plain-autofill", vModelText, plainAutofill.value,
-            { value: plainAutofill.value, autocomplete: "given-name" }, undefined, value => { plainAutofill.value = value; }),
+            { autocomplete: "given-name" }, undefined, value => { plainAutofill.value = value; }),
           native("input", "plain-checkbox", vModelCheckbox, false, { type: "checkbox" }),
           native("select", "plain-select", vModelSelect, "a", {}, [
             vnode("option", { value: "a" }, "Alpha"), vnode("option", { value: "b" }, "Beta"),
@@ -267,6 +269,10 @@ for (const framework of frameworks) {
     expect(await page.evaluate(() => (window as HydrationWindow).serverHosts!
       .every(host => document.getElementById(host.id) === host))).toBe(true);
 
+    if (framework === "vue") {
+      await expect(reference).toHaveValue("Ada!!");
+      await expect(page.locator("#plain-autofill")).toHaveValue("Grace");
+    }
     await expect(text).toHaveValue(await reference.inputValue());
     expect(await text.evaluate((node: HTMLInputElement) => [node.selectionStart, node.selectionEnd]))
       .toEqual(await reference.evaluate((node: HTMLInputElement) => [node.selectionStart, node.selectionEnd]));
