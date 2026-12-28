@@ -4,6 +4,7 @@
     "spring-tokens:check",
     "toolbar-card:check",
     "toolbar-collapse-label:check",
+    "toolbar-floating-spacing:check",
     "toolbar-vibrant-selected-button:check"
   ]
 }

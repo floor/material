@@ -4,8 +4,8 @@
 // Compose DockedToolbarTokens and FloatingToolbarTokens):
 // - docked: 64dp, full width, square corners, no shadow, 16dp at each end,
 //   items spread across the width or centred 32dp apart
-// - floating: 64dp pill, 8dp padding, items 4dp apart, elevation level 1,
-//   16dp from the window edge (24dp when vertical), a FAB 8dp away
+// - floating: 64dp pill, 8dp padding, 48dp item slots 4dp apart, elevation
+//   level 1, 16dp from the window edge (24dp when vertical), a FAB 8dp away
 // - standard on surface container, vibrant on primary container
 @use '../../styles/abstract/base' as base;
 @use '../../styles/abstract/variables' as v;
@@ -133,6 +133,16 @@ $item: '--#{$component}-item';
     width: fit-content;
 
     .#{$component}__bar {
+      // M3 toolbars specs, figure 11: each item takes a 48dp slot, 4dp apart,
+      // 8dp inside each end. The slot is the grid track; a narrower item (the
+      // 40dp icon button) stays its own size centred in it, so icon button
+      // centres are 52px apart and the pill keeps its 64dp height: 2×8 + 48.
+      display: grid;
+      grid-auto-flow: column;
+      grid-auto-columns: minmax(48px, auto);
+      grid-auto-rows: minmax(48px, auto);
+      justify-items: center;
+      align-items: center;
       gap: 4px;
       padding: 8px;
       background-color: var(--#{$component}-container);
@@ -161,6 +171,7 @@ $item: '--#{$component}-item';
 
     .#{$component}__bar {
       flex-direction: column;
+      grid-auto-flow: row;
       min-height: 0;
       min-width: 64px;
     }

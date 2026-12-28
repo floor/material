@@ -7,7 +7,7 @@
 @use 'config' as c;
 
 // As components/_toolbar.scss: 64px, docked padded 16px at each end with the
-// items spread, floating padded 8px with the items 4px apart.
+// items spread, floating padded 8px with 48px item slots 4px apart.
 @include c.host('toolbar') {
   display: flex;
   align-items: center;
@@ -24,6 +24,15 @@
   }
 
   &[variant='floating'] {
+    // Each item takes a 48px slot, 4px apart, 8px inside each end (M3
+    // toolbars specs, figure 11), as components/_toolbar.scss does after
+    // upgrade.
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(48px, auto);
+    grid-auto-rows: minmax(48px, auto);
+    justify-items: center;
+    align-items: center;
     width: fit-content;
     justify-content: center;
     gap: 4px;
@@ -35,6 +44,7 @@
     }
 
     &[orientation='vertical'] {
+      grid-auto-flow: row;
       flex-direction: column;
       min-height: 0;
       min-width: 64px;

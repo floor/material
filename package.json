@@ -933,6 +933,7 @@
     "dialog-small-viewport:check": "bunx --bun playwright test browser-checks/dialog-small-viewport.pw.ts",
     "layout-count:check": "bunx --bun playwright test browser-checks/layout-count.pw.ts",
     "toolbar-collapse-label:check": "bunx --bun playwright test browser-checks/toolbar-collapse-label.pw.ts",
+    "toolbar-floating-spacing:check": "bunx --bun playwright test browser-checks/toolbar-floating-spacing.pw.ts",
     "toolbar-vibrant-selected-button:check": "bunx --bun playwright test browser-checks/toolbar-vibrant-selected-button.pw.ts && bunx --bun playwright test browser-checks/toolbar-vibrant-selected-button.pw.ts --project=webkit",
     "toolbar-card:check": "bunx --bun playwright test browser-checks/toolbar-card.pw.ts && bunx --bun playwright test browser-checks/toolbar-disabled-tabstop.pw.ts",
     "bottom-app-bar-slots:check": "bunx --bun playwright test browser-checks/bottom-app-bar-slots.pw.ts",
