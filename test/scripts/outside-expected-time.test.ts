@@ -91,7 +91,13 @@ describe("scripts/outside-expected-time.ts", () => {
   });
 
   test("Grok example 1: a command never spans two slots; the longest lane is never less than one command", () => {
-    const commands = ["a", "b", "c"].map((command) => ({ command, normalized: command, seconds: 100 }));
+    const commands = ["a", "b", "c"].map((command) => ({
+      command,
+      normalized: command,
+      seconds: 100,
+      measuredSeconds: 100,
+      fallback: null,
+    }));
     const packed = packCommandsIntoSlots(commands, 2);
     expect(packed.lanes.map((lane) => lane.seconds)).toEqual([200, 100]);
     expect(packed.longestLaneSeconds).toBe(200);
