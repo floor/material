@@ -31,11 +31,11 @@ Older releases:
 
 ## [Unreleased]
 
-## [3.23.17] - 2026-12-28
+## [3.23.17] - 2026-12-29
 
 #### Thanks to our contributors
 
-A warm thank you to everyone who contributed fixes, tests and measurements against the Material Design specs to `material`:
+A warm thank you to everyone who has contributed fixes, tests and measurements against the Material Design specs to `material` so far:
 
 - **@chenxiaokeng666-prog** — dialog scrim dismissal test coverage (#1010)
 - **@Harshitranjan07** — measured the bottom app bar's corners against the spec (#1284)
