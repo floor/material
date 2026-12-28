@@ -61,11 +61,18 @@ test("accepts a green full push run on the exact next revision", () => {
   expect(fullNextPushGreen(sha, push, jobs)).toBe(true);
 });
 
+test("requires the same exact next revision and full browser matrix for manually dispatched CI", () => {
+  const dispatch = { ...push, event: "workflow_dispatch" };
+  expect(fullNextPushGreen(sha, dispatch, jobs)).toBe(true);
+  expect(fullNextPushGreen(sha, { ...dispatch, head_sha: other }, jobs)).toBe(false);
+  expect(fullNextPushGreen(sha, dispatch, jobs.filter(job => job.name !== "browser (host-01)"))).toBe(false);
+});
+
 test("allows a newer next browser shard alongside every expected shard", () => {
   expect(fullNextPushGreen(sha, push, [...jobs, { ...jobs[0]!, name: "browser (extra-next-group)" }])).toBe(true);
 });
 
-test("refuses other revisions and non-push or incomplete workflow runs", () => {
+test("refuses other revisions, untrusted events or incomplete workflow runs", () => {
   for (const candidate of [
     undefined, { ...push, event: "schedule" }, { ...push, path: ".github/workflows/other.yml" },
     { ...push, head_branch: "main" }, { ...push, head_sha: other },
@@ -315,6 +322,10 @@ test("the scheduled verifier is separate from the trusted publisher", async () =
   const verify = workflow.jobs["preview-verify"]!;
   const publish = workflow.jobs["preview-publish"]!;
   expect(verify.permissions).toEqual({ contents: "read", actions: "read", statuses: "read" });
+  const proof = verify.steps.find(step => step.run?.includes("next-preview.ts nightly-proof"))?.run ?? "";
+  expect(proof).toContain("for event in push workflow_dispatch");
+  expect(proof).toContain('branch=next&event=$event&head_sha=$SOURCE_SHA');
+  expect(proof).toContain('actions/runs/$run/attempts/$attempt/jobs');
   expect(publish.permissions).toEqual({ "id-token": "write" });
   expect(publish.needs).toBe("preview-verify");
   for (const job of [verify, publish]) {
