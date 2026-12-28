@@ -199,6 +199,7 @@ export interface Pull {
   head: { sha: string; ref?: string; repo?: { id?: number; full_name?: string; fork?: boolean } | null };
   commits?: number;
   changed_files?: number;
+  title?: string | null;
   body?: string | null;
   labels?: { name?: string }[];
   user?: { login?: string; type?: string };
