@@ -11,6 +11,11 @@ export function sizeFailures(base: readonly SizeRow[], head: readonly SizeRow[],
   return growthOverThresholds(base, head).map(line => `${line} Add a Size: line to the PR body explaining the increase.`);
 }
 
+export function sizeNotices(base: readonly SizeRow[], head: readonly SizeRow[]): string[] {
+  return growthOverThresholds(base, head).map(line =>
+    `${line} Maintainers add a Size: line to the PR body explaining the increase.`);
+}
+
 export function growthOverThresholds(base: readonly SizeRow[], head: readonly SizeRow[]): string[] {
   const baseByName = new Map(base.map(row => [row.name, row.bytes]));
   return head.flatMap(({ name, gate, bytes }) => {

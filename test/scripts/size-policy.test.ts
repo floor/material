@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { renderSizeDeltas, sizeFailures, type SizeRow } from "../../scripts/size-policy";
+import { renderSizeDeltas, sizeFailures, sizeNotices, type SizeRow } from "../../scripts/size-policy";
 import { replaceReadmeSizes, README_SIZE_ROWS } from "../../scripts/readme-sizes";
 
 const baseline: SizeRow[] = [
@@ -35,6 +35,13 @@ describe("growth since the previous release", () => {
         "Tarball compressed grew by 2100 B (threshold 2048 B). Add a Size: line to the PR body explaining the increase.",
       ]);
     }
+  });
+
+  test("outside growth is a maintainer notice, never a failure", () => {
+    expect(sizeNotices(baseline, candidate(2_100))).toEqual([
+      "Tarball compressed grew by 2100 B (threshold 2048 B). Maintainers add a Size: line to the PR body explaining the increase.",
+    ]);
+    expect(sizeNotices(baseline, candidate(2_048))).toEqual([]);
   });
 
   test("passes +2,100 B packed with a Size line", () => {
