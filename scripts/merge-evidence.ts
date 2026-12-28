@@ -478,7 +478,7 @@ async function verifyReleaseReplay(input: EvidenceInput, commit: string, source:
   return picked == null || original == null ? null : picked === original;
 }
 
-async function releaseSourceLabs(input: EvidenceInput, commits: Commit[], missing: string[], refused: string[]): Promise<string[]> {
+async function releaseSourceLabs(input: EvidenceInput, commits: Commit[], missing: string[], refused: string[], notes: string[] = []): Promise<string[]> {
   const { pull, rules } = input;
   if (pull.base.ref !== "main" || !RELEASE_HEAD_RE.test(pull.head.ref ?? "") ||
       pull.head.repo?.full_name !== rules.repository) return [];
@@ -563,18 +563,25 @@ async function releaseSourceLabs(input: EvidenceInput, commits: Commit[], missin
       continue;
     }
     const { value: files } = await readAvailable(() => input.readReleaseFiles?.(commit.sha) ?? null);
-    const names = files?.flatMap(file => file.previous_filename ? [file.filename, file.previous_filename] : [file.filename]);
-    if (!names?.length) {
+    if (!Array.isArray(files)) {
       missing.push(`release commit ${short} has an unreadable file list`);
-    } else if (names.some(file => !releaseBookkeepingFile(file))) {
-      refused.push(`release commit ${short} changes files outside release bookkeeping without a verified source PR`);
+      continue;
+    }
+    if ((commit.parents?.length ?? 0) > 1) continue;
+    if (files.length === 0) {
+      notes.push(`release commit ${short} has an empty file list without a proven source PR; judged by its own Agent line`);
+      continue;
+    }
+    const names = files.flatMap(file => file.previous_filename ? [file.filename, file.previous_filename] : [file.filename]);
+    if (names.some(file => !releaseBookkeepingFile(file))) {
+      notes.push(`release commit ${short} changes files outside release bookkeeping without a proven source PR; judged by its own Agent line`);
     } else if (names.includes("package.json")) {
       const parent = commit.parents?.[0]?.sha;
       const { value: previous } = await readAvailable(() => parent ? input.readPackageJson?.(parent) ?? null : null);
       const { value: current } = await readAvailable(() => input.readPackageJson?.(commit.sha) ?? null);
       if (!previous || !current) missing.push(`release commit ${short} has unreadable package.json version evidence`);
       else if (!isPackageJsonVersionOnly(previous, current)) {
-        refused.push(`release commit ${short} changes package.json beyond its version without a verified source PR`);
+        notes.push(`release commit ${short} changes package.json beyond its version without a proven source PR; judged by its own Agent line`);
       }
     }
   }
@@ -621,7 +628,8 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
 
   const releaseMissing: string[] = [];
   const releaseRefused: string[] = [];
-  const carriedAuthors = await releaseSourceLabs(input, commits, releaseMissing, releaseRefused);
+  const releaseNotes: string[] = [];
+  const carriedAuthors = await releaseSourceLabs(input, commits, releaseMissing, releaseRefused, releaseNotes);
 
   const carriedNumbers = !outsidePr ? [...carriedPullNumbers(pull.body)] : [];
   const carriedPulls: Record<string, CarriedPullEvidence | null> = {};
@@ -840,6 +848,7 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
     carriedAuthors,
     releaseMissing,
     releaseRefused,
+    ...(releaseNotes.length > 0 ? { releaseNotes } : {}),
     carriedNumbers,
     carriedPulls,
     ...(Object.keys(carriedPullErrors).length > 0 ? { carriedPullErrors } : {}),

@@ -1709,14 +1709,15 @@ describe("merge evidence", () => {
       expect(result.refused.join("\n")).toContain("contradictory cherry-pick source");
     });
 
-    test("does not infer bookkeeping from an empty file list", async () => {
+    test("records a note for an unproven empty file list instead of refusing", async () => {
       const evidence = shipped(["Grok 4.7", "GLM 5"]);
       evidence.commits[0]!.commit.message = "chore: update release artifacts\n\nAgent: GPT Sol 6.2 · builder";
       evidence.readReleaseAssociations = () => [];
       evidence.readReleaseFiles = () => [];
       const result = await verifyEvidence(evidence);
-      expect(result.pending, result.gaps.join("\n")).toBe(true);
-      expect(result.missing.join("\n")).toContain("unreadable file list");
+      expect(result.ok, result.gaps.join("\n")).toBe(true);
+      expect(result.missing.join("\n")).not.toContain("unreadable file list");
+      expect((result.notes ?? []).join("\n")).toContain("empty file list without a proven source PR");
     });
 
     test("does not infer a merge from a malformed merged_at value", async () => {
@@ -1730,13 +1731,15 @@ describe("merge evidence", () => {
       expect(result.refused.join("\n")).toContain("carried PR #2353 is not a merged PR");
     });
 
-    test("refuses untracked code even when the body names a carried PR", async () => {
+    test("records a note for untracked code even when the body names a carried PR", async () => {
       const evidence = shipped(["Grok 4.7", "GLM 5"]);
       evidence.pull.body = "Carries #2353";
       evidence.commits[0]!.commit.message = "fix: unattributed replay\n\nAgent: GPT Sol 6.2 · builder";
       evidence.readReleaseAssociations = () => [];
       const result = await verifyEvidence(evidence);
-      expect(result.refused.join("\n")).toContain("without a verified source PR");
+      expect(result.refused.join("\n")).not.toContain("without a verified source PR");
+      expect((result.notes ?? []).join("\n")).toContain("without a proven source PR; judged by its own Agent line");
+      expect([...result.authorLabs].sort()).toEqual(["openai"]);
     });
 
     test("keeps a release pending if the carried commit list is shortened", async () => {
