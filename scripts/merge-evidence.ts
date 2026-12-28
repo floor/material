@@ -24,6 +24,7 @@ import {
   enginesForBrowserCheck,
   filterSelectedChecks,
   GROUPS,
+  MissingSelectionContextError,
   selectDiffChecks,
   selectionRequiresFullGroups,
 } from "./ci-checks";
@@ -48,6 +49,8 @@ export interface ExpectedCoverageOptions {
   removedFiles?: readonly string[];
   /** Pull request labels (e.g. `browser:firefox`, `browser:webkit`) for engine and fixed-engine selection. */
   labels?: readonly string[];
+  /** Trusted repository root containing `scripts/ci-checks/*.json` and `src/` selection context. */
+  contextRoot?: string;
 }
 
 const KNOWN_GROUP_CHECKS = new Set<string>(GROUPS.flatMap((group) => [...group.checks]));
@@ -104,6 +107,8 @@ export const expectedCoverageJobs = (
     labels,
     scripts: effectiveScripts,
     includeCoreSetOnFull: false,
+    requireContext: true,
+    root: options.contextRoot,
   });
   const selectedChecks = filterSelectedChecks(diffSelection.checks, {
     labels,
@@ -117,9 +122,7 @@ export const expectedCoverageJobs = (
       addJob({ check, command, engine: null });
       continue;
     }
-    const engines = check === "matrix:check"
-      ? declaredEnginesOfCheck("matrix:check")
-      : enginesForBrowserCheck(check, labels, effectiveScripts);
+    const engines = enginesForBrowserCheck(check, labels, effectiveScripts);
     for (const engine of engines) {
       addJob({ check, command, engine });
     }
@@ -280,6 +283,8 @@ export interface EvidenceInput {
   teamLogins?: readonly string[];
   expectedJobs?: readonly GuardJob[];
   requireFullGroups?: boolean;
+  /** Trusted repository root containing `scripts/ci-checks/*.json` and `src/` selection context. */
+  contextRoot?: string;
   readPackageJson?: (ref: string) => Record<string, unknown> | null | Promise<Record<string, unknown> | null>;
   compare: (base: string, head: string) => CompareInfo | null | Promise<CompareInfo | null>;
   run: (id: string) => RunInfo | null | Promise<RunInfo | null>;
@@ -978,7 +983,11 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
       let releaseType: "minor" | "patch" | "docs" | null = null;
       const needsDirectScripts = input.expectedJobs === undefined && changedFiles.some(isDirectCheckFile);
       const pullLabels = (pull.labels ?? []).map(label => label.name ?? "").filter(Boolean);
-      const effectiveCoverage: ExpectedCoverageOptions = { removedFiles: input.removedFiles, labels: pullLabels };
+      const effectiveCoverage: ExpectedCoverageOptions = {
+        removedFiles: input.removedFiles,
+        labels: pullLabels,
+        contextRoot: input.contextRoot,
+      };
       let basePkg: Record<string, unknown> | null = null;
       let headPkg: Record<string, unknown> | null = null;
       let coverageUnavailable = false;
@@ -1019,6 +1028,7 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
           }
         }
       }
+      let selectionContextError: string | null = null;
       if (input.requireFullGroups !== undefined) {
         requireFullGroups = input.requireFullGroups;
       } else if (pull.base.ref === "main") {
@@ -1027,30 +1037,50 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
           oldVersion: typeof basePkg?.version === "string" ? basePkg.version : null,
           newVersion: typeof headPkg?.version === "string" ? headPkg.version : null,
           packageJsonVersionOnly: isPackageJsonVersionOnly(basePkg, headPkg),
-          labels: (pull.labels ?? []).map(label => label.name ?? "").filter(Boolean),
+          labels: pullLabels,
         });
         releaseType = scope.releaseType;
         requireFullGroups = releaseType === "minor" || releaseType === "patch";
       } else {
-        requireFullGroups = !historyOnlyValid && selectionRequiresFullGroups({
-          files: changedFiles,
-          scripts: effectiveCoverage.headScripts,
-          labels: (pull.labels ?? []).map(label => label.name ?? "").filter(Boolean),
-        }).full;
+        try {
+          requireFullGroups = !historyOnlyValid && selectionRequiresFullGroups({
+            files: changedFiles,
+            scripts: effectiveCoverage.headScripts,
+            labels: pullLabels,
+            requireContext: input.expectedJobs === undefined,
+            root: input.contextRoot,
+          }).full;
+        } catch (error) {
+          if (!(error instanceof MissingSelectionContextError)) throw error;
+          requireFullGroups = false;
+          selectionContextError = error.message;
+        }
       }
-      const allJobs = input.expectedJobs ?? expectedCoverageJobs(changedFiles, comparison, effectiveCoverage);
-      const requiredJobs = releaseType === "docs"
-        ? allJobs.filter(job => gateOfJob(job) === "static")
-        : allJobs;
-      const coverage = verifyGateLogCoverage(gateComment.body ?? "", requiredJobs, rules, {
-        requireFullGroups,
-        comparison,
-        headScripts: effectiveCoverage.headScripts,
-        changedFiles: historyOnlyValid ? undefined : changedFiles,
-        extraCorePaths: historyOnlyValid ? undefined : input.extraCorePaths,
-      });
-      for (const gap of coverage.gaps) {
-        if (!parsed.gaps.includes(gap)) refused.push(`gate log: ${gap}`);
+      let allJobs: readonly GuardJob[] | null = null;
+      if (selectionContextError === null) {
+        try {
+          allJobs = input.expectedJobs ?? expectedCoverageJobs(changedFiles, comparison, effectiveCoverage);
+        } catch (error) {
+          if (!(error instanceof MissingSelectionContextError)) throw error;
+          selectionContextError = error.message;
+        }
+      }
+      if (selectionContextError !== null) {
+        refused.push(`gate log: cannot verify coverage: ${selectionContextError}`);
+      } else {
+        const requiredJobs = releaseType === "docs"
+          ? allJobs!.filter(job => gateOfJob(job) === "static")
+          : allJobs!;
+        const coverage = verifyGateLogCoverage(gateComment.body ?? "", requiredJobs, rules, {
+          requireFullGroups,
+          comparison,
+          headScripts: effectiveCoverage.headScripts,
+          changedFiles: historyOnlyValid ? undefined : changedFiles,
+          extraCorePaths: historyOnlyValid ? undefined : input.extraCorePaths,
+        });
+        for (const gap of coverage.gaps) {
+          if (!parsed.gaps.includes(gap)) refused.push(`gate log: ${gap}`);
+        }
       }
       if (!historyOnlyValid && parsed.signatureLab && !(effectiveAuthors.length === 0 && hasVerifiedBotCommit) && !effectiveAuthors.includes(parsed.signatureLab)) {
         refused.push(`gate log signature lab ${parsed.signatureLab} is not the author's lab (${effectiveAuthors.join(", ") || "unknown"})`);
