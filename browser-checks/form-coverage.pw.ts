@@ -307,7 +307,7 @@ test("form coverage", async ({ launchBrowser, browserName: engine }) => {
     ] as const) await run(engine, key, async () => {
       await open(page, path, [...ids]);
       await editControl(page, ids[0]!);
-      if (ids.includes("native")) await editNative(page);
+      if ((ids as readonly string[]).includes("native")) await editNative(page);
       const edited = await read(page, [...ids]);
       await back(page, [...ids]);
       const final = await read(page, [...ids]);
