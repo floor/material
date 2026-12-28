@@ -291,8 +291,9 @@ export function checkCommandCoverage(
       && baseDecl.calls.length === headDecl.calls.length
       && baseDecl.calls.every((call, index) => call === headDecl.calls![index]);
     if (sameCalls && (baseDecl.engines === null || headDecl.engines === null)) {
-      base.set(file, ENGINES);
-      head.set(file, ENGINES);
+      const effective = baseDecl.topLevelEngines ?? ENGINES;
+      base.set(file, effective);
+      head.set(file, effective);
       continue;
     }
     if (baseDecl.engines === null) gaps.push(`cannot read base engine declaration in ${file}`);

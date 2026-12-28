@@ -306,3 +306,29 @@ test("verifyGateLogCoverage refuses a gate log missing the Coverage review line 
   });
   expect(ok.ok).toBe(true);
 });
+
+test("uses topLevelEngines for unchanged multi-engines() specs (tooltip-menu vs menu-context)", () => {
+  const tooltipSpec = [
+    'engines("chromium", "webkit");',
+    'test.describe("desktop", () => {',
+    '  engines("chromium");',
+    '});',
+  ].join("\n");
+  const tooltipBase = { "tooltip-menu:check": pw("tooltip-menu") };
+  const tooltipHead = { "tooltip-menu:check": `${pw("tooltip-menu")} --project=chromium --project=webkit` };
+  const tooltipReader = { readBaseSpec: () => tooltipSpec, readHeadSpec: () => tooltipSpec };
+  expect(coverage(tooltipBase, tooltipHead, ["tooltip-menu:check"], tooltipReader).ok).toBe(true);
+  expect(coverage(tooltipBase, { "tooltip-menu:check": `${pw("tooltip-menu")} --project=chromium` }, ["tooltip-menu:check"], tooltipReader).ok).toBe(false);
+
+  const menuSpec = [
+    'engines("chromium", "firefox", "webkit");',
+    'test.describe("desktop", () => {',
+    '  engines("chromium");',
+    '});',
+  ].join("\n");
+  const menuBase = { "menu-context:check": pw("menu-context") };
+  const menuHead = { "menu-context:check": `${pw("menu-context")} --project=chromium --project=firefox --project=webkit` };
+  const menuReader = { readBaseSpec: () => menuSpec, readHeadSpec: () => menuSpec };
+  expect(coverage(menuBase, menuHead, ["menu-context:check"], menuReader).ok).toBe(true);
+  expect(coverage(menuBase, { "menu-context:check": `${pw("menu-context")} --project=chromium --project=webkit` }, ["menu-context:check"], menuReader).ok).toBe(false);
+});
