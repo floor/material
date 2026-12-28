@@ -22,6 +22,7 @@ import {
   readObjectArrayPages,
   readReleaseFiles,
   reconcilePullCount,
+  stripAbsentReviewFlags,
   type GhRunner,
   type ReadResult,
 } from "../../scripts/freeze-approval-parity";
@@ -321,6 +322,10 @@ describe("freeze-approval-parity recorder", () => {
       commit_id: "abc",
     });
     expect(review.commit_id).toBe("abc");
+    const withMarker = { ...review, isMinimized: ABSENT };
+    const stripped = stripAbsentReviewFlags([withMarker]);
+    expect("isMinimized" in stripped[0]).toBe(false);
+    expect(withMarker.isMinimized).toBe(ABSENT);
   });
 
   test("group 6: the note carries old and new sha256 sums and per-field read counts", () => {
