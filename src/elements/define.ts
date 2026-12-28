@@ -24,6 +24,7 @@
 import { MOUNT, DISPOSE, hasStaticServerMount, isServerMount } from "./lifecycle";
 import { isServerDocument } from "../core/dom/server-document";
 import { PREFIX } from "../core/config";
+import { getComponentDefaults, type ComponentConfigMap } from "../core/config/global";
 import { trackDirection } from "../core/dom/direction";
 import { bindSlotHost, syncSlottedIcon } from "../core/compose/features/icon-slot";
 import { applyStyles, DEFAULT_PREFIX, hasStyles, registerStyles, RENDERED_HOST_ATTRIBUTE } from "./styles";
@@ -141,6 +142,8 @@ export interface ElementHost<C extends ElementComponent> extends HTMLElement {
 export interface ElementSpec<C extends ElementComponent> {
   /** Name after the prefix: "switch" registers `<m-switch>`. */
   name: string;
+  /** Global defaults registry key; defaults to `name`. */
+  configName?: string;
   create: (config: Config) => C;
   /**
    * Whether renderElement may build this element's shadow root. Defaults to
@@ -385,6 +388,17 @@ const read = (host: HTMLElement, name: string, type: AttributeType): AttributeVa
     return Number.isNaN(n) ? null : n;
   }
   return raw;
+};
+
+const coerceConfigured = (value: unknown, type: AttributeType): AttributeValue => {
+  if (value === null) return null;
+  if (type === "boolean") return Boolean(value);
+  if (type === "boolean-value") return value !== false && value !== "false" && Boolean(value);
+  if (type === "number") return Number(value);
+  if (type === "tokens") {
+    return Array.isArray(value) ? value.map(String) : String(value).match(/[^\t\n\f\r ]+/g) ?? [];
+  }
+  return typeof value === "string" ? value : String(value);
 };
 
 /**
@@ -693,7 +707,15 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
       // A default no longer moves a dirty state; a reset reads it again.
       if (this.#dirty && backing.has(name)) return;
       if (attribute.update) {
-        this.#quietly(() => attribute.update?.(this.component as C, read(this, name, attribute.type), this));
+        let value = read(this, name, attribute.type);
+        if (next === null && attribute.config) {
+          const defaults = getComponentDefaults(
+            (spec.configName ?? spec.name) as keyof ComponentConfigMap,
+          ) as Record<string, unknown> | undefined;
+          const configured = defaults?.[attribute.config];
+          if (configured !== undefined) value = coerceConfigured(configured, attribute.type);
+        }
+        this.#quietly(() => attribute.update?.(this.component as C, value, this));
         this.#syncForm();
       } else {
         this.#rebuild(true);

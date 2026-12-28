@@ -227,7 +227,7 @@ export const createBarSpec = (name: string) => ({
   },
 }) satisfies ElementSpec<TopAppBarComponent>;
 
-export const appBarSpec = createBarSpec("app-bar");
+export const appBarSpec = { ...createBarSpec("app-bar"), configName: "top-app-bar" };
 export const appBarElement = defineElement<TopAppBarComponent>(appBarSpec);
 export type AppBarSpec = typeof appBarSpec;
 /** `<m-app-bar>` as a ref or a query returns it. */

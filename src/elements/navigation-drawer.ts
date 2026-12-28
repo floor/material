@@ -252,7 +252,7 @@ export const createDrawerSpec = (name: string) => ({
   observeChildren: updateDrawer,
 }) satisfies ElementSpec<NavigationDrawerComponent>;
 
-export const navigationDrawerSpec = createDrawerSpec("navigation-drawer");
+export const navigationDrawerSpec = { ...createDrawerSpec("navigation-drawer"), configName: "drawer" };
 
 export const navigationDrawerElement = defineElement<NavigationDrawerComponent>(navigationDrawerSpec);
 export type NavigationDrawerSpec = typeof navigationDrawerSpec;
