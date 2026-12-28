@@ -345,7 +345,7 @@ Report vulnerabilities privately using [SECURITY.md](https://github.com/floor/ma
 
 ## Contributors
 
-[chenxiaokeng666-prog](https://github.com/chenxiaokeng666-prog), [Harshitranjan07](https://github.com/Harshitranjan07), [jay23606](https://github.com/jay23606), [kartikbhai23](https://github.com/kartikbhai23), [kumarayush08740-rgb](https://github.com/kumarayush08740-rgb), [luckey8031](https://github.com/luckey8031), [mikhno351](https://github.com/mikhno351), [mir-ashiq](https://github.com/mir-ashiq), [NginxL](https://github.com/NginxL), [TariQMah](https://github.com/TariQMah), [vuloc080611](https://github.com/vuloc080611)
+[chenxiaokeng666-prog](https://github.com/chenxiaokeng666-prog), [Harshitranjan07](https://github.com/Harshitranjan07), [jay23606](https://github.com/jay23606), [kartikbhai23](https://github.com/kartikbhai23), [kumarayush08740-rgb](https://github.com/kumarayush08740-rgb), [luckey8031](https://github.com/luckey8031), [mikhno351](https://github.com/mikhno351), [mir-ashiq](https://github.com/mir-ashiq), [Murtuza-Chawala](https://github.com/Murtuza-Chawala), [NginxL](https://github.com/NginxL), [TariQMah](https://github.com/TariQMah), [vuloc080611](https://github.com/vuloc080611)
 
 ## License
 
