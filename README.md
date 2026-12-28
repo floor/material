@@ -119,6 +119,12 @@ If your in-flow layout styles or measures the host box itself, also set `display
   or a CMS. [Application icons](https://md3.io/develop/architecture/#application-icons) covers icons.
 - [Layout](https://github.com/floor/material/blob/main/LAYOUT.md) covers `m.breakpoint()`, named scaffold containers, public ruler custom
   properties, and the server rendering rule.
+- [Breakpoints and adaptive controls](https://github.com/floor/material/blob/main/docs/breakpoints.md) covers viewport,
+  pane and container widths for adaptive layouts and controls.
+- [Grids, spacing and density](https://github.com/floor/material/blob/main/docs/grids-and-spacing.md) covers spacing steps,
+  responsive grids and component density.
+- [Right-to-left layouts and mixed content](https://github.com/floor/material/blob/main/docs/rtl.md) covers reading direction,
+  logical layout, mirrored icons and mixed-direction content.
 - [Scaffold in a small frame](https://md3.io/develop/scaffold/#a-small-one) shows how to use
   the scaffold inside part of a page.
 - [Navigation drawer links and sections](https://md3.io/components/navigation-drawer/develop/#links-and-expandable-sections)
