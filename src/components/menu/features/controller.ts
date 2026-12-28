@@ -240,7 +240,7 @@ const withController =
     if (!listbox && item.role === "menuitemcheckbox" && !item.hasSubmenu) {
       if (item.checked) itemElement.classList.add(`${itemClass}--selected`);
       itemElement.setAttribute(checkedAttribute, String(!!item.checked));
-    } else if (listbox || (role === "menuitemradio" && !item.hasSubmenu)) {
+    } else if (!item.role && (listbox || (role === "menuitemradio" && !item.hasSubmenu))) {
       if (item.id === state.selectedItemId) {
         itemElement.classList.add(`${itemClass}--selected`);
         itemElement.setAttribute(checkedAttribute, "true");
@@ -558,18 +558,19 @@ const withController =
 
       // Update selected state for each item at this menu level
       menuItems.forEach((item) => {
+        const fixedRole = findItemById(item.getAttribute("data-id") ?? "")?.role;
         // A menuitemcheckbox row owns its checked state.
-        if (item.getAttribute("role") === "menuitemcheckbox") return;
+        if (fixedRole === "menuitemcheckbox") return;
         // An item that opens a submenu is a menuitem with a popup, never a
         // radio, and it is not one of the choices.
         const opens = item.hasAttribute("aria-haspopup");
-        const selected = !opens && item.getAttribute("data-id") === itemId;
+        const selected = !opens && !fixedRole && item.getAttribute("data-id") === itemId;
 
         item.classList.toggle(selectedClass, selected);
         // A listbox's options keep aria-selected; a menu or submenu level's
         // items are menuitemradio on a radio level and menuitem otherwise.
-        if (!listbox) item.setAttribute("role", opens || !radioLevel ? "menuitem" : "menuitemradio");
-        if (listbox || (radioLevel && !opens)) item.setAttribute(checkedAttribute, String(selected));
+        if (!listbox) item.setAttribute("role", fixedRole ?? (opens || !radioLevel ? "menuitem" : "menuitemradio"));
+        if (listbox || (radioLevel && !opens && !fixedRole)) item.setAttribute(checkedAttribute, String(selected));
         else item.removeAttribute(checkedAttribute);
       });
     }

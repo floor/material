@@ -1064,6 +1064,28 @@ describe('menuitemcheckbox rows keep their own checked state', () => {
   });
 });
 
+describe('an explicit menuitem row stays a plain action beside a selection', () => {
+  test('setSelected marks only the choice row and keeps the menuitem row unradioed', () => {
+    const menu = createMenu({
+      opener,
+      items: [
+        { id: 'copy', text: 'Copy' },
+        { id: 'plain', text: 'Plain', role: 'menuitem' },
+      ],
+    });
+    menu.setSelected('copy');
+    const rows = Array.from(menu.element.querySelectorAll<HTMLElement>('.mtrl-menu__item'));
+    expect(rows.map((row) => [row.getAttribute('role'), row.getAttribute('aria-checked'), row.classList.contains('mtrl-menu__item--selected')]))
+      .toEqual([
+        ['menuitemradio', 'true', true],
+        ['menuitem', null, false],
+      ]);
+    menu.setSelected(null);
+    expect(rows[1]!.getAttribute('role')).toBe('menuitem');
+    menu.destroy();
+  });
+});
+
 describe('an item action keeps the page select event isolated', () => {
   test('the action runs and select is not emitted for that row', () => {
     const selected: string[] = [];
