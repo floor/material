@@ -1189,6 +1189,7 @@ export interface MergeEvidenceSnapshot {
   carriedAuthors: string[];
   releaseMissing: readonly string[];
   releaseRefused: readonly string[];
+  releaseNotes?: readonly string[];
   carriedNumbers: readonly number[];
   carriedPulls: Readonly<Record<string, CarriedPullEvidence | null>>;
   hasCarriedPullReader: boolean;
@@ -1399,7 +1400,7 @@ export function decideMergeEvidence(snapshot: MergeEvidenceSnapshot, rules: Merg
   });
   const unattributedCommits = commitAnalysis.unattributedCommits;
   const hasOutsideCommit = commitAnalysis.hasOutsideCommit;
-  const notes = commitAnalysis.notes;
+  const notes = [...(snapshot.releaseNotes ?? []), ...commitAnalysis.notes];
   for (const refusal of commitAnalysis.refusals) c.refusedPush(refusal.code, refusal.message);
   const forwardMergeMatch = sameRepoHead && pull.base.ref === "next" && pull.user?.login === RELEASE_BOT_LOGIN && pull.head.ref
     ? FORWARD_MERGE_BRANCH.exec(pull.head.ref)

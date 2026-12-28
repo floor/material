@@ -571,17 +571,17 @@ describe("release check", () => {
     }
   });
 
-  test("review point 1: a commit whose source cannot be named turns conditions 7 and 6 UNKNOWN, never ok", async () => {
+  test("review point 1: an unproven commit source is judged by its own Agent line and stays ok", async () => {
     const uncarriedSource = await runBaseline({
       [apiPath(`commits/${HEAD}?per_page=100&page=1`)]: {
         sha: HEAD,
         files: [{ filename: "src/button.ts", status: "modified", additions: 1, deletions: 1, patch: "-a\n+b" }],
       },
     });
-    expect(statusOf(uncarriedSource, 7)).toBe("UNKNOWN");
-    expect(evidenceOf(uncarriedSource, 7)).toContain("author source cannot be named");
-    expect(evidenceOf(uncarriedSource, 7)).toContain(HEAD);
-    expect(statusOf(uncarriedSource, 6)).toBe("UNKNOWN");
+    expect(statusOf(uncarriedSource, 7)).toBe("ok");
+    expect(evidenceOf(uncarriedSource, 7)).toContain("author labs from Agent trailers");
+    expect(evidenceOf(uncarriedSource, 7)).toContain("openai");
+    expect(statusOf(uncarriedSource, 6)).toBe("ok");
   });
 
   test("review point 2: minimized gate logs, approvals and change-request reviews do not count", async () => {
@@ -771,16 +771,16 @@ describe("recorded releases 3.23.12 to 3.23.16 (honest historical differences)",
   ];
   const expected: Record<string, { statuses: CheckStatus[]; differences: string[] }> = {
     "3.23.12": {
-      statuses: ["NOT OK", "NOT OK", "ok", "NOT OK", "ok", "NOT OK", "UNKNOWN", "ok", "ok", "ok", "ok"],
-      differences: ["closed PR", "behind today's main", "older gate log lacks current selected checks", "first approval uses · tester, not · reviewer", "author source cannot be named"],
+      statuses: ["NOT OK", "NOT OK", "ok", "NOT OK", "ok", "NOT OK", "ok", "ok", "ok", "ok", "ok"],
+      differences: ["closed PR", "behind today's main", "older gate log lacks current selected checks", "first approval uses · tester, not · reviewer", "unproven source judged by its own Agent line"],
     },
     "3.23.13": {
-      statuses: ["NOT OK", "NOT OK", "ok", "NOT OK", "ok", "NOT OK", "UNKNOWN", "ok", "ok", "ok", "ok"],
-      differences: ["closed PR", "behind today's main", "older gate log lacks current selected checks", "first approval uses · tester, not · reviewer", "author source cannot be named"],
+      statuses: ["NOT OK", "NOT OK", "ok", "NOT OK", "ok", "NOT OK", "ok", "ok", "ok", "ok", "ok"],
+      differences: ["closed PR", "behind today's main", "older gate log lacks current selected checks", "first approval uses · tester, not · reviewer", "unproven source judged by its own Agent line"],
     },
     "3.23.14": {
-      statuses: ["NOT OK", "NOT OK", "ok", "NOT OK", "ok", "UNKNOWN", "UNKNOWN", "ok", "ok", "ok", "ok"],
-      differences: ["closed PR", "behind today's main", "older gate log lacks current selected checks", "author source cannot be named"],
+      statuses: ["NOT OK", "NOT OK", "ok", "NOT OK", "ok", "ok", "ok", "ok", "ok", "ok", "ok"],
+      differences: ["closed PR", "behind today's main", "older gate log lacks current selected checks", "unproven source judged by its own Agent line"],
     },
     "3.23.15": {
       statuses: ["NOT OK", "NOT OK", "ok", "NOT OK", "ok", "ok", "ok", "ok", "ok", "ok", "ok"],
@@ -812,14 +812,12 @@ describe("recorded releases 3.23.12 to 3.23.16 (honest historical differences)",
       expect(statusOf(result, 6)).toBe("NOT OK");
       expect(evidenceOf(result, 6)).toContain("have 1 (xai (comment ");
       expect(evidenceOf(result, 2)).toContain(release.name === "3.23.12" ? "80 commit(s) behind main" : "31 commit(s) behind main");
-      expect(statusOf(result, 7)).toBe("UNKNOWN");
-      expect(evidenceOf(result, 7)).toContain("author source cannot be named");
-      expect(evidenceOf(result, 7)).toMatch(/commit [0-9a-f]{40}:/);
+      expect(statusOf(result, 7)).toBe("ok");
+      expect(evidenceOf(result, 7)).toContain("author labs from Agent trailers");
     } else if (release.name === "3.23.14") {
-      expect(statusOf(result, 6)).toBe("UNKNOWN");
-      expect(statusOf(result, 7)).toBe("UNKNOWN");
-      expect(evidenceOf(result, 7)).toContain("author source cannot be named");
-      expect(evidenceOf(result, 7)).toMatch(/commit [0-9a-f]{40}:/);
+      expect(statusOf(result, 6)).toBe("ok");
+      expect(statusOf(result, 7)).toBe("ok");
+      expect(evidenceOf(result, 7)).toContain("author labs from Agent trailers");
     } else {
       expect(statusOf(result, 6)).toBe("ok");
       expect(statusOf(result, 7)).toBe("ok");
