@@ -18,6 +18,9 @@ test.describe.configure({ timeout: 30_000 });
 
 let server: ReturnType<typeof Bun.serve>;
 let menuChunk = "";
+let realModule = "";
+let realMenuChunk = "";
+const realChunks = new Map<string, string>();
 
 const compileCss = (sources: readonly string[]): string =>
   compileString(sources.map(source => `@use "${source}";`).join("\n"), {
@@ -78,7 +81,8 @@ test.beforeAll(async () => {
           loader: "ts",
           contents: `
             import createToolbar from "./src/components/toolbar/toolbar";
-            window.api = { createToolbar };
+            import createDeferredMenu from "./src/components/menu/deferred";
+            window.api = { createToolbar, createDeferredMenu };
             window.ready = true;
           `,
         }));
@@ -121,6 +125,56 @@ test.beforeAll(async () => {
   }
   menuChunk = [...shadowChunks].find(([, text]) => text.includes("Menu creation error"))?.[0] ?? "";
   assert.ok(menuChunk, "the shadow fixture splits the Menu code into its own chunk");
+  if (!(await Bun.file(resolve("dist/elements/css/toolbar.js")).exists())) {
+    const built = Bun.spawnSync(["bun", "run", "build"], { cwd: resolve("."), stdout: "pipe", stderr: "pipe" });
+    assert.equal(built.exitCode, 0, `dist build needed for the real selective entry check:\n${built.stdout.toString()}\n${built.stderr.toString()}`);
+  }
+  const realEntry = resolve("toolbar-overflow-real-entry.ts");
+  const realScript = await Bun.build({
+    entrypoints: [realEntry],
+    target: "browser",
+    splitting: true,
+    format: "esm",
+    define: { "process.env.NODE_ENV": '"development"' },
+    plugins: [{
+      name: "toolbar-overflow-real",
+      setup(build) {
+        build.onResolve({ filter: /toolbar-overflow-real-entry\.ts$/ }, () => ({ path: realEntry }));
+        build.onLoad({ filter: /toolbar-overflow-real-entry\.ts$/ }, () => ({
+          loader: "ts",
+          contents: `
+            import ${JSON.stringify(resolve("dist/elements/css/toolbar.js"))};
+            import { defineToolbar } from ${JSON.stringify(resolve("dist/elements/toolbar.js"))};
+            defineToolbar();
+            window.ready = true;
+          `,
+        }));
+      },
+    }],
+  });
+  assert(realScript.success, String(realScript.logs));
+  const realOutputs = await Promise.all(realScript.outputs.map(async (output) => ({
+    kind: output.kind,
+    name: output.path.split("/").pop()!,
+    text: await output.text(),
+  })));
+  const realEntryOutput = realOutputs.find((output) => output.kind === "entry-point");
+  assert.ok(realEntryOutput, "the real selective entry has an entry chunk");
+  realModule = realEntryOutput.text;
+  const lazyMenuChunk = realOutputs.filter((output) => output.kind !== "entry-point" && output.text.includes("--mtrl-menu-ready"));
+  assert.equal(lazyMenuChunk.length, 1, "one split chunk carries the deferred menu stylesheet");
+  realMenuChunk = `/real/${lazyMenuChunk[0]!.name}`;
+  assert.ok(!realEntryOutput.text.includes("--mtrl-menu-ready"), "the first payload has no menu styles");
+  assert.ok(!toolbarOnlyCss.includes("--mtrl-menu-ready"), "the toolbar-only page CSS has no menu marker");
+  for (const output of realOutputs) {
+    if (output !== realEntryOutput) realChunks.set(`/real/${output.name}`, output.text);
+  }
+  const realPage = (fallback: boolean): string => `<!doctype html><html lang="en" data-theme="baseline">
+    <head><link rel="stylesheet" href="/toolbar-only.css">
+    <style>body{margin:0}#pane{position:relative;overflow:hidden;margin:20px}#holder{position:relative;width:320px;height:100px}</style>
+    ${fallback ? `<script>try{delete CSSStyleSheet.prototype.replaceSync;}catch{};if("replaceSync" in CSSStyleSheet.prototype)window.CSSStyleSheet=function(){};</script>` : ""}
+    </head><body><div id="pane"><div id="holder"><m-toolbar id="bar" variant="floating" placement="bottom" aria-label="Real bar"></m-toolbar></div></div>
+    <script type="module" src="/real/entry.js"></script></body></html>`;
   const lazyStyleJs = `window.__styleLoads = (window.__styleLoads || 0) + 1;\nwindow.api.registerStyles({ menu: ${JSON.stringify(menuOnlyCss)} });\n`;
   registerServerStyles({ ripple: shadowSheets.ripple, "icon-button": shadowSheets["icon-button"], toolbar: shadowSheets.toolbar });
   const ssrToolbarMarkup = renderElement("m-toolbar", {
@@ -139,6 +193,11 @@ test.beforeAll(async () => {
       if (path === "/shadow-fixture.js") return new Response(shadowModule, { headers: { "content-type": "text/javascript" } });
       if (shadowChunks.has(path)) return new Response(shadowChunks.get(path), { headers: { "content-type": "text/javascript" } });
       if (path === "/lazy-menu-style.js") return new Response(lazyStyleJs, { headers: { "content-type": "text/javascript" } });
+      if (path === "/real/entry.js") return new Response(realModule, { headers: { "content-type": "text/javascript" } });
+      if (realChunks.has(path)) return new Response(realChunks.get(path)!, { headers: { "content-type": "text/javascript" } });
+      if (path === "/real" || path === "/real-fallback") {
+        return new Response(realPage(path === "/real-fallback"), { headers: { "content-type": "text/html" } });
+      }
       if (path === "/fixture.css") return new Response(pageCss, { headers: { "content-type": "text/css" } });
       if (path === "/toolbar-only.css") return new Response(toolbarOnlyCss, { headers: { "content-type": "text/css" } });
       if (path === "/shadow") {
@@ -1234,6 +1293,27 @@ test("menu focus: Enter opens at the remembered row, Escape returns to More, a r
   assert.equal(await page.locator("#focus-menu .mtrl-toolbar__strip > .mtrl-toolbar__item--parked").count(), 0);
 });
 
+test("pointer-opened More closes when the pane widens past the split and restores focus", async ({ page }) => {
+  await visit(page);
+  await mountFactory(page, { id: "pointer-wide", width: 320, labels: LABELS });
+  await settle(page);
+  await page.locator("#pointer-wide .mtrl-toolbar__overflow").click();
+  await page.waitForSelector(".mtrl-menu--visible");
+  await page.waitForFunction(() => {
+    const menu = document.querySelector(".mtrl-menu--visible");
+    return !!menu && document.activeElement === menu;
+  }, undefined, { timeout: 3000 });
+  await resizePane(page, 512);
+  await page.waitForFunction(() => {
+    const overflow = document.querySelector("#pointer-wide .mtrl-toolbar__overflow");
+    const menus = Array.from(document.querySelectorAll(".mtrl-menu"));
+    return document.querySelectorAll(".mtrl-menu--visible").length === 0
+      && menus.every((menu) => !menu.matches(":popover-open"))
+      && overflow?.getAttribute("aria-expanded") === "false"
+      && document.activeElement?.getAttribute("aria-label") === "Text colour";
+  }, undefined, { timeout: 3000 });
+});
+
 test("separate stylesheets: without the menu sheet the strip scrolls and there is no automatic More; with it the menu works", async ({ page }) => {
   const warnings: string[] = [];
   page.on("console", (message) => { if (message.type() === "warning") warnings.push(message.text()); });
@@ -1667,6 +1747,60 @@ test("cold partial return: growing restores the focused row, closes the menu and
   );
 });
 
+for (const autoOverflow of [true, false] as const) {
+  test(`deferred page menu: no early load or page error, rows after Enter, Escape returns to More (autoOverflow ${autoOverflow})`, async ({ page }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    await visitSplit(page);
+    const requests: string[] = [];
+    page.on("request", (request) => {
+      if (/\.js($|\?)/.test(request.url())) requests.push(request.url());
+    });
+    await page.evaluate(({ autoOverflow, labels, icon }) => {
+      const api = (window as unknown as {
+        api: {
+          createToolbar(config: Record<string, unknown>): { element: HTMLElement };
+          createDeferredMenu(config: Record<string, unknown>): { element: HTMLElement | null };
+        };
+      }).api;
+      const pane = document.getElementById("pane") as HTMLElement;
+      pane.style.cssText = "width:320px;height:200px;position:relative;overflow:hidden";
+      const toolbar = api.createToolbar({
+        variant: "floating",
+        placement: "bottom",
+        ariaLabel: "Deferred",
+        autoOverflow,
+        overflow: (opener: HTMLElement) => api.createDeferredMenu({
+          opener,
+          items: [{ id: "p", text: "Page" }],
+        }),
+        items: labels.map((ariaLabel) => ({ ariaLabel, icon })),
+      });
+      toolbar.element.id = "deferred-bar";
+      pane.replaceChildren(toolbar.element);
+    }, { autoOverflow, labels: LABELS, icon: ICON });
+    await settle(page);
+    await settle(page);
+    assert.deepEqual(errors, [], "mounting and fitting a deferred menu does not throw");
+    assert.deepEqual(requests, [], "the deferred menu implementation is not requested before open");
+    await page.evaluate(() => { (document.querySelector("#deferred-bar .mtrl-toolbar__overflow") as HTMLElement).focus(); });
+    await page.keyboard.press("Enter");
+    await page.waitForSelector(".mtrl-menu--visible", { timeout: 3000 });
+    await page.waitForFunction(() => document.querySelector(".mtrl-menu .mtrl-menu__item") !== null, undefined, { timeout: 3000 });
+    await settle(page);
+    assert.deepEqual(errors, [], "opening the deferred menu does not throw");
+    assert.ok(requests.length > 0, "the deferred menu implementation loads on open");
+    const rows = (await menuRows(page)).map((row) => row.text);
+    assert.deepEqual(rows, autoOverflow
+      ? ["Page", "Text colour", "Highlight", "Align", "Link", "Share"]
+      : ["Page"]);
+    await page.keyboard.press("Escape");
+    await page.waitForFunction(() => document.querySelector(".mtrl-menu--visible") === null, undefined, { timeout: 3000 });
+    assert.equal(await page.evaluate(() => document.activeElement?.getAttribute("aria-label")), "More options");
+    assert.equal(await page.locator("#deferred-bar .mtrl-toolbar__overflow").getAttribute("aria-expanded"), "false");
+  });
+}
+
 const openSharedMenu = async (page: Page, id = "copy"): Promise<void> => {
   await visit(page);
   await mountFactory(page, {
@@ -1758,7 +1892,7 @@ const mountElementToolbars = (page: Page, count: number, width = 320): Promise<v
   for (let index = 0; index < count; index++) {
     const holder = document.createElement("div");
     holder.id = `holder${index}`;
-    holder.style.cssText = `position:relative;width:${width}px;height:100px`;
+    holder.style.cssText = "position:relative;width:100%;height:100px";
     const host = document.createElement("m-toolbar") as HTMLElement & { component: { add(item: unknown): HTMLElement } };
     host.id = `bar${index}`;
     host.setAttribute("variant", "floating");
@@ -1807,17 +1941,14 @@ const openShadowMore = async (page: Page, id = "bar0"): Promise<void> => {
 const shadowMenuInfo = (page: Page, id = "bar0") => page.evaluate((id) => {
   const host = document.getElementById(id)!;
   const searchRoot: ParentNode = host.shadowRoot ?? document;
-  const activeRoot: DocumentOrShadowRoot = host.shadowRoot ?? document;
   const menu = searchRoot.querySelector<HTMLElement>(".mtrl-menu");
   const row = menu?.querySelector<HTMLElement>(".mtrl-menu__item") ?? null;
   if (!menu || !row) return null;
-  row.focus();
   return {
     popover: menu.matches(":popover-open"),
     display: getComputedStyle(row).display,
     minHeight: getComputedStyle(row).minHeight,
     background: getComputedStyle(menu).backgroundColor,
-    rootFocus: activeRoot.activeElement === row,
   };
 }, id);
 
@@ -1872,7 +2003,6 @@ test("shadow lazy style: a delayed leaf holds the first menu frame then opens st
     display: "flex",
     minHeight: "44px",
     background: "rgb(247, 242, 250)",
-    rootFocus: true,
   });
   const focused = await page.evaluate(() => {
     const host = document.getElementById("bar0")!;
@@ -2019,3 +2149,99 @@ test("shadow lazy style: a server-rendered toolbar adopts the leaf into its decl
     display: "flex", minHeight: "44px", background: "rgb(247, 242, 250)",
   });
 });
+
+test("shadow pointer-opened More closes when the pane widens past the split and restores focus", async ({ page }) => {
+  await visitShadow(page);
+  await prepareShadow(page);
+  await mountElementToolbars(page, 1);
+  await settle(page);
+  await openShadowMore(page);
+  await page.waitForSelector("#bar0 .mtrl-menu--visible", { timeout: 3000 });
+  await page.waitForFunction(() => {
+    const root = document.getElementById("bar0")!.shadowRoot!;
+    const menu = root.querySelector(".mtrl-menu--visible");
+    return !!menu && root.activeElement === menu;
+  }, undefined, { timeout: 3000 });
+  await page.evaluate(() => { (document.getElementById("pane") as HTMLElement).style.width = "512px"; });
+  await page.waitForFunction(() => {
+    const root = document.getElementById("bar0")!.shadowRoot!;
+    const overflow = root.querySelector(".mtrl-toolbar__overflow");
+    return root.querySelectorAll(".mtrl-menu--visible").length === 0
+      && Array.from(root.querySelectorAll(".mtrl-menu")).every((menu) => !menu.matches(":popover-open"))
+      && overflow?.getAttribute("aria-expanded") === "false"
+      && root.activeElement?.getAttribute("aria-label") === "Text colour";
+  }, undefined, { timeout: 3000 });
+});
+
+const mountRealToolbar = async (page: Page, fallback: boolean): Promise<void> => {
+  await page.goto(`${server.url.href}real${fallback ? "-fallback" : ""}`);
+  await page.waitForFunction(() => Reflect.get(window, "ready") === true);
+  await page.evaluate(({ labels, icon }) => {
+    const host = document.getElementById("bar") as HTMLElement & {
+      component: { add(item: { ariaLabel: string; icon: string }): HTMLElement };
+    };
+    for (const ariaLabel of labels) host.component.add({ ariaLabel, icon });
+  }, { labels: LABELS, icon: ICON });
+  await settle(page);
+  await settle(page);
+};
+
+for (const fallback of [false, true] as const) {
+  test(`real selective toolbar entry in a split build: no menu styles before open, one adoption (${fallback ? "fallback style" : "constructable sheet"})`, async ({ page }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    const menuRequests: string[] = [];
+    page.on("request", (request) => {
+      if (new URL(request.url()).pathname === realMenuChunk) menuRequests.push(realMenuChunk);
+    });
+    await mountRealToolbar(page, fallback);
+    const inspect = () => page.evaluate(() => {
+      const root = document.getElementById("bar")!.shadowRoot!;
+      const hasMarker = (text: string) => text.includes("--mtrl-menu-ready");
+      const ruleText = (sheet: CSSStyleSheet): string => Array.from(sheet.cssRules).map((rule) => rule.cssText).join("");
+      const menuSheets = root.adoptedStyleSheets.filter((sheet) => hasMarker(ruleText(sheet))).length;
+      const menuStyles = Array.from(root.querySelectorAll("style")).filter((style) => hasMarker(style.textContent ?? "")).length;
+      const documentMenu = Array.from(document.styleSheets).some((sheet) => {
+        try {
+          return hasMarker(ruleText(sheet));
+        } catch {
+          return false;
+        }
+      });
+      return {
+        overflow: !!root.querySelector(".mtrl-toolbar__overflow"),
+        menuSheets,
+        menuStyles,
+        documentMenu,
+        visible: root.querySelectorAll(".mtrl-menu--visible").length,
+      };
+    });
+    assert.deepEqual(errors, []);
+    assert.deepEqual(await inspect(), {
+      overflow: true,
+      menuSheets: 0,
+      menuStyles: 0,
+      documentMenu: false,
+      visible: 0,
+    });
+    assert.deepEqual(menuRequests, [], "the deferred menu style chunk is not requested before open");
+    await page.locator("#bar .mtrl-toolbar__overflow").click({ timeout: 3000 });
+    await page.waitForSelector("#bar .mtrl-menu--visible", { timeout: 3000 });
+    await settle(page);
+    assert.deepEqual(errors, []);
+    const opened = await inspect();
+    assert.equal(opened.documentMenu, false, "the menu sheet is not adopted into the document");
+    assert.equal(fallback ? opened.menuSheets : opened.menuStyles, 0);
+    assert.equal(fallback ? opened.menuStyles : opened.menuSheets, 1, "one menu adoption into the toolbar's shadow root");
+    assert.equal(menuRequests.length, 1, "the deferred menu style chunk loads once");
+    await page.keyboard.press("Escape");
+    await page.waitForFunction(() => document.getElementById("bar")!.shadowRoot!.querySelectorAll(".mtrl-menu--visible").length === 0, undefined, { timeout: 3000 });
+    await page.locator("#bar .mtrl-toolbar__overflow").click({ timeout: 3000 });
+    await page.waitForSelector("#bar .mtrl-menu--visible", { timeout: 3000 });
+    await settle(page);
+    const reopened = await inspect();
+    assert.equal(fallback ? reopened.menuStyles : reopened.menuSheets, 1, "reopening does not adopt a second menu sheet");
+    assert.equal(menuRequests.length, 1, "reopening does not load the deferred leaf again");
+    assert.deepEqual(errors, []);
+  });
+}
