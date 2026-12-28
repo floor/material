@@ -612,13 +612,24 @@ export interface CommitTrailerAnalysisOptions {
   hasCarriedPullReader: boolean;
 }
 
+/** Commits named by git cherry-pick -x lines in a commit message. */
+export function cherryPickSources(message: string | null | undefined): string[] {
+  const sources: string[] = [];
+  for (const match of (message ?? "").matchAll(/^\(cherry picked from commit ([0-9a-f]{40})\)\s*$/gm)) {
+    sources.push(match[1]!);
+  }
+  return sources;
+}
+
 /**
  * Shared author-trailer rule for merge-evidence, lane and three-lab-review. An
  * outside contributor's unrecognized or non-terminal Agent trailer, or none,
- * is lab unknown: it never refuses; any outside contributor's commit, whatever
- * its Agent line says, keeps the two-distinct-lab floor, while a named lab is
- * still added to labs so it cannot approve. Our own commits keep the strict
- * refusal for unknown or missing terminals.
+ * is lab unknown: it never refuses. The two-distinct-lab floor rises only when
+ * the pull request itself is from outside, or our pull request carries an
+ * outside contributor's commit by its sha or a cherry-pick line naming a
+ * commit of a Carries #N pull request; whatever its Agent line says, and a
+ * named lab is still added to labs so it cannot approve. Our own commits keep
+ * the strict refusal for unknown or missing terminals and do not raise it.
  */
 export function analyzeCommitTrailers(
   commits: readonly Commit[],
@@ -629,7 +640,7 @@ export function analyzeCommitTrailers(
   const refusals: CommitTrailerAnalysis["refusals"] = [];
   let unattributedCommits = 0;
   let hasCarriedOutsideCommit = false;
-  let hasOutsideCommit = false;
+  let hasOutsideCommit = options.outsidePr;
   let outsideUnknownLab = false;
   const isCarriedOutsideSha = (sha: string): boolean => {
     if (options.carriedNumbers.size === 0 || !options.hasCarriedPullReader) return false;
@@ -645,14 +656,13 @@ export function analyzeCommitTrailers(
     if ((commit.parents?.length ?? 0) > 1) continue;
     if (isVerifiedReleaseBotCommit(commit, options.headRef)) continue;
     const teamCommit = isTeamCommit(commit);
-    const hasGitHubIdentity = Boolean(
-      commit.author?.login || commit.committer?.login ||
-      commit.commit?.author?.name || commit.commit?.committer?.name,
+    const message = commit.commit?.message ?? "";
+    const carriedByCommit = !options.outsidePr && (
+      isCarriedOutsideSha(commit.sha) ||
+      cherryPickSources(message).some(source => isCarriedOutsideSha(source))
     );
-    if (!teamCommit && (options.outsidePr || isCarriedOutsideSha(commit.sha) || hasGitHubIdentity)) {
-      hasOutsideCommit = true;
-    }
-    const model = readCommitAgentTrailer(commit.commit?.message);
+    if (carriedByCommit) hasOutsideCommit = true;
+    const model = readCommitAgentTrailer(message);
     if (model !== null) {
       const lab = labOf(model, options.rules);
       if (lab) {

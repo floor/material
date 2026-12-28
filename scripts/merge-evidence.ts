@@ -23,6 +23,7 @@ import {
   PR_FILES_CAP,
   agentLineOf,
   authorLabs,
+  cherryPickSources,
   decide,
   isDirectCheckFile,
   isGatedBase,
@@ -82,6 +83,7 @@ export {
   PR_FILES_CAP,
   agentLineOf,
   authorLabs,
+  cherryPickSources,
   decide,
   isDirectCheckFile,
   isGatedBase,
@@ -627,8 +629,19 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
   const mayNeedCarriedPull = !outsidePr && commits.some(commit => {
     if ((commit.parents?.length ?? 0) > 1) return false;
     if (isVerifiedReleaseBotCommit(commit, pull.head.ref)) return false;
-    const model = readCommitAgentTrailer(commit.commit?.message);
-    if (model !== null) return labOf(model, rules) === null && !isTeamCommit(commit);
+    const message = commit.commit?.message ?? "";
+    if (cherryPickSources(message).length > 0) return true;
+    const model = readCommitAgentTrailer(message);
+    if (model !== null) {
+      if (labOf(model, rules) === null) return !isTeamCommit(commit);
+      const authorKnown = Boolean(commit.author?.login || commit.commit?.author?.name);
+      const authorIsTeam = isTeamCommit({
+        ...commit,
+        committer: null,
+        commit: { ...commit.commit, committer: null },
+      });
+      return authorKnown && !authorIsTeam;
+    }
     return !isTeamCommit(commit);
   });
   if (hasCarriedPullReader && carriedNumbers.length > 0 && mayNeedCarriedPull) {

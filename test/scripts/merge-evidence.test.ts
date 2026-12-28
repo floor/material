@@ -2558,6 +2558,35 @@ describe("merge evidence", () => {
     const knownCarriedTwoOtherLabs = await verifyEvidence(knownCarriedInput([fastGate, grokSign, claudeSign]));
     expect(knownCarriedTwoOtherLabs.ok, knownCarriedTwoOtherLabs.gaps.join("\n")).toBe(true);
 
+    // 3d. A cherry-pick of a carried outside commit (recorded #2376 style) keeps the two-lab floor.
+    const cherryPickedCommit = {
+      sha: "4".repeat(40),
+      parents: [{ sha: "0".repeat(40) }],
+      author: { login: "floor" },
+      committer: { login: "floor" },
+      commit: {
+        message: "fix(chip): trim gap\n\n(cherry picked from commit 1a1fb5c1ec544f8c637701a71eb023f600908f13)\n\nAgent: Gemini Neon 4 · builder",
+      },
+    };
+    const cherryInput = (comments: typeof fixture.comments) => input({
+      pull: { ...clone(fixture.pull), body: "Carries #2375" },
+      changedFiles: ["docs/note.md"],
+      commits: [cherryPickedCommit, teamCommit],
+      comments,
+      reviews: [],
+      readCarriedPull: async (number: number) => number === 2375
+        ? { pull: { ...outsidePull, state: "closed" }, commits: [{ sha: "1a1fb5c1ec544f8c637701a71eb023f600908f13" }] }
+        : null,
+    });
+    const cherryOneLab = await verifyEvidence(cherryInput([fastGate, grokSign]));
+    expect(cherryOneLab.ok).toBe(false);
+    expect(cherryOneLab.pending).toBe(true);
+    expect(cherryOneLab.refused).toEqual([]);
+    expect(cherryOneLab.authorLabs).toEqual(["google", "deepseek"]);
+    expect(cherryOneLab.missing.join("\n")).toContain("need 2 distinct lab(s)");
+    const cherryTwoLabs = await verifyEvidence(cherryInput([fastGate, grokSign, claudeSign]));
+    expect(cherryTwoLabs.ok, cherryTwoLabs.gaps.join("\n")).toBe(true);
+
     // 4. One of OUR commits with an unknown name = refused.
     const unknownInternal = await verifyEvidence(input({
       commits: [{

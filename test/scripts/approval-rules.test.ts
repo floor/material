@@ -281,6 +281,152 @@ describe("approval rules", () => {
       expect(result.ok, result.gaps.join("\n")).toBe(true);
       expect(result.reviewerLabs).toEqual(["xai"]);
     });
+
+    test("lane: recorded #2376 carries #2375 by cherry-pick and keeps the two-lab floor", () => {
+      const entry2375 = frozen.entries.find(candidate => candidate.number === 2375)!;
+      const recordedHead = "3ffaae6174cedfbf33d1096abbd79a35002a5478";
+      const recordedPull = {
+        number: 2376,
+        state: "open",
+        draft: false,
+        author_association: "OWNER",
+        updated_at: "2026-12-28T12:22:14Z",
+        base: { ref: "next", sha: "ae41536fd7e366ee670bc91379da928f24df5444" },
+        head: { sha: recordedHead, ref: "land/2375-carried", repo: { full_name: "floor/material", fork: false } },
+        user: { login: "floor", type: "User" },
+        body: "Carries #2375",
+      };
+      const recordedCommits = [
+        {
+          sha: "8fc747ac32532489bee25a3302aa05291cf3d151",
+          parents: [{ sha: "ae41536fd7e366ee670bc91379da928f24df5444" }],
+          author: { login: "Murtuza-Chawala", type: "User" },
+          committer: { login: "floor", type: "User" },
+          commit: { message: "fix(progress): omit aria-valuenow while indeterminate\n\n(cherry picked from commit 1a1fb5c1ec544f8c637701a71eb023f600908f13)\n\nCo-authored-by: Codex <noreply@openai.com>\nAgent: Gemini Neon 4 · builder" },
+        },
+        {
+          sha: recordedHead,
+          parents: [{ sha: "8fc747ac32532489bee25a3302aa05291cf3d151" }],
+          author: { login: "floor", type: "User" },
+          committer: { login: "floor", type: "User" },
+          commit: { message: "chore(pins): update progress payload baseline\n\nAgent: Gemini Neon 4 · builder" },
+        },
+      ] as LaneSnapshot["commits"];
+      const recordedApprovals = [
+        {
+          id: 8149752894,
+          user: { login: "floor", type: "User" },
+          author_association: "OWNER",
+          created_at: "2026-12-28T12:10:00Z",
+          body: `Approve at ${recordedHead}\n\n**Agent:** DeepSeek V4.1 Flash · reviewer`,
+        },
+        {
+          id: 8149847874,
+          user: { login: "floor", type: "User" },
+          author_association: "OWNER",
+          created_at: "2026-12-28T12:13:00Z",
+          body: `Approve at ${recordedHead}\n\n**Agent:** Grok 4.7 · reviewer`,
+        },
+      ];
+      const carried2476 = (comments: LaneSnapshot["comments"]) => ({
+        format: APPROVAL_SNAPSHOT_FORMAT,
+        rulesRevision: rules.source.commit,
+        head: recordedHead,
+        comments,
+        reviews: [],
+        pull: recordedPull,
+        commits: recordedCommits,
+        carriedNumbers: [2375],
+        carriedPulls: {
+          "2375": { pull: entry2375.pull, commits: entry2375.commits.map(c => ({ sha: c.sha })) },
+        },
+        hasCarriedPullReader: true,
+      }) as LaneSnapshot;
+      const oneLab = decideLane(carried2476([recordedApprovals[0]!]), rules);
+      expect(oneLab.ok).toBe(false);
+      expect(oneLab.refused).toEqual([]);
+      expect(oneLab.authorLabs).toEqual(["google"]);
+      expect(oneLab.reviewerLabs).toEqual(["deepseek"]);
+      expect(oneLab.missing.join("\n")).toContain("need 2 distinct lab(s)");
+
+      const twoLabs = decideLane(carried2476(recordedApprovals), rules);
+      expect(twoLabs.ok, twoLabs.gaps.join("\n")).toBe(true);
+      expect(twoLabs.reviewerLabs).toEqual(["deepseek", "xai"]);
+    });
+
+    test("lane: recorded #2373 forward-merge is unchanged with or without #2376's contributor commit", () => {
+      const entry = frozen.entries.find(candidate => candidate.number === 2373)!;
+      const contributorCommit = {
+        sha: "8fc747ac32532489bee25a3302aa05291cf3d151",
+        parents: [{ sha: "ae41536fd7e366ee670bc91379da928f24df5444" }],
+        author: { login: "Murtuza-Chawala", type: "User" },
+        committer: { login: "floor", type: "User" },
+        commit: { message: "fix(progress): omit aria-valuenow while indeterminate\n\n(cherry picked from commit 1a1fb5c1ec544f8c637701a71eb023f600908f13)\n\nAgent: Gemini Neon 4 · builder" },
+      } as LaneSnapshot["commits"][number];
+      for (const [label, commits] of [
+        ["as recorded", entry.commits],
+        ["with #2376 contributor commit added", [contributorCommit, ...entry.commits]],
+      ] as const) {
+        const decision = decideLane({
+          format: APPROVAL_SNAPSHOT_FORMAT,
+          rulesRevision: rules.source.commit,
+          head: entry.pull.head.sha,
+          comments: [],
+          reviews: [],
+          pull: entry.pull,
+          commits,
+        } as LaneSnapshot, rules);
+        expect(decision.refused, label).toEqual([]);
+        expect(decision.missing.join("\n"), label).toContain("no eligible cross-lab approval at head");
+        expect(decision.missing.join("\n"), label).not.toContain("need 2 distinct lab(s)");
+      }
+    });
+
+    test("lane: own pull request with one commit by an unknown git name matches 23d387166", () => {
+      const unknownHead = "d".repeat(40);
+      const unknownPull = {
+        ...outsidePull,
+        number: 2402,
+        author_association: "MEMBER",
+        user: { login: "floor", type: "User" },
+        head: { sha: unknownHead, ref: "fix/unknown-git-name", repo: { full_name: "floor/material", fork: false } },
+      };
+      const unknownCommit = {
+        sha: unknownHead,
+        parents: [{ sha: "0".repeat(40) }],
+        author: null,
+        committer: null,
+        commit: {
+          message: "fix: typo\n\nAgent: Gemini Neon 4 · builder",
+          author: { name: "Unknown Git Name" },
+          committer: { name: "Unknown Git Name" },
+        },
+      };
+      const grokApproval = {
+        id: 99,
+        user: { login: "floor", type: "User" },
+        author_association: "OWNER",
+        created_at: "2026-12-28T01:00:00Z",
+        body: `Approve at ${unknownHead}\n\n**Agent:** Grok 4.7 · reviewer`,
+      };
+      const snapshot = (commits: LaneSnapshot["commits"]) => ({
+        format: APPROVAL_SNAPSHOT_FORMAT,
+        rulesRevision: rules.source.commit,
+        head: unknownHead,
+        comments: [grokApproval],
+        reviews: [],
+        pull: unknownPull,
+        commits,
+      }) as LaneSnapshot;
+      const validLab = decideLane(snapshot([unknownCommit]), rules);
+      expect(validLab.ok, validLab.gaps.join("\n")).toBe(true);
+      expect(validLab.authorLabs).toEqual(["google"]);
+      expect(validLab.reviewerLabs).toEqual(["xai"]);
+
+      const missingTrailer = decideLane(snapshot([{ ...unknownCommit, commit: { ...unknownCommit.commit, message: "fix: typo" } }]), rules);
+      expect(missingTrailer.ok).toBe(false);
+      expect(missingTrailer.refused.join("\n")).toContain("no terminal Agent trailer");
+    });
   });
 
   test("publish decision matches verifyCrossLabSign for every recorded release-labs approval", () => {
