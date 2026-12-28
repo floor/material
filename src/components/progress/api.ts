@@ -268,7 +268,11 @@ export const withAPI =
         return PROGRESS_SHAPES.FLAT;
       },
       setShape(shape: ProgressShape): ProgressComponent {
-        comp.setShape?.(shape);
+        if (options.shape && typeof options.shape.setShape === "function") {
+          options.shape.setShape(shape);
+        } else {
+          comp.setShape?.(shape);
+        }
         return api;
       },
 
