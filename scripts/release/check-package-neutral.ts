@@ -55,15 +55,32 @@ const PACKAGE_JOB_CHANGED = "the package job changed: update this check first";
 
 // Complete canonical SHA-256 of each package-producing job (workflow env,
 // workflow defaults, and the entire job definition: all steps, env, working
-// directories, conditions and commands in order). Any change anywhere in these
-// jobs must be reviewed and mirrored here before neutrality can pass.
-const PUBLISH_JOB_SHA256 = {
-  verify: "2068f2dceb7521aaf5c0980edf4fb07afe0e76d142298be7750d734d75b31fc7",
-  "release-verify": "a834fdcbd37bd68b62a403aefe16cca76bf6998442386260ffdf4567c7796481",
-  "preview-verify": "9e4f16eb6df5bba45173a9de119da435fed0cb198ba5beb43389d7bc7e1e371b",
-} as const;
+// directories, conditions and commands in order). Closed list per job: today's
+// definition on next and today's on main (83ba1b2bf); any other definition is
+// refused until reviewed and added here.
+const PUBLISH_JOB_SHA256: Record<"verify" | "release-verify" | "preview-verify", readonly string[]> = {
+  verify: [
+    // next and main (83ba1b2bf): identical tag-release verification and packing job.
+    "2068f2dceb7521aaf5c0980edf4fb07afe0e76d142298be7750d734d75b31fc7",
+  ],
+  "release-verify": [
+    // next and main (83ba1b2bf): identical merge-release verification and packing job.
+    "a834fdcbd37bd68b62a403aefe16cca76bf6998442386260ffdf4567c7796481",
+  ],
+  "preview-verify": [
+    // next: post-pack consumer check wraps Playwright Chromium install in a retry loop.
+    "9e4f16eb6df5bba45173a9de119da435fed0cb198ba5beb43389d7bc7e1e371b",
+    // main (83ba1b2bf): post-pack consumer check runs Playwright Chromium install once without retry; runs after packing and cannot affect package contents.
+    "7e95178ec86409de51eac17b06ab03e3bae9f7bfc61e8434b21826d4a708a1df",
+  ],
+};
 
-const CI_PACKAGE_JOB_SHA256 = "11d888a692df3648212637e4119e1c64a043a9eb7507475b7d9816fe1a4323ad";
+const CI_PACKAGE_JOB_SHA256: readonly string[] = [
+  // next: size-report PR-body lookup also handles bot forward-merge/v* PRs on workflow_dispatch.
+  "11d888a692df3648212637e4119e1c64a043a9eb7507475b7d9816fe1a4323ad",
+  // main (83ba1b2bf): size-report PR-body lookup checks merged PRs only; writes analysis/size-push-pr-body.txt only and cannot affect package contents.
+  "79c32b793a07361acb1d450006291820e1a76beb718c14f08ba2b47977c8cbfe",
+];
 
 function canonicalValue(value: unknown): unknown {
   if (typeof value === "string") return value.replace(/\r\n/g, "\n");
@@ -90,10 +107,10 @@ function hashPackageJob(workflow: WorkflowFile, jobName: string): string {
   return createHash("sha256").update(payload).digest("hex");
 }
 
-function assertPackageJobUnchanged(workflow: WorkflowFile, jobName: string, expectedSha256: string, label: string): void {
+function assertPackageJobUnchanged(workflow: WorkflowFile, jobName: string, allowedSha256s: readonly string[], label: string): void {
   const actual = hashPackageJob(workflow, jobName);
-  if (actual !== expectedSha256) {
-    throw new Error(`${label}: ${PACKAGE_JOB_CHANGED} (expected sha256 ${expectedSha256}, found ${actual})`);
+  if (!allowedSha256s.includes(actual)) {
+    throw new Error(`${label}: ${PACKAGE_JOB_CHANGED} (allowed sha256 ${allowedSha256s.join(" | ")}, found ${actual})`);
   }
 }
 

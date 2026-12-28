@@ -22,6 +22,46 @@ const basePackage = {
 const realPublishWorkflow = readFileSync(join(repoRoot, ".github/workflows/publish.yml"), "utf8");
 const realCiWorkflow = readFileSync(join(repoRoot, ".github/workflows/ci.yml"), "utf8");
 
+// Exact origin/main (83ba1b2bf) versions of the two differing steps (works even in shallow clones).
+const mainPublishWorkflow = realPublishWorkflow.replace(
+`          for delay in 15 30 0; do
+            if bunx playwright install --with-deps chromium; then
+              break
+            else
+              status=$?
+            fi
+            if [ "$delay" -eq 0 ]; then
+              exit "$status"
+            fi
+            echo "::warning::Playwright Chromium install exited $status; retrying in \${delay}s"
+            sleep "$delay"
+          done`,
+`          bunx playwright install --with-deps chromium`,
+);
+
+const mainCiWorkflow = realCiWorkflow.replace(
+`            pulls=$(gh api "repos/$GITHUB_REPOSITORY/commits/$sha/pulls")
+            merged_found=$(jq -r --arg sha "$sha" --arg branch "$branch" '[.[] | select(.merged_at != null and .merge_commit_sha == $sha and .base.ref == $branch)] | length' <<< "$pulls")
+            if [ "$merged_found" -gt 0 ]; then
+              jq -r --arg sha "$sha" --arg branch "$branch" '[.[] | select(.merged_at != null and .merge_commit_sha == $sha and .base.ref == $branch) | .body // ""][0] // ""' <<< "$pulls" \\
+                > analysis/size-push-pr-body.txt
+            elif [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] && [ -z "$NIGHTLY_NEXT_REVISION" ]; then
+              head_ref="\${GITHUB_REF#refs/heads/}"
+              if [ "$GITHUB_REF" = "refs/heads/$head_ref" ] && [[ "$head_ref" =~ ^forward-merge/v[0-9]+\\.[0-9]+\\.[0-9]+$ ]]; then
+                jq -r --arg sha "$GITHUB_SHA" --arg head "$head_ref" --arg repo "$GITHUB_REPOSITORY" \\
+                  '[.[] | select(.state == "open" and .merged_at == null and .head.sha == $sha and .head.ref == $head and .head.repo.full_name == $repo and .base.ref == "next" and .user.login == "github-actions[bot]") | .body // ""][0] // ""' \\
+                  <<< "$pulls" > analysis/size-push-pr-body.txt
+              else
+                : > analysis/size-push-pr-body.txt
+              fi
+            else
+              : > analysis/size-push-pr-body.txt
+            fi`,
+`            gh api "repos/$GITHUB_REPOSITORY/commits/$sha/pulls" |
+              jq -r --arg sha "$sha" --arg branch "$branch" '[.[] | select(.merged_at != null and .merge_commit_sha == $sha and .base.ref == $branch) | .body // ""][0] // ""' \\
+              > analysis/size-push-pr-body.txt`,
+);
+
 const catalogueBuild = (note?: string) => `import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 mkdirSync("dist/tokens", { recursive: true });
@@ -436,6 +476,52 @@ writeFileSync(\`\${PACKAGE_STAGE}/dist/only-in-head.txt\`, "changed stager\\n");
       expect(result.status).toBe(1);
       expect(result.stderr).toContain("ci.yml package");
       expect(result.stderr).toContain("the package job changed: update this check first");
+    } finally {
+      rmSync(repo, { recursive: true, force: true });
+    }
+  }, 60_000);
+
+  test("passes with origin/main's real publish.yml and ci.yml workflow jobs", () => {
+    const { repo, base } = fixtureRepo({ workflow: mainPublishWorkflow, ciWorkflow: mainCiWorkflow });
+    try {
+      const head = commit(repo, "scripts only on main workflows", () => {
+        const pkg = JSON.parse(readFileSync(join(repo, "package.json"), "utf8"));
+        pkg.scripts.lint = "echo fixture";
+        writeFileSync(join(repo, "package.json"), JSON.stringify(pkg, null, 2) + "\n");
+      });
+      const result = check(repo, base, head);
+      expect(result.status, result.stderr).toBe(0);
+      expect(result.stdout).toContain("package neutral: identical");
+    } finally {
+      rmSync(repo, { recursive: true, force: true });
+    }
+  }, 60_000);
+
+  test("fails when one byte changes in origin/main's publish.yml or ci.yml jobs", () => {
+    const { repo, base } = fixtureRepo({ workflow: mainPublishWorkflow, ciWorkflow: mainCiWorkflow });
+    try {
+      const pubHead = commit(repo, "one byte change in main preview-verify", () => {
+        writeFileSync(
+          join(repo, ".github/workflows/publish.yml"),
+          mainPublishWorkflow.replace("bunx playwright install --with-deps chromium", "bunx playwright install --with-deps chromiuM"),
+        );
+      });
+      const pubResult = check(repo, base, pubHead);
+      expect(pubResult.status).toBe(1);
+      expect(pubResult.stderr).toContain("publish.yml preview-verify");
+      expect(pubResult.stderr).toContain("the package job changed: update this check first");
+
+      const ciHead = commit(repo, "one byte change in main ci package", () => {
+        writeFileSync(join(repo, ".github/workflows/publish.yml"), mainPublishWorkflow);
+        writeFileSync(
+          join(repo, ".github/workflows/ci.yml"),
+          mainCiWorkflow.replace("analysis/size-push-pr-body.txt", "analysis/size-push-pr-bodY.txt"),
+        );
+      });
+      const ciResult = check(repo, base, ciHead);
+      expect(ciResult.status).toBe(1);
+      expect(ciResult.stderr).toContain("ci.yml package");
+      expect(ciResult.stderr).toContain("the package job changed: update this check first");
     } finally {
       rmSync(repo, { recursive: true, force: true });
     }
