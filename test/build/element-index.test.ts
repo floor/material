@@ -139,22 +139,19 @@ test("swapping select.ts imports does not change the component it maps to", asyn
   expect(elements.byTag.get("m-select-option")).toBe("select");
 });
 
-test("an ambiguous spec create function fails naming the candidates", async () => {
+test("an ambiguous element file fails naming the file and candidates", () => {
   const source = `
     import createAlpha from "../components/alpha";
     import createBeta from "../components/beta";
     const mysterySpec = {
       name: "mystery",
-      create: (config) => {
-        const alpha = createAlpha(config);
-        return config.beta ? createBeta(config) : alpha;
-      },
+      create: (config) => createAlpha(config) && createBeta(config),
     };
     export const mysteryElement = defineElement(mysterySpec);
   `;
-  await expect(elementComponentOf(
+  expect(() => elementComponentOf(
     "src/elements/mystery.ts",
     source,
     new Set([...components, "alpha", "beta"]),
-  )).rejects.toThrow(/src\/elements\/mystery\.ts: ambiguous component: the spec create function uses "alpha", "beta"/);
+  )).toThrow(/src\/elements\/mystery\.ts: ambiguous component: its imports name "alpha", "beta"/);
 });
