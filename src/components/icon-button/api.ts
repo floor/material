@@ -298,7 +298,8 @@ export const withAPI =
       },
 
       setAriaLabel(label: string) {
-        component.element.setAttribute("aria-label", label);
+        if (label) component.element.setAttribute("aria-label", label);
+        else component.element.removeAttribute("aria-label");
         updateTooltip?.(label);
         return iconButtonComponent;
       },
