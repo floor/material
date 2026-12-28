@@ -221,6 +221,7 @@ test("the workflow gates the only secret to the settings environment on main", a
     "(github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event_name == 'schedule')");
   expect(job.environment).toBe("settings");
   expect(job.steps[0]?.run).toContain("git fetch --depth=1 https://github.com/floor/material.git refs/heads/main");
+  expect(yaml.match(/secrets\.[A-Z_]+/g)).toEqual(["secrets.SETTINGS_TOKEN"]);
   const last = job.steps.at(-1);
   expect(last?.run).toBe("node --experimental-strip-types scripts/repository-settings.ts");
   expect(last?.env).toEqual({ SETTINGS_TOKEN: "${{ secrets.SETTINGS_TOKEN }}" });

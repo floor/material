@@ -50,6 +50,7 @@ describe("the CI toolchain is pinned", () => {
       ".github/workflows/preview-after-nightly.yml",
       ".github/workflows/publish.yml",
       ".github/workflows/pw-compare.yml",
+      ".github/workflows/repository-settings.yml",
       ".github/workflows/review-current.yml",
       ".github/workflows/weekly-minor.yml",
     ]);
