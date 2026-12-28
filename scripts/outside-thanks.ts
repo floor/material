@@ -48,7 +48,7 @@ export const releaseKind = (baseRef: string | undefined): string => {
 };
 
 export const landedMessage = (handle: string, baseRef: string | undefined): string =>
-  `Thank you, @${handle.replace(/^@/, "")}! Your change is merged and ships in ${releaseKind(baseRef)}. Nothing more is needed from you.`;
+  `Thank you, @${handle.replace(/^@/, "")}! Your change is merged and ships in ${releaseKind(baseRef)}. Nothing more is needed from you. We will post here again when it is released.`;
 
 export const shippedMessage = (handle: string, version: string, otherPullNumbers: readonly number[] = []): string => {
   const base = `Released today in material ${version}: ${releaseNotes}v${version}. Thank you, @${handle.replace(/^@/, "")}!`;
@@ -66,7 +66,7 @@ export const shippedMarker = (number: number): string => `<!-- outside-thanks:sh
 export const waitingReminderMarker = (number: number): string => `<!-- outside-thanks:waiting-reminder:${number} -->`;
 
 export const waitingReminderMessage = (handle: string): string =>
-  `Hi @${handle.replace(/^@/, "")}! We are still waiting for your reply on this pull request. The issue becomes free on day 14 if we have not heard back, and this pull request stays open so you can continue whenever you are ready. Thank you for your work so far!`;
+  `Hi @${handle.replace(/^@/, "")}! Whenever you have time, we would be glad to read your reply here. If we have not heard back by day 14, the issue becomes free for others. Your pull request stays open, so you can continue at any time. Thank you for your work so far!\n\n_This is an automatic message._`;
 
 const markerPattern = (kind: "landed" | "shipped", number: number): RegExp =>
   new RegExp(`^<!-- outside-thanks:${kind}:${number} -->\\s*$`, "m");
@@ -81,10 +81,17 @@ export const validHandle = (login: string | null | undefined): string | null => 
 /**
  * Outside authors are keyed on the author account recorded on the pull
  * request/commits, not on the mutable author_association: a contributor who
- * later becomes a collaborator still keeps their credit.
+ * later becomes a collaborator still keeps their credit, while an OWNER or
+ * MEMBER pull request is treated as ours.
  */
 export const isOutsideAuthor = (pull: ThankPull): boolean =>
-  pull.user?.type !== "Bot" && validHandle(pull.user?.login) !== null;
+  pull.user?.type !== "Bot"
+  && validHandle(pull.user?.login) !== null
+  && !["OWNER", "MEMBER"].includes(pull.author_association ?? "");
+
+/** A pull request of ours that may carry an outside contributor's work. */
+export const isOurCarrier = (pull: ThankPull): boolean =>
+  pull.user?.type !== "Bot" && ["OWNER", "MEMBER"].includes(pull.author_association ?? "");
 
 const timeOf = (value: string | null | undefined): number => {
   const parsed = typeof value === "string" ? Date.parse(value) : NaN;
@@ -194,14 +201,74 @@ export async function remindWaitingAuthor(
   return true;
 }
 
+interface PullCommit {
+  sha?: string;
+  author?: { login?: string | null } | null;
+  commit?: { author?: { name?: string | null; email?: string | null } | null } | null;
+}
+
+async function pullCommitAuthors(
+  api: Request,
+  number: number,
+  cache: Map<number, Promise<Set<string>>>,
+): Promise<Set<string>> {
+  let pending = cache.get(number);
+  if (!pending) {
+    pending = (async () => {
+      try {
+        const commits = await list<PullCommit>(api, `pulls/${number}/commits`);
+        const authors = new Set<string>();
+        for (const commit of commits) {
+          const login = commit.author?.login?.trim().toLowerCase();
+          if (login) authors.add(`login:${login}`);
+          const email = commit.commit?.author?.email?.trim().toLowerCase();
+          if (email) authors.add(`email:${email}`);
+        }
+        return authors;
+      } catch (error) {
+        if ((error as { status?: number })?.status === 404) return new Set<string>();
+        throw error;
+      }
+    })();
+    cache.set(number, pending);
+  }
+  return pending;
+}
+
+/** True when the carrier contains a commit whose author matches a commit of the carried pull request. */
+async function commitsShareAuthor(
+  api: Request,
+  carrier: ThankPull,
+  carried: ThankPull,
+  cache: Map<number, Promise<Set<string>>> = new Map(),
+): Promise<boolean> {
+  const [carrierAuthors, carriedAuthors] = await Promise.all([
+    pullCommitAuthors(api, carrier.number, cache),
+    pullCommitAuthors(api, carried.number, cache),
+  ]);
+  if (carrierAuthors.size === 0 || carriedAuthors.size === 0) return false;
+  for (const author of carrierAuthors) {
+    if (carriedAuthors.has(author)) return true;
+  }
+  return false;
+}
+
 /** Thank the outside pull requests whose work landed through our merged pull request. */
-export async function thankCarriedOutsidePulls(api: Request, mergedPull: ThankPull): Promise<number[]> {
-  if (!isMerged(mergedPull) || isOutsideAuthor(mergedPull)) return [];
+export async function thankCarriedOutsidePulls(
+  api: Request,
+  mergedPull: ThankPull,
+  branchCache: Map<string, Promise<string | null>> = new Map(),
+): Promise<number[]> {
+  if (!isOurCarrier(mergedPull) || !isMerged(mergedPull)) return [];
+  const branch = mergedPull.base?.ref ?? "next";
+  if (!(await landedInBranch(api, mergedPull, branch, branchCache))) return [];
+  const authorCache = new Map<number, Promise<Set<string>>>();
   const posted: number[] = [];
   for (const number of [...carriedPullNumbers(mergedPull.body)].sort((a, b) => a - b)) {
     const carried = await readPull(api, number);
-    if (!carried || !isOutsideAuthor(carried)) continue;
-    if (await thankLandedPull(api, carried, mergedPull.base?.ref ?? carried.base?.ref, mergedAtOf(mergedPull))) {
+    if (!carried || !isOutsideAuthor(carried) || isOurCarrier(carried)) continue;
+    if (!(await commitsShareAuthor(api, mergedPull, carried, authorCache))) continue;
+    if (await thankLandedPull(api, carried, branch, mergedAtOf(mergedPull))) {
       posted.push(number);
     }
   }
@@ -282,13 +349,16 @@ export function pullNumbersFromCommitSubjects(subjects: readonly string[]): numb
   return [...numbers].sort((a, b) => a - b);
 }
 
-/** Pull request numbers from commit subjects, plus explicit Carries references in messages. */
+/**
+ * Candidate pull request numbers named by commit subjects. Commit prose and
+ * Carries lines are not proof; callers must also verify the pull request's
+ * merge commit lies in the published range (or that a proven carrier links it).
+ */
 export function pullNumbersFromCommitMessages(messages: readonly string[]): number[] {
   const numbers = new Set<number>();
   for (const message of messages) {
     const subject = message.split(/\r?\n/, 1)[0] ?? "";
     for (const number of pullNumbersFromCommitSubjects([subject])) numbers.add(number);
-    for (const number of carriedPullNumbers(message)) numbers.add(number);
   }
   return [...numbers].sort((a, b) => a - b);
 }
@@ -304,6 +374,13 @@ export function revertedPullNumbers(messages: readonly string[]): number[] {
   return [...reverted].sort((a, b) => a - b);
 }
 
+export interface ReleaseCommit {
+  sha: string;
+  message: string;
+}
+
+export type ReleaseCommitInput = ReleaseCommit | string;
+
 interface ReleaseCandidate {
   handle: string;
   pull: ThankPull;
@@ -315,34 +392,47 @@ interface ReleaseCandidate {
  * latest pull request in the release, naming their other pull requests by
  * number. Work reverted before the release gets no message. A release within a
  * day of the merge replaces the landed comment (or becomes the single message
- * with both markers) instead of adding a second comment.
+ * with both markers) instead of adding a second comment. A pull request is
+ * credited only when its merge commit lies in the published range, or when
+ * our merged pull request in the range carries it with a matching commit author.
  */
 export async function thankStableRelease(
   api: Request,
   version: string,
-  commitMessages: readonly string[],
+  commits: readonly ReleaseCommitInput[],
   now: number = Date.now(),
   revertedNumbers: ReadonlySet<number> = new Set(),
 ): Promise<number[]> {
   if (!/^\d+\.\d+\.\d+$/.test(version)) return [];
-  const reverted = new Set<number>([...revertedPullNumbers(commitMessages), ...revertedNumbers]);
-  const candidateSet = new Set(pullNumbersFromCommitMessages(commitMessages));
-  for (const message of commitMessages) {
+  const records: ReleaseCommit[] = commits.map((item) =>
+    typeof item === "string" ? { sha: "", message: item } : item);
+  const messages = records.map(record => record.message);
+  const rangeShas = new Set(records
+    .map(record => record.sha.trim().toLowerCase())
+    .filter(sha => /^[0-9a-f]{40}$/.test(sha)));
+  const reverted = new Set<number>([...revertedPullNumbers(messages), ...revertedNumbers]);
+  const candidateSet = new Set(pullNumbersFromCommitMessages(messages));
+  const cherryPickOrigins = new Map<number, Set<string>>();
+  for (const message of messages) {
     for (const match of message.matchAll(/\(cherry picked from commit ([0-9a-f]{40})\)/gi)) {
-      const sha = match[1]!;
+      const sha = match[1]!.toLowerCase();
       try {
         const response = await api(`commits/${sha}/pulls`);
-        if (response.status === 404) continue;
+        if (response.status === 404 || response.status === 422) continue;
         if (!response.ok) throw new Error(`GET commits/${sha}/pulls returned ${response.status}`);
         const data = await response.json();
         if (!Array.isArray(data)) continue;
         for (const item of data as { number?: unknown }[]) {
           if (typeof item.number === "number" && Number.isSafeInteger(item.number) && item.number > 0) {
             candidateSet.add(item.number);
+            const origins = cherryPickOrigins.get(item.number) ?? new Set<string>();
+            origins.add(sha);
+            cherryPickOrigins.set(item.number, origins);
           }
         }
       } catch (error) {
-        if ((error as { status?: number })?.status !== 404) throw error;
+        const status = (error as { status?: number })?.status;
+        if (status !== 404 && status !== 422) throw error;
       }
     }
   }
@@ -352,30 +442,39 @@ export async function thankStableRelease(
     if (!pulls.has(number)) pulls.set(number, await readPull(api, number));
     return pulls.get(number) ?? null;
   };
+  const inPublishedRange = (pull: ThankPull, number: number): boolean => {
+    if (!isMerged(pull)) return false;
+    const merge = typeof pull.merge_commit_sha === "string" ? pull.merge_commit_sha.toLowerCase() : "";
+    if (!/^[0-9a-f]{40}$/.test(merge)) return false;
+    if (rangeShas.has(merge)) return true;
+    return cherryPickOrigins.get(number)?.has(merge) === true;
+  };
+  const authorCache = new Map<number, Promise<Set<string>>>();
   const outside = new Map<number, ReleaseCandidate>();
   for (const number of candidates) {
     const pull = await read(number);
     if (!pull) continue;
-    if (isOutsideAuthor(pull)) {
-      if (reverted.has(number)) continue;
-      const handle = validHandle(pull.user?.login);
-      if (handle && !outside.has(number)) {
-        outside.set(number, { handle, pull, landedAt: mergedAtOf(pull) });
+    if (isOurCarrier(pull)) {
+      if (reverted.has(number) || !inPublishedRange(pull, number)) continue;
+      for (const carriedNumber of [...carriedPullNumbers(pull.body)].sort((a, b) => a - b)) {
+        if (reverted.has(carriedNumber)) continue;
+        const carried = await read(carriedNumber);
+        if (!carried || !isOutsideAuthor(carried) || isOurCarrier(carried)) continue;
+        if (!(await commitsShareAuthor(api, pull, carried, authorCache))) continue;
+        const handle = validHandle(carried.user?.login);
+        if (!handle) continue;
+        const landedAt = mergedAtOf(pull) || mergedAtOf(carried);
+        const prior = outside.get(carriedNumber);
+        if (!prior) outside.set(carriedNumber, { handle, pull: carried, landedAt });
+        else if (!prior.landedAt && landedAt) prior.landedAt = landedAt;
       }
       continue;
     }
-    // Work landed through a merge commit of ours can carry an outside pull.
-    if (reverted.has(number)) continue;
-    for (const carriedNumber of carriedPullNumbers(pull.body)) {
-      if (reverted.has(carriedNumber)) continue;
-      const carried = await read(carriedNumber);
-      if (!carried || !isOutsideAuthor(carried)) continue;
-      const handle = validHandle(carried.user?.login);
-      if (!handle) continue;
-      const landedAt = mergedAtOf(pull) || mergedAtOf(carried);
-      const prior = outside.get(carriedNumber);
-      if (!prior) outside.set(carriedNumber, { handle, pull: carried, landedAt });
-      else if (!prior.landedAt && landedAt) prior.landedAt = landedAt;
+    if (!isOutsideAuthor(pull)) continue;
+    if (reverted.has(number) || !inPublishedRange(pull, number)) continue;
+    const handle = validHandle(pull.user?.login);
+    if (handle && !outside.has(number)) {
+      outside.set(number, { handle, pull, landedAt: mergedAtOf(pull) });
     }
   }
   const byHandle = new Map<string, ReleaseCandidate[]>();
@@ -455,7 +554,7 @@ export function previousStableVersion(changelog: string, version: string): strin
 }
 
 interface ReleaseHistory {
-  messages: string[];
+  commits: ReleaseCommit[];
   reverted: Set<number>;
 }
 
@@ -471,6 +570,9 @@ async function releaseHistorySince(version: string, headRef: string): Promise<Re
   });
   const bySha = new Map(records.filter(record => record.sha).map(record => [record.sha, record.message]));
   const messages = records.map(record => record.message).filter(Boolean);
+  const commits: ReleaseCommit[] = records
+    .filter(record => record.message)
+    .map(record => ({ sha: record.sha, message: record.message }));
   const reverted = new Set<number>(revertedPullNumbers(messages));
   for (const record of records) {
     for (const match of record.message.matchAll(/This reverts commit ([0-9a-f]{40})/gi)) {
@@ -481,7 +583,7 @@ async function releaseHistorySince(version: string, headRef: string): Promise<Re
       for (const number of carriedPullNumbers(target)) reverted.add(number);
     }
   }
-  return { messages, reverted };
+  return { commits, reverted };
 }
 
 interface CliOptions {
@@ -552,7 +654,9 @@ if (import.meta.main) {
     const pull = await readPull(api, number);
     if (!pull) throw new Error(`Pull request #${number} not found`);
     const mergedAt = options.mergedAt ? timeOf(options.mergedAt) : mergedAtOf(pull);
-    const posted = await thankLandedPull(api, pull, options.base ?? pull.base?.ref, mergedAt);
+    const base = options.base ?? pull.base?.ref;
+    const landed = await landedInBranch(api, pull, base ?? "next");
+    const posted = landed ? await thankLandedPull(api, pull, base, mergedAt) : false;
     console.log(`outside-thanks: landed #${number}: ${posted ? "1 comment" : "nothing to post"}`);
   } else if (options.mode === "release" && options.version) {
     const version = options.version;
@@ -563,7 +667,7 @@ if (import.meta.main) {
       if (!history) {
         console.log(`outside-thanks: no previous stable version for ${version}; no stable-release comments`);
       } else {
-        const touched = await thankStableRelease(api, version, history.messages, Date.now(), history.reverted);
+        const touched = await thankStableRelease(api, version, history.commits, Date.now(), history.reverted);
         console.log(`outside-thanks: release ${version}: ${touched.length} comment(s)${touched.length ? ` on ${touched.map(n => "#" + n).join(", ")}` : ""}`);
       }
     }
