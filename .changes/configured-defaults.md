@@ -1,3 +1,3 @@
 Section: Fixed
 
-**Button**: Removing an attribute restores its configured global default. (#2412)
+**Button**: Removing an option such as variant restores the default your site configured, on every element. (#2412)

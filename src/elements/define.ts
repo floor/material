@@ -392,13 +392,14 @@ const read = (host: HTMLElement, name: string, type: AttributeType): AttributeVa
 
 const coerceConfigured = (value: unknown, type: AttributeType): AttributeValue => {
   if (value === null) return null;
-  if (type === "boolean") return Boolean(value);
-  if (type === "boolean-value") return value !== false && value !== "false" && Boolean(value);
-  if (type === "number") return Number(value);
+  if (type === "number") {
+    const n = Number(value);
+    return Number.isNaN(n) ? null : n;
+  }
   if (type === "tokens") {
     return Array.isArray(value) ? value.map(String) : String(value).match(/[^\t\n\f\r ]+/g) ?? [];
   }
-  return typeof value === "string" ? value : String(value);
+  return String(value);
 };
 
 /**
@@ -708,12 +709,22 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
       if (this.#dirty && backing.has(name)) return;
       if (attribute.update) {
         let value = read(this, name, attribute.type);
-        if (next === null && attribute.config) {
+        if (
+          next === null
+          && attribute.config
+          && attribute.type !== "boolean"
+          && attribute.type !== "boolean-value"
+          && !name.startsWith("aria-")
+          && !backing.has(name)
+          && !spec.properties?.[camel(name)]
+        ) {
           const defaults = getComponentDefaults(
             (spec.configName ?? spec.name) as keyof ComponentConfigMap,
           ) as Record<string, unknown> | undefined;
-          const configured = defaults?.[attribute.config];
-          if (configured !== undefined) value = coerceConfigured(configured, attribute.type);
+          if (defaults && Object.hasOwn(defaults, attribute.config)) {
+            const configured = defaults[attribute.config];
+            if (configured !== undefined) value = coerceConfigured(configured, attribute.type);
+          }
         }
         this.#quietly(() => attribute.update?.(this.component as C, value, this));
         this.#syncForm();

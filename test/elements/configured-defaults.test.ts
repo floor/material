@@ -3,6 +3,7 @@ import { JSDOM } from "jsdom";
 import { clearGlobalDefaults, setGlobalDefaults } from "../../src/core/config/global";
 import { appBarElement, appBarSpec } from "../../src/elements/app-bar";
 import { buttonElement } from "../../src/elements/button";
+import { checkboxElement } from "../../src/elements/checkbox";
 import { createElementClass, type ElementComponent, type ElementSpec } from "../../src/elements/define";
 import { navigationDrawerElement, navigationDrawerSpec } from "../../src/elements/navigation-drawer";
 import { textFieldElement } from "../../src/elements/text-field";
@@ -52,6 +53,7 @@ beforeAll(() => {
   }
   Object.defineProperty(dom.window.HTMLElement.prototype, "attachInternals", { value: undefined });
   dom.window.customElements.define("test-button", createElementClass(buttonElement.spec));
+  dom.window.customElements.define("test-checkbox", createElementClass(checkboxElement.spec));
   dom.window.customElements.define("test-text-field", createElementClass(textFieldElement.spec));
   dom.window.customElements.define("test-navigation-drawer", createElementClass(navigationDrawerElement.spec));
   dom.window.customElements.define("test-app-bar", createElementClass(appBarElement.spec));
@@ -93,39 +95,125 @@ describe("configured defaults on attribute removal", () => {
     expect(host.component.getDensity()).toBe("compact");
   });
 
-  test("falsy and typed configured defaults are coerced by attribute type", () => {
+  test("falsy and typed configured look defaults are coerced by attribute type", () => {
     setDefaults({
       recorder: {
-        flag: false,
-        truthy: true,
-        flagValue: false,
         count: 0,
         text: "",
         tags: ["a", "b"],
       },
     });
     const host = document.createElement("test-recorder") as HTMLElement & { component: RecorderComponent };
-    host.setAttribute("flag", "");
-    host.setAttribute("truthy", "");
-    host.setAttribute("flag-value", "");
     host.setAttribute("count", "5");
     host.setAttribute("text", "explicit");
     host.setAttribute("tags", "x y");
     document.body.append(host);
-    host.removeAttribute("flag");
-    host.removeAttribute("truthy");
-    host.removeAttribute("flag-value");
     host.removeAttribute("count");
     host.removeAttribute("text");
     host.removeAttribute("tags");
     expect(host.component.seen).toEqual([
-      ["flag", false],
-      ["truthy", true],
-      ["flagValue", false],
       ["count", 0],
       ["text", ""],
       ["tags", ["a", "b"]],
     ]);
+  });
+
+  test("state, property-backed, model-backed, and aria attributes never fall back to configured defaults", () => {
+    const withHost = <T extends HTMLElement>(tag: string, setup: (host: T) => void, act: (host: T) => void) => {
+      const host = document.createElement(tag) as T;
+      setup(host);
+      document.body.append(host);
+      act(host);
+      return host;
+    };
+
+    setDefaults({ drawer: { open: true } });
+    for (const action of ["remove", "property"] as const) {
+      const host = withHost<HTMLElement & { component: { isOpen(): boolean }; open: boolean }>(
+        "test-navigation-drawer",
+        (el) => el.setAttribute("open", ""),
+        (el) => {
+          expect(el.component.isOpen()).toBe(true);
+          if (action === "remove") el.removeAttribute("open");
+          else el.open = false;
+        },
+      );
+      expect(host.component.isOpen(), action).toBe(false);
+    }
+    clearGlobalDefaults();
+
+    setDefaults({ button: { disabled: true } });
+    for (const action of ["remove", "property"] as const) {
+      const host = withHost<HTMLElement & { component: { isDisabled(): boolean }; disabled: boolean }>(
+        "test-button",
+        (el) => el.setAttribute("disabled", ""),
+        (el) => {
+          expect(el.component.isDisabled()).toBe(true);
+          if (action === "remove") el.removeAttribute("disabled");
+          else el.disabled = false;
+        },
+      );
+      expect(host.component.isDisabled(), action).toBe(false);
+    }
+    clearGlobalDefaults();
+
+    setDefaults({ checkbox: { checked: true } });
+    for (const action of ["remove", "property"] as const) {
+      const host = withHost<HTMLElement & { component: { isChecked(): boolean }; checked: boolean }>(
+        "test-checkbox",
+        (el) => el.setAttribute("checked", ""),
+        (el) => {
+          expect(el.component.isChecked()).toBe(true);
+          if (action === "remove") el.removeAttribute("checked");
+          else el.checked = false;
+        },
+      );
+      expect(host.component.isChecked(), action).toBe(false);
+    }
+    clearGlobalDefaults();
+
+    setDefaults({ "text-field": { value: "configured", ariaLabel: "configured" } });
+    const valueHost = document.createElement("test-text-field") as HTMLElement & {
+      component: { input: HTMLInputElement };
+    };
+    valueHost.setAttribute("value", "initial");
+    document.body.append(valueHost);
+    expect(valueHost.component.input.defaultValue).toBe("initial");
+    valueHost.removeAttribute("value");
+    expect(valueHost.component.input.defaultValue).toBe("");
+
+    const ariaHost = document.createElement("test-text-field") as HTMLElement & {
+      component: { input: HTMLInputElement };
+    };
+    ariaHost.setAttribute("aria-label", "Explicit");
+    document.body.append(ariaHost);
+    expect(ariaHost.component.input.getAttribute("aria-label")).toBe("Explicit");
+    ariaHost.removeAttribute("aria-label");
+    expect(ariaHost.component.input.getAttribute("aria-label")).not.toBe("configured");
+    clearGlobalDefaults();
+
+    setDefaults({ recorder: { flagValue: true } });
+    const recorder = document.createElement("test-recorder") as HTMLElement & { component: RecorderComponent };
+    recorder.setAttribute("flag-value", "");
+    document.body.append(recorder);
+    recorder.removeAttribute("flag-value");
+    expect(recorder.component.seen).toEqual([["flagValue", null]]);
+  });
+
+  test("numeric configured defaults keep read()'s NaN and whitespace rules", () => {
+    setDefaults({ recorder: { count: "not-a-number" } });
+    const host = document.createElement("test-recorder") as HTMLElement & { component: RecorderComponent };
+    host.setAttribute("count", "5");
+    document.body.append(host);
+    host.removeAttribute("count");
+    expect(host.component.seen).toEqual([["count", null]]);
+
+    setDefaults({ recorder: { count: "  " } });
+    const whitespace = document.createElement("test-recorder") as HTMLElement & { component: RecorderComponent };
+    whitespace.setAttribute("count", "5");
+    document.body.append(whitespace);
+    whitespace.removeAttribute("count");
+    expect(whitespace.component.seen).toEqual([["count", 0]]);
   });
 
   test("elements with a different config key read their configured component defaults", () => {
