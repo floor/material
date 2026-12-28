@@ -1,7 +1,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 // Freeze live GitHub inputs for the last-60 merged PR approval parity fixture,
-// then regenerate the pre-move baseline with the base commit. Run on the server
-// with a GitHub token; writes only under test/scripts/fixtures/approval-rules.
+// then regenerate the pre-move baseline with the base commit. Run on the server;
+// reads go only through `gh api`, and writes only under
+// test/scripts/fixtures/approval-rules.
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -13,63 +14,88 @@ const fixtureDir = join(root, "test/scripts/fixtures/approval-rules");
 const fixturePath = join(fixtureDir, "merged-prs.json.gz");
 const expectedPath = join(fixtureDir, "merged-prs-expected.json");
 const rules = JSON.parse(readFileSync(join(root, ".github/merge-evidence-rules.json"), "utf8")) as MergeEvidenceRules;
-const token = (process.env.GH_TOKEN || process.env.GITHUB_TOKEN ||
-  execFileSync("gh", ["auth", "token"], { encoding: "utf8" })).trim();
-if (!token) throw new Error("A GitHub token is required (GH_TOKEN/GITHUB_TOKEN or gh auth token)");
-const apiRoot = "https://api.github.com/repos/floor/material/";
-const headers = {
-  Authorization: `Bearer ${token}`,
-  Accept: "application/vnd.github+json",
-  "X-GitHub-Api-Version": "2022-11-28",
-  "User-Agent": "material-approval-parity-freeze",
-};
+const repository = "floor/material";
 
-async function request(path: string, accept?: string): Promise<Response> {
-  const response = await fetch(new URL(path, apiRoot), {
-    headers: accept ? { ...headers, Accept: accept } : headers,
+export class GhApiError extends Error {
+  constructor(
+    public readonly path: string,
+    public readonly status: number | null,
+    message: string,
+  ) {
+    super(message);
+    this.name = "GhApiError";
+  }
+}
+
+async function spawnGhApi(args: string[]): Promise<{ stdout: string; stderr: string; code: number }> {
+  const child = Bun.spawn(["gh", ...args], {
+    stdout: "pipe",
+    stderr: "pipe",
+    signal: AbortSignal.timeout(30_000),
   });
-  if (!response.ok) throw new Error(`GitHub ${path} returned ${response.status}`);
-  return response;
+  const [stdout, stderr, code] = await Promise.all([
+    new Response(child.stdout).text(),
+    new Response(child.stderr).text(),
+    child.exited,
+  ]);
+  return { stdout, stderr, code };
 }
 
-async function get<T>(path: string): Promise<T> {
-  return await (await request(path)).json() as T;
+/** Read one REST path through `gh api`; no auth or login data lives here. */
+export async function ghApi<T = unknown>(path: string, options: { accept?: string; raw?: boolean } = {}): Promise<T> {
+  const fullPath = `repos/${repository}/${path}`;
+  const args = ["api", fullPath];
+  if (options.accept) args.push("-H", `Accept: ${options.accept}`);
+  const { stdout, stderr, code } = await spawnGhApi(args);
+  if (code !== 0) {
+    const detail = stderr.trim().replace(/\s+/g, " ").slice(0, 300) || `gh api exited ${code}`;
+    const statusMatch = /HTTP (\d{3})/.exec(detail) ?? /\((\d{3})\)/.exec(detail);
+    const status = statusMatch ? Number(statusMatch[1]) : null;
+    throw new GhApiError(path, status, `GitHub ${path}: ${detail}`);
+  }
+  if (options.raw) return stdout as T;
+  try {
+    return JSON.parse(stdout) as T;
+  } catch {
+    throw new GhApiError(path, null, `GitHub ${path} returned invalid JSON`);
+  }
 }
 
-async function getMaybe<T>(path: string): Promise<T | null> {
-  const response = await fetch(new URL(path, apiRoot), { headers });
-  if (response.status === 404 || response.status === 410) return null;
-  if (!response.ok) throw new Error(`GitHub ${path} returned ${response.status}`);
-  return await response.json() as T;
+async function ghApiMaybe<T = unknown>(path: string, options: { accept?: string; raw?: boolean } = {}): Promise<T | null> {
+  try {
+    return await ghApi<T>(path, options);
+  } catch (error) {
+    if (error instanceof GhApiError && (error.status === 404 || error.status === 410)) return null;
+    throw error;
+  }
+}
+
+function withPage(path: string, page: number): string {
+  return `${path}${path.includes("?") ? "&" : "?"}per_page=100&page=${page}`;
 }
 
 async function pages<T>(path: string): Promise<T[]> {
   const out: T[] = [];
-  let next: string | null = path + (path.includes("?") ? "&" : "?") + "per_page=100&page=1";
-  while (next) {
-    const response = await request(next);
-    const data = await response.json() as unknown;
-    if (Array.isArray(data)) out.push(...data as T[]);
-    else throw new Error(`GitHub ${next} did not return an array`);
-    const link = response.headers.get("link") ?? "";
-    next = /<([^>]+)>;\s*rel="next"/.exec(link)?.[1] ?? null;
+  for (let page = 1; page <= 30; page++) {
+    const data = await ghApi<T[]>(withPage(path, page));
+    if (!Array.isArray(data)) throw new Error(`GitHub ${path} did not return an array`);
+    out.push(...data);
+    if (data.length < 100) return out;
   }
-  return out;
+  throw new Error(`GitHub ${path} exceeded 30 pages`);
 }
 
 async function pageObjects<T>(path: string, rows: (page: any) => T[] | undefined): Promise<T[] | null> {
   const out: T[] = [];
-  let next: string | null = path + (path.includes("?") ? "&" : "?") + "per_page=100&page=1";
-  while (next) {
-    const response = await request(next);
-    const page = await response.json() as any;
-    const items = rows(page);
+  for (let page = 1; page <= 30; page++) {
+    const data = await ghApi<any>(withPage(path, page));
+    const items = rows(data);
     if (!Array.isArray(items)) return null;
     out.push(...items);
-    const link = response.headers.get("link") ?? "";
-    next = /<([^>]+)>;\s*rel="next"/.exec(link)?.[1] ?? null;
+    if (typeof data?.total_count === "number" && out.length >= data.total_count) return out;
+    if (items.length < 100) return out;
   }
-  return out;
+  return null;
 }
 
 const emailPattern = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
@@ -143,43 +169,126 @@ function normalizeReleasePull(p: any) {
   };
 }
 
+function normalizeComment(comment: any) {
+  return {
+    id: comment.id,
+    user: comment.user?.login ? { login: comment.user.login, type: comment.user.type } : undefined,
+    author_association: comment.author_association,
+    created_at: comment.created_at,
+    body: comment.body ?? "",
+    ...(comment.isMinimized ? { isMinimized: true } : {}),
+  };
+}
+
+function normalizeReview(review: any) {
+  return {
+    id: review.id,
+    user: review.user?.login ? { login: review.user.login, type: review.user.type } : undefined,
+    author_association: review.author_association,
+    body: review.body ?? "",
+    state: review.state ?? "",
+    commit_id: review.commit_id,
+    submitted_at: review.submitted_at,
+    ...(review.isMinimized ? { isMinimized: true } : {}),
+  };
+}
+
+function normalizeFile(file: any) {
+  return {
+    filename: file.filename,
+    ...(file.previous_filename ? { previous_filename: file.previous_filename } : {}),
+    status: file.status,
+    ...(typeof file.sha === "string" ? { sha: file.sha } : {}),
+    additions: file.additions,
+    deletions: file.deletions,
+    ...(typeof file.patch === "string" ? { patch: file.patch } : {}),
+  };
+}
+
+export type CommitPageGetter = (path: string) => Promise<any>;
+
+/**
+ * Read every page of a commit's file list. A page that is malformed or has the
+ * wrong sha marks the whole list unreadable (return null) instead of silently
+ * returning a partial or always-null value. A 404/410 first page is null.
+ */
+export async function readReleaseFiles(
+  sha: string,
+  getPage: CommitPageGetter = path => ghApiMaybe<any>(path),
+): Promise<ReturnType<typeof normalizeFile>[] | null> {
+  let pageUnreadable = false;
+  const rawFiles: any[] = [];
+  let page = 1;
+  for (; page <= 30; page++) {
+    let data: any;
+    try {
+      data = await getPage(`commits/${sha}?per_page=100&page=${page}`);
+    } catch (error) {
+      if (error instanceof GhApiError && (error.status === 404 || error.status === 410)) return null;
+      throw error;
+    }
+    if (data === null) {
+      if (page === 1) return null;
+      pageUnreadable = true;
+      break;
+    }
+    if (data?.sha !== sha || !Array.isArray(data?.files)) {
+      pageUnreadable = true;
+      break;
+    }
+    rawFiles.push(...data.files);
+    if (data.files.length < 100) break;
+  }
+  if (page > 30) pageUnreadable = true;
+  if (pageUnreadable) return null;
+  const files = rawFiles
+    .filter(file => typeof file?.filename === "string" && file.filename.length > 0)
+    .map(normalizeFile);
+  return files.length === rawFiles.length ? files : null;
+}
+
+function isReleaseEntry(pull: any): boolean {
+  return Array.isArray(pull?.labels) && pull.labels.some((label: any) => label?.name === "release");
+}
+
+/**
+ * Refuse to freeze a release whose captured lists are all empty (or whose file
+ * lists are all unreadable). Guard against a silent recorder regression.
+ */
+export function assertReleaseListsNotEmpty(
+  number: number,
+  pull: any,
+  lists: {
+    releaseFiles: Record<string, unknown>;
+    releaseAssociations?: Record<string, unknown>;
+    releasePulls?: Record<string, unknown>;
+    releaseHistory?: Record<string, unknown>;
+    carriedPulls?: Record<string, unknown>;
+  },
+): void {
+  if (!isReleaseEntry(pull)) return;
+  const asList = (value: unknown): unknown[] => {
+    if (Array.isArray(value)) return value;
+    if (value && typeof value === "object" && Array.isArray((value as any).commits)) return (value as any).commits;
+    return [];
+  };
+  const fileLists = Object.values(lists.releaseFiles).map(asList);
+  const allLists = [
+    ...fileLists,
+    ...Object.values(lists.releaseAssociations ?? {}).map(asList),
+    ...Object.values(lists.releasePulls ?? {}).map(asList),
+    ...Object.values(lists.releaseHistory ?? {}).map(asList),
+    ...Object.values(lists.carriedPulls ?? {}).map(asList),
+  ];
+  if (!fileLists.length || !fileLists.some(list => list.length > 0) || !allLists.some(list => list.length > 0)) {
+    throw new Error(`recorder: release #${number} has every list empty`);
+  }
+}
+
 const commitFilesCache = new Map<string, any>();
 async function releaseFiles(sha: string) {
   if (commitFilesCache.has(sha)) return commitFilesCache.get(sha);
-  let value: any = null;
-  const response = await fetch(new URL(`commits/${sha}?per_page=100&page=1`, apiRoot), { headers });
-  if (response.ok) {
-    const first = await response.json() as any;
-    if (first?.sha !== sha || !Array.isArray(first?.files)) {
-      value = null;
-    } else {
-      const files = [...first.files];
-      let link = response.headers.get("link") ?? "";
-      for (let page = 2; /rel="next"/.test(link); page++) {
-        const nextResponse = await request(`commits/${sha}?per_page=100&page=${page}`);
-        const pageData = await nextResponse.json() as any;
-        if (pageData?.sha !== sha || !Array.isArray(pageData?.files)) { value = null; break; }
-        files.push(...pageData.files);
-        link = nextResponse.headers.get("link") ?? "";
-      }
-      value = value === null ? null : files
-        .filter(file => typeof file?.filename === "string" && file.filename.length > 0)
-        .map(file => ({
-          filename: file.filename,
-          ...(file.previous_filename ? { previous_filename: file.previous_filename } : {}),
-          status: file.status,
-          ...(typeof file.sha === "string" ? { sha: file.sha } : {}),
-          additions: file.additions,
-          deletions: file.deletions,
-          ...(typeof file.patch === "string" ? { patch: file.patch } : {}),
-        }));
-      if (value && value.length !== files.length) value = null;
-    }
-  } else if (response.status === 404 || response.status === 410) {
-    value = null;
-  } else {
-    throw new Error(`GitHub commits/${sha} returned ${response.status}`);
-  }
+  const value = await readReleaseFiles(sha);
   commitFilesCache.set(sha, value);
   return value;
 }
@@ -187,13 +296,15 @@ async function releaseFiles(sha: string) {
 const sourcePullCache = new Map<number, any>();
 async function releasePull(number: number) {
   if (sourcePullCache.has(number)) return sourcePullCache.get(number);
-  const pull = await getMaybe<any>(`pulls/${number}`);
+  const pull = await ghApiMaybe<any>(`pulls/${number}`);
   if (!pull?.head || !pull?.base) {
     sourcePullCache.set(number, null);
     return null;
   }
   const commits = (await pages<any>(`pulls/${number}/commits`)).map(normalizeCommit);
-  const value = { pull: normalizeReleasePull(pull), commits };
+  const comments = (await pages<any>(`issues/${number}/comments`)).map(normalizeComment);
+  const files = (await pages<any>(`pulls/${number}/files`)).filter((file: any) => typeof file?.filename === "string").map(normalizeFile);
+  const value = { pull: normalizeReleasePull(pull), commits, comments, files };
   sourcePullCache.set(number, value);
   return value;
 }
@@ -202,18 +313,18 @@ const associationCache = new Map<string, any>();
 async function associations(sha: string) {
   if (associationCache.has(sha)) return associationCache.get(sha);
   let value: any = null;
-  let page = 1;
   const list: any[] = [];
-  for (;;) {
-    const response = await fetch(new URL(`commits/${sha}/pulls?per_page=100&page=${page}`, apiRoot), { headers });
-    if (response.status === 404 || response.status === 410) { value = null; break; }
-    if (!response.ok) { value = null; break; }
-    const data = await response.json() as unknown;
-    if (!Array.isArray(data)) { value = null; break; }
-    list.push(...data.map(normalizeReleasePull));
-    const link = response.headers.get("link") ?? "";
-    if (!/rel="next"/.test(link)) { value = list; break; }
-    page++;
+  try {
+    for (let page = 1; page <= 30; page++) {
+      const data = await ghApiMaybe<any>(`commits/${sha}/pulls?per_page=100&page=${page}`);
+      if (data === null) { value = null; break; }
+      if (!Array.isArray(data)) { value = null; break; }
+      list.push(...data.map(normalizeReleasePull));
+      if (data.length < 100) { value = list; break; }
+      if (page === 30) value = null;
+    }
+  } catch {
+    value = null;
   }
   associationCache.set(sha, value);
   return value;
@@ -224,29 +335,31 @@ async function compare(base: string, head: string) {
   const key = `${base}...${head}`;
   if (compareCache.has(key)) return compareCache.get(key);
   let value: any = null;
-  let page = 1;
   let meta: any;
   const commits: any[] = [];
-  for (;;) {
-    const response = await fetch(new URL(`compare/${key}?per_page=100&page=${page}`, apiRoot), { headers });
-    if (response.status === 404 || response.status === 410) { value = null; break; }
-    if (!response.ok) { value = null; break; }
-    const data = await response.json() as any;
-    meta ??= data;
-    if (Array.isArray(data?.commits)) commits.push(...data.commits.map(normalizeCommit));
-    const link = response.headers.get("link") ?? "";
-    if (!/rel="next"/.test(link)) {
-      if (!meta) value = null;
-      else value = {
-        status: meta.status,
-        ahead_by: meta.ahead_by,
-        behind_by: meta.behind_by,
-        ...(typeof meta.total_commits === "number" ? { total_commits: meta.total_commits } : {}),
-        commits,
-      };
-      break;
+  try {
+    for (let page = 1; page <= 30; page++) {
+      const data = await ghApiMaybe<any>(`compare/${key}?per_page=100&page=${page}`);
+      if (data === null) { value = null; break; }
+      meta ??= data;
+      const batch = Array.isArray(data?.commits) ? data.commits : [];
+      commits.push(...batch.map(normalizeCommit));
+      const total = typeof meta?.total_commits === "number" ? meta.total_commits : undefined;
+      if (batch.length < 100 || (total !== undefined && commits.length >= total)) {
+        if (!meta) value = null;
+        else value = {
+          status: meta.status,
+          ahead_by: meta.ahead_by,
+          behind_by: meta.behind_by,
+          ...(typeof meta.total_commits === "number" ? { total_commits: meta.total_commits } : {}),
+          commits,
+        };
+        break;
+      }
+      if (page === 30) value = null;
     }
-    page++;
+  } catch {
+    value = null;
   }
   compareCache.set(key, value);
   return value;
@@ -264,14 +377,10 @@ async function releaseHistory(base: string, head: string) {
 const packageCache = new Map<string, any>();
 async function packageJson(ref: string) {
   if (packageCache.has(ref)) return packageCache.get(ref);
-  const response = await fetch(new URL(`contents/package.json?ref=${ref}`, apiRoot), {
-    headers: { ...headers, Accept: "application/vnd.github.raw+json" },
-  });
+  const text = await ghApiMaybe<string>(`contents/package.json?ref=${ref}`, { accept: "application/vnd.github.raw+json", raw: true });
   let value: any = null;
-  if (response.ok) {
-    try { value = JSON.parse(await response.text()); } catch { value = null; }
-  } else if (response.status !== 404 && response.status !== 410) {
-    throw new Error(`GitHub contents/package.json?ref=${ref} returned ${response.status}`);
+  if (text !== null) {
+    try { value = JSON.parse(text); } catch { value = null; }
   }
   packageCache.set(ref, value);
   return value;
@@ -280,7 +389,7 @@ async function packageJson(ref: string) {
 const runCache = new Map<string, any>();
 async function runInfo(id: string) {
   if (runCache.has(id)) return runCache.get(id);
-  const run = await getMaybe<any>(`actions/runs/${id}`);
+  const run = await ghApiMaybe<any>(`actions/runs/${id}`);
   const value: any = run ? {
     id: run.id,
     name: run.name,
@@ -324,43 +433,42 @@ async function runJobs(id: string) {
 const carriedCache = new Map<number, any>();
 async function carriedPull(number: number) {
   if (carriedCache.has(number)) return carriedCache.get(number);
-  const pull = await getMaybe<any>(`pulls/${number}`);
+  const pull = await ghApiMaybe<any>(`pulls/${number}`);
   if (!pull) { carriedCache.set(number, null); return null; }
   const commits = await pages<any>(`pulls/${number}/commits`);
+  const comments = (await pages<any>(`issues/${number}/comments`)).map(normalizeComment);
+  const files = await pages<any>(`pulls/${number}/files`);
+  const changedFiles: string[] = [];
+  const removedFiles: string[] = [];
+  for (const file of files) {
+    if (typeof file.filename !== "string") continue;
+    if (!changedFiles.includes(file.filename)) changedFiles.push(file.filename);
+    if (file.previous_filename && !removedFiles.includes(file.previous_filename)) removedFiles.push(file.previous_filename);
+    if (file.status === "removed" && !removedFiles.includes(file.filename)) removedFiles.push(file.filename);
+  }
   const value = {
     pull: {
       number: pull.number,
+      head: pull.head ? { sha: pull.head.sha, ref: pull.head.ref } : null,
       user: pull.user?.login ? { login: pull.user.login, type: pull.user.type } : undefined,
       author_association: pull.author_association,
       base: pull.base?.repo ? { repo: { full_name: pull.base.repo.full_name } } : null,
     },
     commits: commits.map(commit => ({ sha: commit.sha })),
+    comments,
+    files: files.filter((file: any) => typeof file?.filename === "string").map(normalizeFile),
+    changedFiles,
+    ...(removedFiles.length ? { removedFiles } : {}),
   };
   carriedCache.set(number, value);
   return value;
 }
 
 async function freezeEntry(number: number) {
-  const rawPull = await get<any>(`pulls/${number}`);
+  const rawPull = await ghApi<any>(`pulls/${number}`);
   const pull = normalizePull(rawPull);
-  const comments = (await pages<any>(`issues/${number}/comments`)).map(comment => ({
-    id: comment.id,
-    user: comment.user?.login ? { login: comment.user.login, type: comment.user.type } : undefined,
-    author_association: comment.author_association,
-    created_at: comment.created_at,
-    body: comment.body ?? "",
-    ...(comment.isMinimized ? { isMinimized: true } : {}),
-  }));
-  const reviews = (await pages<any>(`pulls/${number}/reviews`)).map(review => ({
-    id: review.id,
-    user: review.user?.login ? { login: review.user.login, type: review.user.type } : undefined,
-    author_association: review.author_association,
-    body: review.body ?? "",
-    state: review.state ?? "",
-    commit_id: review.commit_id,
-    submitted_at: review.submitted_at,
-    ...(review.isMinimized ? { isMinimized: true } : {}),
-  }));
+  const comments = (await pages<any>(`issues/${number}/comments`)).map(normalizeComment);
+  const reviews = (await pages<any>(`pulls/${number}/reviews`)).map(normalizeReview);
   const commits = (await pages<any>(`pulls/${number}/commits`)).map(normalizeCommit);
   const files = await pages<any>(`pulls/${number}/files`);
   const changedFiles: string[] = [];
@@ -433,6 +541,21 @@ async function freezeEntry(number: number) {
     },
   };
   await verifyEvidence(input);
+  for (const key of Object.keys(releasePulls)) {
+    if (!(key in carriedPulls)) carriedPulls[key] = await carriedPull(Number(key));
+    const sourceHead = releasePulls[key]?.pull?.head?.sha;
+    const carriedHead = carriedPulls[key]?.pull?.head?.sha;
+    if (sourceHead && carriedHead !== sourceHead) {
+      throw new Error(`recorder: carried PR #${key} head ${carriedHead ?? "missing"} does not match release source head ${sourceHead}`);
+    }
+  }
+  assertReleaseListsNotEmpty(number, pull, {
+    releaseFiles: releaseFilesMap,
+    releaseAssociations,
+    releasePulls,
+    releaseHistory: releaseHistoryMap,
+    carriedPulls,
+  });
   return clean({
     number,
     pull,
@@ -493,4 +616,4 @@ async function main() {
   execFileSync("bun", ["test", "test/scripts/approval-rules.test.ts"], { cwd: root, stdio: "inherit" });
 }
 
-await main();
+if (import.meta.main) await main();
