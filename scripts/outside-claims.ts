@@ -10,7 +10,14 @@ export const WAITING_ON_AUTHOR_LABEL = "outside/waiting-on-author";
 export const MAX_LINKED_ISSUES = 5;
 export const MAX_FIXED_ISSUES = 50;
 
-const ISSUE_LINK_PATTERN = /\b(?:fix|fixes|fixed|close|closes|closed|resolve|resolves|resolved|ref|refs):?\s+((?:(?:floor\/material)?#|https:\/\/github\.com\/floor\/material\/issues\/)[1-9]\d*\b(?:\s*,\s*(?:(?:floor\/material)?#|https:\/\/github\.com\/floor\/material\/issues\/)[1-9]\d*\b)*)/gi;
+const CLOSING_WORDS = ["fix", "fixes", "fixed", "close", "closes", "closed", "resolve", "resolves", "resolved"] as const;
+const LINK_WORDS = [...CLOSING_WORDS, "ref", "refs"] as const;
+const issueLinkPattern = (words: readonly string[]): RegExp => new RegExp(
+  `\\b(?:${words.join("|")}):?\\s+((?:(?:floor\\/material)?#|https:\\/\\/github\\.com\\/floor\\/material\\/issues\\/)[1-9]\\d*\\b(?:\\s*,\\s*(?:(?:floor\\/material)?#|https:\\/\\/github\\.com\\/floor\\/material\\/issues\\/)[1-9]\\d*\\b)*)`,
+  "gi",
+);
+const LINKED_ISSUES = issueLinkPattern(LINK_WORDS);
+const FIXED_ISSUES = issueLinkPattern(CLOSING_WORDS);
 const CARRIED_PULLS = /\bCarries[ \t]+((?:#[1-9]\d*\b(?:\s*,\s*#[1-9]\d*\b)*))/g;
 
 export interface IssueLinks {
@@ -43,12 +50,12 @@ function numbers(pattern: RegExp, body: string | null | undefined, cap: number |
 
 /** Issues linked by an outside pull request: GitHub closing words plus Ref/Refs, at most five or none. */
 export function linkedIssueResult(body: string | null | undefined): IssueLinks {
-  return numbers(ISSUE_LINK_PATTERN, body, MAX_LINKED_ISSUES);
+  return numbers(LINKED_ISSUES, body, MAX_LINKED_ISSUES);
 }
 
-/** Issues linked by our pull request: GitHub closing words plus Ref/Refs, at most fifty or none. */
+/** Issues fixed by our pull request: GitHub closing words only, at most fifty or none. */
 export function fixedIssueResult(body: string | null | undefined): IssueLinks {
-  return numbers(ISSUE_LINK_PATTERN, body, MAX_FIXED_ISSUES);
+  return numbers(FIXED_ISSUES, body, MAX_FIXED_ISSUES);
 }
 
 export function linkedIssueNumbers(body: string | null | undefined): Set<number> {
