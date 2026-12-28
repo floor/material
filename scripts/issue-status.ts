@@ -18,6 +18,7 @@ interface Pull {
   state: string;
   base: { ref: string; repo: { full_name: string } };
   head: { ref: string; sha: string; repo: { id: number } | null };
+  labels?: { name?: string }[];
   draft?: boolean;
   merged?: boolean;
   merge_commit_sha?: string | null;
@@ -67,20 +68,36 @@ export function linkedIssues(body: string | null): Set<number> {
   return issues;
 }
 
-// Read only JSON at the merged revision. A later push must not change the release note.
+function hasBackportLabel(pull: Pull): boolean {
+  const names = new Set((pull.labels ?? []).map(label => label?.name).filter((name): name is string => typeof name === "string"));
+  return names.has("backport") && !names.has("no-backport");
+}
+
+async function readPackageVersion(
+  ref: string, request: Request, label: string,
+): Promise<{ version: string; minor: string; patch: number }> {
+  const response = await request(`https://raw.githubusercontent.com/${repository}/${ref}/package.json`, {
+    redirect: "error", signal: AbortSignal.timeout(10_000),
+  });
+  if (!response.ok) throw new Error(`Cannot read ${label} package.json (HTTP ${response.status})`);
+  const { version } = await response.json() as { version: string };
+  const parts = /^(\d+\.\d+)\.(\d+)$/.exec(version);
+  if (!parts) throw new Error(`Expected a stable version in the ${label} package.json`);
+  return { version, minor: parts[1], patch: Number(parts[2]) };
+}
+
+// Read only JSON at the merged revision (or main for a backport-labelled PR into next).
 async function releaseFor(pull: Pull, sha: string, request: Request): Promise<string> {
   const base = pull.base.ref;
   if (base !== "next" && !/^\d+\.\d+\.x$/.test(base)) return "a future release";
-  const response = await request(`https://raw.githubusercontent.com/${repository}/${sha}/package.json`, {
-    redirect: "error", signal: AbortSignal.timeout(10_000),
-  });
-  if (!response.ok) throw new Error(`Cannot read merged package.json (HTTP ${response.status})`);
-  const { version } = await response.json() as { version: string };
-  const parts = /^(\d+\.\d+)\.(\d+)$/.exec(version);
-  if (!parts) throw new Error("Expected a stable version in the merged package.json");
+  if (base === "next" && hasBackportLabel(pull)) {
+    const { minor } = await readPackageVersion("main", request, "main");
+    return `one of the next \`${minor}\` patches`;
+  }
+  const { version, minor, patch } = await readPackageVersion(sha, request, "merged");
   if (base === "next") return `the next \`${version}-next.N\` preview and \`${version}\``;
   if (pull.head.ref.startsWith("release/")) return `\`${version}\``;
-  return `\`${parts[1]}.${Number(parts[2]) + 1}\``;
+  return `\`${minor}.${patch + 1}\``;
 }
 
 export async function updateIssueStatus(

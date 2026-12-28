@@ -28,13 +28,14 @@ const pull = (action: string, body = "Fixes #7", ref = "next", merged = false) =
 });
 
 type EventFixture = Parameters<typeof updateIssueStatus>[1] & {
-  pull_request?: ReturnType<typeof pull>["pull_request"] & { draft?: boolean };
+  pull_request?: ReturnType<typeof pull>["pull_request"] & { draft?: boolean; labels?: { name: string }[] };
 };
 
 function fixture(options: {
   issues?: Record<number, object>;
   open?: { number: number; body: string | null }[];
   version?: string;
+  mainVersion?: string;
   ignoreStatus?: boolean;
   failFirstPatch?: boolean;
 } = {}) {
@@ -47,6 +48,10 @@ function fixture(options: {
     if (url === `https://raw.githubusercontent.com/floor/material/${merge}/package.json`) {
       expect(init.headers).toBeUndefined();
       return Response.json({ version: options.version ?? "3.18.3" });
+    }
+    if (url === "https://raw.githubusercontent.com/floor/material/main/package.json") {
+      expect(init.headers).toBeUndefined();
+      return Response.json({ version: options.mainVersion ?? "3.23.16" });
     }
     expect(url.startsWith(api)).toBe(true);
     expect(new Headers(init.headers).get("Authorization")).toBe("Bearer test-token");
@@ -195,6 +200,52 @@ describe("issue status events", () => {
     expect(writes[1]).toEqual(["POST issues/7/comments", {
       body: `Merged into \`3.18.x\` in #31 (${merge}). It ships in \`3.18.4\`.`,
     }]);
+  });
+
+  test("merging into next with the backport label names the current main minor patch line", async () => {
+    const { run, writes, calls } = fixture({ version: "3.24.0", mainVersion: "3.23.16" });
+    const event: EventFixture = pull("closed", "Fixes #7", "next", true);
+    event.pull_request!.labels = [{ name: "backport" }];
+    await run(event);
+    expect(writes).toEqual([
+      ["PATCH issues/7", { status: "Done", state: "closed", state_reason: "completed" }],
+      ["POST issues/7/comments", {
+        body: `Merged into \`next\` in #31 (${merge}). It ships in one of the next \`3.23\` patches.`,
+      }],
+    ]);
+    expect(calls.filter(url => url.endsWith("/main/package.json"))).toHaveLength(1);
+    expect(calls.filter(url => url.endsWith(`/${merge}/package.json`))).toHaveLength(0);
+  });
+
+  test("merging into next with no-backport or no label keeps the next preview and minor note", async () => {
+    for (const labels of [[{ name: "no-backport" }], []]) {
+      const { run, writes, calls } = fixture({ version: "3.24.0", mainVersion: "3.23.16" });
+      const event: EventFixture = pull("closed", "Fixes #7", "next", true);
+      event.pull_request!.labels = labels;
+      await run(event);
+      expect(writes).toEqual([
+        ["PATCH issues/7", { status: "Done", state: "closed", state_reason: "completed" }],
+        ["POST issues/7/comments", {
+          body: `Merged into \`next\` in #31 (${merge}). It ships in the next \`3.24.0-next.N\` preview and \`3.24.0\`.`,
+        }],
+      ]);
+      expect(calls.filter(url => url.endsWith(`/${merge}/package.json`))).toHaveLength(1);
+      expect(calls.filter(url => url.endsWith("/main/package.json"))).toHaveLength(0);
+    }
+  });
+
+  test("a backport PR merged into next closing two issues posts the patch note on both and reads main once", async () => {
+    const { run, writes, calls } = fixture({ version: "3.24.0", mainVersion: "3.23.16" });
+    const event: EventFixture = pull("closed", "Fixes #7, #8", "next", true);
+    event.pull_request!.labels = [{ name: "backport" }];
+    await run(event);
+    expect(writes).toEqual([7, 8].flatMap(number => [
+      [`PATCH issues/${number}`, { status: "Done", state: "closed", state_reason: "completed" }],
+      [`POST issues/${number}/comments`, {
+        body: `Merged into \`next\` in #31 (${merge}). It ships in one of the next \`3.23\` patches.`,
+      }],
+    ]));
+    expect(calls.filter(url => url.endsWith("/main/package.json"))).toHaveLength(1);
   });
 
   test("a failed close followed by a retry posts a single merge comment", async () => {
