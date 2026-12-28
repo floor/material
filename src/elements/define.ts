@@ -51,8 +51,19 @@ export interface AttributeSpec<C> {
   default?: boolean;
   /** Config key the attribute feeds at creation. Omitted: the attribute is not passed to the factory. */
   config?: string;
-  /** Applies a change after creation. Omitted: the component is recreated. */
-  update?: (component: C, value: AttributeValue, host: HTMLElement) => void;
+  /**
+   * Applies a change after creation. Omitted, or returning "recreate": the
+   * component is recreated.
+   */
+  update?: (component: C, value: AttributeValue, host: HTMLElement) => unknown;
+}
+
+type FocusedSelection = readonly [number, number, "forward" | "backward" | "none"];
+
+interface FocusedPart {
+  part: string | null;
+  localName: string;
+  selection: FocusedSelection | null;
 }
 
 export interface PropertySpec<C> {
@@ -680,7 +691,11 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
       // A default no longer moves a dirty state; a reset reads it again.
       if (this.#dirty && backing.has(name)) return;
       if (attribute.update) {
-        this.#quietly(() => attribute.update?.(this.component as C, read(this, name, attribute.type), this));
+        let result: unknown = undefined;
+        this.#quietly(() => {
+          result = attribute.update?.(this.component as C, read(this, name, attribute.type), this);
+        });
+        if (result === "recreate") this.#rebuild(true, true);
         this.#syncForm();
       } else {
         this.#rebuild(true);
@@ -977,11 +992,63 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
       if (failed) throw failure;
     }
 
+    /** Remembers the focused piece and its selection across a rebuild. */
+    #captureFocus(): FocusedPart | null {
+      const root = this.shadowRoot;
+      const active = root?.activeElement as HTMLElement | null;
+      if (!root || !active || !this.component?.element.contains(active)) return null;
+      let selection: FocusedSelection | null = null;
+      if (active.localName === "input" || active.localName === "textarea") {
+        const control = active as HTMLInputElement | HTMLTextAreaElement;
+        try {
+          if (control.selectionStart !== null && control.selectionEnd !== null) {
+            selection = [control.selectionStart, control.selectionEnd, control.selectionDirection ?? "none"];
+          }
+        } catch {
+          // Some input types have no selection range.
+        }
+      }
+      return { part: active.getAttribute("part"), localName: active.localName, selection };
+    }
+
+    /** Focuses the rebuilt piece that replaces the focused one and restores its selection. */
+    #restoreFocus(focus: FocusedPart): void {
+      const root = this.shadowRoot;
+      if (!root) return;
+      const wanted = focus.part?.split(" ").filter(Boolean) ?? [];
+      let first: HTMLElement | null = null;
+      let sameTag: HTMLElement | null = null;
+      if (wanted.length) {
+        for (const el of root.querySelectorAll<HTMLElement>("*")) {
+          const tokens = (el.getAttribute("part") ?? "").split(" ");
+          if (!wanted.every(part => tokens.includes(part))) continue;
+          first ??= el;
+          if (el.localName === focus.localName) {
+            sameTag = el;
+            break;
+          }
+        }
+      }
+      const target = sameTag ?? first ?? root.querySelector<HTMLElement>(focus.localName);
+      if (!target) return;
+      target.focus({ preventScroll: true });
+      if (focus.selection && (target.localName === "input" || target.localName === "textarea")) {
+        try {
+          (target as HTMLInputElement | HTMLTextAreaElement).setSelectionRange(
+            focus.selection[0], focus.selection[1], focus.selection[2]);
+        } catch {
+          // Some input types have no selection range.
+        }
+      }
+    }
+
     /**
      * Recreates the component, keeping its live state when asked. A clean
      * model's state is its attributes', which the new component reads again.
+     * With keepFocus, the focused piece (and caret/selection) comes back after.
      */
-    #rebuild(keepState: boolean): void {
+    #rebuild(keepState: boolean, keepFocus = false): void {
+      const focus = keepFocus ? this.#captureFocus() : null;
       if (this.component && keepState) {
         for (const [name, property] of Object.entries(spec.properties ?? {})) {
           if (!this.#dirty && backed.includes(name)) continue;
@@ -990,6 +1057,7 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
       }
       this.#teardown();
       if (this.isConnected) this.#build();
+      if (focus) this.#restoreFocus(focus);
     }
 
     #syncForm(): void {
