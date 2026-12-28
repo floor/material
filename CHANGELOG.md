@@ -31,6 +31,14 @@ Older releases:
 
 ## [Unreleased]
 
+## [3.23.17] - 2026-12-28
+
+### Fixed
+
+- **SSR**: Solid and React preserve edits to text fields, checkboxes and selects during hydration. Later app writes still apply. (#2358)
+- **Text field**: Svelte hydration keeps edits made before mounting, including text and caret position, and updates the binding. (#2355)
+- **Text field**: Vue keeps text and the caret through hydration and updates the bound model once. (#2357)
+
 ## [3.23.16] - 2026-12-28
 
 ### Changed
@@ -829,7 +837,8 @@ Elements batch stylesheet direction reads, and a failed listener leaves other li
 - **Tooltip**: Absent caret uses its built-in default. Clearing the Vue prop restores it. (#849)
 - **Tabs**: Absent scrollable uses its built-in default. Clearing the Vue prop restores it. (#849)
 
-[Unreleased]: https://github.com/floor/material/compare/v3.23.16...HEAD
+[Unreleased]: https://github.com/floor/material/compare/v3.23.17...HEAD
+[3.23.17]: https://github.com/floor/material/compare/v3.23.16...v3.23.17
 [3.23.16]: https://github.com/floor/material/compare/v3.23.15...v3.23.16
 [3.23.15]: https://github.com/floor/material/compare/v3.23.14...v3.23.15
 [3.23.14]: https://github.com/floor/material/compare/v3.23.13...v3.23.14
