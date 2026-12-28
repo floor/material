@@ -485,9 +485,7 @@ export function diffPackageJson(
     }
     return copy;
   };
-  if (canonicalJson(withoutScripts(base)) !== canonicalJson(withoutScripts(head))) {
-    return { scriptsOnly: false, added: [], changed: [], removed: [] };
-  }
+  const scriptsOnly = canonicalJson(withoutScripts(base)) === canonicalJson(withoutScripts(head));
   const baseScripts = (base.scripts && typeof base.scripts === "object" && !Array.isArray(base.scripts))
     ? base.scripts as Record<string, unknown>
     : {};
@@ -504,7 +502,7 @@ export function diffPackageJson(
   for (const name of Object.keys(baseScripts).sort()) {
     if (!(name in headScripts)) removed.push(name);
   }
-  return { scriptsOnly: true, added, changed, removed };
+  return { scriptsOnly, added, changed, removed };
 }
 
 interface ParsedGroup {

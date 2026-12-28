@@ -215,24 +215,34 @@ describe("merge evidence", () => {
     expect(result.gaps.join("\n")).toContain("bun run tooltip-rtl:check");
   });
 
-  test("requires a base direct check when the head reuses its script name for another file", async () => {
+  test("requires the original file when the head reuses a direct check name", async () => {
     const changedFiles = ["browser-checks/tooltip-rtl.pw.ts"];
     const body = gateLog(text => text.replace("Lane: core", "Lane: fast"));
+    const original = "bunx --bun playwright test browser-checks/tooltip-rtl.pw.ts";
     const readPackageJson = (ref: string) => ({
-      scripts: {
-        "tooltip-rtl:check": ref === fixture.head
-          ? "bunx playwright test browser-checks/another.pw.ts"
-          : "bunx playwright test browser-checks/tooltip-rtl.pw.ts",
+      scripts: ref === fixture.head ? {
+        "tooltip-rtl:check": "bunx --bun playwright test browser-checks/another.pw.ts",
+        "tooltip-original:check": original,
+      } : {
+        "tooltip-rtl:check": original,
       },
     });
     const result = await verifyEvidence(input({ body, changedFiles, readPackageJson }));
     expect(result.ok).toBe(false);
     expect(result.gaps.join("\n")).toContain("bun run tooltip-rtl:check");
 
+    const reused = body
+      .replace("| browser | `bun run core:check` | pass | 210 |", "| browser | `bun run tooltip-rtl:check` | pass | 210 |")
+      .replace("Engines: chromium webkit", "Engines: chromium firefox webkit");
+    const uncovered = await verifyEvidence(input({ body: reused, changedFiles, readPackageJson }));
+    expect(uncovered.ok).toBe(false);
+    expect(uncovered.gaps.join("\n")).toContain("is missing coverage for browser-checks/tooltip-rtl.pw.ts");
+
     const covered = await verifyEvidence(input({
-      body: body
-        .replace("| browser | `bun run core:check` | pass | 210 |", "| browser | `bun run tooltip-rtl:check` | pass | 210 |")
-        .replace("Engines: chromium webkit", "Engines: chromium firefox webkit"),
+      body: reused.replace(
+        "| browser | `bun run tooltip-rtl:check` | pass | 210 |",
+        "| browser | `bun run tooltip-rtl:check` | pass | 210 |\n| browser | `bun run tooltip-original:check` | pass | 20 |",
+      ),
       changedFiles,
       readPackageJson,
     }));
