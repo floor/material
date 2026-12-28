@@ -1184,6 +1184,7 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
           headScripts: effectiveCoverage.headScripts,
           requiredLane: historyOnlyValid ? "core" : undefined,
           changedFiles: historyOnlyValid ? undefined : changedFiles,
+          changedFilesCount: historyOnlyValid ? undefined : fileCount,
           extraCorePaths: historyOnlyValid ? undefined : input.extraCorePaths,
         });
         for (const gap of coverage.gaps) {

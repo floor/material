@@ -441,7 +441,7 @@ describe("scripts/gate-log.ts", () => {
       });
       expect(runRes.exitCode, `${runRes.stdout.toString()}\n${runRes.stderr.toString()}`).toBe(0);
       const renderRes = Bun.spawnSync(
-        ["bun", "run", script, "render", "--plan", planPath, "--runs", runsPath, "--lane", "fast", "--size", "own 0 B", "--agent", "Gemini Neon 4 · reviewer", "--out", logPath],
+        ["bun", "run", script, "render", "--plan", planPath, "--branch", "next", "--runs", runsPath, "--lane", "fast", "--size", "own 0 B", "--agent", "Gemini Neon 4 · reviewer", "--out", logPath],
         { cwd: dir, stdout: "pipe", stderr: "pipe" },
       );
       expect(renderRes.exitCode).not.toBe(0);
@@ -601,6 +601,7 @@ describe("scripts/gate-log.ts", () => {
         [
           "bun", "run", script, "render",
           "--plan", planPath,
+          "--branch", "next",
           "--runs", runsPath,
           "--lane", "fast",
           "--size", "own 0 B",
@@ -706,7 +707,7 @@ describe("scripts/gate-log.ts", () => {
       expect(parseRunRecords(evidence.trimEnd().split("\n").slice(1, -1).join("\n"))[0]?.firstStderrLine).toBe(expected);
 
       const renderRes = Bun.spawnSync([
-        "bun", "run", script, "render", "--plan", planPath, "--runs", runsPath,
+        "bun", "run", script, "render", "--plan", planPath, "--branch", "next", "--runs", runsPath,
         "--lane", "fast", "--size", "own 0 B", "--agent", "Gemini Neon 4 · reviewer",
       ], { cwd: dir, stdout: "pipe", stderr: "pipe" });
       expect(renderRes.exitCode, renderRes.stderr.toString()).toBe(0);
@@ -1116,14 +1117,17 @@ describe("scripts/gate-log.ts", () => {
         () => rawRenderGateLog({ ...baseOptions, lane: "core", changedFiles: ["README.extra.md"], ...countOptions }),
         JSON.stringify(countOptions),
       ).toThrow(/truncated|changed-file/i);
-      expect(
-        () => verifyGateLogCoverage(coreLog, SAMPLE_JOBS, RULES, {
-          changedFiles: ["README.extra.md"],
-          ...countOptions,
-        }),
-        JSON.stringify(countOptions),
-      ).toThrow(/truncated|changed-file/i);
+      const truncatedVerify = verifyGateLogCoverage(coreLog, SAMPLE_JOBS, RULES, {
+        changedFiles: ["README.extra.md"],
+        ...countOptions,
+      });
+      expect(truncatedVerify.ok, JSON.stringify(countOptions)).toBe(false);
+      expect(truncatedVerify.gaps.join("\n"), JSON.stringify(countOptions)).toMatch(/truncated|changed-file/i);
     }
+
+    const emptyVerify = verifyGateLogCoverage(coreLog, SAMPLE_JOBS, RULES, { changedFiles: [] });
+    expect(emptyVerify.ok).toBe(false);
+    expect(emptyVerify.gaps.join("\n")).toMatch(/changed-file list is empty/i);
 
     const hundredVerify = verifyGateLogCoverage(fastLog, SAMPLE_JOBS, RULES, { changedFiles: hundredFiles });
     expect(hundredVerify.ok).toBe(false);
@@ -1132,7 +1136,7 @@ describe("scripts/gate-log.ts", () => {
     expect(hundredVerify.gaps.join("\n")).toContain("core");
   });
 
-  test("CLI render detects a release base without an explicit --branch", () => {
+  test("CLI render requires an explicit --branch (next, main, or release/X.Y.Z) without guessing", () => {
     const dir = mkdtempSync(join(tmpdir(), "gate-log-render-release."));
     try {
       const gitEnv = {
@@ -1176,12 +1180,33 @@ describe("scripts/gate-log.ts", () => {
       });
       expect(runRes.exitCode, `${runRes.stdout.toString()}\n${runRes.stderr.toString()}`).toBe(0);
 
-      const res = Bun.spawnSync(
+      const missingBranch = Bun.spawnSync(
         ["bun", "run", script, "render", "--plan", planPath, "--runs", runsPath, "--lane", "fast", "--size", "own 0 B", "--agent", "Gemini Neon 4 · reviewer", "--out", logPath],
         { cwd: dir, stdout: "pipe", stderr: "pipe" },
       );
-      expect(res.exitCode).not.toBe(0);
-      expect(res.stderr.toString()).toMatch(/release gate log without --full-groups/i);
+      expect(missingBranch.exitCode).not.toBe(0);
+      expect(missingBranch.stderr.toString()).toMatch(/--branch.*next, main, or release\/X\.Y\.Z/i);
+
+      const invalidBranch = Bun.spawnSync(
+        ["bun", "run", script, "render", "--plan", planPath, "--runs", runsPath, "--branch", "feature/foo", "--lane", "fast", "--size", "own 0 B", "--agent", "Gemini Neon 4 · reviewer", "--out", logPath],
+        { cwd: dir, stdout: "pipe", stderr: "pipe" },
+      );
+      expect(invalidBranch.exitCode).not.toBe(0);
+      expect(invalidBranch.stderr.toString()).toMatch(/--branch.*next, main, or release\/X\.Y\.Z/i);
+
+      const releaseBranchFast = Bun.spawnSync(
+        ["bun", "run", script, "render", "--plan", planPath, "--runs", runsPath, "--branch", "release/3.22.1", "--lane", "fast", "--size", "own 0 B", "--agent", "Gemini Neon 4 · reviewer", "--out", logPath],
+        { cwd: dir, stdout: "pipe", stderr: "pipe" },
+      );
+      expect(releaseBranchFast.exitCode).not.toBe(0);
+      expect(releaseBranchFast.stderr.toString()).toMatch(/Lane|core/i);
+
+      const mainBranchNoFull = Bun.spawnSync(
+        ["bun", "run", script, "render", "--plan", planPath, "--runs", runsPath, "--branch", "main", "--lane", "core", "--size", "own 0 B", "--agent", "Gemini Neon 4 · reviewer", "--out", logPath],
+        { cwd: dir, stdout: "pipe", stderr: "pipe" },
+      );
+      expect(mainBranchNoFull.exitCode).not.toBe(0);
+      expect(mainBranchNoFull.stderr.toString()).toMatch(/release gate log without --full-groups/i);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
@@ -1278,14 +1303,14 @@ describe("scripts/gate-log.ts", () => {
       expect(runRes.exitCode, `${runRes.stdout.toString()}\n${runRes.stderr.toString()}`).toBe(0);
 
       const wrongLane = Bun.spawnSync(
-        ["bun", "run", script, "render", "--plan", planPath, "--runs", runsPath, "--lane", "core", "--size", "own 0 B", "--agent", "Gemini Neon 4 · reviewer", "--out", logPath],
+        ["bun", "run", script, "render", "--plan", planPath, "--branch", "next", "--runs", runsPath, "--lane", "core", "--size", "own 0 B", "--agent", "Gemini Neon 4 · reviewer", "--out", logPath],
         { cwd: dir, stdout: "pipe", stderr: "pipe" },
       );
       expect(wrongLane.exitCode).not.toBe(0);
       expect(wrongLane.stderr.toString()).toMatch(/Lane|fast/);
 
       const renderRes = Bun.spawnSync(
-        ["bun", "run", script, "render", "--plan", planPath, "--runs", runsPath, "--lane", "fast", "--size", "own 0 B", "--agent", "Gemini Neon 4 · reviewer", "--out", logPath],
+        ["bun", "run", script, "render", "--plan", planPath, "--branch", "next", "--runs", runsPath, "--lane", "fast", "--size", "own 0 B", "--agent", "Gemini Neon 4 · reviewer", "--out", logPath],
         { cwd: dir, stdout: "pipe", stderr: "pipe" },
       );
       expect(renderRes.exitCode, `${renderRes.stdout.toString()}\n${renderRes.stderr.toString()}`).toBe(0);
@@ -1355,14 +1380,14 @@ describe("scripts/gate-log.ts", () => {
       expect(runRes.exitCode, `${runRes.stdout.toString()}\n${runRes.stderr.toString()}`).toBe(0);
 
       const wrongLane = Bun.spawnSync(
-        ["bun", "run", script, "render", "--plan", planPath, "--runs", runsPath, "--lane", "fast", "--size", "own 0 B", "--agent", "Gemini Neon 4 · reviewer", "--out", logPath],
+        ["bun", "run", script, "render", "--plan", planPath, "--branch", "next", "--runs", runsPath, "--lane", "fast", "--size", "own 0 B", "--agent", "Gemini Neon 4 · reviewer", "--out", logPath],
         { cwd: dir, stdout: "pipe", stderr: "pipe" },
       );
       expect(wrongLane.exitCode).not.toBe(0);
       expect(wrongLane.stderr.toString()).toMatch(/Lane|core/);
 
       const renderRes = Bun.spawnSync(
-        ["bun", "run", script, "render", "--plan", planPath, "--runs", runsPath, "--lane", "core", "--size", "own 0 B", "--agent", "Gemini Neon 4 · reviewer", "--out", logPath],
+        ["bun", "run", script, "render", "--plan", planPath, "--branch", "next", "--runs", runsPath, "--lane", "core", "--size", "own 0 B", "--agent", "Gemini Neon 4 · reviewer", "--out", logPath],
         { cwd: dir, stdout: "pipe", stderr: "pipe" },
       );
       expect(renderRes.exitCode, `${renderRes.stdout.toString()}\n${renderRes.stderr.toString()}`).toBe(0);
@@ -1529,7 +1554,7 @@ describe("scripts/gate-log.ts", () => {
 
       // render without --full-groups must refuse on a release diff (CHANGELOG.md touched).
       const renderRefused = Bun.spawnSync(
-        ["bun", "run", script, "render", "--plan", planPath, "--runs", runsPath, "--lane", "core", "--size", "own 0 B", "--agent", "Gemini Neon 4 · reviewer", "--out", logPath],
+        ["bun", "run", script, "render", "--plan", planPath, "--branch", "main", "--runs", runsPath, "--lane", "core", "--size", "own 0 B", "--agent", "Gemini Neon 4 · reviewer", "--out", logPath],
         { cwd: dir, stdout: "pipe", stderr: "pipe" },
       );
       expect(renderRefused.exitCode).not.toBe(0);

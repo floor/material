@@ -119,7 +119,7 @@ test("8. an empty CLI lane records its completion and covers its part", () => in
   expect(lines[0]).toMatchObject({ type: "start", part: 4, parts: 4, packing: "seconds", items: [] });
   expect(lines[1]).toEqual({ type: "end", count: 0 });
   const render = Bun.spawnSync([
-    process.execPath, script, "render", "--plan", planPath,
+    process.execPath, script, "render", "--plan", planPath, "--branch", "next",
     ...paths.flatMap((path) => ["--runs", path]),
     "--lane", "fast", "--size", "1 B", "--agent", "GPT · builder",
   ], { cwd: dir, stdout: "pipe", stderr: "pipe" });
@@ -141,7 +141,7 @@ test("render tells the caller how to split unbound or differently bound files", 
     [wrongDigest, "run plan digest does not match"],
   ]) {
     const run = Bun.spawnSync([
-      process.execPath, resolve("scripts/gate-log.ts"), "render", "--plan", planPath, "--runs", path,
+      process.execPath, resolve("scripts/gate-log.ts"), "render", "--plan", planPath, "--branch", "next", "--runs", path,
       "--lane", "fast", "--size", "1 B", "--agent", "GPT · builder",
     ], { stdout: "pipe", stderr: "pipe" });
     expect(run.exitCode).not.toBe(0);
@@ -190,7 +190,7 @@ test("run and render agree on chunks weighted by the recorded timings at the hea
     [["printf medium"], ["printf extra"]],
   ]);
   const render = Bun.spawnSync([
-    process.execPath, script, "render", "--plan", planPath, ...paths.flatMap(path => ["--runs", path]),
+    process.execPath, script, "render", "--plan", planPath, "--branch", "next", ...paths.flatMap(path => ["--runs", path]),
     "--lane", "fast", "--size", "1 B", "--agent", "GPT · builder",
   ], { cwd: dir, stdout: "pipe", stderr: "pipe" });
   expect(render.exitCode, render.stderr.toString()).toBe(0);
