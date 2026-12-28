@@ -31,7 +31,7 @@ const render = ({ results = {}, outputs = {} }: Run): string => {
     .replace(/\$\{\{ needs\.([\w-]+)\.result \}\}/g, (_all, job: string) => results[job] ?? "success")
     .replace(/\$\{\{ needs\.changes\.outputs\.(\w+) \}\}/g, (_all, name: string) => value(name));
 };
-const passes = (run: Run): boolean => {
+const runGate = (run: Run) => {
   const rendered = render(run);
   expect(rendered).not.toContain("${{");
   return Bun.spawnSync(["bash", "-e", "-c", rendered], {
@@ -41,10 +41,14 @@ const passes = (run: Run): boolean => {
       RELEASE_PR: String(run.releasePr ?? false),
       RELEASE_TYPE: run.outputs?.release_type ?? "",
       PREVIOUS_CI: run.previousCi ?? "",
+      SELECTION_REASON: run.outputs?.selection_reason ?? "",
+      SELECTED_CHECKS: run.outputs?.selected_checks ?? "",
+      OMITTED_CHECKS: run.outputs?.omitted_checks ?? "",
     },
     stdout: "pipe", stderr: "pipe",
-  }).exitCode === 0;
+  });
 };
+const passes = (run: Run): boolean => runGate(run).exitCode === 0;
 
 // What the changes job says for each kind of run.
 const full = { library: "true", checks: "false", run_all: "false", full: "true", forced: "false", browser: "true", covered: "false" };
@@ -216,5 +220,30 @@ describe("ci-ok", () => {
   test("fails a run whose changes job did not succeed and whose jobs were skipped", () => {
     const results = { ...skipped(...jobs.filter((job) => job !== "changes")), changes: "failure" };
     expect(passes({ outputs: {}, results })).toBe(false);
+  });
+
+  test("fork PRs run scripts/ci-checks.ts from an archived base commit and ci-ok reports selected and omitted checks", () => {
+    const selectStep = workflow.jobs.changes.steps.find((step) => (step.run ?? "").includes("scripts/ci-checks.ts select"));
+    expect(selectStep?.env?.CI_FORK_PR).toContain("head.repo.full_name != github.repository");
+    expect(selectStep?.env?.BASE_SHA).toBe("${{ github.event.pull_request.base.sha }}");
+    expect(selectStep?.run).toContain('git archive "$BASE_SHA"');
+    expect(gate.steps[0]?.env?.SELECTED_CHECKS).toBe("${{ needs.changes.outputs.selected_checks }}");
+    expect(gate.steps[0]?.env?.OMITTED_CHECKS).toBe("${{ needs.changes.outputs.omitted_checks }}");
+    expect(gate.steps[0]?.env?.SELECTION_REASON).toBe("${{ needs.changes.outputs.selection_reason }}");
+
+    const res = runGate({
+      outputs: {
+        ...fast,
+        selection_reason: "the fast tier for drawer: 2 of 3 checks",
+        selected_checks: "drawer:check smoke:check",
+        omitted_checks: "tabs:check",
+      },
+      results: skipped("comparators"),
+    });
+    expect(res.exitCode, res.stderr.toString()).toBe(0);
+    const out = res.stdout.toString();
+    expect(out).toContain("Browser check selection: the fast tier for drawer: 2 of 3 checks");
+    expect(out).toContain("Selected browser checks (2): drawer:check smoke:check");
+    expect(out).toContain("Not selected (1): tabs:check");
   });
 });

@@ -8,22 +8,28 @@
 # The work is split into parallel jobs, so a run takes as long as its slowest job
 # rather than the sum of every step. `changes` classifies a pull request's diff.
 #
-# Two tiers, the second behind a switch. With the repository variable
-# CI_FAST_TIER set to `1`, a pull request runs the fast tier: types, lint, the
-# whole unit suite, the build and the package checks, and only the browser
-# checks of the components its diff touches and of the components built on
-# them (scripts/ci-checks.ts holds the browser matrix and the rules). The full
-# matrix, comparators included, then runs where a merge is decided: in the
-# merge queue (`merge_group`), on a push to main, nightly, when the package
-# version changed, and on a pull request that carries the `full-ci` label. A
-# change to shared code, or to anything the rules do not know, runs the full
-# matrix on the pull request too. Without the variable every fork pull request runs
-# the full matrix, as before: the fast tier is switched on together with the
-# merge queue, which is what makes it safe. `ci-ok`
-# waits for every job and passes when each one succeeded or was skipped, so a
-# skipped browser job does not leave a required check pending. `check` mirrors
-# `ci-ok` and is still the status the main ruleset requires; branch protection
-# can move to `ci-ok` and drop `check` afterwards.
+# Two tiers. Fork pull requests into `next` run the fast tier automatically:
+# types, lint, the whole unit suite, the build and the package checks, and only
+# the browser checks of the components their diff touches and of the components
+# built on them (scripts/ci-checks.ts holds the browser matrix and the rules).
+# Any change to corePaths, shared code, the selector, a manifest, a workflow,
+# or anything the rules do not know runs the full matrix. Running the fast tier
+# on fork PRs into `next` is safe without a merge queue because every outside
+# change lands through our own gate, which runs the selected checks again plus
+# the whole suite. On a fork's `pull_request` run GitHub uses the pull
+# request's own workflow file, so a fork that edits ci.yml can skip anything
+# today too; running the selector from the base commit does not change that —
+# the protection is our own gate at the exact head, and any fork diff touching
+# `.github/**` or the selector is visibly flagged in triage and gates.
+# Same-repo pull requests into `main` still wait on `CI_FAST_TIER=1` (and the
+# merge queue). The full matrix, comparators included, runs in the merge queue
+# (`merge_group`), on a push to main, nightly, when the package version changed,
+# and on a pull request that carries the `full-ci` label. `ci-ok` waits for
+# every job, prints which browser checks ran and which were not selected, and
+# passes when each job succeeded or was skipped, so a skipped browser job does
+# not leave a required check pending. `check` mirrors `ci-ok` and is still the
+# status the main ruleset requires; branch protection can move to `ci-ok` and
+# drop `check` afterwards.
 #
 # A push to main can reuse a green full run after proving it tested the same
 # tree: the merge queue's run on the commit that was pushed, or a pull
@@ -114,6 +120,9 @@ jobs:
       forced: ${{ steps.select.outputs.forced }}
       browser: ${{ steps.select.outputs.browser }}
       browser_matrix: ${{ steps.select.outputs.browser_matrix }}
+      selection_reason: ${{ steps.select.outputs.selection_reason }}
+      selected_checks: ${{ steps.select.outputs.selected_checks }}
+      omitted_checks: ${{ steps.select.outputs.omitted_checks }}
       promotion_base: ${{ steps.promotion.outputs.sha }}
       release_base: ${{ steps.release.outputs.sha }}
       nightly_next_revision: ${{ steps.nightly_next.outputs.sha }}
@@ -281,8 +290,10 @@ jobs:
           CI_LABELS: ${{ (github.event.label.name == 'full-ci' || contains(github.event.pull_request.labels.*.name, 'full-ci')) && 'full-ci' || '' }}
         run: bun scripts/release-scope.ts
       # The browser matrix of this run: every check, or the fast tier of a pull
-      # request. A failure here fails the job, and `ci-ok` with it: a run never
-      # goes green on a matrix nobody computed.
+      # request. Fork PRs run the selector from the archived base commit so the
+      # fork's copy of scripts/ci-checks.ts and its manifests are never used.
+      # A failure here fails the job, and `ci-ok` with it: a run never goes
+      # green on a matrix nobody computed.
       - name: Browser checks this run needs
         id: select
         env:
@@ -290,15 +301,32 @@ jobs:
           # Event and ref let a push to next run the host-* browser groups only, leaving main unchanged.
           CI_EVENT_NAME: ${{ github.event_name }}
           CI_REF: ${{ github.ref }}
-          # The switch: `1` turns the fast tier on. Unset, a pull request runs every check.
+          # The switch: `1` turns the fast tier on for `main`. Fork PRs into `next` use it automatically.
           CI_FAST_TIER: ${{ vars.CI_FAST_TIER }}
-          # Only a pull request into the branch the merge queue protects takes the fast tier.
+          CI_FORK_PR: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && '1' || '' }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          # Only `main` (via CI_FAST_TIER) or `next` (for fork PRs) takes the fast tier.
           CI_BASE_REF: ${{ github.base_ref }}
           CI_LABELS: ${{ (github.event.label.name == 'full-ci' || contains(github.event.pull_request.labels.*.name, 'full-ci')) && 'full-ci' || '' }}
           CI_RUN_ALL: ${{ steps.release_scope.outputs.run_all || steps.classify.outputs.run_all }}
           CI_RELEASE_TYPE: ${{ steps.release_scope.outputs.release_type }}
           CI_PACKAGE_JSON_VERSION_ONLY: ${{ steps.release_scope.outputs.package_json_version_only }}
-        run: bun scripts/ci-checks.ts select
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "$CI_FORK_PR" = "1" ]; then
+            base_dir="$RUNNER_TEMP/base-selector"
+            rm -rf "$base_dir"
+            mkdir -p "$base_dir"
+            if [ -n "$BASE_SHA" ] && git archive "$BASE_SHA" | tar -x -C "$base_dir"; then
+              (cd "$base_dir" && bun scripts/ci-checks.ts select)
+            else
+              echo "base archive failed: running every check"
+              CI_RUN_ALL=true bun scripts/ci-checks.ts select
+            fi
+          else
+            bun scripts/ci-checks.ts select
+          fi
       # Missing evidence or tooling leaves the full CI jobs enabled.
       - name: Check for green PR CI on the same tree
         id: proof
@@ -1535,6 +1563,9 @@ jobs:
           RELEASE_PR: ${{ github.event_name == 'pull_request' && (startsWith(github.head_ref, 'release/') || (github.base_ref == 'main' && github.head_ref == 'next')) }}
           RELEASE_TYPE: ${{ needs.changes.outputs.release_type }}
           PREVIOUS_CI: ${{ needs.changes.outputs.previous_ci }}
+          SELECTION_REASON: ${{ needs.changes.outputs.selection_reason }}
+          SELECTED_CHECKS: ${{ needs.changes.outputs.selected_checks }}
+          OMITTED_CHECKS: ${{ needs.changes.outputs.omitted_checks }}
         run: |
           if [ -n "$PREVIOUS_CI" ]; then
             echo "Earlier full CI result: $PREVIOUS_CI"
@@ -1605,6 +1636,23 @@ jobs:
           if [ "$LOCAL_GATES" = true ]; then
             echo 'Same-repository pull request uses local gates'
             exit 0
+          fi
+          if [ -n "$SELECTION_REASON" ]; then
+            selected_count=$(wc -w <<< "$SELECTED_CHECKS" | tr -d ' ')
+            omitted_count=$(wc -w <<< "$OMITTED_CHECKS" | tr -d ' ')
+            echo "Browser check selection: $SELECTION_REASON"
+            echo "Selected browser checks ($selected_count): ${SELECTED_CHECKS:-none}"
+            echo "Not selected ($omitted_count): ${OMITTED_CHECKS:-none}"
+            if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+              {
+                echo "### Browser check selection"
+                echo ""
+                echo "$SELECTION_REASON"
+                echo ""
+                echo "- **Selected ($selected_count):** ${SELECTED_CHECKS:-none}"
+                echo "- **Not selected ($omitted_count):** ${OMITTED_CHECKS:-none}"
+              } >> "$GITHUB_STEP_SUMMARY"
+            fi
           fi
           echo 'changes=${{ needs.changes.result }} static=${{ needs.static.result }} tests=${{ needs.tests.result }} build=${{ needs.build.result }} package=${{ needs.package.result }} size-comment=${{ needs.size-comment.result }} browser=${{ needs.browser.result }} identity=${{ needs.identity.result }} comparators=${{ needs.comparators.result }} ssr-worker=${{ needs.ssr-worker.result }} release-rehearsal=${{ needs.release-rehearsal.result }}'
           accept() {
