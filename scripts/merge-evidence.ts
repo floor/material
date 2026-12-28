@@ -7,6 +7,7 @@ import {
   checkPublishJobs,
   checkRequiredJobs,
   isOutsideContributor,
+  isTeamLogin,
   listOpenPulls,
   matchesPullRequestRun,
   otherOpenPullsAtHead,
@@ -316,6 +317,7 @@ export interface EvidenceResult {
   gaps: string[];
   missing: string[];
   refused: string[];
+  notes?: string[];
   lane?: string;
   reviewerLabs: string[];
   authorLabs: string[];
@@ -371,8 +373,22 @@ export const isReleaseBotPr = (pull: Pull, repository: string): boolean =>
   Boolean(pull.head.ref && RELEASE_BOT_BRANCH.test(pull.head.ref)) &&
   pull.head.repo?.full_name === repository;
 
+const escapeRegex = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** Find every known lab whose lab name or model prefix appears as a word anywhere in an Agent text. */
+const mentionedRuleLabs = (agentText: string, rules: MergeEvidenceRules): string[] => {
+  const found: string[] = [];
+  for (const [lab, entry] of Object.entries(rules.labs)) {
+    const terms = [lab, ...(entry.models ?? [])].filter(Boolean);
+    if (terms.some(term => new RegExp(`\\b${escapeRegex(term)}\\b`, "i").test(agentText))) {
+      found.push(lab);
+    }
+  }
+  return found;
+};
+
 /** Labs named by non-merge commits' terminal Agent trailers, in commit order. */
-export const authorLabs = (commits: Commit[], rules: MergeEvidenceRules, headRef?: string): string[] => {
+export const authorLabs = (commits: Commit[], rules: MergeEvidenceRules, headRef?: string, outsidePr = false): string[] => {
   const labs: string[] = [];
   for (const commit of commits) {
     if ((commit.parents?.length ?? 0) > 1) continue;
@@ -380,7 +396,16 @@ export const authorLabs = (commits: Commit[], rules: MergeEvidenceRules, headRef
     const model = readCommitAgentTrailer(commit.commit?.message);
     if (!model) continue;
     const lab = labOf(model, rules);
-    if (lab && !labs.includes(lab)) labs.push(lab);
+    if (lab) {
+      if (!labs.includes(lab)) labs.push(lab);
+      continue;
+    }
+    const isTeamCommit = isTeamLogin(commit.author?.login) || isTeamLogin(commit.committer?.login);
+    if (outsidePr && !isTeamCommit) {
+      for (const mentioned of mentionedRuleLabs(model, rules)) {
+        if (!labs.includes(mentioned)) labs.push(mentioned);
+      }
+    }
   }
   return labs;
 };
@@ -845,7 +870,8 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
     .filter(event => event.verdict === "changes")
     .map(event => event.lab)
     .sort();
-  const authors = authorLabs(commits, rules, pull.head.ref);
+  const authors = authorLabs(commits, rules, pull.head.ref, outsidePr);
+  const notes: string[] = [];
   const hasVerifiedBotCommit = commits.some(commit => isVerifiedReleaseBotCommit(commit, pull.head.ref));
   let unattributedCommits = 0;
   let hasCarriedOutsideCommit = false;
@@ -854,9 +880,19 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
   for (const commit of commits) {
     if ((commit.parents?.length ?? 0) > 1) continue;
     if (isVerifiedReleaseBotCommit(commit, pull.head.ref)) continue;
+    const isTeamCommit = isTeamLogin(commit.author?.login) || isTeamLogin(commit.committer?.login);
     const model = readCommitAgentTrailer(commit.commit?.message);
     if (model !== null) {
       if (!labOf(model, rules)) {
+        if (outsidePr && !isTeamCommit) {
+          const matched = mentionedRuleLabs(model, rules);
+          const note = matched.length > 0
+            ? `commit ${commit.sha.slice(0, 12)} has unrecognized Agent trailer ${JSON.stringify(model)} (counted author lab: ${matched.join(", ")})`
+            : `commit ${commit.sha.slice(0, 12)} has unrecognized Agent trailer ${JSON.stringify(model)} (treated as missing)`;
+          notes.push(note);
+          console.log(`merge-evidence: note: ${note}`);
+          continue;
+        }
         unattributedCommits++;
         refused.push(`commit ${commit.sha.slice(0, 12)} has unrecognized Agent trailer ${JSON.stringify(model)}`);
       }
@@ -1246,7 +1282,28 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
   const gaps = [...refused, ...missing];
   const ok = gaps.length === 0;
   const pending = refused.length === 0 && missing.length > 0;
-  return { ok, pending, gaps, missing, refused, lane, reviewerLabs, authorLabs: authors, fullCi, behindBy };
+  return {
+    ok,
+    pending,
+    gaps,
+    missing,
+    refused,
+    ...(notes.length > 0 ? { notes } : {}),
+    lane,
+    reviewerLabs,
+    authorLabs: effectiveAuthors,
+    fullCi,
+    behindBy,
+    ...(historySyncDecision
+      ? {
+          historySync: {
+            historyOnly: historyOnlyValid,
+            ...(historySyncDecision.declaration ? { declaration: historySyncDecision.declaration } : {}),
+            baseTip: branchTip,
+          },
+        }
+      : {}),
+  };
 };
 
 const pendingLabel = (gap: string): string => {

@@ -2038,6 +2038,109 @@ describe("merge evidence", () => {
     expect(contributing).toMatch(/three-lab-review/);
   });
 
+  test("F8b. #2375: openai recognizes OpenAI/Codex/ChatGPT, outside unknown Agent trailers are neutral notes, mentioned labs count as authors, and team commits stay strict", async () => {
+    expect(labOf("OpenAI GPT (version not exposed) · effort not exposed · contributor", rules)).toBe("openai");
+    expect(labOf("Codex CLI · contributor", rules)).toBe("openai");
+    expect(labOf("ChatGPT 5 · contributor", rules)).toBe("openai");
+
+    const outsidePull = {
+      ...clone(fixture.pull),
+      author_association: "FIRST_TIME_CONTRIBUTOR",
+      user: { login: "alice-contributor", type: "User" },
+      head: { sha: fixture.head, ref: "fix/typo", repo: { id: 777, full_name: "alice-contributor/material", fork: true } },
+    };
+    const matchingForkCiRun = {
+      ...clone(fixture.runs["12345678"]),
+      event: "pull_request",
+      head_branch: "fix/typo",
+      head_repository: { id: 777 },
+      pull_requests: [],
+    };
+    const ciVerdict = [
+      { name: "changes", conclusion: "success" },
+      { name: "ci-ok", conclusion: "success" },
+    ];
+    const makeOutsideCommit = (message: string) => ({
+      sha: fixture.head,
+      parents: [{ sha: "0".repeat(40) }],
+      author: { login: "alice-contributor" },
+      committer: { login: "alice-contributor" },
+      commit: { message },
+    });
+
+    // 1. Exact #2375 line passes and records openai as author lab.
+    const pr2375 = await verifyEvidence(input({
+      pull: outsidePull,
+      changedFiles: FAST_FILES,
+      commits: [makeOutsideCommit("fix(chip): trim gap\n\nAgent: OpenAI GPT (version not exposed) · effort not exposed · contributor")],
+      comments: [],
+      reviews: [],
+      headRuns: [matchingForkCiRun],
+      jobOverride: { "12345678": [...fixture.jobs["12345678"], ...ciVerdict] },
+    }));
+    expect(pr2375.ok, pr2375.gaps.join("\n")).toBe(true);
+    expect(pr2375.authorLabs).toEqual(["openai"]);
+
+    // 2. Outside author with unknown model name is NOT refused; recorded as a neutral note.
+    const unknownOutside = await verifyEvidence(input({
+      pull: outsidePull,
+      changedFiles: FAST_FILES,
+      commits: [makeOutsideCommit("fix(chip): trim gap\n\nAgent: Acme Local Model 1 · contributor")],
+      comments: [],
+      reviews: [],
+      headRuns: [matchingForkCiRun],
+      jobOverride: { "12345678": [...fixture.jobs["12345678"], ...ciVerdict] },
+    }));
+    expect(unknownOutside.ok, unknownOutside.gaps.join("\n")).toBe(true);
+    expect(unknownOutside.authorLabs).toEqual([]);
+    expect((unknownOutside.notes ?? []).join("\n")).toContain("Acme Local Model 1");
+
+    // 3. Outside author with a known lab name in the middle of the text passes with a note and counts that lab as an author.
+    const middleLab = await verifyEvidence(input({
+      pull: outsidePull,
+      changedFiles: FAST_FILES,
+      commits: [makeOutsideCommit("fix(chip): trim gap\n\nAgent: Custom assistant powered by Claude 5 · contributor")],
+      comments: [],
+      reviews: [],
+      headRuns: [matchingForkCiRun],
+      jobOverride: { "12345678": [...fixture.jobs["12345678"], ...ciVerdict] },
+    }));
+    expect(middleLab.ok, middleLab.gaps.join("\n")).toBe(true);
+    expect(middleLab.authorLabs).toEqual(["anthropic"]);
+    expect((middleLab.notes ?? []).join("\n")).toContain("Custom assistant powered by Claude 5");
+
+    // 4. Our own commit with an unknown name stays strictly refused (both on an internal PR and on an outside PR).
+    const unknownInternal = await verifyEvidence(input({
+      commits: [{
+        sha: fixture.head,
+        parents: [{ sha: "0".repeat(40) }],
+        author: { login: "floor" },
+        committer: { login: "floor" },
+        commit: { message: "fix(chip): trim gap\n\nAgent: Acme Local Model 1 · builder" },
+      }],
+    }));
+    expect(unknownInternal.ok).toBe(false);
+    expect(unknownInternal.refused.join("\n")).toMatch(/unrecognized Agent trailer/i);
+
+    const unknownTeamOnOutside = await verifyEvidence(input({
+      pull: outsidePull,
+      changedFiles: FAST_FILES,
+      commits: [{
+        sha: fixture.head,
+        parents: [{ sha: "0".repeat(40) }],
+        author: { login: "floor" },
+        committer: { login: "floor" },
+        commit: { message: "chore: fixup\n\nAgent: Acme Local Model 1 · builder" },
+      }],
+      comments: [],
+      reviews: [],
+      headRuns: [matchingForkCiRun],
+      jobOverride: { "12345678": [...fixture.jobs["12345678"], ...ciVerdict] },
+    }));
+    expect(unknownTeamOnOutside.ok).toBe(false);
+    expect(unknownTeamOnOutside.refused.join("\n")).toMatch(/unrecognized Agent trailer/i);
+  });
+
   test("F9a. accepts a trailerless outside commit only with Carries #N, exact SHA in #N, non-team author, and two cross-lab signs even in fast lane", async () => {
     const teamCommit = clone(fixture.commits[0]);
     const outsideCommit = {
