@@ -27,6 +27,8 @@ import {
   camel,
   describe,
   describeDeclaration,
+  editedProperties,
+  excludingEdits,
   getPrefix,
   pascal,
   toAttribute,
@@ -234,18 +236,20 @@ export const createComponent = <S, E extends HTMLElement>(
       if (typeof forwarded === "function") (forwarded as (el: E) => void)(node);
     };
 
-    const sync = (): void => {
+    const sync = (edited?: readonly string[] | null): void => {
       if (!element) return;
       writeDefaults(element, described, (key) => props[key]);
-      writeLive(element, described, (property) => props[property]);
+      writeLive(element, described, excludingEdits(property => props[property], edited));
     };
 
+    let edited: readonly string[] | null | undefined;
     onMount(() => {
       const el = element;
       if (!el) return;
-      sync();
+      sync(editedProperties(el, false));
       define({ prefix: getPrefix() });
-      sync();
+      edited = editedProperties(el);
+      sync(edited);
       for (const event of events) {
         const listener = (e: Event): void => {
           if (ownEventsOnly && e.target !== el) return;
@@ -257,7 +261,10 @@ export const createComponent = <S, E extends HTMLElement>(
       }
     });
     // Reads every live prop and default, so it reruns when one changes.
-    createEffect(sync);
+    createEffect(() => {
+      sync(edited);
+      edited = undefined;
+    });
 
     return Dynamic(mergeProps(others, host, { component: `${getPrefix()}-${spec.name}`, ref }) as never);
   };

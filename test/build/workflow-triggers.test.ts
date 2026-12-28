@@ -9,7 +9,7 @@ const knownSchedules = new Map([
   ["m3-spec-change.yml", [{ cron: "17 4 * * *" }]], // Detect upstream M3 DSDB token changes.
   ["publish.yml", [{ cron: "17 2 * * *" }, { cron: "17 14 * * *" }]], // Attempt a verified npm next preview (nightly + optional midday run).
   ["weekly-minor.yml", [{ cron: "23 16 * * 4" }]], // Weekly Thursday minor release cut from next.
-  ["outside-pr-state.yml", [{ cron: "7,37 * * * *" }]], // Flag overdue outside PRs and recover missed events every 30 minutes.
+  ["outside-pr-state.yml", [{ cron: "*/10 * * * *" }]], // Reconcile outside PRs, claims and missed events every 10 minutes.
 ]);
 
 test("workflows use no pull_request_target or new schedules", async () => {
@@ -50,6 +50,7 @@ test("the PR policy signal has no permissions and both default-branch jobs trust
   for (const [file, job, workflows] of [
     ["merge-evidence.yml", "verify", ["Merge evidence review signal", signal.name, "CI"]],
     ["backport-label.yml", "backport-label", [signal.name]],
+    ["api-surface.yml", "api-surface", [signal.name]],
   ] as const) {
     const source = await Bun.file(`.github/workflows/${file}`).text();
     const workflow = YAML.parse(source) as {
