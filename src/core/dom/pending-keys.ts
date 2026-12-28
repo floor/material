@@ -2,12 +2,10 @@
 export const createPendingMenuKeys = (
   opener: HTMLElement,
   close: (event: Event) => void,
-  { cancelOnPointerDown = true, getPopup, openingEvent, swallow = () => true }: {
+  { cancelOnPointerDown = true, getPopup, openingEvent }: {
     cancelOnPointerDown?: boolean;
     getPopup?: () => HTMLElement | undefined;
     openingEvent?: Event;
-    /** Whether the opener's menu is loaded enough to claim the key. */
-    swallow?: () => boolean;
   } = {},
 ) => {
   let keys: KeyboardEvent[] | undefined;
@@ -34,10 +32,8 @@ export const createPendingMenuKeys = (
       return;
     }
     if (event.key === "Escape") {
-      if (swallow()) {
-        event.preventDefault();
-        event.stopPropagation();
-      }
+      event.preventDefault();
+      event.stopPropagation();
       cancel(event);
       return;
     }
@@ -45,10 +41,8 @@ export const createPendingMenuKeys = (
     const typeahead = event.key.length === 1 && event.key !== " " &&
       !event.ctrlKey && !event.metaKey && !event.altKey;
     if (!activation && !typeahead && !/^(Arrow(Down|Up)|Down|Up|Home|End)$/.test(event.key)) return;
-    if (swallow()) {
-      event.preventDefault();
-      event.stopPropagation();
-    }
+    event.preventDefault();
+    event.stopPropagation();
     // The opening gesture may be repeated before focus moves. Only arm
     // activation after a navigation or type-ahead key enters the queue.
     if (activation && (event.repeat || !keys?.length)) return;
