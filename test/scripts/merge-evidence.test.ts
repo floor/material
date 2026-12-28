@@ -924,6 +924,7 @@ describe("merge evidence", () => {
           data: {
             repository: {
               pullRequest: {
+                closingIssuesReferences: { nodes: [] },
                 comments: {
                   pageInfo: { hasNextPage: false, endCursor: null },
                   nodes: fastComments.map(c => ({
@@ -2316,6 +2317,96 @@ describe("merge evidence", () => {
         return defaultMockHandler({
           pullResponses: () => Response.json({ ...clone(fixture.pull), body: "Carries #500" }),
           commitsResponse: () => Response.json([outsideCommit, teamCommit]),
+        })(req, url);
+      },
+      async (env, calls) => {
+        const code = await main(env);
+        expect(code).toBe(0);
+        expect(attempts).toBe(3);
+        const post = calls.find(c => c.method === "POST" && c.path.includes(`/statuses/${fixture.head}`));
+        expect((post?.body as { state?: string; description?: string })?.state).toBe("pending");
+        expect((post?.body as { description?: string })?.description).toMatch(/503/);
+      },
+    );
+  });
+
+  test("F9e. loads closingIssuesReferences only for open outside PRs and fails closed on GraphQL errors", async () => {
+    const openOutside = {
+      number: 500,
+      state: "open",
+      body: "",
+      user: { login: "alice-contributor", type: "User" },
+      author_association: "FIRST_TIME_CONTRIBUTOR",
+      base: { ref: "next", sha: "0".repeat(40), repo: { full_name: rules.repository } },
+      head: { ref: "fix-sidebar", sha: "8".repeat(40), repo: { full_name: "alice-contributor/material" } },
+    };
+    const openInternal = {
+      number: 501,
+      state: "open",
+      body: "",
+      user: { login: "floor", type: "User" },
+      author_association: "MEMBER",
+      base: { ref: "next", sha: "0".repeat(40), repo: { full_name: rules.repository } },
+      head: { ref: "chore/internal", sha: "9".repeat(40), repo: { full_name: rules.repository } },
+    };
+    const queriedNumbers: number[] = [];
+
+    // 1. Sidebar-only link on open outside PR #500 blocks our PR fixing #7; internal PR #501 is never queried.
+    await withMockGitHub(
+      (req, url, calls) => {
+        if (url.pathname === "/graphql") {
+          const body = calls.at(-1)?.body as { query?: string; variables?: { number?: number } } | undefined;
+          if (body?.query?.includes("closingIssuesReferences")) {
+            queriedNumbers.push(Number(body.variables?.number));
+            return Response.json({
+              data: {
+                repository: {
+                  pullRequest: {
+                    closingIssuesReferences: {
+                      nodes: [{ number: 7, repository: { nameWithOwner: rules.repository } }],
+                    },
+                  },
+                },
+              },
+            });
+          }
+        }
+        if (url.pathname.endsWith("/issues/7")) {
+          return Response.json({ number: 7, state: "open", labels: [{ name: "outside/claimed" }] });
+        }
+        return defaultMockHandler({
+          pullResponses: () => Response.json({ ...clone(fixture.pull), body: "Fixes #7" }),
+          openPullsResponse: () => Response.json([clone(fixture.pull), openOutside, openInternal]),
+        })(req, url);
+      },
+      async (env, calls) => {
+        const code = await main(env);
+        expect(code).toBe(0);
+        expect(queriedNumbers).toEqual([500]);
+        const post = calls.find(c => c.method === "POST" && c.path.includes(`/statuses/${fixture.head}`));
+        expect((post?.body as { state?: string; description?: string })?.state).toBe("failure");
+        expect((post?.body as { description?: string })?.description).toContain("#500");
+        expect((post?.body as { description?: string })?.description).toContain("re-run merge-evidence");
+      },
+    );
+
+    // 2. GraphQL failure reading closingIssuesReferences fails closed with pending, never silently empty.
+    let attempts = 0;
+    await withMockGitHub(
+      (req, url, calls) => {
+        if (url.pathname === "/graphql") {
+          const body = calls.at(-1)?.body as { query?: string } | undefined;
+          if (body?.query?.includes("closingIssuesReferences")) {
+            attempts++;
+            return Response.json({ message: "Service Unavailable" }, { status: 503 });
+          }
+        }
+        if (url.pathname.endsWith("/issues/7")) {
+          return Response.json({ number: 7, state: "open", labels: [{ name: "outside/claimed" }] });
+        }
+        return defaultMockHandler({
+          pullResponses: () => Response.json({ ...clone(fixture.pull), body: "Fixes #7" }),
+          openPullsResponse: () => Response.json([clone(fixture.pull), openOutside]),
         })(req, url);
       },
       async (env, calls) => {
