@@ -9,7 +9,7 @@ import {
   historySyncRecheckOutcome,
   labOf,
   laneOfChangedFiles,
-  main,
+  main as runMain,
   mergeEvidenceStatus,
   prNumberFromEvent,
   recheckHistorySyncAtPublish,
@@ -32,6 +32,8 @@ import {
   type HistoryOnlySyncInput,
 } from "../../scripts/history-sync";
 import { replayHistorySyncInGitRepo } from "../../scripts/history-sync-replay";
+
+const main = (env: NodeJS.ProcessEnv) => runMain(env, () => ({ picks: [], engines: {} }));
 
 const root = resolve(import.meta.dir, "../..");
 const rules = JSON.parse(readFileSync(resolve(root, ".github/merge-evidence-rules.json"), "utf8")) as MergeEvidenceRules;
@@ -2569,9 +2571,8 @@ describe("merge evidence", () => {
     });
     expect(fullPatchEv.ok, fullPatchEv.gaps.join("\n")).toBe(true);
 
-    // headScripts is passed to gate-log: a check absent from the head scripts
-    // is not required, while the same log checked against a full head script
-    // map fails for the absent row.
+    // A check absent in both revisions is out of scope. A check in the base
+    // remains required when the candidate drops its package script.
     const omittedCheck = "timepicker-dial-targets:check";
     const headScriptsWithoutCheck = { ...PACKAGE_SCRIPTS };
     delete headScriptsWithoutCheck[omittedCheck];
@@ -2583,7 +2584,7 @@ describe("merge evidence", () => {
       fullCi: "50725000000",
       scripts: headScriptsWithoutCheck,
     });
-    const patchEvidenceWithScripts = (scripts: Record<string, string>) => verifyEvidence({
+    const patchEvidenceWithScripts = (scripts: Record<string, string>, baseScripts = scripts) => verifyEvidence({
       rules,
       head: patchHead,
       pull: {
@@ -2609,7 +2610,7 @@ describe("merge evidence", () => {
       ],
       reviews: [],
       readPackageJson: (ref) => ref === baseMain
-        ? releasePackage("3.21.0", scripts)
+        ? releasePackage("3.21.0", baseScripts)
         : releasePackage("3.21.1", scripts),
       compare: () => ({ status: "ahead", ahead_by: 1, behind_by: 0 }),
       run: () => ciRunFor(patchHead, "release/3.21.1"),
@@ -2620,6 +2621,10 @@ describe("merge evidence", () => {
     const withScript = await patchEvidenceWithScripts(PACKAGE_SCRIPTS);
     expect(withScript.ok).toBe(false);
     expect(withScript.gaps.join("\n")).toContain(omittedCheck);
+
+    const removedAtHead = await patchEvidenceWithScripts(headScriptsWithoutCheck, PACKAGE_SCRIPTS);
+    expect(removedAtHead.ok).toBe(false);
+    expect(removedAtHead.gaps.join("\n")).toContain(omittedCheck);
 
     // 2. Docs-only patch release (3.21.1 -> 3.21.2): ONLY static rows -> PASS
     const docsLog = [
