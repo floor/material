@@ -25,7 +25,7 @@ import {
 } from "../../scripts/merge-evidence";
 
 import { isOutsideContributor } from "../../scripts/main-ci-proof";
-import { renderGateLog, withFullGroups, type RunRecord } from "../../scripts/gate-log";
+import { gateOfJob, renderGateLog, withFullGroups, type RunRecord } from "../../scripts/gate-log";
 import {
   attributeHistoryOnlySync,
   parseHistorySyncDeclaration,
@@ -42,25 +42,39 @@ const sync2175 = JSON.parse(readFileSync(resolve(root, "test/scripts/fixtures/me
 const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value));
 const FAST_FILES = ["src/components/button/button.ts"];
 
-const appendFullGroupRows = (body: string, branch = "next"): string => {
+const appendCoverageRows = (
+  body: string,
+  changedFiles: readonly string[],
+  options: { branch?: string; fullGroups?: boolean; skipUnitSubsets?: boolean } = {},
+): string => {
   const next = /^Next: ([0-9a-f]{40})$/m.exec(body)?.[1];
   const head = /^Head: ([0-9a-f]{40})$/m.exec(body)?.[1];
   if (!next || !head) return body;
-  const jobs = withFullGroups([], { base: next, branch, head });
+  const comparison = { base: next, branch: options.branch ?? "next", head };
+  const baseJobs = expectedCoverageJobs(changedFiles, comparison);
+  const jobs = options.fullGroups ? withFullGroups(baseJobs, comparison) : baseJobs;
   const missing = [...new Map(
     jobs
-      .filter(job => job.engine !== null && !body.includes(`\`${job.command}\``))
+      .filter(job => {
+        if (options.skipUnitSubsets && job.command.startsWith("bun test ")) return false;
+        return !body.includes(`\`${job.command}\``);
+      })
       .map(job => [job.command, job]),
   ).values()];
   if (missing.length === 0) return body;
   const existing = new Set((/^Engines: (.*)$/m.exec(body)?.[1] ?? "").split(/\s+/).filter(engine => engine && engine !== "none"));
-  for (const job of missing) if (job.engine) existing.add(job.engine);
+  for (const job of jobs) {
+    for (const engine of job.engines ?? (job.engine ? [job.engine] : [])) existing.add(engine);
+  }
   const engines = ["chromium", "firefox", "webkit"].filter(engine => existing.has(engine)).join(" ") || "none";
-  const rows = missing.map(job => `| browser | \`${job.command}\` | pass | 0 |`).join("\n");
+  const rows = missing.map(job => `| ${gateOfJob(job)} | \`${job.command}\` | pass | 0 |`).join("\n");
   return body
     .replace(/^Engines: .*$/m, `Engines: ${engines}`)
     .replace("\n\nEngines:", `\n${rows}\n\nEngines:`);
 };
+
+const appendFullGroupRows = (body: string, branch = "next"): string =>
+  appendCoverageRows(body, fixture.changedFiles, { branch, fullGroups: true });
 
 const input = (overrides: Partial<EvidenceInput> & {
   body?: string;
@@ -93,7 +107,15 @@ const input = (overrides: Partial<EvidenceInput> & {
   };
 };
 
-const gateLog = (patch: (body: string) => string): string => patch(clone(fixture.comments[0].body));
+const gateLog = (
+  patch: (body: string) => string,
+  changedFiles: readonly string[] = FAST_FILES,
+): string => {
+  const patched = patch(clone(fixture.comments[0].body));
+  return /^Lane:\s*fast$/m.test(patched)
+    ? appendCoverageRows(patched, changedFiles, { skipUnitSubsets: true })
+    : patched;
+};
 
 const releaseInput = (
   baseRef: string,
@@ -175,7 +197,7 @@ describe("merge evidence", () => {
   test.each(["base", "head"] as const)("requires usable package scripts at the %s for direct checks", async side => {
     const changedFiles = ["browser-checks/slider.pw.ts"];
     const readRef = side === "base" ? fixture.pull.base.sha : fixture.head;
-    const body = gateLog(text => text.replace("Lane: core", "Lane: fast"));
+    const body = gateLog(text => text.replace("Lane: core", "Lane: fast"), changedFiles);
     for (const unavailable of [null, {}, { scripts: [] }, { scripts: { "slider:check": 42 } }]) {
       const result = await verifyEvidence(input({
         body,
@@ -188,18 +210,19 @@ describe("merge evidence", () => {
   });
 
   test("requires a package reader for direct checks but not for source-only coverage", async () => {
-    const body = gateLog(text => text.replace("Lane: core", "Lane: fast"));
+    const body = gateLog(text => text.replace("Lane: core", "Lane: fast"), ["browser-checks/slider.pw.ts"]);
     const direct = await verifyEvidence(input({ body, changedFiles: ["browser-checks/slider.pw.ts"] }));
     expect(direct.ok).toBe(false);
     expect(direct.gaps.join("\n")).toContain("read base package.json scripts");
 
-    const source = await verifyEvidence(input({ body, changedFiles: ["src/components/slider/slider.ts"] }));
+    const sourceBody = gateLog(text => text.replace("Lane: core", "Lane: fast"), ["src/components/slider/slider.ts"]);
+    const source = await verifyEvidence(input({ body: sourceBody, changedFiles: ["src/components/slider/slider.ts"] }));
     expect(source.ok, source.gaps.join("\n")).toBe(true);
   });
 
   test("preserves the valid side when the other direct-check package read throws", async () => {
     const changedFiles = ["browser-checks/tooltip-rtl.pw.ts"];
-    const body = gateLog(text => text.replace("Lane: core", "Lane: fast"));
+    const body = gateLog(text => text.replace("Lane: core", "Lane: fast"), changedFiles);
     const result = await verifyEvidence(input({
       body,
       changedFiles,
@@ -215,7 +238,7 @@ describe("merge evidence", () => {
 
   test("requires a base direct check when the head reuses its script name for another file", async () => {
     const changedFiles = ["browser-checks/tooltip-rtl.pw.ts"];
-    const body = gateLog(text => text.replace("Lane: core", "Lane: fast"));
+    const body = gateLog(text => text.replace("Lane: core", "Lane: fast"), changedFiles);
     const readPackageJson = (ref: string) => ({
       scripts: {
         "tooltip-rtl:check": ref === fixture.head
@@ -279,7 +302,7 @@ describe("merge evidence", () => {
 
   test("refuses a red gate log row and Result: fail", async () => {
     const body = gateLog(text => text
-      .replace("| tests | `bun test` | pass | 120 |", "| tests | `bun test` | fail | 120 |")
+      .replace("| tests | `bun test --isolate` | pass | 120 |", "| tests | `bun test --isolate` | fail | 120 |")
       .replace("Result: pass", "Result: fail"));
     const result = await verifyEvidence(input({ body }));
     expect(result.ok).toBe(false);
@@ -479,34 +502,32 @@ describe("merge evidence", () => {
     expect(nextAllowed.ok, nextAllowed.gaps.join("\n")).toBe(true);
   });
 
-  test("refuses a gate log missing rows for required guard-checks picks via verifyGateLogCoverage", async () => {
-    // Modeled on PR #2013 log 7901946106: full `bun test` passed, but three
-    // guard-checks picks (`bun test test/build`, `bun test test/styles`, and
-    // `bun test test/styles/fab-styles.test.ts`) had no rows.
-    const missingThree = gateLog(text =>
+  test("accepts passing full bun test --isolate for unit subsets and refuses missing unit subsets when full bun test --isolate did not pass", async () => {
+    // Full `bun test --isolate` covers unit subsets (`bun test --isolate test/build`,
+    // `bun test --isolate test/styles`, `bun test --isolate test/styles/fab-styles.test.ts`)
+    // without re-running them.
+    const changedFiles = ["src/styles/components/_fab.scss", "test/styles/fab-styles.test.ts"];
+    const fullBunTestCoversSubsets = gateLog(text =>
       text
         .replace("Lane: core", "Lane: fast")
-        .replace("| tests | `bun test test/build` | pass | 3 |\n", "")
+        .replace("| tests | `bun test --isolate test/build` | pass | 3 |\n", "")
         .replace(
           "| browser | `bun run core:check` | pass | 210 |",
           "| package | `bun run styles-package:check` | pass | 10 |\n| package | `bun run combined-stylesheet-pins:check` | pass | 1 |\n| browser | `bun run forced-colors-edges:check` | n/a: covered by Full CI 12345678 | 0 |\n| browser | `bun run core:check` | pass | 210 |",
         ),
+      changedFiles,
     );
-    const changedFiles = ["src/styles/components/_fab.scss", "test/styles/fab-styles.test.ts"];
-    const refused = await verifyEvidence(input({ body: missingThree, changedFiles }));
+    const covered = await verifyEvidence(input({ body: fullBunTestCoversSubsets, changedFiles }));
+    expect(covered.ok, covered.gaps.join("\n")).toBe(true);
+
+    // Without full `bun test --isolate`, missing any of the three subset picks is still refused.
+    const withoutFullBunTest = fullBunTestCoversSubsets.replace("| tests | `bun test --isolate` | pass | 120 |\n", "");
+    const refused = await verifyEvidence(input({ body: withoutFullBunTest, changedFiles }));
     expect(refused.ok).toBe(false);
     const gapText = refused.gaps.join("\n");
-    expect(gapText).toContain("bun test test/build");
-    expect(gapText).toContain("bun test test/styles");
-    expect(gapText).toContain("bun test test/styles/fab-styles.test.ts");
-
-    // Adding rows for all three picks passes.
-    const complete = missingThree.replace(
-      "| tests | `bun test` | pass | 120 |",
-      "| tests | `bun test test/build` | pass | 3 |\n| tests | `bun test test/styles` | pass | 2 |\n| tests | `bun test test/styles/fab-styles.test.ts` | pass | 1 |\n| tests | `bun test` | pass | 120 |",
-    );
-    const ok = await verifyEvidence(input({ body: complete, changedFiles }));
-    expect(ok.ok, ok.gaps.join("\n")).toBe(true);
+    expect(gapText).toContain("bun test --isolate test/build");
+    expect(gapText).toContain("bun test --isolate test/styles");
+    expect(gapText).toContain("bun test --isolate test/styles/fab-styles.test.ts");
   });
 
   test("refuses a named full CI run that is red, for another head, not the CI workflow, or without the full job families", async () => {
@@ -903,6 +924,7 @@ describe("merge evidence", () => {
           data: {
             repository: {
               pullRequest: {
+                closingIssuesReferences: { nodes: [] },
                 comments: {
                   pageInfo: { hasNextPage: false, endCursor: null },
                   nodes: fastComments.map(c => ({
@@ -1052,9 +1074,9 @@ describe("merge evidence", () => {
       },
     );
     const commands = jobs.map(j => j.command);
-    expect(commands).not.toContain("bun test test/scripts/reference-resolver/select.test.ts");
-    expect(commands).not.toContain("bun test test/scripts/old-name.test.ts");
-    expect(commands).toContain("bun test test/scripts/new-name.test.ts");
+    expect(commands).not.toContain("bun test --isolate test/scripts/reference-resolver/select.test.ts");
+    expect(commands).not.toContain("bun test --isolate test/scripts/old-name.test.ts");
+    expect(commands).toContain("bun test --isolate test/scripts/new-name.test.ts");
 
     // End-to-end via main(): a removed test file in pulls/{pr}/files is excluded from required picks.
     await withMockGitHub(
@@ -1075,20 +1097,28 @@ describe("merge evidence", () => {
       },
     );
 
-    // End-to-end via main(): a renamed test file excludes its previous path but STILL requires its new path.
+    // End-to-end via main(): without full `bun test`, a renamed test file excludes its previous path but STILL requires its new path.
     const renamedFiles = [
       { filename: "src/components/button/button.ts", status: "modified" },
       { filename: "test/scripts/new-name.test.ts", previous_filename: "test/scripts/old-name.test.ts", status: "renamed" },
     ];
+    const withoutFullBunTest = gateLog(body => body.replace("Lane: core", "Lane: fast").replace("| tests | `bun test --isolate` | pass | 120 |\n", ""));
     await withMockGitHub(
-      defaultMockHandler({ filesResponse: () => Response.json(renamedFiles) }),
+      defaultMockHandler({
+        filesResponse: () => Response.json(renamedFiles),
+        commentsOverride: [
+          { ...clone(fixture.comments[0]), body: withoutFullBunTest },
+          clone(fixture.comments[1]),
+          clone(fixture.comments[2]),
+        ],
+      }),
       async (env, calls) => {
         expect(await main(env)).toBe(0);
         const post = calls.find(c => c.method === "POST" && c.path.includes(`/statuses/${fixture.head}`));
         expect(post?.body).toMatchObject({
           state: "failure",
           context: "merge-evidence",
-          description: expect.stringContaining("bun test test/scripts/new-name.test.ts"),
+          description: expect.stringContaining("bun test --isolate test/scripts/new-name.test.ts"),
         });
       },
     );
@@ -1097,7 +1127,7 @@ describe("merge evidence", () => {
         .replace("Lane: core", "Lane: fast")
         .replace(
           "| --- | --- | --- | ---: |",
-          "| --- | --- | --- | ---: |\n| tests | `bun test test/scripts/new-name.test.ts` | pass | 0 |",
+          "| --- | --- | --- | ---: |\n| tests | `bun test --isolate test/scripts/new-name.test.ts` | pass | 0 |",
         ),
     );
     await withMockGitHub(
@@ -1593,6 +1623,265 @@ describe("merge evidence", () => {
     );
   });
 
+  test("an internal PR fixing a claimed issue with an open outside PR fails unless its body carries that PR", async () => {
+    const workflow = readFileSync(resolve(root, ".github/workflows/merge-evidence.yml"), "utf8");
+    expect(workflow).toContain("scripts/outside-claims.ts");
+    const outsideHead = "9".repeat(40);
+    const outsidePull = {
+      number: 500,
+      state: "open",
+      head: { sha: outsideHead },
+      body: "Closes #7",
+      user: { login: "alice-contributor", type: "User" },
+      author_association: "FIRST_TIME_CONTRIBUTOR",
+      base: { repo: { full_name: rules.repository } },
+    };
+    const outsideCommit = {
+      sha: outsideHead,
+      parents: [{ sha: "0".repeat(40) }],
+      author: { login: "alice-contributor" },
+      committer: { login: "alice-contributor" },
+      commit: { message: "fix: outside work" },
+    };
+    const ownOpen = { number: fixture.pull.number, state: "open", head: { sha: fixture.head } };
+    const fastComments = [
+      { ...clone(fixture.comments[0]), body: gateLog(body => body.replace("Lane: core", "Lane: fast")) },
+      clone(fixture.comments[1]),
+      clone(fixture.comments[2]),
+    ];
+    const statusFor = async (
+      body: string,
+      claimed = true,
+      outsideLabels: { name: string }[] = [],
+      includeOutsideHead = false,
+    ) => {
+      let post: { state?: string; description?: string } | undefined;
+      await withMockGitHub(
+        (req, url) => {
+          if (url.pathname.endsWith("/pulls/500")) return Response.json(outsidePull);
+          if (url.pathname.endsWith("/pulls/500/commits")) return Response.json([{ sha: outsideHead }]);
+          const issue = /\/issues\/(\d+)$/.exec(url.pathname);
+          if (issue) {
+            return Response.json({
+              number: Number(issue[1]),
+              state: "open",
+              labels: claimed ? [{ name: "outside/claimed" }] : [],
+            });
+          }
+          return defaultMockHandler({
+            pullResponses: () => Response.json({ ...clone(fixture.pull), body }),
+            commitsResponse: () => Response.json(includeOutsideHead ? [outsideCommit, ...clone(fixture.commits)] : clone(fixture.commits)),
+            commentsOverride: fastComments,
+            openPullsResponse: () => Response.json([ownOpen, { ...outsidePull, labels: outsideLabels }]),
+          })(req, url);
+        },
+        async (env, calls) => {
+          expect(await main(env)).toBe(0);
+          post = calls.find(c => c.method === "POST" && c.path.includes(`/statuses/${fixture.head}`))?.body as typeof post;
+        },
+      );
+      return post;
+    };
+    const failed = await statusFor("Fixes #7");
+    expect(failed?.state).toBe("failure");
+    expect(failed?.description).toContain("#500");
+    expect(failed?.description).toContain("merge their branch into ours");
+    expect(failed?.description).toContain("Carries #500");
+    expect(failed?.description).not.toContain("\n");
+    // Carries #500 without #500's HEAD in our branch still fails.
+    expect((await statusFor("Fixes #7\n\nCarries #500", true, [], false))?.state).toBe("failure");
+    // Carries #500 WITH #500's HEAD merged into our branch passes (with 2 cross-lab signs).
+    expect((await statusFor("Fixes #7\n\nCarries #500", true, [], true))?.state).toBe("success");
+    expect((await statusFor("Fixes #7\n\nCarries #501", true, [], true))?.state).toBe("failure");
+    // Late label: missing outside/claimed still blocks when the outside PR is not waiting on its author.
+    expect((await statusFor("Fixes #7", false))?.state).toBe("failure");
+    // Missing outside/claimed frees the issue when the outside PR carries outside/waiting-on-author.
+    expect((await statusFor("Fixes #7", false, [{ name: "outside/waiting-on-author" }]))?.state).toBe("success");
+  });
+
+  test("readClaimedIssues treats 404 and 410 as unclaimed, and retries other failures into pending", async () => {
+    const waitingOutside = {
+      number: 500,
+      state: "open",
+      head: { sha: "9".repeat(40) },
+      body: "Fixes #7",
+      labels: [{ name: "outside/waiting-on-author" }],
+      user: { login: "alice-contributor", type: "User" },
+      author_association: "FIRST_TIME_CONTRIBUTOR",
+      base: { repo: { full_name: rules.repository } },
+    };
+    const ownOpen = { number: fixture.pull.number, state: "open", head: { sha: fixture.head } };
+    const runWithIssueResponder = async (issueResponder: (attempt: number) => Response) => {
+      let attempts = 0;
+      let post: { state?: string; description?: string } | undefined;
+      let exitCode = -1;
+      await withMockGitHub(
+        (req, url) => {
+          if (/\/issues\/7$/.test(url.pathname)) {
+            attempts++;
+            return issueResponder(attempts);
+          }
+          return defaultMockHandler({
+            pullResponses: () => Response.json({ ...clone(fixture.pull), body: "Fixes #7" }),
+            openPullsResponse: () => Response.json([ownOpen, waitingOutside]),
+          })(req, url);
+        },
+        async (env, calls) => {
+          exitCode = await main(env);
+          post = calls.find(c => c.method === "POST" && c.path.includes(`/statuses/${fixture.head}`))?.body as typeof post;
+        },
+      );
+      return { attempts, exitCode, post };
+    };
+
+    const notFound = await runWithIssueResponder(() => new Response("not found", { status: 404 }));
+    expect(notFound.exitCode).toBe(0);
+    expect(notFound.attempts).toBe(1);
+    expect(notFound.post?.state).toBe("success");
+
+    const gone = await runWithIssueResponder(() => new Response("gone", { status: 410 }));
+    expect(gone.exitCode).toBe(0);
+    expect(gone.attempts).toBe(1);
+    expect(gone.post?.state).toBe("success");
+
+    const forbidden = await runWithIssueResponder(() => new Response("forbidden", { status: 403 }));
+    expect(forbidden.exitCode).toBe(0);
+    expect(forbidden.attempts).toBe(3);
+    expect(forbidden.post?.state).toBe("pending");
+
+    const serverError = await runWithIssueResponder(() => new Response("boom", { status: 502 }));
+    expect(serverError.exitCode).toBe(0);
+    expect(serverError.attempts).toBe(3);
+    expect(serverError.post?.state).toBe("pending");
+
+    const recovered = await runWithIssueResponder(attempt =>
+      attempt === 1
+        ? new Response("forbidden", { status: 403 })
+        : Response.json({ number: 7, state: "open", labels: [{ name: "outside/claimed" }] }),
+    );
+    expect(recovered.exitCode).toBe(0);
+    expect(recovered.attempts).toBe(2);
+    expect(recovered.post?.state).toBe("failure");
+  });
+
+  test("release promotions pass despite an open outside claim", async () => {
+    const outsidePull = {
+      number: 500,
+      state: "open",
+      head: { sha: "9".repeat(40) },
+      body: "Fixes #7",
+      user: { login: "alice-contributor", type: "User" },
+      author_association: "FIRST_TIME_CONTRIBUTOR",
+      base: { repo: { full_name: rules.repository } },
+    };
+    const releasePull = {
+      ...clone(fixture.pull),
+      body: "Fixes #7",
+      base: { ...clone(fixture.pull.base), ref: "main" },
+      head: { ...clone(fixture.pull.head), ref: "release/3.24.0" },
+      commits: 1,
+    };
+    const baseline = await verifyEvidence(input({ pull: releasePull }));
+    const claimed = await verifyEvidence(input({
+      pull: releasePull,
+      claimedIssues: new Set([7]),
+      openPulls: [outsidePull],
+    }));
+    expect(claimed.gaps).toEqual(baseline.gaps);
+    expect(claimed.gaps.join("\n")).not.toContain("#500");
+  });
+
+  test("outside claims cap outside PRs at five, check all our fixes up to fifty and exempt release promotions", async () => {
+    const outsidePullBase = {
+      number: 500,
+      state: "open",
+      head: { sha: "9".repeat(40) },
+      user: { login: "alice-contributor", type: "User" },
+      author_association: "FIRST_TIME_CONTRIBUTOR",
+      base: { repo: { full_name: rules.repository } },
+    };
+    const ownOpen = { number: fixture.pull.number, state: "open", head: { sha: fixture.head } };
+    const statusFor = async (
+      pullPatch: Record<string, unknown>,
+      outsidePull: Record<string, unknown>,
+      issues: Record<number, string[]> = {},
+    ) => {
+      let post: { state?: string; description?: string } | undefined;
+      const issueReads: number[] = [];
+      await withMockGitHub(
+        (req, url) => {
+          const issue = /\/issues\/(\d+)$/.exec(url.pathname);
+          if (issue) {
+            const number = Number(issue[1]);
+            issueReads.push(number);
+            return Response.json({ number, state: "open", labels: (issues[number] ?? []).map(name => ({ name })) });
+          }
+          return defaultMockHandler({
+            pullResponses: () => Response.json({ ...clone(fixture.pull), ...pullPatch }),
+            openPullsResponse: () => Response.json([ownOpen, outsidePull]),
+          })(req, url);
+        },
+        async (env, calls) => {
+          expect(await main(env)).toBe(0);
+          post = calls.find(c => c.method === "POST" && c.path.includes(`/statuses/${fixture.head}`))?.body as typeof post;
+        },
+      );
+      return { post, issueReads };
+    };
+
+    const sixLinks = "Fixes #7, #8, #9, #10, #11, #12";
+    expect((await statusFor({ body: "Fixes #7" }, { ...outsidePullBase, body: sixLinks }, { 7: [] })).post?.state).toBe("success");
+
+    const nine = Array.from({ length: 9 }, (_, index) => `#${index + 1}`).join(", ");
+    const nineResult = await statusFor(
+      { body: `Fixes ${nine}` },
+      { ...outsidePullBase, body: "Fixes #7" },
+      { 7: ["outside/claimed"] },
+    );
+    expect(nineResult.post?.state).toBe("failure");
+    expect(nineResult.post?.description).toContain("#500");
+
+    const stale = await statusFor(
+      { body: "Fixes #7" },
+      { ...outsidePullBase, body: "Fixes #8" },
+      { 7: ["outside/claimed"] },
+    );
+    expect(stale.post?.state).toBe("success");
+
+    const tooMany = await statusFor(
+      { body: `Fixes ${Array.from({ length: 51 }, (_, index) => `#${index + 1}`).join(", ")}` },
+      { ...outsidePullBase, body: "Fixes #7" },
+      { 7: ["outside/claimed"] },
+    );
+    expect(tooMany.post?.state).toBe("failure");
+    expect(tooMany.post?.description).toContain("more than 50 issues");
+    expect(tooMany.issueReads).toEqual([]);
+
+    const fifty = await statusFor(
+      { body: `Fixes ${Array.from({ length: 50 }, (_, index) => `#${index + 1}`).join(", ")}` },
+      { ...outsidePullBase, body: "Fixes #7" },
+      { 7: ["outside/claimed"] },
+    );
+    expect(fifty.post?.state).toBe("failure");
+    expect(fifty.issueReads).toHaveLength(50);
+
+    const releasePull = {
+      ...clone(fixture.pull),
+      body: "Fixes #7",
+      base: { ...clone(fixture.pull.base), ref: "main" },
+      head: { ...clone(fixture.pull.head), ref: "release/3.24.0" },
+      commits: 1,
+    };
+    const baseline = await verifyEvidence(input({ pull: releasePull }));
+    const claimed = await verifyEvidence(input({
+      pull: releasePull,
+      claimedIssues: new Set([7]),
+      openPulls: [{ ...outsidePullBase, body: "Fixes #7" }],
+    }));
+    expect(claimed.gaps).toEqual(baseline.gaps);
+    expect(claimed.gaps.join("\n")).not.toContain("#500");
+  });
+
   test("every PR is reviewed by exactly one of the merge-evidence and three-lab policies", async () => {
     const { outsideState } = await import("../../scripts/outside-pr-state");
     for (const author_association of ["OWNER", "MEMBER", "COLLABORATOR", "CONTRIBUTOR", "FIRST_TIME_CONTRIBUTOR", "NONE"]) {
@@ -1800,7 +2089,213 @@ describe("merge evidence", () => {
     expect(contributing).toMatch(/three-lab-review/);
   });
 
-  test("F9a. exempts a trailerless commit on a team PR when commits/<sha>/pulls lists an outside-contributor PR", async () => {
+  test("F8b. #2375: unrecognized outside Agent trailers count as lab unknown (neutral note, never refused, needs 2 distinct labs when carried) while team commits stay strict", async () => {
+    const outsidePull = {
+      ...clone(fixture.pull),
+      number: 2375,
+      author_association: "FIRST_TIME_CONTRIBUTOR",
+      user: { login: "alice-contributor", type: "User" },
+      head: { sha: fixture.head, ref: "fix/typo", repo: { id: 777, full_name: "alice-contributor/material", fork: true } },
+    };
+    const matchingForkCiRun = {
+      ...clone(fixture.runs["12345678"]),
+      event: "pull_request",
+      head_branch: "fix/typo",
+      head_repository: { id: 777 },
+      pull_requests: [],
+    };
+    const ciVerdict = [
+      { name: "changes", conclusion: "success" },
+      { name: "ci-ok", conclusion: "success" },
+    ];
+    const makeOutsideCommit = (message: string, sha = fixture.head) => ({
+      sha,
+      parents: [{ sha: "0".repeat(40) }],
+      author: { login: "alice-contributor" },
+      committer: { login: "alice-contributor" },
+      commit: { message },
+    });
+
+    // 1. Exact #2375 line on an outside PR: never refused, neutral note, lab unknown.
+    const commit2375 = makeOutsideCommit(
+      "fix(chip): trim gap\n\nAgent: OpenAI GPT (version not exposed) · effort not exposed · contributor",
+      "7".repeat(40),
+    );
+    const pr2375 = await verifyEvidence(input({
+      pull: outsidePull,
+      changedFiles: FAST_FILES,
+      commits: [makeOutsideCommit("fix(chip): trim gap\n\nAgent: OpenAI GPT (version not exposed) · effort not exposed · contributor")],
+      comments: [],
+      reviews: [],
+      headRuns: [matchingForkCiRun],
+      jobOverride: { "12345678": [...fixture.jobs["12345678"], ...ciVerdict] },
+    }));
+    expect(pr2375.ok, pr2375.gaps.join("\n")).toBe(true);
+    expect(pr2375.authorLabs).toEqual([]);
+    expect((pr2375.notes ?? []).join("\n")).toContain("lab unknown");
+
+    // 2. Unknown outside model name on an outside PR: never refused, neutral note, lab unknown.
+    const unknownOutside = await verifyEvidence(input({
+      pull: outsidePull,
+      changedFiles: FAST_FILES,
+      commits: [makeOutsideCommit("fix(chip): trim gap\n\nAgent: Acme Local Model 1 · contributor")],
+      comments: [],
+      reviews: [],
+      headRuns: [matchingForkCiRun],
+      jobOverride: { "12345678": [...fixture.jobs["12345678"], ...ciVerdict] },
+    }));
+    expect(unknownOutside.ok, unknownOutside.gaps.join("\n")).toBe(true);
+    expect(unknownOutside.authorLabs).toEqual([]);
+    expect((unknownOutside.notes ?? []).join("\n")).toContain("Acme Local Model 1");
+
+    // 3. Carried outside commit with #2375 line on our fast-lane PR:
+    //    one approval = still waiting; two approvals from same lab = still waiting; two distinct labs = satisfied.
+    const teamCommit = clone(fixture.commits[0]);
+    const fastGate = clone(fixture.comments[0]);
+    fastGate.body = fastGate.body.replace("Lane: core", "Lane: fast");
+    const geminiSign1 = { ...clone(fixture.comments[1]), id: 5001, body: `Approve at ${fixture.head}\n\n**Agent:** Gemini Neon 4 · reviewer` };
+    const geminiSign2 = { ...clone(fixture.comments[1]), id: 5002, created_at: "2026-12-20T13:10:00Z", body: `Approve at ${fixture.head}\n\n**Agent:** Gemini Pro 3 · reviewer` };
+    const grokSign = { ...clone(fixture.comments[2]), id: 5003, body: `Approve at ${fixture.head}\n\n**Agent:** Grok 4.7 · reviewer` };
+    const carriedInput = (comments: typeof fixture.comments) => input({
+      pull: { ...clone(fixture.pull), body: "Carries #2375" },
+      changedFiles: ["docs/note.md"],
+      commits: [commit2375, teamCommit],
+      comments,
+      reviews: [],
+      readCarriedPull: async (number: number) => number === 2375
+        ? { pull: { ...outsidePull, state: "closed" }, commits: [{ sha: commit2375.sha }] }
+        : null,
+    });
+    const oneApproval = await verifyEvidence(carriedInput([fastGate, geminiSign1]));
+    expect(oneApproval.ok).toBe(false);
+    expect(oneApproval.pending).toBe(true);
+    expect(oneApproval.refused).toEqual([]);
+
+    const twoSameLab = await verifyEvidence(carriedInput([fastGate, geminiSign1, geminiSign2]));
+    expect(twoSameLab.ok).toBe(false);
+    expect(twoSameLab.pending).toBe(true);
+    expect(twoSameLab.refused).toEqual([]);
+
+    const twoDistinctLabs = await verifyEvidence(carriedInput([fastGate, geminiSign1, grokSign]));
+    expect(twoDistinctLabs.ok, twoDistinctLabs.gaps.join("\n")).toBe(true);
+    expect((twoDistinctLabs.notes ?? []).join("\n")).toContain("lab unknown");
+
+    // 4. One of OUR commits with an unknown name = refused.
+    const unknownInternal = await verifyEvidence(input({
+      commits: [{
+        sha: fixture.head,
+        parents: [{ sha: "0".repeat(40) }],
+        author: { login: "floor" },
+        committer: { login: "floor" },
+        commit: { message: "fix(chip): trim gap\n\nAgent: Acme Local Model 1 · builder" },
+      }],
+    }));
+    expect(unknownInternal.ok).toBe(false);
+    expect(unknownInternal.refused.join("\n")).toMatch(/unrecognized Agent trailer/i);
+
+    // 5. One of OUR commits inside an outside PR with an unknown name = refused.
+    const unknownTeamOnOutside = await verifyEvidence(input({
+      pull: outsidePull,
+      changedFiles: FAST_FILES,
+      commits: [{
+        sha: fixture.head,
+        parents: [{ sha: "0".repeat(40) }],
+        author: { login: "floor" },
+        committer: { login: "floor" },
+        commit: { message: "chore: fixup\n\nAgent: Acme Local Model 1 · builder" },
+      }],
+      comments: [],
+      reviews: [],
+      headRuns: [matchingForkCiRun],
+      jobOverride: { "12345678": [...fixture.jobs["12345678"], ...ciVerdict] },
+    }));
+    expect(unknownTeamOnOutside.ok).toBe(false);
+    expect(unknownTeamOnOutside.refused.join("\n")).toMatch(/unrecognized Agent trailer/i);
+
+    // 6. Missing GitHub logins + our git author/committer name = refused; missing logins + contributor name = neutral note.
+    const missingLoginsTeamName = await verifyEvidence(input({
+      pull: outsidePull,
+      changedFiles: FAST_FILES,
+      commits: [{
+        sha: fixture.head,
+        parents: [{ sha: "0".repeat(40) }],
+        author: null,
+        committer: null,
+        commit: {
+          message: "chore: unlinked fixup\n\nAgent: Acme Local Model 1 · builder",
+          author: { name: "floor" },
+          committer: { name: "floor" },
+        },
+      }],
+      comments: [],
+      reviews: [],
+      headRuns: [matchingForkCiRun],
+      jobOverride: { "12345678": [...fixture.jobs["12345678"], ...ciVerdict] },
+    }));
+    expect(missingLoginsTeamName.ok).toBe(false);
+    expect(missingLoginsTeamName.refused.join("\n")).toMatch(/unrecognized Agent trailer/i);
+
+    const missingLoginsContributorName = await verifyEvidence(input({
+      pull: outsidePull,
+      changedFiles: FAST_FILES,
+      commits: [{
+        sha: fixture.head,
+        parents: [{ sha: "0".repeat(40) }],
+        author: null,
+        committer: null,
+        commit: {
+          message: "fix(chip): trim gap\n\nAgent: Acme Local Model 1 · contributor",
+          author: { name: "Alice Contributor" },
+          committer: { name: "Alice Contributor" },
+        },
+      }],
+      comments: [],
+      reviews: [],
+      headRuns: [matchingForkCiRun],
+      jobOverride: { "12345678": [...fixture.jobs["12345678"], ...ciVerdict] },
+    }));
+    expect(missingLoginsContributorName.ok, missingLoginsContributorName.gaps.join("\n")).toBe(true);
+    expect((missingLoginsContributorName.notes ?? []).join("\n")).toContain("lab unknown");
+
+    // 7. Missing GitHub logins + "floor team server" git name = refused (both on outside PR and inside Carries #2375).
+    const teamServerCommit = {
+      sha: "8".repeat(40),
+      parents: [{ sha: "0".repeat(40) }],
+      author: null,
+      committer: null,
+      commit: {
+        message: "chore: server fixup\n\nAgent: Acme Local Model 1 · builder",
+        author: { name: "floor team server" },
+        committer: { name: "floor team server" },
+      },
+    };
+    const teamServerOnOutside = await verifyEvidence(input({
+      pull: outsidePull,
+      changedFiles: FAST_FILES,
+      commits: [{ ...teamServerCommit, sha: fixture.head }],
+      comments: [],
+      reviews: [],
+      headRuns: [matchingForkCiRun],
+      jobOverride: { "12345678": [...fixture.jobs["12345678"], ...ciVerdict] },
+    }));
+    expect(teamServerOnOutside.ok).toBe(false);
+    expect(teamServerOnOutside.refused.join("\n")).toMatch(/unrecognized Agent trailer/i);
+
+    const teamServerCarried = await verifyEvidence(input({
+      pull: { ...clone(fixture.pull), body: "Carries #2375" },
+      changedFiles: ["docs/note.md"],
+      commits: [teamServerCommit, teamCommit],
+      comments: [fastGate, geminiSign1, grokSign],
+      reviews: [],
+      readCarriedPull: async (number: number) => number === 2375
+        ? { pull: { ...outsidePull, state: "closed" }, commits: [{ sha: teamServerCommit.sha }] }
+        : null,
+    }));
+    expect(teamServerCarried.ok).toBe(false);
+    expect(teamServerCarried.refused.join("\n")).toMatch(/unrecognized Agent trailer/i);
+  });
+
+  test("F9a. accepts a trailerless outside commit only with Carries #N, exact SHA in #N, non-team author, and two cross-lab signs even in fast lane", async () => {
     const teamCommit = clone(fixture.commits[0]);
     const outsideCommit = {
       sha: "7".repeat(40),
@@ -1809,80 +2304,146 @@ describe("merge evidence", () => {
       committer: { login: "alice-contributor" },
       commit: { message: "fix(button): fix typo in aria label" },
     };
-    const lookedUp: string[] = [];
-    const unit = await verifyEvidence(input({
-      commits: [outsideCommit, teamCommit],
-      commitPulls: async (sha: string) => {
-        lookedUp.push(sha);
-        return sha === outsideCommit.sha
-          ? [{ number: 500, user: { login: "alice-contributor", type: "User" }, author_association: "FIRST_TIME_CONTRIBUTOR" }]
-          : [];
-      },
-    }));
-    expect(unit.ok, unit.gaps.join("\n")).toBe(true);
-    expect(unit.gaps).toEqual([]);
-    expect(lookedUp).toEqual([outsideCommit.sha]);
+    const outsidePull = {
+      number: 500,
+      state: "closed",
+      user: { login: "alice-contributor", type: "User" },
+      author_association: "FIRST_TIME_CONTRIBUTOR",
+      base: { ref: "next", sha: "0".repeat(40), repo: { full_name: rules.repository } },
+      head: { ref: "fix-typo", sha: outsideCommit.sha, repo: { full_name: "alice-contributor/material" } },
+    };
+    const fastComments = clone(fixture.comments).map((comment: { body: string }, index: number) =>
+      index === 0 ? { ...comment, body: comment.body.replace("Lane: core", "Lane: fast") } : comment,
+    );
 
-    // End-to-end through main(): paginates commits/<sha>/pulls for the trailerless commit only and posts success.
+    // Fast lane with only 1 cross-lab sign is pending (needs 2 when carrying an outside commit).
+    const oneSign = await verifyEvidence(input({
+      pull: { ...clone(fixture.pull), body: "Carries #500" },
+      changedFiles: ["docs/note.md"],
+      commits: [outsideCommit, teamCommit],
+      comments: fastComments.slice(0, 2),
+      reviews: [],
+      readCarriedPull: async (number: number) => number === 500 ? { pull: outsidePull, commits: [{ sha: outsideCommit.sha }] } : null,
+    }));
+    expect(oneSign.ok).toBe(false);
+    expect(oneSign.pending).toBe(true);
+    expect(oneSign.refused).toEqual([]);
+    expect(oneSign.missing.join("\n")).toMatch(/cross-lab signatures at head \(fast lane\): need 2 distinct lab\(s\), have 1/);
+
+    // With 2 distinct cross-lab signs in fast lane, it passes.
+    const twoSigns = await verifyEvidence(input({
+      pull: { ...clone(fixture.pull), body: "Carries #500" },
+      changedFiles: ["docs/note.md"],
+      commits: [outsideCommit, teamCommit],
+      comments: fastComments,
+      reviews: [],
+      readCarriedPull: async (number: number) => number === 500 ? { pull: outsidePull, commits: [{ sha: outsideCommit.sha }] } : null,
+    }));
+    expect(twoSigns.ok, twoSigns.gaps.join("\n")).toBe(true);
+    expect(twoSigns.gaps).toEqual([]);
+
+    // End-to-end through main(): paginates pulls/500/commits and posts success with 2 cross-lab signs.
     await withMockGitHub(
-      defaultMockHandler({
-        commitsResponse: () => Response.json([outsideCommit, teamCommit]),
-        commitPullsResponse: (sha, page) => {
-          if (sha === outsideCommit.sha && page === 1) {
+      (req, url) => {
+        if (url.pathname.endsWith("/pulls/500")) return Response.json(outsidePull);
+        if (url.pathname.endsWith("/pulls/500/commits")) {
+          const page = Number(url.searchParams.get("page") ?? "1");
+          if (page === 1) {
             return Response.json(
-              [{ number: fixture.pull.number, user: { login: "floor", type: "User" }, author_association: "OWNER" }],
-              { headers: { link: `<http://127.0.0.1/repos/floor/material/commits/${sha}/pulls?per_page=100&page=2>; rel="next"` } },
+              [{ sha: "6".repeat(40) }],
+              { headers: { link: `<http://127.0.0.1/repos/floor/material/pulls/500/commits?per_page=100&page=2>; rel="next"` } },
             );
           }
-          if (sha === outsideCommit.sha && page === 2) {
-            return Response.json([
-              { number: 500, user: { login: "alice-contributor", type: "User" }, author_association: "FIRST_TIME_CONTRIBUTOR" },
-            ]);
-          }
-          return Response.json([]);
-        },
-      }),
+          return Response.json([{ sha: outsideCommit.sha }]);
+        }
+        return defaultMockHandler({
+          pullResponses: () => Response.json({ ...clone(fixture.pull), body: "Carries #500" }),
+          commitsResponse: () => Response.json([outsideCommit, teamCommit]),
+          commentsOverride: fastComments,
+          filesResponse: () => Response.json([{ filename: "docs/note.md" }]),
+          reviewsResponse: () => Response.json([]),
+        })(req, url);
+      },
       async (env, calls) => {
         const code = await main(env);
         expect(code).toBe(0);
-        expect(calls.some(c => c.path.includes(`/commits/${outsideCommit.sha}/pulls`))).toBe(true);
-        expect(calls.some(c => c.path.includes(`/commits/${teamCommit.sha}/pulls`))).toBe(false);
+        expect(calls.some(c => c.path.includes("/pulls/500/commits"))).toBe(true);
         const post = calls.find(c => c.method === "POST" && c.path.includes(`/statuses/${fixture.head}`));
         expect((post?.body as { state?: string; description?: string })?.state).toBe("success");
       },
     );
   });
 
-  test("F9b. refuses a trailerless commit on a team PR when commits/<sha>/pulls lists only team PRs or is empty", async () => {
+  test("F9b. refuses a trailerless commit on wrong Carries #N, SHA not in #N, non-outside #N, missing Carries, or amended commit with a new SHA", async () => {
     const teamCommit = clone(fixture.commits[0]);
-    const trailerlessCommit = {
+    const outsideCommit = {
       sha: "8".repeat(40),
       parents: [{ sha: "0".repeat(40) }],
       author: { login: "alice-contributor" },
       committer: { login: "alice-contributor" },
       commit: { message: "fix(button): direct trailerless commit" },
     };
-    const cases: [string, { number: number; user: { login: string; type: string }; author_association: string }[]][] = [
-      ["empty pulls list", []],
-      ["owner PR only", [{ number: 42, user: { login: "floor", type: "User" }, author_association: "OWNER" }]],
-      ["member PR only", [{ number: 43, user: { login: "someone", type: "User" }, author_association: "MEMBER" }]],
-      ["collaborator PR only", [{ number: 44, user: { login: "helper", type: "User" }, author_association: "COLLABORATOR" }]],
+    const amendedCommit = {
+      ...outsideCommit,
+      sha: "9".repeat(40),
+    };
+    const outsidePull = {
+      number: 500,
+      state: "closed",
+      user: { login: "alice-contributor", type: "User" },
+      author_association: "FIRST_TIME_CONTRIBUTOR",
+      base: { ref: "next", sha: "0".repeat(40), repo: { full_name: rules.repository } },
+      head: { ref: "fix", sha: outsideCommit.sha, repo: { full_name: "alice-contributor/material" } },
+    };
+    const teamPull = {
+      ...outsidePull,
+      number: 501,
+      user: { login: "floor", type: "User" },
+      author_association: "MEMBER",
+    };
+    const secondSign = {
+      id: 901,
+      body: `Reviewed at ${fixture.head}. Ready.\n\n**Agent:** Claude Opus 5.6 · reviewer`,
+      author_association: "MEMBER",
+      user: { login: "floor", type: "User" },
+    };
+    const readCarriedPull = async (number: number) => {
+      if (number === 500) return { pull: outsidePull, commits: [{ sha: outsideCommit.sha }] };
+      if (number === 501) return { pull: teamPull, commits: [{ sha: outsideCommit.sha }] };
+      if (number === 502) return { pull: { ...outsidePull, number: 502 }, commits: [{ sha: "5".repeat(40) }] };
+      return null;
+    };
+
+    const cases: [string, string, typeof outsideCommit][] = [
+      ["missing Carries #N", "Fixes #7", outsideCommit],
+      ["wrong number (not found)", "Carries #999", outsideCommit],
+      ["non-outside PR", "Carries #501", outsideCommit],
+      ["SHA not in #N", "Carries #502", outsideCommit],
+      ["amended commit with new SHA", "Carries #500", amendedCommit],
     ];
-    for (const [label, pulls] of cases) {
+    for (const [label, body, commit] of cases) {
       const result = await verifyEvidence(input({
-        commits: [trailerlessCommit, teamCommit],
-        commitPulls: async () => pulls,
+        pull: { ...clone(fixture.pull), body },
+        commits: [commit, teamCommit],
+        comments: [...clone(fixture.comments), secondSign],
+        readCarriedPull,
       }));
       expect(result.ok, label).toBe(false);
-      expect(result.gaps.join("\n"), label).toMatch(/888888888888.*Agent trailer/i);
+      expect(result.pending, label).toBe(false);
+      expect(result.refused.join("\n"), label).toMatch(new RegExp(`${commit.sha.slice(0, 12)}.*Agent trailer`, "i"));
     }
   });
 
-  test("F9c. never exempts a team-authored, team-committed, or stray-Agent trailerless commit even if commits/<sha>/pulls lists an outside PR", async () => {
+  test("F9c. never accepts a team-authored, team-committed, or stray-Agent trailerless commit even with Carries #N and matching SHA", async () => {
     const teamCommit = clone(fixture.commits[0]);
-    const outsidePullList = [
-      { number: 500, user: { login: "alice-contributor", type: "User" }, author_association: "FIRST_TIME_CONTRIBUTOR" },
-    ];
+    const outsidePull = {
+      number: 500,
+      state: "closed",
+      user: { login: "alice-contributor", type: "User" },
+      author_association: "FIRST_TIME_CONTRIBUTOR",
+      base: { ref: "next", sha: "0".repeat(40), repo: { full_name: rules.repository } },
+      head: { ref: "fix", sha: "9".repeat(40), repo: { full_name: "alice-contributor/material" } },
+    };
     const cases = [
       {
         label: "team committer",
@@ -1921,19 +2482,20 @@ describe("merge evidence", () => {
     for (const { label, commit, prefix } of cases) {
       let called = false;
       const result = await verifyEvidence(input({
+        pull: { ...clone(fixture.pull), body: "Carries #500" },
         commits: [commit, teamCommit],
-        commitPulls: async () => {
+        readCarriedPull: async () => {
           called = true;
-          return outsidePullList;
+          return { pull: outsidePull, commits: [{ sha: commit.sha }] };
         },
       }));
       expect(result.ok, label).toBe(false);
-      expect(called, `${label} should not even consult commits/<sha>/pulls`).toBe(false);
+      expect(called, `${label} should not even consult carried PR #500`).toBe(false);
       expect(result.gaps.join("\n"), label).toMatch(new RegExp(`${prefix}.*Agent trailer`, "i"));
     }
   });
 
-  test("F9d. fails closed with pending status when commits/<sha>/pulls returns HTTP 503", async () => {
+  test("F9d. fails closed with pending status when the carried PR commit list cannot be read", async () => {
     const teamCommit = clone(fixture.commits[0]);
     const outsideCommit = {
       sha: "7".repeat(40),
@@ -1942,23 +2504,140 @@ describe("merge evidence", () => {
       committer: { login: "alice-contributor" },
       commit: { message: "fix(button): outside commit" },
     };
-    const runCli = async (env: NodeJS.ProcessEnv) => {
-      const proc = Bun.spawn(["bun", resolve(root, "scripts/merge-evidence.ts"), "--rules", resolve(root, ".github/merge-evidence-rules.json")], {
-        env,
-        stdout: "pipe",
-        stderr: "pipe",
-      });
-      const [stderr, code] = await Promise.all([new Response(proc.stderr).text(), proc.exited]);
-      return { stderr, code };
+    const outsidePull = {
+      number: 500,
+      state: "closed",
+      user: { login: "alice-contributor", type: "User" },
+      author_association: "FIRST_TIME_CONTRIBUTOR",
+      base: { ref: "next", sha: "0".repeat(40), repo: { full_name: rules.repository } },
+      head: { ref: "fix", sha: outsideCommit.sha, repo: { full_name: "alice-contributor/material" } },
     };
+    let attempts = 0;
     await withMockGitHub(
-      defaultMockHandler({
-        commitsResponse: () => Response.json([outsideCommit, teamCommit]),
-        commitPullsResponse: () => Response.json({ message: "Service Unavailable" }, { status: 503 }),
-      }),
+      (req, url) => {
+        if (url.pathname.endsWith("/pulls/500")) return Response.json(outsidePull);
+        if (url.pathname.endsWith("/pulls/500/commits")) {
+          attempts++;
+          return Response.json({ message: "Service Unavailable" }, { status: 503 });
+        }
+        return defaultMockHandler({
+          pullResponses: () => Response.json({ ...clone(fixture.pull), body: "Carries #500" }),
+          commitsResponse: () => Response.json([outsideCommit, teamCommit]),
+        })(req, url);
+      },
       async (env, calls) => {
-        const res = await runCli(env);
-        expect(res.code).toBe(0);
+        const code = await main(env);
+        expect(code).toBe(0);
+        expect(attempts).toBe(3);
+        const post = calls.find(c => c.method === "POST" && c.path.includes(`/statuses/${fixture.head}`));
+        expect((post?.body as { state?: string; description?: string })?.state).toBe("pending");
+        expect((post?.body as { description?: string })?.description).toMatch(/503/);
+      },
+    );
+  });
+
+  test("F9e. loads closingIssuesReferences only for open outside PRs and fails closed on GraphQL errors", async () => {
+    const openOutside = {
+      number: 500,
+      state: "open",
+      body: "",
+      user: { login: "alice-contributor", type: "User" },
+      author_association: "FIRST_TIME_CONTRIBUTOR",
+      base: { ref: "next", sha: "0".repeat(40), repo: { full_name: rules.repository } },
+      head: { ref: "fix-sidebar", sha: "8".repeat(40), repo: { full_name: "alice-contributor/material" } },
+    };
+    const openInternal = {
+      number: 501,
+      state: "open",
+      body: "",
+      user: { login: "floor", type: "User" },
+      author_association: "MEMBER",
+      base: { ref: "next", sha: "0".repeat(40), repo: { full_name: rules.repository } },
+      head: { ref: "chore/internal", sha: "9".repeat(40), repo: { full_name: rules.repository } },
+    };
+    const queriedNumbers: number[] = [];
+
+    // 1. Sidebar-only link on open outside PR #500 blocks our PR fixing #7; internal PR #501 is never queried.
+    await withMockGitHub(
+      (req, url, calls) => {
+        if (url.pathname === "/graphql") {
+          const body = calls.at(-1)?.body as { query?: string; variables?: { number?: number } } | undefined;
+          if (body?.query?.includes("closingIssuesReferences")) {
+            queriedNumbers.push(Number(body.variables?.number));
+            return Response.json({
+              data: {
+                repository: {
+                  pullRequest: {
+                    closingIssuesReferences: {
+                      nodes: [{ number: 7, repository: { nameWithOwner: rules.repository } }],
+                    },
+                  },
+                },
+              },
+            });
+          }
+        }
+        if (url.pathname.endsWith("/issues/7")) {
+          return Response.json({ number: 7, state: "open", labels: [{ name: "outside/claimed" }] });
+        }
+        return defaultMockHandler({
+          pullResponses: () => Response.json({ ...clone(fixture.pull), body: "Fixes #7" }),
+          openPullsResponse: () => Response.json([clone(fixture.pull), openOutside, openInternal]),
+        })(req, url);
+      },
+      async (env, calls) => {
+        const code = await main(env);
+        expect(code).toBe(0);
+        expect(queriedNumbers).toEqual([500]);
+        const post = calls.find(c => c.method === "POST" && c.path.includes(`/statuses/${fixture.head}`));
+        expect((post?.body as { state?: string; description?: string })?.state).toBe("failure");
+        expect((post?.body as { description?: string })?.description).toContain("#500");
+        expect((post?.body as { description?: string })?.description).toContain("comment or push to check again");
+      },
+    );
+
+    // 2. A pull request number in our title like (#2353) is ignored when GET issues/2353 reports pull_request.
+    await withMockGitHub(
+      (req, url) => {
+        if (url.pathname.endsWith("/issues/2353")) {
+          return Response.json({ number: 2353, state: "closed", pull_request: {} });
+        }
+        return defaultMockHandler({
+          pullResponses: () => Response.json({ ...clone(fixture.pull), title: "fix(chip): cherry-pick guard (#2353)", body: "" }),
+          openPullsResponse: () => Response.json([clone(fixture.pull), { ...openOutside, body: "Fixes #2353" }]),
+        })(req, url);
+      },
+      async (env, calls) => {
+        const code = await main(env);
+        expect(code).toBe(0);
+        const post = calls.find(c => c.method === "POST" && c.path.includes(`/statuses/${fixture.head}`));
+        expect((post?.body as { state?: string })?.state).toBe("success");
+      },
+    );
+
+    // 3. GraphQL failure reading closingIssuesReferences fails closed with pending, never silently empty.
+    let attempts = 0;
+    await withMockGitHub(
+      (req, url, calls) => {
+        if (url.pathname === "/graphql") {
+          const body = calls.at(-1)?.body as { query?: string } | undefined;
+          if (body?.query?.includes("closingIssuesReferences")) {
+            attempts++;
+            return Response.json({ message: "Service Unavailable" }, { status: 503 });
+          }
+        }
+        if (url.pathname.endsWith("/issues/7")) {
+          return Response.json({ number: 7, state: "open", labels: [{ name: "outside/claimed" }] });
+        }
+        return defaultMockHandler({
+          pullResponses: () => Response.json({ ...clone(fixture.pull), body: "Fixes #7" }),
+          openPullsResponse: () => Response.json([clone(fixture.pull), openOutside]),
+        })(req, url);
+      },
+      async (env, calls) => {
+        const code = await main(env);
+        expect(code).toBe(0);
+        expect(attempts).toBe(3);
         const post = calls.find(c => c.method === "POST" && c.path.includes(`/statuses/${fixture.head}`));
         expect((post?.body as { state?: string; description?: string })?.state).toBe("pending");
         expect((post?.body as { description?: string })?.description).toMatch(/503/);
@@ -2479,8 +3158,8 @@ describe("merge evidence", () => {
       "| static | `bun run public-names:check` | pass | 1 |",
       "| static | `bun run prefix:check` | pass | 1 |",
       `| static | \`CHANGELOG_BASE=${baseMain} CHANGELOG_BASE_REF=main CHANGELOG_HEAD=${patchHead} bun run changelog:check\` | pass | 1 |`,
-      "| tests | `bun test test/build` | pass | 5 |",
-      "| tests | `bun test test/styles` | pass | 4 |",
+      "| tests | `bun test --isolate test/build` | pass | 5 |",
+      "| tests | `bun test --isolate test/styles` | pass | 4 |",
       "| package | `bun run styles-package:check` | pass | 2 |",
       "| package | `bun run combined-stylesheet-pins:check` | pass | 2 |",
       "| browser | `bun run forced-colors-edges:check` | n/a: covered by Full CI 50725000000 | 0 |",
@@ -3594,7 +4273,7 @@ describe("history-only sync exemption (item 7)", () => {
       ["static", "bun run public-names:check"],
       ["static", "bun run prefix:check"],
       ["static", `CHANGELOG_BASE=${base} CHANGELOG_BASE_REF=next CHANGELOG_HEAD=${head} bun run changelog:check`],
-      ["tests", "bun test test/build"],
+      ["tests", "bun test --isolate test/build"],
     ];
     const gate = {
       id: 701, user: { login: "floor" }, author_association: "OWNER", created_at: "2026-12-23T16:00:00Z",
