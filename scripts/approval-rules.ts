@@ -879,6 +879,8 @@ export const PR_FILES_CAP = 3000;
 
 /** The gate's own files are always core, even if edited out of the vendored rules. */
 export const GATE_CORE_PATHS: readonly string[] = [
+  "scripts/approval-rules.ts",
+  "scripts/lane-decision.ts",
   "scripts/merge-evidence.ts",
   ".github/merge-evidence-rules.json",
   "scripts/main-ci-proof.ts",

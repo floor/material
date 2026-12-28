@@ -4,11 +4,13 @@ import { resolve } from "node:path";
 import {
   APPROVAL_RESULT_FORMAT,
   APPROVAL_SNAPSHOT_FORMAT,
+  GATE_CORE_PATHS,
   decide,
   decisionCollector,
   decideLane,
   decidePublish,
   detectLab,
+  laneOfChangedFiles,
   verifyCrossLabSign,
   type LaneSnapshot,
   type MergeEvidenceRules,
@@ -475,5 +477,40 @@ describe("approval rules", () => {
     expect(decision.gaps).toEqual(["collector refused", "collector missing"]);
     expect(decision.missing).toEqual(["collector missing"]);
     expect(decision.refused).toEqual(["collector refused"]);
+  });
+
+  test("GATE_CORE_PATHS protects scripts/approval-rules.ts and scripts/lane-decision.ts even without corePaths entries", () => {
+    expect(GATE_CORE_PATHS).toContain("scripts/approval-rules.ts");
+    expect(GATE_CORE_PATHS).toContain("scripts/lane-decision.ts");
+    const stripped: MergeEvidenceRules = {
+      ...rules,
+      corePaths: rules.corePaths.filter(
+        path => path !== "scripts/approval-rules.ts" && path !== "scripts/lane-decision.ts",
+      ),
+    };
+    expect(laneOfChangedFiles(["scripts/approval-rules.ts"], stripped)).toBe("core");
+    expect(laneOfChangedFiles(["scripts/lane-decision.ts"], stripped)).toBe("core");
+    expect(laneOfChangedFiles(["docs/note.md"], stripped)).toBe("fast");
+  });
+
+  test("merge-evidence enforces core lane when a PR edits scripts/approval-rules.ts or scripts/lane-decision.ts", async () => {
+    const fastNumber = baseline.results.find(item => item.result.lane === "fast")?.number;
+    const entry = frozen.entries.find(candidate => candidate.number === fastNumber)!;
+    expect(entry).toBeDefined();
+    const stripped: MergeEvidenceRules = {
+      ...rules,
+      corePaths: rules.corePaths.filter(
+        path => path !== "scripts/approval-rules.ts" && path !== "scripts/lane-decision.ts",
+      ),
+    };
+    for (const protectedPath of ["scripts/approval-rules.ts", "scripts/lane-decision.ts"]) {
+      const baseInput = replayInput(entry, stripped);
+      const res = await verifyEvidence({
+        ...baseInput,
+        changedFiles: [protectedPath],
+      });
+      expect(res.lane, protectedPath).toBe("core");
+      expect(res.refused.join("\n"), protectedPath).toContain("gate log declares Lane: fast but changed files require core");
+    }
   });
 });
