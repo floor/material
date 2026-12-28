@@ -703,6 +703,10 @@ export interface SelectInput {
   packageJsonVersionOnly?: boolean;
   /** Release check and component dependencies by source file. */
   hotPathImporters?: ReleaseImporters;
+  /** Optional COVERS override when evaluating against an explicit checkout root. */
+  covers?: Readonly<Record<string, readonly string[]>>;
+  /** Optional NO_CHECK_OF_ITS_OWN override when evaluating against an explicit checkout root. */
+  noCheckOfItsOwn?: readonly string[];
   components: ReadonlySet<string>;
   scripts: Readonly<Record<string, string>>;
   /** The imports between component folders, from `componentImports`. */
@@ -717,7 +721,7 @@ const NO_ELEMENTS: ElementIndex = { byTag: new Map(), byFile: new Map() };
 const NO_EXERCISES: ReadonlyMap<string, ReadonlySet<string>> = new Map();
 const THEME_GENERATOR = "scripts/generate-themes.ts";
 
-export const select = ({ files, event, ref, labels = [], runAll = false, fastTier = false, base, releaseType, packageJsonVersionOnly = false, hotPathImporters, components, scripts, imports, elements = NO_ELEMENTS, exercises = NO_EXERCISES }: SelectInput): Selection => {
+export const select = ({ files, event, ref, labels = [], runAll = false, fastTier = false, base, releaseType, packageJsonVersionOnly = false, hotPathImporters, covers = COVERS, noCheckOfItsOwn = NO_CHECK_OF_ITS_OWN, components, scripts, imports, elements = NO_ELEMENTS, exercises = NO_EXERCISES }: SelectInput): Selection => {
   if (!files) {
     if (event === "push" && ref === "refs/heads/next") {
       const matrix = hostGroups();
@@ -777,7 +781,7 @@ export const select = ({ files, event, ref, labels = [], runAll = false, fastTie
   const dependents = dependentsOf(changed, imports);
   const touched = new Set([...changed, ...dependents]);
   for (const name of touched) {
-    if (scopedPatch || !NO_CHECK_OF_ITS_OWN.includes(name)) continue;
+    if (scopedPatch || !noCheckOfItsOwn.includes(name)) continue;
     return whole(changed.has(name)
       ? `the ${name} component has no browser check of its own`
       : `${name}, which is built on a changed component, has no browser check of its own`);
@@ -787,7 +791,7 @@ export const select = ({ files, event, ref, labels = [], runAll = false, fastTie
       for (const check of hotPathImporters.componentChecks.get(name) ?? []) checks.add(check);
     }
   }
-  for (const [check, covered] of Object.entries(COVERS)) {
+  for (const [check, covered] of Object.entries(covers)) {
     if (covered.some((name) => touched.has(name))) checks.add(check);
   }
   // The checks that explicitly exercise a touched component, derived from
@@ -866,6 +870,18 @@ export const selectionContextFromFiles = (
 };
 
 /**
+ * Raised when a fail-closed verifier (`merge-evidence.ts`) cannot load the
+ * trusted component check manifests or repository selection context. Callers
+ * must refuse rather than silently falling back to a shorter check list.
+ */
+export class MissingSelectionContextError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "MissingSelectionContextError";
+  }
+}
+
+/**
  * The gate-log and merge-evidence question: does the fast-tier selector, asked
  * about these changed files as guard-checks asks it, return the whole matrix?
  * The release/docs cases are the caller's policy; this answers the file
@@ -879,17 +895,39 @@ export const selectionRequiresFullGroups = (input: {
   elements?: ElementIndex;
   exercises?: ReadonlyMap<string, ReadonlySet<string>>;
   labels?: readonly string[];
+  /** Fail closed with `MissingSelectionContextError` if manifests or checkout context are absent. */
+  requireContext?: boolean;
+  /** Trusted repository root for reading manifests and selection context. */
+  root?: string;
 }): { full: boolean; reason: string } => {
-  const inferred = selectionContextFromFiles(input.files, input.scripts ?? {});
+  const scripts = input.scripts ?? {};
+  const root = input.root ?? resolve(import.meta.dir, "..");
+  const hasExplicitContext = Boolean(input.components && input.imports && input.elements);
+  let covers: Readonly<Record<string, readonly string[]>> = COVERS;
+  let noCheckOfItsOwn: readonly string[] = NO_CHECK_OF_ITS_OWN;
+  let checkout: SyncCheckoutContext | null = null;
+  if (!hasExplicitContext) {
+    if (input.requireContext) {
+      const loaded = requireTrustedSelectionContext(root);
+      checkout = loaded.checkout;
+      covers = loaded.covers;
+      noCheckOfItsOwn = loaded.noCheckOfItsOwn;
+    } else {
+      checkout = checkoutSelectionContextSync(root);
+    }
+  }
+  const inferred = selectionContextFromFiles(input.files, scripts);
   const selection = select({
     files: [...input.files],
     labels: input.labels ?? [],
     fastTier: true,
     base: QUEUED_BRANCH,
-    components: input.components ?? inferred.components,
-    scripts: input.scripts ?? inferred.scripts,
-    imports: input.imports ?? inferred.imports,
-    elements: input.elements ?? inferred.elements,
+    covers,
+    noCheckOfItsOwn,
+    components: input.components ?? checkout?.components ?? inferred.components,
+    scripts,
+    imports: input.imports ?? checkout?.imports ?? inferred.imports,
+    elements: input.elements ?? checkout?.elements ?? inferred.elements,
     exercises: input.exercises ?? inferred.exercises,
   });
   return { full: selection.full, reason: selection.reason };
@@ -902,6 +940,37 @@ interface SyncCheckoutContext {
 }
 
 const syncContextCache = new Map<string, SyncCheckoutContext | null>();
+const manifestsCache = new Map<string, { count: number; covers: Readonly<Record<string, readonly string[]>>; noCheckOfItsOwn: readonly string[] }>();
+
+function loadManifestsSync(root: string): { count: number; covers: Readonly<Record<string, readonly string[]>>; noCheckOfItsOwn: readonly string[] } {
+  const cached = manifestsCache.get(root);
+  if (cached) return cached;
+  const manifests = readCheckManifests(root);
+  const merged = mergeCheckManifests(manifests);
+  const entry = { count: manifests.size, covers: merged.covers, noCheckOfItsOwn: merged.noCheckOfItsOwn };
+  manifestsCache.set(root, entry);
+  return entry;
+}
+
+function requireTrustedSelectionContext(root: string): {
+  checkout: SyncCheckoutContext;
+  covers: Readonly<Record<string, readonly string[]>>;
+  noCheckOfItsOwn: readonly string[];
+} {
+  const checkout = checkoutSelectionContextSync(root);
+  if (!checkout || checkout.components.size === 0 || checkout.elements.byFile.size === 0) {
+    throw new MissingSelectionContextError(
+      "trusted repository selection context (src/components/, src/styles/components/, src/elements/) is missing; refusing to fall back to a shorter check list",
+    );
+  }
+  const manifests = loadManifestsSync(root);
+  if (manifests.count === 0) {
+    throw new MissingSelectionContextError(
+      "component check manifests under scripts/ci-checks/ are missing (0 manifests found); refusing to fall back to a shorter check list",
+    );
+  }
+  return { checkout, covers: manifests.covers, noCheckOfItsOwn: manifests.noCheckOfItsOwn };
+}
 
 function walkTsFilesSync(rootDir: string, prefix = "", out: string[] = []): string[] {
   for (const entry of readdirSync(rootDir, { withFileTypes: true })) {
@@ -916,13 +985,19 @@ function walkTsFilesSync(rootDir: string, prefix = "", out: string[] = []): stri
 function checkoutSelectionContextSync(root: string): SyncCheckoutContext | null {
   if (syncContextCache.has(root)) return syncContextCache.get(root)!;
   const componentsDir = join(root, "src/components");
-  if (!existsSync(componentsDir)) {
+  const stylesDir = join(root, "src/styles/components");
+  const elementsDir = join(root, "src/elements");
+  if (!existsSync(componentsDir) || !existsSync(stylesDir) || !existsSync(elementsDir)) {
     syncContextCache.set(root, null);
     return null;
   }
   const components = new Set<string>();
   for (const entry of readdirSync(componentsDir, { withFileTypes: true })) {
     if (entry.isDirectory()) components.add(entry.name);
+  }
+  if (components.size === 0) {
+    syncContextCache.set(root, null);
+    return null;
   }
   const imports = new Map<string, Set<string>>();
   const addImport = (from: string, to: string): void => {
@@ -944,32 +1019,30 @@ function checkoutSelectionContextSync(root: string): SyncCheckoutContext | null 
       if (folder && components.has(folder)) addImport(owner, folder);
     }
   }
-  const stylesDir = join(root, "src/styles/components");
-  if (existsSync(stylesDir)) {
-    for (const entry of readdirSync(stylesDir, { withFileTypes: true })) {
-      if (!entry.isFile() || !/^_.*\.scss$/.test(entry.name)) continue;
-      const owner = entry.name.replace(/^_|\.scss$/g, "");
-      if (!components.has(owner)) continue;
-      const text = readFileSync(join(stylesDir, entry.name), "utf8");
-      for (const spec of sassImportSpecs(text)) {
-        const name = posix.basename(spec).replace(/^_|\.scss$/g, "");
-        if (/^\.?\/?_?[\w-]+(?:\.scss)?$/.test(spec) && components.has(name)) addImport(owner, name);
-      }
+  for (const entry of readdirSync(stylesDir, { withFileTypes: true })) {
+    if (!entry.isFile() || !/^_.*\.scss$/.test(entry.name)) continue;
+    const owner = entry.name.replace(/^_|\.scss$/g, "");
+    if (!components.has(owner)) continue;
+    const text = readFileSync(join(stylesDir, entry.name), "utf8");
+    for (const spec of sassImportSpecs(text)) {
+      const name = posix.basename(spec).replace(/^_|\.scss$/g, "");
+      if (/^\.?\/?_?[\w-]+(?:\.scss)?$/.test(spec) && components.has(name)) addImport(owner, name);
     }
   }
   const byTag = new Map<string, string>();
   const byFile = new Map<string, string>();
-  const elementsDir = join(root, "src/elements");
-  if (existsSync(elementsDir)) {
-    for (const entry of readdirSync(elementsDir, { withFileTypes: true })) {
-      if (!entry.isFile() || !entry.name.endsWith(".ts") || entry.name === "index.ts") continue;
-      const rel = `src/elements/${entry.name}`;
-      const text = readFileSync(join(elementsDir, entry.name), "utf8");
-      const component = /["']\.\.\/components\/([^/"']+)(?:\/|["'])/.exec(text)?.[1];
-      if (!component || !components.has(component)) continue;
-      byFile.set(rel, component);
-      for (const match of text.matchAll(/["'](m-[a-z0-9-]+)["']/g)) byTag.set(match[1]!, component);
-    }
+  for (const entry of readdirSync(elementsDir, { withFileTypes: true })) {
+    if (!entry.isFile() || !entry.name.endsWith(".ts") || entry.name === "index.ts") continue;
+    const rel = `src/elements/${entry.name}`;
+    const text = readFileSync(join(elementsDir, entry.name), "utf8");
+    const component = /["']\.\.\/components\/([^/"']+)(?:\/|["'])/.exec(text)?.[1];
+    if (!component || !components.has(component)) continue;
+    byFile.set(rel, component);
+    for (const match of text.matchAll(/["'](m-[a-z0-9-]+)["']/g)) byTag.set(match[1]!, component);
+  }
+  if (byFile.size === 0) {
+    syncContextCache.set(root, null);
+    return null;
   }
   const ctx: SyncCheckoutContext = { components, imports, elements: { byTag, byFile } };
   syncContextCache.set(root, ctx);
@@ -1091,6 +1164,8 @@ export interface DiffCheckSelectionInput {
   includeCoreSetOnFull?: boolean;
   /** Additional explicitly named checks (e.g. from narrowed package.json or ci-checks diffs). */
   explicitlyNamed?: ReadonlySet<string>;
+  /** Fail closed with `MissingSelectionContextError` if manifests or checkout context are absent. */
+  requireContext?: boolean;
   /** Repo root for synchronous checkout context discovery when components/imports/elements are omitted. */
   root?: string;
 }
@@ -1110,10 +1185,20 @@ export function selectDiffChecks(input: DiffCheckSelectionInput): {
   const rawFiles = input.rawFiles ?? files;
   const scripts = input.scripts ?? {};
   const root = input.root ?? resolve(import.meta.dir, "..");
-  const checkout =
-    input.components && input.imports && input.elements
-      ? null
-      : checkoutSelectionContextSync(root);
+  const hasExplicitContext = Boolean(input.components && input.imports && input.elements);
+  let covers: Readonly<Record<string, readonly string[]>> = COVERS;
+  let noCheckOfItsOwn: readonly string[] = NO_CHECK_OF_ITS_OWN;
+  let checkout: SyncCheckoutContext | null = null;
+  if (!hasExplicitContext) {
+    if (input.requireContext) {
+      const loaded = requireTrustedSelectionContext(root);
+      checkout = loaded.checkout;
+      covers = loaded.covers;
+      noCheckOfItsOwn = loaded.noCheckOfItsOwn;
+    } else {
+      checkout = checkoutSelectionContextSync(root);
+    }
+  }
   const inferred = selectionContextFromFiles(files, scripts);
   const components = input.components ?? checkout?.components ?? inferred.components;
   const imports = input.imports ?? checkout?.imports ?? inferred.imports;
@@ -1160,6 +1245,8 @@ export function selectDiffChecks(input: DiffCheckSelectionInput): {
       files: [...files],
       fastTier: true,
       base: QUEUED_BRANCH,
+      covers,
+      noCheckOfItsOwn,
       components,
       scripts,
       imports,
@@ -1182,6 +1269,8 @@ export function selectDiffChecks(input: DiffCheckSelectionInput): {
           files: componentFiles,
           fastTier: true,
           base: QUEUED_BRANCH,
+          covers,
+          noCheckOfItsOwn,
           components,
           scripts,
           imports,
@@ -1201,7 +1290,7 @@ export function selectDiffChecks(input: DiffCheckSelectionInput): {
         }
         if (affected.size > 0) {
           const reason = `shared style importer (${summarizeDiffFiles(stylesheetFiles)})`;
-          for (const [check, covered] of Object.entries(COVERS)) {
+          for (const [check, covered] of Object.entries(covers)) {
             if (covered.some((c) => affected.has(c))) add(check, reason);
           }
         }

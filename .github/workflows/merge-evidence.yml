@@ -51,6 +51,8 @@ jobs:
         with:
           bun-version: "1.4.5"
       - name: Load the verifier and vendored rules at the trusted workflow revision
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           mkdir -p "$RUNNER_TEMP/scripts/conformance" "$RUNNER_TEMP/browser-checks"
           curl -fsS --retry 3 "https://raw.githubusercontent.com/floor/material/$GITHUB_WORKFLOW_SHA/scripts/merge-evidence.ts" -o "$RUNNER_TEMP/scripts/merge-evidence.ts"
@@ -72,6 +74,15 @@ jobs:
           curl -fsS --retry 3 "https://raw.githubusercontent.com/floor/material/$GITHUB_WORKFLOW_SHA/browser-checks/named-engines.ts" -o "$RUNNER_TEMP/browser-checks/named-engines.ts"
           curl -fsS --retry 3 "https://raw.githubusercontent.com/floor/material/$GITHUB_WORKFLOW_SHA/browser-checks/timings.ts" -o "$RUNNER_TEMP/browser-checks/timings.ts"
           curl -fsS --retry 3 "https://raw.githubusercontent.com/floor/material/$GITHUB_WORKFLOW_SHA/.github/merge-evidence-rules.json" -o "$RUNNER_TEMP/merge-evidence-rules.json"
+          # Unpack read-only check manifests and component/element/style selection
+          # inputs from the trusted workflow revision only (never PR code).
+          curl -fsSL --retry 3 -H "Authorization: Bearer $GITHUB_TOKEN" \
+            "https://api.github.com/repos/floor/material/tarball/$GITHUB_WORKFLOW_SHA" \
+            | tar -xz --strip-components=1 --wildcards -C "$RUNNER_TEMP" \
+              '*/scripts/ci-checks/*.json' \
+              '*/src/components/*' \
+              '*/src/styles/components/*' \
+              '*/src/elements/*'
       - name: Verify merge evidence from repository data
         env:
           GITHUB_TOKEN: ${{ github.token }}
