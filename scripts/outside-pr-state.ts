@@ -356,7 +356,6 @@ async function reconcileClaims(
   openPulls: Pull[],
   details: Map<number, ClaimDetail>,
   now: number,
-  sweep: boolean,
   errors: string[],
 ) {
   const desired = new Set<number>();
@@ -410,16 +409,14 @@ async function reconcileClaims(
       }
     }
   }
-  const addedClaims = new Set<number>();
   for (const number of desired) {
     if (labeledNumbers.has(number)) continue;
     try {
-      if (await addClaim(api, cache, number)) addedClaims.add(number);
+      await addClaim(api, cache, number);
     } catch (error) {
       errors.push(`add claim #${number}: ${errorMessage(error)}`);
     }
   }
-  if (!sweep && !addedClaims.size) return;
   const activeClaims = skipRemovals ? new Set([...labeledNumbers, ...desired]) : desired;
   for (const pr of openPullsWithRefs) {
     if (pr.state !== "open" || outside(pr) || isClaimExemptPull(pr, repository)) continue;
@@ -561,7 +558,7 @@ export async function reconcile(api: Request, event: string, data: Delivery, now
       errors.push(`PR #${n}: ${errorMessage(error)}`);
     }
   }
-  await reconcileClaims(api, openPulls, details, now, event === "schedule", errors);
+  await reconcileClaims(api, openPulls, details, now, errors);
   for (const [sha, passed] of heads) {
     try {
       await status(api, sha, passed);
