@@ -249,6 +249,70 @@ describe("outside PR delivery", () => {
     for (const number of [97, 98, 99]) expect(requested).not.toContain(number);
   });
 
+  test("more than five linked issues claims none, reads no issues and logs one line", async () => {
+    const { api, writes } = fixture([{ ...pr, body: "Fixes #1, #2, #3, #4, #5, #6" }]);
+    const requested: number[] = [];
+    const wrapped = async (path: string, method = "GET", data?: unknown) => {
+      if (method === "GET") {
+        const match = /^issues\/(\d+)$/.exec(path.split("?")[0]);
+        if (match) requested.push(Number(match[1]));
+      }
+      return api(path, method, data);
+    };
+    const logs: string[] = [];
+    const original = console.log;
+    console.log = (...args: unknown[]) => { logs.push(args.map(String).join(" ")); };
+    try {
+      await reconcile(wrapped, "workflow_run", { workflow_run: signal }, now);
+    } finally {
+      console.log = original;
+    }
+    expect(requested).toEqual([]);
+    expect(writes.filter(w => Array.isArray(w) && w[0] === "POST" && /^issues\/\d+\/labels$/.test(w[1]) &&
+      JSON.stringify(w[2]).includes("outside/claimed"))).toEqual([]);
+    expect(logs.filter(line => line.includes("PR #42") && line.includes("more than 5") && line.includes("claims none")))
+      .toHaveLength(1);
+  });
+
+  test("a waiting claim is active while the waiting time is under 14 days or waits on us", async () => {
+    const waiting = comment("State: waiting-on-author", 19 * 24);
+    const { api, writes } = fixture([{ ...pr, body: "Fixes #7" }], [waiting]);
+    const wrapped = async (path: string, method = "GET", data?: unknown) => {
+      const route = path.split("?")[0];
+      if (method === "GET" && route === "issues") return Response.json([]);
+      if (method === "GET" && route === "issues/7") return Response.json({ number: 7, state: "open", labels: [] });
+      return api(path, method, data);
+    };
+    await reconcile(wrapped, "workflow_run", { workflow_run: signal }, opened + 20 * 24 * hour);
+    expect(writes).toContainEqual(["POST", "issues/7/labels", { labels: ["outside/claimed"] }]);
+  });
+
+  test("a waiting claim ends after 14 days without author activity and removes the label", async () => {
+    const waiting = comment("State: waiting-on-author", 0.5);
+    const { api, writes } = fixture([{ ...pr, body: "Fixes #7" }], [waiting]);
+    const labeled = [{ number: 7, state: "open", labels: [{ name: "outside/claimed" }] }];
+    const wrapped = async (path: string, method = "GET", data?: unknown) => {
+      if (method === "GET" && path.startsWith("issues?") && path.includes("labels=")) return Response.json(labeled);
+      return api(path, method, data);
+    };
+    await reconcile(wrapped, "workflow_run", { workflow_run: signal }, opened + 15 * 24 * hour);
+    expect(writes).toContainEqual(["DELETE", "issues/7/labels/outside%2Fclaimed", undefined]);
+  });
+
+  test("a waiting author comment restarts the claim clock", async () => {
+    const waiting = comment("State: waiting-on-author", 0.5);
+    const authorComment = { body: "Working on it", created_at: at(15 * 24), user };
+    const { api, writes } = fixture([{ ...pr, body: "Fixes #7" }], [waiting, authorComment]);
+    const wrapped = async (path: string, method = "GET", data?: unknown) => {
+      const route = path.split("?")[0];
+      if (method === "GET" && route === "issues") return Response.json([]);
+      if (method === "GET" && route === "issues/7") return Response.json({ number: 7, state: "open", labels: [] });
+      return api(path, method, data);
+    };
+    await reconcile(wrapped, "workflow_run", { workflow_run: signal }, opened + 20 * 24 * hour);
+    expect(writes).toContainEqual(["POST", "issues/7/labels", { labels: ["outside/claimed"] }]);
+  });
+
   test("a scheduled sweep keeps claims backed by open outside PRs and removes stale labels", async () => {
     const { api, writes } = fixture([{ ...pr, body: "Refs #7" }]);
     const labeled = [
