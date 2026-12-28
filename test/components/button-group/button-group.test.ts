@@ -79,8 +79,10 @@ const endpoint = (button: HTMLElement): Keyframe | undefined => endpoints.get(bu
 
 /** Run the scheduled press-motion warm-ups and wait for their chunk to install. */
 const warmUpPressMotion = async (): Promise<void> => {
-  for (const callback of idleCallbacks.splice(0)) callback();
   await import("../../../src/components/button-group/press-motion");
+  for (const callback of idleCallbacks.splice(0)) callback();
+  // Let the idle callbacks install the factory from the already loaded chunk.
+  await new Promise<void>((resolve) => setImmediate(resolve));
 };
 
 describe("Button Group Component", () => {
