@@ -1,0 +1,128 @@
+import { expect, test } from "bun:test";
+import config from "../../.github/repository-settings.json";
+import { reconcileSettings } from "../../scripts/repository-settings";
+
+function fixture(
+  options: { errorMethod?: string; drift?: boolean; update?: boolean } = {},
+) {
+  const calls: { method: string; url: string; body: unknown }[] = [];
+  const logs: string[] = [];
+  const { approval_policy, ...mergeSettings } = config;
+  const merge = { ...mergeSettings, allow_squash_merge: options.drift ?? true };
+  const approvals = { approval_policy: options.drift === false ? approval_policy : "all_external_contributors" };
+  const request = (async (input: string | URL | Request, init?: RequestInit) => {
+    const url = String(input);
+    const method = init?.method ?? "GET";
+    const body: unknown = typeof init?.body === "string" ? JSON.parse(init.body) : undefined;
+    calls.push({ method, url, body });
+    if (method === options.errorMethod) return new Response("read or update failed", { status: 503 });
+    const data = url.endsWith("/fork-pr-contributor-approval") ? approvals : merge;
+    if (method === "GET") return Response.json(data);
+    if (options.update !== false) Object.assign(data, body);
+    return method === "PUT" ? new Response(null, { status: 204 }) : Response.json(data);
+  }) as typeof fetch;
+  return { calls, logs, request, log: (message: string) => logs.push(message) };
+}
+
+test("refuses an unknown setting before contacting GitHub, even in dry-run mode", async () => {
+  const { request, calls, log } = fixture();
+  for (const token of ["fixture", undefined]) {
+    const unknownSetting = { ...config, delete_branch_on_merge: true };
+    await expect(reconcileSettings(unknownSetting, "apply", token, request, log)).rejects.toThrow("Unknown repository setting");
+  }
+  expect(calls).toEqual([]);
+});
+
+test("applies only the changed, named settings and logs readback", async () => {
+  const { request, calls, logs, log } = fixture();
+  await reconcileSettings(config, "apply", "fixture", request, log);
+  expect(calls.map(call => call.method)).toEqual(["GET", "GET", "PATCH", "PUT", "GET", "GET"]);
+  expect(calls.slice(2, 4)).toEqual([
+    { method: "PATCH", url: "https://api.github.com/repos/floor/material", body: { allow_squash_merge: false } },
+    {
+      method: "PUT",
+      url: "https://api.github.com/repos/floor/material/actions/permissions/fork-pr-contributor-approval",
+      body: { approval_policy: "first_time_contributors_new_to_github" },
+    },
+  ]);
+  expect(logs[0]).toContain("Before:");
+  expect(logs).toContain("allow_squash_merge: true → false");
+  expect(logs.at(-2)).toContain("After:");
+  expect(logs.at(-1)).toBe("Repository settings applied and verified.");
+});
+
+test("an API error fails the run without saying settings were applied", async () => {
+  for (const errorMethod of ["GET", "PATCH", "PUT"]) {
+    const { request, logs, log } = fixture({ errorMethod });
+    await expect(reconcileSettings(config, "apply", "fixture", request, log)).rejects.toThrow(/HTTP 503/);
+    expect(logs.join("\n")).not.toContain("applied");
+  }
+});
+
+test("an update without the expected readback fails verification", async () => {
+  const { request, logs, log } = fixture({ update: false });
+  await expect(reconcileSettings(config, "apply", "fixture", request, log)).rejects.toThrow("differ after the update");
+  expect(logs.at(-1)).toContain("After:");
+  expect(logs.join("\n")).not.toContain("applied");
+});
+
+test("scheduled drift checks issue only GET requests", async () => {
+  const drift = fixture();
+  await expect(reconcileSettings(config, "drift", "fixture", drift.request, drift.log)).rejects.toThrow("drift detected");
+  expect(drift.calls.map(call => call.method)).toEqual(["GET", "GET"]);
+  const matching = fixture({ drift: false });
+  await reconcileSettings(config, "drift", "fixture", matching.request, matching.log);
+  expect(matching.calls.map(call => call.method)).toEqual(["GET", "GET"]);
+});
+
+test("missing token reports a dry run without an API request", async () => {
+  const { request, calls, logs, log } = fixture();
+  await reconcileSettings(config, "apply", undefined, request, log);
+  expect(logs[0]).toContain("Dry run");
+  expect(calls).toEqual([]);
+});
+
+test("the workflow gates the only secret to the settings environment on main", async () => {
+  const yaml = await Bun.file(".github/workflows/repository-settings.yml").text();
+  const { YAML } = Bun as unknown as { YAML: { parse(text: string): unknown } };
+  const workflow = YAML.parse(yaml) as {
+    on: Record<string, unknown>;
+    permissions: Record<string, string>;
+    jobs: Record<string, {
+      if: string;
+      environment: string;
+      steps: { run?: string }[];
+    }>;
+  };
+  expect(Object.keys(workflow.on).sort()).toEqual(["push", "schedule", "workflow_dispatch"]);
+  expect(workflow.on.push).toEqual({ branches: ["main"], paths: [".github/repository-settings.json"] });
+  expect(workflow.permissions).toEqual({});
+  expect(Object.keys(workflow.jobs)).toEqual(["reconcile"]);
+  const job = workflow.jobs.reconcile!;
+  expect(job.if).toBe("github.repository == 'floor/material' && github.ref == 'refs/heads/main' && " +
+    "(github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event_name == 'schedule')");
+  expect(job.environment).toBe("settings");
+  expect(job.steps[0]?.run).toContain("git fetch --depth=1 https://github.com/floor/material.git refs/heads/main");
+  expect(yaml.match(/secrets\.[A-Z_]+/g)).toEqual(["secrets.SETTINGS_TOKEN"]);
+});
+
+test("the entry point rejects pull requests and dispatches from other refs", () => {
+  for (const [event, ref] of [
+    ["pull_request", "refs/pull/42/merge"],
+    ["pull_request_target", "refs/heads/main"],
+    ["workflow_dispatch", "refs/heads/next"],
+    ["workflow_dispatch", "refs/tags/main"],
+  ]) {
+    const result = Bun.spawnSync([process.execPath, "scripts/repository-settings.ts"], {
+      env: {
+        GITHUB_REPOSITORY: "floor/material",
+        GITHUB_EVENT_NAME: event,
+        GITHUB_REF: ref,
+      },
+      stdout: "pipe",
+      stderr: "pipe",
+    });
+    expect(result.exitCode).toBe(1);
+    expect(result.stderr.toString()).toContain("require a trusted main workflow run");
+  }
+});

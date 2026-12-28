@@ -1,0 +1,7 @@
+{
+  "approval_policy": "first_time_contributors_new_to_github",
+  "allow_merge_commit": true,
+  "allow_squash_merge": false,
+  "allow_rebase_merge": false,
+  "allow_auto_merge": true
+}
