@@ -1,3 +1,3 @@
 Section: Fixed
 
-**Menu**: Fix the outlined error hover state layer. (#2311)
+**Text field**: The outlined error state shows its hover layer, also in Select. (#2311)
