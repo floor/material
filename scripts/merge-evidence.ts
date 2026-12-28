@@ -19,9 +19,20 @@ import {
 import { CLAIM_LABEL, checkOutsideClaims, fixedIssueResult } from "./outside-claims";
 import { prPolicyRequest, resolvePrPolicyTargets, type PrSignalRequest, type SignalPull } from "./pr-policy-signal";
 import { isVerifiedReleaseBotCommit, RELEASE_BOT_BRANCH_RE, RELEASE_BOT_LOGIN, verifyCrossLabSign } from "./release-on-merge";
-import { declaredEnginesOfCheck, gateOfJob, verifyGateLogCoverage, type GuardJob } from "./gate-log";
+import { gateOfJob, verifyGateLogCoverage, type GuardJob } from "./gate-log";
 import { checksReferencingFile, formatCheckCommand } from "./ci-check-plan";
-import { GROUPS, selectionRequiresFullGroups } from "./ci-checks";
+import {
+  ALWAYS_SINGLE_ENGINE_CHECKS,
+  declaredEnginesOfCheck,
+  enginesForBrowserCheck,
+  filterSelectedChecks,
+  FIXED_BROWSER_ENGINES,
+  GROUPS,
+  MissingSelectionContextError,
+  selectDiffChecks,
+  selectionRequiresFullGroups,
+} from "./ci-checks";
+import { PACKAGE_CHECKS } from "./package-job-checks";
 import { classifyReleasePr, isPackageJsonVersionOnly } from "./release-scope";
 import {
   attributeHistoryOnlySync,
@@ -40,9 +51,17 @@ export interface ExpectedCoverageOptions {
   headScripts?: PackageScripts;
   /** Paths removed at head (deleted files or previous paths of renames), which cannot be passed to `bun test <file>`. */
   removedFiles?: readonly string[];
+  /** Pull request labels (e.g. `browser:firefox`, `browser:webkit`) for engine and fixed-engine selection. */
+  labels?: readonly string[];
+  /** Trusted repository root containing `scripts/ci-checks/*.json` and `src/` selection context. */
+  contextRoot?: string;
 }
 
 const KNOWN_GROUP_CHECKS = new Set<string>(GROUPS.flatMap((group) => [...group.checks]));
+const NON_BROWSER_DIFF_CHECKS = new Set<string>([
+  "matrix:provenance",
+  ...PACKAGE_CHECKS,
+]);
 
 const isPlaywrightCommand = (command: string): boolean => /\bplaywright\s+test\b/.test(command);
 const isDirectCheckFile = (file: string): boolean =>
@@ -76,30 +95,62 @@ export const expectedCoverageJobs = (
       command: formatCheckCommand("changelog:check", comparison),
       engine: null,
     },
-    { check: "bun test test/build", command: "bun test test/build", engine: null },
+    { check: "bun test --isolate test/build", command: "bun test --isolate test/build", engine: null },
   ];
-  const hasStyles = changedFiles.some(
-    file => file.startsWith("src/styles/") || file.endsWith(".scss") || file.endsWith(".css"),
-  );
-  if (hasStyles) {
-    jobs.push(
-      { check: "bun test test/styles", command: "bun test test/styles", engine: null },
-      { check: "styles-package:check", command: "bun run styles-package:check", engine: null },
-      { check: "combined-stylesheet-pins:check", command: "bun run combined-stylesheet-pins:check", engine: null },
-      { check: "forced-colors-edges:check", command: "bun run forced-colors-edges:check", engine: "chromium" },
-    );
-  }
-  const seen = new Set(jobs.map(job => `${job.command}\0${job.engine ?? ""}`));
+  const byCommand = new Map<string, GuardJob>(jobs.map(job => [job.command, job]));
   const addJob = (job: GuardJob): void => {
-    const key = `${job.command}\0${job.engine ?? ""}`;
-    if (seen.has(key)) return;
-    seen.add(key);
-    jobs.push(job);
+    const existing = byCommand.get(job.command);
+    if (!existing) {
+      byCommand.set(job.command, job);
+      jobs.push(job);
+      return;
+    }
+    const merged = [
+      ...new Set([
+        ...(existing.engines ?? (existing.engine ? [existing.engine] : [])),
+        ...(job.engines ?? (job.engine ? [job.engine] : [])),
+      ]),
+    ];
+    if (merged.length > 0) {
+      existing.engine = merged[0]!;
+      if (merged.length > 1) existing.engines = merged;
+      else delete existing.engines;
+    }
   };
+  const makeBrowserJob = (check: string, command: string, engines: readonly string[]): GuardJob => ({
+    check,
+    command,
+    engine: engines[0] ?? null,
+    ...(engines.length > 1 ? { engines: [...engines] } : {}),
+  });
+  const effectiveScripts = options.headScripts ?? options.baseScripts;
+  const labels = options.labels ?? [];
+  const diffSelection = selectDiffChecks({
+    files: changedFiles,
+    labels,
+    scripts: effectiveScripts,
+    includeCoreSetOnFull: false,
+    requireContext: true,
+    root: options.contextRoot,
+  });
+  const selectedChecks = filterSelectedChecks(diffSelection.checks, {
+    labels,
+    scripts: effectiveScripts,
+    stylesheetFiles: diffSelection.stylesheetFiles,
+    explicitlyNamed: diffSelection.explicitlyNamed,
+  });
+  for (const { check } of selectedChecks) {
+    const command = formatCheckCommand(check, comparison);
+    if (check.startsWith("bun test") || NON_BROWSER_DIFF_CHECKS.has(check)) {
+      addJob({ check, command, engine: null });
+      continue;
+    }
+    addJob(makeBrowserJob(check, command, enginesForBrowserCheck(check, labels, effectiveScripts)));
+  }
   const removed = new Set(options.removedFiles ?? []);
   for (const file of changedFiles) {
     if (removed.has(file) || !file.startsWith("test/") || !file.endsWith(".test.ts")) continue;
-    const command = `bun test ${file}`;
+    const command = `bun test --isolate ${file}`;
     addJob({ check: command, command, engine: null });
   }
   // Resolve each revision before deduplicating the required job keys. A
@@ -109,13 +160,13 @@ export const expectedCoverageJobs = (
     for (const file of changedFiles.filter(isDirectCheckFile)) {
       for (const check of checksReferencingFile(file, scripts, KNOWN_GROUP_CHECKS)) {
         const command = formatCheckCommand(check, comparison);
-        const declaredEngines = declaredEnginesOfCheck(check);
-        if (declaredEngines.length > 0) {
-          for (const engine of declaredEngines) {
-            addJob({ check, command, engine });
-          }
-        } else if (isPlaywrightCommand(scripts[check] ?? "")) {
-          addJob({ check, command, engine: "chromium" });
+        if (
+          declaredEnginesOfCheck(check).length > 0
+          || FIXED_BROWSER_ENGINES.has(check)
+          || ALWAYS_SINGLE_ENGINE_CHECKS.has(check)
+          || isPlaywrightCommand(scripts[check] ?? "")
+        ) {
+          addJob(makeBrowserJob(check, command, enginesForBrowserCheck(check, labels, scripts)));
         } else {
           addJob({ check, command, engine: null });
         }
@@ -253,6 +304,8 @@ export interface EvidenceInput {
   teamLogins?: readonly string[];
   expectedJobs?: readonly GuardJob[];
   requireFullGroups?: boolean;
+  /** Trusted repository root containing `scripts/ci-checks/*.json` and `src/` selection context. */
+  contextRoot?: string;
   readPackageJson?: (ref: string) => Record<string, unknown> | null | Promise<Record<string, unknown> | null>;
   compare: (base: string, head: string) => CompareInfo | null | Promise<CompareInfo | null>;
   run: (id: string) => RunInfo | null | Promise<RunInfo | null>;
@@ -956,7 +1009,12 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
       let requireFullGroups: boolean;
       let releaseType: "minor" | "patch" | "docs" | null = null;
       const needsDirectScripts = input.expectedJobs === undefined && changedFiles.some(isDirectCheckFile);
-      const effectiveCoverage: ExpectedCoverageOptions = { removedFiles: input.removedFiles };
+      const pullLabels = (pull.labels ?? []).map(label => label.name ?? "").filter(Boolean);
+      const effectiveCoverage: ExpectedCoverageOptions = {
+        removedFiles: input.removedFiles,
+        labels: pullLabels,
+        contextRoot: input.contextRoot,
+      };
       let basePkg: Record<string, unknown> | null = null;
       let headPkg: Record<string, unknown> | null = null;
       let coverageUnavailable = false;
@@ -997,6 +1055,7 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
           }
         }
       }
+      let selectionContextError: string | null = null;
       if (input.requireFullGroups !== undefined) {
         requireFullGroups = input.requireFullGroups;
       } else if (pull.base.ref === "main") {
@@ -1005,30 +1064,50 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
           oldVersion: typeof basePkg?.version === "string" ? basePkg.version : null,
           newVersion: typeof headPkg?.version === "string" ? headPkg.version : null,
           packageJsonVersionOnly: isPackageJsonVersionOnly(basePkg, headPkg),
-          labels: (pull.labels ?? []).map(label => label.name ?? "").filter(Boolean),
+          labels: pullLabels,
         });
         releaseType = scope.releaseType;
         requireFullGroups = releaseType === "minor" || releaseType === "patch";
       } else {
-        requireFullGroups = !historyOnlyValid && selectionRequiresFullGroups({
-          files: changedFiles,
-          scripts: effectiveCoverage.headScripts,
-          labels: (pull.labels ?? []).map(label => label.name ?? "").filter(Boolean),
-        }).full;
+        try {
+          requireFullGroups = !historyOnlyValid && selectionRequiresFullGroups({
+            files: changedFiles,
+            scripts: effectiveCoverage.headScripts,
+            labels: pullLabels,
+            requireContext: input.expectedJobs === undefined,
+            root: input.contextRoot,
+          }).full;
+        } catch (error) {
+          if (!(error instanceof MissingSelectionContextError)) throw error;
+          requireFullGroups = false;
+          selectionContextError = error.message;
+        }
       }
-      const allJobs = input.expectedJobs ?? expectedCoverageJobs(changedFiles, comparison, effectiveCoverage);
-      const requiredJobs = releaseType === "docs"
-        ? allJobs.filter(job => gateOfJob(job) === "static")
-        : allJobs;
-      const coverage = verifyGateLogCoverage(gateComment.body ?? "", requiredJobs, rules, {
-        requireFullGroups,
-        comparison,
-        headScripts: effectiveCoverage.headScripts,
-        changedFiles: historyOnlyValid ? undefined : changedFiles,
-        extraCorePaths: historyOnlyValid ? undefined : input.extraCorePaths,
-      });
-      for (const gap of coverage.gaps) {
-        if (!parsed.gaps.includes(gap)) refused.push(`gate log: ${gap}`);
+      let allJobs: readonly GuardJob[] | null = null;
+      if (selectionContextError === null) {
+        try {
+          allJobs = input.expectedJobs ?? expectedCoverageJobs(changedFiles, comparison, effectiveCoverage);
+        } catch (error) {
+          if (!(error instanceof MissingSelectionContextError)) throw error;
+          selectionContextError = error.message;
+        }
+      }
+      if (selectionContextError !== null) {
+        refused.push(`gate log: cannot verify coverage: ${selectionContextError}`);
+      } else {
+        const requiredJobs = releaseType === "docs"
+          ? allJobs!.filter(job => gateOfJob(job) === "static")
+          : allJobs!;
+        const coverage = verifyGateLogCoverage(gateComment.body ?? "", requiredJobs, rules, {
+          requireFullGroups,
+          comparison,
+          headScripts: effectiveCoverage.headScripts,
+          changedFiles: historyOnlyValid ? undefined : changedFiles,
+          extraCorePaths: historyOnlyValid ? undefined : input.extraCorePaths,
+        });
+        for (const gap of coverage.gaps) {
+          if (!parsed.gaps.includes(gap)) refused.push(`gate log: ${gap}`);
+        }
       }
       if (!historyOnlyValid && parsed.signatureLab && !(effectiveAuthors.length === 0 && hasVerifiedBotCommit) && !effectiveAuthors.includes(parsed.signatureLab)) {
         refused.push(`gate log signature lab ${parsed.signatureLab} is not the author's lab (${effectiveAuthors.join(", ") || "unknown"})`);
