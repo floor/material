@@ -18,6 +18,7 @@ import {
 } from "./main-ci-proof";
 import { prPolicyRequest, resolvePrPolicyTargets, type PrSignalRequest, type SignalPull } from "./pr-policy-signal";
 import { isVerifiedReleaseBotCommit, RELEASE_BOT_BRANCH_RE, RELEASE_BOT_LOGIN, verifyCrossLabSign } from "./release-on-merge";
+import { browserSpecs } from "./browser-check-command";
 import { declaredEnginesOfCheck, gateOfJob, verifyGateLogCoverage, type GuardJob } from "./gate-log";
 import { checksReferencingFile, formatCheckCommand } from "./ci-check-plan";
 import {
@@ -27,6 +28,7 @@ import {
   MissingSelectionContextError,
   selectDiffChecks,
   selectionRequiresFullGroups,
+  SELF_CONTAINED_MULTI_ENGINE_CHECKS,
 } from "./ci-checks";
 import { PACKAGE_CHECKS } from "./package-job-checks";
 import { classifyReleasePr, isPackageJsonVersionOnly } from "./release-scope";
@@ -93,13 +95,32 @@ export const expectedCoverageJobs = (
     },
     { check: "bun test test/build", command: "bun test test/build", engine: null },
   ];
-  const seen = new Set(jobs.map(job => `${job.command}\0${job.engine ?? ""}`));
+  const byCommand = new Map<string, GuardJob>(jobs.map(job => [job.command, job]));
   const addJob = (job: GuardJob): void => {
-    const key = `${job.command}\0${job.engine ?? ""}`;
-    if (seen.has(key)) return;
-    seen.add(key);
-    jobs.push(job);
+    const existing = byCommand.get(job.command);
+    if (!existing) {
+      byCommand.set(job.command, job);
+      jobs.push(job);
+      return;
+    }
+    const merged = [
+      ...new Set([
+        ...(existing.engines ?? (existing.engine ? [existing.engine] : [])),
+        ...(job.engines ?? (job.engine ? [job.engine] : [])),
+      ]),
+    ];
+    if (merged.length > 0) {
+      existing.engine = merged[0]!;
+      if (merged.length > 1) existing.engines = merged;
+      else delete existing.engines;
+    }
   };
+  const makeBrowserJob = (check: string, command: string, engines: readonly string[]): GuardJob => ({
+    check,
+    command,
+    engine: engines[0] ?? null,
+    ...(engines.length > 1 ? { engines: [...engines] } : {}),
+  });
   const effectiveScripts = options.headScripts ?? options.baseScripts;
   const labels = options.labels ?? [];
   const diffSelection = selectDiffChecks({
@@ -122,10 +143,16 @@ export const expectedCoverageJobs = (
       addJob({ check, command, engine: null });
       continue;
     }
-    const engines = enginesForBrowserCheck(check, labels, effectiveScripts);
-    for (const engine of engines) {
-      addJob({ check, command, engine });
-    }
+    const declared = declaredEnginesOfCheck(check);
+    const runsAllDeclaredInOneCommand =
+      SELF_CONTAINED_MULTI_ENGINE_CHECKS.has(check)
+      || (effectiveScripts?.[check] !== undefined
+        && !browserSpecs(check, command, effectiveScripts[check])
+        && declared.length > 1);
+    const engines = runsAllDeclaredInOneCommand && declared.length > 0
+      ? [...new Set([...declared, ...enginesForBrowserCheck(check, labels, effectiveScripts)])]
+      : enginesForBrowserCheck(check, labels, effectiveScripts);
+    addJob(makeBrowserJob(check, command, engines));
   }
   const removed = new Set(options.removedFiles ?? []);
   for (const file of changedFiles) {
@@ -142,9 +169,7 @@ export const expectedCoverageJobs = (
         const command = formatCheckCommand(check, comparison);
         const declaredEngines = declaredEnginesOfCheck(check);
         if (declaredEngines.length > 0) {
-          for (const engine of declaredEngines) {
-            addJob({ check, command, engine });
-          }
+          addJob(makeBrowserJob(check, command, declaredEngines));
         } else if (isPlaywrightCommand(scripts[check] ?? "")) {
           addJob({ check, command, engine: "chromium" });
         } else {
