@@ -1572,6 +1572,9 @@ if (args[0] === "pr" && args[1] === "list") {
     const sha = "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678";
     const run = {
       id: 50900001,
+      run_attempt: 1,
+      repository: { id: 31100067 },
+      head_repository: { id: 31100067 },
       event: "workflow_dispatch",
       path: ".github/workflows/ci.yml",
       head_branch: "next",
@@ -1581,11 +1584,12 @@ if (args[0] === "pr" && args[1] === "list") {
     };
     const { GROUPS, browserShards } = require("../../scripts/ci-checks");
     const jobs = [
-      { name: "changes", run_id: 50900001, head_sha: sha, status: "completed", conclusion: "success" },
-      { name: "ci-ok", run_id: 50900001, head_sha: sha, status: "completed", conclusion: "success" },
+      { name: "changes", run_id: 50900001, run_attempt: 1, head_sha: sha, status: "completed", conclusion: "success" },
+      { name: "ci-ok", run_id: 50900001, run_attempt: 1, head_sha: sha, status: "completed", conclusion: "success" },
       ...browserShards(GROUPS).map(({ group }: { group: string }) => ({
         name: `browser (${group})`,
         run_id: 50900001,
+        run_attempt: 1,
         head_sha: sha,
         status: "completed",
         conclusion: "success",

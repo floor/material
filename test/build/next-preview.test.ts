@@ -9,12 +9,14 @@ import { run } from "../../scripts/package-fixture";
 const sha = "a".repeat(40);
 const other = "b".repeat(40);
 const tags = { latest: "3.19.0", next: "3.20.0-next.4" };
+const materialRepo = { id: 31100067 };
 const push = {
   id: 42, event: "push", path: ".github/workflows/ci.yml", head_branch: "next", head_sha: sha,
-  status: "completed", conclusion: "success",
+  status: "completed", conclusion: "success", run_attempt: 1,
+  repository: materialRepo, head_repository: materialRepo,
 };
 const jobs = ["changes", "ci-ok", ...browserShards(GROUPS).map(({ group }) => `browser (${group})`)]
-  .map(name => ({ name, run_id: 42, head_sha: sha, status: "completed", conclusion: "success" }));
+  .map(name => ({ name, run_id: 42, run_attempt: 1, head_sha: sha, status: "completed", conclusion: "success" }));
 
 test("allocates an unused preview version in the target minor", () => {
   expect(nextVersion("3.20.4", [], undefined)).toBe("3.20.0-next.0");
@@ -66,6 +68,33 @@ test("requires the same exact next revision and full browser matrix for manually
   expect(fullNextPushGreen(sha, dispatch, jobs)).toBe(true);
   expect(fullNextPushGreen(sha, { ...dispatch, head_sha: other }, jobs)).toBe(false);
   expect(fullNextPushGreen(sha, dispatch, jobs.filter(job => job.name !== "browser (host-01)"))).toBe(false);
+});
+
+test("requires both run repositories to be material", () => {
+  const unrelated = { id: 50 };
+  for (const candidate of [
+    { ...push, repository: unrelated, head_repository: unrelated },
+    { ...push, repository: unrelated },
+    { ...push, head_repository: unrelated },
+    { ...push, repository: undefined },
+    { ...push, head_repository: null },
+  ]) expect(fullNextPushGreen(sha, candidate, jobs)).toBe(false);
+});
+
+test("rejects unsuccessful or unfinished extra jobs but allows conditionally skipped jobs", () => {
+  const extra = { ...jobs[0]!, name: "extra job" };
+  expect(fullNextPushGreen(sha, push, [...jobs, { ...extra, conclusion: "skipped" }])).toBe(true);
+  for (const patch of [
+    { conclusion: "failure" }, { conclusion: "cancelled" }, { conclusion: "timed_out" },
+    { status: "in_progress", conclusion: null }, { status: "queued", conclusion: null },
+  ]) expect(fullNextPushGreen(sha, push, [...jobs, { ...extra, ...patch }])).toBe(false);
+});
+
+test("accepts a fully green second attempt and refuses jobs from a prior attempt", () => {
+  const retry = { ...push, run_attempt: 2 };
+  const retryJobs = jobs.map(job => ({ ...job, run_attempt: 2 }));
+  expect(fullNextPushGreen(sha, retry, retryJobs)).toBe(true);
+  expect(fullNextPushGreen(sha, retry, jobs)).toBe(false);
 });
 
 test("allows a newer next browser shard alongside every expected shard", () => {

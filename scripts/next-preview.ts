@@ -5,6 +5,7 @@ import { browserShards, GROUPS } from "./ci-checks";
 import { checkPublishJobs, ghEvidence, verifyNextMergeCi, type MergeProof } from "./main-ci-proof";
 import { run } from "./package-fixture";
 
+const materialRepositoryId = 31100067;
 const shaPattern = /^[0-9a-f]{40}$/;
 const versionPattern = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-next\.(0|[1-9]\d*))?$/;
 const previewPattern = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.0-next\.(0|[1-9]\d*)$/;
@@ -22,6 +23,9 @@ interface Registry {
 
 interface WorkflowRun {
   id: number;
+  run_attempt?: number;
+  repository?: { id: number };
+  head_repository?: { id: number } | null;
   event: string;
   path: string;
   head_branch: string;
@@ -33,6 +37,7 @@ interface WorkflowRun {
 interface WorkflowJob {
   name: string;
   run_id: number;
+  run_attempt?: number;
   head_sha: string;
   status: string;
   conclusion: string | null;
@@ -129,10 +134,15 @@ export function previewPublishedToday(
 export function fullNextPushGreen(sha: string, latest: WorkflowRun | undefined, jobs: WorkflowJob[]): boolean {
   if (!shaPattern.test(sha) || (latest?.event !== "push" && latest?.event !== "workflow_dispatch") ||
     latest.path !== ".github/workflows/ci.yml" ||
+    latest.repository?.id !== materialRepositoryId || latest.head_repository?.id !== materialRepositoryId ||
+    !Number.isSafeInteger(latest.run_attempt) || (latest.run_attempt ?? 0) < 1 ||
     latest.head_branch !== "next" || latest.head_sha !== sha || latest.status !== "completed" ||
     latest.conclusion !== "success") return false;
 
-  return fullBrowserJobs(sha, latest.id, jobs);
+  // Conditional jobs may be skipped. Every executed job must finish successfully.
+  return jobs.every(job => job.run_id === latest.id && job.run_attempt === latest.run_attempt &&
+    job.head_sha === sha && job.status === "completed" &&
+    (job.conclusion === "success" || job.conclusion === "skipped")) && fullBrowserJobs(sha, latest.id, jobs);
 }
 
 function fullBrowserJobs(sha: string, runId: number, jobs: WorkflowJob[]): boolean {
