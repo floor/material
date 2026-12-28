@@ -52,10 +52,11 @@ const setRange = (c: SliderComponent, low: number, high: number): void => {
 
 /**
  * `aria-label` on the host names the handles, with the factory's "minimum"
- * and "maximum" on a range. The visible label is the fallback.
+ * and "maximum" on a range. The visible label is the fallback, also for an
+ * empty attribute.
  */
 const nameHandles = (c: SliderComponent, host: HTMLElement): void => {
-  const name = host.getAttribute("aria-label") ?? c.getLabel();
+  const name = host.getAttribute("aria-label") || c.getLabel();
   const handles = c.element.querySelectorAll<HTMLElement>('[role="slider"]');
   handles.forEach((handle, i) => {
     const text = name && handles.length > 1 ? `${name} ${i ? "maximum" : "minimum"}` : name;
