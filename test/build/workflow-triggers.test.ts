@@ -9,6 +9,7 @@ const knownSchedules = new Map([
   ["m3-spec-change.yml", [{ cron: "17 4 * * *" }]], // Detect upstream M3 DSDB token changes.
   ["publish.yml", [{ cron: "17 2 * * *" }, { cron: "17 14 * * *" }]], // Attempt a verified npm next preview (nightly + optional midday run).
   ["weekly-minor.yml", [{ cron: "23 16 * * 4" }]], // Weekly Thursday minor release cut from next.
+  ["outside-comment-audit.yml", [{ cron: "17 4 * * *" }]], // Audit team comments on outside pull requests.
   ["outside-pr-state.yml", [{ cron: "*/10 * * * *" }]], // Reconcile outside PRs, claims and missed events every 10 minutes.
 ]);
 
