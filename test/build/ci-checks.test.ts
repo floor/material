@@ -10,7 +10,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { namedEngines } from "../../browser-checks/named-engines";
 import { browserSpecs } from "../../scripts/browser-check-command";
-import { browserShards, checkExercises, checksOfScript, COVERS, elementIndex, FAST_TIER_VARIABLE, FULL_LABEL, GROUPS, NO_CHECK_OF_ITS_OWN, SMOKE, classify, componentFolders, componentImports, dependentsOf, hostGroups, readCorePaths, sanitizeSelectionReason, select, selectionPicks } from "../../scripts/ci-checks";
+import { browserShards, checkExercises, checksOfScript, COVERS, elementIndex, FAST_TIER_VARIABLE, FULL_LABEL, GROUPS, NO_CHECK_OF_ITS_OWN, SMOKE, classify, componentFolders, componentImports, dependentsOf, hostGroups, readCorePaths, sanitizeSelectionReason, select, selectDiffChecks, selectionPicks, selectionRequiresFullGroups } from "../../scripts/ci-checks";
 import { manifestPlacementFailures, mergeCheckManifests, parseCheckManifest, readCheckManifests, unknownManifestChecks } from "../../scripts/ci-check-manifests";
 
 const { YAML } = Bun as unknown as { YAML: { parse(text: string): unknown } };
@@ -445,6 +445,90 @@ describe("the fast tier", () => {
     const result = pick(["scripts/preupgrade-score.ts"]);
     expect(result.full).toBe(false);
     expect(result.checks).toEqual(["preupgrade:check"]);
+  });
+});
+
+describe("test pages and fixtures", () => {
+  test("a component test page selects that component plus every check naming the page", () => {
+    const carousel = pick(["test/pages/components/carousel/index.html"]);
+    expect(carousel.full).toBe(false);
+    expect(carousel.checks).toContain("carousel:check");
+
+    const rail = pick(["test/pages/components/navigation-rail/index.html"]);
+    expect(rail.full).toBe(false);
+    expect(rail.checks.length).toBeGreaterThan(0);
+
+    const extra = select({
+      files: ["test/pages/components/button/index.html"],
+      components,
+      scripts,
+      imports,
+      elements,
+      exercises,
+      fastTier: true,
+      base: "main",
+      testInputs: new Map([["test/pages/components/button/index.html", new Set(["readme-browser:check"])]]),
+    });
+    expect(extra.full).toBe(false);
+    expect(extra.checks).toContain("button-part-position:check");
+    expect(extra.checks).toContain("readme-browser:check");
+  });
+
+  test("a test page or fixture with known readers selects only those readers", () => {
+    const fixture = pick(["test/fixtures/shadow-host.ts"]);
+    expect(fixture.full).toBe(false);
+    expect(fixture.checks).toContain("shadow-host:check");
+
+    const shared = pick(["test/pages/shared/forced-control-states.js"]);
+    expect(shared.full).toBe(false);
+    expect(shared.checks.length).toBeGreaterThan(0);
+  });
+
+  test("a test page or fixture without a known reader runs everything", () => {
+    for (const file of [
+      "test/pages/shared/unreferenced.html",
+      "test/fixtures/ci-select/carousel.txt",
+      "test/pages/components/nonexistent/index.html",
+    ]) {
+      const result = pick([file]);
+      expect(result.full, file).toBe(true);
+      expect(result.checks.length, file).toBe(every.length);
+    }
+  });
+
+  test("our own gate entrypoints apply the same test-page and fixture mapping", () => {
+    expect(selectionRequiresFullGroups({ files: ["test/pages/components/carousel/index.html"], scripts }).full).toBe(false);
+    expect(selectionRequiresFullGroups({ files: ["test/fixtures/shadow-host.ts"], scripts }).full).toBe(false);
+    expect(selectionRequiresFullGroups({ files: ["test/fixtures/ci-select/carousel.txt"], scripts }).full).toBe(true);
+
+    const guard = selectDiffChecks({
+      files: ["test/fixtures/shadow-host.ts"],
+      components,
+      scripts,
+      imports,
+      elements,
+      exercises,
+      includeCoreSetOnFull: true,
+    });
+    expect(guard.checks.map((p) => p.check)).toContain("shadow-host:check");
+  });
+
+  test("fork PRs keep the stricter rule and run everything for test pages and fixtures", () => {
+    for (const file of ["test/pages/components/carousel/index.html", "test/fixtures/shadow-host.ts"]) {
+      const result = select({
+        files: [file],
+        event: "pull_request",
+        base: "next",
+        forkPr: true,
+        changedLines: "",
+        components,
+        scripts,
+        imports,
+        elements,
+        exercises,
+      });
+      expect(result.full, file).toBe(true);
+    }
   });
 });
 
