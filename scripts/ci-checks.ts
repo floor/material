@@ -20,7 +20,7 @@
 import { appendFileSync, existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, posix, resolve } from "node:path";
 import type { Engine as BrowserEngine } from "../browser-checks/named-engines";
-import { mergeCheckManifests, readCheckManifests, unknownManifestChecks } from "./ci-check-manifests";
+import { manifestPlacementFailures, mergeCheckManifests, readCheckManifests, unknownManifestChecks, type CheckManifest } from "./ci-check-manifests";
 import { isMatrixInputFile } from "./ci-check-plan";
 import { entries as conformanceEntries } from "./conformance/entries";
 import { parseText as parseReadmeBlocks } from "./readme-blocks";
@@ -940,14 +940,22 @@ interface SyncCheckoutContext {
 }
 
 const syncContextCache = new Map<string, SyncCheckoutContext | null>();
-const manifestsCache = new Map<string, { count: number; covers: Readonly<Record<string, readonly string[]>>; noCheckOfItsOwn: readonly string[] }>();
+const manifestsCache = new Map<string, {
+  manifests: Map<string, CheckManifest>;
+  covers: Readonly<Record<string, readonly string[]>>;
+  noCheckOfItsOwn: readonly string[];
+}>();
 
-function loadManifestsSync(root: string): { count: number; covers: Readonly<Record<string, readonly string[]>>; noCheckOfItsOwn: readonly string[] } {
+function loadManifestsSync(root: string): {
+  manifests: Map<string, CheckManifest>;
+  covers: Readonly<Record<string, readonly string[]>>;
+  noCheckOfItsOwn: readonly string[];
+} {
   const cached = manifestsCache.get(root);
   if (cached) return cached;
   const manifests = readCheckManifests(root);
   const merged = mergeCheckManifests(manifests);
-  const entry = { count: manifests.size, covers: merged.covers, noCheckOfItsOwn: merged.noCheckOfItsOwn };
+  const entry = { manifests, covers: merged.covers, noCheckOfItsOwn: merged.noCheckOfItsOwn };
   manifestsCache.set(root, entry);
   return entry;
 }
@@ -963,13 +971,19 @@ function requireTrustedSelectionContext(root: string): {
       "trusted repository selection context (src/components/, src/styles/components/, src/elements/) is missing; refusing to fall back to a shorter check list",
     );
   }
-  const manifests = loadManifestsSync(root);
-  if (manifests.count === 0) {
+  const loaded = loadManifestsSync(root);
+  if (loaded.manifests.size === 0) {
     throw new MissingSelectionContextError(
       "component check manifests under scripts/ci-checks/ are missing (0 manifests found); refusing to fall back to a shorter check list",
     );
   }
-  return { checkout, covers: manifests.covers, noCheckOfItsOwn: manifests.noCheckOfItsOwn };
+  const placementFailures = manifestPlacementFailures(checkout.components, loaded.manifests);
+  if (placementFailures.length > 0) {
+    throw new MissingSelectionContextError(
+      `incomplete component check manifests under scripts/ci-checks/: ${placementFailures.join("; ")}; refusing to fall back to a shorter check list`,
+    );
+  }
+  return { checkout, covers: loaded.covers, noCheckOfItsOwn: loaded.noCheckOfItsOwn };
 }
 
 function walkTsFilesSync(rootDir: string, prefix = "", out: string[] = []): string[] {
