@@ -337,7 +337,7 @@ test("the outside-intake workflow posts no comment without OUTSIDE_COMMENTS exac
     }));
     const run = async (value: string | undefined) => {
       writes.length = 0;
-      const env = {
+      const env: Record<string, string | undefined> = {
         ...process.env,
         GITHUB_TOKEN: "test-token",
         GITHUB_REPOSITORY: "floor/material",
@@ -353,7 +353,7 @@ test("the outside-intake workflow posts no comment without OUTSIDE_COMMENTS exac
         new Response(proc.stderr).text(),
         proc.exited,
       ]);
-      expect(stderr, exitCode).toBe("");
+      expect(stderr).toBe("");
       expect(exitCode).toBe(0);
       return [...writes];
     };

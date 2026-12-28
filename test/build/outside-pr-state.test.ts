@@ -144,7 +144,12 @@ const queue = {
   body: "intro\n<!-- outside-queue:start -->\n- #5 — outside/needs-review\n<!-- outside-queue:end -->\nfooter",
 };
 
-type TestPull = typeof pr & { body?: string | null; merged?: boolean; merged_at?: string | null };
+type TestPull = Omit<typeof pr, "base"> & {
+  base: { ref?: string; repo: { full_name: string } };
+  body?: string | null;
+  merged?: boolean;
+  merged_at?: string | null;
+};
 
 function fixture(pulls: TestPull[] = [pr], comments = [] as typeof approvals, reviews = [] as typeof review[], fresh = false) {
   const writes: unknown[] = [];
