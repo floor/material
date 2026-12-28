@@ -106,6 +106,76 @@ describe("approval rules", () => {
     }
   });
 
+  describe("lane outside-contributor unknown-lab rule", () => {
+    const head = "b".repeat(40);
+    const outsidePull = {
+      number: 2375,
+      state: "open",
+      draft: false,
+      author_association: "FIRST_TIME_CONTRIBUTOR",
+      updated_at: "2026-12-28T00:00:00Z",
+      base: { ref: "next", sha: "0".repeat(40) },
+      head: { sha: head, ref: "fix/typo", repo: { full_name: "alice-contributor/material", fork: true } },
+      user: { login: "alice-contributor", type: "User" },
+      body: "fix: typo",
+    };
+    const commit = (message: string, author = "alice-contributor") => ({
+      sha: "7".repeat(40),
+      parents: [{ sha: "0".repeat(40) }],
+      author: { login: author },
+      committer: { login: author },
+      commit: { message },
+    });
+    const sign = (id: number, model: string, at: string) => ({
+      id,
+      user: { login: "floor", type: "User" },
+      author_association: "OWNER",
+      created_at: at,
+      body: `Approve at ${head}\n\n**Agent:** ${model} · reviewer`,
+    });
+    const gemini = sign(1, "Gemini Neon 4", "2026-12-28T01:00:00Z");
+    const gemini2 = sign(2, "Gemini Pro 3", "2026-12-28T01:01:00Z");
+    const grok = sign(3, "Grok 4.7", "2026-12-28T01:02:00Z");
+    const snapshot = (commits: ReturnType<typeof commit>[], comments: LaneSnapshot["comments"] = []) => ({
+      format: APPROVAL_SNAPSHOT_FORMAT,
+      rulesRevision: rules.source.commit,
+      head,
+      comments,
+      reviews: [],
+      pull: outsidePull,
+      commits,
+    });
+
+    for (const [label, message] of [
+      ["unknown line", "fix: typo\n\nAgent: Acme Local Model 1 · contributor"],
+      ["no line", "fix: typo"],
+    ] as const) {
+      test(`lane: outside contributor ${label} is lab unknown and needs two different labs`, () => {
+        const noApproval = decideLane(snapshot([commit(message)]), rules);
+        expect(noApproval.ok).toBe(false);
+        expect(noApproval.refused).toEqual([]);
+        expect(noApproval.missing.length).toBeGreaterThan(0);
+        const oneApproval = decideLane(snapshot([commit(message)], [gemini]), rules);
+        expect(oneApproval.ok).toBe(false);
+        expect(oneApproval.refused).toEqual([]);
+        const twoOfOneLab = decideLane(snapshot([commit(message)], [gemini, gemini2]), rules);
+        expect(twoOfOneLab.ok).toBe(false);
+        expect(twoOfOneLab.refused).toEqual([]);
+        expect(twoOfOneLab.reviewerLabs).toEqual(["google"]);
+        const twoOfTwoLabs = decideLane(snapshot([commit(message)], [gemini, grok]), rules);
+        expect(twoOfTwoLabs.ok, twoOfTwoLabs.gaps.join("\n")).toBe(true);
+        expect(twoOfTwoLabs.reviewerLabs).toEqual(["google", "xai"]);
+        if (label === "unknown line") expect(noApproval.notes?.join("\n")).toContain("lab unknown");
+      });
+
+      test(`lane: team commit with an ${label} is refused`, () => {
+        const result = decideLane(snapshot([commit(message, "floor")], [gemini, grok]), rules);
+        expect(result.ok).toBe(false);
+        expect(result.refused.join("\n")).toMatch(/unrecognized Agent trailer|no terminal Agent trailer/);
+      });
+    }
+  });
+
   test("publish decision matches verifyCrossLabSign for every recorded release-labs approval", () => {
     for (const record of reviewLabs) {
       const authorLabs = detectLab(/^Agent:\s*([^·]+?)\s*·/.exec(record.trailer)?.[1] ?? "");

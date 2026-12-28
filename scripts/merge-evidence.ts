@@ -6,6 +6,7 @@ import { posix } from "node:path";
 import {
   isIgnoredCiLabelRun,
   isOutsideContributor,
+  isTeamCommit,
   listOpenPulls,
   matchesPullRequestRun,
   readCommitAgentTrailer,
@@ -284,6 +285,7 @@ export interface EvidenceResult {
   authorLabs: string[];
   fullCi: string[];
   behindBy: number | null;
+  notes?: string[];
   historySync?: {
     historyOnly: boolean;
     declaration?: { secondParent: string; releaseBranch: string };
@@ -626,7 +628,8 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
   const mayNeedCarriedPull = !outsidePr && commits.some(commit => {
     if ((commit.parents?.length ?? 0) > 1) return false;
     if (isVerifiedReleaseBotCommit(commit, pull.head.ref)) return false;
-    if (readCommitAgentTrailer(commit.commit?.message) !== null) return false;
+    const model = readCommitAgentTrailer(commit.commit?.message);
+    if (model !== null) return labOf(model, rules) === null && !isTeamCommit(commit);
     return !requiresOutsideCommitTrailer(commit);
   });
   if (hasCarriedPullReader && carriedNumbers.length > 0 && mayNeedCarriedPull) {
@@ -838,6 +841,7 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
   };
   const decision = decide("merge-evidence", snapshot, rules);
   for (const notice of decision.notices ?? []) console.log(`merge-evidence: ${notice}`);
+  for (const note of decision.notes ?? []) console.log(`merge-evidence: note: ${note}`);
   return {
     ok: decision.ok,
     pending: decision.pending,
@@ -849,6 +853,7 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
     authorLabs: decision.authorLabs,
     fullCi: decision.fullCi,
     behindBy: decision.behindBy,
+    ...(decision.notes && decision.notes.length > 0 ? { notes: decision.notes } : {}),
     ...(decision.historySync
       ? { historySync: decision.historySync as EvidenceResult["historySync"] }
       : {}),
