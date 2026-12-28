@@ -33,6 +33,22 @@ Older releases:
 
 ## [3.23.17] - 2026-12-28
 
+#### Thanks to our contributors
+
+A warm thank you to everyone who contributed fixes, tests and measurements against the Material Design specs to `material`:
+
+- **@chenxiaokeng666-prog** — dialog scrim dismissal test coverage (#1010)
+- **@Harshitranjan07** — measured the bottom app bar's corners against the spec (#1284)
+- **@jay23606** — fixes and tests across date picker, toolbar, chips, carousel, menu, select, sheets, icon button, tabs and spec checks (#1024, #1025, #1110, #1111, #1112, #1506, #1578, #1579, #1583, #1586, #1596, #1599)
+- **@kartikbhai23** — measured the default FAB's corners against the spec (#1297)
+- **@kumarayush08740-rgb** — spec checks for the date picker, floating toolbar and dialog (#1886, #1887, #1888)
+- **@luckey8031** — measured the loading indicator's corners against the spec (#1863, ships in 3.24.0)
+- **@mikhno351** — Windows declaration path handling and `shapeClip`/`polygonClip` shape helpers (#1995, #1999)
+- **@mir-ashiq** — radio, search, and dialog test coverage plus dialog headline colour measurement (#1014, #1015, #1021, #1029)
+- **@NginxL** — made the tooltip's `zIndex` option work, and tests for tabs, toolbar and menu options (#916, #917, #918, #919)
+- **@TariQMah** — measured the large badge's label font against the spec (#1756)
+- **@vuloc080611** — snackbar, dialog, navigation rail, drawer, and time picker tests plus spec checks for the bottom app bar and segmented buttons (#1701, #1705, #1706, #1740, #1741, #1757, #1758)
+
 ### Fixed
 
 - **SSR**: Solid and React preserve edits to text fields, checkboxes and selects during hydration. Later app writes still apply. (#2358)
