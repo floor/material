@@ -423,6 +423,17 @@ describe("scripts/guard-checks.ts", () => {
     expect(map.has("bun test test/build/release-automation.test.ts")).toBe(true);
   });
 
+  test("mixed package edits name an existing standalone check whose body was emptied", () => {
+    const name = "fixture-special:check";
+    const basePkg = { version: "3.17.1", scripts: { ...scripts, [name]: "bun run scripts/check-special.ts" } };
+    const headPkg = { ...basePkg, version: "3.17.2", scripts: { ...scripts, [name]: "" } };
+    const packageJsonDiff = diffPackageJson(basePkg, headPkg);
+    expect(packageJsonDiff.scriptsOnly).toBe(false);
+    const selected = selectGuardChecks({ files: ["package.json"], components, scripts: headPkg.scripts,
+      imports, matrixInputs, packageJsonDiff });
+    expect(selected.find(entry => entry.check === name)?.reasons).toContain(`package.json script ${name} changed`);
+  });
+
   test("package.json scripts-only change selects the changed script instead of the whole matrix", () => {
     const basePkg = { name: "material", version: "3.17.1", scripts: { ...scripts } };
     const headScripts = { ...scripts, "slider:check": `${scripts["slider:check"]} --strict` };
@@ -1128,12 +1139,14 @@ describe("scripts/guard-checks.ts", () => {
         return JSON.parse(lines[0]!) as {
           base: string;
           head: string;
+          coverageReview?: string[];
           jobs: { check: string; command: string; engine: string | null }[];
           picks: { command: string; kind: string; reason: string }[];
         };
       };
       const parsed = plan("");
-      expect(Object.keys(parsed).sort()).toEqual(["base", "head", "jobs", "picks"]);
+      expect(Object.keys(parsed).sort()).toEqual(["base", "coverageReview", "head", "jobs", "picks"]);
+      expect(parsed.coverageReview).toEqual(["scripts/check-zz-fixture-only.ts"]);
       expect(parsed.jobs.map(({ command }) => command)).toEqual(parsed.picks.map(({ command }) => command));
       expect(new Set(parsed.jobs.filter(({ check }) => check !== "zz-fixture-only:check").map(({ engine }) => engine)))
         .toEqual(new Set([null]));
@@ -1219,9 +1232,7 @@ describe("scripts/guard-checks.ts", () => {
       };
       expect(checkName in pkg.scripts).toBe(false);
       pkg.scripts[checkName] = `bunx --bun playwright test ${pwFile}`;
-      // #2099's real case: package.json changes beyond scripts (an exports
-      // entry) AND adds the script, so the narrow scripts-only path cannot
-      // pick it — only the head-tree browser-check loop can.
+      // #2099 changed exports and added a browser check in the same diff.
       pkg.exports = { ...(pkg.exports ?? {}), "./core/zz-head": "./dist/core/zz-head/index.js" };
       writeFileSync(join(repo, "package.json"), JSON.stringify(pkg, null, 2) + "\n");
       mkdirSync(join(repo, "browser-checks"), { recursive: true });
@@ -1245,8 +1256,7 @@ describe("scripts/guard-checks.ts", () => {
       const added = parsed.picks.find((pick) => pick.command === `bun run ${checkName}`);
       expect(added?.kind).toBe("browser");
       expect(added?.reason).toContain(`browser check file ${pwFile} in the head's package.json scripts`);
-      // The scripts-only package.json path must NOT have picked it.
-      expect(added?.reason ?? "").not.toContain(`package.json script ${checkName}`);
+      expect(added?.reason).toContain(`package.json script ${checkName} added`);
     } finally {
       rmSync(repo, { recursive: true, force: true });
     }

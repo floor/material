@@ -75,6 +75,7 @@ export const isGateSelectorFile = (file: string): boolean =>
   || file === "scripts/ci-checks.ts"
   || file === "scripts/merge-evidence.ts"
   || file === "scripts/ci-check-plan.ts"
+  || file === "scripts/ci-command-coverage.ts"
   || file === "scripts/gate-log.ts"
   || file === "scripts/release-scope.ts"
   || file.startsWith("scripts/ci-checks/");
@@ -85,6 +86,16 @@ export const unionCheckScripts = (
   headScripts?: Readonly<Record<string, string>>,
 ): Readonly<Record<string, string>> | undefined =>
   baseScripts ? { ...baseScripts, ...headScripts } : headScripts;
+
+/** Existing script names whose definition changed in the candidate. */
+export function changedCheckDefinitions(
+  base?: Readonly<Record<string, string>>,
+  head?: Readonly<Record<string, string>>,
+): string[] {
+  return base && head ? Object.keys(base).filter(name =>
+    /^[a-zA-Z0-9][a-zA-Z0-9._:/-]*$/.test(name) && Object.hasOwn(head, name) && base[name] !== head[name],
+  ).sort() : [];
+}
 
 /** The lane accepts plain selector commands and comparison-bound jobs need their exact inputs. */
 export function laneCommands(picks: readonly string[], comparison: CheckComparison): string[] {

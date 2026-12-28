@@ -19,7 +19,8 @@ import {
 import { prPolicyRequest, resolvePrPolicyTargets, type PrSignalRequest, type SignalPull } from "./pr-policy-signal";
 import { isVerifiedReleaseBotCommit, RELEASE_BOT_BRANCH_RE, RELEASE_BOT_LOGIN, verifyCrossLabSign } from "./release-on-merge";
 import { declaredEnginesOfCheck, gateOfJob, laneCoverageJobs, readRemoteLaneSelection, verifyGateLogCoverage, type GuardJob, type LaneCoverageContext, type LaneSelection } from "./gate-log";
-import { checksReferencingFile, formatCheckCommand, isGateSelectorFile, laneCommands, unionCheckScripts } from "./ci-check-plan";
+import { changedCheckDefinitions, checksReferencingFile, formatCheckCommand, isGateSelectorFile, laneCommands, unionCheckScripts } from "./ci-check-plan";
+import { changedBrowserSpecs, type CheckScriptCoverage } from "./ci-command-coverage";
 import { GROUPS, selectionRequiresFullGroups } from "./ci-checks";
 import { classifyReleasePr, isPackageJsonVersionOnly, type ReleaseType } from "./release-scope";
 import {
@@ -101,23 +102,27 @@ export const expectedCoverageJobs = (
     const command = `bun test ${file}`;
     addJob({ check: command, command, engine: null });
   }
+  const addScriptJob = (check: string, script: string): void => {
+    const command = formatCheckCommand(check, comparison);
+    const declared = declaredEnginesOfCheck(check);
+    const engines = declared.length ? declared : [isPlaywrightCommand(script) ? "chromium" : null];
+    for (const engine of engines) addJob({ check, command, engine });
+  };
+  if (changedFiles.includes("package.json")) {
+    for (const check of changedCheckDefinitions(options.baseScripts, options.headScripts)) {
+      if (!KNOWN_GROUP_CHECKS.has(check) && !jobs.some(job => job.check === check)
+          && !/(?:^check:|:check(?::|$)|:floor$)/.test(check)) continue;
+      addScriptJob(check, options.baseScripts?.[check] ?? "");
+      addScriptJob(check, options.headScripts?.[check] ?? "");
+    }
+  }
   // Resolve each revision before deduplicating the required job keys. A
   // candidate can keep a script name while changing the file it invokes.
   for (const scripts of [options.baseScripts, options.headScripts]) {
     if (!scripts) continue;
     for (const file of changedFiles.filter(isDirectCheckFile)) {
       for (const check of checksReferencingFile(file, scripts, KNOWN_GROUP_CHECKS)) {
-        const command = formatCheckCommand(check, comparison);
-        const declaredEngines = declaredEnginesOfCheck(check);
-        if (declaredEngines.length > 0) {
-          for (const engine of declaredEngines) {
-            addJob({ check, command, engine });
-          }
-        } else if (isPlaywrightCommand(scripts[check] ?? "")) {
-          addJob({ check, command, engine: "chromium" });
-        } else {
-          addJob({ check, command, engine: null });
-        }
+        addScriptJob(check, scripts[check] ?? "");
       }
     }
   }
@@ -254,6 +259,7 @@ export interface EvidenceInput {
   readLaneSelection?: (
     base: string, files: readonly string[], releaseType: ReleaseType | null, context: LaneCoverageContext,
   ) => LaneSelection | Promise<LaneSelection>;
+  readBrowserSpec?: (ref: string, file: string) => Promise<string | null>;
   readPackageJson?: (ref: string) => Record<string, unknown> | null | Promise<Record<string, unknown> | null>;
   compare: (base: string, head: string) => CompareInfo | null | Promise<CompareInfo | null>;
   run: (id: string) => RunInfo | null | Promise<RunInfo | null>;
@@ -1030,9 +1036,27 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
       const requiredJobs = releaseType === "docs"
         ? allJobs.filter(job => gateOfJob(job) === "static")
         : allJobs;
+      const baseScripts = laneSelection.baseScripts ?? effectiveCoverage.baseScripts;
+      const headScripts = effectiveCoverage.headScripts;
+      const scriptCoverage: CheckScriptCoverage | undefined = baseScripts && headScripts && !coverageUnavailable && !packageEvidenceInvalid
+        ? { baseScripts, headScripts, baseEngines: laneSelection.engines }
+        : undefined;
+      const readBrowserSpec = input.readBrowserSpec;
+      if (scriptCoverage && readBrowserSpec) {
+        const specs = await Promise.all(changedBrowserSpecs(scriptCoverage.baseScripts, scriptCoverage.headScripts, changedFiles)
+          .map(async file => [
+            file,
+            ...await Promise.all([readBrowserSpec(branchTip, file), readBrowserSpec(head, file)]),
+          ] as const));
+        const base = new Map(specs.map(([file, source]) => [file, source]));
+        const candidate = new Map(specs.map(([file, , source]) => [file, source]));
+        scriptCoverage.readBaseSpec = file => base.get(file) ?? null;
+        scriptCoverage.readHeadSpec = file => candidate.get(file) ?? null;
+      }
       const coverage = verifyGateLogCoverage(gateComment.body ?? "", requiredJobs, rules, {
         selectorCommands: laneCommands(picks, comparison),
         selectorFullCi: releaseType === "minor" || releaseType === "patch",
+        scriptCoverage,
         requireFullGroups,
         comparison,
         baseScripts: laneSelection.baseScripts ?? effectiveCoverage.baseScripts,
@@ -1720,6 +1744,16 @@ export async function main(
         commitPulls: sha => listCommitPulls(request, sha),
         removedFiles,
         readLaneSelection: (base, files, releaseType, context) => loadLaneSelection(repository, base, files, releaseType, context),
+        readBrowserSpec: async (ref, file) => {
+          const path = file.split("/").map(encodeURIComponent).join("/");
+          const response = await readRequest(`contents/${path}?ref=${encodeURIComponent(ref)}`);
+          if (response.status === 404) return null;
+          const payload = await readJson<{ content?: string; encoding?: string }>(response, `browser spec ${file} at ${ref.slice(0, 12)}`);
+          if (payload.encoding !== "base64" || typeof payload.content !== "string") {
+            throw new Error(`browser spec ${file} at ${ref.slice(0, 12)} has invalid contents`);
+          }
+          return Buffer.from(payload.content, "base64").toString("utf8");
+        },
         readPackageJson: async ref => {
           const label = `package.json at ${ref.slice(0, 12)}`;
           const response = await readRequest(`contents/package.json?ref=${encodeURIComponent(ref)}`);

@@ -33,13 +33,14 @@ import { browserSpecs } from "./browser-check-command";
 import { checkExercises, checksOfScript, componentFolders, componentImports, COVERS, DISPATCH_ONLY, elementIndex, GROUPS, hostGroups, NIGHTLY_ONLY, QUEUED_BRANCH, RELEASE_ONLY, select, SMOKE, type ElementIndex, type Imports } from "./ci-checks";
 import { formatGuardCheckLabel, isGateSelectorFile, unionCheckScripts, type CheckComparison } from "./ci-check-plan";
 import { mergeCheckManifests, parseCheckManifest, type CheckManifest } from "./ci-check-manifests";
+import { checkCommandCoverage, coverageReviewFiles, removedCheckScripts } from "./ci-command-coverage";
 import { componentStyles } from "./style-manifest";
 import { entries } from "./conformance/entries";
 import { compareMatrix } from "./conformance/matrix-changes";
 import { sourceFiles } from "./conformance/matrix-hash";
 import { matrixBindings, matrixBuildInputs, matrixFixtureInputs } from "./conformance/matrix-inputs";
 import { readMatrixIndex } from "./conformance/matrix-store";
-import { changedFilesBetween, gateReleaseType, laneCoverageJobs, loadLaneSelectionAtBase, unionGuardJobs, type GuardJob } from "./gate-log";
+import { changedFilesBetween, gateReleaseType, laneCoverageJobs, loadLaneSelectionAtBase, readCommittedFile, unionGuardJobs, type GuardJob } from "./gate-log";
 import { expectedCoverageJobs } from "./merge-evidence";
 import { PACKAGE_CHECKS, PACKAGE_JOB_CHECKS } from "./package-job-checks";
 
@@ -484,9 +485,7 @@ export function diffPackageJson(
     }
     return copy;
   };
-  if (canonicalJson(withoutScripts(base)) !== canonicalJson(withoutScripts(head))) {
-    return { scriptsOnly: false, added: [], changed: [], removed: [] };
-  }
+  const scriptsOnly = canonicalJson(withoutScripts(base)) === canonicalJson(withoutScripts(head));
   const baseScripts = (base.scripts && typeof base.scripts === "object" && !Array.isArray(base.scripts))
     ? base.scripts as Record<string, unknown>
     : {};
@@ -503,7 +502,7 @@ export function diffPackageJson(
   for (const name of Object.keys(baseScripts).sort()) {
     if (!(name in headScripts)) removed.push(name);
   }
-  return { scriptsOnly: true, added, changed, removed };
+  return { scriptsOnly, added, changed, removed };
 }
 
 interface ParsedGroup {
@@ -702,7 +701,7 @@ export function selectGuardChecks({ files, labels = [], components, scripts, imp
   const manifestFiles = files.filter((file) => /^scripts\/ci-checks\/[a-z0-9-]+\.json$/.test(file));
   const narrowCiChecks = (files.includes("scripts/ci-checks.ts") || manifestFiles.length > 0) && ciChecksDiff?.entriesOnly === true;
   const coveredCheckScripts = new Set<string>();
-  if (narrowPackageJson && packageJsonDiff) {
+  if (packageJsonDiff) {
     for (const name of packageJsonDiff.added) {
       if (!isGuardCheckScript(name)) continue;
       add(name, `package.json script ${name} added`);
@@ -889,7 +888,7 @@ export function selectGuardChecks({ files, labels = [], components, scripts, imp
       add(name, `browser check file ${file} in the head's package.json scripts`);
     }
   }
-  if (narrowPackageJson && packageJsonDiff) {
+  if (packageJsonDiff) {
     for (const name of [...packageJsonDiff.added, ...packageJsonDiff.changed]) {
       if (isGuardCheckScript(name)) explicitlyNamed.add(name);
     }
@@ -1333,6 +1332,19 @@ if (import.meta.main) {
       if (!reasons.has(command)) reasons.set(command, "merge evidence coverage");
     }
     jobs = unionGuardJobs(jobs, laneJobs, laneSelection.baseCoverage ?? [], coverage);
+    if (trustedScripts && headScripts) {
+      const removed = new Set(removedCheckScripts(trustedScripts, headScripts));
+      const commandGaps = checkCommandCoverage({
+        baseScripts: trustedScripts,
+        headScripts,
+        baseEngines: laneSelection.engines,
+        changedFiles: files,
+        readBaseSpec: file => readCommittedFile(baseCommit, file, root),
+        readHeadSpec: file => readCommittedFile(headCommit, file, root),
+      }, new Set(jobs.map(job => job.check)));
+      if (commandGaps.length) throw new Error(commandGaps.join("\n"));
+      jobs = jobs.filter(job => !removed.has(job.check));
+    }
   }
   if (docs) jobs = jobs.filter(job => job.engine === null);
   const picks = [...new Map(jobs.map(job => [job.command, {
@@ -1340,8 +1352,11 @@ if (import.meta.main) {
     kind: job.engine ? "browser" : guardKind(job.check),
     reason: reasons.get(job.command)!,
   }])).values()];
+  const coverageReview = isInnerBaseRun ? [] : coverageReviewFiles(files,
+    file => readCommittedFile(baseCommit, file, root), file => readCommittedFile(headCommit, file, root));
   if (json) {
-    console.log(JSON.stringify({ base: baseCommit, head: headCommit, picks, jobs }));
+    console.log(JSON.stringify({ base: baseCommit, head: headCommit, picks, jobs,
+      ...(coverageReview.length ? { coverageReview } : {}) }));
   } else {
     const names = new Map(jobs.map(job => [
       job.command,
@@ -1349,6 +1364,9 @@ if (import.meta.main) {
         ? formatGuardCheckLabel(job.check, comparison)
         : job.command,
     ]));
-    console.log(picks.map(({ command, reason }) => `${names.get(command)}  # ${reason}`).join("\n"));
+    console.log([
+      ...picks.map(({ command, reason }) => `${names.get(command)}  # ${reason}`),
+      ...coverageReview.map(file => `# Coverage review — look here: ${file}`),
+    ].join("\n"));
   }
 }

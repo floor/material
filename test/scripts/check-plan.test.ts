@@ -152,6 +152,23 @@ describe("#2171 shared check command formatting and trusted plan (4a)", () => {
     }
   });
 
+  test("a changed standalone check has a required row and a log note", () => {
+    const comparison = { base: BASE, head: HEAD, branch: "next" };
+    const check = "fixture-special:check";
+    const job = expectedCoverageJobs(["package.json"], comparison, {
+      baseScripts: { [check]: "bun run scripts/check-special.ts" },
+      headScripts: { [check]: "" },
+    }).find(item => item.check === check);
+    expect(job?.command).toBe(`bun run ${check}`);
+    const log = renderGateLog({
+      base: BASE, head: HEAD, lane: "fast", jobs: [job!], changedChecks: [check],
+      records: [{ command: job!.command, exitCode: 0, seconds: 1 }],
+      size: "own 0 B", signature: "**Agent:** Gemini Neon 4 · reviewer",
+    });
+    expect(log).toContain(`Changed check scripts: \`${check}\``);
+    expect(log).toContain(`| static | \`bun run ${check}\` | pass |`);
+  });
+
   test("script maps and all plan inputs trigger the base-selector union", () => {
     for (const file of [
       "package.json", "scripts/guard-checks.ts", "scripts/ci-checks.ts", "scripts/ci-checks/loading-indicator.json",

@@ -1,0 +1,193 @@
+import { describe, expect, test } from "bun:test";
+import { renderGateLog, verifyGateLogCoverage, type GuardJob, type RunRecord } from "../../scripts/gate-log";
+import { coverageReviewFiles, type CheckScriptCoverage } from "../../scripts/ci-command-coverage";
+import type { MergeEvidenceRules } from "../../scripts/merge-evidence";
+import fixture from "../../.github/merge-evidence-rules.json";
+
+const rules = fixture as MergeEvidenceRules;
+const comparison = { base: "1".repeat(40), head: "2".repeat(40), branch: "next" };
+const engines = ["chromium", "firefox", "webkit"];
+const pw = (file: string) => `bunx --bun playwright test browser-checks/${file}.pw.ts`;
+
+function coverage(
+  baseScripts: Record<string, string>,
+  headScripts: Record<string, string>,
+  planned = Object.keys(headScripts),
+  specCoverage: Partial<CheckScriptCoverage> = {},
+  changedFiles: string[] = [],
+  basePicks: string[] = [],
+) {
+  const jobs: GuardJob[] = planned.map(check => ({ check, command: `bun run ${check}`, engine: "chromium" }));
+  const records: RunRecord[] = jobs.map(job => ({ command: job.command, exitCode: 0, seconds: 1, declaredEngines: engines }));
+  const options = { comparison, changedFiles: changedFiles.length ? changedFiles : undefined, requireFullGroups: false,
+    selectorCommands: basePicks.map(check => `bun run ${check}`), scriptCoverage: { baseScripts, headScripts, ...specCoverage } };
+  const log = renderGateLog({
+    base: comparison.base, head: comparison.head, lane: "fast", jobs, records,
+    size: "own 0 B", signature: "**Agent:** Gemini Neon 4 · reviewer",
+  });
+  const expected = [...jobs, ...basePicks.map(check => ({ check, command: `bun run ${check}`, engine: "chromium" }))];
+  return verifyGateLogCoverage(log, expected, rules, options);
+}
+
+describe("changed check command coverage", () => {
+  for (const [label, command] of [
+    ["empty", ""],
+    ["a no-op", "true"],
+    ["allowed to ignore failures", `${pw("slider")} || true`],
+    ["an invalid browser selector", `BROWSERS=chromium,firefox,webkit ${pw("slider")} && ${pw("slider-ticks")}`],
+    ["unparseable", `${pw("slider")}; ${pw("slider-ticks")}`],
+    ["missing a file", `${pw("slider")}`],
+    ["missing engines", `${pw("slider")} --project=chromium && ${pw("slider-ticks")}`],
+    ["narrowed by a filter", `${pw("slider")} -g '@only$' && ${pw("slider-ticks")}`],
+  ] as const) {
+    test(`refuses a passing row when the changed check is ${label}`, () => {
+      const old = `${pw("slider")} && ${pw("slider-ticks")}`;
+      const result = coverage({ "slider:check": old }, { "slider:check": command });
+      expect(result.ok).toBe(false);
+      const gap = result.gaps.find(line => line.includes("slider:check"));
+      expect(gap).toContain(`Old command ${JSON.stringify(old)}`);
+      expect(gap).toContain(`new command ${JSON.stringify(command)}`);
+    });
+  }
+
+  test("preserves the base filter when moving a test to a sibling", () => {
+    const base = { "elements:check:a": `${pw("elements")} -g '@a$' && ${pw("a11y-name-role-a")}` };
+    const head = {
+      "elements:check:a": pw("a11y-name-role-a"),
+      "elements-sibling:check": `${pw("elements")} --grep '@a$'`,
+    };
+    expect(coverage(base, head).ok).toBe(true);
+    expect(coverage(base, { ...head, "elements-sibling:check": `${pw("elements")} --grep '@b$'` }).ok).toBe(false);
+    expect(coverage(base, { ...head, "elements-sibling:check": pw("elements") }).ok).toBe(true);
+  });
+
+  test("accepts the real core:check split at 26377cfa0 only when its new checks are planned", () => {
+    const files = [
+      "core", "direction-late-mount", "keyboard-focus", "timepicker-transitions",
+      "timepicker-seconds-width", "icon-button-shape-default",
+    ];
+    const base = { "core:check": files.map(pw).join(" && ") };
+    const head = Object.fromEntries(files.map(file => [`${file}:check`, pw(file)]));
+    expect(coverage(base, head).ok).toBe(true);
+    const omitted = "direction-late-mount:check";
+    const short = coverage(base, head, Object.keys(head).filter(check => check !== omitted));
+    expect(short.ok).toBe(false);
+    expect(short.gaps.join("\n")).toContain("direction-late-mount.pw.ts");
+  });
+});
+
+test("accepts the forced-colors split using the spec's declared engines", () => {
+  const name = "forced-colors-edges:check";
+  const sibling = "forced-colors-edges-firefox:check";
+  const command = pw("forced-colors-edges");
+  const base = { [name]: command };
+  const head = { [name]: `${command} --project=chromium`, [sibling]: `${command} --project=firefox` };
+  const declaration = 'engines("chromium", "firefox");';
+  const reader = { baseEngines: { [name]: engines }, readBaseSpec: () => declaration, readHeadSpec: () => declaration };
+  expect(coverage(base, head, [name, sibling], reader).ok).toBe(true);
+  expect(coverage(base, head, [name], reader).gaps.join("\n")).toContain("forced-colors-edges.pw.ts firefox");
+  const narrower = { ...reader, readHeadSpec: () => 'engines("chromium");' };
+  expect(coverage(base, head, [name, sibling], narrower).gaps.join("\n")).toContain("forced-colors-edges.pw.ts firefox");
+});
+
+test("accepts isolation for the existing Bun test commands", () => {
+  const base = { test: "bun test", "test:watch": "bun test --watch", "test:coverage": "bun test --coverage" };
+  const head = Object.fromEntries(Object.entries(base).map(([name, command]) => [name, command.replace("bun test", "bun test --isolate")]));
+  expect(coverage(base, head).ok).toBe(true);
+});
+
+test("checks changed spec engines even when its script and one-engine group stay fixed", () => {
+  const name = "slider:check";
+  const scripts = { [name]: pw("slider") };
+  const path = "browser-checks/slider.pw.ts";
+  const result = coverage(scripts, scripts, [name], {
+    baseEngines: { [name]: ["chromium"] },
+    readBaseSpec: () => 'engines("chromium", "firefox", "webkit");',
+    readHeadSpec: () => 'engines("chromium");',
+  }, [path]);
+  expect(result.ok).toBe(false);
+  expect(result.gaps.join("\n")).toContain(`${path} firefox`);
+  expect(result.gaps.join("\n")).toContain(`${path} webkit`);
+});
+
+test("parses indented or aliased declarations and ignores comments and strings", () => {
+  const name = "slider:check";
+  const command = pw("slider");
+  const source = [
+    'import { engines as ranIn } from "./fixtures";',
+    '// ranIn("chromium");',
+    'const note = \`',
+    'ranIn("chromium");',
+    '\`;',
+    '  ranIn("chromium", "firefox");',
+  ].join("\n");
+  const reader = { readBaseSpec: () => source, readHeadSpec: () => source };
+  expect(coverage({ [name]: command }, { [name]: `${command} --project=chromium --project=firefox` }, [name], reader).ok).toBe(true);
+  expect(coverage({ [name]: command }, { [name]: `${command} --project=chromium` }, [name], reader).ok).toBe(false);
+});
+
+test("refuses a declaration whose engine arguments are dynamic", () => {
+  const name = "slider:check";
+  const command = pw("slider");
+  const result = coverage({ [name]: command }, { [name]: `${command} --project=chromium --project=firefox --project=webkit` }, [name], {
+    readBaseSpec: () => 'engines(...runtimeEngines);',
+    readHeadSpec: () => "",
+  });
+  expect(result.ok).toBe(false);
+  expect(result.gaps.join("\n")).toContain("engine declaration");
+});
+
+test("a removed check can be renamed only when its files still run", () => {
+  const old = { "original:check": pw("slider") };
+  const planned = ["replacement:check"];
+  const basePicks = ["original:check"];
+  expect(coverage(old, { "replacement:check": pw("slider") }, planned, {}, [], basePicks).ok).toBe(true);
+  const lost = coverage(old, { "replacement:check": pw("slider-ticks") }, planned, {}, [], basePicks);
+  expect(lost.ok).toBe(false);
+  expect(lost.gaps.join("\n")).toContain("original:check");
+});
+
+test("accepts a complete split of simple grep alternatives", () => {
+  const command = pw("slider");
+  const base = { "slider:check": `${command} -g '@a|@b'` };
+  const head = { "slider:check": `${command} -g '@a'`, "slider-other:check": `${command} -g '@b'` };
+  expect(coverage(base, head).ok).toBe(true);
+  expect(coverage(base, head, ["slider:check"]).ok).toBe(false);
+});
+
+test("accepts the engine-parity scripts when a split retains the same ENGINES", () => {
+  const file = (name: string) => `ENGINES=chromium,firefox,webkit bun run test/pages/components/carousel/engine-option/${name}.ts`;
+  const base = { "carousel-engine:check": `${file("focus")} && ${file("element")}` };
+  const head = { "carousel-engine:check": file("focus"), "carousel-element:check": file("element") };
+  expect(coverage(base, head).ok).toBe(true);
+  expect(coverage(base, { ...head, "carousel-element:check": file("element").replace(",firefox", "") }).ok).toBe(false);
+});
+
+test("names review-only changes in the gate log without refusing them", () => {
+  const focus = "browser-checks/focus.pw.ts";
+  const config = "playwright.config.ts";
+  const check = "scripts/check-special.ts";
+  const retained = "browser-checks/retained.pw.ts";
+  const changed = [focus, config, check, retained];
+  const base = (file: string) => file === retained ? 'test.skip("old", () => {});' : "";
+  const head = (file: string) => file === focus ? 'test.only("new", () => {});' : base(file);
+  const review = coverageReviewFiles(changed, base, head);
+  expect(review).toEqual([focus, config, check]);
+  const log = renderGateLog({
+    base: comparison.base, head: comparison.head, lane: "fast", jobs: [], records: [],
+    size: "own 0 B", signature: "**Agent:** Gemini Neon 4 · reviewer", coverageReview: review,
+  });
+  expect(log).toContain(`Coverage review — look here: \`${focus}\`, \`${config}\`, \`${check}\``);
+});
+
+test("a one-engine group cannot hide lost engines in a changed command", () => {
+  const name = "slider:check";
+  const command = pw("slider");
+  const result = coverage({ [name]: command }, { [name]: `${command} --project=chromium` }, [name], {
+    baseEngines: { [name]: ["chromium"] },
+    readBaseSpec: () => 'engines("chromium", "firefox", "webkit");',
+    readHeadSpec: () => 'engines("chromium");',
+  });
+  expect(result.ok).toBe(false);
+  expect(result.gaps.join("\n")).toContain("browser-checks/slider.pw.ts firefox");
+});

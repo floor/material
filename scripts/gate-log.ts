@@ -20,7 +20,8 @@ import { stripVTControlCharacters } from "node:util";
 import { pack, packBySeconds, runUnit, unitFailed, type Timings } from "../browser-checks/timings";
 import type { BrowserSpec } from "./browser-check-command";
 import { GROUPS, QUEUED_BRANCH, selectionRequiresFullGroups } from "./ci-checks";
-import { formatCheckCommand, isGateSelectorFile, laneCommands, normalizeExpectedCommand, unionCheckScripts } from "./ci-check-plan";
+import { changedCheckDefinitions, formatCheckCommand, isGateSelectorFile, laneCommands, normalizeExpectedCommand, unionCheckScripts } from "./ci-check-plan";
+import { checkCommandCoverage, coverageReviewFiles, removedCheckScripts, type CheckScriptCoverage } from "./ci-command-coverage";
 import { noBrowserUnitsResult, planBrowserChecks, withBrowserSpecs, type BrowserGatePlan, type BrowserGateUnit } from "./gate-browser-plan";
 import { planDigest, readRunEvidence, RUN_SCOPES, type LanePacking, type RunItem, type RunMode, type RunScope, type RunStart } from "./gate-run-evidence";
 import { laneOfChangedFiles, parseGateLog, resolveThemeCorePaths, type MergeEvidenceRules, type ParsedGateLog } from "./merge-evidence";
@@ -78,6 +79,8 @@ export interface RenderGateLogOptions {
   fullCi?: string;
   fullCiCheck?: FullCiChecker;
   extraRecords?: readonly RunRecord[];
+  changedChecks?: readonly string[];
+  coverageReview?: readonly string[];
   browserPlan?: BrowserGatePlan;
   /** Rules and changed files used to derive the lane; when supplied, a mismatched lane is refused. */
   rules?: MergeEvidenceRules;
@@ -90,6 +93,7 @@ export interface VerifyGateLogOptions {
   selectorCommands?: readonly string[];
   /** Stable releases can prove browser rows with their verified Full CI run. */
   selectorFullCi?: boolean;
+  scriptCoverage?: CheckScriptCoverage;
   /** Require every browser check in `GROUPS` (e.g. for a release gate log). */
   requireFullGroups?: boolean;
   /** Comparison metadata for formatting GROUPS commands (e.g. MATRIX_BASE_SHA=<base>). */
@@ -461,6 +465,9 @@ export function renderGateLog(options: RenderGateLogOptions): string {
     `Total: ${total} s`,
   );
   if (failureDetails.length) lines.push("", "Failure diagnostics", "", ...failureDetails);
+  const changedChecks = options.changedChecks?.filter(check => jobs.some(job => job.check === check));
+  if (changedChecks?.length) lines.push("", `Changed check scripts: ${changedChecks.map(check => `\`${check}\``).join(", ")}`);
+  if (options.coverageReview?.length) lines.push("", `Coverage review — look here: ${options.coverageReview.map(file => `\`${file}\``).join(", ")}`);
   lines.push("", signature.trim());
   return `${lines.join("\n")}\n`;
 }
@@ -496,7 +503,10 @@ export function verifyGateLogCoverage(
   const hasPassingFullBunTest = byCommand.get("bun test")?.result === "pass";
 
   const comparison = options.comparison;
-  const selectorCommands = new Set(options.selectorCommands);
+  const scriptCoverage = options.scriptCoverage;
+  const removed = new Set(removedCheckScripts(scriptCoverage?.baseScripts, scriptCoverage?.headScripts));
+  const retiredCommands = new Set([...removed].flatMap(check => [formatCheckCommand(check, comparison), `bun run ${check}`]));
+  const selectorCommands = new Set(options.selectorCommands?.filter(command => !retiredCommands.has(command)));
   const jobsToCheck = requireFullGroups
     ? withFullGroups(expectedJobs, comparison, unionCheckScripts(options.baseScripts, options.headScripts))
     : expectedJobs;
@@ -504,6 +514,7 @@ export function verifyGateLogCoverage(
   const expectedByCommand = new Map<string, { isBrowser: boolean }>();
   const expectedEngines = new Set<string>();
   for (const job of jobsToCheck) {
+    if (removed.has(job.check)) continue;
     const command = selectorCommands.has(job.command)
       ? job.command
       : normalizeExpectedCommand(job.check, job.command, comparison);
@@ -575,10 +586,21 @@ export function verifyGateLogCoverage(
     }
   }
 
+  const commandGaps = scriptCoverage ? checkCommandCoverage({ ...scriptCoverage, changedFiles: options.changedFiles }, new Set([
+    ...jobsToCheck.filter(job => removed.has(job.check)).map(job => job.check),
+    ...Object.keys(scriptCoverage.headScripts).filter(check => {
+      const row = byCommand.get(formatCheckCommand(check, comparison)) ?? byCommand.get(`bun run ${check}`);
+      if (row?.result === "pass") return true;
+      if (!options.selectorFullCi || row?.gate !== "browser") return false;
+      const full = FULL_CI_NA_RE.exec(row.result)?.[1];
+      return full !== undefined && parsed.fullCi.includes(full);
+    }),
+  ])) : [];
   const missingSelectorCommands = missing.filter(command => selectorCommands.has(command));
   const gaps = [
     ...parsed.gaps,
     ...laneGaps,
+    ...commandGaps,
     ...(missingSelectorCommands.length
       ? [`the gate log is missing passing rows for selector picks: ${missingSelectorCommands.join(", ")}`]
       : []),
@@ -1119,9 +1141,13 @@ async function runSubcommand(argv: readonly string[]): Promise<number> {
   const docs = comparison.branch === "main"
     && gateReleaseType(comparison, changedFilesBetween(plan.base, plan.head)) === "docs";
   const fullGroups = !docs && (flags.has("full-groups") || releaseFlag === "minor");
-  const scripts = unionCheckScripts(readHeadPackageScripts(plan.base), readHeadPackageScripts(plan.head));
-  const jobs = fullGroups ? withFullGroups(plan.jobs, comparison, scripts)
+  const baseScripts = readHeadPackageScripts(plan.base);
+  const headScripts = readHeadPackageScripts(plan.head);
+  const scripts = unionCheckScripts(baseScripts, headScripts);
+  const removed = new Set(removedCheckScripts(baseScripts, headScripts));
+  const allJobs = fullGroups ? withFullGroups(plan.jobs, comparison, scripts)
     : docs ? plan.jobs.filter(job => gateOfJob(job) !== "browser") : plan.jobs;
+  const jobs = allJobs.filter(job => !removed.has(job.check));
   const wanted = browserRunner(flags);
   const browserPlan = wanted === "planner" && (scope === "all" || scope === "browser") && existsSync("browser-checks/timings.ts")
     ? browserPlanAtHead(jobs, plan.head)
@@ -1169,11 +1195,16 @@ async function changedFilesAndCorePaths(base: string, head: string): Promise<{ c
   return { changedFiles, extraCorePaths };
 }
 
+export function readCommittedFile(ref: string, file: string, repoRoot = process.cwd()): string | null {
+  const result = Bun.spawnSync(["git", "-C", repoRoot, "show", `${ref}:${file}`], { stdout: "pipe", stderr: "pipe" });
+  return result.exitCode === 0 ? result.stdout.toString() : null;
+}
+
 function readPackageAt(ref: string, repoRoot = process.cwd()): Record<string, unknown> | null {
-  const res = Bun.spawnSync(["git", "-C", repoRoot, "show", `${ref}:package.json`], { stdout: "pipe", stderr: "pipe" });
-  if (res.exitCode !== 0) return null;
+  const contents = readCommittedFile(ref, "package.json", repoRoot);
+  if (contents === null) return null;
   try {
-    return JSON.parse(res.stdout.toString()) as Record<string, unknown>;
+    return JSON.parse(contents) as Record<string, unknown>;
   } catch {
     return null;
   }
@@ -1236,14 +1267,18 @@ async function renderSubcommand(argv: readonly string[]): Promise<number> {
     console.error("gate-log render: refusing to render a release gate log without --full-groups (release PRs must cover the full GROUPS + guard-checks set).");
     return 1;
   }
-  const scripts = unionCheckScripts(readHeadPackageScripts(plan.base), readHeadPackageScripts(plan.head));
-  const jobs = fullGroups ? withFullGroups(plan.jobs, comparison, scripts)
+  const baseScripts = readHeadPackageScripts(plan.base);
+  const headScripts = readHeadPackageScripts(plan.head);
+  const scripts = unionCheckScripts(baseScripts, headScripts);
+  const removed = new Set(removedCheckScripts(baseScripts, headScripts));
+  const allJobs = fullGroups ? withFullGroups(plan.jobs, comparison, scripts)
     : docs ? plan.jobs.filter(job => gateOfJob(job) !== "browser") : plan.jobs;
+  const jobs = allJobs.filter(job => !removed.has(job.check));
   if (changedFiles.length) assertTrustedSelectorRef(plan.base, branch);
   const laneSelection = loadLaneSelectionAtBase(plan.base, plan.head, process.cwd(), releaseType, {
     comparison, removedFiles: changedFilesBetween(plan.base, plan.head, process.cwd(), true),
   });
-  const selectorCommands = laneCommands(laneSelection.picks, comparison);
+  const selectorCommands = laneCommands(laneSelection.picks.filter(check => !removed.has(check)), comparison);
   const planned = new Set(jobs.map(job => job.command));
   const missing = selectorCommands.filter(command => !planned.has(command));
   if (missing.length) {
@@ -1255,13 +1290,25 @@ async function renderSubcommand(argv: readonly string[]): Promise<number> {
       ? loadGuardPlanFromBase(plan.base, plan.head, process.cwd(), plan.base, branch).jobs
       : [];
     const missingBaseline = [...new Set([...baseGuardJobs, ...(laneSelection.baseCoverage ?? [])]
-      .filter(job => !docs || gateOfJob(job) !== "browser")
+      .filter(job => (!docs || gateOfJob(job) !== "browser") && !removed.has(job.check))
       .map(job => normalizeExpectedCommand(job.check, job.command, comparison))
       .filter(command => !planned.has(command)))];
     if (missingBaseline.length) {
       console.error(`gate-log render: plan is missing base guard picks: ${missingBaseline.join(", ")}`);
       return 1;
     }
+  }
+  const commandGaps = checkCommandCoverage({
+    baseScripts: laneSelection.baseScripts ?? readHeadPackageScripts(plan.base) ?? {},
+    headScripts: headScripts ?? {},
+    baseEngines: laneSelection.engines,
+    changedFiles,
+    readBaseSpec: file => readCommittedFile(plan.base, file),
+    readHeadSpec: file => readCommittedFile(plan.head, file),
+  }, new Set(allJobs.map(job => job.check)));
+  if (commandGaps.length) {
+    for (const gap of commandGaps) console.error(`gate-log render: ${gap}`);
+    return 1;
   }
   let browserPlan: BrowserGatePlan | undefined;
   let timings: GateLaneTimings | undefined;
@@ -1297,6 +1344,8 @@ async function renderSubcommand(argv: readonly string[]): Promise<number> {
     jobs,
     records,
     extraRecords,
+    changedChecks: changedCheckDefinitions(baseScripts, headScripts),
+    coverageReview: coverageReviewFiles(changedFiles, file => readCommittedFile(plan.base, file), file => readCommittedFile(plan.head, file)),
     size,
     signature,
     fullCi,
@@ -1410,6 +1459,13 @@ async function verifySubcommand(argv: readonly string[]): Promise<number> {
   const result = verifyGateLogCoverage(body, jobs, rules, {
     selectorCommands,
     selectorFullCi: releaseType === "minor" || releaseType === "patch",
+    scriptCoverage: baseScripts && headScripts ? {
+      baseScripts,
+      headScripts,
+      baseEngines: selections[0]?.engines,
+      readBaseSpec: file => readCommittedFile(base, file),
+      readHeadSpec: file => readCommittedFile(head, file),
+    } : undefined,
     requireFullGroups: fullGroups,
     comparison,
     fullCiCheck: (id, verifiedHead) => verifyFullCiRun(id, verifiedHead, repo),
