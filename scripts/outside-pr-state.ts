@@ -402,12 +402,22 @@ async function reconcileClaims(
     if (issue.pull_request || typeof issue.number !== "number") continue;
     cache.set(issue.number, issue);
     labeledNumbers.add(issue.number);
-    if (!skipRemovals && !desired.has(issue.number)) await removeClaim(api, issue.number, issue);
+    if (!skipRemovals && !desired.has(issue.number)) {
+      try {
+        await removeClaim(api, issue.number, issue);
+      } catch (error) {
+        errors.push(`remove claim #${issue.number}: ${errorMessage(error)}`);
+      }
+    }
   }
   const addedClaims = new Set<number>();
   for (const number of desired) {
     if (labeledNumbers.has(number)) continue;
-    if (await addClaim(api, cache, number)) addedClaims.add(number);
+    try {
+      if (await addClaim(api, cache, number)) addedClaims.add(number);
+    } catch (error) {
+      errors.push(`add claim #${number}: ${errorMessage(error)}`);
+    }
   }
   if (!sweep && !addedClaims.size) return;
   const activeClaims = skipRemovals ? new Set([...labeledNumbers, ...desired]) : desired;
