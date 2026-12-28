@@ -242,7 +242,12 @@ export async function rehearseBackportPlan(input: BackportRehearsalInput) {
         (pr.merged === true || pr.merged_at != null || (pr.merged == null && pr.merged_at === undefined))
         && (!pr.base?.ref || pr.base.ref === "next")
         && (!pr.base?.repo?.full_name || pr.base.repo.full_name === repository));
-      const merged = await Promise.all(candidates.map(pr => exactNextPull(api, repository, sha, pr)));
+      const refreshed = await Promise.allSettled(candidates.map(pr => exactNextPull(api, repository, sha, pr)));
+      const merged = refreshed.flatMap(result => result.status === "fulfilled" ? [result.value] : []);
+      if (merged.length === 0) {
+        const failed = refreshed.find(result => result.status === "rejected");
+        if (failed) throw failed.reason;
+      }
       return merged.filter(pr => pr.labels!.some(label => label.name === "backport"));
     }));
     for (const pr of linked.flat()) required.add(pr.number);

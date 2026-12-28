@@ -242,6 +242,17 @@ describe("release backport plan", () => {
     });
   }
 
+  test("keeps the refreshed exact next PR when a second association refers to another merge", async () => {
+    const { input, source } = fixture();
+    const read = input.read;
+    const unrelated = { ...source, number: 2354, merge_commit_sha: "c".repeat(40) };
+    input.read = (uri, ...args) => uri.startsWith(`commits/${sourceMerge}/pulls?`)
+      ? Promise.resolve(Response.json([{ ...source, merge_commit_sha: undefined }, unrelated])) : read(uri, ...args);
+    input.api = async <T>(path: string) => (path.endsWith("/2353") ? source : unrelated) as T;
+
+    expect(await rehearseBackportPlan(input)).toMatchObject({ carried: [2353], failures: [], pending: [] });
+  });
+
   test("refuses an associated merged next PR whose refreshed merge SHA still differs", async () => {
     const { input, source } = fixture();
     const read = input.read;
