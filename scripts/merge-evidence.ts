@@ -15,7 +15,7 @@ import {
   type JobSummary,
   type OpenPullHead,
 } from "./main-ci-proof";
-import { CLAIM_LABEL, checkOutsideClaims, fixedIssueResult } from "./outside-claims";
+import { CLAIM_LABEL, carriedPullNumbers, checkOutsideClaims, fixedIssueResult } from "./outside-claims";
 import { prPolicyRequest, resolvePrPolicyTargets, type PrSignalRequest, type SignalPull } from "./pr-policy-signal";
 import { isVerifiedReleaseBotCommit, RELEASE_BOT_BRANCH_RE, RELEASE_BOT_LOGIN, verifyCrossLabSign } from "./release-on-merge";
 import { gateOfJob, verifyGateLogCoverage, type GuardJob } from "./gate-log";
@@ -207,10 +207,9 @@ export interface Commit {
   };
 }
 
-export interface CommitPull {
-  number?: number;
-  user?: { login?: string; type?: string } | null;
-  author_association?: string;
+export interface CarriedPullEvidence {
+  pull: Pick<Pull, "number" | "user" | "author_association"> & { base?: { repo?: { full_name?: string } | null } | null };
+  commits: readonly { sha: string }[];
 }
 
 export interface Comment {
@@ -300,7 +299,12 @@ export interface EvidenceInput {
   compare: (base: string, head: string) => CompareInfo | null | Promise<CompareInfo | null>;
   run: (id: string) => RunInfo | null | Promise<RunInfo | null>;
   runJobs: (id: string) => JobSummary[] | null | Promise<JobSummary[] | null>;
-  commitPulls?: (sha: string) => CommitPull[] | null | Promise<CommitPull[] | null>;
+  readCarriedPull?: (number: number) => CarriedPullEvidence | null | Promise<CarriedPullEvidence | null>;
+  /** Read-only replay facts and release-branch proof for a standalone two-parent history sync. */
+  historySync?: {
+    replay: HistorySyncReplay;
+    releaseProof?: HistorySyncReleaseProof;
+  };
 }
 
 export interface EvidenceResult {
@@ -810,7 +814,8 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
   const releaseBotPr = isReleaseBotPr(pull, rules.repository);
   const outsidePr = !releaseBotPr && isOutsideContributor(pull);
   if (!outsidePr && Array.isArray(input.openPulls)) {
-    const claimCheck = checkOutsideClaims(pull, input.openPulls, input.claimedIssues ?? new Set(), rules.repository);
+    const branchCommits = new Set(commits.map(commit => commit.sha));
+    const claimCheck = checkOutsideClaims(pull, input.openPulls, input.claimedIssues ?? new Set(), rules.repository, branchCommits);
     if (claimCheck.conflict) refused.push(claimCheck.conflict);
     for (const notice of claimCheck.notices) console.log(`merge-evidence: ${notice}`);
   }
@@ -833,6 +838,9 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
   const authors = authorLabs(commits, rules, pull.head.ref);
   const hasVerifiedBotCommit = commits.some(commit => isVerifiedReleaseBotCommit(commit, pull.head.ref));
   let unattributedCommits = 0;
+  let hasCarriedOutsideCommit = false;
+  const carriedPullCache = new Map<number, CarriedPullEvidence | null>();
+  const carriedNumbers = !outsidePr ? carriedPullNumbers(pull.body) : new Set<number>();
   for (const commit of commits) {
     if ((commit.parents?.length ?? 0) > 1) continue;
     if (isVerifiedReleaseBotCommit(commit, pull.head.ref)) continue;
@@ -850,8 +858,24 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
       continue;
     }
     if (outsidePr) continue;
-    const carryingPulls = input.commitPulls ? await input.commitPulls(commit.sha) : null;
-    if (Array.isArray(carryingPulls) && carryingPulls.some(isOutsideContributor)) {
+    let carriedMatch = false;
+    if (carriedNumbers.size > 0 && input.readCarriedPull) {
+      for (const number of carriedNumbers) {
+        let carried = carriedPullCache.get(number);
+        if (carried === undefined) {
+          carried = await input.readCarriedPull(number);
+          carriedPullCache.set(number, carried);
+        }
+        if (!carried || !isOutsideContributor(carried.pull)) continue;
+        if (carried.pull.base?.repo?.full_name && carried.pull.base.repo.full_name !== rules.repository) continue;
+        if (carried.commits.some(entry => entry.sha === commit.sha)) {
+          carriedMatch = true;
+          break;
+        }
+      }
+    }
+    if (carriedMatch) {
+      hasCarriedOutsideCommit = true;
       continue;
     }
     unattributedCommits++;
@@ -1166,10 +1190,13 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
 
     const effectiveLane = lane ?? (releaseBase ? "core" : derivedLane);
     const laneRule = rules.lanes[effectiveLane];
+    const requiredReviewers = laneRule
+      ? (hasCarriedOutsideCommit ? Math.max(laneRule.reviewers, 2) : laneRule.reviewers)
+      : 0;
     if (!laneRule) {
       refused.push(`rules have no lane ${effectiveLane}`);
-    } else if (reviewerLabs.length < laneRule.reviewers) {
-      missing.push(`cross-lab signatures at head (${effectiveLane} lane): need ${laneRule.reviewers} distinct lab(s), have ${reviewerLabs.length} (${reviewerLabs.join(", ") || "none"})`);
+    } else if (reviewerLabs.length < requiredReviewers) {
+      missing.push(`cross-lab signatures at head (${effectiveLane} lane): need ${requiredReviewers} distinct lab(s), have ${reviewerLabs.length} (${reviewerLabs.join(", ") || "none"})`);
     }
 
     if (pull.base.ref === "main") {
@@ -1320,16 +1347,45 @@ async function readClaimedIssues(read: Request, pull: Pull): Promise<Set<number>
   return claimed;
 }
 
-const listCommitPulls = async (request: Request, sha: string): Promise<CommitPull[] | null> => {
-  const values: CommitPull[] = [];
+const readCarriedPullEvidence = async (read: Request, number: number): Promise<CarriedPullEvidence | null> => {
+  const carriedPull = await retryEvidenceRead(async () => {
+    const response = await read(`pulls/${number}`);
+    if (response.status === 404 || response.status === 410) return null;
+    if (!response.ok) throw new TransientEvidenceReadError(`carried PR #${number} returned ${response.status}`);
+    let data: unknown;
+    try {
+      data = await response.json();
+    } catch {
+      throw new TransientEvidenceReadError(`carried PR #${number} returned invalid JSON`);
+    }
+    if (!data || typeof data !== "object" || Array.isArray(data)) {
+      throw new TransientEvidenceReadError(`carried PR #${number} returned unexpected payload`);
+    }
+    return data as CarriedPullEvidence["pull"];
+  });
+  if (!carriedPull) return null;
+  if (!isOutsideContributor(carriedPull)) return { pull: carriedPull, commits: [] };
+  const commits: { sha: string }[] = [];
   for (let page = 1; ; page++) {
-    const response = await request(`commits/${sha}/pulls?per_page=100&page=${page}`);
-    if (response.status === 404) return null;
-    if (!response.ok) throw new Error(`commits/${sha}/pulls page ${page} returned ${response.status}`);
-    const data = await response.json();
-    if (!Array.isArray(data)) throw new Error(`commits/${sha}/pulls page ${page} did not return a JSON array`);
-    values.push(...(data as CommitPull[]));
-    if (!/rel="next"/.test(response.headers.get("link") ?? "")) return values;
+    const { items, hasNext } = await retryEvidenceRead(async () => {
+      const response = await read(`pulls/${number}/commits?per_page=100&page=${page}`);
+      if (!response.ok) throw new TransientEvidenceReadError(`carried PR #${number} commits page ${page} returned ${response.status}`);
+      let data: unknown;
+      try {
+        data = await response.json();
+      } catch {
+        throw new TransientEvidenceReadError(`carried PR #${number} commits page ${page} returned invalid JSON`);
+      }
+      if (!Array.isArray(data)) {
+        throw new TransientEvidenceReadError(`carried PR #${number} commits page ${page} did not return a JSON array`);
+      }
+      return {
+        items: data as { sha: string }[],
+        hasNext: /rel="next"/.test(response.headers.get("link") ?? ""),
+      };
+    });
+    commits.push(...items);
+    if (!hasNext) return { pull: carriedPull, commits };
   }
 };
 
@@ -1589,7 +1645,7 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
           return await readJson<RunInfo>(response, `run ${id}`);
         },
         runJobs: id => listRunJobs(readRequest, id),
-        commitPulls: sha => listCommitPulls(request, sha),
+        readCarriedPull: number => readCarriedPullEvidence(readRequest, number),
         removedFiles,
         readPackageJson: async ref => {
           const label = `package.json at ${ref.slice(0, 12)}`;

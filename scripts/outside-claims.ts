@@ -103,6 +103,7 @@ export function checkOutsideClaims(
   openPulls: readonly ClaimPull[],
   claimedIssues: ReadonlySet<number>,
   repository = "floor/material",
+  branchCommits: ReadonlySet<string> = new Set(),
 ): OutsideClaimCheck {
   const notices: string[] = [];
   const pass = (): OutsideClaimCheck => ({ conflict: null, notices });
@@ -133,7 +134,10 @@ export function checkOutsideClaims(
     const overlap = [...linked.issues]
       .filter(number => fixed.issues.has(number) && (claimedIssues.has(number) || !waitingOnAuthor))
       .sort((a, b) => a - b);
-    if (!overlap.length || carried.has(other.number)) continue;
+    const carriesHead = carried.has(other.number)
+      && typeof other.head?.sha === "string"
+      && branchCommits.has(other.head.sha);
+    if (!overlap.length || carriesHead) continue;
     conflicts.push({ pull: other.number, issues: overlap });
   }
   if (!conflicts.length) return pass();
@@ -141,7 +145,7 @@ export function checkOutsideClaims(
   const pulls = conflicts.map(conflict => `#${conflict.pull}`).join(", ");
   const carries = conflicts.map(conflict => `"Carries #${conflict.pull}"`).join(", ");
   return {
-    conflict: `Fixes ${issues.map(number => `#${number}`).join(", ")} with open outside PR ${pulls}; add ${carries} to this PR body or wait for it to close.`,
+    conflict: `Fixes ${issues.map(number => `#${number}`).join(", ")} with open outside PR ${pulls}; merge their branch into ours and add ${carries} to this PR body, or wait for it to close.`,
     notices,
   };
 }
@@ -151,6 +155,7 @@ export function outsideClaimConflict(
   openPulls: readonly ClaimPull[],
   claimedIssues: ReadonlySet<number>,
   repository = "floor/material",
+  branchCommits: ReadonlySet<string> = new Set(),
 ): string | null {
-  return checkOutsideClaims(pull, openPulls, claimedIssues, repository).conflict;
+  return checkOutsideClaims(pull, openPulls, claimedIssues, repository, branchCommits).conflict;
 }
