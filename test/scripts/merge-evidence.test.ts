@@ -160,7 +160,10 @@ const fullReleaseLog = (options: {
     comparison,
     scripts,
   );
-  const records: RunRecord[] = [...new Set(jobs.map(job => job.command))]
+  const baseBoundPlain = jobs
+    .filter(job => job.check === "matrix:check" || job.check === "bottom-app-bar-toolbar:check")
+    .map(job => `bun run ${job.check}`);
+  const records: RunRecord[] = [...new Set([...jobs.map(job => job.command), ...baseBoundPlain])]
     .map(command => ({ command, exitCode: 0, seconds: 1 }));
   return renderGateLog({
     base: options.base,

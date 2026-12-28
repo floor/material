@@ -324,11 +324,19 @@ export function renderGateLog(options: RenderGateLogOptions): string {
   const hasPassingFullBunTest = allBunTestRecords.length > 0 && allBunTestRecords.every((rec) => rec.exitCode === 0);
 
   // Group expected jobs by canonical command in selector order.
-  // For matrix:check and bottom-app-bar-toolbar:check, enforce the single
-  // base-bound form so plain duplicates never run or render alongside it.
+  // matrix:check and bottom-app-bar-toolbar:check keep the comparison-bound
+  // row as required; a plain row is rendered separately when that form ran.
   const renderComparison: GuardComparisonRef = { base, branch: "next", head };
+  const baseBoundJobChecks = new Set<string>();
+  const explicitPlainChecks = new Set<string>();
   const grouped = new Map<string, { job: GuardJob; command: string; isBrowser: boolean }>();
   for (const job of jobs) {
+    if (BASE_BOUND_BROWSER_CHECKS.has(job.check)) {
+      baseBoundJobChecks.add(job.check);
+      if (job.command === job.check || job.command === `bun run ${job.check}`) {
+        explicitPlainChecks.add(job.check);
+      }
+    }
     const command = BASE_BOUND_BROWSER_CHECKS.has(job.check)
       ? formatCheckCommand(job.check, renderComparison)
       : job.command;
@@ -342,10 +350,19 @@ export function renderGateLog(options: RenderGateLogOptions): string {
     }
   }
 
+  const extraByCommand = new Map<string, RunRecord[]>();
+  for (const rec of extraRecords) {
+    if (rec.planner) throw new Error(`Unexpected extra Playwright evidence for ${rec.command}`);
+    let list = extraByCommand.get(rec.command);
+    if (!list) extraByCommand.set(rec.command, (list = []));
+    list.push(rec);
+  }
+
   const missing: string[] = [];
   const rows: Array<{ gate: GateKind; command: string; result: string; seconds: number }> = [];
   const usedEngines = new Set<string>();
   const recordedBoundForms: string[] = [];
+  const matchedBoundChecks = new Set<string>();
   let coveredUnitSubset = false;
 
   for (const { job, command, isBrowser } of grouped.values()) {
@@ -353,7 +370,10 @@ export function renderGateLog(options: RenderGateLogOptions): string {
     const matched = byCommand.get(command);
     if (isBrowser) {
       if (matched && matched.length > 0) {
-        if (BASE_BOUND_BROWSER_CHECKS.has(job.check)) recordedBoundForms.push(command);
+        if (BASE_BOUND_BROWSER_CHECKS.has(job.check)) {
+          recordedBoundForms.push(command);
+          matchedBoundChecks.add(job.check);
+        }
         if (matched.some((record) => record.planner)) {
           const check = browserPlan?.checks.get(command) ?? browserPlan?.checks.get(job.command);
           if (!check) throw new Error(`No Playwright plan for ${command}`);
@@ -410,8 +430,41 @@ export function renderGateLog(options: RenderGateLogOptions): string {
     });
   }
 
+  // A base-bound check can also run in its plain form. Keep that row beside
+  // the comparison-bound row, and refuse to hide a missing plain run when the
+  // comparison-bound row was recorded or the plan required the plain form.
+  const plainFormCommands = new Set([...BASE_BOUND_BROWSER_CHECKS].map((check) => `bun run ${check}`));
+  for (const check of BASE_BOUND_BROWSER_CHECKS) {
+    if (!baseBoundJobChecks.has(check)) continue;
+    const plainCommand = `bun run ${check}`;
+    const plainRecords = [
+      ...(byCommand.get(plainCommand) ?? []),
+      ...(extraByCommand.get(plainCommand) ?? []),
+    ];
+    const required = matchedBoundChecks.has(check) || explicitPlainChecks.has(check);
+    if (plainRecords.length === 0) {
+      if (required) missing.push(plainCommand);
+      continue;
+    }
+    const declared = declaredEnginesOfCheck(check);
+    for (const rec of plainRecords) {
+      for (const engine of rec.declaredEngines ?? declared) usedEngines.add(engine);
+    }
+    const passed = plainRecords.every((rec) => rec.exitCode === 0);
+    const seconds = plainRecords.reduce((sum, rec) => sum + rec.seconds, 0);
+    const first = plainRecords[0]!;
+    rows.push({
+      gate: first.gate ?? "browser",
+      command: plainCommand,
+      result: passed ? "pass" : "fail",
+      seconds,
+    });
+  }
+
   if (missing.length > 0) {
-    throw new Error(`Missing recorded run results for ${missing.length} guard-checks pick(s): ${missing.join(", ")}`);
+    const missingPlain = missing.some((command) => plainFormCommands.has(command));
+    const plainDetail = missingPlain ? " (plain form required alongside the comparison-bound row)" : "";
+    throw new Error(`Missing recorded run results for ${missing.length} guard-checks pick(s): ${missing.join(", ")}${plainDetail}`);
   }
 
   // When a passing full `bun test --isolate` record (e.g. from verified unit
@@ -434,25 +487,11 @@ export function renderGateLog(options: RenderGateLogOptions): string {
     }
   }
 
-  // Append any additional actually-run commands not already in guard-checks,
-  // skipping plain duplicates of base-bound comparison checks.
+  // Append any additional actually-run commands not already in guard-checks.
   // Any failing record for an extra command forces that row to `fail`.
   const seenCommands = new Set(rows.map((row) => row.command));
-  const plainBoundDuplicates = new Set<string>();
-  for (const check of BASE_BOUND_BROWSER_CHECKS) {
-    if (seenCommands.has(formatCheckCommand(check, renderComparison))) {
-      plainBoundDuplicates.add(`bun run ${check}`);
-    }
-  }
-  const extraByCommand = new Map<string, RunRecord[]>();
-  for (const rec of extraRecords) {
-    if (rec.planner) throw new Error(`Unexpected extra Playwright evidence for ${rec.command}`);
-    let list = extraByCommand.get(rec.command);
-    if (!list) extraByCommand.set(rec.command, (list = []));
-    list.push(rec);
-  }
   for (const [command, list] of extraByCommand) {
-    if (seenCommands.has(command) || plainBoundDuplicates.has(command)) continue;
+    if (seenCommands.has(command)) continue;
     seenCommands.add(command);
     const first = list[0]!;
     const gate: GateKind = first.gate ?? (first.declaredEngines?.length ? "browser" : "extra");
@@ -1202,22 +1241,28 @@ async function renderSubcommand(argv: readonly string[]): Promise<number> {
   }
   const signature = agent.startsWith("**Agent:**") ? agent : `**Agent:** ${agent}`;
   const rules = loadDefaultRules();
-  const markdown = renderGateLog({
-    base: plan.base,
-    head: plan.head,
-    lane,
-    jobs,
-    records,
-    extraRecords,
-    size,
-    signature,
-    fullCi,
-    fullCiCheck: fullCi ? (id, head) => verifyFullCiRun(id, head, repo) : undefined,
-    browserPlan,
-    rules,
-    changedFiles,
-    extraCorePaths,
-  });
+  let markdown: string;
+  try {
+    markdown = renderGateLog({
+      base: plan.base,
+      head: plan.head,
+      lane,
+      jobs,
+      records,
+      extraRecords,
+      size,
+      signature,
+      fullCi,
+      fullCiCheck: fullCi ? (id, head) => verifyFullCiRun(id, head, repo) : undefined,
+      browserPlan,
+      rules,
+      changedFiles,
+      extraCorePaths,
+    });
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : String(error));
+    return 1;
+  }
 
   const enginesByUnit = new Map(browserPlan?.units.map((unit) => [unit.spec, unit.engine]));
   const failedEngines = new Set<string>();

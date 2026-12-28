@@ -109,6 +109,7 @@ describe("#2171 shared check command formatting and trusted plan (4a)", () => {
     const records: RunRecord[] = [
       { command: "bun run build", exitCode: 0, seconds: 1, gate: "build" },
       { command: prefixedMatrix, exitCode: 0, seconds: 2, gate: "browser", declaredEngines: ["chromium"] },
+      { command: "bun run matrix:check", exitCode: 0, seconds: 2, gate: "browser", declaredEngines: ["chromium"] },
     ];
     const log = renderGateLog({
       base: BASE,
@@ -139,7 +140,7 @@ describe("#2171 shared check command formatting and trusted plan (4a)", () => {
     // No trusted comparison passed -> MUST NOT normalize bare command from log's own Next:/Head:.
     const untrustedRes = verifyGateLogCoverage(log, bareExpected, RULES);
     expect(untrustedRes.ok).toBe(false);
-    expect(untrustedRes.missing).toContain("bun run matrix:check");
+    expect(untrustedRes.gaps).toContain("comparison-bound check matrix:check requires a trusted comparison ref");
     expect(normalizeExpectedCommand("matrix:check", "bun run matrix:check")).toBe("bun run matrix:check");
   });
 

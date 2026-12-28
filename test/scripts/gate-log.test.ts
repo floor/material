@@ -254,9 +254,11 @@ describe("scripts/gate-log.ts", () => {
     expect(missingResult.missing).toEqual(["bun test --isolate test/build"]);
   });
 
-  test("matrix:check and bottom-app-bar-toolbar:check accept only the base-bound form and record which form ran", () => {
+  test("matrix:check and bottom-app-bar-toolbar:check keep both plain and comparison-bound rows", () => {
     const matrixCmd = `MATRIX_BASE_SHA=${BASE} bun run matrix:check`;
     const toolbarCmd = `PROTOTYPE_BASE_SHA=${BASE} bun run bottom-app-bar-toolbar:check`;
+    const plainMatrixCmd = "bun run matrix:check";
+    const plainToolbarCmd = "bun run bottom-app-bar-toolbar:check";
     const jobs: GuardJob[] = [
       ...SAMPLE_JOBS,
       { check: "matrix:check", command: "bun run matrix:check", engine: "chromium" },
@@ -267,7 +269,7 @@ describe("scripts/gate-log.ts", () => {
       { command: matrixCmd, exitCode: 0, seconds: 290, declaredEngines: ["chromium", "firefox", "webkit"] },
       { command: toolbarCmd, exitCode: 0, seconds: 48, declaredEngines: ["chromium", "webkit"] },
     ];
-    // Passing plain duplicates in extraRecords does not duplicate them in the log.
+    // A complete run records the plain forms alongside the comparison-bound forms.
     const log = renderGateLog({
       base: BASE,
       head: HEAD,
@@ -275,29 +277,127 @@ describe("scripts/gate-log.ts", () => {
       jobs,
       records,
       extraRecords: [
-        { command: "bun run matrix:check", exitCode: 0, seconds: 290, gate: "browser" },
-        { command: "bun run bottom-app-bar-toolbar:check", exitCode: 0, seconds: 48, gate: "browser" },
+        { command: plainMatrixCmd, exitCode: 0, seconds: 290, gate: "browser" },
+        { command: plainToolbarCmd, exitCode: 0, seconds: 48, gate: "browser" },
       ],
       size: "own 0 B",
       signature: "**Agent:** Gemini Neon 4 · reviewer",
     });
     expect(log).toContain(`| browser | \`${matrixCmd}\` | pass | 290 |`);
     expect(log).toContain(`| browser | \`${toolbarCmd}\` | pass | 48 |`);
-    expect(log).not.toContain("| browser | `bun run matrix:check` |");
-    expect(log).not.toContain("| browser | `bun run bottom-app-bar-toolbar:check` |");
+    expect(log).toContain(`| browser | \`${plainMatrixCmd}\` | pass | 290 |`);
+    expect(log).toContain(`| browser | \`${plainToolbarCmd}\` | pass | 48 |`);
     expect(log).toContain(`Note: Comparison-bound form ran: \`${matrixCmd}\`, \`${toolbarCmd}\`.`);
-    expect(verifyGateLogCoverage(log, jobs, RULES, { comparison: { base: BASE, branch: "next", head: HEAD } }).ok).toBe(true);
 
-    // Plain form NEVER counts for base-bound checks.
-    const plainMatrixLog = log.replace(matrixCmd, "bun run matrix:check");
-    const plainRes = verifyGateLogCoverage(plainMatrixLog, jobs, RULES, { comparison: { base: BASE, branch: "next", head: HEAD } });
-    expect(plainRes.ok).toBe(false);
-    expect(plainRes.missing).toContain(matrixCmd);
+    const parsed = parseGateLog(log, RULES);
+    expect(parsed.gaps).toEqual([]);
+    const parsedCommands = parsed.rows.map((row) => row.command);
+    expect(parsedCommands).toEqual(expect.arrayContaining([matrixCmd, toolbarCmd, plainMatrixCmd, plainToolbarCmd]));
+    const comparison = { base: BASE, branch: "next", head: HEAD };
+    const covered = verifyGateLogCoverage(log, jobs, RULES, { comparison });
+    expect(covered.ok, covered.gaps.join("\n")).toBe(true);
 
-    const plainToolbarLog = log.replace(toolbarCmd, "bun run bottom-app-bar-toolbar:check");
-    const plainToolbarRes = verifyGateLogCoverage(plainToolbarLog, jobs, RULES, { comparison: { base: BASE, branch: "next", head: HEAD } });
-    expect(plainToolbarRes.ok).toBe(false);
-    expect(plainToolbarRes.missing).toContain(toolbarCmd);
+    // Plain rows are additive; the bound row is still required.
+    const withoutBoundMatrix = log.replace(`| browser | \`${matrixCmd}\` | pass | 290 |\n`, "");
+    const boundMatrixRes = verifyGateLogCoverage(withoutBoundMatrix, jobs, RULES, { comparison });
+    expect(boundMatrixRes.ok).toBe(false);
+    expect(boundMatrixRes.missing).toContain(matrixCmd);
+
+    const withoutBoundToolbar = log.replace(`| browser | \`${toolbarCmd}\` | pass | 48 |\n`, "");
+    const boundToolbarRes = verifyGateLogCoverage(withoutBoundToolbar, jobs, RULES, { comparison });
+    expect(boundToolbarRes.ok).toBe(false);
+    expect(boundToolbarRes.missing).toContain(toolbarCmd);
+  });
+
+  test("renderGateLog names the missing plain form when the comparison-bound row is present", () => {
+    const matrixCmd = `MATRIX_BASE_SHA=${BASE} bun run matrix:check`;
+    const toolbarCmd = `PROTOTYPE_BASE_SHA=${BASE} bun run bottom-app-bar-toolbar:check`;
+    const jobs: GuardJob[] = [
+      ...SAMPLE_JOBS,
+      { check: "matrix:check", command: matrixCmd, engine: "chromium" },
+      { check: "bottom-app-bar-toolbar:check", command: toolbarCmd, engine: "chromium" },
+    ];
+    const records: RunRecord[] = [
+      ...SAMPLE_RECORDS,
+      { command: matrixCmd, exitCode: 0, seconds: 290, declaredEngines: ["chromium", "firefox", "webkit"] },
+      { command: toolbarCmd, exitCode: 0, seconds: 48, declaredEngines: ["chromium", "webkit"] },
+    ];
+    let failure = "";
+    try {
+      renderGateLog({
+        base: BASE,
+        head: HEAD,
+        lane: "core",
+        jobs,
+        records,
+        size: "own 0 B",
+        signature: "**Agent:** Gemini Neon 4 · reviewer",
+      });
+    } catch (error) {
+      failure = error instanceof Error ? error.message : String(error);
+    }
+    expect(failure).toContain("bun run matrix:check");
+    expect(failure).toContain("bun run bottom-app-bar-toolbar:check");
+    expect(failure).toMatch(/plain/i);
+  });
+
+  test("CLI render names the missing plain form and exits non-zero", () => {
+    const dir = mkdtempSync(join(tmpdir(), "gate-log-plain-missing."));
+    try {
+      const gitEnv = {
+        ...process.env,
+        GIT_AUTHOR_NAME: "Fixture",
+        GIT_AUTHOR_EMAIL: "fixture@example.com",
+        GIT_COMMITTER_NAME: "Fixture",
+        GIT_COMMITTER_EMAIL: "fixture@example.com",
+      };
+      const git = (...args: string[]) => {
+        const res = Bun.spawnSync(["git", ...args], { cwd: dir, env: gitEnv, stdout: "pipe", stderr: "pipe" });
+        if (res.exitCode !== 0) throw new Error(res.stderr.toString());
+        return res.stdout.toString().trim();
+      };
+      git("init", "-q", "-b", "main");
+      mkdirSync(join(dir, "scripts"), { recursive: true });
+      writeFileSync(join(dir, "scripts/generate-themes.ts"), "export {};\n");
+      writeFileSync(join(dir, "package.json"), JSON.stringify({
+        name: "gate-log-plain-missing",
+        version: "0.0.1",
+        scripts: { "matrix:check": "true" },
+      }) + "\n");
+      writeFileSync(join(dir, "README.md"), "base\n");
+      git("add", "scripts/generate-themes.ts", "package.json", "README.md");
+      git("commit", "-q", "-m", "base");
+      const baseSha = git("rev-parse", "HEAD");
+      writeFileSync(join(dir, "README.md"), "changed\n");
+      git("add", "README.md");
+      git("commit", "-q", "-m", "fast change");
+      const headSha = git("rev-parse", "HEAD");
+      const matrixCmd = `MATRIX_BASE_SHA=${baseSha} bun run matrix:check`;
+      const plan: GuardPlan = {
+        base: baseSha,
+        head: headSha,
+        jobs: [{ check: "matrix:check", command: matrixCmd, engine: "chromium" }],
+      };
+      const planPath = join(dir, "plan.json");
+      const runsPath = join(dir, "runs.jsonl");
+      const logPath = join(dir, "log.md");
+      writeFileSync(planPath, JSON.stringify(plan));
+      const script = resolve(import.meta.dir, "../../scripts/gate-log.ts");
+      const runRes = Bun.spawnSync(["bun", "run", script, "run", "--plan", planPath, "--out", runsPath], {
+        cwd: dir,
+        stdout: "pipe",
+        stderr: "pipe",
+      });
+      expect(runRes.exitCode, `${runRes.stdout.toString()}\n${runRes.stderr.toString()}`).toBe(0);
+      const renderRes = Bun.spawnSync(
+        ["bun", "run", script, "render", "--plan", planPath, "--runs", runsPath, "--lane", "fast", "--size", "own 0 B", "--agent", "Gemini Neon 4 · reviewer", "--out", logPath],
+        { cwd: dir, stdout: "pipe", stderr: "pipe" },
+      );
+      expect(renderRes.exitCode).not.toBe(0);
+      expect(renderRes.stderr.toString()).toContain("bun run matrix:check");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   test("verifyGateLogCoverage fails when changelog:check omits CHANGELOG_BASE_REF or CHANGELOG_HEAD", () => {
@@ -978,7 +1078,10 @@ describe("scripts/gate-log.ts", () => {
       expect(readFileSync(logPath, "utf8")).toContain("Lane: core");
       const comparison: GuardComparisonRef = { base: baseSha, branch: "next", head: headSha };
       const fullJobs = withFullGroups(plan.jobs, comparison);
-      const fullRecords: RunRecord[] = [...new Set(fullJobs.map(job => job.command))]
+      const plainBaseCommands = fullJobs
+        .filter(job => job.check === "matrix:check" || job.check === "bottom-app-bar-toolbar:check")
+        .map(job => `bun run ${job.check}`);
+      const fullRecords: RunRecord[] = [...new Set([...fullJobs.map(job => job.command), ...plainBaseCommands])]
         .map(command => ({ command, exitCode: 0, seconds: 0 }));
       writeFileSync(logPath, renderGateLog({
         base: baseSha,
@@ -1180,7 +1283,10 @@ describe("scripts/gate-log.ts", () => {
     expect(short.gaps.join("\n")).toMatch(/timepicker-dial-targets:check/);
 
     const jobs = withFullGroups([], comparison, headScripts);
-    const records: RunRecord[] = [...new Set(jobs.map(job => job.command))]
+    const plainBaseCommands = jobs
+      .filter(job => job.check === "matrix:check" || job.check === "bottom-app-bar-toolbar:check")
+      .map(job => `bun run ${job.check}`);
+    const records: RunRecord[] = [...new Set([...jobs.map(job => job.command), ...plainBaseCommands])]
       .map(command => ({ command, exitCode: 0, seconds: 0 }));
     const fullLog = renderGateLog({
       base: next,
