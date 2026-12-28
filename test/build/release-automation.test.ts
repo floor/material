@@ -99,6 +99,25 @@ describe("backport-label gate", () => {
     expect(evaluateBackportLabel("feat(menu): new option", []).ok).toBe(true);
     expect(evaluateBackportLabel("docs: update README", []).ok).toBe(true);
   });
+
+  test("passes an outside fix PR with neither label while keeping both labels failing and team PRs pending", () => {
+    expect(evaluateBackportLabel("fix(button): preserve shape", [], { outside: true })).toEqual({
+      ok: true,
+      state: "success",
+      isFix: true,
+      reason: "Maintainers choose the backport label before merging.",
+    });
+    expect(evaluateBackportLabel("fix(button): preserve shape", ["backport", "no-backport"], { outside: true })).toMatchObject({
+      ok: false,
+      state: "failure",
+      isFix: true,
+    });
+    expect(evaluateBackportLabel("fix(button): preserve shape", [], { outside: false })).toMatchObject({
+      ok: false,
+      state: "pending",
+      isFix: true,
+    });
+  });
 });
 
 describe("backport version and body helpers", () => {

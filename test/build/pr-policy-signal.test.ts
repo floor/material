@@ -94,7 +94,7 @@ test("the backport decision publishes only to the verified PR head and next base
   openPulls = [pull];
   expect(await publishBackportLabel(request, { workflow_run: run }, repository)).toBe(0);
   expect(writes.pop()).toMatchObject({ path: `statuses/${head}`, data: { context: "backport-label", state: "success" } });
-  current = { ...pull, labels: [] };
+  current = { ...pull, labels: [], user: { login: "floor" }, author_association: "MEMBER" };
   expect(await publishBackportLabel(request, { workflow_run: run }, repository)).toBe(0);
   expect(writes.pop()).toMatchObject({ path: `statuses/${head}`, data: { context: "backport-label", state: "pending" } });
   current = { ...pull, labels: [{ name: "backport" }, { name: "no-backport" }] };
@@ -105,6 +105,48 @@ test("the backport decision publishes only to the verified PR head and next base
   current = { ...pull, base: { ...pull.base, ref: "main" } };
   expect(await publishBackportLabel(request, { workflow_run: run }, repository)).toBe(0);
   expect(writes).toEqual([]);
+});
+
+test("backport-label passes an outside fix PR without labels, fails both labels, and keeps team PRs pending", async () => {
+  const writes: { path: string; data: unknown }[] = [];
+  let current: typeof pull & { user: { login: string }; author_association: string } = {
+    ...pull,
+    labels: [],
+    user: { login: "alice" },
+    author_association: "FIRST_TIME_CONTRIBUTOR",
+  };
+  const request: PrSignalRequest = async (path, method, data) => {
+    if (method === "POST") {
+      writes.push({ path, data });
+      return new Response(null, { status: 201 });
+    }
+    if (path.startsWith("pulls?")) return Response.json([current]);
+    return Response.json(current);
+  };
+
+  expect(await publishBackportLabel(request, { workflow_run: run }, repository)).toBe(0);
+  expect(writes.pop()).toMatchObject({
+    path: `statuses/${head}`,
+    data: {
+      context: "backport-label",
+      state: "success",
+      description: "Maintainers choose the backport label before merging.",
+    },
+  });
+
+  current = { ...current, labels: [{ name: "backport" }, { name: "no-backport" }] };
+  expect(await publishBackportLabel(request, { workflow_run: run }, repository)).toBe(0);
+  expect(writes.pop()).toMatchObject({
+    path: `statuses/${head}`,
+    data: { context: "backport-label", state: "failure" },
+  });
+
+  current = { ...pull, labels: [], user: { login: "floor" }, author_association: "MEMBER" };
+  expect(await publishBackportLabel(request, { workflow_run: run }, repository)).toBe(0);
+  expect(writes.pop()).toMatchObject({
+    path: `statuses/${head}`,
+    data: { context: "backport-label", state: "pending" },
+  });
 });
 
 test("backport-label reconciles the remaining open PR when a sibling sharing its SHA closes or moves away", async () => {
