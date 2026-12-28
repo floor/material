@@ -283,6 +283,14 @@ describe("items that must stay", () => {
     expect(result.scroll).toBe(true);
   });
 
+  test("a crowded 80-action bar keeps the same split", () => {
+    const result = fit({ variant: "floating", items: icons(80), available: 320 });
+    expect(result.visible).toEqual(range(4));
+    expect(result.overflow).toEqual(range(76, 4));
+    expect(result.size).toBe(256);
+    expect(result.fits).toBe(true);
+  });
+
   test("must-stay items alone that do not fit show no More and scroll", () => {
     const items = [
       { size: 150, mustStay: true },

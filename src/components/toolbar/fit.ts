@@ -41,7 +41,10 @@ export interface ToolbarFitInput {
   arrangement?: ToolbarFitArrangement;
   /** Horizontal (default) or vertical. */
   orientation?: ToolbarFitOrientation;
-  /** Items in source order, without an overflow button. */
+  /**
+   * Items in source order. An existing page opener, when the page shares one,
+   * is included once as the last `mustStay` item with `reserveMore: false`.
+   */
   items: readonly ToolbarFitItem[];
   /**
    * Main-axis extent of the space the whole toolbar may occupy in its
@@ -177,23 +180,34 @@ export const fitToolbar = (input: ToolbarFitInput): ToolbarFitResult => {
 
   // Reserve one More slot (unless the page's opener already takes one) and
   // move trailing movable actions one by one, from the end backwards, until
-  // the row fits. Must-stay items always remain visible.
-  for (let keep = movable.length - 1; keep >= 0; keep--) {
-    const keptMovable = new Set(movable.slice(0, keep));
-    const visible = allIndices.filter((index) => items[index]!.mustStay || keptMovable.has(index));
-    const overflow = allIndices.filter((index) => !items[index]!.mustStay && !keptMovable.has(index));
+  // the row fits. Must-stay items always remain visible. Running sums make
+  // the scan linear: pinned + the first `keep` movable actions, plus More.
+  const pinned = allIndices.filter((index) => items[index]!.mustStay);
+  const pinnedSum = pinned.reduce((sum, index) => sum + sizes[index]!, 0);
+  const movablePrefix = [0];
+  for (const index of movable) {
+    movablePrefix.push(movablePrefix[movablePrefix.length - 1]! + sizes[index]!);
+  }
+  const slotsFor = (keep: number): number[] => {
+    const kept = new Set(movable.slice(0, keep));
+    const visible = allIndices.filter((index) => items[index]!.mustStay || kept.has(index));
     const visibleSlots = visible.map((index) => sizes[index]!);
-    const fullSlots = reserveMore ? [...visibleSlots, moreSlot] : visibleSlots;
-    if (contentSize(fullSlots, GAP_MIN) <= budget + EPSILON) {
-      return result(visible, overflow, reserveMore, fullSlots);
+    return reserveMore ? [...visibleSlots, moreSlot] : visibleSlots;
+  };
+  for (let keep = movable.length - 1; keep >= 0; keep--) {
+    const slotCount = pinned.length + keep + (reserveMore ? 1 : 0);
+    const needed = pinnedSum + movablePrefix[keep]! + (reserveMore ? moreSlot : 0)
+      + GAP_MIN * Math.max(slotCount - 1, 0);
+    if (needed <= budget + EPSILON) {
+      const kept = new Set(movable.slice(0, keep));
+      const visible = allIndices.filter((index) => items[index]!.mustStay || kept.has(index));
+      const overflow = allIndices.filter((index) => !items[index]!.mustStay && !kept.has(index));
+      return result(visible, overflow, reserveMore, slotsFor(keep));
     }
   }
 
   // The must-stay items plus More still do not fit: every movable action
   // moves to the More menu (which stays reachable), and the strip scrolls.
-  const visible = allIndices.filter((index) => items[index]!.mustStay);
   const overflow = allIndices.filter((index) => !items[index]!.mustStay);
-  const visibleSlots = visible.map((index) => sizes[index]!);
-  const fullSlots = reserveMore ? [...visibleSlots, moreSlot] : visibleSlots;
-  return result(visible, overflow, reserveMore, fullSlots);
+  return result(pinned, overflow, reserveMore, slotsFor(0));
 };
