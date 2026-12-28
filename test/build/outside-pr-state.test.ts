@@ -104,6 +104,23 @@ describe("outside PR decisions at the current head", () => {
     // Team commit with unknown trailer still blocks ready-to-merge.
     const teamUnknown = { ...commit, author: member, committer: member, commit: { message: "fix\n\nAgent: Acme Local Model 1 · builder" } };
     expect(outsideState(pr, [], approvals, [run], [teamUnknown], now)?.state).not.toBe(ready);
+
+    // Missing GitHub logins + our git name blocks ready-to-merge; missing logins + contributor name stays lab unknown.
+    const missingLoginsTeamName = {
+      ...commit,
+      author: null,
+      committer: null,
+      commit: { message: "fix\n\nAgent: Acme Local Model 1 · builder", author: { name: "floor" }, committer: { name: "floor" } },
+    };
+    expect(outsideState(pr, [], approvals, [run], [missingLoginsTeamName], now)?.state).not.toBe(ready);
+
+    const missingLoginsContributorName = {
+      ...commit,
+      author: null,
+      committer: null,
+      commit: { message: "fix\n\nAgent: Acme Local Model 1 · contributor", author: { name: "Alice Contributor" }, committer: { name: "Alice Contributor" } },
+    };
+    expect(outsideState(pr, [], approvals, [run], [missingLoginsContributorName], now)?.state).toBe(ready);
   });
 });
 

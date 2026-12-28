@@ -82,13 +82,30 @@ export function isOutsideContributor(pull: {
   return !isTeamLogin(pull.user?.login) && !teamAssociations.has(pull.author_association ?? "");
 }
 
+export function isTeamCommit(commit: {
+  author?: { login?: string } | null;
+  committer?: { login?: string } | null;
+  commit?: {
+    author?: { name?: string | null } | null;
+    committer?: { name?: string | null } | null;
+  } | null;
+}): boolean {
+  if (isTeamLogin(commit.author?.login) || isTeamLogin(commit.committer?.login)) return true;
+  if (!commit.author?.login && isTeamLogin(commit.commit?.author?.name)) return true;
+  if (!commit.committer?.login && isTeamLogin(commit.commit?.committer?.name)) return true;
+  return false;
+}
+
 export function requiresOutsideCommitTrailer(commit: {
   author?: { login?: string } | null;
   committer?: { login?: string } | null;
-  commit: { message: string };
+  commit: {
+    message: string;
+    author?: { name?: string | null } | null;
+    committer?: { name?: string | null } | null;
+  };
 }): boolean {
-  return isTeamLogin(commit.author?.login) || isTeamLogin(commit.committer?.login) ||
-    /^Agent:/im.test(commit.commit.message);
+  return isTeamCommit(commit) || /^Agent:/im.test(commit.commit.message);
 }
 
 /** Read the final trailer paragraph, before an optional cherry-pick note. */

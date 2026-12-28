@@ -7,7 +7,7 @@ import {
   checkPublishJobs,
   checkRequiredJobs,
   isOutsideContributor,
-  isTeamLogin,
+  isTeamCommit,
   listOpenPulls,
   matchesPullRequestRun,
   otherOpenPullsAtHead,
@@ -205,6 +205,8 @@ export interface Commit {
   committer?: { login?: string; type?: string } | null;
   commit: {
     message: string;
+    author?: { name?: string | null; date?: string } | null;
+    committer?: { name?: string | null; date?: string } | null;
     tree?: { sha?: string } | null;
     verification?: { verified?: boolean; reason?: string; signature?: string | null } | null;
   };
@@ -871,17 +873,17 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
   for (const commit of commits) {
     if ((commit.parents?.length ?? 0) > 1) continue;
     if (isVerifiedReleaseBotCommit(commit, pull.head.ref)) continue;
-    const isTeamCommit = isTeamLogin(commit.author?.login) || isTeamLogin(commit.committer?.login);
+    const teamCommit = isTeamCommit(commit);
     const model = readCommitAgentTrailer(commit.commit?.message);
     if (model !== null) {
       if (!labOf(model, rules)) {
-        if (outsidePr && !isTeamCommit) {
+        if (outsidePr && !teamCommit) {
           const note = `commit ${commit.sha.slice(0, 12)} has unrecognized Agent trailer ${JSON.stringify(model)} (lab unknown)`;
           notes.push(note);
           console.log(`merge-evidence: note: ${note}`);
           continue;
         }
-        if (!outsidePr && !isTeamCommit && await isCarriedOutsideSha(commit.sha)) {
+        if (!outsidePr && !teamCommit && await isCarriedOutsideSha(commit.sha)) {
           const note = `carried commit ${commit.sha.slice(0, 12)} has unrecognized Agent trailer ${JSON.stringify(model)} (lab unknown; requires 2 distinct lab approvals)`;
           notes.push(note);
           console.log(`merge-evidence: note: ${note}`);

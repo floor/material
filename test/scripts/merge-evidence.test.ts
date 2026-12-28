@@ -2160,6 +2160,51 @@ describe("merge evidence", () => {
     }));
     expect(unknownTeamOnOutside.ok).toBe(false);
     expect(unknownTeamOnOutside.refused.join("\n")).toMatch(/unrecognized Agent trailer/i);
+
+    // 6. Missing GitHub logins + our git author/committer name = refused; missing logins + contributor name = neutral note.
+    const missingLoginsTeamName = await verifyEvidence(input({
+      pull: outsidePull,
+      changedFiles: FAST_FILES,
+      commits: [{
+        sha: fixture.head,
+        parents: [{ sha: "0".repeat(40) }],
+        author: null,
+        committer: null,
+        commit: {
+          message: "chore: unlinked fixup\n\nAgent: Acme Local Model 1 · builder",
+          author: { name: "floor" },
+          committer: { name: "floor" },
+        },
+      }],
+      comments: [],
+      reviews: [],
+      headRuns: [matchingForkCiRun],
+      jobOverride: { "12345678": [...fixture.jobs["12345678"], ...ciVerdict] },
+    }));
+    expect(missingLoginsTeamName.ok).toBe(false);
+    expect(missingLoginsTeamName.refused.join("\n")).toMatch(/unrecognized Agent trailer/i);
+
+    const missingLoginsContributorName = await verifyEvidence(input({
+      pull: outsidePull,
+      changedFiles: FAST_FILES,
+      commits: [{
+        sha: fixture.head,
+        parents: [{ sha: "0".repeat(40) }],
+        author: null,
+        committer: null,
+        commit: {
+          message: "fix(chip): trim gap\n\nAgent: Acme Local Model 1 · contributor",
+          author: { name: "Alice Contributor" },
+          committer: { name: "Alice Contributor" },
+        },
+      }],
+      comments: [],
+      reviews: [],
+      headRuns: [matchingForkCiRun],
+      jobOverride: { "12345678": [...fixture.jobs["12345678"], ...ciVerdict] },
+    }));
+    expect(missingLoginsContributorName.ok, missingLoginsContributorName.gaps.join("\n")).toBe(true);
+    expect((missingLoginsContributorName.notes ?? []).join("\n")).toContain("lab unknown");
   });
 
   test("F9a. accepts a trailerless outside commit only with Carries #N, exact SHA in #N, non-team author, and two cross-lab signs even in fast lane", async () => {

@@ -1,6 +1,6 @@
 // Events are wake-ups only. Reconcile from the base repository even if a
 // delayed signal arrives after a newer review, CI run or push.
-import { isIgnoredCiLabelRun, isOutsideContributor, isTeamLogin, matchesPullRequestRun, readCommitAgentTrailer, requiresOutsideCommitTrailer } from "./main-ci-proof";
+import { isIgnoredCiLabelRun, isOutsideContributor, isTeamCommit, isTeamLogin, matchesPullRequestRun, readCommitAgentTrailer, requiresOutsideCommitTrailer } from "./main-ci-proof";
 import { CLAIM_LABEL, CLOSING_ISSUES_QUERY, WAITING_ON_AUTHOR_LABEL, carriedPullNumbers, checkOutsideClaims, fixedIssueResult, isClaimExemptPull, linkedIssueResult, overLimitNotice, parseClosingIssuesReferencesResponse } from "./outside-claims";
 import { collectReservations, greetPull, moveToNext, shouldMoveToNext } from "./outside-greeting.mjs";
 import { isMerged, landedInBranch, remindWaitingAuthor, thankCarriedOutsidePulls, thankLandedPull } from "./outside-thanks";
@@ -88,8 +88,8 @@ interface Commit {
   committer: { login: string } | null;
   commit: {
     message: string;
-    author?: { date?: string } | null;
-    committer?: { date?: string } | null;
+    author?: { name?: string | null; date?: string } | null;
+    committer?: { name?: string | null; date?: string } | null;
   };
 }
 
@@ -103,7 +103,7 @@ function authorLabs(pr: Pull, commits: Commit[]): Set<string> | null {
     const model = readCommitAgentTrailer(c.commit.message);
     const lab = model && detectLab(model);
     if (lab) labs.add(lab);
-    else if (isTeamLogin(c.author?.login) || isTeamLogin(c.committer?.login)) return null;
+    else if (isTeamCommit(c)) return null;
     else if (model) {
       // Outside contributor's unrecognized Agent trailer counts as lab unknown and never blocks.
       continue;
