@@ -271,34 +271,40 @@ test("text field and select pre-upgrade", async ({ launch, browserName: engine }
       }
     }
 
-    // RTL server-rendered (first frame + settled) and hand-written pre-upgrade label placement.
-    // Covers `dir="rtl"` (resting and floated) and CSS-inherited `direction: rtl`
-    // (resting and already floated), filled and outlined, for text-field and select.
-    const ssrRtlCases = [
-      { name: "SSR dir=rtl text-field filled resting", dirAttr: true, markup: renderElement("m-text-field", { label: "Name" }), hasTrailing: false },
-      { name: "SSR dir=rtl text-field filled floated", dirAttr: true, markup: renderElement("m-text-field", { label: "Email address", value: "ada@example.com" }), hasTrailing: false },
-      { name: "SSR dir=rtl text-field maxlength", dirAttr: true, markup: renderElement("m-text-field", { label: "Name", maxlength: 20 }), hasTrailing: false },
-      { name: "SSR dir=rtl text-field outlined resting", dirAttr: true, markup: renderElement("m-text-field", { variant: "outlined", label: "Name" }), hasTrailing: false },
-      { name: "SSR dir=rtl text-field outlined floated", dirAttr: true, markup: renderElement("m-text-field", { variant: "outlined", label: "Email address", value: "ada@example.com" }), hasTrailing: false },
-      { name: "SSR dir=rtl select filled resting", dirAttr: true, markup: renderElement("m-select", { label: "Country" }, '<m-select-option value="a">Alpha</m-select-option>'), hasTrailing: true },
-      { name: "SSR dir=rtl select filled floated", dirAttr: true, markup: renderElement("m-select", { label: "Favorite country", value: "a" }, '<m-select-option value="a">Alpha</m-select-option>'), hasTrailing: true },
-      { name: "SSR dir=rtl select outlined floated", dirAttr: true, markup: renderElement("m-select", { variant: "outlined", label: "Favorite country", value: "a" }, '<m-select-option value="a">Alpha</m-select-option>'), hasTrailing: true },
-      { name: "SSR css-rtl text-field filled resting", dirAttr: false, markup: renderElement("m-text-field", { label: "Email address" }), hasTrailing: false },
-      { name: "SSR css-rtl text-field outlined resting", dirAttr: false, markup: renderElement("m-text-field", { variant: "outlined", label: "Email address" }), hasTrailing: false },
-      { name: "SSR css-rtl select filled resting", dirAttr: false, markup: renderElement("m-select", { label: "Favorite country" }, '<m-select-option value="a">Alpha</m-select-option>'), hasTrailing: true },
-      { name: "SSR css-rtl select outlined resting", dirAttr: false, markup: renderElement("m-select", { variant: "outlined", label: "Favorite country" }, '<m-select-option value="a">Alpha</m-select-option>'), hasTrailing: true },
-      { name: "SSR css-rtl text-field filled floated", dirAttr: false, markup: renderElement("m-text-field", { label: "Email address", value: "ada@example.com" }), hasTrailing: false },
-      { name: "SSR css-rtl text-field outlined floated", dirAttr: false, markup: renderElement("m-text-field", { variant: "outlined", label: "Email address", value: "ada@example.com" }), hasTrailing: false },
-      { name: "SSR css-rtl select filled floated", dirAttr: false, markup: renderElement("m-select", { label: "Favorite country", value: "a" }, '<m-select-option value="a">Alpha</m-select-option>'), hasTrailing: true },
-      { name: "SSR css-rtl select outlined floated", dirAttr: false, markup: renderElement("m-select", { variant: "outlined", label: "Favorite country", value: "a" }, '<m-select-option value="a">Alpha</m-select-option>'), hasTrailing: true },
+    // Compare painted label text before upgrade, on the first frame and when settled.
+    const ssrLabelCases = [
+      { name: "SSR dir=ltr text-field filled floated", direction: "ltr", markup: renderElement("m-text-field", { label: "Email address", value: "ada@example.com" }), hasTrailing: false },
+      { name: "SSR dir=ltr text-field outlined floated", direction: "ltr", markup: renderElement("m-text-field", { variant: "outlined", label: "Email address", value: "ada@example.com" }), hasTrailing: false },
+      { name: "SSR dir=ltr text-field baseline floated", direction: "ltr", markup: renderElement("m-text-field", { variant: "baseline", label: "Email address", value: "ada@example.com" }), hasTrailing: false },
+      { name: "SSR dir=ltr select filled floated", direction: "ltr", markup: renderElement("m-select", { label: "Favorite country", value: "a" }, '<m-select-option value="a">Alpha</m-select-option>'), hasTrailing: true },
+      { name: "SSR dir=ltr textarea filled floated", direction: "ltr", markup: renderElement("m-text-field", { type: "multiline", label: "Shipping address", value: "123 Main Street" }), hasTrailing: false },
+      { name: "SSR dir=rtl text-field filled resting", direction: "dir-rtl", markup: renderElement("m-text-field", { label: "Name" }), hasTrailing: false },
+      { name: "SSR dir=rtl text-field filled floated", direction: "dir-rtl", markup: renderElement("m-text-field", { label: "Email address", value: "ada@example.com" }), hasTrailing: false },
+      { name: "SSR dir=rtl text-field maxlength", direction: "dir-rtl", markup: renderElement("m-text-field", { label: "Name", maxlength: 20 }), hasTrailing: false },
+      { name: "SSR dir=rtl text-field outlined resting", direction: "dir-rtl", markup: renderElement("m-text-field", { variant: "outlined", label: "Name" }), hasTrailing: false },
+      { name: "SSR dir=rtl text-field outlined floated", direction: "dir-rtl", markup: renderElement("m-text-field", { variant: "outlined", label: "Email address", value: "ada@example.com" }), hasTrailing: false },
+      { name: "SSR dir=rtl select filled resting", direction: "dir-rtl", markup: renderElement("m-select", { label: "Country" }, '<m-select-option value="a">Alpha</m-select-option>'), hasTrailing: true },
+      { name: "SSR dir=rtl select filled floated", direction: "dir-rtl", markup: renderElement("m-select", { label: "Favorite country", value: "a" }, '<m-select-option value="a">Alpha</m-select-option>'), hasTrailing: true },
+      { name: "SSR dir=rtl select outlined floated", direction: "dir-rtl", markup: renderElement("m-select", { variant: "outlined", label: "Favorite country", value: "a" }, '<m-select-option value="a">Alpha</m-select-option>'), hasTrailing: true },
+      { name: "SSR css-rtl text-field filled resting", direction: "css-rtl", markup: renderElement("m-text-field", { label: "Email address" }), hasTrailing: false },
+      { name: "SSR css-rtl text-field outlined resting", direction: "css-rtl", markup: renderElement("m-text-field", { variant: "outlined", label: "Email address" }), hasTrailing: false },
+      { name: "SSR css-rtl select filled resting", direction: "css-rtl", markup: renderElement("m-select", { label: "Favorite country" }, '<m-select-option value="a">Alpha</m-select-option>'), hasTrailing: true },
+      { name: "SSR css-rtl select outlined resting", direction: "css-rtl", markup: renderElement("m-select", { variant: "outlined", label: "Favorite country" }, '<m-select-option value="a">Alpha</m-select-option>'), hasTrailing: true },
+      { name: "SSR css-rtl text-field filled floated", direction: "css-rtl", markup: renderElement("m-text-field", { label: "Email address", value: "ada@example.com" }), hasTrailing: false },
+      { name: "SSR css-rtl text-field outlined floated", direction: "css-rtl", markup: renderElement("m-text-field", { variant: "outlined", label: "Email address", value: "ada@example.com" }), hasTrailing: false },
+      { name: "SSR css-rtl select filled floated", direction: "css-rtl", markup: renderElement("m-select", { label: "Favorite country", value: "a" }, '<m-select-option value="a">Alpha</m-select-option>'), hasTrailing: true },
+      { name: "SSR css-rtl select outlined floated", direction: "css-rtl", markup: renderElement("m-select", { variant: "outlined", label: "Favorite country", value: "a" }, '<m-select-option value="a">Alpha</m-select-option>'), hasTrailing: true },
     ] as const;
-    const rtlRows = edgeOnly ? [] : only.length === 0 ? ssrRtlCases : ssrRtlCases.filter((item) => only.some((arg) => item.name.includes(arg)));
-    for (const item of rtlRows) {
+    const labelRows = ssrLabelCases.filter(item =>
+      (!edgeOnly || item.direction === "ltr") && (only.length === 0 || only.some(arg => item.name.includes(arg))),
+    );
+    for (const item of labelRows) {
       const page = context ? await context.newPage() : await browser!.newPage({ viewport: { width: 800, height: 720 } });
       try {
         await page.emulateMedia({ reducedMotion: "no-preference" });
-        const htmlAttrs = item.dirAttr ? 'lang="en" dir="rtl" data-theme="baseline"' : 'lang="en" data-theme="baseline"';
-        const subjectStyle = item.dirAttr ? "" : ' style="direction:rtl"';
+        const dirAttr = item.direction === "css-rtl" ? "" : ` dir="${item.direction === "ltr" ? "ltr" : "rtl"}"`;
+        const htmlAttrs = `lang="en" data-theme="baseline"${dirAttr}`;
+        const subjectStyle = item.direction === "css-rtl" ? ' style="direction:rtl"' : "";
         await page.setContent(`<!doctype html><html ${htmlAttrs}><head><meta charset="utf-8"><style>${baseCss}body{margin:0;padding:24px}</style></head><body><div id="subject"${subjectStyle}>${item.markup}</div></body></html>`);
         await page.evaluate(() => document.fonts.ready);
         const snap = (withTrailing: boolean) => {
@@ -371,6 +377,12 @@ test("text field and select pre-upgrade", async ({ launch, browserName: engine }
         const maxD = (a: Box, b: Box) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y), Math.abs(a.width - b.width), Math.abs(a.height - b.height));
         const d1 = Math.max(maxD(before.label, first.label), before.trailing && first.trailing ? maxD(before.trailing, first.trailing) : 0);
         const d2 = Math.max(maxD(before.label, settled.label), before.trailing && settled.trailing ? maxD(before.trailing, settled.trailing) : 0);
+        if (item.direction === "ltr") {
+          const firstToSettled = maxD(first.label, settled.label);
+          console.log("LTR_LABEL", JSON.stringify({ engine, name: item.name, before: before.label, first: first.label, settled: settled.label, d1, d2, firstToSettled }));
+          assert(Math.max(d1, d2, firstToSettled) <= LIMIT, `${engine} ${item.name}: ${JSON.stringify({ d1, d2, firstToSettled })} exceeds ${LIMIT}px`);
+          continue;
+        }
         const insetOk = Math.abs(before.rightInset - 16) <= 1 && Math.abs(settled.rightInset - 16) <= 1;
         const ok = d1 <= LIMIT && d2 <= LIMIT && insetOk;
         console.log(`${ok ? "ok  " : "FAIL"}  ${engine.padEnd(8)}  ${item.name.padEnd(40)}  d1=${d1.toFixed(2)}px d2=${d2.toFixed(2)}px rightInset=${before.rightInset.toFixed(1)}->${settled.rightInset.toFixed(1)}`);
@@ -490,7 +502,7 @@ test("text field and select pre-upgrade", async ({ launch, browserName: engine }
       ]),
     ] as const;
     const edgeRows = only.length === 0 ? edgeCases : edgeCases.filter((item) => only.some((arg) => item.name.includes(arg)));
-    if (only.length > 0 && rtlRows.length === 0 && edgeRows.length === 0) failures.push(`${engine} no row matched ${only.join(", ")}`);
+    if (only.length > 0 && labelRows.length === 0 && edgeRows.length === 0) failures.push(`${engine} no row matched ${only.join(", ")}`);
     for (const item of edgeRows) {
       const page = context ? await context.newPage() : await browser!.newPage({ viewport: { width: 800, height: 720 } });
       try {
