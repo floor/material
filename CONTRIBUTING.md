@@ -4,7 +4,7 @@ Outside issues and pull requests receive an [automated acknowledgement](.github/
 
 ## Start here
 
-1. **Pick an issue.** Choose an open issue labeled [`good first issue`](https://github.com/floor/material/labels/good%20first%20issue). An open pull request reserves its issue; leave it to its author.
+1. **Pick an issue.** Choose an open issue labeled [`good first issue`](https://github.com/floor/material/labels/good%20first%20issue). Write `Fixes #123` in your pull request to reserve that issue: while your pull request is active, we do not merge a fix of our own for it unless it carries your work. If we wait 14 days for your answer, the issue is free again. If another open pull request already links the issue, please pick a different one.
 2. **Branch from `next` and open a pull request against `next`.** `next` is where the coming release is built. Make the source change and a test that fails before the fix and passes after; quote both results and link the issue.
 3. **What we do.** A maintainer takes responsibility and reviews your pull request, then owns the remaining mechanical work: generated files, fixtures, lint and binding mistakes. Your GitHub handle goes in the changelog and release notes.
 4. **When you hear from us.** A maintainer replies within one hour with the next step after an automatic acknowledgement. We aim to merge the day you open the pull request. When only mechanical work remains, the deadline is four hours from opening. Details are in [Outside contributions](#outside-contributions).
