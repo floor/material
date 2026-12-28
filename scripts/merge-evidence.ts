@@ -341,6 +341,27 @@ export interface EvidenceResult {
   };
 }
 
+export interface EvidenceDetails {
+  gateLog: { commentId: number | null; author: string | null; head: string } | null;
+  reviewerSigns: { lab: string; commentId: number | null; author: string | null }[];
+}
+
+export interface MergeEvidenceReport {
+  repository: string;
+  pr: number;
+  head: string;
+  pull: Pull;
+  result: EvidenceResult;
+  details: EvidenceDetails;
+  comments: { id?: number; author: string | null; body: string | null; isMinimized?: boolean }[];
+  staleReason?: string;
+}
+
+export interface MergeEvidenceMainOptions {
+  postStatus?: boolean;
+  onEvidence?: (report: MergeEvidenceReport) => void | Promise<void>;
+}
+
 type GateLogRules = {
   marker?: string;
   header?: string;
@@ -660,6 +681,8 @@ interface SignatureEvent {
   verdict: "approve" | "changes" | "wrong-head";
   at: string;
   seq: number;
+  commentId: number | null;
+  author: string | null;
 }
 
 interface SignatureScan {
@@ -687,7 +710,14 @@ const signatureEvents = (comments: Comment[], reviews: Review[], rules: MergeEvi
       }
       continue;
     }
-    events.push({ lab, verdict, at: comment.created_at ?? "", seq: seq++ });
+    events.push({
+      lab,
+      verdict,
+      at: comment.created_at ?? "",
+      seq: seq++,
+      commentId: comment.id ?? null,
+      author: comment.user?.login ?? null,
+    });
   }
   for (const review of reviews) {
     if (!trustedAuthor(review)) continue;
@@ -709,7 +739,14 @@ const signatureEvents = (comments: Comment[], reviews: Review[], rules: MergeEvi
       }
       continue;
     }
-    events.push({ lab, verdict, at: review.submitted_at ?? "", seq: seq++ });
+    events.push({
+      lab,
+      verdict,
+      at: review.submitted_at ?? "",
+      seq: seq++,
+      commentId: review.id ?? null,
+      author: review.user?.login ?? null,
+    });
   }
   return { events, unknownLabSigners };
 };
@@ -802,12 +839,15 @@ const releaseCommits = async (input: EvidenceInput): Promise<{ commits: Commit[]
 };
 
 /** The complete evidence check; returns every gap split into refused and missing instead of stopping at the first. */
-export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResult> => {
+export const verifyEvidenceWithDetails = async (
+  input: EvidenceInput,
+): Promise<{ result: EvidenceResult; details: EvidenceDetails }> => {
   const { rules, head, pull, branchTip, changedFiles, comments, reviews } = input;
   const release = await releaseCommits(input);
   const commits = release?.commits ?? input.commits;
   const refused: string[] = release?.gap ? [release.gap] : [];
   const missing: string[] = [];
+  const details: EvidenceDetails = { gateLog: null, reviewerSigns: [] };
 
   if (pull.state !== "open") refused.push(`PR is ${pull.state}, not open`);
   if (pull.draft) missing.push("PR is a draft");
@@ -940,16 +980,19 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
   if (isDelegatedBotForwardMerge && refused.length === 0 && missing.length === 0) {
     const derivedLane = laneOfChangedFiles(changedFiles, rules, input.extraCorePaths);
     return {
-      ok: false,
-      pending: true,
-      gaps: ["checked by the auto-merge workflow"],
-      missing: ["checked by the auto-merge workflow"],
-      refused: [],
-      lane: derivedLane,
-      reviewerLabs: [],
-      authorLabs: authors,
-      fullCi: [],
-      behindBy: null,
+      result: {
+        ok: false,
+        pending: true,
+        gaps: ["checked by the auto-merge workflow"],
+        missing: ["checked by the auto-merge workflow"],
+        refused: [],
+        lane: derivedLane,
+        reviewerLabs: [],
+        authorLabs: authors,
+        fullCi: [],
+        behindBy: null,
+      },
+      details,
     };
   }
 
@@ -987,6 +1030,12 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
     refused.push(...historySyncDecision.gaps.map(gap => `history-only sync: ${gap}`));
   }
   const effectiveAuthors = historyOnlyValid ? [] : authors;
+  if (!outsidePr) {
+    details.reviewerSigns = [...latestSignatures.values()]
+      .filter(event => event.verdict === "approve" && !effectiveAuthors.includes(event.lab))
+      .map(event => ({ lab: event.lab, commentId: event.commentId, author: event.author }))
+      .sort((a, b) => a.lab.localeCompare(b.lab));
+  }
 
   if (!outsidePr && !historyOnlyValid && authors.length === 0 && unattributedCommits === 0 && !hasVerifiedBotCommit) {
     refused.push("author lab unknown: no non-merge commit has a recognized Agent trailer");
@@ -1046,6 +1095,11 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
       refused.push(...atHead[0]!.parsed.gaps.map(gap => `gate log: ${gap}`));
     } else {
       const { comment: gateComment, parsed } = atHead[0]!;
+      details.gateLog = {
+        commentId: gateComment.id ?? null,
+        author: gateComment.user?.login ?? null,
+        head,
+      };
       refused.push(...parsed.gaps.map(gap => `gate log: ${gap}`));
       loggedLane = parsed.lane;
       next = parsed.next;
@@ -1311,28 +1365,34 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
   const ok = gaps.length === 0;
   const pending = refused.length === 0 && missing.length > 0;
   return {
-    ok,
-    pending,
-    gaps,
-    missing,
-    refused,
-    ...(notes.length > 0 ? { notes } : {}),
-    lane,
-    reviewerLabs,
-    authorLabs: effectiveAuthors,
-    fullCi,
-    behindBy,
-    ...(historySyncDecision
-      ? {
-          historySync: {
-            historyOnly: historyOnlyValid,
-            ...(historySyncDecision.declaration ? { declaration: historySyncDecision.declaration } : {}),
-            baseTip: branchTip,
-          },
-        }
-      : {}),
+    result: {
+      ok,
+      pending,
+      gaps,
+      missing,
+      refused,
+      ...(notes.length > 0 ? { notes } : {}),
+      lane,
+      reviewerLabs,
+      authorLabs: effectiveAuthors,
+      fullCi,
+      behindBy,
+      ...(historySyncDecision
+        ? {
+            historySync: {
+              historyOnly: historyOnlyValid,
+              ...(historySyncDecision.declaration ? { declaration: historySyncDecision.declaration } : {}),
+              baseTip: branchTip,
+            },
+          }
+        : {}),
+    },
+    details,
   };
 };
+
+export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResult> =>
+  (await verifyEvidenceWithDetails(input)).result;
 
 const pendingLabel = (gap: string): string => {
   if (gap === "no gate log v1 comment on the PR at this head") return "gate log v1 at this head";
@@ -1787,7 +1847,10 @@ export const recheckHistorySyncAtPublish = async (
   }
 };
 
-export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number> {
+export async function main(
+  env: NodeJS.ProcessEnv = process.env,
+  options: MergeEvidenceMainOptions = {},
+): Promise<number> {
   const args = process.argv.slice(2);
   const argValue = (name: string): string | undefined => {
     const index = args.indexOf(name);
@@ -1855,6 +1918,7 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
 
     const refuseReadError = async (error: unknown): Promise<never> => {
       const reason = error instanceof Error ? error.message : String(error);
+      if (options.postStatus === false) throw error;
       const response = await request(`statuses/${head}`, "POST", {
         state: "error",
         context: "merge-evidence",
@@ -1866,6 +1930,8 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
     };
 
     let result: EvidenceResult;
+    let details: EvidenceDetails = { gateLog: null, reviewerSigns: [] };
+    let reportComments: MergeEvidenceReport["comments"] = [];
     try {
       const outsidePr = isOutsideContributor(pull);
       const settled = await Promise.allSettled([
@@ -1900,6 +1966,12 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
         (settled[8] as PromiseFulfilledResult<{ claimedIssues: Set<number>; confirmedIssues: Set<number> }>).value,
       ];
       const { claimedIssues, confirmedIssues } = issueClaims;
+      reportComments = comments.map(comment => ({
+        id: comment.id,
+        author: comment.user?.login ?? null,
+        body: comment.body,
+        ...(comment.isMinimized ? { isMinimized: true } : {}),
+      }));
 
       const removedFiles = files.flatMap(file => {
         const out: string[] = [];
@@ -1945,7 +2017,7 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
 
       const openPullsWithRefs = await attachOutsideClosingReferences(pull, openPulls, confirmedIssues, repository, token, apiBase);
 
-      result = await verifyEvidence({
+      const evidence = await verifyEvidenceWithDetails({
         rules,
         head,
         pull,
@@ -1999,6 +2071,8 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
           return parsed as Record<string, unknown>;
         },
       });
+      result = evidence.result;
+      details = evidence.details;
     } catch (error) {
       const reason = error instanceof Error ? error.message : String(error);
       if (!(error instanceof TransientEvidenceReadError)) return await refuseReadError(error);
@@ -2015,15 +2089,13 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
       if (!(error instanceof TransientEvidenceReadError)) return await refuseReadError(error);
       result = withUnavailableEvidence(result, `GitHub pull request could not be read before publishing: ${reason}`);
     }
+    let staleReason: string | undefined;
     if (latestPull && latestPull.head.sha !== head) {
-      console.log(`merge-evidence: PR #${pr} head moved from ${head} to ${latestPull.head.sha}; skipping status publish`);
-      continue;
+      staleReason = `PR #${pr} head moved from ${head} to ${latestPull.head.sha}`;
+    } else if (pull.updated_at && latestPull?.updated_at && pull.updated_at !== latestPull.updated_at) {
+      staleReason = `PR #${pr} updated_at advanced from ${pull.updated_at} to ${latestPull.updated_at}`;
     }
-    if (pull.updated_at && latestPull?.updated_at && latestPull.updated_at !== pull.updated_at) {
-      console.log(`merge-evidence: PR #${pr} updated_at advanced from ${pull.updated_at} to ${latestPull.updated_at}; skipping stale status publish`);
-      continue;
-    }
-    if (result.ok && result.historySync?.historyOnly) {
+    if (!staleReason && result.ok && result.historySync?.historyOnly) {
       const recheck = await recheckHistorySyncAtPublish({
         baseRef: pull.base.ref,
         baseTip: result.historySync.baseTip,
@@ -2032,6 +2104,23 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
         readJson,
       });
       result = historySyncRecheckOutcome(result, recheck);
+    }
+
+    if (options.onEvidence) {
+      await options.onEvidence({
+        repository,
+        pr,
+        head,
+        pull,
+        result,
+        details,
+        comments: reportComments,
+        ...(staleReason ? { staleReason } : {}),
+      });
+    }
+    if (staleReason) {
+      console.log(`merge-evidence: ${staleReason}; skipping status publish`);
+      continue;
     }
 
     const behindText = result.behindBy === null ? "unavailable" : `${result.behindBy} commit(s)`;
@@ -2044,6 +2133,8 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
       console.log(`merge-evidence: fail PR #${pr} head ${head}`);
       for (const gap of result.gaps) console.log(`- ${gap}`);
     }
+
+    if (options.postStatus === false) continue;
 
     if (env.GITHUB_STEP_SUMMARY) {
       const outcome = result.ok ? "pass" : (result.pending ? "pending" : "fail");
