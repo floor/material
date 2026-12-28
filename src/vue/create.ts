@@ -44,6 +44,7 @@ import {
   describe,
   describeDeclaration,
   editedProperties,
+  excludingEdits,
   getPrefix,
   isBrowser,
   serverDefaults,
@@ -214,7 +215,7 @@ export const createComponent = <S, E extends HTMLElement>(
         const el = element.value;
         if (!el) return;
         writeDefaults(el, described, (key) => props[key]);
-        writeLive(el, described, live, spec.name === "text-field" ? edited : undefined);
+        writeLive(el, described, spec.name === "text-field" ? excludingEdits(live, edited) : live);
       };
 
       const listeners: Array<() => void> = [];
