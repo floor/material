@@ -34,7 +34,7 @@ import {
   type Review,
   type RunInfo,
 } from "../approval-rules";
-import { readCommitAgentTrailer } from "../main-ci-proof";
+import { checkRequiredJobs, readCommitAgentTrailer, type JobSummary } from "../main-ci-proof";
 import { expectedCoverageJobs, releaseSourceLabs, type ReleaseSourceInput } from "../merge-evidence";
 import { MissingSelectionContextError } from "../ci-checks";
 import { classifyReleasePr, isPackageJsonVersionOnly, parseSemver } from "../release-scope";
@@ -50,6 +50,71 @@ const DEFAULT_REPOSITORY = "floor/material";
 const FULL_CI_NA_RE = /^n\/a:\s*covered by Full CI (\d{8,})$/;
 const HOST_NAME_RE = /\b(?:host|container)-\d+\b|\b[a-z0-9][a-z0-9.-]*\.(?:internal|local)\b/gi;
 
+const COMMENTS_QUERY = `
+query($owner: String!, $name: String!, $number: Int!, $after: String) {
+  repository(owner: $owner, name: $name) {
+    pullRequest(number: $number) {
+      comments(first: 100, after: $after) {
+        pageInfo { hasNextPage endCursor }
+        nodes {
+          databaseId
+          author { login }
+          authorAssociation
+          createdAt
+          body
+          isMinimized
+        }
+      }
+    }
+  }
+}`;
+
+const REVIEWS_QUERY = `
+query($owner: String!, $name: String!, $number: Int!, $after: String) {
+  repository(owner: $owner, name: $name) {
+    pullRequest(number: $number) {
+      reviews(first: 100, after: $after) {
+        pageInfo { hasNextPage endCursor }
+        nodes {
+          databaseId
+          author { login }
+          authorAssociation
+          submittedAt
+          body
+          state
+          isMinimized
+          commit { oid }
+        }
+      }
+    }
+  }
+}`;
+
+interface GraphqlPageInfo {
+  hasNextPage?: boolean;
+  endCursor?: string | null;
+}
+
+interface GraphqlCommentNode {
+  databaseId?: number;
+  author?: { login?: string } | null;
+  authorAssociation?: string;
+  createdAt?: string;
+  body?: string | null;
+  isMinimized?: boolean;
+}
+
+interface GraphqlReviewNode {
+  databaseId?: number;
+  author?: { login?: string } | null;
+  authorAssociation?: string;
+  submittedAt?: string;
+  body?: string | null;
+  state?: string;
+  isMinimized?: boolean;
+  commit?: { oid?: string } | null;
+}
+
 export class GithubReadError extends Error {
   constructor(
     public readonly path: string,
@@ -61,8 +126,14 @@ export class GithubReadError extends Error {
   }
 }
 
+export interface GraphqlResponse<T> {
+  data?: T;
+  errors?: { message?: string }[];
+}
+
 export interface GithubReader {
   get<T>(path: string): Promise<T>;
+  graphql<T>(query: string, variables: Record<string, unknown>): Promise<GraphqlResponse<T>>;
 }
 
 export interface ReleaseCheckInput {
@@ -95,26 +166,6 @@ interface StatusEntry {
   description?: string | null;
   created_at?: string;
   updated_at?: string;
-}
-
-interface RestComment {
-  id?: number;
-  user?: { login?: string; type?: string } | null;
-  author_association?: string;
-  created_at?: string;
-  body?: string | null;
-  isMinimized?: boolean;
-}
-
-interface RestReview {
-  id?: number;
-  user?: { login?: string; type?: string } | null;
-  author_association?: string;
-  state?: string;
-  commit_id?: string;
-  submitted_at?: string;
-  body?: string | null;
-  isMinimized?: boolean;
 }
 
 interface RestFile {
@@ -203,6 +254,156 @@ async function readPages<T>(
   return { items, truncated: true, pages: options.maxPages };
 }
 
+async function readCommentsGraphQL(
+  graphql: <T>(query: string, variables: Record<string, unknown>) => Promise<GraphqlResponse<T>>,
+  repository: string,
+  pr: number,
+): Promise<Paged<Comment>> {
+  const [owner, name] = repository.split("/");
+  if (!owner || !name) throw new GithubReadError(`graphql comments PR #${pr}`, null, `invalid repository ${repository}`);
+  const items: Comment[] = [];
+  let after: string | null = null;
+  for (let page = 1; page <= 30; page++) {
+    const variables: Record<string, unknown> = { owner, name, number: pr };
+    if (after !== null) variables.after = after;
+    const payload = await graphql<{
+      repository?: { pullRequest?: { comments?: { pageInfo?: GraphqlPageInfo; nodes?: GraphqlCommentNode[] | null } } };
+    }>(COMMENTS_QUERY, variables);
+    if (Array.isArray(payload?.errors) && payload.errors.length > 0) {
+      throw new GithubReadError(`graphql comments PR #${pr}`, null, `graphql comments PR #${pr} failed: ${payload.errors.map(error => error.message ?? "error").join("; ")}`);
+    }
+    const connection = payload?.data?.repository?.pullRequest?.comments;
+    if (!connection || !Array.isArray(connection.nodes)) {
+      throw new GithubReadError(`graphql comments PR #${pr}`, null, `graphql comments PR #${pr} page ${page} returned no comments connection`);
+    }
+    for (const node of connection.nodes) {
+      items.push({
+        id: node.databaseId,
+        user: node.author ? { login: node.author.login } : undefined,
+        author_association: node.authorAssociation,
+        created_at: node.createdAt ?? "",
+        body: node.body ?? null,
+        isMinimized: Boolean(node.isMinimized),
+      });
+    }
+    if (!connection.pageInfo?.hasNextPage) return { items, truncated: false, pages: page };
+    if (items.length >= 3000 || page === 30) return { items, truncated: true, pages: page };
+    after = connection.pageInfo.endCursor ?? null;
+    if (after === null) throw new GithubReadError(`graphql comments PR #${pr}`, null, `graphql comments PR #${pr} page ${page} is missing endCursor`);
+  }
+  return { items, truncated: true, pages: 30 };
+}
+
+async function readReviewsGraphQL(
+  graphql: <T>(query: string, variables: Record<string, unknown>) => Promise<GraphqlResponse<T>>,
+  repository: string,
+  pr: number,
+): Promise<Paged<Review>> {
+  const [owner, name] = repository.split("/");
+  if (!owner || !name) throw new GithubReadError(`graphql reviews PR #${pr}`, null, `invalid repository ${repository}`);
+  const items: Review[] = [];
+  let after: string | null = null;
+  for (let page = 1; page <= 30; page++) {
+    const variables: Record<string, unknown> = { owner, name, number: pr };
+    if (after !== null) variables.after = after;
+    const payload = await graphql<{
+      repository?: { pullRequest?: { reviews?: { pageInfo?: GraphqlPageInfo; nodes?: GraphqlReviewNode[] | null } } };
+    }>(REVIEWS_QUERY, variables);
+    if (Array.isArray(payload?.errors) && payload.errors.length > 0) {
+      throw new GithubReadError(`graphql reviews PR #${pr}`, null, `graphql reviews PR #${pr} failed: ${payload.errors.map(error => error.message ?? "error").join("; ")}`);
+    }
+    const connection = payload?.data?.repository?.pullRequest?.reviews;
+    if (!connection || !Array.isArray(connection.nodes)) {
+      throw new GithubReadError(`graphql reviews PR #${pr}`, null, `graphql reviews PR #${pr} page ${page} returned no reviews connection`);
+    }
+    for (const node of connection.nodes) {
+      items.push({
+        id: node.databaseId,
+        user: node.author ? { login: node.author.login } : undefined,
+        author_association: node.authorAssociation,
+        body: node.body ?? null,
+        state: node.state ?? "",
+        commit_id: node.commit?.oid,
+        submitted_at: node.submittedAt ?? "",
+        isMinimized: Boolean(node.isMinimized),
+      });
+    }
+    if (!connection.pageInfo?.hasNextPage) return { items, truncated: false, pages: page };
+    if (items.length >= 3000 || page === 30) return { items, truncated: true, pages: page };
+    after = connection.pageInfo.endCursor ?? null;
+    if (after === null) throw new GithubReadError(`graphql reviews PR #${pr}`, null, `graphql reviews PR #${pr} page ${page} is missing endCursor`);
+  }
+  return { items, truncated: true, pages: 30 };
+}
+
+async function readRunJobs(
+  read: <T>(path: string) => Promise<T>,
+  api: (path: string) => string,
+  ciRun: string,
+): Promise<{ jobs: JobSummary[]; truncated: boolean }> {
+  const jobs: JobSummary[] = [];
+  let total: number | undefined;
+  for (let page = 1; page <= 20; page++) {
+    const path = api(`actions/runs/${ciRun}/jobs?per_page=100&page=${page}`);
+    const data = await read<{ total_count?: number; jobs?: { name?: unknown; conclusion?: unknown }[] }>(path);
+    if (!data || !Array.isArray(data.jobs)) throw new GithubReadError(path, null, `run ${ciRun} jobs page ${page} returned no jobs array`);
+    if (typeof data.total_count === "number" && Number.isSafeInteger(data.total_count)) total = data.total_count;
+    for (const job of data.jobs) {
+      jobs.push({ name: typeof job.name === "string" ? job.name : "", conclusion: typeof job.conclusion === "string" ? job.conclusion : null });
+    }
+    if (typeof total === "number" && jobs.length >= total) return { jobs, truncated: false };
+    if (data.jobs.length < 100) return { jobs, truncated: false };
+    if (jobs.length >= 2000 || page === 20) return { jobs, truncated: true };
+  }
+  return { jobs, truncated: true };
+}
+
+async function readCompareHistory(
+  read: <T>(path: string) => Promise<T>,
+  api: (path: string) => string,
+  base: string,
+  head: string,
+): Promise<Commit[] | null> {
+  const commits: Commit[] = [];
+  const seen = new Set<string>();
+  let total: number | undefined;
+  for (let page = 1; page <= 30; page++) {
+    const path = api(`compare/${base}...${head}?per_page=100&page=${page}`);
+    let data: (CompareInfo & { commits?: Commit[] }) | null;
+    try {
+      data = await read<CompareInfo & { commits?: Commit[] }>(path);
+    } catch {
+      return null;
+    }
+    if (!data || typeof data.total_commits !== "number" || !Number.isSafeInteger(data.total_commits) || !Array.isArray(data.commits)) return null;
+    if (total !== undefined && data.total_commits !== total) return null;
+    total = data.total_commits;
+    for (const commit of data.commits) {
+      if (!commit || typeof commit.sha !== "string" || !SHA_RE.test(commit.sha) ||
+          typeof commit.commit?.message !== "string" || seen.has(commit.sha)) continue;
+      seen.add(commit.sha);
+      commits.push(commit);
+    }
+    if (total > PR_COMMITS_CAP) return null;
+    if (commits.length === total) {
+      return commits.some(commit => commit.sha === head) ? commits : null;
+    }
+    if (data.commits.length < 100 || commits.length > total) return null;
+  }
+  return null;
+}
+
+export async function readCompareHistoryForCheck(
+  reader: GithubReader,
+  repository: string,
+  base: string,
+  head: string,
+): Promise<Commit[] | null> {
+  const read = makeReader(reader);
+  const api = (path: string): string => `repos/${repository}/${path}`;
+  return await readCompareHistory(read, api, base, head);
+}
+
 async function readText(
   read: <T>(path: string) => Promise<T>,
   api: (path: string) => string,
@@ -275,6 +476,16 @@ export async function checkRelease(
   const ciRun = String(input.ciRun);
   const api = (path: string): string => `repos/${repository}/${path}`;
   const read = makeReader(reader);
+  const graphqlCache = new Map<string, Promise<unknown>>();
+  const graphql = <T>(query: string, variables: Record<string, unknown>): Promise<GraphqlResponse<T>> => {
+    const key = `${query}\0${JSON.stringify(variables)}`;
+    let pending = graphqlCache.get(key);
+    if (!pending) {
+      pending = reader.graphql<T>(query, variables);
+      graphqlCache.set(key, pending);
+    }
+    return pending as Promise<GraphqlResponse<T>>;
+  };
   const conditions: ReleaseCheckCondition[] = [];
 
   let pull: RestStatusPull | null = null;
@@ -354,10 +565,23 @@ export async function checkRelease(
       if (problems.length > 0) {
         conditions.push(condition(ConditionNumber.FullCiRun, "NOT OK", `run ${ciRun}: ${problems.join("; ")}`));
       } else {
-        conditions.push(condition(
-          ConditionNumber.FullCiRun, "ok",
-          `run ${ciRun} (${CI_WORKFLOW_NAME}, ${CI_WORKFLOW_PATH}, attempt ${run.run_attempt ?? "unknown"}, conclusion ${run.conclusion}) succeeded at head ${head}`,
-        ));
+        const jobs = await readRunJobs(read, api, ciRun);
+        if (jobs.truncated) {
+          conditions.push(condition(ConditionNumber.FullCiRun, "UNKNOWN", `run ${ciRun} job list was cut off after ${jobs.jobs.length} item(s)`));
+        } else {
+          const missingFamilies = checkRequiredJobs(jobs.jobs);
+          if (missingFamilies.length > 0) {
+            conditions.push(condition(
+              ConditionNumber.FullCiRun, "NOT OK",
+              `run ${ciRun} is not a full CI run: required job families ${missingFamilies.join("; ")} (${jobs.jobs.length} job(s))`,
+            ));
+          } else {
+            conditions.push(condition(
+              ConditionNumber.FullCiRun, "ok",
+              `run ${ciRun} (${CI_WORKFLOW_NAME}, ${CI_WORKFLOW_PATH}, attempt ${run.run_attempt ?? "unknown"}, conclusion ${run.conclusion}) succeeded at head ${head}; required job families present (${jobs.jobs.length} job(s))`,
+            ));
+          }
+        }
       }
     }
   } catch (error) {
@@ -365,17 +589,17 @@ export async function checkRelease(
   }
 
   // Shared data for conditions 4, 6, 7, 8 and 11.
-  let commentsPage: Paged<RestComment> | null = null;
+  let commentsPage: Paged<Comment> | null = null;
   let commentsError: string | null = null;
   try {
-    commentsPage = await readPages<RestComment>(read, api(`issues/${pr}/comments`), { maxPages: 30, cap: 3000 });
+    commentsPage = await readCommentsGraphQL(graphql, repository, pr);
   } catch (error) {
     commentsError = errorText(error);
   }
-  let reviewsPage: Paged<RestReview> | null = null;
+  let reviewsPage: Paged<Review> | null = null;
   let reviewsError: string | null = null;
   try {
-    reviewsPage = await readPages<RestReview>(read, api(`pulls/${pr}/reviews`), { maxPages: 30, cap: 3000 });
+    reviewsPage = await readReviewsGraphQL(graphql, repository, pr);
   } catch (error) {
     reviewsError = errorText(error);
   }
@@ -597,7 +821,6 @@ export async function checkRelease(
   } else {
     const commits = commitsPage.items;
     const missing: string[] = [];
-    const refused: string[] = [];
     const sourceByNumber = new Map<number, ReleaseSourceEvidence | null>();
     const sourceInput: ReleaseSourceInput = {
       rules,
@@ -649,20 +872,16 @@ export async function checkRelease(
           return null;
         }
       },
-      readReleaseHistory: async (base: string, compareHead: string) => {
-        try {
-          const pages = await readPages<Commit>(read, api(`compare/${base}...${compareHead}`), { maxPages: 3, cap: PR_COMMITS_CAP + 1 });
-          return pages.truncated ? null : pages.items;
-        } catch {
-          return null;
-        }
-      },
+      readReleaseHistory: async (base: string, compareHead: string) =>
+        await readCompareHistory(read, api, base, compareHead),
       readPackageJson: async (ref: string) => {
         const pkg = await readPackageAt(ref);
         return isPackageOk(pkg) ? pkg.value : null;
       },
     };
     const directLabs = new Set<string>();
+    const authorRefused: string[] = [];
+    const sourceRefused: string[] = [];
     const checkTrailers = (list: readonly Commit[], headRef: string | undefined, label: string): void => {
       for (const commit of list) {
         if ((commit.parents?.length ?? 0) > 1) continue;
@@ -670,12 +889,12 @@ export async function checkRelease(
         const short = commit.sha.slice(0, 12);
         const model = readCommitAgentTrailer(commit.commit?.message);
         if (model === null) {
-          refused.push(`${label} commit ${short} has no terminal Agent trailer`);
+          authorRefused.push(`${label} commit ${short} has no terminal Agent trailer`);
           continue;
         }
         const lab = labOf(model, rules);
         if (!lab) {
-          refused.push(`${label} commit ${short} has unrecognized Agent trailer ${JSON.stringify(model)}`);
+          authorRefused.push(`${label} commit ${short} has unrecognized Agent trailer ${JSON.stringify(model)}`);
           continue;
         }
         directLabs.add(lab);
@@ -683,34 +902,37 @@ export async function checkRelease(
     };
     checkTrailers(commits, pull.head.ref, "release");
     let labs = new Set(directLabs);
-    // A release whose commits carry pull requests (Release-Carry, legacy carry
-    // note, or cherry-pick source) also names the authors of those pull
-    // requests; reuse merge-evidence's release source rule for that case.
-    const carriesPullRequests = commits.some(commit =>
-      /^(?:Release-Carry\s*:|Apply the reviewed patch delta from #)|^\(cherry picked from commit [0-9a-f]{40}\)$/im.test(commit.commit?.message ?? ""));
-    if (carriesPullRequests) {
-      try {
-        const carriedLabs = await releaseSourceLabs(sourceInput, commits, missing, refused);
-        labs = new Set([...labs, ...carriedLabs]);
-      } catch (error) {
-        missing.push(`release source author labs could not be read: ${errorText(error)}`);
-      }
-      for (const source of sourceByNumber.values()) {
-        if (!source) continue;
-        checkTrailers(source.commits, source.pull.head?.ref, `carried PR #${source.pull.number}`);
-      }
+    // Always consult releaseSourceLabs: a carried pull request can arrive
+    // without a Release-Carry/cherry-pick line and still contribute authors.
+    try {
+      const carriedLabs = await releaseSourceLabs(sourceInput, commits, missing, sourceRefused);
+      labs = new Set([...labs, ...carriedLabs]);
+    } catch (error) {
+      missing.push(`release source author labs could not be read: ${errorText(error)}`);
+    }
+    for (const source of sourceByNumber.values()) {
+      if (!source) continue;
+      checkTrailers(source.commits, source.pull.head?.ref, `carried PR #${source.pull.number}`);
     }
     const sortedLabs = [...labs].sort();
+    const commitByShort = new Map(commits.map(commit => [commit.sha.slice(0, 12), commit.sha]));
+    const sourceProblems = [...missing, ...sourceRefused].map(message => {
+      const matched = /release commit ([0-9a-f]{7,40})/.exec(message);
+      const sha = matched ? (commitByShort.get(matched[1]!.slice(0, 12)) ?? matched[1]!) : head;
+      const detail = message.replace(/^release commit [0-9a-f]+:?\s*/, "");
+      return `commit ${sha}: ${detail}`;
+    });
     const carriedDetails = [...sourceByNumber.entries()]
       .flatMap(([number, source]) => source ? [`#${number} head ${source.pull.head?.sha ?? "unknown"}`] : [])
       .sort();
-    if (refused.length > 0) {
-      authorsFailure = `author evidence refused at head ${head}: ${summarizeProblems(refused)}`;
+    if (authorRefused.length > 0) {
+      authorsFailure = `author evidence refused at head ${head}: ${summarizeProblems(authorRefused)}`;
       authorsCondition = condition(ConditionNumber.Authors, "NOT OK", authorsFailure);
-    } else if (missing.length > 0) {
+    } else if (sourceProblems.length > 0) {
+      authorsFailure = `author source cannot be named for ${sourceProblems.length} problem(s) at head ${head}`;
       authorsCondition = condition(
         ConditionNumber.Authors, "UNKNOWN",
-        `author evidence incomplete at head ${head}: ${summarizeProblems(missing)} (labs so far: ${sortedLabs.join(", ") || "none"})`,
+        `author source cannot be named: ${summarizeProblems(sourceProblems)} (labs so far: ${sortedLabs.join(", ") || "none"})`,
       );
     } else if (sortedLabs.length === 0) {
       authorsCondition = condition(ConditionNumber.Authors, "NOT OK", `no known Agent trailer author lab was found in the release commits at head ${head}`);
@@ -735,31 +957,8 @@ export async function checkRelease(
     conditions.push(condition(ConditionNumber.Reviewers, "UNKNOWN", `reviews could not be read: ${reviewsError}`));
   } else if (reviewsPage.truncated) {
     conditions.push(condition(ConditionNumber.Reviewers, "UNKNOWN", `review list was cut off after ${reviewsPage.items.length} item(s)`));
-  } else if (authorLabsForReviewers === null) {
-    conditions.push(condition(
-      ConditionNumber.Reviewers, "UNKNOWN",
-      `cannot exclude author labs until condition 7 is ok (${authorsFailure ?? authorsCondition.evidence})`,
-    ));
   } else {
-    const comments: Comment[] = commentsPage.items.map(comment => ({
-      id: comment.id,
-      user: comment.user ?? undefined,
-      author_association: comment.author_association,
-      created_at: comment.created_at ?? "",
-      body: comment.body ?? null,
-      isMinimized: Boolean(comment.isMinimized),
-    }));
-    const reviews: Review[] = reviewsPage.items.map(review => ({
-      id: review.id,
-      user: review.user ?? undefined,
-      author_association: review.author_association,
-      body: review.body ?? null,
-      state: review.state ?? "",
-      commit_id: review.commit_id,
-      submitted_at: review.submitted_at ?? "",
-      isMinimized: Boolean(review.isMinimized),
-    }));
-    const scan = signatureEvents(comments, reviews, rules, head);
+    const scan = signatureEvents(commentsPage.items, reviewsPage.items, rules, head);
     const sorted = scan.events.slice().sort((a, b) => a.at.localeCompare(b.at) || a.seq - b.seq);
     const latest = new Map<string, (typeof sorted)[number]>();
     for (const event of sorted) latest.set(event.lab, event);
@@ -769,26 +968,44 @@ export async function checkRelease(
       .filter(event => event.verdict === "changes")
       .sort((a, b) => a.lab.localeCompare(b.lab))
       .map(eventDetail);
-    const approvedEvents = [...latest.values()]
-      .filter(event => event.verdict === "approve" && !authorLabsForReviewers.includes(event.lab))
-      .sort((a, b) => a.lab.localeCompare(b.lab));
-    const approved = approvedEvents.map(event => event.lab);
-    const authorApprovalEvents = [...latest.values()]
-      .filter(event => event.verdict === "approve" && authorLabsForReviewers.includes(event.lab))
-      .sort((a, b) => a.lab.localeCompare(b.lab));
-    const problems: string[] = [];
-    if (changesRequested.length > 0) problems.push(`changes requested at head from ${changesRequested.join(", ")}`);
-    if (approved.length < 2) {
-      problems.push(`need 2 distinct Approve at ${head} ending in '· reviewer' from labs without a release commit; have ${approved.length} (${approvedEvents.map(eventDetail).join(", ") || "none"})`);
-    }
-    if (authorApprovalEvents.length > 0) problems.push(`approval(s) from release author lab ${authorApprovalEvents.map(eventDetail).join(", ")} excluded`);
-    if (problems.length > 0) {
-      conditions.push(condition(ConditionNumber.Reviewers, "NOT OK", summarizeProblems(problems)));
+    if (authorLabsForReviewers === null) {
+      const rawApprovedEvents = [...latest.values()]
+        .filter(event => event.verdict === "approve")
+        .sort((a, b) => a.lab.localeCompare(b.lab));
+      if (rawApprovedEvents.length < 2) {
+        const problems = [
+          `need 2 distinct Approve at ${head} ending in '· reviewer' from labs without a release commit; have ${rawApprovedEvents.length} (${rawApprovedEvents.map(eventDetail).join(", ") || "none"})`,
+          `author labs unresolved: ${authorsFailure ?? authorsCondition.evidence}`,
+        ];
+        conditions.push(condition(ConditionNumber.Reviewers, "NOT OK", summarizeProblems(problems)));
+      } else {
+        conditions.push(condition(
+          ConditionNumber.Reviewers, "UNKNOWN",
+          `cannot exclude author labs until condition 7 is ok (${authorsFailure ?? authorsCondition.evidence}); approvals seen: ${rawApprovedEvents.map(eventDetail).join(", ")}`,
+        ));
+      }
     } else {
-      conditions.push(condition(
-        ConditionNumber.Reviewers, "ok",
-        `reviewer-lab approvals at head ${head}: ${approvedEvents.map(eventDetail).join(", ")} (not in author labs ${authorLabsForReviewers.join(", ") || "none"})`,
-      ));
+      const approvedEvents = [...latest.values()]
+        .filter(event => event.verdict === "approve" && !authorLabsForReviewers.includes(event.lab))
+        .sort((a, b) => a.lab.localeCompare(b.lab));
+      const approved = approvedEvents.map(event => event.lab);
+      const authorApprovalEvents = [...latest.values()]
+        .filter(event => event.verdict === "approve" && authorLabsForReviewers.includes(event.lab))
+        .sort((a, b) => a.lab.localeCompare(b.lab));
+      const problems: string[] = [];
+      if (changesRequested.length > 0) problems.push(`changes requested at head from ${changesRequested.join(", ")}`);
+      if (approved.length < 2) {
+        problems.push(`need 2 distinct Approve at ${head} ending in '· reviewer' from labs without a release commit; have ${approved.length} (${approvedEvents.map(eventDetail).join(", ") || "none"})`);
+      }
+      if (authorApprovalEvents.length > 0) problems.push(`approval(s) from release author lab ${authorApprovalEvents.map(eventDetail).join(", ")} excluded`);
+      if (problems.length > 0) {
+        conditions.push(condition(ConditionNumber.Reviewers, "NOT OK", summarizeProblems(problems)));
+      } else {
+        conditions.push(condition(
+          ConditionNumber.Reviewers, "ok",
+          `reviewer-lab approvals at head ${head}: ${approvedEvents.map(eventDetail).join(", ")} (not in author labs ${authorLabsForReviewers.join(", ") || "none"})`,
+        ));
+      }
     }
   }
 
@@ -1019,6 +1236,57 @@ export function ghReader(): GithubReader {
         return JSON.parse(stdout) as T;
       } catch {
         throw new GithubReadError(path, null, `${path}: invalid JSON response`);
+      }
+    },
+    async graphql<T>(query: string, variables: Record<string, unknown>): Promise<GraphqlResponse<T>> {
+      const token = process.env.GITHUB_TOKEN || process.env.GH_TOKEN;
+      const variablesForRequest = Object.fromEntries(
+        Object.entries(variables).filter(([, value]) => value !== undefined && value !== null),
+      );
+      if (token) {
+        const base = (process.env.GITHUB_API_URL ?? "https://api.github.com").replace(/\/+$/, "");
+        let response: Response;
+        try {
+          response = await fetch(`${base}/graphql`, {
+            method: "POST",
+            redirect: "error",
+            signal: AbortSignal.timeout(25_000),
+            headers: {
+              Authorization: `Bearer ${token}`,
+              Accept: "application/vnd.github+json",
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({ query, variables: variablesForRequest }),
+          });
+        } catch (error) {
+          throw new GithubReadError("graphql", null, `graphql request failed: ${errorText(error)}`);
+        }
+        if (!response.ok) throw new GithubReadError("graphql", response.status, `graphql returned ${response.status}`);
+        try {
+          return await response.json() as GraphqlResponse<T>;
+        } catch {
+          throw new GithubReadError("graphql", null, "graphql returned invalid JSON");
+        }
+      }
+      const args = ["api", "graphql", "-f", `query=${query}`];
+      for (const [key, value] of Object.entries(variablesForRequest)) {
+        if (typeof value === "number") args.push("-F", `${key}=${value}`);
+        else args.push("-f", `${key}=${typeof value === "string" ? value : JSON.stringify(value)}`);
+      }
+      const child = Bun.spawn(["gh", ...args], { stdout: "pipe", stderr: "pipe", signal: AbortSignal.timeout(25_000) });
+      const [stdout, stderr, code] = await Promise.all([
+        new Response(child.stdout).text(),
+        new Response(child.stderr).text(),
+        child.exited,
+      ]);
+      if (code !== 0) {
+        const detail = stderr.trim().replace(/\s+/g, " ").slice(0, 300) || `gh api graphql exited ${code}`;
+        throw new GithubReadError("graphql", null, detail);
+      }
+      try {
+        return JSON.parse(stdout) as GraphqlResponse<T>;
+      } catch {
+        throw new GithubReadError("graphql", null, "graphql returned invalid JSON");
       }
     },
   };
