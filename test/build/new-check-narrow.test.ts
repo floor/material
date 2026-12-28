@@ -9,7 +9,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { checkExercises, componentFolders, componentImports, elementIndex } from "../../scripts/ci-checks";
-import { collectMatrixInputPaths, collectStyleImporters, coreSetChecks, newCheckNarrow, selectGuardChecks, type GuardInput } from "../../scripts/guard-checks";
+import { collectMatrixInputPaths, collectStyleImporters, coreSetChecks, newCheckNarrow, otherCheckImportsFileAtGit, selectGuardChecks, type GuardInput } from "../../scripts/guard-checks";
 
 const root = process.cwd();
 const { scripts: baseScripts } = await Bun.file("package.json").json() as { scripts: Record<string, string> };
@@ -265,6 +265,90 @@ describe("new-check narrow rule", () => {
 
   test("an unreadable added-file difference is a planted fault and falls back to the full set", () => {
     expectFullSet(narrowInput({ addedFiles: null }));
+  });
+
+  test("accepts a new scripts/check-*.ts file named by the added script line", () => {
+    const scriptFile = "scripts/check-zz-new-narrow.ts";
+    const input = narrowInput({
+      files: ["package.json", "scripts/ci-checks.ts", scriptFile],
+      scripts: { ...baseScripts, [NEW_CHECK]: `bun run ${scriptFile}` },
+      addedFiles: [scriptFile],
+    });
+    const rule = newCheckNarrow({
+      files: input.files,
+      addedFiles: input.addedFiles,
+      scripts: input.scripts,
+      packageJsonDiff: input.packageJsonDiff,
+      ciChecksDiff: input.ciChecksDiff,
+    });
+    expect(rule).toEqual({ active: true, checks: [NEW_CHECK], browserFiles: [scriptFile] });
+    const selected = selectGuardChecks(input).map((entry) => entry.check);
+    expect(selected).toContain(NEW_CHECK);
+  });
+
+  test("attack: adding a check and changing scripts/guard-checks.ts switches the rule off", () => {
+    expectFullSet(narrowInput({
+      files: ["package.json", "scripts/ci-checks.ts", NEW_PW, "scripts/guard-checks.ts", "src/components/card/api.ts"],
+    }));
+  });
+
+  test("attack: an added script line naming a changed existing scripts/check-*.ts switches the rule off", () => {
+    const existing = "scripts/check-matrix-provenance.ts";
+    expectFullSet(narrowInput({
+      files: ["package.json", "scripts/ci-checks.ts", existing, NEW_PW],
+      scripts: {
+        ...baseScripts,
+        [NEW_CHECK]: `bun run ${existing} && bunx --bun playwright test ${NEW_PW}`,
+      },
+    }));
+  });
+
+  test("attack: a new scripts/check-*.ts file also used by another check switches the rule off", () => {
+    const scriptFile = "scripts/check-zz-new-narrow.ts";
+    expectFullSet(narrowInput({
+      files: ["package.json", "scripts/ci-checks.ts", scriptFile],
+      scripts: {
+        ...baseScripts,
+        [NEW_CHECK]: `bun run ${scriptFile}`,
+        "zz-other:check": `bun run ${scriptFile}`,
+      },
+      addedFiles: [scriptFile],
+    }));
+  });
+
+  test("attack: import search finds extensionless and .js imports by another check", () => {
+    const repo = realpathSync(mkdtempSync(join(tmpdir(), "new-check-import-search-")));
+    try {
+      mkdirSync(join(repo, "scripts"), { recursive: true });
+      mkdirSync(join(repo, "browser-checks"), { recursive: true });
+      writeFileSync(join(repo, "scripts/check-a.ts"), 'import "../browser-checks/x.pw";\n');
+      writeFileSync(join(repo, "scripts/check-b.ts"), 'import "../browser-checks/y.pw.js";\n');
+      writeFileSync(join(repo, "browser-checks/x.pw.ts"), "// target x\n");
+      writeFileSync(join(repo, "browser-checks/y.pw.ts"), "// target y\n");
+      const run = (...args: string[]) => {
+        const result = Bun.spawnSync(["git", "-C", repo, ...args], {
+          env: {
+            ...process.env,
+            GIT_AUTHOR_NAME: "Fixture",
+            GIT_AUTHOR_EMAIL: "fixture@example.invalid",
+            GIT_COMMITTER_NAME: "Fixture",
+            GIT_COMMITTER_EMAIL: "fixture@example.invalid",
+          },
+          stdout: "pipe", stderr: "pipe",
+        });
+        expect(result.exitCode, result.stderr.toString()).toBe(0);
+        return result.stdout.toString().trim();
+      };
+      run("init", "-q");
+      run("add", "-A");
+      run("commit", "-qm", "imports");
+      const head = run("rev-parse", "HEAD");
+      expect(otherCheckImportsFileAtGit(head, "browser-checks/x.pw.ts", repo)).toBe(true);
+      expect(otherCheckImportsFileAtGit(head, "browser-checks/y.pw.ts", repo)).toBe(true);
+      expect(otherCheckImportsFileAtGit(head, "browser-checks/unrelated.pw.ts", repo)).toBe(false);
+    } finally {
+      rmSync(repo, { recursive: true, force: true });
+    }
   });
 });
 

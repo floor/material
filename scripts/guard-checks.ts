@@ -651,12 +651,28 @@ export function diffCiChecks(baseSource: string, headSource: string, manifestDif
 }
 
 const BROWSER_CHECK_FILE = /^browser-checks\/(?:on-demand\/)?[\w.-]+\.pw\.ts$/;
+const CHECK_SCRIPT_FILE = /^scripts\/check-[\w.-]+\.ts$/;
+const NAMED_SCRIPT_FILE = /^(?:scripts|browser-checks)\/[\w./-]+\.(?:ts|tsx|js|mjs|cjs)$/;
+const DISALLOWED_SELECTOR_FILES = new Set([
+  "scripts/ci-check-plan.ts",
+  "scripts/merge-evidence.ts",
+  "scripts/gate-log.ts",
+  "scripts/release-scope.ts",
+]);
+
+const isNewCheckFile = (file: string): boolean => BROWSER_CHECK_FILE.test(file) || CHECK_SCRIPT_FILE.test(file);
+const isAllowedSelectorFile = (file: string): boolean =>
+  file === "scripts/ci-checks.ts" || /^scripts\/ci-checks\/[a-z0-9-]+\.json$/.test(file);
+const scriptTokens = (command: string | undefined): string[] => (command ?? "")
+  .split(/\s+/)
+  .map((token) => token.replace(/^["']|["']$/g, "").replace(/^\.\//, ""))
+  .filter(Boolean);
 
 export interface NewCheckNarrow {
   active: boolean;
   /** Added package.json check names, sorted. */
   checks: string[];
-  /** New browser-checks files named by those added script lines. */
+  /** New check files named by those added script lines. */
   browserFiles: string[];
 }
 
@@ -676,6 +692,8 @@ export function newCheckNarrow(input: {
   if (packageJsonDiff.added.length === 0 || packageJsonDiff.changed.length > 0 || packageJsonDiff.removed.length > 0) {
     return inactive;
   }
+  if (files.some((file) => isSelectorFile(file) && !isAllowedSelectorFile(file))) return inactive;
+  if (files.some((file) => DISALLOWED_SELECTOR_FILES.has(file))) return inactive;
   const manifestFiles = files.filter((file) => /^scripts\/ci-checks\/[a-z0-9-]+\.json$/.test(file));
   if (!files.includes("scripts/ci-checks.ts") && manifestFiles.length === 0) return inactive;
   if (!ciChecksDiff.entriesOnly || ciChecksDiff.checks.length === 0) return inactive;
@@ -687,21 +705,23 @@ export function newCheckNarrow(input: {
   }
   const namedFiles = new Set<string>();
   for (const name of addedChecks) {
-    const tokens = (scripts[name] ?? "").split(/\s+/);
-    const browserFiles = tokens.filter((token) => BROWSER_CHECK_FILE.test(token));
-    if (browserFiles.length === 0) return inactive;
-    for (const file of browserFiles) namedFiles.add(file);
+    const filesNamed = scriptTokens(scripts[name]).filter((token) => NAMED_SCRIPT_FILE.test(token));
+    if (filesNamed.length === 0) return inactive;
+    for (const file of filesNamed) {
+      if (!isNewCheckFile(file)) return inactive;
+      namedFiles.add(file);
+    }
   }
   if (namedFiles.size === 0) return inactive;
   const addedSet = new Set(addedFiles);
-  const addedBrowserFiles = [...addedSet].filter((file) => BROWSER_CHECK_FILE.test(file));
-  if (addedBrowserFiles.length !== namedFiles.size || addedBrowserFiles.some((file) => !namedFiles.has(file))) {
+  const addedCheckFiles = [...addedSet].filter(isNewCheckFile);
+  if (addedCheckFiles.length !== namedFiles.size || addedCheckFiles.some((file) => !namedFiles.has(file))) {
     return inactive;
   }
   for (const file of namedFiles) {
     if (!addedSet.has(file) || !files.includes(file)) return inactive;
     const owners = Object.entries(scripts)
-      .filter(([, command]) => (command ?? "").split(/\s+/).includes(file))
+      .filter(([, command]) => scriptTokens(command).includes(file))
       .map(([name]) => name);
     if (new Set(owners).size !== 1 || !addedChecks.includes(owners[0]!)) return inactive;
     if (importedByOtherCheck?.(file)) return inactive;
@@ -724,12 +744,19 @@ export function selectGuardChecks({ files, labels = [], components, scripts, imp
 
   for (const { check, reason } of ALWAYS_CHECKS) add(check, reason);
 
+  const newCheck = newCheckNarrow({ files, addedFiles, scripts, packageJsonDiff, ciChecksDiff, importedByOtherCheck });
+  const newCheckAttempt = packageJsonDiff?.scriptsOnly === true &&
+    packageJsonDiff.added.length > 0 &&
+    packageJsonDiff.added.every((name) =>
+      isGuardCheckScript(name) &&
+      scriptTokens(scripts[name]).some((token) => NAMED_SCRIPT_FILE.test(token) && isNewCheckFile(token))) &&
+    ciChecksDiff !== undefined;
+  const forceFull = newCheckAttempt && !newCheck.active;
   const narrowPackageJson = files.includes("package.json") &&
     packageJsonDiff?.scriptsOnly === true &&
     packageJsonDiff.removed.length === 0;
   const manifestFiles = files.filter((file) => /^scripts\/ci-checks\/[a-z0-9-]+\.json$/.test(file));
   const narrowCiChecks = (files.includes("scripts/ci-checks.ts") || manifestFiles.length > 0) && ciChecksDiff?.entriesOnly === true;
-  const newCheck = newCheckNarrow({ files, addedFiles, scripts, packageJsonDiff, ciChecksDiff, importedByOtherCheck });
   const coveredCheckScripts = new Set<string>();
   if (narrowPackageJson && packageJsonDiff) {
     for (const name of packageJsonDiff.added) {
@@ -762,6 +789,7 @@ export function selectGuardChecks({ files, labels = [], components, scripts, imp
   }
   const effectiveFiles = files.filter((file) => {
     if (file in STANDALONE_CHECK_SCRIPTS) return false;
+    if (forceFull) return true;
     if (narrowPackageJson && (file === "package.json" || coveredCheckScripts.has(file))) return false;
     if (narrowCiChecks && (file === "scripts/ci-checks.ts" || manifestFiles.includes(file))) return false;
     if (newCheck.active && newCheck.browserFiles.includes(file)) return false;
@@ -984,10 +1012,13 @@ function addedFilesFromGit(range: string): string[] | null {
   return added;
 }
 
-function otherCheckImportsFileAtGit(headCommit: string, file: string): boolean {
+export function otherCheckImportsFileAtGit(headCommit: string, file: string, cwd = process.cwd()): boolean {
   const name = file.split("/").at(-1)!;
+  const stem = name.replace(/\.[^.]+$/, "");
+  const jsName = name.replace(/\.(?:ts|tsx)$/, ".js");
+  const patterns = [...new Set([file, name, stem, jsName].filter(Boolean))];
   const grep = Bun.spawnSync(
-    ["git", "grep", "-l", "-F", "-e", file, "-e", name, headCommit, "--", "scripts", "browser-checks"],
+    ["git", "-C", cwd, "grep", "-l", "-F", ...patterns.flatMap((pattern) => ["-e", pattern]), headCommit, "--", "scripts", "browser-checks"],
     { stdout: "pipe", stderr: "pipe" },
   );
   if (grep.exitCode === 1) return false;
@@ -995,6 +1026,7 @@ function otherCheckImportsFileAtGit(headCommit: string, file: string): boolean {
   const prefix = `${headCommit}:`;
   // A mention in another check script (or another browser spec) means the
   // new spec is shared and cannot be treated as a standalone new check.
+  // Extensionless and .js import spellings of the same module count too.
   return grep.stdout.toString().split("\n")
     .map((line) => line.startsWith(prefix) ? line.slice(prefix.length) : line)
     .map((line) => line.trim())
