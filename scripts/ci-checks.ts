@@ -987,7 +987,13 @@ function requireTrustedSelectionContext(root: string): {
   covers: Readonly<Record<string, readonly string[]>>;
   noCheckOfItsOwn: readonly string[];
 } {
-  const checkout = checkoutSelectionContextSync(root);
+  let checkout: SyncCheckoutContext | null;
+  try {
+    checkout = checkoutSelectionContextSync(root);
+  } catch (error) {
+    if (error instanceof MissingSelectionContextError) throw error;
+    throw new MissingSelectionContextError(error instanceof Error ? error.message : String(error));
+  }
   if (!checkout || checkout.components.size === 0 || checkout.elements.byFile.size === 0) {
     throw new MissingSelectionContextError(
       "trusted repository selection context (src/components/, src/styles/components/, src/elements/) is missing; refusing to fall back to a shorter check list",
@@ -1071,8 +1077,8 @@ function checkoutSelectionContextSync(root: string): SyncCheckoutContext | null 
     if (!entry.isFile() || !entry.name.endsWith(".ts") || entry.name === "index.ts") continue;
     const rel = `src/elements/${entry.name}`;
     const text = readFileSync(join(elementsDir, entry.name), "utf8");
-    const component = /["']\.\.\/components\/([^/"']+)(?:\/|["'])/.exec(text)?.[1];
-    if (!component || !components.has(component)) continue;
+    const component = elementComponentOf(rel, text, components);
+    if (!component) continue;
     byFile.set(rel, component);
     for (const match of text.matchAll(/["'](m-[a-z0-9-]+)["']/g)) byTag.set(match[1]!, component);
   }
@@ -1576,7 +1582,7 @@ export const collectHotPathImporters = (
 
   // Element pre-upgrade sheets are compiled as their own entry and are not
   // imported by component sheets. Map each to its component from the real
-  // references: the element source imports its component folder and names the
+  // references: elementComponentOf maps the element source, which names the
   // tags its specs declare; the sheet names those tags (c.host/tag/...) and
   // shared element partials are reached through its Sass imports.
   const elementSpecs = new Map<string, string>();
@@ -1585,13 +1591,7 @@ export const collectHotPathImporters = (
     for (const entry of readdirSync(elementsSourceDir)) {
       if (!entry.endsWith(".ts") || entry === "index.ts") continue;
       const text = stripComments(readFileSync(join(elementsSourceDir, entry), "utf8"));
-      let component: string | undefined;
-      for (const match of text.matchAll(/["']\.\.\/components\/([^/"']+)(?:\/|["'])/g)) {
-        if (components.has(match[1]!)) {
-          component = match[1]!;
-          break;
-        }
-      }
+      const component = elementComponentOf(`src/elements/${entry}`, text, components);
       if (!component) continue;
       for (const match of text.matchAll(/\bname:\s*["']([a-z0-9-]+)["']/g)) elementSpecs.set(match[1]!, component);
       for (const match of text.matchAll(/\bcreate[A-Za-z0-9_]*Spec\(\s*["']([a-z0-9-]+)["']/g)) elementSpecs.set(match[1]!, component);
