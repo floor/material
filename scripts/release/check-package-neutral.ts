@@ -1,14 +1,21 @@
 #!/usr/bin/env bun
-// Check OD-20261228-07 / OD-20261228-08 / the strict sourceCommit rule: two
-// commits produce the same npm package, except that
+// Check OD-20261228-07 / OD-20261228-08 / OD-20261228-14 / the strict sourceCommit
+// rule: two commits produce the same npm package, except that
 //   - package/dist/tokens/catalogue.json may differ ONLY in its sourceCommit
 //     field, and in each build that field MUST equal the commit being packed;
 //   - package/README.md content may differ (alone or with that sourceCommit),
-//     and only its size may follow the content; its mode/type/rest still match.
-// Results: "identical", "sourceCommit only", "README.md only", or anything
-// else is red. Each commit is checked out in a clean worktree, installed from
-// its own frozen lockfile, built with its REAL commit id, and staged, manifested
-// and packed by its OWN publish.yml steps.
+//     and only its size may follow the content; its mode/type/rest still match;
+//   - package/package.json may differ ONLY inside the top-level scripts object
+//     (strict JSON, no duplicate keys, same outer bytes, type and mode), and
+//     lifecycle/dependency script changes are refused; changed, added and
+//     removed script names are printed for the release notes.
+// Results: "identical", "sourceCommit only", "README.md only",
+// "package.json scripts only" (or "README.md and package.json scripts only"),
+// or anything else is red. Each commit is checked out in a clean worktree,
+// installed from its own frozen lockfile, built with its REAL commit id, and
+// staged, manifested and packed by its OWN publish.yml steps. Given-tarball
+// mode compares two supplied .tgz files with their two commits without
+// building.
 //
 // Static chain differences (changed or unknown jobs, local actions or reusable
 // workflows, and changed chain scripts) are warnings: they are listed as
@@ -28,7 +35,7 @@ import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { existsSync, lstatSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, posix, relative } from "node:path";
+import { join, posix, relative, resolve } from "node:path";
 import { PUBLISH_STEP, publishStepCommands, run } from "../package-fixture";
 import { PACKAGE_STAGE } from "../package-stage";
 
@@ -893,15 +900,34 @@ interface Difference {
   detail: string;
 }
 
+type ScriptChanges = { changed: string[]; added: string[]; removed: string[] };
+
 interface Comparison {
   differences: Difference[];
   catalogueSourceCommit: { without: string; withTooling: string } | null;
+  packageJsonScripts: ScriptChanges | null;
 }
 
 const README_FILE = "package/README.md";
+const PACKAGE_JSON_FILE = "package/package.json";
 const CATALOGUE_FILE = "package/dist/tokens/catalogue.json";
 const SOURCE_COMMIT_PLACEHOLDER = "0".repeat(40);
 const UTF8 = new TextDecoder("utf-8", { fatal: true });
+const REFUSED_SCRIPT_NAMES = new Set([
+  "preinstall",
+  "install",
+  "postinstall",
+  "preprepare",
+  "prepare",
+  "postprepare",
+  "prepublish",
+  "prepublishOnly",
+  "prepack",
+  "postpack",
+  "publish",
+  "postpublish",
+  "dependencies",
+]);
 
 function headerSize(header: string): number | null {
   const match = /^\S+\s+\S+\s+(\d+)(?:\s|$)/.exec(header);
@@ -949,6 +975,241 @@ function checkCatalogueSourceCommit(bytes: Buffer, commit: string):
   return { ok: true, value, normalized };
 }
 
+class StrictJsonError extends Error {}
+
+interface TopLevelSpan {
+  start: number;
+  end: number;
+}
+
+function parseStrictJson(text: string): { value: unknown; topLevelSpans: Map<string, TopLevelSpan> } {
+  let index = 0;
+  const topLevelSpans = new Map<string, TopLevelSpan>();
+  const fail = (message: string): never => {
+    throw new StrictJsonError(`${message} at offset ${index}`);
+  };
+  const skipWhitespace = (): void => {
+    while (index < text.length) {
+      const code = text.charCodeAt(index);
+      if (code === 0x20 || code === 0x0a || code === 0x0d || code === 0x09) index++;
+      else break;
+    }
+  };
+  const parseString = (): string => {
+    if (text[index] !== '"') fail("expected string");
+    const start = index;
+    index++;
+    while (index < text.length) {
+      const code = text.charCodeAt(index);
+      if (code === 0x22) {
+        index++;
+        const raw = text.slice(start, index);
+        try {
+          return JSON.parse(raw) as string;
+        } catch {
+          return fail("invalid string");
+        }
+      }
+      if (code === 0x5c) {
+        index++;
+        if (index >= text.length) fail("unterminated string");
+        index++;
+        continue;
+      }
+      if (code < 0x20) fail("control character in string");
+      index++;
+    }
+    return fail("unterminated string");
+  };
+  const parseNumber = (): number => {
+    const match = /^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?/.exec(text.slice(index));
+    if (!match) fail("invalid number");
+    index += match![0].length;
+    try {
+      return JSON.parse(match![0]) as number;
+    } catch {
+      return fail("invalid number");
+    }
+  };
+  function parseObject(depth: number): Record<string, unknown> {
+    if (text[index] !== "{") fail("expected object");
+    index++;
+    skipWhitespace();
+    const object = Object.create(null) as Record<string, unknown>;
+    if (text[index] === "}") {
+      index++;
+      return object;
+    }
+    const keys = new Set<string>();
+    for (;;) {
+      skipWhitespace();
+      if (text[index] !== '"') fail("expected object key");
+      const key = parseString();
+      if (keys.has(key)) throw new StrictJsonError(`duplicate JSON key ${JSON.stringify(key)} at offset ${index}`);
+      keys.add(key);
+      skipWhitespace();
+      if (text[index] !== ":") fail("expected ':'");
+      index++;
+      skipWhitespace();
+      const start = index;
+      const value = parseValue(depth + 1);
+      if (depth === 0) topLevelSpans.set(key, { start, end: index });
+      object[key] = value;
+      skipWhitespace();
+      if (text[index] === ",") {
+        index++;
+        continue;
+      }
+      if (text[index] === "}") {
+        index++;
+        return object;
+      }
+      fail("expected ',' or '}'");
+    }
+  }
+  function parseArray(depth: number): unknown[] {
+    if (text[index] !== "[") fail("expected array");
+    index++;
+    skipWhitespace();
+    const array: unknown[] = [];
+    if (text[index] === "]") {
+      index++;
+      return array;
+    }
+    for (;;) {
+      array.push(parseValue(depth + 1));
+      skipWhitespace();
+      if (text[index] === ",") {
+        index++;
+        continue;
+      }
+      if (text[index] === "]") {
+        index++;
+        return array;
+      }
+      fail("expected ',' or ']'");
+    }
+  }
+  function parseValue(depth: number): unknown {
+    skipWhitespace();
+    if (index >= text.length) fail("unexpected end of JSON");
+    const character = text[index]!;
+    if (character === '"') return parseString();
+    if (character === "{") return parseObject(depth);
+    if (character === "[") return parseArray(depth);
+    if (character === "-" || (character >= "0" && character <= "9")) return parseNumber();
+    if (text.startsWith("true", index)) {
+      index += 4;
+      return true;
+    }
+    if (text.startsWith("false", index)) {
+      index += 5;
+      return false;
+    }
+    if (text.startsWith("null", index)) {
+      index += 4;
+      return null;
+    }
+    return fail(`unexpected token ${JSON.stringify(character)}`);
+  }
+  const value = parseValue(0);
+  skipWhitespace();
+  if (index !== text.length) fail("trailing data");
+  return { value, topLevelSpans };
+}
+
+function jsonCanonical(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(jsonCanonical).join(",")}]`;
+  if (value && typeof value === "object") {
+    const record = value as Record<string, unknown>;
+    return `{${Object.keys(record).sort().map(key => `${JSON.stringify(key)}:${jsonCanonical(record[key])}`).join(",")}}`;
+  }
+  return JSON.stringify(value) ?? "undefined";
+}
+
+function isJsonObject(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
+}
+
+function parsePackageJson(bytes: Buffer, side: string):
+  | { ok: true; text: string; value: Record<string, unknown>; scripts: { value: unknown; start: number; end: number } | null }
+  | { ok: false; detail: string } {
+  let text: string;
+  try {
+    text = UTF8.decode(bytes);
+  } catch {
+    return { ok: false, detail: `${side} is not valid UTF-8` };
+  }
+  let parsed: { value: unknown; topLevelSpans: Map<string, TopLevelSpan> };
+  try {
+    parsed = parseStrictJson(text);
+  } catch (error) {
+    return { ok: false, detail: `${side} ${errorMessage(error)}` };
+  }
+  if (!isJsonObject(parsed.value)) return { ok: false, detail: `${side} is not a JSON object` };
+  const span = parsed.topLevelSpans.get("scripts");
+  return {
+    ok: true,
+    text,
+    value: parsed.value,
+    scripts: span ? { value: parsed.value.scripts, start: span.start, end: span.end } : null,
+  };
+}
+
+function analyzePackageJson(leftBytes: Buffer, rightBytes: Buffer):
+  | { ok: true; scripts: ScriptChanges }
+  | { ok: false; detail: string } {
+  const left = parsePackageJson(leftBytes, "without-tooling");
+  if (left.ok === false) return { ok: false, detail: left.detail };
+  const right = parsePackageJson(rightBytes, "with-tooling");
+  if (right.ok === false) return { ok: false, detail: right.detail };
+  const keys = [...new Set([...Object.keys(left.value), ...Object.keys(right.value)])]
+    .filter(key => key !== "scripts")
+    .sort();
+  const differingFields = keys.filter(key =>
+    !Object.prototype.hasOwnProperty.call(left.value, key) ||
+    !Object.prototype.hasOwnProperty.call(right.value, key) ||
+    jsonCanonical(left.value[key]) !== jsonCanonical(right.value[key]));
+  if (differingFields.length > 0) {
+    return { ok: false, detail: `top-level fields other than scripts differ (${differingFields.join(", ")})` };
+  }
+  if (!left.scripts || !right.scripts) {
+    if (left.scripts || right.scripts) return { ok: false, detail: "the top-level scripts object is missing on one side" };
+    if (!leftBytes.equals(rightBytes)) {
+      return { ok: false, detail: `bytes differ outside the top-level scripts object (${firstDifference(leftBytes, rightBytes)})` };
+    }
+    return { ok: true, scripts: { changed: [], added: [], removed: [] } };
+  }
+  const normalizeOuter = (bytes: Buffer, text: string, scripts: { start: number; end: number }): Buffer => Buffer.concat([
+    bytes.subarray(0, Buffer.byteLength(text.slice(0, scripts.start), "utf8")),
+    Buffer.from("<scripts>", "ascii"),
+    bytes.subarray(Buffer.byteLength(text.slice(0, scripts.end), "utf8")),
+  ]);
+  const leftOuter = normalizeOuter(leftBytes, left.text, left.scripts);
+  const rightOuter = normalizeOuter(rightBytes, right.text, right.scripts);
+  if (!leftOuter.equals(rightOuter)) {
+    return {
+      ok: false,
+      detail: `bytes outside the top-level scripts object differ (${firstDifference(leftOuter, rightOuter)})`,
+    };
+  }
+  if (!isJsonObject(left.scripts.value) || !isJsonObject(right.scripts.value)) {
+    return { ok: false, detail: "the top-level scripts value is not an object on one side" };
+  }
+  const leftScripts = left.scripts.value;
+  const rightScripts = right.scripts.value;
+  const leftNames = new Set(Object.keys(leftScripts));
+  const rightNames = new Set(Object.keys(rightScripts));
+  const added = [...rightNames].filter(name => !leftNames.has(name)).sort();
+  const removed = [...leftNames].filter(name => !rightNames.has(name)).sort();
+  const changed = [...leftNames].filter(name => rightNames.has(name) && jsonCanonical(leftScripts[name]) !== jsonCanonical(rightScripts[name])).sort();
+  for (const name of REFUSED_SCRIPT_NAMES) {
+    const action = added.includes(name) ? "added" : removed.includes(name) ? "removed" : changed.includes(name) ? "changed" : null;
+    if (action) return { ok: false, detail: `refused lifecycle/dependency script ${JSON.stringify(name)} ${action}` };
+  }
+  return { ok: true, scripts: { changed, added, removed } };
+}
+
 function compareTarballs(without: BuiltPackage, withTooling: BuiltPackage): Comparison {
   const left = mkdtempSync(join(tmpdir(), "package-neutral-without-"));
   const right = mkdtempSync(join(tmpdir(), "package-neutral-with-"));
@@ -978,10 +1239,10 @@ function compareTarballs(without: BuiltPackage, withTooling: BuiltPackage): Comp
       }
       const leftHeader = leftHeaders.get(path)!;
       const rightHeader = rightHeaders.get(path)!;
-      if (path === README_FILE) {
-        // README content (and the size that follows) may differ; type, mode,
-        // owner, mtime and every other header field still compare, and the
-        // recorded size must match the extracted content on each side.
+      if (path === README_FILE || path === PACKAGE_JSON_FILE) {
+        // README and package.json content (and the size that follows) may
+        // differ; type, mode, owner, mtime and every other header field still
+        // compare, and the recorded size must match the extracted content.
         const leftBytes = readFileSync(join(left, path));
         const rightBytes = readFileSync(join(right, path));
         if (!leftHeader.startsWith("-") || !rightHeader.startsWith("-") ||
@@ -994,6 +1255,7 @@ function compareTarballs(without: BuiltPackage, withTooling: BuiltPackage): Comp
         add({ file: path, kind: "changed", detail: `${path}: archive metadata differs` });
       }
     }
+    let packageJsonScripts: ScriptChanges | null = null;
     let catalogueSourceCommit: { without: string; withTooling: string } | null = null;
     const leftCatalogue = join(left, CATALOGUE_FILE);
     const rightCatalogue = join(right, CATALOGUE_FILE);
@@ -1002,10 +1264,10 @@ function compareTarballs(without: BuiltPackage, withTooling: BuiltPackage): Comp
       const rightBytes = readFileSync(rightCatalogue);
       const leftCheck = checkCatalogueSourceCommit(leftBytes, without.commit);
       const rightCheck = checkCatalogueSourceCommit(rightBytes, withTooling.commit);
-      if (!leftCheck.ok || !rightCheck.ok) {
+      if (leftCheck.ok === false || rightCheck.ok === false) {
         const reasons: string[] = [];
-        if (!leftCheck.ok) reasons.push(`without-tooling ${leftCheck.detail}`);
-        if (!rightCheck.ok) reasons.push(`with-tooling ${rightCheck.detail}`);
+        if (leftCheck.ok === false) reasons.push(`without-tooling ${leftCheck.detail}`);
+        if (rightCheck.ok === false) reasons.push(`with-tooling ${rightCheck.detail}`);
         add({ file: CATALOGUE_FILE, kind: "changed", detail: `${CATALOGUE_FILE}: ${reasons.join("; ")}` });
       } else if (!leftBytes.equals(rightBytes)) {
         if (leftCheck.normalized.equals(rightCheck.normalized)) {
@@ -1036,11 +1298,20 @@ function compareTarballs(without: BuiltPackage, withTooling: BuiltPackage): Comp
       if (file === CATALOGUE_FILE) continue;
       const a = readFileSync(leftPath);
       const b = readFileSync(rightPath);
+      if (file === PACKAGE_JSON_FILE) {
+        const analysis = analyzePackageJson(a, b);
+        if (analysis.ok === false) {
+          add({ file, kind: "changed", detail: `${file}: ${analysis.detail}` });
+        } else if (!a.equals(b)) {
+          packageJsonScripts = analysis.scripts;
+        }
+        continue;
+      }
       if (!a.equals(b)) {
         add({ file, kind: "changed", detail: `${file}: ${firstDifference(a, b)}` });
       }
     }
-    return { differences, catalogueSourceCommit };
+    return { differences, catalogueSourceCommit, packageJsonScripts };
   } finally {
     rmSync(left, { recursive: true, force: true });
     rmSync(right, { recursive: true, force: true });
@@ -1069,61 +1340,191 @@ function auditChainScripts(without: BuiltPackage, withTooling: BuiltPackage): {
   return { changed, summary: descriptions.join(", ") };
 }
 
+type CliMode =
+  | { kind: "build"; withoutArg: string; withArg: string }
+  | { kind: "given"; withoutArg: string; withArg: string; withoutTgz: string; withTgz: string };
+
 function usage(): never {
-  console.error("usage: bun scripts/release/check-package-neutral.ts <without-commit> <with-tooling-commit>");
+  console.error(
+    "usage: bun scripts/release/check-package-neutral.ts <without-commit> <with-tooling-commit>\n" +
+    "       bun scripts/release/check-package-neutral.ts --tgz <without.tgz> <with.tgz> --commits <without-commit> <with-commit>\n" +
+    "       bun scripts/release/check-package-neutral.ts --without-tgz <path> --with-tgz <path> --without-commit <rev> --with-commit <rev>",
+  );
   process.exit(1);
 }
 
-async function main(): Promise<void> {
-  const [withoutArg, withArg, ...extra] = process.argv.slice(2);
-  if (!withoutArg || !withArg || extra.length > 0) usage();
-  const repo = git(["rev-parse", "--show-toplevel"], process.cwd());
-  const withoutCommit = resolveCommit(repo, withoutArg);
-  const withCommit = resolveCommit(repo, withArg);
-  if (withoutCommit === withCommit) throw new Error(`identical input commits: ${withoutCommit}`);
-  const without = await buildPackage(withoutCommit, repo);
-  const withTooling = await buildPackage(withCommit, repo);
-  const scriptAudit = auditChainScripts(without, withTooling);
-  const scriptSummary = `package neutral: chain scripts: ${scriptAudit.summary || "none"}`;
-  const staticWarnings = [...new Set([...without.chainWarnings, ...withTooling.chainWarnings])];
-  const scriptWarnings = scriptAudit.changed.map(entry =>
-    `changed script ${entry.path} [${entry.covered ? "covered by packed comparison" : "must match between commits"}]`);
-  const warnings = [...staticWarnings, ...scriptWarnings];
-  if (warnings.length > 0) {
-    console.error(`package neutral: warning: a person must read these: ${warnings.join("; ")}`);
+function parseCli(argv: readonly string[]): CliMode {
+  if (argv.length === 2 && !argv.some(arg => arg.startsWith("--"))) {
+    return { kind: "build", withoutArg: argv[0]!, withArg: argv[1]! };
   }
-  const { differences, catalogueSourceCommit } = compareTarballs(without, withTooling);
+  let withoutTgz: string | undefined;
+  let withTgz: string | undefined;
+  let withoutCommit: string | undefined;
+  let withCommit: string | undefined;
+  const takeValue = (index: number, inline: string | undefined): [string, number] => {
+    if (inline !== undefined) {
+      if (!inline) usage();
+      return [inline, index];
+    }
+    const value = argv[index + 1];
+    if (value === undefined || value.startsWith("--")) usage();
+    return [value, index + 1];
+  };
+  for (let index = 0; index < argv.length; index++) {
+    const arg = argv[index]!;
+    const equal = arg.indexOf("=");
+    const name = equal >= 0 ? arg.slice(0, equal) : arg;
+    const inline = equal >= 0 ? arg.slice(equal + 1) : undefined;
+    switch (name) {
+      case "--without-tgz":
+      case "--tgz-without":
+      case "--without": {
+        [withoutTgz, index] = takeValue(index, inline);
+        break;
+      }
+      case "--with-tgz":
+      case "--tgz-with":
+      case "--with": {
+        [withTgz, index] = takeValue(index, inline);
+        break;
+      }
+      case "--without-commit": {
+        [withoutCommit, index] = takeValue(index, inline);
+        break;
+      }
+      case "--with-commit": {
+        [withCommit, index] = takeValue(index, inline);
+        break;
+      }
+      case "--tgz": {
+        if (inline !== undefined) usage();
+        const first = argv[index + 1];
+        const second = argv[index + 2];
+        if (!first || !second || first.startsWith("--") || second.startsWith("--")) usage();
+        withoutTgz = first;
+        withTgz = second;
+        const third = argv[index + 3];
+        const fourth = argv[index + 4];
+        if (third && fourth && !third.startsWith("--") && !fourth.startsWith("--") && !withoutCommit && !withCommit) {
+          withoutCommit = third;
+          withCommit = fourth;
+          index += 4;
+        } else {
+          index += 2;
+        }
+        break;
+      }
+      case "--commits": {
+        if (inline !== undefined) usage();
+        const first = argv[index + 1];
+        const second = argv[index + 2];
+        if (!first || !second || first.startsWith("--") || second.startsWith("--")) usage();
+        withoutCommit = first;
+        withCommit = second;
+        index += 2;
+        break;
+      }
+      default:
+        usage();
+    }
+  }
+  if (!withoutTgz || !withTgz || !withoutCommit || !withCommit) usage();
+  return { kind: "given", withoutArg: withoutCommit, withArg: withCommit, withoutTgz, withTgz };
+}
+
+function givenPackage(commit: string, filePath: string): BuiltPackage {
+  const full = resolve(process.cwd(), filePath);
+  if (!existsSync(full) || !lstatSync(full).isFile()) throw new Error(`tarball ${filePath} is missing or not a file`);
+  const bytes = readFileSync(full);
+  if (bytes.length === 0) throw new Error(`empty tarball ${filePath}`);
+  return {
+    commit,
+    bytes,
+    sha512: sha512(bytes),
+    chainScripts: { hashes: {}, covered: [] },
+    chainWarnings: [],
+  };
+}
+
+function printScriptChanges(changes: ScriptChanges): void {
+  const list = (names: readonly string[]): string => names.length > 0 ? names.join(", ") : "(none)";
+  console.log(
+    `package.json scripts: changed [${list(changes.changed)}]; added [${list(changes.added)}]; removed [${list(changes.removed)}]`,
+  );
+}
+
+async function main(): Promise<void> {
+  const cli = parseCli(process.argv.slice(2));
+  const repo = git(["rev-parse", "--show-toplevel"], process.cwd());
+  const withoutCommit = resolveCommit(repo, cli.withoutArg);
+  const withCommit = resolveCommit(repo, cli.withArg);
+  if (withoutCommit === withCommit) throw new Error(`identical input commits: ${withoutCommit}`);
+  let without: BuiltPackage;
+  let withTooling: BuiltPackage;
+  let scriptSummary: string | null = null;
+  if (cli.kind === "build") {
+    without = await buildPackage(withoutCommit, repo);
+    withTooling = await buildPackage(withCommit, repo);
+    const scriptAudit = auditChainScripts(without, withTooling);
+    scriptSummary = `package neutral: chain scripts: ${scriptAudit.summary || "none"}`;
+    const staticWarnings = [...new Set([...without.chainWarnings, ...withTooling.chainWarnings])];
+    const scriptWarnings = scriptAudit.changed.map(entry =>
+      `changed script ${entry.path} [${entry.covered ? "covered by packed comparison" : "must match between commits"}]`);
+    const warnings = [...staticWarnings, ...scriptWarnings];
+    if (warnings.length > 0) {
+      console.error(`package neutral: warning: a person must read these: ${warnings.join("; ")}`);
+    }
+  } else {
+    without = givenPackage(withoutCommit, cli.withoutTgz);
+    withTooling = givenPackage(withCommit, cli.withTgz);
+  }
+  const emitScriptSummary = (): void => {
+    if (scriptSummary !== null) console.log(scriptSummary);
+  };
+  const { differences, catalogueSourceCommit, packageJsonScripts } = compareTarballs(without, withTooling);
   const sameTarball = without.sha512 === withTooling.sha512;
   const suffix = catalogueSourceCommit
     ? `; dist/tokens/catalogue.json sourceCommit differs (${catalogueSourceCommit.without} -> ${catalogueSourceCommit.withTooling})`
     : "";
-  if (differences.length === 0 && sameTarball) {
+  const readmeDifference = differences.length === 1 &&
+    differences[0]!.kind === "changed" &&
+    differences[0]!.file === README_FILE &&
+    differences[0]!.detail.startsWith(`${README_FILE}: byte `)
+    ? differences[0]!
+    : null;
+  const scriptsChanged = packageJsonScripts !== null;
+  if (differences.length === 0 && !scriptsChanged && sameTarball) {
     console.log(`package neutral: identical (${withoutCommit.slice(0, 12)} and ${withCommit.slice(0, 12)} have the same tarball sha512 ${without.sha512})`);
-    console.log(scriptSummary);
+    emitScriptSummary();
     return;
   }
-  if (differences.length === 0 && catalogueSourceCommit) {
+  if (differences.length === 0 && !scriptsChanged && catalogueSourceCommit) {
     console.log(`package neutral: sourceCommit only (${withoutCommit.slice(0, 12)} vs ${withCommit.slice(0, 12)})${suffix}`);
     console.log(`without-tooling sha512: ${without.sha512}`);
     console.log(`with-tooling sha512:    ${withTooling.sha512}`);
-    console.log(scriptSummary);
+    emitScriptSummary();
     return;
   }
-  if (differences.length === 1 && differences[0]!.kind === "changed" && differences[0]!.file === README_FILE &&
-      differences[0]!.detail.startsWith(`${README_FILE}: byte `)) {
-    console.log(`package neutral: README.md only (${withoutCommit.slice(0, 12)} vs ${withCommit.slice(0, 12)})${suffix}`);
-    console.log(`without-tooling sha512: ${without.sha512}`);
-    console.log(`with-tooling sha512:    ${withTooling.sha512}`);
-    console.log(differences[0]!.detail);
-    console.log(scriptSummary);
-    return;
+  if (differences.length === 0 || readmeDifference !== null) {
+    const labels: string[] = [];
+    if (readmeDifference) labels.push("README.md");
+    if (scriptsChanged) labels.push("package.json scripts");
+    if (labels.length > 0) {
+      console.log(`package neutral: ${labels.join(" and ")} only (${withoutCommit.slice(0, 12)} vs ${withCommit.slice(0, 12)})${suffix}`);
+      console.log(`without-tooling sha512: ${without.sha512}`);
+      console.log(`with-tooling sha512:    ${withTooling.sha512}`);
+      if (readmeDifference) console.log(readmeDifference.detail);
+      if (packageJsonScripts) printScriptChanges(packageJsonScripts);
+      emitScriptSummary();
+      return;
+    }
   }
   console.error(`package neutral: FAILED (${withoutCommit.slice(0, 12)} vs ${withCommit.slice(0, 12)})${suffix}`);
   console.error(`without-tooling sha512: ${without.sha512}`);
   console.error(`with-tooling sha512:    ${withTooling.sha512}`);
   if (differences.length === 0) console.error("tarball bytes differ, but every unpacked file is identical (archive metadata differs)");
   else for (const difference of differences) console.error(difference.detail);
-  console.error(scriptSummary);
+  if (scriptSummary !== null) console.error(scriptSummary);
   process.exit(1);
 }
 

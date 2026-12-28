@@ -143,6 +143,89 @@ function check(repo: string, base: string, head: string): { status: number; stdo
   return { status: result.status ?? 1, stdout: result.stdout ?? "", stderr: result.stderr ?? "" };
 }
 
+type TarFile = { content: string | Buffer; mode?: number };
+
+function writeTgz(destination: string, files: Record<string, TarFile>): string {
+  const directory = mkdtempSync(join(tmpdir(), "package-neutral-tar-"));
+  try {
+    const entries = Object.keys(files).sort();
+    for (const file of entries) {
+      const full = join(directory, file);
+      mkdirSync(dirname(full), { recursive: true });
+      writeFileSync(full, files[file]!.content);
+      chmodSync(full, files[file]!.mode ?? 0o644);
+    }
+    execFileSync("tar", [
+      "-czf", destination,
+      "--format=gnu",
+      "--mtime=@0",
+      "--owner=0",
+      "--group=0",
+      "--numeric-owner",
+      "--no-recursion",
+      "-C", directory,
+      ...entries,
+    ], { stdio: "ignore" });
+    return destination;
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+}
+
+function twoCommits(): { repo: string; base: string; head: string } {
+  const repo = mkdtempSync(join(tmpdir(), "package-neutral-given-"));
+  git(repo, ["init", "-q"]);
+  writeFileSync(join(repo, "note.txt"), "base\n");
+  git(repo, ["add", "-A"]);
+  git(repo, ["commit", "-qm", "base"]);
+  const base = git(repo, ["rev-parse", "HEAD"]);
+  writeFileSync(join(repo, "note.txt"), "head\n");
+  git(repo, ["add", "-A"]);
+  git(repo, ["commit", "-qm", "head"]);
+  const head = git(repo, ["rev-parse", "HEAD"]);
+  return { repo, base, head };
+}
+
+function checkGiven(
+  repo: string,
+  base: string,
+  head: string,
+  left: Record<string, TarFile>,
+  right: Record<string, TarFile>,
+): { status: number; stdout: string; stderr: string } {
+  const directory = mkdtempSync(join(tmpdir(), "package-neutral-given-files-"));
+  try {
+    const leftTgz = writeTgz(join(directory, "without.tgz"), left);
+    const rightTgz = writeTgz(join(directory, "with.tgz"), right);
+    const result = spawnSync(
+      "bun",
+      [script, "--tgz", leftTgz, rightTgz, "--commits", base, head],
+      { cwd: repo, encoding: "utf8" },
+    );
+    return { status: result.status ?? 1, stdout: result.stdout ?? "", stderr: result.stderr ?? "" };
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+}
+
+function fixturePackageJson(scripts: Record<string, string>, extra: Record<string, unknown> = {}): string {
+  return JSON.stringify({
+    name: "package-neutral-fixture",
+    version: "1.0.0",
+    ...extra,
+    scripts,
+  }, null, 2) + "\n";
+}
+
+function fixtureTarFiles(packageJson: string | Buffer, overrides: Record<string, TarFile> = {}): Record<string, TarFile> {
+  return {
+    "package/package.json": { content: packageJson },
+    "package/README.md": { content: "# Package neutral fixture\n" },
+    "package/dist/out.txt": { content: "same content\n" },
+    ...overrides,
+  };
+}
+
 describe("check-package-neutral", () => {
   test("passes for a scripts-only package.json change with origin/next's real workflow files", () => {
     const { repo, base } = fixtureRepo();
@@ -814,6 +897,188 @@ writeFileSync("dist/README.md", "other readme\\n");
       const result = check(repo, base, head);
       expect(result.status).toBe(1);
       expect(result.stderr).toContain("missing build output");
+    } finally {
+      rmSync(repo, { recursive: true, force: true });
+    }
+  }, 60_000);
+
+  test("passes package.json scripts-only changes and prints changed, added and removed names in given-tgz mode", () => {
+    const { repo, base, head } = twoCommits();
+    try {
+      const left = fixtureTarFiles(fixturePackageJson({
+        build: "bun build-fixture.ts",
+        lint: "echo old",
+        old: "echo removed",
+      }));
+      const right = fixtureTarFiles(fixturePackageJson({
+        build: "bun build-fixture.ts",
+        lint: "echo new",
+        added: "echo added",
+      }));
+      const result = checkGiven(repo, base, head, left, right);
+      expect(result.status, result.stderr).toBe(0);
+      expect(result.stdout).toContain("package neutral: package.json scripts only");
+      expect(result.stdout).toContain("package.json scripts: changed [lint]; added [added]; removed [old]");
+      expect(result.stderr).toBe("");
+    } finally {
+      rmSync(repo, { recursive: true, force: true });
+    }
+  }, 60_000);
+
+  test("allows package.json scripts together with README.md and sourceCommit", () => {
+    const { repo, base, head } = twoCommits();
+    try {
+      const catalogue = (commit: string) => `{"sourceCommit":"${commit}"}\n`;
+      const left = fixtureTarFiles(fixturePackageJson({ build: "bun build-fixture.ts", lint: "echo old" }), {
+        "package/README.md": { content: "# Package neutral fixture\nold\n" },
+        "package/dist/tokens/catalogue.json": { content: catalogue(base) },
+      });
+      const right = fixtureTarFiles(fixturePackageJson({ build: "bun build-fixture.ts", lint: "echo new" }), {
+        "package/README.md": { content: "# Package neutral fixture\nnew\n" },
+        "package/dist/tokens/catalogue.json": { content: catalogue(head) },
+      });
+      const result = checkGiven(repo, base, head, left, right);
+      expect(result.status, result.stderr).toBe(0);
+      expect(result.stdout).toContain("package neutral: README.md and package.json scripts only");
+      expect(result.stdout).toContain("dist/tokens/catalogue.json sourceCommit differs");
+      expect(result.stdout).toContain("package.json scripts: changed [lint]; added [(none)]; removed [(none)]");
+    } finally {
+      rmSync(repo, { recursive: true, force: true });
+    }
+  }, 60_000);
+
+  test("refuses a new postinstall lifecycle script", () => {
+    const { repo, base, head } = twoCommits();
+    try {
+      const left = fixtureTarFiles(fixturePackageJson({ build: "bun build-fixture.ts" }));
+      const right = fixtureTarFiles(fixturePackageJson({ build: "bun build-fixture.ts", postinstall: "node hook.js" }));
+      const result = checkGiven(repo, base, head, left, right);
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain("package neutral: FAILED");
+      expect(result.stderr).toContain('refused lifecycle/dependency script "postinstall" added');
+    } finally {
+      rmSync(repo, { recursive: true, force: true });
+    }
+  }, 60_000);
+
+  test("refuses every listed lifecycle/dependency script name added", () => {
+    const { repo, base, head } = twoCommits();
+    try {
+      const left = fixtureTarFiles(fixturePackageJson({ build: "bun build-fixture.ts" }));
+      for (const name of [
+        "preinstall", "install", "postinstall", "preprepare", "prepare", "postprepare",
+        "prepublish", "prepublishOnly", "prepack", "postpack", "publish", "postpublish", "dependencies",
+      ]) {
+        const right = fixtureTarFiles(fixturePackageJson({ build: "bun build-fixture.ts", [name]: "echo refused" }));
+        const result = checkGiven(repo, base, head, left, right);
+        expect(result.status, name).toBe(1);
+        expect(result.stderr).toContain(`refused lifecycle/dependency script "${name}" added`);
+      }
+    } finally {
+      rmSync(repo, { recursive: true, force: true });
+    }
+  }, 60_000);
+
+  test("refuses a changed top-level dependencies field", () => {
+    const { repo, base, head } = twoCommits();
+    try {
+      const left = fixtureTarFiles(fixturePackageJson(
+        { build: "bun build-fixture.ts" },
+        { dependencies: { first: "1.0.0" } },
+      ));
+      const right = fixtureTarFiles(fixturePackageJson(
+        { build: "bun build-fixture.ts", lint: "echo new" },
+        { dependencies: { first: "2.0.0" } },
+      ));
+      const result = checkGiven(repo, base, head, left, right);
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain("package/package.json: top-level fields other than scripts differ (dependencies)");
+    } finally {
+      rmSync(repo, { recursive: true, force: true });
+    }
+  }, 60_000);
+
+  test("refuses changed and removed lifecycle scripts", () => {
+    const { repo, base, head } = twoCommits();
+    try {
+      const changed = checkGiven(repo, base, head,
+        fixtureTarFiles(fixturePackageJson({ build: "bun build-fixture.ts", prepare: "echo old" })),
+        fixtureTarFiles(fixturePackageJson({ build: "bun build-fixture.ts", prepare: "echo new" })));
+      expect(changed.status).toBe(1);
+      expect(changed.stderr).toContain('refused lifecycle/dependency script "prepare" changed');
+      const removed = checkGiven(repo, base, head,
+        fixtureTarFiles(fixturePackageJson({ build: "bun build-fixture.ts", postpack: "echo cleanup" })),
+        fixtureTarFiles(fixturePackageJson({ build: "bun build-fixture.ts" })));
+      expect(removed.status).toBe(1);
+      expect(removed.stderr).toContain('refused lifecycle/dependency script "postpack" removed');
+    } finally {
+      rmSync(repo, { recursive: true, force: true });
+    }
+  }, 60_000);
+
+  test("refuses a changed top-level exports field", () => {
+    const { repo, base, head } = twoCommits();
+    try {
+      const left = fixtureTarFiles(fixturePackageJson(
+        { build: "bun build-fixture.ts" },
+        { exports: { ".": "./dist/index.js" } },
+      ));
+      const right = fixtureTarFiles(fixturePackageJson(
+        { build: "bun build-fixture.ts", lint: "echo new" },
+        { exports: { ".": "./dist/other.js" } },
+      ));
+      const result = checkGiven(repo, base, head, left, right);
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain("package neutral: FAILED");
+      expect(result.stderr).toContain("package/package.json: top-level fields other than scripts differ (exports)");
+    } finally {
+      rmSync(repo, { recursive: true, force: true });
+    }
+  }, 60_000);
+
+  test("refuses a duplicate top-level scripts key", () => {
+    const { repo, base, head } = twoCommits();
+    try {
+      const duplicate = `{
+  "name": "package-neutral-fixture",
+  "version": "1.0.0",
+  "scripts": { "build": "bun build-fixture.ts" },
+  "scripts": { "build": "bun build-fixture.ts", "lint": "echo new" }
+}\n`;
+      const left = fixtureTarFiles(fixturePackageJson({ build: "bun build-fixture.ts" }));
+      const right = fixtureTarFiles(duplicate);
+      const result = checkGiven(repo, base, head, left, right);
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain("package neutral: FAILED");
+      expect(result.stderr).toContain('duplicate JSON key "scripts"');
+    } finally {
+      rmSync(repo, { recursive: true, force: true });
+    }
+  }, 60_000);
+
+  test("refuses package.json archive metadata differences such as mode", () => {
+    const { repo, base, head } = twoCommits();
+    try {
+      const left = fixtureTarFiles(fixturePackageJson({ build: "bun build-fixture.ts" }));
+      const right = fixtureTarFiles(fixturePackageJson({ build: "bun build-fixture.ts", lint: "echo new" }), {
+        "package/package.json": { content: fixturePackageJson({ build: "bun build-fixture.ts", lint: "echo new" }), mode: 0o755 },
+      });
+      const result = checkGiven(repo, base, head, left, right);
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain("package/package.json: archive metadata differs");
+    } finally {
+      rmSync(repo, { recursive: true, force: true });
+    }
+  }, 60_000);
+
+  test("refuses package.json byte changes outside the top-level scripts object", () => {
+    const { repo, base, head } = twoCommits();
+    try {
+      const left = fixtureTarFiles('{"name":"package-neutral-fixture","version":"1.0.0","scripts":{"build":"a"}}\n');
+      const right = fixtureTarFiles('{"version":"1.0.0","name":"package-neutral-fixture","scripts":{"build":"a","lint":"b"}}\n');
+      const result = checkGiven(repo, base, head, left, right);
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain("package/package.json: bytes outside the top-level scripts object differ");
     } finally {
       rmSync(repo, { recursive: true, force: true });
     }
