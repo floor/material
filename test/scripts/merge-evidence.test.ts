@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import {
@@ -14,7 +14,7 @@ import {
   prNumberFromEvent,
   recheckHistorySyncAtPublish,
   statusDescription,
-  verifyEvidence,
+  verifyEvidence as rawVerifyEvidence,
   expectedCoverageJobs,
   TransientEvidenceReadError,
   type EvidenceInput,
@@ -45,6 +45,21 @@ const CI_RUN_JOBS = JSON.parse(
 const FULL_CI_JOBS = CI_RUN_JOBS["52285261398"]!;
 const SMALL_CI_JOBS = CI_RUN_JOBS["52332584396"]!;
 fixture.jobs["12345678"] = FULL_CI_JOBS;
+const workspaceCiFiles = () => {
+  const dir = resolve(root, "scripts/ci-checks");
+  return {
+    ciChecksSource: readFileSync(resolve(root, "scripts/ci-checks.ts"), "utf8"),
+    manifests: Object.fromEntries(
+      readdirSync(dir)
+        .filter((name) => name.endsWith(".json"))
+        .map((name) => [name, readFileSync(join(dir, name), "utf8")]),
+    ),
+  };
+};
+
+const WORKSPACE_CI_FILES = workspaceCiFiles();
+const verifyEvidence = (evidence: EvidenceInput): Promise<EvidenceResult> =>
+  rawVerifyEvidence({ readHeadCiFiles: () => WORKSPACE_CI_FILES, ...evidence });
 
 const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value));
 const FAST_FILES = ["src/components/button/button.ts"];
@@ -597,6 +612,51 @@ describe("merge evidence", () => {
     expect(unreadable.gaps.join("\n")).toContain("bun run core:check");
   });
 
+  test("named Full CI row proof maps against the head ci-checks shards and fails closed when unreadable", async () => {
+    const body = appendFullGroupRows(gateLog(text => text.replace(
+      "| browser | `bun run core:check` | pass | 210 |",
+      "| browser | `bun run core:check` | n/a: covered by Full CI 12345678 | 0 |",
+    )));
+    const files = workspaceCiFiles();
+    const movedSource = files.ciChecksSource
+      .replace(
+        '{ group: "components-a", browsers: "chromium firefox webkit", checks: ["core:check", ',
+        '{ group: "components-a", browsers: "chromium firefox webkit", checks: [',
+      )
+      .replace(
+        '{ group: "conformance-matrix", browsers: "chromium firefox webkit", checks: ["matrix:check", "matrix:variants:check"] }',
+        '{ group: "conformance-matrix", browsers: "chromium firefox webkit", checks: ["core:check", "matrix:check", "matrix:variants:check"] }',
+      );
+    expect(movedSource).not.toBe(files.ciChecksSource);
+    expect(movedSource).toContain('checks: ["core:check", "matrix:check"');
+    const headFiles = { ...files, ciChecksSource: movedSource };
+    const withoutComponentsA = FULL_CI_JOBS.filter(job => job.name !== "browser (components-a)");
+    const moved = await verifyEvidence(input({
+      body,
+      readHeadCiFiles: () => headFiles,
+      runJobs: () => withoutComponentsA,
+    }));
+    expect(moved.ok, moved.gaps.join("\n")).toBe(true);
+
+    const missingShard = await verifyEvidence(input({
+      body,
+      readHeadCiFiles: () => headFiles,
+      runJobs: () => withoutComponentsA.filter(job => job.name !== "browser (conformance-matrix)"),
+    }));
+    expect(missingShard.ok).toBe(false);
+    expect(missingShard.gaps.join("\n")).toContain("bun run core:check");
+
+    for (const [label, readHeadCiFiles] of [
+      ["unreadable", () => null],
+      ["malformed source", () => ({ ...files, ciChecksSource: "export const GROUPS = [" })],
+      ["malformed manifest", () => ({ ...files, manifests: { ...files.manifests, "button.json": "{" } })],
+    ] as const) {
+      const result = await verifyEvidence(input({ body, readHeadCiFiles, runJobs: () => FULL_CI_JOBS }));
+      expect(result.ok, label).toBe(false);
+      expect(result.gaps.join("\n"), label).toContain("bun run core:check");
+    }
+  });
+
   test("real push-to-next run covers host rows on its small job list and names missing shards", async () => {
     const baseMain = "b03d023a90000000000000000000000000000000";
     const patchHead = "73b15bbe70000000000000000000000000000000";
@@ -1143,6 +1203,9 @@ describe("merge evidence", () => {
         }
         const diskPath = resolve(root, rel);
         try {
+          if (statSync(diskPath).isDirectory()) {
+            return Response.json(readdirSync(diskPath).map(name => ({ name, type: "file", path: `${rel}/${name}` })));
+          }
           const content = readFileSync(diskPath);
           return Response.json({ content: content.toString("base64"), encoding: "base64" });
         } catch {

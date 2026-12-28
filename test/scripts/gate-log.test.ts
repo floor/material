@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import {
@@ -9,14 +9,16 @@ import {
   gateOfJob,
   isReleaseGateLog,
   parseRunRecords,
-  renderGateLog,
+  renderGateLog as rawRenderGateLog,
   verifyFullCiRun,
-  verifyGateLogCoverage,
+  verifyGateLogCoverage as rawVerifyGateLogCoverage,
   withFullGroups,
   type GuardComparisonRef,
   type GuardJob,
   type GuardPlan,
+  type RenderGateLogOptions,
   type RunRecord,
+  type VerifyGateLogOptions,
 } from "../../scripts/gate-log";
 import { GROUPS } from "../../scripts/ci-checks";
 import { guardKind, PACKAGE_CHECKS } from "../../scripts/guard-checks";
@@ -61,6 +63,27 @@ const fullCiVerifier = (runId: string, jobs: readonly JobFixture[]) =>
 
 const BASE = "393aaf84e0ed5358f4f2b5039437176b56566611";
 const HEAD = "305f4d2042eabf27b380ec4775adbab92aacff98";
+const WORKSPACE_CI_FILES = (() => {
+  const repoRoot = resolve(import.meta.dir, "../..");
+  const manifestsDir = join(repoRoot, "scripts/ci-checks");
+  return {
+    ciChecksSource: readFileSync(join(repoRoot, "scripts/ci-checks.ts"), "utf8"),
+    manifests: Object.fromEntries(
+      readdirSync(manifestsDir)
+        .filter((name) => name.endsWith(".json"))
+        .map((name) => [name, readFileSync(join(manifestsDir, name), "utf8")]),
+    ),
+  };
+})();
+const renderGateLog = (options: RenderGateLogOptions): string =>
+  rawRenderGateLog({ headCiFiles: WORKSPACE_CI_FILES, ...options });
+const verifyGateLogCoverage = (
+  body: string,
+  expectedJobs: readonly GuardJob[],
+  rules: MergeEvidenceRules,
+  options: VerifyGateLogOptions = {},
+): ReturnType<typeof rawVerifyGateLogCoverage> =>
+  rawVerifyGateLogCoverage(body, expectedJobs, rules, { headCiFiles: WORKSPACE_CI_FILES, ...options });
 const checkoutHead = (cwd = process.cwd()): string =>
   Bun.spawnSync(["git", "rev-parse", "HEAD"], { cwd, stdout: "pipe" }).stdout.toString().trim();
 const CHANGELOG_CMD = `CHANGELOG_BASE=${BASE} CHANGELOG_BASE_REF=next CHANGELOG_HEAD=${HEAD} bun run changelog:check`;
@@ -349,6 +372,131 @@ describe("scripts/gate-log.ts", () => {
     for (const command of missingCommands) expect(verify.missing).toContain(command);
     expect(verify.missing).not.toContain("bun run elements:check:a");
     expect(verify.missing).not.toContain("bun run md2:check");
+  });
+
+  test("Full CI proof parses the head ci-checks.ts and manifests as data for shard mapping", () => {
+    const repoRoot = resolve(import.meta.dir, "../..");
+    const baseSource = readFileSync(join(repoRoot, "scripts/ci-checks.ts"), "utf8");
+    const manifestsDir = join(repoRoot, "scripts/ci-checks");
+    const manifests: Record<string, string> = Object.fromEntries(
+      readdirSync(manifestsDir)
+        .filter((name) => name.endsWith(".json"))
+        .map((name) => [name, readFileSync(join(manifestsDir, name), "utf8")]),
+    );
+    const movedSource = baseSource
+      .replace(/^  \{ group: "elements-a", browsers: "chromium", checks: \["elements:check:a"\] \},\n/m, "")
+      .replace(
+        '{ group: "components-a", browsers: "chromium firefox webkit", checks: ["core:check",',
+        '{ group: "components-a", browsers: "chromium firefox webkit", checks: ["elements:check:a", "core:check",',
+      )
+      .replace(
+        '"upgrade-control-focus:check"]',
+        '"upgrade-control-focus:check", "head-new:check"]',
+      );
+    expect(movedSource).not.toBe(baseSource);
+    expect(movedSource).toContain('checks: ["elements:check:a", "core:check",');
+    expect(movedSource).toContain('"head-new:check"]');
+    const buttonManifest = JSON.parse(manifests["button.json"]!) as { checks: string[] };
+    const headFiles = {
+      ciChecksSource: movedSource,
+      manifests: {
+        ...manifests,
+        "button.json": JSON.stringify({ ...buttonManifest, checks: [...buttonManifest.checks, "head-new:check"].sort() }),
+      },
+    };
+    const jobs: GuardJob[] = [
+      ...SAMPLE_JOBS,
+      { check: "elements:check:a", command: "bun run elements:check:a", engine: "chromium" },
+      { check: "head-new:check", command: "bun run head-new:check", engine: "chromium" },
+    ];
+    const records = SAMPLE_RECORDS.filter((record) => !record.declaredEngines);
+    const comparison = { base: BASE, branch: "next", head: HEAD };
+    const headRunJobs = FULL_CI_JOBS.filter((job) => job.name !== "browser (host-01)");
+    const headCheck = fullCiVerifier(FULL_CI_RUN, headRunJobs);
+    const headLog = renderGateLog({
+      base: BASE,
+      head: HEAD,
+      lane: "core",
+      jobs,
+      records,
+      fullCi: FULL_CI_RUN,
+      fullCiCheck: headCheck,
+      headCiFiles: headFiles,
+      size: "own 0 B",
+      signature: "**Agent:** Gemini Neon 4 · reviewer",
+    });
+    expect(headLog).toContain(`| browser | \`bun run elements:check:a\` | n/a: covered by Full CI ${FULL_CI_RUN} | 0 |`);
+    expect(headLog).toContain(`| browser | \`bun run head-new:check\` | n/a: covered by Full CI ${FULL_CI_RUN} | 0 |`);
+    expect(verifyGateLogCoverage(headLog, jobs, RULES, {
+      comparison,
+      fullCiCheck: headCheck,
+      headCiFiles: headFiles,
+    }).ok).toBe(true);
+
+    const oldShardOnly = FULL_CI_JOBS.filter((job) =>
+      job.name !== "browser (components-a)" && job.name !== "browser (container-06)");
+    const missingShardCheck = fullCiVerifier(FULL_CI_RUN, oldShardOnly);
+    let missingShardFailure = "";
+    try {
+      renderGateLog({
+        base: BASE,
+        head: HEAD,
+        lane: "core",
+        jobs,
+        records,
+        fullCi: FULL_CI_RUN,
+        fullCiCheck: missingShardCheck,
+        headCiFiles: headFiles,
+        size: "own 0 B",
+        signature: "**Agent:** Gemini Neon 4 · reviewer",
+      });
+    } catch (error) {
+      missingShardFailure = error instanceof Error ? error.message : String(error);
+    }
+    expect(missingShardFailure).toContain("bun run elements:check:a");
+    expect(missingShardFailure).toContain("bun run head-new:check");
+    const missingShardVerify = verifyGateLogCoverage(headLog, jobs, RULES, {
+      comparison,
+      fullCiCheck: missingShardCheck,
+      headCiFiles: headFiles,
+    });
+    expect(missingShardVerify.ok).toBe(false);
+    expect(missingShardVerify.missing).toContain("bun run elements:check:a");
+    expect(missingShardVerify.missing).toContain("bun run head-new:check");
+
+    const unreadableCases: Array<{ label: string; files: { ciChecksSource: string; manifests: Record<string, string> } | null }> = [
+      { label: "missing", files: null },
+      { label: "malformed source", files: { ciChecksSource: "export const GROUPS = [", manifests } },
+      { label: "malformed manifest", files: { ciChecksSource: baseSource, manifests: { ...manifests, "button.json": "{" } } },
+      { label: "no manifests", files: { ciChecksSource: baseSource, manifests: {} } },
+    ];
+    for (const { label, files } of unreadableCases) {
+      let failure = "";
+      try {
+        renderGateLog({
+          base: BASE,
+          head: HEAD,
+          lane: "core",
+          jobs,
+          records,
+          fullCi: FULL_CI_RUN,
+          fullCiCheck: headCheck,
+          headCiFiles: files,
+          size: "own 0 B",
+          signature: "**Agent:** Gemini Neon 4 · reviewer",
+        });
+      } catch (error) {
+        failure = error instanceof Error ? error.message : String(error);
+      }
+      expect(failure, label).toContain("bun run elements:check:a");
+      const verify = verifyGateLogCoverage(headLog, jobs, RULES, {
+        comparison,
+        fullCiCheck: headCheck,
+        headCiFiles: files,
+      });
+      expect(verify.ok, label).toBe(false);
+      expect(verify.missing, label).toContain("bun run elements:check:a");
+    }
   });
 
   test("Full CI job proof fails closed for skipped, failed, incomplete, unknown, or unreadable jobs", () => {

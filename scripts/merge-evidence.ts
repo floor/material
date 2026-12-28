@@ -20,7 +20,14 @@ import {
 import { CLAIM_LABEL, CLOSING_ISSUES_QUERY, carriedPullNumbers, checkOutsideClaims, fixedIssueResult, isClaimExemptPull, parseClosingIssuesReferencesResponse } from "./outside-claims";
 import { prPolicyRequest, resolvePrPolicyTargets, type PrSignalRequest, type SignalPull } from "./pr-policy-signal";
 import { isVerifiedReleaseBotCommit, RELEASE_BOT_BRANCH_RE, RELEASE_BOT_LOGIN, verifyCrossLabSign } from "./release-on-merge";
-import { gateOfJob, verifyGateLogCoverage, type FullCiVerification, type GuardJob } from "./gate-log";
+import {
+  gateOfJob,
+  readHeadCiFilesFromWorkspace,
+  verifyGateLogCoverage,
+  type FullCiVerification,
+  type GuardJob,
+  type HeadCiFiles,
+} from "./gate-log";
 import { checksReferencingFile, formatCheckCommand } from "./ci-check-plan";
 import {
   ALWAYS_SINGLE_ENGINE_CHECKS,
@@ -311,6 +318,8 @@ export interface EvidenceInput {
   /** Trusted repository root containing `scripts/ci-checks/*.json` and `src/` selection context. */
   contextRoot?: string;
   readPackageJson?: (ref: string) => Record<string, unknown> | null | Promise<Record<string, unknown> | null>;
+  /** Read the head's scripts/ci-checks.ts and manifests as data (never execute PR code). */
+  readHeadCiFiles?: (ref: string) => HeadCiFiles | null | Promise<HeadCiFiles | null>;
   compare: (base: string, head: string) => CompareInfo | null | Promise<CompareInfo | null>;
   run: (id: string) => RunInfo | null | Promise<RunInfo | null>;
   runJobs: (id: string) => JobSummary[] | null | Promise<JobSummary[] | null>;
@@ -1194,10 +1203,17 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
         const requiredJobs = releaseType === "docs"
           ? allJobs!.filter(job => gateOfJob(job) === "static")
           : allJobs!;
+        let headCiFiles: HeadCiFiles | null = null;
+        if (/n\/a:\s*covered by Full CI \d{8,}/.test(gateComment.body ?? "")) {
+          const { value } = await readAvailable(async () =>
+            input.readHeadCiFiles ? await input.readHeadCiFiles(head) : readHeadCiFilesFromWorkspace());
+          headCiFiles = value;
+        }
         const coverage = verifyGateLogCoverage(gateComment.body ?? "", requiredJobs, rules, {
           requireFullGroups,
           comparison,
           fullCiCheck: fullCiCheckForCoverage,
+          headCiFiles,
           headScripts: effectiveCoverage.headScripts,
           changedFiles: historyOnlyValid ? undefined : changedFiles,
           extraCorePaths: historyOnlyValid ? undefined : input.extraCorePaths,
@@ -1563,6 +1579,60 @@ const readCarriedPullEvidence = async (read: Request, number: number): Promise<C
     commits.push(...items);
     if (!hasNext) return { pull: carriedPull, commits };
   }
+};
+
+const readContentsTextAtRef = async (request: Request, ref: string, path: string): Promise<string | null> => {
+  const encoded = path.split("/").map(encodeURIComponent).join("/");
+  const response = await request(`contents/${encoded}?ref=${encodeURIComponent(ref)}`);
+  if (response.status === 404) return null;
+  if (!response.ok) throw new TransientEvidenceReadError(`contents ${path} at ${ref.slice(0, 12)} returned ${response.status}`);
+  let data: unknown;
+  try {
+    data = await response.json();
+  } catch {
+    throw new TransientEvidenceReadError(`contents ${path} at ${ref.slice(0, 12)} returned invalid JSON`);
+  }
+  if (!data || typeof data !== "object" || Array.isArray(data)) {
+    throw new Error(`contents ${path} at ${ref.slice(0, 12)} returned unexpected payload`);
+  }
+  const record = data as { content?: unknown; encoding?: unknown };
+  if (record.encoding !== "base64" || typeof record.content !== "string") {
+    throw new Error(`contents ${path} at ${ref.slice(0, 12)} is missing base64 contents`);
+  }
+  const encodedContent = record.content.replace(/\s+/g, "");
+  const decoded = Buffer.from(encodedContent, "base64");
+  if (decoded.toString("base64") !== encodedContent) {
+    throw new Error(`contents ${path} at ${ref.slice(0, 12)} has invalid base64`);
+  }
+  return decoded.toString("utf8");
+};
+
+const readHeadCiFilesAtGithub = async (request: Request, ref: string): Promise<HeadCiFiles | null> => {
+  const ciChecksSource = await readContentsTextAtRef(request, ref, "scripts/ci-checks.ts");
+  if (ciChecksSource === null) return null;
+  const response = await request(`contents/scripts/ci-checks?ref=${encodeURIComponent(ref)}`);
+  if (response.status === 404) return null;
+  if (!response.ok) throw new TransientEvidenceReadError(`contents scripts/ci-checks at ${ref.slice(0, 12)} returned ${response.status}`);
+  let listing: unknown;
+  try {
+    listing = await response.json();
+  } catch {
+    throw new TransientEvidenceReadError(`contents scripts/ci-checks at ${ref.slice(0, 12)} returned invalid JSON`);
+  }
+  if (!Array.isArray(listing)) {
+    throw new Error(`contents scripts/ci-checks at ${ref.slice(0, 12)} did not return a directory listing`);
+  }
+  const manifests: Record<string, string> = {};
+  for (const entry of listing) {
+    if (!entry || typeof entry !== "object") continue;
+    const { name, type } = entry as { name?: unknown; type?: unknown };
+    if (typeof name !== "string" || !/^[a-z0-9-]+\.json$/.test(name)) continue;
+    if (type !== undefined && type !== "file") continue;
+    const text = await readContentsTextAtRef(request, ref, `scripts/ci-checks/${name}`);
+    if (text === null) return null;
+    manifests[name] = text;
+  }
+  return { ciChecksSource, manifests };
 };
 
 const listRunJobs = async (request: Request, id: string): Promise<JobSummary[] | null> => {
@@ -2039,6 +2109,7 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
           return await readJson<RunInfo>(response, `run ${id}`);
         },
         runJobs: id => listRunJobs(readRequest, id),
+        readHeadCiFiles: ref => readHeadCiFilesAtGithub(readRequest, ref),
         readCarriedPull: number => readCarriedPullEvidence(readRequest, number),
         removedFiles,
         readPackageJson: async ref => {

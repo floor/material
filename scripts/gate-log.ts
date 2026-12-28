@@ -13,7 +13,7 @@
 //   verify Parse a posted gate-log comment with merge-evidence's parseGateLog
 //          and assert that every pick from the base branch's guard-checks.ts
 //          (and every GROUPS check on a minor release) is covered verbatim.
-import { appendFileSync, existsSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { stripVTControlCharacters } from "node:util";
@@ -21,6 +21,7 @@ import { pack, packBySeconds, runUnit, unitFailed, type Timings } from "../brows
 import type { BrowserSpec } from "./browser-check-command";
 import { assertCleanCheckoutAtHead, countReferenceTests, discoverTestFiles, readBoundTestShards, runTestShard, writeBoundTestShard } from "./bun-test-shards";
 import { browserShardForCheck, declaredEnginesOfCheck, enginesForBrowserCheck, GROUPS, selectionRequiresFullGroups } from "./ci-checks";
+import { parseCheckManifest } from "./ci-check-manifests";
 import { formatCheckCommand, normalizeExpectedCommand } from "./ci-check-plan";
 import { jobCoverageProblem, type JobSummary } from "./main-ci-proof";
 import { noBrowserUnitsResult, planBrowserChecks, withBrowserSpecs, type BrowserGatePlan, type BrowserGateUnit } from "./gate-browser-plan";
@@ -72,6 +73,412 @@ export interface FullCiVerification {
 
 export type FullCiChecker = (runId: string, head: string) => FullCiVerification;
 
+/** The head's `scripts/ci-checks.ts` and `scripts/ci-checks/*.json` texts, read as data only. */
+export interface HeadCiFiles {
+  ciChecksSource: string;
+  manifests: Readonly<Record<string, string>>;
+}
+
+export interface HeadCiShardResult {
+  ok: boolean;
+  shardByCheck?: ReadonlyMap<string, string>;
+  reason?: string;
+}
+
+interface CiSourceToken {
+  kind: "ident" | "punct" | "string" | "number" | "template";
+  value: string;
+}
+
+function tokenizeCiSource(source: string): CiSourceToken[] | null {
+  const tokens: CiSourceToken[] = [];
+  const length = source.length;
+  let index = 0;
+  const skipString = (quote: string): { value: string } | null => {
+    index++;
+    let value = "";
+    while (index < length) {
+      const ch = source[index]!;
+      if (ch === quote) {
+        index++;
+        return { value };
+      }
+      if (ch === "\n" || ch === "\r") return null;
+      if (ch === "\\") {
+        index++;
+        if (index >= length) return null;
+        const escaped = source[index]!;
+        index++;
+        if (escaped === "n") value += "\n";
+        else if (escaped === "r") value += "\r";
+        else if (escaped === "t") value += "\t";
+        else if (escaped === "b") value += "\b";
+        else if (escaped === "f") value += "\f";
+        else if (escaped === "v") value += "\v";
+        else if (escaped === "0") value += "\0";
+        else if (escaped === "x") {
+          const hex = source.slice(index, index + 2);
+          if (!/^[0-9a-fA-F]{2}$/.test(hex)) return null;
+          value += String.fromCharCode(Number.parseInt(hex, 16));
+          index += 2;
+        } else if (escaped === "u") {
+          const braced = source[index] === "{";
+          const end = braced ? source.indexOf("}", index) : index + 4;
+          const hex = braced ? source.slice(index + 1, end) : source.slice(index, index + 4);
+          if (end < 0 || !/^[0-9a-fA-F]+$/.test(hex) || (!braced && hex.length !== 4)) return null;
+          value += String.fromCodePoint(Number.parseInt(hex, 16));
+          index = braced ? end + 1 : index + 4;
+        } else if (escaped === "\r") {
+          if (source[index] === "\n") index++;
+        } else if (escaped === "\n") {
+          // line continuation
+        } else {
+          value += escaped;
+        }
+        continue;
+      }
+      value += ch;
+      index++;
+    }
+    return null;
+  };
+  const skipTemplate = (): boolean => {
+    if (source[index] !== "`") return false;
+    index++;
+    while (index < length) {
+      const ch = source[index]!;
+      if (ch === "\\") {
+        index += 2;
+        continue;
+      }
+      if (ch === "`") {
+        index++;
+        return true;
+      }
+      if (ch === "$" && source[index + 1] === "{") {
+        index += 2;
+        let depth = 1;
+        while (index < length && depth > 0) {
+          const inner = source[index]!;
+          if (inner === "'" || inner === '"') {
+            if (!skipString(inner)) return false;
+            continue;
+          }
+          if (inner === "`") {
+            if (!skipTemplate()) return false;
+            continue;
+          }
+          if (inner === "/" && source[index + 1] === "/") {
+            index += 2;
+            while (index < length && source[index] !== "\n") index++;
+            continue;
+          }
+          if (inner === "/" && source[index + 1] === "*") {
+            index += 2;
+            const end = source.indexOf("*/", index);
+            if (end < 0) return false;
+            index = end + 2;
+            continue;
+          }
+          if (inner === "{") depth++;
+          else if (inner === "}") depth--;
+          index++;
+        }
+        if (depth !== 0) return false;
+        continue;
+      }
+      index++;
+    }
+    return false;
+  };
+  const regexAllowed = (): boolean => {
+    const prev = tokens.at(-1);
+    if (!prev) return true;
+    if (prev.kind === "ident") {
+      return new Set(["return", "typeof", "case", "in", "of", "new", "delete", "void", "throw", "yield", "await", "else", "do"]).has(prev.value);
+    }
+    if (prev.kind === "punct") return "([{:;,=!?&|+-*%^~<>".includes(prev.value);
+    return false;
+  };
+  while (index < length) {
+    const ch = source[index]!;
+    if (/\s/.test(ch)) {
+      index++;
+      continue;
+    }
+    if (ch === "/" && source[index + 1] === "/") {
+      index += 2;
+      while (index < length && source[index] !== "\n") index++;
+      continue;
+    }
+    if (ch === "/" && source[index + 1] === "*") {
+      index += 2;
+      const end = source.indexOf("*/", index);
+      if (end < 0) return null;
+      index = end + 2;
+      continue;
+    }
+    if (ch === "/" && regexAllowed()) {
+      index++;
+      let inClass = false;
+      while (index < length) {
+        const c = source[index]!;
+        if (c === "\\") {
+          index += 2;
+          continue;
+        }
+        if (c === "\n" || c === "\r") return null;
+        if (c === "[") inClass = true;
+        else if (c === "]") inClass = false;
+        else if (c === "/" && !inClass) {
+          index++;
+          while (index < length && /[a-z]/i.test(source[index]!)) index++;
+          break;
+        }
+        index++;
+      }
+      tokens.push({ kind: "punct", value: "/regex/" });
+      continue;
+    }
+    if (ch === "'" || ch === '"') {
+      const parsed = skipString(ch);
+      if (!parsed) return null;
+      tokens.push({ kind: "string", value: parsed.value });
+      continue;
+    }
+    if (ch === "`") {
+      if (!skipTemplate()) return null;
+      tokens.push({ kind: "template", value: "" });
+      continue;
+    }
+    if (/[A-Za-z_$]/.test(ch)) {
+      const start = index;
+      index++;
+      while (index < length && /[A-Za-z0-9_$]/.test(source[index]!)) index++;
+      tokens.push({ kind: "ident", value: source.slice(start, index) });
+      continue;
+    }
+    if (/[0-9]/.test(ch) || (ch === "." && /[0-9]/.test(source[index + 1] ?? ""))) {
+      const match = /^(?:0[xX][0-9a-fA-F]+|0[oO][0-7]+|0[bB][01]+|(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)/.exec(source.slice(index));
+      if (!match) return null;
+      tokens.push({ kind: "number", value: match[0] });
+      index += match[0].length;
+      continue;
+    }
+    tokens.push({ kind: "punct", value: ch });
+    index++;
+  }
+  return tokens;
+}
+
+function parseCiLiteral(tokens: readonly CiSourceToken[], start: number): { value: unknown; next: number } | null {
+  const token = tokens[start];
+  if (!token) return null;
+  if (token.kind === "string") return { value: token.value, next: start + 1 };
+  if (token.kind === "number") {
+    const value = Number(token.value);
+    return Number.isFinite(value) ? { value, next: start + 1 } : null;
+  }
+  if (token.kind === "ident") {
+    if (token.value === "true") return { value: true, next: start + 1 };
+    if (token.value === "false") return { value: false, next: start + 1 };
+    if (token.value === "null") return { value: null, next: start + 1 };
+    return null;
+  }
+  if (token.kind !== "punct") return null;
+  if (token.value === "[") {
+    const out: unknown[] = [];
+    let cursor = start + 1;
+    for (;;) {
+      const next = tokens[cursor];
+      if (next?.kind === "punct" && next.value === "]") return { value: out, next: cursor + 1 };
+      const item = parseCiLiteral(tokens, cursor);
+      if (!item) return null;
+      out.push(item.value);
+      cursor = item.next;
+      if (tokens[cursor]?.kind === "punct" && tokens[cursor]!.value === ",") {
+        cursor++;
+        continue;
+      }
+      if (tokens[cursor]?.kind === "punct" && tokens[cursor]!.value === "]") return { value: out, next: cursor + 1 };
+      return null;
+    }
+  }
+  if (token.value === "{") {
+    const out: Record<string, unknown> = Object.create(null) as Record<string, unknown>;
+    let cursor = start + 1;
+    for (;;) {
+      const next = tokens[cursor];
+      if (next?.kind === "punct" && next.value === "}") return { value: out, next: cursor + 1 };
+      if (!next || (next.kind !== "ident" && next.kind !== "string")) return null;
+      const colon = tokens[cursor + 1];
+      if (!colon || colon.kind !== "punct" || colon.value !== ":") return null;
+      if (Object.prototype.hasOwnProperty.call(out, next.value)) return null;
+      const item = parseCiLiteral(tokens, cursor + 2);
+      if (!item) return null;
+      out[next.value] = item.value;
+      cursor = item.next;
+      if (tokens[cursor]?.kind === "punct" && tokens[cursor]!.value === ",") {
+        cursor++;
+        continue;
+      }
+      if (tokens[cursor]?.kind === "punct" && tokens[cursor]!.value === "}") return { value: out, next: cursor + 1 };
+      return null;
+    }
+  }
+  return null;
+}
+
+function extractCiDeclaration(tokens: readonly CiSourceToken[], name: string): unknown | null | undefined {
+  let depth = 0;
+  for (let i = 0; i < tokens.length; i++) {
+    const token = tokens[i]!;
+    if (depth === 0 && token.kind === "ident" && token.value === "const"
+      && tokens[i + 1]?.kind === "ident" && tokens[i + 1]!.value === name) {
+      let cursor = i + 2;
+      while (cursor < tokens.length) {
+        const candidate = tokens[cursor]!;
+        if (candidate.kind === "punct" && candidate.value === "=") break;
+        if (candidate.kind === "punct" && candidate.value === ";") return null;
+        cursor++;
+      }
+      if (cursor >= tokens.length) return null;
+      return parseCiLiteral(tokens, cursor + 1)?.value ?? null;
+    }
+    if (token.kind === "punct") {
+      if (token.value === "{" || token.value === "[" || token.value === "(") depth++;
+      else if (token.value === "}" || token.value === "]" || token.value === ")") {
+        depth--;
+        if (depth < 0) return null;
+      }
+    }
+  }
+  return undefined;
+}
+
+const isRecordValue = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+/** Parse the head's GROUPS/SHARDS and manifests statically as data; never execute PR code. */
+export function parseHeadCiShards(files: HeadCiFiles | null | undefined): HeadCiShardResult {
+  if (!files || typeof files.ciChecksSource !== "string" || !isRecordValue(files.manifests)) {
+    return { ok: false, reason: "head CI checks could not be read" };
+  }
+  const tokens = tokenizeCiSource(files.ciChecksSource);
+  if (!tokens) return { ok: false, reason: "head scripts/ci-checks.ts could not be parsed" };
+  const shardsRaw = extractCiDeclaration(tokens, "SHARDS");
+  const groupsRaw = extractCiDeclaration(tokens, "GROUPS");
+  if (shardsRaw === undefined || shardsRaw === null || !isRecordValue(shardsRaw)) {
+    return { ok: false, reason: "head SHARDS declaration could not be parsed" };
+  }
+  if (groupsRaw === undefined || groupsRaw === null || !Array.isArray(groupsRaw)) {
+    return { ok: false, reason: "head GROUPS declaration could not be parsed" };
+  }
+  const shards: Array<{ name: string; members: string[] }> = [];
+  for (const [name, membersRaw] of Object.entries(shardsRaw)) {
+    if (!Array.isArray(membersRaw) || !membersRaw.every((member): member is string => typeof member === "string" && member.trim().length > 0)) {
+      return { ok: false, reason: `head SHARDS entry ${name} is not a string array` };
+    }
+    shards.push({ name, members: membersRaw });
+  }
+  const groups = new Map<string, string[]>();
+  for (const groupRaw of groupsRaw) {
+    if (!isRecordValue(groupRaw)) return { ok: false, reason: "head GROUPS entry is not an object" };
+    const group = groupRaw.group;
+    const browsers = groupRaw.browsers;
+    const checks = groupRaw.checks;
+    if (typeof group !== "string" || !group.trim() || typeof browsers !== "string" || !browsers.trim()) {
+      return { ok: false, reason: "head GROUPS entry is missing group or browsers" };
+    }
+    if (groupRaw.args !== undefined && typeof groupRaw.args !== "string") {
+      return { ok: false, reason: `head GROUPS entry ${group} has invalid args` };
+    }
+    if (!Array.isArray(checks) || !checks.every((check): check is string => typeof check === "string" && check.trim().length > 0)) {
+      return { ok: false, reason: `head GROUPS entry ${group} has invalid checks` };
+    }
+    if (groups.has(group)) return { ok: false, reason: `head GROUPS repeats group ${group}` };
+    groups.set(group, checks);
+  }
+  const remaining = new Set(groups.keys());
+  const shardByCheck = new Map<string, string>();
+  for (const { name, members } of shards) {
+    for (const member of members) {
+      const checks = groups.get(member);
+      if (!checks || !remaining.has(member)) continue;
+      remaining.delete(member);
+      for (const check of checks) {
+        if (shardByCheck.has(check)) {
+          return { ok: false, reason: `head check ${check} appears in more than one shard` };
+        }
+        shardByCheck.set(check, name);
+      }
+    }
+  }
+  if (remaining.size > 0) {
+    return { ok: false, reason: `head browser groups without a shard: ${[...remaining].sort().join(", ")}` };
+  }
+  const manifestEntries = Object.entries(files.manifests);
+  if (manifestEntries.length === 0) {
+    return { ok: false, reason: "head scripts/ci-checks/*.json manifests are missing" };
+  }
+  for (const [name, text] of manifestEntries) {
+    if (!/^[a-z0-9-]+\.json$/.test(name) || typeof text !== "string") {
+      return { ok: false, reason: `head manifest ${name} is not a readable component JSON file` };
+    }
+    let manifest: ReturnType<typeof parseCheckManifest>;
+    try {
+      manifest = parseCheckManifest(`scripts/ci-checks/${name}`, JSON.parse(text) as unknown);
+    } catch (error) {
+      return { ok: false, reason: error instanceof Error ? error.message : `head manifest ${name} could not be parsed` };
+    }
+    for (const check of manifest.checks) {
+      if (!shardByCheck.has(check)) {
+        return { ok: false, reason: `head manifest ${name} names check ${check} not in GROUPS` };
+      }
+    }
+  }
+  return { ok: true, shardByCheck };
+}
+
+/** Read head CI files from a local checkout for callers without a GitHub API reader. */
+export function readHeadCiFilesFromWorkspace(root = resolve(import.meta.dir, "..")): HeadCiFiles | null {
+  try {
+    const sourcePath = join(root, "scripts/ci-checks.ts");
+    const dir = join(root, "scripts/ci-checks");
+    if (!existsSync(sourcePath) || !existsSync(dir)) return null;
+    const manifests: Record<string, string> = {};
+    for (const name of readdirSync(dir).sort()) {
+      if (!/^[a-z0-9-]+\.json$/.test(name)) return null;
+      manifests[name] = readFileSync(join(dir, name), "utf8");
+    }
+    return { ciChecksSource: readFileSync(sourcePath, "utf8"), manifests };
+  } catch {
+    return null;
+  }
+}
+
+/** Read `scripts/ci-checks.ts` and every manifest from a git revision, as data only. */
+export function readHeadCiFilesFromGit(head: string, repoRoot?: string): HeadCiFiles | null {
+  if (!/^[0-9a-f]{40}$/.test(head)) return null;
+  const git = (args: string[]) => Bun.spawnSync(
+    ["git", ...(repoRoot ? ["-C", repoRoot] : []), ...args],
+    { stdout: "pipe", stderr: "pipe" },
+  );
+  const sourceRead = git(["show", `${head}:scripts/ci-checks.ts`]);
+  if (sourceRead.exitCode !== 0) return null;
+  const listing = git(["ls-tree", "-r", "--name-only", "-z", head, "--", "scripts/ci-checks"]);
+  if (listing.exitCode !== 0) return null;
+  const manifests: Record<string, string> = {};
+  for (const path of listing.stdout.toString().split("\0").filter(Boolean)) {
+    const match = /^scripts\/ci-checks\/([a-z0-9-]+\.json)$/.exec(path);
+    if (!match) return null;
+    const read = git(["show", `${head}:${path}`]);
+    if (read.exitCode !== 0) return null;
+    manifests[match[1]!] = read.stdout.toString();
+  }
+  return { ciChecksSource: sourceRead.stdout.toString(), manifests };
+}
+
 export interface RenderGateLogOptions {
   base: string;
   head: string;
@@ -82,6 +489,8 @@ export interface RenderGateLogOptions {
   signature: string;
   fullCi?: string;
   fullCiCheck?: FullCiChecker;
+  /** Head `scripts/ci-checks.ts` and manifests read as data; undefined or null fails closed for Full CI rows. */
+  headCiFiles?: HeadCiFiles | null;
   extraRecords?: readonly RunRecord[];
   browserPlan?: BrowserGatePlan;
   /** Rules and changed files used to derive the lane; when supplied, a mismatched lane is refused. */
@@ -97,6 +506,8 @@ export interface VerifyGateLogOptions {
   comparison?: GuardComparisonRef;
   /** Optional verifier for Full CI runs referenced by the log (defaults to no-op in pure calls; CLI passes gh api verifier). */
   fullCiCheck?: FullCiChecker;
+  /** Head `scripts/ci-checks.ts` and manifests read as data; undefined or null fails closed for Full CI rows. */
+  headCiFiles?: HeadCiFiles | null;
   browserPlan?: BrowserGatePlan;
   /** Changed files used to derive the lane with laneOfChangedFiles; the log Lane must match. */
   changedFiles?: readonly string[];
@@ -133,10 +544,13 @@ export const checkOfGateCommand = (command: string): string | null => {
 };
 
 /** The CI `browser (<shard>)` job that runs a gate-log row, or null when no shard runs it. */
-export const fullCiJobForGateCommand = (command: string): string | null => {
+export const fullCiJobForGateCommand = (
+  command: string,
+  shardByCheck?: ReadonlyMap<string, string>,
+): string | null => {
   const check = checkOfGateCommand(command);
   if (!check) return null;
-  const shard = browserShardForCheck(check);
+  const shard = shardByCheck ? shardByCheck.get(check) ?? null : browserShardForCheck(check);
   return shard === null ? null : `browser (${shard})`;
 };
 
@@ -366,10 +780,14 @@ export function renderGateLog(options: RenderGateLogOptions): string {
       if (!fullCiVerification.ok) throw new Error(fullCiVerification.reason ?? `Full CI ${fullCi} is not a completed success at ${head}`);
     }
   }
+  const resolvedHeadShards = parseHeadCiShards(options.headCiFiles);
   const fullCiFailureReasons = new Map<string, string>();
   const fullCiRowProblem = (command: string): string | null => {
     if (!fullCi) return null;
-    const job = fullCiJobForGateCommand(command);
+    if (!resolvedHeadShards.ok || !resolvedHeadShards.shardByCheck) {
+      return `head CI groups could not be read: ${resolvedHeadShards.reason ?? "unreadable head CI files"}`;
+    }
+    const job = fullCiJobForGateCommand(command, resolvedHeadShards.shardByCheck);
     if (!job) return `no CI browser shard maps ${command}`;
     if (!fullCiVerification) return `Full CI ${fullCi} jobs were not read`;
     if (!fullCiVerification.ok) return fullCiVerification.reason ?? `Full CI ${fullCi} failed verification`;
@@ -710,11 +1128,15 @@ export function verifyGateLogCoverage(
     }
   }
   const rowProofGaps: string[] = [];
+  const resolvedHeadShards = parseHeadCiShards(options.headCiFiles);
   const addMissing = (command: string): void => {
     if (!missing.includes(command)) missing.push(command);
   };
   const fullCiRowProblem = (command: string, runId: string): string | null => {
-    const job = fullCiJobForGateCommand(command);
+    if (!resolvedHeadShards.ok || !resolvedHeadShards.shardByCheck) {
+      return `head CI groups could not be read: ${resolvedHeadShards.reason ?? "unreadable head CI files"}`;
+    }
+    const job = fullCiJobForGateCommand(command, resolvedHeadShards.shardByCheck);
     if (!job) return `no CI browser shard maps ${command}`;
     const verified = fullCiChecks.get(runId);
     if (!verified) return `Full CI ${runId} jobs were not read`;
@@ -1386,6 +1808,7 @@ async function renderSubcommand(argv: readonly string[]): Promise<number> {
       signature,
       fullCi,
       fullCiCheck: fullCi ? (id, head) => verifyFullCiRun(id, head, repo) : undefined,
+      headCiFiles: readHeadCiFilesFromGit(plan.head),
       browserPlan,
       rules,
       changedFiles,
@@ -1467,6 +1890,7 @@ async function verifySubcommand(argv: readonly string[]): Promise<number> {
     requireFullGroups: fullGroups,
     comparison,
     fullCiCheck: (id, head) => verifyFullCiRun(id, head, repo),
+    headCiFiles: readHeadCiFilesFromGit(plan.head),
     browserPlan,
     changedFiles,
     extraCorePaths,
