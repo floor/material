@@ -8,7 +8,7 @@
 // regression diffs (#949 app-bar pre-upgrade and the menu SSR RTL fix).
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { describe, expect, test } from "bun:test";
 import { checkExercises, checksOfScript, componentFolders, componentImports, elementIndex, hostGroups, SMOKE } from "../../scripts/ci-checks";
 import { collectMatrixInputPaths, collectStyleImporters, coreSetChecks, diffCiChecks, diffPackageJson, formatGuardChecks, guardJobs, guardKind, guardPicks, matchingUnitTestTargets, selectGuardChecks, STANDALONE_CHECK_SCRIPTS } from "../../scripts/guard-checks";
@@ -51,37 +51,52 @@ const namesOf = (files: readonly string[]) => pick(files).map((entry) => entry.c
 const byName = (files: readonly string[]) => new Map(pick(files).map((entry) => [entry.check, entry.reasons]));
 
 const guardChecksCleanups = new Set<() => void>();
-let guardChecksExitHook = false;
 const cleanupGuardChecksCheckouts = (): void => {
   for (const cleanup of [...guardChecksCleanups]) cleanup();
 };
+const guardChecksSignalHandlers = new Map<string, () => void>();
+for (const signal of ["SIGINT", "SIGTERM"] as const) {
+  const handler = (): void => {
+    cleanupGuardChecksCheckouts();
+    for (const [name, registered] of guardChecksSignalHandlers) process.off(name, registered);
+    process.kill(process.pid, signal);
+  };
+  guardChecksSignalHandlers.set(signal, handler);
+  process.on(signal, handler);
+}
+process.once("exit", cleanupGuardChecksCheckouts);
 
 /**
  * Runs a guard-checks CLI test in a temporary checkout outside the repo so
  * its analysis/matrix-head-* worktree never lands in the shared tree, and
- * cleans up when the test or child aborts too.
+ * cleans up when the test or child aborts, including SIGINT and SIGTERM.
  */
 const withGuardChecksCheckout = <T>(fn: (cwd: string) => T): T => {
   const parent = mkdtempSync(join(tmpdir(), "guard-checks-cli-"));
-  const checkout = join(parent, "repo");
+  const checkout = join(parent, basename(parent));
   const git = (args: readonly string[]) =>
     Bun.spawnSync(["git", "-C", root, ...args], { stdout: "pipe", stderr: "pipe" });
+  const ownWorktrees = (): string[] => {
+    const listed = git(["worktree", "list", "--porcelain"]).stdout.toString();
+    return listed.split("\n")
+      .filter(line => line.startsWith("worktree "))
+      .map(line => line.slice("worktree ".length))
+      .filter(path => path === checkout || path.startsWith(`${checkout}/`))
+      .sort((a, b) => b.length - a.length);
+  };
   let cleaned = false;
   const cleanup = (): void => {
     if (cleaned) return;
     cleaned = true;
     guardChecksCleanups.delete(cleanup);
     try {
-      rmSync(parent, { recursive: true, force: true });
+      for (const path of ownWorktrees()) git(["worktree", "remove", "--force", path]);
     } finally {
-      git(["worktree", "prune"]);
+      rmSync(parent, { recursive: true, force: true });
+      for (const path of ownWorktrees()) git(["worktree", "remove", "--force", path]);
     }
   };
   guardChecksCleanups.add(cleanup);
-  if (!guardChecksExitHook) {
-    guardChecksExitHook = true;
-    process.once("exit", cleanupGuardChecksCheckouts);
-  }
   try {
     const added = git(["worktree", "add", "--detach", "--quiet", checkout, "HEAD"]);
     expect(added.exitCode, added.stderr.toString()).toBe(0);
