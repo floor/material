@@ -3,7 +3,7 @@
 import { isIgnoredCiLabelRun, isOutsideContributor, isTeamCommit, isTeamLogin, matchesPullRequestRun, readCommitAgentTrailer, requiresOutsideCommitTrailer } from "./main-ci-proof";
 import { CLAIM_LABEL, CLOSING_ISSUES_QUERY, WAITING_ON_AUTHOR_LABEL, carriedPullNumbers, checkOutsideClaims, fixedIssueResult, isClaimExemptPull, linkedIssueResult, overLimitNotice, parseClosingIssuesReferencesResponse } from "./outside-claims";
 import { collectReservations, greetPull, moveToNext, shouldMoveToNext } from "./outside-greeting.mjs";
-import { isMerged, landedInBranch, remindWaitingAuthor, thankCarriedOutsidePulls, thankLandedPull } from "./outside-thanks";
+import { isMerged, landedInBranch, outsideCommentsEnabled, remindWaitingAuthor, thankCarriedOutsidePulls, thankLandedPull } from "./outside-thanks";
 import { detectLab } from "./release-on-merge";
 
 const repository = "floor/material";
@@ -356,6 +356,7 @@ async function syncClaimComment(
   openPulls: Pull[],
   closedPullsCache: { value?: Promise<Pull[]> },
 ): Promise<ClaimRelease> {
+  if (!outsideCommentsEnabled()) return "free";
   const comments = await list<Comment>(api, `issues/${issueNumber}/comments`);
   const existing = comments.find(comment => isOwnBotComment(comment)
     && /^<!-- outside-claim[ :]/.test(claimMarker(comment.body ?? "")));
