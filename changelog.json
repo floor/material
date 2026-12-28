@@ -19,6 +19,12 @@
       "component": "Text field",
       "summary": "Vue keeps text and the caret through hydration and updates the bound model once.",
       "pr": 2357
+    },
+    {
+      "type": "Changed",
+      "component": "Components",
+      "summary": "Contributor workflows, tests and release tooling were updated; apart from the README, only the fixes change the package.",
+      "pr": 2441
     }
   ]
 }

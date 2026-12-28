@@ -55,6 +55,10 @@ A warm thank you to everyone who contributed fixes, tests and measurements again
 - **Text field**: Svelte hydration keeps edits made before mounting, including text and caret position, and updates the binding. (#2355)
 - **Text field**: Vue keeps text and the caret through hydration and updates the bound model once. (#2357)
 
+### Changed
+
+- **Components**: Contributor workflows, tests and release tooling were updated; apart from the README, only the fixes change the package. (#2441)
+
 ## [3.23.16] - 2026-12-28
 
 ### Changed
