@@ -95,6 +95,7 @@ pages.set("/away", "<!doctype html><p>away</p>");
 
 type Model = Record<string, unknown>;
 const readyMount = (page: Page, ids: string[]) => page.waitForFunction((list) => list.every((id) => {
+  if (id === "native" || id === "nsel") return true;
   const el = document.getElementById(id) as (HTMLElement & { component?: unknown }) | null;
   return !!el?.component;
 }), ids, { timeout: 8_000 });
@@ -165,13 +166,14 @@ const restoreCalls = (page: Page) => page.evaluate(() => {
   return w.__restoreCalls ?? [];
 });
 
-async function run(engine: string, label: string, fn: () => Promise<void>, failures: string[]): Promise<void> {
+let activeFailures: string[] = [];
+async function run(engine: string, label: string, fn: () => Promise<void>): Promise<void> {
   try {
     await fn();
     console.log(`${engine} | ${label} | passed`);
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    failures.push(`${engine} | ${label} | ${message}`);
+    activeFailures.push(`${engine} | ${label} | ${message}`);
     console.error(`${engine} | ${label} | FAILED: ${message}`);
   }
 }
@@ -231,6 +233,7 @@ test.afterAll(() => {
 test("form coverage", async ({ launchBrowser, browserName: engine }) => {
   test.setTimeout(180_000);
   const failures: string[] = [];
+  activeFailures = failures;
   const browser = await launchBrowser();
   const context = await browser.newContext();
   const page = await context.newPage();
@@ -373,7 +376,7 @@ test("form coverage", async ({ launchBrowser, browserName: engine }) => {
         const valueAfterRestore = host.value;
         if (which === "fieldset") (document.getElementById("fs") as HTMLFieldSetElement).disabled = false;
         else host.removeAttribute("disabled");
-        const enabledAfter = !host.matches(":disabled");
+        const enabledAfter = !host.matches(":disabled") && !(host.shadowRoot!.querySelector("input") as HTMLInputElement).disabled;
         (document.getElementById("submit") as HTMLButtonElement).click();
         const firstSubmit = last;
         form.reset();
