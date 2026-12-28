@@ -625,6 +625,7 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
 
   const carriedNumbers = !outsidePr ? [...carriedPullNumbers(pull.body)] : [];
   const carriedPulls: Record<string, CarriedPullEvidence | null> = {};
+  const carriedPullErrors: Record<string, string> = {};
   const hasCarriedPullReader = Boolean(input.readCarriedPull);
   const mayNeedCarriedPull = !outsidePr && commits.some(commit => {
     if ((commit.parents?.length ?? 0) > 1) return false;
@@ -646,7 +647,12 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
   });
   if (hasCarriedPullReader && carriedNumbers.length > 0 && mayNeedCarriedPull) {
     for (const number of carriedNumbers) {
-      carriedPulls[String(number)] = await input.readCarriedPull!(number);
+      try {
+        carriedPulls[String(number)] = await input.readCarriedPull!(number);
+      } catch (error) {
+        if (!(error instanceof TransientEvidenceReadError)) throw error;
+        carriedPullErrors[String(number)] = error.message;
+      }
     }
   }
 
@@ -842,6 +848,7 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
     releaseRefused,
     carriedNumbers,
     carriedPulls,
+    ...(Object.keys(carriedPullErrors).length > 0 ? { carriedPullErrors } : {}),
     hasCarriedPullReader,
     claimConflict,
     claimNotices,
@@ -1070,15 +1077,15 @@ const readCarriedPullEvidence = async (
   const carriedPull = await retryEvidenceRead(async () => {
     const response = await read(`pulls/${number}`);
     if (response.status === 404 || response.status === 410) return null;
-    if (!response.ok) throw new TransientEvidenceReadError(`carried PR #${number} returned ${response.status}`);
+    if (!response.ok) throw new TransientEvidenceReadError(`carried PR #${number} (pulls/${number}) returned ${response.status}`);
     let data: unknown;
     try {
       data = await response.json();
     } catch {
-      throw new TransientEvidenceReadError(`carried PR #${number} returned invalid JSON`);
+      throw new TransientEvidenceReadError(`carried PR #${number} (pulls/${number}) returned invalid JSON`);
     }
     if (!data || typeof data !== "object" || Array.isArray(data)) {
-      throw new TransientEvidenceReadError(`carried PR #${number} returned unexpected payload`);
+      throw new TransientEvidenceReadError(`carried PR #${number} (pulls/${number}) returned unexpected payload`);
     }
     return data as CarriedPullEvidence["pull"];
   });
@@ -1092,15 +1099,15 @@ const readCarriedPullEvidence = async (
   for (let page = 1; ; page++) {
     const { items, hasNext } = await retryEvidenceRead(async () => {
       const response = await read(`pulls/${number}/commits?per_page=100&page=${page}`);
-      if (!response.ok) throw new TransientEvidenceReadError(`carried PR #${number} commits page ${page} returned ${response.status}`);
+      if (!response.ok) throw new TransientEvidenceReadError(`carried PR #${number} (pulls/${number}/commits) page ${page} returned ${response.status}`);
       let data: unknown;
       try {
         data = await response.json();
       } catch {
-        throw new TransientEvidenceReadError(`carried PR #${number} commits page ${page} returned invalid JSON`);
+        throw new TransientEvidenceReadError(`carried PR #${number} (pulls/${number}/commits) page ${page} returned invalid JSON`);
       }
       if (!Array.isArray(data)) {
-        throw new TransientEvidenceReadError(`carried PR #${number} commits page ${page} did not return a JSON array`);
+        throw new TransientEvidenceReadError(`carried PR #${number} (pulls/${number}/commits) page ${page} did not return a JSON array`);
       }
       return {
         items: data as { sha: string }[],

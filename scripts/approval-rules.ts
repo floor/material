@@ -395,7 +395,7 @@ export interface Commit {
 }
 
 export interface CarriedPullEvidence {
-  pull: Pick<Pull, "number" | "user" | "author_association"> & { base?: { repo?: { full_name?: string } | null } | null };
+  pull: Pick<Pull, "number" | "user" | "author_association" | "commits"> & { base?: { repo?: { full_name?: string } | null } | null };
   commits: readonly { sha: string }[];
 }
 
@@ -605,7 +605,12 @@ export const authorLabs = (commits: Commit[], rules: MergeEvidenceRules, headRef
 };
 
 type CommitTrailerRefusalCode = "commit.agent-unknown" | "commit.agent-missing";
-type CommitTrailerMissingCode = "carried.number" | "carried.base-repo";
+type CommitTrailerMissingCode =
+  | "carried.number"
+  | "carried.base-repo"
+  | "carried.reader-missing"
+  | "carried.read"
+  | "carried.incomplete";
 
 export interface CommitTrailerAnalysis {
   labs: string[];
@@ -626,6 +631,7 @@ export interface CommitTrailerAnalysisOptions {
   outsidePr: boolean;
   carriedNumbers: ReadonlySet<number>;
   carriedPulls: Readonly<Record<string, CarriedPullEvidence | null>>;
+  carriedPullErrors?: Readonly<Record<string, string>>;
   hasCarriedPullReader: boolean;
 }
 
@@ -669,8 +675,28 @@ export function analyzeCommitTrailers(
   let outsideUnknownLab = false;
   const inspectCarriedSha = (sha: string): { matched: boolean; unreadable: CommitTrailerAnalysis["missing"] } => {
     const unreadable: CommitTrailerAnalysis["missing"] = [];
-    if (options.carriedNumbers.size === 0 || !options.hasCarriedPullReader) return { matched: false, unreadable };
+    if (options.carriedNumbers.size === 0) return { matched: false, unreadable };
+    if (!options.hasCarriedPullReader) {
+      for (const number of options.carriedNumbers) {
+        unreadable.push({
+          code: "carried.reader-missing",
+          message: `carried PR #${number} (pulls/${number}) could not be read: carried PR reader missing`,
+        });
+      }
+      return { matched: false, unreadable };
+    }
+    const carriedPullErrors = options.carriedPullErrors ?? {};
     for (const number of options.carriedNumbers) {
+      const readError = carriedPullErrors[String(number)];
+      if (readError) {
+        unreadable.push({
+          code: "carried.read",
+          message: readError.includes(`pulls/${number}`)
+            ? readError
+            : `carried PR #${number} (pulls/${number}) could not be read: ${readError}`,
+        });
+        continue;
+      }
       const carried = options.carriedPulls[String(number)] ?? null;
       if (!carried) continue;
       if (carried.pull.number !== number) {
@@ -691,6 +717,16 @@ export function analyzeCommitTrailers(
       if (baseRepo !== options.rules.repository) continue;
       if (!isOutsideContributor(carried.pull)) continue;
       if (carried.commits.some(entry => entry.sha === sha)) return { matched: true, unreadable: [] };
+      const expectedCommits = carried.pull.commits;
+      if (
+        carried.commits.length >= PR_COMMITS_CAP ||
+        (typeof expectedCommits === "number" && expectedCommits > carried.commits.length)
+      ) {
+        unreadable.push({
+          code: "carried.incomplete",
+          message: `carried PR #${number} (pulls/${number}/commits) commit list is incomplete (${carried.commits.length} of ${expectedCommits ?? carried.commits.length})`,
+        });
+      }
     }
     return { matched: false, unreadable };
   };
@@ -699,7 +735,18 @@ export function analyzeCommitTrailers(
     if (isVerifiedReleaseBotCommit(commit, options.headRef)) continue;
     const teamCommit = isTeamCommit(commit);
     const message = commit.commit?.message ?? "";
-    const directCarry = !options.outsidePr && !teamCommit
+    const model = readCommitAgentTrailer(message);
+    const recognizedLab = model !== null ? labOf(model, options.rules) : null;
+    const authorKnown = Boolean(commit.author?.login || commit.commit?.author?.name);
+    const authorIsTeam = isTeamCommit({
+      ...commit,
+      committer: null,
+      commit: { ...commit.commit, committer: null },
+    });
+    const needsDirectCarry = !options.outsidePr && !teamCommit && (
+      recognizedLab === null || (authorKnown && !authorIsTeam)
+    );
+    const directCarry = needsDirectCarry
       ? inspectCarriedSha(commit.sha)
       : { matched: false, unreadable: [] as CommitTrailerAnalysis["missing"] };
     let cherryCarryMatched = false;
@@ -721,11 +768,9 @@ export function analyzeCommitTrailers(
         pushMissing(item.code, item.message);
       }
     }
-    const model = readCommitAgentTrailer(message);
     if (model !== null) {
-      const lab = labOf(model, options.rules);
-      if (lab) {
-        if (!labs.includes(lab)) labs.push(lab);
+      if (recognizedLab) {
+        if (!labs.includes(recognizedLab)) labs.push(recognizedLab);
         continue;
       }
       if (options.outsidePr && !teamCommit) {
@@ -1245,6 +1290,7 @@ export interface MergeEvidenceSnapshot {
   releaseRefused: readonly string[];
   carriedNumbers: readonly number[];
   carriedPulls: Readonly<Record<string, CarriedPullEvidence | null>>;
+  carriedPullErrors?: Readonly<Record<string, string>>;
   hasCarriedPullReader: boolean;
   claimConflict: string | null;
   claimNotices: readonly string[];
@@ -1276,6 +1322,7 @@ export interface LaneSnapshot {
   commits?: readonly Commit[];
   carriedNumbers?: readonly number[];
   carriedPulls?: Readonly<Record<string, CarriedPullEvidence | null>>;
+  carriedPullErrors?: Readonly<Record<string, string>>;
   hasCarriedPullReader?: boolean;
 }
 
@@ -1449,6 +1496,7 @@ export function decideMergeEvidence(snapshot: MergeEvidenceSnapshot, rules: Merg
     outsidePr,
     carriedNumbers,
     carriedPulls: snapshot.carriedPulls,
+    carriedPullErrors: snapshot.carriedPullErrors,
     hasCarriedPullReader: snapshot.hasCarriedPullReader,
   });
   const unattributedCommits = commitAnalysis.unattributedCommits;
@@ -1889,6 +1937,7 @@ export function decideLane(snapshot: LaneSnapshot, rules: MergeEvidenceRules): A
       outsidePr,
       carriedNumbers: new Set(snapshot.carriedNumbers ?? []),
       carriedPulls: snapshot.carriedPulls ?? {},
+      carriedPullErrors: snapshot.carriedPullErrors,
       hasCarriedPullReader: Boolean(snapshot.hasCarriedPullReader),
     });
     analysisLabs = analysis.labs;

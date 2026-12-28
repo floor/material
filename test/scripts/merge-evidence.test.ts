@@ -3152,6 +3152,179 @@ describe("merge evidence", () => {
     );
   });
 
+  test("F9d3. waits with path in reason on missing reader, truncated commit list, or transient 503 (never throws), while complete list without SHA refuses", async () => {
+    const teamCommit = clone(fixture.commits[0]);
+    const outsideCommit = {
+      sha: "7".repeat(40),
+      parents: [{ sha: "0".repeat(40) }],
+      author: { login: "alice-contributor" },
+      committer: { login: "alice-contributor" },
+      commit: { message: "fix(button): carried commit with unreadable evidence" },
+    };
+    const outsidePull = {
+      number: 500,
+      state: "closed",
+      user: { login: "alice-contributor", type: "User" },
+      author_association: "FIRST_TIME_CONTRIBUTOR",
+      base: { ref: "next", sha: "0".repeat(40), repo: { full_name: rules.repository } },
+      head: { ref: "fix", sha: outsideCommit.sha, repo: { full_name: "alice-contributor/material" } },
+    };
+    const fastComments = clone(fixture.comments).map((comment: { body: string }, index: number) =>
+      index === 0 ? { ...comment, body: comment.body.replace("Lane: core", "Lane: fast") } : comment,
+    );
+
+    // 1. Missing reader -> waits with pulls/500 in reason.
+    const noReader = await verifyEvidence(input({
+      pull: { ...clone(fixture.pull), body: "Carries #500" },
+      changedFiles: ["docs/note.md"],
+      commits: [outsideCommit, teamCommit],
+      comments: fastComments,
+      reviews: [],
+    }));
+    expect(noReader.ok).toBe(false);
+    expect(noReader.pending).toBe(true);
+    expect(noReader.refused).toEqual([]);
+    expect(noReader.missing.join("\n")).toContain("pulls/500");
+
+    // 2. Transient 503 from readCarriedPull -> verifyEvidence returns pending (never throws) with path in reason.
+    const transient = await verifyEvidence(input({
+      pull: { ...clone(fixture.pull), body: "Carries #500" },
+      changedFiles: ["docs/note.md"],
+      commits: [outsideCommit, teamCommit],
+      comments: fastComments,
+      reviews: [],
+      readCarriedPull: async () => {
+        throw new TransientEvidenceReadError("carried PR #500 (pulls/500/commits) page 1 returned 503");
+      },
+    }));
+    expect(transient.ok).toBe(false);
+    expect(transient.pending).toBe(true);
+    expect(transient.refused).toEqual([]);
+    expect(transient.missing.join("\n")).toContain("pulls/500/commits");
+    expect(transient.missing.join("\n")).toContain("503");
+
+    // 3. Truncated commit list (below pull.commits or at PR_COMMITS_CAP) -> waits with pulls/500/commits in reason.
+    const shortList = await verifyEvidence(input({
+      pull: { ...clone(fixture.pull), body: "Carries #500" },
+      changedFiles: ["docs/note.md"],
+      commits: [outsideCommit, teamCommit],
+      comments: fastComments,
+      reviews: [],
+      readCarriedPull: async () => ({
+        pull: { ...outsidePull, commits: 5 },
+        commits: [{ sha: "1".repeat(40) }],
+      }),
+    }));
+    expect(shortList.ok).toBe(false);
+    expect(shortList.pending).toBe(true);
+    expect(shortList.refused).toEqual([]);
+    expect(shortList.missing.join("\n")).toContain("pulls/500/commits");
+
+    const cappedCommits = Array.from({ length: 250 }, (_, i) => ({
+      sha: i.toString(16).padStart(40, "0"),
+    }));
+    const cappedList = await verifyEvidence(input({
+      pull: { ...clone(fixture.pull), body: "Carries #500" },
+      changedFiles: ["docs/note.md"],
+      commits: [outsideCommit, teamCommit],
+      comments: fastComments,
+      reviews: [],
+      readCarriedPull: async () => ({
+        pull: outsidePull,
+        commits: cappedCommits,
+      }),
+    }));
+    expect(cappedList.ok).toBe(false);
+    expect(cappedList.pending).toBe(true);
+    expect(cappedList.refused).toEqual([]);
+    expect(cappedList.missing.join("\n")).toContain("pulls/500/commits");
+
+    // 4. Complete list without SHA proves absence and refuses.
+    const completeWithoutSha = await verifyEvidence(input({
+      pull: { ...clone(fixture.pull), body: "Carries #500" },
+      changedFiles: ["docs/note.md"],
+      commits: [outsideCommit, teamCommit],
+      comments: fastComments,
+      reviews: [],
+      readCarriedPull: async () => ({
+        pull: { ...outsidePull, commits: 2 },
+        commits: [{ sha: "1".repeat(40) }, { sha: "2".repeat(40) }],
+      }),
+    }));
+    expect(completeWithoutSha.ok).toBe(false);
+    expect(completeWithoutSha.pending).toBe(false);
+    expect(completeWithoutSha.refused.join("\n")).toMatch(/Agent trailer/i);
+
+    // 4b. decideLane agrees: missing reader, read error, and truncated list wait with path; complete list refuses.
+    const baseLane = {
+      format: APPROVAL_SNAPSHOT_FORMAT,
+      rulesRevision: rules.source.commit,
+      head: fixture.head,
+      comments: fastComments.slice(1),
+      reviews: [],
+      pull: { ...clone(fixture.pull), body: "Carries #500" },
+      commits: [outsideCommit, teamCommit],
+      carriedNumbers: [500],
+    };
+    const laneNoReader = decideLane({ ...baseLane, hasCarriedPullReader: false }, rules);
+    expect(laneNoReader.outcome).toBe("waiting");
+    expect(laneNoReader.refused).toEqual([]);
+    expect(laneNoReader.missing.join("\n")).toContain("pulls/500");
+
+    const laneTransient = decideLane({
+      ...baseLane,
+      hasCarriedPullReader: true,
+      carriedPulls: {},
+      carriedPullErrors: { "500": "503 Service Unavailable" },
+    }, rules);
+    expect(laneTransient.outcome).toBe("waiting");
+    expect(laneTransient.refused).toEqual([]);
+    expect(laneTransient.missing.join("\n")).toContain("pulls/500");
+    expect(laneTransient.missing.join("\n")).toContain("503");
+
+    const laneTruncated = decideLane({
+      ...baseLane,
+      hasCarriedPullReader: true,
+      carriedPulls: { "500": { pull: { ...outsidePull, commits: 5 }, commits: [{ sha: "1".repeat(40) }] } },
+    }, rules);
+    expect(laneTruncated.outcome).toBe("waiting");
+    expect(laneTruncated.refused).toEqual([]);
+    expect(laneTruncated.missing.join("\n")).toContain("pulls/500/commits");
+
+    const laneCompleteMiss = decideLane({
+      ...baseLane,
+      hasCarriedPullReader: true,
+      carriedPulls: { "500": { pull: { ...outsidePull, commits: 1 }, commits: [{ sha: "1".repeat(40) }] } },
+    }, rules);
+    expect(laneCompleteMiss.outcome).toBe("refused");
+    expect(laneCompleteMiss.refused.join("\n")).toMatch(/Agent trailer/i);
+
+    // 5. End-to-end main() on 503 posts pending with pulls/500/commits and 503 in description.
+    await withMockGitHub(
+      (req, url) => {
+        if (url.pathname.endsWith("/pulls/500")) return Response.json(outsidePull);
+        if (url.pathname.endsWith("/pulls/500/commits")) {
+          return Response.json({ message: "Service Unavailable" }, { status: 503 });
+        }
+        return defaultMockHandler({
+          pullResponses: () => Response.json({ ...clone(fixture.pull), body: "Carries #500" }),
+          commitsResponse: () => Response.json([outsideCommit, teamCommit]),
+          commentsOverride: fastComments,
+          filesResponse: () => Response.json([{ filename: "docs/note.md" }]),
+          reviewsResponse: () => Response.json([]),
+        })(req, url);
+      },
+      async (env, calls) => {
+        const code = await main(env);
+        expect(code).toBe(0);
+        const post = calls.find(c => c.method === "POST" && c.path.includes(`/statuses/${fixture.head}`));
+        expect((post?.body as { state?: string })?.state).toBe("pending");
+        expect((post?.body as { description?: string })?.description).toContain("pulls/500/commits");
+        expect((post?.body as { description?: string })?.description).toContain("503");
+      },
+    );
+  });
+
   test("F9e. loads closingIssuesReferences only for open outside PRs and fails closed on GraphQL errors", async () => {
     const openOutside = {
       number: 500,
