@@ -6,6 +6,7 @@
 // Trust boundary: bound shard receipts share the same local-generation trust as
 // hand-generated gate logs — bound by HEAD, HEAD^{tree}, plan digest, and the
 // test file inventory rather than cryptographic signing.
+// Accidental drift only. Deliberate disguise via file mode, mid-run swaps or backslashes in names is out of scope.
 //
 // Subcommands:
 //   list [--parts 4]                        Print sorted test files and shard sizes.
@@ -596,6 +597,30 @@ export function assertCleanCheckoutAtHead(cwd: string, expectedHead: string): st
     );
   }
   assertTestFilesAtTree(cwd, tree);
+
+  // Index flags can hide edits outside the test inventory, including helpers.
+  const index = Bun.spawnSync(["git", "ls-files", "-v", "-z"], { cwd, stdout: "pipe", stderr: "pipe" });
+  if (index.exitCode !== 0) {
+    throw new Error(`Failed to inspect Git index flags: ${index.stderr.toString().trim()}`);
+  }
+  const flagged = index.stdout.toString().split("\0").find(entry => /^[a-zS] /.test(entry));
+  if (flagged) {
+    const flag = flagged[0]?.toUpperCase() === "S" ? "skip-worktree" : "assume-unchanged";
+    throw new Error(`Refusing unit-shard operation with ${flag} on ${flagged.slice(2)}`);
+  }
+
+  const ignored = Bun.spawnSync(["git", "ls-files", "-z", "--others", "--ignored", "--exclude-standard", "--", "test/"], {
+    cwd,
+    stdout: "pipe",
+    stderr: "pipe",
+  });
+  if (ignored.exitCode !== 0) {
+    throw new Error(`Failed to list ignored files under test/: ${ignored.stderr.toString().trim()}`);
+  }
+  if (ignored.stdout.length > 0) {
+    const [path] = ignored.stdout.toString().split("\0");
+    throw new Error(`Refusing unit-shard operation with an ignored file under test/: ${path}`);
+  }
   return tree;
 }
 
