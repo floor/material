@@ -1,8 +1,8 @@
 {
-  "version": "3.23.15",
+  "version": "3.23.16",
   "measured": {
-    "commit": "a5e7f4846cc68c11aa6406e66c47c3dc21971692",
-    "date": "2026-12-27"
+    "commit": "dfc4ae46078f968c8a74a76fd73405e2eec31e72",
+    "date": "2026-12-28"
   },
   "method": {
     "browser": "HeadlessChrome/161.0.8219.4",
@@ -16,12 +16,12 @@
       "component": "textField",
       "instances": 1000,
       "factory": {
-        "bytes": 9628.424,
+        "bytes": 9626.5,
         "ceilingBytes": 9875,
         "pass": true
       },
       "element": {
-        "bytes": 11048.476,
+        "bytes": 11009.448,
         "ceilingBytes": 11579,
         "pass": true
       }
@@ -30,12 +30,12 @@
       "component": "carousel",
       "instances": 200,
       "factory": {
-        "bytes": 12907.48,
+        "bytes": 12931.92,
         "ceilingBytes": 13312,
         "pass": true
       },
       "element": {
-        "bytes": 13950.48,
+        "bytes": 13950.64,
         "ceilingBytes": 14530,
         "pass": true
       }
@@ -44,12 +44,12 @@
       "component": "button",
       "instances": 1000,
       "factory": {
-        "bytes": 4912.428,
+        "bytes": 4914.828,
         "ceilingBytes": 5217,
         "pass": true
       },
       "element": {
-        "bytes": 5754.036,
+        "bytes": 5752.756,
         "ceilingBytes": 6250,
         "pass": true
       }
@@ -58,12 +58,12 @@
       "component": "switch",
       "instances": 1000,
       "factory": {
-        "bytes": 4914.908,
+        "bytes": 4917.592,
         "ceilingBytes": 5315,
         "pass": true
       },
       "element": {
-        "bytes": 5608.064,
+        "bytes": 5586.052,
         "ceilingBytes": 6337,
         "pass": true
       }
@@ -72,12 +72,12 @@
       "component": "checkbox",
       "instances": 1000,
       "factory": {
-        "bytes": 4475.168,
+        "bytes": 4477.512,
         "ceilingBytes": 4867,
         "pass": true
       },
       "element": {
-        "bytes": 5253.752,
+        "bytes": 5256.044,
         "ceilingBytes": 5898,
         "pass": true
       }
