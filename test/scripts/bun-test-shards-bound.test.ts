@@ -20,8 +20,10 @@ const GATE_LOG = resolve(import.meta.dir, "../../scripts/gate-log.ts");
 
 const BASE = "a".repeat(40);
 const HEAD = "b".repeat(40);
+const TREE = "e".repeat(40);
 const OTHER_BASE = "c".repeat(40);
 const OTHER_HEAD = "d".repeat(40);
+const OTHER_TREE = "f".repeat(40);
 
 const SAMPLE_PLAN: GuardPlan = {
   base: BASE,
@@ -33,8 +35,9 @@ const SAMPLE_PLAN: GuardPlan = {
 };
 
 function withFixture(run: (dir: string, outDir: string) => void): void {
-  const dir = mkdtempSync(join(tmpdir(), "bound-unit-shards-"));
-  const outDir = join(dir, "out");
+  const scratch = mkdtempSync(join(tmpdir(), "bound-unit-shards-"));
+  const dir = join(scratch, "repo");
+  const outDir = join(scratch, "out");
   try {
     mkdirSync(join(dir, "test"), { recursive: true });
     mkdirSync(outDir, { recursive: true });
@@ -46,7 +49,7 @@ function withFixture(run: (dir: string, outDir: string) => void): void {
     }
     run(dir, outDir);
   } finally {
-    rmSync(dir, { recursive: true, force: true });
+    rmSync(scratch, { recursive: true, force: true });
   }
 }
 
@@ -58,11 +61,11 @@ describe("bound unit-shard receipts", () => {
       const paths = [1, 2, 3, 4].map((part) => {
         const receipt = runTestShard(part, 4, { cwd: dir, testDir: "test", head: HEAD });
         const out = join(outDir, `unit-${part}.jsonl`);
-        writeBoundTestShard(out, SAMPLE_PLAN, receipt);
+        writeBoundTestShard(out, SAMPLE_PLAN, receipt, TREE);
         return out;
       });
 
-      const verified = readBoundTestShards(paths, SAMPLE_PLAN, reference, files);
+      const verified = readBoundTestShards(paths, SAMPLE_PLAN, reference, files, TREE);
       expect(verified.files).toBe(5);
       expect(verified.tests).toBe(5);
       expect(verified.record).toMatchObject({ command: "bun test", exitCode: 0, gate: "tests" });
@@ -87,25 +90,30 @@ describe("bound unit-shard receipts", () => {
     });
   });
 
-  test("refuses forged or unbound receipts (wrong head, wrong base, wrong digest, wrong end count, plain JSON)", () => {
+  test("refuses forged or unbound receipts (wrong head, wrong tree, wrong base, wrong digest, wrong end count, plain JSON)", () => {
     withFixture((dir, outDir) => {
       const files = discoverTestFiles(dir, "test");
       const reference = countReferenceTests(dir, "test");
       const paths = [1, 2, 3, 4].map((part) => {
         const receipt = runTestShard(part, 4, { cwd: dir, testDir: "test", head: HEAD });
         const out = join(outDir, `unit-${part}.jsonl`);
-        writeBoundTestShard(out, SAMPLE_PLAN, receipt);
+        writeBoundTestShard(out, SAMPLE_PLAN, receipt, TREE);
         return out;
       });
 
       // Wrong head
       expect(() =>
-        readBoundTestShards(paths, { ...SAMPLE_PLAN, head: OTHER_HEAD }, reference, files),
+        readBoundTestShards(paths, { ...SAMPLE_PLAN, head: OTHER_HEAD }, reference, files, TREE),
       ).toThrow(/head/);
+
+      // Wrong tree hash
+      expect(() =>
+        readBoundTestShards(paths, SAMPLE_PLAN, reference, files, OTHER_TREE),
+      ).toThrow(/tree/);
 
       // Wrong base
       expect(() =>
-        readBoundTestShards(paths, { ...SAMPLE_PLAN, base: OTHER_BASE }, reference, files),
+        readBoundTestShards(paths, { ...SAMPLE_PLAN, base: OTHER_BASE }, reference, files, TREE),
       ).toThrow(/base/);
 
       // Altered plan (different digest)
@@ -115,6 +123,7 @@ describe("bound unit-shard receipts", () => {
           { ...SAMPLE_PLAN, jobs: [...SAMPLE_PLAN.jobs, { check: "lint", command: "bun run lint", engine: null }] },
           reference,
           files,
+          TREE,
         ),
       ).toThrow(/digest/);
 
@@ -123,14 +132,14 @@ describe("bound unit-shard receipts", () => {
       const origLines = readFileSync(paths[0]!, "utf8").trimEnd().split("\n");
       writeFileSync(badEnd, `${origLines[0]}\n${origLines[1]}\n${JSON.stringify({ type: "end", count: 2 })}\n`);
       expect(() =>
-        readBoundTestShards([badEnd, ...paths.slice(1)], SAMPLE_PLAN, reference, files),
+        readBoundTestShards([badEnd, ...paths.slice(1)], SAMPLE_PLAN, reference, files, TREE),
       ).toThrow(/end count/);
 
       // Plain hand-written JSON receipt without start/end envelope
       const plainJson = join(outDir, "plain.json");
       writeFileSync(plainJson, `${origLines[1]}\n`);
       expect(() =>
-        readBoundTestShards([plainJson, ...paths.slice(1)], SAMPLE_PLAN, reference, files),
+        readBoundTestShards([plainJson, ...paths.slice(1)], SAMPLE_PLAN, reference, files, TREE),
       ).toThrow(/start, receipt, and end/);
     });
   });
@@ -227,6 +236,60 @@ describe("bound unit-shard receipts", () => {
       );
       expect(forgedRes.exitCode).not.toBe(0);
       expect(forgedRes.stderr.toString()).toContain("start, receipt, and end");
+
+      // Every shard start header binds HEAD^{tree}
+      const headTree = git("rev-parse", "HEAD^{tree}");
+      const parsedStart = JSON.parse(readFileSync(shardPaths[0]!, "utf8").split("\n")[0]!) as { tree?: string };
+      expect(parsedStart.tree).toBe(headTree);
+
+      // F-U1: deleting a test file locally refuses both run --unit-part and render --unit-shards
+      rmSync(join(dir, "test/e.test.ts"));
+      const deletedRun = Bun.spawnSync(
+        [process.execPath, GATE_LOG, "run", "--plan", planPath, "--out", join(outDir, "deleted.jsonl"), "--unit-part", "1/4"],
+        { cwd: dir, stdout: "pipe", stderr: "pipe" },
+      );
+      expect(deletedRun.exitCode).not.toBe(0);
+      expect(deletedRun.stderr.toString()).toContain("dirty working tree");
+      const deletedRender = Bun.spawnSync(
+        [
+          process.execPath,
+          GATE_LOG,
+          "render",
+          "--plan", planPath,
+          ...shardPaths.flatMap((p) => ["--unit-shards", p]),
+          "--lane", "fast",
+          "--size", "0 B",
+          "--agent", "Gemini Neon 4 · reviewer",
+        ],
+        { cwd: dir, stdout: "pipe", stderr: "pipe" },
+      );
+      expect(deletedRender.exitCode).not.toBe(0);
+      expect(deletedRender.stderr.toString()).toContain("dirty working tree");
+      git("checkout", "--", "test/e.test.ts");
+
+      // F-U1: editing a test file locally refuses both run --unit-part and render --unit-shards
+      writeFileSync(join(dir, "test/a.test.ts"), `import { expect, test } from "bun:test"; test("a", () => expect(2).toBe(2));\n`);
+      const editedRun = Bun.spawnSync(
+        [process.execPath, GATE_LOG, "run", "--plan", planPath, "--out", join(outDir, "edited.jsonl"), "--unit-part", "1/4"],
+        { cwd: dir, stdout: "pipe", stderr: "pipe" },
+      );
+      expect(editedRun.exitCode).not.toBe(0);
+      expect(editedRun.stderr.toString()).toContain("dirty working tree");
+      const editedRender = Bun.spawnSync(
+        [
+          process.execPath,
+          GATE_LOG,
+          "render",
+          "--plan", planPath,
+          ...shardPaths.flatMap((p) => ["--unit-shards", p]),
+          "--lane", "fast",
+          "--size", "0 B",
+          "--agent", "Gemini Neon 4 · reviewer",
+        ],
+        { cwd: dir, stdout: "pipe", stderr: "pipe" },
+      );
+      expect(editedRender.exitCode).not.toBe(0);
+      expect(editedRender.stderr.toString()).toContain("dirty working tree");
     });
   });
 });
