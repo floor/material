@@ -78,6 +78,9 @@ export interface VerifiedBoundShards {
   record: RunRecord;
 }
 
+// Bun skips hidden directories, but still discovers dot-prefixed test files.
+const skipsTestDirectory = (name: string): boolean => name === "node_modules" || name.startsWith(".");
+
 /** Recursively discover test files under `testDir`, sorted lexicographically as POSIX paths. */
 export function discoverTestFiles(rootDir = process.cwd(), testDir = "test"): string[] {
   const absTest = resolve(rootDir, testDir);
@@ -102,9 +105,7 @@ export function discoverTestFiles(rootDir = process.cwd(), testDir = "test"): st
         continue;
       }
       if (stat.isDirectory()) {
-        // bun test skips hidden directories (e.g. test/.hidden/), while still
-        // discovering dot-prefixed test files (e.g. test/.hidden.test.ts).
-        if (entry.name.startsWith(".")) continue;
+        if (skipsTestDirectory(entry.name)) continue;
         walk(full);
       } else if (stat.isFile() && TEST_FILE_RE.test(entry.name)) {
         out.push(relative(rootDir, full).split("\\").join(posix.sep));
@@ -500,10 +501,59 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+/** Check the discovered files against the commit tree, independently of the Git index. */
+function assertTestFilesAtTree(cwd: string, tree: string): void {
+  const listed = Bun.spawnSync(["git", "ls-tree", "-r", "-z", tree, "--", "test/"], {
+    cwd,
+    stdout: "pipe",
+    stderr: "pipe",
+  });
+  if (listed.exitCode !== 0) {
+    throw new Error(`Failed to list test files in the plan tree: ${listed.stderr.toString().trim()}`);
+  }
+  const expected = new Map<string, string>();
+  for (const entry of listed.stdout.toString().split("\0")) {
+    if (!entry) continue;
+    const separator = entry.indexOf("\t");
+    const [, type, hash] = entry.slice(0, separator).split(" ");
+    const path = entry.slice(separator + 1);
+    const segments = path.split("/");
+    if (type !== "blob" || !hash || !TEST_FILE_RE.test(segments.pop() ?? "") || segments.some(skipsTestDirectory)) continue;
+    expected.set(path, hash);
+  }
+
+  const paths = discoverTestFiles(cwd);
+  const discovered = new Set(paths);
+  for (const path of paths) {
+    if (!expected.has(path)) throw new Error(`Unexpected unit-shard test file absent from HEAD: ${path}`);
+  }
+  for (const path of expected.keys()) {
+    if (!discovered.has(path)) throw new Error(`Missing unit-shard test file from HEAD: ${path}`);
+  }
+  if (paths.length === 0) return;
+
+  // Git accepts C-style quoted lines here, including names with line breaks.
+  const quotedPaths = paths.map(path => `"${path.replaceAll("\\", "\\\\").replaceAll('"', '\\"').replaceAll("\n", "\\n").replaceAll("\r", "\\r")}"`);
+  const hashed = Bun.spawnSync(["git", "hash-object", "--no-filters", "--stdin-paths"], {
+    cwd,
+    stdin: Buffer.from(`${quotedPaths.join("\n")}\n`),
+    stdout: "pipe",
+    stderr: "pipe",
+  });
+  const hashes = hashed.stdout.toString().trimEnd().split("\n");
+  if (hashed.exitCode !== 0 || hashes.length !== paths.length) {
+    throw new Error(`Failed to hash unit-shard test files: ${hashed.stderr.toString().trim() || "invalid hash list"}`);
+  }
+  for (const [index, path] of paths.entries()) {
+    if (hashes[index] !== expected.get(path)) throw new Error(`Unit-shard test file differs from HEAD: ${path}`);
+  }
+}
+
 /**
  * Assert that `cwd` is checked out at `expectedHead` with a completely clean
  * working tree (no modified, deleted, staged, or untracked files — ignoring
- * only a symlinked `node_modules` worktree link) and return `HEAD^{tree}`.
+ * only a symlinked `node_modules` worktree link). Also verify the discovered
+ * test file set and contents against the commit tree. Return `HEAD^{tree}`.
  */
 export function assertCleanCheckoutAtHead(cwd: string, expectedHead: string): string {
   if (!/^[0-9a-f]{40}$/.test(expectedHead)) {
@@ -545,6 +595,7 @@ export function assertCleanCheckoutAtHead(cwd: string, expectedHead: string): st
       `Refusing unit-shard operation on a dirty working tree (${dirty.length} path(s), e.g. ${dirty.slice(0, 3).join(", ")})`,
     );
   }
+  assertTestFilesAtTree(cwd, tree);
   return tree;
 }
 
