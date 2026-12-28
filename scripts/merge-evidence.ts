@@ -392,13 +392,16 @@ const APPROVE_LINE = /^\s*(?:[*_`~]+)?(?:approve[ds]?|sign(?:ed)?|lgtm)\b/i;
 // trust checks below are intentionally stricter than that reader.
 const STANDALONE_APPROVAL = /^Approve at `?([a-f\d]{40})`?\.?[ \t]*$/im;
 const REVIEW_AGENT = /^[ \t]*(?:Agent:|\*\*Agent:\*\*|\*\*Agent\*\*:)[ \t]*([^\r\n]+)$/im;
+// Stripped lines used only to ensure the Agent line is not hidden inside a
+// comment, fence, quote, or HTML container. Approvals themselves must occupy
+// raw line 1, which defeats every wrapping without parsing HTML/Markdown.
 function reviewTextLines(body: string): string[] {
   let fence: string | undefined;
-  let htmlBlock: string | undefined;
+  let htmlEnd: string | undefined;
   let inQuote = false;
   return body.split(/\r?\n/).map(line => {
-    if (htmlBlock) {
-      if (line.toLowerCase().includes(`</${htmlBlock}>`)) htmlBlock = undefined;
+    if (htmlEnd) {
+      if (line.toLowerCase().includes(htmlEnd)) htmlEnd = undefined;
       return "";
     }
     if (fence) {
@@ -413,18 +416,23 @@ function reviewTextLines(body: string): string[] {
     }
     fence = /^ {0,3}(`{3,}|~{3,})/.exec(line)?.[1];
     if (fence) return "";
-    const html = /^ {0,3}<(pre|code)(?:[ \t>])/i.exec(line)?.[1]?.toLowerCase();
+    if (/^ {0,3}<!--/.test(line)) {
+      if (!line.includes("-->")) htmlEnd = "-->";
+      return "";
+    }
+    const html = /^ {0,3}<(pre|code|blockquote|details|script)(?:[ \t>])/i.exec(line)?.[1]?.toLowerCase();
     if (html) {
-      if (!line.toLowerCase().includes(`</${html}>`)) htmlBlock = html;
+      const closeTag = `</${html}>`;
+      if (!line.toLowerCase().includes(closeTag)) htmlEnd = closeTag;
       return "";
     }
     return /^(?: {4}|\t)/.test(line) ? "" : line;
   });
 }
 
-function reviewerAgent(body: string, lines = reviewTextLines(body)): string | undefined {
+function reviewerAgent(body: string): string | undefined {
   const line = REVIEW_AGENT.exec(body)?.[1]?.trim();
-  const visible = REVIEW_AGENT.exec(lines.join("\n"))?.[1]?.trim();
+  const visible = REVIEW_AGENT.exec(reviewTextLines(body).join("\n"))?.[1]?.trim();
   return line === visible && line?.endsWith(" · reviewer") ? line : undefined;
 }
 
@@ -447,16 +455,24 @@ export const labOf = (agentText: string, rules: MergeEvidenceRules): string | nu
 };
 
 function reviewerLabOf(agentText: string, rules: MergeEvidenceRules): string | null {
-  const lab = labOf(agentText, rules);
-  if (!lab) return null;
-  const model = agentText.split(" · ", 1)[0]!;
-  const mentions = new Set([lab, ...mentionedModelLabs(model)]);
+  const model = agentText.split(" · ", 1)[0]?.trim() ?? "";
+  if (!model) return null;
+  const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  let matchedLab: string | null = null;
   for (const [family, entry] of Object.entries(rules.labs)) {
-    if (entry.models?.some(prefix => new RegExp(`\\b${prefix.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i").test(model))) {
+    if (entry.models?.some(prefix => new RegExp(`^${escape(prefix)}(?![a-z0-9_])`, "i").test(model))) {
+      matchedLab = family;
+      break;
+    }
+  }
+  if (!matchedLab) return null;
+  const mentions = new Set([matchedLab, ...mentionedModelLabs(model)]);
+  for (const [family, entry] of Object.entries(rules.labs)) {
+    if (entry.models?.some(prefix => new RegExp(escape(prefix), "i").test(model))) {
       mentions.add(family);
     }
   }
-  return mentions.size === 1 ? lab : null;
+  return mentions.size === 1 ? matchedLab : null;
 }
 
 export { isVerifiedReleaseBotCommit, readCommitAgentTrailer as commitAgentTrailer };
@@ -617,29 +633,18 @@ const containsFullHead = (line: string, head: string): boolean => {
 
 const NUMBERED_FINDING_LINE = /^\s*1\.\s+\S/m;
 
-/** Preserve the last verdict, including revocations and stale-head approvals. */
+/** Recognize approvals only on raw line 1; changes and findings match anywhere. */
 const commentVerdict = (body: string, head: string): "approve" | "changes" | "wrong-head" | null => {
-  const firstApproval = STANDALONE_APPROVAL.exec(body)?.[1]?.toLowerCase();
-  const exactHead = head.toLowerCase();
   const lines = body.split(/\r?\n/);
-  const visible = reviewTextLines(body);
-  const reviewer = reviewerAgent(body, visible) !== undefined;
-  let verdict: "approve" | "changes" | "wrong-head" | null = null;
-  for (const [index, line] of lines.entries()) {
-    if (CHANGES_LINE.test(line) && containsFullHead(line, head)) {
-      verdict = "changes";
-      continue;
-    }
-    if (!reviewer || !visible[index]) continue;
-    const approval = STANDALONE_APPROVAL.exec(line)?.[1]?.toLowerCase();
-    if (approval !== undefined) {
-      verdict = approval === exactHead && firstApproval === exactHead ? "approve" : "wrong-head";
-    } else if (APPROVE_LINE.test(line) && !containsFullHead(line, head)) {
-      verdict = "wrong-head";
-    }
+  if (lines.some(line => CHANGES_LINE.test(line) && containsFullHead(line, head))) return "changes";
+  const firstLine = lines[0] ?? "";
+  if (reviewerAgent(body) !== undefined) {
+    const approval = STANDALONE_APPROVAL.exec(firstLine)?.[1]?.toLowerCase();
+    if (approval !== undefined) return approval === head.toLowerCase() ? "approve" : "wrong-head";
+    if (APPROVE_LINE.test(firstLine) && !containsFullHead(firstLine, head)) return "wrong-head";
   }
-  if (verdict === null && NUMBERED_FINDING_LINE.test(body) && containsFullHead(body, head)) return "changes";
-  return verdict;
+  if (NUMBERED_FINDING_LINE.test(body) && containsFullHead(body, head)) return "changes";
+  return null;
 };
 
 /**

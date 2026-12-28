@@ -318,16 +318,30 @@ describe("merge evidence", () => {
       expect(result.reviewerLabs).toEqual([]);
     });
     test.each([
+      ["HTML comment", (line: string) => `<!--\n${line}\n-->`],
+      ["HTML blockquote", (line: string) => `<blockquote>\n${line}\n</blockquote>`],
+      ["HTML details", (line: string) => `<details><summary>notes</summary>\n${line}\n</details>`],
+      ["HTML script", (line: string) => `<script>\n${line}\n</script>`],
       ["backtick fence", (line: string) => `\`\`\`text\n${line}\n\`\`\``],
       ["tilde fence", (line: string) => `~~~text\n${line}\n~~~`],
       ["blockquote continuation", (line: string) => `> Example of an approval\n${line}`],
+      ["markdown quote", (line: string) => `> ${line}`],
       ["HTML preformatted block", (line: string) => `<pre>\n${line}\n</pre>`],
-    ])("stricter: an approval in a %s does not count", async (_kind, surround) => {
+      ["one line of text before it", (line: string) => `Reviewed the diff.\n${line}`],
+    ])("stricter: an approval in %s does not count", async (_kind, surround) => {
       const body = `${surround(`Approve at ${fixture.head}`)}\n\n**Agent:** Gemini Neon 4 · reviewer`;
       const result = await verifyEvidence(input({ comments: [{ ...reviewerComment, body }], reviews: [] }));
       expect(result.reviewerLabs).toEqual([]);
     });
-    test.each(["Claude Gemini 4", "Gemini Claude 4", "Claude Kimi 2"])("stricter: ambiguous reviewer model %s is refused", async model => {
+    test.each([
+      "Claude Gemini 4",
+      "Gemini Claude 4",
+      "Claude Kimi 2",
+      "ClaudeGemini 4",
+      "Claude_Gemini 4",
+      "ClaudeGPT 4",
+      "Claude_Kimi 4",
+    ])("stricter: ambiguous or glued reviewer model %s is refused", async model => {
       const body = `Approve at ${fixture.head}\n\n**Agent:** ${model} · reviewer`;
       const result = await verifyEvidence(input({ comments: [{ ...reviewerComment, body }], reviews: [] }));
       expect(result.reviewerLabs).toEqual([]);
@@ -361,10 +375,10 @@ describe("merge evidence", () => {
       }] }));
       expect(result.reviewerLabs).toEqual([]);
     });
-    test("stricter: a standalone approval in prose does not satisfy main's publish signature", async () => {
+    test("stricter: a non-terminal Agent line does not satisfy main's publish signature", async () => {
       const result = await verifyEvidence(input({
         pull: { ...fixture.pull, base: { ...fixture.pull.base, ref: "main" } },
-        comments: [{ ...reviewerComment, user: { login: "floor" }, body: `The checks passed.\n\n${reviewerComment.body}` }],
+        comments: [{ ...reviewerComment, user: { login: "floor" }, body: `${reviewerComment.body}\n\nThe checks passed.` }],
         reviews: [],
       }));
       expect(result.reviewerLabs).toEqual(["google"]);
@@ -557,25 +571,27 @@ describe("merge evidence", () => {
     gate.body = appendFullGroupRows(gate.body);
     const mainPull = { ...clone(fixture.pull), base: { ...clone(fixture.pull.base), ref: "main" } };
 
-    // A strict standalone approval below some prose counts toward the lane,
-    // but still does not satisfy publish's required opening and terminal signature.
-    const standalone = { ...comment7902324692, id: 7902324693,
-      body: comment7902324692.body.replace("Approved at", "Approve at") };
+    // Comments 7902324692 and 7902334479 both fail because neither opens with Approve at <head>.
     const refused = await verifyEvidence(input({
       pull: mainPull,
-      comments: [gate, comment7902324692, comment7902334479, standalone],
+      comments: [gate, comment7902324692, comment7902334479],
       reviews: [],
       expectedJobs: [],
       requireFullGroups: false,
     }));
     expect(refused.ok).toBe(false);
     expect(refused.gaps.join("\n")).toMatch(/release sign \(main\)/i);
-    expect(refused.reviewerLabs).toEqual(["mistral", "xai"]);
+    expect(refused.reviewerLabs).toEqual([]);
 
-    // Adding comment 7902745684 (Approve at <head> first, bold **Agent:** last) passes verifyCrossLabSign.
+    // Adding comment 7902745684 (Approve at <head> first, bold **Agent:** last) plus a second canonical reviewer passes verifyCrossLabSign.
+    const mistralCanonical = {
+      ...comment7902324692,
+      id: 7902324693,
+      body: `Approve at ${releaseHead}\n\n**Agent:** Mistral Large 4 · reviewer\n`,
+    };
     const passed = await verifyEvidence(input({
       pull: mainPull,
-      comments: [gate, comment7902324692, comment7902334479, standalone, comment7902745684],
+      comments: [gate, comment7902324692, comment7902334479, mistralCanonical, comment7902745684],
       reviews: [],
       expectedJobs: [],
       requireFullGroups: false,
@@ -591,9 +607,13 @@ describe("merge evidence", () => {
     expect(passed.ok, passed.gaps.join("\n")).toBe(true);
     expect(passed.gaps).toEqual([]);
 
-    // PRs targeting next are not gated by release-on-merge's main-only sign layout.
+    // PRs targeting next are not gated by release-on-merge's main-only terminal-Agent layout.
     const nextAllowed = await verifyEvidence(input({
-      comments: [gate, comment7902324692, comment7902334479, standalone],
+      comments: [
+        gate,
+        mistralCanonical,
+        { ...comment7902745684, body: `${comment7902745684.body}\nExtra trailing note.` },
+      ],
       reviews: [],
     }));
     expect(nextAllowed.ok, nextAllowed.gaps.join("\n")).toBe(true);
@@ -1425,7 +1445,7 @@ describe("merge evidence", () => {
       user: { login: "account-org", type: "User" },
       author_association: "MEMBER",
       created_at: "2026-12-20T13:15:00Z",
-      body: `**Agent:** Grok 4.7 · reviewer\n\nApprove at ${fixture.head}`,
+      body: `Approve at ${fixture.head}\n\n**Agent:** Grok 4.7 · reviewer`,
     };
     const cleared = await verifyEvidence(input({ comments: [gate, otherApproval, findings, laterApprove], reviews: [], changedFiles: FAST_FILES }));
     expect(cleared.ok, cleared.gaps.join("\n")).toBe(true);
