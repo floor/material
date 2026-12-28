@@ -1700,7 +1700,20 @@ const listRunJobs = async (request: Request, id: string, attempt: number): Promi
       jobs?: { name?: unknown; conclusion?: unknown; status?: unknown; run_attempt?: unknown }[];
     }>(response, `run ${id} jobs`);
     if (!Array.isArray(data.jobs)) throw new Error(`run ${id} jobs page ${page} did not return a jobs array`);
-    if (typeof data.total_count === "number" && Number.isFinite(data.total_count)) totalCount = data.total_count;
+    const pageTotal = data.total_count;
+    if (typeof pageTotal !== "number" || !Number.isInteger(pageTotal) || pageTotal < 0) {
+      throw new TransientEvidenceReadError(
+        `run ${id} jobs page ${page} total_count is ${String(pageTotal ?? "missing")} (expected a non-negative integer)`,
+        10_000,
+      );
+    }
+    if (totalCount === undefined) totalCount = pageTotal;
+    else if (totalCount !== pageTotal) {
+      throw new TransientEvidenceReadError(
+        `run ${id} jobs page ${page} total_count ${pageTotal} does not match ${totalCount}`,
+        10_000,
+      );
+    }
     const pageJobs = data.jobs;
     for (const job of pageJobs) {
       jobs.push({
@@ -1710,10 +1723,13 @@ const listRunJobs = async (request: Request, id: string, attempt: number): Promi
         run_attempt: typeof job.run_attempt === "number" && Number.isInteger(job.run_attempt) ? job.run_attempt : null,
       });
     }
-    if (pageJobs.length < 100 || (typeof totalCount === "number" && jobs.length >= totalCount)) break;
+    if (pageJobs.length < 100 || jobs.length >= pageTotal) break;
   }
-  if (typeof totalCount === "number" && jobs.length !== totalCount) {
-    throw new Error(`run ${id} jobs list is incomplete (${jobs.length} of ${totalCount})`);
+  if (totalCount === undefined || jobs.length !== totalCount) {
+    throw new TransientEvidenceReadError(
+      `run ${id} jobs list is incomplete (${jobs.length} of total_count ${totalCount ?? "unknown"})`,
+      10_000,
+    );
   }
   return jobs;
 };

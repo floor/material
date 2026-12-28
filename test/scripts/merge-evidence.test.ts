@@ -1044,6 +1044,50 @@ describe("merge evidence", () => {
     }
   });
 
+  test("jobs pages with missing, invalid, inconsistent, or mismatched total_count wait as pending", async () => {
+    const body = gateLog(text => text
+      .replace("Lane: core", "Lane: fast")
+      .replace(
+        "| browser | `bun run core:check` | pass | 210 |",
+        "| browser | `bun run core:check` | n/a: covered by Full CI 12345678 | 0 |",
+      ));
+    const overrides = {
+      commentsOverride: [
+        { ...clone(fixture.comments[0]), body },
+        clone(fixture.comments[1]),
+      ],
+    };
+    const cases: Array<[string, (page: number) => unknown]> = [
+      ["missing", () => ({ jobs: FULL_CI_JOBS })],
+      ["non-numeric", () => ({ total_count: String(FULL_CI_JOBS.length), jobs: FULL_CI_JOBS })],
+      ["negative", () => ({ total_count: -1, jobs: FULL_CI_JOBS })],
+      ["fraction", () => ({ total_count: 1.5, jobs: FULL_CI_JOBS })],
+      ["mismatch", () => ({ total_count: FULL_CI_JOBS.length + 1, jobs: FULL_CI_JOBS })],
+      ["inconsistent", (page) => page === 1
+        ? { total_count: 101, jobs: Array.from({ length: 100 }, (_, index) => ({
+          name: index === 0 ? "build" : index === 1 ? "package" : index === 2 ? "comparator (material-elements)" : `filler-${index}`,
+          status: "completed",
+          conclusion: "success",
+          run_attempt: 1,
+        })) }
+        : { total_count: 102, jobs: [{ name: "browser (components-a)", status: "completed", conclusion: "success", run_attempt: 1 }] }],
+    ];
+    for (const [label, response] of cases) {
+      const base = defaultMockHandler(overrides);
+      await withMockGitHub((req, url) => {
+        if (url.pathname.endsWith("/actions/runs/12345678/attempts/1/jobs")) {
+          return Response.json(response(Number(url.searchParams.get("page") ?? "1")));
+        }
+        return base(req, url);
+      }, async (env, recorded) => {
+        expect(await main(env), label).toBe(0);
+        const post = recorded.find((call) => call.method === "POST" && call.path.includes(`/statuses/${fixture.head}`));
+        expect(post?.body, label).toMatchObject({ state: "pending" });
+        expect((post?.body as { description?: string })?.description, label).toMatch(/jobs could not be read|total_count/i);
+      });
+    }
+  });
+
   test("a missing named run fails without retrying", async () => {
     let runReads = 0;
     const run = await verifyEvidence(input({ run: async () => { runReads++; return null; } }));

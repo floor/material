@@ -717,8 +717,19 @@ export function verifyFullCiRun(runId: string, head: string, repo = "floor/mater
     if (!pageData || typeof pageData !== "object" || !Array.isArray(pageData.jobs)) {
       return { ok: false, reason: `unparseable gh api jobs response for Full CI ${runId} page ${page}` };
     }
-    if (typeof pageData.total_count === "number" && Number.isFinite(pageData.total_count)) {
-      totalCount = pageData.total_count;
+    const pageTotal = pageData.total_count;
+    if (typeof pageTotal !== "number" || !Number.isInteger(pageTotal) || pageTotal < 0) {
+      return {
+        ok: false,
+        reason: `Full CI ${runId} jobs page ${page} total_count is ${String(pageTotal ?? "missing")} (expected a non-negative integer)`,
+      };
+    }
+    if (totalCount === undefined) totalCount = pageTotal;
+    else if (totalCount !== pageTotal) {
+      return {
+        ok: false,
+        reason: `Full CI ${runId} jobs page ${page} total_count ${pageTotal} does not match ${totalCount}`,
+      };
     }
     for (const raw of pageData.jobs) {
       const job = raw as { name?: unknown; conclusion?: unknown; status?: unknown; run_attempt?: unknown } | null;
@@ -739,10 +750,10 @@ export function verifyFullCiRun(runId: string, head: string, repo = "floor/mater
       });
     }
     if (pageData.jobs.length < 100) break;
-    if (typeof pageData.total_count === "number" && jobs.length >= pageData.total_count) break;
+    if (jobs.length >= pageTotal) break;
   }
-  if (totalCount !== undefined && jobs.length !== totalCount) {
-    return { ok: false, reason: `Full CI ${runId} jobs list is incomplete (${jobs.length} of ${totalCount})` };
+  if (totalCount === undefined || jobs.length !== totalCount) {
+    return { ok: false, reason: `Full CI ${runId} jobs list is incomplete (${jobs.length} of total_count ${totalCount ?? "unknown"})` };
   }
   return { ok: true, jobs, runAttempt };
 }
@@ -805,7 +816,6 @@ export function renderGateLog(options: RenderGateLogOptions): string {
     if (!/^\d{8,}$/.test(fullCi)) throw new Error(`Invalid Full CI run id: ${fullCi}`);
     if (fullCiCheck) {
       fullCiVerification = fullCiCheck(fullCi, head);
-      if (!fullCiVerification.ok) throw new Error(fullCiVerification.reason ?? `Full CI ${fullCi} is not a completed success at ${head}`);
     }
   }
   const resolvedHeadShards = parseHeadCiShards(options.headCiFiles);
@@ -1007,6 +1017,9 @@ export function renderGateLog(options: RenderGateLogOptions): string {
     for (const [command, reason] of fullCiFailureReasons) details.push(`${command}: ${reason}`);
     const detail = details.length ? ` (${details.join("; ")})` : "";
     throw new Error(`Missing recorded run results for ${missing.length} guard-checks pick(s): ${missing.join(", ")}${detail}`);
+  }
+  if (fullCiVerification && !fullCiVerification.ok) {
+    throw new Error(fullCiVerification.reason ?? `Full CI ${fullCi} is not a completed success at ${head}`);
   }
 
   // When a passing full `bun test --isolate` record (e.g. from verified unit

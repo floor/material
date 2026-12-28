@@ -718,6 +718,85 @@ if (path.endsWith("/actions/runs/50707464547")) {
     }
   });
 
+  test("verifyFullCiRun requires a valid consistent total_count on every jobs page", () => {
+    const dir = mkdtempSync(join(tmpdir(), "gate-log-full-ci-total."));
+    try {
+      const fake = join(dir, "fake-gh.ts");
+      writeFileSync(fake, `
+const path = process.argv[3] ?? "";
+const mode = process.env.MTRL_TOTAL_MODE ?? "ok";
+if (path.endsWith("/actions/runs/50707464547")) {
+  console.log(JSON.stringify({
+    status: "completed",
+    conclusion: "success",
+    head_sha: ${JSON.stringify(HEAD)},
+    path: ".github/workflows/ci.yml",
+    run_attempt: 1,
+  }));
+} else if (path.includes("/actions/runs/50707464547/attempts/1/jobs")) {
+  const page = Number(new URL("https://x/" + path).searchParams.get("page") ?? "1");
+  const one = { name: "browser (host-01)", status: "completed", conclusion: "success", run_attempt: 1 };
+  if (mode === "ok") console.log(JSON.stringify({ total_count: 1, jobs: [one] }));
+  else if (mode === "missing") console.log(JSON.stringify({ jobs: [one] }));
+  else if (mode === "string") console.log(JSON.stringify({ total_count: "1", jobs: [one] }));
+  else if (mode === "negative") console.log(JSON.stringify({ total_count: -1, jobs: [one] }));
+  else if (mode === "fraction") console.log(JSON.stringify({ total_count: 1.5, jobs: [one] }));
+  else if (mode === "mismatch") console.log(JSON.stringify({ total_count: 2, jobs: [one] }));
+  else if (mode === "inconsistent") {
+    const jobs = page === 1
+      ? Array.from({ length: 100 }, (_, i) => ({ name: "filler-" + i, status: "completed", conclusion: "success", run_attempt: 1 }))
+      : [one];
+    console.log(JSON.stringify({ total_count: page === 1 ? 101 : 102, jobs }));
+  } else process.exit(1);
+} else {
+  console.error("unexpected path " + path);
+  process.exit(1);
+}
+`);
+      const gh = join(dir, "gh");
+      writeFileSync(gh, `#!/bin/sh\nexec ${JSON.stringify(process.execPath)} ${JSON.stringify(fake)} "$@"\n`, { mode: 0o755 });
+      const moduleUrl = new URL("../../scripts/gate-log.ts", import.meta.url).href;
+      const run = (mode: string) => {
+        const env: Record<string, string> = { ...process.env, PATH: `${dir}:${process.env.PATH ?? ""}`, MTRL_TOTAL_MODE: mode };
+        const child = Bun.spawnSync([
+          process.execPath,
+          "-e",
+          `import { verifyFullCiRun } from ${JSON.stringify(moduleUrl)}; console.log(JSON.stringify(verifyFullCiRun("50707464547", ${JSON.stringify(HEAD)})));`,
+        ], { env, stdout: "pipe", stderr: "pipe" });
+        expect(child.exitCode, child.stderr.toString()).toBe(0);
+        return JSON.parse(child.stdout.toString()) as { ok: boolean; reason?: string };
+      };
+      const good = run("ok");
+      expect(good.ok, good.reason).toBe(true);
+      for (const mode of ["missing", "string", "negative", "fraction", "mismatch", "inconsistent"]) {
+        const result = run(mode);
+        expect(result.ok, mode).toBe(false);
+        expect(result.reason, mode).toMatch(/total_count/);
+      }
+
+      let renderFailure = "";
+      try {
+        renderGateLog({
+          base: BASE,
+          head: HEAD,
+          lane: "core",
+          jobs: SAMPLE_JOBS,
+          records: SAMPLE_RECORDS.filter((record) => !record.declaredEngines),
+          fullCi: "50707464547",
+          fullCiCheck: () => ({ ok: false, reason: "Full CI 50707464547 jobs total_count is missing" }),
+          size: "own 0 B",
+          signature: "**Agent:** Gemini Neon 4 · reviewer",
+        });
+      } catch (error) {
+        renderFailure = error instanceof Error ? error.message : String(error);
+      }
+      expect(renderFailure).toContain("bun run elements:check:a");
+      expect(renderFailure).toContain("total_count");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   test("verifyGateLogCoverage rejects 'n/a: not selected' on any required pick (browser or non-browser)", () => {
     const baseLog = renderGateLog({
       base: BASE,
