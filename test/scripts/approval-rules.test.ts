@@ -49,14 +49,62 @@ const deepFreeze = <T>(value: T): T => {
 };
 
 describe("approval rules", () => {
-  test("frozen last-60 merged PR inputs replay to the same decision as the pre-move reader", async () => {
+  test("frozen last-60 merged PR inputs replay to the same decision as the pre-move reader, except the two outside unknown-lab cases the rule explains", async () => {
     expect(frozen.format).toBe("approval-rules-frozen-prs-v1");
-    expect(frozen.entries).toHaveLength(60);
-    expect(baseline.results).toHaveLength(60);
+    expect(frozen.entries).toHaveLength(62);
+    expect(baseline.results).toHaveLength(62);
     const expectedByNumber = new Map(baseline.results.map(item => [item.number, item.result]));
+    // The two real outside-contributor cases added for the unknown-lab rule:
+    // the old reader refused the unrecognized Agent trailer; the new rule only
+    // records it as lab unknown and does not refuse the line. The frozen replay
+    // has no headRuns, so the outside CI wait remains.
+    const unknownLabCases = new Map([
+      [2375, 'commit 1a1fb5c1ec54 has unrecognized Agent trailer "OpenAI GPT (version not exposed) · effort not exposed"'],
+      [2378, 'commit 8979d174540e has unrecognized Agent trailer "OpenAI GPT (version not exposed) · effort not exposed"'],
+    ]);
     for (const entry of frozen.entries) {
       const result = await verifyEvidence(replayInput(entry, rules));
-      expect(result, `PR #${entry.number} decision`).toEqual(expectedByNumber.get(entry.number));
+      const expected = expectedByNumber.get(entry.number) as Record<string, unknown>;
+      const explainedRefusal = unknownLabCases.get(entry.number);
+      if (!explainedRefusal) {
+        expect(result, `PR #${entry.number} decision`).toEqual(expected);
+        continue;
+      }
+      expect(result.refused, `PR #${entry.number} refused`).toEqual([]);
+      expect(result.pending, `PR #${entry.number} pending`).toBe(true);
+      expect((result.notes ?? []).join("\n"), `PR #${entry.number} notes`).toContain("lab unknown");
+      expect(result.missing, `PR #${entry.number} missing`).toEqual(expected.missing);
+      const actualRest = { ...(result as unknown as Record<string, unknown>) };
+      delete actualRest.refused;
+      delete actualRest.pending;
+      delete actualRest.gaps;
+      delete actualRest.notes;
+      const expectedRest = { ...expected };
+      delete expectedRest.refused;
+      delete expectedRest.pending;
+      delete expectedRest.gaps;
+      expect(actualRest, `PR #${entry.number} unchanged fields`).toEqual(expectedRest);
+      expect(expected.refused, `PR #${entry.number} old refusal`).toEqual([explainedRefusal]);
+    }
+  });
+
+  test("frozen outside-contributor cases are lab unknown and wait for two distinct lab approvals in the lane", () => {
+    for (const number of [2375, 2378]) {
+      const entry = frozen.entries.find(candidate => candidate.number === number);
+      expect(entry, `PR #${number}`).toBeDefined();
+      const decision = decideLane({
+        format: APPROVAL_SNAPSHOT_FORMAT,
+        rulesRevision: rules.source.commit,
+        head: entry!.pull.head.sha,
+        comments: entry!.comments,
+        reviews: entry!.reviews,
+        pull: entry!.pull,
+        commits: entry!.commits,
+      }, rules);
+      expect(decision.refused, `PR #${number} refused`).toEqual([]);
+      expect(decision.pending, `PR #${number} pending`).toBe(true);
+      expect((decision.notes ?? []).join("\n"), `PR #${number} notes`).toContain("lab unknown");
+      expect(decision.missing.join("\n"), `PR #${number} missing`).toContain("need 2 distinct lab(s)");
     }
   });
 
