@@ -1871,6 +1871,905 @@ const LANE_TRUSTED = new Set(["OWNER", "MEMBER", "COLLABORATOR"]);
 const laneTrustedAuthor = (item: { author_association?: string }): boolean =>
   LANE_TRUSTED.has(item.author_association ?? "");
 
+export const LANE_REQUEST_FORMAT = "material-lane-request-v1";
+export const LANE_RESULT_FORMAT = "material-lane-result-v1";
+export const LANE_DELEGATED_REASON = "checked by the auto-merge workflow";
+
+export interface LaneApprovalRules {
+  source?: { readonly commit?: string };
+  lanes: Readonly<Record<string, { readonly reviewers: number }>>;
+  labs: Readonly<Record<string, { readonly models: readonly string[] }>>;
+  gateLog?: { readonly marker?: unknown };
+}
+
+export interface LanePullMetadata {
+  login: string;
+  type: string;
+  headRepo: string;
+  headRef: string;
+  baseRef: string;
+  outside: boolean;
+}
+
+export interface LaneCommitIdentity {
+  login: string;
+  type: string;
+}
+
+export interface LaneCommitVerification {
+  verified: boolean;
+  reason: string;
+  signature: string | null;
+}
+
+export type LaneEvidence = {
+  id: string;
+  body: string;
+  authorAssociation: string;
+  isMinimized: boolean;
+} & (
+  | { kind: "comment" }
+  | { kind: "review"; state: string; commitOid: string }
+);
+
+export interface LaneCommit {
+  oid: string;
+  messageBody: string;
+  // Trusted reader evidence for this exact commit, including verified carries.
+  // Never infer this from a PR-wide flag, commit text or a claimed role.
+  origin: "team" | "verified-outside" | "unverified";
+  parentCount?: number;
+  author?: LaneCommitIdentity | null;
+  committer?: LaneCommitIdentity | null;
+  verification?: LaneCommitVerification | null;
+}
+
+export interface LaneApprovalSnapshot {
+  repository: string;
+  head: string;
+  lane: "fast" | "core";
+  complete: boolean;
+  body: string;
+  commits: readonly LaneCommit[];
+  // The trusted reader interleaves comments and formal reviews oldest first.
+  // Each review appears once in its current state, including dismissals.
+  // An incomplete read or ambiguous chronology must set complete to false.
+  events: readonly LaneEvidence[];
+  pull?: LanePullMetadata;
+}
+
+export interface LaneApprovalDecision {
+  outcome: "waiting" | "refused" | "pass";
+  reason: string;
+  authorLabs: string[];
+  unknownCommits: string[];
+  required: number;
+  approvals: { lab: string; id: string }[];
+  notices?: string[];
+  delegated?: boolean;
+}
+
+export interface MaterialLaneRequest {
+  format: typeof LANE_REQUEST_FORMAT;
+  rulesRevision: string;
+  pr: number;
+  baseTip: string;
+  snapshot: LaneApprovalSnapshot;
+}
+
+export interface MaterialLaneResult {
+  format: typeof LANE_RESULT_FORMAT;
+  rulesRevision: string;
+  pr: number;
+  baseTip: string;
+  head: string;
+  lane: string;
+  outcome: "pass" | "waiting" | "refused";
+  reason: string;
+  required: number;
+  authorLabs: string[];
+  unknownCommits: string[];
+  approvals: { lab: string; id: string }[];
+  notices?: string[];
+  delegated?: boolean;
+}
+
+const LANE_AGENT_RE = /^[ \t]*(?:Agent:|\*\*Agent:\*\*|\*\*Agent\*\*:)/im;
+const LANE_APPROVAL_RE = /^Approve at (`?)([a-f\d]{40})\1\.?[ \t]*$/i;
+const LANE_SHA_RE = /^[a-f\d]{40}$/i;
+const LANE_ALLOWED_EFFORTS: ReadonlySet<string> = new Set(["medium", "high", "xhigh", "standard"]);
+const LANE_SIG_TWO_PART_RE = /^([^·\r\n]+?) · ([a-z\d][a-z\d-]*)$/i;
+const LANE_SIG_THREE_PART_RE = /^([^·\r\n]+?) · ([^·\r\n]+) · ([a-z\d][a-z\d-]*)$/i;
+
+interface ParsedLaneSignature {
+  model: string;
+  effort?: "medium" | "high" | "xhigh" | "standard";
+  role: string;
+}
+
+function laneLabOf(model: string, rules: LaneApprovalRules): string | undefined {
+  const trimmed = model.trim();
+  if (!trimmed) return undefined;
+  const name = trimmed.toLowerCase();
+  const prefixMatches = Object.entries(rules.labs).filter(([, lab]) =>
+    lab.models.some(prefix =>
+      prefix.length > 0 &&
+      name.startsWith(prefix.toLowerCase()) &&
+      !/[a-z\d_]/.test(name.charAt(prefix.length)),
+    ),
+  );
+  if (prefixMatches.length !== 1) return undefined;
+  const matchedLab = prefixMatches[0]![0];
+  // Reject ambiguous model claims that also mention any other lab.
+  const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  for (const [otherLab, lab] of Object.entries(rules.labs)) {
+    if (otherLab === matchedLab) continue;
+    if (lab.models.some(prefix => prefix.length > 0 && new RegExp(escape(prefix), "i").test(trimmed))) {
+      return undefined;
+    }
+  }
+  for (const mentioned of mentionedModelLabs(trimmed)) {
+    if (mentioned !== matchedLab) return undefined;
+  }
+  return matchedLab;
+}
+
+function laneCommitSignature(body: string): string | undefined {
+  const lines = body.trimEnd().split(/\r?\n/);
+  while (lines.length && /^\(cherry picked from commit [a-f\d]{40}\)$/i.test(lines[lines.length - 1]!)) {
+    lines.pop();
+    while (lines.length && !lines[lines.length - 1]!.trim()) lines.pop();
+  }
+  if (lines.filter(line => LANE_AGENT_RE.test(line)).length !== 1) return undefined;
+  let lastBlank = -1;
+  for (let i = lines.length - 1; i >= 0; i--) {
+    if (!lines[i]!.trim()) {
+      lastBlank = i;
+      break;
+    }
+  }
+  const trailers = lines.slice(lastBlank + 1);
+  if (!trailers.every(line => /^[\w-]+:[ \t]+\S/.test(line))) return undefined;
+  return trailers.find(line => /^Agent:/i.test(line))?.slice("Agent:".length).trim();
+}
+
+function parseLaneSignatureValue(value?: string): ParsedLaneSignature | undefined {
+  if (!value) return undefined;
+  const two = LANE_SIG_TWO_PART_RE.exec(value);
+  if (two) {
+    const model = two[1]!.trim();
+    if (!model) return undefined;
+    return { model, role: two[2]! };
+  }
+  const three = LANE_SIG_THREE_PART_RE.exec(value);
+  if (three) {
+    const model = three[1]!.trim();
+    const effort = three[2]!;
+    if (!model || !LANE_ALLOWED_EFFORTS.has(effort)) return undefined;
+    return {
+      model,
+      effort: effort as ParsedLaneSignature["effort"],
+      role: three[3]!,
+    };
+  }
+  return undefined;
+}
+
+function laneSignature(body: string, pr = false): string | undefined {
+  const lines = body.trimEnd().split(/\r?\n/);
+  if (lines.filter(line => LANE_AGENT_RE.test(line)).length !== 1) return undefined;
+  const last = lines[lines.length - 1]!;
+  if (pr) return /^\*\*Agent:\*\* (.+)$/.exec(last)?.[1];
+  if (/^(?: {4}|\t)/.test(last) || !LANE_AGENT_RE.test(last)) return undefined;
+  return last.replace(LANE_AGENT_RE, "").trim();
+}
+
+// Keep the original line boundaries so quoted examples cannot turn a sentence into a vote.
+function laneApproves(body: string, head: string): boolean {
+  const lines = body.trimEnd().split(/\r?\n/);
+  // Compatibility for compact two-line approvals (`Approve at <head>\n**Agent:** ... · reviewer`):
+  // only a single valid terminal reviewer signature immediately after the approval may also end
+  // its paragraph. Any continuation prose, trailing line, non-reviewer role or second signature fails.
+  const terminalSig = laneSignature(body);
+  const terminalParsed = parseLaneSignatureValue(terminalSig);
+  const terminalReviewerSig = terminalParsed !== undefined && terminalParsed.role === "reviewer";
+  let fence: string | undefined;
+  let quoted = false;
+  let found = false;
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i]!;
+    if (fence) {
+      const close = /^ {0,3}(`{3,}|~{3,})[ \t]*$/.exec(line)?.[1];
+      if (close && close.startsWith(fence)) fence = undefined;
+      continue;
+    }
+    if (!line.trim()) {
+      quoted = false;
+      continue;
+    }
+    if (/^ {0,3}>/.test(line)) quoted = true;
+    if (quoted) continue;
+    fence = /^ {0,3}(`{3,}|~{3,})/.exec(line)?.[1];
+    if (fence) continue;
+    if (/^\s*(?:<!--|<(?:pre|code)\b|do not merge\b|not approved\b|changes (?:needed|requested)\b)/i.test(line)) return false;
+    if (!/^Approve at\b/i.test(line)) continue;
+    const nextEndsParagraph =
+      !lines[i + 1]?.trim() || (terminalReviewerSig && i + 1 === lines.length - 1);
+    if (found || lines[i - 1]?.trim() || !nextEndsParagraph) return false;
+    if (LANE_APPROVAL_RE.exec(line)?.[2]?.toLowerCase() !== head) return false;
+    found = true;
+  }
+  // The terminal reviewer signature must also be outside quoted or fenced text.
+  return found && !fence && !quoted;
+}
+
+function isVerifiedLaneReleaseBotCommit(
+  commit: LaneCommit,
+  pull: LanePullMetadata | undefined,
+  repository: string,
+): boolean {
+  if (!pull || pull.headRepo !== repository) return false;
+  return isVerifiedReleaseBotCommit(
+    {
+      sha: commit.oid,
+      author: commit.author ?? null,
+      committer: commit.committer ?? null,
+      commit: { message: commit.messageBody, verification: commit.verification ?? null },
+    },
+    pull.headRef,
+    RELEASE_BOT_BRANCH_RE,
+  );
+}
+
+export function decideLaneApprovals(snapshot: LaneApprovalSnapshot, rules: LaneApprovalRules): LaneApprovalDecision {
+  const authors = new Set<string>();
+  const unknownCommits: string[] = [];
+  const counted = new Map<string, string>();
+  const notices: string[] = [];
+  let required = 0;
+  const result = (
+    outcome: "waiting" | "refused" | "pass",
+    reason: string,
+    extra: { delegated?: boolean } = {},
+  ): LaneApprovalDecision => ({
+    outcome,
+    reason,
+    authorLabs: [...authors],
+    unknownCommits,
+    required,
+    approvals: [...counted].map(([lab, id]) => ({ lab, id })),
+    ...(notices.length > 0 ? { notices } : {}),
+    ...(extra.delegated ? { delegated: true } : {}),
+  });
+  if (snapshot.repository !== "floor/material") return result("refused", "wrong repository for Material lane");
+  if (snapshot.lane !== "fast" && snapshot.lane !== "core") return result("refused", "unknown lane");
+  const laneRule = rules.lanes[snapshot.lane];
+  if (!laneRule || !Number.isSafeInteger(laneRule.reviewers) || laneRule.reviewers < 1) {
+    return result("refused", "unknown lane");
+  }
+  required = laneRule.reviewers;
+  const head = snapshot.head.toLowerCase();
+  const oids = new Set(snapshot.commits.map(commit => commit.oid.toLowerCase()));
+  if (
+    snapshot.complete !== true ||
+    !LANE_SHA_RE.test(head) ||
+    !oids.has(head) ||
+    oids.size !== snapshot.commits.length ||
+    snapshot.commits.some(commit => !LANE_SHA_RE.test(commit.oid))
+  ) {
+    return result("waiting", "incomplete or inconsistent lane evidence");
+  }
+
+  // Validate every commit origin up front before granting any merge, bot, or trailer exemption.
+  // Explicit "unverified" refuses even with a known-lab trailer; invalid enum refuses with a
+  // constant reason without echoing raw input; missing/null origin waits.
+  let missingOrigin = false;
+  for (const commit of snapshot.commits) {
+    const origin = (commit as { origin?: unknown }).origin;
+    if (origin === "unverified") return result("refused", "unverified commit origin");
+    if (origin === undefined || origin === null) {
+      missingOrigin = true;
+      continue;
+    }
+    if (origin !== "team" && origin !== "verified-outside") {
+      return result("refused", "invalid commit origin");
+    }
+  }
+  if (missingOrigin) return result("waiting", "missing commit origin");
+
+  // PR body signature never contributes author labs and never holds/refuses a PR;
+  // an unsigned or invalid PR body is recorded as a notice only.
+  const prParsed = parseLaneSignatureValue(laneSignature(snapshot.body, true));
+  const prLab = prParsed ? laneLabOf(prParsed.model, rules) : undefined;
+  if (!prLab) notices.push("PR body has no valid terminal Agent signature");
+
+  const pull = snapshot.pull;
+  const isOutsidePull = pull?.outside === true;
+  if (isOutsidePull) required = Math.max(required, 2);
+
+  const isBotBranchPull = Boolean(
+    pull &&
+    pull.headRepo === snapshot.repository &&
+    RELEASE_BOT_BRANCH_RE.test(pull.headRef),
+  );
+  const isBotForwardMergePull = Boolean(
+    pull &&
+    pull.outside === false &&
+    pull.login === RELEASE_BOT_LOGIN &&
+    pull.type === "Bot" &&
+    pull.headRepo === snapshot.repository &&
+    FORWARD_MERGE_BRANCH.test(pull.headRef) &&
+    pull.baseRef === "next",
+  );
+
+  const problem = "a PR or commit signature has no recognized author lab";
+  let hasVerifiedBotCommit = false;
+  let hasOutsideCommit = false;
+  let headCommit: LaneCommit | undefined;
+
+  for (const commit of snapshot.commits) {
+    if (commit.oid.toLowerCase() === head) headCommit = commit;
+    const verifiedBot = isVerifiedLaneReleaseBotCommit(commit, pull, snapshot.repository);
+    if (verifiedBot) hasVerifiedBotCommit = true;
+
+    if (commit.origin === "verified-outside") {
+      hasOutsideCommit = true;
+      required = Math.max(required, 2);
+    }
+
+    // Only explicit parentCount > 1 from the trusted reader exempts a merge commit.
+    // Historical snapshots omitting parentCount remain conservative (no merge exemption).
+    if (typeof commit.parentCount === "number" && commit.parentCount > 1) continue;
+
+    if (verifiedBot) continue;
+
+    // On a same-repo release/forward-merge branch, a commit claiming github-actions[bot]
+    // without complete verification metadata from the reader waits rather than refusing or trusting login alone.
+    if (
+      isBotBranchPull &&
+      commit.author?.login === RELEASE_BOT_LOGIN &&
+      commit.author?.type === "Bot" &&
+      (commit.committer === undefined || commit.verification === undefined)
+    ) {
+      return result("waiting", "incomplete bot commit verification metadata");
+    }
+
+    // Positive team author/committer identity prevents outside exemption even if origin is verified-outside.
+    const teamIdentity = isTeamCommit({
+      author: commit.author ?? null,
+      committer: commit.committer ?? null,
+    });
+
+    if (commit.origin === "verified-outside" && !teamIdentity) {
+      const line = laneCommitSignature(commit.messageBody);
+      const parsed = parseLaneSignatureValue(line);
+      const lab = parsed
+        ? laneLabOf(parsed.model, rules)
+        : (line ? laneLabOf(line.split("·")[0]!.trim(), rules) : undefined);
+      if (lab) {
+        authors.add(lab);
+      } else {
+        // Material reviewed outside policy: an outside contributor's missing, unrecognized,
+        // or non-terminal Agent line is lab unknown (never refuses) and requires 2 distinct labs.
+        unknownCommits.push(commit.oid);
+      }
+      continue;
+    }
+
+    const line = laneCommitSignature(commit.messageBody);
+    if (!line) return result("refused", problem);
+    const parsed = parseLaneSignatureValue(line);
+    const lab = parsed ? laneLabOf(parsed.model, rules) : undefined;
+    if (!lab) return result("refused", problem);
+    authors.add(lab);
+  }
+
+  // Validate trusted visible event IDs before delegation so incomplete evidence waits cleanly.
+  const marker = typeof rules.gateLog?.marker === "string" ? rules.gateLog.marker : "";
+  let hasHumanGateLog = false;
+  for (const item of snapshot.events) {
+    if (!LANE_TRUSTED.has(item.authorAssociation) || item.isMinimized !== false) continue;
+    if (!item.id) return result("waiting", "missing evidence ID");
+    if (item.kind === "comment" && marker && item.body.includes(marker)) {
+      hasHumanGateLog = true;
+    }
+  }
+
+  // Forward-merge delegation: only for bot-opened same-repo forward-merge/vX.Y.Z -> next
+  // with a verified two-parent bot head and no visible trusted human gate log.
+  if (isBotForwardMergePull && !hasHumanGateLog) {
+    if (
+      !marker ||
+      !headCommit ||
+      headCommit.parentCount === undefined ||
+      headCommit.author === undefined ||
+      headCommit.committer === undefined ||
+      headCommit.verification === undefined
+    ) {
+      return result("waiting", "incomplete forward-merge delegation proof");
+    }
+    if (headCommit.parentCount === 2 && isVerifiedLaneReleaseBotCommit(headCommit, pull, snapshot.repository)) {
+      return result("waiting", LANE_DELEGATED_REASON, { delegated: true });
+    }
+  }
+
+  if (authors.size === 0 && unknownCommits.length === 0 && !hasVerifiedBotCommit && !hasOutsideCommit) {
+    return result("refused", problem);
+  }
+
+  // An active change request blocks until the lab formally reapproves at this head.
+  const changes = new Set<string>();
+  for (const item of snapshot.events) {
+    if (!LANE_TRUSTED.has(item.authorAssociation) || item.isMinimized !== false) continue;
+    if (!item.id) return result("waiting", "missing evidence ID");
+    const line = laneSignature(item.body);
+    const parsed = parseLaneSignatureValue(line);
+    const lab = parsed ? laneLabOf(parsed.model, rules) : undefined;
+    if (item.kind === "review") {
+      if (!LANE_SHA_RE.test(item.commitOid)) return result("waiting", "missing review commit");
+      if (item.commitOid.toLowerCase() !== head) continue;
+      if (item.state === "CHANGES_REQUESTED" || item.state === "DISMISSED") {
+        if (!lab) return result("waiting", "cannot attribute review withdrawal");
+        counted.delete(lab);
+        // A dismissed review cannot withdraw a separate request from the same lab.
+        if (item.state === "CHANGES_REQUESTED") changes.add(lab);
+        continue;
+      }
+      if (item.state !== "APPROVED") continue;
+    } else if (item.kind !== "comment") {
+      return result("waiting", "unknown evidence type");
+    }
+    if (!lab || parsed?.role !== "reviewer" || authors.has(lab) || !laneApproves(item.body, head)) continue;
+    if (item.kind === "review") changes.delete(lab);
+    if (!changes.has(lab)) counted.set(lab, item.id);
+  }
+  if (changes.size) return result("waiting", "changes requested at the exact head");
+  if (counted.size < required) {
+    return result(
+      "waiting",
+      `the ${snapshot.lane} lane has ${counted.size} of ${required} required cross-lab approvals at the exact head`,
+    );
+  }
+  return result("pass", "required cross-lab approvals at the exact head");
+}
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function parseOptionalIdentity(value: unknown): { ok: true; value: LaneCommitIdentity | null | undefined } | { ok: false } {
+  if (value === undefined) return { ok: true, value: undefined };
+  if (value === null) return { ok: true, value: null };
+  if (!isPlainObject(value) || typeof value.login !== "string" || typeof value.type !== "string") {
+    return { ok: false };
+  }
+  return { ok: true, value: { login: value.login, type: value.type } };
+}
+
+function parseOptionalVerification(value: unknown): { ok: true; value: LaneCommitVerification | null | undefined } | { ok: false } {
+  if (value === undefined) return { ok: true, value: undefined };
+  if (value === null) return { ok: true, value: null };
+  if (!isPlainObject(value) || typeof value.verified !== "boolean" || typeof value.reason !== "string") {
+    return { ok: false };
+  }
+  const rawSignature = value.signature;
+  let signature: string | null;
+  if (typeof rawSignature === "string") signature = rawSignature;
+  else if (rawSignature === null) signature = null;
+  else return { ok: false };
+  return {
+    ok: true,
+    value: {
+      verified: value.verified,
+      reason: value.reason,
+      signature,
+    },
+  };
+}
+
+export function decideLaneRequest(rawRequest: unknown, rules: LaneApprovalRules): MaterialLaneResult {
+  const trustedRevision = typeof rules.source?.commit === "string" ? rules.source.commit : "";
+  const makeResult = (fields: {
+    rulesRevision: string;
+    pr: number;
+    baseTip: string;
+    head: string;
+    lane: string;
+    outcome: "pass" | "waiting" | "refused";
+    reason: string;
+    required?: number;
+    authorLabs?: string[];
+    unknownCommits?: string[];
+    approvals?: { lab: string; id: string }[];
+    notices?: string[];
+    delegated?: boolean;
+  }): MaterialLaneResult => ({
+    format: LANE_RESULT_FORMAT,
+    rulesRevision: fields.rulesRevision,
+    pr: fields.pr,
+    baseTip: fields.baseTip,
+    head: fields.head,
+    lane: fields.lane,
+    outcome: fields.outcome,
+    reason: fields.reason,
+    required: fields.required ?? 0,
+    authorLabs: fields.authorLabs ?? [],
+    unknownCommits: fields.unknownCommits ?? [],
+    approvals: fields.approvals ?? [],
+    ...(fields.notices && fields.notices.length > 0 ? { notices: fields.notices } : {}),
+    ...(fields.delegated ? { delegated: true } : {}),
+  });
+
+  if (!LANE_SHA_RE.test(trustedRevision)) {
+    return makeResult({
+      rulesRevision: "",
+      pr: 0,
+      baseTip: "",
+      head: "",
+      lane: "",
+      outcome: "refused",
+      reason: "trusted rules missing valid source commit",
+    });
+  }
+
+  if (!isPlainObject(rawRequest)) {
+    return makeResult({
+      rulesRevision: trustedRevision,
+      pr: 0,
+      baseTip: "",
+      head: "",
+      lane: "",
+      outcome: "waiting",
+      reason: "lane request must be a JSON object",
+    });
+  }
+
+  // Always derive output rulesRevision from the trusted rules file; never echo
+  // caller-supplied revision values as proof.
+  const rulesRevision = trustedRevision;
+  const rawRulesRevision = rawRequest.rulesRevision;
+  const rawPr = rawRequest.pr;
+  const validPr = typeof rawPr === "number" && Number.isSafeInteger(rawPr) && rawPr >= 1;
+  const pr = validPr ? rawPr : 0;
+  const rawBaseTip = rawRequest.baseTip;
+  const validBaseTip = typeof rawBaseTip === "string" && LANE_SHA_RE.test(rawBaseTip);
+  const baseTip = typeof rawBaseTip === "string" ? rawBaseTip : "";
+  const rawSnapshot = rawRequest.snapshot;
+  const head = isPlainObject(rawSnapshot) && typeof rawSnapshot.head === "string" ? rawSnapshot.head : "";
+  const lane = isPlainObject(rawSnapshot) && typeof rawSnapshot.lane === "string" ? rawSnapshot.lane : "";
+
+  if (rawRequest.format !== LANE_REQUEST_FORMAT) {
+    return makeResult({
+      rulesRevision,
+      pr,
+      baseTip,
+      head,
+      lane,
+      outcome: "refused",
+      reason: typeof rawRequest.format === "string"
+        ? `unsupported lane request format: ${rawRequest.format}`
+        : "missing or invalid lane request format",
+    });
+  }
+  if (typeof rawRulesRevision !== "string" || rawRulesRevision.trim().length === 0) {
+    return makeResult({
+      rulesRevision,
+      pr,
+      baseTip,
+      head,
+      lane,
+      outcome: "waiting",
+      reason: "missing or invalid rulesRevision",
+    });
+  }
+  if (rawRulesRevision !== trustedRevision) {
+    return makeResult({
+      rulesRevision,
+      pr,
+      baseTip,
+      head,
+      lane,
+      outcome: "refused",
+      reason: "rulesRevision does not match pinned rules",
+    });
+  }
+  if (!validPr) {
+    return makeResult({
+      rulesRevision,
+      pr,
+      baseTip,
+      head,
+      lane,
+      outcome: "waiting",
+      reason: "missing or invalid pull request number",
+    });
+  }
+  if (!validBaseTip) {
+    return makeResult({
+      rulesRevision,
+      pr,
+      baseTip,
+      head,
+      lane,
+      outcome: "waiting",
+      reason: "missing or invalid baseTip SHA",
+    });
+  }
+  if (!isPlainObject(rawSnapshot)) {
+    return makeResult({
+      rulesRevision,
+      pr,
+      baseTip,
+      head,
+      lane,
+      outcome: "waiting",
+      reason: "missing or invalid lane snapshot",
+    });
+  }
+  if (typeof rawSnapshot.repository !== "string") {
+    return makeResult({
+      rulesRevision,
+      pr,
+      baseTip,
+      head,
+      lane,
+      outcome: "waiting",
+      reason: "incomplete or inconsistent lane evidence",
+    });
+  }
+  if (rawSnapshot.repository !== "floor/material") {
+    return makeResult({
+      rulesRevision,
+      pr,
+      baseTip,
+      head,
+      lane,
+      outcome: "refused",
+      reason: "wrong repository for Material lane",
+    });
+  }
+  if (typeof rawSnapshot.lane !== "string") {
+    return makeResult({
+      rulesRevision,
+      pr,
+      baseTip,
+      head,
+      lane,
+      outcome: "waiting",
+      reason: "incomplete or inconsistent lane evidence",
+    });
+  }
+  if (rawSnapshot.lane !== "fast" && rawSnapshot.lane !== "core") {
+    return makeResult({
+      rulesRevision,
+      pr,
+      baseTip,
+      head,
+      lane,
+      outcome: "refused",
+      reason: "unknown lane",
+    });
+  }
+  const laneRule = rules.lanes[rawSnapshot.lane];
+  if (!laneRule || !Number.isSafeInteger(laneRule.reviewers) || laneRule.reviewers < 1) {
+    return makeResult({
+      rulesRevision,
+      pr,
+      baseTip,
+      head,
+      lane,
+      outcome: "refused",
+      reason: "unknown lane",
+    });
+  }
+  const required = laneRule.reviewers;
+  if (
+    typeof rawSnapshot.head !== "string" ||
+    typeof rawSnapshot.complete !== "boolean" ||
+    typeof rawSnapshot.body !== "string" ||
+    !Array.isArray(rawSnapshot.commits) ||
+    !Array.isArray(rawSnapshot.events)
+  ) {
+    return makeResult({
+      rulesRevision,
+      pr,
+      baseTip,
+      head,
+      lane,
+      outcome: "waiting",
+      reason: "incomplete or inconsistent lane evidence",
+      required,
+    });
+  }
+
+  let pullMeta: LanePullMetadata | undefined;
+  if (rawSnapshot.pull !== undefined) {
+    if (
+      !isPlainObject(rawSnapshot.pull) ||
+      typeof rawSnapshot.pull.login !== "string" ||
+      typeof rawSnapshot.pull.type !== "string" ||
+      typeof rawSnapshot.pull.headRepo !== "string" ||
+      typeof rawSnapshot.pull.headRef !== "string" ||
+      typeof rawSnapshot.pull.baseRef !== "string" ||
+      typeof rawSnapshot.pull.outside !== "boolean"
+    ) {
+      return makeResult({
+        rulesRevision,
+        pr,
+        baseTip,
+        head,
+        lane,
+        outcome: "waiting",
+        reason: "incomplete or inconsistent lane evidence",
+        required,
+      });
+    }
+    pullMeta = {
+      login: rawSnapshot.pull.login,
+      type: rawSnapshot.pull.type,
+      headRepo: rawSnapshot.pull.headRepo,
+      headRef: rawSnapshot.pull.headRef,
+      baseRef: rawSnapshot.pull.baseRef,
+      outside: rawSnapshot.pull.outside,
+    };
+  }
+
+  const commits: LaneCommit[] = [];
+  for (const entry of rawSnapshot.commits) {
+    if (
+      !isPlainObject(entry) ||
+      typeof entry.oid !== "string" ||
+      typeof entry.messageBody !== "string"
+    ) {
+      return makeResult({
+        rulesRevision,
+        pr,
+        baseTip,
+        head,
+        lane,
+        outcome: "waiting",
+        reason: "incomplete or inconsistent lane evidence",
+        required,
+      });
+    }
+    const rawParentCount = entry.parentCount;
+    let parentCount: number | undefined;
+    if (rawParentCount !== undefined) {
+      if (typeof rawParentCount !== "number" || !Number.isSafeInteger(rawParentCount) || rawParentCount < 0) {
+        return makeResult({
+          rulesRevision,
+          pr,
+          baseTip,
+          head,
+          lane,
+          outcome: "waiting",
+          reason: "incomplete or inconsistent lane evidence",
+          required,
+        });
+      }
+      parentCount = rawParentCount;
+    }
+    const author = parseOptionalIdentity(entry.author);
+    const committer = parseOptionalIdentity(entry.committer);
+    const verification = parseOptionalVerification(entry.verification);
+    if (!author.ok || !committer.ok || !verification.ok) {
+      return makeResult({
+        rulesRevision,
+        pr,
+        baseTip,
+        head,
+        lane,
+        outcome: "waiting",
+        reason: "incomplete or inconsistent lane evidence",
+        required,
+      });
+    }
+    commits.push({
+      oid: entry.oid,
+      messageBody: entry.messageBody,
+      origin: entry.origin as LaneCommit["origin"],
+      ...(parentCount !== undefined ? { parentCount } : {}),
+      ...(author.value !== undefined ? { author: author.value } : {}),
+      ...(committer.value !== undefined ? { committer: committer.value } : {}),
+      ...(verification.value !== undefined ? { verification: verification.value } : {}),
+    });
+  }
+
+  const events: LaneEvidence[] = [];
+  for (const entry of rawSnapshot.events) {
+    if (
+      !isPlainObject(entry) ||
+      typeof entry.body !== "string" ||
+      typeof entry.authorAssociation !== "string" ||
+      typeof entry.isMinimized !== "boolean" ||
+      (entry.id !== undefined && typeof entry.id !== "string")
+    ) {
+      return makeResult({
+        rulesRevision,
+        pr,
+        baseTip,
+        head,
+        lane,
+        outcome: "waiting",
+        reason: "incomplete or inconsistent lane evidence",
+        required,
+      });
+    }
+    const id = typeof entry.id === "string" ? entry.id : "";
+    if (entry.kind === "comment") {
+      events.push({
+        id,
+        kind: "comment",
+        body: entry.body,
+        authorAssociation: entry.authorAssociation,
+        isMinimized: entry.isMinimized,
+      });
+    } else if (entry.kind === "review") {
+      if (
+        (entry.state !== undefined && typeof entry.state !== "string") ||
+        (entry.commitOid !== undefined && typeof entry.commitOid !== "string")
+      ) {
+        return makeResult({
+          rulesRevision,
+          pr,
+          baseTip,
+          head,
+          lane,
+          outcome: "waiting",
+          reason: "incomplete or inconsistent lane evidence",
+          required,
+        });
+      }
+      events.push({
+        id,
+        kind: "review",
+        state: typeof entry.state === "string" ? entry.state : "",
+        commitOid: typeof entry.commitOid === "string" ? entry.commitOid : "",
+        body: entry.body,
+        authorAssociation: entry.authorAssociation,
+        isMinimized: entry.isMinimized,
+      });
+    } else {
+      events.push({
+        id,
+        kind: typeof entry.kind === "string" ? entry.kind : "",
+        body: entry.body,
+        authorAssociation: entry.authorAssociation,
+        isMinimized: entry.isMinimized,
+      } as unknown as LaneEvidence);
+    }
+  }
+
+  const decision = decideLaneApprovals(
+    {
+      repository: rawSnapshot.repository,
+      head: rawSnapshot.head,
+      lane: rawSnapshot.lane,
+      complete: rawSnapshot.complete,
+      body: rawSnapshot.body,
+      commits,
+      events,
+      ...(pullMeta ? { pull: pullMeta } : {}),
+    },
+    rules,
+  );
+  return makeResult({
+    rulesRevision,
+    pr,
+    baseTip,
+    head: rawSnapshot.head,
+    lane: rawSnapshot.lane,
+    outcome: decision.outcome,
+    reason: decision.reason,
+    required: decision.required,
+    authorLabs: decision.authorLabs,
+    unknownCommits: decision.unknownCommits,
+    approvals: decision.approvals,
+    notices: decision.notices,
+    delegated: decision.delegated,
+  });
+}
+
 export function decideLane(snapshot: LaneSnapshot, rules: MergeEvidenceRules): ApprovalDecision {
   if (snapshot.format !== APPROVAL_SNAPSHOT_FORMAT) throw new Error("unsupported approval snapshot format");
   const c = decisionCollector();
