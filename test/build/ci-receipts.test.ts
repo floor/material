@@ -164,6 +164,87 @@ test("non-success and ambiguous records block shadow evidence", () => {
   expect(createCiReceipt({ ...plan, checks: [] }, evidence).ok).toBe(false);
 });
 
+test("a core receipt into next derives its lane from the real changed files", () => {
+  const { plan, evidence } = replay(history[2]!);
+  const nextPlan: CiPlan = { ...plan, targetRef: "refs/heads/next" };
+  const verified = createCiReceipt(nextPlan, { ...evidence, planDigest: digestCiPlan(nextPlan) });
+  if (verified.ok === false) throw new Error(verified.gaps.join("\n"));
+  const log = renderCiReceiptV1(verified.receipt, display);
+  expect(log).toContain("Lane: core");
+});
+
+test("a core receipt into next resolves base theme imports through extraCorePaths", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "ci-receipt-theme-lane."));
+  const cwd = process.cwd();
+  const git = (...args: string[]) => {
+    const res = Bun.spawnSync(["git", ...args], {
+      cwd: dir,
+      env: {
+        ...process.env,
+        GIT_AUTHOR_NAME: "Fixture",
+        GIT_AUTHOR_EMAIL: "fixture@example.com",
+        GIT_COMMITTER_NAME: "Fixture",
+        GIT_COMMITTER_EMAIL: "fixture@example.com",
+      },
+      stdout: "pipe",
+      stderr: "pipe",
+    });
+    if (res.exitCode !== 0) throw new Error(res.stderr.toString());
+    return res.stdout.toString().trim();
+  };
+  try {
+    git("init", "-q", "-b", "next");
+    await Bun.write(join(dir, "scripts/generate-themes.ts"), 'import { value } from "../src/theme/base-only";\nexport { value };\n');
+    await Bun.write(join(dir, "src/theme/base-only.ts"), "export const value = 1;\n");
+    git("add", "scripts/generate-themes.ts", "src/theme/base-only.ts");
+    git("commit", "-q", "-m", "base");
+    const base = git("rev-parse", "HEAD");
+    await Bun.write(join(dir, "src/theme/base-only.ts"), "export const value = 2;\n");
+    git("add", "src/theme/base-only.ts");
+    git("commit", "-q", "-m", "theme-only change");
+    const head = git("rev-parse", "HEAD");
+
+    const plan: CiPlan = {
+      repositoryId: 1,
+      pullRequest: 1,
+      targetRef: "refs/heads/next",
+      base,
+      head,
+      checkout: head,
+      tree: head,
+      workflowRevision: head,
+      policyRevision: "test",
+      checks: [{ id: "naming", command: "bun run test:naming", gate: "static", engine: null }],
+    };
+    const execution: CiExecution = { runId: "1", attempt: 1, head, checkout: head, tree: head };
+    const result: CiResult = {
+      ...execution,
+      id: "r1",
+      source: "command",
+      target: "naming",
+      outcome: "success",
+      durationMs: 1000,
+      artifactDigest: digest,
+      exitCode: 0,
+      runner: "isolated",
+    };
+    const evidence = {
+      planDigest: digestCiPlan(plan),
+      execution,
+      results: [result],
+      coverage: [{ checkId: "naming", resultId: "r1" }],
+    };
+    const verified = createCiReceipt(plan, evidence);
+    if (verified.ok === false) throw new Error(verified.gaps.join("\n"));
+    process.chdir(dir);
+    const log = renderCiReceiptV1(verified.receipt, display);
+    expect(log).toContain("Lane: core");
+  } finally {
+    process.chdir(cwd);
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
 test("command evidence records timings and cannot be changed through input aliases", () => {
   const { plan, evidence } = replay(history[2]!);
   const local: CiPlan = {
@@ -192,7 +273,7 @@ test("command evidence records timings and cannot be changed through input alias
   results[0]!.exitCode = 1;
   expect(verification.receipt.results[0]!.exitCode).toBe(0);
   expect(renderCiReceiptV1(verification.receipt, {
-    lane: "fast", size: "1 B packed", signature: "**Agent:** Model · builder",
+    lane: "core", size: "1 B packed", signature: "**Agent:** Model · builder",
   })).toContain("| static | `bun run test:naming` | pass | 2 |");
 });
 

@@ -87,15 +87,30 @@ test("7b. an applicable browser unit cannot be reported as not applicable", () =
 });
 
 test("8. an empty CLI lane records its completion and covers its part", () => inScratch((dir) => {
-  const actual = Bun.spawnSync(["git", "rev-parse", "HEAD"]).stdout.toString().trim();
-  const localPlan = { ...plan, base: actual, head: actual };
+  const git = (...args: string[]) => {
+    const result = Bun.spawnSync(["git", ...args], { cwd: dir, stdout: "pipe", stderr: "pipe" });
+    expect(result.exitCode, result.stderr.toString()).toBe(0);
+    return result.stdout.toString().trim();
+  };
+  git("init", "-q", "-b", "next");
+  mkdirSync(join(dir, "scripts"));
+  writeFileSync(join(dir, "scripts", "generate-themes.ts"), "export {};\n");
+  writeFileSync(join(dir, "README.md"), "base\n");
+  git("add", "scripts/generate-themes.ts", "README.md");
+  git("-c", "user.name=Test", "-c", "user.email=test@example.invalid", "commit", "--no-gpg-sign", "-qm", "base");
+  const base = git("rev-parse", "HEAD");
+  writeFileSync(join(dir, "README.md"), "changed\n");
+  git("add", "README.md");
+  git("-c", "user.name=Test", "-c", "user.email=test@example.invalid", "commit", "--no-gpg-sign", "-qm", "change");
+  const head = git("rev-parse", "HEAD");
+  const localPlan = { ...plan, base, head };
   const planPath = join(dir, "plan.json");
   const script = resolve("scripts/gate-log.ts");
   const paths = [1, 2, 3, 4].map((part) => join(dir, `part-${part}.jsonl`));
   writeFileSync(planPath, JSON.stringify(localPlan));
   for (const [index, path] of paths.entries()) {
     const run = Bun.spawnSync([process.execPath, script, "run", "--plan", planPath, "--out", path, "--chunk", `${index + 1}/4`], {
-      stdout: "pipe", stderr: "pipe",
+      cwd: dir, stdout: "pipe", stderr: "pipe",
     });
     expect(run.exitCode, run.stderr.toString()).toBe(0);
   }
@@ -107,7 +122,7 @@ test("8. an empty CLI lane records its completion and covers its part", () => in
     process.execPath, script, "render", "--plan", planPath,
     ...paths.flatMap((path) => ["--runs", path]),
     "--lane", "fast", "--size", "1 B", "--agent", "GPT · builder",
-  ], { stdout: "pipe", stderr: "pipe" });
+  ], { cwd: dir, stdout: "pipe", stderr: "pipe" });
   expect(render.exitCode, render.stderr.toString()).toBe(0);
   expect(render.stdout.toString()).toContain("| static | `true` | pass |");
 }));
@@ -146,14 +161,19 @@ test("run and render agree on chunks weighted by the recorded timings at the hea
   mkdirSync(join(dir, "browser-checks"));
   mkdirSync(join(dir, "scripts"));
   writeFileSync(join(dir, "scripts", "generate-themes.ts"), "export {};\n");
+  writeFileSync(join(dir, "README.md"), "base\n");
+  git("add", "scripts/generate-themes.ts", "README.md");
+  git("-c", "user.name=Test", "-c", "user.email=test@example.invalid", "commit", "--no-gpg-sign", "-qm", "base");
+  const baseCommit = git("rev-parse", "HEAD");
   const timingsPath = join(dir, "browser-checks", "gate-timings.json");
   writeFileSync(timingsPath, JSON.stringify({ commands: { medium: 6, short: 2, long: 9, extra: 4 }, units: [] }));
-  git("add", "browser-checks/gate-timings.json", "scripts/generate-themes.ts");
+  writeFileSync(join(dir, "README.md"), "changed\n");
+  git("add", "browser-checks/gate-timings.json", "README.md");
   git("-c", "user.name=Test", "-c", "user.email=test@example.invalid", "commit", "--no-gpg-sign", "-qm", "record timings");
   writeFileSync(timingsPath, JSON.stringify({ commands: {}, units: [] }));
   const jobs = ["medium", "short", "long", "extra"].map(check => ({ check, command: `printf ${check}`, engine: null }));
   const commit = git("rev-parse", "HEAD");
-  const localPlan = { base: commit, head: commit, jobs };
+  const localPlan = { base: baseCommit, head: commit, jobs };
   const planPath = join(dir, "plan.json");
   writeFileSync(planPath, JSON.stringify(localPlan));
   const script = resolve("scripts/gate-log.ts");

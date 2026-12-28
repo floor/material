@@ -89,6 +89,10 @@ export interface RenderGateLogOptions {
   branch?: string;
   /** Release scope flag; any non-docs release requires the core lane. */
   releaseFlag?: string;
+  /** Explicit total changed-file count; a larger total means the list is truncated and requires core. */
+  changedFilesCount?: number;
+  /** Alias for changedFilesCount. */
+  fileCount?: number;
 }
 
 export interface VerifyGateLogOptions {
@@ -104,6 +108,12 @@ export interface VerifyGateLogOptions {
   extraCorePaths?: readonly string[];
   /** Release scope flag; any non-docs release requires the core lane. */
   releaseFlag?: string;
+  /** Explicit total changed-file count; a larger total means the list is truncated and unreadable. */
+  changedFilesCount?: number;
+  /** Alias for changedFilesCount. */
+  fileCount?: number;
+  /** Explicit required lane (history-only syncs require core without a file list). */
+  requiredLane?: "fast" | "core";
   /** Scripts map from `head`'s package.json; when provided, full-GROUPS checks not defined at `head` are skipped. */
   headScripts?: Readonly<Record<string, string>>;
 }
@@ -130,11 +140,25 @@ export function requiredGateLogLane(
   changedFiles: readonly string[] | null | undefined,
   rules: MergeEvidenceRules | null | undefined,
   extraCorePaths: readonly string[] = [],
-  options: { branch?: string; releaseFlag?: string } = {},
+  options: { branch?: string; releaseFlag?: string; changedFilesCount?: number; fileCount?: number } = {},
 ): "fast" | "core" {
   if (!Array.isArray(changedFiles) || !rules || typeof rules !== "object") {
-    throw new Error("Cannot derive gate log Lane: changed-file list could not be read");
+    throw new Error("Cannot derive gate log Lane: changed-file list or rules could not be read");
   }
+  if (changedFiles.length === 0) {
+    throw new Error("Cannot derive gate log Lane: changed-file list is empty");
+  }
+  if (!Array.isArray(rules.corePaths) || rules.corePaths.length === 0) {
+    throw new Error("Cannot derive gate log Lane: rules.corePaths is missing or empty");
+  }
+  const total = options.changedFilesCount ?? options.fileCount;
+  if (total !== undefined && (typeof total !== "number" || !Number.isInteger(total) || total < 0)) {
+    throw new Error("Cannot derive gate log Lane: changed-file count is invalid");
+  }
+  if (total !== undefined && changedFiles.length < total) {
+    throw new Error(`Cannot derive gate log Lane: changed-file list is truncated (${changedFiles.length} of ${total})`);
+  }
+  if (changedFiles.length >= 100) return "core";
   if (isReleaseBaseLane(options.branch, options.releaseFlag)) return "core";
   return laneOfChangedFiles([...changedFiles], rules, extraCorePaths);
 }
@@ -324,8 +348,14 @@ export function renderGateLog(options: RenderGateLogOptions): string {
     options.changedFiles,
     options.rules,
     options.extraCorePaths,
-    { branch: options.branch, releaseFlag: options.releaseFlag },
+    {
+      branch: options.branch,
+      releaseFlag: options.releaseFlag,
+      changedFilesCount: options.changedFilesCount,
+      fileCount: options.fileCount,
+    },
   );
+  // Lane equality is strict in both directions: core is also refused where fast is required (#2243).
   if (lane !== requiredLane) {
     throw new Error(
       `Gate log Lane: ${lane} (passed) does not match the required lane derived from changed files: ${requiredLane}`,
@@ -607,17 +637,25 @@ export function verifyGateLogCoverage(
   const parsed = parseGateLog(body, rules);
   const laneGaps: string[] = [];
   const branch = options.comparison?.branch;
-  let requiredLane: "fast" | "core" | undefined;
-  if (options.changedFiles !== undefined) {
+  let requiredLane: "fast" | "core" | undefined = options.requiredLane;
+  if (options.requiredLane !== undefined) {
+    // Explicit required lane (e.g. history-only sync requires core without a file list).
+  } else if (options.changedFiles !== undefined) {
     requiredLane = requiredGateLogLane(
       options.changedFiles,
       rules,
       options.extraCorePaths,
-      { branch, releaseFlag: options.releaseFlag },
+      {
+        branch,
+        releaseFlag: options.releaseFlag,
+        changedFilesCount: options.changedFilesCount,
+        fileCount: options.fileCount,
+      },
     );
   } else if (isReleaseBaseLane(branch, options.releaseFlag)) {
     requiredLane = "core";
   }
+  // Strict equality in both directions: core is also a mismatch where fast is required (#2243).
   if (requiredLane !== undefined && parsed.lane !== requiredLane) {
     const actual = parsed.lane ?? "missing";
     laneGaps.push(`gate log declares Lane: ${actual} but changed files require ${requiredLane} (expected ${requiredLane}, got ${actual})`);
@@ -1202,6 +1240,21 @@ function changedFilesBetween(base: string, head: string): string[] {
   return res.stdout.toString().split(/\r?\n/).map(line => line.trim()).filter(Boolean).sort();
 }
 
+function detectBaseBranch(base: string): string | undefined {
+  const res = Bun.spawnSync(["git", "for-each-ref", "--format=%(refname:short)", "--contains", base, "refs/heads"], {
+    stdout: "pipe",
+    stderr: "pipe",
+  });
+  if (res.exitCode !== 0) return undefined;
+  const branches = [...new Set(res.stdout.toString().split(/\r?\n/).map(line => line.trim()).filter(Boolean))];
+  if (branches.length === 1) return branches[0];
+  const release = branches.filter((branch) => RELEASE_BASE_BRANCH_RE.test(branch));
+  return release.length === 1 ? release[0] : undefined;
+}
+
+const parseChangedFilesCount = (raw: string | undefined): number | undefined =>
+  raw === undefined ? undefined : Number(raw);
+
 async function changedFilesAndCorePaths(base: string, head: string): Promise<{ changedFiles: string[]; extraCorePaths: string[] }> {
   const changedFiles = changedFilesBetween(base, head);
   const extraCorePaths = await resolveThemeCorePaths(async file => {
@@ -1236,7 +1289,8 @@ async function renderSubcommand(argv: readonly string[]): Promise<number> {
   const extraPlanPath = flags.get("extra-plan")?.[0];
   const releaseFlag = flags.get("release")?.[0];
   const fullGroups = flags.has("full-groups") || (Boolean(releaseFlag) && releaseFlag !== "docs");
-  const branch = flags.get("branch")?.[0] ?? "next";
+  const explicitBranch = flags.get("branch")?.[0];
+  const changedFilesCount = parseChangedFilesCount(flags.get("changed-files-count")?.[0] ?? flags.get("file-count")?.[0]);
   const repo = flags.get("repo")?.[0] ?? "floor/material";
 
   if (!planPath || !lane || !size || !agent || (runPaths.length === 0 && unitShardPaths.length === 0 && !fullCi)) {
@@ -1245,11 +1299,14 @@ async function renderSubcommand(argv: readonly string[]): Promise<number> {
   }
 
   const plan = JSON.parse(readFileSync(planPath, "utf8")) as GuardPlan;
+  const headScripts = readHeadPackageScripts(plan.head);
+  const envBranch = process.env.GITHUB_BASE_REF?.trim();
+  let branch = explicitBranch
+    ?? (envBranch || (isReleaseGateLog({ branch: explicitBranch, fullCi, releaseFlag }) ? "main" : "next"));
   if (isReleaseGateLog({ branch, fullCi, releaseFlag }) && !fullGroups) {
     console.error("gate-log render: refusing to render a release gate log without --full-groups (release PRs must cover the full GROUPS + guard-checks set).");
     return 1;
   }
-  const headScripts = readHeadPackageScripts(plan.head);
   const comparison: GuardComparisonRef = { base: plan.base, branch, head: plan.head };
   const jobs = fullGroups ? withFullGroups(plan.jobs, comparison, headScripts) : plan.jobs;
   let browserPlan: BrowserGatePlan | undefined;
@@ -1286,6 +1343,11 @@ async function renderSubcommand(argv: readonly string[]): Promise<number> {
     if (missing) throw new Error(`${extraPlanPath}: missing extra evidence for ${missing.command}`);
   }
   const { changedFiles, extraCorePaths } = await changedFilesAndCorePaths(plan.base, plan.head);
+  const detectedRelease = isReleaseGateLog({ changedFiles, branch: explicitBranch, fullCi, releaseFlag });
+  branch = explicitBranch ?? (envBranch || (detectedRelease ? "main" : detectBaseBranch(plan.base)));
+  if (!branch) {
+    throw new Error("gate-log render: cannot determine target branch or release context; pass --branch or --release");
+  }
   if (isReleaseGateLog({ changedFiles, branch, fullCi, releaseFlag }) && !fullGroups) {
     console.error("gate-log render: refusing to render a release gate log without --full-groups (release PRs must cover the full GROUPS + guard-checks set).");
     return 1;
@@ -1311,6 +1373,7 @@ async function renderSubcommand(argv: readonly string[]): Promise<number> {
       extraCorePaths,
       branch,
       releaseFlag,
+      changedFilesCount,
     });
   } catch (error) {
     console.error(error instanceof Error ? error.message : String(error));
@@ -1348,6 +1411,7 @@ async function verifySubcommand(argv: readonly string[]): Promise<number> {
   const baseOverride = flags.get("base")?.[0];
   const explicitBranch = flags.get("branch")?.[0];
   const releaseFlag = flags.get("release")?.[0];
+  const changedFilesCount = parseChangedFilesCount(flags.get("changed-files-count")?.[0] ?? flags.get("file-count")?.[0]);
   const repo = flags.get("repo")?.[0] ?? "floor/material";
   let plan: GuardPlan;
   if (planPath) {
@@ -1392,6 +1456,7 @@ async function verifySubcommand(argv: readonly string[]): Promise<number> {
     changedFiles,
     extraCorePaths,
     releaseFlag,
+    changedFilesCount,
     headScripts,
   });
   const expectedCount = fullGroups ? withFullGroups(plan.jobs, comparison, headScripts).length : plan.jobs.length;
