@@ -14,6 +14,12 @@ import { createConfig, isFlexibleAppBar } from "./config";
 import type { TopAppBarComponent, TopAppBarConfig, TopAppBarType } from "./types";
 import { TOP_APP_BAR_DEFAULTS, TOP_APP_BAR_TYPES } from "./constants";
 
+// An unknown or empty type falls back to "small", the default, so no modifier
+// class is ever built from a value the bar does not define.
+const TOP_APP_BAR_TYPE_VALUES: readonly string[] = Object.values(TOP_APP_BAR_TYPES);
+const normalizeType = (type: unknown): TopAppBarType =>
+  TOP_APP_BAR_TYPE_VALUES.includes(type as string) ? (type as TopAppBarType) : TOP_APP_BAR_TYPES.SMALL;
+
 // The one TopAppBarComponent declaration is the public one in types.ts; this
 // module re-exports it for the element, which imports it from here.
 export type { TopAppBarComponent };
@@ -30,6 +36,7 @@ export type { TopAppBarComponent };
 export const createTopAppBar = (config: TopAppBarConfig = {}): TopAppBarComponent => {
   // Process configuration with defaults
   const componentConfig = createConfig(config);
+  componentConfig.type = normalizeType(componentConfig.type);
 
   // A selector the page cannot parse is refused here, before anything is
   // built: thrown later, it would leave the listeners of a bar nobody holds.
@@ -294,6 +301,7 @@ export const createTopAppBar = (config: TopAppBarConfig = {}): TopAppBarComponen
     },
 
     setType(type: TopAppBarType) {
+      type = normalizeType(type);
       componentConfig.type = type;
       barElement.classList.remove(...Object.values(TOP_APP_BAR_TYPES).map(value => `${barClass}--${value}`));
       if (type !== "small") barElement.classList.add(`${barClass}--${type}`);
