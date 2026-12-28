@@ -1593,6 +1593,42 @@ describe("merge evidence", () => {
     );
   });
 
+  test("an internal PR fixing an issue with an open outside PR fails unless its body carries that PR", async () => {
+    const workflow = readFileSync(resolve(root, ".github/workflows/merge-evidence.yml"), "utf8");
+    expect(workflow).toContain("scripts/outside-claims.ts");
+    const outsidePull = {
+      number: 500,
+      state: "open",
+      head: { sha: "9".repeat(40) },
+      body: "Refs #7",
+      user: { login: "alice-contributor", type: "User" },
+      author_association: "FIRST_TIME_CONTRIBUTOR",
+      base: { repo: { full_name: rules.repository } },
+    };
+    const ownOpen = { number: fixture.pull.number, state: "open", head: { sha: fixture.head } };
+    const statusFor = async (body: string) => {
+      let post: { state?: string; description?: string } | undefined;
+      await withMockGitHub(
+        defaultMockHandler({
+          pullResponses: () => Response.json({ ...clone(fixture.pull), body }),
+          openPullsResponse: () => Response.json([ownOpen, outsidePull]),
+        }),
+        async (env, calls) => {
+          expect(await main(env)).toBe(0);
+          post = calls.find(c => c.method === "POST" && c.path.includes(`/statuses/${fixture.head}`))?.body as typeof post;
+        },
+      );
+      return post;
+    };
+    const failed = await statusFor("Fixes #7");
+    expect(failed?.state).toBe("failure");
+    expect(failed?.description).toContain("#500");
+    expect(failed?.description).toContain("Carries #500");
+    expect(failed?.description).not.toContain("\n");
+    expect((await statusFor("Fixes #7\n\nCarries #500"))?.state).toBe("success");
+    expect((await statusFor("Fixes #7\n\nCarries #501"))?.state).toBe("failure");
+  });
+
   test("every PR is reviewed by exactly one of the merge-evidence and three-lab policies", async () => {
     const { outsideState } = await import("../../scripts/outside-pr-state");
     for (const author_association of ["OWNER", "MEMBER", "COLLABORATOR", "CONTRIBUTOR", "FIRST_TIME_CONTRIBUTOR", "NONE"]) {

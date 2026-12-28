@@ -1,6 +1,7 @@
 // Events are wake-ups only. Reconcile from the base repository even if a
 // delayed signal arrives after a newer review, CI run or push.
 import { isIgnoredCiLabelRun, isOutsideContributor, isTeamLogin, matchesPullRequestRun, readCommitAgentTrailer, requiresOutsideCommitTrailer } from "./main-ci-proof";
+import { CLAIM_LABEL, linkedIssueNumbers } from "./outside-claims";
 import { detectLab } from "./release-on-merge";
 
 const repository = "floor/material";
@@ -22,6 +23,8 @@ interface Pull {
   labels: { name: string }[];
   base: { repo: { full_name: string } };
   head: { sha: string; ref: string; repo: { id: number } | null };
+  body?: string | null;
+  merged?: boolean;
 }
 
 interface Comment {
@@ -196,6 +199,72 @@ async function label(api: Request, pr: Pull, desired: string[]) {
   }
 }
 
+const provisioned = [...managed, CLAIM_LABEL];
+
+interface IssueInfo {
+  number: number;
+  state?: string;
+  pull_request?: unknown;
+  labels?: { name?: string }[];
+}
+
+async function readIssue(api: Request, cache: Map<number, IssueInfo | null>, number: number): Promise<IssueInfo | null> {
+  if (cache.has(number)) return cache.get(number)!;
+  try {
+    const response = await api("issues/" + number);
+    if (response.status === 404) {
+      cache.set(number, null);
+      return null;
+    }
+    if (!response.ok) throw new Error(`GET issues/${number} returned ${response.status}`);
+    const issue = await response.json() as IssueInfo;
+    const valid = !!issue && typeof issue === "object" && !Array.isArray(issue);
+    cache.set(number, valid ? issue : null);
+    return valid ? issue : null;
+  } catch (error) {
+    if ((error as { status?: number })?.status === 404) {
+      cache.set(number, null);
+      return null;
+    }
+    throw error;
+  }
+}
+
+async function addClaim(api: Request, cache: Map<number, IssueInfo | null>, number: number) {
+  const issue = await readIssue(api, cache, number);
+  // The issues endpoint also returns pull requests; links to either are data.
+  if (!issue || issue.pull_request || issue.state === "closed") return;
+  if ((issue.labels ?? []).some(label => label.name === CLAIM_LABEL)) return;
+  await api(`issues/${number}/labels`, "POST", { labels: [CLAIM_LABEL] });
+}
+
+async function removeClaim(api: Request, number: number, issue: IssueInfo) {
+  if (issue.pull_request) return;
+  if (issue.labels !== undefined && !issue.labels.some(label => label.name === CLAIM_LABEL)) return;
+  await api(`issues/${number}/labels/${encodeURIComponent(CLAIM_LABEL)}`, "DELETE");
+}
+
+async function reconcileClaims(api: Request, openPulls: Pull[]) {
+  const desired = new Set<number>();
+  for (const pr of openPulls) {
+    if (pr.state !== "open" || !outside(pr)) continue;
+    for (const number of linkedIssueNumbers(pr.body)) desired.add(number);
+  }
+  const cache = new Map<number, IssueInfo | null>();
+  const labeled = await list<IssueInfo>(api, `issues?state=all&labels=${encodeURIComponent(CLAIM_LABEL)}`);
+  const labeledNumbers = new Set<number>();
+  for (const issue of labeled) {
+    if (issue.pull_request || typeof issue.number !== "number") continue;
+    cache.set(issue.number, issue);
+    labeledNumbers.add(issue.number);
+    if (!desired.has(issue.number)) await removeClaim(api, issue.number, issue);
+  }
+  for (const number of desired) {
+    if (labeledNumbers.has(number)) continue;
+    await addClaim(api, cache, number);
+  }
+}
+
 const title = "Outside queue";
 const start = "<!-- outside-queue:start -->";
 const end = "<!-- outside-queue:end -->";
@@ -210,9 +279,9 @@ async function graphql(api: Request, query: string, variables = {}) {
 
 async function provision(api: Request): Promise<Queue> {
   const labels = await list<{ name: string }>(api, "labels");
-  for (const [i, name] of managed.entries()) {
+  for (const [i, name] of provisioned.entries()) {
     if (!labels.some(l => l.name === name)) {
-      await api("labels", "POST", { name, color: ["1D76DB", "E4A234", "D4C5F9", "0E8A16", "B60205"][i] });
+      await api("labels", "POST", { name, color: ["1D76DB", "E4A234", "D4C5F9", "0E8A16", "B60205", "5319E7"][i] });
     }
   }
   const result = await graphql(api, `{
@@ -262,6 +331,7 @@ export async function reconcile(api: Request, event: string, data: Delivery, now
   for (const sha of members) await status(api, sha, true);
   if (!external.length && event !== "schedule") return;
   const queue = await provision(api);
+  await reconcileClaims(api, await list<Pull>(api, "pulls?state=open"));
   const heads = new Map<string, boolean>();
   for (const candidate of external) {
     const n = candidate.number;
@@ -302,7 +372,11 @@ if (import.meta.main) {
       },
       body: JSON.stringify(data),
     });
-    if (!response.ok) throw new Error(`${method} ${path} returned ${response.status}`);
+    if (!response.ok) {
+      const error = new Error(`${method} ${path} returned ${response.status}`) as Error & { status?: number };
+      error.status = response.status;
+      throw error;
+    }
     return response;
   };
   await reconcile(api, process.env.GITHUB_EVENT_NAME!, await Bun.file(process.env.GITHUB_EVENT_PATH!).json());

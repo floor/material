@@ -41,7 +41,7 @@ jobs:
           bun-version: "1.4.5"
       - name: Load the handler and lab parser at the default branch workflow revision
         run: |
-          for file in outside-pr-state release-on-merge main-ci-proof; do
+          for file in outside-pr-state outside-claims release-on-merge main-ci-proof; do
             curl -fsS --retry 3 "https://raw.githubusercontent.com/floor/material/$GITHUB_WORKFLOW_SHA/scripts/$file.ts" -o "$RUNNER_TEMP/$file.ts"
           done
       - name: Reconcile from repository data

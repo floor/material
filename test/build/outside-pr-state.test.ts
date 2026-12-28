@@ -197,13 +197,112 @@ describe("outside PR delivery", () => {
     await reconcile(api, "schedule", {}, now);
     expect(writes.filter(w => w === "pin")).toHaveLength(1);
     expect(writes.filter(w => Array.isArray(w) && w[1] === "issues")).toHaveLength(1);
-    expect(writes.filter(w => Array.isArray(w) && w[1] === "labels")).toHaveLength(5);
+    expect(writes.filter(w => Array.isArray(w) && w[1] === "labels")).toHaveLength(6);
+    expect(writes).toContainEqual(["POST", "labels", { name: "outside/claimed", color: "5319E7" }]);
     expect(writes).toContainEqual(["POST", "issues/42/labels", { labels: ["outside/waiting-on-author", "outside/overdue"] }]);
     const patch = JSON.stringify(writes.filter(w => Array.isArray(w) && w[0] === "PATCH"));
     expect(patch).toContain("- #42 — outside/waiting-on-author outside/overdue");
     expect(patch).not.toContain("- #5");
     expect(patch).toContain("footer");
   });
+
+  test("an open outside PR labels every linked open issue it claims, ignoring examples, closed issues and PRs", async () => {
+    const body = [
+      "Fixes #7, #8",
+      "Refs floor/material#9",
+      "Closes: https://github.com/floor/material/issues/10",
+      "Closes #11",
+      "<!-- Refs #99 -->",
+      "`Fixes #98`",
+      "```md",
+      "Refs #97",
+      "```",
+    ].join("\n");
+    const { api, writes } = fixture([{ ...pr, body }]);
+    const issues: Record<number, unknown> = {
+      7: { number: 7, state: "open", labels: [] },
+      8: { number: 8, state: "open", labels: [{ name: "outside/claimed" }] },
+      9: { number: 9, state: "open", labels: [{ name: "unrelated" }] },
+      10: { number: 10, state: "closed", labels: [] },
+      11: { number: 11, state: "open", pull_request: {}, labels: [] },
+    };
+    const requested: number[] = [];
+    const wrapped = async (path: string, method = "GET", data?: unknown) => {
+      const route = path.split("?")[0];
+      if (method === "GET") {
+        if (route === "issues") return Response.json([]);
+        const match = /^issues\/(\d+)$/.exec(route);
+        if (match) {
+          const number = Number(match[1]);
+          requested.push(number);
+          return issues[number] ? Response.json(issues[number]) : new Response(null, { status: 404 });
+        }
+      }
+      return api(path, method, data);
+    };
+    await reconcile(wrapped, "workflow_run", { workflow_run: signal }, now);
+    expect(writes).toContainEqual(["POST", "issues/7/labels", { labels: ["outside/claimed"] }]);
+    expect(writes).toContainEqual(["POST", "issues/9/labels", { labels: ["outside/claimed"] }]);
+    for (const number of [8, 10, 11]) {
+      expect(writes).not.toContainEqual(["POST", `issues/${number}/labels`, { labels: ["outside/claimed"] }]);
+    }
+    for (const number of [97, 98, 99]) expect(requested).not.toContain(number);
+  });
+
+  test("a scheduled sweep keeps claims backed by open outside PRs and removes stale labels", async () => {
+    const { api, writes } = fixture([{ ...pr, body: "Refs #7" }]);
+    const labeled = [
+      { number: 7, state: "open", labels: [{ name: "outside/claimed" }] },
+      { number: 8, state: "open", labels: [{ name: "outside/claimed" }] },
+    ];
+    const wrapped = async (path: string, method = "GET", data?: unknown) => {
+      if (method === "GET" && path.startsWith("issues?") && path.includes("labels=")) return Response.json(labeled);
+      return api(path, method, data);
+    };
+    await reconcile(wrapped, "schedule", {}, now);
+    expect(writes).toContainEqual(["DELETE", "issues/8/labels/outside%2Fclaimed", undefined]);
+    expect(writes).not.toContainEqual(["DELETE", "issues/7/labels/outside%2Fclaimed", undefined]);
+    expect(writes).not.toContainEqual(["POST", "issues/7/labels", { labels: ["outside/claimed"] }]);
+  });
+
+  for (const [name, openOther, removed] of [
+    ["removes claims when the pull request closes without landing", undefined, [7, 8]],
+    ["keeps a claim while another open outside PR links the same issue", { ...pr, number: 43, body: "Refs #7" }, [8]],
+  ] as const) {
+    test(name, async () => {
+      const closed = { ...pr, state: "closed", merged: false, body: "Fixes #7\nCloses #8", labels: [] };
+      const openPulls = openOther
+        ? [{ ...openOther, head: { ...openOther.head, sha: old, ref: "other" } }]
+        : [];
+      const labeled = [7, 8].map(number => ({ number, state: "open", labels: [{ name: "outside/claimed" }] }));
+      const writes: unknown[] = [];
+      const labels = ["needs-review", "maintainer-fixing", "waiting-on-author", "ready-to-merge", "overdue", "claimed"]
+        .map(suffix => ({ name: "outside/" + suffix }));
+      const api = async (path: string, method = "GET", data?: unknown) => {
+        if (path === "graphql") {
+          return Response.json({ data: { repository: { pinnedIssues: { nodes: [{ issue: queue }] } } } });
+        }
+        if (method !== "GET") {
+          writes.push([method, path, data]);
+          return Response.json({});
+        }
+        const route = path.split("?")[0];
+        if (route === "pulls") return Response.json(openPulls);
+        if (route === "pulls/42") return Response.json(closed);
+        if (route === "labels") return Response.json(labels);
+        if (route === "issues") return Response.json(path.includes("labels=") ? labeled : []);
+        if (route.endsWith("/statuses")) return Response.json([]);
+        throw new Error(path);
+      };
+      await reconcile(api, "workflow_run", { workflow_run: signal }, now);
+      for (const number of removed) {
+        expect(writes).toContainEqual(["DELETE", `issues/${number}/labels/outside%2Fclaimed`, undefined]);
+      }
+      for (const number of [7, 8].filter(number => !removed.includes(number))) {
+        expect(writes).not.toContainEqual(["DELETE", `issues/${number}/labels/outside%2Fclaimed`, undefined]);
+      }
+    });
+  }
 
   test("permissionless signal, default-branch writer, no checkout or fork artifact", async () => {
     const read = (file: string) => Bun.file(".github/workflows/outside-pr-state" + file + ".yml").text();
@@ -213,13 +312,14 @@ describe("outside PR delivery", () => {
       on: { pull_request: { types: string[] }; pull_request_review: { types: string[] } };
     };
     expect(source.permissions).toEqual({});
-    expect(source.on.pull_request.types).toEqual(expect.arrayContaining(["opened", "synchronize", "reopened", "ready_for_review"]));
+    expect(source.on.pull_request.types).toEqual(expect.arrayContaining(["opened", "edited", "synchronize", "reopened", "ready_for_review"]));
     expect(source.on.pull_request_review.types).toContain("submitted");
     const raw = await read("");
     const writer = YAML.parse(raw) as { permissions: object; on: { schedule: { cron: string }[] } };
     expect(writer.permissions).toEqual({ actions: "read", issues: "write", "pull-requests": "read", statuses: "write" });
     expect(writer.on.schedule).toEqual([{ cron: "7,37 * * * *" }]);
     expect(raw).toContain("$GITHUB_WORKFLOW_SHA");
+    expect(raw).toContain("outside-claims");
     expect(raw).not.toMatch(/checkout@|download-artifact|github\.event\.comment\.body/);
   });
 });
