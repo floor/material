@@ -110,6 +110,10 @@ export interface OpenPullHead {
   number: number;
   state: string;
   head?: { sha?: string };
+  body?: string | null;
+  user?: { login?: string; type?: string } | null;
+  author_association?: string;
+  base?: { repo?: { full_name?: string } | null } | null;
 }
 
 export async function listOpenPulls<T extends OpenPullHead = OpenPullHead>(
