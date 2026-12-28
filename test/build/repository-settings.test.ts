@@ -24,7 +24,7 @@ function fixture(
   return { calls, logs, request, log: (message: string) => logs.push(message) };
 }
 
-test("refuses an unknown setting before contacting GitHub, even in dry-run mode", async () => {
+test("refuses an unknown setting before contacting GitHub", async () => {
   const { request, calls, log } = fixture();
   for (const token of ["fixture", undefined]) {
     const unknownSetting = { ...config, delete_branch_on_merge: true };
@@ -75,11 +75,45 @@ test("scheduled drift checks issue only GET requests", async () => {
   expect(matching.calls.map(call => call.method)).toEqual(["GET", "GET"]);
 });
 
-test("missing token reports a dry run without an API request", async () => {
-  const { request, calls, logs, log } = fixture();
-  await reconcileSettings(config, "apply", undefined, request, log);
-  expect(logs[0]).toContain("Dry run");
-  expect(calls).toEqual([]);
+test("live apply and drift fail when the token is missing or blank", async () => {
+  for (const mode of ["apply", "drift"] as const) {
+    for (const token of [undefined, "", "   "]) {
+      const { request, calls, logs, log } = fixture();
+      await expect(reconcileSettings(config, mode, token, request, log)).rejects.toThrow("SETTINGS_TOKEN is required");
+      expect(calls).toEqual([]);
+      expect(logs).toEqual([]);
+    }
+  }
+});
+
+test("push, manual and scheduled workflow runs fail without a token", () => {
+  for (const event of ["push", "workflow_dispatch", "schedule"]) {
+    const result = Bun.spawnSync([process.execPath, "scripts/repository-settings.ts"], {
+      env: {
+        GITHUB_ACTIONS: "true",
+        GITHUB_REPOSITORY: "floor/material",
+        GITHUB_EVENT_NAME: event,
+        GITHUB_REF: "refs/heads/main",
+        SETTINGS_TOKEN: "",
+      },
+      stdout: "pipe",
+      stderr: "pipe",
+    });
+    expect(result.exitCode).toBe(1);
+    expect(result.stderr.toString()).toContain("SETTINGS_TOKEN is required");
+    expect(result.stdout.toString()).not.toContain("Dry run");
+  }
+});
+
+test("an explicit local dry run prints desired settings without a token", () => {
+  const cmd = [process.execPath, "scripts/repository-settings.ts", "--dry-run"];
+  const local = Bun.spawnSync(cmd, { env: {}, stdout: "pipe", stderr: "pipe" });
+  expect(local.exitCode).toBe(0);
+  expect(local.stdout.toString()).toContain("Dry run");
+  expect(local.stdout.toString()).toContain(JSON.stringify(config));
+  const actions = Bun.spawnSync(cmd, { env: { GITHUB_ACTIONS: "true" }, stdout: "pipe", stderr: "pipe" });
+  expect(actions.exitCode).toBe(1);
+  expect(actions.stderr.toString()).toContain("--dry-run is for local use only");
 });
 
 test("the workflow gates the only secret to the settings environment on main", async () => {
@@ -104,6 +138,7 @@ test("the workflow gates the only secret to the settings environment on main", a
   expect(job.environment).toBe("settings");
   expect(job.steps[0]?.run).toContain("git fetch --depth=1 https://github.com/floor/material.git refs/heads/main");
   expect(yaml.match(/secrets\.[A-Z_]+/g)).toEqual(["secrets.SETTINGS_TOKEN"]);
+  expect(job.steps.at(-1)?.run).toBe("bun scripts/repository-settings.ts");
 });
 
 test("the entry point rejects pull requests and dispatches from other refs", () => {

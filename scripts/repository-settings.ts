@@ -98,11 +98,7 @@ export async function reconcileSettings(
   log: Log = console.log,
 ): Promise<void> {
   const desired = readConfig(config);
-  if (!token) {
-    log("Dry run: SETTINGS_TOKEN is unavailable. Live drift was not checked.");
-    log(`Desired settings: ${JSON.stringify(desired)}`);
-    return;
-  }
+  if (!token?.trim()) throw new Error("SETTINGS_TOKEN is required to read or apply repository settings.");
 
   const before = await readCurrent(request, token);
   log(`Before: ${JSON.stringify(before)}`);
@@ -136,13 +132,23 @@ export async function reconcileSettings(
 
 if (import.meta.main) {
   try {
-    const { GITHUB_REPOSITORY, GITHUB_REF, GITHUB_EVENT_NAME, SETTINGS_TOKEN } = process.env;
-    if (GITHUB_REPOSITORY !== repository || GITHUB_REF !== "refs/heads/main" ||
-        (GITHUB_EVENT_NAME !== "push" && GITHUB_EVENT_NAME !== "workflow_dispatch" && GITHUB_EVENT_NAME !== "schedule")) {
-      throw new Error("Repository settings require a trusted main workflow run.");
+    const args = process.argv.slice(2);
+    const dryRun = args.length === 1 && args[0] === "--dry-run";
+    if (args.length && !dryRun) throw new Error("Usage: bun scripts/repository-settings.ts [--dry-run]");
+    if (dryRun) {
+      if (process.env.GITHUB_ACTIONS === "true") throw new Error("--dry-run is for local use only.");
+      const desired = readConfig(await Bun.file(".github/repository-settings.json").json());
+      console.log("Dry run: live settings were not checked.");
+      console.log(`Desired settings: ${JSON.stringify(desired)}`);
+    } else {
+      const { GITHUB_REPOSITORY, GITHUB_REF, GITHUB_EVENT_NAME, SETTINGS_TOKEN } = process.env;
+      if (GITHUB_REPOSITORY !== repository || GITHUB_REF !== "refs/heads/main" ||
+          (GITHUB_EVENT_NAME !== "push" && GITHUB_EVENT_NAME !== "workflow_dispatch" && GITHUB_EVENT_NAME !== "schedule")) {
+        throw new Error("Repository settings require a trusted main workflow run.");
+      }
+      const config: unknown = await Bun.file(".github/repository-settings.json").json();
+      await reconcileSettings(config, GITHUB_EVENT_NAME === "schedule" ? "drift" : "apply", SETTINGS_TOKEN);
     }
-    const config: unknown = await Bun.file(".github/repository-settings.json").json();
-    await reconcileSettings(config, GITHUB_EVENT_NAME === "schedule" ? "drift" : "apply", SETTINGS_TOKEN);
   } catch (error) {
     console.error(error instanceof Error ? error.message : "Repository settings failed.");
     process.exitCode = 1;
