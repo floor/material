@@ -27,6 +27,8 @@ const fixtureDir = join(root, "test/scripts/fixtures/approval-rules");
 const fixturePath = join(fixtureDir, "merged-prs.json.gz");
 const expectedPath = join(fixtureDir, "merged-prs-expected.json");
 const notePath = join(fixtureDir, "merged-prs-note.md");
+export const BASELINE_COMMIT = "37cd3db82fc6cf269536a1caea1ecebf21135c1d";
+export const BASELINE_BRANCH = "ci/approval-rules-carry-binding";
 const rules = JSON.parse(readFileSync(join(root, ".github/merge-evidence-rules.json"), "utf8")) as MergeEvidenceRules;
 const repository = "floor/material";
 const MAX_PAGES = 30;
@@ -1082,10 +1084,42 @@ function sha256File(path: string): string {
   return createHash("sha256").update(readFileSync(path)).digest("hex");
 }
 
-function regenerateBaseline() {
+function gitHeadSha(relativePath: string): string {
+  try {
+    const bytes = execFileSync("git", ["-C", root, "show", `HEAD:${relativePath}`], {
+      stdio: ["ignore", "pipe", "ignore"],
+      maxBuffer: 64 * 1024 * 1024,
+    });
+    return createHash("sha256").update(bytes).digest("hex");
+  } catch {
+    return "unavailable";
+  }
+}
+
+function ensureBaselineCommit(baselineRef: string): void {
+  const hasCommit = (): boolean => {
+    try {
+      execFileSync("git", ["-C", root, "cat-file", "-e", `${baselineRef}^{commit}`], { stdio: "pipe" });
+      return true;
+    } catch {
+      return false;
+    }
+  };
+  if (hasCommit()) return;
+  try {
+    execFileSync("git", ["-C", root, "fetch", "origin", BASELINE_BRANCH], { stdio: "pipe" });
+  } catch {
+    // fall through to the clear error below
+  }
+  if (hasCommit()) return;
+  throw new RecorderError(`baseline ${baselineRef}`, `commit is not available; fetch ${BASELINE_BRANCH} (or another origin branch containing it)`);
+}
+
+function regenerateBaseline(archivePath = fixturePath, baselineRef = BASELINE_COMMIT, expectedOut = expectedPath) {
+  ensureBaselineCommit(baselineRef);
   const baselineRoot = mkdtempSync(join(tmpdir(), "approval-rules-baseline-"));
   try {
-    execFileSync("git", ["-C", root, "worktree", "add", "--detach", baselineRoot, "189d326ce"], { stdio: "pipe" });
+    execFileSync("git", ["-C", root, "worktree", "add", "--detach", baselineRoot, baselineRef], { stdio: "pipe" });
     const runner = join(baselineRoot, "baseline-runner.ts");
     const rulesPath = join(root, ".github/merge-evidence-rules.json");
     const replayPath = join(root, "test/scripts/fixtures/approval-rules/replay.ts");
@@ -1093,10 +1127,10 @@ function regenerateBaseline() {
 import { verifyEvidence } from "./scripts/merge-evidence";
 import { replayInput } from ${JSON.stringify(replayPath)};
 const rules = JSON.parse(readFileSync(${JSON.stringify(rulesPath)}, "utf8"));
-const frozen = JSON.parse(new TextDecoder().decode(Bun.gunzipSync(readFileSync(${JSON.stringify(fixturePath)}))));
+const frozen = JSON.parse(new TextDecoder().decode(Bun.gunzipSync(readFileSync(${JSON.stringify(archivePath)}))));
 const results = [];
 for (const entry of frozen.entries) results.push({ number: entry.number, result: await verifyEvidence(replayInput(entry, rules)) });
-writeFileSync(${JSON.stringify(expectedPath)}, JSON.stringify({ format: "approval-rules-baseline-v1", results }, null, 1) + "\\n");
+writeFileSync(${JSON.stringify(expectedOut)}, JSON.stringify({ format: "approval-rules-baseline-v1", results }, null, 1) + "\n");
 console.log("baseline results", results.length);
 `);
     execFileSync("bun", [runner], { cwd: baselineRoot, stdio: "inherit" });
@@ -1106,7 +1140,120 @@ console.log("baseline results", results.length);
   }
 }
 
-async function main() {
+function classifyFrozen(value: unknown): ReadStatus {
+  if (value === ABSENT || value === null || value === undefined) return "absent";
+  if (isTruncatedFrozen(value)) return "truncated";
+  return "complete";
+}
+
+export function countsFromArchive(frozen: { entries?: any[] }): CaptureCounts {
+  const counts = new CaptureCounts();
+  const entries = Array.isArray(frozen?.entries) ? frozen.entries : [];
+  const mapFields = [
+    "compares", "packages", "runs", "runJobs", "releasePulls",
+    "releaseAssociations", "releaseFiles", "releaseHistory", "carriedPulls",
+  ];
+  const unique = new Map<string, Map<string, unknown>>();
+  for (const entry of entries) {
+    counts.record("pull", classifyFrozen(entry?.pull));
+    counts.record("comments", classifyFrozen(entry?.comments));
+    counts.record("reviews", classifyFrozen(entry?.reviews));
+    const truncated = entry?.truncated === true;
+    counts.record("commits", truncated ? "truncated" : "complete");
+    counts.record("files", truncated ? "truncated" : "complete");
+    for (const field of mapFields) {
+      const map = entry?.[field];
+      if (!map || typeof map !== "object") continue;
+      let seen = unique.get(field);
+      if (!seen) {
+        seen = new Map();
+        unique.set(field, seen);
+      }
+      for (const [key, value] of Object.entries(map)) {
+        if (!seen.has(key)) seen.set(key, value);
+      }
+    }
+  }
+  for (const [field, seen] of unique) {
+    for (const value of seen.values()) {
+      counts.record(field, classifyFrozen(value));
+      if (field === "compares") {
+        const inner = isTruncatedFrozen(value) ? (value as FrozenTruncated<any>).value : value;
+        if (inner && typeof inner === "object" && (inner as any).commitsTruncated === true) {
+          counts.record("compareCommits", "truncated");
+        }
+      }
+    }
+  }
+  return counts;
+}
+
+export interface FreezeArgs {
+  archive: string | null;
+  baselineRef: string;
+}
+
+export function parseFreezeArgs(args: string[]): FreezeArgs {
+  let archive: string | null = null;
+  let baselineRef = BASELINE_COMMIT;
+  for (let index = 0; index < args.length; index++) {
+    const arg = args[index]!;
+    if (arg === "--archive" || arg === "--existing-archive" || arg === "--from-archive") {
+      const value = args[++index];
+      if (!value) throw new RecorderError(arg, "requires an archive path");
+      archive = value;
+    } else if (arg === "--baseline") {
+      const value = args[++index];
+      if (!value) throw new RecorderError(arg, "requires a git commit or ref");
+      baselineRef = value;
+    } else {
+      throw new RecorderError(arg, "unknown argument");
+    }
+  }
+  return { archive, baselineRef };
+}
+
+export async function rebuildFromExistingArchive(options: {
+  archivePath: string;
+  baselineRef?: string;
+  expectedPath?: string;
+  notePath?: string;
+  capturedAt?: string;
+  oldArchiveSha256?: string;
+  oldExpectedSha256?: string;
+  baselineRunner?: (archivePath: string, baselineRef: string, expectedOut: string) => void;
+}): Promise<{ expectedPath: string; notePath: string; counts: CaptureCounts }> {
+  const archivePath = resolve(options.archivePath);
+  const expectedOut = resolve(options.expectedPath ?? expectedPath);
+  const noteOut = resolve(options.notePath ?? notePath);
+  const baselineRef = options.baselineRef ?? BASELINE_COMMIT;
+  const frozen = JSON.parse(new TextDecoder().decode(Bun.gunzipSync(readFileSync(archivePath)))) as { format?: string; entries?: any[] };
+  if (frozen?.format !== "approval-rules-frozen-prs-v1" || !Array.isArray(frozen.entries)) {
+    throw new RecorderError(archivePath, "archive is not approval-rules-frozen-prs-v1");
+  }
+  const counts = countsFromArchive(frozen);
+  const baselineRunner = options.baselineRunner ?? regenerateBaseline;
+  baselineRunner(archivePath, baselineRef, expectedOut);
+  const note = formatCaptureNote({
+    capturedAt: options.capturedAt ?? new Date().toISOString(),
+    oldArchiveSha256: options.oldArchiveSha256 ?? gitHeadSha("test/scripts/fixtures/approval-rules/merged-prs.json.gz"),
+    oldExpectedSha256: options.oldExpectedSha256 ?? gitHeadSha("test/scripts/fixtures/approval-rules/merged-prs-expected.json"),
+    newArchiveSha256: sha256File(archivePath),
+    newExpectedSha256: sha256File(expectedOut),
+    counts,
+  });
+  writeFileSync(noteOut, note);
+  return { expectedPath: expectedOut, notePath: noteOut, counts };
+}
+
+async function main(args = process.argv.slice(2)) {
+  const parsed = parseFreezeArgs(args);
+  if (parsed.archive) {
+    const result = await rebuildFromExistingArchive({ archivePath: parsed.archive, baselineRef: parsed.baselineRef });
+    console.log(`rebuilt baseline ${result.expectedPath} and wrote ${result.notePath}`);
+    console.log(result.counts.summaryLines().join("\n"));
+    return;
+  }
   const oldArchiveSha256 = sha256File(fixturePath);
   const oldExpectedSha256 = sha256File(expectedPath);
   const previous = JSON.parse(new TextDecoder().decode(Bun.gunzipSync(readFileSync(fixturePath)))) as { entries: { number: number }[] };
@@ -1121,7 +1268,7 @@ async function main() {
   const text = JSON.stringify(frozen, null, 1) + "\n";
   writeFileSync(fixturePath, Bun.gzipSync(text));
   console.log(`wrote ${fixturePath} (${entries.length} pull requests)`);
-  regenerateBaseline();
+  regenerateBaseline(fixturePath, parsed.baselineRef, expectedPath);
   const note = formatCaptureNote({
     capturedAt: new Date().toISOString(),
     oldArchiveSha256,
