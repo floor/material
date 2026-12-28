@@ -9,6 +9,14 @@ const start = (entry: string, args: string[], stdout: "inherit" | "pipe") => Bun
 });
 
 const root = resolve(import.meta.dir, "../..");
+
+// What a component fixture reads: everything else on its command line is
+// ignored, so an unknown flag must stop the run before a wrong-engine proof
+// looks green (#1632).
+const KNOWN_COMPONENT_FLAGS = new Set([
+  "--webkit", "--firefox", "--reduced-motion", "--behavior", "--matrix-behavior", "--frames", "--waves",
+]);
+const KNOWN_COMPONENT_OPTIONS = "--case=<substring> --cases=<json array of ids> --viewport-width=<px>";
 const [command, ...args] = process.argv.slice(2);
 if (!command || command === "--help") {
   console.log(`Usage:
@@ -56,6 +64,14 @@ See scripts/conformance/README.md for setup and component-specific probes.`);
 } else if (command === "--list") {
   console.log([...entries.keys()].join("\n"));
 } else if (command === "tokens") {
+  const unknownTokens = args.filter(arg =>
+    arg.startsWith("--") && arg !== "--json" && arg !== "--files" && !arg.startsWith("--only=") && arg !== "--webkit");
+  if (unknownTokens.length) {
+    throw new Error(
+      `Unknown option ${JSON.stringify(unknownTokens[0])} for 'bun run conformance tokens'. ` +
+      `Valid: --json --files --only=<TokenFile,...> --webkit, plus one component name.`,
+    );
+  }
   process.exitCode = await start("compose-tokens", args, "inherit").exited;
 } else if (command === "all") {
   if (args.some(arg => arg !== "--webkit")) throw new Error("The all command accepts only --webkit; use a component for other options.");
@@ -72,5 +88,20 @@ See scripts/conformance/README.md for setup and component-specific probes.`);
 } else {
   const entry = entries.get(command) ?? [...entries.values()].find(name => name === command);
   if (!entry) throw new Error(`Unknown component ${JSON.stringify(command)}. Run bun run conformance --list.`);
+  // A flag the fixture never reads is silently ignored today, so a proof can
+  // name the wrong engine (--engine=webkit ran Chromium: #1632). Refuse it.
+  const known = [...KNOWN_COMPONENT_FLAGS, ...KNOWN_COMPONENT_OPTIONS.split(" ")].join(" ");
+  const isCaseValue = (arg: string): boolean => arg.startsWith("--case=") || arg.startsWith("--cases=");
+  const isViewport = (arg: string): boolean => arg.startsWith("--viewport-width=");
+  const bare = args.filter(arg => !arg.startsWith("--"));
+  const unknown = args.filter(arg =>
+    arg.startsWith("--") && !KNOWN_COMPONENT_FLAGS.has(arg) && !isCaseValue(arg) && !isViewport(arg));
+  if (unknown.length || bare.length > 1) {
+    throw new Error(
+      `Unknown option ${JSON.stringify(unknown[0] ?? bare[1])} for 'bun run conformance ${command}'. ` +
+      `Valid: ${known}. The engine flags are --webkit and --firefox; --engine does not exist. ` +
+      `One bare argument may name a case substring.`,
+    );
+  }
   process.exitCode = await start(entry, args, "inherit").exited;
 }
