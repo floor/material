@@ -16,7 +16,7 @@ import {
   type JobSummary,
   type OpenPullHead,
 } from "./main-ci-proof";
-import { CLAIM_LABEL, carriedPullNumbers, checkOutsideClaims, fixedIssueResult, isClaimExemptPull } from "./outside-claims";
+import { CLAIM_LABEL, CLOSING_ISSUES_QUERY, carriedPullNumbers, checkOutsideClaims, fixedIssueResult, isClaimExemptPull, parseClosingIssuesReferencesResponse } from "./outside-claims";
 import { prPolicyRequest, resolvePrPolicyTargets, type PrSignalRequest, type SignalPull } from "./pr-policy-signal";
 import { isVerifiedReleaseBotCommit, RELEASE_BOT_BRANCH_RE, RELEASE_BOT_LOGIN, verifyCrossLabSign } from "./release-on-merge";
 import { gateOfJob, verifyGateLogCoverage, type GuardJob } from "./gate-log";
@@ -297,6 +297,7 @@ export interface EvidenceInput {
   extraCorePaths?: string[];
   openPulls?: OpenPullHead[];
   claimedIssues?: ReadonlySet<number>;
+  confirmedIssues?: ReadonlySet<number>;
   headRuns?: RunInfo[];
   commits: Commit[];
   comments: Comment[];
@@ -831,7 +832,14 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
   const outsidePr = !releaseBotPr && isOutsideContributor(pull);
   if (!outsidePr && Array.isArray(input.openPulls)) {
     const branchCommits = new Set(commits.map(commit => commit.sha));
-    const claimCheck = checkOutsideClaims(pull, input.openPulls, input.claimedIssues ?? new Set(), rules.repository, branchCommits);
+    const claimCheck = checkOutsideClaims(
+      pull,
+      input.openPulls,
+      input.claimedIssues ?? new Set(),
+      rules.repository,
+      branchCommits,
+      input.confirmedIssues,
+    );
     if (claimCheck.conflict) refused.push(claimCheck.conflict);
     for (const notice of claimCheck.notices) console.log(`merge-evidence: ${notice}`);
   }
@@ -1406,16 +1414,21 @@ const list = async <T>(api: Request, path: string): Promise<T[]> => {
   }
 };
 
-async function readClaimedIssues(read: Request, pull: Pull): Promise<Set<number>> {
-  const claimed = new Set<number>();
-  if (isOutsideContributor(pull)) return claimed;
-  if (isClaimExemptPull(pull)) return claimed;
+async function readClaimedIssues(
+  read: Request,
+  pull: Pull,
+  repository: string,
+): Promise<{ claimedIssues: Set<number>; confirmedIssues: Set<number> }> {
+  const claimedIssues = new Set<number>();
+  const confirmedIssues = new Set<number>();
+  if (isOutsideContributor(pull)) return { claimedIssues, confirmedIssues };
+  if (isClaimExemptPull(pull, repository)) return { claimedIssues, confirmedIssues };
   const fixed = fixedIssueResult(pull.body, pull.title);
-  if (fixed.overLimit || !fixed.issues.size) return claimed;
+  if (fixed.overLimit || !fixed.issues.size) return { claimedIssues, confirmedIssues };
   for (const number of fixed.issues) {
-    const isClaimed = await retryEvidenceRead(async () => {
+    const status = await retryEvidenceRead(async () => {
       const response = await read(`issues/${number}`);
-      if (response.status === 404 || response.status === 410) return false;
+      if (response.status === 404 || response.status === 410) return { confirmed: false, claimed: false };
       if (!response.ok) throw new TransientEvidenceReadError(`issue #${number} returned ${response.status}`);
       let issue: unknown;
       try {
@@ -1427,11 +1440,16 @@ async function readClaimedIssues(read: Request, pull: Pull): Promise<Set<number>
         throw new TransientEvidenceReadError(`issue #${number} returned unexpected payload`);
       }
       const record = issue as { labels?: { name?: string }[] | null; pull_request?: unknown };
-      return !record.pull_request && (record.labels ?? []).some(label => label.name === CLAIM_LABEL);
+      if (record.pull_request) return { confirmed: false, claimed: false };
+      return {
+        confirmed: true,
+        claimed: (record.labels ?? []).some(label => label.name === CLAIM_LABEL),
+      };
     });
-    if (isClaimed) claimed.add(number);
+    if (status.confirmed) confirmedIssues.add(number);
+    if (status.claimed) claimedIssues.add(number);
   }
-  return claimed;
+  return { claimedIssues, confirmedIssues };
 }
 
 const readCarriedPullEvidence = async (read: Request, number: number): Promise<CarriedPullEvidence | null> => {
@@ -1493,20 +1511,6 @@ const listRunJobs = async (request: Request, id: string): Promise<JobSummary[] |
 
 const branchPath = (branch: string): string => branch.split("/").map(encodeURIComponent).join("/");
 
-const CLOSING_ISSUES_QUERY = `
-query($owner: String!, $name: String!, $number: Int!) {
-  repository(owner: $owner, name: $name) {
-    pullRequest(number: $number) {
-      closingIssuesReferences(first: 10) {
-        nodes {
-          number
-          repository { nameWithOwner }
-        }
-      }
-    }
-  }
-}`;
-
 const readClosingIssuesReferencesGraphQL = async (
   repository: string,
   token: string,
@@ -1529,18 +1533,7 @@ const readClosingIssuesReferencesGraphQL = async (
   if (!response.ok) {
     throw new TransientEvidenceReadError(`graphql closingIssuesReferences PR #${pr} returned ${response.status}`);
   }
-  let payload: {
-    errors?: { message?: string }[];
-    data?: {
-      repository?: {
-        pullRequest?: {
-          closingIssuesReferences?: {
-            nodes?: { number?: unknown; repository?: { nameWithOwner?: string } }[];
-          };
-        } | null;
-      };
-    };
-  };
+  let payload: { errors?: { message?: string }[]; data?: unknown };
   try {
     payload = await response.json();
   } catch {
@@ -1551,27 +1544,24 @@ const readClosingIssuesReferencesGraphQL = async (
       `graphql closingIssuesReferences PR #${pr} failed: ${payload.errors.map(e => e.message ?? "error").join("; ")}`,
     );
   }
-  const prData = payload.data?.repository?.pullRequest;
-  if (prData === null) return [];
-  const nodes = prData?.closingIssuesReferences?.nodes;
-  if (!Array.isArray(nodes)) {
-    throw new TransientEvidenceReadError(`graphql closingIssuesReferences PR #${pr} returned no closingIssuesReferences connection`);
+  try {
+    return parseClosingIssuesReferencesResponse(payload.data, pr, repository);
+  } catch (error) {
+    throw new TransientEvidenceReadError(error instanceof Error ? error.message : String(error));
   }
-  return nodes
-    .filter(node => typeof node?.number === "number" && (!node.repository?.nameWithOwner || node.repository.nameWithOwner === repository))
-    .map(node => node.number as number);
 };
 
 const attachOutsideClosingReferences = async (
   pull: Pull,
   openPulls: OpenPullHead[],
+  confirmedIssues: ReadonlySet<number>,
   repository: string,
   token: string,
   apiBase: string,
 ): Promise<OpenPullHead[]> => {
-  if (isOutsideContributor(pull) || isClaimExemptPull(pull)) return openPulls;
+  if (isOutsideContributor(pull) || isClaimExemptPull(pull, repository)) return openPulls;
   const fixed = fixedIssueResult(pull.body, pull.title);
-  if (fixed.overLimit || !fixed.issues.size) return openPulls;
+  if (fixed.overLimit || !confirmedIssues.size) return openPulls;
   const enriched: OpenPullHead[] = [];
   for (const entry of openPulls) {
     if (
@@ -1875,12 +1865,12 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
             return data.workflow_runs;
           })
           : Promise.resolve<RunInfo[]>([]),
-        readClaimedIssues(readRequest, pull),
+        readClaimedIssues(readRequest, pull, repository),
       ]);
       for (const outcome of settled) {
         if (outcome.status === "rejected") throw outcome.reason;
       }
-      const [commits, comments, reviews, files, branch, extraCorePaths, openPulls, headRuns, claimedIssues] = [
+      const [commits, comments, reviews, files, branch, extraCorePaths, openPulls, headRuns, issueClaims] = [
         (settled[0] as PromiseFulfilledResult<Commit[]>).value,
         (settled[1] as PromiseFulfilledResult<Comment[]>).value,
         (settled[2] as PromiseFulfilledResult<Review[]>).value,
@@ -1889,8 +1879,9 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
         (settled[5] as PromiseFulfilledResult<string[]>).value,
         (settled[6] as PromiseFulfilledResult<OpenPullHead[]>).value,
         (settled[7] as PromiseFulfilledResult<RunInfo[]>).value,
-        (settled[8] as PromiseFulfilledResult<Set<number>>).value,
+        (settled[8] as PromiseFulfilledResult<{ claimedIssues: Set<number>; confirmedIssues: Set<number> }>).value,
       ];
+      const { claimedIssues, confirmedIssues } = issueClaims;
 
       const removedFiles = files.flatMap(file => {
         const out: string[] = [];
@@ -1934,7 +1925,7 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
         historySync = { replay, ...(releaseProof ? { releaseProof } : {}) };
       }
 
-      const openPullsWithRefs = await attachOutsideClosingReferences(pull, openPulls, repository, token, apiBase);
+      const openPullsWithRefs = await attachOutsideClosingReferences(pull, openPulls, confirmedIssues, repository, token, apiBase);
 
       result = await verifyEvidence({
         rules,
@@ -1947,6 +1938,7 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
         extraCorePaths,
         openPulls: openPullsWithRefs,
         claimedIssues,
+        confirmedIssues,
         headRuns,
         commits,
         comments,
