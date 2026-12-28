@@ -656,7 +656,7 @@ describe('app bar type: unknown or empty values', () => {
       expect(modifiers(bar.element)).toEqual([]);
 
       bar.setType('large');
-      expect(modifiers(bar.element)).toEqual(['mtrl-top-app-bar--large']);
+      expect(modifiers(bar.element)).toEqual(['mtrl-top-app-bar--large', 'mtrl-top-app-bar--compressible']);
 
       bar.setType(bad as any);
       expect(modifiers(bar.element)).toEqual([]);
