@@ -58,8 +58,6 @@ const create = (config: ToolbarConfig & { hasFab?: boolean; hasOverflow?: boolea
   const ref: {
     bar: UpdateBar;
     describe?: (element: HTMLElement) => object | undefined;
-    stop?: () => void;
-    resources?: { destroyed?: boolean; add(cleanup: () => void): void };
   } = { bar: null as unknown as UpdateBar };
   const toolbar = createToolbar({
     ...rest,
@@ -68,11 +66,8 @@ const create = (config: ToolbarConfig & { hasFab?: boolean; hasOverflow?: boolea
         import("../components/toolbar/slotted"),
         adoptStyle(opener.getRootNode(), "menu"),
       ]);
-      if (ref.stop || ref.resources?.destroyed) return;
       ref.describe = leaf.default;
-      ref.stop = leaf.watch((opener.getRootNode() as ShadowRoot).host as HTMLElement, ref.bar);
-      ref.resources?.add(ref.stop);
-      ref.bar._u?.();
+      leaf.watch((opener.getRootNode() as ShadowRoot).host as HTMLElement, ref.bar);
     },
     items: [document.createElement("slot")],
     fab: hasFab ? namedSlot("fab") : undefined,
@@ -84,7 +79,6 @@ const create = (config: ToolbarConfig & { hasFab?: boolean; hasOverflow?: boolea
     },
   } as ToolbarConfig);
   ref.bar = toolbar.bar as UpdateBar;
-  ref.resources = toolbar.resources;
   // The menu itself is shown in the top layer; its slot only has to exist.
   if (hasOverflow) toolbar.element.append(namedSlot("overflow"));
   return toolbar;

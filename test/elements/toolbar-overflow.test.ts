@@ -282,6 +282,8 @@ describe("slotted toolbar overflow", () => {
     host.append(child);
     document.body.append(host);
     watchSlotted(host, { _u: () => updates++ } as unknown as HTMLElement & { _u?: () => void });
+    expect(updates).toBe(1);
+    updates = 0;
     const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
     child.setAttribute("label", "Two");
     await tick();
@@ -447,8 +449,12 @@ describe("slotted toolbar overflow", () => {
     host.append(nested, direct);
     document.body.append(host);
     let updates = 0;
-    const stop = watchSlotted(host, { _u: () => { updates++; } } as unknown as HTMLElement & { _u?: () => void });
+    const bar = { _u: () => { updates++; } } as unknown as HTMLElement & { _u?: () => void };
+    const stop = watchSlotted(host, bar);
     expect(typeof stop).toBe("function");
+    expect(updates).toBe(1);
+    updates = 0;
+    expect(typeof watchSlotted(host, bar)).toBe("function");
     const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
     nestedChild.setAttribute("label", "two");
     await tick();
@@ -464,6 +470,30 @@ describe("slotted toolbar overflow", () => {
     direct.dispatchEvent(new Event("change", { bubbles: true }));
     await tick();
     expect(updates).toBe(1);
+  });
+
+  test("slotted watch registers its cleanup with toolbar resources and skips a destroyed toolbar", () => {
+    const cleanups: (() => void)[] = [];
+    const host = document.createElement("div") as HTMLElement & {
+      component?: { resources?: { destroyed: boolean; add(cleanup: () => void): void } };
+    };
+    host.component = { resources: { destroyed: false, add: (cleanup: () => void) => { cleanups.push(cleanup); } } };
+    let updates = 0;
+    const bar = { _u: () => { updates++; } } as unknown as HTMLElement & { _u?: () => void; _w?: boolean };
+    const stop = watchSlotted(host, bar);
+    expect(cleanups).toHaveLength(1);
+    expect(updates).toBe(1);
+    stop();
+    cleanups[0]!();
+    expect(updates).toBe(1);
+    const destroyedHost = document.createElement("div") as HTMLElement & {
+      component?: { resources?: { destroyed: boolean; add(cleanup: () => void): void } };
+    };
+    destroyedHost.component = { resources: { destroyed: true, add: (cleanup: () => void) => { cleanups.push(cleanup); } } };
+    const skipped = watchSlotted(destroyedHost, { _u: () => { updates++; } } as unknown as HTMLElement & { _u?: () => void; _w?: boolean });
+    expect(typeof skipped).toBe("function");
+    expect(updates).toBe(1);
+    expect(cleanups).toHaveLength(1);
   });
 
   test("pointerdown on More inside a shadow root does not cancel a pending load", async () => {

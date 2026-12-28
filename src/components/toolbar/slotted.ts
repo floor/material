@@ -37,7 +37,12 @@ export default (element: HTMLElement) => {
   };
 };
 
-export const watch = (host: HTMLElement, bar: HTMLElement & { _u?: () => void }): (() => void) => {
+export const watch = (host: HTMLElement, bar: HTMLElement & { _u?: () => void; _w?: boolean }): (() => void) => {
+  const resources = (host as HTMLElement & {
+    component?: { resources?: { destroyed?: boolean; add(cleanup: () => void): void } };
+  }).component?.resources;
+  if (bar._w || resources?.destroyed) return () => {};
+  bar._w = true;
   const foreign = (node: Node): boolean => {
     for (let element = (node.nodeType === 1 ? node : node.parentElement) as Element | null;
       element && element !== host; element = element.parentElement) {
@@ -59,8 +64,12 @@ export const watch = (host: HTMLElement, bar: HTMLElement & { _u?: () => void })
     characterData: true,
     attributeFilter: "label aria-label aria-labelledby icon selected-icon icon-directional selected-icon-directional selected toggle".split(" "),
   });
-  return () => {
+  const stop = (): void => {
+    bar._w = false;
     host.removeEventListener("change", change);
     observer.disconnect();
   };
+  resources?.add(stop);
+  bar._u?.();
+  return stop;
 };
