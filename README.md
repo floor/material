@@ -111,7 +111,8 @@ If your in-flow layout styles or measures the host box itself, also set `display
 - [Stylesheets](https://md3.io/develop/stylesheets/) covers full and selective imports.
   [Theming](https://md3.io/styles/theming/) covers colours, density and tokens.
 - [Events and overlays](https://md3.io/develop/events-and-overlays/) covers event handling, Escape and
-  modal stacking.
+  modal stacking. [Scaled previews](https://github.com/floor/material/blob/main/docs/scaled-previews.md)
+  explains why previews use CSS `zoom` rather than `transform`.
 - [Architecture](https://md3.io/develop/architecture/#factories-features-in-a-pipe) covers composing your own components.
 - [Imports and tree-shaking](https://md3.io/develop/factory/#import-paths-and-tree-shaking)
   explains how to load only the factories and styles you use.
