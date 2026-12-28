@@ -627,23 +627,17 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
   const carriedPulls: Record<string, CarriedPullEvidence | null> = {};
   const carriedPullErrors: Record<string, string> = {};
   const hasCarriedPullReader = Boolean(input.readCarriedPull);
-  const mayNeedCarriedPull = !outsidePr && commits.some(commit => {
+  const hasInvalidTeamCommit = !outsidePr && commits.some(commit => {
     if ((commit.parents?.length ?? 0) > 1) return false;
     if (isVerifiedReleaseBotCommit(commit, pull.head.ref)) return false;
-    const message = commit.commit?.message ?? "";
-    if (cherryPickSources(message).length > 0) return true;
-    const model = readCommitAgentTrailer(message);
-    if (model !== null) {
-      if (labOf(model, rules) === null) return !isTeamCommit(commit);
-      const authorKnown = Boolean(commit.author?.login || commit.commit?.author?.name);
-      const authorIsTeam = isTeamCommit({
-        ...commit,
-        committer: null,
-        commit: { ...commit.commit, committer: null },
-      });
-      return authorKnown && !authorIsTeam;
-    }
-    return !isTeamCommit(commit);
+    if (!isTeamCommit(commit)) return false;
+    const model = readCommitAgentTrailer(commit.commit?.message ?? "");
+    return model === null || labOf(model, rules) === null;
+  });
+  const mayNeedCarriedPull = !outsidePr && !hasInvalidTeamCommit && commits.some(commit => {
+    if ((commit.parents?.length ?? 0) > 1) return false;
+    if (isVerifiedReleaseBotCommit(commit, pull.head.ref)) return false;
+    return true;
   });
   if (hasCarriedPullReader && carriedNumbers.length > 0 && mayNeedCarriedPull) {
     for (const number of carriedNumbers) {

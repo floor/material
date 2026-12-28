@@ -3343,6 +3343,133 @@ describe("merge evidence", () => {
     );
   });
 
+  test("F9d4. carrying a known team-authored commit by SHA from an outside PR keeps the two-lab floor and waits on unreadable carry evidence", async () => {
+    const teamPinCommit = {
+      sha: "7".repeat(40),
+      parents: [{ sha: "0".repeat(40) }],
+      author: { login: "floor" },
+      committer: { login: "floor" },
+      commit: { message: "chore(pins): refresh carried pin\n\nAgent: DeepSeek V4.1 Flash · builder" },
+    };
+    const outsidePull = {
+      number: 500,
+      state: "closed",
+      user: { login: "alice-contributor", type: "User" },
+      author_association: "FIRST_TIME_CONTRIBUTOR",
+      base: { ref: "next", sha: "0".repeat(40), repo: { full_name: rules.repository } },
+      head: { ref: "fix", sha: teamPinCommit.sha, repo: { full_name: "alice-contributor/material" } },
+      commits: 1,
+    };
+    const fastComments = clone(fixture.comments).map((comment: { body: string }, index: number) =>
+      index === 0 ? { ...comment, body: comment.body.replace("Lane: core", "Lane: fast") } : comment,
+    );
+    const readCarried = async (number: number) =>
+      number === 500 ? { pull: outsidePull, commits: [{ sha: teamPinCommit.sha }] } : null;
+
+    // 1. One non-author approval on fast lane MUST wait (two-lab floor applies to carried team-authored pin).
+    const oneSign = await verifyEvidence(input({
+      pull: { ...clone(fixture.pull), body: "Carries #500" },
+      changedFiles: ["docs/note.md"],
+      commits: [teamPinCommit],
+      comments: fastComments.slice(0, 2),
+      reviews: [],
+      readCarriedPull: readCarried,
+    }));
+    expect(oneSign.ok).toBe(false);
+    expect(oneSign.pending).toBe(true);
+    expect(oneSign.refused).toEqual([]);
+    expect(oneSign.authorLabs).toEqual(["deepseek"]);
+    expect(oneSign.missing.join("\n")).toMatch(/cross-lab signatures at head \(fast lane\): need 2 distinct lab\(s\), have 1/);
+
+    // 2. Two distinct non-author approvals on fast lane pass.
+    const twoSigns = await verifyEvidence(input({
+      pull: { ...clone(fixture.pull), body: "Carries #500" },
+      changedFiles: ["docs/note.md"],
+      commits: [teamPinCommit],
+      comments: fastComments,
+      reviews: [],
+      readCarriedPull: readCarried,
+    }));
+    expect(twoSigns.ok, twoSigns.gaps.join("\n")).toBe(true);
+    expect(twoSigns.reviewerLabs).toEqual(["google", "xai"]);
+
+    // 3. decideLane agrees: one approval waits for 2 distinct labs; two pass.
+    const laneBase = {
+      format: APPROVAL_SNAPSHOT_FORMAT,
+      rulesRevision: rules.source.commit,
+      head: fixture.head,
+      reviews: [],
+      pull: { ...clone(fixture.pull), body: "Carries #500" },
+      commits: [teamPinCommit],
+      carriedNumbers: [500],
+      carriedPulls: { "500": { pull: outsidePull, commits: [{ sha: teamPinCommit.sha }] } },
+      hasCarriedPullReader: true,
+    };
+    const laneOne = decideLane({ ...laneBase, comments: fastComments.slice(1, 2) }, rules);
+    expect(laneOne.outcome).toBe("waiting");
+    expect(laneOne.refused).toEqual([]);
+    expect(laneOne.missing.join("\n")).toContain("need 2 distinct lab(s)");
+    const laneTwo = decideLane({ ...laneBase, comments: fastComments.slice(1) }, rules);
+    expect(laneTwo.outcome).toBe("pass");
+
+    // 4. Unreadable carry evidence (missing reader, transient 503, truncated list) waits even with 1 approval.
+    const noReader = await verifyEvidence(input({
+      pull: { ...clone(fixture.pull), body: "Carries #500" },
+      changedFiles: ["docs/note.md"],
+      commits: [teamPinCommit],
+      comments: fastComments.slice(0, 2),
+      reviews: [],
+    }));
+    expect(noReader.ok).toBe(false);
+    expect(noReader.pending).toBe(true);
+    expect(noReader.refused).toEqual([]);
+    expect(noReader.missing.join("\n")).toContain("pulls/500");
+
+    const transient = await verifyEvidence(input({
+      pull: { ...clone(fixture.pull), body: "Carries #500" },
+      changedFiles: ["docs/note.md"],
+      commits: [teamPinCommit],
+      comments: fastComments.slice(0, 2),
+      reviews: [],
+      readCarriedPull: async () => {
+        throw new TransientEvidenceReadError("carried PR #500 (pulls/500/commits) page 1 returned 503");
+      },
+    }));
+    expect(transient.ok).toBe(false);
+    expect(transient.pending).toBe(true);
+    expect(transient.refused).toEqual([]);
+    expect(transient.missing.join("\n")).toContain("pulls/500/commits");
+
+    const truncated = await verifyEvidence(input({
+      pull: { ...clone(fixture.pull), body: "Carries #500" },
+      changedFiles: ["docs/note.md"],
+      commits: [teamPinCommit],
+      comments: fastComments.slice(0, 2),
+      reviews: [],
+      readCarriedPull: async () => ({
+        pull: { ...outsidePull, commits: 5 },
+        commits: [{ sha: "1".repeat(40) }],
+      }),
+    }));
+    expect(truncated.ok).toBe(false);
+    expect(truncated.pending).toBe(true);
+    expect(truncated.refused).toEqual([]);
+    expect(truncated.missing.join("\n")).toContain("pulls/500/commits");
+
+    // 5. Team-authored commit with unknown trailer is still barred from carried outside exceptions and refuses.
+    const badTeamCarried = await verifyEvidence(input({
+      pull: { ...clone(fixture.pull), body: "Carries #500" },
+      changedFiles: ["docs/note.md"],
+      commits: [{ ...teamPinCommit, commit: { message: "chore(pins): bad\n\nAgent: Unknown Model · builder" } }],
+      comments: fastComments,
+      reviews: [],
+      readCarriedPull: readCarried,
+    }));
+    expect(badTeamCarried.ok).toBe(false);
+    expect(badTeamCarried.pending).toBe(false);
+    expect(badTeamCarried.refused.join("\n")).toMatch(/unrecognized Agent trailer/i);
+  });
+
   test("F9e. loads closingIssuesReferences only for open outside PRs and fails closed on GraphQL errors", async () => {
     const openOutside = {
       number: 500,

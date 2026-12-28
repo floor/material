@@ -737,21 +737,17 @@ export function analyzeCommitTrailers(
     const message = commit.commit?.message ?? "";
     const model = readCommitAgentTrailer(message);
     const recognizedLab = model !== null ? labOf(model, options.rules) : null;
-    const authorKnown = Boolean(commit.author?.login || commit.commit?.author?.name);
-    const authorIsTeam = isTeamCommit({
-      ...commit,
-      committer: null,
-      commit: { ...commit.commit, committer: null },
-    });
-    const needsDirectCarry = !options.outsidePr && !teamCommit && (
-      recognizedLab === null || (authorKnown && !authorIsTeam)
-    );
-    const directCarry = needsDirectCarry
+    // Team commits without a recognized Agent trailer always refuse and can never rely on carried
+    // outside provenance. Every other commit — including team commits with a recognized trailer —
+    // still checks carried PRs so carrying a team-authored commit by SHA from an outside PR keeps
+    // the two-lab floor and waits on unreadable carried evidence.
+    const invalidTeamCommit = teamCommit && recognizedLab === null;
+    const directCarry = !options.outsidePr && !invalidTeamCommit
       ? inspectCarriedSha(commit.sha)
       : { matched: false, unreadable: [] as CommitTrailerAnalysis["missing"] };
     let cherryCarryMatched = false;
     const cherryUnreadable: CommitTrailerAnalysis["missing"] = [];
-    if (!options.outsidePr && !directCarry.matched) {
+    if (!options.outsidePr && !invalidTeamCommit && !directCarry.matched) {
       for (const source of cherryPickSources(message)) {
         const check = inspectCarriedSha(source);
         if (check.matched) {
