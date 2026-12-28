@@ -1006,6 +1006,27 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
     });
   }
   const historyOnlyValid = historySyncDecision?.historyOnly === true && historySyncDecision.ok === true;
+  const historySyncWaitingOnApprovals = Boolean(
+    historySyncCandidate
+    && historySyncDecision
+    && !historyOnlyValid
+    && input.historySync
+    && historySyncDecision.gaps.length === 1
+    && historySyncDecision.gaps[0]!.startsWith("history-only sync needs ")
+    && attributeHistoryOnlySync({
+      base: branchTip,
+      head,
+      pullBaseRef: pull.base.ref,
+      sameRepo: historySyncSameRepo,
+      body: pull.body,
+      replay: input.historySync.replay,
+      releaseProof: input.historySync.releaseProof,
+      integrationApprovals,
+      integrationChangesRequested: [],
+      requiredReviewers: 0,
+    }).historyOnly === true,
+  );
+  const historyOnlyExempt = historyOnlyValid || historySyncWaitingOnApprovals;
   // A combined train may mention an embedded sync in its body. Only block for
   // a valid declaration or a head that actually looks like a standalone sync
   // (two parents, first parent is the live target tip, equal trees); other
@@ -1019,11 +1040,12 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
     && historySyncReplayFacts.treeEqualsFirstParent);
   const hasSyncDeclaration = parseHistorySyncDeclaration(pull.body).ok;
   if (historySyncCandidate && historySyncDecision && !historyOnlyValid && (hasSyncDeclaration || looksLikeStandaloneSync)) {
-    refused.push(...historySyncDecision.gaps.map(gap => `history-only sync: ${gap}`));
+    const target = historySyncWaitingOnApprovals ? missing : refused;
+    target.push(...historySyncDecision.gaps.map(gap => `history-only sync: ${gap}`));
   }
-  const effectiveAuthors = historyOnlyValid ? [] : authors;
+  const effectiveAuthors = historyOnlyExempt ? [] : authors;
 
-  if (!outsidePr && !historyOnlyValid && authors.length === 0 && unattributedCommits === 0 && !hasVerifiedBotCommit) {
+  if (!outsidePr && !historyOnlyExempt && authors.length === 0 && unattributedCommits === 0 && !hasVerifiedBotCommit) {
     refused.push("author lab unknown: no non-merge commit has a recognized Agent trailer");
   }
   const hasCorePaths = Array.isArray(rules.corePaths) && rules.corePaths.length > 0;
@@ -1150,7 +1172,7 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
         requireFullGroups = releaseType === "minor" || releaseType === "patch";
       } else {
         try {
-          requireFullGroups = !historyOnlyValid && selectionRequiresFullGroups({
+          requireFullGroups = !historyOnlyExempt && selectionRequiresFullGroups({
             files: changedFiles,
             scripts: effectiveCoverage.headScripts,
             labels: pullLabels,
@@ -1182,19 +1204,19 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
           requireFullGroups,
           comparison,
           headScripts: effectiveCoverage.headScripts,
-          requiredLane: historyOnlyValid ? "core" : undefined,
-          changedFiles: historyOnlyValid ? undefined : changedFiles,
-          changedFilesCount: historyOnlyValid ? undefined : fileCount,
-          extraCorePaths: historyOnlyValid ? undefined : input.extraCorePaths,
+          requiredLane: historyOnlyExempt ? "core" : undefined,
+          changedFiles: historyOnlyExempt ? undefined : changedFiles,
+          changedFilesCount: historyOnlyExempt ? undefined : fileCount,
+          extraCorePaths: historyOnlyExempt ? undefined : input.extraCorePaths,
         });
         for (const gap of coverage.gaps) {
           if (!parsed.gaps.includes(gap)) refused.push(`gate log: ${gap}`);
         }
       }
-      if (!historyOnlyValid && parsed.signatureLab && !(effectiveAuthors.length === 0 && hasVerifiedBotCommit) && !effectiveAuthors.includes(parsed.signatureLab)) {
+      if (!historyOnlyExempt && parsed.signatureLab && !(effectiveAuthors.length === 0 && hasVerifiedBotCommit) && !effectiveAuthors.includes(parsed.signatureLab)) {
         refused.push(`gate log signature lab ${parsed.signatureLab} is not the author's lab (${effectiveAuthors.join(", ") || "unknown"})`);
       }
-      if (historyOnlyValid && next !== branchTip) {
+      if (historyOnlyExempt && next !== branchTip) {
         refused.push(`history-only sync gate base ${next ? next.slice(0, 12) : "missing"} does not equal the live next tip ${branchTip.slice(0, 12)}`);
       }
       if (next) {
@@ -1267,11 +1289,11 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
     ? derivedLane
     : (loggedLane === "fast" || loggedLane === "core" ? stricterLane(derivedLane, loggedLane) : undefined);
   // A release branch and a history-only sync carry the core lane's two-lab floor.
-  const lane = historyOnlyValid || (releaseBase && computedLane !== undefined) ? "core" : computedLane;
+  const lane = historyOnlyExempt || (releaseBase && computedLane !== undefined) ? "core" : computedLane;
 
   let reviewerLabs: string[] = [];
   if (!outsidePr) {
-    reviewerLabs = historyOnlyValid
+    reviewerLabs = historyOnlyExempt
       ? integrationApprovals
       : [...latestSignatures.values()]
         .filter(event => event.verdict === "approve" && !authors.includes(event.lab))

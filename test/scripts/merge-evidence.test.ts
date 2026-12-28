@@ -4382,7 +4382,9 @@ describe("history-only sync exemption (item 7)", () => {
 
     const oneSign = await verifyEvidence(historyInput({ comments: [gate, signs[0]!] }));
     expect(oneSign.ok).toBe(false);
-    expect(oneSign.gaps.join("\n")).toMatch(/need 2 distinct lab\(s\)|needs 2 distinct eligible lab approvals/);
+    expect(oneSign.pending).toBe(true);
+    expect(oneSign.refused).toEqual([]);
+    expect(oneSign.missing.join("\n")).toMatch(/need 2 distinct lab\(s\)|needs 2 distinct eligible lab approvals/);
 
     // Like #2175, the GitHub commits list carries the side history with the sync merge commit.
     const sideCommits = Array.from({ length: 14 }, (_, index) => ({
