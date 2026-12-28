@@ -2,6 +2,7 @@
 import { BaseComponent, CardComponent, ApiOptions, CardConfig, CardEvents } from './types';
 import type { EventCallback } from '../../core/state/emitter';
 import { warnDev } from '../../core/utils/warn';
+import { PREFIX } from '../../core/config';
 import { cardLink, syncCardLinkFallback } from "./link";
 import { NESTED_ACTION_SELECTOR } from './content';
 
@@ -26,18 +27,36 @@ type ComponentWithElements = Omit<BaseComponent, 'config' | 'addClass'> & {
   off: (event: string, handler: EventCallback) => unknown;
 };
 
+/** Cards whose own role was promoted from button to article by syncNestedActions. */
+const promoted = new WeakSet<HTMLElement>();
+
 /**
  * Opt-in: a clickable card with nested actions becomes an article and drops
- * its tab stop. The development warning stays inside the production guard so
- * its URL is absent from a production build. The default path does not query.
+ * its tab stop. `source` is the host for `<m-card>`, whose actions are light
+ * DOM, and the card element for factory cards. The development warning stays
+ * inside the production guard so its URL is absent from a production build.
+ * The default path does not query.
  */
-export const syncNestedActions = (element: HTMLElement, config: CardConfig): void => {
+export const syncNestedActions = (element: HTMLElement, config: CardConfig, source: ParentNode = element): void => {
   if (config.href !== undefined) return;
+  const nested = Boolean(source.querySelector(NESTED_ACTION_SELECTOR));
   // The development warning is the else branch so a production build drops it.
-  if (config.clickable && config.promoteChildActions && element.querySelector(NESTED_ACTION_SELECTOR)) {
-    if (element.role === "button") element.role = "article";
+  if (config.clickable && config.promoteChildActions && nested) {
+    if (element.getAttribute("role") === "button") {
+      element.setAttribute("role", "article");
+      promoted.add(element);
+    }
     element.removeAttribute("tabindex");
-  } else if (/*#__PURE__*/ (() => { try { return process.env.NODE_ENV !== "production"; } catch { return false; } })() && process.env.NODE_ENV !== "production" && config.clickable && element.querySelector(NESTED_ACTION_SELECTOR)) {
+    return;
+  }
+  if (promoted.has(element)) {
+    promoted.delete(element);
+    if (element.getAttribute("role") === "article") element.setAttribute("role", "button");
+    if (!element.hasAttribute("aria-disabled") && !element.classList.contains(`${PREFIX}-card--state-disabled`)) {
+      element.setAttribute("tabindex", "0");
+    }
+  }
+  if (/*#__PURE__*/ (() => { try { return process.env.NODE_ENV !== "production"; } catch { return false; } })() && process.env.NODE_ENV !== "production" && config.clickable && nested) {
     warnDev("card", "A clickable card contains actions. Use a card without clickable for child actions: https://m3.material.io/components/cards/accessibility");
   }
 };
