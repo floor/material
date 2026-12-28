@@ -564,6 +564,68 @@ describe("outside PR delivery", () => {
     expect((failPost![2] as { state: string }).state).toBe("failure");
   });
 
+  test("event path still writes red merge-evidence on retry even after outside/claimed was already added", async () => {
+    const internalHead = "d".repeat(40);
+    const internalPr = {
+      ...pr,
+      number: 99,
+      user: { login: "floor", type: "User" },
+      author_association: "MEMBER",
+      body: "Fixes #7",
+      base: { ref: "next", repo: { full_name: "floor/material" } },
+      head: { sha: internalHead, ref: "fix/ours", repo: { id: 1, full_name: "floor/material" } },
+    };
+    const outsidePr = { ...pr, body: "Fixes #7" };
+    let claimed = false;
+    let failStatusOnce = true;
+    const { api, writes } = fixture([outsidePr, internalPr]);
+    const wrapped = async (path: string, method = "GET", data?: unknown) => {
+      const route = path.split("?")[0];
+      if (method === "GET" && path.startsWith("issues?") && path.includes("labels=")) {
+        return Response.json(claimed ? [{ number: 7, state: "open", labels: [{ name: "outside/claimed" }] }] : []);
+      }
+      if (method === "GET" && path.startsWith("issues?")) return Response.json([]);
+      if (method === "GET" && route === "issues/7") {
+        return Response.json({ number: 7, state: "open", labels: claimed ? [{ name: "outside/claimed" }] : [] });
+      }
+      if (method === "POST" && route === "issues/7/labels") {
+        claimed = true;
+        return api(path, method, data);
+      }
+      if (
+        method === "POST"
+        && route === `statuses/${internalHead}`
+        && (data as { context?: string })?.context === "merge-evidence"
+        && failStatusOnce
+      ) {
+        failStatusOnce = false;
+        const error = new Error(`POST statuses/${internalHead} returned 500`) as Error & { status?: number };
+        error.status = 500;
+        throw error;
+      }
+      return api(path, method, data);
+    };
+    // First event: adds outside/claimed, fails writing merge-evidence status.
+    await expect(reconcile(wrapped, "workflow_run", { workflow_run: signal }, now)).rejects.toThrow(/statuses\/d{40}|500/);
+    expect(claimed).toBe(true);
+    expect(writes.some(
+      ([method, path, payload]) =>
+        method === "POST"
+        && path === `statuses/${internalHead}`
+        && (payload as { context?: string })?.context === "merge-evidence",
+    )).toBe(false);
+    // Same event again: outside/claimed is already present, yet merge-evidence failure is still written.
+    await reconcile(wrapped, "workflow_run", { workflow_run: signal }, now);
+    const failPost = writes.find(
+      ([method, path, payload]) =>
+        method === "POST"
+        && path === `statuses/${internalHead}`
+        && (payload as { context?: string })?.context === "merge-evidence",
+    );
+    expect(failPost).toBeDefined();
+    expect((failPost![2] as { state: string }).state).toBe("failure");
+  });
+
   test("sweep does not re-fail merge-evidence once a conflict clears, so a later merge-evidence run can turn it green", async () => {
     const internalHead = "d".repeat(40);
     const internalPr = {
