@@ -6,10 +6,10 @@
 // matrix:provenance and matrix:check, stylesheet checks, standalone check
 // scripts (package.json commands and workflow entries), and both real
 // regression diffs (#949 app-bar pre-upgrade and the menu SSR RTL fix).
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { describe, expect, test } from "bun:test";
+import { basename, join } from "node:path";
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:test";
 import { checkExercises, checksOfScript, componentFolders, componentImports, elementIndex, hostGroups, SMOKE } from "../../scripts/ci-checks";
 import { collectMatrixInputPaths, collectMatrixReadingTests, collectStyleImporters, coreSetChecks, diffCiChecks, diffPackageJson, formatGuardChecks, guardJobs, guardKind, guardPicks, matchingUnitTestTargets, matrixComponentsChanged, matrixReadingTestsAtGitRef, selectGuardChecks, STANDALONE_CHECK_SCRIPTS } from "../../scripts/guard-checks";
 
@@ -49,6 +49,82 @@ const expectCoreSet = (names: readonly string[]) => {
 const namesOf = (files: readonly string[]) => pick(files).map((entry) => entry.check);
 
 const byName = (files: readonly string[]) => new Map(pick(files).map((entry) => [entry.check, entry.reasons]));
+
+const guardChecksCleanups = new Set<() => void>();
+const cleanupGuardChecksCheckouts = (): void => {
+  for (const cleanup of [...guardChecksCleanups]) cleanup();
+};
+const guardChecksSignalHandlers = new Map<string, () => void>();
+for (const signal of ["SIGINT", "SIGTERM"] as const) {
+  const handler = (): void => {
+    cleanupGuardChecksCheckouts();
+    for (const [name, registered] of guardChecksSignalHandlers) process.off(name, registered);
+    process.kill(process.pid, signal);
+  };
+  guardChecksSignalHandlers.set(signal, handler);
+  process.on(signal, handler);
+}
+process.once("exit", cleanupGuardChecksCheckouts);
+
+/**
+ * Owns one checkout for the CLI tests and their generated worktrees.
+ * Keep setup and teardown outside the individual test time limits.
+ */
+const createGuardChecksCheckout = () => {
+  const parent = realpathSync(mkdtempSync(join(tmpdir(), "guard-checks-cli-")));
+  const checkout = join(parent, basename(parent));
+  const childTemp = join(parent, "child-temp");
+  const git = (args: readonly string[]) =>
+    Bun.spawnSync(["git", "-C", root, ...args], { stdout: "pipe", stderr: "pipe" });
+  const ownWorktrees = (): string[] => {
+    const listed = git(["worktree", "list", "--porcelain"]).stdout.toString();
+    return listed.split("\n")
+      .filter(line => line.startsWith("worktree "))
+      .map(line => line.slice("worktree ".length))
+      .filter(path => path === checkout || path.startsWith(`${checkout}/`))
+      .sort((a, b) => b.length - a.length);
+  };
+  let cleaned = false;
+  const cleanup = (): void => {
+    if (cleaned) return;
+    cleaned = true;
+    guardChecksCleanups.delete(cleanup);
+    try {
+      for (const path of ownWorktrees()) git(["worktree", "remove", "--force", path]);
+    } finally {
+      rmSync(parent, { recursive: true, force: true });
+      for (const path of ownWorktrees()) git(["worktree", "remove", "--force", path]);
+    }
+  };
+  guardChecksCleanups.add(cleanup);
+  try {
+    const added = git(["worktree", "add", "--detach", "--quiet", checkout, "HEAD"]);
+    expect(added.exitCode, added.stderr.toString()).toBe(0);
+    symlinkSync(join(root, "node_modules"), join(checkout, "node_modules"), "dir");
+  } catch (error) {
+    cleanup();
+    throw error;
+  }
+
+  const prepare = (): void => {
+    // Reusing the checkout must not reuse a child process's files, including
+    // worktrees left behind when a child is killed.
+    for (const path of ownWorktrees()) {
+      if (path === checkout) continue;
+      const removed = git(["worktree", "remove", "--force", path]);
+      expect(removed.exitCode, removed.stderr.toString()).toBe(0);
+    }
+    const status = git(["-C", checkout, "status", "--porcelain", "--untracked-files=no"]);
+    expect(status.exitCode, status.stderr.toString()).toBe(0);
+    expect(status.stdout.toString()).toBe("");
+    const cleanedFiles = git(["-C", checkout, "clean", "-fdx", "-e", "node_modules"]);
+    expect(cleanedFiles.exitCode, cleanedFiles.stderr.toString()).toBe(0);
+    rmSync(childTemp, { recursive: true, force: true });
+    mkdirSync(childTemp);
+  };
+
+  return { cwd: checkout, env: { ...process.env, TMPDIR: childTemp, TEMP: childTemp, TMP: childTemp }, prepare, cleanup };
+};
 
 /** `scripts/check-*.ts` files a workflow runs. Comments and hashFiles mentions are not runs. */
 const workflowInvokedCheckScripts = (repo: string): string[] => {
@@ -275,37 +351,59 @@ describe("scripts/guard-checks.ts", () => {
     }
   }, 30000);
 
-  test("CLI formats one deduplicated check per line with its reason on real commit ranges", () => {
-    const hasCommit = (rev: string) =>
-      Bun.spawnSync(["git", "cat-file", "-e", `${rev}^{commit}`], { stdout: "ignore", stderr: "ignore" }).exitCode === 0;
-    const ranges: Array<readonly [readonly string[], readonly string[]]> = [];
-    if (hasCommit("5ab1e7739") && hasCommit("4db5bbe54")) {
-      ranges.push([["5ab1e7739", "4db5bbe54"], ["build", "scaffold-server:check", "scaffold-adapters:check", "styles-package:check", "combined-stylesheet-pins:check"]]);
-    }
-    if (hasCommit("94bf48a44^") && hasCommit("94bf48a44")) {
-      ranges.push([["94bf48a44^..94bf48a44"], ["build", "matrix:provenance", "matrix:check"]]);
-    }
-    if (ranges.length === 0) {
-      ranges.push([["HEAD", "HEAD"], ["build", "lint", "ts:check", "tooling:check", "ids:check", "public-names:check", "bun test test/build"]]);
-    }
-    for (const [args, required] of ranges) {
-      const child = Bun.spawnSync(["bun", "scripts/guard-checks.ts", ...args], { stdout: "pipe", stderr: "pipe" });
-      expect(child.exitCode, child.stderr.toString()).toBe(0);
-      const lines = child.stdout.toString().trim().split("\n");
-      const checks = lines.map((line) => line.split("  # ")[0]!);
-      expect(checks[0]).toBe("build");
-      expect(new Set(checks).size).toBe(checks.length);
-      for (const line of lines) expect(line).toContain("  # ");
-      for (const req of required) {
-        if (req === "matrix:check") {
-          expect(checks.find(check => check.endsWith(" bun run matrix:check"))).toMatch(/^MATRIX_BASE_SHA=[0-9a-f]{40} bun run matrix:check$/);
-        } else {
-          expect(checks).toContain(req);
+  describe("CLI in a temporary checkout", () => {
+    let fixture: ReturnType<typeof createGuardChecksCheckout>;
+    beforeAll(() => { fixture = createGuardChecksCheckout(); });
+    beforeEach(() => fixture.prepare());
+    afterAll(() => fixture?.cleanup());
+
+    test("CLI formats one deduplicated check per line with its reason on real commit ranges", () => {
+      const hasCommit = (rev: string) =>
+        Bun.spawnSync(["git", "cat-file", "-e", `${rev}^{commit}`], { stdout: "ignore", stderr: "ignore" }).exitCode === 0;
+      const ranges: Array<readonly [readonly string[], readonly string[]]> = [];
+      if (hasCommit("5ab1e7739") && hasCommit("4db5bbe54")) {
+        ranges.push([["5ab1e7739", "4db5bbe54"], ["build", "scaffold-server:check", "scaffold-adapters:check", "styles-package:check", "combined-stylesheet-pins:check"]]);
+      }
+      if (hasCommit("94bf48a44^") && hasCommit("94bf48a44")) {
+        ranges.push([["94bf48a44^..94bf48a44"], ["build", "matrix:provenance", "matrix:check"]]);
+      }
+      if (ranges.length === 0) {
+        ranges.push([["HEAD", "HEAD"], ["build", "lint", "ts:check", "tooling:check", "ids:check", "public-names:check", "bun test test/build"]]);
+      }
+      for (const [args, required] of ranges) {
+        const child = Bun.spawnSync(["bun", "scripts/guard-checks.ts", ...args], { cwd: fixture.cwd, env: fixture.env, stdout: "pipe", stderr: "pipe" });
+        expect(child.exitCode, child.stderr.toString()).toBe(0);
+        const lines = child.stdout.toString().trim().split("\n");
+        const checks = lines.map((line) => line.split("  # ")[0]!);
+        expect(checks[0]).toBe("build");
+        expect(new Set(checks).size).toBe(checks.length);
+        for (const line of lines) expect(line).toContain("  # ");
+        for (const req of required) {
+          if (req === "matrix:check") {
+            expect(checks.find(check => check.endsWith(" bun run matrix:check"))).toMatch(/^MATRIX_BASE_SHA=[0-9a-f]{40} bun run matrix:check$/);
+          } else {
+            expect(checks).toContain(req);
+          }
         }
       }
-    }
-    const formatted = formatGuardChecks(pick(["AGENTS.md"]));
-    expect(formatted.split("\n")[0]).toBe("build  # always (first)");
+      const formatted = formatGuardChecks(pick(["AGENTS.md"]));
+      expect(formatted.split("\n")[0]).toBe("build  # always (first)");
+    });
+
+    test("GUARD_CHECKS_SKIP_BASE_UNION from outside fails loudly instead of silently skipping the base union", () => {
+      const head = Bun.spawnSync(["git", "-C", root, "rev-parse", "HEAD"], { stdout: "pipe" }).stdout.toString().trim();
+      const child = Bun.spawnSync(
+        ["bun", "run", join(fixture.cwd, "scripts/guard-checks.ts"), head, head, "--json"],
+        {
+          cwd: fixture.cwd,
+          env: { ...fixture.env, GUARD_CHECKS_SKIP_BASE_UNION: "1" },
+          stdout: "pipe",
+          stderr: "pipe",
+        },
+      );
+      expect(child.exitCode).not.toBe(0);
+      expect(child.stderr.toString()).toContain("GUARD_CHECKS_SKIP_BASE_UNION");
+    });
   });
 
   const replaceExact = (source: string, search: string, replacement: string): string => {
@@ -1646,21 +1744,6 @@ describe("scripts/guard-checks.ts", () => {
       rmSync(repo, { recursive: true, force: true });
     }
   }, 30000);
-
-  test("GUARD_CHECKS_SKIP_BASE_UNION from outside fails loudly instead of silently skipping the base union", () => {
-    const head = Bun.spawnSync(["git", "-C", root, "rev-parse", "HEAD"], { stdout: "pipe" }).stdout.toString().trim();
-    const child = Bun.spawnSync(
-      ["bun", "run", join(root, "scripts/guard-checks.ts"), head, head, "--json"],
-      {
-        cwd: root,
-        env: { ...process.env, GUARD_CHECKS_SKIP_BASE_UNION: "1" },
-        stdout: "pipe",
-        stderr: "pipe",
-      },
-    );
-    expect(child.exitCode).not.toBe(0);
-    expect(child.stderr.toString()).toContain("GUARD_CHECKS_SKIP_BASE_UNION");
-  });
 
   test("a diff of src/elements/tooltip.ts alone picks bun run scripts/generate-adapters.ts --check as static", () => {
     const selected = selectGuardChecks({
