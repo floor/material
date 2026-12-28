@@ -143,6 +143,80 @@ function check(repo: string, base: string, head: string): { status: number; stdo
   return { status: result.status ?? 1, stdout: result.stdout ?? "", stderr: result.stderr ?? "" };
 }
 
+type TarFile = { content: string | Buffer; mode?: number };
+
+function writeTgz(destination: string, files: Record<string, TarFile>): string {
+  const directory = mkdtempSync(join(tmpdir(), "package-neutral-tar-"));
+  try {
+    const entries = Object.keys(files).sort();
+    for (const file of entries) {
+      const full = join(directory, file);
+      mkdirSync(dirname(full), { recursive: true });
+      writeFileSync(full, files[file]!.content);
+      chmodSync(full, files[file]!.mode ?? 0o644);
+    }
+    execFileSync("tar", [
+      "-czf", destination,
+      "--format=gnu",
+      "--mtime=@0",
+      "--owner=0",
+      "--group=0",
+      "--numeric-owner",
+      "--no-recursion",
+      "-C", directory,
+      ...entries,
+    ], { stdio: "ignore" });
+    return destination;
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+}
+
+function twoCommits(): { repo: string; base: string; head: string } {
+  const repo = mkdtempSync(join(tmpdir(), "package-neutral-given-"));
+  git(repo, ["init", "-q"]);
+  writeFileSync(join(repo, "note.txt"), "base\n");
+  git(repo, ["add", "-A"]);
+  git(repo, ["commit", "-qm", "base"]);
+  const base = git(repo, ["rev-parse", "HEAD"]);
+  writeFileSync(join(repo, "note.txt"), "head\n");
+  git(repo, ["add", "-A"]);
+  git(repo, ["commit", "-qm", "head"]);
+  const head = git(repo, ["rev-parse", "HEAD"]);
+  return { repo, base, head };
+}
+
+function checkGiven(
+  repo: string,
+  base: string,
+  head: string,
+  left: Record<string, TarFile>,
+  right: Record<string, TarFile>,
+): { status: number; stdout: string; stderr: string } {
+  const directory = mkdtempSync(join(tmpdir(), "package-neutral-given-files-"));
+  try {
+    const leftTgz = writeTgz(join(directory, "without.tgz"), left);
+    const rightTgz = writeTgz(join(directory, "with.tgz"), right);
+    const result = spawnSync(
+      "bun",
+      [script, "--tgz", leftTgz, rightTgz, "--commits", base, head],
+      { cwd: repo, encoding: "utf8" },
+    );
+    return { status: result.status ?? 1, stdout: result.stdout ?? "", stderr: result.stderr ?? "" };
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+}
+
+function fixtureTarFiles(packageJson: string | Buffer, overrides: Record<string, TarFile> = {}): Record<string, TarFile> {
+  return {
+    "package/package.json": { content: packageJson },
+    "package/README.md": { content: "# Package neutral fixture\n" },
+    "package/dist/out.txt": { content: "same content\n" },
+    ...overrides,
+  };
+}
+
 describe("check-package-neutral", () => {
   test("passes for a scripts-only package.json change with origin/next's real workflow files", () => {
     const { repo, base } = fixtureRepo();
@@ -814,6 +888,111 @@ writeFileSync("dist/README.md", "other readme\\n");
       const result = check(repo, base, head);
       expect(result.status).toBe(1);
       expect(result.stderr).toContain("missing build output");
+    } finally {
+      rmSync(repo, { recursive: true, force: true });
+    }
+  }, 60_000);
+
+  test("given-tgz mode compares two supplied tarballs without building", () => {
+    const { repo, base, head } = twoCommits();
+    try {
+      const pkg = '{"name":"package-neutral-fixture","version":"1.0.0"}\n';
+      const result = checkGiven(repo, base, head, fixtureTarFiles(pkg), fixtureTarFiles(pkg));
+      expect(result.status, result.stderr).toBe(0);
+      expect(result.stdout).toContain("package neutral: identical");
+      expect(result.stderr).toBe("");
+    } finally {
+      rmSync(repo, { recursive: true, force: true });
+    }
+  }, 60_000);
+
+  test("given-tgz mode allows README.md and sourceCommit together", () => {
+    const { repo, base, head } = twoCommits();
+    try {
+      const pkg = '{"name":"package-neutral-fixture","version":"1.0.0"}\n';
+      const catalogue = (commit: string) => `{"sourceCommit":"${commit}"}\n`;
+      const left = fixtureTarFiles(pkg, {
+        "package/README.md": { content: "# Package neutral fixture\nold\n" },
+        "package/dist/tokens/catalogue.json": { content: catalogue(base) },
+      });
+      const right = fixtureTarFiles(pkg, {
+        "package/README.md": { content: "# Package neutral fixture\nnew\n" },
+        "package/dist/tokens/catalogue.json": { content: catalogue(head) },
+      });
+      const result = checkGiven(repo, base, head, left, right);
+      expect(result.status, result.stderr).toBe(0);
+      expect(result.stdout).toContain("package neutral: README.md only");
+      expect(result.stdout).toContain("dist/tokens/catalogue.json sourceCommit differs");
+    } finally {
+      rmSync(repo, { recursive: true, force: true });
+    }
+  }, 60_000);
+
+  test("refuses a changed package/package.json because it must be byte-identical", () => {
+    const { repo, base, head } = twoCommits();
+    try {
+      const left = fixtureTarFiles('{"name":"package-neutral-fixture","version":"1.0.0","exports":{".":"./dist/index.js"}}\n');
+      const right = fixtureTarFiles('{"name":"package-neutral-fixture","version":"1.0.0","exports":{".":"./dist/other.js"}}\n');
+      const result = checkGiven(repo, base, head, left, right);
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain("package neutral: FAILED");
+      expect(result.stderr).toContain("package/package.json: byte ");
+      expect(result.stderr).toContain("must be byte-identical");
+    } finally {
+      rmSync(repo, { recursive: true, force: true });
+    }
+  }, 60_000);
+
+  test("refuses a top-level scripts block in either package", () => {
+    const { repo, base, head } = twoCommits();
+    try {
+      const plain = '{"name":"package-neutral-fixture","version":"1.0.0"}\n';
+      const withScripts = '{"name":"package-neutral-fixture","version":"1.0.0","scripts":{"build":"bun build.ts"}}\n';
+      const leftOnly = checkGiven(repo, base, head, fixtureTarFiles(withScripts), fixtureTarFiles(plain));
+      expect(leftOnly.status).toBe(1);
+      expect(leftOnly.stderr).toContain("without-tooling top-level scripts block must be removed before packing");
+      const rightOnly = checkGiven(repo, base, head, fixtureTarFiles(plain), fixtureTarFiles(withScripts));
+      expect(rightOnly.status).toBe(1);
+      expect(rightOnly.stderr).toContain("with-tooling top-level scripts block must be removed before packing");
+      const both = checkGiven(repo, base, head, fixtureTarFiles(withScripts), fixtureTarFiles(withScripts));
+      expect(both.status).toBe(1);
+      expect(both.stderr).toContain("without-tooling top-level scripts block must be removed before packing");
+      expect(both.stderr).toContain("with-tooling top-level scripts block must be removed before packing");
+    } finally {
+      rmSync(repo, { recursive: true, force: true });
+    }
+  }, 60_000);
+
+  test("strict JSON reading refuses duplicate keys and invalid JSON in package/package.json", () => {
+    const { repo, base, head } = twoCommits();
+    try {
+      const duplicate = `{
+  "name": "package-neutral-fixture",
+  "name": "package-neutral-fixture",
+  "version": "1.0.0"
+}\n`;
+      const plain = '{"name":"package-neutral-fixture","version":"1.0.0"}\n';
+      const duplicateResult = checkGiven(repo, base, head, fixtureTarFiles(plain), fixtureTarFiles(duplicate));
+      expect(duplicateResult.status).toBe(1);
+      expect(duplicateResult.stderr).toContain('duplicate JSON key "name"');
+      const invalid = '{"name":"package-neutral-fixture",}\n';
+      const invalidResult = checkGiven(repo, base, head, fixtureTarFiles(invalid), fixtureTarFiles(plain));
+      expect(invalidResult.status).toBe(1);
+      expect(invalidResult.stderr).toContain("package/package.json: without-tooling");
+    } finally {
+      rmSync(repo, { recursive: true, force: true });
+    }
+  }, 60_000);
+
+  test("refuses package/package.json archive metadata differences", () => {
+    const { repo, base, head } = twoCommits();
+    try {
+      const pkg = '{"name":"package-neutral-fixture","version":"1.0.0"}\n';
+      const left = fixtureTarFiles(pkg);
+      const right = fixtureTarFiles(pkg, { "package/package.json": { content: pkg, mode: 0o755 } });
+      const result = checkGiven(repo, base, head, left, right);
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain("package/package.json: archive metadata differs");
     } finally {
       rmSync(repo, { recursive: true, force: true });
     }
