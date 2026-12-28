@@ -117,7 +117,7 @@ test("our PR fixing an issue with an open outside PR fails with one line naming 
     [ours, { ...outside, body: "Refs #7" }],
     new Set([7]),
   );
-  expect(conflict).toBe('Fixes #7 with open outside PR #500; add "Carries #500" to this PR body or wait for it to close.');
+  expect(conflict).toBe('Fixes #7 with open outside PR #500; merge their branch into ours and add "Carries #500" to this PR body, or wait for it to close.');
   expect(conflict?.includes("\n")).toBe(false);
   expect(conflict).toContain("#500");
   expect(conflict).toContain("Carries #500");
@@ -141,12 +141,17 @@ test("late outside/claimed label still blocks unless the outside PR is waiting o
   expect(outsideClaimConflict({ ...ours, body: "Fixes #7" }, [ours, waitingOutside], new Set())).toBeNull();
 });
 
-test("'Carries #N' passes when our PR carries the open outside PR", () => {
-  const open = [ours, { ...outside, body: "Fixes #7" }];
-  expect(outsideClaimConflict({ ...ours, body: "Fixes #7\n\nCarries #500" }, open, new Set([7]))).toBeNull();
-  expect(outsideClaimConflict({ ...ours, body: "Fixes #7\n\nCarries #500" }, open, new Set())).toBeNull();
-  expect(outsideClaimConflict({ ...ours, body: "Fixes #7\n\nCarries #501" }, open, new Set([7]))).toContain("#500");
-  expect(outsideClaimConflict({ ...ours, body: "Fixes #7\n\n`Carries #500`" }, open, new Set([7]))).toContain("#500");
+test("'Carries #N' passes only when our branch contains #N's HEAD commit", () => {
+  const outsideHead = "9".repeat(40);
+  const open = [ours, { ...outside, head: { sha: outsideHead }, body: "Fixes #7" }];
+  // Without #500's HEAD in our branch (e.g. prose only or cherry-picked with a new SHA), Carries #500 does not pass.
+  expect(outsideClaimConflict({ ...ours, body: "Fixes #7\n\nCarries #500" }, open, new Set([7]))).toContain("merge their branch into ours");
+  expect(outsideClaimConflict({ ...ours, body: "Fixes #7\n\nCarries #500" }, open, new Set([7]), "floor/material", new Set(["8".repeat(40)]))).toContain("#500");
+  // When #500's HEAD commit is in our branch, Carries #500 passes.
+  expect(outsideClaimConflict({ ...ours, body: "Fixes #7\n\nCarries #500" }, open, new Set([7]), "floor/material", new Set([outsideHead]))).toBeNull();
+  expect(outsideClaimConflict({ ...ours, body: "Fixes #7\n\nCarries #500" }, open, new Set(), "floor/material", new Set([outsideHead]))).toBeNull();
+  expect(outsideClaimConflict({ ...ours, body: "Fixes #7\n\nCarries #501" }, open, new Set([7]), "floor/material", new Set([outsideHead]))).toContain("#500");
+  expect(outsideClaimConflict({ ...ours, body: "Fixes #7\n\n`Carries #500`" }, open, new Set([7]), "floor/material", new Set([outsideHead]))).toContain("#500");
 });
 
 test("the outside/claimed label and open pulls edge cases", () => {
