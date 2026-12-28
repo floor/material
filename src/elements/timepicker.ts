@@ -10,8 +10,8 @@
  * outside is inert, and focus goes back to whatever opened it.
  *
  * The value is a 24-hour time, `HH:MM`, or `HH:MM:SS` when `step` is under a
- * minute, as on `<input type=time>`; empty is `""`. The dial starts on the
- * value, or on the current time when there is none.
+ * minute, as on `<input type=time>`; empty is `""`. An empty dialog opens with
+ * the current time as a draft until OK commits it.
  *
  * The dial edits a draft: `input` is dispatched with `{ value, draftValue }`
  * as it moves, and OK commits it, dispatching `change` with `{ value }` when
@@ -62,7 +62,7 @@ export interface TimepickerElementComponent {
   close: () => void;
   isOpen: () => boolean;
   required: boolean;
-  /** Subscribes to the time picker's events; `change` and `input` carry the element's possibly empty value. */
+  /** Subscribes to the time picker's events, which carry the element's possibly empty value. */
   on: <K extends keyof TimePickerEvents>(event: K, handler: TimePickerEvents[K]) => void;
   off: <K extends keyof TimePickerEvents>(event: K, handler: TimePickerEvents[K]) => void;
   destroy: () => void;
@@ -95,7 +95,6 @@ const create = (config: TimepickerElementConfig): TimepickerElementComponent => 
   const picker = buildTimePicker({ ...rest, ...steps(step), value: initial || undefined }, host);
   const changes = createEmitter();
   const onChange = (event: TimePickerValueEvent): void => {
-    host.empty = false;
     validate(component);
     changes.emit("change", event);
   };
@@ -103,12 +102,8 @@ const create = (config: TimepickerElementConfig): TimepickerElementComponent => 
     validate(component);
     changes.emit("input", { value: host.empty ? "" : event.value, draftValue: event.draftValue });
   };
-  const onConfirm = (event: TimePickerValueEvent): void => {
-    if (host.empty) onChange(event);
-  };
   picker.on("change", onChange);
   picker.on("input", onInput);
-  picker.on("confirm", onConfirm);
 
   const component: TimepickerElementComponent = {
     element: picker.element,
@@ -132,7 +127,6 @@ const create = (config: TimepickerElementConfig): TimepickerElementComponent => 
     destroy: () => {
       picker.off("change", onChange);
       picker.off("input", onInput);
-      picker.off("confirm", onConfirm);
       changes.clear();
       picker.destroy();
     },

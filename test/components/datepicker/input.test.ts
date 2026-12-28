@@ -186,4 +186,46 @@ describe('datepicker field states', () => {
     expect(idsOf(entry)).not.toContain(entryError.id);
     modal.destroy();
   });
+
+  test('docked Enter followed by ArrowDown keeps calendar open without duplicate change (#2340)', () => {
+    const picker = mount({ variant: 'docked', animate: false });
+    const events: string[] = [];
+    picker.on('open', () => events.push('open'));
+    picker.on('close', () => events.push('close'));
+    picker.on('change', (v) => events.push(`change:${v.iso}`));
+
+    picker.input.focus();
+    picker.input.value = '03/15/2026';
+    picker.input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+    expect(events).toEqual(['change:2026-03-15']);
+
+    // Simulate real browser order when focus moves from dirty input to day button:
+    // native `change` fires synchronously before `focusout`.
+    picker.input.addEventListener('blur', () => {
+      const target = picker.element.querySelector<HTMLElement>('[data-date="2026-03-15"]');
+      picker.input.dispatchEvent(new Event('change', { bubbles: true }));
+      picker.input.dispatchEvent(new window.FocusEvent('focusout', { bubbles: true, relatedTarget: target }));
+    }, { once: true });
+
+    picker.input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }));
+    expect(picker.isOpen()).toBe(true);
+    expect(picker.element.querySelector('dialog')?.hasAttribute('open')).toBe(true);
+    expect(events).toEqual(['change:2026-03-15', 'open']);
+
+    // Also typing a new date without Enter and pressing ArrowDown commits once and stays open.
+    picker.close();
+    events.length = 0;
+    picker.input.focus();
+    picker.input.value = '03/16/2026';
+    picker.input.addEventListener('blur', () => {
+      const target = picker.element.querySelector<HTMLElement>('[data-date="2026-03-16"]');
+      picker.input.dispatchEvent(new Event('change', { bubbles: true }));
+      picker.input.dispatchEvent(new window.FocusEvent('focusout', { bubbles: true, relatedTarget: target }));
+    }, { once: true });
+
+    picker.input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }));
+    expect(picker.isOpen()).toBe(true);
+    expect(events).toEqual(['change:2026-03-16', 'open']);
+    picker.destroy();
+  });
 });
