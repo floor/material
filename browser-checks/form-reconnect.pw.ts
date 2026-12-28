@@ -110,6 +110,7 @@ declare global {
     reconnectProtectedReads: number;
   }
 }
+const tagged = (tag: string, raw: string): string => `\x1em1:${tag}\x1f${raw}`;
 const field = (page: Page) => page.locator("#field");
 
 async function openForm(page: Page, markup: string) {
@@ -306,7 +307,7 @@ test("form reconnect", async ({ launchBrowser, browserName }) => {
       expectRead(await read(page, { checked }), { checked: !checked }, checked ? [] : ["entry"]);
       await reconnect(page);
       expectRead(await read(page, { checked }), { checked: !checked }, checked ? [] : ["entry"]);
-      assert.equal((await formWrites(page)).at(-1)?.state, checked ? "unchecked" : "checked");
+      assert.equal((await formWrites(page)).at(-1)?.state, tagged("m-" + tag, checked ? "unchecked" : "checked"));
       await reset(page);
       expectRead(await read(page, { checked }), { checked }, checked ? ["entry"] : [], false);
     },
@@ -327,7 +328,7 @@ test("form reconnect", async ({ launchBrowser, browserName }) => {
       expectRead(await read(page, { value }), { value }, value === null ? [] : [value]);
       await reconnect(page, { value: "gamma" });
       expectRead(await read(page, { value }), { value }, value === null ? [] : [value]);
-      assert.equal((await formWrites(page)).at(-1)?.state, value ?? "");
+      assert.equal((await formWrites(page)).at(-1)?.state, tagged("m-radios", value ?? ""));
       await reset(page);
       expectRead(await read(page, { value }), { value: "gamma" }, ["gamma"], false);
     },
