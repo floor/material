@@ -1,7 +1,8 @@
 // test/elements/radios.test.ts
 // <m-radios>: declared <m-radio> children become the group's options, the
 // attributes map onto the live group, change events carry the value, and
-// in-place attribute updates keep the same inner radiogroup.
+// in-place updates of value, disabled, required and aria-label keep the same
+// inner radiogroup.
 import { afterAll, afterEach, beforeAll, expect, test } from "bun:test";
 import { JSDOM } from "jsdom";
 import { defineRadios, type RadiosElement } from "../../src/elements/radios";
@@ -176,8 +177,12 @@ test("direction applies its modifier class on the radiogroup", () => {
 });
 
 test("aria-label sets and removes the radiogroup name in place", () => {
-  const host = create({ "aria-label": "Size" });
+  const host = create();
   const root = group(host);
+  expect(root.hasAttribute("aria-label")).toBe(false);
+
+  host.setAttribute("aria-label", "Size");
+  expect(group(host)).toBe(root);
   expect(root.getAttribute("aria-label")).toBe("Size");
 
   host.setAttribute("aria-label", "Choose a size");
