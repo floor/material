@@ -181,6 +181,7 @@ $content-color: (
         &::before {
           box-sizing: border-box;
           background-color: transparent;
+          transition: none;
         }
 
         @media (hover: hover) and (pointer: fine) {
