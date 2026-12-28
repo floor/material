@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { renderGateLog, verifyGateLogCoverage, type GuardJob, type RunRecord } from "../../scripts/gate-log";
+import type { CheckScriptCoverage } from "../../scripts/ci-command-coverage";
 import type { MergeEvidenceRules } from "../../scripts/merge-evidence";
 import fixture from "../../.github/merge-evidence-rules.json";
 
@@ -12,10 +13,11 @@ function coverage(
   baseScripts: Record<string, string>,
   headScripts: Record<string, string>,
   planned = Object.keys(headScripts),
+  specCoverage: Partial<CheckScriptCoverage> = {},
 ) {
   const jobs: GuardJob[] = planned.map(check => ({ check, command: `bun run ${check}`, engine: "chromium" }));
   const records: RunRecord[] = jobs.map(job => ({ command: job.command, exitCode: 0, seconds: 1, declaredEngines: engines }));
-  const options = { comparison, scriptCoverage: { baseScripts, headScripts } };
+  const options = { comparison, scriptCoverage: { baseScripts, headScripts, ...specCoverage } };
   const log = renderGateLog({
     base: comparison.base, head: comparison.head, lane: "fast", jobs, records,
     size: "own 0 B", signature: "**Agent:** Gemini Neon 4 · reviewer",
@@ -67,4 +69,24 @@ describe("changed check command coverage", () => {
     expect(short.ok).toBe(false);
     expect(short.gaps.join("\n")).toContain("direction-late-mount.pw.ts");
   });
+});
+
+test("accepts the forced-colors split using the spec's declared engines", () => {
+  const name = "forced-colors-edges:check";
+  const sibling = "forced-colors-edges-firefox:check";
+  const command = pw("forced-colors-edges");
+  const base = { [name]: command };
+  const head = { [name]: `${command} --project=chromium`, [sibling]: `${command} --project=firefox` };
+  const declaration = 'engines("chromium", "firefox");';
+  const reader = { baseEngines: { [name]: engines }, readBaseSpec: () => declaration, readHeadSpec: () => declaration };
+  expect(coverage(base, head, [name, sibling], reader).ok).toBe(true);
+  expect(coverage(base, head, [name], reader).gaps.join("\n")).toContain("forced-colors-edges.pw.ts firefox");
+  const narrower = { ...reader, readHeadSpec: () => 'engines("chromium");' };
+  expect(coverage(base, head, [name, sibling], narrower).gaps.join("\n")).toContain("forced-colors-edges.pw.ts firefox");
+});
+
+test("accepts isolation for the existing Bun test commands", () => {
+  const base = { test: "bun test", "test:watch": "bun test --watch", "test:coverage": "bun test --coverage" };
+  const head = Object.fromEntries(Object.entries(base).map(([name, command]) => [name, command.replace("bun test", "bun test --isolate")]));
+  expect(coverage(base, head).ok).toBe(true);
 });
