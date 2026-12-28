@@ -1,5 +1,6 @@
 {
   "checks": [
+    "a11y-name-role-a:check",
     "button-disabled-container:check",
     "forced-colors-buttons:check",
     "material-compat:check",

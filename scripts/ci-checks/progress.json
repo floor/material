@@ -1,5 +1,7 @@
 {
   "checks": [
+    "a11y-name-role-e:check",
+    "a18-card-actions:check",
     "progress-context-retry:check",
     "progress-hebrew-rtl:check",
     "progress-updates:check",
