@@ -66,6 +66,11 @@ $link-controls: 'button, a[href], input, select, textarea, summary, iframe, vide
     &--elevated,
     &--filled {
       @include m.high-contrast-edge($overlay: true);
+
+      // The elevated hover lift is a shadow and the filled layers are
+      // gradients, both stripped in forced colours; the shared ladder keeps
+      // the steps on the interactive card (#1469).
+      @include m.high-contrast-states;
     }
   }
 

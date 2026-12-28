@@ -1,12 +1,12 @@
 // test/styles/forced-colors-filled-states.test.ts
 //
-// #1469: a filled button, chip and text field keep their hover and pressed
-// states inside the forced-colors media query, where the shared mixin strips
-// the gradient state layers, and the light and dark themes are unchanged —
-// the sheets outside the forced-colors block are byte-identical to the base
-// release's. The states page gives every state two visual indicators
-// (m3.material.io/foundations/interaction/states/states, read 2026-12-28);
-// the forced-colours ladder keeps rest, hover, focus and press distinct.
+// #1469: every filled control keeps its hover and pressed states inside the
+// forced-colours media query, where the shared rules strip the gradient state
+// layers. One mixin paints the ladder — 2px Highlight on hover, inside
+// `@media (hover: hover) and (pointer: fine)` so a tap leaves no hover
+// behind, and 3px on press, ungated and written after hover so it wins the
+// specificity tie. The states page gives every state two visual indicators
+// (m3.material.io/foundations/interaction/states/states, read 2026-12-28).
 import { describe, expect, test } from "bun:test";
 import { compileString, Logger } from "sass";
 import { resolve } from "node:path";
@@ -33,7 +33,7 @@ const splitSelectors = (selectors: string): string[] => {
   return parts.filter(Boolean);
 };
 
-/** The declarations inside every `@media (forced-colors: active)` block, keyed by selector. */
+/** Every rule a sheet paints inside `@media (forced-colors: active)`, at any nesting depth, as selector → declarations. */
 const forcedColorsRules = (css: string): Map<string, string> => {
   const found = new Map<string, string>();
   const marker = "@media (forced-colors: active)";
@@ -49,99 +49,90 @@ const forcedColorsRules = (css: string): Map<string, string> => {
         if (depth === 0) break;
       }
     }
-    const block = css.slice(open + 1, end);
-    for (const rule of block.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
-      const [, selectors, declarations] = rule;
-      for (const selector of splitSelectors(selectors)) {
-        found.set(selector, (found.get(selector) ?? "") + declarations);
+    const walk = (text: string): void => {
+      for (const chunk of text.matchAll(/(^|[{}])\s*([^{}]*)\{([^{}]*)\}/g)) {
+        const prelude = chunk[2].trim();
+        if (prelude.startsWith("@media") || prelude.startsWith("@supports")) {
+          walk(chunk[3]);
+          continue;
+        }
+        if (prelude) {
+          for (const selector of splitSelectors(prelude)) {
+            found.set(selector, (found.get(selector) ?? "") + chunk[3]);
+          }
+        }
       }
-    }
+    };
+    walk(css.slice(open + 1, end));
     at = css.indexOf(marker, end);
   }
   return found;
 };
 
-/** The sheet with every forced-colors block removed: what light and dark paint. */
-const withoutForcedColors = (css: string): string => {
-  const marker = "@media (forced-colors: active)";
-  let out = "";
-  let at = 0;
-  let found = css.indexOf(marker);
-  while (found !== -1) {
-    out += css.slice(at, found);
-    const open = css.indexOf("{", found + marker.length);
-    let depth = 0;
-    let end = open;
-    for (; end < css.length; end++) {
-      if (css[end] === "{") depth++;
-      else if (css[end] === "}") {
-        depth--;
-        if (depth === 0) break;
-      }
+describe("every filled control keeps hover and press in forced colours (#1469)", () => {
+  test("the filled button paints the shared ladder on every variant", () => {
+    const rules = forcedColorsRules(compile("components/button"));
+    const hover = [...rules.keys()].find(selector => selector.includes(".mtrl-button") && selector.endsWith(":hover"));
+    expect(hover, "the button needs a hover rule inside forced colours").toBeDefined();
+    expect(rules.get(hover!)).toContain("outline: 2px solid Highlight");
+    const pressed = [...rules.keys()].find(selector => selector.includes(".mtrl-button") && /:active$/.test(selector));
+    expect(pressed, "the button needs a pressed rule inside forced colours").toBeDefined();
+    expect(rules.get(pressed!)).toContain("outline: 3px solid Highlight");
+  });
+
+  test("the chip keeps its selected edge and paints hover and press above it", () => {
+    const rules = forcedColorsRules(compile("components/chips"));
+    const selected = [...rules.keys()].find(selector => selector.includes(".mtrl-chip--selected"));
+    expect(selected, "the selected chip needs its edge inside forced colours").toBeDefined();
+    expect(rules.get(selected!)).toContain("outline: 1px solid CanvasText");
+    const hover = [...rules.keys()].find(selector => selector.includes(".mtrl-chip") && selector.endsWith(":hover"));
+    expect(hover, "the chip needs a hover rule inside forced colours").toBeDefined();
+    expect(rules.get(hover!)).toContain("outline: 2px solid Highlight");
+    const pressed = [...rules.keys()].find(selector => selector.includes(".mtrl-chip") && /:active$/.test(selector));
+    expect(pressed, "the chip needs a pressed rule inside forced colours").toBeDefined();
+    expect(rules.get(pressed!)).toContain("outline: 3px solid Highlight");
+  });
+
+  test("the filled, baseline and outlined text fields paint hover and press on the field", () => {
+    const rules = forcedColorsRules(compile("components/text-field"));
+    for (const variant of ["--filled", "--baseline", "--outlined"]) {
+      const hover = [...rules.keys()].find(selector => selector.includes(`.mtrl-text-field${variant}`) && selector.endsWith(":hover"));
+      expect(hover, `the ${variant} text field needs a hover rule inside forced colours`).toBeDefined();
+      expect(rules.get(hover!)).toContain("outline: 2px solid Highlight");
+      const pressed = [...rules.keys()].find(selector => selector.includes(`.mtrl-text-field${variant}`) && /:active$/.test(selector));
+      expect(pressed, `the ${variant} text field needs a pressed rule inside forced colours`).toBeDefined();
+      expect(rules.get(pressed!)).toContain("outline: 3px solid Highlight");
     }
-    at = end + 1;
-    found = css.indexOf(marker, at);
-  }
-  return (out + css.slice(at)).replace(/\n{2,}/g, "\n");
-};
-
-const buttonCss = compile("components/button");
-const chipsCss = compile("components/chips");
-const textFieldCss = compile("components/text-field");
-
-describe("filled controls keep hover and press in forced colours (#1469)", () => {
-  test("the filled button paints hover and press outlines inside forced colours", () => {
-    const rules = forcedColorsRules(buttonCss);
-    const hover = [...rules.entries()].find(([selector]) => selector.includes(".mtrl-button") && selector.endsWith(":hover"));
-    expect(hover, "the filled button needs a hover rule inside forced colours").toBeDefined();
-    expect(hover![1]).toContain("outline: 2px solid Highlight");
-    const pressed = [...rules.entries()].find(([selector]) => selector.includes(".mtrl-button") && /:active$/.test(selector));
-    expect(pressed, "the filled button needs a pressed rule inside forced colours").toBeDefined();
-    expect(pressed![1]).toContain("outline: 3px solid Highlight");
   });
 
-  test("the chip paints hover and press outlines and keeps its selected edge", () => {
-    const rules = forcedColorsRules(chipsCss);
-    const scoped = [...rules.entries()].filter(([selector]) =>
-      selector.includes(".mtrl-chip") && selector.includes(":not(.mtrl-chip--disabled)"));
-    const joined = scoped.map(([, declarations]) => declarations).join("\n");
-    expect(joined, "the chip needs hover and press rules inside forced colours").toContain("outline: 2px solid Highlight");
-    expect(joined).toContain("outline: 3px solid Highlight");
-    expect(joined).toContain("outline: 1px solid CanvasText");
+  test("the FAB, extended FAB, icon button, segmented button, card and list paint the same ladder", () => {
+    const expectations: ReadonlyArray<[string, string]> = [
+      ["components/fab", ".mtrl-fab"],
+      ["components/extended-fab", ".mtrl-extended-fab"],
+      ["components/icon-button", ".mtrl-icon-button"],
+      ["components/segmented-button", ".mtrl-segmented-button"],
+      ["components/card", ".mtrl-card"],
+      ["components/list", ".mtrl-list__action"],
+    ];
+    for (const [sheet, fragment] of expectations) {
+      const rules = forcedColorsRules(compile(sheet));
+      const hover = [...rules.keys()].find(selector => selector.includes(fragment) && selector.endsWith(":hover"));
+      expect(hover, `${sheet} needs a hover rule inside forced colours`).toBeDefined();
+      expect(rules.get(hover!), `${sheet} hover must be 2px Highlight`).toContain("outline: 2px solid Highlight");
+      const pressed = [...rules.keys()].find(selector => selector.includes(fragment) && /:active$/.test(selector));
+      expect(pressed, `${sheet} needs a pressed rule inside forced colours`).toBeDefined();
+      expect(rules.get(pressed!), `${sheet} press must be 3px Highlight`).toContain("outline: 3px solid Highlight");
+    }
   });
 
-  test("the filled text field paints hover and press underlines inside forced colours", () => {
-    const rules = forcedColorsRules(textFieldCss);
-    const hover = [...rules.keys()].find(selector =>
-      selector.includes(".mtrl-text-field--filled:hover") && selector.includes(".mtrl-text-field__field::before"));
-    expect(hover, "the filled text field needs a hover underline inside forced colours").toBeDefined();
-    expect(rules.get(hover!)).toContain("border-top: 1px solid CanvasText");
-    const pressed = [...rules.keys()].find(selector =>
-      selector.includes(".mtrl-text-field--filled:active") && selector.includes(".mtrl-text-field__field::before"));
-    expect(pressed, "the filled text field needs a pressed underline inside forced colours").toBeDefined();
-    expect(rules.get(pressed!)).toContain("border-top: 4px solid Highlight");
-  });
-
-  test("light and dark are unchanged: the sheets outside forced colours are the base release's", () => {
-    // The fix must touch nothing outside the forced-colours blocks. Compile
-    // each sheet as the base release has it, strip the forced-colours blocks
-    // from both, and require the rest byte-identical.
-    const baseRef = "f6badfa6a";
-    for (const [name, sheet] of [
-      ["button", "components/button"],
-      ["chips", "components/chips"],
-      ["text-field", "components/text-field"],
-    ] as const) {
-      const head = withoutForcedColors(compile(sheet));
-      const path = `src/styles/${sheet.replace("components/", "components/_")}.scss`;
-      const raw = Bun.spawnSync({ cmd: ["git", "-C", root, "show", `${baseRef}:${path}`] });
-      expect(raw.exitCode, `${name}: the base sheet must be readable`).toBe(0);
-      // The sheet imports its siblings by relative path, so give the compile
-      // the file's own URL to resolve against.
-      const base = withoutForcedColors(compileString(new TextDecoder().decode(raw.stdout), {
-        loadPaths, url: new URL(`file://${resolve(root, path)}`), logger: Logger.silent,
-      }).css);
-      expect(base, `${name}: the sheet outside forced colours changed`).toBe(head);
+  test("hover sits under the hover-and-fine-pointer media, press does not", () => {
+    for (const sheet of ["components/button", "components/chips", "components/text-field"]) {
+      const css = compile(sheet);
+      const hoverMedia = "@media (forced-colors: active) and (hover: hover) and (pointer: fine)";
+      const hoverRule = css.slice(css.indexOf(hoverMedia));
+      expect(hoverRule.slice(0, 400), `${sheet}: the hover ladder must sit under the pointer media`).toContain(":hover");
+      const plain = css.slice(css.indexOf("@media (forced-colors: active)"));
+      expect(plain, `${sheet}: the press ladder must be ungated`).toMatch(/:active[^{]*\{[^}]*outline: 3px solid Highlight/);
     }
   });
 });

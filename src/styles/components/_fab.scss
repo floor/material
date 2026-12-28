@@ -64,6 +64,10 @@ $component: '#{base.$prefix}-fab';
     $menu: '#{base.$prefix}-fab-menu';
     &:not(:focus-visible, :disabled, [aria-disabled="true"], .#{$component}--disabled, .#{$menu}--list.#{$menu}--open .#{$menu}__fab) {
       @include m.high-contrast-edge;
+
+      // The hover and pressed elevations are shadows, which forced colours
+      // strips; the shared state ladder keeps the steps (#1469).
+      @include m.high-contrast-states;
     }
   }
   

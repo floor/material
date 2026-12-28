@@ -164,6 +164,15 @@ $segment: "#{$component}__segment";
       z-index: 1;
     }
 
+    // In forced colours the segment's own outline stays and the state layers
+    // are stripped; the shared ladder keeps hover and press visible inside
+    // the outline (#1469).
+    @include m.high-contrast {
+      &:not(:focus-visible, :disabled) {
+        @include m.high-contrast-states;
+      }
+    }
+
     // Disabled: content on-surface 38%, outline on-surface 12%
     // (OutlinedSegmentedButtonTokens.Disabled*)
     &:disabled {

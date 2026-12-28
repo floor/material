@@ -474,6 +474,29 @@ $sheet-overshoot-guard: 32px;
   }
 }
 
+// Use inside high-contrast. The state ladder for every control whose state
+// layers forced colours strip (#1469): hover draws a 2px Highlight outline
+// inside the container, press a 3px one, each its own step away from rest.
+// Hover is wrapped in `@media (hover: hover) and (pointer: fine)` so a tap
+// on a touch screen does not leave the hover outline behind; press is
+// ungated, and it is written after hover so it wins their specificity tie.
+// The states page gives every state two visual indicators; in forced colours
+// the outline is the second one
+// (m3.material.io/foundations/interaction/states/states).
+@mixin high-contrast-states {
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      outline: 2px solid Highlight;
+      outline-offset: -2px;
+    }
+  }
+
+  &:active {
+    outline: 3px solid Highlight;
+    outline-offset: -3px;
+  }
+}
+
 // RTL Support
 //
 // Three forms, because the rule has to reach where it is written and resolve

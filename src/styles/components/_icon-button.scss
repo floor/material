@@ -187,6 +187,10 @@ $default-radius: calc(#{$default-size} / 2);
     @include m.high-contrast {
         &:is(.#{$component}--filled, .#{$component}--tonal):not(:focus-visible, :disabled, [aria-disabled="true"], .#{$component}--disabled) {
             @include m.high-contrast-edge;
+
+            // The filled and tonal state layers are stripped in forced
+            // colours; the shared ladder keeps hover and press (#1469).
+            @include m.high-contrast-states;
         }
     }
 

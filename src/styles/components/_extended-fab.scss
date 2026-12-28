@@ -133,6 +133,10 @@ $sizes: (
   @include m.high-contrast {
     &:not(:focus-visible, :disabled, [aria-disabled="true"], .#{$component}--disabled) {
       @include m.high-contrast-edge;
+
+      // As the FAB: the elevation steps are shadows, stripped in forced
+      // colours (#1469).
+      @include m.high-contrast-states;
     }
   }
   

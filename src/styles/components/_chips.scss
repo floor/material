@@ -291,6 +291,9 @@ $container: "#{base.$prefix}-chips";
     }
     &:hover:not(.#{$component}--disabled)::after { opacity: v.state("hover-state-layer-opacity"); }
 
+    // In forced colours the chip keeps its selected edge at rest and the
+    // shared hover and press outlines above it (#1469). The keyboard-focus
+    // guard keeps the focus layer's own signal untouched.
     @include m.high-contrast {
         &:not(.#{$component}--disabled):not(:focus-visible):not(:has(:focus-visible)) {
             &.#{$component}--selected {
@@ -298,15 +301,7 @@ $container: "#{base.$prefix}-chips";
                 outline-offset: -1px;
             }
 
-            &:hover {
-                outline: 2px solid Highlight;
-                outline-offset: -2px;
-            }
-
-            &:active {
-                outline: 3px solid Highlight;
-                outline-offset: -3px;
-            }
+            @include m.high-contrast-states;
         }
     }
     // Keyboard focus only: a click leaves no focus layer.

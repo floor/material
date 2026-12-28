@@ -129,6 +129,14 @@ $divider-height: 1px;
     &:focus-visible { @include m.focus-ring($offset: -3px, $wrap: false); }
     &:focus-visible::before { opacity: v.state("focus-state-layer-opacity"); }
     &:disabled { cursor: default; }
+
+    // In forced colours the ::before layers are stripped; the shared ladder
+    // keeps hover and press visible on the row action (#1469).
+    @include m.high-contrast {
+      &:not(:focus-visible, :disabled) {
+        @include m.high-contrast-states;
+      }
+    }
   }
   $gap: var(--#{$component}-target-gap);
   &__item + &__item > &__action { --#{$component}-target-start: calc(-1 * #{$gap}); }
