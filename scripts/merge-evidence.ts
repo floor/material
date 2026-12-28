@@ -6,6 +6,7 @@ import { posix } from "node:path";
 import {
   checkPublishJobs,
   checkRequiredJobs,
+  jobAttemptProblem,
   isIgnoredCiLabelRun,
   isOutsideContributor,
   isTeamCommit,
@@ -264,6 +265,7 @@ export interface RunInfo {
   id: number | string;
   name?: string;
   path?: string;
+  run_attempt?: number;
   display_title?: string;
   event?: string;
   status: string;
@@ -322,7 +324,7 @@ export interface EvidenceInput {
   readHeadCiFiles?: (ref: string) => HeadCiFiles | null | Promise<HeadCiFiles | null>;
   compare: (base: string, head: string) => CompareInfo | null | Promise<CompareInfo | null>;
   run: (id: string) => RunInfo | null | Promise<RunInfo | null>;
-  runJobs: (id: string) => JobSummary[] | null | Promise<JobSummary[] | null>;
+  runJobs: (id: string, attempt?: number) => JobSummary[] | null | Promise<JobSummary[] | null>;
   readCarriedPull?: (number: number) => CarriedPullEvidence | null | Promise<CarriedPullEvidence | null>;
   /** Read-only replay facts and release-branch proof for a standalone two-parent history sync. */
   historySync?: {
@@ -723,6 +725,11 @@ const signatureEvents = (comments: Comment[], reviews: Review[], rules: MergeEvi
   return { events, unknownLabSigners };
 };
 
+const runAttemptOf = (run: RunInfo | null | undefined): number | null =>
+  typeof run?.run_attempt === "number" && Number.isInteger(run.run_attempt) && run.run_attempt >= 1
+    ? run.run_attempt
+    : null;
+
 const READ_ATTEMPTS = 3;
 const MAX_RETRY_WAIT_MS = 5_000;
 
@@ -1019,21 +1026,31 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
       refused.push(`outside PR requires a green pull_request CI run at head ${head.slice(0, 12)}`);
     } else {
       const id = String(latestCi.id);
-      const { value: jobs, transient } = await readAvailable(() => input.runJobs(id));
-      if (!jobs) {
-        (transient ? missing : refused).push(`outside PR CI run ${id} jobs could not be read${transient ? "" : " (not found)"}`);
+      const attempt = runAttemptOf(latestCi);
+      if (attempt === null) {
+        refused.push(`outside PR CI run ${id} run_attempt is ${String(latestCi.run_attempt ?? "missing")} (expected a positive integer)`);
       } else {
-        // The workflow's aggregate knows which browser and comparator jobs
-        // were required. A local-gate shortcut can also report green, but its
-        // changes job never classified the pull request.
-        const changes = jobs.find((job) => job.name === "changes");
-        const aggregate = jobs.find((job) => job.name === "ci-ok");
-        if (changes?.conclusion !== "success") {
-          refused.push(`outside PR CI run ${id} changes classification: ${changes?.conclusion ?? "missing"}`);
-        } else if (aggregate?.conclusion !== "success") {
-          refused.push(`outside PR CI run ${id} aggregate ci-ok: ${aggregate?.conclusion ?? "missing"}`);
+        const { value: jobs, transient } = await readAvailable(() => input.runJobs(id, attempt));
+        if (!jobs) {
+          (transient ? missing : refused).push(`outside PR CI run ${id} jobs could not be read${transient ? "" : " (not found)"}`);
         } else {
-          fullCi = [id];
+          const attemptProblem = jobAttemptProblem(jobs, attempt);
+          if (attemptProblem) {
+            refused.push(`outside PR CI run ${id} ${attemptProblem}`);
+          } else {
+            // The workflow's aggregate knows which browser and comparator jobs
+            // were required. A local-gate shortcut can also report green, but its
+            // changes job never classified the pull request.
+            const changes = jobs.find((job) => job.name === "changes");
+            const aggregate = jobs.find((job) => job.name === "ci-ok");
+            if (changes?.conclusion !== "success") {
+              refused.push(`outside PR CI run ${id} changes classification: ${changes?.conclusion ?? "missing"}`);
+            } else if (aggregate?.conclusion !== "success") {
+              refused.push(`outside PR CI run ${id} aggregate ci-ok: ${aggregate?.conclusion ?? "missing"}`);
+            } else {
+              fullCi = [id];
+            }
+          }
         }
       }
     }
@@ -1069,20 +1086,22 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
         }
         return read;
       };
-      const readFullCiJobs = async (id: string) => {
-        let read = fullCiJobsReads.get(id);
+      const readFullCiJobs = async (id: string, attempt: number) => {
+        const key = `${id}#${attempt}`;
+        let read = fullCiJobsReads.get(key);
         if (!read) {
-          read = await readAvailable(() => input.runJobs(id));
-          fullCiJobsReads.set(id, read);
+          read = await readAvailable(() => input.runJobs(id, attempt));
+          fullCiJobsReads.set(key, read);
         }
         return read;
       };
       for (const id of fullCi) {
         const runRead = await readFullCiRun(id);
         const run = runRead.value;
-        if (run && run.name === CI_WORKFLOW_NAME && run.path === CI_WORKFLOW_PATH &&
+        const attempt = runAttemptOf(run);
+        if (run && attempt !== null && run.name === CI_WORKFLOW_NAME && run.path === CI_WORKFLOW_PATH &&
             run.head_sha === head && run.status === "completed" && run.conclusion === "success") {
-          await readFullCiJobs(id);
+          await readFullCiJobs(id, attempt);
         }
       }
       const fullCiCheckForCoverage = (id: string, expectedHead: string): FullCiVerification => {
@@ -1104,11 +1123,19 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
         if (run.conclusion !== "success") {
           return { ok: false, reason: `named full CI run ${id} conclusion is ${run.conclusion ?? "none"}, not success` };
         }
-        const jobsRead = fullCiJobsReads.get(id);
+        const attempt = runAttemptOf(run);
+        if (attempt === null) {
+          return { ok: false, reason: `named full CI run ${id} run_attempt is ${String(run.run_attempt ?? "missing")} (expected a positive integer)` };
+        }
+        const jobsRead = fullCiJobsReads.get(`${id}#${attempt}`);
         if (!jobsRead?.value) {
           return { ok: false, reason: `named full CI run ${id} jobs could not be read${jobsRead?.transient ? "" : " (not found)"}` };
         }
-        return { ok: true, jobs: jobsRead.value };
+        const attemptProblem = jobAttemptProblem(jobsRead.value, attempt);
+        if (attemptProblem) {
+          return { ok: false, reason: `named full CI run ${id} ${attemptProblem}` };
+        }
+        return { ok: true, jobs: jobsRead.value, runAttempt: attempt };
       };
       const comparison = { base: next ?? branchTip, branch: pull.base.ref, head };
       let requireFullGroups: boolean;
@@ -1269,18 +1296,28 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
         } else if (run.conclusion !== "success") {
           refused.push(`named full CI run ${id} conclusion is ${run.conclusion ?? "none"}, not success`);
         } else {
-          const { value: jobs, transient: jobsDeferred } = await readFullCiJobs(id);
-          if (!jobs) {
-            (jobsDeferred ? missing : refused).push(`named full CI run ${id} jobs could not be read${jobsDeferred ? "" : " (not found)"}`);
-            pendingHeaderFullCi ||= jobsDeferred && headerFullCiIds.has(id);
+          const attempt = runAttemptOf(run);
+          if (attempt === null) {
+            refused.push(`named full CI run ${id} run_attempt is ${String(run.run_attempt ?? "missing")} (expected a positive integer)`);
           } else {
-            const badFamilies = pull.base.ref === "main"
-              ? (coverageUnavailable && !packageEvidenceInvalid ? [] : checkPublishJobs(jobs, releaseType ?? "minor"))
-              : checkRequiredJobs(jobs);
-            if (badFamilies.length > 0) {
-              refused.push(`named full CI run ${id} full job families: ${badFamilies.join("; ")}`);
-            } else if (headerFullCiIds.has(id)) {
-              greenHeaderFullCi++;
+            const { value: jobs, transient: jobsDeferred } = await readFullCiJobs(id, attempt);
+            if (!jobs) {
+              (jobsDeferred ? missing : refused).push(`named full CI run ${id} jobs could not be read${jobsDeferred ? "" : " (not found)"}`);
+              pendingHeaderFullCi ||= jobsDeferred && headerFullCiIds.has(id);
+            } else {
+              const attemptProblem = jobAttemptProblem(jobs, attempt);
+              if (attemptProblem) {
+                refused.push(`named full CI run ${id} ${attemptProblem}`);
+              } else {
+                const badFamilies = pull.base.ref === "main"
+                  ? (coverageUnavailable && !packageEvidenceInvalid ? [] : checkPublishJobs(jobs, releaseType ?? "minor"))
+                  : checkRequiredJobs(jobs);
+                if (badFamilies.length > 0) {
+                  refused.push(`named full CI run ${id} full job families: ${badFamilies.join("; ")}`);
+                } else if (headerFullCiIds.has(id)) {
+                  greenHeaderFullCi++;
+                }
+              }
             }
           }
         }
@@ -1635,16 +1672,16 @@ const readHeadCiFilesAtGithub = async (request: Request, ref: string): Promise<H
   return { ciChecksSource, manifests };
 };
 
-const listRunJobs = async (request: Request, id: string): Promise<JobSummary[] | null> => {
+const listRunJobs = async (request: Request, id: string, attempt: number): Promise<JobSummary[] | null> => {
   const jobs: JobSummary[] = [];
   let totalCount: number | undefined;
   for (let page = 1; ; page++) {
     if (page > 1000) throw new Error(`run ${id} jobs list did not finish paginating`);
-    const response = await request(`actions/runs/${id}/jobs?per_page=100&page=${page}`);
+    const response = await request(`actions/runs/${id}/attempts/${attempt}/jobs?per_page=100&page=${page}`);
     if (response.status === 404) return null;
     const data = await readJson<{
       total_count?: unknown;
-      jobs?: { name?: unknown; conclusion?: unknown; status?: unknown }[];
+      jobs?: { name?: unknown; conclusion?: unknown; status?: unknown; run_attempt?: unknown }[];
     }>(response, `run ${id} jobs`);
     if (!Array.isArray(data.jobs)) throw new Error(`run ${id} jobs page ${page} did not return a jobs array`);
     if (typeof data.total_count === "number" && Number.isFinite(data.total_count)) totalCount = data.total_count;
@@ -1654,6 +1691,7 @@ const listRunJobs = async (request: Request, id: string): Promise<JobSummary[] |
         name: String(job.name ?? ""),
         conclusion: typeof job.conclusion === "string" ? job.conclusion : null,
         status: typeof job.status === "string" ? job.status : null,
+        run_attempt: typeof job.run_attempt === "number" && Number.isInteger(job.run_attempt) ? job.run_attempt : null,
       });
     }
     if (pageJobs.length < 100 || (typeof totalCount === "number" && jobs.length >= totalCount)) break;
@@ -2108,7 +2146,10 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
           if (response.status === 404) return null;
           return await readJson<RunInfo>(response, `run ${id}`);
         },
-        runJobs: id => listRunJobs(readRequest, id),
+        runJobs: (id, attempt) => {
+          if (attempt === undefined) return Promise.reject(new Error(`run ${id} jobs request needs a run attempt`));
+          return listRunJobs(readRequest, id, attempt);
+        },
         readHeadCiFiles: ref => readHeadCiFilesAtGithub(readRequest, ref),
         readCarriedPull: number => readCarriedPullEvidence(readRequest, number),
         removedFiles,

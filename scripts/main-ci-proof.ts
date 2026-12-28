@@ -68,6 +68,7 @@ export interface JobSummary {
   name: string;
   conclusion: string | null;
   status?: string | null;
+  run_attempt?: number | null;
 }
 
 /** A job that exists in a completed success state. Missing status is accepted for legacy fixtures. */
@@ -76,6 +77,17 @@ export const isCompletedSuccessJob = (job: JobSummary): boolean =>
 
 export const jobState = (job: JobSummary): string =>
   (job.status && job.status !== "completed" ? job.status : job.conclusion) || "unknown";
+
+/** Why any job in the list is not from the expected run attempt, or null when every job matches. */
+export function jobAttemptProblem(jobs: readonly JobSummary[], runAttempt: number): string | null {
+  for (const job of jobs) {
+    if (job.run_attempt !== runAttempt) {
+      const actual = job.run_attempt === undefined || job.run_attempt === null ? "missing" : String(job.run_attempt);
+      return `${job.name || "job"}: run_attempt ${actual} does not match ${runAttempt}`;
+    }
+  }
+  return null;
+}
 
 /** Why a named CI job is not a completed success, or null when it is. */
 export function jobCoverageProblem(jobs: readonly JobSummary[], name: string): string | null {
@@ -719,7 +731,7 @@ export function ghEvidence(repository: string): PublishEvidence {
       const out = await command([
         "gh", "api", "--paginate",
         `repos/${repository}/actions/runs/${run}/jobs?per_page=100`,
-        "--jq", ".jobs[] | {name, conclusion, status}",
+        "--jq", ".jobs[] | {name, conclusion, status, run_attempt}",
       ]);
       return out.split("\n").filter(Boolean).map((line) => JSON.parse(line) as JobSummary);
     },

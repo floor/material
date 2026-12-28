@@ -41,7 +41,7 @@ const RELEASE_LOG_8072682274 = readFileSync(
   "utf8",
 );
 
-type JobFixture = { name: string; status: string; conclusion: string };
+type JobFixture = { name: string; status: string; conclusion: string; run_attempt?: number };
 const CI_RUN_JOBS = JSON.parse(
   readFileSync(resolve(import.meta.dir, "fixtures/ci-run-jobs.json"), "utf8"),
 ) as Record<string, JobFixture[]>;
@@ -51,14 +51,14 @@ const FULL_CI_JOBS = CI_RUN_JOBS[FULL_CI_RUN]!;
 const SMALL_CI_JOBS = CI_RUN_JOBS[SMALL_CI_RUN]!;
 const COMPLETE_CI_JOBS: JobFixture[] = [
   ...FULL_CI_JOBS,
-  { name: "browser (forced-colors-edges-firefox)", status: "completed", conclusion: "success" },
-  { name: "browser (ssr-upgrade-webkit)", status: "completed", conclusion: "success" },
+  { name: "browser (forced-colors-edges-firefox)", status: "completed", conclusion: "success", run_attempt: 1 },
+  { name: "browser (ssr-upgrade-webkit)", status: "completed", conclusion: "success", run_attempt: 1 },
 ];
 
 const fullCiVerifier = (runId: string, jobs: readonly JobFixture[]) =>
   (id: string, head: string) => ({
     ok: id === runId && head === HEAD,
-    ...(id === runId && head === HEAD ? { jobs } : {}),
+    ...(id === runId && head === HEAD ? { jobs, runAttempt: 1 } : {}),
   });
 
 const BASE = "393aaf84e0ed5358f4f2b5039437176b56566611";
@@ -597,16 +597,22 @@ describe("scripts/gate-log.ts", () => {
       writeFileSync(fake, `
 const path = process.argv[3] ?? "";
 if (path.endsWith("/actions/runs/50707464547")) {
-  console.log(JSON.stringify({ status: "completed", conclusion: "success", head_sha: ${JSON.stringify(HEAD)} }));
-} else if (path.includes("/actions/runs/50707464547/jobs")) {
+  console.log(JSON.stringify({
+    status: "completed",
+    conclusion: "success",
+    head_sha: ${JSON.stringify(HEAD)},
+    path: ".github/workflows/ci.yml",
+    run_attempt: 1,
+  }));
+} else if (path.includes("/actions/runs/50707464547/attempts/1/jobs")) {
   const page = Number(new URL("https://x/" + path).searchParams.get("page") ?? "1");
   if (page === 2 && process.env.MTRL_FAKE_GH_FAIL === "1") {
     console.error("page two unavailable");
     process.exit(1);
   }
   const jobs = page === 1
-    ? Array.from({ length: 100 }, (_, i) => ({ name: "filler-" + i, status: "completed", conclusion: "success" }))
-    : [{ name: "browser (host-01)", status: "completed", conclusion: "success" }];
+    ? Array.from({ length: 100 }, (_, i) => ({ name: "filler-" + i, status: "completed", conclusion: "success", run_attempt: 1 }))
+    : [{ name: "browser (host-01)", status: "completed", conclusion: "success", run_attempt: 1 }];
   console.log(JSON.stringify({ total_count: 101, jobs }));
 } else {
   console.error("unexpected path " + path);
@@ -635,6 +641,78 @@ if (path.endsWith("/actions/runs/50707464547")) {
       const failed = run(true);
       expect(failed.ok).toBe(false);
       expect(failed.reason).toMatch(/page 2/);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test("verifyFullCiRun checks workflow path, run_attempt and attempt-scoped jobs", () => {
+    const dir = mkdtempSync(join(tmpdir(), "gate-log-full-ci-attempt."));
+    try {
+      const fake = join(dir, "fake-gh.ts");
+      writeFileSync(fake, `
+import { appendFileSync } from "node:fs";
+const path = process.argv[3] ?? "";
+const mode = process.env.MTRL_FAKE_MODE ?? "ok";
+if (process.env.MTRL_FAKE_LOG) appendFileSync(process.env.MTRL_FAKE_LOG, path + "\\n");
+if (path.endsWith("/actions/runs/50707464547")) {
+  const base = { status: "completed", conclusion: "success", head_sha: ${JSON.stringify(HEAD)} };
+  if (mode === "wrong-path") {
+    console.log(JSON.stringify({ ...base, path: ".github/workflows/publish.yml", run_attempt: 1 }));
+  } else if (mode === "missing-attempt") {
+    console.log(JSON.stringify({ ...base, path: ".github/workflows/ci.yml" }));
+  } else {
+    console.log(JSON.stringify({ ...base, path: ".github/workflows/ci.yml", run_attempt: 2 }));
+  }
+} else if (path.includes("/actions/runs/50707464547/attempts/2/jobs")) {
+  const jobAttempt = mode === "job-mismatch" ? 1 : 2;
+  console.log(JSON.stringify({
+    total_count: 1,
+    jobs: [{ name: "browser (host-01)", status: "completed", conclusion: "success", run_attempt: jobAttempt }],
+  }));
+} else {
+  console.error("unexpected path " + path);
+  process.exit(1);
+}
+`);
+      const gh = join(dir, "gh");
+      writeFileSync(gh, `#!/bin/sh\nexec ${JSON.stringify(process.execPath)} ${JSON.stringify(fake)} "$@"\n`, { mode: 0o755 });
+      const moduleUrl = new URL("../../scripts/gate-log.ts", import.meta.url).href;
+      const run = (mode: string, logPath?: string) => {
+        const env: Record<string, string> = { ...process.env, PATH: `${dir}:${process.env.PATH ?? ""}`, MTRL_FAKE_MODE: mode };
+        if (logPath) env.MTRL_FAKE_LOG = logPath;
+        else delete env.MTRL_FAKE_LOG;
+        const child = Bun.spawnSync([
+          process.execPath,
+          "-e",
+          `import { verifyFullCiRun } from ${JSON.stringify(moduleUrl)}; console.log(JSON.stringify(verifyFullCiRun("50707464547", ${JSON.stringify(HEAD)})));`,
+        ], { env, stdout: "pipe", stderr: "pipe" });
+        expect(child.exitCode, child.stderr.toString()).toBe(0);
+        return JSON.parse(child.stdout.toString()) as {
+          ok: boolean;
+          reason?: string;
+          runAttempt?: number;
+          jobs?: JobFixture[];
+        };
+      };
+      const logPath = join(dir, "paths.log");
+      const ok = run("ok", logPath);
+      expect(ok.ok, ok.reason).toBe(true);
+      expect(ok.runAttempt).toBe(2);
+      expect(ok.jobs?.[0]?.run_attempt).toBe(2);
+      expect(readFileSync(logPath, "utf8")).toContain("/actions/runs/50707464547/attempts/2/jobs?per_page=100&page=1");
+
+      const mismatch = run("job-mismatch");
+      expect(mismatch.ok).toBe(false);
+      expect(mismatch.reason).toMatch(/run_attempt/);
+
+      const missingAttempt = run("missing-attempt");
+      expect(missingAttempt.ok).toBe(false);
+      expect(missingAttempt.reason).toMatch(/run_attempt/);
+
+      const wrongPath = run("wrong-path");
+      expect(wrongPath.ok).toBe(false);
+      expect(wrongPath.reason).toMatch(/workflow|path/i);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

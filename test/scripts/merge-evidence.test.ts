@@ -508,12 +508,12 @@ describe("merge evidence", () => {
       expectedJobs: [],
       requireFullGroups: false,
       runJobs: () => [
-        { name: "static", conclusion: "success" },
-        { name: "build", conclusion: "success" },
-        { name: "package", conclusion: "success" },
-        { name: "browser (host-01)", conclusion: "success" },
-        { name: "comparator (material-elements)", conclusion: "success" },
-        { name: "ci-ok", conclusion: "success" },
+        { name: "static", conclusion: "success", run_attempt: 1 },
+        { name: "build", conclusion: "success", run_attempt: 1 },
+        { name: "package", conclusion: "success", run_attempt: 1 },
+        { name: "browser (host-01)", conclusion: "success", run_attempt: 1 },
+        { name: "comparator (material-elements)", conclusion: "success", run_attempt: 1 },
+        { name: "ci-ok", conclusion: "success", run_attempt: 1 },
       ],
     }));
     expect(passed.ok, passed.gaps.join("\n")).toBe(true);
@@ -657,6 +657,42 @@ describe("merge evidence", () => {
     }
   });
 
+  test("named Full CI row proof uses the verified run attempt and refuses attempt mismatches", async () => {
+    const body = appendFullGroupRows(gateLog(text => text.replace(
+      "| browser | `bun run core:check` | pass | 210 |",
+      "| browser | `bun run core:check` | n/a: covered by Full CI 12345678 | 0 |",
+    )));
+    const baseRun = { ...clone(fixture.runs["12345678"]), run_attempt: 2 };
+    const attempt2Jobs = FULL_CI_JOBS.map(job => ({ ...job, run_attempt: 2 }));
+    const attempts: Array<number | undefined> = [];
+    const good = await verifyEvidence(input({
+      body,
+      run: () => baseRun,
+      runJobs: (_id, attempt) => {
+        attempts.push(attempt);
+        return attempt2Jobs;
+      },
+    }));
+    expect(good.ok, good.gaps.join("\n")).toBe(true);
+    expect(attempts).toContain(2);
+
+    const mismatchedJobs = await verifyEvidence(input({
+      body,
+      run: () => baseRun,
+      runJobs: () => FULL_CI_JOBS,
+    }));
+    expect(mismatchedJobs.ok).toBe(false);
+    expect(mismatchedJobs.gaps.join("\n")).toContain("run_attempt");
+
+    const missingAttempt = await verifyEvidence(input({
+      body,
+      run: () => ({ ...baseRun, run_attempt: undefined }),
+      runJobs: () => attempt2Jobs,
+    }));
+    expect(missingAttempt.ok).toBe(false);
+    expect(missingAttempt.gaps.join("\n")).toContain("run_attempt");
+  });
+
   test("real push-to-next run covers host rows on its small job list and names missing shards", async () => {
     const baseMain = "b03d023a90000000000000000000000000000000";
     const patchHead = "73b15bbe70000000000000000000000000000000";
@@ -725,6 +761,7 @@ describe("merge evidence", () => {
         head_sha: patchHead,
         head_branch: "release/3.21.1",
         status: "completed",
+        run_attempt: 1,
         conclusion: "success",
       }),
       runJobs: () => SMALL_CI_JOBS,
@@ -933,14 +970,15 @@ describe("merge evidence", () => {
     const page1 = Array.from({ length: 100 }, (_, index) => ({
       name: index === 0 ? "build" : index === 1 ? "package" : index === 2 ? "comparator (material-elements)" : `filler-${index}`,
       status: "completed",
+      run_attempt: 1,
       conclusion: "success",
     }));
-    const page2 = [{ name: "browser (components-a)", status: "completed", conclusion: "success" }];
+    const page2 = [{ name: "browser (components-a)", status: "completed", conclusion: "success", run_attempt: 1 }];
     for (const failPage2 of [false, true]) {
       const pages: string[] = [];
       const base = defaultMockHandler(overrides);
       await withMockGitHub((req, url) => {
-        if (url.pathname.endsWith("/actions/runs/12345678/jobs")) {
+        if (url.pathname.endsWith("/actions/runs/12345678/attempts/1/jobs")) {
           const page = url.searchParams.get("page") ?? "1";
           pages.push(page);
           if (page === "2" && failPage2) return Response.json({ message: "Service Unavailable" }, { status: 503 });
@@ -2232,8 +2270,8 @@ describe("merge evidence", () => {
     expect(missingOurTrailer.gaps.join("\n")).toMatch(/Agent trailer/i);
 
     const ciVerdict = [
-      { name: "changes", conclusion: "success" },
-      { name: "ci-ok", conclusion: "success" },
+      { name: "changes", conclusion: "success", run_attempt: 1 },
+      { name: "ci-ok", conclusion: "success", run_attempt: 1 },
     ];
     const unlinked = await verifyEvidence(input({
       pull: outsidePull,
@@ -2248,9 +2286,9 @@ describe("merge evidence", () => {
 
     const docsSkipJobs = [
       ...ciVerdict,
-      { name: "static", conclusion: "success" },
-      { name: "browser", conclusion: "skipped" },
-      { name: "comparators", conclusion: "skipped" },
+      { name: "static", conclusion: "success", run_attempt: 1 },
+      { name: "browser", conclusion: "skipped", run_attempt: 1 },
+      { name: "comparators", conclusion: "skipped", run_attempt: 1 },
     ];
     const docsCi = await verifyEvidence(input({
       pull: outsidePull,
@@ -2276,8 +2314,8 @@ describe("merge evidence", () => {
       reviews: [],
       headRuns: [skippedCiRun],
       jobOverride: { "55555555": [
-        { name: "changes", conclusion: "skipped" },
-        { name: "ci-ok", conclusion: "success" },
+        { name: "changes", conclusion: "skipped", run_attempt: 1 },
+        { name: "ci-ok", conclusion: "success", run_attempt: 1 },
       ] },
     }));
     expect(skippedCi.ok).toBe(false);
@@ -2330,8 +2368,8 @@ describe("merge evidence", () => {
       pull_requests: [],
     };
     const ciVerdict = [
-      { name: "changes", conclusion: "success" },
-      { name: "ci-ok", conclusion: "success" },
+      { name: "changes", conclusion: "success", run_attempt: 1 },
+      { name: "ci-ok", conclusion: "success", run_attempt: 1 },
     ];
     const makeOutsideCommit = (message: string, sha = fixture.head) => ({
       sha,
@@ -2944,8 +2982,8 @@ describe("merge evidence", () => {
     };
     const ciJobs = [
       ...fixture.jobs["12345678"],
-      { name: "changes", conclusion: "success" },
-      { name: "ci-ok", conclusion: "success" },
+      { name: "changes", conclusion: "success", run_attempt: 1 },
+      { name: "ci-ok", conclusion: "success", run_attempt: 1 },
     ];
     const dir = mkdtempSync(join(tmpdir(), "merge-evidence-ci-wake-"));
     const ciEventPath = join(dir, "ci-event.json");
@@ -2968,7 +3006,7 @@ describe("merge evidence", () => {
           if (url.pathname.endsWith("/pulls") && url.searchParams.get("state") === "open") return Response.json([outsidePull]);
           if (url.pathname.endsWith(`/pulls/${outsidePull.number}/commits`)) return Response.json([outsideCommit]);
           if (url.pathname.endsWith("/actions/workflows/ci.yml/runs")) return Response.json({ workflow_runs: [matchingForkCiRun] });
-          if (url.pathname.includes("/actions/runs/12345678/jobs")) return Response.json({ total_count: ciJobs.length, jobs: ciJobs });
+          if (url.pathname.includes("/actions/runs/12345678/attempts/1/jobs")) return Response.json({ total_count: ciJobs.length, jobs: ciJobs });
           return defaultMockHandler()(req, url);
         },
         async (env, calls) => {
@@ -3022,15 +3060,16 @@ describe("merge evidence", () => {
       head_repository: { id: 1, full_name: rules.repository },
       pull_requests: [{ number: 2018 }],
       status: "completed",
+      run_attempt: 1,
       conclusion: "success",
     };
     const ciJobs = [
-      { name: "changes", conclusion: "success" },
-      { name: "build", conclusion: "success" },
-      { name: "package", conclusion: "success" },
-      { name: "browser (host-01)", conclusion: "success" },
-      { name: "comparator (material-elements)", conclusion: "success" },
-      { name: "ci-ok", conclusion: "success" },
+      { name: "changes", conclusion: "success", run_attempt: 1 },
+      { name: "build", conclusion: "success", run_attempt: 1 },
+      { name: "package", conclusion: "success", run_attempt: 1 },
+      { name: "browser (host-01)", conclusion: "success", run_attempt: 1 },
+      { name: "comparator (material-elements)", conclusion: "success", run_attempt: 1 },
+      { name: "ci-ok", conclusion: "success", run_attempt: 1 },
     ];
     const gateLogFor = (head: string, next: string) =>
       gateLog(body =>
@@ -3236,24 +3275,25 @@ describe("merge evidence", () => {
       head_sha: head3210,
       head_branch: "release/3.21.0",
       status: "completed",
+      run_attempt: 1,
       conclusion: "success",
     };
     const ciJobs = [
-      { name: "static", conclusion: "success" },
-      { name: "build", conclusion: "success" },
-      { name: "package", conclusion: "success" },
-      { name: "browser (host-01)", conclusion: "success" },
-      { name: "comparator (material-elements)", conclusion: "success" },
-      { name: "ci-ok", conclusion: "success" },
+      { name: "static", conclusion: "success", run_attempt: 1 },
+      { name: "build", conclusion: "success", run_attempt: 1 },
+      { name: "package", conclusion: "success", run_attempt: 1 },
+      { name: "browser (host-01)", conclusion: "success", run_attempt: 1 },
+      { name: "comparator (material-elements)", conclusion: "success", run_attempt: 1 },
+      { name: "ci-ok", conclusion: "success", run_attempt: 1 },
     ];
     // Real scoped patch CI run into main: comparators are skipped because full=false; ci-ok accepts the skip.
     const scopedPatchCiJobs = [
-      { name: "static", conclusion: "success" },
-      { name: "build", conclusion: "success" },
-      { name: "package", conclusion: "success" },
-      { name: "browser (host-01)", conclusion: "success" },
-      { name: "comparator (material-elements)", conclusion: "skipped" },
-      { name: "ci-ok", conclusion: "success" },
+      { name: "static", conclusion: "success", run_attempt: 1 },
+      { name: "build", conclusion: "success", run_attempt: 1 },
+      { name: "package", conclusion: "success", run_attempt: 1 },
+      { name: "browser (host-01)", conclusion: "success", run_attempt: 1 },
+      { name: "comparator (material-elements)", conclusion: "skipped", run_attempt: 1 },
+      { name: "ci-ok", conclusion: "success", run_attempt: 1 },
     ];
     const ev = await verifyEvidence({
       rules,
@@ -3323,24 +3363,25 @@ describe("merge evidence", () => {
       head_sha: sha,
       head_branch: branch,
       status: "completed",
+      run_attempt: 1,
       conclusion: "success",
     });
     const ciJobs = [
-      { name: "static", conclusion: "success" },
-      { name: "build", conclusion: "success" },
-      { name: "package", conclusion: "success" },
-      { name: "browser (host-01)", conclusion: "success" },
-      { name: "comparator (material-elements)", conclusion: "success" },
-      { name: "ci-ok", conclusion: "success" },
+      { name: "static", conclusion: "success", run_attempt: 1 },
+      { name: "build", conclusion: "success", run_attempt: 1 },
+      { name: "package", conclusion: "success", run_attempt: 1 },
+      { name: "browser (host-01)", conclusion: "success", run_attempt: 1 },
+      { name: "comparator (material-elements)", conclusion: "success", run_attempt: 1 },
+      { name: "ci-ok", conclusion: "success", run_attempt: 1 },
     ];
     // Real scoped patch CI run into main: comparators are skipped because full=false; ci-ok accepts the skip.
     const scopedPatchCiJobs = [
-      { name: "static", conclusion: "success" },
-      { name: "build", conclusion: "success" },
-      { name: "package", conclusion: "success" },
-      { name: "browser (host-01)", conclusion: "success" },
-      { name: "comparator (material-elements)", conclusion: "skipped" },
-      { name: "ci-ok", conclusion: "success" },
+      { name: "static", conclusion: "success", run_attempt: 1 },
+      { name: "build", conclusion: "success", run_attempt: 1 },
+      { name: "package", conclusion: "success", run_attempt: 1 },
+      { name: "browser (host-01)", conclusion: "success", run_attempt: 1 },
+      { name: "comparator (material-elements)", conclusion: "skipped", run_attempt: 1 },
+      { name: "ci-ok", conclusion: "success", run_attempt: 1 },
     ];
     const signsFor = (sha: string) => [
       {
@@ -3801,12 +3842,12 @@ describe("merge evidence", () => {
       compare: () => ({ status: "ahead", ahead_by: 1, behind_by: 0 }),
       run: () => ciRunFor(buttonHead, "release/3.21.2"),
       runJobs: () => [
-        { name: "static", conclusion: "success" },
-        { name: "build", conclusion: "success" },
-        { name: "package", conclusion: "success" },
-        { name: "browser (host-01)", conclusion: "failure" },
-        { name: "comparator (material-elements)", conclusion: "skipped" },
-        { name: "ci-ok", conclusion: "success" },
+        { name: "static", conclusion: "success", run_attempt: 1 },
+        { name: "build", conclusion: "success", run_attempt: 1 },
+        { name: "package", conclusion: "success", run_attempt: 1 },
+        { name: "browser (host-01)", conclusion: "failure", run_attempt: 1 },
+        { name: "comparator (material-elements)", conclusion: "skipped", run_attempt: 1 },
+        { name: "ci-ok", conclusion: "success", run_attempt: 1 },
       ],
     });
     expect(redBrowserPatch.ok).toBe(false);
@@ -3916,12 +3957,12 @@ describe("merge evidence", () => {
       compare: () => ({ status: "ahead", ahead_by: 1, behind_by: 0 }),
       run: () => ciRunFor(docsHead, "release/3.21.2"),
       runJobs: () => [
-        { name: "static", conclusion: "success" },
-        { name: "build", conclusion: "skipped" },
-        { name: "package", conclusion: "skipped" },
-        { name: "browser (host-01)", conclusion: "skipped" },
-        { name: "comparator (material-elements)", conclusion: "skipped" },
-        { name: "ci-ok", conclusion: "success" },
+        { name: "static", conclusion: "success", run_attempt: 1 },
+        { name: "build", conclusion: "skipped", run_attempt: 1 },
+        { name: "package", conclusion: "skipped", run_attempt: 1 },
+        { name: "browser (host-01)", conclusion: "skipped", run_attempt: 1 },
+        { name: "comparator (material-elements)", conclusion: "skipped", run_attempt: 1 },
+        { name: "ci-ok", conclusion: "success", run_attempt: 1 },
       ],
     });
     expect(docsWithCiEv.ok, docsWithCiEv.gaps.join("\n")).toBe(true);

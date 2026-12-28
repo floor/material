@@ -23,7 +23,7 @@ import { assertCleanCheckoutAtHead, countReferenceTests, discoverTestFiles, read
 import { browserShardForCheck, declaredEnginesOfCheck, enginesForBrowserCheck, GROUPS, selectionRequiresFullGroups } from "./ci-checks";
 import { parseCheckManifest } from "./ci-check-manifests";
 import { formatCheckCommand, normalizeExpectedCommand } from "./ci-check-plan";
-import { jobCoverageProblem, type JobSummary } from "./main-ci-proof";
+import { jobAttemptProblem, jobCoverageProblem, type JobSummary } from "./main-ci-proof";
 import { noBrowserUnitsResult, planBrowserChecks, withBrowserSpecs, type BrowserGatePlan, type BrowserGateUnit } from "./gate-browser-plan";
 import { planDigest, readRunEvidence, RUN_SCOPES, verifyStaticBuildReceipt, type LanePacking, type RunItem, type RunMode, type RunScope, type RunStart } from "./gate-run-evidence";
 import { laneOfChangedFiles, parseGateLog, resolveThemeCorePaths, type MergeEvidenceRules, type ParsedGateLog } from "./merge-evidence";
@@ -69,6 +69,8 @@ export interface FullCiVerification {
   reason?: string;
   /** Jobs of the verified run; required to prove each `n/a: covered by Full CI` row. */
   jobs?: readonly JobSummary[];
+  /** Attempt whose job list was verified. */
+  runAttempt?: number;
 }
 
 export type FullCiChecker = (runId: string, head: string) => FullCiVerification;
@@ -671,9 +673,18 @@ export function verifyFullCiRun(runId: string, head: string, repo = "floor/mater
   };
   const runRead = read(`repos/${repo}/actions/runs/${runId}`);
   if (!runRead.ok) return { ok: false, reason: runRead.reason ?? `gh api failed for Full CI ${runId}` };
-  const data = runRead.data as { status?: string; conclusion?: string | null; head_sha?: string } | null;
+  const data = runRead.data as {
+    status?: string;
+    conclusion?: string | null;
+    head_sha?: string;
+    path?: string;
+    run_attempt?: number;
+  } | null;
   if (!data || typeof data !== "object") {
     return { ok: false, reason: `unparseable gh api response for Full CI ${runId}` };
+  }
+  if (data.path !== ".github/workflows/ci.yml") {
+    return { ok: false, reason: `Full CI ${runId} workflow path is ${data.path ?? "missing"} (expected .github/workflows/ci.yml)` };
   }
   if (data.status !== "completed") {
     return { ok: false, reason: `Full CI ${runId} status is ${data.status ?? "unknown"} (expected completed)` };
@@ -684,11 +695,15 @@ export function verifyFullCiRun(runId: string, head: string, repo = "floor/mater
   if (data.head_sha !== head) {
     return { ok: false, reason: `Full CI ${runId} head_sha is ${data.head_sha ?? "missing"} (expected ${head})` };
   }
+  if (typeof data.run_attempt !== "number" || !Number.isInteger(data.run_attempt) || data.run_attempt < 1) {
+    return { ok: false, reason: `Full CI ${runId} run_attempt is ${String(data.run_attempt ?? "missing")} (expected a positive integer)` };
+  }
+  const runAttempt = data.run_attempt;
   const jobs: JobSummary[] = [];
   let totalCount: number | undefined;
   for (let page = 1; ; page++) {
     if (page > 1000) return { ok: false, reason: `Full CI ${runId} jobs list did not finish paginating` };
-    const jobRead = read(`repos/${repo}/actions/runs/${runId}/jobs?per_page=100&page=${page}`);
+    const jobRead = read(`repos/${repo}/actions/runs/${runId}/attempts/${runAttempt}/jobs?per_page=100&page=${page}`);
     if (!jobRead.ok) {
       return { ok: false, reason: `gh api failed for Full CI ${runId} jobs page ${page}: ${jobRead.reason ?? "unknown failure"}` };
     }
@@ -700,14 +715,21 @@ export function verifyFullCiRun(runId: string, head: string, repo = "floor/mater
       totalCount = pageData.total_count;
     }
     for (const raw of pageData.jobs) {
-      const job = raw as { name?: unknown; conclusion?: unknown; status?: unknown } | null;
+      const job = raw as { name?: unknown; conclusion?: unknown; status?: unknown; run_attempt?: unknown } | null;
       if (!job || typeof job !== "object" || typeof job.name !== "string" || !job.name) {
         return { ok: false, reason: `unparseable gh api job in Full CI ${runId} page ${page}` };
+      }
+      if (typeof job.run_attempt !== "number" || job.run_attempt !== runAttempt) {
+        return {
+          ok: false,
+          reason: `Full CI ${runId} job ${job.name} run_attempt ${String(job.run_attempt ?? "missing")} does not match ${runAttempt}`,
+        };
       }
       jobs.push({
         name: job.name,
         conclusion: typeof job.conclusion === "string" ? job.conclusion : null,
         status: typeof job.status === "string" ? job.status : null,
+        run_attempt: job.run_attempt,
       });
     }
     if (pageData.jobs.length < 100) break;
@@ -716,7 +738,7 @@ export function verifyFullCiRun(runId: string, head: string, repo = "floor/mater
   if (totalCount !== undefined && jobs.length !== totalCount) {
     return { ok: false, reason: `Full CI ${runId} jobs list is incomplete (${jobs.length} of ${totalCount})` };
   }
-  return { ok: true, jobs };
+  return { ok: true, jobs, runAttempt };
 }
 
 function validateRecord(record: RunRecord, index: number): void {
@@ -792,6 +814,10 @@ export function renderGateLog(options: RenderGateLogOptions): string {
     if (!fullCiVerification) return `Full CI ${fullCi} jobs were not read`;
     if (!fullCiVerification.ok) return fullCiVerification.reason ?? `Full CI ${fullCi} failed verification`;
     if (!fullCiVerification.jobs) return `Full CI ${fullCi} jobs were not read`;
+    if (fullCiVerification.runAttempt !== undefined) {
+      const attemptProblem = jobAttemptProblem(fullCiVerification.jobs, fullCiVerification.runAttempt);
+      if (attemptProblem) return `Full CI ${fullCi} ${attemptProblem}`;
+    }
     const problem = jobCoverageProblem(fullCiVerification.jobs, job);
     return problem ? `Full CI ${fullCi} ${problem}` : null;
   };
@@ -1142,6 +1168,10 @@ export function verifyGateLogCoverage(
     if (!verified) return `Full CI ${runId} jobs were not read`;
     if (!verified.ok) return verified.reason ?? `Full CI ${runId} failed verification`;
     if (!verified.jobs) return `Full CI ${runId} jobs were not read`;
+    if (verified.runAttempt !== undefined) {
+      const attemptProblem = jobAttemptProblem(verified.jobs, verified.runAttempt);
+      if (attemptProblem) return `Full CI ${runId} ${attemptProblem}`;
+    }
     const problem = jobCoverageProblem(verified.jobs, job);
     return problem ? `Full CI ${runId} ${problem}` : null;
   };
