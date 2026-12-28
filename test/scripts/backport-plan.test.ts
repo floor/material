@@ -253,6 +253,17 @@ describe("release backport plan", () => {
     expect(await rehearseBackportPlan(input)).toMatchObject({ carried: [2353], failures: [], pending: [] });
   });
 
+  test("a failed association read stays red even when another pull matches", async () => {
+    const { input, source } = fixture();
+    const read = input.read;
+    const unreadable = { ...source, number: 2354, merge_commit_sha: undefined };
+    input.read = (uri, ...args) => uri.startsWith(`commits/${sourceMerge}/pulls?`)
+      ? Promise.resolve(Response.json([source, unreadable])) : read(uri, ...args);
+    input.api = async () => { throw new Error("502 Bad Gateway"); };
+
+    await expect(rehearseBackportPlan(input)).rejects.toThrow("could not read PR #2354");
+  });
+
   test("refuses an associated merged next PR whose refreshed merge SHA still differs", async () => {
     const { input, source } = fixture();
     const read = input.read;

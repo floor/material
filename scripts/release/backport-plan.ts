@@ -154,7 +154,7 @@ async function exactNextPull(
   repository: string,
   sha: string,
   association: ReleasePullSource,
-): Promise<ReleasePullSource> {
+): Promise<ReleasePullSource | null> {
   const matches = (pull: ReleasePullSource) =>
     pull.number === association.number && pull.base?.ref === "next"
     && mergedReleaseSource(pull, repository) && pull.merge_commit_sha === sha && Array.isArray(pull.labels);
@@ -167,9 +167,14 @@ async function exactNextPull(
   try {
     refreshed = await api<ReleasePullSource>(`repos/${repository}/pulls/${association.number}`);
   } catch (error) {
-    throw new Error(problem, { cause: error });
+    throw new Error(`could not read PR #${association.number} while verifying next commit ${sha}`, { cause: error });
   }
-  if (!refreshed || !matches(refreshed)) throw new Error(problem);
+  if (!refreshed || refreshed.number !== association.number || !refreshed.base?.ref
+      || !mergedReleaseSource(refreshed, repository)) {
+    throw new Error(`could not read verified merge metadata for PR #${association.number}`);
+  }
+  if (refreshed.merge_commit_sha !== sha || refreshed.base.ref !== "next") return null;
+  if (!matches(refreshed)) throw new Error(problem);
   return refreshed;
 }
 
@@ -242,11 +247,11 @@ export async function rehearseBackportPlan(input: BackportRehearsalInput) {
         (pr.merged === true || pr.merged_at != null || (pr.merged == null && pr.merged_at === undefined))
         && (!pr.base?.ref || pr.base.ref === "next")
         && (!pr.base?.repo?.full_name || pr.base.repo.full_name === repository));
-      const refreshed = await Promise.allSettled(candidates.map(pr => exactNextPull(api, repository, sha, pr)));
-      const merged = refreshed.flatMap(result => result.status === "fulfilled" ? [result.value] : []);
-      if (merged.length === 0) {
-        const failed = refreshed.find(result => result.status === "rejected");
-        if (failed) throw failed.reason;
+      const refreshed = await Promise.all(candidates.map(pr => exactNextPull(api, repository, sha, pr)));
+      const merged = refreshed.filter(pr => pr !== null);
+      if (candidates.length && !merged.length) {
+        const pulls = candidates.map(pr => `PR #${pr.number}`).join(", ");
+        throw new Error(`could not verify ${pulls} merged as ${sha}`);
       }
       return merged.filter(pr => pr.labels!.some(label => label.name === "backport"));
     }));
