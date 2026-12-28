@@ -63,35 +63,120 @@ function readWorkflow(worktree: string, file: string): WorkflowFile {
   }
 }
 
-function validatePackCommand(runText: string, expected: string, label: string): string {
-  const lines = runText.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
-  const packLines = lines.filter(line => /^npm\s+pack(?:\s|$)/.test(line));
-  if (packLines.length !== 1 || packLines[0] !== expected) {
-    throw new Error(`${label} drifted: expected exactly ${JSON.stringify(expected)}, found ${JSON.stringify(packLines)}`);
+const STAGE_RUN = "bun scripts/stage-package.ts";
+const PACK_COMMAND = "npm pack --pack-destination ..";
+
+const VERIFY_PACK_RUN = String.raw`npm pack --pack-destination ..
+set -- ../material-*.tgz
+if [ "$#" -ne 1 ] || [ ! -f "$1" ]; then
+  echo "expected exactly one tarball, found $#" >&2
+  exit 1
+fi
+sha512="$(node -e 'const fs=require("fs"),crypto=require("crypto");process.stdout.write(crypto.createHash("sha512").update(fs.readFileSync(process.argv[1])).digest("hex"))' "$1")"
+name="$(node -p 'require("./package.json").name')"
+version="$(node -p 'require("./package.json").version')"
+printf 'name=%s\nversion=%s\nsha512=%s\n' "$name" "$version" "$sha512" >> "$GITHUB_OUTPUT"`;
+
+const RELEASE_VERIFY_PACK_RUN = String.raw`npm pack --pack-destination ..
+set -- ../material-*.tgz
+if [ "$#" -ne 1 ] || [ ! -f "$1" ]; then
+  echo "expected exactly one tarball, found $#" >&2
+  exit 1
+fi
+sha512="$(node -e 'const fs=require("fs"),crypto=require("crypto");process.stdout.write(crypto.createHash("sha512").update(fs.readFileSync(process.argv[1])).digest("hex"))' "$1")"
+integrity="sha512-$(node -e 'const fs=require("fs"),crypto=require("crypto");process.stdout.write(crypto.createHash("sha512").update(fs.readFileSync(process.argv[1])).digest("base64"))' "$1")"
+printf 'sha512=%s\nintegrity=%s\n' "$sha512" "$integrity" >> "$GITHUB_OUTPUT"`;
+
+const CI_CANDIDATE_PACK_HEAD = String.raw`mkdir -p analysis/release-candidate
+bun scripts/stage-package.ts
+(
+  cd .package-stage`;
+
+const CI_CANDIDATE_PACK_TAIL = String.raw`  npm pack --pack-destination ../analysis/release-candidate
+)
+set -- analysis/release-candidate/material-*.tgz
+if [ "$#" -ne 1 ] || [ ! -f "$1" ]; then
+  echo "expected exactly one candidate tarball, found $#" >&2
+  exit 1
+fi
+tgz="$1"
+node -e '
+  const fs = require("fs");
+  const path = require("path");
+  const crypto = require("crypto");
+  const { execFileSync } = require("child_process");
+  const tgz = process.argv[1];
+  const bytes = fs.readFileSync(tgz);
+  const sha512 = crypto.createHash("sha512").update(bytes).digest("hex");
+  const integrity = "sha512-" + crypto.createHash("sha512").update(bytes).digest("base64");
+  const pkg = JSON.parse(execFileSync("tar", ["-xzOf", tgz, "package/package.json"], { encoding: "utf8" }));
+  const meta = {
+    name: pkg.name,
+    version: pkg.version,
+    filename: path.basename(tgz),
+    sha512,
+    integrity,
+    commit: process.env.GITHUB_SHA || "",
+  };
+  fs.writeFileSync("analysis/release-candidate/release-tarball.json", JSON.stringify(meta, null, 2) + "\n");
+' "$tgz"`;
+
+function normalizeRun(runText: string): string {
+  return runText.replace(/\r\n/g, "\n").trim();
+}
+
+function validateStepRun(actual: string, expected: string, label: string): void {
+  const actualNorm = normalizeRun(actual);
+  const expectedNorm = normalizeRun(expected);
+  if (actualNorm === expectedNorm) return;
+  const actualLines = actualNorm.split("\n");
+  const expectedLines = expectedNorm.split("\n");
+  const max = Math.max(actualLines.length, expectedLines.length);
+  for (let i = 0; i < max; i++) {
+    if (actualLines[i] !== expectedLines[i]) {
+      throw new Error(
+        `${label} drifted at line ${i + 1}: expected ${JSON.stringify(expectedLines[i] ?? "<EOF>")}, found ${JSON.stringify(actualLines[i] ?? "<EOF>")}`,
+      );
+    }
   }
-  return expected;
+  throw new Error(`${label} drifted`);
+}
+
+function ciCandidatePackRun(manifestRun: string): string {
+  const indentedManifest = normalizeRun(manifestRun)
+    .split("\n")
+    .map(line => `  ${line}`)
+    .join("\n");
+  return `${CI_CANDIDATE_PACK_HEAD}\n${indentedManifest}\n${CI_CANDIDATE_PACK_TAIL}`;
 }
 
 function validatePackagingJob(workflow: WorkflowFile, jobName: string, requireReleaseConditions: boolean): PublishPipeline {
   const where = jobName === "verify" ? "publish.yml" : `publish.yml ${jobName}`;
   const steps = workflow.jobs?.[jobName]?.steps;
   if (!Array.isArray(steps)) throw new Error(`${where} job has no steps to mirror`);
-  const stage = steps.find(step => step.name === "Stage the published tree");
-  if (!stage || (stage.run ?? "").trim() !== "bun scripts/stage-package.ts" || stage["working-directory"] !== undefined) {
-    throw new Error(`${where} "Stage the published tree" step drifted from ${PACKAGE_STAGE} staging (expected bun scripts/stage-package.ts)`);
+  const stageIndex = steps.findIndex(step => step.name === "Stage the published tree");
+  const stage = stageIndex >= 0 ? steps[stageIndex] : undefined;
+  if (!stage || normalizeRun(stage.run ?? "") !== STAGE_RUN || stage["working-directory"] !== undefined) {
+    throw new Error(`${where} "Stage the published tree" step drifted from ${PACKAGE_STAGE} staging (expected ${STAGE_RUN})`);
   }
   if (PACKAGE_STAGE !== ".package-stage") throw new Error(`PACKAGE_STAGE drifted from publish.yml (${PACKAGE_STAGE})`);
-  const manifest = steps.find(step => step.name === PUBLISH_STEP);
-  if (!manifest || !(manifest.run ?? "").trim()) throw new Error(`${where} has no run for "${PUBLISH_STEP}"`);
+  const manifestIndex = steps.findIndex(step => step.name === PUBLISH_STEP);
+  const manifest = manifestIndex >= 0 ? steps[manifestIndex] : undefined;
+  if (!manifest || !normalizeRun(manifest.run ?? "")) throw new Error(`${where} has no run for "${PUBLISH_STEP}"`);
   if (manifest["working-directory"] !== PACKAGE_STAGE) {
     throw new Error(`${where} "${PUBLISH_STEP}" step no longer runs in ${PACKAGE_STAGE}`);
   }
-  const pack = steps.find(step => step.name === "Pack the tarball");
+  const packIndex = steps.findIndex(step => step.name === "Pack the tarball");
+  const pack = packIndex >= 0 ? steps[packIndex] : undefined;
   if (!pack) throw new Error(`${where} "Pack the tarball" step is missing`);
   if (pack["working-directory"] !== PACKAGE_STAGE) {
     throw new Error(`${where} "Pack the tarball" step no longer runs in ${PACKAGE_STAGE}`);
   }
-  const packCommand = validatePackCommand(pack.run ?? "", "npm pack --pack-destination ..", `${where} "Pack the tarball" step`);
+  if (!(stageIndex < manifestIndex && manifestIndex < packIndex)) {
+    throw new Error(`${where} packaging steps drifted out of order (expected Stage -> ${PUBLISH_STEP} -> Pack the tarball)`);
+  }
+  const expectedPackRun = jobName === "release-verify" ? RELEASE_VERIFY_PACK_RUN : VERIFY_PACK_RUN;
+  validateStepRun(pack.run ?? "", expectedPackRun, `${where} "Pack the tarball" step`);
   if (requireReleaseConditions) {
     for (const step of [stage, manifest, pack]) {
       const condition = step.if ?? "";
@@ -105,7 +190,7 @@ function validatePackagingJob(workflow: WorkflowFile, jobName: string, requireRe
   if (inStage.some(step => step !== manifest && step !== pack)) {
     throw new Error(`${where} has another step running in ${PACKAGE_STAGE} that the packaging check does not mirror`);
   }
-  return { stageRun: "bun scripts/stage-package.ts", manifestRun: manifest.run!, packCommand };
+  return { stageRun: STAGE_RUN, manifestRun: manifest.run!, packCommand: PACK_COMMAND };
 }
 
 function validateReleaseCandidate(workflow: WorkflowFile, ciWorkflow: WorkflowFile | null, manifestRun: string): void {
@@ -128,19 +213,12 @@ function validateReleaseCandidate(workflow: WorkflowFile, ciWorkflow: WorkflowFi
     throw new Error(`ci.yml has ${packSteps.length} "Pack release candidate tarball" steps, expected 1`);
   }
   const step = packSteps[0]!;
-  const lines = (step.run ?? "").split(/\r?\n/).map(line => line.trim()).filter(Boolean);
-  if (!lines.includes("bun scripts/stage-package.ts")) {
-    throw new Error('ci.yml "Pack release candidate tarball" step drifted: staging entry point missing');
+  if (step["working-directory"] !== undefined) {
+    throw new Error('ci.yml "Pack release candidate tarball" step drifted: unexpected working-directory');
   }
-  if (!lines.includes("cd .package-stage")) {
-    throw new Error('ci.yml "Pack release candidate tarball" step drifted: .package-stage working directory missing');
-  }
-  if (!lines.includes(manifestRun.trim())) {
-    throw new Error('ci.yml "Pack release candidate tarball" step drifted: manifest fields differ from publish.yml');
-  }
-  validatePackCommand(
+  validateStepRun(
     step.run ?? "",
-    "npm pack --pack-destination ../analysis/release-candidate",
+    ciCandidatePackRun(manifestRun),
     'ci.yml "Pack release candidate tarball" step',
   );
 }
