@@ -1,6 +1,13 @@
-import { describe, expect, test } from "bun:test";
+import { afterAll, describe, expect, test } from "bun:test";
 import { outsideState, reconcile } from "../../scripts/outside-pr-state";
 import { landedMarker, landedMessage, waitingReminderMarker, waitingReminderMessage } from "../../scripts/outside-thanks";
+
+const savedOutsideComments = process.env.OUTSIDE_COMMENTS;
+process.env.OUTSIDE_COMMENTS = "on";
+afterAll(() => {
+  if (savedOutsideComments === undefined) delete process.env.OUTSIDE_COMMENTS;
+  else process.env.OUTSIDE_COMMENTS = savedOutsideComments;
+});
 
 const hour = 3_600_000;
 const opened = Date.parse("2026-12-15T00:00:00Z");
@@ -140,7 +147,12 @@ const queue = {
   body: "intro\n<!-- outside-queue:start -->\n- #5 — outside/needs-review\n<!-- outside-queue:end -->\nfooter",
 };
 
-type TestPull = typeof pr & { body?: string | null; merged?: boolean; merged_at?: string | null };
+type TestPull = Omit<typeof pr, "base"> & {
+  base: { ref?: string; repo: { full_name: string } };
+  body?: string | null;
+  merged?: boolean;
+  merged_at?: string | null;
+};
 
 function fixture(pulls: TestPull[] = [pr], comments = [] as typeof approvals, reviews = [] as typeof review[], fresh = false) {
   const writes: unknown[] = [];
@@ -253,6 +265,37 @@ describe("outside PR delivery", () => {
     expect(patch).not.toContain("- #5");
     expect(patch).toContain("footer");
     expect(writes.filter(w => Array.isArray(w) && w[1] === "issues/42/comments")).toHaveLength(1);
+  });
+
+  test("without OUTSIDE_COMMENTS exactly on the sweep writes no comment, while labels, statuses and the queue issue still write", async () => {
+    const saved = process.env.OUTSIDE_COMMENTS;
+    try {
+      for (const value of [undefined, "", "ON", "true", "on "]) {
+        if (value === undefined) delete process.env.OUTSIDE_COMMENTS;
+        else process.env.OUTSIDE_COMMENTS = value;
+        const { api, writes } = fixture([{ ...pr, body: "Fixes #7", base: { ...pr.base, ref: "main" } }], [wait], [], true);
+        const wrapped = async (path: string, method = "GET", data?: unknown) => {
+          if (method === "GET" && path === "issues") return Response.json([{ number: 7, state: "open", labels: [] }]);
+          if (method === "GET" && path === "issues/7") return Response.json({ number: 7, state: "open", labels: [] });
+          if (method === "GET" && path === "issues/7/comments") return Response.json([]);
+          return api(path, method, data);
+        };
+        await reconcile(wrapped, "schedule", {}, opened + 20 * hour);
+        expect(writes.filter(w => Array.isArray(w) && /^issues\/\d+\/comments(?:\?|$)/.test(String(w[1])))).toEqual([]);
+        expect(writes).toContainEqual(["PATCH", "pulls/42", { base: "next" }]);
+        expect(writes.filter(w => Array.isArray(w) && w[1] === "issues/42/labels")).toEqual([
+          ["POST", "issues/42/labels", { labels: ["outside/waiting-on-author"] }],
+        ]);
+        expect(writes.filter(w => Array.isArray(w) && w[1] === "issues/7/labels")).toEqual([
+          ["POST", "issues/7/labels", { labels: ["outside/claimed"] }],
+        ]);
+        expect(writes.some(w => Array.isArray(w) && w[0] === "PATCH" && w[1] === "issues/91")).toBe(true);
+        expect(writes.some(w => Array.isArray(w) && w[0] === "POST" && w[1] === `statuses/${sha}`)).toBe(true);
+      }
+    } finally {
+      if (saved === undefined) delete process.env.OUTSIDE_COMMENTS;
+      else process.env.OUTSIDE_COMMENTS = saved;
+    }
   });
 
   test("a waiting pull request gets one friendly reminder on day 10, not before, and stays open at day 14", async () => {
@@ -883,6 +926,52 @@ describe("outside PR delivery", () => {
     ).toBe(false);
   });
 
+  test("with OUTSIDE_COMMENTS off a closed outside pull request keeps the claimed issue's label", async () => {
+    const saved = process.env.OUTSIDE_COMMENTS;
+    delete process.env.OUTSIDE_COMMENTS;
+    try {
+      const closed = { ...pr, state: "closed", merged: false, body: "Fixes #7", labels: [] };
+      const labeled = [{ number: 7, state: "open", labels: [{ name: "outside/claimed" }] }];
+      const comments = [{
+        id: 900,
+        body: "This one is taken: alice is working on it in #42.\n\n<!-- outside-claim: 42 -->",
+        created_at: at(0),
+        user: { login: "github-actions[bot]", type: "Bot" },
+      }];
+      const labels = ["needs-review", "maintainer-fixing", "waiting-on-author", "ready-to-merge", "claimed"]
+        .map(suffix => ({ name: "outside/" + suffix }));
+      const writes: unknown[] = [];
+      const api = async (path: string, method = "GET", data?: unknown) => {
+        if (path === "graphql") {
+          const body = data as { query?: string } | undefined;
+          if (body?.query?.includes("closingIssuesReferences")) {
+            return Response.json({ data: { repository: { pullRequest: { closingIssuesReferences: { nodes: [] } } } } });
+          }
+          return Response.json({ data: { repository: { pinnedIssues: { nodes: [{ issue: queue }] } } } });
+        }
+        if (method !== "GET") {
+          writes.push([method, path, data]);
+          return Response.json({});
+        }
+        const route = path.split("?")[0];
+        if (route === "pulls") return Response.json(path.includes("state=closed") ? [closed] : []);
+        if (route === "pulls/42") return Response.json(closed);
+        if (route === "labels") return Response.json(labels);
+        if (route === "issues") return Response.json(path.includes("labels=") ? labeled : []);
+        if (route === "issues/7") return Response.json({ number: 7, state: "open", labels: labeled[0]!.labels });
+        if (route === "issues/7/comments") return Response.json(comments);
+        if (route.endsWith("/statuses")) return Response.json([]);
+        throw new Error(path);
+      };
+      await reconcile(api, "workflow_run", { workflow_run: signal }, now);
+      expect(writes).not.toContainEqual(["DELETE", "issues/7/labels/outside%2Fclaimed", undefined]);
+      expect(writes.filter(w => Array.isArray(w) && /comments/.test(String(w[1])))).toEqual([]);
+    } finally {
+      if (saved === undefined) delete process.env.OUTSIDE_COMMENTS;
+      else process.env.OUTSIDE_COMMENTS = saved;
+    }
+  });
+
   test("a scheduled sweep keeps claims backed by open outside PRs and removes stale labels", async () => {
     const { api, writes } = fixture([{ ...pr, body: "Closes #7" }]);
     const labeled = [
@@ -1346,6 +1435,7 @@ describe("outside PR delivery", () => {
     expect(raw).toContain("outside-claims");
     expect(raw).toContain("outside-thanks");
     expect(raw).toContain("outside-greeting.mjs");
+    expect(raw).toContain("OUTSIDE_COMMENTS: ${{ vars.OUTSIDE_COMMENTS }}");
     expect(raw).not.toMatch(/checkout@|download-artifact|github\.event\.comment\.body/);
   });
 
