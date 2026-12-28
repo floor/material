@@ -5,9 +5,13 @@
 // v1` comments, never `browser-checks/gate-timings.json` (those estimates are
 // too low):
 //
-//   ceil(sum(plan command x latest measured pass seconds) / free browser slots)
+//   longest packed lane of plan commands x latest measured pass seconds
 //   + runs ahead
-//   + measured allowance for log, signs and merge
+//   + slowest measured allowance for log, signs and merge
+//
+// A command is an indivisible item: commands are laid out with the runner's
+// longest-first-into-lightest-lane packing across the free browser slots, and
+// the answer is the longest lane (never less than the longest single command).
 //
 // If a plan command has no measured pass row, or the plan has no commands, the
 // answer is plain `today`: no hour is invented from missing data.
@@ -16,15 +20,18 @@ import { join } from "node:path";
 
 // Measured 2026-12-28 from the last gate-log comment to merge on seven recent
 // floor/material merges (#2404, #2394, #2393, #2392, #2376, #2374, #2370):
-// 339, 154, 485, 144, 825, 722 and 1152 seconds; median 485 s, rounded to 480 s.
-export const MEASURED_LOG_SIGNS_MERGE_ALLOWANCE_SECONDS = 480;
+// 339, 154, 485, 144, 825, 722 and 1152 seconds. Use the slowest (1152 s), not
+// the middle, so the estimate errs late rather than early.
+export const MEASURED_LOG_SIGNS_MERGE_ALLOWANCE_SECONDS = 1152;
 
+export const HALF_HOUR_MS = 30 * 60_000;
 const ROW_RE = /^\|\s*([^|]+?)\s*\|\s*(?:`([^`]+)`|([^|]+?))\s*\|\s*([A-Za-z/]+)\s*\|\s*(\d+(?:\.\d+)?)\s*\|\s*$/;
 
 /** Strip comparison-bound inputs so a measurement from another pull request still matches. */
 export function normalizeCommand(command: string): string {
   let normalized = command.trim().replace(/\s+/g, " ");
-  normalized = normalized.replace(/^(?:[A-Za-z_][A-Za-z0-9_]*=(?:<[^>]*>|\S+)\s+)+/, "");
+  normalized = normalized.replace(/^(?:[A-Za-z_][A-Za-z0-9_]*=(?:<[^>]*>|\S*)\s+)+/, "");
+  normalized = normalized.replace(/^bun test --isolate(?=\s|$)/, "bun test");
   normalized = normalized.replace(/^(bun run commit-messages:check)(?:\s+[a-f0-9]{7,40})?$/, "$1");
   return normalized;
 }
@@ -93,9 +100,11 @@ export interface ExpectedTimeInput {
   freeBrowserSlots: number;
   /** Seconds already occupied by runs ahead of this pull request in the queue. */
   runsAheadSeconds?: number;
-  /** Measured allowance for log, signs and merge; defaults to the measured 480 s. */
+  /** Measured allowance for log, signs and merge; defaults to the measured slowest 1152 s. */
   allowanceSeconds?: number;
   now: Date | string | number;
+  /** Time told before (ISO, epoch ms, or our printed answer); if now is past it, say so. */
+  toldEta?: Date | string | number | null;
 }
 
 export interface ExpectedCommand {
@@ -104,18 +113,37 @@ export interface ExpectedCommand {
   seconds: number | null;
 }
 
+export interface PackedLane {
+  commands: string[];
+  seconds: number;
+}
+
+export interface PackedPlan {
+  lanes: PackedLane[];
+  longestCommandSeconds: number;
+  longestLaneSeconds: number;
+}
+
 export interface ExpectedTimeResult {
   hasData: boolean;
-  /** `today` with no hour when data is missing; otherwise `today HH:MM` (UTC) and so on. */
+  /** `today` with no hour when data is missing; otherwise `today by about HH:MM UTC` and so on. */
   text: string;
+  /** Rounded-up half-hour time in UTC (the time told), or null when data is missing. */
   eta: string | null;
+  /** Exact arithmetic time before rounding, or null when data is missing. */
+  exactEta: string | null;
   totalSeconds: number | null;
   planSeconds: number | null;
+  /** Longest packed lane seconds (never less than the longest single command). */
   planSlotSeconds: number | null;
+  longestCommandSeconds: number | null;
+  lanes: PackedLane[];
   runsAheadSeconds: number;
   allowanceSeconds: number;
   missingCommands: string[];
   commands: ExpectedCommand[];
+  missed: boolean;
+  missedTold: string | null;
   reason?: string;
 }
 
@@ -133,17 +161,98 @@ function dateOf(value: Date | string | number): Date {
 }
 
 const pad = (value: number): string => String(value).padStart(2, "0");
+const clock = (date: Date): string => `${pad(date.getUTCHours())}:${pad(date.getUTCMinutes())} UTC`;
+const utcDay = (date: Date): string => date.toISOString().slice(0, 10);
+const tomorrowDay = (now: Date): string =>
+  new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1)).toISOString().slice(0, 10);
+
+export function roundUpToHalfHour(ms: number): Date {
+  return new Date(Math.ceil(ms / HALF_HOUR_MS) * HALF_HOUR_MS);
+}
 
 export function formatExpectedTime(eta: Date, now: Date): string {
-  const day = eta.toISOString().slice(0, 10);
-  const nowDay = now.toISOString().slice(0, 10);
-  const tomorrow = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1))
-    .toISOString()
-    .slice(0, 10);
-  const hourMinute = `${pad(eta.getUTCHours())}:${pad(eta.getUTCMinutes())}`;
-  if (day === nowDay) return `today ${hourMinute}`;
-  if (day === tomorrow) return `tomorrow ${hourMinute}`;
-  return `${day} ${hourMinute}`;
+  const rounded = roundUpToHalfHour(eta.getTime());
+  const day = utcDay(rounded);
+  const hourMinute = clock(rounded);
+  if (day === utcDay(now)) {
+    // A half-hour answer after 23:30 UTC belongs to tomorrow.
+    if (rounded.getUTCHours() * 60 + rounded.getUTCMinutes() > 23 * 60 + 30) {
+      return `tomorrow by about ${hourMinute}`;
+    }
+    return `today by about ${hourMinute}`;
+  }
+  if (day === tomorrowDay(now)) return `tomorrow by about ${hourMinute}`;
+  return `${day} by about ${hourMinute}`;
+}
+
+/** Parse an ISO/epoch previously told time or one of this script's printed answers. */
+export function parseToldTime(value: Date | string | number, now: Date): Date {
+  if (value instanceof Date) {
+    if (Number.isNaN(value.getTime())) throw new Error("toldEta must be a valid date");
+    return new Date(value.getTime());
+  }
+  if (typeof value === "number") {
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) throw new Error("toldEta must be a valid date");
+    return date;
+  }
+  const text = value.trim();
+  const phrase = /^(today|tomorrow|(\d{4}-\d{2}-\d{2})) by about (\d{2}):(\d{2}) UTC$/i.exec(text);
+  if (phrase) {
+    let day: string;
+    if (phrase[2]) day = phrase[2];
+    else {
+      const base = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()
+        + (phrase[1]!.toLowerCase() === "tomorrow" ? 1 : 0)));
+      day = base.toISOString().slice(0, 10);
+    }
+    const hours = Number(phrase[3]);
+    const minutes = Number(phrase[4]);
+    if (hours > 23 || minutes > 59) throw new Error("toldEta must be a valid date");
+    const date = new Date(`${day}T${pad(hours)}:${pad(minutes)}:00.000Z`);
+    if (Number.isNaN(date.getTime())) throw new Error("toldEta must be a valid date");
+    return date;
+  }
+  const parsed = Date.parse(text);
+  if (!Number.isFinite(parsed)) throw new Error("toldEta must be a valid date or earlier answer");
+  return new Date(parsed);
+}
+
+function toldDisplay(told: Date, now: Date): string {
+  const day = utcDay(told);
+  const time = clock(told);
+  if (day === utcDay(now)) return `today by about ${time}`;
+  if (day === tomorrowDay(now)) return `tomorrow by about ${time}`;
+  return `${day} by about ${time}`;
+}
+
+/**
+ * Same longest-first-into-lightest-lane packing as
+ * browser-checks/timings.ts `packBySeconds`, used by gate-log.ts scheduleLane.
+ * A command is never split across lanes.
+ */
+export function packCommandsIntoSlots(
+  commands: readonly ExpectedCommand[],
+  slots: number,
+): PackedPlan {
+  if (!Number.isInteger(slots) || slots < 1) throw new Error("freeBrowserSlots must be a positive integer");
+  const lanes: PackedLane[] = Array.from({ length: slots }, () => ({ commands: [], seconds: 0 }));
+  const items = commands.map((entry) => ({ command: entry.command, seconds: entry.seconds ?? 0 }));
+  const order = [...items].sort((a, b) => b.seconds - a.seconds);
+  for (const item of order) {
+    let lightest = 0;
+    for (let index = 1; index < lanes.length; index++) {
+      if (lanes[index]!.seconds < lanes[lightest]!.seconds) lightest = index;
+    }
+    lanes[lightest]!.commands.push(item.command);
+    lanes[lightest]!.seconds += item.seconds;
+  }
+  const longestCommandSeconds = items.reduce((longest, item) => Math.max(longest, item.seconds), 0);
+  const longestLaneSeconds = Math.max(
+    longestCommandSeconds,
+    ...lanes.map((lane) => lane.seconds),
+  );
+  return { lanes, longestCommandSeconds, longestLaneSeconds };
 }
 
 export function computeExpectedTime(input: ExpectedTimeInput): ExpectedTimeResult {
@@ -157,6 +266,11 @@ export function computeExpectedTime(input: ExpectedTimeInput): ExpectedTimeResul
     input.allowanceSeconds ?? MEASURED_LOG_SIGNS_MERGE_ALLOWANCE_SECONDS,
   );
   const now = dateOf(input.now);
+  const told = input.toldEta === undefined || input.toldEta === null
+    ? null
+    : parseToldTime(input.toldEta, now);
+  const missed = told !== null && now.getTime() > told.getTime();
+  const missedNote = missed && told ? `previous time missed (${toldDisplay(told, now)}); ` : "";
   const commands = input.commands !== undefined ? [...input.commands] : planCommands(input.plan);
   const measured = measuredSecondsFromGateLogs(input.gateLogs);
   const breakdown: ExpectedCommand[] = commands.map((command) => {
@@ -171,17 +285,22 @@ export function computeExpectedTime(input: ExpectedTimeInput): ExpectedTimeResul
     allowanceSeconds,
     missingCommands,
     commands: breakdown,
+    missed,
+    missedTold: missed && told ? told.toISOString() : null,
   };
 
   if (breakdown.length === 0 || missingCommands.length > 0) {
     return {
       ...base,
       hasData: false,
-      text: "today",
+      text: `${missedNote}today`,
       eta: null,
+      exactEta: null,
       totalSeconds: null,
       planSeconds: null,
       planSlotSeconds: null,
+      longestCommandSeconds: null,
+      lanes: [],
       reason: breakdown.length === 0
         ? "plan has no commands"
         : `no measured pass row for: ${missingCommands.join(", ")}`,
@@ -189,18 +308,23 @@ export function computeExpectedTime(input: ExpectedTimeInput): ExpectedTimeResul
   }
 
   const planSeconds = breakdown.reduce((sum, entry) => sum + (entry.seconds ?? 0), 0);
-  const planSlotSeconds = Math.ceil(planSeconds / freeSlots);
+  const packed = packCommandsIntoSlots(breakdown, freeSlots);
+  const planSlotSeconds = packed.longestLaneSeconds;
   const totalSeconds = planSlotSeconds + runsAheadSeconds + allowanceSeconds;
-  // The printed answer has whole minutes; round up so it is not earlier than the measured work.
-  const eta = new Date(now.getTime() + Math.ceil(totalSeconds / 60) * 60_000);
+  const exactEta = new Date(now.getTime() + totalSeconds * 1000);
+  const roundedEta = roundUpToHalfHour(exactEta.getTime());
+  const answer = formatExpectedTime(roundedEta, now);
   return {
     ...base,
     hasData: true,
-    text: formatExpectedTime(eta, now),
-    eta: eta.toISOString(),
+    text: `${missedNote}${answer}`,
+    eta: roundedEta.toISOString(),
+    exactEta: exactEta.toISOString(),
     totalSeconds,
     planSeconds,
     planSlotSeconds,
+    longestCommandSeconds: packed.longestCommandSeconds,
+    lanes: packed.lanes,
   };
 }
 
@@ -231,13 +355,14 @@ interface CliOptions {
   runsAheadSeconds: number;
   allowanceSeconds?: number;
   now: string;
+  told?: string;
   json: boolean;
 }
 
 function usage(): string {
   return [
     "Usage: bun scripts/outside-expected-time.ts --plan <plan.json|-> [--gate-logs <file-or-dir...>]",
-    "       --free-slots <n> [--runs-ahead-seconds <s>] [--allowance-seconds <s>] [--now <iso>] [--json]",
+    "       --free-slots <n> [--runs-ahead-seconds <s>] [--allowance-seconds <s>] [--now <iso>] [--told <iso-or-answer>] [--json]",
   ].join("\n");
 }
 
@@ -248,6 +373,7 @@ function parseArgs(argv: readonly string[]): CliOptions {
   let runsAhead: string | undefined;
   let allowance: string | undefined;
   let now: string | undefined;
+  let told: string | undefined;
   let json = false;
   const valueAfter = (flag: string, index: number): string => {
     const value = argv[index + 1];
@@ -263,6 +389,7 @@ function parseArgs(argv: readonly string[]): CliOptions {
     else if (arg === "--runs-ahead-seconds") { runsAhead = valueAfter(arg, i); i++; }
     else if (arg === "--allowance-seconds") { allowance = valueAfter(arg, i); i++; }
     else if (arg === "--now") { now = valueAfter(arg, i); i++; }
+    else if (arg === "--told") { told = valueAfter(arg, i); i++; }
     else if (arg === "--gate-logs" || arg === "--gate-log") {
       const values: string[] = [];
       while (i + 1 < argv.length && !argv[i + 1]!.startsWith("--")) values.push(argv[++i]!);
@@ -285,6 +412,7 @@ function parseArgs(argv: readonly string[]): CliOptions {
     runsAheadSeconds: runs,
     allowanceSeconds: allowanceValue,
     now: now ?? new Date().toISOString(),
+    told,
     json,
   };
 }
@@ -301,6 +429,7 @@ if (import.meta.main) {
       runsAheadSeconds: options.runsAheadSeconds,
       allowanceSeconds: options.allowanceSeconds,
       now: options.now,
+      toldEta: options.told,
     });
     console.log(options.json ? JSON.stringify(result, null, 2) : result.text);
   } catch (error) {
