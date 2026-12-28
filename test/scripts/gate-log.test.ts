@@ -394,6 +394,9 @@ describe("scripts/gate-log.ts", () => {
       mkdirSync(join(dir, "scripts"), { recursive: true });
       writeFileSync(join(dir, "scripts/generate-themes.ts"), "export {};\n");
       writeFileSync(join(dir, "src/components/button/button.ts"), "export const value = 1;\n");
+      writeFileSync(join(dir, "scripts/ci-checks.ts"), 'console.log(JSON.stringify({ picks: ["ids:check"] }));\n');
+      writeFileSync(join(dir, "package.json"), JSON.stringify({ scripts: { "ids:check": "true" } }));
+      git("add", "scripts/ci-checks.ts", "package.json");
       git("add", "scripts/generate-themes.ts", "src/components/button/button.ts");
       git("commit", "-q", "-m", "base");
       const baseSha = git("rev-parse", "HEAD");
@@ -406,7 +409,7 @@ describe("scripts/gate-log.ts", () => {
         head: headSha,
         jobs: [
           { check: "lint", command: "printf ok", engine: null },
-          { check: "bun test test/build", command: "true", engine: null },
+          { check: "ids:check", command: "bun run ids:check", engine: null },
         ],
       };
       const planPath = join(dir, "plan.json");
@@ -424,7 +427,7 @@ describe("scripts/gate-log.ts", () => {
       const recorded = parseRunRecords(readFileSync(runsPath, "utf8").trimEnd().split("\n").slice(1, -1).join("\n"));
       expect(recorded.map((r) => ({ command: r.command, exitCode: r.exitCode, declaredEngines: r.declaredEngines }))).toEqual([
         { command: "printf ok", exitCode: 0, declaredEngines: undefined },
-        { command: "true", exitCode: 0, declaredEngines: undefined },
+        { command: "bun run ids:check", exitCode: 0, declaredEngines: undefined },
       ]);
 
       const renderRes = Bun.spawnSync(
@@ -842,6 +845,9 @@ describe("scripts/gate-log.ts", () => {
       mkdirSync(join(dir, "scripts"), { recursive: true });
       writeFileSync(join(dir, "scripts/generate-themes.ts"), "export {};\n");
       writeFileSync(join(dir, "README.md"), "base\n");
+      writeFileSync(join(dir, "scripts/ci-checks.ts"), 'console.log(JSON.stringify({ picks: ["ids:check"] }));\n');
+      writeFileSync(join(dir, "package.json"), JSON.stringify({ scripts: { "ids:check": "true" } }));
+      git("add", "scripts/ci-checks.ts", "package.json");
       git("add", "scripts/generate-themes.ts", "README.md");
       git("commit", "-q", "-m", "base");
       const baseSha = git("rev-parse", "HEAD");
@@ -853,7 +859,7 @@ describe("scripts/gate-log.ts", () => {
       const plan: GuardPlan = {
         base: baseSha,
         head: headSha,
-        jobs: [{ check: "bun test test/build", command: "true", engine: null }],
+        jobs: [{ check: "ids:check", command: "bun run ids:check", engine: null }],
       };
       const planPath = join(dir, "plan.json");
       const runsPath = join(dir, "runs.jsonl");
@@ -919,6 +925,9 @@ describe("scripts/gate-log.ts", () => {
       mkdirSync(join(dir, "src/theme"), { recursive: true });
       writeFileSync(join(dir, "scripts/generate-themes.ts"), 'import { value } from "../src/theme/base-only";\nexport { value };\n');
       writeFileSync(join(dir, "src/theme/base-only.ts"), "export const value = 1;\n");
+      writeFileSync(join(dir, "scripts/ci-checks.ts"), 'console.log(JSON.stringify({ picks: ["ids:check"] }));\n');
+      writeFileSync(join(dir, "package.json"), JSON.stringify({ scripts: { "ids:check": "true" } }));
+      git("add", "scripts/ci-checks.ts", "package.json");
       git("add", "scripts/generate-themes.ts", "src/theme/base-only.ts");
       git("commit", "-q", "-m", "base");
       const baseSha = git("rev-parse", "HEAD");
@@ -930,7 +939,7 @@ describe("scripts/gate-log.ts", () => {
       const plan: GuardPlan = {
         base: baseSha,
         head: headSha,
-        jobs: [{ check: "bun test test/build", command: "true", engine: null }],
+        jobs: [{ check: "ids:check", command: "bun run ids:check", engine: null }],
       };
       const planPath = join(dir, "plan.json");
       const runsPath = join(dir, "runs.jsonl");
@@ -1070,6 +1079,9 @@ describe("scripts/gate-log.ts", () => {
       mkdirSync(join(dir, "scripts"), { recursive: true });
       writeFileSync(join(dir, "scripts/generate-themes.ts"), "export {};\n");
       writeFileSync(join(dir, "CHANGELOG.md"), "# Changelog\n");
+      writeFileSync(join(dir, "scripts/ci-checks.ts"), 'console.log(JSON.stringify({ picks: ["ids:check"] }));\n');
+      writeFileSync(join(dir, "package.json"), JSON.stringify({ scripts: { "ids:check": "true", "core:check": "true" } }));
+      git("add", "scripts/ci-checks.ts", "package.json");
       git("add", "scripts/generate-themes.ts", "CHANGELOG.md");
       git("commit", "-q", "-m", "base");
       const baseSha = git("rev-parse", "HEAD");
@@ -1081,7 +1093,7 @@ describe("scripts/gate-log.ts", () => {
       const plan: GuardPlan = {
         base: baseSha,
         head: headSha,
-        jobs: [{ check: "bun test test/build", command: "true", engine: null }],
+        jobs: [{ check: "ids:check", command: "bun run ids:check", engine: null }],
       };
       const planPath = join(dir, "plan.json");
       const runsPath = join(dir, "runs.jsonl");

@@ -1252,9 +1252,10 @@ if (import.meta.main) {
   if (!baseCommit || !headCommit) throw new Error(`Invalid comparison range: ${range}`);
   const comparison = {
     base: baseCommit,
-    branch: changelogBaseBranch(requestedBase, requestedBase === baseRef ? baseCommit : revParse(`${requestedBase}^{commit}`)) || "next",
+    branch: process.env.CI_GUARD_BASE_REF || changelogBaseBranch(requestedBase, requestedBase === baseRef ? baseCommit : revParse(`${requestedBase}^{commit}`)) || "next",
     head: headCommit,
   };
+  if (!/^[a-zA-Z0-9._/-]+$/.test(comparison.branch)) throw new Error("Invalid gate comparison branch");
   // Read changed package scripts and CI definitions/manifests from the candidate's
   // Git tree. The test inventory below also comes from the candidate.
   let packageJsonDiff: PackageJsonDiff | undefined;
@@ -1319,8 +1320,7 @@ if (import.meta.main) {
   const reasons = new Map(guardPicks(checks, comparison).map(pick => [pick.command, pick.reason]));
   let jobs: GuardJob[] = guardJobs(checks, labels, comparison, scripts);
   if (!isInnerBaseRun) {
-    const laneFiles = changedFilesFromGit(`${baseCommit}...${headCommit}`);
-    const lanePicks = loadLanePicksAtBase(baseCommit, laneFiles, root);
+    const lanePicks = loadLanePicksAtBase(baseCommit, headCommit, root);
     const laneJobs = lanePicks.flatMap(check => {
       const picked = guardJobs([{ check, reasons: [] }], labels, comparison, scripts);
       return laneCommands([check], comparison).flatMap(command => picked.map(job => {
@@ -1349,6 +1349,12 @@ if (import.meta.main) {
   if (json) {
     console.log(JSON.stringify({ base: baseCommit, head: headCommit, picks, jobs }));
   } else {
-    console.log(picks.map(({ command, reason }) => `${command}  # ${reason}`).join("\n"));
+    const names = new Map(jobs.map(job => [
+      job.command,
+      job.command === guardCommand(job.check, comparison)
+        ? formatGuardCheckLabel(job.check, comparison)
+        : job.command,
+    ]));
+    console.log(picks.map(({ command, reason }) => `${names.get(command)}  # ${reason}`).join("\n"));
   }
 }
