@@ -1041,7 +1041,7 @@
     "elements/app-bar.js": "4c0dcaed4c26687a2581aa3596ee7f19cef916d6553f633adfda6ecc18ccb2df",
     "elements/css/hosts/app-bar.css": "5cd98a1896b7a39a1527ece88007c1d2c2bf39f2cbfb3797b5487aaea83d6709",
     "elements/css/hosts/navigation-drawer.css": "d7008b2603e094168c2d15ef6c682edb5633b469524a03b82175a7e0a093c50d",
-    "elements/navigation-drawer.js": "5f2aa67f7be6d3a48a88b97d5f4c137bee78f1c77ca95015f29c3886bc337f9a",
+    "elements/navigation-drawer.js": "c0e0c715cd391de20e6b316d722695b07b6bb34552906f2a342e07185b0235f2",
     "elements/preupgrade/app-bar.css": "72aef60b50e92ae7f1c0678bbd7d5b38cdc171f3e1cf12640d5f4c9ca3f4ab62",
     "elements/preupgrade/navigation-drawer.css": "ef828b752052653205fe62afe696f206562d7f88a9d92806d9a138e228e8c461",
     "react/app-bar.js": "19b9b1313430d2381f5950a38ff18148b2b87ddebd3f19db20629eecf6c6d047",
