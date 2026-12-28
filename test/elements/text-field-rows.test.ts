@@ -18,16 +18,23 @@ import { registerStyles } from "../../src/elements/styles";
 
 let restoreDOM: (() => void) | undefined;
 let messages: string[];
+let formValues: unknown[][];
 let previousMode: string | undefined;
 let originalWarn: typeof console.warn;
 
 afterAll(() => dom.window.close());
 beforeEach(() => {
   restoreDOM = installGlobals(globals);
+  formValues = [];
   // jsdom's ElementInternals has no form methods; the field is form-associated.
   Object.defineProperty(dom.window.HTMLElement.prototype, "attachInternals", {
     configurable: true,
-    value: () => ({ setFormValue() {}, setValidity() {}, validity: { valid: true, customError: false } }),
+    value: () => ({
+      setFormValue: (...args: unknown[]) => { formValues.push(args); },
+      setValidity() {},
+      validity: { valid: true, customError: false },
+      form: null,
+    }),
   });
   registerStyles({ ripple: "", "text-field": "" });
   defineTextField();
@@ -132,4 +139,38 @@ describe("<m-text-field>: rows and max-rows", () => {
     expect(root(host).classList.contains(maxRowsClass)).toBe(false);
     expect(messages.some((message) => message.includes("only to multiline"))).toBe(true);
   });
+});
+
+describe("<m-text-field>: text to number and date", () => {
+  const matches = dom.window.Element.prototype.matches;
+  beforeEach(() => {
+    // jsdom matches autofill selectors on every input.
+    dom.window.Element.prototype.matches = function (selector: string) {
+      if (selector === ":-webkit-autofill" || selector === ":autofill" || selector === ":autofill, :-webkit-autofill") return false;
+      return matches.call(this, selector);
+    };
+  });
+  afterEach(() => { dom.window.Element.prototype.matches = matches; });
+
+  for (const kind of ["number", "date"] as const) {
+    test(`switching text "abc" to ${kind} empties the value, field state and form value`, () => {
+      const host = document.createElement("m-text-field") as Element & { value: string };
+      host.setAttribute("label", "Value");
+      host.setAttribute("value", "abc");
+      document.body.append(host);
+      const root = host.shadowRoot!;
+      const input = root.querySelector("input") as HTMLInputElement;
+      const field = root.querySelector(".mtrl-text-field") as HTMLElement;
+      expect(input.value).toBe("abc");
+      expect(field.classList.contains("mtrl-text-field--empty")).toBe(false);
+      expect(formValues.at(-1)?.[0]).toBe("abc");
+
+      host.setAttribute("type", kind);
+      expect(root.querySelector("input")).toBe(input);
+      expect(input.value).toBe("");
+      expect(host.value).toBe("");
+      expect(field.classList.contains("mtrl-text-field--empty")).toBe(true);
+      expect(formValues.at(-1)?.[0]).toBe("");
+    });
+  }
 });
