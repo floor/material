@@ -302,7 +302,7 @@ describe("merge evidence", () => {
 
   test("refuses a red gate log row and Result: fail", async () => {
     const body = gateLog(text => text
-      .replace("| tests | `bun test` | pass | 120 |", "| tests | `bun test` | fail | 120 |")
+      .replace("| tests | `bun test --isolate` | pass | 120 |", "| tests | `bun test --isolate` | fail | 120 |")
       .replace("Result: pass", "Result: fail"));
     const result = await verifyEvidence(input({ body }));
     expect(result.ok).toBe(false);
@@ -502,14 +502,15 @@ describe("merge evidence", () => {
     expect(nextAllowed.ok, nextAllowed.gaps.join("\n")).toBe(true);
   });
 
-  test("accepts passing full bun test for unit subsets and refuses missing unit subsets when full bun test did not pass", async () => {
-    // Full `bun test` covers unit subsets (`bun test test/build`, `bun test test/styles`,
-    // `bun test test/styles/fab-styles.test.ts`) without re-running them.
+  test("accepts passing full bun test --isolate for unit subsets and refuses missing unit subsets when full bun test --isolate did not pass", async () => {
+    // Full `bun test --isolate` covers unit subsets (`bun test --isolate test/build`,
+    // `bun test --isolate test/styles`, `bun test --isolate test/styles/fab-styles.test.ts`)
+    // without re-running them.
     const changedFiles = ["src/styles/components/_fab.scss", "test/styles/fab-styles.test.ts"];
     const fullBunTestCoversSubsets = gateLog(text =>
       text
         .replace("Lane: core", "Lane: fast")
-        .replace("| tests | `bun test test/build` | pass | 3 |\n", "")
+        .replace("| tests | `bun test --isolate test/build` | pass | 3 |\n", "")
         .replace(
           "| browser | `bun run core:check` | pass | 210 |",
           "| package | `bun run styles-package:check` | pass | 10 |\n| package | `bun run combined-stylesheet-pins:check` | pass | 1 |\n| browser | `bun run forced-colors-edges:check` | n/a: covered by Full CI 12345678 | 0 |\n| browser | `bun run core:check` | pass | 210 |",
@@ -519,14 +520,14 @@ describe("merge evidence", () => {
     const covered = await verifyEvidence(input({ body: fullBunTestCoversSubsets, changedFiles }));
     expect(covered.ok, covered.gaps.join("\n")).toBe(true);
 
-    // Without full `bun test`, missing any of the three subset picks is still refused.
-    const withoutFullBunTest = fullBunTestCoversSubsets.replace("| tests | `bun test` | pass | 120 |\n", "");
+    // Without full `bun test --isolate`, missing any of the three subset picks is still refused.
+    const withoutFullBunTest = fullBunTestCoversSubsets.replace("| tests | `bun test --isolate` | pass | 120 |\n", "");
     const refused = await verifyEvidence(input({ body: withoutFullBunTest, changedFiles }));
     expect(refused.ok).toBe(false);
     const gapText = refused.gaps.join("\n");
-    expect(gapText).toContain("bun test test/build");
-    expect(gapText).toContain("bun test test/styles");
-    expect(gapText).toContain("bun test test/styles/fab-styles.test.ts");
+    expect(gapText).toContain("bun test --isolate test/build");
+    expect(gapText).toContain("bun test --isolate test/styles");
+    expect(gapText).toContain("bun test --isolate test/styles/fab-styles.test.ts");
   });
 
   test("refuses a named full CI run that is red, for another head, not the CI workflow, or without the full job families", async () => {
@@ -1072,9 +1073,9 @@ describe("merge evidence", () => {
       },
     );
     const commands = jobs.map(j => j.command);
-    expect(commands).not.toContain("bun test test/scripts/reference-resolver/select.test.ts");
-    expect(commands).not.toContain("bun test test/scripts/old-name.test.ts");
-    expect(commands).toContain("bun test test/scripts/new-name.test.ts");
+    expect(commands).not.toContain("bun test --isolate test/scripts/reference-resolver/select.test.ts");
+    expect(commands).not.toContain("bun test --isolate test/scripts/old-name.test.ts");
+    expect(commands).toContain("bun test --isolate test/scripts/new-name.test.ts");
 
     // End-to-end via main(): a removed test file in pulls/{pr}/files is excluded from required picks.
     await withMockGitHub(
@@ -1100,7 +1101,7 @@ describe("merge evidence", () => {
       { filename: "src/components/button/button.ts", status: "modified" },
       { filename: "test/scripts/new-name.test.ts", previous_filename: "test/scripts/old-name.test.ts", status: "renamed" },
     ];
-    const withoutFullBunTest = gateLog(body => body.replace("Lane: core", "Lane: fast").replace("| tests | `bun test` | pass | 120 |\n", ""));
+    const withoutFullBunTest = gateLog(body => body.replace("Lane: core", "Lane: fast").replace("| tests | `bun test --isolate` | pass | 120 |\n", ""));
     await withMockGitHub(
       defaultMockHandler({
         filesResponse: () => Response.json(renamedFiles),
@@ -1116,7 +1117,7 @@ describe("merge evidence", () => {
         expect(post?.body).toMatchObject({
           state: "failure",
           context: "merge-evidence",
-          description: expect.stringContaining("bun test test/scripts/new-name.test.ts"),
+          description: expect.stringContaining("bun test --isolate test/scripts/new-name.test.ts"),
         });
       },
     );
@@ -1125,7 +1126,7 @@ describe("merge evidence", () => {
         .replace("Lane: core", "Lane: fast")
         .replace(
           "| --- | --- | --- | ---: |",
-          "| --- | --- | --- | ---: |\n| tests | `bun test test/scripts/new-name.test.ts` | pass | 0 |",
+          "| --- | --- | --- | ---: |\n| tests | `bun test --isolate test/scripts/new-name.test.ts` | pass | 0 |",
         ),
     );
     await withMockGitHub(
@@ -2507,8 +2508,8 @@ describe("merge evidence", () => {
       "| static | `bun run public-names:check` | pass | 1 |",
       "| static | `bun run prefix:check` | pass | 1 |",
       `| static | \`CHANGELOG_BASE=${baseMain} CHANGELOG_BASE_REF=main CHANGELOG_HEAD=${patchHead} bun run changelog:check\` | pass | 1 |`,
-      "| tests | `bun test test/build` | pass | 5 |",
-      "| tests | `bun test test/styles` | pass | 4 |",
+      "| tests | `bun test --isolate test/build` | pass | 5 |",
+      "| tests | `bun test --isolate test/styles` | pass | 4 |",
       "| package | `bun run styles-package:check` | pass | 2 |",
       "| package | `bun run combined-stylesheet-pins:check` | pass | 2 |",
       "| browser | `bun run forced-colors-edges:check` | n/a: covered by Full CI 50725000000 | 0 |",
@@ -3622,7 +3623,7 @@ describe("history-only sync exemption (item 7)", () => {
       ["static", "bun run public-names:check"],
       ["static", "bun run prefix:check"],
       ["static", `CHANGELOG_BASE=${base} CHANGELOG_BASE_REF=next CHANGELOG_HEAD=${head} bun run changelog:check`],
-      ["tests", "bun test test/build"],
+      ["tests", "bun test --isolate test/build"],
     ];
     const gate = {
       id: 701, user: { login: "floor" }, author_association: "OWNER", created_at: "2026-12-23T16:00:00Z",

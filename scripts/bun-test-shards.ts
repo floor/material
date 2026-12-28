@@ -14,6 +14,7 @@
 //   count                                   Count files & tests at HEAD without running tests.
 //   run --part <i/n> --out <receipt.json>   Run shard i/n with JUnit reporting and write receipt.
 //   verify --receipt <a.json> ...           Verify all parts against HEAD's reference count.
+import { spawnSync } from "node:child_process";
 import { existsSync, lstatSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, posix, relative, resolve } from "node:path";
@@ -213,7 +214,7 @@ export function countReferenceTests(cwd = process.cwd(), target = "test"): TestR
   const xmlPath = join(scratch, "ref.xml");
   try {
     const child = Bun.spawnSync(
-      ["bun", "test", "--test-name-pattern", NEVER_MATCH_PATTERN, "--reporter=junit", `--reporter-outfile=${xmlPath}`, target],
+      ["bun", "test", "--isolate", "--test-name-pattern", NEVER_MATCH_PATTERN, "--reporter=junit", `--reporter-outfile=${xmlPath}`, target],
       { cwd, stdout: "pipe", stderr: "pipe" },
     );
     const output = `${child.stdout.toString()}\n${child.stderr.toString()}`;
@@ -249,9 +250,13 @@ export function countReferenceTests(cwd = process.cwd(), target = "test"): TestR
         }
         const suiteFiles = summary.suites.map((s) => s.file);
         assertFileSetsMatch(cwd, discoveredFiles, suiteFiles, outputFilesReal);
+        // Sum deduplicated per-file outermost suites rather than <testsuites tests="...">:
+        // under `--isolate`, Bun 1.4.5's directory scan visits symlinked test files twice,
+        // whereas sharded runs pass each discovered file once.
+        const uniqueTests = summary.suites.reduce((sum, s) => sum + s.tests, 0);
         return {
           files: discoveredFiles.length,
-          tests: summary.totalTests,
+          tests: uniqueTests,
         };
       }
     }
@@ -366,7 +371,7 @@ export function runTestShard(
   try {
     const t0 = Date.now();
     const child = Bun.spawnSync(
-      ["bun", "test", "--reporter=junit", `--reporter-outfile=${xmlPath}`, ...shardFiles],
+      ["bun", "test", "--isolate", "--reporter=junit", `--reporter-outfile=${xmlPath}`, ...shardFiles],
       { cwd, stdout: "pipe", stderr: "pipe" },
     );
     const seconds = Math.round((Date.now() - t0) / 1000);
@@ -536,15 +541,14 @@ function assertTestFilesAtTree(cwd: string, tree: string): void {
 
   // Git accepts C-style quoted lines here, including names with line breaks.
   const quotedPaths = paths.map(path => `"${path.replaceAll("\\", "\\\\").replaceAll('"', '\\"').replaceAll("\n", "\\n").replaceAll("\r", "\\r")}"`);
-  const hashed = Bun.spawnSync(["git", "hash-object", "--no-filters", "--stdin-paths"], {
+  const hashed = spawnSync("git", ["hash-object", "--no-filters", "--stdin-paths"], {
     cwd,
-    stdin: Buffer.from(`${quotedPaths.join("\n")}\n`),
-    stdout: "pipe",
-    stderr: "pipe",
+    input: `${quotedPaths.join("\n")}\n`,
+    encoding: "utf8",
   });
-  const hashes = hashed.stdout.toString().trimEnd().split("\n");
-  if (hashed.exitCode !== 0 || hashes.length !== paths.length) {
-    throw new Error(`Failed to hash unit-shard test files: ${hashed.stderr.toString().trim() || "invalid hash list"}`);
+  const hashes = (hashed.stdout ?? "").trimEnd().split("\n");
+  if (hashed.status !== 0 || hashes.length !== paths.length) {
+    throw new Error(`Failed to hash unit-shard test files: ${(hashed.stderr ?? "").trim() || "invalid hash list"}`);
   }
   for (const [index, path] of paths.entries()) {
     if (hashes[index] !== expected.get(path)) throw new Error(`Unit-shard test file differs from HEAD: ${path}`);
@@ -758,7 +762,7 @@ export function readBoundTestShards(
   return {
     ...verified,
     record: {
-      command: "bun test",
+      command: "bun test --isolate",
       exitCode: 0,
       seconds: verified.seconds,
       gate: "tests",

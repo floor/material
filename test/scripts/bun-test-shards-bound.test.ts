@@ -30,7 +30,7 @@ const SAMPLE_PLAN: GuardPlan = {
   head: HEAD,
   jobs: [
     { check: "build", command: "bun run build", engine: null },
-    { check: "bun test test/build", command: "bun test test/build", engine: null },
+    { check: "bun test --isolate test/build", command: "bun test --isolate test/build", engine: null },
   ],
 };
 
@@ -68,9 +68,9 @@ describe("bound unit-shard receipts", () => {
       const verified = readBoundTestShards(paths, SAMPLE_PLAN, reference, files, TREE);
       expect(verified.files).toBe(5);
       expect(verified.tests).toBe(5);
-      expect(verified.record).toMatchObject({ command: "bun test", exitCode: 0, gate: "tests" });
+      expect(verified.record).toMatchObject({ command: "bun test --isolate", exitCode: 0, gate: "tests" });
 
-      // Verified `bun test` record covers `bun test test/build` subset in renderGateLog.
+      // Verified `bun test --isolate` record covers `bun test --isolate test/build` subset in renderGateLog.
       const md = renderGateLog({
         base: BASE,
         head: HEAD,
@@ -83,7 +83,7 @@ describe("bound unit-shard receipts", () => {
         size: "0 B",
         signature: "**Agent:** Gemini Neon 4 · reviewer",
       });
-      expect(md).toContain("| tests | `bun test` | pass |");
+      expect(md).toContain("| tests | `bun test --isolate` | pass |");
       expect(md).toContain("Result: pass");
       const cov = verifyGateLogCoverage(md, SAMPLE_PLAN.jobs, RULES);
       expect(cov.ok, cov.gaps.join("\n")).toBe(true);
@@ -237,7 +237,7 @@ describe("bound unit-shard receipts", () => {
         base,
         head,
         jobs: [
-          { check: "bun test test/a.test.ts", command: "bun test test/a.test.ts", engine: null },
+          { check: "bun test --isolate test/a.test.ts", command: "bun test --isolate test/a.test.ts", engine: null },
         ],
       };
       const planPath = join(outDir, "plan.json");
@@ -280,7 +280,7 @@ describe("bound unit-shard receipts", () => {
       );
       expect(renderRes.exitCode, renderRes.stderr.toString()).toBe(0);
       const md = readFileSync(logPath, "utf8");
-      expect(md).toContain("| tests | `bun test` | pass |");
+      expect(md).toContain("| tests | `bun test --isolate` | pass |");
       expect(md).toContain("Result: pass");
       const cov = verifyGateLogCoverage(md, plan.jobs, RULES);
       expect(cov.ok, cov.gaps.join("\n")).toBe(true);

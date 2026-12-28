@@ -1157,7 +1157,7 @@ export const isStylesheetChange = (file: string): boolean =>
   file === "scripts/style-manifest.ts";
 
 export const STYLESHEET_CHECKS: readonly string[] = [
-  "bun test test/styles",
+  "bun test --isolate test/styles",
   "styles-package:check",
   "combined-stylesheet-pins:check",
   "forced-colors-edges:check",
@@ -1390,7 +1390,7 @@ export function filterSelectedChecks<T extends { check: string }>(
   return checks.filter(({ check }) => {
     const engine = FIXED_BROWSER_ENGINES.get(check);
     if (engine && !engines.includes(engine) && !options.explicitlyNamed.has(check)) return false;
-    if (check.startsWith("bun test test/benchmarks/") || /(?:^|\s)MTRL_BENCH=1(?:\s|$)/.test(scripts[check] ?? "")) return false;
+    if (/^bun test (?:--isolate )?test\/benchmarks\//.test(check) || /(?:^|\s)MTRL_BENCH=1(?:\s|$)/.test(scripts[check] ?? "")) return false;
     if (check === "matrix:variants:check" && !options.explicitlyNamed.has(check)) return false;
     if (
       (check === "forced-colors-edges:check" || check === "forced-colors-edges-firefox:check")
