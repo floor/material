@@ -1113,7 +1113,7 @@ test("resize with the same split keeps the open More menu rows", async ({ page }
     return rows.map((row) => row.textContent?.trim());
   });
   assert.ok(before.length > 0);
-  await resizePane(page, 300);
+  await resizePane(page, 340);
   const afterSplit = await splitOf(page, "steady");
   assert.deepEqual(afterSplit.visible, beforeSplit.visible);
   assert.deepEqual(afterSplit.parked, beforeSplit.parked);

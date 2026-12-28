@@ -230,7 +230,7 @@ const createToolbar = (config: ToolbarConfig = {}): ToolbarComponent => {
     return true;
   };
   const activeId = (): string | null => {
-    const active = (live?.element.getRootNode() as { activeElement?: Element | null }).activeElement;
+    const active = live && (live.element.getRootNode() as { activeElement?: Element | null }).activeElement;
     return (active && live!.element.contains(active) && active.closest("[data-id]")?.getAttribute("data-id")) || null;
   };
   const lookup = (id: string): HTMLElement | undefined =>
