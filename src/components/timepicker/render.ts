@@ -9,7 +9,7 @@ import {
   TIME_PERIOD,
 } from "./types";
 import { TIMEPICKER_ICONS } from "./constants";
-import { padZero, convertTo12Hour, limitsOf, reachable, constrainTime, secondsOfTime } from "./utils";
+import { padZero, convertTo12Hour, limitsOf, reachable, constrainTime, secondsOfTime, timeStep, roundToStep } from "./utils";
 import { createDial, nameFor, type DialSelector } from "./dial";
 import { createScrollField, type ScrollFieldComponent } from "../scroll-field";
 import { scrollValues } from "./scroll";
@@ -276,8 +276,8 @@ export const renderTimePicker = (
   // a pick lands on the step, and a time outside the limits moves to the nearest
   // one inside.
   const limits = limitsOf(config.minTime, config.maxTime);
-  const minuteStep = Math.max(1, Math.floor(config.minuteStep) || 1);
-  const secondStep = Math.max(1, Math.floor(config.secondStep) || 1);
+  const minuteStep = timeStep(config.minuteStep);
+  const secondStep = timeStep(config.secondStep);
 
   const HALF_DAY = 12 * 3600;
   const to24 = (hour: number): number =>
@@ -478,7 +478,6 @@ export const renderTimePicker = (
     dial.update(timeValue, activeSelector);
   };
 
-  const roundToStep = (value: number, step: number): number => Math.min(Math.round(value / step) * step, 59 - (59 % step));
   const periodAllowed = (period: TIME_PERIOD): boolean =>
     period === TIME_PERIOD.AM ? reachable(limits, 0, HALF_DAY - 1) : reachable(limits, HALF_DAY, 2 * HALF_DAY - 1);
   /** Whether a dial value can be picked, given the rest of the time. */
