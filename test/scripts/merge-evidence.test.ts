@@ -193,6 +193,9 @@ const fullReleaseLog = (options: {
     lane: options.lane ?? "core",
     jobs,
     records,
+    rules,
+    changedFiles: options.changedFiles,
+    branch: comparison.branch,
     ...(options.fullCi ? { fullCi: options.fullCi } : {}),
     size: "+12 B vs v3.21.0",
     signature: "**Agent:** Gemini Neon 4 · reviewer",
@@ -1127,7 +1130,7 @@ describe("merge evidence", () => {
     expect(result.lane).toBe("core");
   });
 
-  test("release/X.Y.Z needs two cross-lab signatures even when the gate log says fast", async () => {
+  test("release/X.Y.Z needs two cross-lab signatures and core lane even when the gate log says fast", async () => {
     const oneLab = await verifyEvidence(releaseInput("release/3.22.1", {
       lane: "fast",
       changedFiles: FAST_FILES,
@@ -1135,9 +1138,13 @@ describe("merge evidence", () => {
     }));
     expect(oneLab.ok).toBe(false);
     expect(oneLab.gaps.join("\n")).toMatch(/need 2 distinct lab/i);
+    expect(oneLab.gaps.join("\n")).toMatch(/Lane/i);
 
     const twoLab = await verifyEvidence(releaseInput("release/3.22.1", { lane: "fast", changedFiles: FAST_FILES }));
-    expect(twoLab.ok, twoLab.gaps.join("\n")).toBe(true);
+    expect(twoLab.ok).toBe(false);
+    expect(twoLab.gaps.join("\n")).toMatch(/Lane/);
+    expect(twoLab.gaps.join("\n")).toContain("fast");
+    expect(twoLab.gaps.join("\n")).toContain("core");
     expect(twoLab.lane).toBe("core");
   });
 

@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import rulesJson from "../.github/merge-evidence-rules.json";
 import { renderGateLog, type GateKind, type RenderGateLogOptions } from "./gate-log";
 
 type Engine = "chromium" | "firefox" | "webkit";
@@ -208,8 +209,14 @@ export function renderCiReceiptV1(receipt: ValidatedReceipt, display: unknown): 
     ? receipt.execution.runId : undefined;
   // Group timings belong to the result once. Per-command v1 rows sourced from
   // a group therefore show zero instead of counting one job duration repeatedly.
+  const branch = receipt.plan.targetRef.startsWith("refs/heads/")
+    ? receipt.plan.targetRef.slice("refs/heads/".length)
+    : receipt.plan.targetRef;
   return renderGateLog({
     lane,
+    rules: rulesJson as RenderGateLogOptions["rules"],
+    changedFiles: [],
+    branch,
     size,
     signature,
     base: receipt.plan.base,

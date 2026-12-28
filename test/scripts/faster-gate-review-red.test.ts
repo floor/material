@@ -164,6 +164,8 @@ describe("faster-gate review red regressions (4df9ec7cb)", () => {
         base: BASE,
         head: HEAD,
         lane: "fast",
+        rules: SAMPLE_RULES,
+        changedFiles: ["README.extra.md"],
         size: "0 B",
         jobs: [
           { check: "build", command: "bun run build", engine: null },

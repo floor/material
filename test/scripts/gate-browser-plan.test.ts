@@ -83,7 +83,10 @@ test("gate logs cover each check once and verify a no-unit row from the plan", (
     { command: "bun run gamma", exitCode: 0, seconds: 0, planner: { head, unit: null } },
     { command: "bun run delta", exitCode: 0, seconds: 2, declaredEngines: ["chromium"] },
   );
-  const options = { base, head, lane: "core" as const, size: "1 B packed", signature: "**Agent:** GPT · builder", jobs, browserPlan };
+  const options = {
+    base, head, lane: "core" as const, rules, changedFiles: ["src/core/theme/index.ts"],
+    size: "1 B packed", signature: "**Agent:** GPT · builder", jobs, browserPlan,
+  };
   const log = renderGateLog({ ...options, records });
   expect(log).toContain("| browser | `bun run alpha` | pass | 30 |");
   expect(log).toContain("| browser | `bun run beta` | pass | 20 |");
