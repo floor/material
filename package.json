@@ -1,6 +1,6 @@
 {
   "name": "material",
-  "version": "3.23.15",
+  "version": "3.23.16",
   "description": "Material Design 3 components for the web: plain JavaScript, web components, and React, Vue, Svelte and Solid components. TypeScript, zero dependencies.",
   "author": "floor",
   "license": "MIT",
@@ -962,6 +962,8 @@
     "dist-modules:check": "bun run scripts/check-dist-modules.ts",
     "syntax:check": "bun run scripts/check-syntax-floor.ts",
     "button-part-position:check": "bunx --bun playwright test browser-checks/button-part-position.pw.ts",
+    "datepicker-mouse-open-focus:check": "bunx --bun playwright test browser-checks/datepicker-mouse-open-focus.pw.ts",
+    "undefined-defaults:check": "bunx --bun playwright test browser-checks/undefined-defaults.pw.ts",
     "shadow-styles:check": "bunx --bun playwright test browser-checks/shadow-styles.pw.ts",
     "preupgrade:check": "bunx --bun playwright test browser-checks/preupgrade.pw.ts",
     "adapters:generate": "bun run scripts/generate-adapters.ts",

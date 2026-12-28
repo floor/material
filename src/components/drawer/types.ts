@@ -49,7 +49,16 @@ export interface DrawerItemConfig {
   /** Navigation URL for a leaf destination. */
   href?: string;
 
-  /** A non-empty list makes this item a disclosure section. One level is rendered. */
+  /**
+   * A non-empty list makes this item a disclosure section. One level is rendered.
+   * Material defines no drawer sub-menu, but it defines the menu, so the section
+   * takes the menu's motion: its rows grow and shrink from the header edge with
+   * a scale and fade (duration-medium1, easing-emphasized), while the panel's
+   * height carries the rows below it on the same curve
+   * (https://m3.material.io/components/menus/guidelines and /specs, read
+   * 2026-12-27). Set `--mtrl-drawer-section-reveal-scale: 1` on the drawer for a
+   * plain height reveal with the fade.
+   */
   items?: DrawerItemConfig[];
 
   /** Initial section state. If omitted, an active child opens the section. */
@@ -186,7 +195,9 @@ export interface DrawerConfig extends BaseComponentConfig {
 
   /**
    * Navigation items configuration array.
-   * Supports destination items, dividers, and section labels.
+   * Supports destination items, dividers, section labels and collapsible
+   * sections (an item with a non-empty `items` list, which opens and closes
+   * with the menu's motion; see {@link DrawerItemConfig.items}).
    * @example
    * [
    *   { id: 'inbox', label: 'Inbox', icon: '<svg>...</svg>', badge: '24', active: true },
