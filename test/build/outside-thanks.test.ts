@@ -1,5 +1,5 @@
 // test/build/outside-thanks.test.ts
-import { expect, test } from "bun:test";
+import { afterAll, expect, test } from "bun:test";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -21,6 +21,13 @@ import {
   waitingReminderMarker,
   waitingReminderMessage,
 } from "../../scripts/outside-thanks";
+
+const savedOutsideComments = process.env.OUTSIDE_COMMENTS;
+process.env.OUTSIDE_COMMENTS = "on";
+afterAll(() => {
+  if (savedOutsideComments === undefined) delete process.env.OUTSIDE_COMMENTS;
+  else process.env.OUTSIDE_COMMENTS = savedOutsideComments;
+});
 
 const outside = {
   number: 500,
@@ -521,9 +528,30 @@ test("both stable release paths post the release comment with the needed job per
   }
   expect(source).toContain('bun scripts/outside-thanks.ts release "${GITHUB_REF_NAME#v}"');
   expect(source).toContain('bun scripts/outside-thanks.ts release "$VERSION"');
+  expect((source.match(/OUTSIDE_COMMENTS: \$\{\{ vars\.OUTSIDE_COMMENTS \}\}/g) ?? []).length).toBeGreaterThanOrEqual(2);
+  expect((source.match(/vars\.OUTSIDE_COMMENTS == 'on'/g) ?? []).length).toBeGreaterThanOrEqual(2);
 });
 
-async function releaseCliFixture(dryRun: boolean, revertKind?: "body" | "subject") {
+test("with OUTSIDE_COMMENTS missing or not exactly on every outside-thanks path writes no comment", async () => {
+  const saved = process.env.OUTSIDE_COMMENTS;
+  try {
+    for (const value of [undefined, "", "ON", "true", "on "]) {
+      if (value === undefined) delete process.env.OUTSIDE_COMMENTS;
+      else process.env.OUTSIDE_COMMENTS = value;
+      const { api, writes } = fixture({ 500: outside, 600: team });
+      expect(await thankLandedPull(api, outside)).toBe(false);
+      expect(await remindWaitingAuthor(api, outside, Date.parse("2026-12-30T12:00:00Z"))).toBe(false);
+      expect(await thankStableRelease(api, "3.24.0", [{ sha: outside.merge_commit_sha, message: "Merge pull request #500: work" }], Date.parse("2026-12-22T12:00:00Z"))).toEqual([]);
+      expect(await thankCarriedOutsidePulls(api, team)).toEqual([]);
+      expect(writes).toEqual([]);
+    }
+  } finally {
+    if (saved === undefined) delete process.env.OUTSIDE_COMMENTS;
+    else process.env.OUTSIDE_COMMENTS = saved;
+  }
+});
+
+async function releaseCliFixture(dryRun: boolean, revertKind?: "body" | "subject", outsideComments: string | undefined = process.env.OUTSIDE_COMMENTS) {
   const cwd = mkdtempSync(join(tmpdir(), "outside-thanks-release-"));
   const env = {
     ...process.env,
@@ -583,16 +611,19 @@ async function releaseCliFixture(dryRun: boolean, revertKind?: "body" | "subject
       git("commit", "-m", "fix: undo outside work", "-m", `This reverts commit ${outsideCommit}.`);
     }
   }
+  const childEnv: Record<string, string | undefined> = {
+    ...env,
+    GITHUB_TOKEN: "test-token",
+    GITHUB_REPOSITORY: "floor/material",
+    GITHUB_API_URL: `http://127.0.0.1:${server.port}`,
+  };
+  if (outsideComments === undefined) delete childEnv.OUTSIDE_COMMENTS;
+  else childEnv.OUTSIDE_COMMENTS = outsideComments;
   const proc = Bun.spawn(
     [process.execPath, resolve(import.meta.dir, "../../scripts/outside-thanks.ts"), "release", "3.24.0", ...(dryRun ? ["--dry-run"] : [])],
     {
       cwd,
-      env: {
-        ...env,
-        GITHUB_TOKEN: "test-token",
-        GITHUB_REPOSITORY: "floor/material",
-        GITHUB_API_URL: `http://127.0.0.1:${server.port}`,
-      },
+      env: childEnv,
       stdout: "pipe",
       stderr: "pipe",
     },
@@ -642,5 +673,17 @@ test("the release --dry-run prints the exact comment body and sends no write", a
     expect(run.stdout).toContain(`POST issues/500/comments\n${shippedMarker(500)}\n\n${shippedMessage("alice-contributor", "3.24.0")}`);
   } finally {
     run.cleanup();
+  }
+});
+
+test("the release CLI sends no comment write unless OUTSIDE_COMMENTS is exactly on", async () => {
+  for (const value of [undefined, "ON", "true"]) {
+    const run = await releaseCliFixture(false, undefined, value);
+    try {
+      expect(run.exitCode, run.stderr).toBe(0);
+      expect(run.writes).toEqual([]);
+    } finally {
+      run.cleanup();
+    }
   }
 });

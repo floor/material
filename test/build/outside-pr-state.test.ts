@@ -1,6 +1,13 @@
-import { describe, expect, test } from "bun:test";
+import { afterAll, describe, expect, test } from "bun:test";
 import { outsideState, reconcile } from "../../scripts/outside-pr-state";
 import { landedMarker, landedMessage, waitingReminderMarker, waitingReminderMessage } from "../../scripts/outside-thanks";
+
+const savedOutsideComments = process.env.OUTSIDE_COMMENTS;
+process.env.OUTSIDE_COMMENTS = "on";
+afterAll(() => {
+  if (savedOutsideComments === undefined) delete process.env.OUTSIDE_COMMENTS;
+  else process.env.OUTSIDE_COMMENTS = savedOutsideComments;
+});
 
 const hour = 3_600_000;
 const opened = Date.parse("2026-12-15T00:00:00Z");
@@ -250,6 +257,36 @@ describe("outside PR delivery", () => {
     expect(patch).not.toContain("- #5");
     expect(patch).toContain("footer");
     expect(writes.filter(w => Array.isArray(w) && w[1] === "issues/42/comments")).toHaveLength(1);
+  });
+
+  test("without OUTSIDE_COMMENTS exactly on the sweep writes no comment, while labels, statuses and the queue issue still write", async () => {
+    const saved = process.env.OUTSIDE_COMMENTS;
+    try {
+      for (const value of [undefined, "", "ON", "true", "on "]) {
+        if (value === undefined) delete process.env.OUTSIDE_COMMENTS;
+        else process.env.OUTSIDE_COMMENTS = value;
+        const { api, writes } = fixture([{ ...pr, body: "Fixes #7" }], [wait], [], true);
+        const wrapped = async (path: string, method = "GET", data?: unknown) => {
+          if (path === "issues") return Response.json([{ number: 7, state: "open", labels: [] }]);
+          if (path === "issues/7") return Response.json({ number: 7, state: "open", labels: [] });
+          if (path === "issues/7/comments") return Response.json([]);
+          return api(path, method, data);
+        };
+        await reconcile(wrapped, "schedule", {}, opened + 20 * hour);
+        expect(writes.filter(w => Array.isArray(w) && /^issues\/\d+\/comments(?:\?|$)/.test(String(w[1])))).toEqual([]);
+        expect(writes.filter(w => Array.isArray(w) && w[1] === "issues/42/labels")).toEqual([
+          ["POST", "issues/42/labels", { labels: ["outside/waiting-on-author"] }],
+        ]);
+        expect(writes.filter(w => Array.isArray(w) && w[1] === "issues/7/labels")).toEqual([
+          ["POST", "issues/7/labels", { labels: ["outside/claimed"] }],
+        ]);
+        expect(writes.some(w => Array.isArray(w) && w[0] === "PATCH" && w[1] === "issues/91")).toBe(true);
+        expect(writes.some(w => Array.isArray(w) && w[0] === "POST" && w[1] === `statuses/${sha}`)).toBe(true);
+      }
+    } finally {
+      if (saved === undefined) delete process.env.OUTSIDE_COMMENTS;
+      else process.env.OUTSIDE_COMMENTS = saved;
+    }
   });
 
   test("a waiting pull request gets one friendly reminder on day 10, not before, and stays open at day 14", async () => {
@@ -1343,6 +1380,7 @@ describe("outside PR delivery", () => {
     expect(raw).toContain("outside-claims");
     expect(raw).toContain("outside-thanks");
     expect(raw).toContain("outside-greeting.mjs");
+    expect(raw).toContain("OUTSIDE_COMMENTS: ${{ vars.OUTSIDE_COMMENTS }}");
     expect(raw).not.toMatch(/checkout@|download-artifact|github\.event\.comment\.body/);
   });
 
