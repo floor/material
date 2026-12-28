@@ -160,7 +160,7 @@ function fixture(pulls: TestPull[] = [pr], comments = [] as typeof approvals, re
       if (path === "labels") labels.push(data as { name: string });
       if (path === "issues") return Response.json({ ...queue, node_id: "issue" });
       const commentsMatch = /^issues\/(\d+)\/comments$/.exec(path.split("?")[0]);
-      if (commentsMatch && method === "POST") {
+      if (commentsMatch?.[1] === "42" && method === "POST") {
         comments.push({ body: (data as { body: string }).body, created_at: at(0.5), user: { login: "github-actions[bot]", type: "Bot" } });
       }
       return Response.json({});
@@ -175,6 +175,7 @@ function fixture(pulls: TestPull[] = [pr], comments = [] as typeof approvals, re
     if (route === "pulls/42/commits") return Response.json([commit]);
     if (route === "pulls/42/reviews") return Response.json(reviews);
     if (route === "issues/42/comments") return Response.json(comments);
+    if (/^issues\/\d+\/comments$/.test(route)) return Response.json([]);
     if (route === "actions/runs") return Response.json({ workflow_runs: [run, signal] });
     if (route.endsWith("/statuses")) return Response.json([]);
     throw new Error(path);
@@ -928,6 +929,7 @@ describe("outside PR delivery", () => {
         if (route === "pulls/42") return Response.json(closed);
         if (route === "labels") return Response.json(labels);
         if (route === "issues") return Response.json(path.includes("labels=") ? labeled : []);
+        if (/^issues\/\d+\/comments$/.test(route)) return Response.json([]);
         if (route.endsWith("/statuses")) return Response.json([]);
         throw new Error(path);
       };
@@ -942,7 +944,7 @@ describe("outside PR delivery", () => {
     });
   }
 
-  test("posts one claim comment on reserve, never repeats it, updates on a second PR and on end, and skips on read error", async () => {
+  test.each(["read error", "write error", "open carry", "merged carry", "abandoned"] as const)("reconciles a claim after %s", async (scenario) => {
     const claimedPr = { ...pr, number: 42, body: "Fixes #7", user: { login: "alice", type: "User" } };
     const secondPr = {
       ...pr,
@@ -956,6 +958,16 @@ describe("outside PR delivery", () => {
     let pr42State: TestPull = claimedPr;
     let issueLabels: Array<{ name: string }> = [];
     let failCommentRead = false;
+    let failCommentWrite = false;
+    let closedCarrier: TestPull | undefined;
+    const carrier: TestPull = {
+      ...pr,
+      number: 44,
+      body: "Carries #42",
+      author_association: "MEMBER",
+      user: member,
+    };
+    const releaseWrites: string[] = [];
     const commentWrites: Array<[string, string, unknown]> = [];
 
     const { api } = fixture([claimedPr]);
@@ -963,7 +975,8 @@ describe("outside PR delivery", () => {
       const route = path.split("?")[0];
       if (method === "GET" && route === "pulls") {
         if (path.includes("state=closed")) {
-          return Response.json(pr42State.state === "closed" ? [pr42State, { ...secondPr, state: "closed", merged: false }] : []);
+          const closed = pr42State.state === "closed" ? [pr42State, { ...secondPr, state: "closed", merged: false }] : [];
+          return Response.json(closedCarrier ? [...closed, closedCarrier] : closed);
         }
         return Response.json(openPulls);
       }
@@ -989,6 +1002,7 @@ describe("outside PR delivery", () => {
         return Response.json({});
       }
       if (method === "DELETE" && route === "issues/7/labels/outside%2Fclaimed") {
+        releaseWrites.push("remove");
         issueLabels = [];
         return Response.json({});
       }
@@ -1003,6 +1017,8 @@ describe("outside PR delivery", () => {
         return Response.json({});
       }
       if (method === "PATCH" && route.startsWith("issues/comments/")) {
+        if (failCommentWrite) throw new Error("PATCH issues/comments/900 returned 500");
+        releaseWrites.push("comment");
         commentWrites.push([method, route, data]);
         const id = Number(route.slice("issues/comments/".length));
         const target = issueComments.find(c => c.id === id);
@@ -1017,7 +1033,7 @@ describe("outside PR delivery", () => {
     expect(issueComments).toHaveLength(1);
     expect(issueComments[0]!.body).toContain("This one is taken: alice is working on it in #42.");
     expect(issueComments[0]!.body).not.toContain("@alice");
-    expect(issueComments[0]!.body).toContain("<!-- outside-claim -->");
+    expect(issueComments[0]!.body).toContain("<!-- outside-claim");
 
     // 2. Reserve again: no second comment and no unnecessary PATCH.
     commentWrites.length = 0;
@@ -1038,24 +1054,39 @@ describe("outside PR delivery", () => {
     expect(commentWrites).toEqual([
       ["PATCH", "issues/comments/900", { body: expect.stringContaining("This one is taken: bob is working on it in #43.") }],
     ]);
+    expect(issueComments[0]!.body).toContain("<!-- outside-claim: 42,43 -->");
 
-    // 4. End without landing: updates the same comment to "This one is free again."
     commentWrites.length = 0;
-    openPulls = [];
+    releaseWrites.length = 0;
+    openPulls = scenario === "open carry" ? [carrier] : [];
+    if (scenario === "merged carry") closedCarrier = { ...carrier, state: "closed", merged: true };
+
+    if (scenario === "read error" || scenario === "write error") {
+      failCommentRead = scenario === "read error";
+      failCommentWrite = scenario === "write error";
+      const outcome = await reconcile(wrapped, "workflow_run", { workflow_run: signal }, now)
+        .then(() => null, (error: unknown) => error);
+      expect(issueLabels).toEqual([{ name: "outside/claimed" }]);
+      expect(outcome).toBeInstanceOf(Error);
+      expect(String(outcome)).toContain("remove claim #7");
+      expect(releaseWrites).toEqual([]);
+      failCommentRead = false;
+      failCommentWrite = false;
+    }
+
     await reconcile(wrapped, "workflow_run", { workflow_run: signal }, now);
     expect(issueComments).toHaveLength(1);
+    if (scenario === "merged carry" || scenario === "open carry") {
+      expect(commentWrites).toEqual([]);
+      expect(issueComments[0]!.body).toContain("This one is taken");
+      expect(issueLabels).toEqual(scenario === "open carry" ? [{ name: "outside/claimed" }] : []);
+      return;
+    }
     expect(commentWrites).toEqual([
       ["PATCH", "issues/comments/900", { body: expect.stringContaining("This one is free again.") }],
     ]);
-
-    // 5. Read error: writes nothing at all on issue comments (never duplicates).
-    commentWrites.length = 0;
-    failCommentRead = true;
-    pr42State = claimedPr;
-    openPulls = [claimedPr];
-    await reconcile(wrapped, "workflow_run", { workflow_run: signal }, now);
-    expect(commentWrites).toEqual([]);
-    expect(issueLabels).toEqual([{ name: "outside/claimed" }]);
+    expect(releaseWrites).toEqual(["comment", "remove"]);
+    expect(issueLabels).toEqual([]);
   });
 
   test("ignores an outsider's comment carrying the claim marker and still posts our own bot comment", async () => {
@@ -1108,6 +1139,8 @@ describe("outside PR delivery", () => {
     async function runRemoval(opts: {
       openPulls: TestPull[];
       closedPulls: TestPull[] | "error";
+      laterClosedPulls?: TestPull[];
+      claimBody?: string;
     }) {
       const commentWrites: Array<[string, string, unknown]> = [];
       const { api } = fixture([]);
@@ -1119,7 +1152,10 @@ describe("outside PR delivery", () => {
               if (path.includes("per_page=100")) throw new Error("GET pulls?state=closed returned 500");
               return Response.json([]);
             }
-            return Response.json(opts.closedPulls);
+            if (path.includes("&page=2")) return Response.json(opts.laterClosedPulls ?? []);
+            return Response.json(opts.closedPulls, opts.laterClosedPulls && path.includes("&page=1")
+              ? { headers: { link: '<https://api.github.com/pulls?page=2>; rel="next"' } }
+              : undefined);
           }
           return Response.json(opts.openPulls);
         }
@@ -1131,7 +1167,7 @@ describe("outside PR delivery", () => {
         }
         if (method === "GET" && route === "issues/7/comments") {
           return Response.json([
-            { id: 900, body: takenBody, created_at: at(1), user: { login: "github-actions[bot]", type: "Bot" } },
+            { id: 900, body: opts.claimBody ?? takenBody, created_at: at(1), user: { login: "github-actions[bot]", type: "Bot" } },
           ]);
         }
         if (method === "DELETE" && route === "issues/7/labels/outside%2Fclaimed") return Response.json({});
@@ -1148,7 +1184,8 @@ describe("outside PR delivery", () => {
     // 1. Carry merged and original closed -> NOT free again.
     expect(await runRemoval({
       openPulls: [],
-      closedPulls: [closedOriginal, { ...teamCarryBase, state: "closed", merged: true, merged_at: at(6) }],
+      closedPulls: [closedOriginal],
+      laterClosedPulls: [{ ...teamCarryBase, state: "closed", merged: true, merged_at: at(6) }],
     })).toEqual([]);
 
     // 2. Carry still open and original closed -> NOT free again.
@@ -1163,13 +1200,21 @@ describe("outside PR delivery", () => {
       closedPulls: [mergedOriginal],
     })).toEqual([]);
 
-    // 4. Read error on closed pulls -> leave comment as it is.
-    expect(await runRemoval({
+    // 4. Read error on closed pulls -> keep the claim and report a failure.
+    await expect(runRemoval({
       openPulls: [],
       closedPulls: "error",
-    })).toEqual([]);
+    })).rejects.toThrow(/remove claim #7.*500/);
 
-    // 5. Really abandoned -> free again.
+    // An over-limit marker retains the claim instead of forgetting an earlier holder.
+    await expect(runRemoval({
+      openPulls: [],
+      closedPulls: [closedOriginal],
+      claimBody: takenBody.replace("<!-- outside-claim -->",
+        `<!-- outside-claim: ${Array.from({ length: 33 }, (_, index) => index + 42).join(",")} -->`),
+    })).rejects.toThrow(/remove claim #7.*invalid claim holder history/);
+
+    // 5. Really abandoned -> free again, including the old marker without numbers.
     expect(await runRemoval({
       openPulls: [],
       closedPulls: [closedOriginal],
@@ -1398,6 +1443,7 @@ describe("recorded GitHub event payload replays", () => {
       if (route === "labels") return Response.json(existingLabels);
       if (route === "issues") return Response.json([]);
       if (route === "issues/1746") return Response.json({ number: 1746, state: "open", labels: [] });
+      if (route === "issues/1746/comments") return Response.json([]);
       if (route === "actions/runs") return Response.json({ workflow_runs: [recordedCiRun, recordedSignalRun] });
       if (route.endsWith("/statuses")) return Response.json([]);
       throw new Error(path);
