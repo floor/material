@@ -65,7 +65,7 @@ function readTests(
   const targets: TestTarget[] = [];
   for (const step of steps) {
     const [first, ...rest] = step;
-    const browserEnv = first?.startsWith("BROWSERS=") ? first.slice("BROWSERS=".length).split(",") : undefined;
+    const browserEnv = first?.startsWith("BROWSERS=") ? first.slice("BROWSERS=".length).split(/\s+/) : undefined;
     if (browserEnv && !browserEnv.every(isEngine)) return null;
     const argv = browserEnv ? rest : step;
     const playwright = argv.slice(0, 4).join(" ") === "bunx --bun playwright test";

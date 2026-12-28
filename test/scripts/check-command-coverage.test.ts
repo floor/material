@@ -30,6 +30,7 @@ describe("changed check command coverage", () => {
     ["empty", ""],
     ["a no-op", "true"],
     ["allowed to ignore failures", `${pw("slider")} || true`],
+    ["an invalid browser selector", `BROWSERS=chromium,firefox,webkit ${pw("slider")} && ${pw("slider-ticks")}`],
     ["unparseable", `${pw("slider")}; ${pw("slider-ticks")}`],
     ["missing a file", `${pw("slider")}`],
     ["missing engines", `${pw("slider")} --project=chromium && ${pw("slider-ticks")}`],
