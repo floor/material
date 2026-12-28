@@ -94,7 +94,7 @@ export const expectedCoverageJobs = (
       command: formatCheckCommand("changelog:check", comparison),
       engine: null,
     },
-    { check: "bun test test/build", command: "bun test test/build", engine: null },
+    { check: "bun test --isolate test/build", command: "bun test --isolate test/build", engine: null },
   ];
   const byCommand = new Map<string, GuardJob>(jobs.map(job => [job.command, job]));
   const addJob = (job: GuardJob): void => {
@@ -149,7 +149,7 @@ export const expectedCoverageJobs = (
   const removed = new Set(options.removedFiles ?? []);
   for (const file of changedFiles) {
     if (removed.has(file) || !file.startsWith("test/") || !file.endsWith(".test.ts")) continue;
-    const command = `bun test ${file}`;
+    const command = `bun test --isolate ${file}`;
     addJob({ check: command, command, engine: null });
   }
   // Resolve each revision before deduplicating the required job keys. A

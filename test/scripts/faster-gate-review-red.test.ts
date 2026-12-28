@@ -167,12 +167,12 @@ describe("faster-gate review red regressions (4df9ec7cb)", () => {
         size: "0 B",
         jobs: [
           { check: "build", command: "bun run build", engine: null },
-          { check: "bun test test/build", command: "bun test test/build", engine: null },
+          { check: "bun test --isolate test/build", command: "bun test --isolate test/build", engine: null },
         ],
         records: [
           { command: "bun run build", exitCode: 0, seconds: 1, gate: "build" },
-          { command: "bun test", exitCode: 0, seconds: 5, gate: "tests" },
-          { command: "bun test", exitCode: 1, seconds: 5, gate: "tests" },
+          { command: "bun test --isolate", exitCode: 0, seconds: 5, gate: "tests" },
+          { command: "bun test --isolate", exitCode: 1, seconds: 5, gate: "tests" },
         ],
         signature: "**Agent:** Gemini Neon 4 · reviewer",
       }),
@@ -180,9 +180,9 @@ describe("faster-gate review red regressions (4df9ec7cb)", () => {
   });
 
   test("Finding 6: isBunTestSubset rejects shell-chained commands", () => {
-    expect(isBunTestSubset("bun test test/a.test.ts && bun run lint")).toBe(false);
-    expect(isBunTestSubset("bun test test/a.test.ts; bun run lint")).toBe(false);
-    expect(isBunTestSubset("bun test test/a.test.ts | cat")).toBe(false);
+    expect(isBunTestSubset("bun test --isolate test/a.test.ts && bun run lint")).toBe(false);
+    expect(isBunTestSubset("bun test --isolate test/a.test.ts; bun run lint")).toBe(false);
+    expect(isBunTestSubset("bun test --isolate test/a.test.ts | cat")).toBe(false);
   });
 
   test("Finding 7: verifyGateLogCoverage without options.comparison does not trust untrusted Next: header to bind matrix:check", () => {
