@@ -1281,12 +1281,18 @@ test("shared row identity: Enter on a parked Share never activates a page Copy w
 
 test("shared row identity: selecting a page id after opening keeps automatic actions plain", async ({ page }) => {
   await visit(page);
-  const id = "__mtrl-toolbar-8";
-  await mountFactory(page, {
-    id: "mine", width: 320, labels: LABELS, overflow: "shared",
-    pageItems: [{ id, text: "Copy" }, { id: "__mtrl-toolbar-9", text: "Paste" }],
-  });
+  await mountFactory(page, { id: "mine", width: 320, labels: LABELS, overflow: "shared" });
   await settle(page);
+  // Give the page an id already used by the projection, regardless of how
+  // that id was generated. The page keeps its id when More opens again.
+  const id = await page.evaluate(() => {
+    const { pm } = window as unknown as {
+      pm: { getItems(): { id: string; text?: string }[]; setItems(items: unknown[]): void };
+    };
+    const share = pm.getItems().find(item => item.text === "Share")!;
+    pm.setItems([{ id: share.id, text: "Copy" }]);
+    return share.id;
+  });
   await page.locator("#mine .mtrl-toolbar__overflow").click();
   await page.waitForSelector(".mtrl-menu--visible");
   await page.evaluate(id => {

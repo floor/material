@@ -130,7 +130,9 @@ const createToolbar = (config: ToolbarConfig = {}): ToolbarComponent => {
   let live: MenuComponent | null = null;
   let page: MenuContent[] = [];
   let projected: MenuContent[] | null = null;
-  const prefix = "__mtrl-toolbar-";
+  // A row belongs to its original button even when an earlier button leaves.
+  const rowIds = new WeakMap<HTMLElement, string>();
+  let serial = 0;
   let loading: (() => void) | null = null;
   let menuAlive = true;
   let stateObserver: MutationObserver | null = null;
@@ -189,9 +191,14 @@ const createToolbar = (config: ToolbarConfig = {}): ToolbarComponent => {
   if (typeof menu?.destroy === "function") resources.add(() => menu.destroy!());
 
   const disabled = (element: HTMLElement) => element.matches(":disabled,[disabled],[aria-disabled=true]");
-  const rowId = (element: HTMLElement): string => prefix + [...data.keys()].indexOf(element);
   const rows = (): MenuContent[] => {
+    if (!moved.length) return page;
+    // The page can use any id, including one previously assigned to an action.
+    const reserved = page.length && new Set(page.map(item => item.id));
     const auto: MenuItem[] = moved.map((element) => {
+      let id = rowIds.get(element);
+      while (!id || (reserved && reserved.has(id))) id = "__mtrl-toolbar-" + serial++;
+      rowIds.set(element, id);
       const item = data.get(element) as Partial<IconButtonConfig> & { text?: string };
       const pressed = element.getAttribute("aria-pressed") === "true";
       const toggle = item.toggle || element.hasAttribute("aria-pressed");
@@ -200,7 +207,7 @@ const createToolbar = (config: ToolbarConfig = {}): ToolbarComponent => {
         ? item.selectedIconDirectional ?? item.iconDirectional
         : item.iconDirectional;
       return {
-        id: rowId(element),
+        id,
         text: item.ariaLabel || item.text || "",
         icon,
         iconDirectional: directional,
@@ -210,9 +217,7 @@ const createToolbar = (config: ToolbarConfig = {}): ToolbarComponent => {
         action: () => { moved.includes(element) && !disabled(element) && element.click(); },
       };
     });
-    return page.length && auto.length
-      ? [...page, { type: "divider" as const, id: `${prefix}divider` }, ...auto]
-      : auto.length ? auto : page;
+    return page.length ? [...page, { type: "divider" }, ...auto] : auto;
   };
   const sync = (): void => {
     if (!menu || !live) return;
@@ -238,7 +243,8 @@ const createToolbar = (config: ToolbarConfig = {}): ToolbarComponent => {
     }
   };
   const reveal = (): void => {
-    const row = remembered && lookup(rowId(remembered));
+    const id = remembered && moved.includes(remembered) && rowIds.get(remembered);
+    const row = id && lookup(id);
     if (row) (row.tabIndex = 0, row.focus());
   };
   const bind = (target: MenuComponent): void => {
@@ -383,8 +389,8 @@ const createToolbar = (config: ToolbarConfig = {}): ToolbarComponent => {
           overflowButton?.focus();
         }
       }
-      const focusedId = activeId() ?? "";
-      const focusedOriginal = focusedId.startsWith(prefix) ? [...data.keys()][Number(focusedId.slice(prefix.length))] ?? null : null;
+      const focusedId = activeId();
+      const focusedOriginal = focusedId && moved.find(element => rowIds.get(element) === focusedId);
       const returning = focusedOriginal && list.includes(focusedOriginal) && !nextMoved.includes(focusedOriginal)
         ? focusedOriginal
         : null;
