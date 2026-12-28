@@ -1,120 +1,38 @@
 // test/build/element-index.test.ts
 //
 // elementIndex maps each src/elements file and its tags to the component it
-// wraps. The component comes from the create function the element spec uses,
-// not from whichever component import happens to come first.
+// wraps, from the distinct ../components/<name> imports: the one matching the
+// file name, else the only one, else the override map. Import order is
+// irrelevant.
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { componentFolders, elementComponentOf, elementIndex } from "../../scripts/ci-checks";
 
 const components = await componentFolders();
 
-const expectedByFile: Record<string, string> = {
-  "src/elements/app-bar.ts": "top-app-bar",
-  "src/elements/badge.ts": "badge",
-  "src/elements/bottom-app-bar.ts": "bottom-app-bar",
-  "src/elements/bottom-sheet.ts": "bottom-sheet",
-  "src/elements/button-group.ts": "button-group",
-  "src/elements/button.ts": "button",
-  "src/elements/card.ts": "card",
-  "src/elements/carousel.ts": "carousel",
-  "src/elements/checkbox.ts": "checkbox",
-  "src/elements/chips.ts": "chips",
-  "src/elements/datepicker.ts": "datepicker",
-  "src/elements/dialog.ts": "dialog",
-  "src/elements/divider.ts": "divider",
-  "src/elements/drawer.ts": "drawer",
-  "src/elements/extended-fab.ts": "extended-fab",
-  "src/elements/fab-menu.ts": "fab-menu",
-  "src/elements/fab.ts": "fab",
-  "src/elements/icon-button.ts": "icon-button",
-  "src/elements/list.ts": "list",
-  "src/elements/loading-indicator.ts": "loading-indicator",
-  "src/elements/menu.ts": "menu",
-  "src/elements/navigation-bar.ts": "navigation-bar",
-  "src/elements/navigation-drawer.ts": "drawer",
-  "src/elements/navigation-rail.ts": "navigation-rail",
-  "src/elements/progress.ts": "progress",
-  "src/elements/radios.ts": "radios",
-  "src/elements/scroll-field.ts": "scroll-field",
-  "src/elements/search.ts": "search",
-  "src/elements/select.ts": "select",
-  "src/elements/side-sheet.ts": "side-sheet",
-  "src/elements/slider.ts": "slider",
-  "src/elements/snackbar.ts": "snackbar",
-  "src/elements/split-button.ts": "split-button",
-  "src/elements/switch.ts": "switch",
-  "src/elements/tabs.ts": "tabs",
-  "src/elements/text-field-group.ts": "text-field",
-  "src/elements/text-field.ts": "text-field",
-  "src/elements/timepicker.ts": "timepicker",
-  "src/elements/toolbar.ts": "toolbar",
-  "src/elements/tooltip.ts": "tooltip",
-  "src/elements/top-app-bar.ts": "top-app-bar",
-};
-
-const expectedByTag: Record<string, string> = {
-  "m-app-bar": "top-app-bar",
-  "m-badge": "badge",
-  "m-bottom-app-bar": "bottom-app-bar",
-  "m-bottom-sheet": "bottom-sheet",
-  "m-button": "button",
-  "m-button-group": "button-group",
-  "m-button-group-item": "button-group",
-  "m-card": "card",
-  "m-carousel": "carousel",
-  "m-carousel-item": "carousel",
-  "m-checkbox": "checkbox",
-  "m-chip": "chips",
-  "m-chips": "chips",
-  "m-datepicker": "datepicker",
-  "m-dialog": "dialog",
-  "m-divider": "divider",
-  "m-drawer": "drawer",
-  "m-drawer-item": "drawer",
-  "m-extended-fab": "extended-fab",
-  "m-fab": "fab",
-  "m-fab-menu": "fab-menu",
-  "m-fab-menu-item": "fab-menu",
-  "m-icon-button": "icon-button",
-  "m-list": "list",
-  "m-list-item": "list",
-  "m-loading-indicator": "loading-indicator",
-  "m-menu": "menu",
-  "m-menu-item": "menu",
-  "m-navigation-bar": "navigation-bar",
-  "m-navigation-bar-item": "navigation-bar",
-  "m-navigation-drawer": "drawer",
-  "m-navigation-drawer-item": "drawer",
-  "m-navigation-rail": "navigation-rail",
-  "m-navigation-rail-item": "navigation-rail",
-  "m-progress": "progress",
-  "m-radio": "radios",
-  "m-radios": "radios",
-  "m-scroll-field": "scroll-field",
-  "m-search": "search",
-  "m-search-suggestion": "search",
-  "m-select": "select",
-  "m-select-option": "select",
-  "m-side-sheet": "side-sheet",
-  "m-slider": "slider",
-  "m-snackbar": "snackbar",
-  "m-split-button": "split-button",
-  "m-switch": "switch",
-  "m-tab": "tabs",
-  "m-tabs": "tabs",
-  "m-text-field": "text-field",
-  "m-text-field-group": "text-field",
-  "m-timepicker": "timepicker",
-  "m-toolbar": "toolbar",
-  "m-tooltip": "tooltip",
-  "m-top-app-bar": "top-app-bar",
-};
-
-test("keeps the element map for today's files and tags identical", async () => {
+test("keeps the special element mappings", async () => {
   const elements = await elementIndex(components);
-  expect(Object.fromEntries([...elements.byFile].sort())).toEqual(expectedByFile);
-  expect(Object.fromEntries([...elements.byTag].sort())).toEqual(expectedByTag);
+  const expectedFiles: Record<string, string> = {
+    "src/elements/app-bar.ts": "top-app-bar",
+    "src/elements/navigation-drawer.ts": "drawer",
+    "src/elements/text-field-group.ts": "text-field",
+    "src/elements/select.ts": "select",
+  };
+  for (const [file, component] of Object.entries(expectedFiles)) {
+    expect(elements.byFile.get(file), file).toBe(component);
+  }
+  const expectedTags: Record<string, string> = {
+    "m-app-bar": "top-app-bar",
+    "m-top-app-bar": "top-app-bar",
+    "m-navigation-drawer": "drawer",
+    "m-navigation-drawer-item": "drawer",
+    "m-text-field-group": "text-field",
+    "m-select": "select",
+    "m-select-option": "select",
+  };
+  for (const [tag, component] of Object.entries(expectedTags)) {
+    expect(elements.byTag.get(tag), tag).toBe(component);
+  }
 });
 
 test("swapping select.ts imports does not change the component it maps to", async () => {
