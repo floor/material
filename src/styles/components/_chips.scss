@@ -337,13 +337,14 @@ $container: "#{base.$prefix}-chips";
             @include d.sides(0, 0, $arm: false);
         }
     }
-    // The action and trailing controls are adjacent flex items, so their
-    // ::before targets abut at the boundary without overlapping in LTR or RTL
-    // (34px wide inside the chip; 34 vs 48dp horizontal gap tracked in #1343).
+    // The secondary target is 40x48px while the visible chip stays as Material
+    // draws it: the 34px control plus 6px past the chip's inline end, inside
+    // the 8px gap between chips, leaving 2px to the next chip and covering no
+    // label text. LTR and RTL arms mirror the overhang (#1343).
     &__remove, &__trailing-action {
-        &::before { @include d.start(0, $arm: false); }
+        &::before { @include d.sides(0, -6px, $arm: false); }
         @include d.arms {
-            &::before { left: 0; right: 0; }
+            &::before { left: -6px; right: 0; }
         }
     }
 }

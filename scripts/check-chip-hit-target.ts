@@ -18,6 +18,10 @@ const server = Bun.serve({
 });
 
 const title = ["Input chips · factory", "Input chips · element", "Selected filter chips · factory"];
+const secondaryInward = 0;
+const secondaryOverhang = 6;
+const secondaryWidth = 34 + secondaryInward + secondaryOverhang;
+const secondaryHeight = 48;
 const failures: string[] = [];
 const selectedShapeOnly = process.argv.includes("--selected-shape");
 
@@ -112,24 +116,179 @@ try {
               }
 
               await reset();
-              const lane = await chips.first().evaluate(chip => {
+              const lane = await chips.first().evaluate((chip, target) => {
                 const root = chip.getRootNode() as Document | ShadowRoot;
                 const remove = chip.querySelector(".mtrl-chip__remove, .mtrl-chip__trailing-action")!;
                 const style = getComputedStyle(remove, "::before");
                 const r = remove.getBoundingClientRect();
+                const width = parseFloat(style.width);
+                const height = parseFloat(style.height);
+                const rtl = getComputedStyle(remove).direction === "rtl";
+                const dir = rtl ? -1 : 1;
                 const targetLeft = r.left + (parseFloat(style.left) || 0);
-                // The ::before is centred on its button (inset-block-start 50%,
-                // translate -50%), so derive the box from the measured heights.
-                const targetTop = r.top + (r.height - parseFloat(style.height)) / 2;
-                const targetRight = targetLeft + parseFloat(style.width);
-                const midY = targetTop + parseFloat(style.height) / 2;
+                const targetRight = targetLeft + width;
+                const inlineStart = rtl ? r.right : r.left;
+                const inlineEnd = rtl ? r.left : r.right;
+                const targetInlineStart = rtl ? targetRight : targetLeft;
+                const targetInlineEnd = rtl ? targetLeft : targetRight;
+                const midY = r.top + (r.height - height) / 2 + height / 2;
                 const hitsAt = (x: number) => remove.contains(root.elementFromPoint(x, midY));
-                return { beforeLeft: hitsAt(targetLeft - 2), atStart: hitsAt(targetLeft + 2), atEnd: hitsAt(targetRight - 2), afterRight: hitsAt(targetRight + 2) };
-              });
-              if (lane.beforeLeft || !lane.atStart || !lane.atEnd || lane.afterRight) {
-                failures.push(`${label}: the remove target spans its button and stops at its edges: ${JSON.stringify(lane)}`);
+                const at = (fromInlineStart: number) => hitsAt(inlineStart + dir * fromInlineStart);
+                return {
+                  targetWidth: width,
+                  targetHeight: height,
+                  inward: (inlineStart - targetInlineStart) * dir,
+                  overhang: (targetInlineEnd - inlineEnd) * dir,
+                  beforeTarget: at(-target.inward - 2),
+                  atTargetStart: at(-target.inward + 2),
+                  atStart: at(2),
+                  atButtonEnd: at(r.width - 2),
+                  overhangHit: target.overhang > 1 ? at(r.width + 1) : null,
+                  afterTarget: at(r.width + target.overhang + 0.75),
+                };
+              }, { inward: secondaryInward, overhang: secondaryOverhang });
+              if (!lane || Math.abs(lane.targetWidth - secondaryWidth) > 0.01 || lane.targetHeight < secondaryHeight
+                || Math.abs(lane.inward - secondaryInward) > 0.01 || Math.abs(lane.overhang - secondaryOverhang) > 0.01
+                || lane.beforeTarget || !lane.atTargetStart || !lane.atStart || !lane.atButtonEnd || !lane.afterTarget
+                || (secondaryOverhang > 1 && lane.overhangHit !== true)) {
+                failures.push(`${label}: the ${secondaryWidth}x${secondaryHeight} remove target reaches ${secondaryInward} px inward and ${secondaryOverhang} px past the chip end: ${JSON.stringify(lane)}`);
               }
 
+              const neighbours = await demo.evaluate(article => {
+                const inner = article.querySelector("m-chips")?.shadowRoot;
+                const root = inner ?? article;
+                const hitRoot = (inner ?? article.ownerDocument) as ShadowRoot | Document;
+                const chips = Array.from(root.querySelectorAll(".mtrl-chip")) as HTMLElement[];
+                const issues: string[] = [];
+                for (let a = 0; a < chips.length; a++) {
+                  for (let b = a + 1; b < chips.length; b++) {
+                    const first = chips[a]!.getBoundingClientRect();
+                    const second = chips[b]!.getBoundingClientRect();
+                    const paintedH = Math.min(first.right, second.right) - Math.max(first.left, second.left);
+                    const paintedV = Math.min(first.bottom, second.bottom) - Math.max(first.top, second.top);
+                    if (paintedH > 0.5 && paintedV > 0.5) {
+                      issues.push(`painted chips ${a}/${b} overlap by ${paintedH.toFixed(2)}x${paintedV.toFixed(2)}px`);
+                    }
+                    const midY = second.top + second.height / 2;
+                    for (const [where, x] of [["start", second.left + 2], ["middle", second.left + second.width / 2], ["end", second.right - 2]] as const) {
+                      const el = hitRoot.elementFromPoint(x, midY);
+                      if (!el || (el !== chips[b] && !chips[b]!.contains(el))) {
+                        issues.push(`a point at chip ${b}'s ${where} answers ${el?.localName ?? "nothing"}, not chip ${b}`);
+                      }
+                    }
+                  }
+                }
+                return issues;
+              });
+              if (neighbours.length) failures.push(`${label}: neighbouring chips overlap: ${neighbours.join("; ")}`);
+
+              if (name === title[0] && density === 0 && !touch) {
+                const scroll = await demo.evaluate(article => {
+                  const inner = article.querySelector("m-chips")?.shadowRoot;
+                  const root = inner ?? article;
+                  const surface = root.querySelector(".mtrl-chip") as HTMLElement | null;
+                  if (!surface) return { error: "no chip to measure" };
+                  const style = document.createElement("style");
+                  const resetClass = "mtrl-chip-target-before";
+                  const baseCss = `.${resetClass} .mtrl-chip__remove::before, .${resetClass} .mtrl-chip__trailing-action::before { left: 0 !important; right: 0 !important; }`;
+                  style.textContent = baseCss;
+                  document.head.append(style);
+                  const row = document.createElement("div");
+                  row.style.cssText = "position:absolute;left:0;top:0;visibility:hidden;overflow-x:auto;display:flex;gap:8px;width:220px";
+                  for (let i = 0; i < 4; i++) {
+                    const clone = surface.cloneNode(true) as HTMLElement;
+                    clone.style.flexShrink = "0";
+                    row.append(clone);
+                  }
+                  const tight = document.createElement("div");
+                  tight.style.cssText = "position:absolute;left:0;top:0;visibility:hidden;overflow-x:auto";
+                  tight.append(surface.cloneNode(true));
+                  document.body.append(row, tight);
+                  const chipWidth = surface.getBoundingClientRect().width;
+                  tight.style.width = `${chipWidth}px`;
+                  const measure = () => ({
+                    rowScroll: row.scrollWidth,
+                    rowClient: row.clientWidth,
+                    tightScroll: tight.scrollWidth,
+                    tightClient: tight.clientWidth,
+                  });
+                  row.getBoundingClientRect();
+                  tight.getBoundingClientRect();
+                  const after = measure();
+                  row.classList.add(resetClass);
+                  tight.classList.add(resetClass);
+                  const before = measure();
+                  row.remove();
+                  tight.remove();
+                  style.remove();
+
+                  const realWrap = document.createElement("div");
+                  realWrap.style.cssText = "position:absolute;left:0;top:0;visibility:hidden;width:220px";
+                  const host = document.createElement("m-chips");
+                  host.setAttribute("scrollable", "");
+                  host.setAttribute("aria-label", "Scrollable set");
+                  for (let i = 0; i < 4; i++) {
+                    const chip = document.createElement("m-chip");
+                    chip.setAttribute("variant", "input");
+                    chip.setAttribute("value", `v${i}`);
+                    chip.textContent = i === 0 ? "Alex" : `Item ${i + 1}`;
+                    host.append(chip);
+                  }
+                  realWrap.append(host);
+                  document.body.append(realWrap);
+                  const shadow = host.shadowRoot;
+                  const container = shadow?.querySelector(".mtrl-chips__container") as HTMLElement | null;
+                  const realStyle = document.createElement("style");
+                  shadow?.append(realStyle);
+                  container?.getBoundingClientRect();
+                  const realAfter = { client: container?.clientWidth ?? null, scroll: container?.scrollWidth ?? null };
+                  realStyle.textContent = baseCss;
+                  const realBefore = { client: container?.clientWidth ?? null, scroll: container?.scrollWidth ?? null };
+                  realWrap.remove();
+
+                  const smallRow = document.createElement("div");
+                  smallRow.style.cssText = "position:absolute;left:0;top:0;opacity:0;display:flex;gap:4px";
+                  for (let i = 0; i < 2; i++) {
+                    const clone = surface.cloneNode(true) as HTMLElement;
+                    clone.style.flexShrink = "0";
+                    smallRow.append(clone);
+                  }
+                  document.body.append(smallRow);
+                  const smallChips = [...smallRow.querySelectorAll(".mtrl-chip")] as HTMLElement[];
+                  const first = smallChips[0]!.getBoundingClientRect();
+                  const second = smallChips[1]!.getBoundingClientRect();
+                  const y = first.top + first.height / 2;
+                  const hitRoot = (inner ?? article.ownerDocument) as ShadowRoot | Document;
+                  const prevRemove = smallChips[0]!.querySelector(".mtrl-chip__remove, .mtrl-chip__trailing-action")!;
+                  const gapMid = hitRoot.elementFromPoint(first.right + (second.left - first.right) / 2, y);
+                  const nextEdge = hitRoot.elementFromPoint(second.left + 0.5, y);
+                  const smallGap = {
+                    gap: second.left - first.right,
+                    gapMidHitsRemove: !!gapMid && prevRemove.contains(gapMid),
+                    nextEdgeHitsNext: !!nextEdge && (smallChips[1] === nextEdge || smallChips[1]!.contains(nextEdge)),
+                  };
+                  smallRow.remove();
+                  return { before, after, chipWidth, realBefore, realAfter, smallGap };
+                });
+                if ("error" in scroll || !scroll.before || !scroll.after || !scroll.realBefore || !scroll.realAfter) {
+                  failures.push(`${label}: scrollWidth fixture: ${JSON.stringify(scroll)}`);
+                } else {
+                  const rowDelta = scroll.after.rowScroll - scroll.before.rowScroll;
+                  const tightDelta = scroll.after.tightScroll - scroll.before.tightScroll;
+                  const rawAccepted = (rowDelta === 0 || rowDelta === secondaryOverhang)
+                    && (tightDelta === 0 || tightDelta === secondaryOverhang);
+                  const rowScrolls = scroll.before.rowScroll > scroll.before.rowClient;
+                  const realSame = scroll.realAfter.scroll === scroll.realBefore.scroll
+                    && scroll.realAfter.client === scroll.realBefore.client;
+                  const smallGapOk = Math.abs(scroll.smallGap.gap - 4) < 0.01
+                    && scroll.smallGap.gapMidHitsRemove && scroll.smallGap.nextEdgeHitsNext;
+                  if (!rawAccepted || !rowScrolls || !realSame || !smallGapOk) {
+                    failures.push(`${label}: scrollWidth/small-gap: ${JSON.stringify(scroll)}`);
+                  }
+                  console.log(`${label}: scrollWidth before ${JSON.stringify(scroll.before)} after ${JSON.stringify(scroll.after)} real ${JSON.stringify(scroll.realBefore)}/${JSON.stringify(scroll.realAfter)} smallGap ${JSON.stringify(scroll.smallGap)}`);
+                }
+
+              }
               const rows = await demo.evaluate(article => {
                 const inner = article.querySelector("m-chips")?.shadowRoot;
                 const root = inner ?? article;
@@ -167,7 +326,7 @@ try {
                   const style = el ? getComputedStyle(el, "::before") : null;
                   return style ? { height: parseFloat(style.height), width: parseFloat(style.width) } : null;
                 });
-                if (!trailing || trailing.height < 48) failures.push(`${label}: filter menu target ${trailing?.height ?? "missing"}, want >= 48`);
+                if (!trailing || trailing.height < 48 || trailing.width < 48) failures.push(`${label}: filter menu target ${trailing ? `${trailing.width}x${trailing.height}` : "missing"}, want >= 48x48`);
               }
               const lower = await chips.nth(rows.lowerIndex).elementHandle();
               assert(lower, `${label}: lower chip exists`);
@@ -197,8 +356,9 @@ try {
         // A removable chip's close target is 48 px tall on a 32 px row: 8 px of
         // overhang above and below. Rows that carry one keep a 16 px gap, so two
         // rows' remove targets abut without overlapping; containers without a
-        // remove keep the 8 px default. The remove target also abuts the action
-        // target horizontally instead of reaching over it.
+        // remove keep the 8 px default. Horizontally the target reaches 8 px
+        // inward over the action target, the strip the action loses, and 6 px
+        // past the chip, short of the 8 px gap before the next chip (#1343).
         const standalone = page.locator("article").filter({ has: page.getByRole("heading", { name: "Standalone input chips in a wrapping row" }) });
         await standalone.scrollIntoViewIfNeeded();
         for (const standaloneDir of ["ltr", "rtl"] as const) {
@@ -253,14 +413,14 @@ try {
           if (geometry.pitch < 16) bad.push(`row gap ${geometry.pitch}, want >= 16`);
           if (geometry.rowPitch < 48) bad.push(`row pitch ${geometry.rowPitch}, want >= 48`);
           if (geometry.removeHeight !== null && geometry.removeHeight < 48) bad.push(`remove target height ${geometry.removeHeight}, want >= 48`);
-          // 34px target without altering the 8dp inter-chip gap; remaining 34 vs 48dp gap tracked in #1343.
-          if (geometry.removeWidth !== null && geometry.removeWidth < 34) bad.push(`remove target width ${geometry.removeWidth}, want >= 34`);
+          // The 40x48px target reaches 6 px past the chip, keeping the layout and 8dp gap (#1343).
+          if (geometry.removeWidth !== null && geometry.removeWidth < 48) bad.push(`remove target width ${geometry.removeWidth}, want >= 48`);
           if (geometry.actionHeight !== null && geometry.actionHeight < 48) bad.push(`action target ${geometry.actionHeight}, want >= 48`);
           if (geometry.firstBottom !== null && geometry.secondTop !== null && geometry.firstBottom - geometry.secondTop > 0.5) {
             bad.push(`remove targets overlap across rows: ${geometry.firstBottom} > ${geometry.secondTop}`);
           }
-          if (geometry.horizontalOverlap !== null && geometry.horizontalOverlap > 0.5) {
-            bad.push(`remove target overlaps the action target by ${geometry.horizontalOverlap}px`);
+          if (geometry.horizontalOverlap === null || Math.abs(geometry.horizontalOverlap - secondaryInward) > 0.5) {
+            bad.push(`remove target overlaps the action target by ${geometry.horizontalOverlap}px, want ${secondaryInward}px inward`);
           }
           if (geometry.plainGap !== null && geometry.plainGap !== 8) bad.push(`container without a remove keeps ${geometry.plainGap}, want 8`);
           if (bad.length) failures.push(`${engine.name()} ${standaloneDir}: ${bad.join("; ")} ${JSON.stringify(geometry)}`);
