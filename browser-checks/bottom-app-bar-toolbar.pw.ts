@@ -32,7 +32,7 @@ test.beforeAll(async () => {
   assert(baseSha, "PROTOTYPE_BASE_SHA must name the base revision this run compares against");
   const cwd = process.cwd();
   candidate = await createPackageFixture();
-  try { process.chdir(resolve(".prototype-baseline")); baseline = await createPackageFixture(); }
+  try { process.chdir(resolve(".prototype-baseline")); baseline = await createPackageFixture({ ignoreSharedTarball: true }); }
   finally { process.chdir(cwd); }
   const baselineHead = (await run(["git", "rev-parse", "HEAD"], resolve(".prototype-baseline"))).trim();
   assert.equal(baselineHead, baseSha, "the baseline checkout must be the base revision this run declares");

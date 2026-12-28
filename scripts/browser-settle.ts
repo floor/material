@@ -183,64 +183,7 @@ export const settle = async <T = void>(page: Page, options: SettleOptions<T> = {
         }, Math.max(0, remaining));
         const frame = requestAnimationFrame(() => finish(expired ? "late" : "frame"));
       });
-      // Scroller snapshot helpers shared with Step 2: when a page has zero
-      // running animations on Frame 0 and Frame 1, zero scroll events, and no
-      // element with scrollable overflow, Step 2 can be skipped safely. When
-      // scrollable overflow exists, Frame 0 -> Frame 1 counts as quiet interval
-      // #1 if no animation ran and scroll position + event count stayed flat.
-      const canTrackScroll = typeof document.addEventListener === "function"
-        && typeof getComputedStyle === "function";
-      const hasScrollableOverflow = (scopes: Array<Element | Document | ShadowRoot>): boolean => {
-        if (!canTrackScroll) return true;
-        const scroller = document.scrollingElement;
-        if (scroller) {
-          const sw = (scroller as HTMLElement).scrollWidth;
-          const cw = (scroller as HTMLElement).clientWidth;
-          const sh = (scroller as HTMLElement).scrollHeight;
-          const ch = (scroller as HTMLElement).clientHeight;
-          if (typeof sw !== "number" || typeof cw !== "number" || typeof sh !== "number" || typeof ch !== "number") {
-            return true;
-          }
-          if (sw > cw || sh > ch || scroller.scrollLeft !== 0 || scroller.scrollTop !== 0) return true;
-        }
-        for (const scope of scopes) {
-          const elements = scope instanceof Element ? [scope, ...scope.querySelectorAll("*")] : [...scope.querySelectorAll("*")];
-          for (const element of elements) {
-            if (!(element instanceof HTMLElement)) continue;
-            if (element.scrollWidth <= element.clientWidth && element.scrollHeight <= element.clientHeight
-              && element.scrollLeft === 0 && element.scrollTop === 0) continue;
-            const style = getComputedStyle(element);
-            if (/auto|scroll/.test(style.overflowX) || /auto|scroll/.test(style.overflowY)) return true;
-          }
-        }
-        return false;
-      };
-      const readScroll = (scopes: Array<Element | Document | ShadowRoot>): string => {
-        const positions: string[] = [];
-        const scroller = document.scrollingElement;
-        if (scroller) positions.push(`${scroller.scrollLeft},${scroller.scrollTop}`);
-        for (const scope of scopes) {
-          const elements = scope instanceof Element ? [scope, ...scope.querySelectorAll("*")] : [...scope.querySelectorAll("*")];
-          for (const element of elements) {
-            if (!(element instanceof HTMLElement)) continue;
-            if (element.scrollWidth <= element.clientWidth && element.scrollHeight <= element.clientHeight) continue;
-            const style = getComputedStyle(element);
-            if (!/auto|scroll/.test(style.overflowX) && !/auto|scroll/.test(style.overflowY)) continue;
-            positions.push(`${element.scrollLeft},${element.scrollTop}`);
-          }
-        }
-        return positions.join("|");
-      };
-      let scrollEvents = 0;
-      const onScroll = (): void => {
-        scrollEvents += 1;
-      };
-      if (canTrackScroll) document.addEventListener("scroll", onScroll, { capture: true, passive: true });
-      const initialScopes = scopesOf();
-      const overflowBefore = hasScrollableOverflow(initialScopes);
-      const scrollBefore = canTrackScroll ? readScroll(initialScopes) : null;
       let pending = running();
-      const initiallyIdle = pending.length === 0;
       // The timer can win after the last animation ended but before its frame
       // callback. A fresh scan also catches a child transition that just began.
       const atDeadline = (wait: "animation completion" | "animation confirmation frame") => ({
@@ -260,55 +203,40 @@ export const settle = async <T = void>(page: Page, options: SettleOptions<T> = {
       // means the renderer was starved for the window rather than the animation running long;
       // the late frame is the first one the animations got, so the cap restarts from it.
       let framesSinceStart = 0;
-      try {
-        for (;;) {
-          // WebKit can report a finished card ripple while its finished promise
-          // is still pending. Check only the captured animations between scans.
-          while (pending.some(animation => animation.playState === "running")) {
-            const outcome = await nextFrame(left());
-            if (outcome === "hidden") return atDeadline("animation completion");
-            if (outcome === "frame") {
-              framesSinceStart++;
-              continue;
-            }
-            // A late frame: animations may have finished on it, or a starved renderer
-            // delivered its first frame and started a play-pending animation.
-            if (!pending.some(isRunning)) break;
-            if (framesSinceStart <= 1) {
-              started = performance.now();
-              framesSinceStart = 1;
-              continue;
-            }
-            return atDeadline("animation completion");
+      for (;;) {
+        // WebKit can report a finished card ripple while its finished promise
+        // is still pending. Check only the captured animations between scans.
+        while (pending.some(animation => animation.playState === "running")) {
+          const outcome = await nextFrame(left());
+          if (outcome === "hidden") return atDeadline("animation completion");
+          if (outcome === "frame") {
+            framesSinceStart++;
+            continue;
           }
-          // Confirm on the next frame so a later transition joins the next batch.
-          const confirm = await nextFrame(left());
-          if (confirm === "hidden" || confirm === "late" || left() <= 0) {
-            return atDeadline("animation confirmation frame");
+          // A late frame: animations may have finished on it, or a starved renderer
+          // delivered its first frame and started a play-pending animation.
+          if (!pending.some(isRunning)) break;
+          if (framesSinceStart <= 1) {
+            started = performance.now();
+            framesSinceStart = 1;
+            continue;
           }
-          framesSinceStart++;
-          const nextScopes = scopesOf();
-          pending = nextScopes
-            .flatMap((scope) => (scope instanceof Element ? scope.getAnimations({ subtree: true }) : scope.getAnimations()))
-            .filter(isRunning);
-          if (pending.length === 0) {
-            if (!canTrackScroll) return "finished" as const;
-            const overflowAfter = hasScrollableOverflow(nextScopes);
-            const scrollAfter = readScroll(nextScopes);
-            const quietScroll = scrollEvents === 0 && scrollBefore !== null && scrollAfter === scrollBefore;
-            const skipScroll = initiallyIdle && !overflowBefore && !overflowAfter && quietScroll;
-            const idleScrollPos = initiallyIdle && quietScroll ? scrollAfter : null;
-            return { status: "finished" as const, skipScroll, idleScrollPos };
-          }
+          return atDeadline("animation completion");
         }
-      } finally {
-        if (canTrackScroll) document.removeEventListener("scroll", onScroll, { capture: true } as EventListenerOptions);
+        // Confirm on the next frame so a later transition joins the next batch.
+        const confirm = await nextFrame(left());
+        if (confirm === "hidden" || confirm === "late" || left() <= 0) {
+          return atDeadline("animation confirmation frame");
+        }
+        framesSinceStart++;
+        pending = running();
+        if (pending.length === 0) return "finished" as const;
       }
     },
     { target: target ?? null, cap: animationCapMs },
   );
   if (animations === "missing") throw new Error(`settle: ${target} is not in the page`);
-  if (typeof animations === "object" && "wait" in animations) {
+  if (typeof animations === "object") {
     const { wait, running } = animations;
     if (running.length || (verifyAnimationEnd && !await verifyAnimationEnd())) {
       throw new Error(
@@ -317,92 +245,85 @@ export const settle = async <T = void>(page: Page, options: SettleOptions<T> = {
     }
   }
 
-  const skipScroll = typeof animations === "object" && "skipScroll" in animations && animations.skipScroll;
-  const priorScrollPos = typeof animations === "object" && "idleScrollPos" in animations ? animations.idleScrollPos : null;
-
-  // A smooth scroll is invisible to the animation step above: when any
-  // container has scrollable overflow (or scroll activity occurred during Step 1),
-  // every scroller is checked for three consecutive quiet frame intervals.
-  if (!skipScroll) {
-    const scrolled = await page.evaluate(
-      async ({ target: selector, cap, priorPos }) => {
-        const root = selector ? document.querySelector(selector) : document;
-        if (!root) return "missing" as const;
-        const scopes: Array<Element | Document | ShadowRoot> = [root];
-        const collect = (scope: Element | Document | ShadowRoot): void => {
-          for (const element of scope.querySelectorAll("*")) {
-            if (!element.shadowRoot) continue;
-            scopes.push(element.shadowRoot);
-            collect(element.shadowRoot);
-          }
-        };
-        collect(root);
-        // The target may itself be a shadow host: its own root is not a descendant.
-        if (root instanceof Element && root.shadowRoot) {
-          scopes.push(root.shadowRoot);
-          collect(root.shadowRoot);
+  // A smooth scroll is invisible to the animation step above: the scrollers are
+  // read until two frames agree, so a bare settle() after a goTo is correct by
+  // construction.
+  const scrolled = await page.evaluate(
+    async ({ target: selector, cap }) => {
+      const root = selector ? document.querySelector(selector) : document;
+      if (!root) return "missing" as const;
+      const scopes: Array<Element | Document | ShadowRoot> = [root];
+      const collect = (scope: Element | Document | ShadowRoot): void => {
+        for (const element of scope.querySelectorAll("*")) {
+          if (!element.shadowRoot) continue;
+          scopes.push(element.shadowRoot);
+          collect(element.shadowRoot);
         }
-        const read = (): string => {
-          const positions: string[] = [];
-          const scroller = document.scrollingElement;
-          if (scroller) positions.push(`${scroller.scrollLeft},${scroller.scrollTop}`);
-          for (const scope of scopes) {
-            const elements = scope instanceof Element ? [scope, ...scope.querySelectorAll("*")] : [...scope.querySelectorAll("*")];
-            for (const element of elements) {
-              if (!(element instanceof HTMLElement)) continue;
-              if (element.scrollWidth <= element.clientWidth && element.scrollHeight <= element.clientHeight) continue;
-              const style = getComputedStyle(element);
-              if (!/auto|scroll/.test(style.overflowX) && !/auto|scroll/.test(style.overflowY)) continue;
-              positions.push(`${element.scrollLeft},${element.scrollTop}`);
-            }
+      };
+      collect(root);
+      // The target may itself be a shadow host: its own root is not a descendant.
+      if (root instanceof Element && root.shadowRoot) {
+        scopes.push(root.shadowRoot);
+        collect(root.shadowRoot);
+      }
+      const read = (): string => {
+        const positions: string[] = [];
+        const scroller = document.scrollingElement;
+        if (scroller) positions.push(`${scroller.scrollLeft},${scroller.scrollTop}`);
+        for (const scope of scopes) {
+          const elements = scope instanceof Element ? [scope, ...scope.querySelectorAll("*")] : [...scope.querySelectorAll("*")];
+          for (const element of elements) {
+            if (!(element instanceof HTMLElement)) continue;
+            if (element.scrollWidth <= element.clientWidth && element.scrollHeight <= element.clientHeight) continue;
+            const style = getComputedStyle(element);
+            if (!/auto|scroll/.test(style.overflowX) && !/auto|scroll/.test(style.overflowY)) continue;
+            positions.push(`${element.scrollLeft},${element.scrollTop}`);
           }
-          return positions.join("|");
-        };
-        // WebKit scrolls smooth scrolls on the compositor, so its JS-visible
-        // position can repeat mid-flight: a scroll event counts as motion too.
-        let events = 0;
-        const onScroll = (): void => {
-          events += 1;
-        };
-        document.addEventListener("scroll", onScroll, { capture: true, passive: true });
-        const sample = (): Promise<{ position: string; events: number }> =>
-          new Promise((done) => requestAnimationFrame(() => done({ position: read(), events })));
-        const started = Date.now();
-        // When Step 1 already observed one full quiet frame interval with no
-        // animations and no scroll events, count it toward the three quiet
-        // intervals only if the first sample here still matches `priorPos`.
-        let previous = await sample();
-        let stable = priorPos !== null && previous.events === 0 && previous.position === priorPos ? 1 : 0;
-        let idle = priorPos === null || stable === 1;
-        try {
-          for (;;) {
-            const next = await sample();
-            const quiet = next.position === previous.position && next.events === previous.events;
-            idle &&= quiet;
-            stable = quiet ? stable + 1 : 0;
-            // Three quiet frames: a scroll that has not begun yet starts within
-            // the first, and a compositor-driven one keeps firing events.
-            if (stable >= 3) return "settled";
-            if (Date.now() - started > cap) {
-              // A delayed frame can consume the whole budget. Only a document
-              // that never moved or fired a scroll event can take this shortcut.
-              const position = read();
-              if (idle && events === 0 && position === next.position) return "settled";
-              return `scrolling:${position}`;
-            }
-            previous = next;
-          }
-        } finally {
-          document.removeEventListener("scroll", onScroll, { capture: true } as EventListenerOptions);
         }
-      },
-      { target: target ?? null, cap: animationCapMs, priorPos: priorScrollPos },
-    );
-    if (scrolled === "missing") throw new Error(`settle: ${target} is not in the page`);
-    if (scrolled !== "settled") {
-      throw new Error(`settle: ${target ?? "the document"} was still scrolling after ${animationCapMs} ms (${scrolled.slice("scrolling:".length)})`);
-    }
+        return positions.join("|");
+      };
+      // WebKit scrolls smooth scrolls on the compositor, so its JS-visible
+      // position can repeat mid-flight: a scroll event counts as motion too.
+      let events = 0;
+      const onScroll = (): void => {
+        events += 1;
+      };
+      document.addEventListener("scroll", onScroll, { capture: true, passive: true });
+      const sample = (): Promise<{ position: string; events: number }> =>
+        new Promise((done) => requestAnimationFrame(() => done({ position: read(), events })));
+      const started = Date.now();
+      let previous = await sample();
+      let stable = 0;
+      let idle = true;
+      try {
+        for (;;) {
+          const next = await sample();
+          const quiet = next.position === previous.position && next.events === previous.events;
+          idle &&= quiet;
+          stable = quiet ? stable + 1 : 0;
+          // Three quiet frames: a scroll that has not begun yet starts within
+          // the first, and a compositor-driven one keeps firing events.
+          if (stable >= 3) return "settled";
+          if (Date.now() - started > cap) {
+            // A delayed frame can consume the whole budget. Only a document
+            // that never moved or fired a scroll event can take this shortcut.
+            const position = read();
+            if (idle && events === 0 && position === next.position) return "settled";
+            return `scrolling:${position}`;
+          }
+          previous = next;
+        }
+      } finally {
+        document.removeEventListener("scroll", onScroll, { capture: true } as EventListenerOptions);
+      }
+    },
+    { target: target ?? null, cap: animationCapMs },
+  );
+  if (scrolled === "missing") throw new Error(`settle: ${target} is not in the page`);
+  if (scrolled !== "settled") {
+    throw new Error(`settle: ${target ?? "the document"} was still scrolling after ${animationCapMs} ms (${scrolled.slice("scrolling:".length)})`);
   }
+  await frame();
   if (!read) return undefined;
 
   const started = Date.now();

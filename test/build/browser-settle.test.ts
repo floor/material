@@ -213,31 +213,34 @@ describe("scroll deadline with delayed frames", () => {
   });
 });
 
-// Exercise both Step 1 and Step 2 together against a virtual DOM and clock,
-// testing the idle fast path as well as planted late animations and planted late scrolls.
-async function runIdleScenario(scenario:
-  | "idle-no-overflow"
-  | "idle-with-overflow"
-  | "planted-late-animation"
+// Exercise all three phases of settle() together against a virtual DOM and clock,
+// ensuring animations starting 1, 2, or 3 frames later and late scrolls are never missed.
+async function runLateMotionScenario(scenario:
+  | "planted-late-animation-1f"
+  | "planted-late-animation-2f"
+  | "planted-late-animation-3f"
   | "planted-late-scroll-overflow"
   | "planted-late-scroll-dynamic",
 ) {
   let now = 0;
   let nextId = 1;
-  let evaluateCalls = 0;
-  let animFrames = 0;
-  let scrollFramesCount = 0;
+  let totalFrames = 0;
   let scrollTop = 0;
-  let scrollHeight = scenario === "idle-with-overflow" || scenario === "planted-late-scroll-overflow" ? 1600 : 600;
+  let scrollHeight = scenario === "planted-late-scroll-overflow" ? 1600 : 600;
   const clientHeight = 600;
   let lateAnimActive = false;
+  let animatedValue = 1.0;
   const lateAnim = { id: "planted-late", playState: "running" };
   let onScroll: (() => void) | undefined;
+  const lateStartFrame =
+    scenario === "planted-late-animation-1f" ? 1
+      : scenario === "planted-late-animation-2f" ? 2
+        : scenario === "planted-late-animation-3f" ? 3
+          : 0;
+  const lateEndFrame = lateStartFrame + 10;
 
   const page = {
     async evaluate(callback: Function, args: unknown) {
-      evaluateCalls++;
-      const callIndex = evaluateCalls;
       type Task = { at: number; id: number; cancelled: boolean; run: () => void };
       const tasks: Task[] = [];
       const schedule = (at: number, run: () => void): number => {
@@ -284,26 +287,23 @@ async function runIdleScenario(scenario:
         cancelAnimationFrame(id: number) { cancel(id); },
         requestAnimationFrame(run: () => void) {
           return schedule(now + 16, () => {
-            if (callIndex === 1) {
-              animFrames++;
-              if (scenario === "planted-late-animation" && animFrames === 1) {
+            totalFrames++;
+            if (lateStartFrame > 0) {
+              if (totalFrames >= lateStartFrame) {
                 lateAnimActive = true;
+                if (totalFrames <= lateEndFrame) {
+                  animatedValue = Number((1 - 0.8 * ((totalFrames - lateStartFrame + 1) / (lateEndFrame - lateStartFrame + 1))).toFixed(3));
+                }
               }
-              if (scenario === "planted-late-scroll-dynamic" && animFrames === 1) {
-                scrollHeight = 1800;
-                scrollTop += 20;
-                onScroll?.();
-              }
-            } else {
-              scrollFramesCount++;
-              if (scenario === "planted-late-scroll-overflow" && scrollFramesCount >= 2) {
-                scrollTop += 12;
-                onScroll?.();
-              }
-              if (scenario === "planted-late-scroll-dynamic") {
-                scrollTop += 12;
-                onScroll?.();
-              }
+            }
+            if (scenario === "planted-late-scroll-overflow" && totalFrames >= 2) {
+              scrollTop += 12;
+              onScroll?.();
+            }
+            if (scenario === "planted-late-scroll-dynamic") {
+              if (totalFrames === 1) scrollHeight = 1800;
+              scrollTop += 12;
+              onScroll?.();
             }
             run();
           });
@@ -334,35 +334,36 @@ async function runIdleScenario(scenario:
     },
   } as unknown as Page;
 
-  await settle(page, { animationCapMs: 120 });
-  return { evaluateCalls, animFrames, scrollFramesCount };
+  const read = lateStartFrame >= 2 ? async () => animatedValue : undefined;
+  const settledValue = await settle(page, { animationCapMs: 120, readCapMs: 500, read });
+  return { totalFrames, settledValue };
 }
 
-describe("idle fast path and planted late motion", () => {
-  test("skips Step 2 on an idle page with no scrollable overflow (1 frame total)", async () => {
-    const res = await runIdleScenario("idle-no-overflow");
-    expect(res).toEqual({ evaluateCalls: 1, animFrames: 1, scrollFramesCount: 0 });
-  });
-
-  test("counts Step 1's quiet interval on an idle scrollable page (3 total quiet frames)", async () => {
-    const res = await runIdleScenario("idle-with-overflow");
-    expect(res).toEqual({ evaluateCalls: 2, animFrames: 1, scrollFramesCount: 3 });
-  });
-
-  test("planted late animation starting on the confirmation frame still goes red", async () => {
-    await expect(runIdleScenario("planted-late-animation")).rejects.toThrow(
+describe("planted late animations and late scrolls", () => {
+  test("planted late animation starting on Frame 1 goes red", async () => {
+    await expect(runLateMotionScenario("planted-late-animation-1f")).rejects.toThrow(
       /timed out waiting for animation completion after 120 ms \(running animations: planted-late\)/,
     );
   });
 
-  test("planted late scroll starting on Frame 2 of a scrollable page still goes red", async () => {
-    await expect(runIdleScenario("planted-late-scroll-overflow")).rejects.toThrow(
+  test("planted late animation starting 2 frames later does not return early", async () => {
+    const res = await runLateMotionScenario("planted-late-animation-2f");
+    expect(res.settledValue).toBeCloseTo(0.2, 2);
+  });
+
+  test("planted late animation starting 3 frames later does not return early", async () => {
+    const res = await runLateMotionScenario("planted-late-animation-3f");
+    expect(res.settledValue).toBeCloseTo(0.2, 2);
+  });
+
+  test("planted late scroll starting on Frame 2 of a scrollable page goes red", async () => {
+    await expect(runLateMotionScenario("planted-late-scroll-overflow")).rejects.toThrow(
       /was still scrolling after 120 ms/,
     );
   });
 
-  test("planted late scroll that dynamically adds overflow on Frame 1 still goes red", async () => {
-    await expect(runIdleScenario("planted-late-scroll-dynamic")).rejects.toThrow(
+  test("planted late scroll that dynamically adds overflow on Frame 1 goes red", async () => {
+    await expect(runLateMotionScenario("planted-late-scroll-dynamic")).rejects.toThrow(
       /was still scrolling after 120 ms/,
     );
   });
