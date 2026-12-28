@@ -63,7 +63,9 @@ const appendCoverageRows = (
   ).values()];
   if (missing.length === 0) return body;
   const existing = new Set((/^Engines: (.*)$/m.exec(body)?.[1] ?? "").split(/\s+/).filter(engine => engine && engine !== "none"));
-  for (const job of jobs) if (job.engine) existing.add(job.engine);
+  for (const job of jobs) {
+    for (const engine of job.engines ?? (job.engine ? [job.engine] : [])) existing.add(engine);
+  }
   const engines = ["chromium", "firefox", "webkit"].filter(engine => existing.has(engine)).join(" ") || "none";
   const rows = missing.map(job => `| ${gateOfJob(job)} | \`${job.command}\` | pass | 0 |`).join("\n");
   return body

@@ -32,6 +32,8 @@ export interface GuardJob {
   check: string;
   command: string;
   engine: string | null;
+  /** All engines executed by a single multi-engine command (e.g. `matrix:check`), so one row still requires all of them on `Engines:`. */
+  engines?: readonly string[];
   specs?: BrowserSpec[];
 }
 
@@ -141,8 +143,8 @@ function summarizeStderrLine(line: string): string {
     : `${redacted.slice(0, MAX_STDERR_LINE_LENGTH - 1)}…`;
 }
 
-export function gateOfJob(job: Pick<GuardJob, "check" | "engine">): GateKind {
-  if (job.engine !== null) return "browser";
+export function gateOfJob(job: Pick<GuardJob, "check" | "engine" | "engines">): GateKind {
+  if (job.engine !== null || (job.engines && job.engines.length > 0)) return "browser";
   if (job.check === "build") return "build";
   if (job.check.startsWith("bun test")) return "tests";
   if (PACKAGE_CHECKS.has(job.check)) return "package";
@@ -529,10 +531,12 @@ export function verifyGateLogCoverage(
       comparisonGaps.push(`comparison-bound check ${job.check} requires a trusted comparison ref`);
     }
     const command = normalizeExpectedCommand(job.check, job.command, comparison);
+    const jobEngines = job.engines?.length ? job.engines : (job.engine ? [job.engine] : []);
+    const isBrowser = job.engine !== null || jobEngines.length > 0;
     const prev = expectedByCommand.get(command);
-    if (!prev) expectedByCommand.set(command, { isBrowser: job.engine !== null });
-    else if (job.engine !== null) prev.isBrowser = true;
-    if (job.engine) expectedEngines.add(job.engine);
+    if (!prev) expectedByCommand.set(command, { isBrowser });
+    else if (isBrowser) prev.isBrowser = true;
+    for (const engine of jobEngines) expectedEngines.add(engine);
   }
 
   const missing: string[] = [];
