@@ -256,3 +256,56 @@ export const applyStyles = (root: ShadowRoot, names: readonly string[]): void =>
     root.append(style);
   }
 };
+
+const deferredStyles = new Map<string, () => Promise<unknown>>();
+const loadingStyles = new Map<string, Promise<void>>();
+const fallbackNames = new WeakMap<Node, Set<string>>();
+
+/**
+ * Registers how an element loads a style sheet it does not need until its
+ * first use. Its generated CSS module maps each deferred style to its leaf.
+ *
+ * @internal
+ */
+export const registerDeferredStyle = (name: string, load: () => Promise<unknown>): void => {
+  deferredStyles.set(name, load);
+};
+
+/**
+ * Loads a deferred style when it is not registered yet and adopts it once
+ * into the given root, keeping any sheets the root already has.
+ *
+ * @internal
+ */
+export const adoptStyle = async (root: Node, name: string): Promise<void> => {
+  if (!hasStyles(name)) {
+    const load = deferredStyles.get(name);
+    if (!load) throw new Error(`Missing style: ${name}`);
+    let wait = loadingStyles.get(name);
+    if (!wait) {
+      wait = load().then(() => undefined);
+      loadingStyles.set(name, wait);
+      wait.then(() => loadingStyles.delete(name), () => loadingStyles.delete(name));
+    }
+    await wait;
+    if (!hasStyles(name)) throw new Error(`Missing style: ${name}`);
+  }
+  const text = styleText(name);
+  if (text === undefined) throw new Error(`Missing style: ${name}`);
+  if (canAdopt() && "adoptedStyleSheets" in root) {
+    const target = root as ShadowRoot;
+    const sheet = sheetFor(name, text);
+    if (!target.adoptedStyleSheets.includes(sheet)) {
+      target.adoptedStyleSheets = [...target.adoptedStyleSheets, sheet];
+    }
+    return;
+  }
+  let names = fallbackNames.get(root);
+  if (!names) fallbackNames.set(root, (names = new Set()));
+  if (names.has(name)) return;
+  names.add(name);
+  const style = document.createElement("style");
+  style.textContent = text;
+  fallbackStyles.add(style);
+  (root as ShadowRoot).append(style);
+};

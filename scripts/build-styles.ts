@@ -30,11 +30,22 @@ export function styleIdentifier(name: string): string {
 }
 
 /** JS module for one element stylesheet. It registers shadow CSS and nothing else. */
-export function elementStyleModule(name: string, _css: string, imports: string[]): string {
+export function elementStyleModule(name: string, _css: string, imports: string[], deferred: readonly string[] = []): string {
   const id = styleIdentifier(name);
   return imports.map(dependency => `import "./${dependency}.js";`).join("\n") +
-    `\nimport { registerStyles, ${id} } from "../styles.js";\n` +
-    `registerStyles({ ${JSON.stringify(name)}: ${id} });\n`;
+    `\nimport { registerStyles${deferred.length ? ", registerDeferredStyle" : ""}, ${id} } from "../styles.js";\n` +
+    `registerStyles({ ${JSON.stringify(name)}: ${id} });\n` +
+    deferred.map(dependency => `registerDeferredStyle(${JSON.stringify(dependency)}, () => import("./${dependency}.js"));\n`).join("");
+}
+
+/**
+ * JS module for a deferred element stylesheet: it holds its own CSS text so the
+ * shared styles.js a page imports does not carry it, and keeps its dependencies.
+ */
+export function deferredElementStyleModule(name: string, css: string, imports: string[]): string {
+  return imports.map(dependency => `import "./${dependency}.js";`).join("\n") +
+    `\nimport { registerStyles } from "../styles.js";\n` +
+    `registerStyles({ ${JSON.stringify(name)}: ${JSON.stringify(css)} });\n`;
 }
 
 /** The opt-in entries of a style manifest that ask for a shadow stylesheet module. */
@@ -455,25 +466,35 @@ async function emitElementStyles(outdir: string, options: sass.StringOptions<"sy
     const index = sass.compileString('@use "elements";', options);
     recordPreupgradeIndexOutput(graph, "src/styles/elements/_index.scss", index.css);
   }
+  const specs = Object.values(elements);
+  const names = resolveStyleDependencies(specs.flatMap(element => [...element.spec.styles]));
+  // A style an element can load later is its own leaf, not a literal in styles.js.
+  const deferred = new Map<string, string[]>();
+  for (const element of specs) {
+    for (const name of element.spec.deferredStyles ?? []) {
+      const owner = element.spec.styles.includes(element.spec.name) ? element.spec.name : element.spec.styles[element.spec.styles.length - 1]!;
+      deferred.set(owner, [...(deferred.get(owner) ?? []), name]);
+    }
+  }
+  const lazyStyles = new Set([...deferred.values()].flat());
   const styleExports: string[] = [];
   const write = async (name: string, source: string, imports: string[]) => {
     const compiled = sass.compileString(`@use "${source}";`, options);
     const { css } = compiled;
+    const lazy = lazyStyles.has(name);
     if (graph) {
       const output = `elements/css/${name}`;
       recordStyleInputs(graph, `${output}.css`, compiled);
       const inputs = graph.members.get(`dist/${output}.css`) ?? [];
-      recordCatalogueInputs(graph.addedMembers, `dist/${output}.js`, inputs);
-      recordCatalogueInputs(graph.members, "dist/elements/styles.js", inputs);
+      recordCatalogueInputs(graph.members, `dist/${output}.js`, inputs);
+      if (!lazy) recordCatalogueInputs(graph.members, "dist/elements/styles.js", inputs);
     }
-    styleExports.push(`export const ${styleIdentifier(name)} = ${JSON.stringify(css)};`);
-    await writeFile(`${dir}/${name}.js`, elementStyleModule(name, css, imports));
+    if (!lazy) styleExports.push(`export const ${styleIdentifier(name)} = ${JSON.stringify(css)};`);
+    await writeFile(`${dir}/${name}.js`, lazy ? deferredElementStyleModule(name, css, imports) : elementStyleModule(name, css, imports, deferred.get(name)));
     await writeFile(`${dir}/${name}.css`, css);
   };
   await write("ripple", "utilities/ripple", []);
   // Only components that have an element, and what their CSS depends on.
-  const specs = Object.values(elements);
-  const names = resolveStyleDependencies(specs.flatMap(element => [...element.spec.styles]));
   // A pre-upgrade partial belongs to a CSS module or to an element name.
   // The deprecated top app bar's and drawer's specs reuse their component
   // sheets under the new names, which have no sheet of their own.

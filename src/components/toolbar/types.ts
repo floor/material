@@ -105,6 +105,20 @@ export interface ToolbarConfig extends BaseComponentConfig {
   overflow?: (opener: HTMLElement) => unknown;
 
   /**
+   * Renders an owned overflow menu in the top layer beside its opener, inside
+   * the opener's root. `<m-toolbar>` sets it so the menu keeps the shadow
+   * root's styles.
+   */
+  layer?: "top";
+
+  /**
+   * Loads the styles an owned overflow menu needs into the opener's root
+   * before the menu opens.
+   * @internal
+   */
+  prepareMenu?: (opener: HTMLElement) => unknown;
+
+  /**
    * Icon of the overflow button
    * @default a "more vertical" icon
    */

@@ -150,6 +150,8 @@ export interface ElementSpec<C extends ElementComponent> {
   ssr?: boolean | ((host: HTMLElement) => boolean);
   /** Style entries, in cascade order. */
   styles: readonly string[];
+  /** Style entries the element can adopt later, loaded through its CSS module's registered leaf. */
+  deferredStyles?: readonly string[];
   /** CSS for the host, after the shared host rules. */
   hostStyles?: string;
   /**

@@ -8,6 +8,8 @@ import { resolve } from "node:path";
 import { compileString, Logger } from "sass";
 import { baseStyles, componentStyles, resolveStyleDependencies } from "../scripts/style-manifest";
 import { registerStyles as registerServerStyles } from "../src/elements/styles";
+import { hostStyleText } from "../src/elements/define";
+import { toolbarElement } from "../src/elements/toolbar";
 import { renderElement } from "../src/ssr";
 import { engines, test, type Page } from "./fixtures";
 
@@ -15,6 +17,7 @@ engines("chromium", "firefox", "webkit");
 test.describe.configure({ timeout: 30_000 });
 
 let server: ReturnType<typeof Bun.serve>;
+let menuChunk = "";
 
 const compileCss = (sources: readonly string[]): string =>
   compileString(sources.map(source => `@use "${source}";`).join("\n"), {
@@ -116,13 +119,13 @@ test.beforeAll(async () => {
   for (const output of shadowScript.outputs.filter((entry) => entry.kind === "chunk")) {
     shadowChunks.set(`/${output.path.split("/").pop()}`, await output.text());
   }
-  const menuChunk = [...shadowChunks].find(([, text]) => text.includes("Menu creation error"))?.[0] ?? "";
+  menuChunk = [...shadowChunks].find(([, text]) => text.includes("Menu creation error"))?.[0] ?? "";
   assert.ok(menuChunk, "the shadow fixture splits the Menu code into its own chunk");
   const lazyStyleJs = `window.__styleLoads = (window.__styleLoads || 0) + 1;\nwindow.api.registerStyles({ menu: ${JSON.stringify(menuOnlyCss)} });\n`;
   registerServerStyles({ ripple: shadowSheets.ripple, "icon-button": shadowSheets["icon-button"], toolbar: shadowSheets.toolbar });
   const ssrToolbarMarkup = renderElement("m-toolbar", {
     id: "ssrbar", variant: "floating", placement: "bottom", "aria-label": "Server bar",
-  });
+  }, "", { styles: "link", cssBase: "/ssr-css" });
   server = Bun.serve({
     hostname: "127.0.0.1",
     port: 0,
@@ -149,10 +152,16 @@ test.beforeAll(async () => {
       if (path === "/shadow-ssr") {
         return new Response(`<!doctype html><html lang="en" data-theme="baseline">
           <head><link rel="stylesheet" href="/toolbar-only.css">
-          <style>body{margin:0}#pane{position:relative;overflow:hidden;margin:20px}</style></head>
+          <style>body{margin:0}#ssrbar{position:relative;width:320px;height:100px}#pane{position:relative;overflow:hidden;margin:20px}</style></head>
           <body>${ssrToolbarMarkup}
           <script>window.__sheets = ${JSON.stringify(shadowSheets)}; window.__menuCss = ${JSON.stringify(menuOnlyCss)};</script>
           <script type="module" src="/shadow-fixture.js"></script></body></html>`, { headers: { "content-type": "text/html" } });
+      }
+      if (path.startsWith("/ssr-css/")) {
+        const css = path.includes("/hosts/")
+          ? hostStyleText(toolbarElement.spec)
+          : shadowSheets[path.replace("/ssr-css/", "").replace(/\.css$/, "") as keyof typeof shadowSheets];
+        return new Response(css ?? "", { headers: { "content-type": "text/css" } });
       }
       const toolbarOnly = path === "/toolbar-only";
       const scriptPath = path === "/cold" ? "/fixture-split.js" : "/fixture.js";
@@ -1872,7 +1881,7 @@ test("shadow lazy style: two toolbars in one document root load and adopt the le
   await openShadowMore(page, "bar1");
   await page.waitForSelector(".mtrl-menu--visible", { timeout: 3000 });
   await settle(page);
-  const second = await page.evaluate(() => Array.from(document.querySelectorAll<HTMLElement>(".mtrl-menu")).filter((menu) => menu.matches(":popover-open")).map((menu) => ({
+  const second = await page.evaluate(() => Array.from(document.querySelectorAll<HTMLElement>(".mtrl-menu--visible")).map((menu) => ({
     display: getComputedStyle(menu.querySelector<HTMLElement>(".mtrl-menu__item")!).display,
     background: getComputedStyle(menu).backgroundColor,
   })));
@@ -1922,6 +1931,9 @@ test("shadow lazy style: a server-rendered toolbar adopts the leaf into its decl
   await page.goto(`${server.url.href}shadow-ssr`);
   await page.waitForFunction(() => Reflect.get(window, "ready") === true);
   await prepareShadow(page);
+  await page.waitForFunction(() =>
+    Array.from(document.getElementById("ssrbar")!.shadowRoot!.querySelectorAll("link")).every((link) => !!(link as HTMLLinkElement).sheet)
+  );
   await page.evaluate(({ labels, icon }) => {
     const host = document.getElementById("ssrbar") as HTMLElement & { component: { add(item: unknown): HTMLElement } };
     for (const ariaLabel of labels) host.component.add({ ariaLabel, icon });

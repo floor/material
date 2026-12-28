@@ -196,10 +196,10 @@ const createToolbar = (config: ToolbarConfig = {}): ToolbarComponent => {
   const rows = (): MenuContent[] => {
     if (!moved.length) return page;
     // The page can use any id, including one previously assigned to an action.
-    const reserved = page.length && new Set(page.map(item => item.id));
+    const reserved = new Set(page.map(item => item.id));
     const auto: MenuItem[] = moved.map((element) => {
       let id = rowIds.get(element);
-      while (!id || (reserved && reserved.has(id))) id = "__mtrl-toolbar-" + serial++;
+      while (!id || reserved.has(id)) id = "__mtrl-toolbar-" + serial++;
       rowIds.set(element, id);
       const item = data.get(element) as Partial<IconButtonConfig> & { text?: string };
       const pressed = element.getAttribute("aria-pressed") === "true";
@@ -227,8 +227,10 @@ const createToolbar = (config: ToolbarConfig = {}): ToolbarComponent => {
     const current = live.getItems();
     if (current !== projected) page = current.filter(item => !(generated in item));
   };
-  const activeId = (): string | null =>
-    live?.element.querySelector<HTMLElement>("[data-id]:focus-within")?.getAttribute("data-id") ?? null;
+  const activeId = (): string | null => {
+    const active = (live?.element.getRootNode() as { activeElement?: Element | null }).activeElement;
+    return (active && live!.element.contains(active) && active.closest("[data-id]")?.getAttribute("data-id")) || null;
+  };
   const lookup = (id: string): HTMLElement | undefined =>
     [...live!.element.querySelectorAll<HTMLElement>("[data-id]")].find(row => row.getAttribute("data-id") === id);
   const update = (): void => {
@@ -273,11 +275,11 @@ const createToolbar = (config: ToolbarConfig = {}): ToolbarComponent => {
     };
     loading = end;
     for (const type of types) doc.addEventListener(type, on, true);
-    import("../menu/index").then((module) => {
+    Promise.all([import("../menu/index"), settings.prepareMenu?.(overflowButton!)]).then(([module]) => {
       if (loading !== end) return;
       end();
       if (!menuAlive || !moved.length || !root.isConnected || root.classList.contains(`${block}--hidden`)) return;
-      const target = module.default({ opener: overflowButton!, items: rows() });
+      const target = module.default({ layer: settings.layer, opener: overflowButton!, items: rows() });
       bind(target);
       resources.add(() => target.destroy());
       target.open(event, event instanceof MouseEvent && event.detail === 0 ? "keyboard" : "mouse");
@@ -368,7 +370,8 @@ const createToolbar = (config: ToolbarConfig = {}): ToolbarComponent => {
       let more = opaque || page.length > 0;
       if (more) total += 52;
       const nextMoved: HTMLElement[] = [];
-      if (settings.autoOverflow && !opaque && (vertical ? gauge.offsetWidth : gauge.offsetHeight)) {
+      const ready = settings.prepareMenu || (vertical ? gauge.offsetWidth : gauge.offsetHeight);
+      if (settings.autoOverflow && !opaque && ready) {
         for (let i = list.length; total > space + 4 && i--; ) {
           const element = list[i]!;
           if (!data.has(element)) continue;
@@ -378,7 +381,7 @@ const createToolbar = (config: ToolbarConfig = {}): ToolbarComponent => {
           total -= slots[i]! + 4;
           slots[i] = 0;
         }
-      } else if (/*#__PURE__*/ (() => { try { return process.env.NODE_ENV !== "production"; } catch { return false; } })() && process.env.NODE_ENV !== "production" && settings.autoOverflow && !opaque && !(vertical ? gauge.offsetWidth : gauge.offsetHeight) && total > space + 4 && !menuHinted) {
+      } else if (/*#__PURE__*/ (() => { try { return process.env.NODE_ENV !== "production"; } catch { return false; } })() && process.env.NODE_ENV !== "production" && settings.autoOverflow && !opaque && !ready && total > space + 4 && !menuHinted) {
         menuHinted = true;
         console.warn("[mtrl] Toolbar: automatic overflow needs the Menu stylesheet (material/styles/menu)");
       }

@@ -10,13 +10,14 @@ import { pathToFileURL } from "node:url";
 import { createServer } from "vite";
 import { elements } from "../src/elements";
 import { hostStyleText } from "../src/elements/define";
-import { cascadeLayerOrder, optInElementStyleModule, shadowOptIns, styleIdentifier } from "./build-styles";
+import { cascadeLayerOrder, deferredElementStyleModule, optInElementStyleModule, shadowOptIns, styleIdentifier } from "./build-styles";
 import { assertRollbackBeats, repeatedAttributeBytes, specificityText, type Specificity } from "./preupgrade-specificity";
 import { preupgradeRollback } from "../src/elements/styles";
 import { componentStyles, resolveStyleDependencies, typographyDependencies } from "./style-manifest";
 
 const dir = "dist/elements/css";
 const names = ["ripple", ...resolveStyleDependencies(Object.values(elements).flatMap(element => [...element.spec.styles]))];
+const lazyNames = new Set(Object.values(elements).flatMap(element => element.spec.deferredStyles ?? []));
 // The manifest's opt-in entries that ask for a shadow stylesheet module: written
 // by the build for an element outside the registry.
 const optIns = shadowOptIns(componentStyles);
@@ -33,14 +34,23 @@ for (const name of names) {
   const css = await readFile(join(dir, `${name}.css`), "utf8");
   const id = styleIdentifier(name);
   assert(css.length > 0, `${name}.css is empty`);
-  assert(
-    js.includes(`registerStyles({ ${JSON.stringify(name)}: ${id} });`),
-    `${name}.js does not register ${id}`,
-  );
-  assert(
-    stylesJs.includes(`export const ${id} = ${JSON.stringify(css)};`),
-    `${name}.css differs from the CSS string in styles.js`,
-  );
+  if (lazyNames.has(name)) {
+    assert.equal(
+      js,
+      deferredElementStyleModule(name, css, ["ripple", ...componentStyles[name]!.dependencies]),
+      `${name}.js is the deferred leaf carrying its own CSS text`,
+    );
+    assert(!stylesJs.includes(`export const ${id} `), `styles.js exports the deferred CSS of ${name}`);
+  } else {
+    assert(
+      js.includes(`registerStyles({ ${JSON.stringify(name)}: ${id} });`),
+      `${name}.js does not register ${id}`,
+    );
+    assert(
+      stylesJs.includes(`export const ${id} = ${JSON.stringify(css)};`),
+      `${name}.css differs from the CSS string in styles.js`,
+    );
+  }
   assert(!js.includes("registerPreupgrade"), `${name} still registers pre-upgrade rules`);
   assert.equal(
     import.meta.resolve(`material/elements/css/${name}.css`),
@@ -84,14 +94,19 @@ for (const name of names) {
     minify: false,
   });
   assert(bundle.success, `Failed to bundle ${name}.js: ${bundle.logs}`);
-  const output = await bundle.outputs[0]!.text();
+  const output = (await Promise.all(bundle.outputs.map((entry) => entry.text()))).join("\n");
+  const moduleSource = await readFile(join(dir, `${name}.js`), "utf8");
   const expected = new Set(name === "ripple" ? ["ripple"] : ["ripple", ...resolveStyleDependencies([name])]);
   for (const candidate of names) {
-    const marker = `var ${styleIdentifier(candidate)} = `;
-    if (expected.has(candidate)) {
-      assert(output.includes(marker), `${name}.js bundle is missing dependency CSS for ${candidate}`);
+    const lazy = lazyNames.has(candidate);
+    const needle = lazy
+      ? JSON.stringify(await readFile(join(dir, `${candidate}.css`), "utf8"))
+      : styleIdentifier(candidate);
+    const deferredHere = lazy && moduleSource.includes(`registerDeferredStyle(${JSON.stringify(candidate)}`);
+    if (expected.has(candidate) || deferredHere) {
+      assert(output.includes(needle), `${name}.js bundle is missing dependency CSS for ${candidate}`);
     } else {
-      assert(!output.includes(marker), `${name}.js bundle failed to tree-shake unrelated CSS for ${candidate}`);
+      assert(!output.includes(needle), `${name}.js bundle failed to tree-shake unrelated CSS for ${candidate}`);
     }
   }
   assert(!output.includes(":not(:defined)"), `${name}.js bundle failed to tree-shake preupgradeCss from styles.js`);

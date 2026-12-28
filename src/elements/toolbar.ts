@@ -27,6 +27,7 @@
 
 import createToolbar from "../components/toolbar";
 import type { ToolbarComponent, ToolbarConfig } from "../components/toolbar/types";
+import { adoptStyle } from "./styles";
 import { defineElement, type Config, type DefineOptions, type ElementInstance, type ElementSpec } from "./define";
 
 const slotted = (host: HTMLElement, name: string): boolean =>
@@ -46,6 +47,8 @@ const create = (config: ToolbarConfig & { hasFab?: boolean; hasOverflow?: boolea
   const { hasFab, hasOverflow, ...rest } = config;
   const toolbar = createToolbar({
     ...rest,
+    layer: "top",
+    prepareMenu: (opener) => adoptStyle(opener.getRootNode(), "menu"),
     items: [document.createElement("slot")],
     fab: hasFab ? namedSlot("fab") : undefined,
     overflow: hasOverflow ? () => null : undefined,
@@ -75,6 +78,7 @@ const toolbarSpec = {
   create: (config) => create(config as ToolbarConfig),
   // The overflow button is an icon button in the toolbar's own shadow root.
   styles: ["icon-button", "toolbar"],
+  deferredStyles: ["menu"],
   hostStyles: ":host{display:block}",
   attributes: {
     variant: { type: "string", config: "variant" },
