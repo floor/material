@@ -471,14 +471,19 @@ function releasePatch(files: ReleaseCommitFile[]): string | null {
   return JSON.stringify(entries.sort());
 }
 
-async function verifyReleaseReplay(input: EvidenceInput, commit: string, source: string): Promise<boolean | null> {
+export type ReleaseSourceInput = Pick<EvidenceInput,
+  "rules" | "pull" | "head" | "commits" |
+  "readReleasePull" | "readReleaseAssociations" | "readReleaseFiles" | "readReleaseHistory" | "readPackageJson"
+>;
+
+async function verifyReleaseReplay(input: ReleaseSourceInput, commit: string, source: string): Promise<boolean | null> {
   const files = await Promise.all([commit, source].map(async sha =>
     (await readAvailable(() => input.readReleaseFiles?.(sha) ?? null)).value));
   const [picked, original] = files.map(fileList => fileList ? releasePatch(fileList) : null);
   return picked == null || original == null ? null : picked === original;
 }
 
-async function releaseSourceLabs(input: EvidenceInput, commits: Commit[], missing: string[], refused: string[]): Promise<string[]> {
+export async function releaseSourceLabs(input: ReleaseSourceInput, commits: Commit[], missing: string[], refused: string[]): Promise<string[]> {
   const { pull, rules } = input;
   if (pull.base.ref !== "main" || !RELEASE_HEAD_RE.test(pull.head.ref ?? "") ||
       pull.head.repo?.full_name !== rules.repository) return [];
