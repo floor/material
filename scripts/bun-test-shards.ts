@@ -3,6 +3,7 @@
 //
 // Deterministic 4-part sharding for `bun test` with an exact-head file and test
 // count check so no file or test can be silently dropped across shards.
+// Bound shard operations require a full checkout and intentionally reject sparse checkouts.
 // Trust boundary: bound shard receipts share the same local-generation trust as
 // hand-generated gate logs — bound by HEAD, HEAD^{tree}, plan digest, and the
 // test file inventory rather than cryptographic signing.
