@@ -8,14 +8,6 @@ import {
   createElementConfig,
 } from "../../core/config/component";
 import { IconButtonConfig } from "./types";
-import {
-  ICON_BUTTON_VARIANTS,
-  ICON_BUTTON_SIZES,
-  ICON_BUTTON_SHAPES,
-  ICON_BUTTON_WIDTHS,
-  ICON_BUTTON_TYPES,
-  DEFAULT_RIPPLE_CONFIG,
-} from "./constants";
 
 /**
  * Default configuration for the IconButton component
@@ -27,18 +19,18 @@ import {
  * @internal
  */
 export const defaultConfig: Partial<IconButtonConfig> = {
-  variant: ICON_BUTTON_VARIANTS.STANDARD,
-  size: ICON_BUTTON_SIZES.S,
-  shape: ICON_BUTTON_SHAPES.ROUND,
-  width: ICON_BUTTON_WIDTHS.DEFAULT,
+  variant: "standard",
+  size: "s",
+  shape: "round",
+  width: "default",
   disabled: false,
-  type: ICON_BUTTON_TYPES.BUTTON,
+  type: "button",
   toggle: false,
   selected: false,
   ripple: true,
   tooltip: false,
   rippleConfig: {
-    duration: DEFAULT_RIPPLE_CONFIG.DURATION,
+    duration: 450,
   },
 };
 
@@ -115,7 +107,7 @@ export const getElementConfig = (config: IconButtonConfig) => {
   // off the merge: a call that passes the key with an undefined value (a
   // spread options object) overwrites the default with it, and a missing
   // --round leaves the container at the default size's radius at every size.
-  const shape = config.shape || ICON_BUTTON_SHAPES.ROUND;
+  const shape = config.shape || "round";
   componentClasses.push(`${PREFIX}-icon-button--${shape}`);
 
   // Add width class (default is 'default')

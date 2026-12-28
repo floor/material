@@ -2,12 +2,17 @@
 
 import type { IconButtonComponent, IconButtonEvents } from "./types";
 import type { EventCallback } from "../../core/state/emitter";
-import {
+import type {
   IconButtonVariant,
   IconButtonSize,
   IconButtonShape,
   IconButtonWidth,
 } from "./constants";
+
+const VARIANTS = ["filled", "tonal", "outlined", "standard"] as const;
+const SIZES = ["xs", "s", "m", "l", "xl"] as const;
+const SHAPES = ["round", "square"] as const;
+const WIDTHS = ["narrow", "default", "wide"] as const;
 
 /**
  * API configuration options for the IconButton component
@@ -139,13 +144,7 @@ export const withAPI =
       },
 
       getVariant() {
-        const variants: IconButtonVariant[] = [
-          "filled",
-          "tonal",
-          "outlined",
-          "standard",
-        ];
-        for (const variant of variants) {
+        for (const variant of VARIANTS) {
           if (
             component.element.classList.contains(`${baseClass}--${variant}`)
           ) {
@@ -156,8 +155,7 @@ export const withAPI =
       },
 
       setVariant(variant: IconButtonVariant | string) {
-        const variants = ["filled", "tonal", "outlined", "standard"];
-        variants.forEach((v) => {
+        VARIANTS.forEach((v) => {
           component.element.classList.remove(`${baseClass}--${v}`);
         });
         component.element.classList.add(`${baseClass}--${variant}`);
@@ -165,8 +163,7 @@ export const withAPI =
       },
 
       getSize() {
-        const sizes: IconButtonSize[] = ["xs", "s", "m", "l", "xl"];
-        for (const size of sizes) {
+        for (const size of SIZES) {
           if (component.element.classList.contains(`${baseClass}--${size}`)) {
             return size;
           }
@@ -175,8 +172,7 @@ export const withAPI =
       },
 
       setSize(size: IconButtonSize | string) {
-        const sizes = ["xs", "s", "m", "l", "xl"];
-        sizes.forEach((s) => {
+        SIZES.forEach((s) => {
           component.element.classList.remove(`${baseClass}--${s}`);
         });
         if (size !== "s") {
@@ -186,8 +182,7 @@ export const withAPI =
       },
 
       getShape() {
-        const shapes: IconButtonShape[] = ["round", "square"];
-        for (const shape of shapes) {
+        for (const shape of SHAPES) {
           if (component.element.classList.contains(`${baseClass}--${shape}`)) {
             return shape;
           }
@@ -196,8 +191,7 @@ export const withAPI =
       },
 
       setShape(shape: IconButtonShape | string) {
-        const shapes = ["round", "square"];
-        shapes.forEach((s) => {
+        SHAPES.forEach((s) => {
           component.element.classList.remove(`${baseClass}--${s}`);
         });
         // The round class is always added: the per-size radii and the
@@ -207,8 +201,7 @@ export const withAPI =
       },
 
       getWidth() {
-        const widths: IconButtonWidth[] = ["narrow", "default", "wide"];
-        for (const width of widths) {
+        for (const width of WIDTHS) {
           if (component.element.classList.contains(`${baseClass}--${width}`)) {
             return width;
           }
@@ -217,8 +210,7 @@ export const withAPI =
       },
 
       setWidth(width: IconButtonWidth | string) {
-        const widths = ["narrow", "default", "wide"];
-        widths.forEach((w) => {
+        WIDTHS.forEach((w) => {
           component.element.classList.remove(`${baseClass}--${w}`);
         });
         if (width !== "default") {

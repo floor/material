@@ -14,7 +14,6 @@ import { MENU } from "../../menu/inner";
 import { createPendingMenuKeys } from "../../../core/dom/pending-keys";
 import type { ElementComponent } from "../../../core/compose/component";
 import { ButtonsFeature, MenuFeature, SplitButtonConfig } from "../types";
-import { SPLIT_BUTTON_DEFAULTS } from "../constants";
 import { createOnDemandMenu, type OnDemandMenu } from "../../menu/on-demand";
 
 /**
@@ -33,7 +32,7 @@ export const makeMenu = (config: SplitButtonConfig, trailing: HTMLElement, items
     {
       opener: trailing,
       position: "bottom-end",
-      offset: SPLIT_BUTTON_DEFAULTS.MENU_OFFSET,
+      offset: 4,
       manualOpen: true,
       takePendingKeys: pending.take,
       ...(config.layer ? { layer: config.layer } : {}),
