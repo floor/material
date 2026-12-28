@@ -368,6 +368,7 @@ export const withSuggestions =
     if (!input) return;
 
     input.addEventListener("keydown", (e: KeyboardEvent) => {
+      if (e.isComposing || e.keyCode === 229) return;
       const suggestions = getSuggestions();
       const isExpanded = component.states?.isExpanded?.() || false;
 

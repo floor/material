@@ -403,6 +403,7 @@ export const withInput =
 
     // Keydown event - Enter to submit, Escape to clear/collapse
     input.addEventListener("keydown", (e: KeyboardEvent) => {
+      if (e.isComposing || e.keyCode === 229) return;
       switch (e.key) {
         case "Enter":
           e.preventDefault();
