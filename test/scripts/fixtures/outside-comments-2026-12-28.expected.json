@@ -1,0 +1,647 @@
+[
+  {
+    "id": 8148213427,
+    "pr": 1863,
+    "verdict": "reject",
+    "reasons": [
+      "word-limit",
+      "date-time",
+      "inside-word",
+      "thanks"
+    ]
+  },
+  {
+    "id": 8147846120,
+    "pr": 2375,
+    "verdict": "reject",
+    "reasons": [
+      "word-limit",
+      "date-time",
+      "banned-phrase",
+      "inside-word",
+      "thanks"
+    ]
+  },
+  {
+    "id": 8148411539,
+    "pr": 2375,
+    "verdict": "reject",
+    "reasons": [
+      "line-limit",
+      "word-limit",
+      "date-time",
+      "inside-word",
+      "thanks"
+    ]
+  },
+  {
+    "id": 8150085233,
+    "pr": 2375,
+    "verdict": "reject",
+    "reasons": [
+      "word-limit",
+      "thanks"
+    ]
+  },
+  {
+    "id": 8148581039,
+    "pr": 2378,
+    "verdict": "reject",
+    "reasons": [
+      "word-limit",
+      "date-time",
+      "banned-phrase",
+      "inside-word",
+      "thanks"
+    ]
+  },
+  {
+    "id": 8148803216,
+    "pr": 2378,
+    "verdict": "reject",
+    "reasons": [
+      "word-limit",
+      "date-time",
+      "banned-phrase",
+      "inside-word",
+      "thanks"
+    ]
+  },
+  {
+    "id": 8150291372,
+    "pr": 2378,
+    "verdict": "reject",
+    "reasons": [
+      "date-time",
+      "banned-phrase"
+    ]
+  },
+  {
+    "id": 8148947354,
+    "pr": 2379,
+    "verdict": "reject",
+    "reasons": [
+      "line-limit",
+      "word-limit",
+      "date-time",
+      "thanks"
+    ]
+  },
+  {
+    "id": 8148986974,
+    "pr": 2379,
+    "verdict": "reject",
+    "reasons": [
+      "word-limit",
+      "date-time"
+    ]
+  },
+  {
+    "id": 8149108105,
+    "pr": 2379,
+    "verdict": "reject",
+    "reasons": [
+      "date-time",
+      "banned-phrase"
+    ]
+  },
+  {
+    "id": 8149341131,
+    "pr": 2379,
+    "verdict": "reject",
+    "reasons": [
+      "date-time"
+    ]
+  },
+  {
+    "id": 8149085940,
+    "pr": 2380,
+    "verdict": "reject",
+    "reasons": [
+      "date-time",
+      "banned-phrase",
+      "inside-word",
+      "thanks"
+    ]
+  },
+  {
+    "id": 8149269416,
+    "pr": 2380,
+    "verdict": "reject",
+    "reasons": [
+      "word-limit",
+      "date-time",
+      "banned-phrase",
+      "inside-word",
+      "thanks"
+    ]
+  },
+  {
+    "id": 8150292056,
+    "pr": 2380,
+    "verdict": "reject",
+    "reasons": [
+      "date-time"
+    ]
+  },
+  {
+    "id": 8149316219,
+    "pr": 2381,
+    "verdict": "reject",
+    "reasons": [
+      "word-limit",
+      "date-time",
+      "banned-phrase",
+      "thanks"
+    ]
+  },
+  {
+    "id": 8149461459,
+    "pr": 2381,
+    "verdict": "reject",
+    "reasons": [
+      "banned-phrase",
+      "inside-word",
+      "thanks"
+    ]
+  },
+  {
+    "id": 8150292564,
+    "pr": 2381,
+    "verdict": "reject",
+    "reasons": [
+      "date-time"
+    ]
+  },
+  {
+    "id": 8153152794,
+    "pr": 2381,
+    "verdict": "reject",
+    "reasons": [
+      "word-limit",
+      "date-time",
+      "thanks"
+    ]
+  },
+  {
+    "id": 8149317249,
+    "pr": 2382,
+    "verdict": "reject",
+    "reasons": [
+      "word-limit",
+      "date-time",
+      "banned-phrase",
+      "thanks"
+    ]
+  },
+  {
+    "id": 8149510067,
+    "pr": 2382,
+    "verdict": "reject",
+    "reasons": [
+      "banned-phrase",
+      "inside-word",
+      "thanks"
+    ]
+  },
+  {
+    "id": 8150293062,
+    "pr": 2382,
+    "verdict": "reject",
+    "reasons": [
+      "date-time"
+    ]
+  },
+  {
+    "id": 8152297760,
+    "pr": 2382,
+    "verdict": "reject",
+    "reasons": [
+      "word-limit",
+      "date-time",
+      "thanks"
+    ]
+  },
+  {
+    "id": 8149644912,
+    "pr": 2386,
+    "verdict": "reject",
+    "reasons": [
+      "word-limit",
+      "date-time",
+      "banned-phrase",
+      "thanks"
+    ]
+  },
+  {
+    "id": 8149808849,
+    "pr": 2386,
+    "verdict": "reject",
+    "reasons": [
+      "word-limit",
+      "inside-word",
+      "thanks"
+    ]
+  },
+  {
+    "id": 8150058767,
+    "pr": 2389,
+    "verdict": "reject",
+    "reasons": [
+      "word-limit",
+      "date-time",
+      "banned-phrase",
+      "thanks"
+    ]
+  },
+  {
+    "id": 8150098508,
+    "pr": 2389,
+    "verdict": "reject",
+    "reasons": [
+      "date-time"
+    ]
+  },
+  {
+    "id": 8150215162,
+    "pr": 2389,
+    "verdict": "reject",
+    "reasons": [
+      "word-limit",
+      "date-time",
+      "inside-word",
+      "thanks"
+    ]
+  },
+  {
+    "id": 8152753560,
+    "pr": 2389,
+    "verdict": "reject",
+    "reasons": [
+      "word-limit",
+      "date-time",
+      "thanks"
+    ]
+  },
+  {
+    "id": 8153354653,
+    "pr": 2399,
+    "verdict": "reject",
+    "reasons": [
+      "word-limit",
+      "date-time",
+      "banned-phrase",
+      "inside-word",
+      "thanks"
+    ]
+  },
+  {
+    "id": 8153887040,
+    "pr": 2399,
+    "verdict": "reject",
+    "reasons": [
+      "banned-phrase"
+    ]
+  },
+  {
+    "id": 8154219293,
+    "pr": 2399,
+    "verdict": "reject",
+    "reasons": [
+      "word-limit",
+      "date-time",
+      "banned-phrase",
+      "inside-word",
+      "thanks"
+    ]
+  },
+  {
+    "id": 8153681662,
+    "pr": 2400,
+    "verdict": "reject",
+    "reasons": [
+      "word-limit",
+      "date-time",
+      "banned-phrase",
+      "inside-word",
+      "thanks"
+    ]
+  },
+  {
+    "id": 8154305307,
+    "pr": 2400,
+    "verdict": "reject",
+    "reasons": [
+      "word-limit",
+      "banned-phrase",
+      "thanks"
+    ]
+  },
+  {
+    "id": 8154607838,
+    "pr": 2400,
+    "verdict": "reject",
+    "reasons": [
+      "date-time",
+      "banned-phrase",
+      "thanks"
+    ]
+  },
+  {
+    "id": 8161281000,
+    "pr": 2400,
+    "verdict": "allow",
+    "reasons": []
+  },
+  {
+    "id": 8154016289,
+    "pr": 2401,
+    "verdict": "reject",
+    "reasons": [
+      "word-limit",
+      "date-time",
+      "banned-phrase",
+      "thanks"
+    ]
+  },
+  {
+    "id": 8154137704,
+    "pr": 2401,
+    "verdict": "reject",
+    "reasons": [
+      "line-limit",
+      "word-limit",
+      "date-time",
+      "banned-phrase"
+    ]
+  },
+  {
+    "id": 8154146242,
+    "pr": 2401,
+    "verdict": "reject",
+    "reasons": [
+      "line-limit",
+      "word-limit",
+      "banned-phrase"
+    ]
+  },
+  {
+    "id": 8160253834,
+    "pr": 2401,
+    "verdict": "reject",
+    "reasons": [
+      "date-time",
+      "banned-phrase",
+      "inside-word",
+      "thanks"
+    ]
+  },
+  {
+    "id": 8160413710,
+    "pr": 2401,
+    "verdict": "reject",
+    "reasons": [
+      "word-limit",
+      "date-time",
+      "banned-phrase",
+      "inside-word",
+      "thanks"
+    ]
+  },
+  {
+    "id": 8160851448,
+    "pr": 2401,
+    "verdict": "reject",
+    "reasons": [
+      "word-limit",
+      "banned-phrase",
+      "inside-word",
+      "thanks"
+    ]
+  },
+  {
+    "id": 8154560954,
+    "pr": 2402,
+    "verdict": "reject",
+    "reasons": [
+      "date-time",
+      "banned-phrase",
+      "inside-word",
+      "thanks"
+    ]
+  },
+  {
+    "id": 8155228185,
+    "pr": 2402,
+    "verdict": "reject",
+    "reasons": [
+      "date-time",
+      "banned-phrase",
+      "thanks"
+    ]
+  },
+  {
+    "id": 8156222244,
+    "pr": 2402,
+    "verdict": "reject",
+    "reasons": [
+      "word-limit",
+      "date-time",
+      "banned-phrase",
+      "thanks"
+    ]
+  },
+  {
+    "id": 8155138923,
+    "pr": 2403,
+    "verdict": "reject",
+    "reasons": [
+      "word-limit",
+      "date-time",
+      "banned-phrase",
+      "inside-word",
+      "thanks"
+    ]
+  },
+  {
+    "id": 8155276396,
+    "pr": 2403,
+    "verdict": "reject",
+    "reasons": [
+      "date-time",
+      "banned-phrase",
+      "inside-word",
+      "thanks"
+    ]
+  },
+  {
+    "id": 8156300306,
+    "pr": 2403,
+    "verdict": "reject",
+    "reasons": [
+      "word-limit",
+      "date-time",
+      "banned-phrase",
+      "thanks"
+    ]
+  },
+  {
+    "id": 8156829601,
+    "pr": 2406,
+    "verdict": "reject",
+    "reasons": [
+      "word-limit",
+      "date-time",
+      "banned-phrase",
+      "inside-word",
+      "thanks"
+    ]
+  },
+  {
+    "id": 8156888113,
+    "pr": 2406,
+    "verdict": "reject",
+    "reasons": [
+      "word-limit",
+      "date-time",
+      "banned-phrase",
+      "inside-word",
+      "thanks"
+    ]
+  },
+  {
+    "id": 8160696394,
+    "pr": 2406,
+    "verdict": "reject",
+    "reasons": [
+      "date-time",
+      "banned-phrase",
+      "inside-word",
+      "thanks"
+    ]
+  },
+  {
+    "id": 8159437401,
+    "pr": 2416,
+    "verdict": "reject",
+    "reasons": [
+      "word-limit",
+      "date-time",
+      "banned-phrase",
+      "inside-word",
+      "thanks"
+    ]
+  },
+  {
+    "id": 8159678650,
+    "pr": 2416,
+    "verdict": "reject",
+    "reasons": [
+      "word-limit",
+      "date-time",
+      "banned-phrase",
+      "inside-word",
+      "thanks"
+    ]
+  },
+  {
+    "id": 8159845018,
+    "pr": 2416,
+    "verdict": "reject",
+    "reasons": [
+      "word-limit",
+      "date-time",
+      "banned-phrase"
+    ]
+  },
+  {
+    "id": 8160689016,
+    "pr": 2425,
+    "verdict": "reject",
+    "reasons": [
+      "date-time",
+      "banned-phrase",
+      "thanks"
+    ]
+  },
+  {
+    "id": 8161198918,
+    "pr": 2425,
+    "verdict": "reject",
+    "reasons": [
+      "word-limit",
+      "date-time",
+      "banned-phrase",
+      "inside-word",
+      "thanks"
+    ]
+  },
+  {
+    "id": 8160692614,
+    "pr": 2427,
+    "verdict": "reject",
+    "reasons": [
+      "date-time",
+      "banned-phrase",
+      "thanks"
+    ]
+  },
+  {
+    "id": 8161175181,
+    "pr": 2427,
+    "verdict": "reject",
+    "reasons": [
+      "word-limit",
+      "date-time",
+      "banned-phrase",
+      "inside-word",
+      "thanks"
+    ]
+  },
+  {
+    "id": 8160694900,
+    "pr": 2428,
+    "verdict": "reject",
+    "reasons": [
+      "date-time",
+      "banned-phrase",
+      "thanks"
+    ]
+  },
+  {
+    "id": 8161175674,
+    "pr": 2428,
+    "verdict": "reject",
+    "reasons": [
+      "word-limit",
+      "date-time",
+      "banned-phrase",
+      "inside-word",
+      "thanks"
+    ]
+  },
+  {
+    "id": 8160945974,
+    "pr": 2432,
+    "verdict": "reject",
+    "reasons": [
+      "word-limit",
+      "date-time",
+      "banned-phrase",
+      "inside-word",
+      "thanks"
+    ]
+  },
+  {
+    "id": 8160947958,
+    "pr": 2433,
+    "verdict": "reject",
+    "reasons": [
+      "word-limit",
+      "date-time",
+      "banned-phrase",
+      "inside-word",
+      "thanks"
+    ]
+  }
+]

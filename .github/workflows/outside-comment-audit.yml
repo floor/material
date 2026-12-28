@@ -1,0 +1,39 @@
+name: Outside comment audit
+
+# Read-only alert: scans comments of ours on outside pull requests and fails
+# this step with annotations when one lacks a valid outside-comment marker.
+# It never edits, minimizes, deletes, or creates any comment.
+on:
+  issue_comment:
+    types: [created, edited, deleted]
+  schedule:
+    - cron: "17 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: read
+  pull-requests: read
+
+concurrency:
+  group: outside-comment-audit
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    if: github.repository == 'floor/material'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: "1.4.5"
+      - name: Load the read-only audit scripts at the trusted workflow revision
+        run: |
+          mkdir -p "$RUNNER_TEMP/scripts"
+          curl -fsS --retry 10 --retry-max-time 120 "https://raw.githubusercontent.com/floor/material/$GITHUB_WORKFLOW_SHA/scripts/outside-comment.ts" -o "$RUNNER_TEMP/scripts/outside-comment.ts"
+          curl -fsS --retry 10 --retry-max-time 120 "https://raw.githubusercontent.com/floor/material/$GITHUB_WORKFLOW_SHA/scripts/outside-comment-audit.ts" -o "$RUNNER_TEMP/scripts/outside-comment-audit.ts"
+      - name: Scan team comments on outside pull requests
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: bun "$RUNNER_TEMP/scripts/outside-comment-audit.ts"

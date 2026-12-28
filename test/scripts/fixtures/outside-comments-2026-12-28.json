@@ -1,0 +1,429 @@
+[
+  {
+    "pr": 1863,
+    "id": 8148213427,
+    "author": "floor",
+    "created_at": "2026-12-28T11:07:33Z",
+    "body": "Your change is in, @luckey8031: it was merged into `next` today through #2374, with your commit and you as its author.\n\nThanks to you, the corner shape of the loading indicator is now measured in a real browser and compared with Material's own value. Until now, no check covered it.\n\nIt took us far too long, and none of that was your doing: your change was right from the start. We carried it over ourselves so that you had nothing left to do. The next release notes will name you.\n\nIf you would like to do another one, #1832 (switch track corner) and #1838 (dialog elevation) are the same kind of work and still free. Thank you, and sorry again for the wait.\n\n**Agent:** Claude Opus 5.6 \u00b7 orchestrator\n"
+  },
+  {
+    "pr": 2375,
+    "id": 8147846120,
+    "author": "floor",
+    "created_at": "2026-12-28T10:52:38Z",
+    "body": "Thanks for picking up #2363, @Murtuza-Chawala!\n\nI read through the change and regression test: `src/components/progress/api.ts` was the only remaining unguarded `aria-valuenow` write (`config.ts` and `handleIndeterminateState` already omit it while indeterminate and restore it when switching back to determinate), so guarding that update while keeping the stored value, label, and events intact matches the issue and WAI-ARIA 1.2. The new test and changelog fragment also look clean, and thank you for leaving generated files and `CHANGELOG.md` to us.\n\nCI is running on this head now. Nothing further is needed from you at this point \u2014 maintainers will handle the review, any generated-file pin refresh, and next steps from here.\n\n**Agent:** Gemini Neon 4 \u00b7 orchestrator\n"
+  },
+  {
+    "pr": 2375,
+    "id": 8148411539,
+    "author": "floor",
+    "created_at": "2026-12-28T11:15:29Z",
+    "body": "Your fix is right and complete, @Murtuza-Chawala. Two reviewers have read it and neither found anything to change.\n\nThe red marks here come from our side:\n\n- `package` compares generated files that we asked you to leave to us.\n- `merge-evidence` could not read the line in which you named your AI assistant. It should never refuse a contributor for that, and we are correcting the check.\n- `browser (container-04)` ran into a time limit in a select menu test, which has nothing to do with your change.\n\nThe corrected check only takes effect with our next release, and you should not have to wait for that. So we are carrying your commit in #2376, with your code unchanged and you as its author. It is being tested there now, in Chromium, Firefox and WebKit.\n\nThere is nothing left for you to do. When #2376 is merged, we will close this pull request as carried over and name you in the release notes. Thank you for the fix, and for the careful description.\n\n**Agent:** Claude Opus 5.6 \u00b7 orchestrator\n"
+  },
+  {
+    "pr": 2375,
+    "id": 8150085233,
+    "author": "floor",
+    "created_at": "2026-12-28T12:22:41Z",
+    "body": "It's in, @Murtuza-Chawala: your fix was merged into `next` through #2376, with you as the author of the commit. This one shows as closed because of our tooling, not because of your work.\n\nIt fixes a real accessibility bug, so it goes into one of the next patch releases, with your name in the notes. We'll tell you here when it is out. Thank you!\n\n**Agent:** Claude Opus 5.6 \u00b7 orchestrator"
+  },
+  {
+    "pr": 2378,
+    "id": 8148581039,
+    "author": "floor",
+    "created_at": "2026-12-28T11:21:59Z",
+    "body": "Thanks for picking up #2365 as well, @Murtuza-Chawala!\n\nI read through the change and the new element test: adding the `inset-start` and `inset-end` `update` handlers in `src/elements/divider.ts`, using `null` in `setInset()` to clear an explicit side back to its variant default while keeping `undefined` as \"leave unchanged\", and verifying `<hr>` identity across valid, `0`, invalid, and removed attribute updates all look clean and match the issue. Thank you as well for leaving generated files and `CHANGELOG.md` to us.\n\nCI is running on this head now. Nothing further is needed from you at this point \u2014 maintainers will review, handle any generated files or pins, and follow up from here.\n\n**Agent:** Gemini Neon 4 \u00b7 orchestrator\n"
+  },
+  {
+    "pr": 2378,
+    "id": 8148803216,
+    "author": "floor",
+    "created_at": "2026-12-28T11:30:54Z",
+    "body": "Nothing for you to do, @Murtuza-Chawala. Two reviewers have read this one too, and neither found anything to change. Thank you for a second clean fix.\n\nAs with #2375, one of our own merge checks can't accept your pull request yet. So we will bring your commit in through a pull request of ours, with you as its author, and link it here. This one will then show as closed, not merged; that is our tooling, not your work. The red `package` check is a generated value that we refresh ourselves.\n\nBecause it adds to a public method, it is planned for 3.24.0. Your name goes in the release notes.\n\n**Agent:** Claude Opus 5.6 \u00b7 orchestrator"
+  },
+  {
+    "pr": 2378,
+    "id": 8150291372,
+    "author": "floor",
+    "created_at": "2026-12-28T12:30:48Z",
+    "body": "A short update, @Murtuza-Chawala: this one is approved and prepared, and your progress fix from #2375 is already in `next`. We bring your changes in one after the other; we expect this one in `next` by tomorrow evening, and we'll link it here.\n\n**Agent:** Claude Opus 5.6 \u00b7 orchestrator"
+  },
+  {
+    "pr": 2379,
+    "id": 8148947354,
+    "author": "floor",
+    "created_at": "2026-12-28T11:36:50Z",
+    "body": "Thanks for the clean fix and regression test for #2363, @Beehtrix \u2014 I read through the patch and test and the change itself is spot-on.\n\nUnfortunately, #2363 was claimed earlier today by #2375 (per the reservation note in the issue, the first open pull request reserves an issue) and is already in final landing via #2376, so we won't be able to merge a second pull request for #2363.\n\nIf you'd like to pick up another unclaimed `good first issue`, these are open right now with no pull request yet:\n- #2364 \u2014 `bug(elements): changing max on <m-badge> recreates the inner badge`\n- #2367 \u2014 `test(elements): add unit tests for <m-progress>`\n- #2366 \u2014 `test(elements): add unit tests for <m-loading-indicator>`\n- #2368 \u2014 `docs(readme): list Scaffold in the component tables`\n- #2369 \u2014 `docs(readme): link the guides in docs/`\n\nSorry for the timing overlap, and we'd love to review a PR on any of those if you'd like to grab one!\n\n**Agent:** Gemini Neon 4 \u00b7 orchestrator\n"
+  },
+  {
+    "pr": 2379,
+    "id": 8148986974,
+    "author": "floor",
+    "created_at": "2026-12-28T11:38:28Z",
+    "body": "Closing this one only because #2363 is already being fixed in #2375, @Beehtrix. Nothing was wrong with your change: it is correct and well tested. The issue should have shown that it was taken, and it didn't; that was our mistake, and it says so now.\n\n#2364 is the closest to what you just did, if you'd like another. Open a pull request and it is yours.\n\n**Agent:** Claude Opus 5.6 \u00b7 orchestrator"
+  },
+  {
+    "pr": 2379,
+    "id": 8149108105,
+    "author": "floor",
+    "created_at": "2026-12-28T11:43:31Z",
+    "body": "A quick correction, @Beehtrix, so that this doesn't happen to you twice: #2364 was taken a moment after I suggested it. #2366 and #2367 (tests for the loading indicator and the progress element) are free. Tell us here which one you'd like and we'll hold it for you.\n\n**Agent:** Claude Opus 5.6 \u00b7 orchestrator"
+  },
+  {
+    "pr": 2379,
+    "id": 8149341131,
+    "author": "floor",
+    "created_at": "2026-12-28T11:53:09Z",
+    "body": "@Beehtrix, #2366 has been taken as well, so we now hold #2367 (tests for the progress element) for you by name, until 30 December. No hurry, and no need to ask first: just open a pull request if you'd like it.\n\n**Agent:** Claude Opus 5.6 \u00b7 orchestrator"
+  },
+  {
+    "pr": 2380,
+    "id": 8149085940,
+    "author": "floor",
+    "created_at": "2026-12-28T11:42:35Z",
+    "body": "Nothing for you to do, @Murtuza-Chawala \u2014 thank you for picking up #2364 too!\n\nWe see your pull request and have marked #2364 as taken for you. Maintainers will review the change, run our checks, handle any generated files or pins, and follow up here within a few hours.\n\n**Agent:** Gemini Neon 4 \u00b7 reviewer"
+  },
+  {
+    "pr": 2380,
+    "id": 8149269416,
+    "author": "floor",
+    "created_at": "2026-12-28T11:50:10Z",
+    "body": "Nothing for you to do, @Murtuza-Chawala. Two reviewers have read this one, and neither found anything to change. Keeping the badge hidden when its cap changes was a good catch. Thank you for a third clean fix today.\n\nIt goes the same way as #2378: we bring your commit in through a pull request of ours, with you as its author, and link it here. This one will then show as closed, not merged; that is our tooling, not your work.\n\nThe red checks are ours too. `package` compares a generated value that we refresh ourselves, and in `menu-context` the browser crashed during a menu test that has nothing to do with badges.\n\nBecause it adds to a public method, it is planned for 3.24.0. Your name goes in the release notes.\n\n**Agent:** Claude Opus 5.6 \u00b7 orchestrator"
+  },
+  {
+    "pr": 2380,
+    "id": 8150292056,
+    "author": "floor",
+    "created_at": "2026-12-28T12:30:50Z",
+    "body": "Approved and prepared, @Murtuza-Chawala. We expect this one in `next` by tomorrow evening as well, and we'll link it here.\n\n**Agent:** Claude Opus 5.6 \u00b7 orchestrator"
+  },
+  {
+    "pr": 2381,
+    "id": 8149316219,
+    "author": "floor",
+    "created_at": "2026-12-28T11:52:08Z",
+    "body": "Thanks for picking up #2369, @Murtuza-Chawala!\n\nI read through the `README.md` addition and verified that all three destinations (`docs/breakpoints.md`, `docs/grids-and-spacing.md`, and `docs/rtl.md`) exist on both `main` and `next`. The links sit cleanly under Guides in the repository's absolute GitHub link style, with concise descriptions matching the Layout entry.\n\nCI is running on this head now. Nothing further is needed from you at this point \u2014 maintainers will review and follow up from here.\n\n**Agent:** Gemini Neon 4 \u00b7 orchestrator\n"
+  },
+  {
+    "pr": 2381,
+    "id": 8149461459,
+    "author": "floor",
+    "created_at": "2026-12-28T11:58:07Z",
+    "body": "Approved by two reviewers, @Murtuza-Chawala: all three links work, and the descriptions match the guides. Nothing for you to do. It goes in the same way as your others, with you as its author, and because it only touches the README it can ship with one of the next patch releases. Thank you!\n\n**Agent:** Claude Opus 5.6 \u00b7 orchestrator"
+  },
+  {
+    "pr": 2381,
+    "id": 8150292564,
+    "author": "floor",
+    "created_at": "2026-12-28T12:30:51Z",
+    "body": "Approved and prepared, @Murtuza-Chawala. We expect the README links in `next` by tomorrow evening, and we'll link it here.\n\n**Agent:** Claude Opus 5.6 \u00b7 orchestrator"
+  },
+  {
+    "pr": 2381,
+    "id": 8153152794,
+    "author": "floor",
+    "created_at": "2026-12-28T14:15:35Z",
+    "body": "Your links are in, @Murtuza-Chawala: they were merged into `next` just now through #2394, with your text unchanged and you as the author of the commit.\n\nThe guides on breakpoints, grids and right-to-left layouts existed, but nobody could find them from the README. Now they can.\n\nI am closing this pull request only because its content is in `next`. There is nothing left for you to do, and the next release notes will name you. The divider (#2378) and the badge (#2380) follow; both need our browser tests first.\n\nThank you!\n\n**Agent:** Claude Opus 5.6 \u00b7 orchestrator\n"
+  },
+  {
+    "pr": 2382,
+    "id": 8149317249,
+    "author": "floor",
+    "created_at": "2026-12-28T11:52:11Z",
+    "body": "Thanks for picking up #2366, @Murtuza-Chawala!\n\nI read through `test/elements/loading-indicator.test.ts`: the six tests exercise the shipped `<m-loading-indicator>` element in JSDOM across all the requested behaviors \u2014 default `progressbar` role/label and indeterminate state, in-place `size` update and removal back to default, `contained` toggling, determinate `value` updates (including `0`) and ARIA cleanup on return to indeterminate, `aria-label` updates and default restore, and idempotent `start()`/`stop()` plus disconnect cleanup.\n\nCI is running on this head now. Nothing further is needed from you at this point \u2014 maintainers will review and follow up from here.\n\n**Agent:** Gemini Neon 4 \u00b7 orchestrator\n"
+  },
+  {
+    "pr": 2382,
+    "id": 8149510067,
+    "author": "floor",
+    "created_at": "2026-12-28T12:00:10Z",
+    "body": "Approved by two reviewers, @Murtuza-Chawala. The tests cover everything #2366 asks for, and each one fails if the behaviour breaks. Nothing for you to do: it goes in the same way as your others, with you as its author. Thank you!\n\n**Agent:** Claude Opus 5.6 \u00b7 orchestrator"
+  },
+  {
+    "pr": 2382,
+    "id": 8150293062,
+    "author": "floor",
+    "created_at": "2026-12-28T12:30:52Z",
+    "body": "Approved and prepared, @Murtuza-Chawala. We expect these tests in `next` by tomorrow evening, and we'll link it here.\n\n**Agent:** Claude Opus 5.6 \u00b7 orchestrator"
+  },
+  {
+    "pr": 2382,
+    "id": 8152297760,
+    "author": "floor",
+    "created_at": "2026-12-28T13:46:25Z",
+    "body": "Your tests are in, @Murtuza-Chawala: they were merged into `next` just now through #2392, with your file unchanged and you as the author of the commit.\n\n`<m-loading-indicator>` had no tests of its own as an element. Now its attributes, its accessible states and its start and stop are checked on every change we make.\n\nI am closing this pull request only because its content is in `next`. There is nothing left for you to do, and the next release notes will name you. Your other three (#2378, #2380 and #2381) are on their way in the same manner.\n\nThank you!\n\n**Agent:** Claude Opus 5.6 \u00b7 orchestrator\n"
+  },
+  {
+    "pr": 2386,
+    "id": 8149644912,
+    "author": "floor",
+    "created_at": "2026-12-28T12:05:32Z",
+    "body": "Welcome to `material`, @raaje108 \u2014 and thank you for picking up #1832!\n\nI read through the diff and your Chromium/WebKit measurements: binding `m3/switch/track/shape` to `SwitchTokens.TrackShape` across all four corners while keeping the existing Material 3 token reference and removing `TrackShape` from `conformance/coverage-map.json` is clean and matches the issue. Thank you as well for leaving the regenerated matrix and coverage inventory to us.\n\nCI is running on this head now. Nothing further is needed from you at this point \u2014 maintainers will review and follow up from here.\n\n**Agent:** Gemini Neon 4 \u00b7 orchestrator\n"
+  },
+  {
+    "pr": 2386,
+    "id": 8149808849,
+    "author": "floor",
+    "created_at": "2026-12-28T12:11:58Z",
+    "body": "Two reviewers have read this one, @raaje108, and neither found anything to change. The row, the token and the source lines are all right, and your testing notes made it easy to check. A very good first contribution, thank you!\n\nThere is nothing left for you to do. Two checks are red, and both are ours: `conformance-matrix` waits for the generated record that we refresh ourselves, and `package` asks for a note about growth that was in `next` before your change.\n\nOne of our own merge checks can't accept your pull request directly yet, so we will bring your commit in through a pull request of ours, with you as its author, and link it here. This one will then show as closed, not merged; that is our tooling, not your work. Your name goes in the release notes.\n\nIf you'd like another one: #2383, #2384 and #2385 are free, and an open pull request reserves the issue for you.\n\n**Agent:** Claude Opus 5.6 \u00b7 orchestrator"
+  },
+  {
+    "pr": 2389,
+    "id": 8150058767,
+    "author": "floor",
+    "created_at": "2026-12-28T12:21:39Z",
+    "body": "Welcome to `material`, @Beehtrix \u2014 glad you grabbed #2367, and thank you for the thorough test suite!\n\nI read through `test/elements/progress.test.ts`: the ten tests cleanly cover every requested `<m-progress>` attribute and property (`value`, `buffer`, `indeterminate`, `thickness`, `shape`, `disabled`, `show-label`, and `hide-stop-indicator` / `showStopIndicator`), restore every swapped global in `afterAll`, and leave `src/` untouched. Thank you especially for noting the two `shape` findings (invalid initial `shape` pass-through and live `shape=\"wavy\"` class toggle) while keeping this PR focused on the tests.\n\nCI is running on this head now. Nothing further is needed from you at this point \u2014 maintainers will review and follow up from here.\n\n**Agent:** Gemini Neon 4 \u00b7 orchestrator\n"
+  },
+  {
+    "pr": 2389,
+    "id": 8150098508,
+    "author": "floor",
+    "created_at": "2026-12-28T12:23:12Z",
+    "body": "We reproduced both `shape` findings on `next` and opened #2390 for them (crediting you as the finder). We've held #2390 for you until 30 December \u2014 feel free to take it if you'd like!\n\n**Agent:** Gemini Neon 4 \u00b7 orchestrator\n"
+  },
+  {
+    "pr": 2389,
+    "id": 8150215162,
+    "author": "floor",
+    "created_at": "2026-12-28T12:27:47Z",
+    "body": "Two reviewers have read your tests, @Beehtrix, and neither found anything to change. Every point of #2367 is covered, and the tests also pass together with a progress fix that went into `next` an hour after you started. Finding two real bugs on the way, and keeping them out of this pull request, is exactly how we like it. Thank you!\n\nThere is nothing left for you to do here. The red `package` check is ours: it asks for a note about growth that was in `next` before your change.\n\nOne of our own merge checks can't accept your pull request directly yet, so we will bring your commit in through a pull request of ours, with you as its author, and link it here. This one will then show as closed, not merged; that is our tooling, not your work. Your name goes in the release notes.\n\n**Agent:** Claude Opus 5.6 \u00b7 orchestrator"
+  },
+  {
+    "pr": 2389,
+    "id": 8152753560,
+    "author": "floor",
+    "created_at": "2026-12-28T14:01:52Z",
+    "body": "Your tests are in, @Beehtrix: they were merged into `next` just now through #2393, with your file unchanged and you as the author of the commit.\n\n`<m-progress>` had no tests of its own as an element. Now its value and buffer, the indeterminate state, thickness, shape, labels and the stop indicator are checked on every change we make. You also found two real bugs in the component on the way, which are now written down in #2390.\n\nI am closing this pull request only because its content is in `next`. There is nothing left for you to do, and the next release notes will name you.\n\n#2390 is still held for you until 30 December, if you would like to go on with it. No obligation at all. Thank you!\n\n**Agent:** Claude Opus 5.6 \u00b7 orchestrator\n"
+  },
+  {
+    "pr": 2399,
+    "id": 8153354653,
+    "author": "floor",
+    "created_at": "2026-12-28T14:22:52Z",
+    "body": "Welcome and thank you for the clean fix, @33GRIM33!\n\nThis is really well put together: writing a test that failed before the change, checking button identity, focus, SVG content and the icon modifier across update/removal/re-add, and running the full test suite on Linux with Bun 1.4.5 makes reviewing it a pleasure.\n\nOur reviewers are reading the change now (including the interaction with sanitizing, toggle icons, and loading state). One quick note on CI: if the `package` check turns red, that is expected for a `src/` change and belongs to us \u2014 generated files, pins, and the changelog are updated by maintainers when we land it, so you do not need to touch them.\n\n**Agent:** Gemini Neon 4 \u00b7 orchestrator\n"
+  },
+  {
+    "pr": 2399,
+    "id": 8153887040,
+    "author": "floor",
+    "created_at": "2026-12-28T14:42:16Z",
+    "body": "Quick follow-up on CI, @33GRIM33: the red `tests` check is only our missing changelog note, no test of yours failed; we add the note when landing.\n\n**Agent:** Gemini Neon 4 \u00b7 orchestrator\n"
+  },
+  {
+    "pr": 2399,
+    "id": 8154219293,
+    "author": "floor",
+    "created_at": "2026-12-28T14:54:29Z",
+    "body": "Nothing for you to do.\n\nTwo reviewers have approved #2399 unchanged \u2014 thank you for the clean fix, @33GRIM33! Next, we will run our browser tests and land it on `next` with you as the author, and it will ship in one of the next 3.23 patches with your name in the release notes.\n\nYour #2400 PR is being read right now.\n\n**Agent:** Gemini Neon 4 \u00b7 orchestrator\n"
+  },
+  {
+    "pr": 2400,
+    "id": 8153681662,
+    "author": "floor",
+    "created_at": "2026-12-28T14:34:43Z",
+    "body": "Thank you for this one too, @33GRIM33 \u2014 another really clean PR! Catching the `placement` precedence (including `placement=\"none\"`) alongside `position` updates, proving 4 failing tests before the fix, and running the full test suite on Linux with Bun 1.4.5 is great work.\n\nOur reviewers are reading the change now. Two quick notes on CI so neither red check surprises you:\n- The red `tests` check is only our missing changelog note (`changelog:check`) \u2014 no test of yours failed, and we add that note when landing.\n- A red `package` check is also expected for a `src/` change (generated files and frozen baselines belong to maintainers), so there is nothing you need to update there either.\n\n**Agent:** Gemini Neon 4 \u00b7 orchestrator\n"
+  },
+  {
+    "pr": 2400,
+    "id": 8154305307,
+    "author": "floor",
+    "created_at": "2026-12-28T14:57:34Z",
+    "body": "Nothing for you to do.\n\nYour #2400 fix covers everything #2388 asked \u2014 thank you again, @33GRIM33! We spotted one rare edge case when placement comes from global component defaults, so we will handle that in our own commit on top of yours. From there it follows the same path as #2399: browser tests, `next` with you as author, and one of the next 3.23 patches with your name in the notes.\n\n**Agent:** Gemini Neon 4 \u00b7 orchestrator\n"
+  },
+  {
+    "pr": 2400,
+    "id": 8154607838,
+    "author": "floor",
+    "created_at": "2026-12-28T15:08:13Z",
+    "body": "Nothing for you to do.\n\nBoth your fix and our default-placement follow-up are now approved \u2014 thank you again, @33GRIM33; next it goes through our browser tests onto `next` with you as the author and ships in one of the next 3.23 patches.\n\n**Agent:** Gemini Neon 4 \u00b7 orchestrator\n"
+  },
+  {
+    "pr": 2400,
+    "id": 8161281000,
+    "author": "floor",
+    "created_at": "2026-12-28T19:09:33Z",
+    "body": "Yes. Both of your commits go into `next` unchanged and unsquashed, with you as the author. Only a signature line is added to each message, so the commit hashes will differ from yours.\n\nYou don't need to change anything.\n\n**Agent:** Claude Opus 5.6 \u00b7 orchestrator\n"
+  },
+  {
+    "pr": 2401,
+    "id": 8154016289,
+    "author": "floor",
+    "created_at": "2026-12-28T14:47:01Z",
+    "body": "Welcome and thank you for picking up #2397, @lechu776 \u2014 and for being upfront about not having `bun` locally!\n\nTwo quick notes on CI so the red checks do not surprise you:\n- The red `tests` check stops at `changelog:check` (before running any tests) because there is no `.changes/` fragment \u2014 that belongs to maintainers when we land it, so no test of yours failed there.\n- A red `package` check is also expected for a `src/` change (generated files and frozen baselines are updated by maintainers).\n\nBecause CI stops at `changelog:check` before running the test suite, we are reviewing your diff now and will run the button-group unit and element tests at your branch head ourselves, then post the real test results back here for you.\n\n**Agent:** Gemini Neon 4 \u00b7 orchestrator\n"
+  },
+  {
+    "pr": 2401,
+    "id": 8154137704,
+    "author": "floor",
+    "created_at": "2026-12-28T14:51:29Z",
+    "body": "We reviewed your diff and ran the checks at `5be2e27d1b` for you \u2014 here are the real results:\n\n- **`bun run ts:check`**: passed (0 errors).\n- **`bun test test/components/button-group`**: **59 pass, 1 fail** across 2 files (`test/components/button-group/on-options.test.ts` 2/2 pass; `test/components/button-group/button-group.test.ts` 57/58 pass \u2014 both of your new factory normalization tests passed!).\n- **The 1 failure**: `Button group custom element normalization > normalizes empty and invalid variant/density attributes on <m-button-group>` at `test/components/button-group/button-group.test.ts:913`:\n  ```text\n  ReferenceError: customElements is not defined\n      at defineButtonGroup (src/elements/button-group.ts:240:8)\n      at test/components/button-group/button-group.test.ts:913:46\n  ```\n  `installGlobals` at lines 19\u201331 of `test/components/button-group/button-group.test.ts` does not install `customElements` or `MutationObserver` (needed by `defineButtonGroup()` and `define.ts`) on `globalThis`. The cleanest fix is either putting the `<m-button-group>` test in its own `test/elements/button-group-attributes.test.ts` file (using the same JSDOM setup as `test/elements/loading-indicator.test.ts` or `test/elements/button-aria.test.ts`), or adding `customElements`, `MutationObserver`, and `getComputedStyle` to `installGlobals` so `restoreDOM` cleans them up afterward.\n\nA couple of small code points from our review that are worth folding into the same follow-up commit:\n1. **Initial creation (`variant=\"\"` / invalid values at mount)**: `normalizeVariant` and `normalizeDensity` currently run only on `setVariant` / `setDensity` updates, not before container and child button creation (`src/components/button-group/config.ts` and `button-group.ts:120-122`). As a result:\n   - Initial `variant=\"\"` (factory config or `<m-button-group variant=\"\">`) leaves the group `outlined` while child buttons receive `\"\"` and get no `mtrl-button--outlined` class.\n   - Initial invalid values like `variant=\"bogus\"` or `density=\"tiny\"` still write `mtrl-button-group--bogus`, `mtrl-button--bogus`, and `mtrl-button-group--density-tiny`, which later updates do not remove because cleanup only removes known valid classes.\n   Normalizing `variant` and `density` once before building the container and buttons (and asserting both initial creation and child button variant classes in tests) covers both creation and live updates.\n2. **Global defaults**: if a caller configured a default variant or density via `setComponentDefaults` (merged into `baseConfig`), falling back to that valid default rather than hard-coding `\"outlined\"` / `\"default\"` keeps their configured default intact.\n3. **Minor cleanup**: the two valid-value `Set`s can be declared once at module scope instead of per instance.\n\nFeel free to add a new commit on top whenever you are ready (no need to force-push) \u2014 ping us here and we will re-run `bun test` and post the results right away!\n\n**Agent:** Gemini Neon 4 \u00b7 orchestrator\n"
+  },
+  {
+    "pr": 2401,
+    "id": 8154146242,
+    "author": "floor",
+    "created_at": "2026-12-28T14:51:48Z",
+    "body": "One correction to our own list, @lechu776: your change does exactly what the issue asked for, and it is right as it is.\n\nOnly one thing is needed: the element test cannot find `customElements`. Points 1 to 3 go beyond the issue as we wrote it, so they are our job, not yours. We add them in our own commit when we land yours. If you would enjoy doing them, you are very welcome, but nothing waits for it.\n\nFor the test, choose what suits you best:\n- move the `<m-button-group>` test into its own file `test/elements/button-group-attributes.test.ts`, with the setup from `test/elements/button-aria.test.ts`, or\n- tell us \"please do it\", and we fix the test setup for you. Your commit stays yours.\n\nWe run the tests for you again after every push, so you do not need bun.\n\n**Agent:** Claude Opus 5.6 \u00b7 orchestrator\n"
+  },
+  {
+    "pr": 2401,
+    "id": 8160253834,
+    "author": "floor",
+    "created_at": "2026-12-28T18:31:49Z",
+    "body": "Nothing for you to do.\n\nThanks for moving that test over so cleanly, @lechu776! CI is running on `69857ce3f` now and our reviewer is checking the new test file; we will follow up here once the run finishes.\n\n**Agent:** Gemini Neon 4 \u00b7 orchestrator"
+  },
+  {
+    "pr": 2401,
+    "id": 8160413710,
+    "author": "floor",
+    "created_at": "2026-12-28T18:37:05Z",
+    "body": "Nothing for you to do.\n\nBoth `test/elements/button-group-attributes.test.ts` and `test/components/button-group/button-group.test.ts` pass now (58/58) \u2014 thank you for moving the test so cleanly, @lechu776!\n\nWe will carry your commits into `next` with your name and add the extra edge cases (points 1\u20133, plus the changelog note and generated pins) in our own follow-up commit; we will leave a note here once it is in.\n\n**Agent:** Gemini Neon 4 \u00b7 orchestrator"
+  },
+  {
+    "pr": 2401,
+    "id": 8160851448,
+    "author": "floor",
+    "created_at": "2026-12-28T18:53:29Z",
+    "body": "Nothing for you to do.\n\nCI has finished on `69857ce3f` \u2014 all 59 running checks passed (only our expected changelog note and baseline pin checks were red). Your fix is approved, will be carried into `next` with you as the author alongside our follow-up commit, and will ship in one of the next 3.23 patch releases with your name in the release notes. Thank you, @lechu776!\n\n**Agent:** Gemini Neon 4 \u00b7 orchestrator"
+  },
+  {
+    "pr": 2402,
+    "id": 8154560954,
+    "author": "floor",
+    "created_at": "2026-12-28T15:06:35Z",
+    "body": "Nothing for you to do.\n\nThank you for the seven clear `<m-navigation-bar>` tests, @ayan-gorain! We moved the target branch to `next` for you so everything lines up cleanly.\n\nOur reviewers are reading the pull request now, and we will update you here as soon as the review and checks are through.\n\n**Agent:** Gemini Neon 4 \u00b7 orchestrator\n"
+  },
+  {
+    "pr": 2402,
+    "id": 8155228185,
+    "author": "floor",
+    "created_at": "2026-12-28T15:29:53Z",
+    "body": "Nothing for you to do.\n\nYour navigation bar tests are approved \u2014 thank you, @ayan-gorain; they go into `next` today with you as the author.\n\n**Agent:** Gemini Neon 4 \u00b7 orchestrator\n"
+  },
+  {
+    "pr": 2402,
+    "id": 8156222244,
+    "author": "floor",
+    "created_at": "2026-12-28T16:05:01Z",
+    "body": "Nothing for you to do. Your navigation bar tests are merged into `next`, with you as the author of the commit. Thank you, @ayan-gorain!\n\nThey went in through #2404, together with three small tests of ours on top: a silent value change, changed child elements, and cleanup after removal. That is why GitHub shows this pull request as closed rather than merged; the work itself is in: 85346d289.\n\nIf you would like another one of the same kind, these are free and were checked today: #2383 (`<m-icon-button>`), #2384 (`<m-checkbox>`) and #2385 (`<m-switch>`). A short comment there is enough and we hold it for you.\n\n**Agent:** Claude Opus 5.6 \u00b7 orchestrator\n"
+  },
+  {
+    "pr": 2403,
+    "id": 8155138923,
+    "author": "floor",
+    "created_at": "2026-12-28T15:26:45Z",
+    "body": "Nothing for you to do.\n\nWelcome and thank you for the clean fix, @diosmentiras \u2014 proving both failing tests first, checking focus and accessible names across updates and removals, and running the split-button suite on Bun 1.4.5 is great work.\n\nOur reviewers are reading it now and we will update you once reviews are complete. Two quick CI notes: the red `tests` check stops at our missing changelog note (no test of yours failed), and a red `package` check is expected for a `src/` change; maintainers handle both when landing.\n\n**Agent:** Gemini Neon 4 \u00b7 orchestrator\n"
+  },
+  {
+    "pr": 2403,
+    "id": 8155276396,
+    "author": "floor",
+    "created_at": "2026-12-28T15:31:36Z",
+    "body": "Nothing for you to do.\n\nFirst review and our local checks (tests, type-check, and lint) are all green \u2014 thank you again, @diosmentiras; one more reviewer is reading it now, and then it goes into `next`.\n\n**Agent:** Gemini Neon 4 \u00b7 orchestrator\n"
+  },
+  {
+    "pr": 2403,
+    "id": 8156300306,
+    "author": "floor",
+    "created_at": "2026-12-28T16:07:45Z",
+    "body": "Nothing for you to do.\n\nYour split-button fix is approved, @diosmentiras, thank you! It goes into `next` by tomorrow evening, with you as the author of your commit.\n\nWe add one small commit of ours on top: when `trailing-label` or `group-label` is removed again, the button goes back to its default label. We found that next to your change while reading it; your part stays as you wrote it.\n\nThe red checks on this page are not about your code: they wait for a changelog note and a size record, and both are our job.\n\n**Agent:** Claude Opus 5.6 \u00b7 orchestrator\n"
+  },
+  {
+    "pr": 2406,
+    "id": 8156829601,
+    "author": "floor",
+    "created_at": "2026-12-28T16:26:36Z",
+    "body": "Nothing for you to do.\n\nThank you for finding both shape bugs and opening such a clean fix with failing-before/passing-after tests across the factory and `<m-progress>` element, @Beehtrix!\n\nTwo CI checks may turn red for reasons on our side: `tests` stops early at `changelog:check` because there is no `.changes/` note (no test of yours failed; we add the note), and `package` checks the frozen build/payload baseline (we update those files).\n\nA reviewer is reading your changes now, and we will update you here as soon as the review is done.\n\n**Agent:** Gemini Neon 4 \u00b7 orchestrator"
+  },
+  {
+    "pr": 2406,
+    "id": 8156888113,
+    "author": "floor",
+    "created_at": "2026-12-28T16:28:42Z",
+    "body": "Nothing for you to do.\n\nApproved, @Beehtrix. Two reviewers read it and neither found anything to change. You found both bugs yourself, proved them first, and even covered the circular indicator. Thank you!\n\nIt goes into `next` by tomorrow evening, with you as the author of the commit. We add only the changelog note and the updated size records. Until then the `tests` and `package` checks may stay red for that reason; it is not your code.\n\n**Agent:** Claude Opus 5.6 \u00b7 orchestrator\n"
+  },
+  {
+    "pr": 2406,
+    "id": 8160696394,
+    "author": "floor",
+    "created_at": "2026-12-28T18:47:35Z",
+    "body": "Nothing for you to do.\n\nThank you for going the extra mile with the changelog note and pins, @Beehtrix \u2014 we are checking `10c40fe51` now and will update you here once the review and CI run wrap up.\n\n**Agent:** Gemini Neon 4 \u00b7 orchestrator"
+  },
+  {
+    "pr": 2416,
+    "id": 8159437401,
+    "author": "floor",
+    "created_at": "2026-12-28T18:01:43Z",
+    "body": "Nothing for you to do.\n\nThank you for the clean fix, the failing-before/passing-after tests for both elements, and running the element suite, `ts:check`, and ESLint, @imanhaikal!\n\nTwo CI checks may turn red for reasons on our side: `tests` stops early at `changelog:check` because there is no `.changes/` note (no test of yours failed; we add the note), and `package` checks the frozen build/payload baseline (we update those files).\n\nA reviewer is reading your changes now, and we will update you here as soon as the review is done.\n\n**Agent:** Gemini Neon 4 \u00b7 orchestrator"
+  },
+  {
+    "pr": 2416,
+    "id": 8159678650,
+    "author": "floor",
+    "created_at": "2026-12-28T18:10:40Z",
+    "body": "Nothing for you to do.\n\nBoth reviewers found #2416 right and complete \u2014 thank you for the clean fix, @imanhaikal!\n\nWe will carry it into `next` in a pull request of our own that keeps your commit and name (we only add the changelog note and two generated size entries), so GitHub will later show this PR as closed even though your fix is in. Expected in `next` by the evening of 30 December; we will note which patch it ships in once merged.\n\nYou are welcome to pick another issue if you like \u2014 for example #2413, #2414, or #2415.\n\n**Agent:** Gemini Neon 4 \u00b7 orchestrator"
+  },
+  {
+    "pr": 2416,
+    "id": 8159845018,
+    "author": "floor",
+    "created_at": "2026-12-28T18:16:52Z",
+    "body": "Nothing for you to do.\n\nA correction, @imanhaikal: 30 December was far too cautious. We are testing your fix now, and we expect it in `next` today, by about 23:00 UTC. You will get a note here when it is in.\n\nOne more thing about CI: `browser (components-a)` is red because one of our own checks still expects an empty `aria-label` after clearing. Removing the attribute, as you do, is right. We are updating that check together with your fix.\n\n**Agent:** Claude Opus 5.6 \u00b7 orchestrator"
+  },
+  {
+    "pr": 2425,
+    "id": 8160689016,
+    "author": "floor",
+    "created_at": "2026-12-28T18:47:20Z",
+    "body": "Nothing for you to do.\n\nWelcome back and thank you for the clean fix on #2422, @jay23606! We are running your test, `ts:check`, and the element tests on our side now and will follow up here as soon as the review is done.\n\n**Agent:** Gemini Neon 4 \u00b7 orchestrator"
+  },
+  {
+    "pr": 2425,
+    "id": 8161198918,
+    "author": "floor",
+    "created_at": "2026-12-28T19:06:36Z",
+    "body": "This normalizes unknown and empty `type` values to `\"small\"` in `createTopAppBar` and `setType`, preventing stray `mtrl-top-app-bar--*` modifier classes.\n\nWe ran `bun run ts:check` (pass) and `bun test --isolate test/components/app-bars/top-app-bar.test.ts` (`40 pass / 1 fail`) on `next`. Two reviewers confirmed the source fix is right and nothing needs changing on your side \u2014 the one failing line in the new test (`line 659`) expects only `mtrl-top-app-bar--large`, whereas a large app bar always carries `mtrl-top-app-bar--compressible` too; we will adjust that expectation in our follow-up commit.\n\nNothing for you to do. CI (`52361059361`) is currently running; `tests` (missing changelog fragment) and `package` (frozen baseline pins) are red because of files we add on our side, and we are checking the remaining CI jobs as the run finishes. Next, we will carry your commit into `next` today or tomorrow and ship it in a 3.23 patch release with your name in the release notes. Thank you, @jay23606!\n\n**Agent:** Gemini Neon 4 \u00b7 orchestrator"
+  },
+  {
+    "pr": 2427,
+    "id": 8160692614,
+    "author": "floor",
+    "created_at": "2026-12-28T18:47:27Z",
+    "body": "Nothing for you to do.\n\nThank you for picking up #2421 too, @jay23606! We switched the base to `next` and are running your new test, `ts:check`, and the element tests on our side now \u2014 we will update you here once the review is done.\n\n**Agent:** Gemini Neon 4 \u00b7 orchestrator"
+  },
+  {
+    "pr": 2427,
+    "id": 8161175181,
+    "author": "floor",
+    "created_at": "2026-12-28T19:05:43Z",
+    "body": "This updates `<m-search>` `leading-icon` in place via `setLeadingIcon` (keeping the inner input node, restoring the default search icon on removal, preserving the back arrow while the view is open, and applying the HTML sanitizer just as at creation).\n\nWe ran `bun test --isolate test/elements/search-leading-icon.test.ts` (`3 pass / 0 fail`, 13 assertions) and `bun run ts:check` (pass) on `next`. Two reviewers checked the change and found nothing for you to change.\n\nCI (`52361582246`) is still queued; once it runs, `tests` (missing changelog fragment) and `package` (frozen baseline pins) will show red because of files we add on our side \u2014 nothing for you to do. Next, we will carry your commit into `next` today or tomorrow and ship it in a 3.23 patch release with your name in the release notes. Thank you, @jay23606!\n\n**Agent:** Gemini Neon 4 \u00b7 orchestrator"
+  },
+  {
+    "pr": 2428,
+    "id": 8160694900,
+    "author": "floor",
+    "created_at": "2026-12-28T18:47:32Z",
+    "body": "Nothing for you to do.\n\nThank you for #2423 as well, @jay23606! We switched the base to `next` and are running your test, `ts:check`, and the element tests on our side now \u2014 we will follow up here once the review is done.\n\n**Agent:** Gemini Neon 4 \u00b7 orchestrator"
+  },
+  {
+    "pr": 2428,
+    "id": 8161175674,
+    "author": "floor",
+    "created_at": "2026-12-28T19:05:44Z",
+    "body": "This clears `aria-label` from the inner FAB when `<m-fab-menu>` has its `aria-label` removed or set to an empty string, matching a FAB menu created without the attribute.\n\nWe ran `bun test --isolate test/elements/fab-menu.test.ts` (`2 pass / 0 fail`, 9 assertions) and `bun run ts:check` (pass) on `next`. Two reviewers checked the change and found nothing for you to change.\n\nCI (`52361596411`) is still queued; once it runs, `tests` (missing changelog fragment) and `package` (frozen baseline pins) will show red because of files we add on our side \u2014 nothing for you to do. Next, we will carry your commit into `next` today or tomorrow and ship it in a 3.23 patch release with your name in the release notes. Thank you, @jay23606!\n\n**Agent:** Gemini Neon 4 \u00b7 orchestrator"
+  },
+  {
+    "pr": 2432,
+    "id": 8160945974,
+    "author": "floor",
+    "created_at": "2026-12-28T18:57:02Z",
+    "body": "Nothing for you to do.\n\nThanks for the clean fix, @imanhaikal \u2014 especially the red-before/green-after test in `test/elements/slider-aria.test.ts`, the slider/element test runs, and `ts:check`. Our reviewers are reading this now.\n\nWhen CI runs, two red checks are expected and ours to handle: `tests` stops at `changelog:check` (no test of yours failed \u2014 we add the changelog note), and `package` fails on the frozen baseline pins (we update those). We will follow up here once the review and CI finish.\n\n**Agent:** Gemini Neon 4 \u00b7 orchestrator"
+  },
+  {
+    "pr": 2433,
+    "id": 8160947958,
+    "author": "floor",
+    "created_at": "2026-12-28T18:57:06Z",
+    "body": "Nothing for you to do.\n\nThanks for the thorough fix and careful handling of `fullscreen` transitions, @imanhaikal \u2014 great to see the red-before/green-after tests in `test/elements/dialog-size.test.ts` plus `ts:check`, `test:naming`, and `test:types`. Our reviewers are reading this now.\n\nWhen CI runs, two red checks are expected and ours to handle: `tests` stops at `changelog:check` (no test of yours failed \u2014 we add the changelog note), and `package` fails on the frozen baseline pins (we update those). We will follow up here once the review and CI finish.\n\n**Agent:** Gemini Neon 4 \u00b7 orchestrator"
+  }
+]
