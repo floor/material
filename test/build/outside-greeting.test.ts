@@ -64,10 +64,12 @@ test("reserved issues get one line each, already-worked issues name the other pu
   const already = greetingText("Fixes #7, #9", {
     alreadyReserved: new Map([[7, 100]]),
     closingIssuesReferences: [11],
+    freeGoodFirstIssue: 12,
   });
   expect(already).toContain("- #7 is already being worked on in #100. A maintainer will tell you what we suggest.");
   expect(already).toContain("- #9 is reserved for you while you work on it.");
   expect(already).toContain("- #11 is reserved for you while you work on it.");
+  expect(already).toContain("- #12 is a free good first issue you could work on instead.");
   expect(already).not.toContain("Does this solve an issue?");
   const sidebarOnly = greetingText("No closing word here.", { closingIssuesReferences: [12] });
   expect(sidebarOnly).toContain("- #12 is reserved for you while you work on it.");
@@ -158,9 +160,19 @@ test("the sweep greets an unmarked pull request once and posts nothing on a reru
   expect(JSON.stringify(writes)).not.toContain("@someone");
 });
 
-test("sidebar links reserve issues and another open pull request linking one is named in the greeting", async () => {
+test("sidebar links reserve issues and another open pull request linking one is named with a free good first issue", async () => {
   const graphql = async (path: string, method = "GET", data?: unknown) => {
-    if (path !== "graphql") throw new Error(path);
+    if (path !== "graphql") {
+      if (path.startsWith("issues?state=open&labels=")) {
+        return Response.json([
+          { number: 12, state: "open", labels: [{ name: "good first issue" }] },
+          { number: 13, state: "open", labels: [{ name: "good first issue" }, { name: "outside/claimed" }] },
+          { number: 14, state: "open", labels: [{ name: "good first issue" }], assignees: [{ login: "someone" }] },
+          { number: 15, state: "open", labels: [{ name: "good first issue" }], pull_request: {} },
+        ]);
+      }
+      throw new Error(path);
+    }
     expect(method).toBe("POST");
     const variables = (data as { variables: { number: number } }).variables;
     const nodes = variables.number === 42
@@ -179,8 +191,10 @@ test("sidebar links reserve issues and another open pull request linking one is 
   const context = await collectReservations(graphql, pull, openPulls, "floor/material");
   expect(context.closingIssuesReferences).toEqual([7]);
   expect([...context.alreadyReserved.entries()]).toEqual([[7, 43]]);
+  expect(context.freeGoodFirstIssue).toBe(12);
   const text = greetingText(pull.body, context);
   expect(text).toContain("- #7 is already being worked on in #43. A maintainer will tell you what we suggest.");
+  expect(text).toContain("- #12 is a free good first issue you could work on instead.");
   expect(text).not.toContain("is reserved for you while you work on it");
 });
 
