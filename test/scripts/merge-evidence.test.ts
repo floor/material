@@ -2397,6 +2397,104 @@ describe("merge evidence", () => {
     expect(contributing).toMatch(/three-lab-review/);
   });
 
+  describe("F8b. outside-contributor unknown or missing Agent trailers", () => {
+    const outsidePull = {
+      ...clone(fixture.pull),
+      number: 2375,
+      author_association: "FIRST_TIME_CONTRIBUTOR",
+      user: { login: "alice-contributor", type: "User" },
+      head: { sha: fixture.head, ref: "fix/typo", repo: { id: 777, full_name: "alice-contributor/material", fork: true } },
+      body: "fix: typo",
+    };
+    const matchingForkCiRun = {
+      ...clone(fixture.runs["12345678"]),
+      event: "pull_request",
+      head_branch: "fix/typo",
+      head_repository: { id: 777 },
+      pull_requests: [],
+    };
+    const ciVerdict = [
+      { name: "changes", conclusion: "success" },
+      { name: "ci-ok", conclusion: "success" },
+    ];
+    const makeOutsideCommit = (message: string, sha = fixture.head) => ({
+      sha,
+      parents: [{ sha: "0".repeat(40) }],
+      author: { login: "alice-contributor" },
+      committer: { login: "alice-contributor" },
+      commit: { message },
+    });
+    const fastGate = clone(fixture.comments[0]);
+    fastGate.body = fastGate.body.replace("Lane: core", "Lane: fast");
+    const teamCommit = clone(fixture.commits[0]);
+    const geminiSign1 = { ...clone(fixture.comments[1]), id: 5001, body: `Approve at ${fixture.head}\n\n**Agent:** Gemini Neon 4 · reviewer` };
+    const geminiSign2 = { ...clone(fixture.comments[1]), id: 5002, created_at: "2026-12-20T13:10:00Z", body: `Approve at ${fixture.head}\n\n**Agent:** Gemini Pro 3 · reviewer` };
+    const grokSign = { ...clone(fixture.comments[2]), id: 5003, body: `Approve at ${fixture.head}\n\n**Agent:** Grok 4.7 · reviewer` };
+    const carriedInput = (message: string, comments: typeof fixture.comments) => {
+      const carriedCommit = makeOutsideCommit(message, "7".repeat(40));
+      return input({
+        pull: { ...clone(fixture.pull), body: "Carries #2375" },
+        changedFiles: ["docs/note.md"],
+        commits: [carriedCommit, teamCommit],
+        comments,
+        reviews: [],
+        readCarriedPull: async (number: number) => number === 2375
+          ? { pull: { ...outsidePull, state: "closed" }, commits: [{ sha: carriedCommit.sha }] }
+          : null,
+      });
+    };
+
+    for (const [label, message] of [
+      ["unknown line", "fix(chip): trim gap\n\nAgent: Acme Local Model 1 · contributor"],
+      ["no line", "fix(chip): trim gap"],
+    ] as const) {
+      test(`outside PR with ${label} never refuses and records lab unknown`, async () => {
+        const result = await verifyEvidence(input({
+          pull: outsidePull,
+          changedFiles: FAST_FILES,
+          commits: [makeOutsideCommit(message)],
+          comments: [],
+          reviews: [],
+          headRuns: [matchingForkCiRun],
+          jobOverride: { "12345678": [...fixture.jobs["12345678"], ...ciVerdict] },
+        }));
+        expect(result.ok, result.gaps.join("\n")).toBe(true);
+        expect(result.refused).toEqual([]);
+        expect(result.authorLabs).toEqual([]);
+        if (label === "unknown line") expect((result.notes ?? []).join("\n")).toContain("lab unknown");
+      });
+
+      test(`carried outside commit with ${label}: one approval, two of one lab, two of two labs`, async () => {
+        const one = await verifyEvidence(carriedInput(message, [fastGate, geminiSign1]));
+        expect(one.ok).toBe(false);
+        expect(one.pending).toBe(true);
+        expect(one.refused).toEqual([]);
+        const same = await verifyEvidence(carriedInput(message, [fastGate, geminiSign1, geminiSign2]));
+        expect(same.ok).toBe(false);
+        expect(same.pending).toBe(true);
+        expect(same.refused).toEqual([]);
+        expect(same.reviewerLabs).toEqual(["google"]);
+        const two = await verifyEvidence(carriedInput(message, [fastGate, geminiSign1, grokSign]));
+        expect(two.ok, two.gaps.join("\n")).toBe(true);
+        if (label === "unknown line") expect((two.notes ?? []).join("\n")).toContain("lab unknown");
+      });
+
+      test(`team commit with ${label} is refused`, async () => {
+        const result = await verifyEvidence(input({
+          pull: outsidePull,
+          changedFiles: FAST_FILES,
+          commits: [{ ...makeOutsideCommit(message), author: { login: "floor" }, committer: { login: "floor" } }],
+          comments: [],
+          reviews: [],
+          headRuns: [matchingForkCiRun],
+          jobOverride: { "12345678": [...fixture.jobs["12345678"], ...ciVerdict] },
+        }));
+        expect(result.ok).toBe(false);
+        expect(result.refused.join("\n")).toMatch(/unrecognized Agent trailer|no terminal Agent trailer/);
+      });
+    }
+  });
+
   test("F9a. accepts a trailerless outside commit only with Carries #N, exact SHA in #N, non-team author, and two cross-lab signs even in fast lane", async () => {
     const teamCommit = clone(fixture.commits[0]);
     const outsideCommit = {
