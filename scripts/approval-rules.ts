@@ -1517,6 +1517,7 @@ export function decideMergeEvidence(snapshot: MergeEvidenceSnapshot, rules: Merg
   );
 
   if (isDelegatedBotForwardMerge && c.refused.length === 0 && c.missing.length === 0) {
+    c.missingPush("lane.delegated", LANE_DELEGATED_REASON);
     const derivedLane = laneOfChangedFiles(changedFiles, rules, snapshot.extraCorePaths);
     return c.decision("merge-evidence", snapshot.rulesRevision, {
       ok: false, pending: true, lane: derivedLane, reviewerLabs: [], authorLabs: authors,
