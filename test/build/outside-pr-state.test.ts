@@ -660,3 +660,180 @@ describe("outside PR delivery", () => {
     expect(raw).not.toMatch(/checkout@|download-artifact|github\.event\.comment\.body/);
   });
 });
+
+describe("recorded GitHub event payload replays", () => {
+  const forkRepo = { id: 987654321, full_name: "luckey8031/material" };
+  const recordedHead = "1ed2fcadce82a7679aa995f0323217e175510d3e";
+  const recordedPr = {
+    number: 1863,
+    user: { login: "luckey8031", type: "User" },
+    author_association: "FIRST_TIME_CONTRIBUTOR",
+    state: "open",
+    draft: false,
+    created_at: at(0),
+    commits: 1,
+    labels: [],
+    body: "Fixes #1746",
+    title: "test(conformance): measure loading indicator container corners",
+    base: { ref: "next", repo: { full_name: "floor/material" } },
+    head: { sha: recordedHead, ref: "fix/loading-indicator-corners", repo: forkRepo },
+  };
+  const recordedCommit = {
+    sha: recordedHead,
+    author: { login: "luckey8031" },
+    committer: { login: "luckey8031" },
+    commit: {
+      message: "test(conformance): measure loading indicator container corners",
+      author: { date: at(0) },
+      committer: { date: at(0) },
+    },
+  };
+  const recordedCiRun = {
+    id: 204810001,
+    name: "CI",
+    event: "pull_request",
+    path: ".github/workflows/ci.yml",
+    display_title: "test(conformance): measure loading indicator container corners",
+    status: "completed",
+    conclusion: "success",
+    created_at: at(0.2),
+    head_sha: recordedHead,
+    head_repository: forkRepo,
+    head_branch: "fix/loading-indicator-corners",
+    pull_requests: [],
+  };
+  const recordedSignalRun = {
+    id: 204810002,
+    name: "Outside PR signal",
+    event: "pull_request",
+    path: ".github/workflows/outside-pr-state-pr.yml",
+    display_title: "Outside PR 1863",
+    status: "completed",
+    conclusion: "success",
+    created_at: at(0.1),
+    head_sha: recordedHead,
+    head_repository: forkRepo,
+    head_branch: "fix/loading-indicator-corners",
+    pull_requests: [],
+  };
+  const recordedApprovals = ["Gemini", "GPT", "DeepSeek"].map(model =>
+    comment(`Approve at ${recordedHead}\n\n**Agent:** ${model} · high · reviewer`, 0.5));
+
+  function replayFixture(comments = [] as typeof recordedApprovals) {
+    const writes: unknown[] = [];
+    const existingLabels = ["needs-review", "maintainer-fixing", "waiting-on-author", "ready-to-merge", "claimed"]
+      .map(suffix => ({ name: "outside/" + suffix }));
+    const api = async (path: string, method = "GET", data?: unknown) => {
+      if (path === "graphql") {
+        const body = data as { query: string };
+        if (body.query.includes("closingIssuesReferences")) {
+          return Response.json({
+            data: { repository: { pullRequest: { closingIssuesReferences: { nodes: [] } } } },
+          });
+        }
+        return Response.json({ data: { repository: { pinnedIssues: { nodes: [{ issue: queue }] } } } });
+      }
+      if (method !== "GET") {
+        writes.push([method, path, data]);
+        return Response.json({});
+      }
+      const route = path.split("?")[0];
+      if (route === "pulls") return Response.json([recordedPr]);
+      if (route === "pulls/1863") return Response.json(recordedPr);
+      if (route === "pulls/1863/commits") return Response.json([recordedCommit]);
+      if (route === "pulls/1863/reviews") return Response.json([]);
+      if (route === "issues/1863/comments") return Response.json(comments);
+      if (route === "labels") return Response.json(existingLabels);
+      if (route === "issues") return Response.json([]);
+      if (route === "issues/1746") return Response.json({ number: 1746, state: "open", labels: [] });
+      if (route === "actions/runs") return Response.json({ workflow_runs: [recordedCiRun, recordedSignalRun] });
+      if (route.endsWith("/statuses")) return Response.json([]);
+      throw new Error(path);
+    };
+    return { api, writes };
+  }
+
+  for (const [label, event, payload, comments, expectedState, expectedStatus] of [
+    [
+      "workflow_run (Outside PR signal, pull_request)",
+      "workflow_run",
+      { action: "completed", workflow_run: recordedSignalRun },
+      [],
+      "outside/needs-review",
+      "pending",
+    ],
+    [
+      "workflow_run (Outside PR signal, pull_request_review)",
+      "workflow_run",
+      { action: "completed", workflow_run: { ...recordedSignalRun, id: 204810003, event: "pull_request_review" } },
+      recordedApprovals,
+      "outside/ready-to-merge",
+      "success",
+    ],
+    [
+      "workflow_run (CI, pull_request)",
+      "workflow_run",
+      { action: "completed", workflow_run: recordedCiRun },
+      recordedApprovals,
+      "outside/ready-to-merge",
+      "success",
+    ],
+    [
+      "issue_comment (created on PR)",
+      "issue_comment",
+      {
+        action: "created",
+        issue: { number: 1863, pull_request: { url: "https://api.github.com/repos/floor/material/pulls/1863" } },
+        comment: { id: 9001, user: member, body: recordedApprovals[2].body },
+      },
+      recordedApprovals,
+      "outside/ready-to-merge",
+      "success",
+    ],
+    [
+      "check_suite (completed with empty fork pull_requests)",
+      "check_suite",
+      { action: "completed", check_suite: { id: 77, head_sha: recordedHead, pull_requests: [] } },
+      recordedApprovals,
+      "outside/ready-to-merge",
+      "success",
+    ],
+    [
+      "check_run (completed with empty fork pull_requests)",
+      "check_run",
+      { action: "completed", check_run: { id: 88, head_sha: recordedHead, pull_requests: [] } },
+      recordedApprovals,
+      "outside/ready-to-merge",
+      "success",
+    ],
+    [
+      "schedule (10-minute sweep)",
+      "schedule",
+      { schedule: "*/10 * * * *" },
+      [],
+      "outside/needs-review",
+      "pending",
+    ],
+  ] as const) {
+    test(`replays ${label}`, async () => {
+      const { api, writes } = replayFixture([...comments]);
+      await reconcile(api, event, payload, now);
+      expect(writes).toContainEqual(["POST", "issues/1863/labels", { labels: [expectedState] }]);
+      expect(writes).toContainEqual(["POST", "issues/1746/labels", { labels: ["outside/claimed"] }]);
+      expect(writes).toContainEqual([
+        "POST",
+        `statuses/${recordedHead}`,
+        expect.objectContaining({ context: "three-lab-review", state: expectedStatus }),
+      ]);
+    });
+  }
+
+  test("ignores unrelated workflow_run events", async () => {
+    const { api, writes } = replayFixture();
+    await reconcile(api, "workflow_run", {
+      action: "completed",
+      workflow_run: { ...recordedCiRun, event: "push" },
+    }, now);
+    expect(writes).toEqual([]);
+  });
+});
