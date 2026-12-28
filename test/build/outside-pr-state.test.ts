@@ -439,6 +439,80 @@ describe("outside PR delivery", () => {
     expect(writes).toContainEqual(["POST", "issues/7/labels", { labels: ["outside/claimed"] }]);
   });
 
+  test("sweep re-checks our open PRs and sets merge-evidence to failure on a new conflict, while exempting forward merges", async () => {
+    const internalHead = "d".repeat(40);
+    const forwardHead = "e".repeat(40);
+    const internalPr = {
+      ...pr,
+      number: 99,
+      user: { login: "floor", type: "User" },
+      author_association: "MEMBER",
+      body: "Fixes #7",
+      base: { ref: "next", repo: { full_name: "floor/material" } },
+      head: { sha: internalHead, ref: "fix/ours", repo: { id: 1 } },
+    };
+    const forwardMergePr = {
+      ...internalPr,
+      number: 100,
+      head: { sha: forwardHead, ref: "forward-merge/v3.23.16", repo: { id: 1 } },
+    };
+    const outsidePr = { ...pr, body: "Fixes #7" };
+    const { api, writes } = fixture([outsidePr, internalPr, forwardMergePr]);
+    const wrapped = async (path: string, method = "GET", data?: unknown) => {
+      if (method === "GET" && path.startsWith("issues?")) return Response.json([{ number: 7, state: "open", labels: [{ name: "outside/claimed" }] }]);
+      return api(path, method, data);
+    };
+    await reconcile(wrapped, "schedule", {}, now);
+    const failPost = writes.find(
+      ([method, path, payload]) =>
+        method === "POST"
+        && path === `statuses/${internalHead}`
+        && (payload as { context?: string })?.context === "merge-evidence",
+    );
+    expect(failPost).toBeDefined();
+    expect((failPost![2] as { state: string; context: string; description: string }).state).toBe("failure");
+    expect((failPost![2] as { state: string; context: string; description: string }).context).toBe("merge-evidence");
+    expect((failPost![2] as { state: string; context: string; description: string }).description).toContain("merge their branch into ours");
+    expect(
+      writes.some(
+        ([method, path, payload]) =>
+          method === "POST"
+          && path === `statuses/${forwardHead}`
+          && (payload as { context?: string })?.context === "merge-evidence",
+      ),
+    ).toBe(false);
+  });
+
+  test("sweep does not re-fail merge-evidence once a conflict clears, so a later merge-evidence run can turn it green", async () => {
+    const internalHead = "d".repeat(40);
+    const internalPr = {
+      ...pr,
+      number: 99,
+      user: { login: "floor", type: "User" },
+      author_association: "MEMBER",
+      body: "Fixes #7",
+      base: { ref: "next", repo: { full_name: "floor/material" } },
+      head: { sha: internalHead, ref: "fix/ours", repo: { id: 1 } },
+    };
+    const { api, writes } = fixture([internalPr]);
+    const wrapped = async (path: string, method = "GET", data?: unknown) => {
+      if (method === "GET" && path.startsWith("issues?")) return Response.json([]);
+      if (method === "GET" && path.startsWith(`commits/${internalHead}/statuses`)) {
+        return Response.json([{ context: "merge-evidence", state: "success", description: "merge-evidence: ok" }]);
+      }
+      return api(path, method, data);
+    };
+    await reconcile(wrapped, "schedule", {}, now);
+    expect(
+      writes.some(
+        ([method, path, payload]) =>
+          method === "POST"
+          && path === `statuses/${internalHead}`
+          && (payload as { context?: string })?.context === "merge-evidence",
+      ),
+    ).toBe(false);
+  });
+
   test("a scheduled sweep keeps claims backed by open outside PRs and removes stale labels", async () => {
     const { api, writes } = fixture([{ ...pr, body: "Closes #7" }]);
     const labeled = [
