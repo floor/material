@@ -108,9 +108,12 @@ function testModifiers(file: string, text: string | null): Map<string, number> {
   return found;
 }
 
+export const isCoverageReviewPath = (file: string): boolean =>
+  file === "playwright.config.ts" || /^scripts\/check-[\w.-]+\.ts$/.test(file) || TEST_PAGE_FILE.test(file);
+
 export function coverageReviewFiles(files: readonly string[], base: ReadSpec, head: ReadSpec): string[] {
   return files.filter(file => {
-    if (file === "playwright.config.ts" || /^scripts\/check-[\w.-]+\.ts$/.test(file) || TEST_PAGE_FILE.test(file)) return true;
+    if (isCoverageReviewPath(file)) return true;
     if (!isBrowserSpec(file)) return false;
     const previous = testModifiers(file, base(file));
     return [...testModifiers(file, head(file)).entries()].some(([mark, count]) => count > (previous.get(mark) ?? 0));
@@ -291,15 +294,14 @@ export function checkCommandCoverage(
       && baseDecl.calls.length === headDecl.calls.length
       && baseDecl.calls.every((call, index) => call === headDecl.calls![index]);
     if (sameCalls && (baseDecl.engines === null || headDecl.engines === null)) {
-      const effective = baseDecl.topLevelEngines ?? ENGINES;
-      base.set(file, effective);
-      head.set(file, effective);
-      continue;
+      base.set(file, baseDecl.topLevelEngines ?? ENGINES);
+      head.set(file, headDecl.topLevelEngines ?? ENGINES);
+    } else {
+      if (baseDecl.engines === null) gaps.push(`cannot read base engine declaration in ${file}`);
+      if (headDecl.engines === null) gaps.push(`cannot read head engine declaration in ${file}`);
+      base.set(file, baseDecl.engines ?? []);
+      head.set(file, headDecl.engines ?? []);
     }
-    if (baseDecl.engines === null) gaps.push(`cannot read base engine declaration in ${file}`);
-    if (headDecl.engines === null) gaps.push(`cannot read head engine declaration in ${file}`);
-    base.set(file, baseDecl.engines ?? []);
-    head.set(file, headDecl.engines ?? []);
     if (changedFiles.includes(file)) {
       const missing = base.get(file)?.filter(engine => !head.get(file)!.includes(engine)) ?? [];
       if (missing.length) gaps.push(`changed browser spec is missing coverage for ${missing.map(engine => `${file} ${engine}`).join(", ")}`);

@@ -20,7 +20,7 @@ import { prPolicyRequest, resolvePrPolicyTargets, type PrSignalRequest, type Sig
 import { isVerifiedReleaseBotCommit, RELEASE_BOT_BRANCH_RE, RELEASE_BOT_LOGIN, verifyCrossLabSign } from "./release-on-merge";
 import { declaredEnginesOfCheck, gateOfJob, laneCoverageJobs, readRemoteLaneSelection, verifyGateLogCoverage, type GuardJob, type LaneCoverageContext, type LaneSelection } from "./gate-log";
 import { changedCheckDefinitions, checksReferencingFile, formatCheckCommand, isGateSelectorFile, laneCommands, unionCheckScripts } from "./ci-check-plan";
-import { changedBrowserSpecs, type CheckScriptCoverage } from "./ci-command-coverage";
+import { changedBrowserSpecs, isCoverageReviewPath, type CheckScriptCoverage } from "./ci-command-coverage";
 import { GROUPS, selectionRequiresFullGroups } from "./ci-checks";
 import { classifyReleasePr, isPackageJsonVersionOnly, type ReleaseType } from "./release-scope";
 import {
@@ -957,7 +957,8 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
       let requireFullGroups: boolean;
       let releaseType: "minor" | "patch" | "docs" | null = null;
       const needsDirectScripts = input.expectedJobs === undefined
-        && changedFiles.some(file => isDirectCheckFile(file) || (input.readPackageJson && isGateSelectorFile(file)));
+        && changedFiles.some(file =>
+          isDirectCheckFile(file) || (input.readPackageJson && (isGateSelectorFile(file) || isCoverageReviewPath(file))));
       const effectiveCoverage: ExpectedCoverageOptions = { removedFiles: input.removedFiles };
       let basePkg: Record<string, unknown> | null = null;
       let headPkg: Record<string, unknown> | null = null;

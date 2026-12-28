@@ -3953,4 +3953,65 @@ describe("history-only sync exemption (item 7)", () => {
     expect(workflow).toMatch(/GITHUB_WORKFLOW_SHA\/scripts\/history-sync\.ts/);
     expect(workflow).toMatch(/GITHUB_WORKFLOW_SHA\/scripts\/history-sync-replay\.ts/);
   });
+
+  test("demands the Coverage review line for PRs touching only test/pages/** or playwright.config.ts", async () => {
+    for (const file of ["test/pages/components/carousel/engine-option/behaviour.ts", "playwright.config.ts"]) {
+      const base = "1".repeat(40);
+      const head = "2".repeat(40);
+      const jobs = expectedCoverageJobs([file], { base, branch: "next", head }, { baseScripts: PACKAGE_SCRIPTS, headScripts: PACKAGE_SCRIPTS });
+      const records: RunRecord[] = [...new Set(jobs.map(job => job.command))]
+        .map(command => ({ command, exitCode: 0, seconds: 1 }));
+      const makeInput = (coverageReview?: string[]) => input({
+        head,
+        pull: {
+          number: 99,
+          state: "open",
+          title: "test: adjust check harness",
+          body: "Adjusts harness.",
+          base: { ref: "next" },
+          head: { sha: head, ref: "test/harness" },
+          user: { login: "floor" },
+          author_association: "OWNER",
+          labels: [],
+        },
+        branchTip: base,
+        changedFiles: [file],
+        requireFullGroups: false,
+        readPackageJson: () => releasePackage("3.23.0"),
+        compare: async () => ({ status: "ahead", ahead_by: 1, behind_by: 0 }),
+        reviews: [],
+        comments: [
+          {
+            id: 1,
+            body: renderGateLog({
+              base,
+              head,
+              lane: "fast",
+              jobs,
+              records,
+              ...(coverageReview ? { coverageReview } : {}),
+              size: "+0 B vs v3.23.0",
+              signature: "**Agent:** DeepSeek V4 · builder",
+            }),
+            user: { login: "floor" },
+            author_association: "OWNER",
+            created_at: "2026-12-28T10:00:00Z",
+          },
+          {
+            id: 2,
+            body: `Approve at ${head}\n\n**Agent:** Gemini Neon 4 · reviewer`,
+            user: { login: "floor" },
+            author_association: "OWNER",
+            created_at: "2026-12-28T10:01:00Z",
+          },
+        ],
+      });
+      const withoutNote = await verifyEvidence(makeInput());
+      expect(withoutNote.ok, file).toBe(false);
+      expect(withoutNote.gaps.join("\n"), file).toContain(file);
+
+      const withNote = await verifyEvidence(makeInput([file]));
+      expect(withNote.ok, `${file}: ${withNote.gaps.join("\n")}`).toBe(true);
+    }
+  });
 });
