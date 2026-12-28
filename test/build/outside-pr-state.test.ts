@@ -94,15 +94,12 @@ describe("outside PR decisions at the current head", () => {
     expect(outsideState({ ...pr, commits: 2 }, [], [...approvals, sign("Claude")], [run], [author, commit], now)?.state).toBe(ready);
   });
 
-  test("outside unknown Agent trailer does not block three-lab-review, and a lab named in the middle cannot sign", () => {
+  test("outside unknown Agent trailer counts as lab unknown without lowering three-lab-review, while team commits stay strict", () => {
     const unknownCommit = { ...commit, commit: { message: "fix\n\nAgent: Acme Local Model 1 · contributor" } };
+    expect(outsideState(pr, [], approvals.slice(0, 1), [run], [unknownCommit], now)?.state).not.toBe(ready);
+    expect(outsideState(pr, [], [sign("Gemini"), sign("Gemini")], [run], [unknownCommit], now)?.state).not.toBe(ready);
+    expect(outsideState(pr, [], approvals.slice(0, 2), [run], [unknownCommit], now)?.state).not.toBe(ready);
     expect(outsideState(pr, [], approvals, [run], [unknownCommit], now)?.state).toBe(ready);
-
-    const middleLabCommit = { ...commit, commit: { message: "fix\n\nAgent: Custom tool powered by Gemini · contributor" } };
-    // Gemini is in approvals (Gemini, GPT, DeepSeek), so with Gemini counted as author only 2 independent labs remain.
-    expect(outsideState(pr, [], approvals, [run], [middleLabCommit], now)?.state).not.toBe(ready);
-    // Adding a 3rd independent lab (Claude) reaches ready-to-merge.
-    expect(outsideState(pr, [], [...approvals, sign("Claude")], [run], [middleLabCommit], now)?.state).toBe(ready);
 
     // Team commit with unknown trailer still blocks ready-to-merge.
     const teamUnknown = { ...commit, author: member, committer: member, commit: { message: "fix\n\nAgent: Acme Local Model 1 · builder" } };
@@ -1017,6 +1014,14 @@ describe("outside PR delivery", () => {
     expect(raw).toContain("outside-thanks");
     expect(raw).toContain("outside-greeting.mjs");
     expect(raw).not.toMatch(/checkout@|download-artifact|github\.event\.comment\.body/);
+  });
+
+  test("outside-pr-state.yml keeps pull-requests: write so state labels never 403 (#2375)", async () => {
+    const { YAML } = Bun as unknown as { YAML: { parse(text: string): unknown } };
+    const workflow = YAML.parse(await Bun.file(".github/workflows/outside-pr-state.yml").text()) as {
+      permissions?: Record<string, string>;
+    };
+    expect(workflow.permissions?.["pull-requests"]).toBe("write");
   });
 });
 

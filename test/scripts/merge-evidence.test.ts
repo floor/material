@@ -2038,13 +2038,10 @@ describe("merge evidence", () => {
     expect(contributing).toMatch(/three-lab-review/);
   });
 
-  test("F8b. #2375: openai recognizes OpenAI/Codex/ChatGPT, outside unknown Agent trailers are neutral notes, mentioned labs count as authors, and team commits stay strict", async () => {
-    expect(labOf("OpenAI GPT (version not exposed) · effort not exposed · contributor", rules)).toBe("openai");
-    expect(labOf("Codex CLI · contributor", rules)).toBe("openai");
-    expect(labOf("ChatGPT 5 · contributor", rules)).toBe("openai");
-
+  test("F8b. #2375: unrecognized outside Agent trailers count as lab unknown (neutral note, never refused, needs 2 distinct labs when carried) while team commits stay strict", async () => {
     const outsidePull = {
       ...clone(fixture.pull),
+      number: 2375,
       author_association: "FIRST_TIME_CONTRIBUTOR",
       user: { login: "alice-contributor", type: "User" },
       head: { sha: fixture.head, ref: "fix/typo", repo: { id: 777, full_name: "alice-contributor/material", fork: true } },
@@ -2060,15 +2057,19 @@ describe("merge evidence", () => {
       { name: "changes", conclusion: "success" },
       { name: "ci-ok", conclusion: "success" },
     ];
-    const makeOutsideCommit = (message: string) => ({
-      sha: fixture.head,
+    const makeOutsideCommit = (message: string, sha = fixture.head) => ({
+      sha,
       parents: [{ sha: "0".repeat(40) }],
       author: { login: "alice-contributor" },
       committer: { login: "alice-contributor" },
       commit: { message },
     });
 
-    // 1. Exact #2375 line passes and records openai as author lab.
+    // 1. Exact #2375 line on an outside PR: never refused, neutral note, lab unknown.
+    const commit2375 = makeOutsideCommit(
+      "fix(chip): trim gap\n\nAgent: OpenAI GPT (version not exposed) · effort not exposed · contributor",
+      "7".repeat(40),
+    );
     const pr2375 = await verifyEvidence(input({
       pull: outsidePull,
       changedFiles: FAST_FILES,
@@ -2079,9 +2080,10 @@ describe("merge evidence", () => {
       jobOverride: { "12345678": [...fixture.jobs["12345678"], ...ciVerdict] },
     }));
     expect(pr2375.ok, pr2375.gaps.join("\n")).toBe(true);
-    expect(pr2375.authorLabs).toEqual(["openai"]);
+    expect(pr2375.authorLabs).toEqual([]);
+    expect((pr2375.notes ?? []).join("\n")).toContain("lab unknown");
 
-    // 2. Outside author with unknown model name is NOT refused; recorded as a neutral note.
+    // 2. Unknown outside model name on an outside PR: never refused, neutral note, lab unknown.
     const unknownOutside = await verifyEvidence(input({
       pull: outsidePull,
       changedFiles: FAST_FILES,
@@ -2095,21 +2097,39 @@ describe("merge evidence", () => {
     expect(unknownOutside.authorLabs).toEqual([]);
     expect((unknownOutside.notes ?? []).join("\n")).toContain("Acme Local Model 1");
 
-    // 3. Outside author with a known lab name in the middle of the text passes with a note and counts that lab as an author.
-    const middleLab = await verifyEvidence(input({
-      pull: outsidePull,
-      changedFiles: FAST_FILES,
-      commits: [makeOutsideCommit("fix(chip): trim gap\n\nAgent: Custom assistant powered by Claude 5 · contributor")],
-      comments: [],
+    // 3. Carried outside commit with #2375 line on our fast-lane PR:
+    //    one approval = still waiting; two approvals from same lab = still waiting; two distinct labs = satisfied.
+    const teamCommit = clone(fixture.commits[0]);
+    const fastGate = clone(fixture.comments[0]);
+    fastGate.body = fastGate.body.replace("Lane: core", "Lane: fast");
+    const geminiSign1 = { ...clone(fixture.comments[1]), id: 5001, body: `Approve at ${fixture.head}\n\n**Agent:** Gemini Neon 4 · reviewer` };
+    const geminiSign2 = { ...clone(fixture.comments[1]), id: 5002, created_at: "2026-12-20T13:10:00Z", body: `Approve at ${fixture.head}\n\n**Agent:** Gemini Pro 3 · reviewer` };
+    const grokSign = { ...clone(fixture.comments[2]), id: 5003, body: `Approve at ${fixture.head}\n\n**Agent:** Grok 4.7 · reviewer` };
+    const carriedInput = (comments: typeof fixture.comments) => input({
+      pull: { ...clone(fixture.pull), body: "Carries #2375" },
+      changedFiles: ["docs/note.md"],
+      commits: [commit2375, teamCommit],
+      comments,
       reviews: [],
-      headRuns: [matchingForkCiRun],
-      jobOverride: { "12345678": [...fixture.jobs["12345678"], ...ciVerdict] },
-    }));
-    expect(middleLab.ok, middleLab.gaps.join("\n")).toBe(true);
-    expect(middleLab.authorLabs).toEqual(["anthropic"]);
-    expect((middleLab.notes ?? []).join("\n")).toContain("Custom assistant powered by Claude 5");
+      readCarriedPull: async (number: number) => number === 2375
+        ? { pull: { ...outsidePull, state: "closed" }, commits: [{ sha: commit2375.sha }] }
+        : null,
+    });
+    const oneApproval = await verifyEvidence(carriedInput([fastGate, geminiSign1]));
+    expect(oneApproval.ok).toBe(false);
+    expect(oneApproval.pending).toBe(true);
+    expect(oneApproval.refused).toEqual([]);
 
-    // 4. Our own commit with an unknown name stays strictly refused (both on an internal PR and on an outside PR).
+    const twoSameLab = await verifyEvidence(carriedInput([fastGate, geminiSign1, geminiSign2]));
+    expect(twoSameLab.ok).toBe(false);
+    expect(twoSameLab.pending).toBe(true);
+    expect(twoSameLab.refused).toEqual([]);
+
+    const twoDistinctLabs = await verifyEvidence(carriedInput([fastGate, geminiSign1, grokSign]));
+    expect(twoDistinctLabs.ok, twoDistinctLabs.gaps.join("\n")).toBe(true);
+    expect((twoDistinctLabs.notes ?? []).join("\n")).toContain("lab unknown");
+
+    // 4. One of OUR commits with an unknown name = refused.
     const unknownInternal = await verifyEvidence(input({
       commits: [{
         sha: fixture.head,
@@ -2122,6 +2142,7 @@ describe("merge evidence", () => {
     expect(unknownInternal.ok).toBe(false);
     expect(unknownInternal.refused.join("\n")).toMatch(/unrecognized Agent trailer/i);
 
+    // 5. One of OUR commits inside an outside PR with an unknown name = refused.
     const unknownTeamOnOutside = await verifyEvidence(input({
       pull: outsidePull,
       changedFiles: FAST_FILES,

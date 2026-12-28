@@ -373,22 +373,8 @@ export const isReleaseBotPr = (pull: Pull, repository: string): boolean =>
   Boolean(pull.head.ref && RELEASE_BOT_BRANCH.test(pull.head.ref)) &&
   pull.head.repo?.full_name === repository;
 
-const escapeRegex = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-
-/** Find every known lab whose lab name or model prefix appears as a word anywhere in an Agent text. */
-const mentionedRuleLabs = (agentText: string, rules: MergeEvidenceRules): string[] => {
-  const found: string[] = [];
-  for (const [lab, entry] of Object.entries(rules.labs)) {
-    const terms = [lab, ...(entry.models ?? [])].filter(Boolean);
-    if (terms.some(term => new RegExp(`\\b${escapeRegex(term)}\\b`, "i").test(agentText))) {
-      found.push(lab);
-    }
-  }
-  return found;
-};
-
 /** Labs named by non-merge commits' terminal Agent trailers, in commit order. */
-export const authorLabs = (commits: Commit[], rules: MergeEvidenceRules, headRef?: string, outsidePr = false): string[] => {
+export const authorLabs = (commits: Commit[], rules: MergeEvidenceRules, headRef?: string): string[] => {
   const labs: string[] = [];
   for (const commit of commits) {
     if ((commit.parents?.length ?? 0) > 1) continue;
@@ -396,16 +382,7 @@ export const authorLabs = (commits: Commit[], rules: MergeEvidenceRules, headRef
     const model = readCommitAgentTrailer(commit.commit?.message);
     if (!model) continue;
     const lab = labOf(model, rules);
-    if (lab) {
-      if (!labs.includes(lab)) labs.push(lab);
-      continue;
-    }
-    const isTeamCommit = isTeamLogin(commit.author?.login) || isTeamLogin(commit.committer?.login);
-    if (outsidePr && !isTeamCommit) {
-      for (const mentioned of mentionedRuleLabs(model, rules)) {
-        if (!labs.includes(mentioned)) labs.push(mentioned);
-      }
-    }
+    if (lab && !labs.includes(lab)) labs.push(lab);
   }
   return labs;
 };
@@ -870,13 +847,27 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
     .filter(event => event.verdict === "changes")
     .map(event => event.lab)
     .sort();
-  const authors = authorLabs(commits, rules, pull.head.ref, outsidePr);
+  const authors = authorLabs(commits, rules, pull.head.ref);
   const notes: string[] = [];
   const hasVerifiedBotCommit = commits.some(commit => isVerifiedReleaseBotCommit(commit, pull.head.ref));
   let unattributedCommits = 0;
   let hasCarriedOutsideCommit = false;
   const carriedPullCache = new Map<number, CarriedPullEvidence | null>();
   const carriedNumbers = !outsidePr ? carriedPullNumbers(pull.body) : new Set<number>();
+  const isCarriedOutsideSha = async (sha: string): Promise<boolean> => {
+    if (carriedNumbers.size === 0 || !input.readCarriedPull) return false;
+    for (const number of carriedNumbers) {
+      let carried = carriedPullCache.get(number);
+      if (carried === undefined) {
+        carried = await input.readCarriedPull(number);
+        carriedPullCache.set(number, carried);
+      }
+      if (!carried || !isOutsideContributor(carried.pull)) continue;
+      if (carried.pull.base?.repo?.full_name && carried.pull.base.repo.full_name !== rules.repository) continue;
+      if (carried.commits.some(entry => entry.sha === sha)) return true;
+    }
+    return false;
+  };
   for (const commit of commits) {
     if ((commit.parents?.length ?? 0) > 1) continue;
     if (isVerifiedReleaseBotCommit(commit, pull.head.ref)) continue;
@@ -885,12 +876,16 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
     if (model !== null) {
       if (!labOf(model, rules)) {
         if (outsidePr && !isTeamCommit) {
-          const matched = mentionedRuleLabs(model, rules);
-          const note = matched.length > 0
-            ? `commit ${commit.sha.slice(0, 12)} has unrecognized Agent trailer ${JSON.stringify(model)} (counted author lab: ${matched.join(", ")})`
-            : `commit ${commit.sha.slice(0, 12)} has unrecognized Agent trailer ${JSON.stringify(model)} (treated as missing)`;
+          const note = `commit ${commit.sha.slice(0, 12)} has unrecognized Agent trailer ${JSON.stringify(model)} (lab unknown)`;
           notes.push(note);
           console.log(`merge-evidence: note: ${note}`);
+          continue;
+        }
+        if (!outsidePr && !isTeamCommit && await isCarriedOutsideSha(commit.sha)) {
+          const note = `carried commit ${commit.sha.slice(0, 12)} has unrecognized Agent trailer ${JSON.stringify(model)} (lab unknown; requires 2 distinct lab approvals)`;
+          notes.push(note);
+          console.log(`merge-evidence: note: ${note}`);
+          hasCarriedOutsideCommit = true;
           continue;
         }
         unattributedCommits++;
@@ -904,23 +899,7 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
       continue;
     }
     if (outsidePr) continue;
-    let carriedMatch = false;
-    if (carriedNumbers.size > 0 && input.readCarriedPull) {
-      for (const number of carriedNumbers) {
-        let carried = carriedPullCache.get(number);
-        if (carried === undefined) {
-          carried = await input.readCarriedPull(number);
-          carriedPullCache.set(number, carried);
-        }
-        if (!carried || !isOutsideContributor(carried.pull)) continue;
-        if (carried.pull.base?.repo?.full_name && carried.pull.base.repo.full_name !== rules.repository) continue;
-        if (carried.commits.some(entry => entry.sha === commit.sha)) {
-          carriedMatch = true;
-          break;
-        }
-      }
-    }
-    if (carriedMatch) {
+    if (await isCarriedOutsideSha(commit.sha)) {
       hasCarriedOutsideCommit = true;
       continue;
     }
