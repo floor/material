@@ -356,7 +356,7 @@ async function syncClaimComment(
   openPulls: Pull[],
   closedPullsCache: { value?: Promise<Pull[]> },
 ): Promise<ClaimRelease> {
-  if (!outsideCommentsEnabled()) return "free";
+  if (!outsideCommentsEnabled()) return holder ? "free" : "carried";
   const comments = await list<Comment>(api, `issues/${issueNumber}/comments`);
   const existing = comments.find(comment => isOwnBotComment(comment)
     && /^<!-- outside-claim[ :]/.test(claimMarker(comment.body ?? "")));
