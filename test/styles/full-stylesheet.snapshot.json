@@ -2853,7 +2853,6 @@
     "@keyframes mtrl-time-picker-digits-in-scale",
     "@keyframes mtrl-time-picker-digits-out-fade",
     "@keyframes mtrl-time-picker-digits-out-scale",
-    "@keyframes onAutoFillCancel",
     "@keyframes onAutoFillStart",
     "@media not (prefers-color-scheme: dark)",
     "@media not (width >= 1200px)",

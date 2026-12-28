@@ -53,15 +53,6 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
     }
 }
 
-@keyframes onAutoFillCancel {
-    from {
-        opacity: 1;
-    }
-    to {
-        opacity: 1;
-    }
-}
-
 // In current markup the input's boxless wrapper is the outline's sibling.
 // The direct-input arm also covers markup from before the wrapper.
 $populated-control: ".#{$component}__input:is(:not(:placeholder-shown), :autofill, :-webkit-autofill)";
@@ -134,8 +125,6 @@ $populated-sibling: ":is(#{$populated-control}, :where(.#{$component}__input-ins
         outline: none;
 
         // Animation to detect autofill
-        animation-name: onAutoFillCancel;
-        animation-duration: 10ms;
 
         // Transition to help detect autofill changes
         transition: background-color 0s ease-out 50000000s;
