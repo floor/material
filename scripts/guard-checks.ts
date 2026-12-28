@@ -776,20 +776,27 @@ export const guardPicks = (checks: readonly GuardCheck[], comparison?: GuardComp
     reason: reasons.join("; "),
   }));
 
-/** Attach execution engines to the picks without duplicating engine-independent jobs. */
+/** Attach execution engines to the picks without duplicating jobs per engine. */
 export function guardJobs(
   checks: readonly GuardCheck[],
   labels: readonly string[],
   comparison?: GuardComparison,
   scripts: Readonly<Record<string, string>> = {},
 ) {
-  return checks.flatMap(({ check }) => {
+  return checks.map(({ check }) => {
     const command = guardCommand(check, comparison);
-    const jobEngines: readonly (BrowserEngine | null)[] = guardKind(check) === "browser"
-      ? enginesForBrowserCheck(check, labels, scripts)
-      : [null];
+    if (guardKind(check) !== "browser") {
+      return { check, command, engine: null as BrowserEngine | null };
+    }
+    const engines = enginesForBrowserCheck(check, labels, scripts);
     const specs = browserSpecs(check, command, scripts[check]);
-    return jobEngines.map(engine => ({ check, command, engine, ...(engine && specs ? { specs } : {}) }));
+    return {
+      check,
+      command,
+      engine: (engines[0] ?? null) as BrowserEngine | null,
+      ...(engines.length > 1 ? { engines } : {}),
+      ...(engines.length > 0 && specs ? { specs } : {}),
+    };
   });
 }
 

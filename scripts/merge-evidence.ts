@@ -18,17 +18,18 @@ import {
 import { CLAIM_LABEL, checkOutsideClaims, fixedIssueResult } from "./outside-claims";
 import { prPolicyRequest, resolvePrPolicyTargets, type PrSignalRequest, type SignalPull } from "./pr-policy-signal";
 import { isVerifiedReleaseBotCommit, RELEASE_BOT_BRANCH_RE, RELEASE_BOT_LOGIN, verifyCrossLabSign } from "./release-on-merge";
-import { browserSpecs } from "./browser-check-command";
-import { declaredEnginesOfCheck, gateOfJob, verifyGateLogCoverage, type GuardJob } from "./gate-log";
+import { gateOfJob, verifyGateLogCoverage, type GuardJob } from "./gate-log";
 import { checksReferencingFile, formatCheckCommand } from "./ci-check-plan";
 import {
+  ALWAYS_SINGLE_ENGINE_CHECKS,
+  declaredEnginesOfCheck,
   enginesForBrowserCheck,
   filterSelectedChecks,
+  FIXED_BROWSER_ENGINES,
   GROUPS,
   MissingSelectionContextError,
   selectDiffChecks,
   selectionRequiresFullGroups,
-  SELF_CONTAINED_MULTI_ENGINE_CHECKS,
 } from "./ci-checks";
 import { PACKAGE_CHECKS } from "./package-job-checks";
 import { classifyReleasePr, isPackageJsonVersionOnly } from "./release-scope";
@@ -136,16 +137,7 @@ export const expectedCoverageJobs = (
       addJob({ check, command, engine: null });
       continue;
     }
-    const declared = declaredEnginesOfCheck(check);
-    const runsAllDeclaredInOneCommand =
-      SELF_CONTAINED_MULTI_ENGINE_CHECKS.has(check)
-      || (effectiveScripts?.[check] !== undefined
-        && !browserSpecs(check, command, effectiveScripts[check])
-        && declared.length > 1);
-    const engines = runsAllDeclaredInOneCommand && declared.length > 0
-      ? [...new Set([...declared, ...enginesForBrowserCheck(check, labels, effectiveScripts)])]
-      : enginesForBrowserCheck(check, labels, effectiveScripts);
-    addJob(makeBrowserJob(check, command, engines));
+    addJob(makeBrowserJob(check, command, enginesForBrowserCheck(check, labels, effectiveScripts)));
   }
   const removed = new Set(options.removedFiles ?? []);
   for (const file of changedFiles) {
@@ -160,11 +152,13 @@ export const expectedCoverageJobs = (
     for (const file of changedFiles.filter(isDirectCheckFile)) {
       for (const check of checksReferencingFile(file, scripts, KNOWN_GROUP_CHECKS)) {
         const command = formatCheckCommand(check, comparison);
-        const declaredEngines = declaredEnginesOfCheck(check);
-        if (declaredEngines.length > 0) {
-          addJob(makeBrowserJob(check, command, declaredEngines));
-        } else if (isPlaywrightCommand(scripts[check] ?? "")) {
-          addJob({ check, command, engine: "chromium" });
+        if (
+          declaredEnginesOfCheck(check).length > 0
+          || FIXED_BROWSER_ENGINES.has(check)
+          || ALWAYS_SINGLE_ENGINE_CHECKS.has(check)
+          || isPlaywrightCommand(scripts[check] ?? "")
+        ) {
+          addJob(makeBrowserJob(check, command, enginesForBrowserCheck(check, labels, scripts)));
         } else {
           addJob({ check, command, engine: null });
         }
