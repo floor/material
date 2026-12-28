@@ -152,7 +152,7 @@ export interface OpenPullHead {
   number: number;
   state: string;
   title?: string | null;
-  head?: { sha?: string };
+  head?: { sha?: string; repo?: { full_name?: string | null } | null } | null;
   body?: string | null;
   labels?: readonly { name?: string }[] | null;
   closingIssuesReferences?: readonly number[] | null;
