@@ -64,7 +64,7 @@ const MONTH_ALT = `(?:${MONTH_NAMES.join("|")})`;
 const CAPITALIZED_CALENDAR_ALT = `(?:${CAPITALIZED_CALENDAR.map(escapeRegExp).join("|")})`;
 const TIME_PATTERNS: readonly RegExp[] = [
   new RegExp(`\\b(?:${TIME_WORD_NAMES.join("|")})\\b`, "i"),
-  /\b(?:next|this|last)\s+(?:week|month|year|morning|afternoon|evening|night)\b/i,
+  new RegExp(`\\b(?:next|this|last)\\s+(?:week|month|year|morning|afternoon|evening|night|${WEEKDAY_NAMES.join("|")})\\b`, "i"),
   /\bnext\s+release\b/i,
   /\bin\s+20\d{2}\b/i,
   /\bin\s+a\s+(?:bit|while)\b/i,
@@ -83,7 +83,7 @@ const TIME_PATTERNS: readonly RegExp[] = [
   /\buntil\s+(?:today|tomorrow|tonight|yesterday|soon|shortly|asap|later|eventually|now)\b/i,
   /\buntil\s+\d/,
   new RegExp(`\\buntil\\s+${CAPITALIZED_CALENDAR_ALT}\\b`),
-  /\buntil\s+(?:next|this|last)\s+(?:week|month|year|morning|afternoon|evening|night)\b/i,
+  new RegExp(`\\buntil\\s+(?:next|this|last)\\s+(?:week|month|year|morning|afternoon|evening|night|${WEEKDAY_NAMES.join("|")})\\b`, "i"),
 ];
 
 const BANNED_PHRASE_PATTERNS: readonly RegExp[] = [

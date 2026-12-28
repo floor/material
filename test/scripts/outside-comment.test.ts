@@ -421,4 +421,16 @@ describe("scripts/outside-comment.ts", () => {
     expect(vague.codes).toContain("date-time");
   });
 
+  test("lowercase weekdays after next, this or last are refused without regressing ordinary lowercase words", () => {
+    for (const sentence of ["It lands next monday.", "It lands this friday.", "It lands last tuesday."]) {
+      const result = validateCommentContent(sentence, { moment: "answer" });
+      expect(result.ok, sentence).toBe(false);
+      expect(result.codes, sentence).toContain("date-time");
+    }
+    for (const sentence of ["The layering may change.", "The cat sat on the mat.", "The sun is bright."]) {
+      const result = validateCommentContent(sentence, { moment: "answer" });
+      expect(result.ok, `${sentence}: ${result.errors.join("; ")}`).toBe(true);
+    }
+  });
+
 });
