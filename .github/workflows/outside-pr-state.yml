@@ -12,16 +12,20 @@ on:
   check_run:
     types: [completed]
   schedule:
-    - cron: "7,37 * * * *"
+    - cron: "*/10 * * * *"
 
 permissions:
   actions: read
   statuses: write
   issues: write
-  pull-requests: read
+  pull-requests: write
 
+# Every reconcile is serialized with intake in one shared, never-cancelled,
+# queued group; each message checks its hidden marker inside it, so two
+# workflows cannot greet or move the same pull request at once and waiting
+# deliveries are not dropped.
 concurrency:
-  group: outside-pr-state
+  group: outside-pr-writes
   queue: max
   cancel-in-progress: false
 
@@ -39,11 +43,12 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: "1.4.5"
-      - name: Load the handler and lab parser at the default branch workflow revision
+      - name: Load the handler, shared greeting and lab parser at the default branch workflow revision
         run: |
-          for file in outside-pr-state release-on-merge main-ci-proof; do
+          for file in outside-pr-state outside-claims outside-thanks release-on-merge main-ci-proof; do
             curl -fsS --retry 3 "https://raw.githubusercontent.com/floor/material/$GITHUB_WORKFLOW_SHA/scripts/$file.ts" -o "$RUNNER_TEMP/$file.ts"
           done
+          curl -fsS --retry 3 "https://raw.githubusercontent.com/floor/material/$GITHUB_WORKFLOW_SHA/scripts/outside-greeting.mjs" -o "$RUNNER_TEMP/outside-greeting.mjs"
       - name: Reconcile from repository data
         env:
           GITHUB_TOKEN: ${{ github.token }}

@@ -83,13 +83,35 @@ export function isOutsideContributor(pull: {
   return !isTeamLogin(pull.user?.login) && !teamAssociations.has(pull.author_association ?? "");
 }
 
+const teamCommitNames = new Set([...team, "floor team server"]);
+
+const isTeamCommitName = (name: string | null | undefined): boolean =>
+  typeof name === "string" && teamCommitNames.has(name.trim().toLowerCase());
+
+export function isTeamCommit(commit: {
+  author?: { login?: string } | null;
+  committer?: { login?: string } | null;
+  commit?: {
+    author?: { name?: string | null } | null;
+    committer?: { name?: string | null } | null;
+  } | null;
+}): boolean {
+  if (isTeamLogin(commit.author?.login) || isTeamLogin(commit.committer?.login)) return true;
+  if (!commit.author?.login && isTeamCommitName(commit.commit?.author?.name)) return true;
+  if (!commit.committer?.login && isTeamCommitName(commit.commit?.committer?.name)) return true;
+  return false;
+}
+
 export function requiresOutsideCommitTrailer(commit: {
   author?: { login?: string } | null;
   committer?: { login?: string } | null;
-  commit: { message: string };
+  commit: {
+    message: string;
+    author?: { name?: string | null } | null;
+    committer?: { name?: string | null } | null;
+  };
 }): boolean {
-  return isTeamLogin(commit.author?.login) || isTeamLogin(commit.committer?.login) ||
-    /^Agent:/im.test(commit.commit.message);
+  return isTeamCommit(commit) || /^Agent:/im.test(commit.commit.message);
 }
 
 /** Read the final trailer paragraph, before an optional cherry-pick note. */
@@ -109,7 +131,14 @@ export function readCommitAgentTrailer(message: string | null | undefined): stri
 export interface OpenPullHead {
   number: number;
   state: string;
+  title?: string | null;
   head?: { sha?: string };
+  body?: string | null;
+  labels?: readonly { name?: string }[] | null;
+  closingIssuesReferences?: readonly number[] | null;
+  user?: { login?: string; type?: string } | null;
+  author_association?: string;
+  base?: { repo?: { full_name?: string } | null } | null;
 }
 
 export async function listOpenPulls<T extends OpenPullHead = OpenPullHead>(

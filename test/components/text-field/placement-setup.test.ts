@@ -11,16 +11,28 @@ import { JSDOM } from "jsdom";
 
 const dom = new JSDOM("<!DOCTYPE html><html><body></body></html>", { url: "http://localhost/", pretendToBeVisual: true });
 const g = globalThis as any;
+const savedGlobals = new Map<string, { present: boolean; value: unknown }>();
+const saveGlobal = (key: string): void => {
+  if (!savedGlobals.has(key)) {
+    savedGlobals.set(key, { present: Object.prototype.hasOwnProperty.call(globalThis, key), value: g[key] });
+  }
+};
 for (const key of [
   "window", "document", "navigator", "HTMLElement", "HTMLInputElement", "HTMLButtonElement",
   "HTMLTextAreaElement", "Element", "Node", "Event", "MouseEvent", "KeyboardEvent", "FocusEvent", "CustomEvent",
-]) g[key] = (dom.window as any)[key];
+]) {
+  saveGlobal(key);
+  g[key] = (dom.window as any)[key];
+}
+saveGlobal("getComputedStyle");
 const computedStyle = dom.window.getComputedStyle.bind(dom.window);
 g.getComputedStyle = (element: Element, pseudo?: string | null) => {
   if (element.classList?.contains("mtrl-text-field")) styleReads++;
   return computedStyle(element, pseudo);
 };
+saveGlobal("requestAnimationFrame");
 g.requestAnimationFrame = (cb: FrameRequestCallback) => setTimeout(() => cb(0), 0);
+saveGlobal("cancelAnimationFrame");
 g.cancelAnimationFrame = () => {};
 
 // What a field sets up, counted
@@ -31,6 +43,7 @@ let timers = 0;
 let styleReads = 0;
 // Placement's own: a class observer on the field's root, and the label's
 // ResizeObserver (the input's autofill and the counter observe other things)
+saveGlobal("MutationObserver");
 g.MutationObserver = class {
   observe(target: Element, options?: MutationObserverInit) {
     if (target.classList?.contains("mtrl-text-field") && options?.attributeFilter?.includes("class")) observed++;
@@ -38,13 +51,16 @@ g.MutationObserver = class {
   disconnect() {}
   takeRecords() { return []; }
 };
+saveGlobal("ResizeObserver");
 g.ResizeObserver = class { observe() { observed++; } disconnect() {} unobserve() {} };
-const addListener = window.addEventListener.bind(window);
+const realAddEventListener = window.addEventListener;
+const addListener = realAddEventListener.bind(window);
 window.addEventListener = ((type: string, ...rest: unknown[]) => {
   if (type === "resize") resized++;
   return (addListener as (...args: unknown[]) => void)(type, ...rest);
 }) as typeof window.addEventListener;
 const realSetTimeout = setTimeout;
+saveGlobal("setTimeout");
 // Placement's batch: the shared flush the first measure is scheduled in
 g.setTimeout = ((fn: () => void, ms?: number) => { if (fn.name === "flush") timers++; return realSetTimeout(fn, ms); }) as typeof setTimeout;
 
@@ -71,7 +87,14 @@ beforeEach(async () => {
   document.body.innerHTML = "";
   reset();
 });
-afterAll(() => dom.window.close());
+afterAll(() => {
+  window.addEventListener = realAddEventListener;
+  dom.window.close();
+  for (const [key, saved] of savedGlobals) {
+    if (saved.present) g[key] = saved.value;
+    else delete g[key];
+  }
+});
 
 describe("placement waits for something to place", () => {
   test("the private placement stage allocates the observer map at first registration", () => {
