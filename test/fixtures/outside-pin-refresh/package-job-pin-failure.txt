@@ -1,0 +1,12 @@
+2026-12-28T10:50:36.0774346Z ##[group]Run bun run styles-package:check
+2026-12-28T10:50:36.0774644Z bun run styles-package:check
+2026-12-28T10:50:36.0812724Z shell: /usr/bin/bash -e {0}
+2026-12-28T10:50:36.0812966Z ##[endgroup]
+2026-12-28T10:50:36.0918904Z $ bun run scripts/check-styles-package.ts
+2026-12-28T10:50:45.3186670Z AssertionError: Published default JS/CSS differs from the frozen baseline f19912a04a93ca963342f0c81b0a5367849001ab (next, CI 48315892653).
+2026-12-28T10:50:45.3187583Z ~ components/progress/api.js: 79fa7e3bbb9353c4f97f0f362625e6b5036137c7d90ea9b036f63dedd50b2876
+2026-12-28T10:50:45.3188364Z 1 !== 0
+2026-12-28T10:50:45.3192366Z       at /home/runner/work/material/material/scripts/check-styles-package.ts:246:10
+2026-12-28T10:50:45.3542919Z error: script "styles-package:check" exited with code 1
+2026-12-28T10:50:45.3556835Z ##[error]Process completed with exit code 1.
+2026-12-28T10:50:45.3649356Z ##[group]Run if [ -s analysis/size-report.md ]; then echo 'available=true' >> "$GITHUB_OUTPUT"; fi

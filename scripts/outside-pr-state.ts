@@ -14,6 +14,53 @@ const expiry = 14 * 24 * hour;
 const states = ["needs-review", "maintainer-fixing", "waiting-on-author", "ready-to-merge"] as const;
 type State = typeof states[number];
 const managed = states.map(name => "outside/" + name);
+const packageStep = "Public Sass entries compile from the packed package";
+const packageStepStart = "##[group]Run bun run styles-package:check";
+const summaryJobs = new Set(["ci-ok", "check"]);
+const botLogin = "github-actions[bot]";
+
+export const pinRefreshMarker = (number: number): string => `<!-- outside-pin-refresh:${number} -->`;
+export const pinRefreshMessage = "The package check is red only because a generated value needs a refresh. That is our job: a maintainer will add it to your branch, there is nothing for you to do.";
+export const pinRefreshBringInMessage = "The package check is red only because a generated value needs a refresh. That is our job: we refresh it when we bring your change in, there is nothing for you to do.";
+
+const ansiPattern = new RegExp(String.fromCharCode(27) + "\\[[0-9;?]*[ -/]*[@-~]", "g");
+const logTimestamp = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z ?/;
+const pinAssertion = /^AssertionError: Published default JS\/CSS differs from the frozen baseline ([0-9a-f]{40}) \(([^()\s]+), CI ([1-9]\d*)\)\.$/;
+const changedDrift = /^[~+] ([A-Za-z0-9._/-]+\.(?:js|css)): ([0-9a-f]{64})$/;
+const removedDrift = /^- ([A-Za-z0-9._/-]+\.(?:js|css))$/;
+
+function logLine(line: string): string {
+  return line.replace(ansiPattern, "").replace(logTimestamp, "").replace(/\r$/, "");
+}
+
+/** True only for the package check's own frozen-payload drift assertion. */
+export function payloadPinOnlyFailure(log: string): boolean {
+  const lines = log.split("\n").map(logLine);
+  const starts = lines.flatMap((line, index) => line === packageStepStart ? [index] : []);
+  if (starts.length !== 1) return false;
+  const start = starts[0];
+  let end = lines.length;
+  for (let index = start + 1; index < lines.length; index++) {
+    if (lines[index].startsWith("##[group]Run ") || lines[index] === "Post job cleanup.") {
+      end = index;
+      break;
+    }
+  }
+  const block = lines.slice(start, end);
+  const assertions = block.flatMap((line, index) => line.startsWith("AssertionError:") ? [index] : []);
+  if (assertions.length !== 1) return false;
+  const at = assertions[0];
+  if (!pinAssertion.test(block[at])) return false;
+  let drifts = 0;
+  for (let index = at + 1; index < block.length; index++) {
+    if (changedDrift.test(block[index]) || removedDrift.test(block[index])) {
+      drifts++;
+      continue;
+    }
+    break;
+  }
+  return drifts > 0;
+}
 
 interface Pull {
   number: number;
@@ -28,6 +75,7 @@ interface Pull {
   head: { sha: string; ref: string; repo: { id: number; full_name?: string } | null };
   body?: string | null;
   title?: string | null;
+  maintainer_can_modify?: boolean;
   closingIssuesReferences?: number[];
   merged?: boolean;
   merged_at?: string | null;
@@ -59,6 +107,19 @@ interface Run {
   head_repository: { id: number } | null;
   head_branch: string;
   pull_requests: { number: number }[];
+}
+
+interface JobStep {
+  name?: string;
+  conclusion?: string | null;
+}
+
+interface Job {
+  id?: number;
+  name?: string;
+  status?: string;
+  conclusion?: string | null;
+  steps?: JobStep[];
 }
 
 interface Delivery {
@@ -114,10 +175,18 @@ function authorLabs(pr: Pull, commits: Commit[]): Set<string> | null {
   return labs;
 }
 
+function currentRuns(pr: Pull, runs: Run[]): Run[] {
+  return runs.filter(r => r.event === "pull_request" && matches(pr, r)).sort((a, b) => b.id - a.id);
+}
+
+function buildRun(pr: Pull, runs: Run[]): Run | undefined {
+  return currentRuns(pr, runs).find(r => r.path === ci && !isIgnoredCiLabelRun(r));
+}
+
 export function outsideStateDetails(pr: Pull, reviews: Review[], comments: Comment[], runs: Run[], commits: Commit[], _now?: number) {
   if (!outside(pr)) return null;
-  const current = runs.filter(r => r.event === "pull_request" && matches(pr, r)).sort((a, b) => b.id - a.id);
-  const build = current.find(r => r.path === ci && !isIgnoredCiLabelRun(r));
+  const current = currentRuns(pr, runs);
+  const build = buildRun(pr, runs);
   // Use GitHub's event clock, never a contributor's commit date or the PR's
   // updated_at (even labelling the PR changes it). Reopening starts a review too.
   const wake = current.find(r => r.path === signal && r.display_title === "Outside PR " + pr.number);
@@ -438,6 +507,59 @@ interface ClaimDetail {
   reviews: Review[];
   comments: Comment[];
   commits: Commit[];
+  runs: Run[];
+}
+
+async function runJobs(api: Request, runId: number): Promise<Job[]> {
+  const jobs: Job[] = [];
+  for (let page = 1; page <= 20; page++) {
+    const response = await api(`actions/runs/${runId}/jobs?per_page=100&page=${page}`);
+    if (response?.ok === false) throw new Error(`GET actions/runs/${runId}/jobs page ${page} returned ${response.status}`);
+    const data = await response.json() as { jobs?: Job[] };
+    if (!Array.isArray(data?.jobs)) throw new Error(`GET actions/runs/${runId}/jobs page ${page} did not return jobs`);
+    jobs.push(...data.jobs);
+    if (!/rel="next"/.test(response.headers?.get?.("link") ?? "")) return jobs;
+  }
+  return jobs;
+}
+
+async function payloadPinOnly(api: Request, pr: Pull, runs: Run[]): Promise<boolean> {
+  const build = buildRun(pr, runs);
+  if (!build || build.conclusion !== "failure") return false;
+  try {
+    const jobs = await runJobs(api, build.id);
+    const packages = jobs.filter(job => job.name === "package");
+    if (packages.length !== 1) return false;
+    if (jobs.some(job => job.name !== "package" && (
+      job.status !== "completed" ||
+      !(["success", "skipped", "neutral"].includes(job.conclusion ?? "") ||
+        (job.conclusion === "failure" && summaryJobs.has(job.name)))
+    ))) return false;
+    const job = packages[0];
+    if (job.status !== "completed" || job.conclusion !== "failure" || !Array.isArray(job.steps)) return false;
+    const failed = job.steps.filter(step => step.conclusion !== "success" && step.conclusion !== "skipped");
+    if (failed.length !== 1 || failed[0].conclusion !== "failure" || failed[0].name !== packageStep) return false;
+    if (typeof job.id !== "number" || !Number.isSafeInteger(job.id) || job.id < 1) return false;
+    const response = await api(`actions/jobs/${job.id}/logs`);
+    if (response?.ok === false) return false;
+    return payloadPinOnlyFailure(await response.text());
+  } catch {
+    return false;
+  }
+}
+
+function hasPinRefreshComment(comments: Comment[], number: number): boolean {
+  const marker = pinRefreshMarker(number);
+  return comments.some(comment => comment.user?.login === botLogin &&
+    typeof comment.body === "string" && comment.body.includes(marker));
+}
+
+async function commentPinRefresh(api: Request, pr: Pull, comments: Comment[]): Promise<void> {
+  if (hasPinRefreshComment(comments, pr.number)) return;
+  const message = pr.maintainer_can_modify === true ? pinRefreshMessage : pinRefreshBringInMessage;
+  await api(`issues/${pr.number}/comments`, "POST", {
+    body: `${pinRefreshMarker(pr.number)}\n\n${message}`,
+  });
 }
 
 async function loadClaimDetail(api: Request, pr: Pull, now: number): Promise<ClaimDetail> {
@@ -448,7 +570,7 @@ async function loadClaimDetail(api: Request, pr: Pull, now: number): Promise<Cla
     list<Commit>(api, `pulls/${pr.number}/commits`),
   ]);
   const result = outsideStateDetails(pr, reviews, comments, runs, commits, now)!;
-  return { pr, result, reviews, comments, commits };
+  return { pr, result, reviews, comments, commits, runs };
 }
 
 const MERGE_EVIDENCE_CONTEXT = "merge-evidence";
@@ -715,6 +837,12 @@ export async function reconcile(api: Request, event: string, data: Delivery, now
         });
       }
       const detail = await loadClaimDetail(api, pr, now);
+      if (detail.result.state !== "waiting-on-author" && await payloadPinOnly(api, pr, detail.runs)) {
+        detail.result.state = "maintainer-fixing";
+        detail.result.waitingSince = null;
+        detail.result.waitingPeriods = [];
+        await commentPinRefresh(api, pr, detail.comments);
+      }
       if (detail.result.state === "waiting-on-author") {
         const lastActivity = lastAuthorActivityAt(pr, detail.comments, detail.reviews, detail.commits, now);
         const waited = waitingMsSinceActivity(detail.result.waitingPeriods, lastActivity, now);
@@ -748,8 +876,9 @@ if (import.meta.main) {
   const graphqlUrl = process.env.GITHUB_GRAPHQL_URL
     || (process.env.GITHUB_API_URL ? `${apiBase}/graphql` : "https://api.github.com/graphql");
   const api: Request = async (path, method = "GET", data) => {
+    const log = method === "GET" && /^actions\/jobs\/[1-9]\d*\/logs$/.test(path);
     const response = await fetch(path === "graphql" ? graphqlUrl : `${apiBase}/repos/${repository}/${path}`, {
-      method, redirect: "error", signal: AbortSignal.timeout(15_000),
+      method, redirect: log ? "follow" : "error", signal: AbortSignal.timeout(log ? 30_000 : 15_000),
       headers: {
         Authorization: "Bearer " + process.env.GITHUB_TOKEN,
         Accept: "application/vnd.github+json",
