@@ -4,11 +4,13 @@
 // unselected), and filled + baseline text fields in forced-colors mode across:
 // - fine pointer: rest, hover (2px Highlight inset border), press (3px Highlight
 //   inset border) each visible and distinct without touching focus outline;
-// - touch (real mobile coarse-pointer context in Chromium and WebKit; Firefox
-//   is explicitly reported as uncovered because Playwright Firefox does not
-//   support `isMobile`): asserts `!(hover: hover && pointer: fine)`, measures
-//   the 3px press border while the finger is down, and verifies no sticky hover
-//   border after release;
+// - coarse-pointer mobile viewport (`isMobile: true, hasTouch: true`) in
+//   Chromium and WebKit (Firefox does not support `isMobile`): proves
+//   `!(hover: hover && pointer: fine)`, that hover stays off after release,
+//   and that the 3px press border shows. A real touch press (`touchStart`/
+//   `touchEnd` via CDP) is covered in Chromium only; WebKit runs a mouse press
+//   in a mobile viewport, so real touch press is not covered in WebKit or
+//   Firefox;
 // - keyboard: Tab focus ring stays visible and distinct; holding Space on
 //   button and standalone chips shows press border alongside the outer focus ring;
 // - focused + hovered filled & baseline text fields: CanvasText bottom focus
@@ -359,26 +361,32 @@ test("filled button, chip, and text-field keep distinct hover, focus, and press 
     await desktopCtx.close();
   }
 
-  // 2. Real mobile coarse-pointer touch context in Chromium and WebKit.
-  // Playwright Firefox does not support `isMobile`, so Firefox coarse-pointer
-  // emulation is explicitly reported as not covered rather than silently skipped.
+  // 2. Coarse-pointer mobile viewport (`isMobile: true, hasTouch: true`) in
+  // Chromium and WebKit. Proves hover is off under a coarse pointer and that
+  // the 3px press shows. A real touch press (`touchStart`/`touchEnd` via CDP)
+  // is covered in Chromium only; WebKit uses a mouse press in a mobile
+  // viewport (real touch press is not covered in WebKit or Firefox), and
+  // Playwright Firefox does not support `isMobile`.
   if (browserName === "firefox") {
-    console.log("firefox: coarse-pointer mobile context (isMobile) is not supported by Playwright Firefox; touch press/no-hover assertions are covered in chromium and webkit.");
+    console.log("firefox: coarse-pointer mobile viewport (isMobile) is not supported by Playwright Firefox; real touch press is covered in Chromium only (not covered in WebKit or Firefox).");
   } else {
-    const touchCtx = await openContext(browser, true);
+    const mobileCtx = await openContext(browser, true);
     try {
-      const page = await touchCtx.newPage();
+      const page = await mobileCtx.newPage();
       await mountControls(page);
       const hasFineHover = await page.evaluate(() => matchMedia("(hover: hover) and (pointer: fine)").matches);
       check(!hasFineHover, `${browserName} mobile context unexpectedly matched (hover: hover) and (pointer: fine)`);
 
-      const cdp = browserName === "chromium" ? await touchCtx.newCDPSession(page) : null;
-      const touchTargets: ReadonlyArray<{ label: string; selector: string; pseudo: "::before" | "::after" }> = [
+      const cdp = browserName === "chromium" ? await mobileCtx.newCDPSession(page) : null;
+      if (!cdp) {
+        console.log(`${browserName}: coarse-pointer mobile viewport proves hover-off and 3px press via mouse press; real touch press is covered in Chromium only (not covered in WebKit or Firefox).`);
+      }
+      const targets: ReadonlyArray<{ label: string; selector: string; pseudo: "::before" | "::after" }> = [
         { label: "button", selector: "#btn-filled", pseudo: "::before" },
         { label: "chip", selector: "#chip-selected", pseudo: "::after" },
         { label: "text-field", selector: "#tf-filled .mtrl-text-field__field", pseudo: "::after" },
       ];
-      for (const { label, selector, pseudo } of touchTargets) {
+      for (const { label, selector, pseudo } of targets) {
         const box = (await page.locator(selector).boundingBox())!;
         const x = Math.round(box.x + box.width / 2);
         const y = Math.round(box.y + box.height / 2);
@@ -390,9 +398,9 @@ test("filled button, chip, and text-field keep distinct hover, focus, and press 
           await settle(page);
           const afterUp = await pseudoBorder(page, selector, pseudo);
           check(whileDown.width === "3px" && whileDown.style === "solid" && whileDown.opacity === "1",
-            `${browserName} touch ${label}: expected 3px press while finger is down (${JSON.stringify(whileDown)})`);
+            `${browserName} real touch press ${label}: expected 3px press while finger is down (${JSON.stringify(whileDown)})`);
           check(afterUp.style === "none" || afterUp.width === "0px",
-            `${browserName} touch ${label}: kept sticky hover border after release (${JSON.stringify(afterUp)})`);
+            `${browserName} real touch press ${label}: kept sticky hover border after touch release (${JSON.stringify(afterUp)})`);
         } else {
           await page.mouse.move(x, y);
           await page.mouse.down();
@@ -402,13 +410,13 @@ test("filled button, chip, and text-field keep distinct hover, focus, and press 
           await settle(page);
           const afterUp = await pseudoBorder(page, selector, pseudo);
           check(whileDown.width === "3px" && whileDown.style === "solid" && whileDown.opacity === "1",
-            `${browserName} touch ${label}: expected 3px press while pointer is down (${JSON.stringify(whileDown)})`);
+            `${browserName} mobile-viewport mouse press ${label}: expected 3px press while mouse is down (${JSON.stringify(whileDown)})`);
           check(afterUp.style === "none" || afterUp.width === "0px",
-            `${browserName} touch ${label}: kept sticky hover border after release (${JSON.stringify(afterUp)})`);
+            `${browserName} mobile-viewport mouse press ${label}: kept sticky hover border after mouse release (${JSON.stringify(afterUp)})`);
         }
       }
     } finally {
-      await touchCtx.close();
+      await mobileCtx.close();
     }
   }
 
