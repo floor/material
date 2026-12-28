@@ -78,7 +78,8 @@ test("7b. an applicable browser unit cannot be reported as not applicable", () =
   const withSpecs = withBrowserSpecs(jobs, { "sample:check": "bunx --bun playwright test browser-checks/sample.pw.ts" });
   const browserPlan = planBrowserChecks(withSpecs, () => 'engines("chromium");');
   const log = renderGateLog({
-    base, head, lane: "core", size: "1 B", signature: "**Agent:** GPT · builder", jobs,
+    base, head, lane: "core", rules, changedFiles: ["src/core/theme/index.ts"],
+    size: "1 B", signature: "**Agent:** GPT · builder", jobs,
     records: [{ command: "bun run sample:check", exitCode: 0, seconds: 1, declaredEngines: ["chromium"] }],
   });
   const unavailable = log.replace("| pass | 1 |", '| n/a: no Playwright units for chromium (browser-checks/sample.pw.ts does not name chromium) | 0 |');

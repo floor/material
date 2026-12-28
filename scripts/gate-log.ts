@@ -81,10 +81,14 @@ export interface RenderGateLogOptions {
   fullCiCheck?: FullCiChecker;
   extraRecords?: readonly RunRecord[];
   browserPlan?: BrowserGatePlan;
-  /** Rules and changed files used to derive the lane; when supplied, a mismatched lane is refused. */
+  /** Rules and changed files used to derive the required lane; missing either fails closed. */
   rules?: MergeEvidenceRules;
   changedFiles?: readonly string[];
   extraCorePaths?: readonly string[];
+  /** Pull request base branch; main or release/X.Y.Z requires the core lane. */
+  branch?: string;
+  /** Release scope flag; any non-docs release requires the core lane. */
+  releaseFlag?: string;
 }
 
 export interface VerifyGateLogOptions {
@@ -98,6 +102,8 @@ export interface VerifyGateLogOptions {
   /** Changed files used to derive the lane with laneOfChangedFiles; the log Lane must match. */
   changedFiles?: readonly string[];
   extraCorePaths?: readonly string[];
+  /** Release scope flag; any non-docs release requires the core lane. */
+  releaseFlag?: string;
   /** Scripts map from `head`'s package.json; when provided, full-GROUPS checks not defined at `head` are skipped. */
   headScripts?: Readonly<Record<string, string>>;
 }
@@ -113,6 +119,25 @@ export interface GateLogCoverageResult {
 }
 
 const ENGINE_ORDER = ["chromium", "firefox", "webkit"] as const;
+const RELEASE_BASE_BRANCH_RE = /^release\/\d+\.\d+\.\d+$/;
+
+const isReleaseBaseLane = (branch?: string, releaseFlag?: string): boolean =>
+  (typeof branch === "string" && (branch === "main" || RELEASE_BASE_BRANCH_RE.test(branch))) ||
+  (typeof releaseFlag === "string" && releaseFlag !== "" && releaseFlag !== "docs");
+
+/** Derive the required gate-log lane from trusted changed files; unreadable inputs fail closed. */
+export function requiredGateLogLane(
+  changedFiles: readonly string[] | null | undefined,
+  rules: MergeEvidenceRules | null | undefined,
+  extraCorePaths: readonly string[] = [],
+  options: { branch?: string; releaseFlag?: string } = {},
+): "fast" | "core" {
+  if (!Array.isArray(changedFiles) || !rules || typeof rules !== "object") {
+    throw new Error("Cannot derive gate log Lane: changed-file list could not be read");
+  }
+  if (isReleaseBaseLane(options.branch, options.releaseFlag)) return "core";
+  return laneOfChangedFiles([...changedFiles], rules, extraCorePaths);
+}
 const FULL_CI_NA_RE = /^n\/a:\s*covered by Full CI (\d{8,})$/;
 const FULL_BUN_TEST_NA_RE = /^n\/a:\s*covered by full bun test\b/i;
 const NO_PLAYWRIGHT_UNITS = "n/a: no Playwright units for ";
@@ -295,9 +320,16 @@ export function renderGateLog(options: RenderGateLogOptions): string {
   if (!/^[0-9a-f]{40}$/.test(head)) throw new Error(`Invalid Head SHA: ${head}`);
   if (!/^[0-9a-f]{40}$/.test(base)) throw new Error(`Invalid Next SHA: ${base}`);
   if (lane !== "fast" && lane !== "core") throw new Error(`Invalid Lane: ${lane}`);
-  if (options.changedFiles !== undefined && options.rules !== undefined) {
-    const derived = laneOfChangedFiles([...options.changedFiles], options.rules, options.extraCorePaths);
-    if (lane !== derived) throw new Error(`Gate log Lane: ${lane} does not match the lane derived from changed files: ${derived}`);
+  const requiredLane = requiredGateLogLane(
+    options.changedFiles,
+    options.rules,
+    options.extraCorePaths,
+    { branch: options.branch, releaseFlag: options.releaseFlag },
+  );
+  if (lane !== requiredLane) {
+    throw new Error(
+      `Gate log Lane: ${lane} (passed) does not match the required lane derived from changed files: ${requiredLane}`,
+    );
   }
   if (!size.trim()) throw new Error("Size line must not be empty");
   if (!/^\*\*Agent:\*\* .+ · .+$/.test(signature.trim())) {
@@ -574,11 +606,21 @@ export function verifyGateLogCoverage(
 ): GateLogCoverageResult {
   const parsed = parseGateLog(body, rules);
   const laneGaps: string[] = [];
+  const branch = options.comparison?.branch;
+  let requiredLane: "fast" | "core" | undefined;
   if (options.changedFiles !== undefined) {
-    const derived = laneOfChangedFiles([...options.changedFiles], rules, options.extraCorePaths);
-    if (parsed.lane !== derived) {
-      laneGaps.push(`gate log declares Lane: ${parsed.lane ?? "missing"} but changed files require ${derived}`);
-    }
+    requiredLane = requiredGateLogLane(
+      options.changedFiles,
+      rules,
+      options.extraCorePaths,
+      { branch, releaseFlag: options.releaseFlag },
+    );
+  } else if (isReleaseBaseLane(branch, options.releaseFlag)) {
+    requiredLane = "core";
+  }
+  if (requiredLane !== undefined && parsed.lane !== requiredLane) {
+    const actual = parsed.lane ?? "missing";
+    laneGaps.push(`gate log declares Lane: ${actual} but changed files require ${requiredLane} (expected ${requiredLane}, got ${actual})`);
   }
   const requireFullGroups = options.requireFullGroups ?? (
     options.changedFiles !== undefined
@@ -1267,6 +1309,8 @@ async function renderSubcommand(argv: readonly string[]): Promise<number> {
       rules,
       changedFiles,
       extraCorePaths,
+      branch,
+      releaseFlag,
     });
   } catch (error) {
     console.error(error instanceof Error ? error.message : String(error));
@@ -1347,6 +1391,7 @@ async function verifySubcommand(argv: readonly string[]): Promise<number> {
     browserPlan,
     changedFiles,
     extraCorePaths,
+    releaseFlag,
     headScripts,
   });
   const expectedCount = fullGroups ? withFullGroups(plan.jobs, comparison, headScripts).length : plan.jobs.length;

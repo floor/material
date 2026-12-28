@@ -166,7 +166,11 @@ test("non-success and ambiguous records block shadow evidence", () => {
 
 test("command evidence records timings and cannot be changed through input aliases", () => {
   const { plan, evidence } = replay(history[2]!);
-  const local: CiPlan = { ...plan, checks: [{ id: "naming", command: "bun run test:naming", gate: "static", engine: null }] };
+  const local: CiPlan = {
+    ...plan,
+    targetRef: "refs/heads/next",
+    checks: [{ id: "naming", command: "bun run test:naming", gate: "static", engine: null }],
+  };
   const results: CiResult[] = [{
     ...evidence.execution,
     id: "local-naming",

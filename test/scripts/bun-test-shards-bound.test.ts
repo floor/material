@@ -75,6 +75,8 @@ describe("bound unit-shard receipts", () => {
         base: BASE,
         head: HEAD,
         lane: "fast",
+        rules: RULES,
+        changedFiles: ["README.extra.md"],
         jobs: SAMPLE_PLAN.jobs,
         records: [
           { command: "bun run build", exitCode: 0, seconds: 1, gate: "build" },

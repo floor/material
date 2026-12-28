@@ -8,13 +8,15 @@ import {
   gateOfJob,
   isReleaseGateLog,
   parseRunRecords,
-  renderGateLog,
-  verifyGateLogCoverage,
+  renderGateLog as rawRenderGateLog,
+  verifyGateLogCoverage as rawVerifyGateLogCoverage,
   withFullGroups,
   type GuardComparisonRef,
   type GuardJob,
   type GuardPlan,
+  type RenderGateLogOptions,
   type RunRecord,
+  type VerifyGateLogOptions,
 } from "../../scripts/gate-log";
 import { GROUPS } from "../../scripts/ci-checks";
 import { guardKind, PACKAGE_CHECKS } from "../../scripts/guard-checks";
@@ -39,6 +41,19 @@ const RELEASE_LOG_8072682274 = readFileSync(
 
 const BASE = "393aaf84e0ed5358f4f2b5039437176b56566611";
 const HEAD = "305f4d2042eabf27b380ec4775adbab92aacff98";
+const renderGateLog = (options: RenderGateLogOptions): string =>
+  rawRenderGateLog({
+    rules: RULES,
+    changedFiles: options.lane === "fast" ? ["README.extra.md"] : ["src/core/theme/index.ts"],
+    ...options,
+  });
+const verifyGateLogCoverage = (
+  body: string,
+  expectedJobs: readonly GuardJob[],
+  rules: MergeEvidenceRules,
+  options: VerifyGateLogOptions = {},
+): ReturnType<typeof rawVerifyGateLogCoverage> =>
+  rawVerifyGateLogCoverage(body, expectedJobs, rules, options);
 const checkoutHead = (cwd = process.cwd()): string =>
   Bun.spawnSync(["git", "rev-parse", "HEAD"], { cwd, stdout: "pipe" }).stdout.toString().trim();
 const CHANGELOG_CMD = `CHANGELOG_BASE=${BASE} CHANGELOG_BASE_REF=next CHANGELOG_HEAD=${HEAD} bun run changelog:check`;
@@ -950,6 +965,110 @@ describe("scripts/gate-log.ts", () => {
     expect(() => render("fast", coreFiles)).toThrow(/Lane|core/);
     expect(render("fast", fastFiles)).toContain("Lane: fast");
     expect(render("core", coreFiles)).toContain("Lane: core");
+  });
+
+  test("renderGateLog and verify require core lane for package.json and scripts changes", () => {
+    const todayFiles = ["package.json", "scripts/check-today.ts"];
+    let renderFailure = "";
+    try {
+      rawRenderGateLog({
+        base: BASE,
+        head: HEAD,
+        lane: "fast",
+        changedFiles: todayFiles,
+        rules: RULES,
+        jobs: SAMPLE_JOBS,
+        records: SAMPLE_RECORDS,
+        size: "own 0 B",
+        signature: "**Agent:** Gemini Neon 4 · reviewer",
+      });
+    } catch (error) {
+      renderFailure = error instanceof Error ? error.message : String(error);
+    }
+    expect(renderFailure).toContain("fast");
+    expect(renderFailure).toContain("core");
+
+    const fastLog = rawRenderGateLog({
+      base: BASE,
+      head: HEAD,
+      lane: "fast",
+      changedFiles: ["README.extra.md"],
+      rules: RULES,
+      jobs: SAMPLE_JOBS,
+      records: SAMPLE_RECORDS,
+      size: "own 0 B",
+      signature: "**Agent:** Gemini Neon 4 · reviewer",
+    });
+    const verify = verifyGateLogCoverage(fastLog, SAMPLE_JOBS, RULES, { changedFiles: todayFiles });
+    expect(verify.ok).toBe(false);
+    expect(verify.gaps.join("\n")).toMatch(/Lane/);
+    expect(verify.gaps.join("\n")).toContain("fast");
+    expect(verify.gaps.join("\n")).toContain("core");
+  });
+
+  test("renderGateLog and verify require core lane on a release base", () => {
+    const fastFiles = ["README.extra.md"];
+    for (const branch of ["main", "release/3.22.1"]) {
+      let renderFailure = "";
+      try {
+        rawRenderGateLog({
+          base: BASE,
+          head: HEAD,
+          lane: "fast",
+          branch,
+          changedFiles: fastFiles,
+          rules: RULES,
+          jobs: SAMPLE_JOBS,
+          records: SAMPLE_RECORDS,
+          size: "own 0 B",
+          signature: "**Agent:** Gemini Neon 4 · reviewer",
+        });
+      } catch (error) {
+        renderFailure = error instanceof Error ? error.message : String(error);
+      }
+      expect(renderFailure, branch).toContain("fast");
+      expect(renderFailure, branch).toContain("core");
+
+      const fastLog = rawRenderGateLog({
+        base: BASE,
+        head: HEAD,
+        lane: "fast",
+        changedFiles: fastFiles,
+        rules: RULES,
+        jobs: SAMPLE_JOBS,
+        records: SAMPLE_RECORDS,
+        size: "own 0 B",
+        signature: "**Agent:** Gemini Neon 4 · reviewer",
+      });
+      const verify = verifyGateLogCoverage(fastLog, SAMPLE_JOBS, RULES, {
+        changedFiles: fastFiles,
+        comparison: { base: BASE, branch, head: HEAD },
+      });
+      expect(verify.ok, branch).toBe(false);
+      expect(verify.gaps.join("\n"), branch).toMatch(/Lane/);
+      expect(verify.gaps.join("\n"), branch).toContain("fast");
+      expect(verify.gaps.join("\n"), branch).toContain("core");
+    }
+  });
+
+  test("renderGateLog fails closed when the changed-file list cannot be read", () => {
+    for (const missing of [
+      { label: "missing list", changedFiles: undefined, rules: RULES },
+      { label: "null list", changedFiles: null as unknown as readonly string[], rules: RULES },
+      { label: "missing rules", changedFiles: ["README.extra.md"], rules: undefined },
+    ]) {
+      expect(() => rawRenderGateLog({
+        base: BASE,
+        head: HEAD,
+        lane: "fast",
+        changedFiles: missing.changedFiles,
+        rules: missing.rules,
+        jobs: SAMPLE_JOBS,
+        records: SAMPLE_RECORDS,
+        size: "own 0 B",
+        signature: "**Agent:** Gemini Neon 4 · reviewer",
+      }), missing.label).toThrow(/changed-file list.*could not be read|Lane/i);
+    }
   });
 
   test("verifyGateLogCoverage refuses a log whose Lane differs from the lane derived from changed files", () => {
