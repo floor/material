@@ -395,8 +395,12 @@ jobs:
     runs-on: ubuntu-24.04
     permissions:
       contents: write
+      issues: write
+      pull-requests: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
 
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
@@ -418,6 +422,12 @@ jobs:
             *) flags="--latest" ;;
           esac
           gh release create "$tag" --title "material $version" --notes-file "$RUNNER_TEMP/notes.md" --verify-tag $flags
+
+      - name: Tell outside contributors about the stable release
+        if: ${{ !contains(github.ref_name, '-') }}
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: bun scripts/outside-thanks.ts release "${GITHUB_REF_NAME#v}"
 
   # Produces heap-budgets.json on every push to next and attaches it as a run
   # artifact (never included in the npm package). It reads the tree's
@@ -738,6 +748,8 @@ jobs:
     runs-on: ubuntu-24.04
     permissions:
       contents: write
+      issues: write
+      pull-requests: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -763,6 +775,12 @@ jobs:
           fi
           bun scripts/release-notes.ts "$VERSION" > "$RUNNER_TEMP/notes.md"
           gh release create "$tag" --title "material $VERSION" --notes-file "$RUNNER_TEMP/notes.md" --verify-tag --latest
+
+      - name: Tell outside contributors about the stable release
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.release-verify.outputs.version }}
+        run: bun scripts/outside-thanks.ts release "$VERSION"
 
   # Opens a true forward-merge PR (`main` -> `next`) after a stable release
   # publishes, so `next` receives the release commit via merge (never a
