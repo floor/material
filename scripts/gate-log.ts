@@ -67,6 +67,8 @@ export interface RunRecord {
 export interface FullCiVerification {
   ok: boolean;
   reason?: string;
+  /** True when the run or a read is still in progress/transient and should wait rather than refuse. */
+  pending?: boolean;
   /** Jobs of the verified run; required to prove each `n/a: covered by Full CI` row. */
   jobs?: readonly JobSummary[];
   /** Attempt whose job list was verified. */
@@ -510,6 +512,8 @@ export interface VerifyGateLogOptions {
   fullCiCheck?: FullCiChecker;
   /** Head `scripts/ci-checks.ts` and manifests read as data; undefined or null fails closed for Full CI rows. */
   headCiFiles?: HeadCiFiles | null;
+  /** True when reading the head CI files failed transiently and rows should wait for pending. */
+  headCiFilesPending?: boolean;
   browserPlan?: BrowserGatePlan;
   /** Changed files used to derive the lane with laneOfChangedFiles; the log Lane must match. */
   changedFiles?: readonly string[];
@@ -526,6 +530,8 @@ export interface GateLogCoverageResult {
   invalidNa: string[];
   missingEngines: string[];
   gaps: string[];
+  /** Subset of `gaps` that are waiting on in-progress or transient Full CI evidence. */
+  pending: string[];
 }
 
 const ENGINE_ORDER = ["chromium", "firefox", "webkit"] as const;
@@ -1146,34 +1152,47 @@ export function verifyGateLogCoverage(
   }
   const fullCiChecks = new Map<string, FullCiVerification>();
   const fullCiGaps: string[] = [];
+  const pendingFullCiGaps = new Set<string>();
   if (options.fullCiCheck && parsed.head) {
     for (const runId of referencedFullCiIds) {
       const verified = options.fullCiCheck(runId, parsed.head);
       fullCiChecks.set(runId, verified);
-      if (!verified.ok) fullCiGaps.push(verified.reason ?? `Full CI ${runId} failed verification`);
+      if (!verified.ok) {
+        const reason = verified.reason ?? `Full CI ${runId} failed verification`;
+        fullCiGaps.push(reason);
+        if (verified.pending) pendingFullCiGaps.add(reason);
+      }
     }
   }
   const rowProofGaps: string[] = [];
+  const pendingRowProofGaps = new Set<string>();
+  const pendingMissing: string[] = [];
   const resolvedHeadShards = parseHeadCiShards(options.headCiFiles);
-  const addMissing = (command: string): void => {
+  const addMissing = (command: string, pending = false): void => {
     if (!missing.includes(command)) missing.push(command);
+    if (pending && !pendingMissing.includes(command)) pendingMissing.push(command);
   };
-  const fullCiRowProblem = (command: string, runId: string): string | null => {
+  const fullCiRowProblem = (command: string, runId: string): { reason: string; pending: boolean } | null => {
     if (!resolvedHeadShards.ok || !resolvedHeadShards.shardByCheck) {
-      return `head CI groups could not be read: ${resolvedHeadShards.reason ?? "unreadable head CI files"}`;
+      return {
+        reason: `head CI groups could not be read: ${resolvedHeadShards.reason ?? "unreadable head CI files"}`,
+        pending: options.headCiFilesPending === true,
+      };
     }
     const job = fullCiJobForGateCommand(command, resolvedHeadShards.shardByCheck);
-    if (!job) return `no CI browser shard maps ${command}`;
+    if (!job) return { reason: `no CI browser shard maps ${command}`, pending: false };
     const verified = fullCiChecks.get(runId);
-    if (!verified) return `Full CI ${runId} jobs were not read`;
-    if (!verified.ok) return verified.reason ?? `Full CI ${runId} failed verification`;
-    if (!verified.jobs) return `Full CI ${runId} jobs were not read`;
+    if (!verified) return { reason: `Full CI ${runId} jobs were not read`, pending: false };
+    if (!verified.ok) {
+      return { reason: verified.reason ?? `Full CI ${runId} failed verification`, pending: Boolean(verified.pending) };
+    }
+    if (!verified.jobs) return { reason: `Full CI ${runId} jobs were not read`, pending: false };
     if (verified.runAttempt !== undefined) {
       const attemptProblem = jobAttemptProblem(verified.jobs, verified.runAttempt);
-      if (attemptProblem) return `Full CI ${runId} ${attemptProblem}`;
+      if (attemptProblem) return { reason: `Full CI ${runId} ${attemptProblem}`, pending: false };
     }
     const problem = jobCoverageProblem(verified.jobs, job);
-    return problem ? `Full CI ${runId} ${problem}` : null;
+    return problem ? { reason: `Full CI ${runId} ${problem}`, pending: false } : null;
   };
   const proofChecked = new Set<string>();
 
@@ -1202,8 +1221,10 @@ export function verifyGateLogCoverage(
         }
         const problem = fullCiRowProblem(command, m[1]!);
         if (problem) {
-          addMissing(command);
-          rowProofGaps.push(`${command}: ${problem}`);
+          addMissing(command, problem.pending);
+          const gap = `${command}: ${problem.reason}`;
+          rowProofGaps.push(gap);
+          if (problem.pending) pendingRowProofGaps.add(gap);
         }
         proofChecked.add(command);
         continue;
@@ -1227,8 +1248,10 @@ export function verifyGateLogCoverage(
     if (!m) continue;
     const problem = fullCiRowProblem(row.command, m[1]!);
     if (problem) {
-      addMissing(row.command);
-      rowProofGaps.push(`${row.command}: ${problem}`);
+      addMissing(row.command, problem.pending);
+      const gap = `${row.command}: ${problem.reason}`;
+      rowProofGaps.push(gap);
+      if (problem.pending) pendingRowProofGaps.add(gap);
     }
   }
 
@@ -1248,6 +1271,12 @@ export function verifyGateLogCoverage(
     ...fullCiGaps,
     ...rowProofGaps,
   ];
+  const pendingSet = new Set([
+    ...fullCiGaps.filter((gap) => pendingFullCiGaps.has(gap)),
+    ...pendingMissing.map((command) => `missing guard-checks pick: ${command}`),
+    ...rowProofGaps.filter((gap) => pendingRowProofGaps.has(gap)),
+  ]);
+  const pending = gaps.filter((gap) => pendingSet.has(gap));
 
   return {
     ok: gaps.length === 0 && failed.length === 0,
@@ -1257,6 +1286,7 @@ export function verifyGateLogCoverage(
     invalidNa,
     missingEngines,
     gaps,
+    pending,
   };
 }
 

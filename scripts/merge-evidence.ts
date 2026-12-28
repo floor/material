@@ -1109,7 +1109,11 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
         const run = runRead?.value;
         if (!run) {
           const transient = runRead?.transient ?? false;
-          return { ok: false, reason: `named full CI run ${id} could not be read${transient ? "" : " (not found)"}` };
+          return {
+            ok: false,
+            pending: transient,
+            reason: `named full CI run ${id} could not be read${transient ? "" : " (not found)"}`,
+          };
         }
         if (run.name !== CI_WORKFLOW_NAME || run.path !== CI_WORKFLOW_PATH) {
           return { ok: false, reason: `named full CI run ${id} is workflow ${JSON.stringify(run.name ?? "unknown")}, not the CI workflow` };
@@ -1118,7 +1122,7 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
           return { ok: false, reason: `named full CI run ${id} is for ${run.head_sha.slice(0, 12)}, not head ${expectedHead.slice(0, 12)}` };
         }
         if (run.status !== "completed") {
-          return { ok: false, reason: `named full CI run ${id} is ${run.status}; waiting for completion` };
+          return { ok: false, pending: true, reason: `named full CI run ${id} is ${run.status}; waiting for completion` };
         }
         if (run.conclusion !== "success") {
           return { ok: false, reason: `named full CI run ${id} conclusion is ${run.conclusion ?? "none"}, not success` };
@@ -1129,7 +1133,11 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
         }
         const jobsRead = fullCiJobsReads.get(`${id}#${attempt}`);
         if (!jobsRead?.value) {
-          return { ok: false, reason: `named full CI run ${id} jobs could not be read${jobsRead?.transient ? "" : " (not found)"}` };
+          return {
+            ok: false,
+            pending: Boolean(jobsRead?.transient),
+            reason: `named full CI run ${id} jobs could not be read${jobsRead?.transient ? "" : " (not found)"}`,
+          };
         }
         const attemptProblem = jobAttemptProblem(jobsRead.value, attempt);
         if (attemptProblem) {
@@ -1231,22 +1239,30 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
           ? allJobs!.filter(job => gateOfJob(job) === "static")
           : allJobs!;
         let headCiFiles: HeadCiFiles | null = null;
+        let headCiFilesPending = false;
         if (/n\/a:\s*covered by Full CI \d{8,}/.test(gateComment.body ?? "")) {
-          const { value } = await readAvailable(async () =>
+          const { value, transient } = await readAvailable(async () =>
             input.readHeadCiFiles ? await input.readHeadCiFiles(head) : readHeadCiFilesFromWorkspace());
           headCiFiles = value;
+          headCiFilesPending = transient;
         }
         const coverage = verifyGateLogCoverage(gateComment.body ?? "", requiredJobs, rules, {
           requireFullGroups,
           comparison,
           fullCiCheck: fullCiCheckForCoverage,
           headCiFiles,
+          headCiFilesPending,
           headScripts: effectiveCoverage.headScripts,
           changedFiles: historyOnlyValid ? undefined : changedFiles,
           extraCorePaths: historyOnlyValid ? undefined : input.extraCorePaths,
         });
+        const pendingCoverageGaps = new Set(coverage.pending);
         for (const gap of coverage.gaps) {
           const line = `gate log: ${gap}`;
+          if (pendingCoverageGaps.has(gap)) {
+            if (!missing.includes(line)) missing.push(line);
+            continue;
+          }
           if (!parsed.gaps.includes(gap) && !refused.includes(line)) refused.push(line);
         }
       }

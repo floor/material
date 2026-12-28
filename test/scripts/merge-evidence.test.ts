@@ -693,6 +693,50 @@ describe("merge evidence", () => {
     expect(missingAttempt.gaps.join("\n")).toContain("run_attempt");
   });
 
+  test("in-progress or transient Full CI reads wait as pending instead of refusing", async () => {
+    const body = appendFullGroupRows(gateLog(text => text.replace(
+      "| browser | `bun run core:check` | pass | 210 |",
+      "| browser | `bun run core:check` | n/a: covered by Full CI 12345678 | 0 |",
+    )));
+    const inProgressRun = { ...clone(fixture.runs["12345678"]), status: "in_progress", conclusion: null };
+    const inProgress = await verifyEvidence(input({
+      body,
+      run: () => inProgressRun,
+    }));
+    expect(inProgress.ok).toBe(false);
+    expect(inProgress.pending).toBe(true);
+    expect(inProgress.missing.length).toBeGreaterThan(0);
+    expect(inProgress.refused).toEqual([]);
+    expect(inProgress.missing.join("\n")).toMatch(/in_progress|waiting/i);
+
+    const transientRun = await verifyEvidence(input({
+      body,
+      run: async () => { throw new TransientEvidenceReadError("run 503", 10_000); },
+    }));
+    expect(transientRun.ok).toBe(false);
+    expect(transientRun.pending).toBe(true);
+    expect(transientRun.missing.length).toBeGreaterThan(0);
+    expect(transientRun.refused).toEqual([]);
+
+    const transientJobs = await verifyEvidence(input({
+      body,
+      runJobs: async () => { throw new TransientEvidenceReadError("jobs 503", 10_000); },
+    }));
+    expect(transientJobs.ok).toBe(false);
+    expect(transientJobs.pending).toBe(true);
+    expect(transientJobs.missing.length).toBeGreaterThan(0);
+    expect(transientJobs.refused).toEqual([]);
+
+    const transientHeadGroups = await verifyEvidence(input({
+      body,
+      readHeadCiFiles: async () => { throw new TransientEvidenceReadError("head ci 503", 10_000); },
+    }));
+    expect(transientHeadGroups.ok).toBe(false);
+    expect(transientHeadGroups.pending).toBe(true);
+    expect(transientHeadGroups.missing.length).toBeGreaterThan(0);
+    expect(transientHeadGroups.refused).toEqual([]);
+  });
+
   test("real push-to-next run covers host rows on its small job list and names missing shards", async () => {
     const baseMain = "b03d023a90000000000000000000000000000000";
     const patchHead = "73b15bbe70000000000000000000000000000000";
@@ -991,7 +1035,7 @@ describe("merge evidence", () => {
         expect(pages).toContain("2");
         const post = recorded.find((call) => call.method === "POST" && call.path.includes(`/statuses/${fixture.head}`));
         if (failPage2) {
-          expect(post?.body).toMatchObject({ state: "failure" });
+          expect(post?.body).toMatchObject({ state: "pending" });
           expect((post?.body as { description?: string })?.description).toMatch(/jobs could not be read/i);
         } else {
           expect(post?.body).toMatchObject({ state: "success" });
