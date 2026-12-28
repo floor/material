@@ -15,6 +15,7 @@ import {
   type JobSummary,
   type OpenPullHead,
 } from "./main-ci-proof";
+import { outsideClaimConflict } from "./outside-claims";
 import { prPolicyRequest, resolvePrPolicyTargets, type PrSignalRequest, type SignalPull } from "./pr-policy-signal";
 import { isVerifiedReleaseBotCommit, RELEASE_BOT_BRANCH_RE, RELEASE_BOT_LOGIN, verifyCrossLabSign } from "./release-on-merge";
 import { declaredEnginesOfCheck, gateOfJob, verifyGateLogCoverage, type GuardJob } from "./gate-log";
@@ -491,6 +492,9 @@ export const GATE_CORE_PATHS: readonly string[] = [
   "scripts/main-ci-proof.ts",
   "scripts/pr-policy-signal.ts",
   "scripts/release/backport-label.ts",
+  "scripts/history-sync.ts",
+  "scripts/history-sync-replay.ts",
+  "scripts/outside-claims.ts",
 ];
 
 /** Our signatures and gate logs come from the organization account (owner or member). */
@@ -751,6 +755,26 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
 
   const releaseBotPr = isReleaseBotPr(pull, rules.repository);
   const outsidePr = !releaseBotPr && isOutsideContributor(pull);
+  if (!outsidePr && Array.isArray(input.openPulls)) {
+    const conflict = outsideClaimConflict(pull, input.openPulls, rules.repository);
+    if (conflict) refused.push(conflict);
+  }
+  const sameRepoHead = !pull.head.repo?.full_name || pull.head.repo.full_name === rules.repository;
+  const { events: signatureEventsAtHead, unknownLabSigners } = outsidePr
+    ? { events: [] as SignatureEvent[], unknownLabSigners: [] as string[] }
+    : signatureEvents(comments, reviews, rules, head);
+  const latestSignatures = new Map<string, SignatureEvent>();
+  for (const event of signatureEventsAtHead.slice().sort((a, b) => a.at.localeCompare(b.at) || a.seq - b.seq)) {
+    latestSignatures.set(event.lab, event);
+  }
+  const integrationApprovals = [...latestSignatures.values()]
+    .filter(event => event.verdict === "approve")
+    .map(event => event.lab)
+    .sort();
+  const integrationChanges = [...latestSignatures.values()]
+    .filter(event => event.verdict === "changes")
+    .map(event => event.lab)
+    .sort();
   const authors = authorLabs(commits, rules, pull.head.ref);
   const hasVerifiedBotCommit = commits.some(commit => isVerifiedReleaseBotCommit(commit, pull.head.ref));
   let unattributedCommits = 0;
