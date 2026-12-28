@@ -15,8 +15,8 @@
  * value when one is chosen.
  *
  * The factory creates its menu only when it has items: going from no items
- * to some, or back, recreates it. `variant`, `size`, `trailing-label`,
- * `chevron-alignment` and `group-label` recreate it too.
+ * to some, or back, recreates it. `variant`, `size` and `chevron-alignment`
+ * recreate it too. Changes to the accessible labels keep both buttons in place.
  *
  * Parts: `split-button`, `button`, `leading`, `trailing`, `text`, `icon`, `chevron`, `ripple`.
  *
@@ -24,6 +24,7 @@
  */
 
 import createSplitButton from "../components/split-button";
+import { SPLIT_BUTTON_DEFAULTS } from "../components/split-button/constants";
 import type { SplitButtonComponent, SplitButtonConfig, SplitButtonEvent, SplitButtonEventType } from "../components/split-button/types";
 import type { MenuContent } from "../components/menu/types";
 import { innerMenu } from "../components/menu/inner";
@@ -119,9 +120,17 @@ const splitButtonSpec = {
     variant: { type: "string", config: "variant" },
     size: { type: "string", config: "size" },
     disabled: { type: "boolean", config: "disabled", update: (c, v) => void (v ? c.disable() : c.enable()) },
-    "trailing-label": { type: "string", config: "trailingLabel" },
+    "trailing-label": {
+      type: "string",
+      config: "trailingLabel",
+      update: (c, v) => c.trailingElement.setAttribute("aria-label", String(v ?? SPLIT_BUTTON_DEFAULTS.TRAILING_LABEL)),
+    },
     "chevron-alignment": { type: "string", config: "chevronAlignment" },
-    "group-label": { type: "string", config: "groupLabel" },
+    "group-label": {
+      type: "string",
+      config: "groupLabel",
+      update: (c, v) => v ? c.element.setAttribute("aria-label", String(v)) : c.element.removeAttribute("aria-label"),
+    },
     ...buttonAria,
     "aria-label": {
       type: "string",
