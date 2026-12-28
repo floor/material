@@ -4,7 +4,8 @@ import { join } from "node:path";
 import { FILES } from "./readme-blocks";
 import { replaceReadmeSizes } from "./readme-sizes";
 import { renderSizesMarkdown, type Result } from "./size";
-import { growthOverThresholds, renderSizeDeltas, sizeFailures, type SizeRow } from "./size-policy";
+import { isOutsidePullRequest } from "./main-ci-proof";
+import { growthOverThresholds, renderSizeDeltas, sizeFailures, sizeNotices, type SizeRow } from "./size-policy";
 import { tableRowDiffs } from "./release-tables";
 
 interface PackageMeasurements {
@@ -16,6 +17,13 @@ interface PackageMeasurements {
 interface ComponentMeasurements {
   rows: SizeRow[];
   results: Result[];
+}
+
+interface PullRequestEvent {
+  body: string | null;
+  head: { sha: string; repo?: { full_name?: string | null } | null };
+  user?: { login?: string | null; type?: string | null } | null;
+  author_association?: string;
 }
 
 async function measurements(root: string) {
@@ -32,7 +40,7 @@ async function main() {
   assert(MTRL_SIZE_BASE && MTRL_SIZE_TAG, "Supply the checkout and tag of the previous release");
   const [base, head] = await Promise.all([measurements(MTRL_SIZE_BASE), measurements(".")]);
   const event = GITHUB_EVENT_PATH ? await Bun.file(GITHUB_EVENT_PATH).json() as {
-    pull_request?: { body: string | null; head: { sha: string } };
+    pull_request?: PullRequestEvent;
   } : {};
   const revision = event.pull_request?.head.sha ?? GITHUB_SHA;
   const pushBody = Bun.file("analysis/size-push-pr-body.txt");
@@ -43,14 +51,21 @@ async function main() {
   const warnOnly =
     (process.env.GITHUB_EVENT_NAME === "push" && process.env.GITHUB_REF === "refs/heads/next") ||
     process.env.GITHUB_EVENT_NAME === "schedule";
+  const outsidePullRequest =
+    process.env.GITHUB_EVENT_NAME === "pull_request" &&
+    MTRL_SIZE_RELEASE !== "true" &&
+    !!event.pull_request &&
+    isOutsidePullRequest(event.pull_request, process.env.GITHUB_REPOSITORY ?? "");
   const warnings = warnOnly ? growthOverThresholds(base.rows, head.rows) : [];
-  const failures = warnOnly ? [] : sizeFailures(base.rows, head.rows, body);
+  const notices = outsidePullRequest && !warnOnly ? sizeNotices(base.rows, head.rows) : [];
+  const failures = warnOnly || outsidePullRequest ? [] : sizeFailures(base.rows, head.rows, body);
   let releaseTableRows: ReturnType<typeof tableRowDiffs> = [];
   const signed = (bytes: number) => `${bytes > 0 ? "+" : ""}${bytes.toLocaleString("en-US")} B`;
   const packed = `${head.pack.package.size.toLocaleString("en-US")} B packed (${signed(head.pack.package.size - base.pack.package.size)} since ${MTRL_SIZE_TAG}).`;
   const report = ["<!-- material-ci-size-report -->", "### Package size", "", packed,
     `Head \`${revision?.slice(0, 8) ?? "local"}\`. Base release \`${MTRL_SIZE_TAG}\`.`, "",
     renderSizeDeltas(base.rows, head.rows), "", ...warnings.map(line => `- Warning: ${line}`),
+    ...notices.map(line => `- Notice for maintainers: ${line}`),
     ...failures.map(line => `- ${line}`), ""].join("\n");
   await writeFile("analysis/size-report.md", report);
   if (GITHUB_STEP_SUMMARY) await appendFile(GITHUB_STEP_SUMMARY, report);
@@ -83,6 +98,11 @@ async function main() {
     for (const warning of warnings) {
       const message = warning.replaceAll("%", "%25").replaceAll("\r", "%0D").replaceAll("\n", "%0A");
       console.log(`::warning title=Package size growth::${message}`);
+    }
+  } else if (notices.length) {
+    for (const notice of notices) {
+      const message = notice.replaceAll("%", "%25").replaceAll("\r", "%0D").replaceAll("\n", "%0A");
+      console.log(`::notice title=Package size growth::${message}`);
     }
   } else {
     console.log(`Size policy passed against ${MTRL_SIZE_TAG}. ${packed}`);

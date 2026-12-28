@@ -12,6 +12,8 @@ import { namedEngines } from "../../browser-checks/named-engines";
 import { browserSpecs } from "../../scripts/browser-check-command";
 import { browserShards, checkExercises, checksOfScript, COVERS, elementIndex, FAST_TIER_VARIABLE, FULL_LABEL, GROUPS, NO_CHECK_OF_ITS_OWN, SMOKE, classify, componentFolders, componentImports, dependentsOf, hostGroups, select } from "../../scripts/ci-checks";
 import { manifestPlacementFailures, mergeCheckManifests, parseCheckManifest, readCheckManifests, unknownManifestChecks } from "../../scripts/ci-check-manifests";
+import { README_SIZE_ROWS, replaceReadmeSizes } from "../../scripts/readme-sizes";
+import { renderSizesMarkdown } from "../../scripts/size";
 
 const { YAML } = Bun as unknown as { YAML: { parse(text: string): unknown } };
 
@@ -889,6 +891,138 @@ describe("push to next", () => {
         expect(result.stdout.toString()).not.toContain("::warning");
         expect(run(event, ref, "Size: explained growth").exitCode).toBe(0);
       }
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }, 30_000);
+
+  // It spawns processes.
+  test("outside pull request growth is a maintainer notice while team, bot, missing evidence, release and unmeasured sizes stay gated", () => {
+    const dir = mkdtempSync(join(tmpdir(), "ci-size-outside-"));
+    const base = join(dir, "base");
+    const head = join(dir, "head");
+    const script = resolve("scripts/size-report.ts");
+    const eventPath = join(dir, "event.json");
+    const summary = join(dir, "summary.md");
+    const sizes = Object.fromEntries(README_SIZE_ROWS.map(key => [key, { gzip: 1000 }]));
+    const readme = `<!-- sizes -->\n${README_SIZE_ROWS.map(key => `| ${key} | 0.0 kB |`).join("\n")}\n<!-- /sizes -->\n`;
+    const sha = "a".repeat(40);
+    const outsidePull = {
+      body: "",
+      head: { sha, repo: { full_name: "outside-dev/material" } },
+      user: { login: "outside-dev", type: "User" },
+      author_association: "FIRST_TIME_CONTRIBUTOR",
+    };
+    const teamPull = {
+      body: "",
+      head: { sha, repo: { full_name: "floor/material" } },
+      user: { login: "floor", type: "User" },
+      author_association: "MEMBER",
+    };
+    const writeAnalysis = (tree: string, packageBytes: number, componentBytes: number, unmeasured = false) => {
+      const analysis = join(tree, "analysis");
+      mkdirSync(analysis, { recursive: true });
+      writeFileSync(join(analysis, "package-size.json"), JSON.stringify({
+        rows: unmeasured ? [] : [{ name: "Packed", gate: "packed", bytes: packageBytes }],
+        package: { size: packageBytes },
+        sizes,
+      }));
+      writeFileSync(join(analysis, "component-size.json"), JSON.stringify({
+        rows: unmeasured ? [] : [{ name: "Button gzip", gate: "component-gzip", bytes: componentBytes }],
+        results: [],
+      }));
+    };
+    try {
+      const run = (options: {
+        same?: boolean; body?: string; release?: boolean; unmeasured?: boolean; pull?: Record<string, unknown>;
+      } = {}) => {
+        writeAnalysis(base, 1000, 100);
+        writeAnalysis(head, options.same ? 1000 : 4000, options.same ? 100 : 1500, options.unmeasured);
+        if (options.release) {
+          writeFileSync(join(head, "README.md"), replaceReadmeSizes(readme, sizes));
+          writeFileSync(join(head, "SIZES.md"), renderSizesMarkdown([], { commit: "deadbeef", date: "2026-01-01" }));
+        }
+        const pull: Record<string, unknown> = { ...(options.pull ?? outsidePull) };
+        if (options.body !== undefined) pull.body = options.body;
+        writeFileSync(eventPath, JSON.stringify({ pull_request: pull }));
+        writeFileSync(summary, "");
+        return Bun.spawnSync([process.execPath, script], {
+          cwd: head,
+          stdout: "pipe",
+          stderr: "pipe",
+          env: {
+            ...process.env,
+            GITHUB_EVENT_NAME: "pull_request",
+            GITHUB_REF: "refs/pull/1/merge",
+            GITHUB_EVENT_PATH: eventPath,
+            GITHUB_STEP_SUMMARY: summary,
+            GITHUB_REPOSITORY: "floor/material",
+            MTRL_SIZE_BASE: base,
+            MTRL_SIZE_TAG: "v3.17.4",
+            MTRL_SIZE_RELEASE: options.release ? "true" : "false",
+          },
+        });
+      };
+      const expectStrictRed = (result: ReturnType<typeof run>) => {
+        expect(result.exitCode).toBe(1);
+        expect(result.stderr.toString()).toContain("Add a Size: line to the PR body");
+        expect(result.stdout.toString()).not.toContain("::notice");
+      };
+
+      const unchanged = run({ same: true });
+      expect(unchanged.exitCode, unchanged.stderr.toString()).toBe(0);
+      expect(unchanged.stdout.toString()).toContain("Size policy passed");
+      expect(unchanged.stdout.toString()).not.toContain("::notice");
+
+      const outside = run();
+      expect(outside.exitCode, outside.stderr.toString()).toBe(0);
+      const notices = outside.stdout.toString().split("\n").filter(line => line.startsWith("::notice"));
+      expect(notices).toHaveLength(2);
+      expect(notices[0]).toContain("title=Package size growth");
+      expect(notices[0]).toContain("Packed grew by 3000 B");
+      expect(notices[0]).toContain("Maintainers add a Size: line to the PR body explaining the increase.");
+      expect(outside.stdout.toString()).not.toContain("::warning");
+      expect(outside.stdout.toString()).not.toContain("::error");
+      expect(outside.stderr.toString()).not.toContain("Add a Size: line");
+      const report = readFileSync(join(head, "analysis", "size-report.md"), "utf8");
+      expect(report).toContain("- Notice for maintainers: Packed grew by 3000 B (threshold 2048 B). Maintainers add a Size: line to the PR body explaining the increase.");
+      expect(report).not.toContain("\n- Packed grew by 3000 B");
+      expect(readFileSync(summary, "utf8")).toContain("Notice for maintainers");
+
+      const team = run({ pull: teamPull });
+      expectStrictRed(team);
+      expect(run({ pull: teamPull, body: "Size: explained growth" }).exitCode).toBe(0);
+
+      const ourBot = {
+        ...teamPull,
+        user: { login: "github-actions[bot]", type: "Bot" },
+        author_association: "NONE",
+      };
+      expectStrictRed(run({ pull: ourBot }));
+
+      for (const user of [{ type: "User" }, null]) {
+        expectStrictRed(run({ pull: { ...outsidePull, user } }));
+      }
+      for (const head of [{ sha }, { sha, repo: {} }, { sha, repo: { full_name: "" } }]) {
+        expectStrictRed(run({ pull: { ...outsidePull, head } }));
+      }
+      expectStrictRed(run({
+        pull: { ...outsidePull, user: { login: "floor", type: "User" }, author_association: "MEMBER" },
+      }));
+      const deletedFork = run({ pull: { ...outsidePull, head: { sha, repo: null } } });
+      expect(deletedFork.exitCode, deletedFork.stderr.toString()).toBe(0);
+      expect(deletedFork.stdout.toString()).toContain("::notice");
+
+      const release = run({ pull: teamPull, release: true });
+      expect(release.exitCode).toBe(1);
+      expect(release.stderr.toString()).toContain("Add a Size: line to the PR body");
+      expect(release.stderr.toString()).not.toContain("committed release size tables differ");
+      expect(run({ pull: teamPull, release: true, body: "Size: explained growth" }).exitCode).toBe(0);
+
+      const unmeasured = run({ unmeasured: true });
+      expect(unmeasured.exitCode).not.toBe(0);
+      expect(unmeasured.stderr.toString()).toContain("Missing size measurements");
+      expect(unmeasured.stdout.toString()).not.toContain("::notice");
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
