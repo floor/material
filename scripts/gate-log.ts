@@ -1185,11 +1185,16 @@ async function changedFilesAndCorePaths(base: string, head: string): Promise<{ c
   return { changedFiles, extraCorePaths };
 }
 
+export function readCommittedFile(ref: string, file: string, repoRoot = process.cwd()): string | null {
+  const result = Bun.spawnSync(["git", "-C", repoRoot, "show", `${ref}:${file}`], { stdout: "pipe", stderr: "pipe" });
+  return result.exitCode === 0 ? result.stdout.toString() : null;
+}
+
 function readPackageAt(ref: string, repoRoot = process.cwd()): Record<string, unknown> | null {
-  const res = Bun.spawnSync(["git", "-C", repoRoot, "show", `${ref}:package.json`], { stdout: "pipe", stderr: "pipe" });
-  if (res.exitCode !== 0) return null;
+  const contents = readCommittedFile(ref, "package.json", repoRoot);
+  if (contents === null) return null;
   try {
-    return JSON.parse(res.stdout.toString()) as Record<string, unknown>;
+    return JSON.parse(contents) as Record<string, unknown>;
   } catch {
     return null;
   }
@@ -1283,6 +1288,8 @@ async function renderSubcommand(argv: readonly string[]): Promise<number> {
     baseScripts: laneSelection.baseScripts ?? readHeadPackageScripts(plan.base) ?? {},
     headScripts: readHeadPackageScripts(plan.head) ?? {},
     baseEngines: laneSelection.engines,
+    readBaseSpec: file => readCommittedFile(plan.base, file),
+    readHeadSpec: file => readCommittedFile(plan.head, file),
   }, new Set(jobs.map(job => job.check)));
   if (commandGaps.length) {
     for (const gap of commandGaps) console.error(`gate-log render: ${gap}`);
@@ -1440,6 +1447,8 @@ async function verifySubcommand(argv: readonly string[]): Promise<number> {
       baseScripts,
       headScripts,
       baseEngines: selections[0]?.engines,
+      readBaseSpec: file => readCommittedFile(base, file),
+      readHeadSpec: file => readCommittedFile(head, file),
     } : undefined,
     requireFullGroups: fullGroups,
     comparison,

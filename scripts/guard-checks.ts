@@ -40,7 +40,7 @@ import { compareMatrix } from "./conformance/matrix-changes";
 import { sourceFiles } from "./conformance/matrix-hash";
 import { matrixBindings, matrixBuildInputs, matrixFixtureInputs } from "./conformance/matrix-inputs";
 import { readMatrixIndex } from "./conformance/matrix-store";
-import { changedFilesBetween, declaredEnginesOfCheck, gateReleaseType, laneCoverageJobs, loadLaneSelectionAtBase, unionGuardJobs, type GuardJob } from "./gate-log";
+import { changedFilesBetween, declaredEnginesOfCheck, gateReleaseType, laneCoverageJobs, loadLaneSelectionAtBase, readCommittedFile, unionGuardJobs, type GuardJob } from "./gate-log";
 import { expectedCoverageJobs } from "./merge-evidence";
 import { PACKAGE_CHECKS, PACKAGE_JOB_CHECKS } from "./package-job-checks";
 
@@ -1343,6 +1343,8 @@ if (import.meta.main) {
         headScripts,
         baseEngines: laneSelection.engines,
         headEngines,
+        readBaseSpec: file => readCommittedFile(baseCommit, file, root),
+        readHeadSpec: file => readCommittedFile(headCommit, file, root),
       }, new Set(jobs.map(job => job.check)));
       if (commandGaps.length) throw new Error(commandGaps.join("\n"));
     }

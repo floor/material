@@ -1,14 +1,17 @@
-import { ENGINES, type Engine } from "../browser-checks/named-engines";
+import { ENGINES, namedEngines, type Engine } from "../browser-checks/named-engines";
 import { changedCheckDefinitions } from "./ci-check-plan";
 
 type Scripts = Readonly<Record<string, string>>;
 type EngineMap = Readonly<Record<string, readonly string[]>>;
+type ReadSpec = (file: string) => string | null;
 
 export interface CheckScriptCoverage {
   baseScripts: Scripts;
   headScripts: Scripts;
   baseEngines?: EngineMap;
   headEngines?: EngineMap;
+  readBaseSpec?: ReadSpec;
+  readHeadSpec?: ReadSpec;
 }
 
 interface TestTarget {
@@ -56,6 +59,8 @@ function readTests(
   scripts: Scripts,
   engineMap: EngineMap,
   visiting: ReadonlySet<string>,
+  readSpec?: ReadSpec,
+  onlyFiles?: ReadonlySet<string>,
 ): TestTarget[] | null {
   const targets: TestTarget[] = [];
   for (const step of steps) {
@@ -69,6 +74,7 @@ function readTests(
       if (browserEnv && !playwright) return null;
       const files: string[] = [];
       const projects: Engine[] = [];
+      const unitOptions: string[] = [];
       let include: string | undefined;
       let exclude: string | undefined;
       const args = argv.slice(playwright ? 4 : 2);
@@ -80,6 +86,10 @@ function readTests(
           continue;
         }
         if (unit && arg === "--isolate") continue;
+        if (unit && (arg === "--watch" || arg === "--coverage")) {
+          unitOptions.push(arg);
+          continue;
+        }
         const flag = /^(--project|--grep|--grep-invert|--test-name-pattern|-g|-G|-t)(?:=(.*))?$/.exec(arg);
         if (!flag) return null;
         const value = flag[2] ?? args[++index];
@@ -94,11 +104,18 @@ function readTests(
         const scope = engineMap[check] ?? ENGINES;
         const engines = requested.filter(engine => scope.includes(engine) && (!browserEnv || browserEnv.includes(engine)));
         if (!files.length || !engines.length) return null;
-        for (const file of files) for (const engine of engines) {
-          targets.push({ runner: "playwright", file, engine, include, exclude });
+        for (const file of files) {
+          if (onlyFiles && !onlyFiles.has(file)) continue;
+          const source = readSpec?.(file);
+          if (source === null) continue;
+          const supported = source === undefined ? ENGINES : namedEngines(source);
+          for (const engine of engines.filter(engine => supported.includes(engine))) {
+            targets.push({ runner: "playwright", file, engine, include, exclude });
+          }
         }
       } else {
-        for (const file of files.length ? files : ["."]) targets.push({ runner: "bun-test", file, include });
+        const args = unitOptions.length ? JSON.stringify(unitOptions.sort()) : undefined;
+        for (const file of files.length ? files : ["."]) targets.push({ runner: "bun-test", file, include, args });
       }
       continue;
     }
@@ -114,7 +131,7 @@ function readTests(
     if (offset !== 2 || argv.length !== 3 || visiting.has(file) || !Object.hasOwn(scripts, file)) return null;
     const nested = literalSteps(scripts[file]!);
     const resolved = nested && readTests(file, nested, scripts, { ...engineMap, [file]: engineMap[check] ?? ENGINES },
-      new Set([...visiting, file]));
+      new Set([...visiting, file]), readSpec, onlyFiles);
     if (!resolved) return null;
     targets.push(...resolved);
   }
@@ -136,23 +153,43 @@ const identity = (target: TestTarget): string => [
   target.args && target.args !== "[]" ? target.args : undefined,
 ].filter(Boolean).join(" ");
 
+function read(
+  check: string,
+  scripts: Scripts,
+  engines: EngineMap,
+  readSpec?: ReadSpec,
+  onlyFiles?: ReadonlySet<string>,
+): TestTarget[] | null {
+  const script = scripts[check];
+  const steps = typeof script === "string" ? literalSteps(script) : null;
+  return steps && readTests(check, steps, scripts, engines, new Set([check]), readSpec, onlyFiles);
+}
+
+export function changedBrowserSpecs(baseScripts: Scripts, headScripts: Scripts): string[] {
+  return [...new Set(changedCheckDefinitions(baseScripts, headScripts).flatMap(check =>
+    (read(check, baseScripts, {}) ?? []).filter(target => target.runner === "playwright").map(target => target.file),
+  ))];
+}
+
 export function checkCommandCoverage(
-  { baseScripts, headScripts, baseEngines = {}, headEngines = {} }: CheckScriptCoverage,
+  { baseScripts, headScripts, baseEngines = {}, headEngines = {}, readBaseSpec, readHeadSpec }: CheckScriptCoverage,
   planned: ReadonlySet<string>,
 ): string[] {
   const changed = changedCheckDefinitions(baseScripts, headScripts)
     .filter(check => planned.has(check) || CHECK_NAME.test(check) || Object.hasOwn(baseEngines, check));
   if (!changed.length) return [];
 
-  const read = (check: string, scripts: Scripts, engines: EngineMap): TestTarget[] | null => {
-    const script = scripts[check];
-    const steps = typeof script === "string" ? literalSteps(script) : null;
-    return steps && readTests(check, steps, scripts, engines, new Set([check]));
-  };
-  const headTargets = new Map([...planned].map(check => [check, read(check, headScripts, headEngines)]));
+  const browserFiles = new Set(changedBrowserSpecs(baseScripts, headScripts));
+  const headTargets = new Map([...planned].map(check => [
+    check, read(check, headScripts, headEngines, readHeadSpec, browserFiles),
+  ]));
   const available = [...headTargets.values()].flatMap(targets => targets ?? []);
   return changed.flatMap(check => {
-    const old = read(check, baseScripts, baseEngines);
+    const old = read(check, baseScripts, baseEngines, file => {
+      const source = readBaseSpec?.(file);
+      if (source === null) throw new Error(`could not read base browser spec ${file} for ${check}`);
+      return source ?? "";
+    });
     const current = headTargets.get(check) ?? read(check, headScripts, headEngines);
     const detail = `Old command ${JSON.stringify(baseScripts[check])}, new command ${JSON.stringify(headScripts[check])}`;
     if (!old || !current) {
