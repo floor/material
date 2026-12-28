@@ -2,22 +2,23 @@
  * The fixtures every browser check imports instead of launching a browser
  * itself. The project (`--project=chromium|firefox|webkit`) chooses the engine.
  *
- * Chromium opens the way the script opened it. A script that called
- * `launchChromium()` gets that again, the persistent context whose profile
- * stays inside the worktree: this is the default. A script that called
- * `chromium.launch()` sets `test.use({ plainChromium: true })`, or takes
- * `launchBrowser`, and gets a plain browser.
+ * One browser process is launched per engine per Playwright worker (worker
+ * scope), and every test receives a fresh, isolated `BrowserContext` on that
+ * browser — keeping Chromium's user-data-dir inside `.chrome-profile/run-*`
+ * via `launchChromium()` once per worker while avoiding per-test browser
+ * process startup/teardown.
  *
- * - `page`, `context`: one browser and one context per test. The context takes
- *   the library's defaults, plus whatever the file sets with
- *   `test.use({ launchOptions, contextOptions })`.
- * - `launch`: for a check that opens its own pages and called
- *   `launchChromium()`. Chromium gives the persistent context; Firefox and
- *   WebKit give a browser.
- * - `launchBrowser`: for a check that opens its own pages or contexts and
- *   called `chromium.launch()`. A browser in every engine, so
- *   `newPage(options)` and `newContext(options)` work as in the script.
- * - The fixtures close whatever a test left open.
+ * - `page`, `context`: one fresh isolated context per test on the shared worker
+ *   browser. The context takes `contextOptions` from `test.use(...)`.
+ * - `launch`: for checks that open their own pages/contexts (Chromium returns a
+ *   fresh `BrowserContext` whose `.browser()` points at a test-scoped handle;
+ *   Firefox and WebKit return that test-scoped `Browser` handle).
+ * - `launchBrowser`: returns a test-scoped `Browser` handle wrapping the shared
+ *   worker browser; calling `.close()` on it closes only the contexts/pages
+ *   opened by that test, leaving the worker browser alive for subsequent tests.
+ * - Custom process-level launch options (e.g. `args`) or `test.use({
+ *   isolatedBrowser: true })` (for heap/memory checks) launch a dedicated
+ *   browser process closed at the end of that test.
  * - `engines(...)`: the engines the original script ran in. The check is
  *   skipped in the others.
  */
@@ -54,7 +55,7 @@ export const guardPage = (page: Page): Page => {
   return page;
 };
 
-export const guardContext = (context: BrowserContext): BrowserContext => new Proxy(context, {
+export const guardContext = (context: BrowserContext, browserHandle?: Browser): BrowserContext => new Proxy(context, {
   get(target, property, receiver) {
     if (property === "newPage") {
       return async (...args: Parameters<BrowserContext["newPage"]>) => guardPage(await target.newPage(...args));
@@ -64,6 +65,7 @@ export const guardContext = (context: BrowserContext): BrowserContext => new Pro
     }
     if (property === "browser") {
       return () => {
+        if (browserHandle) return browserHandle;
         const browser = target.browser();
         return browser ? guardBrowser(browser) : null;
       };
@@ -86,41 +88,173 @@ export const guardBrowser = (browser: Browser): Browser => new Proxy(browser, {
   },
 });
 
+/**
+ * Process-level launch options that require a dedicated browser rather than a
+ * fresh context on the worker-shared browser. (`headless: true` is the default
+ * of the worker browser itself.)
+ */
+const PROCESS_LAUNCH_KEYS = new Set([
+  "args", "channel", "chromiumSandbox", "devtools", "downloadsPath", "env",
+  "executablePath", "firefoxUserPrefs", "handleSIGHUP", "handleSIGINT",
+  "handleSIGTERM", "ignoreAllDefaultArgs", "ignoreDefaultArgs", "proxy",
+  "slowMo", "timeout", "tracesDir",
+]);
+
+const needsDedicatedBrowser = (options?: Record<string, unknown>): boolean => {
+  if (!options) return false;
+  if (options.headless === false) return true;
+  return Object.entries(options).some(([key, value]) => PROCESS_LAUNCH_KEYS.has(key) && value !== undefined);
+};
+
+/** Extract BrowserContext options from a combined Launch+Context options bag. */
+const extractContextOptions = (options?: Record<string, unknown>): Parameters<Browser["newContext"]>[0] | undefined => {
+  if (!options) return undefined;
+  const out: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(options)) {
+    if (key === "headless" || PROCESS_LAUNCH_KEYS.has(key) || value === undefined) continue;
+    out[key] = value;
+  }
+  return Object.keys(out).length ? (out as Parameters<Browser["newContext"]>[0]) : undefined;
+};
+
+/**
+ * Wrap the worker-shared browser in a test-scoped handle: every context/page
+ * opened through it is tracked and closed when either the test calls
+ * `handle.close()` or the test finishes, without closing the underlying worker
+ * browser.
+ */
+function createScopedBrowser(workerBrowser: Browser): { handle: Browser; closeOpened: () => Promise<void> } {
+  const ownedContexts = new Set<BrowserContext>();
+  const closeOpened = async (): Promise<void> => {
+    const toClose = [...ownedContexts];
+    ownedContexts.clear();
+    for (const ctx of toClose) {
+      await ctx.close().catch(() => {});
+    }
+  };
+  const handle: Browser = new Proxy(workerBrowser, {
+    get(target, property, receiver) {
+      if (property === "newContext") {
+        return async (...args: Parameters<Browser["newContext"]>) => {
+          const ctx = await target.newContext(...args);
+          ownedContexts.add(ctx);
+          return guardContext(ctx, handle);
+        };
+      }
+      if (property === "newPage") {
+        return async (...args: Parameters<Browser["newPage"]>) => {
+          const page = await target.newPage(...args);
+          ownedContexts.add(page.context());
+          return guardPage(page);
+        };
+      }
+      if (property === "contexts") {
+        return () => [...ownedContexts].map((ctx) => guardContext(ctx, handle));
+      }
+      if (property === "close") {
+        return closeOpened;
+      }
+      const value = Reflect.get(target, property, receiver);
+      return typeof value === "function" ? value.bind(target) : value;
+    },
+  });
+  return { handle, closeOpened };
+}
+
 type ChromiumOptions = NonNullable<Parameters<typeof launchChromium>[0]>;
 type Launch = (options?: LaunchOptions & ChromiumOptions) => Promise<Browser | BrowserContext>;
 type LaunchBrowser = (options?: LaunchOptions) => Promise<Browser>;
 
-export const test = base.extend<{ plainChromium: boolean; launch: Launch; launchBrowser: LaunchBrowser }>({
-  plainChromium: [false, { option: true }],
+interface WorkerBrowserHandle {
+  browser: Browser;
+  id: number;
+}
 
-  launchBrowser: async ({ browserName, playwright }, use) => {
-    const opened: Browser[] = [];
-    await use(async (options) => {
-      const browser = await playwright[browserName].launch(options);
-      opened.push(browser);
-      return guardBrowser(browser);
-    });
-    // Closing twice is harmless: a test that closed its browser is done here.
-    for (const browser of opened) await browser.close().catch(() => {});
+let nextWorkerBrowserId = 1;
+
+export const test = base.extend<
+  { plainChromium: boolean; isolatedBrowser: boolean; launch: Launch; launchBrowser: LaunchBrowser; workerBrowserId: number },
+  { workerBrowser: WorkerBrowserHandle }
+>({
+  plainChromium: [false, { option: true }],
+  isolatedBrowser: [false, { option: true }],
+
+  workerBrowser: [async ({ browserName, playwright }, use) => {
+    const id = nextWorkerBrowserId++;
+    if (browserName === "chromium") {
+      // One worktree-profile Chromium process per worker; each test receives a
+      // fresh isolated BrowserContext via workerBrowser.newContext().
+      const persistent = await launchChromium();
+      const browser = persistent.browser();
+      if (!browser) {
+        await persistent.close().catch(() => {});
+        throw new Error("launchChromium() returned a persistent context without a Browser handle");
+      }
+      try {
+        await use({ browser, id });
+      } finally {
+        await persistent.close().catch(() => {});
+      }
+      return;
+    }
+    const browser = await playwright[browserName].launch();
+    try {
+      await use({ browser, id });
+    } finally {
+      await browser.close().catch(() => {});
+    }
+  }, { scope: "worker" }],
+
+  workerBrowserId: async ({ workerBrowser }, use) => {
+    await use(workerBrowser.id);
   },
 
-  launch: async ({ browserName, launchBrowser }, use) => {
-    const opened: BrowserContext[] = [];
+  launchBrowser: async ({ browserName, playwright, workerBrowser, isolatedBrowser }, use) => {
+    const dedicatedBrowsers: Browser[] = [];
+    const scopedCleanups: Array<() => Promise<void>> = [];
+    await use(async (options) => {
+      if (isolatedBrowser || needsDedicatedBrowser(options as Record<string, unknown> | undefined)) {
+        const browser = await playwright[browserName].launch(options);
+        dedicatedBrowsers.push(browser);
+        return guardBrowser(browser);
+      }
+      const scoped = createScopedBrowser(workerBrowser.browser);
+      scopedCleanups.push(scoped.closeOpened);
+      return scoped.handle;
+    });
+    for (const cleanup of scopedCleanups) await cleanup();
+    for (const browser of dedicatedBrowsers) await browser.close().catch(() => {});
+  },
+
+  launch: async ({ browserName, launchBrowser, workerBrowser, isolatedBrowser }, use) => {
+    const dedicatedContexts: BrowserContext[] = [];
+    const scopedCleanups: Array<() => Promise<void>> = [];
     await use(async (options) => {
       if (browserName !== "chromium") return launchBrowser(options);
-      const context = await launchChromium(options);
-      opened.push(context);
-      return guardContext(context);
+      if (isolatedBrowser || needsDedicatedBrowser(options as Record<string, unknown> | undefined)) {
+        const context = await launchChromium(options);
+        dedicatedContexts.push(context);
+        return guardContext(context);
+      }
+      const scoped = createScopedBrowser(workerBrowser.browser);
+      scopedCleanups.push(scoped.closeOpened);
+      const contextOpts = extractContextOptions(options as Record<string, unknown> | undefined);
+      return scoped.handle.newContext(contextOpts);
     });
-    for (const context of opened) await context.close().catch(() => {});
+    for (const cleanup of scopedCleanups) await cleanup();
+    for (const context of dedicatedContexts) await context.close().catch(() => {});
   },
 
-  context: async ({ launch, launchBrowser, plainChromium, browserName, launchOptions, contextOptions }, use) => {
-    if (browserName === "chromium" && !plainChromium) {
-      // A persistent context is the browser and the context in one.
+  context: async ({ launch, launchBrowser, plainChromium, isolatedBrowser, browserName, launchOptions, contextOptions }, use) => {
+    const customLaunch = isolatedBrowser || needsDedicatedBrowser(launchOptions as Record<string, unknown> | undefined);
+    if (browserName === "chromium" && !plainChromium && customLaunch) {
+      // Dedicated persistent context when isolatedBrowser or custom launch flags are requested.
       await use(await launch({ ...launchOptions, ...contextOptions }) as BrowserContext);
-    } else {
+    } else if (customLaunch) {
       const browser = await launchBrowser(launchOptions);
+      await use(await browser.newContext(contextOptions));
+    } else {
+      const browser = await launchBrowser();
       await use(await browser.newContext(contextOptions));
     }
   },
