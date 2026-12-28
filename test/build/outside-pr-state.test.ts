@@ -958,7 +958,12 @@ describe("outside PR delivery", () => {
     const { api } = fixture([claimedPr]);
     const wrapped = async (path: string, method = "GET", data?: unknown) => {
       const route = path.split("?")[0];
-      if (method === "GET" && route === "pulls") return Response.json(openPulls);
+      if (method === "GET" && route === "pulls") {
+        if (path.includes("state=closed")) {
+          return Response.json(pr42State.state === "closed" ? [pr42State, { ...secondPr, state: "closed", merged: false }] : []);
+        }
+        return Response.json(openPulls);
+      }
       if (method === "GET" && route === "pulls/42") return Response.json(pr42State);
       if (method === "GET" && route === "pulls/43") return Response.json(secondPr);
       if (method === "GET" && route === "pulls/43/commits") return Response.json([{ ...commit, sha: secondPr.head.sha }]);
@@ -1048,6 +1053,126 @@ describe("outside PR delivery", () => {
     await reconcile(wrapped, "workflow_run", { workflow_run: signal }, now);
     expect(commentWrites).toEqual([]);
     expect(issueLabels).toEqual([{ name: "outside/claimed" }]);
+  });
+
+  test("ignores an outsider's comment carrying the claim marker and still posts our own bot comment", async () => {
+    const claimedPr = { ...pr, number: 42, body: "Fixes #7", user: { login: "alice", type: "User" } };
+    const issueComments: Array<{ id: number; body: string; created_at: string; user: { login: string; type: string } }> = [
+      { id: 501, body: "spoofed <!-- outside-claim -->", created_at: at(0), user: { login: "mallory", type: "User" } },
+    ];
+    const commentWrites: Array<[string, string, unknown]> = [];
+    const { api } = fixture([claimedPr]);
+    const wrapped = async (path: string, method = "GET", data?: unknown) => {
+      const route = path.split("?")[0];
+      if (method === "GET" && route === "pulls") return Response.json(path.includes("state=closed") ? [] : [claimedPr]);
+      if (method === "GET" && route === "pulls/42") return Response.json(claimedPr);
+      if (method === "GET" && route === "issues/7") return Response.json({ number: 7, state: "open", labels: [] });
+      if (method === "GET" && path.startsWith("issues?") && path.includes("labels=")) return Response.json([]);
+      if (method === "GET" && route === "issues/7/comments") return Response.json(issueComments);
+      if (method === "POST" && route === "issues/7/labels") return Response.json({});
+      if (method === "POST" && route === "issues/7/comments") {
+        commentWrites.push([method, route, data]);
+        issueComments.push({ id: 900, body: (data as { body: string }).body, created_at: at(1), user: { login: "github-actions[bot]", type: "Bot" } });
+        return Response.json({});
+      }
+      if (method === "PATCH" && route.startsWith("issues/comments/")) {
+        commentWrites.push([method, route, data]);
+        return Response.json({});
+      }
+      return api(path, method, data);
+    };
+
+    await reconcile(wrapped, "workflow_run", { workflow_run: signal }, now);
+    expect(commentWrites).toEqual([
+      ["POST", "issues/7/comments", { body: expect.stringContaining("This one is taken: alice is working on it in #42.") }],
+    ]);
+    expect(issueComments[0]!.body).toBe("spoofed <!-- outside-claim -->");
+  });
+
+  test("marks a claim comment 'free again' only when no carry or merged fix exists and closed pulls are readable", async () => {
+    const takenBody = "This one is taken: alice is working on it in #42.\n\n<!-- outside-claim -->";
+    const closedOriginal: TestPull = { ...pr, number: 42, state: "closed", merged: false, body: "Fixes #7", user: { login: "alice", type: "User" } };
+    const mergedOriginal: TestPull = { ...pr, number: 42, state: "closed", merged: true, merged_at: at(5), body: "Fixes #7", user: { login: "alice", type: "User" } };
+    const teamCarryBase: TestPull = {
+      ...pr,
+      number: 500,
+      user: member,
+      author_association: "MEMBER",
+      body: "Carries #42",
+      head: { sha: "f".repeat(40), ref: "carry-42", repo: { id: 1 } },
+    };
+
+    async function runRemoval(opts: {
+      openPulls: TestPull[];
+      closedPulls: TestPull[] | "error";
+    }) {
+      const commentWrites: Array<[string, string, unknown]> = [];
+      const { api } = fixture([]);
+      const wrapped = async (path: string, method = "GET", data?: unknown) => {
+        const route = path.split("?")[0];
+        if (method === "GET" && route === "pulls") {
+          if (path.includes("state=closed")) {
+            if (opts.closedPulls === "error") {
+              if (path.includes("per_page=100")) throw new Error("GET pulls?state=closed returned 500");
+              return Response.json([]);
+            }
+            return Response.json(opts.closedPulls);
+          }
+          return Response.json(opts.openPulls);
+        }
+        if (method === "GET" && route === "pulls/42") return Response.json(closedOriginal);
+        if (method === "GET" && route === "git/ref/heads/next") return Response.json({ object: { sha: "0".repeat(40) } });
+        if (method === "GET" && route.startsWith("compare/")) return Response.json({ status: "diverged" });
+        if (method === "GET" && path.startsWith("issues?") && path.includes("labels=")) {
+          return Response.json([{ number: 7, state: "open", labels: [{ name: "outside/claimed" }] }]);
+        }
+        if (method === "GET" && route === "issues/7/comments") {
+          return Response.json([
+            { id: 900, body: takenBody, created_at: at(1), user: { login: "github-actions[bot]", type: "Bot" } },
+          ]);
+        }
+        if (method === "DELETE" && route === "issues/7/labels/outside%2Fclaimed") return Response.json({});
+        if (method === "PATCH" && route.startsWith("issues/comments/")) {
+          commentWrites.push([method, route, data]);
+          return Response.json({});
+        }
+        return api(path, method, data);
+      };
+      await reconcile(wrapped, "schedule", { schedule: "*/10 * * * *" }, now);
+      return commentWrites;
+    }
+
+    // 1. Carry merged and original closed -> NOT free again.
+    expect(await runRemoval({
+      openPulls: [],
+      closedPulls: [closedOriginal, { ...teamCarryBase, state: "closed", merged: true, merged_at: at(6) }],
+    })).toEqual([]);
+
+    // 2. Carry still open and original closed -> NOT free again.
+    expect(await runRemoval({
+      openPulls: [{ ...teamCarryBase, state: "open", merged: false }],
+      closedPulls: [closedOriginal],
+    })).toEqual([]);
+
+    // 3. Outside PR merged, claim removed one run later -> NOT free again.
+    expect(await runRemoval({
+      openPulls: [],
+      closedPulls: [mergedOriginal],
+    })).toEqual([]);
+
+    // 4. Read error on closed pulls -> leave comment as it is.
+    expect(await runRemoval({
+      openPulls: [],
+      closedPulls: "error",
+    })).toEqual([]);
+
+    // 5. Really abandoned -> free again.
+    expect(await runRemoval({
+      openPulls: [],
+      closedPulls: [closedOriginal],
+    })).toEqual([
+      ["PATCH", "issues/comments/900", { body: expect.stringContaining("This one is free again.") }],
+    ]);
   });
 
   test("one broken PR in a sweep does not stop reconciling the remaining PRs, skips claim removals, and fails at the end", async () => {
