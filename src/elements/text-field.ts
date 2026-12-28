@@ -11,11 +11,13 @@
  * label (such as `"Error"`, exposed as `role="img"`): without either, the
  * icon is decorative.
  *
- * Changing `label` or `type` recreates the field and keeps the value.
+ * Changing `label` recreates the field and keeps the value. Changing `type`
+ * between single-line types updates the input in place, keeping focus,
+ * selection and the value; `type="multiline"` (or changing back from it)
+ * swaps the input for a textarea or back, returning focus to the new field.
  * Changing `trailing-icon-label` or `trailing-icon-status` updates the
- * existing icon in place, so the button, the input and focus stay. A field created without a label has no
- * label element to update, and `type="multiline"` swaps the input for a
- * textarea.
+ * existing icon in place, so the button, the input and focus stay. A field
+ * created without a label has no label element to update.
  *
  * A click, Enter or Space on the trailing icon button dispatches `trailing`
  * from the host, with the factory's `{ value, event }`, bubbling and composed.
@@ -85,6 +87,26 @@ const inputAttribute =
     else c.setAttribute(name, v === true ? "" : String(v));
   };
 
+type TextSelection = readonly [number, number, "forward" | "backward" | "none"];
+
+const readSelection = (input: HTMLInputElement | HTMLTextAreaElement): TextSelection | null => {
+  try {
+    if (input.selectionStart === null || input.selectionEnd === null) return null;
+    return [input.selectionStart, input.selectionEnd, input.selectionDirection ?? "none"];
+  } catch {
+    return null;
+  }
+};
+
+const restoreSelection = (input: HTMLInputElement | HTMLTextAreaElement, selection: TextSelection | null): void => {
+  if (!selection) return;
+  try {
+    input.setSelectionRange(selection[0], selection[1], selection[2]);
+  } catch {
+    // Some input types (email, number) have no selection range.
+  }
+};
+
 // HTML counts these input types for implicit submission without a button.
 const blockingType = /^(text|search|tel|url|email|password|date|month|week|time|datetime-local|number)$/;
 
@@ -130,7 +152,33 @@ const textFieldSpec = {
     },
     density: { type: "string", config: "density", update: (c, v) => void c.setDensity(String(v ?? "default")) },
     label: { type: "string", config: "label" },
-    type: { type: "string", config: "type" },
+    type: {
+      type: "string",
+      config: "type",
+      update: (c, v, host) => {
+        const raw = v === null ? "" : String(v);
+        const multiline = raw === "multiline";
+        const input = c.input;
+        if ((input.localName === "textarea") !== multiline) return "recreate";
+        // Read the protection decision before changing the input's type.
+        const accepts = acceptsState(host, c);
+        const root = input.getRootNode() as ShadowRoot | Document;
+        const focused = root.activeElement === input;
+        const selection = readSelection(input);
+        if (input.localName === "input") input.setAttribute("type", raw || "text");
+        if (focused && (input.getRootNode() as ShadowRoot | Document).activeElement !== input) {
+          input.focus({ preventScroll: true });
+        }
+        restoreSelection(input, selection);
+        input.setAttribute(TEXT_ORIGIN, accepts ? "editable" : "protected");
+        const dir = resolveInputDir(host.getAttribute("type"), host.getAttribute("input-dir"));
+        if (dir) c.setAttribute("dir", dir);
+        else c.removeAttribute("dir");
+        const field = owner(c);
+        if (choices.has(field)) bindSuggestions(c, { suggestions: choices.get(field) });
+        c.updatePositions();
+      },
+    },
     // The default value: the inner input's own, which the live value follows
     // until it is edited, as natively. Not called once the element is dirty.
     value: {
