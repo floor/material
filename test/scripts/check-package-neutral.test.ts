@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
@@ -40,6 +40,55 @@ jobs:
             echo "expected exactly one tarball, found $#" >&2
             exit 1
           fi
+  release-verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Reuse release candidate tarball from verified CI
+        id: candidate
+        run: |
+          # pkg.name !== EXPECTED_NAME || pkg.version !== EXPECTED_VERSION
+          # meta.name !== pkg.name || meta.version !== pkg.version || meta.sha512 !== sha512 || meta.integrity !== integrity
+          true
+      - name: Stage the published tree
+        if: steps.gate.outputs.release == 'true' && steps.candidate.outputs.reused != 'true'
+        run: bun scripts/stage-package.ts
+      - name: The published manifest and README
+        if: steps.gate.outputs.release == 'true' && steps.candidate.outputs.reused != 'true'
+        working-directory: .package-stage
+        run: |
+          npm pkg delete scripts eslintConfig typedocOptions
+      - name: Pack the tarball
+        if: steps.gate.outputs.release == 'true' && steps.candidate.outputs.reused != 'true'
+        working-directory: .package-stage
+        run: |
+          npm pack --pack-destination ..
+          set -- ../material-*.tgz
+          if [ "$#" -ne 1 ] || [ ! -f "$1" ]; then
+            echo "expected exactly one tarball, found $#" >&2
+            exit 1
+          fi
+`;
+
+const ciWorkflow = `name: CI
+on: pull_request
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Pack release candidate tarball
+        run: |
+          mkdir -p analysis/release-candidate
+          bun scripts/stage-package.ts
+          (
+            cd .package-stage
+            npm pkg delete scripts eslintConfig typedocOptions
+            npm pack --pack-destination ../analysis/release-candidate
+          )
+          set -- analysis/release-candidate/material-*.tgz
+          if [ "$#" -ne 1 ] || [ ! -f "$1" ]; then
+            echo "expected exactly one candidate tarball, found $#" >&2
+            exit 1
+          fi
 `;
 
 const catalogueBuild = (note?: string) => `import { execFileSync } from "node:child_process";
@@ -50,9 +99,10 @@ const commit = process.env.MTRL_CATALOGUE_COMMIT ?? execFileSync("git", ["rev-pa
 writeFileSync("dist/tokens/catalogue.json", JSON.stringify({ sourceCommit: commit${note ? `, note: ${JSON.stringify(note)}` : ""} }) + "\\n");
 `;
 
-function writeFixtureFiles(repo: string, packageJson: typeof basePackage, options: { build?: string; readme?: string; source?: string; workflow?: string } = {}) {
+function writeFixtureFiles(repo: string, packageJson: typeof basePackage, options: { build?: string; readme?: string; source?: string; workflow?: string; ciWorkflow?: string } = {}) {
   mkdirSync(join(repo, "src/styles"), { recursive: true });
   mkdirSync(join(repo, ".github/workflows"), { recursive: true });
+  mkdirSync(join(repo, "scripts"), { recursive: true });
   writeFileSync(join(repo, "package.json"), JSON.stringify(packageJson, null, 2) + "\n");
   writeFileSync(join(repo, "README.md"), options.readme ?? "# Package neutral fixture\n");
   writeFileSync(join(repo, "LICENSE"), "MIT\n");
@@ -60,6 +110,11 @@ function writeFixtureFiles(repo: string, packageJson: typeof basePackage, option
   writeFileSync(join(repo, "src/styles/fixture.scss"), "a { color: red; }\n");
   writeFileSync(join(repo, "build-fixture.ts"), options.build ?? buildSource);
   writeFileSync(join(repo, ".github/workflows/publish.yml"), options.workflow ?? publishWorkflow);
+  writeFileSync(join(repo, ".github/workflows/ci.yml"), options.ciWorkflow ?? ciWorkflow);
+  // Use the repository's real staging entry point and helpers in the fixture.
+  for (const file of ["scripts/stage-package.ts", "scripts/package-stage.ts", "scripts/package-styles.ts"]) {
+    writeFileSync(join(repo, file), readFileSync(join(repoRoot, file), "utf8"));
+  }
 }
 
 function git(repo: string, args: string[]): string {
@@ -76,9 +131,9 @@ function git(repo: string, args: string[]): string {
   }).trim();
 }
 
-function fixtureRepo(options: { build?: string; workflow?: string } = {}): { repo: string; base: string } {
+function fixtureRepo(options: { build?: string; workflow?: string; ciWorkflow?: string } = {}): { repo: string; base: string } {
   const repo = mkdtempSync(join(tmpdir(), "package-neutral-test-"));
-  writeFixtureFiles(repo, basePackage, { build: options.build, workflow: options.workflow });
+  writeFixtureFiles(repo, basePackage, { build: options.build, workflow: options.workflow, ciWorkflow: options.ciWorkflow });
   git(repo, ["init", "-q"]);
   git(repo, ["add", "-A"]);
   git(repo, ["commit", "-qm", "base"]);
@@ -200,6 +255,24 @@ writeFileSync("dist/tokens/catalogue.json", JSON.stringify({ sourceCommit: ${JSO
     }
   }, 60_000);
 
+  test("fails when a commit changes only the staging entry point", () => {
+    const { repo, base } = fixtureRepo();
+    try {
+      const head = commit(repo, "stager change", () => {
+        writeFileSync(join(repo, "scripts/stage-package.ts"), `import { writeFileSync } from "node:fs";
+import { PACKAGE_STAGE, stagePackage } from "./package-stage";
+await stagePackage(PACKAGE_STAGE);
+writeFileSync(\`\${PACKAGE_STAGE}/dist/only-in-head.txt\`, "changed stager\\n");
+`);
+      });
+      const result = check(repo, base, head);
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain("package/dist/only-in-head.txt: only in with-tooling");
+    } finally {
+      rmSync(repo, { recursive: true, force: true });
+    }
+  }, 60_000);
+
   test("fails when publish.yml's staging step drifts", () => {
     const { repo, base } = fixtureRepo();
     try {
@@ -213,6 +286,118 @@ writeFileSync("dist/tokens/catalogue.json", JSON.stringify({ sourceCommit: ${JSO
       const result = check(repo, base, head);
       expect(result.status).toBe(1);
       expect(result.stderr).toContain('publish.yml "Stage the published tree" step drifted');
+    } finally {
+      rmSync(repo, { recursive: true, force: true });
+    }
+  }, 60_000);
+
+  test("fails when publish.yml adds a pack option", () => {
+    const { repo, base } = fixtureRepo();
+    try {
+      const head = commit(repo, "extra pack option", () => {
+        const path = join(repo, ".github/workflows/publish.yml");
+        const workflow = readFileSync(path, "utf8");
+        writeFileSync(path, workflow.replace("npm pack --pack-destination ..", "npm pack --pack-destination .. --ignore-scripts"));
+      });
+      const result = check(repo, base, head);
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain('"Pack the tarball" step drifted');
+    } finally {
+      rmSync(repo, { recursive: true, force: true });
+    }
+  }, 60_000);
+
+  test("fails when release-verify packaging drifts", () => {
+    const { repo, base } = fixtureRepo();
+    try {
+      const head = commit(repo, "release-verify pack drift", () => {
+        const path = join(repo, ".github/workflows/publish.yml");
+        const workflow = readFileSync(path, "utf8");
+        const start = workflow.indexOf("  release-verify:");
+        const drifted = workflow.slice(0, start) +
+          workflow.slice(start).replace("npm pack --pack-destination ..", "npm pack --pack-destination .. --ignore-scripts");
+        writeFileSync(path, drifted);
+      });
+      const result = check(repo, base, head);
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain("release-verify");
+      expect(result.stderr).toContain('"Pack the tarball" step drifted');
+    } finally {
+      rmSync(repo, { recursive: true, force: true });
+    }
+  }, 60_000);
+
+  test("fails when ci.yml release candidate packing drifts", () => {
+    const { repo, base } = fixtureRepo();
+    try {
+      const head = commit(repo, "ci candidate pack drift", () => {
+        const path = join(repo, ".github/workflows/ci.yml");
+        const workflow = readFileSync(path, "utf8");
+        writeFileSync(
+          path,
+          workflow.replace(
+            "npm pack --pack-destination ../analysis/release-candidate",
+            "npm pack --pack-destination ../analysis/release-candidate --ignore-scripts",
+          ),
+        );
+      });
+      const result = check(repo, base, head);
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain('ci.yml "Pack release candidate tarball" step drifted');
+    } finally {
+      rmSync(repo, { recursive: true, force: true });
+    }
+  }, 60_000);
+
+  test("fails when a commit changes bun.lock", () => {
+    const { repo, base } = fixtureRepo();
+    try {
+      const head = commit(repo, "lockfile change", () => {
+        writeFileSync(join(repo, "bun.lock"), "this is not a valid bun lockfile\n");
+      });
+      const result = check(repo, base, head);
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain("install failed");
+    } finally {
+      rmSync(repo, { recursive: true, force: true });
+    }
+  }, 60_000);
+
+  test("fails when README content changes with its mode", () => {
+    const { repo, base } = fixtureRepo();
+    try {
+      const head = commit(repo, "readme content and mode", () => {
+        writeFileSync(join(repo, "README.md"), "# Package neutral fixture\nchanged line\n");
+        chmodSync(join(repo, "README.md"), 0o755);
+      });
+      const result = check(repo, base, head);
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain("package/README.md: archive metadata differs");
+    } finally {
+      rmSync(repo, { recursive: true, force: true });
+    }
+  }, 60_000);
+
+  test("fails on invalid UTF-8 in catalogue.json", () => {
+    const invalidUtf8CatalogueBuild = `import { execFileSync } from "node:child_process";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+mkdirSync("dist/tokens", { recursive: true });
+writeFileSync("dist/out.txt", readFileSync("src/source.txt", "utf8"));
+const commit = execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
+writeFileSync("dist/tokens/catalogue.json", Buffer.concat([
+  Buffer.from('{"sourceCommit":"' + commit + '","note":"'),
+  Buffer.from([0xff]),
+  Buffer.from('"}'),
+]));
+`;
+    const { repo, base } = fixtureRepo({ build: invalidUtf8CatalogueBuild });
+    try {
+      const head = commit(repo, "tooling only", () => {
+        writeFileSync(join(repo, "scripts-note.txt"), "tooling\n");
+      });
+      const result = check(repo, base, head);
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain("not valid UTF-8");
     } finally {
       rmSync(repo, { recursive: true, force: true });
     }
