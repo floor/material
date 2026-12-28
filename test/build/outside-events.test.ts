@@ -47,7 +47,7 @@ const pr1584 = {
 };
 
 async function replay(
-  eventFile: string, pulls: Record<number, unknown>, eventName = "workflow_run", unreadableClaim?: number,
+  eventFile: string, pulls: Record<number, unknown>, eventName = "workflow_run", unreadableClaim?: number, outsideComments: string | undefined = "on",
 ) {
   const comments: Record<number, { id: number; user: { login: string; type: string }; body: string; created_at: string }[]> = {};
   const writes: { method: string; path: string; body?: string }[] = [];
@@ -134,7 +134,7 @@ async function replay(
       return Response.json({ message: "Not Found" }, { status: 404 });
     },
   });
-  const env = {
+  const env: Record<string, string | undefined> = {
     ...process.env,
     GITHUB_TOKEN: "test-token",
     GITHUB_REPOSITORY: "floor/material",
@@ -142,6 +142,8 @@ async function replay(
     GITHUB_EVENT_NAME: eventName,
     GITHUB_EVENT_PATH: fixture(eventFile),
   };
+  if (outsideComments === undefined) delete env.OUTSIDE_COMMENTS;
+  else env.OUTSIDE_COMMENTS = outsideComments;
   const run = async () => {
     const proc = Bun.spawn([process.execPath, script], { env, stdout: "pipe", stderr: "pipe" });
     const [stdout, stderr, exitCode] = await Promise.all([
@@ -176,6 +178,21 @@ test("replaying the recorded merged outside PR workflow_run payload thanks the a
     expect(replayRun.comments[1583]).toHaveLength(1);
   } finally {
     replayRun.cleanup();
+  }
+});
+
+test("the replay entry point writes no comment unless OUTSIDE_COMMENTS is exactly on", async () => {
+  for (const value of [undefined, "ON", "true"]) {
+    const replayRun = await replay("workflow-run-pr-1583-merged.json", { 1583: pr1583 }, "workflow_run", undefined, value);
+    try {
+      const result = await replayRun.run();
+      expect(result.exitCode, result.stderr).toBe(0);
+      expect(replayRun.writes.filter(write => write.method !== "GET" && write.path.includes("/comments"))).toEqual([]);
+      expect(replayRun.writes.some(write => write.path === "/repos/floor/material/issues/1583/labels")).toBe(true);
+      expect(replayRun.writes.some(write => write.path === `/repos/floor/material/commits/${pr1583.merge_commit_sha}/statuses`)).toBe(true);
+    } finally {
+      replayRun.cleanup();
+    }
   }
 });
 
