@@ -10,7 +10,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { namedEngines } from "../../browser-checks/named-engines";
 import { browserSpecs } from "../../scripts/browser-check-command";
-import { browserShards, checkExercises, checkTestInputs, checksOfScript, COVERS, elementIndex, FAST_TIER_VARIABLE, FULL_LABEL, GROUPS, NO_CHECK_OF_ITS_OWN, SMOKE, classify, componentFolders, componentImports, dependentsOf, hostGroups, readCorePaths, sanitizeSelectionReason, select, selectionPicks } from "../../scripts/ci-checks";
+import { browserShards, checkExercises, checksOfScript, COVERS, elementIndex, FAST_TIER_VARIABLE, FULL_LABEL, GROUPS, NO_CHECK_OF_ITS_OWN, SMOKE, classify, componentFolders, componentImports, dependentsOf, hostGroups, readCorePaths, sanitizeSelectionReason, select, selectionPicks } from "../../scripts/ci-checks";
 import { manifestPlacementFailures, mergeCheckManifests, parseCheckManifest, readCheckManifests, unknownManifestChecks } from "../../scripts/ci-check-manifests";
 
 const { YAML } = Bun as unknown as { YAML: { parse(text: string): unknown } };
@@ -615,62 +615,6 @@ describe("fork pull requests into next", () => {
     const file = "src/styles/components/_button.scss";
     const result = forkPick([file], { changedLines: diffFor(file, `-  "dialog";`) });
     expect(result).toMatchObject({ full: true, reason: "an import changed" });
-  });
-
-  test("no file in scripts/ or browser-checks/ builds a test/pages or test/fixtures path from a template string", async () => {
-    const templateInput = /`(?:\.\/)?(?:test\/pages|test\/fixtures)\/[^`]*\$\{/;
-    const hits: string[] = [];
-    for await (const file of new Bun.Glob("{scripts,browser-checks}/**/*.ts").scan({ cwd: "." })) {
-      if (templateInput.test(readFileSync(file, "utf8"))) hits.push(file);
-    }
-    expect(hits).toEqual([]);
-  });
-
-  test("test/pages and test/fixtures select the checks that read them, and unknown ones run everything", async () => {
-    const testInputs = await checkTestInputs(scripts);
-    const buttonPage = select({
-      files: ["test/pages/components/button/index.html"],
-      components, scripts, imports, elements, exercises, testInputs,
-      fastTier: false, base: "next", forkPr: true, corePaths, changedLines: "",
-    });
-    expect(buttonPage.full).toBe(false);
-    expect(buttonPage.checks).toContain("button-profile:check");
-
-    const knownFixture = select({
-      files: ["test/fixtures/shadow-host.ts"],
-      components, scripts, imports, elements, exercises, testInputs,
-      fastTier: false, base: "next", forkPr: true, corePaths, changedLines: "",
-    });
-    expect(knownFixture.full).toBe(false);
-    expect(knownFixture.checks).toEqual(["shadow-host:check"]);
-
-    const unknownFixture = select({
-      files: ["test/fixtures/unknown-browser-fixture.ts"],
-      components, scripts, imports, elements, exercises, testInputs,
-      fastTier: false, base: "next", forkPr: true, corePaths, changedLines: "",
-    });
-    expect(unknownFixture.full).toBe(true);
-
-    const sharedPage = select({
-      files: ["test/pages/shared/harness.js"],
-      components, scripts, imports, elements, exercises, testInputs,
-      fastTier: false, base: "next", forkPr: true, corePaths, changedLines: "",
-    });
-    expect(sharedPage.full).toBe(true);
-
-    const crossComponentInputs = new Map<string, ReadonlySet<string>>([
-      ["test/pages/components/slider/", new Set(["tabs:check"])],
-    ]);
-    const classified = classify("test/pages/components/slider/index.html", components, scripts, elements, crossComponentInputs);
-    expect(classified).toEqual({ kind: "component", name: "slider", checks: ["tabs:check"] });
-    const crossSelected = select({
-      files: ["test/pages/components/slider/index.html"],
-      components, scripts, imports, elements, exercises, testInputs: crossComponentInputs,
-      fastTier: false, base: "next", forkPr: true, corePaths, changedLines: "",
-    });
-    expect(crossSelected.full).toBe(false);
-    expect(crossSelected.checks).toContain("slider:check");
-    expect(crossSelected.checks).toContain("tabs:check");
   });
 
   test("sanitizeSelectionReason neutralizes workflow commands, HTML, and markdown from fork file names", () => {

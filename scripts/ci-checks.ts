@@ -1,15 +1,13 @@
 // scripts/ci-checks.ts
 //
-// Which browser checks a run of CI needs. Fork pull requests into `next` run
-// the fast tier: the checks of the components their diff touches plus a small
-// smoke set (any corePath, selector, manifest, workflow, shared, or unknown
-// file runs the full matrix). That is safe without a merge queue because every
-// outside change lands through our own gate, which runs the selected checks
-// again plus the whole suite. On a fork's `pull_request` run GitHub uses the
-// pull request's own workflow file, so a fork that edits `ci.yml` can skip
-// anything; our own gate at the exact head is the enforcement boundary, and
-// any diff touching `.github/**` or the selector is surfaced in triage/gates.
-// Same-repo pull requests into `main` still wait on `CI_FAST_TIER=1`.
+// Which browser checks a run of CI needs. A pull request runs the fast tier:
+// the checks of the components its diff touches, and a small smoke set. The
+// full matrix runs where a merge is decided: in the merge queue
+// (`merge_group`), on a push to main, nightly, and on a pull request that
+// carries the `full-ci` label. The fast tier is off until the repository
+// variable CI_FAST_TIER is `1`: before that every pull request runs the full
+// matrix, as it always did. Fork pull requests into `next` take the fast tier
+// automatically, selecting from the archived base commit.
 //
 // The browser matrix lives here, not in the workflow: the `changes` job runs
 // `bun scripts/ci-checks.ts select` and hands the result to the `browser` job
@@ -450,46 +448,16 @@ const matchesCorePath = (file: string, corePaths: readonly string[]): boolean =>
 export const checksOfScript = (file: string, scripts: Readonly<Record<string, string>>): string[] =>
   everyCheck().filter((check) => (scripts[check] ?? "").split(/\s+/).includes(file));
 
-/** Checks whose scanned scripts or browser-checks reference a `test/pages/` or `test/fixtures/` path. */
-const checksReadingTestInput = (file: string, testInputs?: ReadonlyMap<string, ReadonlySet<string>>): string[] => {
-  if (!testInputs) return [];
-  const matched = new Set<string>();
-  const noTs = file.endsWith(".ts") ? file.slice(0, -3) : file;
-  for (const [ref, checks] of testInputs) {
-    if (ref === file || ref === noTs || (ref.endsWith("/") && file.startsWith(ref))) {
-      for (const check of checks) matched.add(check);
-    }
-  }
-  return [...matched];
-};
-
 /**
  * What one changed file asks for: nothing (a document, a unit test, a pin
  * another job verifies), some checks, a component, or the full matrix.
  */
-export const classify = (
-  file: string,
-  components: ReadonlySet<string>,
-  scripts: Readonly<Record<string, string>>,
-  elements?: ElementIndex,
-  testInputs?: ReadonlyMap<string, ReadonlySet<string>>,
-):
-  { kind: "none" } | { kind: "full"; why: string } | { kind: "component"; name: string; checks?: string[] } | { kind: "checks"; checks: string[] } => {
+export const classify = (file: string, components: ReadonlySet<string>, scripts: Readonly<Record<string, string>>, elements?: ElementIndex):
+  { kind: "none" } | { kind: "full"; why: string } | { kind: "component"; name: string } | { kind: "checks"; checks: string[] } => {
   if (NEUTRAL.has(file)) return { kind: "none" };
   // README.md holds examples a browser check runs.
   if (file === "README.md") return { kind: "checks", checks: ["readme-browser:check"] };
   if (file.endsWith(".md") || file.startsWith("docs/") || file.startsWith(".changes/") || file.startsWith(".github/ISSUE_TEMPLATE/")) return { kind: "none" };
-  // Browser checks read test/pages/** and test/fixtures/**: map to the checks
-  // that read them (plus the component page they belong to); unknown -> full.
-  if (file.startsWith("test/pages/") || file.startsWith("test/fixtures/")) {
-    const readers = checksReadingTestInput(file, testInputs);
-    const pageComponent = /^test\/pages\/components\/([^/]+)\//.exec(file)?.[1];
-    if (pageComponent && components.has(pageComponent)) {
-      return readers.length ? { kind: "component", name: pageComponent, checks: readers } : { kind: "component", name: pageComponent };
-    }
-    if (readers.length) return { kind: "checks", checks: readers };
-    return { kind: "full", why: file };
-  }
   // Unit tests run whole in their own job.
   if (file.startsWith("test/")) return { kind: "none" };
   // A component's own folder, its stylesheet and its custom element
@@ -553,33 +521,27 @@ export const componentImports = async (components: ReadonlySet<string>): Promise
     if (!set) imports.set(from, (set = new Set()));
     set.add(to);
   };
-  const compDir = "src/components";
-  if (existsSync(compDir)) {
-    for await (const file of new Bun.Glob("**/*.{ts,tsx}").scan({ cwd: compDir })) {
-      const owner = file.split("/")[0]!;
-      if (!components.has(owner)) continue;
-      const text = await Bun.file(join(compDir, file)).text();
-      for (const match of text.matchAll(/(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)["']([^"']+)["']/g)) {
-        const specifier = match[1]!;
-        if (!specifier.startsWith(".")) continue;
-        const target = posix.normalize(posix.join("src/components", posix.dirname(file), specifier));
-        if (target === "src/components" || target === "src/components/index" || target === "src/components/index.ts") add(owner, "*");
-        const folder = /^src\/components\/([^/]+)/.exec(target)?.[1];
-        if (folder && components.has(folder)) add(owner, folder);
-      }
+  for await (const file of new Bun.Glob("**/*.{ts,tsx}").scan({ cwd: "src/components" })) {
+    const owner = file.split("/")[0]!;
+    if (!components.has(owner)) continue;
+    const text = await Bun.file(join("src/components", file)).text();
+    for (const match of text.matchAll(/(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)["']([^"']+)["']/g)) {
+      const specifier = match[1]!;
+      if (!specifier.startsWith(".")) continue;
+      const target = posix.normalize(posix.join("src/components", posix.dirname(file), specifier));
+      if (target === "src/components" || target === "src/components/index" || target === "src/components/index.ts") add(owner, "*");
+      const folder = /^src\/components\/([^/]+)/.exec(target)?.[1];
+      if (folder && components.has(folder)) add(owner, folder);
     }
   }
-  const styleDir = "src/styles/components";
-  if (existsSync(styleDir)) {
-    for await (const file of new Bun.Glob("_*.scss").scan({ cwd: styleDir })) {
-      const owner = file.replace(/^_|\.scss$/g, "");
-      if (!components.has(owner)) continue;
-      const text = await Bun.file(join(styleDir, file)).text();
-      for (const spec of sassImportSpecs(text)) {
-        const name = posix.basename(spec).replace(/^_|\.scss$/g, "");
-        // Only a sibling stylesheet: `../abstract/…` and `sass:…` are not components.
-        if (/^\.?\/?_?[\w-]+(?:\.scss)?$/.test(spec) && components.has(name)) add(owner, name);
-      }
+  for await (const file of new Bun.Glob("_*.scss").scan({ cwd: "src/styles/components" })) {
+    const owner = file.replace(/^_|\.scss$/g, "");
+    if (!components.has(owner)) continue;
+    const text = await Bun.file(join("src/styles/components", file)).text();
+    for (const spec of sassImportSpecs(text)) {
+      const name = posix.basename(spec).replace(/^_|\.scss$/g, "");
+      // Only a sibling stylesheet: `../abstract/…` and `sass:…` are not components.
+      if (/^\.?\/?_?[\w-]+(?:\.scss)?$/.test(spec) && components.has(name)) add(owner, name);
     }
   }
   return imports;
@@ -589,28 +551,22 @@ export const componentImports = async (components: ReadonlySet<string>): Promise
  * The custom element tags to the component they wrap, read from src/elements:
  * each element file maps its tags (`"m-carousel"`) to its class and its
  * component imports name the component it wraps (`../components/carousel/…`).
- * `byFile` keys `src/elements/<name>.ts`; `allByFile` records every component
- * folder that element source imports.
+ * `byFile` keys `src/elements/<name>.ts`.
  */
 export interface ElementIndex {
   byTag: ReadonlyMap<string, string>;
   byFile: ReadonlyMap<string, string>;
-  allByFile?: ReadonlyMap<string, ReadonlySet<string>>;
 }
 
 const ELEMENT_COMPONENT_OVERRIDES: Readonly<Record<string, string>> = {
   // File -> component when neither the file name nor a single import settles it.
 };
 
-/** All component folders an element source imports directly. */
-const elementImportedComponents = (text: string, components: ReadonlySet<string>): string[] =>
-  [...new Set([...text.matchAll(/["']\.\.\/components\/([^/"']+)/g)]
-    .map(match => match[1]!)
-    .filter(name => components.has(name)))];
-
 /** The component one element source wraps, from its component imports. */
 export const elementComponentOf = (file: string, text: string, components: ReadonlySet<string>): string | undefined => {
-  const candidates = elementImportedComponents(text, components);
+  const candidates = [...new Set([...text.matchAll(/["']\.\.\/components\/([^/"']+)/g)]
+    .map(match => match[1]!)
+    .filter(name => components.has(name)))];
   if (candidates.length === 0) return undefined;
   const fileComponent = file.replace(/^.*\//, "").replace(/\.ts$/, "");
   if (candidates.includes(fileComponent)) return fileComponent;
@@ -624,25 +580,18 @@ export const elementIndex = async (
   components: ReadonlySet<string>,
   readText: (path: string) => string | Promise<string> = path => Bun.file(path).text(),
 ): Promise<ElementIndex> => {
-  const read = readText;
   const byTag = new Map<string, string>();
   const byFile = new Map<string, string>();
-  const allByFile = new Map<string, ReadonlySet<string>>();
-  const elementsDir = "src/elements";
-  if (existsSync(elementsDir)) {
-    for await (const file of new Bun.Glob("*.ts").scan({ cwd: elementsDir })) {
-      if (file === "index.ts") continue;
-      const path = `src/elements/${file}`;
-      const text = await read(path);
-      const imported = elementImportedComponents(text, components);
-      if (imported.length) allByFile.set(path, new Set(imported));
-      const component = elementComponentOf(path, text, components);
-      if (!component) continue;
-      byFile.set(path, component);
-      for (const match of text.matchAll(/["'](m-[a-z0-9-]+)["']/g)) byTag.set(match[1]!, component);
-    }
+  for await (const file of new Bun.Glob("*.ts").scan({ cwd: "src/elements" })) {
+    if (file === "index.ts") continue;
+    const path = `src/elements/${file}`;
+    const text = await readText(path);
+    const component = elementComponentOf(path, text, components);
+    if (!component) continue;
+    byFile.set(path, component);
+    for (const match of text.matchAll(/["'](m-[a-z0-9-]+)["']/g)) byTag.set(match[1]!, component);
   }
-  return { byTag, byFile, allByFile };
+  return { byTag, byFile };
 };
 
 /**
@@ -687,18 +636,17 @@ export const checkExercises = async (
   const refsOfFile = new Map<string, Set<string>>();
   const refsOf = async (rawPath: string): Promise<Set<string>> => {
     const path = posix.normalize(rawPath);
-    const fullPath = path;
     // Only modules under scripts/, browser-checks/ and test/fixtures/ are
     // scanned; a src/ or dist/ reference is a component ref, already collected
     // by the patterns above.
-    if (SKIP_EXERCISE_MODULES.has(path) || !(path.startsWith("scripts/") || path.startsWith("browser-checks/") || path.startsWith("test/fixtures/")) || !path.endsWith(".ts") || !existsSync(fullPath)) {
+    if (SKIP_EXERCISE_MODULES.has(path) || !(path.startsWith("scripts/") || path.startsWith("browser-checks/") || path.startsWith("test/fixtures/")) || !path.endsWith(".ts") || !existsSync(path)) {
       return new Set();
     }
     let refs = refsOfFile.get(path);
     if (!refs) {
       refs = new Set();
       refsOfFile.set(path, refs); // set before recursing: cycles stop here
-      const text = await Bun.file(fullPath).text();
+      const text = await Bun.file(path).text();
       for (const match of text.matchAll(/(?:src|dist)\/components\/([a-z0-9-]+)\//g)) if (components.has(match[1]!)) refs.add(match[1]!);
       for (const match of text.matchAll(/src\/styles\/(?:components|elements)\/_([a-z0-9-]+)\.scss/g)) if (components.has(match[1]!)) refs.add(match[1]!);
       for (const match of text.matchAll(/dist\/(?:styles|elements\/css|elements)\/([a-z0-9-]+)\.(?:css|js)/g)) {
@@ -758,62 +706,6 @@ export const checkExercises = async (
   return exercises;
 };
 
-/**
- * Maps each `test/pages/...` or `test/fixtures/...` path (or directory prefix)
- * referenced by a browser check's scripts/modules to the checks that read it.
- */
-export const checkTestInputs = async (
-  scripts: Readonly<Record<string, string>>,
-): Promise<Map<string, ReadonlySet<string>>> => {
-  const inputsOfFile = new Map<string, Set<string>>();
-  const inputsOf = async (rawPath: string): Promise<Set<string>> => {
-    const path = posix.normalize(rawPath);
-    const fullPath = path;
-    if (SKIP_EXERCISE_MODULES.has(path) || !(path.startsWith("scripts/") || path.startsWith("browser-checks/") || path.startsWith("test/fixtures/")) || !path.endsWith(".ts") || !existsSync(fullPath)) {
-      return new Set();
-    }
-    let found = inputsOfFile.get(path);
-    if (!found) {
-      found = new Set();
-      inputsOfFile.set(path, found);
-      const text = await Bun.file(fullPath).text();
-      for (const match of text.matchAll(/["']\/?(test\/(?:pages|fixtures)\/[\w./-]+)["']/g)) {
-        found.add(posix.normalize(match[1]!));
-      }
-      const locals: string[] = [];
-      for (const match of text.matchAll(/(?:from\s*|import\s*\(\s*)["'](\.{1,2}\/[^"']+)["']/g)) {
-        const target = posix.join(posix.dirname(path), match[1]!);
-        locals.push(target.endsWith(".ts") ? target : `${target}.ts`);
-      }
-      for (const match of text.matchAll(/["'](scripts\/[\w./-]+\.ts)["']/g)) locals.push(match[1]!);
-      for (const match of text.matchAll(/["'](test\/fixtures\/[\w./-]+?)(?:\.ts)?["']/g)) {
-        const target = match[1]!;
-        const norm = target.endsWith(".ts") ? target : `${target}.ts`;
-        found.add(norm);
-        locals.push(norm);
-      }
-      for (const match of text.matchAll(/scripts\/([\w.-]+)\$\{[^}]*\}\.ts/g)) {
-        for await (const file of new Bun.Glob(`scripts/${match[1]!}*.ts`).scan({ cwd: "." })) locals.push(file);
-      }
-      for (const target of locals) {
-        for (const ref of await inputsOf(target)) found.add(ref);
-      }
-    }
-    return found;
-  };
-  const byInput = new Map<string, Set<string>>();
-  for (const check of everyCheck()) {
-    for (const match of (scripts[check] ?? "").matchAll(/((?:scripts|browser-checks)\/[\w./-]+\.ts)/g)) {
-      for (const ref of await inputsOf(match[1]!)) {
-        let set = byInput.get(ref);
-        if (!set) byInput.set(ref, (set = new Set()));
-        set.add(check);
-      }
-    }
-  }
-  return byInput;
-};
-
 /** The components that import any of `names`, directly or through other components. */
 export const dependentsOf = (names: ReadonlySet<string>, imports: Imports): Set<string> => {
   const reached = new Set(names);
@@ -850,7 +742,7 @@ export interface SelectInput {
   forkPr?: boolean;
   /** Core path globs (from `.github/merge-evidence-rules.json`); any match forces the full matrix on a fork PR. */
   corePaths?: readonly string[];
-  /** The fork PR diff text (`git diff --text base...head`); a src import change runs everything. */
+  /** The fork PR diff text (`git diff --text base...head`); a src import or quoted stylesheet line runs everything. */
   changedLines?: string;
   /** Release PR scope (`minor`, `patch`, `docs`), set for `release/*` PRs into `main`. */
   releaseType?: "minor" | "patch" | "docs";
@@ -870,8 +762,6 @@ export interface SelectInput {
   elements?: ElementIndex;
   /** The components each check exercises, from `checkExercises`. */
   exercises?: ReadonlyMap<string, ReadonlySet<string>>;
-  /** `test/pages/` and `test/fixtures/` paths to the checks that read them, from `checkTestInputs`. */
-  testInputs?: ReadonlyMap<string, ReadonlySet<string>>;
 }
 
 const NO_ELEMENTS: ElementIndex = { byTag: new Map(), byFile: new Map() };
@@ -889,7 +779,7 @@ export const sanitizeSelectionReason = (reason: string): string =>
 
 const IMPORT_CHANGE = /\b(?:import|require)\b|@(?:use|import|forward)\b|\bload-css\b|\bexport\b[^;\n]*\bfrom\b|["'`](?:\.\.?\/)/;
 
-/** True when any added or removed line in a changed src/ file carries an import or relative path. */
+/** True when any added or removed line in a changed src/ file carries an import, relative path or (in a stylesheet) a quote. */
 export function srcImportChanged(changedLines: string): boolean {
   let files: string[] = [];
   for (const line of changedLines.split("\n")) {
@@ -905,12 +795,14 @@ export function srcImportChanged(changedLines: string): boolean {
     }
     if (!line.startsWith("+") && !line.startsWith("-")) continue;
     if (!files.some((file) => file.startsWith("src/"))) continue;
-    if (IMPORT_CHANGE.test(line.slice(1))) return true;
+    const changed = line.slice(1);
+    if (IMPORT_CHANGE.test(changed)) return true;
+    if (files.some((file) => file.endsWith(".scss")) && /["'`]/.test(changed)) return true;
   }
   return false;
 }
 
-export const select = ({ files, event, ref, labels = [], runAll = false, fastTier = false, base, forkPr = false, corePaths, changedLines, releaseType, packageJsonVersionOnly = false, hotPathImporters, covers = COVERS, noCheckOfItsOwn = NO_CHECK_OF_ITS_OWN, components, scripts, imports, elements = NO_ELEMENTS, exercises = NO_EXERCISES, testInputs }: SelectInput): Selection => {
+export const select = ({ files, event, ref, labels = [], runAll = false, fastTier = false, base, forkPr = false, corePaths, changedLines, releaseType, packageJsonVersionOnly = false, hotPathImporters, covers = COVERS, noCheckOfItsOwn = NO_CHECK_OF_ITS_OWN, components, scripts, imports, elements = NO_ELEMENTS, exercises = NO_EXERCISES }: SelectInput): Selection => {
   if (!files) {
     if (event === "push" && ref === "refs/heads/next") {
       const matrix = hostGroups();
@@ -944,6 +836,7 @@ export const select = ({ files, event, ref, labels = [], runAll = false, fastTie
   if (runAll) return whole("the workflow asked for every check");
   if (forkFast) {
     if (changedLines === undefined) return whole("the changed lines are missing");
+    if (files.some((file) => file.startsWith("test/pages/") || file.startsWith("test/fixtures/"))) return whole("a test page changed");
     if (srcImportChanged(changedLines)) return whole("an import changed");
   }
   const checks = new Set<string>();
@@ -963,19 +856,13 @@ export const select = ({ files, event, ref, labels = [], runAll = false, fastTie
       if (!affected?.size && !directChecks?.size) sharedInputs.push(file);
       continue;
     }
-    const asked = classify(file, components, scripts, elements, testInputs);
+    const asked = classify(file, components, scripts, elements);
     if (asked.kind === "full") {
       if (!scopedPatch) return whole(`${asked.why} is shared, or unknown to scripts/ci-checks.ts`);
       if (!affected?.size && !directChecks?.size) sharedInputs.push(file);
     }
     if (asked.kind === "checks") for (const check of asked.checks) checks.add(check);
-    if (asked.kind === "component") {
-      changed.add(asked.name);
-      // Include every component imported by a changed element source, and any
-      // direct browser-check readers returned alongside a component page.
-      for (const extra of elements.allByFile?.get(file) ?? []) changed.add(extra);
-      for (const check of asked.checks ?? []) checks.add(check);
-    }
+    if (asked.kind === "component") changed.add(asked.name);
   }
   if (sharedInputs.length) {
     return whole(`every check depends on ${sharedInputs.join(", ")}`);
@@ -1588,9 +1475,7 @@ export const FAST_TIER_VARIABLE = "CI_FAST_TIER";
 /** The folders of src/components, read from the checkout. */
 export const componentFolders = async (): Promise<Set<string>> => {
   const names = new Set<string>();
-  const dir = "src/components";
-  if (!existsSync(dir)) return names;
-  for await (const path of new Bun.Glob("*/").scan({ cwd: dir, onlyFiles: false })) names.add(path.replace(/\/$/, ""));
+  for await (const path of new Bun.Glob("*/").scan({ cwd: "src/components", onlyFiles: false })) names.add(path.replace(/\/$/, ""));
   return names;
 };
 
@@ -2050,8 +1935,7 @@ if (import.meta.main && process.argv[2] === "select") {
   const changedLines = linesPath && existsSync(linesPath) ? readFileSync(linesPath, "utf8") : undefined;
   const imports = await componentImports(components);
   const exercises = await checkExercises(scripts, components, elements);
-  const testInputs = await checkTestInputs(scripts);
-  const commonInput = {
+  const result = select({
     files,
     event,
     ref: process.env.CI_REF || undefined,
@@ -2065,15 +1949,11 @@ if (import.meta.main && process.argv[2] === "select") {
     releaseType,
     packageJsonVersionOnly: process.env.CI_PACKAGE_JSON_VERSION_ONLY === "true",
     hotPathImporters: releaseType === "patch" ? collectHotPathImporters(".", components, elements) : undefined,
-    scripts,
-  };
-  const result = select({
-    ...commonInput,
     components,
+    scripts,
     imports,
     elements,
     exercises,
-    testInputs,
   });
   // Machine mode: exactly one line, the picks the human output names, sorted
   // and unique. TeamCLI reads it, and refuses an empty list, so a diff that
