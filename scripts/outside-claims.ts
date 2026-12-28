@@ -181,7 +181,7 @@ export function checkOutsideClaims(
   const pulls = conflicts.map(conflict => `#${conflict.pull}`).join(", ");
   const carries = conflicts.map(conflict => `"Carries #${conflict.pull}"`).join(", ");
   return {
-    conflict: `Fixes ${issues.map(number => `#${number}`).join(", ")} with open outside PR ${pulls}; merge their branch into ours and add ${carries} to this PR body, or wait for it to close.`,
+    conflict: `Fixes ${issues.map(number => `#${number}`).join(", ")} with open outside PR ${pulls}; merge their branch into ours with ${carries}, or once it closes comment to re-run merge-evidence.`,
     notices,
   };
 }

@@ -360,6 +360,8 @@ async function reconcileClaims(
 ) {
   const desired = new Set<number>();
   const openPullsWithRefs: Pull[] = [];
+  // A failed read anywhere in this run means desired may be incomplete: never remove claims.
+  let skipRemovals = errors.length > 0;
   for (const listed of openPulls) {
     if (listed.state !== "open" || !outside(listed)) {
       openPullsWithRefs.push(listed);
@@ -387,6 +389,7 @@ async function reconcileClaims(
       for (const number of links.issues) desired.add(number);
     } catch (error) {
       errors.push(`PR #${listed.number} claims: ${errorMessage(error)}`);
+      skipRemovals = true;
     }
   }
   const cache = new Map<number, IssueInfo | null>();
@@ -396,7 +399,7 @@ async function reconcileClaims(
     if (issue.pull_request || typeof issue.number !== "number") continue;
     cache.set(issue.number, issue);
     labeledNumbers.add(issue.number);
-    if (!desired.has(issue.number)) await removeClaim(api, issue.number, issue);
+    if (!skipRemovals && !desired.has(issue.number)) await removeClaim(api, issue.number, issue);
   }
   for (const number of desired) {
     if (labeledNumbers.has(number)) continue;
@@ -426,30 +429,28 @@ const empty = "No open outside pull requests.";
 interface Queue { number: number; body: string; title: string }
 
 async function readClosingIssuesReferences(api: Request, number: number): Promise<number[]> {
-  try {
-    const [owner, name] = repository.split("/");
-    const data = await graphql(
-      api,
-      `query($owner: String!, $name: String!, $number: Int!) {
-        repository(owner: $owner, name: $name) {
-          pullRequest(number: $number) {
-            closingIssuesReferences(first: 10) {
-              nodes { number repository { nameWithOwner } }
-            }
+  const [owner, name] = repository.split("/");
+  const data = await graphql(
+    api,
+    `query($owner: String!, $name: String!, $number: Int!) {
+      repository(owner: $owner, name: $name) {
+        pullRequest(number: $number) {
+          closingIssuesReferences(first: 10) {
+            nodes { number repository { nameWithOwner } }
           }
         }
-      }`,
-      { owner, name, number },
-    );
-    const nodes = data?.repository?.pullRequest?.closingIssuesReferences?.nodes;
-    if (!Array.isArray(nodes)) return [];
-    return nodes
-      .filter((node: { number?: unknown; repository?: { nameWithOwner?: string } }) =>
-        typeof node?.number === "number" && (!node.repository?.nameWithOwner || node.repository.nameWithOwner === repository))
-      .map((node: { number: number }) => node.number);
-  } catch {
-    return [];
-  }
+      }
+    }`,
+    { owner, name, number },
+  );
+  const prData = data?.repository?.pullRequest;
+  if (prData === null) return [];
+  const nodes = prData?.closingIssuesReferences?.nodes;
+  if (!Array.isArray(nodes)) throw new Error(`Could not read closingIssuesReferences for PR #${number}`);
+  return nodes
+    .filter((node: { number?: unknown; repository?: { nameWithOwner?: string } }) =>
+      typeof node?.number === "number" && (!node.repository?.nameWithOwner || node.repository.nameWithOwner === repository))
+    .map((node: { number: number }) => node.number);
 }
 
 async function graphql(api: Request, query: string, variables = {}) {
