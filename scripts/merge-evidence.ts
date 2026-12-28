@@ -857,13 +857,17 @@ function releaseCarryRecord(message: string) {
     ((record || legacy) && !Number.isSafeInteger(number));
   if (invalid) return { invalid: true } as const;
   if (record) return { number, sha: record[2]! };
-  if (legacy) return { number, sha: legacy[2]!, base: legacy[3]! };
+  if (legacy) return { number, sha: legacy[2]!, base: legacy[3]!, cherry };
   return { sha: cherry };
 }
 
 function mergedReleaseSource(pull: ReleasePullSource, repository: string): boolean {
-  return (pull.merged === true || typeof pull.merged_at === "string") &&
-    pull.base?.repo?.full_name === repository && FULL_SHA.test(pull.merge_commit_sha ?? "");
+  const timestamp = pull.merged_at;
+  const parsed = typeof timestamp === "string" ? Date.parse(timestamp) : NaN;
+  const datedMerge = typeof timestamp === "string" && Number.isFinite(parsed) &&
+    new Date(parsed).toISOString() === timestamp.replace(/(:\d{2})Z$/, "$1.000Z");
+  return pull.merged !== false && (pull.merged === true || datedMerge) &&
+    (timestamp == null || datedMerge) && pull.base?.repo?.full_name === repository && FULL_SHA.test(pull.merge_commit_sha ?? "");
 }
 
 function completeReleaseSource(source: ReleaseSourceEvidence): boolean {
@@ -875,12 +879,14 @@ function completeReleaseSource(source: ReleaseSourceEvidence): boolean {
 }
 
 function releasePatch(files: ReleaseCommitFile[]): string | null {
+  if (files.length === 0) return null;
   const entries = [];
   for (const file of files) {
     const names = [file.filename, ...(file.previous_filename ? [file.previous_filename] : [])];
     if (names.every(name => name !== "package.json" && releaseBookkeepingFile(name))) continue;
     if (!file.status) return null;
-    const lines = file.patch?.split("\n").filter(line => /^[+-]/.test(line));
+    const lines = file.patch?.split("\n").map(line =>
+      line.replace(/^@@ -\d+(?:,\d+)? \+\d+(?:,\d+)? @@/, "@@"));
     if (lines && (lines.filter(line => line.startsWith("+")).length !== file.additions ||
         lines.filter(line => line.startsWith("-")).length !== file.deletions)) return null;
     if (!lines && !FULL_SHA.test(file.sha ?? "")) return null;
@@ -913,7 +919,7 @@ async function releaseSourceLabs(input: EvidenceInput, commits: Commit[], missin
   const history = Math.max(input.commits.length, pull.commits ?? 0) >= PR_COMMITS_CAP
     ? (await readAvailable(() => input.readReleaseHistory?.(pull.base.sha, input.head) ?? null)).value
     : commits;
-  if (!history || (typeof pull.commits === "number" && history.length !== pull.commits)) {
+  if (!history || !Number.isSafeInteger(pull.commits) || history.length === 0 || history.length !== pull.commits) {
     missing.push("release source history could not be read completely");
     return [];
   }
@@ -949,6 +955,11 @@ async function releaseSourceLabs(input: EvidenceInput, commits: Commit[], missin
         unreadable = true;
         continue;
       }
+      if (record.cherry && record.cherry !== source.pull.merge_commit_sha) {
+        refused.push(`release commit ${short}: carried PR #${number} has a contradictory cherry-pick source`);
+        unreadable = true;
+        continue;
+      }
       const matches = record.base !== undefined
         ? source.pull.base.sha === record.base && source.pull.head.sha === sourceSha
         : source.pull.merge_commit_sha === sourceSha || source.commits.some(entry => entry.sha === sourceSha);
@@ -977,7 +988,7 @@ async function releaseSourceLabs(input: EvidenceInput, commits: Commit[], missin
     }
     const { value: files } = await readAvailable(() => input.readReleaseFiles?.(commit.sha) ?? null);
     const names = files?.flatMap(file => file.previous_filename ? [file.filename, file.previous_filename] : [file.filename]);
-    if (!names) {
+    if (!names?.length) {
       missing.push(`release commit ${short} has an unreadable file list`);
     } else if (names.some(file => !releaseBookkeepingFile(file))) {
       refused.push(`release commit ${short} changes files outside release bookkeeping without a verified source PR`);

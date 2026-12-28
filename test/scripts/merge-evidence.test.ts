@@ -1512,6 +1512,58 @@ describe("merge evidence", () => {
       expect(result.refused.join("\n")).toContain("replay of carried PR #2353 differs from its source changes");
     });
 
+    test("matches patch context while allowing hunk offsets to differ", async () => {
+      const evidence = shipped(["Grok 4.7", "GLM 5"]);
+      evidence.readReleaseFiles = sha => [{
+        filename: "src/core/config/component.ts", status: "modified", additions: 1, deletions: 1,
+        patch: `@@ -${sha === sourceMerge ? 41 : 5},3 +${sha === sourceMerge ? 41 : 5},3 @@\n before context\n-before\n+after\n after context`,
+      }];
+      const valid = await verifyEvidence(evidence);
+      expect(valid.ok, valid.gaps.join("\n")).toBe(true);
+      const read = evidence.readReleaseFiles;
+      evidence.readReleaseFiles = async sha => (await read(sha))!.map(file => ({
+        ...file, patch: sha === sourceMerge ? file.patch!.replace("before context", "different context") : file.patch,
+      }));
+      const result = await verifyEvidence(evidence);
+      expect(result.refused.join("\n")).toContain("replay of carried PR #2353 differs from its source changes");
+    });
+
+    test("requires a trustworthy release commit count", async () => {
+      const evidence = shipped(["Grok 4.7", "GLM 5"]);
+      delete evidence.pull.commits;
+      const result = await verifyEvidence(evidence);
+      expect(result.pending, result.gaps.join("\n")).toBe(true);
+      expect(result.missing.join("\n")).toContain("release source history could not be read completely");
+    });
+
+    test("rejects contradictory legacy carry and cherry-pick declarations", async () => {
+      const evidence = shipped(["Grok 4.7", "GLM 5"]);
+      evidence.commits[0]!.commit.message += `\n(cherry picked from commit ${"a".repeat(40)})`;
+      const result = await verifyEvidence(evidence);
+      expect(result.refused.join("\n")).toContain("contradictory cherry-pick source");
+    });
+
+    test("does not infer bookkeeping from an empty file list", async () => {
+      const evidence = shipped(["Grok 4.7", "GLM 5"]);
+      evidence.commits[0]!.commit.message = "chore: update release artifacts\n\nAgent: GPT Sol 6.2 · builder";
+      evidence.readReleaseAssociations = () => [];
+      evidence.readReleaseFiles = () => [];
+      const result = await verifyEvidence(evidence);
+      expect(result.pending, result.gaps.join("\n")).toBe(true);
+      expect(result.missing.join("\n")).toContain("unreadable file list");
+    });
+
+    test("does not infer a merge from a malformed merged_at value", async () => {
+      const evidence = shipped(["Grok 4.7", "GLM 5"]);
+      const read = evidence.readReleasePull!;
+      evidence.readReleasePull = async number => {
+        const source = (await read(number))!;
+        return { ...source, pull: { ...source.pull, merged: undefined, merged_at: "not a timestamp" } };
+      };
+      const result = await verifyEvidence(evidence);
+      expect(result.refused.join("\n")).toContain("carried PR #2353 is not a merged PR");
+    });
+
     test("refuses untracked code even when the body names a carried PR", async () => {
       const evidence = shipped(["Grok 4.7", "GLM 5"]);
       evidence.pull.body = "Carries #2353";
@@ -2988,6 +3040,7 @@ describe("merge evidence", () => {
       head: head3220,
       pull: {
         number: 2099,
+        commits: 1,
         state: "open",
         draft: false,
         author_association: "CONTRIBUTOR",
@@ -3299,6 +3352,7 @@ describe("merge evidence", () => {
       ...reviewedReleaseCommit(patchHead),
       pull: {
         number: 2013,
+        commits: 1,
         state: "open",
         draft: false,
         author_association: "OWNER",
@@ -3342,6 +3396,7 @@ describe("merge evidence", () => {
       ...reviewedReleaseCommit(patchHead),
       pull: {
         number: 2013,
+        commits: 1,
         state: "open",
         draft: false,
         author_association: "OWNER",
@@ -3391,6 +3446,7 @@ describe("merge evidence", () => {
       ...reviewedReleaseCommit(patchHead),
       pull: {
         number: 2013,
+        commits: 1,
         state: "open",
         draft: false,
         author_association: "OWNER",
@@ -3458,6 +3514,7 @@ describe("merge evidence", () => {
       ...reviewedReleaseCommit(docsHead),
       pull: {
         number: 2040,
+        commits: 1,
         state: "open",
         draft: false,
         author_association: "OWNER",
@@ -3494,6 +3551,7 @@ describe("merge evidence", () => {
       ...reviewedReleaseCommit(patchHead),
       pull: {
         number: 2013,
+        commits: 1,
         state: "open",
         draft: false,
         author_association: "OWNER",
@@ -3535,6 +3593,7 @@ describe("merge evidence", () => {
       ...reviewedReleaseCommit(head3210),
       pull: {
         number: 2008,
+        commits: 1,
         state: "open",
         draft: false,
         author_association: "OWNER",
@@ -3578,6 +3637,7 @@ describe("merge evidence", () => {
       ...reviewedReleaseCommit(head3210),
       pull: {
         number: 2008,
+        commits: 1,
         state: "open",
         draft: false,
         author_association: "OWNER",
@@ -3634,7 +3694,8 @@ describe("merge evidence", () => {
         ...reviewedReleaseCommit(buttonHead),
         pull: {
           number: 2041,
-          state: "open",
+          commits: 1,
+        state: "open",
           draft: false,
           author_association: "OWNER",
           user: { login: "floor" },
@@ -3680,6 +3741,7 @@ describe("merge evidence", () => {
       ...reviewedReleaseCommit(buttonHead),
       pull: {
         number: 2041,
+        commits: 1,
         state: "open",
         draft: false,
         author_association: "OWNER",
@@ -3723,6 +3785,7 @@ describe("merge evidence", () => {
       ...reviewedReleaseCommit(buttonHead),
       pull: {
         number: 2041,
+        commits: 1,
         state: "open",
         draft: false,
         author_association: "OWNER",
@@ -3759,6 +3822,7 @@ describe("merge evidence", () => {
       ...reviewedReleaseCommit(buttonHead),
       pull: {
         number: 2042,
+        commits: 1,
         state: "open",
         draft: false,
         author_association: "OWNER",
@@ -3798,6 +3862,7 @@ describe("merge evidence", () => {
       ...reviewedReleaseCommit(docsHead),
       pull: {
         number: 2040,
+        commits: 1,
         state: "open",
         draft: false,
         author_association: "OWNER",
