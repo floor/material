@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { JSDOM } from "jsdom";
+import { parseHTML } from "linkedom";
 import { installGlobals } from "../../dom-globals";
 import { createBase, withElement } from "../../../src/core/compose/component";
 import {
@@ -159,7 +160,7 @@ describe("withElement lean element builder", () => {
         expectWarning: true,
       },
       {
-        name: "html/text options stay public-builder-only (withElement ignores them)",
+        name: "html/text options stay public builder only (withElement ignores them)",
         options: {
           tag: "div",
           text: '<img src=x onerror="boom"> & "quoted"',
@@ -237,7 +238,8 @@ describe("withElement lean element builder", () => {
             element = createElement({
               ...row.options,
               className: ["mtrl-probe", ...classesOf(row.options.className)],
-              context: row.options.forwardEvents ? { emit } : undefined,
+              forwardEvents: row.options.forwardEvents ?? {},
+              context: { emit },
             });
           }
           for (const type of row.dispatch ?? row.expectEvents ?? []) {
@@ -355,6 +357,127 @@ describe("withElement lean element builder", () => {
     expect(component.element.classList.contains("late")).toBe(true);
     component.destroy();
     expect(host.contains(component.element)).toBe(false);
+  });
+
+  test("keeps the name attribute on uppercase tags in a linkedom/XML context", () => {
+    const previousDocument = Object.getOwnPropertyDescriptor(globalThis, "document");
+    const previousObserver = Object.getOwnPropertyDescriptor(globalThis, "MutationObserver");
+    const { document: linkedomDocument } = parseHTML("<html><body></body></html>");
+    const setGlobal = (name: string, value: unknown) => {
+      Object.defineProperty(globalThis, name, { value, configurable: true, writable: true });
+    };
+    setGlobal("document", linkedomDocument);
+    setGlobal("MutationObserver", class { observe() {} disconnect() {} takeRecords() { return []; } });
+    try {
+      for (const tag of ["BUTTON", "INPUT"]) {
+        const publicElement = createElement({ tag, name: "field" });
+        expect(publicElement.getAttribute("name"), `public ${tag}`).toBe("field");
+        const component = withElement({ tag, name: "field" } as never)(
+          createBase({ componentName: "probe", prefix: "mtrl" }),
+        );
+        expect(component.element.getAttribute("name"), `withElement ${tag}`).toBe("field");
+        component.destroy();
+      }
+    } finally {
+      if (previousDocument) Object.defineProperty(globalThis, "document", previousDocument);
+      else delete (globalThis as unknown as Record<string, unknown>).document;
+      if (previousObserver) Object.defineProperty(globalThis, "MutationObserver", previousObserver);
+      else delete (globalThis as unknown as Record<string, unknown>).MutationObserver;
+    }
+  });
+
+  test("pinned results from the baseline public builder", () => {
+    // Captured from the public createElement/createSVGElement and withElement
+    // in f6badfa6a, so a shared regression in both current paths still fails.
+    const emitBase = () => {
+      const base = createBase({ componentName: "probe", prefix: "mtrl" }) as ReturnType<typeof createBase> & {
+        emit?: (name: string) => void;
+      };
+      base.emit = () => {};
+      return base;
+    };
+
+    // Uppercase tag with name in a linkedom/XML context.
+    const previousDocument = Object.getOwnPropertyDescriptor(globalThis, "document");
+    const previousObserver = Object.getOwnPropertyDescriptor(globalThis, "MutationObserver");
+    const { document: linkedomDocument } = parseHTML("<html><body></body></html>");
+    Object.defineProperty(globalThis, "document", { value: linkedomDocument, configurable: true, writable: true });
+    Object.defineProperty(globalThis, "MutationObserver", {
+      value: class { observe() {} disconnect() {} takeRecords() { return []; } },
+      configurable: true,
+      writable: true,
+    });
+    try {
+      for (const tag of ["BUTTON", "INPUT"]) {
+        expect(createElement({ tag, name: "field" }).getAttribute("name"), `pinned public ${tag}`).toBe("field");
+        const component = withElement({ tag, name: "field" } as never)(emitBase());
+        expect(component.element.getAttribute("name"), `pinned withElement ${tag}`).toBe("field");
+        component.destroy();
+      }
+    } finally {
+      if (previousDocument) Object.defineProperty(globalThis, "document", previousDocument);
+      else delete (globalThis as unknown as Record<string, unknown>).document;
+      if (previousObserver) Object.defineProperty(globalThis, "MutationObserver", previousObserver);
+      else delete (globalThis as unknown as Record<string, unknown>).MutationObserver;
+    }
+
+    // The interactive touch class.
+    const windowWithTouch = dom.window as unknown as { ontouchstart?: unknown };
+    const previousTouch = windowWithTouch.ontouchstart;
+    windowWithTouch.ontouchstart = null;
+    try {
+      const component = withElement({ tag: "div", componentName: "probe", interactive: true, className: ["extra"] })(
+        emitBase(),
+      );
+      expect(component.element.className).toBe("mtrl-probe mtrl-interactive extra");
+      component.destroy();
+    } finally {
+      if (previousTouch === undefined) delete windowWithTouch.ontouchstart;
+      else windowWithTouch.ontouchstart = previousTouch;
+    }
+
+    // Parent append order: the new element goes after existing children.
+    const host = document.createElement("div");
+    host.innerHTML = '<span id="a"></span><span id="b"></span>';
+    document.body.appendChild(host);
+    const appended = withElement({ tag: "div", componentName: "probe", parent: host })(emitBase());
+    expect([...host.children].map((child) => child.id || child.className)).toEqual(["a", "b", "mtrl-probe"]);
+    appended.destroy();
+
+    // Unknown keys: the public builder sets non-handler attributes, the
+    // withElement options ignore them.
+    const publicUnknown = createElement({ tag: "div", bogus: "x", "data-x": "y", onclick: "alert(1)" } as never);
+    expect([...publicUnknown.attributes].map((attr) => [attr.name, attr.value])).toEqual([
+      ["bogus", "x"],
+      ["data-x", "y"],
+    ]);
+    const leanUnknown = withElement({ tag: "div", bogus: "x", "data-x": "y", onclick: "alert(1)" } as never)(emitBase());
+    expect([...leanUnknown.element.attributes].map((attr) => [attr.name, attr.value])).toEqual([
+      ["class", "mtrl-probe"],
+    ]);
+    leanUnknown.destroy();
+
+    // __eventHandlers: withElement passes an empty forwardEvents object to the
+    // builder when the emitter exists; without an emitter no bag is created.
+    const handlersOf = (element: Element) =>
+      Object.prototype.hasOwnProperty.call(element, "__eventHandlers")
+        ? (element as unknown as { __eventHandlers?: unknown }).__eventHandlers
+        : "absent";
+    const withEmit = withElement({ tag: "div" })(emitBase());
+    expect(handlersOf(withEmit.element)).toEqual({});
+    withEmit.destroy();
+    const withoutEmit = withElement({ tag: "div" })(createBase({ componentName: "probe", prefix: "mtrl" }));
+    expect(handlersOf(withoutEmit.element)).toBe("absent");
+    withoutEmit.destroy();
+    const withForward = withElement({ tag: "div", forwardEvents: { click: true } })(emitBase());
+    expect(Object.keys((withForward.element as unknown as { __eventHandlers: Record<string, unknown> }).__eventHandlers)).toEqual(["click"]);
+    withForward.destroy();
+    const withEmptyForward = withElement({ tag: "div", forwardEvents: {} } as never)(emitBase());
+    expect(handlersOf(withEmptyForward.element)).toEqual({});
+    withEmptyForward.destroy();
+    expect(handlersOf(createElement({ tag: "div" }))).toBe("absent");
+    expect(handlersOf(createElement({ tag: "div", context: { emit() {} } }))).toBe("absent");
+    expect(handlersOf(createElement({ tag: "div", forwardEvents: {}, context: { emit() {} } }))).toEqual({});
   });
 
   test("withElement ignores html/text/onCreate/class aliases like before", () => {

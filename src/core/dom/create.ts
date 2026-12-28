@@ -175,7 +175,7 @@ export const applyElementOptions = (
   classSource: string | string[] | undefined,
 ): void => {
   if (options.id) element.id = options.id;
-  if (options.name && NAMEABLE_TAGS.has(element.localName)) {
+  if (options.name && NAMEABLE_TAGS.has(element.tagName.toLowerCase())) {
     element.setAttribute("name", options.name);
   }
   if (options.title) element.title = options.title;

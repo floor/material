@@ -281,7 +281,7 @@ export const withElement =
     ].filter((name): name is string => Boolean(name));
     const element = document.createElement(options.tag || "div");
     applyElementOptions(element, options, classNames);
-    if (options.forwardEvents) setupEventForwarding(element, options.forwardEvents, component);
+    setupEventForwarding(element, options.forwardEvents || {}, component);
     if (parent) parent.appendChild(element);
     // A factory's markup is light DOM: no host class crosses a shadow boundary
     // for the sheets to read, and an ancestor `[dir]` would be the page root's.
