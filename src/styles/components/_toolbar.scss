@@ -445,7 +445,8 @@ slot:not([name])::slotted(:is([data-mtrl-icon-button], m-icon-button)) {
 // the fit reads its intrinsic size and the menu can project it; it leaves the
 // focus order and the accessibility tree. Fixed positioning keeps it out of
 // the strip's scroll area and the page's overflow.
-.#{base.$prefix}-toolbar .#{$component}__item--parked {
+.#{base.$prefix}-toolbar .#{$component}__item--parked,
+slot:not([name])::slotted([data-mtrl-parked]) {
   position: fixed;
   top: 0;
   left: 0;

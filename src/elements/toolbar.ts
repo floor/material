@@ -30,6 +30,16 @@ import type { ToolbarComponent, ToolbarConfig } from "../components/toolbar/type
 import { adoptStyle } from "./styles";
 import { defineElement, type Config, type DefineOptions, type ElementInstance, type ElementSpec } from "./define";
 
+type UpdateBar = HTMLElement & { _u?: () => void };
+
+const movable = (element: HTMLElement): boolean =>
+  (element.hasAttribute("data-mtrl-icon-button") || element.hasAttribute("data-mtrl-button")) &&
+  (["aria-labelledby", "aria-label", "label"].some((name) => !!element.getAttribute(name)?.trim()) ||
+    Array.from(element.childNodes).some((child) =>
+      (child.nodeType === 3 || (child.nodeType === 1 && (child as Element).localName !== "svg" &&
+        (child as Element).getAttribute("aria-hidden") !== "true")) &&
+      !!child.textContent?.trim()));
+
 const slotted = (host: HTMLElement, name: string): boolean =>
   Array.from(host.children).some((child) => child.getAttribute("slot") === name);
 
@@ -45,13 +55,30 @@ const namedSlot = (name: string): HTMLSlotElement => {
  */
 const create = (config: ToolbarConfig & { hasFab?: boolean; hasOverflow?: boolean }): ToolbarComponent => {
   const { hasFab, hasOverflow, ...rest } = config;
+  const ref = {
+    bar: null as unknown as UpdateBar,
+    describe: undefined as ((element: HTMLElement) => object) | undefined,
+  };
   const toolbar = createToolbar({
     ...rest,
-    prepareMenu: (opener) => adoptStyle(opener.getRootNode(), "menu"),
+    prepareMenu: async (opener) => {
+      const [leaf] = await Promise.all([
+        import("../components/toolbar/slotted"),
+        adoptStyle(opener.getRootNode(), "menu"),
+      ]);
+      ref.describe = leaf.default;
+      leaf.watch((opener.getRootNode() as ShadowRoot).host as HTMLElement, ref.bar);
+    },
     items: [document.createElement("slot")],
     fab: hasFab ? namedSlot("fab") : undefined,
     overflow: hasOverflow ? () => null : undefined,
-  });
+    _i: (element: HTMLElement, update: () => void) => {
+      ref.bar._u = update;
+      if (!movable(element)) return undefined;
+      return ref.describe ? ref.describe(element) : true;
+    },
+  } as ToolbarConfig);
+  ref.bar = toolbar.bar as UpdateBar;
   // The menu itself is shown in the top layer; its slot only has to exist.
   if (hasOverflow) toolbar.element.append(namedSlot("overflow"));
   return toolbar;
@@ -61,6 +88,7 @@ const readToolbar = (host: HTMLElement): Config => ({
   hasFab: slotted(host, "fab"),
   hasOverflow: slotted(host, "overflow"),
   elevated: !host.hasAttribute("flat"),
+  autoOverflow: !host.hasAttribute("no-auto-overflow"),
 });
 
 /** Points each menu in the overflow slot at the overflow button. */
@@ -97,6 +125,13 @@ const toolbarSpec = {
     "scroll-behavior": { type: "string", config: "scrollBehavior" },
     "scroll-threshold": { type: "number", config: "scrollThreshold" },
     "overflow-label": { type: "string", config: "overflowLabel" },
+    "no-auto-overflow": {
+      type: "boolean",
+      update: (c, v) => {
+        c.config.autoOverflow = !v;
+        c.bar.dispatchEvent(new Event("slotchange"));
+      },
+    },
     "aria-label": {
       type: "string",
       update: (c, v) => c.bar.setAttribute("aria-label", v === null ? "Toolbar" : String(v)),
@@ -113,7 +148,7 @@ const toolbarSpec = {
   // A FAB or an overflow menu arriving or leaving changes what the factory built.
   observeChildren: (host, component) =>
     slotted(host, "fab") === !!component.element.querySelector('slot[name="fab"]') &&
-    slotted(host, "overflow") === !!component.overflowButton,
+    slotted(host, "overflow") === !!component.element.querySelector('slot[name="overflow"]'),
   setup: (host, component) => {
     const label = host.getAttribute("aria-label");
     if (label !== null) component.bar.setAttribute("aria-label", label);

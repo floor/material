@@ -26,6 +26,12 @@ import type { MenuComponent, MenuContent, MenuItem } from "../menu/types";
 /** What takes focus inside an item that is not itself a control */
 const FOCUSABLE = 'button, input, select, textarea, a[href], [tabindex], [contenteditable="true"]';
 
+type OverflowItem = Partial<IconButtonConfig> & {
+  text?: string;
+  _p?: boolean;
+  _a?: () => boolean;
+};
+
 // One development hint per page when automatic overflow is blocked by a
 // missing menu stylesheet; a production build folds this branch away.
 let menuHinted = false;
@@ -107,6 +113,7 @@ const createToolbar = (config: ToolbarConfig = {}): ToolbarComponent => {
   // Named toolbar-created buttons that can become menu rows, with their config.
   const data = new Map<HTMLElement, ToolbarItem>();
   const parked = `${block}__item--parked`;
+  const parkedAttr = "data-mtrl-parked";
 
   // The focus target of an item: a control, a web component's host (it
   // delegates focus to its control), or the first control inside it.
@@ -145,7 +152,7 @@ const createToolbar = (config: ToolbarConfig = {}): ToolbarComponent => {
     vertical: () => vertical,
     targets: () =>
       [...stripItems(), ...(overflowButton ? [overflowButton] : [])]
-        .filter((element) => !element.classList.contains(parked))
+        .filter((element) => !element.matches(`.${parked},[${parkedAttr}]`))
         .map(targetOf)
         .filter((target): target is HTMLElement => target !== null),
   });
@@ -202,8 +209,8 @@ const createToolbar = (config: ToolbarConfig = {}): ToolbarComponent => {
       let id = rowIds.get(element);
       while (!id || reserved.has(id)) id = "__mtrl-toolbar-" + serial++;
       rowIds.set(element, id);
-      const item = data.get(element) as Partial<IconButtonConfig> & { text?: string };
-      const pressed = element.getAttribute("aria-pressed") === "true";
+      const item = itemOf(element)!;
+      const pressed = item._p ?? element.getAttribute("aria-pressed") === "true";
       const toggle = item.toggle || element.hasAttribute("aria-pressed");
       const icon = (pressed && item.selectedIcon) || item.icon;
       const directional = pressed && item.selectedIcon
@@ -218,7 +225,9 @@ const createToolbar = (config: ToolbarConfig = {}): ToolbarComponent => {
         disabled: disabled(element),
         role: toggle ? "menuitemcheckbox" : "menuitem",
         checked: pressed,
-        action: () => { moved.includes(element) && !disabled(element) && element.click(); },
+        action: () => {
+          moved.includes(element) && !disabled(element) && (item._a?.() || element.click());
+        },
       };
     });
     return page.length ? [...page, { type: "divider", [generated]: true } as MenuContent, ...auto] : auto;
@@ -249,6 +258,10 @@ const createToolbar = (config: ToolbarConfig = {}): ToolbarComponent => {
       }
     }
   };
+  const itemOf = (element: HTMLElement): OverflowItem | undefined =>
+    (data.get(element) ?? (config as {
+      _i?: (element: HTMLElement, refresh: () => void) => OverflowItem | undefined;
+    })._i?.(element, update)) as OverflowItem | undefined;
   const reveal = (): void => {
     const id = remembered && moved.includes(remembered) && rowIds.get(remembered);
     const row = id && lookup(id);
@@ -333,8 +346,9 @@ const createToolbar = (config: ToolbarConfig = {}): ToolbarComponent => {
     root.append(gauge);
     const ownedInert = new WeakSet<HTMLElement>();
     const park = (element: HTMLElement, hide: boolean): void => {
-      if (element.classList.contains(parked) === hide) return;
-      element.classList.toggle(parked, hide);
+      root.contains(element)
+        ? element.classList.toggle(parked, hide)
+        : element.toggleAttribute(parkedAttr, hide);
       if (hide) {
         if (!element.hasAttribute("inert")) {
           element.setAttribute("inert", "");
@@ -372,7 +386,7 @@ const createToolbar = (config: ToolbarConfig = {}): ToolbarComponent => {
       if (settings.autoOverflow && !opaque && ready) {
         for (let i = list.length; total > space + 4 && i--; ) {
           const element = list[i]!;
-          if (!data.has(element)) continue;
+          if (!itemOf(element)) continue;
           if (!more) total += 52;
           more = true;
           nextMoved.push(element);

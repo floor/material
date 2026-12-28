@@ -42,6 +42,7 @@ const buttonSpec = {
   // ride in every server-rendered root's inline sheet.
   // A zero translation anchors the overlays even when ::part(button) is static.
   hostStyles: ":host{display:inline-flex;vertical-align:middle}button{translate:0}",
+  marker: "data-mtrl-button",
   attributes: {
     variant: { type: "string", config: "variant", update: (c, v) => void c.setVariant(String(v ?? "filled")) },
     size: { type: "string", config: "size", update: (c, v) => void c.setSize(String(v ?? "s")) },

@@ -41,6 +41,7 @@ test.beforeAll(async () => {
   const shadowSheets = {
     ripple: compileCss(["utilities/ripple"]),
     "icon-button": compileCss([componentStyles["icon-button"]!.source]),
+    button: compileCss([...resolveStyleDependencies(["button"]).map(name => componentStyles[name]!.source)]),
     toolbar: compileCss([componentStyles.toolbar!.source]),
   };
   const entry = resolve("toolbar-overflow-fixture.ts");
@@ -109,8 +110,9 @@ test.beforeAll(async () => {
             import createToolbar from "./src/components/toolbar/toolbar";
             import { defineToolbar } from "./src/elements/toolbar";
             import { defineIconButton } from "./src/elements/icon-button";
+            import { defineButton } from "./src/elements/button";
             import { adoptStyle, registerStyles, registerDeferredStyle } from "./src/elements/styles";
-            window.api = { createToolbar, defineToolbar, defineIconButton, adoptStyle, registerStyles, registerDeferredStyle };
+            window.api = { createToolbar, defineToolbar, defineIconButton, defineButton, adoptStyle, registerStyles, registerDeferredStyle };
             window.ready = true;
           `,
         }));
@@ -144,8 +146,14 @@ test.beforeAll(async () => {
           loader: "ts",
           contents: `
             import ${JSON.stringify(resolve("dist/elements/css/toolbar.js"))};
+            import ${JSON.stringify(resolve("dist/elements/css/icon-button.js"))};
+            import ${JSON.stringify(resolve("dist/elements/css/button.js"))};
             import { defineToolbar } from ${JSON.stringify(resolve("dist/elements/toolbar.js"))};
+            import { defineIconButton } from ${JSON.stringify(resolve("dist/elements/icon-button.js"))};
+            import { defineButton } from ${JSON.stringify(resolve("dist/elements/button.js"))};
             defineToolbar();
+            defineIconButton();
+            defineButton();
             window.ready = true;
           `,
         }));
@@ -176,7 +184,7 @@ test.beforeAll(async () => {
     </head><body><div id="pane"><div id="holder"><m-toolbar id="bar" variant="floating" placement="bottom" aria-label="Real bar"></m-toolbar></div></div>
     <script type="module" src="/real/entry.js"></script></body></html>`;
   const lazyStyleJs = `window.__styleLoads = (window.__styleLoads || 0) + 1;\nwindow.api.registerStyles({ menu: ${JSON.stringify(menuOnlyCss)} });\n`;
-  registerServerStyles({ ripple: shadowSheets.ripple, "icon-button": shadowSheets["icon-button"], toolbar: shadowSheets.toolbar });
+  registerServerStyles({ ripple: shadowSheets.ripple, "icon-button": shadowSheets["icon-button"], button: shadowSheets.button, toolbar: shadowSheets.toolbar });
   const ssrToolbarMarkup = renderElement("m-toolbar", {
     id: "ssrbar", variant: "floating", placement: "bottom", "aria-label": "Server bar",
   }, "", { styles: "link", cssBase: "/ssr-css" });
@@ -1876,6 +1884,7 @@ const prepareShadow = (page: Page, preloaded = false): Promise<void> => page.eva
       registerStyles(styles: Record<string, string>): void;
       defineToolbar(): void;
       defineIconButton(): void;
+      defineButton(): void;
       registerDeferredStyle(name: string, load: () => Promise<unknown>): void;
     };
   }).api;
@@ -1883,6 +1892,7 @@ const prepareShadow = (page: Page, preloaded = false): Promise<void> => page.eva
   api.registerStyles(preloaded ? { ...globals.__sheets, menu: globals.__menuCss } : globals.__sheets);
   api.defineToolbar();
   api.defineIconButton();
+  api.defineButton();
   api.registerDeferredStyle("menu", () => import("/lazy-menu-style.js"));
 }, preloaded);
 const mountElementToolbars = (page: Page, count: number, width = 320): Promise<void> => page.evaluate(({ count, labels, icon, width }) => {
@@ -2244,3 +2254,547 @@ for (const fallback of [false, true] as const) {
     assert.deepEqual(errors, []);
   });
 }
+
+type SlottedItemSpec = {
+  kind: "icon" | "button" | "input" | "composite" | "overflow";
+  name?: string;
+  text?: string;
+  width?: number;
+  attrs?: Record<string, string>;
+};
+type SlottedOptions = {
+  id?: string;
+  width?: number;
+  prefix?: string;
+  items: SlottedItemSpec[];
+  attrs?: Record<string, string>;
+};
+
+const definePrefixedElements = (page: Page, prefix: string): Promise<void> => page.evaluate((prefix) => {
+  const api = (window as unknown as {
+    api: {
+      defineToolbar(options?: { prefix?: string }): void;
+      defineIconButton(options?: { prefix?: string }): void;
+      defineButton(options?: { prefix?: string }): void;
+    };
+  }).api;
+  api.defineToolbar({ prefix });
+  api.defineIconButton({ prefix });
+  api.defineButton({ prefix });
+}, prefix);
+
+const mountSlotted = (page: Page, options: SlottedOptions): Promise<void> => page.evaluate(({ options, icon }) => {
+  const id = options.id ?? "sbar";
+  const prefix = options.prefix ? `${options.prefix}-` : "m-";
+  const width = options.width ?? 320;
+  const pane = document.getElementById("pane") as HTMLElement;
+  pane.style.cssText = `width:${width}px;height:120px;position:relative;overflow:hidden;margin:20px`;
+  const holder = document.createElement("div");
+  holder.id = "slotted-holder";
+  holder.style.cssText = `position:relative;width:${width}px;height:100px`;
+  const toolbar = document.createElement(`${prefix}toolbar`);
+  toolbar.id = id;
+  toolbar.setAttribute("variant", "floating");
+  toolbar.setAttribute("placement", "bottom");
+  toolbar.setAttribute("aria-label", "Slotted bar");
+  for (const [name, value] of Object.entries(options.attrs ?? {})) toolbar.setAttribute(name, value);
+  for (const item of options.items) {
+    let element: HTMLElement;
+    if (item.kind === "icon") {
+      element = document.createElement(`${prefix}icon-button`);
+      element.setAttribute("icon", icon);
+      if (item.name !== undefined) element.setAttribute("aria-label", item.name);
+      element.setAttribute("class", "page-action");
+    } else if (item.kind === "button") {
+      element = document.createElement(`${prefix}button`);
+      if (item.text !== undefined) element.textContent = item.text;
+      if (item.name !== undefined) element.setAttribute("aria-label", item.name);
+      element.setAttribute("class", "page-action");
+    } else if (item.kind === "input") {
+      element = document.createElement("input");
+      if (item.name !== undefined) element.setAttribute("aria-label", item.name);
+      element.style.cssText = `width:${item.width ?? 120}px;height:40px;box-sizing:border-box;padding:0;border:1px solid #000`;
+    } else if (item.kind === "composite") {
+      element = document.createElement("div");
+      if (item.name !== undefined) element.setAttribute("aria-label", item.name);
+      element.textContent = item.text ?? "x";
+      element.style.cssText = `display:inline-block;width:${item.width ?? 60}px;height:40px`;
+    } else {
+      element = document.createElement("div");
+      element.setAttribute("slot", "overflow");
+    }
+    for (const [name, value] of Object.entries(item.attrs ?? {})) element.setAttribute(name, value);
+    toolbar.append(element);
+  }
+  holder.append(toolbar);
+  pane.replaceChildren(holder);
+}, { options, icon: ICON });
+
+const slottedInfo = (page: Page, id = "sbar") => page.evaluate((id) => {
+  const host = document.getElementById(id) as HTMLElement & { shadowRoot: ShadowRoot };
+  const root = host.shadowRoot;
+  const items = Array.from(host.children).filter((child) => child.getAttribute("slot") !== "overflow") as HTMLElement[];
+  const strip = root.querySelector<HTMLElement>(".mtrl-toolbar__strip")!;
+  const more = root.querySelector<HTMLElement>(".mtrl-toolbar__overflow");
+  const stub = Array.from(host.children).find((child) => child.getAttribute("slot") === "overflow") as
+    (HTMLElement & { anchor?: unknown }) | undefined;
+  const menu = root.querySelector<HTMLElement>(".mtrl-menu--visible");
+  const rows = Array.from(root.querySelectorAll<HTMLElement>(".mtrl-menu--visible .mtrl-menu__item")).map((row) => {
+    const icon = row.querySelector(".mtrl-menu__item-icon");
+    return {
+      text: row.querySelector(".mtrl-menu__item-text")?.textContent?.trim() ?? "",
+      role: row.getAttribute("role"),
+      checked: row.getAttribute("aria-checked"),
+      disabled: row.getAttribute("aria-disabled"),
+      selected: row.classList.contains("mtrl-menu__item--selected"),
+      icon: icon?.querySelector("svg")?.getAttribute("data-icon") ?? null,
+    };
+  });
+  const firstRow = root.querySelector<HTMLElement>(".mtrl-menu--visible .mtrl-menu__item");
+  return {
+    labels: items.map((el) => el.getAttribute("aria-label") ?? el.textContent?.trim() ?? ""),
+    parked: items.map((el) => el.hasAttribute("data-mtrl-parked")),
+    inert: items.map((el) => el.hasAttribute("inert")),
+    classes: items.map((el) => el.getAttribute("class") ?? ""),
+    markers: items.map((el) => [el.hasAttribute("data-mtrl-icon-button"), el.hasAttribute("data-mtrl-button")]),
+    stripScrolls: strip.scrollWidth > strip.clientWidth + 1,
+    more: !!more && !more.classList.contains("mtrl-toolbar__item--parked"),
+    moreParked: !!more && more.classList.contains("mtrl-toolbar__item--parked"),
+    anchored: !!more && !!stub && stub.anchor === more,
+    menu: !!menu,
+    menuDisplay: firstRow ? getComputedStyle(firstRow).display : null,
+    rows,
+  };
+}, id);
+
+const waitSlottedOverflow = (page: Page, id = "sbar"): Promise<void> => page.waitForFunction((id) => {
+  const host = document.getElementById(id) as (HTMLElement & { shadowRoot: ShadowRoot | null }) | null;
+  return !!host?.shadowRoot?.querySelector(".mtrl-toolbar__overflow");
+}, id, { timeout: 3000 });
+
+const openSlottedMore = async (page: Page, id = "sbar"): Promise<void> => {
+  await page.locator(`#${id} .mtrl-toolbar__overflow`).click({ timeout: 3000 });
+  await page.waitForSelector(`#${id} .mtrl-menu--visible`, { timeout: 3000 });
+  await settle(page);
+};
+
+const clickSlottedRow = (page: Page, text: string, id = "sbar"): Promise<void> => page.evaluate(({ id, text }) => {
+  const root = document.getElementById(id)!.shadowRoot!;
+  const row = Array.from(root.querySelectorAll<HTMLElement>(".mtrl-menu--visible .mtrl-menu__item"))
+    .find((item) => (item.querySelector(".mtrl-menu__item-text")?.textContent?.trim() ?? "") === text);
+  if (!row) throw new Error(`menu row not found: ${text}`);
+  row.click();
+}, { id, text });
+
+test("slotted elements: named icon buttons and buttons park with data-mtrl-parked, More opens styled rows and a row activates the original once", async ({ page }) => {
+  await visitShadow(page);
+  await prepareShadow(page);
+  await mountSlotted(page, {
+    items: [
+      ...["Bold", "Italic", "Underline", "Strike", "Highlight", "Text colour"].map((name) => ({ kind: "icon" as const, name })),
+      { kind: "button", text: "Save" },
+      { kind: "button", text: "Delete" },
+      { kind: "button", text: "Share" },
+    ],
+  });
+  await settle(page);
+  await settle(page);
+  await waitSlottedOverflow(page);
+  await page.waitForFunction(() => {
+    const host = document.getElementById("sbar");
+    return Array.from(host?.children ?? []).some((el) => el.hasAttribute("data-mtrl-parked"));
+  }, undefined, { timeout: 3000 });
+  const before = await slottedInfo(page);
+  assert.ok(before.parked.some(Boolean), "some slotted actions park");
+  assert.ok(before.parked.some((parked, index) => parked && before.markers[index]![0]), "a named slotted icon button parks");
+  assert.ok(before.parked.some((parked, index) => parked && before.markers[index]![1]), "a named slotted button parks");
+  assert.equal(before.classes.every((name) => name === "page-action"), true, "the page class is left alone");
+  assert.equal(before.classes.some((name) => name.includes("mtrl-toolbar__item--parked")), false);
+  assert.equal(before.inert.filter(Boolean).length, before.parked.filter(Boolean).length);
+  assert.equal(before.markers.every(([icon, button]) => icon !== button), true);
+  const parkedLabels = before.labels.filter((_, index) => before.parked[index]);
+  await page.evaluate(() => {
+    const clicks: string[] = ((window as unknown as { slottedClicks: string[] }).slottedClicks = []);
+    for (const element of Array.from(document.getElementById("sbar")!.children) as HTMLElement[]) {
+      element.addEventListener("click", () => {
+        clicks.push(element.getAttribute("aria-label") ?? element.textContent?.trim() ?? "");
+      });
+    }
+  });
+  await openSlottedMore(page);
+  const open = await slottedInfo(page);
+  assert.deepEqual(open.rows.map((row) => row.text), parkedLabels);
+  assert.ok(open.rows.every((row) => row.role === "menuitem"), "slotted rows are plain menuitems");
+  assert.equal(open.menuDisplay, "flex", "the menu is styled on first open");
+  assert.equal(await page.evaluate(() => Reflect.get(window, "__styleLoads")), 1, "the menu sheet loads once");
+  const target = parkedLabels[0]!;
+  await clickSlottedRow(page, target);
+  await page.waitForFunction(() => document.getElementById("sbar")!.shadowRoot!.querySelector(".mtrl-menu--visible") === null);
+  const clicks = await page.evaluate(() => (window as unknown as { slottedClicks: string[] }).slottedClicks);
+  assert.deepEqual(clicks, [target], "the original slotted control was clicked once");
+});
+
+test("slotted live state: label, icon, toggle and disabled follow while the menu is open", async ({ page }) => {
+  await visitShadow(page);
+  await prepareShadow(page);
+  const icon = (name: string) => `<svg viewBox="0 0 24 24" data-icon="${name}"><path d="M4 4h16v16H4z"/></svg>`;
+  await mountSlotted(page, {
+    items: [
+      ...["Bold", "Italic", "Underline", "Strike", "Highlight", "Text colour", "Link"].map((name) => ({ kind: "icon" as const, name })),
+      {
+        kind: "icon",
+        name: "Toggle",
+        attrs: { toggle: "", selected: "", icon: icon("off"), "selected-icon": icon("on") },
+      },
+    ],
+  });
+  await settle(page);
+  await settle(page);
+  await waitSlottedOverflow(page);
+  await page.waitForFunction(() => {
+    const host = document.getElementById("sbar")!.lastElementChild;
+    return host?.hasAttribute("data-mtrl-parked") ?? false;
+  }, undefined, { timeout: 3000 });
+  await page.evaluate(() => {
+    const clicks: string[] = ((window as unknown as { toggleClicks: string[] }).toggleClicks = []);
+    const toggle = document.getElementById("sbar")!.lastElementChild!;
+    toggle.addEventListener("click", () => clicks.push("Toggle"));
+  });
+  await openSlottedMore(page);
+  const initial = await slottedInfo(page);
+  const toggleRow = initial.rows.find((row) => row.text === "Toggle");
+  assert.ok(toggleRow, "the toggle row is in the open menu");
+  assert.deepEqual(
+    { role: toggleRow.role, checked: toggleRow.checked, selected: toggleRow.selected, icon: toggleRow.icon },
+    { role: "menuitemcheckbox", checked: "true", selected: true, icon: "on" }
+  );
+  await page.evaluate((markup) => {
+    const toggle = document.getElementById("sbar")!.lastElementChild!;
+    toggle.setAttribute("aria-label", "Renamed");
+    toggle.setAttribute("selected-icon", markup);
+  }, icon("on2"));
+  await page.waitForFunction(() => {
+    const row = Array.from(document.getElementById("sbar")!.shadowRoot!.querySelectorAll<HTMLElement>(".mtrl-menu--visible .mtrl-menu__item"))
+      .find((item) => item.querySelector(".mtrl-menu__item-text")?.textContent?.trim() === "Renamed");
+    return !!row && row.querySelector(".mtrl-menu__item-icon svg")?.getAttribute("data-icon") === "on2";
+  }, undefined, { timeout: 3000 });
+  await page.evaluate(() => document.getElementById("sbar")!.lastElementChild!.removeAttribute("selected"));
+  await page.waitForFunction(() => {
+    const row = Array.from(document.getElementById("sbar")!.shadowRoot!.querySelectorAll<HTMLElement>(".mtrl-menu--visible .mtrl-menu__item"))
+      .find((item) => item.querySelector(".mtrl-menu__item-text")?.textContent?.trim() === "Renamed");
+    return !!row && row.getAttribute("aria-checked") === "false"
+      && row.querySelector(".mtrl-menu__item-icon svg")?.getAttribute("data-icon") === "off";
+  }, undefined, { timeout: 3000 });
+  await page.evaluate(() => document.getElementById("sbar")!.lastElementChild!.setAttribute("disabled", ""));
+  await page.waitForFunction(() => {
+    const row = Array.from(document.getElementById("sbar")!.shadowRoot!.querySelectorAll<HTMLElement>(".mtrl-menu--visible .mtrl-menu__item"))
+      .find((item) => item.querySelector(".mtrl-menu__item-text")?.textContent?.trim() === "Renamed");
+    return !!row && row.getAttribute("aria-disabled") === "true";
+  }, undefined, { timeout: 3000 });
+  await clickSlottedRow(page, "Renamed");
+  await page.waitForTimeout(50);
+  assert.equal(await page.evaluate(() => (window as unknown as { toggleClicks: string[] }).toggleClicks.length), 0, "a disabled row does not activate");
+  assert.equal(await page.evaluate(() => document.getElementById("sbar")!.shadowRoot!.querySelector(".mtrl-menu--visible") !== null), true, "a disabled row keeps the menu open");
+  await page.evaluate(() => document.getElementById("sbar")!.lastElementChild!.removeAttribute("disabled"));
+  await page.waitForFunction(() => {
+    const row = Array.from(document.getElementById("sbar")!.shadowRoot!.querySelectorAll<HTMLElement>(".mtrl-menu--visible .mtrl-menu__item"))
+      .find((item) => item.querySelector(".mtrl-menu__item-text")?.textContent?.trim() === "Renamed");
+    return !!row && row.getAttribute("aria-disabled") === "false";
+  }, undefined, { timeout: 3000 });
+  await clickSlottedRow(page, "Renamed");
+  await page.waitForFunction(() => document.getElementById("sbar")!.shadowRoot!.querySelector(".mtrl-menu--visible") === null);
+  assert.deepEqual(await page.evaluate(() => (window as unknown as { toggleClicks: string[] }).toggleClicks), ["Toggle"]);
+});
+
+test("slotted pinned controls stay in the bar: unnamed, field and composite; only named movable hosts become rows", async ({ page }) => {
+  await visitShadow(page);
+  await prepareShadow(page);
+  await mountSlotted(page, {
+    width: 200,
+    items: [
+      { kind: "icon", name: "Movable" },
+      { kind: "icon", attrs: { icon: "<svg><title>Icon title</title></svg>" } },
+      { kind: "button", text: "Save" },
+      { kind: "button" },
+      { kind: "input", name: "Search", width: 120 },
+      { kind: "composite", name: "Composite", width: 60 },
+    ],
+  });
+  await settle(page);
+  await settle(page);
+  await waitSlottedOverflow(page);
+  await page.waitForFunction(() => {
+    const host = document.getElementById("sbar");
+    return Array.from(host?.children ?? []).some((el) => el.hasAttribute("data-mtrl-parked"));
+  }, undefined, { timeout: 3000 });
+  const info = await slottedInfo(page);
+  assert.deepEqual(info.parked, [true, false, true, false, false, false], "only the named icon button and button park");
+  assert.deepEqual(info.inert, [true, false, true, false, false, false]);
+  assert.deepEqual(info.markers, [[true, false], [true, false], [false, true], [false, true], [false, false], [false, false]]);
+  assert.equal(info.stripScrolls, true, "pinned controls still scroll the strip when they do not fit");
+  assert.equal(info.more, true);
+  await openSlottedMore(page);
+  const open = await slottedInfo(page);
+  assert.deepEqual(open.rows.map((row) => row.text), ["Movable", "Save"], "pinned controls are never automatic rows");
+});
+
+test("slotted focus and slot changes: Enter/Escape, removing, adding, widening and no-auto-overflow keep the component", async ({ page }) => {
+  await visitShadow(page);
+  await prepareShadow(page);
+  await mountSlotted(page, {
+    items: Array.from({ length: 9 }, (_, index) => ({ kind: "icon" as const, name: `Action ${index}` })),
+  });
+  await settle(page);
+  await settle(page);
+  await waitSlottedOverflow(page);
+  await page.waitForFunction(() => {
+    const host = document.getElementById("sbar");
+    return Array.from(host?.children ?? []).filter((el) => el.hasAttribute("data-mtrl-parked")).length > 0;
+  }, undefined, { timeout: 3000 });
+  await page.evaluate(() => {
+    const host = document.getElementById("sbar") as HTMLElement & { component: unknown };
+    (window as unknown as { slottedComponent: unknown }).slottedComponent = host.component;
+  });
+  await page.evaluate(() => {
+    const root = document.getElementById("sbar")!.shadowRoot!;
+    root.querySelector<HTMLElement>(".mtrl-toolbar__overflow")!.focus();
+  });
+  await page.keyboard.press("Enter");
+  await page.waitForSelector("#sbar .mtrl-menu--visible", { timeout: 3000 });
+  await settle(page);
+  await page.keyboard.press("Escape");
+  await page.waitForFunction(() => document.getElementById("sbar")!.shadowRoot!.querySelector(".mtrl-menu--visible") === null, undefined, { timeout: 3000 });
+  const focusBack = await page.evaluate(() => {
+    const root = document.getElementById("sbar")!.shadowRoot!;
+    return root.activeElement?.classList.contains("mtrl-toolbar__overflow") ?? false;
+  });
+  assert.equal(focusBack, true, "Escape returns focus to More");
+
+  await openSlottedMore(page);
+  const beforeRemove = await slottedInfo(page);
+  const removeIndex = beforeRemove.parked.lastIndexOf(true);
+  const removedLabel = beforeRemove.labels[removeIndex]!;
+  await page.evaluate((index) => {
+    const items = Array.from(document.getElementById("sbar")!.children).filter((el) => el.getAttribute("slot") !== "overflow");
+    const host = items[index] as HTMLElement;
+    (window as unknown as { removedSlotted: HTMLElement }).removedSlotted = host;
+    host.remove();
+  }, removeIndex);
+  await page.waitForFunction((label) => {
+    const root = document.getElementById("sbar")!.shadowRoot!;
+    const rows = Array.from(root.querySelectorAll<HTMLElement>(".mtrl-menu--visible .mtrl-menu__item"))
+      .map((row) => row.querySelector(".mtrl-menu__item-text")?.textContent?.trim());
+    const removed = (window as unknown as { removedSlotted: HTMLElement }).removedSlotted;
+    return !rows.includes(label) && !removed.hasAttribute("data-mtrl-parked") && !removed.hasAttribute("inert");
+  }, removedLabel, { timeout: 3000 });
+  assert.equal(await page.evaluate(() => (window as unknown as { removedSlotted: HTMLElement }).removedSlotted.getAttribute("class")), "page-action");
+  await page.evaluate(() => {
+    const added = document.createElement("m-icon-button");
+    added.setAttribute("aria-label", "Added");
+    added.setAttribute("icon", '<svg viewBox="0 0 24 24" data-icon="added"><path d="M4 4h16v16H4z"/></svg>');
+    added.setAttribute("class", "page-action");
+    document.getElementById("sbar")!.append(added);
+  });
+  await page.waitForFunction(() => {
+    const host = document.getElementById("sbar") as HTMLElement & { component: unknown };
+    const root = host.shadowRoot!;
+    const rows = Array.from(root.querySelectorAll<HTMLElement>(".mtrl-menu--visible .mtrl-menu__item"))
+      .map((row) => row.querySelector(".mtrl-menu__item-text")?.textContent?.trim());
+    return rows.includes("Added")
+      && (window as unknown as { slottedComponent: unknown }).slottedComponent === host.component;
+  }, undefined, { timeout: 3000 });
+  await page.keyboard.press("Escape");
+  await page.waitForFunction(() => document.getElementById("sbar")!.shadowRoot!.querySelector(".mtrl-menu--visible") === null, undefined, { timeout: 3000 });
+  await page.evaluate(() => {
+    const pane = document.getElementById("pane") as HTMLElement;
+    pane.style.width = "700px";
+    (document.getElementById("slotted-holder") as HTMLElement).style.width = "700px";
+  });
+  await page.waitForFunction(() => {
+    const host = document.getElementById("sbar") as HTMLElement & { component: unknown };
+    const items = Array.from(host.children);
+    return items.length > 0
+      && items.every((el) => !el.hasAttribute("data-mtrl-parked") && !el.hasAttribute("inert"))
+      && (window as unknown as { slottedComponent: unknown }).slottedComponent === host.component;
+  }, undefined, { timeout: 3000 });
+
+  await mountSlotted(page, {
+    items: Array.from({ length: 9 }, (_, index) => ({ kind: "icon" as const, name: `Action ${index}` })),
+  });
+  await settle(page);
+  await settle(page);
+  await waitSlottedOverflow(page);
+  await page.waitForFunction(() => {
+    const host = document.getElementById("sbar");
+    return Array.from(host?.children ?? []).some((el) => el.hasAttribute("data-mtrl-parked"));
+  }, undefined, { timeout: 3000 });
+  await page.evaluate(() => {
+    const host = document.getElementById("sbar") as HTMLElement & { component: unknown };
+    (window as unknown as { noAutoComponent: unknown }).noAutoComponent = host.component;
+    host.setAttribute("no-auto-overflow", "");
+  });
+  await page.waitForFunction(() => {
+    const host = document.getElementById("sbar") as HTMLElement & { component: unknown };
+    const root = host.shadowRoot!;
+    const items = Array.from(host.children);
+    const more = root.querySelector(".mtrl-toolbar__overflow");
+    return items.length > 0
+      && items.every((el) => !el.hasAttribute("data-mtrl-parked") && !el.hasAttribute("inert"))
+      && !!more && more.classList.contains("mtrl-toolbar__item--parked")
+      && (window as unknown as { noAutoComponent: unknown }).noAutoComponent === host.component;
+  }, undefined, { timeout: 3000 });
+  const off = await slottedInfo(page);
+  assert.equal(off.stripScrolls, true, "the strip scrolls locally with no-auto-overflow");
+  assert.equal(off.moreParked, true);
+  await page.evaluate(() => document.getElementById("sbar")!.removeAttribute("no-auto-overflow"));
+  await page.waitForFunction(() => {
+    const host = document.getElementById("sbar") as HTMLElement & { component: unknown };
+    return Array.from(host.children).some((el) => el.hasAttribute("data-mtrl-parked"))
+      && (window as unknown as { noAutoComponent: unknown }).noAutoComponent === host.component;
+  }, undefined, { timeout: 3000 });
+});
+
+test("slotted manual overflow slot keeps automatic movement off and stays anchored", async ({ page }) => {
+  await visitShadow(page);
+  await prepareShadow(page);
+  await mountSlotted(page, {
+    items: [
+      ...Array.from({ length: 9 }, (_, index) => ({ kind: "icon" as const, name: `Action ${index}` })),
+      { kind: "overflow" },
+    ],
+  });
+  await settle(page);
+  await settle(page);
+  await waitSlottedOverflow(page);
+  const info = await slottedInfo(page);
+  assert.equal(info.parked.some(Boolean), false, "a manual overflow slot keeps actions out of automatic movement");
+  assert.equal(info.inert.some(Boolean), false);
+  assert.equal(info.anchored, true, "the manual menu in the overflow slot is anchored to More");
+  assert.equal(info.more, true);
+  assert.equal(info.stripScrolls, true);
+});
+
+test("slotted custom prefix: x-toolbar, x-icon-button and x-button carry the markers and overflow in their shadow root", async ({ page }) => {
+  await visitShadow(page);
+  await prepareShadow(page);
+  await definePrefixedElements(page, "x");
+  await mountSlotted(page, {
+    prefix: "x",
+    items: [
+      ...Array.from({ length: 6 }, (_, index) => ({ kind: "icon" as const, name: `Icon ${index}` })),
+      ...Array.from({ length: 3 }, (_, index) => ({ kind: "button" as const, text: `Button ${index}` })),
+    ],
+  });
+  await settle(page);
+  await settle(page);
+  await waitSlottedOverflow(page);
+  await page.waitForFunction(() => {
+    const host = document.getElementById("sbar");
+    return Array.from(host?.children ?? []).some((el) => el.hasAttribute("data-mtrl-parked"));
+  }, undefined, { timeout: 3000 });
+  const info = await slottedInfo(page);
+  assert.ok(info.parked.some(Boolean), "prefixed named controls park");
+  assert.equal(info.markers.every(([icon, button]) => icon !== button), true);
+  assert.equal(info.markers.some(([icon]) => icon), true);
+  assert.equal(info.markers.some(([, button]) => button), true);
+  assert.equal(info.classes.every((name) => name === "page-action"), true);
+  const parkedLabels = info.labels.filter((_, index) => info.parked[index]);
+  await openSlottedMore(page);
+  const open = await slottedInfo(page);
+  assert.deepEqual(open.rows.map((row) => row.text), parkedLabels);
+  assert.equal(open.menuDisplay, "flex");
+  assert.equal(await page.evaluate(() => Reflect.get(window, "__styleLoads")), 1);
+});
+
+test("real selective toolbar entry with slotted items: markers, parked attribute, first open styled once, row activates original once", async ({ page }) => {
+  const menuRequests: string[] = [];
+  page.on("request", (request) => {
+    if (new URL(request.url()).pathname === realMenuChunk) menuRequests.push(realMenuChunk);
+  });
+  await page.goto(`${server.url.href}/real`);
+  await page.waitForFunction(() => Reflect.get(window, "ready") === true);
+  await page.evaluate(() => {
+    const bar = document.getElementById("bar")!;
+    const icon = '<svg viewBox="0 0 24 24" data-icon="real"><path d="M4 4h16v16H4z"/></svg>';
+    for (let index = 0; index < 8; index++) {
+      const button = document.createElement("m-icon-button");
+      button.setAttribute("aria-label", `Action ${index}`);
+      button.setAttribute("icon", icon);
+      button.setAttribute("class", "page-action");
+      bar.append(button);
+    }
+    const last = document.createElement("m-button");
+    last.textContent = "Share";
+    last.setAttribute("class", "page-action");
+    bar.append(last);
+  });
+  await settle(page);
+  await settle(page);
+  await page.waitForFunction(() => {
+    const root = document.getElementById("bar")!.shadowRoot!;
+    return !!root.querySelector(".mtrl-toolbar__overflow")
+      && Array.from(document.getElementById("bar")!.children).some((el) => el.hasAttribute("data-mtrl-parked"));
+  }, undefined, { timeout: 3000 });
+  const before = await page.evaluate(() => {
+    const host = document.getElementById("bar")!;
+    const root = host.shadowRoot!;
+    const items = Array.from(host.children) as HTMLElement[];
+    return {
+      markers: items.map((el) => [el.hasAttribute("data-mtrl-icon-button"), el.hasAttribute("data-mtrl-button")]),
+      labels: items.map((el) => el.getAttribute("aria-label") ?? el.textContent?.trim() ?? ""),
+      parked: items.map((el) => el.hasAttribute("data-mtrl-parked")),
+      classes: items.map((el) => el.getAttribute("class") ?? ""),
+      menuSheets: root.adoptedStyleSheets.filter((sheet) => Array.from(sheet.cssRules).some((rule) => rule.cssText.includes("--mtrl-menu-ready:"))).length,
+      menuStyles: Array.from(root.querySelectorAll("style")).filter((style) => (style.textContent ?? "").includes("--mtrl-menu-ready:")).length,
+      documentMenu: Array.from(document.styleSheets).some((sheet) => {
+        try {
+          return Array.from(sheet.cssRules).some((rule) => rule.cssText.includes("--mtrl-menu-ready:"));
+        } catch {
+          return false;
+        }
+      }),
+    };
+  });
+  assert.equal(before.parked.some(Boolean), true);
+  assert.equal(before.classes.every((name) => name === "page-action"), true);
+  assert.equal(before.markers.every(([icon, button]) => icon !== button), true);
+  assert.equal(before.menuSheets + before.menuStyles, 0, "no menu styles before the first open");
+  assert.equal(before.documentMenu, false);
+  assert.deepEqual(menuRequests, [], "the deferred menu style chunk is not requested before open");
+  await page.evaluate(() => {
+    const clicks: string[] = ((window as unknown as { realSlottedClicks: string[] }).realSlottedClicks = []);
+    for (const element of Array.from(document.getElementById("bar")!.children) as HTMLElement[]) {
+      element.addEventListener("click", () => {
+        clicks.push(element.getAttribute("aria-label") ?? element.textContent?.trim() ?? "");
+      });
+    }
+  });
+  await page.locator("#bar .mtrl-toolbar__overflow").click({ timeout: 3000 });
+  await page.waitForSelector("#bar .mtrl-menu--visible", { timeout: 3000 });
+  await settle(page);
+  const after = await page.evaluate(() => {
+    const root = document.getElementById("bar")!.shadowRoot!;
+    const rows = Array.from(root.querySelectorAll<HTMLElement>(".mtrl-menu--visible .mtrl-menu__item")).map((row) => ({
+      text: row.querySelector(".mtrl-menu__item-text")?.textContent?.trim() ?? "",
+      display: getComputedStyle(row).display,
+    }));
+    const menuSheets = root.adoptedStyleSheets.filter((sheet) => Array.from(sheet.cssRules).some((rule) => rule.cssText.includes("--mtrl-menu-ready:"))).length;
+    const menuStyles = Array.from(root.querySelectorAll("style")).filter((style) => (style.textContent ?? "").includes("--mtrl-menu-ready:")).length;
+    return { rows, menuSheets, menuStyles };
+  });
+  const parkedLabels = before.labels.filter((_, index) => before.parked[index]);
+  assert.deepEqual(after.rows.map((row) => row.text), parkedLabels);
+  assert.equal(after.rows.every((row) => row.display === "flex"), true, "the first open is styled from the adopted sheet");
+  assert.equal(after.menuSheets + after.menuStyles, 1, "one menu sheet adoption into the toolbar shadow root");
+  assert.equal(menuRequests.length, 1, "the deferred menu style chunk loads once");
+  const target = parkedLabels[0]!;
+  await page.evaluate((text) => {
+    const root = document.getElementById("bar")!.shadowRoot!;
+    const row = Array.from(root.querySelectorAll<HTMLElement>(".mtrl-menu--visible .mtrl-menu__item"))
+      .find((item) => (item.querySelector(".mtrl-menu__item-text")?.textContent?.trim() ?? "") === text);
+    if (!row) throw new Error(`menu row not found: ${text}`);
+    row.click();
+  }, target);
+  await page.waitForFunction(() => document.getElementById("bar")!.shadowRoot!.querySelector(".mtrl-menu--visible") === null, undefined, { timeout: 3000 });
+  assert.deepEqual(await page.evaluate(() => (window as unknown as { realSlottedClicks: string[] }).realSlottedClicks), [target]);
+});
