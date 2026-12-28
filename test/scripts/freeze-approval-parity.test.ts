@@ -1,8 +1,10 @@
 import { describe, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 import {
   ABSENT,
+  BASELINE_COMMIT,
   CaptureCounts,
   CaptureErrorGuard,
   GhApiError,
@@ -20,7 +22,9 @@ import {
   readArrayPages,
   readComparePages,
   readObjectArrayPages,
+  parseFreezeArgs,
   readReleaseFiles,
+  rebuildFromExistingArchive,
   reconcilePullCount,
   stripAbsentReviewFlags,
   type GhRunner,
@@ -348,6 +352,57 @@ describe("freeze-approval-parity recorder", () => {
     expect(note).toContain("new merged-prs-expected.json: new-expected");
     expect(note).toContain("releaseFiles: complete=1, absent=1, truncated=1");
     expect(note).toContain("comments: complete=1, absent=0, truncated=0");
+  });
+
+  test("existing archive option rebuilds baseline and note without GitHub reads", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "freeze-option-"));
+    try {
+      const archivePath = join(dir, "archive.json.gz");
+      const expectedOut = join(dir, "expected.json");
+      const noteOut = join(dir, "note.md");
+      const frozen = {
+        format: "approval-rules-frozen-prs-v1",
+        entries: [{
+          number: 1,
+          pull: {},
+          comments: [],
+          reviews: [],
+          commits: [],
+          changedFiles: [],
+          compares: { "a...b": { status: "ahead", ahead_by: 1, behind_by: 2, total_commits: 1, commitsTruncated: true } },
+          releaseFiles: { a: ABSENT, b: { truncated: true, value: [] }, c: [{ filename: "x" }] },
+        }],
+      };
+      writeFileSync(archivePath, Bun.gzipSync(JSON.stringify(frozen)));
+      const before = readFileSync(archivePath);
+      expect(parseFreezeArgs(["--archive", archivePath])).toEqual({ archive: archivePath, baselineRef: BASELINE_COMMIT });
+      let baselineCalls = 0;
+      const result = await rebuildFromExistingArchive({
+        archivePath,
+        expectedPath: expectedOut,
+        notePath: noteOut,
+        capturedAt: "2026-12-28T15:00:00Z",
+        oldArchiveSha256: "old-a",
+        oldExpectedSha256: "old-e",
+        baselineRunner: (archive, baseline, out) => {
+          baselineCalls++;
+          expect(archive).toBe(archivePath);
+          expect(baseline).toBe(BASELINE_COMMIT);
+          writeFileSync(out, "baseline");
+        },
+      });
+      expect(baselineCalls).toBe(1);
+      expect(readFileSync(archivePath)).toEqual(before);
+      expect(readFileSync(expectedOut, "utf8")).toBe("baseline");
+      expect(result.counts.summaryLines()).toContain("releaseFiles: complete=1, absent=1, truncated=1");
+      expect(result.counts.summaryLines()).toContain("compareCommits: complete=0, absent=0, truncated=1");
+      const note = readFileSync(noteOut, "utf8");
+      expect(note).toContain("old merged-prs.json.gz: old-a");
+      expect(note).toContain("new merged-prs-expected.json:");
+      expect(note).toContain("releaseFiles: complete=1, absent=1, truncated=1");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   test("recorder holds no login data and reads GitHub only through gh api", () => {
