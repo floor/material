@@ -185,13 +185,19 @@ test("the outside/claimed label and open pulls edge cases", () => {
   expect(outsideClaimConflict({ ...outside, body: "Fixes #7" }, [{ ...ours, body: "Fixes #7" }], new Set([7]))).toBeNull();
 });
 
-test("release promotions pass despite an open outside claim", () => {
+test("release promotions and forward merges from main into next pass despite an open outside claim", () => {
   const release = {
     ...ours,
     base: { ref: "main", repo: { full_name: "floor/material" } },
     head: { ref: "release/3.24.0" },
     body: "Fixes #7",
   };
-  const check = checkOutsideClaims(release, [{ ...outside, body: "Fixes #7" }], new Set([7]));
-  expect(check).toEqual({ conflict: null, notices: [] });
+  const forwardMerge = {
+    ...ours,
+    base: { ref: "next", repo: { full_name: "floor/material" } },
+    head: { ref: "forward-merge/v3.23.16" },
+    body: "Fixes #7",
+  };
+  expect(checkOutsideClaims(release, [{ ...outside, body: "Fixes #7" }], new Set([7]))).toEqual({ conflict: null, notices: [] });
+  expect(checkOutsideClaims(forwardMerge, [{ ...outside, body: "Fixes #7" }], new Set([7]))).toEqual({ conflict: null, notices: [] });
 });

@@ -16,7 +16,7 @@ import {
   type JobSummary,
   type OpenPullHead,
 } from "./main-ci-proof";
-import { CLAIM_LABEL, carriedPullNumbers, checkOutsideClaims, fixedIssueResult } from "./outside-claims";
+import { CLAIM_LABEL, carriedPullNumbers, checkOutsideClaims, fixedIssueResult, isClaimExemptPull } from "./outside-claims";
 import { prPolicyRequest, resolvePrPolicyTargets, type PrSignalRequest, type SignalPull } from "./pr-policy-signal";
 import { isVerifiedReleaseBotCommit, RELEASE_BOT_BRANCH_RE, RELEASE_BOT_LOGIN, verifyCrossLabSign } from "./release-on-merge";
 import { gateOfJob, verifyGateLogCoverage, type GuardJob } from "./gate-log";
@@ -1408,7 +1408,7 @@ const list = async <T>(api: Request, path: string): Promise<T[]> => {
 async function readClaimedIssues(read: Request, pull: Pull): Promise<Set<number>> {
   const claimed = new Set<number>();
   if (isOutsideContributor(pull)) return claimed;
-  if (pull.base.ref === "main" && RELEASE_HEAD_RE.test(pull.head.ref ?? "")) return claimed;
+  if (isClaimExemptPull(pull)) return claimed;
   const fixed = fixedIssueResult(pull.body, pull.title);
   if (fixed.overLimit || !fixed.issues.size) return claimed;
   for (const number of fixed.issues) {

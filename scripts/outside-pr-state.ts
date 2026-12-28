@@ -1,7 +1,7 @@
 // Events are wake-ups only. Reconcile from the base repository even if a
 // delayed signal arrives after a newer review, CI run or push.
 import { isIgnoredCiLabelRun, isOutsideContributor, isTeamLogin, matchesPullRequestRun, readCommitAgentTrailer, requiresOutsideCommitTrailer } from "./main-ci-proof";
-import { CLAIM_LABEL, WAITING_ON_AUTHOR_LABEL, linkedIssueResult, overLimitNotice } from "./outside-claims";
+import { CLAIM_LABEL, WAITING_ON_AUTHOR_LABEL, carriedPullNumbers, checkOutsideClaims, fixedIssueResult, isClaimExemptPull, linkedIssueResult, overLimitNotice } from "./outside-claims";
 import { detectLab } from "./release-on-merge";
 
 const repository = "floor/material";
@@ -22,7 +22,7 @@ interface Pull {
   commits: number;
   created_at: string;
   labels: { name: string }[];
-  base: { repo: { full_name: string } };
+  base: { ref?: string; repo: { full_name: string } };
   head: { sha: string; ref: string; repo: { id: number } | null };
   body?: string | null;
   title?: string | null;
@@ -328,13 +328,32 @@ async function loadClaimDetail(api: Request, pr: Pull, now: number): Promise<Cla
   return { pr, result, reviews, comments, commits };
 }
 
-async function reconcileClaims(api: Request, openPulls: Pull[], details: Map<number, ClaimDetail>, now: number) {
+const MERGE_EVIDENCE_CONTEXT = "merge-evidence";
+
+async function failMergeEvidence(api: Request, sha: string, conflict: string) {
+  const description = conflict.length <= 140 ? conflict : conflict.slice(0, 137) + "...";
+  const prior = await list<{ context: string; state: string; description?: string | null }>(api, "commits/" + sha + "/statuses");
+  const current = prior.find(s => s.context === MERGE_EVIDENCE_CONTEXT);
+  if (current?.state === "failure" && current.description === description) return;
+  await api("statuses/" + sha, "POST", {
+    state: "failure",
+    context: MERGE_EVIDENCE_CONTEXT,
+    description,
+  });
+}
+
+async function reconcileClaims(api: Request, openPulls: Pull[], details: Map<number, ClaimDetail>, now: number, sweep: boolean) {
   const desired = new Set<number>();
+  const openPullsWithRefs: Pull[] = [];
   for (const listed of openPulls) {
-    if (listed.state !== "open" || !outside(listed)) continue;
+    if (listed.state !== "open" || !outside(listed)) {
+      openPullsWithRefs.push(listed);
+      continue;
+    }
     let detail = details.get(listed.number);
     const pr = detail?.pr ?? listed;
     const closingRefs = pr.closingIssuesReferences ?? await readClosingIssuesReferences(api, pr.number);
+    openPullsWithRefs.push({ ...pr, closingIssuesReferences: closingRefs });
     const links = linkedIssueResult(pr.body, closingRefs);
     if (links.overLimit) {
       console.log(`outside claims: ${overLimitNotice(pr.number)}`);
@@ -363,6 +382,17 @@ async function reconcileClaims(api: Request, openPulls: Pull[], details: Map<num
   for (const number of desired) {
     if (labeledNumbers.has(number)) continue;
     await addClaim(api, cache, number);
+  }
+  if (!sweep) return;
+  for (const pr of openPullsWithRefs) {
+    if (pr.state !== "open" || outside(pr) || isClaimExemptPull(pr)) continue;
+    const fixed = fixedIssueResult(pr.body, pr.title);
+    if (!fixed.overLimit && !fixed.issues.size) continue;
+    const branchCommits = carriedPullNumbers(pr.body).size > 0
+      ? new Set((await list<Commit>(api, `pulls/${pr.number}/commits`)).map(commit => commit.sha))
+      : new Set<string>();
+    const check = checkOutsideClaims(pr, openPullsWithRefs, desired, repository, branchCommits);
+    if (check.conflict) await failMergeEvidence(api, pr.head.sha, check.conflict);
   }
 }
 
@@ -481,7 +511,7 @@ export async function reconcile(api: Request, event: string, data: Delivery, now
     changes.set(n, `- #${n} — ${labels.join(" ")}`);
     await label(api, pr, labels);
   }
-  await reconcileClaims(api, openPulls, details, now);
+  await reconcileClaims(api, openPulls, details, now, event === "schedule");
   for (const [sha, passed] of heads) await status(api, sha, passed);
   await updateQueue(api, queue, changes, event === "schedule");
 }
