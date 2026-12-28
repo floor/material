@@ -218,6 +218,16 @@ async function status(api: Request, sha: string, passed: boolean) {
   });
 }
 
+async function deleteLabel(api: Request, path: string) {
+  try {
+    const response = await api(path, "DELETE");
+    if (response?.status === 404) return;
+  } catch (error) {
+    if ((error as { status?: number })?.status === 404) return;
+    throw error;
+  }
+}
+
 async function label(api: Request, pr: Pull, desired: string[]) {
   // Avoid replacing unrelated labels, including concurrent additions.
   const path = "issues/" + pr.number + "/labels";
@@ -225,7 +235,7 @@ async function label(api: Request, pr: Pull, desired: string[]) {
   const add = desired.filter(name => !existing.includes(name));
   if (add.length) await api(path, "POST", { labels: add });
   for (const name of existing) {
-    if (managed.includes(name) && !desired.includes(name)) await api(path + "/" + encodeURIComponent(name), "DELETE");
+    if (managed.includes(name) && !desired.includes(name)) await deleteLabel(api, path + "/" + encodeURIComponent(name));
   }
 }
 
@@ -271,7 +281,7 @@ async function addClaim(api: Request, cache: Map<number, IssueInfo | null>, numb
 async function removeClaim(api: Request, number: number, issue: IssueInfo) {
   if (issue.pull_request) return;
   if (issue.labels !== undefined && !issue.labels.some(label => label.name === CLAIM_LABEL)) return;
-  await api(`issues/${number}/labels/${encodeURIComponent(CLAIM_LABEL)}`, "DELETE");
+  await deleteLabel(api, `issues/${number}/labels/${encodeURIComponent(CLAIM_LABEL)}`);
 }
 
 const timeOf = (value: string | null | undefined): number => {
@@ -342,7 +352,16 @@ async function failMergeEvidence(api: Request, sha: string, conflict: string) {
   });
 }
 
-async function reconcileClaims(api: Request, openPulls: Pull[], details: Map<number, ClaimDetail>, now: number, sweep: boolean) {
+const errorMessage = (error: unknown): string => error instanceof Error ? error.message : String(error);
+
+async function reconcileClaims(
+  api: Request,
+  openPulls: Pull[],
+  details: Map<number, ClaimDetail>,
+  now: number,
+  sweep: boolean,
+  errors: string[],
+) {
   const desired = new Set<number>();
   const openPullsWithRefs: Pull[] = [];
   for (const listed of openPulls) {
@@ -350,25 +369,29 @@ async function reconcileClaims(api: Request, openPulls: Pull[], details: Map<num
       openPullsWithRefs.push(listed);
       continue;
     }
-    let detail = details.get(listed.number);
-    const pr = detail?.pr ?? listed;
-    const closingRefs = pr.closingIssuesReferences ?? await readClosingIssuesReferences(api, pr.number);
-    openPullsWithRefs.push({ ...pr, closingIssuesReferences: closingRefs });
-    const links = linkedIssueResult(pr.body, closingRefs);
-    if (links.overLimit) {
-      console.log(`outside claims: ${overLimitNotice(pr.number)}`);
-      continue;
+    try {
+      let detail = details.get(listed.number);
+      const pr = detail?.pr ?? listed;
+      const closingRefs = pr.closingIssuesReferences ?? await readClosingIssuesReferences(api, pr.number);
+      openPullsWithRefs.push({ ...pr, closingIssuesReferences: closingRefs });
+      const links = linkedIssueResult(pr.body, closingRefs);
+      if (links.overLimit) {
+        console.log(`outside claims: ${overLimitNotice(pr.number)}`);
+        continue;
+      }
+      if (!detail && (pr.labels ?? []).some(label => label.name === WAITING_ON_AUTHOR_LABEL)) {
+        detail = await loadClaimDetail(api, pr, now);
+        details.set(pr.number, detail);
+      }
+      if (detail) {
+        const waiting = detail.result.state === "waiting-on-author";
+        const lastActivity = lastAuthorActivityAt(pr, detail.comments, detail.reviews, detail.commits, now);
+        if (waiting && waitingMsSinceActivity(detail.result.waitingPeriods, lastActivity, now) >= expiry) continue;
+      }
+      for (const number of links.issues) desired.add(number);
+    } catch (error) {
+      errors.push(`PR #${listed.number} claims: ${errorMessage(error)}`);
     }
-    if (!detail && (pr.labels ?? []).some(label => label.name === WAITING_ON_AUTHOR_LABEL)) {
-      detail = await loadClaimDetail(api, pr, now);
-      details.set(pr.number, detail);
-    }
-    if (detail) {
-      const waiting = detail.result.state === "waiting-on-author";
-      const lastActivity = lastAuthorActivityAt(pr, detail.comments, detail.reviews, detail.commits, now);
-      if (waiting && waitingMsSinceActivity(detail.result.waitingPeriods, lastActivity, now) >= expiry) continue;
-    }
-    for (const number of links.issues) desired.add(number);
   }
   const cache = new Map<number, IssueInfo | null>();
   const labeled = await list<IssueInfo>(api, `issues?state=all&labels=${encodeURIComponent(CLAIM_LABEL)}`);
@@ -388,11 +411,15 @@ async function reconcileClaims(api: Request, openPulls: Pull[], details: Map<num
     if (pr.state !== "open" || outside(pr) || isClaimExemptPull(pr)) continue;
     const fixed = fixedIssueResult(pr.body, pr.title);
     if (!fixed.overLimit && !fixed.issues.size) continue;
-    const branchCommits = carriedPullNumbers(pr.body).size > 0
-      ? new Set((await list<Commit>(api, `pulls/${pr.number}/commits`)).map(commit => commit.sha))
-      : new Set<string>();
-    const check = checkOutsideClaims(pr, openPullsWithRefs, desired, repository, branchCommits);
-    if (check.conflict) await failMergeEvidence(api, pr.head.sha, check.conflict);
+    try {
+      const branchCommits = carriedPullNumbers(pr.body).size > 0
+        ? new Set((await list<Commit>(api, `pulls/${pr.number}/commits`)).map(commit => commit.sha))
+        : new Set<string>();
+      const check = checkOutsideClaims(pr, openPullsWithRefs, desired, repository, branchCommits);
+      if (check.conflict) await failMergeEvidence(api, pr.head.sha, check.conflict);
+    } catch (error) {
+      errors.push(`PR #${pr.number} claim check: ${errorMessage(error)}`);
+    }
   }
 }
 
@@ -465,55 +492,78 @@ async function provision(api: Request): Promise<Queue> {
 
 async function updateQueue(api: Request, queue: Queue, changes: Map<number, string>, sweep: boolean) {
   const section = /(<!-- outside-queue:start -->\n)([\s\S]*?)(\n<!-- outside-queue:end -->)/;
-  const old = section.exec(queue.body);
-  if (!old) throw new Error("Missing pinned queue section");
-  if (!sweep) {
+  const old = section.exec(queue.body ?? "");
+  if (old && !sweep) {
     for (const line of old[2].split("\n")) {
       const match = /^- #(\d+) /.exec(line);
       if (match && !changes.has(Number(match[1]))) changes.set(Number(match[1]), line);
     }
   }
   const lines = [...changes].sort(([a], [b]) => a - b).map(([, line]) => line).filter(Boolean);
-  const body = queue.body.replace(section, () => old[1] + (lines.join("\n") || empty) + old[3]);
+  const content = lines.join("\n") || empty;
+  const body = old
+    ? queue.body.replace(section, () => old[1] + content + old[3])
+    : `${(queue.body ?? "").trimEnd()}\n\n${start}\n${content}\n${end}`.replace(/^\n+/, "");
   if (body !== queue.body) await api("issues/" + queue.number, "PATCH", { body });
 }
 
 export async function reconcile(api: Request, event: string, data: Delivery, now = Date.now()) {
   const pulls = await targets(api, event, data);
   const changes = new Map<number, string>();
+  const errors: string[] = [];
   const members = new Set(pulls.filter(pr => pr.state === "open").map(pr => pr.head.sha));
   // Status contexts belong to a SHA, not a PR. A second member PR pointing
   // at an outside head must never confer the member exemption on that head.
   const external = pulls.filter(outside);
   for (const pr of external) members.delete(pr.head.sha);
-  for (const sha of members) await status(api, sha, true);
-  if (!external.length && event !== "schedule") return;
+  for (const sha of members) {
+    try {
+      await status(api, sha, true);
+    } catch (error) {
+      errors.push(`status ${sha.slice(0, 12)}: ${errorMessage(error)}`);
+    }
+  }
+  if (!external.length && event !== "schedule") {
+    if (errors.length) throw new Error(`Reconcile completed with ${errors.length} error(s):\n${errors.join("\n")}`);
+    return;
+  }
   const queue = await provision(api);
   const openPulls = await list<Pull>(api, "pulls?state=open");
   const details = new Map<number, ClaimDetail>();
   const heads = new Map<string, boolean>();
   for (const candidate of external) {
     const n = candidate.number;
-    const pr: Pull = await (await api("pulls/" + n)).json();
-    if (!outside(pr) || pr.head.sha !== candidate.head.sha) continue;
-    if (pr.state !== "open") {
-      changes.set(n, "");
-      await label(api, pr, []);
-      continue;
+    try {
+      const pr: Pull = await (await api("pulls/" + n)).json();
+      if (!outside(pr) || pr.head.sha !== candidate.head.sha) continue;
+      if (pr.state !== "open") {
+        changes.set(n, "");
+        await label(api, pr, []);
+        continue;
+      }
+      const detail = await loadClaimDetail(api, pr, now);
+      details.set(n, detail);
+      const result = detail.result;
+      const sha = pr.head.sha;
+      heads.set(sha, heads.get(sha) !== false && result.state === "ready-to-merge");
+      const labels = ["outside/" + result.state];
+      if (result.overdue) labels.push("outside/overdue");
+      changes.set(n, `- #${n} — ${labels.join(" ")}`);
+      await label(api, pr, labels);
+    } catch (error) {
+      errors.push(`PR #${n}: ${errorMessage(error)}`);
     }
-    const detail = await loadClaimDetail(api, pr, now);
-    details.set(n, detail);
-    const result = detail.result;
-    const sha = pr.head.sha;
-    heads.set(sha, heads.get(sha) !== false && result.state === "ready-to-merge");
-    const labels = ["outside/" + result.state];
-    if (result.overdue) labels.push("outside/overdue");
-    changes.set(n, `- #${n} — ${labels.join(" ")}`);
-    await label(api, pr, labels);
   }
-  await reconcileClaims(api, openPulls, details, now, event === "schedule");
-  for (const [sha, passed] of heads) await status(api, sha, passed);
+  await reconcileClaims(api, openPulls, details, now, event === "schedule", errors);
+  for (const [sha, passed] of heads) {
+    try {
+      await status(api, sha, passed);
+    } catch (error) {
+      errors.push(`status ${sha.slice(0, 12)}: ${errorMessage(error)}`);
+    }
+  }
   await updateQueue(api, queue, changes, event === "schedule");
+  if (errors.length) throw new Error(`Reconcile completed with ${errors.length} error(s):\n${errors.join("\n")}`);
 }
 
 if (import.meta.main) {

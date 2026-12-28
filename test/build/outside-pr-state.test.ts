@@ -569,6 +569,77 @@ describe("outside PR delivery", () => {
     });
   }
 
+  test("one broken PR in a sweep does not stop reconciling the remaining PRs and fails at the end", async () => {
+    const secondHead = "e".repeat(40);
+    const secondPr = { ...pr, number: 43, body: "Fixes #9", head: { sha: secondHead, ref: "fix-two", repo: { id: 3 } } };
+    const { api, writes } = fixture([pr, secondPr]);
+    const wrapped = async (path: string, method = "GET", data?: unknown) => {
+      const route = path.split("?")[0];
+      if (method === "GET" && route === "pulls/42") {
+        const error = new Error("GET pulls/42 returned 500") as Error & { status?: number };
+        error.status = 500;
+        throw error;
+      }
+      if (method === "GET" && route === "pulls/43") return Response.json(secondPr);
+      if (method === "GET" && route === "pulls/43/commits") return Response.json([{ ...commit, sha: secondHead }]);
+      if (method === "GET" && route === "pulls/43/reviews") return Response.json([]);
+      if (method === "GET" && route === "issues/43/comments") return Response.json([]);
+      if (method === "GET" && path.startsWith("issues?")) return Response.json([]);
+      if (method === "GET" && route === "issues/9") return Response.json({ number: 9, state: "open", labels: [] });
+      return api(path, method, data);
+    };
+    await expect(reconcile(wrapped, "schedule", {}, now)).rejects.toThrow(/pulls\/42|#42/);
+    expect(writes).toContainEqual(["POST", "issues/43/labels", { labels: ["outside/needs-review"] }]);
+    expect(writes).toContainEqual(["POST", "issues/9/labels", { labels: ["outside/claimed"] }]);
+    expect(writes).toContainEqual(["POST", `statuses/${secondHead}`, expect.objectContaining({ context: "three-lab-review", state: "pending" })]);
+    const patch = writes.find(([method, path]) => method === "PATCH" && path === "issues/91");
+    expect(patch).toBeDefined();
+    expect((patch![2] as { body: string }).body).toContain("- #43 — outside/needs-review");
+  });
+
+  test("DELETE of an already-removed label (404) counts as done", async () => {
+    const labeledPr = { ...pr, labels: [{ name: "outside/waiting-on-author" }] };
+    const { api, writes } = fixture([labeledPr]);
+    const wrapped = async (path: string, method = "GET", data?: unknown) => {
+      if (method === "GET" && path.startsWith("issues?") && path.includes("labels=")) {
+        return Response.json([{ number: 8, state: "open", labels: [{ name: "outside/claimed" }] }]);
+      }
+      if (method === "DELETE" && (path === "issues/42/labels/outside%2Fwaiting-on-author" || path === "issues/8/labels/outside%2Fclaimed")) {
+        const error = new Error(`DELETE ${path} returned 404`) as Error & { status?: number };
+        error.status = 404;
+        throw error;
+      }
+      return api(path, method, data);
+    };
+    await reconcile(wrapped, "schedule", {}, now);
+    expect(writes).toContainEqual(["POST", "issues/42/labels", { labels: ["outside/needs-review"] }]);
+  });
+
+  test("a missing queue section is rebuilt instead of failing", async () => {
+    const brokenQueue = {
+      number: 1,
+      title: "Outside queue",
+      body: "Maintainers follow up on every outside pull request.",
+      author: { login: "floor" },
+    };
+    const { api, writes } = fixture([pr]);
+    const wrapped = async (path: string, method = "GET", data?: unknown) => {
+      if (path === "graphql") {
+        const body = data as { query?: string } | undefined;
+        if (body?.query?.includes("pinnedIssues")) {
+          return Response.json({ data: { repository: { pinnedIssues: { nodes: [{ issue: brokenQueue }] } } } });
+        }
+      }
+      return api(path, method, data);
+    };
+    await reconcile(wrapped, "schedule", {}, now);
+    const patch = writes.find(([method, path]) => method === "PATCH" && path === "issues/1");
+    expect(patch).toBeDefined();
+    expect((patch![2] as { body: string }).body).toBe(
+      "Maintainers follow up on every outside pull request.\n\n<!-- outside-queue:start -->\n- #42 — outside/needs-review\n<!-- outside-queue:end -->",
+    );
+  });
+
   test("permissionless signal, default-branch writer, no checkout or fork artifact", async () => {
     const read = (file: string) => Bun.file(".github/workflows/outside-pr-state" + file + ".yml").text();
     const { YAML } = Bun as unknown as { YAML: { parse(text: string): unknown } };
@@ -582,7 +653,7 @@ describe("outside PR delivery", () => {
     const raw = await read("");
     const writer = YAML.parse(raw) as { permissions: object; on: { schedule: { cron: string }[] } };
     expect(writer.permissions).toEqual({ actions: "read", issues: "write", "pull-requests": "read", statuses: "write" });
-    expect(writer.on.schedule).toEqual([{ cron: "7,37 * * * *" }]);
+    expect(writer.on.schedule).toEqual([{ cron: "*/10 * * * *" }]);
     expect(raw).toContain("$GITHUB_WORKFLOW_SHA");
     expect(raw).toContain("outside-claims");
     expect(raw).not.toMatch(/checkout@|download-artifact|github\.event\.comment\.body/);
