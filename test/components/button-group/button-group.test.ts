@@ -66,6 +66,13 @@ const pointer = (target: EventTarget, type: string): void => {
   target.dispatchEvent(new dom.window.MouseEvent(type, { bubbles: true, button: 0 }));
 };
 const endpoint = (button: HTMLElement): Keyframe | undefined => endpoints.get(button)?.[1];
+const waitForPressMotion = async (group: { element: HTMLElement }): Promise<void> => {
+  // The lazy press-motion module is warmed by pointerenter/focusin or the idle
+  // timeout; wait for that import to finish before the first press.
+  await import("../../../src/components/button-group/press-motion");
+  group.element.dispatchEvent(new dom.window.Event("focusin"));
+  await new Promise<void>((resolve) => setTimeout(resolve, 0));
+};
 
 describe("Button Group Component", () => {
   describe("Creation", () => {
@@ -749,10 +756,11 @@ describe("Button group selection (Material 3 kinds)", () => {
     expect(group.element.style.getPropertyValue("--mtrl-button-group-height")).toBe("40px");
   });
 
-  it("a pressed button in a standard group widens by 15% and its neighbours narrow", () => {
+  it("a pressed button in a standard group widens by 15% and its neighbours narrow", async () => {
     const group = createButtonGroup({ buttons: [{ text: "A" }, { text: "B" }, { text: "C" }] });
     document.body.appendChild(group.element);
     group.buttons.forEach((b) => motionButton(b.element, 100, 16));
+    await waitForPressMotion(group);
     pointer(group.buttons[1].element, "pointerdown");
     expect(endpoint(group.buttons[1].element)?.width).toBe("115px");
     expect(endpoint(group.buttons[0].element)?.width).toBe("92.5px");
@@ -819,7 +827,7 @@ describe("Button group selection (Material 3 kinds)", () => {
     pointer(document, "pointerup");
   });
 
-  it("icon buttons, which have no padding, still make room for a pressed neighbour", () => {
+  it("icon buttons, which have no padding, still make room for a pressed neighbour", async () => {
     const icon = '<svg viewBox="0 0 24 24"></svg>';
     const group = createButtonGroup({
       buttons: [
@@ -830,6 +838,7 @@ describe("Button group selection (Material 3 kinds)", () => {
     });
     document.body.appendChild(group.element);
     group.buttons.forEach((b) => motionButton(b.element, 40, 0));
+    await waitForPressMotion(group);
     // the end button takes 15% of 40 from its only neighbour
     pointer(group.buttons[2].element, "pointerdown");
     expect(endpoint(group.buttons[2].element)?.width).toBe("46px");
