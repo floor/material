@@ -2104,7 +2104,7 @@ if (import.meta.main && process.argv[2] === "select") {
       console.log(JSON.stringify({ picks }));
     }
   } else {
-    console.log(result.reason);
+    console.log(sanitizeSelectionReason(result.reason));
     for (const group of result.matrix) console.log(`  ${group.group} [${group.browsers}]: ${group.checks.join(" ")}`);
   }
   // The workflow's matrix wants each group's checks as one string, and `args` always present.
