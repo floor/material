@@ -125,25 +125,21 @@ export const styleText = (name: string): string | undefined => {
 export const isFallbackStyle = (node: Node): boolean => fallbackStyles.has(node);
 
 interface SheetStore {
-  sheets: Map<string, CSSStyleSheet>;
-  lists: Map<string, CSSStyleSheet[]>;
+  s: Map<string, CSSStyleSheet>;
+  l: Map<string, CSSStyleSheet[]>;
 }
 
-const createStore = (): SheetStore => ({ sheets: new Map(), lists: new Map() });
 // Constructed sheets belong to the document that constructed them, and can
 // only be adopted by shadow roots in that document. Each document therefore
 // gets its own sheets and sheet lists; a root with no document (the style
 // fallback tests) shares the fallback store.
 let documentStores = new WeakMap<Document, SheetStore>();
-let fallbackStore = createStore();
+let fallbackStore: SheetStore = { s: new Map(), l: new Map() };
 
 const storeFor = (document: Document | undefined): SheetStore => {
   if (!document) return fallbackStore;
   let store = documentStores.get(document);
-  if (!store) {
-    store = createStore();
-    documentStores.set(document, store);
-  }
+  if (!store) documentStores.set(document, store = { s: new Map(), l: new Map() });
   return store;
 };
 
@@ -162,7 +158,7 @@ export const registerStyles = (css: Record<string, string>): void => {
   }
   rewritten.clear();
   documentStores = new WeakMap();
-  fallbackStore = createStore();
+  fallbackStore = { s: new Map(), l: new Map() };
 };
 
 /**
@@ -196,11 +192,11 @@ const realmOf = (root: ShadowRoot): SheetRealm => {
 
 const sheetFor = (store: SheetStore, Sheet: typeof CSSStyleSheet, name: string, text: string): CSSStyleSheet => {
   const key = PREFIX === DEFAULT_CLASS_PREFIX ? name : `${PREFIX}\0${name}`;
-  let sheet = store.sheets.get(key);
+  let sheet = store.s.get(key);
   if (!sheet) {
     sheet = new Sheet();
     sheet.replaceSync(text);
-    store.sheets.set(key, sheet);
+    store.s.set(key, sheet);
   }
   return sheet;
 };
@@ -283,10 +279,10 @@ export const applyStyles = (root: ShadowRoot, names: readonly string[]): void =>
     // ["a\nb"] must never alias ["a", "b"].
     const key = PREFIX === DEFAULT_CLASS_PREFIX ? JSON.stringify(known) : `${PREFIX}\0${JSON.stringify(known)}`;
     const store = storeFor(realm.document);
-    let list = store.lists.get(key);
+    let list = store.l.get(key);
     if (!list) {
       list = known.map((name) => sheetFor(store, realm.Sheet!, name, styleText(name) as string));
-      store.lists.set(key, list);
+      store.l.set(key, list);
     }
     root.adoptedStyleSheets = list;
     return;
