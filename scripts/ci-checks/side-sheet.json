@@ -4,6 +4,7 @@
     "divider-sheet-conformance:check",
     "forced-colors-edges:check",
     "native-modal-scrims:check",
+    "search-ime:check",
     "sheet-closed-focus:check",
     "side-sheet-detached:check",
     "side-sheet-divider:check",

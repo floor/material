@@ -7,6 +7,7 @@
     "native-modal-scrims:check",
     "search-focus-margins:check",
     "search-fullscreen-jump:check",
+    "search-ime:check",
     "search-input-focus:check",
     "search-pressed-state:check",
     "search-trailing-space:check",

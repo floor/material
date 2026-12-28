@@ -33,12 +33,26 @@ const press = (target: EventTarget, init: KeyboardEventInit = {}): KeyboardEvent
   target.dispatchEvent(event);
   return event;
 };
+const pressCode = (target: EventTarget, keyCode: number, isComposing = false): KeyboardEvent => {
+  const event = new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+  Object.defineProperty(event, 'keyCode', { get: () => keyCode });
+  Object.defineProperty(event, 'which', { get: () => keyCode });
+  Object.defineProperty(event, 'isComposing', { get: () => isComposing });
+  target.dispatchEvent(event);
+  return event;
+};
+const cancelEvent = (el: HTMLElement): Event => {
+  const event = new window.Event('cancel', { cancelable: true });
+  el.dispatchEvent(event);
+  return event;
+};
 /** A registered modal, and how often it was told. */
 const modal = () => {
   const told: number[] = [];
-  const entry = onModalEscape(surface(), () => { told.push(told.length + 1); });
+  const el = surface();
+  const entry = onModalEscape(el, () => { told.push(told.length + 1); });
   stops.push(entry.stop);
-  return { entry, told };
+  return { entry, told, el };
 };
 
 describe('onModalEscape', () => {
@@ -139,6 +153,63 @@ describe('onModalEscape', () => {
     expect(press(document.body, { isComposing: true }).defaultPrevented).toBe(false);
     expect(press(document.body, { key: 'Enter' }).defaultPrevented).toBe(false);
     expect(told).toEqual([]);
+  });
+
+  test('a keyCode 229 composition Escape is ignored; the next normal Escape tells the modal once', async () => {
+    const { told } = modal();
+    await task();
+    const blocked = pressCode(document.body, 229, false);
+    expect(blocked.defaultPrevented).toBe(false);
+    expect(told).toEqual([]);
+    const normal = press(document.body);
+    expect(normal.defaultPrevented).toBe(true);
+    expect(told).toEqual([1]);
+  });
+
+  test('composition Escape refuses the cancel it produces once and is consumed', async () => {
+    const { told, el } = modal();
+    await task();
+    expect(pressCode(document.body, 229, false).defaultPrevented).toBe(false);
+    expect(cancelEvent(el).defaultPrevented).toBe(true);
+    expect(told).toEqual([]);
+    expect(cancelEvent(el).defaultPrevented).toBe(true);
+    expect(told).toEqual([1]);
+  });
+
+  test('composition Escape twice is ignored; the next normal Escape tells the modal once', async () => {
+    const { told } = modal();
+    await task();
+    pressCode(document.body, 229, false);
+    pressCode(document.body, 229, false);
+    expect(told).toEqual([]);
+    const normal = press(document.body);
+    expect(normal.defaultPrevented).toBe(true);
+    expect(told).toEqual([1]);
+  });
+
+  for (const clear of ['keyup', 'task'] as const) {
+    test(`the composition refusal clears on ${clear}; a later non-key cancel tells the modal once`, async () => {
+      const { told, el } = modal();
+      await task();
+      pressCode(document.body, 229, false);
+      if (clear === 'keyup') {
+        document.body.dispatchEvent(new window.KeyboardEvent('keyup', { key: 'Escape', bubbles: true }));
+      } else {
+        await task();
+      }
+      expect(cancelEvent(el).defaultPrevented).toBe(true);
+      expect(told).toEqual([1]);
+    });
+  }
+
+  test('stopping the modal clears a pending composition refusal and its listener', async () => {
+    const { entry, told, el } = modal();
+    await task();
+    pressCode(document.body, 229, false);
+    entry.stop();
+    expect(cancelEvent(el).defaultPrevented).toBe(false);
+    expect(told).toEqual([]);
+    await task();
   });
 
   // A modal that is not on the stack, shown above one that is: another
