@@ -24,9 +24,9 @@ test("the material greeting says what happens next and by when, with the exact f
   expect(greetingText("A fix.")).toBe([
     "Thank you for this pull request. **Nothing is needed from you right now.**",
     "",
-    "- A maintainer replies here within one hour.",
-    "- We take care of generated files, the changelog and other small mechanical work.",
-    "- Does this solve an issue? Write `Fixes #123` in the description and we reserve it for you.",
+    "- A maintainer usually replies here within one hour.",
+    "- We take care of generated files, the changelog and other routine work.",
+    "- If this solves an issue, add `Fixes #123` to the description and we will reserve it for you.",
     "",
     "_This is an automatic message._",
   ].join("\n"));
@@ -35,7 +35,7 @@ test("the material greeting says what happens next and by when, with the exact f
 
 test("a pull request moved from main to next says so, while fixed/working-on lines stay exact", () => {
   const moved = greetingText("Fixes #7", { movedToNext: true });
-  expect(moved).toContain("Thank you for this pull request. **Nothing is needed from you right now.**\n\nWe moved it to `next`, where the coming release is built. If that causes conflicts, we solve them.\n\n- A maintainer replies here within one hour.");
+  expect(moved).toContain("Thank you for this pull request. **Nothing is needed from you right now.**\n\nWe moved it to `next`, where the coming release is built. If that causes any conflicts, we will fix them for you.\n\n- A maintainer usually replies here within one hour.");
   expect(greetingText("Fixes #7", { movedToNext: false })).not.toContain("We moved it");
 });
 
@@ -60,22 +60,22 @@ test("closing words reserve at most five issues and never Refs", () => {
 test("reserved issues get one line each, already-worked issues name the other pull request, and none gets the Fixes prompt", () => {
   const reserved = greetingText("Fixes #7, floor/material#9");
   expect(reserved).toContain("- #7 is reserved for you while you work on it.\n- #9 is reserved for you while you work on it.\n\n_This is an automatic message._");
-  expect(reserved).not.toContain("Does this solve an issue?");
+  expect(reserved).not.toContain("If this solves an issue");
   const already = greetingText("Fixes #7, #9", {
     alreadyReserved: new Map([[7, 100]]),
     closingIssuesReferences: [11],
     freeGoodFirstIssue: 12,
   });
-  expect(already).toContain("- #7 is already being worked on in #100. A maintainer will tell you what we suggest.");
+  expect(already).toContain("- #7 is already being worked on in #100. A maintainer will reply here with the next step.");
   expect(already).toContain("- #9 is reserved for you while you work on it.");
   expect(already).toContain("- #11 is reserved for you while you work on it.");
   expect(already).toContain("- #12 is a free good first issue you could work on instead.");
-  expect(already).not.toContain("Does this solve an issue?");
+  expect(already).not.toContain("If this solves an issue");
   const sidebarOnly = greetingText("No closing word here.", { closingIssuesReferences: [12] });
   expect(sidebarOnly).toContain("- #12 is reserved for you while you work on it.");
-  expect(sidebarOnly).not.toContain("Does this solve an issue?");
+  expect(sidebarOnly).not.toContain("If this solves an issue");
   const none = greetingText("Refs #7\nFixes #1, #2, #3, #4, #5, #6");
-  expect(none).toContain("- Does this solve an issue? Write `Fixes #123` in the description and we reserve it for you.\n\n_This is an automatic message._");
+  expect(none).toContain("- If this solves an issue, add `Fixes #123` to the description and we will reserve it for you.\n\n_This is an automatic message._");
   expect(none).not.toContain("is reserved for you while you work on it");
 });
 
@@ -193,7 +193,7 @@ test("sidebar links reserve issues and another open pull request linking one is 
   expect([...context.alreadyReserved.entries()]).toEqual([[7, 43]]);
   expect(context.freeGoodFirstIssue).toBe(12);
   const text = greetingText(pull.body, context);
-  expect(text).toContain("- #7 is already being worked on in #43. A maintainer will tell you what we suggest.");
+  expect(text).toContain("- #7 is already being worked on in #43. A maintainer will reply here with the next step.");
   expect(text).toContain("- #12 is a free good first issue you could work on instead.");
   expect(text).not.toContain("is reserved for you while you work on it");
 });
@@ -227,6 +227,18 @@ test("outside-intake shares the greeting script for material pull requests and l
   expect(raw).toContain("greeting.collectReservations(apiAdapter, issue, openPulls, repository)");
   expect(raw).toContain("pull-requests: write");
   expect(raw).toContain("Thanks for opening this. The ${teamName} team will reply here");
-  const { YAML } = Bun as unknown as { YAML: { parse(text: string): { on: Record<string, unknown> } } };
-  expect(Object.keys(YAML.parse(raw).on)).toEqual(["issues", "issue_comment", "workflow_run"]);
+  const pullGuard = raw.indexOf("fetchedPull.state !== 'open'");
+  expect(pullGuard).toBeGreaterThan(0);
+  expect(raw).toContain("fetchedPull.base?.repo?.full_name !== repository");
+  expect(raw).toContain("!isOutsideAccount(fetchedPull)");
+  expect(pullGuard).toBeLessThan(raw.indexOf("await greeting.moveToNext"));
+  expect(pullGuard).toBeLessThan(raw.indexOf("await request('POST', discussion + '/comments'"));
+  expect(pullGuard).toBeLessThan(raw.indexOf("await request('POST', discussion + '/labels'"));
+  const { YAML } = Bun as unknown as { YAML: { parse(text: string): { on: Record<string, unknown>; concurrency: Record<string, unknown> } } };
+  const intake = YAML.parse(raw);
+  expect(Object.keys(intake.on)).toEqual(["issues", "issue_comment", "workflow_run"]);
+  const stateRaw = await Bun.file(".github/workflows/outside-pr-state.yml").text();
+  const state = YAML.parse(stateRaw);
+  expect(intake.concurrency).toEqual({ group: "outside-pr-writes", queue: "max", "cancel-in-progress": false });
+  expect(state.concurrency).toEqual(intake.concurrency);
 });
