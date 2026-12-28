@@ -125,7 +125,8 @@ test("a raised label's first paint centres its box and leaves the sheet's scale"
   expect(paint).toContain("padding-inline-end: calc((100% - var(--mtrl-text-field-label-room-start) - var(--mtrl-text-field-label-room-end)) / 3);");
   expect(paint).toContain("margin-inline: calc((100% - var(--mtrl-text-field-label-room-start) - var(--mtrl-text-field-label-room-end)) / 0.75 * -0.125);");
   expect(paint).not.toMatch(/nowrap|ellipsis|overflow:/);
-  const room = 248;
+  expect(paint).toContain("--mtrl-text-field-label-room-end: 0px;");
+  const room = 280 - 16;
   expect(room / 0.75 - room / 3).toBe(room);
   expect(paint).toContain(".mtrl-text-field--filled");
   expect(paint).toContain(".mtrl-text-field--baseline");

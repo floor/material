@@ -437,8 +437,6 @@ export interface BaseComponent {
   setSuffixText?: (text: string) => void;
   removeSuffixText?: () => void;
   updateElementPositions?: () => void;
-  /** Direction marker for a server-rendered raised label, once the field is connected. */
-  stampRaisedDirection?: () => void;
   on?: (event: string, handler: EventCallback) => void;
   off?: (event: string, handler: EventCallback) => void;
   disabled?: {
