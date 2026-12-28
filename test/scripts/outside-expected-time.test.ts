@@ -3,8 +3,11 @@ import { mkdirSync, mkdtempSync, renameSync, rmSync, utimesSync, writeFileSync }
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import {
+  browserSlotsForLoad,
   computeExpectedTime,
   formatExpectedTime,
+  isUnitTestCommand,
+  measuredDataFromGateLogs,
   measuredSecondsFromGateLogs,
   MEASURED_LOG_SIGNS_MERGE_ALLOWANCE_SECONDS,
   normalizeCommand,
@@ -44,10 +47,11 @@ function withTempDir<T>(fn: (dir: string) => T): T {
   }
 }
 
-function runCli(args: readonly string[]): { code: number; stdout: string; stderr: string } {
+function runCli(args: readonly string[], env: Record<string, string> = {}): { code: number; stdout: string; stderr: string } {
   const child = Bun.spawnSync(["bun", SCRIPT, ...args], {
     stdout: "pipe",
     stderr: "pipe",
+    env: { ...process.env, ...env },
   });
   return { code: child.exitCode ?? 1, stdout: child.stdout.toString().trim(), stderr: child.stderr.toString().trim() };
 }
@@ -192,6 +196,78 @@ describe("scripts/outside-expected-time.ts", () => {
     expect(result.planSeconds).toBe(28);
     expect(result.planSlotSeconds).toBe(20);
     expect(result.lanes.map((lane) => lane.seconds)).toEqual([20, 5, 3, 0]);
+  });
+
+  test("a missing unit test command uses the measured median of single test files; a missing browser command still says today", () => {
+    const logs = [
+      gateLog([
+        row("bun test test/elements/a.test.ts", 1),
+        row("bun test test/elements/b.test.ts", 2),
+        row("bun test test/elements/c.test.ts", 3),
+        row("bun test test/elements/d.test.ts", 5),
+        row("bun test", 500),
+        row("bun test test/build", 120),
+        row("bun test test/elements/e.test.ts", 99, "fail"),
+      ]),
+    ];
+    const stats = measuredDataFromGateLogs(logs);
+    expect(stats.singleTestFileMedianSeconds).toBe(2.5);
+    expect(isUnitTestCommand("bun test --isolate test/components/foo")).toBe(true);
+    expect(isUnitTestCommand("bun run foo:check")).toBe(false);
+    expect(isUnitTestCommand("bun test")).toBe(false);
+
+    const result = computeExpectedTime({
+      commands: ["bun test --isolate test/components/foo", "bun run build"],
+      gateLogs: [gateLog([
+        row("bun test test/elements/a.test.ts", 1),
+        row("bun test test/elements/b.test.ts", 2),
+        row("bun test test/elements/c.test.ts", 3),
+        row("bun test test/elements/d.test.ts", 5),
+        row("bun run build", 10, "pass", "build"),
+      ])],
+      freeBrowserSlots: 1,
+      allowanceSeconds: 0,
+      now: NOW,
+    });
+    expect(result.hasData).toBe(true);
+    expect(result.singleTestFileMedianSeconds).toBe(2.5);
+    expect(result.fallbackCommands).toEqual(["bun test --isolate test/components/foo"]);
+    expect(result.commands[0]).toMatchObject({
+      seconds: 2.5,
+      measuredSeconds: null,
+      fallback: "single-test-median",
+    });
+    expect(result.planSeconds).toBe(12.5);
+    expect(result.planSlotSeconds).toBe(12.5);
+    expect(result.missingCommands).toEqual([]);
+
+    const missingBrowser = computeExpectedTime({
+      commands: ["bun run a11y-name-role-a:check"],
+      gateLogs: logs,
+      freeBrowserSlots: 1,
+      now: NOW,
+    });
+    expect(missingBrowser.hasData).toBe(false);
+    expect(missingBrowser.text).toBe("today");
+    expect(missingBrowser.missingCommands).toEqual(["bun run a11y-name-role-a:check"]);
+
+    const noTestMeasurements = computeExpectedTime({
+      commands: ["bun test --isolate test/components/foo"],
+      gateLogs: [gateLog([row("bun run build", 10, "pass", "build")])],
+      freeBrowserSlots: 1,
+      now: NOW,
+    });
+    expect(noTestMeasurements.hasData).toBe(false);
+    expect(noTestMeasurements.text).toBe("today");
+    expect(noTestMeasurements.singleTestFileMedianSeconds).toBeNull();
+  });
+
+  test("reads the real slot count from the host load rule (two when the load is high)", () => {
+    expect(browserSlotsForLoad("25.74 18.85 15.71 31/6271 1")).toBe(2);
+    expect(browserSlotsForLoad("5.00 11.99 8.00 1/100 1")).toBe(4);
+    expect(browserSlotsForLoad("1.00 12.00 8.00 1/100 1")).toBe(4);
+    expect(browserSlotsForLoad("1.00 12.01 8.00 1/100 1")).toBe(2);
+    expect(browserSlotsForLoad("")).toBe(2);
   });
 
   test("no measured data returns exactly today with no hour", () => {
@@ -432,6 +508,19 @@ describe("scripts/outside-expected-time.ts", () => {
       ]);
       expect(missed.code).toBe(0);
       expect(missed.stdout).toBe("previous time missed (today by about 18:00 UTC); today by about 18:30 UTC");
+
+      const loadPath = join(dir, "loadavg");
+      writeFileSync(loadPath, "1.00 18.85 8.00 1/100 1\n");
+      const auto = runCli([
+        "--plan", planPath,
+        "--gate-logs", logsDir,
+        "--free-slots", "auto",
+        "--runs-ahead-seconds", "60",
+        "--allowance-seconds", "120",
+        "--now", NOW,
+      ], { BROWSER_SLOT_LOAD_FILE: loadPath });
+      expect(auto.code).toBe(0);
+      expect(auto.stdout).toBe("today by about 18:30 UTC");
     });
   });
 

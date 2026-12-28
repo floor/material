@@ -36,6 +36,26 @@ export function normalizeCommand(command: string): string {
   return normalized;
 }
 
+/** A unit-test command invokes `bun test` on specific paths (not the whole bare suite). */
+export function isUnitTestCommand(command: string): boolean {
+  const tokens = normalizeCommand(command).split(" ");
+  return tokens[0] === "bun" && tokens[1] === "test" && tokens.length >= 3
+    && tokens.slice(2).some((token) => !token.startsWith("-"));
+}
+
+function isSingleTestFileCommand(normalized: string): boolean {
+  const tokens = normalized.split(" ");
+  return tokens.length === 3 && tokens[0] === "bun" && tokens[1] === "test"
+    && /\.test\.tsx?$/.test(tokens[2]!);
+}
+
+function median(values: readonly number[]): number | null {
+  if (values.length === 0) return null;
+  const sorted = [...values].sort((a, b) => a - b);
+  const middle = Math.floor(sorted.length / 2);
+  return sorted.length % 2 === 1 ? sorted[middle]! : (sorted[middle - 1]! + sorted[middle]!) / 2;
+}
+
 export function planCommands(plan: unknown): string[] {
   let items: unknown[];
   if (Array.isArray(plan)) {
@@ -67,12 +87,21 @@ export function planCommands(plan: unknown): string[] {
   return out;
 }
 
+export interface MeasuredGateData {
+  /** Latest pass-row seconds per normalized command across the ordered logs. */
+  measured: Map<string, number>;
+  /** Median measured pass seconds of all single test files across the ordered logs. */
+  singleTestFileMedianSeconds: number | null;
+}
+
 /**
  * Read pass-row seconds from gate logs ordered oldest to newest. A later row
- * replaces an earlier measurement for the same normalized command.
+ * replaces an earlier measurement for the same normalized command. Single test
+ * file rows are also collected for the missing-unit-test median fallback.
  */
-export function measuredSecondsFromGateLogs(logs: readonly string[]): Map<string, number> {
+export function measuredDataFromGateLogs(logs: readonly string[]): MeasuredGateData {
   const measured = new Map<string, number>();
+  const singleTestFiles: number[] = [];
   for (const text of logs) {
     for (const line of text.split(/\r?\n/)) {
       if (!line.trimStart().startsWith("|")) continue;
@@ -84,9 +113,15 @@ export function measuredSecondsFromGateLogs(logs: readonly string[]): Map<string
       const seconds = Number(secondsText);
       if (command === "" || !Number.isFinite(seconds) || seconds < 0) continue;
       measured.set(command, seconds);
+      if (isSingleTestFileCommand(command)) singleTestFiles.push(seconds);
     }
   }
-  return measured;
+  return { measured, singleTestFileMedianSeconds: median(singleTestFiles) };
+}
+
+/** Latest pass-row seconds per normalized command (without the test-file fallback). */
+export function measuredSecondsFromGateLogs(logs: readonly string[]): Map<string, number> {
+  return measuredDataFromGateLogs(logs).measured;
 }
 
 export interface ExpectedTimeInput {
@@ -110,7 +145,12 @@ export interface ExpectedTimeInput {
 export interface ExpectedCommand {
   command: string;
   normalized: string;
+  /** Seconds used in the estimate (own measured row, or the single-test-file median fallback). */
   seconds: number | null;
+  /** Own measured pass-row seconds, or null when missing. */
+  measuredSeconds: number | null;
+  /** Set when the value came from the single test file median instead of its own row. */
+  fallback: "single-test-median" | null;
 }
 
 export interface PackedLane {
@@ -141,6 +181,8 @@ export interface ExpectedTimeResult {
   runsAheadSeconds: number;
   allowanceSeconds: number;
   missingCommands: string[];
+  fallbackCommands: string[];
+  singleTestFileMedianSeconds: number | null;
   commands: ExpectedCommand[];
   missed: boolean;
   missedTold: string | null;
@@ -168,6 +210,19 @@ const tomorrowDay = (now: Date): string =>
 
 export function roundUpToHalfHour(ms: number): Date {
   return new Date(Math.ceil(ms / HALF_HOUR_MS) * HALF_HOUR_MS);
+}
+
+/**
+ * The shared host browser lock allows four slots when the 5-minute load is
+ * <= 12, otherwise two (the same threshold as conformance-browser-lock.sh).
+ */
+export function browserSlotsForLoad(loadavg: string): number {
+  const fiveMinute = loadavg.trim().split(/\s+/)[1] ?? "";
+  const match = /^(\d+)(?:\.(\d+))?$/.exec(fiveMinute);
+  if (!match) return 2;
+  const whole = Number(match[1]);
+  const fraction = Number(match[2] ?? "0");
+  return whole < 12 || (whole === 12 && fraction === 0) ? 4 : 2;
 }
 
 export function formatExpectedTime(eta: Date, now: Date): string {
@@ -272,18 +327,39 @@ export function computeExpectedTime(input: ExpectedTimeInput): ExpectedTimeResul
   const missed = told !== null && now.getTime() > told.getTime();
   const missedNote = missed && told ? `previous time missed (${toldDisplay(told, now)}); ` : "";
   const commands = input.commands !== undefined ? [...input.commands] : planCommands(input.plan);
-  const measured = measuredSecondsFromGateLogs(input.gateLogs);
+  const stats = measuredDataFromGateLogs(input.gateLogs);
+  const medianSeconds = stats.singleTestFileMedianSeconds;
   const breakdown: ExpectedCommand[] = commands.map((command) => {
     const normalized = normalizeCommand(command);
-    return { command, normalized, seconds: measured.get(normalized) ?? null };
+    const own = stats.measured.get(normalized) ?? null;
+    if (own !== null) {
+      return { command, normalized, seconds: own, measuredSeconds: own, fallback: null };
+    }
+    // A missing unit test file row takes the measured median of single test
+    // files; a missing browser or other command still withholds the hour.
+    if (isUnitTestCommand(normalized) && medianSeconds !== null) {
+      return {
+        command,
+        normalized,
+        seconds: medianSeconds,
+        measuredSeconds: null,
+        fallback: "single-test-median",
+      };
+    }
+    return { command, normalized, seconds: null, measuredSeconds: null, fallback: null };
   });
   const missingCommands = breakdown
     .filter((entry) => entry.seconds === null)
+    .map((entry) => entry.command);
+  const fallbackCommands = breakdown
+    .filter((entry) => entry.fallback !== null)
     .map((entry) => entry.command);
   const base = {
     runsAheadSeconds,
     allowanceSeconds,
     missingCommands,
+    fallbackCommands,
+    singleTestFileMedianSeconds: medianSeconds,
     commands: breakdown,
     missed,
     missedTold: missed && told ? told.toISOString() : null,
@@ -362,7 +438,7 @@ interface CliOptions {
 function usage(): string {
   return [
     "Usage: bun scripts/outside-expected-time.ts --plan <plan.json|-> [--gate-logs <file-or-dir...>]",
-    "       --free-slots <n> [--runs-ahead-seconds <s>] [--allowance-seconds <s>] [--now <iso>] [--told <iso-or-answer>] [--json]",
+    "       --free-slots <n|auto> [--runs-ahead-seconds <s>] [--allowance-seconds <s>] [--now <iso>] [--told <iso-or-answer>] [--json]",
   ].join("\n");
 }
 
@@ -401,8 +477,19 @@ function parseArgs(argv: readonly string[]): CliOptions {
   }
   if (!planPath) throw new Error(`--plan is required\n${usage()}`);
   if (freeSlots === undefined) throw new Error(`--free-slots is required\n${usage()}`);
-  const slots = Number(freeSlots);
-  if (!Number.isInteger(slots)) throw new Error("--free-slots must be an integer");
+  let slots: number;
+  if (freeSlots === "auto") {
+    let load = "";
+    try {
+      load = readFileSync(process.env.BROWSER_SLOT_LOAD_FILE || "/proc/loadavg", "utf8");
+    } catch {
+      load = "";
+    }
+    slots = browserSlotsForLoad(load);
+  } else {
+    slots = Number(freeSlots);
+    if (!Number.isInteger(slots)) throw new Error("--free-slots must be an integer or auto");
+  }
   const runs = runsAhead === undefined ? 0 : Number(runsAhead);
   const allowanceValue = allowance === undefined ? undefined : Number(allowance);
   return {
