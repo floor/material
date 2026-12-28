@@ -72,40 +72,37 @@ describe("filled control states in forced colours (#1469)", () => {
   test("filled, tonal, and elevated buttons paint hover and press on ::before without touching outline", () => {
     const rules = forcedColorsRules(compile("components/button"));
 
-    const rest = rules.find(
-      (r) =>
-        r.selector.includes("--filled")
-        && r.selector.includes("--tonal")
-        && r.selector.includes("--elevated")
-        && r.selector.includes(":not(:focus-visible)")
-        && r.body.includes("outline: 1px solid CanvasText"),
-    );
-    expect(rest, "filled/tonal/elevated rest edge must remain 1px solid CanvasText").toBeDefined();
+    for (const variant of ["--filled", "--tonal", "--elevated"]) {
+      const rest = rules.find(
+        (r) =>
+          r.selector.includes(variant)
+          && r.selector.includes(":not(:focus-visible)")
+          && r.body.includes("outline: 1px solid CanvasText"),
+      );
+      expect(rest, `${variant} rest edge must remain 1px solid CanvasText`).toBeDefined();
 
-    const hover = rules.find((r) => r.selector.includes(":hover::before"));
-    expect(hover, "button hover must paint on ::before").toBeDefined();
-    expect(hover!.media).toContain("(hover: hover)");
-    expect(hover!.media).toContain("(pointer: fine)");
-    expect(hover!.selector).toContain("--filled");
-    expect(hover!.selector).toContain("--tonal");
-    expect(hover!.selector).toContain("--elevated");
-    expect(hover!.selector).toContain(":not(:disabled");
-    expect(hover!.selector).toMatch(/\[aria-disabled="?true"?\]/);
-    expect(hover!.selector).not.toContain(":not(:focus-visible)");
-    expect(hover!.body).toContain("border: 2px solid Highlight");
-    expect(hover!.body).not.toContain("outline");
+      const hover = rules.find((r) => r.selector.includes(variant) && r.selector.includes(":hover::before"));
+      expect(hover, `${variant} hover must paint on ::before`).toBeDefined();
+      expect(hover!.media).toContain("(hover: hover)");
+      expect(hover!.media).toContain("(pointer: fine)");
+      expect(hover!.selector).toContain(":not(:disabled");
+      expect(hover!.selector).toMatch(/\[aria-disabled="?true"?\]/);
+      expect(hover!.selector).not.toContain(":not(:focus-visible)");
+      expect(hover!.body).toContain("border: 2px solid Highlight");
+      expect(hover!.body).not.toContain("outline");
 
-    const pressed = rules.find((r) => r.selector.includes(":active::before"));
-    expect(pressed, "button press must paint on ::before").toBeDefined();
-    expect(pressed!.media).not.toContain("hover: hover");
-    expect(pressed!.selector).not.toContain(":not(:focus-visible)");
-    expect(pressed!.selector).toContain(":not(:disabled");
-    expect(pressed!.body).toContain("border: 3px solid Highlight");
-    expect(pressed!.body).not.toContain("outline");
+      const pressed = rules.find((r) => r.selector.includes(variant) && r.selector.includes(":active::before"));
+      expect(pressed, `${variant} press must paint on ::before`).toBeDefined();
+      expect(pressed!.media).not.toContain("hover: hover");
+      expect(pressed!.selector).not.toContain(":not(:focus-visible)");
+      expect(pressed!.selector).toContain(":not(:disabled");
+      expect(pressed!.body).toContain("border: 3px solid Highlight");
+      expect(pressed!.body).not.toContain("outline");
 
-    const activeClass = rules.find((r) => r.selector.includes("--active::before"));
-    expect(activeClass, "button --active class must keep the 3px Highlight press border").toBeDefined();
-    expect(activeClass!.body).toContain("border: 3px solid Highlight");
+      const activeClass = rules.find((r) => r.selector.includes(variant) && r.selector.includes("--active::before"));
+      expect(activeClass, `${variant} --active class must keep the 3px Highlight press border`).toBeDefined();
+      expect(activeClass!.body).toContain("border: 3px solid Highlight");
+    }
 
     // Outlined and text buttons are out of scope for the rest edge and filled state ladder.
     expect(rules.some((r) => r.selector.includes("--outlined") || r.selector.includes("--text"))).toBe(false);

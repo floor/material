@@ -170,28 +170,32 @@ $content-color: (
   }
 
   @include m.high-contrast {
-    &:is(.#{$component}--filled, .#{$component}--tonal, .#{$component}--elevated):not(:disabled, [aria-disabled="true"]) {
-      &:not(:focus-visible) {
-        @include m.high-contrast-edge;
-      }
-
-      &::before {
-        box-sizing: border-box;
-        background-color: transparent;
-      }
-
-      @media (hover: hover) and (pointer: fine) {
-        &:hover::before {
-          opacity: 1;
-          border: 2px solid Highlight;
+    &:not(:disabled, [aria-disabled="true"]) {
+      &.#{$component}--filled,
+      &.#{$component}--tonal,
+      &.#{$component}--elevated {
+        &:not(:focus-visible) {
+          @include m.high-contrast-edge;
         }
-      }
 
-      &:active::before,
-      &.#{$component}--active::before {
-        // Beats the (0,5,1) active ripple-wave :has(...) opacity: 0 rule above when a rippled button is pressed.
-        opacity: 1 !important;
-        border: 3px solid Highlight;
+        &::before {
+          box-sizing: border-box;
+          background-color: transparent;
+        }
+
+        @media (hover: hover) and (pointer: fine) {
+          &:hover::before {
+            opacity: 1;
+            border: 2px solid Highlight;
+          }
+        }
+
+        &:active::before,
+        &.#{$component}--active::before {
+          // Beats the (0,5,1) active ripple-wave :has(...) opacity: 0 rule above when a rippled button is pressed.
+          opacity: 1 !important;
+          border: 3px solid Highlight;
+        }
       }
     }
   }
