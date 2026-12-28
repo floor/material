@@ -106,6 +106,52 @@ m-app-bar:not(:defined) {
 
 If your in-flow layout styles or measures the host box itself, also set `display: block` on the host.
 
+#### Forms before upgrade
+
+A form submitted before our elements upgrade does not carry their values. Under the HTML standard, an element becomes a [form-associated custom element](https://html.spec.whatwg.org/multipage/custom-elements.html#form-associated-custom-element) only after its definition runs and it upgrades, and [form ownership](https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#reset-the-form-owner) never crosses a shadow root boundary.
+
+Server rendering emits declarative shadow DOM, so an inner `<input>` inside that shadow root never belongs to the outer `<form>` when the browser [constructs the entry list](https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#constructing-the-form-data-set). This is platform behaviour, not a bug, and matters on slow connections or when scripts are disabled.
+
+A page has three ways to handle it:
+
+1. **Load the element module early** so form controls define and register their values through `ElementInternals` before a visitor submits:
+
+```html
+<script type="module">
+  import 'material/styles/base';
+  import 'material/elements/css/text-field';
+  import 'material/elements/css/button';
+  import { defineButton, defineTextField } from 'material/elements';
+  defineTextField();
+  defineButton();
+</script>
+```
+
+2. **Keep the submit button disabled until [`customElements.whenDefined()`](https://html.spec.whatwg.org/multipage/custom-elements.html#dom-customelementregistry-whendefined) resolves** for the form's controls:
+
+```html
+<form id="signup">
+  <m-text-field name="email" type="email" label="Email" required></m-text-field>
+  <m-button type="submit" disabled>Sign up</m-button>
+</form>
+<script type="module">
+  await Promise.all([
+    customElements.whenDefined('m-text-field'),
+    customElements.whenDefined('m-button'),
+  ]);
+  document.querySelector('#signup m-button')?.removeAttribute('disabled');
+</script>
+```
+
+3. **Use a plain `<input>`** for any form that must submit with scripts disabled:
+
+```html
+<form method="post" action="/signup">
+  <label>Email <input name="email" type="email" required></label>
+  <button type="submit">Sign up</button>
+</form>
+```
+
 ### Guides
 
 - [Stylesheets](https://md3.io/develop/stylesheets/) covers full and selective imports.
