@@ -1,12 +1,15 @@
 // scripts/ci-checks.ts
 //
-// Which browser checks a run of CI needs. A pull request runs the fast tier:
-// the checks of the components its diff touches, and a small smoke set. The
-// full matrix runs where a merge is decided: in the merge queue
-// (`merge_group`), on a push to main, nightly, and on a pull request that
-// carries the `full-ci` label. The fast tier is off until the repository
-// variable CI_FAST_TIER is `1`: before that every pull request runs the full
-// matrix, as it always did.
+// Which browser checks a run of CI needs. Fork pull requests into `next` run
+// the fast tier: the checks of the components their diff touches plus a small
+// smoke set (any corePath, selector, manifest, workflow, shared, or unknown
+// file runs the full matrix). That is safe without a merge queue because every
+// outside change lands through our own gate, which runs the selected checks
+// again plus the whole suite. On a fork's `pull_request` run GitHub uses the
+// pull request's own workflow file, so a fork that edits `ci.yml` can skip
+// anything; our own gate at the exact head is the enforcement boundary, and
+// any diff touching `.github/**` or the selector is surfaced in triage/gates.
+// Same-repo pull requests into `main` still wait on `CI_FAST_TIER=1`.
 //
 // The browser matrix lives here, not in the workflow: the `changes` job runs
 // `bun scripts/ci-checks.ts select` and hands the result to the `browser` job
@@ -424,8 +427,24 @@ const matrixOf = (checks: ReadonlySet<string>): Group[] =>
 const whole = (reason: string, forced = false): Selection =>
   ({ full: true, forced, reason, checks: everyCheck(), matrix: GROUPS.map((group) => ({ ...group })) });
 
-/** The branch the merge queue protects: only a pull request into it takes the fast tier. */
+/** The branch the merge queue protects: only a pull request into it takes the fast tier via `CI_FAST_TIER`. */
 export const QUEUED_BRANCH = "main";
+
+/** The branch where fork pull requests take the fast tier automatically (landed through our own gate). */
+export const FORK_FAST_BRANCH = "next";
+
+/** Read `corePaths` from `.github/merge-evidence-rules.json` at `root`. Fails closed if missing or malformed. */
+export const readCorePaths = (root = "."): string[] => {
+  const file = join(root, ".github", "merge-evidence-rules.json");
+  const parsed = JSON.parse(readFileSync(file, "utf8")) as { corePaths?: unknown };
+  if (!Array.isArray(parsed.corePaths) || parsed.corePaths.length === 0 || !parsed.corePaths.every((p): p is string => typeof p === "string")) {
+    throw new Error(`${file}: expected a non-empty string[] corePaths`);
+  }
+  return parsed.corePaths;
+};
+
+const matchesCorePath = (file: string, corePaths: readonly string[]): boolean =>
+  corePaths.some((pattern) => new Bun.Glob(pattern).match(file));
 
 /** The checks whose package.json command names a script file. */
 export const checksOfScript = (file: string, scripts: Readonly<Record<string, string>>): string[] =>
@@ -721,6 +740,10 @@ export interface SelectInput {
   fastTier?: boolean;
   /** The branch the pull request targets. Only `main` has a merge queue to run the full matrix before a merge. */
   base?: string;
+  /** True when the pull request comes from a fork repository; enables the fast tier for `next`. */
+  forkPr?: boolean;
+  /** Core path globs (from `.github/merge-evidence-rules.json`); any match forces the full matrix on a fork PR. */
+  corePaths?: readonly string[];
   /** Release PR scope (`minor`, `patch`, `docs`), set for `release/*` PRs into `main`. */
   releaseType?: "minor" | "patch" | "docs";
   /** True when `package.json` changed only its `version` field. */
@@ -745,7 +768,7 @@ const NO_ELEMENTS: ElementIndex = { byTag: new Map(), byFile: new Map() };
 const NO_EXERCISES: ReadonlyMap<string, ReadonlySet<string>> = new Map();
 const THEME_GENERATOR = "scripts/generate-themes.ts";
 
-export const select = ({ files, event, ref, labels = [], runAll = false, fastTier = false, base, releaseType, packageJsonVersionOnly = false, hotPathImporters, covers = COVERS, noCheckOfItsOwn = NO_CHECK_OF_ITS_OWN, components, scripts, imports, elements = NO_ELEMENTS, exercises = NO_EXERCISES }: SelectInput): Selection => {
+export const select = ({ files, event, ref, labels = [], runAll = false, fastTier = false, base, forkPr = false, corePaths, releaseType, packageJsonVersionOnly = false, hotPathImporters, covers = COVERS, noCheckOfItsOwn = NO_CHECK_OF_ITS_OWN, components, scripts, imports, elements = NO_ELEMENTS, exercises = NO_EXERCISES }: SelectInput): Selection => {
   if (!files) {
     if (event === "push" && ref === "refs/heads/next") {
       const matrix = hostGroups();
@@ -772,14 +795,18 @@ export const select = ({ files, event, ref, labels = [], runAll = false, fastTie
     };
   }
   const scopedPatch = releaseType === "patch" && base === QUEUED_BRANCH;
-  if (!fastTier && !scopedPatch) return whole(`the fast tier is not switched on (the repository variable ${FAST_TIER_VARIABLE})`);
-  if (base !== QUEUED_BRANCH) return whole(`the pull request targets ${base ?? "an unknown branch"}: only ${QUEUED_BRANCH} has a merge queue to run the full matrix before a merge`);
+  const forkFast = forkPr && base === FORK_FAST_BRANCH;
+  if (!fastTier && !scopedPatch && !forkFast) return whole(`the fast tier is not switched on (the repository variable ${FAST_TIER_VARIABLE})`);
+  if (!forkFast && base !== QUEUED_BRANCH) return whole(`the pull request targets ${base ?? "an unknown branch"}: only ${QUEUED_BRANCH} has a merge queue to run the full matrix before a merge`);
   if (!files.length) return whole("an empty diff: nothing says what to leave out");
   if (runAll) return whole("the workflow asked for every check");
   const checks = new Set<string>();
   const changed = new Set<string>();
   const sharedInputs: string[] = [];
   for (const file of files) {
+    if (forkFast && corePaths?.length && matchesCorePath(file, corePaths)) {
+      return whole(`${file} is a core path`);
+    }
     if (scopedPatch && file === "package.json" && packageJsonVersionOnly) continue;
     const affected = scopedPatch ? hotPathImporters?.components.get(file) : undefined;
     const directChecks = scopedPatch ? hotPathImporters?.checks.get(file) : undefined;
@@ -1863,6 +1890,8 @@ if (import.meta.main && process.argv[2] === "select") {
   const event = process.env.CI_EVENT_NAME || undefined;
   const runAll = process.env.CI_RUN_ALL === "true";
   const fastTier = process.env.CI_FAST_TIER === "1";
+  const forkPr = process.env.CI_FORK_PR === "1";
+  const corePaths = forkPr ? readCorePaths(".") : undefined;
   const imports = await componentImports(components);
   const exercises = await checkExercises(scripts, components, elements);
   const result = select({
@@ -1873,6 +1902,8 @@ if (import.meta.main && process.argv[2] === "select") {
     runAll,
     fastTier,
     base: process.env.CI_BASE_REF || undefined,
+    forkPr,
+    corePaths,
     releaseType,
     packageJsonVersionOnly: process.env.CI_PACKAGE_JSON_VERSION_ONLY === "true",
     hotPathImporters: releaseType === "patch" ? collectHotPathImporters(".", components, elements) : undefined,
@@ -1910,6 +1941,13 @@ if (import.meta.main && process.argv[2] === "select") {
   // The workflow's matrix wants each group's checks as one string, and `args` always present.
   const matrix = browserShards(result.matrix).map(({ group, browsers, groups }) => ({ group, browsers, groups: JSON.stringify(groups) }));
   if (process.env.GITHUB_OUTPUT) {
-    appendFileSync(process.env.GITHUB_OUTPUT, `full=${result.full}\nforced=${result.forced}\nbrowser=${matrix.length > 0}\nbrowser_matrix=${JSON.stringify(matrix)}\n`);
+    const selectedChecks = selectionPicks(result);
+    const selectedSet = new Set(selectedChecks);
+    const omittedChecks = [...new Set(everyCheck())].filter((check) => !selectedSet.has(check)).sort();
+    const reasonLine = result.reason.replace(/[\r\n]+/g, " ");
+    appendFileSync(
+      process.env.GITHUB_OUTPUT,
+      `full=${result.full}\nforced=${result.forced}\nbrowser=${matrix.length > 0}\nbrowser_matrix=${JSON.stringify(matrix)}\nselection_reason=${reasonLine}\nselected_checks=${selectedChecks.join(" ")}\nomitted_checks=${omittedChecks.join(" ")}\n`,
+    );
   }
 }
