@@ -1,6 +1,6 @@
 /**
- * The outlined select's hover state layer, light and dark, in Chromium and
- * WebKit.
+ * The outlined select's hover state layer, light and dark, in Chromium, Firefox,
+ * and WebKit.
  *
  * Converted from scripts/check-select-outlined-hover-layer.ts: the bundle and
  * the Sass compile run before the tests; `run` is unchanged and takes what the
@@ -170,7 +170,7 @@ async function run(browser: Browser | BrowserContext, engine: string) {
   }
 }
 
-engines("chromium", "webkit");
+engines("chromium", "firefox", "webkit");
 
 test("select outlined hover layer", async ({ launch, browserName }) => {
   const browser = await launch();
