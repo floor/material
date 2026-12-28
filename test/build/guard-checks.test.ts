@@ -6,7 +6,7 @@
 // matrix:provenance and matrix:check, stylesheet checks, standalone check
 // scripts (package.json commands and workflow entries), and both real
 // regression diffs (#949 app-bar pre-upgrade and the menu SSR RTL fix).
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { describe, expect, test } from "bun:test";
@@ -72,7 +72,7 @@ process.once("exit", cleanupGuardChecksCheckouts);
  * cleans up when the test or child aborts, including SIGINT and SIGTERM.
  */
 const withGuardChecksCheckout = <T>(fn: (cwd: string) => T): T => {
-  const parent = mkdtempSync(join(tmpdir(), "guard-checks-cli-"));
+  const parent = realpathSync(mkdtempSync(join(tmpdir(), "guard-checks-cli-")));
   const checkout = join(parent, basename(parent));
   const git = (args: readonly string[]) =>
     Bun.spawnSync(["git", "-C", root, ...args], { stdout: "pipe", stderr: "pipe" });
