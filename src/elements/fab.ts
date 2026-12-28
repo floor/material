@@ -22,6 +22,7 @@
  */
 
 import createFab from "../components/fab";
+import { createBaseConfig } from "../components/fab/config";
 import type { FabComponent, FabConfig } from "../components/fab/types";
 import { defineElement, type DefineOptions, type ElementInstance, type ElementSpec } from "./define";
 import { buttonAria, buttonForm, setupFormButton, typeAttribute } from "./form-button";
@@ -44,7 +45,9 @@ const fabSpec = {
       type: "string",
       config: "position",
       update: (c, v, host) => {
-        if (!host.hasAttribute("placement")) c.setPosition(String(v ?? ""));
+        if (!host.hasAttribute("placement") && createBaseConfig({} as FabConfig).placement === undefined) {
+          c.setPosition(String(v ?? ""));
+        }
       },
     },
     placement: { type: "string", config: "placement" },

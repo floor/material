@@ -1,5 +1,6 @@
 import { afterAll, afterEach, beforeAll, expect, test } from "bun:test";
 import { JSDOM } from "jsdom";
+import { clearGlobalDefaults, setComponentDefaults } from "../../src/core/config/global";
 import { extendedFabElement } from "../../src/elements/extended-fab";
 import { fabElement } from "../../src/elements/fab";
 import { createElementClass } from "../../src/elements/define";
@@ -30,6 +31,7 @@ beforeAll(() => {
 });
 
 afterEach(async () => {
+  clearGlobalDefaults();
   dom.window.document.body.replaceChildren();
   await Promise.resolve();
 });
@@ -89,4 +91,36 @@ for (const tag of ["test-fab", "test-extended-fab"]) {
     const restored = host.shadowRoot!.querySelector("button")!;
     expect(Array.from(restored.classList).some(c => c.endsWith("--top-left"))).toBe(true);
   });
+
+  for (const placement of ["bottom-end", "none"] as const) {
+    test(`${tag} keeps component-default placement ${placement} when position changes`, async () => {
+      const component = tag === "test-fab" ? "fab" : "extended-fab";
+      const setDefaults = setComponentDefaults as (name: string, config: Record<string, unknown>) => void;
+      setDefaults(component, { placement });
+      try {
+        const host = document.createElement(tag);
+        host.setAttribute("aria-label", "Save");
+        document.body.append(host);
+        await Promise.resolve();
+        const button = host.shadowRoot!.querySelector("button")!;
+        const has = (suffix: string) => Array.from(button.classList).some(c => c.endsWith("--" + suffix));
+        expect(has(placement === "none" ? "bottom-end" : placement)).toBe(placement !== "none");
+
+        host.setAttribute("position", "top-left");
+        await Promise.resolve();
+        expect(host.shadowRoot!.querySelector("button")).toBe(button);
+        expect(has("top-left")).toBe(false);
+        expect(has("bottom-end")).toBe(placement === "bottom-end");
+
+        host.setAttribute("position", "bottom-left");
+        await Promise.resolve();
+        expect(host.shadowRoot!.querySelector("button")).toBe(button);
+        expect(has("bottom-left")).toBe(false);
+        expect(has("bottom-end")).toBe(placement === "bottom-end");
+        host.remove();
+      } finally {
+        clearGlobalDefaults();
+      }
+    });
+  }
 }

@@ -23,6 +23,7 @@
  */
 
 import createExtendedFab from "../components/extended-fab";
+import { createBaseConfig } from "../components/extended-fab/config";
 import type { ExtendedFabComponent, ExtendedFabConfig } from "../components/extended-fab/types";
 import { defineElement, type DefineOptions, type ElementInstance, type ElementSpec } from "./define";
 import { buttonAria, buttonForm, setupFormButton, typeAttribute } from "./form-button";
@@ -50,7 +51,9 @@ const extendedFabSpec = {
       type: "string",
       config: "position",
       update: (c, v, host) => {
-        if (!host.hasAttribute("placement")) c.setPosition(String(v ?? ""));
+        if (!host.hasAttribute("placement") && createBaseConfig({}).placement === undefined) {
+          c.setPosition(String(v ?? ""));
+        }
       },
     },
     placement: { type: "string", config: "placement" },
