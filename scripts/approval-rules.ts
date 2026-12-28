@@ -605,6 +605,7 @@ export const authorLabs = (commits: Commit[], rules: MergeEvidenceRules, headRef
 };
 
 type CommitTrailerRefusalCode = "commit.agent-unknown" | "commit.agent-missing";
+type CommitTrailerMissingCode = "carried.number" | "carried.base-repo";
 
 export interface CommitTrailerAnalysis {
   labs: string[];
@@ -615,6 +616,7 @@ export interface CommitTrailerAnalysis {
   /** An outside contributor's unknown or missing trailer means lab unknown. */
   outsideUnknownLab: boolean;
   notes: string[];
+  missing: { code: CommitTrailerMissingCode; message: string }[];
   refusals: { code: CommitTrailerRefusalCode; message: string }[];
 }
 
@@ -652,31 +654,73 @@ export function analyzeCommitTrailers(
 ): CommitTrailerAnalysis {
   const labs: string[] = [];
   const notes: string[] = [];
+  const missing: CommitTrailerAnalysis["missing"] = [];
+  const seenMissing = new Set<string>();
+  const pushMissing = (code: CommitTrailerMissingCode, message: string) => {
+    const key = `${code}\0${message}`;
+    if (seenMissing.has(key)) return;
+    seenMissing.add(key);
+    missing.push({ code, message });
+  };
   const refusals: CommitTrailerAnalysis["refusals"] = [];
   let unattributedCommits = 0;
   let hasCarriedOutsideCommit = false;
   let hasOutsideCommit = options.outsidePr;
   let outsideUnknownLab = false;
-  const isCarriedOutsideSha = (sha: string): boolean => {
-    if (options.carriedNumbers.size === 0 || !options.hasCarriedPullReader) return false;
+  const inspectCarriedSha = (sha: string): { matched: boolean; unreadable: CommitTrailerAnalysis["missing"] } => {
+    const unreadable: CommitTrailerAnalysis["missing"] = [];
+    if (options.carriedNumbers.size === 0 || !options.hasCarriedPullReader) return { matched: false, unreadable };
     for (const number of options.carriedNumbers) {
       const carried = options.carriedPulls[String(number)] ?? null;
-      if (!carried || !isOutsideContributor(carried.pull)) continue;
-      if (carried.pull.base?.repo?.full_name && carried.pull.base.repo.full_name !== options.rules.repository) continue;
-      if (carried.commits.some(entry => entry.sha === sha)) return true;
+      if (!carried) continue;
+      if (carried.pull.number !== number) {
+        unreadable.push({
+          code: "carried.number",
+          message: `carried PR #${number} (pulls/${number}) returned pull request #${String(carried.pull.number ?? "unknown")}`,
+        });
+        continue;
+      }
+      const baseRepo = carried.pull.base?.repo?.full_name;
+      if (typeof baseRepo !== "string" || baseRepo.trim().length === 0) {
+        unreadable.push({
+          code: "carried.base-repo",
+          message: `carried PR #${number} (pulls/${number}) is missing base repository metadata`,
+        });
+        continue;
+      }
+      if (baseRepo !== options.rules.repository) continue;
+      if (!isOutsideContributor(carried.pull)) continue;
+      if (carried.commits.some(entry => entry.sha === sha)) return { matched: true, unreadable: [] };
     }
-    return false;
+    return { matched: false, unreadable };
   };
   for (const commit of commits) {
     if ((commit.parents?.length ?? 0) > 1) continue;
     if (isVerifiedReleaseBotCommit(commit, options.headRef)) continue;
     const teamCommit = isTeamCommit(commit);
     const message = commit.commit?.message ?? "";
-    const carriedByCommit = !options.outsidePr && (
-      isCarriedOutsideSha(commit.sha) ||
-      cherryPickSources(message).some(source => isCarriedOutsideSha(source))
-    );
-    if (carriedByCommit) hasOutsideCommit = true;
+    const directCarry = !options.outsidePr && !teamCommit
+      ? inspectCarriedSha(commit.sha)
+      : { matched: false, unreadable: [] as CommitTrailerAnalysis["missing"] };
+    let cherryCarryMatched = false;
+    const cherryUnreadable: CommitTrailerAnalysis["missing"] = [];
+    if (!options.outsidePr && !directCarry.matched) {
+      for (const source of cherryPickSources(message)) {
+        const check = inspectCarriedSha(source);
+        if (check.matched) {
+          cherryCarryMatched = true;
+          break;
+        }
+        cherryUnreadable.push(...check.unreadable);
+      }
+    }
+    if (directCarry.matched || cherryCarryMatched) {
+      hasOutsideCommit = true;
+    } else {
+      for (const item of [...directCarry.unreadable, ...cherryUnreadable]) {
+        pushMissing(item.code, item.message);
+      }
+    }
     const model = readCommitAgentTrailer(message);
     if (model !== null) {
       const lab = labOf(model, options.rules);
@@ -690,10 +734,14 @@ export function analyzeCommitTrailers(
         outsideUnknownLab = true;
         continue;
       }
-      if (!options.outsidePr && !teamCommit && isCarriedOutsideSha(commit.sha)) {
+      if (!options.outsidePr && !teamCommit && directCarry.matched) {
         const note = `carried commit ${commit.sha.slice(0, 12)} has unrecognized Agent trailer ${JSON.stringify(model)} (lab unknown; requires 2 distinct lab approvals)`;
         notes.push(note);
         hasCarriedOutsideCommit = true;
+        continue;
+      }
+      if (!options.outsidePr && !teamCommit && directCarry.unreadable.length > 0) {
+        unattributedCommits++;
         continue;
       }
       unattributedCommits++;
@@ -711,11 +759,15 @@ export function analyzeCommitTrailers(
       outsideUnknownLab = true;
       continue;
     }
-    if (!options.outsidePr && !teamCommit && isCarriedOutsideSha(commit.sha)) {
+    if (!options.outsidePr && !teamCommit && directCarry.matched) {
       if (hasAgentLine) {
         notes.push(`carried commit ${commit.sha.slice(0, 12)} has an Agent line that is not a valid terminal trailer (lab unknown; requires 2 distinct lab approvals)`);
       }
       hasCarriedOutsideCommit = true;
+      continue;
+    }
+    if (!options.outsidePr && !teamCommit && directCarry.unreadable.length > 0) {
+      unattributedCommits++;
       continue;
     }
     unattributedCommits++;
@@ -724,7 +776,7 @@ export function analyzeCommitTrailers(
       message: `commit ${commit.sha.slice(0, 12)} has no terminal Agent trailer`,
     });
   }
-  return { labs, unattributedCommits, hasCarriedOutsideCommit, hasOutsideCommit, outsideUnknownLab, notes, refusals };
+  return { labs, unattributedCommits, hasCarriedOutsideCommit, hasOutsideCommit, outsideUnknownLab, notes, missing, refusals };
 }
 
 const lineMatches = (pattern: string | undefined, lines: string[]): RegExpMatchArray[] => {
@@ -1402,6 +1454,7 @@ export function decideMergeEvidence(snapshot: MergeEvidenceSnapshot, rules: Merg
   const unattributedCommits = commitAnalysis.unattributedCommits;
   const hasOutsideCommit = commitAnalysis.hasOutsideCommit;
   const notes = commitAnalysis.notes;
+  for (const item of commitAnalysis.missing) c.missingPush(item.code, item.message);
   for (const refusal of commitAnalysis.refusals) c.refusedPush(refusal.code, refusal.message);
   const forwardMergeMatch = sameRepoHead && pull.base.ref === "next" && pull.user?.login === RELEASE_BOT_LOGIN && pull.head.ref
     ? FORWARD_MERGE_BRANCH.exec(pull.head.ref)
@@ -1840,6 +1893,7 @@ export function decideLane(snapshot: LaneSnapshot, rules: MergeEvidenceRules): A
     });
     analysisLabs = analysis.labs;
     notes.push(...analysis.notes);
+    for (const item of analysis.missing) c.missingPush(item.code, item.message);
     for (const refusal of analysis.refusals) c.refusedPush(refusal.code, refusal.message);
     requiresTwoLabs = analysis.hasOutsideCommit;
   }

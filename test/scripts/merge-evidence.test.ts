@@ -25,6 +25,7 @@ import {
 } from "../../scripts/merge-evidence";
 
 import { isOutsideContributor } from "../../scripts/main-ci-proof";
+import { APPROVAL_SNAPSHOT_FORMAT, decideLane } from "../../scripts/approval-rules";
 import { gateOfJob, renderGateLog, withFullGroups, type RunRecord } from "../../scripts/gate-log";
 import {
   attributeHistoryOnlySync,
@@ -2411,6 +2412,7 @@ describe("merge evidence", () => {
       number: 2375,
       author_association: "FIRST_TIME_CONTRIBUTOR",
       user: { login: "alice-contributor", type: "User" },
+      base: { ...clone(fixture.pull.base), repo: { full_name: rules.repository } },
       head: { sha: fixture.head, ref: "fix/typo", repo: { id: 777, full_name: "alice-contributor/material", fork: true } },
     };
     const matchingForkCiRun = {
@@ -2947,6 +2949,205 @@ describe("merge evidence", () => {
         const post = calls.find(c => c.method === "POST" && c.path.includes(`/statuses/${fixture.head}`));
         expect((post?.body as { state?: string; description?: string })?.state).toBe("pending");
         expect((post?.body as { description?: string })?.description).toMatch(/503/);
+      },
+    );
+  });
+
+  test("F9d1. treats a carried PR answer with a mismatched PR number as unreadable (waiting) and never qualifies it", async () => {
+    const teamCommit = clone(fixture.commits[0]);
+    const outsideCommit = {
+      sha: "7".repeat(40),
+      parents: [{ sha: "0".repeat(40) }],
+      author: { login: "alice-contributor" },
+      committer: { login: "alice-contributor" },
+      commit: { message: "fix(button): carried commit with mismatched PR number" },
+    };
+    const wrongNumberPull = {
+      number: 999,
+      state: "closed",
+      user: { login: "alice-contributor", type: "User" },
+      author_association: "FIRST_TIME_CONTRIBUTOR",
+      base: { ref: "next", sha: "0".repeat(40), repo: { full_name: rules.repository } },
+      head: { ref: "fix", sha: outsideCommit.sha, repo: { full_name: "alice-contributor/material" } },
+    };
+    const fastComments = clone(fixture.comments).map((comment: { body: string }, index: number) =>
+      index === 0 ? { ...comment, body: comment.body.replace("Lane: core", "Lane: fast") } : comment,
+    );
+
+    const direct = await verifyEvidence(input({
+      pull: { ...clone(fixture.pull), body: "Carries #500" },
+      changedFiles: ["docs/note.md"],
+      commits: [outsideCommit, teamCommit],
+      comments: fastComments,
+      reviews: [],
+      readCarriedPull: async (number: number) =>
+        number === 500 ? { pull: wrongNumberPull, commits: [{ sha: outsideCommit.sha }] } : null,
+    }));
+    expect(direct.ok).toBe(false);
+    expect(direct.pending).toBe(true);
+    expect(direct.refused).toEqual([]);
+    expect(direct.missing.join("\n")).toMatch(/carried PR #500 \(pulls\/500\).*#999/i);
+
+    const lane = decideLane({
+      format: APPROVAL_SNAPSHOT_FORMAT,
+      rulesRevision: rules.source.commit,
+      head: fixture.head,
+      comments: fastComments.slice(1),
+      reviews: [],
+      pull: { ...clone(fixture.pull), body: "Carries #500" },
+      commits: [outsideCommit, teamCommit],
+      carriedNumbers: [500],
+      carriedPulls: { "500": { pull: wrongNumberPull, commits: [{ sha: outsideCommit.sha }] } },
+      hasCarriedPullReader: true,
+    }, rules);
+    expect(lane.ok).toBe(false);
+    expect(lane.pending).toBe(true);
+    expect(lane.outcome).toBe("waiting");
+    expect(lane.refused).toEqual([]);
+    expect(lane.missing.join("\n")).toMatch(/carried PR #500.*#999/i);
+
+    let fetchedCommits = false;
+    await withMockGitHub(
+      (req, url) => {
+        if (url.pathname.endsWith("/pulls/500")) return Response.json(wrongNumberPull);
+        if (url.pathname.endsWith("/pulls/500/commits")) {
+          fetchedCommits = true;
+          return Response.json([{ sha: outsideCommit.sha }]);
+        }
+        return defaultMockHandler({
+          pullResponses: () => Response.json({ ...clone(fixture.pull), body: "Carries #500" }),
+          commitsResponse: () => Response.json([outsideCommit, teamCommit]),
+          commentsOverride: fastComments,
+          filesResponse: () => Response.json([{ filename: "docs/note.md" }]),
+          reviewsResponse: () => Response.json([]),
+        })(req, url);
+      },
+      async (env, calls) => {
+        const code = await main(env);
+        expect(code).toBe(0);
+        expect(fetchedCommits).toBe(false);
+        const post = calls.find(c => c.method === "POST" && c.path.includes(`/statuses/${fixture.head}`));
+        expect((post?.body as { state?: string })?.state).toBe("pending");
+      },
+    );
+  });
+
+  test("F9d2. treats absent carried base repository as unreadable (waiting) and refuses an explicit wrong repository", async () => {
+    const teamCommit = clone(fixture.commits[0]);
+    const outsideCommit = {
+      sha: "7".repeat(40),
+      parents: [{ sha: "0".repeat(40) }],
+      author: { login: "alice-contributor" },
+      committer: { login: "alice-contributor" },
+      commit: { message: "fix(button): carried commit base repo check" },
+    };
+    const absentRepoPull = {
+      number: 500,
+      state: "closed",
+      user: { login: "alice-contributor", type: "User" },
+      author_association: "FIRST_TIME_CONTRIBUTOR",
+      base: { ref: "next", sha: "0".repeat(40), repo: undefined as { full_name?: string } | undefined },
+      head: { ref: "fix", sha: outsideCommit.sha, repo: { full_name: "alice-contributor/material" } },
+    };
+    const wrongRepoPull = {
+      ...absentRepoPull,
+      base: { ref: "next", sha: "0".repeat(40), repo: { full_name: "other/material" } },
+    };
+    const fastComments = clone(fixture.comments).map((comment: { body: string }, index: number) =>
+      index === 0 ? { ...comment, body: comment.body.replace("Lane: core", "Lane: fast") } : comment,
+    );
+
+    const missingRepo = await verifyEvidence(input({
+      pull: { ...clone(fixture.pull), body: "Carries #500" },
+      changedFiles: ["docs/note.md"],
+      commits: [outsideCommit, teamCommit],
+      comments: fastComments,
+      reviews: [],
+      readCarriedPull: async (number: number) =>
+        number === 500 ? { pull: absentRepoPull, commits: [{ sha: outsideCommit.sha }] } : null,
+    }));
+    expect(missingRepo.ok).toBe(false);
+    expect(missingRepo.pending).toBe(true);
+    expect(missingRepo.refused).toEqual([]);
+    expect(missingRepo.missing.join("\n")).toMatch(/carried PR #500 \(pulls\/500\).*base repository/i);
+
+    const laneMissingRepo = decideLane({
+      format: APPROVAL_SNAPSHOT_FORMAT,
+      rulesRevision: rules.source.commit,
+      head: fixture.head,
+      comments: fastComments.slice(1),
+      reviews: [],
+      pull: { ...clone(fixture.pull), body: "Carries #500" },
+      commits: [outsideCommit, teamCommit],
+      carriedNumbers: [500],
+      carriedPulls: { "500": { pull: absentRepoPull, commits: [{ sha: outsideCommit.sha }] } },
+      hasCarriedPullReader: true,
+    }, rules);
+    expect(laneMissingRepo.ok).toBe(false);
+    expect(laneMissingRepo.pending).toBe(true);
+    expect(laneMissingRepo.outcome).toBe("waiting");
+    expect(laneMissingRepo.refused).toEqual([]);
+
+    const wrongRepo = await verifyEvidence(input({
+      pull: { ...clone(fixture.pull), body: "Carries #500" },
+      changedFiles: ["docs/note.md"],
+      commits: [outsideCommit, teamCommit],
+      comments: fastComments,
+      reviews: [],
+      readCarriedPull: async (number: number) =>
+        number === 500 ? { pull: wrongRepoPull, commits: [{ sha: outsideCommit.sha }] } : null,
+    }));
+    expect(wrongRepo.ok).toBe(false);
+    expect(wrongRepo.pending).toBe(false);
+    expect(wrongRepo.refused.join("\n")).toMatch(/Agent trailer/i);
+
+    let fetchedCommitsOnAbsent = false;
+    await withMockGitHub(
+      (req, url) => {
+        if (url.pathname.endsWith("/pulls/500")) return Response.json(absentRepoPull);
+        if (url.pathname.endsWith("/pulls/500/commits")) {
+          fetchedCommitsOnAbsent = true;
+          return Response.json([{ sha: outsideCommit.sha }]);
+        }
+        return defaultMockHandler({
+          pullResponses: () => Response.json({ ...clone(fixture.pull), body: "Carries #500" }),
+          commitsResponse: () => Response.json([outsideCommit, teamCommit]),
+          commentsOverride: fastComments,
+          filesResponse: () => Response.json([{ filename: "docs/note.md" }]),
+          reviewsResponse: () => Response.json([]),
+        })(req, url);
+      },
+      async (env, calls) => {
+        const code = await main(env);
+        expect(code).toBe(0);
+        expect(fetchedCommitsOnAbsent).toBe(false);
+        const post = calls.find(c => c.method === "POST" && c.path.includes(`/statuses/${fixture.head}`));
+        expect((post?.body as { state?: string })?.state).toBe("pending");
+      },
+    );
+
+    let fetchedCommitsOnWrong = false;
+    await withMockGitHub(
+      (req, url) => {
+        if (url.pathname.endsWith("/pulls/500")) return Response.json(wrongRepoPull);
+        if (url.pathname.endsWith("/pulls/500/commits")) {
+          fetchedCommitsOnWrong = true;
+          return Response.json([{ sha: outsideCommit.sha }]);
+        }
+        return defaultMockHandler({
+          pullResponses: () => Response.json({ ...clone(fixture.pull), body: "Carries #500" }),
+          commitsResponse: () => Response.json([outsideCommit, teamCommit]),
+          commentsOverride: fastComments,
+          filesResponse: () => Response.json([{ filename: "docs/note.md" }]),
+          reviewsResponse: () => Response.json([]),
+        })(req, url);
+      },
+      async (env, calls) => {
+        const code = await main(env);
+        expect(code).toBe(0);
+        expect(fetchedCommitsOnWrong).toBe(false);
+        const post = calls.find(c => c.method === "POST" && c.path.includes(`/statuses/${fixture.head}`));
+        expect((post?.body as { state?: string })?.state).toBe("failure");
       },
     );
   });

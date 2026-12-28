@@ -137,7 +137,7 @@ describe("approval rules", () => {
       draft: false,
       author_association: "FIRST_TIME_CONTRIBUTOR",
       updated_at: "2026-12-28T00:00:00Z",
-      base: { ref: "next", sha: "0".repeat(40) },
+      base: { ref: "next", sha: "0".repeat(40), repo: { full_name: rules.repository } },
       head: { sha: head, ref: "fix/typo", repo: { full_name: "alice-contributor/material", fork: true } },
       user: { login: "alice-contributor", type: "User" },
       body: "fix: typo",

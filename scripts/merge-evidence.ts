@@ -1062,7 +1062,11 @@ async function readClaimedIssues(
   return { claimedIssues, confirmedIssues };
 }
 
-const readCarriedPullEvidence = async (read: Request, number: number): Promise<CarriedPullEvidence | null> => {
+const readCarriedPullEvidence = async (
+  read: Request,
+  number: number,
+  repository: string,
+): Promise<CarriedPullEvidence | null> => {
   const carriedPull = await retryEvidenceRead(async () => {
     const response = await read(`pulls/${number}`);
     if (response.status === 404 || response.status === 410) return null;
@@ -1079,6 +1083,10 @@ const readCarriedPullEvidence = async (read: Request, number: number): Promise<C
     return data as CarriedPullEvidence["pull"];
   });
   if (!carriedPull) return null;
+  if (carriedPull.number !== number) return { pull: carriedPull, commits: [] };
+  const baseRepo = carriedPull.base?.repo?.full_name;
+  if (typeof baseRepo !== "string" || baseRepo.trim().length === 0) return { pull: carriedPull, commits: [] };
+  if (baseRepo !== repository) return { pull: carriedPull, commits: [] };
   if (!isOutsideContributor(carriedPull)) return { pull: carriedPull, commits: [] };
   const commits: { sha: string }[] = [];
   for (let page = 1; ; page++) {
@@ -1564,7 +1572,7 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
           return await readJson<RunInfo>(response, `run ${id}`);
         },
         runJobs: id => listRunJobs(readRequest, id),
-        readCarriedPull: number => readCarriedPullEvidence(readRequest, number),
+        readCarriedPull: number => readCarriedPullEvidence(readRequest, number, rules.repository),
         readReleasePull: number => readReleasePullSource(readRequest, number),
         readReleaseAssociations: sha => collectReleasePages<ReleasePullSource, ReleasePullSource[]>(
           readRequest, `commits/${sha}/pulls`, page => page,
