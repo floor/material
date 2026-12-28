@@ -49,7 +49,7 @@ const SAMPLE_JOBS: GuardJob[] = [
   { check: "ts:check", command: "bun run ts:check", engine: null },
   { check: "size:check", command: "bun run size:check", engine: null },
   { check: "changelog:check", command: CHANGELOG_CMD, engine: null },
-  { check: "bun test test/build", command: "bun test test/build", engine: null },
+  { check: "bun test --isolate test/build", command: "bun test --isolate test/build", engine: null },
   { check: "elements:check:a", command: "bun run elements:check:a", engine: "chromium" },
 ];
 
@@ -59,14 +59,14 @@ const SAMPLE_RECORDS: RunRecord[] = [
   { command: "bun run ts:check", exitCode: 0, seconds: 25 },
   { command: "bun run size:check", exitCode: 0, seconds: 6 },
   { command: CHANGELOG_CMD, exitCode: 0, seconds: 0 },
-  { command: "bun test test/build", exitCode: 0, seconds: 70 },
+  { command: "bun test --isolate test/build", exitCode: 0, seconds: 70 },
   { command: "bun run elements:check:a", exitCode: 0, seconds: 200, declaredEngines: ["chromium", "webkit"] },
 ];
 
 describe("scripts/gate-log.ts", () => {
   test("maps guard-checks jobs to gate-log categories and reads declared engines from GROUPS", () => {
     expect(gateOfJob({ check: "build", engine: null })).toBe("build");
-    expect(gateOfJob({ check: "bun test test/build", engine: null })).toBe("tests");
+    expect(gateOfJob({ check: "bun test --isolate test/build", engine: null })).toBe("tests");
     expect(gateOfJob({ check: "size:check", engine: null })).toBe("package");
     expect(gateOfJob({ check: "lint", engine: null })).toBe("static");
     expect(gateOfJob({ check: "elements:check:a", engine: "chromium" })).toBe("browser");
@@ -106,7 +106,7 @@ describe("scripts/gate-log.ts", () => {
   });
 
   test("renderGateLog refuses to emit a log when any guard-checks pick lacks a recorded run", () => {
-    const withoutBuildTests = SAMPLE_RECORDS.filter((r) => r.command !== "bun test test/build");
+    const withoutBuildTests = SAMPLE_RECORDS.filter((r) => r.command !== "bun test --isolate test/build");
     expect(() =>
       renderGateLog({
         base: BASE,
@@ -117,7 +117,7 @@ describe("scripts/gate-log.ts", () => {
         size: "own 0 B",
         signature: "**Agent:** Gemini Neon 4 · reviewer",
       }),
-    ).toThrow(/bun test test\/build/);
+    ).toThrow(/bun test --isolate test\/build/);
   });
 
   test("renderGateLog marks Result: fail when a recorded run exited non-zero", () => {
@@ -232,20 +232,72 @@ describe("scripts/gate-log.ts", () => {
     expect(staticRes.invalidNa.some((s) => s.includes("bun run lint"))).toBe(true);
   });
 
-  test("verifyGateLogCoverage fails when bun test test/build is dropped even if bun test is present", () => {
-    const markdown = renderGateLog({
+  test("verifyGateLogCoverage accepts passing full bun test for unit subsets and rejects when bun test is missing or failed", () => {
+    const withFullBunTest = renderGateLog({
       base: BASE,
       head: HEAD,
       lane: "core",
       jobs: SAMPLE_JOBS,
-      records: SAMPLE_RECORDS,
+      records: SAMPLE_RECORDS.filter((r) => r.command !== "bun test --isolate test/build"),
+      extraRecords: [{ command: "bun test --isolate", exitCode: 0, seconds: 325, gate: "tests" }],
       size: "own 0 B",
       signature: "**Agent:** Gemini Neon 4 · reviewer",
-    }).replace("| tests | `bun test test/build` | pass | 70 |", "| tests | `bun test` | pass | 325 |");
+    });
+    expect(withFullBunTest).not.toContain("`bun test --isolate test/build`");
+    expect(withFullBunTest).toContain("| tests | `bun test --isolate` | pass | 325 |");
+    expect(verifyGateLogCoverage(withFullBunTest, SAMPLE_JOBS, RULES).ok).toBe(true);
 
-    const result = verifyGateLogCoverage(markdown, SAMPLE_JOBS, RULES);
-    expect(result.ok).toBe(false);
-    expect(result.missing).toEqual(["bun test test/build"]);
+    // Without passing full `bun test --isolate`, omitting `bun test --isolate test/build` still fails.
+    const withoutBunTest = withFullBunTest.replace("| tests | `bun test --isolate` | pass | 325 |\n", "");
+    const missingResult = verifyGateLogCoverage(withoutBunTest, SAMPLE_JOBS, RULES);
+    expect(missingResult.ok).toBe(false);
+    expect(missingResult.missing).toEqual(["bun test --isolate test/build"]);
+  });
+
+  test("matrix:check and bottom-app-bar-toolbar:check accept only the base-bound form and record which form ran", () => {
+    const matrixCmd = `MATRIX_BASE_SHA=${BASE} bun run matrix:check`;
+    const toolbarCmd = `PROTOTYPE_BASE_SHA=${BASE} bun run bottom-app-bar-toolbar:check`;
+    const jobs: GuardJob[] = [
+      ...SAMPLE_JOBS,
+      { check: "matrix:check", command: "bun run matrix:check", engine: "chromium" },
+      { check: "bottom-app-bar-toolbar:check", command: "bun run bottom-app-bar-toolbar:check", engine: "chromium" },
+    ];
+    const records: RunRecord[] = [
+      ...SAMPLE_RECORDS,
+      { command: matrixCmd, exitCode: 0, seconds: 290, declaredEngines: ["chromium", "firefox", "webkit"] },
+      { command: toolbarCmd, exitCode: 0, seconds: 48, declaredEngines: ["chromium", "webkit"] },
+    ];
+    // Passing plain duplicates in extraRecords does not duplicate them in the log.
+    const log = renderGateLog({
+      base: BASE,
+      head: HEAD,
+      lane: "core",
+      jobs,
+      records,
+      extraRecords: [
+        { command: "bun run matrix:check", exitCode: 0, seconds: 290, gate: "browser" },
+        { command: "bun run bottom-app-bar-toolbar:check", exitCode: 0, seconds: 48, gate: "browser" },
+      ],
+      size: "own 0 B",
+      signature: "**Agent:** Gemini Neon 4 · reviewer",
+    });
+    expect(log).toContain(`| browser | \`${matrixCmd}\` | pass | 290 |`);
+    expect(log).toContain(`| browser | \`${toolbarCmd}\` | pass | 48 |`);
+    expect(log).not.toContain("| browser | `bun run matrix:check` |");
+    expect(log).not.toContain("| browser | `bun run bottom-app-bar-toolbar:check` |");
+    expect(log).toContain(`Note: Comparison-bound form ran: \`${matrixCmd}\`, \`${toolbarCmd}\`.`);
+    expect(verifyGateLogCoverage(log, jobs, RULES, { comparison: { base: BASE, branch: "next", head: HEAD } }).ok).toBe(true);
+
+    // Plain form NEVER counts for base-bound checks.
+    const plainMatrixLog = log.replace(matrixCmd, "bun run matrix:check");
+    const plainRes = verifyGateLogCoverage(plainMatrixLog, jobs, RULES, { comparison: { base: BASE, branch: "next", head: HEAD } });
+    expect(plainRes.ok).toBe(false);
+    expect(plainRes.missing).toContain(matrixCmd);
+
+    const plainToolbarLog = log.replace(toolbarCmd, "bun run bottom-app-bar-toolbar:check");
+    const plainToolbarRes = verifyGateLogCoverage(plainToolbarLog, jobs, RULES, { comparison: { base: BASE, branch: "next", head: HEAD } });
+    expect(plainToolbarRes.ok).toBe(false);
+    expect(plainToolbarRes.missing).toContain(toolbarCmd);
   });
 
   test("verifyGateLogCoverage fails when changelog:check omits CHANGELOG_BASE_REF or CHANGELOG_HEAD", () => {
@@ -999,8 +1051,15 @@ describe("scripts/gate-log.ts", () => {
       stdout: "pipe",
       stderr: "pipe",
     });
+    const ciAt3235 = Bun.spawnSync(["git", "show", `${parsed3235.head}:scripts/ci-checks.ts`], {
+      stdout: "pipe",
+      stderr: "pipe",
+    });
     const headScripts3235 = pkgAt3235.exitCode === 0
-      ? (JSON.parse(pkgAt3235.stdout.toString()) as { scripts: Record<string, string> }).scripts
+      ? Object.fromEntries(
+        Object.entries((JSON.parse(pkgAt3235.stdout.toString()) as { scripts: Record<string, string> }).scripts)
+          .filter(([name]) => ciAt3235.exitCode !== 0 || ciAt3235.stdout.toString().includes(`"${name}"`)),
+      )
       : Object.fromEntries(
         parsed3235.rows
           .map((row) => /^.*bun run ([a-z0-9:_-]+)$/.exec(row.command)?.[1])
@@ -1016,6 +1075,18 @@ describe("scripts/gate-log.ts", () => {
     expect(res3235.gaps).toEqual([]);
     expect(res3235.missing).toEqual([]);
     expect(res3235.ok).toBe(true);
+  });
+
+  test("fullGroupsJobs keeps every real GROUPS check present in headScripts, even when a sibling chains the same step", () => {
+    const comp: GuardComparisonRef = { base: BASE, branch: "next", head: HEAD };
+    const liveScripts = (JSON.parse(readFileSync(resolve(import.meta.dir, "../../package.json"), "utf8")) as {
+      scripts: Record<string, string>;
+    }).scripts;
+    const checks = new Set(withFullGroups([], comp, liveScripts).map((job) => job.check));
+    expect(checks.has("drawer-pressed-layer:check")).toBe(true);
+    expect(checks.has("scaffold-package:check")).toBe(true);
+    expect(checks.has("scaffold-server-package:check")).toBe(true);
+    expect(checks.has("keyboard-focus:check")).toBe(true);
   });
 
   test("CLI render and verify refuse a release log without full GROUPS even when no flag is passed", () => {

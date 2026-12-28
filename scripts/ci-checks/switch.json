@@ -1,5 +1,7 @@
 {
   "checks": [
+    "a11y-name-role-a:check",
+    "a11y-wrapper-opt-in:check",
     "forced-colors-state:check",
     "form-reconnect:check",
     "heap-budgets:check",
