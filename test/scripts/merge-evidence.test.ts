@@ -1492,7 +1492,14 @@ describe("merge evidence", () => {
     test.each(["ordinary", "cherry-pick", "structured"])("finds carried labs through an %s source", async kind => {
       const evidence = shipped(["Grok 4.7", "GLM 5"]);
       const commit = evidence.commits[0]!;
-      if (kind === "ordinary") commit.sha = sourceHead;
+      if (kind === "ordinary") {
+        const read = evidence.readReleasePull!;
+        evidence.readReleasePull = async number => {
+          const source = (await read(number))!;
+          return { ...source, pull: { ...source.pull, head: { sha: commit.sha } },
+            commits: [source.commits[0]!, { ...source.commits[1]!, sha: commit.sha }] };
+        };
+      }
       const provenance = kind === "cherry-pick" ? `\n(cherry picked from commit ${sourceMerge})` : "";
       const declaration = kind === "structured" ? `Release-Carry: #2353 ${sourceMerge}\n\n` : "";
       commit.commit.message = `fix: carry a fix\n\n${declaration}Agent: GPT Sol 6.2 · builder${provenance}`;
@@ -1533,6 +1540,29 @@ describe("merge evidence", () => {
       delete evidence.pull.commits;
       const result = await verifyEvidence(evidence);
       expect(result.pending, result.gaps.join("\n")).toBe(true);
+      expect(result.missing.join("\n")).toContain("release source history could not be read completely");
+    });
+
+    test("does not accept duplicate SHAs in injected release history at the API cap", async () => {
+      const evidence = shipped(["Grok 4.7", "GLM 5"]);
+      evidence.pull.commits = 300;
+      evidence.readReleaseHistory = () => Array.from({ length: 300 }, () => evidence.commits[0]!);
+      const own = evidence.commits;
+      evidence.compare = (base, head) => base === "next" && head === evidence.head
+        ? { status: "ahead", total_commits: own.length, commits: own }
+        : { status: "ahead", ahead_by: 1, behind_by: 0 };
+      const result = await verifyEvidence(evidence);
+      expect(result.pending, result.gaps.join("\n")).toBe(true);
+      expect(result.missing.join("\n")).toContain("release source history could not be read completely");
+    });
+
+    test.each(["invalid-sha", "missing-head", "invalid-message"])("does not accept a short release history with %s", async kind => {
+      const evidence = shipped(["Grok 4.7", "GLM 5"]);
+      const commit = evidence.commits[0]!;
+      if (kind === "invalid-sha") commit.sha = "deadbeef";
+      if (kind === "missing-head") commit.sha = "a".repeat(40);
+      if (kind === "invalid-message") commit.commit.message = null as unknown as string;
+      const result = await verifyEvidence(evidence);
       expect(result.missing.join("\n")).toContain("release source history could not be read completely");
     });
 
