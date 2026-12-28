@@ -527,6 +527,43 @@ describe("outside PR delivery", () => {
     expect((failPost![2] as { state: string }).state).toBe("failure");
   });
 
+  test("one failed addClaim does not stop remaining claims or skip checking our open PRs", async () => {
+    const internalHead = "d".repeat(40);
+    const internalPr = {
+      ...pr,
+      number: 99,
+      user: { login: "floor", type: "User" },
+      author_association: "MEMBER",
+      body: "Fixes #7",
+      base: { ref: "next", repo: { full_name: "floor/material" } },
+      head: { sha: internalHead, ref: "fix/ours", repo: { id: 1, full_name: "floor/material" } },
+    };
+    const outsidePr = { ...pr, body: "Fixes #7, #8" };
+    const { api, writes } = fixture([outsidePr, internalPr]);
+    const wrapped = async (path: string, method = "GET", data?: unknown) => {
+      const route = path.split("?")[0];
+      if (method === "GET" && path.startsWith("issues?")) return Response.json([]);
+      if (method === "GET" && route === "issues/7") return Response.json({ number: 7, state: "open", labels: [] });
+      if (method === "GET" && route === "issues/8") return Response.json({ number: 8, state: "open", labels: [] });
+      if (method === "POST" && route === "issues/8/labels") {
+        const error = new Error("POST issues/8/labels returned 500") as Error & { status?: number };
+        error.status = 500;
+        throw error;
+      }
+      return api(path, method, data);
+    };
+    await expect(reconcile(wrapped, "workflow_run", { workflow_run: signal }, now)).rejects.toThrow(/issues\/8\/labels|#8/);
+    expect(writes).toContainEqual(["POST", "issues/7/labels", { labels: ["outside/claimed"] }]);
+    const failPost = writes.find(
+      ([method, path, payload]) =>
+        method === "POST"
+        && path === `statuses/${internalHead}`
+        && (payload as { context?: string })?.context === "merge-evidence",
+    );
+    expect(failPost).toBeDefined();
+    expect((failPost![2] as { state: string }).state).toBe("failure");
+  });
+
   test("sweep does not re-fail merge-evidence once a conflict clears, so a later merge-evidence run can turn it green", async () => {
     const internalHead = "d".repeat(40);
     const internalPr = {
