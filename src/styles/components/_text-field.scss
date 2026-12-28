@@ -650,16 +650,40 @@ $populated-sibling: ":is(#{$populated-control}, :where(.#{$component}__input-ins
     }
 
     @include m.high-contrast {
-        &--filled,
-        &--baseline {
+        &:is(&--filled, &--baseline) {
             &.#{$component}--focused .#{$component}__field::before {
                 opacity: 1;
                 background-color: transparent;
                 height: 0;
+                z-index: 1;
                 // Expressive has no indicator in normal modes; in forced colors
                 // the 3px CanvasText underline is the keyboard focus indicator
                 // (baseline keeps its 2px token).
                 border-top: var(--#{$component}-focus-underline-height, 3px) solid CanvasText;
+            }
+
+            &:not(.#{$component}--disabled):not(:has(.#{$component}__input:disabled)) .#{$component}__field {
+                &::after {
+                    content: "";
+                    position: absolute;
+                    inset: 0;
+                    box-sizing: border-box;
+                    pointer-events: none;
+                    border-start-start-radius: $corner-ss;
+                    border-start-end-radius: $corner-se;
+                    border-end-start-radius: $corner-es;
+                    border-end-end-radius: $corner-ee;
+                }
+
+                @media (hover: hover) and (pointer: fine) {
+                    &:hover::after {
+                        border: 2px solid Highlight;
+                    }
+                }
+
+                &:active::after {
+                    border: 3px solid Highlight;
+                }
             }
         }
     }

@@ -305,6 +305,33 @@ $container: "#{base.$prefix}-chips";
         .#{base.$prefix}-ripple-wave { background-color: t.color("on-surface-variant"); }
         &:active:not(:has(> .#{$component}__action:active > .#{base.$prefix}-ripple))::after { background: t.color("on-surface-variant"); }
     }
+    @include m.high-contrast {
+        &:not(.#{$component}--disabled):not(:has(> .#{$component}__action:disabled)) {
+            &.#{$component}--selected {
+                outline: 1px solid CanvasText;
+                outline-offset: -1px;
+            }
+
+            &::after {
+                box-sizing: border-box;
+                // Beats the (0,7,1) filter-chip pressed background rule above so forced colours never paints Canvas over the label.
+                background: transparent !important;
+            }
+
+            @media (hover: hover) and (pointer: fine) {
+                &:hover::after {
+                    opacity: 1;
+                    border: 2px solid Highlight;
+                }
+            }
+
+            &:active::after {
+                // Beats the (0,6,1) non-rippled pressed ::after opacity rule above so the 3px press border stays opaque.
+                opacity: 1 !important;
+                border: 3px solid Highlight;
+            }
+        }
+    }
     // Dragged (Compose DraggedContainerElevation Level4, DraggedStateLayerOpacity),
     // set while an app drags a draggable chip.
     &--dragged { box-shadow: f.get-elevation(4); }

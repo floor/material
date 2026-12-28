@@ -121,16 +121,6 @@ $content-color: (
     z-index: 1;
   }
 
-  @include m.high-contrast {
-    &:not(:focus-visible, :disabled, [aria-disabled="true"]) {
-      &.#{$component}--filled,
-      &.#{$component}--tonal,
-      &.#{$component}--elevated {
-        @include m.high-contrast-edge;
-      }
-    }
-  }
-
   // Disabled: container on-surface 10%, label and icon on-surface 38%
   // (M3 md.comp.button.*.disabled.{label-text,icon}.color; Compose uses on-surface-variant)
   &:disabled {
@@ -177,6 +167,33 @@ $content-color: (
   &:has(> .#{base.$prefix}-ripple > .#{base.$prefix}-ripple-wave.active:not(.fade-out))::before {
     opacity: 0;
     transition: none;
+  }
+
+  @include m.high-contrast {
+    &:is(.#{$component}--filled, .#{$component}--tonal, .#{$component}--elevated):not(:disabled, [aria-disabled="true"]) {
+      &:not(:focus-visible) {
+        @include m.high-contrast-edge;
+      }
+
+      &::before {
+        box-sizing: border-box;
+        background-color: transparent;
+      }
+
+      @media (hover: hover) and (pointer: fine) {
+        &:hover::before {
+          opacity: 1;
+          border: 2px solid Highlight;
+        }
+      }
+
+      &:active::before,
+      &.#{$component}--active::before {
+        // Beats the (0,5,1) active ripple-wave :has(...) opacity: 0 rule above when a rippled button is pressed.
+        opacity: 1 !important;
+        border: 3px solid Highlight;
+      }
+    }
   }
 
   // Icon
