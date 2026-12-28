@@ -32,7 +32,7 @@ test("linked issue parsing reads only bounded issue numbers from fixed link keyw
   expect([...linkedIssueNumbers(
     "FiXeS #7, #8. CLOSES floor/material#7\nrefs: https://github.com/floor/material/issues/9",
   )]).toEqual([7, 8, 9]);
-  expect([...fixedIssueNumbers("Fixes #7\nCloses #8\nResolves #9\nRefs #10")]).toEqual([7, 8, 9]);
+  expect([...fixedIssueNumbers("Fixes #7\nCloses #8\nResolves #9\nRefs #10")]).toEqual([7, 8, 9, 10]);
   expect([...carriedPullNumbers('Fixes #7\n\nCarries #500, #501\n"Carries #502"\ncarries #503')]).toEqual([500, 501, 502]);
   const body = [
     "See #3. Prefixes #7. Fixes other/material#6. Closes https://github.com/floor/else/issues/8",
@@ -46,6 +46,26 @@ test("linked issue parsing reads only bounded issue numbers from fixed link keyw
   expect([...carriedPullNumbers(body)]).toEqual([]);
   expect(linkedIssueNumbers(null).size).toBe(0);
   expect(carriedPullNumbers(undefined).size).toBe(0);
+});
+
+test("parser knows all GitHub closing words plus ref and refs in any case for both sides", () => {
+  const words = [
+    "fix", "FIXES", "FiXeD",
+    "close", "CLOSES", "ClOsEd",
+    "resolve", "RESOLVES", "ReSoLvEd",
+    "ref", "ReFs",
+  ];
+  for (const [index, word] of words.entries()) {
+    const id = index + 1;
+    const body = `${word} #${id}`;
+    expect([...linkedIssueNumbers(body)]).toEqual([id]);
+    expect([...fixedIssueNumbers(body)]).toEqual([id]);
+    expect(outsideClaimConflict(
+      { ...ours, body },
+      [ours, { ...outside, body: `${word.toUpperCase()} #${id}` }],
+      new Set([id]),
+    )).toContain(`#${id}`);
+  }
 });
 
 test("outside links cap at five, while our pull request fixes are checked up to fifty", () => {
@@ -71,7 +91,7 @@ test("the guard checks all nine issues our pull request fixes, not just five", (
   expect(conflict).toContain("Carries #500");
   expect(outsideClaimConflict(
     { ...ours, body: `Fixes ${fixed}` },
-    [ours, { ...outside, body: "Fixes #7" }],
+    [ours, { ...outside, body: "Fixes #7", labels: [{ name: "outside/waiting-on-author" }] }],
     new Set(),
   )).toBeNull();
 });
@@ -99,14 +119,31 @@ test("our PR fixing an issue with an open outside PR fails with one line naming 
   )).toContain("#500");
 });
 
-test("the outside/claimed label is the decision and open pulls only name Carries #N", () => {
+test("late outside/claimed label still blocks unless the outside PR is waiting on its author", () => {
+  const activeOutside = { ...outside, body: "Fixes #7", labels: [{ name: "outside/needs-review" }] };
+  const unlabeledOutside = { ...outside, body: "Fixes #7" };
+  const waitingOutside = { ...outside, body: "Fixes #7", labels: [{ name: "outside/waiting-on-author" }] };
+  // Missing outside/claimed still conflicts when outside PR does not carry outside/waiting-on-author.
+  expect(outsideClaimConflict({ ...ours, body: "Fixes #7" }, [ours, activeOutside], new Set())).toContain("#500");
+  expect(outsideClaimConflict({ ...ours, body: "Fixes #7" }, [ours, unlabeledOutside], new Set())).toContain("#500");
+  // Waiting on author still conflicts while outside/claimed is present.
+  expect(outsideClaimConflict({ ...ours, body: "Fixes #7" }, [ours, waitingOutside], new Set([7]))).toContain("#500");
+  // Missing outside/claimed frees the issue only when the outside PR carries outside/waiting-on-author.
+  expect(outsideClaimConflict({ ...ours, body: "Fixes #7" }, [ours, waitingOutside], new Set())).toBeNull();
+});
+
+test("'Carries #N' passes when our PR carries the open outside PR", () => {
   const open = [ours, { ...outside, body: "Fixes #7" }];
-  expect(outsideClaimConflict({ ...ours, body: "Fixes #7" }, open, new Set())).toBeNull();
-  expect(outsideClaimConflict({ ...ours, body: "Fixes #7" }, [ours], new Set([7]))).toBeNull();
-  expect(outsideClaimConflict({ ...ours, body: "Fixes #7" }, [ours, { ...outside, body: "Fixes #8" }], new Set([7]))).toBeNull();
   expect(outsideClaimConflict({ ...ours, body: "Fixes #7\n\nCarries #500" }, open, new Set([7]))).toBeNull();
+  expect(outsideClaimConflict({ ...ours, body: "Fixes #7\n\nCarries #500" }, open, new Set())).toBeNull();
   expect(outsideClaimConflict({ ...ours, body: "Fixes #7\n\nCarries #501" }, open, new Set([7]))).toContain("#500");
   expect(outsideClaimConflict({ ...ours, body: "Fixes #7\n\n`Carries #500`" }, open, new Set([7]))).toContain("#500");
+});
+
+test("the outside/claimed label and open pulls edge cases", () => {
+  const open = [ours, { ...outside, body: "Fixes #7" }];
+  expect(outsideClaimConflict({ ...ours, body: "Fixes #7" }, [ours], new Set([7]))).toBeNull();
+  expect(outsideClaimConflict({ ...ours, body: "Fixes #7" }, [ours, { ...outside, body: "Fixes #8" }], new Set([7]))).toBeNull();
   expect(outsideClaimConflict({ ...ours, body: "Fixes #7" }, [ours, { ...outside, body: "Fixes #1, #2, #3, #4, #5, #7" }], new Set([7]))).toBeNull();
   const six = checkOutsideClaims({ ...ours, body: "Fixes #7" }, [ours, { ...outside, body: "Fixes #1, #2, #3, #4, #5, #7" }], new Set([7]));
   expect(six.conflict).toBeNull();
@@ -115,14 +152,14 @@ test("the outside/claimed label is the decision and open pulls only name Carries
   expect(six.notices[0]).toContain("more than 5");
   expect(six.notices[0]).toContain("claims none");
   expect(outsideClaimConflict({ ...ours, body: "Fixes #8" }, open, new Set([7]))).toBeNull();
-  expect(outsideClaimConflict({ ...ours, body: "Refs #7" }, open, new Set([7]))).toBeNull();
+  expect(outsideClaimConflict({ ...ours, body: "Refs #7" }, open, new Set([7]))).toContain("#500");
   expect(outsideClaimConflict({ ...ours, body: "Fixes #7" }, [ours, { ...outside, state: "closed", body: "Fixes #7" }], new Set([7]))).toBeNull();
   expect(outsideClaimConflict({ ...ours, body: "Fixes #7" }, [ours, { ...outside, body: "Fixes #7", base: { repo: { full_name: "other/material" } } }], new Set([7]))).toBeNull();
   expect(outsideClaimConflict({ ...ours, body: "Fixes #7" }, [ours, { ...outside, body: "Fixes #7", user: { login: "floor", type: "User" }, author_association: "MEMBER" }], new Set([7]))).toBeNull();
   expect(outsideClaimConflict({ ...outside, body: "Fixes #7" }, [{ ...ours, body: "Fixes #7" }], new Set([7]))).toBeNull();
 });
 
-test("a release promotion PR into main passes despite an open outside claim", () => {
+test("release promotions pass despite an open outside claim", () => {
   const release = {
     ...ours,
     base: { ref: "main", repo: { full_name: "floor/material" } },

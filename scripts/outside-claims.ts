@@ -10,8 +10,7 @@ export const WAITING_ON_AUTHOR_LABEL = "outside/waiting-on-author";
 export const MAX_LINKED_ISSUES = 5;
 export const MAX_FIXED_ISSUES = 50;
 
-const LINKED_ISSUES = /\b(?:fixes|closes|resolves|refs):?\s+((?:(?:floor\/material)?#|https:\/\/github\.com\/floor\/material\/issues\/)[1-9]\d*\b(?:\s*,\s*(?:(?:floor\/material)?#|https:\/\/github\.com\/floor\/material\/issues\/)[1-9]\d*\b)*)/gi;
-const FIXED_ISSUES = /\b(?:fixes|closes|resolves):?\s+((?:(?:floor\/material)?#|https:\/\/github\.com\/floor\/material\/issues\/)[1-9]\d*\b(?:\s*,\s*(?:(?:floor\/material)?#|https:\/\/github\.com\/floor\/material\/issues\/)[1-9]\d*\b)*)/gi;
+const ISSUE_LINK_PATTERN = /\b(?:fix|fixes|fixed|close|closes|closed|resolve|resolves|resolved|ref|refs):?\s+((?:(?:floor\/material)?#|https:\/\/github\.com\/floor\/material\/issues\/)[1-9]\d*\b(?:\s*,\s*(?:(?:floor\/material)?#|https:\/\/github\.com\/floor\/material\/issues\/)[1-9]\d*\b)*)/gi;
 const CARRIED_PULLS = /\bCarries[ \t]+((?:#[1-9]\d*\b(?:\s*,\s*#[1-9]\d*\b)*))/g;
 
 export interface IssueLinks {
@@ -42,14 +41,14 @@ function numbers(pattern: RegExp, body: string | null | undefined, cap: number |
   return { issues: values, overLimit: false };
 }
 
-/** Issues linked by an outside pull request: Fixes/Closes/Refs/Resolves, at most five or none. */
+/** Issues linked by an outside pull request: GitHub closing words plus Ref/Refs, at most five or none. */
 export function linkedIssueResult(body: string | null | undefined): IssueLinks {
-  return numbers(LINKED_ISSUES, body, MAX_LINKED_ISSUES);
+  return numbers(ISSUE_LINK_PATTERN, body, MAX_LINKED_ISSUES);
 }
 
-/** Issues fixed by our pull request: Fixes/Closes/Resolves, at most fifty or none. */
+/** Issues linked by our pull request: GitHub closing words plus Ref/Refs, at most fifty or none. */
 export function fixedIssueResult(body: string | null | undefined): IssueLinks {
-  return numbers(FIXED_ISSUES, body, MAX_FIXED_ISSUES);
+  return numbers(ISSUE_LINK_PATTERN, body, MAX_FIXED_ISSUES);
 }
 
 export function linkedIssueNumbers(body: string | null | undefined): Set<number> {
@@ -69,6 +68,7 @@ export interface ClaimPull {
   number: number;
   state?: string;
   body?: string | null;
+  labels?: readonly { name?: string }[] | null;
   user?: { login?: string; type?: string } | null;
   author_association?: string;
   base?: { ref?: string; repo?: { full_name?: string } | null } | null;
@@ -85,9 +85,11 @@ export interface OutsideClaimCheck {
 }
 
 /**
- * Our pull request is checked for every issue it fixes. The issue's
- * outside/claimed label is the claim decision made by outside-pr-state; the
- * open outside pull requests only name the number needed for Carries #N.
+ * Our pull request is checked for every issue it links. It conflicts when an
+ * open outside pull request links the same issue AND (the issue carries
+ * outside/claimed OR that outside pull request does not carry
+ * outside/waiting-on-author). A missing label therefore frees an issue only
+ * when the outside pull request is waiting on its author.
  */
 export function checkOutsideClaims(
   pull: ClaimPull,
@@ -106,8 +108,6 @@ export function checkOutsideClaims(
     return { conflict: `Fixes more than ${MAX_FIXED_ISSUES} issues; outside claims cannot be checked.`, notices };
   }
   if (!fixed.issues.size) return pass();
-  const claimed = new Set([...fixed.issues].filter(number => claimedIssues.has(number)));
-  if (!claimed.size) return pass();
   const carried = carriedPullNumbers(pull.body);
   const conflicts: { pull: number; issues: number[] }[] = [];
   const seen = new Set<number>();
@@ -122,7 +122,10 @@ export function checkOutsideClaims(
       notices.push(overLimitNotice(other.number));
       continue;
     }
-    const overlap = [...linked.issues].filter(number => claimed.has(number)).sort((a, b) => a - b);
+    const waitingOnAuthor = (other.labels ?? []).some(label => label.name === WAITING_ON_AUTHOR_LABEL);
+    const overlap = [...linked.issues]
+      .filter(number => fixed.issues.has(number) && (claimedIssues.has(number) || !waitingOnAuthor))
+      .sort((a, b) => a - b);
     if (!overlap.length || carried.has(other.number)) continue;
     conflicts.push({ pull: other.number, issues: overlap });
   }

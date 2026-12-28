@@ -333,6 +333,73 @@ describe("outside PR delivery", () => {
     }
   });
 
+  test("the 14-day expiry frees the issue", async () => {
+    const { checkOutsideClaims } = await import("../../scripts/outside-claims");
+    const day = 24;
+    const waiting = comment("State: waiting-on-author", 1 * day);
+    const { api, writes } = fixture([{ ...pr, body: "Fixes #7" }], [waiting]);
+    const labeled = [{ number: 7, state: "open", labels: [{ name: "outside/claimed" }] }];
+    const wrapped = async (path: string, method = "GET", data?: unknown) => {
+      if (method === "GET" && path.startsWith("issues?") && path.includes("labels=")) return Response.json(labeled);
+      return api(path, method, data);
+    };
+    await reconcile(wrapped, "workflow_run", { workflow_run: signal }, opened + 16 * day * hour);
+    expect(writes).toContainEqual(["DELETE", "issues/7/labels/outside%2Fclaimed", undefined]);
+    const ours = {
+      number: 99,
+      state: "open",
+      body: "Fixes #7",
+      user: { login: "floor", type: "User" },
+      author_association: "MEMBER",
+      base: { repo: { full_name: "floor/material" } },
+    };
+    const waitingPull = {
+      ...pr,
+      body: "Fixes #7",
+      labels: [{ name: "outside/waiting-on-author" }],
+      base: { repo: { full_name: "floor/material" } },
+    };
+    expect(checkOutsideClaims(ours, [ours, waitingPull], new Set()).conflict).toBeNull();
+  });
+
+  test("a future committer date does not keep a waiting claim alive", async () => {
+    const waiting = comment("State: waiting-on-author", 0.5);
+    const futureCommit = {
+      ...commit,
+      commit: { message: "future", committer: { date: at(40 * 24) }, author: { date: at(40 * 24) } },
+    };
+    const { api, writes } = fixture([{ ...pr, body: "Fixes #7" }], [waiting]);
+    const labeled = [{ number: 7, state: "open", labels: [{ name: "outside/claimed" }] }];
+    const wrapped = async (path: string, method = "GET", data?: unknown) => {
+      const route = path.split("?")[0];
+      if (method === "GET" && route === "pulls/42/commits") return Response.json([futureCommit]);
+      if (method === "GET" && path.startsWith("issues?") && path.includes("labels=")) return Response.json(labeled);
+      return api(path, method, data);
+    };
+    await reconcile(wrapped, "workflow_run", { workflow_run: signal }, opened + 20 * 24 * hour);
+    expect(writes).toContainEqual(["DELETE", "issues/7/labels/outside%2Fclaimed", undefined]);
+  });
+
+  test("a commit authored by our team does not reset the waiting author's claim clock", async () => {
+    const waiting = comment("State: waiting-on-author", 0.5);
+    const teamCommit = {
+      sha: old,
+      author: { login: "floor" },
+      committer: { login: "floor" },
+      commit: { message: "chore: rebase\n\nAgent: Gemini Neon 4 · reviewer", committer: { date: at(15 * 24) }, author: { date: at(15 * 24) } },
+    };
+    const { api, writes } = fixture([{ ...pr, body: "Fixes #7" }], [waiting]);
+    const labeled = [{ number: 7, state: "open", labels: [{ name: "outside/claimed" }] }];
+    const wrapped = async (path: string, method = "GET", data?: unknown) => {
+      const route = path.split("?")[0];
+      if (method === "GET" && route === "pulls/42/commits") return Response.json([teamCommit]);
+      if (method === "GET" && path.startsWith("issues?") && path.includes("labels=")) return Response.json(labeled);
+      return api(path, method, data);
+    };
+    await reconcile(wrapped, "workflow_run", { workflow_run: signal }, opened + 20 * 24 * hour);
+    expect(writes).toContainEqual(["DELETE", "issues/7/labels/outside%2Fclaimed", undefined]);
+  });
+
   test("a waiting author push restarts the claim clock", async () => {
     const waiting = comment("State: waiting-on-author", 0.5);
     const pushed = { ...commit, commit: { message: "update", committer: { date: at(15 * 24) }, author: { date: at(15 * 24) } } };
