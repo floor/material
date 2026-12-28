@@ -254,13 +254,13 @@ describe("slotted toolbar overflow", () => {
     svg.append(title);
     withSvg.prepend(svg);
     for (const element of [byRef, byAria, byLabel, byText, missingRef, withSvg]) document.body.append(element);
-    expect(describeRow(byRef).text).toBe("From labelledby");
-    expect(describeRow(byAria).text).toBe("Aria name");
-    expect(describeRow(byLabel).text).toBe("Label name");
-    expect(describeRow(byText).text).toBe("Visible text");
-    expect(describeRow(missingRef).text).toBe("Plain text");
-    expect(describeRow(withSvg).text).toBe("Save");
-    expect(describeRow(iconButton()).text).toBe("");
+    expect(describeRow(byRef)!.text).toBe("From labelledby");
+    expect(describeRow(byAria)!.text).toBe("Aria name");
+    expect(describeRow(byLabel)!.text).toBe("Label name");
+    expect(describeRow(byText)!.text).toBe("Visible text");
+    expect(describeRow(missingRef)!.text).toBe("Plain text");
+    expect(describeRow(withSvg)!.text).toBe("Save");
+    expect(describeRow(iconButton())).toBeUndefined();
   });
 
   test("slotted row description reads live toggle state, activates the original once and watches changes", async () => {
@@ -268,11 +268,11 @@ describe("slotted toolbar overflow", () => {
     document.body.append(toggle);
     let activations = 0;
     toggle.addEventListener("click", () => activations++);
-    const row = describeRow(toggle);
+    const row = describeRow(toggle)!;
     expect(row.toggle).toBe(true);
     expect(row._p).toBe(true);
     (toggle as HTMLElement & { selected: boolean }).selected = false;
-    expect(describeRow(toggle)._p).toBe(false);
+    expect(describeRow(toggle)!._p).toBe(false);
     row._a();
     expect(activations).toBe(1);
     let updates = 0;
@@ -388,5 +388,131 @@ describe("slotted toolbar overflow", () => {
     expect(rows()).toEqual(["Item 5", "Item 6"]);
     expect((menu.items as Row[])[0]).toMatchObject({ checked: true, disabled: true });
     toolbar.destroy();
+  });
+
+  test("a parked item losing its name skips its row and refits; a name gained parks it again", () => {
+    const menu = {
+      element: document.createElement("div"),
+      items: [] as unknown[],
+      open: true,
+      listeners: new Map<string, () => void>(),
+      setItems(items: unknown[]) { this.items = items; },
+      getItems() { return this.items; },
+      isOpen() { return this.open; },
+      on(name: string, callback: () => void) { this.listeners.set(name, callback); },
+      close() { this.open = false; },
+      destroy() {},
+    };
+    let named = true;
+    let refresh: (() => void) | undefined;
+    const host = document.createElement("div");
+    host.setAttribute("data-w", "48");
+    const toolbar = createToolbar({
+      variant: "floating",
+      placement: "bottom",
+      items: [host],
+      prepareMenu: () => true,
+      overflow: () => menu,
+      _i: (_element: HTMLElement, update: () => void) => {
+        refresh = update;
+        return named ? { text: "Live action", icon: '<svg data-icon="live"></svg>' } : undefined;
+      },
+    } as ToolbarConfig);
+    document.body.append(toolbar.element);
+    stripWidth = 40;
+    fit();
+    expect(host.classList.contains("mtrl-toolbar__item--parked")).toBe(true);
+    expect((menu.items as { text: string }[]).map((row) => row.text)).toEqual(["Live action"]);
+    named = false;
+    expect(() => refresh?.()).not.toThrow();
+    expect(host.classList.contains("mtrl-toolbar__item--parked")).toBe(false);
+    expect(menu.items).toEqual([]);
+    named = true;
+    expect(() => refresh?.()).not.toThrow();
+    expect(host.classList.contains("mtrl-toolbar__item--parked")).toBe(true);
+    expect((menu.items as { text: string }[]).map((row) => row.text)).toEqual(["Live action"]);
+    toolbar.destroy();
+  });
+
+  test("slotted watch returns a cleanup that stops updates and ignores a nested toolbar", async () => {
+    const host = document.createElement("div");
+    const nested = document.createElement("m-toolbar");
+    const nestedRoot = nested.attachShadow({ mode: "open" });
+    nestedRoot.innerHTML = '<div role="toolbar"></div>';
+    const nestedChild = document.createElement("span");
+    nestedChild.setAttribute("label", "one");
+    nested.append(nestedChild);
+    const direct = document.createElement("span");
+    direct.setAttribute("label", "one");
+    host.append(nested, direct);
+    document.body.append(host);
+    let updates = 0;
+    const stop = watchSlotted(host, { _u: () => { updates++; } } as unknown as HTMLElement & { _u?: () => void });
+    expect(typeof stop).toBe("function");
+    const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
+    nestedChild.setAttribute("label", "two");
+    await tick();
+    nestedChild.dispatchEvent(new Event("change", { bubbles: true }));
+    await tick();
+    expect(updates).toBe(0);
+    direct.setAttribute("label", "two");
+    await tick();
+    expect(updates).toBe(1);
+    stop();
+    direct.setAttribute("label", "three");
+    await tick();
+    direct.dispatchEvent(new Event("change", { bubbles: true }));
+    await tick();
+    expect(updates).toBe(1);
+  });
+
+  test("pointerdown on More inside a shadow root does not cancel a pending load", async () => {
+    let release!: () => void;
+    const pending = new Promise<void>((resolve) => { release = resolve; });
+    let loads = 0;
+    const host = document.createElement("div");
+    const shadow = host.attachShadow({ mode: "open" });
+    document.body.append(host);
+    const toolbar = createToolbar({
+      variant: "floating",
+      placement: "bottom",
+      items: Array.from({ length: 9 }, (_, index) => ({ icon: '<svg data-icon="a"></svg>', ariaLabel: `Item ${index}` })),
+      prepareMenu: () => { loads++; return pending; },
+    } as ToolbarConfig);
+    shadow.append(toolbar.element);
+    stripWidth = 220;
+    fit();
+    const more = toolbar.overflowButton!;
+    expect(more).not.toBeNull();
+    more.click();
+    more.dispatchEvent(new dom.window.MouseEvent("pointerdown", { bubbles: true, composed: true }));
+    more.click();
+    expect(loads).toBe(1);
+    release();
+    await new Promise((resolve) => setTimeout(resolve, 80));
+    toolbar.destroy();
+  });
+
+  test("parking restores the tabindex an item had before it was parked on remove and on destroy", () => {
+    const toolbar = createToolbar({ variant: "floating", placement: "bottom", items: [], prepareMenu: () => true } as ToolbarConfig);
+    document.body.append(toolbar.element);
+    stripWidth = 40;
+    fit();
+    const item = toolbar.add({ icon: '<svg data-icon="a"></svg>', ariaLabel: "A" });
+    expect(item.tabIndex).toBe(0);
+    fit();
+    expect(item.classList.contains("mtrl-toolbar__item--parked")).toBe(true);
+    expect(item.getAttribute("tabindex")).toBe("-1");
+    toolbar.remove(item);
+    expect(item.getAttribute("tabindex")).toBe("0");
+    const second = createToolbar({ variant: "floating", placement: "bottom", items: [], prepareMenu: () => true } as ToolbarConfig);
+    document.body.append(second.element);
+    fit();
+    const other = second.add({ icon: '<svg data-icon="a"></svg>', ariaLabel: "B" });
+    expect(other.tabIndex).toBe(0);
+    fit();
+    expect(other.getAttribute("tabindex")).toBe("-1");
+    second.destroy();
+    expect(other.getAttribute("tabindex")).toBe("0");
   });
 });

@@ -135,6 +135,7 @@ const createToolbar = (config: ToolbarConfig = {}): ToolbarComponent => {
   let remembered: HTMLElement | null = null;
   let moved: HTMLElement[] = [];
   let live: MenuComponent | null = null;
+  let refit: (() => void) | null = null;
   let page: MenuContent[] = [];
   let projected: MenuContent[] | null = null;
   let rowsDirty = false;
@@ -205,18 +206,19 @@ const createToolbar = (config: ToolbarConfig = {}): ToolbarComponent => {
     if (!moved.length) return page;
     // The page can use any id, including one previously assigned to an action.
     const reserved = new Set(page.map(item => item.id));
-    const auto: MenuItem[] = moved.map((element) => {
+    const auto: MenuItem[] = moved.flatMap((element) => {
+      const item = itemOf(element);
+      if (!item) return [];
       let id = rowIds.get(element);
       while (!id || reserved.has(id)) id = "__mtrl-toolbar-" + serial++;
       rowIds.set(element, id);
-      const item = itemOf(element)!;
       const pressed = item._p ?? element.getAttribute("aria-pressed") === "true";
       const toggle = item.toggle || element.hasAttribute("aria-pressed");
       const icon = (pressed && item.selectedIcon) || item.icon;
       const directional = pressed && item.selectedIcon
         ? item.selectedIconDirectional ?? item.iconDirectional
         : item.iconDirectional;
-      return {
+      return [{
         [generated]: true,
         id,
         text: item.ariaLabel || item.text || "",
@@ -228,7 +230,7 @@ const createToolbar = (config: ToolbarConfig = {}): ToolbarComponent => {
         action: () => {
           moved.includes(element) && !disabled(element) && (item._a?.() || element.click());
         },
-      };
+      }];
     });
     return page.length ? [...page, { type: "divider", [generated]: true } as MenuContent, ...auto] : auto;
   };
@@ -258,10 +260,14 @@ const createToolbar = (config: ToolbarConfig = {}): ToolbarComponent => {
       }
     }
   };
+  const refresh = (): void => {
+    refit?.();
+    update();
+  };
   const itemOf = (element: HTMLElement): OverflowItem | undefined =>
     (data.get(element) ?? (config as {
       _i?: (element: HTMLElement, refresh: () => void) => OverflowItem | undefined;
-    })._i?.(element, update)) as OverflowItem | undefined;
+    })._i?.(element, refresh)) as OverflowItem | undefined;
   const reveal = (): void => {
     const id = remembered && moved.includes(remembered) && rowIds.get(remembered);
     const row = id && lookup(id);
@@ -285,7 +291,7 @@ const createToolbar = (config: ToolbarConfig = {}): ToolbarComponent => {
       loading = null;
     };
     const on = (e: Event) => {
-      if (e.type === "pointerdown" ? !overflowButton!.contains(e.target as Node) : (e as KeyboardEvent).key === "Escape") end();
+      if (e.type === "pointerdown" ? !e.composedPath().includes(overflowButton!) : (e as KeyboardEvent).key === "Escape") end();
     };
     loading = end;
     for (const type of types) doc.addEventListener(type, on, true);
@@ -345,7 +351,9 @@ const createToolbar = (config: ToolbarConfig = {}): ToolbarComponent => {
     gauge.setAttribute("aria-hidden", "true");
     root.append(gauge);
     const ownedInert = new WeakSet<HTMLElement>();
+    const parkedTabs = new WeakMap<HTMLElement, string | null>();
     const park = (element: HTMLElement, hide: boolean): void => {
+      const target = targetOf(element) ?? element;
       root.contains(element)
         ? element.classList.toggle(parked, hide)
         : element.toggleAttribute(parkedAttr, hide);
@@ -354,10 +362,18 @@ const createToolbar = (config: ToolbarConfig = {}): ToolbarComponent => {
           element.setAttribute("inert", "");
           ownedInert.add(element);
         }
-        const target = targetOf(element) ?? element;
-        if (typeof target.tabIndex === "number") target.tabIndex = -1;
-      } else if (ownedInert.delete(element)) {
-        element.removeAttribute("inert");
+        if (typeof target.tabIndex === "number") {
+          if (!parkedTabs.has(target)) parkedTabs.set(target, target.getAttribute("tabindex"));
+          target.tabIndex = -1;
+        }
+      } else {
+        if (ownedInert.delete(element)) element.removeAttribute("inert");
+        if (parkedTabs.has(target)) {
+          const tabindex = parkedTabs.get(target)!;
+          parkedTabs.delete(target);
+          if (tabindex === null) target.removeAttribute("tabindex");
+          else target.setAttribute("tabindex", tabindex);
+        }
       }
     };
     release = (element) => park(element, false);
@@ -456,6 +472,7 @@ const createToolbar = (config: ToolbarConfig = {}): ToolbarComponent => {
       roving.sync();
     };
     const observer = new Resize(fit);
+    refit = fit;
     connect = () => {
       observer.disconnect();
       observer.observe(gauge);
@@ -469,6 +486,7 @@ const createToolbar = (config: ToolbarConfig = {}): ToolbarComponent => {
       release = () => {};
       for (const element of [...moved, ...(overflowButton ? [overflowButton] : [])]) park(element, false);
       moved = [];
+      refit = null;
     });
   }
 

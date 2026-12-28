@@ -20,10 +20,12 @@ const labelOf = (element: HTMLElement): string => {
 };
 
 export default (element: HTMLElement) => {
+  const text = labelOf(element);
+  if (!text) return undefined;
   const has = (name: string): boolean => element.hasAttribute(name);
   const get = (name: string): string => attr(element, name);
   return {
-    text: labelOf(element),
+    text,
     icon: get("icon"),
     selectedIcon: get("selected-icon"),
     iconDirectional: has("icon-directional"),
@@ -35,14 +37,30 @@ export default (element: HTMLElement) => {
   };
 };
 
-export const watch = (host: HTMLElement, bar: HTMLElement & { _u?: () => void }): void => {
-  const refresh = (): void => bar._u?.();
-  host.addEventListener("change", refresh);
-  new MutationObserver(refresh).observe(host, {
+export const watch = (host: HTMLElement, bar: HTMLElement & { _u?: () => void }): (() => void) => {
+  const foreign = (node: Node): boolean => {
+    for (let element = (node.nodeType === 1 ? node : node.parentElement) as Element | null;
+      element && element !== host; element = element.parentElement) {
+      if (element.shadowRoot?.querySelector('[role="toolbar"]')) return true;
+    }
+    return false;
+  };
+  const change = (event: Event): void => {
+    if (!foreign(event.target as Node)) bar._u?.();
+  };
+  const observer = new MutationObserver((records) => {
+    if (records.some((record) => !foreign(record.target))) bar._u?.();
+  });
+  host.addEventListener("change", change);
+  observer.observe(host, {
     attributes: true,
     subtree: true,
     childList: true,
     characterData: true,
     attributeFilter: "label aria-label aria-labelledby icon selected-icon icon-directional selected-icon-directional selected toggle".split(" "),
   });
+  return () => {
+    host.removeEventListener("change", change);
+    observer.disconnect();
+  };
 };

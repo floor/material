@@ -355,7 +355,7 @@ const mountFactory = (
       setItems?: (items: unknown[]) => void;
       setSelected?: (id: string | null) => void;
     } | null = null;
-    const selects = ((window as unknown as { pageSelects: unknown[] }).pageSelects = []);
+    const selects = ((window as unknown as { pageSelects: unknown[] }).pageSelects = []) as (string | number | undefined)[][];
     if (options.overflow && options.overflow !== "none") {
       config.overflow = (opener: HTMLElement) => {
         if (options.overflow === "opaque") return null;
@@ -732,7 +732,7 @@ test("empty frame passes page clicks through and exposes just one labelled toolb
       const r = outer.getBoundingClientRect();
       const pill = bar.getBoundingClientRect();
       const p = pane.getBoundingClientRect();
-      const clicks = ((window as unknown as { clicks: string[] }).clicks = []);
+      const clicks: string[] = ((window as unknown as { clicks: string[] }).clicks = []);
       bar.addEventListener("click", () => clicks.push("bar"));
       return [pill.left - 60, pill.right + 60].map((x, index) => {
         const y = (pill.top + pill.bottom) / 2;
@@ -1104,7 +1104,7 @@ test("automatic overflow menu: loaded on first open, projects parked actions, mi
   assert.equal(await page.locator("#menu-auto .mtrl-toolbar__overflow").count(), 1);
   assert.equal(await page.locator(".mtrl-menu").count(), 0, "the menu is not created before the first open");
   await page.evaluate(() => {
-    const clicks = ((window as unknown as { menuClicks: Record<string, number> }).menuClicks = {});
+    const clicks: Record<string, number> = ((window as unknown as { menuClicks: Record<string, number> }).menuClicks = {});
     for (const el of Array.from(document.querySelectorAll<HTMLElement>("#menu-auto .mtrl-toolbar__strip > *"))) {
       const name = el.getAttribute("aria-label")!;
       el.addEventListener("click", () => { clicks[name] = (clicks[name] ?? 0) + 1; });
@@ -1203,8 +1203,8 @@ test("shared page menu: page rows stay first with a divider, rows update on resi
     pane.style.height = "200px";
     const makeIcon = (name: string) =>
       `<svg viewBox="0 0 24 24" data-icon="${name}"><path d="M4 4h16v16H4z"/></svg>`;
-    const selects = ((window as unknown as { pageSelects: string[] }).pageSelects = []);
-    const clicks = ((window as unknown as { menuClicks: Record<string, number> }).menuClicks = {});
+    const selects: string[] = ((window as unknown as { pageSelects: string[] }).pageSelects = []);
+    const clicks: Record<string, number> = ((window as unknown as { menuClicks: Record<string, number> }).menuClicks = {});
     const items = ["Bold", "Italic", "Underline", "Strike", "Text colour", "Highlight", "Align", "Link", "Share"]
       .map((ariaLabel) => ({ icon: makeIcon(ariaLabel.toLowerCase()), ariaLabel }));
     const tb = api.createToolbar({
@@ -1212,7 +1212,7 @@ test("shared page menu: page rows stay first with a divider, rows update on resi
       placement: "bottom",
       ariaLabel: "Shared page",
       items,
-      overflow: (opener) => api.createMenu({
+      overflow: (opener: HTMLElement) => api.createMenu({
         opener,
         items: [
           { id: "page-copy", text: "Copy page", icon: makeIcon("copy"), data: { page: 1 } },
@@ -1427,7 +1427,7 @@ test("page callback id like an automatic row id still reaches the page callback"
   });
   await settle(page);
   await page.evaluate(() => {
-    const clicks = ((window as unknown as { clicks: string[] }).clicks = []);
+    const clicks: string[] = ((window as unknown as { clicks: string[] }).clicks = []);
     for (const element of Array.from(document.querySelectorAll<HTMLElement>("#mine .mtrl-toolbar__strip > *"))) {
       element.addEventListener("click", () => clicks.push(element.getAttribute("aria-label")!));
     }
@@ -1538,7 +1538,7 @@ test("removing an earlier action before ResizeObserver runs keeps the clicked ro
   await mountFactory(page, { id: "mine", width: 320, labels: LABELS });
   await settle(page);
   await page.evaluate(() => {
-    const presses = ((window as unknown as { presses: string[] }).presses = []);
+    const presses: string[] = ((window as unknown as { presses: string[] }).presses = []);
     for (const element of Array.from(document.querySelectorAll<HTMLElement>("#mine .mtrl-toolbar__strip > *"))) {
       element.addEventListener("click", () => presses.push(element.getAttribute("aria-label")!));
     }
@@ -1631,8 +1631,8 @@ const mountCold = async (page: Page, dbl = false): Promise<void> => {
     }).api;
     const pane = document.getElementById("pane") as HTMLElement;
     pane.style.cssText = "width:320px;height:560px;position:relative;overflow:visible";
-    const presses = ((window as unknown as { presses: string[]; bars: Record<string, unknown> }).presses = []);
-    const bars = ((window as unknown as { bars: Record<string, unknown> }).bars = {});
+    const presses: string[] = ((window as unknown as { presses: string[]; bars: Record<string, unknown> }).presses = []);
+    const bars: Record<string, unknown> = ((window as unknown as { bars: Record<string, unknown> }).bars = {});
     for (const id of (dbl ? ["A", "B"] : ["A"])) {
       const holder = document.createElement("div");
       holder.id = id;
@@ -1893,7 +1893,7 @@ const prepareShadow = (page: Page, preloaded = false): Promise<void> => page.eva
   api.defineToolbar();
   api.defineIconButton();
   api.defineButton();
-  api.registerDeferredStyle("menu", () => import("/lazy-menu-style.js"));
+  api.registerDeferredStyle("menu", () => import("/lazy-menu-style.js" as string));
 }, preloaded);
 const mountElementToolbars = (page: Page, count: number, width = 320): Promise<void> => page.evaluate(({ count, labels, icon, width }) => {
   const pane = document.getElementById("pane") as HTMLElement;
@@ -1924,7 +1924,7 @@ const mountFactoryToolbars = (page: Page, count: number): Promise<void> => page.
   }).api;
   const globals = window as unknown as { __sheets: Record<string, string> };
   api.registerStyles(globals.__sheets);
-  api.registerDeferredStyle("menu", () => import("/lazy-menu-style.js"));
+  api.registerDeferredStyle("menu", () => import("/lazy-menu-style.js" as string));
   const pane = document.getElementById("pane") as HTMLElement;
   pane.style.cssText = `width:320px;height:${count * 110 + 20}px;position:relative;overflow:hidden;margin:20px`;
   pane.replaceChildren();
@@ -2367,7 +2367,7 @@ const slottedInfo = (page: Page, id = "sbar") => page.evaluate((id) => {
   };
 }, id);
 
-const waitSlottedOverflow = (page: Page, id = "sbar"): Promise<void> => page.waitForFunction((id) => {
+const waitSlottedOverflow = (page: Page, id = "sbar"): Promise<unknown> => page.waitForFunction((id) => {
   const host = document.getElementById(id) as (HTMLElement & { shadowRoot: ShadowRoot | null }) | null;
   return !!host?.shadowRoot?.querySelector(".mtrl-toolbar__overflow");
 }, id, { timeout: 3000 });
