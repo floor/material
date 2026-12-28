@@ -7,6 +7,8 @@ import assert from "node:assert/strict";
 import { resolve } from "node:path";
 import { compileString, Logger } from "sass";
 import { baseStyles, componentStyles, resolveStyleDependencies } from "../scripts/style-manifest";
+import { registerStyles as registerServerStyles } from "../src/elements/styles";
+import { renderElement } from "../src/ssr";
 import { engines, test, type Page } from "./fixtures";
 
 engines("chromium", "firefox", "webkit");
@@ -29,6 +31,12 @@ test.beforeAll(async () => {
     ...baseStyles,
     ...resolveStyleDependencies(["toolbar"]).map(name => componentStyles[name]!.source),
   ])]);
+  const menuOnlyCss = compileCss([componentStyles.menu!.source]);
+  const shadowSheets = {
+    ripple: compileCss(["utilities/ripple"]),
+    "icon-button": compileCss([componentStyles["icon-button"]!.source]),
+    toolbar: compileCss([componentStyles.toolbar!.source]),
+  };
   const entry = resolve("toolbar-overflow-fixture.ts");
   const script = await Bun.build({
     entrypoints: [entry],
@@ -77,6 +85,44 @@ test.beforeAll(async () => {
   assert(splitScript.success, String(splitScript.logs));
   const splitModule = await splitScript.outputs.find((output) => output.kind === "entry-point")!.text();
   const splitChunks = new Map(splitScript.outputs.filter((output) => output.kind === "chunk").map((output) => [`/${output.path.split("/").pop()}`, output]));
+  const shadowEntry = resolve("toolbar-overflow-shadow.ts");
+  const shadowScript = await Bun.build({
+    entrypoints: [shadowEntry],
+    target: "browser",
+    splitting: true,
+    format: "esm",
+    define: { "process.env.NODE_ENV": '"development"' },
+    plugins: [{
+      name: "toolbar-overflow-shadow",
+      setup(build) {
+        build.onResolve({ filter: /toolbar-overflow-shadow\.ts$/ }, () => ({ path: shadowEntry }));
+        build.onLoad({ filter: /toolbar-overflow-shadow\.ts$/ }, () => ({
+          loader: "ts",
+          contents: `
+            import createToolbar from "./src/components/toolbar/toolbar";
+            import { defineToolbar } from "./src/elements/toolbar";
+            import { defineIconButton } from "./src/elements/icon-button";
+            import { adoptStyle, registerStyles, registerDeferredStyle } from "./src/elements/styles";
+            window.api = { createToolbar, defineToolbar, defineIconButton, adoptStyle, registerStyles, registerDeferredStyle };
+            window.ready = true;
+          `,
+        }));
+      },
+    }],
+  });
+  assert(shadowScript.success, String(shadowScript.logs));
+  const shadowModule = await shadowScript.outputs.find((output) => output.kind === "entry-point")!.text();
+  const shadowChunks = new Map<string, string>();
+  for (const output of shadowScript.outputs.filter((entry) => entry.kind === "chunk")) {
+    shadowChunks.set(`/${output.path.split("/").pop()}`, await output.text());
+  }
+  const menuChunk = [...shadowChunks].find(([, text]) => text.includes("Menu creation error"))?.[0] ?? "";
+  assert.ok(menuChunk, "the shadow fixture splits the Menu code into its own chunk");
+  const lazyStyleJs = `window.__styleLoads = (window.__styleLoads || 0) + 1;\nwindow.api.registerStyles({ menu: ${JSON.stringify(menuOnlyCss)} });\n`;
+  registerServerStyles({ ripple: shadowSheets.ripple, "icon-button": shadowSheets["icon-button"], toolbar: shadowSheets.toolbar });
+  const ssrToolbarMarkup = renderElement("m-toolbar", {
+    id: "ssrbar", variant: "floating", placement: "bottom", "aria-label": "Server bar",
+  });
   server = Bun.serve({
     hostname: "127.0.0.1",
     port: 0,
@@ -87,8 +133,27 @@ test.beforeAll(async () => {
       if (splitChunks.has(path)) {
         return new Response(await splitChunks.get(path)!.text(), { headers: { "content-type": "text/javascript" } });
       }
+      if (path === "/shadow-fixture.js") return new Response(shadowModule, { headers: { "content-type": "text/javascript" } });
+      if (shadowChunks.has(path)) return new Response(shadowChunks.get(path), { headers: { "content-type": "text/javascript" } });
+      if (path === "/lazy-menu-style.js") return new Response(lazyStyleJs, { headers: { "content-type": "text/javascript" } });
       if (path === "/fixture.css") return new Response(pageCss, { headers: { "content-type": "text/css" } });
       if (path === "/toolbar-only.css") return new Response(toolbarOnlyCss, { headers: { "content-type": "text/css" } });
+      if (path === "/shadow") {
+        return new Response(`<!doctype html><html lang="en" data-theme="baseline">
+          <head><link rel="stylesheet" href="/toolbar-only.css">
+          <style>body{margin:0}#pane{position:relative;overflow:hidden;margin:20px}</style></head>
+          <body><div id="pane"></div><button id="outside">Outside</button>
+          <script>window.__sheets = ${JSON.stringify(shadowSheets)}; window.__menuCss = ${JSON.stringify(menuOnlyCss)};</script>
+          <script type="module" src="/shadow-fixture.js"></script></body></html>`, { headers: { "content-type": "text/html" } });
+      }
+      if (path === "/shadow-ssr") {
+        return new Response(`<!doctype html><html lang="en" data-theme="baseline">
+          <head><link rel="stylesheet" href="/toolbar-only.css">
+          <style>body{margin:0}#pane{position:relative;overflow:hidden;margin:20px}</style></head>
+          <body>${ssrToolbarMarkup}
+          <script>window.__sheets = ${JSON.stringify(shadowSheets)}; window.__menuCss = ${JSON.stringify(menuOnlyCss)};</script>
+          <script type="module" src="/shadow-fixture.js"></script></body></html>`, { headers: { "content-type": "text/html" } });
+      }
       const toolbarOnly = path === "/toolbar-only";
       const scriptPath = path === "/cold" ? "/fixture-split.js" : "/fixture.js";
       return new Response(`<!doctype html><html lang="en" data-theme="baseline">
@@ -1586,4 +1651,289 @@ test("shared row identity: a retained copy of current items keeps one set of aut
   assert.equal(rows.filter((text) => text.trim() === "Share").length, 1);
   assert.equal(rows.filter((text) => text.trim() === "Extra").length, 1);
   assert.equal(rows.filter((text) => text.trim() === "Copy").length, 1);
+});
+
+const visitShadow = async (page: Page): Promise<void> => {
+  await page.goto(`${server.url.href}shadow`);
+  await page.waitForFunction(() => Reflect.get(window, "ready") === true);
+};
+const prepareShadow = (page: Page, preloaded = false): Promise<void> => page.evaluate((preloaded) => {
+  const api = (window as unknown as {
+    api: {
+      registerStyles(styles: Record<string, string>): void;
+      defineToolbar(): void;
+      defineIconButton(): void;
+      registerDeferredStyle(name: string, load: () => Promise<unknown>): void;
+    };
+  }).api;
+  const globals = window as unknown as { __sheets: Record<string, string>; __menuCss: string };
+  api.registerStyles(preloaded ? { ...globals.__sheets, menu: globals.__menuCss } : globals.__sheets);
+  api.defineToolbar();
+  api.defineIconButton();
+  api.registerDeferredStyle("menu", () => import("/lazy-menu-style.js"));
+}, preloaded);
+const mountElementToolbars = (page: Page, count: number, width = 320): Promise<void> => page.evaluate(({ count, labels, icon, width }) => {
+  const pane = document.getElementById("pane") as HTMLElement;
+  pane.style.cssText = `width:${width}px;height:${count * 110 + 20}px;position:relative;overflow:hidden;margin:20px`;
+  pane.replaceChildren();
+  for (let index = 0; index < count; index++) {
+    const holder = document.createElement("div");
+    holder.id = `holder${index}`;
+    holder.style.cssText = `position:relative;width:${width}px;height:100px`;
+    const host = document.createElement("m-toolbar") as HTMLElement & { component: { add(item: unknown): HTMLElement } };
+    host.id = `bar${index}`;
+    host.setAttribute("variant", "floating");
+    host.setAttribute("placement", "bottom");
+    host.setAttribute("aria-label", `Bar ${index}`);
+    holder.append(host);
+    pane.append(holder);
+    for (const ariaLabel of labels) host.component.add({ ariaLabel, icon });
+  }
+}, { count, labels: LABELS, icon: ICON, width });
+const mountFactoryToolbars = (page: Page, count: number): Promise<void> => page.evaluate(({ count, labels, icon }) => {
+  const api = (window as unknown as {
+    api: {
+      createToolbar(config: Record<string, unknown>): { element: HTMLElement };
+      registerStyles(styles: Record<string, string>): void;
+      registerDeferredStyle(name: string, load: () => Promise<unknown>): void;
+      adoptStyle(root: Node, name: string): Promise<void>;
+    };
+  }).api;
+  const globals = window as unknown as { __sheets: Record<string, string> };
+  api.registerStyles(globals.__sheets);
+  api.registerDeferredStyle("menu", () => import("/lazy-menu-style.js"));
+  const pane = document.getElementById("pane") as HTMLElement;
+  pane.style.cssText = `width:320px;height:${count * 110 + 20}px;position:relative;overflow:hidden;margin:20px`;
+  pane.replaceChildren();
+  for (let index = 0; index < count; index++) {
+    const holder = document.createElement("div");
+    holder.id = `holder${index}`;
+    holder.style.cssText = "position:relative;width:320px;height:100px";
+    const toolbar = api.createToolbar({
+      variant: "floating",
+      placement: "bottom",
+      ariaLabel: `Factory ${index}`,
+      layer: "top",
+      prepareMenu: (opener: HTMLElement) => api.adoptStyle(opener.getRootNode(), "menu"),
+      items: labels.map((ariaLabel) => ({ ariaLabel, icon })),
+    });
+    toolbar.element.id = `bar${index}`;
+    holder.append(toolbar.element);
+    pane.append(holder);
+  }
+}, { count, labels: LABELS, icon: ICON });
+const openShadowMore = async (page: Page, id = "bar0"): Promise<void> => {
+  await page.locator(`#${id} .mtrl-toolbar__overflow`).click({ timeout: 3000 });
+};
+const shadowMenuInfo = (page: Page, id = "bar0") => page.evaluate((id) => {
+  const host = document.getElementById(id)!;
+  const searchRoot: ParentNode = host.shadowRoot ?? document;
+  const activeRoot: DocumentOrShadowRoot = host.shadowRoot ?? document;
+  const menu = searchRoot.querySelector<HTMLElement>(".mtrl-menu");
+  const row = menu?.querySelector<HTMLElement>(".mtrl-menu__item") ?? null;
+  if (!menu || !row) return null;
+  row.focus();
+  return {
+    popover: menu.matches(":popover-open"),
+    display: getComputedStyle(row).display,
+    minHeight: getComputedStyle(row).minHeight,
+    background: getComputedStyle(menu).backgroundColor,
+    rootFocus: activeRoot.activeElement === row,
+  };
+}, id);
+
+test("shadow lazy style: a delayed leaf holds the first menu frame then opens styled and returns focus", async ({ page }) => {
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => { release = resolve; });
+  let seen!: () => void;
+  const requested = new Promise<void>((resolve) => { seen = resolve; });
+  let styleRequests = 0;
+  await page.route("**/*.js", async (route) => {
+    if (route.request().url().endsWith("/lazy-menu-style.js")) {
+      styleRequests++;
+      seen();
+      await gate;
+      await route.continue();
+      return;
+    }
+    await route.continue();
+  });
+  await visitShadow(page);
+  await prepareShadow(page);
+  await mountElementToolbars(page, 1);
+  await settle(page);
+  await page.evaluate(() => {
+    const root = document.getElementById("bar0")!.shadowRoot!;
+    const frames: string[] = ((window as unknown as { framesSeen: string[] }).framesSeen = []);
+    const watch = (): void => {
+      const row = root.querySelector<HTMLElement>(".mtrl-menu--visible .mtrl-menu__item");
+      if (row) frames.push(getComputedStyle(row).display);
+      requestAnimationFrame(watch);
+    };
+    watch();
+  });
+  await page.locator("#bar0 .mtrl-toolbar__overflow").click({ timeout: 3000 });
+  await requested;
+  await page.waitForTimeout(380);
+  assert.deepEqual(
+    await page.evaluate(() => [
+      document.getElementById("bar0")!.shadowRoot!.querySelectorAll(".mtrl-menu--visible").length,
+      (window as unknown as { framesSeen: string[] }).framesSeen.length,
+    ]),
+    [0, 0],
+    "no menu frame paints while the stylesheet leaf is withheld"
+  );
+  assert.equal(styleRequests, 1);
+  release();
+  await page.waitForSelector("#bar0 .mtrl-menu--visible", { timeout: 3000 });
+  await settle(page);
+  assert.deepEqual([...new Set(await page.evaluate(() => (window as unknown as { framesSeen: string[] }).framesSeen))], ["flex"]);
+  assert.deepEqual(await shadowMenuInfo(page), {
+    popover: true,
+    display: "flex",
+    minHeight: "44px",
+    background: "rgb(247, 242, 250)",
+    rootFocus: true,
+  });
+  const focused = await page.evaluate(() => {
+    const host = document.getElementById("bar0")!;
+    const root = host.shadowRoot!;
+    root.querySelector<HTMLElement>(".mtrl-menu--visible .mtrl-menu__item")!.focus();
+    (document.getElementById("holder0") as HTMLElement).style.width = "360px";
+    return new Promise<unknown>((resolve) => setTimeout(() => resolve([
+      root.querySelectorAll(".mtrl-menu--visible").length,
+      root.activeElement?.getAttribute("aria-label"),
+    ]), 380));
+  });
+  assert.deepEqual(focused, [0, "Text colour"]);
+});
+
+test("shadow lazy style: a failed style leaf restores local scrolling and hides More", async ({ page }) => {
+  await page.route("**/lazy-menu-style.js", (route) => route.abort());
+  await visitShadow(page);
+  await prepareShadow(page);
+  await mountElementToolbars(page, 1);
+  await settle(page);
+  await openShadowMore(page);
+  await page.waitForTimeout(300);
+  const result = await page.evaluate(() => {
+    const root = document.getElementById("bar0")!.shadowRoot!;
+    const strip = root.querySelector<HTMLElement>(".mtrl-toolbar__strip")!;
+    return [
+      root.querySelectorAll(".mtrl-menu--visible").length,
+      strip.querySelectorAll("[inert]").length,
+      strip.scrollWidth > strip.clientWidth,
+      root.querySelector<HTMLElement>(".mtrl-toolbar__overflow")!.hasAttribute("inert"),
+    ];
+  });
+  assert.deepEqual(result, [0, 0, true, true]);
+});
+
+test("shadow lazy style: a failed Menu code chunk restores local scrolling and hides More", async ({ page }) => {
+  await page.route("**/*.js", async (route) => {
+    if (route.request().url().endsWith(menuChunk)) {
+      await route.abort();
+      return;
+    }
+    await route.continue();
+  });
+  await visitShadow(page);
+  await prepareShadow(page);
+  await mountElementToolbars(page, 1);
+  await settle(page);
+  await openShadowMore(page);
+  await page.waitForTimeout(300);
+  const result = await page.evaluate(() => {
+    const root = document.getElementById("bar0")!.shadowRoot!;
+    const strip = root.querySelector<HTMLElement>(".mtrl-toolbar__strip")!;
+    return [
+      root.querySelectorAll(".mtrl-menu--visible").length,
+      strip.querySelectorAll("[inert]").length,
+      strip.scrollWidth > strip.clientWidth,
+      root.querySelector<HTMLElement>(".mtrl-toolbar__overflow")!.hasAttribute("inert"),
+    ];
+  });
+  assert.deepEqual(result, [0, 0, true, true]);
+});
+
+test("shadow lazy style: two toolbars in one document root load and adopt the leaf once", async ({ page }) => {
+  await visitShadow(page);
+  await mountFactoryToolbars(page, 2);
+  await settle(page);
+  await openShadowMore(page, "bar0");
+  await page.waitForSelector(".mtrl-menu--visible", { timeout: 3000 });
+  await settle(page);
+  const first = await shadowMenuInfo(page, "bar0");
+  assert.deepEqual({ display: first?.display, minHeight: first?.minHeight, background: first?.background }, {
+    display: "flex", minHeight: "44px", background: "rgb(247, 242, 250)",
+  });
+  await page.keyboard.press("Escape");
+  await page.waitForFunction(() => document.querySelectorAll(".mtrl-menu--visible").length === 0);
+  await openShadowMore(page, "bar1");
+  await page.waitForSelector(".mtrl-menu--visible", { timeout: 3000 });
+  await settle(page);
+  const second = await page.evaluate(() => Array.from(document.querySelectorAll<HTMLElement>(".mtrl-menu")).filter((menu) => menu.matches(":popover-open")).map((menu) => ({
+    display: getComputedStyle(menu.querySelector<HTMLElement>(".mtrl-menu__item")!).display,
+    background: getComputedStyle(menu).backgroundColor,
+  })));
+  assert.deepEqual(second, [{ display: "flex", background: "rgb(247, 242, 250)" }]);
+  assert.equal(await page.evaluate(() => Reflect.get(window, "__styleLoads")), 1);
+});
+
+test("shadow lazy style: two shadow roots each adopt the leaf from one load", async ({ page }) => {
+  await visitShadow(page);
+  await prepareShadow(page);
+  await mountElementToolbars(page, 2);
+  await settle(page);
+  await openShadowMore(page, "bar0");
+  await page.waitForSelector("#bar0 .mtrl-menu--visible", { timeout: 3000 });
+  await settle(page);
+  assert.equal((await shadowMenuInfo(page, "bar0"))?.display, "flex");
+  await page.keyboard.press("Escape");
+  await page.waitForFunction(() => document.getElementById("bar0")!.shadowRoot!.querySelectorAll(".mtrl-menu--visible").length === 0);
+  await openShadowMore(page, "bar1");
+  await page.waitForSelector("#bar1 .mtrl-menu--visible", { timeout: 3000 });
+  await settle(page);
+  assert.equal((await shadowMenuInfo(page, "bar1"))?.display, "flex");
+  assert.equal(await page.evaluate(() => Reflect.get(window, "__styleLoads")), 1);
+  const adopted = await page.evaluate(() => ["bar0", "bar1"].map((id) => {
+    const root = document.getElementById(id)!.shadowRoot!;
+    return root.adoptedStyleSheets.some((sheet) => Array.from(sheet.cssRules).some((rule) => rule.cssText.includes("mtrl-menu")));
+  }));
+  assert.deepEqual(adopted, [true, true]);
+});
+
+test("shadow lazy style: preloaded menu CSS is adopted without fetching the leaf", async ({ page }) => {
+  await visitShadow(page);
+  await prepareShadow(page, true);
+  await mountElementToolbars(page, 1);
+  await settle(page);
+  await openShadowMore(page);
+  await page.waitForSelector("#bar0 .mtrl-menu--visible", { timeout: 3000 });
+  await settle(page);
+  const info = await shadowMenuInfo(page);
+  assert.deepEqual({ display: info?.display, minHeight: info?.minHeight, background: info?.background }, {
+    display: "flex", minHeight: "44px", background: "rgb(247, 242, 250)",
+  });
+  assert.equal(await page.evaluate(() => Reflect.get(window, "__styleLoads") ?? 0), 0);
+});
+
+test("shadow lazy style: a server-rendered toolbar adopts the leaf into its declarative root", async ({ page }) => {
+  await page.goto(`${server.url.href}shadow-ssr`);
+  await page.waitForFunction(() => Reflect.get(window, "ready") === true);
+  await prepareShadow(page);
+  await page.evaluate(({ labels, icon }) => {
+    const host = document.getElementById("ssrbar") as HTMLElement & { component: { add(item: unknown): HTMLElement } };
+    for (const ariaLabel of labels) host.component.add({ ariaLabel, icon });
+  }, { labels: LABELS, icon: ICON });
+  await settle(page);
+  await settle(page);
+  assert.equal(await page.locator("#ssrbar .mtrl-toolbar__overflow").count(), 1);
+  await openShadowMore(page, "ssrbar");
+  await page.waitForSelector("#ssrbar .mtrl-menu--visible", { timeout: 3000 });
+  await settle(page);
+  const info = await shadowMenuInfo(page, "ssrbar");
+  assert.deepEqual({ display: info?.display, minHeight: info?.minHeight, background: info?.background }, {
+    display: "flex", minHeight: "44px", background: "rgb(247, 242, 250)",
+  });
 });
