@@ -10,6 +10,7 @@ export async function withDom(run: (w: JSDOM["window"]) => Promise<void>): Promi
   const restore = installGlobals({
     window: w, document: w.document, customElements: w.customElements,
     HTMLElement: w.HTMLElement, HTMLInputElement: w.HTMLInputElement, HTMLButtonElement: w.HTMLButtonElement,
+    HTMLDialogElement: w.HTMLDialogElement,
     Element: w.Element, Node: w.Node, Event: w.Event, KeyboardEvent: w.KeyboardEvent,
     MouseEvent: w.MouseEvent, FocusEvent: w.FocusEvent, CompositionEvent: w.CompositionEvent,
     InputEvent: w.InputEvent, CustomEvent: w.CustomEvent, MutationObserver: w.MutationObserver,
@@ -18,6 +19,13 @@ export async function withDom(run: (w: JSDOM["window"]) => Promise<void>): Promi
   });
   Object.defineProperty(w.HTMLElement.prototype, "attachInternals", { value: undefined });
   w.HTMLElement.prototype.scrollIntoView = () => {};
+  const dialogProto = w.HTMLDialogElement.prototype as unknown as Record<string, unknown>;
+  dialogProto.showModal = function (this: HTMLDialogElement) { this.setAttribute("open", ""); };
+  dialogProto.close = function (this: HTMLDialogElement) {
+    if (!this.hasAttribute("open")) return;
+    this.removeAttribute("open");
+    setTimeout(() => this.dispatchEvent(new w.Event("close")), 0);
+  };
   try {
     await run(w);
   } finally {

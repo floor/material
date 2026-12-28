@@ -431,7 +431,7 @@
     "core/dom/hold.js": "de3c2940640209e339ee6f3c77effd10c09fbca494ff98ee6ff741ce9c344228",
     "core/dom/html.js": "c31b18086d9764730f358df60f3d2deadd0b93fbf2a428b717dffab85929f4c2",
     "core/dom/index.js": "3fdf8f5947b53da96fb8bf8d59af9d10544533d787a8c170a4dfbc7ee61df5d1",
-    "core/dom/layer.js": "8a0258aeaa66cf11e1dd9e2a9ce0d69b1ccbf060d3228b6df16f73bd7b3eb03b",
+    "core/dom/layer.js": "96d043c1ef2e436a2017eed70325863b998a0a61f55e569bf483e8c6500f3ea6",
     "core/dom/live.js": "c8f287cf9582818ae6bd26010777d92efc3b23c328b3846531660dc39f0f9edc",
     "core/dom/pending-keys.js": "d1ecf271d228365b5ed4f425428f93833872833f24422c7b674700228c086955",
     "core/dom/picker-buttons.js": "59f8b856b9cf9d68cfca4a64bd1a2c3b74820fd45d9d2d4db175944a9cbe027a",

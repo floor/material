@@ -64,6 +64,35 @@ describe("dialog IME composition Escape", () => {
       }));
   }
 
+  test("composition Escape then a normal Escape at once closes the top-layer dialog once", () =>
+    withDom(async (w) => {
+      let closes = 0;
+      const field = createTextField({ label: "Query", variant: "filled", value: "initial" });
+      const dialog = createDialog({
+        title: "IME",
+        layer: "top",
+        animationDuration: 0,
+        closeOnEscape: true,
+        on: { close: () => { closes += 1; } },
+      });
+      dialog.getContentElement()!.append(field.element);
+      dialog.open();
+      await flush();
+      const input = field.element.querySelector("input") as HTMLInputElement;
+      input.focus();
+      startComposition(w, input);
+      endComposition(w, input);
+      input.dispatchEvent(keyEvent(w, "Escape", 229, false));
+      expect(dialog.isOpen()).toBe(true);
+      // No keyup or timer between the composition Escape and this normal Escape.
+      input.dispatchEvent(keyEvent(w, "Escape", 27, false));
+      expect(dialog.isOpen()).toBe(false);
+      expect(closes).toBe(1);
+      dialog.destroy();
+      field.destroy();
+      await flush(10);
+    }));
+
   for (const clear of ["keyup", "task"] as const) {
     test(`composition Escape followed by ${clear} then a non-key cancel closes once`, () =>
       withDom(async (w) => {

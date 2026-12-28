@@ -246,6 +246,7 @@ interface EscapeEntry extends ModalEscape {
   s: number;
   d: () => unknown;
   refuseCancel: () => void;
+  clearRefusal: () => void;
 }
 
 // The open modals, in the order they opened: the last one is on top.
@@ -271,6 +272,7 @@ const onEscapeKey = (event: KeyboardEvent): void => {
   event.preventDefault();
   if ((seen.get(event) ?? 0) > top.s) {
     top.opening = false;
+    top.clearRefusal();
     top.d();
   }
 };
@@ -326,6 +328,7 @@ export const onModalEscape = (
     s: clock,
     d: d || escape,
     refuseCancel,
+    clearRefusal,
     opening: true,
     stop: () => {
       clearRefusal();
