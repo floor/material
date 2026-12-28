@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { namedEngines } from "../../browser-checks/named-engines";
 import { renderGateLog, verifyGateLogCoverage, type GuardJob, type RunRecord } from "../../scripts/gate-log";
 import { coverageReviewFiles, type CheckScriptCoverage } from "../../scripts/ci-command-coverage";
 import type { MergeEvidenceRules } from "../../scripts/merge-evidence";
@@ -244,4 +245,64 @@ test("preserves fixed env prefixes like SHARD and ROWS while allowing ENGINES to
     ...splitKeys,
     "carousel-behaviour-keys-webkit:check": `ENGINES=webkit ROWS=other bun run ${behaviour}`,
   }, Object.keys(splitKeys), {}, [], ["carousel-behaviour-keys:check"]).ok).toBe(false);
+});
+
+test("namedEngines uses the AST reader and ignores comments and template literals", () => {
+  const source = [
+    'import { engines as ranIn } from "./fixtures";',
+    '// ranIn("chromium");',
+    '/* ranIn("chromium"); */',
+    'const doc = `',
+    'ranIn("chromium");',
+    '`;',
+    'ranIn("chromium", "firefox");',
+  ].join("\n");
+  expect(namedEngines(source)).toEqual(["chromium", "firefox"]);
+  const multi = [
+    'engines("chromium", "webkit");',
+    'test.describe("nested", () => {',
+    '  engines("chromium");',
+    '});',
+  ].join("\n");
+  expect(namedEngines(multi)).toEqual(["chromium", "webkit"]);
+});
+
+test("coverageReviewFiles catches describe.only, fixme, renamed imports, element access, duplicate skip lines, and test/pages scripts", () => {
+  const cases: Array<[string, string, string]> = [
+    ["describe.only", "", 'describe.only("a", () => {});'],
+    ["test.describe.only", "", 'test.describe.only("a", () => {});'],
+    ["test.fixme", "", 'test.fixme("a", () => {});'],
+    ["test.describe.fixme", "", 'test.describe.fixme("a", () => {});'],
+    ["renamed test import", 'import { test as t } from "./fixtures";', 'import { test as t } from "./fixtures";\nt.only("a", () => {});'],
+    ["renamed describe import", 'import { describe as d } from "./fixtures";', 'import { describe as d } from "./fixtures";\nd.skip("a", () => {});'],
+    ["element access", "", 'test["only"]("a", () => {});'],
+    ["nested element access", "", 'test["describe"]["fixme"]("a", () => {});'],
+    ["second identical skip", 'test.skip("same", () => {});', 'test.skip("same", () => {});\ntest.skip("same", () => {});'],
+  ];
+  for (const [label, before, after] of cases) {
+    const file = "browser-checks/sample.pw.ts";
+    expect(coverageReviewFiles([file], () => before, () => after), label).toEqual([file]);
+  }
+  const pageScript = "test/pages/components/carousel/engine-option/behaviour.ts";
+  expect(coverageReviewFiles([pageScript], () => "", () => "")).toEqual([pageScript]);
+});
+
+test("verifyGateLogCoverage refuses a gate log missing the Coverage review line for flagged files", () => {
+  const pageScript = "test/pages/components/carousel/engine-option/behaviour.ts";
+  const scripts = { "slider:check": pw("slider") };
+  const missing = coverage(scripts, scripts, ["slider:check"], {}, [pageScript]);
+  expect(missing.ok).toBe(false);
+  expect(missing.gaps.join("\n")).toContain(pageScript);
+
+  const jobs: GuardJob[] = [{ check: "slider:check", command: "bun run slider:check", engine: "chromium" }];
+  const records: RunRecord[] = [{ command: "bun run slider:check", exitCode: 0, seconds: 1, declaredEngines: engines }];
+  const log = renderGateLog({
+    base: comparison.base, head: comparison.head, lane: "fast", jobs, records,
+    size: "own 0 B", signature: "**Agent:** Gemini Neon 4 · reviewer", coverageReview: [pageScript],
+  });
+  const ok = verifyGateLogCoverage(log, jobs, rules, {
+    comparison, changedFiles: [pageScript], requireFullGroups: false,
+    scriptCoverage: { baseScripts: scripts, headScripts: scripts },
+  });
+  expect(ok.ok).toBe(true);
 });

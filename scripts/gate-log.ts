@@ -596,11 +596,30 @@ export function verifyGateLogCoverage(
       return full !== undefined && parsed.fullCi.includes(full);
     }),
   ])) : [];
+  const reviewGaps: string[] = [];
+  if (scriptCoverage && options.changedFiles?.length) {
+    const expectedReview = coverageReviewFiles(
+      options.changedFiles,
+      scriptCoverage.readBaseSpec ?? (() => null),
+      scriptCoverage.readHeadSpec ?? (() => null),
+    );
+    if (expectedReview.length) {
+      const noted = new Set<string>();
+      for (const match of body.matchAll(/^Coverage review — look here:\s*(.+)$/gm)) {
+        for (const item of match[1]!.matchAll(/`([^`]+)`/g)) noted.add(item[1]!);
+      }
+      const missingReview = expectedReview.filter(file => !noted.has(file));
+      if (missingReview.length) {
+        reviewGaps.push(`missing coverage review note for: ${missingReview.join(", ")}`);
+      }
+    }
+  }
   const missingSelectorCommands = missing.filter(command => selectorCommands.has(command));
   const gaps = [
     ...parsed.gaps,
     ...laneGaps,
     ...commandGaps,
+    ...reviewGaps,
     ...missingSelectorCommands.map(command => `missing row for selector pick: ${command}`),
     ...missing.filter(command => !selectorCommands.has(command)).map((command) => `missing guard-checks pick: ${command}`),
     ...invalidNa.map((detail) => `disallowed n/a on required pick: ${detail}`),

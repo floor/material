@@ -25,6 +25,7 @@ import {
 } from "../../scripts/merge-evidence";
 
 import { isOutsideContributor } from "../../scripts/main-ci-proof";
+import { coverageReviewFiles } from "../../scripts/ci-command-coverage";
 import { renderGateLog, withFullGroups, type RunRecord } from "../../scripts/gate-log";
 import {
   attributeHistoryOnlySync,
@@ -148,6 +149,7 @@ const fullReleaseLog = (options: {
     lane: options.lane ?? "core",
     jobs,
     records,
+    coverageReview: coverageReviewFiles(options.changedFiles, () => null, () => null),
     ...(options.fullCi ? { fullCi: options.fullCi } : {}),
     size: "+12 B vs v3.21.0",
     signature: "**Agent:** Gemini Neon 4 · reviewer",

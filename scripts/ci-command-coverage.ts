@@ -1,6 +1,6 @@
 import { createRequire } from "node:module";
 import type ts from "typescript";
-import { ENGINES, type Engine } from "../browser-checks/named-engines";
+import { ENGINES, readEngineDeclaration, type Engine, type EngineDeclaration } from "../browser-checks/named-engines";
 
 type Scripts = Readonly<Record<string, string>>;
 type EngineMap = Readonly<Record<string, readonly string[]>>;
@@ -59,78 +59,47 @@ function literalSteps(command: string): string[][] | null {
   return result.at(-1)!.length ? result : null;
 }
 
-interface EngineDeclaration {
-  engines: readonly Engine[] | null;
-  calls: readonly string[] | null;
-}
+const MODIFIER_NAMES = new Set(["skip", "only", "fixme"]);
+const DESCRIBE_CHAIN_NAMES = new Set(["describe", "serial", "parallel"]);
 
-function readEngineDeclaration(file: string, text: string): EngineDeclaration {
+function testModifiers(file: string, text: string | null): Map<string, number> {
+  const found = new Map<string, number>();
+  if (text === null) return found;
   const parser: typeof ts = require("typescript");
   const source = parser.createSourceFile(file, text, parser.ScriptTarget.Latest, true, parser.ScriptKind.TS);
-  if ((source as ts.SourceFile & { parseDiagnostics: readonly ts.Diagnostic[] }).parseDiagnostics.length) {
-    return { engines: null, calls: null };
-  }
-  const aliases = new Set(["engines"]);
+  const testAliases = new Set(["test", "it"]);
+  const describeAliases = new Set(["describe"]);
   for (const statement of source.statements) {
     if (!parser.isImportDeclaration(statement)) continue;
     const bindings = statement.importClause?.namedBindings;
     if (!bindings || !parser.isNamedImports(bindings)) continue;
     for (const specifier of bindings.elements) {
-      if ((specifier.propertyName ?? specifier.name).text === "engines") aliases.add(specifier.name.text);
+      const imported = (specifier.propertyName ?? specifier.name).text;
+      if (imported === "test" || imported === "it") testAliases.add(specifier.name.text);
+      if (imported === "describe") describeAliases.add(specifier.name.text);
     }
   }
-
-  const declarations: ts.CallExpression[] = [];
-  let indirect = false;
-  function visit(node: ts.Node): void {
-    if (parser.isIdentifier(node) && aliases.has(node.text)
-        && !parser.isImportSpecifier(node.parent)
-        && !(parser.isCallExpression(node.parent) && node.parent.expression === node)) indirect = true;
-    if (parser.isCallExpression(node) && (
-      (parser.isIdentifier(node.expression) && aliases.has(node.expression.text))
-      || (parser.isPropertyAccessExpression(node.expression) && node.expression.name.text === "engines")
-      || (parser.isElementAccessExpression(node.expression) && parser.isStringLiteral(node.expression.argumentExpression)
-        && node.expression.argumentExpression.text === "engines")
-    )) declarations.push(node);
-    parser.forEachChild(node, visit);
-  }
-  visit(source);
-  if (indirect) return { engines: null, calls: null };
-  if (!declarations.length) return { engines: ENGINES, calls: [] };
-  const scopeOf = (node: ts.Node): string => {
-    const chain: string[] = [];
-    let cur: ts.Node | undefined = node.parent;
-    while (cur) {
-      if (parser.isCallExpression(cur)) chain.push(cur.expression.getText(source).replace(/\s+/g, " "));
-      cur = cur.parent;
+  const memberAccess = (node: ts.Expression): { receiver: ts.Expression; name: string } | null => {
+    if (parser.isPropertyAccessExpression(node)) return { receiver: node.expression, name: node.name.text };
+    if (parser.isElementAccessExpression(node)) {
+      const arg = node.argumentExpression;
+      if (parser.isStringLiteral(arg) || parser.isNoSubstitutionTemplateLiteral(arg)) {
+        return { receiver: node.expression, name: arg.text };
+      }
     }
-    return chain.join(">");
+    return null;
   };
-  const calls = declarations.map(call => `${scopeOf(call)}:${call.getText(source).replace(/\s+/g, " ").trim()}`);
-  const call = declarations[0]!;
-  if (declarations.length !== 1 || !parser.isIdentifier(call.expression) || call.questionDotToken
-      || !parser.isExpressionStatement(call.parent) || call.parent.parent !== source || !call.arguments.length) {
-    return { engines: null, calls };
-  }
-  const values = call.arguments.map(arg => parser.isStringLiteral(arg) ? arg.text : "");
-  return { engines: values.every(isEngine) ? values : null, calls };
-}
-
-function testModifiers(file: string, text: string | null): Set<string> {
-  const found = new Set<string>();
-  if (text === null) return found;
-  const parser: typeof ts = require("typescript");
-  const source = parser.createSourceFile(file, text, parser.ScriptTarget.Latest, true, parser.ScriptKind.TS);
+  const isTestOrDescribeReceiver = (node: ts.Expression): boolean => {
+    if (parser.isIdentifier(node)) return testAliases.has(node.text) || describeAliases.has(node.text);
+    const access = memberAccess(node);
+    return access !== null && DESCRIBE_CHAIN_NAMES.has(access.name) && isTestOrDescribeReceiver(access.receiver);
+  };
   function visit(node: ts.Node): void {
-    if (parser.isCallExpression(node) && parser.isPropertyAccessExpression(node.expression)) {
-      const name = node.expression.name.text;
-      const receiver = node.expression.expression;
-      const test = parser.isIdentifier(receiver) && receiver.text === "test";
-      const describe = (parser.isIdentifier(receiver) && receiver.text === "describe")
-        || (parser.isPropertyAccessExpression(receiver) && receiver.name.text === "describe"
-          && parser.isIdentifier(receiver.expression) && receiver.expression.text === "test");
-      if ((test && (name === "skip" || name === "only")) || (describe && name === "skip")) {
-        found.add(node.getText(source));
+    if (parser.isCallExpression(node)) {
+      const access = memberAccess(node.expression);
+      if (access && MODIFIER_NAMES.has(access.name) && isTestOrDescribeReceiver(access.receiver)) {
+        const key = node.getText(source).replace(/\s+/g, " ").trim();
+        found.set(key, (found.get(key) ?? 0) + 1);
       }
     }
     parser.forEachChild(node, visit);
@@ -141,10 +110,10 @@ function testModifiers(file: string, text: string | null): Set<string> {
 
 export function coverageReviewFiles(files: readonly string[], base: ReadSpec, head: ReadSpec): string[] {
   return files.filter(file => {
-    if (file === "playwright.config.ts" || /^scripts\/check-[\w.-]+\.ts$/.test(file)) return true;
+    if (file === "playwright.config.ts" || /^scripts\/check-[\w.-]+\.ts$/.test(file) || TEST_PAGE_FILE.test(file)) return true;
     if (!isBrowserSpec(file)) return false;
     const previous = testModifiers(file, base(file));
-    return [...testModifiers(file, head(file))].some(mark => !previous.has(mark));
+    return [...testModifiers(file, head(file)).entries()].some(([mark, count]) => count > (previous.get(mark) ?? 0));
   });
 }
 
@@ -312,9 +281,9 @@ export function checkCommandCoverage(
   for (const file of browserFiles) {
     const readSide = (lookup?: ReadSpec): EngineDeclaration => {
       const source = lookup?.(file);
-      if (source === undefined) return { engines: ENGINES, calls: [] };
-      if (source === null) return { engines: [], calls: null };
-      return readEngineDeclaration(file, source);
+      if (source === undefined) return { engines: ENGINES, topLevelEngines: null, calls: [] };
+      if (source === null) return { engines: [], topLevelEngines: null, calls: null };
+      return readEngineDeclaration(source, file);
     };
     const baseDecl = readSide(readBaseSpec);
     const headDecl = readSide(readHeadSpec);
