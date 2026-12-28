@@ -1,0 +1,323 @@
+// test/build/outside-events.test.ts
+//
+// Replay recorded-like workflow event payloads through the real default-branch
+// CLI entry point against a local API, not just through individual functions.
+import { expect, test } from "bun:test";
+import { resolve } from "node:path";
+import { landedMarker, landedMessage } from "../../scripts/outside-thanks";
+
+const fixture = (name: string) => resolve(import.meta.dir, "../fixtures/outside-events", name);
+const script = resolve(import.meta.dir, "../../scripts/outside-pr-state.ts");
+
+const pr1583 = {
+  number: 1583,
+  state: "closed",
+  merged: true,
+  merged_at: "2026-12-12T18:27:14Z",
+  merge_commit_sha: "4e313e38d8b1bcd972e5cf9e5a582f3ffd476ca3",
+  user: { login: "jay23606", type: "User" },
+  author_association: "CONTRIBUTOR",
+  base: { ref: "next", repo: { id: 31100067, full_name: "floor/material" } },
+  head: {
+    sha: "75a14546ac38223f5d1a62da8409945a6d7b71df",
+    ref: "pr-go/1327-conformance-unbound-rows-cannot-cite-a-t",
+    repo: { id: 31100067 },
+  },
+  labels: [],
+  title: "**@someone** conformance: pin unbound citation",
+  body: "Fixes #1327",
+};
+const pr1584 = {
+  number: 1584,
+  state: "closed",
+  merged: true,
+  merged_at: "2026-12-12T18:17:22Z",
+  merge_commit_sha: "35e8ddcebe228cc9aa7e424a2edd0b824f155e05",
+  user: { login: "floor", type: "User" },
+  author_association: "OWNER",
+  base: { ref: "3.18.x", repo: { id: 31100067, full_name: "floor/material" } },
+  head: {
+    sha: "4d00860cc07c6891d3e9e5c05f06295928d62682",
+    ref: "land/1583-matrix-composite-citation",
+    repo: { id: 31100067 },
+  },
+  labels: [],
+  title: "conformance: carry #1583",
+  body: "Carries #1583 by @jay23606.\n\n## Summary\n\nCarries the contributor's fix.",
+};
+
+async function replay(eventFile: string, pulls: Record<number, unknown>, eventName = "workflow_run") {
+  const comments: Record<number, { id: number; user: { login: string; type: string }; body: string; created_at: string }[]> = {};
+  const writes: { method: string; path: string; body?: string }[] = [];
+  const queue = {
+    number: 91,
+    title: "Outside queue",
+    author: { login: "floor" },
+    body: "Maintainers follow up.\n<!-- outside-queue:start -->\n\n<!-- outside-queue:end -->",
+  };
+  const server = Bun.serve({
+    hostname: "127.0.0.1",
+    port: 0,
+    async fetch(request) {
+      const url = new URL(request.url);
+      const path = url.pathname;
+      if (request.method !== "GET") {
+        const payload = await request.json().catch(() => ({})) as { body?: string; query?: string };
+        writes.push({ method: request.method, path, body: payload.body });
+        if (path === "/graphql") {
+          if (payload.query?.includes("closingIssuesReferences")) {
+            return Response.json({ data: { repository: { pullRequest: { closingIssuesReferences: { nodes: [] } } } } });
+          }
+          return Response.json({ data: { repository: { pinnedIssues: { nodes: [{ issue: queue }] } } } });
+        }
+        const commentMatch = /^\/repos\/floor\/material\/issues\/(\d+)\/comments$/.exec(path);
+        if (request.method === "POST" && commentMatch) {
+          const number = Number(commentMatch[1]);
+          const list = comments[number] ??= [];
+          list.push({
+            id: 7000 + list.length,
+            user: { login: "github-actions[bot]", type: "Bot" },
+            body: payload.body ?? "",
+            created_at: "2026-12-12T18:30:00Z",
+          });
+          return Response.json({ id: 7000 });
+        }
+        return Response.json({});
+      }
+      const pullMatch = /^\/repos\/floor\/material\/pulls\/(\d+)$/.exec(path);
+      if (pullMatch) {
+        const pull = pulls[Number(pullMatch[1])];
+        return pull ? Response.json(pull) : Response.json({ message: "Not Found" }, { status: 404 });
+      }
+      if (path === "/repos/floor/material/pulls") return Response.json([]);
+      if (path === "/repos/floor/material/labels") return Response.json([]);
+      if (path === "/repos/floor/material/issues") return Response.json([]);
+      const commentsMatch = /^\/repos\/floor\/material\/issues\/(\d+)\/comments$/.exec(path);
+      if (commentsMatch) return Response.json(comments[Number(commentsMatch[1])] ?? []);
+      const refMatch = /^\/repos\/floor\/material\/git\/ref\/heads\/(.+)$/.exec(path);
+      if (refMatch) return Response.json({ object: { sha: "f".repeat(40) } });
+      if (/^\/repos\/floor\/material\/compare\/.+\.\.\.[0-9a-f]{40}$/.test(path)) {
+        return Response.json({ status: "ahead" });
+      }
+      if (path === "/graphql") {
+        return Response.json({ data: { repository: { pinnedIssues: { nodes: [{ issue: queue }] } } } });
+      }
+      return Response.json({ message: "Not Found" }, { status: 404 });
+    },
+  });
+  const env = {
+    ...process.env,
+    GITHUB_TOKEN: "test-token",
+    GITHUB_REPOSITORY: "floor/material",
+    GITHUB_API_URL: `http://127.0.0.1:${server.port}`,
+    GITHUB_EVENT_NAME: eventName,
+    GITHUB_EVENT_PATH: fixture(eventFile),
+  };
+  const run = async () => {
+    const proc = Bun.spawn([process.execPath, script], { env, stdout: "pipe", stderr: "pipe" });
+    const [stdout, stderr, exitCode] = await Promise.all([
+      new Response(proc.stdout).text(),
+      new Response(proc.stderr).text(),
+      proc.exited,
+    ]);
+    return { stdout, stderr, exitCode };
+  };
+  return {
+    comments,
+    writes,
+    run,
+    cleanup() { server.stop(true); },
+  };
+}
+
+test("replaying the recorded merged outside PR workflow_run payload thanks the author once with the marked next-release text", async () => {
+  const replayRun = await replay("workflow-run-pr-1583-merged.json", { 1583: pr1583 });
+  try {
+    const first = await replayRun.run();
+    expect(first.exitCode, first.stderr).toBe(0);
+    const second = await replayRun.run();
+    expect(second.exitCode, second.stderr).toBe(0);
+    const commentPosts = replayRun.writes.filter(write => write.method === "POST" && write.path === "/repos/floor/material/issues/1583/comments");
+    expect(commentPosts).toHaveLength(1);
+    expect(commentPosts[0]!.body).toBe(
+      `${landedMarker(1583)}\n\n${landedMessage("jay23606", "next")}`,
+    );
+    expect(commentPosts[0]!.body).not.toContain("@someone");
+    expect(commentPosts[0]!.body).not.toContain("**");
+    expect(replayRun.comments[1583]).toHaveLength(1);
+  } finally {
+    replayRun.cleanup();
+  }
+});
+
+test("replaying the recorded merged carrier workflow_run payload thanks the carried outside PR once its merge is in the target branch", async () => {
+  const replayRun = await replay("workflow-run-pr-1584-merged.json", { 1583: pr1583, 1584: pr1584 });
+  try {
+    const first = await replayRun.run();
+    expect(first.exitCode, first.stderr).toBe(0);
+    const second = await replayRun.run();
+    expect(second.exitCode, second.stderr).toBe(0);
+    const commentPosts = replayRun.writes.filter(write => write.method === "POST" && write.path === "/repos/floor/material/issues/1583/comments");
+    expect(commentPosts).toHaveLength(1);
+    expect(commentPosts[0]!.body).toBe(
+      `${landedMarker(1583)}\n\n${landedMessage("jay23606", "3.18.x")}`,
+    );
+    expect(replayRun.comments[1583]).toHaveLength(1);
+  } finally {
+    replayRun.cleanup();
+  }
+});
+
+test("a recorded schedule payload is accepted by the same entry point and posts no message for an empty queue", async () => {
+  const replayRun = await replay("schedule-10-minutes.json", {}, "schedule");
+  try {
+    const first = await replayRun.run();
+    expect(first.exitCode, first.stderr).toBe(0);
+    const second = await replayRun.run();
+    expect(second.exitCode, second.stderr).toBe(0);
+    expect(replayRun.writes.filter(write => write.path.includes("/comments"))).toEqual([]);
+  } finally {
+    replayRun.cleanup();
+  }
+});
+
+test("replaying the recorded schedule payload greets an open unmarked outside PR once with the shared wording", async () => {
+  const pr = {
+    number: 42,
+    user: { login: "new-contributor", type: "User" },
+    author_association: "FIRST_TIME_CONTRIBUTOR",
+    state: "open",
+    draft: false,
+    commits: 1,
+    created_at: "2026-12-28T08:00:00Z",
+    labels: [] as { name: string }[],
+    base: { ref: "main", repo: { id: 31100067, full_name: "floor/material" } },
+    head: { sha: "a".repeat(40), ref: "topic", repo: { id: 31100067 } },
+    title: "**@someone** markdown title",
+    body: "Fixes #7. Refs #8 should not reserve.",
+  };
+  const otherPr = {
+    number: 43,
+    user: { login: "floor", type: "User" },
+    author_association: "MEMBER",
+    state: "open",
+    draft: false,
+    commits: 1,
+    created_at: "2026-12-27T08:00:00Z",
+    labels: [],
+    base: { ref: "next", repo: { id: 31100067, full_name: "floor/material" } },
+    head: { sha: "b".repeat(40), ref: "other", repo: { id: 31100067 } },
+    title: "**@someone** internal title",
+    body: "",
+  };
+  const queue = {
+    number: 91,
+    title: "Outside queue",
+    author: { login: "floor" },
+    body: "Maintainers follow up.\n<!-- outside-queue:start -->\n\n<!-- outside-queue:end -->",
+  };
+  const comments: Record<number, { id: number; user: { login: string; type: string }; body: string; created_at: string }[]> = {};
+  const labels: { name: string }[] = [];
+  const statuses: { context: string; state: string }[] = [];
+  const writes: { method: string; path: string; body?: string }[] = [];
+  const server = Bun.serve({
+    hostname: "127.0.0.1",
+    port: 0,
+    async fetch(request) {
+      const url = new URL(request.url);
+      const path = url.pathname;
+      if (request.method !== "GET") {
+        const payload = await request.json().catch(() => ({})) as { body?: string; labels?: string[]; state?: string; context?: string; query?: string; variables?: { number?: number } };
+        writes.push({ method: request.method, path, body: payload.body });
+        if (path === "/graphql") {
+          if (payload.query?.includes("closingIssuesReferences")) {
+            const number = payload.variables?.number;
+            const nodes = number === 42 || number === 43
+              ? [{ number: 9, repository: { nameWithOwner: "floor/material" } }]
+              : [];
+            return Response.json({ data: { repository: { pullRequest: { closingIssuesReferences: { nodes } } } } });
+          }
+          return Response.json({ data: { repository: { pinnedIssues: { nodes: [{ issue: queue }] } } } });
+        }
+        if (path === "/repos/floor/material/pulls/42" && request.method === "PATCH") {
+          pr.base.ref = "next";
+          return Response.json(pr);
+        }
+        if (path === "/repos/floor/material/issues/42/comments") {
+          const list = comments[42] ??= [];
+          list.push({
+            id: 8000 + list.length,
+            user: { login: "github-actions[bot]", type: "Bot" },
+            body: payload.body ?? "",
+            created_at: "2026-12-28T08:10:00Z",
+          });
+          return Response.json({});
+        }
+        if (path === "/repos/floor/material/labels") {
+          labels.push({ name: payload.labels?.[0] ?? "" });
+          return Response.json({});
+        }
+        if (path === "/repos/floor/material/issues/42/labels") {
+          pr.labels.push(...(payload.labels ?? []).map(name => ({ name })));
+          return Response.json(pr.labels);
+        }
+        if (/^\/repos\/floor\/material\/commits\/[0-9a-f]{40}\/statuses$/.test(path)) {
+          statuses.push({ context: payload.context ?? "", state: payload.state ?? "" });
+          return Response.json({});
+        }
+        return Response.json({});
+      }
+      if (path === "/repos/floor/material/pulls") {
+        return Response.json(url.searchParams.get("state") === "closed" ? [] : [pr, otherPr]);
+      }
+      if (path === "/repos/floor/material/pulls/42") return Response.json(pr);
+      if (path === "/repos/floor/material/pulls/42/reviews") return Response.json([]);
+      if (path === "/repos/floor/material/pulls/42/commits") return Response.json([]);
+      if (path === "/repos/floor/material/issues/42/comments") return Response.json(comments[42] ?? []);
+      if (path === "/repos/floor/material/actions/runs") return Response.json({ workflow_runs: [] });
+      if (path === "/repos/floor/material/labels") return Response.json(labels);
+      if (path === "/repos/floor/material/issues/7") return Response.json({ number: 7, state: "open", labels: [] });
+      if (path === "/repos/floor/material/issues/9") return Response.json({ number: 9, state: "open", labels: [] });
+      if (path === "/repos/floor/material/issues") return Response.json([]);
+      if (/^\/repos\/floor\/material\/commits\/[0-9a-f]{40}\/statuses$/.test(path)) return Response.json(statuses);
+      if (path === "/graphql") return Response.json({ data: { repository: { pullRequest: { closingIssuesReferences: { nodes: [] } } } } });
+      return Response.json({ message: "Not Found" }, { status: 404 });
+    },
+  });
+  try {
+    const env = {
+      ...process.env,
+      GITHUB_TOKEN: "test-token",
+      GITHUB_REPOSITORY: "floor/material",
+      GITHUB_API_URL: `http://127.0.0.1:${server.port}`,
+      GITHUB_EVENT_NAME: "schedule",
+      GITHUB_EVENT_PATH: fixture("schedule-10-minutes.json"),
+    };
+    const run = async () => {
+      const proc = Bun.spawn([process.execPath, script], { env, stdout: "pipe", stderr: "pipe" });
+      const [stdout, stderr, exitCode] = await Promise.all([
+        new Response(proc.stdout).text(),
+        new Response(proc.stderr).text(),
+        proc.exited,
+      ]);
+      return { stdout, stderr, exitCode };
+    };
+    const first = await run();
+    expect(first.exitCode, first.stderr).toBe(0);
+    const second = await run();
+    expect(second.exitCode, second.stderr).toBe(0);
+    expect(writes.some(write => write.method === "PATCH" && write.path === "/repos/floor/material/pulls/42")).toBe(true);
+    expect(pr.base.ref).toBe("next");
+    expect(comments[42]).toHaveLength(1);
+    expect(comments[42]![0]!.body).toContain("<!-- outside-intake:pull_request:42 -->");
+    expect(comments[42]![0]!.body).toContain("We moved it to `next`, where the coming release is built. If that causes conflicts, we solve them.");
+    expect(comments[42]![0]!.body).toContain("- #7 is reserved for you while you work on it.");
+    expect(comments[42]![0]!.body).toContain("- #9 is already being worked on in #43. A maintainer will tell you what we suggest.");
+    expect(comments[42]![0]!.body).not.toContain("#8 is reserved");
+    expect(comments[42]![0]!.body).not.toContain("@someone");
+    expect(comments[42]![0]!.body).not.toContain("markdown");
+    expect(comments[42]![0]!.body).not.toContain("same day");
+  } finally {
+    server.stop(true);
+  }
+});

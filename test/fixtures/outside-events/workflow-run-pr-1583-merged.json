@@ -1,0 +1,43 @@
+{
+  "action": "completed",
+  "workflow_run": {
+    "id": 12290031583,
+    "name": "Outside PR signal",
+    "run_number": 1583,
+    "event": "pull_request",
+    "status": "completed",
+    "conclusion": "success",
+    "workflow_id": 12290001,
+    "path": ".github/workflows/outside-pr-state-pr.yml",
+    "display_title": "Outside PR 1583",
+    "head_branch": "pr-go/1327-conformance-unbound-rows-cannot-cite-a-t",
+    "head_sha": "75a14546ac38223f5d1a62da8409945a6d7b71df",
+    "head_repository": {
+      "id": 31100067,
+      "full_name": "floor/material"
+    },
+    "repository": {
+      "id": 31100067,
+      "full_name": "floor/material"
+    },
+    "pull_requests": [],
+    "created_at": "2026-12-12T18:27:14Z",
+    "updated_at": "2026-12-12T18:27:22Z"
+  },
+  "repository": {
+    "id": 31100067,
+    "node_id": "MDEwOlJlcG9zaXRvcnkzMTEwMDA2Nw==",
+    "name": "material",
+    "full_name": "floor/material",
+    "private": false,
+    "owner": {
+      "id": 187733,
+      "login": "floor",
+      "type": "User"
+    }
+  },
+  "sender": {
+    "login": "jay23606",
+    "type": "User"
+  }
+}

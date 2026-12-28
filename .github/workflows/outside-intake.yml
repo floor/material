@@ -12,12 +12,12 @@ on:
 permissions:
   actions: read
   issues: write
-  pull-requests: read
+  pull-requests: write
 
-# The group identifies a delivery, rather than a thread. Separate comments on
-# the same discussion can proceed without replacing each other's pending runs.
+# One never-cancelled group per pull request (or discussion) and message kind,
+# so a duplicate delivery waits for the marker check instead of racing it.
 concurrency:
-  group: outside-intake-${{ github.event_name }}-${{ github.event.comment.id || github.event.issue.number || github.event.workflow_run.id }}
+  group: outside-intake-${{ github.event_name == 'workflow_run' && format('pr-{0}-greeting', github.event.workflow_run.pull_requests[0].number || github.event.workflow_run.id) || (github.event_name == 'issue_comment' && github.event.issue.pull_request && format('pr-{0}-greeting', github.event.issue.number)) || format('{0}-{1}', github.event_name, github.event.comment.id || github.event.issue.number) }}
   cancel-in-progress: false
 
 jobs:
@@ -39,12 +39,18 @@ jobs:
           run-id: ${{ github.event.workflow_run.id }}
           path: intake-pr
 
+      - name: Load the shared material greeting at the default branch workflow revision
+        if: github.repository == 'floor/material'
+        run: |
+          curl -fsS --retry 3 "https://raw.githubusercontent.com/floor/material/$GITHUB_WORKFLOW_SHA/scripts/outside-greeting.mjs" -o "$RUNNER_TEMP/outside-greeting.mjs"
+
       - name: Acknowledge and label
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           node --input-type=module <<'JS'
           import { readFile } from 'node:fs/promises';
+          import { pathToFileURL } from 'node:url';
 
           const event = JSON.parse(await readFile(process.env.GITHUB_EVENT_PATH, 'utf8'));
           const repository = process.env.GITHUB_REPOSITORY;
@@ -87,6 +93,10 @@ jobs:
           }
 
           const repoPath = 'repos/' + repository;
+          const apiAdapter = async (path, method = 'GET', data) =>
+            path === 'graphql'
+              ? request('POST', 'graphql', data)
+              : request(method, repoPath + '/' + path, data);
           let issue = event.issue;
           if (isPull) {
             const raw = (await readFile('intake-pr/pr-number.txt', 'utf8')).trim();
@@ -128,25 +138,58 @@ jobs:
           const labelNames = (item) => new Set((item.labels ?? []).map((label) => label.name));
           if (isComment && !labelNames(issue).has(newLabel)) process.exit(0);
           const discussion = repoPath + '/issues/' + issue.number;
-          const markerEvent = isPull ? 'pull_request' : eventName;
-          const marker = '<!-- outside-intake:' + markerEvent + ':' + (isComment ? subject.id : issue.number) + ' -->';
-          const priorMarkers = new Set(
-            isPull ? [marker, '<!-- outside-intake:pull_request_target:' + issue.number + ' -->'] : [marker],
-          );
           const isPullDiscussion = isPull || Boolean(issue.pull_request);
+          const greeting = repoName === 'material'
+            ? await import(pathToFileURL((process.env.RUNNER_TEMP || '/tmp') + '/outside-greeting.mjs').href)
+            : null;
+          const useGreeting = repoName === 'material' && isPullDiscussion;
+          const markerEvent = isPull ? 'pull_request' : eventName;
+          const marker = useGreeting
+            ? greeting.greetingMarker(issue.number)
+            : '<!-- outside-intake:' + markerEvent + ':' + (isComment ? subject.id : issue.number) + ' -->';
+          const priorMarkers = new Set(
+            useGreeting
+              ? greeting.priorGreetingMarkers(issue.number)
+              : isPull ? [marker, '<!-- outside-intake:pull_request_target:' + issue.number + ' -->'] : [marker],
+          );
           const introduction = isPullDiscussion
             ? `Thanks for this pull request. The ${teamName} team will review it here and may ask for changes or tests before merging.`
             : `Thanks for opening this. The ${teamName} team will reply here: for a bug, once we have tried to reproduce it; for a request or a question, with our answer.`;
-          const message = marker + '\n\n' + introduction + '\n\n_This is an automatic message._';
+          if (useGreeting && !isPull) {
+            const pr = await (await request('GET', repoPath + '/pulls/' + issue.number)).json();
+            issue = { ...issue, ...pr, labels: issue.labels ?? pr.labels, body: pr.body ?? issue.body };
+          }
+          let movedToNext = false;
+          if (useGreeting && greeting.shouldMoveToNext(issue, repository)) {
+            movedToNext = await greeting.moveToNext(apiAdapter, issue, repository);
+            if (movedToNext) issue = { ...issue, base: { ...issue.base, ref: 'next' } };
+          }
+          async function greetingBody() {
+            const openPulls = [];
+            for (let page = 1; page <= 10; page++) {
+              const response = await request('GET', repoPath + '/pulls?state=open&per_page=100&page=' + page);
+              const batch = await response.json();
+              if (!Array.isArray(batch)) throw new Error('Unexpected open pull request list');
+              openPulls.push(...batch);
+              if (!/\brel="next"/.test(response.headers.get('link') ?? '') || batch.length < 100) break;
+            }
+            const context = await greeting.collectReservations(apiAdapter, issue, openPulls, repository);
+            return greeting.greetingCommentBody(issue.number, issue.body, { ...context, movedToNext });
+          }
+          const message = useGreeting
+            ? null
+            : marker + '\n\n' + introduction + '\n\n_This is an automatic message._';
 
           async function alreadyPosted() {
             for (let page = 1; page <= 25; page++) {
               const response = await request('GET', discussion + '/comments?per_page=100&page=' + page);
               const comments = await response.json();
-              if (comments.some((comment) => comment.user?.type === 'Bot'
-                && comment.user.login === actionLogin
-                && typeof comment.body === 'string'
-                && comment.body.split('\n').some((line) => priorMarkers.has(line)))) return true;
+              if (useGreeting
+                ? greeting.hasGreetingMarker(comments, issue.number, actionLogin)
+                : comments.some((comment) => comment.user?.type === 'Bot'
+                  && comment.user.login === actionLogin
+                  && typeof comment.body === 'string'
+                  && comment.body.split('\n').some((line) => priorMarkers.has(line)))) return true;
               if (!/\brel="next"/.test(response.headers.get('link') ?? '')) return false;
             }
             throw new Error('Could not verify acknowledgement within the pagination limit');
@@ -167,7 +210,7 @@ jobs:
           if (posted && (labelsNow.has(acknowledged) || (!isComment && progressed))) process.exit(0);
           const requiredLabels = [newLabel, acknowledged];
           await Promise.all(requiredLabels.map((name) => request('GET', repoPath + '/labels/' + encodeURIComponent(name))));
-          if (!posted) await request('POST', discussion + '/comments', { body: message });
+          if (!posted) await request('POST', discussion + '/comments', { body: useGreeting ? await greetingBody() : message });
 
           // A comment can only acknowledge work already in the queue. It must
           // not restore a new label if triage removed it while the job ran.
