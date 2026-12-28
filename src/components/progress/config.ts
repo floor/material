@@ -8,9 +8,17 @@ import { ProgressConfig, ProgressThickness, ProgressShape } from "./types";
 import type { ComponentWithLifecycle, ProgressState } from "./features/state";
 import {
   PROGRESS_CLASSES,
+  PROGRESS_SHAPES,
   PROGRESS_THICKNESS,
   PROGRESS_DEFAULTS,
 } from "./constants";
+
+/**
+ * Only `flat` and `wavy` exist; any other value is `flat`, as a live
+ * attribute update already decides in `src/elements/progress.ts`.
+ */
+export const normalizeShape = (shape: unknown): ProgressShape =>
+  shape === PROGRESS_SHAPES.WAVY ? PROGRESS_SHAPES.WAVY : PROGRESS_SHAPES.FLAT;
 
 /**
  * Default configuration for the Progress component
@@ -38,11 +46,12 @@ export const createBaseConfig = (
   config: ProgressConfig = {}
 ): ProgressConfig => {
   // Create configuration with defaults - no schema needed for canvas approach
-  return createComponentConfig(
+  const base = createComponentConfig(
     defaultConfig,
     config,
     "progress"
   ) as ProgressConfig;
+  return { ...base, shape: normalizeShape(base.shape) };
 };
 
 /**
@@ -200,9 +209,21 @@ export const getApiConfig = (comp: ProgressApiHost) => {
     shape: {
       getShape: () => comp.state.shape,
       setShape: (shape: ProgressShape) => {
-        comp.state.shape = shape;
+        const normalized = normalizeShape(shape);
+        comp.state.shape = normalized;
+        // The wavy class is only on a linear indicator, as withState adds it
+        // at creation; keep it in step when the shape changes live.
+        if (
+          comp.element &&
+          !comp.element.classList.contains(comp.getClass(PROGRESS_CLASSES.CIRCULAR))
+        ) {
+          comp.element.classList.toggle(
+            `${comp.getClass(PROGRESS_CLASSES.CONTAINER)}--${PROGRESS_SHAPES.WAVY}`,
+            normalized === PROGRESS_SHAPES.WAVY
+          );
+        }
         if (comp.setShape) {
-          comp.setShape(shape);
+          comp.setShape(normalized);
         }
       },
     },
