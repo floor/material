@@ -1130,7 +1130,7 @@ const rules = JSON.parse(readFileSync(${JSON.stringify(rulesPath)}, "utf8"));
 const frozen = JSON.parse(new TextDecoder().decode(Bun.gunzipSync(readFileSync(${JSON.stringify(archivePath)}))));
 const results = [];
 for (const entry of frozen.entries) results.push({ number: entry.number, result: await verifyEvidence(replayInput(entry, rules)) });
-writeFileSync(${JSON.stringify(expectedOut)}, JSON.stringify({ format: "approval-rules-baseline-v1", results }, null, 1) + "\n");
+writeFileSync(${JSON.stringify(expectedOut)}, JSON.stringify({ format: "approval-rules-baseline-v1", results }, null, 1) + "\\n");
 console.log("baseline results", results.length);
 `);
     execFileSync("bun", [runner], { cwd: baselineRoot, stdio: "inherit" });

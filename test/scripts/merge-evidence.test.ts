@@ -1731,6 +1731,16 @@ describe("merge evidence", () => {
       expect(result.refused.join("\n")).toContain("carried PR #2353 is not a merged PR");
     });
 
+    test("keeps an unreadable release file list pending", async () => {
+      const evidence = shipped(["Grok 4.7", "GLM 5"]);
+      evidence.commits[0]!.commit.message = "chore: update release artifacts\n\nAgent: GPT Sol 6.2 · builder";
+      evidence.readReleaseAssociations = () => [];
+      evidence.readReleaseFiles = () => null;
+      const result = await verifyEvidence(evidence);
+      expect(result.pending, result.gaps.join("\n")).toBe(true);
+      expect(result.missing.join("\n")).toContain("unreadable file list");
+    });
+
     test("records a note for untracked code even when the body names a carried PR", async () => {
       const evidence = shipped(["Grok 4.7", "GLM 5"]);
       evidence.pull.body = "Carries #2353";

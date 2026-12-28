@@ -863,7 +863,15 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
   };
   const decision = decide("merge-evidence", snapshot, rules);
   for (const notice of decision.notices ?? []) console.log(`merge-evidence: ${notice}`);
-  for (const note of decision.notes ?? []) console.log(`merge-evidence: note: ${note}`);
+  const allNotes = decision.notes ?? [];
+  if (allNotes.length > 0) {
+    const noteCommits: string[] = [];
+    for (const note of allNotes) {
+      const match = /\b(?:release |carried )?commit ([0-9a-f]{7,40})\b/i.exec(note);
+      if (match && !noteCommits.includes(match[1]!)) noteCommits.push(match[1]!);
+    }
+    console.log(`merge-evidence: PR #${pull.number} notes ${allNotes.length}; first commits ${noteCommits.slice(0, 3).join(", ") || "none"}`);
+  }
   return {
     ok: decision.ok,
     pending: decision.pending,

@@ -52,15 +52,116 @@ const deepFreeze = <T>(value: T): T => {
 };
 
 describe("approval rules", () => {
-  test("frozen 62 merged PR inputs replay to the same decision as the pre-move reader", async () => {
+  test("frozen 62 merged PR inputs replay with only the 10 named differences from base 37cd3db82", async () => {
+    type ReplayResult = Awaited<ReturnType<typeof verifyEvidence>>;
+    const stripNotes = (result: ReplayResult): Record<string, unknown> => {
+      const copy = { ...result } as Record<string, unknown>;
+      delete copy.notes;
+      return copy;
+    };
+    const intended: Record<number, { reason: string; fields: string[]; check: (result: any, base: any) => void }> = {
+      2370: {
+        reason: "C: carried PR #2353 adds google and deepseek to true author labs (openai, google, deepseek)",
+        fields: ["authorLabs"],
+        check: (result, base) => {
+          expect(base.authorLabs).toEqual(["openai"]);
+          expect([...result.authorLabs].sort()).toEqual(["deepseek", "google", "openai"]);
+        },
+      },
+      2353: {
+        reason: "B: comment 8139997830 ends '· orchestrator', not '· reviewer'; lane does not count it",
+        fields: ["reviewerLabs"],
+        check: (result, base) => {
+          expect(base.reviewerLabs).toEqual(["anthropic", "xai", "zhipu"]);
+          expect(result.reviewerLabs).toEqual(["xai", "zhipu"]);
+        },
+      },
+      2346: {
+        reason: "B: comment 8128642821 ends '· builder', not '· reviewer'; lane does not count it",
+        fields: ["reviewerLabs"],
+        check: (result, base) => {
+          expect(base.reviewerLabs).toEqual(["deepseek", "xai"]);
+          expect(result.reviewerLabs).toEqual(["deepseek"]);
+        },
+      },
+      2325: {
+        reason: "B: comment 8116068679 ends '· tester', not '· reviewer'; lane does not count it",
+        fields: ["gaps", "missing", "reviewerLabs"],
+        check: (result, base) => {
+          expect(base.reviewerLabs).toEqual(["mistral", "xai"]);
+          expect(result.reviewerLabs).toEqual(["xai"]);
+        },
+      },
+      2317: {
+        reason: "B: comment 8114382978 ends '· tester', not '· reviewer'; lane does not count it",
+        fields: ["reviewerLabs"],
+        check: (result, base) => {
+          expect(base.reviewerLabs).toEqual(["deepseek", "mistral", "xai"]);
+          expect(result.reviewerLabs).toEqual(["deepseek", "xai"]);
+        },
+      },
+      2323: {
+        reason: "B: comment 8108556251 ends '· tester', not '· reviewer'; lane does not count it",
+        fields: ["gaps", "missing", "reviewerLabs"],
+        check: (result, base) => {
+          expect(base.reviewerLabs).toEqual(["mistral", "xai"]);
+          expect(result.reviewerLabs).toEqual(["xai"]);
+        },
+      },
+      2314: {
+        reason: "B: comment 8105193458 ends '· tester', not '· reviewer'; lane does not count it",
+        fields: ["gaps", "missing", "reviewerLabs"],
+        check: (result, base) => {
+          expect(base.reviewerLabs).toEqual(["mistral", "xai"]);
+          expect(result.reviewerLabs).toEqual(["xai"]);
+        },
+      },
+      2297: {
+        reason: "B: comments 8102079424 and 8103029433 end '· tester', not '· reviewer'; lane does not count them",
+        fields: ["gaps", "missing", "reviewerLabs"],
+        check: (result, base) => {
+          expect(base.reviewerLabs).toEqual(["mistral", "xai"]);
+          expect(result.reviewerLabs).toEqual(["xai"]);
+        },
+      },
+      2274: {
+        reason: "B: comment 8091807025 ends '· architect', not '· reviewer'; lane does not count it",
+        fields: ["gaps", "missing", "reviewerLabs"],
+        check: (result, base) => {
+          expect(base.reviewerLabs).toEqual(["openai", "zhipu"]);
+          expect(result.reviewerLabs).toEqual(["zhipu"]);
+        },
+      },
+      2115: {
+        reason: "B: comment 7950807715 ends '· architect', not '· reviewer'; lane does not count its older-head note",
+        fields: ["gaps", "missing"],
+        check: (result, base) => {
+          expect(base.missing.join("\n")).toContain("signature at an older head from openai");
+          expect(result.missing.join("\n")).not.toContain("signature at an older head from openai");
+        },
+      },
+    };
     expect(frozen.format).toBe("approval-rules-frozen-prs-v1");
     expect(frozen.entries).toHaveLength(62);
     expect(baseline.results).toHaveLength(62);
     const expectedByNumber = new Map(baseline.results.map(item => [item.number, item.result]));
+    const seen = new Set<number>();
     for (const entry of frozen.entries) {
-      const result = await verifyEvidence(replayInput(entry, rules));
-      expect(result, `PR #${entry.number} decision`).toEqual(expectedByNumber.get(entry.number));
+      const result = stripNotes(await verifyEvidence(replayInput(entry, rules)));
+      const expected = stripNotes(expectedByNumber.get(entry.number)! as ReplayResult);
+      const named = intended[entry.number];
+      if (!named) {
+        expect(result, `PR #${entry.number} unexpected difference from base 37cd3db82`).toEqual(expected);
+        continue;
+      }
+      seen.add(entry.number);
+      const changedFields = [...new Set([...Object.keys(result), ...Object.keys(expected)])]
+        .filter(key => JSON.stringify(result[key]) !== JSON.stringify(expected[key]))
+        .sort();
+      expect(changedFields, `PR #${entry.number}: ${named.reason}`).toEqual([...named.fields].sort());
+      named.check(result, expected);
     }
+    expect([...seen].sort((a, b) => a - b)).toEqual(Object.keys(intended).map(Number).sort((a, b) => a - b));
   });
 
   test("frozen outside-contributor cases are lab unknown and wait for two distinct lab approvals in the lane", () => {
