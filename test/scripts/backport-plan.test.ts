@@ -158,20 +158,34 @@ describe("release backport plan", () => {
     const tagged = "d".repeat(40);
     const previousBase = "e".repeat(40);
     const previousHead = "f".repeat(40);
-    const bootstrap = `Release: 3.23.16\nNext: ${cutoff}\nStart: ${previousCutoff} from #2353 | verified prior freeze\n`;
+    const bootstrap = `Release: 3.23.17\nNext: ${cutoff}\nStart: ${previousCutoff} from #2353 in v3.23.15 | verified prior freeze\n`;
     const previousRelease = {
       number: 2347, merged: true, merged_at: "2026-12-27T20:43:59Z", merge_commit_sha: tagged,
       base: { ref: "main", sha: previousBase, repo: { full_name: rules.repository } },
       head: { ref: "release/3.23.15", sha: previousHead }, commits: 1,
     };
+    const laterTag = "0".repeat(40);
+    const laterHead = "c".repeat(40);
+    const laterRelease = {
+      ...previousRelease,
+      number: 2370, merge_commit_sha: laterTag,
+      base: { ...previousRelease.base, sha: tagged },
+      head: { ref: "release/3.23.16", sha: laterHead },
+    };
+    input.version = "3.23.17";
+    input.previousVersion = "3.23.16";
+    input.pull.head.ref = "release/3.23.17";
     setReleaseMessage("chore: record release bookkeeping");
     input.git = async args => {
       switch (args.join(" ")) {
         case `ls-tree ${base} -- ${BACKPORT_PLAN_PATH}`:
-        case `ls-tree ${previousTag} -- ${BACKPORT_PLAN_PATH}`: return { code: 0, stdout: "" };
+        case `ls-tree refs/tags/v3.23.16 -- ${BACKPORT_PLAN_PATH}`: return { code: 0, stdout: "" };
         case `show ${head}:${BACKPORT_PLAN_PATH}`: return { code: 0, stdout: bootstrap };
         case `rev-list --parents -n 1 ${previousTag}`:
           return { code: 0, stdout: `${tagged} ${previousBase} ${previousHead}\n` };
+        case "rev-list --parents -n 1 refs/tags/v3.23.16":
+          return { code: 0, stdout: `${laterTag} ${tagged} ${laterHead}\n` };
+        case `merge-base --is-ancestor ${laterTag} ${base}`:
         case `merge-base --is-ancestor ${tagged} ${base}`: return { code: 0, stdout: "" };
         default: return git(args);
       }
@@ -179,6 +193,12 @@ describe("release backport plan", () => {
     input.read = async (uri, ...args) => {
       switch (uri.split("?")[0]) {
         case `commits/${tagged}/pulls`: return Response.json([previousRelease]);
+        case `commits/${laterTag}/pulls`: return Response.json([laterRelease]);
+        case `commits/${laterHead}/pulls`: return Response.json([]);
+        case `commits/${laterHead}`: return Response.json({ sha: laterHead, files: [{ ...patch, filename: "CHANGELOG.md" }] });
+        case `compare/${tagged}...${laterHead}`: return Response.json({ total_commits: 1, commits: [{
+          sha: laterHead, parents: [{ sha: tagged }], commit: { message: "docs: record the next patch" },
+        }] });
         case `commits/${head}/pulls`: return Response.json([]);
         case `commits/${head}`: return Response.json({ sha: head, files: [{ ...patch, filename: BACKPORT_PLAN_PATH }] });
         case `commits/${previousHead}`: return Response.json({ sha: previousHead, files: [patch] });
@@ -191,6 +211,7 @@ describe("release backport plan", () => {
     };
     input.api = async <T>(path: string) => {
       if (path === `repos/${rules.repository}/pulls/2353`) return source as T;
+      if (path === `repos/${rules.repository}/pulls/2370`) return laterRelease as T;
       expect(path).toBe(`repos/${rules.repository}/pulls/2347`);
       return previousRelease as T;
     };

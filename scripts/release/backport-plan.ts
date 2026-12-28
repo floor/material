@@ -5,8 +5,8 @@ export const BACKPORT_PLAN_PATH = "release-backports.txt";
 const SHA = /^[0-9a-f]{40}$/;
 const VERSION = /^(\d+)\.(\d+)\.(\d+)$/;
 
-const START = /^Start: ([0-9a-f]{40}) from #([1-9]\d*) \| (\S.*)$/;
-type Start = { cutoff: string; source: number };
+const START = /^Start: ([0-9a-f]{40}) from #([1-9]\d*) in v(\d+\.\d+\.\d+) \| (\S.*)$/;
+type Start = { cutoff: string; source: number; carrier: string };
 
 interface BackportPlan {
   cutoff: string;
@@ -30,7 +30,7 @@ export function parseBackportPlan(text: string, version: string): BackportPlan {
     if (!initial || !Number.isSafeInteger(source)) {
       throw new Error(`${BACKPORT_PLAN_PATH} has an invalid starting freeze`);
     }
-    start = { cutoff: initial[1]!, source };
+    start = { cutoff: initial[1]!, source, carrier: initial[3]! };
   }
   for (const line of entries) {
     const match = /^Defer #([1-9]\d*) to (\d+\.\d+\.\d+) \| (\S.*)$/.exec(line);
@@ -131,7 +131,8 @@ async function verifyCutoffHistory(
     }
     if (recordedStart || starting?.startsWith("Start:")) {
       const match = START.exec(starting ?? "");
-      if (!plan.start || match?.[1] !== plan.start.cutoff || Number(match[2]) !== plan.start.source) {
+      if (!plan.start || match?.[1] !== plan.start.cutoff || Number(match[2]) !== plan.start.source
+          || match[3] !== plan.start.carrier) {
         throw new Error(`backport starting freeze changed at ${commit}`);
       }
       recordedStart = true;
@@ -172,30 +173,30 @@ async function exactNextPull(
   return refreshed;
 }
 
-async function readPublishedRelease(input: BackportRehearsalInput): Promise<Pull> {
-  const { previousVersion, git, api, repository, pull, read } = input;
-  const tag = `refs/tags/v${previousVersion}`;
+async function readPublishedRelease(input: BackportRehearsalInput, version: string): Promise<Pull> {
+  const { git, api, repository, pull, read } = input;
+  const tag = `refs/tags/v${version}`;
   const graph = await git(["rev-list", "--parents", "-n", "1", tag]);
   const [merge, base, head, extra] = graph.stdout.trim().split(/\s+/);
   if (graph.code !== 0 || !merge || !base || !head || extra || ![merge, base, head].every(sha => SHA.test(sha))) {
-    throw new Error(`could not prove the published merge for v${previousVersion}`);
+    throw new Error(`could not prove the published merge for v${version}`);
   }
   if ((await git(["merge-base", "--is-ancestor", merge, pull.base.sha])).code !== 0) {
-    throw new Error(`published v${previousVersion} does not belong to the receiving release history`);
+    throw new Error(`published v${version} does not belong to the receiving release history`);
   }
   const sources = releaseSourceReaders(read);
   const associations = await sources.readReleaseAssociations(merge);
-  const branch = `release/${previousVersion}`;
+  const branch = `release/${version}`;
   const matches = (source: ReleasePullSource) => mergedReleaseSource(source, repository)
     && source.merge_commit_sha === merge && source.base.ref === "main"
     && source.head?.sha === head && source.head.ref === branch;
   const releases = associations?.filter(matches);
   const association = releases?.length === 1 ? releases[0] : undefined;
-  if (!association) throw new Error(`could not verify the published pull request for v${previousVersion}`);
+  if (!association) throw new Error(`could not verify the published pull request for v${version}`);
   const release = await api<ReleasePullSource>(`repos/${repository}/pulls/${association.number}`);
   if (!release || release.number !== association.number || !matches(release)
       || typeof release.commits !== "number" || !Number.isSafeInteger(release.commits) || release.commits < 1) {
-    throw new Error(`could not verify the published pull request for v${previousVersion}`);
+    throw new Error(`could not verify the published pull request for v${version}`);
   }
   return {
     number: release.number,
@@ -262,7 +263,7 @@ export async function rehearseBackportPlan(input: BackportRehearsalInput) {
     }, history, missing, refused, result);
   };
   if (plan.start) {
-    const { source: number, cutoff } = plan.start;
+    const { source: number, cutoff, carrier } = plan.start;
     const source = await api<ReleasePullSource>(`repos/${repository}/pulls/${number}`);
     const position = nextPositions.get(source?.merge_commit_sha ?? "");
     if (!source || source.number !== number || source.base?.ref !== "next"
@@ -270,13 +271,24 @@ export async function rehearseBackportPlan(input: BackportRehearsalInput) {
         || !mergedShas.includes(source.merge_commit_sha!)) {
       throw new Error(`starting freeze must be the first parent of the merged next PR #${number}`);
     }
-    const publishedCarries = new Set<number>();
-    await collectCarries(await readPublishedRelease(input), publishedCarries);
-    if (!publishedCarries.has(number)) {
-      throw new Error(`starting freeze source PR #${number} was not verified as carried by v${previousVersion}`);
+    const [, major, minor, firstPatch] = VERSION.exec(carrier)!;
+    const [, lastMajor, lastMinor, lastPatch] = VERSION.exec(previousVersion)!;
+    const first = Number(firstPatch);
+    const last = Number(lastPatch);
+    if (major !== lastMajor || minor !== lastMinor || !Number.isSafeInteger(first)
+        || !Number.isSafeInteger(last) || first > last) {
+      throw new Error(`starting freeze carrier v${carrier} must be a published patch on the receiving release line`);
+    }
+    for (let patch = first; patch <= last; patch++) {
+      const publishedCarries = new Set<number>();
+      const published = `${major}.${minor}.${patch}`;
+      await collectCarries(await readPublishedRelease(input, published), publishedCarries);
+      if (patch === first && !publishedCarries.has(number)) {
+        throw new Error(`starting freeze source PR #${number} was not verified as carried by v${carrier}`);
+      }
+      for (const carry of publishedCarries) carried.add(carry);
     }
     required.add(number);
-    for (const carry of publishedCarries) carried.add(carry);
   }
   await collectCarries(pull, carried);
   const result = backportCoverage(required, carried, plan);
