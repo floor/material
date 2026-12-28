@@ -448,16 +448,50 @@ const matchesCorePath = (file: string, corePaths: readonly string[]): boolean =>
 export const checksOfScript = (file: string, scripts: Readonly<Record<string, string>>): string[] =>
   everyCheck().filter((check) => (scripts[check] ?? "").split(/\s+/).includes(file));
 
+/** Checks whose scanned scripts or browser-checks reference a `test/pages/` or `test/fixtures/` path. */
+const checksReadingTestInput = (file: string, testInputs?: ReadonlyMap<string, ReadonlySet<string>>): string[] => {
+  if (!testInputs) return [];
+  const matched = new Set<string>();
+  const noTs = file.endsWith(".ts") ? file.slice(0, -3) : file;
+  for (const [ref, checks] of testInputs) {
+    if (ref === file || ref === noTs || (ref.endsWith("/") && file.startsWith(ref))) {
+      for (const check of checks) matched.add(check);
+    }
+  }
+  return [...matched];
+};
+
+const hasTestInputFile = (files: readonly string[]): boolean =>
+  files.some((file) => file.startsWith("test/pages/") || file.startsWith("test/fixtures/"));
+
 /**
  * What one changed file asks for: nothing (a document, a unit test, a pin
  * another job verifies), some checks, a component, or the full matrix.
  */
-export const classify = (file: string, components: ReadonlySet<string>, scripts: Readonly<Record<string, string>>, elements?: ElementIndex):
-  { kind: "none" } | { kind: "full"; why: string } | { kind: "component"; name: string } | { kind: "checks"; checks: string[] } => {
+export const classify = (
+  file: string,
+  components: ReadonlySet<string>,
+  scripts: Readonly<Record<string, string>>,
+  elements?: ElementIndex,
+  testInputs?: ReadonlyMap<string, ReadonlySet<string>>,
+):
+  { kind: "none" } | { kind: "full"; why: string } | { kind: "component"; name: string; checks?: string[] } | { kind: "checks"; checks: string[] } => {
   if (NEUTRAL.has(file)) return { kind: "none" };
   // README.md holds examples a browser check runs.
   if (file === "README.md") return { kind: "checks", checks: ["readme-browser:check"] };
   if (file.endsWith(".md") || file.startsWith("docs/") || file.startsWith(".changes/") || file.startsWith(".github/ISSUE_TEMPLATE/")) return { kind: "none" };
+  // Browser checks read test/pages/** and test/fixtures/**: map component pages
+  // to that component plus any literal readers, and other pages/fixtures to
+  // their readers; any page or fixture without a known reader runs everything.
+  if (file.startsWith("test/pages/") || file.startsWith("test/fixtures/")) {
+    const readers = checksReadingTestInput(file, testInputs);
+    const pageComponent = /^test\/pages\/components\/([^/]+)\//.exec(file)?.[1];
+    if (pageComponent && components.has(pageComponent)) {
+      return readers.length ? { kind: "component", name: pageComponent, checks: readers } : { kind: "component", name: pageComponent };
+    }
+    if (readers.length) return { kind: "checks", checks: readers };
+    return { kind: "full", why: file };
+  }
   // Unit tests run whole in their own job.
   if (file.startsWith("test/")) return { kind: "none" };
   // A component's own folder, its stylesheet and its custom element
@@ -706,6 +740,82 @@ export const checkExercises = async (
   return exercises;
 };
 
+/**
+ * Map each literal `test/pages/**` or `test/fixtures/**` path referenced by a
+ * browser check's script (or its local imports) to the checks that read it.
+ */
+export const checkTestInputsSync = (
+  scripts: Readonly<Record<string, string>>,
+  root = ".",
+): Map<string, ReadonlySet<string>> => {
+  const inputsOfFile = new Map<string, Set<string>>();
+  const inputsOf = (rawPath: string): Set<string> => {
+    const path = posix.normalize(rawPath);
+    const fullPath = join(root, path);
+    if (
+      SKIP_EXERCISE_MODULES.has(path)
+      || !(path.startsWith("scripts/") || path.startsWith("browser-checks/") || path.startsWith("test/fixtures/") || path.startsWith("test/pages/"))
+      || !path.endsWith(".ts")
+      || !existsSync(fullPath)
+    ) {
+      return new Set();
+    }
+    let found = inputsOfFile.get(path);
+    if (!found) {
+      found = new Set();
+      inputsOfFile.set(path, found);
+      const text = readFileSync(fullPath, "utf8");
+      for (const match of text.matchAll(/["']\/?(test\/(?:pages|fixtures)\/[\w./-]+)["']/g)) {
+        found.add(posix.normalize(match[1]!));
+      }
+      const locals: string[] = [];
+      for (const match of text.matchAll(/(?:from\s*|import\s*\(\s*)["'](\.{1,2}\/[^"']+)["']/g)) {
+        const target = posix.join(posix.dirname(path), match[1]!);
+        locals.push(target.endsWith(".ts") ? target : `${target}.ts`);
+      }
+      for (const match of text.matchAll(/["'](scripts\/[\w./-]+\.ts)["']/g)) locals.push(match[1]!);
+      for (const match of text.matchAll(/["'](test\/fixtures\/[\w./-]+?)(?:\.ts)?["']/g)) {
+        const target = match[1]!;
+        const norm = target.endsWith(".ts") ? target : `${target}.ts`;
+        found.add(norm);
+        locals.push(norm);
+      }
+      const scriptsDir = join(root, "scripts");
+      if (existsSync(scriptsDir)) {
+        for (const match of text.matchAll(/scripts\/([\w.-]+)\$\{[^}]*\}\.ts/g)) {
+          const prefix = match[1]!;
+          for (const name of readdirSync(scriptsDir)) {
+            if (name.startsWith(prefix) && name.endsWith(".ts")) locals.push(`scripts/${name}`);
+          }
+        }
+      }
+      for (const target of locals) {
+        for (const ref of inputsOf(target)) found.add(ref);
+      }
+    }
+    return found;
+  };
+  const byInput = new Map<string, Set<string>>();
+  const record = (ref: string, check: string) => {
+    let set = byInput.get(ref);
+    if (!set) byInput.set(ref, (set = new Set()));
+    set.add(check);
+  };
+  for (const check of everyCheck()) {
+    for (const match of (scripts[check] ?? "").matchAll(/((?:scripts|browser-checks|test\/pages|test\/fixtures)\/[\w./-]+\.ts)/g)) {
+      const target = posix.normalize(match[1]!);
+      if (target.startsWith("test/pages/") || target.startsWith("test/fixtures/")) record(target, check);
+      for (const ref of inputsOf(target)) record(ref, check);
+    }
+  }
+  return byInput;
+};
+
+export const checkTestInputs = async (
+  scripts: Readonly<Record<string, string>>,
+  root = ".",
+): Promise<Map<string, ReadonlySet<string>>> => checkTestInputsSync(scripts, root);
+
 /** The components that import any of `names`, directly or through other components. */
 export const dependentsOf = (names: ReadonlySet<string>, imports: Imports): Set<string> => {
   const reached = new Set(names);
@@ -762,6 +872,8 @@ export interface SelectInput {
   elements?: ElementIndex;
   /** The components each check exercises, from `checkExercises`. */
   exercises?: ReadonlyMap<string, ReadonlySet<string>>;
+  /** The `test/pages/**` and `test/fixtures/**` paths each check reads, from `checkTestInputs`. */
+  testInputs?: ReadonlyMap<string, ReadonlySet<string>>;
 }
 
 const NO_ELEMENTS: ElementIndex = { byTag: new Map(), byFile: new Map() };
@@ -802,7 +914,7 @@ export function srcImportChanged(changedLines: string): boolean {
   return false;
 }
 
-export const select = ({ files, event, ref, labels = [], runAll = false, fastTier = false, base, forkPr = false, corePaths, changedLines, releaseType, packageJsonVersionOnly = false, hotPathImporters, covers = COVERS, noCheckOfItsOwn = NO_CHECK_OF_ITS_OWN, components, scripts, imports, elements = NO_ELEMENTS, exercises = NO_EXERCISES }: SelectInput): Selection => {
+export const select = ({ files, event, ref, labels = [], runAll = false, fastTier = false, base, forkPr = false, corePaths, changedLines, releaseType, packageJsonVersionOnly = false, hotPathImporters, covers = COVERS, noCheckOfItsOwn = NO_CHECK_OF_ITS_OWN, components, scripts, imports, elements = NO_ELEMENTS, exercises = NO_EXERCISES, testInputs }: SelectInput): Selection => {
   if (!files) {
     if (event === "push" && ref === "refs/heads/next") {
       const matrix = hostGroups();
@@ -856,13 +968,16 @@ export const select = ({ files, event, ref, labels = [], runAll = false, fastTie
       if (!affected?.size && !directChecks?.size) sharedInputs.push(file);
       continue;
     }
-    const asked = classify(file, components, scripts, elements);
+    const asked = classify(file, components, scripts, elements, testInputs);
     if (asked.kind === "full") {
       if (!scopedPatch) return whole(`${asked.why} is shared, or unknown to scripts/ci-checks.ts`);
       if (!affected?.size && !directChecks?.size) sharedInputs.push(file);
     }
     if (asked.kind === "checks") for (const check of asked.checks) checks.add(check);
-    if (asked.kind === "component") changed.add(asked.name);
+    if (asked.kind === "component") {
+      changed.add(asked.name);
+      for (const check of asked.checks ?? []) checks.add(check);
+    }
   }
   if (sharedInputs.length) {
     return whole(`every check depends on ${sharedInputs.join(", ")}`);
@@ -984,6 +1099,7 @@ export const selectionRequiresFullGroups = (input: {
   imports?: Imports;
   elements?: ElementIndex;
   exercises?: ReadonlyMap<string, ReadonlySet<string>>;
+  testInputs?: ReadonlyMap<string, ReadonlySet<string>>;
   labels?: readonly string[];
   /** Fail closed with `MissingSelectionContextError` if manifests or checkout context are absent. */
   requireContext?: boolean;
@@ -1019,6 +1135,7 @@ export const selectionRequiresFullGroups = (input: {
     imports: input.imports ?? checkout?.imports ?? inferred.imports,
     elements: input.elements ?? checkout?.elements ?? inferred.elements,
     exercises: input.exercises ?? inferred.exercises,
+    testInputs: input.testInputs ?? (hasTestInputFile(input.files) ? checkTestInputsSync(scripts, root) : undefined),
   });
   return { full: selection.full, reason: selection.reason };
 };
@@ -1382,6 +1499,7 @@ export function selectDiffChecks(input: DiffCheckSelectionInput): {
       imports,
       elements,
       exercises,
+      testInputs: hasTestInputFile(files) ? checkTestInputsSync(scripts, root) : undefined,
     });
     if (ci.full) {
       if (input.includeCoreSetOnFull) {
@@ -1935,6 +2053,7 @@ if (import.meta.main && process.argv[2] === "select") {
   const changedLines = linesPath && existsSync(linesPath) ? readFileSync(linesPath, "utf8") : undefined;
   const imports = await componentImports(components);
   const exercises = await checkExercises(scripts, components, elements);
+  const testInputs = hasTestInputFile(files) ? await checkTestInputs(scripts) : undefined;
   const result = select({
     files,
     event,
@@ -1954,6 +2073,7 @@ if (import.meta.main && process.argv[2] === "select") {
     imports,
     elements,
     exercises,
+    testInputs,
   });
   // Machine mode: exactly one line, the picks the human output names, sorted
   // and unique. TeamCLI reads it, and refuses an empty list, so a diff that

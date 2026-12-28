@@ -10,7 +10,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { namedEngines } from "../../browser-checks/named-engines";
 import { browserSpecs } from "../../scripts/browser-check-command";
-import { browserShards, checkExercises, checksOfScript, COVERS, elementIndex, FAST_TIER_VARIABLE, FULL_LABEL, GROUPS, NO_CHECK_OF_ITS_OWN, SMOKE, classify, componentFolders, componentImports, dependentsOf, hostGroups, readCorePaths, sanitizeSelectionReason, select, selectDiffChecks, selectionPicks, selectionRequiresFullGroups } from "../../scripts/ci-checks";
+import { browserShards, checkExercises, checkTestInputs, checksOfScript, COVERS, elementIndex, FAST_TIER_VARIABLE, FULL_LABEL, GROUPS, NO_CHECK_OF_ITS_OWN, SMOKE, classify, componentFolders, componentImports, dependentsOf, hostGroups, readCorePaths, sanitizeSelectionReason, select, selectDiffChecks, selectionPicks, selectionRequiresFullGroups } from "../../scripts/ci-checks";
 import { manifestPlacementFailures, mergeCheckManifests, parseCheckManifest, readCheckManifests, unknownManifestChecks } from "../../scripts/ci-check-manifests";
 
 const { YAML } = Bun as unknown as { YAML: { parse(text: string): unknown } };
@@ -21,9 +21,10 @@ const every = GROUPS.flatMap((group) => [...group.checks]);
 const imports = await componentImports(components);
 const elements = await elementIndex(components);
 const exercises = await checkExercises(scripts, components, elements);
+const testInputs = await checkTestInputs(scripts);
 // The fast tier switched on, as the repository variable does, with the imports and coverage the source really has.
 const pick = (files: string[], extra: { labels?: string[]; runAll?: boolean; fastTier?: boolean; base?: string } = {}) =>
-  select({ files, components, scripts, imports, elements, exercises, fastTier: true, base: "main", ...extra });
+  select({ files, components, scripts, imports, elements, exercises, testInputs, fastTier: true, base: "main", ...extra });
 
 describe("the browser matrix", () => {
   test("names each group once, and each check in exactly one group", () => {
