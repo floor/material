@@ -108,10 +108,7 @@
     },
     "openai": {
       "models": [
-        "GPT",
-        "OpenAI",
-        "Codex",
-        "ChatGPT"
+        "GPT"
       ]
     },
     "google": {

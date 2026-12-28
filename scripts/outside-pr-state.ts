@@ -4,7 +4,7 @@ import { isIgnoredCiLabelRun, isOutsideContributor, isTeamLogin, matchesPullRequ
 import { CLAIM_LABEL, CLOSING_ISSUES_QUERY, WAITING_ON_AUTHOR_LABEL, carriedPullNumbers, checkOutsideClaims, fixedIssueResult, isClaimExemptPull, linkedIssueResult, overLimitNotice, parseClosingIssuesReferencesResponse } from "./outside-claims";
 import { collectReservations, greetPull, moveToNext, shouldMoveToNext } from "./outside-greeting.mjs";
 import { isMerged, landedInBranch, remindWaitingAuthor, thankCarriedOutsidePulls, thankLandedPull } from "./outside-thanks";
-import { detectLab, mentionedModelLabs } from "./release-on-merge";
+import { detectLab } from "./release-on-merge";
 
 const repository = "floor/material";
 const signal = ".github/workflows/outside-pr-state-pr.yml";
@@ -105,8 +105,8 @@ function authorLabs(pr: Pull, commits: Commit[]): Set<string> | null {
     if (lab) labs.add(lab);
     else if (isTeamLogin(c.author?.login) || isTeamLogin(c.committer?.login)) return null;
     else if (model) {
-      // Outside contributor's unrecognized Agent trailer: count any mentioned lab as author, never block.
-      for (const mentioned of mentionedModelLabs(model)) labs.add(mentioned);
+      // Outside contributor's unrecognized Agent trailer counts as lab unknown and never blocks.
+      continue;
     } else if (requiresOutsideCommitTrailer(c)) return null;
     // Human contributors need no agent trailer.
   }
