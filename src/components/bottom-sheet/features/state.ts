@@ -280,6 +280,8 @@ export const withState =
     const handleKeydown = (event: KeyboardEvent): void => {
       if (
         event.defaultPrevented ||
+        event.isComposing ||
+        event.keyCode === 229 ||
         event.key !== "Escape" ||
         state === BOTTOM_SHEET_STATES.HIDDEN ||
         !config.closeOnEscape ||

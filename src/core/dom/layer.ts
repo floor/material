@@ -245,13 +245,14 @@ interface EscapeEntry extends ModalEscape {
   v: Window & typeof globalThis;
   s: number;
   d: () => unknown;
+  refuseCancel: () => void;
 }
 
 // The open modals, in the order they opened: the last one is on top.
 const escapes: EscapeEntry[] = [];
 
 const onEscapeKey = (event: KeyboardEvent): void => {
-  if (event.key !== "Escape" || event.defaultPrevented || event.isComposing) return;
+  if (event.key !== "Escape" || event.defaultPrevented) return;
   let at = escapes.length;
   while (
     at-- &&
@@ -263,6 +264,10 @@ const onEscapeKey = (event: KeyboardEvent): void => {
     (n) => n.localName === "dialog" && n.hasAttribute?.("open"),
   );
   if (!top || (open && open !== top.e)) return;
+  if (event.isComposing || event.keyCode === 229) {
+    top.refuseCancel();
+    return;
+  }
   event.preventDefault();
   if ((seen.get(event) ?? 0) > top.s) {
     top.opening = false;
@@ -288,8 +293,31 @@ export const onModalEscape = (
   d?: (() => unknown) | false,
 ): ModalEscape => {
   const v = element.ownerDocument.defaultView!;
+  let refusingCancel = false;
+  let refusalTimer: ReturnType<typeof setTimeout> | undefined;
+  function onKeyUp(event: KeyboardEvent): void {
+    if (event.key === "Escape" || event.keyCode === 27) clearRefusal();
+  }
+  function clearRefusal(): void {
+    refusingCancel = false;
+    if (refusalTimer !== undefined) {
+      clearTimeout(refusalTimer);
+      refusalTimer = undefined;
+    }
+    v.removeEventListener("keyup", onKeyUp);
+  }
+  const refuseCancel = (): void => {
+    clearRefusal();
+    refusingCancel = true;
+    v.addEventListener("keyup", onKeyUp);
+    refusalTimer = setTimeout(clearRefusal, 0);
+  };
   const onCancel = (event: Event): void => {
     event.preventDefault();
+    if (refusingCancel) {
+      clearRefusal();
+      return;
+    }
     if (!entry.opening) escape();
   };
   const entry: EscapeEntry = {
@@ -297,8 +325,10 @@ export const onModalEscape = (
     v,
     s: clock,
     d: d || escape,
+    refuseCancel,
     opening: true,
     stop: () => {
+      clearRefusal();
       const at = escapes.indexOf(entry);
       if (at < 0) return;
       escapes.splice(at, 1);
