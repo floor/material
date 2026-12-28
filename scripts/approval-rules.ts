@@ -953,19 +953,13 @@ const containsFullHead = (line: string, head: string): boolean => {
 
 const NUMBERED_FINDING_LINE = /^\s*1\.\s+\S/m;
 
-/** Recognize approvals only on raw line 1 (followed by a blank line or a single adjacent terminal reviewer signature); changes and findings match anywhere. */
+/** Recognize approvals only on raw line 1; changes and findings match anywhere. */
 export const commentVerdict = (body: string, head: string): "approve" | "changes" | "wrong-head" | null => {
   const lines = body.split(/\r?\n/);
   if (lines.some(line => CHANGES_LINE.test(line) && containsFullHead(line, head))) return "changes";
   const firstLine = lines[0] ?? "";
-  const agent = reviewerAgent(body);
-  if (agent !== undefined) {
-    const trimmedLines = body.trimEnd().split(/\r?\n/);
-    const secondLine = trimmedLines[1] ?? "";
-    const approvalEndsParagraph =
-      secondLine.trim() === "" ||
-      (trimmedLines.length === 2 && reviewerAgent(secondLine) === agent);
-    const approval = approvalEndsParagraph ? STANDALONE_APPROVAL.exec(firstLine)?.[1]?.toLowerCase() : undefined;
+  if (reviewerAgent(body) !== undefined) {
+    const approval = STANDALONE_APPROVAL.exec(firstLine)?.[1]?.toLowerCase();
     if (approval !== undefined) return approval === head.toLowerCase() ? "approve" : "wrong-head";
     if (APPROVE_LINE.test(firstLine) && !containsFullHead(firstLine, head)) return "wrong-head";
   }

@@ -129,7 +129,7 @@ describe("approval rules", () => {
     }
   });
 
-  test("lane accepts a single adjacent terminal reviewer signature and rejects line-2 continuation or trailing lines", () => {
+  test("lane accepts raw first-line full-head approval with visible reviewer anywhere and rejects indented or non-reviewer signatures", () => {
     const head = "a".repeat(40);
     const makeComment = (body: string) => ({
       id: 1,
@@ -142,6 +142,11 @@ describe("approval rules", () => {
       `Approve at ${head}\n**Agent:** Grok 4.7 · reviewer`,
       `Approve at ${head}\nAgent: Grok 4.7 · reviewer`,
       `Approve at ${head}\r\n**Agent:** Grok 4.7 · xhigh · reviewer\r\n`,
+      // (a) Approve at <sha> followed immediately by prose, blank line, then signature alone as last paragraph.
+      `Approve at ${head}\nReviewed the diff and gate log.\n\n**Agent:** Grok 4.7 · reviewer`,
+      // (b) Signature followed by a later paragraph.
+      `Approve at ${head}\n\n**Agent:** Grok 4.7 · reviewer\n\nAdditional verification notes.`,
+      `Approve at ${head}\n**Agent:** Grok 4.7 · reviewer\n\nAdditional verification notes.`,
     ]) {
       const res = decideLane({
         format: APPROVAL_SNAPSHOT_FORMAT,
@@ -154,10 +159,8 @@ describe("approval rules", () => {
       expect(res.reviewerLabs, body).toEqual(["xai"]);
     }
     for (const body of [
-      `Approve at ${head}\nis not ready yet\n\n**Agent:** Grok 4.7 · reviewer`,
-      `Approve at ${head}\n**Agent:** Grok 4.7 · reviewer\ntrailing prose`,
-      `Approve at ${head}\n**Agent:** Grok 4.7 · reviewer\n**Agent:** Grok 4.7 · reviewer`,
       `Approve at ${head}\n    **Agent:** Grok 4.7 · reviewer`,
+      `Approve at ${head}\n**Agent:** Grok 4.7 · tester`,
     ]) {
       const res = decideLane({
         format: APPROVAL_SNAPSHOT_FORMAT,

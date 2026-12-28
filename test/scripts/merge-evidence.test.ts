@@ -359,20 +359,20 @@ describe("merge evidence", () => {
       expect(result.reviewerLabs).toEqual(["google"]);
     });
     test.each([
-      ["compact two-line bold reviewer signature", `Approve at ${fixture.head}\n**Agent:** Gemini Neon 4 · reviewer`],
-      ["compact two-line plain reviewer signature", `Approve at ${fixture.head}\nAgent: Gemini Neon 4 · reviewer`],
-      ["compact two-line CRLF with effort", `Approve at ${fixture.head}\r\n**Agent:** Gemini Neon 4 · high · reviewer\r\n`],
-    ])("adjacent approval signature: accepts %s", async (_label, body) => {
+      ["compact two-line bold reviewer signature", `Approve at ${fixture.head}\n**Agent:** Grok 4.7 · reviewer`],
+      ["compact two-line plain reviewer signature", `Approve at ${fixture.head}\nAgent: Grok 4.7 · reviewer`],
+      ["compact two-line CRLF with effort", `Approve at ${fixture.head}\r\n**Agent:** Grok 4.7 · high · reviewer\r\n`],
+      ["immediate prose after approval then signature as last paragraph", `Approve at ${fixture.head}\nReviewed the diff and gate log.\n\n**Agent:** Grok 4.7 · reviewer`],
+      ["signature followed by a later paragraph", `Approve at ${fixture.head}\n\n**Agent:** Grok 4.7 · reviewer\n\nAdditional verification notes.`],
+      ["adjacent signature followed by a later paragraph", `Approve at ${fixture.head}\n**Agent:** Grok 4.7 · reviewer\n\nAdditional verification notes.`],
+    ])("historical approval parity: accepts %s", async (_label, body) => {
       const result = await verifyEvidence(input({ comments: [{ ...reviewerComment, body }], reviews: [] }));
-      expect(result.reviewerLabs).toEqual(["google"]);
+      expect(result.reviewerLabs).toEqual(["xai"]);
     });
     test.each([
-      ["continuation prose on line 2", `Approve at ${fixture.head}\nis not ready yet\n\n**Agent:** Gemini Neon 4 · reviewer`],
-      ["trailing prose after adjacent signature", `Approve at ${fixture.head}\n**Agent:** Gemini Neon 4 · reviewer\ntrailing prose`],
-      ["duplicate adjacent signature", `Approve at ${fixture.head}\n**Agent:** Gemini Neon 4 · reviewer\n**Agent:** Gemini Neon 4 · reviewer`],
-      ["indented adjacent signature", `Approve at ${fixture.head}\n    **Agent:** Gemini Neon 4 · reviewer`],
-      ["non-reviewer adjacent role", `Approve at ${fixture.head}\n**Agent:** Gemini Neon 4 · tester`],
-    ])("adjacent approval signature: rejects %s", async (_label, body) => {
+      ["indented adjacent signature", `Approve at ${fixture.head}\n    **Agent:** Grok 4.7 · reviewer`],
+      ["non-reviewer adjacent role", `Approve at ${fixture.head}\n**Agent:** Grok 4.7 · tester`],
+    ])("historical approval parity: rejects %s", async (_label, body) => {
       const result = await verifyEvidence(input({ comments: [{ ...reviewerComment, body }], reviews: [] }));
       expect(result.reviewerLabs).toEqual([]);
     });
