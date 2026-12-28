@@ -3,24 +3,34 @@
 // release in progress. It only reads GitHub and marks the queue; it never
 // pushes, merges, signs, approves or skips a gate.
 //
-// Triage records the fixed, short comment form. The model on the last line is
-// the one that read, not the one that posts; READY needs two distinct
-// non-author labs at the current head:
+// READY and red explanations are commit statuses on the exact head, never
+// comments on a contributor's pull request:
 //
-//   READY at <full 40-char head sha>
-//   Red explained at <full 40-char head sha>: <exact CI job name> — <short reason>
-//   **Agent:** <Model> · reviewer
+//   context: review/<lab>
+//   state: success
+//   description: READY · <model> · reviewer
 //
-// A comment may contain READY, one or more Red explained lines, both, or either.
-// Every red job of the latest own `.github/workflows/ci.yml` pull_request run
-// at the current head must have a Red explained line at that head.
+//   context: red-explained/<exact CI job name>
+//   state: success
+//   description: <short reason>
+//
+// Only our accounts (floor, drjonze) or the workflow (github-actions[bot]) may
+// supply them. The newest status of a context counts, so a later failure takes
+// READY or an explanation back. READY needs two distinct recognized non-author
+// labs at the current head; every red job of the latest own
+// `.github/workflows/ci.yml` pull_request run must have a live red-explained
+// status at that head.
 //
 // The durable `outside/next-run` label is consumed by Hestia's n8n workflow,
 // which wakes the seat that builds and runs the carry. No GitHub secret or
 // server access is needed: the workflow only writes the label, a commit status
 // and the pinned Outside queue order. Release-in-progress PRs hold nomination
 // (the label is not set) until the release lands.
-import { isIgnoredCiLabelRun, isOutsideContributor, isTeamLogin, matchesPullRequestRun } from "./main-ci-proof";
+//
+// One small command writes these statuses (default only shows the payload):
+//   bun scripts/outside-first-in-line.ts status --head <40sha> --model "<Model>" [--write]
+//   bun scripts/outside-first-in-line.ts status --head <40sha> --job "<job>" --reason "<reason>" [--write]
+import { isIgnoredCiLabelRun, isOutsideContributor, matchesPullRequestRun } from "./main-ci-proof";
 import { outsideAuthorLabs, outsideStateDetails } from "./outside-pr-state";
 import { detectLab } from "./release-on-merge";
 
@@ -28,12 +38,27 @@ const repository = "floor/material";
 const ownCi = ".github/workflows/ci.yml";
 export const NEXT_RUN_LABEL = "outside/next-run";
 export const FIRST_IN_LINE_STATUS = "outside-first-in-line";
+export const REVIEW_CONTEXT_PREFIX = "review/";
+export const RED_EXPLAINED_CONTEXT_PREFIX = "red-explained/";
+export const KNOWN_LABS: ReadonlySet<string> = new Set([
+  "anthropic",
+  "google",
+  "deepseek",
+  "zhipu",
+  "xai",
+  "mistral",
+  "openai",
+]);
+export const TRUSTED_STATUS_LOGINS: ReadonlySet<string> = new Set([
+  "floor",
+  "drjonze",
+  "github-actions[bot]",
+  "github-actions",
+]);
 export const QUEUE_SECTION_START = "<!-- outside-first-in-line:start -->";
 export const QUEUE_SECTION_END = "<!-- outside-first-in-line:end -->";
 
-const READY_LINE = /^READY at ([a-f0-9]{40})(?:[\s.,;:()]|$)/;
-const RED_EXPLAINED_LINE = /^Red explained at ([a-f0-9]{40}):\s*(.+?)\s+—\s+(.+)$/;
-const SIGNATURE_LINE = /^\*\*Agent:\*\*\s*(.+?)\s*·\s*[a-z0-9-]+$/i;
+const READY_DESCRIPTION = /^READY · (.+) · reviewer$/;
 const RED_JOB_CONCLUSIONS = new Set([
   "failure",
   "cancelled",
@@ -101,6 +126,15 @@ export interface Commit {
   };
 }
 
+export interface CommitStatus {
+  id?: number;
+  state: string;
+  context: string;
+  description?: string | null;
+  creator?: { login?: string; type?: string } | null;
+  created_at?: string;
+}
+
 export interface CiJob {
   name: string;
   conclusion: string | null;
@@ -113,14 +147,14 @@ export interface FirstInLineCandidate {
   comments: readonly Comment[];
   runs: readonly Run[];
   commits: readonly Commit[];
+  /** Commit statuses at the current head; newest trusted status per context is the live value. */
+  statuses: readonly CommitStatus[];
   /** Jobs of the latest completed own CI run at the current head (null/undefined means not loaded). */
   ciJobs?: readonly CiJob[] | null;
   /** Run id the loaded ciJobs belong to. */
   ciJobsRunId?: number | null;
-  /** False when the loader skipped detail reads because fewer than two signed READY labs exist. */
+  /** False when the loader skipped detail reads because fewer than two valid READY statuses exist. */
   detailLoaded?: boolean;
-  /** Signed READY labs read before detail loading, used only when detailLoaded is false. */
-  signedReadyLabs?: readonly string[];
 }
 
 export interface Assessment {
@@ -150,73 +184,101 @@ export interface FirstInLineResult {
   heldForRelease: boolean;
 }
 
-function signatureLab(body: string): string | null {
-  const last = body.trimEnd().split(/\r?\n/).at(-1)?.trim() ?? "";
-  const match = SIGNATURE_LINE.exec(last);
-  return match ? detectLab(match[1]!.trim()) : null;
+export function isTrustedStatusCreator(status: CommitStatus): boolean {
+  const login = status.creator?.login?.trim().toLowerCase();
+  return login !== undefined && TRUSTED_STATUS_LOGINS.has(login);
 }
 
-function formLines(body: string): string[] {
-  const lines = body.split(/\r?\n/).map((line) => line.trim());
-  const first = lines.find((line) => line !== "");
-  if (!first || !(first.startsWith("READY at ") || first.startsWith("Red explained at "))) return [];
-  return lines.filter((line) => line.startsWith("READY at ") || line.startsWith("Red explained at "));
-}
-
-function teamComment(comment: Comment): boolean {
-  return comment.user?.type === "User" && isTeamLogin(comment.user.login);
-}
-
-/** Signed READY labs at the current head, before excluding author labs. */
-export function signedReadyLabsAtHead(
-  pr: Pick<Pull, "head">,
-  comments: readonly Comment[],
-): Set<string> {
-  const labs = new Set<string>();
-  const head = pr.head.sha;
-  for (const comment of comments) {
-    if (!teamComment(comment)) continue;
-    const body = comment.body ?? "";
-    const lab = signatureLab(body);
-    if (!lab) continue;
-    const hasReady = formLines(body).some((line) => READY_LINE.exec(line)?.[1] === head);
-    if (hasReady) labs.add(lab);
+function isNewerStatus(candidate: CommitStatus, existing: CommitStatus): boolean {
+  if (typeof candidate.id === "number" && typeof existing.id === "number" && candidate.id !== existing.id) {
+    return candidate.id > existing.id;
   }
-  return labs;
+  const candidateAt = typeof candidate.created_at === "string" ? Date.parse(candidate.created_at) : NaN;
+  const existingAt = typeof existing.created_at === "string" ? Date.parse(existing.created_at) : NaN;
+  if (Number.isFinite(candidateAt) && Number.isFinite(existingAt) && candidateAt !== existingAt) {
+    return candidateAt > existingAt;
+  }
+  return false;
 }
 
-/** READY labs at the current head from signed triage comments, excluding author labs. */
-export function readyLabsAtHead(
-  pr: Pick<Pull, "head">,
-  comments: readonly Comment[],
+/** Newest trusted status per context; a later failure is the live value for its context. */
+export function newestStatusByContext(statuses: readonly CommitStatus[]): Map<string, CommitStatus> {
+  const newest = new Map<string, CommitStatus>();
+  for (const status of statuses) {
+    if (!isTrustedStatusCreator(status)) continue;
+    if (typeof status.context !== "string" || status.context === "") continue;
+    const existing = newest.get(status.context);
+    if (!existing || isNewerStatus(status, existing)) newest.set(status.context, status);
+  }
+  return newest;
+}
+
+export interface ReadyStatus {
+  lab: string;
+  model: string;
+  status: CommitStatus;
+}
+
+/** Valid live READY statuses by lab at this head, before excluding author labs. */
+export function readyStatusesByLab(statuses: readonly CommitStatus[]): Map<string, ReadyStatus> {
+  const ready = new Map<string, ReadyStatus>();
+  for (const [context, status] of newestStatusByContext(statuses)) {
+    if (!context.startsWith(REVIEW_CONTEXT_PREFIX)) continue;
+    const lab = context.slice(REVIEW_CONTEXT_PREFIX.length);
+    if (!KNOWN_LABS.has(lab)) continue;
+    if (status.state !== "success") continue;
+    const description = typeof status.description === "string" ? status.description.trim() : "";
+    const match = READY_DESCRIPTION.exec(description);
+    if (!match) continue;
+    const model = match[1]!.trim();
+    if (!model || detectLab(model) !== lab) continue;
+    ready.set(lab, { lab, model, status });
+  }
+  return ready;
+}
+
+/** Valid READY labs at this head, before excluding author labs. */
+export function signedReadyLabsFromStatuses(statuses: readonly CommitStatus[]): Set<string> {
+  return new Set(readyStatusesByLab(statuses).keys());
+}
+
+/** READY labs at this head excluding author labs. */
+export function readyLabsFromStatuses(
+  statuses: readonly CommitStatus[],
   authors: ReadonlySet<string> | null,
 ): Set<string> {
   const labs = new Set<string>();
   if (!authors) return labs;
-  for (const lab of signedReadyLabsAtHead(pr, comments)) {
+  for (const lab of readyStatusesByLab(statuses).keys()) {
     if (!authors.has(lab)) labs.add(lab);
   }
   return labs;
 }
 
-/** Red CI jobs explained at the current head by the fixed signed triage form. */
-export function explainedRedJobsAtHead(
-  pr: Pick<Pull, "head">,
-  comments: readonly Comment[],
-): Map<string, string> {
+/** Timestamp of the newest live READY status from a non-author lab, or null. */
+export function latestReadyStatusAt(
+  statuses: readonly CommitStatus[],
+  authors: ReadonlySet<string> | null,
+): number | null {
+  if (!authors) return null;
+  let latest: number | null = null;
+  for (const [lab, entry] of readyStatusesByLab(statuses)) {
+    if (authors.has(lab)) continue;
+    const at = typeof entry.status.created_at === "string" ? Date.parse(entry.status.created_at) : NaN;
+    if (Number.isFinite(at) && (latest === null || at > latest)) latest = at;
+  }
+  return latest;
+}
+
+/** Live red CI jobs explained at this head by newest trusted red-explained/<job> statuses. */
+export function redExplainedJobsFromStatuses(statuses: readonly CommitStatus[]): Map<string, string> {
   const explained = new Map<string, string>();
-  const head = pr.head.sha;
-  for (const comment of comments) {
-    if (!teamComment(comment)) continue;
-    const body = comment.body ?? "";
-    if (!signatureLab(body)) continue;
-    for (const line of formLines(body)) {
-      const match = RED_EXPLAINED_LINE.exec(line);
-      if (!match || match[1] !== head) continue;
-      const job = match[2]!.trim();
-      const reason = match[3]!.trim();
-      if (job && reason) explained.set(job, reason);
-    }
+  for (const [context, status] of newestStatusByContext(statuses)) {
+    if (!context.startsWith(RED_EXPLAINED_CONTEXT_PREFIX)) continue;
+    const job = context.slice(RED_EXPLAINED_CONTEXT_PREFIX.length);
+    if (!job || status.state !== "success") continue;
+    const reason = typeof status.description === "string" ? status.description.trim() : "";
+    if (reason) explained.set(job, reason);
   }
   return explained;
 }
@@ -244,34 +306,42 @@ export function redJobNames(jobs: readonly CiJob[]): string[] {
 export function assessCandidate(candidate: FirstInLineCandidate, now: number): Assessment {
   const { pr } = candidate;
   const reasons: string[] = [];
-  const state = outsideStateDetails(
+  const stateResult = outsideStateDetails(
     pr,
     [...candidate.reviews],
     [...candidate.comments],
     [...candidate.runs],
     [...candidate.commits],
     now,
-  )?.state ?? null;
+  );
+  let state = stateResult?.state ?? null;
   if (!state) reasons.push("not an outside pull request");
   if (pr.state !== "open") reasons.push("pull request is not open");
   if (pr.draft) reasons.push("draft pull request");
-  if (state === "waiting-on-author") reasons.push("waiting on author");
   if (!Number.isFinite(Date.parse(pr.created_at))) reasons.push("created_at is missing or invalid");
 
   let readyLabs: string[] = [];
   let redJobs: string[] = [];
   let missingExplanations: string[] = [];
   if (candidate.detailLoaded === false) {
-    readyLabs = [...(candidate.signedReadyLabs ?? [])].sort();
-    reasons.push(`fewer than two signed READY labs at the current head (${readyLabs.length})`);
+    readyLabs = [...signedReadyLabsFromStatuses(candidate.statuses)].sort();
+    if (state === "waiting-on-author") reasons.push("waiting on author");
+    reasons.push(`fewer than two valid READY statuses at the current head (${readyLabs.length})`);
   } else {
     const authors = outsideAuthorLabs(pr, [...candidate.commits]);
     if (!authors) {
       reasons.push("author labs unavailable (commit history incomplete or invalid)");
     } else {
-      readyLabs = [...readyLabsAtHead(pr, candidate.comments, authors)].sort();
+      readyLabs = [...readyLabsFromStatuses(candidate.statuses, authors)].sort();
       if (readyLabs.length < 2) reasons.push(`READY from ${readyLabs.length}/2 distinct non-author labs`);
+      if (state === "waiting-on-author") {
+        const latestReady = latestReadyStatusAt(candidate.statuses, authors);
+        if (latestReady !== null && stateResult?.waitingSince != null && latestReady >= stateResult.waitingSince) {
+          state = "maintainer-fixing";
+        }
+      }
     }
+    if (state === "waiting-on-author") reasons.push("waiting on author");
 
     const run = latestOwnCiRun(pr, candidate.runs);
     if (!run) {
@@ -286,7 +356,7 @@ export function assessCandidate(candidate: FirstInLineCandidate, now: number): A
       reasons.push(`CI jobs not loaded for run #${run.id}`);
     } else {
       redJobs = redJobNames(candidate.ciJobs);
-      const explained = explainedRedJobsAtHead(pr, candidate.comments);
+      const explained = redExplainedJobsFromStatuses(candidate.statuses);
       missingExplanations = redJobs.filter((job) => !explained.has(job));
       if (missingExplanations.length > 0) {
         reasons.push(`red CI job not explained: ${missingExplanations.join(", ")}`);
@@ -380,6 +450,30 @@ async function listRunJobs(api: Api, runId: number): Promise<CiJob[]> {
 
 export type Api = (path: string, method?: string, data?: unknown) => Promise<Response>;
 
+export function createApi(token: string | undefined, apiBase = "https://api.github.com"): Api {
+  const base = apiBase.replace(/\/$/, "");
+  return async (path, method = "GET", data) => {
+    const response = await fetch(`${base}/repos/${repository}/${path}`, {
+      method,
+      redirect: "error",
+      signal: AbortSignal.timeout(15_000),
+      headers: {
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        Accept: "application/vnd.github+json",
+        "Content-Type": "application/json",
+        "X-GitHub-Api-Version": "2022-11-28",
+      },
+      body: data === undefined ? undefined : JSON.stringify(data),
+    });
+    if (!response.ok) {
+      const error = new Error(`${method} ${path} returned ${response.status}`) as Error & { status?: number };
+      error.status = response.status;
+      throw error;
+    }
+    return response;
+  };
+}
+
 export interface ReconcileOptions {
   now?: number;
   write?: boolean;
@@ -394,23 +488,24 @@ export interface ReconcileResult extends FirstInLineResult {
 }
 
 async function loadCandidate(api: Api, pr: Pull): Promise<FirstInLineCandidate> {
-  const comments = await list<Comment>(api, `issues/${pr.number}/comments`);
-  const signedReady = signedReadyLabsAtHead(pr, comments);
+  const statuses = await list<CommitStatus>(api, `commits/${pr.head.sha}/statuses`);
+  const signedReady = signedReadyLabsFromStatuses(statuses);
   if (signedReady.size < 2) {
-    // Fewer than two signed READY labs at this head can never be eligible;
+    // Fewer than two valid READY statuses at this head can never be eligible;
     // avoid spending detail reads on a pull request that cannot be chosen.
     return {
       pr,
       reviews: [],
-      comments,
+      comments: [],
       runs: [],
       commits: [],
+      statuses,
       detailLoaded: false,
-      signedReadyLabs: [...signedReady],
     };
   }
-  const [reviews, runs, commits] = await Promise.all([
+  const [reviews, comments, runs, commits] = await Promise.all([
     list<Review>(api, `pulls/${pr.number}/reviews`),
+    list<Comment>(api, `issues/${pr.number}/comments`),
     list<Run>(api, `actions/runs?event=pull_request&head_sha=${pr.head.sha}`, true),
     list<Commit>(api, `pulls/${pr.number}/commits`),
   ]);
@@ -421,7 +516,7 @@ async function loadCandidate(api: Api, pr: Pull): Promise<FirstInLineCandidate> 
     ciJobs = await listRunJobs(api, ownRun.id);
     ciJobsRunId = ownRun.id;
   }
-  return { pr, reviews, comments, runs, commits, ciJobs, ciJobsRunId, detailLoaded: true };
+  return { pr, reviews, comments, runs, commits, statuses, ciJobs, ciJobsRunId, detailLoaded: true };
 }
 
 function renderSection(result: FirstInLineResult): string {
@@ -571,6 +666,104 @@ export async function reconcile(api: Api, options: ReconcileOptions = {}): Promi
   };
 }
 
+export interface ReviewStatusPayload {
+  head: string;
+  context: string;
+  state: "success";
+  description: string;
+}
+
+function assertStatusHead(head: string): string {
+  const trimmed = head.trim();
+  if (!/^[0-9a-f]{40}$/.test(trimmed)) throw new Error("--head must be a full lowercase 40-char commit SHA");
+  return trimmed;
+}
+
+export function buildReadyStatus(head: string, model: string): ReviewStatusPayload {
+  const cleanHead = assertStatusHead(head);
+  const cleanModel = model.trim();
+  if (!cleanModel) throw new Error("--model is required");
+  const lab = detectLab(cleanModel);
+  if (!lab || !KNOWN_LABS.has(lab)) throw new Error(`model does not name a known lab: ${cleanModel}`);
+  const description = `READY · ${cleanModel} · reviewer`;
+  if (description.length > 140) throw new Error("status description must be at most 140 characters");
+  return { head: cleanHead, context: `${REVIEW_CONTEXT_PREFIX}${lab}`, state: "success", description };
+}
+
+export function buildRedExplainedStatus(head: string, job: string, reason: string): ReviewStatusPayload {
+  const cleanHead = assertStatusHead(head);
+  const cleanJob = job.trim();
+  if (!cleanJob || /[\r\n]/.test(cleanJob)) throw new Error("--job must be one non-empty line");
+  const context = `${RED_EXPLAINED_CONTEXT_PREFIX}${cleanJob}`;
+  if (context.length > 100) throw new Error("commit status context must be at most 100 characters");
+  const cleanReason = reason.trim();
+  if (!cleanReason) throw new Error("--reason is required");
+  if (cleanReason.length > 140) throw new Error("status description must be at most 140 characters");
+  return { head: cleanHead, context, state: "success", description: cleanReason };
+}
+
+interface StatusOptions {
+  head: string;
+  model?: string;
+  job?: string;
+  reason?: string;
+  write: boolean;
+}
+
+function parseStatusArgs(argv: readonly string[]): StatusOptions {
+  let head: string | undefined;
+  let model: string | undefined;
+  let job: string | undefined;
+  let reason: string | undefined;
+  let write = false;
+  const valueAfter = (flag: string, index: number): string => {
+    const value = argv[index + 1];
+    if (value === undefined) throw new Error(`${flag} needs a value`);
+    return value;
+  };
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i]!;
+    if (arg === "--write") write = true;
+    else if (arg === "--head") { head = valueAfter(arg, i); i++; }
+    else if (arg === "--model") { model = valueAfter(arg, i); i++; }
+    else if (arg === "--job") { job = valueAfter(arg, i); i++; }
+    else if (arg === "--reason") { reason = valueAfter(arg, i); i++; }
+    else if (arg === "--help" || arg === "-h") {
+      throw new Error("Usage: bun scripts/outside-first-in-line.ts status --head <40sha> --model \"<Model>\" [--write]\n"
+        + "       bun scripts/outside-first-in-line.ts status --head <40sha> --job \"<job>\" --reason \"<reason>\" [--write]");
+    } else {
+      throw new Error(`unknown status argument: ${arg}`);
+    }
+  }
+  if (!head) throw new Error("--head is required");
+  if (model !== undefined && job !== undefined) throw new Error("pass either --model (READY) or --job/--reason, not both");
+  if (model === undefined && job === undefined) throw new Error("pass --model (READY) or --job/--reason (red explained)");
+  if (job !== undefined && reason === undefined) throw new Error("--reason is required with --job");
+  if (model !== undefined && reason !== undefined) throw new Error("--reason is only valid with --job");
+  return { head, model, job, reason, write };
+}
+
+export async function executeStatusCommand(
+  argv: readonly string[],
+  deps: { api?: Api; token?: string } = {},
+): Promise<ReviewStatusPayload & { write: boolean }> {
+  const options = parseStatusArgs(argv);
+  const payload = options.model !== undefined
+    ? buildReadyStatus(options.head, options.model)
+    : buildRedExplainedStatus(options.head, options.job!, options.reason!);
+  if (!options.write) return { write: false, ...payload };
+  const token = deps.token ?? process.env.GITHUB_TOKEN;
+  if (!deps.api && !token) throw new Error("GITHUB_TOKEN is required for status --write");
+  const api = deps.api ?? createApi(token, process.env.GITHUB_API_URL);
+  const response = await api(`statuses/${payload.head}`, "POST", {
+    state: payload.state,
+    context: payload.context,
+    description: payload.description,
+  });
+  if (!response.ok) throw new Error(`POST statuses/${payload.head} returned ${response.status}`);
+  return { write: true, ...payload };
+}
+
 interface CliOptions {
   readOnly: boolean;
   json: boolean;
@@ -602,40 +795,25 @@ function printResult(result: ReconcileResult): void {
 
 if (import.meta.main) {
   try {
-    const options = parseArgs(process.argv.slice(2));
-    const token = process.env.GITHUB_TOKEN;
-    if (!options.readOnly && !token) throw new Error("GITHUB_TOKEN is required unless --read-only is passed");
-    const apiBase = (process.env.GITHUB_API_URL || "https://api.github.com").replace(/\/$/, "");
-    const api: Api = async (path, method = "GET", data) => {
-      const response = await fetch(`${apiBase}/repos/${repository}/${path}`, {
-        method,
-        redirect: "error",
-        signal: AbortSignal.timeout(15_000),
-        headers: {
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-          Accept: "application/vnd.github+json",
-          "Content-Type": "application/json",
-          "X-GitHub-Api-Version": "2022-11-28",
-        },
-        body: data === undefined ? undefined : JSON.stringify(data),
-      });
-      if (!response.ok) {
-        const error = new Error(`${method} ${path} returned ${response.status}`) as Error & { status?: number };
-        error.status = response.status;
-        throw error;
+    const argv = process.argv.slice(2);
+    if (argv[0] === "status") {
+      console.log(JSON.stringify(await executeStatusCommand(argv.slice(1)), null, 2));
+    } else {
+      const options = parseArgs(argv);
+      const token = process.env.GITHUB_TOKEN;
+      if (!options.readOnly && !token) throw new Error("GITHUB_TOKEN is required unless --read-only is passed");
+      const api = createApi(token, process.env.GITHUB_API_URL);
+      const now = options.now === undefined ? Date.now() : Date.parse(options.now);
+      if (!Number.isFinite(now)) throw new Error("--now must be a valid date");
+      const result = await reconcile(api, { now, write: !options.readOnly });
+      if (options.json || options.readOnly) printResult(result);
+      else {
+        const chosen = result.chosen ?? result.next?.number ?? null;
+        console.log(`outside first in line: ${chosen === null ? "none" : `#${chosen}`}`
+          + `${result.heldForRelease ? ` (held: release ${result.releaseInProgress.map((r) => `#${r.number}`).join(", ")})` : ""}`);
       }
-      return response;
-    };
-    const now = options.now === undefined ? Date.now() : Date.parse(options.now);
-    if (!Number.isFinite(now)) throw new Error("--now must be a valid date");
-    const result = await reconcile(api, { now, write: !options.readOnly });
-    if (options.json || options.readOnly) printResult(result);
-    else {
-      const chosen = result.chosen ?? result.next?.number ?? null;
-      console.log(`outside first in line: ${chosen === null ? "none" : `#${chosen}`}`
-        + `${result.heldForRelease ? ` (held: release ${result.releaseInProgress.map((r) => `#${r.number}`).join(", ")})` : ""}`);
+      if (result.errors.length > 0) throw new Error(result.errors.join("\n"));
     }
-    if (result.errors.length > 0) throw new Error(result.errors.join("\n"));
   } catch (error) {
     console.error(error instanceof Error ? error.message : String(error));
     process.exit(1);

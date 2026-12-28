@@ -152,9 +152,6 @@ export function outsideStateDetails(pr: Pull, reviews: Review[], comments: Comme
     } else if (requested && requested !== "ready-to-merge") {
       approvals.clear();
       state = requested;
-    } else if (!note.review && isTeamLogin(note.user.login) &&
-      /^READY at ([a-f0-9]{40})(?:[\s.,;:()]|$)/.exec(line)?.[1] === pr.head.sha) {
-      state = "maintainer-fixing";
     } else if (!note.review && note.user.login === "floor" &&
       /^Approve at ([a-f0-9]{40})(?:[\s.,;:()]|$)/.exec(line)?.[1] === pr.head.sha) {
       const signature = /^\*\*Agent:\*\*\s*(.+?)\s*·\s*[a-z0-9-]+$/i.exec(body.split(/\r?\n/).at(-1)!.trim());
