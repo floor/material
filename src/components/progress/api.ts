@@ -161,7 +161,9 @@ export const withAPI =
         // everywhere else.
         const value = options.value.getValue();
         if (prevValue !== value) {
-          element.setAttribute("aria-valuenow", value.toString());
+          if (!options.state.isIndeterminate()) {
+            element.setAttribute("aria-valuenow", value.toString());
+          }
 
           // Update label if present
           const label = comp.label;
