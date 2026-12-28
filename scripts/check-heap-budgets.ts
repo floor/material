@@ -600,10 +600,14 @@ const failures: string[] = [];
 const ceilingEdits: { id: string; kind: "factory" | "element"; ceiling: number }[] = [];
 
 try {
-  console.log(`[ceiling] noisy until the cause is known: ${NOISY_IDLE_ROWS.map((row) => `${row.id} ${row.kind}`).join(", ")}`);
-  console.log(`[ceiling] ${CEILING_BLIND_SPOT}`);
-  // Part 1: Five components (idle live B/inst, factory subscription delta,
-  // zero surviving element hosts, and repeated-cycle round2 - round1).
+  // `--batch-retention=code` is the sensitivity proof for Part 3's 50k->10k
+  // saturation gate. Each Part 3 trial opens its own fresh Chromium process
+  // and reads no state from Parts 1 or 2, which already run in heap-budgets:check.
+  if (!batchRetention) {
+    console.log(`[ceiling] noisy until the cause is known: ${NOISY_IDLE_ROWS.map((row) => `${row.id} ${row.kind}`).join(", ")}`);
+    console.log(`[ceiling] ${CEILING_BLIND_SPOT}`);
+    // Part 1: Five components (idle live B/inst, factory subscription delta,
+    // zero surviving element hosts, and repeated-cycle round2 - round1).
   for (const spec of COMPONENT_BUDGETS) {
     const n = smoke ? 20 : spec.n;
     // The text field keeps its live DOM accessor and remains report-only.
@@ -792,6 +796,7 @@ try {
     if (!smoke && !reportOnly && medEv > ev.maxBytesPerEvent) {
       failures.push(`${ev.kind} ${medEv.toFixed(1)} B/ev > ${ev.maxBytesPerEvent} B/ev`);
     }
+  }
   }
 
   // Part 3: Batch saturation gate (1,000 -> 10,000 -> 50,000 disposed <m-button>

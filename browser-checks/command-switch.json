@@ -113,7 +113,7 @@
   },
   "slider:check": {
     "before": "bun run scripts/check-slider.ts && bun run scripts/check-slider.ts --webkit && bun run scripts/check-slider-ticks.ts && bun run scripts/check-slider-ticks.ts --webkit && bun run scripts/check-slider-click-sync.ts && bun run scripts/check-slider-pressed-gap.ts && bun run scripts/check-slider-value-indicator.ts && bun run scripts/check-slider-value-typography.ts && bun run scripts/check-slider-baseline.ts && bun run scripts/check-slider-baseline-teardrop.ts",
-    "after": "bunx --bun playwright test browser-checks/slider.pw.ts --project=chromium && bunx --bun playwright test browser-checks/slider.pw.ts --project=firefox && bunx --bun playwright test browser-checks/slider.pw.ts --project=webkit && bunx --bun playwright test browser-checks/slider-ticks.pw.ts && bunx --bun playwright test browser-checks/slider-ticks.pw.ts --project=webkit && bunx --bun playwright test browser-checks/slider-click-sync.pw.ts && bunx --bun playwright test browser-checks/slider-pressed-gap.pw.ts && bunx --bun playwright test browser-checks/slider-value-indicator.pw.ts && bunx --bun playwright test browser-checks/slider-value-typography.pw.ts && bunx --bun playwright test browser-checks/slider-baseline.pw.ts && bunx --bun playwright test browser-checks/slider-baseline-teardrop.pw.ts"
+    "after": "bunx --bun playwright test browser-checks/slider.pw.ts --project=chromium && bunx --bun playwright test browser-checks/slider.pw.ts --project=firefox && bunx --bun playwright test browser-checks/slider.pw.ts --project=webkit && bunx --bun playwright test browser-checks/slider-ticks.pw.ts && bunx --bun playwright test browser-checks/slider-click-sync.pw.ts && bunx --bun playwright test browser-checks/slider-pressed-gap.pw.ts && bunx --bun playwright test browser-checks/slider-value-indicator.pw.ts && bunx --bun playwright test browser-checks/slider-value-typography.pw.ts && bunx --bun playwright test browser-checks/slider-baseline.pw.ts && bunx --bun playwright test browser-checks/slider-baseline-teardrop.pw.ts"
   },
   "slider-overlap:check": {
     "before": "bun run scripts/check-slider-overlap.ts",
@@ -121,7 +121,7 @@
   },
   "tooltip:check": {
     "before": "bun run scripts/check-tooltip.ts && bun run scripts/check-tooltip-badge-conformance.ts && bun run scripts/check-tooltip-caret.ts && bun run scripts/check-tooltip-caret.ts --webkit && bun run scripts/check-tooltip-conformance.ts && bun run scripts/check-tooltip-stacking.ts && bun run scripts/check-tooltip-updates.ts",
-    "after": "bunx --bun playwright test browser-checks/tooltip.pw.ts && bunx --bun playwright test browser-checks/tooltip-badge-conformance.pw.ts && bunx --bun playwright test browser-checks/tooltip-caret.pw.ts && bunx --bun playwright test browser-checks/tooltip-caret.pw.ts --project=webkit && bunx --bun playwright test browser-checks/tooltip-conformance.pw.ts && bunx --bun playwright test browser-checks/tooltip-stacking.pw.ts && bunx --bun playwright test browser-checks/tooltip-updates.pw.ts"
+    "after": "bunx --bun playwright test browser-checks/tooltip.pw.ts && bunx --bun playwright test browser-checks/tooltip-badge-conformance.pw.ts && bunx --bun playwright test browser-checks/tooltip-caret.pw.ts && bunx --bun playwright test browser-checks/tooltip-conformance.pw.ts && bunx --bun playwright test browser-checks/tooltip-stacking.pw.ts && bunx --bun playwright test browser-checks/tooltip-updates.pw.ts"
   },
   "tooltip-menu:check": {
     "before": "bun run scripts/check-tooltip-menu.ts",
@@ -133,7 +133,7 @@
   },
   "tooltip-zoom:check": {
     "before": "bun run scripts/check-tooltip-zoom.ts && bun run scripts/check-tooltip-zoom.ts --webkit",
-    "after": "bunx --bun playwright test browser-checks/tooltip-zoom.pw.ts && bunx --bun playwright test browser-checks/tooltip-zoom.pw.ts --project=webkit"
+    "after": "bunx --bun playwright test browser-checks/tooltip-zoom.pw.ts"
   },
   "zoom-shadow:check": {
     "before": "bun run scripts/check-zoom-shadow.ts",
@@ -141,7 +141,7 @@
   },
   "drawer:check": {
     "before": "bun run scripts/check-drawer.ts && bun run scripts/check-drawer-dense-section-target.ts && bun run scripts/check-drawer-pressed-layer.ts",
-    "after": "bunx --bun playwright test browser-checks/drawer.pw.ts && bunx --bun playwright test browser-checks/drawer-dense-section-target.pw.ts && bunx --bun playwright test browser-checks/drawer-pressed-layer.pw.ts"
+    "after": "bunx --bun playwright test browser-checks/drawer.pw.ts && bunx --bun playwright test browser-checks/drawer-dense-section-target.pw.ts"
   },
   "drawer-pressed-layer:check": {
     "before": "bun run scripts/check-drawer-pressed-layer.ts",
@@ -225,11 +225,11 @@
   },
   "navigation-rail-pressed-state:check": {
     "before": "bun run scripts/check-navigation-rail-pressed-state.ts && bun run scripts/check-navigation-rail-pressed-state.ts --webkit",
-    "after": "bunx --bun playwright test browser-checks/navigation-rail-pressed-state.pw.ts && bunx --bun playwright test browser-checks/navigation-rail-pressed-state.pw.ts --project=webkit"
+    "after": "bunx --bun playwright test browser-checks/navigation-rail-pressed-state.pw.ts"
   },
   "upgrade-checked-state:check": {
     "before": "bun run scripts/check-upgrade-checked-state.ts && bun run scripts/check-upgrade-checked-adapters.ts",
-    "after": "bunx --bun playwright test browser-checks/upgrade-checked-state.pw.ts && bunx --bun playwright test browser-checks/upgrade-checked-adapters.pw.ts"
+    "after": "bunx --bun playwright test browser-checks/upgrade-checked-state.pw.ts && bunx --bun playwright test browser-checks/upgrade-checked-adapters.pw.ts -g 'upgrade checked adapters$'"
   },
   "upgrade-text-state:check": {
     "before": "bun run scripts/check-upgrade-text-state.ts && bun run scripts/check-upgrade-checked-adapters.ts --text-field",
@@ -305,7 +305,7 @@
   },
   "split-button:check": {
     "before": "bun run scripts/check-split-button-on-demand.ts && bun run scripts/check-split-button-chevron.ts && bun run scripts/check-split-button-chevron-alignment.ts && bun run scripts/check-split-button-chevron-alignment.ts --webkit && bun run scripts/check-split-button-chevron-alignment.ts --firefox",
-    "after": "bunx --bun playwright test browser-checks/split-button-on-demand.pw.ts && bunx --bun playwright test browser-checks/split-button-chevron.pw.ts && bunx --bun playwright test browser-checks/split-button-chevron-alignment.pw.ts && bunx --bun playwright test browser-checks/split-button-chevron-alignment.pw.ts --project=webkit && bunx --bun playwright test browser-checks/split-button-chevron-alignment.pw.ts --project=firefox"
+    "after": "bunx --bun playwright test browser-checks/split-button-on-demand.pw.ts && bunx --bun playwright test browser-checks/split-button-chevron.pw.ts && bunx --bun playwright test browser-checks/split-button-chevron-alignment.pw.ts"
   },
   "upgrade-control-focus:check": {
     "before": "bun run scripts/check-upgrade-control-focus.ts",
@@ -353,7 +353,7 @@
   },
   "upgrade-focus:check": {
     "before": "bun run scripts/check-upgrade-focus.ts && bun run scripts/check-upgrade-focus.ts --engine=firefox && bun run scripts/check-upgrade-focus.ts --engine=webkit",
-    "after": "bunx --bun playwright test browser-checks/upgrade-focus.pw.ts && bunx --bun playwright test browser-checks/upgrade-focus.pw.ts --project=firefox && bunx --bun playwright test browser-checks/upgrade-focus.pw.ts --project=webkit"
+    "after": "bunx --bun playwright test browser-checks/upgrade-focus.pw.ts"
   },
   "button-selected-square:check": {
     "before": "bun run scripts/check-button-selected-square.ts",
@@ -409,7 +409,7 @@
   },
   "card-actions-gap:check": {
     "before": "bun run scripts/check-elements.ts card-actions-gap && bun run scripts/check-elements.ts card-actions-gap --webkit",
-    "after": "bunx --bun playwright test browser-checks/elements.pw.ts -g '@card-actions-gap$' && bunx --bun playwright test browser-checks/elements.pw.ts -g '@card-actions-gap$' --project=webkit"
+    "after": "bunx --bun playwright test browser-checks/elements.pw.ts -g '@card-actions-gap$'"
   },
   "card-vertical-actions:check": {
     "before": "bun run scripts/check-card-vertical-actions.ts",
@@ -453,7 +453,7 @@
   },
   "menu-opening-focus:check": {
     "before": "bun run scripts/check-elements.ts menu-opening-focus && bun run scripts/check-elements.ts menu-opening-focus --webkit",
-    "after": "bunx --bun playwright test browser-checks/elements.pw.ts -g '@menu-opening-focus$' && bunx --bun playwright test browser-checks/elements.pw.ts -g '@menu-opening-focus$' --project=webkit"
+    "after": "bunx --bun playwright test browser-checks/elements.pw.ts -g '@menu-opening-focus$'"
   },
   "menu-horizontal:check": {
     "before": "bun run scripts/check-menu-horizontal.ts",
@@ -473,7 +473,7 @@
   },
   "menu-dense-padding:check": {
     "before": "bun run scripts/check-elements.ts menu-dense-padding && bun run scripts/check-elements.ts menu-dense-padding --webkit",
-    "after": "bunx --bun playwright test browser-checks/elements.pw.ts -g '@menu-dense-padding$' && bunx --bun playwright test browser-checks/elements.pw.ts -g '@menu-dense-padding$' --project=webkit"
+    "after": "bunx --bun playwright test browser-checks/elements.pw.ts -g '@menu-dense-padding$'"
   },
   "fab-menu-ripple:check": {
     "before": "bun run scripts/check-fab-menu-ripple.ts",
@@ -493,7 +493,7 @@
   },
   "material-compat:check": {
     "before": "bun run scripts/check-material-compat.ts && bun run scripts/check-material-compat.ts --webkit && bun run scripts/check-material-compat.ts --core && bun run scripts/check-material-compat.ts --core --webkit",
-    "after": "bunx --bun playwright test browser-checks/material-compat.pw.ts && bunx --bun playwright test browser-checks/material-compat.pw.ts --project=webkit && bunx --bun playwright test browser-checks/material-compat.pw.ts -g '@core$' && bunx --bun playwright test browser-checks/material-compat.pw.ts -g '@core$' --project=webkit"
+    "after": "bunx --bun playwright test browser-checks/material-compat.pw.ts"
   },
   "fab-list-escape:check": {
     "before": "bun run scripts/check-fab-list-escape.ts",
@@ -517,7 +517,7 @@
   },
   "top-app-bar:check": {
     "before": "bun run scripts/check-top-app-bar-plain-button.ts && bun run scripts/check-app-bar-geometry.ts && bun run scripts/check-app-bar-geometry.ts --webkit && bun run scripts/check-top-app-bar-scroll-target.ts",
-    "after": "bunx --bun playwright test browser-checks/top-app-bar-plain-button.pw.ts && bunx --bun playwright test browser-checks/app-bar-geometry.pw.ts && bunx --bun playwright test browser-checks/app-bar-geometry.pw.ts --project=webkit && bunx --bun playwright test browser-checks/top-app-bar-scroll-target.pw.ts"
+    "after": "bunx --bun playwright test browser-checks/top-app-bar-plain-button.pw.ts && bunx --bun playwright test browser-checks/app-bar-geometry.pw.ts && bunx --bun playwright test browser-checks/top-app-bar-scroll-target.pw.ts"
   },
   "app-bar-scroll-layout:check": {
     "before": "bun run scripts/check-app-bar-scroll-layout.ts",
@@ -577,7 +577,7 @@
   },
   "select-pressed-state:check": {
     "before": "bun run scripts/check-select-pressed-state.ts && bun run scripts/check-select-pressed-state.ts --webkit",
-    "after": "bunx --bun playwright test browser-checks/select-pressed-state.pw.ts && bunx --bun playwright test browser-checks/select-pressed-state.pw.ts --project=webkit"
+    "after": "bunx --bun playwright test browser-checks/select-pressed-state.pw.ts"
   },
   "chip-hit-target:check": {
     "before": "bun run scripts/check-chip-hit-target.ts",
@@ -609,7 +609,7 @@
   },
   "checkbox-selected-outline:check": {
     "before": "bun run scripts/check-checkbox-selected-outline.ts && bun run scripts/check-checkbox-selected-outline.ts --webkit",
-    "after": "bunx --bun playwright test browser-checks/checkbox-selected-outline.pw.ts && bunx --bun playwright test browser-checks/checkbox-selected-outline.pw.ts --project=webkit"
+    "after": "bunx --bun playwright test browser-checks/checkbox-selected-outline.pw.ts"
   },
   "radio-pressed-state:check": {
     "before": "bun run scripts/check-radio-pressed-state.ts",
@@ -621,11 +621,11 @@
   },
   "scaffold:check": {
     "before": "bun run scripts/check-scaffold.ts",
-    "after": "bunx --bun playwright test browser-checks/scaffold.pw.ts && bunx --bun playwright test browser-checks/scaffold-element.pw.ts && bunx --bun playwright test browser-checks/scaffold-frame.pw.ts && bun run scripts/check-scaffold-package.ts"
+    "after": "bunx --bun playwright test browser-checks/scaffold.pw.ts && bunx --bun playwright test browser-checks/scaffold-element.pw.ts && bunx --bun playwright test browser-checks/scaffold-frame.pw.ts"
   },
   "scaffold-server:check": {
     "before": "bun run scripts/check-scaffold-server.ts",
-    "after": "bunx --bun playwright test browser-checks/scaffold-server.pw.ts && bun run scripts/check-scaffold-server-package.ts"
+    "after": "bunx --bun playwright test browser-checks/scaffold-server.pw.ts"
   },
   "segmented-button-keyboard:check": {
     "before": "bun run scripts/check-segmented-button-keyboard.ts",
@@ -705,7 +705,7 @@
   },
   "toolbar-vibrant-selected-button:check": {
     "before": "bun run scripts/check-toolbar-vibrant-selected-button.ts && bun run scripts/check-toolbar-vibrant-selected-button.ts --webkit",
-    "after": "bunx --bun playwright test browser-checks/toolbar-vibrant-selected-button.pw.ts && bunx --bun playwright test browser-checks/toolbar-vibrant-selected-button.pw.ts --project=webkit"
+    "after": "bunx --bun playwright test browser-checks/toolbar-vibrant-selected-button.pw.ts"
   },
   "toolbar-card:check": {
     "before": "bun run scripts/check-toolbar-card.ts && bun run scripts/check-toolbar-disabled-tabstop.ts",
@@ -741,7 +741,7 @@
   },
   "timepicker-input-focus-border:check": {
     "before": "bun run scripts/check-timepicker-input-focus-border.ts && bun run scripts/check-timepicker-input-focus-border.ts --webkit && bun run scripts/check-timepicker-input-focus-border.ts --firefox",
-    "after": "bunx --bun playwright test browser-checks/timepicker-input-focus-border.pw.ts && bunx --bun playwright test browser-checks/timepicker-input-focus-border.pw.ts --project=webkit && bunx --bun playwright test browser-checks/timepicker-input-focus-border.pw.ts --project=firefox"
+    "after": "bunx --bun playwright test browser-checks/timepicker-input-focus-border.pw.ts"
   },
   "timepicker-focus-ring:check": {
     "before": "bun run scripts/check-timepicker-focus-ring.ts",
@@ -841,11 +841,11 @@
   },
   "react:check": {
     "before": "bun run scripts/generate-adapters.ts --check && bun run scripts/check-react.ts",
-    "after": "bun run scripts/generate-adapters.ts --check && bunx --bun playwright test browser-checks/react.pw.ts"
+    "after": "bunx --bun playwright test browser-checks/react.pw.ts"
   },
   "vue:check": {
     "before": "bun run scripts/generate-adapters.ts --check && bun run scripts/check-vue.ts",
-    "after": "bun run scripts/generate-adapters.ts --check && bunx --bun playwright test browser-checks/vue.pw.ts"
+    "after": "bunx --bun playwright test browser-checks/vue.pw.ts"
   },
   "svelte:check": {
     "before": "bun run scripts/check-svelte.ts",
@@ -853,7 +853,7 @@
   },
   "solid:check": {
     "before": "bun run scripts/generate-adapters.ts --check && bun run scripts/check-solid.ts",
-    "after": "bun run scripts/generate-adapters.ts --check && bunx --bun playwright test browser-checks/solid.pw.ts"
+    "after": "bunx --bun playwright test browser-checks/solid.pw.ts"
   },
   "solid-forms:check": {
     "before": "bun run scripts/check-solid-forms.ts",
@@ -861,7 +861,7 @@
   },
   "react-ssr:check": {
     "before": "bun run scripts/generate-adapters.ts --check && bun run scripts/check-react-ssr.ts",
-    "after": "bun run scripts/generate-adapters.ts --check && bunx --bun playwright test browser-checks/react-ssr.pw.ts"
+    "after": "bunx --bun playwright test browser-checks/react-ssr.pw.ts"
   },
   "svelte-ssr:check": {
     "before": "bun run scripts/check-svelte-ssr.ts",
@@ -869,11 +869,11 @@
   },
   "vue-ssr:check": {
     "before": "bun run scripts/generate-adapters.ts --check && bun run scripts/check-vue-ssr.ts",
-    "after": "bun run scripts/generate-adapters.ts --check && bunx --bun playwright test browser-checks/vue-ssr.pw.ts"
+    "after": "bunx --bun playwright test browser-checks/vue-ssr.pw.ts"
   },
   "solid-ssr:check": {
     "before": "bun run scripts/generate-adapters.ts --check && bun run scripts/check-solid-ssr.ts",
-    "after": "bun run scripts/generate-adapters.ts --check && bunx --bun playwright test browser-checks/solid-ssr.pw.ts"
+    "after": "bunx --bun playwright test browser-checks/solid-ssr.pw.ts"
   },
   "typescale-consumers:check": {
     "before": "bun run scripts/check-typescale-consumers.ts",
@@ -893,7 +893,7 @@
   },
   "search-pressed-state:check": {
     "before": "bun run scripts/check-search-pressed-state.ts && bun run scripts/check-search-pressed-state.ts --webkit",
-    "after": "bunx --bun playwright test browser-checks/search-pressed-state.pw.ts && bunx --bun playwright test browser-checks/search-pressed-state.pw.ts --project=webkit"
+    "after": "bunx --bun playwright test browser-checks/search-pressed-state.pw.ts"
   },
   "search-zoom:check": {
     "before": "bun run scripts/check-search-zoom.ts",
@@ -969,7 +969,7 @@
   },
   "select-check-dense:check": {
     "before": "bun run scripts/check-select-check-dense.ts && bun run scripts/check-select-check-dense.ts --firefox && bun run scripts/check-select-check-dense.ts --webkit",
-    "after": "bunx --bun playwright test browser-checks/select-check-dense.pw.ts && bunx --bun playwright test browser-checks/select-check-dense.pw.ts --project=firefox && bunx --bun playwright test browser-checks/select-check-dense.pw.ts --project=webkit"
+    "after": "bunx --bun playwright test browser-checks/select-check-dense.pw.ts"
   },
   "scaffold-split-pane:check": {
     "before": "bun run scripts/check-scaffold-split-pane.ts",

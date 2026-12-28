@@ -21,6 +21,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import browserCommandSwitch from "../../browser-checks/command-switch.json";
+import { namedEngines } from "../../browser-checks/named-engines";
 import { checkExercises, classify, collectHotPathImporters, componentFolders, elementIndex, GROUPS, type ElementIndex } from "../../scripts/ci-checks";
 
 const root = process.cwd();
@@ -84,15 +85,62 @@ const runSpec = (spec: string, args: string[]): string => {
 const SCRIPT_RUN = /\bbun(?:\s+run)?\s+(scripts\/check-[\w.-]+\.ts)((?:[ \t]+[^\s&|;]+)*)/g;
 
 const everyCheck = GROUPS.flatMap((group) => [...group.checks]);
+const standaloneScripts = new Set(
+  everyCheck
+    .map((check) => scripts[check]?.trim())
+    .filter((command): command is string => !!command && !command.includes(" && ")),
+);
+const ALWAYS_STATIC = "bun run scripts/generate-adapters.ts --check";
+
+/** Drop duplicate `(spec, engine, grep)` Playwright steps in one command. */
+const dedupSteps = (command: string): string => {
+  const seen = new Map<string, Array<string | null>>();
+  const kept: string[] = [];
+  for (const part of command.split(" && ").map((step) => step.trim()).filter(Boolean)) {
+    const specMatch = /\b(browser-checks\/[^\s'"]+\.pw\.ts)\b/.exec(part);
+    if (!specMatch || !/\bplaywright\s+test\b/.test(part)) {
+      kept.push(part);
+      continue;
+    }
+    const spec = specMatch[1]!;
+    const projectMatches = [...part.matchAll(/--project=(chromium|firefox|webkit)\b/g)].map((m) => m[1]!);
+    const engines = projectMatches.length ? projectMatches : namedEngines(readFileSync(join(root, spec), "utf8"));
+    const grepMatch = /(?:-g|--grep)(?:=|\s+)('[^']*'|"[^"]*"|\S+)/.exec(part);
+    const grep = grepMatch ? grepMatch[1]!.replace(/^['"]|['"]$/g, "") : null;
+    const redundant = engines.every((engine) => {
+      const prior = seen.get(`${spec}::${engine}`) ?? [];
+      return prior.some((g) => g === null || g === grep);
+    });
+    if (redundant) continue;
+    for (const engine of engines) {
+      const key = `${spec}::${engine}`;
+      seen.set(key, [...(seen.get(key) ?? []), grep]);
+    }
+    kept.push(part);
+  }
+  return kept.join(" && ");
+};
+
 /** package.json's scripts with every converted script run as its spec, and the children its spec dropped after it. */
 const CHILDREN: Record<string, string[]> = {};
 const switched: Record<string, string> = Object.fromEntries(
   Object.entries(scripts).map(([name, command]) => {
     const added: string[] = [];
-    let replaced = command.replace(SCRIPT_RUN, (run, script: string, rest: string) => {
+    const filteredParts = command
+      .split(" && ")
+      .map((part) => part.trim())
+      .filter((part) => {
+        // Steps that already run in their own standalone GROUPS row or always-on static gate.
+        if (part === ALWAYS_STATIC) return false;
+        if (standaloneScripts.has(part) && command.trim() !== part) return false;
+        return true;
+      });
+    let replaced = filteredParts.join(" && ").replace(SCRIPT_RUN, (run, script: string, rest: string) => {
       const spec = specOf(script);
       if (!spec) return run;
       for (const child of droppedChildren(script)) {
+        const childCommand = child.startsWith("browser-checks/") ? runSpec(child, []) : `bun run ${child}`;
+        if (standaloneScripts.has(childCommand)) continue;
         if (added.includes(child) || command.includes(child)) continue;
         added.push(child);
       }
@@ -108,7 +156,15 @@ const switched: Record<string, string> = Object.fromEntries(
       const projects = [...ENGINES].map(engine => runSpec(file, [`--${engine}`])).join(" && ");
       replaced = replaced.replace(original, projects);
     }
-    return [name, [replaced, ...chained].join(" && ")];
+    // `upgrade-checked-adapters.pw.ts` holds three tests; the other two run
+    // in `upgrade-text-state:check` and `upgrade-focus-rest:check`.
+    if (name === "upgrade-checked-state:check") {
+      replaced = replaced.replace(
+        "bunx --bun playwright test browser-checks/upgrade-checked-adapters.pw.ts",
+        () => "bunx --bun playwright test browser-checks/upgrade-checked-adapters.pw.ts -g 'upgrade checked adapters$'",
+      );
+    }
+    return [name, dedupSteps([replaced, ...chained].join(" && "))];
   }),
 );
 const switchedChecks = Object.keys(scripts).filter((check) => switched[check] !== scripts[check]);
@@ -159,10 +215,10 @@ describe("the selector, with each check named by its spec instead of its script"
       "elements:check": `${run} browser-checks/elements.pw.ts`,
       "elements:check:a": `${run} browser-checks/elements.pw.ts -g '@a$'`,
       "elements:check:b": `${run} browser-checks/elements.pw.ts -g '@b$'`,
-      "card-actions-gap:check": `${run} browser-checks/elements.pw.ts -g '@card-actions-gap$' && ${run} browser-checks/elements.pw.ts -g '@card-actions-gap$' --project=webkit`,
+      "card-actions-gap:check": `${run} browser-checks/elements.pw.ts -g '@card-actions-gap$'`,
       "card-link:check": `${run} browser-checks/card-browser.pw.ts -g '@link-only$'`,
       "carousel-fluid-sweep:check": `${run} browser-checks/carousel-fluid-sweep.pw.ts --project=chromium`,
-      "material-compat:check": expect.stringContaining(`${run} browser-checks/material-compat.pw.ts -g '@core$' --project=webkit`),
+      "material-compat:check": `${run} browser-checks/material-compat.pw.ts`,
     });
   });
 
@@ -171,9 +227,7 @@ describe("the selector, with each check named by its spec instead of its script"
       "scaffold:check": [
         "browser-checks/scaffold-element.pw.ts",
         "browser-checks/scaffold-frame.pw.ts",
-        "scripts/check-scaffold-package.ts",
       ],
-      "scaffold-server:check": ["scripts/check-scaffold-server-package.ts"],
     });
   });
 
@@ -184,9 +238,11 @@ describe("the selector, with each check named by its spec instead of its script"
     const differ = everyCheck
       .filter((check) => JSON.stringify(sorted(before.get(check))) !== JSON.stringify(afterOf(check)))
       .map((check) => `${check}: ${sorted(before.get(check)).join(",") || "-"} -> ${afterOf(check).join(",") || "-"}`);
-    // After the switch, #2322 added keyboard and pointer cases for submenu and listbox selects.
+    // After the switch, #2322 added keyboard and pointer cases for submenu and listbox selects,
+    // and deduplication moved scripts/check-scaffold-server-package.ts solely to scaffold-server-package:check.
     expect(differ).toEqual([
       "menu-pending-keys:check: fab-menu,menu -> fab-menu,menu,select",
+      "scaffold-server:check: button,scaffold,top-app-bar -> scaffold,top-app-bar",
       "timepicker-inline-targets:check: timepicker -> scroll-field,timepicker",
     ]);
   }, 120_000);
@@ -199,7 +255,10 @@ describe("the selector, with each check named by its spec instead of its script"
       const after = classify(spec, components, pkg.scripts, elements);
       if (JSON.stringify(before) !== JSON.stringify(after)) differ.push(`${script}: ${JSON.stringify(before)} -> ${spec}: ${JSON.stringify(after)}`);
     }
-    expect(differ).toEqual([]);
+    // drawer-pressed-layer.pw.ts now runs solely in drawer-pressed-layer:check (no longer duplicated in drawer:check).
+    expect(differ).toEqual([
+      'scripts/check-drawer-pressed-layer.ts: {"kind":"checks","checks":["drawer:check","drawer-pressed-layer:check"]} -> browser-checks/drawer-pressed-layer.pw.ts: {"kind":"checks","checks":["drawer-pressed-layer:check"]}',
+    ]);
   });
 
   test("every check keeps its place in the theme, SSR and badge sets", () => {
@@ -214,8 +273,22 @@ describe("the selector, with each check named by its spec instead of its script"
       }
     }
     expect(before.theme.size + before.ssr.size + before.badge.size).toBeGreaterThan(0);
-    // The inline picker check now measures the declarative shadow tree through upgrade.
-    expect(differ).toEqual(["ssr: timepicker-inline-targets:check joined"]);
+    // Inline picker measures declarative shadow through upgrade; adapter, drawer and
+    // scaffold rows dropped duplicate sub-commands that run in their own static/browser rows.
+    expect(differ).toEqual([
+      "theme: react-ssr:check left",
+      "theme: scaffold:check left",
+      "ssr: react:check left",
+      "ssr: vue:check left",
+      "ssr: solid:check left",
+      "ssr: timepicker-inline-targets:check joined",
+      "badge: react:check left",
+      "badge: react-ssr:check left",
+      "badge: vue:check left",
+      "badge: solid:check left",
+      "badge: drawer:check left",
+      "badge: scaffold:check left",
+    ]);
   }, 120_000);
 
   test("a spec's helpers under browser-checks/ are followed through their own imports", () => {

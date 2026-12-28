@@ -203,11 +203,46 @@ describe("faster-gate round-2 invariants (a90dd03ce)", () => {
           const hExp = expandBrowserPicks(hPicks, headPkg.scripts, GROUPS);
           const comp = componentOfFile(file);
           const isShared = SHARED_TEST_FILES.has(file) || comp === null;
+          const hStaticChecks = new Set(hPicks.map((p) => p.check));
           // forced-colors-edges.pw.ts declares engines("chromium", "firefox") only, so ignore
           // the pre-split GROUPS webkit entry that always skipped inside Playwright.
           const lost = [...bExp].filter((entry) => {
             if (hExp.has(entry)) return false;
             if (entry === "webkit::bunx --bun playwright test browser-checks/forced-colors-edges.pw.ts") return false;
+            const sep = entry.indexOf("::");
+            const eng = entry.slice(0, sep);
+            const seg = entry.slice(sep + 2);
+            // Step 1 dedup: generate-adapters --check runs once as an always-on static gate.
+            if (seg === "bun run scripts/generate-adapters.ts --check" && hStaticChecks.has(seg)) return false;
+            // Step 1 dedup: bare material-compat.pw.ts already includes the @core$ test.
+            if (seg === "bunx --bun playwright test browser-checks/material-compat.pw.ts -g '@core$'"
+              && hExp.has(`${eng}::bunx --bun playwright test browser-checks/material-compat.pw.ts`)) return false;
+            // Step 1 dedup: upgrade-checked-adapters.pw.ts is partitioned across its three checks
+            // (`upgrade checked adapters$`, `@text-field$`, `@button-focus-known$`). On shared files
+            // all three partitions must be present; on component-only diffs the component's own
+            // partition runs.
+            if (seg === "bunx --bun playwright test browser-checks/upgrade-checked-adapters.pw.ts") {
+              const p1 = `${eng}::bunx --bun playwright test browser-checks/upgrade-checked-adapters.pw.ts -g 'upgrade checked adapters$'`;
+              const p2 = `${eng}::bunx --bun playwright test browser-checks/upgrade-checked-adapters.pw.ts -g '@text-field$'`;
+              const p3 = `${eng}::bunx --bun playwright test browser-checks/upgrade-checked-adapters.pw.ts -g '@button-focus-known$'`;
+              if (isShared ? (hExp.has(p1) && hExp.has(p2) && hExp.has(p3)) : (hExp.has(p1) || hExp.has(p2) || hExp.has(p3))) {
+                return false;
+              }
+            }
+            // Step 1 dedup: drawer-pressed-layer.pw.ts runs solely in drawer-pressed-layer:check
+            // and scaffold-server-package.ts solely in scaffold-server-package:check, so unrelated
+            // component diffs no longer drag them as collateral.
+            const dedupOwnCheck: Readonly<Record<string, string>> = {
+              "bunx --bun playwright test browser-checks/drawer-pressed-layer.pw.ts": "drawer-pressed-layer:check",
+              "bunx --bun playwright test browser-checks/scaffold-server.pw.ts": "scaffold-server:check",
+              "bun run scripts/check-scaffold-server-package.ts": "scaffold-server-package:check",
+              "bun run scripts/check-scaffold-package.ts": "scaffold-package:check",
+            };
+            const ownCheck = dedupOwnCheck[seg];
+            if (ownCheck && !isShared && comp) {
+              const covered = new Set([...(COVERS[ownCheck] ?? []), ...(exercises.get(ownCheck) ?? [])]);
+              if (!covered.has(comp)) return false;
+            }
             const splitCheck = ELEMENTS_B_SPLIT_SPECS[entry];
             if (splitCheck && !isShared && comp) {
               const covered = new Set([...(COVERS[splitCheck] ?? []), ...(exercises.get(splitCheck) ?? [])]);

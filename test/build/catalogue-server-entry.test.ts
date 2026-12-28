@@ -13,7 +13,7 @@ const TARGETS = { types: "./dist/components/scaffold/server.d.ts", import: "./di
 
 const shipment = (overrides: Partial<ServerEntryShipment> = {}): ServerEntryShipment => ({
   exports: { [KEY]: TARGETS },
-  scripts: { "scaffold-server:check": "bunx --bun playwright test browser-checks/scaffold-server.pw.ts && bun run scripts/check-scaffold-server-package.ts" },
+  scripts: { "scaffold-server:check": "bunx --bun playwright test browser-checks/scaffold-server.pw.ts" },
   members: new Set(["dist/components/scaffold/server.js", "dist/components/scaffold/server.d.ts"]),
   optIn: new Set(["scaffold"]),
   ...overrides,
@@ -43,7 +43,7 @@ describe("an opt-in entry's server subpath", () => {
 
   test("the key without its own check script is refused", () => {
     for (const scripts of [{}, { "scaffold-server:check": "bun run scripts/check-scaffold.ts" }, {
-      "scaffold-server:check": "bunx --bun playwright test browser-checks/scaffold-server.pw.ts",
+      "scaffold-server:check": "bunx --bun playwright test browser-checks/scaffold-server.pw.ts --project=chromium",
     }]) {
       const problems = serverEntryProblems(shipment({ scripts }));
       expect(problems).toHaveLength(1);
