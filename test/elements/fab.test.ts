@@ -6,6 +6,7 @@ import { afterAll, afterEach, beforeEach, describe, expect, test } from "bun:tes
 import { JSDOM } from "jsdom";
 
 const dom = new JSDOM("<!DOCTYPE html><html><body></body></html>", { url: "http://localhost/", pretendToBeVisual: true });
+Object.defineProperty(dom.window.HTMLElement.prototype, "attachInternals", { value: undefined });
 const globals = {
   window: dom.window, document: dom.window.document, HTMLElement: dom.window.HTMLElement,
   Element: dom.window.Element, Node: dom.window.Node, Event: dom.window.Event,
