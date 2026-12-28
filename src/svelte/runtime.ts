@@ -27,21 +27,14 @@ import type { Action } from "svelte/action";
 import type { HTMLAttributes } from "svelte/elements";
 import type { DefineOptions, ElementEvents, ElementProperties, ElementProps, ElementSlotProp } from "../elements";
 import { RENDERED_HOST_ATTRIBUTE } from "../elements/styles";
-import {
-  camel,
-  describe,
-  describeDeclaration,
-  getPrefix,
-  isBrowser,
-  serverDefaults,
-  toAttribute,
-  writeDefaults,
-  writeLive,
-  type ComponentSpec,
-  type DeclarationSpec,
-  type DefaultProps,
-  type FormProps,
-  type RetiredEvents,
+import { getPrefix, isBrowser } from "../elements/adapter";
+import { finishHydration, hydrationEdits, type AttributeType } from "../elements/define";
+import type {
+  ComponentSpec,
+  DeclarationSpec,
+  DefaultProps,
+  FormProps,
+  RetiredEvents,
 } from "../elements/adapter";
 
 export { configure } from "../elements/adapter";
@@ -114,14 +107,112 @@ export interface Adapter {
   action: Action<HTMLElement, Binding>;
 }
 
+/** Element-specific sync steps, imported only by the wrappers that need them. */
+export interface AdapterHooks {
+  attrs?: (node: HTMLElement, props: Record<string, unknown>) => void;
+  /** Return true when it wrote all live values itself. */
+  live?: (target: Record<string, unknown>, binding: Binding, properties: string[]) => boolean | void;
+}
+export type AdapterFeature = () => AdapterHooks;
+
+/** Slider writes its bounds/handle count before live values and moves the upper handle first. */
+export const sliderFeature: AdapterFeature = () => {
+  const seen = new Set<string>();
+  return {
+    attrs(node, props) {
+      for (const key of ["min", "max", "step", "range"]) {
+        const raw = props[key];
+        const value = raw === undefined || raw === null || (key === "range" && (raw === false || raw === "false"))
+          ? undefined
+          : key === "range" ? "" : String(raw);
+        if (value !== undefined) {
+          seen.add(key);
+          if (node.getAttribute(key) !== value) node.setAttribute(key, value);
+        } else if (seen.delete(key)) node.removeAttribute(key);
+      }
+    },
+    live(target, binding) {
+      if (typeof target.secondValue === "number") {
+        const low = binding.live.value;
+        const high = binding.live.secondValue;
+        if (typeof low === "number" && typeof high === "number" && low > target.secondValue && low <= high) {
+          target.secondValue = high;
+          target.value = low;
+          return true;
+        }
+      }
+    },
+  };
+};
+
+/** ScrollField validates value against its current choices, so values is written first. */
+export const scrollFieldFeature: AdapterFeature = () => ({
+  live(target, binding, properties) {
+    const values = binding.live.values;
+    if (values !== undefined && target.values !== values) target.values = values;
+    for (const property of properties) {
+      if (property === "values") continue;
+      const value = binding.live[property];
+      if (value !== undefined && target[property] !== value) target[property] = value;
+    }
+    return true;
+  },
+});
+
+interface Attr {
+  name: string;
+  type: AttributeType;
+  shadowed: boolean;
+}
+
+interface Described {
+  attributes: Map<string, Attr>;
+  properties: string[];
+  events: string[];
+  form: boolean;
+  slots: readonly string[];
+  shadowed: Map<string, Attr>;
+}
+
+const camel = (name: string): string => name.replace(/-([a-z])/g, (_: string, c: string) => c.toUpperCase());
+
+const attrValue = (type: AttributeType, value: unknown): string | undefined => {
+  if (value === undefined || value === null) return undefined;
+  if (type === "boolean") return value === false || value === "false" ? undefined : "";
+  if (type === "boolean-value") return value === false || value === "false" ? "false" : "";
+  if (type === "tokens" && Array.isArray(value)) return value.join(" ");
+  return String(value);
+};
+
+const read = (spec: ComponentSpec): Described => {
+  const properties = Object.keys(spec.properties ?? {});
+  const attributes = new Map<string, Attr>();
+  const shadowed = new Map<string, Attr>();
+  for (const [name, a] of Object.entries(spec.attributes ?? {})) {
+    const key = camel(name);
+    const isShadowed = properties.includes(key);
+    const attr: Attr = { name, type: a.type, shadowed: isShadowed };
+    attributes.set(isShadowed ? `default${key[0].toUpperCase()}${key.slice(1)}` : key, attr);
+    if (isShadowed) shadowed.set(name, attr);
+  }
+  if (spec.slot) attributes.set(spec.slot.attribute, { name: spec.slot.attribute, type: "string", shadowed: false });
+  return { attributes, properties, events: Object.keys(spec.events ?? {}), form: !!spec.form, slots: spec.slots ?? [], shadowed };
+};
+
 /**
  * The runtime of the Svelte component for an element.
  * @param spec - The element's spec (`switchElement.spec`)
  * @param define - Registers the element and anything it needs (`defineSwitch`)
  */
-export const adapter = (spec: ComponentSpec, define: (options?: DefineOptions) => string, ownEventsOnly = false): Adapter => {
-  const described = describe(spec);
-  const { attributes, properties, events, form } = described;
+export const adapter = (
+  spec: ComponentSpec,
+  define: (options?: DefineOptions) => string,
+  ownEventsOnly = false,
+  feature?: AdapterFeature,
+): Adapter => {
+  const described = read(spec);
+  const { attributes, properties, events, form, shadowed } = described;
+  const hooks = feature?.();
   const eventProps = new Set(events.map((event) => `on${event}`));
   // A named snippet is a function prop named after a slot the element
   // declares (`headerAction` for `header-action`); any other function, a
@@ -133,29 +224,23 @@ export const adapter = (spec: ComponentSpec, define: (options?: DefineOptions) =
     const result: Record<string, unknown> = {};
     for (const [key, value] of Object.entries(props)) {
       const attribute = attributes.get(key);
-      if (eventProps.has(key)) continue; // the action listens
-      if (isSnippet(key, value)) continue; // rendered into its slot
+      if (eventProps.has(key) || isSnippet(key, value)) continue;
       if (attribute) {
-        // Svelte writes a key the element has as a property; a shadowed
-        // attribute (`checked`) shares its name with the live property, so
-        // the browser gets it as an attribute from the action instead.
         if (attribute.shadowed && isBrowser) continue;
-        result[attribute.name] = toAttribute(attribute.type, value);
+        result[attribute.name] = attrValue(attribute.type, value);
       } else if (key !== "name" || form) {
         result[key] = value;
       }
     }
-    if (!isBrowser) for (const [name, value] of serverDefaults(described, (p) => live[p])) result[name] ??= value;
-    // The spread is the opening tag. Svelte does not remove an attribute the
-    // client spread omits, so the server-only value stays through hydration.
-    // The marker is server HTML of the same kind: styles match the host
-    // before upgrade where the sheet cannot spell its tag.
+    if (!isBrowser) for (const property of properties) {
+      const attribute = shadowed.get(property);
+      const value = attribute ? attrValue(attribute.type, live[property]) : undefined;
+      if (attribute && value !== undefined) result[attribute.name] ??= value;
+    }
     if (shadow) {
       result[RENDERED_HOST_ATTRIBUTE] = "";
       if (spec.marker) result[spec.marker] = "";
     }
-    // Attachments (`{@attach}`) are symbol-keyed props: Svelte applies them
-    // from the spread, which `Object.entries` does not see.
     for (const symbol of Object.getOwnPropertySymbols(props)) result[symbol as unknown as string] = props[symbol as unknown as string];
     return result;
   };
@@ -169,24 +254,40 @@ export const adapter = (spec: ComponentSpec, define: (options?: DefineOptions) =
     let binding = initial;
     const target = node as unknown as Record<string, unknown>;
 
-    // The action can run before the spread. Set the bounds and handle count
-    // before writing live values, since changing range rebuilds the slider.
-    // Only remove dropped attributes the wrapper previously supplied.
-    const sliderAttrs = spec.name === "slider" ? new Set<string>() : null;
     const sync = (): void => {
-      if (sliderAttrs) for (const key of ["min", "max", "step", "range"]) {
-        const value = toAttribute(attributes.get(key)!.type, binding.props[key]);
-        if (value !== undefined) {
-          sliderAttrs.add(key);
-          if (node.getAttribute(key) !== value) node.setAttribute(key, value);
-        } else if (sliderAttrs.delete(key)) node.removeAttribute(key);
+      // The action can run before the spread. Element-specific steps run
+      // first; then shadowed default attributes; then live values.
+      hooks?.attrs?.(node, binding.props);
+      for (const [key, attribute] of attributes) {
+        if (!attribute.shadowed) continue;
+        const raw = binding.props[key];
+        if (raw === undefined) continue;
+        const value = attrValue(attribute.type, raw);
+        if (value === undefined) node.removeAttribute(attribute.name);
+        else if (node.getAttribute(attribute.name) !== value) node.setAttribute(attribute.name, value);
       }
-      writeDefaults(node, described, (key) => binding.props[key]);
-      writeLive(node, described, (property) => binding.live[property]);
+      if (!hooks?.live?.(target, binding, properties)) for (const property of properties) {
+        const value = binding.live[property];
+        if (value !== undefined && target[property] !== value) target[property] = value;
+      }
     };
 
+    const adoptEdit = (): void => {
+      const edited = hydrationEdits.get(node);
+      if (!edited) return;
+      binding = { ...binding, live: { ...binding.live } };
+      for (const property of edited) {
+        const value = target[property];
+        if (value === binding.live[property]) continue;
+        binding.live[property] = value;
+        binding.set[property]?.(value);
+      }
+    };
+    adoptEdit();
     sync();
     define({ prefix: getPrefix() });
+    adoptEdit();
+    finishHydration(node);
     sync();
 
     const listeners = events.map((event) => {
@@ -221,14 +322,15 @@ export const adapter = (spec: ComponentSpec, define: (options?: DefineOptions) =
 export const declaration = (
   spec: DeclarationSpec
 ): { tag: string; attributes: (props: Record<string, unknown>) => Record<string, unknown> } => {
-  const attributes = describeDeclaration(spec);
+  const attributes = new Map<string, Attr>();
+  for (const [name, a] of Object.entries(spec.attributes)) attributes.set(camel(name), { name, type: a.type, shadowed: false });
   return {
     tag: `${getPrefix()}-${spec.name}`,
     attributes: (props) => {
       const result: Record<string, unknown> = {};
       for (const [key, value] of Object.entries(props)) {
         const attribute = attributes.get(key);
-        result[attribute ? attribute.name : key] = attribute ? toAttribute(attribute.type, value) : value;
+        result[attribute ? attribute.name : key] = attribute ? attrValue(attribute.type, value) : value;
       }
       return result;
     },
