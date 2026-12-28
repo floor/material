@@ -86,6 +86,16 @@ export const unionCheckScripts = (
 ): Readonly<Record<string, string>> | undefined =>
   baseScripts ? { ...baseScripts, ...headScripts } : headScripts;
 
+/** Existing script names whose definition changed in the candidate. */
+export function changedCheckDefinitions(
+  base?: Readonly<Record<string, string>>,
+  head?: Readonly<Record<string, string>>,
+): string[] {
+  return base && head ? Object.keys(base).filter(name =>
+    /^[a-zA-Z0-9][a-zA-Z0-9._:/-]*$/.test(name) && Object.hasOwn(head, name) && base[name] !== head[name],
+  ).sort() : [];
+}
+
 /** The lane accepts plain selector commands and comparison-bound jobs need their exact inputs. */
 export function laneCommands(picks: readonly string[], comparison: CheckComparison): string[] {
   return [...new Set(picks.flatMap(check => [

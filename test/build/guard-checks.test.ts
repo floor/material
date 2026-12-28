@@ -423,6 +423,17 @@ describe("scripts/guard-checks.ts", () => {
     expect(map.has("bun test test/build/release-automation.test.ts")).toBe(true);
   });
 
+  test("mixed package edits name an existing standalone check whose body was emptied", () => {
+    const name = "fixture-special:check";
+    const basePkg = { version: "3.17.1", scripts: { ...scripts, [name]: "bun run scripts/check-special.ts" } };
+    const headPkg = { ...basePkg, version: "3.17.2", scripts: { ...scripts, [name]: "" } };
+    const packageJsonDiff = diffPackageJson(basePkg, headPkg);
+    expect(packageJsonDiff.scriptsOnly).toBe(false);
+    const selected = selectGuardChecks({ files: ["package.json"], components, scripts: headPkg.scripts,
+      imports, matrixInputs, packageJsonDiff });
+    expect(selected.find(entry => entry.check === name)?.reasons).toContain(`package.json script ${name} changed`);
+  });
+
   test("package.json scripts-only change selects the changed script instead of the whole matrix", () => {
     const basePkg = { name: "material", version: "3.17.1", scripts: { ...scripts } };
     const headScripts = { ...scripts, "slider:check": `${scripts["slider:check"]} --strict` };

@@ -20,7 +20,7 @@ import { stripVTControlCharacters } from "node:util";
 import { pack, packBySeconds, runUnit, unitFailed, type Timings } from "../browser-checks/timings";
 import type { BrowserSpec } from "./browser-check-command";
 import { GROUPS, QUEUED_BRANCH, selectionRequiresFullGroups } from "./ci-checks";
-import { formatCheckCommand, isGateSelectorFile, laneCommands, normalizeExpectedCommand, unionCheckScripts } from "./ci-check-plan";
+import { changedCheckDefinitions, formatCheckCommand, isGateSelectorFile, laneCommands, normalizeExpectedCommand, unionCheckScripts } from "./ci-check-plan";
 import { noBrowserUnitsResult, planBrowserChecks, withBrowserSpecs, type BrowserGatePlan, type BrowserGateUnit } from "./gate-browser-plan";
 import { planDigest, readRunEvidence, RUN_SCOPES, type LanePacking, type RunItem, type RunMode, type RunScope, type RunStart } from "./gate-run-evidence";
 import { laneOfChangedFiles, parseGateLog, resolveThemeCorePaths, type MergeEvidenceRules, type ParsedGateLog } from "./merge-evidence";
@@ -78,6 +78,7 @@ export interface RenderGateLogOptions {
   fullCi?: string;
   fullCiCheck?: FullCiChecker;
   extraRecords?: readonly RunRecord[];
+  changedChecks?: readonly string[];
   browserPlan?: BrowserGatePlan;
   /** Rules and changed files used to derive the lane; when supplied, a mismatched lane is refused. */
   rules?: MergeEvidenceRules;
@@ -461,6 +462,8 @@ export function renderGateLog(options: RenderGateLogOptions): string {
     `Total: ${total} s`,
   );
   if (failureDetails.length) lines.push("", "Failure diagnostics", "", ...failureDetails);
+  const changedChecks = options.changedChecks?.filter(check => jobs.some(job => job.check === check));
+  if (changedChecks?.length) lines.push("", `Changed check scripts: ${changedChecks.map(check => `\`${check}\``).join(", ")}`);
   lines.push("", signature.trim());
   return `${lines.join("\n")}\n`;
 }
@@ -1297,6 +1300,7 @@ async function renderSubcommand(argv: readonly string[]): Promise<number> {
     jobs,
     records,
     extraRecords,
+    changedChecks: changedCheckDefinitions(readHeadPackageScripts(plan.base), readHeadPackageScripts(plan.head)),
     size,
     signature,
     fullCi,

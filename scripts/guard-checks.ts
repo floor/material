@@ -702,7 +702,7 @@ export function selectGuardChecks({ files, labels = [], components, scripts, imp
   const manifestFiles = files.filter((file) => /^scripts\/ci-checks\/[a-z0-9-]+\.json$/.test(file));
   const narrowCiChecks = (files.includes("scripts/ci-checks.ts") || manifestFiles.length > 0) && ciChecksDiff?.entriesOnly === true;
   const coveredCheckScripts = new Set<string>();
-  if (narrowPackageJson && packageJsonDiff) {
+  if (packageJsonDiff) {
     for (const name of packageJsonDiff.added) {
       if (!isGuardCheckScript(name)) continue;
       add(name, `package.json script ${name} added`);
@@ -889,7 +889,7 @@ export function selectGuardChecks({ files, labels = [], components, scripts, imp
       add(name, `browser check file ${file} in the head's package.json scripts`);
     }
   }
-  if (narrowPackageJson && packageJsonDiff) {
+  if (packageJsonDiff) {
     for (const name of [...packageJsonDiff.added, ...packageJsonDiff.changed]) {
       if (isGuardCheckScript(name)) explicitlyNamed.add(name);
     }
