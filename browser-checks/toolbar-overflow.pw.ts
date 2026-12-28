@@ -161,11 +161,11 @@ test.beforeAll(async () => {
   const realEntryOutput = realOutputs.find((output) => output.kind === "entry-point");
   assert.ok(realEntryOutput, "the real selective entry has an entry chunk");
   realModule = realEntryOutput.text;
-  const lazyMenuChunk = realOutputs.filter((output) => output.kind !== "entry-point" && output.text.includes("--mtrl-menu-ready"));
+  const lazyMenuChunk = realOutputs.filter((output) => output.kind !== "entry-point" && output.text.includes("--mtrl-menu-ready:"));
   assert.equal(lazyMenuChunk.length, 1, "one split chunk carries the deferred menu stylesheet");
   realMenuChunk = `/real/${lazyMenuChunk[0]!.name}`;
-  assert.ok(!realEntryOutput.text.includes("--mtrl-menu-ready"), "the first payload has no menu styles");
-  assert.ok(!toolbarOnlyCss.includes("--mtrl-menu-ready"), "the toolbar-only page CSS has no menu marker");
+  assert.ok(!realEntryOutput.text.includes("--mtrl-menu-ready:"), "the first payload has no menu styles");
+  assert.ok(!toolbarOnlyCss.includes("--mtrl-menu-ready:"), "the toolbar-only page CSS has no menu marker");
   for (const output of realOutputs) {
     if (output !== realEntryOutput) realChunks.set(`/real/${output.name}`, output.text);
   }
@@ -1926,7 +1926,6 @@ const mountFactoryToolbars = (page: Page, count: number): Promise<void> => page.
       variant: "floating",
       placement: "bottom",
       ariaLabel: `Factory ${index}`,
-      layer: "top",
       prepareMenu: (opener: HTMLElement) => api.adoptStyle(opener.getRootNode(), "menu"),
       items: labels.map((ariaLabel) => ({ ariaLabel, icon })),
     });
@@ -2197,7 +2196,7 @@ for (const fallback of [false, true] as const) {
     await mountRealToolbar(page, fallback);
     const inspect = () => page.evaluate(() => {
       const root = document.getElementById("bar")!.shadowRoot!;
-      const hasMarker = (text: string) => text.includes("--mtrl-menu-ready");
+      const hasMarker = (text: string) => text.includes("--mtrl-menu-ready:");
       const ruleText = (sheet: CSSStyleSheet): string => Array.from(sheet.cssRules).map((rule) => rule.cssText).join("");
       const menuSheets = root.adoptedStyleSheets.filter((sheet) => hasMarker(ruleText(sheet))).length;
       const menuStyles = Array.from(root.querySelectorAll("style")).filter((style) => hasMarker(style.textContent ?? "")).length;

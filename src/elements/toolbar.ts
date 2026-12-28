@@ -47,7 +47,6 @@ const create = (config: ToolbarConfig & { hasFab?: boolean; hasOverflow?: boolea
   const { hasFab, hasOverflow, ...rest } = config;
   const toolbar = createToolbar({
     ...rest,
-    layer: "top",
     prepareMenu: (opener) => adoptStyle(opener.getRootNode(), "menu"),
     items: [document.createElement("slot")],
     fab: hasFab ? namedSlot("fab") : undefined,

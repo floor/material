@@ -105,15 +105,9 @@ export interface ToolbarConfig extends BaseComponentConfig {
   overflow?: (opener: HTMLElement) => unknown;
 
   /**
-   * Renders an owned overflow menu in the top layer beside its opener, inside
-   * the opener's root. `<m-toolbar>` sets it so the menu keeps the shadow
-   * root's styles.
-   */
-  layer?: "top";
-
-  /**
    * Loads the styles an owned overflow menu needs into the opener's root
-   * before the menu opens.
+   * before the menu opens. An owned menu is rendered at the top layer inside
+   * that root so it keeps its styles.
    * @internal
    */
   prepareMenu?: (opener: HTMLElement) => unknown;

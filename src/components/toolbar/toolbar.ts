@@ -230,12 +230,10 @@ const createToolbar = (config: ToolbarConfig = {}): ToolbarComponent => {
     page = current.filter(item => !(generated in item));
     return true;
   };
-  const activeId = (): string | null => {
-    const active = live && (live.element.getRootNode() as { activeElement?: Element | null }).activeElement;
-    return (active && live!.element.contains(active) && active.closest("[data-id]")?.getAttribute("data-id")) || null;
-  };
+  const activeId = (): string | null =>
+    live?.element?.querySelector<HTMLElement>("[data-id]:focus-within")?.getAttribute("data-id") ?? null;
   const lookup = (id: string): HTMLElement | undefined =>
-    [...live!.element.querySelectorAll<HTMLElement>("[data-id]")].find(row => row.getAttribute("data-id") === id);
+    [...(live?.element?.querySelectorAll<HTMLElement>("[data-id]") ?? [])].find(row => row.getAttribute("data-id") === id);
   const update = (): void => {
     if (!live) return;
     sync();
@@ -282,7 +280,7 @@ const createToolbar = (config: ToolbarConfig = {}): ToolbarComponent => {
       if (loading !== end) return;
       end();
       if (!menuAlive || !moved.length || !root.isConnected || root.classList.contains(`${block}--hidden`)) return;
-      const target = module.default({ layer: settings.layer, opener: overflowButton!, items: rows() });
+      const target = module.default({ layer: settings.prepareMenu ? "top" : undefined, opener: overflowButton!, items: rows() });
       bind(target);
       resources.add(() => target.destroy());
       target.open(event, event instanceof MouseEvent && event.detail === 0 ? "keyboard" : "mouse");
@@ -405,11 +403,13 @@ const createToolbar = (config: ToolbarConfig = {}): ToolbarComponent => {
         ? focusedOriginal
         : null;
       const old = moved;
+      const menuFocused = !!live?.element?.matches(":focus-within");
       for (const element of old) park(element, false);
       for (const element of nextMoved) park(element, true);
       if (overflowButton && !more) {
         loading?.();
-        if (focus(overflowButton)) {
+        if (live?.isOpen() && !returning) live.close(undefined, false);
+        if (focus(overflowButton) || (menuFocused && !returning)) {
           const enabled = (element: HTMLElement | null | undefined): element is HTMLElement =>
             !!element && list.includes(element) && !disabled(element);
           const pick = (enabled(remembered) && remembered) || old.find(enabled) || list.find(enabled) || bar;
