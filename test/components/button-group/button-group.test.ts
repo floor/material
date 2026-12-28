@@ -4,6 +4,7 @@ import { installGlobals } from "../../dom-globals";
 import { corner } from "../../utils/corner";
 import { describe, it, expect, beforeEach, afterEach } from "bun:test";
 import { JSDOM } from "jsdom";
+import { clearGlobalDefaults, setComponentDefaults } from "../../../src/core/config/global";
 
 // Set up JSDOM environment
 let dom: JSDOM;
@@ -31,7 +32,10 @@ beforeEach(() => {
   }, () => dom.window.close());
 });
 
-afterEach(() => restoreDOM?.());
+afterEach(() => {
+  clearGlobalDefaults();
+  restoreDOM?.();
+});
 
 // Import after setting up JSDOM
 import createButtonGroup from "../../../src/components/button-group/button-group";
@@ -203,6 +207,22 @@ describe("Button Group Component", () => {
       ).toBe(false);
     });
 
+    it("should normalize empty and invalid variants at initial creation", () => {
+      for (const bad of ["", "bogus"]) {
+        const buttonGroup = createButtonGroup({
+          buttons: [{ text: "Test" }],
+          variant: bad as any,
+        });
+        expect(buttonGroup.getVariant()).toBe("outlined");
+        expect(buttonGroup.element.getAttribute("data-variant")).toBe("outlined");
+        expect(buttonGroup.element.classList.contains("mtrl-button-group--outlined")).toBe(true);
+        expect(buttonGroup.element.classList.contains(`mtrl-button-group--${bad}`)).toBe(false);
+        expect(buttonGroup.buttons[0].element.classList.contains("mtrl-button--outlined")).toBe(true);
+        expect(buttonGroup.buttons[0].element.classList.contains(`mtrl-button--${bad}`)).toBe(false);
+        buttonGroup.destroy();
+      }
+    });
+
     it("should normalize empty and invalid variants to outlined", () => {
       const buttonGroup = createButtonGroup({
         buttons: [{ text: "Test" }],
@@ -315,6 +335,20 @@ describe("Button Group Component", () => {
       ).toBe(true);
     });
 
+    it("should normalize empty and invalid densities at initial creation", () => {
+      for (const bad of ["", "tiny"]) {
+        const buttonGroup = createButtonGroup({
+          buttons: [{ text: "Test" }],
+          density: bad as any,
+        });
+        expect(buttonGroup.getDensity()).toBe("default");
+        expect(buttonGroup.element.getAttribute("data-density")).toBe("default");
+        expect(buttonGroup.element.classList.contains(`mtrl-button-group--density-${bad}`)).toBe(false);
+        expect(buttonGroup.element.style.getPropertyValue("--mtrl-density")).toBe("");
+        buttonGroup.destroy();
+      }
+    });
+
     it("should normalize empty and invalid densities to default", () => {
       const buttonGroup = createButtonGroup({
         buttons: [{ text: "Test" }],
@@ -329,6 +363,59 @@ describe("Button Group Component", () => {
         expect(buttonGroup.element.classList.contains("mtrl-button-group--density-compact")).toBe(false);
       }
       buttonGroup.destroy();
+    });
+  });
+
+  describe("Global defaults", () => {
+    const setDefaults = setComponentDefaults as (name: string, config: Record<string, unknown>) => void;
+
+    it("uses valid configured global defaults as fallback for empty or invalid values", () => {
+      setDefaults("button-group", { variant: "tonal", density: "compact" });
+      try {
+        for (const [variant, density] of [["", "tiny"], ["bogus", ""], ["bogus", "tiny"]] as const) {
+          const buttonGroup = createButtonGroup({
+            buttons: [{ text: "Test" }],
+            variant: variant as any,
+            density: density as any,
+          });
+          expect(buttonGroup.getVariant()).toBe("tonal");
+          expect(buttonGroup.getDensity()).toBe("compact");
+          expect(buttonGroup.element.getAttribute("data-variant")).toBe("tonal");
+          expect(buttonGroup.element.classList.contains("mtrl-button-group--tonal")).toBe(true);
+          expect(buttonGroup.element.getAttribute("data-density")).toBe("compact");
+          expect(buttonGroup.element.classList.contains("mtrl-button-group--density-compact")).toBe(true);
+          expect(buttonGroup.element.style.getPropertyValue("--mtrl-density")).toBe("-2");
+          expect(buttonGroup.buttons[0].element.classList.contains("mtrl-button--tonal")).toBe(true);
+          buttonGroup.destroy();
+        }
+        const omitted = createButtonGroup({ buttons: [{ text: "Test" }] });
+        expect(omitted.getVariant()).toBe("tonal");
+        expect(omitted.getDensity()).toBe("compact");
+        expect(omitted.element.getAttribute("data-variant")).toBe("tonal");
+        expect(omitted.element.getAttribute("data-density")).toBe("compact");
+        omitted.destroy();
+      } finally {
+        clearGlobalDefaults();
+      }
+    });
+
+    it("ignores invalid configured global defaults and keeps the built-in defaults", () => {
+      setDefaults("button-group", { variant: "bogus", density: "tiny" });
+      try {
+        const buttonGroup = createButtonGroup({
+          buttons: [{ text: "Test" }],
+          variant: "" as any,
+          density: "" as any,
+        });
+        expect(buttonGroup.getVariant()).toBe("outlined");
+        expect(buttonGroup.getDensity()).toBe("default");
+        expect(buttonGroup.element.getAttribute("data-variant")).toBe("outlined");
+        expect(buttonGroup.element.getAttribute("data-density")).toBe("default");
+        expect(buttonGroup.buttons[0].element.classList.contains("mtrl-button--outlined")).toBe(true);
+        buttonGroup.destroy();
+      } finally {
+        clearGlobalDefaults();
+      }
     });
   });
 
@@ -906,31 +993,3 @@ describe("Button group selection (Material 3 kinds)", () => {
   });
 });
 
-describe("Button group custom element normalization", () => {
-  it("normalizes empty and invalid variant/density attributes on <m-button-group>", async () => {
-    const { defineButtonGroup } = await import("../../../src/elements/button-group");
-    const tag = "m-button-group";
-    if (!dom.window.customElements.get(tag)) defineButtonGroup();
-
-    const host = document.createElement(tag) as HTMLElement & { instance?: any };
-    host.innerHTML = '<m-button-group-item value="a">A</m-button-group-item>';
-    document.body.appendChild(host);
-
-    for (const bad of ["", "bogus"]) {
-      host.setAttribute("variant", bad);
-      const root = host.shadowRoot?.querySelector(".mtrl-button-group") ?? host.querySelector(".mtrl-button-group");
-      expect(root).not.toBeNull();
-      expect(root!.getAttribute("data-variant")).toBe("outlined");
-      expect(root!.classList.contains("mtrl-button-group--outlined")).toBe(true);
-      expect(root!.classList.contains(`mtrl-button-group--${bad}`)).toBe(false);
-    }
-    for (const bad of ["", "tiny"]) {
-      host.setAttribute("density", bad);
-      const root = host.shadowRoot?.querySelector(".mtrl-button-group") ?? host.querySelector(".mtrl-button-group");
-      expect(root).not.toBeNull();
-      expect(root!.getAttribute("data-density")).toBe("default");
-      expect(root!.classList.contains(`mtrl-button-group--density-${bad}`)).toBe(false);
-    }
-    host.remove();
-  });
-});
