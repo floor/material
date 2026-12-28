@@ -443,7 +443,7 @@ describe("publish.yml release-on-merge, tag guards, and rollback wiring", () => 
     expect(tagPublishStep?.run).toContain("npm latest drifted before publish");
 
     const ghJob = workflow.jobs["release-github"]!;
-    expect(ghJob.permissions).toEqual({ contents: "write" });
+    expect(ghJob.permissions).toEqual({ contents: "write", issues: "write", "pull-requests": "read" });
 
     const rollbackVerify = workflow.jobs["rollback-verify"]!;
     expect(rollbackVerify.if).toContain("github.ref == 'refs/heads/main'");

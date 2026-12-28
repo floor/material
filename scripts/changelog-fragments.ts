@@ -25,6 +25,8 @@ import { readdirSync } from "node:fs";
 import { readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { checkForwardMergeVersionFloor } from "./release/forward-merge";
+import { githubCreditApi, handlesFromCommitAuthors, outsideCreditErrors } from "./outside-credit";
+import { changelogSection } from "./release-notes";
 
 export const FRAGMENT_DIR = ".changes";
 export const SECTION_ORDER = ["Added", "Changed", "Deprecated", "Removed", "Fixed", "Security"] as const;
@@ -326,6 +328,54 @@ export function assemble(
 const isChangelogStyleBranch = (branch: string): boolean =>
   branch === "docs/changelog-style" || branch === "refs/heads/docs/changelog-style";
 const isReleaseBranch = (branch: string): boolean => branch === "release" || branch.startsWith("release/") || branch.startsWith("refs/heads/release/");
+const isReleasePullRequest = (branch: string, baseRef: string | undefined, labels: string | undefined): boolean =>
+  isReleaseBranch(branch) || (baseRef === "main" && branch === "next") ||
+  (baseRef === "main" && (labels ?? "").split(",").some(label => label.trim() === "release"));
+
+/** Previous release tag in a CHANGELOG comparison link, e.g. v3.23.15 for 3.24.0. */
+export function previousReleaseTag(changelog: string, version: string): string | undefined {
+  const escaped = version.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const match = new RegExp(
+    `^\\[${escaped}\\]: https://github\\.com/floor/material/compare/v(\\d+\\.\\d+\\.\\d+(?:-[0-9A-Za-z.-]+)?)\\.\\.\\.v${escaped}\\s*$`,
+    "m",
+  ).exec(changelog);
+  return match?.[1] ? `v${match[1]}` : undefined;
+}
+
+interface ReleaseCommit {
+  sha: string;
+  email: string;
+  name: string;
+}
+
+async function releaseCreditErrors(head: string): Promise<string[]> {
+  let version: string;
+  try {
+    const pkg = JSON.parse(await git(["show", `${head}:package.json`])) as { version?: unknown };
+    if (typeof pkg.version !== "string") return [];
+    version = pkg.version;
+  } catch {
+    return [];
+  }
+  if (!/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(version)) return [];
+  const changelog = await git(["show", `${head}:CHANGELOG.md`]);
+  let section: string;
+  try {
+    section = changelogSection(changelog, version);
+  } catch {
+    // Missing or empty sections are reported by the release rehearsal.
+    return [];
+  }
+  const previous = previousReleaseTag(changelog, version);
+  if (!previous) return [];
+  const raw = await git(["log", `${previous}..${head}`, "--format=%H%x09%ae%x09%an%x00"]);
+  const commits: ReleaseCommit[] = raw.split("\0").map(record => record.trim()).filter(Boolean).map(record => {
+    const [sha = "", email = "", ...name] = record.split("\t");
+    return { sha, email, name: name.join("\t") };
+  });
+  const handles = await handlesFromCommitAuthors(commits, githubCreditApi().commitAuthor);
+  return outsideCreditErrors(section, version, handles);
+}
 
 type MainSync = {
   allowChangelog: boolean;
@@ -671,6 +721,9 @@ async function checkCommand(): Promise<void> {
     for (const path of verified.handResolved) {
       if (!verified.sourcePaths.has(path)) errors.push(`${path}: add a fragment or include "${resolutionPrefix}${path}" in the PR body`);
     }
+  }
+  if (isReleasePullRequest(branch, process.env.CHANGELOG_BASE_REF, process.env.CHANGELOG_PR_LABELS)) {
+    errors.push(...await releaseCreditErrors(head));
   }
   if (errors.length > 0) {
     for (const error of errors) console.error(`changelog:check: ${error}`);

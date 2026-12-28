@@ -2,6 +2,8 @@
 // delayed signal arrives after a newer review, CI run or push.
 import { isIgnoredCiLabelRun, isOutsideContributor, isTeamLogin, matchesPullRequestRun, readCommitAgentTrailer, requiresOutsideCommitTrailer } from "./main-ci-proof";
 import { CLAIM_LABEL, CLOSING_ISSUES_QUERY, WAITING_ON_AUTHOR_LABEL, carriedPullNumbers, checkOutsideClaims, fixedIssueResult, isClaimExemptPull, linkedIssueResult, overLimitNotice, parseClosingIssuesReferencesResponse } from "./outside-claims";
+import { collectReservations, greetPull, moveToNext, shouldMoveToNext } from "./outside-greeting.mjs";
+import { isMerged, landedInBranch, remindWaitingAuthor, thankCarriedOutsidePulls, thankLandedPull } from "./outside-thanks";
 import { detectLab } from "./release-on-merge";
 
 const repository = "floor/material";
@@ -28,6 +30,9 @@ interface Pull {
   title?: string | null;
   closingIssuesReferences?: number[];
   merged?: boolean;
+  merged_at?: string | null;
+  closed_at?: string | null;
+  merge_commit_sha?: string | null;
 }
 
 interface Comment {
@@ -56,10 +61,13 @@ interface Run {
 }
 
 interface Delivery {
+  action?: string;
+  schedule?: string;
   workflow_run?: Run;
-  check_suite?: { head_sha: string };
-  check_run?: { head_sha: string };
+  check_suite?: { head_sha: string; id?: number; pull_requests?: unknown };
+  check_run?: { head_sha: string; id?: number; pull_requests?: unknown };
   issue?: { number: number; pull_request?: unknown };
+  comment?: unknown;
 }
 
 function outside(pr: Pull): boolean {
@@ -200,6 +208,18 @@ async function targets(api: Request, event: string, data: Delivery): Promise<Pul
   const pulls = await list<Pull>(api, "pulls?state=open");
   const selected = pulls.filter(pr => event === "schedule" || pr.head.sha === sha);
   if (closed) selected.push(closed);
+  if (event === "schedule") {
+    // Recover a closing signal that waited for approval or arrived before the
+    // workflow could run: inspect the most recently updated closed pull requests.
+    const response = await api("pulls?state=closed&sort=updated&direction=desc&per_page=30");
+    if (!response.ok) throw new Error(`GET pulls?state=closed returned ${response.status}`);
+    const recent = await response.json();
+    if (!Array.isArray(recent)) throw new Error("GET pulls?state=closed did not return an array");
+    for (const pr of recent as Pull[]) {
+      if (pr.user?.type === "Bot") continue;
+      if (!selected.some(existing => existing.number === pr.number)) selected.push(pr);
+    }
+  }
   return selected;
 }
 
@@ -528,6 +548,17 @@ export async function reconcile(api: Request, event: string, data: Delivery, now
       errors.push(`status ${sha.slice(0, 12)}: ${errorMessage(error)}`);
     }
   }
+  const branchCache = new Map<string, Promise<string | null>>();
+  for (const pr of pulls) {
+    if (pr.state !== "closed" || outside(pr) || !isMerged(pr) || carriedPullNumbers(pr.body).size === 0) continue;
+    try {
+      if (await landedInBranch(api, pr, pr.base?.ref ?? "next", branchCache)) {
+        await thankCarriedOutsidePulls(api, pr);
+      }
+    } catch (error) {
+      errors.push(`PR #${pr.number} carried thanks: ${errorMessage(error)}`);
+    }
+  }
   if (!external.length && event !== "schedule") {
     if (errors.length) throw new Error(`Reconcile completed with ${errors.length} error(s):\n${errors.join("\n")}`);
     return;
@@ -544,9 +575,28 @@ export async function reconcile(api: Request, event: string, data: Delivery, now
       if (pr.state !== "open") {
         changes.set(n, "");
         await label(api, pr, []);
+        if (isMerged(pr) && await landedInBranch(api, pr, pr.base?.ref ?? "next", branchCache)) {
+          await thankLandedPull(api, pr);
+        }
         continue;
       }
+      let movedToNext = false;
+      if (shouldMoveToNext(pr, repository)) {
+        movedToNext = await moveToNext(api, pr, repository);
+        if (movedToNext) pr.base = { ...pr.base, ref: "next" };
+      }
+      if (event === "schedule") {
+        await greetPull(api, pr, async () => {
+          const context = await collectReservations(api, pr, openPulls, repository);
+          return { ...context, movedToNext };
+        });
+      }
       const detail = await loadClaimDetail(api, pr, now);
+      if (detail.result.state === "waiting-on-author") {
+        const lastActivity = lastAuthorActivityAt(pr, detail.comments, detail.reviews, detail.commits, now);
+        const waited = waitingMsSinceActivity(detail.result.waitingPeriods, lastActivity, now);
+        await remindWaitingAuthor(api, pr, waited);
+      }
       details.set(n, detail);
       const result = detail.result;
       const sha = pr.head.sha;
@@ -571,8 +621,11 @@ export async function reconcile(api: Request, event: string, data: Delivery, now
 }
 
 if (import.meta.main) {
+  const apiBase = (process.env.GITHUB_API_URL || "https://api.github.com").replace(/\/$/, "");
+  const graphqlUrl = process.env.GITHUB_GRAPHQL_URL
+    || (process.env.GITHUB_API_URL ? `${apiBase}/graphql` : "https://api.github.com/graphql");
   const api: Request = async (path, method = "GET", data) => {
-    const response = await fetch(path === "graphql" ? "https://api.github.com/graphql" : `https://api.github.com/repos/${repository}/${path}`, {
+    const response = await fetch(path === "graphql" ? graphqlUrl : `${apiBase}/repos/${repository}/${path}`, {
       method, redirect: "error", signal: AbortSignal.timeout(15_000),
       headers: {
         Authorization: "Bearer " + process.env.GITHUB_TOKEN,

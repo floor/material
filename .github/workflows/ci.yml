@@ -537,6 +537,8 @@ jobs:
           CHANGELOG_BASE_REF: ${{ github.event.pull_request.base.ref }}
           CHANGELOG_HEAD: ${{ github.event.pull_request.head.sha }}
           CHANGELOG_PR_BODY: ${{ github.event.pull_request.body }}
+          CHANGELOG_PR_LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+          GITHUB_TOKEN: ${{ github.token }}
         run: bun run changelog:check
       - name: Tests
         run: bun test --isolate

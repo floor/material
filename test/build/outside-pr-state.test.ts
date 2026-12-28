@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { outsideState, reconcile } from "../../scripts/outside-pr-state";
+import { landedMarker, landedMessage, waitingReminderMarker, waitingReminderMessage } from "../../scripts/outside-thanks";
 
 const hour = 3_600_000;
 const opened = Date.parse("2026-12-15T00:00:00Z");
@@ -118,10 +119,16 @@ function fixture(pulls: TestPull[] = [pr], comments = [] as typeof approvals, re
       writes.push([method, path, data]);
       if (path === "labels") labels.push(data as { name: string });
       if (path === "issues") return Response.json({ ...queue, node_id: "issue" });
+      const commentsMatch = /^issues\/(\d+)\/comments$/.exec(path.split("?")[0]);
+      if (commentsMatch && method === "POST") {
+        comments.push({ body: (data as { body: string }).body, created_at: at(0.5), user: { login: "github-actions[bot]", type: "Bot" } });
+      }
       return Response.json({});
     }
     const route = path.split("?")[0];
-    if (route === "pulls") return Response.json(pulls);
+    if (route === "pulls") {
+      return Response.json(path.includes("state=closed") ? pulls.filter(pull => pull.state === "closed") : pulls);
+    }
     if (route === "labels") return Response.json(labels);
     if (route === "issues") return Response.json([]);
     if (route === "pulls/42") return Response.json(pulls[0]);
@@ -190,7 +197,7 @@ describe("outside PR delivery", () => {
     expect(writes).toContainEqual(["POST", "statuses/" + sha, expect.objectContaining({ state: "pending" })]);
   });
 
-  test("a scheduled sweep creates and pins once, removes closed entries and never provisions or applies outside/overdue", async () => {
+  test("a scheduled sweep creates and pins once, greets once, removes closed entries and never provisions or applies outside/overdue", async () => {
     const { api, writes } = fixture([pr], [wait], [], true);
     await reconcile(api, "schedule", {}, opened + 20 * hour);
     await reconcile(api, "schedule", {}, opened + 20 * hour);
@@ -204,6 +211,151 @@ describe("outside PR delivery", () => {
     expect(patch).toContain("- #42 — outside/waiting-on-author");
     expect(patch).not.toContain("- #5");
     expect(patch).toContain("footer");
+    expect(writes.filter(w => Array.isArray(w) && w[1] === "issues/42/comments")).toHaveLength(1);
+  });
+
+  test("a waiting pull request gets one friendly reminder on day 10, not before, and stays open at day 14", async () => {
+    const { api, writes } = fixture([{ ...pr, body: "" }], [wait], [], true);
+    const day = 24 * hour;
+    await reconcile(api, "schedule", {}, opened + 9 * day);
+    expect(writes.filter(w => Array.isArray(w) && w[1] === "issues/42/comments" &&
+      String((w[2] as { body?: string })?.body).includes(waitingReminderMarker(42)))).toEqual([]);
+    await reconcile(api, "schedule", {}, opened + 10 * day + hour);
+    const reminder = writes.filter(w => Array.isArray(w) && w[1] === "issues/42/comments" &&
+      String((w[2] as { body?: string })?.body).includes(waitingReminderMarker(42)));
+    expect(reminder).toEqual([["POST", "issues/42/comments", {
+      body: `${waitingReminderMarker(42)}\n\n${waitingReminderMessage("contributor")}`,
+    }]]);
+    await reconcile(api, "schedule", {}, opened + 11 * day);
+    expect(writes.filter(w => Array.isArray(w) && w[1] === "issues/42/comments" &&
+      String((w[2] as { body?: string })?.body).includes(waitingReminderMarker(42)))).toHaveLength(1);
+    const late = fixture([{ ...pr, body: "" }], [wait], [], true);
+    await reconcile(late.api, "schedule", {}, opened + 14 * day + hour);
+    expect(late.writes.filter(w => Array.isArray(w) && w[1] === "issues/42/comments" &&
+      String((w[2] as { body?: string })?.body).includes(waitingReminderMarker(42)))).toEqual([]);
+  });
+
+  test("a merged outside pull request gets one thank-you comment, also when the job runs twice", async () => {
+    const closed = {
+      ...pr, state: "closed", merged: true, merged_at: at(15), merge_commit_sha: "a".repeat(40),
+      base: { ref: "next", repo: { full_name: "floor/material" } },
+    };
+    const comments: Record<string, unknown>[] = [];
+    const writes: unknown[] = [];
+    const labels = ["needs-review", "maintainer-fixing", "waiting-on-author", "ready-to-merge", "claimed"]
+      .map(suffix => ({ name: "outside/" + suffix }));
+    const api = async (path: string, method = "GET", data?: unknown) => {
+      if (path === "graphql") {
+        return Response.json({ data: { repository: { pinnedIssues: { nodes: [{ issue: queue }] } } } });
+      }
+      if (method !== "GET") {
+        writes.push([method, path.split("?")[0], data]);
+        if (path.startsWith("issues/42/comments")) {
+          comments.push({ user: { login: "github-actions[bot]", type: "Bot" }, body: (data as { body: string }).body, created_at: at(16) });
+        }
+        return Response.json({});
+      }
+      const route = path.split("?")[0];
+      if (route === "pulls") return Response.json([]);
+      if (route === "pulls/42") return Response.json(closed);
+      if (route === "labels") return Response.json(labels);
+      if (route === "issues") return Response.json([]);
+      if (route === "issues/42/comments") return Response.json(comments);
+      if (route === "git/ref/heads/next") return Response.json({ object: { sha: "f".repeat(40) } });
+      if (route.startsWith("compare/")) return Response.json({ status: "ahead" });
+      if (route.endsWith("/statuses")) return Response.json([]);
+      throw new Error(path);
+    };
+    await reconcile(api, "workflow_run", { workflow_run: signal }, opened + 16 * hour);
+    await reconcile(api, "workflow_run", { workflow_run: signal }, opened + 16 * hour);
+    expect(writes.filter(w => Array.isArray(w) && w[1] === "issues/42/comments")).toEqual([
+      ["POST", "issues/42/comments", {
+        body: `${landedMarker(42)}\n\n${landedMessage("contributor", "next")}`,
+      }],
+    ]);
+  });
+
+  test("a merge button is not landing when the merge is not reachable from next: neither direct nor carried is thanked", async () => {
+    const makes = (pull: Record<string, unknown>, carried?: Record<string, unknown>) => {
+      const writes: unknown[] = [];
+      const api = async (path: string, method = "GET", data?: unknown) => {
+        if (path === "graphql") {
+          return Response.json({ data: { repository: { pinnedIssues: { nodes: [{ issue: queue }] } } } });
+        }
+        if (method !== "GET") {
+          writes.push([method, path.split("?")[0], data]);
+          return Response.json({});
+        }
+        const route = path.split("?")[0];
+        if (route === "pulls") return Response.json([]);
+        if (route === "pulls/42") return Response.json(pull);
+        if (route === "pulls/500" && carried) return Response.json(carried);
+        if (route === "labels") return Response.json([]);
+        if (route === "issues") return Response.json([]);
+        if (route === "issues/42/comments" || route === "issues/500/comments") return Response.json([]);
+        if (route === "git/ref/heads/next") return Response.json({ object: { sha: "f".repeat(40) } });
+        if (route.startsWith("compare/")) return Response.json({ status: "diverged" });
+        if (route.endsWith("/statuses")) return Response.json([]);
+        throw new Error(path);
+      };
+      return { api, writes };
+    };
+    const mergedOutside = {
+      ...pr, state: "closed", merged: true, merged_at: at(15), merge_commit_sha: "a".repeat(40),
+      base: { ref: "next", repo: { full_name: "floor/material" } },
+    };
+    const direct = makes(mergedOutside);
+    await reconcile(direct.api, "workflow_run", { workflow_run: signal }, opened + 16 * hour);
+    expect(direct.writes.filter(w => Array.isArray(w) && String(w[1]).endsWith("/comments"))).toEqual([]);
+
+    const carrier = {
+      ...pr, user: member, author_association: "MEMBER", state: "closed", merged: true, merged_at: at(15),
+      merge_commit_sha: "b".repeat(40), base: { ref: "next", repo: { full_name: "floor/material" } }, body: "Carries #500",
+    };
+    const carried = {
+      ...mergedOutside, number: 500, user: { login: "alice-contributor", type: "User" },
+      author_association: "CONTRIBUTOR", merge_commit_sha: "c".repeat(40),
+    };
+    const throughOurs = makes(carrier, carried);
+    await reconcile(throughOurs.api, "workflow_run", { workflow_run: signal }, opened + 16 * hour);
+    expect(throughOurs.writes).toEqual([]);
+  });
+
+  test("a merged pull request of ours carrying an outside pull request thanks it on that pull request", async () => {
+    const internal = {
+      ...pr, user: member, author_association: "MEMBER", state: "closed", merged: true, merged_at: at(15),
+      merge_commit_sha: "b".repeat(40),
+      base: { ref: "next", repo: { full_name: "floor/material" } }, body: "Carries #500",
+    };
+    const carried = {
+      ...pr, number: 500, state: "closed", merged: true, merged_at: at(15),
+      merge_commit_sha: "c".repeat(40),
+      user: { login: "alice-contributor", type: "User" }, author_association: "CONTRIBUTOR",
+      base: { ref: "next", repo: { full_name: "floor/material" } }, head: { ...pr.head, ref: "other" },
+    };
+    const writes: unknown[] = [];
+    const comments: Record<string, unknown>[] = [];
+    const api = async (path: string, method = "GET", data?: unknown) => {
+      if (method !== "GET") {
+        writes.push([method, path.split("?")[0], data]);
+        if (path.startsWith("issues/500/comments")) {
+          comments.push({ user: { login: "github-actions[bot]", type: "Bot" }, body: (data as { body: string }).body, created_at: at(16) });
+        }
+        return Response.json({});
+      }
+      const route = path.split("?")[0];
+      if (route === "pulls") return Response.json([]);
+      if (route === "pulls/42") return Response.json(internal);
+      if (route === "pulls/500") return Response.json(carried);
+      if (route === "issues/500/comments") return Response.json(comments);
+      if (route === "git/ref/heads/next") return Response.json({ object: { sha: "f".repeat(40) } });
+      if (route.startsWith("compare/")) return Response.json({ status: "ahead" });
+      throw new Error(path);
+    };
+    await reconcile(api, "workflow_run", { workflow_run: signal }, opened + 16 * hour);
+    expect(writes).toContainEqual(["POST", "issues/500/comments", {
+      body: `${landedMarker(500)}\n\n${landedMessage("alice-contributor", "next")}`,
+    }]);
   });
 
   test("an open outside PR labels every linked open issue it claims, ignoring examples, closed issues and PRs", async () => {
@@ -833,10 +985,12 @@ describe("outside PR delivery", () => {
     expect(source.on.pull_request_review.types).toContain("submitted");
     const raw = await read("");
     const writer = YAML.parse(raw) as { permissions: object; on: { schedule: { cron: string }[] } };
-    expect(writer.permissions).toEqual({ actions: "read", issues: "write", "pull-requests": "read", statuses: "write" });
+    expect(writer.permissions).toEqual({ actions: "read", issues: "write", "pull-requests": "write", statuses: "write" });
     expect(writer.on.schedule).toEqual([{ cron: "*/10 * * * *" }]);
     expect(raw).toContain("$GITHUB_WORKFLOW_SHA");
     expect(raw).toContain("outside-claims");
+    expect(raw).toContain("outside-thanks");
+    expect(raw).toContain("outside-greeting.mjs");
     expect(raw).not.toMatch(/checkout@|download-artifact|github\.event\.comment\.body/);
   });
 });
