@@ -409,7 +409,7 @@ test("form coverage", async ({ launchBrowser, browserName: engine }) => {
         const call = (id: string, state: string) => (document.getElementById(id) as HTMLElement & { formStateRestoreCallback(state: string): void }).formStateRestoreCallback(state);
         call("tf", "Autofill value");
         call("cb", "checked");
-        call("rd", "beta");
+        call("rd", "b");
         await new Promise((done) => setTimeout(done, 30));
         const writes = (window as unknown as { __formWrites: Array<[string, unknown]> }).__formWrites;
         return {
@@ -424,10 +424,10 @@ test("form coverage", async ({ launchBrowser, browserName: engine }) => {
       assert.deepEqual(result, {
         tf: "Autofill value",
         cb: true,
-        rd: "beta",
+        rd: "b",
         tfState: tagged("m-text-field", "Autofill value"),
         cbState: tagged("m-checkbox", "checked"),
-        rdState: tagged("m-radios", "beta"),
+        rdState: tagged("m-radios", "b"),
       });
     });
 
