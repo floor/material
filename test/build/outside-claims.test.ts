@@ -28,12 +28,13 @@ const outside = {
 };
 const numbers = (count: number) => Array.from({ length: count }, (_, index) => index + 1);
 
-test("linked issue parsing reads only bounded issue numbers from fixed link keywords", () => {
+test("linked issue parsing: outside uses closing words + sidebar links, ours uses closing words + ref/refs + #N in title", () => {
   expect([...linkedIssueNumbers(
     "FiXeS #7, #8. CLOSES floor/material#7\nrefs: https://github.com/floor/material/issues/9",
-  )]).toEqual([7, 8, 9]);
-  expect([...fixedIssueNumbers("Fixes #7\nCloses #8\nResolves #9\nRefs #10")]).toEqual([7, 8, 9]);
-  expect([...carriedPullNumbers('Fixes #7\n\nCarries #500, #501\n"Carries #502"\ncarries #503')]).toEqual([500, 501, 502]);
+  )]).toEqual([7, 8]);
+  expect([...linkedIssueNumbers("See #9", [7, 8])]).toEqual([7, 8]);
+  expect([...fixedIssueNumbers("Fixes #7\nCloses #8\nResolves #9\nRefs #10", "fix(button): handle #11")]).toEqual([7, 8, 9, 10, 11]);
+  expect([...carriedPullNumbers('Fixes #7\n\nCarries #500, #501\n"Carries #502"\ncarries #503')]).toEqual([500, 501, 502, 503]);
   const body = [
     "See #3. Prefixes #7. Fixes other/material#6. Closes https://github.com/floor/else/issues/8",
     "Fixes #0. Closes #123abc. Fixes #9007199254740992. Fixes #007.",
@@ -48,7 +49,7 @@ test("linked issue parsing reads only bounded issue numbers from fixed link keyw
   expect(carriedPullNumbers(undefined).size).toBe(0);
 });
 
-test("parser knows all GitHub closing words in any case on both sides, and ref/refs on the outside side only", () => {
+test("outside reserves with closing words or sidebar links only; ours is checked on closing words, ref/refs and #N in title", () => {
   const closingWords = [
     "fix", "FIXES", "FiXeD",
     "close", "CLOSES", "ClOsEd",
@@ -65,16 +66,27 @@ test("parser knows all GitHub closing words in any case on both sides, and ref/r
       new Set([id]),
     )).toContain(`#${id}`);
   }
-  for (const [index, word] of ["ref", "ReFs"].entries()) {
-    const id = index + 20;
-    const body = `${word} #${id}`;
-    expect([...linkedIssueNumbers(body)]).toEqual([id]);
-    expect([...fixedIssueNumbers(body)]).toEqual([]);
+  // Outside 'Ref #10' / 'Refs #10' does NOT reserve (solves roadmap mentions).
+  for (const word of ["ref", "ReFs"]) {
+    expect([...linkedIssueNumbers(`${word} #10`)]).toEqual([]);
+    expect([...fixedIssueNumbers(`${word} #10`)]).toEqual([10]);
   }
-  // Outside PR 'Refs #10': our PR 'Refs #10' passes, while ours with 'Fixes #10' conflicts.
-  const open = [ours, { ...outside, body: "Refs #10" }];
-  expect(outsideClaimConflict({ ...ours, body: "Refs #10" }, open, new Set([10]))).toBeNull();
-  expect(outsideClaimConflict({ ...ours, body: "Fixes #10" }, open, new Set([10]))).toContain("#500");
+  expect(outsideClaimConflict(
+    { ...ours, body: "Fixes #10" },
+    [ours, { ...outside, body: "Refs #10" }],
+    new Set([10]),
+  )).toBeNull();
+  // Ours with 'Ref #10' or '#10' in title DOES conflict with an outside closing link or sidebar link.
+  expect(outsideClaimConflict(
+    { ...ours, body: "Ref #10" },
+    [ours, { ...outside, body: "Fixes #10" }],
+    new Set([10]),
+  )).toContain("#500");
+  expect(outsideClaimConflict(
+    { ...ours, title: "fix(chips): corner target (#10)", body: "" },
+    [ours, { ...outside, body: "", closingIssuesReferences: [10] }],
+    new Set([10]),
+  )).toContain("#500");
 });
 
 test("outside links cap at five, while our pull request fixes are checked up to fifty", () => {
@@ -114,7 +126,7 @@ test("more than fifty fixed issues fails with a clear line instead of passing or
 test("our PR fixing an issue with an open outside PR fails with one line naming it", () => {
   const conflict = outsideClaimConflict(
     { ...ours, body: "Fixes #7" },
-    [ours, { ...outside, body: "Refs #7" }],
+    [ours, { ...outside, body: "Closes #7" }],
     new Set([7]),
   );
   expect(conflict).toBe('Fixes #7 with open outside PR #500; merge their branch into ours and add "Carries #500" to this PR body, or wait for it to close.');
@@ -166,7 +178,7 @@ test("the outside/claimed label and open pulls edge cases", () => {
   expect(six.notices[0]).toContain("more than 5");
   expect(six.notices[0]).toContain("claims none");
   expect(outsideClaimConflict({ ...ours, body: "Fixes #8" }, open, new Set([7]))).toBeNull();
-  expect(outsideClaimConflict({ ...ours, body: "Refs #7" }, open, new Set([7]))).toBeNull();
+  expect(outsideClaimConflict({ ...ours, body: "Refs #7" }, open, new Set([7]))).toContain("#500");
   expect(outsideClaimConflict({ ...ours, body: "Fixes #7" }, [ours, { ...outside, state: "closed", body: "Fixes #7" }], new Set([7]))).toBeNull();
   expect(outsideClaimConflict({ ...ours, body: "Fixes #7" }, [ours, { ...outside, body: "Fixes #7", base: { repo: { full_name: "other/material" } } }], new Set([7]))).toBeNull();
   expect(outsideClaimConflict({ ...ours, body: "Fixes #7" }, [ours, { ...outside, body: "Fixes #7", user: { login: "floor", type: "User" }, author_association: "MEMBER" }], new Set([7]))).toBeNull();

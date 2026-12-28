@@ -208,13 +208,14 @@ describe("outside PR delivery", () => {
   test("an open outside PR labels every linked open issue it claims, ignoring examples, closed issues and PRs", async () => {
     const body = [
       "Fixes #7, #8",
-      "Refs floor/material#9",
+      "Resolves floor/material#9",
       "Closes: https://github.com/floor/material/issues/10",
       "Closes #11",
+      "Refs #96",
       "<!-- Refs #99 -->",
       "`Fixes #98`",
       "```md",
-      "Refs #97",
+      "Fixes #97",
       "```",
     ].join("\n");
     const { api, writes } = fixture([{ ...pr, body }]);
@@ -245,7 +246,7 @@ describe("outside PR delivery", () => {
     for (const number of [8, 10, 11]) {
       expect(writes).not.toContainEqual(["POST", `issues/${number}/labels`, { labels: ["outside/claimed"] }]);
     }
-    for (const number of [97, 98, 99]) expect(requested).not.toContain(number);
+    for (const number of [96, 97, 98, 99]) expect(requested).not.toContain(number);
   });
 
   test("more than five linked issues claims none, reads no issues and logs one line", async () => {
@@ -439,7 +440,7 @@ describe("outside PR delivery", () => {
   });
 
   test("a scheduled sweep keeps claims backed by open outside PRs and removes stale labels", async () => {
-    const { api, writes } = fixture([{ ...pr, body: "Refs #7" }]);
+    const { api, writes } = fixture([{ ...pr, body: "Closes #7" }]);
     const labeled = [
       { number: 7, state: "open", labels: [{ name: "outside/claimed" }] },
       { number: 8, state: "open", labels: [{ name: "outside/claimed" }] },
@@ -456,7 +457,7 @@ describe("outside PR delivery", () => {
 
   for (const [name, openOther, removed] of [
     ["removes claims when the pull request closes without landing", undefined, [7, 8]],
-    ["keeps a claim while another open outside PR links the same issue", { ...pr, number: 43, body: "Refs #7" }, [8]],
+    ["keeps a claim while another open outside PR links the same issue", { ...pr, number: 43, body: "Closes #7" }, [8]],
   ] as const) {
     test(name, async () => {
       const closed = { ...pr, state: "closed", merged: false, body: "Fixes #7\nCloses #8", labels: [] };

@@ -1579,7 +1579,7 @@ describe("merge evidence", () => {
       number: 500,
       state: "open",
       head: { sha: outsideHead },
-      body: "Refs #7",
+      body: "Closes #7",
       user: { login: "alice-contributor", type: "User" },
       author_association: "FIRST_TIME_CONTRIBUTOR",
       base: { repo: { full_name: rules.repository } },

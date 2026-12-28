@@ -25,6 +25,8 @@ interface Pull {
   base: { repo: { full_name: string } };
   head: { sha: string; ref: string; repo: { id: number } | null };
   body?: string | null;
+  title?: string | null;
+  closingIssuesReferences?: number[];
   merged?: boolean;
 }
 
@@ -332,7 +334,8 @@ async function reconcileClaims(api: Request, openPulls: Pull[], details: Map<num
     if (listed.state !== "open" || !outside(listed)) continue;
     let detail = details.get(listed.number);
     const pr = detail?.pr ?? listed;
-    const links = linkedIssueResult(pr.body);
+    const closingRefs = pr.closingIssuesReferences ?? await readClosingIssuesReferences(api, pr.number);
+    const links = linkedIssueResult(pr.body, closingRefs);
     if (links.overLimit) {
       console.log(`outside claims: ${overLimitNotice(pr.number)}`);
       continue;
@@ -368,6 +371,33 @@ const start = "<!-- outside-queue:start -->";
 const end = "<!-- outside-queue:end -->";
 const empty = "No open outside pull requests.";
 interface Queue { number: number; body: string; title: string }
+
+async function readClosingIssuesReferences(api: Request, number: number): Promise<number[]> {
+  try {
+    const [owner, name] = repository.split("/");
+    const data = await graphql(
+      api,
+      `query($owner: String!, $name: String!, $number: Int!) {
+        repository(owner: $owner, name: $name) {
+          pullRequest(number: $number) {
+            closingIssuesReferences(first: 10) {
+              nodes { number repository { nameWithOwner } }
+            }
+          }
+        }
+      }`,
+      { owner, name, number },
+    );
+    const nodes = data?.repository?.pullRequest?.closingIssuesReferences?.nodes;
+    if (!Array.isArray(nodes)) return [];
+    return nodes
+      .filter((node: { number?: unknown; repository?: { nameWithOwner?: string } }) =>
+        typeof node?.number === "number" && (!node.repository?.nameWithOwner || node.repository.nameWithOwner === repository))
+      .map((node: { number: number }) => node.number);
+  } catch {
+    return [];
+  }
+}
 
 async function graphql(api: Request, query: string, variables = {}) {
   const result = await (await api("graphql", "POST", { query, variables })).json();

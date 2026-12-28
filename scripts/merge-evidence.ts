@@ -1323,7 +1323,7 @@ async function readClaimedIssues(read: Request, pull: Pull): Promise<Set<number>
   const claimed = new Set<number>();
   if (isOutsideContributor(pull)) return claimed;
   if (pull.base.ref === "main" && RELEASE_HEAD_RE.test(pull.head.ref ?? "")) return claimed;
-  const fixed = fixedIssueResult(pull.body);
+  const fixed = fixedIssueResult(pull.body, pull.title);
   if (fixed.overLimit || !fixed.issues.size) return claimed;
   for (const number of fixed.issues) {
     const isClaimed = await retryEvidenceRead(async () => {
