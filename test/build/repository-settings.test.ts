@@ -1,9 +1,17 @@
 import { expect, test } from "bun:test";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import config from "../../.github/repository-settings.json";
 import { reconcileSettings } from "../../scripts/repository-settings";
 
+const node = Bun.which("node");
+if (!node) throw new Error("The repository settings tests require Node.");
+const cli = [node, "--experimental-strip-types", fileURLToPath(new URL("../../scripts/repository-settings.ts", import.meta.url))];
+
 function fixture(
-  options: { errorMethod?: string; drift?: boolean; update?: boolean } = {},
+  options: { errorMethod?: string; drift?: boolean; update?: boolean; brokenJson?: boolean; networkError?: boolean } = {},
 ) {
   const calls: { method: string; url: string; body: unknown }[] = [];
   const logs: string[] = [];
@@ -15,6 +23,8 @@ function fixture(
     const method = init?.method ?? "GET";
     const body: unknown = typeof init?.body === "string" ? JSON.parse(init.body) : undefined;
     calls.push({ method, url, body });
+    if (options.networkError) throw new Error("Network unreachable");
+    if (options.brokenJson) return new Response("{");
     if (method === options.errorMethod) return new Response("read or update failed", { status: 503 });
     const data = url.endsWith("/fork-pr-contributor-approval") ? approvals : merge;
     if (method === "GET") return Response.json(data);
@@ -59,6 +69,18 @@ test("an API error fails the run without saying settings were applied", async ()
   }
 });
 
+test("a broken API response or network error fails before any write", async () => {
+  for (const [options, error] of [
+    [{ brokenJson: true }, /invalid repository settings JSON/],
+    [{ networkError: true }, /request failed/],
+  ] as const) {
+    const { request, calls, logs, log } = fixture(options);
+    await expect(reconcileSettings(config, "apply", "fixture", request, log)).rejects.toThrow(error);
+    expect(calls.map(call => call.method)).toEqual(["GET", "GET"]);
+    expect(logs.join("\n")).not.toContain("applied");
+  }
+});
+
 test("an update without the expected readback fails verification", async () => {
   const { request, logs, log } = fixture({ update: false });
   await expect(reconcileSettings(config, "apply", "fixture", request, log)).rejects.toThrow("differ after the update");
@@ -88,7 +110,7 @@ test("live apply and drift fail when the token is missing or blank", async () =>
 
 test("push, manual and scheduled workflow runs fail without a token", () => {
   for (const event of ["push", "workflow_dispatch", "schedule"]) {
-    const result = Bun.spawnSync([process.execPath, "scripts/repository-settings.ts"], {
+    const result = Bun.spawnSync(cli, {
       env: {
         GITHUB_ACTIONS: "true",
         GITHUB_REPOSITORY: "floor/material",
@@ -106,7 +128,7 @@ test("push, manual and scheduled workflow runs fail without a token", () => {
 });
 
 test("an explicit local dry run prints desired settings without a token", () => {
-  const cmd = [process.execPath, "scripts/repository-settings.ts", "--dry-run"];
+  const cmd = [...cli, "--dry-run"];
   const local = Bun.spawnSync(cmd, { env: {}, stdout: "pipe", stderr: "pipe" });
   expect(local.exitCode).toBe(0);
   expect(local.stdout.toString()).toContain("Dry run");
@@ -114,6 +136,23 @@ test("an explicit local dry run prints desired settings without a token", () => 
   const actions = Bun.spawnSync(cmd, { env: { GITHUB_ACTIONS: "true" }, stdout: "pipe", stderr: "pipe" });
   expect(actions.exitCode).toBe(1);
   expect(actions.stderr.toString()).toContain("--dry-run is for local use only");
+});
+
+test("the entry point rejects a missing or malformed settings file", async () => {
+  const cwd = await mkdtemp(join(tmpdir(), "material-repository-settings-"));
+  const cmd = [...cli, "--dry-run"];
+  try {
+    const missing = Bun.spawnSync(cmd, { cwd, env: {}, stdout: "pipe", stderr: "pipe" });
+    expect(missing.exitCode).toBe(1);
+    expect(missing.stderr.toString()).toContain("Could not read .github/repository-settings.json");
+    await mkdir(join(cwd, ".github"));
+    await writeFile(join(cwd, ".github", "repository-settings.json"), "{");
+    const malformed = Bun.spawnSync(cmd, { cwd, env: {}, stdout: "pipe", stderr: "pipe" });
+    expect(malformed.exitCode).toBe(1);
+    expect(malformed.stderr.toString()).toContain(".github/repository-settings.json contains invalid JSON");
+  } finally {
+    await rm(cwd, { recursive: true, force: true });
+  }
 });
 
 test("the workflow gates the only secret to the settings environment on main", async () => {
@@ -125,7 +164,7 @@ test("the workflow gates the only secret to the settings environment on main", a
     jobs: Record<string, {
       if: string;
       environment: string;
-      steps: { run?: string }[];
+      steps: { run?: string; uses?: string }[];
     }>;
   };
   expect(Object.keys(workflow.on).sort()).toEqual(["push", "schedule", "workflow_dispatch"]);
@@ -138,7 +177,8 @@ test("the workflow gates the only secret to the settings environment on main", a
   expect(job.environment).toBe("settings");
   expect(job.steps[0]?.run).toContain("git fetch --depth=1 https://github.com/floor/material.git refs/heads/main");
   expect(yaml.match(/secrets\.[A-Z_]+/g)).toEqual(["secrets.SETTINGS_TOKEN"]);
-  expect(job.steps.at(-1)?.run).toBe("bun scripts/repository-settings.ts");
+  expect(job.steps.every(step => !Object.hasOwn(step, "uses"))).toBe(true);
+  expect(job.steps.at(-1)?.run).toBe("node --experimental-strip-types scripts/repository-settings.ts");
 });
 
 test("the entry point rejects pull requests and dispatches from other refs", () => {
@@ -148,7 +188,7 @@ test("the entry point rejects pull requests and dispatches from other refs", () 
     ["workflow_dispatch", "refs/heads/next"],
     ["workflow_dispatch", "refs/tags/main"],
   ]) {
-    const result = Bun.spawnSync([process.execPath, "scripts/repository-settings.ts"], {
+    const result = Bun.spawnSync(cli, {
       env: {
         GITHUB_REPOSITORY: "floor/material",
         GITHUB_EVENT_NAME: event,

@@ -1,4 +1,8 @@
+import { readFile } from "node:fs/promises";
+import { pathToFileURL } from "node:url";
+
 const repository = "floor/material";
+const configPath = ".github/repository-settings.json";
 const repositoryUrl = `https://api.github.com/repos/${repository}`;
 const approvalUrl = `${repositoryUrl}/actions/permissions/fork-pr-contributor-approval`;
 
@@ -130,14 +134,25 @@ export async function reconcileSettings(
   log("Repository settings applied and verified.");
 }
 
-if (import.meta.main) {
+async function readConfigFile(): Promise<unknown> {
+  const text = await readFile(configPath, "utf8").catch(() => {
+    throw new Error(`Could not read ${configPath}.`);
+  });
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw new Error(`${configPath} contains invalid JSON.`);
+  }
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
     const args = process.argv.slice(2);
     const dryRun = args.length === 1 && args[0] === "--dry-run";
-    if (args.length && !dryRun) throw new Error("Usage: bun scripts/repository-settings.ts [--dry-run]");
+    if (args.length && !dryRun) throw new Error("Usage: node --experimental-strip-types scripts/repository-settings.ts [--dry-run]");
     if (dryRun) {
       if (process.env.GITHUB_ACTIONS === "true") throw new Error("--dry-run is for local use only.");
-      const desired = readConfig(await Bun.file(".github/repository-settings.json").json());
+      const desired = readConfig(await readConfigFile());
       console.log("Dry run: live settings were not checked.");
       console.log(`Desired settings: ${JSON.stringify(desired)}`);
     } else {
@@ -146,7 +161,7 @@ if (import.meta.main) {
           (GITHUB_EVENT_NAME !== "push" && GITHUB_EVENT_NAME !== "workflow_dispatch" && GITHUB_EVENT_NAME !== "schedule")) {
         throw new Error("Repository settings require a trusted main workflow run.");
       }
-      const config: unknown = await Bun.file(".github/repository-settings.json").json();
+      const config: unknown = await readConfigFile();
       await reconcileSettings(config, GITHUB_EVENT_NAME === "schedule" ? "drift" : "apply", SETTINGS_TOKEN);
     }
   } catch (error) {
