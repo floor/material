@@ -450,14 +450,10 @@ describe("the fast tier", () => {
 });
 
 describe("test pages and fixtures", () => {
-  test("a component test page selects that component plus every check naming the page", () => {
-    const carousel = pick(["test/pages/components/carousel/index.html"]);
-    expect(carousel.full).toBe(false);
-    expect(carousel.checks).toContain("carousel:check");
-
-    const rail = pick(["test/pages/components/navigation-rail/index.html"]);
-    expect(rail.full).toBe(false);
-    expect(rail.checks.length).toBeGreaterThan(0);
+  test("a component test page with a reader selects that component plus every check naming the page", () => {
+    const slider = pick(["test/pages/components/slider/index.html"]);
+    expect(slider.full).toBe(false);
+    expect(slider.checks).toContain("slider:check");
 
     const extra = select({
       files: ["test/pages/components/button/index.html"],
@@ -485,8 +481,10 @@ describe("test pages and fixtures", () => {
     expect(shared.checks.length).toBeGreaterThan(0);
   });
 
-  test("a test page or fixture without a known reader runs everything", () => {
+  test("a test page or fixture without a known reader runs everything, even for a known component", () => {
     for (const file of [
+      "test/pages/components/carousel/index.html",
+      "test/pages/components/navigation-rail/index.html",
       "test/pages/shared/unreferenced.html",
       "test/fixtures/ci-select/carousel.txt",
       "test/pages/components/nonexistent/index.html",
@@ -498,8 +496,9 @@ describe("test pages and fixtures", () => {
   });
 
   test("our own gate entrypoints apply the same test-page and fixture mapping", () => {
-    expect(selectionRequiresFullGroups({ files: ["test/pages/components/carousel/index.html"], scripts }).full).toBe(false);
+    expect(selectionRequiresFullGroups({ files: ["test/pages/components/slider/index.html"], scripts }).full).toBe(false);
     expect(selectionRequiresFullGroups({ files: ["test/fixtures/shadow-host.ts"], scripts }).full).toBe(false);
+    expect(selectionRequiresFullGroups({ files: ["test/pages/components/carousel/index.html"], scripts }).full).toBe(true);
     expect(selectionRequiresFullGroups({ files: ["test/fixtures/ci-select/carousel.txt"], scripts }).full).toBe(true);
 
     const guard = selectDiffChecks({
@@ -514,9 +513,9 @@ describe("test pages and fixtures", () => {
     expect(guard.checks.map((p) => p.check)).toContain("shadow-host:check");
   });
 
-  test("fork PRs keep the stricter rule and run everything for test pages and fixtures", () => {
-    for (const file of ["test/pages/components/carousel/index.html", "test/fixtures/shadow-host.ts"]) {
-      const result = select({
+  test("fork PRs keep the stricter rule on both next and main with CI_FAST_TIER=1", () => {
+    for (const file of ["test/pages/components/slider/index.html", "test/fixtures/shadow-host.ts"]) {
+      const onNext = select({
         files: [file],
         event: "pull_request",
         base: "next",
@@ -527,8 +526,52 @@ describe("test pages and fixtures", () => {
         imports,
         elements,
         exercises,
+        testInputs,
       });
-      expect(result.full, file).toBe(true);
+      expect(onNext.full, `next:${file}`).toBe(true);
+
+      const onMainFast = select({
+        files: [file],
+        event: "pull_request",
+        base: "main",
+        fastTier: true,
+        forkPr: true,
+        changedLines: "",
+        components,
+        scripts,
+        imports,
+        elements,
+        exercises,
+        testInputs,
+      });
+      expect(onMainFast.full, `main-fast:${file}`).toBe(true);
+    }
+  });
+
+  test("CLI select without CI_CHANGED_FILES succeeds for push, merge_group, schedule, and workflow_dispatch", () => {
+    const hostChecks = hostGroups().flatMap((group) => [...group.checks]);
+    const cases: Array<{ event: string; ref?: string; expectedFull: boolean; expectedCount: number }> = [
+      { event: "push", ref: "refs/heads/next", expectedFull: false, expectedCount: hostChecks.length },
+      { event: "push", ref: "refs/heads/main", expectedFull: true, expectedCount: every.length },
+      { event: "merge_group", expectedFull: true, expectedCount: every.length },
+      { event: "schedule", expectedFull: true, expectedCount: every.length },
+      { event: "workflow_dispatch", expectedFull: true, expectedCount: every.length },
+    ];
+    for (const c of cases) {
+      const env: Record<string, string> = {
+        PATH: process.env.PATH ?? "",
+        CI_EVENT_NAME: c.event,
+        ...(c.ref ? { CI_REF: c.ref } : {}),
+      };
+      const run = Bun.spawnSync([process.execPath, "scripts/ci-checks.ts", "select", "--json"], {
+        env,
+        stdout: "pipe",
+        stderr: "pipe",
+      });
+      expect(run.exitCode, `${c.event} ${c.ref ?? ""}: ${run.stderr.toString()}`).toBe(0);
+      const parsed = JSON.parse(run.stdout.toString().trim()) as { picks: string[] };
+      expect(parsed.picks.length, `${c.event} ${c.ref ?? ""}`).toBe(c.expectedCount);
+      if (!c.expectedFull) expect(parsed.picks).toEqual([...new Set(hostChecks)].sort());
     }
   });
 });

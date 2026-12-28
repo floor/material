@@ -461,8 +461,8 @@ const checksReadingTestInput = (file: string, testInputs?: ReadonlyMap<string, R
   return [...matched];
 };
 
-const hasTestInputFile = (files: readonly string[]): boolean =>
-  files.some((file) => file.startsWith("test/pages/") || file.startsWith("test/fixtures/"));
+const hasTestInputFile = (files?: readonly string[]): boolean =>
+  Boolean(files?.some((file) => file.startsWith("test/pages/") || file.startsWith("test/fixtures/")));
 
 /**
  * What one changed file asks for: nothing (a document, a unit test, a pin
@@ -485,12 +485,12 @@ export const classify = (
   // their readers; any page or fixture without a known reader runs everything.
   if (file.startsWith("test/pages/") || file.startsWith("test/fixtures/")) {
     const readers = checksReadingTestInput(file, testInputs);
+    if (!readers.length) return { kind: "full", why: file };
     const pageComponent = /^test\/pages\/components\/([^/]+)\//.exec(file)?.[1];
     if (pageComponent && components.has(pageComponent)) {
-      return readers.length ? { kind: "component", name: pageComponent, checks: readers } : { kind: "component", name: pageComponent };
+      return { kind: "component", name: pageComponent, checks: readers };
     }
-    if (readers.length) return { kind: "checks", checks: readers };
-    return { kind: "full", why: file };
+    return { kind: "checks", checks: readers };
   }
   // Unit tests run whole in their own job.
   if (file.startsWith("test/")) return { kind: "none" };
@@ -946,16 +946,16 @@ export const select = ({ files, event, ref, labels = [], runAll = false, fastTie
   if (!forkFast && base !== QUEUED_BRANCH) return whole(`the pull request targets ${base ?? "an unknown branch"}: only ${QUEUED_BRANCH} has a merge queue to run the full matrix before a merge`);
   if (!files.length) return whole("an empty diff: nothing says what to leave out");
   if (runAll) return whole("the workflow asked for every check");
-  if (forkFast) {
+  if (forkPr) {
     if (changedLines === undefined) return whole("the changed lines are missing");
-    if (files.some((file) => file.startsWith("test/pages/") || file.startsWith("test/fixtures/"))) return whole("a test page changed");
+    if (hasTestInputFile(files)) return whole("a test page changed");
     if (srcImportChanged(changedLines)) return whole("an import changed");
   }
   const checks = new Set<string>();
   const changed = new Set<string>();
   const sharedInputs: string[] = [];
   for (const file of files) {
-    if (forkFast && corePaths?.length && matchesCorePath(file, corePaths)) {
+    if (forkPr && corePaths?.length && matchesCorePath(file, corePaths)) {
       return whole(`${file} is a core path`);
     }
     if (scopedPatch && file === "package.json" && packageJsonVersionOnly) continue;
