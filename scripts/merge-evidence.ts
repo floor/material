@@ -866,12 +866,16 @@ function mergedReleaseSource(pull: ReleasePullSource, repository: string): boole
     (timestamp == null || datedMerge) && pull.base?.repo?.full_name === repository && FULL_SHA.test(pull.merge_commit_sha ?? "");
 }
 
-function completeReleaseSource(source: ReleaseSourceEvidence): boolean {
-  const { pull, commits } = source;
-  return commits.length > 0 && commits.length === pull.commits &&
+function completeCommitHistory(commits: unknown, total: number | undefined, head: string | undefined): commits is Commit[] {
+  return Array.isArray(commits) && Number.isSafeInteger(total) && commits.length > 0 && commits.length === total &&
+    commits.every(commit => typeof commit?.sha === "string" && FULL_SHA.test(commit.sha) &&
+      typeof commit.commit?.message === "string") &&
     new Set(commits.map(commit => commit.sha)).size === commits.length &&
-    commits.every(commit => FULL_SHA.test(commit.sha) && typeof commit.commit?.message === "string") &&
-    commits.some(commit => commit.sha === pull.head?.sha);
+    commits.some(commit => commit.sha === head);
+}
+
+function completeReleaseSource(source: ReleaseSourceEvidence): boolean {
+  return completeCommitHistory(source.commits, source.pull.commits, source.pull.head?.sha);
 }
 
 function releasePatch(files: ReleaseCommitFile[]): string | null {
@@ -915,7 +919,7 @@ async function releaseSourceLabs(input: EvidenceInput, commits: Commit[], missin
   const history = Math.max(input.commits.length, pull.commits ?? 0) >= PR_COMMITS_CAP
     ? (await readAvailable(() => input.readReleaseHistory?.(pull.base.sha, input.head) ?? null)).value
     : commits;
-  if (!history || !Number.isSafeInteger(pull.commits) || history.length === 0 || history.length !== pull.commits) {
+  if (!completeCommitHistory(history, pull.commits, input.head)) {
     missing.push("release source history could not be read completely");
     return [];
   }
@@ -1667,10 +1671,7 @@ async function readReleaseHistory(read: Request, base: string, head: string): Pr
     total = page.total_commits;
     return page.commits;
   });
-  if (!commits || commits.length !== total || !commits.some(commit => commit?.sha === head) ||
-      new Set(commits.map(commit => commit?.sha)).size !== commits.length ||
-      commits.some(commit => !FULL_SHA.test(commit?.sha) || typeof commit.commit?.message !== "string")) return null;
-  return commits;
+  return completeCommitHistory(commits, total, head) ? commits : null;
 }
 
 async function readClaimedIssues(
