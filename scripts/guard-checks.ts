@@ -106,6 +106,10 @@ export interface GuardInput {
   styleImporters?: ReadonlyMap<string, ReadonlySet<string>>;
   packageJsonDiff?: PackageJsonDiff;
   ciChecksDiff?: CiChecksDiff;
+  /** Files added (git status `A`) in the diff, or null/undefined when unreadable. */
+  addedFiles?: readonly string[] | null;
+  /** True when another check imports the new browser-checks file. */
+  importedByOtherCheck?: (file: string) => boolean;
   /** Test files present in the head tree (paths relative to the repo root). */
   testFiles?: readonly string[];
   /** Non-`test/build/` test files that read `conformance/matrix/` records (#2071). */
@@ -646,7 +650,66 @@ export function diffCiChecks(baseSource: string, headSource: string, manifestDif
   return { entriesOnly: true, checks: [...changed].sort() };
 }
 
-export function selectGuardChecks({ files, labels = [], components, scripts, imports, elements, exercises, matrixInputs, matrixChanged, styleImporters, packageJsonDiff, ciChecksDiff, testFiles, matrixReadingTests }: GuardInput): GuardCheck[] {
+const BROWSER_CHECK_FILE = /^browser-checks\/(?:on-demand\/)?[\w.-]+\.pw\.ts$/;
+
+export interface NewCheckNarrow {
+  active: boolean;
+  /** Added package.json check names, sorted. */
+  checks: string[];
+  /** New browser-checks files named by those added script lines. */
+  browserFiles: string[];
+}
+
+/** Treat an added check's script line, CI entries and new browser-checks file as the new check itself. */
+export function newCheckNarrow(input: {
+  files: readonly string[];
+  addedFiles?: readonly string[] | null;
+  scripts: Readonly<Record<string, string>>;
+  packageJsonDiff?: PackageJsonDiff;
+  ciChecksDiff?: CiChecksDiff;
+  importedByOtherCheck?: (file: string) => boolean;
+}): NewCheckNarrow {
+  const inactive: NewCheckNarrow = { active: false, checks: [], browserFiles: [] };
+  const { files, addedFiles, scripts, packageJsonDiff, ciChecksDiff, importedByOtherCheck } = input;
+  if (!addedFiles || !packageJsonDiff || !ciChecksDiff) return inactive;
+  if (!files.includes("package.json") || !packageJsonDiff.scriptsOnly) return inactive;
+  if (packageJsonDiff.added.length === 0 || packageJsonDiff.changed.length > 0 || packageJsonDiff.removed.length > 0) {
+    return inactive;
+  }
+  const manifestFiles = files.filter((file) => /^scripts\/ci-checks\/[a-z0-9-]+\.json$/.test(file));
+  if (!files.includes("scripts/ci-checks.ts") && manifestFiles.length === 0) return inactive;
+  if (!ciChecksDiff.entriesOnly || ciChecksDiff.checks.length === 0) return inactive;
+  const addedChecks = [...packageJsonDiff.added].sort();
+  if (!addedChecks.every((name) => isGuardCheckScript(name))) return inactive;
+  const ciChecks = [...ciChecksDiff.checks].sort();
+  if (addedChecks.length !== ciChecks.length || addedChecks.some((name, index) => name !== ciChecks[index])) {
+    return inactive;
+  }
+  const namedFiles = new Set<string>();
+  for (const name of addedChecks) {
+    const tokens = (scripts[name] ?? "").split(/\s+/);
+    const browserFiles = tokens.filter((token) => BROWSER_CHECK_FILE.test(token));
+    if (browserFiles.length === 0) return inactive;
+    for (const file of browserFiles) namedFiles.add(file);
+  }
+  if (namedFiles.size === 0) return inactive;
+  const addedSet = new Set(addedFiles);
+  const addedBrowserFiles = [...addedSet].filter((file) => BROWSER_CHECK_FILE.test(file));
+  if (addedBrowserFiles.length !== namedFiles.size || addedBrowserFiles.some((file) => !namedFiles.has(file))) {
+    return inactive;
+  }
+  for (const file of namedFiles) {
+    if (!addedSet.has(file) || !files.includes(file)) return inactive;
+    const owners = Object.entries(scripts)
+      .filter(([, command]) => (command ?? "").split(/\s+/).includes(file))
+      .map(([name]) => name);
+    if (new Set(owners).size !== 1 || !addedChecks.includes(owners[0]!)) return inactive;
+    if (importedByOtherCheck?.(file)) return inactive;
+  }
+  return { active: true, checks: addedChecks, browserFiles: [...namedFiles].sort() };
+}
+
+export function selectGuardChecks({ files, labels = [], components, scripts, imports, elements, exercises, matrixInputs, matrixChanged, styleImporters, packageJsonDiff, ciChecksDiff, addedFiles, importedByOtherCheck, testFiles, matrixReadingTests }: GuardInput): GuardCheck[] {
   const ordered: GuardCheck[] = [];
   const byCheck = new Map<string, GuardCheck>();
   const add = (check: string, reason: string): void => {
@@ -666,6 +729,7 @@ export function selectGuardChecks({ files, labels = [], components, scripts, imp
     packageJsonDiff.removed.length === 0;
   const manifestFiles = files.filter((file) => /^scripts\/ci-checks\/[a-z0-9-]+\.json$/.test(file));
   const narrowCiChecks = (files.includes("scripts/ci-checks.ts") || manifestFiles.length > 0) && ciChecksDiff?.entriesOnly === true;
+  const newCheck = newCheckNarrow({ files, addedFiles, scripts, packageJsonDiff, ciChecksDiff, importedByOtherCheck });
   const coveredCheckScripts = new Set<string>();
   if (narrowPackageJson && packageJsonDiff) {
     for (const name of packageJsonDiff.added) {
@@ -700,6 +764,7 @@ export function selectGuardChecks({ files, labels = [], components, scripts, imp
     if (file in STANDALONE_CHECK_SCRIPTS) return false;
     if (narrowPackageJson && (file === "package.json" || coveredCheckScripts.has(file))) return false;
     if (narrowCiChecks && (file === "scripts/ci-checks.ts" || manifestFiles.includes(file))) return false;
+    if (newCheck.active && newCheck.browserFiles.includes(file)) return false;
     return true;
   });
 
@@ -905,6 +970,35 @@ function changedFilesFromGit(range: string): string[] {
     throw new Error(`git diff --name-only ${range} failed: ${err || `exit ${child.exitCode}`}`);
   }
   return child.stdout.toString().split("\n").map((line) => line.trim()).filter(Boolean);
+}
+
+/** Added paths from the same range; null when the status cannot be read. */
+function addedFilesFromGit(range: string): string[] | null {
+  const child = Bun.spawnSync(["git", "diff", "--name-status", "--no-renames", range], { stdout: "pipe", stderr: "pipe" });
+  if (child.exitCode !== 0) return null;
+  const added: string[] = [];
+  for (const line of child.stdout.toString().split("\n")) {
+    const [status, ...rest] = line.split("\t");
+    if (status === "A" && rest.length > 0 && rest.join("\t").trim()) added.push(rest.join("\t").trim());
+  }
+  return added;
+}
+
+function otherCheckImportsFileAtGit(headCommit: string, file: string): boolean {
+  const name = file.split("/").at(-1)!;
+  const grep = Bun.spawnSync(
+    ["git", "grep", "-l", "-F", "-e", file, "-e", name, headCommit, "--", "scripts", "browser-checks"],
+    { stdout: "pipe", stderr: "pipe" },
+  );
+  if (grep.exitCode === 1) return false;
+  if (grep.exitCode !== 0) return true;
+  const prefix = `${headCommit}:`;
+  // A mention in another check script (or another browser spec) means the
+  // new spec is shared and cannot be treated as a standalone new check.
+  return grep.stdout.toString().split("\n")
+    .map((line) => line.startsWith(prefix) ? line.slice(prefix.length) : line)
+    .map((line) => line.trim())
+    .some((path) => path !== "" && path !== file && (path.startsWith("scripts/") || path.startsWith("browser-checks/")));
 }
 
 function testFilesAtGitRef(ref: string): string[] {
@@ -1124,6 +1218,7 @@ if (import.meta.main) {
   }
   const { range, baseRef, headRef, requestedBase } = resolveRangeRefs(args);
   const files = changedFilesFromGit(range);
+  const addedFiles = addedFilesFromGit(range);
   const baseCommit = revParse(`${baseRef}^{commit}`);
   const headCommit = revParse(`${headRef}^{commit}`);
   if (!baseCommit || !headCommit) throw new Error(`Invalid comparison range: ${range}`);
@@ -1186,10 +1281,20 @@ if (import.meta.main) {
     ? matrixReadingTestsAtGitRef(headCommit)
     : undefined;
   const labels = (process.env.CI_LABELS ?? "").split(/\s+/);
-  let checks = selectGuardChecks({ files, labels, components, scripts, imports, elements, exercises, matrixInputs, matrixChanged, styleImporters, packageJsonDiff, ciChecksDiff, testFiles, matrixReadingTests });
+  const importedByOtherCheck = (file: string) => otherCheckImportsFileAtGit(headCommit, file);
+  const newCheckRule = newCheckNarrow({ files, addedFiles, scripts, packageJsonDiff, ciChecksDiff, importedByOtherCheck });
+  let checks = selectGuardChecks({ files, labels, components, scripts, imports, elements, exercises, matrixInputs, matrixChanged, styleImporters, packageJsonDiff, ciChecksDiff, addedFiles, importedByOtherCheck, testFiles, matrixReadingTests });
   if (files.some(isSelectorFile) && !isInnerBaseRun) {
     const baseCheckNames = runBaseSelectorChecks(root, baseCommit, headCommit);
-    checks = mergeBaseSelectorChecks(checks, baseCheckNames);
+    if (newCheckRule.active) {
+      const present = new Set(checks.map((entry) => entry.check));
+      const extra = baseCheckNames.filter((name) => !present.has(name));
+      if (extra.length > 0) {
+        process.stderr.write(`the lane would still ask for: ${extra.join(", ")}\n`);
+      }
+    } else {
+      checks = mergeBaseSelectorChecks(checks, baseCheckNames);
+    }
   }
   if (json) {
     const picks = guardPicks(checks, comparison);
