@@ -12,7 +12,7 @@ on:
   check_run:
     types: [completed]
   schedule:
-    - cron: "7,37 * * * *"
+    - cron: "*/10 * * * *"
 
 permissions:
   actions: read
