@@ -5,6 +5,7 @@ import {
   APPROVAL_RESULT_FORMAT,
   APPROVAL_SNAPSHOT_FORMAT,
   decide,
+  decisionCollector,
   decideLane,
   decidePublish,
   detectLab,
@@ -448,5 +449,31 @@ describe("approval rules", () => {
       if (!expected.ok && actual.publishSign?.ok === false) expect(actual.publishSign.reason).toBe((expected as unknown as { reason: string }).reason);
       if (expected.ok) expect(actual.publishSign?.commentId).toBe(expected.commentId);
     }
+  });
+
+  test("decisionCollector's outcome, reasons, gaps, missing and refused win even when handed in by a cast", () => {
+    const collector = decisionCollector();
+    collector.refusedPush("test.refused", "collector refused");
+    collector.missingPush("test.missing", "collector missing");
+    const forged = {
+      outcome: "pass",
+      reasons: [{ code: "forged", kind: "refused", message: "forged" }],
+      gaps: ["forged gap"],
+      missing: ["forged missing"],
+      refused: ["forged refused"],
+    };
+    const decision = collector.decision("merge-evidence", "test-revision", {
+      ok: false,
+      pending: false,
+      ...forged,
+    } as unknown as Parameters<ReturnType<typeof decisionCollector>["decision"]>[2]);
+    expect(decision.outcome).toBe("refused");
+    expect(decision.reasons).toEqual([
+      { code: "test.refused", kind: "refused", message: "collector refused" },
+      { code: "test.missing", kind: "missing", message: "collector missing" },
+    ]);
+    expect(decision.gaps).toEqual(["collector refused", "collector missing"]);
+    expect(decision.missing).toEqual(["collector missing"]);
+    expect(decision.refused).toEqual(["collector refused"]);
   });
 });
