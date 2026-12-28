@@ -2526,6 +2526,38 @@ describe("merge evidence", () => {
     expect(malformedCarried.ok, malformedCarried.gaps.join("\n")).toBe(true);
     expect((malformedCarried.notes ?? []).join("\n")).toContain("not a valid terminal trailer");
 
+    // 3c. Carried outside commit with a valid known Agent line keeps the two-lab floor
+    //     and the named lab stays excluded from approving.
+    const knownCarriedCommit = makeOutsideCommit("fix(chip): trim gap\n\nAgent: Gemini Neon 4 · contributor", "5".repeat(40));
+    const knownCarriedInput = (comments: typeof fixture.comments) => input({
+      pull: { ...clone(fixture.pull), body: "Carries #2375" },
+      changedFiles: ["docs/note.md"],
+      commits: [knownCarriedCommit, teamCommit],
+      comments,
+      reviews: [],
+      readCarriedPull: async (number: number) => number === 2375
+        ? { pull: { ...outsidePull, state: "closed" }, commits: [{ sha: knownCarriedCommit.sha }] }
+        : null,
+    });
+    const knownCarriedOneLab = await verifyEvidence(knownCarriedInput([fastGate, grokSign]));
+    expect(knownCarriedOneLab.ok).toBe(false);
+    expect(knownCarriedOneLab.pending).toBe(true);
+    expect(knownCarriedOneLab.refused).toEqual([]);
+    expect(knownCarriedOneLab.authorLabs).toEqual(["google", "deepseek"]);
+    expect(knownCarriedOneLab.missing.join("\n")).toContain("need 2 distinct lab(s)");
+
+    const knownCarriedNamedLab = await verifyEvidence(knownCarriedInput([fastGate, geminiSign1, grokSign]));
+    expect(knownCarriedNamedLab.ok).toBe(false);
+    expect(knownCarriedNamedLab.pending).toBe(false);
+    expect(knownCarriedNamedLab.authorLabs).toEqual(["google", "deepseek"]);
+    expect(knownCarriedNamedLab.reviewerLabs).toEqual(["xai"]);
+    expect(knownCarriedNamedLab.refused.join("\n")).toContain("signature at head from author lab google");
+    expect(knownCarriedNamedLab.missing.join("\n")).toContain("need 2 distinct lab(s)");
+
+    const claudeSign = { ...clone(fixture.comments[2]), id: 5004, body: `Approve at ${fixture.head}\n\n**Agent:** Claude Opus 5.5 · reviewer` };
+    const knownCarriedTwoOtherLabs = await verifyEvidence(knownCarriedInput([fastGate, grokSign, claudeSign]));
+    expect(knownCarriedTwoOtherLabs.ok, knownCarriedTwoOtherLabs.gaps.join("\n")).toBe(true);
+
     // 4. One of OUR commits with an unknown name = refused.
     const unknownInternal = await verifyEvidence(input({
       commits: [{

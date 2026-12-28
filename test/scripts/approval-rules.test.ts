@@ -195,6 +195,92 @@ describe("approval rules", () => {
         expect(result.refused.join("\n")).toMatch(/unrecognized Agent trailer|no terminal Agent trailer/);
       });
     }
+
+    test("lane: an outside commit with a valid known Agent line keeps the two-lab floor and excludes its lab", () => {
+      const message = "fix: typo\n\nAgent: Gemini Neon 4 · contributor";
+      const oneLab = decideLane(snapshot([commit(message)], [grok]), rules);
+      expect(oneLab.ok).toBe(false);
+      expect(oneLab.refused).toEqual([]);
+      expect(oneLab.authorLabs).toEqual(["google"]);
+      expect(oneLab.reviewerLabs).toEqual(["xai"]);
+      expect(oneLab.missing.join("\n")).toContain("need 2 distinct lab(s)");
+
+      const namedLabAndOne = decideLane(snapshot([commit(message)], [gemini, grok]), rules);
+      expect(namedLabAndOne.ok).toBe(false);
+      expect(namedLabAndOne.refused).toEqual([]);
+      expect(namedLabAndOne.authorLabs).toEqual(["google"]);
+      expect(namedLabAndOne.reviewerLabs).toEqual(["xai"]);
+      expect(namedLabAndOne.missing.join("\n")).toContain("need 2 distinct lab(s)");
+
+      const mistral = sign(4, "Mistral Large 4", "2026-12-28T01:03:00Z");
+      const twoOtherLabs = decideLane(snapshot([commit(message)], [grok, mistral]), rules);
+      expect(twoOtherLabs.ok, twoOtherLabs.gaps.join("\n")).toBe(true);
+      expect(twoOtherLabs.reviewerLabs).toEqual(["mistral", "xai"]);
+    });
+
+    test("lane: a carried outside commit with a valid known Agent line keeps the two-lab floor", () => {
+      const message = "fix: typo\n\nAgent: Gemini Neon 4 · contributor";
+      const outsideCommit = { ...commit(message), sha: "6".repeat(40) };
+      const teamCommit = { ...commit("chore: fix\n\nAgent: DeepSeek Flash V4.1 · builder", "floor"), sha: "9".repeat(40) };
+      const internalPull = {
+        ...outsidePull,
+        number: 2400,
+        author_association: "OWNER",
+        user: { login: "floor", type: "User" },
+        head: { sha: head, ref: "fix/internal", repo: { full_name: "floor/material", fork: false } },
+        body: "Carries #2375",
+      };
+      const baseSnapshot = {
+        format: APPROVAL_SNAPSHOT_FORMAT,
+        rulesRevision: rules.source.commit,
+        head,
+        reviews: [],
+        pull: internalPull,
+        commits: [outsideCommit, teamCommit],
+        carriedNumbers: [2375],
+        carriedPulls: {
+          "2375": { pull: { ...outsidePull, state: "closed" }, commits: [{ sha: outsideCommit.sha }] },
+        },
+        hasCarriedPullReader: true,
+      } as LaneSnapshot;
+      const oneLab = decideLane({ ...baseSnapshot, comments: [grok] }, rules);
+      expect(oneLab.ok).toBe(false);
+      expect(oneLab.refused).toEqual([]);
+      expect(oneLab.authorLabs).toEqual(["google", "deepseek"]);
+      expect(oneLab.reviewerLabs).toEqual(["xai"]);
+      expect(oneLab.missing.join("\n")).toContain("need 2 distinct lab(s)");
+
+      const namedLabAndOne = decideLane({ ...baseSnapshot, comments: [gemini, grok] }, rules);
+      expect(namedLabAndOne.ok).toBe(false);
+      expect(namedLabAndOne.reviewerLabs).toEqual(["xai"]);
+      expect(namedLabAndOne.missing.join("\n")).toContain("need 2 distinct lab(s)");
+
+      const mistral = sign(4, "Mistral Large 4", "2026-12-28T01:03:00Z");
+      const twoOtherLabs = decideLane({ ...baseSnapshot, comments: [grok, mistral] }, rules);
+      expect(twoOtherLabs.ok, twoOtherLabs.gaps.join("\n")).toBe(true);
+      expect(twoOtherLabs.reviewerLabs).toEqual(["mistral", "xai"]);
+    });
+
+    test("lane: our own team commit keeps the one-lab fast floor", () => {
+      const internalPull = {
+        ...outsidePull,
+        number: 2401,
+        author_association: "OWNER",
+        user: { login: "floor", type: "User" },
+        head: { sha: head, ref: "fix/internal", repo: { full_name: "floor/material", fork: false } },
+      };
+      const result = decideLane({
+        format: APPROVAL_SNAPSHOT_FORMAT,
+        rulesRevision: rules.source.commit,
+        head,
+        comments: [grok],
+        reviews: [],
+        pull: internalPull,
+        commits: [commit("fix: typo\n\nAgent: Gemini Neon 4 · builder", "floor")],
+      } as LaneSnapshot, rules);
+      expect(result.ok, result.gaps.join("\n")).toBe(true);
+      expect(result.reviewerLabs).toEqual(["xai"]);
+    });
   });
 
   test("publish decision matches verifyCrossLabSign for every recorded release-labs approval", () => {

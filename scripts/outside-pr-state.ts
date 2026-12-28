@@ -113,8 +113,8 @@ function authorLabs(pr: Pull, commits: Commit[]): { labs: Set<string>; reviewerF
   });
   // Team commits stay strict; unknown or non-terminal outside trailers are lab unknown.
   if (analysis.refusals.length > 0) return null;
-  // Use the shared rule's reviewer floor (2 for lab unknown) and never drop below three-lab-review's 3.
-  const sharedReviewerFloor = analysis.outsideUnknownLab ? 2 : 1;
+  // Use the shared rule's reviewer floor (2 for any outside commit) and never drop below three-lab-review's 3.
+  const sharedReviewerFloor = analysis.hasOutsideCommit ? 2 : 1;
   return {
     labs: new Set(analysis.labs),
     reviewerFloor: Math.max(THREE_LAB_REVIEWER_FLOOR, sharedReviewerFloor),
