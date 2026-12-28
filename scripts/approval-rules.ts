@@ -1264,7 +1264,7 @@ function readOutcome<T>(map: Readonly<Record<string, ReadOutcome<T>>>, key: stri
   return map[key] ?? emptyRead<T>();
 }
 
-function decisionCollector() {
+export function decisionCollector() {
   const refused: string[] = [];
   const missing: string[] = [];
   const refusedReasons: DecisionReason[] = [];
@@ -1283,7 +1283,11 @@ function decisionCollector() {
     refused, missing, refusedReasons, missingReasons,
     refusedPush: (code: string, message: string) => push("refused", code, message),
     missingPush: (code: string, message: string) => push("missing", code, message),
-    decision(profile: ApprovalProfile, rulesRevision: string, fields: Partial<ApprovalDecision> & { ok: boolean; pending: boolean }): ApprovalDecision {
+    decision(
+      profile: ApprovalProfile,
+      rulesRevision: string,
+      fields: Partial<Omit<ApprovalDecision, "outcome" | "reasons" | "gaps" | "missing" | "refused">> & { ok: boolean; pending: boolean },
+    ): ApprovalDecision {
       const gaps = [...refused, ...missing];
       const outcome = fields.ok ? "pass" : fields.pending ? "waiting" : "refused";
       return {
@@ -1292,11 +1296,6 @@ function decisionCollector() {
         rulesRevision,
         ok: fields.ok,
         pending: fields.pending,
-        outcome,
-        reasons: [...refusedReasons, ...missingReasons],
-        gaps,
-        missing,
-        refused,
         directLabs: [],
         carriedLabs: [],
         authorLabs: [],
@@ -1306,6 +1305,11 @@ function decisionCollector() {
         fullCi: [],
         behindBy: null,
         ...fields,
+        outcome,
+        reasons: [...refusedReasons, ...missingReasons],
+        gaps,
+        missing,
+        refused,
       };
     },
   };
