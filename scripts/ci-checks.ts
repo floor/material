@@ -730,7 +730,7 @@ export const select = ({ files, event, ref, labels = [], runAll = false, fastTie
       matrix: [],
     };
   }
-  const closed = closedCheckScope(files);
+  const closed = closedCheckScope(files, releaseType);
   if (closed === "mixed") return whole("the diff also changes a file outside the closed check lists", true);
   if (closed === "only" && !runAll && !releaseType) {
     const checks = new Set<string>(CLOSED_FILE_MATRIX_CHECKS);

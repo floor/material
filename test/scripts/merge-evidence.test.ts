@@ -2679,7 +2679,7 @@ describe("merge evidence", () => {
         head: { ref: "release/3.21.2", sha: docsHead, repo: { id: 1, full_name: rules.repository } },
       },
       branchTip: baseMain,
-      changedFiles: ["package.json", "CHANGELOG.md", "docs/guide.md"],
+      changedFiles: ["package.json", "CHANGELOG.md", ".github/repository-settings.md"],
       commits: [{
         sha: docsHead,
         parents: [{ sha: baseMain }],

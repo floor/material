@@ -906,6 +906,59 @@ describe("scripts/gate-log.ts", () => {
     }
   });
 
+  test("CLI renders and verifies a docs patch with repository settings documentation using static rows", () => {
+    const dir = mkdtempSync(join(tmpdir(), "gate-log-settings-docs."));
+    try {
+      const gitEnv = {
+        ...process.env,
+        GIT_AUTHOR_NAME: "Fixture",
+        GIT_AUTHOR_EMAIL: "fixture@example.com",
+        GIT_COMMITTER_NAME: "Fixture",
+        GIT_COMMITTER_EMAIL: "fixture@example.com",
+      };
+      const git = (...args: string[]) => {
+        const res = Bun.spawnSync(["git", ...args], { cwd: dir, env: gitEnv, stdout: "pipe", stderr: "pipe" });
+        if (res.exitCode !== 0) throw new Error(res.stderr.toString());
+        return res.stdout.toString().trim();
+      };
+      git("init", "-q", "-b", "main");
+      mkdirSync(join(dir, "scripts"));
+      mkdirSync(join(dir, ".github"));
+      writeFileSync(join(dir, "scripts/generate-themes.ts"), "export {};\n");
+      writeFileSync(join(dir, "scripts/ci-checks.ts"), 'console.log(JSON.stringify({ picks: ["ids:check"] }));\n');
+      writeFileSync(join(dir, "scripts/guard-checks.ts"), `console.log(JSON.stringify({
+        base: process.argv[2], head: process.argv[3], picks: [],
+        jobs: [{ check: "ids:check", command: "bun run ids:check", engine: null }],
+      }));\n`);
+      const manifest = (version: string) => JSON.stringify({ version, scripts: { "ids:check": "true" } });
+      writeFileSync(join(dir, "package.json"), manifest("3.21.1"));
+      git("add", ".");
+      git("commit", "-q", "-m", "base");
+      const base = git("rev-parse", "HEAD");
+      git("switch", "-q", "-c", "release/3.21.2");
+      writeFileSync(join(dir, "package.json"), manifest("3.21.2"));
+      writeFileSync(join(dir, ".github/repository-settings.md"), "Document repository settings.\n");
+      git("add", ".");
+      git("commit", "-q", "-m", "docs patch");
+      const head = git("rev-parse", "HEAD");
+      const plan: GuardPlan = { base, head, jobs: [{ check: "ids:check", command: "bun run ids:check", engine: null }] };
+      writeFileSync(join(dir, "plan.json"), JSON.stringify(plan));
+
+      const script = resolve(import.meta.dir, "../../scripts/gate-log.ts");
+      const gate = (...args: string[]) => {
+        const result = Bun.spawnSync(["bun", script, ...args], { cwd: dir, stdout: "pipe", stderr: "pipe" });
+        expect(result.exitCode, result.stderr.toString()).toBe(0);
+      };
+      gate("run", "--plan", "plan.json", "--out", "runs.jsonl", "--branch", "main");
+      gate("render", "--plan", "plan.json", "--runs", "runs.jsonl", "--branch", "main", "--lane", "core",
+        "--size", "0 B", "--agent", "Gemini Neon 4 · reviewer", "--out", "log.md");
+      expect(readFileSync(join(dir, "log.md"), "utf8")).toContain("Engines: none");
+      gate("verify", "log.md", "--plan", "plan.json", "--branch", "main");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   test("CLI render and verify derive core lane from base theme imports of generate-themes.ts", () => {
     const dir = mkdtempSync(join(tmpdir(), "gate-log-theme-lane."));
     try {

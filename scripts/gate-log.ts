@@ -96,6 +96,7 @@ export interface VerifyGateLogOptions {
   scriptCoverage?: CheckScriptCoverage;
   /** Require every browser check in `GROUPS` (e.g. for a release gate log). */
   requireFullGroups?: boolean;
+  releaseType?: ReleaseType | null;
   /** Comparison metadata for formatting GROUPS commands (e.g. MATRIX_BASE_SHA=<base>). */
   comparison?: GuardComparisonRef;
   /** Optional verifier for Full CI runs referenced by the log (defaults to no-op in pure calls; CLI passes gh api verifier). */
@@ -208,8 +209,9 @@ export function fullGroupsJobs(
 export function closedFileCoverageJobs(
   files: readonly string[] | undefined,
   comparison?: GuardComparisonRef,
+  releaseType?: ReleaseType | null,
 ): GuardJob[] {
-  const scope = files && closedCheckScope(files);
+  const scope = files && closedCheckScope(files, releaseType);
   if (!scope) return [];
   const tests: GuardJob = { check: "bun test", command: "bun test", engine: null };
   return scope === "mixed" ? [tests] : [
@@ -507,9 +509,9 @@ export function verifyGateLogCoverage(
       laneGaps.push(`gate log declares Lane: ${parsed.lane ?? "missing"} but changed files require ${derived}`);
     }
   }
-  const scope = options.changedFiles && closedCheckScope(options.changedFiles);
+  const scope = options.changedFiles && closedCheckScope(options.changedFiles, options.releaseType);
   const requireFullGroups = scope === "mixed" || (options.requireFullGroups ?? (
-    options.changedFiles !== undefined
+    options.releaseType !== "docs" && options.changedFiles !== undefined
     && selectionRequiresFullGroups({ files: options.changedFiles, scripts: options.headScripts }).full
   ));
   const byCommand = new Map<string, { result: string; gate: string; seconds: number }>();
@@ -523,7 +525,7 @@ export function verifyGateLogCoverage(
   const removed = new Set(removedCheckScripts(scriptCoverage?.baseScripts, scriptCoverage?.headScripts));
   const retiredCommands = new Set([...removed].flatMap(check => [formatCheckCommand(check, comparison), `bun run ${check}`]));
   const selectorCommands = new Set(options.selectorCommands?.filter(command => !retiredCommands.has(command)));
-  const floor = unionGuardJobs(expectedJobs, closedFileCoverageJobs(options.changedFiles, comparison));
+  const floor = unionGuardJobs(expectedJobs, closedFileCoverageJobs(options.changedFiles, comparison, options.releaseType));
   const jobsToCheck = requireFullGroups
     ? withFullGroups(floor, comparison, unionCheckScripts(options.baseScripts, options.headScripts))
     : floor;
@@ -1303,7 +1305,7 @@ async function renderSubcommand(argv: readonly string[]): Promise<number> {
   const comparison: GuardComparisonRef = { base: plan.base, branch, head: plan.head };
   const releaseType = gateReleaseType(comparison, changedFiles);
   const docs = releaseType === "docs";
-  const fullGroups = !docs && (closedCheckScope(changedFiles) === "mixed"
+  const fullGroups = !docs && (closedCheckScope(changedFiles, releaseType) === "mixed"
     || flags.has("full-groups") || (Boolean(releaseFlag) && releaseFlag !== "docs"));
   if (!docs && isReleaseGateLog({ changedFiles, branch, fullCi, releaseFlag }) && !fullGroups) {
     console.error("gate-log render: refusing to render a release gate log without --full-groups (release PRs must cover the full GROUPS + guard-checks set).");
@@ -1322,7 +1324,7 @@ async function renderSubcommand(argv: readonly string[]): Promise<number> {
   });
   const selectorCommands = laneCommands(laneSelection.picks.filter(check => !removed.has(check)), comparison);
   const planned = new Set(jobs.map(job => job.command));
-  const required = [...selectorCommands, ...closedFileCoverageJobs(changedFiles, comparison).map(job => job.command)];
+  const required = [...selectorCommands, ...closedFileCoverageJobs(changedFiles, comparison, releaseType).map(job => job.command)];
   const missing = [...new Set(required.filter(command => !planned.has(command)))];
   if (missing.length) {
     console.error(`gate-log render: plan is missing selector picks: ${missing.join(", ")}`);
@@ -1510,6 +1512,7 @@ async function verifySubcommand(argv: readonly string[]): Promise<number> {
       readHeadSpec: file => readCommittedFile(head, file),
     } : undefined,
     requireFullGroups: fullGroups,
+    releaseType,
     comparison,
     fullCiCheck: (id, verifiedHead) => verifyFullCiRun(id, verifiedHead, repo),
     browserPlan,

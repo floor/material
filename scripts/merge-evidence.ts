@@ -36,6 +36,7 @@ const DEFAULT_TEAM_LOGINS: readonly string[] = ["floor", "drjonze"];
 type PackageScripts = Readonly<Record<string, string>>;
 
 export interface ExpectedCoverageOptions {
+  releaseType?: ReleaseType | null;
   baseScripts?: PackageScripts;
   headScripts?: PackageScripts;
   /** Paths removed at head (deleted files or previous paths of renames), which cannot be passed to `bun test <file>`. */
@@ -78,7 +79,7 @@ export const expectedCoverageJobs = (
     },
     { check: "bun test test/build", command: "bun test test/build", engine: null },
   ];
-  jobs.push(...closedFileCoverageJobs(changedFiles, comparison));
+  jobs.push(...closedFileCoverageJobs(changedFiles, comparison, options.releaseType));
   const hasStyles = changedFiles.some(
     file => file.startsWith("src/styles/") || file.endsWith(".scss") || file.endsWith(".css"),
   );
@@ -1032,7 +1033,7 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
         : laneSelection.picks;
       const allJobs = [
         ...(laneSelection.baseCoverage ?? []),
-        ...(input.expectedJobs ?? expectedCoverageJobs(changedFiles, comparison, effectiveCoverage)),
+        ...(input.expectedJobs ?? expectedCoverageJobs(changedFiles, comparison, { ...effectiveCoverage, releaseType })),
         ...laneCoverageJobs({ ...laneSelection, picks }, comparison),
       ];
       const requiredJobs = releaseType === "docs"
@@ -1060,6 +1061,7 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
         selectorFullCi: releaseType === "minor" || releaseType === "patch",
         scriptCoverage,
         requireFullGroups,
+        releaseType,
         comparison,
         baseScripts: laneSelection.baseScripts ?? effectiveCoverage.baseScripts,
         headScripts: effectiveCoverage.headScripts,

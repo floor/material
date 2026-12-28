@@ -42,6 +42,7 @@ import { matrixBindings, matrixBuildInputs, matrixFixtureInputs } from "./confor
 import { readMatrixIndex } from "./conformance/matrix-store";
 import { changedFilesBetween, fullGroupsJobs, gateReleaseType, laneCoverageJobs, loadLaneSelectionAtBase, readCommittedFile, unionGuardJobs, type GuardJob } from "./gate-log";
 import { expectedCoverageJobs } from "./merge-evidence";
+import type { ReleaseType } from "./release-scope";
 import { PACKAGE_CHECKS, PACKAGE_JOB_CHECKS } from "./package-job-checks";
 
 export { PACKAGE_CHECKS, PACKAGE_JOB_CHECKS } from "./package-job-checks";
@@ -92,6 +93,7 @@ export interface CiChecksDiff {
 
 export interface GuardInput {
   files: readonly string[];
+  releaseType?: ReleaseType | null;
   labels?: readonly string[];
   components: ReadonlySet<string>;
   scripts: Readonly<Record<string, string>>;
@@ -680,7 +682,7 @@ export function diffCiChecks(baseSource: string, headSource: string, manifestDif
   return { entriesOnly: true, checks: [...changed].sort() };
 }
 
-export function selectGuardChecks({ files, labels = [], components, scripts, imports, elements, exercises, matrixInputs, matrixChanged, styleImporters, packageJsonDiff, ciChecksDiff, testFiles, matrixReadingTests }: GuardInput): GuardCheck[] {
+export function selectGuardChecks({ files, releaseType, labels = [], components, scripts, imports, elements, exercises, matrixInputs, matrixChanged, styleImporters, packageJsonDiff, ciChecksDiff, testFiles, matrixReadingTests }: GuardInput): GuardCheck[] {
   const ordered: GuardCheck[] = [];
   const byCheck = new Map<string, GuardCheck>();
   const add = (check: string, reason: string): void => {
@@ -694,7 +696,7 @@ export function selectGuardChecks({ files, labels = [], components, scripts, imp
   };
 
   for (const { check, reason } of ALWAYS_CHECKS) add(check, reason);
-  const closed = closedCheckScope(files);
+  const closed = closedCheckScope(files, releaseType);
   if (closed) add("bun test", "required for closed-list changes");
 
   const narrowPackageJson = files.includes("package.json") &&
@@ -808,6 +810,7 @@ export function selectGuardChecks({ files, labels = [], components, scripts, imp
     const ci = select({
       files: closed ? files : effectiveFiles,
       labels: closed ? labels : undefined,
+      releaseType: releaseType === "docs" ? releaseType : undefined,
       fastTier: true,
       base: QUEUED_BRANCH,
       components,
@@ -1305,7 +1308,8 @@ if (import.meta.main) {
     ? matrixReadingTestsAtGitRef(headCommit)
     : undefined;
   const labels = (process.env.CI_LABELS ?? "").split(/\s+/);
-  let checks = selectGuardChecks({ files, labels, components, scripts, imports, elements, exercises, matrixInputs, matrixChanged, styleImporters, packageJsonDiff, ciChecksDiff, testFiles, matrixReadingTests });
+  const releaseType = gateReleaseType(comparison, files, labels);
+  let checks = selectGuardChecks({ files, releaseType, labels, components, scripts, imports, elements, exercises, matrixInputs, matrixChanged, styleImporters, packageJsonDiff, ciChecksDiff, testFiles, matrixReadingTests });
   if (files.some(isSelectorFile) && !isInnerBaseRun) {
     const baseCheckNames = runBaseSelectorChecks(root, baseCommit, headCommit);
     checks = mergeBaseSelectorChecks(checks, baseCheckNames);
@@ -1313,9 +1317,9 @@ if (import.meta.main) {
   // The inner selector contributes its own guard picks. The outer plan adds
   // the lane and merge-evidence requirements once, after guard-only filters.
   const reasons = new Map(guardPicks(checks, comparison).map(pick => [pick.command, pick.reason]));
-  const docs = gateReleaseType(comparison, files, labels) === "docs";
+  const docs = releaseType === "docs";
   let jobs: GuardJob[] = guardJobs(checks, labels, comparison, scripts);
-  const closed = closedCheckScope(files);
+  const closed = closedCheckScope(files, releaseType);
   if (closed === "mixed" || (closed && labels.includes(FULL_LABEL))) {
     const allBrowserJobs = fullGroupsJobs(comparison, scripts).map(job => {
       const specs = browserSpecs(job.check, job.command, scripts[job.check]);
@@ -1338,6 +1342,7 @@ if (import.meta.main) {
     const coverage = expectedCoverageJobs(files, comparison, {
       baseScripts: trustedScripts,
       headScripts: scripts,
+      releaseType,
       removedFiles,
     });
     for (const { command } of [...coverage, ...(laneSelection.baseCoverage ?? [])]) {
