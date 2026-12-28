@@ -1,7 +1,8 @@
 import { describe, expect, test } from "bun:test";
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { materializeMergeEvidenceWorkflow, parseMergeEvidenceWorkflow } from "./workflow-archive";
 import {
   checksReferencingFile,
   formatCheckCommand,
@@ -266,21 +267,14 @@ describe("#2171 shared check command formatting and trusted plan (4a)", () => {
   });
 
   test("trusted merge-evidence plan runs in a clean archive under bun --no-install (no node_modules or typescript)", () => {
-    const workflow = readFileSync(join(ROOT, ".github/workflows/merge-evidence.yml"), "utf8");
-    expect(workflow).toContain("scripts/ci-check-plan.ts");
-
-    const downloadedPaths = [...workflow.matchAll(/\$GITHUB_WORKFLOW_SHA\/([^\s"]+)/g)].map((m) => m[1]!);
-    expect(downloadedPaths.length).toBeGreaterThan(0);
+    const { workflowText, downloads } = parseMergeEvidenceWorkflow(ROOT);
+    expect(workflowText).toContain("scripts/ci-check-plan.ts");
+    expect(downloads.singleFiles.length).toBeGreaterThan(0);
+    expect(downloads.tarPatterns.length).toBeGreaterThan(0);
 
     const tempDir = mkdtempSync(join(tmpdir(), "merge-evidence-noinstall."));
     try {
-      for (const rel of downloadedPaths) {
-        const dest = rel === ".github/merge-evidence-rules.json"
-          ? join(tempDir, "merge-evidence-rules.json")
-          : join(tempDir, rel);
-        mkdirSync(resolve(dest, ".."), { recursive: true });
-        cpSync(join(ROOT, rel), dest);
-      }
+      materializeMergeEvidenceWorkflow(ROOT, tempDir, downloads, true);
       const probe = `
         import { expectedCoverageJobs } from "./scripts/merge-evidence.ts";
         import { formatPlanCommands } from "./scripts/ci-check-plan.ts";
