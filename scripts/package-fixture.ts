@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
-import { mkdtemp, mkdir, realpath, rm, writeFile } from "node:fs/promises";
+import { existsSync } from "node:fs";
+import { copyFile, mkdtemp, mkdir, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { stagePackage } from "./package-stage";
 
 export async function run(command: string[], cwd = process.cwd()) {
@@ -38,6 +39,39 @@ export function catalogueForSize(document: string): string {
 }
 
 /**
+ * Stage and pack the published npm tarball once, returning its path and cleanup.
+ * When `outputPath` is provided, copies the tarball there and removes the
+ * temporary staging workspace immediately.
+ */
+export async function packPackageTarball(outputPath?: string): Promise<{ tarball: string; cleanup: () => Promise<void> }> {
+  const directory = await realpath(await mkdtemp(join(tmpdir(), "mtrl-tarball-")));
+  const cleanupDir = () => rm(directory, { recursive: true, force: true });
+  try {
+    const stage = join(directory, "stage");
+    await stagePackage(stage);
+    await run(["bash", "--noprofile", "--norc", "-eo", "pipefail", "-c", await publishStepCommands()], stage);
+    const [pack] = JSON.parse(await run([
+      "npm", "pack", "--ignore-scripts", "--json", "--pack-destination", directory,
+      "--cache", join(directory, "npm-cache"),
+    ], stage));
+    const packed = join(directory, pack.filename);
+    if (outputPath) {
+      const target = resolve(outputPath);
+      await mkdir(dirname(target), { recursive: true });
+      await copyFile(packed, target);
+      await cleanupDir();
+      return { tarball: target, cleanup: () => rm(target, { force: true }) };
+    }
+    await rm(stage, { recursive: true, force: true });
+    await rm(join(directory, "npm-cache"), { recursive: true, force: true });
+    return { tarball: packed, cleanup: cleanupDir };
+  } catch (error) {
+    await cleanupDir();
+    throw error;
+  }
+}
+
+/**
  * Install the npm tarball without dependencies or network access.
  *
  * The tarball is the one a release publishes, not the working tree's: the
@@ -53,9 +87,11 @@ export async function createPackageFixture({ forSize = false } = {}) {
   const cleanup = () => rm(directory, { recursive: true, force: true });
   try {
     const verifiedTarball = process.env.MTRL_PACKAGE_TARBALL;
-    if (verifiedTarball) {
-      assert(!forSize, "Size measurements must use their normalized staging copy");
+    // Size measurements always pack their own normalized staging copy (zeroed
+    // sourceCommit), ignoring any shared gate tarball in MTRL_PACKAGE_TARBALL.
+    if (verifiedTarball && !forSize) {
       const archive = resolve(verifiedTarball);
+      assert(existsSync(archive), `MTRL_PACKAGE_TARBALL does not exist: ${archive}`);
       const installed = join(directory, "node_modules/material");
       const entries = (await run(["tar", "-tzf", archive])).trim().split("\n");
       const files = entries.filter(path => path.startsWith("package/") && !path.endsWith("/"))
@@ -86,4 +122,15 @@ export async function createPackageFixture({ forSize = false } = {}) {
     await cleanup();
     throw error;
   }
+}
+
+if (import.meta.main) {
+  const packIndex = process.argv.indexOf("--pack");
+  const out = packIndex >= 0 ? process.argv[packIndex + 1] : undefined;
+  if (!out) {
+    console.error("Usage: bun scripts/package-fixture.ts --pack <output.tgz>");
+    process.exit(2);
+  }
+  const { tarball } = await packPackageTarball(out);
+  console.log(tarball);
 }

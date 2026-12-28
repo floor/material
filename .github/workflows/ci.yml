@@ -753,6 +753,13 @@ jobs:
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version: "22.23.3"
+      # Pack the verified fixture tarball once for every package check below
+      # (size:check keeps its own normalized staging copy via forSize: true).
+      - name: Pack shared package fixture tarball
+        run: |
+          tarball="$RUNNER_TEMP/material-fixture.tgz"
+          bun scripts/package-fixture.ts --pack "$tarball"
+          echo "MTRL_PACKAGE_TARBALL=$tarball" >> "$GITHUB_ENV"
       # Runs after Node is pinned: this check also packs the tarball and reads
       # it the way a consumer does.
       - name: Token catalogue is fresh, deterministic, packed and schema-valid

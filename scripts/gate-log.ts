@@ -25,6 +25,7 @@ import { formatCheckCommand, normalizeExpectedCommand } from "./ci-check-plan";
 import { noBrowserUnitsResult, planBrowserChecks, withBrowserSpecs, type BrowserGatePlan, type BrowserGateUnit } from "./gate-browser-plan";
 import { planDigest, readRunEvidence, RUN_SCOPES, verifyStaticBuildReceipt, type LanePacking, type RunItem, type RunMode, type RunScope, type RunStart } from "./gate-run-evidence";
 import { laneOfChangedFiles, parseGateLog, resolveThemeCorePaths, type MergeEvidenceRules, type ParsedGateLog } from "./merge-evidence";
+import { packPackageTarball } from "./package-fixture";
 import { PACKAGE_CHECKS } from "./package-job-checks";
 
 export type GateKind = "repro" | "static" | "tests" | "build" | "package" | "browser" | "extra";
@@ -949,14 +950,18 @@ async function runBrowserLanes(
   return failedUnits ? 1 : 0;
 }
 
-function runCommands(
+async function runCommands(
   jobs: readonly GuardJob[],
   base: string,
   env: Record<string, string | undefined>,
   record: (result: RunRecord) => void,
-): number {
+  ensureSharedTarball?: () => Promise<void>,
+): Promise<number> {
   for (const job of jobs) {
     const gate = gateOfJob(job);
+    if ((gate === "package" || gate === "browser") && ensureSharedTarball) {
+      await ensureSharedTarball();
+    }
     const declaredEngines = gate === "browser" ? enginesForBrowserCheck(job.check) : [];
     const cleanupBaseline = job.check === "bottom-app-bar-toolbar:check"
       ? preparePrototypeBaseline(base, process.cwd(), env)
@@ -1093,10 +1098,24 @@ async function runSubcommand(argv: readonly string[]): Promise<number> {
     count++;
   };
   const env = buildRunEnv(process.env, plan.head);
-  const commandExit = runCommands(scheduled.commands, plan.base, env, record);
-  const exitCode = commandExit || (browserPlan
-    ? await runBrowserLanes(browserPlan, plan.head, record, env, scheduled.units, scheduled.empty, part, parts)
-    : 0);
+  let sharedTarball: { tarball: string; cleanup: () => Promise<void> } | null = null;
+  const ensureSharedTarball = async (): Promise<void> => {
+    if (env.MTRL_PACKAGE_TARBALL || sharedTarball || !existsSync("dist/index.js")) return;
+    sharedTarball = await packPackageTarball();
+    env.MTRL_PACKAGE_TARBALL = sharedTarball.tarball;
+  };
+  let exitCode = 0;
+  try {
+    const commandExit = await runCommands(scheduled.commands, plan.base, env, record, ensureSharedTarball);
+    if (commandExit === 0 && browserPlan) {
+      await ensureSharedTarball();
+      exitCode = await runBrowserLanes(browserPlan, plan.head, record, env, scheduled.units, scheduled.empty, part, parts);
+    } else {
+      exitCode = commandExit;
+    }
+  } finally {
+    await sharedTarball?.cleanup();
+  }
   appendFileSync(outPath, `${JSON.stringify({ type: "end", count })}\n`);
   return exitCode;
 }
