@@ -1230,9 +1230,7 @@ describe("scripts/guard-checks.ts", () => {
       };
       expect(checkName in pkg.scripts).toBe(false);
       pkg.scripts[checkName] = `bunx --bun playwright test ${pwFile}`;
-      // #2099's real case: package.json changes beyond scripts (an exports
-      // entry) AND adds the script, so the narrow scripts-only path cannot
-      // pick it — only the head-tree browser-check loop can.
+      // #2099 changed exports and added a browser check in the same diff.
       pkg.exports = { ...(pkg.exports ?? {}), "./core/zz-head": "./dist/core/zz-head/index.js" };
       writeFileSync(join(repo, "package.json"), JSON.stringify(pkg, null, 2) + "\n");
       mkdirSync(join(repo, "browser-checks"), { recursive: true });
@@ -1256,8 +1254,7 @@ describe("scripts/guard-checks.ts", () => {
       const added = parsed.picks.find((pick) => pick.command === `bun run ${checkName}`);
       expect(added?.kind).toBe("browser");
       expect(added?.reason).toContain(`browser check file ${pwFile} in the head's package.json scripts`);
-      // The scripts-only package.json path must NOT have picked it.
-      expect(added?.reason ?? "").not.toContain(`package.json script ${checkName}`);
+      expect(added?.reason).toContain(`package.json script ${checkName} added`);
     } finally {
       rmSync(repo, { recursive: true, force: true });
     }
