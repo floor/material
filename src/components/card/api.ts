@@ -40,7 +40,6 @@ const promoted = new WeakSet<HTMLElement>();
 export const syncNestedActions = (element: HTMLElement, config: CardConfig, source: ParentNode = element): void => {
   if (config.href !== undefined) return;
   const nested = Boolean(source.querySelector(NESTED_ACTION_SELECTOR));
-  // The development warning is the else branch so a production build drops it.
   if (config.clickable && config.promoteChildActions && nested) {
     if (element.getAttribute("role") === "button") {
       element.setAttribute("role", "article");
@@ -57,7 +56,10 @@ export const syncNestedActions = (element: HTMLElement, config: CardConfig, sour
     }
   }
   if (/*#__PURE__*/ (() => { try { return process.env.NODE_ENV !== "production"; } catch { return false; } })() && process.env.NODE_ENV !== "production" && config.clickable && nested) {
-    warnDev("card", "A clickable card contains actions. Use a card without clickable for child actions: https://m3.material.io/components/cards/accessibility");
+    if (!warnedAboutActions.has(source)) {
+      warnedAboutActions.add(source);
+      warnDev("card", "A clickable card contains actions. Use a card without clickable for child actions: https://m3.material.io/components/cards/accessibility");
+    }
   }
 };
 
@@ -329,3 +331,5 @@ export const withAPI = ({ lifecycle, config }: ApiOptions) => (component: Compon
     lifecycle.destroy();
   }
 });
+
+const warnedAboutActions = /*#__PURE__*/ new WeakSet<ParentNode>();
