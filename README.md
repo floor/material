@@ -108,6 +108,8 @@ m-app-bar:not(:defined) {
 
 If your in-flow layout styles or measures the host box itself, also set `display: block` on the host.
 
+For forms submitted before custom elements upgrade, see [Forms before upgrade](https://github.com/floor/material/blob/main/docs/forms-before-upgrade.md).
+
 ### Guides
 
 - [Stylesheets](https://md3.io/develop/stylesheets/) covers full and selective imports.
