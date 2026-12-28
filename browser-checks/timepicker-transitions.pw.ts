@@ -13,6 +13,17 @@ import type createTimePicker from "../src/components/timepicker";
 import { baseStyles } from "../scripts/style-manifest";
 
 type MotionWindow = Window & { factory: typeof createTimePicker; picker: ReturnType<typeof createTimePicker> };
+type AdvanceControl = {
+  capture: boolean;
+  next: number;
+  pending: Map<number, () => void>;
+  sets: number;
+  clears: number;
+  lastSet: number | null;
+  lastClear: number | null;
+  rawSetTimeout: (handler: TimerHandler, timeout?: number, ...args: unknown[]) => number;
+};
+type TimedWindow = MotionWindow & { __advanceTimers: AdvanceControl };
 let built: Awaited<ReturnType<typeof Bun.build>>;
 let css: string;
 
@@ -83,6 +94,74 @@ test("timepicker transitions", async ({ launch, launchBrowser, browserName: engi
     const style = getComputedStyle(el);
     return { duration: style.transitionDuration, easing: style.transitionTimingFunction };
   });
+  const installAdvanceControl = () => page.evaluate(() => {
+    const state = window as unknown as TimedWindow;
+    const rawSetTimeout = window.setTimeout.bind(window);
+    const rawClearTimeout = window.clearTimeout.bind(window);
+    const control: AdvanceControl = {
+      capture: false,
+      next: -1,
+      pending: new Map<number, () => void>(),
+      sets: 0,
+      clears: 0,
+      lastSet: null,
+      lastClear: null,
+      rawSetTimeout: (handler: TimerHandler, timeout?: number, ...args: unknown[]) =>
+        rawSetTimeout(handler, timeout, ...args) as unknown as number,
+    };
+    state.__advanceTimers = control;
+    window.setTimeout = ((handler: TimerHandler, timeout?: number, ...args: unknown[]) => {
+      if (control.capture && timeout === 325) {
+        const id = control.next--;
+        control.sets += 1;
+        control.lastSet = id;
+        control.pending.set(id, () => {
+          if (typeof handler === "function") (handler as (...values: unknown[]) => void)(...args);
+          else Function(String(handler)).call(window);
+        });
+        return id;
+      }
+      return rawSetTimeout(handler, timeout, ...args) as unknown as number;
+    }) as typeof window.setTimeout;
+    window.clearTimeout = ((id?: number) => {
+      if (typeof id === "number" && control.pending.delete(id)) {
+        control.clears += 1;
+        control.lastClear = id;
+        return;
+      }
+      rawClearTimeout(id);
+    }) as typeof window.clearTimeout;
+  });
+  const advanceState = () => page.evaluate(() => {
+    const control = (window as unknown as TimedWindow).__advanceTimers;
+    return {
+      pending: control.pending.size, sets: control.sets, clears: control.clears,
+      lastSet: control.lastSet, lastClear: control.lastClear,
+    };
+  });
+  const resetAdvance = () => page.evaluate(() => {
+    const control = (window as unknown as TimedWindow).__advanceTimers;
+    control.pending.clear();
+    control.sets = 0;
+    control.clears = 0;
+    control.lastSet = null;
+    control.lastClear = null;
+    control.capture = false;
+  });
+  const clickWithHeldAdvance = async (x: number, y: number) => {
+    await page.evaluate(() => { (window as unknown as TimedWindow).__advanceTimers.capture = true; });
+    try {
+      await page.mouse.click(x, y);
+    } finally {
+      await page.evaluate(() => { (window as unknown as TimedWindow).__advanceTimers.capture = false; });
+    }
+  };
+  const releaseAdvance = () => page.evaluate(() => {
+    const control = (window as unknown as TimedWindow).__advanceTimers;
+    const pending = [...control.pending.values()];
+    control.pending.clear();
+    for (const run of pending) control.rawSetTimeout(run, 0);
+  });
   await mount();
   const standardSpring = await dialTiming();
   assert.equal(standardSpring.duration, "0.325s", "the dial defaults to the Standard spatial spring");
@@ -148,6 +227,7 @@ test("timepicker transitions", async ({ launch, launchBrowser, browserName: engi
   // Real pointer events: normal click noise must not cancel a spring; an old
   // hour-selection timer must not cut a later selection short.
   const face = page.locator(".mtrl-time-picker__dial-face");
+  await installAdvanceControl();
   for (const reduced of [false, true]) {
     await page.emulateMedia({ reducedMotion: reduced ? "reduce" : "no-preference" });
     await mount();
@@ -161,22 +241,44 @@ test("timepicker transitions", async ({ launch, launchBrowser, browserName: engi
     check(`${reduced}: one-pixel click noise keeps hand animation`, reduced ? jitter.all === 0 : jitter.hand > 0);
     await page.waitForTimeout(600); // stays: the transition's own timing is what this check asserts
     await mount();
-    await page.mouse.click(three.x, three.y);
+    await resetAdvance();
+    await clickWithHeldAdvance(three.x, three.y);
     if (!reduced) {
       await page.waitForTimeout(40); // stays: the transition's own timing is what this check asserts
-      await page.mouse.click(three.x, three.y);
+      await clickWithHeldAdvance(three.x, three.y);
+      const timers = await advanceState();
+      check("new pick during a spring cancels the pending automatic advance", timers.sets === 2 && timers.clears === 1 && timers.lastClear !== timers.lastSet);
+      check("at most one automatic advance is pending", timers.pending === 1);
       check("same value during a spring preserves motion", (await snapshot()).hand > 0);
     }
     await page.waitForTimeout(reduced ? 30 : 220); // stays: the transition's own timing is what this check asserts
     const six = await point(await face.getAttribute("aria-label") === "Hour" ? "Hour 6 of 12" : "Minute 30 of 60");
-    await page.mouse.click(six.x, six.y);
+    await clickWithHeldAdvance(six.x, six.y);
+    if (!reduced) {
+      const heldHand = await face.evaluate(el => {
+        const transition = el.getAnimations().find((a): a is CSSTransition => a instanceof CSSTransition);
+        (window as unknown as TimedWindow & { __midHandTransition?: CSSTransition }).__midHandTransition = transition;
+        return !!transition;
+      });
+      check("quick second pick starts one hand transition", heldHand);
+      const timers = await advanceState();
+      check("quick second pick cancels the pending automatic advance", timers.sets === 3 && timers.clears === 2 && timers.lastClear !== timers.lastSet);
+      check("at most one automatic advance is pending", timers.pending === 1);
+    }
     const second = await snapshot();
     check(`${reduced}: quick second selection animates`, reduced ? second.all === 0 : second.hand > 0);
     if (!reduced) {
       await page.waitForTimeout(270); // stays: the transition's own timing is what this check asserts
       const mid = await snapshot();
       console.log(`second-selection-mid: ${JSON.stringify(mid)}`);
-      check("earlier click cannot interrupt the later hour spring", await face.getAttribute("aria-label") === "Hour" && mid.hand > 0);
+      const hand = await face.evaluate(() => {
+        const transition = (window as unknown as TimedWindow & { __midHandTransition?: CSSTransition }).__midHandTransition;
+        return transition ? transition.playState : null;
+      });
+      check("earlier click cannot interrupt the later hour spring",
+        await face.getAttribute("aria-label") === "Hour" &&
+        (hand === "running" || hand === "finished"));
+      await releaseAdvance();
     }
     await page.waitForTimeout(600); // stays: the transition's own timing is what this check asserts
     check(`${reduced}: completed hour selection advances to minutes`, await face.getAttribute("aria-label") === "Minute");
@@ -215,6 +317,10 @@ test("timepicker transitions", async ({ launch, launchBrowser, browserName: engi
     await page.emulateMedia({ reducedMotion: "no-preference" });
     await mount();
     if (mode === "minute") { await snapshot("minute"); await page.waitForTimeout(600); } // stays: the transition's own timing is what this check asserts
+    await resetAdvance();
+    let expectedSets = 0;
+    let expectedClears = 0;
+    let previousSet: number | null = null;
     for (const [value, delay] of [[3, 50], [12, 100], [8, 200], [2, 50], [10, 150], [1, 50]]) {
       await face.evaluate(el => {
         const read = () => parseFloat(getComputedStyle(el).getPropertyValue("--mtrl-time-picker-angle"));
@@ -229,7 +335,7 @@ test("timepicker transitions", async ({ launch, launchBrowser, browserName: engi
         }, { once: true });
       });
       const target = await point(mode === "hour" ? `Hour ${value} of 12` : `Minute ${value * 5 % 60} of 60`);
-      await page.mouse.click(target.x, target.y);
+      await clickWithHeldAdvance(target.x, target.y);
       const sample = JSON.parse((await face.getAttribute("data-motion-sample"))!) as {
         before: number; after: number; target: number; active: boolean;
       };
@@ -237,6 +343,20 @@ test("timepicker transitions", async ({ launch, launchBrowser, browserName: engi
       check(`${mode}/${value}: retarget begins at the on-screen angle`, Math.abs(sample.before - sample.after) < 0.1);
       check(`${mode}/${value}: new destination takes shortest rendered path`, Math.abs(sample.target - sample.before) <= 180.1);
       check(`${mode}/${value}: retarget has active hand motion`, sample.active);
+      const held = await advanceState();
+      expectedSets += 1;
+      if (mode === "hour") {
+        const canceled = previousSet !== null;
+        if (canceled) expectedClears += 1;
+        check(`${mode}/${value}: new pick cancels the pending automatic advance`,
+          held.sets === expectedSets && held.clears === expectedClears &&
+          (canceled ? held.lastClear === previousSet && held.lastSet !== previousSet : held.lastSet !== null));
+        check(`${mode}/${value}: at most one automatic advance is pending`, held.pending === 1);
+        check(`${mode}/${value}: pick keeps Hour mode while advance is pending`, await face.getAttribute("aria-label") === "Hour");
+        previousSet = held.lastSet;
+      } else {
+        check(`${mode}/${value}: no automatic advance is pending`, held.pending === 0 && held.sets === 0 && held.clears === 0);
+      }
       await page.waitForTimeout(delay); // stays: the transition's own timing is what this check asserts
       // The first read can still be the starting angle under load. Confirm the
       // direction on two rendered samples while keeping the click chain live.
