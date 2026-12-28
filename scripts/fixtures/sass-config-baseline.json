@@ -74,7 +74,7 @@
     "components/button/features/progress.js": "8f1fd7b095d85b5c4a660a35fe972619aaf26dac6769fa969c1f519a317dc118",
     "components/button/features/toggle.js": "dd9e6e56c38e17405dc8625b6f9e2a2ae4a25574ea6815e0a776d9bc98b6a6fb",
     "components/button/index.js": "14496613636ed4a1f27a547f2385ac9971681149c94a544259cd9e17ac4173d7",
-    "components/card/api.js": "85da4988bb560be093c9073b0fba8b4cd68cfed9a4aad4af77c73b00da93b3c3",
+    "components/card/api.js": "83b4e0119ee5aae528901be3cce317acc07f7dc8dcfb264cc04fe25ef8746cef",
     "components/card/card.js": "fa8dba4b4d7e3221af9dce3000348414058cf71e62b1d33db306d57332305493",
     "components/card/config.js": "94b4dfcee86dad7a1573c4ec2c0e5afcfd1af1224bce5f3f2f377c75e086f7cd",
     "components/card/constants.js": "d8e8d8f98d79435ac8d838ab55931b8ed4709b02575d381de6c5d317b0971b21",
