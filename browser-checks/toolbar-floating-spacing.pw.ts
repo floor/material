@@ -133,18 +133,22 @@ const measure = (page: Page, id: string): Promise<Measured> =>
     const node = document.getElementById(id) as HTMLElement & { shadowRoot: ShadowRoot | null };
     const root = (node.shadowRoot?.querySelector(".mtrl-toolbar") ?? node) as HTMLElement;
     const bar = root.querySelector(".mtrl-toolbar__bar") as HTMLElement;
-    const items = Array.from(bar.children as HTMLCollectionOf<HTMLElement>).flatMap((child) =>
+    const strip = root.querySelector(".mtrl-toolbar__strip") as HTMLElement;
+    const stripItems = Array.from(strip.children as HTMLCollectionOf<HTMLElement>).flatMap((child) =>
       child.localName === "slot"
         ? ((child as HTMLSlotElement).assignedElements({ flatten: true }) as HTMLElement[])
         : [child]
     );
+    const more = bar.querySelector(":scope > .mtrl-toolbar__overflow") as HTMLElement | null;
+    const items = [...stripItems, ...(more ? [more] : [])];
     const barBox = bar.getBoundingClientRect();
     const style = getComputedStyle(bar);
+    const stripStyle = getComputedStyle(strip);
     return {
       width: barBox.width,
       height: barBox.height,
       padding: [style.paddingLeft, style.paddingRight, style.paddingTop, style.paddingBottom] as [string, string, string, string],
-      gap: style.columnGap,
+      gap: stripStyle.columnGap,
       items: items.map((item) => {
         const box = item.getBoundingClientRect();
         return {

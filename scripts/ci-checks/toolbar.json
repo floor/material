@@ -5,6 +5,7 @@
     "toolbar-card:check",
     "toolbar-collapse-label:check",
     "toolbar-floating-spacing:check",
+    "toolbar-overflow:check",
     "toolbar-vibrant-selected-button:check"
   ]
 }

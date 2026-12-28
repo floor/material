@@ -29,6 +29,7 @@ export const defaultConfig: ToolbarConfig = {
   placement: TOOLBAR_PLACEMENTS.NONE,
   arrangement: TOOLBAR_ARRANGEMENTS.SPREAD,
   fabPosition: "end",
+  autoOverflow: true,
   scrollBehavior: TOOLBAR_SCROLL_BEHAVIORS.NONE,
   scrollThreshold: TOOLBAR_SCROLL_THRESHOLD,
   overflowLabel: "More options",
@@ -43,6 +44,7 @@ export interface ResolvedToolbarConfig extends ToolbarConfig {
   placement: ToolbarPlacement;
   arrangement: ToolbarArrangement;
   fabPosition: ToolbarFabPosition;
+  autoOverflow: boolean;
   elevated: boolean;
   exit: boolean;
   collapse: boolean;
@@ -91,6 +93,7 @@ export const createConfig = (config: ToolbarConfig = {}): ResolvedToolbarConfig 
     ),
     arrangement: oneOf(TOOLBAR_ARRANGEMENTS, merged.arrangement, TOOLBAR_ARRANGEMENTS.SPREAD),
     fabPosition: merged.fabPosition === "start" ? "start" : "end",
+    autoOverflow: merged.autoOverflow !== false,
     // The site: "Floating toolbars have elevation by default". Compose raises
     // the floating toolbar to Level1 when it pairs with a FAB, which is the
     // level used here. The docked toolbar has "No shadow".

@@ -46,7 +46,7 @@ const value = (css: string, selector: string, property: string): string | undefi
 const items = (size: keyof typeof round): string => {
   const suffix = size === 's' ? '' : `.mtrl-icon-button--${size}`;
   const attr = size === 's' ? '' : `[size=${size}]`;
-  return `.mtrl-toolbar .mtrl-toolbar__bar > .mtrl-icon-button--round${suffix}, slot:not([name])::slotted(:is([data-mtrl-icon-button], m-icon-button)${attr})`;
+  return `.mtrl-toolbar .mtrl-toolbar__bar > .mtrl-icon-button--round${suffix}, .mtrl-toolbar .mtrl-toolbar__strip > .mtrl-icon-button--round${suffix}, slot:not([name])::slotted(:is([data-mtrl-icon-button], m-icon-button)${attr})`;
 };
 
 let buttons = '';

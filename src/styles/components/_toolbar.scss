@@ -7,6 +7,8 @@
 // - floating: 64dp pill, 8dp padding, 48dp item slots 4dp apart, elevation
 //   level 1, 16dp from the window edge (24dp when vertical), a FAB 8dp away
 // - standard on surface container, vibrant on primary container
+@use 'sass:map';
+@use 'sass:string';
 @use '../../styles/abstract/base' as base;
 @use '../../styles/abstract/variables' as v;
 @use '../../styles/abstract/functions' as f;
@@ -16,6 +18,32 @@
 
 $component: '#{base.$prefix}-toolbar';
 $item: '--#{$component}-item';
+
+// One standard toolbar slot: 48dp along the main axis (m3.material.io
+// toolbars specs). A narrower control (the 40dp icon button) keeps its visual
+// size and takes equal margins so its outer box fills the slot; the strip's
+// max-content track is that outer box and never shrinks.
+$toolbar-slot: 48px;
+@function slot-margin($size) {
+  @return string.unquote('max(0px, calc((#{$toolbar-slot} - (#{$size})) / 2))');
+}
+$icon-sizes: (
+  'xs': 32px,
+  's': 40px,
+  'm': 56px,
+  'l': 96px,
+  'xl': 136px,
+);
+$icon-widths: (
+  'default': ('xs': 32px, 's': 40px, 'm': 56px, 'l': 96px, 'xl': 136px),
+  'narrow': ('xs': 28px, 's': 32px, 'm': 48px, 'l': 64px, 'xl': 104px),
+  'wide': ('xs': 40px, 's': 52px, 'm': 72px, 'l': 128px, 'xl': 184px),
+);
+$app-bar-icon-size: 'var(--#{base.$prefix}-app-bar-icon-button-size, #{f.density(40px, 32px)})';
+@mixin icon-slot($width, $height) {
+  margin-inline: slot-margin($width);
+  margin-block: slot-margin($height);
+}
 
 .#{$component} {
   --#{$component}-container: #{t.color('surface-container')};
@@ -66,12 +94,46 @@ $item: '--#{$component}-item';
     > * {
       flex-shrink: 0;
     }
+  }
 
-    // md.comp.toolbar.{standard,vibrant}.button.container.color:
-    // standard SurfaceContainer, vibrant PrimaryContainer.
-    > .#{base.$prefix}-icon-button--standard:not(.#{base.$prefix}-icon-button--selected):not(:disabled) {
-      background-color: var(--#{$component}-container);
+  // The action strip: the items scroller inside the bar. The More button and
+  // the FAB stay outside it, so a crowded toolbar scrolls only the actions.
+  // Each track is max-content and never shrinks; when the strip is narrower
+  // than its tracks it scrolls, rather than squeezing wide controls.
+  &__strip {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: max-content;
+    grid-auto-rows: max-content;
+    align-items: center;
+    justify-items: center;
+    box-sizing: border-box;
+    flex: 0 1 auto;
+    min-width: 0;
+    min-height: 0;
+    max-width: 100%;
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+    gap: 4px;
+
+    &::-webkit-scrollbar {
+      display: none;
     }
+
+    > * {
+      flex-shrink: 0;
+    }
+  }
+
+  // md.comp.toolbar.{standard,vibrant}.button.container.color:
+  // standard SurfaceContainer, vibrant PrimaryContainer.
+  &__bar > .#{base.$prefix}-icon-button--standard:not(.#{base.$prefix}-icon-button--selected):not(:disabled) {
+    background-color: var(--#{$component}-container);
+  }
+
+  &__strip > .#{base.$prefix}-icon-button--standard:not(.#{base.$prefix}-icon-button--selected):not(:disabled) {
+    background-color: var(--#{$component}-container);
   }
 
   &__fab {
@@ -97,7 +159,13 @@ $item: '--#{$component}-item';
       // ContainerMinSpacing = 4dp (tokens/DockedToolbarTokens.kt:31): crowded
       // items keep that gap rather than touching at the space-between 0.
       gap: 4px;
+      min-width: 0;
       min-height: max(48px, 64px + 4px * var(--#{base.$prefix}-density, 0));
+    }
+
+    .#{$component}__strip {
+      grid-auto-flow: column;
+      gap: 4px;
     }
   }
 
@@ -128,25 +196,32 @@ $item: '--#{$component}-item';
     gap: 32px;
   }
 
+  &--center .#{$component}__strip {
+    gap: 32px;
+  }
+
   // Floating: the bar is the pill; the FAB sits beside it
   &--floating {
     width: fit-content;
 
     .#{$component}__bar {
       // M3 toolbars specs, figure 11: each item takes a 48dp slot, 4dp apart,
-      // 8dp inside each end. The slot is the grid track; a narrower item (the
-      // 40dp icon button) stays its own size centred in it, so icon button
-      // centres are 52px apart and the pill keeps its 64dp height: 2×8 + 48.
-      display: grid;
-      grid-auto-flow: column;
-      grid-auto-columns: minmax(48px, auto);
-      grid-auto-rows: minmax(48px, auto);
-      justify-items: center;
+      // 8dp inside each end. The slot is the strip's max-content track: a
+      // narrower item (the 40dp icon button) stays its own size centred in it,
+      // so icon button centres are 52px apart and the pill keeps its 64px
+      // height: 2×8 + 48.
+      display: flex;
       align-items: center;
+      justify-content: center;
       gap: 4px;
+      min-width: 0;
       padding: 8px;
       background-color: var(--#{$component}-container);
       border-radius: var(--#{$component}-shape, #{v.shape('full')});
+    }
+
+    .#{$component}__strip {
+      gap: 4px;
     }
 
     // md.comp.toolbar.floating.fab.container.elevation (Level1) and
@@ -171,9 +246,15 @@ $item: '--#{$component}-item';
 
     .#{$component}__bar {
       flex-direction: column;
-      grid-auto-flow: row;
       min-height: 0;
       min-width: 64px;
+      max-height: 100%;
+    }
+
+    .#{$component}__strip {
+      grid-auto-flow: row;
+      overflow-x: hidden;
+      overflow-y: auto;
     }
   }
 
@@ -334,6 +415,7 @@ $item: '--#{$component}-item';
 // or menu opened from the bar, a composite child — matches neither selector
 // and keeps the standalone morphs.
 .#{base.$prefix}-toolbar .#{base.$prefix}-toolbar__bar > .#{base.$prefix}-icon-button--round,
+.#{base.$prefix}-toolbar .#{base.$prefix}-toolbar__strip > .#{base.$prefix}-icon-button--round,
 slot:not([name])::slotted(:is([data-mtrl-icon-button], m-icon-button)) {
   // The resting radius is half the item's height, so it follows the density
   // scale exactly as the icon button's own round radius does.
@@ -343,8 +425,84 @@ slot:not([name])::slotted(:is([data-mtrl-icon-button], m-icon-button)) {
 
 @each $size, $radius in ("xs": 16px, "m": 28px, "l": 48px, "xl": 68px) {
   .#{base.$prefix}-toolbar .#{base.$prefix}-toolbar__bar > .#{base.$prefix}-icon-button--round.#{base.$prefix}-icon-button--#{$size},
+  .#{base.$prefix}-toolbar .#{base.$prefix}-toolbar__strip > .#{base.$prefix}-icon-button--round.#{base.$prefix}-icon-button--#{$size},
   slot:not([name])::slotted(:is([data-mtrl-icon-button], m-icon-button)[size=#{$size}]) {
     --#{base.$prefix}-icon-button-shape-selected: #{f.density($radius, 16px, 2px)};
     --#{base.$prefix}-icon-button-shape-pressed: #{f.density($radius, 16px, 2px)};
   }
+}
+
+// 48dp item slots: an icon button narrower than the slot keeps its own visual
+// size and takes equal margins, so its outer box is one 48dp slot in the
+// strip's max-content track (horizontal and vertical alike). Width variants
+// change the inline size only; the block size stays the size's container.
+.#{base.$prefix}-toolbar .#{base.$prefix}-toolbar__strip > .#{base.$prefix}-icon-button {
+  @include icon-slot($app-bar-icon-size, f.density(40px, 32px));
+
+  @each $size, $dim in $icon-sizes {
+    @if $size != 's' {
+      &.#{base.$prefix}-icon-button--#{$size} {
+        @include icon-slot(f.density(map.get($icon-widths, 'default', $size), 32px), f.density($dim, 32px));
+      }
+    }
+  }
+
+  @each $variant in ('narrow', 'wide') {
+    &.#{base.$prefix}-icon-button--#{$variant} {
+      @include icon-slot(f.density-visible(map.get($icon-widths, $variant, 's'), 32px), f.density(40px, 32px));
+
+      @each $size, $dim in $icon-sizes {
+        @if $size != 's' {
+          &.#{base.$prefix}-icon-button--#{$size} {
+            @include icon-slot(f.density-visible(map.get($icon-widths, $variant, $size), 32px), f.density($dim, 32px));
+          }
+        }
+      }
+    }
+  }
+}
+
+.#{base.$prefix}-toolbar .#{base.$prefix}-toolbar__bar > .#{base.$prefix}-toolbar__overflow {
+  @include icon-slot($app-bar-icon-size, f.density(40px, 32px));
+}
+
+@mixin slotted-icon-slot($width, $height) {
+  @include icon-slot($width, $height);
+}
+
+slot:not([name])::slotted(:is([data-mtrl-icon-button], m-icon-button)) {
+  @include slotted-icon-slot($app-bar-icon-size, f.density(40px, 32px));
+}
+
+@each $size, $dim in $icon-sizes {
+  @if $size != 's' {
+    slot:not([name])::slotted(:is([data-mtrl-icon-button], m-icon-button)[size=#{$size}]) {
+      @include slotted-icon-slot(f.density(map.get($icon-widths, 'default', $size), 32px), f.density($dim, 32px));
+    }
+  }
+}
+
+@each $variant in ('narrow', 'wide') {
+  slot:not([name])::slotted(:is([data-mtrl-icon-button], m-icon-button)[width=#{$variant}]) {
+    @include slotted-icon-slot(f.density-visible(map.get($icon-widths, $variant, 's'), 32px), f.density(40px, 32px));
+  }
+  @each $size, $dim in $icon-sizes {
+    @if $size != 's' {
+      slot:not([name])::slotted(:is([data-mtrl-icon-button], m-icon-button)[width=#{$variant}][size=#{$size}]) {
+        @include slotted-icon-slot(f.density-visible(map.get($icon-widths, $variant, $size), 32px), f.density($dim, 32px));
+      }
+    }
+  }
+}
+
+// A parked item stays connected and measurable (out of flow, not painted) so
+// the fit reads its intrinsic size and the menu can project it; it leaves the
+// focus order and the accessibility tree. Fixed positioning keeps it out of
+// the strip's scroll area and the page's overflow.
+.#{base.$prefix}-toolbar .#{$component}__item--parked {
+  position: fixed;
+  top: 0;
+  left: 0;
+  visibility: hidden;
+  pointer-events: none;
 }

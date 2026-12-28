@@ -244,11 +244,21 @@ try {
           items: Array.from({ length: 24 }, (_, index) => ({ label: `Item ${index}` })),
         }) as unknown as { element: HTMLElement };
         document.body.append(toolbar.element);
-        const buttons = Array.from(toolbar.element.querySelectorAll<HTMLElement>(".mtrl-toolbar__bar > *"));
-        return buttons.slice(1).map((button, index) => Math.round(button.getBoundingClientRect().left - buttons[index]!.getBoundingClientRect().right));
+        const buttons = Array.from(toolbar.element.querySelectorAll<HTMLElement>(".mtrl-toolbar__strip > *"));
+        // Each item sits in a 48px slot (m3.material.io toolbars specs); measure
+        // the gap between the slots, not between the 40px icon buttons centred
+        // in them.
+        return buttons.slice(1).map((button, index) => {
+          const previous = buttons[index]!;
+          const a = previous.getBoundingClientRect();
+          const b = button.getBoundingClientRect();
+          const previousSlot = Math.max(48, a.width);
+          const nextSlot = Math.max(48, b.width);
+          return Math.round((b.left - (nextSlot - b.width) / 2) - (a.right + (previousSlot - a.width) / 2));
+        });
       });
       assert.ok(gaps.length > 20, `P10: ${gaps.length} items measured`);
-      assert.equal(Math.min(...gaps), 4, `P10: the smallest gap between adjacent items is ${Math.min(...gaps)}px, not 4`);
+      assert.equal(Math.min(...gaps), 4, `P10: the smallest gap between adjacent item slots is ${Math.min(...gaps)}px, not 4`);
     },
   });
 

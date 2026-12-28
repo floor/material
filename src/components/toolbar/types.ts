@@ -78,6 +78,14 @@ export interface ToolbarConfig extends BaseComponentConfig {
   items?: ToolbarItem[];
 
   /**
+   * Move trailing actions into the More menu when they do not fit, and bring
+   * them back when there is room. `false` turns off automatic movement only:
+   * a manual overflow menu and the spacing stay as they are.
+   * @default true
+   */
+  autoOverflow?: boolean;
+
+  /**
    * A FAB paired with a floating toolbar, outside its tab stop. Create it with
    * createFab; a vibrant toolbar pairs with a `tertiary-container` FAB.
    */
