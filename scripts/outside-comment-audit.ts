@@ -10,11 +10,14 @@ import {
   type OutsideCommentRecord,
 } from "./outside-comment";
 
+export type AuditTargetKind = "pull" | "issue";
+
 export interface AuditFinding {
   pr: number;
   commentId: number | string | undefined;
   author: string;
   kind: "missing" | "forged" | "malformed" | "non-leading";
+  targetKind: AuditTargetKind;
 }
 
 export interface AuditPull {
@@ -25,13 +28,23 @@ export interface AuditPull {
   user?: { login?: string | null } | null;
 }
 
+export interface AuditIssue {
+  number: number;
+  author?: string | null;
+  authorAssociation?: string | null;
+  author_association?: string | null;
+  user?: { login?: string | null } | null;
+}
+
 export interface AuditReader {
   listPulls: () => Promise<AuditPull[]>;
-  listComments: (pr: number) => Promise<OutsideCommentRecord[]>;
+  listIssues?: () => Promise<AuditIssue[]>;
+  listComments: (target: number) => Promise<OutsideCommentRecord[]>;
 }
 
 export interface AuditReport {
   scannedPulls: number;
+  scannedIssues: number;
   scannedComments: number;
   findings: AuditFinding[];
 }
@@ -46,8 +59,9 @@ const commentAuthor = (comment: OutsideCommentRecord): string | null => {
 };
 
 export function auditOutsideComments(
-  pullNumber: number,
+  targetNumber: number,
   comments: readonly OutsideCommentRecord[],
+  targetKind: AuditTargetKind = "pull",
 ): AuditFinding[] {
   const findings: AuditFinding[] = [];
   for (const comment of comments) {
@@ -60,7 +74,7 @@ export function auditOutsideComments(
       || inspection.status === "malformed" || inspection.status === "non-leading"
       ? inspection.status
       : "missing";
-    findings.push({ pr: pullNumber, commentId: comment.id, author, kind });
+    findings.push({ pr: targetNumber, commentId: comment.id, author, kind, targetKind });
   }
   return findings;
 }
@@ -77,16 +91,30 @@ const isOutsidePull = (pull: AuditPull): boolean => {
 export async function auditRepository(reader: AuditReader): Promise<AuditReport> {
   const pulls = await reader.listPulls();
   if (!Array.isArray(pulls)) throw new Error("pull list could not be read");
-  const outside = pulls.filter(isOutsidePull);
+  const outsidePulls = pulls.filter(isOutsidePull);
+  const issues = typeof reader.listIssues === "function" ? await reader.listIssues() : [];
+  if (!Array.isArray(issues)) throw new Error("issue list could not be read");
+  const outsideIssues = issues.filter(isOutsidePull);
   const findings: AuditFinding[] = [];
   let scannedComments = 0;
-  for (const pull of outside) {
+  for (const pull of outsidePulls) {
     const comments = await reader.listComments(pull.number);
     if (!Array.isArray(comments)) throw new Error(`comments for PR #${pull.number} could not be read`);
     scannedComments += comments.length;
-    findings.push(...auditOutsideComments(pull.number, comments));
+    findings.push(...auditOutsideComments(pull.number, comments, "pull"));
   }
-  return { scannedPulls: outside.length, scannedComments, findings };
+  for (const issue of outsideIssues) {
+    const comments = await reader.listComments(issue.number);
+    if (!Array.isArray(comments)) throw new Error(`comments for issue #${issue.number} could not be read`);
+    scannedComments += comments.length;
+    findings.push(...auditOutsideComments(issue.number, comments, "issue"));
+  }
+  return {
+    scannedPulls: outsidePulls.length,
+    scannedIssues: outsideIssues.length,
+    scannedComments,
+    findings,
+  };
 }
 
 const apiBase = (env: NodeJS.ProcessEnv): string => (env.GITHUB_API_URL || "https://api.github.com").replace(/\/$/, "");
@@ -133,6 +161,29 @@ export function createReadOnlyGitHubAuditReader(env: NodeJS.ProcessEnv = process
       }
       return pulls;
     },
+    async listIssues(): Promise<AuditIssue[]> {
+      const issues: AuditIssue[] = [];
+      for (let page = 1; page <= 10; page++) {
+        const batch = await get(`issues?state=all&sort=updated&direction=desc&per_page=100&page=${page}`);
+        if (!Array.isArray(batch)) throw new Error("issue list did not return an array");
+        for (const entry of batch as {
+          number?: number;
+          user?: { login?: string | null } | null;
+          author_association?: string | null;
+          pull_request?: unknown;
+        }[]) {
+          if (typeof entry.number !== "number") continue;
+          if (entry.pull_request !== undefined && entry.pull_request !== null) continue;
+          issues.push({
+            number: entry.number,
+            author: typeof entry.user?.login === "string" ? entry.user.login : null,
+            authorAssociation: typeof entry.author_association === "string" ? entry.author_association : null,
+          });
+        }
+        if (batch.length < 100) break;
+      }
+      return issues;
+    },
     async listComments(pr: number): Promise<OutsideCommentRecord[]> {
       const comments: OutsideCommentRecord[] = [];
       for (let page = 1; page <= 25; page++) {
@@ -173,9 +224,11 @@ export async function main(
   try {
     const report = await auditRepository(reader);
     const lines = [
-      `Outside comment audit: ${report.findings.length} finding(s) across ${report.scannedPulls} outside pull request(s) and ${report.scannedComments} comment(s).`,
-      ...report.findings.map(finding =>
-        `::error title=Outside comment marker::PR #${finding.pr} comment ${finding.commentId ?? "unknown"} by ${finding.author}: ${finding.kind} outside-comment marker`),
+      `Outside comment audit: ${report.findings.length} finding(s) across ${report.scannedPulls} outside pull request(s), ${report.scannedIssues} outside issue(s) and ${report.scannedComments} comment(s).`,
+      ...report.findings.map((finding) => {
+        const label = finding.targetKind === "issue" ? "Issue" : "PR";
+        return `::error title=Outside comment marker::${label} #${finding.pr} comment ${finding.commentId ?? "unknown"} by ${finding.author}: ${finding.kind} outside-comment marker`;
+      }),
     ];
     if (env.GITHUB_STEP_SUMMARY) await Bun.write(env.GITHUB_STEP_SUMMARY, `${lines.join("\n")}\n`);
     if (report.findings.length === 0) {

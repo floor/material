@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { renderOutsideComment } from "../../scripts/outside-comment";
+import { renderIssueComment, renderOutsideComment } from "../../scripts/outside-comment";
 import {
   auditOutsideComments,
   auditRepository,
@@ -89,6 +89,15 @@ describe("scripts/outside-comment-audit.ts", () => {
           { number: 2, user: { login: "floor", type: "User" }, author_association: "MEMBER" },
         ]);
       }
+      if (url.includes("/issues?")) {
+        return Response.json([
+          { number: 5, user: { login: "outsider", type: "User" }, author_association: "CONTRIBUTOR" },
+          { number: 6, user: { login: "outsider", type: "User" }, author_association: "CONTRIBUTOR", pull_request: { url: "https://api.github.com/repos/floor/material/pulls/6" } },
+        ]);
+      }
+      if (url.includes("/issues/5/comments")) {
+        return Response.json([{ id: 51, user: { login: "floor", type: "User" }, body: "Missing issue marker." }]);
+      }
       if (url.includes("/issues/1/comments")) {
         return Response.json([
           { id: 10, user: { login: "floor", type: "User" }, body: "Missing marker." },
@@ -104,7 +113,10 @@ describe("scripts/outside-comment-audit.ts", () => {
         GITHUB_API_URL: "http://127.0.0.1:9",
       });
       const report = await auditRepository(reader);
-      expect(report.findings.map(item => [item.pr, item.commentId])).toEqual([[1, 10]]);
+      expect(report.findings.map(item => [item.pr, item.commentId, item.targetKind])).toEqual([
+        [1, 10, "pull"],
+        [5, 51, "issue"],
+      ]);
       expect(requests.length).toBeGreaterThanOrEqual(2);
       expect(requests.every(request => request.method === "GET")).toBe(true);
       expect(requests.some(request => /delete|patch|put|minimize/i.test(request.url))).toBe(false);
@@ -139,6 +151,57 @@ describe("scripts/outside-comment-audit.ts", () => {
     });
     expect(cleanCode).toBe(0);
     expect(cleanLogs.join("\n")).not.toContain("::error");
+  });
+
+  test("issue comments accept valid issue markers and flag missing, forged and non-leading markers", () => {
+    const issueBody = renderIssueComment("taken", 12, "This one is yours, @name.");
+    expect(auditOutsideComments(12, [
+      { id: 1, author: "floor", body: issueBody },
+      { id: 2, author: "outsider", body: "No marker." },
+    ], "issue")).toEqual([]);
+
+    const missing = auditOutsideComments(12, [
+      { id: 3, author: "drjonze", body: "This one is yours, @name." },
+    ], "issue");
+    expect(missing.map(item => [item.pr, item.commentId, item.kind, item.targetKind])).toEqual([
+      [12, 3, "missing", "issue"],
+    ]);
+
+    const forged = auditOutsideComments(12, [
+      { id: 4, author: "floor", body: issueBody.replace("This one is yours, @name.", "This one is yours, @name. Extra.") },
+    ], "issue");
+    expect(forged.map(item => [item.commentId, item.kind])).toEqual([[4, "forged"]]);
+
+    const nonLeading = auditOutsideComments(12, [
+      { id: 5, author: "github-actions[bot]", body: `Earlier.\n${issueBody}` },
+    ], "issue");
+    expect(nonLeading.map(item => [item.commentId, item.kind])).toEqual([[5, "non-leading"]]);
+  });
+
+  test("auditRepository reads issues too and reports issue findings without mutation", async () => {
+    const calls: string[] = [];
+    const reader: AuditReader = {
+      listPulls: async () => [],
+      listIssues: async () => {
+        calls.push("issues");
+        return [
+          { number: 99, author: "outsider", authorAssociation: "NONE" },
+          { number: 100, author: "floor", authorAssociation: "MEMBER" },
+        ];
+      },
+      listComments: async (number) => {
+        calls.push(`comments:${number}`);
+        if (number === 99) return [{ id: 991, author: "floor", body: "Missing issue marker." }];
+        return [];
+      },
+    };
+    const report = await auditRepository(reader);
+    expect(calls).toEqual(["issues", "comments:99"]);
+    expect(report.scannedIssues).toBe(1);
+    expect(report.scannedComments).toBe(1);
+    expect(report.findings.map(item => [item.pr, item.commentId, item.author, item.kind, item.targetKind])).toEqual([
+      [99, 991, "floor", "missing", "issue"],
+    ]);
   });
 
   test("audit workflow is read-only, pinned, and never checks out or writes comments", () => {

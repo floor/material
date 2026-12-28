@@ -5,6 +5,7 @@ import {
   MOMENTS,
   inspectCommentMarker,
   main,
+  renderIssueComment,
   renderOutsideComment,
   validateCommentContent,
   validateOutsideComment,
@@ -75,7 +76,7 @@ const runCli = async (argv: readonly string[], adapters: OutsideCommentAdapters)
 describe("scripts/outside-comment.ts", () => {
   test("one moments list holds all eight names", () => {
     expect([...MOMENTS]).toEqual([
-      "first-look", "changed", "act", "problem", "landed", "released", "closed", "answer",
+      "first-look", "changed", "act", "problem", "landed", "released", "closed", "answer", "taken",
     ]);
   });
 
@@ -431,6 +432,149 @@ describe("scripts/outside-comment.ts", () => {
       const result = validateCommentContent(sentence, { moment: "answer" });
       expect(result.ok, `${sentence}: ${result.errors.join("; ")}`).toBe(true);
     }
+  });
+
+  const makeIssueAdapters = (overrides: Partial<OutsideCommentAdapters> = {}) => makeAdapters({
+    readTargetKind: async (number) => number === 77 ? "issue" : number === 78 ? "pull" : "issue",
+    readIssue: async (number) => ({ kind: "issue", title: `Issue ${number}`, body: "An issue body", state: "open" }),
+    ...overrides,
+  });
+
+  test("issue and PR targets are mutually exclusive and must match their real kind", async () => {
+    for (const argv of [
+      ["--pr", "42", "--issue", "12", "--moment", "answer", "--what", "the behaviour matches"],
+      ["--moment", "answer", "--what", "the behaviour matches"],
+    ]) {
+      const fake = makeAdapters();
+      const result = await runCli(argv, fake.adapters);
+      expect(result.code).not.toBe(0);
+      expect(result.stdout).toBe("");
+      expect(result.stderr).toMatch(/--pr|--issue/i);
+      expect(fake.calls.postComment).toHaveLength(0);
+    }
+
+    const issueAsPr = makeIssueAdapters();
+    const wrongPr = await runCli(["--pr", "77", "--moment", "answer", "--what", "the behaviour matches"], issueAsPr.adapters);
+    expect(wrongPr.code).not.toBe(0);
+    expect(wrongPr.stdout).toBe("");
+    expect(wrongPr.stderr).toMatch(/77.*issue.*pull request|not a pull request/i);
+    expect(issueAsPr.calls.postComment).toHaveLength(0);
+
+    const pullAsIssue = makeIssueAdapters();
+    const wrongIssue = await runCli(["--issue", "78", "--moment", "answer", "--what", "the behaviour matches"], pullAsIssue.adapters);
+    expect(wrongIssue.code).not.toBe(0);
+    expect(wrongIssue.stdout).toBe("");
+    expect(wrongIssue.stderr).toMatch(/78.*pull request.*issue|not an issue/i);
+    expect(pullAsIssue.calls.postComment).toHaveLength(0);
+
+    const fallbackIssueAsPr = makeAdapters({
+      readPull: async () => ({ headSha: HEAD, kind: "issue", title: "Issue", body: "", files: [] }),
+    });
+    const wrongFallbackPr = await runCli(["--pr", "77", "--moment", "answer", "--what", "the behaviour matches"], fallbackIssueAsPr.adapters);
+    expect(wrongFallbackPr.code).not.toBe(0);
+    expect(wrongFallbackPr.stderr).toMatch(/issue|pull request/i);
+    expect(fallbackIssueAsPr.calls.postComment).toHaveLength(0);
+
+    const fallbackPullAsIssue = makeAdapters({
+      readIssue: async () => ({ kind: "pull", title: "PR", body: "", state: "open" }),
+    });
+    const wrongFallbackIssue = await runCli(["--issue", "78", "--moment", "answer", "--what", "the behaviour matches"], fallbackPullAsIssue.adapters);
+    expect(wrongFallbackIssue.code).not.toBe(0);
+    expect(wrongFallbackIssue.stderr).toMatch(/pull request|issue/i);
+    expect(fallbackPullAsIssue.calls.postComment).toHaveLength(0);
+  });
+
+  test("issue mode allows only taken, answer and closed moments; PR mode refuses taken", async () => {
+    for (const [moment, extra] of [
+      ["first-look", []],
+      ["changed", ["--what", "the code", "--reason", "the reason"]],
+      ["act", ["--what", "the action"]],
+      ["problem", ["--what", "the problem"]],
+      ["landed", ["--commit", HEAD, "--release-kind", "patch"]],
+      ["released", ["--version", "3.24.0"]],
+    ] as [string, string[]][]) {
+      const fake = makeIssueAdapters();
+      const result = await runCli(["--issue", "12", "--moment", moment, ...extra], fake.adapters);
+      expect(result.code, moment).not.toBe(0);
+      expect(result.stdout, moment).toBe("");
+      expect(result.stderr, moment).toMatch(/moment|issue|not allowed/i);
+      expect(fake.calls.postComment, moment).toHaveLength(0);
+    }
+
+    const takenOnPr = makeAdapters();
+    const refusedTaken = await runCli([
+      "--pr", "42", "--moment", "taken", "--what", "This one is yours, @name.",
+    ], takenOnPr.adapters);
+    expect(refusedTaken.code).not.toBe(0);
+    expect(refusedTaken.stdout).toBe("");
+    expect(refusedTaken.stderr).toMatch(/taken.*issue|only.*issue/i);
+    expect(takenOnPr.calls.postComment).toHaveLength(0);
+
+    for (const [moment, args, text] of [
+      ["taken", ["--what", "This one is yours, @name."], "This one is yours, @name."],
+      ["taken", ["--what", "This one is taken: someone is working on it in #42."], "This one is taken: someone is working on it in #42."],
+      ["answer", ["--what", "The behaviour matches the issue."], "The behaviour matches the issue."],
+      ["closed", ["--reason", "the fix is merged"], "the fix is merged"],
+    ] as [string, string[], string][]) {
+      const fake = makeIssueAdapters();
+      const result = await runCli(["--issue", "12", "--moment", moment, ...args], fake.adapters);
+      expect(result.code, `${moment}: ${result.stderr}`).toBe(0);
+      expect(result.stdout).toContain(text);
+      expect(result.stdout.startsWith(`<!-- outside-comment:v1 moment=${moment} issue=12 hash=`)).toBe(true);
+      expect(inspectCommentMarker(result.stdout).status).toBe("valid");
+      expect(validateCommentContent(result.stdout, { moment }).ok).toBe(true);
+      expect(fake.calls.postComment).toHaveLength(0);
+    }
+  });
+
+  test("issue taken wording passes while held-until promises are refused", async () => {
+    for (const okText of [
+      "This one is yours, @name.",
+      "This one is taken: someone is working on it in #42.",
+    ]) {
+      const result = validateCommentContent(okText, { moment: "taken" });
+      expect(result.ok, `${okText}: ${result.errors.join("; ")}`).toBe(true);
+    }
+    for (const held of [
+      "This one is held for @name until 30 December.",
+      "This one is held until 2026-12-30.",
+      "This one is held until Friday.",
+      "This one is held until <date>.",
+    ]) {
+      const result = validateCommentContent(held, { moment: "taken" });
+      expect(result.ok, held).toBe(false);
+      expect(result.codes, held).toContain("date-time");
+    }
+    const cli = makeIssueAdapters();
+    const refused = await runCli([
+      "--issue", "12", "--moment", "taken", "--what", "This one is held for @name until 30 December.", "--post",
+    ], cli.adapters);
+    expect(refused.code).not.toBe(0);
+    expect(refused.stdout).toBe("");
+    expect(refused.stderr).toMatch(/date|time|until/i);
+    expect(cli.calls.postComment).toHaveLength(0);
+  });
+
+  test("issue markers generate, verify and deduplicate by issue target", () => {
+    const content = "This one is yours, @name.";
+    const body = renderIssueComment("taken", 12, content);
+    expect(body.startsWith("<!-- outside-comment:v1 moment=taken issue=12 hash=")).toBe(true);
+    expect(inspectCommentMarker(body).status).toBe("valid");
+    expect(validateOutsideComment(body, { moment: "taken", issue: 12, existingComments: [] }).ok).toBe(true);
+    const duplicate = validateOutsideComment(body, {
+      moment: "taken",
+      issue: 12,
+      existingComments: [{ id: 1, author: "floor", body, isMinimized: false }],
+    });
+    expect(duplicate.ok).toBe(false);
+    expect(duplicate.codes).toContain("duplicate");
+    expect(validateOutsideComment(body, {
+      moment: "taken",
+      issue: 12,
+      existingComments: [{ id: 1, author: "floor", body: renderIssueComment("taken", 13, content), isMinimized: false }],
+    }).ok).toBe(true);
+    expect(validateOutsideComment(body, { moment: "taken", issue: 13, existingComments: [] }).ok).toBe(false);
+    expect(validateOutsideComment(body, { moment: "taken", head: HEAD, existingComments: [] }).ok).toBe(false);
   });
 
 });

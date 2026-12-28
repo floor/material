@@ -16,21 +16,26 @@ export const MOMENTS = [
   "released",
   "closed",
   "answer",
+  "taken",
 ] as const;
+
+export const ISSUE_MOMENTS = ["taken", "answer", "closed"] as const;
 
 export type MomentName = typeof MOMENTS[number];
 
 export const OUR_COMMENT_LOGINS: readonly string[] = ["floor", "drjonze", "github-actions[bot]"];
 const OUR_LOGIN_SET = new Set(OUR_COMMENT_LOGINS.map(login => login.toLowerCase()));
 
-const MARKER_LINE_RE = /^<!-- outside-comment:v1 moment=([a-z-]+) head=([0-9a-f]{40}) hash=([0-9a-f]{16}) -->$/;
+const PR_MARKER_LINE_RE = /^<!-- outside-comment:v1 moment=([a-z-]+) head=([0-9a-f]{40}) hash=([0-9a-f]{16}) -->$/;
+const ISSUE_MARKER_LINE_RE = /^<!-- outside-comment:v1 moment=([a-z-]+) issue=([1-9]\d*) hash=([0-9a-f]{16}) -->$/;
 const MARKER_PREFIX = "<!-- outside-comment";
 
 export type MarkerStatus = "valid" | "missing" | "malformed" | "non-leading" | "forged";
 
 export interface ParsedCommentMarker {
   moment: string;
-  head: string;
+  head: string | null;
+  issue: number | null;
   hash: string;
   raw: string;
 }
@@ -80,6 +85,7 @@ const TIME_PATTERNS: readonly RegExp[] = [
   new RegExp(`\\b(?:(?:a|an)\\s+)?(?:couple(?:\\s+of)?|few)\\s+${DURATION_UNIT}\\b|\\b(?:a|an|one|two|three|four|five|six|seven|eight|nine|ten)\\s+${DURATION_UNIT}\\b`, "i"),
   new RegExp(`\\bwithin\\s+(?:(?:a|an|one|two|three|four|five|few|couple(?:\\s+of)?|\\d+)\\s+)*${DURATION_UNIT}\\b`, "i"),
   new RegExp(`\\buntil\\s+(?:(?:a|an|one|two|three|four|five|few|couple(?:\\s+of)?|\\d+)\\s+)*${DURATION_UNIT}\\b`, "i"),
+  /\bheld\s+until\b/i,
   /\buntil\s+(?:today|tomorrow|tonight|yesterday|soon|shortly|asap|later|eventually|now)\b/i,
   /\buntil\s+\d/,
   new RegExp(`\\buntil\\s+${CAPITALIZED_CALENDAR_ALT}\\b`),
@@ -245,25 +251,41 @@ export function createCommentMarker(moment: string, head: string, contentOrBody:
   return `<!-- outside-comment:v1 moment=${moment} head=${head} hash=${hash} -->`;
 }
 
+export function createIssueCommentMarker(moment: string, issue: number, contentOrBody: string): string {
+  const hash = hashCommentText(contentOrBody);
+  return `<!-- outside-comment:v1 moment=${moment} issue=${issue} hash=${hash} -->`;
+}
+
 export function renderOutsideComment(moment: string, head: string, content: string): string {
   const marker = createCommentMarker(moment, head, content);
   const body = content.trim();
   return `${marker}\n${body}\n**Agent:** ...`;
 }
 
+export function renderIssueComment(moment: string, issue: number, content: string): string {
+  const marker = createIssueCommentMarker(moment, issue, content);
+  const body = content.trim();
+  return `${marker}\n${body}\n**Agent:** ...`;
+}
+
 const parseLeadingMarkersLoose = (body: string): ParsedCommentMarker | null => {
   const first = normalizeNewlines(body).split("\n")[0] ?? "";
-  const match = MARKER_LINE_RE.exec(first);
-  if (!match) return null;
-  return { moment: match[1]!, head: match[2]!, hash: match[3]!, raw: first };
+  const prMatch = PR_MARKER_LINE_RE.exec(first);
+  if (prMatch) {
+    return { moment: prMatch[1]!, head: prMatch[2]!, issue: null, hash: prMatch[3]!, raw: first };
+  }
+  const issueMatch = ISSUE_MARKER_LINE_RE.exec(first);
+  if (issueMatch) {
+    return { moment: issueMatch[1]!, head: null, issue: Number(issueMatch[2]), hash: issueMatch[3]!, raw: first };
+  }
+  return null;
 };
 
 export function inspectCommentMarker(body: string): MarkerInspection {
   const normalized = normalizeNewlines(body);
   const first = normalized.split("\n")[0] ?? "";
-  const match = MARKER_LINE_RE.exec(first);
-  if (match) {
-    const marker: ParsedCommentMarker = { moment: match[1]!, head: match[2]!, hash: match[3]!, raw: first };
+  const marker = parseLeadingMarkersLoose(normalized);
+  if (marker) {
     if (!(MOMENTS as readonly string[]).includes(marker.moment)) {
       return { status: "malformed", marker };
     }
@@ -302,6 +324,7 @@ export interface OutsideCommentValidation {
 export interface ValidateOutsideCommentOptions {
   moment: string;
   head?: string;
+  issue?: number;
   existingComments?: readonly OutsideCommentRecord[];
 }
 
@@ -338,19 +361,25 @@ export function validateOutsideComment(body: string, options: ValidateOutsideCom
       errors.push(`outside-comment marker moment ${inspection.marker.moment} does not match ${options.moment}`);
       codes.push("marker-mismatch");
     }
-    if (options.head && inspection.marker.head !== options.head) {
-      errors.push(`outside-comment marker head ${inspection.marker.head} does not match ${options.head}`);
+    if (options.head !== undefined && (inspection.marker.head !== options.head || inspection.marker.issue !== null)) {
+      errors.push(`outside-comment marker head ${inspection.marker.head ?? "missing"} does not match ${options.head}`);
       codes.push("marker-head");
+    }
+    if (options.issue !== undefined && (inspection.marker.issue !== options.issue || inspection.marker.head !== null)) {
+      errors.push(`outside-comment marker issue ${inspection.marker.issue ?? "missing"} does not match ${options.issue}`);
+      codes.push("marker-issue");
     }
     const duplicate = (options.existingComments ?? []).some((comment) => {
       if (!isOurComment(comment) || comment.isMinimized === true || typeof comment.body !== "string") return false;
       const existing = parseLeadingMarkersLoose(comment.body);
-      return existing !== null
-        && existing.moment === options.moment
-        && (options.head === undefined || existing.head === options.head);
+      if (!existing || existing.moment !== options.moment) return false;
+      if (options.issue !== undefined) return existing.issue === options.issue && existing.head === null;
+      if (options.head !== undefined) return existing.head === options.head && existing.issue === null;
+      return false;
     });
     if (duplicate) {
-      errors.push(`duplicate ${options.moment} comment for head ${options.head ?? "unknown"}`);
+      const state = options.issue !== undefined ? `issue #${options.issue}` : `head ${options.head ?? "unknown"}`;
+      errors.push(`duplicate ${options.moment} comment for ${state}`);
       codes.push("duplicate");
     }
   }
@@ -367,9 +396,18 @@ export function validateOutsideComment(body: string, options: ValidateOutsideCom
 
 export interface PullFacts {
   headSha: string;
+  kind?: "pull" | "issue";
   title?: string | null;
   body?: string | null;
   files?: readonly string[];
+  authorLogin?: string | null;
+}
+
+export interface IssueFacts {
+  kind?: "issue" | "pull";
+  title?: string | null;
+  body?: string | null;
+  state?: string | null;
   authorLogin?: string | null;
 }
 
@@ -381,15 +419,18 @@ export interface CiFacts {
 
 export interface OutsideCommentAdapters {
   readPull?: (pr: number) => Promise<PullFacts | null>;
-  listComments?: (pr: number) => Promise<OutsideCommentRecord[]>;
+  readIssue?: (issue: number) => Promise<IssueFacts | null>;
+  readTargetKind?: (number: number) => Promise<"pull" | "issue" | null>;
+  listComments?: (target: number, targetKind?: "pull" | "issue") => Promise<OutsideCommentRecord[]>;
   readCi?: (pr: number, head: string) => Promise<CiFacts | null>;
   isCommitInNext?: (sha: string) => Promise<boolean | null>;
   isVersionOnNpm?: (version: string) => Promise<boolean | null>;
-  postComment?: (pr: number, body: string) => Promise<{ id?: number | string } | void>;
+  postComment?: (target: number, body: string) => Promise<{ id?: number | string } | void>;
 }
 
 export interface OutsideCommentOptions {
-  pr: number;
+  pr?: number;
+  issue?: number;
   moment: MomentName;
   what?: string;
   reason?: string;
@@ -517,7 +558,12 @@ const renderFirstLook = (options: OutsideCommentOptions, pull: PullFacts, ci: Ci
   return lines.join("\n");
 };
 
-const renderMomentContent = (options: OutsideCommentOptions, pull: PullFacts, ci?: CiFacts | null): string => {
+const renderMomentContent = (
+  options: OutsideCommentOptions,
+  pull: PullFacts,
+  ci: CiFacts | null | undefined,
+  targetKind: "pull" | "issue",
+): string => {
   const what = trimText(options.what);
   const reason = trimText(options.reason);
   switch (options.moment) {
@@ -558,11 +604,17 @@ const renderMomentContent = (options: OutsideCommentOptions, pull: PullFacts, ci
     }
     case "closed":
       if (!reason) throw new Error("closed requires --reason");
-      return `Closing this pull request: ${withPeriod(flatten(reason))}`;
+      return `Closing this ${targetKind === "issue" ? "issue" : "pull request"}: ${withPeriod(flatten(reason))}`;
     case "answer": {
       const answer = what || reason;
       if (!answer) throw new Error("answer requires --what");
       return `Answer: ${withPeriod(flatten(answer))}`;
+    }
+    case "taken": {
+      if (targetKind !== "issue") throw new Error("moment taken is only allowed on issues");
+      const taken = what || reason;
+      if (!taken) throw new Error("taken requires --what");
+      return withPeriod(flatten(taken));
     }
   }
 };
@@ -579,6 +631,7 @@ const parseIssues = (value: string): number[] => value.split(/[\s,]+/).filter(Bo
 export function parseArgs(argv: readonly string[]): OutsideCommentOptions {
   const values: {
     pr?: number;
+    issue?: number;
     moment?: string;
     what?: string;
     reason?: string;
@@ -610,6 +663,12 @@ export function parseArgs(argv: readonly string[]): OutsideCommentOptions {
         const raw = value();
         if (!/^[1-9]\d*$/.test(raw)) throw new Error(`invalid PR number ${JSON.stringify(raw)}`);
         values.pr = Number(raw);
+        break;
+      }
+      case "--issue": {
+        const raw = value();
+        if (!/^[1-9]\d*$/.test(raw)) throw new Error(`invalid issue number ${JSON.stringify(raw)}`);
+        values.issue = Number(raw);
         break;
       }
       case "--moment":
@@ -656,7 +715,12 @@ export function parseArgs(argv: readonly string[]): OutsideCommentOptions {
         throw new Error(`unknown argument: ${arg}`);
     }
   }
-  if (values.pr === undefined) throw new Error("--pr is required");
+  if (values.pr !== undefined && values.issue !== undefined) {
+    throw new Error("use either --pr or --issue, not both");
+  }
+  if (values.pr === undefined && values.issue === undefined) {
+    throw new Error("one of --pr or --issue is required");
+  }
   if (!values.moment) throw new Error("--moment is required");
   if (!(MOMENTS as readonly string[]).includes(values.moment)) {
     throw new Error(`unknown moment ${JSON.stringify(values.moment)}; expected one of ${MOMENTS.join(", ")}`);
@@ -678,18 +742,59 @@ export async function main(argv: readonly string[], deps: MainDeps): Promise<num
   try {
     const options = parseArgs(argv);
     const adapters = deps.adapters;
-    if (typeof adapters.readPull !== "function") throw new Error("PR reader is unavailable");
-    const pull = await adapters.readPull(options.pr);
-    if (!pull || typeof pull.headSha !== "string" || !/^[0-9a-f]{40}$/.test(pull.headSha)) {
-      throw new Error(`PR #${options.pr} head could not be read`);
+    const isIssue = options.issue !== undefined;
+    const targetKind: "pull" | "issue" = isIssue ? "issue" : "pull";
+    const targetNumber = isIssue ? options.issue! : options.pr!;
+
+    if (isIssue && !(ISSUE_MOMENTS as readonly string[]).includes(options.moment)) {
+      throw new Error(`moment ${options.moment} is not allowed on issues; issue moments are ${ISSUE_MOMENTS.join(", ")}`);
     }
-    const head = pull.headSha;
+    if (!isIssue && options.moment === "taken") {
+      throw new Error("moment taken is only allowed on issues, not pull requests");
+    }
+
+    if (typeof adapters.readTargetKind === "function") {
+      let kind: "pull" | "issue" | null = null;
+      try {
+        kind = await adapters.readTargetKind(targetNumber);
+      } catch (error) {
+        throw new Error(`#${targetNumber} kind could not be read: ${errorMessage(error)}`);
+      }
+      if (kind === null || kind === undefined) throw new Error(`#${targetNumber} kind could not be read`);
+      if (kind !== targetKind) {
+        const actual = kind === "pull" ? "pull request" : kind;
+        throw new Error(isIssue
+          ? `#${targetNumber} is a ${actual}, not an issue`
+          : `#${targetNumber} is an ${actual}, not a pull request`);
+      }
+    }
+
+    let pull: PullFacts | null = null;
+    let head: string | null = null;
+    if (isIssue) {
+      if (typeof adapters.readIssue === "function") {
+        const facts = await adapters.readIssue(targetNumber);
+        if (!facts) throw new Error(`Issue #${targetNumber} could not be read`);
+        if (facts.kind === "pull") throw new Error(`#${targetNumber} is a pull request, not an issue`);
+      } else if (typeof adapters.readTargetKind !== "function") {
+        throw new Error("issue reader is unavailable");
+      }
+    } else {
+      if (typeof adapters.readPull !== "function") throw new Error("PR reader is unavailable");
+      pull = await adapters.readPull(targetNumber);
+      if (!pull || typeof pull.headSha !== "string" || !/^[0-9a-f]{40}$/.test(pull.headSha)) {
+        throw new Error(`PR #${targetNumber} head could not be read`);
+      }
+      if (pull.kind === "issue") throw new Error(`#${targetNumber} is an issue, not a pull request`);
+      head = pull.headSha;
+    }
 
     let ci: CiFacts | null = null;
     if (options.moment === "first-look") {
+      if (!head) throw new Error("first-look requires CI to have been read");
       if (typeof adapters.readCi !== "function") throw new Error("first-look requires CI to have been read");
       try {
-        ci = await adapters.readCi(options.pr, head);
+        ci = await adapters.readCi(targetNumber, head);
       } catch (error) {
         throw new Error(`first-look requires CI to have been read: ${errorMessage(error)}`);
       }
@@ -697,7 +802,7 @@ export async function main(argv: readonly string[], deps: MainDeps): Promise<num
     }
 
     if (options.moment === "landed") {
-      const commit = trimText(options.commit) || head;
+      const commit = trimText(options.commit) || head || "";
       if (typeof adapters.isCommitInNext !== "function") throw new Error(`landed requires commit ${commit} in next`);
       let inNext: boolean | null = null;
       try {
@@ -723,22 +828,22 @@ export async function main(argv: readonly string[], deps: MainDeps): Promise<num
       if (onNpm !== true) throw new Error(`released requires version ${version} to be verified on npm`);
     }
 
-    const content = renderMomentContent(options, pull, ci);
-    const body = renderOutsideComment(options.moment, head, content);
-    if (typeof adapters.listComments !== "function") throw new Error("PR comment reader is unavailable");
-    const existingComments = await adapters.listComments(options.pr);
-    if (!Array.isArray(existingComments)) throw new Error("PR comments could not be read");
-    const validation = validateOutsideComment(body, {
-      moment: options.moment,
-      head,
-      existingComments,
-    });
+    const content = renderMomentContent(options, pull ?? { headSha: "" }, ci, targetKind);
+    const body = isIssue
+      ? renderIssueComment(options.moment, targetNumber, content)
+      : renderOutsideComment(options.moment, head!, content);
+    if (typeof adapters.listComments !== "function") throw new Error("comment reader is unavailable");
+    const existingComments = await adapters.listComments(targetNumber, targetKind);
+    if (!Array.isArray(existingComments)) throw new Error("comments could not be read");
+    const validation = validateOutsideComment(body, isIssue
+      ? { moment: options.moment, issue: targetNumber, existingComments }
+      : { moment: options.moment, head: head!, existingComments });
     if (!validation.ok) throw new Error(validation.errors.join("; "));
 
     if (options.post) {
       if (typeof adapters.postComment !== "function") throw new Error("comment writer is unavailable");
       try {
-        await adapters.postComment(options.pr, body);
+        await adapters.postComment(targetNumber, body);
       } catch (error) {
         throw new Error(`comment could not be posted: ${errorMessage(error)}`);
       }
@@ -773,6 +878,31 @@ export function createLiveAdapters(env: NodeJS.ProcessEnv = process.env): Outsid
     headers: { ...githubHeaders(token), ...(init.headers ?? {}) },
   });
   return {
+    async readTargetKind(number) {
+      const response = await request(`issues/${number}`);
+      if (!response.ok) return null;
+      const data = await response.json() as { pull_request?: unknown } | null;
+      if (!data || typeof data !== "object") return null;
+      return data.pull_request !== undefined && data.pull_request !== null ? "pull" : "issue";
+    },
+    async readIssue(issue) {
+      const response = await request(`issues/${issue}`);
+      if (!response.ok) return null;
+      const data = await response.json() as {
+        title?: string | null;
+        body?: string | null;
+        state?: string | null;
+        user?: { login?: string | null } | null;
+        pull_request?: unknown;
+      };
+      return {
+        kind: data.pull_request !== undefined && data.pull_request !== null ? "pull" : "issue",
+        title: data.title ?? "",
+        body: data.body ?? "",
+        state: data.state ?? "",
+        authorLogin: data.user?.login ?? null,
+      };
+    },
     async readPull(pr) {
       const response = await request(`pulls/${pr}`);
       if (!response.ok) return null;
@@ -794,17 +924,19 @@ export function createLiveAdapters(env: NodeJS.ProcessEnv = process.env): Outsid
       }
       return {
         headSha: data.head?.sha ?? "",
+        kind: "pull",
         title: data.title ?? "",
         body: data.body ?? "",
         files,
         authorLogin: data.user?.login ?? null,
       };
     },
-    async listComments(pr) {
+    async listComments(target, targetKind = "pull") {
+      const field = targetKind === "issue" ? "issue" : "pullRequest";
       const query = `
 query($owner: String!, $name: String!, $number: Int!, $after: String) {
   repository(owner: $owner, name: $name) {
-    pullRequest(number: $number) {
+    ${field}(number: $number) {
       comments(first: 100, after: $after) {
         pageInfo { hasNextPage endCursor }
         nodes {
@@ -831,18 +963,22 @@ query($owner: String!, $name: String!, $number: Int!, $after: String) {
             "Content-Type": "application/json",
             Authorization: `Bearer ${token}`,
           },
-          body: JSON.stringify({ query, variables: { owner, name, number: pr, after } }),
+          body: JSON.stringify({ query, variables: { owner, name, number: target, after } }),
         });
         if (!response.ok) throw new Error(`graphql comments returned ${response.status}`);
         const payload = await response.json() as {
           errors?: { message?: string }[];
-          data?: { repository?: { pullRequest?: { comments?: {
-            pageInfo?: { hasNextPage?: boolean; endCursor?: string | null };
-            nodes?: { databaseId?: number; author?: { login?: string; __typename?: string } | null; body?: string | null; isMinimized?: boolean }[];
-          } } } };
+          data?: { repository?: {
+            pullRequest?: { comments?: { pageInfo?: { hasNextPage?: boolean; endCursor?: string | null };
+              nodes?: { databaseId?: number; author?: { login?: string; __typename?: string } | null; body?: string | null; isMinimized?: boolean }[] } };
+            issue?: { comments?: { pageInfo?: { hasNextPage?: boolean; endCursor?: string | null };
+              nodes?: { databaseId?: number; author?: { login?: string; __typename?: string } | null; body?: string | null; isMinimized?: boolean }[] } };
+          } };
         };
         if (payload.errors?.length) throw new Error(payload.errors.map(item => item.message ?? "error").join("; "));
-        const connection = payload.data?.repository?.pullRequest?.comments;
+        const connection = targetKind === "issue"
+          ? payload.data?.repository?.issue?.comments
+          : payload.data?.repository?.pullRequest?.comments;
         if (!connection || !Array.isArray(connection.nodes)) throw new Error("graphql comments returned no connection");
         for (const node of connection.nodes) {
           comments.push({
