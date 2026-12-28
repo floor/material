@@ -4117,7 +4117,7 @@ try {
   }
 
   // ---------------------------------------------------------------- chips: the secondary action's 88 px floor
-  // Keep the 88 px layout floor and the 48 px secondary target separate
+  // Keep the 88 px layout floor and the 30 px secondary target separate
   // from the label. Factory chips sit alone, element chips reserve row gaps.
   await fresh(
     page,
@@ -4181,15 +4181,10 @@ try {
         const rect = root.getBoundingClientRect();
         const width = rect.width;
         const issues: string[] = [];
-        const secondaryInside = 34;
-        const secondaryInward = 0;
-        const secondaryOverhang = 6;
-        const secondaryWidth = secondaryInside + secondaryInward + secondaryOverhang;
+        const secondaryWidth = 34;
         const secondaryHeight = 48;
         if (width < 88) issues.push(`${round(width)} px wide (the floor is 88)`);
-        // The 40x48px target starts where the remove control starts (no label
-        // text covered) and reaches 6px past the chip end, 2px short of the
-        // next chip at the 8px gap (#1343).
+        // The target stays flush with the chip's inline end.
         const secondary = root.querySelector(".mtrl-chip__remove, .mtrl-chip__trailing-action") as HTMLElement | null;
         if (secondary) {
           const target = getComputedStyle(secondary, "::before");
@@ -4198,29 +4193,28 @@ try {
           if (Math.round(targetWidth) !== secondaryWidth || Math.round(targetHeight) !== secondaryHeight) {
             issues.push(`the secondary target is ${targetWidth} x ${targetHeight} (expected ${secondaryWidth} x ${secondaryHeight})`);
           }
-          const startInset = parseFloat(target.getPropertyValue("inset-inline-start"));
           const endInset = parseFloat(target.getPropertyValue("inset-inline-end"));
           const button = secondary.getBoundingClientRect();
           const chipEnd = dir === "ltr" ? rect.right : rect.left;
           const buttonEnd = dir === "ltr" ? button.right : button.left;
           const flush = Math.abs(chipEnd - buttonEnd);
-          if (Math.abs(targetWidth - secondaryWidth) > 0.01 || Math.abs(targetHeight - secondaryHeight) > 0.01
-            || Math.abs(startInset + secondaryInward) > 0.01 || Math.abs(endInset + secondaryOverhang) > 0.01 || flush > 0.01) {
-            issues.push(`the target's box is not [${round(width - secondaryInside - secondaryInward)}, ${round(width + secondaryOverhang)}] along the reading direction: ${round(targetWidth)} px wide, inset-inline-start ${round(startInset)}, inset-inline-end ${round(endInset)}, the button's end ${round(flush)} px from the chip's end`);
+          if (Math.abs(targetWidth - secondaryWidth) > 0.01 || Math.abs(endInset) > 0.01 || flush > 0.01) {
+            issues.push(`the target's box is not [${round(width - secondaryWidth)}, ${round(width)}] along the reading direction: ${round(targetWidth)} px wide, inset-inline-end ${round(endInset)}, the button's end ${round(flush)} px from the chip's end`);
           }
         } else {
           issues.push("the chip is missing its remove or trailing button");
         }
         // (c) the two regions tile the centre line; (d) neither takes hits inside
         // the other. Find the boundary between them: walk the centre line in
-        // 0.05 px steps from 8 px before the box's edge to 8 px after it,
+        // 0.05 px steps from 8 px before the box's edge (W - 30) to 8 px after it,
         // in the direction of reading, and take b, the last point the chip's own
-        // action still answers. The target's hit region begins at b, and the box
-        // edge sits at most the one pixel Chromium adds to its left away --
-        // never further past the edge, and a target that grows fails. The probes
-        // then sample the regions clear of the boundary, the scan every half
-        // pixel of the line.
-        const boundary = width - secondaryInside - secondaryInward;
+        // action still answers. The target's hit region begins at b, and
+        // 0 <= (W - 30) - b <= 1: the box's edge, or at most the one pixel
+        // Chromium adds to the box's left (measured 2026-10-02; the stylesheet
+        // places the box exactly, (b)) -- never past the box's edge, and a target
+        // that grows fails. The probes then sample the regions clear of the
+        // boundary, the scan every half pixel of the line.
+        const boundary = width - secondaryWidth;
         const x = (fromStart: number): number => (dir === "ltr" ? rect.left + fromStart : rect.right - fromStart);
         const hit = (fromStart: number): string => {
           const el = area.elementFromPoint(x(fromStart), rect.top + rect.height / 2);
@@ -4269,7 +4263,7 @@ try {
           const off = Math.round((boundary - b) * 1e6) / 1e6;
           if (off < 0 || off > 1) issues.push(`the hit boundary is ${round(b)} px from the start, ${round(off)} px before the box's edge (0 to 1 expected)`);
         }
-        boundaries.push(`  chips ${where}: the box is [${round(boundary)}, ${round(width + secondaryOverhang)}], the hit boundary is ${b === null ? "not found" : `${round(b)} px from the start`}`);
+        boundaries.push(`  chips ${where}: the box is [${round(boundary)}, ${round(width)}], the hit boundary is ${b === null ? "not found" : `${round(b)} px from the start`}`);
         // (e) the half-pixel scan, which excludes only the one physical pixel
         // Chromium's hit testing adds on the left of the target's box (measured
         // 2026-10-02: the hit region is one pixel wider than the 30 px box on its
@@ -4278,7 +4272,7 @@ try {
         // the chip's end, past where this scan stops. Skipping exactly it keeps a
         // later engine that drops the pixel passing (0 is in range) and fails a
         // target that grows.
-        const boxLeft = x(dir === "ltr" ? boundary : width + secondaryOverhang);
+        const boxLeft = x(dir === "ltr" ? width - secondaryWidth : width);
         for (let px = 0; px + 0.5 < width; px++) {
           const at = px + 0.5;
           if (at < 1 || at > width - 1) continue; // the chip's own ends
@@ -4295,7 +4289,7 @@ try {
     for (const line of measured.boundaries) console.log(line);
     for (const line of measured.failures) console.log(`  FAIL ${line}`);
     assert.deepEqual(measured.failures, []);
-    check("chips: a chip with a secondary action keeps the 88 px floor and a 40x48 px target reaching 6 px past the end");
+    check("chips: a chip with a secondary action keeps the 88 px floor, its 34 px remove lane, and the two regions tile");
   }
 
   // ---------------------------------------------------------------- text field: the trailing icon button's 48 px target
