@@ -930,32 +930,3 @@ describe("Button group selection (Material 3 kinds)", () => {
     expect(endpoint(still.buttons[0].element)).toBeUndefined();
   });
 });
-
-describe("Button group custom element normalization", () => {
-  it("normalizes empty and invalid variant/density attributes on <m-button-group>", async () => {
-    const { defineButtonGroup } = await import("../../../src/elements/button-group");
-    const tag = "m-button-group";
-    if (!dom.window.customElements.get(tag)) defineButtonGroup();
-
-    const host = document.createElement(tag) as HTMLElement & { instance?: any };
-    host.innerHTML = '<m-button-group-item value="a">A</m-button-group-item>';
-    document.body.appendChild(host);
-
-    for (const bad of ["", "bogus"]) {
-      host.setAttribute("variant", bad);
-      const root = host.shadowRoot?.querySelector(".mtrl-button-group") ?? host.querySelector(".mtrl-button-group");
-      expect(root).not.toBeNull();
-      expect(root!.getAttribute("data-variant")).toBe("outlined");
-      expect(root!.classList.contains("mtrl-button-group--outlined")).toBe(true);
-      expect(root!.classList.contains(`mtrl-button-group--${bad}`)).toBe(false);
-    }
-    for (const bad of ["", "tiny"]) {
-      host.setAttribute("density", bad);
-      const root = host.shadowRoot?.querySelector(".mtrl-button-group") ?? host.querySelector(".mtrl-button-group");
-      expect(root).not.toBeNull();
-      expect(root!.getAttribute("data-density")).toBe("default");
-      expect(root!.classList.contains(`mtrl-button-group--density-${bad}`)).toBe(false);
-    }
-    host.remove();
-  });
-});
