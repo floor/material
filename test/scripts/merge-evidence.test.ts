@@ -358,6 +358,24 @@ describe("merge evidence", () => {
       const result = await verifyEvidence(input({ comments: [{ ...reviewerComment, body }], reviews: [] }));
       expect(result.reviewerLabs).toEqual(["google"]);
     });
+    test.each([
+      ["compact two-line bold reviewer signature", `Approve at ${fixture.head}\n**Agent:** Gemini Neon 4 · reviewer`],
+      ["compact two-line plain reviewer signature", `Approve at ${fixture.head}\nAgent: Gemini Neon 4 · reviewer`],
+      ["compact two-line CRLF with effort", `Approve at ${fixture.head}\r\n**Agent:** Gemini Neon 4 · high · reviewer\r\n`],
+    ])("adjacent approval signature: accepts %s", async (_label, body) => {
+      const result = await verifyEvidence(input({ comments: [{ ...reviewerComment, body }], reviews: [] }));
+      expect(result.reviewerLabs).toEqual(["google"]);
+    });
+    test.each([
+      ["continuation prose on line 2", `Approve at ${fixture.head}\nis not ready yet\n\n**Agent:** Gemini Neon 4 · reviewer`],
+      ["trailing prose after adjacent signature", `Approve at ${fixture.head}\n**Agent:** Gemini Neon 4 · reviewer\ntrailing prose`],
+      ["duplicate adjacent signature", `Approve at ${fixture.head}\n**Agent:** Gemini Neon 4 · reviewer\n**Agent:** Gemini Neon 4 · reviewer`],
+      ["indented adjacent signature", `Approve at ${fixture.head}\n    **Agent:** Gemini Neon 4 · reviewer`],
+      ["non-reviewer adjacent role", `Approve at ${fixture.head}\n**Agent:** Gemini Neon 4 · tester`],
+    ])("adjacent approval signature: rejects %s", async (_label, body) => {
+      const result = await verifyEvidence(input({ comments: [{ ...reviewerComment, body }], reviews: [] }));
+      expect(result.reviewerLabs).toEqual([]);
+    });
     test("stricter: a collaborator does not count as an owner or member", async () => {
       const result = await verifyEvidence(input({ comments: [{ ...reviewerComment, author_association: "COLLABORATOR" }], reviews: [] }));
       expect(result.reviewerLabs).toEqual([]);

@@ -129,6 +129,48 @@ describe("approval rules", () => {
     }
   });
 
+  test("lane accepts a single adjacent terminal reviewer signature and rejects line-2 continuation or trailing lines", () => {
+    const head = "a".repeat(40);
+    const makeComment = (body: string) => ({
+      id: 1,
+      user: { login: "floor", type: "User" },
+      author_association: "OWNER",
+      created_at: "2026-12-28T08:46:12Z",
+      body,
+    });
+    for (const body of [
+      `Approve at ${head}\n**Agent:** Grok 4.7 · reviewer`,
+      `Approve at ${head}\nAgent: Grok 4.7 · reviewer`,
+      `Approve at ${head}\r\n**Agent:** Grok 4.7 · xhigh · reviewer\r\n`,
+    ]) {
+      const res = decideLane({
+        format: APPROVAL_SNAPSHOT_FORMAT,
+        rulesRevision: rules.source.commit,
+        head,
+        comments: [makeComment(body)],
+        reviews: [],
+      }, rules);
+      expect(res.ok, body).toBe(true);
+      expect(res.reviewerLabs, body).toEqual(["xai"]);
+    }
+    for (const body of [
+      `Approve at ${head}\nis not ready yet\n\n**Agent:** Grok 4.7 · reviewer`,
+      `Approve at ${head}\n**Agent:** Grok 4.7 · reviewer\ntrailing prose`,
+      `Approve at ${head}\n**Agent:** Grok 4.7 · reviewer\n**Agent:** Grok 4.7 · reviewer`,
+      `Approve at ${head}\n    **Agent:** Grok 4.7 · reviewer`,
+    ]) {
+      const res = decideLane({
+        format: APPROVAL_SNAPSHOT_FORMAT,
+        rulesRevision: rules.source.commit,
+        head,
+        comments: [makeComment(body)],
+        reviews: [],
+      }, rules);
+      expect(res.ok, body).toBe(false);
+      expect(res.reviewerLabs, body).toEqual([]);
+    }
+  });
+
   describe("lane outside-contributor unknown-lab rule", () => {
     const head = "b".repeat(40);
     const outsidePull = {
