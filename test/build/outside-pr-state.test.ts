@@ -610,6 +610,30 @@ describe("outside PR delivery", () => {
     expect(writes).toContainEqual(["DELETE", "issues/7/labels/outside%2Fclaimed", undefined]);
   });
 
+  test("a team commit with missing GitHub logins does not reset the waiting author's claim clock", async () => {
+    const waiting = comment("State: waiting-on-author", 0.5);
+    const unlinkedTeamCommit = {
+      sha: old,
+      author: null,
+      committer: null,
+      commit: {
+        message: "chore: rebase\n\nAgent: Gemini Neon 4 · reviewer",
+        author: { name: "floor team server", date: at(15 * 24) },
+        committer: { name: "floor", date: at(15 * 24) },
+      },
+    };
+    const { api, writes } = fixture([{ ...pr, body: "Fixes #7" }], [waiting]);
+    const labeled = [{ number: 7, state: "open", labels: [{ name: "outside/claimed" }] }];
+    const wrapped = async (path: string, method = "GET", data?: unknown) => {
+      const route = path.split("?")[0];
+      if (method === "GET" && route === "pulls/42/commits") return Response.json([unlinkedTeamCommit]);
+      if (method === "GET" && path.startsWith("issues?") && path.includes("labels=")) return Response.json(labeled);
+      return api(path, method, data);
+    };
+    await reconcile(wrapped, "workflow_run", { workflow_run: signal }, opened + 20 * 24 * hour);
+    expect(writes).toContainEqual(["DELETE", "issues/7/labels/outside%2Fclaimed", undefined]);
+  });
+
   test("a waiting author push restarts the claim clock", async () => {
     const waiting = comment("State: waiting-on-author", 0.5);
     const pushed = { ...commit, commit: { message: "update", committer: { date: at(15 * 24) }, author: { date: at(15 * 24) } } };
