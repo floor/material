@@ -60,6 +60,12 @@ export interface ApiOptions {
  * @returns {Function} Higher-order function that adds API methods to component
  * @internal This is an internal utility for the Chips component
  */
+const call = (bag: object | undefined, key: string, args: readonly unknown[] = []): unknown => {
+  const fn = bag && (bag as Record<string, unknown>)[key];
+  if (typeof fn !== "function") return;
+  return (fn as (...inner: unknown[]) => unknown).apply(bag, args as unknown[]);
+};
+
 export const withAPI =
   (options: ApiOptions) =>
   (component: { element: HTMLElement }): ChipsComponent => {
@@ -71,44 +77,25 @@ export const withAPI =
 
       // Chip management
       addChip(chipConfig) {
-        if (options.chips && typeof options.chips.addChip === "function") {
-          options.chips.addChip(chipConfig);
-        }
+        call(options.chips, "addChip", [chipConfig]);
         return this;
       },
 
       removeChip(chipOrIndex) {
-        if (options.chips && typeof options.chips.removeChip === "function") {
-          options.chips.removeChip(chipOrIndex);
-        }
+        call(options.chips, "removeChip", [chipOrIndex]);
         return this;
       },
 
       getChips() {
-        if (options.chips && typeof options.chips.getChips === "function") {
-          return options.chips.getChips();
-        }
-        return [];
+        return (call(options.chips, "getChips") as ChipComponent[] | undefined) ?? [];
       },
 
       getSelectedChips() {
-        if (
-          options.chips &&
-          typeof options.chips.getSelectedChips === "function"
-        ) {
-          return options.chips.getSelectedChips();
-        }
-        return [];
+        return (call(options.chips, "getSelectedChips") as ChipComponent[] | undefined) ?? [];
       },
 
       getSelectedValues() {
-        if (
-          options.chips &&
-          typeof options.chips.getSelectedValues === "function"
-        ) {
-          return options.chips.getSelectedValues();
-        }
-        return [];
+        return (call(options.chips, "getSelectedValues") as (string | null)[] | undefined) ?? [];
       },
 
       /**
@@ -177,90 +164,53 @@ export const withAPI =
        * @returns The chips instance for chaining
        */
       selectByValue(values, triggerEvent = false) {
-        if (
-          options.chips &&
-          typeof options.chips.selectByValue === "function"
-        ) {
-          options.chips.selectByValue(values, triggerEvent);
-        }
+        call(options.chips, "selectByValue", [values, triggerEvent]);
         return this;
       },
 
       clearSelection() {
-        if (
-          options.chips &&
-          typeof options.chips.clearSelection === "function"
-        ) {
-          options.chips.clearSelection();
-        }
+        call(options.chips, "clearSelection");
         return this;
       },
 
       // Layout management
       setScrollable(isScrollable) {
-        if (
-          options.layout &&
-          typeof options.layout.setScrollable === "function"
-        ) {
-          options.layout.setScrollable(isScrollable);
-        }
+        call(options.layout, "setScrollable", [isScrollable]);
         return this;
       },
 
       setVertical(isVertical) {
-        if (
-          options.layout &&
-          typeof options.layout.setVertical === "function"
-        ) {
-          options.layout.setVertical(isVertical);
-        }
+        call(options.layout, "setVertical", [isVertical]);
         return this;
       },
 
       // Label management
       setLabel(text) {
-        if (options.label && typeof options.label.setText === "function") {
-          options.label.setText(text);
-        }
+        call(options.label, "setText", [text]);
         return this;
       },
 
       getLabel() {
-        if (options.label && typeof options.label.getText === "function") {
-          return options.label.getText();
-        }
-        return "";
+        return (call(options.label, "getText") as string | undefined) ?? "";
       },
 
       setLabelPosition(position) {
-        if (options.label && typeof options.label.setPosition === "function") {
-          options.label.setPosition(position);
-        }
+        call(options.label, "setPosition", [position]);
         return this;
       },
 
       getLabelPosition() {
-        if (options.label && typeof options.label.getPosition === "function") {
-          return options.label.getPosition();
-        }
-        return "start";
+        return (call(options.label, "getPosition") as string | undefined) ?? "start";
       },
 
       // Navigation
       scrollToChip(chipOrIndex) {
-        if (options.chips && typeof options.chips.scrollToChip === "function") {
-          options.chips.scrollToChip(chipOrIndex);
-        }
+        call(options.chips, "scrollToChip", [chipOrIndex]);
         return this;
       },
 
       enableKeyboardNavigation() {
-        if (
-          options.keyboard &&
-          typeof options.keyboard.enableKeyboardNavigation === "function"
-        ) {
-          options.keyboard.enableKeyboardNavigation();
-        }
+        call(options.keyboard, "enableKeyboardNavigation");
         return this;
       },
 
@@ -273,27 +223,18 @@ export const withAPI =
 
       // Event management
       on(event, handler) {
-        if (options.events && typeof options.events.on === "function") {
-          options.events.on(event, handler);
-        }
+        call(options.events, "on", [event, handler]);
         return this;
       },
 
       off(event, handler) {
-        if (options.events && typeof options.events.off === "function") {
-          options.events.off(event, handler);
-        }
+        call(options.events, "off", [event, handler]);
         return this;
       },
 
       // Lifecycle management
       destroy() {
-        if (
-          options.lifecycle &&
-          typeof options.lifecycle.destroy === "function"
-        ) {
-          options.lifecycle.destroy();
-        }
+        call(options.lifecycle, "destroy");
       },
     };
   };

@@ -5,16 +5,15 @@ import {
   BaseComponentConfig,
 } from "../../core/config/component";
 import { SplitButtonConfig } from "./types";
-import { SPLIT_BUTTON_DEFAULTS } from "./constants";
 
 /**
  * Default configuration
  */
 export const defaultConfig: Partial<SplitButtonConfig> = {
-  variant: SPLIT_BUTTON_DEFAULTS.VARIANT,
-  size: SPLIT_BUTTON_DEFAULTS.SIZE,
+  variant: "filled",
+  size: "s",
   disabled: false,
-  trailingLabel: SPLIT_BUTTON_DEFAULTS.TRAILING_LABEL,
+  trailingLabel: "More options",
 };
 
 /**

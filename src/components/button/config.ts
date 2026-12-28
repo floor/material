@@ -1,13 +1,6 @@
 // src/components/button/config.ts
 import { mergeComponentConfig, createElementConfig } from "../../core/config/component";
 import { ButtonConfig } from "./types";
-import {
-  BUTTON_VARIANTS,
-  BUTTON_TYPES,
-  DEFAULT_RIPPLE_CONFIG,
-  BUTTON_SIZES,
-  BUTTON_SHAPES,
-} from "./constants";
 
 /**
  * Default configuration for the Button component.
@@ -16,14 +9,14 @@ import {
  * @category Components
  */
 export const defaultConfig: ButtonConfig = {
-  variant: BUTTON_VARIANTS.FILLED,
-  size: BUTTON_SIZES.S,
-  shape: BUTTON_SHAPES.ROUND,
+  variant: "filled",
+  size: "s",
+  shape: "round",
   disabled: false,
-  type: BUTTON_TYPES.BUTTON,
-  ripple: true, // Explicitly enable ripple effects by default
+  type: "button",
+  ripple: true,
   rippleConfig: {
-    duration: DEFAULT_RIPPLE_CONFIG.DURATION,
+    duration: 450,
   },
 };
 
