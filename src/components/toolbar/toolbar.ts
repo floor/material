@@ -130,6 +130,7 @@ const createToolbar = (config: ToolbarConfig = {}): ToolbarComponent => {
   let live: MenuComponent | null = null;
   let page: MenuContent[] = [];
   let projected: MenuContent[] | null = null;
+  let rowsDirty = false;
   // A row belongs to its original button even when an earlier button leaves.
   const rowIds = new WeakMap<HTMLElement, string>();
   let serial = 0;
@@ -437,7 +438,10 @@ const createToolbar = (config: ToolbarConfig = {}): ToolbarComponent => {
       }
       const splitChanged = old.length !== nextMoved.length || old.some((element, index) => element !== nextMoved[index]);
       moved = nextMoved;
-      if (splitChanged || pageChanged) update();
+      if (splitChanged || pageChanged || rowsDirty) {
+        rowsDirty = false;
+        update();
+      }
       roving.sync();
     };
     const observer = new Resize(fit);
@@ -555,6 +559,7 @@ const createToolbar = (config: ToolbarConfig = {}): ToolbarComponent => {
       if (element.parentNode !== strip || element === overflowButton) return this;
       release(element);
       moved = moved.filter((el) => el !== element);
+      rowsDirty = true;
       data.delete(element);
       const made = created.get(element);
       if (made) {
