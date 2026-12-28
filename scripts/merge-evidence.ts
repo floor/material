@@ -16,7 +16,7 @@ import {
   type JobSummary,
   type OpenPullHead,
 } from "./main-ci-proof";
-import { WAITING_ON_AUTHOR_LABEL, checkOutsideClaims, fixedIssueResult, linkedIssueResult, outsideClaimHistory } from "./outside-claims";
+import { CLAIM_LABEL, checkOutsideClaims, fixedIssueResult } from "./outside-claims";
 import { prPolicyRequest, resolvePrPolicyTargets, type PrSignalRequest, type SignalPull } from "./pr-policy-signal";
 import { isVerifiedReleaseBotCommit, RELEASE_BOT_BRANCH_RE, RELEASE_BOT_LOGIN, verifyCrossLabSign } from "./release-on-merge";
 import { declaredEnginesOfCheck, gateOfJob, verifyGateLogCoverage, type GuardJob } from "./gate-log";
@@ -160,8 +160,6 @@ export interface Commit {
   committer?: { login?: string; type?: string } | null;
   commit: {
     message: string;
-    author?: { date?: string } | null;
-    committer?: { date?: string } | null;
     tree?: { sha?: string } | null;
     verification?: { verified?: boolean; reason?: string; signature?: string | null } | null;
   };
@@ -247,6 +245,7 @@ export interface EvidenceInput {
   fileCount?: number;
   extraCorePaths?: string[];
   openPulls?: OpenPullHead[];
+  claimedIssues?: ReadonlySet<number>;
   headRuns?: RunInfo[];
   commits: Commit[];
   comments: Comment[];
@@ -778,7 +777,7 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
   const releaseBotPr = isReleaseBotPr(pull, rules.repository);
   const outsidePr = !releaseBotPr && isOutsideContributor(pull);
   if (!outsidePr && Array.isArray(input.openPulls)) {
-    const claimCheck = checkOutsideClaims(pull, input.openPulls, rules.repository);
+    const claimCheck = checkOutsideClaims(pull, input.openPulls, input.claimedIssues ?? new Set(), rules.repository);
     if (claimCheck.conflict) refused.push(claimCheck.conflict);
     for (const notice of claimCheck.notices) console.log(`merge-evidence: ${notice}`);
   }
@@ -1305,34 +1304,20 @@ const list = async <T>(api: Request, path: string): Promise<T[]> => {
   }
 };
 
-async function enrichOutsideClaimTiming(
-  request: Request,
-  pull: Pull,
-  openPulls: OpenPullHead[],
-  repository: string,
-): Promise<void> {
-  if (isOutsideContributor(pull)) return;
-  if (pull.base.ref === "main" && RELEASE_HEAD_RE.test(pull.head.ref ?? "")) return;
+async function readClaimedIssues(request: Request, pull: Pull): Promise<Set<number>> {
+  const claimed = new Set<number>();
+  if (isOutsideContributor(pull)) return claimed;
+  if (pull.base.ref === "main" && RELEASE_HEAD_RE.test(pull.head.ref ?? "")) return claimed;
   const fixed = fixedIssueResult(pull.body);
-  if (fixed.overLimit || !fixed.issues.size) return;
-  await Promise.all(openPulls.map(async entry => {
-    if (entry.state !== "open" || entry.number === pull.number) return;
-    if (entry.base?.repo?.full_name && entry.base.repo.full_name !== repository) return;
-    if (!isOutsideContributor(entry)) return;
-    if (!(entry.labels ?? []).some(label => label.name === WAITING_ON_AUTHOR_LABEL)) return;
-    const linked = linkedIssueResult(entry.body);
-    if (linked.overLimit || ![...linked.issues].some(number => fixed.issues.has(number))) return;
-    const [comments, reviews, commits] = await Promise.all([
-      list<Comment>(request, `issues/${entry.number}/comments`),
-      list<Review>(request, `pulls/${entry.number}/reviews`),
-      list<Commit>(request, `pulls/${entry.number}/commits`),
-    ]);
-    const history = outsideClaimHistory(entry, comments, reviews, commits, Date.now());
-    entry.waitingOnAuthor = history.waitingOnAuthor;
-    entry.waitingSince = history.waitingSince;
-    entry.waitingMs = history.waitingMs;
-    entry.lastAuthorActivityAt = history.lastAuthorActivityAt;
-  }));
+  if (fixed.overLimit || !fixed.issues.size) return claimed;
+  for (const number of fixed.issues) {
+    const response = await request(`issues/${number}`);
+    if (response.status === 404) continue;
+    if (!response.ok) throw new Error(`issue #${number} returned ${response.status}`);
+    const issue = await response.json() as { labels?: { name?: string }[] | null; pull_request?: unknown };
+    if (!issue.pull_request && (issue.labels ?? []).some(label => label.name === CLAIM_LABEL)) claimed.add(number);
+  }
+  return claimed;
 }
 
 const listCommitPulls = async (request: Request, sha: string): Promise<CommitPull[] | null> => {
@@ -1650,11 +1635,12 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
             return data.workflow_runs;
           })
           : Promise.resolve<RunInfo[]>([]),
+        readClaimedIssues(request, pull),
       ]);
       for (const outcome of settled) {
         if (outcome.status === "rejected") throw outcome.reason;
       }
-      const [commits, comments, reviews, files, branch, extraCorePaths, openPulls, headRuns] = [
+      const [commits, comments, reviews, files, branch, extraCorePaths, openPulls, headRuns, claimedIssues] = [
         (settled[0] as PromiseFulfilledResult<Commit[]>).value,
         (settled[1] as PromiseFulfilledResult<Comment[]>).value,
         (settled[2] as PromiseFulfilledResult<Review[]>).value,
@@ -1663,8 +1649,8 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
         (settled[5] as PromiseFulfilledResult<string[]>).value,
         (settled[6] as PromiseFulfilledResult<OpenPullHead[]>).value,
         (settled[7] as PromiseFulfilledResult<RunInfo[]>).value,
+        (settled[8] as PromiseFulfilledResult<Set<number>>).value,
       ];
-      await enrichOutsideClaimTiming(request, pull, openPulls, rules.repository);
 
       const removedFiles = files.flatMap(file => {
         const out: string[] = [];
@@ -1718,6 +1704,7 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
         fileCount: files.length,
         extraCorePaths,
         openPulls,
+        claimedIssues,
         headRuns,
         commits,
         comments,
