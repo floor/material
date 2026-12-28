@@ -10,7 +10,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { namedEngines } from "../../browser-checks/named-engines";
 import { browserSpecs } from "../../scripts/browser-check-command";
-import { browserShards, checkExercises, checkTestInputs, checksOfScript, COVERS, elementIndex, FAST_TIER_VARIABLE, FULL_LABEL, GROUPS, NO_CHECK_OF_ITS_OWN, SMOKE, classify, componentFolders, componentImports, dependentsOf, hostGroups, readCorePaths, sanitizeSelectionReason, select, selectionPicks, unionSelections } from "../../scripts/ci-checks";
+import { browserShards, checkExercises, checkTestInputs, checksOfScript, COVERS, elementIndex, FAST_TIER_VARIABLE, FULL_LABEL, GROUPS, NO_CHECK_OF_ITS_OWN, SMOKE, classify, componentFolders, componentImports, dependentsOf, hostGroups, readCorePaths, sanitizeSelectionReason, select, selectionPicks } from "../../scripts/ci-checks";
 import { manifestPlacementFailures, mergeCheckManifests, parseCheckManifest, readCheckManifests, unknownManifestChecks } from "../../scripts/ci-check-manifests";
 
 const { YAML } = Bun as unknown as { YAML: { parse(text: string): unknown } };
@@ -523,8 +523,10 @@ describe("the switch", () => {
 
 describe("fork pull requests into next", () => {
   const corePaths = readCorePaths(".");
-  const forkPick = (files: string[], extra: { labels?: string[]; runAll?: boolean; base?: string; forkPr?: boolean } = {}) =>
-    select({ files, components, scripts, imports, elements, exercises, fastTier: false, base: "next", forkPr: true, corePaths, ...extra });
+  const forkPick = (files: string[], extra: { labels?: string[]; runAll?: boolean; base?: string; forkPr?: boolean; changedLines?: string } = {}) =>
+    select({ files, components, scripts, imports, elements, exercises, fastTier: false, base: "next", forkPr: true, corePaths, changedLines: "", ...extra });
+  const diffFor = (file: string, lines: string) =>
+    `diff --git a/${file} b/${file}\n--- a/${file}\n+++ b/${file}\n@@ -1 +1 @@\n${lines}\n`;
 
   test("selects only the touched component checks for a fork PR into next without CI_FAST_TIER", () => {
     const result = forkPick(["src/components/carousel/carousel.ts"]);
@@ -554,14 +556,22 @@ describe("fork pull requests into next", () => {
     expect(forkPick(["src/components/carousel/carousel.ts"], { labels: [FULL_LABEL] })).toMatchObject({ full: true, forced: true });
   });
 
-  test("real diffs (#2399, #2406, #2438) select the exact same checks as our own gate", () => {
+  test("real diffs (#2399, #2406, #2438) keep their counts and #2403/#2427 with one import run everything", () => {
     const cases = [
-      ["#2399", 127, [".changes/button-icon-focus.md", "scripts/fixtures/sass-config-baseline.json", "src/elements/button.ts", "test/elements/button-icon.test.ts"]],
-      ["#2406", 133, [".changes/progress-shape-sync.md", "scripts/fixtures/sass-config-baseline.json", "src/components/progress/api.ts", "src/components/progress/config.ts", "test/components/progress/progress.test.ts", "test/elements/progress.test.ts"]],
-      ["#2438", 40, [".changes/navigation-drawer-label.md", "scripts/fixtures/sass-config-baseline.json", "src/elements/navigation-drawer.ts", "test/elements/drawer.test.ts"]],
+      ["#2399", 127, [".changes/button-icon-focus.md", "scripts/fixtures/sass-config-baseline.json", "src/elements/button.ts", "test/elements/button-icon.test.ts"], ""],
+      ["#2406", 133, [".changes/progress-shape-sync.md", "scripts/fixtures/sass-config-baseline.json", "src/components/progress/api.ts", "src/components/progress/config.ts", "test/components/progress/progress.test.ts", "test/elements/progress.test.ts"], ""],
+      ["#2438", 40, [".changes/navigation-drawer-label.md", "scripts/fixtures/sass-config-baseline.json", "src/elements/navigation-drawer.ts", "test/elements/drawer.test.ts"], ""],
+      ["#2403", null, ["src/elements/split-button.ts", "test/elements/split-button-labels.test.ts"], `+import { SPLIT_BUTTON_DEFAULTS } from "../components/split-button/constants";`],
+      ["#2427", null, ["src/elements/search.ts", "test/elements/search-leading-icon.test.ts"], `+import { SEARCH_ICONS } from "../components/search/constants";`],
     ] as const;
-    for (const [label, expectedCount, files] of cases) {
-      const forkResult = forkPick([...files]);
+    for (const [label, expectedCount, files, changedLine] of cases) {
+      const srcFile = files.find((file) => file.startsWith("src/"))!;
+      const changedLines = changedLine ? diffFor(srcFile, changedLine) : "";
+      const forkResult = forkPick([...files], { changedLines });
+      if (expectedCount === null) {
+        expect(forkResult, label).toMatchObject({ full: true, reason: "an import changed" });
+        continue;
+      }
       const gateResult = pick([...files]);
       expect(forkResult.full, label).toBe(false);
       expect(selectionPicks(forkResult), label).toEqual(selectionPicks(gateResult));
@@ -569,12 +579,46 @@ describe("fork pull requests into next", () => {
     }
   });
 
+  test("an element import change in any form runs everything; a change without an import keeps the short run", () => {
+    const file = "src/elements/slider.ts";
+    for (const [form, line] of [
+      ["plain", `+import { createDialog } from "../components/dialog/dialog";`],
+      ["relative path", `+import { x } from "../../src/components/dialog";`],
+      ["template import()", "+const d = await import(`../../src/components/dialog`);"],
+      ["side effect", `+import "../components/dialog/dialog";`],
+      ["removed import", `-import { createDialog } from "../components/dialog/dialog";`],
+      ["scss @use", `+@use "../styles/components/dialog";`],
+      ["load-css", `+@include load-css("dialog");`],
+    ] as const) {
+      const result = forkPick([file], { changedLines: diffFor(file, line) });
+      expect(result, form).toMatchObject({ full: true, reason: "an import changed" });
+    }
+    const short = forkPick([file], { changedLines: diffFor(file, "+  const width = 12;") });
+    expect(short.full).toBe(false);
+    expect(selectionPicks(short)).toEqual(selectionPicks(pick([file])));
+    const nonSrc = forkPick(["test/elements/slider.test.ts"], {
+      changedLines: diffFor("test/elements/slider.test.ts", `+import { createDialog } from "../../src/components/dialog/dialog";`),
+    });
+    expect(nonSrc.full).toBe(false);
+    const missing = forkPick([file], { changedLines: undefined });
+    expect(missing.full).toBe(true);
+  });
+
+  test("no file in scripts/ or browser-checks/ builds a test/pages or test/fixtures path from a template string", async () => {
+    const templateInput = /`(?:\.\/)?(?:test\/pages|test\/fixtures)\/[^`]*\$\{/;
+    const hits: string[] = [];
+    for await (const file of new Bun.Glob("{scripts,browser-checks}/**/*.ts").scan({ cwd: "." })) {
+      if (templateInput.test(readFileSync(file, "utf8"))) hits.push(file);
+    }
+    expect(hits).toEqual([]);
+  });
+
   test("test/pages and test/fixtures select the checks that read them, and unknown ones run everything", async () => {
     const testInputs = await checkTestInputs(scripts);
     const buttonPage = select({
       files: ["test/pages/components/button/index.html"],
       components, scripts, imports, elements, exercises, testInputs,
-      fastTier: false, base: "next", forkPr: true, corePaths,
+      fastTier: false, base: "next", forkPr: true, corePaths, changedLines: "",
     });
     expect(buttonPage.full).toBe(false);
     expect(buttonPage.checks).toContain("button-profile:check");
@@ -582,7 +626,7 @@ describe("fork pull requests into next", () => {
     const knownFixture = select({
       files: ["test/fixtures/shadow-host.ts"],
       components, scripts, imports, elements, exercises, testInputs,
-      fastTier: false, base: "next", forkPr: true, corePaths,
+      fastTier: false, base: "next", forkPr: true, corePaths, changedLines: "",
     });
     expect(knownFixture.full).toBe(false);
     expect(knownFixture.checks).toEqual(["shadow-host:check"]);
@@ -590,14 +634,14 @@ describe("fork pull requests into next", () => {
     const unknownFixture = select({
       files: ["test/fixtures/unknown-browser-fixture.ts"],
       components, scripts, imports, elements, exercises, testInputs,
-      fastTier: false, base: "next", forkPr: true, corePaths,
+      fastTier: false, base: "next", forkPr: true, corePaths, changedLines: "",
     });
     expect(unknownFixture.full).toBe(true);
 
     const sharedPage = select({
       files: ["test/pages/shared/harness.js"],
       components, scripts, imports, elements, exercises, testInputs,
-      fastTier: false, base: "next", forkPr: true, corePaths,
+      fastTier: false, base: "next", forkPr: true, corePaths, changedLines: "",
     });
     expect(sharedPage.full).toBe(true);
 
@@ -609,40 +653,11 @@ describe("fork pull requests into next", () => {
     const crossSelected = select({
       files: ["test/pages/components/slider/index.html"],
       components, scripts, imports, elements, exercises, testInputs: crossComponentInputs,
-      fastTier: false, base: "next", forkPr: true, corePaths,
+      fastTier: false, base: "next", forkPr: true, corePaths, changedLines: "",
     });
     expect(crossSelected.full).toBe(false);
     expect(crossSelected.checks).toContain("slider:check");
     expect(crossSelected.checks).toContain("tabs:check");
-  });
-
-  test("union of base and head graphs catches an element gaining or losing a component import", async () => {
-    const dialogChecks = selectionPicks(forkPick(["src/components/dialog/dialog.ts"]));
-    const sliderChecks = selectionPicks(forkPick(["src/elements/slider.ts"]));
-    expect(dialogChecks.some((c) => !sliderChecks.includes(c))).toBe(true);
-
-    const withDialogInSlider = await elementIndex(components, async (path) => {
-      const text = await Bun.file(path).text();
-      return path === "src/elements/slider.ts"
-        ? `${text}\nimport { createDialog } from "../components/dialog/dialog";\n`
-        : text;
-    });
-
-    // Gaining an import: base has slider only, head adds dialog.
-    const gained = unionSelections(
-      select({ files: ["src/elements/slider.ts"], components, scripts, imports, elements, exercises, fastTier: false, base: "next", forkPr: true, corePaths }),
-      select({ files: ["src/elements/slider.ts"], components, scripts, imports, elements: withDialogInSlider, exercises, fastTier: false, base: "next", forkPr: true, corePaths }),
-    );
-    expect(gained.full).toBe(false);
-    for (const check of [...sliderChecks, ...dialogChecks]) expect(gained.checks).toContain(check);
-
-    // Losing an import: base has slider + dialog, head removes dialog.
-    const lost = unionSelections(
-      select({ files: ["src/elements/slider.ts"], components, scripts, imports, elements: withDialogInSlider, exercises, fastTier: false, base: "next", forkPr: true, corePaths }),
-      select({ files: ["src/elements/slider.ts"], components, scripts, imports, elements, exercises, fastTier: false, base: "next", forkPr: true, corePaths }),
-    );
-    expect(lost.full).toBe(false);
-    for (const check of [...sliderChecks, ...dialogChecks]) expect(lost.checks).toContain(check);
   });
 
   test("sanitizeSelectionReason neutralizes workflow commands, HTML, and markdown from fork file names", () => {
@@ -658,14 +673,17 @@ describe("fork pull requests into next", () => {
     const dir = mkdtempSync(join(tmpdir(), "ci-checks-stdout-"));
     try {
       const changedPath = join(dir, "changed-files.txt");
+      const linesPath = join(dir, "changed-lines.txt");
       const outputPath = join(dir, "github-output.txt");
       writeFileSync(changedPath, "::error::x\n");
+      writeFileSync(linesPath, diffFor("src/elements/slider.ts", "+  const x = 1;"));
       const run = Bun.spawnSync([process.execPath, "scripts/ci-checks.ts", "select"], {
         stdout: "pipe",
         stderr: "pipe",
         env: {
           PATH: process.env.PATH ?? "",
           CI_CHANGED_FILES: changedPath,
+          CI_CHANGED_LINES: linesPath,
           CI_EVENT_NAME: "pull_request",
           CI_REF: "refs/pull/1/merge",
           CI_BASE_REF: "next",
@@ -692,8 +710,10 @@ describe("fork pull requests into next", () => {
       writeFileSync(join(dir, "scripts", "ci-checks.ts"), readFileSync("scripts/ci-checks.ts"));
       expect(readdirSync(dir)).not.toContain("node_modules");
       const changedPath = join(dir, "changed-files.txt");
+      const linesPath = join(dir, "changed-lines.txt");
       const outputPath = join(dir, "github-output.txt");
       writeFileSync(changedPath, "src/elements/navigation-drawer.ts\ntest/elements/drawer.test.ts\n");
+      writeFileSync(linesPath, diffFor("src/elements/navigation-drawer.ts", "+  const label = 'x';"));
       const run = Bun.spawnSync([process.execPath, "scripts/ci-checks.ts", "select"], {
         cwd: dir,
         stdout: "pipe",
@@ -701,6 +721,7 @@ describe("fork pull requests into next", () => {
         env: {
           PATH: process.env.PATH ?? "",
           CI_CHANGED_FILES: changedPath,
+          CI_CHANGED_LINES: linesPath,
           CI_EVENT_NAME: "pull_request",
           CI_REF: "refs/pull/2438/merge",
           CI_BASE_REF: "next",
