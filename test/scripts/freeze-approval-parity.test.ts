@@ -3,20 +3,20 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import {
   ABSENT,
-  COMMENTS_QUERY,
   CaptureCounts,
+  CaptureErrorGuard,
   GhApiError,
   ReadCache,
-  REVIEWS_QUERY,
   RecorderError,
   assertReleaseListsNotEmpty,
   formatCaptureNote,
   ghApi,
   ghRead,
+  joinCommentFlags,
   normalizeCarriedPull,
-  normalizeGraphqlComment,
-  normalizeGraphqlReview,
+  normalizeComment,
   normalizeReleasePull,
+  normalizeReview,
   readArrayPages,
   readComparePages,
   readObjectArrayPages,
@@ -148,6 +148,52 @@ describe("freeze-approval-parity recorder", () => {
     expect(truncated.status === "truncated" && truncated.value).toHaveLength(300);
   });
 
+  test("callback error after retries stops the capture before any entry is written", async () => {
+    const guard = new CaptureErrorGuard();
+    const failure = new RecorderError("compare/a...b?per_page=100&page=1", "502 after 3 attempts");
+    const fakeVerify = async (callbacks: Array<() => Promise<unknown>>) => {
+      for (const callback of callbacks) {
+        try {
+          await callback();
+        } catch {
+          // verifyEvidence's readAvailable hides the first callback error
+        }
+      }
+    };
+    await fakeVerify([
+      () => guard.wrap(async () => { throw failure; }),
+      () => guard.wrap(async () => "ok"),
+    ]);
+    expect(guard.error).toBe(failure);
+    expect(() => guard.throwIfFailed()).toThrow(/compare\/a\.\.\.b\?per_page=100&page=1.*502/);
+  });
+
+  test("compare with 250 or more commits truncates only the commit list and keeps behind_by", async () => {
+    const getPage = async (url: string): Promise<ReadResult<unknown>> => {
+      const page = Number(/&page=(\d+)/.exec(url)?.[1] ?? "1");
+      const start = (page - 1) * 100;
+      const count = page < 3 ? 100 : 50;
+      return {
+        status: "complete",
+        value: {
+          status: "behind",
+          ahead_by: 250,
+          behind_by: 7,
+          total_commits: 250,
+          commits: Array.from({ length: count }, (_, index) => commit(start + index)),
+        },
+      };
+    };
+    const result = await readComparePages("base", "head", getPage);
+    expect(result.status).toBe("complete");
+    if (result.status === "complete") {
+      expect(result.value.behind_by).toBe(7);
+      expect(result.value.ahead_by).toBe(250);
+      expect(result.value.commitsTruncated).toBe(true);
+      expect(result.value.commits).toHaveLength(250);
+    }
+  });
+
   test("group 3: a page without the expected array stops, including compare page 2, jobs and more than 30 pages", async () => {
     const numbersPage = async (url: string): Promise<ReadResult<unknown>> =>
       url.endsWith("page=1")
@@ -222,7 +268,7 @@ describe("freeze-approval-parity recorder", () => {
     expect(counts.summaryLines()).toContain("releaseFiles: complete=1, absent=1, truncated=0");
   });
 
-  test("group 5: normalizers keep head.repo and GraphQL isMinimized", () => {
+  test("group 5: normalizers keep head.repo and gh pr view flags join by comment id", () => {
     const releasePull = normalizeReleasePull({
       number: 2346,
       head: { sha: "c0322", ref: "fix/bundle", repo: { full_name: "alice/material", fork: true } },
@@ -241,30 +287,40 @@ describe("freeze-approval-parity recorder", () => {
     });
     expect(carried.head.repo).toEqual({ full_name: "outside/material", fork: true });
 
-    const comment = normalizeGraphqlComment({
-      databaseId: 1,
-      author: { login: "floor" },
-      authorAssociation: "OWNER",
-      createdAt: "2026-12-28T00:00:00Z",
-      body: "body",
-      isMinimized: true,
-    });
-    expect(comment.isMinimized).toBe(true);
+    const restComments = [
+      { id: 10, user: { login: "floor", type: "User" }, author_association: "OWNER", created_at: "t", body: "a" },
+      { id: 11, user: { login: "floor", type: "User" }, author_association: "OWNER", created_at: "t", body: "b" },
+    ];
+    const viewComments = [
+      { url: "https://github.com/floor/material/pull/1#issuecomment-10", isMinimized: true },
+      { url: "https://github.com/floor/material/pull/1#issuecomment-11", isMinimized: false },
+    ];
+    const joined = joinCommentFlags(restComments, viewComments, "pr view PR #1");
+    expect(joined[0].isMinimized).toBe(true);
+    expect("isMinimized" in joined[1]).toBe(false);
+    expect(() => joinCommentFlags(restComments, viewComments.slice(0, 1), "pr view PR #1"))
+      .toThrow(/pr view PR #1.*comment 11 is missing/);
+    expect(() => joinCommentFlags(restComments, [...viewComments.slice(0, 1), {
+      url: "https://github.com/floor/material/pull/1#issuecomment-99",
+      isMinimized: false,
+    }], "pr view PR #1")).toThrow(/pr view PR #1.*comment 11 is missing/);
+    expect(() => joinCommentFlags(restComments, [
+      ...viewComments,
+      { url: "https://github.com/floor/material/pull/1#issuecomment-99", isMinimized: false },
+    ], "pr view PR #1")).toThrow(/pr view PR #1.*comment ids differ/);
 
-    const review = normalizeGraphqlReview({
-      databaseId: 2,
-      author: { login: "floor" },
-      authorAssociation: "OWNER",
-      submittedAt: "2026-12-28T00:00:00Z",
-      body: "body",
+    const comment = normalizeComment({ ...restComments[0], isMinimized: true });
+    expect(comment.isMinimized).toBe(true);
+    const review = normalizeReview({
+      id: 2,
+      user: { login: "floor", type: "User" },
+      author_association: "OWNER",
+      submitted_at: "t",
+      body: "b",
       state: "APPROVED",
-      isMinimized: true,
-      commit: { oid: "abc" },
+      commit_id: "abc",
     });
-    expect(review.isMinimized).toBe(true);
     expect(review.commit_id).toBe("abc");
-    expect(COMMENTS_QUERY).toContain("isMinimized");
-    expect(REVIEWS_QUERY).toContain("isMinimized");
   });
 
   test("group 6: the note carries old and new sha256 sums and per-field read counts", () => {
@@ -294,7 +350,8 @@ describe("freeze-approval-parity recorder", () => {
     expect(source).not.toMatch(/GH_TOKEN|GITHUB_TOKEN|gh auth token|Authorization|Bearer|api\.github\.com|fetch\(/);
     expect(source).toMatch(/\["gh", \.\.\.args\]/);
     expect(source).toMatch(/\["api", fullPath\]/);
-    expect(source).toMatch(/\["api", "graphql"/);
+    expect(source).toMatch(/\["pr", "view"/);
+    expect(source).not.toMatch(/"api", "graphql"/);
   });
 
   test("recorder stops when every list of a release is empty", () => {

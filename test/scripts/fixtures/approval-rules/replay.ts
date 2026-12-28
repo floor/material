@@ -33,7 +33,14 @@ export function replayInput(entry: FrozenPullRequest, rules: MergeEvidenceRules)
   const pull = structuredClone(entry.pull);
   const commits = frozenValue<EvidenceInput["commits"]>(entry.commits) ?? [];
   const comments = frozenValue<EvidenceInput["comments"]>(entry.comments) ?? [];
-  const reviews = frozenValue<EvidenceInput["reviews"]>(entry.reviews) ?? [];
+  const reviews = (frozenValue<EvidenceInput["reviews"]>(entry.reviews) ?? []).map(review => {
+    if ((review as { isMinimized?: unknown }).isMinimized === "absent") {
+      const copy = { ...review };
+      delete (copy as { isMinimized?: unknown }).isMinimized;
+      return copy;
+    }
+    return review;
+  });
   const changedFiles = frozenValue<string[]>(entry.changedFiles) ?? [];
   const removedFiles = frozenValue<string[]>(entry.removedFiles);
   return {
