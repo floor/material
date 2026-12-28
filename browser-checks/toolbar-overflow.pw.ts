@@ -1099,6 +1099,34 @@ test("automatic overflow menu: loaded on first open, projects parked actions, mi
   assert.equal(await page.locator("#menu-auto .mtrl-toolbar__overflow").getAttribute("aria-expanded"), "false");
 });
 
+test("resize with the same split keeps the open More menu rows", async ({ page }) => {
+  await visit(page);
+  await mountFactory(page, { id: "steady", width: 320, labels: LABELS });
+  await settle(page);
+  const beforeSplit = await splitOf(page, "steady");
+  assert.equal(beforeSplit.visible.length, 4);
+  await page.locator("#steady .mtrl-toolbar__overflow").click();
+  await page.waitForSelector(".mtrl-menu--visible");
+  const before = await page.evaluate(() => {
+    const rows = Array.from(document.querySelectorAll(".mtrl-menu .mtrl-menu__item"));
+    (window as unknown as { steadyRow?: Element | null }).steadyRow = rows[0] ?? null;
+    return rows.map((row) => row.textContent?.trim());
+  });
+  assert.ok(before.length > 0);
+  await resizePane(page, 300);
+  const afterSplit = await splitOf(page, "steady");
+  assert.deepEqual(afterSplit.visible, beforeSplit.visible);
+  assert.deepEqual(afterSplit.parked, beforeSplit.parked);
+  assert.equal(await page.locator(".mtrl-menu--visible").count(), 1, "the menu stays open");
+  assert.equal(
+    await page.evaluate(() => document.querySelector(".mtrl-menu .mtrl-menu__item") === (window as unknown as { steadyRow?: Element | null }).steadyRow),
+    true,
+    "an unchanged split does not rebuild the menu rows"
+  );
+  const after = await page.evaluate(() => Array.from(document.querySelectorAll(".mtrl-menu .mtrl-menu__item")).map((row) => row.textContent?.trim()));
+  assert.deepEqual(after, before);
+});
+
 test("shared page menu: page rows stay first with a divider, rows update on resize and selections stay separate", async ({ page }) => {
   await visit(page);
   await page.evaluate(() => {

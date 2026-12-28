@@ -222,10 +222,12 @@ const createToolbar = (config: ToolbarConfig = {}): ToolbarComponent => {
     });
     return page.length ? [...page, { type: "divider", [generated]: true } as MenuContent, ...auto] : auto;
   };
-  const sync = (): void => {
-    if (!menu || !live) return;
+  const sync = (): boolean => {
+    if (!menu || !live) return false;
     const current = live.getItems();
-    if (current !== projected) page = current.filter(item => !(generated in item));
+    if (current === projected) return false;
+    page = current.filter(item => !(generated in item));
+    return true;
   };
   const activeId = (): string | null => {
     const active = (live?.element.getRootNode() as { activeElement?: Element | null }).activeElement;
@@ -355,7 +357,7 @@ const createToolbar = (config: ToolbarConfig = {}): ToolbarComponent => {
     };
     const fit = (): void => {
       if (root.classList.contains(`${block}--hidden`)) return;
-      sync();
+      const pageChanged = sync();
       const list = stripItems();
       bar.setAttribute("data-measure", "");
       const space = size(strip);
@@ -433,8 +435,9 @@ const createToolbar = (config: ToolbarConfig = {}): ToolbarComponent => {
       } else {
         bar.style.gap = more && slotCount === 1 ? "0px" : "";
       }
+      const splitChanged = old.length !== nextMoved.length || old.some((element, index) => element !== nextMoved[index]);
       moved = nextMoved;
-      update();
+      if (splitChanged || pageChanged) update();
       roving.sync();
     };
     const observer = new Resize(fit);
