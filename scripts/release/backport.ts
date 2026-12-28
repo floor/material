@@ -773,6 +773,11 @@ export async function runBackportInRepo(options: BackportRepoOptions): Promise<B
 
   let sizeLine: string | undefined;
   try {
+    const message = await mustGit(cwd, ["log", "-1", "--format=%B"]);
+    const [subject, ...body] = message.split("\n");
+    const originalBody = body.filter(line => !/^Release-Carry: #\d+ [0-9a-f]{40}$/.test(line)).join("\n").trim();
+    const record = `Release-Carry: #${prNumber} ${commitSha}`;
+    await mustGit(cwd, ["commit", "--amend", "-m", [subject, record, originalBody].filter(Boolean).join("\n\n")]);
     if (regenerate) await regenerate(cwd, conflictedGenerated);
     const prepared = await prepare(cwd, target.version);
     sizeLine = prepared && typeof prepared === "object" ? prepared.sizeLine : undefined;

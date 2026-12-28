@@ -162,7 +162,7 @@ export function agentTrailerFromMessage(message: string): string {
  * to the last line before the `(cherry picked from commit …)` line, as main's
  * parseCommitAuthorLab requires.
  */
-export function rewriteCherryPickMessage(message: string, sourceSha: string): string {
+export function rewriteCherryPickMessage(message: string, sourceSha: string, sourcePr?: number): string {
   if (!FULL_SHA.test(sourceSha)) throw new Error(`Invalid source commit SHA: ${sourceSha}`);
   const lines = message.replace(/\r\n/g, "\n").split("\n");
   while (lines.length > 0 && lines[lines.length - 1]!.trim() === "") lines.pop();
@@ -181,6 +181,14 @@ export function rewriteCherryPickMessage(message: string, sourceSha: string): st
   }
   const agent = lines[agentIndex]!.trim();
   const rest = [...lines.slice(0, agentIndex), ...lines.slice(agentIndex + 1)];
+  if (sourcePr !== undefined) {
+    if (!Number.isSafeInteger(sourcePr) || sourcePr <= 0) throw new Error("Invalid source PR number");
+    for (let index = rest.length - 1; index > 0; index--) {
+      if (/^Release-Carry: #\d+ [0-9a-f]{40}$/.test(rest[index]!)) rest.splice(index, 1);
+    }
+    rest.splice(1, 0, "", `Release-Carry: #${sourcePr} ${sourceSha}`);
+    if (rest[3] !== "") rest.splice(3, 0, "");
+  }
   const rewritten = [...rest, agent, `(cherry picked from commit ${sourceSha})`].join("\n") + "\n";
   if (!parseCommitAuthorLab(rewritten)) {
     throw new Error(`commit ${sourceSha}: main's parseCommitAuthorLab does not recognize ${JSON.stringify(agent)}`);
@@ -309,7 +317,7 @@ async function buildBackportPlan(
       continue;
     }
     const original = await mustGitRaw(cwd, ["show", "-s", "--format=%B", commit.oid]);
-    commits.push({ sourceSha: commit.oid, message: rewriteCherryPickMessage(original, commit.oid) });
+    commits.push({ sourceSha: commit.oid, message: rewriteCherryPickMessage(original, commit.oid, pr.number) });
   }
   if (commits.length === 0) {
     throw new Error(`PR #${pr.number} has no non-merge commits to backport.`);
