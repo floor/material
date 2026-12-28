@@ -445,6 +445,7 @@ export interface DatePickerState {
   label: string;
   specialDates: NonNullable<DatePickerConfig["specialDates"]>;
   isAllowed(date: Date): boolean;
+  hasFocusedEdit(): boolean;
   /** Full screen: the first month of the rendered list, and how many follow. */
   listStart?: Date;
   listLength?: number;
