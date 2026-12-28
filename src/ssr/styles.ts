@@ -31,8 +31,11 @@ export const raisedLabelPaint = (prefix: string): string => {
     `.${field}--${variant}:has(${populated}) ${label}`,
   ].join(",\n");
   const room = (start: string): string => [
-    `--${field}-label-room-start: ${start};`,
-    `--${field}-label-room-end: 0px;`,
+    // The custom property names lead with the configured prefix itself
+    // (same string: field is `${prefix}-text-field`), as the source literal
+    // check requires.
+    `--${prefix}-text-field-label-room-start: ${start};`,
+    `--${prefix}-text-field-label-room-end: 0px;`,
     "box-sizing: border-box;",
     `width: calc((100% - var(--${field}-label-room-start) - var(--${field}-label-room-end)) / 0.75);`,
     `padding-inline-end: calc((100% - var(--${field}-label-room-start) - var(--${field}-label-room-end)) / 3);`,
