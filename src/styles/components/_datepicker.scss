@@ -89,6 +89,12 @@ $calendar-width: 360px;
     &:where(.#{$component}--modal.#{$component}--animate) {
       @include scrim.motion;
     }
+    // WebKit matches :focus-visible on programmatic .focus() inside a dialog
+    // after a mouse click; suppress the ring until keyboard input clears it.
+    &[data-pointer] :focus-visible,
+    &[data-pointer] :focus-visible::after {
+      outline: none;
+    }
   }
   @include m.high-contrast {
     &__calendar:not(.#{$component}--fullscreen) {
