@@ -25,6 +25,7 @@ import {
   camel,
   describe,
   describeDeclaration,
+  editedProperties,
   getPrefix,
   isBrowser,
   pascal,
@@ -177,9 +178,13 @@ export const createComponent = <S, E extends HTMLElement>(
       define({ prefix: getPrefix() });
     }, []);
 
-    // Controlled properties follow their props after every render.
+    // Keep an edit through Strict Mode's effect replay, but only for this render.
+    let edited: readonly string[] | null | undefined;
     useIsomorphicLayoutEffect(() => {
-      if (element.current) writeLive(element.current, described, (property) => live[property]);
+      const el = element.current;
+      if (!el) return;
+      edited ??= editedProperties(el);
+      writeLive(el, described, (property) => live[property], edited);
     });
 
     React.useEffect(() => {

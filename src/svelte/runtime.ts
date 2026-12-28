@@ -27,6 +27,7 @@ import type { Action } from "svelte/action";
 import type { HTMLAttributes } from "svelte/elements";
 import type { DefineOptions, ElementEvents, ElementProperties, ElementProps, ElementSlotProp } from "../elements";
 import { RENDERED_HOST_ATTRIBUTE } from "../elements/styles";
+import { finishHydration, hydrationEdits } from "../elements/define";
 import {
   camel,
   describe,
@@ -185,8 +186,22 @@ export const adapter = (spec: ComponentSpec, define: (options?: DefineOptions) =
       writeLive(node, described, (property) => binding.live[property]);
     };
 
+    const adoptEdit = (): void => {
+      const edited = hydrationEdits.get(node);
+      if (!edited) return;
+      binding = { ...binding, live: { ...binding.live } };
+      for (const property of edited) {
+        const value = target[property];
+        if (value === binding.live[property]) continue;
+        binding.live[property] = value;
+        binding.set[property]?.(value);
+      }
+    };
+    adoptEdit();
     sync();
     define({ prefix: getPrefix() });
+    adoptEdit();
+    finishHydration(node);
     sync();
 
     const listeners = events.map((event) => {
