@@ -81,7 +81,7 @@ For separate leading and trailing icons, choose their directions independently. 
 <figure lang="ar" dir="rtl">
   <figcaption>رسالة صوتية من ليلى</figcaption>
   <div dir="ltr">
-    <m-slider min="0" max="90" value="30" step="1"
+    <m-slider max="90" value="30"
               aria-label="موضع التشغيل بالثواني"></m-slider>
     <span>0:30 / 1:30</span>
   </div>
@@ -100,7 +100,7 @@ The same technique works for a chart whose axis runs left to right, including ch
 <form lang="ar" dir="rtl">
   <m-text-field name="recipient" label="المستلم" type="email"
                 value="rosa@example.org"></m-text-field>
-  <m-text-field name="subject" label="الموضوع" input-dir="auto"
+  <m-text-field name="subject" label="الموضوع"
                 value="رحلة إلى ليون"></m-text-field>
 </form>
 ```

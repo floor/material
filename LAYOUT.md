@@ -48,7 +48,7 @@ defineScaffold();
 
 ```html
 <div style="height: 100dvh">
-  <m-scaffold layout="list-detail">
+  <m-scaffold>
     <div slot="list">Messages</div>
     <article slot="detail">Select a message</article>
   </m-scaffold>
@@ -347,8 +347,8 @@ For application content, use HTML direction boundaries where the content calls f
   <figcaption>عنوان المقطع الصوتي</figcaption>
   <div dir="ltr" class="media-controls">
     <!-- Media scrub slider and progress stay left-to-right inside an RTL page -->
-    <m-slider min="0" max="100" value="35" aria-label="Playback position"></m-slider>
-    <m-progress variant="linear" value="35" max="100"></m-progress>
+    <m-slider value="35" aria-label="Playback position"></m-slider>
+    <m-progress value="35"></m-progress>
   </div>
 </figure>
 ```
