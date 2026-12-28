@@ -110,8 +110,8 @@ const BASE_BOUND_BROWSER_CHECKS: ReadonlySet<string> = new Set([
   "bottom-app-bar-toolbar:check",
 ]);
 
-/** Whether `command` is a plain unit test subset already executed by whole-suite `bun test`. */
-const BUN_TEST_SUBSET_RE = /^bun test(?:\s+(?!-)[A-Za-z0-9_./-]+)+$/;
+/** Whether `command` is a plain isolated unit test subset already executed by whole-suite `bun test --isolate`. */
+const BUN_TEST_SUBSET_RE = /^bun test --isolate(?:\s+(?!-)[A-Za-z0-9_./-]+)+$/;
 export function isBunTestSubset(command: string): boolean {
   return BUN_TEST_SUBSET_RE.test(command) && !command.includes("test/benchmarks/");
 }
@@ -271,7 +271,7 @@ export function renderGateLog(options: RenderGateLogOptions): string {
     if (!list) byCommand.set(rec.command, (list = []));
     list.push(rec);
   }
-  const allBunTestRecords = [...records, ...extraRecords].filter((rec) => rec.command === "bun test");
+  const allBunTestRecords = [...records, ...extraRecords].filter((rec) => rec.command === "bun test --isolate");
   const hasPassingFullBunTest = allBunTestRecords.length > 0 && allBunTestRecords.every((rec) => rec.exitCode === 0);
 
   // Group expected jobs by canonical command in selector order.
@@ -365,19 +365,20 @@ export function renderGateLog(options: RenderGateLogOptions): string {
     throw new Error(`Missing recorded run results for ${missing.length} guard-checks pick(s): ${missing.join(", ")}`);
   }
 
-  // When a passing full `bun test` record (e.g. from verified unit shards)
-  // covered skipped unit subsets without `bun test` appearing in `jobs` or
-  // `extraRecords`, emit the `bun test` row so verification sees it.
+  // When a passing full `bun test --isolate` record (e.g. from verified unit
+  // shards) covered skipped unit subsets without `bun test --isolate` appearing
+  // in `jobs` or `extraRecords`, emit the `bun test --isolate` row so
+  // verification sees it.
   if (
     coveredUnitSubset
-    && !rows.some((row) => row.command === "bun test")
-    && !extraRecords.some((rec) => rec.command === "bun test")
+    && !rows.some((row) => row.command === "bun test --isolate")
+    && !extraRecords.some((rec) => rec.command === "bun test --isolate")
   ) {
-    const bunTestRecords = records.filter((rec) => rec.command === "bun test");
+    const bunTestRecords = records.filter((rec) => rec.command === "bun test --isolate");
     if (bunTestRecords.length > 0) {
       rows.push({
         gate: "tests",
-        command: "bun test",
+        command: "bun test --isolate",
         result: "pass",
         seconds: bunTestRecords.reduce((sum, rec) => sum + rec.seconds, 0),
       });
@@ -475,7 +476,7 @@ export function verifyGateLogCoverage(
   for (const row of parsed.rows) {
     byCommand.set(row.command, row);
   }
-  const hasPassingFullBunTest = byCommand.get("bun test")?.result === "pass";
+  const hasPassingFullBunTest = byCommand.get("bun test --isolate")?.result === "pass";
 
   const comparison = options.comparison;
   const jobsToCheck = requireFullGroups ? withFullGroups(expectedJobs, comparison, options.headScripts) : expectedJobs;
@@ -531,7 +532,7 @@ export function verifyGateLogCoverage(
       invalidNa.push(`${command} (${row.result})`);
       continue;
     }
-    if (command.startsWith("bun test ") && hasPassingFullBunTest && FULL_BUN_TEST_NA_RE.test(row.result)) {
+    if (command.startsWith("bun test --isolate ") && hasPassingFullBunTest && FULL_BUN_TEST_NA_RE.test(row.result)) {
       continue;
     }
     invalidNa.push(`${command} (${row.result})`);
@@ -804,7 +805,7 @@ export function scheduleLane(
   timings?: GateLaneTimings,
 ): { commands: GuardJob[]; units: BrowserGateUnit[]; empty: string[]; items: RunItem[] } {
   const seen = new Set<string>();
-  const hasFullBunTest = jobs.some((job) => job.command === "bun test");
+  const hasFullBunTest = jobs.some((job) => job.command === "bun test --isolate");
   const eligible = jobs.filter((job) => {
     const gate = gateOfJob(job);
     if (scope !== "all" && scope !== gate && !(scope === "non-browser" && gate !== "browser")
@@ -1066,7 +1067,7 @@ function renderSubcommand(argv: readonly string[]): number {
   if (unitShardPaths.length > 0) {
     const tree = assertCleanCheckoutAtHead(process.cwd(), plan.head);
     const verified = readBoundTestShards(unitShardPaths, plan, countReferenceTests(), discoverTestFiles(), tree);
-    if (jobs.some((job) => job.command === "bun test")) records.push(verified.record);
+    if (jobs.some((job) => job.command === "bun test --isolate")) records.push(verified.record);
     else extraRecords.push(verified.record);
   }
   if (extraPaths.length || extraPlanPath) {

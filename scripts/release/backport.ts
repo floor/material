@@ -914,8 +914,8 @@ async function regenerateBackportArtifacts(
 async function verifyBackportRelease(cwd: string): Promise<void> {
   await execCommand(cwd, ["bun", "run", "pins:check"]);
   await execCommand(cwd, ["bun", "run", "combined-stylesheet-pins:check"]);
-  await execCommand(cwd, ["bun", "test", "test/styles/sass-config.test.ts"]);
-  await execCommand(cwd, ["bun", "test", "test/styles/typography-stylesheet.test.ts"]);
+  await execCommand(cwd, ["bun", "test", "--isolate", "test/styles/sass-config.test.ts"]);
+  await execCommand(cwd, ["bun", "test", "--isolate", "test/styles/typography-stylesheet.test.ts"]);
   await execCommand(cwd, ["bun", "run", "matrix:provenance"]);
 }
 

@@ -40,7 +40,7 @@ const SAMPLE_JOBS: GuardJob[] = [
   { check: "ts:check", command: "bun run ts:check", engine: null },
   { check: "size:check", command: "bun run size:check", engine: null },
   { check: "changelog:check", command: CHANGELOG_CMD, engine: null },
-  { check: "bun test test/build", command: "bun test test/build", engine: null },
+  { check: "bun test --isolate test/build", command: "bun test --isolate test/build", engine: null },
   { check: "elements:check:a", command: "bun run elements:check:a", engine: "chromium" },
 ];
 
@@ -50,14 +50,14 @@ const SAMPLE_RECORDS: RunRecord[] = [
   { command: "bun run ts:check", exitCode: 0, seconds: 25 },
   { command: "bun run size:check", exitCode: 0, seconds: 6 },
   { command: CHANGELOG_CMD, exitCode: 0, seconds: 0 },
-  { command: "bun test test/build", exitCode: 0, seconds: 70 },
+  { command: "bun test --isolate test/build", exitCode: 0, seconds: 70 },
   { command: "bun run elements:check:a", exitCode: 0, seconds: 200, declaredEngines: ["chromium", "webkit"] },
 ];
 
 describe("scripts/gate-log.ts", () => {
   test("maps guard-checks jobs to gate-log categories and reads declared engines from GROUPS", () => {
     expect(gateOfJob({ check: "build", engine: null })).toBe("build");
-    expect(gateOfJob({ check: "bun test test/build", engine: null })).toBe("tests");
+    expect(gateOfJob({ check: "bun test --isolate test/build", engine: null })).toBe("tests");
     expect(gateOfJob({ check: "size:check", engine: null })).toBe("package");
     expect(gateOfJob({ check: "lint", engine: null })).toBe("static");
     expect(gateOfJob({ check: "elements:check:a", engine: "chromium" })).toBe("browser");
@@ -97,7 +97,7 @@ describe("scripts/gate-log.ts", () => {
   });
 
   test("renderGateLog refuses to emit a log when any guard-checks pick lacks a recorded run", () => {
-    const withoutBuildTests = SAMPLE_RECORDS.filter((r) => r.command !== "bun test test/build");
+    const withoutBuildTests = SAMPLE_RECORDS.filter((r) => r.command !== "bun test --isolate test/build");
     expect(() =>
       renderGateLog({
         base: BASE,
@@ -108,7 +108,7 @@ describe("scripts/gate-log.ts", () => {
         size: "own 0 B",
         signature: "**Agent:** Gemini Neon 4 · reviewer",
       }),
-    ).toThrow(/bun test test\/build/);
+    ).toThrow(/bun test --isolate test\/build/);
   });
 
   test("renderGateLog marks Result: fail when a recorded run exited non-zero", () => {
@@ -207,20 +207,20 @@ describe("scripts/gate-log.ts", () => {
       head: HEAD,
       lane: "core",
       jobs: SAMPLE_JOBS,
-      records: SAMPLE_RECORDS.filter((r) => r.command !== "bun test test/build"),
-      extraRecords: [{ command: "bun test", exitCode: 0, seconds: 325, gate: "tests" }],
+      records: SAMPLE_RECORDS.filter((r) => r.command !== "bun test --isolate test/build"),
+      extraRecords: [{ command: "bun test --isolate", exitCode: 0, seconds: 325, gate: "tests" }],
       size: "own 0 B",
       signature: "**Agent:** Gemini Neon 4 · reviewer",
     });
-    expect(withFullBunTest).not.toContain("`bun test test/build`");
-    expect(withFullBunTest).toContain("| tests | `bun test` | pass | 325 |");
+    expect(withFullBunTest).not.toContain("`bun test --isolate test/build`");
+    expect(withFullBunTest).toContain("| tests | `bun test --isolate` | pass | 325 |");
     expect(verifyGateLogCoverage(withFullBunTest, SAMPLE_JOBS, RULES).ok).toBe(true);
 
-    // Without passing full `bun test`, omitting `bun test test/build` still fails.
-    const withoutBunTest = withFullBunTest.replace("| tests | `bun test` | pass | 325 |\n", "");
+    // Without passing full `bun test --isolate`, omitting `bun test --isolate test/build` still fails.
+    const withoutBunTest = withFullBunTest.replace("| tests | `bun test --isolate` | pass | 325 |\n", "");
     const missingResult = verifyGateLogCoverage(withoutBunTest, SAMPLE_JOBS, RULES);
     expect(missingResult.ok).toBe(false);
-    expect(missingResult.missing).toEqual(["bun test test/build"]);
+    expect(missingResult.missing).toEqual(["bun test --isolate test/build"]);
   });
 
   test("matrix:check and bottom-app-bar-toolbar:check accept only the base-bound form and record which form ran", () => {
