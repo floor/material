@@ -1,0 +1,1045 @@
+[
+  {
+    "group": "elements-a",
+    "browsers": "chromium",
+    "checks": [
+      "elements:check:a"
+    ]
+  },
+  {
+    "group": "elements-b",
+    "browsers": "chromium",
+    "checks": [
+      "elements:check:b",
+      "a11y-name-role-a:check",
+      "a11y-wrapper-opt-in:check",
+      "a11y-name-role-e:check",
+      "a18-card-actions:check"
+    ]
+  },
+  {
+    "group": "shadow-styles",
+    "browsers": "chromium",
+    "checks": [
+      "shadow-styles:check"
+    ]
+  },
+  {
+    "group": "heap-budgets",
+    "browsers": "chromium",
+    "checks": [
+      "heap-budgets:check"
+    ]
+  },
+  {
+    "group": "heap-budgets-retention",
+    "browsers": "chromium",
+    "checks": [
+      "heap-budgets-retention:check"
+    ]
+  },
+  {
+    "group": "adapters",
+    "browsers": "chromium",
+    "checks": [
+      "react:check",
+      "react-ssr:check",
+      "vue:check",
+      "svelte:check",
+      "svelte-ssr:check",
+      "vue-ssr:check",
+      "solid-ssr:check",
+      "solid:check",
+      "solid-ssr:floor",
+      "vue-ssr:floor",
+      "react-types:check",
+      "vue-types:check",
+      "solid-types:check",
+      "svelte-types:check",
+      "react-types:floor",
+      "vue-types:floor",
+      "solid-types:floor",
+      "svelte-types:floor"
+    ]
+  },
+  {
+    "group": "components-a",
+    "browsers": "chromium firefox webkit",
+    "checks": [
+      "core:check",
+      "direction-late-mount:check",
+      "keyboard-focus:check",
+      "timepicker-transitions:check",
+      "timepicker-seconds-width:check",
+      "icon-button-shape-default:check"
+    ]
+  },
+  {
+    "group": "components-a-interactions",
+    "browsers": "chromium firefox webkit",
+    "checks": [
+      "carousel:check",
+      "a11y-svg:check",
+      "dialog-small-viewport:check",
+      "dialog-divider-paint:check",
+      "bottom-sheet-top-inset:check",
+      "input-chip-selection:check",
+      "chip-avatar-shape:check",
+      "chip-expressive:check",
+      "shape-clip:check",
+      "split-button:check",
+      "lines-fractional-zoom:check"
+    ]
+  },
+  {
+    "group": "chip-hit-target",
+    "browsers": "chromium firefox webkit",
+    "checks": [
+      "chip-hit-target:check"
+    ]
+  },
+  {
+    "group": "carousel-behaviour-a",
+    "browsers": "chromium",
+    "checks": [
+      "carousel-behaviour-a:check"
+    ]
+  },
+  {
+    "group": "carousel-behaviour-b",
+    "browsers": "chromium",
+    "checks": [
+      "carousel-behaviour-b:check"
+    ]
+  },
+  {
+    "group": "carousel-behaviour-keys-firefox",
+    "browsers": "firefox",
+    "checks": [
+      "carousel-behaviour-keys-firefox:check"
+    ]
+  },
+  {
+    "group": "carousel-behaviour-keys-webkit",
+    "browsers": "webkit",
+    "checks": [
+      "carousel-behaviour-keys-webkit:check"
+    ]
+  },
+  {
+    "group": "carousel-engine",
+    "browsers": "chromium firefox webkit",
+    "checks": [
+      "carousel-engine:check",
+      "carousel-iframe-drag:check"
+    ]
+  },
+  {
+    "group": "carousel-compare",
+    "browsers": "chromium firefox webkit",
+    "checks": [
+      "carousel-compare:check"
+    ]
+  },
+  {
+    "group": "carousel-reference",
+    "browsers": "chromium webkit",
+    "checks": [
+      "carousel-reference:check"
+    ]
+  },
+  {
+    "group": "carousel-layout-padding-chromium",
+    "browsers": "chromium",
+    "checks": [
+      "carousel-layout-padding-chromium:check"
+    ]
+  },
+  {
+    "group": "carousel-layout-padding-webkit-ltr",
+    "browsers": "webkit",
+    "checks": [
+      "carousel-layout-padding-webkit-ltr:check"
+    ]
+  },
+  {
+    "group": "carousel-layout-padding-webkit-rtl",
+    "browsers": "webkit",
+    "checks": [
+      "carousel-layout-padding-webkit-rtl:check"
+    ]
+  },
+  {
+    "group": "carousel-uncontained-widths",
+    "browsers": "chromium firefox webkit",
+    "checks": [
+      "carousel-uncontained-widths:check"
+    ]
+  },
+  {
+    "group": "carousel-loop-inset",
+    "browsers": "chromium firefox webkit",
+    "checks": [
+      "carousel-loop-inset:check"
+    ]
+  },
+  {
+    "group": "carousel-size-stability",
+    "browsers": "chromium webkit",
+    "checks": [
+      "carousel-size-stability:check",
+      "carousel-ssr-preview:check",
+      "carousel-wheel-snap:check",
+      "carousel-click-retarget:check"
+    ]
+  },
+  {
+    "group": "carousel-ax-tree",
+    "browsers": "chromium webkit",
+    "checks": [
+      "carousel-ax-tree:check",
+      "carousel-offscreen-sliver:check",
+      "carousel-clipped-corners:check",
+      "carousel-fullscreen-focus-ring:check",
+      "carousel-outlined:check",
+      "carousel-disabled:check"
+    ]
+  },
+  {
+    "group": "carousel-fluid",
+    "browsers": "chromium",
+    "checks": [
+      "carousel-fluid-sweep:check"
+    ]
+  },
+  {
+    "group": "carousel-fluid-firefox",
+    "browsers": "firefox",
+    "checks": [
+      "carousel-fluid-sweep-firefox:check"
+    ]
+  },
+  {
+    "group": "carousel-fluid-webkit",
+    "browsers": "webkit",
+    "checks": [
+      "carousel-fluid-sweep-webkit:check"
+    ]
+  },
+  {
+    "group": "progress-updates",
+    "browsers": "chromium firefox webkit",
+    "checks": [
+      "progress-updates:check",
+      "ssr-progress-first-frame:check"
+    ]
+  },
+  {
+    "group": "button-group-pressed-corner",
+    "browsers": "chromium webkit",
+    "checks": [
+      "button-group-pressed-corner:check"
+    ]
+  },
+  {
+    "group": "button-group-coupled",
+    "browsers": "chromium firefox webkit",
+    "checks": [
+      "button-group-coupled:check",
+      "button-group-equal-width:check",
+      "button-selected-square:check",
+      "button-disabled-container:check",
+      "undefined-defaults:check",
+      "button-group-selected-label-motion:check"
+    ]
+  },
+  {
+    "group": "tabs-fixed-row",
+    "browsers": "chromium firefox webkit",
+    "checks": [
+      "tabs-fixed-row:check",
+      "tabs-divider-hit-target:check",
+      "tabs-badge:check"
+    ]
+  },
+  {
+    "group": "tabs-scrollable",
+    "browsers": "chromium firefox webkit",
+    "checks": [
+      "tabs-scrollable:check"
+    ]
+  },
+  {
+    "group": "timepicker-scroll",
+    "browsers": "chromium firefox webkit",
+    "checks": [
+      "timepicker-scroll:check",
+      "timepicker-throw:check",
+      "timepicker-capture-loss:check",
+      "timepicker-scroll-bounds:check",
+      "drift-822:check",
+      "scroll-field-focus-ring:check"
+    ]
+  },
+  {
+    "group": "scroll-field",
+    "browsers": "chromium webkit",
+    "checks": [
+      "scroll-field:check",
+      "scroll-field-border:check",
+      "scroll-field-sizing:check",
+      "scroll-field-element:check"
+    ]
+  },
+  {
+    "group": "components-b",
+    "browsers": "chromium webkit",
+    "checks": [
+      "consumer:check",
+      "tabs:check",
+      "tooltip-menu:check",
+      "drawer:check",
+      "drawer-pressed-layer:check",
+      "drawer-focus:check",
+      "navigation-bar:check",
+      "toolbar-card:check",
+      "select:check",
+      "select-popup:check"
+    ]
+  },
+  {
+    "group": "components-b-interactions",
+    "browsers": "chromium webkit",
+    "checks": [
+      "datepicker-deferred:check",
+      "readme-browser:check",
+      "rtl:check",
+      "touch-selection:check",
+      "progress:check",
+      "progress-context-retry:check",
+      "progress-hebrew-rtl:check",
+      "dialog-afteropen:check",
+      "dialog-reduced-motion:check",
+      "segmented-button-aria-label:check",
+      "switch-transition:check",
+      "bottom-sheet:check",
+      "bottom-sheet-focus:check",
+      "snackbar-conformance:check",
+      "snackbar-close-state-layer:check",
+      "aria-describedby:check"
+    ]
+  },
+  {
+    "group": "bottom-sheet-motion",
+    "browsers": "chromium firefox webkit",
+    "checks": [
+      "bottom-sheet-motion:check"
+    ]
+  },
+  {
+    "group": "theme-documents",
+    "browsers": "chromium firefox webkit",
+    "checks": [
+      "theme-documents:check",
+      "m3-breakpoints:check",
+      "breakpoint-visibility:check",
+      "minified-breakpoint-bounds:check",
+      "space-tokens:check",
+      "layout-grid:check"
+    ]
+  },
+  {
+    "group": "navigation-rail",
+    "browsers": "chromium webkit",
+    "checks": [
+      "navigation-rail:check",
+      "navigation-rail-pressed-state:check"
+    ]
+  },
+  {
+    "group": "select-opening-keys",
+    "browsers": "chromium firefox webkit",
+    "checks": [
+      "select-opening-keys:check",
+      "select-submenu-values:check",
+      "select-focus-ring:check",
+      "select-pressed-state:check",
+      "select-field-parity:check"
+    ]
+  },
+  {
+    "group": "select-menu-keyboard",
+    "browsers": "chromium firefox webkit",
+    "checks": [
+      "menu-pending-keys:check"
+    ]
+  },
+  {
+    "group": "select-menu-density",
+    "browsers": "chromium firefox webkit",
+    "checks": [
+      "select-check-dense:check",
+      "menu-density-pointer:check"
+    ]
+  },
+  {
+    "group": "wrapper-values",
+    "browsers": "chromium firefox webkit",
+    "checks": [
+      "wrapper-values:check"
+    ]
+  },
+  {
+    "group": "tooltip-hide-delay",
+    "browsers": "chromium webkit",
+    "checks": [
+      "tooltip-hide-delay:check",
+      "tooltip-zoom:check",
+      "tooltip:check",
+      "icon-button-tooltip:check",
+      "icon-button-spring-motion:check"
+    ]
+  },
+  {
+    "group": "tooltip-rtl",
+    "browsers": "chromium firefox webkit",
+    "checks": [
+      "tooltip-rtl:check"
+    ]
+  },
+  {
+    "group": "drawer-divider",
+    "browsers": "chromium firefox webkit",
+    "checks": [
+      "drawer-divider:check",
+      "drawer-expand-on-active:check",
+      "drawer-label-weight:check",
+      "drawer-header:check"
+    ]
+  },
+  {
+    "group": "drawer-headline",
+    "browsers": "chromium firefox webkit",
+    "checks": [
+      "drawer-headline:check",
+      "drawer-modal-focus:check"
+    ]
+  },
+  {
+    "group": "slider",
+    "browsers": "chromium firefox webkit",
+    "checks": [
+      "slider:check",
+      "slider-overlap:check"
+    ]
+  },
+  {
+    "group": "menu-context",
+    "browsers": "chromium firefox webkit",
+    "checks": [
+      "menu-context:check",
+      "menu-opener-zoom:check"
+    ]
+  },
+  {
+    "group": "menu-deferred",
+    "browsers": "chromium webkit",
+    "checks": [
+      "menu-deferred:check",
+      "menu-container-space:check"
+    ]
+  },
+  {
+    "group": "menu-item-checked",
+    "browsers": "chromium",
+    "checks": [
+      "menu-item-checked:check"
+    ]
+  },
+  {
+    "group": "menu-focus-ring",
+    "browsers": "chromium webkit",
+    "checks": [
+      "menu-focus-ring:check"
+    ]
+  },
+  {
+    "group": "menu-submenu-state",
+    "browsers": "chromium firefox webkit",
+    "checks": [
+      "menu-submenu-state:check",
+      "menu-setitems-listeners:check"
+    ]
+  },
+  {
+    "group": "menu-drifts",
+    "browsers": "chromium webkit",
+    "checks": [
+      "menu-drifts:check",
+      "menu-role-name:check",
+      "menu-section-label:check",
+      "menu-opening-focus:check",
+      "menu-horizontal:check",
+      "menu-owned-icon-button:check",
+      "menu-trailing-icon:check",
+      "menu-m3-geometry:check",
+      "menu-dense-padding:check",
+      "menu-visible-startup:check",
+      "menu-item-inset:check"
+    ]
+  },
+  {
+    "group": "fab-menu-ripple",
+    "browsers": "chromium",
+    "checks": [
+      "fab-menu-ripple:check"
+    ]
+  },
+  {
+    "group": "fab-menu-position",
+    "browsers": "chromium",
+    "checks": [
+      "fab-menu-position:check"
+    ]
+  },
+  {
+    "group": "fab-menu-shadow",
+    "browsers": "chromium firefox webkit",
+    "checks": [
+      "fab-menu-shadow:check"
+    ]
+  },
+  {
+    "group": "fab-menu-items",
+    "browsers": "chromium webkit",
+    "checks": [
+      "fab-menu-items:check",
+      "fab-list-escape:check",
+      "fab-baseline-options:check",
+      "fab-surface:check",
+      "fab-branded-variant:check",
+      "extended-fab-baseline-typography:check",
+      "extended-fab-branded-variant:check"
+    ]
+  },
+  {
+    "group": "app-bar-conformance",
+    "browsers": "chromium firefox webkit",
+    "checks": [
+      "app-bar-conformance:check",
+      "app-bar-actions:check",
+      "top-app-bar:check",
+      "app-bar-flexible:check",
+      "app-bar-subtitle:check",
+      "bottom-app-bar-slots:check",
+      "app-bar-scroll-layout:check",
+      "compact-breakpoint-600px:check"
+    ]
+  },
+  {
+    "group": "material-compat",
+    "browsers": "chromium webkit",
+    "checks": [
+      "material-compat:check",
+      "prefix-m:check"
+    ]
+  },
+  {
+    "group": "closed-surfaces",
+    "browsers": "chromium firefox webkit",
+    "checks": [
+      "closed-surfaces:check",
+      "sheet-closed-focus:check",
+      "sheet-overshoot-seam:check",
+      "side-sheet-detached:check",
+      "side-sheet-divider:check",
+      "side-sheet-modal-corners:check",
+      "side-sheet-pressed-state:check"
+    ]
+  },
+  {
+    "group": "close-icon-button-ripple",
+    "browsers": "chromium webkit",
+    "checks": [
+      "close-icon-button-ripple:check"
+    ]
+  },
+  {
+    "group": "divider-sheet-conformance",
+    "browsers": "chromium",
+    "checks": [
+      "divider-sheet-conformance:check"
+    ]
+  },
+  {
+    "group": "list-conformance",
+    "browsers": "chromium webkit",
+    "checks": [
+      "list-conformance:check",
+      "list-item-trailing-slot:check"
+    ]
+  },
+  {
+    "group": "list-row-refresh-focus",
+    "browsers": "chromium firefox webkit",
+    "checks": [
+      "list-row-refresh-focus:check"
+    ]
+  },
+  {
+    "group": "list-element-controls",
+    "browsers": "chromium firefox webkit",
+    "checks": [
+      "list-element-controls:check"
+    ]
+  },
+  {
+    "group": "list-drifts",
+    "browsers": "chromium webkit",
+    "checks": [
+      "list-drifts:check",
+      "list-trailing-gap:check",
+      "list-row-targets:check",
+      "list-selected-state-layer:check"
+    ]
+  },
+  {
+    "group": "search-input-focus",
+    "browsers": "chromium firefox webkit",
+    "checks": [
+      "search-input-focus:check",
+      "search-pressed-state:check"
+    ]
+  },
+  {
+    "group": "search-fullscreen-jump",
+    "browsers": "chromium firefox webkit",
+    "checks": [
+      "search-fullscreen-jump:check"
+    ]
+  },
+  {
+    "group": "search-zoom",
+    "browsers": "chromium firefox webkit",
+    "checks": [
+      "search-zoom:check",
+      "native-modal-scrims:check"
+    ]
+  },
+  {
+    "group": "zoom-shadow",
+    "browsers": "chromium firefox webkit",
+    "checks": [
+      "zoom-shadow:check"
+    ]
+  },
+  {
+    "group": "ripple-zoom",
+    "browsers": "chromium firefox webkit",
+    "checks": [
+      "ripple-zoom:check"
+    ]
+  },
+  {
+    "group": "navigation-rail-toggle-ripple",
+    "browsers": "chromium firefox webkit",
+    "checks": [
+      "navigation-rail-toggle-ripple:check"
+    ]
+  },
+  {
+    "group": "datepicker-menu-buttons",
+    "browsers": "chromium firefox webkit",
+    "checks": [
+      "datepicker-menu-buttons:check",
+      "datepicker-mouse-open-focus:check",
+      "datepicker-pressed-state:check"
+    ]
+  },
+  {
+    "group": "search-trailing-space",
+    "browsers": "chromium webkit",
+    "checks": [
+      "search-trailing-space:check",
+      "search-focus-margins:check"
+    ]
+  },
+  {
+    "group": "conformance-matrix",
+    "browsers": "chromium firefox webkit",
+    "checks": [
+      "matrix:check",
+      "matrix:variants:check"
+    ]
+  },
+  {
+    "group": "toolbar-collapse-label",
+    "browsers": "chromium firefox webkit",
+    "checks": [
+      "toolbar-collapse-label:check",
+      "toolbar-vibrant-selected-button:check"
+    ]
+  },
+  {
+    "group": "bottom-app-bar-toolbar",
+    "browsers": "chromium",
+    "checks": [
+      "bottom-app-bar-toolbar:check"
+    ]
+  },
+  {
+    "group": "md2",
+    "browsers": "chromium webkit",
+    "checks": [
+      "md2:check"
+    ]
+  },
+  {
+    "group": "button-profile",
+    "browsers": "chromium",
+    "checks": [
+      "button-profile:check"
+    ]
+  },
+  {
+    "group": "forced-colors-buttons",
+    "browsers": "chromium firefox webkit",
+    "checks": [
+      "forced-colors-buttons:check"
+    ]
+  },
+  {
+    "group": "forced-colors-edges",
+    "browsers": "chromium",
+    "checks": [
+      "forced-colors-edges:check"
+    ]
+  },
+  {
+    "group": "forced-colors-edges-firefox",
+    "browsers": "firefox",
+    "checks": [
+      "forced-colors-edges-firefox:check"
+    ]
+  },
+  {
+    "group": "forced-colors-control-states",
+    "browsers": "chromium firefox webkit",
+    "checks": [
+      "forced-colors-state:check",
+      "radio-pressed-state:check",
+      "text-field-pressed-state:check",
+      "checkbox-selected-outline:check"
+    ]
+  },
+  {
+    "group": "text-field-preupgrade",
+    "browsers": "chromium webkit",
+    "checks": [
+      "text-field-preupgrade:check",
+      "text-field-suggestions:check"
+    ]
+  },
+  {
+    "group": "text-field-expressive",
+    "browsers": "chromium webkit",
+    "checks": [
+      "text-field-expressive:check",
+      "text-field-layouts:check",
+      "text-field-group:check"
+    ]
+  },
+  {
+    "group": "text-field-error-alert",
+    "browsers": "chromium firefox webkit",
+    "checks": [
+      "text-field-counter-a11y:check",
+      "text-field-error-alert:check",
+      "text-field-required-asterisk:check"
+    ]
+  },
+  {
+    "group": "text-field-submit-invalid",
+    "browsers": "chromium firefox webkit",
+    "checks": [
+      "text-field-submit-invalid:check"
+    ]
+  },
+  {
+    "group": "text-field-input-dir",
+    "browsers": "chromium firefox webkit",
+    "checks": [
+      "text-field-input-dir:check"
+    ]
+  },
+  {
+    "group": "rtl-ltr-island",
+    "browsers": "chromium firefox webkit",
+    "checks": [
+      "rtl-ltr-island:check"
+    ]
+  },
+  {
+    "group": "directional-icons",
+    "browsers": "chromium firefox webkit",
+    "checks": [
+      "directional-icons:check"
+    ]
+  },
+  {
+    "group": "modal-focus-trap",
+    "browsers": "chromium firefox webkit",
+    "checks": [
+      "modal-focus-trap:check"
+    ]
+  },
+  {
+    "group": "shadow-host",
+    "browsers": "chromium firefox webkit",
+    "checks": [
+      "shadow-host:check",
+      "button-part-position:check",
+      "segmented-button-focus:check"
+    ]
+  },
+  {
+    "group": "listbox",
+    "browsers": "chromium firefox webkit",
+    "checks": [
+      "listbox:check"
+    ]
+  },
+  {
+    "group": "scaffold-a",
+    "browsers": "chromium firefox webkit",
+    "checks": [
+      "scaffold:check",
+      "scaffold-package:check",
+      "scaffold-server:check",
+      "scaffold-server-package:check",
+      "scaffold-breakpoints:check",
+      "scaffold-back-motion:check",
+      "scaffold-region-height:check",
+      "scaffold-app-bar-flow:check"
+    ]
+  },
+  {
+    "group": "observe-size",
+    "browsers": "chromium firefox webkit",
+    "checks": [
+      "observe-size:check"
+    ]
+  },
+  {
+    "group": "adaptive-overlays",
+    "browsers": "chromium firefox webkit",
+    "checks": [
+      "adaptive-overlays:check"
+    ]
+  },
+  {
+    "group": "scaffold-pane-interactions",
+    "browsers": "chromium firefox webkit",
+    "checks": [
+      "scaffold-adapters:check",
+      "scaffold-pane-bars:check",
+      "scaffold-drag-handle:check",
+      "scaffold-third-pane:check"
+    ]
+  },
+  {
+    "group": "scaffold-b",
+    "browsers": "chromium firefox webkit",
+    "checks": [
+      "scaffold-split-pane:check",
+      "scaffold-rail-regions:check",
+      "scaffold-rulers:check",
+      "scaffold-reflow:check",
+      "scaffold-nav-swap:check",
+      "scaffold-nested:check",
+      "scaffold-webkit-zoom:check",
+      "scaffold-containers:check",
+      "scaffold-custom-layout:check"
+    ]
+  },
+  {
+    "group": "segmented-button",
+    "browsers": "chromium webkit",
+    "checks": [
+      "segmented-button:check",
+      "segmented-button-keyboard:check",
+      "segmented-button-server:check",
+      "segmented-button-adapters:check"
+    ]
+  },
+  {
+    "group": "timepicker-element-motion",
+    "browsers": "chromium firefox webkit",
+    "checks": [
+      "timepicker-element-motion:check",
+      "picker-scrim-motion:check",
+      "timepicker-dialog-targets:check",
+      "timepicker-inline-targets:check",
+      "timepicker-keyboard:check",
+      "timepicker-input-focus-border:check",
+      "timepicker-focus-ring:check"
+    ]
+  },
+  {
+    "group": "drawer-section-height-motion",
+    "browsers": "chromium firefox webkit",
+    "checks": [
+      "drawer-section-height-motion:check"
+    ]
+  },
+  {
+    "group": "timepicker-dial-targets",
+    "browsers": "chromium webkit",
+    "checks": [
+      "timepicker-dial-targets:check"
+    ]
+  },
+  {
+    "group": "timepicker-toggle-ripple",
+    "browsers": "chromium firefox webkit",
+    "checks": [
+      "timepicker-toggle-ripple:check"
+    ]
+  },
+  {
+    "group": "upgrade-focus",
+    "browsers": "chromium firefox webkit",
+    "checks": [
+      "upgrade-focus:check",
+      "upgrade-focus-rest:check",
+      "upgrade-checked-state:check",
+      "upgrade-text-state:check",
+      "upgrade-control-focus:check",
+      "adapter-hydration-edits:check"
+    ]
+  },
+  {
+    "group": "form-control-state",
+    "browsers": "chromium firefox webkit",
+    "checks": [
+      "form-control-state:check",
+      "solid-forms:check"
+    ]
+  },
+  {
+    "group": "boolean-value-default",
+    "browsers": "chromium firefox webkit",
+    "checks": [
+      "boolean-value-default:check"
+    ]
+  },
+  {
+    "group": "form-reconnect",
+    "browsers": "chromium firefox webkit",
+    "checks": [
+      "form-reconnect:check"
+    ]
+  },
+  {
+    "group": "card-state-layers",
+    "browsers": "chromium webkit",
+    "checks": [
+      "card-state-layers:check",
+      "card-names:check",
+      "card-actions-gap:check",
+      "card-link:check"
+    ]
+  },
+  {
+    "group": "card-last-region",
+    "browsers": "chromium firefox webkit",
+    "checks": [
+      "card-last-region:check"
+    ]
+  },
+  {
+    "group": "card-vertical-actions",
+    "browsers": "chromium firefox webkit",
+    "checks": [
+      "card-vertical-actions:check"
+    ]
+  },
+  {
+    "group": "settle-helper",
+    "browsers": "chromium webkit",
+    "checks": [
+      "browser-settle:check"
+    ]
+  },
+  {
+    "group": "shape-logical-corners",
+    "browsers": "chromium firefox webkit",
+    "checks": [
+      "shape-logical-corners:check"
+    ]
+  },
+  {
+    "group": "styles",
+    "browsers": "chromium",
+    "checks": [
+      "preupgrade:check",
+      "tokens:check",
+      "tokens:catalogue-browser:check",
+      "contrast-emit:check",
+      "theme-root-scope:check",
+      "theme-runtime:check",
+      "theme-roles:check",
+      "surface-tint-role:check",
+      "theme-origins:check",
+      "spring-tokens:check",
+      "base-lite:check",
+      "base-elements:check",
+      "typescale-consumers:check",
+      "component-sheets:check",
+      "density:check"
+    ]
+  },
+  {
+    "group": "ssr-a",
+    "browsers": "chromium",
+    "checks": [
+      "ssr:check:a",
+      "ssr-nonce-csp:check"
+    ]
+  },
+  {
+    "group": "ssr-b",
+    "browsers": "firefox webkit",
+    "checks": [
+      "ssr:check:b"
+    ]
+  },
+  {
+    "group": "ssr-upgrade",
+    "browsers": "chromium",
+    "checks": [
+      "ssr-upgrade:check"
+    ]
+  },
+  {
+    "group": "ssr-upgrade-webkit",
+    "browsers": "webkit",
+    "checks": [
+      "ssr-upgrade-webkit:check"
+    ]
+  },
+  {
+    "group": "measure",
+    "browsers": "chromium firefox webkit",
+    "checks": [
+      "measure:check"
+    ]
+  },
+  {
+    "group": "layout-count",
+    "browsers": "chromium",
+    "checks": [
+      "layout-count:check"
+    ]
+  }
+]

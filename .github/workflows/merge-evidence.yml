@@ -66,6 +66,7 @@ jobs:
           curl -fsS --retry 10 --retry-max-time 120 "https://raw.githubusercontent.com/floor/material/$GITHUB_WORKFLOW_SHA/scripts/bun-test-shards.ts" -o "$RUNNER_TEMP/scripts/bun-test-shards.ts"
           curl -fsS --retry 10 --retry-max-time 120 "https://raw.githubusercontent.com/floor/material/$GITHUB_WORKFLOW_SHA/scripts/ci-check-plan.ts" -o "$RUNNER_TEMP/scripts/ci-check-plan.ts"
           curl -fsS --retry 10 --retry-max-time 120 "https://raw.githubusercontent.com/floor/material/$GITHUB_WORKFLOW_SHA/scripts/ci-checks.ts" -o "$RUNNER_TEMP/scripts/ci-checks.ts"
+          curl -fsS --retry 10 --retry-max-time 120 "https://raw.githubusercontent.com/floor/material/$GITHUB_WORKFLOW_SHA/scripts/ci-check-groups.json" -o "$RUNNER_TEMP/scripts/ci-check-groups.json"
           curl -fsS --retry 10 --retry-max-time 120 "https://raw.githubusercontent.com/floor/material/$GITHUB_WORKFLOW_SHA/scripts/ci-check-manifests.ts" -o "$RUNNER_TEMP/scripts/ci-check-manifests.ts"
           curl -fsS --retry 10 --retry-max-time 120 "https://raw.githubusercontent.com/floor/material/$GITHUB_WORKFLOW_SHA/scripts/conformance/entries.ts" -o "$RUNNER_TEMP/scripts/conformance/entries.ts"
           curl -fsS --retry 10 --retry-max-time 120 "https://raw.githubusercontent.com/floor/material/$GITHUB_WORKFLOW_SHA/scripts/readme-blocks.ts" -o "$RUNNER_TEMP/scripts/readme-blocks.ts"

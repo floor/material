@@ -366,15 +366,15 @@ the `full-ci` label also runs in CI.
 Every CI pull request runs the full matrix unless the repository variable `CI_FAST_TIER` is `1`.
 With it, a CI pull request into `main` runs the fast tier: types, lint, the whole unit suite, the
 build and the package checks, and only the browser checks of the components its diff touches and
-of the components built on them. `scripts/ci-checks.ts` holds the browser matrix and the rules;
+of the components built on them. `scripts/ci-check-groups.json` holds the browser groups and `scripts/ci-checks.ts` holds the shards and rules;
 the `changes` job prints what it selected and why. The full matrix, comparators included, then
 runs on a `release/*` pull request, on a push to `main`, nightly on `next`, and on a pull request
 that carries the `full-ci` label.
 
 - A change to shared code (`src/core`, the element base, shared styles, the build, `package.json`, the lockfile, the workflow), to a component with no browser check of its own, to a component that one of those is built on, or to a path the rules do not know, runs the full matrix on the pull request too.
 - The components built on a changed one are read from the source: the imports between folders of `src/components`, and between the stylesheets of `src/styles/components`.
-- A new component folder under `src/components` needs its manifest `scripts/ci-checks/<component>.json`: the checks that cover it, or `"noCheckOfItsOwn": true`. A check named there must be a command in `GROUPS` of `scripts/ci-checks.ts`. `test/build/ci-checks.test.ts` fails otherwise.
-- Register a new browser check in `package.json` and one group of `GROUPS`. Update a component fixture in `test/fixtures/ci-select/` only if that component’s human selector output changes. Counts are derived.
+- A new component folder under `src/components` needs its manifest `scripts/ci-checks/<component>.json`: the checks that cover it, or `"noCheckOfItsOwn": true`. A check named there must be a command in `scripts/ci-check-groups.json`. `test/build/ci-checks.test.ts` fails otherwise.
+- Register a new browser check in `package.json` and one group of `scripts/ci-check-groups.json`. Update a component fixture in `test/fixtures/ci-select/` only if that component’s human selector output changes. Counts are derived.
 - In CI, a pull request into any branch other than `main` runs the full matrix.
 - Adding `full-ci` starts full CI, including on documents-only pull requests. An opening or label event uses the result of an earlier full run for the same pull request, head and base when available.
 - `ci-ok` (and `check`, which mirrors it) fails when a job the run was meant to run was skipped. On a `release/*` pull request, `ci-ok` fails if `changes`, `build`, `package`, `browser`, or `comparators` was skipped or if the selected browser matrix was not the full one.

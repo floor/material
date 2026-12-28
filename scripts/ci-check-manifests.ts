@@ -8,6 +8,17 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
+export interface CheckGroup {
+  /** The job's name: `browser (<group>)`. */
+  group: string;
+  /** The engines the job installs. */
+  browsers: string;
+  /** The package.json scripts the job runs, in order. */
+  checks: readonly string[];
+  /** Extra arguments passed to the browser check command, if any. */
+  args?: string;
+}
+
 export interface CheckManifest {
   /** Checks covering this component. */
   checks: readonly string[];
@@ -134,4 +145,192 @@ export function readCheckManifests(root: string): Map<string, CheckManifest> {
     manifests.set(component, parseCheckManifest(file, data));
   }
   return manifests;
+}
+
+const GROUPS_FILE = join("scripts", "ci-check-groups.json");
+const GROUP_KEYS = new Set(["group", "browsers", "checks", "args"]);
+
+/** Strict RFC 8259 JSON parser that rejects duplicate object keys at any depth. */
+function parseStrictJson(file: string, text: string): unknown {
+  let index = 0;
+  const length = text.length;
+  const skipWs = (): void => {
+    while (index < length) {
+      const ch = text[index];
+      if (ch === " " || ch === "\t" || ch === "\n" || ch === "\r") index++;
+      else break;
+    }
+  };
+  const readString = (): string => {
+    const start = index;
+    if (text[index] !== '"') throw new Error(`${file}: expected JSON string at offset ${index}`);
+    index++;
+    while (index < length) {
+      const ch = text[index]!;
+      if (ch === "\\") {
+        index += 2;
+        continue;
+      }
+      if (ch === '"') {
+        index++;
+        try {
+          return JSON.parse(text.slice(start, index)) as string;
+        } catch {
+          throw new Error(`${file}: invalid JSON string at offset ${start}`);
+        }
+      }
+      if (ch.charCodeAt(0) < 0x20) throw new Error(`${file}: unescaped control character in string at offset ${index}`);
+      index++;
+    }
+    throw new Error(`${file}: unterminated JSON string at offset ${start}`);
+  };
+  const readValue = (): unknown => {
+    skipWs();
+    if (index >= length) throw new Error(`${file}: unexpected end of JSON`);
+    const ch = text[index]!;
+    if (ch === '"') return readString();
+    if (ch === "[") {
+      index++;
+      skipWs();
+      const items: unknown[] = [];
+      if (text[index] === "]") {
+        index++;
+        return items;
+      }
+      for (;;) {
+        items.push(readValue());
+        skipWs();
+        if (text[index] === ",") {
+          index++;
+          continue;
+        }
+        if (text[index] === "]") {
+          index++;
+          return items;
+        }
+        throw new Error(`${file}: expected ',' or ']' at offset ${index}`);
+      }
+    }
+    if (ch === "{") {
+      index++;
+      skipWs();
+      const obj: Record<string, unknown> = Object.create(null) as Record<string, unknown>;
+      if (text[index] === "}") {
+        index++;
+        return obj;
+      }
+      for (;;) {
+        skipWs();
+        const key = readString();
+        if (Object.prototype.hasOwnProperty.call(obj, key)) {
+          throw new Error(`${file}: duplicate JSON key ${key}`);
+        }
+        skipWs();
+        if (text[index] !== ":") throw new Error(`${file}: expected ':' after key ${key} at offset ${index}`);
+        index++;
+        obj[key] = readValue();
+        skipWs();
+        if (text[index] === ",") {
+          index++;
+          continue;
+        }
+        if (text[index] === "}") {
+          index++;
+          return obj;
+        }
+        throw new Error(`${file}: expected ',' or '}' at offset ${index}`);
+      }
+    }
+    if (text.startsWith("true", index)) {
+      index += 4;
+      return true;
+    }
+    if (text.startsWith("false", index)) {
+      index += 5;
+      return false;
+    }
+    if (text.startsWith("null", index)) {
+      index += 4;
+      return null;
+    }
+    const num = /^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?/.exec(text.slice(index));
+    if (num) {
+      index += num[0].length;
+      const value = Number(num[0]);
+      if (!Number.isFinite(value)) throw new Error(`${file}: invalid JSON number at offset ${index}`);
+      return value;
+    }
+    throw new Error(`${file}: unexpected token at offset ${index}`);
+  };
+  const value = readValue();
+  skipWs();
+  if (index !== length) throw new Error(`${file}: trailing content at offset ${index}`);
+  return value;
+}
+
+/** Parse and strictly validate scripts/ci-check-groups.json from raw JSON text. */
+export function parseCheckGroups(file: string, rawText: string): CheckGroup[] {
+  if (typeof rawText !== "string") {
+    throw new Error(`${file}: check groups input must be JSON text`);
+  }
+  const data = parseStrictJson(file, rawText);
+  if (!Array.isArray(data) || data.length === 0) {
+    throw new Error(`${file}: check groups must be a non-empty JSON array`);
+  }
+  const groups: CheckGroup[] = [];
+  const seenGroups = new Set<string>();
+  const seenChecks = new Set<string>();
+  for (let i = 0; i < data.length; i++) {
+    const entry = data[i];
+    if (typeof entry !== "object" || entry === null || Array.isArray(entry)) {
+      throw new Error(`${file}[${i}]: group entry must be a JSON object`);
+    }
+    const record = entry as Record<string, unknown>;
+    for (const key of Object.keys(record)) {
+      if (!GROUP_KEYS.has(key)) throw new Error(`${file}[${i}]: unknown key ${key}`);
+    }
+    const group = record.group;
+    if (typeof group !== "string" || group.trim().length === 0 || group.trim() !== group) {
+      throw new Error(`${file}[${i}]: group must be a non-empty trimmed string`);
+    }
+    if (seenGroups.has(group)) {
+      throw new Error(`${file}: duplicate group ${group}`);
+    }
+    seenGroups.add(group);
+    const browsers = record.browsers;
+    if (typeof browsers !== "string" || browsers.trim().length === 0 || browsers.trim() !== browsers) {
+      throw new Error(`${file}[${i}] (${group}): browsers must be a non-empty trimmed string`);
+    }
+    const checksRaw = record.checks;
+    if (
+      !Array.isArray(checksRaw) ||
+      checksRaw.length === 0 ||
+      !checksRaw.every((check): check is string => typeof check === "string" && check.trim().length > 0 && check.trim() === check)
+    ) {
+      throw new Error(`${file}[${i}] (${group}): checks must be a non-empty array of check names`);
+    }
+    const seenInGroup = new Set<string>();
+    for (const check of checksRaw) {
+      if (seenInGroup.has(check)) {
+        throw new Error(`${file}: group ${group}: duplicate check ${check}`);
+      }
+      seenInGroup.add(check);
+      if (seenChecks.has(check)) {
+        throw new Error(`${file}: duplicate check ${check}`);
+      }
+      seenChecks.add(check);
+    }
+    const args = record.args;
+    if (args !== undefined && typeof args !== "string") {
+      throw new Error(`${file}[${i}] (${group}): args must be a string`);
+    }
+    groups.push(args === undefined ? { group, browsers, checks: [...checksRaw] } : { group, browsers, checks: [...checksRaw], args });
+  }
+  return groups;
+}
+
+/** Read and validate scripts/ci-check-groups.json from the repository root. */
+export function readCheckGroups(root: string): CheckGroup[] {
+  const full = join(root, GROUPS_FILE);
+  return parseCheckGroups(GROUPS_FILE, readFileSync(full, "utf8"));
 }

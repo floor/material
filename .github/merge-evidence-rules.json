@@ -85,6 +85,7 @@
     ".github/workflows/**",
     ".github/actions/**",
     "scripts/ci-checks.ts",
+    "scripts/ci-check-groups.json",
     "scripts/ci-artifact.ts",
     "scripts/check-matrix-provenance.ts",
     "scripts/conformance/matrix-hash.ts",
