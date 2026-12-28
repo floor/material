@@ -315,11 +315,12 @@ jobs:
         run: |
           set -euo pipefail
           if [ "$CI_FORK_PR" = "1" ]; then
+            head_dir="$PWD"
             base_dir="$RUNNER_TEMP/base-selector"
             rm -rf "$base_dir"
             mkdir -p "$base_dir"
             if [ -n "$BASE_SHA" ] && git archive "$BASE_SHA" | tar -x -C "$base_dir"; then
-              (cd "$base_dir" && bun scripts/ci-checks.ts select)
+              (cd "$base_dir" && CI_HEAD_ROOT="$head_dir" bun scripts/ci-checks.ts select)
             else
               echo "base archive failed: running every check"
               CI_RUN_ALL=true bun scripts/ci-checks.ts select

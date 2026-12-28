@@ -10,7 +10,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { namedEngines } from "../../browser-checks/named-engines";
 import { browserSpecs } from "../../scripts/browser-check-command";
-import { browserShards, checkExercises, checksOfScript, COVERS, elementIndex, FAST_TIER_VARIABLE, FULL_LABEL, GROUPS, NO_CHECK_OF_ITS_OWN, SMOKE, classify, componentFolders, componentImports, dependentsOf, hostGroups, readCorePaths, select, selectionPicks } from "../../scripts/ci-checks";
+import { browserShards, checkExercises, checkTestInputs, checksOfScript, COVERS, elementIndex, FAST_TIER_VARIABLE, FULL_LABEL, GROUPS, NO_CHECK_OF_ITS_OWN, SMOKE, classify, componentFolders, componentImports, dependentsOf, hostGroups, readCorePaths, select, selectionPicks, unionSelections } from "../../scripts/ci-checks";
 import { manifestPlacementFailures, mergeCheckManifests, parseCheckManifest, readCheckManifests, unknownManifestChecks } from "../../scripts/ci-check-manifests";
 
 const { YAML } = Bun as unknown as { YAML: { parse(text: string): unknown } };
@@ -556,17 +556,79 @@ describe("fork pull requests into next", () => {
 
   test("real diffs (#2399, #2406, #2438) select the exact same checks as our own gate", () => {
     const cases = [
-      ["#2399", [".changes/button-icon-focus.md", "scripts/fixtures/sass-config-baseline.json", "src/elements/button.ts", "test/elements/button-icon.test.ts"]],
-      ["#2406", [".changes/progress-shape-sync.md", "scripts/fixtures/sass-config-baseline.json", "src/components/progress/api.ts", "src/components/progress/config.ts", "test/components/progress/progress.test.ts", "test/elements/progress.test.ts"]],
-      ["#2438", [".changes/navigation-drawer-label.md", "scripts/fixtures/sass-config-baseline.json", "src/elements/navigation-drawer.ts", "test/elements/drawer.test.ts"]],
+      ["#2399", 127, [".changes/button-icon-focus.md", "scripts/fixtures/sass-config-baseline.json", "src/elements/button.ts", "test/elements/button-icon.test.ts"]],
+      ["#2406", 133, [".changes/progress-shape-sync.md", "scripts/fixtures/sass-config-baseline.json", "src/components/progress/api.ts", "src/components/progress/config.ts", "test/components/progress/progress.test.ts", "test/elements/progress.test.ts"]],
+      ["#2438", 40, [".changes/navigation-drawer-label.md", "scripts/fixtures/sass-config-baseline.json", "src/elements/navigation-drawer.ts", "test/elements/drawer.test.ts"]],
     ] as const;
-    for (const [label, files] of cases) {
+    for (const [label, expectedCount, files] of cases) {
       const forkResult = forkPick([...files]);
       const gateResult = pick([...files]);
       expect(forkResult.full, label).toBe(false);
       expect(selectionPicks(forkResult), label).toEqual(selectionPicks(gateResult));
-      expect(forkResult.checks.length, label).toBeLessThan(every.length);
+      expect(selectionPicks(forkResult).length, label).toBe(expectedCount);
     }
+  });
+
+  test("test/pages and test/fixtures select the checks that read them, and unknown ones run everything", async () => {
+    const testInputs = await checkTestInputs(scripts);
+    const buttonPage = select({
+      files: ["test/pages/components/button/index.html"],
+      components, scripts, imports, elements, exercises, testInputs,
+      fastTier: false, base: "next", forkPr: true, corePaths,
+    });
+    expect(buttonPage.full).toBe(false);
+    expect(buttonPage.checks).toContain("button-profile:check");
+
+    const knownFixture = select({
+      files: ["test/fixtures/shadow-host.ts"],
+      components, scripts, imports, elements, exercises, testInputs,
+      fastTier: false, base: "next", forkPr: true, corePaths,
+    });
+    expect(knownFixture.full).toBe(false);
+    expect(knownFixture.checks).toEqual(["shadow-host:check"]);
+
+    const unknownFixture = select({
+      files: ["test/fixtures/unknown-browser-fixture.ts"],
+      components, scripts, imports, elements, exercises, testInputs,
+      fastTier: false, base: "next", forkPr: true, corePaths,
+    });
+    expect(unknownFixture.full).toBe(true);
+
+    const sharedPage = select({
+      files: ["test/pages/shared/harness.js"],
+      components, scripts, imports, elements, exercises, testInputs,
+      fastTier: false, base: "next", forkPr: true, corePaths,
+    });
+    expect(sharedPage.full).toBe(true);
+  });
+
+  test("union of base and head graphs catches an element gaining or losing a component import", async () => {
+    const dialogChecks = selectionPicks(forkPick(["src/components/dialog/dialog.ts"]));
+    const sliderChecks = selectionPicks(forkPick(["src/elements/slider.ts"]));
+    expect(dialogChecks.some((c) => !sliderChecks.includes(c))).toBe(true);
+
+    const withDialogInSlider = await elementIndex(components, async (path) => {
+      const text = await Bun.file(path).text();
+      return path === "src/elements/slider.ts"
+        ? `${text}\nimport { createDialog } from "../components/dialog/dialog";\n`
+        : text;
+    });
+
+    // Gaining an import: base has slider only, head adds dialog.
+    const gained = unionSelections(
+      select({ files: ["src/elements/slider.ts"], components, scripts, imports, elements, exercises, fastTier: false, base: "next", forkPr: true, corePaths }),
+      select({ files: ["src/elements/slider.ts"], components, scripts, imports, elements: withDialogInSlider, exercises, fastTier: false, base: "next", forkPr: true, corePaths }),
+    );
+    expect(gained.full).toBe(false);
+    for (const check of [...sliderChecks, ...dialogChecks]) expect(gained.checks).toContain(check);
+
+    // Losing an import: base has slider + dialog, head removes dialog.
+    const lost = unionSelections(
+      select({ files: ["src/elements/slider.ts"], components, scripts, imports, elements: withDialogInSlider, exercises, fastTier: false, base: "next", forkPr: true, corePaths }),
+      select({ files: ["src/elements/slider.ts"], components, scripts, imports, elements, exercises, fastTier: false, base: "next", forkPr: true, corePaths }),
+    );
+    expect(lost.full).toBe(false);
+    for (const check of [...sliderChecks, ...dialogChecks]) expect(lost.checks).toContain(check);
   });
 
   test("runs from an archived base checkout with no node_modules and emits selected and omitted checks", () => {
