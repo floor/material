@@ -1569,3 +1569,21 @@ test("shared row identity: a page row appended to current items does not duplica
   await resizePane(page, 360);
   assert.equal(await page.locator(".mtrl-menu--visible .mtrl-menu__item", { hasText: "Share" }).count(), 1);
 });
+
+test("shared row identity: a retained copy of current items keeps one set of automatic rows across two resizes", async ({ page }) => {
+  await openSharedMenu(page);
+  await page.evaluate(() => {
+    const pm = (window as unknown as { pm: { getItems(): unknown[] } }).pm;
+    (window as unknown as { saved: unknown[] }).saved = [...pm.getItems()];
+  });
+  await resizePane(page, 360);
+  await page.evaluate(() => {
+    const pm = (window as unknown as { pm: { setItems(items: unknown[]): void } }).pm;
+    pm.setItems([...(window as unknown as { saved: unknown[] }).saved, { id: "extra", text: "Extra" }]);
+  });
+  await resizePane(page, 412);
+  const rows = await page.locator(".mtrl-menu--visible .mtrl-menu__item").allTextContents();
+  assert.equal(rows.filter((text) => text.trim() === "Share").length, 1);
+  assert.equal(rows.filter((text) => text.trim() === "Extra").length, 1);
+  assert.equal(rows.filter((text) => text.trim() === "Copy").length, 1);
+});

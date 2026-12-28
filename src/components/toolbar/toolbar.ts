@@ -133,6 +133,8 @@ const createToolbar = (config: ToolbarConfig = {}): ToolbarComponent => {
   // A row belongs to its original button even when an earlier button leaves.
   const rowIds = new WeakMap<HTMLElement, string>();
   let serial = 0;
+  // Marks rows and dividers the toolbar projected, even in a copied array.
+  const generated = Symbol();
   let loading: (() => void) | null = null;
   let menuAlive = true;
   let stateObserver: MutationObserver | null = null;
@@ -207,6 +209,7 @@ const createToolbar = (config: ToolbarConfig = {}): ToolbarComponent => {
         ? item.selectedIconDirectional ?? item.iconDirectional
         : item.iconDirectional;
       return {
+        [generated]: true,
         id,
         text: item.ariaLabel || item.text || "",
         icon,
@@ -217,16 +220,12 @@ const createToolbar = (config: ToolbarConfig = {}): ToolbarComponent => {
         action: () => { moved.includes(element) && !disabled(element) && element.click(); },
       };
     });
-    return page.length ? [...page, { type: "divider" }, ...auto] : auto;
+    return page.length ? [...page, { type: "divider", [generated]: true } as MenuContent, ...auto] : auto;
   };
   const sync = (): void => {
     if (!menu || !live) return;
     const current = live.getItems();
-    if (current !== projected) {
-      page = projected
-        ? current.filter(item => !projected!.includes(item) || page.includes(item))
-        : current;
-    }
+    if (current !== projected) page = current.filter(item => !(generated in item));
   };
   const activeId = (): string | null =>
     live?.element.querySelector<HTMLElement>("[data-id]:focus-within")?.getAttribute("data-id") ?? null;
