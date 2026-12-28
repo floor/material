@@ -481,7 +481,7 @@
     "core/utils/url.js": "8aeaaa74dfe47b4b6cfb7516a1facb0604899af3739ab918885dadc9a22d6dd9",
     "core/utils/warn.js": "2d0cf196d6b966e063e6a901946ebb6daf041a84b3d266c2923fb18189622762",
     "elements/adapter.js": "c059dcdf8e8fbc39094677a3c8f5eea5af855de7c93f7ad2e2ed4a2b736c68c0",
-    "elements/badge.js": "68b25350f4e354a15a7811dd88f19c28f067dbb7edfebe76c61864d760685bd2",
+    "elements/badge.js": "2fc8d2a5dd68a83128c65b85f5e78c1acd05902ece420964c7b790f5fb9c6d86",
     "elements/bottom-app-bar.js": "272f650108548b87c53bfedacc89c31fdf91e4eae85b3e862a6e6ddbf40b8b8a",
     "elements/bottom-sheet.js": "40da466dc18edd08b393d2d94b5354fa29bf78db0a4d302524ae1eb79a5149b3",
     "elements/button-group.js": "1daff6a879ea1a970ed3b5b368f978c69599c05605aaa627fffb626b9aa329dc",
