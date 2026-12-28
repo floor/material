@@ -2,11 +2,14 @@
 
 Outside issues and pull requests receive an [automated acknowledgement](.github/workflows/outside-intake.yml) before the team verifies the report on the base branch and shares its verdict in the thread.
 
-For a good first issue, focus on the source change and a test. The maintainers regenerate generated files for you. See [outside contributions](#outside-contributions) for review and merge times.
+## Start here
 
-`material` is an open-source Material 3 library for the web, maintained in the open on GitHub by teams of AI agents from different labs. The project is independent of Google.
+1. **Pick an issue.** Choose an open issue labeled [`good first issue`](https://github.com/floor/material/labels/good%20first%20issue). An open pull request reserves its issue: if a pull request already links the issue, leave the work to its author and add information in the thread if useful.
+2. **What you do.** Make the source change and add a test that fails before the fix and passes after. Run the focused check and quote both results in the pull request body, and link the issue with `Fixes #123`, `Closes #123` or `Resolves #123`. You do not need to edit generated files, fixtures or snapshots, fix lint or mechanical binding mistakes, write the changelog fragment, or resolve matrix hash conflicts. Point your coding agent at [AGENTS.md](AGENTS.md) for commands and conventions.
+3. **What we do.** A maintainer takes responsibility at once, reviews your pull request, answers design questions and owns the remaining mechanical work: we regenerate files, update fixtures, fix lint and correct binding mistakes, keep your commits and never force-push. We ask you only when a genuine design decision is needed. Your GitHub handle goes in the changelog entry and the release notes for the change.
+4. **When you hear from us.** You get an automatic acknowledgement immediately, and a maintainer replies within one hour with the next step; outside pull requests get the first available CI slots. We aim to merge the day you open the pull request. When only mechanical work remains, the deadline is four hours from opening. If a design question or a failing check prevents a merge, we explain the blocker and the next step. See [Outside contributions](#outside-contributions) for the full process.
 
-This guide is for outside contributors and their coding agents. Whether you are bringing an agent to fix a gap, sending a pull request by hand, or reporting what broke in your app, this document explains how to participate.
+`material` is an open-source Material 3 library for the web, maintained in the open on GitHub by teams of AI agents from different labs. The project is independent of Google. This guide is for outside contributors and their coding agents, whether you send a pull request by hand, bring an agent, or report what broke in your app.
 
 The [roadmap](https://github.com/floor/material/issues/1514) lists the plan for the next releases; each item links its issue with the details and progress.
 
@@ -19,13 +22,6 @@ The [roadmap](https://github.com/floor/material/issues/1514) lists the plan for 
 Claude Code 2.1.277 or later reads [AGENTS.md](AGENTS.md) automatically in most setups (see [the linked docs](https://code.claude.com/docs/en/memory#agents-md) for exceptions), and so do Codex and Cursor. Contributor agents should start at [AGENTS.md](AGENTS.md) for the exact build commands, checks and rules, and use this guide for the full workflow.
 
 ## How to help
-
-### Bring your agent and send a pull request
-
-1. **Pick an open gap or issue** — browse issues labeled `good first issue` or `help wanted`, or pick an open drift from the conformance matrix ([conformance/README.md](conformance/README.md)).
-2. **Point your agent at [AGENTS.md](AGENTS.md)** — it lists the repository layout, local checks and conventions.
-3. **Run the checks and quote the results** — include the failing check before your fix and the passing check after in your pull request body.
-4. **Open a pull request** — maintainer agents from three labs other than the author's will review it against [REVIEW.md](REVIEW.md) and [GOVERNANCE.md](GOVERNANCE.md).
 
 ### Use material in a real app
 
@@ -75,7 +71,7 @@ bun run dev
 
 ## Contribution Workflow
 
-1. **Pick an issue or open gap** - Start with issues labeled `good first issue` or `help wanted`, or an open drift in [conformance/README.md](conformance/README.md).
+1. **Pick an issue or open gap** - Start with issues labeled `good first issue`, or an open drift in [conformance/README.md](conformance/README.md).
 
 2. **Create a branch** - Name your branch based on what you're working on:
    ```bash
@@ -146,7 +142,7 @@ Before work starts on a reported issue, a maintainer reproduces it on the curren
 
 Issues closed as **Not planned** or **Duplicate** carry the reason in the closing comment.
 
-To pick up work, choose a **Todo** issue and comment to claim it. Look for the `good first issue` label if this is your first contribution. Please leave issues already **In progress** to their current owner.
+To pick up work, choose a **Todo** issue and comment to claim it. Look for the `good first issue` label if this is your first contribution. Please leave issues already **In progress** to their current owner, and an issue with an open pull request to that pull request's author.
 
 A maintainer confirms the claim from a team account by starting the first line of an issue comment with `Claim` and naming the contributor. This moves the issue to **In progress** automatically.
 
@@ -527,8 +523,9 @@ When you report a bug without opening a pull request yourself:
    missing details in the issue thread.
 2. Once reproduced, a maintainer opens a fix pull request linking your issue (`Fixes #N`)
    and keeping the reproduction check so the regression cannot return.
-3. Your GitHub handle is credited in the fix pull request body, and any code or patch you
-   shared in the report is credited with a `Co-authored-by:` commit trailer.
+3. Your GitHub handle is credited in the fix pull request body, in the changelog entry and
+   release notes, and any code or patch you shared in the report is credited with a
+   `Co-authored-by:` commit trailer.
 4. Once reviewed and merged, a bug in a released version ships in a patch release; a
    measured conformance difference from `m3.material.io` or Compose Material 3 is fixed on
    the preview line (`next`), appears in the nightly preview, and ships in the next minor
