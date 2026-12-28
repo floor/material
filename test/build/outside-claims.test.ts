@@ -1,19 +1,15 @@
 // test/build/outside-claims.test.ts
 import { expect, test } from "bun:test";
 import {
-  CLAIM_EXPIRY_MS,
+  MAX_FIXED_ISSUES,
   MAX_LINKED_ISSUES,
   carriedPullNumbers,
   checkOutsideClaims,
   fixedIssueNumbers,
   fixedIssueResult,
-  lastAuthorActivityAt,
   linkedIssueNumbers,
   linkedIssueResult,
-  outsideClaimActive,
   outsideClaimConflict,
-  outsideClaimDecision,
-  outsideClaimHistory,
 } from "../../scripts/outside-claims";
 
 const ours = {
@@ -30,6 +26,7 @@ const outside = {
   author_association: "FIRST_TIME_CONTRIBUTOR",
   base: { repo: { full_name: "floor/material" } },
 };
+const numbers = (count: number) => Array.from({ length: count }, (_, index) => index + 1);
 
 test("linked issue parsing reads only bounded issue numbers from fixed link keywords", () => {
   expect([...linkedIssueNumbers(
@@ -51,10 +48,45 @@ test("linked issue parsing reads only bounded issue numbers from fixed link keyw
   expect(carriedPullNumbers(undefined).size).toBe(0);
 });
 
+test("outside links cap at five, while our pull request fixes are checked up to fifty", () => {
+  expect(MAX_LINKED_ISSUES).toBe(5);
+  expect(MAX_FIXED_ISSUES).toBe(50);
+  expect([...linkedIssueNumbers("Fixes #1, #2, #3, #4, #5")]).toEqual([1, 2, 3, 4, 5]);
+  expect(linkedIssueResult("Fixes #1, #2, #3, #4, #5, #6")).toEqual({ issues: new Set(), overLimit: true });
+  const fifty = numbers(50).map(number => `#${number}`).join(", ");
+  expect([...fixedIssueNumbers(`Fixes ${fifty}`)]).toEqual(numbers(50));
+  expect(fixedIssueResult(`Fixes ${fifty}, #51`)).toEqual({ issues: new Set(), overLimit: true });
+});
+
+test("the guard checks all nine issues our pull request fixes, not just five", () => {
+  const fixed = numbers(9).map(number => `#${number}`).join(", ");
+  const conflict = outsideClaimConflict(
+    { ...ours, body: `Fixes ${fixed}` },
+    [ours, { ...outside, body: "Fixes #7" }],
+    new Set([7]),
+  );
+  expect(conflict).not.toBeNull();
+  expect(conflict).toContain("#7");
+  expect(conflict).toContain("#500");
+  expect(conflict).toContain("Carries #500");
+  expect(outsideClaimConflict(
+    { ...ours, body: `Fixes ${fixed}` },
+    [ours, { ...outside, body: "Fixes #7" }],
+    new Set(),
+  )).toBeNull();
+});
+
+test("more than fifty fixed issues fails with a clear line instead of passing or reading more", () => {
+  const body = `Fixes ${numbers(50).map(number => `#${number}`).join(", ")}, #51`;
+  const check = checkOutsideClaims({ ...ours, body }, [ours], new Set());
+  expect(check.conflict).toBe(`Fixes more than ${MAX_FIXED_ISSUES} issues; outside claims cannot be checked.`);
+});
+
 test("our PR fixing an issue with an open outside PR fails with one line naming it", () => {
   const conflict = outsideClaimConflict(
     { ...ours, body: "Fixes #7" },
     [ours, { ...outside, body: "Refs #7" }],
+    new Set([7]),
   );
   expect(conflict).toBe('Fixes #7 with open outside PR #500; add "Carries #500" to this PR body or wait for it to close.');
   expect(conflict?.includes("\n")).toBe(false);
@@ -63,87 +95,31 @@ test("our PR fixing an issue with an open outside PR fails with one line naming 
   expect(outsideClaimConflict(
     { ...ours, body: "Closes floor/material#7" },
     [{ ...outside, body: "Fixes https://github.com/floor/material/issues/7" }],
+    new Set([7]),
   )).toContain("#500");
 });
 
-test("a pull request linking more than five issues claims none and the shared guard agrees", () => {
-  expect(MAX_LINKED_ISSUES).toBe(5);
-  expect([...linkedIssueNumbers("Fixes #1, #2, #3, #4, #5")]).toEqual([1, 2, 3, 4, 5]);
-  expect([...fixedIssueNumbers("Fixes #1, #2, #3, #4, #5")]).toEqual([1, 2, 3, 4, 5]);
-  const six = "Fixes #7, #8, #9, #10, #11, #12";
-  expect(linkedIssueResult(six)).toEqual({ issues: new Set(), overLimit: true });
-  expect(fixedIssueResult("Closes #1, #2, #3, #4, #5, #6")).toEqual({ issues: new Set(), overLimit: true });
-  expect(outsideClaimConflict(
-    { ...ours, body: "Fixes #7" },
-    [ours, { ...outside, body: six }],
-  )).toBeNull();
-  expect(outsideClaimConflict(
-    { ...ours, body: "Fixes #1, #2, #3, #4, #5, #7" },
-    [ours, { ...outside, body: "Fixes #7" }],
-  )).toBeNull();
-  const check = checkOutsideClaims(
-    { ...ours, body: "Fixes #7" },
-    [ours, { ...outside, body: six }],
-  );
-  expect(check.conflict).toBeNull();
-  expect(check.notices).toHaveLength(1);
-  expect(check.notices[0]).toContain("#500");
-  expect(check.notices[0]).toContain("more than 5");
-  expect(check.notices[0]).toContain("claims none");
-});
-
-test("a waiting claim ends after 14 days without author activity, excluding time waiting on us", () => {
-  const now = Date.parse("2026-12-28T00:00:00Z");
-  const day = 24 * 60 * 60 * 1000;
-  const waiting = { ...outside, body: "Fixes #7", labels: [{ name: "outside/waiting-on-author" }] };
-  const expired = { ...waiting, waitingSince: now - 15 * day, lastAuthorActivityAt: now - 20 * day };
-  expect(outsideClaimConflict({ ...ours, body: "Fixes #7" }, [ours, expired], "floor/material", now)).toBeNull();
-  expect(outsideClaimDecision(expired, { now }).issues.size).toBe(0);
-  const active = { ...waiting, waitingSince: now - 13 * day, lastAuthorActivityAt: now - 20 * day };
-  expect(outsideClaimConflict({ ...ours, body: "Fixes #7" }, [ours, active], "floor/material", now)).toContain("#500");
-  // Twenty wall-clock days are fine when only two of them waited on the author.
-  const waitingOnUs = { ...waiting, waitingSince: now - 2 * day, lastAuthorActivityAt: now - 20 * day };
-  expect(outsideClaimActive({ waitingOnAuthor: true, waitingSince: waitingOnUs.waitingSince, lastAuthorActivityAt: waitingOnUs.lastAuthorActivityAt, now })).toBe(true);
-  expect(outsideClaimActive({ waitingOnAuthor: true, waitingSince: now - CLAIM_EXPIRY_MS, now })).toBe(false);
-  expect(outsideClaimActive({ waitingOnAuthor: false, waitingSince: now - 100 * day, lastAuthorActivityAt: now - 100 * day, now })).toBe(true);
-  expect(outsideClaimActive({ waitingOnAuthor: true, waitingSince: now - 20 * day, lastAuthorActivityAt: now - 2 * day, now })).toBe(true);
-});
-
-test("author comments and pushes refresh the claim clock and a push resets waiting state", () => {
-  const opened = Date.parse("2026-12-01T00:00:00Z");
-  const at = (days: number) => new Date(opened + days * 24 * 60 * 60 * 1000).toISOString();
-  const pull = { ...outside, head: { sha: "a".repeat(40) }, created_at: at(0) };
-  const wait = { user: { login: "floor", type: "User" }, body: "State: waiting-on-author", created_at: at(1) };
-  const authorComment = { user: { login: "alice-contributor", type: "User" }, body: "Working on it", created_at: at(10) };
-  const oldCommit = { author: { login: "alice-contributor" }, commit: { message: "open", committer: { date: at(0) } } };
-  const pushedAfterWait = { author: { login: "alice-contributor" }, commit: { message: "rewrite", committer: { date: at(12) } } };
-  expect(lastAuthorActivityAt(pull, [authorComment], [], [pushedAfterWait])).toBe(opened + 12 * 24 * 60 * 60 * 1000);
-  const twelveDays = opened + 12 * 24 * 60 * 60 * 1000;
-  expect(outsideClaimHistory(pull, [wait, authorComment], [], [oldCommit], twelveDays)).toEqual({
-    waitingOnAuthor: true,
-    waitingSince: opened + 1 * 24 * 60 * 60 * 1000,
-    waitingMs: 2 * 24 * 60 * 60 * 1000,
-    lastAuthorActivityAt: opened + 10 * 24 * 60 * 60 * 1000,
-  });
-  expect(outsideClaimHistory(pull, [wait], [], [pushedAfterWait]).waitingSince).toBeNull();
-});
-
-test("only accumulated waiting-on-author time counts, not time waiting on us", () => {
-  const opened = Date.parse("2026-12-01T00:00:00Z");
-  const day = 24 * 60 * 60 * 1000;
-  const at = (days: number) => new Date(opened + days * day).toISOString();
-  const pull = { ...outside, head: { sha: "a".repeat(40) }, created_at: at(0) };
-  const oldCommit = { commit: { message: "open", committer: { date: at(0) } } };
-  const wait = (days: number) => ({ user: { login: "floor", type: "User" }, body: "State: waiting-on-author", created_at: at(days) });
-  const maintainer = (days: number) => ({ user: { login: "floor", type: "User" }, body: "State: maintainer-fixing", created_at: at(days) });
-  // Waiting day 1–6 (5 days), on us day 6–16 (10 days), waiting day 16–19 (3 days): 8 days total.
-  const mostlyOnUs = outsideClaimHistory(pull, [wait(1), maintainer(6), wait(16)], [], [oldCommit], opened + 19 * day);
-  expect(mostlyOnUs.waitingMs).toBe(8 * day);
-  expect(outsideClaimActive({ waitingOnAuthor: true, waitingMs: mostlyOnUs.waitingMs, lastAuthorActivityAt: mostlyOnUs.lastAuthorActivityAt, now: opened + 19 * day })).toBe(true);
-  // Waiting day 1–11 (10 days), on us day 11–13 (2 days), waiting day 13–19 (6 days): 16 days total.
-  const expired = outsideClaimHistory(pull, [wait(1), maintainer(11), wait(13)], [], [oldCommit], opened + 19 * day);
-  expect(expired.waitingMs).toBe(16 * day);
-  expect(outsideClaimActive({ waitingOnAuthor: true, waitingMs: expired.waitingMs, lastAuthorActivityAt: expired.lastAuthorActivityAt, now: opened + 19 * day })).toBe(false);
+test("the outside/claimed label is the decision and open pulls only name Carries #N", () => {
+  const open = [ours, { ...outside, body: "Fixes #7" }];
+  expect(outsideClaimConflict({ ...ours, body: "Fixes #7" }, open, new Set())).toBeNull();
+  expect(outsideClaimConflict({ ...ours, body: "Fixes #7" }, [ours], new Set([7]))).toBeNull();
+  expect(outsideClaimConflict({ ...ours, body: "Fixes #7" }, [ours, { ...outside, body: "Fixes #8" }], new Set([7]))).toBeNull();
+  expect(outsideClaimConflict({ ...ours, body: "Fixes #7\n\nCarries #500" }, open, new Set([7]))).toBeNull();
+  expect(outsideClaimConflict({ ...ours, body: "Fixes #7\n\nCarries #501" }, open, new Set([7]))).toContain("#500");
+  expect(outsideClaimConflict({ ...ours, body: "Fixes #7\n\n`Carries #500`" }, open, new Set([7]))).toContain("#500");
+  expect(outsideClaimConflict({ ...ours, body: "Fixes #7" }, [ours, { ...outside, body: "Fixes #1, #2, #3, #4, #5, #7" }], new Set([7]))).toBeNull();
+  const six = checkOutsideClaims({ ...ours, body: "Fixes #7" }, [ours, { ...outside, body: "Fixes #1, #2, #3, #4, #5, #7" }], new Set([7]));
+  expect(six.conflict).toBeNull();
+  expect(six.notices).toHaveLength(1);
+  expect(six.notices[0]).toContain("#500");
+  expect(six.notices[0]).toContain("more than 5");
+  expect(six.notices[0]).toContain("claims none");
+  expect(outsideClaimConflict({ ...ours, body: "Fixes #8" }, open, new Set([7]))).toBeNull();
+  expect(outsideClaimConflict({ ...ours, body: "Refs #7" }, open, new Set([7]))).toBeNull();
+  expect(outsideClaimConflict({ ...ours, body: "Fixes #7" }, [ours, { ...outside, state: "closed", body: "Fixes #7" }], new Set([7]))).toBeNull();
+  expect(outsideClaimConflict({ ...ours, body: "Fixes #7" }, [ours, { ...outside, body: "Fixes #7", base: { repo: { full_name: "other/material" } } }], new Set([7]))).toBeNull();
+  expect(outsideClaimConflict({ ...ours, body: "Fixes #7" }, [ours, { ...outside, body: "Fixes #7", user: { login: "floor", type: "User" }, author_association: "MEMBER" }], new Set([7]))).toBeNull();
+  expect(outsideClaimConflict({ ...outside, body: "Fixes #7" }, [{ ...ours, body: "Fixes #7" }], new Set([7]))).toBeNull();
 });
 
 test("a release promotion PR into main passes despite an open outside claim", () => {
@@ -153,19 +129,6 @@ test("a release promotion PR into main passes despite an open outside claim", ()
     head: { ref: "release/3.24.0" },
     body: "Fixes #7",
   };
-  const check = checkOutsideClaims(release, [{ ...outside, body: "Fixes #7" }], "floor/material");
+  const check = checkOutsideClaims(release, [{ ...outside, body: "Fixes #7" }], new Set([7]));
   expect(check).toEqual({ conflict: null, notices: [] });
-});
-
-test("Carries #N exempts only that outside PR and only outside open PRs trigger failure", () => {
-  const open = [ours, { ...outside, body: "Fixes #7" }];
-  expect(outsideClaimConflict({ ...ours, body: "Fixes #7\n\nCarries #500" }, open)).toBeNull();
-  expect(outsideClaimConflict({ ...ours, body: "Fixes #7\n\nCarries #501" }, open)).toContain("#500");
-  expect(outsideClaimConflict({ ...ours, body: "Fixes #7\n\n`Carries #500`" }, open)).toContain("#500");
-  expect(outsideClaimConflict({ ...ours, body: "Fixes #8" }, open)).toBeNull();
-  expect(outsideClaimConflict({ ...ours, body: "Refs #7" }, open)).toBeNull();
-  expect(outsideClaimConflict({ ...ours, body: "Fixes #7" }, [ours, { ...outside, state: "closed", body: "Fixes #7" }])).toBeNull();
-  expect(outsideClaimConflict({ ...ours, body: "Fixes #7" }, [ours, { ...outside, body: "Fixes #7", base: { repo: { full_name: "other/material" } } }])).toBeNull();
-  expect(outsideClaimConflict({ ...ours, body: "Fixes #7" }, [ours, { ...outside, body: "Fixes #7", user: { login: "floor", type: "User" }, author_association: "MEMBER" }])).toBeNull();
-  expect(outsideClaimConflict({ ...outside, body: "Fixes #7" }, [{ ...ours, body: "Fixes #7" }])).toBeNull();
 });
