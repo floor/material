@@ -1,13 +1,14 @@
 // Events are wake-ups only. Reconcile from the base repository even if a
 // delayed signal arrives after a newer review, CI run or push.
 import { isIgnoredCiLabelRun, isOutsideContributor, isTeamLogin, matchesPullRequestRun, readCommitAgentTrailer, requiresOutsideCommitTrailer } from "./main-ci-proof";
-import { CLAIM_LABEL, WAITING_ON_AUTHOR_LABEL, lastAuthorActivityAt, linkedIssueResult, outsideClaimDecision, outsideClaimHistory, overLimitNotice, waitingMsSinceActivity } from "./outside-claims";
+import { CLAIM_LABEL, WAITING_ON_AUTHOR_LABEL, linkedIssueResult, overLimitNotice } from "./outside-claims";
 import { detectLab } from "./release-on-merge";
 
 const repository = "floor/material";
 const signal = ".github/workflows/outside-pr-state-pr.yml";
 const ci = ".github/workflows/ci.yml";
 const hour = 3_600_000;
+const expiry = 14 * 24 * hour;
 const states = ["needs-review", "maintainer-fixing", "waiting-on-author", "ready-to-merge"] as const;
 type State = typeof states[number];
 const managed = [...states, "overdue"].map(name => "outside/" + name);
@@ -271,59 +272,76 @@ async function removeClaim(api: Request, number: number, issue: IssueInfo) {
   await api(`issues/${number}/labels/${encodeURIComponent(CLAIM_LABEL)}`, "DELETE");
 }
 
+const timeOf = (value: string | null | undefined): number => {
+  const parsed = typeof value === "string" ? Date.parse(value) : NaN;
+  return Number.isFinite(parsed) ? parsed : 0;
+};
+
+function lastAuthorActivityAt(pr: Pull, comments: Comment[], reviews: Review[], commits: Commit[]): number {
+  const login = pr.user.login.toLowerCase();
+  let latest = timeOf(pr.created_at);
+  for (const comment of comments) {
+    if (comment.user.login.toLowerCase() === login) latest = Math.max(latest, timeOf(comment.created_at));
+  }
+  for (const review of reviews) {
+    if (review.user.login.toLowerCase() === login) latest = Math.max(latest, timeOf(review.submitted_at));
+  }
+  for (const commit of commits) {
+    latest = Math.max(latest, timeOf(commit.commit.committer?.date ?? commit.commit.author?.date));
+  }
+  return latest;
+}
+
+function waitingMsSinceActivity(periods: readonly [number, number | null][], lastActivity: number, now: number): number {
+  let total = 0;
+  for (const [start, end] of periods) {
+    const from = Math.max(start, lastActivity);
+    const to = Math.min(end ?? now, now);
+    if (to > from) total += to - from;
+  }
+  return total;
+}
+
 interface ClaimDetail {
   pr: Pull;
-  result: { state: State; waitingSince: number | null; waitingPeriods: [number, number | null][] };
+  result: { state: State; overdue: boolean; waitingSince: number | null; waitingPeriods: [number, number | null][] };
   reviews: Review[];
   comments: Comment[];
   commits: Commit[];
 }
 
-async function fetchClaimHistory(api: Request, pr: Pull) {
-  const [reviews, comments, commits] = await Promise.all([
+async function loadClaimDetail(api: Request, pr: Pull, now: number): Promise<ClaimDetail> {
+  const [reviews, comments, runs, commits] = await Promise.all([
     list<Review>(api, `pulls/${pr.number}/reviews`),
     list<Comment>(api, `issues/${pr.number}/comments`),
+    list<Run>(api, `actions/runs?event=pull_request&head_sha=${pr.head.sha}`, true),
     list<Commit>(api, `pulls/${pr.number}/commits`),
   ]);
-  return { reviews, comments, commits };
+  const result = outsideStateDetails(pr, reviews, comments, runs, commits, now)!;
+  return { pr, result, reviews, comments, commits };
 }
 
 async function reconcileClaims(api: Request, openPulls: Pull[], details: Map<number, ClaimDetail>, now: number) {
   const desired = new Set<number>();
   for (const listed of openPulls) {
     if (listed.state !== "open" || !outside(listed)) continue;
-    const detail = details.get(listed.number);
+    let detail = details.get(listed.number);
     const pr = detail?.pr ?? listed;
     const links = linkedIssueResult(pr.body);
     if (links.overLimit) {
       console.log(`outside claims: ${overLimitNotice(pr.number)}`);
       continue;
     }
-    let decision;
-    if (detail) {
-      const lastActivity = lastAuthorActivityAt(pr, detail.comments, detail.reviews, detail.commits);
-      const waiting = detail.result.state === "waiting-on-author";
-      decision = outsideClaimDecision(pr, {
-        waitingOnAuthor: waiting,
-        waitingSince: detail.result.waitingSince,
-        waitingMs: waiting ? waitingMsSinceActivity(detail.result.waitingPeriods, lastActivity, now) : 0,
-        lastAuthorActivityAt: lastActivity,
-        now,
-      });
-    } else if ((pr.labels ?? []).some(label => label.name === WAITING_ON_AUTHOR_LABEL)) {
-      const history = await fetchClaimHistory(api, pr);
-      const timing = outsideClaimHistory(pr, history.comments, history.reviews, history.commits, now);
-      decision = outsideClaimDecision(pr, {
-        waitingOnAuthor: timing.waitingOnAuthor,
-        waitingSince: timing.waitingSince,
-        waitingMs: timing.waitingMs,
-        lastAuthorActivityAt: timing.lastAuthorActivityAt,
-        now,
-      });
-    } else {
-      decision = outsideClaimDecision(pr, { now });
+    if (!detail && (pr.labels ?? []).some(label => label.name === WAITING_ON_AUTHOR_LABEL)) {
+      detail = await loadClaimDetail(api, pr, now);
+      details.set(pr.number, detail);
     }
-    for (const number of decision.issues) desired.add(number);
+    if (detail) {
+      const waiting = detail.result.state === "waiting-on-author";
+      const lastActivity = lastAuthorActivityAt(pr, detail.comments, detail.reviews, detail.commits);
+      if (waiting && waitingMsSinceActivity(detail.result.waitingPeriods, lastActivity, now) >= expiry) continue;
+    }
+    for (const number of links.issues) desired.add(number);
   }
   const cache = new Map<number, IssueInfo | null>();
   const labeled = await list<IssueInfo>(api, `issues?state=all&labels=${encodeURIComponent(CLAIM_LABEL)}`);
@@ -418,14 +436,9 @@ export async function reconcile(api: Request, event: string, data: Delivery, now
       await label(api, pr, []);
       continue;
     }
-    const [reviews, comments, runs, commits] = await Promise.all([
-      list<Review>(api, `pulls/${n}/reviews`),
-      list<Comment>(api, `issues/${n}/comments`),
-      list<Run>(api, `actions/runs?event=pull_request&head_sha=${pr.head.sha}`, true),
-      list<Commit>(api, `pulls/${n}/commits`),
-    ]);
-    const result = outsideStateDetails(pr, reviews, comments, runs, commits, now)!;
-    details.set(n, { pr, result, reviews, comments, commits });
+    const detail = await loadClaimDetail(api, pr, now);
+    details.set(n, detail);
+    const result = detail.result;
     const sha = pr.head.sha;
     heads.set(sha, heads.get(sha) !== false && result.state === "ready-to-merge");
     const labels = ["outside/" + result.state];

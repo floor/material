@@ -108,17 +108,11 @@ export function readCommitAgentTrailer(message: string | null | undefined): stri
 export interface OpenPullHead {
   number: number;
   state: string;
-  head?: { sha?: string; ref?: string };
+  head?: { sha?: string };
   body?: string | null;
   user?: { login?: string; type?: string } | null;
   author_association?: string;
   base?: { repo?: { full_name?: string } | null } | null;
-  labels?: { name?: string }[] | null;
-  created_at?: string;
-  waitingOnAuthor?: boolean;
-  waitingSince?: number | null;
-  waitingMs?: number | null;
-  lastAuthorActivityAt?: number | null;
 }
 
 export async function listOpenPulls<T extends OpenPullHead = OpenPullHead>(
