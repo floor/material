@@ -120,6 +120,27 @@ export class ReadCache<T> {
   }
 }
 
+export class CaptureErrorGuard {
+  private firstError: unknown = null;
+
+  get error(): unknown {
+    return this.firstError;
+  }
+
+  async wrap<T>(read: () => Promise<T>): Promise<T> {
+    try {
+      return await read();
+    } catch (error) {
+      if (this.firstError === null) this.firstError = error;
+      throw error;
+    }
+  }
+
+  throwIfFailed(): void {
+    if (this.firstError !== null) throw this.firstError;
+  }
+}
+
 export type GhSpawnResult = { stdout: string; stderr: string; code: number };
 export type GhRunner = (args: string[]) => Promise<GhSpawnResult>;
 export interface GhCallOptions {
@@ -129,17 +150,22 @@ export interface GhCallOptions {
 }
 
 async function spawnGhRaw(args: string[]): Promise<GhSpawnResult> {
-  const child = Bun.spawn(["gh", ...args], {
+  const child = Bun.spawnSync(["gh", ...args], {
     stdout: "pipe",
     stderr: "pipe",
-    signal: AbortSignal.timeout(30_000),
+    timeout: 30_000,
   });
-  const [stdout, stderr, code] = await Promise.all([
-    new Response(child.stdout).text(),
-    new Response(child.stderr).text(),
-    child.exited,
-  ]);
-  return { stdout, stderr, code };
+  const timedOut = child.exitCode === null && Boolean(child.signalCode);
+  if (timedOut) {
+    const error = new Error("timed out");
+    error.name = "TimeoutError";
+    throw error;
+  }
+  return {
+    stdout: child.stdout.toString(),
+    stderr: child.stderr.toString(),
+    code: child.exitCode ?? 1,
+  };
 }
 
 const parseHttpStatus = (detail: string): number | null => {
@@ -221,72 +247,6 @@ export async function ghRead<T = unknown>(
   }
 }
 
-export const COMMENTS_QUERY = `query($owner: String!, $name: String!, $number: Int!, $after: String) {
-  repository(owner: $owner, name: $name) {
-    pullRequest(number: $number) {
-      comments(first: 100, after: $after) {
-        totalCount
-        pageInfo { hasNextPage endCursor }
-        nodes {
-          databaseId
-          author { login __typename }
-          authorAssociation
-          createdAt
-          body
-          isMinimized
-        }
-      }
-    }
-  }
-}`;
-
-export const REVIEWS_QUERY = `query($owner: String!, $name: String!, $number: Int!, $after: String) {
-  repository(owner: $owner, name: $name) {
-    pullRequest(number: $number) {
-      reviews(first: 100, after: $after) {
-        totalCount
-        pageInfo { hasNextPage endCursor }
-        nodes {
-          databaseId
-          author { login __typename }
-          authorAssociation
-          submittedAt
-          body
-          state
-          isMinimized
-          commit { oid }
-        }
-      }
-    }
-  }
-}`;
-
-async function ghGraphql<T>(
-  label: string,
-  query: string,
-  variables: Record<string, string | number | null>,
-  options: GhCallOptions = {},
-): Promise<T> {
-  const args = ["api", "graphql", "-f", `query=${query}`];
-  for (const [key, value] of Object.entries(variables)) {
-    if (value === null || value === undefined) continue;
-    if (typeof value === "number") args.push("-F", `${key}=${value}`);
-    else args.push("-f", `${key}=${value}`);
-  }
-  const stdout = await runGh(args, label, options);
-  let payload: { data?: T; errors?: { message?: string }[] };
-  try {
-    payload = JSON.parse(stdout) as { data?: T; errors?: { message?: string }[] };
-  } catch {
-    throw new RecorderError(label, "returned invalid JSON");
-  }
-  if (Array.isArray(payload?.errors) && payload.errors.length > 0) {
-    throw new RecorderError(label, `graphql errors: ${payload.errors.map(error => error.message ?? "error").join("; ")}`);
-  }
-  if (!payload?.data) throw new RecorderError(label, "returned no data");
-  return payload.data;
-}
-
 export function normalizeComment(comment: any) {
   return {
     id: comment.id,
@@ -309,30 +269,6 @@ export function normalizeReview(review: any) {
     submitted_at: review.submitted_at,
     ...(review.isMinimized ? { isMinimized: true } : {}),
   };
-}
-
-export function normalizeGraphqlComment(node: any) {
-  return normalizeComment({
-    id: node.databaseId,
-    user: node.author ? { login: node.author.login, type: node.author.__typename } : null,
-    author_association: node.authorAssociation,
-    created_at: node.createdAt,
-    body: node.body ?? "",
-    isMinimized: Boolean(node.isMinimized),
-  });
-}
-
-export function normalizeGraphqlReview(node: any) {
-  return normalizeReview({
-    id: node.databaseId,
-    user: node.author ? { login: node.author.login, type: node.author.__typename } : null,
-    author_association: node.authorAssociation,
-    body: node.body ?? "",
-    state: node.state ?? "",
-    commit_id: node.commit?.oid,
-    submitted_at: node.submittedAt,
-    isMinimized: Boolean(node.isMinimized),
-  });
 }
 
 function withPage(path: string, page: number): string {
@@ -512,16 +448,29 @@ export async function readReleaseFiles(
   throw new RecorderError(path, `exceeded ${MAX_PAGES} pages`);
 }
 
+export interface CompareValue {
+  status: string;
+  ahead_by: number;
+  behind_by: number;
+  total_commits: number;
+  commits: Commit[];
+  commitsTruncated?: true;
+}
+
 export async function readComparePages(
   base: string,
   head: string,
   getPage: PageGetter<unknown> = url => ghRead<unknown>(url),
   options: { maxPages?: number } = {},
-): Promise<ReadResult<{ status: string; ahead_by: number; behind_by: number; total_commits: number; commits: Commit[] }>> {
+): Promise<ReadResult<CompareValue>> {
   const path = `compare/${base}...${head}`;
   const maxPages = options.maxPages ?? MAX_PAGES;
   const commits: Commit[] = [];
   let meta: { status: string; ahead_by: number; behind_by: number; total_commits: number } | null = null;
+  const finish = (commitsTruncated: boolean): ReadResult<CompareValue> => ({
+    status: "complete",
+    value: { ...meta!, commits, ...(commitsTruncated ? { commitsTruncated: true as const } : {}) },
+  });
   for (let page = 1; page <= maxPages; page++) {
     const url = withPage(path, page);
     const result = await pageResult(getPage, url);
@@ -546,8 +495,8 @@ export async function readComparePages(
       throw new RecorderError(url, `total_commits changed from ${meta.total_commits} to ${data.total_commits}`);
     }
     commits.push(...data.commits.map(normalizeCommit));
-    if (meta.total_commits >= PR_COMMITS_CAP) return { status: "truncated", value: { ...meta, commits } };
-    if (commits.length >= meta.total_commits) return { status: "complete", value: { ...meta, commits } };
+    if (meta.total_commits >= PR_COMMITS_CAP && commits.length >= PR_COMMITS_CAP) return finish(true);
+    if (commits.length >= meta.total_commits) return finish(false);
     if (data.commits.length < 100) {
       throw new RecorderError(url, `read ${commits.length} commits before total_commits ${meta.total_commits}`);
     }
@@ -669,13 +618,18 @@ export class Recorder {
     return await this.comments.get(String(pr), () => readPullComments(pr, options));
   }
 
-  async pullReviews(pr: number, options: GhCallOptions = {}): Promise<FrozenValue<any[]>> {
-    return await this.reviews.get(String(pr), () => readPullReviews(pr, options));
+  async pullReviews(pr: number): Promise<FrozenValue<any[]>> {
+    return await this.reviews.get(String(pr), () => readPullReviews(pr));
   }
 
   async compare(base: string, head: string): Promise<FrozenValue<any>> {
     const key = `${base}...${head}`;
-    return await this.compares.get(key, () => readComparePages(base, head));
+    const stored = await this.compares.get(key, () => readComparePages(base, head));
+    if (stored && typeof stored === "object" && !Array.isArray(stored) &&
+        (stored as any).commitsTruncated === true) {
+      this.counts.record("compareCommits", "truncated");
+    }
+    return stored;
   }
 
   async packageJson(ref: string): Promise<FrozenValue<any>> {
@@ -723,7 +677,7 @@ export class Recorder {
       const commits = await readPullCommits(number, pull.commits);
       if (commits.status === "absent") return commits;
       const comments = await this.pullComments(number);
-      if (isAbsent(comments)) throw new RecorderError(`graphql comments PR #${number}`, "returned absent");
+      if (isAbsent(comments)) throw new RecorderError(`issues/${number}/comments`, "returned absent");
       const files = await readPullFiles(number, pull.changed_files);
       if (files.status === "absent") return files;
       const truncated = commits.status === "truncated" || files.status === "truncated";
@@ -754,7 +708,9 @@ export class Recorder {
     return await this.releaseHistoryCache.get(key, async () => {
       const result = await readComparePages(base, head);
       if (result.status === "absent") return result;
-      if (result.status === "truncated") return { status: "truncated" as const, value: result.value.commits };
+      if (result.status !== "complete" || result.value.commitsTruncated) {
+        return { status: "truncated" as const, value: result.status === "complete" ? result.value.commits : [] };
+      }
       const value = result.value;
       if (value.commits.length !== value.total_commits ||
           !value.commits.some(commit => commit.sha === head) ||
@@ -778,7 +734,7 @@ export class Recorder {
       const commits = await readPullCommits(number, pull.commits);
       if (commits.status === "absent") return commits;
       const comments = await this.pullComments(number);
-      if (isAbsent(comments)) throw new RecorderError(`graphql comments PR #${number}`, "returned absent");
+      if (isAbsent(comments)) throw new RecorderError(`issues/${number}/comments`, "returned absent");
       const files = await readPullFiles(number, pull.changed_files);
       if (files.status === "absent") return files;
       const lists = changedFileLists(files.value);
@@ -796,76 +752,66 @@ export class Recorder {
   }
 }
 
-async function readPullComments(pr: number, options: GhCallOptions = {}): Promise<ReadResult<any[]>> {
-  const label = `graphql comments PR #${pr}`;
-  let after: string | null = null;
-  const nodes: any[] = [];
-  let totalCount: number | null = null;
-  for (let page = 1; page <= MAX_PAGES; page++) {
-    const data = await ghGraphql<{ repository?: { pullRequest?: { comments?: any } } }>(
-      label,
-      COMMENTS_QUERY,
-      { owner: "floor", name: "material", number: pr, after },
-      options,
-    );
-    const connection = data?.repository?.pullRequest?.comments;
-    if (!connection || !Array.isArray(connection.nodes) ||
-        typeof connection.totalCount !== "number" || !connection.pageInfo) {
-      throw new RecorderError(`${label} page ${page}`, "returned no comments connection");
-    }
-    if (totalCount === null) totalCount = connection.totalCount;
-    else if (connection.totalCount !== totalCount) {
-      throw new RecorderError(`${label} page ${page}`, `totalCount changed from ${totalCount} to ${connection.totalCount}`);
-    }
-    nodes.push(...connection.nodes.map(normalizeGraphqlComment));
-    if (!connection.pageInfo.hasNextPage) {
-      if (nodes.length !== totalCount) {
-        throw new RecorderError(label, `read ${nodes.length} comments but totalCount is ${totalCount}`);
-      }
-      return { status: "complete", value: nodes };
-    }
-    if (typeof connection.pageInfo.endCursor !== "string" || connection.pageInfo.endCursor.length === 0) {
-      throw new RecorderError(`${label} page ${page}`, "is missing endCursor");
-    }
-    after = connection.pageInfo.endCursor;
-  }
-  throw new RecorderError(label, `exceeded ${MAX_PAGES} pages`);
+function issueCommentId(url: unknown): number | null {
+  if (typeof url !== "string") return null;
+  const match = /#issuecomment-(\d+)$/.exec(url);
+  if (!match) return null;
+  const id = Number(match[1]);
+  return Number.isSafeInteger(id) ? id : null;
 }
 
-async function readPullReviews(pr: number, options: GhCallOptions = {}): Promise<ReadResult<any[]>> {
-  const label = `graphql reviews PR #${pr}`;
-  let after: string | null = null;
-  const nodes: any[] = [];
-  let totalCount: number | null = null;
-  for (let page = 1; page <= MAX_PAGES; page++) {
-    const data = await ghGraphql<{ repository?: { pullRequest?: { reviews?: any } } }>(
-      label,
-      REVIEWS_QUERY,
-      { owner: "floor", name: "material", number: pr, after },
-      options,
-    );
-    const connection = data?.repository?.pullRequest?.reviews;
-    if (!connection || !Array.isArray(connection.nodes) ||
-        typeof connection.totalCount !== "number" || !connection.pageInfo) {
-      throw new RecorderError(`${label} page ${page}`, "returned no reviews connection");
+/** Join REST comment ids with the minimized flags from `gh pr view`; ids must match. */
+export function joinCommentFlags(comments: any[], viewComments: any[], label: string): any[] {
+  const flagById = new Map<number, boolean>();
+  for (const viewComment of viewComments) {
+    const id = issueCommentId(viewComment?.url);
+    if (id === null) {
+      throw new RecorderError(label, `comment url does not end in an issue comment id: ${JSON.stringify(viewComment?.url)}`);
     }
-    if (totalCount === null) totalCount = connection.totalCount;
-    else if (connection.totalCount !== totalCount) {
-      throw new RecorderError(`${label} page ${page}`, `totalCount changed from ${totalCount} to ${connection.totalCount}`);
-    }
-    nodes.push(...connection.nodes.map(normalizeGraphqlReview));
-    if (!connection.pageInfo.hasNextPage) {
-      if (nodes.length !== totalCount) {
-        throw new RecorderError(label, `read ${nodes.length} reviews but totalCount is ${totalCount}`);
-      }
-      return { status: "complete", value: nodes };
-    }
-    if (typeof connection.pageInfo.endCursor !== "string" || connection.pageInfo.endCursor.length === 0) {
-      throw new RecorderError(`${label} page ${page}`, "is missing endCursor");
-    }
-    after = connection.pageInfo.endCursor;
+    if (flagById.has(id)) throw new RecorderError(label, `duplicate gh pr view comment id ${id}`);
+    flagById.set(id, viewComment?.isMinimized === true);
   }
-  throw new RecorderError(label, `exceeded ${MAX_PAGES} pages`);
+  const restIds = new Set<number>();
+  const joined = comments.map(comment => {
+    const id = Number(comment?.id);
+    if (!Number.isSafeInteger(id)) throw new RecorderError(label, "REST comment has no numeric id");
+    if (restIds.has(id)) throw new RecorderError(label, `duplicate REST comment id ${id}`);
+    restIds.add(id);
+    if (!flagById.has(id)) throw new RecorderError(label, `comment ${id} is missing from gh pr view`);
+    const normalized = normalizeComment(comment);
+    return flagById.get(id) ? { ...normalized, isMinimized: true } : normalized;
+  });
+  if (flagById.size !== restIds.size) {
+    const extra = [...flagById.keys()].filter(id => !restIds.has(id));
+    throw new RecorderError(label, `comment ids differ; gh pr view only: ${extra.join(", ")}`);
+  }
+  return joined;
+}
+
+async function readPullComments(pr: number, options: GhCallOptions = {}): Promise<ReadResult<any[]>> {
+  const path = `issues/${pr}/comments`;
+  const rest = await readArrayPages<any>(path);
+  if (rest.status !== "complete") return rest;
+  const label = `pr view PR #${pr}`;
+  const stdout = await runGh(["pr", "view", String(pr), "--repo", repository, "--json", "comments,reviews"], label, options);
+  let payload: { comments?: unknown };
+  try {
+    payload = JSON.parse(stdout) as { comments?: unknown };
+  } catch {
+    throw new RecorderError(label, "returned invalid JSON");
+  }
+  if (!Array.isArray(payload?.comments)) throw new RecorderError(label, "returned no comments array");
+  return { status: "complete", value: joinCommentFlags(rest.value, payload.comments, label) };
+}
+
+async function readPullReviews(pr: number): Promise<ReadResult<any[]>> {
+  const path = `pulls/${pr}/reviews`;
+  const rest = await readArrayPages<any>(path);
+  if (rest.status !== "complete") return rest;
+  return {
+    status: "complete",
+    value: rest.value.map(review => ({ ...normalizeReview(review), isMinimized: ABSENT })),
+  };
 }
 
 async function readPackageJsonStrict(ref: string): Promise<ReadResult<any>> {
@@ -986,9 +932,9 @@ async function freezeEntry(number: number, recorder: Recorder) {
   const pull = normalizePull(rawPull);
 
   const commentsStored = await recorder.pullComments(number);
-  if (isAbsent(commentsStored)) throw new RecorderError(`graphql comments PR #${number}`, "returned absent");
+  if (isAbsent(commentsStored)) throw new RecorderError(`issues/${number}/comments`, "returned absent");
   const reviewsStored = await recorder.pullReviews(number);
-  if (isAbsent(reviewsStored)) throw new RecorderError(`graphql reviews PR #${number}`, "returned absent");
+  if (isAbsent(reviewsStored)) throw new RecorderError(`pulls/${number}/reviews`, "returned absent");
   const commitsResult = await readPullCommits(number, rawPull.commits);
   if (commitsResult.status === "absent") throw new RecorderError(`pulls/${number}/commits`, "returned 404/410 for required pull commits");
   const filesResult = await readPullFiles(number, rawPull.changed_files);
@@ -1013,6 +959,8 @@ async function freezeEntry(number: number, recorder: Recorder) {
     releaseAssociations: {}, releaseFiles: {}, releaseHistory: {}, carriedPulls: {},
   };
 
+  const guard = new CaptureErrorGuard();
+  const guarded = <T>(read: () => Promise<T>): Promise<T> => guard.wrap(read);
   const input: EvidenceInput = {
     rules,
     head: pull.head.sha,
@@ -1023,57 +971,58 @@ async function freezeEntry(number: number, recorder: Recorder) {
     commits: commitsResult.value,
     comments: frozenEvidence(commentsStored) ?? [],
     reviews: frozenEvidence(reviewsStored) ?? [],
-    compare: async (base, head) => {
+    compare: async (base, head) => guarded(async () => {
       const key = `${base}...${head}`;
       const stored = await recorder.compare(base, head);
       local.compares[key] = stored;
       return frozenEvidence(stored);
-    },
-    run: async id => {
+    }),
+    run: async id => guarded(async () => {
       const stored = await recorder.run(id);
       local.runs[id] = stored;
       return frozenEvidence(stored);
-    },
-    runJobs: async id => {
+    }),
+    runJobs: async id => guarded(async () => {
       const stored = await recorder.runJobs(id);
       local.runJobs[id] = stored;
       return frozenEvidence(stored);
-    },
-    readPackageJson: async ref => {
+    }),
+    readPackageJson: async ref => guarded(async () => {
       const stored = await recorder.packageJson(ref);
       local.packages[ref] = stored;
       return frozenEvidence(stored);
-    },
-    readReleasePull: async sourceNumber => {
+    }),
+    readReleasePull: async sourceNumber => guarded(async () => {
       const key = String(sourceNumber);
       const stored = await recorder.releasePull(sourceNumber);
       local.releasePulls[key] = stored;
       return frozenEvidence(stored);
-    },
-    readReleaseAssociations: async sha => {
+    }),
+    readReleaseAssociations: async sha => guarded(async () => {
       const stored = await recorder.associations(sha);
       local.releaseAssociations[sha] = stored;
       return frozenEvidence(stored);
-    },
-    readReleaseFiles: async sha => {
+    }),
+    readReleaseFiles: async sha => guarded(async () => {
       const stored = await recorder.releaseFilesFor(sha);
       local.releaseFiles[sha] = stored;
       return frozenEvidence(stored);
-    },
-    readReleaseHistory: async (base, head) => {
+    }),
+    readReleaseHistory: async (base, head) => guarded(async () => {
       const key = `${base}...${head}`;
       const stored = await recorder.releaseHistory(base, head);
       local.releaseHistory[key] = stored;
       return frozenEvidence(stored);
-    },
-    readCarriedPull: async carriedNumber => {
+    }),
+    readCarriedPull: async carriedNumber => guarded(async () => {
       const key = String(carriedNumber);
       const stored = await recorder.carriedPull(carriedNumber);
       local.carriedPulls[key] = stored;
       return frozenEvidence(stored);
-    },
+    }),
   };
   await verifyEvidence(input);
+  guard.throwIfFailed();
   for (const key of Object.keys(local.releasePulls)) {
     if (!(key in local.carriedPulls)) local.carriedPulls[key] = await recorder.carriedPull(Number(key));
     const unwrap = (value: FrozenValue<any>): any => {
