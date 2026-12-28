@@ -570,7 +570,3 @@ for the exact head. A commit needs an `Agent:` trailer when either its author or
 committer uses a project account, or when its message contains an `Agent:` line.
 The final trailer paragraph must contain one `Agent:` entry. A trailing Git
 cherry-pick note is ignored.
-
-Every half hour we flag open pull requests older than four hours and those waiting more
-than two hours without a new push. The extra `outside/overdue` label alerts maintainers
-to follow up. A reminder or label edit does not restart the clock.

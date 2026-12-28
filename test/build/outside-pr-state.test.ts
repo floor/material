@@ -30,7 +30,7 @@ const ready = "ready-to-merge";
 
 describe("outside PR decisions at the current head", () => {
   test("a fork needs review, members have no state", () => {
-    expect(outsideState(pr, [], [], [], [commit], now)).toEqual({ state: "needs-review", overdue: false });
+    expect(outsideState(pr, [], [], [], [commit], now)).toEqual({ state: "needs-review" });
     for (const author_association of ["OWNER", "MEMBER", "COLLABORATOR"]) {
       expect(outsideState({ ...pr, author_association }, [], [], [], [], now)).toBeNull();
     }
@@ -46,14 +46,11 @@ describe("outside PR decisions at the current head", () => {
     expect(outsideState(pr, [], [wait, comment("State: needs-review", 1)], [], [], now)?.state).toBe("needs-review");
   });
 
-  test("strict clocks survive reminders and a push clears stale requests", () => {
+  test("a push clears stale requests and does not expose an overdue flag", () => {
     const waiting = [wait, comment(wait.body, 2)];
-    expect(outsideState(pr, [], waiting, [], [], opened + 2.5 * hour)?.overdue).toBe(false);
-    expect(outsideState(pr, [], waiting, [], [], now)?.overdue).toBe(true);
+    expect(outsideState(pr, [], waiting, [], [], opened + 20 * hour)).toEqual({ state: "waiting-on-author" });
     expect(outsideState(pr, [review], waiting, [{ ...signal, created_at: at(2.5) }], [], now))
-      .toEqual({ state: "needs-review", overdue: false });
-    expect(outsideState(pr, [], [], [], [], opened + 4 * hour)?.overdue).toBe(false);
-    expect(outsideState(pr, [], [], [], [], opened + 4 * hour + 1)?.overdue).toBe(true);
+      .toEqual({ state: "needs-review" });
   });
 
   test("the last non-empty signature counts with blank lines and API line endings", () => {
@@ -193,17 +190,18 @@ describe("outside PR delivery", () => {
     expect(writes).toContainEqual(["POST", "statuses/" + sha, expect.objectContaining({ state: "pending" })]);
   });
 
-  test("a scheduled sweep creates and pins once, removes closed entries and adds overdue separately", async () => {
+  test("a scheduled sweep creates and pins once, removes closed entries and never provisions or applies outside/overdue", async () => {
     const { api, writes } = fixture([pr], [wait], [], true);
-    await reconcile(api, "schedule", {}, now);
-    await reconcile(api, "schedule", {}, now);
+    await reconcile(api, "schedule", {}, opened + 20 * hour);
+    await reconcile(api, "schedule", {}, opened + 20 * hour);
     expect(writes.filter(w => w === "pin")).toHaveLength(1);
     expect(writes.filter(w => Array.isArray(w) && w[1] === "issues")).toHaveLength(1);
-    expect(writes.filter(w => Array.isArray(w) && w[1] === "labels")).toHaveLength(6);
+    expect(writes.filter(w => Array.isArray(w) && w[1] === "labels")).toHaveLength(5);
     expect(writes).toContainEqual(["POST", "labels", { name: "outside/claimed", color: "5319E7" }]);
-    expect(writes).toContainEqual(["POST", "issues/42/labels", { labels: ["outside/waiting-on-author", "outside/overdue"] }]);
+    expect(writes).toContainEqual(["POST", "issues/42/labels", { labels: ["outside/waiting-on-author"] }]);
+    expect(JSON.stringify(writes)).not.toContain("outside/overdue");
     const patch = JSON.stringify(writes.filter(w => Array.isArray(w) && w[0] === "PATCH"));
-    expect(patch).toContain("- #42 — outside/waiting-on-author outside/overdue");
+    expect(patch).toContain("- #42 — outside/waiting-on-author");
     expect(patch).not.toContain("- #5");
     expect(patch).toContain("footer");
   });
@@ -543,7 +541,7 @@ describe("outside PR delivery", () => {
         : [];
       const labeled = [7, 8].map(number => ({ number, state: "open", labels: [{ name: "outside/claimed" }] }));
       const writes: unknown[] = [];
-      const labels = ["needs-review", "maintainer-fixing", "waiting-on-author", "ready-to-merge", "overdue", "claimed"]
+      const labels = ["needs-review", "maintainer-fixing", "waiting-on-author", "ready-to-merge", "claimed"]
         .map(suffix => ({ name: "outside/" + suffix }));
       const api = async (path: string, method = "GET", data?: unknown) => {
         if (path === "graphql") {

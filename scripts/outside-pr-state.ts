@@ -11,7 +11,7 @@ const hour = 3_600_000;
 const expiry = 14 * 24 * hour;
 const states = ["needs-review", "maintainer-fixing", "waiting-on-author", "ready-to-merge"] as const;
 type State = typeof states[number];
-const managed = [...states, "overdue"].map(name => "outside/" + name);
+const managed = states.map(name => "outside/" + name);
 
 interface Pull {
   number: number;
@@ -101,7 +101,7 @@ function authorLabs(pr: Pull, commits: Commit[]): Set<string> | null {
   return labs;
 }
 
-export function outsideStateDetails(pr: Pull, reviews: Review[], comments: Comment[], runs: Run[], commits: Commit[], now: number) {
+export function outsideStateDetails(pr: Pull, reviews: Review[], comments: Comment[], runs: Run[], commits: Commit[], _now?: number) {
   if (!outside(pr)) return null;
   const current = runs.filter(r => r.event === "pull_request" && matches(pr, r)).sort((a, b) => b.id - a.id);
   const build = current.find(r => r.path === ci && !isIgnoredCiLabelRun(r));
@@ -120,7 +120,6 @@ export function outsideStateDetails(pr: Pull, reviews: Review[], comments: Comme
   const authors = authorLabs(pr, commits);
   const approvals = new Set<string>();
   let state: State = "needs-review";
-  let waiting = 0;
   let waitingSince: number | null = null;
   let waitingPeriods: [number, number | null][] = [];
   for (const note of notes) {
@@ -149,8 +148,6 @@ export function outsideStateDetails(pr: Pull, reviews: Review[], comments: Comme
       if (waitingSince !== null) waitingPeriods.push([waitingSince, note.at]);
       waitingSince = null;
     }
-    if (state !== "waiting-on-author") waiting = 0;
-    else if (!waiting) waiting = note.at;
   }
   if (approvals.size >= 3 && !pr.draft && build?.conclusion === "success") state = "ready-to-merge";
   if (state === "waiting-on-author") {
@@ -160,15 +157,14 @@ export function outsideStateDetails(pr: Pull, reviews: Review[], comments: Comme
   }
   return {
     state,
-    overdue: now - opened > 4 * hour || (waiting > 0 && now - waiting > 2 * hour),
     waitingSince: state === "waiting-on-author" ? waitingSince : null,
     waitingPeriods,
   };
 }
 
-export function outsideState(pr: Pull, reviews: Review[], comments: Comment[], runs: Run[], commits: Commit[], now: number) {
+export function outsideState(pr: Pull, reviews: Review[], comments: Comment[], runs: Run[], commits: Commit[], now?: number) {
   const result = outsideStateDetails(pr, reviews, comments, runs, commits, now);
-  return result ? { state: result.state, overdue: result.overdue } : null;
+  return result ? { state: result.state } : null;
 }
 
 type Request = (path: string, method?: string, data?: unknown) => Promise<Response>;
@@ -321,7 +317,7 @@ function waitingMsSinceActivity(periods: readonly [number, number | null][], las
 
 interface ClaimDetail {
   pr: Pull;
-  result: { state: State; overdue: boolean; waitingSince: number | null; waitingPeriods: [number, number | null][] };
+  result: { state: State; waitingSince: number | null; waitingPeriods: [number, number | null][] };
   reviews: Review[];
   comments: Comment[];
   commits: Commit[];
@@ -466,7 +462,7 @@ async function provision(api: Request): Promise<Queue> {
   const labels = await list<{ name: string }>(api, "labels");
   for (const [i, name] of provisioned.entries()) {
     if (!labels.some(l => l.name === name)) {
-      await api("labels", "POST", { name, color: ["1D76DB", "E4A234", "D4C5F9", "0E8A16", "B60205", "5319E7"][i] });
+      await api("labels", "POST", { name, color: ["1D76DB", "E4A234", "D4C5F9", "0E8A16", "5319E7"][i] });
     }
   }
   const result = await graphql(api, `{
@@ -547,7 +543,6 @@ export async function reconcile(api: Request, event: string, data: Delivery, now
       const sha = pr.head.sha;
       heads.set(sha, heads.get(sha) !== false && result.state === "ready-to-merge");
       const labels = ["outside/" + result.state];
-      if (result.overdue) labels.push("outside/overdue");
       changes.set(n, `- #${n} — ${labels.join(" ")}`);
       await label(api, pr, labels);
     } catch (error) {
