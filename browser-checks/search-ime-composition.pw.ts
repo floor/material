@@ -135,7 +135,7 @@ async function mountHost(page: Page, component: HostComponent) {
     const afteropen = () => { w.__hostAfterOpen = true; };
     if (component === "dialog") {
       const dialog = w.mtrl.createDialog({
-        title: "IME", animationDuration: 0, closeOnEscape: true, container: mount, on: { close, afteropen },
+        title: "IME", layer: "top", animationDuration: 0, closeOnEscape: true, container: mount, on: { close, afteropen },
       });
       dialog.getContentElement()!.append(field.element);
       dialog.open();

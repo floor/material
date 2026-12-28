@@ -212,6 +212,20 @@ describe('onModalEscape', () => {
     await task();
   });
 
+  test('a normal Escape at once after composition Escape closes a cancel-dispatching modal once', async () => {
+    const el = surface();
+    const told: number[] = [];
+    const entry = onModalEscape(el, () => { told.push(told.length + 1); }, () => {
+      el.dispatchEvent(new window.Event('cancel', { cancelable: true }));
+    });
+    stops.push(entry.stop);
+    await task();
+    pressCode(document.body, 229, false);
+    const normal = press(document.body);
+    expect(normal.defaultPrevented).toBe(true);
+    expect(told).toEqual([1]);
+  });
+
   // A modal that is not on the stack, shown above one that is: another
   // component's (a picker in a dialog, until it joins the stack) or the
   // page's own <dialog>. The browser makes everything else inert, so focus is
