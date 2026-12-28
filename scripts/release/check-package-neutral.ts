@@ -13,7 +13,7 @@ import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { existsSync, lstatSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, relative } from "node:path";
+import { join, posix, relative } from "node:path";
 import { PUBLISH_STEP, publishStepCommands, run } from "../package-fixture";
 import { PACKAGE_STAGE } from "../package-stage";
 
@@ -21,6 +21,7 @@ export interface BuiltPackage {
   commit: string;
   bytes: Buffer;
   sha512: string;
+  chainScripts: ChainScripts;
 }
 
 const sha512 = (bytes: Uint8Array): string => createHash("sha512").update(bytes).digest("hex");
@@ -32,11 +33,18 @@ interface WorkflowStep {
   id?: string;
   if?: string;
   run?: string;
+  uses?: string;
+  with?: Record<string, unknown>;
+  env?: Record<string, unknown>;
   "working-directory"?: string;
 }
 
 interface WorkflowJob {
+  needs?: string | string[];
+  if?: string;
+  uses?: string;
   steps?: WorkflowStep[];
+  outputs?: Record<string, string>;
 }
 
 interface WorkflowFile {
@@ -51,36 +59,77 @@ interface PublishPipeline {
   packCommand: string;
 }
 
+export interface PackageChainPins {
+  jobs: Readonly<Record<string, readonly string[]>>;
+  localActions: Readonly<Record<string, readonly string[]>>;
+  reusableWorkflows: Readonly<Record<string, readonly string[]>>;
+}
+
+export interface PackageChain {
+  jobs: string[];
+  localActions: string[];
+  reusableWorkflows: string[];
+}
+
+interface ChainJobRef {
+  file: string;
+  job: string;
+}
+
+interface ChainScripts {
+  hashes: Record<string, string>;
+  covered: string[];
+}
+
+interface PackageJobPins {
+  jobs: Readonly<Record<string, readonly string[]>>;
+  localActions: Readonly<Record<string, readonly string[]>>;
+  reusableWorkflows: Readonly<Record<string, readonly string[]>>;
+}
+
 const PACKAGE_JOB_CHANGED = "the package job changed: update this check first";
 
-// Complete canonical SHA-256 of each package-producing job (workflow env,
-// workflow defaults, and the entire job definition: all steps, env, working
-// directories, conditions and commands in order). Closed list per job: today's
-// definition on next and today's on main (83ba1b2bf); any other definition is
-// refused until reviewed and added here.
-const PUBLISH_JOB_SHA256: Record<"verify" | "release-verify" | "preview-verify", readonly string[]> = {
-  verify: [
-    // next and main (83ba1b2bf): identical tag-release verification and packing job.
-    "2068f2dceb7521aaf5c0980edf4fb07afe0e76d142298be7750d734d75b31fc7",
-  ],
-  "release-verify": [
-    // next and main (83ba1b2bf): identical merge-release verification and packing job.
-    "a834fdcbd37bd68b62a403aefe16cca76bf6998442386260ffdf4567c7796481",
-  ],
-  "preview-verify": [
-    // next: post-pack consumer check wraps Playwright Chromium install in a retry loop.
-    "9e4f16eb6df5bba45173a9de119da435fed0cb198ba5beb43389d7bc7e1e371b",
-    // main (83ba1b2bf): post-pack consumer check runs Playwright Chromium install once without retry; runs after packing and cannot affect package contents.
-    "7e95178ec86409de51eac17b06ab03e3bae9f7bfc61e8434b21826d4a708a1df",
-  ],
+// Closed list of complete canonical definitions for every job in the package
+// chain: package-producing jobs, their transitive needs, and artifact producer
+// jobs they download from. Each entry is complete workflow env/defaults + job
+// (all steps, env, conditions, commands); next's and main's (83ba1b2bf)
+// reviewed versions are both allowed.
+const PACKAGE_CHAIN_PINS: PackageJobPins = {
+  jobs: {
+    ".github/workflows/publish.yml#verify": [
+      "2068f2dceb7521aaf5c0980edf4fb07afe0e76d142298be7750d734d75b31fc7",
+    ],
+    ".github/workflows/publish.yml#release-verify": [
+      "a834fdcbd37bd68b62a403aefe16cca76bf6998442386260ffdf4567c7796481",
+    ],
+    ".github/workflows/publish.yml#preview-verify": [
+      "9e4f16eb6df5bba45173a9de119da435fed0cb198ba5beb43389d7bc7e1e371b",
+      "7e95178ec86409de51eac17b06ab03e3bae9f7bfc61e8434b21826d4a708a1df",
+    ],
+    ".github/workflows/ci.yml#package": [
+      "11d888a692df3648212637e4119e1c64a043a9eb7507475b7d9816fe1a4323ad",
+      "79c32b793a07361acb1d450006291820e1a76beb718c14f08ba2b47977c8cbfe",
+    ],
+    ".github/workflows/ci.yml#identity": [
+      "149e930713a65dd8171ce23f9dafbf5cbeec50949642460a8aef8690e50d1a52",
+    ],
+    ".github/workflows/ci.yml#build": [
+      "c3ab515e775941fc1fd1a276791bcf334e7556952d7928e208acdada7517b3c1",
+    ],
+    ".github/workflows/ci.yml#changes": [
+      "74c0c0c6e70c10ced64c5e6b49f6ae9c0da1a75e621f9d13b602e35bf74e483f",
+      "9162856131db408f68e7a21e96a930bf12b62ba40ee7cbb1fff603fd42b4cb07",
+    ],
+  },
+  localActions: {
+    // next and main versions of the repository's only local action; complete directory definition.
+    ".github/actions/browsers": [
+      "0a287592dce04cfbb42c18ee94915eb813ed9bdf6396fae57525080775d1be55",
+      "e4bf18f4a060cd8fab09ad3718368148bfebac7c7e1634b47f2529b7497e5f9a",
+    ],
+  },
+  reusableWorkflows: {},
 };
-
-const CI_PACKAGE_JOB_SHA256: readonly string[] = [
-  // next: size-report PR-body lookup also handles bot forward-merge/v* PRs on workflow_dispatch.
-  "11d888a692df3648212637e4119e1c64a043a9eb7507475b7d9816fe1a4323ad",
-  // main (83ba1b2bf): size-report PR-body lookup checks merged PRs only; writes analysis/size-push-pr-body.txt only and cannot affect package contents.
-  "79c32b793a07361acb1d450006291820e1a76beb718c14f08ba2b47977c8cbfe",
-];
 
 function canonicalValue(value: unknown): unknown {
   if (typeof value === "string") return value.replace(/\r\n/g, "\n");
@@ -107,23 +156,6 @@ function hashPackageJob(workflow: WorkflowFile, jobName: string): string {
   return createHash("sha256").update(payload).digest("hex");
 }
 
-function assertPackageJobUnchanged(workflow: WorkflowFile, jobName: string, allowedSha256s: readonly string[], label: string): void {
-  const actual = hashPackageJob(workflow, jobName);
-  if (!allowedSha256s.includes(actual)) {
-    throw new Error(`${label}: ${PACKAGE_JOB_CHANGED} (allowed sha256 ${allowedSha256s.join(" | ")}, found ${actual})`);
-  }
-}
-
-function assertNoUnexpectedPackagingJobs(workflow: WorkflowFile, file: string, allowed: ReadonlySet<string>): void {
-  for (const [name, job] of Object.entries(workflow.jobs ?? {})) {
-    if (allowed.has(name)) continue;
-    const text = JSON.stringify(job);
-    if (text.includes("npm pack") || text.includes("stage-package")) {
-      throw new Error(`${file} ${name}: ${PACKAGE_JOB_CHANGED} (unexpected packaging job)`);
-    }
-  }
-}
-
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
@@ -136,6 +168,372 @@ function readWorkflow(worktree: string, file: string): WorkflowFile {
   } catch (error) {
     throw new Error(`${file} is not valid YAML: ${errorMessage(error)}`);
   }
+}
+
+function workflowFilesIn(worktree: string): string[] {
+  const directory = join(worktree, ".github/workflows");
+  if (!existsSync(directory)) return [];
+  return readdirSync(directory)
+    .filter(name => /\.ya?ml$/.test(name))
+    .sort()
+    .map(name => `.github/workflows/${name}`);
+}
+
+function jobIsPackageProducer(job: WorkflowJob): boolean {
+  return (job.steps ?? []).some(step =>
+    (step.run ?? "").split(/\r?\n/).some(line => {
+      const trimmed = line.trim();
+      return !trimmed.startsWith("#") && /\bnpm\s+pack\b|\bstage-package(?:\.ts)?\b/.test(trimmed);
+    }),
+  );
+}
+
+function normalizeLocalPath(path: string): string {
+  return path.replace(/^\.\//, "").replace(/\/+$/, "");
+}
+
+function walkRelativeFiles(directory: string, base = directory): string[] {
+  const files: string[] = [];
+  for (const entry of readdirSync(directory, { withFileTypes: true })) {
+    const full = join(directory, entry.name);
+    if (entry.isDirectory()) files.push(...walkRelativeFiles(full, base));
+    else files.push(relative(base, full).split("\\").join("/"));
+  }
+  return files.sort();
+}
+
+export function localActionSha256(worktree: string, actionPath: string): string {
+  const directory = join(worktree, actionPath);
+  if (!existsSync(directory) || !lstatSync(directory).isDirectory()) throw new Error(`local action ${actionPath} is missing`);
+  const actionFile = join(directory, "action.yml");
+  const alternate = join(directory, "action.yaml");
+  if (!existsSync(actionFile) && !existsSync(alternate)) throw new Error(`local action ${actionPath} has no action.yml`);
+  const hash = createHash("sha256");
+  for (const file of walkRelativeFiles(directory)) {
+    hash.update(`${actionPath}/${file}\0`);
+    hash.update(readFileSync(join(directory, file)));
+    hash.update("\0");
+  }
+  return hash.digest("hex");
+}
+
+export function reusableWorkflowSha256(worktree: string, workflowPath: string): string {
+  const file = join(worktree, workflowPath);
+  if (!existsSync(file) || !lstatSync(file).isFile()) throw new Error(`reusable workflow ${workflowPath} is missing`);
+  return createHash("sha256").update(readFileSync(file)).digest("hex");
+}
+
+export function workflowJobSha256(worktree: string, workflowPath: string, jobName: string): string {
+  return hashPackageJob(readWorkflow(worktree, workflowPath), jobName);
+}
+
+function workflowMap(worktree: string): Map<string, WorkflowFile> {
+  const out = new Map<string, WorkflowFile>();
+  for (const file of workflowFilesIn(worktree)) out.set(file, readWorkflow(worktree, file));
+  return out;
+}
+
+interface ArtifactUploaders {
+  global: Map<string, ChainJobRef[]>;
+  byFile: Map<string, Map<string, ChainJobRef[]>>;
+}
+
+function addArtifactUploaders(workflows: Map<string, WorkflowFile>): ArtifactUploaders {
+  const global = new Map<string, ChainJobRef[]>();
+  const byFile = new Map<string, Map<string, ChainJobRef[]>>();
+  for (const [file, workflow] of workflows) {
+    const local = new Map<string, ChainJobRef[]>();
+    byFile.set(file, local);
+    for (const [jobName, job] of Object.entries(workflow.jobs ?? {})) {
+      for (const step of job.steps ?? []) {
+        if (!String(step.uses ?? "").startsWith("actions/upload-artifact")) continue;
+        const name = step.with?.name;
+        if (typeof name !== "string" || !name || name.includes("${{")) continue;
+        const ref = { file, job: jobName };
+        global.set(name, [...(global.get(name) ?? []), ref]);
+        local.set(name, [...(local.get(name) ?? []), ref]);
+      }
+    }
+  }
+  return { global, byFile };
+}
+
+function resolveArtifact(name: string, uploaders: ArtifactUploaders, where: string, sameWorkflowFile?: string): ChainJobRef[] {
+  if (!name || name.includes("${{") || name.startsWith("$")) {
+    throw new Error(`${where}: artifact name ${JSON.stringify(name)} cannot be resolved`);
+  }
+  // download-artifact and ci-artifact.ts read artifacts from the same workflow
+  // run; gh run download may read another workflow's run by id.
+  const producers = sameWorkflowFile
+    ? uploaders.byFile.get(sameWorkflowFile)?.get(name)
+    : uploaders.global.get(name);
+  if (!producers || producers.length === 0) {
+    throw new Error(`${where}: artifact name ${JSON.stringify(name)} cannot be resolved`);
+  }
+  return producers;
+}
+
+function extractDownloadedArtifacts(run: string, where: string, uploaders: ArtifactUploaders, workflowFile: string): ChainJobRef[] {
+  const producers: ChainJobRef[] = [];
+  for (const match of run.matchAll(/\bgh\s+run\s+download\b([^\n]*)/g)) {
+    const rest = match[1] ?? "";
+    const named = /\s(?:-n|--name)(?:=|\s+)(?:"([^"]*)"|'([^']*)'|(\S+))/.exec(rest);
+    const name = named?.[1] ?? named?.[2] ?? named?.[3] ?? "";
+    if (!name) throw new Error(`${where}: gh run download artifact name cannot be resolved`);
+    producers.push(...resolveArtifact(name, uploaders, where));
+  }
+  for (const match of run.matchAll(/(?:^|[\s;&|])bun\s+(?:\.\.\/)*scripts\/ci-artifact\.ts(?:\s+([^\s;&|]+))?(?:\s+([^\s;&|]+))?/g)) {
+    const first = (match[1] ?? "").replace(/^["']|["']$/g, "");
+    const second = (match[2] ?? "").replace(/^["']|["']$/g, "");
+    const artifactName = second || first;
+    if (!artifactName) throw new Error(`${where}: ci-artifact.ts artifact name cannot be resolved`);
+    producers.push(...resolveArtifact(artifactName, uploaders, where, workflowFile));
+  }
+  return producers;
+}
+
+const REPO_SCRIPT_RE = /(?:\$GITHUB_WORKSPACE\/|(?:\.\.?\/)+)*([A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_.-]+)*\.(?:[cm]?[jt]sx?|sh|py))/g;
+const BUN_RUN_NAME_RE = /\bbun\s+run\s+([A-Za-z0-9:_-]+)/g;
+
+function directScriptPaths(text: string): string[] {
+  return [...text.matchAll(REPO_SCRIPT_RE)].map(match => match[1]!.split("\\").join("/"));
+}
+
+function collectScriptReferences(
+  text: string,
+  packageScripts: Record<string, string>,
+  out: Set<string>,
+  seenScriptNames = new Set<string>(),
+): void {
+  for (const path of directScriptPaths(text)) out.add(path);
+  for (const match of text.matchAll(BUN_RUN_NAME_RE)) {
+    const name = match[1]!;
+    if (seenScriptNames.has(name)) continue;
+    seenScriptNames.add(name);
+    const command = packageScripts[name];
+    if (command) collectScriptReferences(command, packageScripts, out, seenScriptNames);
+  }
+}
+
+function packageScriptsOf(worktree: string): Record<string, string> {
+  const pkgPath = join(worktree, "package.json");
+  if (!existsSync(pkgPath)) return {};
+  try {
+    const pkg = JSON.parse(readFileSync(pkgPath, "utf8")) as { scripts?: Record<string, unknown> };
+    const out: Record<string, string> = {};
+    for (const [name, command] of Object.entries(pkg.scripts ?? {})) {
+      if (typeof command === "string") out[name] = command;
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+/**
+ * Collect every job in the package chain: package-producing jobs, all jobs
+ * they need transitively, all artifact producer jobs they download from, and
+ * local actions and reusable workflows those jobs use. Any unresolved needs
+ * or artifact name is an error.
+ */
+export function collectPackageChain(worktree: string): PackageChain {
+  const workflows = workflowMap(worktree);
+  const uploaders = addArtifactUploaders(workflows);
+  const queue: ChainJobRef[] = [];
+  for (const [file, workflow] of workflows) {
+    for (const [jobName, job] of Object.entries(workflow.jobs ?? {})) {
+      if (jobIsPackageProducer(job)) queue.push({ file, job: jobName });
+    }
+  }
+  const jobs: string[] = [];
+  const visited = new Set<string>();
+  const localActions = new Set<string>();
+  const reusableWorkflows = new Set<string>();
+  const queued = new Set(queue.map(ref => `${ref.file}#${ref.job}`));
+  const enqueue = (ref: ChainJobRef) => {
+    const key = `${ref.file}#${ref.job}`;
+    if (!queued.has(key)) {
+      queued.add(key);
+      queue.push(ref);
+    }
+  };
+  const addLocalAction = (path: string): void => {
+    if (localActions.has(path)) return;
+    localActionSha256(worktree, path);
+    localActions.add(path);
+    const actionFiles = walkRelativeFiles(join(worktree, path));
+    for (const relativeFile of actionFiles) {
+      if (!/\.(?:ya?ml|json|sh|[cm]?[jt]sx?)$/.test(relativeFile)) continue;
+      const actionPath = join(worktree, path, relativeFile);
+      const text = readFileSync(actionPath, "utf8");
+      for (const match of text.matchAll(/uses:\s*["']?(\.\/\.github\/actions\/[^\s"']+)/g)) {
+        addLocalAction(normalizeLocalPath(match[1]!));
+      }
+    }
+  };
+  const addReusableWorkflow = (path: string): void => {
+    if (reusableWorkflows.has(path)) return;
+    reusableWorkflowSha256(worktree, path);
+    reusableWorkflows.add(path);
+  };
+  while (queue.length > 0) {
+    const ref = queue.shift()!;
+    const key = `${ref.file}#${ref.job}`;
+    if (visited.has(key)) continue;
+    visited.add(key);
+    const workflow = workflows.get(ref.file);
+    const job = workflow?.jobs?.[ref.job];
+    if (!workflow || !job) throw new Error(`package chain job ${ref.file} ${ref.job} cannot be resolved`);
+    jobs.push(key);
+    const where = `${ref.file} ${ref.job}`;
+    for (const need of Array.isArray(job.needs) ? job.needs : job.needs ? [job.needs] : []) {
+      if (!workflow.jobs?.[need]) throw new Error(`${where}: needs ${JSON.stringify(need)} cannot be resolved`);
+      enqueue({ file: ref.file, job: need });
+    }
+    if (job.uses?.startsWith("./.github/workflows/")) addReusableWorkflow(normalizeLocalPath(job.uses));
+    for (const step of job.steps ?? []) {
+      const uses = String(step.uses ?? "").trim();
+      if (uses.startsWith("./.github/actions/")) addLocalAction(normalizeLocalPath(uses));
+      else if (uses.startsWith("./.github/workflows/")) addReusableWorkflow(normalizeLocalPath(uses));
+      else if (uses.startsWith("actions/download-artifact")) {
+        const name = step.with?.name;
+        if (typeof name !== "string") throw new Error(`${where}: download-artifact name cannot be resolved`);
+        for (const producer of resolveArtifact(name, uploaders, where, ref.file)) enqueue(producer);
+      }
+      const run = step.run ?? "";
+      for (const producer of extractDownloadedArtifacts(run, where, uploaders, ref.file)) enqueue(producer);
+      const text = JSON.stringify({ env: step.env, with: step.with, run });
+      for (const match of text.matchAll(/needs\.([A-Za-z0-9_-]+)\.outputs\b/g)) {
+        const target = match[1]!;
+        if (!workflow.jobs?.[target]) throw new Error(`${where}: needs.${target}.outputs cannot be resolved`);
+        enqueue({ file: ref.file, job: target });
+      }
+    }
+  }
+  return {
+    jobs: jobs.sort(),
+    localActions: [...localActions].sort(),
+    reusableWorkflows: [...reusableWorkflows].sort(),
+  };
+}
+
+export function validatePackageChain(worktree: string, pins: PackageChainPins = PACKAGE_CHAIN_PINS): PackageChain {
+  const chain = collectPackageChain(worktree);
+  const workflows = workflowMap(worktree);
+  for (const key of Object.keys(pins.jobs)) {
+    const hash = key.indexOf("#");
+    const file = key.slice(0, hash);
+    const job = key.slice(hash + 1);
+    if (!workflows.has(file)) continue;
+    if (!workflows.get(file)?.jobs?.[job]) throw new Error(`${file.replace(/^\.github\/workflows\//, "")} ${job}: ${PACKAGE_JOB_CHANGED} (job missing)`);
+  }
+  const unknownJobs = chain.jobs.filter(key => !pins.jobs[key]);
+  if (unknownJobs.length > 0) {
+    throw new Error(`unknown job in package chain: ${unknownJobs.join(", ")}`);
+  }
+  for (const action of chain.localActions) {
+    const allowed = pins.localActions[action];
+    if (!allowed) throw new Error(`unknown local action in package chain: ${action}`);
+    const actual = localActionSha256(worktree, action);
+    if (!allowed.includes(actual)) {
+      throw new Error(`local action ${action} changed: ${PACKAGE_JOB_CHANGED} (allowed sha256 ${allowed.join(" | ")}, found ${actual})`);
+    }
+  }
+  for (const reusable of chain.reusableWorkflows) {
+    const allowed = pins.reusableWorkflows[reusable];
+    if (!allowed) throw new Error(`unknown reusable workflow in package chain: ${reusable}`);
+    const actual = reusableWorkflowSha256(worktree, reusable);
+    if (!allowed.includes(actual)) {
+      throw new Error(`reusable workflow ${reusable} changed: ${PACKAGE_JOB_CHANGED} (allowed sha256 ${allowed.join(" | ")}, found ${actual})`);
+    }
+  }
+  for (const key of chain.jobs) {
+    const allowed = pins.jobs[key];
+    if (!allowed) throw new Error(`unknown job in package chain: ${key}`);
+    const hash = key.indexOf("#");
+    const file = key.slice(0, hash);
+    const job = key.slice(hash + 1);
+    const actual = hashPackageJob(workflows.get(file)!, job);
+    if (!allowed.includes(actual)) {
+      throw new Error(`${file.replace(/^\.github\/workflows\//, "")} ${job}: ${PACKAGE_JOB_CHANGED} (allowed sha256 ${allowed.join(" | ")}, found ${actual})`);
+    }
+  }
+  return chain;
+}
+
+function resolveRelativeImport(from: string, specifier: string, worktree: string): string | null {
+  if (!specifier.startsWith(".")) return null;
+  const base = posix.normalize(posix.join(posix.dirname(from), specifier));
+  if (base.startsWith("..")) return null;
+  const candidates = [base, `${base}.ts`, `${base}.tsx`, `${base}.js`, `${base}.mjs`, `${base}.cjs`, `${base}/index.ts`, `${base}/index.js`];
+  for (const candidate of candidates) {
+    const full = join(worktree, candidate);
+    if (existsSync(full) && lstatSync(full).isFile()) return candidate;
+  }
+  return null;
+}
+
+function buildCoveredScripts(worktree: string, packageScripts: Record<string, string>): { covered: Set<string>; entries: Set<string> } {
+  const entries = new Set<string>();
+  if (packageScripts.build) collectScriptReferences(packageScripts.build, packageScripts, entries);
+  entries.add("scripts/stage-package.ts");
+  entries.add("scripts/package-stage.ts");
+  entries.add("scripts/package-styles.ts");
+  const covered = new Set<string>();
+  const queue = [...entries];
+  const importPattern = /(?:from\s+|import\s*\(\s*|import\s+|require\s*\(\s*)["'](\.[^"']+)["']/g;
+  while (queue.length > 0) {
+    const path = queue.shift()!;
+    if (covered.has(path)) continue;
+    const full = join(worktree, path);
+    if (!existsSync(full) || !lstatSync(full).isFile()) continue;
+    covered.add(path);
+    if (!/\.(?:[cm]?[jt]sx?)$/.test(path)) continue;
+    const text = readFileSync(full, "utf8");
+    for (const match of text.matchAll(importPattern)) {
+      const resolved = resolveRelativeImport(path, match[1]!, worktree);
+      if (resolved && !covered.has(resolved)) queue.push(resolved);
+    }
+  }
+  return { covered, entries };
+}
+
+export function collectChainScripts(worktree: string, chain: PackageChain): ChainScripts {
+  const packageScripts = packageScriptsOf(worktree);
+  const referenced = new Set<string>();
+  const workflows = workflowMap(worktree);
+  for (const key of chain.jobs) {
+    const hash = key.indexOf("#");
+    const file = key.slice(0, hash);
+    const jobName = key.slice(hash + 1);
+    const job = workflows.get(file)?.jobs?.[jobName];
+    for (const step of job?.steps ?? []) {
+      collectScriptReferences(step.run ?? "", packageScripts, referenced);
+    }
+  }
+  for (const action of chain.localActions) {
+    const directory = join(worktree, action);
+    for (const file of walkRelativeFiles(directory)) {
+      if (!/\.(?:ya?ml|json|sh|[cm]?[jt]sx?)$/.test(file)) continue;
+      collectScriptReferences(readFileSync(join(directory, file), "utf8"), packageScripts, referenced);
+    }
+  }
+  for (const reusable of chain.reusableWorkflows) {
+    const file = join(worktree, reusable);
+    if (existsSync(file)) collectScriptReferences(readFileSync(file, "utf8"), packageScripts, referenced);
+  }
+  const { covered: coveredAll, entries } = buildCoveredScripts(worktree, packageScripts);
+  // Scripts under scripts/ touched by build/stage, plus build/stage entry
+  // points wherever they live, are covered by the packed comparison. Other
+  // repository scripts called by chain jobs must match between commits.
+  const covered = [...coveredAll].filter(path => path.startsWith("scripts/") || entries.has(path)).sort();
+  const hashes: Record<string, string> = {};
+  for (const path of [...new Set([...referenced, ...covered])].sort()) {
+    const full = join(worktree, path);
+    if (!existsSync(full) || !lstatSync(full).isFile()) continue;
+    hashes[path] = createHash("sha256").update(readFileSync(full)).digest("hex");
+  }
+  return { hashes, covered };
 }
 
 const STAGE_RUN = "bun scripts/stage-package.ts";
@@ -304,12 +702,12 @@ function validateReleaseCandidate(workflow: WorkflowFile, ciWorkflow: WorkflowFi
  * commit's own worktree. Manifest commands are also read through the existing
  * package-fixture helper, so the deleted manifest fields stay the workflow's.
  */
-async function assertPublishPackingContract(worktree: string): Promise<PublishPipeline> {
+async function assertPublishPackingContract(worktree: string): Promise<{ pipeline: PublishPipeline; chain: PackageChain }> {
+  // Chain resolution happens from the workflow files in this worktree:
+  // package-producing jobs, transitive needs, artifact producers they download
+  // from, local actions and reusable workflows.
+  const chain = validatePackageChain(worktree);
   const workflow = readWorkflow(worktree, ".github/workflows/publish.yml");
-  assertNoUnexpectedPackagingJobs(workflow, "publish.yml", new Set(Object.keys(PUBLISH_JOB_SHA256)));
-  assertPackageJobUnchanged(workflow, "verify", PUBLISH_JOB_SHA256.verify, "publish.yml verify");
-  assertPackageJobUnchanged(workflow, "release-verify", PUBLISH_JOB_SHA256["release-verify"], "publish.yml release-verify");
-  assertPackageJobUnchanged(workflow, "preview-verify", PUBLISH_JOB_SHA256["preview-verify"], "publish.yml preview-verify");
   const tagPipeline = validatePackagingJob(workflow, "verify", false);
   const stablePipeline = validatePackagingJob(workflow, "release-verify", true);
   if (tagPipeline.stageRun !== stablePipeline.stageRun ||
@@ -318,8 +716,6 @@ async function assertPublishPackingContract(worktree: string): Promise<PublishPi
     throw new Error(`publish.yml verify and release-verify packaging steps differ: ${PACKAGE_JOB_CHANGED}`);
   }
   const ciWorkflow = readWorkflow(worktree, ".github/workflows/ci.yml");
-  assertNoUnexpectedPackagingJobs(ciWorkflow, "ci.yml", new Set(["package", "identity"]));
-  assertPackageJobUnchanged(ciWorkflow, "package", CI_PACKAGE_JOB_SHA256, "ci.yml package");
   validateReleaseCandidate(workflow, ciWorkflow, stablePipeline.manifestRun);
   const original = process.cwd();
   process.chdir(worktree);
@@ -331,7 +727,7 @@ async function assertPublishPackingContract(worktree: string): Promise<PublishPi
   } finally {
     process.chdir(original);
   }
-  return tagPipeline;
+  return { pipeline: tagPipeline, chain };
 }
 
 function git(args: string[], cwd: string): string {
@@ -364,7 +760,8 @@ async function buildPackage(commit: string, repo: string): Promise<BuiltPackage>
   const worktree = join(parent, "wt");
   try {
     git(["worktree", "add", "--detach", worktree, commit], repo);
-    const pipeline = await assertPublishPackingContract(worktree);
+    const { pipeline, chain } = await assertPublishPackingContract(worktree);
+    const chainScripts = collectChainScripts(worktree, chain);
     if (["bun.lock", "bun.lockb"].some(lockfile => existsSync(join(worktree, lockfile)))) {
       try {
         await run(["bun", "install", "--frozen-lockfile"], worktree);
@@ -401,7 +798,7 @@ async function buildPackage(commit: string, repo: string): Promise<BuiltPackage>
     if (entries.length === 0 || !entries.some(entry => entry.startsWith("package/") && !entry.endsWith("/"))) {
       throw new Error(`empty tarball at ${commit.slice(0, 12)}: no packaged files`);
     }
-    return { commit, bytes: Buffer.from(bytes), sha512: sha512(bytes) };
+    return { commit, bytes: Buffer.from(bytes), sha512: sha512(bytes), chainScripts };
   } finally {
     try { git(["worktree", "remove", "--force", worktree], repo); }
     catch { rmSync(parent, { recursive: true, force: true }); }
@@ -622,6 +1019,28 @@ function compareTarballs(without: BuiltPackage, withTooling: BuiltPackage): Comp
   }
 }
 
+function auditChainScripts(without: BuiltPackage, withTooling: BuiltPackage): {
+  uncoveredChanged: string[];
+  summary: string;
+} {
+  const paths = [...new Set([
+    ...Object.keys(without.chainScripts.hashes),
+    ...Object.keys(withTooling.chainScripts.hashes),
+    ...without.chainScripts.covered,
+    ...withTooling.chainScripts.covered,
+  ])].sort();
+  const covered = new Set([...without.chainScripts.covered, ...withTooling.chainScripts.covered]);
+  const uncoveredChanged: string[] = [];
+  const descriptions: string[] = [];
+  for (const path of paths) {
+    const changed = (without.chainScripts.hashes[path] ?? null) !== (withTooling.chainScripts.hashes[path] ?? null);
+    const isCovered = covered.has(path);
+    if (changed && !isCovered) uncoveredChanged.push(path);
+    descriptions.push(`${path} [${isCovered ? "covered by packed comparison" : "must match between commits"}]`);
+  }
+  return { uncoveredChanged, summary: descriptions.join(", ") };
+}
+
 function usage(): never {
   console.error("usage: bun scripts/release/check-package-neutral.ts <without-commit> <with-tooling-commit>");
   process.exit(1);
@@ -636,6 +1055,12 @@ async function main(): Promise<void> {
   if (withoutCommit === withCommit) throw new Error(`identical input commits: ${withoutCommit}`);
   const without = await buildPackage(withoutCommit, repo);
   const withTooling = await buildPackage(withCommit, repo);
+  const scriptAudit = auditChainScripts(without, withTooling);
+  const scriptSummary = `package neutral: chain scripts: ${scriptAudit.summary || "none"}`;
+  if (scriptAudit.uncoveredChanged.length > 0) {
+    console.error(scriptSummary);
+    throw new Error(`script ${scriptAudit.uncoveredChanged.join(", ")} differs between commits and is not covered by the packed comparison`);
+  }
   const { differences, catalogueSourceCommit } = compareTarballs(without, withTooling);
   const sameTarball = without.sha512 === withTooling.sha512;
   const suffix = catalogueSourceCommit
@@ -643,12 +1068,14 @@ async function main(): Promise<void> {
     : "";
   if (differences.length === 0 && sameTarball) {
     console.log(`package neutral: identical (${withoutCommit.slice(0, 12)} and ${withCommit.slice(0, 12)} have the same tarball sha512 ${without.sha512})`);
+    console.log(scriptSummary);
     return;
   }
   if (differences.length === 0 && catalogueSourceCommit) {
     console.log(`package neutral: sourceCommit only (${withoutCommit.slice(0, 12)} vs ${withCommit.slice(0, 12)})${suffix}`);
     console.log(`without-tooling sha512: ${without.sha512}`);
     console.log(`with-tooling sha512:    ${withTooling.sha512}`);
+    console.log(scriptSummary);
     return;
   }
   if (differences.length === 1 && differences[0]!.kind === "changed" && differences[0]!.file === README_FILE &&
@@ -657,6 +1084,7 @@ async function main(): Promise<void> {
     console.log(`without-tooling sha512: ${without.sha512}`);
     console.log(`with-tooling sha512:    ${withTooling.sha512}`);
     console.log(differences[0]!.detail);
+    console.log(scriptSummary);
     return;
   }
   console.error(`package neutral: FAILED (${withoutCommit.slice(0, 12)} vs ${withCommit.slice(0, 12)})${suffix}`);
@@ -664,6 +1092,7 @@ async function main(): Promise<void> {
   console.error(`with-tooling sha512:    ${withTooling.sha512}`);
   if (differences.length === 0) console.error("tarball bytes differ, but every unpacked file is identical (archive metadata differs)");
   else for (const difference of differences) console.error(difference.detail);
+  console.error(scriptSummary);
   process.exit(1);
 }
 

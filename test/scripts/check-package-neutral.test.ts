@@ -2,7 +2,8 @@ import { describe, expect, test } from "bun:test";
 import { execFileSync, spawnSync } from "node:child_process";
 import { chmodSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
+import { localActionSha256, validatePackageChain, workflowJobSha256 } from "../../scripts/release/check-package-neutral";
 
 const repoRoot = resolve(import.meta.dir, "../..");
 const script = resolve(repoRoot, "scripts/release/check-package-neutral.ts");
@@ -22,8 +23,19 @@ const basePackage = {
 const realPublishWorkflow = readFileSync(join(repoRoot, ".github/workflows/publish.yml"), "utf8");
 const realCiWorkflow = readFileSync(join(repoRoot, ".github/workflows/ci.yml"), "utf8");
 
-// Exact origin/main (83ba1b2bf) versions of the two differing steps (works even in shallow clones).
-const mainPublishWorkflow = realPublishWorkflow.replace(
+function mainWorkflow(file: string): string | null {
+  try {
+    return execFileSync("git", ["show", `origin/main:${file}`], { cwd: repoRoot, encoding: "utf8" }).toString();
+  } catch {
+    return null;
+  }
+}
+const realMainPublish = mainWorkflow(".github/workflows/publish.yml");
+const realMainCi = mainWorkflow(".github/workflows/ci.yml");
+const mainWorkflowsAvailable = realMainPublish !== null && realMainCi !== null;
+
+// Exact origin/main (83ba1b2bf) versions of the two differing steps (fallback for shallow clones).
+const fallbackMainPublishWorkflow = realPublishWorkflow.replace(
 `          for delay in 15 30 0; do
             if bunx playwright install --with-deps chromium; then
               break
@@ -39,7 +51,9 @@ const mainPublishWorkflow = realPublishWorkflow.replace(
 `          bunx playwright install --with-deps chromium`,
 );
 
-const mainCiWorkflow = realCiWorkflow.replace(
+const nextCiLabels = "${{ (github.event.label.name == 'full-ci' || contains(github.event.pull_request.labels.*.name, 'full-ci')) && 'full-ci' || '' }}";
+const mainCiLabels = "${{ join(github.event.pull_request.labels.*.name, ' ') }}";
+const fallbackMainCiWorkflow = realCiWorkflow.replace(
 `            pulls=$(gh api "repos/$GITHUB_REPOSITORY/commits/$sha/pulls")
             merged_found=$(jq -r --arg sha "$sha" --arg branch "$branch" '[.[] | select(.merged_at != null and .merge_commit_sha == $sha and .base.ref == $branch)] | length' <<< "$pulls")
             if [ "$merged_found" -gt 0 ]; then
@@ -60,7 +74,9 @@ const mainCiWorkflow = realCiWorkflow.replace(
 `            gh api "repos/$GITHUB_REPOSITORY/commits/$sha/pulls" |
               jq -r --arg sha "$sha" --arg branch "$branch" '[.[] | select(.merged_at != null and .merge_commit_sha == $sha and .base.ref == $branch) | .body // ""][0] // ""' \\
               > analysis/size-push-pr-body.txt`,
-);
+).replaceAll(nextCiLabels, mainCiLabels);
+const mainPublishWorkflow = realMainPublish ?? fallbackMainPublishWorkflow;
+const mainCiWorkflow = realMainCi ?? fallbackMainCiWorkflow;
 
 const catalogueBuild = (note?: string) => `import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -70,7 +86,7 @@ const commit = process.env.MTRL_CATALOGUE_COMMIT ?? execFileSync("git", ["rev-pa
 writeFileSync("dist/tokens/catalogue.json", JSON.stringify({ sourceCommit: commit${note ? `, note: ${JSON.stringify(note)}` : ""} }) + "\\n");
 `;
 
-function writeFixtureFiles(repo: string, packageJson: typeof basePackage, options: { build?: string; readme?: string; source?: string; workflow?: string; ciWorkflow?: string } = {}) {
+function writeFixtureFiles(repo: string, packageJson: typeof basePackage, options: { build?: string; readme?: string; source?: string; workflow?: string; ciWorkflow?: string; extraFiles?: Record<string, string> } = {}) {
   mkdirSync(join(repo, "src/styles"), { recursive: true });
   mkdirSync(join(repo, ".github/workflows"), { recursive: true });
   mkdirSync(join(repo, "scripts"), { recursive: true });
@@ -85,6 +101,10 @@ function writeFixtureFiles(repo: string, packageJson: typeof basePackage, option
   // Use the repository's real staging entry point and helpers in the fixture.
   for (const file of ["scripts/stage-package.ts", "scripts/package-stage.ts", "scripts/package-styles.ts"]) {
     writeFileSync(join(repo, file), readFileSync(join(repoRoot, file), "utf8"));
+  }
+  for (const [file, content] of Object.entries(options.extraFiles ?? {})) {
+    mkdirSync(join(repo, dirname(file)), { recursive: true });
+    writeFileSync(join(repo, file), content);
   }
 }
 
@@ -102,9 +122,9 @@ function git(repo: string, args: string[]): string {
   }).trim();
 }
 
-function fixtureRepo(options: { build?: string; workflow?: string; ciWorkflow?: string } = {}): { repo: string; base: string } {
+function fixtureRepo(options: { build?: string; workflow?: string; ciWorkflow?: string; extraFiles?: Record<string, string> } = {}): { repo: string; base: string } {
   const repo = mkdtempSync(join(tmpdir(), "package-neutral-test-"));
-  writeFixtureFiles(repo, basePackage, { build: options.build, workflow: options.workflow, ciWorkflow: options.ciWorkflow });
+  writeFixtureFiles(repo, basePackage, { build: options.build, workflow: options.workflow, ciWorkflow: options.ciWorkflow, extraFiles: options.extraFiles });
   git(repo, ["init", "-q"]);
   git(repo, ["add", "-A"]);
   git(repo, ["commit", "-qm", "base"]);
@@ -124,7 +144,7 @@ function check(repo: string, base: string, head: string): { status: number; stdo
 }
 
 describe("check-package-neutral", () => {
-  test("passes for a scripts-only package.json change", () => {
+  test("passes for a scripts-only package.json change with origin/next's real workflow files", () => {
     const { repo, base } = fixtureRepo();
     try {
       const head = commit(repo, "scripts only", () => {
@@ -135,6 +155,8 @@ describe("check-package-neutral", () => {
       const result = check(repo, base, head);
       expect(result.status, result.stderr).toBe(0);
       expect(result.stdout).toContain("package neutral: identical");
+      expect(result.stdout).toContain("package neutral: chain scripts:");
+      expect(result.stdout).toContain("scripts/stage-package.ts [covered by packed comparison]");
     } finally {
       rmSync(repo, { recursive: true, force: true });
     }
@@ -482,6 +504,7 @@ writeFileSync(\`\${PACKAGE_STAGE}/dist/only-in-head.txt\`, "changed stager\\n");
   }, 60_000);
 
   test("passes with origin/main's real publish.yml and ci.yml workflow jobs", () => {
+    if (!mainWorkflowsAvailable) return;
     const { repo, base } = fixtureRepo({ workflow: mainPublishWorkflow, ciWorkflow: mainCiWorkflow });
     try {
       const head = commit(repo, "scripts only on main workflows", () => {
@@ -498,6 +521,7 @@ writeFileSync(\`\${PACKAGE_STAGE}/dist/only-in-head.txt\`, "changed stager\\n");
   }, 60_000);
 
   test("fails when one byte changes in origin/main's publish.yml or ci.yml jobs", () => {
+    if (!mainWorkflowsAvailable) return;
     const { repo, base } = fixtureRepo({ workflow: mainPublishWorkflow, ciWorkflow: mainCiWorkflow });
     try {
       const pubHead = commit(repo, "one byte change in main preview-verify", () => {
@@ -526,6 +550,139 @@ writeFileSync(\`\${PACKAGE_STAGE}/dist/only-in-head.txt\`, "changed stager\\n");
       rmSync(repo, { recursive: true, force: true });
     }
   }, 60_000);
+
+  test("fails when only the ci build job changes", () => {
+    const { repo, base } = fixtureRepo();
+    try {
+      const head = commit(repo, "build job change", () => {
+        const path = join(repo, ".github/workflows/ci.yml");
+        const workflow = readFileSync(path, "utf8");
+        writeFileSync(
+          path,
+          workflow.replace(
+            "MTRL_CATALOGUE_INPUT_GRAPH: analysis/catalogue-identity-inputs.json",
+            "MTRL_CATALOGUE_INPUT_GRAPH: analysis/catalogue-identity-inputs-v2.json",
+          ),
+        );
+      });
+      const result = check(repo, base, head);
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain("ci.yml build");
+      expect(result.stderr).toContain("the package job changed: update this check first");
+    } finally {
+      rmSync(repo, { recursive: true, force: true });
+    }
+  }, 60_000);
+
+  test("fails when a new job is inserted in between", () => {
+    const { repo, base } = fixtureRepo();
+    try {
+      const head = commit(repo, "new job in chain", () => {
+        const path = join(repo, ".github/workflows/ci.yml");
+        const workflow = readFileSync(path, "utf8");
+        writeFileSync(
+          path,
+          workflow.replace(
+            "  build:\n    needs: changes\n",
+            "  prepare:\n    needs: changes\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo prepare\n  build:\n    needs: [changes, prepare]\n",
+          ),
+        );
+      });
+      const result = check(repo, base, head);
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain("unknown job in package chain");
+      expect(result.stderr).toContain("ci.yml#prepare");
+    } finally {
+      rmSync(repo, { recursive: true, force: true });
+    }
+  }, 60_000);
+
+  test("fails when an uploaded artifact is renamed", () => {
+    const { repo, base } = fixtureRepo();
+    try {
+      const head = commit(repo, "renamed artifact", () => {
+        const path = join(repo, ".github/workflows/ci.yml");
+        const workflow = readFileSync(path, "utf8");
+        writeFileSync(path, workflow.replace("          name: dist\n", "          name: dist-renamed\n"));
+      });
+      const result = check(repo, base, head);
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain('artifact name "dist" cannot be resolved');
+    } finally {
+      rmSync(repo, { recursive: true, force: true });
+    }
+  }, 60_000);
+
+  test("fails when a chain need cannot be resolved", () => {
+    const { repo, base } = fixtureRepo();
+    try {
+      const head = commit(repo, "unresolved need", () => {
+        const path = join(repo, ".github/workflows/ci.yml");
+        const workflow = readFileSync(path, "utf8");
+        writeFileSync(path, workflow.replace("  build:\n    needs: changes\n", "  build:\n    needs: [changes, missing]\n"));
+      });
+      const result = check(repo, base, head);
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain('needs "missing" cannot be resolved');
+    } finally {
+      rmSync(repo, { recursive: true, force: true });
+    }
+  }, 60_000);
+
+  test("passes when a covered build script changes without changing the packed package", () => {
+    const { repo, base } = fixtureRepo();
+    try {
+      const head = commit(repo, "covered build script comment", () => {
+        const path = join(repo, "build-fixture.ts");
+        writeFileSync(path, "// covered by the packed comparison\n" + readFileSync(path, "utf8"));
+      });
+      const result = check(repo, base, head);
+      expect(result.status, result.stderr).toBe(0);
+      expect(result.stdout).toContain("package neutral: identical");
+      expect(result.stdout).toContain("build-fixture.ts [covered by packed comparison]");
+    } finally {
+      rmSync(repo, { recursive: true, force: true });
+    }
+  }, 60_000);
+
+  test("fails when a non-covered repository script called by a chain job changes", () => {
+    const { repo, base } = fixtureRepo({ extraFiles: { "scripts/ci-artifact.ts": "// base\n" } });
+    try {
+      const head = commit(repo, "non-covered script change", () => {
+        writeFileSync(join(repo, "scripts/ci-artifact.ts"), "// head\n");
+      });
+      const result = check(repo, base, head);
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain("scripts/ci-artifact.ts");
+      expect(result.stderr).toContain("not covered by the packed comparison");
+    } finally {
+      rmSync(repo, { recursive: true, force: true });
+    }
+  }, 60_000);
+
+  test("fails when a local action used by a chain job changes", () => {
+    const dir = mkdtempSync(join(tmpdir(), "package-neutral-action-"));
+    try {
+      mkdirSync(join(dir, ".github/workflows"), { recursive: true });
+      mkdirSync(join(dir, ".github/actions/demo"), { recursive: true });
+      const action = (message: string) => `name: Demo\ndescription: Demo\nruns:\n  using: composite\n  steps:\n    - run: echo ${message}\n      shell: bash\n`;
+      writeFileSync(join(dir, ".github/actions/demo/action.yml"), action("base"));
+      writeFileSync(
+        join(dir, ".github/workflows/publish.yml"),
+        "name: Publish\non: workflow_dispatch\njobs:\n  verify:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: ./.github/actions/demo\n      - name: Stage the published tree\n        run: bun scripts/stage-package.ts\n      - name: Pack the tarball\n        working-directory: .package-stage\n        run: npm pack --pack-destination ..\n",
+      );
+      const pins = {
+        jobs: { ".github/workflows/publish.yml#verify": [workflowJobSha256(dir, ".github/workflows/publish.yml", "verify")] },
+        localActions: { ".github/actions/demo": [localActionSha256(dir, ".github/actions/demo")] },
+        reusableWorkflows: {},
+      };
+      expect(validatePackageChain(dir, pins).localActions).toEqual([".github/actions/demo"]);
+      writeFileSync(join(dir, ".github/actions/demo/action.yml"), action("changed"));
+      expect(() => validatePackageChain(dir, pins)).toThrow(/local action \.github\/actions\/demo changed/);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
 
   test("fails when a commit changes bun.lock", () => {
     const { repo, base } = fixtureRepo();
