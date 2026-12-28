@@ -376,6 +376,17 @@ export function normalizeReleasePull(p: any) {
   };
 }
 
+export function stripAbsentReviewFlags(reviews: any[]): any[] {
+  return reviews.map(review => {
+    if (review && typeof review === "object" && review.isMinimized === ABSENT) {
+      const copy = { ...review };
+      delete copy.isMinimized;
+      return copy;
+    }
+    return review;
+  });
+}
+
 export function normalizeCarriedPull(p: any) {
   return {
     number: p.number,
@@ -935,6 +946,7 @@ async function freezeEntry(number: number, recorder: Recorder) {
   if (isAbsent(commentsStored)) throw new RecorderError(`issues/${number}/comments`, "returned absent");
   const reviewsStored = await recorder.pullReviews(number);
   if (isAbsent(reviewsStored)) throw new RecorderError(`pulls/${number}/reviews`, "returned absent");
+  const storedReviews = frozenEvidence(reviewsStored) ?? [];
   const commitsResult = await readPullCommits(number, rawPull.commits);
   if (commitsResult.status === "absent") throw new RecorderError(`pulls/${number}/commits`, "returned 404/410 for required pull commits");
   const filesResult = await readPullFiles(number, rawPull.changed_files);
@@ -970,7 +982,7 @@ async function freezeEntry(number: number, recorder: Recorder) {
     ...(lists.removedFiles.length ? { removedFiles: lists.removedFiles } : {}),
     commits: commitsResult.value,
     comments: frozenEvidence(commentsStored) ?? [],
-    reviews: frozenEvidence(reviewsStored) ?? [],
+    reviews: stripAbsentReviewFlags(storedReviews),
     compare: async (base, head) => guarded(async () => {
       const key = `${base}...${head}`;
       const stored = await recorder.compare(base, head);
@@ -1049,7 +1061,7 @@ async function freezeEntry(number: number, recorder: Recorder) {
     number,
     pull,
     comments: frozenEvidence(commentsStored) ?? [],
-    reviews: frozenEvidence(reviewsStored) ?? [],
+    reviews: storedReviews,
     commits: commitsResult.value,
     changedFiles: lists.changedFiles,
     ...(lists.removedFiles.length ? { removedFiles: lists.removedFiles } : {}),
