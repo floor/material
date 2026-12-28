@@ -1629,6 +1629,75 @@ describe("merge evidence", () => {
     expect((await statusFor("Fixes #7\n\nCarries #501"))?.state).toBe("failure");
   });
 
+  test("outside claims respect the cap, waiting expiry and release promotions into main", async () => {
+    const outsidePullBase = {
+      number: 500,
+      state: "open",
+      head: { sha: "9".repeat(40) },
+      user: { login: "alice-contributor", type: "User" },
+      author_association: "FIRST_TIME_CONTRIBUTOR",
+      base: { repo: { full_name: rules.repository } },
+    };
+    const ownOpen = { number: fixture.pull.number, state: "open", head: { sha: fixture.head } };
+    const statusFor = async (
+      pullPatch: Record<string, unknown>,
+      outsidePull: Record<string, unknown>,
+      activity?: { comments?: unknown[]; reviews?: unknown[]; commits?: unknown[] },
+    ) => {
+      let post: { state?: string; description?: string } | undefined;
+      await withMockGitHub(
+        (req, url) => {
+          if (activity) {
+            if (url.pathname.endsWith("/issues/500/comments")) return Response.json(activity.comments ?? []);
+            if (url.pathname.endsWith("/pulls/500/reviews")) return Response.json(activity.reviews ?? []);
+            if (url.pathname.endsWith("/pulls/500/commits")) return Response.json(activity.commits ?? []);
+          }
+          return defaultMockHandler({
+            pullResponses: () => Response.json({ ...clone(fixture.pull), ...pullPatch }),
+            openPullsResponse: () => Response.json([ownOpen, outsidePull]),
+          })(req, url);
+        },
+        async (env, calls) => {
+          expect(await main(env)).toBe(0);
+          post = calls.find(c => c.method === "POST" && c.path.includes(`/statuses/${fixture.head}`))?.body as typeof post;
+        },
+      );
+      return post;
+    };
+
+    const sixLinks = "Fixes #7, #8, #9, #10, #11, #12";
+    expect((await statusFor({ body: "Fixes #7" }, { ...outsidePullBase, body: sixLinks }))?.state).toBe("success");
+    expect((await statusFor({ body: "Fixes #1, #2, #3, #4, #5, #7" }, { ...outsidePullBase, body: "Fixes #7" }))?.state).toBe("success");
+
+    const day = 24 * 60 * 60 * 1000;
+    const old = new Date(Date.now() - 20 * day).toISOString();
+    const recent = new Date(Date.now() - 2 * day).toISOString();
+    const waitingPull = { ...outsidePullBase, body: "Refs #7", labels: [{ name: "outside/waiting-on-author" }], created_at: old };
+    const commit = { sha: "8".repeat(40), commit: { message: "change", committer: { date: old }, author: { date: old } } };
+    const expiredActivity = {
+      comments: [{ user: { login: "floor", type: "User" }, body: "State: waiting-on-author", created_at: old }],
+      commits: [commit],
+    };
+    expect((await statusFor({ body: "Fixes #7" }, waitingPull, expiredActivity))?.state).toBe("success");
+    const recentActivity = {
+      comments: [{ user: { login: "floor", type: "User" }, body: "State: waiting-on-author", created_at: recent }],
+      commits: [commit],
+    };
+    expect((await statusFor({ body: "Fixes #7" }, waitingPull, recentActivity))?.state).toBe("failure");
+
+    const releasePull = {
+      ...clone(fixture.pull),
+      body: "Fixes #7",
+      base: { ...clone(fixture.pull.base), ref: "main" },
+      head: { ...clone(fixture.pull.head), ref: "release/3.24.0" },
+      commits: 1,
+    };
+    const baseline = await verifyEvidence(input({ pull: releasePull }));
+    const claimed = await verifyEvidence(input({ pull: releasePull, openPulls: [{ ...outsidePullBase, body: "Fixes #7" }] }));
+    expect(claimed.gaps).toEqual(baseline.gaps);
+    expect(claimed.gaps.join("\n")).not.toContain("#500");
+  });
+
   test("every PR is reviewed by exactly one of the merge-evidence and three-lab policies", async () => {
     const { outsideState } = await import("../../scripts/outside-pr-state");
     for (const author_association of ["OWNER", "MEMBER", "COLLABORATOR", "CONTRIBUTOR", "FIRST_TIME_CONTRIBUTOR", "NONE"]) {
