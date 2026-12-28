@@ -10,6 +10,7 @@ import { addClass } from "./classes";
 import { safeUrl, URL_ATTRIBUTES } from "../utils/url";
 
 import { setHTML } from "./html";
+import type { WithElementOptions } from "../compose/component";
 /**
  * Event handler function type
  */
@@ -116,52 +117,92 @@ export interface EventHandlerStorage {
   [eventName: string]: EventHandler;
 }
 
+/** Elements whose `name` means something (kept identical to createElement). */
+const NAMEABLE_TAGS = new Set("button fieldset form iframe img input map meta object output select slot textarea".split(" "));
+
+
+export const setupEventForwarding = (
+  element: HTMLElement | SVGElement,
+  forwardEvents: Record<string, EventCondition>,
+  context: (ElementContext & object) | undefined,
+): void => {
+  if (!forwardEvents || !(context?.emit || context?.on)) return;
+
+  element.__eventHandlers = {};
+
+  for (const nativeEvent in forwardEvents) {
+    const eventConfig = forwardEvents[nativeEvent];
+    const handler = (event: Event) => {
+      let forward: unknown = eventConfig;
+      if (typeof eventConfig === "function") {
+        try {
+          forward = eventConfig({ ...context, element }, event);
+        } catch (error) {
+          console.warn(`Error in event condition for ${nativeEvent}:`, error);
+          forward = false;
+        }
+      }
+      if (forward && context.emit) {
+        context.emit(nativeEvent, { event, element, originalEvent: event });
+      }
+    };
+
+    element.__eventHandlers[nativeEvent] = handler;
+    element.addEventListener(nativeEvent, handler,
+      nativeEvent === "touchstart" || nativeEvent === "touchmove" ? { passive: true } : undefined);
+  }
+};
+
+/**
+ * Remove event handlers from an element.
+ * @param element - Element to clean up
+ */
+export const removeEventHandlers = (
+  element: HTMLElement | SVGElement,
+): void => {
+  const handlers = element.__eventHandlers;
+  if (handlers) {
+    for (const event in handlers) {
+      element.removeEventListener(event, handlers[event]);
+    }
+    delete element.__eventHandlers;
+  }
+};
+
+export const applyElementOptions = (
+  element: HTMLElement,
+  options: WithElementOptions,
+  classSource: string | string[] | undefined,
+): void => {
+  if (options.id) element.id = options.id;
+  if (options.name && NAMEABLE_TAGS.has(element.localName)) {
+    element.setAttribute("name", options.name);
+  }
+  if (options.title) element.title = options.title;
+  if (options.tabIndex !== undefined) element.tabIndex = options.tabIndex;
+  if (options.style) Object.assign(element.style, options.style);
+
+  if (options.role) element.setAttribute("role", options.role);
+  if (options.ariaLabel) element.setAttribute("aria-label", options.ariaLabel);
+  if (options.ariaDescribedBy) element.setAttribute("aria-describedby", options.ariaDescribedBy);
+  if (options.ariaLabelledBy) element.setAttribute("aria-labelledby", options.ariaLabelledBy);
+  if (options.ariaHidden !== undefined) {
+    element.setAttribute("aria-hidden", String(options.ariaHidden));
+  }
+
+  if (classSource) addClass(element, classSource);
+
+  if (options.data) Object.assign(element.dataset, options.data);
+  if (options.attributes) setAttributes(element, options.attributes);
+};
+
+
 /**
  * Attribute names that install an event handler. Refused by the options spread.
  */
 const EVENT_HANDLER_ATTRIBUTE = /^on[a-z]/i;
 
-/**
- * Elements whose `name` means something: form-associated elements, plus the
- * few others HTML defines it for. On any other tag the attribute is invalid,
- * and worse than inert -- `form.querySelector('[name="x"]')` and
- * `document.getElementsByName` find a component's root div before the input
- * that actually submits the value.
- */
-const NAMEABLE_TAGS = new Set([
-  "button", "fieldset", "form", "iframe", "img", "input",
-  "map", "meta", "object", "output", "select", "slot", "textarea",
-]);
-
-const RESERVED_OPTIONS: Record<string, unknown> = {
-  __proto__: null,
-  tag: true,
-  container: true,
-  html: true,
-  text: true,
-  id: true,
-  name: true,
-  title: true,
-  tabIndex: true,
-  style: true,
-  role: true,
-  ariaLabel: true,
-  ariaDescribedBy: true,
-  ariaLabelledBy: true,
-  ariaHidden: true,
-  data: true,
-  class: true,
-  className: true,
-  attributes: true,
-  forwardEvents: true,
-  onCreate: true,
-  context: true,
-};
-
-/**
- * Touch events that should use passive listeners for better scroll performance
- */
-const PASSIVE_TOUCH_EVENTS = new Set(["touchstart", "touchmove"]);
+const RESERVED_OPTIONS = new Set("tag container html text id name title tabIndex style role ariaLabel ariaDescribedBy ariaLabelledBy ariaHidden data class className attributes forwardEvents onCreate context".split(" "));
 
 /**
  * What `forwardEvents` hands the component's emitter.
@@ -191,50 +232,6 @@ export interface ForwardedEventPayload<
 }
 
 /**
- * Set up event forwarding for an element
- */
-const setupEventForwarding = (
-  element: HTMLElement | SVGElement,
-  forwardEvents: Record<string, EventCondition>,
-  context: ElementContext | undefined,
-): void => {
-  if (!forwardEvents || (!context?.emit && !context?.on)) return;
-
-  element.__eventHandlers = {};
-
-  for (const nativeEvent in forwardEvents) {
-    const eventConfig = forwardEvents[nativeEvent];
-    const handler = (event: Event) => {
-      let shouldForward = true;
-
-      if (typeof eventConfig === "function") {
-        try {
-          shouldForward = eventConfig({ ...context, element }, event);
-        } catch (error) {
-          console.warn(`Error in event condition for ${nativeEvent}:`, error);
-          shouldForward = false;
-        }
-      } else {
-        shouldForward = Boolean(eventConfig);
-      }
-
-      if (shouldForward && context.emit) {
-        context.emit(nativeEvent, { event, element, originalEvent: event });
-      }
-    };
-
-    element.__eventHandlers[nativeEvent] = handler;
-
-    // Use passive listeners for touch events to avoid scroll-blocking warnings
-    const options = PASSIVE_TOUCH_EVENTS.has(nativeEvent)
-      ? { passive: true }
-      : undefined;
-    element.addEventListener(nativeEvent, handler, options);
-  }
-};
-
-
-/**
  * Create an HTML element with comprehensive options and optimizations
  * Fast paths for common scenarios, full feature support for complex cases
  *
@@ -261,53 +258,13 @@ export const createElement = (
   if (options.html) setHTML(element, options.html);
   else if (options.text) element.textContent = options.text;
 
-  // Common HTML attributes
-  if (options.id) element.id = options.id;
-  if (options.name && NAMEABLE_TAGS.has(element.tagName.toLowerCase())) {
-    element.setAttribute("name", options.name);
-  }
-  if (options.title) element.title = options.title;
-  if (options.tabIndex !== undefined) element.tabIndex = options.tabIndex;
-
-  // Inline styles, by property. A string form existed here and was written
-  // straight through with setAttribute("style", ...), which let a single
-  // interpolated value carry any number of further declarations -- enough to
-  // build a full-viewport overlay out of what a caller thought was a colour.
-  // The CSSOM property setter parses one value and drops it if it does not
-  // fit, so this route cannot be widened the same way.
-  if (options.style) {
-    Object.assign(element.style, options.style);
-  }
-
-  // ARIA attributes
-  if (options.role) element.setAttribute("role", options.role);
-  if (options.ariaLabel) element.setAttribute("aria-label", options.ariaLabel);
-  if (options.ariaDescribedBy)
-    element.setAttribute("aria-describedby", options.ariaDescribedBy);
-  if (options.ariaLabelledBy)
-    element.setAttribute("aria-labelledby", options.ariaLabelledBy);
-  if (options.ariaHidden !== undefined)
-    element.setAttribute("aria-hidden", String(options.ariaHidden));
-
-  // Apply classes (as given, not prefixed)
-  const classSource = options.className || options.class;
-  if (classSource) addClass(element, classSource);
-
-  // Apply data attributes efficiently using Object.assign
-  if (options.data) {
-    Object.assign(element.dataset, options.data);
-  }
-
-  // Apply structured attributes
-  if (options.attributes) {
-    setAttributes(element, options.attributes);
-  }
+  applyElementOptions(element, options as unknown as WithElementOptions, options.className || options.class);
 
   // Apply other attributes from options spread (rest parameters).
   // Event-handler attributes are refused: spreading CMS-shaped props must not be able to
   // attach onclick or onerror. Listeners belong on forwardEvents or addEventListener.
   for (const key in options) {
-    if (!(key in RESERVED_OPTIONS) && !EVENT_HANDLER_ATTRIBUTE.test(key)) {
+    if (!RESERVED_OPTIONS.has(key) && !EVENT_HANDLER_ATTRIBUTE.test(key)) {
       const value = options[key as keyof CreateElementOptions];
       // A boolean attribute given `false` is left off: the parser reads any
       // value, "false" included, as the attribute being present.
@@ -357,22 +314,6 @@ export const createSVGElement = (
   if (options.onCreate) options.onCreate(element, options.context);
 
   return element;
-};
-
-/**
- * Remove event handlers from an element
- * @param element - Element to clean up
- */
-export const removeEventHandlers = (
-  element: HTMLElement | SVGElement,
-): void => {
-  const handlers = element.__eventHandlers;
-  if (handlers) {
-    for (const event in handlers) {
-      element.removeEventListener(event, handlers[event]);
-    }
-    delete element.__eventHandlers;
-  }
 };
 
 // Type augmentation for event handler storage
