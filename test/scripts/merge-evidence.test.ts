@@ -317,6 +317,32 @@ describe("merge evidence", () => {
       }], reviews: [] }));
       expect(result.reviewerLabs).toEqual([]);
     });
+    test.each([
+      ["backtick fence", (line: string) => `\`\`\`text\n${line}\n\`\`\``],
+      ["tilde fence", (line: string) => `~~~text\n${line}\n~~~`],
+      ["blockquote continuation", (line: string) => `> Example of an approval\n${line}`],
+      ["HTML preformatted block", (line: string) => `<pre>\n${line}\n</pre>`],
+    ])("stricter: an approval in a %s does not count", async (_kind, surround) => {
+      const body = `${surround(`Approve at ${fixture.head}`)}\n\n**Agent:** Gemini Neon 4 · reviewer`;
+      const result = await verifyEvidence(input({ comments: [{ ...reviewerComment, body }], reviews: [] }));
+      expect(result.reviewerLabs).toEqual([]);
+    });
+    test.each(["Claude Gemini 4", "Gemini Claude 4", "Claude Kimi 2"])("stricter: ambiguous reviewer model %s is refused", async model => {
+      const body = `Approve at ${fixture.head}\n\n**Agent:** ${model} · reviewer`;
+      const result = await verifyEvidence(input({ comments: [{ ...reviewerComment, body }], reviews: [] }));
+      expect(result.reviewerLabs).toEqual([]);
+      expect(result.refused.join("\n")).toContain("unrecognized Agent lab");
+    });
+    test.each(["·reviewer", " ·reviewer", "· reviewer"])("lane parity: rejects noncanonical dot spacing %s", async separator => {
+      const body = `Approve at ${fixture.head}\n\n**Agent:** Gemini Neon 4${separator}`;
+      const result = await verifyEvidence(input({ comments: [{ ...reviewerComment, body }], reviews: [] }));
+      expect(result.reviewerLabs).toEqual([]);
+    });
+    test("lane parity: a correctly formed first Agent line need not be terminal on next", async () => {
+      const body = `${reviewerComment.body}\n\nAdditional measurements.`;
+      const result = await verifyEvidence(input({ comments: [{ ...reviewerComment, body }], reviews: [] }));
+      expect(result.reviewerLabs).toEqual(["google"]);
+    });
     test("stricter: a collaborator does not count as an owner or member", async () => {
       const result = await verifyEvidence(input({ comments: [{ ...reviewerComment, author_association: "COLLABORATOR" }], reviews: [] }));
       expect(result.reviewerLabs).toEqual([]);

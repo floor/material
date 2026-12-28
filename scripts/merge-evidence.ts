@@ -18,7 +18,7 @@ import {
 } from "./main-ci-proof";
 import { CLAIM_LABEL, CLOSING_ISSUES_QUERY, carriedPullNumbers, checkOutsideClaims, fixedIssueResult, isClaimExemptPull, parseClosingIssuesReferencesResponse } from "./outside-claims";
 import { prPolicyRequest, resolvePrPolicyTargets, type PrSignalRequest, type SignalPull } from "./pr-policy-signal";
-import { isVerifiedReleaseBotCommit, RELEASE_BOT_BRANCH_RE, RELEASE_BOT_LOGIN, verifyCrossLabSign } from "./release-on-merge";
+import { isVerifiedReleaseBotCommit, mentionedModelLabs, RELEASE_BOT_BRANCH_RE, RELEASE_BOT_LOGIN, verifyCrossLabSign } from "./release-on-merge";
 import { gateOfJob, verifyGateLogCoverage, type GuardJob } from "./gate-log";
 import { checksReferencingFile, formatCheckCommand } from "./ci-check-plan";
 import {
@@ -392,10 +392,41 @@ const APPROVE_LINE = /^\s*(?:[*_`~]+)?(?:approve[ds]?|sign(?:ed)?|lgtm)\b/i;
 // trust checks below are intentionally stricter than that reader.
 const STANDALONE_APPROVAL = /^Approve at `?([a-f\d]{40})`?\.?[ \t]*$/im;
 const REVIEW_AGENT = /^[ \t]*(?:Agent:|\*\*Agent:\*\*|\*\*Agent\*\*:)[ \t]*([^\r\n]+)$/im;
-const reviewerAgent = (body: string): string | undefined => {
+function reviewTextLines(body: string): string[] {
+  let fence: string | undefined;
+  let htmlBlock: string | undefined;
+  let inQuote = false;
+  return body.split(/\r?\n/).map(line => {
+    if (htmlBlock) {
+      if (line.toLowerCase().includes(`</${htmlBlock}>`)) htmlBlock = undefined;
+      return "";
+    }
+    if (fence) {
+      const close = /^ {0,3}(`{3,}|~{3,})[ \t]*$/.exec(line)?.[1];
+      if (close && close[0] === fence[0] && close.length >= fence.length) fence = undefined;
+      return "";
+    }
+    if (/^ {0,3}>/.test(line)) inQuote = true;
+    if (inQuote) {
+      if (line.trim() === "") inQuote = false;
+      return "";
+    }
+    fence = /^ {0,3}(`{3,}|~{3,})/.exec(line)?.[1];
+    if (fence) return "";
+    const html = /^ {0,3}<(pre|code)(?:[ \t>])/i.exec(line)?.[1]?.toLowerCase();
+    if (html) {
+      if (!line.toLowerCase().includes(`</${html}>`)) htmlBlock = html;
+      return "";
+    }
+    return /^(?: {4}|\t)/.test(line) ? "" : line;
+  });
+}
+
+function reviewerAgent(body: string, lines = reviewTextLines(body)): string | undefined {
   const line = REVIEW_AGENT.exec(body)?.[1]?.trim();
-  return line?.endsWith(" · reviewer") ? line : undefined;
-};
+  const visible = REVIEW_AGENT.exec(lines.join("\n"))?.[1]?.trim();
+  return line === visible && line?.endsWith(" · reviewer") ? line : undefined;
+}
 
 const CHANGES_LINE = /^\s*(?:[*_`~]+)?(?:changes\s+(?:needed|requested)|request(?:ed)?\s+changes|blocking|blocked|do\s+not\s+merge|not\s+approved)\b/i;
 
@@ -414,6 +445,19 @@ export const labOf = (agentText: string, rules: MergeEvidenceRules): string | nu
   }
   return null;
 };
+
+function reviewerLabOf(agentText: string, rules: MergeEvidenceRules): string | null {
+  const lab = labOf(agentText, rules);
+  if (!lab) return null;
+  const model = agentText.split(" · ", 1)[0]!;
+  const mentions = new Set([lab, ...mentionedModelLabs(model)]);
+  for (const [family, entry] of Object.entries(rules.labs)) {
+    if (entry.models?.some(prefix => new RegExp(`\\b${prefix.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i").test(model))) {
+      mentions.add(family);
+    }
+  }
+  return mentions.size === 1 ? lab : null;
+}
 
 export { isVerifiedReleaseBotCommit, readCommitAgentTrailer as commitAgentTrailer };
 
@@ -577,14 +621,16 @@ const NUMBERED_FINDING_LINE = /^\s*1\.\s+\S/m;
 const commentVerdict = (body: string, head: string): "approve" | "changes" | "wrong-head" | null => {
   const firstApproval = STANDALONE_APPROVAL.exec(body)?.[1]?.toLowerCase();
   const exactHead = head.toLowerCase();
-  const reviewer = reviewerAgent(body) !== undefined;
+  const lines = body.split(/\r?\n/);
+  const visible = reviewTextLines(body);
+  const reviewer = reviewerAgent(body, visible) !== undefined;
   let verdict: "approve" | "changes" | "wrong-head" | null = null;
-  for (const line of body.split(/\r?\n/)) {
+  for (const [index, line] of lines.entries()) {
     if (CHANGES_LINE.test(line) && containsFullHead(line, head)) {
       verdict = "changes";
       continue;
     }
-    if (!reviewer) continue;
+    if (!reviewer || !visible[index]) continue;
     const approval = STANDALONE_APPROVAL.exec(line)?.[1]?.toLowerCase();
     if (approval !== undefined) {
       verdict = approval === exactHead && firstApproval === exactHead ? "approve" : "wrong-head";
@@ -722,7 +768,7 @@ const signatureEvents = (comments: Comment[], reviews: Review[], rules: MergeEvi
     const verdict = commentVerdict(body, head);
     if (!verdict) continue;
     const line = verdict === "changes" ? agentLineOf(body) : reviewerAgent(body);
-    const lab = line ? labOf(line, rules) : null;
+    const lab = line ? (verdict === "changes" ? labOf(line, rules) : reviewerLabOf(line, rules)) : null;
     if (!lab) {
       if (line && (verdict === "approve" || verdict === "wrong-head") && !unknownLabSigners.includes(line)) {
         unknownLabSigners.push(line);
@@ -746,7 +792,7 @@ const signatureEvents = (comments: Comment[], reviews: Review[], rules: MergeEvi
     }
     if (!verdict) continue;
     const line = verdict === "changes" ? agentLineOf(body) : reviewerAgent(body);
-    const lab = line ? labOf(line, rules) : null;
+    const lab = line ? (verdict === "changes" ? labOf(line, rules) : reviewerLabOf(line, rules)) : null;
     if (!lab) {
       if (line && (verdict === "approve" || verdict === "wrong-head") && !unknownLabSigners.includes(line)) {
         unknownLabSigners.push(line);
@@ -1493,8 +1539,9 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
           const end = body.trimEnd().split(/\r?\n/).at(-1) ?? "";
           const firstAgent = reviewerAgent(body);
           const lastAgent = reviewerAgent(end);
-          return commentVerdict(body, head) === "approve" && firstAgent !== undefined &&
-            lastAgent !== undefined && labOf(firstAgent, rules) === labOf(lastAgent, rules);
+          const lab = firstAgent ? reviewerLabOf(firstAgent, rules) : null;
+          return commentVerdict(body, head) === "approve" && lab !== null &&
+            lastAgent !== undefined && lab === reviewerLabOf(lastAgent, rules);
         })
         .map(comment => ({
           id: comment.id ?? 0,

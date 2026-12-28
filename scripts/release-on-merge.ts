@@ -73,6 +73,10 @@ const LAB_MENTION_PATTERNS: ReadonlyArray<readonly [string, RegExp]> = [
   ["openai", /\b(gpt|codex|openai|o[134]|sol|astra)\b/i],
 ];
 
+export function mentionedModelLabs(model: string): string[] {
+  return LAB_MENTION_PATTERNS.filter(([, pattern]) => pattern.test(model)).map(([lab]) => lab);
+}
+
 /**
  * Resolve a model label to its lab only when it starts with a known model
  * family and mentions no second lab (ambiguous labels like "Claude Gemini" are
@@ -81,7 +85,7 @@ const LAB_MENTION_PATTERNS: ReadonlyArray<readonly [string, RegExp]> = [
 export function detectLab(model: string): string | null {
   const trimmed = model.trim();
   if (!trimmed) return null;
-  const mentioned = LAB_MENTION_PATTERNS.filter(([, re]) => re.test(trimmed)).map(([lab]) => lab);
+  const mentioned = mentionedModelLabs(trimmed);
   if (mentioned.length !== 1) return null;
   const prefixMatch = KNOWN_LAB_MODELS.find(([, re]) => re.test(trimmed));
   if (!prefixMatch || prefixMatch[0] !== mentioned[0]) return null;
