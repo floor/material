@@ -1,11 +1,14 @@
-
-import { expect, test } from "bun:test";
+import { afterAll, afterEach, beforeAll, describe, expect, test } from "bun:test";
+import { JSDOM } from "jsdom";
 import type { NavigationBarComponent } from "../../src/components/navigation-bar/types";
-import type { ElementHost } from "../../src/elements/define";
-import { navigationBarElement } from "../../src/elements/navigation-bar";
+import { createDeclarationClass, createElementClass, type ElementHost } from "../../src/elements/define";
+import {
+  navigationBarElement,
+  navigationBarItemDeclaration,
+  type NavigationBarElement,
+} from "../../src/elements/navigation-bar";
 import { callbacksFixture } from "../components/callbacks.fixture";
 
-const mount = callbacksFixture();
 const elementSpec = navigationBarElement.spec;
 
 type Host = ElementHost<NavigationBarComponent>;
@@ -24,195 +27,333 @@ const host = (attributes: Record<string, string>, children = ITEMS): Host => {
   return element as unknown as Host;
 };
 
-const create = (element: HTMLElement): NavigationBarComponent => {
-  const config = { ...elementSpec.config(element) } as Record<string, unknown>;
+describe("navigation-bar element spec", () => {
+  const mount = callbacksFixture();
 
-  for (const [name, attribute] of Object.entries(elementSpec.attributes)) {
-    if (!("config" in attribute) || !element.hasAttribute(name)) continue;
-    config[attribute.config] =
-      attribute.type === "boolean" ? true : element.getAttribute(name);
-  }
+  const create = (element: HTMLElement): NavigationBarComponent => {
+    const config = { ...elementSpec.config(element) } as Record<string, unknown>;
 
-  return mount(elementSpec.create(config));
-};
+    for (const [name, attribute] of Object.entries(elementSpec.attributes)) {
+      if (!("config" in attribute) || !element.hasAttribute(name)) continue;
+      config[attribute.config] =
+        attribute.type === "boolean" ? true : element.getAttribute(name);
+    }
 
-test("reads navigation items and initial value from declared children", () => {
-  const element = host({ value: "search" });
-  const config = elementSpec.config(element) as {
-    items: { id: string; label: string; active: boolean; href?: string }[];
+    return mount(elementSpec.create(config));
   };
 
-  expect(config.items).toMatchObject([
-    { id: "home", label: "Home", active: false },
-    { id: "search", label: "Search", active: true },
-    { id: "library", label: "Library", active: false, href: "/library" },
-  ]);
+  test("reads navigation items and initial value from declared children", () => {
+    const element = host({ value: "search" });
+    const config = elementSpec.config(element) as {
+      items: { id: string; label: string; active: boolean; href?: string }[];
+    };
 
-  const component = create(element);
-  expect(component.getActive()).toBe("search");
-  expect(component.getItems()).toHaveLength(3);
-});
+    expect(config.items).toMatchObject([
+      { id: "home", label: "Home", active: false },
+      { id: "search", label: "Search", active: true },
+      { id: "library", label: "Library", active: false, href: "/library" },
+    ]);
 
-test("value attribute and property update selection without emitting change", () => {
-  const element = host({ value: "home" });
-  const component = create(element);
-  const changes: unknown[] = [];
-
-  const cleanup = elementSpec.setup(element, component);
-  element.addEventListener("change", (event) => {
-    changes.push((event as CustomEvent).detail);
+    const component = create(element);
+    expect(component.getActive()).toBe("search");
+    expect(component.getItems()).toHaveLength(3);
   });
 
-  const updateValue = elementSpec.attributes.value.update as (
-    component: NavigationBarComponent,
-    value: string | null,
-  ) => void;
+  test("value attribute and property update selection without emitting change", () => {
+    const element = host({ value: "home" });
+    const component = create(element);
+    const changes: unknown[] = [];
 
-  updateValue(component, "search");
-  expect(component.getActive()).toBe("search");
+    const cleanup = elementSpec.setup(element, component);
+    element.addEventListener("change", (event) => {
+      changes.push((event as CustomEvent).detail);
+    });
 
-  elementSpec.properties.value.set(component, "library");
-  expect(elementSpec.properties.value.get(component)).toBe("library");
+    const updateValue = elementSpec.attributes.value.update as (
+      component: NavigationBarComponent,
+      value: string | null,
+    ) => void;
 
-  expect(changes).toEqual([]);
-  if (typeof cleanup === "function") {
-  cleanup();
-}
-});
+    updateValue(component, "search");
+    expect(component.getActive()).toBe("search");
 
-test("item activation emits change with the selected value", () => {
-  const element = host({ value: "home" });
-  const component = create(element);
-  const changes: unknown[] = [];
+    elementSpec.properties.value.set(component, "library");
+    expect(elementSpec.properties.value.get(component)).toBe("library");
 
-  const cleanup = elementSpec.setup(element, component);
-
-  element.addEventListener("change", (event) => {
-    changes.push((event as CustomEvent).detail);
+    expect(changes).toEqual([]);
+    if (typeof cleanup === "function") {
+      cleanup();
+    }
   });
 
-  const search = component.element.querySelector<HTMLElement>(
-    '[data-id="search"]',
-  );
+  test("item activation emits change with the selected value", () => {
+    const element = host({ value: "home" });
+    const component = create(element);
+    const changes: unknown[] = [];
 
-  expect(search).not.toBeNull();
-  search!.click();
+    const cleanup = elementSpec.setup(element, component);
 
-  expect(changes).toEqual([{ value: "search" }]);
-  expect(component.getActive()).toBe("search");
+    element.addEventListener("change", (event) => {
+      changes.push((event as CustomEvent).detail);
+    });
 
-  if (typeof cleanup === "function") {
-  cleanup();
-}
-});
+    const search = component.element.querySelector<HTMLElement>(
+      '[data-id="search"]',
+    );
 
-test("hide and show emit visibility details only when visibility changes", () => {
-  const component = create(host({}));
-  const visibility: unknown[] = [];
+    expect(search).not.toBeNull();
+    search!.click();
 
-  component.on("visibility", (payload) => {
-    visibility.push(elementSpec.events.visibility.detail(payload));
+    expect(changes).toEqual([{ value: "search" }]);
+    expect(component.getActive()).toBe("search");
+
+    if (typeof cleanup === "function") {
+      cleanup();
+    }
   });
 
-  component.hide();
-  component.hide();
+  test("hide and show emit visibility details only when visibility changes", () => {
+    const component = create(host({}));
+    const visibility: unknown[] = [];
 
-  expect(component.isHidden()).toBe(true);
+    component.on("visibility", (payload) => {
+      visibility.push(elementSpec.events.visibility.detail(payload));
+    });
 
-  component.show();
-  component.show();
+    component.hide();
+    component.hide();
 
-  expect(component.isHidden()).toBe(false);
-  expect(visibility).toEqual([
-    { hidden: true },
-    { hidden: false },
-  ]);
-});
+    expect(component.isHidden()).toBe(true);
 
-test("aria-label is initialized, updated and restored to its default", () => {
-  const element = host({ "aria-label": "Account navigation" });
-  const component = create(element);
+    component.show();
+    component.show();
 
-  expect(component.element.getAttribute("aria-label")).toBe(
-    "Account navigation",
-  );
-
-  const updateLabel = elementSpec.attributes["aria-label"].update as (
-    component: NavigationBarComponent,
-    value: string | null,
-  ) => void;
-
-  updateLabel(component, "Main sections");
-  expect(component.element.getAttribute("aria-label")).toBe("Main sections");
-
-  updateLabel(component, null);
-  expect(component.element.getAttribute("aria-label")).toBe(
-    "Primary navigation",
-  );
-});
-
-test("observes changed item labels, badges, disabled state and new children", () => {
-  const element = host({});
-  const component = create(element);
-
-  const update = elementSpec.observeChildren as (
-    host: Host,
-    component: NavigationBarComponent,
-  ) => boolean;
-
-  const home = element.querySelector(
-    'm-navigation-bar-item[value="home"]',
-  )!;
-
-  home.setAttribute("label", "Dashboard");
-  home.setAttribute("badge", "5");
-  home.setAttribute("badge-label", "Unread messages");
-  home.setAttribute("disabled", "");
-
-  expect(update(element, component)).toBe(true);
-
-  expect(component.getItems()[0]).toMatchObject({
-    id: "home",
-    label: "Dashboard",
-    badge: "5",
-    badgeLabel: "Unread messages",
-    disabled: true,
+    expect(component.isHidden()).toBe(false);
+    expect(visibility).toEqual([
+      { hidden: true },
+      { hidden: false },
+    ]);
   });
 
-  const settings = document.createElement("m-navigation-bar-item");
-  settings.setAttribute("value", "settings");
-  settings.setAttribute("icon", "<svg></svg>");
-  settings.textContent = "Settings";
-  element.append(settings);
+  test("aria-label is initialized, updated and restored to its default", () => {
+    const element = host({ "aria-label": "Account navigation" });
+    const component = create(element);
 
-  expect(update(element, component)).toBe(true);
-  expect(component.getItems().map((item) => item.id)).toEqual([
-    "home",
-    "search",
-    "library",
-    "settings",
-  ]);
-});
+    expect(component.element.getAttribute("aria-label")).toBe(
+      "Account navigation",
+    );
 
-test("disconnect cleanup stops forwarding item activation as change", () => {
-  const element = host({});
-  const component = create(element);
-  const changes: unknown[] = [];
+    const updateLabel = elementSpec.attributes["aria-label"].update as (
+      component: NavigationBarComponent,
+      value: string | null,
+    ) => void;
 
-  const cleanup = elementSpec.setup(element, component);
+    updateLabel(component, "Main sections");
+    expect(component.element.getAttribute("aria-label")).toBe("Main sections");
 
-  element.addEventListener("change", (event) => {
-    changes.push((event as CustomEvent).detail);
+    updateLabel(component, null);
+    expect(component.element.getAttribute("aria-label")).toBe(
+      "Primary navigation",
+    );
   });
 
-  if (typeof cleanup === "function") {
-  cleanup();
-}
+  test("observes changed item labels, badges, disabled state and new children", () => {
+    const element = host({});
+    const component = create(element);
 
-  component.element.querySelector<HTMLElement>(
-    '[data-id="search"]',
-  )!.click();
+    const update = elementSpec.observeChildren as (
+      host: Host,
+      component: NavigationBarComponent,
+    ) => boolean;
 
-  expect(changes).toEqual([]);
-  component.destroy();
+    const home = element.querySelector(
+      'm-navigation-bar-item[value="home"]',
+    )!;
+
+    home.setAttribute("label", "Dashboard");
+    home.setAttribute("badge", "5");
+    home.setAttribute("badge-label", "Unread messages");
+    home.setAttribute("disabled", "");
+
+    update(element, component);
+
+    expect(component.getItems()[0]).toMatchObject({
+      id: "home",
+      label: "Dashboard",
+      badge: "5",
+      badgeLabel: "Unread messages",
+      disabled: true,
+    });
+
+    const settings = document.createElement("m-navigation-bar-item");
+    settings.setAttribute("value", "settings");
+    settings.setAttribute("icon", "<svg></svg>");
+    settings.textContent = "Settings";
+    element.append(settings);
+
+    update(element, component);
+    expect(component.getItems().map((item) => item.id)).toEqual([
+      "home",
+      "search",
+      "library",
+      "settings",
+    ]);
+  });
+
+  test("disconnect cleanup stops forwarding item activation as change", () => {
+    const element = host({});
+    const component = create(element);
+    const changes: unknown[] = [];
+
+    const cleanup = elementSpec.setup(element, component);
+
+    element.addEventListener("change", (event) => {
+      changes.push((event as CustomEvent).detail);
+    });
+
+    if (typeof cleanup === "function") {
+      cleanup();
+    }
+
+    component.element.querySelector<HTMLElement>(
+      '[data-id="search"]',
+    )!.click();
+
+    expect(changes).toEqual([]);
+    component.destroy();
+  });
+});
+
+describe("mounted <m-navigation-bar> element", () => {
+  const dom = new JSDOM("<!doctype html><body></body>", { pretendToBeVisual: true });
+  const globals = {
+    window: dom.window,
+    document: dom.window.document,
+    HTMLElement: dom.window.HTMLElement,
+    Element: dom.window.Element,
+    Node: dom.window.Node,
+    Event: dom.window.Event,
+    CustomEvent: dom.window.CustomEvent,
+    MutationObserver: dom.window.MutationObserver,
+    customElements: dom.window.customElements,
+    getComputedStyle: dom.window.getComputedStyle.bind(dom.window),
+    requestAnimationFrame: dom.window.requestAnimationFrame.bind(dom.window),
+    cancelAnimationFrame: dom.window.cancelAnimationFrame.bind(dom.window),
+  };
+  const previous = new Map<string, PropertyDescriptor | undefined>();
+
+  beforeAll(() => {
+    for (const [key, value] of Object.entries(globals)) {
+      previous.set(key, Object.getOwnPropertyDescriptor(globalThis, key));
+      Object.defineProperty(globalThis, key, { configurable: true, writable: true, value });
+    }
+    dom.window.customElements.define(
+      "m-navigation-bar-item",
+      createDeclarationClass(navigationBarItemDeclaration.attributes),
+    );
+    dom.window.customElements.define(
+      "m-navigation-bar",
+      createElementClass(navigationBarElement.spec),
+    );
+  });
+
+  afterEach(async () => {
+    document.body.replaceChildren();
+    await Promise.resolve();
+  });
+
+  afterAll(() => {
+    for (const [key, descriptor] of previous) {
+      if (descriptor) Object.defineProperty(globalThis, key, descriptor);
+      else Reflect.deleteProperty(globalThis, key);
+    }
+    dom.window.close();
+  });
+
+  const mount = (attributes: Record<string, string> = {}, children = ITEMS): NavigationBarElement => {
+    const element = document.createElement("m-navigation-bar") as NavigationBarElement;
+    for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, value);
+    element.innerHTML = children;
+    document.body.append(element);
+    return element;
+  };
+  const barOf = (element: NavigationBarElement): HTMLElement =>
+    element.shadowRoot!.querySelector<HTMLElement>("nav")!;
+  const destination = (element: NavigationBarElement, id: string): HTMLElement =>
+    barOf(element).querySelector<HTMLElement>(`[data-id="${id}"]`)!;
+  const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
+
+  test("updates value on a connected bar without replacing the inner bar or emitting change", () => {
+    const element = mount({ value: "home" });
+    const bar = barOf(element);
+    const changes: unknown[] = [];
+    element.addEventListener("change", (event) => changes.push((event as CustomEvent).detail));
+
+    expect(element.value).toBe("home");
+    expect(destination(element, "home").getAttribute("aria-current")).toBe("page");
+
+    element.setAttribute("value", "search");
+    expect(barOf(element)).toBe(bar);
+    expect(element.value).toBe("search");
+    expect(destination(element, "search").getAttribute("aria-current")).toBe("page");
+    expect(destination(element, "home").hasAttribute("aria-current")).toBe(false);
+
+    element.value = "library";
+    expect(barOf(element)).toBe(bar);
+    expect(element.value).toBe("library");
+    expect(destination(element, "library").getAttribute("aria-current")).toBe("page");
+    expect(changes).toEqual([]);
+  });
+
+  test("observes added and updated navigation bar item children on a connected bar", async () => {
+    const element = mount({ value: "home" });
+    const bar = barOf(element);
+    expect([...bar.querySelectorAll<HTMLElement>("[data-id]")].map((item) => item.dataset.id)).toEqual([
+      "home",
+      "search",
+      "library",
+    ]);
+
+    const home = element.querySelector<HTMLElement>('m-navigation-bar-item[value="home"]')!;
+    home.setAttribute("label", "Dashboard");
+    home.setAttribute("badge", "5");
+    const settings = document.createElement("m-navigation-bar-item");
+    settings.setAttribute("value", "settings");
+    settings.setAttribute("icon", "<svg></svg>");
+    settings.textContent = "Settings";
+    element.append(settings);
+    await settle();
+
+    expect(barOf(element)).toBe(bar);
+    expect([...bar.querySelectorAll<HTMLElement>("[data-id]")].map((item) => item.dataset.id)).toEqual([
+      "home",
+      "search",
+      "library",
+      "settings",
+    ]);
+    expect(destination(element, "home").querySelector(".mtrl-navigation-bar__label")?.textContent).toBe("Dashboard");
+    expect(destination(element, "home").getAttribute("aria-label")).toBe("Dashboard, 5");
+    expect(destination(element, "settings").querySelector(".mtrl-navigation-bar__label")?.textContent).toBe("Settings");
+    expect(destination(element, "home").getAttribute("aria-current")).toBe("page");
+  });
+
+  test("disconnecting cleans up the bar and stops forwarding activation as change", async () => {
+    const element = mount({ value: "home" });
+    const bar = barOf(element);
+    const changes: unknown[] = [];
+    element.addEventListener("change", (event) => changes.push((event as CustomEvent).detail));
+
+    const search = destination(element, "search");
+    search.click();
+    expect(changes).toEqual([{ value: "search" }]);
+
+    element.remove();
+    await settle();
+    expect(element.component).toBeNull();
+    expect(element.shadowRoot!.querySelector("nav")).toBeNull();
+    expect(bar.isConnected).toBe(false);
+
+    search.click();
+    expect(changes).toEqual([{ value: "search" }]);
+  });
 });
