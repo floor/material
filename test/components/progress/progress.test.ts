@@ -157,6 +157,24 @@ describe('progress', () => {
     expect(progress.element.classList.contains('mtrl-progress--indeterminate')).toBe(false);
   });
 
+  test('updating an indeterminate indicator keeps its aria value absent until determinate', () => {
+    const progress = createProgress({ indeterminate: true });
+    progress.setValue(40);
+    expect(progress.element.hasAttribute('aria-valuenow')).toBe(false);
+    expect(progress.getValue()).toBe(40);
+
+    progress.setIndeterminate(false);
+    expect(progress.element.getAttribute('aria-valuenow')).toBe('40');
+    progress.setValue(60, false);
+    expect(progress.element.getAttribute('aria-valuenow')).toBe('60');
+
+    progress.setIndeterminate(true);
+    progress.setValue(80, false);
+    expect(progress.element.hasAttribute('aria-valuenow')).toBe(false);
+    progress.setIndeterminate(false);
+    expect(progress.element.getAttribute('aria-valuenow')).toBe('80');
+  });
+
   // The root is a div, which carries no `disabled` property, so withDisabled
   // could only record the state as a class and an attribute — while
   // isDisabled() read the property alone and answered false forever. progress
