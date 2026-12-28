@@ -49,12 +49,14 @@ jobs:
       - name: Acknowledge and label
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          OUTSIDE_COMMENTS: ${{ vars.OUTSIDE_COMMENTS }}
         run: |
           node --input-type=module <<'JS'
           import { readFile } from 'node:fs/promises';
           import { pathToFileURL } from 'node:url';
 
           const event = JSON.parse(await readFile(process.env.GITHUB_EVENT_PATH, 'utf8'));
+          const commentsOn = process.env.OUTSIDE_COMMENTS === 'on';
           const repository = process.env.GITHUB_REPOSITORY;
           const eventName = process.env.GITHUB_EVENT_NAME;
           const isComment = eventName === 'issue_comment';
@@ -226,7 +228,7 @@ jobs:
           if (posted && (labelsNow.has(acknowledged) || (!isComment && progressed))) process.exit(0);
           const requiredLabels = [newLabel, acknowledged];
           await Promise.all(requiredLabels.map((name) => request('GET', repoPath + '/labels/' + encodeURIComponent(name))));
-          if (!posted) await request('POST', discussion + '/comments', { body: useGreeting ? await greetingBody() : message });
+          if (!posted && commentsOn) await request('POST', discussion + '/comments', { body: useGreeting ? await greetingBody() : message });
 
           // A comment can only acknowledge work already in the queue. It must
           // not restore a new label if triage removed it while the job ran.

@@ -551,7 +551,7 @@ test("with OUTSIDE_COMMENTS missing or not exactly on every outside-thanks path 
   }
 });
 
-async function releaseCliFixture(dryRun: boolean, revertKind?: "body" | "subject", outsideComments: string | undefined = process.env.OUTSIDE_COMMENTS) {
+async function releaseCliFixture(dryRun: boolean, revertKind?: "body" | "subject", outsideComments: string | null = process.env.OUTSIDE_COMMENTS ?? null) {
   const cwd = mkdtempSync(join(tmpdir(), "outside-thanks-release-"));
   const env = {
     ...process.env,
@@ -617,7 +617,7 @@ async function releaseCliFixture(dryRun: boolean, revertKind?: "body" | "subject
     GITHUB_REPOSITORY: "floor/material",
     GITHUB_API_URL: `http://127.0.0.1:${server.port}`,
   };
-  if (outsideComments === undefined) delete childEnv.OUTSIDE_COMMENTS;
+  if (outsideComments === null) delete childEnv.OUTSIDE_COMMENTS;
   else childEnv.OUTSIDE_COMMENTS = outsideComments;
   const proc = Bun.spawn(
     [process.execPath, resolve(import.meta.dir, "../../scripts/outside-thanks.ts"), "release", "3.24.0", ...(dryRun ? ["--dry-run"] : [])],
@@ -677,7 +677,7 @@ test("the release --dry-run prints the exact comment body and sends no write", a
 });
 
 test("the release CLI sends no comment write unless OUTSIDE_COMMENTS is exactly on", async () => {
-  for (const value of [undefined, "ON", "true"]) {
+  for (const value of [null, "ON", "true"]) {
     const run = await releaseCliFixture(false, undefined, value);
     try {
       expect(run.exitCode, run.stderr).toBe(0);

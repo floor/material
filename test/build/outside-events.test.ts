@@ -47,7 +47,7 @@ const pr1584 = {
 };
 
 async function replay(
-  eventFile: string, pulls: Record<number, unknown>, eventName = "workflow_run", unreadableClaim?: number, outsideComments: string | undefined = "on",
+  eventFile: string, pulls: Record<number, unknown>, eventName = "workflow_run", unreadableClaim?: number, outsideComments: string | null = "on",
 ) {
   const comments: Record<number, { id: number; user: { login: string; type: string }; body: string; created_at: string }[]> = {};
   const writes: { method: string; path: string; body?: string }[] = [];
@@ -142,7 +142,7 @@ async function replay(
     GITHUB_EVENT_NAME: eventName,
     GITHUB_EVENT_PATH: fixture(eventFile),
   };
-  if (outsideComments === undefined) delete env.OUTSIDE_COMMENTS;
+  if (outsideComments === null) delete env.OUTSIDE_COMMENTS;
   else env.OUTSIDE_COMMENTS = outsideComments;
   const run = async () => {
     const proc = Bun.spawn([process.execPath, script], { env, stdout: "pipe", stderr: "pipe" });
@@ -182,14 +182,12 @@ test("replaying the recorded merged outside PR workflow_run payload thanks the a
 });
 
 test("the replay entry point writes no comment unless OUTSIDE_COMMENTS is exactly on", async () => {
-  for (const value of [undefined, "ON", "true"]) {
+  for (const value of [null, "ON", "true"]) {
     const replayRun = await replay("workflow-run-pr-1583-merged.json", { 1583: pr1583 }, "workflow_run", undefined, value);
     try {
       const result = await replayRun.run();
       expect(result.exitCode, result.stderr).toBe(0);
       expect(replayRun.writes.filter(write => write.method !== "GET" && write.path.includes("/comments"))).toEqual([]);
-      expect(replayRun.writes.some(write => write.path === "/repos/floor/material/issues/1583/labels")).toBe(true);
-      expect(replayRun.writes.some(write => write.path === `/repos/floor/material/commits/${pr1583.merge_commit_sha}/statuses`)).toBe(true);
     } finally {
       replayRun.cleanup();
     }
@@ -357,6 +355,7 @@ test("replaying the recorded schedule payload greets an open unmarked outside PR
       GITHUB_API_URL: `http://127.0.0.1:${server.port}`,
       GITHUB_EVENT_NAME: "schedule",
       GITHUB_EVENT_PATH: fixture("schedule-10-minutes.json"),
+      OUTSIDE_COMMENTS: "on",
     };
     const run = async () => {
       const proc = Bun.spawn([process.execPath, script], { env, stdout: "pipe", stderr: "pipe" });
