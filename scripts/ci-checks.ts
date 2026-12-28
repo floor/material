@@ -1114,39 +1114,27 @@ export const ALWAYS_SINGLE_ENGINE_CHECKS: ReadonlyMap<string, BrowserEngine> = n
   ["ssr-upgrade-webkit:check", "webkit"],
 ]);
 
-/**
- * Browser checks that run multiple fixed engines inside a single command
- * (not dispatched per-engine by the Playwright planner), so merge-evidence
- * requires ONE row for the command while still requiring every declared engine
- * on the gate log's `Engines:` line.
- */
-export const SELF_CONTAINED_MULTI_ENGINE_CHECKS: ReadonlySet<string> = new Set([
-  "matrix:check",
-  "matrix:variants:check",
-  "chip-expressive:check",
-  "shape-clip:check",
-  "carousel-engine:check",
-  "carousel-compare:check",
-  "menu-setitems-listeners:check",
-  "scaffold:check",
-  "scaffold-package:check",
-  "scaffold-server:check",
-  "scaffold-server-package:check",
-  "scaffold-adapters:check",
-  "segmented-button:check",
-  "ssr:check:b",
-  "split-button:check",
-  "select-check-dense:check",
-  "slider:check",
-  "material-compat:check",
-  "timepicker-input-focus-border:check",
-  "upgrade-focus:check",
-]);
+/** Return the engines declared by `GROUPS` for a browser check, or `[]` if none. */
+export function declaredEnginesOfCheck(check: string): BrowserEngine[] {
+  for (const group of GROUPS) {
+    if (group.checks.includes(check)) {
+      return group.browsers.split(/\s+/).filter((engine): engine is BrowserEngine =>
+        engine === "chromium" || engine === "firefox" || engine === "webkit");
+    }
+  }
+  return [];
+}
 
 export const requestedEngines = (labels: readonly string[]): BrowserEngine[] =>
   ["chromium", ...(["firefox", "webkit"] as const).filter((engine) => labels.includes(`browser:${engine}`))];
 
-/** Resolve the execution engines for a browser check under `labels` and `scripts`. */
+/**
+ * Resolve the required execution engines for a browser check from one rule:
+ * fixed single-engine checks keep their pinned engine; any other `GROUPS` check
+ * requires all engines declared on its group without adding undeclared engines;
+ * checks outside `GROUPS` fall back to label-requested engines. Explicit
+ * `--project=<engine>` flags in `scripts[check]` are always included.
+ */
 export const enginesForBrowserCheck = (
   check: string,
   labels: readonly string[] = [],
@@ -1155,7 +1143,10 @@ export const enginesForBrowserCheck = (
   const fixed = FIXED_BROWSER_ENGINES.get(check) ?? ALWAYS_SINGLE_ENGINE_CHECKS.get(check);
   const required = [...(scripts[check] ?? "").matchAll(/\s--project=(chromium|firefox|webkit)(?=\s|$)/g)]
     .map(([, engine]) => engine as BrowserEngine);
-  return [...new Set([...(fixed ? [fixed] : requestedEngines(labels)), ...required])];
+  if (fixed) return [...new Set([fixed, ...required])];
+  const declared = declaredEnginesOfCheck(check);
+  if (declared.length > 0) return [...new Set([...declared, ...required])];
+  return [...new Set([...requestedEngines(labels), ...required])];
 };
 
 export const isStylesheetChange = (file: string): boolean =>

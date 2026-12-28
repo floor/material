@@ -8,7 +8,9 @@ import {
   type EvidenceInput,
   type MergeEvidenceRules,
 } from "../../scripts/merge-evidence";
-import { gateOfJob } from "../../scripts/gate-log";
+import { COVERS, GROUPS } from "../../scripts/ci-checks";
+import { gateOfJob, verifyGateLogCoverage } from "../../scripts/gate-log";
+import { guardJobs } from "../../scripts/guard-checks";
 
 // Adversarial coverage for scripts/merge-evidence.ts on a fast-tier PR:
 // a component change under src/ is selected for matrix:check by guard-checks
@@ -189,4 +191,66 @@ test("stylesheet change requires one matrix:check row whose Engines line names c
   );
   const passed = await verifyEvidence({ ...input(allThreeBody), changedFiles: changed });
   expect(passed.ok, passed.gaps.join("\n")).toBe(true);
+});
+
+test("for every GROUPS command, guardJobs plan job and expectedCoverageJobs coverage job demand the same engines", () => {
+  const pkgScripts = (JSON.parse(readFileSync(resolve(root, "package.json"), "utf8")) as {
+    scripts: Record<string, string>;
+  }).scripts;
+  const comparison = { base: fixture.next, branch: "next", head: fixture.head };
+  const allChecks = GROUPS.flatMap((group) => [...group.checks]);
+  const coverageByCheck = new Map<string, { count: number; engines: string[] }>();
+  const collect = (files: readonly string[], labels: readonly string[] = []) => {
+    const jobs = expectedCoverageJobs(files, comparison, { headScripts: pkgScripts, labels });
+    for (const check of new Set(jobs.map((j) => j.check))) {
+      const matched = jobs.filter((j) => j.check === check);
+      const engines = matched.flatMap((j) => j.engines ?? (j.engine ? [j.engine] : []));
+      if (!coverageByCheck.has(check)) coverageByCheck.set(check, { count: matched.length, engines });
+    }
+  };
+
+  const directFiles = new Set<string>();
+  for (const check of allChecks) {
+    for (const match of (pkgScripts[check] ?? "").matchAll(/(?:browser-checks\/|scripts\/check-)[a-zA-Z0-9_./-]+\.ts/g)) {
+      directFiles.add(match[0]);
+    }
+  }
+  collect([...directFiles], ["browser:firefox", "browser:webkit"]);
+  const coverComponents = [...new Set(Object.values(COVERS).flat())];
+  collect(coverComponents.map((comp) => `src/components/${comp}/${comp}.ts`), ["browser:firefox", "browser:webkit"]);
+  collect(["src/styles/components/_button.scss"], ["browser:firefox", "browser:webkit"]);
+
+  const missing: string[] = [];
+  const mismatched: string[] = [];
+  for (const check of allChecks) {
+    const plan = guardJobs([{ check, reasons: [] }], [], comparison, pkgScripts);
+    const planEngines = plan.flatMap((j) => j.engines ?? (j.engine ? [j.engine] : []));
+    const cov = coverageByCheck.get(check);
+    if (!cov) {
+      missing.push(check);
+      continue;
+    }
+    if (plan.length !== 1 || cov.count !== 1 || JSON.stringify(planEngines) !== JSON.stringify(cov.engines)) {
+      mismatched.push(
+        `${check}: plan(${plan.length})=${JSON.stringify(planEngines)} vs cov(${cov.count})=${JSON.stringify(cov.engines)}`,
+      );
+    }
+  }
+  expect(missing).toEqual([]);
+  expect(mismatched).toEqual([]);
+
+  // ssr:check:b declares firefox and webkit only — neither side adds an undeclared chromium.
+  const ssrPlan = guardJobs([{ check: "ssr:check:b", reasons: [] }], [], comparison, pkgScripts);
+  expect(ssrPlan).toHaveLength(1);
+  expect(ssrPlan[0]!.engine).toBe("firefox");
+  expect(ssrPlan[0]!.engines).toEqual(["firefox", "webkit"]);
+  expect(coverageByCheck.get("ssr:check:b")?.engines).toEqual(["firefox", "webkit"]);
+
+  // Local gate-log verify using guardJobs refuses a chromium-only log for multi-engine commands.
+  const matrixPlan = guardJobs([{ check: "matrix:check", reasons: [] }], [], comparison, pkgScripts);
+  const matrixRow = `| browser | \`MATRIX_BASE_SHA=${fixture.next} bun run matrix:check\` | pass | 30 |`;
+  const chromiumOnly = log(fixture.next, fixture.head, [matrixRow]).replace("Engines: chromium webkit", "Engines: chromium");
+  const localRefused = verifyGateLogCoverage(chromiumOnly, matrixPlan, rules, { comparison });
+  expect(localRefused.ok).toBe(false);
+  expect(localRefused.missingEngines).toEqual(["firefox", "webkit"]);
 });

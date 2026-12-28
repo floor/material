@@ -1063,7 +1063,7 @@ describe("scripts/guard-checks.ts", () => {
       const engine = /(?:^|[^a-z0-9])(chromium|firefox|webkit)(?:[^a-z0-9]|$)/.exec(check)?.[1];
       if (!engine) return false;
       const jobs = guardJobs([{ check, reasons: [] }], labels);
-      return jobs.length !== 1 || jobs[0]?.engine !== engine;
+      return jobs.length !== 1 || jobs[0]?.engine !== engine || (jobs[0]?.engines?.length ?? 1) !== 1;
     });
     const dummy = "fixture-firefox:check";
     expect(unmatched(Object.keys(scripts))).toEqual([]);
@@ -1138,7 +1138,7 @@ describe("scripts/guard-checks.ts", () => {
         return JSON.parse(lines[0]!) as {
           base: string;
           head: string;
-          jobs: { check: string; command: string; engine: string | null }[];
+          jobs: { check: string; command: string; engine: string | null; engines?: string[] }[];
           picks: { command: string; kind: string; reason: string }[];
         };
       };
@@ -1159,11 +1159,12 @@ describe("scripts/guard-checks.ts", () => {
         ["full-ci browser:webkit unrelated", ["chromium", "webkit"]],
         ["browser:webkit browser:firefox browser:webkit", ["chromium", "firefox", "webkit"]],
       ] as const) {
-        expect(browserJobs(labels)).toEqual(engines.map(engine => ({
+        expect(browserJobs(labels)).toEqual([{
           check: "zz-fixture-only:check",
           command: "bun run zz-fixture-only:check",
-          engine,
-        })));
+          engine: engines[0]!,
+          ...(engines.length > 1 ? { engines: [...engines] } : {}),
+        }]);
       }
       expect(parsed.base).toBe(base);
       expect(parsed.head).toBe(head);
