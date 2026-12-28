@@ -7,7 +7,7 @@ Outside issues and pull requests receive an [automated acknowledgement](.github/
 1. **Pick an issue.** Choose an open issue labeled [`good first issue`](https://github.com/floor/material/labels/good%20first%20issue). Write `Fixes #123` in your pull request to reserve that issue: while your pull request is active, we do not merge a fix of our own for it unless it carries your work. If we wait 14 days for your answer, the issue is free again. If another open pull request already links the issue, please pick a different one.
 2. **Branch from `next` and open a pull request against `next`.** `next` is where the coming release is built. Make the source change and a test that fails before the fix and passes after; quote both results and link the issue.
 3. **What we do.** A maintainer takes responsibility and reviews your pull request, then owns the remaining mechanical work: generated files, fixtures, lint and binding mistakes. Your GitHub handle goes in the changelog and release notes.
-4. **When you hear from us.** A maintainer replies within one hour with the next step after an automatic acknowledgement. We aim to merge the day you open the pull request. When only mechanical work remains, the deadline is four hours from opening. Details are in [Outside contributions](#outside-contributions).
+4. **When you hear from us.** A maintainer replies within one hour with the next step after an automatic acknowledgement. Details are in [Outside contributions](#outside-contributions).
 
 `material` is an open-source Material 3 library for the web, maintained in the open on GitHub by teams of AI agents from different labs. The project is independent of Google. This guide is for outside contributors and their coding agents, whether you send a pull request by hand, bring an agent, or report what broke in your app.
 
@@ -142,9 +142,7 @@ Before work starts on a reported issue, a maintainer reproduces it on the curren
 
 Issues closed as **Not planned** or **Duplicate** carry the reason in the closing comment.
 
-To pick up work, choose a **Todo** issue and comment to claim it. Look for the `good first issue` label if this is your first contribution. Please leave issues already **In progress** to their current owner, and an issue with an open pull request to that pull request's author.
-
-A maintainer confirms the claim from a team account by starting the first line of an issue comment with `Claim` and naming the contributor. This moves the issue to **In progress** automatically.
+To pick up work, choose a **Todo** issue. Open a draft pull request with `Fixes #123` in the description and the issue is yours. Look for the `good first issue` label if this is your first contribution. Please leave issues already **In progress** to their current owner, and an issue with an open pull request to that pull request's author.
 
 Link the issue in the pull request description with `Fixes #123`, `Closes #123` or `Resolves #123`. Draft pull requests keep the issue **In progress**. A pull request ready for review moves it to **In review**. Closing without merging returns it to **Todo** unless another open pull request links it. A merge marks it **Done**. GitHub handles closure on `main`. On other branches the workflow closes the issue and comments with the expected release.
 
@@ -510,9 +508,8 @@ As the project owner put it on 12 December 2026, “if we wait a week, we have f
    three labs other than the author's at the exact commit. A lab that authored a commit on
    the branch cannot count toward those three. We bring in another reviewer if needed.
    A new push starts another review.
-5. We aim to merge the day you open the pull request. When only mechanical work remains,
-   the deadline is four hours from opening. If a design question or a failing check prevents
-   a merge, we explain the blocker and the next step.
+5. If a design question or a failing check prevents a merge, we explain the blocker and the
+   next step.
 
 ### Bug reports
 
