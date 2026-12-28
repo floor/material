@@ -204,12 +204,12 @@ test.afterAll(async () => {
   if (directory) await rm(directory, { recursive: true, force: true });
 });
 
-interface HydrationWindow extends Window {
+type HydrationWindow = typeof window & {
   upgradeInteractiveControls(): void;
   hydrateEdits(): void;
   hydrationReady?: boolean;
   serverHosts?: Element[];
-}
+};
 
 for (const framework of frameworks) {
   test(`${framework} keeps edits made before hydration`, async ({ page }) => {
