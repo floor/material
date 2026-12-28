@@ -3,7 +3,7 @@
 // Pull request bodies are data. These parsers extract only bounded numeric
 // issue and pull request references from fixed keywords; no body text is ever
 // executed, interpolated into a request or used as a command.
-import { isOutsideContributor } from "./main-ci-proof";
+import { isOutsidePullRequest } from "./main-ci-proof";
 import { RELEASE_BOT_LOGIN } from "./release-on-merge";
 
 export const CLAIM_LABEL = "outside/claimed";
@@ -197,7 +197,7 @@ export function checkOutsideClaims(
 ): OutsideClaimCheck {
   const notices: string[] = [];
   const pass = (): OutsideClaimCheck => ({ conflict: null, notices });
-  if (isOutsideContributor(pull)) return pass();
+  if (isOutsidePullRequest(pull, repository)) return pass();
   if (pull.base?.repo?.full_name && pull.base.repo.full_name !== repository) return pass();
   if (isClaimExemptPull(pull, repository)) return pass();
   const fixed = fixedIssueResult(pull.body, pull.title);
@@ -216,7 +216,7 @@ export function checkOutsideClaims(
     seen.add(other.number);
     if (other.state !== undefined && other.state !== "open") continue;
     if (other.base?.repo?.full_name && other.base.repo.full_name !== repository) continue;
-    if (!isOutsideContributor(other)) continue;
+    if (!isOutsidePullRequest(other, repository)) continue;
     const linked = linkedIssueResult(other.body, other.closingIssuesReferences);
     if (linked.overLimit) {
       notices.push(overLimitNotice(other.number));

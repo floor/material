@@ -13,7 +13,7 @@ const pr = {
   number: 42, user, author_association: "CONTRIBUTOR", state: "open", draft: false,
   created_at: at(0), commits: 1, labels: [{ name: "unrelated" }],
   base: { repo: { full_name: "floor/material" } },
-  head: { sha, ref: "topic", repo: { id: 123 } },
+  head: { sha, ref: "topic", repo: { id: 123, full_name: "contributor/material" } },
 };
 const run = {
   id: 1, event: "pull_request", path: ".github/workflows/ci.yml", display_title: "CI", conclusion: "success",
@@ -30,6 +30,22 @@ const now = opened + 3 * hour;
 const ready = "ready-to-merge";
 
 describe("outside PR decisions at the current head", () => {
+  test("a bot PR from our repository or a missing login is not outside, while forks and deleted forks are", () => {
+    const sameRepoBot = {
+      ...pr,
+      user: { login: "github-actions[bot]", type: "Bot" },
+      author_association: "CONTRIBUTOR",
+      head: { ...pr.head, repo: { id: 1, full_name: "floor/material" } },
+    };
+    expect(outsideState(sameRepoBot, [], [], [], [], now)).toBeNull();
+    for (const user of [{ login: "", type: "User" }, { type: "User", login: undefined as unknown as string }, null as unknown as typeof pr.user]) {
+      expect(outsideState({ ...pr, user }, [], [], [], [], now)).toBeNull();
+    }
+    expect(outsideState({ ...pr, head: { ...pr.head, repo: null } }, [], [], [], [], now)).toEqual({ state: "needs-review" });
+    expect(outsideState({ ...pr, head: { ...pr.head, repo: null }, user: { login: "github-actions[bot]", type: "Bot" } }, [], [], [], [], now)).toBeNull();
+    expect(outsideState({ ...pr, head: { ...pr.head, repo: { id: 1, full_name: "contributor/material" } } }, [], [], [], [], now)).toEqual({ state: "needs-review" });
+  });
+
   test("a fork needs review, members have no state", () => {
     expect(outsideState(pr, [], [], [], [commit], now)).toEqual({ state: "needs-review" });
     for (const author_association of ["OWNER", "MEMBER", "COLLABORATOR"]) {
@@ -82,7 +98,7 @@ describe("outside PR decisions at the current head", () => {
       comment(sign("DeepSeek").body.replace(sha, old)), comment(sign("DeepSeek").body + "\nmore"),
       comment("State: ready-to-merge")]) expect(state([...first, third])).not.toBe(ready);
     expect(state(approvals, [])).not.toBe(ready);
-    for (const build of [{ ...run, head_sha: old }, { ...run, head_repository: { id: 456 } },
+    for (const build of [{ ...run, head_sha: old }, { ...run, head_repository: { id: 456, full_name: "other/material" } },
       { ...run, conclusion: "failure" }, { ...run, path: "other.yml" }]) expect(state(approvals, [build])).not.toBe(ready);
     expect(state(approvals, [run, { ...run, id: 2, conclusion: "failure" }])).not.toBe(ready);
     const ignored = { ...run, id: 2, display_title: "CI ignored label on PR #42 · run 2", conclusion: "skipped" };
@@ -862,7 +878,7 @@ describe("outside PR delivery", () => {
       author_association: "MEMBER",
       body: "Fixes #7",
       base: { ref: "next", repo: { full_name: "floor/material" } },
-      head: { sha: internalHead, ref: "fix/ours", repo: { id: 1 } },
+      head: { sha: internalHead, ref: "fix/ours", repo: { id: 1, full_name: "floor/material" } },
     };
     const { api, writes } = fixture([internalPr]);
     const wrapped = async (path: string, method = "GET", data?: unknown) => {
@@ -951,7 +967,7 @@ describe("outside PR delivery", () => {
       number: 43,
       body: "Fixes #7",
       user: { login: "bob", type: "User" },
-      head: { sha: "e".repeat(40), ref: "fix-two", repo: { id: 3 } },
+      head: { sha: "e".repeat(40), ref: "fix-two", repo: { id: 3, full_name: "bob/material" } },
     };
     const issueComments: Array<{ id: number; body: string; created_at: string; user: { login: string; type: string } }> = [];
     let openPulls: TestPull[] = [claimedPr];
@@ -1133,7 +1149,7 @@ describe("outside PR delivery", () => {
       user: member,
       author_association: "MEMBER",
       body: "Carries #42",
-      head: { sha: "f".repeat(40), ref: "carry-42", repo: { id: 1 } },
+      head: { sha: "f".repeat(40), ref: "carry-42", repo: { id: 1, full_name: "floor/material" } },
     };
 
     async function runRemoval(opts: {
@@ -1225,7 +1241,7 @@ describe("outside PR delivery", () => {
 
   test("one broken PR in a sweep does not stop reconciling the remaining PRs, skips claim removals, and fails at the end", async () => {
     const secondHead = "e".repeat(40);
-    const secondPr = { ...pr, number: 43, body: "Fixes #9", head: { sha: secondHead, ref: "fix-two", repo: { id: 3 } } };
+    const secondPr = { ...pr, number: 43, body: "Fixes #9", head: { sha: secondHead, ref: "fix-two", repo: { id: 3, full_name: "second/material" } } };
     const { api, writes } = fixture([pr, secondPr]);
     const wrapped = async (path: string, method = "GET", data?: unknown) => {
       const route = path.split("?")[0];
@@ -1257,7 +1273,7 @@ describe("outside PR delivery", () => {
 
   test("a GraphQL failure reading closingIssuesReferences never removes existing claims, still adds valid claims, and fails at the end", async () => {
     const secondHead = "e".repeat(40);
-    const secondPr = { ...pr, number: 43, body: "Fixes #9", head: { sha: secondHead, ref: "fix-two", repo: { id: 3 } } };
+    const secondPr = { ...pr, number: 43, body: "Fixes #9", head: { sha: secondHead, ref: "fix-two", repo: { id: 3, full_name: "second/material" } } };
     const { api, writes } = fixture([{ ...pr, body: "" }, secondPr]);
     const wrapped = async (path: string, method = "GET", data?: unknown) => {
       const route = path.split("?")[0];
@@ -1355,6 +1371,66 @@ describe("outside PR delivery", () => {
       permissions?: Record<string, string>;
     };
     expect(workflow.permissions?.["pull-requests"]).toBe("write");
+  });
+});
+
+describe("automatic pull requests in a schedule round", () => {
+  test("recorded data of #2373 writes no label, status, comment or queue line", async () => {
+    const pr2373 = {
+      number: 2373,
+      state: "open",
+      draft: false,
+      commits: 6,
+      created_at: "2026-12-28T09:05:23Z",
+      updated_at: "2026-12-28T09:22:58Z",
+      labels: [{ name: "full-ci" }],
+      title: "chore(release): forward-merge v3.23.16 into next",
+      body: "chore(release): forward-merge v3.23.16 into next",
+      user: { login: "github-actions[bot]", type: "Bot" },
+      author_association: "CONTRIBUTOR",
+      base: { ref: "next", repo: { id: 31100067, full_name: "floor/material" } },
+      head: {
+        sha: "ceac45730ff93175171b5515ef06264f645605d1",
+        ref: "forward-merge/v3.23.16",
+        repo: { id: 31100067, full_name: "floor/material" },
+      },
+    };
+    const writes: unknown[] = [];
+    const queue = {
+      number: 91,
+      title: "Outside queue",
+      author: { login: "floor" },
+      body: "Maintainers follow up.\n<!-- outside-queue:start -->\nNo open outside pull requests.\n<!-- outside-queue:end -->",
+    };
+    const labels = ["needs-review", "maintainer-fixing", "waiting-on-author", "ready-to-merge", "claimed"]
+      .map(suffix => ({ name: "outside/" + suffix }));
+    const api = async (path: string, method = "GET", data?: unknown) => {
+      if (path === "graphql") {
+        const body = data as { query: string };
+        if (body.query.includes("closingIssuesReferences")) {
+          return Response.json({ data: { repository: { pullRequest: { closingIssuesReferences: { nodes: [] } } } } });
+        }
+        if (body.query.startsWith("mutation")) writes.push([method, path, data]);
+        return Response.json({ data: { repository: { pinnedIssues: { nodes: [{ issue: queue }] } } } });
+      }
+      if (method !== "GET") {
+        writes.push([method, path.split("?")[0], data]);
+        return Response.json({});
+      }
+      const route = path.split("?")[0];
+      if (route === "pulls") return Response.json(path.includes("state=closed") ? [] : [pr2373]);
+      if (route === "pulls/2373") return Response.json(pr2373);
+      if (route === "pulls/2373/commits") return Response.json([]);
+      if (route === "pulls/2373/reviews") return Response.json([]);
+      if (route === "issues/2373/comments") return Response.json([]);
+      if (route === "labels") return Response.json(labels);
+      if (route === "issues") return Response.json([]);
+      if (route === "actions/runs") return Response.json({ workflow_runs: [] });
+      if (route.endsWith("/statuses")) return Response.json([]);
+      throw new Error(path);
+    };
+    await reconcile(api, "schedule", {}, Date.parse("2026-12-28T09:15:00Z"));
+    expect(writes).toEqual([]);
   });
 });
 

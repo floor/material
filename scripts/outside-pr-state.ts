@@ -1,6 +1,6 @@
 // Events are wake-ups only. Reconcile from the base repository even if a
 // delayed signal arrives after a newer review, CI run or push.
-import { isIgnoredCiLabelRun, isOutsideContributor, isTeamCommit, isTeamLogin, matchesPullRequestRun, readCommitAgentTrailer, requiresOutsideCommitTrailer } from "./main-ci-proof";
+import { isIgnoredCiLabelRun, isOutsideContributor, isOutsidePullRequest, isTeamCommit, isTeamLogin, matchesPullRequestRun, readCommitAgentTrailer, requiresOutsideCommitTrailer } from "./main-ci-proof";
 import { CLAIM_LABEL, CLOSING_ISSUES_QUERY, WAITING_ON_AUTHOR_LABEL, carriedPullNumbers, checkOutsideClaims, fixedIssueResult, isClaimExemptPull, linkedIssueResult, overLimitNotice, parseClosingIssuesReferencesResponse } from "./outside-claims";
 import { collectReservations, greetPull, moveToNext, shouldMoveToNext } from "./outside-greeting.mjs";
 import { isMerged, landedInBranch, remindWaitingAuthor, thankCarriedOutsidePulls, thankLandedPull } from "./outside-thanks";
@@ -72,7 +72,7 @@ interface Delivery {
 }
 
 function outside(pr: Pull): boolean {
-  return pr.base.repo.full_name === repository && isOutsideContributor(pr);
+  return pr.base.repo.full_name === repository && isOutsidePullRequest(pr, repository);
 }
 
 function matches(pr: Pull, run: Run): boolean {
@@ -655,7 +655,7 @@ export async function reconcile(api: Request, event: string, data: Delivery, now
   const pulls = await targets(api, event, data);
   const changes = new Map<number, string>();
   const errors: string[] = [];
-  const members = new Set(pulls.filter(pr => pr.state === "open").map(pr => pr.head.sha));
+  const members = new Set(pulls.filter(pr => pr.state === "open" && !isOutsideContributor(pr)).map(pr => pr.head.sha));
   // Status contexts belong to a SHA, not a PR. A second member PR pointing
   // at an outside head must never confer the member exemption on that head.
   const external = pulls.filter(outside);

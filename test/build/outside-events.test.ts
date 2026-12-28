@@ -21,7 +21,7 @@ const pr1583 = {
   head: {
     sha: "75a14546ac38223f5d1a62da8409945a6d7b71df",
     ref: "pr-go/1327-conformance-unbound-rows-cannot-cite-a-t",
-    repo: { id: 31100067 },
+    repo: { id: 31100067, full_name: "jay23606/material" },
   },
   labels: [],
   title: "**@someone** conformance: pin unbound citation",
@@ -233,7 +233,7 @@ test("replaying the recorded schedule payload greets an open unmarked outside PR
     created_at: "2026-12-28T08:00:00Z",
     labels: [] as { name: string }[],
     base: { ref: "main", repo: { id: 31100067, full_name: "floor/material" } },
-    head: { sha: "a".repeat(40), ref: "topic", repo: { id: 31100067 } },
+    head: { sha: "a".repeat(40), ref: "topic", repo: { id: 31100067, full_name: "new-contributor/material" } },
     title: "**@someone** markdown title",
     body: "Fixes #7. Refs #8 should not reserve.",
   };
