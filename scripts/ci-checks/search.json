@@ -1,5 +1,6 @@
 {
   "checks": [
+    "forced-colors-edges-firefox:check",
     "forced-colors-edges:check",
     "form-control-state:check",
     "form-reconnect:check",
