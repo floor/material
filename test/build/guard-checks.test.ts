@@ -1090,6 +1090,7 @@ describe("scripts/guard-checks.ts", () => {
       writeFileSync(join(repo, "src/components/.gitkeep"), "");
       writeFileSync(join(repo, "src/styles/components/.gitkeep"), "");
       writeFileSync(join(repo, "scripts/conformance/matrix-bindings.ts"), "export const bindings = [];\n");
+      writeFileSync(join(repo, "scripts/ci-checks.ts"), 'console.log(JSON.stringify({ picks: ["ids:check"] }));\n');
       git("add", "package.json", "src", "scripts");
       git("commit", "--quiet", "--no-gpg-sign", "-m", "Base");
       const base = git("rev-parse", "HEAD");
@@ -1199,6 +1200,7 @@ describe("scripts/guard-checks.ts", () => {
       writeFileSync(join(repo, "src/components/.gitkeep"), "");
       writeFileSync(join(repo, "src/styles/components/.gitkeep"), "");
       writeFileSync(join(repo, "scripts/conformance/matrix-bindings.ts"), "export const bindings = [];\n");
+      writeFileSync(join(repo, "scripts/ci-checks.ts"), 'console.log(JSON.stringify({ picks: ["ids:check"] }));\n');
       git("add", "package.json", "src", "scripts");
       git("commit", "--quiet", "--no-gpg-sign", "-m", "Base");
       const base = git("rev-parse", "HEAD");
@@ -1274,6 +1276,7 @@ describe("scripts/guard-checks.ts", () => {
       writeFileSync(join(repo, "src/components/.gitkeep"), "");
       writeFileSync(join(repo, "src/styles/components/.gitkeep"), "");
       writeFileSync(join(repo, "scripts/conformance/matrix-bindings.ts"), "export const bindings = [];\n");
+      writeFileSync(join(repo, "scripts/ci-checks.ts"), 'console.log(JSON.stringify({ picks: ["ids:check"] }));\n');
       git("add", "package.json", "src", "scripts");
       git("commit", "--quiet", "--no-gpg-sign", "-m", "Base");
       const base = git("rev-parse", "HEAD");

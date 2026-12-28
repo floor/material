@@ -9,6 +9,7 @@ import {
   isReleaseGateLog,
   parseRunRecords,
   renderGateLog,
+  unionGuardJobs,
   verifyGateLogCoverage,
   withFullGroups,
   type GuardComparisonRef,
@@ -16,6 +17,7 @@ import {
   type GuardPlan,
   type RunRecord,
 } from "../../scripts/gate-log";
+import { laneCommands } from "../../scripts/ci-check-plan";
 import { GROUPS } from "../../scripts/ci-checks";
 import { guardKind, PACKAGE_CHECKS } from "../../scripts/guard-checks";
 import { parseGateLog, type MergeEvidenceRules } from "../../scripts/merge-evidence";
@@ -77,6 +79,37 @@ describe("scripts/gate-log.ts", () => {
     }
     expect(declaredEnginesOfCheck("elements:check:a")).toContain("chromium");
     expect(declaredEnginesOfCheck("lint")).toEqual([]);
+  });
+
+  test("requires passing plain and bound lane rows even if the supplied guard plan omits them", () => {
+    const comparison = { base: BASE, head: HEAD, branch: "next" };
+    const selectorCommands = laneCommands(["matrix:check", "matrix:variants:check"], comparison);
+    const bound = `MATRIX_BASE_SHA=${BASE} bun run matrix:check`;
+    const plain = "bun run matrix:check";
+    const variants = "bun run matrix:variants:check";
+    expect(selectorCommands).toEqual([bound, plain, variants]);
+    const matrixJobs: GuardJob[] = selectorCommands.map(command => ({
+      check: command === variants ? "matrix:variants:check" : "matrix:check",
+      command,
+      engine: "chromium",
+    }));
+    const jobs = unionGuardJobs(SAMPLE_JOBS, [{ ...matrixJobs[0]!, engine: null }], matrixJobs);
+    expect(jobs.filter(job => job.command === bound)).toEqual([matrixJobs[0]!]);
+    const records = [...SAMPLE_RECORDS, ...matrixJobs.map(job => ({ command: job.command, exitCode: 0, seconds: 1 }))];
+    for (const omitted of [undefined, ...selectorCommands]) {
+      const markdown = renderGateLog({
+        base: BASE,
+        head: HEAD,
+        lane: "core",
+        jobs: jobs.filter(job => job.command !== omitted),
+        records: records.filter(record => record.command !== omitted),
+        size: "1,150,050 B packed.",
+        signature: "**Agent:** Gemini Neon 4 · reviewer",
+      });
+      const result = verifyGateLogCoverage(markdown, SAMPLE_JOBS, RULES, { comparison, selectorCommands });
+      expect(result.ok).toBe(omitted === undefined);
+      expect(result.gaps).toEqual(omitted ? [`the gate log is missing passing rows for selector picks: ${omitted}`] : []);
+    }
   });
 
   test("renderGateLog builds a valid v1 log from guard-checks jobs and actual run outputs", () => {

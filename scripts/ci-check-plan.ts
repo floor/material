@@ -67,6 +67,14 @@ export const formatPlanCommands = (
   return picks.map((pick) => formatCheckCommand(pick, resolved));
 };
 
+/** The lane accepts plain selector commands and comparison-bound jobs need their exact inputs. */
+export function laneCommands(picks: readonly string[], comparison: CheckComparison): string[] {
+  return [...new Set(picks.flatMap(check => [
+    formatCheckCommand(check, comparison),
+    formatCheckCommand(check),
+  ]))];
+}
+
 /**
  * Normalize an expected job command when verifying a gate log against a
  * caller-supplied trusted comparison ref:
