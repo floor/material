@@ -145,10 +145,13 @@ describe("bound unit-shard receipts", () => {
   });
 
   test.each([
-    ["ignored extra", "test/tmp/extra.test.ts"],
-    ["assume-unchanged edit", "test/a.test.ts"],
-    ["skip-worktree deletion", "test/e.test.ts"],
-  ])("both CLI modes refuse a Git-hidden %s", (kind, path) => {
+    ["ignored extra", "test/tmp/extra.test.ts", "unit-shard test file"],
+    ["assume-unchanged edit", "test/a.test.ts", "unit-shard test file"],
+    ["skip-worktree deletion", "test/e.test.ts", "unit-shard test file"],
+    ["ignored helper", "test/tmp/helper.ts", "ignored file under test/"],
+    ["assume-unchanged helper", "test/helper.ts", "assume-unchanged"],
+    ["skip-worktree helper", "helper.ts", "skip-worktree"],
+  ])("both CLI modes refuse a Git-hidden %s", (kind, path, diagnostic) => {
     withFixture((dir, outDir) => {
       const git = (...args: string[]) => {
         const res = Bun.spawnSync(["git", ...args], { cwd: dir, stdout: "pipe", stderr: "pipe" });
@@ -159,6 +162,8 @@ describe("bound unit-shard receipts", () => {
       git("config", "user.name", "Test");
       git("config", "user.email", "test@example.invalid");
       writeFileSync(join(dir, ".gitignore"), "tmp/\n");
+      writeFileSync(join(dir, "test/helper.ts"), "export const helper = 1;\n");
+      writeFileSync(join(dir, "helper.ts"), "export const helper = 1;\n");
       git("add", ".");
       git("commit", "-qm", "tests");
       const head = git("rev-parse", "HEAD");
@@ -179,9 +184,17 @@ describe("bound unit-shard receipts", () => {
       } else if (kind === "assume-unchanged edit") {
         git("update-index", "--assume-unchanged", path);
         writeFileSync(testPath, 'import { test } from "bun:test"; test("changed", () => {});\n');
-      } else {
+      } else if (kind === "skip-worktree deletion") {
         git("update-index", "--skip-worktree", path);
         rmSync(testPath);
+      } else if (kind === "ignored helper") {
+        mkdirSync(join(dir, "test/tmp"));
+        writeFileSync(testPath, "export const helper = 2;\n");
+      } else if (kind === "assume-unchanged helper") {
+        git("update-index", "--assume-unchanged", path);
+        writeFileSync(testPath, "export const helper = 2;\n");
+      } else {
+        git("update-index", "--skip-worktree", path);
       }
       expect(git("status", "--porcelain=v1", "--untracked-files=all")).toBe("");
 
@@ -194,7 +207,7 @@ describe("bound unit-shard receipts", () => {
           { cwd: dir, stdout: "pipe", stderr: "pipe" },
         );
         expect(result.exitCode, result.stderr.toString()).not.toBe(0);
-        expect(result.stderr.toString()).toContain("unit-shard test file");
+        expect(result.stderr.toString()).toContain(diagnostic);
         expect(result.stderr.toString()).toContain(path);
       }
     });
