@@ -227,6 +227,7 @@ describe("ci-ok", () => {
     expect(selectStep?.env?.CI_FORK_PR).toContain("head.repo.full_name != github.repository");
     expect(selectStep?.env?.BASE_SHA).toBe("${{ github.event.pull_request.base.sha }}");
     expect(selectStep?.run).toContain('git archive "$BASE_SHA"');
+    expect(selectStep?.run).toContain('CI_HEAD_ROOT="$head_dir"');
     expect(gate.steps[0]?.env?.SELECTED_CHECKS).toBe("${{ needs.changes.outputs.selected_checks }}");
     expect(gate.steps[0]?.env?.OMITTED_CHECKS).toBe("${{ needs.changes.outputs.omitted_checks }}");
     expect(gate.steps[0]?.env?.SELECTION_REASON).toBe("${{ needs.changes.outputs.selection_reason }}");
