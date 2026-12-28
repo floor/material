@@ -3275,7 +3275,7 @@ describe("merge evidence", () => {
 
     // 4b. decideLane agrees: missing reader, read error, and truncated list wait with path; complete list refuses.
     const baseLane = {
-      format: APPROVAL_SNAPSHOT_FORMAT,
+      format: APPROVAL_SNAPSHOT_FORMAT as typeof APPROVAL_SNAPSHOT_FORMAT,
       rulesRevision: rules.source.commit,
       head: fixture.head,
       comments: fastComments.slice(1),
@@ -3395,7 +3395,7 @@ describe("merge evidence", () => {
 
     // 3. decideLane agrees: one approval waits for 2 distinct labs; two pass.
     const laneBase = {
-      format: APPROVAL_SNAPSHOT_FORMAT,
+      format: APPROVAL_SNAPSHOT_FORMAT as typeof APPROVAL_SNAPSHOT_FORMAT,
       rulesRevision: rules.source.commit,
       head: fixture.head,
       reviews: [],
