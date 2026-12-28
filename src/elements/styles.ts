@@ -11,6 +11,7 @@
  */
 
 import { DEFAULT_CLASS_PREFIX, PREFIX } from "../core/config";
+import { shadowHost } from "../core/dom/shadow-host";
 
 /** The tag prefix: `<m-switch>`. The pre-upgrade CSS is built for it. */
 export const DEFAULT_PREFIX = "m";
@@ -181,7 +182,7 @@ interface SheetRealm {
 }
 
 const realmOf = (root: ShadowRoot): SheetRealm => {
-  const document = root.ownerDocument ?? root.host?.ownerDocument;
+  const document = root.ownerDocument ?? shadowHost(root)?.ownerDocument;
   const view = document?.defaultView as (Window & typeof globalThis) | null | undefined;
   const Sheet = document
     ? view?.CSSStyleSheet
