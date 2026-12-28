@@ -106,11 +106,11 @@ async function open(page: Page): Promise<string[]> {
 
     const numberForm = document.createElement("form");
     numberForm.id = "number-form";
-    numberForm.append(field("number", { type: "text", value: "abc" }));
+    numberForm.append(field("number", { type: "text", value: "abc", label: "Number" }));
     const dateForm = document.createElement("form");
     dateForm.id = "date-form";
-    dateForm.append(field("date", { type: "text", value: "abc" }));
-    document.body.append(numberForm, dateForm);
+    dateForm.append(field("date", { type: "text", value: "abc", label: "Date" }));
+    document.body.append(numberForm, dateForm, field("badnum", { type: "number", label: "Invalid number" }));
 
     document.body.append(
       field("caret", { type: "password", value: "secret" }),
@@ -179,7 +179,6 @@ test("text-field type changes keep focus and protection", async ({ launchBrowser
       const input = root.querySelector("input") as HTMLInputElement;
       input.focus();
       input.setSelectionRange(1, 4, "backward");
-      root.querySelector("button")!.focus();
     });
     await page.locator("#press").locator("button").click();
     const pressed = await page.evaluate(() => {
@@ -274,16 +273,17 @@ test("text-field type changes keep focus and protection", async ({ launchBrowser
     assert.deepEqual(multiline.unfocusedChange, { outsideFocused: true, hostFocused: false, tag: "textarea" }, `${browserName}: an unfocused field does not steal focus on rebuild`);
 
     // 3b. Switching text "abc" to number or date empties the value and follows through state, label and form value.
-    const sanitized = await page.evaluate(() => {
+    const sanitized = await page.evaluate(async () => {
       const read = (id: string, formId: string) => {
         const host = document.getElementById(id) as FieldHost;
         const root = host.shadowRoot!;
         const input = root.querySelector("input") as HTMLInputElement;
+        const field = root.querySelector(".mtrl-text-field") as HTMLElement;
         const label = root.querySelector(".mtrl-text-field__label") as HTMLElement;
         return {
           value: host.value,
           inputValue: input.value,
-          empty: root.classList.contains("mtrl-text-field--empty"),
+          empty: field.classList.contains("mtrl-text-field--empty"),
           labelTransform: getComputedStyle(label).transform,
           submitted: new FormData(document.getElementById(formId) as HTMLFormElement).get(id),
         };
@@ -293,17 +293,61 @@ test("text-field type changes keep focus and protection", async ({ launchBrowser
       const before = { number: read("number", "number-form"), date: read("date", "date-form") };
       document.getElementById("number")!.setAttribute("type", "number");
       document.getElementById("date")!.setAttribute("type", "date");
+      // Let the label's float transition settle before reading its transform.
+      await new Promise(resolve => setTimeout(resolve, 400));
       const after = { number: read("number", "number-form"), date: read("date", "date-form") };
       return { before, after, emptyLabel };
     });
     assert.notEqual(sanitized.before.number.labelTransform, sanitized.emptyLabel, `${browserName}: a populated label floats`);
+    assert.notEqual(sanitized.before.date.labelTransform, sanitized.emptyLabel, `${browserName}: a populated date label floats`);
     assert.equal(sanitized.before.number.submitted, "abc");
     assert.equal(sanitized.before.date.submitted, "abc");
-    for (const kind of ["number", "date"] as const) {
-      assert.deepEqual(sanitized.after[kind], {
-        value: "", inputValue: "", empty: true,
-        labelTransform: sanitized.emptyLabel, submitted: "",
-      }, `${browserName}: text to ${kind} empties value, field state, label and form value`);
+    // Empty number has no visible format text, so its label rests; an empty
+    // date still shows the browser's mm/dd/yyyy text, so its label must stay floated.
+    assert.deepEqual(sanitized.after.number, {
+      value: "", inputValue: "", empty: true,
+      labelTransform: sanitized.emptyLabel, submitted: "",
+    }, `${browserName}: text to number empties value, field state, label and form value`);
+    assert.deepEqual(sanitized.after.date, {
+      value: "", inputValue: "", empty: true,
+      labelTransform: sanitized.before.date.labelTransform, submitted: "",
+    }, `${browserName}: text to date empties value but keeps the label floated over the format text`);
+
+    // 3c. Invalid number text ("e") leaves value empty but text visible; unfocused label stays floated.
+    await page.locator("#badnum").locator("input").click();
+    await page.keyboard.type("e");
+    await page.locator("#outside").focus();
+    await page.waitForTimeout(400);
+    const badNumber = await page.evaluate(() => {
+      const host = document.getElementById("badnum") as FieldHost;
+      const root = host.shadowRoot!;
+      const input = root.querySelector("input") as HTMLInputElement;
+      const field = root.querySelector(".mtrl-text-field") as HTMLElement;
+      const label = root.querySelector(".mtrl-text-field__label") as HTMLElement;
+      const emptyRef = document.getElementById("emptyref") as FieldHost;
+      const emptyLabel = getComputedStyle(emptyRef.shadowRoot!.querySelector(".mtrl-text-field__label") as HTMLElement).transform;
+      return {
+        focused: root.activeElement === input || document.activeElement === host,
+        outsideFocused: document.activeElement === document.getElementById("outside"),
+        value: host.value, inputValue: input.value, badInput: input.validity.badInput,
+        empty: field.classList.contains("mtrl-text-field--empty"),
+        labelTransform: getComputedStyle(label).transform, emptyLabel,
+      };
+    });
+    assert.equal(badNumber.focused, false, `${browserName}: invalid number field is unfocused`);
+    assert.equal(badNumber.outsideFocused, true);
+    assert.equal(badNumber.value, "");
+    assert.equal(badNumber.inputValue, "");
+    assert.equal(badNumber.badInput, true, `${browserName}: browser reports bad input text`);
+    assert.equal(badNumber.empty, true);
+    assert.notEqual(badNumber.labelTransform, badNumber.emptyLabel, `${browserName}: invalid number text keeps the label floated`);
+    assert.equal(badNumber.labelTransform, sanitized.before.number.labelTransform, `${browserName}: invalid number label uses the floated transform`);
+
+    if (process.env.PROOF_SCREENSHOT_DIR) {
+      await page.locator("#date").scrollIntoViewIfNeeded();
+      await page.locator("#date").screenshot({ path: `${process.env.PROOF_SCREENSHOT_DIR}/2348-${browserName}-date.png` });
+      await page.locator("#badnum").scrollIntoViewIfNeeded();
+      await page.locator("#badnum").screenshot({ path: `${process.env.PROOF_SCREENSHOT_DIR}/2348-${browserName}-number-invalid.png` });
     }
 
     // 4. Value, form reset and password protection stay as before.
