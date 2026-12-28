@@ -464,7 +464,7 @@ function regenerateBaseline() {
 import { verifyEvidence } from "./scripts/merge-evidence";
 import { replayInput } from ${JSON.stringify(replayPath)};
 const rules = JSON.parse(readFileSync(${JSON.stringify(rulesPath)}, "utf8"));
-const frozen = JSON.parse(Bun.gunzipSync(readFileSync(${JSON.stringify(fixturePath)})).toString("utf8"));
+const frozen = JSON.parse(new TextDecoder().decode(Bun.gunzipSync(readFileSync(${JSON.stringify(fixturePath)}))));
 const results = [];
 for (const entry of frozen.entries) results.push({ number: entry.number, result: await verifyEvidence(replayInput(entry, rules)) });
 writeFileSync(${JSON.stringify(expectedPath)}, JSON.stringify({ format: "approval-rules-baseline-v1", results }, null, 1) + "\\n");
