@@ -77,7 +77,7 @@ describe("the browser matrix", () => {
     for (const [name, groups] of Object.entries({
       "components-a": ["components-a", "components-a-interactions"],
       "container-03": ["components-b", "components-b-interactions", "datepicker-menu-buttons"],
-      "container-04": ["select-opening-keys", "select-menu-keyboard", "slider", "wrapper-values", "listbox"],
+      "container-04": ["select-opening-keys", "select-menu-keyboard", "select-menu-density", "slider", "wrapper-values", "listbox"],
       "forced-colors-edges": ["forced-colors-edges", "forced-colors-control-states"],
     })) {
       expect(shards.find(shard => shard.group === name)?.groups.map(group => group.group)).toEqual(groups);
@@ -113,6 +113,49 @@ describe("the browser matrix", () => {
     expect(shards.find(shard => shard.group === "carousel-fluid-webkit")?.browsers).toBe("webkit");
     expect(shards.find(shard => shard.group === "ssr-b")?.browsers).toBe("firefox webkit");
     expect(shards.find(shard => shard.group === "host-03")?.browsers).toBe("chromium webkit");
+  });
+
+  test("splits select-menu-keyboard and fab-menu-items without losing or duplicating checks", () => {
+    const keyboard = GROUPS.find(group => group.group === "select-menu-keyboard");
+    const density = GROUPS.find(group => group.group === "select-menu-density");
+    expect(keyboard).toEqual({
+      group: "select-menu-keyboard",
+      browsers: "chromium firefox webkit",
+      checks: ["menu-pending-keys:check"],
+    });
+    expect(density).toEqual({
+      group: "select-menu-density",
+      browsers: "chromium firefox webkit",
+      checks: ["select-check-dense:check", "menu-density-pointer:check"],
+    });
+    const fabShadow = GROUPS.find(group => group.group === "fab-menu-shadow");
+    const fabItems = GROUPS.find(group => group.group === "fab-menu-items");
+    expect(fabShadow).toEqual({
+      group: "fab-menu-shadow",
+      browsers: "chromium firefox webkit",
+      checks: ["fab-menu-shadow:check"],
+    });
+    expect(fabItems).toEqual({
+      group: "fab-menu-items",
+      browsers: "chromium webkit",
+      checks: [
+        "fab-menu-items:check", "fab-list-escape:check", "fab-baseline-options:check",
+        "fab-surface:check", "fab-branded-variant:check", "extended-fab-baseline-typography:check",
+        "extended-fab-branded-variant:check",
+      ],
+    });
+    for (const check of [
+      "menu-pending-keys:check", "select-check-dense:check", "menu-density-pointer:check",
+      "fab-menu-shadow:check", "fab-menu-items:check", "fab-list-escape:check",
+      "fab-baseline-options:check", "fab-surface:check", "fab-branded-variant:check",
+      "extended-fab-baseline-typography:check", "extended-fab-branded-variant:check",
+    ]) {
+      const owners = GROUPS.filter(group => group.checks.includes(check)).map(group => group.group);
+      expect(owners).toHaveLength(1);
+    }
+    const container11 = browserShards(GROUPS).find(shard => shard.group === "container-11");
+    expect(container11?.groups.map(group => group.group)).toContain("fab-menu-shadow");
+    expect(container11?.groups.map(group => group.group)).toContain("fab-menu-items");
   });
 
   test("the long carousel checks keep both original engines and directions in CI", () => {
