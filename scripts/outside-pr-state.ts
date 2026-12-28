@@ -277,17 +277,22 @@ const timeOf = (value: string | null | undefined): number => {
   return Number.isFinite(parsed) ? parsed : 0;
 };
 
-function lastAuthorActivityAt(pr: Pull, comments: Comment[], reviews: Review[], commits: Commit[]): number {
+function lastAuthorActivityAt(pr: Pull, comments: Comment[], reviews: Review[], commits: Commit[], now: number): number {
   const login = pr.user.login.toLowerCase();
-  let latest = timeOf(pr.created_at);
+  const bounded = (value: string | null | undefined): number => {
+    const parsed = timeOf(value);
+    return parsed <= now ? parsed : 0;
+  };
+  let latest = bounded(pr.created_at);
   for (const comment of comments) {
-    if (comment.user.login.toLowerCase() === login) latest = Math.max(latest, timeOf(comment.created_at));
+    if (comment.user.login.toLowerCase() === login) latest = Math.max(latest, bounded(comment.created_at));
   }
   for (const review of reviews) {
-    if (review.user.login.toLowerCase() === login) latest = Math.max(latest, timeOf(review.submitted_at));
+    if (review.user.login.toLowerCase() === login) latest = Math.max(latest, bounded(review.submitted_at));
   }
   for (const commit of commits) {
-    latest = Math.max(latest, timeOf(commit.commit.committer?.date ?? commit.commit.author?.date));
+    if (isTeamLogin(commit.author?.login)) continue;
+    latest = Math.max(latest, bounded(commit.commit.committer?.date ?? commit.commit.author?.date));
   }
   return latest;
 }
@@ -338,7 +343,7 @@ async function reconcileClaims(api: Request, openPulls: Pull[], details: Map<num
     }
     if (detail) {
       const waiting = detail.result.state === "waiting-on-author";
-      const lastActivity = lastAuthorActivityAt(pr, detail.comments, detail.reviews, detail.commits);
+      const lastActivity = lastAuthorActivityAt(pr, detail.comments, detail.reviews, detail.commits, now);
       if (waiting && waitingMsSinceActivity(detail.result.waitingPeriods, lastActivity, now) >= expiry) continue;
     }
     for (const number of links.issues) desired.add(number);
