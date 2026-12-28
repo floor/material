@@ -11,6 +11,8 @@ import { main as mergeEvidenceMain, type MergeEvidenceReport, type MergeEvidence
 import { carriedPullNumbers } from "./outside-claims";
 
 export const OPERATOR_REQUEST_ENV = "OUTSIDE_LANDING_OPERATOR_REQUEST";
+const WORKFLOW_BOT_LOGIN = "github-actions[bot]";
+const WORKFLOW_BOT_TYPE = "Bot";
 
 export const signAskMarker = (head: string): string => `<!-- outside-landing:sign-ask:${head} -->`;
 export const operatorRequestMarker = (head: string): string => `<!-- outside-landing:merge-request:${head} -->`;
@@ -47,9 +49,35 @@ const skip = (reason: string): OutsideLandingOutcome => ({ action: "skip", reaso
 const uniqueStrings = (values: readonly string[] | undefined): string[] =>
   [...new Set((values ?? []).filter(value => typeof value === "string" && value.length > 0))];
 
+type MarkerComment = {
+  author?: unknown;
+  authorType?: unknown;
+  user?: { login?: unknown; type?: unknown } | null;
+  body?: unknown;
+  isMinimized?: unknown;
+};
+
+/** Only our own workflow account's visible, unminimized comment can own a marker. */
+const isOwnWorkflowComment = (comment: MarkerComment): boolean => {
+  if (!comment || typeof comment !== "object") return false;
+  if (comment.isMinimized !== false) return false;
+  const login = typeof comment.author === "string"
+    ? comment.author
+    : typeof comment.user?.login === "string" ? comment.user.login : null;
+  const type = typeof comment.authorType === "string"
+    ? comment.authorType
+    : typeof comment.user?.type === "string" ? comment.user.type : null;
+  return login === WORKFLOW_BOT_LOGIN && type === WORKFLOW_BOT_TYPE;
+};
+
 const hasMarker = (report: MergeEvidenceReport, marker: string): boolean =>
   (Array.isArray(report.comments) ? report.comments : [])
-    .some(comment => typeof comment?.body === "string" && comment.body.includes(marker));
+    .some((comment) => {
+      const candidate = comment as MarkerComment;
+      return isOwnWorkflowComment(candidate)
+        && typeof candidate.body === "string"
+        && candidate.body.startsWith(marker);
+    });
 
 const signAskText = (head: string, labs: readonly string[]): string => [
   signAskMarker(head),

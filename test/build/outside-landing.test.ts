@@ -108,8 +108,9 @@ describe("outside landing sign requests and operator merge requests", () => {
     expect(body).not.toContain("Alpha");
     expect(fake.calls.map(call => call.method)).toEqual(["createComment"]);
 
+    expect(body.startsWith(signAskMarker(head))).toBe(true);
     const rerun = await reconcileOutsideLanding(report({
-      comments: [{ id: 1, author: "github-actions[bot]", body }],
+      comments: [{ id: 1, author: "github-actions[bot]", authorType: "Bot", isMinimized: false, body }],
     }), rules, fake.all);
     expect(rerun.action).toBe("already-asked");
     expect(fake.comments).toHaveLength(1);
@@ -119,7 +120,7 @@ describe("outside landing sign requests and operator merge requests", () => {
     const fake = api();
     const oldBody = `${signAskMarker(otherHead)}\nEarlier request`;
     const current = report({
-      comments: [{ id: 1, author: "github-actions[bot]", body: oldBody }],
+      comments: [{ id: 1, author: "github-actions[bot]", authorType: "Bot", isMinimized: false, body: oldBody }],
     });
     const outcome = await reconcileOutsideLanding(current, rules, fake.all);
     expect(outcome.action).toBe("sign-ask");
@@ -128,6 +129,43 @@ describe("outside landing sign requests and operator merge requests", () => {
     expect(fake.comments[0]!.body).not.toContain(signAskMarker(otherHead));
     expect(current.comments[0]!.body).toBe(oldBody);
   });
+
+  for (const [name, comment] of [
+    ["stranger", { id: 1, author: "stranger", authorType: "User", isMinimized: false }],
+    ["quoted", { id: 2, author: "github-actions[bot]", authorType: "Bot", isMinimized: false }],
+    ["mid-body", { id: 3, author: "github-actions[bot]", authorType: "Bot", isMinimized: false }],
+    ["minimized", { id: 4, author: "github-actions[bot]", authorType: "Bot", isMinimized: true }],
+    ["unknown minimized", { id: 5, author: "github-actions[bot]", authorType: "Bot" }],
+    ["wrong type", { id: 6, author: "github-actions[bot]", authorType: "User", isMinimized: false }],
+  ] as [string, Record<string, unknown>][]) {
+    const signMarker = signAskMarker(head);
+    const signBody = name === "quoted" ? `> ${signMarker}\nEarlier`
+      : name === "mid-body" ? `Earlier ${signMarker}\nNote`
+        : `${signMarker}\nEarlier`;
+    test(`sign-ask marker ignores ${name} comment`, async () => {
+      const fake = api();
+      const outcome = await reconcileOutsideLanding(report({
+        comments: [{ ...comment, body: signBody }] as unknown as MergeEvidenceReport["comments"],
+      }), rules, fake.all);
+      expect(outcome.action).toBe("sign-ask");
+      expect(fake.comments).toHaveLength(1);
+      expect(fake.comments[0]!.body.startsWith(signMarker)).toBe(true);
+    });
+
+    const requestMarker = operatorRequestMarker(head);
+    const requestBody = name === "quoted" ? `> ${requestMarker}\nEarlier`
+      : name === "mid-body" ? `Earlier ${requestMarker}\nNote`
+        : `${requestMarker}\nEarlier`;
+    test(`merge-request marker ignores ${name} comment`, async () => {
+      const fake = api();
+      const outcome = await reconcileOutsideLanding(readyReport({
+        comments: [{ ...comment, body: requestBody }] as unknown as MergeEvidenceReport["comments"],
+      }), rules, fake.all, { operatorRequestEnabled: true });
+      expect(outcome.action).toBe("merge-request");
+      expect(fake.comments).toHaveLength(1);
+      expect(fake.comments[0]!.body.startsWith(requestMarker)).toBe(true);
+    });
+  }
 
   test("one existing non-author sign asks only the remaining lab to reach two", async () => {
     const fake = api();
@@ -240,8 +278,9 @@ describe("outside landing sign requests and operator merge requests", () => {
     expect(body).toContain("555");
     expect(fake.calls.map(call => call.method)).toEqual(["createComment"]);
 
+    expect(body.startsWith(operatorRequestMarker(head))).toBe(true);
     const rerun = await reconcileOutsideLanding(readyReport({
-      comments: [{ id: 7, author: "github-actions[bot]", body }],
+      comments: [{ id: 7, author: "github-actions[bot]", authorType: "Bot", isMinimized: false, body }],
     }), rules, fake.all, { operatorRequestEnabled: true });
     expect(rerun.action).toBe("already-requested");
     expect(fake.comments).toHaveLength(1);

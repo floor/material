@@ -353,7 +353,13 @@ export interface MergeEvidenceReport {
   pull: Pull;
   result: EvidenceResult;
   details: EvidenceDetails;
-  comments: { id?: number; author: string | null; body: string | null; isMinimized?: boolean }[];
+  comments: {
+    id?: number;
+    author: string | null;
+    authorType: string | null;
+    body: string | null;
+    isMinimized: boolean;
+  }[];
   staleReason?: string;
 }
 
@@ -1666,7 +1672,7 @@ query($owner: String!, $name: String!, $number: Int!, $after: String) {
         pageInfo { hasNextPage endCursor }
         nodes {
           databaseId
-          author { login }
+          author { login __typename }
           authorAssociation
           createdAt
           body
@@ -1709,7 +1715,7 @@ const listCommentsGraphQL = async (
               pageInfo?: { hasNextPage?: boolean; endCursor?: string | null };
               nodes?: {
                 databaseId?: number;
-                author?: { login?: string } | null;
+                author?: { login?: string; __typename?: string } | null;
                 authorAssociation?: string;
                 createdAt?: string;
                 body?: string | null;
@@ -1730,11 +1736,16 @@ const listCommentsGraphQL = async (
     for (const node of conn.nodes) {
       comments.push({
         id: node.databaseId,
-        user: node.author ? { login: node.author.login } : undefined,
+        user: node.author
+          ? {
+              ...(typeof node.author.login === "string" ? { login: node.author.login } : {}),
+              ...(typeof node.author.__typename === "string" ? { type: node.author.__typename } : {}),
+            }
+          : undefined,
         author_association: node.authorAssociation,
         created_at: node.createdAt ?? "",
         body: node.body ?? null,
-        isMinimized: Boolean(node.isMinimized),
+        isMinimized: node.isMinimized !== false,
       });
     }
     if (!conn.pageInfo?.hasNextPage) return comments;
@@ -1969,8 +1980,9 @@ export async function main(
       reportComments = comments.map(comment => ({
         id: comment.id,
         author: comment.user?.login ?? null,
+        authorType: comment.user?.type ?? null,
         body: comment.body,
-        ...(comment.isMinimized ? { isMinimized: true } : {}),
+        isMinimized: comment.isMinimized === false ? false : true,
       }));
 
       const removedFiles = files.flatMap(file => {
