@@ -1029,3 +1029,37 @@ describe('the chaining methods hand back the menu', () => {
     expect(chained.getItems()).toHaveLength(items.length);
   });
 });
+
+describe('menuitemcheckbox rows keep their own checked state', () => {
+  test('several checked rows show checks at once and setSelected leaves them alone', () => {
+    const menu = createMenu({
+      opener,
+      items: [
+        { id: 'bold', text: 'Bold', role: 'menuitemcheckbox', checked: true },
+        { id: 'italic', text: 'Italic', role: 'menuitemcheckbox', checked: true },
+        { id: 'plain', text: 'Plain' },
+      ],
+    });
+    const rows = Array.from(menu.element.querySelectorAll<HTMLElement>('.mtrl-menu__item'));
+    expect(rows.map((row) => [row.getAttribute('role'), row.getAttribute('aria-checked'), row.classList.contains('mtrl-menu__item--selected')]))
+      .toEqual([
+        ['menuitemcheckbox', 'true', true],
+        ['menuitemcheckbox', 'true', true],
+        ['menuitem', null, false],
+      ]);
+    menu.setSelected('plain');
+    expect(rows[0]!.getAttribute('aria-checked')).toBe('true');
+    expect(rows[1]!.getAttribute('aria-checked')).toBe('true');
+    expect(rows[0]!.classList.contains('mtrl-menu__item--selected')).toBe(true);
+    expect(rows[1]!.classList.contains('mtrl-menu__item--selected')).toBe(true);
+    expect(rows[2]!.getAttribute('role')).toBe('menuitemradio');
+    menu.setItems([
+      { id: 'bold', text: 'Bold', role: 'menuitemcheckbox', checked: false },
+      { id: 'italic', text: 'Italic', role: 'menuitemcheckbox', checked: true },
+    ]);
+    const updated = Array.from(menu.element.querySelectorAll<HTMLElement>('.mtrl-menu__item'));
+    expect(updated.map((row) => row.getAttribute('aria-checked'))).toEqual(['false', 'true']);
+    expect(updated.map((row) => row.classList.contains('mtrl-menu__item--selected'))).toEqual([false, true]);
+    menu.destroy();
+  });
+});

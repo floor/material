@@ -860,3 +860,212 @@ test("fit vertical and unplaced: height thresholds, vertical FAB, unplaced frame
     assert.equal(split.parked.length, 9 - visible);
   }
 });
+
+const menuRows = (page: Page): Promise<{
+  id: string; role: string | null; checked: string | null; disabled: string | null;
+  text: string; selected: boolean; directional: boolean; icon: string | null;
+}[]> => page.evaluate(() => Array.from(document.querySelectorAll(".mtrl-menu .mtrl-menu__item")).map((item) => {
+  const icon = item.querySelector(".mtrl-menu__item-icon");
+  return {
+    id: item.getAttribute("data-id") ?? "",
+    role: item.getAttribute("role"),
+    checked: item.getAttribute("aria-checked"),
+    disabled: item.getAttribute("aria-disabled"),
+    text: item.querySelector(".mtrl-menu__item-text")?.textContent?.trim() ?? "",
+    selected: item.classList.contains("mtrl-menu__item--selected"),
+    directional: !!icon?.classList.contains("mtrl-icon--directional"),
+    icon: icon?.querySelector("svg")?.getAttribute("data-icon") ?? null,
+  };
+}));
+
+test("automatic overflow menu: loaded on first open, projects parked actions, mirrors toggles, clicks originals once", async ({ page }) => {
+  await visit(page);
+  await page.evaluate(() => {
+    const api = (window as unknown as { api: FixtureApi }).api;
+    const pane = document.getElementById("pane")!;
+    pane.style.width = "320px";
+    pane.style.height = "200px";
+    const icon = (name: string) =>
+      `<svg viewBox="0 0 24 24" data-icon="${name}"><path d="M4 4h16v16H4z"/></svg>`;
+    const items = [
+      { icon: icon("bold"), ariaLabel: "Bold" },
+      { icon: icon("italic"), ariaLabel: "Italic" },
+      { icon: icon("underline"), ariaLabel: "Underline" },
+      { icon: icon("strike"), ariaLabel: "Strike" },
+      { icon: icon("highlight"), selectedIcon: icon("highlight-filled"), ariaLabel: "Highlight", toggle: true, selected: true },
+      { icon: icon("colour"), ariaLabel: "Text colour", toggle: true },
+      { icon: icon("link"), ariaLabel: "Link", iconDirectional: true },
+      { icon: icon("align"), ariaLabel: "Align", disabled: true },
+      { icon: icon("share"), ariaLabel: "Share" },
+    ];
+    const tb = api.createToolbar({ variant: "floating", placement: "bottom", ariaLabel: "Automatic", items });
+    tb.element.id = "menu-auto";
+    pane.replaceChildren(tb.element);
+  });
+  await settle(page);
+  assert.equal(await page.locator("#menu-auto .mtrl-toolbar__overflow").count(), 1);
+  assert.equal(await page.locator(".mtrl-menu").count(), 0, "the menu is not created before the first open");
+  await page.evaluate(() => {
+    const clicks = ((window as unknown as { menuClicks: Record<string, number> }).menuClicks = {});
+    for (const el of Array.from(document.querySelectorAll<HTMLElement>("#menu-auto .mtrl-toolbar__strip > *"))) {
+      const name = el.getAttribute("aria-label")!;
+      el.addEventListener("click", () => { clicks[name] = (clicks[name] ?? 0) + 1; });
+    }
+  });
+  await page.locator("#menu-auto .mtrl-toolbar__overflow").click();
+  await page.waitForSelector(".mtrl-menu--visible");
+  const first = await menuRows(page);
+  assert.deepEqual(first.map((row) => row.text), ["Highlight", "Text colour", "Link", "Align", "Share"]);
+  for (const row of first) assert.ok(row.id.startsWith("__mtrl-toolbar-"), `private row id ${row.id}`);
+  assert.deepEqual(
+    { role: first[0]!.role, checked: first[0]!.checked, selected: first[0]!.selected, icon: first[0]!.icon },
+    { role: "menuitemcheckbox", checked: "true", selected: true, icon: "highlight-filled" },
+    "selected toggle shows a check and its selected icon"
+  );
+  assert.deepEqual(
+    { role: first[1]!.role, checked: first[1]!.checked, selected: first[1]!.selected, icon: first[1]!.icon },
+    { role: "menuitemcheckbox", checked: "false", selected: false, icon: "colour" }
+  );
+  assert.equal(first[2]!.directional, true, "trusted icon keeps its direction");
+  assert.equal(first[2]!.icon, "link");
+  assert.equal(first[3]!.disabled, "true");
+  assert.equal(first[4]!.role, "menuitem");
+
+  // Disabled row does not click its original and leaves the menu open.
+  await page.locator(".mtrl-menu .mtrl-menu__item", { hasText: "Align" }).dispatchEvent("click");
+  await page.waitForTimeout(50);
+  assert.equal(await page.locator(".mtrl-menu--visible").count(), 1, "a disabled row keeps the menu open");
+  assert.equal(await page.evaluate(() => (window as unknown as { menuClicks: Record<string, number> }).menuClicks.Align ?? 0), 0);
+
+  // While open, selected and disabled states mirror the original controls.
+  await page.evaluate(() => {
+    const original = (name: string) => document.querySelector<HTMLElement>(`#menu-auto .mtrl-toolbar__strip [aria-label="${name}"]`)!;
+    original("Text colour").setAttribute("aria-pressed", "true");
+    original("Align").removeAttribute("disabled");
+    original("Share").setAttribute("aria-disabled", "true");
+  });
+  await page.waitForFunction(() => {
+    const rows = Array.from(document.querySelectorAll(".mtrl-menu .mtrl-menu__item"));
+    const text = (name: string) => rows.find((row) => row.textContent?.includes(name))!;
+    return text("Text colour").getAttribute("aria-checked") === "true"
+      && text("Align").getAttribute("aria-disabled") === "false"
+      && text("Share").getAttribute("aria-disabled") === "true";
+  });
+  const mirrored = await menuRows(page);
+  assert.equal(mirrored[0]!.selected, true);
+  assert.equal(mirrored[1]!.selected, true, "two toggle rows carry their checks at once");
+
+  // Clicking an automatic row clicks the original control once and closes.
+  await page.locator(".mtrl-menu .mtrl-menu__item", { hasText: "Highlight" }).click();
+  await page.waitForFunction(() => document.querySelector(".mtrl-menu--visible") === null);
+  const clicks = await page.evaluate(() => (window as unknown as { menuClicks: Record<string, number> }).menuClicks);
+  assert.equal(clicks.Highlight, 1, "the original control was clicked once");
+  assert.equal(
+    await page.evaluate(() => document.querySelector<HTMLElement>('#menu-auto [aria-label="Highlight"]')!.getAttribute("aria-pressed")),
+    "false",
+    "the original toggle changed state from the menu row"
+  );
+  assert.equal(await page.locator("#menu-auto .mtrl-toolbar__overflow").getAttribute("aria-expanded"), "false");
+});
+
+test("shared page menu: page rows stay first with a divider, rows update on resize and selections stay separate", async ({ page }) => {
+  await visit(page);
+  await page.evaluate(() => {
+    const api = (window as unknown as { api: FixtureApi }).api;
+    const pane = document.getElementById("pane")!;
+    pane.style.width = "320px";
+    pane.style.height = "200px";
+    const makeIcon = (name: string) =>
+      `<svg viewBox="0 0 24 24" data-icon="${name}"><path d="M4 4h16v16H4z"/></svg>`;
+    const selects = ((window as unknown as { pageSelects: string[] }).pageSelects = []);
+    const clicks = ((window as unknown as { menuClicks: Record<string, number> }).menuClicks = {});
+    const items = ["Bold", "Italic", "Underline", "Strike", "Text colour", "Highlight", "Align", "Link", "Share"]
+      .map((ariaLabel) => ({ icon: makeIcon(ariaLabel.toLowerCase()), ariaLabel }));
+    const tb = api.createToolbar({
+      variant: "floating",
+      placement: "bottom",
+      ariaLabel: "Shared page",
+      items,
+      overflow: (opener) => api.createMenu({
+        opener,
+        items: [
+          { id: "page-copy", text: "Copy page", icon: makeIcon("copy"), data: { page: 1 } },
+          { id: "page-paste", text: "Paste page", icon: makeIcon("paste"), data: { page: 2 } },
+        ],
+        on: { select: (event: { item: { id: string } }) => selects.push(event.item.id) },
+      }),
+    });
+    tb.element.id = "menu-shared";
+    pane.replaceChildren(tb.element);
+    for (const el of Array.from(document.querySelectorAll<HTMLElement>("#menu-shared .mtrl-toolbar__strip > *"))) {
+      const name = el.getAttribute("aria-label")!;
+      el.addEventListener("click", () => { clicks[name] = (clicks[name] ?? 0) + 1; });
+    }
+  });
+  await settle(page);
+  await page.locator("#menu-shared .mtrl-toolbar__overflow").click();
+  await page.waitForSelector(".mtrl-menu--visible");
+  const rows = await menuRows(page);
+  assert.deepEqual(rows.map((row) => row.text), ["Copy page", "Paste page", "Text colour", "Highlight", "Align", "Link", "Share"]);
+  assert.equal(await page.locator(".mtrl-menu [role=separator]").count(), 1, "one divider separates the nonempty groups");
+  assert.equal(await page.locator(".mtrl-menu .mtrl-menu__item").count(), 7);
+
+  // Growing past nine actions plus the opener slot (600px) returns all
+  // actions: the menu keeps only the page rows, no divider.
+  await page.evaluate(() => { (document.getElementById("pane") as HTMLElement).style.width = "600px"; });
+  await settle(page);
+  const pageOnly = await menuRows(page);
+  assert.deepEqual(pageOnly.map((row) => row.text), ["Copy page", "Paste page"]);
+  assert.equal(await page.locator(".mtrl-menu [role=separator]").count(), 0);
+
+  // Shrinking brings the automatic rows back through one shared opener.
+  await page.evaluate(() => { (document.getElementById("pane") as HTMLElement).style.width = "320px"; });
+  await settle(page);
+  assert.deepEqual((await menuRows(page)).map((row) => row.text), ["Copy page", "Paste page", "Text colour", "Highlight", "Align", "Link", "Share"]);
+  assert.equal(await page.locator("#menu-shared .mtrl-toolbar__overflow").count(), 1);
+
+  // A page row invokes the page callback.
+  await page.locator(".mtrl-menu .mtrl-menu__item", { hasText: "Copy page" }).click();
+  await page.waitForFunction(() => document.querySelector(".mtrl-menu--visible") === null);
+  assert.deepEqual(await page.evaluate(() => (window as unknown as { pageSelects: string[] }).pageSelects), ["page-copy"]);
+
+  // An automatic row clicks its original once.
+  await page.locator("#menu-shared .mtrl-toolbar__overflow").click();
+  await page.waitForSelector(".mtrl-menu--visible");
+  await page.locator(".mtrl-menu .mtrl-menu__item", { hasText: "Share" }).click();
+  await page.waitForFunction(() => document.querySelector(".mtrl-menu--visible") === null);
+  assert.equal(await page.evaluate(() => (window as unknown as { menuClicks: Record<string, number> }).menuClicks.Share), 1);
+});
+
+test("menu focus: Enter opens at the remembered row, Escape returns to More, a returning focused row closes and takes focus", async ({ page }) => {
+  await visit(page);
+  await mountFactory(page, { id: "focus-menu", width: 512, labels: LABELS });
+  await settle(page);
+  await page.evaluate(() => { (document.querySelector('#focus-menu [aria-label="Highlight"]') as HTMLElement).focus(); });
+  await page.evaluate(() => { (document.getElementById("pane") as HTMLElement).style.width = "320px"; });
+  await settle(page);
+  assert.equal(await page.evaluate(() => document.activeElement?.getAttribute("aria-label")), "More options");
+  await page.keyboard.press("Enter");
+  await page.waitForSelector(".mtrl-menu--visible");
+  await page.waitForFunction(() => document.activeElement?.textContent?.trim() === "Highlight");
+  assert.equal(await page.evaluate(() => document.activeElement?.getAttribute("role")), "menuitem");
+  await page.keyboard.press("Escape");
+  await page.waitForFunction(() => document.querySelector(".mtrl-menu--visible") === null);
+  assert.equal(await page.evaluate(() => document.activeElement?.getAttribute("aria-label")), "More options");
+  assert.equal(await page.locator("#focus-menu .mtrl-toolbar__overflow").getAttribute("aria-expanded"), "false");
+
+  // Open again and focus another row; growing restores it, closes the menu
+  // and focuses the original action.
+  await page.keyboard.press("Enter");
+  await page.waitForSelector(".mtrl-menu--visible");
+  await page.evaluate(() => {
+    const rows = Array.from(document.querySelectorAll<HTMLElement>(".mtrl-menu .mtrl-menu__item"));
+    rows.find((row) => row.textContent?.trim() === "Text colour")!.focus();
+  });
+  await page.evaluate(() => { (document.getElementById("pane") as HTMLElement).style.width = "512px"; });
+  await page.waitForFunction(() =>
+    document.querySelector(".mtrl-menu--visible") === null
+    && document.activeElement?.getAttribute("aria-label") === "Text colour"
+  );
+  assert.equal(await page.locator("#focus-menu .mtrl-toolbar__strip > .mtrl-toolbar__item--parked").count(), 0);
+});

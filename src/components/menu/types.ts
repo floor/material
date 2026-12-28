@@ -99,6 +99,16 @@ export interface MenuItem<TData = unknown> {
   disabled?: boolean;
 
   /**
+   * Explicit choice role for this row. A `menuitemcheckbox` row keeps its own
+   * checked state independent of the menu's single `setSelected` choice, so
+   * several toggle actions can show a check at once.
+   */
+  role?: "menuitemcheckbox";
+
+  /** For a `menuitemcheckbox` row: whether it is checked (check mark and aria-checked). */
+  checked?: boolean;
+
+  /**
    * Whether this item has a submenu
    * If true, the item will show an indicator and can open a nested menu
    */

@@ -220,7 +220,7 @@ const withController =
     } else {
       // A submenu's opener is a menuitem with a popup, not a radio: it opens a
       // level, it is not one of the choices.
-      itemElement.setAttribute("role", item.hasSubmenu ? "menuitem" : role);
+      itemElement.setAttribute("role", item.hasSubmenu ? "menuitem" : (item.role ?? role));
       itemElement.setAttribute("tabindex", "-1"); // Set to -1 by default, will update when needed
     }
     itemElement.setAttribute("data-id", item.id);
@@ -235,8 +235,12 @@ const withController =
 
     // The check belongs to whichever level (root menu or submenu) carries the
     // selection and to the items that are choices: levels without the selection
-    // stay menuitem, and so does the item that opens a submenu.
-    if (listbox || (role === "menuitemradio" && !item.hasSubmenu)) {
+    // stay menuitem, and so does the item that opens a submenu. A
+    // menuitemcheckbox row carries its own checked state.
+    if (!listbox && item.role === "menuitemcheckbox" && !item.hasSubmenu) {
+      if (item.checked) itemElement.classList.add(`${itemClass}--selected`);
+      itemElement.setAttribute(checkedAttribute, String(!!item.checked));
+    } else if (listbox || (role === "menuitemradio" && !item.hasSubmenu)) {
       if (item.id === state.selectedItemId) {
         itemElement.classList.add(`${itemClass}--selected`);
         itemElement.setAttribute(checkedAttribute, "true");
@@ -552,6 +556,8 @@ const withController =
 
       // Update selected state for each item at this menu level
       menuItems.forEach((item) => {
+        // A menuitemcheckbox row owns its checked state.
+        if (item.getAttribute("role") === "menuitemcheckbox") return;
         // An item that opens a submenu is a menuitem with a popup, never a
         // radio, and it is not one of the choices.
         const opens = item.hasAttribute("aria-haspopup");

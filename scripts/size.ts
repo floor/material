@@ -131,6 +131,7 @@ export const KNOWN_DEFERRED_DEPS: Partial<Record<ComponentName, readonly Compone
   "fab-menu": ["menu"],
   "icon-button": ["tooltip"],
   "split-button": ["menu"],
+  toolbar: ["menu"],
 };
 
 export const SCENARIO_DEFS = [

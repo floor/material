@@ -21,6 +21,7 @@ import type {
   ToolbarButtonItem,
 } from "./types";
 import type { IconButtonConfig } from "../icon-button/types";
+import type { MenuComponent, MenuContent, MenuItem } from "../menu/types";
 
 /** What takes focus inside an item that is not itself a control */
 const FOCUSABLE = 'button, input, select, textarea, a[href], [tabindex], [contenteditable="true"]';
@@ -120,6 +121,14 @@ const createToolbar = (config: ToolbarConfig = {}): ToolbarComponent => {
 
   let overflowButton: HTMLElement | null = null;
   let connect: () => void = () => {};
+  let remembered: HTMLElement | null = null;
+  let moved: HTMLElement[] = [];
+  let live: MenuComponent | null = null;
+  const page: MenuContent[] = [];
+  const prefix = "__mtrl-toolbar-";
+  let menuPending: Promise<void> | null = null;
+  let menuAlive = true;
+  let stateObserver: MutationObserver | null = null;
 
   const roving = createRoving({
     container: bar,
@@ -166,17 +175,107 @@ const createToolbar = (config: ToolbarConfig = {}): ToolbarComponent => {
       overflowButton.setAttribute("aria-expanded", "false");
       created.set(overflowButton, button);
       bar.append(overflowButton);
+      if (!settings.overflow) overflowButton.addEventListener("click", start);
     }
     return overflowButton;
   };
-  interface PageMenu {
-    destroy?: () => void;
-    getItems?: () => unknown[];
-    setItems?: (items: unknown[]) => unknown;
-  }
-  const menu = settings.overflow?.(opener()) as PageMenu | null | undefined;
+  const menu = settings.overflow?.(opener()) as (MenuComponent & { destroy?: () => void }) | null | undefined;
   const opaque = !!settings.overflow && !menu?.setItems;
   if (typeof menu?.destroy === "function") resources.add(() => menu.destroy!());
+  if (!opaque && menu?.setItems) {
+    live = menu;
+    page.push(...(live.getItems?.() ?? []));
+  }
+
+  const dataKeys = (): HTMLElement[] => [...data.keys()];
+  const rowId = (element: HTMLElement): string => `${prefix}${dataKeys().indexOf(element)}`;
+  const rows = (): MenuContent[] => {
+    const auto: MenuItem[] = moved.map((element) => {
+      const item = data.get(element) as Partial<IconButtonConfig> & { text?: string };
+      const pressed = element.getAttribute("aria-pressed") === "true";
+      const toggle = item.toggle === true || element.hasAttribute("aria-pressed");
+      const icon = pressed && item.selectedIcon ? item.selectedIcon : item.icon;
+      const directional = pressed && item.selectedIcon
+        ? item.selectedIconDirectional ?? item.iconDirectional
+        : item.iconDirectional;
+      return {
+        id: rowId(element),
+        text: String(item.ariaLabel || item.text || ""),
+        ...(icon ? { icon } : {}),
+        ...(directional ? { iconDirectional: true } : {}),
+        ...(element.matches(":disabled,[disabled],[aria-disabled='true']") ? { disabled: true } : {}),
+        ...(toggle ? { role: "menuitemcheckbox" as const, checked: pressed } : {}),
+      };
+    });
+    if (!page.length || !auto.length) return auto.length ? auto : page;
+    return [...page, { type: "divider" as const, id: `${prefix}divider` }, ...auto];
+  };
+  const update = (): void => {
+    if (!live?.setItems) return;
+    const activeEl = root.ownerDocument.activeElement as HTMLElement | null;
+    const row = live.element && activeEl && live.element.contains(activeEl)
+      ? activeEl.closest("[data-id]") as HTMLElement | null
+      : null;
+    const id = row?.getAttribute("data-id");
+    live.setItems(rows());
+    if (id) live.element?.querySelector<HTMLElement>(`[data-id="${id}"]`)?.focus();
+  };
+  const reveal = (): void => {
+    if (!remembered || !live?.element) return;
+    const row = live.element.querySelector<HTMLElement>(`[data-id="${rowId(remembered)}"]`);
+    if (row) {
+      row.tabIndex = 0;
+      row.focus();
+    }
+  };
+  const choose = (event: { item: MenuItem }): void => {
+    const id = event.item.id;
+    if (!id.startsWith(prefix)) return;
+    const element = dataKeys()[Number(id.slice(prefix.length))];
+    if (element && moved.includes(element) && !element.matches(":disabled,[disabled],[aria-disabled='true']")) {
+      element.click();
+    }
+  };
+  const bind = (target: MenuComponent): void => {
+    live = target;
+    target.on("select", (event) => choose(event));
+    target.on("positioned", () => reveal());
+    target.on("open", () => {
+      stateObserver?.disconnect();
+      if (typeof MutationObserver !== "undefined" && moved.length) {
+        stateObserver = new MutationObserver(update);
+        for (const element of moved) {
+          stateObserver.observe(element, { attributes: true, attributeFilter: ["disabled", "aria-disabled", "aria-pressed"] });
+        }
+      }
+    });
+    target.on("close", () => {
+      stateObserver?.disconnect();
+      stateObserver = null;
+    });
+  };
+  function start(event: Event): void {
+    if (live || menuPending) return;
+    menuPending = import("../menu/index").then((module) => {
+      menuPending = null;
+      if (!menuAlive || !moved.length) return;
+      const target = module.default({ opener: overflowButton!, items: rows() });
+      bind(target);
+      resources.add(() => target.destroy());
+      target.open(event, event instanceof MouseEvent && event.detail === 0 ? "keyboard" : "mouse");
+    }).catch(() => {
+      menuPending = null;
+      if (!menuAlive) return;
+      settings.autoOverflow = false;
+      connect();
+    });
+  }
+  resources.add(() => {
+    menuAlive = false;
+    stateObserver?.disconnect();
+    stateObserver = null;
+  });
+  if (live) bind(live);
 
   const add = (item: ToolbarItem): HTMLElement => {
     const element = build(item);
@@ -205,8 +304,6 @@ const createToolbar = (config: ToolbarConfig = {}): ToolbarComponent => {
   // trailing movable actions, and manage focus. The ResizeObserver watches a
   // zero-cross-size ruler in the unpainted frame (or the parent of an unplaced
   // floating frame) and the intrinsic items/FAB, never the pill or strip.
-  let remembered: HTMLElement | null = null;
-  let moved: HTMLElement[] = [];
   let release: (element: HTMLElement) => void = () => {};
   const ownerView = root.ownerDocument.defaultView as (Window & { ResizeObserver?: typeof ResizeObserver }) | null;
   const Resize = ownerView?.ResizeObserver;
@@ -271,6 +368,16 @@ const createToolbar = (config: ToolbarConfig = {}): ToolbarComponent => {
           overflowButton?.focus();
         }
       }
+      const activeEl = root.ownerDocument.activeElement as HTMLElement | null;
+      const focusedRow = live?.element && activeEl && live.element.contains(activeEl)
+        ? activeEl.closest("[data-id]") as HTMLElement | null
+        : null;
+      const focusedId = focusedRow?.getAttribute("data-id") ?? "";
+      const focusedIndex = focusedId.startsWith(prefix) ? Number(focusedId.slice(prefix.length)) : -1;
+      const focusedOriginal = focusedIndex >= 0 ? dataKeys()[focusedIndex] ?? null : null;
+      const returning = focusedOriginal && list.includes(focusedOriginal) && !nextMoved.includes(focusedOriginal)
+        ? focusedOriginal
+        : null;
       const old = moved;
       for (const element of old) park(element, false);
       for (const element of nextMoved) park(element, true);
@@ -283,6 +390,10 @@ const createToolbar = (config: ToolbarConfig = {}): ToolbarComponent => {
         }
         remembered = null;
         park(overflowButton, true);
+      }
+      if (returning) {
+        live?.close(undefined, false);
+        (targetOf(returning) ?? returning).focus();
       }
       const scroll = total > space + 4;
       const axis = vertical ? "gridTemplateRows" : "gridTemplateColumns";
@@ -305,6 +416,7 @@ const createToolbar = (config: ToolbarConfig = {}): ToolbarComponent => {
         bar.style.gap = more && slotCount === 1 ? "0px" : "";
       }
       moved = nextMoved;
+      update();
       roving.sync();
     };
     const observer = new Resize(() => fit());
