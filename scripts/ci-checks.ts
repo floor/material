@@ -19,6 +19,7 @@
 // know, a change to shared code, a component with no check of its own.
 import { appendFileSync, existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, posix, resolve } from "node:path";
+import { CLOSED_FILE_MATRIX_CHECKS, closedCheckScope } from "./ci-check-plan";
 import { mergeCheckManifests, readCheckManifests, unknownManifestChecks } from "./ci-check-manifests";
 import { entries as conformanceEntries } from "./conformance/entries";
 import { parseText as parseReadmeBlocks } from "./readme-blocks";
@@ -729,6 +730,18 @@ export const select = ({ files, event, ref, labels = [], runAll = false, fastTie
       matrix: [],
     };
   }
+  const closed = closedCheckScope(files);
+  if (closed === "mixed") return whole("the diff also changes a file outside the closed check lists", true);
+  if (closed === "only" && !runAll && !releaseType) {
+    const checks = new Set<string>(CLOSED_FILE_MATRIX_CHECKS);
+    return {
+      full: false,
+      forced: true,
+      reason: "only files on the closed settings and export lists changed",
+      checks: [...checks],
+      matrix: matrixOf(checks),
+    };
+  }
   const scopedPatch = releaseType === "patch" && base === QUEUED_BRANCH;
   if (!fastTier && !scopedPatch) return whole(`the fast tier is not switched on (the repository variable ${FAST_TIER_VARIABLE})`);
   if (base !== QUEUED_BRANCH) return whole(`the pull request targets ${base ?? "an unknown branch"}: only ${QUEUED_BRANCH} has a merge queue to run the full matrix before a merge`);
@@ -1333,8 +1346,8 @@ export const collectHotPathImporters = (
 // named by CI_CHANGED_FILES (one per line; unset or missing when the run is
 // not a pull request's), CI_EVENT_NAME and CI_REF, the labels from CI_LABELS
 // (space separated), CI_RUN_ALL, CI_FAST_TIER and CI_BASE_REF, and writes to
-// GITHUB_OUTPUT: `full`, `forced` (the label asked for every job), `browser`
-// (whether any browser check runs) and `browser_matrix`.
+// GITHUB_OUTPUT: `full`, `forced` (run the selected browser jobs even without
+// a library or check change), `browser` and `browser_matrix`.
 if (import.meta.main && process.argv[2] === "select") {
   const list = process.env.CI_CHANGED_FILES;
   const files = list && existsSync(list) ? readFileSync(list, "utf8").split("\n").filter(Boolean) : undefined;

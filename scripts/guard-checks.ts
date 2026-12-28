@@ -30,8 +30,8 @@ import { join, posix } from "node:path";
 import ts from "typescript";
 import type { Engine as BrowserEngine } from "../browser-checks/named-engines";
 import { browserSpecs } from "./browser-check-command";
-import { checkExercises, checksOfScript, componentFolders, componentImports, COVERS, DISPATCH_ONLY, elementIndex, GROUPS, hostGroups, NIGHTLY_ONLY, QUEUED_BRANCH, RELEASE_ONLY, select, SMOKE, type ElementIndex, type Imports } from "./ci-checks";
-import { formatGuardCheckLabel, isGateSelectorFile, unionCheckScripts, type CheckComparison } from "./ci-check-plan";
+import { checkExercises, checksOfScript, componentFolders, componentImports, COVERS, DISPATCH_ONLY, elementIndex, FULL_LABEL, GROUPS, hostGroups, NIGHTLY_ONLY, QUEUED_BRANCH, RELEASE_ONLY, select, SMOKE, type ElementIndex, type Imports } from "./ci-checks";
+import { closedCheckScope, formatGuardCheckLabel, isGateSelectorFile, unionCheckScripts, type CheckComparison } from "./ci-check-plan";
 import { mergeCheckManifests, parseCheckManifest, type CheckManifest } from "./ci-check-manifests";
 import { checkCommandCoverage, coverageReviewFiles, removedCheckScripts } from "./ci-command-coverage";
 import { componentStyles } from "./style-manifest";
@@ -40,7 +40,7 @@ import { compareMatrix } from "./conformance/matrix-changes";
 import { sourceFiles } from "./conformance/matrix-hash";
 import { matrixBindings, matrixBuildInputs, matrixFixtureInputs } from "./conformance/matrix-inputs";
 import { readMatrixIndex } from "./conformance/matrix-store";
-import { changedFilesBetween, gateReleaseType, laneCoverageJobs, loadLaneSelectionAtBase, readCommittedFile, unionGuardJobs, type GuardJob } from "./gate-log";
+import { changedFilesBetween, fullGroupsJobs, gateReleaseType, laneCoverageJobs, loadLaneSelectionAtBase, readCommittedFile, unionGuardJobs, type GuardJob } from "./gate-log";
 import { expectedCoverageJobs } from "./merge-evidence";
 import { PACKAGE_CHECKS, PACKAGE_JOB_CHECKS } from "./package-job-checks";
 
@@ -694,6 +694,8 @@ export function selectGuardChecks({ files, labels = [], components, scripts, imp
   };
 
   for (const { check, reason } of ALWAYS_CHECKS) add(check, reason);
+  const closed = closedCheckScope(files);
+  if (closed) add("bun test", "required for closed-list changes");
 
   const narrowPackageJson = files.includes("package.json") &&
     packageJsonDiff?.scriptsOnly === true &&
@@ -804,7 +806,8 @@ export function selectGuardChecks({ files, labels = [], components, scripts, imp
 
   if (effectiveFiles.length > 0 || files.length === 0) {
     const ci = select({
-      files: effectiveFiles,
+      files: closed ? files : effectiveFiles,
+      labels: closed ? labels : undefined,
       fastTier: true,
       base: QUEUED_BRANCH,
       components,
@@ -814,7 +817,8 @@ export function selectGuardChecks({ files, labels = [], components, scripts, imp
       exercises,
     });
     if (ci.full) {
-      for (const check of coreSetChecks()) add(check, `core set (${ci.reason})`);
+      const selected = closed ? ci.checks : coreSetChecks();
+      for (const check of selected) add(check, `${closed ? "full selection" : "core set"} (${ci.reason})`);
       const componentFiles = effectiveFiles.filter((file) => {
         const compMatch = /^src\/components\/([^/]+)\//.exec(file);
         if (compMatch) return components.has(compMatch[1]!);
@@ -900,10 +904,10 @@ export function selectGuardChecks({ files, labels = [], components, scripts, imp
   const engines = requestedEngines(labels);
   return ordered.filter(({ check }) => {
     const engine = FIXED_BROWSER_ENGINES.get(check);
-    if (engine && !engines.includes(engine) && !explicitlyNamed.has(check)) return false;
+    if (!closed && engine && !engines.includes(engine) && !explicitlyNamed.has(check)) return false;
     if (check.startsWith("bun test test/benchmarks/") || /(?:^|\s)MTRL_BENCH=1(?:\s|$)/.test(scripts[check] ?? "")) return false;
-    if (check === "matrix:variants:check" && !explicitlyNamed.has(check)) return false;
-    if (check === "forced-colors-edges:check" && stylesheetFiles.length === 0 && !explicitlyNamed.has(check)) return false;
+    if (check === "matrix:variants:check" && !closed && !explicitlyNamed.has(check)) return false;
+    if (!closed && check === "forced-colors-edges:check" && stylesheetFiles.length === 0 && !explicitlyNamed.has(check)) return false;
     return true;
   });
 }
@@ -1311,6 +1315,14 @@ if (import.meta.main) {
   const reasons = new Map(guardPicks(checks, comparison).map(pick => [pick.command, pick.reason]));
   const docs = gateReleaseType(comparison, files, labels) === "docs";
   let jobs: GuardJob[] = guardJobs(checks, labels, comparison, scripts);
+  const closed = closedCheckScope(files);
+  if (closed === "mixed" || (closed && labels.includes(FULL_LABEL))) {
+    const allBrowserJobs = fullGroupsJobs(comparison, scripts).map(job => {
+      const specs = browserSpecs(job.check, job.command, scripts[job.check]);
+      return specs ? { ...job, specs } : job;
+    });
+    jobs = unionGuardJobs(jobs, allBrowserJobs);
+  }
   if (!isInnerBaseRun) {
     const removedFiles = files.filter(file => file.endsWith(".test.ts") && !testFiles.includes(file));
     const laneSelection = loadLaneSelectionAtBase(baseCommit, headCommit, root, docs ? "docs" : null, {

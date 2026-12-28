@@ -20,7 +20,7 @@ import { stripVTControlCharacters } from "node:util";
 import { pack, packBySeconds, runUnit, unitFailed, type Timings } from "../browser-checks/timings";
 import type { BrowserSpec } from "./browser-check-command";
 import { GROUPS, QUEUED_BRANCH, selectionRequiresFullGroups } from "./ci-checks";
-import { changedCheckDefinitions, formatCheckCommand, isGateSelectorFile, laneCommands, normalizeExpectedCommand, unionCheckScripts } from "./ci-check-plan";
+import { changedCheckDefinitions, closedCheckScope, CLOSED_FILE_MATRIX_CHECKS, formatCheckCommand, isGateSelectorFile, laneCommands, normalizeExpectedCommand, unionCheckScripts } from "./ci-check-plan";
 import { checkCommandCoverage, coverageReviewFiles, removedCheckScripts, type CheckScriptCoverage } from "./ci-command-coverage";
 import { noBrowserUnitsResult, planBrowserChecks, withBrowserSpecs, type BrowserGatePlan, type BrowserGateUnit } from "./gate-browser-plan";
 import { planDigest, readRunEvidence, RUN_SCOPES, type LanePacking, type RunItem, type RunMode, type RunScope, type RunStart } from "./gate-run-evidence";
@@ -203,6 +203,21 @@ export function fullGroupsJobs(
     }
   }
   return out;
+}
+
+export function closedFileCoverageJobs(
+  files: readonly string[] | undefined,
+  comparison?: GuardComparisonRef,
+): GuardJob[] {
+  const scope = files && closedCheckScope(files);
+  if (!scope) return [];
+  const tests: GuardJob = { check: "bun test", command: "bun test", engine: null };
+  return scope === "mixed" ? [tests] : [
+    tests,
+    ...CLOSED_FILE_MATRIX_CHECKS.flatMap(check => declaredEnginesOfCheck(check).map(engine => ({
+      check, engine, command: formatCheckCommand(check, comparison),
+    }))),
+  ];
 }
 
 /** Combine required rows, preferring an engine-specific job over an unbound duplicate. */
@@ -492,10 +507,11 @@ export function verifyGateLogCoverage(
       laneGaps.push(`gate log declares Lane: ${parsed.lane ?? "missing"} but changed files require ${derived}`);
     }
   }
-  const requireFullGroups = options.requireFullGroups ?? (
+  const scope = options.changedFiles && closedCheckScope(options.changedFiles);
+  const requireFullGroups = scope === "mixed" || (options.requireFullGroups ?? (
     options.changedFiles !== undefined
     && selectionRequiresFullGroups({ files: options.changedFiles, scripts: options.headScripts }).full
-  );
+  ));
   const byCommand = new Map<string, { result: string; gate: string; seconds: number }>();
   for (const row of parsed.rows) {
     byCommand.set(row.command, row);
@@ -507,9 +523,10 @@ export function verifyGateLogCoverage(
   const removed = new Set(removedCheckScripts(scriptCoverage?.baseScripts, scriptCoverage?.headScripts));
   const retiredCommands = new Set([...removed].flatMap(check => [formatCheckCommand(check, comparison), `bun run ${check}`]));
   const selectorCommands = new Set(options.selectorCommands?.filter(command => !retiredCommands.has(command)));
+  const floor = unionGuardJobs(expectedJobs, closedFileCoverageJobs(options.changedFiles, comparison));
   const jobsToCheck = requireFullGroups
-    ? withFullGroups(expectedJobs, comparison, unionCheckScripts(options.baseScripts, options.headScripts))
-    : expectedJobs;
+    ? withFullGroups(floor, comparison, unionCheckScripts(options.baseScripts, options.headScripts))
+    : floor;
 
   const expectedByCommand = new Map<string, { isBrowser: boolean }>();
   const expectedEngines = new Set<string>();
@@ -1286,7 +1303,8 @@ async function renderSubcommand(argv: readonly string[]): Promise<number> {
   const comparison: GuardComparisonRef = { base: plan.base, branch, head: plan.head };
   const releaseType = gateReleaseType(comparison, changedFiles);
   const docs = releaseType === "docs";
-  const fullGroups = !docs && (flags.has("full-groups") || (Boolean(releaseFlag) && releaseFlag !== "docs"));
+  const fullGroups = !docs && (closedCheckScope(changedFiles) === "mixed"
+    || flags.has("full-groups") || (Boolean(releaseFlag) && releaseFlag !== "docs"));
   if (!docs && isReleaseGateLog({ changedFiles, branch, fullCi, releaseFlag }) && !fullGroups) {
     console.error("gate-log render: refusing to render a release gate log without --full-groups (release PRs must cover the full GROUPS + guard-checks set).");
     return 1;
@@ -1304,7 +1322,8 @@ async function renderSubcommand(argv: readonly string[]): Promise<number> {
   });
   const selectorCommands = laneCommands(laneSelection.picks.filter(check => !removed.has(check)), comparison);
   const planned = new Set(jobs.map(job => job.command));
-  const missing = selectorCommands.filter(command => !planned.has(command));
+  const required = [...selectorCommands, ...closedFileCoverageJobs(changedFiles, comparison).map(job => job.command)];
+  const missing = [...new Set(required.filter(command => !planned.has(command)))];
   if (missing.length) {
     console.error(`gate-log render: plan is missing selector picks: ${missing.join(", ")}`);
     return 1;

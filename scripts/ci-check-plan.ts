@@ -6,6 +6,33 @@
 // Pure TypeScript with zero `node_modules` or filesystem dependencies so
 // `merge-evidence.yml` can run it directly under `bun --no-install`.
 
+export const CLOSED_CHECK_FILES = {
+  settings: [
+    ".github/repository-settings.json",
+    ".github/repository-settings.md",
+    ".github/workflows/repository-settings.yml",
+    "scripts/repository-settings.ts",
+    "test/build/repository-settings.test.ts",
+    "test/build/workflow-triggers.test.ts",
+  ],
+  export: [
+    "scripts/conformance/md3io/export-families.py",
+    "scripts/conformance/md3io/export_totals.py",
+    "scripts/conformance/md3io/generator_guard.py",
+    "test/build/conformance-export.test.ts",
+    "test/scripts/md3io-export-fault.test.ts",
+    "test/scripts/md3io-export-totals.test.ts",
+  ],
+} as const;
+
+const closedCheckPaths = new Set<string>([...CLOSED_CHECK_FILES.settings, ...CLOSED_CHECK_FILES.export]);
+export const CLOSED_FILE_MATRIX_CHECKS = ["matrix:check", "matrix:variants:check"] as const;
+
+export function closedCheckScope(files: readonly string[]): "only" | "mixed" | undefined {
+  if (!files.some(file => closedCheckPaths.has(file))) return undefined;
+  return files.every(file => closedCheckPaths.has(file)) ? "only" : "mixed";
+}
+
 export interface CheckComparison {
   base: string;
   branch: string;

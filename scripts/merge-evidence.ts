@@ -18,7 +18,7 @@ import {
 } from "./main-ci-proof";
 import { prPolicyRequest, resolvePrPolicyTargets, type PrSignalRequest, type SignalPull } from "./pr-policy-signal";
 import { isVerifiedReleaseBotCommit, RELEASE_BOT_BRANCH_RE, RELEASE_BOT_LOGIN, verifyCrossLabSign } from "./release-on-merge";
-import { declaredEnginesOfCheck, gateOfJob, laneCoverageJobs, readRemoteLaneSelection, verifyGateLogCoverage, type GuardJob, type LaneCoverageContext, type LaneSelection } from "./gate-log";
+import { closedFileCoverageJobs, declaredEnginesOfCheck, gateOfJob, laneCoverageJobs, readRemoteLaneSelection, verifyGateLogCoverage, type GuardJob, type LaneCoverageContext, type LaneSelection } from "./gate-log";
 import { changedCheckDefinitions, checksReferencingFile, formatCheckCommand, isGateSelectorFile, laneCommands, unionCheckScripts } from "./ci-check-plan";
 import { changedBrowserSpecs, isCoverageReviewPath, type CheckScriptCoverage } from "./ci-command-coverage";
 import { GROUPS, selectionRequiresFullGroups } from "./ci-checks";
@@ -78,6 +78,7 @@ export const expectedCoverageJobs = (
     },
     { check: "bun test test/build", command: "bun test test/build", engine: null },
   ];
+  jobs.push(...closedFileCoverageJobs(changedFiles, comparison));
   const hasStyles = changedFiles.some(
     file => file.startsWith("src/styles/") || file.endsWith(".scss") || file.endsWith(".css"),
   );
