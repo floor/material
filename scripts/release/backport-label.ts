@@ -7,7 +7,7 @@
  * labels `backport` or `no-backport`. All other pull requests pass at once.
  */
 
-import { listOpenPulls, otherOpenPullsAtHead } from "../main-ci-proof";
+import { isOutsideContributor, listOpenPulls, otherOpenPullsAtHead } from "../main-ci-proof";
 import { prPolicyRequest, resolvePrPolicyTargets, type PrSignalRequest, type SignalPull } from "../pr-policy-signal";
 
 const FIX_TITLE_PATTERN = /^\s*fix(?:\([^)]+\))?!?:/i;
@@ -28,6 +28,7 @@ export function isFixTitle(title: string): boolean {
 export function evaluateBackportLabel(
   title: string,
   labels: readonly string[],
+  options?: { outside?: boolean },
 ): BackportLabelDecision {
   if (!isFixTitle(title)) {
     return {
@@ -48,6 +49,14 @@ export function evaluateBackportLabel(
     };
   }
   if (!hasBackport && !hasNoBackport) {
+    if (options?.outside) {
+      return {
+        ok: true,
+        state: "success",
+        isFix: true,
+        reason: "Maintainers choose the backport label before merging.",
+      };
+    }
     return {
       ok: false,
       state: "pending",
@@ -64,7 +73,12 @@ export function evaluateBackportLabel(
   };
 }
 
-type BackportPull = SignalPull & { title: string; labels: { name: string }[] };
+type BackportPull = SignalPull & {
+  title: string;
+  labels: { name: string }[];
+  user?: { login?: string } | null;
+  author_association?: string;
+};
 
 export async function publishBackportLabel(
   request: PrSignalRequest,
@@ -88,7 +102,9 @@ export async function publishBackportLabel(
     const sharedHead = [pull.number, ...others].map((number) => `#${number}`).join(", ");
     const decision = others.length
       ? { state: "failure", reason: `Commit status is shared by open PRs ${sharedHead}; use distinct PR heads.` }
-      : evaluateBackportLabel(current.title, current.labels.map(({ name }) => name));
+      : evaluateBackportLabel(current.title, current.labels.map(({ name }) => name), {
+          outside: isOutsideContributor(current),
+        });
     console.log(decision.reason);
     const description = decision.reason.length > 140 ? `${decision.reason.slice(0, 137)}...` : decision.reason;
     const response = await request(`statuses/${pull.head.sha}`, "POST", {
