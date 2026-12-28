@@ -1,3 +1,3 @@
 Section: Fixed
 
-**Button**: keep distinct hover and press inset borders in forced colours on filled buttons, chips, and text fields (#1469)
+**Button**: keep distinct hover and press borders in forced colours on filled buttons, chips, and filled text fields (#1469)

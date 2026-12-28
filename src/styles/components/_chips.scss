@@ -325,7 +325,8 @@ $container: "#{base.$prefix}-chips";
                 }
             }
 
-            &:active::after {
+            &:active::after,
+            &:has(> .#{$component}__action:active)::after {
                 // Beats the (0,6,1) non-rippled pressed ::after opacity rule above so the 3px press border stays opaque.
                 opacity: 1 !important;
                 border: 3px solid Highlight;

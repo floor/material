@@ -135,6 +135,12 @@ describe("filled control states in forced colours (#1469)", () => {
     expect(pressed!.selector).not.toContain(":not(:focus-visible)");
     expect(pressed!.body).toContain("border: 3px solid Highlight");
     expect(pressed!.body).not.toContain("outline");
+
+    const actionPressed = rules.find((r) => r.selector.includes(":has(> .mtrl-chip__action:active)::after"));
+    expect(actionPressed, "chip press must also match :has(> .mtrl-chip__action:active)::after for Space").toBeDefined();
+    expect(actionPressed!.media).not.toContain("hover: hover");
+    expect(actionPressed!.body).toContain("border: 3px solid Highlight");
+    expect(actionPressed!.body).not.toContain("outline");
   });
 
   test("filled and baseline text fields paint hover and press on __field::after and keep focus __field::before on top", () => {

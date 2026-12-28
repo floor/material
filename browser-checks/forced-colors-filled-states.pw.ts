@@ -1,17 +1,20 @@
 // browser-checks/forced-colors-filled-states.pw.ts
 //
 // #1469: verifies filled buttons (filled, tonal, elevated), chips (selected &
-// unselected), and filled text fields in forced-colors mode across:
+// unselected), and filled + baseline text fields in forced-colors mode across:
 // - fine pointer: rest, hover (2px Highlight inset border), press (3px Highlight
 //   inset border) each visible and distinct without touching focus outline;
-// - touch (coarse pointer / no hover): tap leaves no sticky hover border, while
-//   press stays visible during contact;
+// - touch (real mobile coarse-pointer context in Chromium and WebKit; Firefox
+//   is explicitly reported as uncovered because Playwright Firefox does not
+//   support `isMobile`): asserts `!(hover: hover && pointer: fine)`, measures
+//   the 3px press border while the finger is down, and verifies no sticky hover
+//   border after release;
 // - keyboard: Tab focus ring stays visible and distinct; holding Space on
-//   button and standalone chip shows press border alongside the outer focus ring;
-// - focused + hovered text field: CanvasText bottom focus underline stays fully
-//   visible on top of the hover inset border;
-// - disabled controls show no hover/press/rest edge; selected chips keep their
-//   1px CanvasText rest edge.
+//   button and standalone chips shows press border alongside the outer focus ring;
+// - focused + hovered filled & baseline text fields: CanvasText bottom focus
+//   underline stays fully visible on top of the hover inset border;
+// - disabled controls (button, chip, text field) show no rest edge, hover, or press;
+//   selected chips keep their 1px CanvasText rest edge.
 import assert from "node:assert/strict";
 import { resolve, sep } from "node:path";
 import { settle } from "../scripts/browser-settle";
@@ -34,8 +37,8 @@ test.beforeAll(async () => {
           <link rel="stylesheet" href="/dist/styles.css">
           <style>
             body { margin: 24px; background: Canvas; }
-            main { display: flex; flex-direction: column; gap: 24px; align-items: flex-start; }
-            .row { display: flex; gap: 20px; align-items: center; }
+            main { display: flex; flex-direction: column; gap: 20px; align-items: flex-start; }
+            .row { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; }
             #palette { color: CanvasText; background: Canvas; border-color: Highlight; forced-color-adjust: none; }
           </style>
           <button id="before">Before</button><span id="palette">Palette</span><main></main>`,
@@ -70,23 +73,30 @@ async function mountControls(page: Page) {
     btnElevated.element.id = "btn-elevated";
     const btnDisabled = mtrl.createButton({ variant: "filled", text: "Disabled", disabled: true });
     btnDisabled.element.id = "btn-disabled";
-    row1.append(btnFilled.element, btnTonal.element, btnElevated.element, btnDisabled.element);
+    const btnAriaDisabled = mtrl.createButton({ variant: "filled", text: "AriaDisabled" });
+    btnAriaDisabled.element.id = "btn-aria-disabled";
+    btnAriaDisabled.element.setAttribute("aria-disabled", "true");
+    row1.append(btnFilled.element, btnTonal.element, btnElevated.element, btnDisabled.element, btnAriaDisabled.element);
 
     const row2 = document.createElement("div");
     row2.className = "row";
     const chipSelected = mtrl.createFilterChip({ text: "Selected", selected: true });
     chipSelected.element.id = "chip-selected";
+    const chipUnselected = mtrl.createFilterChip({ text: "Unselected", selected: false });
+    chipUnselected.element.id = "chip-unselected";
     const chipDisabled = mtrl.createFilterChip({ text: "Disabled", selected: true, disabled: true });
     chipDisabled.element.id = "chip-disabled";
-    row2.append(chipSelected.element, chipDisabled.element);
+    row2.append(chipSelected.element, chipUnselected.element, chipDisabled.element);
 
     const row3 = document.createElement("div");
     row3.className = "row";
-    const tf = mtrl.createTextField({ variant: "filled", label: "Name" });
-    tf.element.id = "tf-filled";
+    const tfFilled = mtrl.createTextField({ variant: "filled", label: "Name" });
+    tfFilled.element.id = "tf-filled";
+    const tfBaseline = mtrl.createTextField({ variant: "baseline", label: "Baseline" });
+    tfBaseline.element.id = "tf-baseline";
     const tfDisabled = mtrl.createTextField({ variant: "filled", label: "Disabled", disabled: true });
     tfDisabled.element.id = "tf-disabled";
-    row3.append(tf.element, tfDisabled.element);
+    row3.append(tfFilled.element, tfBaseline.element, tfDisabled.element);
 
     stage.append(row1, row2, row3);
   });
@@ -120,13 +130,14 @@ async function elementOutline(page: Page, selector: string) {
   });
 }
 
-async function openContext(browser: Browser, hasTouch: boolean) {
+async function openContext(browser: Browser, mobile: boolean) {
   return browser.newContext({
     forcedColors: "active",
     colorScheme: "light",
     reducedMotion: "reduce",
-    viewport: { width: 720, height: 520 },
-    hasTouch,
+    viewport: mobile ? { width: 390, height: 844 } : { width: 960, height: 640 },
+    hasTouch: mobile,
+    ...(mobile ? { isMobile: true } : {}),
   });
 }
 
@@ -147,7 +158,7 @@ test("filled button, chip, and text-field keep distinct hover, focus, and press 
       return { ink: s.color, highlight: s.borderTopColor };
     });
 
-    // --- Filled / tonal / elevated buttons: pointer hover + press, keyboard focus + Space press ---
+    // --- Filled / tonal / elevated buttons: rest, pointer hover + press ---
     for (const id of ["#btn-filled", "#btn-tonal", "#btn-elevated"]) {
       const rest = await sampleBox(page, id);
       const restOutline = await elementOutline(page, id);
@@ -173,7 +184,7 @@ test("filled button, chip, and text-field keep distinct hover, focus, and press 
       await settle(page);
     }
 
-    // Keyboard focus + Space press on filled button (focus ring must stay while press shows)
+    // Keyboard focus + Space press on filled button (focus ring stays while press shows)
     await page.locator("#before").focus();
     await page.keyboard.press(tabKey);
     await settle(page);
@@ -190,137 +201,215 @@ test("filled button, chip, and text-field keep distinct hover, focus, and press 
     check(btnSpaceBorder.width === "3px" && btnSpaceBorder.opacity === "1", `${browserName}: button Space press ::before missing (${JSON.stringify(btnSpaceBorder)})`);
     check(btnSpaceShot !== btnFocusShot, `${browserName}: button Space press visually matches focus alone`);
 
-    // Disabled button shows no edge/hover/press
-    const disBtnOutline = await elementOutline(page, "#btn-disabled");
-    check(disBtnOutline.style === "none", `${browserName}: disabled button drew an outline`);
+    // Disabled buttons (:disabled and aria-disabled="true"): no rest edge, hover, or press
+    for (const id of ["#btn-disabled", "#btn-aria-disabled"]) {
+      const disOutline = await elementOutline(page, id);
+      check(disOutline.style === "none", `${browserName} ${id}: disabled button drew an outline (${JSON.stringify(disOutline)})`);
+      await page.locator(id).hover({ force: true });
+      await settle(page);
+      const disHover = await pseudoBorder(page, id, "::before");
+      check(disHover.style === "none" || disHover.width === "0px", `${browserName} ${id}: disabled button drew hover ::before (${JSON.stringify(disHover)})`);
+      const box = (await page.locator(id).boundingBox())!;
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      await page.mouse.down();
+      await settle(page);
+      const disPress = await pseudoBorder(page, id, "::before");
+      await page.mouse.up();
+      check(disPress.style === "none" || disPress.width === "0px", `${browserName} ${id}: disabled button drew press ::before (${JSON.stringify(disPress)})`);
+    }
 
-    // --- Selected chip: rest edge, pointer hover + press, keyboard focus + Space press, disabled ---
+    // --- Selected & unselected chips: rest edge, pointer hover + press, keyboard focus + Space press ---
     await page.mouse.move(0, 0);
     await page.locator("#btn-filled").evaluate(el => (el as HTMLElement).blur());
     await settle(page);
 
-    const chipRest = await sampleBox(page, "#chip-selected");
-    const chipRestOutline = await elementOutline(page, "#chip-selected");
-    check(chipRestOutline.width === "1px" && chipRestOutline.style === "solid" && chipRestOutline.offset === "-1px", `${browserName}: selected chip lost rest edge (${JSON.stringify(chipRestOutline)})`);
+    for (const { id, prevFocus } of [
+      { id: "#chip-selected", prevFocus: "#btn-aria-disabled" },
+      { id: "#chip-unselected", prevFocus: "#chip-selected .mtrl-chip__action" },
+    ]) {
+      const chipRest = await sampleBox(page, id);
+      const chipRestOutline = await elementOutline(page, id);
+      check(chipRestOutline.width === "1px" && chipRestOutline.style === "solid" && chipRestOutline.offset === "-1px",
+        `${browserName} ${id}: chip rest edge missing (${JSON.stringify(chipRestOutline)})`);
 
-    await page.locator("#chip-selected").hover();
-    await settle(page);
-    const chipHover = await sampleBox(page, "#chip-selected");
-    const chipHoverBorder = await pseudoBorder(page, "#chip-selected", "::after");
-    check(chipHover !== chipRest, `${browserName}: chip hover matches rest`);
-    check(chipHoverBorder.width === "2px" && chipHoverBorder.style === "solid" && chipHoverBorder.opacity === "1", `${browserName}: chip hover ::after (${JSON.stringify(chipHoverBorder)})`);
+      await page.locator(id).hover();
+      await settle(page);
+      const chipHover = await sampleBox(page, id);
+      const chipHoverBorder = await pseudoBorder(page, id, "::after");
+      check(chipHover !== chipRest, `${browserName} ${id}: chip hover matches rest`);
+      check(chipHoverBorder.width === "2px" && chipHoverBorder.style === "solid" && chipHoverBorder.opacity === "1",
+        `${browserName} ${id}: chip hover ::after (${JSON.stringify(chipHoverBorder)})`);
 
-    const chipBox = (await page.locator("#chip-selected").boundingBox())!;
-    await page.mouse.move(chipBox.x + chipBox.width / 2, chipBox.y + chipBox.height / 2);
-    await page.mouse.down();
-    await settle(page);
-    const chipPressed = await sampleBox(page, "#chip-selected");
-    const chipPressBorder = await pseudoBorder(page, "#chip-selected", "::after");
-    await page.mouse.up();
-    check(chipPressed !== chipHover && chipPressed !== chipRest, `${browserName}: chip press matches hover/rest`);
-    check(chipPressBorder.width === "3px" && chipPressBorder.style === "solid" && chipPressBorder.opacity === "1", `${browserName}: chip press ::after (${JSON.stringify(chipPressBorder)})`);
+      const chipBox = (await page.locator(id).boundingBox())!;
+      await page.mouse.move(chipBox.x + chipBox.width / 2, chipBox.y + chipBox.height / 2);
+      await page.mouse.down();
+      await settle(page);
+      const chipPressed = await sampleBox(page, id);
+      const chipPressBorder = await pseudoBorder(page, id, "::after");
+      await page.mouse.up();
+      check(chipPressed !== chipHover && chipPressed !== chipRest, `${browserName} ${id}: chip press matches hover/rest`);
+      check(chipPressBorder.width === "3px" && chipPressBorder.style === "solid" && chipPressBorder.opacity === "1",
+        `${browserName} ${id}: chip press ::after (${JSON.stringify(chipPressBorder)})`);
 
-    // Keyboard Tab to standalone chip action + Space press (focus ring stays while press border shows)
-    await page.mouse.move(0, 0);
-    await page.locator("#btn-elevated").focus();
-    await page.keyboard.press(tabKey);
-    await settle(page);
-    const chipFocusOutline = await elementOutline(page, "#chip-selected .mtrl-chip__action");
-    const chipFocusShot = await sampleBox(page, "#chip-selected");
-    check(chipFocusOutline.width === "3px" && chipFocusOutline.offset === "2px", `${browserName}: chip focus ring missing (${JSON.stringify(chipFocusOutline)})`);
-    check(chipFocusShot !== chipRest, `${browserName}: chip focus matches rest`);
-    await page.keyboard.down("Space");
-    await settle(page);
-    const chipSpaceOutline = await elementOutline(page, "#chip-selected .mtrl-chip__action");
-    const chipSpaceBorder = await pseudoBorder(page, "#chip-selected", "::after");
-    const chipSpaceShot = await sampleBox(page, "#chip-selected");
-    await page.keyboard.up("Space");
-    check(chipSpaceOutline.width === "3px" && chipSpaceOutline.offset === "2px", `${browserName}: chip focus ring disappeared on Space (${JSON.stringify(chipSpaceOutline)})`);
-    check(chipSpaceBorder.width === "3px" && chipSpaceBorder.opacity === "1", `${browserName}: chip Space press ::after missing (${JSON.stringify(chipSpaceBorder)})`);
-    check(chipSpaceShot !== chipFocusShot, `${browserName}: chip Space press visually matches focus alone`);
+      await page.mouse.move(0, 0);
+      await page.locator(prevFocus).focus();
+      await page.keyboard.press(tabKey);
+      await settle(page);
+      const actionSel = `${id} .mtrl-chip__action`;
+      const chipFocusOutline = await elementOutline(page, actionSel);
+      const chipFocusShot = await sampleBox(page, id);
+      check(chipFocusOutline.width === "3px" && chipFocusOutline.offset === "2px",
+        `${browserName} ${id}: chip focus ring missing (${JSON.stringify(chipFocusOutline)})`);
+      check(chipFocusShot !== chipRest, `${browserName} ${id}: chip focus matches rest`);
+      await page.keyboard.down("Space");
+      await settle(page);
+      const chipSpaceOutline = await elementOutline(page, actionSel);
+      const chipSpaceBorder = await pseudoBorder(page, id, "::after");
+      const chipSpaceShot = await sampleBox(page, id);
+      await page.keyboard.up("Space");
+      check(chipSpaceOutline.width === "3px" && chipSpaceOutline.offset === "2px",
+        `${browserName} ${id}: chip focus ring disappeared on Space (${JSON.stringify(chipSpaceOutline)})`);
+      check(chipSpaceBorder.width === "3px" && chipSpaceBorder.opacity === "1",
+        `${browserName} ${id}: chip Space press ::after missing (${JSON.stringify(chipSpaceBorder)})`);
+      check(chipSpaceShot !== chipFocusShot, `${browserName} ${id}: chip Space press visually matches focus alone`);
+    }
 
+    // Disabled chip: no rest edge, hover, or press
     const disChipOutline = await elementOutline(page, "#chip-disabled");
     check(disChipOutline.style === "none" || disChipOutline.width === "0px", `${browserName}: disabled selected chip drew an outline (${JSON.stringify(disChipOutline)})`);
-
-    // --- Filled text field: rest, hover, press, focus, and focused + hovered underline visibility ---
-    await page.mouse.move(0, 0);
-    await page.locator("#chip-selected .mtrl-chip__action").evaluate(el => (el as HTMLElement).blur());
+    await page.locator("#chip-disabled").hover({ force: true });
     await settle(page);
-
-    const tfField = "#tf-filled .mtrl-text-field__field";
-    const tfRest = await sampleBox(page, "#tf-filled");
-
-    await page.locator(tfField).hover();
-    await settle(page);
-    const tfHover = await sampleBox(page, "#tf-filled");
-    const tfHoverBorder = await pseudoBorder(page, tfField, "::after");
-    check(tfHover !== tfRest, `${browserName}: text-field hover matches rest`);
-    check(tfHoverBorder.width === "2px" && tfHoverBorder.style === "solid", `${browserName}: text-field hover ::after (${JSON.stringify(tfHoverBorder)})`);
-
-    const tfBox = (await page.locator(tfField).boundingBox())!;
-    await page.mouse.move(tfBox.x + tfBox.width / 2, tfBox.y + tfBox.height / 2);
+    const disChipHover = await pseudoBorder(page, "#chip-disabled", "::after");
+    check(disChipHover.style === "none" || disChipHover.width === "0px", `${browserName}: disabled chip drew hover ::after (${JSON.stringify(disChipHover)})`);
+    const disChipBox = (await page.locator("#chip-disabled").boundingBox())!;
+    await page.mouse.move(disChipBox.x + disChipBox.width / 2, disChipBox.y + disChipBox.height / 2);
     await page.mouse.down();
     await settle(page);
-    const tfPressed = await sampleBox(page, "#tf-filled");
-    const tfPressBorder = await pseudoBorder(page, tfField, "::after");
+    const disChipPress = await pseudoBorder(page, "#chip-disabled", "::after");
     await page.mouse.up();
-    check(tfPressed !== tfHover && tfPressed !== tfRest, `${browserName}: text-field press matches hover/rest`);
-    check(tfPressBorder.width === "3px" && tfPressBorder.style === "solid", `${browserName}: text-field press ::after (${JSON.stringify(tfPressBorder)})`);
+    check(disChipPress.style === "none" || disChipPress.width === "0px", `${browserName}: disabled chip drew press ::after (${JSON.stringify(disChipPress)})`);
 
-    // Focused text field alone, then focused + hovered: underline stays fully visible on top (z-index: 1, CanvasText)
+    // --- Filled & baseline text fields: rest, hover, press, focus, and focused + hovered underline visibility ---
     await page.mouse.move(0, 0);
-    await page.locator("#tf-filled input").focus();
+    await page.locator("#chip-unselected .mtrl-chip__action").evaluate(el => (el as HTMLElement).blur());
     await settle(page);
-    const tfFocus = await sampleBox(page, "#tf-filled");
-    const tfUnderline = await pseudoBorder(page, tfField, "::before");
-    check(tfFocus !== tfRest, `${browserName}: text-field focus matches rest`);
-    check(tfUnderline.width === "3px" && tfUnderline.style === "solid" && tfUnderline.color === colors.ink && tfUnderline.zIndex === "1",
-      `${browserName}: focused text-field underline (${JSON.stringify(tfUnderline)})`);
 
-    await page.locator(tfField).hover();
-    await settle(page);
-    const tfFocusedHover = await sampleBox(page, "#tf-filled");
-    const tfUnderlineHovered = await pseudoBorder(page, tfField, "::before");
-    const tfHoverBorderWhileFocused = await pseudoBorder(page, tfField, "::after");
-    check(tfFocusedHover !== tfFocus && tfFocusedHover !== tfHover, `${browserName}: focused+hovered text-field must differ from focus-only and hover-only`);
-    check(tfUnderlineHovered.width === "3px" && tfUnderlineHovered.color === colors.ink && tfUnderlineHovered.zIndex === "1",
-      `${browserName}: focused+hovered text-field lost its CanvasText underline (${JSON.stringify(tfUnderlineHovered)})`);
-    check(tfHoverBorderWhileFocused.width === "2px" && tfHoverBorderWhileFocused.color === colors.highlight,
-      `${browserName}: focused+hovered text-field lost hover ::after (${JSON.stringify(tfHoverBorderWhileFocused)})`);
+    for (const { id, underlineWidth } of [
+      { id: "#tf-filled", underlineWidth: "3px" },
+      { id: "#tf-baseline", underlineWidth: "2px" },
+    ]) {
+      const tfField = `${id} .mtrl-text-field__field`;
+      const tfRest = await sampleBox(page, id);
 
-    // Disabled text field shows no hover border
-    await page.locator("#tf-disabled .mtrl-text-field__field").hover({ force: true });
+      await page.locator(tfField).hover();
+      await settle(page);
+      const tfHover = await sampleBox(page, id);
+      const tfHoverBorder = await pseudoBorder(page, tfField, "::after");
+      check(tfHover !== tfRest, `${browserName} ${id}: text-field hover matches rest`);
+      check(tfHoverBorder.width === "2px" && tfHoverBorder.style === "solid", `${browserName} ${id}: text-field hover ::after (${JSON.stringify(tfHoverBorder)})`);
+
+      const tfBox = (await page.locator(tfField).boundingBox())!;
+      await page.mouse.move(tfBox.x + tfBox.width / 2, tfBox.y + tfBox.height / 2);
+      await page.mouse.down();
+      await settle(page);
+      const tfPressed = await sampleBox(page, id);
+      const tfPressBorder = await pseudoBorder(page, tfField, "::after");
+      await page.mouse.up();
+      check(tfPressed !== tfHover && tfPressed !== tfRest, `${browserName} ${id}: text-field press matches hover/rest`);
+      check(tfPressBorder.width === "3px" && tfPressBorder.style === "solid", `${browserName} ${id}: text-field press ::after (${JSON.stringify(tfPressBorder)})`);
+
+      await page.mouse.move(0, 0);
+      await page.locator(`${id} input`).focus();
+      await settle(page);
+      const tfFocus = await sampleBox(page, id);
+      const tfUnderline = await pseudoBorder(page, tfField, "::before");
+      check(tfFocus !== tfRest, `${browserName} ${id}: text-field focus matches rest`);
+      check(tfUnderline.width === underlineWidth && tfUnderline.style === "solid" && tfUnderline.color === colors.ink && tfUnderline.zIndex === "1",
+        `${browserName} ${id}: focused text-field underline (${JSON.stringify(tfUnderline)})`);
+
+      await page.locator(tfField).hover();
+      await settle(page);
+      const tfFocusedHover = await sampleBox(page, id);
+      const tfUnderlineHovered = await pseudoBorder(page, tfField, "::before");
+      const tfHoverBorderWhileFocused = await pseudoBorder(page, tfField, "::after");
+      check(tfFocusedHover !== tfFocus && tfFocusedHover !== tfHover, `${browserName} ${id}: focused+hovered text-field must differ from focus-only and hover-only`);
+      check(tfUnderlineHovered.width === underlineWidth && tfUnderlineHovered.color === colors.ink && tfUnderlineHovered.zIndex === "1",
+        `${browserName} ${id}: focused+hovered text-field lost its CanvasText underline (${JSON.stringify(tfUnderlineHovered)})`);
+      check(tfHoverBorderWhileFocused.width === "2px" && tfHoverBorderWhileFocused.color === colors.highlight,
+        `${browserName} ${id}: focused+hovered text-field lost hover ::after (${JSON.stringify(tfHoverBorderWhileFocused)})`);
+      await page.locator(`${id} input`).evaluate(el => (el as HTMLElement).blur());
+      await page.mouse.move(0, 0);
+      await settle(page);
+    }
+
+    // Disabled text field: hover AND press show nothing
+    const disTfField = "#tf-disabled .mtrl-text-field__field";
+    await page.locator(disTfField).hover({ force: true });
     await settle(page);
-    const disTfHover = await pseudoBorder(page, "#tf-disabled .mtrl-text-field__field", "::after");
+    const disTfHover = await pseudoBorder(page, disTfField, "::after");
     check(disTfHover.style === "none" || disTfHover.width === "0px", `${browserName}: disabled text-field drew hover ::after (${JSON.stringify(disTfHover)})`);
+    const disTfBox = (await page.locator(disTfField).boundingBox())!;
+    await page.mouse.move(disTfBox.x + disTfBox.width / 2, disTfBox.y + disTfBox.height / 2);
+    await page.mouse.down();
+    await settle(page);
+    const disTfPress = await pseudoBorder(page, disTfField, "::after");
+    await page.mouse.up();
+    check(disTfPress.style === "none" || disTfPress.width === "0px", `${browserName}: disabled text-field drew press ::after (${JSON.stringify(disTfPress)})`);
   } finally {
     await desktopCtx.close();
   }
 
-  // 2. Touch context (coarse pointer / no hover): tap must not leave a sticky hover border
-  const touchCtx = await openContext(browser, true);
-  try {
-    const page = await touchCtx.newPage();
-    await mountControls(page);
-    const hasFineHover = await page.evaluate(() => matchMedia("(hover: hover) and (pointer: fine)").matches);
-    if (!hasFineHover) {
-      await page.locator("#btn-filled").tap();
-      await settle(page);
-      const afterTapBtn = await pseudoBorder(page, "#btn-filled", "::before");
-      check(afterTapBtn.style === "none" || afterTapBtn.width === "0px", `${browserName} touch: button kept sticky hover border (${JSON.stringify(afterTapBtn)})`);
+  // 2. Real mobile coarse-pointer touch context in Chromium and WebKit.
+  // Playwright Firefox does not support `isMobile`, so Firefox coarse-pointer
+  // emulation is explicitly reported as not covered rather than silently skipped.
+  if (browserName === "firefox") {
+    console.log("firefox: coarse-pointer mobile context (isMobile) is not supported by Playwright Firefox; touch press/no-hover assertions are covered in chromium and webkit.");
+  } else {
+    const touchCtx = await openContext(browser, true);
+    try {
+      const page = await touchCtx.newPage();
+      await mountControls(page);
+      const hasFineHover = await page.evaluate(() => matchMedia("(hover: hover) and (pointer: fine)").matches);
+      check(!hasFineHover, `${browserName} mobile context unexpectedly matched (hover: hover) and (pointer: fine)`);
 
-      await page.locator("#chip-selected").tap();
-      await settle(page);
-      const afterTapChip = await pseudoBorder(page, "#chip-selected", "::after");
-      check(afterTapChip.style === "none" || afterTapChip.width === "0px", `${browserName} touch: chip kept sticky hover border (${JSON.stringify(afterTapChip)})`);
-
-      await page.locator("#tf-filled .mtrl-text-field__field").tap();
-      await settle(page);
-      const afterTapTf = await pseudoBorder(page, "#tf-filled .mtrl-text-field__field", "::after");
-      check(afterTapTf.style === "none" || afterTapTf.width === "0px", `${browserName} touch: text-field kept sticky hover border (${JSON.stringify(afterTapTf)})`);
+      const cdp = browserName === "chromium" ? await touchCtx.newCDPSession(page) : null;
+      const touchTargets: ReadonlyArray<{ label: string; selector: string; pseudo: "::before" | "::after" }> = [
+        { label: "button", selector: "#btn-filled", pseudo: "::before" },
+        { label: "chip", selector: "#chip-selected", pseudo: "::after" },
+        { label: "text-field", selector: "#tf-filled .mtrl-text-field__field", pseudo: "::after" },
+      ];
+      for (const { label, selector, pseudo } of touchTargets) {
+        const box = (await page.locator(selector).boundingBox())!;
+        const x = Math.round(box.x + box.width / 2);
+        const y = Math.round(box.y + box.height / 2);
+        if (cdp) {
+          await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+          await settle(page);
+          const whileDown = await pseudoBorder(page, selector, pseudo);
+          await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+          await settle(page);
+          const afterUp = await pseudoBorder(page, selector, pseudo);
+          check(whileDown.width === "3px" && whileDown.style === "solid" && whileDown.opacity === "1",
+            `${browserName} touch ${label}: expected 3px press while finger is down (${JSON.stringify(whileDown)})`);
+          check(afterUp.style === "none" || afterUp.width === "0px",
+            `${browserName} touch ${label}: kept sticky hover border after release (${JSON.stringify(afterUp)})`);
+        } else {
+          await page.mouse.move(x, y);
+          await page.mouse.down();
+          await settle(page);
+          const whileDown = await pseudoBorder(page, selector, pseudo);
+          await page.mouse.up();
+          await settle(page);
+          const afterUp = await pseudoBorder(page, selector, pseudo);
+          check(whileDown.width === "3px" && whileDown.style === "solid" && whileDown.opacity === "1",
+            `${browserName} touch ${label}: expected 3px press while pointer is down (${JSON.stringify(whileDown)})`);
+          check(afterUp.style === "none" || afterUp.width === "0px",
+            `${browserName} touch ${label}: kept sticky hover border after release (${JSON.stringify(afterUp)})`);
+        }
+      }
+    } finally {
+      await touchCtx.close();
     }
-  } finally {
-    await touchCtx.close();
   }
 
   assert.deepEqual(failures, [], failures.join("\n"));
