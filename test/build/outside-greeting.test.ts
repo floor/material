@@ -190,7 +190,7 @@ test("greetPull posts nothing unless OUTSIDE_COMMENTS is exactly on", async () =
     }
     process.env.OUTSIDE_COMMENTS = "on";
     expect(await greetPull(api, pull)).toBe(true);
-    expect(writes).toHaveLength(1);
+    expect(writes.filter((w) => Array.isArray(w) && w[0] === "POST")).toHaveLength(1);
   } finally {
     if (saved === undefined) delete process.env.OUTSIDE_COMMENTS;
     else process.env.OUTSIDE_COMMENTS = saved;

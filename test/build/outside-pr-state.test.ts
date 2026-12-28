@@ -265,15 +265,16 @@ describe("outside PR delivery", () => {
       for (const value of [undefined, "", "ON", "true", "on "]) {
         if (value === undefined) delete process.env.OUTSIDE_COMMENTS;
         else process.env.OUTSIDE_COMMENTS = value;
-        const { api, writes } = fixture([{ ...pr, body: "Fixes #7" }], [wait], [], true);
+        const { api, writes } = fixture([{ ...pr, body: "Fixes #7", base: { ...pr.base, ref: "main" } }], [wait], [], true);
         const wrapped = async (path: string, method = "GET", data?: unknown) => {
-          if (path === "issues") return Response.json([{ number: 7, state: "open", labels: [] }]);
-          if (path === "issues/7") return Response.json({ number: 7, state: "open", labels: [] });
-          if (path === "issues/7/comments") return Response.json([]);
+          if (method === "GET" && path === "issues") return Response.json([{ number: 7, state: "open", labels: [] }]);
+          if (method === "GET" && path === "issues/7") return Response.json({ number: 7, state: "open", labels: [] });
+          if (method === "GET" && path === "issues/7/comments") return Response.json([]);
           return api(path, method, data);
         };
         await reconcile(wrapped, "schedule", {}, opened + 20 * hour);
         expect(writes.filter(w => Array.isArray(w) && /^issues\/\d+\/comments(?:\?|$)/.test(String(w[1])))).toEqual([]);
+        expect(writes).toContainEqual(["PATCH", "pulls/42", { base: "next" }]);
         expect(writes.filter(w => Array.isArray(w) && w[1] === "issues/42/labels")).toEqual([
           ["POST", "issues/42/labels", { labels: ["outside/waiting-on-author"] }],
         ]);
