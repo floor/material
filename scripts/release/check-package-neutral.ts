@@ -10,6 +10,11 @@
 // its own frozen lockfile, built with its REAL commit id, and staged, manifested
 // and packed by its OWN publish.yml steps.
 //
+// Static chain differences (changed or unknown jobs, local actions or reusable
+// workflows, and changed chain scripts) are warnings: they are listed as
+// "a person must read these" and the packed comparison alone decides pass or
+// fail. Only a missing or unresolvable chain still refuses.
+//
 // Known gaps (this check is an early warning; the real comparison of the two
 // CI-built packages is the proof):
 //   - Alias bodies: package.json script bodies are expanded only from literal
@@ -32,6 +37,7 @@ export interface BuiltPackage {
   bytes: Buffer;
   sha512: string;
   chainScripts: ChainScripts;
+  chainWarnings: string[];
 }
 
 const sha512 = (bytes: Uint8Array): string => createHash("sha512").update(bytes).digest("hex");
@@ -79,6 +85,7 @@ export interface PackageChain {
   jobs: string[];
   localActions: string[];
   reusableWorkflows: string[];
+  warnings: string[];
 }
 
 interface ChainJobRef {
@@ -424,51 +431,60 @@ export function collectPackageChain(worktree: string): PackageChain {
     jobs: jobs.sort(),
     localActions: [...localActions].sort(),
     reusableWorkflows: [...reusableWorkflows].sort(),
+    warnings: [],
   };
 }
 
 export function validatePackageChain(worktree: string, pins: PackageChainPins = PACKAGE_CHAIN_PINS): PackageChain {
   const chain = collectPackageChain(worktree);
   const workflows = workflowMap(worktree);
+  const warnings: string[] = [];
   for (const key of Object.keys(pins.jobs)) {
     const hash = key.indexOf("#");
     const file = key.slice(0, hash);
     const job = key.slice(hash + 1);
     if (!workflows.has(file)) continue;
-    if (!workflows.get(file)?.jobs?.[job]) throw new Error(`${file.replace(/^\.github\/workflows\//, "")} ${job}: ${PACKAGE_JOB_CHANGED} (job missing)`);
+    if (!workflows.get(file)?.jobs?.[job]) {
+      warnings.push(`${file.replace(/^\.github\/workflows\//, "")} ${job}: ${PACKAGE_JOB_CHANGED} (job missing)`);
+    }
   }
-  const unknownJobs = chain.jobs.filter(key => !pins.jobs[key]);
-  if (unknownJobs.length > 0) {
-    throw new Error(`unknown job in package chain: ${unknownJobs.join(", ")}`);
+  for (const key of chain.jobs) {
+    if (!pins.jobs[key]) warnings.push(`unknown job in package chain: ${key}`);
   }
   for (const action of chain.localActions) {
     const allowed = pins.localActions[action];
-    if (!allowed) throw new Error(`unknown local action in package chain: ${action}`);
+    if (!allowed) {
+      warnings.push(`unknown local action in package chain: ${action}`);
+      continue;
+    }
     const actual = localActionSha256(worktree, action);
     if (!allowed.includes(actual)) {
-      throw new Error(`local action ${action} changed: ${PACKAGE_JOB_CHANGED} (allowed sha256 ${allowed.join(" | ")}, found ${actual})`);
+      warnings.push(`local action ${action} changed: ${PACKAGE_JOB_CHANGED} (allowed sha256 ${allowed.join(" | ")}, found ${actual})`);
     }
   }
   for (const reusable of chain.reusableWorkflows) {
     const allowed = pins.reusableWorkflows[reusable];
-    if (!allowed) throw new Error(`unknown reusable workflow in package chain: ${reusable}`);
+    if (!allowed) {
+      warnings.push(`unknown reusable workflow in package chain: ${reusable}`);
+      continue;
+    }
     const actual = reusableWorkflowSha256(worktree, reusable);
     if (!allowed.includes(actual)) {
-      throw new Error(`reusable workflow ${reusable} changed: ${PACKAGE_JOB_CHANGED} (allowed sha256 ${allowed.join(" | ")}, found ${actual})`);
+      warnings.push(`reusable workflow ${reusable} changed: ${PACKAGE_JOB_CHANGED} (allowed sha256 ${allowed.join(" | ")}, found ${actual})`);
     }
   }
   for (const key of chain.jobs) {
     const allowed = pins.jobs[key];
-    if (!allowed) throw new Error(`unknown job in package chain: ${key}`);
+    if (!allowed) continue;
     const hash = key.indexOf("#");
     const file = key.slice(0, hash);
     const job = key.slice(hash + 1);
     const actual = hashPackageJob(workflows.get(file)!, job);
     if (!allowed.includes(actual)) {
-      throw new Error(`${file.replace(/^\.github\/workflows\//, "")} ${job}: ${PACKAGE_JOB_CHANGED} (allowed sha256 ${allowed.join(" | ")}, found ${actual})`);
+      warnings.push(`${file.replace(/^\.github\/workflows\//, "")} ${job}: ${PACKAGE_JOB_CHANGED} (allowed sha256 ${allowed.join(" | ")}, found ${actual})`);
     }
   }
-  return chain;
+  return { ...chain, warnings };
 }
 
 function resolveRelativeImport(from: string, specifier: string, worktree: string): string | null {
@@ -715,7 +731,8 @@ function validateReleaseCandidate(workflow: WorkflowFile, ciWorkflow: WorkflowFi
 async function assertPublishPackingContract(worktree: string): Promise<{ pipeline: PublishPipeline; chain: PackageChain }> {
   // Chain resolution happens from the workflow files in this worktree:
   // package-producing jobs, transitive needs, artifact producers they download
-  // from, local actions and reusable workflows.
+  // from, local actions and reusable workflows. Missing or unresolvable chain
+  // references fail here; static differences come back as warnings.
   const chain = validatePackageChain(worktree);
   const workflow = readWorkflow(worktree, ".github/workflows/publish.yml");
   const tagPipeline = validatePackagingJob(workflow, "verify", false);
@@ -771,6 +788,7 @@ async function buildPackage(commit: string, repo: string): Promise<BuiltPackage>
   try {
     git(["worktree", "add", "--detach", worktree, commit], repo);
     const { pipeline, chain } = await assertPublishPackingContract(worktree);
+    const chainWarnings = chain.warnings.map(warning => `${commit.slice(0, 12)}: ${warning}`);
     const chainScripts = collectChainScripts(worktree, chain);
     if (["bun.lock", "bun.lockb"].some(lockfile => existsSync(join(worktree, lockfile)))) {
       try {
@@ -808,7 +826,7 @@ async function buildPackage(commit: string, repo: string): Promise<BuiltPackage>
     if (entries.length === 0 || !entries.some(entry => entry.startsWith("package/") && !entry.endsWith("/"))) {
       throw new Error(`empty tarball at ${commit.slice(0, 12)}: no packaged files`);
     }
-    return { commit, bytes: Buffer.from(bytes), sha512: sha512(bytes), chainScripts };
+    return { commit, bytes: Buffer.from(bytes), sha512: sha512(bytes), chainScripts, chainWarnings };
   } finally {
     try { git(["worktree", "remove", "--force", worktree], repo); }
     catch { rmSync(parent, { recursive: true, force: true }); }
@@ -1030,7 +1048,7 @@ function compareTarballs(without: BuiltPackage, withTooling: BuiltPackage): Comp
 }
 
 function auditChainScripts(without: BuiltPackage, withTooling: BuiltPackage): {
-  uncoveredChanged: string[];
+  changed: { path: string; covered: boolean }[];
   summary: string;
 } {
   const paths = [...new Set([
@@ -1040,15 +1058,15 @@ function auditChainScripts(without: BuiltPackage, withTooling: BuiltPackage): {
     ...withTooling.chainScripts.covered,
   ])].sort();
   const covered = new Set([...without.chainScripts.covered, ...withTooling.chainScripts.covered]);
-  const uncoveredChanged: string[] = [];
+  const changed: { path: string; covered: boolean }[] = [];
   const descriptions: string[] = [];
   for (const path of paths) {
-    const changed = (without.chainScripts.hashes[path] ?? null) !== (withTooling.chainScripts.hashes[path] ?? null);
+    const isChanged = (without.chainScripts.hashes[path] ?? null) !== (withTooling.chainScripts.hashes[path] ?? null);
     const isCovered = covered.has(path);
-    if (changed && !isCovered) uncoveredChanged.push(path);
+    if (isChanged) changed.push({ path, covered: isCovered });
     descriptions.push(`${path} [${isCovered ? "covered by packed comparison" : "must match between commits"}]`);
   }
-  return { uncoveredChanged, summary: descriptions.join(", ") };
+  return { changed, summary: descriptions.join(", ") };
 }
 
 function usage(): never {
@@ -1067,9 +1085,12 @@ async function main(): Promise<void> {
   const withTooling = await buildPackage(withCommit, repo);
   const scriptAudit = auditChainScripts(without, withTooling);
   const scriptSummary = `package neutral: chain scripts: ${scriptAudit.summary || "none"}`;
-  if (scriptAudit.uncoveredChanged.length > 0) {
-    console.error(scriptSummary);
-    throw new Error(`script ${scriptAudit.uncoveredChanged.join(", ")} differs between commits and is not covered by the packed comparison`);
+  const staticWarnings = [...new Set([...without.chainWarnings, ...withTooling.chainWarnings])];
+  const scriptWarnings = scriptAudit.changed.map(entry =>
+    `changed script ${entry.path} [${entry.covered ? "covered by packed comparison" : "must match between commits"}]`);
+  const warnings = [...staticWarnings, ...scriptWarnings];
+  if (warnings.length > 0) {
+    console.error(`package neutral: warning: a person must read these: ${warnings.join("; ")}`);
   }
   const { differences, catalogueSourceCommit } = compareTarballs(without, withTooling);
   const sameTarball = without.sha512 === withTooling.sha512;

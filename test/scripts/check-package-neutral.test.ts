@@ -278,8 +278,7 @@ writeFileSync(\`\${PACKAGE_STAGE}/dist/only-in-head.txt\`, "changed stager\\n");
       });
       const result = check(repo, base, head);
       expect(result.status).toBe(1);
-      expect(result.stderr).toContain("publish.yml verify");
-      expect(result.stderr).toContain("the package job changed: update this check first");
+      expect(result.stderr).toContain('publish.yml "Stage the published tree" step drifted');
     } finally {
       rmSync(repo, { recursive: true, force: true });
     }
@@ -295,8 +294,7 @@ writeFileSync(\`\${PACKAGE_STAGE}/dist/only-in-head.txt\`, "changed stager\\n");
       });
       const result = check(repo, base, head);
       expect(result.status).toBe(1);
-      expect(result.stderr).toContain("publish.yml verify");
-      expect(result.stderr).toContain("the package job changed: update this check first");
+      expect(result.stderr).toContain('publish.yml "Pack the tarball" step drifted');
     } finally {
       rmSync(repo, { recursive: true, force: true });
     }
@@ -315,8 +313,7 @@ writeFileSync(\`\${PACKAGE_STAGE}/dist/only-in-head.txt\`, "changed stager\\n");
       });
       const result = check(repo, base, head);
       expect(result.status).toBe(1);
-      expect(result.stderr).toContain("publish.yml release-verify");
-      expect(result.stderr).toContain("the package job changed: update this check first");
+      expect(result.stderr).toContain('publish.yml release-verify "Pack the tarball" step drifted');
     } finally {
       rmSync(repo, { recursive: true, force: true });
     }
@@ -338,8 +335,7 @@ writeFileSync(\`\${PACKAGE_STAGE}/dist/only-in-head.txt\`, "changed stager\\n");
       });
       const result = check(repo, base, head);
       expect(result.status).toBe(1);
-      expect(result.stderr).toContain("ci.yml package");
-      expect(result.stderr).toContain("the package job changed: update this check first");
+      expect(result.stderr).toContain('ci.yml "Pack release candidate tarball" step drifted');
     } finally {
       rmSync(repo, { recursive: true, force: true });
     }
@@ -361,8 +357,7 @@ writeFileSync(\`\${PACKAGE_STAGE}/dist/only-in-head.txt\`, "changed stager\\n");
       });
       const result = check(repo, base, head);
       expect(result.status).toBe(1);
-      expect(result.stderr).toContain("publish.yml verify");
-      expect(result.stderr).toContain("the package job changed: update this check first");
+      expect(result.stderr).toContain('publish.yml "Pack the tarball" step drifted');
     } finally {
       rmSync(repo, { recursive: true, force: true });
     }
@@ -384,8 +379,7 @@ writeFileSync(\`\${PACKAGE_STAGE}/dist/only-in-head.txt\`, "changed stager\\n");
       });
       const result = check(repo, base, head);
       expect(result.status).toBe(1);
-      expect(result.stderr).toContain("publish.yml verify");
-      expect(result.stderr).toContain("the package job changed: update this check first");
+      expect(result.stderr).toContain('publish.yml "Pack the tarball" step drifted');
     } finally {
       rmSync(repo, { recursive: true, force: true });
     }
@@ -407,8 +401,7 @@ writeFileSync(\`\${PACKAGE_STAGE}/dist/only-in-head.txt\`, "changed stager\\n");
       });
       const result = check(repo, base, head);
       expect(result.status).toBe(1);
-      expect(result.stderr).toContain("ci.yml package");
-      expect(result.stderr).toContain("the package job changed: update this check first");
+      expect(result.stderr).toContain('ci.yml "Pack release candidate tarball" step drifted');
     } finally {
       rmSync(repo, { recursive: true, force: true });
     }
@@ -430,14 +423,13 @@ writeFileSync(\`\${PACKAGE_STAGE}/dist/only-in-head.txt\`, "changed stager\\n");
       });
       const result = check(repo, base, head);
       expect(result.status).toBe(1);
-      expect(result.stderr).toContain("ci.yml package");
-      expect(result.stderr).toContain("the package job changed: update this check first");
+      expect(result.stderr).toContain('ci.yml "Pack release candidate tarball" step drifted');
     } finally {
       rmSync(repo, { recursive: true, force: true });
     }
   }, 60_000);
 
-  test("fails when publish.yml adds an extra root step between stage and pack", () => {
+  test("warns when publish.yml adds an extra root step between stage and pack and still passes when packages match", () => {
     const { repo, base } = fixtureRepo();
     try {
       const head = commit(repo, "extra root step between stage and pack", () => {
@@ -452,15 +444,16 @@ writeFileSync(\`\${PACKAGE_STAGE}/dist/only-in-head.txt\`, "changed stager\\n");
         );
       });
       const result = check(repo, base, head);
-      expect(result.status).toBe(1);
+      expect(result.status, result.stderr).toBe(0);
+      expect(result.stdout).toContain("package neutral: identical");
+      expect(result.stderr).toContain("a person must read these");
       expect(result.stderr).toContain("publish.yml verify");
-      expect(result.stderr).toContain("the package job changed: update this check first");
     } finally {
       rmSync(repo, { recursive: true, force: true });
     }
   }, 60_000);
 
-  test("fails when publish.yml changes an env value in a package job", () => {
+  test("warns when publish.yml changes an env value in a package job and still passes when packages match", () => {
     const { repo, base } = fixtureRepo();
     try {
       const head = commit(repo, "changed env in publish verify", () => {
@@ -472,15 +465,16 @@ writeFileSync(\`\${PACKAGE_STAGE}/dist/only-in-head.txt\`, "changed stager\\n");
         );
       });
       const result = check(repo, base, head);
-      expect(result.status).toBe(1);
+      expect(result.status, result.stderr).toBe(0);
+      expect(result.stdout).toContain("package neutral: identical");
+      expect(result.stderr).toContain("a person must read these");
       expect(result.stderr).toContain("publish.yml verify");
-      expect(result.stderr).toContain("the package job changed: update this check first");
     } finally {
       rmSync(repo, { recursive: true, force: true });
     }
   }, 60_000);
 
-  test("fails when ci.yml adds an extra step in the candidate package job", () => {
+  test("warns when ci.yml adds an extra step in the candidate package job and still passes when packages match", () => {
     const { repo, base } = fixtureRepo();
     try {
       const head = commit(repo, "extra step in ci package job", () => {
@@ -495,9 +489,10 @@ writeFileSync(\`\${PACKAGE_STAGE}/dist/only-in-head.txt\`, "changed stager\\n");
         );
       });
       const result = check(repo, base, head);
-      expect(result.status).toBe(1);
+      expect(result.status, result.stderr).toBe(0);
+      expect(result.stdout).toContain("package neutral: identical");
+      expect(result.stderr).toContain("a person must read these");
       expect(result.stderr).toContain("ci.yml package");
-      expect(result.stderr).toContain("the package job changed: update this check first");
     } finally {
       rmSync(repo, { recursive: true, force: true });
     }
@@ -520,7 +515,7 @@ writeFileSync(\`\${PACKAGE_STAGE}/dist/only-in-head.txt\`, "changed stager\\n");
     }
   }, 60_000);
 
-  test("fails when one byte changes in origin/main's publish.yml or ci.yml jobs", () => {
+  test("warns when one byte changes in origin/main's publish.yml or ci.yml jobs and still passes when packages match", () => {
     if (!mainWorkflowsAvailable) return;
     const { repo, base } = fixtureRepo({ workflow: mainPublishWorkflow, ciWorkflow: mainCiWorkflow });
     try {
@@ -531,9 +526,10 @@ writeFileSync(\`\${PACKAGE_STAGE}/dist/only-in-head.txt\`, "changed stager\\n");
         );
       });
       const pubResult = check(repo, base, pubHead);
-      expect(pubResult.status).toBe(1);
+      expect(pubResult.status, pubResult.stderr).toBe(0);
+      expect(pubResult.stdout).toContain("package neutral: identical");
+      expect(pubResult.stderr).toContain("a person must read these");
       expect(pubResult.stderr).toContain("publish.yml preview-verify");
-      expect(pubResult.stderr).toContain("the package job changed: update this check first");
 
       const ciHead = commit(repo, "one byte change in main ci package", () => {
         writeFileSync(join(repo, ".github/workflows/publish.yml"), mainPublishWorkflow);
@@ -543,15 +539,16 @@ writeFileSync(\`\${PACKAGE_STAGE}/dist/only-in-head.txt\`, "changed stager\\n");
         );
       });
       const ciResult = check(repo, base, ciHead);
-      expect(ciResult.status).toBe(1);
+      expect(ciResult.status, ciResult.stderr).toBe(0);
+      expect(ciResult.stdout).toContain("package neutral: identical");
+      expect(ciResult.stderr).toContain("a person must read these");
       expect(ciResult.stderr).toContain("ci.yml package");
-      expect(ciResult.stderr).toContain("the package job changed: update this check first");
     } finally {
       rmSync(repo, { recursive: true, force: true });
     }
   }, 60_000);
 
-  test("fails when only the ci build job changes", () => {
+  test("warns when only the ci build job changes and still passes when packages match", () => {
     const { repo, base } = fixtureRepo();
     try {
       const head = commit(repo, "build job change", () => {
@@ -566,15 +563,16 @@ writeFileSync(\`\${PACKAGE_STAGE}/dist/only-in-head.txt\`, "changed stager\\n");
         );
       });
       const result = check(repo, base, head);
-      expect(result.status).toBe(1);
+      expect(result.status, result.stderr).toBe(0);
+      expect(result.stdout).toContain("package neutral: identical");
+      expect(result.stderr).toContain("a person must read these");
       expect(result.stderr).toContain("ci.yml build");
-      expect(result.stderr).toContain("the package job changed: update this check first");
     } finally {
       rmSync(repo, { recursive: true, force: true });
     }
   }, 60_000);
 
-  test("fails when a new job is inserted in between", () => {
+  test("warns when a new job is inserted in between and still passes when packages match", () => {
     const { repo, base } = fixtureRepo();
     try {
       const head = commit(repo, "new job in chain", () => {
@@ -589,7 +587,9 @@ writeFileSync(\`\${PACKAGE_STAGE}/dist/only-in-head.txt\`, "changed stager\\n");
         );
       });
       const result = check(repo, base, head);
-      expect(result.status).toBe(1);
+      expect(result.status, result.stderr).toBe(0);
+      expect(result.stdout).toContain("package neutral: identical");
+      expect(result.stderr).toContain("a person must read these");
       expect(result.stderr).toContain("unknown job in package chain");
       expect(result.stderr).toContain("ci.yml#prepare");
     } finally {
@@ -640,27 +640,30 @@ writeFileSync(\`\${PACKAGE_STAGE}/dist/only-in-head.txt\`, "changed stager\\n");
       expect(result.status, result.stderr).toBe(0);
       expect(result.stdout).toContain("package neutral: identical");
       expect(result.stdout).toContain("build-fixture.ts [covered by packed comparison]");
+      expect(result.stderr).toContain("a person must read these");
+      expect(result.stderr).toContain("changed script build-fixture.ts [covered by packed comparison]");
     } finally {
       rmSync(repo, { recursive: true, force: true });
     }
   }, 60_000);
 
-  test("fails when a non-covered repository script called by a chain job changes", () => {
+  test("warns when a non-covered repository script called by a chain job changes and still passes when packages match", () => {
     const { repo, base } = fixtureRepo({ extraFiles: { "scripts/ci-artifact.ts": "// base\n" } });
     try {
       const head = commit(repo, "non-covered script change", () => {
         writeFileSync(join(repo, "scripts/ci-artifact.ts"), "// head\n");
       });
       const result = check(repo, base, head);
-      expect(result.status).toBe(1);
-      expect(result.stderr).toContain("scripts/ci-artifact.ts");
-      expect(result.stderr).toContain("not covered by the packed comparison");
+      expect(result.status, result.stderr).toBe(0);
+      expect(result.stdout).toContain("package neutral: identical");
+      expect(result.stderr).toContain("a person must read these");
+      expect(result.stderr).toContain("changed script scripts/ci-artifact.ts [must match between commits]");
     } finally {
       rmSync(repo, { recursive: true, force: true });
     }
   }, 60_000);
 
-  test("fails when a local action used by a chain job changes", () => {
+  test("warns when a local action used by a chain job changes", () => {
     const dir = mkdtempSync(join(tmpdir(), "package-neutral-action-"));
     try {
       mkdirSync(join(dir, ".github/workflows"), { recursive: true });
@@ -676,9 +679,12 @@ writeFileSync(\`\${PACKAGE_STAGE}/dist/only-in-head.txt\`, "changed stager\\n");
         localActions: { ".github/actions/demo": [localActionSha256(dir, ".github/actions/demo")] },
         reusableWorkflows: {},
       };
-      expect(validatePackageChain(dir, pins).localActions).toEqual([".github/actions/demo"]);
+      const clean = validatePackageChain(dir, pins);
+      expect(clean.localActions).toEqual([".github/actions/demo"]);
+      expect(clean.warnings).toEqual([]);
       writeFileSync(join(dir, ".github/actions/demo/action.yml"), action("changed"));
-      expect(() => validatePackageChain(dir, pins)).toThrow(/local action \.github\/actions\/demo changed/);
+      const changed = validatePackageChain(dir, pins);
+      expect(changed.warnings.join("\n")).toContain("local action .github/actions/demo changed");
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
