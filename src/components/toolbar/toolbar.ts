@@ -144,14 +144,14 @@ const createToolbar = (config: ToolbarConfig = {}): ToolbarComponent => {
         .map(targetOf)
         .filter((target): target is HTMLElement => target !== null),
   });
-  const onSlotChange = () => {
+  const syncItems = () => {
     roving.sync();
     connect();
   };
-  bar.addEventListener("slotchange", onSlotChange);
+  bar.addEventListener("slotchange", syncItems);
   resources.add(() => {
     roving.destroy();
-    bar.removeEventListener("slotchange", onSlotChange);
+    bar.removeEventListener("slotchange", syncItems);
   });
 
   const build = (item: ToolbarItem): HTMLElement => {
@@ -187,8 +187,8 @@ const createToolbar = (config: ToolbarConfig = {}): ToolbarComponent => {
   const menu = settings.overflow?.(opener()) as (MenuComponent & { destroy?: () => void }) | null | undefined;
   const opaque = !!settings.overflow && !menu?.setItems;
   if (typeof menu?.destroy === "function") resources.add(() => menu.destroy!());
-  if (!opaque && menu?.setItems) live = menu;
 
+  const disabled = (element: HTMLElement) => element.matches(":disabled,[disabled],[aria-disabled=true]");
   const rowId = (element: HTMLElement): string => prefix + [...data.keys()].indexOf(element);
   const rows = (): MenuContent[] => {
     const auto: MenuItem[] = moved.map((element) => {
@@ -204,10 +204,10 @@ const createToolbar = (config: ToolbarConfig = {}): ToolbarComponent => {
         text: item.ariaLabel || item.text || "",
         icon,
         iconDirectional: directional,
-        disabled: element.matches(":disabled,[disabled],[aria-disabled=true]"),
+        disabled: disabled(element),
         role: toggle ? "menuitemcheckbox" : "menuitem",
         checked: pressed,
-        action: () => { moved.includes(element) && !element.matches(":disabled,[disabled],[aria-disabled=true]") && element.click(); },
+        action: () => { moved.includes(element) && !disabled(element) && element.click(); },
       };
     });
     return page.length && auto.length
@@ -222,13 +222,6 @@ const createToolbar = (config: ToolbarConfig = {}): ToolbarComponent => {
   const activeId = (): string | null =>
     live?.element.querySelector<HTMLElement>("[data-id]:focus-within")?.getAttribute("data-id") ?? null;
   const lookup = (id: string): HTMLElement | null => live!.element.querySelector<HTMLElement>(`[data-id="${id}"]`);
-  const watch = (): void => {
-    stateObserver?.disconnect();
-    stateObserver ??= new MutationObserver(update);
-    for (const element of moved) {
-      stateObserver.observe(element, { attributes: true, attributeFilter: ["disabled", "aria-disabled", "aria-pressed"] });
-    }
-  };
   const update = (): void => {
     if (!live) return;
     sync();
@@ -236,7 +229,13 @@ const createToolbar = (config: ToolbarConfig = {}): ToolbarComponent => {
     projected = rows();
     live.setItems(projected);
     if (id) lookup(id)?.focus();
-    if (live.isOpen()) watch();
+    if (live.isOpen()) {
+      stateObserver?.disconnect();
+      stateObserver ??= new MutationObserver(update);
+      for (const element of moved) {
+        stateObserver.observe(element, { attributes: true, attributeFilter: ["disabled", "aria-disabled", "aria-pressed"] });
+      }
+    }
   };
   const reveal = (): void => {
     const row = remembered && lookup(rowId(remembered));
@@ -244,8 +243,8 @@ const createToolbar = (config: ToolbarConfig = {}): ToolbarComponent => {
   };
   const bind = (target: MenuComponent): void => {
     live = target;
-    target.on("positioned", () => reveal());
-    target.on("open", () => update());
+    target.on("positioned", reveal);
+    target.on("open", update);
     target.on("close", () => {
       stateObserver?.disconnect();
       stateObserver = null;
@@ -286,13 +285,12 @@ const createToolbar = (config: ToolbarConfig = {}): ToolbarComponent => {
     stateObserver?.disconnect();
     stateObserver = null;
   });
-  if (live) bind(live);
+  if (menu?.setItems) bind(menu);
 
   const add = (item: ToolbarItem): HTMLElement => {
     const element = build(item);
     strip.appendChild(element);
-    roving.sync();
-    connect();
+    syncItems();
     return element;
   };
   (settings.items ?? []).forEach(add);
@@ -334,9 +332,8 @@ const createToolbar = (config: ToolbarConfig = {}): ToolbarComponent => {
         }
         const target = targetOf(element) ?? element;
         if (typeof target.tabIndex === "number") target.tabIndex = -1;
-      } else if (ownedInert.has(element)) {
+      } else if (ownedInert.delete(element)) {
         element.removeAttribute("inert");
-        ownedInert.delete(element);
       }
     };
     release = (element) => park(element, false);
@@ -350,30 +347,33 @@ const createToolbar = (config: ToolbarConfig = {}): ToolbarComponent => {
       const list = stripItems();
       bar.setAttribute("data-measure", "");
       const space = size(strip);
-      const items = list.map((element) => ({ size: size(element), movable: data.has(element) }));
+      let total = 0;
+      const slots = list.map(element => {
+        const slot = Math.max(48, size(element));
+        total += slot + 4;
+        return slot;
+      });
       bar.removeAttribute("data-measure");
       if (!space) return;
-      const manual = opaque || page.length > 0;
-      const slots = items.map((item) => Math.max(48, item.size));
-      const sizes = slots.map((slot) => slot + 4);
-      let total = sizes.reduce((a, b) => a + b, 0) + (manual ? 52 : 0);
-      let keep = items.length;
-      let more = manual;
+      let more = opaque || page.length > 0;
+      if (more) total += 52;
+      const nextMoved: HTMLElement[] = [];
       if (settings.autoOverflow && !opaque && (vertical ? gauge.offsetWidth : gauge.offsetHeight)) {
-        for (let i = keep; total > space + 4 && i--; ) {
-          if (!items[i]!.movable) continue;
+        for (let i = list.length; total > space + 4 && i--; ) {
+          const element = list[i]!;
+          if (!data.has(element)) continue;
           if (!more) total += 52;
           more = true;
-          keep = i;
-          total -= sizes[i]!;
+          nextMoved.push(element);
+          total -= slots[i]! + 4;
+          slots[i] = 0;
         }
       } else if (/*#__PURE__*/ (() => { try { return process.env.NODE_ENV !== "production"; } catch { return false; } })() && process.env.NODE_ENV !== "production" && settings.autoOverflow && !opaque && !(vertical ? gauge.offsetWidth : gauge.offsetHeight) && total > space + 4 && !menuHinted) {
         menuHinted = true;
         console.warn("[mtrl] Toolbar: automatic overflow needs the Menu stylesheet (material/styles/menu)");
       }
-      const nextMoved: HTMLElement[] = [];
-      for (let i = keep; i < items.length; i++) if (items[i]!.movable) nextMoved.push(list[i]!);
-      const slotCount = items.length - nextMoved.length + (more ? 1 : 0);
+      nextMoved.reverse();
+      const slotCount = list.length - nextMoved.length + (more ? 1 : 0);
       const focus = (element: HTMLElement): boolean => element.matches(":focus-within");
       if (more) {
         park(opener(), false);
@@ -395,7 +395,7 @@ const createToolbar = (config: ToolbarConfig = {}): ToolbarComponent => {
         loading?.();
         if (focus(overflowButton)) {
           const enabled = (element: HTMLElement | null | undefined): element is HTMLElement =>
-            !!element && list.includes(element) && !element.matches(":disabled,[disabled],[aria-disabled=true]");
+            !!element && list.includes(element) && !disabled(element);
           const pick = (enabled(remembered) && remembered) || old.find(enabled) || list.find(enabled) || bar;
           (targetOf(pick) ?? pick).focus();
         }
@@ -408,13 +408,7 @@ const createToolbar = (config: ToolbarConfig = {}): ToolbarComponent => {
       }
       const scroll = total > space + 4;
       const axis = vertical ? "gridTemplateRows" : "gridTemplateColumns";
-      const parkedSet = new Set(nextMoved);
-      strip.style[axis] = scroll
-        ? items
-            .map((_, index) => (parkedSet.has(list[index]!) ? "" : `${slots[index]}px`))
-            .filter(Boolean)
-            .join(" ")
-        : "";
+      strip.style[axis] = scroll ? slots.filter(Boolean).map(slot => slot + "px").join(" ") : "";
       if (variant === TOOLBAR_VARIANTS.DOCKED) {
         const gap = slotCount > 1
           ? Math.min(
@@ -430,7 +424,7 @@ const createToolbar = (config: ToolbarConfig = {}): ToolbarComponent => {
       update();
       roving.sync();
     };
-    const observer = new Resize(() => fit());
+    const observer = new Resize(fit);
     connect = () => {
       observer.disconnect();
       observer.observe(gauge);
@@ -552,14 +546,11 @@ const createToolbar = (config: ToolbarConfig = {}): ToolbarComponent => {
         made.destroy();
       }
       element.remove();
-      roving.sync();
-      connect();
+      syncItems();
       return this;
     },
 
-    getItems() {
-      return stripItems();
-    },
+    getItems: stripItems,
 
     show() {
       setVisible(true);
