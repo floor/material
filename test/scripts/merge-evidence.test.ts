@@ -1431,6 +1431,115 @@ describe("merge evidence", () => {
     });
   });
 
+  describe("release source author labs", () => {
+    const sourceBase = "f6badfa6a5185c946a7fd16e1fd4b1a12a47815b";
+    const sourceHead = "817ff03c0b015988b0d24fd8524546101959edf9";
+    const sourceMerge = "e1d3d9641f994908b77ba59db4dd0f852db25ef6";
+    const shipped = (signers: string[]) => {
+      const head = fixture.head;
+      const base = fixture.branch.commit.sha;
+      const changedFiles = ["src/core/config/component.ts"];
+      return input({
+        pull: {
+          ...fixture.pull, number: 2370, commits: 1,
+          base: { ref: "main", sha: base },
+          head: { ref: "release/3.23.16", sha: head, repo: { full_name: rules.repository } },
+        },
+        changedFiles,
+        commits: [{ sha: head, parents: [{ sha: base }], commit: { message: [
+          "fix: carry the 3.23.16 patch bundle to stable", "",
+          `Apply the reviewed patch delta from #2353 (${sourceHead} against ${sourceBase}) to the 3.23.15 release line. This is local release preparation while the bundle awaits merge into next.`, "",
+          "Agent: GPT Sol 6.2 · orchestrator", "Co-authored-by: Codex <noreply@openai.com>",
+        ].join("\n") } }],
+        comments: [
+          { ...fixture.comments[0], body: fullReleaseLog({ base, head, changedFiles, fullCi: "12345678" })
+            .replace("Gemini Neon 4 · reviewer", "GPT Sol 6.2 · orchestrator") },
+          ...signers.map((model, index) => ({
+            ...fixture.comments[1], id: 100 + index, user: { login: "floor" },
+            body: `Approve at ${head}\n\n**Agent:** ${model} · reviewer`,
+          })),
+        ],
+        reviews: [],
+        compare: () => ({ status: "ahead", ahead_by: 1, behind_by: 0 }),
+        readPackageJson: ref => releasePackage(ref === base ? "3.23.15" : "3.23.16"),
+        runJobs: () => [...fixture.jobs["12345678"], { name: "ci-ok", conclusion: "success" }],
+        readReleaseFiles: () => [{ filename: "src/core/config/component.ts", status: "modified", additions: 1, deletions: 1, patch: "-before\n+after" }],
+        readReleasePull: number => number === 2353 ? {
+          pull: { number, merged: true, merge_commit_sha: sourceMerge, commits: 2,
+            base: { sha: sourceBase, repo: { full_name: rules.repository } }, head: { sha: sourceHead } },
+          commits: [
+            { sha: "9".repeat(40), parents: [{ sha: sourceBase }, { sha: "8".repeat(40) }],
+              commit: { message: "merge: reviewed resolution\n\nAgent: DeepSeek V4.1 Flash · builder" } },
+            { sha: sourceHead, commit: { message: "fix: two\n\nAgent: Gemini Neon 4 · reviewer" } },
+          ],
+        } : null,
+      });
+    };
+
+    test("refuses an approval from a lab only present in the carried PR", async () => {
+      const result = await verifyEvidence(shipped(["Gemini Neon 4", "Grok 4.7"]));
+      expect(result.refused).toContain("signature at head from author lab google");
+      expect(result.reviewerLabs).toEqual(["xai"]);
+    });
+
+    test("accepts the 3.23.16 Grok and GLM approvals", async () => {
+      const result = await verifyEvidence(shipped(["Grok 4.7", "GLM 5"]));
+      expect(result.authorLabs.toSorted()).toEqual(["deepseek", "google", "openai"]);
+      expect(result.reviewerLabs).toEqual(["xai", "zhipu"]);
+      expect(result.ok, result.gaps.join("\n")).toBe(true);
+    });
+
+    test.each(["ordinary", "cherry-pick", "structured"])("finds carried labs through an %s source", async kind => {
+      const evidence = shipped(["Grok 4.7", "GLM 5"]);
+      const commit = evidence.commits[0]!;
+      if (kind === "ordinary") commit.sha = sourceHead;
+      const provenance = kind === "cherry-pick" ? `\n(cherry picked from commit ${sourceMerge})` : "";
+      const declaration = kind === "structured" ? `Release-Carry: #2353 ${sourceMerge}\n\n` : "";
+      commit.commit.message = `fix: carry a fix\n\n${declaration}Agent: GPT Sol 6.2 · builder${provenance}`;
+      evidence.readReleaseAssociations = async () => [(await evidence.readReleasePull!(2353))!.pull];
+      const result = await verifyEvidence(evidence);
+      expect(result.ok, result.gaps.join("\n")).toBe(true);
+      expect(result.authorLabs.toSorted()).toEqual(["deepseek", "google", "openai"]);
+    });
+
+    test("refuses a replay that does not match the declared source patch", async () => {
+      const evidence = shipped(["Grok 4.7", "GLM 5"]);
+      const files = evidence.readReleaseFiles!;
+      evidence.readReleaseFiles = async sha => sha === sourceMerge
+        ? [{ filename: "src/core/config/component.ts", status: "modified", additions: 1, deletions: 1, patch: "-before\n+different" }]
+        : files(sha);
+      const result = await verifyEvidence(evidence);
+      expect(result.refused.join("\n")).toContain("replay of carried PR #2353 differs from its source changes");
+    });
+
+    test("refuses untracked code even when the body names a carried PR", async () => {
+      const evidence = shipped(["Grok 4.7", "GLM 5"]);
+      evidence.pull.body = "Carries #2353";
+      evidence.commits[0]!.commit.message = "fix: unattributed replay\n\nAgent: GPT Sol 6.2 · builder";
+      evidence.readReleaseAssociations = () => [];
+      const result = await verifyEvidence(evidence);
+      expect(result.refused.join("\n")).toContain("without a verified source PR");
+    });
+
+    test("keeps a release pending if the carried commit list is shortened", async () => {
+      const evidence = shipped(["Grok 4.7", "GLM 5"]);
+      const read = evidence.readReleasePull!;
+      evidence.readReleasePull = async number => {
+        const source = (await read(number))!;
+        return { ...source, commits: source.commits.slice(1) };
+      };
+      const result = await verifyEvidence(evidence);
+      expect(result.pending, result.gaps.join("\n")).toBe(true);
+      expect(result.missing.join("\n")).toContain("carried PR #2353 could not be read completely");
+    });
+
+    test("keeps a release pending when its declared carried PR cannot be read", async () => {
+      const result = await verifyEvidence({ ...shipped(["Grok 4.7", "GLM 5"]), readReleasePull: () => null });
+      expect(result.pending, result.gaps.join("\n")).toBe(true);
+      expect(result.missing.join("\n")).toContain("carried PR #2353");
+    });
+  });
+
   test("F3. fails closed with a gap at the GitHub REST API caps (250 commits, 3000 files)", async () => {
     const baseCommit = clone(fixture.commits[0]);
     const commitsAtCap = Array.from({ length: 250 }, (_, i) => ({
@@ -2910,6 +3019,8 @@ describe("merge evidence", () => {
         },
       ],
       reviews: [],
+      readReleaseAssociations: () => [],
+      readReleaseFiles: () => [{ filename: "CHANGELOG.md" }],
       headRuns: [releaseCiRun],
       compare: () => ({ status: "ahead", ahead_by: 1, behind_by: 0 }),
       run: () => releaseCiRun,
@@ -3172,9 +3283,20 @@ describe("merge evidence", () => {
       "**Agent:** Gemini Neon 4 · reviewer",
     ].join("\n");
 
+    const reviewedReleaseCommit = (sha: string) => {
+      const source = {
+        number: 2012, merged: true, merge_commit_sha: sha, commits: 1,
+        base: { sha: baseMain, repo: { full_name: rules.repository } }, head: { sha },
+      };
+      return {
+        readReleaseAssociations: () => [source],
+        readReleasePull: () => ({ pull: source, commits: [{ sha, commit: { message: "fix: reviewed\n\nAgent: Gemini Neon 4 · reviewer" } }] }),
+      };
+    };
     const patchEv = await verifyEvidence({
       rules,
       head: patchHead,
+      ...reviewedReleaseCommit(patchHead),
       pull: {
         number: 2013,
         state: "open",
@@ -3217,6 +3339,7 @@ describe("merge evidence", () => {
     const fullPatchEv = await verifyEvidence({
       rules,
       head: patchHead,
+      ...reviewedReleaseCommit(patchHead),
       pull: {
         number: 2013,
         state: "open",
@@ -3265,6 +3388,7 @@ describe("merge evidence", () => {
     const patchEvidenceWithScripts = (scripts: Record<string, string>) => verifyEvidence({
       rules,
       head: patchHead,
+      ...reviewedReleaseCommit(patchHead),
       pull: {
         number: 2013,
         state: "open",
@@ -3331,6 +3455,7 @@ describe("merge evidence", () => {
     const docsEv = await verifyEvidence({
       rules,
       head: docsHead,
+      ...reviewedReleaseCommit(docsHead),
       pull: {
         number: 2040,
         state: "open",
@@ -3366,6 +3491,7 @@ describe("merge evidence", () => {
     const unreadableEv = await verifyEvidence({
       rules,
       head: patchHead,
+      ...reviewedReleaseCommit(patchHead),
       pull: {
         number: 2013,
         state: "open",
@@ -3406,6 +3532,7 @@ describe("merge evidence", () => {
     const minorEv = await verifyEvidence({
       rules,
       head: head3210,
+      ...reviewedReleaseCommit(head3210),
       pull: {
         number: 2008,
         state: "open",
@@ -3448,6 +3575,7 @@ describe("merge evidence", () => {
     const fullMinorEv = await verifyEvidence({
       rules,
       head: head3210,
+      ...reviewedReleaseCommit(head3210),
       pull: {
         number: 2008,
         state: "open",
@@ -3503,6 +3631,7 @@ describe("merge evidence", () => {
       verifyEvidence({
         rules,
         head: buttonHead,
+        ...reviewedReleaseCommit(buttonHead),
         pull: {
           number: 2041,
           state: "open",
@@ -3548,6 +3677,7 @@ describe("merge evidence", () => {
     const redBrowserPatch = await verifyEvidence({
       rules,
       head: buttonHead,
+      ...reviewedReleaseCommit(buttonHead),
       pull: {
         number: 2041,
         state: "open",
@@ -3590,6 +3720,7 @@ describe("merge evidence", () => {
     const missingCiOkPatch = await verifyEvidence({
       rules,
       head: buttonHead,
+      ...reviewedReleaseCommit(buttonHead),
       pull: {
         number: 2041,
         state: "open",
@@ -3625,6 +3756,7 @@ describe("merge evidence", () => {
     const skippedCompMinor = await verifyEvidence({
       rules,
       head: buttonHead,
+      ...reviewedReleaseCommit(buttonHead),
       pull: {
         number: 2042,
         state: "open",
@@ -3663,6 +3795,7 @@ describe("merge evidence", () => {
     const docsWithCiEv = await verifyEvidence({
       rules,
       head: docsHead,
+      ...reviewedReleaseCommit(docsHead),
       pull: {
         number: 2040,
         state: "open",

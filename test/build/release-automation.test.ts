@@ -300,6 +300,7 @@ describe("backport and forward-merge on a fixture git repository", () => {
       expect(res1.prBody).toContain("Size: 1,234 B packed (+100 B since v3.20.0).");
       // Verify cherry-pick recorded `-x` provenance line.
       const log1 = await git(work, "log", "-n", "2", "--format=%B", "release/3.20.1");
+      expect(log1).toContain(`Release-Carry: #101 ${merge1}`);
       expect(log1).toContain(`(cherry picked from commit ${merge1})`);
       expect(await git(work, "log", "-n", "1", "--format=%s", "release/3.20.1")).toBe(releaseCommitSubject("3.20.1"));
 

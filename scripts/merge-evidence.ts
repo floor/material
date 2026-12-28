@@ -225,6 +225,33 @@ export interface CarriedPullEvidence {
   commits: readonly { sha: string }[];
 }
 
+interface ReleasePullSource {
+  number: number;
+  merged?: boolean;
+  merged_at?: string | null;
+  merge_commit_sha?: string | null;
+  commits?: number;
+  base: { sha: string; repo?: { full_name?: string } | null };
+  head: { sha: string; ref?: string };
+  author_association?: string;
+  user?: { login?: string; type?: string };
+}
+
+interface ReleaseCommitFile {
+  filename: string;
+  previous_filename?: string;
+  status?: string;
+  sha?: string;
+  additions?: number;
+  deletions?: number;
+  patch?: string;
+}
+
+interface ReleaseSourceEvidence {
+  pull: ReleasePullSource;
+  commits: Commit[];
+}
+
 export interface Comment {
   id?: number;
   user?: { login?: string; type?: string };
@@ -315,6 +342,10 @@ export interface EvidenceInput {
   run: (id: string) => RunInfo | null | Promise<RunInfo | null>;
   runJobs: (id: string) => JobSummary[] | null | Promise<JobSummary[] | null>;
   readCarriedPull?: (number: number) => CarriedPullEvidence | null | Promise<CarriedPullEvidence | null>;
+  readReleasePull?: (number: number) => ReleaseSourceEvidence | null | Promise<ReleaseSourceEvidence | null>;
+  readReleaseAssociations?: (sha: string) => ReleasePullSource[] | null | Promise<ReleasePullSource[] | null>;
+  readReleaseFiles?: (sha: string) => ReleaseCommitFile[] | null | Promise<ReleaseCommitFile[] | null>;
+  readReleaseHistory?: (base: string, head: string) => Commit[] | null | Promise<Commit[] | null>;
   /** Read-only replay facts and release-branch proof for a standalone two-parent history sync. */
   historySync?: {
     replay: HistorySyncReplay;
@@ -389,11 +420,11 @@ export const isReleaseBotPr = (pull: Pull, repository: string): boolean =>
   Boolean(pull.head.ref && RELEASE_BOT_BRANCH.test(pull.head.ref)) &&
   pull.head.repo?.full_name === repository;
 
-/** Labs named by non-merge commits' terminal Agent trailers, in commit order. */
-export const authorLabs = (commits: Commit[], rules: MergeEvidenceRules, headRef?: string): string[] => {
+/** Labs named by terminal Agent trailers, in commit order. */
+export const authorLabs = (commits: Commit[], rules: MergeEvidenceRules, headRef?: string, includeMerges = false): string[] => {
   const labs: string[] = [];
   for (const commit of commits) {
-    if ((commit.parents?.length ?? 0) > 1) continue;
+    if (!includeMerges && (commit.parents?.length ?? 0) > 1) continue;
     if (isVerifiedReleaseBotCommit(commit, headRef)) continue;
     const model = readCommitAgentTrailer(commit.commit?.message);
     if (!model) continue;
@@ -801,6 +832,168 @@ const releaseCommits = async (input: EvidenceInput): Promise<{ commits: Commit[]
   return { commits };
 };
 
+const FULL_SHA = /^[0-9a-f]{40}$/;
+const CARRY_RECORD = /^Release-Carry: #([1-9]\d*) ([0-9a-f]{40})$/;
+const LEGACY_CARRY = /^Apply the reviewed patch delta from #([1-9]\d*) \(([0-9a-f]{40}) against ([0-9a-f]{40})\) to the \d+\.\d+\.\d+ release line\. This is local release preparation while the bundle awaits merge into next\.$/;
+const CHERRY_SOURCE = /^\(cherry picked from commit ([0-9a-f]{40})\)$/;
+const RELEASE_FILES = new Set([
+  "CHANGELOG.md", "changelog.json", "README.md", "SIZES.md", "HEAP.md", "heap-budgets.json",
+  "package.json", "scripts/fixtures/sass-config-baseline.json", "test/styles/full-stylesheet.snapshot.json",
+]);
+
+function releaseBookkeepingFile(path: string): boolean {
+  return RELEASE_FILES.has(path) || /^\.changes\/[^/]+\.md$/.test(path) ||
+    /^conformance\/matrix\/[a-z0-9-]+\.json$/.test(path);
+}
+
+function releaseCarryRecord(message: string) {
+  const lines = message.trim().split(/\r?\n/);
+  const records = lines.filter(line => /^Release-Carry\s*:/i.test(line));
+  const legacy = LEGACY_CARRY.exec(lines[2] ?? "");
+  const record = records.length === 1 ? CARRY_RECORD.exec(records[0]!) : null;
+  const number = Number(record?.[1] ?? legacy?.[1]);
+  const cherry = CHERRY_SOURCE.exec(lines.at(-1) ?? "")?.[1];
+  const invalid = (records.length > 0 && (!record || legacy !== null || (cherry && cherry !== record[2]))) ||
+    ((record || legacy) && !Number.isSafeInteger(number));
+  if (invalid) return { invalid: true } as const;
+  if (record) return { number, sha: record[2]! };
+  if (legacy) return { number, sha: legacy[2]!, base: legacy[3]! };
+  return { sha: cherry };
+}
+
+function mergedReleaseSource(pull: ReleasePullSource, repository: string): boolean {
+  return (pull.merged === true || typeof pull.merged_at === "string") &&
+    pull.base?.repo?.full_name === repository && FULL_SHA.test(pull.merge_commit_sha ?? "");
+}
+
+function completeReleaseSource(source: ReleaseSourceEvidence): boolean {
+  const { pull, commits } = source;
+  return commits.length > 0 && commits.length === pull.commits &&
+    new Set(commits.map(commit => commit.sha)).size === commits.length &&
+    commits.every(commit => FULL_SHA.test(commit.sha) && typeof commit.commit?.message === "string") &&
+    commits.some(commit => commit.sha === pull.head?.sha);
+}
+
+function releasePatch(files: ReleaseCommitFile[]): string | null {
+  const entries = [];
+  for (const file of files) {
+    const names = [file.filename, ...(file.previous_filename ? [file.previous_filename] : [])];
+    if (names.every(name => name !== "package.json" && releaseBookkeepingFile(name))) continue;
+    if (!file.status) return null;
+    const lines = file.patch?.split("\n").filter(line => /^[+-]/.test(line));
+    if (lines && (lines.filter(line => line.startsWith("+")).length !== file.additions ||
+        lines.filter(line => line.startsWith("-")).length !== file.deletions)) return null;
+    if (!lines && !FULL_SHA.test(file.sha ?? "")) return null;
+    entries.push(JSON.stringify([names, file.status, lines ?? file.sha]));
+  }
+  return JSON.stringify(entries.sort());
+}
+
+async function verifyReleaseReplay(input: EvidenceInput, commit: string, source: string): Promise<boolean | null> {
+  const files = await Promise.all([commit, source].map(async sha =>
+    (await readAvailable(() => input.readReleaseFiles?.(sha) ?? null)).value));
+  const [picked, original] = files.map(fileList => fileList ? releasePatch(fileList) : null);
+  return picked == null || original == null ? null : picked === original;
+}
+
+async function releaseSourceLabs(input: EvidenceInput, commits: Commit[], missing: string[], refused: string[]): Promise<string[]> {
+  const { pull, rules } = input;
+  if (pull.base.ref !== "main" || !RELEASE_HEAD_RE.test(pull.head.ref ?? "") ||
+      pull.head.repo?.full_name !== rules.repository) return [];
+  const labs = new Set<string>();
+  const sourceReads = new Map<number, Promise<ReleaseSourceEvidence | null>>();
+  const readSource = (number: number) => {
+    let read = sourceReads.get(number);
+    if (!read) {
+      read = readAvailable(() => input.readReleasePull?.(number) ?? null).then(result => result.value);
+      sourceReads.set(number, read);
+    }
+    return read;
+  };
+  const history = Math.max(input.commits.length, pull.commits ?? 0) >= PR_COMMITS_CAP
+    ? (await readAvailable(() => input.readReleaseHistory?.(pull.base.sha, input.head) ?? null)).value
+    : commits;
+  if (!history || (typeof pull.commits === "number" && history.length !== pull.commits)) {
+    missing.push("release source history could not be read completely");
+    return [];
+  }
+  for (const lab of authorLabs(history, rules, pull.head.ref)) labs.add(lab);
+  for (const commit of history) {
+    const short = commit.sha.slice(0, 12);
+    const record = releaseCarryRecord(commit.commit.message);
+    if (record.invalid) {
+      refused.push(`release commit ${short} has a malformed or duplicate Release-Carry record`);
+      continue;
+    }
+    const declared = record.number !== undefined;
+    const sourceSha = record.sha ?? commit.sha;
+    const associated = declared ? [] :
+      (await readAvailable(() => input.readReleaseAssociations?.(sourceSha) ?? null)).value;
+    if (associated === null) {
+      missing.push(`release commit ${short} has unreadable source pull request associations`);
+      continue;
+    }
+    const candidates = declared ? [record.number!] : [...new Set(associated.filter(candidate =>
+      candidate.number !== pull.number && mergedReleaseSource(candidate, rules.repository)).map(candidate => candidate.number))];
+    let found = false;
+    let unreadable = false;
+    for (const number of candidates) {
+      const source = await readSource(number);
+      if (!source || !completeReleaseSource(source)) {
+        missing.push(`release commit ${short}: carried PR #${number} could not be read completely`);
+        unreadable = true;
+        continue;
+      }
+      if (number === pull.number || source.pull.number !== number || !mergedReleaseSource(source.pull, rules.repository)) {
+        refused.push(`release commit ${short}: carried PR #${number} is not a merged PR in ${rules.repository}`);
+        unreadable = true;
+        continue;
+      }
+      const matches = record.base !== undefined
+        ? source.pull.base.sha === record.base && source.pull.head.sha === sourceSha
+        : source.pull.merge_commit_sha === sourceSha || source.commits.some(entry => entry.sha === sourceSha);
+      if (!matches) {
+        if (declared) refused.push(`release commit ${short}: source identity does not match carried PR #${number}`);
+        continue;
+      }
+      if (record.sha) {
+        const original = record.base !== undefined ? source.pull.merge_commit_sha! : sourceSha;
+        const replay = await verifyReleaseReplay(input, commit.sha, original);
+        if (replay !== true) {
+          const detail = `release commit ${short}: replay of carried PR #${number}`;
+          if (replay === null) missing.push(`${detail} could not be read completely`);
+          else refused.push(`${detail} differs from its source changes`);
+          unreadable = true;
+          continue;
+        }
+      }
+      found = true;
+      for (const lab of authorLabs(source.commits, rules, source.pull.head.ref, true)) labs.add(lab);
+    }
+    if (found || unreadable || declared) continue;
+    if (record.sha) {
+      refused.push(`release commit ${short}: cherry-pick source ${sourceSha.slice(0, 12)} has no matching merged PR`);
+      continue;
+    }
+    const { value: files } = await readAvailable(() => input.readReleaseFiles?.(commit.sha) ?? null);
+    const names = files?.flatMap(file => file.previous_filename ? [file.filename, file.previous_filename] : [file.filename]);
+    if (!names) {
+      missing.push(`release commit ${short} has an unreadable file list`);
+    } else if (names.some(file => !releaseBookkeepingFile(file))) {
+      refused.push(`release commit ${short} changes files outside release bookkeeping without a verified source PR`);
+    } else if (names.includes("package.json")) {
+      const parent = commit.parents?.[0]?.sha;
+      const { value: previous } = await readAvailable(() => parent ? input.readPackageJson?.(parent) ?? null : null);
+      const { value: current } = await readAvailable(() => input.readPackageJson?.(commit.sha) ?? null);
+      if (!previous || !current) missing.push(`release commit ${short} has unreadable package.json version evidence`);
+      else if (!isPackageJsonVersionOnly(previous, current)) {
+        refused.push(`release commit ${short} changes package.json beyond its version without a verified source PR`);
+      }
+    }
+  }
+  return [...labs];
+}
+
 /** The complete evidence check; returns every gap split into refused and missing instead of stopping at the first. */
 export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResult> => {
   const { rules, head, pull, branchTip, changedFiles, comments, reviews } = input;
@@ -863,7 +1056,9 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
     .filter(event => event.verdict === "changes")
     .map(event => event.lab)
     .sort();
-  const authors = authorLabs(commits, rules, pull.head.ref);
+  const ownAuthors = authorLabs(commits, rules, pull.head.ref);
+  const carriedAuthors = await releaseSourceLabs(input, commits, missing, refused);
+  const authors = [...new Set([...ownAuthors, ...carriedAuthors])];
   const notes: string[] = [];
   const hasVerifiedBotCommit = commits.some(commit => isVerifiedReleaseBotCommit(commit, pull.head.ref));
   let unattributedCommits = 0;
@@ -1154,8 +1349,8 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
           if (!parsed.gaps.includes(gap)) refused.push(`gate log: ${gap}`);
         }
       }
-      if (!historyOnlyValid && parsed.signatureLab && !(effectiveAuthors.length === 0 && hasVerifiedBotCommit) && !effectiveAuthors.includes(parsed.signatureLab)) {
-        refused.push(`gate log signature lab ${parsed.signatureLab} is not the author's lab (${effectiveAuthors.join(", ") || "unknown"})`);
+      if (!historyOnlyValid && parsed.signatureLab && !(ownAuthors.length === 0 && hasVerifiedBotCommit) && !ownAuthors.includes(parsed.signatureLab)) {
+        refused.push(`gate log signature lab ${parsed.signatureLab} is not the author's lab (${ownAuthors.join(", ") || "unknown"})`);
       }
       if (historyOnlyValid && next !== branchTip) {
         refused.push(`history-only sync gate base ${next ? next.slice(0, 12) : "missing"} does not equal the live next tip ${branchTip.slice(0, 12)}`);
@@ -1282,7 +1477,7 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
           body: comment.body ?? null,
           user: comment.user?.login ? { login: comment.user.login } : null,
         }));
-      const signAuthorLabs = authors.length === 0 && hasVerifiedBotCommit ? ["github-actions"] : authors;
+      const signAuthorLabs = ownAuthors.length === 0 && hasVerifiedBotCommit ? [...authors, "github-actions"] : authors;
       const releaseSign = verifyCrossLabSign(issueComments, head, signAuthorLabs, teamLogins);
       if (releaseSign.ok === false) {
         const reason = "reason" in releaseSign ? releaseSign.reason : "missing cross-lab sign";
@@ -1431,6 +1626,59 @@ const list = async <T>(api: Request, path: string): Promise<T[]> => {
     if (!/rel="next"/.test(response.headers.get("link") ?? "")) return values;
   }
 };
+
+async function readReleasePage<T>(read: Request, path: string): Promise<{ data: T; next: boolean } | null> {
+  const response = await read(path);
+  if (!response.ok) return null;
+  try {
+    return { data: await response.json() as T, next: /rel="next"/.test(response.headers.get("link") ?? "") };
+  } catch {
+    return null;
+  }
+}
+
+async function collectReleasePages<T, Page>(
+  read: Request, path: string, rows: (page: Page) => T[] | undefined, cap = Infinity,
+): Promise<T[] | null> {
+  const result: T[] = [];
+  for (let page = 1; ; page++) {
+    const response = await readReleasePage<Page>(read, `${path}?per_page=100&page=${page}`);
+    if (!response) return null;
+    const items = rows(response.data);
+    if (!Array.isArray(items)) return null;
+    result.push(...items);
+    if (result.length >= cap) return null;
+    if (!response.next) return result;
+    if (items.length === 0) return null;
+  }
+}
+
+async function readReleasePullSource(read: Request, number: number): Promise<ReleaseSourceEvidence | null> {
+  const metadata = await readReleasePage<ReleasePullSource>(read, `pulls/${number}`);
+  if (!metadata?.data?.head || !metadata.data.base) return null;
+  const commits = await collectReleasePages<Commit, Commit[]>(read, `pulls/${number}/commits`, page => page, PR_COMMITS_CAP + 1);
+  return commits ? { pull: metadata.data, commits } : null;
+}
+
+async function readReleaseCommitFiles(read: Request, sha: string): Promise<ReleaseCommitFile[] | null> {
+  const files = await collectReleasePages<ReleaseCommitFile, { sha: string; files?: ReleaseCommitFile[] }>(
+    read, `commits/${sha}`, page => page?.sha === sha ? page.files : undefined, PR_FILES_CAP,
+  );
+  return files && files.every(file => typeof file?.filename === "string" && file.filename.length > 0) ? files : null;
+}
+
+async function readReleaseHistory(read: Request, base: string, head: string): Promise<Commit[] | null> {
+  let total: number | undefined;
+  const commits = await collectReleasePages<Commit, CompareInfo>(read, `compare/${base}...${head}`, page => {
+    if (!page || typeof page.total_commits !== "number" || (total !== undefined && page.total_commits !== total)) return undefined;
+    total = page.total_commits;
+    return page.commits;
+  });
+  if (!commits || commits.length !== total || !commits.some(commit => commit?.sha === head) ||
+      new Set(commits.map(commit => commit?.sha)).size !== commits.length ||
+      commits.some(commit => !FULL_SHA.test(commit?.sha) || typeof commit.commit?.message !== "string")) return null;
+  return commits;
+}
 
 async function readClaimedIssues(
   read: Request,
@@ -1973,6 +2221,12 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
         },
         runJobs: id => listRunJobs(readRequest, id),
         readCarriedPull: number => readCarriedPullEvidence(readRequest, number),
+        readReleasePull: number => readReleasePullSource(readRequest, number),
+        readReleaseAssociations: sha => collectReleasePages<ReleasePullSource, ReleasePullSource[]>(
+          readRequest, `commits/${sha}/pulls`, page => page,
+        ),
+        readReleaseFiles: sha => readReleaseCommitFiles(readRequest, sha),
+        readReleaseHistory: (base, h) => readReleaseHistory(readRequest, base, h),
         removedFiles,
         readPackageJson: async ref => {
           const label = `package.json at ${ref.slice(0, 12)}`;

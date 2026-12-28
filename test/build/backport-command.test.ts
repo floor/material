@@ -236,6 +236,7 @@ describe("runBackportInRepo", () => {
     expect(result.plan.prepareTrailer).toBe("Agent: DeepSeek V4.1 Flash · implementer");
     for (const entry of result.plan.commits) {
       const lines = entry.message.trimEnd().split("\n");
+      expect(lines).toContain(`Release-Carry: #${f.pr.number} ${entry.sourceSha}`);
       expect(lines.at(-1)).toBe(`(cherry picked from commit ${entry.sourceSha})`);
       expect(lines.at(-2)).toMatch(/^Agent: /);
       expect(parseCommitAuthorLab(entry.message)).not.toBeNull();
