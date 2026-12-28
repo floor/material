@@ -276,14 +276,11 @@ const createToolbar = (config: ToolbarConfig = {}): ToolbarComponent => {
     };
     loading = end;
     for (const type of types) doc.addEventListener(type, on, true);
-    Promise.all([import("../menu/index"), settings.prepareMenu?.(overflowButton!)]).then(([module]) => {
+    Promise.all([import("./open-more"), settings.prepareMenu?.(overflowButton!)]).then(([module]) => {
       if (loading !== end) return;
       end();
       if (!menuAlive || !moved.length || !root.isConnected || root.classList.contains(`${block}--hidden`)) return;
-      const target = module.default({ layer: settings.prepareMenu ? "top" : undefined, opener: overflowButton!, items: rows() });
-      bind(target);
-      resources.add(() => target.destroy());
-      target.open(event, event instanceof MouseEvent && event.detail === 0 ? "keyboard" : "mouse");
+      module.default(settings.prepareMenu ? "top" : undefined, overflowButton!, rows(), event, bind, resources);
     }).catch(() => {
       if (loading !== end) return;
       end();
