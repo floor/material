@@ -1,0 +1,551 @@
+{
+  "run": 52287161488,
+  "jobs": [
+    {
+      "id": 161701413272,
+      "name": "changes",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 161701760149,
+      "name": "static",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 161701760177,
+      "name": "tests",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 161701760305,
+      "name": "build",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 161701763007,
+      "name": "speed-readings (notice: run on the server)",
+      "status": "completed",
+      "conclusion": "skipped"
+    },
+    {
+      "id": 161702549450,
+      "name": "ssr-worker",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 161702549520,
+      "name": "identity",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 161702549563,
+      "name": "package",
+      "status": "completed",
+      "conclusion": "failure",
+      "steps": [
+        {
+          "name": "Set up job",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+          "conclusion": "success"
+        },
+        {
+          "name": "Find the previous release on the base history",
+          "conclusion": "success"
+        },
+        {
+          "name": "Check out the size baseline",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9",
+          "conclusion": "success"
+        },
+        {
+          "name": "Report Bun store cache",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run bun install --frozen-lockfile",
+          "conclusion": "success"
+        },
+        {
+          "name": "Build the previous release",
+          "conclusion": "success"
+        },
+        {
+          "name": "Fetch verified dist",
+          "conclusion": "success"
+        },
+        {
+          "name": "Every dist JS module is reachable from the package exports",
+          "conclusion": "success"
+        },
+        {
+          "name": "Every dist JS file parses at the package's ES2022 syntax floor",
+          "conclusion": "success"
+        },
+        {
+          "name": "Typography role defaults and opt-in fallbacks remain unchanged",
+          "conclusion": "success"
+        },
+        {
+          "name": "Element CSS files and exports",
+          "conclusion": "success"
+        },
+        {
+          "name": "Build and consumer tooling types",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38",
+          "conclusion": "success"
+        },
+        {
+          "name": "Token catalogue is fresh, deterministic, packed and schema-valid",
+          "conclusion": "success"
+        },
+        {
+          "name": "Component classes match the stylesheets",
+          "conclusion": "success"
+        },
+        {
+          "name": "SSR adapter entries are minified",
+          "conclusion": "success"
+        },
+        {
+          "name": "Packed SSR on Node and Bun, and browser isolation",
+          "conclusion": "success"
+        },
+        {
+          "name": "Measure the previous release",
+          "conclusion": "success"
+        },
+        {
+          "name": "Packed imports and size measurements",
+          "conclusion": "success"
+        },
+        {
+          "name": "Public Sass entries compile from the packed package",
+          "conclusion": "failure"
+        },
+        {
+          "name": "README examples, specifiers and links against the packed package",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "The third-party notice is packed, and names the glyphs it covers",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Documented imports, in every doc and JSDoc example, against the packed package",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Packed declarations carry their deprecation notes and hover documentation",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Every packed declaration entry resolves to declarations a consumer can name and compile",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Per-component gzip measurements",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "One adapter component ships only its element",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Find the merged PR size explanation",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Report and gate growth since the previous release",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Combined stylesheet pins on a release candidate",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Matrix provenance on a release candidate",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Pack release candidate tarball",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Upload release candidate tarball",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Check for a size report",
+          "conclusion": "success"
+        },
+        {
+          "name": "Upload size report and release tables",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Record PR merge and size evidence",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Run actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Post Run actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Post Run actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Post Run oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Post Check out the size baseline",
+          "conclusion": "success"
+        },
+        {
+          "name": "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+          "conclusion": "success"
+        },
+        {
+          "name": "Complete job",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 161702549590,
+      "name": "comparator (material-factories)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 161702549621,
+      "name": "comparator (beercss)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 161702549649,
+      "name": "comparator (m3e)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 161702549651,
+      "name": "comparator (micl)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 161702549670,
+      "name": "comparator (material-web)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 161702549671,
+      "name": "comparator (material-elements)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 161702550718,
+      "name": "browser (carousel-behaviour-keys-firefox)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 161702550744,
+      "name": "browser (carousel-behaviour-a)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 161702550763,
+      "name": "browser (carousel-layout-padding-webkit-rtl)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 161702550791,
+      "name": "browser (carousel-layout-padding-chromium)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 161702550802,
+      "name": "browser (ssr-upgrade)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 161702550803,
+      "name": "browser (adaptive-overlays)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 161702550806,
+      "name": "browser (scaffold-a)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 161702550817,
+      "name": "browser (components-a)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 161702550825,
+      "name": "browser (container-07)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 161702550829,
+      "name": "browser (container-03)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 161702550849,
+      "name": "browser (carousel-behaviour-b)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 161702550892,
+      "name": "browser (container-05)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 161702550896,
+      "name": "browser (ssr-b)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 161702550898,
+      "name": "browser (container-02)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 161702550904,
+      "name": "browser (carousel-layout-padding-webkit-ltr)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 161702550907,
+      "name": "browser (container-06)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 161702550912,
+      "name": "browser (carousel-behaviour-keys-webkit)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 161702550926,
+      "name": "browser (container-01)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 161702550928,
+      "name": "browser (forced-colors-edges)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 161702550963,
+      "name": "browser (host-02)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 161702551024,
+      "name": "browser (container-04)",
+      "status": "completed",
+      "conclusion": "failure"
+    },
+    {
+      "id": 161702551041,
+      "name": "browser (observe-size)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 161702551066,
+      "name": "browser (host-01)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 161702551106,
+      "name": "browser (timepicker-scroll)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 161702551109,
+      "name": "browser (container-09)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 161702551152,
+      "name": "browser (timepicker-element-motion)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 161702551164,
+      "name": "browser (conformance-matrix)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 161702551235,
+      "name": "browser (menu-context)",
+      "status": "completed",
+      "conclusion": "failure"
+    },
+    {
+      "id": 161702551241,
+      "name": "browser (container-08)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 161702551317,
+      "name": "browser (measure)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 161702551336,
+      "name": "browser (host-03)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 161702551348,
+      "name": "browser (carousel-fluid)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 161702551380,
+      "name": "browser (carousel-fluid-firefox)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 161702551391,
+      "name": "browser (heap-budgets)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 161702551438,
+      "name": "browser (container-10)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 161702551443,
+      "name": "browser (layout-count)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 161702551447,
+      "name": "browser (carousel-fluid-webkit)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 161702551452,
+      "name": "browser (heap-budgets-retention)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 161702551537,
+      "name": "browser (adapters)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 161702551559,
+      "name": "browser (bottom-app-bar-toolbar)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 161702551659,
+      "name": "browser (container-11)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 161703872968,
+      "name": "size-comment",
+      "status": "completed",
+      "conclusion": "skipped"
+    },
+    {
+      "id": 161712956299,
+      "name": "ci-ok",
+      "status": "completed",
+      "conclusion": "failure"
+    },
+    {
+      "id": 161712957854,
+      "name": "release-rehearsal",
+      "status": "completed",
+      "conclusion": "skipped"
+    },
+    {
+      "id": 161713284156,
+      "name": "check",
+      "status": "completed",
+      "conclusion": "failure"
+    },
+    {
+      "id": 161713286438,
+      "name": "nightly-issue",
+      "status": "completed",
+      "conclusion": "skipped"
+    }
+  ]
+}

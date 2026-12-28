@@ -553,6 +553,12 @@ maintainer review or comment can set a state, for example `State: maintainer-fix
 | `outside/waiting-on-author` | Answer the specific design question. |
 | `outside/ready-to-merge` | A maintainer verifies the head and merges. |
 
+When the `package` job fails only because the frozen payload pin needs a refresh, the outside
+workflow marks the pull request `outside/maintainer-fixing` and posts one comment telling the
+contributor this is our job. Refresh it on their branch with one maintainer commit: run
+`bun run build && bun run pins:update`, commit only `scripts/fixtures/sass-config-baseline.json`,
+and never force-push. The pull request stays theirs.
+
 A state command cannot waive review. Each approval must be a separate comment by the project
 account, beginning with `Approve at <full commit SHA>` and ending with
 `**Agent:** <model> · <role>`. The `three-lab-review` status checks the signatures,

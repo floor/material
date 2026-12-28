@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, test } from "bun:test";
-import { outsideState, reconcile } from "../../scripts/outside-pr-state";
+import { outsideState, payloadPinOnlyFailure, pinRefreshBringInMessage, pinRefreshMarker, pinRefreshMessage, reconcile } from "../../scripts/outside-pr-state";
 import { landedMarker, landedMessage, waitingReminderMarker, waitingReminderMessage } from "../../scripts/outside-thanks";
 
 const savedOutsideComments = process.env.OUTSIDE_COMMENTS;
@@ -1700,4 +1700,175 @@ describe("recorded GitHub event payload replays", () => {
     }, now);
     expect(writes).toEqual([]);
   });
+});
+
+
+describe("package pin refresh state", () => {
+  const readLog = (name: string) => Bun.file(`test/fixtures/outside-pin-refresh/${name}`).text();
+  const failedRun = { ...run, id: 7, conclusion: "failure" };
+  const packageStep = "Public Sass entries compile from the packed package";
+  const packageJob = {
+    id: 9001, name: "package", status: "completed", conclusion: "failure",
+    steps: [
+      { name: "Set up job", conclusion: "success" },
+      { name: packageStep, conclusion: "failure" },
+      { name: "README examples, specifiers and links against the packed package", conclusion: "skipped" },
+    ],
+  };
+
+  interface TestJob {
+    id: number; name: string; status: string; conclusion: string | null;
+    steps: { name?: string; conclusion?: string | null }[];
+  }
+
+  function packageFixture(
+    log: string | ((route: string) => Promise<Response>),
+    jobs: TestJob[] = [packageJob],
+    pull: Record<string, unknown> = { ...pr, maintainer_can_modify: true },
+    comments = [] as typeof approvals,
+  ) {
+    const base = fixture([pull as typeof pr], comments);
+    const api = async (path: string, method = "GET", data?: unknown) => {
+      const route = path.split("?")[0];
+      if (method === "GET" && route === "actions/runs") {
+        return Response.json({ workflow_runs: [failedRun, signal] });
+      }
+      if (method === "GET" && route === `actions/runs/${failedRun.id}/jobs`) {
+        return Response.json({ total_count: jobs.length, jobs });
+      }
+      if (method === "GET" && /^actions\/jobs\/\d+\/logs$/.test(route)) {
+        return typeof log === "function" ? log(route) : new Response(log, { status: 200 });
+      }
+      return base.api(path, method, data);
+    };
+    return { api, writes: base.writes };
+  }
+
+  test("recognises the real package log from run 52278664343 and rejects another Sass failure", async () => {
+    const real = await readLog("package-job-pin-failure.txt");
+    expect(payloadPinOnlyFailure(real)).toBe(true);
+    expect(payloadPinOnlyFailure(real.replace("AssertionError:", "\u001b[31mAssertionError:\u001b[0m"))).toBe(true);
+    expect(payloadPinOnlyFailure(real.replace(
+      "~ components/progress/api.js: 79fa7e3bbb9353c4f97f0f362625e6b5036137c7d90ea9b036f63dedd50b2876",
+      "- components/retired.js",
+    ))).toBe(true);
+    expect(payloadPinOnlyFailure(await readLog("package-job-other-sass-failure.txt"))).toBe(false);
+  });
+
+  test("a pin-only package failure sets maintainers-are-fixing and posts one fixed sentence", async () => {
+    const log = await readLog("package-job-pin-failure.txt");
+    const { api, writes } = packageFixture(log);
+    await reconcile(api, "workflow_run", { workflow_run: failedRun }, now);
+    expect(writes).toContainEqual(["POST", "issues/42/labels", { labels: ["outside/maintainer-fixing"] }]);
+    const posted = writes.filter(w => Array.isArray(w) && w[0] === "POST" && w[1] === "issues/42/comments");
+    expect(posted).toEqual([["POST", "issues/42/comments", {
+      body: `${pinRefreshMarker(42)}\n\n${pinRefreshMessage}`,
+    }]]);
+    const body = (posted[0][2] as { body: string }).body;
+    expect(body).toBe("<!-- outside-pin-refresh:42 -->\n\nThe package check is red only because a generated value needs a refresh. That is our job: a maintainer will add it to your branch, there is nothing for you to do.");
+    expect(body).not.toContain("AssertionError");
+    expect(body).not.toContain("progress/api.js");
+    expect(JSON.stringify(writes)).toContain("- #42 — outside/maintainer-fixing");
+    await reconcile(api, "workflow_run", { workflow_run: failedRun }, now);
+    expect(writes.filter(w => Array.isArray(w) && w[0] === "POST" && w[1] === "issues/42/comments")).toHaveLength(1);
+  });
+
+  test("a contributor without maintainer edit permission gets the bring-in sentence", async () => {
+    const log = await readLog("package-job-pin-failure.txt");
+    for (const maintainer_can_modify of [false, undefined]) {
+      const { api, writes } = packageFixture(log, [packageJob], { ...pr, maintainer_can_modify });
+      await reconcile(api, "workflow_run", { workflow_run: failedRun }, now);
+      const posted = writes.filter(w => Array.isArray(w) && w[0] === "POST" && w[1] === "issues/42/comments");
+      expect(posted).toEqual([["POST", "issues/42/comments", {
+        body: `${pinRefreshMarker(42)}\n\n${pinRefreshBringInMessage}`,
+      }]]);
+      const body = (posted[0][2] as { body: string }).body;
+      expect(body).toBe("<!-- outside-pin-refresh:42 -->\n\nThe package check is red only because a generated value needs a refresh. That is our job: we refresh it when we bring your change in, there is nothing for you to do.");
+      expect(body).not.toContain("a maintainer will add it to your branch");
+    }
+  });
+
+  test("a pin-only package failure requires every other job finished and neutral, green or skipped", async () => {
+    const log = await readLog("package-job-pin-failure.txt");
+    for (const other of [
+      { id: 9002, name: "tests", status: "in_progress", conclusion: null, steps: [] },
+      { id: 9002, name: "tests", status: "queued", conclusion: null, steps: [] },
+      { id: 9002, name: "tests", status: "completed", conclusion: "failure", steps: [] },
+      { id: 9002, name: "tests", status: "completed", conclusion: "cancelled", steps: [] },
+    ]) {
+      const { api, writes } = packageFixture(log, [packageJob, other]);
+      await reconcile(api, "workflow_run", { workflow_run: failedRun }, now);
+      expect(writes).toContainEqual(["POST", "issues/42/labels", { labels: ["outside/needs-review"] }]);
+      expect(writes.filter(w => Array.isArray(w) && w[0] === "POST" && w[1] === "issues/42/comments")).toEqual([]);
+    }
+    for (const conclusion of ["success", "skipped", "neutral"]) {
+      const other = { id: 9002, name: "tests", status: "completed", conclusion, steps: [] };
+      const { api, writes } = packageFixture(log, [packageJob, other]);
+      await reconcile(api, "workflow_run", { workflow_run: failedRun }, now);
+      expect(writes).toContainEqual(["POST", "issues/42/labels", { labels: ["outside/maintainer-fixing"] }]);
+      expect(writes.filter(w => Array.isArray(w) && w[0] === "POST" && w[1] === "issues/42/comments")).toHaveLength(1);
+    }
+  });
+
+  test("recorded run 52287161488 allows only ci-ok and check red, while real browser red still blocks", async () => {
+    const log = await readLog("package-job-pin-failure-2380.txt");
+    const recorded = await Bun.file("test/fixtures/outside-pin-refresh/run-52287161488-jobs.json").json() as { jobs: TestJob[] };
+    const expectBlocked = async (jobs: TestJob[]) => {
+      const { api, writes } = packageFixture(log, jobs);
+      await reconcile(api, "workflow_run", { workflow_run: failedRun }, now);
+      expect(writes).toContainEqual(["POST", "issues/42/labels", { labels: ["outside/needs-review"] }]);
+      expect(writes.filter(w => Array.isArray(w) && w[0] === "POST" && w[1] === "issues/42/comments")).toEqual([]);
+    };
+    await expectBlocked(recorded.jobs);
+    const onlySummaryRed = recorded.jobs.map(job =>
+      !["package", "ci-ok", "check"].includes(job.name) && job.conclusion === "failure"
+        ? { ...job, conclusion: "success" } : job);
+    await expectBlocked(onlySummaryRed.map(job =>
+      job.name === "browser (conformance-matrix)" ? { ...job, conclusion: "failure" } : job));
+    const { api, writes } = packageFixture(log, onlySummaryRed);
+    await reconcile(api, "workflow_run", { workflow_run: failedRun }, now);
+    expect(writes).toContainEqual(["POST", "issues/42/labels", { labels: ["outside/maintainer-fixing"] }]);
+    expect(writes.filter(w => Array.isArray(w) && w[0] === "POST" && w[1] === "issues/42/comments")).toHaveLength(1);
+  });
+
+  test("explicit waiting-on-author keeps its state, clock and no pin comment", async () => {
+    const log = await readLog("package-job-pin-failure.txt");
+    const { api, writes } = packageFixture(log, [packageJob], { ...pr, maintainer_can_modify: true }, [wait]);
+    await reconcile(api, "workflow_run", { workflow_run: failedRun }, now);
+    expect(writes.filter(w => Array.isArray(w) && w[1] === "issues/42/labels")).toEqual([
+      ["POST", "issues/42/labels", { labels: ["outside/waiting-on-author"] }],
+    ]);
+    expect(writes.filter(w => Array.isArray(w) && w[0] === "POST" && w[1] === "issues/42/comments")).toEqual([]);
+    expect(JSON.stringify(writes)).not.toContain("outside-pin-refresh");
+  });
+
+  test("another Sass failure in the package job stays an ordinary red", async () => {
+    const { api, writes } = packageFixture(await readLog("package-job-other-sass-failure.txt"));
+    await reconcile(api, "workflow_run", { workflow_run: failedRun }, now);
+    expect(writes).toContainEqual(["POST", "issues/42/labels", { labels: ["outside/needs-review"] }]);
+    expect(writes.filter(w => Array.isArray(w) && w[0] === "POST" && w[1] === "issues/42/comments")).toEqual([]);
+  });
+
+  test("a pin assertion alongside another failed step stays an ordinary red", async () => {
+    const extra = {
+      ...packageJob,
+      steps: [...packageJob.steps, { name: "Another failing step", conclusion: "failure" }],
+    };
+    const { api, writes } = packageFixture(await readLog("package-job-pin-failure.txt"), [extra]);
+    await reconcile(api, "workflow_run", { workflow_run: failedRun }, now);
+    expect(writes).toContainEqual(["POST", "issues/42/labels", { labels: ["outside/needs-review"] }]);
+    expect(writes.filter(w => Array.isArray(w) && w[0] === "POST" && w[1] === "issues/42/comments")).toEqual([]);
+  });
+
+  for (const [name, unreadable] of [
+    ["throws", () => Promise.reject(new Error("GET actions/jobs/9001/logs returned 410"))],
+    ["returns an error response", () => Promise.resolve(new Response("gone", { status: 410 }))],
+  ] as const) {
+    test(`an unreadable job log (${name}) leaves the red unchanged`, async () => {
+      const { api, writes } = packageFixture(() => unreadable());
+      await reconcile(api, "workflow_run", { workflow_run: failedRun }, now);
+      expect(writes).toContainEqual(["POST", "issues/42/labels", { labels: ["outside/needs-review"] }]);
+      expect(writes.filter(w => Array.isArray(w) && w[0] === "POST" && w[1] === "issues/42/comments")).toEqual([]);
+    });
+  }
 });

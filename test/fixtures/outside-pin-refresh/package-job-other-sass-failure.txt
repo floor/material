@@ -1,0 +1,11 @@
+2026-12-28T10:50:36.0774346Z ##[group]Run bun run styles-package:check
+2026-12-28T10:50:36.0774644Z bun run styles-package:check
+2026-12-28T10:50:36.0812724Z shell: /usr/bin/bash -e {0}
+2026-12-28T10:50:36.0812966Z ##[endgroup]
+2026-12-28T10:50:36.0918904Z $ bun run scripts/check-styles-package.ts
+2026-12-28T10:50:45.3186670Z AssertionError: main/true: packed configuration differs
+2026-12-28T10:50:45.3188364Z 1 !== 0
+2026-12-28T10:50:45.3192366Z       at /home/runner/work/material/material/scripts/check-styles-package.ts:273:12
+2026-12-28T10:50:45.3542919Z error: script "styles-package:check" exited with code 1
+2026-12-28T10:50:45.3556835Z ##[error]Process completed with exit code 1.
+2026-12-28T10:50:45.3649356Z ##[group]Run if [ -s analysis/size-report.md ]; then echo 'available=true' >> "$GITHUB_OUTPUT"; fi
