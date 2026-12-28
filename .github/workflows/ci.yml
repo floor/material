@@ -319,12 +319,11 @@ jobs:
             base_dir="$RUNNER_TEMP/base-selector"
             rm -rf "$base_dir"
             mkdir -p "$base_dir"
-            if [ -n "$BASE_SHA" ] && git archive "$BASE_SHA" | tar -x -C "$base_dir"; then
-              (cd "$base_dir" && CI_HEAD_ROOT="$head_dir" bun scripts/ci-checks.ts select)
-            else
-              echo "base archive failed: running every check"
-              CI_RUN_ALL=true bun scripts/ci-checks.ts select
+            if [ -z "$BASE_SHA" ] || ! git archive "$BASE_SHA" | tar -x -C "$base_dir"; then
+              echo "::error::Cannot archive trusted base commit for fork PR selection; refusing to run untrusted head selector"
+              exit 1
             fi
+            (cd "$base_dir" && CI_HEAD_ROOT="$head_dir" bun scripts/ci-checks.ts select)
           else
             bun scripts/ci-checks.ts select
           fi
@@ -1648,7 +1647,7 @@ jobs:
               {
                 echo "### Browser check selection"
                 echo ""
-                echo "$SELECTION_REASON"
+                printf '`%s`\n' "$SELECTION_REASON"
                 echo ""
                 echo "- **Selected ($selected_count):** ${SELECTED_CHECKS:-none}"
                 echo "- **Not selected ($omitted_count):** ${OMITTED_CHECKS:-none}"
