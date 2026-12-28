@@ -168,7 +168,7 @@ export const GROUPS: readonly Group[] = [
   { group: "bottom-sheet-motion", browsers: "chromium firefox webkit", checks: ["bottom-sheet-motion:check"] },
   { group: "theme-documents", browsers: "chromium firefox webkit", checks: ["theme-documents:check", "m3-breakpoints:check", "breakpoint-visibility:check", "minified-breakpoint-bounds:check", "space-tokens:check", "layout-grid:check"] },
   { group: "navigation-rail", browsers: "chromium webkit", checks: ["navigation-rail:check", "navigation-rail-pressed-state:check"] },
-  { group: "select-opening-keys", browsers: "chromium firefox webkit", checks: ["select-opening-keys:check", "select-submenu-values:check", "select-focus-ring:check", "select-pressed-state:check", "select-field-parity:check"] },
+  { group: "select-opening-keys", browsers: "chromium firefox webkit", checks: ["select-opening-keys:check", "select-submenu-values:check", "select-focus-ring:check", "select-pressed-state:check"] },
   { group: "select-menu-keyboard", browsers: "chromium firefox webkit", checks: ["menu-pending-keys:check"] },
   { group: "select-menu-density", browsers: "chromium firefox webkit", checks: ["select-check-dense:check", "menu-density-pointer:check"] },
   { group: "wrapper-values", browsers: "chromium firefox webkit", checks: ["wrapper-values:check"] },

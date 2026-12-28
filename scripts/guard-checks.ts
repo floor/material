@@ -638,13 +638,13 @@ export function selectGuardChecks({ files, labels = [], components, scripts, imp
     }
   }
 
-  const matrixRecordFiles = effectiveFiles.filter((file) => file.startsWith("conformance/matrix/"));
-  if (matrixRecordFiles.length > 0 && matrixReadingTests) {
-    const reason = `reads conformance/matrix (${summarizeFiles(matrixRecordFiles)})`;
-    for (const testFile of matrixReadingTests) add(`bun test --isolate ${testFile}`, reason);
-  }
-  if (matrixChanged && matrixChanged.length > 0) {
-    add("matrix:check", `matrix comparison names components (${summarizeFiles(matrixChanged)})`);
+  const matrixFiles = effectiveFiles.filter(file =>
+    file.startsWith("src/") || file.startsWith("conformance/") ||
+    file.startsWith("scripts/conformance/") || matrixInputs.has(file));
+  if (matrixFiles.length > 0) {
+    const reason = `conformance matrix input (${summarizeFiles(matrixFiles)})`;
+    add("matrix:provenance", reason);
+    add("matrix:check", reason);
   }
 
   const preupgradeFiles = effectiveFiles.filter(isSharedPreupgradeInput);

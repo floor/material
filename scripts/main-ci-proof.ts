@@ -40,6 +40,7 @@ interface Run {
   id: number;
   event: string;
   path: string;
+  display_title?: string;
   status: string;
   conclusion: string | null;
   head_sha: string;
@@ -175,6 +176,11 @@ export interface PullRunIdentity {
   head_branch?: string;
   head_repository?: { id?: number } | null;
   pull_requests?: { number: number }[];
+}
+
+export function isIgnoredCiLabelRun(run: { id: string | number; display_title?: string; conclusion: string | null }): boolean {
+  const marker = /^CI ignored label on PR #[1-9]\d* · run ([1-9]\d*)$/.exec(run.display_title ?? "");
+  return marker?.[1] === String(run.id) && (run.conclusion === "success" || run.conclusion === "skipped");
 }
 
 /** True when a workflow run belongs to this pull request's head commit, branch and repo (handling forks' empty pull_requests list). */

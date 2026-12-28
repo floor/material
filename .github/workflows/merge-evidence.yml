@@ -59,9 +59,11 @@ jobs:
           curl -fsS --retry 10 --retry-max-time 120 "https://raw.githubusercontent.com/floor/material/$GITHUB_WORKFLOW_SHA/scripts/history-sync.ts" -o "$RUNNER_TEMP/scripts/history-sync.ts"
           curl -fsS --retry 10 --retry-max-time 120 "https://raw.githubusercontent.com/floor/material/$GITHUB_WORKFLOW_SHA/scripts/history-sync-replay.ts" -o "$RUNNER_TEMP/scripts/history-sync-replay.ts"
           curl -fsS --retry 10 --retry-max-time 120 "https://raw.githubusercontent.com/floor/material/$GITHUB_WORKFLOW_SHA/scripts/main-ci-proof.ts" -o "$RUNNER_TEMP/scripts/main-ci-proof.ts"
+          curl -fsS --retry 10 --retry-max-time 120 "https://raw.githubusercontent.com/floor/material/$GITHUB_WORKFLOW_SHA/scripts/outside-claims.ts" -o "$RUNNER_TEMP/scripts/outside-claims.ts"
           curl -fsS --retry 10 --retry-max-time 120 "https://raw.githubusercontent.com/floor/material/$GITHUB_WORKFLOW_SHA/scripts/pr-policy-signal.ts" -o "$RUNNER_TEMP/scripts/pr-policy-signal.ts"
           curl -fsS --retry 10 --retry-max-time 120 "https://raw.githubusercontent.com/floor/material/$GITHUB_WORKFLOW_SHA/scripts/release-on-merge.ts" -o "$RUNNER_TEMP/scripts/release-on-merge.ts"
           curl -fsS --retry 10 --retry-max-time 120 "https://raw.githubusercontent.com/floor/material/$GITHUB_WORKFLOW_SHA/scripts/gate-log.ts" -o "$RUNNER_TEMP/scripts/gate-log.ts"
+          curl -fsS --retry 10 --retry-max-time 120 "https://raw.githubusercontent.com/floor/material/$GITHUB_WORKFLOW_SHA/scripts/bun-test-shards.ts" -o "$RUNNER_TEMP/scripts/bun-test-shards.ts"
           curl -fsS --retry 10 --retry-max-time 120 "https://raw.githubusercontent.com/floor/material/$GITHUB_WORKFLOW_SHA/scripts/ci-check-plan.ts" -o "$RUNNER_TEMP/scripts/ci-check-plan.ts"
           curl -fsS --retry 10 --retry-max-time 120 "https://raw.githubusercontent.com/floor/material/$GITHUB_WORKFLOW_SHA/scripts/ci-checks.ts" -o "$RUNNER_TEMP/scripts/ci-checks.ts"
           curl -fsS --retry 10 --retry-max-time 120 "https://raw.githubusercontent.com/floor/material/$GITHUB_WORKFLOW_SHA/scripts/ci-check-manifests.ts" -o "$RUNNER_TEMP/scripts/ci-check-manifests.ts"
@@ -75,6 +77,15 @@ jobs:
           curl -fsS --retry 10 --retry-max-time 120 "https://raw.githubusercontent.com/floor/material/$GITHUB_WORKFLOW_SHA/browser-checks/named-engines.ts" -o "$RUNNER_TEMP/browser-checks/named-engines.ts"
           curl -fsS --retry 10 --retry-max-time 120 "https://raw.githubusercontent.com/floor/material/$GITHUB_WORKFLOW_SHA/browser-checks/timings.ts" -o "$RUNNER_TEMP/browser-checks/timings.ts"
           curl -fsS --retry 10 --retry-max-time 120 "https://raw.githubusercontent.com/floor/material/$GITHUB_WORKFLOW_SHA/.github/merge-evidence-rules.json" -o "$RUNNER_TEMP/merge-evidence-rules.json"
+          # Unpack read-only check manifests and component/element/style selection
+          # inputs from the trusted workflow revision only (never PR code).
+          curl -fsSL --retry 10 --retry-max-time 120 -H "Authorization: Bearer $GITHUB_TOKEN" \
+            "https://api.github.com/repos/floor/material/tarball/$GITHUB_WORKFLOW_SHA" \
+            | tar -xz --strip-components=1 --wildcards -C "$RUNNER_TEMP" \
+              '*/scripts/ci-checks/*.json' \
+              '*/src/components/*' \
+              '*/src/styles/components/*' \
+              '*/src/elements/*'
       - name: Verify merge evidence from repository data
         env:
           GITHUB_TOKEN: ${{ github.token }}

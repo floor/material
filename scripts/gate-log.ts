@@ -16,6 +16,7 @@
 import { appendFileSync, existsSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { stripVTControlCharacters } from "node:util";
 import { pack, packBySeconds, runUnit, unitFailed, type Timings } from "../browser-checks/timings";
 import type { BrowserSpec } from "./browser-check-command";
 import { assertCleanCheckoutAtHead, countReferenceTests, discoverTestFiles, readBoundTestShards, runTestShard, writeBoundTestShard } from "./bun-test-shards";
@@ -54,6 +55,7 @@ export interface RunRecord {
   exitCode: number;
   seconds: number;
   gate?: GateKind;
+  firstStderrLine?: string;
   /** Engines declared by the check's group in GROUPS (never invented from the plan). */
   declaredEngines?: string[];
   /** One planned unit, or null when every selected engine has no applicable unit. */
@@ -79,16 +81,25 @@ export interface RenderGateLogOptions {
   fullCiCheck?: FullCiChecker;
   extraRecords?: readonly RunRecord[];
   browserPlan?: BrowserGatePlan;
+  /** Rules and changed files used to derive the lane; when supplied, a mismatched lane is refused. */
+  rules?: MergeEvidenceRules;
+  changedFiles?: readonly string[];
+  extraCorePaths?: readonly string[];
 }
 
 export interface VerifyGateLogOptions {
-  /** Require every browser check in `GROUPS` (e.g. for a minor release gate log). */
+  /** Require every browser check in `GROUPS` (e.g. for a release gate log). */
   requireFullGroups?: boolean;
   /** Comparison metadata for formatting GROUPS commands (e.g. MATRIX_BASE_SHA=<base>). */
   comparison?: GuardComparisonRef;
   /** Optional verifier for Full CI runs referenced by the log (defaults to no-op in pure calls; CLI passes gh api verifier). */
   fullCiCheck?: FullCiChecker;
   browserPlan?: BrowserGatePlan;
+  /** Changed files used to derive the lane with laneOfChangedFiles; the log Lane must match. */
+  changedFiles?: readonly string[];
+  extraCorePaths?: readonly string[];
+  /** Scripts map from `head`'s package.json; when provided, full-GROUPS checks not defined at `head` are skipped. */
+  headScripts?: Readonly<Record<string, string>>;
 }
 
 export interface GateLogCoverageResult {
@@ -144,11 +155,36 @@ export function gateOfJob(job: Pick<GuardJob, "check" | "engine" | "engines">): 
 export { declaredEnginesOfCheck };
 
 /**
- * Build the full `GROUPS` browser job list (required on minor release logs),
+ * Detect whether a gate log or change belongs to a release PR (into `main`),
+ * without requiring an explicit `--full-groups` or `--release` flag.
+ */
+export function isReleaseGateLog(options: {
+  changedFiles?: readonly string[];
+  branch?: string;
+  fullCi?: string | readonly string[];
+  body?: string;
+  releaseFlag?: string;
+}): boolean {
+  if (options.releaseFlag === "docs") return false;
+  if (options.releaseFlag) return true;
+  if (options.branch === "main") return true;
+  if (Array.isArray(options.fullCi) ? options.fullCi.length > 0 : Boolean(options.fullCi)) return true;
+  if (options.body && (options.body.includes("CHANGELOG_BASE_REF=main") || /^Full CI:\s*\d{8,}/m.test(options.body))) {
+    return true;
+  }
+  if (options.changedFiles?.includes("CHANGELOG.md")) return true;
+  return false;
+}
+
+/**
+ * Build the full `GROUPS` browser job list (required on release logs),
  * using the comparison base for `matrix:check`
  * and each group's declared `browsers` engines.
  */
-export function fullGroupsJobs(comparison?: GuardComparisonRef): GuardJob[] {
+export function fullGroupsJobs(
+  comparison?: GuardComparisonRef,
+  headScripts?: Readonly<Record<string, string>>,
+): GuardJob[] {
   const out: GuardJob[] = [];
   for (const group of GROUPS) {
     const engines = group.browsers.split(/\s+/).filter(Boolean);
@@ -165,7 +201,11 @@ export function fullGroupsJobs(comparison?: GuardComparisonRef): GuardJob[] {
 }
 
 /** Merge `guard-checks --json` jobs with the full `GROUPS` browser set. */
-export function withFullGroups(jobs: readonly GuardJob[], comparison?: GuardComparisonRef): GuardJob[] {
+export function withFullGroups(
+  jobs: readonly GuardJob[],
+  comparison?: GuardComparisonRef,
+  headScripts?: Readonly<Record<string, string>>,
+): GuardJob[] {
   const out: GuardJob[] = [...jobs];
   const seen = new Set<string>();
   for (const job of jobs) {
@@ -220,6 +260,11 @@ function validateRecord(record: RunRecord, index: number): void {
   if (typeof record.seconds !== "number" || !Number.isInteger(record.seconds) || record.seconds < 0) {
     throw new Error(`Run record for "${record.command}" has invalid seconds (${record.seconds})`);
   }
+  if (record.firstStderrLine !== undefined &&
+    (typeof record.firstStderrLine !== "string" || record.firstStderrLine.length > MAX_STDERR_LINE_LENGTH ||
+      /[\r\n]/.test(record.firstStderrLine))) {
+    throw new Error(`Run record for "${record.command}" has an invalid stderr line`);
+  }
   if (record.planner !== undefined && (!record.planner
     || !/^[0-9a-f]{40}$/.test(record.planner.head)
     || (record.planner.unit !== null && typeof record.planner.unit !== "string"))) {
@@ -250,6 +295,10 @@ export function renderGateLog(options: RenderGateLogOptions): string {
   if (!/^[0-9a-f]{40}$/.test(head)) throw new Error(`Invalid Head SHA: ${head}`);
   if (!/^[0-9a-f]{40}$/.test(base)) throw new Error(`Invalid Next SHA: ${base}`);
   if (lane !== "fast" && lane !== "core") throw new Error(`Invalid Lane: ${lane}`);
+  if (options.changedFiles !== undefined && options.rules !== undefined) {
+    const derived = laneOfChangedFiles([...options.changedFiles], options.rules, options.extraCorePaths);
+    if (lane !== derived) throw new Error(`Gate log Lane: ${lane} does not match the lane derived from changed files: ${derived}`);
+  }
   if (!size.trim()) throw new Error("Size line must not be empty");
   if (!/^\*\*Agent:\*\* .+ · .+$/.test(signature.trim())) {
     throw new Error(`Invalid Agent signature line: ${signature}`);
@@ -429,6 +478,12 @@ export function renderGateLog(options: RenderGateLogOptions): string {
     : "none";
   const allOk = rows.every((row) => row.result === "pass" || row.result.startsWith("n/a"));
   const total = rows.reduce((sum, row) => sum + row.seconds, 0);
+  const failedCommands = new Set(rows.filter((row) => row.result === "fail").map((row) => row.command));
+  const failureDetails = [...records, ...extraRecords].flatMap(({ command, exitCode, firstStderrLine }) =>
+    exitCode !== 0 && firstStderrLine && failedCommands.has(command)
+      ? [`    stderr (${command.replace(/[\r\n]/g, " ")}): ${summarizeStderrLine(firstStderrLine)}`]
+      : [],
+  );
 
   const lines: string[] = [
     "<!-- material-gate-log v1 -->",
@@ -448,8 +503,6 @@ export function renderGateLog(options: RenderGateLogOptions): string {
     `Size: ${size.trim()}`,
     `Result: ${allOk ? "pass" : "fail"}`,
     `Total: ${total} s`,
-    "",
-    signature.trim(),
   );
   if (recordedBoundForms.length > 0) {
     lines.push("", `Note: Comparison-bound form ran: ${recordedBoundForms.map((c) => `\`${c}\``).join(", ")}.`);
@@ -472,6 +525,17 @@ export function verifyGateLogCoverage(
   options: VerifyGateLogOptions = {},
 ): GateLogCoverageResult {
   const parsed = parseGateLog(body, rules);
+  const laneGaps: string[] = [];
+  if (options.changedFiles !== undefined) {
+    const derived = laneOfChangedFiles([...options.changedFiles], rules, options.extraCorePaths);
+    if (parsed.lane !== derived) {
+      laneGaps.push(`gate log declares Lane: ${parsed.lane ?? "missing"} but changed files require ${derived}`);
+    }
+  }
+  const requireFullGroups = options.requireFullGroups ?? (
+    options.changedFiles !== undefined
+    && selectionRequiresFullGroups({ files: options.changedFiles, scripts: options.headScripts }).full
+  );
   const byCommand = new Map<string, { result: string; gate: string; seconds: number }>();
   for (const row of parsed.rows) {
     byCommand.set(row.command, row);
@@ -905,19 +969,29 @@ function runCommands(
         env,
       });
       const seconds = Math.round((Date.now() - t0) / 1000);
+      const stderrLines = child.exitCode === 0 ? [] : child.stderr.toString().trim().split(/\r?\n/);
+      const firstStderrLine = stderrLines[0] && summarizeStderrLine(stderrLines[0]);
+      if (firstStderrLine) stderrLines[0] = firstStderrLine;
       const result: RunRecord = {
         command: job.command,
         exitCode: child.exitCode ?? 1,
         seconds,
         gate,
+        ...(firstStderrLine ? { firstStderrLine } : {}),
         ...(declaredEngines.length > 0 ? { declaredEngines } : {}),
       };
       record(result);
       const status = child.exitCode === 0 ? "pass" : `FAIL(rc=${child.exitCode})`;
       console.log(`ROW|${gate}|${job.command}|${status}|${seconds}`);
       if (child.exitCode !== 0) {
-        const err = `${child.stdout.toString()}\n${child.stderr.toString()}`.trim();
-        if (err) console.error(err.split("\n").slice(-30).join("\n"));
+        const output = `${child.stdout.toString()}\n${stderrLines.join("\n")}`.trim();
+        if (output) {
+          const lines = output.split(/\r?\n/);
+          const excerpt = firstStderrLine && stderrLines.length > 30
+            ? [firstStderrLine, ...lines.slice(-29)]
+            : lines.slice(-30);
+          console.error(excerpt.map(redactDiagnostic).join("\n"));
+        }
         return child.exitCode ?? 1;
       }
     } finally {
@@ -1027,7 +1101,38 @@ async function runSubcommand(argv: readonly string[]): Promise<number> {
   return exitCode;
 }
 
-function renderSubcommand(argv: readonly string[]): number {
+function changedFilesBetween(base: string, head: string): string[] {
+  const res = Bun.spawnSync(["git", "diff", "--name-only", "--no-renames", `${base}...${head}`], {
+    stdout: "pipe",
+    stderr: "pipe",
+  });
+  if (res.exitCode !== 0) {
+    throw new Error(`could not derive changed files for ${base.slice(0, 9)}...${head.slice(0, 9)}: ${res.stderr.toString().trim()}`);
+  }
+  return res.stdout.toString().split(/\r?\n/).map(line => line.trim()).filter(Boolean).sort();
+}
+
+async function changedFilesAndCorePaths(base: string, head: string): Promise<{ changedFiles: string[]; extraCorePaths: string[] }> {
+  const changedFiles = changedFilesBetween(base, head);
+  const extraCorePaths = await resolveThemeCorePaths(async file => {
+    const res = Bun.spawnSync(["git", "show", `${base}:${file}`], { stdout: "pipe", stderr: "pipe" });
+    return res.exitCode === 0 ? res.stdout.toString() : null;
+  });
+  return { changedFiles, extraCorePaths };
+}
+
+function readHeadPackageScripts(head: string): Record<string, string> | undefined {
+  const res = Bun.spawnSync(["git", "show", `${head}:package.json`], { stdout: "pipe", stderr: "pipe" });
+  if (res.exitCode !== 0) return undefined;
+  try {
+    const parsed = JSON.parse(res.stdout.toString()) as { scripts?: Record<string, string> };
+    return parsed.scripts && typeof parsed.scripts === "object" ? parsed.scripts : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+async function renderSubcommand(argv: readonly string[]): Promise<number> {
   const { flags } = parseFlags(argv);
   const planPath = flags.get("plan")?.[0];
   const runPaths = flags.get("runs") ?? [];
@@ -1039,7 +1144,8 @@ function renderSubcommand(argv: readonly string[]): number {
   const outPath = flags.get("out")?.[0];
   const extraPaths = flags.get("extra-runs") ?? [];
   const extraPlanPath = flags.get("extra-plan")?.[0];
-  const fullGroups = flags.has("full-groups") || flags.get("release")?.[0] === "minor";
+  const releaseFlag = flags.get("release")?.[0];
+  const fullGroups = flags.has("full-groups") || (Boolean(releaseFlag) && releaseFlag !== "docs");
   const branch = flags.get("branch")?.[0] ?? "next";
   const repo = flags.get("repo")?.[0] ?? "floor/material";
 
@@ -1049,8 +1155,13 @@ function renderSubcommand(argv: readonly string[]): number {
   }
 
   const plan = JSON.parse(readFileSync(planPath, "utf8")) as GuardPlan;
+  if (isReleaseGateLog({ branch, fullCi, releaseFlag }) && !fullGroups) {
+    console.error("gate-log render: refusing to render a release gate log without --full-groups (release PRs must cover the full GROUPS + guard-checks set).");
+    return 1;
+  }
+  const headScripts = readHeadPackageScripts(plan.head);
   const comparison: GuardComparisonRef = { base: plan.base, branch, head: plan.head };
-  const jobs = fullGroups ? withFullGroups(plan.jobs, comparison) : plan.jobs;
+  const jobs = fullGroups ? withFullGroups(plan.jobs, comparison, headScripts) : plan.jobs;
   let browserPlan: BrowserGatePlan | undefined;
   let timings: GateLaneTimings | undefined;
   const timingsFor = (header: RunStart) => header.packing ? (timings ??= gateLaneTimingsAtHead(plan.head)) : undefined;
@@ -1084,7 +1195,13 @@ function renderSubcommand(argv: readonly string[]): number {
     const missing = extraPlan.jobs.find((job) => !recorded.has(job.command));
     if (missing) throw new Error(`${extraPlanPath}: missing extra evidence for ${missing.command}`);
   }
+  const { changedFiles, extraCorePaths } = await changedFilesAndCorePaths(plan.base, plan.head);
+  if (isReleaseGateLog({ changedFiles, branch, fullCi, releaseFlag }) && !fullGroups) {
+    console.error("gate-log render: refusing to render a release gate log without --full-groups (release PRs must cover the full GROUPS + guard-checks set).");
+    return 1;
+  }
   const signature = agent.startsWith("**Agent:**") ? agent : `**Agent:** ${agent}`;
+  const rules = loadDefaultRules();
   const markdown = renderGateLog({
     base: plan.base,
     head: plan.head,
@@ -1097,6 +1214,9 @@ function renderSubcommand(argv: readonly string[]): number {
     fullCi,
     fullCiCheck: fullCi ? (id, head) => verifyFullCiRun(id, head, repo) : undefined,
     browserPlan,
+    rules,
+    changedFiles,
+    extraCorePaths,
   });
 
   const enginesByUnit = new Map(browserPlan?.units.map((unit) => [unit.spec, unit.engine]));
@@ -1112,7 +1232,7 @@ function renderSubcommand(argv: readonly string[]): number {
   return 0;
 }
 
-function verifySubcommand(argv: readonly string[]): number {
+async function verifySubcommand(argv: readonly string[]): Promise<number> {
   const { positional, flags } = parseFlags(argv);
   const logPath = positional[0];
   if (!logPath) {
@@ -1128,7 +1248,8 @@ function verifySubcommand(argv: readonly string[]): number {
   const preliminary = parseGateLog(body, rules);
   const planPath = flags.get("plan")?.[0];
   const baseOverride = flags.get("base")?.[0];
-  const branch = flags.get("branch")?.[0] ?? (baseOverride ? "main" : "next");
+  const explicitBranch = flags.get("branch")?.[0];
+  const releaseFlag = flags.get("release")?.[0];
   const repo = flags.get("repo")?.[0] ?? "floor/material";
   let plan: GuardPlan;
   if (planPath) {
@@ -1144,22 +1265,37 @@ function verifySubcommand(argv: readonly string[]): number {
     plan = loadGuardPlanFromBase(base, preliminary.head, undefined, selectorRef);
   }
 
-  const fullGroups = flags.has("full-groups") || flags.get("release")?.[0] === "minor";
-  const comparison: GuardComparisonRef = { base: plan.base, branch, head: plan.head };
   if (plan.head !== preliminary.head || plan.base !== (baseOverride ?? preliminary.next)) {
     throw new Error("Gate log head or base does not match the plan");
   }
+  const { changedFiles, extraCorePaths } = await changedFilesAndCorePaths(plan.base, plan.head);
+  const detectedRelease = isReleaseGateLog({
+    changedFiles,
+    branch: explicitBranch,
+    fullCi: preliminary.fullCi,
+    body,
+    releaseFlag,
+  });
+  const branch = explicitBranch ?? (detectedRelease ? "main" : baseOverride ? "main" : "next");
+  const headScripts = readHeadPackageScripts(plan.head);
+  const selectionFull = releaseFlag !== "docs"
+    && selectionRequiresFullGroups({ files: changedFiles, scripts: headScripts }).full;
+  const fullGroups = flags.has("full-groups") || (Boolean(releaseFlag) && releaseFlag !== "docs") || detectedRelease || selectionFull;
+  const comparison: GuardComparisonRef = { base: plan.base, branch, head: plan.head };
   const needsBrowserPlan = preliminary.rows.some((row) => row.result.startsWith(NO_PLAYWRIGHT_UNITS));
   const browserPlan = needsBrowserPlan
-    ? browserPlanAtHead(fullGroups ? withFullGroups(plan.jobs, comparison) : plan.jobs, plan.head)
+    ? browserPlanAtHead(fullGroups ? withFullGroups(plan.jobs, comparison, headScripts) : plan.jobs, plan.head)
     : undefined;
   const result = verifyGateLogCoverage(body, plan.jobs, rules, {
     requireFullGroups: fullGroups,
     comparison,
     fullCiCheck: (id, head) => verifyFullCiRun(id, head, repo),
     browserPlan,
+    changedFiles,
+    extraCorePaths,
+    headScripts,
   });
-  const expectedCount = fullGroups ? withFullGroups(plan.jobs, comparison).length : plan.jobs.length;
+  const expectedCount = fullGroups ? withFullGroups(plan.jobs, comparison, headScripts).length : plan.jobs.length;
   if (result.ok) {
     console.log(`gate-log verify: pass (${expectedCount} ${fullGroups ? "full-GROUPS + guard-checks" : "guard-checks"} picks covered at ${plan.head.slice(0, 9)} over ${plan.base.slice(0, 9)})`);
     return 0;
@@ -1173,8 +1309,8 @@ if (import.meta.main) {
   const [subcommand, ...rest] = process.argv.slice(2);
   let code: number;
   if (subcommand === "run") code = await runSubcommand(rest);
-  else if (subcommand === "render") code = renderSubcommand(rest);
-  else if (subcommand === "verify") code = verifySubcommand(rest);
+  else if (subcommand === "render") code = await renderSubcommand(rest);
+  else if (subcommand === "verify") code = await verifySubcommand(rest);
   else {
     console.error("Usage: bun scripts/gate-log.ts <run|render|verify> ...");
     code = 2;
