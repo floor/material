@@ -1,7 +1,7 @@
 // Events are wake-ups only. Reconcile from the base repository even if a
 // delayed signal arrives after a newer review, CI run or push.
 import { isIgnoredCiLabelRun, isOutsideContributor, isTeamLogin, matchesPullRequestRun, readCommitAgentTrailer, requiresOutsideCommitTrailer } from "./main-ci-proof";
-import { CLAIM_LABEL, linkedIssueNumbers } from "./outside-claims";
+import { CLAIM_LABEL, WAITING_ON_AUTHOR_LABEL, lastAuthorActivityAt, linkedIssueResult, outsideClaimDecision, outsideClaimHistory, overLimitNotice, waitingMsSinceActivity } from "./outside-claims";
 import { detectLab } from "./release-on-merge";
 
 const repository = "floor/material";
@@ -75,7 +75,11 @@ interface Commit {
   sha: string;
   author: { login: string } | null;
   committer: { login: string } | null;
-  commit: { message: string };
+  commit: {
+    message: string;
+    author?: { date?: string } | null;
+    committer?: { date?: string } | null;
+  };
 }
 
 function authorLabs(pr: Pull, commits: Commit[]): Set<string> | null {
@@ -94,7 +98,7 @@ function authorLabs(pr: Pull, commits: Commit[]): Set<string> | null {
   return labs;
 }
 
-export function outsideState(pr: Pull, reviews: Review[], comments: Comment[], runs: Run[], commits: Commit[], now: number) {
+export function outsideStateDetails(pr: Pull, reviews: Review[], comments: Comment[], runs: Run[], commits: Commit[], now: number) {
   if (!outside(pr)) return null;
   const current = runs.filter(r => r.event === "pull_request" && matches(pr, r)).sort((a, b) => b.id - a.id);
   const build = current.find(r => r.path === ci);
@@ -114,8 +118,11 @@ export function outsideState(pr: Pull, reviews: Review[], comments: Comment[], r
   const approvals = new Set<string>();
   let state: State = "needs-review";
   let waiting = 0;
+  let waitingSince: number | null = null;
+  let waitingPeriods: [number, number | null][] = [];
   for (const note of notes) {
     if (note.user.type !== "User" || !isTeamLogin(note.user.login) || !(note.at >= since)) continue;
+    const before = state;
     const body = (note.body ?? "").trim();
     const line = body.split(/\r?\n/, 1)[0].trim();
     const requested = command(line);
@@ -134,11 +141,31 @@ export function outsideState(pr: Pull, reviews: Review[], comments: Comment[], r
     } else if (requested || note.review || line.startsWith("Reviewed at " + pr.head.sha)) {
       state = "maintainer-fixing";
     } else continue;
+    if (before !== "waiting-on-author" && state === "waiting-on-author") waitingSince = note.at;
+    if (before === "waiting-on-author" && state !== "waiting-on-author") {
+      if (waitingSince !== null) waitingPeriods.push([waitingSince, note.at]);
+      waitingSince = null;
+    }
     if (state !== "waiting-on-author") waiting = 0;
     else if (!waiting) waiting = note.at;
   }
   if (approvals.size >= 3 && !pr.draft && build?.conclusion === "success") state = "ready-to-merge";
-  return { state, overdue: now - opened > 4 * hour || (waiting > 0 && now - waiting > 2 * hour) };
+  if (state === "waiting-on-author") {
+    if (waitingSince !== null) waitingPeriods.push([waitingSince, null]);
+  } else {
+    waitingPeriods = [];
+  }
+  return {
+    state,
+    overdue: now - opened > 4 * hour || (waiting > 0 && now - waiting > 2 * hour),
+    waitingSince: state === "waiting-on-author" ? waitingSince : null,
+    waitingPeriods,
+  };
+}
+
+export function outsideState(pr: Pull, reviews: Review[], comments: Comment[], runs: Run[], commits: Commit[], now: number) {
+  const result = outsideStateDetails(pr, reviews, comments, runs, commits, now);
+  return result ? { state: result.state, overdue: result.overdue } : null;
 }
 
 type Request = (path: string, method?: string, data?: unknown) => Promise<Response>;
@@ -244,11 +271,59 @@ async function removeClaim(api: Request, number: number, issue: IssueInfo) {
   await api(`issues/${number}/labels/${encodeURIComponent(CLAIM_LABEL)}`, "DELETE");
 }
 
-async function reconcileClaims(api: Request, openPulls: Pull[]) {
+interface ClaimDetail {
+  pr: Pull;
+  result: { state: State; waitingSince: number | null; waitingPeriods: [number, number | null][] };
+  reviews: Review[];
+  comments: Comment[];
+  commits: Commit[];
+}
+
+async function fetchClaimHistory(api: Request, pr: Pull) {
+  const [reviews, comments, commits] = await Promise.all([
+    list<Review>(api, `pulls/${pr.number}/reviews`),
+    list<Comment>(api, `issues/${pr.number}/comments`),
+    list<Commit>(api, `pulls/${pr.number}/commits`),
+  ]);
+  return { reviews, comments, commits };
+}
+
+async function reconcileClaims(api: Request, openPulls: Pull[], details: Map<number, ClaimDetail>, now: number) {
   const desired = new Set<number>();
-  for (const pr of openPulls) {
-    if (pr.state !== "open" || !outside(pr)) continue;
-    for (const number of linkedIssueNumbers(pr.body)) desired.add(number);
+  for (const listed of openPulls) {
+    if (listed.state !== "open" || !outside(listed)) continue;
+    const detail = details.get(listed.number);
+    const pr = detail?.pr ?? listed;
+    const links = linkedIssueResult(pr.body);
+    if (links.overLimit) {
+      console.log(`outside claims: ${overLimitNotice(pr.number)}`);
+      continue;
+    }
+    let decision;
+    if (detail) {
+      const lastActivity = lastAuthorActivityAt(pr, detail.comments, detail.reviews, detail.commits);
+      const waiting = detail.result.state === "waiting-on-author";
+      decision = outsideClaimDecision(pr, {
+        waitingOnAuthor: waiting,
+        waitingSince: detail.result.waitingSince,
+        waitingMs: waiting ? waitingMsSinceActivity(detail.result.waitingPeriods, lastActivity, now) : 0,
+        lastAuthorActivityAt: lastActivity,
+        now,
+      });
+    } else if ((pr.labels ?? []).some(label => label.name === WAITING_ON_AUTHOR_LABEL)) {
+      const history = await fetchClaimHistory(api, pr);
+      const timing = outsideClaimHistory(pr, history.comments, history.reviews, history.commits, now);
+      decision = outsideClaimDecision(pr, {
+        waitingOnAuthor: timing.waitingOnAuthor,
+        waitingSince: timing.waitingSince,
+        waitingMs: timing.waitingMs,
+        lastAuthorActivityAt: timing.lastAuthorActivityAt,
+        now,
+      });
+    } else {
+      decision = outsideClaimDecision(pr, { now });
+    }
+    for (const number of decision.issues) desired.add(number);
   }
   const cache = new Map<number, IssueInfo | null>();
   const labeled = await list<IssueInfo>(api, `issues?state=all&labels=${encodeURIComponent(CLAIM_LABEL)}`);
@@ -331,7 +406,8 @@ export async function reconcile(api: Request, event: string, data: Delivery, now
   for (const sha of members) await status(api, sha, true);
   if (!external.length && event !== "schedule") return;
   const queue = await provision(api);
-  await reconcileClaims(api, await list<Pull>(api, "pulls?state=open"));
+  const openPulls = await list<Pull>(api, "pulls?state=open");
+  const details = new Map<number, ClaimDetail>();
   const heads = new Map<string, boolean>();
   for (const candidate of external) {
     const n = candidate.number;
@@ -348,7 +424,8 @@ export async function reconcile(api: Request, event: string, data: Delivery, now
       list<Run>(api, `actions/runs?event=pull_request&head_sha=${pr.head.sha}`, true),
       list<Commit>(api, `pulls/${n}/commits`),
     ]);
-    const result = outsideState(pr, reviews, comments, runs, commits, now)!;
+    const result = outsideStateDetails(pr, reviews, comments, runs, commits, now)!;
+    details.set(n, { pr, result, reviews, comments, commits });
     const sha = pr.head.sha;
     heads.set(sha, heads.get(sha) !== false && result.state === "ready-to-merge");
     const labels = ["outside/" + result.state];
@@ -356,6 +433,7 @@ export async function reconcile(api: Request, event: string, data: Delivery, now
     changes.set(n, `- #${n} — ${labels.join(" ")}`);
     await label(api, pr, labels);
   }
+  await reconcileClaims(api, openPulls, details, now);
   for (const [sha, passed] of heads) await status(api, sha, passed);
   await updateQueue(api, queue, changes, event === "schedule");
 }

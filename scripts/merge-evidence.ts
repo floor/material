@@ -15,7 +15,7 @@ import {
   type JobSummary,
   type OpenPullHead,
 } from "./main-ci-proof";
-import { outsideClaimConflict } from "./outside-claims";
+import { WAITING_ON_AUTHOR_LABEL, checkOutsideClaims, fixedIssueResult, linkedIssueResult, outsideClaimHistory } from "./outside-claims";
 import { prPolicyRequest, resolvePrPolicyTargets, type PrSignalRequest, type SignalPull } from "./pr-policy-signal";
 import { isVerifiedReleaseBotCommit, RELEASE_BOT_BRANCH_RE, RELEASE_BOT_LOGIN, verifyCrossLabSign } from "./release-on-merge";
 import { declaredEnginesOfCheck, gateOfJob, verifyGateLogCoverage, type GuardJob } from "./gate-log";
@@ -151,6 +151,8 @@ export interface Commit {
   committer?: { login?: string; type?: string } | null;
   commit: {
     message: string;
+    author?: { date?: string } | null;
+    committer?: { date?: string } | null;
     tree?: { sha?: string } | null;
     verification?: { verified?: boolean; reason?: string; signature?: string | null } | null;
   };
@@ -756,8 +758,9 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
   const releaseBotPr = isReleaseBotPr(pull, rules.repository);
   const outsidePr = !releaseBotPr && isOutsideContributor(pull);
   if (!outsidePr && Array.isArray(input.openPulls)) {
-    const conflict = outsideClaimConflict(pull, input.openPulls, rules.repository);
-    if (conflict) refused.push(conflict);
+    const claimCheck = checkOutsideClaims(pull, input.openPulls, rules.repository);
+    if (claimCheck.conflict) refused.push(claimCheck.conflict);
+    for (const notice of claimCheck.notices) console.log(`merge-evidence: ${notice}`);
   }
   const sameRepoHead = !pull.head.repo?.full_name || pull.head.repo.full_name === rules.repository;
   const { events: signatureEventsAtHead, unknownLabSigners } = outsidePr
@@ -1204,6 +1207,36 @@ const list = async <T>(api: Request, path: string): Promise<T[]> => {
   }
 };
 
+async function enrichOutsideClaimTiming(
+  request: Request,
+  pull: Pull,
+  openPulls: OpenPullHead[],
+  repository: string,
+): Promise<void> {
+  if (isOutsideContributor(pull)) return;
+  if (pull.base.ref === "main" && RELEASE_HEAD_RE.test(pull.head.ref ?? "")) return;
+  const fixed = fixedIssueResult(pull.body);
+  if (fixed.overLimit || !fixed.issues.size) return;
+  await Promise.all(openPulls.map(async entry => {
+    if (entry.state !== "open" || entry.number === pull.number) return;
+    if (entry.base?.repo?.full_name && entry.base.repo.full_name !== repository) return;
+    if (!isOutsideContributor(entry)) return;
+    if (!(entry.labels ?? []).some(label => label.name === WAITING_ON_AUTHOR_LABEL)) return;
+    const linked = linkedIssueResult(entry.body);
+    if (linked.overLimit || ![...linked.issues].some(number => fixed.issues.has(number))) return;
+    const [comments, reviews, commits] = await Promise.all([
+      list<Comment>(request, `issues/${entry.number}/comments`),
+      list<Review>(request, `pulls/${entry.number}/reviews`),
+      list<Commit>(request, `pulls/${entry.number}/commits`),
+    ]);
+    const history = outsideClaimHistory(entry, comments, reviews, commits, Date.now());
+    entry.waitingOnAuthor = history.waitingOnAuthor;
+    entry.waitingSince = history.waitingSince;
+    entry.waitingMs = history.waitingMs;
+    entry.lastAuthorActivityAt = history.lastAuthorActivityAt;
+  }));
+}
+
 const listCommitPulls = async (request: Request, sha: string): Promise<CommitPull[] | null> => {
   const values: CommitPull[] = [];
   for (let page = 1; ; page++) {
@@ -1433,6 +1466,7 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
         (settled[6] as PromiseFulfilledResult<OpenPullHead[]>).value,
         (settled[7] as PromiseFulfilledResult<RunInfo[]>).value,
       ];
+      await enrichOutsideClaimTiming(request, pull, openPulls, rules.repository);
 
       const removedFiles = files.flatMap(file => {
         const out: string[] = [];
