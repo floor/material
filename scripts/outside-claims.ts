@@ -121,6 +121,13 @@ export interface OutsideClaimCheck {
   notices: string[];
 }
 
+/** Release promotions into main and forward merges from main into next replay already-landed commits. */
+export function isClaimExemptPull(pull: Pick<ClaimPull, "base" | "head">): boolean {
+  if (pull.base?.ref === "main" && /^release\/\d+\.\d+\.\d+$/.test(pull.head?.ref ?? "")) return true;
+  if (pull.base?.ref === "next" && /^forward-merge\/v?\d+\.\d+\.\d+$/.test(pull.head?.ref ?? "")) return true;
+  return false;
+}
+
 /**
  * Our pull request is checked for every issue it links. It conflicts when an
  * open outside pull request links the same issue AND (the issue carries
@@ -139,8 +146,7 @@ export function checkOutsideClaims(
   const pass = (): OutsideClaimCheck => ({ conflict: null, notices });
   if (isOutsideContributor(pull)) return pass();
   if (pull.base?.repo?.full_name && pull.base.repo.full_name !== repository) return pass();
-  // Release promotions into main replay fixes already reviewed and landed on next.
-  if (pull.base?.ref === "main" && /^release\/\d+\.\d+\.\d+$/.test(pull.head?.ref ?? "")) return pass();
+  if (isClaimExemptPull(pull)) return pass();
   const fixed = fixedIssueResult(pull.body, pull.title);
   if (fixed.overLimit) {
     return { conflict: `Fixes more than ${MAX_FIXED_ISSUES} issues; outside claims cannot be checked.`, notices };
