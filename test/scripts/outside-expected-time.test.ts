@@ -5,7 +5,6 @@ import { join, resolve } from "node:path";
 import {
   browserSlotsForLoad,
   computeExpectedTime,
-  formatExpectedTime,
   isUnitTestCommand,
   measuredDataFromGateLogs,
   measuredSecondsFromGateLogs,
@@ -86,8 +85,8 @@ describe("scripts/outside-expected-time.ts", () => {
     expect(result.totalSeconds).toBe(755);
     expect(result.exactEta).toBe("2026-12-28T18:12:35.000Z");
     expect(result.eta).toBe("2026-12-28T18:30:00.000Z");
-    expect(result.text).toBe("today by about 18:30 UTC");
     expect(result.missingCommands).toEqual([]);
+    expect("text" in result).toBe(false);
   });
 
   test("Grok example 1: a command never spans two slots; the longest lane is never less than one command", () => {
@@ -118,7 +117,7 @@ describe("scripts/outside-expected-time.ts", () => {
     expect(result.planSlotSeconds).toBe(200);
     expect(result.totalSeconds).toBe(200);
     expect(result.exactEta).toBe("2026-12-28T18:03:20.000Z");
-    expect(result.text).toBe("today by about 18:30 UTC");
+    expect("text" in result).toBe(false);
 
     // One command stays whole even when four slots are free.
     const single = computeExpectedTime({
@@ -160,7 +159,7 @@ describe("scripts/outside-expected-time.ts", () => {
     expect(result.planSeconds).toBe(300);
     expect(result.planSlotSeconds).toBe(300);
     expect(result.totalSeconds).toBe(300);
-    expect(result.text).toBe("today by about 18:30 UTC");
+    expect(result.eta).toBe("2026-12-28T18:30:00.000Z");
   });
 
   test("normalizes comparison-bound commands and env prefixes and counts duplicate commands once", () => {
@@ -204,7 +203,7 @@ describe("scripts/outside-expected-time.ts", () => {
     expect(result.lanes.map((lane) => lane.seconds)).toEqual([20, 5, 3, 0]);
   });
 
-  test("a missing unit test command uses the measured median of single test files; a missing browser command still says today", () => {
+  test("a missing unit test command uses the measured median of single test files; a missing browser command has no target", () => {
     const logs = [
       gateLog([
         row("bun test test/elements/a.test.ts", 1),
@@ -254,7 +253,7 @@ describe("scripts/outside-expected-time.ts", () => {
       now: NOW,
     });
     expect(missingBrowser.hasData).toBe(false);
-    expect(missingBrowser.text).toBe("today");
+    expect(missingBrowser.eta).toBeNull();
     expect(missingBrowser.missingCommands).toEqual(["bun run a11y-name-role-a:check"]);
 
     const noTestMeasurements = computeExpectedTime({
@@ -264,7 +263,7 @@ describe("scripts/outside-expected-time.ts", () => {
       now: NOW,
     });
     expect(noTestMeasurements.hasData).toBe(false);
-    expect(noTestMeasurements.text).toBe("today");
+    expect(noTestMeasurements.eta).toBeNull();
     expect(noTestMeasurements.singleTestFileMedianSeconds).toBeNull();
   });
 
@@ -276,7 +275,7 @@ describe("scripts/outside-expected-time.ts", () => {
     expect(browserSlotsForLoad("")).toBe(2);
   });
 
-  test("no measured data returns exactly today with no hour", () => {
+  test("no measured data returns no target time and no comment text", () => {
     const noLogs = computeExpectedTime({
       commands: ["bun run build"],
       gateLogs: [],
@@ -284,9 +283,8 @@ describe("scripts/outside-expected-time.ts", () => {
       now: NOW,
     });
     expect(noLogs.hasData).toBe(false);
-    expect(noLogs.text).toBe("today");
-    expect(noLogs.text).not.toMatch(/\d|:/);
     expect(noLogs.eta).toBeNull();
+    expect("text" in noLogs).toBe(false);
     expect(noLogs.exactEta).toBeNull();
     expect(noLogs.totalSeconds).toBeNull();
     expect(noLogs.missingCommands).toEqual(["bun run build"]);
@@ -298,8 +296,7 @@ describe("scripts/outside-expected-time.ts", () => {
       now: NOW,
     });
     expect(partial.hasData).toBe(false);
-    expect(partial.text).toBe("today");
-    expect(partial.text).not.toMatch(/\d|:/);
+    expect(partial.eta).toBeNull();
     expect(partial.missingCommands).toEqual(["bun run core:check"]);
 
     const failedOnly = computeExpectedTime({
@@ -308,11 +305,11 @@ describe("scripts/outside-expected-time.ts", () => {
       freeBrowserSlots: 1,
       now: NOW,
     });
-    expect(failedOnly.text).toBe("today");
     expect(failedOnly.hasData).toBe(false);
+    expect(failedOnly.eta).toBeNull();
   });
 
-  test("empty plan returns today", () => {
+  test("empty plan returns no target time", () => {
     const result = computeExpectedTime({
       plan: { jobs: [] },
       gateLogs: [gateLog([row("bun run build", 45)])],
@@ -320,7 +317,7 @@ describe("scripts/outside-expected-time.ts", () => {
       now: NOW,
     });
     expect(result.hasData).toBe(false);
-    expect(result.text).toBe("today");
+    expect(result.eta).toBeNull();
     expect(result.reason).toBe("plan has no commands");
   });
 
@@ -336,14 +333,14 @@ describe("scripts/outside-expected-time.ts", () => {
     expect(defaulted.allowanceSeconds).toBe(1152);
     expect(defaulted.totalSeconds).toBe(1212);
     expect(defaulted.exactEta).toBe("2026-12-28T18:20:12.000Z");
-    expect(defaulted.text).toBe("today by about 18:30 UTC");
+    expect(defaulted.eta).toBe("2026-12-28T18:30:00.000Z");
     const overridden = computeExpectedTime({ ...input, allowanceSeconds: 30 });
     expect(overridden.allowanceSeconds).toBe(30);
     expect(overridden.totalSeconds).toBe(90);
-    expect(overridden.text).toBe("today by about 18:30 UTC");
+    expect(overridden.eta).toBe("2026-12-28T18:30:00.000Z");
   });
 
-  test("Grok example 3: rounds UP to the next half hour with zone, says tomorrow past 23:30 UTC", () => {
+  test("Grok example 3: rounds UP to the next half hour for the internal target", () => {
     expect(roundUpToHalfHour(Date.parse("2026-12-28T18:00:01Z")).toISOString()).toBe("2026-12-28T18:30:00.000Z");
     expect(roundUpToHalfHour(Date.parse("2026-12-28T18:30:00Z")).toISOString()).toBe("2026-12-28T18:30:00.000Z");
 
@@ -358,29 +355,26 @@ describe("scripts/outside-expected-time.ts", () => {
     expect(today.totalSeconds).toBe(61);
     expect(today.exactEta).toBe("2026-12-28T18:01:01.000Z");
     expect(today.eta).toBe("2026-12-28T18:30:00.000Z");
-    expect(today.text).toBe("today by about 18:30 UTC");
 
-    const tomorrow = computeExpectedTime({
+    const nextDay = computeExpectedTime({
       commands: ["bun run build"],
       gateLogs: [gateLog([row("bun run build", 700, "pass", "build")])],
       freeBrowserSlots: 1,
       allowanceSeconds: 0,
       now: "2026-12-28T23:50:00Z",
     });
-    expect(tomorrow.exactEta).toBe("2026-12-29T00:01:40.000Z");
-    expect(tomorrow.eta).toBe("2026-12-29T00:30:00.000Z");
-    expect(tomorrow.text).toBe("tomorrow by about 00:30 UTC");
+    expect(nextDay.exactEta).toBe("2026-12-29T00:01:40.000Z");
+    expect(nextDay.eta).toBe("2026-12-29T00:30:00.000Z");
 
-    // 23:30 is still today; any later result rounds into tomorrow.
-    expect(formatExpectedTime(new Date("2026-12-28T23:30:00Z"), new Date("2026-12-28T23:00:00Z")))
-      .toBe("today by about 23:30 UTC");
-    expect(formatExpectedTime(new Date("2026-12-28T23:31:00Z"), new Date("2026-12-28T23:00:00Z")))
-      .toBe("tomorrow by about 00:00 UTC");
-    expect(formatExpectedTime(new Date("2026-12-30T04:05:00Z"), new Date(NOW)))
-      .toBe("2026-12-30 by about 04:30 UTC");
+    expect(roundUpToHalfHour(Date.parse("2026-12-28T23:30:00Z")).toISOString())
+      .toBe("2026-12-28T23:30:00.000Z");
+    expect(roundUpToHalfHour(Date.parse("2026-12-28T23:31:00Z")).toISOString())
+      .toBe("2026-12-29T00:00:00.000Z");
+    expect(roundUpToHalfHour(Date.parse("2026-12-30T04:05:00Z")).toISOString())
+      .toBe("2026-12-30T04:30:00.000Z");
   });
 
-  test("Grok example 3: a missed previously told time is called out, with a new answer", () => {
+  test("Grok example 3: a missed previously told time is marked in JSON, with the new target", () => {
     const base = {
       commands: ["bun run build"],
       gateLogs: [gateLog([row("bun run build", 600, "pass", "build")])],
@@ -390,12 +384,12 @@ describe("scripts/outside-expected-time.ts", () => {
     const missed = computeExpectedTime({
       ...base,
       now: "2026-12-28T19:31:00Z",
-      toldEta: "today by about 19:30 UTC",
+      toldEta: "2026-12-28T19:30:00Z",
     });
     expect(missed.missed).toBe(true);
     expect(missed.missedTold).toBe("2026-12-28T19:30:00.000Z");
-    expect(missed.text).toBe("previous time missed (today by about 19:30 UTC); today by about 20:00 UTC");
     expect(missed.eta).toBe("2026-12-28T20:00:00.000Z");
+    expect("text" in missed).toBe(false);
 
     const notMissed = computeExpectedTime({
       ...base,
@@ -404,21 +398,21 @@ describe("scripts/outside-expected-time.ts", () => {
     });
     expect(notMissed.missed).toBe(false);
     expect(notMissed.missedTold).toBeNull();
-    expect(notMissed.text).toBe("today by about 20:00 UTC");
+    expect(notMissed.eta).toBe("2026-12-28T20:00:00.000Z");
 
     const noDataMissed = computeExpectedTime({
       commands: ["bun run unknown"],
       gateLogs: [gateLog([])],
       freeBrowserSlots: 1,
       now: "2026-12-28T19:31:00Z",
-      toldEta: "today by about 19:30 UTC",
+      toldEta: "2026-12-28T19:30:00Z",
     });
     expect(noDataMissed.missed).toBe(true);
-    expect(noDataMissed.text).toBe("previous time missed (today by about 19:30 UTC); today");
+    expect(noDataMissed.hasData).toBe(false);
+    expect(noDataMissed.eta).toBeNull();
 
-    expect(parseToldTime("tomorrow by about 00:30 UTC", new Date("2026-12-28T20:00:00Z")).toISOString())
-      .toBe("2026-12-29T00:30:00.000Z");
-    expect(() => parseToldTime("not a time", new Date(NOW))).toThrow(/toldEta/);
+    expect(parseToldTime("2026-12-28T20:00:00Z").toISOString()).toBe("2026-12-28T20:00:00.000Z");
+    expect(() => parseToldTime("not a time")).toThrow(/toldEta/);
   });
 
   test("rejects invalid configuration instead of inventing a time", () => {
@@ -456,7 +450,7 @@ describe("scripts/outside-expected-time.ts", () => {
     });
   });
 
-  test("CLI reads guard plan JSON and the latest gate-log file and prints the expected time", () => {
+  test("CLI reads guard plan JSON and the latest gate-log file and prints JSON only", () => {
     withTempDir((dir) => {
       const planPath = join(dir, "plan.json");
       const logsDir = join(dir, "logs");
@@ -486,7 +480,9 @@ describe("scripts/outside-expected-time.ts", () => {
       ]);
       expect(result.code).toBe(0);
       expect(result.stderr).toBe("");
-      expect(result.stdout).toBe("today by about 18:30 UTC");
+      const direct = JSON.parse(result.stdout);
+      expect(direct.eta).toBe("2026-12-28T18:30:00.000Z");
+      expect("text" in direct).toBe(false);
 
       const json = runCli([
         "--plan", planPath,
@@ -499,7 +495,7 @@ describe("scripts/outside-expected-time.ts", () => {
       ]);
       expect(json.code).toBe(0);
       const parsed = JSON.parse(json.stdout);
-      expect(parsed.text).toBe("today by about 18:30 UTC");
+      expect(parsed.eta).toBe("2026-12-28T18:30:00.000Z");
       expect(parsed.planSeconds).toBe(200);
       expect(parsed.planSlotSeconds).toBe(150);
       expect(parsed.totalSeconds).toBe(330);
@@ -510,10 +506,13 @@ describe("scripts/outside-expected-time.ts", () => {
         "--free-slots", "2",
         "--allowance-seconds", "0",
         "--now", "2026-12-28T18:10:00Z",
-        "--told", "today by about 18:00 UTC",
+        "--told", "2026-12-28T18:00:00Z",
       ]);
       expect(missed.code).toBe(0);
-      expect(missed.stdout).toBe("previous time missed (today by about 18:00 UTC); today by about 18:30 UTC");
+      const missedJson = JSON.parse(missed.stdout);
+      expect(missedJson.missed).toBe(true);
+      expect(missedJson.missedTold).toBe("2026-12-28T18:00:00.000Z");
+      expect(missedJson.eta).toBe("2026-12-28T18:30:00.000Z");
 
       const loadPath = join(dir, "loadavg");
       writeFileSync(loadPath, "1.00 18.85 8.00 1/100 1\n");
@@ -526,11 +525,11 @@ describe("scripts/outside-expected-time.ts", () => {
         "--now", NOW,
       ], { BROWSER_SLOT_LOAD_FILE: loadPath });
       expect(auto.code).toBe(0);
-      expect(auto.stdout).toBe("today by about 18:30 UTC");
+      expect(JSON.parse(auto.stdout).eta).toBe("2026-12-28T18:30:00.000Z");
     });
   });
 
-  test("CLI without measurement prints today, and bad input exits nonzero", () => {
+  test("CLI without measurement prints JSON with null eta, and bad input exits nonzero", () => {
     withTempDir((dir) => {
       const planPath = join(dir, "plan.json");
       const logPath = join(dir, "log.md");
@@ -543,7 +542,9 @@ describe("scripts/outside-expected-time.ts", () => {
         "--now", NOW,
       ]);
       expect(result.code).toBe(0);
-      expect(result.stdout).toBe("today");
+      const noData = JSON.parse(result.stdout);
+      expect(noData.hasData).toBe(false);
+      expect(noData.eta).toBeNull();
 
       const bad = runCli([
         "--plan", planPath,
@@ -557,7 +558,7 @@ describe("scripts/outside-expected-time.ts", () => {
 
       const noLogs = runCli(["--plan", planPath, "--free-slots", "1", "--now", NOW]);
       expect(noLogs.code).toBe(0);
-      expect(noLogs.stdout).toBe("today");
+      expect(JSON.parse(noLogs.stdout).hasData).toBe(false);
     });
   });
 });

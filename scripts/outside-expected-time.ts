@@ -13,8 +13,10 @@
 // longest-first-into-lightest-lane packing across the free browser slots, and
 // the answer is the longest lane (never less than the longest single command).
 //
-// If a plan command has no measured pass row, or the plan has no commands, the
-// answer is plain `today`: no hour is invented from missing data.
+// The calculation stays inside for internal targets and alerts and prints JSON
+// only; no date or time text is produced for a contributor comment. If a plan
+// command has no measured pass row, or the plan has no commands, `hasData` is
+// false and `eta` is null instead of inventing a time.
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
@@ -166,9 +168,7 @@ export interface PackedPlan {
 
 export interface ExpectedTimeResult {
   hasData: boolean;
-  /** `today` with no hour when data is missing; otherwise `today by about HH:MM UTC` and so on. */
-  text: string;
-  /** Rounded-up half-hour time in UTC (the time told), or null when data is missing. */
+  /** Rounded-up half-hour target time in UTC, or null when data is missing. */
   eta: string | null;
   /** Exact arithmetic time before rounding, or null when data is missing. */
   exactEta: string | null;
@@ -202,12 +202,6 @@ function dateOf(value: Date | string | number): Date {
   return date;
 }
 
-const pad = (value: number): string => String(value).padStart(2, "0");
-const clock = (date: Date): string => `${pad(date.getUTCHours())}:${pad(date.getUTCMinutes())} UTC`;
-const utcDay = (date: Date): string => date.toISOString().slice(0, 10);
-const tomorrowDay = (now: Date): string =>
-  new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1)).toISOString().slice(0, 10);
-
 export function roundUpToHalfHour(ms: number): Date {
   return new Date(Math.ceil(ms / HALF_HOUR_MS) * HALF_HOUR_MS);
 }
@@ -225,23 +219,8 @@ export function browserSlotsForLoad(loadavg: string): number {
   return whole < 12 || (whole === 12 && fraction === 0) ? 4 : 2;
 }
 
-export function formatExpectedTime(eta: Date, now: Date): string {
-  const rounded = roundUpToHalfHour(eta.getTime());
-  const day = utcDay(rounded);
-  const hourMinute = clock(rounded);
-  if (day === utcDay(now)) {
-    // A half-hour answer after 23:30 UTC belongs to tomorrow.
-    if (rounded.getUTCHours() * 60 + rounded.getUTCMinutes() > 23 * 60 + 30) {
-      return `tomorrow by about ${hourMinute}`;
-    }
-    return `today by about ${hourMinute}`;
-  }
-  if (day === tomorrowDay(now)) return `tomorrow by about ${hourMinute}`;
-  return `${day} by about ${hourMinute}`;
-}
-
-/** Parse an ISO/epoch previously told time or one of this script's printed answers. */
-export function parseToldTime(value: Date | string | number, now: Date): Date {
+/** Parse an ISO/epoch previously told target time. */
+export function parseToldTime(value: Date | string | number): Date {
   if (value instanceof Date) {
     if (Number.isNaN(value.getTime())) throw new Error("toldEta must be a valid date");
     return new Date(value.getTime());
@@ -251,34 +230,9 @@ export function parseToldTime(value: Date | string | number, now: Date): Date {
     if (Number.isNaN(date.getTime())) throw new Error("toldEta must be a valid date");
     return date;
   }
-  const text = value.trim();
-  const phrase = /^(today|tomorrow|(\d{4}-\d{2}-\d{2})) by about (\d{2}):(\d{2}) UTC$/i.exec(text);
-  if (phrase) {
-    let day: string;
-    if (phrase[2]) day = phrase[2];
-    else {
-      const base = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()
-        + (phrase[1]!.toLowerCase() === "tomorrow" ? 1 : 0)));
-      day = base.toISOString().slice(0, 10);
-    }
-    const hours = Number(phrase[3]);
-    const minutes = Number(phrase[4]);
-    if (hours > 23 || minutes > 59) throw new Error("toldEta must be a valid date");
-    const date = new Date(`${day}T${pad(hours)}:${pad(minutes)}:00.000Z`);
-    if (Number.isNaN(date.getTime())) throw new Error("toldEta must be a valid date");
-    return date;
-  }
-  const parsed = Date.parse(text);
-  if (!Number.isFinite(parsed)) throw new Error("toldEta must be a valid date or earlier answer");
+  const parsed = Date.parse(value.trim());
+  if (!Number.isFinite(parsed)) throw new Error("toldEta must be a valid date");
   return new Date(parsed);
-}
-
-function toldDisplay(told: Date, now: Date): string {
-  const day = utcDay(told);
-  const time = clock(told);
-  if (day === utcDay(now)) return `today by about ${time}`;
-  if (day === tomorrowDay(now)) return `tomorrow by about ${time}`;
-  return `${day} by about ${time}`;
 }
 
 /**
@@ -323,9 +277,8 @@ export function computeExpectedTime(input: ExpectedTimeInput): ExpectedTimeResul
   const now = dateOf(input.now);
   const told = input.toldEta === undefined || input.toldEta === null
     ? null
-    : parseToldTime(input.toldEta, now);
+    : parseToldTime(input.toldEta);
   const missed = told !== null && now.getTime() > told.getTime();
-  const missedNote = missed && told ? `previous time missed (${toldDisplay(told, now)}); ` : "";
   const commands = input.commands !== undefined ? [...input.commands] : planCommands(input.plan);
   const stats = measuredDataFromGateLogs(input.gateLogs);
   const medianSeconds = stats.singleTestFileMedianSeconds;
@@ -369,7 +322,6 @@ export function computeExpectedTime(input: ExpectedTimeInput): ExpectedTimeResul
     return {
       ...base,
       hasData: false,
-      text: `${missedNote}today`,
       eta: null,
       exactEta: null,
       totalSeconds: null,
@@ -389,11 +341,9 @@ export function computeExpectedTime(input: ExpectedTimeInput): ExpectedTimeResul
   const totalSeconds = planSlotSeconds + runsAheadSeconds + allowanceSeconds;
   const exactEta = new Date(now.getTime() + totalSeconds * 1000);
   const roundedEta = roundUpToHalfHour(exactEta.getTime());
-  const answer = formatExpectedTime(roundedEta, now);
   return {
     ...base,
     hasData: true,
-    text: `${missedNote}${answer}`,
     eta: roundedEta.toISOString(),
     exactEta: exactEta.toISOString(),
     totalSeconds,
@@ -432,13 +382,12 @@ interface CliOptions {
   allowanceSeconds?: number;
   now: string;
   told?: string;
-  json: boolean;
 }
 
 function usage(): string {
   return [
     "Usage: bun scripts/outside-expected-time.ts --plan <plan.json|-> [--gate-logs <file-or-dir...>]",
-    "       --free-slots <n|auto> [--runs-ahead-seconds <s>] [--allowance-seconds <s>] [--now <iso>] [--told <iso-or-answer>] [--json]",
+    "       --free-slots <n|auto> [--runs-ahead-seconds <s>] [--allowance-seconds <s>] [--now <iso>] [--told <iso>]",
   ].join("\n");
 }
 
@@ -450,7 +399,6 @@ function parseArgs(argv: readonly string[]): CliOptions {
   let allowance: string | undefined;
   let now: string | undefined;
   let told: string | undefined;
-  let json = false;
   const valueAfter = (flag: string, index: number): string => {
     const value = argv[index + 1];
     if (value === undefined || value.startsWith("--")) throw new Error(`${flag} needs a value\n${usage()}`);
@@ -458,8 +406,9 @@ function parseArgs(argv: readonly string[]): CliOptions {
   };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i]!;
-    if (arg === "--json") json = true;
-    else if (arg === "--help" || arg === "-h") throw new Error(usage());
+    // JSON is the only output. Keep --json accepted for existing callers without changing it.
+    if (arg === "--json") continue;
+    if (arg === "--help" || arg === "-h") throw new Error(usage());
     else if (arg === "--plan") { planPath = valueAfter(arg, i); i++; }
     else if (arg === "--free-slots") { freeSlots = valueAfter(arg, i); i++; }
     else if (arg === "--runs-ahead-seconds") { runsAhead = valueAfter(arg, i); i++; }
@@ -500,7 +449,6 @@ function parseArgs(argv: readonly string[]): CliOptions {
     allowanceSeconds: allowanceValue,
     now: now ?? new Date().toISOString(),
     told,
-    json,
   };
 }
 
@@ -518,7 +466,7 @@ if (import.meta.main) {
       now: options.now,
       toldEta: options.told,
     });
-    console.log(options.json ? JSON.stringify(result, null, 2) : result.text);
+    console.log(JSON.stringify(result, null, 2));
   } catch (error) {
     console.error(error instanceof Error ? error.message : String(error));
     process.exit(1);
