@@ -25,7 +25,7 @@ import {
 } from "../../scripts/merge-evidence";
 
 import { isOutsideContributor } from "../../scripts/main-ci-proof";
-import { renderGateLog, withFullGroups, type RunRecord } from "../../scripts/gate-log";
+import { gateOfJob, renderGateLog, withFullGroups, type RunRecord } from "../../scripts/gate-log";
 import {
   attributeHistoryOnlySync,
   parseHistorySyncDeclaration,
@@ -42,25 +42,39 @@ const sync2175 = JSON.parse(readFileSync(resolve(root, "test/scripts/fixtures/me
 const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value));
 const FAST_FILES = ["src/components/button/button.ts"];
 
-const appendFullGroupRows = (body: string, branch = "next"): string => {
+const appendCoverageRows = (
+  body: string,
+  changedFiles: readonly string[],
+  options: { branch?: string; fullGroups?: boolean; skipUnitSubsets?: boolean } = {},
+): string => {
   const next = /^Next: ([0-9a-f]{40})$/m.exec(body)?.[1];
   const head = /^Head: ([0-9a-f]{40})$/m.exec(body)?.[1];
   if (!next || !head) return body;
-  const jobs = withFullGroups([], { base: next, branch, head });
+  const comparison = { base: next, branch: options.branch ?? "next", head };
+  const baseJobs = expectedCoverageJobs(changedFiles, comparison);
+  const jobs = options.fullGroups ? withFullGroups(baseJobs, comparison) : baseJobs;
   const missing = [...new Map(
     jobs
-      .filter(job => job.engine !== null && !body.includes(`\`${job.command}\``))
+      .filter(job => {
+        if (options.skipUnitSubsets && job.command.startsWith("bun test ")) return false;
+        return !body.includes(`\`${job.command}\``);
+      })
       .map(job => [job.command, job]),
   ).values()];
   if (missing.length === 0) return body;
   const existing = new Set((/^Engines: (.*)$/m.exec(body)?.[1] ?? "").split(/\s+/).filter(engine => engine && engine !== "none"));
-  for (const job of missing) if (job.engine) existing.add(job.engine);
+  for (const job of jobs) {
+    for (const engine of job.engines ?? (job.engine ? [job.engine] : [])) existing.add(engine);
+  }
   const engines = ["chromium", "firefox", "webkit"].filter(engine => existing.has(engine)).join(" ") || "none";
-  const rows = missing.map(job => `| browser | \`${job.command}\` | pass | 0 |`).join("\n");
+  const rows = missing.map(job => `| ${gateOfJob(job)} | \`${job.command}\` | pass | 0 |`).join("\n");
   return body
     .replace(/^Engines: .*$/m, `Engines: ${engines}`)
     .replace("\n\nEngines:", `\n${rows}\n\nEngines:`);
 };
+
+const appendFullGroupRows = (body: string, branch = "next"): string =>
+  appendCoverageRows(body, fixture.changedFiles, { branch, fullGroups: true });
 
 const input = (overrides: Partial<EvidenceInput> & {
   body?: string;
@@ -93,7 +107,15 @@ const input = (overrides: Partial<EvidenceInput> & {
   };
 };
 
-const gateLog = (patch: (body: string) => string): string => patch(clone(fixture.comments[0].body));
+const gateLog = (
+  patch: (body: string) => string,
+  changedFiles: readonly string[] = FAST_FILES,
+): string => {
+  const patched = patch(clone(fixture.comments[0].body));
+  return /^Lane:\s*fast$/m.test(patched)
+    ? appendCoverageRows(patched, changedFiles, { skipUnitSubsets: true })
+    : patched;
+};
 
 const releaseInput = (
   baseRef: string,
@@ -175,7 +197,7 @@ describe("merge evidence", () => {
   test.each(["base", "head"] as const)("requires usable package scripts at the %s for direct checks", async side => {
     const changedFiles = ["browser-checks/slider.pw.ts"];
     const readRef = side === "base" ? fixture.pull.base.sha : fixture.head;
-    const body = gateLog(text => text.replace("Lane: core", "Lane: fast"));
+    const body = gateLog(text => text.replace("Lane: core", "Lane: fast"), changedFiles);
     for (const unavailable of [null, {}, { scripts: [] }, { scripts: { "slider:check": 42 } }]) {
       const result = await verifyEvidence(input({
         body,
@@ -188,18 +210,19 @@ describe("merge evidence", () => {
   });
 
   test("requires a package reader for direct checks but not for source-only coverage", async () => {
-    const body = gateLog(text => text.replace("Lane: core", "Lane: fast"));
+    const body = gateLog(text => text.replace("Lane: core", "Lane: fast"), ["browser-checks/slider.pw.ts"]);
     const direct = await verifyEvidence(input({ body, changedFiles: ["browser-checks/slider.pw.ts"] }));
     expect(direct.ok).toBe(false);
     expect(direct.gaps.join("\n")).toContain("read base package.json scripts");
 
-    const source = await verifyEvidence(input({ body, changedFiles: ["src/components/slider/slider.ts"] }));
+    const sourceBody = gateLog(text => text.replace("Lane: core", "Lane: fast"), ["src/components/slider/slider.ts"]);
+    const source = await verifyEvidence(input({ body: sourceBody, changedFiles: ["src/components/slider/slider.ts"] }));
     expect(source.ok, source.gaps.join("\n")).toBe(true);
   });
 
   test("preserves the valid side when the other direct-check package read throws", async () => {
     const changedFiles = ["browser-checks/tooltip-rtl.pw.ts"];
-    const body = gateLog(text => text.replace("Lane: core", "Lane: fast"));
+    const body = gateLog(text => text.replace("Lane: core", "Lane: fast"), changedFiles);
     const result = await verifyEvidence(input({
       body,
       changedFiles,
@@ -215,7 +238,7 @@ describe("merge evidence", () => {
 
   test("requires a base direct check when the head reuses its script name for another file", async () => {
     const changedFiles = ["browser-checks/tooltip-rtl.pw.ts"];
-    const body = gateLog(text => text.replace("Lane: core", "Lane: fast"));
+    const body = gateLog(text => text.replace("Lane: core", "Lane: fast"), changedFiles);
     const readPackageJson = (ref: string) => ({
       scripts: {
         "tooltip-rtl:check": ref === fixture.head
@@ -279,7 +302,7 @@ describe("merge evidence", () => {
 
   test("refuses a red gate log row and Result: fail", async () => {
     const body = gateLog(text => text
-      .replace("| tests | `bun test` | pass | 120 |", "| tests | `bun test` | fail | 120 |")
+      .replace("| tests | `bun test --isolate` | pass | 120 |", "| tests | `bun test --isolate` | fail | 120 |")
       .replace("Result: pass", "Result: fail"));
     const result = await verifyEvidence(input({ body }));
     expect(result.ok).toBe(false);
@@ -479,34 +502,32 @@ describe("merge evidence", () => {
     expect(nextAllowed.ok, nextAllowed.gaps.join("\n")).toBe(true);
   });
 
-  test("refuses a gate log missing rows for required guard-checks picks via verifyGateLogCoverage", async () => {
-    // Modeled on PR #2013 log 7901946106: full `bun test` passed, but three
-    // guard-checks picks (`bun test test/build`, `bun test test/styles`, and
-    // `bun test test/styles/fab-styles.test.ts`) had no rows.
-    const missingThree = gateLog(text =>
+  test("accepts passing full bun test --isolate for unit subsets and refuses missing unit subsets when full bun test --isolate did not pass", async () => {
+    // Full `bun test --isolate` covers unit subsets (`bun test --isolate test/build`,
+    // `bun test --isolate test/styles`, `bun test --isolate test/styles/fab-styles.test.ts`)
+    // without re-running them.
+    const changedFiles = ["src/styles/components/_fab.scss", "test/styles/fab-styles.test.ts"];
+    const fullBunTestCoversSubsets = gateLog(text =>
       text
         .replace("Lane: core", "Lane: fast")
-        .replace("| tests | `bun test test/build` | pass | 3 |\n", "")
+        .replace("| tests | `bun test --isolate test/build` | pass | 3 |\n", "")
         .replace(
           "| browser | `bun run core:check` | pass | 210 |",
           "| package | `bun run styles-package:check` | pass | 10 |\n| package | `bun run combined-stylesheet-pins:check` | pass | 1 |\n| browser | `bun run forced-colors-edges:check` | n/a: covered by Full CI 12345678 | 0 |\n| browser | `bun run core:check` | pass | 210 |",
         ),
+      changedFiles,
     );
-    const changedFiles = ["src/styles/components/_fab.scss", "test/styles/fab-styles.test.ts"];
-    const refused = await verifyEvidence(input({ body: missingThree, changedFiles }));
+    const covered = await verifyEvidence(input({ body: fullBunTestCoversSubsets, changedFiles }));
+    expect(covered.ok, covered.gaps.join("\n")).toBe(true);
+
+    // Without full `bun test --isolate`, missing any of the three subset picks is still refused.
+    const withoutFullBunTest = fullBunTestCoversSubsets.replace("| tests | `bun test --isolate` | pass | 120 |\n", "");
+    const refused = await verifyEvidence(input({ body: withoutFullBunTest, changedFiles }));
     expect(refused.ok).toBe(false);
     const gapText = refused.gaps.join("\n");
-    expect(gapText).toContain("bun test test/build");
-    expect(gapText).toContain("bun test test/styles");
-    expect(gapText).toContain("bun test test/styles/fab-styles.test.ts");
-
-    // Adding rows for all three picks passes.
-    const complete = missingThree.replace(
-      "| tests | `bun test` | pass | 120 |",
-      "| tests | `bun test test/build` | pass | 3 |\n| tests | `bun test test/styles` | pass | 2 |\n| tests | `bun test test/styles/fab-styles.test.ts` | pass | 1 |\n| tests | `bun test` | pass | 120 |",
-    );
-    const ok = await verifyEvidence(input({ body: complete, changedFiles }));
-    expect(ok.ok, ok.gaps.join("\n")).toBe(true);
+    expect(gapText).toContain("bun test --isolate test/build");
+    expect(gapText).toContain("bun test --isolate test/styles");
+    expect(gapText).toContain("bun test --isolate test/styles/fab-styles.test.ts");
   });
 
   test("refuses a named full CI run that is red, for another head, not the CI workflow, or without the full job families", async () => {
@@ -1052,9 +1073,9 @@ describe("merge evidence", () => {
       },
     );
     const commands = jobs.map(j => j.command);
-    expect(commands).not.toContain("bun test test/scripts/reference-resolver/select.test.ts");
-    expect(commands).not.toContain("bun test test/scripts/old-name.test.ts");
-    expect(commands).toContain("bun test test/scripts/new-name.test.ts");
+    expect(commands).not.toContain("bun test --isolate test/scripts/reference-resolver/select.test.ts");
+    expect(commands).not.toContain("bun test --isolate test/scripts/old-name.test.ts");
+    expect(commands).toContain("bun test --isolate test/scripts/new-name.test.ts");
 
     // End-to-end via main(): a removed test file in pulls/{pr}/files is excluded from required picks.
     await withMockGitHub(
@@ -1075,20 +1096,28 @@ describe("merge evidence", () => {
       },
     );
 
-    // End-to-end via main(): a renamed test file excludes its previous path but STILL requires its new path.
+    // End-to-end via main(): without full `bun test`, a renamed test file excludes its previous path but STILL requires its new path.
     const renamedFiles = [
       { filename: "src/components/button/button.ts", status: "modified" },
       { filename: "test/scripts/new-name.test.ts", previous_filename: "test/scripts/old-name.test.ts", status: "renamed" },
     ];
+    const withoutFullBunTest = gateLog(body => body.replace("Lane: core", "Lane: fast").replace("| tests | `bun test --isolate` | pass | 120 |\n", ""));
     await withMockGitHub(
-      defaultMockHandler({ filesResponse: () => Response.json(renamedFiles) }),
+      defaultMockHandler({
+        filesResponse: () => Response.json(renamedFiles),
+        commentsOverride: [
+          { ...clone(fixture.comments[0]), body: withoutFullBunTest },
+          clone(fixture.comments[1]),
+          clone(fixture.comments[2]),
+        ],
+      }),
       async (env, calls) => {
         expect(await main(env)).toBe(0);
         const post = calls.find(c => c.method === "POST" && c.path.includes(`/statuses/${fixture.head}`));
         expect(post?.body).toMatchObject({
           state: "failure",
           context: "merge-evidence",
-          description: expect.stringContaining("bun test test/scripts/new-name.test.ts"),
+          description: expect.stringContaining("bun test --isolate test/scripts/new-name.test.ts"),
         });
       },
     );
@@ -1097,7 +1126,7 @@ describe("merge evidence", () => {
         .replace("Lane: core", "Lane: fast")
         .replace(
           "| --- | --- | --- | ---: |",
-          "| --- | --- | --- | ---: |\n| tests | `bun test test/scripts/new-name.test.ts` | pass | 0 |",
+          "| --- | --- | --- | ---: |\n| tests | `bun test --isolate test/scripts/new-name.test.ts` | pass | 0 |",
         ),
     );
     await withMockGitHub(
@@ -2712,8 +2741,8 @@ describe("merge evidence", () => {
       "| static | `bun run public-names:check` | pass | 1 |",
       "| static | `bun run prefix:check` | pass | 1 |",
       `| static | \`CHANGELOG_BASE=${baseMain} CHANGELOG_BASE_REF=main CHANGELOG_HEAD=${patchHead} bun run changelog:check\` | pass | 1 |`,
-      "| tests | `bun test test/build` | pass | 5 |",
-      "| tests | `bun test test/styles` | pass | 4 |",
+      "| tests | `bun test --isolate test/build` | pass | 5 |",
+      "| tests | `bun test --isolate test/styles` | pass | 4 |",
       "| package | `bun run styles-package:check` | pass | 2 |",
       "| package | `bun run combined-stylesheet-pins:check` | pass | 2 |",
       "| browser | `bun run forced-colors-edges:check` | n/a: covered by Full CI 50725000000 | 0 |",
@@ -3827,7 +3856,7 @@ describe("history-only sync exemption (item 7)", () => {
       ["static", "bun run public-names:check"],
       ["static", "bun run prefix:check"],
       ["static", `CHANGELOG_BASE=${base} CHANGELOG_BASE_REF=next CHANGELOG_HEAD=${head} bun run changelog:check`],
-      ["tests", "bun test test/build"],
+      ["tests", "bun test --isolate test/build"],
     ];
     const gate = {
       id: 701, user: { login: "floor" }, author_association: "OWNER", created_at: "2026-12-23T16:00:00Z",
