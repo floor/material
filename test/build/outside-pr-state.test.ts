@@ -939,6 +939,117 @@ describe("outside PR delivery", () => {
     });
   }
 
+  test("posts one claim comment on reserve, never repeats it, updates on a second PR and on end, and skips on read error", async () => {
+    const claimedPr = { ...pr, number: 42, body: "Fixes #7", user: { login: "alice", type: "User" } };
+    const secondPr = {
+      ...pr,
+      number: 43,
+      body: "Fixes #7",
+      user: { login: "bob", type: "User" },
+      head: { sha: "e".repeat(40), ref: "fix-two", repo: { id: 3 } },
+    };
+    const issueComments: Array<{ id: number; body: string; created_at: string; user: { login: string; type: string } }> = [];
+    let openPulls: TestPull[] = [claimedPr];
+    let pr42State: TestPull = claimedPr;
+    let issueLabels: Array<{ name: string }> = [];
+    let failCommentRead = false;
+    const commentWrites: Array<[string, string, unknown]> = [];
+
+    const { api } = fixture([claimedPr]);
+    const wrapped = async (path: string, method = "GET", data?: unknown) => {
+      const route = path.split("?")[0];
+      if (method === "GET" && route === "pulls") return Response.json(openPulls);
+      if (method === "GET" && route === "pulls/42") return Response.json(pr42State);
+      if (method === "GET" && route === "pulls/43") return Response.json(secondPr);
+      if (method === "GET" && route === "pulls/43/commits") return Response.json([{ ...commit, sha: secondPr.head.sha }]);
+      if (method === "GET" && route === "pulls/43/reviews") return Response.json([]);
+      if (method === "GET" && route === "issues/43/comments") return Response.json([]);
+      if (method === "GET" && route === "issues/7") {
+        return Response.json({ number: 7, state: "open", labels: issueLabels });
+      }
+      if (method === "GET" && path.startsWith("issues?") && path.includes("labels=")) {
+        return Response.json(issueLabels.some(l => l.name === "outside/claimed")
+          ? [{ number: 7, state: "open", labels: issueLabels }]
+          : []);
+      }
+      if (method === "GET" && route === "issues/7/comments") {
+        if (failCommentRead) throw new Error("GET issues/7/comments returned 500");
+        return Response.json(issueComments);
+      }
+      if (method === "POST" && route === "issues/7/labels") {
+        issueLabels = [{ name: "outside/claimed" }];
+        return Response.json({});
+      }
+      if (method === "DELETE" && route === "issues/7/labels/outside%2Fclaimed") {
+        issueLabels = [];
+        return Response.json({});
+      }
+      if (method === "POST" && route === "issues/7/comments") {
+        commentWrites.push([method, route, data]);
+        issueComments.push({
+          id: 900 + issueComments.length,
+          body: (data as { body: string }).body,
+          created_at: at(1),
+          user: { login: "github-actions[bot]", type: "Bot" },
+        });
+        return Response.json({});
+      }
+      if (method === "PATCH" && route.startsWith("issues/comments/")) {
+        commentWrites.push([method, route, data]);
+        const id = Number(route.slice("issues/comments/".length));
+        const target = issueComments.find(c => c.id === id);
+        if (target) target.body = (data as { body: string }).body;
+        return Response.json({});
+      }
+      return api(path, method, data);
+    };
+
+    // 1. Reserve: posts one comment with plain login (no @) and hidden marker.
+    await reconcile(wrapped, "workflow_run", { workflow_run: signal }, now);
+    expect(issueComments).toHaveLength(1);
+    expect(issueComments[0]!.body).toContain("This one is taken: alice is working on it in #42.");
+    expect(issueComments[0]!.body).not.toContain("@alice");
+    expect(issueComments[0]!.body).toContain("<!-- outside-claim -->");
+
+    // 2. Reserve again: no second comment and no unnecessary PATCH.
+    commentWrites.length = 0;
+    await reconcile(wrapped, "workflow_run", { workflow_run: signal }, now);
+    expect(issueComments).toHaveLength(1);
+    expect(commentWrites).toEqual([]);
+
+    // 3. Second PR on the same issue: still one comment; when first closes without landing, updates to #43.
+    openPulls = [claimedPr, secondPr];
+    await reconcile(wrapped, "workflow_run", { workflow_run: signal }, now);
+    expect(issueComments).toHaveLength(1);
+    expect(commentWrites).toEqual([]);
+
+    pr42State = { ...claimedPr, state: "closed", merged: false };
+    openPulls = [secondPr];
+    await reconcile(wrapped, "workflow_run", { workflow_run: signal }, now);
+    expect(issueComments).toHaveLength(1);
+    expect(commentWrites).toEqual([
+      ["PATCH", "issues/comments/900", { body: expect.stringContaining("This one is taken: bob is working on it in #43.") }],
+    ]);
+
+    // 4. End without landing: updates the same comment to "This one is free again."
+    commentWrites.length = 0;
+    openPulls = [];
+    await reconcile(wrapped, "workflow_run", { workflow_run: signal }, now);
+    expect(issueComments).toHaveLength(1);
+    expect(commentWrites).toEqual([
+      ["PATCH", "issues/comments/900", { body: expect.stringContaining("This one is free again.") }],
+    ]);
+
+    // 5. Read error: writes nothing at all on issue comments (never duplicates).
+    commentWrites.length = 0;
+    failCommentRead = true;
+    pr42State = claimedPr;
+    openPulls = [claimedPr];
+    await reconcile(wrapped, "workflow_run", { workflow_run: signal }, now);
+    expect(commentWrites).toEqual([]);
+    expect(issueLabels).toEqual([{ name: "outside/claimed" }]);
+  });
+
   test("one broken PR in a sweep does not stop reconciling the remaining PRs, skips claim removals, and fails at the end", async () => {
     const secondHead = "e".repeat(40);
     const secondPr = { ...pr, number: 43, body: "Fixes #9", head: { sha: secondHead, ref: "fix-two", repo: { id: 3 } } };
