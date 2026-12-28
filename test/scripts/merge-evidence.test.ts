@@ -2335,11 +2335,30 @@ describe("merge evidence", () => {
         const post = calls.find(c => c.method === "POST" && c.path.includes(`/statuses/${fixture.head}`));
         expect((post?.body as { state?: string; description?: string })?.state).toBe("failure");
         expect((post?.body as { description?: string })?.description).toContain("#500");
-        expect((post?.body as { description?: string })?.description).toContain("re-run merge-evidence");
+        expect((post?.body as { description?: string })?.description).toContain("comment or push to check again");
       },
     );
 
-    // 2. GraphQL failure reading closingIssuesReferences fails closed with pending, never silently empty.
+    // 2. A pull request number in our title like (#2353) is ignored when GET issues/2353 reports pull_request.
+    await withMockGitHub(
+      (req, url) => {
+        if (url.pathname.endsWith("/issues/2353")) {
+          return Response.json({ number: 2353, state: "closed", pull_request: {} });
+        }
+        return defaultMockHandler({
+          pullResponses: () => Response.json({ ...clone(fixture.pull), title: "fix(chip): cherry-pick guard (#2353)", body: "" }),
+          openPullsResponse: () => Response.json([clone(fixture.pull), { ...openOutside, body: "Fixes #2353" }]),
+        })(req, url);
+      },
+      async (env, calls) => {
+        const code = await main(env);
+        expect(code).toBe(0);
+        const post = calls.find(c => c.method === "POST" && c.path.includes(`/statuses/${fixture.head}`));
+        expect((post?.body as { state?: string })?.state).toBe("success");
+      },
+    );
+
+    // 3. GraphQL failure reading closingIssuesReferences fails closed with pending, never silently empty.
     let attempts = 0;
     await withMockGitHub(
       (req, url, calls) => {

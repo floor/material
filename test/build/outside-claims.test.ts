@@ -1,15 +1,18 @@
 // test/build/outside-claims.test.ts
 import { expect, test } from "bun:test";
 import {
+  CLOSING_ISSUES_QUERY,
   MAX_FIXED_ISSUES,
   MAX_LINKED_ISSUES,
   carriedPullNumbers,
   checkOutsideClaims,
   fixedIssueNumbers,
   fixedIssueResult,
+  isClaimExemptPull,
   linkedIssueNumbers,
   linkedIssueResult,
   outsideClaimConflict,
+  parseClosingIssuesReferencesResponse,
 } from "../../scripts/outside-claims";
 
 const ours = {
@@ -129,7 +132,7 @@ test("our PR fixing an issue with an open outside PR fails with one line naming 
     [ours, { ...outside, body: "Closes #7" }],
     new Set([7]),
   );
-  expect(conflict).toBe('Fixes #7 with open outside PR #500; merge their branch into ours with "Carries #500", or once it closes comment to re-run merge-evidence.');
+  expect(conflict).toBe('Fixes #7 with open outside PR #500; merge their branch into ours with "Carries #500", or comment or push to check again.');
   expect(conflict?.includes("\n")).toBe(false);
   expect(conflict).toContain("#500");
   expect(conflict).toContain("Carries #500");
@@ -156,11 +159,10 @@ test("late outside/claimed label still blocks unless the outside PR is waiting o
 test("'Carries #N' passes only when our branch contains #N's HEAD commit", () => {
   const outsideHead = "9".repeat(40);
   const open = [ours, { ...outside, head: { sha: outsideHead }, body: "Fixes #7" }];
-  // Without #500's HEAD in our branch (e.g. prose only or cherry-picked with a new SHA), Carries #500 does not pass.
+  // Without #500's HEAD in our branch (e.g. contributor pushed a newer head or prose only), Carries #500 asks to merge their latest head.
   const withoutHead = outsideClaimConflict({ ...ours, body: "Fixes #7\n\nCarries #500" }, open, new Set([7]));
-  expect(withoutHead).toContain("merge their branch into ours");
-  expect(withoutHead).toContain("comment to re-run merge-evidence");
-  expect(outsideClaimConflict({ ...ours, body: "Fixes #7\n\nCarries #500" }, open, new Set([7]), "floor/material", new Set(["8".repeat(40)]))).toContain("#500");
+  expect(withoutHead).toBe('Fixes #7 with open outside PR #500; merge their latest head (9999999), or comment or push to check again.');
+  expect(outsideClaimConflict({ ...ours, body: "Fixes #7\n\nCarries #500" }, open, new Set([7]), "floor/material", new Set(["8".repeat(40)]))).toContain("merge their latest head (9999999)");
   // When #500's HEAD commit is in our branch, Carries #500 passes.
   expect(outsideClaimConflict({ ...ours, body: "Fixes #7\n\nCarries #500" }, open, new Set([7]), "floor/material", new Set([outsideHead]))).toBeNull();
   expect(outsideClaimConflict({ ...ours, body: "Fixes #7\n\nCarries #500" }, open, new Set(), "floor/material", new Set([outsideHead]))).toBeNull();
@@ -187,19 +189,59 @@ test("the outside/claimed label and open pulls edge cases", () => {
   expect(outsideClaimConflict({ ...outside, body: "Fixes #7" }, [{ ...ours, body: "Fixes #7" }], new Set([7]))).toBeNull();
 });
 
-test("release promotions and forward merges from main into next pass despite an open outside claim", () => {
+test("release promotions into main and release-bot forward merges into next pass, while ordinary PRs named forward-merge are checked", () => {
   const release = {
     ...ours,
     base: { ref: "main", repo: { full_name: "floor/material" } },
     head: { ref: "release/3.24.0" },
     body: "Fixes #7",
   };
-  const forwardMerge = {
+  const botForwardMerge = {
     ...ours,
+    user: { login: "github-actions[bot]", type: "Bot" },
     base: { ref: "next", repo: { full_name: "floor/material" } },
-    head: { ref: "forward-merge/v3.23.16" },
+    head: { ref: "forward-merge/v3.23.16", repo: { full_name: "floor/material" } },
     body: "Fixes #7",
   };
+  const ordinaryForwardMerge = {
+    ...ours,
+    user: { login: "floor", type: "User" },
+    base: { ref: "next", repo: { full_name: "floor/material" } },
+    head: { ref: "forward-merge/3.0.0", repo: { full_name: "floor/material" } },
+    body: "Fixes #7",
+  };
+  expect(isClaimExemptPull(release)).toBe(true);
+  expect(isClaimExemptPull(botForwardMerge)).toBe(true);
+  expect(isClaimExemptPull(ordinaryForwardMerge)).toBe(false);
   expect(checkOutsideClaims(release, [{ ...outside, body: "Fixes #7" }], new Set([7]))).toEqual({ conflict: null, notices: [] });
-  expect(checkOutsideClaims(forwardMerge, [{ ...outside, body: "Fixes #7" }], new Set([7]))).toEqual({ conflict: null, notices: [] });
+  expect(checkOutsideClaims(botForwardMerge, [{ ...outside, body: "Fixes #7" }], new Set([7]))).toEqual({ conflict: null, notices: [] });
+  expect(checkOutsideClaims(ordinaryForwardMerge, [{ ...outside, body: "Fixes #7" }], new Set([7])).conflict).toContain("#500");
+});
+
+test("a pull request number in our title like (#2353) is ignored once filtered to confirmed issues", () => {
+  const prTitle = { ...ours, title: "fix(chip): cherry-pick guard (#2353)", body: "" };
+  const outsideLinkingSameNumber = { ...outside, body: "Fixes #2353" };
+  expect(checkOutsideClaims(prTitle, [outsideLinkingSameNumber], new Set([2353]), "floor/material", new Set(), new Set())).toEqual({
+    conflict: null,
+    notices: [],
+  });
+  expect(checkOutsideClaims(prTitle, [outsideLinkingSameNumber], new Set([2353]), "floor/material", new Set(), new Set([2353])).conflict).toContain("#500");
+});
+
+test("shared closingIssuesReferences GraphQL parser keeps same-repo issues and throws on malformed payloads", () => {
+  expect(CLOSING_ISSUES_QUERY).toContain("closingIssuesReferences");
+  expect(parseClosingIssuesReferencesResponse({
+    repository: {
+      pullRequest: {
+        closingIssuesReferences: {
+          nodes: [
+            { number: 7, repository: { nameWithOwner: "floor/material" } },
+            { number: 8, repository: { nameWithOwner: "other/repo" } },
+          ],
+        },
+      },
+    },
+  }, 500, "floor/material")).toEqual([7]);
+  expect(parseClosingIssuesReferencesResponse({ repository: { pullRequest: null } }, 500, "floor/material")).toEqual([]);
+  expect(() => parseClosingIssuesReferencesResponse({ repository: {} }, 500, "floor/material")).toThrow(/closingIssuesReferences/);
 });

@@ -1,7 +1,7 @@
 // Events are wake-ups only. Reconcile from the base repository even if a
 // delayed signal arrives after a newer review, CI run or push.
 import { isIgnoredCiLabelRun, isOutsideContributor, isTeamLogin, matchesPullRequestRun, readCommitAgentTrailer, requiresOutsideCommitTrailer } from "./main-ci-proof";
-import { CLAIM_LABEL, WAITING_ON_AUTHOR_LABEL, carriedPullNumbers, checkOutsideClaims, fixedIssueResult, isClaimExemptPull, linkedIssueResult, overLimitNotice } from "./outside-claims";
+import { CLAIM_LABEL, CLOSING_ISSUES_QUERY, WAITING_ON_AUTHOR_LABEL, carriedPullNumbers, checkOutsideClaims, fixedIssueResult, isClaimExemptPull, linkedIssueResult, overLimitNotice, parseClosingIssuesReferencesResponse } from "./outside-claims";
 import { detectLab } from "./release-on-merge";
 
 const repository = "floor/material";
@@ -23,7 +23,7 @@ interface Pull {
   created_at: string;
   labels: { name: string }[];
   base: { ref?: string; repo: { full_name: string } };
-  head: { sha: string; ref: string; repo: { id: number } | null };
+  head: { sha: string; ref: string; repo: { id: number; full_name?: string } | null };
   body?: string | null;
   title?: string | null;
   closingIssuesReferences?: number[];
@@ -266,12 +266,13 @@ async function readIssue(api: Request, cache: Map<number, IssueInfo | null>, num
   }
 }
 
-async function addClaim(api: Request, cache: Map<number, IssueInfo | null>, number: number) {
+async function addClaim(api: Request, cache: Map<number, IssueInfo | null>, number: number): Promise<boolean> {
   const issue = await readIssue(api, cache, number);
   // The issues endpoint also returns pull requests; links to either are data.
-  if (!issue || issue.pull_request || issue.state === "closed") return;
-  if ((issue.labels ?? []).some(label => label.name === CLAIM_LABEL)) return;
+  if (!issue || issue.pull_request || issue.state === "closed") return false;
+  if ((issue.labels ?? []).some(label => label.name === CLAIM_LABEL)) return false;
   await api(`issues/${number}/labels`, "POST", { labels: [CLAIM_LABEL] });
+  return true;
 }
 
 async function removeClaim(api: Request, number: number, issue: IssueInfo) {
@@ -359,6 +360,7 @@ async function reconcileClaims(
   errors: string[],
 ) {
   const desired = new Set<number>();
+  const outsideLinked = new Set<number>();
   const openPullsWithRefs: Pull[] = [];
   // A failed read anywhere in this run means desired may be incomplete: never remove claims.
   let skipRemovals = errors.length > 0;
@@ -377,6 +379,7 @@ async function reconcileClaims(
         console.log(`outside claims: ${overLimitNotice(pr.number)}`);
         continue;
       }
+      for (const number of links.issues) outsideLinked.add(number);
       if (!detail && (pr.labels ?? []).some(label => label.name === WAITING_ON_AUTHOR_LABEL)) {
         detail = await loadClaimDetail(api, pr, now);
         details.set(pr.number, detail);
@@ -401,20 +404,37 @@ async function reconcileClaims(
     labeledNumbers.add(issue.number);
     if (!skipRemovals && !desired.has(issue.number)) await removeClaim(api, issue.number, issue);
   }
+  const addedClaims = new Set<number>();
   for (const number of desired) {
     if (labeledNumbers.has(number)) continue;
-    await addClaim(api, cache, number);
+    if (await addClaim(api, cache, number)) addedClaims.add(number);
   }
-  if (!sweep) return;
+  if (!sweep && !addedClaims.size) return;
+  const activeClaims = skipRemovals ? new Set([...labeledNumbers, ...desired]) : desired;
   for (const pr of openPullsWithRefs) {
-    if (pr.state !== "open" || outside(pr) || isClaimExemptPull(pr)) continue;
+    if (pr.state !== "open" || outside(pr) || isClaimExemptPull(pr, repository)) continue;
     const fixed = fixedIssueResult(pr.body, pr.title);
     if (!fixed.overLimit && !fixed.issues.size) continue;
     try {
+      const confirmedIssues = new Set<number>();
+      if (!fixed.overLimit) {
+        for (const number of fixed.issues) {
+          if (!outsideLinked.has(number)) continue;
+          const issue = await readIssue(api, cache, number);
+          if (issue && !issue.pull_request) confirmedIssues.add(number);
+        }
+      }
       const branchCommits = carriedPullNumbers(pr.body).size > 0
         ? new Set((await list<Commit>(api, `pulls/${pr.number}/commits`)).map(commit => commit.sha))
         : new Set<string>();
-      const check = checkOutsideClaims(pr, openPullsWithRefs, desired, repository, branchCommits);
+      const check = checkOutsideClaims(
+        pr,
+        openPullsWithRefs,
+        activeClaims,
+        repository,
+        branchCommits,
+        fixed.overLimit ? undefined : confirmedIssues,
+      );
       if (check.conflict) await failMergeEvidence(api, pr.head.sha, check.conflict);
     } catch (error) {
       errors.push(`PR #${pr.number} claim check: ${errorMessage(error)}`);
@@ -430,27 +450,8 @@ interface Queue { number: number; body: string; title: string }
 
 async function readClosingIssuesReferences(api: Request, number: number): Promise<number[]> {
   const [owner, name] = repository.split("/");
-  const data = await graphql(
-    api,
-    `query($owner: String!, $name: String!, $number: Int!) {
-      repository(owner: $owner, name: $name) {
-        pullRequest(number: $number) {
-          closingIssuesReferences(first: 10) {
-            nodes { number repository { nameWithOwner } }
-          }
-        }
-      }
-    }`,
-    { owner, name, number },
-  );
-  const prData = data?.repository?.pullRequest;
-  if (prData === null) return [];
-  const nodes = prData?.closingIssuesReferences?.nodes;
-  if (!Array.isArray(nodes)) throw new Error(`Could not read closingIssuesReferences for PR #${number}`);
-  return nodes
-    .filter((node: { number?: unknown; repository?: { nameWithOwner?: string } }) =>
-      typeof node?.number === "number" && (!node.repository?.nameWithOwner || node.repository.nameWithOwner === repository))
-    .map((node: { number: number }) => node.number);
+  const data = await graphql(api, CLOSING_ISSUES_QUERY, { owner, name, number });
+  return parseClosingIssuesReferencesResponse(data, number, repository);
 }
 
 async function graphql(api: Request, query: string, variables = {}) {
