@@ -662,6 +662,41 @@ export const resolveThemeCorePaths = async (
   return [...resolved].sort();
 };
 
+/** Synchronous variant of resolveThemeCorePaths for local git readers. */
+export const resolveThemeCorePathsSync = (
+  readBaseFile: (path: string) => string | null,
+): string[] => {
+  const entry = "scripts/generate-themes.ts";
+  const entryText = readBaseFile(entry);
+  if (entryText === null) throw new Error(`${entry} could not be read at base`);
+  const resolved = new Set<string>();
+  const visited = new Set<string>([entry]);
+  const queue: { path: string; text: string }[] = [{ path: entry, text: entryText }];
+  while (queue.length > 0) {
+    const current = queue.pop()!;
+    for (const match of current.text.matchAll(RELATIVE_IMPORT)) {
+      const spec = match[1]!;
+      if (!spec.startsWith(".")) continue;
+      const base = posix.normalize(posix.join(posix.dirname(current.path), spec));
+      if (base !== "src/theme" && !base.startsWith("src/theme/")) continue;
+      const hasExt = /\.(?:ts|tsx|js|mjs)$/.test(base);
+      const candidates = hasExt
+        ? [base]
+        : [`${base}.ts`, `${base}.tsx`, `${base}.js`, `${base}.mjs`, `${base}/index.ts`, `${base}/index.js`];
+      for (const candidate of candidates) {
+        if (visited.has(candidate)) break;
+        const text = readBaseFile(candidate);
+        if (text === null) continue;
+        visited.add(candidate);
+        resolved.add(candidate);
+        queue.push({ path: candidate, text });
+        break;
+      }
+    }
+  }
+  return [...resolved].sort();
+};
+
 const LANE_RANK: Record<string, number> = { fast: 1, core: 2 };
 const stricterLane = (derived: "fast" | "core", logged: "fast" | "core"): "fast" | "core" =>
   LANE_RANK[derived]! >= LANE_RANK[logged]! ? derived : logged;
@@ -1253,6 +1288,7 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
           headCiFiles,
           headCiFilesPending,
           headScripts: effectiveCoverage.headScripts,
+          requiredLane: historyOnlyValid ? "core" : undefined,
           changedFiles: historyOnlyValid ? undefined : changedFiles,
           extraCorePaths: historyOnlyValid ? undefined : input.extraCorePaths,
         });

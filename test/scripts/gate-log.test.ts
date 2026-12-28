@@ -991,7 +991,7 @@ if (path.endsWith("/actions/runs/50707464547")) {
         if (res.exitCode !== 0) throw new Error(res.stderr.toString());
         return res.stdout.toString().trim();
       };
-      git("init", "-q", "-b", "main");
+      git("init", "-q", "-b", "next");
       mkdirSync(join(dir, "scripts"), { recursive: true });
       writeFileSync(join(dir, "scripts/generate-themes.ts"), "export {};\n");
       writeFileSync(join(dir, "package.json"), JSON.stringify({
@@ -1158,7 +1158,7 @@ if (path.endsWith("/actions/runs/50707464547")) {
         if (res.exitCode !== 0) throw new Error(res.stderr.toString());
         return res.stdout.toString().trim();
       };
-      git("init", "-q", "-b", "main");
+      git("init", "-q", "-b", "next");
       mkdirSync(join(dir, "src/components/button"), { recursive: true });
       mkdirSync(join(dir, "scripts"), { recursive: true });
       writeFileSync(join(dir, "scripts/generate-themes.ts"), "export {};\n");
@@ -1252,9 +1252,32 @@ if (path.endsWith("/actions/runs/50707464547")) {
       const lastDetail = hidden.length ? `detail 35 ${hidden[0]}` : "detail 35";
       const refusedScript = join(dir, "refused.sh");
       writeFileSync(refusedScript, `printf '%s\\n' "$MTRL_TEST_REFUSAL" ${details} "$MTRL_TEST_REFUSAL_TAIL" >&2\nexit 2\n`);
+      const gitEnv = {
+        ...process.env,
+        GIT_AUTHOR_NAME: "Fixture",
+        GIT_AUTHOR_EMAIL: "fixture@example.com",
+        GIT_COMMITTER_NAME: "Fixture",
+        GIT_COMMITTER_EMAIL: "fixture@example.com",
+      };
+      const git = (...args: string[]) => {
+        const res = Bun.spawnSync(["git", ...args], { cwd: dir, env: gitEnv, stdout: "pipe", stderr: "pipe" });
+        if (res.exitCode !== 0) throw new Error(res.stderr.toString());
+        return res.stdout.toString().trim();
+      };
+      git("init", "-q", "-b", "next");
+      mkdirSync(join(dir, "scripts"), { recursive: true });
+      writeFileSync(join(dir, "scripts/generate-themes.ts"), "export {};\n");
+      writeFileSync(join(dir, "README.md"), "base\n");
+      git("add", "scripts/generate-themes.ts", "README.md");
+      git("commit", "-q", "-m", "base");
+      const baseSha = git("rev-parse", "HEAD");
+      writeFileSync(join(dir, "README.md"), "changed\n");
+      git("add", "README.md");
+      git("commit", "-q", "-m", "fast change");
+      const headSha = git("rev-parse", "HEAD");
       const plan: GuardPlan = {
-        base: checkoutHead(),
-        head: checkoutHead(),
+        base: baseSha,
+        head: headSha,
         jobs: [{ check: "lint", command: 'sh "$MTRL_TEST_REFUSED_SCRIPT"', engine: null }],
       };
       const planPath = join(dir, "plan.json");
@@ -1263,6 +1286,7 @@ if (path.endsWith("/actions/runs/50707464547")) {
 
       const script = resolve(import.meta.dir, "../../scripts/gate-log.ts");
       const runRes = Bun.spawnSync(["bun", "run", script, "run", "--plan", planPath, "--out", runsPath], {
+        cwd: dir,
         env: {
           ...process.env,
           MTRL_TEST_REFUSED_SCRIPT: refusedScript,
@@ -1283,7 +1307,7 @@ if (path.endsWith("/actions/runs/50707464547")) {
       const renderRes = Bun.spawnSync([
         "bun", "run", script, "render", "--plan", planPath, "--runs", runsPath,
         "--lane", "fast", "--size", "own 0 B", "--agent", "Gemini Neon 4 · reviewer",
-      ], { stdout: "pipe", stderr: "pipe" });
+      ], { cwd: dir, stdout: "pipe", stderr: "pipe" });
       expect(renderRes.exitCode, renderRes.stderr.toString()).toBe(0);
       const markdown = renderRes.stdout.toString();
       expect(markdown).toContain(expected);
@@ -1650,6 +1674,118 @@ if (path.endsWith("/actions/runs/50707464547")) {
     }
   });
 
+  test("renderGateLog and verify fail closed on empty files or missing corePaths and require core for 100+ or truncated lists", () => {
+    const baseOptions = {
+      base: BASE,
+      head: HEAD,
+      lane: "fast" as const,
+      rules: RULES,
+      jobs: SAMPLE_JOBS,
+      records: SAMPLE_RECORDS,
+      size: "own 0 B",
+      signature: "**Agent:** Gemini Neon 4 · reviewer",
+    };
+    expect(() => rawRenderGateLog({ ...baseOptions, changedFiles: [] })).toThrow(/changed-file|empty/i);
+    expect(() => rawRenderGateLog({
+      ...baseOptions,
+      changedFiles: ["README.md"],
+      rules: { ...RULES, corePaths: [] },
+    })).toThrow(/corePaths/i);
+    const { corePaths: _corePaths, ...rulesWithoutCorePaths } = RULES;
+    expect(() => rawRenderGateLog({
+      ...baseOptions,
+      changedFiles: ["README.md"],
+      rules: rulesWithoutCorePaths as MergeEvidenceRules,
+    })).toThrow(/corePaths/i);
+
+    const hundredFiles = Array.from({ length: 100 }, (_, index) => `docs/file-${index}.md`);
+    let hundredFailure = "";
+    try {
+      rawRenderGateLog({ ...baseOptions, changedFiles: hundredFiles });
+    } catch (error) {
+      hundredFailure = error instanceof Error ? error.message : String(error);
+    }
+    expect(hundredFailure).toContain("fast");
+    expect(hundredFailure).toContain("core");
+
+    const fastLog = rawRenderGateLog({ ...baseOptions, changedFiles: ["README.extra.md"] });
+    const coreLog = rawRenderGateLog({ ...baseOptions, lane: "core", changedFiles: ["src/core/theme/index.ts"] });
+    for (const countOptions of [{ changedFilesCount: 150 }, { fileCount: 150 }]) {
+      expect(
+        () => rawRenderGateLog({ ...baseOptions, lane: "core", changedFiles: ["README.extra.md"], ...countOptions }),
+        JSON.stringify(countOptions),
+      ).toThrow(/truncated|changed-file/i);
+      expect(
+        () => verifyGateLogCoverage(coreLog, SAMPLE_JOBS, RULES, {
+          changedFiles: ["README.extra.md"],
+          ...countOptions,
+        }),
+        JSON.stringify(countOptions),
+      ).toThrow(/truncated|changed-file/i);
+    }
+
+    const hundredVerify = verifyGateLogCoverage(fastLog, SAMPLE_JOBS, RULES, { changedFiles: hundredFiles });
+    expect(hundredVerify.ok).toBe(false);
+    expect(hundredVerify.gaps.join("\n")).toMatch(/Lane/);
+    expect(hundredVerify.gaps.join("\n")).toContain("fast");
+    expect(hundredVerify.gaps.join("\n")).toContain("core");
+  });
+
+  test("CLI render detects a release base without an explicit --branch", () => {
+    const dir = mkdtempSync(join(tmpdir(), "gate-log-render-release."));
+    try {
+      const gitEnv = {
+        ...process.env,
+        GIT_AUTHOR_NAME: "Fixture",
+        GIT_AUTHOR_EMAIL: "fixture@example.com",
+        GIT_COMMITTER_NAME: "Fixture",
+        GIT_COMMITTER_EMAIL: "fixture@example.com",
+      };
+      const git = (...args: string[]) => {
+        const res = Bun.spawnSync(["git", ...args], { cwd: dir, env: gitEnv, stdout: "pipe", stderr: "pipe" });
+        if (res.exitCode !== 0) throw new Error(res.stderr.toString());
+        return res.stdout.toString().trim();
+      };
+      git("init", "-q", "-b", "main");
+      mkdirSync(join(dir, "scripts"), { recursive: true });
+      writeFileSync(join(dir, "scripts/generate-themes.ts"), "export {};\n");
+      writeFileSync(join(dir, "README.md"), "base\n");
+      git("add", "scripts/generate-themes.ts", "README.md");
+      git("commit", "-q", "-m", "base");
+      const baseSha = git("rev-parse", "HEAD");
+      writeFileSync(join(dir, "README.extra.md"), "changed\n");
+      git("add", "README.extra.md");
+      git("commit", "-q", "-m", "release change");
+      const headSha = git("rev-parse", "HEAD");
+
+      const plan: GuardPlan = {
+        base: baseSha,
+        head: headSha,
+        jobs: [{ check: "bun test test/build", command: "true", engine: null }],
+      };
+      const planPath = join(dir, "plan.json");
+      const runsPath = join(dir, "runs.jsonl");
+      const logPath = join(dir, "log.md");
+      writeFileSync(planPath, JSON.stringify(plan));
+      const script = resolve(import.meta.dir, "../../scripts/gate-log.ts");
+      const runRes = Bun.spawnSync(["bun", "run", script, "run", "--plan", planPath, "--out", runsPath], {
+        cwd: dir,
+        stdout: "pipe",
+        stderr: "pipe",
+      });
+      expect(runRes.exitCode, `${runRes.stdout.toString()}\n${runRes.stderr.toString()}`).toBe(0);
+
+      const res = Bun.spawnSync(
+        ["bun", "run", script, "render", "--plan", planPath, "--runs", runsPath, "--lane", "fast", "--size", "own 0 B", "--agent", "Gemini Neon 4 · reviewer", "--out", logPath],
+        { cwd: dir, stdout: "pipe", stderr: "pipe" },
+      );
+      expect(res.exitCode).not.toBe(0);
+      expect(res.stderr.toString()).toMatch(/release gate log without --full-groups/i);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   test("renderGateLog fails closed when the changed-file list cannot be read", () => {
     for (const missing of [
       { label: "missing list", changedFiles: undefined, rules: RULES },
@@ -1711,7 +1847,7 @@ if (path.endsWith("/actions/runs/50707464547")) {
         if (res.exitCode !== 0) throw new Error(res.stderr.toString());
         return res.stdout.toString().trim();
       };
-      git("init", "-q", "-b", "main");
+      git("init", "-q", "-b", "next");
       mkdirSync(join(dir, "scripts"), { recursive: true });
       writeFileSync(join(dir, "scripts/generate-themes.ts"), "export {};\n");
       writeFileSync(join(dir, "README.md"), "base\n");
@@ -1787,7 +1923,7 @@ if (path.endsWith("/actions/runs/50707464547")) {
         if (res.exitCode !== 0) throw new Error(res.stderr.toString());
         return res.stdout.toString().trim();
       };
-      git("init", "-q", "-b", "main");
+      git("init", "-q", "-b", "next");
       mkdirSync(join(dir, "scripts"), { recursive: true });
       mkdirSync(join(dir, "src/theme"), { recursive: true });
       writeFileSync(join(dir, "scripts/generate-themes.ts"), 'import { value } from "../src/theme/base-only";\nexport { value };\n');

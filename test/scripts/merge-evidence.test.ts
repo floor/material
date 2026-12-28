@@ -4699,11 +4699,22 @@ describe("history-only sync exemption (item 7)", () => {
     expect(passed.reviewerLabs).toEqual(["google", "xai"]);
     expect(passed.historySync?.historyOnly).toBe(true);
 
-    const moved = await verifyEvidence(historyInput({ branchTip: syncFixture.movedTip }));
+    const wrongLaneGate = { ...gate, body: gate.body.replace("Lane: core", "Lane: fast") };
+    const wrongLane = await verifyEvidence(historyInput({ comments: [wrongLaneGate, ...signs] }));
+    expect(wrongLane.ok).toBe(false);
+    expect(wrongLane.gaps.join("\n")).toMatch(/Lane/);
+    expect(wrongLane.gaps.join("\n")).toContain("fast");
+    expect(wrongLane.gaps.join("\n")).toContain("core");
+
+    const moved = await verifyEvidence(historyInput({
+      branchTip: syncFixture.movedTip,
+      changedFiles: ["README.md"],
+    }));
     expect(moved.ok).toBe(false);
     expect(moved.gaps.join("\n")).toMatch(/first parent 111111111111 does not equal the live next tip 777777777777/);
 
     const unrelated = await verifyEvidence(historyInput({
+      changedFiles: ["README.md"],
       historySync: {
         ...historyInput().historySync!,
         releaseProof: {
@@ -4716,6 +4727,7 @@ describe("history-only sync exemption (item 7)", () => {
     expect(unrelated.gaps.join("\n")).toMatch(/is not an ancestor of release\/3\.22\.1/);
 
     const treeChanged = await verifyEvidence(historyInput({
+      changedFiles: ["README.md"],
       historySync: {
         ...historyInput().historySync!,
         replay: { ...historyInput().historySync!.replay, treeEqualsFirstParent: false },
@@ -4724,7 +4736,10 @@ describe("history-only sync exemption (item 7)", () => {
     expect(treeChanged.ok).toBe(false);
     expect(treeChanged.gaps.join("\n")).toMatch(/does not equal first-parent tree/);
 
-    const oneSign = await verifyEvidence(historyInput({ comments: [gate, signs[0]!] }));
+    const oneSign = await verifyEvidence(historyInput({
+      changedFiles: ["README.md"],
+      comments: [gate, signs[0]!],
+    }));
     expect(oneSign.ok).toBe(false);
     expect(oneSign.gaps.join("\n")).toMatch(/need 2 distinct lab\(s\)|needs 2 distinct eligible lab approvals/);
 
@@ -4742,6 +4757,7 @@ describe("history-only sync exemption (item 7)", () => {
 
     // Positive same-repo identity: a null head.repo must not count as the same repo.
     const nullRepo = await verifyEvidence(historyInput({
+      changedFiles: ["README.md"],
       pull: { ...historyInput().pull, head: { ...historyInput().pull.head, repo: null } },
     }));
     expect(nullRepo.ok).toBe(false);
@@ -4751,6 +4767,7 @@ describe("history-only sync exemption (item 7)", () => {
     // A second parent that contributes zero distinct history (a common ancestor of next
     // and release) must not pass verifyEvidence, must not clear content authors, and must fail.
     const redundant = await verifyEvidence(historyInput({
+      changedFiles: ["README.md"],
       historySync: {
         ...historyInput().historySync!,
         replay: { ...historyInput().historySync!.replay, secondParentDistinctHistory: 0 },
@@ -4773,6 +4790,7 @@ describe("history-only sync exemption (item 7)", () => {
     const noCountReplay = clone(historyInput().historySync!.replay);
     delete noCountReplay.secondParentDistinctHistory;
     const unreadableCount = await verifyEvidence(historyInput({
+      changedFiles: ["README.md"],
       historySync: { ...historyInput().historySync!, replay: noCountReplay },
     }));
     expect(unreadableCount.ok).toBe(false);
@@ -4788,7 +4806,10 @@ describe("history-only sync exemption (item 7)", () => {
         .replace(`Next: ${base}`, `Next: ${older}`)
         .replace(`CHANGELOG_BASE=${base}`, `CHANGELOG_BASE=${older}`),
     };
-    const olderBase = await verifyEvidence(historyInput({ comments: [olderGate, ...signs] }));
+    const olderBase = await verifyEvidence(historyInput({
+      changedFiles: ["README.md"],
+      comments: [olderGate, ...signs],
+    }));
     expect(olderBase.ok).toBe(false);
     expect(olderBase.gaps.join("\n")).toMatch(/gate base 999999999999 does not equal the live next tip/);
   });

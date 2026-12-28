@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import rulesJson from "../.github/merge-evidence-rules.json";
 import { renderGateLog, type GateKind, type RenderGateLogOptions } from "./gate-log";
+import { resolveThemeCorePathsSync } from "./merge-evidence";
 
 type Engine = "chromium" | "firefox" | "webkit";
 
@@ -199,6 +200,19 @@ function readDisplay(value: unknown): Display {
   return { lane, size, signature };
 }
 
+const changedFilesBetween = (base: string, head: string): string[] => {
+  const res = Bun.spawnSync(["git", "diff", "--name-only", "--no-renames", `${base}...${head}`], {
+    stdout: "pipe",
+    stderr: "pipe",
+  });
+  if (res.exitCode !== 0) {
+    throw new Error(
+      `ci-receipts: could not read changed files between ${base.slice(0, 12)} and ${head.slice(0, 12)}: ${res.stderr.toString().trim()}`,
+    );
+  }
+  return res.stdout.toString().split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+};
+
 /** Render a compatibility view of the typed receipt. No comments or statuses are written. */
 export function renderCiReceiptV1(receipt: ValidatedReceipt, display: unknown): string {
   if (receipt[receiptBrand] !== true) throw new Error("v1 needs a validated CI receipt");
@@ -212,10 +226,18 @@ export function renderCiReceiptV1(receipt: ValidatedReceipt, display: unknown): 
   const branch = receipt.plan.targetRef.startsWith("refs/heads/")
     ? receipt.plan.targetRef.slice("refs/heads/".length)
     : receipt.plan.targetRef;
+  const readBaseFile = (file: string): string | null => {
+    const res = Bun.spawnSync(["git", "show", `${receipt.plan.base}:${file}`], {
+      stdout: "pipe",
+      stderr: "pipe",
+    });
+    return res.exitCode === 0 ? res.stdout.toString() : null;
+  };
   return renderGateLog({
     lane,
     rules: rulesJson as RenderGateLogOptions["rules"],
-    changedFiles: [],
+    changedFiles: changedFilesBetween(receipt.plan.base, receipt.plan.head),
+    extraCorePaths: resolveThemeCorePathsSync(readBaseFile),
     branch,
     size,
     signature,
