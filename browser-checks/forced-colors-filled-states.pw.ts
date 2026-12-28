@@ -8,16 +8,21 @@
 //   Chromium and WebKit (Firefox does not support `isMobile`): proves
 //   `!(hover: hover && pointer: fine)`, that hover stays off after release,
 //   and that the 3px press border shows. A real touch tap (`touchStart`/
-//   `touchEnd` via CDP) is covered in Chromium only (verifying 3px press during
-//   tap activation and zero sticky hover after `:active` clears); WebKit runs a
-//   mouse press in a mobile viewport, so real touch press is not covered in
-//   WebKit or Firefox;
+//   `touchEnd` via CDP) is covered in Chromium only, where the 3px press is
+//   read in event listeners during tap activation (`mousedown`/`mouseup`/
+//   `click`) — not as a painted frame while the finger is held — alongside a
+//   check after the ripple has faded that `::before` has no opacity transition
+//   and zero sticky hover border after `:active` clears. WebKit runs a mouse
+//   press in a mobile viewport, so real touch press is not covered in WebKit
+//   or Firefox;
 // - keyboard: Tab focus ring stays visible and distinct in all three engines;
 //   holding Space on button and standalone chips shows native `:active` 3px
-//   press alongside the outer focus ring in Chromium and WebKit (Playwright
-//   Firefox `keyboard.down("Space")` does not set native `:active` on `<button>`,
-//   so Firefox verifies focus-ring survival on Space plus simultaneous 3px focus
-//   ring + 3px press via `.mtrl-button--active`);
+//   press alongside the outer focus ring in Chromium and WebKit. Playwright
+//   Firefox `keyboard.down("Space")` does not set native `:active` on
+//   `<button>`, so Firefox verifies focus-ring survival on Space for button
+//   and both chips, checks simultaneous 3px focus ring + 3px press on button
+//   via `.mtrl-button--active`, and skips the Space press check on both chips
+//   (logged explicitly; covered in Chromium and WebKit);
 // - focused + hovered filled & baseline text fields: CanvasText bottom focus
 //   underline stays fully visible on top of the hover inset border;
 // - disabled controls (button, chip, text field) show no rest edge, hover, or press;
@@ -294,7 +299,9 @@ test("filled button, chip, and text-field keep distinct hover, focus, and press 
       await page.keyboard.up("Space");
       check(chipSpaceOutline.width === "3px" && chipSpaceOutline.offset === "2px",
         `${browserName} ${id}: chip focus ring disappeared on Space (${JSON.stringify(chipSpaceOutline)})`);
-      if (!(browserName === "firefox" && !chipSpaceActive)) {
+      if (browserName === "firefox" && !chipSpaceActive) {
+        console.log(`firefox ${id}: skipping chip Space press check because Playwright keyboard.down('Space') does not set native :active on <button> (covered in chromium and webkit).`);
+      } else {
         check(chipSpaceBorder.width === "3px" && chipSpaceBorder.opacity === "1",
           `${browserName} ${id}: chip Space press ::after missing (${JSON.stringify(chipSpaceBorder)})`);
         check(chipSpaceShot !== chipFocusShot, `${browserName} ${id}: chip Space press visually matches focus alone`);
@@ -416,19 +423,26 @@ test("filled button, chip, and text-field keep distinct hover, focus, and press 
         const x = Math.round(box.x + box.width / 2);
         const y = Math.round(box.y + box.height / 2);
         if (cdp) {
-          // Real touch tap via CDP: observe ::before/::after during Blink's
-          // tap `:active` activation window (captured on mousedown/click when
-          // `:active` is true), wait for `:active` to clear, then assert zero
-          // sticky hover border after release.
+          // Real touch tap via CDP: press is read in event listeners
+          // (`mousedown`/`mouseup`/`click`) during Blink's tap `:active`
+          // activation window (not as a painted frame while the finger is
+          // held), then after `:active` and any ripple wave clear we verify
+          // zero sticky hover border and (for button) that `::before` carries
+          // no opacity transition outside the ripple wave.
           await page.evaluate(({ selector, pseudo }) => {
             const el = document.querySelector(selector)!;
             const win = window as unknown as {
-              __touchTap?: { sawPress: boolean; sample: { width: string; style: string; opacity: string } | null };
+              __touchTap?: { sawPress: boolean; sample: { width: string; style: string; opacity: string; transition: string } | null };
             };
             win.__touchTap = { sawPress: false, sample: null };
             const capture = () => {
               const s = getComputedStyle(el, pseudo);
-              const sample = { width: s.borderTopWidth, style: s.borderTopStyle, opacity: s.opacity };
+              const sample = {
+                width: s.borderTopWidth,
+                style: s.borderTopStyle,
+                opacity: s.opacity,
+                transition: `${s.transitionProperty} ${s.transitionDuration}`,
+              };
               if (sample.width === "3px" && sample.style === "solid" && sample.opacity === "1") {
                 win.__touchTap!.sawPress = true;
                 win.__touchTap!.sample = sample;
@@ -436,7 +450,6 @@ test("filled button, chip, and text-field keep distinct hover, focus, and press 
                 win.__touchTap!.sample = sample;
               }
             };
-            el.addEventListener("touchstart", capture, { once: true });
             el.addEventListener("mousedown", capture, { once: true });
             el.addEventListener("mouseup", capture, { once: true });
             el.addEventListener("click", capture, { once: true });
@@ -449,20 +462,29 @@ test("filled button, chip, and text-field keep distinct hover, focus, and press 
           await page.waitForFunction(
             (sel) => {
               const el = document.querySelector(sel);
-              return Boolean(el) && !el!.matches(":active") && !el!.querySelector(":active");
+              if (!el || el.matches(":active") || el.querySelector(":active")) return false;
+              return !el.querySelector(".mtrl-ripple-wave.active:not(.fade-out)");
             },
             selector,
             { timeout: 2000 },
           );
           await settle(page);
           const tap = await page.evaluate(() => (window as unknown as {
-            __touchTap: { sawPress: boolean; sample: { width: string; style: string; opacity: string } | null };
+            __touchTap: { sawPress: boolean; sample: { width: string; style: string; opacity: string; transition: string } | null };
           }).__touchTap);
           const afterUp = await pseudoBorder(page, selector, pseudo);
           check(tap.sawPress,
             `${browserName} real touch tap ${label}: expected 3px press during tap activation (${JSON.stringify(tap.sample)})`);
           check(afterUp.style === "none" || afterUp.width === "0px",
             `${browserName} real touch tap ${label}: kept sticky hover border after touch release (${JSON.stringify(afterUp)})`);
+          if (label === "button") {
+            const restTransition = await page.locator(selector).evaluate((el, p) => {
+              const s = getComputedStyle(el, p);
+              return { property: s.transitionProperty, duration: s.transitionDuration };
+            }, pseudo);
+            check(restTransition.property === "none" || restTransition.duration === "0s",
+              `${browserName} real touch tap ${label}: ::before kept a transition after ripple faded (${JSON.stringify(restTransition)})`);
+          }
         } else {
           await page.mouse.move(x, y);
           await page.mouse.down();
