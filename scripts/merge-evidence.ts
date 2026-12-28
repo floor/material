@@ -266,6 +266,7 @@ export interface Review {
   state: string;
   commit_id?: string;
   submitted_at?: string;
+  isMinimized?: boolean;
 }
 
 export interface CompareInfo {
@@ -387,6 +388,15 @@ const CI_WORKFLOW_NAME = "CI";
 const CI_WORKFLOW_PATH = ".github/workflows/ci.yml";
 const AGENT_LINE = /^\s*(?:\*\*)?Agent:\s*(?:\*\*)?\s*(.+?)\s*$/mi;
 const APPROVE_LINE = /^\s*(?:[*_`~]+)?(?:approve[ds]?|sign(?:ed)?|lgtm)\b/i;
+// Keep approval syntax aligned with the lane reader; verdict ordering and
+// trust checks below are intentionally stricter than that reader.
+const STANDALONE_APPROVAL = /^Approve at `?([a-f\d]{40})`?\.?[ \t]*$/im;
+const REVIEW_AGENT = /^[ \t]*(?:Agent:|\*\*Agent:\*\*|\*\*Agent\*\*:)[ \t]*([^\r\n]+)$/im;
+const reviewerAgent = (body: string): string | undefined => {
+  const line = REVIEW_AGENT.exec(body)?.[1]?.trim();
+  return line?.endsWith(" · reviewer") ? line : undefined;
+};
+
 const CHANGES_LINE = /^\s*(?:[*_`~]+)?(?:changes\s+(?:needed|requested)|request(?:ed)?\s+changes|blocking|blocked|do\s+not\s+merge|not\s+approved)\b/i;
 
 /** The first Agent line's text (model · role) in a comment, review or commit message. */
@@ -563,21 +573,26 @@ const containsFullHead = (line: string, head: string): boolean => {
 
 const NUMBERED_FINDING_LINE = /^\s*1\.\s+\S/m;
 
-/** The last verdict whose own line carries the exact full head sha, an approval line missing/mismatching the head ("wrong-head"), or numbered findings (1. ...) with the full head sha and no approve line. */
+/** Preserve the last verdict, including revocations and stale-head approvals. */
 const commentVerdict = (body: string, head: string): "approve" | "changes" | "wrong-head" | null => {
+  const firstApproval = STANDALONE_APPROVAL.exec(body)?.[1]?.toLowerCase();
+  const exactHead = head.toLowerCase();
+  const reviewer = reviewerAgent(body) !== undefined;
   let verdict: "approve" | "changes" | "wrong-head" | null = null;
   for (const line of body.split(/\r?\n/)) {
-    const kind = APPROVE_LINE.test(line) ? "approve" : CHANGES_LINE.test(line) ? "changes" : null;
-    if (!kind) continue;
-    if (containsFullHead(line, head)) {
-      verdict = kind;
-    } else if (kind === "approve") {
+    if (CHANGES_LINE.test(line) && containsFullHead(line, head)) {
+      verdict = "changes";
+      continue;
+    }
+    if (!reviewer) continue;
+    const approval = STANDALONE_APPROVAL.exec(line)?.[1]?.toLowerCase();
+    if (approval !== undefined) {
+      verdict = approval === exactHead && firstApproval === exactHead ? "approve" : "wrong-head";
+    } else if (APPROVE_LINE.test(line) && !containsFullHead(line, head)) {
       verdict = "wrong-head";
     }
   }
-  if (verdict === null && NUMBERED_FINDING_LINE.test(body) && containsFullHead(body, head)) {
-    return "changes";
-  }
+  if (verdict === null && NUMBERED_FINDING_LINE.test(body) && containsFullHead(body, head)) return "changes";
   return verdict;
 };
 
@@ -704,9 +719,9 @@ const signatureEvents = (comments: Comment[], reviews: Review[], rules: MergeEvi
     if (!trustedAuthor(comment)) continue;
     const body = comment.body ?? "";
     if (marker && body.includes(marker)) continue;
-    const line = agentLineOf(body);
     const verdict = commentVerdict(body, head);
     if (!verdict) continue;
+    const line = verdict === "changes" ? agentLineOf(body) : reviewerAgent(body);
     const lab = line ? labOf(line, rules) : null;
     if (!lab) {
       if (line && (verdict === "approve" || verdict === "wrong-head") && !unknownLabSigners.includes(line)) {
@@ -717,18 +732,20 @@ const signatureEvents = (comments: Comment[], reviews: Review[], rules: MergeEvi
     events.push({ lab, verdict, at: comment.created_at ?? "", seq: seq++ });
   }
   for (const review of reviews) {
-    if (!trustedAuthor(review)) continue;
-    if (!["APPROVED", "CHANGES_REQUESTED", "COMMENTED"].includes(review.state)) continue;
-    const line = agentLineOf(review.body);
+    if (review.isMinimized || !trustedAuthor(review)) continue;
+    const body = review.body ?? "";
     let verdict: "approve" | "changes" | "wrong-head" | null = null;
     if (review.state === "APPROVED") {
-      verdict = review.commit_id === head ? "approve" : "wrong-head";
+      const declared = commentVerdict(body, head);
+      if (declared === "approve") verdict = review.commit_id === head ? "approve" : "wrong-head";
+      else if (declared === "wrong-head" || declared === "changes") verdict = declared;
     } else if (review.state === "CHANGES_REQUESTED") {
       verdict = review.commit_id === head ? "changes" : null;
-    } else {
-      verdict = commentVerdict(review.body ?? "", head);
+    } else if (review.state === "COMMENTED" && commentVerdict(body, head) === "changes") {
+      verdict = "changes";
     }
     if (!verdict) continue;
+    const line = verdict === "changes" ? agentLineOf(body) : reviewerAgent(body);
     const lab = line ? labOf(line, rules) : null;
     if (!lab) {
       if (line && (verdict === "approve" || verdict === "wrong-head") && !unknownLabSigners.includes(line)) {
@@ -1469,7 +1486,16 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
     if (pull.base.ref === "main") {
       const teamLogins = input.teamLogins ?? DEFAULT_TEAM_LOGINS;
       const issueComments = comments
-        .filter(comment => !comment.isMinimized)
+        .filter(comment => !comment.isMinimized && trustedAuthor(comment))
+        .filter(comment => {
+          const body = comment.body ?? "";
+          if (!/^Approve\b/i.test(body.trimStart())) return true;
+          const end = body.trimEnd().split(/\r?\n/).at(-1) ?? "";
+          const firstAgent = reviewerAgent(body);
+          const lastAgent = reviewerAgent(end);
+          return commentVerdict(body, head) === "approve" && firstAgent !== undefined &&
+            lastAgent !== undefined && labOf(firstAgent, rules) === labOf(lastAgent, rules);
+        })
         .map(comment => ({
           id: comment.id ?? 0,
           body: comment.body ?? null,
