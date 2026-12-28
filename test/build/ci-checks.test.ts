@@ -654,6 +654,34 @@ describe("fork pull requests into next", () => {
     expect(safe).not.toContain("<");
     expect(safe).not.toContain(">");
     expect(safe).not.toContain("`");
+
+    const dir = mkdtempSync(join(tmpdir(), "ci-checks-stdout-"));
+    try {
+      const changedPath = join(dir, "changed-files.txt");
+      const outputPath = join(dir, "github-output.txt");
+      writeFileSync(changedPath, "::error::x\n");
+      const run = Bun.spawnSync([process.execPath, "scripts/ci-checks.ts", "select"], {
+        stdout: "pipe",
+        stderr: "pipe",
+        env: {
+          PATH: process.env.PATH ?? "",
+          CI_CHANGED_FILES: changedPath,
+          CI_EVENT_NAME: "pull_request",
+          CI_REF: "refs/pull/1/merge",
+          CI_BASE_REF: "next",
+          CI_FORK_PR: "1",
+          CI_FAST_TIER: "",
+          CI_LABELS: "",
+          CI_RUN_ALL: "false",
+          GITHUB_OUTPUT: outputPath,
+        },
+      });
+      expect(run.exitCode, run.stderr.toString()).toBe(0);
+      expect(run.stdout.toString()).not.toContain("::error::");
+      expect(readFileSync(outputPath, "utf8")).not.toContain("::error::");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   test("runs from an archived base checkout with no node_modules and emits selected and omitted checks", () => {
