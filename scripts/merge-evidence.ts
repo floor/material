@@ -1408,6 +1408,103 @@ const listRunJobs = async (request: Request, id: string): Promise<JobSummary[] |
 
 const branchPath = (branch: string): string => branch.split("/").map(encodeURIComponent).join("/");
 
+const CLOSING_ISSUES_QUERY = `
+query($owner: String!, $name: String!, $number: Int!) {
+  repository(owner: $owner, name: $name) {
+    pullRequest(number: $number) {
+      closingIssuesReferences(first: 10) {
+        nodes {
+          number
+          repository { nameWithOwner }
+        }
+      }
+    }
+  }
+}`;
+
+const readClosingIssuesReferencesGraphQL = async (
+  repository: string,
+  token: string,
+  pr: number,
+  base: string,
+): Promise<number[]> => {
+  const [owner, name] = repository.split("/");
+  if (!owner || !name) throw new Error(`invalid repository ${repository}`);
+  const response = await readGitHubResponse(`graphql closingIssuesReferences PR #${pr}`, () => fetch(`${base}/graphql`, {
+    method: "POST",
+    redirect: "error",
+    signal: AbortSignal.timeout(20_000),
+    headers: {
+      Authorization: `Bearer ${token}`,
+      Accept: "application/vnd.github+json",
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ query: CLOSING_ISSUES_QUERY, variables: { owner, name, number: pr } }),
+  }));
+  if (!response.ok) {
+    throw new TransientEvidenceReadError(`graphql closingIssuesReferences PR #${pr} returned ${response.status}`);
+  }
+  let payload: {
+    errors?: { message?: string }[];
+    data?: {
+      repository?: {
+        pullRequest?: {
+          closingIssuesReferences?: {
+            nodes?: { number?: unknown; repository?: { nameWithOwner?: string } }[];
+          };
+        } | null;
+      };
+    };
+  };
+  try {
+    payload = await response.json();
+  } catch {
+    throw new TransientEvidenceReadError(`graphql closingIssuesReferences PR #${pr} returned invalid JSON`);
+  }
+  if (Array.isArray(payload.errors) && payload.errors.length > 0) {
+    throw new TransientEvidenceReadError(
+      `graphql closingIssuesReferences PR #${pr} failed: ${payload.errors.map(e => e.message ?? "error").join("; ")}`,
+    );
+  }
+  const prData = payload.data?.repository?.pullRequest;
+  if (prData === null) return [];
+  const nodes = prData?.closingIssuesReferences?.nodes;
+  if (!Array.isArray(nodes)) {
+    throw new TransientEvidenceReadError(`graphql closingIssuesReferences PR #${pr} returned no closingIssuesReferences connection`);
+  }
+  return nodes
+    .filter(node => typeof node?.number === "number" && (!node.repository?.nameWithOwner || node.repository.nameWithOwner === repository))
+    .map(node => node.number as number);
+};
+
+const attachOutsideClosingReferences = async (
+  pull: Pull,
+  openPulls: OpenPullHead[],
+  repository: string,
+  token: string,
+  apiBase: string,
+): Promise<OpenPullHead[]> => {
+  if (isOutsideContributor(pull) || isClaimExemptPull(pull)) return openPulls;
+  const fixed = fixedIssueResult(pull.body, pull.title);
+  if (fixed.overLimit || !fixed.issues.size) return openPulls;
+  const enriched: OpenPullHead[] = [];
+  for (const entry of openPulls) {
+    if (
+      entry.number === pull.number
+      || entry.state !== "open"
+      || (entry.base?.repo?.full_name && entry.base.repo.full_name !== repository)
+      || !isOutsideContributor(entry)
+      || Array.isArray(entry.closingIssuesReferences)
+    ) {
+      enriched.push(entry);
+      continue;
+    }
+    const refs = await retryEvidenceRead(() => readClosingIssuesReferencesGraphQL(repository, token, entry.number, apiBase));
+    enriched.push({ ...entry, closingIssuesReferences: refs });
+  }
+  return enriched;
+};
+
 const COMMENTS_QUERY = `
 query($owner: String!, $name: String!, $number: Int!, $after: String) {
   repository(owner: $owner, name: $name) {
@@ -1622,6 +1719,38 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
           ? [file.filename, file.previous_filename]
           : [file.filename]);
 
+      let historySync: EvidenceInput["historySync"];
+      const mentionsSync = /history[- ]?(?:only )?sync|merge\s+-s\s+ours/i.test(pull.body ?? "");
+      if (pull.base.ref === "next" && !outsidePr && mentionsSync) {
+        const gitAuthEnv: NodeJS.ProcessEnv = token
+          ? {
+              GIT_CONFIG_COUNT: "1",
+              GIT_CONFIG_KEY_0: "http.https://github.com/.extraHeader",
+              GIT_CONFIG_VALUE_0: `Authorization: Bearer ${token}`,
+            }
+          : {};
+        const replay = await replayHistorySyncInGitRepo({
+          source: `https://github.com/${repository}.git`,
+          head,
+          fetchRefs: [`refs/heads/${pull.base.ref}`, `refs/pull/${pr}/head`],
+          env: gitAuthEnv,
+        });
+        let releaseProof: HistorySyncReleaseProof | undefined;
+        const declarationResult = parseHistorySyncDeclaration(pull.body);
+        if (declarationResult.ok) {
+          try {
+            releaseProof = await readHistorySyncReleaseProof(declarationResult.declaration, request, readJson);
+          } catch (error) {
+            if (error instanceof TransientEvidenceReadError) throw error;
+            // Incomplete release data cannot prove the ancestry requirement.
+            releaseProof = undefined;
+          }
+        }
+        historySync = { replay, ...(releaseProof ? { releaseProof } : {}) };
+      }
+
+      const openPullsWithRefs = await attachOutsideClosingReferences(pull, openPulls, repository, token, apiBase);
+
       result = await verifyEvidence({
         rules,
         head,
@@ -1630,7 +1759,7 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
         changedFiles,
         fileCount: files.length,
         extraCorePaths,
-        openPulls,
+        openPulls: openPullsWithRefs,
         claimedIssues,
         headRuns,
         commits,
