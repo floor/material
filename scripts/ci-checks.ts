@@ -530,8 +530,8 @@ export const componentImports = async (components: ReadonlySet<string>): Promise
 
 /**
  * The custom element tags to the component they wrap, read from src/elements:
- * each element file maps its tags (`"m-carousel"`) to its class and its spec's
- * create function names the component it wraps (`../components/carousel/…`).
+ * each element file maps its tags (`"m-carousel"`) to its class and its
+ * component imports name the component it wraps (`../components/carousel/…`).
  * `byFile` keys `src/elements/<name>.ts`.
  */
 export interface ElementIndex {
@@ -539,315 +539,22 @@ export interface ElementIndex {
   byFile: ReadonlyMap<string, string>;
 }
 
-const stripElementComments = (text: string): string =>
-  text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[ \t])\/\/[^\n]*/g, "$1");
-
-const elementEscape = (value: string): string => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-
-/** The index of the closing bracket matching the one at `start`, or -1. */
-const elementBalancedEnd = (text: string, start: number, open: string, close: string): number => {
-  let depth = 0;
-  let quote: string | undefined;
-  for (let index = start; index < text.length; index++) {
-    const char = text[index]!;
-    if (quote) {
-      if (char === "\\") index++;
-      else if (char === quote) quote = undefined;
-      continue;
-    }
-    if (char === '"' || char === "'" || char === "`") quote = char;
-    else if (char === open) depth++;
-    else if (char === close && --depth === 0) return index;
-  }
-  return -1;
+const ELEMENT_COMPONENT_OVERRIDES: Readonly<Record<string, string>> = {
+  // File -> component when neither the file name nor a single import settles it.
 };
 
-/** A top-level `name: value` property of an object body (without its braces). */
-const elementProperty = (objectBody: string, name: string): string | undefined => {
-  let depth = 0;
-  let quote: string | undefined;
-  for (let index = 0; index < objectBody.length; index++) {
-    const char = objectBody[index]!;
-    if (quote) {
-      if (char === "\\") index++;
-      else if (char === quote) quote = undefined;
-      continue;
-    }
-    if (char === '"' || char === "'" || char === "`") {
-      quote = char;
-      continue;
-    }
-    if (char === "(" || char === "[" || char === "{") depth++;
-    else if (char === ")" || char === "]" || char === "}") depth--;
-    else if (depth === 0 && objectBody.startsWith(`${name}:`, index) && !/[\w$]/.test(objectBody[index - 1] ?? "")) {
-      const start = index + name.length + 1;
-      let inner = 0;
-      let innerQuote: string | undefined;
-      let end = objectBody.length;
-      for (let at = start; at < objectBody.length; at++) {
-        const innerChar = objectBody[at]!;
-        if (innerQuote) {
-          if (innerChar === "\\") at++;
-          else if (innerChar === innerQuote) innerQuote = undefined;
-          continue;
-        }
-        if (innerChar === '"' || innerChar === "'" || innerChar === "`") {
-          innerQuote = innerChar;
-          continue;
-        }
-        if (innerChar === "(" || innerChar === "[" || innerChar === "{") inner++;
-        else if (innerChar === ")" || innerChar === "]" || innerChar === "}") inner--;
-        else if (innerChar === "," && inner === 0) {
-          end = at;
-          break;
-        }
-      }
-      return objectBody.slice(start, end).trim();
-    }
-  }
-  return undefined;
-};
-
-/** The initializer of a local const/let declaration, or a local function body. */
-const elementLocalDefinition = (text: string, name: string): string | undefined => {
-  const escaped = elementEscape(name);
-  const declaration = new RegExp(`\\b(?:const|let)\\s+${escaped}\\b`).exec(text);
-  if (declaration) {
-    let index = declaration.index + declaration[0].length;
-    let depth = 0;
-    let quote: string | undefined;
-    for (; index < text.length; index++) {
-      const char = text[index]!;
-      if (quote) {
-        if (char === "\\") index++;
-        else if (char === quote) quote = undefined;
-        continue;
-      }
-      if (char === '"' || char === "'" || char === "`") quote = char;
-      else if (char === "(" || char === "[" || char === "{") depth++;
-      else if (char === ")" || char === "]" || char === "}") depth--;
-      else if (char === "=" && depth === 0 && text[index + 1] !== ">") {
-        index++;
-        break;
-      }
-    }
-    if (index >= text.length) return undefined;
-    while (/\s/.test(text[index] ?? "")) index++;
-    const start = index;
-    depth = 0;
-    quote = undefined;
-    for (; index < text.length; index++) {
-      const char = text[index]!;
-      if (quote) {
-        if (char === "\\") index++;
-        else if (char === quote) quote = undefined;
-        continue;
-      }
-      if (char === '"' || char === "'" || char === "`") quote = char;
-      else if (char === "(" || char === "[" || char === "{") depth++;
-      else if (char === ")" || char === "]" || char === "}") depth--;
-      else if (char === ";" && depth === 0) return text.slice(start, index);
-    }
-    return text.slice(start);
-  }
-  const fn = new RegExp(`\\bfunction\\s+${escaped}\\s*\\(`).exec(text);
-  if (!fn) return undefined;
-  const paren = text.indexOf("(", fn.index);
-  const parenEnd = elementBalancedEnd(text, paren, "(", ")");
-  if (parenEnd < 0) return undefined;
-  const brace = text.indexOf("{", parenEnd);
-  if (brace < 0) return undefined;
-  const braceEnd = elementBalancedEnd(text, brace, "{", "}");
-  return braceEnd < 0 ? undefined : text.slice(brace, braceEnd + 1);
-};
-
-/** The `create` expression of the first object literal in `text` that has one. */
-const elementObjectWithCreate = (text: string): string | undefined => {
-  let quote: string | undefined;
-  for (let index = 0; index < text.length; index++) {
-    const char = text[index]!;
-    if (quote) {
-      if (char === "\\") index++;
-      else if (char === quote) quote = undefined;
-      continue;
-    }
-    if (char === '"' || char === "'" || char === "`") {
-      quote = char;
-      continue;
-    }
-    if (char !== "{") continue;
-    const end = elementBalancedEnd(text, index, "{", "}");
-    if (end < 0) continue;
-    const expression = elementProperty(text.slice(index + 1, end), "create");
-    if (expression !== undefined) return expression;
-  }
-  return undefined;
-};
-
-interface ElementImports {
-  /** Local value name to the component folder it is imported from. */
-  bindings: Map<string, string>;
-  /** Local name to the `./` element module it is imported from. */
-  localModules: Map<string, string>;
-}
-
-const elementImports = (text: string, components: ReadonlySet<string>): ElementImports => {
-  const bindings = new Map<string, string>();
-  const localModules = new Map<string, string>();
-  for (const match of text.matchAll(/(?:^|\n)\s*import\s+([^;]*?)\s+from\s+["']([^"']+)["']\s*;/g)) {
-    const clause = match[1]!.trim();
-    const specifier = match[2]!;
-    if (/^type\s/.test(clause)) continue;
-    const names: string[] = [];
-    if (!clause.startsWith("{") && !clause.startsWith("*")) names.push(clause.split(",")[0]!.trim());
-    const braces = /\{([^}]*)\}/.exec(clause);
-    if (braces) {
-      for (const part of braces[1]!.split(",")) {
-        const item = part.trim();
-        if (!item || /^type\s/.test(item)) continue;
-        names.push(item.split(/\s+as\s+/).at(-1)!.trim());
-      }
-    }
-    const folder = specifier.startsWith("../components/") ? /^\.\.\/components\/([^/]+)/.exec(specifier)?.[1] : undefined;
-    for (const name of names) {
-      if (!name) continue;
-      if (folder && components.has(folder)) bindings.set(name, folder);
-      else if (specifier.startsWith("./")) localModules.set(name, specifier);
-    }
-  }
-  return { bindings, localModules };
-};
-
-const ELEMENT_CALL_KEYWORDS = new Set(["if", "for", "while", "switch", "function", "return", "typeof", "new", "await", "catch", "super"]);
-
-/** Component folders whose create functions the expression calls, following local helpers. */
-const elementCalledComponents = (
-  expression: string,
-  text: string,
-  imports: ElementImports,
-  seen = new Set<string>(),
-  depth = 0,
-): string[] => {
-  const found: string[] = [];
-  if (depth > 8) return found;
-  for (const match of expression.matchAll(/(?<![\w$.])([A-Za-z_$][\w$]*)\s*(?:<[^>();]*>)?\s*\(/g)) {
-    const name = match[1]!;
-    if (ELEMENT_CALL_KEYWORDS.has(name)) continue;
-    const bound = imports.bindings.get(name);
-    if (bound) {
-      if (!found.includes(bound)) found.push(bound);
-      continue;
-    }
-    if (seen.has(name)) continue;
-    seen.add(name);
-    const definition = elementLocalDefinition(text, name);
-    if (!definition) continue;
-    for (const candidate of elementCalledComponents(definition, text, imports, seen, depth + 1)) {
-      if (!found.includes(candidate)) found.push(candidate);
-    }
-  }
-  return found;
-};
-
-/** The spec identifier passed to `defineElement`, including nested generic arguments. */
-const defineElementSpecName = (text: string): string | undefined => {
-  for (const match of text.matchAll(/\bdefineElement\b/g)) {
-    let index = match.index + match[0].length;
-    while (/\s/.test(text[index] ?? "")) index++;
-    if (text[index] === "<") {
-      let depth = 0;
-      let quote: string | undefined;
-      for (; index < text.length; index++) {
-        const char = text[index]!;
-        if (quote) {
-          if (char === "\\") index++;
-          else if (char === quote) quote = undefined;
-          continue;
-        }
-        if (char === '"' || char === "'" || char === "`") quote = char;
-        else if (char === "<") depth++;
-        else if (char === ">" && --depth === 0) {
-          index++;
-          break;
-        }
-      }
-      while (/\s/.test(text[index] ?? "")) index++;
-    }
-    if (text[index] !== "(") continue;
-    index++;
-    while (/\s/.test(text[index] ?? "")) index++;
-    const name = /^[A-Za-z_$][\w$]*/.exec(text.slice(index))?.[0];
-    if (name) return name;
-  }
-  return undefined;
-};
-
-const elementSpecCreate = async (
-  path: string,
-  text: string,
-  specName: string,
-  components: ReadonlySet<string>,
-  readText: (path: string) => string | Promise<string>,
-): Promise<{ text: string; expression: string } | undefined> => {
-  const resolveIn = (moduleText: string, name: string): { text: string; expression: string } | undefined => {
-    const initializer = elementLocalDefinition(moduleText, name);
-    if (!initializer) return undefined;
-    const direct = elementObjectWithCreate(initializer);
-    if (direct !== undefined) return { text: moduleText, expression: direct };
-    const call = /^\s*([A-Za-z_$][\w$]*)\s*\(/.exec(initializer);
-    if (!call) return undefined;
-    const local = elementLocalDefinition(moduleText, call[1]!);
-    if (!local) return undefined;
-    const expression = elementObjectWithCreate(local);
-    return expression === undefined ? undefined : { text: moduleText, expression };
-  };
-  const own = resolveIn(text, specName);
-  if (own) return own;
-  const initializer = elementLocalDefinition(text, specName);
-  const call = initializer ? /^\s*([A-Za-z_$][\w$]*)\s*\(/.exec(initializer) : null;
-  if (!call) return undefined;
-  const imported = elementImports(text, components).localModules.get(call[1]!);
-  if (!imported) return undefined;
-  const relative = imported.replace(/^\.\//, "");
-  const sibling = `src/elements/${relative.endsWith(".ts") ? relative : `${relative}.ts`}`;
-  if (sibling === path) return undefined;
-  return resolveIn(stripElementComments(await readText(sibling)), call[1]!);
-};
-
-/**
- * The component one element source wraps: the folder whose create function the
- * spec's create calls (following local create wrappers and sibling spec
- * factories), narrowed by the file name when it names a component folder. A
- * helper module without a spec is not an element and returns undefined; an
- * element whose create function stays ambiguous throws with the candidates.
- */
-export const elementComponentOf = async (
-  path: string,
-  source: string,
-  components: ReadonlySet<string>,
-  readText: (path: string) => string | Promise<string> = file => Bun.file(file).text(),
-): Promise<string | undefined> => {
-  const text = stripElementComments(source);
-  const stem = path.replace(/^.*\//, "").replace(/\.ts$/, "");
-  const fileComponent = components.has(stem) ? stem : undefined;
-  const specName = defineElementSpecName(text);
-  if (!specName) return fileComponent;
-  const spec = await elementSpecCreate(path, text, specName, components, readText);
-  const candidates = spec
-    ? [...new Set(elementCalledComponents(spec.expression, spec.text, elementImports(spec.text, components)))]
-    : [];
-  if (candidates.length === 0) {
-    if (fileComponent) return fileComponent;
-    throw new Error(`${path}: cannot tell which component the element wraps: its spec create function names no component and the file name is not a component folder`);
-  }
-  if (candidates.length === 1) {
-    if (fileComponent && fileComponent !== candidates[0]) {
-      throw new Error(`${path}: ambiguous component: the spec create function uses "${candidates[0]}", the file name names "${fileComponent}"`);
-    }
-    return candidates[0];
-  }
-  if (fileComponent && candidates.includes(fileComponent)) return fileComponent;
-  throw new Error(`${path}: ambiguous component: the spec create function uses ${candidates.map(candidate => `"${candidate}"`).join(", ")}${fileComponent ? `; the file name names "${fileComponent}"` : " and the file name is not a component folder"}`);
+/** The component one element source wraps, from its component imports. */
+export const elementComponentOf = (file: string, text: string, components: ReadonlySet<string>): string | undefined => {
+  const candidates = [...new Set([...text.matchAll(/["']\.\.\/components\/([^/"']+)/g)]
+    .map(match => match[1]!)
+    .filter(name => components.has(name)))];
+  if (candidates.length === 0) return undefined;
+  const fileComponent = file.replace(/^.*\//, "").replace(/\.ts$/, "");
+  if (candidates.includes(fileComponent)) return fileComponent;
+  if (candidates.length === 1) return candidates[0]!;
+  const override = ELEMENT_COMPONENT_OVERRIDES[`${fileComponent}.ts`] ?? ELEMENT_COMPONENT_OVERRIDES[file];
+  if (override) return override;
+  throw new Error(`${file}: ambiguous component: its imports name ${candidates.map(candidate => `"${candidate}"`).join(", ")}`);
 };
 
 export const elementIndex = async (
@@ -859,11 +566,11 @@ export const elementIndex = async (
   for await (const file of new Bun.Glob("*.ts").scan({ cwd: "src/elements" })) {
     if (file === "index.ts") continue;
     const path = `src/elements/${file}`;
-    const source = await readText(path);
-    const component = await elementComponentOf(path, source, components, readText);
+    const text = await readText(path);
+    const component = elementComponentOf(path, text, components);
     if (!component) continue;
     byFile.set(path, component);
-    for (const match of source.matchAll(/["'](m-[a-z0-9-]+)["']/g)) byTag.set(match[1]!, component);
+    for (const match of text.matchAll(/["'](m-[a-z0-9-]+)["']/g)) byTag.set(match[1]!, component);
   }
   return { byTag, byFile };
 };
