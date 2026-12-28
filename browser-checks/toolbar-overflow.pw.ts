@@ -2711,7 +2711,7 @@ test("real selective toolbar entry with slotted items: markers, parked attribute
   page.on("request", (request) => {
     if (new URL(request.url()).pathname === realMenuChunk) menuRequests.push(realMenuChunk);
   });
-  await page.goto(`${server.url.href}/real`);
+  await page.goto(`${server.url.href}real`);
   await page.waitForFunction(() => Reflect.get(window, "ready") === true);
   await page.evaluate(() => {
     const bar = document.getElementById("bar")!;
