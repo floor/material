@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import {
@@ -24,7 +24,7 @@ import {
   type RunInfo,
 } from "../../scripts/merge-evidence";
 
-import { isOutsideContributor } from "../../scripts/main-ci-proof";
+import { isOutsidePullRequest } from "../../scripts/main-ci-proof";
 import { gateOfJob, renderGateLog, withFullGroups, type RunRecord } from "../../scripts/gate-log";
 import {
   attributeHistoryOnlySync,
@@ -866,6 +866,7 @@ describe("merge evidence", () => {
   const withMockGitHub = async (
     handler: (req: Request, url: URL, calls: { method: string; path: string; body?: unknown }[]) => Response | Promise<Response>,
     run: (env: NodeJS.ProcessEnv, calls: { method: string; path: string; body?: unknown }[]) => Promise<void>,
+    eventNumber = fixture.pull.number,
   ) => {
     const calls: { method: string; path: string; body?: unknown }[] = [];
     const server = Bun.serve({
@@ -883,7 +884,7 @@ describe("merge evidence", () => {
     });
     const dir = mkdtempSync(join(tmpdir(), "merge-evidence-test-"));
     const eventPath = join(dir, "event.json");
-    writeFileSync(eventPath, JSON.stringify({ issue: { number: fixture.pull.number, pull_request: {} } }));
+    writeFileSync(eventPath, JSON.stringify({ issue: { number: eventNumber, pull_request: {} } }));
     try {
       await run({
         ...process.env,
@@ -1630,7 +1631,7 @@ describe("merge evidence", () => {
     const outsidePull = {
       number: 500,
       state: "open",
-      head: { sha: outsideHead },
+      head: { sha: outsideHead, repo: { full_name: "alice-contributor/material", fork: true } },
       body: "Closes #7",
       user: { login: "alice-contributor", type: "User" },
       author_association: "FIRST_TIME_CONTRIBUTOR",
@@ -1703,7 +1704,7 @@ describe("merge evidence", () => {
     const waitingOutside = {
       number: 500,
       state: "open",
-      head: { sha: "9".repeat(40) },
+      head: { sha: "9".repeat(40), repo: { full_name: "alice-contributor/material", fork: true } },
       body: "Fixes #7",
       labels: [{ name: "outside/waiting-on-author" }],
       user: { login: "alice-contributor", type: "User" },
@@ -1768,7 +1769,7 @@ describe("merge evidence", () => {
     const outsidePull = {
       number: 500,
       state: "open",
-      head: { sha: "9".repeat(40) },
+      head: { sha: "9".repeat(40), repo: { full_name: "alice-contributor/material", fork: true } },
       body: "Fixes #7",
       user: { login: "alice-contributor", type: "User" },
       author_association: "FIRST_TIME_CONTRIBUTOR",
@@ -1795,7 +1796,7 @@ describe("merge evidence", () => {
     const outsidePullBase = {
       number: 500,
       state: "open",
-      head: { sha: "9".repeat(40) },
+      head: { sha: "9".repeat(40), repo: { full_name: "alice-contributor/material", fork: true } },
       user: { login: "alice-contributor", type: "User" },
       author_association: "FIRST_TIME_CONTRIBUTOR",
       base: { repo: { full_name: rules.repository } },
@@ -1892,7 +1893,7 @@ describe("merge evidence", () => {
           const pull = { ...fixture.pull, author_association, base, head, user: { login, type: "User" },
             created_at: "2026-12-20T00:00:00Z", commits: 1, labels: [] };
           const threeLab = outsideState(pull, [], [], [], [], Date.parse(pull.created_at)) !== null;
-          const mergeEvidence = !isOutsideContributor(pull);
+          const mergeEvidence = !isOutsidePullRequest(pull, rules.repository);
           expect([threeLab, mergeEvidence].filter(Boolean).length, `${author_association} fork=${fork} ${login}`).toBe(1);
         }
       }
@@ -2038,13 +2039,13 @@ describe("merge evidence", () => {
     }));
     expect(docsCi.ok, docsCi.gaps.join("\n")).toBe(true);
 
-    const sameRepositoryPull = {
+    const skippedChangesPull = {
       ...outsidePull,
-      head: { ...outsidePull.head, repo: { id: 100, full_name: rules.repository, fork: false } },
+      head: { ...outsidePull.head, repo: { id: 100, full_name: "alice-contributor/material", fork: true } },
     };
     const skippedCiRun = { ...matchingForkCiRun, id: 55555555, head_repository: { id: 100 } };
     const skippedCi = await verifyEvidence(input({
-      pull: sameRepositoryPull,
+      pull: skippedChangesPull,
       changedFiles: FAST_FILES,
       commits: [outsideCommit],
       comments: [],
@@ -2061,6 +2062,7 @@ describe("merge evidence", () => {
     // (4) Missing author_association fails closed (treated as untrusted/outside, never as maintainer).
     const missingAssocPull = clone(fixture.pull);
     delete missingAssocPull.author_association;
+    missingAssocPull.head = { ...missingAssocPull.head, repo: { full_name: "alice-contributor/material", fork: true } };
     const missingAssoc = await verifyEvidence(input({
       pull: missingAssocPull,
       changedFiles: FAST_FILES,
@@ -2972,7 +2974,7 @@ describe("merge evidence", () => {
         state: "open",
         draft: false,
         author_association: "CONTRIBUTOR",
-        user: { login: "github-actions[bot]", type: "Bot" },
+        user: { login: "contributor", type: "User" },
         base: { ref: "next", sha: next2018 },
         head: { ref: "forward-merge/v3.21.1", sha: head2018, repo: { id: 2, full_name: "contributor/material" } },
       },
@@ -3982,6 +3984,428 @@ describe("merge evidence", () => {
       expect(superseded.refused).toEqual([]);
       expect(superseded.missing).toEqual([]);
     });
+  });
+
+  test("recorded #2373 forward-merge release-bot pull is internal in main(): ordinary checks and history sync are not skipped", async () => {
+    const head = "ceac45730ff93175171b5515ef06264f645605d1";
+    const next = "e1d3d9641f994908b77ba59db4dd0f852db25ef6";
+    const releaseHead = "83ba1b2bf5c35f6cb2e54d73a47f0bf3a04dd4bb";
+    const pr2373 = {
+      number: 2373,
+      state: "open",
+      draft: false,
+      author_association: "CONTRIBUTOR",
+      user: { login: "github-actions[bot]", type: "Bot" },
+      base: { ref: "next", sha: next, repo: { id: 31100067, full_name: rules.repository } },
+      head: { ref: "forward-merge/v3.23.16", sha: head, repo: { id: 31100067, full_name: rules.repository, fork: false } },
+      title: "chore(release): forward-merge v3.23.16 into next",
+      body: [
+        "Merges `main` (`v3.23.16`) back into `next` as a true merge commit after the stable release published.",
+        "history-only sync",
+      ].join("\n\n"),
+      commits: 6,
+      updated_at: "2026-12-28T09:22:58Z",
+      labels: [{ name: "full-ci" }],
+    };
+    expect(isOutsidePullRequest(pr2373, rules.repository)).toBe(false);
+    const commits = [
+      {
+        sha: "6379ebb55f61dee162c21fe2bf81fa2357ecc9e8",
+        parents: [{ sha: next }],
+        author: { login: "floor", type: "User" },
+        committer: { login: "web-flow", type: "User" },
+        commit: {
+          message: "fix: carry the 3.23.16 patch bundle to stable\n\nAgent: GPT Sol 6.2 · orchestrator\nCo-authored-by: Codex <noreply@openai.com>",
+          verification: { verified: false, reason: "unsigned", signature: null },
+        },
+      },
+      {
+        sha: "4d9d7efea2242c201f7b90972c5c109351096c52",
+        parents: [{ sha: "6379ebb55f61dee162c21fe2bf81fa2357ecc9e8" }],
+        author: { login: "floor", type: "User" },
+        committer: { login: "web-flow", type: "User" },
+        commit: {
+          message: "chore(conformance): refresh 3.23.16 stable measurement inputs\n\nAgent: GPT Sol 6.2 · orchestrator",
+          verification: { verified: false, reason: "unsigned", signature: null },
+        },
+      },
+      {
+        sha: "dfc4ae46078f968c8a74a76fd73405e2eec31e72",
+        parents: [{ sha: "4d9d7efea2242c201f7b90972c5c109351096c52" }],
+        author: { login: "floor", type: "User" },
+        committer: { login: "web-flow", type: "User" },
+        commit: {
+          message: "docs(changelog): note the Svelte wrapper trim\n\nAgent: GPT Sol 6.2 · orchestrator",
+          verification: { verified: false, reason: "unsigned", signature: null },
+        },
+      },
+      {
+        sha: "c0e050b5766ad22a25f8c8829df05427e6d9a592",
+        parents: [{ sha: "dfc4ae46078f968c8a74a76fd73405e2eec31e72" }],
+        author: { login: "floor", type: "User" },
+        committer: { login: "web-flow", type: "User" },
+        commit: {
+          message: "release: bump material to 3.23.16\n\nAgent: GPT Sol 6.2 · orchestrator",
+          verification: { verified: false, reason: "unsigned", signature: null },
+        },
+      },
+      {
+        sha: releaseHead,
+        parents: [{ sha: "c0e050b5766ad22a25f8c8829df05427e6d9a592" }, { sha: next }],
+        author: { login: "floor", type: "User" },
+        committer: { login: "web-flow", type: "User" },
+        commit: {
+          message: "Merge pull request #2370: chore(release): 3.23.16\n\nAgent: DeepSeek V4.1 Flash · operator",
+          verification: { verified: false, reason: "unsigned", signature: null },
+        },
+      },
+      {
+        sha: head,
+        parents: [{ sha: next }, { sha: releaseHead }],
+        author: { login: "github-actions[bot]", type: "Bot" },
+        committer: { login: "web-flow", type: "User" },
+        commit: {
+          message: "chore(release): forward-merge v3.23.16 from main into next\n\nAgent: GitHub Actions · release-forward-merge",
+          verification: { verified: true, reason: "valid", signature: "-----BEGIN PGP SIGNATURE-----\nrelease-bot\n-----END PGP SIGNATURE-----" },
+        },
+      },
+    ];
+    const changedFiles = [
+      ".changes/datepicker-docked-arrowdown.md",
+      ".changes/datepicker-pointer-focus.md",
+      ".changes/datepicker-ssr-open.md",
+      ".changes/defaults-undefined-options.md",
+      ".changes/drawer-section-reveal.md",
+      ".changes/menu-disabled-press-layer.md",
+      ".changes/timepicker-empty-dialog.md",
+      ".changes/timepicker-empty-draft.md",
+      "CHANGELOG.md",
+      "HEAP.md",
+      "README.md",
+      "SIZES.md",
+      "changelog.json",
+      "heap-budgets.json",
+    ];
+    const comments = [{
+      id: 8144700755,
+      user: { login: "floor" },
+      author_association: "OWNER",
+      created_at: "2026-12-28T09:10:00Z",
+      body: "<!-- material-gate-log v1 -->\nGate log v1",
+      isMinimized: false,
+    }];
+    const openPulls = [
+      {
+        number: 2373,
+        state: "open",
+        user: pr2373.user,
+        author_association: "CONTRIBUTOR",
+        base: { ref: "next", repo: { full_name: rules.repository } },
+        head: { sha: head, ref: "forward-merge/v3.23.16", repo: { full_name: rules.repository, fork: false } },
+        body: "",
+      },
+      {
+        number: 500,
+        state: "open",
+        user: { login: "alice-contributor", type: "User" },
+        author_association: "FIRST_TIME_CONTRIBUTOR",
+        base: { ref: "next", repo: { full_name: rules.repository } },
+        head: { sha: "9".repeat(40), ref: "fix/outside", repo: { full_name: "alice-contributor/material", fork: true } },
+        body: "",
+      },
+      {
+        number: 900,
+        state: "open",
+        user: { login: "github-actions[bot]", type: "Bot" },
+        author_association: "CONTRIBUTOR",
+        base: { ref: "next", repo: { full_name: rules.repository } },
+        head: { sha: "8".repeat(40), ref: "forward-merge/v3.23.15", repo: { full_name: rules.repository, fork: false } },
+        body: "",
+      },
+    ];
+    const queriedNumbers: number[] = [];
+    const fakeGitDir = mkdtempSync(join(tmpdir(), "merge-evidence-fake-git-"));
+    const fakeGitLog = join(fakeGitDir, "git.log");
+    writeFileSync(join(fakeGitDir, "git"), "#!/bin/sh\nprintf '%s\\n' \"$*\" >> \"$FAKE_GIT_LOG\"\nexit 1\n");
+    chmodSync(join(fakeGitDir, "git"), 0o755);
+    const oldPath = process.env.PATH;
+    const oldLog = process.env.FAKE_GIT_LOG;
+    process.env.PATH = `${fakeGitDir}:${oldPath ?? ""}`;
+    process.env.FAKE_GIT_LOG = fakeGitLog;
+    let gitCalls = "";
+    let post: { state?: string; description?: string } | undefined;
+    try {
+      await withMockGitHub(
+        async (req, url, calls) => {
+          const p = url.pathname;
+          if (p === "/graphql") {
+            const body = calls.at(-1)?.body as { query?: string; variables?: { number?: number } } | undefined;
+            if (body?.query?.includes("closingIssuesReferences")) {
+              const number = Number(body.variables?.number);
+              queriedNumbers.push(number);
+              return Response.json({
+                data: {
+                  repository: {
+                    pullRequest: {
+                      closingIssuesReferences: {
+                        nodes: number === 500 ? [{ number: 7, repository: { nameWithOwner: rules.repository } }] : [],
+                      },
+                    },
+                  },
+                },
+              });
+            }
+            return Response.json({
+              data: {
+                repository: {
+                  pullRequest: {
+                    comments: {
+                      pageInfo: { hasNextPage: false, endCursor: null },
+                      nodes: comments.map(comment => ({
+                        databaseId: comment.id,
+                        author: comment.user ? { login: comment.user.login } : null,
+                        authorAssociation: comment.author_association,
+                        createdAt: comment.created_at,
+                        body: comment.body,
+                        isMinimized: comment.isMinimized,
+                      })),
+                    },
+                  },
+                },
+              },
+            });
+          }
+          if (p.endsWith("/pulls/2373")) return Response.json(pr2373);
+          if (p.endsWith("/pulls/2373/commits")) return Response.json(commits);
+          if (p.endsWith("/pulls/2373/reviews")) return Response.json([]);
+          if (p.endsWith("/pulls/2373/files")) return Response.json(changedFiles.map(filename => ({ filename, status: "modified" })));
+          if (p.endsWith("/pulls")) return Response.json(openPulls);
+          if (p.endsWith("/branches/next")) return Response.json({ name: "next", commit: { sha: next } });
+          if (p.endsWith("/issues/7")) return Response.json({ number: 7, state: "open", labels: [{ name: "outside/claimed" }] });
+          if (p.includes("/contents/")) {
+            try {
+              const rel = decodeURIComponent(p.split("/contents/")[1] ?? "");
+              const content = readFileSync(resolve(root, rel));
+              return Response.json({ content: content.toString("base64"), encoding: "base64" });
+            } catch {
+              return Response.json({ message: "Not Found" }, { status: 404 });
+            }
+          }
+          if (p.includes("/compare/")) return Response.json({ status: "ahead", ahead_by: 6, behind_by: 0 });
+          if (p.endsWith("/actions/workflows/ci.yml/runs")) return Response.json({ workflow_runs: [] });
+          if (p.includes("/statuses/")) return Response.json({}, { status: 201 });
+          return Response.json({ message: `unhandled ${p}` }, { status: 404 });
+        },
+        async (env, calls) => {
+          expect(await main(env)).toBe(0);
+          expect(calls.some(call => call.path.includes("/actions/workflows/ci.yml/runs")), "forward-merge bot must not fetch outside head runs").toBe(false);
+          expect(calls.some(call => call.path.split("?")[0]?.endsWith("/pulls/2373/commits"))).toBe(true);
+          expect(calls.some(call => call.path.split("?")[0]?.endsWith("/pulls/2373/files"))).toBe(true);
+          expect(queriedNumbers).toEqual([]);
+          post = calls.find(call => call.method === "POST" && call.path.includes(`/statuses/${head}`))?.body as typeof post;
+          try { gitCalls = readFileSync(fakeGitLog, "utf8"); } catch { gitCalls = ""; }
+        },
+        2373,
+      );
+    } finally {
+      process.env.PATH = oldPath;
+      if (oldLog === undefined) delete process.env.FAKE_GIT_LOG;
+      else process.env.FAKE_GIT_LOG = oldLog;
+      rmSync(fakeGitDir, { recursive: true, force: true });
+    }
+    expect(gitCalls, "history sync replay must run").not.toBe("");
+    expect(post?.state).toBe("failure");
+    expect(post?.description).toMatch(/gate log|signatures/);
+  });
+
+  test("recorded #2373 carried pull is not outside: no committed list fetch or carried outside shortcut", async () => {
+    const pr2373 = {
+      number: 2373,
+      state: "closed",
+      draft: false,
+      author_association: "CONTRIBUTOR",
+      user: { login: "github-actions[bot]", type: "Bot" },
+      base: { ref: "next", repo: { id: 31100067, full_name: rules.repository } },
+      head: { ref: "forward-merge/v3.23.16", sha: "ceac45730ff93175171b5515ef06264f645605d1", repo: { id: 31100067, full_name: rules.repository, fork: false } },
+      title: "chore(release): forward-merge v3.23.16 into next",
+      body: "Merges main back into next.",
+      commits: 6,
+    };
+    const trailerless = {
+      sha: fixture.head,
+      parents: [{ sha: "0".repeat(40) }],
+      author: { login: "alice-contributor", type: "User" },
+      committer: { login: "alice-contributor", type: "User" },
+      commit: { message: "fix: carry without trailer" },
+    };
+    const direct = await verifyEvidence(input({
+      pull: { ...clone(fixture.pull), body: "Carries #2373" },
+      commits: [trailerless],
+      readCarriedPull: async () => ({ pull: pr2373, commits: [{ sha: fixture.head }] }),
+    }));
+    expect(direct.ok).toBe(false);
+    expect(direct.refused.join("\n")).toMatch(/no terminal Agent trailer/);
+
+    let fetchedCarriedCommits = false;
+    let post: { state?: string; description?: string } | undefined;
+    await withMockGitHub(
+      (req, url) => {
+        if (url.pathname.endsWith("/pulls/2373")) return Response.json(pr2373);
+        if (url.pathname.endsWith("/pulls/2373/commits")) {
+          fetchedCarriedCommits = true;
+          return Response.json([{ sha: fixture.head }]);
+        }
+        return defaultMockHandler({
+          pullResponses: () => Response.json({ ...clone(fixture.pull), body: "Carries #2373" }),
+          commitsResponse: () => Response.json([trailerless]),
+        })(req, url);
+      },
+      async (env, calls) => {
+        expect(await main(env)).toBe(0);
+        post = calls.find(call => call.method === "POST" && call.path.includes(`/statuses/${fixture.head}`))?.body as typeof post;
+      },
+    );
+    expect(fetchedCarriedCommits, "release-bot carried pull commits must not be fetched").toBe(false);
+    expect(post?.state).toBe("failure");
+    expect(post?.description).toContain("no terminal Agent trailer");
+  });
+
+  test("a pull without a login is internal for claim checks and still catches outside conflicts", async () => {
+    const ownPull = {
+      ...clone(fixture.pull),
+      user: {},
+      author_association: "CONTRIBUTOR",
+      body: "Fixes #7",
+      head: { ...clone(fixture.pull.head), ref: "fix/no-login", repo: { full_name: "alice-contributor/material", fork: true } },
+    };
+    const outsidePull = {
+      number: 500,
+      state: "open",
+      head: { sha: "9".repeat(40), ref: "fix/outside", repo: { full_name: "alice-contributor/material", fork: true } },
+      body: "",
+      user: { login: "alice-contributor", type: "User" },
+      author_association: "FIRST_TIME_CONTRIBUTOR",
+      base: { repo: { full_name: rules.repository } },
+      labels: [],
+    };
+    const ownOpen = { number: fixture.pull.number, state: "open", head: { sha: fixture.head } };
+    const queriedNumbers: number[] = [];
+    let post: { state?: string; description?: string } | undefined;
+    await withMockGitHub((req, url, calls) => {
+      if (/\/issues\/7$/.test(url.pathname)) return Response.json({ number: 7, state: "open", labels: [{ name: "outside/claimed" }] });
+      if (url.pathname === "/graphql") {
+        const body = calls.at(-1)?.body as { query?: string; variables?: { number?: number } } | undefined;
+        if (body?.query?.includes("closingIssuesReferences")) {
+          const number = Number(body.variables?.number);
+          queriedNumbers.push(number);
+          return Response.json({
+            data: {
+              repository: {
+                pullRequest: {
+                  closingIssuesReferences: {
+                    nodes: number === 500 ? [{ number: 7, repository: { nameWithOwner: rules.repository } }] : [],
+                  },
+                },
+              },
+            },
+          });
+        }
+      }
+      return defaultMockHandler({
+        pullResponses: () => Response.json(ownPull),
+        openPullsResponse: () => Response.json([ownOpen, outsidePull]),
+      })(req, url);
+    }, async (env, calls) => {
+      expect(await main(env)).toBe(0);
+      post = calls.find(call => call.method === "POST" && call.path.includes(`/statuses/${fixture.head}`))?.body as typeof post;
+    });
+    expect(queriedNumbers).toEqual([500]);
+    expect(post?.state).toBe("failure");
+    expect(post?.description).toContain("#500");
+  });
+
+  test("main() does not enrich recorded #2373 release-bot open pull as outside", async () => {
+    const ownPull = { ...clone(fixture.pull), body: "Fixes #7" };
+    const botOpen = {
+      number: 2373,
+      state: "open",
+      head: { sha: "ceac45730ff93175171b5515ef06264f645605d1", ref: "forward-merge/v3.23.16", repo: { full_name: rules.repository, fork: false } },
+      user: { login: "github-actions[bot]", type: "Bot" },
+      author_association: "CONTRIBUTOR",
+      base: { ref: "next", repo: { full_name: rules.repository } },
+      body: "",
+    };
+    const ownOpen = { number: fixture.pull.number, state: "open", head: { sha: fixture.head } };
+    await withMockGitHub((req, url) => {
+      if (/\/issues\/7$/.test(url.pathname)) return Response.json({ number: 7, state: "open", labels: [] });
+      return defaultMockHandler({
+        pullResponses: () => Response.json(ownPull),
+        openPullsResponse: () => Response.json([ownOpen, botOpen]),
+      })(req, url);
+    }, async (env, calls) => {
+      expect(await main(env)).toBe(0);
+      const botQueries = calls.filter(call => call.path.endsWith("/graphql") && JSON.stringify(call.body).includes("2373"));
+      expect(botQueries, "release-bot open PR must not be treated as outside").toHaveLength(0);
+    });
+  });
+
+  test("recorded #2386 by raaje108 is still outside and passes on pull_request CI for its fork head", async () => {
+    const head = "c523b3b9cbb39ccd4758643b0bc4825f77bbe60a";
+    const next = "ae41536fd7e366ee670bc91379da928f24df5444";
+    const pr2386 = {
+      number: 2386,
+      state: "open",
+      draft: false,
+      author_association: "FIRST_TIME_CONTRIBUTOR",
+      user: { login: "raaje108", type: "User" },
+      base: { ref: "next", sha: next, repo: { id: 31100067, full_name: rules.repository } },
+      head: { ref: "test/switch-track-corners", sha: head, repo: { full_name: "raaje108/material", fork: true, id: 777 } },
+      title: "test(conformance): measure the switch track corner shape",
+      body: "Fixes #1832\n\nI used OpenAI Codex to prepare and test this contribution.",
+      commits: 1,
+    };
+    expect(isOutsidePullRequest(pr2386, rules.repository)).toBe(true);
+    const commit = {
+      sha: head,
+      parents: [{ sha: next }],
+      author: { login: "raaje108", type: "User" },
+      committer: { login: "raaje108", type: "User" },
+      commit: {
+        message: "test(conformance): measure the switch track corner shape\n\nAgent: GPT-6 · effort not exposed · contributor",
+        verification: { verified: false, reason: "unsigned", signature: null },
+      },
+    };
+    const run = {
+      id: 7770001,
+      name: "CI",
+      path: ".github/workflows/ci.yml",
+      event: "pull_request",
+      head_sha: head,
+      head_branch: "test/switch-track-corners",
+      head_repository: { id: 777, full_name: "raaje108/material" },
+      pull_requests: [],
+      status: "completed",
+      conclusion: "success",
+    };
+    const result = await verifyEvidence({
+      rules,
+      head,
+      pull: pr2386,
+      branchTip: next,
+      changedFiles: ["conformance/coverage-map.json", "scripts/conformance/matrix-bindings.ts"],
+      commits: [commit],
+      comments: [],
+      reviews: [],
+      headRuns: [run],
+      compare: async () => ({ status: "ahead", ahead_by: 1, behind_by: 0 }),
+      run: async () => run,
+      runJobs: async () => [
+        { name: "changes", conclusion: "success" },
+        { name: "ci-ok", conclusion: "success" },
+      ],
+    });
+    expect(result.ok, result.gaps.join("\n")).toBe(true);
+    expect(result.reviewerLabs).toEqual([]);
   });
 });
 
