@@ -31,6 +31,23 @@ Older releases:
 
 ## [Unreleased]
 
+## [3.23.16] - 2026-12-28
+
+### Changed
+
+- **Components**: Svelte wrappers without named slots ship less code and preserve their server-rendered markup. (#2353)
+
+### Fixed
+
+- **Date picker**: Keep docked calendar open and focused when `ArrowDown` follows typed `Enter` instead of re-committing on blur and closing. (#2340)
+- **Date picker**: Hide the focus indicator on pointer opens in WebKit and restore it on keyboard input. (#1468)
+- **Date picker**: Emit `open` on `<dialog>` and `aria-expanded="true"` on the trigger when server-rendering `<m-datepicker variant="docked" open>`. (#2339)
+- **Components**: Defaults still apply when an option is explicitly `undefined`, so optional values can be passed through unchanged. (#1458)
+- **Navigation drawer**: Collapsible section rows grow and shrink from the header with the menu's scale and fade again, as in 3.23.10, without a gap. (#2349)
+- **Menu**: Keep disabled menu items and select options free of hover and pressed state layers and shape morphs while preserving keyboard focus layers. (#2344)
+- **Time picker**: OK respects a listener clearing the value without firing a second change. (#2337)
+- **Time picker**: Empty dialogs open with the current time adjusted to the allowed range and steps. The value stays empty until OK. (#2338)
+
 ## [3.23.15] - 2026-12-27
 
 ### Fixed
@@ -812,7 +829,8 @@ Elements batch stylesheet direction reads, and a failed listener leaves other li
 - **Tooltip**: Absent caret uses its built-in default. Clearing the Vue prop restores it. (#849)
 - **Tabs**: Absent scrollable uses its built-in default. Clearing the Vue prop restores it. (#849)
 
-[Unreleased]: https://github.com/floor/material/compare/v3.23.15...HEAD
+[Unreleased]: https://github.com/floor/material/compare/v3.23.16...HEAD
+[3.23.16]: https://github.com/floor/material/compare/v3.23.15...v3.23.16
 [3.23.15]: https://github.com/floor/material/compare/v3.23.14...v3.23.15
 [3.23.14]: https://github.com/floor/material/compare/v3.23.13...v3.23.14
 [3.23.13]: https://github.com/floor/material/compare/v3.23.12...v3.23.13
