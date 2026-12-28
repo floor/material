@@ -27,6 +27,33 @@ import {
   type MergeProof,
   type PrTestedTreePull,
 } from "./main-ci-proof";
+import {
+  detectLab,
+  isProvenReleaseBotHead,
+  isVerifiedReleaseBotCommit,
+  mentionedModelLabs,
+  parseCommitAuthorLab,
+  verifyCrossLabSign,
+  RELEASE_BOT_BRANCH_RE,
+  RELEASE_BOT_LAB,
+  RELEASE_BOT_LOGIN,
+  RELEASE_PR_BRANCH_RE,
+  type IssueComment,
+  type RepoCommit,
+} from "./approval-rules";
+export {
+  detectLab,
+  isProvenReleaseBotHead,
+  isVerifiedReleaseBotCommit,
+  mentionedModelLabs,
+  parseCommitAuthorLab,
+  verifyCrossLabSign,
+  RELEASE_BOT_BRANCH_RE,
+  RELEASE_BOT_LAB,
+  RELEASE_BOT_LOGIN,
+  RELEASE_PR_BRANCH_RE,
+};
+export type { IssueComment, RepoCommit };
 
 const SHA_RE = /^[0-9a-f]{40}$/;
 const STABLE_SEMVER_RE = /^(\d+)\.(\d+)\.(\d+)$/;
@@ -51,203 +78,6 @@ export function compareStableVersion(a: StableVersion, b: StableVersion): number
   if (a.minor !== b.minor) return a.minor < b.minor ? -1 : 1;
   if (a.patch !== b.patch) return a.patch < b.patch ? -1 : 1;
   return 0;
-}
-
-const KNOWN_LAB_MODELS: ReadonlyArray<readonly [string, RegExp]> = [
-  ["anthropic", /^(claude|anthropic)(?![a-z0-9_])/i],
-  ["google", /^(gemini|google)(?![a-z0-9_])/i],
-  ["deepseek", /^deepseek(?![a-z0-9_])/i],
-  ["zhipu", /^(glm|zhipu|zhipuai)(?![a-z0-9_])/i],
-  ["xai", /^(grok|xai)(?![a-z0-9_])/i],
-  ["mistral", /^(mistral|devstral|codestral)(?![a-z0-9_])/i],
-  ["moonshot", /^(kimi|moonshot)(?![a-z0-9_])/i],
-  ["openai", /^(gpt|codex|openai|o[134]|sol|astra)(?![a-z0-9_])/i],
-];
-
-const LAB_MENTION_PATTERNS: ReadonlyArray<readonly [string, RegExp]> = [
-  ["anthropic", /claude|anthropic/i],
-  ["google", /gemini|google/i],
-  ["deepseek", /deepseek/i],
-  ["zhipu", /glm|zhipu|zhipuai/i],
-  ["xai", /grok|(?<![a-z0-9])xai(?![a-z0-9])/i],
-  ["mistral", /mistral|devstral|codestral/i],
-  ["moonshot", /kimi|moonshot/i],
-  ["openai", /gpt|codex|openai|astra|(?<![a-z0-9])(?:o[134]|sol)(?![a-z0-9])/i],
-];
-
-export function mentionedModelLabs(model: string): string[] {
-  return LAB_MENTION_PATTERNS.filter(([, pattern]) => pattern.test(model)).map(([lab]) => lab);
-}
-
-/**
- * Resolve a model label to its lab only when it starts with a known model
- * family and mentions no second lab (ambiguous labels like "Claude Gemini" are
- * rejected).
- */
-export function detectLab(model: string): string | null {
-  const trimmed = model.trim();
-  if (!trimmed) return null;
-  const mentioned = mentionedModelLabs(trimmed);
-  if (mentioned.length !== 1) return null;
-  const prefixMatch = KNOWN_LAB_MODELS.find(([, re]) => re.test(trimmed));
-  if (!prefixMatch || prefixMatch[0] !== mentioned[0]) return null;
-  return prefixMatch[0];
-}
-
-const CHERRY_PICK_TRAILER = /^\(cherry picked from commit [0-9a-f]{40}\)$/;
-
-/**
- * Parse the commit's terminal `Agent: <model> · <role>` trailer. Trailing git
- * cherry-pick `-x` trailers are ignored, then only the last non-empty line is
- * accepted, so quoted `Agent:` lines in the commit body never count.
- */
-export function parseCommitAuthorLab(message: string): { model: string; lab: string } | null {
-  const lines = message.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-  while (lines.length > 0 && CHERRY_PICK_TRAILER.test(lines[lines.length - 1]!)) lines.pop();
-  if (lines.length === 0) return null;
-  const lastLine = lines[lines.length - 1]!;
-  const m = /^Agent:\s*(.+?)\s*·\s*[a-z0-9-]+$/i.exec(lastLine);
-  if (!m) return null;
-  const model = m[1]!.trim();
-  const lab = detectLab(model);
-  return lab ? { model, lab } : null;
-}
-
-export interface IssueComment {
-  id: number;
-  body: string | null;
-  user: { login: string } | null;
-}
-
-export const RELEASE_BOT_LAB = "github-actions";
-export const RELEASE_BOT_LOGIN = "github-actions[bot]";
-export const RELEASE_PR_BRANCH_RE = /^release\/\d+\.\d+\.\d+$/;
-export const RELEASE_BOT_BRANCH_RE = /^(?:release\/\d+\.\d+\.\d+|forward-merge\/v\d+\.\d+\.\d+)$/;
-
-export interface RepoCommit {
-  sha?: string;
-  author?: { login?: string; type?: string } | null;
-  committer?: { login?: string; type?: string } | null;
-  commit?: {
-    message?: string;
-    verification?: { verified?: boolean; reason?: string; signature?: string | null } | null;
-  } | null;
-}
-
-/**
- * A commit on a release-bot branch (`release/X.Y.Z` or `forward-merge/vX.Y.Z`)
- * is proven to be GitHub Actions' own commit only when GitHub's REST commit
- * endpoint reports:
- * - `author.login === "github-actions[bot]"` and `author.type === "Bot"`
- * - `committer` is either GitHub's API signing committer (`web-flow`, per
- *   https://docs.github.com/en/authentication/managing-commit-signature-verification/about-commit-signature-verification)
- *   or `github-actions[bot]` (`type === "Bot"`), never a human committer signing
- *   with the bot's author email
- * - `verification.verified === true`, `verification.reason === "valid"`, and a
- *   non-empty `verification.signature`.
- */
-export function isVerifiedReleaseBotCommit(
-  commit: RepoCommit | null | undefined,
-  headRef: string | undefined,
-  branchPattern: RegExp = RELEASE_BOT_BRANCH_RE,
-): boolean {
-  if (!commit || !headRef || !branchPattern.test(headRef)) return false;
-  if (commit.author?.login !== RELEASE_BOT_LOGIN || commit.author?.type !== "Bot") return false;
-  const committerOk =
-    commit.committer?.login === "web-flow" ||
-    (commit.committer?.login === RELEASE_BOT_LOGIN && commit.committer?.type === "Bot");
-  if (!committerOk) return false;
-  const verification = commit.commit?.verification;
-  return verification?.verified === true &&
-    verification.reason === "valid" &&
-    typeof verification.signature === "string" &&
-    verification.signature.trim().length > 0;
-}
-
-export function isProvenReleaseBotHead(commit: RepoCommit | null | undefined, headRef: string | undefined): boolean {
-  return isVerifiedReleaseBotCommit(commit, headRef, RELEASE_PR_BRANCH_RE);
-}
-
-/**
- * Verify a cross-lab `Approve at <exactHeadSha>` comment from a hard-coded team
- * login (`floor`, `drjonze`). Comments are scanned in chronological order: a
- * later team `Changes requested at <exactHeadSha>` supersedes any earlier
- * approval at that SHA.
- * Team members share a GitHub account. We accept the signed comment as proof
- * of the reviewer's lab because GitHub authenticates only the shared login.
- * A release-bot-authored head (`github-actions`) requires two distinct reviewer
- * labs; human-authored heads require one distinct reviewer lab.
- */
-export function verifyCrossLabSign(
-  comments: readonly IssueComment[],
-  exactHeadSha: string,
-  authorLab: string | readonly string[],
-  teamLogins: readonly string[],
-): { ok: true; commentId: number; login: string; reviewerLab: string; model: string } | { ok: false; reason: string } {
-  if (!SHA_RE.test(exactHeadSha)) return { ok: false, reason: "invalid head SHA" };
-  const allowed = new Set(teamLogins.map((l) => l.trim()).filter(Boolean));
-  if (allowed.size === 0) return { ok: false, reason: "team login allowlist is empty" };
-  const authorLabs = new Set((typeof authorLab === "string" ? [authorLab] : authorLab).map((l) => l.trim()).filter(Boolean));
-  if (authorLabs.size === 0) return { ok: false, reason: "no author lab" };
-  const authorLabel = [...authorLabs].join(", ");
-  const requiredDistinctLabs = authorLabs.has(RELEASE_BOT_LAB) ? 2 : 1;
-
-  const approvePrefix = new RegExp(`^Approve at ${exactHeadSha}(?:[\\s.,;:()\\n]|$)`);
-  const changesPrefix = new RegExp(`^Changes requested at ${exactHeadSha}(?:[\\s.,;:()\\n]|$)`);
-
-  let activeApproval: { commentId: number; login: string; reviewerLab: string; model: string } | null = null;
-  const approvalsByLab = new Map<string, { commentId: number; login: string; reviewerLab: string; model: string }>();
-  let lastReject = `no Approve at ${exactHeadSha} comment from team logins (${[...allowed].join(", ")})`;
-
-  for (const comment of comments) {
-    const login = comment.user?.login ?? "";
-    const body = (comment.body ?? "").trim();
-
-    if (changesPrefix.test(body)) {
-      if (allowed.has(login)) {
-        activeApproval = null;
-        approvalsByLab.clear();
-        lastReject = `approval at ${exactHeadSha} superseded by Changes requested comment ${comment.id} (${login})`;
-      }
-      continue;
-    }
-
-    if (!approvePrefix.test(body)) continue;
-    if (!allowed.has(login)) {
-      lastReject = `Approve comment ${comment.id} by non-team login "${login}" ignored`;
-      continue;
-    }
-    const lines = body.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-    const lastLine = lines[lines.length - 1] ?? "";
-    const agentMatch = /^\*\*Agent:\*\*\s*(.+?)\s*·\s*[a-z0-9-]+$/i.exec(lastLine);
-    if (!agentMatch) {
-      lastReject = `Approve comment ${comment.id} lacks exact terminal **Agent:** <model> · <role> trailer`;
-      continue;
-    }
-    const model = agentMatch[1]!.trim();
-    const reviewerLab = detectLab(model);
-    if (!reviewerLab) {
-      lastReject = `Approve comment ${comment.id} names unknown or ambiguous lab model "${model}"`;
-      continue;
-    }
-    if (authorLabs.has(reviewerLab)) {
-      lastReject = authorLabs.size === 1
-        ? `Approve comment ${comment.id} is same-lab (${reviewerLab} === ${authorLabel})`
-        : `Approve comment ${comment.id} is same-lab (${reviewerLab} is one of the author labs: ${authorLabel})`;
-      continue;
-    }
-    activeApproval = { commentId: comment.id, login, reviewerLab, model };
-    approvalsByLab.set(reviewerLab, activeApproval);
-  }
-
-  if (activeApproval && approvalsByLab.size >= requiredDistinctLabs) return { ok: true, ...activeApproval };
-  if (approvalsByLab.size > 0 && approvalsByLab.size < requiredDistinctLabs) {
-    return {
-      ok: false,
-      reason: `release-bot head requires ${requiredDistinctLabs} distinct reviewer labs, have ${approvalsByLab.size} (${[...approvalsByLab.keys()].sort().join(", ")})`,
-    };
-  }
-  return { ok: false, reason: lastReject };
 }
 
 export function verifyVersionBump(

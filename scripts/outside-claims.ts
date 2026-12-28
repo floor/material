@@ -4,7 +4,7 @@
 // issue and pull request references from fixed keywords; no body text is ever
 // executed, interpolated into a request or used as a command.
 import { isOutsideContributor } from "./main-ci-proof";
-import { RELEASE_BOT_LOGIN } from "./release-on-merge";
+import { RELEASE_BOT_LOGIN } from "./approval-rules";
 
 export const CLAIM_LABEL = "outside/claimed";
 export const WAITING_ON_AUTHOR_LABEL = "outside/waiting-on-author";
