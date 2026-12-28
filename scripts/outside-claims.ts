@@ -11,14 +11,15 @@ export const MAX_LINKED_ISSUES = 5;
 export const MAX_FIXED_ISSUES = 50;
 
 const CLOSING_WORDS = ["fix", "fixes", "fixed", "close", "closes", "closed", "resolve", "resolves", "resolved"] as const;
-const LINK_WORDS = [...CLOSING_WORDS, "ref", "refs"] as const;
+const OUR_LINK_WORDS = [...CLOSING_WORDS, "ref", "refs"] as const;
 const issueLinkPattern = (words: readonly string[]): RegExp => new RegExp(
   `\\b(?:${words.join("|")}):?\\s+((?:(?:floor\\/material)?#|https:\\/\\/github\\.com\\/floor\\/material\\/issues\\/)[1-9]\\d*\\b(?:\\s*,\\s*(?:(?:floor\\/material)?#|https:\\/\\/github\\.com\\/floor\\/material\\/issues\\/)[1-9]\\d*\\b)*)`,
   "gi",
 );
-const LINKED_ISSUES = issueLinkPattern(LINK_WORDS);
-const FIXED_ISSUES = issueLinkPattern(CLOSING_WORDS);
-const CARRIED_PULLS = /\bCarries[ \t]+((?:#[1-9]\d*\b(?:\s*,\s*#[1-9]\d*\b)*))/g;
+const LINKED_ISSUES = issueLinkPattern(CLOSING_WORDS);
+const FIXED_ISSUES = issueLinkPattern(OUR_LINK_WORDS);
+const TITLE_ISSUES = /(?<![A-Za-z0-9_])#([1-9]\d*)\b/g;
+const CARRIED_PULLS = /\bCarries[ \t]+((?:#[1-9]\d*\b(?:\s*,\s*#[1-9]\d*\b)*))/gi;
 
 export interface IssueLinks {
   issues: Set<number>;
@@ -48,22 +49,49 @@ function numbers(pattern: RegExp, body: string | null | undefined, cap: number |
   return { issues: values, overLimit: false };
 }
 
-/** Issues linked by an outside pull request: GitHub closing words plus Ref/Refs, at most five or none. */
-export function linkedIssueResult(body: string | null | undefined): IssueLinks {
-  return numbers(LINKED_ISSUES, body, MAX_LINKED_ISSUES);
+/** Issues reserved by an outside pull request: closing words in body plus GitHub sidebar links, at most five or none. */
+export function linkedIssueResult(
+  body: string | null | undefined,
+  closingIssuesReferences?: readonly number[] | null,
+): IssueLinks {
+  const result = numbers(LINKED_ISSUES, body, MAX_LINKED_ISSUES);
+  if (result.overLimit) return result;
+  for (const number of closingIssuesReferences ?? []) {
+    if (!Number.isSafeInteger(number) || number <= 0) continue;
+    result.issues.add(number);
+    if (result.issues.size > MAX_LINKED_ISSUES) return { issues: new Set(), overLimit: true };
+  }
+  return result;
 }
 
-/** Issues fixed by our pull request: GitHub closing words only, at most fifty or none. */
-export function fixedIssueResult(body: string | null | undefined): IssueLinks {
-  return numbers(FIXED_ISSUES, body, MAX_FIXED_ISSUES);
+/** Issues referenced by our pull request: closing words and Ref/Refs in body plus `#N` in title, at most fifty or none. */
+export function fixedIssueResult(
+  body: string | null | undefined,
+  title?: string | null,
+): IssueLinks {
+  const result = numbers(FIXED_ISSUES, body, MAX_FIXED_ISSUES);
+  if (result.overLimit) return result;
+  for (const match of (title ?? "").matchAll(TITLE_ISSUES)) {
+    const number = Number(match[1]);
+    if (!Number.isSafeInteger(number) || number <= 0) continue;
+    result.issues.add(number);
+    if (result.issues.size > MAX_FIXED_ISSUES) return { issues: new Set(), overLimit: true };
+  }
+  return result;
 }
 
-export function linkedIssueNumbers(body: string | null | undefined): Set<number> {
-  return linkedIssueResult(body).issues;
+export function linkedIssueNumbers(
+  body: string | null | undefined,
+  closingIssuesReferences?: readonly number[] | null,
+): Set<number> {
+  return linkedIssueResult(body, closingIssuesReferences).issues;
 }
 
-export function fixedIssueNumbers(body: string | null | undefined): Set<number> {
-  return fixedIssueResult(body).issues;
+export function fixedIssueNumbers(
+  body: string | null | undefined,
+  title?: string | null,
+): Set<number> {
+  return fixedIssueResult(body, title).issues;
 }
 
 /** Outside pull request numbers explicitly carried by `Carries #N` in our body. */
@@ -74,8 +102,10 @@ export function carriedPullNumbers(body: string | null | undefined): Set<number>
 export interface ClaimPull {
   number: number;
   state?: string;
+  title?: string | null;
   body?: string | null;
   labels?: readonly { name?: string }[] | null;
+  closingIssuesReferences?: readonly number[] | null;
   user?: { login?: string; type?: string } | null;
   author_association?: string;
   base?: { ref?: string; repo?: { full_name?: string } | null } | null;
@@ -111,7 +141,7 @@ export function checkOutsideClaims(
   if (pull.base?.repo?.full_name && pull.base.repo.full_name !== repository) return pass();
   // Release promotions into main replay fixes already reviewed and landed on next.
   if (pull.base?.ref === "main" && /^release\/\d+\.\d+\.\d+$/.test(pull.head?.ref ?? "")) return pass();
-  const fixed = fixedIssueResult(pull.body);
+  const fixed = fixedIssueResult(pull.body, pull.title);
   if (fixed.overLimit) {
     return { conflict: `Fixes more than ${MAX_FIXED_ISSUES} issues; outside claims cannot be checked.`, notices };
   }
@@ -125,7 +155,7 @@ export function checkOutsideClaims(
     if (other.state !== undefined && other.state !== "open") continue;
     if (other.base?.repo?.full_name && other.base.repo.full_name !== repository) continue;
     if (!isOutsideContributor(other)) continue;
-    const linked = linkedIssueResult(other.body);
+    const linked = linkedIssueResult(other.body, other.closingIssuesReferences);
     if (linked.overLimit) {
       notices.push(overLimitNotice(other.number));
       continue;
