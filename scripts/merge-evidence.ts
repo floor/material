@@ -1206,18 +1206,30 @@ const list = async <T>(api: Request, path: string): Promise<T[]> => {
   }
 };
 
-async function readClaimedIssues(request: Request, pull: Pull): Promise<Set<number>> {
+async function readClaimedIssues(read: Request, pull: Pull): Promise<Set<number>> {
   const claimed = new Set<number>();
   if (isOutsideContributor(pull)) return claimed;
   if (pull.base.ref === "main" && RELEASE_HEAD_RE.test(pull.head.ref ?? "")) return claimed;
   const fixed = fixedIssueResult(pull.body);
   if (fixed.overLimit || !fixed.issues.size) return claimed;
   for (const number of fixed.issues) {
-    const response = await request(`issues/${number}`);
-    if (response.status === 404) continue;
-    if (!response.ok) throw new Error(`issue #${number} returned ${response.status}`);
-    const issue = await response.json() as { labels?: { name?: string }[] | null; pull_request?: unknown };
-    if (!issue.pull_request && (issue.labels ?? []).some(label => label.name === CLAIM_LABEL)) claimed.add(number);
+    const isClaimed = await retryEvidenceRead(async () => {
+      const response = await read(`issues/${number}`);
+      if (response.status === 404 || response.status === 410) return false;
+      if (!response.ok) throw new TransientEvidenceReadError(`issue #${number} returned ${response.status}`);
+      let issue: unknown;
+      try {
+        issue = await response.json();
+      } catch {
+        throw new TransientEvidenceReadError(`issue #${number} returned invalid JSON`);
+      }
+      if (!issue || typeof issue !== "object" || Array.isArray(issue)) {
+        throw new TransientEvidenceReadError(`issue #${number} returned unexpected payload`);
+      }
+      const record = issue as { labels?: { name?: string }[] | null; pull_request?: unknown };
+      return !record.pull_request && (record.labels ?? []).some(label => label.name === CLAIM_LABEL);
+    });
+    if (isClaimed) claimed.add(number);
   }
   return claimed;
 }
@@ -1437,7 +1449,7 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
             return data.workflow_runs;
           })
           : Promise.resolve<RunInfo[]>([]),
-        readClaimedIssues(request, pull),
+        readClaimedIssues(readRequest, pull),
       ]);
       for (const outcome of settled) {
         if (outcome.status === "rejected") throw outcome.reason;

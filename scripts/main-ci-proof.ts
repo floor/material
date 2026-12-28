@@ -110,6 +110,7 @@ export interface OpenPullHead {
   state: string;
   head?: { sha?: string };
   body?: string | null;
+  labels?: readonly { name?: string }[] | null;
   user?: { login?: string; type?: string } | null;
   author_association?: string;
   base?: { repo?: { full_name?: string } | null } | null;

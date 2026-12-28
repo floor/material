@@ -1527,7 +1527,7 @@ describe("merge evidence", () => {
       base: { repo: { full_name: rules.repository } },
     };
     const ownOpen = { number: fixture.pull.number, state: "open", head: { sha: fixture.head } };
-    const statusFor = async (body: string, claimed = true) => {
+    const statusFor = async (body: string, claimed = true, outsideLabels: { name: string }[] = []) => {
       let post: { state?: string; description?: string } | undefined;
       await withMockGitHub(
         (req, url) => {
@@ -1541,7 +1541,7 @@ describe("merge evidence", () => {
           }
           return defaultMockHandler({
             pullResponses: () => Response.json({ ...clone(fixture.pull), body }),
-            openPullsResponse: () => Response.json([ownOpen, outsidePull]),
+            openPullsResponse: () => Response.json([ownOpen, { ...outsidePull, labels: outsideLabels }]),
           })(req, url);
         },
         async (env, calls) => {
@@ -1558,7 +1558,102 @@ describe("merge evidence", () => {
     expect(failed?.description).not.toContain("\n");
     expect((await statusFor("Fixes #7\n\nCarries #500"))?.state).toBe("success");
     expect((await statusFor("Fixes #7\n\nCarries #501"))?.state).toBe("failure");
-    expect((await statusFor("Fixes #7", false))?.state).toBe("success");
+    // Late label: missing outside/claimed still blocks when the outside PR is not waiting on its author.
+    expect((await statusFor("Fixes #7", false))?.state).toBe("failure");
+    // Missing outside/claimed frees the issue when the outside PR carries outside/waiting-on-author.
+    expect((await statusFor("Fixes #7", false, [{ name: "outside/waiting-on-author" }]))?.state).toBe("success");
+  });
+
+  test("readClaimedIssues treats 404 and 410 as unclaimed, and retries other failures into pending", async () => {
+    const waitingOutside = {
+      number: 500,
+      state: "open",
+      head: { sha: "9".repeat(40) },
+      body: "Fixes #7",
+      labels: [{ name: "outside/waiting-on-author" }],
+      user: { login: "alice-contributor", type: "User" },
+      author_association: "FIRST_TIME_CONTRIBUTOR",
+      base: { repo: { full_name: rules.repository } },
+    };
+    const ownOpen = { number: fixture.pull.number, state: "open", head: { sha: fixture.head } };
+    const runWithIssueResponder = async (issueResponder: (attempt: number) => Response) => {
+      let attempts = 0;
+      let post: { state?: string; description?: string } | undefined;
+      let exitCode = -1;
+      await withMockGitHub(
+        (req, url) => {
+          if (/\/issues\/7$/.test(url.pathname)) {
+            attempts++;
+            return issueResponder(attempts);
+          }
+          return defaultMockHandler({
+            pullResponses: () => Response.json({ ...clone(fixture.pull), body: "Fixes #7" }),
+            openPullsResponse: () => Response.json([ownOpen, waitingOutside]),
+          })(req, url);
+        },
+        async (env, calls) => {
+          exitCode = await main(env);
+          post = calls.find(c => c.method === "POST" && c.path.includes(`/statuses/${fixture.head}`))?.body as typeof post;
+        },
+      );
+      return { attempts, exitCode, post };
+    };
+
+    const notFound = await runWithIssueResponder(() => new Response("not found", { status: 404 }));
+    expect(notFound.exitCode).toBe(0);
+    expect(notFound.attempts).toBe(1);
+    expect(notFound.post?.state).toBe("success");
+
+    const gone = await runWithIssueResponder(() => new Response("gone", { status: 410 }));
+    expect(gone.exitCode).toBe(0);
+    expect(gone.attempts).toBe(1);
+    expect(gone.post?.state).toBe("success");
+
+    const forbidden = await runWithIssueResponder(() => new Response("forbidden", { status: 403 }));
+    expect(forbidden.exitCode).toBe(0);
+    expect(forbidden.attempts).toBe(3);
+    expect(forbidden.post?.state).toBe("pending");
+
+    const serverError = await runWithIssueResponder(() => new Response("boom", { status: 502 }));
+    expect(serverError.exitCode).toBe(0);
+    expect(serverError.attempts).toBe(3);
+    expect(serverError.post?.state).toBe("pending");
+
+    const recovered = await runWithIssueResponder(attempt =>
+      attempt === 1
+        ? new Response("forbidden", { status: 403 })
+        : Response.json({ number: 7, state: "open", labels: [{ name: "outside/claimed" }] }),
+    );
+    expect(recovered.exitCode).toBe(0);
+    expect(recovered.attempts).toBe(2);
+    expect(recovered.post?.state).toBe("failure");
+  });
+
+  test("release promotions pass despite an open outside claim", async () => {
+    const outsidePull = {
+      number: 500,
+      state: "open",
+      head: { sha: "9".repeat(40) },
+      body: "Fixes #7",
+      user: { login: "alice-contributor", type: "User" },
+      author_association: "FIRST_TIME_CONTRIBUTOR",
+      base: { repo: { full_name: rules.repository } },
+    };
+    const releasePull = {
+      ...clone(fixture.pull),
+      body: "Fixes #7",
+      base: { ...clone(fixture.pull.base), ref: "main" },
+      head: { ...clone(fixture.pull.head), ref: "release/3.24.0" },
+      commits: 1,
+    };
+    const baseline = await verifyEvidence(input({ pull: releasePull }));
+    const claimed = await verifyEvidence(input({
+      pull: releasePull,
+      claimedIssues: new Set([7]),
+      openPulls: [outsidePull],
+    }));
+    expect(claimed.gaps).toEqual(baseline.gaps);
+    expect(claimed.gaps.join("\n")).not.toContain("#500");
   });
 
   test("outside claims cap outside PRs at five, check all our fixes up to fifty and exempt release promotions", async () => {
