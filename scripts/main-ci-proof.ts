@@ -109,9 +109,11 @@ export function readCommitAgentTrailer(message: string | null | undefined): stri
 export interface OpenPullHead {
   number: number;
   state: string;
+  title?: string | null;
   head?: { sha?: string };
   body?: string | null;
   labels?: readonly { name?: string }[] | null;
+  closingIssuesReferences?: readonly number[] | null;
   user?: { login?: string; type?: string } | null;
   author_association?: string;
   base?: { repo?: { full_name?: string } | null } | null;
