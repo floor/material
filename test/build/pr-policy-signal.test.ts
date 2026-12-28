@@ -73,7 +73,7 @@ test("merge evidence wakes on completed pull_request CI runs while backport-labe
 
 test("the backport decision publishes only to the verified PR head and next base", async () => {
   const writes: { path: string; data: unknown }[] = [];
-  let current = pull;
+  let current: typeof pull & { user?: { login: string }; author_association?: string } = pull;
   let openPulls = [pull];
   const request: PrSignalRequest = async (path, method, data) => {
     if (method === "POST") {

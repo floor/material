@@ -46,7 +46,9 @@ const pr1584 = {
   body: "Carries #1583 by @jay23606.\n\n## Summary\n\nCarries the contributor's fix.",
 };
 
-async function replay(eventFile: string, pulls: Record<number, unknown>, eventName = "workflow_run") {
+async function replay(
+  eventFile: string, pulls: Record<number, unknown>, eventName = "workflow_run", unreadableClaim?: number,
+) {
   const comments: Record<number, { id: number; user: { login: string; type: string }; body: string; created_at: string }[]> = {};
   const writes: { method: string; path: string; body?: string }[] = [];
   const queue = {
@@ -110,9 +112,17 @@ async function replay(eventFile: string, pulls: Record<number, unknown>, eventNa
       }
       if (path === "/repos/floor/material/pulls") return Response.json([]);
       if (path === "/repos/floor/material/labels") return Response.json([]);
-      if (path === "/repos/floor/material/issues") return Response.json([]);
+      if (path === "/repos/floor/material/issues") {
+        return Response.json(unreadableClaim !== undefined && url.searchParams.get("labels") === "outside/claimed"
+          ? [{ number: unreadableClaim, state: "open", labels: [{ name: "outside/claimed" }] }]
+          : []);
+      }
       const commentsMatch = /^\/repos\/floor\/material\/issues\/(\d+)\/comments$/.exec(path);
-      if (commentsMatch) return Response.json(comments[Number(commentsMatch[1])] ?? []);
+      if (commentsMatch) {
+        const number = Number(commentsMatch[1]);
+        if (number === unreadableClaim) return Response.json({ message: "Not Found" }, { status: 404 });
+        return Response.json(comments[number] ?? []);
+      }
       const refMatch = /^\/repos\/floor\/material\/git\/ref\/heads\/(.+)$/.exec(path);
       if (refMatch) return Response.json({ object: { sha: "f".repeat(40) } });
       if (/^\/repos\/floor\/material\/compare\/.+\.\.\.[0-9a-f]{40}$/.test(path)) {
@@ -200,6 +210,18 @@ test("a recorded schedule payload is accepted by the same entry point and posts 
   }
 });
 
+test("a 404 reading a claim comment reports the error and keeps the label", async () => {
+  const replayRun = await replay("schedule-10-minutes.json", {}, "schedule", 7);
+  try {
+    const result = await replayRun.run();
+    expect(result.exitCode).toBe(1);
+    expect(result.stderr).toMatch(/remove claim #7: GET issues\/7\/comments.*returned 404/);
+    expect(replayRun.writes.some(write => write.path.startsWith("/repos/floor/material/issues/7/"))).toBe(false);
+  } finally {
+    replayRun.cleanup();
+  }
+});
+
 test("replaying the recorded schedule payload greets an open unmarked outside PR once with the shared wording", async () => {
   const pr = {
     number: 42,
@@ -262,8 +284,9 @@ test("replaying the recorded schedule payload greets an open unmarked outside PR
           pr.base.ref = "next";
           return Response.json(pr);
         }
-        if (path === "/repos/floor/material/issues/42/comments") {
-          const list = comments[42] ??= [];
+        const issueComments = /^\/repos\/floor\/material\/issues\/(7|9|42)\/comments$/.exec(path);
+        if (request.method === "POST" && issueComments) {
+          const list = comments[Number(issueComments[1])] ??= [];
           list.push({
             id: 8000 + list.length,
             user: { login: "github-actions[bot]", type: "Bot" },
@@ -292,7 +315,8 @@ test("replaying the recorded schedule payload greets an open unmarked outside PR
       if (path === "/repos/floor/material/pulls/42") return Response.json(pr);
       if (path === "/repos/floor/material/pulls/42/reviews") return Response.json([]);
       if (path === "/repos/floor/material/pulls/42/commits") return Response.json([]);
-      if (path === "/repos/floor/material/issues/42/comments") return Response.json(comments[42] ?? []);
+      const issueComments = /^\/repos\/floor\/material\/issues\/(7|9|42)\/comments$/.exec(path);
+      if (issueComments) return Response.json(comments[Number(issueComments[1])] ?? []);
       if (path === "/repos/floor/material/actions/runs") return Response.json({ workflow_runs: [] });
       if (path === "/repos/floor/material/labels") return Response.json(labels);
       if (path === "/repos/floor/material/issues/7") return Response.json({ number: 7, state: "open", labels: [] });
@@ -332,6 +356,8 @@ test("replaying the recorded schedule payload greets an open unmarked outside PR
     expect(second.exitCode, second.stderr).toBe(0);
     expect(writes.some(write => write.method === "PATCH" && write.path === "/repos/floor/material/pulls/42")).toBe(true);
     expect(pr.base.ref).toBe("next");
+    expect(comments[7]).toHaveLength(1);
+    expect(comments[7]![0]!.body).toContain("This one is taken: new-contributor is working on it in #42.");
     expect(comments[42]).toHaveLength(1);
     expect(comments[42]![0]!.body).toContain("<!-- outside-intake:pull_request:42 -->");
     expect(comments[42]![0]!.body).toContain("We moved it to `next`, where the coming release is built. If that causes any conflicts, we will fix them for you.");
