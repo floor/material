@@ -6,6 +6,7 @@
     "divider-sheet-conformance:check",
     "forced-colors-edges:check",
     "native-modal-scrims:check",
+    "search-ime:check",
     "sheet-closed-focus:check",
     "sheet-overshoot-seam:check",
     "spring-tokens:check"
