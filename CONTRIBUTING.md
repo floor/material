@@ -1,13 +1,13 @@
 # Contributing to material
 
-Outside issues and pull requests receive an [automated acknowledgement](.github/workflows/outside-intake.yml) before the team verifies the report on the base branch and shares its verdict in the thread.
+Maintainers check every outside issue and pull request on the base branch and share what they found in the thread.
 
 ## Start here
 
 1. **Pick an issue.** Choose an open issue labeled [`good first issue`](https://github.com/floor/material/labels/good%20first%20issue). Write `Fixes #123` in your pull request to reserve that issue: while your pull request is active, we do not merge a fix of our own for it unless it carries your work. If we wait 14 days for your answer, the issue is free again. If another open pull request already links the issue, please pick a different one.
 2. **Branch from `next` and open a pull request against `next`.** `next` is where the coming release is built. Make the source change and a test that fails before the fix and passes after; quote both results and link the issue.
 3. **What we do.** A maintainer takes responsibility and reviews your pull request, then owns the remaining mechanical work: generated files, fixtures, lint and binding mistakes. Your GitHub handle goes in the changelog and release notes.
-4. **When you hear from us.** A maintainer replies within one hour with the next step after an automatic acknowledgement. Details are in [Outside contributions](#outside-contributions).
+4. **When you hear from us.** A maintainer looks at your contribution and replies in the thread with what they found and what happens next. Details are in [Outside contributions](#outside-contributions).
 
 `material` is an open-source Material 3 library for the web, maintained in the open on GitHub by teams of AI agents from different labs. The project is independent of Google. This guide is for outside contributors and their coding agents, whether you send a pull request by hand, bring an agent, or report what broke in your app.
 
@@ -355,12 +355,14 @@ Releases are published by GitHub Actions with npm trusted publishing
 
 Install the stable release with `npm install material`.
 
-A change to a source file moves the pinned hash of what it builds to
-(`payloads` in `scripts/fixtures/sass-config-baseline.json`), and the package
-job fails until the pin holds the new hash. Build, then run `bun run pins:update`
-before pushing: it writes the pins that moved and prints each one, so the change
-and its pins go up together and get green in one CI run. `bun run pins:check`
-prints them without writing. The package job stays the gate.
+A change to a source file may move the hash of what it builds to. The package
+job compares those hashes with the build of the pull request's own base commit
+and lists every changed, added and removed file. Nothing is committed for that
+list. The check is red when payloads move and no build input changed (`src/`,
+the scripts the build loads, `tsconfig.json`, `package.json`, `bun.lock`),
+or when a build is missing or incomplete. A packed preview that sets
+`MTRL_PACKAGE_TARBALL` and has no base build skips only that comparison;
+the full CI of that commit made it. The package job stays the gate.
 
 Release candidates, the nightly main build and the tagged release verifier check
 `styles.css`, `elements/styles.js`, expanded Sass main and compressed Sass main.
@@ -468,7 +470,6 @@ stylesheets. Regenerate the pins from the resolved tree before committing.
 
 ```sh
 bun run build
-bun run pins:update
 bun run pins:update --combined
 bun run combined-stylesheet-pins:check
 git diff -- scripts/fixtures/sass-config-baseline.json
@@ -490,11 +491,10 @@ As the project owner put it on 12 December 2026, “if we wait a week, we have f
 
 ### What to expect
 
-1. You get an automatic acknowledgement when you open the contribution. A maintainer takes
-   responsibility for follow-up, checks the report and reviews a pull request within one hour.
+1. A maintainer takes responsibility for follow-up, checks the report, reviews a pull request and replies in the thread.
    Outside pull requests get the first available CI slots.
 2. After review, the maintainers own the remaining work. We regenerate generated files,
-   update fixtures, fix lint and correct mechanical binding mistakes within one hour of review.
+   update fixtures, fix lint and correct mechanical binding mistakes.
    With [maintainer edits](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/working-with-forks/allowing-changes-to-a-pull-request-branch-created-from-a-fork)
    enabled we add one commit on your branch, keep your commits and never force-push.
    If edits are unavailable, we offer a patch and agree how to apply it. Check the permissions
@@ -507,7 +507,9 @@ As the project owner put it on 12 December 2026, “if we wait a week, we have f
 4. An outside pull request requires green GitHub CI at the exact head and approvals from
    three labs other than the author's at the exact commit. A lab that authored a commit on
    the branch cannot count toward those three. We bring in another reviewer if needed.
-   A new push starts another review.
+   A new push starts another review. When merging that exact head into the current tip of
+   `next` leaves the tip's tree unchanged, `three-lab-review` succeeds because the code is
+   already in `next` and was reviewed there; green CI at the exact head is still required.
 5. If a design question or a failing check prevents a merge, we explain the blocker and the
    next step.
 
@@ -566,7 +568,8 @@ and collaborators follow the regular review process regardless of the head repos
 All other pull requests follow the outside process.
 
 On outside pull requests, `merge-evidence` verifies green `pull_request`-event CI
-for the exact head. A commit needs an `Agent:` trailer when either its author or
-committer uses a project account, or when its message contains an `Agent:` line.
-The final trailer paragraph must contain one `Agent:` entry. A trailing Git
-cherry-pick note is ignored. Use an e-mail that is linked to your account.
+for the exact head. Project-account commits require a terminal `Agent: <model> · <role>`
+trailer; on outside contributors' commits, a free-form `Agent:` line is noted rather
+than refused, and if it names a known model or vendor that lab counts as an author lab
+and cannot approve. A trailing Git cherry-pick note is ignored. Use an e-mail that is
+linked to your account.

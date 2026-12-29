@@ -13,9 +13,12 @@ on:
     types: [completed]
   schedule:
     - cron: "*/10 * * * *"
+  push:
+    branches: [next]
 
 permissions:
   actions: read
+  contents: read
   statuses: write
   issues: write
   pull-requests: write
@@ -52,4 +55,5 @@ jobs:
       - name: Reconcile from repository data
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          OUTSIDE_COMMENTS: ${{ vars.OUTSIDE_COMMENTS }}
         run: bun "$RUNNER_TEMP/outside-pr-state.ts"
