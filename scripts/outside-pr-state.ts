@@ -133,7 +133,8 @@ export function outsideStateDetails(pr: Pull, reviews: Review[], comments: Comme
   const current = runs.filter(r => r.event === "pull_request" && matches(pr, r)).sort((a, b) => b.id - a.id);
   const build = current.find(r => r.path === ci && !isIgnoredCiLabelRun(r));
   // Use GitHub's event clock, never a contributor's commit date or the PR's
-  // updated_at (even labelling the PR changes it). Reopening starts a review too.
+  // updated_at (even labelling the PR changes it). A later signal at the same
+  // head still starts waiting and the other maintainer commands again.
   const wake = current.find(r => r.path === signal && r.display_title === "Outside PR " + pr.number);
   const opened = Date.parse(pr.created_at);
   const firstRun = wake ?? current.at(-1);
@@ -150,19 +151,25 @@ export function outsideStateDetails(pr: Pull, reviews: Review[], comments: Comme
   let waitingSince: number | null = null;
   let waitingPeriods: [number, number | null][] = [];
   for (const note of notes) {
-    if (note.user.type !== "User" || !isTeamLogin(note.user.login) || !(note.at >= since)) continue;
+    if (note.user.type !== "User" || !isTeamLogin(note.user.login)) continue;
     const before = state;
     const body = (note.body ?? "").trim();
     const line = noteLine(note.body);
     const requested = command(line);
-    if (requestsChanges(pr, note.body, note.review)) {
+    const approvalAtHead = !note.review && note.user.login === "floor" &&
+      /^Approve at ([a-f0-9]{40})(?:[\s.,;:()]|$)/.exec(line)?.[1] === pr.head.sha;
+    const changeAtHead = requestsChanges(pr, note.body, note.review);
+    // An approval or a change request names the full head sha, so it stays
+    // valid while that sha is the head. since still governs waiting and the
+    // other maintainer commands.
+    if (!(note.at >= since) && !approvalAtHead && !changeAtHead) continue;
+    if (changeAtHead) {
       approvals.clear();
       state = requested === "waiting-on-author" ? requested : "maintainer-fixing";
     } else if (requested && requested !== "ready-to-merge") {
       approvals.clear();
       state = requested;
-    } else if (!note.review && note.user.login === "floor" &&
-      /^Approve at ([a-f0-9]{40})(?:[\s.,;:()]|$)/.exec(line)?.[1] === pr.head.sha) {
+    } else if (approvalAtHead) {
       const signature = /^\*\*Agent:\*\*\s*(.+?)\s*·\s*[a-z0-9-]+$/i.exec(body.split(/\r?\n/).at(-1)!.trim());
       const lab = signature && detectLab(signature[1]);
       if (lab && authors && !authors.has(lab)) approvals.add(lab);
@@ -511,19 +518,21 @@ async function status(api: Request, sha: string, passed: boolean, description?: 
   return { context, state, description: text };
 }
 
-function statusIsRight(prior: StatusRow[] | undefined, passed: boolean, description: string): boolean {
-  const current = prior?.find(row => row.context === context);
-  const state = passed ? "success" : "pending";
-  return current?.state === state && (current.description ?? "") === description;
-}
-
 function usableStatuses(cached?: SweepDetail): StatusRow[] | undefined {
   return cached && !cached.overflow ? cached.statuses : undefined;
 }
 
-function keptNoChangeTip(description: string | null | undefined): string | null {
-  const match = /no change to next at ([0-9a-f]{12})\b/i.exec(description ?? "");
-  return match?.[1] ?? null;
+async function headAddsNothing(api: Request, tip: string, head: string): Promise<boolean> {
+  const response = await readOk(api, `compare/${tip}...${head}`);
+  if (!response) return false;
+  // GitHub lists at most 300 files, and a Link next page means the list is incomplete.
+  if (/rel="next"/.test(response.headers.get("link") ?? "")) return false;
+  try {
+    const files = (await response.json() as { files?: unknown }).files;
+    return Array.isArray(files) && files.length === 0;
+  } catch {
+    return false;
+  }
 }
 
 interface GitCommit {
@@ -619,27 +628,35 @@ async function noChangeDescription(
   const tip = tipCache.tip;
   if (!tip || !sha40.test(tip)) return null;
 
-  let mergeSha = typeof pr.merge_commit_sha === "string" ? pr.merge_commit_sha : "";
-  if (!sha40.test(mergeSha)) {
-    const mergeRef = await readOk(api, `git/ref/pull/${pr.number}/merge`);
-    mergeSha = mergeRef ? ((await mergeRef.json() as { object?: { sha?: string } }).object?.sha ?? "") : "";
-  }
-  if (!sha40.test(mergeSha)) return null;
+  // compare/<next tip>...<head> with no files means the head adds nothing to
+  // its merge base, so any merge equals next. The trial merge is the second
+  // way, for a head whose change landed on next but was not merged up.
+  let proven = await headAddsNothing(api, tip, pr.head.sha);
+  if (!proven) {
+    let mergeSha = typeof pr.merge_commit_sha === "string" ? pr.merge_commit_sha : "";
+    if (!sha40.test(mergeSha)) {
+      const mergeRef = await readOk(api, `git/ref/pull/${pr.number}/merge`);
+      mergeSha = mergeRef ? ((await mergeRef.json() as { object?: { sha?: string } }).object?.sha ?? "") : "";
+    }
+    if (!sha40.test(mergeSha)) return null;
 
-  const mergeResponse = await readOk(api, "git/commits/" + mergeSha);
-  if (!mergeResponse) return null;
-  if (tipCache.commit === undefined) {
-    const tipCommitResponse = await readOk(api, "git/commits/" + tip);
-    tipCache.commit = tipCommitResponse ? await tipCommitResponse.json() as GitCommit : null;
+    const mergeResponse = await readOk(api, "git/commits/" + mergeSha);
+    if (!mergeResponse) return null;
+    if (tipCache.commit === undefined) {
+      const tipCommitResponse = await readOk(api, "git/commits/" + tip);
+      tipCache.commit = tipCommitResponse ? await tipCommitResponse.json() as GitCommit : null;
+    }
+    if (!tipCache.commit) return null;
+    const merge = await mergeResponse.json() as GitCommit;
+    const tipCommit = tipCache.commit;
+    const parents = (merge.parents ?? []).map(parent => parent.sha);
+    if (parents[0] !== tip || parents[1] !== pr.head.sha) return null;
+    const mergeTree = commitTree(merge);
+    const tipTree = commitTree(tipCommit);
+    if (!mergeTree || mergeTree !== tipTree) return null;
+    proven = true;
   }
-  if (!tipCache.commit) return null;
-  const merge = await mergeResponse.json() as GitCommit;
-  const tipCommit = tipCache.commit;
-  const parents = (merge.parents ?? []).map(parent => parent.sha);
-  if (parents[0] !== tip || parents[1] !== pr.head.sha) return null;
-  const mergeTree = commitTree(merge);
-  const tipTree = commitTree(tipCommit);
-  if (!mergeTree || mergeTree !== tipTree) return null;
+  if (!proven) return null;
   const reviewed = await reviewedOnNext(api, comments, tip);
   const compared = tip.slice(0, 12);
   return reviewed
@@ -1153,29 +1170,11 @@ export async function reconcile(api: Request, event: string, data: Delivery, now
       const result = detail.result;
       const sha = pr.head.sha;
       const known = usableStatuses(cached);
-      const current = known?.find(row => row.context === context)
-        ?? (known ? undefined : (await list<StatusRow>(api, "commits/" + sha + "/statuses")).find(row => row.context === context));
       const ready = result.state === "ready-to-merge";
       const green = ciGreen(pr, detail.runs);
       const desiredIfKnown = ready ? passedReview : pendingReview;
-      const alreadyRight = ready
-        ? statusIsRight(current ? [current] : known, true, passedReview)
-        : !green && statusIsRight(current ? [current] : known, false, pendingReview);
       let noChange: string | null = null;
-      if (!ready && green && current?.state === "success" && (current.description ?? "").includes("no change to next")) {
-        if (tipCache.tip === undefined) {
-          const tipResponse = await readOk(api, "git/ref/heads/next");
-          tipCache.tip = tipResponse ? ((await tipResponse.json() as { object?: { sha?: string } }).object?.sha ?? null) : null;
-        }
-        const tip = tipCache.tip;
-        const keptTip = keptNoChangeTip(current.description);
-        const sameTip = Boolean(keptTip && tip && sha40.test(tip) && tip.slice(0, 12) === keptTip);
-        if (sameTip && !changesRequested(pr, detail.reviews, detail.comments)) {
-          noChange = current.description ?? null;
-        } else {
-          noChange = await noChangeDescription(api, pr, detail.reviews, detail.comments, detail.runs, tipCache);
-        }
-      } else if (!ready && green && !alreadyRight) {
+      if (!ready && green) {
         noChange = await noChangeDescription(api, pr, detail.reviews, detail.comments, detail.runs, tipCache);
       }
       const passed = ready || Boolean(noChange);

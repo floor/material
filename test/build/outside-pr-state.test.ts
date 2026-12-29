@@ -74,7 +74,7 @@ describe("outside PR decisions at the current head", () => {
     const waiting = [wait, comment(wait.body, 2)];
     expect(outsideState(pr, [], waiting, [], [], opened + 20 * hour)).toEqual({ state: "waiting-on-author" });
     expect(outsideState(pr, [review], waiting, [{ ...signal, created_at: at(2.5) }], [], now))
-      .toEqual({ state: "needs-review" });
+      .toEqual({ state: "maintainer-fixing" });
   });
 
   test("an approval at the current head stays valid after a later signal at the same head", () => {
