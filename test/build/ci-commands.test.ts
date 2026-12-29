@@ -59,7 +59,7 @@ const commandsOf = (job: Job, step: Step): string[] => {
   const perGroup: string[] = [];
   const fromMatrix = new Set<string>();
   for (const line of (step.run ?? "").split("\n").map(text => text.trim())) {
-    if (line === "bun test") written.add(line);
+    if (line === "bun test --isolate") written.add(line);
     const single = /^(?:bun|"\$\{runner\[@\]\}") run ([\w:-]+)$/.exec(line);
     if (single) written.add(single[1]);
     const loop = /^for script in (.+); do$/.exec(line);
@@ -136,8 +136,18 @@ describe("CI (.github/workflows/ci.yml)", () => {
     expect(run?.env?.PROTOTYPE_BASE_SHA).toBe(baseline?.with?.ref);
   });
 
+  test("uses the chosen baseline for checkout and reporting", () => {
+    const steps = workflow.jobs.package.steps;
+    const baseline = steps.find(step => step.name === "Check out the size baseline")!;
+    expect(baseline.with?.ref).toBe("${{ steps.release.outputs.sha }}");
+    const report = steps.find(step => step.name === "Report and gate package growth")!;
+    expect(report.env?.MTRL_SIZE_BASE).toBe(baseline.with?.path);
+    expect(report.env?.MTRL_SIZE_BASE_SHA).toBe(baseline.with?.ref);
+    expect(report.env?.MTRL_SIZE_TAG).toBe("${{ steps.release.outputs.tag }}");
+  });
+
   test("reports size growth as nightly warnings for a pinned dispatch", () => {
-    const report = workflow.jobs.package.steps.find(step => step.name === "Report and gate growth since the previous release")!;
+    const report = workflow.jobs.package.steps.find(step => step.name === "Report and gate package growth")!;
     expect(report.env?.NIGHTLY_NEXT_REVISION).toBe("${{ needs.changes.outputs.nightly_next_revision }}");
     const revision = "a".repeat(40);
     for (const [pin, expected] of [[revision, `schedule ${revision}`], ["", "workflow_dispatch dispatch-sha"]]) {
@@ -682,13 +692,14 @@ describe("CI (.github/workflows/ci.yml)", () => {
   });
 
   test("runs only scripts that package.json defines", () => {
-    expect(ran.filter(command => command !== "bun test" && !(command in scripts))).toEqual([]);
+    expect(ran.filter(command => command !== "bun test --isolate" && !(command in scripts))).toEqual([]);
   });
 
-  test("runs the keyboard-focus browser check inside core:check", () => {
+  test("runs the keyboard-focus browser check in components-a and SMOKE", () => {
     const keyboardFocus = "bunx --bun playwright test browser-checks/keyboard-focus.pw.ts";
     expect(scripts["keyboard-focus:check"]).toBe(keyboardFocus);
-    expect(scripts["core:check"]).toContain(keyboardFocus);
+    expect(GROUPS.find((group) => group.group === "components-a")?.checks).toContain("keyboard-focus:check");
+    expect(COMMANDS).toContain("keyboard-focus:check");
   });
 
   // Browser groups and comparators can skip on a docs-only or tooling-only diff.
@@ -928,12 +939,12 @@ printf '%s %s\\n' "$GH_REPO" "$*" >> "${logFile}"
       expect(root.needs).toBe("changes");
       expect(root.if).toBe(nonDocsRelease);
     }
-    const size = pack.steps.findIndex(step => step.name === "Report and gate growth since the previous release");
+    const size = pack.steps.findIndex(step => step.name === "Report and gate package growth");
     const record = pack.steps.findIndex(step => step.run === "bun scripts/main-ci-proof.ts record");
     expect(size).toBeGreaterThanOrEqual(0);
     expect(record).toBeGreaterThan(size);
-    // A full run or scoped patch release records merge proof for stable publish.
-    const sameRepoPr = "github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (needs.changes.outputs.full == 'true' || needs.changes.outputs.release_type == 'patch')";
+    // A release-based size measurement is required for stable publish proof.
+    const sameRepoPr = "github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && steps.release.outputs.candidate == 'true' && (needs.changes.outputs.full == 'true' || needs.changes.outputs.release_type == 'patch')";
     expect(pack.needs).toEqual(["build", "changes"]);
     expect(pack.steps[record].if).toBe(sameRepoPr);
     const upload = pack.steps.findIndex(step => step.with?.name === "pr-merge-proof");
@@ -990,7 +1001,10 @@ printf '%s %s\\n' "$GH_REPO" "$*" >> "${logFile}"
     expect(classify).toContain('if [ "$EVENT_NAME" != "pull_request" ]; then');
     // A merge queue run compares sizes and prototypes with the commit it is queued on.
     const text = JSON.stringify(workflow);
-    expect(text.split("github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before || github.sha").length - 1).toBe(3);
+    expect(text.split("github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before || github.sha").length - 1).toBe(2);
+    const sizeBaseline = workflow.jobs.package.steps.find(step => step.name === "Choose the size baseline")!;
+    expect(sizeBaseline.env?.PR_BASE_SHA).toBe("${{ github.event.pull_request.base.sha }}");
+    expect(sizeBaseline.env?.BASE_SHA).toContain("github.event.merge_group.base_sha");
     expect(text).toContain("github.event.merge_group.head_ref");
   });
 
@@ -1012,7 +1026,7 @@ printf '%s %s\\n' "$GH_REPO" "$*" >> "${logFile}"
 
   test("treats a release on the merge queue as it does on its pull request", () => {
     const pack = workflow.jobs.package;
-    const release = pack.steps.find(step => step.name === "Find the previous release on the base history") as (Step & { env?: Record<string, string> }) | undefined;
+    const release = pack.steps.find(step => step.name === "Choose the size baseline") as (Step & { env?: Record<string, string> }) | undefined;
     const run = release?.run ?? "";
     expect(run).toContain('if [ "$GITHUB_EVENT_NAME" = pull_request ] || [ "$GITHUB_EVENT_NAME" = merge_group ]; then');
     expect(run).toContain('if [[ "$title" == release:* || "$base_version" != "$head_version" ]]; then');
@@ -1020,7 +1034,7 @@ printf '%s %s\\n' "$GH_REPO" "$*" >> "${logFile}"
     expect(release?.env?.MERGE_GROUP_REF).toBe("${{ github.event.merge_group.head_ref }}");
     expect(run).toContain('gh api "repos/$GITHUB_REPOSITORY/pulls/$number" --jq \'.title // ""\'');
     const pins = pack.steps.findIndex(step => step.run === "bun run combined-stylesheet-pins:check");
-    const size = pack.steps.findIndex(step => step.name === "Report and gate growth since the previous release");
+    const size = pack.steps.findIndex(step => step.name === "Report and gate package growth");
     expect(pins).toBeGreaterThan(size);
     expect(pack.steps[pins].if).toBe("steps.release.outputs.candidate == 'true'");
     expect(pack.steps.find(step => step.name === "Matrix provenance on a release candidate")).toEqual({

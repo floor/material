@@ -158,7 +158,7 @@ describe("the selector, with each check named by its spec instead of its script"
     expect(Object.fromEntries(named.map((check) => [check, switched[check]]))).toEqual({
       "elements:check": `${run} browser-checks/elements.pw.ts`,
       "elements:check:a": `${run} browser-checks/elements.pw.ts -g '@a$'`,
-      "elements:check:b": expect.stringMatching(/^bunx --bun playwright test browser-checks\/elements\.pw\.ts -g '@b\$' && /),
+      "elements:check:b": `${run} browser-checks/elements.pw.ts -g '@b$'`,
       "card-actions-gap:check": `${run} browser-checks/elements.pw.ts -g '@card-actions-gap$' && ${run} browser-checks/elements.pw.ts -g '@card-actions-gap$' --project=webkit`,
       "card-link:check": `${run} browser-checks/card-browser.pw.ts -g '@link-only$'`,
       "carousel-fluid-sweep:check": `${run} browser-checks/carousel-fluid-sweep.pw.ts --project=chromium`,
