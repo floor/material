@@ -308,7 +308,11 @@ interface SweepDetail {
 }
 
 function actorUser(actor: GraphqlActor | null | undefined): { login: string; type: string } {
-  return { login: actor?.login ?? "", type: actor?.__typename === "Bot" ? "Bot" : "User" };
+  const type = actor?.__typename === "Bot" ? "Bot" : "User";
+  const raw = actor?.login ?? "";
+  // GraphQL names the Actions bot github-actions; REST names it github-actions[bot].
+  const login = type === "Bot" && raw && !raw.endsWith("[bot]") ? raw + "[bot]" : raw;
+  return { login, type };
 }
 
 function repoId(repo: GraphqlSweepPull["headRepository"]): number | null {
