@@ -22,8 +22,11 @@ on:
 permissions:
   contents: read
 
+# One group per merged pull request, so a quick merge cannot replace and cancel
+# another pull request's waiting check. The scheduled and manual queued runs
+# keep one fixed group.
 concurrency:
-  group: material-backport
+  group: material-backport-${{ github.event.pull_request.number || 'queued' }}
   cancel-in-progress: false
 
 jobs:
