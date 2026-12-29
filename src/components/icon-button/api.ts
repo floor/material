@@ -65,6 +65,8 @@ interface ComponentWithElements {
   icon: {
     /** Sets icon HTML content */
     setIcon: (html: string) => unknown;
+    /** Removes icon HTML content */
+    removeIcon: () => void;
     /** Gets icon HTML content */
     getIcon: () => string;
     /** Gets icon DOM element */
@@ -104,10 +106,17 @@ export const withAPI =
     const compName = component.componentName || "icon-button";
     const baseClass = component.getClass(compName);
 
+    const setIconContent = (html: string) => {
+      if (html) component.icon.setIcon(html);
+      else if (!toggleState?.isToggle() || !toggleState.isSelected()) {
+        component.icon.removeIcon();
+      }
+    };
+
     // Create the icon API wrapper
     const iconAPI = {
       setIcon: (html: string) => {
-        component.icon.setIcon(html);
+        setIconContent(html);
         return iconAPI;
       },
       getIcon: () => component.icon.getIcon(),
@@ -249,7 +258,7 @@ export const withAPI =
         if (toggleState?.isToggle() && !toggleState.isSelected()) {
           toggleState.setIcon(icon);
         }
-        component.icon.setIcon(icon);
+        setIconContent(icon);
         return iconButtonComponent;
       },
 
