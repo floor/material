@@ -1,6 +1,7 @@
 {
   "checks": [
     "boolean-value-default:check",
+    "forced-colors-edges-firefox:check",
     "forced-colors-edges:check",
     "icon-button-tooltip:check",
     "material-compat:check",
