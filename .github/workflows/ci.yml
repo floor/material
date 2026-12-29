@@ -670,10 +670,11 @@ jobs:
           ref: ${{ needs.changes.outputs.nightly_next_revision }}
           fetch-depth: 0
           persist-credentials: false
-      - name: Find the previous release on the base history
+      - name: Choose the size baseline
         id: release
         env:
-          BASE_SHA: ${{ needs.changes.outputs.nightly_next_revision || github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before || github.sha }}
+          BASE_SHA: ${{ needs.changes.outputs.nightly_next_revision || github.event.merge_group.base_sha || github.event.before || github.sha }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
           PR_TITLE: ${{ github.event.pull_request.title }}
           GH_TOKEN: ${{ github.token }}
           # refs/heads/gh-readonly-queue/main/pr-<number>-<sha>: the pull request at the head of the group.
@@ -681,9 +682,14 @@ jobs:
         run: |
           base="$BASE_SHA"
           if [[ "$base" =~ ^0+$ ]]; then base="$GITHUB_SHA"; fi
-          tag=$(git describe --tags --match 'v*' --abbrev=0 "$base")
-          echo "tag=$tag" >> "$GITHUB_OUTPUT"
-          echo "sha=$(git rev-parse "$tag^{commit}")" >> "$GITHUB_OUTPUT"
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            if ! [[ "$PR_BASE_SHA" =~ ^[0-9a-f]{40}$ ]] || [[ "$PR_BASE_SHA" =~ ^0+$ ]]; then
+              echo "::error::Missing or invalid pull request base SHA"
+              exit 1
+            fi
+            base="$PR_BASE_SHA"
+          fi
+          candidate=false
           # The merge queue tests the tree that reaches main: a release is a
           # candidate there as it is on its pull request.
           if [ "$GITHUB_EVENT_NAME" = pull_request ] || [ "$GITHUB_EVENT_NAME" = merge_group ]; then
@@ -710,8 +716,16 @@ jobs:
               fi
             fi
             if [[ "$title" == release:* || "$base_version" != "$head_version" ]]; then
+              candidate=true
               echo 'candidate=true' >> "$GITHUB_OUTPUT"
             fi
+          fi
+          if [ "$GITHUB_EVENT_NAME" = pull_request ] && [ "$candidate" = false ]; then
+            echo "sha=$base" >> "$GITHUB_OUTPUT"
+          else
+            tag=$(git describe --tags --match 'v*' --abbrev=0 "$base")
+            echo "tag=$tag" >> "$GITHUB_OUTPUT"
+            echo "sha=$(git rev-parse "$tag^{commit}")" >> "$GITHUB_OUTPUT"
           fi
       - name: Check out the size baseline
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -730,7 +744,7 @@ jobs:
       - name: Report Bun store cache
         run: echo 'Bun store cache hit=${{ steps.bun-store.outputs.cache-hit || 'false' }}'
       - run: bun install --frozen-lockfile
-      - name: Build the previous release
+      - name: Build the size baseline
         working-directory: .size-release-base
         run: |
           bun install --frozen-lockfile
@@ -767,7 +781,7 @@ jobs:
         run: bun run ssr-comments:check
       - name: Packed SSR on Node and Bun, and browser isolation
         run: bun run ssr-consumer:check
-      - name: Measure the previous release
+      - name: Measure the size baseline
         working-directory: .size-release-base
         run: |
           # Use the same pack and Vite measurements on both checkouts.
@@ -840,9 +854,10 @@ jobs:
             fi
           fi
       # Nightly runs and direct pushes to next report growth as warnings.
-      - name: Report and gate growth since the previous release
+      - name: Report and gate package growth
         env:
           MTRL_SIZE_BASE: .size-release-base
+          MTRL_SIZE_BASE_SHA: ${{ steps.release.outputs.sha }}
           MTRL_SIZE_TAG: ${{ steps.release.outputs.tag }}
           MTRL_SIZE_RELEASE: ${{ steps.release.outputs.candidate }}
           NIGHTLY_NEXT_REVISION: ${{ needs.changes.outputs.nightly_next_revision }}
@@ -924,16 +939,16 @@ jobs:
           retention-days: 7
 
       - name: Record PR merge and size evidence
-        # A full run or scoped patch release records merge proof for stable publish.
-        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (needs.changes.outputs.full == 'true' || needs.changes.outputs.release_type == 'patch')
+        # Only release-based size measurements can certify a subsequent publish.
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && steps.release.outputs.candidate == 'true' && (needs.changes.outputs.full == 'true' || needs.changes.outputs.release_type == 'patch')
         env:
           MTRL_SIZE_TAG: ${{ steps.release.outputs.tag }}
           MTRL_SIZE_BASE_SHA: ${{ steps.release.outputs.sha }}
           MTRL_RELEASE_SCOPE: ${{ needs.changes.outputs.release_type }}
         run: bun scripts/main-ci-proof.ts record
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        # A full run or scoped patch release records merge proof for stable publish.
-        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (needs.changes.outputs.full == 'true' || needs.changes.outputs.release_type == 'patch')
+        # Only release-based size measurements can certify a subsequent publish.
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && steps.release.outputs.candidate == 'true' && (needs.changes.outputs.full == 'true' || needs.changes.outputs.release_type == 'patch')
         continue-on-error: true
         with:
           name: pr-merge-proof

@@ -14,7 +14,7 @@ import { join } from "node:path";
 
 const { YAML } = Bun as unknown as { YAML: { parse(text: string): unknown } };
 const workflow = YAML.parse(await Bun.file(".github/workflows/ci.yml").text()) as { jobs: { package: { steps: { name?: string; run?: string }[] } } };
-const script = workflow.jobs.package.steps.find((step) => step.name === "Find the previous release on the base history")!.run!;
+const script = workflow.jobs.package.steps.find((step) => step.name === "Choose the size baseline")!.run!;
 
 // A repository with a release tag, a base commit, and two heads: one that keeps the version, one that changes it.
 const repo = mkdtempSync(join(tmpdir(), "material-release-candidate-"));
