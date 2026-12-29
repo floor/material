@@ -156,6 +156,23 @@ export const comparePayloadsWithBase = ({
   return { ok: true, changed, added, removed, summary };
 };
 
+/** Paths that differ between baseSha and the current index and working tree. */
+export const changedPathsSinceBase = async (baseSha: string, cwd = "."): Promise<string[]> => {
+  const proc = Bun.spawn(["git", "-C", cwd, "diff", "--name-only", baseSha], {
+    stdout: "pipe",
+    stderr: "pipe",
+  });
+  const [stdout, stderr, code] = await Promise.all([
+    new Response(proc.stdout).text(),
+    new Response(proc.stderr).text(),
+    proc.exited,
+  ]);
+  if (code !== 0) {
+    throw new Error(`Could not read changed paths since ${baseSha}: ${stderr.trim() || `git exited ${code}`}`);
+  }
+  return stdout.split(/\r?\n/).filter(Boolean);
+};
+
 /** Hash every default JS and CSS file in a build, or null when dist is missing. */
 export const hashDistPayloads = async (dist: string): Promise<Record<string, string> | null> => {
   const optional = new Set<string>([...optionalStyleFiles, ...compatFiles]);
