@@ -65,7 +65,7 @@ const mergeSide = (dir: string, change?: string): void => {
   git(dir, ["merge", "--no-ff", "-m", "merge side", "side"]);
 };
 
-const cli = (cwd: string, env: Record<string, string>, files = ""): { stdout: string; output: string; summary: string } => {
+const cli = (cwd: string, env: Record<string, string>, files = "", args: readonly string[] = []): { stdout: string; stderr: string; output: string; summary: string } => {
   const dir = mkdtempSync(join(tmpdir(), "ci-empty-cli-"));
   const changed = join(dir, "changed");
   const output = join(dir, "output");
@@ -74,7 +74,7 @@ const cli = (cwd: string, env: Record<string, string>, files = ""): { stdout: st
   writeFileSync(output, "");
   writeFileSync(summary, "");
   try {
-    const run = Bun.spawnSync([process.execPath, join(import.meta.dir, "../../scripts/ci-checks.ts"), "select"], {
+    const run = Bun.spawnSync([process.execPath, join(import.meta.dir, "../../scripts/ci-checks.ts"), "select", ...args], {
       cwd,
       stdout: "pipe",
       stderr: "pipe",
@@ -91,7 +91,7 @@ const cli = (cwd: string, env: Record<string, string>, files = ""): { stdout: st
       },
     });
     expect(run.exitCode, run.stderr.toString()).toBe(0);
-    return { stdout: run.stdout.toString(), output: readFileSync(output, "utf8"), summary: readFileSync(summary, "utf8") };
+    return { stdout: run.stdout.toString(), stderr: run.stderr.toString(), output: readFileSync(output, "utf8"), summary: readFileSync(summary, "utf8") };
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -406,6 +406,29 @@ describe("select CLI", () => {
     expect(result.output).toContain("browser=true");
     expect(result.output).not.toContain("browser_matrix=[]");
     expect(result.summary).not.toContain(NO_CHANGE_SUMMARY);
+  });
+
+  test("prints the four tree lines only for a pull request into next", () => {
+    const intoMain = cli(process.cwd(), { CI_BASE_REF: "main" });
+    expect(intoMain.stdout).not.toContain("tested merge commit:");
+    expect(intoMain.stdout).not.toContain("first parent commit:");
+    expect(intoMain.stdout).not.toContain("tested merge tree:");
+    expect(intoMain.stdout).not.toContain("first parent tree:");
+    const intoMainJson = cli(process.cwd(), { CI_BASE_REF: "main" }, "", ["--json"]);
+    expect(intoMainJson.stderr).not.toContain("tested merge commit:");
+    expect(intoMainJson.stderr).not.toContain("first parent commit:");
+    expect(intoMainJson.stderr).not.toContain("tested merge tree:");
+    expect(intoMainJson.stderr).not.toContain("first parent tree:");
+    const intoNext = cli(process.cwd(), { CI_BASE_REF: "next" });
+    expect(intoNext.stdout).toContain("tested merge commit:");
+    expect(intoNext.stdout).toContain("first parent commit:");
+    expect(intoNext.stdout).toContain("tested merge tree:");
+    expect(intoNext.stdout).toContain("first parent tree:");
+    const intoNextJson = cli(process.cwd(), { CI_BASE_REF: "next" }, "", ["--json"]);
+    expect(intoNextJson.stderr).toContain("tested merge commit:");
+    expect(intoNextJson.stderr).toContain("first parent commit:");
+    expect(intoNextJson.stderr).toContain("tested merge tree:");
+    expect(intoNextJson.stderr).toContain("first parent tree:");
   });
 
   test("writes the job summary when the selection skips the browser jobs", () => {
