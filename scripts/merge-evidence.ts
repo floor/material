@@ -36,7 +36,8 @@ import {
   selectionRequiresFullGroups,
 } from "./ci-checks";
 import { PACKAGE_CHECKS } from "./package-job-checks";
-import { classifyReleasePr, isPackageJsonVersionOnly } from "./release-scope";
+import { classifyReleasePr, isLibraryFile, isPackageJsonVersionOnly } from "./release-scope";
+import { BACKPORT_LABEL, NO_BACKPORT_LABEL, UNDECIDED_BACKPORT_LABEL, isFixTitle } from "./release/backport-label";
 import {
   attributeHistoryOnlySync,
   parseHistorySyncDeclaration,
@@ -827,6 +828,14 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
 
   if (pull.state !== "open") refused.push(`PR is ${pull.state}, not open`);
   if (pull.draft) missing.push("PR is a draft");
+  if (pull.state === "open" && pull.base.ref === "next" && isFixTitle(pull.title ?? "")) {
+    const pullLabels = (pull.labels ?? []).map(label => label.name ?? "").filter(Boolean);
+    const decided = pullLabels.includes(BACKPORT_LABEL) || pullLabels.includes(NO_BACKPORT_LABEL);
+    const outside = isOutsidePullRequest(pull, rules.repository);
+    if (!outside && !decided && changedFiles.some(file => isLibraryFile(file))) {
+      missing.push(UNDECIDED_BACKPORT_LABEL);
+    }
+  }
   const releaseBase = RELEASE_HEAD_RE.test(pull.base.ref);
   const gatedBase = isGatedBase(pull.base.ref, rules);
   if (!gatedBase) missing.push(`base ${pull.base.ref} is not a gated base`);
@@ -1398,6 +1407,7 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
 const pendingLabel = (gap: string): string => {
   if (gap === "no gate log v1 comment on the PR at this head") return "gate log v1 at this head";
   if (gap === "PR is a draft") return "draft PR to be marked ready";
+  if (gap === "backport label is undecided") return "backport label";
   const signMatch = /^cross-lab signatures at head \((fast|core) lane\): need (\d+) distinct lab\(s\), have (\d+)/.exec(gap);
   if (signMatch) {
     const lane = signMatch[1]!;
