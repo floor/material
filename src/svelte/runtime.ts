@@ -27,6 +27,7 @@ import type { Action } from "svelte/action";
 import type { HTMLAttributes } from "svelte/elements";
 import type { DefineOptions, ElementEvents, ElementProperties, ElementProps, ElementSlotProp } from "../elements";
 import { RENDERED_HOST_ATTRIBUTE } from "../elements/styles";
+import { finishHydration, hydrationEdits } from "../elements/define";
 import {
   camel,
   describe,
@@ -122,7 +123,6 @@ export interface Adapter {
 export const adapter = (spec: ComponentSpec, define: (options?: DefineOptions) => string, ownEventsOnly = false): Adapter => {
   const described = describe(spec);
   const { attributes, properties, events, form } = described;
-  const eventProps = new Set(events.map((event) => `on${event}`));
   // A named snippet is a function prop named after a slot the element
   // declares (`headerAction` for `header-action`); any other function, a
   // handler or a spread callback, is not rendered.
@@ -133,7 +133,7 @@ export const adapter = (spec: ComponentSpec, define: (options?: DefineOptions) =
     const result: Record<string, unknown> = {};
     for (const [key, value] of Object.entries(props)) {
       const attribute = attributes.get(key);
-      if (eventProps.has(key)) continue; // the action listens
+      if (key.startsWith("on") && events.includes(key.slice(2))) continue; // the action listens
       if (isSnippet(key, value)) continue; // rendered into its slot
       if (attribute) {
         // Svelte writes a key the element has as a property; a shadowed
@@ -166,7 +166,7 @@ export const adapter = (spec: ComponentSpec, define: (options?: DefineOptions) =
       .map(([key, value]) => [slots.get(key) as string, value as Snippet]);
 
   const action: Action<HTMLElement, Binding> = (node, initial) => {
-    let binding = initial;
+    let { props, live, set } = initial;
     const target = node as unknown as Record<string, unknown>;
 
     // The action can run before the spread. Set the bounds and handle count
@@ -175,41 +175,46 @@ export const adapter = (spec: ComponentSpec, define: (options?: DefineOptions) =
     const sliderAttrs = spec.name === "slider" ? new Set<string>() : null;
     const sync = (): void => {
       if (sliderAttrs) for (const key of ["min", "max", "step", "range"]) {
-        const value = toAttribute(attributes.get(key)!.type, binding.props[key]);
+        const value = toAttribute(attributes.get(key)!.type, props[key]);
         if (value !== undefined) {
           sliderAttrs.add(key);
           if (node.getAttribute(key) !== value) node.setAttribute(key, value);
         } else if (sliderAttrs.delete(key)) node.removeAttribute(key);
       }
-      writeDefaults(node, described, (key) => binding.props[key]);
-      writeLive(node, described, (property) => binding.live[property]);
+      writeDefaults(node, described, (key) => props[key]);
+      writeLive(node, described, (property) => live[property]);
     };
 
+    const forwardLive = (event?: Event): void => {
+      if (event) {
+        if (ownEventsOnly && event.target !== node) return;
+        const handler = props[`on${event.type}`];
+        if (typeof handler === "function") (handler as (e: Event) => void)(event);
+      }
+      const keys = event ? properties : hydrationEdits.get(node);
+      for (const key of keys ?? []) {
+        const value = target[key];
+        if (value === live[key]) continue;
+        if (!event) live = { ...live, [key]: value };
+        set[key]?.(value);
+      }
+    };
+    forwardLive();
     sync();
     define({ prefix: getPrefix() });
+    forwardLive();
+    finishHydration(node);
     sync();
 
-    const listeners = events.map((event) => {
-      const listener = (e: Event): void => {
-        if (ownEventsOnly && e.target !== node) return;
-        const handler = binding.props[`on${event}`];
-        if (typeof handler === "function") (handler as (e: Event) => void)(e);
-        for (const property of properties) {
-          const value = target[property];
-          if (value !== binding.live[property]) binding.set[property]?.(value);
-        }
-      };
-      node.addEventListener(event, listener);
-      return (): void => node.removeEventListener(event, listener);
-    });
+    for (const event of events) node.addEventListener(event, forwardLive);
 
     return {
       update(next: Binding) {
-        binding = next;
+        ({ props, live, set } = next);
         sync();
       },
       destroy() {
-        listeners.forEach((remove) => remove());
+        for (const event of events) node.removeEventListener(event, forwardLive);
       },
     };
   };

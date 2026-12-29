@@ -14,6 +14,11 @@ const releaseNotes = "https://github.com/floor/material/releases/tag/";
 const day = 24 * 3_600_000;
 const loginPattern = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/;
 
+/** Automatic outside comments post only when the repository variable is exactly on. */
+export function outsideCommentsEnabled(env: Record<string, string | undefined> = process.env): boolean {
+  return env.OUTSIDE_COMMENTS === "on";
+}
+
 export type Request = (path: string, method?: string, data?: unknown) => Promise<Response>;
 
 export interface ThankPull {
@@ -169,6 +174,7 @@ export async function thankLandedPull(
   baseRef: string | undefined = pull.base?.ref,
   mergedAt: number = mergedAtOf(pull),
 ): Promise<boolean> {
+  if (!outsideCommentsEnabled()) return false;
   if (!isOutsideAuthor(pull)) return false;
   const handle = validHandle(pull.user?.login);
   if (!handle) return false;
@@ -187,6 +193,7 @@ export async function remindWaitingAuthor(
   pull: ThankPull,
   waitedMs: number,
 ): Promise<boolean> {
+  if (!outsideCommentsEnabled()) return false;
   if (waitedMs < 10 * day || waitedMs >= 14 * day) return false;
   if (!isOutsideAuthor(pull)) return false;
   const handle = validHandle(pull.user?.login);
@@ -259,6 +266,7 @@ export async function thankCarriedOutsidePulls(
   mergedPull: ThankPull,
   branchCache: Map<string, Promise<string | null>> = new Map(),
 ): Promise<number[]> {
+  if (!outsideCommentsEnabled()) return [];
   if (!isOurCarrier(mergedPull) || !isMerged(mergedPull)) return [];
   const branch = mergedPull.base?.ref ?? "next";
   if (!(await landedInBranch(api, mergedPull, branch, branchCache))) return [];
@@ -403,6 +411,7 @@ export async function thankStableRelease(
   now: number = Date.now(),
   revertedNumbers: ReadonlySet<number> = new Set(),
 ): Promise<number[]> {
+  if (!outsideCommentsEnabled()) return [];
   if (!/^\d+\.\d+\.\d+$/.test(version)) return [];
   const records: ReleaseCommit[] = commits.map((item) =>
     typeof item === "string" ? { sha: "", message: item } : item);

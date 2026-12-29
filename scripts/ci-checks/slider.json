@@ -1,6 +1,7 @@
 {
   "checks": [
     "a11y-wrapper-opt-in:check",
+    "adapter-hydration-edits:check",
     "form-reconnect:check",
     "slider:check",
     "slider-overlap:check",

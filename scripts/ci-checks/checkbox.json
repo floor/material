@@ -1,6 +1,7 @@
 {
   "checks": [
     "a11y-wrapper-opt-in:check",
+    "adapter-hydration-edits:check",
     "checkbox-selected-outline:check",
     "forced-colors-state:check",
     "form-reconnect:check",
