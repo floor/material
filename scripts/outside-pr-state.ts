@@ -64,6 +64,7 @@ interface Run {
 
 interface Delivery {
   action?: string;
+  ref?: string;
   schedule?: string;
   workflow_run?: Run;
   check_suite?: { head_sha: string; id?: number; pull_requests?: unknown };
