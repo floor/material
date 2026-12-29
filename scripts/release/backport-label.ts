@@ -6,7 +6,7 @@
  * (`fix:` or `fix(scope):`, with optional `!`) must carry exactly one of the
  * labels `backport` or `no-backport`. All other pull requests pass at once.
  * A fix that changes no path feeding the published package succeeds at once.
- * On close, a pending backport-label status is settled and never left pending.
+ * On close, a pending or failed backport-label status is settled and never left open.
  */
 
 import { isOutsidePullRequest, listOpenPulls, otherOpenPullsAtHead } from "../main-ci-proof";
@@ -87,14 +87,6 @@ export function evaluateBackportLabel(
       reason: `Waiting for either '${BACKPORT_LABEL}' or '${NO_BACKPORT_LABEL}'.`,
     };
   }
-  if (!backportLabelDecided(labels)) {
-    return {
-      ok: false,
-      state: "pending",
-      isFix: true,
-      reason: `Waiting for either '${BACKPORT_LABEL}' or '${NO_BACKPORT_LABEL}'.`,
-    };
-  }
   const chosen = hasBackport ? BACKPORT_LABEL : NO_BACKPORT_LABEL;
   return {
     ok: true,
@@ -154,7 +146,7 @@ const settleClosedBackportLabel = async (
   const sha = pull.head?.sha;
   if (!sha || !/^[0-9a-f]{40}$/.test(sha)) return;
   const state = await readBackportLabelState(request, sha);
-  if (state !== "pending") return;
+  if (state !== "pending" && state !== "failure") return;
   const posted = await request(`statuses/${sha}`, "POST", {
     state: "success",
     context: "backport-label",
