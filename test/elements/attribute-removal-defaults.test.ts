@@ -7,6 +7,7 @@ import { buttonElement } from "../../src/elements/button";
 import { createElementClass } from "../../src/elements/define";
 import { dialogElement } from "../../src/elements/dialog";
 import { navigationDrawerElement } from "../../src/elements/navigation-drawer";
+import { navigationRailElement } from "../../src/elements/navigation-rail";
 import { progressElement } from "../../src/elements/progress";
 import { sliderElement } from "../../src/elements/slider";
 import { textFieldElement } from "../../src/elements/text-field";
@@ -18,6 +19,7 @@ const names = ["window", "document", "HTMLElement", "SVGElement", "Element", "No
 const previous = new Map<string, PropertyDescriptor | undefined>();
 const element = {
   button: buttonElement, dialog: dialogElement, drawer: navigationDrawerElement, progress: progressElement,
+  "navigation-rail": navigationRailElement,
   slider: sliderElement, "text-field": textFieldElement, "top-app-bar": topAppBarElement,
 };
 type Name = keyof typeof element;
@@ -78,12 +80,17 @@ describe("an attribute removed at runtime", () => {
     expect(both("text-field", "density", "default", host => host.component.getDensity!())).toEqual(["compact", "compact"]);
   });
 
-  test("a boolean, on and off", () => {
+  test("an on/off attribute: absent means off, also with a default of on", () => {
     const disabled = (host: Host): unknown => host.component.element.querySelector("input")!.disabled;
     setGlobalDefaults({ "text-field": { disabled: true } });
-    expect(both("text-field", "disabled", "", disabled)).toEqual([true, true]);
+    expect(both("text-field", "disabled", "", disabled)).toEqual([true, false]);
     setGlobalDefaults({ "text-field": { disabled: false } });
     expect(both("text-field", "disabled", "", disabled)).toEqual([false, false]);
+  });
+
+  test("a rail that starts expanded by default still collapses", () => {
+    setGlobalDefaults({ "navigation-rail": { expanded: true } });
+    expect(both("navigation-rail", "expanded", "", host => host.component.isExpanded!())).toEqual([true, false]);
   });
 
   test("falsy values are defaults too", () => {
