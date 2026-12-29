@@ -26,8 +26,9 @@
  * methods, as on `<m-dialog>`. `focus()` focuses the input, which opens the
  * view as a click does.
  *
- * `leading-icon`, `trailing-icon`, `avatar` and their labels have no setter
- * on the search: changing one recreates it, keeping the value.
+ * `leading-icon` repaints in place (removed, the default search icon returns);
+ * `trailing-icon`, `avatar` and their labels have no setter on the search:
+ * changing one recreates it, keeping the value.
  *
  * Parts: `search`, `surface`, `container`, `leading-icon`, `input`, `clear-button`, `trailing`,
  * `divider`, `content`, `suggestions`, `status`, among others.
@@ -39,6 +40,7 @@ import createSearch from "../components/search";
 import type {
   SearchComponent, SearchConfig, SearchEvent, SearchEvents, SearchEventType, SearchSuggestion, SearchTrailingItem,
 } from "../components/search/types";
+import { SEARCH_ICONS } from "../components/search/constants";
 import { PREFIX } from "../core/config";
 import {
   createDeclarationClass, defineElement, DEFAULT_PREFIX, type AttributeValue, type Config, type DefineOptions, type ElementAttributes,
@@ -242,8 +244,15 @@ const searchSpec = {
       config: "fullWidth",
       update: (c, v) => void c.element.classList.toggle(`${PREFIX}-search--full-width`, !!v),
     },
-    /** Markup (HTML). Not sanitized by default: see Markup and sanitizing. */
-    "leading-icon": { type: "string", config: "leadingIcon" },
+    /**
+     * Markup (HTML). Not sanitized by default: see Markup and sanitizing.
+     * Removed or empty, the default search icon returns; the open view keeps its back arrow.
+     */
+    "leading-icon": {
+      type: "string",
+      config: "leadingIcon",
+      update: (c, v) => void c.setLeadingIcon(v ? String(v) : SEARCH_ICONS.SEARCH),
+    },
     /** Markup (HTML). Not sanitized by default: see Markup and sanitizing. */
     "trailing-icon": { type: "string", config: "trailingIcon" },
     "trailing-label": { type: "string", config: "trailingLabel" },

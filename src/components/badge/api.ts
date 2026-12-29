@@ -189,10 +189,10 @@ export const withAPI =
       /**
        * Sets maximum value (after which badge shows max+)
        *
-       * @param {number} max - Maximum value to display
+       * @param {number} [max] - Maximum value to display; undefined clears the cap
        * @returns {BadgeComponent} Badge component instance for chaining
        */
-      setMax(max: number) {
+      setMax(max?: number) {
         component.config.max = max;
 
         // Apply max formatting if current label exceeds max
