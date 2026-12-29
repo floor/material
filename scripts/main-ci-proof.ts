@@ -77,7 +77,7 @@ export function isTeamLogin(login: string | null | undefined): boolean {
 }
 
 export function isOutsideContributor(pull: {
-  user?: { login?: string } | null;
+  user?: { login?: string | null } | null;
   author_association?: string;
 }): boolean {
   return !isTeamLogin(pull.user?.login) && !teamAssociations.has(pull.author_association ?? "");
