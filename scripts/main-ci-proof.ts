@@ -149,14 +149,14 @@ export function readCommitAgentTrailer(message: string | null | undefined): stri
 }
 
 const FREEFORM_AGENT_LABS: ReadonlyArray<readonly [string, RegExp]> = [
-  ["openai", /\b(openai|gpt)\b/i],
-  ["anthropic", /\b(anthropic|claude)\b/i],
-  ["google", /\b(google|gemini)\b/i],
-  ["xai", /\b(xai|grok)\b/i],
-  ["deepseek", /\bdeepseek\b/i],
-  ["mistral", /\bmistral\b/i],
-  ["moonshot", /\b(moonshot|kimi)\b/i],
-  ["zhipu", /\b(zhipu|glm)\b/i],
+  ["openai", /\b(?:openai|gpt|chatgpt|codex)(?:\d+(?:[.-]\d+)*)?\b/i],
+  ["anthropic", /\b(?:anthropic|claude)(?:\d+(?:[.-]\d+)*)?\b/i],
+  ["google", /\b(?:google|gemini)(?:\d+(?:[.-]\d+)*)?\b/i],
+  ["xai", /\b(?:xai|grok)(?:\d+(?:[.-]\d+)*)?\b/i],
+  ["deepseek", /\bdeepseek(?:\d+(?:[.-]\d+)*)?\b/i],
+  ["mistral", /\bmistral(?:\d+(?:[.-]\d+)*)?\b/i],
+  ["moonshot", /\b(?:moonshot|kimi)(?:\d+(?:[.-]\d+)*)?\b/i],
+  ["zhipu", /\b(?:zhipu|glm)(?:\d+(?:[.-]\d+)*)?\b/i],
 ];
 
 /** Read any free-form `Agent:` line values from a commit message. */
