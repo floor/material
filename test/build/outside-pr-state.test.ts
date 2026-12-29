@@ -77,6 +77,15 @@ describe("outside PR decisions at the current head", () => {
       .toEqual({ state: "needs-review" });
   });
 
+  test("an approval at the current head stays valid after a later signal at the same head", () => {
+    const later = { ...signal, id: 9, created_at: at(2.5) };
+    expect(outsideState(pr, [], approvals, [run, later], [commit], now)?.state).toBe(ready);
+    expect(outsideState(pr, [], [...approvals, comment("Changes requested at " + sha, 1)], [run, later], [commit], now)?.state)
+      .not.toBe(ready);
+    expect(outsideState(pr, [], [...approvals, comment("State: waiting-on-author", 0.4)], [run, later], [commit], now)?.state)
+      .toBe(ready);
+  });
+
   test("the last non-empty signature counts with blank lines and API line endings", () => {
     // Preserve the review shapes of comments 7742369959, 7741763871 and
     // 7742384839, with the head and the review prose replaced for this fixture.
@@ -1843,6 +1852,8 @@ describe("no change to next: code already reviewed there", () => {
     mergeError?: boolean;
     compareStatus?: string;
     compareError?: boolean;
+    compareFiles?: { filename: string }[];
+    compareNextPage?: boolean;
   };
 
   function mergeFixture(opts: MergeOpts = {}) {
@@ -1904,7 +1915,11 @@ describe("no change to next: code already reviewed there", () => {
       }
       if (method === "GET" && route.startsWith("compare/")) {
         if (opts.compareError) throw new Error("GET compare returned 502");
-        return Response.json({ status: opts.compareStatus ?? "ahead" });
+        const headers = opts.compareNextPage ? { link: '<https://api.github.com/compare?page=2>; rel="next"' } : undefined;
+        return Response.json({
+          status: opts.compareStatus ?? "ahead",
+          files: opts.compareFiles,
+        }, headers ? { headers } : undefined);
       }
       return api(path, method, data);
     };
@@ -1996,6 +2011,40 @@ describe("no change to next: code already reviewed there", () => {
     const { api, writes } = mergeFixture({ mergeParents: [staleTip, sha] });
     await reconcile(api, "workflow_run", { workflow_run: signal }, now);
     expect(statusWrite(writes)?.[2].state).toBe("pending");
+  });
+
+  test("an empty compare against the current next tip passes even when the trial merge still names the old next", async () => {
+    const { api, writes } = mergeFixture({
+      mergeParents: [staleTip, sha],
+      compareFiles: [],
+    });
+    await reconcile(api, "workflow_run", { workflow_run: signal }, now);
+    expect(statusWrite(writes)?.[2]).toEqual(expect.objectContaining({
+      state: "success",
+      description: alreadyThere(tip),
+    }));
+
+    const changed = mergeFixture({
+      mergeParents: [tip, sha],
+      compareFiles: [{ filename: "src/a.ts" }, { filename: "src/b.ts" }, { filename: "src/c.ts" }, { filename: "src/d.ts" }, { filename: "src/e.ts" }],
+    });
+    await reconcile(changed.api, "workflow_run", { workflow_run: signal }, now);
+    expect(statusWrite(changed.writes)?.[2].state).toBe("success");
+
+    const many = mergeFixture({
+      mergeParents: [staleTip, sha],
+      compareFiles: Array.from({ length: 300 }, (_, i) => ({ filename: "src/f" + i + ".ts" })),
+    });
+    await reconcile(many.api, "workflow_run", { workflow_run: signal }, now);
+    expect(statusWrite(many.writes)?.[2].state).toBe("pending");
+
+    const paged = mergeFixture({
+      mergeParents: [staleTip, sha],
+      compareFiles: [],
+      compareNextPage: true,
+    });
+    await reconcile(paged.api, "workflow_run", { workflow_run: signal }, now);
+    expect(statusWrite(paged.writes)?.[2].state).toBe("pending");
   });
 
   test("a merge whose second parent is not the head stays pending", async () => {
