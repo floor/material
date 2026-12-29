@@ -314,8 +314,10 @@ interface SweepDetail {
 }
 
 function actorUser(actor: GraphqlActor | null | undefined): { login: string; type: string } {
-  const type = actor?.__typename === "Bot" ? "Bot" : "User";
-  const raw = actor?.login ?? "";
+  // REST names a deleted account ghost. GraphQL returns a null actor.
+  if (!actor) return { login: "ghost", type: "User" };
+  const type = actor.__typename === "Bot" ? "Bot" : "User";
+  const raw = actor.login ?? "";
   // GraphQL names the Actions bot github-actions; REST names it github-actions[bot].
   const login = type === "Bot" && raw && !raw.endsWith("[bot]") ? raw + "[bot]" : raw;
   return { login, type };
@@ -513,6 +515,15 @@ function statusIsRight(prior: StatusRow[] | undefined, passed: boolean, descript
   const current = prior?.find(row => row.context === context);
   const state = passed ? "success" : "pending";
   return current?.state === state && (current.description ?? "") === description;
+}
+
+function usableStatuses(cached?: SweepDetail): StatusRow[] | undefined {
+  return cached && !cached.overflow ? cached.statuses : undefined;
+}
+
+function keptNoChangeTip(description: string | null | undefined): string | null {
+  const match = /no change to next at ([0-9a-f]{12})\b/i.exec(description ?? "");
+  return match?.[1] ?? null;
 }
 
 interface GitCommit {
@@ -1077,7 +1088,7 @@ export async function reconcile(api: Request, event: string, data: Delivery, now
   for (const pr of external) members.delete(pr.head.sha);
   for (const sha of members) {
     try {
-      await status(api, sha, true, undefined, sweepByNumber.get(pulls.find(pr => pr.head.sha === sha)?.number ?? 0)?.statuses);
+      await status(api, sha, true, undefined, usableStatuses(sweepByNumber.get(pulls.find(pr => pr.head.sha === sha)?.number ?? 0)));
     } catch (error) {
       errors.push(`status ${sha.slice(0, 12)}: ${errorMessage(error)}`);
     }
@@ -1131,7 +1142,7 @@ export async function reconcile(api: Request, event: string, data: Delivery, now
       const detail = await loadClaimDetail(api, pr, now, cached);
       if (aged) {
         const reservations = await collectReservations(api, pr, openPulls, repository);
-        await greetPull(api, pr, { ...reservations, movedToNext, comments: detail.comments });
+        await greetPull(api, pr, { ...reservations, movedToNext });
       }
       if (detail.result.state === "waiting-on-author") {
         const lastActivity = lastAuthorActivityAt(pr, detail.comments, detail.reviews, detail.commits, now);
@@ -1141,7 +1152,7 @@ export async function reconcile(api: Request, event: string, data: Delivery, now
       details.set(n, detail);
       const result = detail.result;
       const sha = pr.head.sha;
-      const known = cached?.statuses;
+      const known = usableStatuses(cached);
       const current = known?.find(row => row.context === context)
         ?? (known ? undefined : (await list<StatusRow>(api, "commits/" + sha + "/statuses")).find(row => row.context === context));
       const ready = result.state === "ready-to-merge";
@@ -1152,7 +1163,18 @@ export async function reconcile(api: Request, event: string, data: Delivery, now
         : !green && statusIsRight(current ? [current] : known, false, pendingReview);
       let noChange: string | null = null;
       if (!ready && green && current?.state === "success" && (current.description ?? "").includes("no change to next")) {
-        noChange = current.description ?? null;
+        if (tipCache.tip === undefined) {
+          const tipResponse = await readOk(api, "git/ref/heads/next");
+          tipCache.tip = tipResponse ? ((await tipResponse.json() as { object?: { sha?: string } }).object?.sha ?? null) : null;
+        }
+        const tip = tipCache.tip;
+        const keptTip = keptNoChangeTip(current.description);
+        const sameTip = Boolean(keptTip && tip && sha40.test(tip) && tip.slice(0, 12) === keptTip);
+        if (sameTip && !changesRequested(pr, detail.reviews, detail.comments)) {
+          noChange = current.description ?? null;
+        } else {
+          noChange = await noChangeDescription(api, pr, detail.reviews, detail.comments, detail.runs, tipCache);
+        }
       } else if (!ready && green && !alreadyRight) {
         noChange = await noChangeDescription(api, pr, detail.reviews, detail.comments, detail.runs, tipCache);
       }
