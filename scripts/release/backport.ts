@@ -1332,7 +1332,7 @@ async function runCheckMode(): Promise<void> {
         .filter((name) => RELEASE_BRANCH_PATTERN.test(name));
     },
   });
-  if (!result.ok) {
+  if (result.status !== "ok") {
     console.error(result.detail);
     process.exit(1);
   }
