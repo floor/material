@@ -7,6 +7,12 @@
       "component": "Progress",
       "summary": "An unknown initial `shape` normalizes to `flat`, and `setShape()` keeps the `mtrl-progress--wavy` class in sync.",
       "pr": 2406
+    },
+    {
+      "type": "Fixed",
+      "component": "Dialog",
+      "summary": "The browser check of the divider lines waits until the dialog is visible. The published package is unchanged.",
+      "pr": 2484
     }
   ]
 }

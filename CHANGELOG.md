@@ -40,6 +40,7 @@ Older releases:
 ### Fixed
 
 - **Progress**: An unknown initial `shape` normalizes to `flat`, and `setShape()` keeps the `mtrl-progress--wavy` class in sync. (#2406)
+- **Dialog**: The browser check of the divider lines waits until the dialog is visible. The published package is unchanged. (#2484)
 
 ## [3.23.21] - 2026-12-29
 
