@@ -474,4 +474,18 @@ describe("<m-icon-button>", () => {
     host.setAttribute("icon", HEART_OUTLINE);
     expect(renderedIcon(host)).toBe("heart-outline");
   });
+
+  test("selected toggle keeps its selected icon", () => {
+    const host = create({
+      toggle: "",
+      selected: "",
+      icon: STAR_OUTLINE,
+      "selected-icon": STAR_FILLED,
+      "aria-label": "Star",
+    });
+    host.removeAttribute("icon");
+    expect(button(host).querySelector("[class*='__icon']")?.innerHTML).toContain("star-filled");
+    host.setAttribute("icon", "");
+    expect(button(host).querySelector("[class*='__icon']")?.innerHTML).toContain("star-filled");
+  });
 });
