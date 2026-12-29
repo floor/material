@@ -31,6 +31,16 @@ Older releases:
 
 ## [Unreleased]
 
+## [3.23.20] - 2026-12-29
+
+#### Thanks to our contributors
+
+- **@imanhaikal** — removes `aria-label` on `<m-button>` and `<m-icon-button>` when cleared (#2408)
+
+### Fixed
+
+- **Button**: Clearing `aria-label` on `<m-button>` or `<m-icon-button>` now removes the attribute instead of leaving it empty. (#2408)
+
 ## [3.23.19] - 2026-12-29
 
 #### Thanks to our contributors
@@ -874,7 +884,8 @@ Elements batch stylesheet direction reads, and a failed listener leaves other li
 - **Tooltip**: Absent caret uses its built-in default. Clearing the Vue prop restores it. (#849)
 - **Tabs**: Absent scrollable uses its built-in default. Clearing the Vue prop restores it. (#849)
 
-[Unreleased]: https://github.com/floor/material/compare/v3.23.19...HEAD
+[Unreleased]: https://github.com/floor/material/compare/v3.23.20...HEAD
+[3.23.20]: https://github.com/floor/material/compare/v3.23.19...v3.23.20
 [3.23.19]: https://github.com/floor/material/compare/v3.23.18...v3.23.19
 [3.23.18]: https://github.com/floor/material/compare/v3.23.17...v3.23.18
 [3.23.17]: https://github.com/floor/material/compare/v3.23.16...v3.23.17
