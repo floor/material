@@ -428,7 +428,7 @@ test("a11y svg decorative icons", async ({ launch }) => {
       clearedLabelHidden: null,
       clearedLabelTitle: "Save",
       clearedLabelSvgHidden: null,
-      clearedHostLabel: "",
+      clearedHostLabel: null,
       emptyHidden: null,
       emptyTitle: "Save",
       emptyHostLabel: null,

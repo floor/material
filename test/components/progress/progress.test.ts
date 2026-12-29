@@ -276,6 +276,46 @@ describe('progress', () => {
     expect(sizable.getSize()).toBe(24);
   });
 
+  test('an unknown initial shape normalizes to flat', () => {
+    const progress = createProgress({ shape: 'bogus' as ProgressConfig['shape'] });
+    expect(progress.getShape()).toBe('flat');
+    expect(progress.element.classList.contains('mtrl-progress--bogus')).toBe(false);
+    expect(progress.element.classList.contains('mtrl-progress--wavy')).toBe(false);
+
+    const wavy = createProgress({ shape: 'wavy' });
+    expect(wavy.getShape()).toBe('wavy');
+    expect(wavy.element.classList.contains('mtrl-progress--wavy')).toBe(true);
+    progress.destroy();
+    wavy.destroy();
+  });
+
+  test('setShape keeps the wavy class in sync on a linear indicator, both ways', () => {
+    const progress = createProgress({ shape: 'flat' });
+    expect(progress.getShape()).toBe('flat');
+    expect(progress.element.classList.contains('mtrl-progress--wavy')).toBe(false);
+
+    progress.setShape('wavy');
+    expect(progress.getShape()).toBe('wavy');
+    expect(progress.element.classList.contains('mtrl-progress--wavy')).toBe(true);
+
+    progress.setShape('flat');
+    expect(progress.getShape()).toBe('flat');
+    expect(progress.element.classList.contains('mtrl-progress--wavy')).toBe(false);
+
+    progress.setShape('bogus' as ProgressConfig['shape']);
+    expect(progress.getShape()).toBe('flat');
+    expect(progress.element.classList.contains('mtrl-progress--bogus')).toBe(false);
+    progress.destroy();
+  });
+
+  test('setShape keeps the wavy class off a circular indicator', () => {
+    const progress = createProgress({ variant: 'circular', shape: 'flat' });
+    progress.setShape('wavy');
+    expect(progress.getShape()).toBe('wavy');
+    expect(progress.element.classList.contains('mtrl-progress--wavy')).toBe(false);
+    progress.destroy();
+  });
+
   test('linear determinate: an indicator, a gap, the track, and the stop dot', () => {
     sized(null, 200);
     const progress = createProgress({ value: 50 });

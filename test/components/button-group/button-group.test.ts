@@ -220,6 +220,23 @@ describe("Button Group Component", () => {
         buttonGroup.element.classList.contains("mtrl-button-group--outlined"),
       ).toBe(false);
     });
+
+    it("should normalize empty and invalid variants to outlined", () => {
+      const buttonGroup = createButtonGroup({
+        buttons: [{ text: "Test" }],
+        variant: "filled",
+      });
+
+      for (const bad of ["", "bogus"]) {
+        buttonGroup.setVariant(bad as any);
+        expect(buttonGroup.getVariant()).toBe("outlined");
+        expect(buttonGroup.element.getAttribute("data-variant")).toBe("outlined");
+        expect(buttonGroup.element.classList.contains("mtrl-button-group--outlined")).toBe(true);
+        expect(buttonGroup.element.classList.contains(`mtrl-button-group--${bad}`)).toBe(false);
+        expect(buttonGroup.buttons[0].element.classList.contains("mtrl-button--outlined")).toBe(true);
+      }
+      buttonGroup.destroy();
+    });
   });
 
   describe("Orientation", () => {
@@ -314,6 +331,22 @@ describe("Button Group Component", () => {
           "mtrl-button-group--density-compact",
         ),
       ).toBe(true);
+    });
+
+    it("should normalize empty and invalid densities to default", () => {
+      const buttonGroup = createButtonGroup({
+        buttons: [{ text: "Test" }],
+        density: "compact",
+      });
+
+      for (const bad of ["", "tiny"]) {
+        buttonGroup.setDensity(bad as any);
+        expect(buttonGroup.getDensity()).toBe("default");
+        expect(buttonGroup.element.getAttribute("data-density")).toBe("default");
+        expect(buttonGroup.element.classList.contains(`mtrl-button-group--density-${bad}`)).toBe(false);
+        expect(buttonGroup.element.classList.contains("mtrl-button-group--density-compact")).toBe(false);
+      }
+      buttonGroup.destroy();
     });
   });
 

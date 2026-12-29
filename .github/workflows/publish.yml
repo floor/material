@@ -424,9 +424,10 @@ jobs:
           gh release create "$tag" --title "material $version" --notes-file "$RUNNER_TEMP/notes.md" --verify-tag $flags
 
       - name: Tell outside contributors about the stable release
-        if: ${{ !contains(github.ref_name, '-') }}
+        if: ${{ !contains(github.ref_name, '-') && vars.OUTSIDE_COMMENTS == 'on' }}
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          OUTSIDE_COMMENTS: ${{ vars.OUTSIDE_COMMENTS }}
         run: bun scripts/outside-thanks.ts release "${GITHUB_REF_NAME#v}"
 
   # Produces heap-budgets.json on every push to next and attaches it as a run
@@ -777,8 +778,10 @@ jobs:
           gh release create "$tag" --title "material $VERSION" --notes-file "$RUNNER_TEMP/notes.md" --verify-tag --latest
 
       - name: Tell outside contributors about the stable release
+        if: ${{ vars.OUTSIDE_COMMENTS == 'on' }}
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          OUTSIDE_COMMENTS: ${{ vars.OUTSIDE_COMMENTS }}
           VERSION: ${{ needs.release-verify.outputs.version }}
         run: bun scripts/outside-thanks.ts release "$VERSION"
 
