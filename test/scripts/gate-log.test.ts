@@ -252,6 +252,37 @@ describe("scripts/gate-log.ts", () => {
     const missingResult = verifyGateLogCoverage(withoutBunTest, SAMPLE_JOBS, RULES);
     expect(missingResult.ok).toBe(false);
     expect(missingResult.missing).toEqual(["bun test --isolate test/build"]);
+
+    // Plain `bun test` is not the isolated full run and must not cover isolated subsets or their n/a rows.
+    const plainFullBunTest = withFullBunTest.replace(
+      "| tests | `bun test --isolate` | pass | 325 |",
+      "| tests | `bun test` | pass | 325 |",
+    );
+    const plainResult = verifyGateLogCoverage(plainFullBunTest, SAMPLE_JOBS, RULES);
+    expect(plainResult.ok).toBe(false);
+    expect(plainResult.missing).toEqual(["bun test --isolate test/build"]);
+
+    const withBoth = renderGateLog({
+      base: BASE,
+      head: HEAD,
+      lane: "core",
+      jobs: SAMPLE_JOBS,
+      records: SAMPLE_RECORDS,
+      extraRecords: [{ command: "bun test --isolate", exitCode: 0, seconds: 325 }],
+      size: "own 0 B",
+      signature: "**Agent:** Gemini Neon 4 · reviewer",
+    });
+    const plainNa = withBoth
+      .replace(/\| (?:tests|extra) \| `bun test --isolate` \| pass \| 325 \|/, "| tests | `bun test` | pass | 325 |")
+      .replace(
+        "| tests | `bun test --isolate test/build` | pass | 70 |",
+        "| tests | `bun test --isolate test/build` | n/a: covered by full bun test --isolate | 0 |",
+      );
+    expect(plainNa).not.toBe(withBoth);
+    expect(plainNa).toContain("| tests | `bun test` | pass | 325 |");
+    const plainNaResult = verifyGateLogCoverage(plainNa, SAMPLE_JOBS, RULES);
+    expect(plainNaResult.ok).toBe(false);
+    expect(plainNaResult.invalidNa.some((s) => s.includes("bun test --isolate test/build"))).toBe(true);
   });
 
   test("matrix:check and bottom-app-bar-toolbar:check accept only the base-bound form and record which form ran", () => {

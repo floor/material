@@ -540,9 +540,7 @@ export function verifyGateLogCoverage(
   for (const row of parsed.rows) {
     byCommand.set(row.command, row);
   }
-  const hasPassingFullBunTest = parsed.rows.some(
-    row => row.result === "pass" && commandMatchesGateStep(row.command, "bun test"),
-  );
+  const hasPassingFullBunTest = byCommand.get("bun test --isolate")?.result === "pass";
   const prefixesByCheck = new Map(readGateFullSteps().map(step => [step.check, step.prefixes]));
 
   const comparison = options.comparison;
