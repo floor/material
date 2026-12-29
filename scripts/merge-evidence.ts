@@ -84,15 +84,25 @@ export interface GateFullStep {
 
 const DEFAULT_GATE_FULL_STEPS_PATH = resolve(import.meta.dir, "gate-full-steps.json");
 
-/** Read the shared step 1-4 gate command list (`scripts/gate-full-steps.json`). */
-export const readGateFullSteps = (root?: string): readonly GateFullStep[] => {
+const readGateFullStepsFile = (root?: string): { steps: readonly GateFullStep[]; ordered: readonly (readonly string[])[] } => {
   const path = root ? resolve(root, "scripts/gate-full-steps.json") : DEFAULT_GATE_FULL_STEPS_PATH;
-  const parsed = JSON.parse(readFileSync(path, "utf8")) as { steps?: GateFullStep[] };
+  const parsed = JSON.parse(readFileSync(path, "utf8")) as {
+    steps?: GateFullStep[];
+    ordered?: readonly (readonly string[])[];
+  };
   if (!Array.isArray(parsed.steps) || parsed.steps.length === 0) {
     throw new Error(`Invalid gate full steps file: ${path}`);
   }
-  return parsed.steps;
+  return { steps: parsed.steps, ordered: Array.isArray(parsed.ordered) ? parsed.ordered : [] };
 };
+
+/** Read the shared step 1-4 gate command list (`scripts/gate-full-steps.json`). */
+export const readGateFullSteps = (root?: string): readonly GateFullStep[] =>
+  readGateFullStepsFile(root).steps;
+
+/** Read the required step 1-4 ordering chains (`scripts/gate-full-steps.json`). */
+export const readGateStepOrder = (root?: string): readonly (readonly string[])[] =>
+  readGateFullStepsFile(root).ordered;
 
 const ENV_PREFIX_RE = /^(?:[A-Z_][A-Z0-9_]*=\S+\s+)*/;
 
@@ -128,6 +138,37 @@ export const missingFullGateSteps = (
     }
   }
   return missing;
+};
+
+/**
+ * Return human-readable order violations when a passing row appears before a
+ * step it depends on (for example, `size:report` before `size:check`).
+ */
+export const gateStepOrderViolations = (
+  body: string,
+  rules: MergeEvidenceRules,
+  chains: readonly (readonly string[])[] = readGateStepOrder(),
+): string[] => {
+  const parsed = parseGateLog(body, rules);
+  const passingCommands = parsed.rows.filter(row => row.result === "pass").map(row => row.command);
+  const indexOfStep = (stepCheck: string): number =>
+    passingCommands.findIndex(command => commandMatchesFullGateStep(command, stepCheck));
+  const violations: string[] = [];
+  for (const chain of chains) {
+    for (let i = 0; i < chain.length; i++) {
+      const before = chain[i]!;
+      const beforeIdx = indexOfStep(before);
+      if (beforeIdx < 0) continue;
+      for (let j = i + 1; j < chain.length; j++) {
+        const after = chain[j]!;
+        const afterIdx = indexOfStep(after);
+        if (afterIdx >= 0 && afterIdx < beforeIdx) {
+          violations.push(`${after} ran before ${before}`);
+        }
+      }
+    }
+  }
+  return violations;
 };
 
 export const expectedCoverageJobs = (
@@ -1224,6 +1265,10 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
         const missingSteps = missingFullGateSteps(gateComment.body ?? "", rules, readGateFullSteps(input.contextRoot));
         if (missingSteps.length > 0) {
           refused.push(`gate log: missing step 1-4 commands: ${missingSteps.join(", ")}`);
+        }
+        const orderViolations = gateStepOrderViolations(gateComment.body ?? "", rules, readGateStepOrder(input.contextRoot));
+        for (const violation of orderViolations) {
+          refused.push(`gate log: step 1-4 order violation: ${violation}`);
         }
       }
       if (!historyOnlyValid && parsed.signatureLab && !(effectiveAuthors.length === 0 && hasVerifiedBotCommit) && !effectiveAuthors.includes(parsed.signatureLab)) {

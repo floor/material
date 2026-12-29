@@ -21,6 +21,7 @@
     { "gate": "package", "check": "ssr-comments:check" },
     { "gate": "package", "check": "ssr-consumer:check" },
     { "gate": "package", "check": "size:check" },
+    { "gate": "package", "check": "size" },
     { "gate": "package", "check": "styles-package:check" },
     { "gate": "package", "check": "readme:check" },
     { "gate": "package", "check": "docs-imports:check" },
@@ -28,5 +29,8 @@
     { "gate": "package", "check": "declaration-exports:check" },
     { "gate": "package", "check": "combined-stylesheet-pins:check" },
     { "gate": "package", "check": "size:report" }
+  ],
+  "ordered": [
+    ["build", "size:check", "size", "size:report"]
   ]
 }
