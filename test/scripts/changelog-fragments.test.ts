@@ -378,6 +378,7 @@ describe("outside pull request event classification", () => {
     user?: unknown;
     author_association?: unknown;
     head?: unknown;
+    base?: unknown;
   } = {}) => ({
     action: "opened",
     number: pull.number,

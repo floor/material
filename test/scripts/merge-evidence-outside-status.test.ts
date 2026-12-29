@@ -145,7 +145,7 @@ describe("merge-evidence carried outside PR landed status (Part C)", () => {
       body: "Carries #2459\nFixes #2453",
       user: { login: "floor", type: "User" },
       base: { ref: "next", repo: { full_name: "floor/material" } },
-      head: { sha: "b".repeat(40), repo: { id: 1, full_name: "floor/material" } },
+      head: { sha: "b".repeat(40), ref: "carry/2459", repo: { id: 1, full_name: "floor/material" } },
     };
 
     // Non-carrier (no OWNER/MEMBER) must be ignored.
@@ -186,7 +186,7 @@ describe("merge-evidence carried outside PR landed status (Part C)", () => {
       body: "Carries #2459",
       user: { login: "floor", type: "User" },
       base: { ref: "main", repo: { full_name: "floor/material" } },
-      head: { sha: "b".repeat(40), repo: { id: 1, full_name: "floor/material" } },
+      head: { sha: "b".repeat(40), ref: "carry/2459", repo: { id: 1, full_name: "floor/material" } },
     });
     expect(res).toEqual([]);
     expect(called).toBe(false);

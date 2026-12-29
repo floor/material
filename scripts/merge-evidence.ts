@@ -1906,6 +1906,7 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
     };
 
     let result: EvidenceResult;
+    let openPullsForStatus: OpenPullHead[] = [];
     try {
       const outsidePr = isOutsidePullRequest(pull, repository);
       const settled = await Promise.allSettled([
@@ -1939,6 +1940,7 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
         (settled[7] as PromiseFulfilledResult<RunInfo[]>).value,
         (settled[8] as PromiseFulfilledResult<{ claimedIssues: Set<number>; confirmedIssues: Set<number> }>).value,
       ];
+      openPullsForStatus = openPulls;
       const { claimedIssues, confirmedIssues } = issueClaims;
 
       const removedFiles = files.flatMap(file => {
@@ -2115,7 +2117,7 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
         readRequest,
         `commits/${head}/statuses`,
       );
-      const otherOpenPrs = Array.isArray(openPulls) ? otherOpenPullsAtHead(openPulls, head, pull.number) : [];
+      const otherOpenPrs = Array.isArray(openPullsForStatus) ? otherOpenPullsAtHead(openPullsForStatus, head, pull.number) : [];
       if (shouldPreserveLandedMergeEvidenceStatus(pull, repository, priorStatuses, otherOpenPrs)) {
         console.log(`merge-evidence: preserving landed status on closed outside PR #${pr}`);
         continue;
