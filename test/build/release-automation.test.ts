@@ -1099,7 +1099,6 @@ describe("release automation workflow files", () => {
     expect(backportWf.jobs.backport.permissions).toEqual({
       contents: "read",
       "pull-requests": "read",
-      issues: "write",
     });
     expect(backportWf.jobs.backport.steps[0]?.with?.ref).toBe("${{ github.event.pull_request.merge_commit_sha }}");
     expect(backportWf.jobs.backport["timeout-minutes"]).toBeGreaterThanOrEqual(15);
