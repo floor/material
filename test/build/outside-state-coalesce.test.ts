@@ -156,6 +156,7 @@ function pull(number: number, extra: Record<string, unknown> = {}) {
     mergeable: true,
     merge_commit_sha: null as string | null,
     merged: false,
+    changed_files: 1,
     ...extra,
   };
 }
@@ -204,6 +205,8 @@ interface SweepOpts {
   labelsReady?: boolean;
   cold?: boolean;
   graphqlError?: boolean;
+  omitChangedFiles?: boolean;
+  compareFiles?: { filename: string }[];
 }
 
 function graphqlLogin(user: { login: string; type: string }) {
@@ -290,6 +293,7 @@ function graphqlPull(pr: ReturnType<typeof pull>, comments: Comment[], reviews: 
     baseRepository: { nameWithOwner: pr.base.repo.full_name },
     headRefName: pr.head.ref,
     headRefOid: pr.head.sha,
+    ...(overflow.omitChangedFiles ? {} : { changedFiles: pr.changed_files }),
     headRepository: pr.head.repo
       ? { databaseId: pr.head.repo.id, fullDatabaseId: String(pr.head.repo.id), nameWithOwner: pr.head.repo.full_name }
       : null,
@@ -429,7 +433,9 @@ function sweepFixture(opts: SweepOpts = {}) {
     if (route.startsWith("git/commits/")) {
       return Response.json({ sha: route.slice("git/commits/".length), parents: [], tree: { sha: "e".repeat(40) } });
     }
-    if (route.startsWith("compare/")) return Response.json({ status: "ahead" });
+    if (route.startsWith("compare/")) {
+      return Response.json(opts.compareFiles ? { status: "ahead", files: opts.compareFiles } : { status: "ahead" });
+    }
     throw new Error(path);
   };
   return { api, writes, reads, pulls, closed };
@@ -660,7 +666,8 @@ describe("outside state coalesce", () => {
       queueBody: "Maintainers follow up.\n<!-- outside-queue:start -->\n- #42 — outside/needs-review\n<!-- outside-queue:end -->",
     });
     await reconcile(already.api, "schedule", {}, opened + 3 * hour);
-    expect(already.reads.some(path => path.includes("compare/" + "c".repeat(40) + "..." + pr.head.sha))).toBe(true);
+    expect(already.reads.some(path => path.includes("compare/" + "c".repeat(40) + "..." + pr.head.sha))).toBe(false);
+    expect(already.reads.some(path => path.includes("git/ref/pull/42/merge"))).toBe(false);
 
     const red = sweepFixture({
       pulls: [pr],
@@ -681,6 +688,138 @@ describe("outside state coalesce", () => {
     };
     await reconcile(redApi, "schedule", {}, opened + 3 * hour);
     expect(red.reads.some(path => path.includes("git/ref/pull/42/merge"))).toBe(false);
+  });
+
+  test("the sweep query reads changedFiles with the head oid", async () => {
+    const { api, reads } = sweepFixture({ pulls: [pull(42)], cold: true });
+    await reconcile(api, "schedule", {}, opened + 3 * hour);
+    const queries = reads.filter(path => path.startsWith("graphql ") && path.includes("pullRequests"));
+    expect(queries.length).toBeGreaterThan(0);
+    for (const query of queries) {
+      expect(query).toContain("headRefOid");
+      expect(query).toContain("changedFiles");
+    }
+  });
+
+  test("changedFiles above 0 at this head skips compare and uses only the trial merge", async () => {
+    const pr = pull(42, { merge_commit_sha: null, mergeable: true, changed_files: 3 });
+    const { api, reads } = sweepFixture({
+      pulls: [pr],
+      comments: {
+        42: [{
+          body: "<!-- outside-intake:pull_request:42 -->\n\nThank you",
+          created_at: at(0.1),
+          user: { login: "github-actions[bot]", type: "Bot" },
+        }],
+      },
+    });
+    await reconcile(api, "schedule", {}, opened + 3 * hour);
+    expect(reads.some(path => path.includes("compare/" + "c".repeat(40) + "..." + pr.head.sha))).toBe(false);
+    expect(reads.some(path => path.includes("git/ref/pull/42/merge"))).toBe(true);
+  });
+
+  test("changedFiles of 0 at this head confirms once with compare", async () => {
+    const pr = pull(42, { merge_commit_sha: null, mergeable: true, changed_files: 0 });
+    const empty = sweepFixture({
+      pulls: [pr],
+      comments: {
+        42: [{
+          body: "<!-- outside-intake:pull_request:42 -->\n\nThank you",
+          created_at: at(0.1),
+          user: { login: "github-actions[bot]", type: "Bot" },
+        }],
+      },
+      compareFiles: [],
+    });
+    await reconcile(empty.api, "schedule", {}, opened + 3 * hour);
+    expect(empty.reads.some(path => path.includes("compare/" + "c".repeat(40) + "..." + pr.head.sha))).toBe(true);
+    expect(empty.writes).toContainEqual(["POST", "statuses/" + pr.head.sha, {
+      state: "success",
+      context: "three-lab-review",
+      description: "no change to next at cccccccccccc: code already there",
+    }]);
+  });
+
+  test("a bulk changedFiles of 0 alone never proves no change", async () => {
+    const pr = pull(42, { merge_commit_sha: null, mergeable: true, changed_files: 0 });
+    const marker = {
+      body: "<!-- outside-intake:pull_request:42 -->\n\nThank you",
+      created_at: at(0.1),
+      user: { login: "github-actions[bot]", type: "Bot" },
+    };
+    const statusWrite = (writes: unknown[]) => writes.find(write =>
+      Array.isArray(write) && String(write[1]).startsWith("statuses/")) as
+      [string, string, { state: string; description: string }] | undefined;
+
+    const missing = sweepFixture({
+      pulls: [pr],
+      comments: { 42: [marker] },
+    });
+    await reconcile(missing.api, "schedule", {}, opened + 3 * hour);
+    expect(missing.reads.some(path => path.includes("compare/" + "c".repeat(40) + "..." + pr.head.sha))).toBe(true);
+    expect(statusWrite(missing.writes)?.[2].state).toBe("pending");
+    expect(statusWrite(missing.writes)?.[2].description).not.toContain("no change to next");
+
+    const files = sweepFixture({
+      pulls: [pr],
+      comments: { 42: [marker] },
+      compareFiles: [{ filename: "src/a.ts" }],
+    });
+    await reconcile(files.api, "schedule", {}, opened + 3 * hour);
+    expect(files.reads.some(path => path.includes("compare/" + "c".repeat(40) + "..." + pr.head.sha))).toBe(true);
+    expect(statusWrite(files.writes)?.[2].state).toBe("pending");
+    expect(statusWrite(files.writes)?.[2].description).not.toContain("no change to next");
+  });
+
+  test("a success mark that names the current next tip is kept without a call", async () => {
+    const pr = pull(42, { labels: [{ name: "outside/needs-review" }], changed_files: 0 });
+    const { api, writes, reads } = sweepFixture({
+      pulls: [pr],
+      comments: {
+        42: [{
+          body: "<!-- outside-intake:pull_request:42 -->\n\nThank you",
+          created_at: at(0.1),
+          user: { login: "github-actions[bot]", type: "Bot" },
+        }],
+      },
+      statuses: {
+        [pr.head.sha]: [{
+          context: "three-lab-review",
+          state: "success",
+          description: "no change to next at cccccccccccc: code already there",
+        }],
+      },
+      labelsReady: true,
+      queueBody: "Maintainers follow up.\n<!-- outside-queue:start -->\n- #42 — outside/needs-review\n<!-- outside-queue:end -->",
+    });
+    await reconcile(api, "schedule", {}, opened + 3 * hour);
+    expect(reads.some(path => path.includes("compare/"))).toBe(false);
+    expect(reads.some(path => path.includes("git/ref/pull/42/merge"))).toBe(false);
+    expect(writes.filter(write => Array.isArray(write) && String(write[1]).startsWith("statuses/"))).toEqual([]);
+  });
+
+  test("overflow or a missing changedFiles count asks compare as now", async () => {
+    const pr = pull(42, { merge_commit_sha: null, mergeable: true, changed_files: 3 });
+    const marker = {
+      body: "<!-- outside-intake:pull_request:42 -->\n\nThank you",
+      created_at: at(0.1),
+      user: { login: "github-actions[bot]", type: "Bot" },
+    };
+    const overflowed = sweepFixture({
+      pulls: [pr],
+      comments: { 42: [marker] },
+      overflowComments: 42,
+    });
+    await reconcile(overflowed.api, "schedule", {}, opened + 3 * hour);
+    expect(overflowed.reads.some(path => path.includes("compare/" + "c".repeat(40) + "..." + pr.head.sha))).toBe(true);
+
+    const missing = sweepFixture({
+      pulls: [pr],
+      comments: { 42: [marker] },
+      omitChangedFiles: true,
+    });
+    await reconcile(missing.api, "schedule", {}, opened + 3 * hour);
+    expect(missing.reads.some(path => path.includes("compare/" + "c".repeat(40) + "..." + pr.head.sha))).toBe(true);
   });
 
   test("a GraphQL bot marker is found so the contributor is not greeted twice", async () => {

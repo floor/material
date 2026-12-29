@@ -202,6 +202,9 @@ function sweepPullNode(pull: TestPull) {
     baseRepository: { nameWithOwner: pull.base?.repo?.full_name ?? "floor/material" },
     headRefName: pull.head?.ref,
     headRefOid: pull.head?.sha,
+    changedFiles: typeof (pull as { changed_files?: number }).changed_files === "number"
+      ? (pull as { changed_files?: number }).changed_files
+      : 1,
     headRepository: pull.head?.repo
       ? { databaseId: pull.head.repo.id, fullDatabaseId: String(pull.head.repo.id), nameWithOwner: pull.head.repo.full_name }
       : null,
