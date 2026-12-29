@@ -35,7 +35,7 @@ import {
 } from "./ci-checks";
 import { PACKAGE_CHECKS } from "./package-job-checks";
 import { classifyReleasePr, isLibraryFile, isPackageJsonVersionOnly } from "./release-scope";
-import { BACKPORT_LABEL, NO_BACKPORT_LABEL, UNDECIDED_BACKPORT_LABEL, isFixTitle } from "./release/backport-label";
+import { UNDECIDED_BACKPORT_LABEL, backportLabelDecided, isFixTitle } from "./release/backport-label";
 import {
   attributeHistoryOnlySync,
   parseHistorySyncDeclaration,
@@ -814,9 +814,8 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
   if (pull.draft) missing.push("PR is a draft");
   if (pull.state === "open" && pull.base.ref === "next" && isFixTitle(pull.title ?? "")) {
     const pullLabels = (pull.labels ?? []).map(label => label.name ?? "").filter(Boolean);
-    const decided = pullLabels.includes(BACKPORT_LABEL) || pullLabels.includes(NO_BACKPORT_LABEL);
     const outside = isOutsidePullRequest(pull, rules.repository);
-    if (!outside && !decided && changedFiles.some(file => isLibraryFile(file))) {
+    if (!outside && !backportLabelDecided(pullLabels) && changedFiles.some(file => isLibraryFile(file))) {
       missing.push(UNDECIDED_BACKPORT_LABEL);
     }
   }
