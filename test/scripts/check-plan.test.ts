@@ -204,6 +204,7 @@ describe("#2171 shared check command formatting and trusted plan (4a)", () => {
       lane: "core",
       jobs,
       records: makeRecords(jobs),
+      extraRecords: [{ command: "bun test --isolate", exitCode: 0, seconds: 1 }],
       size: "own 0 B",
       signature: "**Agent:** Gemini Neon 4 · reviewer",
     });
@@ -217,6 +218,7 @@ describe("#2171 shared check command formatting and trusted plan (4a)", () => {
       lane: "core",
       jobs: strippedJobs,
       records: makeRecords(strippedJobs),
+      extraRecords: [{ command: "bun test --isolate", exitCode: 0, seconds: 1 }],
       size: "own 0 B",
       signature: "**Agent:** Gemini Neon 4 · reviewer",
     });
