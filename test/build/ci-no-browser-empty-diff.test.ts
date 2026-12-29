@@ -9,7 +9,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   GROUPS, browserShards, checkExercises, componentFolders, componentImports, elementIndex, select,
-  NO_CHANGE_SUMMARY, testedMergeMatchesFirstParent, testedMergeTrees, testedMergeTreeLog,
+  NO_CHANGE_SUMMARY, NO_CHANGE_TO_NEXT, testedMergeMatchesFirstParent, testedMergeTrees, testedMergeTreeLog,
 } from "../../scripts/ci-checks";
 
 const { YAML } = Bun as unknown as { YAML: { parse(text: string): unknown } };
@@ -25,7 +25,7 @@ const exercises = await checkExercises(scripts, components, elements);
 const every = GROUPS.flatMap((group) => [...group.checks]);
 
 const context = { components, scripts, imports, elements, exercises };
-const reason = "no change to next: no browser checks";
+const reason = "no change to next: browser jobs not needed";
 
 const pick = (extra: Record<string, unknown> = {}) =>
   select({ files: [], event: "pull_request", base: "next", fastTier: true, ...context, ...extra });
@@ -51,6 +51,18 @@ const fixture = (): string => {
   git(dir, ["add", "README.md"]);
   git(dir, ["commit", "-m", "base"]);
   return dir;
+};
+
+const mergeSide = (dir: string, change?: string): void => {
+  git(dir, ["checkout", "-b", "side"]);
+  if (change === undefined) git(dir, ["commit", "--allow-empty", "-m", "same tree"]);
+  else {
+    writeFileSync(join(dir, "README.md"), change);
+    git(dir, ["add", "README.md"]);
+    git(dir, ["commit", "-m", "one byte"]);
+  }
+  git(dir, ["checkout", "next"]);
+  git(dir, ["merge", "--no-ff", "-m", "merge side", "side"]);
 };
 
 const cli = (cwd: string, env: Record<string, string>, files = ""): { stdout: string; output: string; summary: string } => {
@@ -89,16 +101,17 @@ describe("tree of the tested merge commit", () => {
   test("equals the first parent when the merge brings no tree change", () => {
     const dir = fixture();
     try {
-      git(dir, ["checkout", "-b", "side"]);
-      git(dir, ["commit", "--allow-empty", "-m", "same tree"]);
-      git(dir, ["checkout", "next"]);
-      git(dir, ["merge", "--no-ff", "-m", "merge side", "side"]);
+      mergeSide(dir);
       const trees = testedMergeTrees(dir);
       expect(testedMergeMatchesFirstParent(dir)).toBe(true);
       expect(trees.match).toBe(true);
+      expect(trees.headCommit).toBe(git(dir, ["rev-parse", "HEAD"]));
+      expect(trees.firstCommit).toBe(git(dir, ["rev-parse", "HEAD^1"]));
       expect(trees.headTree).toBe(git(dir, ["rev-parse", "HEAD^{tree}"]));
       expect(trees.firstTree).toBe(git(dir, ["rev-parse", "HEAD^1^{tree}"]));
       expect(trees.headTree).toBe(trees.firstTree);
+      expect(testedMergeTreeLog(trees)).toContain(`tested merge commit: ${trees.headCommit}`);
+      expect(testedMergeTreeLog(trees)).toContain(`first parent commit: ${trees.firstCommit}`);
       expect(testedMergeTreeLog(trees)).toContain(`tested merge tree: ${trees.headTree}`);
       expect(testedMergeTreeLog(trees)).toContain(`first parent tree: ${trees.firstTree}`);
     } finally {
@@ -109,18 +122,20 @@ describe("tree of the tested merge commit", () => {
   test("differs from the first parent when the merge changes one byte", () => {
     const dir = fixture();
     try {
-      git(dir, ["checkout", "-b", "side"]);
-      writeFileSync(join(dir, "README.md"), "basf\n");
-      git(dir, ["add", "README.md"]);
-      git(dir, ["commit", "-m", "one byte"]);
-      git(dir, ["checkout", "next"]);
-      git(dir, ["merge", "--no-ff", "-m", "merge side", "side"]);
+      mergeSide(dir, "basf\n");
       const trees = testedMergeTrees(dir);
       expect(testedMergeMatchesFirstParent(dir)).toBe(false);
       expect(trees.match).toBe(false);
-      expect(trees.headTree).toBeDefined();
-      expect(trees.firstTree).toBeDefined();
+      expect(trees.headCommit).toBe(git(dir, ["rev-parse", "HEAD"]));
+      expect(trees.firstCommit).toBe(git(dir, ["rev-parse", "HEAD^1"]));
+      expect(trees.headTree).toBe(git(dir, ["rev-parse", "HEAD^{tree}"]));
+      expect(trees.firstTree).toBe(git(dir, ["rev-parse", "HEAD^1^{tree}"]));
       expect(trees.headTree).not.toBe(trees.firstTree);
+      expect(readFileSync(join(dir, "README.md"), "utf8")).toBe("basf\n");
+      expect(testedMergeTreeLog(trees)).toContain(`tested merge commit: ${trees.headCommit}`);
+      expect(testedMergeTreeLog(trees)).toContain(`first parent commit: ${trees.firstCommit}`);
+      expect(testedMergeTreeLog(trees)).toContain(`tested merge tree: ${trees.headTree}`);
+      expect(testedMergeTreeLog(trees)).toContain(`first parent tree: ${trees.firstTree}`);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
@@ -129,7 +144,15 @@ describe("tree of the tested merge commit", () => {
   test("is false when HEAD has one parent", () => {
     const dir = fixture();
     try {
+      writeFileSync(join(dir, "README.md"), "next\n");
+      git(dir, ["add", "README.md"]);
+      git(dir, ["commit", "-m", "one parent"]);
       expect(testedMergeMatchesFirstParent(dir)).toBe(false);
+      const trees = testedMergeTrees(dir);
+      expect(testedMergeTreeLog(trees)).toContain(`tested merge commit: ${git(dir, ["rev-parse", "HEAD"])}`);
+      expect(testedMergeTreeLog(trees)).toContain(`first parent commit: ${git(dir, ["rev-parse", "HEAD^1"])}`);
+      expect(testedMergeTreeLog(trees)).toContain(`tested merge tree: ${git(dir, ["rev-parse", "HEAD^{tree}"])}`);
+      expect(testedMergeTreeLog(trees)).toContain(`first parent tree: ${git(dir, ["rev-parse", "HEAD^1^{tree}"])}`);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
@@ -139,10 +162,7 @@ describe("tree of the tested merge commit", () => {
     const dir = fixture();
     const shallow = mkdtempSync(join(tmpdir(), "ci-empty-shallow-"));
     try {
-      git(dir, ["checkout", "-b", "side"]);
-      git(dir, ["commit", "--allow-empty", "-m", "same tree"]);
-      git(dir, ["checkout", "next"]);
-      git(dir, ["merge", "--no-ff", "-m", "merge side", "side"]);
+      mergeSide(dir);
       git(shallow, ["clone", "--depth", "1", `file://${dir}`, "."]);
       const parent = Bun.spawnSync(["git", "rev-parse", "--verify", "HEAD^1^{tree}"], { cwd: shallow, stdout: "pipe", stderr: "pipe" });
       expect(parent.exitCode).not.toBe(0);
@@ -150,10 +170,48 @@ describe("tree of the tested merge commit", () => {
       const trees = testedMergeTrees(shallow);
       expect(trees.match).toBe(false);
       expect(trees.firstTree).toBeUndefined();
-      expect(testedMergeTreeLog(trees)).toContain("first parent tree: missing");
+      expect(testedMergeTreeLog(trees)).toContain(`tested merge commit: ${git(shallow, ["rev-parse", "HEAD"])}`);
+      expect(testedMergeTreeLog(trees)).toContain("first parent commit: unreadable");
+      expect(testedMergeTreeLog(trees)).toContain(`tested merge tree: ${git(shallow, ["rev-parse", "HEAD^{tree}"])}`);
+      expect(testedMergeTreeLog(trees)).toContain("first parent tree: unreadable");
     } finally {
       rmSync(dir, { recursive: true, force: true });
       rmSync(shallow, { recursive: true, force: true });
+    }
+  });
+
+  test("is false when the tested merge tree is unreadable", () => {
+    const dir = fixture();
+    try {
+      mergeSide(dir, "basf\n");
+      const first = git(dir, ["rev-parse", "HEAD^1"]);
+      const second = git(dir, ["rev-parse", "HEAD^2"]);
+      const broken = join(dir, "broken-commit");
+      writeFileSync(broken, [
+        "tree 0000000000000000000000000000000000000000",
+        `parent ${first}`,
+        `parent ${second}`,
+        "author Fixture <fixture@example.test> 0 +0000",
+        "committer Fixture <fixture@example.test> 0 +0000",
+        "",
+        "unreadable tree",
+        "",
+      ].join("\n"));
+      const sha = git(dir, ["hash-object", "-t", "commit", "-w", broken]);
+      git(dir, ["update-ref", "HEAD", sha]);
+      const tree = Bun.spawnSync(["git", "rev-parse", "--verify", "HEAD^{tree}"], { cwd: dir, stdout: "pipe", stderr: "pipe" });
+      expect(tree.exitCode).not.toBe(0);
+      expect(testedMergeMatchesFirstParent(dir)).toBe(false);
+      const trees = testedMergeTrees(dir);
+      expect(trees.match).toBe(false);
+      expect(trees.headTree).toBeUndefined();
+      expect(trees.firstTree).toBe(git(dir, ["rev-parse", "HEAD^1^{tree}"]));
+      expect(testedMergeTreeLog(trees)).toContain(`tested merge commit: ${sha}`);
+      expect(testedMergeTreeLog(trees)).toContain(`first parent commit: ${first}`);
+      expect(testedMergeTreeLog(trees)).toContain("tested merge tree: unreadable");
+      expect(testedMergeTreeLog(trees)).toContain(`first parent tree: ${trees.firstTree}`);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
     }
   });
 });
@@ -179,12 +237,7 @@ describe("browser selection for a pull request into next", () => {
   test("keeps every browser check when the merge changes one byte", () => {
     const dir = fixture();
     try {
-      git(dir, ["checkout", "-b", "side"]);
-      writeFileSync(join(dir, "README.md"), "basf\n");
-      git(dir, ["add", "README.md"]);
-      git(dir, ["commit", "-m", "one byte"]);
-      git(dir, ["checkout", "next"]);
-      git(dir, ["merge", "--no-ff", "-m", "merge side", "side"]);
+      mergeSide(dir, "basf\n");
       const result = pick({ noChangeToNext: testedMergeMatchesFirstParent(dir) });
       expect(testedMergeMatchesFirstParent(dir)).toBe(false);
       expect(result.full).toBe(true);
@@ -198,10 +251,7 @@ describe("browser selection for a pull request into next", () => {
     const dir = fixture();
     const shallow = mkdtempSync(join(tmpdir(), "ci-empty-shallow-"));
     try {
-      git(dir, ["checkout", "-b", "side"]);
-      git(dir, ["commit", "--allow-empty", "-m", "same tree"]);
-      git(dir, ["checkout", "next"]);
-      git(dir, ["merge", "--no-ff", "-m", "merge side", "side"]);
+      mergeSide(dir);
       git(shallow, ["clone", "--depth", "1", `file://${dir}`, "."]);
       const result = pick({ noChangeToNext: testedMergeMatchesFirstParent(shallow), files: [] });
       expect(testedMergeMatchesFirstParent(shallow)).toBe(false);
@@ -210,6 +260,33 @@ describe("browser selection for a pull request into next", () => {
     } finally {
       rmSync(dir, { recursive: true, force: true });
       rmSync(shallow, { recursive: true, force: true });
+    }
+  });
+
+  test("keeps every browser check when the tested merge tree is unreadable", () => {
+    const dir = fixture();
+    try {
+      mergeSide(dir, "basf\n");
+      const first = git(dir, ["rev-parse", "HEAD^1"]);
+      const second = git(dir, ["rev-parse", "HEAD^2"]);
+      const broken = join(dir, "broken-commit");
+      writeFileSync(broken, [
+        "tree 0000000000000000000000000000000000000000",
+        `parent ${first}`,
+        `parent ${second}`,
+        "author Fixture <fixture@example.test> 0 +0000",
+        "committer Fixture <fixture@example.test> 0 +0000",
+        "",
+        "unreadable tree",
+        "",
+      ].join("\n"));
+      git(dir, ["update-ref", "HEAD", git(dir, ["hash-object", "-t", "commit", "-w", broken])]);
+      const result = pick({ noChangeToNext: testedMergeMatchesFirstParent(dir) });
+      expect(testedMergeMatchesFirstParent(dir)).toBe(false);
+      expect(result.full).toBe(true);
+      expect(result.checks.length).toBe(every.length);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
     }
   });
 
@@ -249,6 +326,8 @@ describe("browser selection for a pull request into next", () => {
 describe("the workflow jobs that read the browser matrix", () => {
   test("prints the tested merge tree ids in the changes job", () => {
     const classify = workflow.jobs.changes.steps.map((step) => step.run ?? "").join("\n");
+    expect(classify).toContain("tested merge commit:");
+    expect(classify).toContain("first parent commit:");
     expect(classify).toContain("tested merge tree:");
     expect(classify).toContain("first parent tree:");
     expect(classify).toContain("HEAD^{tree}");
@@ -302,10 +381,7 @@ describe("select CLI", () => {
   test("prints the no-change reason and an empty matrix for a tree-identical merge into next", () => {
     const dir = fixture();
     try {
-      git(dir, ["checkout", "-b", "side"]);
-      git(dir, ["commit", "--allow-empty", "-m", "same tree"]);
-      git(dir, ["checkout", "next"]);
-      git(dir, ["merge", "--no-ff", "-m", "merge side", "side"]);
+      mergeSide(dir);
       // The selector reads the library checkout for component folders; the tree
       // comparison reads the fixture through the helper. The CLI path is covered
       // by select() once the helper reports the match.
@@ -320,6 +396,8 @@ describe("select CLI", () => {
 
   test("keeps the full matrix for an empty list on this checkout", () => {
     const result = cli(process.cwd(), { CI_BASE_REF: "next" });
+    expect(result.stdout).toContain("tested merge commit:");
+    expect(result.stdout).toContain("first parent commit:");
     expect(result.stdout).toContain("tested merge tree:");
     expect(result.stdout).toContain("first parent tree:");
     expect(result.stdout).toContain("the pull request targets next");
@@ -329,7 +407,8 @@ describe("select CLI", () => {
   });
 
   test("writes the job summary when the selection skips the browser jobs", () => {
-    expect(NO_CHANGE_SUMMARY).toBe("no change to next: browser jobs not needed");
+    expect(NO_CHANGE_TO_NEXT).toBe("no change to next: browser jobs not needed");
+    expect(NO_CHANGE_SUMMARY).toBe(NO_CHANGE_TO_NEXT);
     const source = readFileSync(join(import.meta.dir, "../../scripts/ci-checks.ts"), "utf8");
     expect(source).toContain("GITHUB_STEP_SUMMARY");
     expect(source).toContain(NO_CHANGE_SUMMARY);
