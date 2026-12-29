@@ -725,4 +725,66 @@ describe("outside state coalesce", () => {
     expect(mapped.comments[0]?.user).toEqual({ login: "ghost", type: "User" });
     expect(mapped.reviews[0]?.user).toEqual({ login: "ghost", type: "User" });
   });
+
+  test("a closed pull request keeps its three-lab-review mark, except a merged pending mark whose merge is in next", async () => {
+    const merged = pull(42, {
+      state: "closed",
+      merged: true,
+      merge_commit_sha: "a".repeat(40),
+      labels: [{ name: "outside/ready-to-merge" }],
+    });
+    const pending = sweepFixture({
+      pulls: [],
+      closed: [merged],
+      statuses: {
+        [merged.head.sha]: [{
+          context: "three-lab-review",
+          state: "pending",
+          description: pendingReview,
+        }],
+      },
+      labelsReady: true,
+    });
+    await reconcile(pending.api, "push", { ref: "refs/heads/next" }, opened + 3 * hour);
+    expect(pending.writes).toContainEqual(["POST", "statuses/" + merged.head.sha, {
+      state: "success",
+      context: "three-lab-review",
+      description: "merged",
+    }]);
+
+    const green = sweepFixture({
+      pulls: [],
+      closed: [merged],
+      statuses: {
+        [merged.head.sha]: [{
+          context: "three-lab-review",
+          state: "success",
+          description: "Review requirements met",
+        }],
+      },
+      labelsReady: true,
+    });
+    await reconcile(green.api, "push", { ref: "refs/heads/next" }, opened + 3 * hour);
+    expect(green.writes.filter(write => Array.isArray(write) && String(write[1]).startsWith("statuses/"))).toEqual([]);
+
+    const abandoned = pull(43, {
+      state: "closed",
+      merged: false,
+      labels: [{ name: "outside/needs-review" }],
+    });
+    const closed = sweepFixture({
+      pulls: [],
+      closed: [abandoned],
+      statuses: {
+        [abandoned.head.sha]: [{
+          context: "three-lab-review",
+          state: "pending",
+          description: pendingReview,
+        }],
+      },
+      labelsReady: true,
+    });
+    await reconcile(closed.api, "push", { ref: "refs/heads/next" }, opened + 3 * hour);
+    expect(closed.writes.filter(write => Array.isArray(write) && String(write[1]).startsWith("statuses/"))).toEqual([]);
+  });
 });
