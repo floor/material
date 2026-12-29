@@ -1147,6 +1147,12 @@ export async function reconcile(api: Request, event: string, data: Delivery, now
           for (const issueNumber of linkedIssueResult(pr.body, pr.closingIssuesReferences).issues) {
             landedIssues.add(issueNumber);
           }
+          const known = usableStatuses(cached);
+          const prior = known ?? await list<StatusRow>(api, "commits/" + pr.head.sha + "/statuses");
+          const current = prior.find(row => row.context === context);
+          if (current?.state === "pending") {
+            await status(api, pr.head.sha, true, "merged", prior);
+          }
         }
         continue;
       }
