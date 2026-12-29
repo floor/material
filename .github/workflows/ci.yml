@@ -614,6 +614,8 @@ jobs:
           CHANGELOG_BASE: ${{ github.event.pull_request.base.sha }}
           CHANGELOG_BASE_REF: ${{ github.event.pull_request.base.ref }}
           CHANGELOG_HEAD: ${{ github.event.pull_request.head.sha }}
+          CHANGELOG_PR_TITLE: ${{ github.event.pull_request.title }}
+          CHANGELOG_PR_NUMBER: ${{ github.event.number }}
           CHANGELOG_PR_BODY: ${{ github.event.pull_request.body }}
           CHANGELOG_PR_LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
           GITHUB_TOKEN: ${{ github.token }}
@@ -818,6 +820,9 @@ jobs:
       - name: Packed imports and size measurements
         run: bun run size:check
       - name: Public Sass entries compile from the packed package
+        env:
+          MTRL_SIZE_BASE: .size-release-base
+          MTRL_SIZE_BASE_SHA: ${{ steps.release.outputs.sha }}
         run: bun run styles-package:check
       - name: README examples, specifiers and links against the packed package
         run: bun run readme:check

@@ -23,7 +23,7 @@ import assert from "node:assert/strict";
 import { readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 
-import { assemble, CHANGELOG_JSON, FRAGMENT_DIR, parseFragment, type Fragment } from "./changelog-fragments";
+import { assemble, CHANGELOG_JSON, derivedPullRequestFragments, FRAGMENT_DIR, parseFragment, type Fragment } from "./changelog-fragments";
 import { checkMatrixProvenance, provenanceFailure } from "./check-matrix-provenance";
 import { hasSplitMatrix, legacyMatrixPath, matrixIndexPath } from "./conformance/matrix-store";
 import { HEAP_JSON, HEAP_MARKDOWN, renderHeapMarkdown, type HeapBudgetReport } from "./heap-budget-report";
@@ -184,8 +184,11 @@ async function main(): Promise<void> {
   }
 
   const fragments = await readFragments(options.root);
-  if (fragments.length === 0) throw new Error(`${FRAGMENT_DIR}/ has no fragments to assemble`);
-  const changelog = assemble(await readFile(paths.changelog, "utf8"), fragments, options.version, options.date);
+  const changelogText = await readFile(paths.changelog, "utf8");
+  const derived = await derivedPullRequestFragments(options.root, changelogText);
+  const allFragments = [...fragments, ...derived];
+  if (allFragments.length === 0) throw new Error(`${FRAGMENT_DIR}/ has no fragments to assemble`);
+  const changelog = assemble(changelogText, allFragments, options.version, options.date);
   const matrix = JSON.parse(await readFile(paths.matrix, "utf8")) as { material?: string };
   assert(matrix.material, `${matrixFile} has no material version`);
   // Check the matrix structure and reference before planning a release.
@@ -238,7 +241,7 @@ async function main(): Promise<void> {
 
   const changes = [
     `package.json: version ${manifest.version} → ${options.version}`,
-    `CHANGELOG.md: a ${options.version} section from ${fragments.length - changelog.skipped.length} fragment(s)${changelog.skipped.length ? ` (${changelog.skipped.length} already released and skipped: ${changelog.skipped.join(", ")})` : ""}, and ${fragments.map((fragment) => fragment.path).join(", ")} deleted`,
+    `CHANGELOG.md: a ${options.version} section from ${allFragments.length - changelog.skipped.length} fragment(s)${derived.length ? ` (${derived.length} derived from merged pull request titles)` : ""}${changelog.skipped.length ? ` (${changelog.skipped.length} already released and skipped: ${changelog.skipped.join(", ")})` : ""}, and ${fragments.map((fragment) => fragment.path).join(", ") || "no fragment files"} deleted`,
     ...(changelog.json === undefined ? [] : [`${CHANGELOG_JSON}: generated from the same release entries`]),
     `${matrixFile}: material ${matrix.material} → ${options.version}`,
     `${stylesheetBaseline}: pins:update --combined from the build`,

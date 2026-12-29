@@ -124,12 +124,14 @@ const displayNames: Readonly<Record<string, string>> = {
 };
 // "Components" is a core change every component receives (the lifecycle, the element base).
 const extraScopes = ["Components", "Themes", "SSR", "Shapes"] as const;
-const componentNames = new Set([
-  ...readdirSync(new URL("../src/components/", import.meta.url), { withFileTypes: true })
-    .filter(entry => entry.isDirectory())
-    .map(({ name }) => displayNames[name] ?? name[0]!.toUpperCase() + name.slice(1).replaceAll("-", " ")),
-  ...extraScopes,
-]);
+const componentScopes = new Map<string, string>();
+for (const entry of readdirSync(new URL("../src/components/", import.meta.url), { withFileTypes: true })) {
+  if (!entry.isDirectory()) continue;
+  const { name } = entry;
+  componentScopes.set(name, displayNames[name] ?? name[0]!.toUpperCase() + name.slice(1).replaceAll("-", " "));
+}
+for (const scope of extraScopes) componentScopes.set(scope.toLowerCase(), scope);
+const componentNames = new Set([...componentScopes.values()]);
 export const MAX_ENTRY_LENGTH = 160;
 
 export interface ChangelogEntry {
@@ -160,6 +162,66 @@ export function fragmentEntry({ path, section, text, migration }: Fragment): Cha
     throw new Error(`${path}: name the replacement with “Use X instead.”`);
   }
   return { type: section, component: heading[1]!, summary, pr: Number(reference[2]) };
+}
+
+const TITLE_SECTIONS: Readonly<Record<string, Section>> = {
+  feat: "Added",
+  fix: "Fixed",
+  perf: "Changed",
+  refactor: "Changed",
+  revert: "Changed",
+  chore: "Changed",
+  docs: "Changed",
+  test: "Changed",
+  ci: "Changed",
+  build: "Changed",
+  style: "Changed",
+  security: "Security",
+};
+
+/**
+ * One shared note derivation for the pull request check and the release
+ * assembly: a conventional title (`fix(menu): …`, `feat(button)!: …`) becomes
+ * one fragment for the title's component. Throws when it cannot be derived.
+ */
+function componentFromSourcePaths(paths: readonly string[]): string | undefined {
+  if (paths.length === 0) return undefined;
+  const names = new Set<string>();
+  for (const path of paths) {
+    const match =
+      /^src\/components\/([^/]+)\//.exec(path) ??
+      /^src\/styles\/components\/_([^/]+)\.scss$/.exec(path) ??
+      /^src\/styles\/elements\/_?([^/]+)\.scss$/.exec(path) ??
+      /^src\/elements\/([^/]+)\.ts$/.exec(path);
+    const name = match?.[1];
+    if (name && componentScopes.has(name)) names.add(componentScopes.get(name)!);
+  }
+  if (names.size === 1) return [...names][0];
+  return "Components";
+}
+
+export function fragmentFromPullRequestTitle(title: string, pr: number, srcPaths: readonly string[] = []): Fragment {
+  const trimmed = title.trim();
+  if (/[\r\n]/.test(trimmed)) throw new Error("the pull request title must be one line");
+  const match = /^([a-zA-Z]+)(?:\(([^()]+)\))?(!)?: (.+)$/.exec(trimmed);
+  if (!match) throw new Error(`title ${JSON.stringify(trimmed)} is not conventional (like "fix(menu): the menu reopens")`);
+  const type = match[1]!.toLowerCase();
+  if (!Object.hasOwn(TITLE_SECTIONS, type)) throw new Error(`title type ${JSON.stringify(type)} has no changelog section`);
+  if (!Number.isSafeInteger(pr) || pr <= 0) throw new Error(`pull request number ${JSON.stringify(pr)} is invalid`);
+  const scope = match[2]?.trim().toLowerCase();
+  const component = scope ? componentScopes.get(scope) : undefined;
+  const derivedComponent = component ?? componentFromSourcePaths(srcPaths);
+  if (!derivedComponent) throw new Error(`title scope ${JSON.stringify(scope ?? "")} is not a component and no changed src/ path names one`);
+  const breaking = Boolean(match[3]);
+  const section = breaking ? "Changed" : TITLE_SECTIONS[type]!;
+  let summary = match[4]!.trim();
+  if (!summary) throw new Error("title summary is empty");
+  const suffix = ` (#${pr})`;
+  if (summary.endsWith(suffix)) summary = summary.slice(0, -suffix.length).trimEnd();
+  if (!summary) throw new Error("title summary is empty");
+  const fragment: Fragment = { path: `.changes/pull-request-${pr}.md`, section, text: `**${derivedComponent}**: ${summary}${suffix}` };
+  fragmentEntry(fragment);
+  return fragment;
 }
 
 const byPath = (a: Fragment, b: Fragment): number => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0);
@@ -401,25 +463,10 @@ export function lintChanges({ branch, changes, fragments, mainSync }: ChangeSet)
   // A rename touches both names: a move out of src/ still changed src code,
   // and a move onto CHANGELOG.md is still a direct changelog edit.
   const touched = touchedPaths(changes);
-  const added = changes.filter(change => change.status.startsWith("A"));
-  const fragmentsAdded = added.filter(change => isFragment(change.path));
   const removedFragment = changes.find(change =>
     (change.status.startsWith("D") && isFragment(change.path) && !mainSync?.consumedFragments.has(change.path)) ||
     (change.status.startsWith("R") && change.from !== undefined && isFragment(change.from)));
-  const needsFragment = touched.some(path => path.startsWith("src/") && !mainSync?.sourcePaths.has(path));
   const release = isReleaseBranch(branch);
-
-  if (!release) {
-    if (touched.includes("CHANGELOG.md") && !isChangelogStyleBranch(branch) && !mainSync?.allowChangelog) {
-      errors.push("CHANGELOG.md: a pull request adds .changes/<slug>.md instead; only release/* branches edit CHANGELOG.md");
-    }
-    if (needsFragment && fragmentsAdded.length === 0) {
-      errors.push(`src/: a change under src/ needs one ${FRAGMENT_DIR}/<slug>.md fragment`);
-    }
-    if (removedFragment) {
-      errors.push(`${removedFragment.from ?? removedFragment.path}: fragments are deleted by the release assembler, not by a pull request`);
-    }
-  }
   // Edited fragments matter as much as added ones: assembly parses what is on
   // disk, so a malformed edit must fail here rather than in the release.
   for (const [path, source] of fragments) {
@@ -428,6 +475,13 @@ export function lintChanges({ branch, changes, fragments, mainSync }: ChangeSet)
     } catch (error) {
       errors.push(error instanceof Error ? error.message : String(error));
     }
+  }
+  if (release) return errors;
+  if (touched.includes("CHANGELOG.md") && !isChangelogStyleBranch(branch) && !mainSync?.allowChangelog) {
+    errors.push("CHANGELOG.md: a pull request adds .changes/<slug>.md instead; only release/* branches edit CHANGELOG.md");
+  }
+  if (removedFragment) {
+    errors.push(`${removedFragment.from ?? removedFragment.path}: fragments are deleted by the release assembler, not by a pull request`);
   }
   return errors;
 }
@@ -533,19 +587,124 @@ const readFragments = async (): Promise<Fragment[]> =>
     return parseFragment(path, await readFile(path, "utf8"));
   }));
 
+export interface PullRequestNoteReport {
+  number: number;
+  merge: string;
+  title: string;
+  outcome: "note-file" | "derived" | "skipped" | "cannot-derive";
+  reason?: string;
+  fragment?: Fragment;
+}
+
+async function noteFragmentsByPullRequest(root: string): Promise<Map<number, string[]>> {
+  const directory = join(root, FRAGMENT_DIR);
+  const names = (await readdir(directory).catch(() => [] as string[])).filter(name => name.endsWith(".md")).sort();
+  const byPullRequest = new Map<number, string[]>();
+  for (const name of names) {
+    const path = `${FRAGMENT_DIR}/${name}`;
+    const fragment = parseFragment(path, await readFile(join(directory, name), "utf8"));
+    const { pr } = fragmentEntry(fragment);
+    const paths = byPullRequest.get(pr) ?? [];
+    paths.push(path);
+    byPullRequest.set(pr, paths);
+  }
+  return byPullRequest;
+}
+
+/** Read-only per-merge report for the derived notes of the first-parent pull requests since the last release. */
+export async function pullRequestNoteReport(root: string, changelog: string): Promise<PullRequestNoteReport[]> {
+  const previous = latestVersion(changelog);
+  if (!previous) return [];
+  const tag = await git(["rev-parse", "--verify", "--quiet", `refs/tags/v${previous}^{commit}`], { cwd: root, allowExitOne: true });
+  const since = tag.trim() || (await git(["log", "-1", "--format=%H", "--", "CHANGELOG.md"], { cwd: root, allowExitOne: true })).trim();
+  const range = since ? `${since}..HEAD` : "HEAD";
+  const raw = await git(["log", "--merges", "--first-parent", "--format=%H%x00%P%x00%s%x00%b%x1e", range], { cwd: root, encoding: "utf8" });
+  const existingNotes = await noteFragmentsByPullRequest(root);
+  const report: PullRequestNoteReport[] = [];
+  for (const record of raw.split("\x1e")) {
+    const entry = record.replace(/^\n+/, "");
+    if (!entry.trim()) continue;
+    const [sha = "", parents = "", subject = "", ...rest] = entry.split("\0");
+    const body = rest.join("\0");
+    const match = /^Merge pull request #([1-9]\d*)(?::\s*(.+)|\s+from\s+(\S+))?$/.exec(subject.trim());
+    const firstParent = parents.split(/\s+/).filter(Boolean)[0];
+    if (!firstParent) {
+      report.push({ number: 0, merge: sha, title: subject.trim(), outcome: "cannot-derive", reason: `merge commit ${sha.slice(0, 12)} (${JSON.stringify(subject.trim())}) has no first parent` });
+      continue;
+    }
+    const changes = parseNameStatus(await git(["diff", "--name-status", "-z", firstParent, sha], { cwd: root, encoding: "utf8" }));
+    const touched = touchedPaths(changes);
+    const srcPaths = touched.filter(path => path.startsWith("src/"));
+    if (!match) {
+      if (srcPaths.length === 0) {
+        report.push({ number: 0, merge: sha, title: subject.trim(), outcome: "skipped", reason: "no src/ change" });
+        continue;
+      }
+      report.push({ number: 0, merge: sha, title: subject.trim(), outcome: "cannot-derive", reason: `merge commit ${sha.slice(0, 12)} (${JSON.stringify(subject.trim())}) has no readable pull request` });
+      continue;
+    }
+    const number = Number(match[1]);
+    const branch = match[3] ?? "";
+    const title = (match[2]?.trim() || body.split(/\r?\n/).map(line => line.trim()).find(Boolean) || "").trim();
+    if (branch.startsWith("forward-merge/") || branch.includes("/forward-merge/")) {
+      report.push({ number, merge: sha, title, outcome: "skipped", reason: "forward-merge" });
+      continue;
+    }
+    if (srcPaths.length === 0) {
+      report.push({ number, merge: sha, title, outcome: "skipped", reason: "no src/ change" });
+      continue;
+    }
+    const noteFiles = changes.filter(change => !change.status.startsWith("D") && isFragment(change.path)).map(change => change.path);
+    for (const path of existingNotes.get(number) ?? []) {
+      if (!noteFiles.includes(path)) noteFiles.push(path);
+    }
+    if (noteFiles.length > 0) {
+      report.push({ number, merge: sha, title, outcome: "note-file", reason: noteFiles.join(", ") });
+      continue;
+    }
+    if (!title) {
+      report.push({ number, merge: sha, title, outcome: "cannot-derive", reason: `pull request #${number} has no readable title` });
+      continue;
+    }
+    const reference = new RegExp(`\\(#${number}\\)|(?:^|[^0-9])#${number}(?:[^0-9]|$)`);
+    if (reference.test(changelog)) {
+      report.push({ number, merge: sha, title, outcome: "skipped", reason: `already in CHANGELOG.md (#${number})` });
+      continue;
+    }
+    try {
+      const fragment = fragmentFromPullRequestTitle(title, number, srcPaths);
+      report.push({ number, merge: sha, title, outcome: "derived", fragment });
+    } catch (error) {
+      report.push({ number, merge: sha, title, outcome: "cannot-derive", reason: `pull request #${number} (merge ${sha.slice(0, 12)}, title ${JSON.stringify(title)}) cannot get a changelog note: ${error instanceof Error ? error.message : String(error)}` });
+    }
+  }
+  return report;
+}
+
+/** The derived notes of merged pull requests since the last release with a src/ change and no fragment. */
+export async function derivedPullRequestFragments(root: string, changelog: string): Promise<Fragment[]> {
+  const report = await pullRequestNoteReport(root, changelog);
+  const failed = report.find(entry => entry.outcome === "cannot-derive");
+  if (failed) throw new Error(failed.reason ?? `pull request #${failed.number} cannot get a changelog note`);
+  return report.flatMap(entry => entry.outcome === "derived" && entry.fragment ? [entry.fragment] : []);
+}
+
 async function assembleCommand(version: string | undefined, date: string | undefined): Promise<void> {
   if (version === undefined || date === undefined) throw new Error("usage: bun run changelog:assemble <version> <YYYY-MM-DD>");
   const fragments = await readFragments();
-  const result = assemble(await readFile("CHANGELOG.md", "utf8"), fragments, version, date);
+  const changelog = await readFile("CHANGELOG.md", "utf8");
+  const derived = await derivedPullRequestFragments(".", changelog);
+  const all = [...fragments, ...derived];
+  const result = assemble(changelog, all, version, date);
   await writeFile("CHANGELOG.md", result.changelog);
   if (result.json !== undefined) await writeFile(CHANGELOG_JSON, result.json);
   for (const fragment of fragments) await rm(fragment.path);
   console.log(result.section);
-  console.log(`\nAssembled ${fragments.length - result.skipped.length} fragment(s) into ${version}${result.skipped.length ? ` (skipped ${result.skipped.length} already released: ${result.skipped.join(", ")})` : ""}; deleted ${fragments.map(fragment => fragment.path).join(", ")}.`);
+  console.log(`\nAssembled ${all.length - result.skipped.length} fragment(s) into ${version}${result.skipped.length ? ` (skipped ${result.skipped.length} already released: ${result.skipped.join(", ")})` : ""}; deleted ${fragments.map(fragment => fragment.path).join(", ") || "no files"}.`);
 }
 
-async function git(args: string[], options: { encoding?: BufferEncoding; allowExitOne?: boolean } = {}): Promise<string> {
-  const child = Bun.spawn(["git", ...args], { stdout: "pipe", stderr: "pipe" });
+async function git(args: string[], options: { encoding?: BufferEncoding; allowExitOne?: boolean; cwd?: string } = {}): Promise<string> {
+  const child = Bun.spawn(["git", ...args], { cwd: options.cwd, stdout: "pipe", stderr: "pipe" });
   const [stdout, stderr, code] = await Promise.all([
     new Response(child.stdout).arrayBuffer(),
     new Response(child.stderr).text(),
@@ -707,6 +866,9 @@ async function checkCommand(): Promise<void> {
     }
   }
   const verified = typeof mainSync === "object" ? mainSync : undefined;
+  const title = process.env.CHANGELOG_PR_TITLE?.trim() || undefined;
+  const rawNumber = process.env.CHANGELOG_PR_NUMBER;
+  const number = rawNumber !== undefined && /^[1-9]\d*$/.test(rawNumber.trim()) ? Number(rawNumber.trim()) : undefined;
   const errors = lintChanges({ branch, changes, fragments, mainSync: verified });
   if (changelogChanged && typeof mainSync === "string") {
     errors.push(`CHANGELOG.md: main release import rejected because ${mainSync}`);
@@ -732,6 +894,35 @@ async function checkCommand(): Promise<void> {
   if (isReleaseBranch(branch)) {
     console.log(`changelog:check: release branch; ${changes.filter(change => change.path === "CHANGELOG.md").length} CHANGELOG.md change(s)`);
     return;
+  }
+  const srcPaths = touched.filter(path => path.startsWith("src/"));
+  const needsFragment = srcPaths.some(path => !verified?.sourcePaths.has(path));
+  if (needsFragment && !isReleaseBranch(branch)) {
+    if (added === 0 && title !== undefined && number !== undefined) {
+      try {
+        const derived = fragmentFromPullRequestTitle(title, number, srcPaths);
+        console.log(`changelog:check: note derived from the pull request title:`);
+        console.log(`Section: ${derived.section}\n\n${derived.text}`);
+        console.log(`changelog:check: 0 fragment(s); note derived from the pull request title`);
+        if (!verified) return;
+      } catch (error) {
+        console.log(`changelog:check: warning: cannot derive the note from the pull request title ${JSON.stringify(title)}: ${error instanceof Error ? error.message : String(error)}`);
+      }
+    } else if (added === 0) {
+      console.log("changelog:check: warning: src/ change has no .changes/ note and no pull request title to derive one");
+    } else if (title !== undefined && number !== undefined) {
+      try {
+        const derived = fragmentFromPullRequestTitle(title, number, srcPaths);
+        for (const change of changes.filter(change => change.status.startsWith("A") && isFragment(change.path))) {
+          const parsed = parseFragment(change.path, fragments.get(change.path) ?? "");
+          if (parsed.section !== derived.section) {
+            console.log(`changelog:check: notice: ${change.path} uses Section ${parsed.section} while the title kind is ${derived.section}; the note file wins`);
+          }
+        }
+      } catch {
+        // With a note file the title is not checked; an unreadable title is not a failure.
+      }
+    }
   }
   if (verified) {
     console.log(`changelog:check: verified main merge into next; ${added} fragment(s)`);
