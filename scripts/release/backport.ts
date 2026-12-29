@@ -15,10 +15,10 @@
  *      and open an issue labelled `backport` + `bug`.
  *
  * Check-only mode (`bun scripts/release/backport.ts --check`, run by CI):
- *   Never commits or pushes. Verifies that an open `release/X.Y.N` branch
- *   contains the merged PR's commit and its `.changes/` fragment (either still
- *   in `.changes/` or assembled into `CHANGELOG.md` under `## [X.Y.N]`), and
- *   comments loudly on the merged PR if not.
+ *   Never commits or pushes. Ends quiet with the state: queued for the next
+ *   patch, already in the open release branch, shipped, or no package change.
+ *   Leaves no comment on the merged PR. Red only for an unreadable merge
+ *   commit or branch list.
  */
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
