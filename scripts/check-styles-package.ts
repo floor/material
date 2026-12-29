@@ -29,7 +29,7 @@ import { createPackageFixture } from "./package-fixture";
 import baseline from "./fixtures/sass-config-baseline.json";
 import { optionalStyleFiles, validateOptionalStyleProfiles } from "./optional-style-profiles";
 import { compatFiles } from "./build-compat";
-import { defaultPayloadDrift, stylesheetPayloadDigest } from "./stylesheet-pins";
+import { defaultPayloadDrift, evaluateOutsidePayloadDrift, outsidePinNoticeContext, readPullChangedFiles, stylesheetPayloadDigest } from "./stylesheet-pins";
 
 const VARIANTS = ["neutral", "vibrant", "expressive", "fidelity", "content", "monochrome", "rainbow", "fruit-salad"];
 
@@ -243,8 +243,19 @@ try {
     payloads[path] = stylesheetPayloadDigest(await readFile(join(fixture.installed, "dist", path), "utf8"));
   }
   const drifted = defaultPayloadDrift(payloads, baseline.payloads);
-  assert.equal(drifted.length, 0,
-    `Published default JS/CSS differs from the frozen baseline ${baseline.tested} (${baseline.branch}, CI ${baseline.ci}).\n${drifted.join("\n")}`);
+  if (drifted.length > 0) {
+    const outside = await outsidePinNoticeContext(process.env);
+    const changedFiles = outside.outside && outside.baseSha ? readPullChangedFiles(outside.baseSha) : null;
+    const evaluation = outside.outside ? evaluateOutsidePayloadDrift(drifted, changedFiles) : { waived: false, unexplained: drifted };
+    if (evaluation.waived) {
+      console.log(
+        `styles-package:check: notice: outside pull request${outside.number === undefined ? "" : ` #${outside.number}`} moved ${drifted.length} payload pin(s) explained by its src/ change; maintainers refresh pins on carry`,
+      );
+    } else {
+      assert.equal(drifted.length, 0,
+        `Published default JS/CSS differs from the frozen baseline ${baseline.tested} (${baseline.branch}, CI ${baseline.ci}).\n${drifted.join("\n")}`);
+    }
+  }
   const { renderElement } = await import(pathToFileURL(join(fixture.installed, "dist/ssr/index.js")).href) as typeof import("../src/ssr");
   const random = Math.random;
   Math.random = () => 0.123456;

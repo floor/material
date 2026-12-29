@@ -6,7 +6,14 @@ import { join, resolve } from "node:path";
 import * as sass from "sass";
 
 import type baseline from "./fixtures/sass-config-baseline.json";
-import { combinedStylesheetPayloads, stylesheetBaseline, stylesheetPayloadDigest } from "./stylesheet-pins";
+import {
+  canWaiveCombinedStylesheetPins,
+  combinedStylesheetPayloads,
+  outsidePinNoticeContext,
+  readPullChangedFiles,
+  stylesheetBaseline,
+  stylesheetPayloadDigest,
+} from "./stylesheet-pins";
 
 export async function measureCombinedPins(root: string) {
   const fixture: typeof baseline = JSON.parse(await readFile(join(root, stylesheetBaseline), "utf8"));
@@ -38,6 +45,18 @@ export async function measureCombinedPins(root: string) {
 if (import.meta.main) {
   const { measured, pinned } = await measureCombinedPins(process.cwd());
   console.log(`Combined stylesheet measurements (CI ${process.env.GITHUB_RUN_ID ?? "local"})\n${JSON.stringify(measured, null, 2)}`);
-  assert.deepEqual(measured, pinned, "Combined stylesheet pins differ from the baseline");
-  console.log("All four combined stylesheet pins match.");
+  try {
+    assert.deepEqual(measured, pinned, "Combined stylesheet pins differ from the baseline");
+    console.log("All four combined stylesheet pins match.");
+  } catch (error) {
+    const outside = await outsidePinNoticeContext(process.env);
+    const changedFiles = outside.outside && outside.baseSha ? readPullChangedFiles(outside.baseSha) : null;
+    if (canWaiveCombinedStylesheetPins(outside, changedFiles)) {
+      console.log(
+        `combined-stylesheet-pins:check: notice: outside pull request${outside.number === undefined ? "" : ` #${outside.number}`} moved combined stylesheet pins via its src/styles/ change; maintainers refresh pins on carry`,
+      );
+    } else {
+      throw error;
+    }
+  }
 }
