@@ -209,6 +209,10 @@ jobs:
             first=$(git cat-file -p HEAD | awk '/^parent / { print $2; exit }')
             git fetch --quiet --depth=1 origin "$first" || true
           fi
+          head_tree=$(git rev-parse --verify 'HEAD^{tree}' 2>/dev/null || true)
+          first_tree=$(git rev-parse --verify 'HEAD^1^{tree}' 2>/dev/null || true)
+          echo "tested merge tree: ${head_tree:-unreadable}"
+          echo "first parent tree: ${first_tree:-missing}"
           if git merge-base --is-ancestor "$BASE_SHA" HEAD 2>/dev/null; then
             echo "diff $BASE_SHA...HEAD"
             status=$(git diff -M --name-status "$BASE_SHA...HEAD")
