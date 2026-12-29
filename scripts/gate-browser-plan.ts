@@ -23,7 +23,7 @@ export interface BrowserGatePlan {
 /** Reconstruct supported invocations even if a historical selector omitted specs. */
 export function withBrowserSpecs(jobs: readonly GuardJob[], scripts: Readonly<Record<string, string>>): GuardJob[] {
   return jobs.map(({ specs: _specs, ...job }) => {
-    const specs = job.engine && browserSpecs(job.check, job.command, scripts[job.check]);
+    const specs = (job.engine || job.engines?.length) && browserSpecs(job.check, job.command, scripts[job.check]);
     return specs ? { ...job, specs } : job;
   });
 }
@@ -36,7 +36,7 @@ export function planBrowserChecks(
 ): BrowserGatePlan {
   const grouped = new Map<string, GuardJob[]>();
   for (const job of jobs) {
-    if (!job.engine) continue;
+    if (!job.engine && !job.engines?.length) continue;
     const shared = grouped.get(job.command) ?? [];
     shared.push(job);
     grouped.set(job.command, shared);
@@ -47,10 +47,13 @@ export function planBrowserChecks(
   for (const [command, selected] of grouped) {
     const first = selected[0]!;
     if (first.check === "bottom-app-bar-toolbar:check" || !first.specs?.length) continue;
-    const engines = ENGINES.filter((engine) => selected.some((job) => job.engine === engine));
+    const selectedEngines = new Set(
+      selected.flatMap((job) => job.engines?.length ? job.engines : (job.engine ? [job.engine] : [])),
+    );
+    const engines = ENGINES.filter((engine) => selectedEngines.has(engine));
     // Older selectors may omit explicit projects; running the command keeps
     // their engine coverage until they can describe the entire check.
-    if (engines.length !== new Set(selected.map((job) => job.engine)).size
+    if (engines.length !== selectedEngines.size
       || first.specs.some(({ project }) => project && !engines.includes(project))) continue;
     const check: BrowserCheckPlan = { engines, units: new Set(), omitted: [] };
     checks.set(command, check);

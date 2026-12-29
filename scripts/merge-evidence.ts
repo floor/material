@@ -7,21 +7,37 @@ import {
   checkPublishJobs,
   checkRequiredJobs,
   isIgnoredCiLabelRun,
-  isOutsideContributor,
+  isOutsidePullRequest,
+  isTeamCommit,
+  labsNamedInFreeformAgent,
   listOpenPulls,
   matchesPullRequestRun,
   otherOpenPullsAtHead,
   readCommitAgentTrailer,
+  readFreeformAgentLines,
   requiresOutsideCommitTrailer,
   type JobSummary,
   type OpenPullHead,
 } from "./main-ci-proof";
+import { CLAIM_LABEL, CLOSING_ISSUES_QUERY, carriedPullNumbers, checkOutsideClaims, fixedIssueResult, isClaimExemptPull, parseClosingIssuesReferencesResponse } from "./outside-claims";
 import { prPolicyRequest, resolvePrPolicyTargets, type PrSignalRequest, type SignalPull } from "./pr-policy-signal";
 import { isVerifiedReleaseBotCommit, RELEASE_BOT_BRANCH_RE, RELEASE_BOT_LOGIN, verifyCrossLabSign } from "./release-on-merge";
-import { declaredEnginesOfCheck, gateOfJob, verifyGateLogCoverage, type GuardJob } from "./gate-log";
+import { gateOfJob, verifyGateLogCoverage, type GuardJob } from "./gate-log";
 import { checksReferencingFile, formatCheckCommand } from "./ci-check-plan";
-import { GROUPS, selectionRequiresFullGroups } from "./ci-checks";
-import { classifyReleasePr, isPackageJsonVersionOnly } from "./release-scope";
+import {
+  ALWAYS_SINGLE_ENGINE_CHECKS,
+  declaredEnginesOfCheck,
+  enginesForBrowserCheck,
+  filterSelectedChecks,
+  FIXED_BROWSER_ENGINES,
+  GROUPS,
+  MissingSelectionContextError,
+  selectDiffChecks,
+  selectionRequiresFullGroups,
+} from "./ci-checks";
+import { PACKAGE_CHECKS } from "./package-job-checks";
+import { classifyReleasePr, isLibraryFile, isPackageJsonVersionOnly } from "./release-scope";
+import { UNDECIDED_BACKPORT_LABEL, backportLabelDecided, isFixTitle } from "./release/backport-label";
 import {
   attributeHistoryOnlySync,
   parseHistorySyncDeclaration,
@@ -39,9 +55,17 @@ export interface ExpectedCoverageOptions {
   headScripts?: PackageScripts;
   /** Paths removed at head (deleted files or previous paths of renames), which cannot be passed to `bun test <file>`. */
   removedFiles?: readonly string[];
+  /** Pull request labels (e.g. `browser:firefox`, `browser:webkit`) for engine and fixed-engine selection. */
+  labels?: readonly string[];
+  /** Trusted repository root containing `scripts/ci-checks/*.json` and `src/` selection context. */
+  contextRoot?: string;
 }
 
 const KNOWN_GROUP_CHECKS = new Set<string>(GROUPS.flatMap((group) => [...group.checks]));
+const NON_BROWSER_DIFF_CHECKS = new Set<string>([
+  "matrix:provenance",
+  ...PACKAGE_CHECKS,
+]);
 
 const isPlaywrightCommand = (command: string): boolean => /\bplaywright\s+test\b/.test(command);
 const isDirectCheckFile = (file: string): boolean =>
@@ -75,30 +99,62 @@ export const expectedCoverageJobs = (
       command: formatCheckCommand("changelog:check", comparison),
       engine: null,
     },
-    { check: "bun test test/build", command: "bun test test/build", engine: null },
+    { check: "bun test --isolate test/build", command: "bun test --isolate test/build", engine: null },
   ];
-  const hasStyles = changedFiles.some(
-    file => file.startsWith("src/styles/") || file.endsWith(".scss") || file.endsWith(".css"),
-  );
-  if (hasStyles) {
-    jobs.push(
-      { check: "bun test test/styles", command: "bun test test/styles", engine: null },
-      { check: "styles-package:check", command: "bun run styles-package:check", engine: null },
-      { check: "combined-stylesheet-pins:check", command: "bun run combined-stylesheet-pins:check", engine: null },
-      { check: "forced-colors-edges:check", command: "bun run forced-colors-edges:check", engine: "chromium" },
-    );
-  }
-  const seen = new Set(jobs.map(job => `${job.command}\0${job.engine ?? ""}`));
+  const byCommand = new Map<string, GuardJob>(jobs.map(job => [job.command, job]));
   const addJob = (job: GuardJob): void => {
-    const key = `${job.command}\0${job.engine ?? ""}`;
-    if (seen.has(key)) return;
-    seen.add(key);
-    jobs.push(job);
+    const existing = byCommand.get(job.command);
+    if (!existing) {
+      byCommand.set(job.command, job);
+      jobs.push(job);
+      return;
+    }
+    const merged = [
+      ...new Set([
+        ...(existing.engines ?? (existing.engine ? [existing.engine] : [])),
+        ...(job.engines ?? (job.engine ? [job.engine] : [])),
+      ]),
+    ];
+    if (merged.length > 0) {
+      existing.engine = merged[0]!;
+      if (merged.length > 1) existing.engines = merged;
+      else delete existing.engines;
+    }
   };
+  const makeBrowserJob = (check: string, command: string, engines: readonly string[]): GuardJob => ({
+    check,
+    command,
+    engine: engines[0] ?? null,
+    ...(engines.length > 1 ? { engines: [...engines] } : {}),
+  });
+  const effectiveScripts = options.headScripts ?? options.baseScripts;
+  const labels = options.labels ?? [];
+  const diffSelection = selectDiffChecks({
+    files: changedFiles,
+    labels,
+    scripts: effectiveScripts,
+    includeCoreSetOnFull: false,
+    requireContext: true,
+    root: options.contextRoot,
+  });
+  const selectedChecks = filterSelectedChecks(diffSelection.checks, {
+    labels,
+    scripts: effectiveScripts,
+    stylesheetFiles: diffSelection.stylesheetFiles,
+    explicitlyNamed: diffSelection.explicitlyNamed,
+  });
+  for (const { check } of selectedChecks) {
+    const command = formatCheckCommand(check, comparison);
+    if (check.startsWith("bun test") || NON_BROWSER_DIFF_CHECKS.has(check)) {
+      addJob({ check, command, engine: null });
+      continue;
+    }
+    addJob(makeBrowserJob(check, command, enginesForBrowserCheck(check, labels, effectiveScripts)));
+  }
   const removed = new Set(options.removedFiles ?? []);
   for (const file of changedFiles) {
     if (removed.has(file) || !file.startsWith("test/") || !file.endsWith(".test.ts")) continue;
-    const command = `bun test ${file}`;
+    const command = `bun test --isolate ${file}`;
     addJob({ check: command, command, engine: null });
   }
   // Resolve each revision before deduplicating the required job keys. A
@@ -108,13 +164,13 @@ export const expectedCoverageJobs = (
     for (const file of changedFiles.filter(isDirectCheckFile)) {
       for (const check of checksReferencingFile(file, scripts, KNOWN_GROUP_CHECKS)) {
         const command = formatCheckCommand(check, comparison);
-        const declaredEngines = declaredEnginesOfCheck(check);
-        if (declaredEngines.length > 0) {
-          for (const engine of declaredEngines) {
-            addJob({ check, command, engine });
-          }
-        } else if (isPlaywrightCommand(scripts[check] ?? "")) {
-          addJob({ check, command, engine: "chromium" });
+        if (
+          declaredEnginesOfCheck(check).length > 0
+          || FIXED_BROWSER_ENGINES.has(check)
+          || ALWAYS_SINGLE_ENGINE_CHECKS.has(check)
+          || isPlaywrightCommand(scripts[check] ?? "")
+        ) {
+          addJob(makeBrowserJob(check, command, enginesForBrowserCheck(check, labels, scripts)));
         } else {
           addJob({ check, command, engine: null });
         }
@@ -147,6 +203,7 @@ export interface Pull {
   head: { sha: string; ref?: string; repo?: { id?: number; full_name?: string; fork?: boolean } | null };
   commits?: number;
   changed_files?: number;
+  title?: string | null;
   body?: string | null;
   labels?: { name?: string }[];
   user?: { login?: string; type?: string };
@@ -159,15 +216,16 @@ export interface Commit {
   committer?: { login?: string; type?: string } | null;
   commit: {
     message: string;
+    author?: { name?: string | null; date?: string } | null;
+    committer?: { name?: string | null; date?: string } | null;
     tree?: { sha?: string } | null;
     verification?: { verified?: boolean; reason?: string; signature?: string | null } | null;
   };
 }
 
-export interface CommitPull {
-  number?: number;
-  user?: { login?: string; type?: string } | null;
-  author_association?: string;
+export interface CarriedPullEvidence {
+  pull: Pick<Pull, "number" | "user" | "author_association"> & { base?: { repo?: { full_name?: string } | null } | null };
+  commits: readonly { sha: string }[];
 }
 
 export interface Comment {
@@ -244,6 +302,8 @@ export interface EvidenceInput {
   fileCount?: number;
   extraCorePaths?: string[];
   openPulls?: OpenPullHead[];
+  claimedIssues?: ReadonlySet<number>;
+  confirmedIssues?: ReadonlySet<number>;
   headRuns?: RunInfo[];
   commits: Commit[];
   comments: Comment[];
@@ -251,11 +311,13 @@ export interface EvidenceInput {
   teamLogins?: readonly string[];
   expectedJobs?: readonly GuardJob[];
   requireFullGroups?: boolean;
+  /** Trusted repository root containing `scripts/ci-checks/*.json` and `src/` selection context. */
+  contextRoot?: string;
   readPackageJson?: (ref: string) => Record<string, unknown> | null | Promise<Record<string, unknown> | null>;
   compare: (base: string, head: string) => CompareInfo | null | Promise<CompareInfo | null>;
   run: (id: string) => RunInfo | null | Promise<RunInfo | null>;
   runJobs: (id: string) => JobSummary[] | null | Promise<JobSummary[] | null>;
-  commitPulls?: (sha: string) => CommitPull[] | null | Promise<CommitPull[] | null>;
+  readCarriedPull?: (number: number) => CarriedPullEvidence | null | Promise<CarriedPullEvidence | null>;
   /** Read-only replay facts and release-branch proof for a standalone two-parent history sync. */
   historySync?: {
     replay: HistorySyncReplay;
@@ -269,6 +331,7 @@ export interface EvidenceResult {
   gaps: string[];
   missing: string[];
   refused: string[];
+  notes?: string[];
   lane?: string;
   reviewerLabs: string[];
   authorLabs: string[];
@@ -296,8 +359,8 @@ type GateLogRules = {
   signature?: string;
 };
 
-const CI_WORKFLOW_NAME = "CI";
 const CI_WORKFLOW_PATH = ".github/workflows/ci.yml";
+const CI_WORKFLOW_EVENTS = new Set(["pull_request", "push", "merge_group", "workflow_dispatch"]);
 const AGENT_LINE = /^\s*(?:\*\*)?Agent:\s*(?:\*\*)?\s*(.+?)\s*$/mi;
 const APPROVE_LINE = /^\s*(?:[*_`~]+)?(?:approve[ds]?|sign(?:ed)?|lgtm)\b/i;
 const CHANGES_LINE = /^\s*(?:[*_`~]+)?(?:changes\s+(?:needed|requested)|request(?:ed)?\s+changes|blocking|blocked|do\s+not\s+merge|not\s+approved)\b/i;
@@ -330,15 +393,29 @@ export const isReleaseBotPr = (pull: Pull, repository: string): boolean =>
   pull.head.repo?.full_name === repository;
 
 /** Labs named by non-merge commits' terminal Agent trailers, in commit order. */
-export const authorLabs = (commits: Commit[], rules: MergeEvidenceRules, headRef?: string): string[] => {
+export const authorLabs = (commits: Commit[], rules: MergeEvidenceRules, headRef?: string, outsidePr = false): string[] => {
   const labs: string[] = [];
+  const addLab = (lab: string | null) => {
+    if (lab && !labs.includes(lab)) labs.push(lab);
+  };
   for (const commit of commits) {
     if ((commit.parents?.length ?? 0) > 1) continue;
     if (isVerifiedReleaseBotCommit(commit, headRef)) continue;
     const model = readCommitAgentTrailer(commit.commit?.message);
-    if (!model) continue;
-    const lab = labOf(model, rules);
-    if (lab && !labs.includes(lab)) labs.push(lab);
+    if (model) {
+      const lab = labOf(model, rules);
+      if (lab) {
+        addLab(lab);
+      } else if (outsidePr && !isTeamCommit(commit)) {
+        for (const named of labsNamedInFreeformAgent(model)) addLab(named);
+      }
+      continue;
+    }
+    if (outsidePr && !isTeamCommit(commit)) {
+      for (const value of readFreeformAgentLines(commit.commit?.message)) {
+        for (const named of labsNamedInFreeformAgent(value)) addLab(named);
+      }
+    }
   }
   return labs;
 };
@@ -513,6 +590,7 @@ export const GATE_CORE_PATHS: readonly string[] = [
   "scripts/release/backport-label.ts",
   "scripts/history-sync.ts",
   "scripts/history-sync-replay.ts",
+  "scripts/outside-claims.ts",
 ];
 
 /** Our signatures and gate logs come from the organization account (owner or member). */
@@ -750,6 +828,13 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
 
   if (pull.state !== "open") refused.push(`PR is ${pull.state}, not open`);
   if (pull.draft) missing.push("PR is a draft");
+  if (pull.state === "open" && pull.base.ref === "next" && isFixTitle(pull.title ?? "")) {
+    const pullLabels = (pull.labels ?? []).map(label => label.name ?? "").filter(Boolean);
+    const outside = isOutsidePullRequest(pull, rules.repository);
+    if (!outside && !backportLabelDecided(pullLabels) && changedFiles.some(file => isLibraryFile(file))) {
+      missing.push(UNDECIDED_BACKPORT_LABEL);
+    }
+  }
   const releaseBase = RELEASE_HEAD_RE.test(pull.base.ref);
   const gatedBase = isGatedBase(pull.base.ref, rules);
   if (!gatedBase) missing.push(`base ${pull.base.ref} is not a gated base`);
@@ -772,7 +857,20 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
   }
 
   const releaseBotPr = isReleaseBotPr(pull, rules.repository);
-  const outsidePr = !releaseBotPr && isOutsideContributor(pull);
+  const outsidePr = !releaseBotPr && isOutsidePullRequest(pull, rules.repository);
+  if (!outsidePr && Array.isArray(input.openPulls)) {
+    const branchCommits = new Set(commits.map(commit => commit.sha));
+    const claimCheck = checkOutsideClaims(
+      pull,
+      input.openPulls,
+      input.claimedIssues ?? new Set(),
+      rules.repository,
+      branchCommits,
+      input.confirmedIssues,
+    );
+    if (claimCheck.conflict) refused.push(claimCheck.conflict);
+    for (const notice of claimCheck.notices) console.log(`merge-evidence: ${notice}`);
+  }
   const sameRepoHead = !pull.head.repo?.full_name || pull.head.repo.full_name === rules.repository;
   const { events: signatureEventsAtHead, unknownLabSigners } = outsidePr
     ? { events: [] as SignatureEvent[], unknownLabSigners: [] as string[] }
@@ -789,28 +887,92 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
     .filter(event => event.verdict === "changes")
     .map(event => event.lab)
     .sort();
-  const authors = authorLabs(commits, rules, pull.head.ref);
+  const authors = authorLabs(commits, rules, pull.head.ref, outsidePr);
+  const notes: string[] = [];
   const hasVerifiedBotCommit = commits.some(commit => isVerifiedReleaseBotCommit(commit, pull.head.ref));
   let unattributedCommits = 0;
+  let hasCarriedOutsideCommit = false;
+  const carriedPullCache = new Map<number, CarriedPullEvidence | null>();
+  const carriedNumbers = !outsidePr ? carriedPullNumbers(pull.body) : new Set<number>();
+  const isCarriedOutsideSha = async (sha: string): Promise<boolean> => {
+    if (carriedNumbers.size === 0 || !input.readCarriedPull) return false;
+    for (const number of carriedNumbers) {
+      let carried = carriedPullCache.get(number);
+      if (carried === undefined) {
+        carried = await input.readCarriedPull(number);
+        carriedPullCache.set(number, carried);
+      }
+      if (!carried || !isOutsidePullRequest(carried.pull, rules.repository)) continue;
+      if (carried.pull.base?.repo?.full_name && carried.pull.base.repo.full_name !== rules.repository) continue;
+      if (carried.commits.some(entry => entry.sha === sha)) return true;
+    }
+    return false;
+  };
   for (const commit of commits) {
     if ((commit.parents?.length ?? 0) > 1) continue;
     if (isVerifiedReleaseBotCommit(commit, pull.head.ref)) continue;
+    const teamCommit = isTeamCommit(commit);
     const model = readCommitAgentTrailer(commit.commit?.message);
     if (model !== null) {
       if (!labOf(model, rules)) {
+        if (outsidePr && !teamCommit) {
+          const named = labsNamedInFreeformAgent(model);
+          const note = named.length > 0
+            ? `commit ${commit.sha.slice(0, 12)} has Agent trailer ${JSON.stringify(model)} (author lab: ${named.join(", ")})`
+            : `commit ${commit.sha.slice(0, 12)} has unrecognized Agent trailer ${JSON.stringify(model)} (lab unknown)`;
+          notes.push(note);
+          console.log(`merge-evidence: note: ${note}`);
+          continue;
+        }
+        if (!outsidePr && !teamCommit && await isCarriedOutsideSha(commit.sha)) {
+          const named = labsNamedInFreeformAgent(model);
+          for (const lab of named) {
+            if (!authors.includes(lab)) authors.push(lab);
+          }
+          const note = named.length > 0
+            ? `carried commit ${commit.sha.slice(0, 12)} has Agent trailer ${JSON.stringify(model)} (author lab: ${named.join(", ")}; requires 2 distinct lab approvals)`
+            : `carried commit ${commit.sha.slice(0, 12)} has unrecognized Agent trailer ${JSON.stringify(model)} (lab unknown; requires 2 distinct lab approvals)`;
+          notes.push(note);
+          console.log(`merge-evidence: note: ${note}`);
+          hasCarriedOutsideCommit = true;
+          continue;
+        }
         unattributedCommits++;
         refused.push(`commit ${commit.sha.slice(0, 12)} has unrecognized Agent trailer ${JSON.stringify(model)}`);
       }
       continue;
     }
+    if (outsidePr && !teamCommit) {
+      const freeform = readFreeformAgentLines(commit.commit?.message);
+      if (freeform.length > 0) {
+        const named = [...new Set(freeform.flatMap(labsNamedInFreeformAgent))];
+        const note = named.length > 0
+          ? `commit ${commit.sha.slice(0, 12)} has free-form Agent line ${JSON.stringify(freeform.join("; "))} (author lab: ${named.join(", ")})`
+          : `commit ${commit.sha.slice(0, 12)} has free-form Agent line ${JSON.stringify(freeform.join("; "))} (lab unknown)`;
+        notes.push(note);
+        console.log(`merge-evidence: note: ${note}`);
+      }
+      continue;
+    }
+    if (!outsidePr && !teamCommit && await isCarriedOutsideSha(commit.sha)) {
+      const freeform = readFreeformAgentLines(commit.commit?.message);
+      if (freeform.length > 0) {
+        const named = [...new Set(freeform.flatMap(labsNamedInFreeformAgent))];
+        for (const lab of named) {
+          if (!authors.includes(lab)) authors.push(lab);
+        }
+        const note = named.length > 0
+          ? `carried commit ${commit.sha.slice(0, 12)} has free-form Agent line ${JSON.stringify(freeform.join("; "))} (author lab: ${named.join(", ")}; requires 2 distinct lab approvals)`
+          : `carried commit ${commit.sha.slice(0, 12)} has free-form Agent line ${JSON.stringify(freeform.join("; "))} (lab unknown; requires 2 distinct lab approvals)`;
+        notes.push(note);
+        console.log(`merge-evidence: note: ${note}`);
+      }
+      hasCarriedOutsideCommit = true;
+      continue;
+    }
     if (requiresOutsideCommitTrailer(commit)) {
       unattributedCommits++;
       refused.push(`commit ${commit.sha.slice(0, 12)} has no terminal Agent trailer`);
-      continue;
-    }
-    if (outsidePr) continue;
-    const carryingPulls = input.commitPulls ? await input.commitPulls(commit.sha) : null;
-    if (Array.isArray(carryingPulls) && carryingPulls.some(isOutsideContributor)) {
       continue;
     }
     unattributedCommits++;
@@ -948,7 +1110,12 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
       let requireFullGroups: boolean;
       let releaseType: "minor" | "patch" | "docs" | null = null;
       const needsDirectScripts = input.expectedJobs === undefined && changedFiles.some(isDirectCheckFile);
-      const effectiveCoverage: ExpectedCoverageOptions = { removedFiles: input.removedFiles };
+      const pullLabels = (pull.labels ?? []).map(label => label.name ?? "").filter(Boolean);
+      const effectiveCoverage: ExpectedCoverageOptions = {
+        removedFiles: input.removedFiles,
+        labels: pullLabels,
+        contextRoot: input.contextRoot,
+      };
       let basePkg: Record<string, unknown> | null = null;
       let headPkg: Record<string, unknown> | null = null;
       let coverageUnavailable = false;
@@ -989,6 +1156,7 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
           }
         }
       }
+      let selectionContextError: string | null = null;
       if (input.requireFullGroups !== undefined) {
         requireFullGroups = input.requireFullGroups;
       } else if (pull.base.ref === "main") {
@@ -997,30 +1165,50 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
           oldVersion: typeof basePkg?.version === "string" ? basePkg.version : null,
           newVersion: typeof headPkg?.version === "string" ? headPkg.version : null,
           packageJsonVersionOnly: isPackageJsonVersionOnly(basePkg, headPkg),
-          labels: (pull.labels ?? []).map(label => label.name ?? "").filter(Boolean),
+          labels: pullLabels,
         });
         releaseType = scope.releaseType;
         requireFullGroups = releaseType === "minor" || releaseType === "patch";
       } else {
-        requireFullGroups = !historyOnlyValid && selectionRequiresFullGroups({
-          files: changedFiles,
-          scripts: effectiveCoverage.headScripts,
-          labels: (pull.labels ?? []).map(label => label.name ?? "").filter(Boolean),
-        }).full;
+        try {
+          requireFullGroups = !historyOnlyValid && selectionRequiresFullGroups({
+            files: changedFiles,
+            scripts: effectiveCoverage.headScripts,
+            labels: pullLabels,
+            requireContext: input.expectedJobs === undefined,
+            root: input.contextRoot,
+          }).full;
+        } catch (error) {
+          if (!(error instanceof MissingSelectionContextError)) throw error;
+          requireFullGroups = false;
+          selectionContextError = error.message;
+        }
       }
-      const allJobs = input.expectedJobs ?? expectedCoverageJobs(changedFiles, comparison, effectiveCoverage);
-      const requiredJobs = releaseType === "docs"
-        ? allJobs.filter(job => gateOfJob(job) === "static")
-        : allJobs;
-      const coverage = verifyGateLogCoverage(gateComment.body ?? "", requiredJobs, rules, {
-        requireFullGroups,
-        comparison,
-        headScripts: effectiveCoverage.headScripts,
-        changedFiles: historyOnlyValid ? undefined : changedFiles,
-        extraCorePaths: historyOnlyValid ? undefined : input.extraCorePaths,
-      });
-      for (const gap of coverage.gaps) {
-        if (!parsed.gaps.includes(gap)) refused.push(`gate log: ${gap}`);
+      let allJobs: readonly GuardJob[] | null = null;
+      if (selectionContextError === null) {
+        try {
+          allJobs = input.expectedJobs ?? expectedCoverageJobs(changedFiles, comparison, effectiveCoverage);
+        } catch (error) {
+          if (!(error instanceof MissingSelectionContextError)) throw error;
+          selectionContextError = error.message;
+        }
+      }
+      if (selectionContextError !== null) {
+        refused.push(`gate log: cannot verify coverage: ${selectionContextError}`);
+      } else {
+        const requiredJobs = releaseType === "docs"
+          ? allJobs!.filter(job => gateOfJob(job) === "static")
+          : allJobs!;
+        const coverage = verifyGateLogCoverage(gateComment.body ?? "", requiredJobs, rules, {
+          requireFullGroups,
+          comparison,
+          headScripts: effectiveCoverage.headScripts,
+          changedFiles: historyOnlyValid ? undefined : changedFiles,
+          extraCorePaths: historyOnlyValid ? undefined : input.extraCorePaths,
+        });
+        for (const gap of coverage.gaps) {
+          if (!parsed.gaps.includes(gap)) refused.push(`gate log: ${gap}`);
+        }
       }
       if (!historyOnlyValid && parsed.signatureLab && !(effectiveAuthors.length === 0 && hasVerifiedBotCommit) && !effectiveAuthors.includes(parsed.signatureLab)) {
         refused.push(`gate log signature lab ${parsed.signatureLab} is not the author's lab (${effectiveAuthors.join(", ") || "unknown"})`);
@@ -1058,8 +1246,10 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
         if (!run) {
           (transient ? missing : refused).push(`named full CI run ${id} could not be read${transient ? "" : " (not found)"}`);
           pendingHeaderFullCi ||= transient && headerFullCiIds.has(id);
-        } else if (run.name !== CI_WORKFLOW_NAME || run.path !== CI_WORKFLOW_PATH) {
-          refused.push(`named full CI run ${id} is workflow ${JSON.stringify(run.name ?? "unknown")}, not the CI workflow`);
+        } else if (run.path !== CI_WORKFLOW_PATH) {
+          refused.push(`named full CI run ${id} is workflow ${JSON.stringify(run.path ?? run.name ?? "unknown")}, not the CI workflow`);
+        } else if (typeof run.event !== "string" || !CI_WORKFLOW_EVENTS.has(run.event)) {
+          refused.push(`named full CI run ${id} has event ${JSON.stringify(run.event ?? "missing")}, not a CI build event`);
         } else if (run.head_sha !== head) {
           refused.push(`named full CI run ${id} is for ${run.head_sha.slice(0, 12)}, not head ${head.slice(0, 12)}`);
         } else if (run.status !== "completed") {
@@ -1073,6 +1263,17 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
             (jobsDeferred ? missing : refused).push(`named full CI run ${id} jobs could not be read${jobsDeferred ? "" : " (not found)"}`);
             pendingHeaderFullCi ||= jobsDeferred && headerFullCiIds.has(id);
           } else {
+            if (run.event === "workflow_dispatch") {
+              const nightlyJob = jobs.find(job => job.name === "nightly-issue");
+              if (!nightlyJob) {
+                refused.push(`named full CI run ${id} (workflow_dispatch) is missing the nightly-issue job required to prove it is not a nightly run`);
+                continue;
+              }
+              if (nightlyJob.conclusion !== "skipped") {
+                refused.push(`named full CI run ${id} (workflow_dispatch) ran nightly-issue (${nightlyJob.conclusion ?? "none"}), so it tested nightly next instead of head ${head.slice(0, 12)}`);
+                continue;
+              }
+            }
             const badFamilies = pull.base.ref === "main"
               ? (coverageUnavailable && !packageEvidenceInvalid ? [] : checkPublishJobs(jobs, releaseType ?? "minor"))
               : checkRequiredJobs(jobs);
@@ -1132,10 +1333,13 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
 
     const effectiveLane = lane ?? (releaseBase ? "core" : derivedLane);
     const laneRule = rules.lanes[effectiveLane];
+    const requiredReviewers = laneRule
+      ? (hasCarriedOutsideCommit ? Math.max(laneRule.reviewers, 2) : laneRule.reviewers)
+      : 0;
     if (!laneRule) {
       refused.push(`rules have no lane ${effectiveLane}`);
-    } else if (reviewerLabs.length < laneRule.reviewers) {
-      missing.push(`cross-lab signatures at head (${effectiveLane} lane): need ${laneRule.reviewers} distinct lab(s), have ${reviewerLabs.length} (${reviewerLabs.join(", ") || "none"})`);
+    } else if (reviewerLabs.length < requiredReviewers) {
+      missing.push(`cross-lab signatures at head (${effectiveLane} lane): need ${requiredReviewers} distinct lab(s), have ${reviewerLabs.length} (${reviewerLabs.join(", ") || "none"})`);
     }
 
     if (pull.base.ref === "main") {
@@ -1181,6 +1385,7 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
     gaps,
     missing,
     refused,
+    ...(notes.length > 0 ? { notes } : {}),
     lane,
     reviewerLabs,
     authorLabs: effectiveAuthors,
@@ -1201,6 +1406,7 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
 const pendingLabel = (gap: string): string => {
   if (gap === "no gate log v1 comment on the PR at this head") return "gate log v1 at this head";
   if (gap === "PR is a draft") return "draft PR to be marked ready";
+  if (gap === "backport label is undecided") return "backport label";
   const signMatch = /^cross-lab signatures at head \((fast|core) lane\): need (\d+) distinct lab\(s\), have (\d+)/.exec(gap);
   if (signMatch) {
     const lane = signMatch[1]!;
@@ -1247,12 +1453,34 @@ export const historySyncRecheckOutcome = (
   return result;
 };
 
+export const OUTSIDE_WAITING_FOR_MAINTAINERS = "Waiting for maintainers";
+
+export const outsideNextOpenStatus = (
+  pull: Pick<Pull, "state" | "user" | "base" | "head"> & { author_association?: string },
+  repository: string,
+): boolean =>
+  pull.state === "open"
+  && pull.base?.ref === "next"
+  && !isReleaseBotPr(pull as Pull, repository)
+  && isOutsidePullRequest(pull, repository);
+
+export const shouldSkipClosedFailureStatus = (
+  pull: Pick<Pull, "state">,
+  status: { state: "success" | "pending" | "failure" },
+): boolean => pull.state !== "open" && status.state === "failure";
+
 export const mergeEvidenceStatus = (
   result: Pick<EvidenceResult, "ok" | "pending" | "missing" | "refused">,
-): { state: "success" | "pending" | "failure"; description: string } => ({
-  state: result.pending ? "pending" : (result.ok ? "success" : "failure"),
-  description: statusDescription(result.ok, result.pending ? result.missing : result.refused, result.pending),
-});
+  options?: { outsideNextOpen?: boolean },
+): { state: "success" | "pending" | "failure"; description: string } => {
+  if (options?.outsideNextOpen && !result.ok && result.pending) {
+    return { state: "pending", description: OUTSIDE_WAITING_FOR_MAINTAINERS };
+  }
+  return {
+    state: result.pending ? "pending" : (result.ok ? "success" : "failure"),
+    description: statusDescription(result.ok, result.pending ? result.missing : result.refused, result.pending),
+  };
+};
 
 export const statusDescription = (ok: boolean, gaps: string[], pending = false): string => {
   let text: string;
@@ -1296,16 +1524,83 @@ const list = async <T>(api: Request, path: string): Promise<T[]> => {
   }
 };
 
-const listCommitPulls = async (request: Request, sha: string): Promise<CommitPull[] | null> => {
-  const values: CommitPull[] = [];
+async function readClaimedIssues(
+  read: Request,
+  pull: Pull,
+  repository: string,
+): Promise<{ claimedIssues: Set<number>; confirmedIssues: Set<number> }> {
+  const claimedIssues = new Set<number>();
+  const confirmedIssues = new Set<number>();
+  if (isOutsidePullRequest(pull, repository)) return { claimedIssues, confirmedIssues };
+  if (isClaimExemptPull(pull, repository)) return { claimedIssues, confirmedIssues };
+  const fixed = fixedIssueResult(pull.body, pull.title);
+  if (fixed.overLimit || !fixed.issues.size) return { claimedIssues, confirmedIssues };
+  for (const number of fixed.issues) {
+    const status = await retryEvidenceRead(async () => {
+      const response = await read(`issues/${number}`);
+      if (response.status === 404 || response.status === 410) return { confirmed: false, claimed: false };
+      if (!response.ok) throw new TransientEvidenceReadError(`issue #${number} returned ${response.status}`);
+      let issue: unknown;
+      try {
+        issue = await response.json();
+      } catch {
+        throw new TransientEvidenceReadError(`issue #${number} returned invalid JSON`);
+      }
+      if (!issue || typeof issue !== "object" || Array.isArray(issue)) {
+        throw new TransientEvidenceReadError(`issue #${number} returned unexpected payload`);
+      }
+      const record = issue as { labels?: { name?: string }[] | null; pull_request?: unknown };
+      if (record.pull_request) return { confirmed: false, claimed: false };
+      return {
+        confirmed: true,
+        claimed: (record.labels ?? []).some(label => label.name === CLAIM_LABEL),
+      };
+    });
+    if (status.confirmed) confirmedIssues.add(number);
+    if (status.claimed) claimedIssues.add(number);
+  }
+  return { claimedIssues, confirmedIssues };
+}
+
+const readCarriedPullEvidence = async (read: Request, number: number, repository: string): Promise<CarriedPullEvidence | null> => {
+  const carriedPull = await retryEvidenceRead(async () => {
+    const response = await read(`pulls/${number}`);
+    if (response.status === 404 || response.status === 410) return null;
+    if (!response.ok) throw new TransientEvidenceReadError(`carried PR #${number} returned ${response.status}`);
+    let data: unknown;
+    try {
+      data = await response.json();
+    } catch {
+      throw new TransientEvidenceReadError(`carried PR #${number} returned invalid JSON`);
+    }
+    if (!data || typeof data !== "object" || Array.isArray(data)) {
+      throw new TransientEvidenceReadError(`carried PR #${number} returned unexpected payload`);
+    }
+    return data as CarriedPullEvidence["pull"];
+  });
+  if (!carriedPull) return null;
+  if (!isOutsidePullRequest(carriedPull, repository)) return { pull: carriedPull, commits: [] };
+  const commits: { sha: string }[] = [];
   for (let page = 1; ; page++) {
-    const response = await request(`commits/${sha}/pulls?per_page=100&page=${page}`);
-    if (response.status === 404) return null;
-    if (!response.ok) throw new Error(`commits/${sha}/pulls page ${page} returned ${response.status}`);
-    const data = await response.json();
-    if (!Array.isArray(data)) throw new Error(`commits/${sha}/pulls page ${page} did not return a JSON array`);
-    values.push(...(data as CommitPull[]));
-    if (!/rel="next"/.test(response.headers.get("link") ?? "")) return values;
+    const { items, hasNext } = await retryEvidenceRead(async () => {
+      const response = await read(`pulls/${number}/commits?per_page=100&page=${page}`);
+      if (!response.ok) throw new TransientEvidenceReadError(`carried PR #${number} commits page ${page} returned ${response.status}`);
+      let data: unknown;
+      try {
+        data = await response.json();
+      } catch {
+        throw new TransientEvidenceReadError(`carried PR #${number} commits page ${page} returned invalid JSON`);
+      }
+      if (!Array.isArray(data)) {
+        throw new TransientEvidenceReadError(`carried PR #${number} commits page ${page} did not return a JSON array`);
+      }
+      return {
+        items: data as { sha: string }[],
+        hasNext: /rel="next"/.test(response.headers.get("link") ?? ""),
+      };
+    });
+    commits.push(...items);
+    if (!hasNext) return { pull: carriedPull, commits };
   }
 };
 
@@ -1325,6 +1620,75 @@ const listRunJobs = async (request: Request, id: string): Promise<JobSummary[] |
 };
 
 const branchPath = (branch: string): string => branch.split("/").map(encodeURIComponent).join("/");
+
+const readClosingIssuesReferencesGraphQL = async (
+  repository: string,
+  token: string,
+  pr: number,
+  base: string,
+): Promise<number[]> => {
+  const [owner, name] = repository.split("/");
+  if (!owner || !name) throw new Error(`invalid repository ${repository}`);
+  const response = await readGitHubResponse(`graphql closingIssuesReferences PR #${pr}`, () => fetch(`${base}/graphql`, {
+    method: "POST",
+    redirect: "error",
+    signal: AbortSignal.timeout(20_000),
+    headers: {
+      Authorization: `Bearer ${token}`,
+      Accept: "application/vnd.github+json",
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ query: CLOSING_ISSUES_QUERY, variables: { owner, name, number: pr } }),
+  }));
+  if (!response.ok) {
+    throw new TransientEvidenceReadError(`graphql closingIssuesReferences PR #${pr} returned ${response.status}`);
+  }
+  let payload: { errors?: { message?: string }[]; data?: unknown };
+  try {
+    payload = await response.json();
+  } catch {
+    throw new TransientEvidenceReadError(`graphql closingIssuesReferences PR #${pr} returned invalid JSON`);
+  }
+  if (Array.isArray(payload.errors) && payload.errors.length > 0) {
+    throw new TransientEvidenceReadError(
+      `graphql closingIssuesReferences PR #${pr} failed: ${payload.errors.map(e => e.message ?? "error").join("; ")}`,
+    );
+  }
+  try {
+    return parseClosingIssuesReferencesResponse(payload.data, pr, repository);
+  } catch (error) {
+    throw new TransientEvidenceReadError(error instanceof Error ? error.message : String(error));
+  }
+};
+
+const attachOutsideClosingReferences = async (
+  pull: Pull,
+  openPulls: OpenPullHead[],
+  confirmedIssues: ReadonlySet<number>,
+  repository: string,
+  token: string,
+  apiBase: string,
+): Promise<OpenPullHead[]> => {
+  if (isOutsidePullRequest(pull, repository) || isClaimExemptPull(pull, repository)) return openPulls;
+  const fixed = fixedIssueResult(pull.body, pull.title);
+  if (fixed.overLimit || !confirmedIssues.size) return openPulls;
+  const enriched: OpenPullHead[] = [];
+  for (const entry of openPulls) {
+    if (
+      entry.number === pull.number
+      || entry.state !== "open"
+      || (entry.base?.repo?.full_name && entry.base.repo.full_name !== repository)
+      || !isOutsidePullRequest(entry, repository)
+      || Array.isArray(entry.closingIssuesReferences)
+    ) {
+      enriched.push(entry);
+      continue;
+    }
+    const refs = await retryEvidenceRead(() => readClosingIssuesReferencesGraphQL(repository, token, entry.number, apiBase));
+    enriched.push({ ...entry, closingIssuesReferences: refs });
+  }
+  return enriched;
+};
 
 const COMMENTS_QUERY = `
 query($owner: String!, $name: String!, $number: Int!, $after: String) {
@@ -1595,7 +1959,7 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
 
     let result: EvidenceResult;
     try {
-      const outsidePr = isOutsideContributor(pull);
+      const outsidePr = isOutsidePullRequest(pull, repository);
       const settled = await Promise.allSettled([
         list<Commit>(request, `pulls/${pr}/commits`),
         retryEvidenceRead(() => listCommentsGraphQL(repository, token, pr, apiBase)),
@@ -1611,11 +1975,12 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
             return data.workflow_runs;
           })
           : Promise.resolve<RunInfo[]>([]),
+        readClaimedIssues(readRequest, pull, repository),
       ]);
       for (const outcome of settled) {
         if (outcome.status === "rejected") throw outcome.reason;
       }
-      const [commits, comments, reviews, files, branch, extraCorePaths, openPulls, headRuns] = [
+      const [commits, comments, reviews, files, branch, extraCorePaths, openPulls, headRuns, issueClaims] = [
         (settled[0] as PromiseFulfilledResult<Commit[]>).value,
         (settled[1] as PromiseFulfilledResult<Comment[]>).value,
         (settled[2] as PromiseFulfilledResult<Review[]>).value,
@@ -1624,7 +1989,9 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
         (settled[5] as PromiseFulfilledResult<string[]>).value,
         (settled[6] as PromiseFulfilledResult<OpenPullHead[]>).value,
         (settled[7] as PromiseFulfilledResult<RunInfo[]>).value,
+        (settled[8] as PromiseFulfilledResult<{ claimedIssues: Set<number>; confirmedIssues: Set<number> }>).value,
       ];
+      const { claimedIssues, confirmedIssues } = issueClaims;
 
       const removedFiles = files.flatMap(file => {
         const out: string[] = [];
@@ -1668,6 +2035,8 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
         historySync = { replay, ...(releaseProof ? { releaseProof } : {}) };
       }
 
+      const openPullsWithRefs = await attachOutsideClosingReferences(pull, openPulls, confirmedIssues, repository, token, apiBase);
+
       result = await verifyEvidence({
         rules,
         head,
@@ -1677,7 +2046,9 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
         historySync,
         fileCount: files.length,
         extraCorePaths,
-        openPulls,
+        openPulls: openPullsWithRefs,
+        claimedIssues,
+        confirmedIssues,
         headRuns,
         commits,
         comments,
@@ -1693,7 +2064,7 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
           return await readJson<RunInfo>(response, `run ${id}`);
         },
         runJobs: id => listRunJobs(readRequest, id),
-        commitPulls: sha => listCommitPulls(request, sha),
+        readCarriedPull: number => readCarriedPullEvidence(readRequest, number, repository),
         removedFiles,
         readPackageJson: async ref => {
           const label = `package.json at ${ref.slice(0, 12)}`;
@@ -1791,7 +2162,13 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
       await Bun.write(env.GITHUB_STEP_SUMMARY, lines.join("\n"));
     }
 
-    const status = mergeEvidenceStatus(result);
+    const status = mergeEvidenceStatus(result, {
+      outsideNextOpen: outsideNextOpenStatus(pull, repository),
+    });
+    if (shouldSkipClosedFailureStatus(pull, status)) {
+      console.log(`merge-evidence: PR #${pr} is ${pull.state}; skipping new red status`);
+      continue;
+    }
     const statusResponse = await request(`statuses/${head}`, "POST", {
       state: status.state,
       context: "merge-evidence",
