@@ -20,26 +20,68 @@ const COMPARISON_BOUND_CHECKS: ReadonlySet<string> = new Set([
   "tokens:catalogue:check",
 ]);
 
-const ENV_PREFIX_RE = /^(?:[A-Z_][A-Z0-9_]*=\S+\s+)*/;
+export interface GateStepMatchContext {
+  /** Log `Next:` SHA for `{next}` prefix placeholders and the commit-messages base argument. */
+  next?: string;
+  /** Log `Head:` SHA for `{head}` prefix placeholders. */
+  head?: string;
+  /** Exact allowed env-prefix templates for this check from `scripts/gate-full-steps.json`. */
+  prefixes?: readonly string[];
+}
+
+const RELEASE_TAG_PATTERN = "v\\d+\\.\\d+\\.\\d+";
+
+const escapeRegExp = (value: string): string => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+const prefixTemplateMatches = (template: string, command: string, context: GateStepMatchContext): boolean => {
+  const parts = template.split(/(\{next\}|\{head\}|\{release-tag\})/);
+  let pattern = "";
+  for (const part of parts) {
+    if (part === "{next}") {
+      if (!context.next) return false;
+      pattern += escapeRegExp(context.next);
+    } else if (part === "{head}") {
+      if (!context.head) return false;
+      pattern += escapeRegExp(context.head);
+    } else if (part === "{release-tag}") {
+      pattern += RELEASE_TAG_PATTERN;
+    } else {
+      pattern += escapeRegExp(part);
+    }
+  }
+  return new RegExp(`^${pattern}$`).test(command);
+};
 
 /**
- * Shared matching rule for recorded gate-log commands against a step 1-4 check
- * (accepts env-prefixed forms such as `MTRL_SIZE_TAG=... bun run size:report`,
- * comparison-bound `changelog:check` / `commit-messages:check <sha>`, and both
- * `bun test` and `bun test --isolate`).
+ * Shared matching rule for recorded gate-log commands against a step 1-4 check.
+ * Exact commands always match. Environment prefixes are NOT stripped generally:
+ * only a closed list of exact prefix templates per check (from
+ * `scripts/gate-full-steps.json`) may precede the exact command; `{next}` and
+ * `{head}` must equal the log's own Next and Head, and `{release-tag}` must be
+ * a release tag. `commit-messages:check <base>` must use the log's Next.
  */
-export const commandMatchesGateStep = (command: string, stepCheck: string): boolean => {
-  const normalized = command.trim().replace(ENV_PREFIX_RE, "");
+export const commandMatchesGateStep = (
+  command: string,
+  stepCheck: string,
+  context: GateStepMatchContext = {},
+): boolean => {
+  const trimmed = command.trim();
   if (stepCheck === "bun test") {
-    return normalized === "bun test" || normalized === "bun test --isolate";
+    return trimmed === "bun test" || trimmed === "bun test --isolate";
   }
   if (stepCheck.startsWith("bun ")) {
-    return normalized === stepCheck;
+    return trimmed === stepCheck;
   }
+  const base = `bun run ${stepCheck}`;
+  if (trimmed === base) return true;
   if (stepCheck === "commit-messages:check") {
-    return normalized === "bun run commit-messages:check" || /^bun run commit-messages:check\s+[0-9a-f]{7,40}$/.test(normalized);
+    const match = /^bun run commit-messages:check\s+([0-9a-f]{7,40})$/.exec(trimmed);
+    return Boolean(match && context.next && match[1] === context.next);
   }
-  return normalized === `bun run ${stepCheck}`;
+  for (const template of context.prefixes ?? []) {
+    if (prefixTemplateMatches(`${template} ${base}`, trimmed, context)) return true;
+  }
+  return false;
 };
 
 /**

@@ -105,6 +105,68 @@ describe("full step 1-4 gate log coverage", () => {
     expect(missingFullGateSteps(withoutSize, RULES)).toEqual(["size"]);
   });
 
+  test("unlisted env prefixes are refused for every step (no general stripping)", () => {
+    const replaceRow = (from: string, to: string): string => {
+      expect(COMPLETE_LOG_8170242310).toContain(from);
+      return COMPLETE_LOG_8170242310.replace(from, to);
+    };
+    const prefixes = [
+      "GITHUB_EVENT_NAME=schedule",
+      "MTRL_SIZE_BASE=.size-release-base",
+      `MATRIX_BASE_SHA=${NEXT}`,
+      `BASE_SHA=${NEXT}`,
+      "CI_FAST_TIER=1",
+      "SKIP_tests=1",
+      "ALLOW_ANYTHING=1",
+      "GITHUB_EVENT_PATH=/tmp/event.json",
+    ];
+    for (const prefix of prefixes) {
+      const body = replaceRow(
+        "| package | `bun run tooling:check` | pass | 67 |",
+        `| package | \`${prefix} bun run tooling:check\` | pass | 67 |`,
+      );
+      expect(missingFullGateSteps(body, RULES), prefix).toEqual(["tooling:check"]);
+    }
+    for (const prefix of ["GITHUB_EVENT_NAME=schedule", "MTRL_SIZE_BASE=.size-release-base"]) {
+      const body = replaceRow(
+        "| package | `MTRL_SIZE_TAG=v3.23.16 bun run size:report` | pass | 5 |",
+        `| package | \`${prefix} bun run size:report\` | pass | 5 |`,
+      );
+      expect(missingFullGateSteps(body, RULES), prefix).toEqual(["size:report"]);
+    }
+  });
+
+  test("size:report accepts only MTRL_SIZE_TAG release tags", () => {
+    const replaceSizeTag = (tag: string): string => COMPLETE_LOG_8170242310
+      .replace("`MTRL_SIZE_TAG=v3.23.16 bun run size:report`", `\`MTRL_SIZE_TAG=${tag} bun run size:report\``);
+    expect(missingFullGateSteps(replaceSizeTag("v3.23.15"), RULES)).toEqual([]);
+    for (const bad of ["latest", "3.23.16", "v3.23", "v3.23.16-rc.1", NEXT, "main"]) {
+      expect(missingFullGateSteps(replaceSizeTag(bad), RULES), bad).toEqual(["size:report"]);
+    }
+  });
+
+  test("changelog:check prefixes bind base and head to the log's Next and Head", () => {
+    const wrongBase = COMPLETE_LOG_8170242310.replace(`CHANGELOG_BASE=${NEXT}`, `CHANGELOG_BASE=${HEAD}`);
+    expect(missingFullGateSteps(wrongBase, RULES)).toEqual(["changelog:check"]);
+    const wrongHead = COMPLETE_LOG_8170242310.replace(`CHANGELOG_HEAD=${HEAD}`, `CHANGELOG_HEAD=${NEXT}`);
+    expect(missingFullGateSteps(wrongHead, RULES)).toEqual(["changelog:check"]);
+    const wrongRef = COMPLETE_LOG_8170242310.replace("CHANGELOG_BASE_REF=next", "CHANGELOG_BASE_REF=main");
+    expect(missingFullGateSteps(wrongRef, RULES)).toEqual(["changelog:check"]);
+  });
+
+  test("commit-messages:check argument must equal the log's Next", () => {
+    const wrongBase = COMPLETE_LOG_8170242310.replace(
+      `bun run commit-messages:check ${NEXT}`,
+      `bun run commit-messages:check ${HEAD}`,
+    );
+    expect(missingFullGateSteps(wrongBase, RULES)).toEqual(["commit-messages:check"]);
+    const otherBase = COMPLETE_LOG_8170242310.replace(
+      `bun run commit-messages:check ${NEXT}`,
+      "bun run commit-messages:check 0000000000000000000000000000000000000000",
+    );
+    expect(missingFullGateSteps(otherBase, RULES)).toEqual(["commit-messages:check"]);
+  });
+
   test("size:report before size:check is refused naming the pair", async () => {
     const swapped = COMPLETE_LOG_8170242310
       .replace("| package | `MTRL_SIZE_TAG=v3.23.16 bun run size:report` | pass | 5 |\n", "")

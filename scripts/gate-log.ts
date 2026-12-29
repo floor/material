@@ -24,7 +24,7 @@ import { declaredEnginesOfCheck, enginesForBrowserCheck, GROUPS, selectionRequir
 import { commandMatchesGateStep, formatCheckCommand, normalizeExpectedCommand } from "./ci-check-plan";
 import { noBrowserUnitsResult, planBrowserChecks, withBrowserSpecs, type BrowserGatePlan, type BrowserGateUnit } from "./gate-browser-plan";
 import { planDigest, readRunEvidence, RUN_SCOPES, verifyStaticBuildReceipt, type LanePacking, type RunItem, type RunMode, type RunScope, type RunStart } from "./gate-run-evidence";
-import { laneOfChangedFiles, parseGateLog, resolveThemeCorePaths, type MergeEvidenceRules, type ParsedGateLog } from "./merge-evidence";
+import { laneOfChangedFiles, parseGateLog, readGateFullSteps, resolveThemeCorePaths, type MergeEvidenceRules, type ParsedGateLog } from "./merge-evidence";
 import { PACKAGE_CHECKS } from "./package-job-checks";
 
 export type GateKind = "repro" | "static" | "tests" | "build" | "package" | "browser" | "extra";
@@ -543,6 +543,7 @@ export function verifyGateLogCoverage(
   const hasPassingFullBunTest = parsed.rows.some(
     row => row.result === "pass" && commandMatchesGateStep(row.command, "bun test"),
   );
+  const prefixesByCheck = new Map(readGateFullSteps().map(step => [step.check, step.prefixes]));
 
   const comparison = options.comparison;
   const jobsToCheck = requireFullGroups ? withFullGroups(expectedJobs, comparison, options.headScripts) : expectedJobs;
@@ -571,7 +572,11 @@ export function verifyGateLogCoverage(
   for (const [command, { isBrowser, check }] of expectedByCommand) {
     let row = byCommand.get(command);
     if (!row && !isBrowser && !command.includes("CHANGELOG_BASE=") && !command.startsWith("bun run commit-messages:check ")) {
-      const matching = parsed.rows.filter(r => commandMatchesGateStep(r.command, check));
+      const matching = parsed.rows.filter(r => commandMatchesGateStep(r.command, check, {
+        next: parsed.next,
+        head: parsed.head,
+        prefixes: prefixesByCheck.get(check),
+      }));
       row = matching.find(r => r.result === "pass") ?? matching[0];
     }
     if (!row) {

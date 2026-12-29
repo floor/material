@@ -80,6 +80,8 @@ const packageScripts = (pkg: Record<string, unknown> | null): PackageScripts | u
 export interface GateFullStep {
   gate: "build" | "static" | "tests" | "package";
   check: string;
+  /** Closed list of exact allowed env-prefix templates for this check. */
+  prefixes?: readonly string[];
 }
 
 const DEFAULT_GATE_FULL_STEPS_PATH = resolve(import.meta.dir, "gate-full-steps.json");
@@ -115,9 +117,10 @@ export const missingFullGateSteps = (
 ): string[] => {
   const parsed = parseGateLog(body, rules);
   const passingCommands = parsed.rows.filter(row => row.result === "pass").map(row => row.command);
+  const context = { next: parsed.next, head: parsed.head };
   const missing: string[] = [];
   for (const step of steps) {
-    if (!passingCommands.some(command => commandMatchesGateStep(command, step.check))) {
+    if (!passingCommands.some(command => commandMatchesGateStep(command, step.check, { ...context, prefixes: step.prefixes }))) {
       missing.push(step.check);
     }
   }
@@ -132,11 +135,17 @@ export const gateStepOrderViolations = (
   body: string,
   rules: MergeEvidenceRules,
   chains: readonly (readonly string[])[] = readGateStepOrder(),
+  steps: readonly GateFullStep[] = readGateFullSteps(),
 ): string[] => {
   const parsed = parseGateLog(body, rules);
   const passingCommands = parsed.rows.filter(row => row.result === "pass").map(row => row.command);
+  const prefixesByCheck = new Map(steps.map(step => [step.check, step.prefixes]));
+  const context = { next: parsed.next, head: parsed.head };
   const indexOfStep = (stepCheck: string): number =>
-    passingCommands.findIndex(command => commandMatchesGateStep(command, stepCheck));
+    passingCommands.findIndex(command => commandMatchesGateStep(command, stepCheck, {
+      ...context,
+      prefixes: prefixesByCheck.get(stepCheck),
+    }));
   const violations: string[] = [];
   for (const chain of chains) {
     for (let i = 0; i < chain.length; i++) {
@@ -1250,7 +1259,12 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
         if (missingSteps.length > 0) {
           refused.push(`gate log: missing step 1-4 commands: ${missingSteps.join(", ")}`);
         }
-        const orderViolations = gateStepOrderViolations(gateComment.body ?? "", rules, readGateStepOrder(input.contextRoot));
+        const orderViolations = gateStepOrderViolations(
+          gateComment.body ?? "",
+          rules,
+          readGateStepOrder(input.contextRoot),
+          readGateFullSteps(input.contextRoot),
+        );
         for (const violation of orderViolations) {
           refused.push(`gate log: step 1-4 order violation: ${violation}`);
         }

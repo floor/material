@@ -11,7 +11,7 @@
     { "gate": "static", "check": "name:check" },
     { "gate": "static", "check": "matrix:provenance" },
     { "gate": "static", "check": "commit-messages:check" },
-    { "gate": "static", "check": "changelog:check" },
+    { "gate": "static", "check": "changelog:check", "prefixes": ["CHANGELOG_BASE={next} CHANGELOG_BASE_REF=next CHANGELOG_HEAD={head}"] },
     { "gate": "static", "check": "bun run scripts/generate-adapters.ts --check" },
     { "gate": "tests", "check": "bun test" },
     { "gate": "package", "check": "tooling:check" },
@@ -28,7 +28,7 @@
     { "gate": "package", "check": "declaration-docs:check" },
     { "gate": "package", "check": "declaration-exports:check" },
     { "gate": "package", "check": "combined-stylesheet-pins:check" },
-    { "gate": "package", "check": "size:report" }
+    { "gate": "package", "check": "size:report", "prefixes": ["MTRL_SIZE_TAG={release-tag}"] }
   ],
   "ordered": [
     ["build", "size:check", "size", "size:report"]
