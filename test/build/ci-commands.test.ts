@@ -136,7 +136,7 @@ describe("CI (.github/workflows/ci.yml)", () => {
     expect(run?.env?.PROTOTYPE_BASE_SHA).toBe(baseline?.with?.ref);
   });
 
-  test("uses the chosen baseline for checkout and reporting, and records only release-based proof", () => {
+  test("uses the chosen baseline for checkout and reporting", () => {
     const steps = workflow.jobs.package.steps;
     const baseline = steps.find(step => step.name === "Check out the size baseline")!;
     expect(baseline.with?.ref).toBe("${{ steps.release.outputs.sha }}");
@@ -144,10 +144,6 @@ describe("CI (.github/workflows/ci.yml)", () => {
     expect(report.env?.MTRL_SIZE_BASE).toBe(baseline.with?.path);
     expect(report.env?.MTRL_SIZE_BASE_SHA).toBe(baseline.with?.ref);
     expect(report.env?.MTRL_SIZE_TAG).toBe("${{ steps.release.outputs.tag }}");
-    const record = steps.find(step => step.name === "Record PR merge and size evidence")!;
-    expect(record.if).toContain("steps.release.outputs.candidate == 'true'");
-    const upload = steps.find(step => step.with?.name === "pr-merge-proof")!;
-    expect(upload.if).toBe(record.if);
   });
 
   test("reports size growth as nightly warnings for a pinned dispatch", () => {
@@ -947,8 +943,8 @@ printf '%s %s\\n' "$GH_REPO" "$*" >> "${logFile}"
     const record = pack.steps.findIndex(step => step.run === "bun scripts/main-ci-proof.ts record");
     expect(size).toBeGreaterThanOrEqual(0);
     expect(record).toBeGreaterThan(size);
-    // A full run or scoped patch release records merge proof for stable publish.
-    const sameRepoPr = "github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (needs.changes.outputs.full == 'true' || needs.changes.outputs.release_type == 'patch')";
+    // A release-based size measurement is required for stable publish proof.
+    const sameRepoPr = "github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && steps.release.outputs.candidate == 'true' && (needs.changes.outputs.full == 'true' || needs.changes.outputs.release_type == 'patch')";
     expect(pack.needs).toEqual(["build", "changes"]);
     expect(pack.steps[record].if).toBe(sameRepoPr);
     const upload = pack.steps.findIndex(step => step.with?.name === "pr-merge-proof");
@@ -1005,7 +1001,10 @@ printf '%s %s\\n' "$GH_REPO" "$*" >> "${logFile}"
     expect(classify).toContain('if [ "$EVENT_NAME" != "pull_request" ]; then');
     // A merge queue run compares sizes and prototypes with the commit it is queued on.
     const text = JSON.stringify(workflow);
-    expect(text.split("github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before || github.sha").length - 1).toBe(3);
+    expect(text.split("github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before || github.sha").length - 1).toBe(2);
+    const sizeBaseline = workflow.jobs.package.steps.find(step => step.name === "Choose the size baseline")!;
+    expect(sizeBaseline.env?.PR_BASE_SHA).toBe("${{ github.event.pull_request.base.sha }}");
+    expect(sizeBaseline.env?.BASE_SHA).toContain("github.event.merge_group.base_sha");
     expect(text).toContain("github.event.merge_group.head_ref");
   });
 
