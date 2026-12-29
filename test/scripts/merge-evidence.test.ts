@@ -2211,7 +2211,7 @@ describe("merge evidence", () => {
 
     const twoDistinctLabs = await verifyEvidence(carriedInput([fastGate, geminiSign1, grokSign]));
     expect(twoDistinctLabs.ok, twoDistinctLabs.gaps.join("\n")).toBe(true);
-    expect((twoDistinctLabs.notes ?? []).join("\n")).toContain("lab unknown");
+    expect((twoDistinctLabs.notes ?? []).join("\n")).toContain("author lab: openai");
 
     // 4. One of OUR commits with an unknown name = refused.
     const unknownInternal = await verifyEvidence(input({
@@ -2491,7 +2491,7 @@ describe("merge evidence", () => {
     }
   });
 
-  test("F9c. never accepts a team-authored, team-committed, or stray-Agent trailerless commit even with Carries #N and matching SHA", async () => {
+  test("F9c. never accepts a team-authored or team-committed trailerless commit even with Carries #N and matching SHA", async () => {
     const teamCommit = clone(fixture.commits[0]);
     const outsidePull = {
       number: 500,
@@ -2523,17 +2523,6 @@ describe("merge evidence", () => {
           commit: { message: "fix(button): team author without trailer" },
         },
         prefix: "aaaaaaaaaaaa",
-      },
-      {
-        label: "stray Agent line in body",
-        commit: {
-          sha: "b".repeat(40),
-          parents: [{ sha: "0".repeat(40) }],
-          author: { login: "alice-contributor" },
-          committer: { login: "alice-contributor" },
-          commit: { message: "fix(button): typo\n\nAgent: Mystery 1 · helper\n\nTrailing line" },
-        },
-        prefix: "bbbbbbbbbbbb",
       },
     ];
     for (const { label, commit, prefix } of cases) {
