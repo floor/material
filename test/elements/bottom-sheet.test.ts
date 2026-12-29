@@ -324,6 +324,86 @@ describe("<m-bottom-sheet>", () => {
     expect(third.hasAttribute("expanded")).toBe(true);
   });
 
+  test("show() opens a closed sheet with expanded in its markup at full height", () => {
+    const host = create({ expanded: "" });
+    const surface = root(host);
+    const seen = recordEvents(host);
+
+    expect(host.open).toBe(false);
+    expect(stateClass(host)).toBe("hidden");
+
+    host.show();
+    expect(root(host)).toBe(surface);
+    expect(stateClass(host)).toBe("expanded");
+    expect(host.open).toBe(true);
+    expect(host.hasAttribute("open")).toBe(true);
+    expect(host.expanded).toBe(true);
+    expect(host.hasAttribute("expanded")).toBe(true);
+    expect(seen).toEqual([
+      { type: "expand", detail: null },
+      { type: "open", detail: null },
+    ]);
+  });
+
+  test("show() opens expanded when expanded is set before it, and does nothing on an open sheet", () => {
+    const host = create();
+    host.expanded = true;
+    expect(host.open).toBe(false);
+    expect(stateClass(host)).toBe("hidden");
+    expect(host.hasAttribute("expanded")).toBe(true);
+
+    const surface = root(host);
+    const seen = recordEvents(host);
+    host.show();
+    expect(root(host)).toBe(surface);
+    expect(stateClass(host)).toBe("expanded");
+    expect(host.open).toBe(true);
+    expect(host.hasAttribute("open")).toBe(true);
+    expect(host.expanded).toBe(true);
+    expect(host.hasAttribute("expanded")).toBe(true);
+    expect(seen).toEqual([
+      { type: "expand", detail: null },
+      { type: "open", detail: null },
+    ]);
+
+    host.show();
+    expect(root(host)).toBe(surface);
+    expect(stateClass(host)).toBe("expanded");
+    expect(seen).toHaveLength(2);
+
+    const plain = create();
+    const plainSeen = recordEvents(plain);
+    plain.show();
+    expect(stateClass(plain)).toBe("partial");
+    expect(plain.open).toBe(true);
+    expect(plain.hasAttribute("open")).toBe(true);
+    expect(plain.expanded).toBe(false);
+    expect(plain.hasAttribute("expanded")).toBe(false);
+    expect(plainSeen).toEqual([{ type: "open", detail: null }]);
+
+    plain.show();
+    expect(stateClass(plain)).toBe("partial");
+    expect(plainSeen).toHaveLength(1);
+  });
+
+  test("show() opens a closed modal sheet with expanded at full height", () => {
+    for (const attributes of [{ modal: "", expanded: "" }, { variant: "modal", expanded: "" }] as const) {
+      const host = create({ ...attributes });
+      const seen = recordEvents(host);
+
+      host.show();
+      expect(container(host).getAttribute("role")).toBe("dialog");
+      expect(stateClass(host)).toBe("expanded");
+      expect(host.open).toBe(true);
+      expect(host.hasAttribute("open")).toBe(true);
+      expect(host.expanded).toBe(true);
+      expect(seen).toEqual([
+        { type: "expand", detail: null },
+        { type: "open", detail: null },
+      ]);
+    }
+  });
+
   test("modal and variant=modal make a dialog with a scrim; standard is a region", () => {
     const standard = create();
     expect(container(standard).getAttribute("role")).toBe("region");
