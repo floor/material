@@ -1998,6 +1998,18 @@ describe("no change to next: code already reviewed there", () => {
     expect(statusWrite(writes)?.[2].description).not.toContain("no change to next");
   });
 
+  test("a bot pull request into main gets no status write at all", async () => {
+    const { api, writes } = mergeFixture({
+      pull: {
+        base: { ref: "main", repo: { full_name: "floor/material" } },
+        user: { login: "contributor", type: "Bot" },
+      },
+    });
+    await reconcile(api, "workflow_run", { workflow_run: signal }, now);
+    expect(writes).not.toContainEqual(["PATCH", "pulls/42", { base: "next" }]);
+    expect(statusWrite(writes)).toBeUndefined();
+  });
+
   test("a push to next rechecks every open outside pull request and leaves closed ones alone", async () => {
     const closed = { ...pr, number: 43, state: "closed", merged: true, merged_at: at(1) };
     const { api, writes, pull } = mergeFixture();
