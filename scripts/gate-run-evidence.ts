@@ -111,3 +111,53 @@ export function readRunEvidence(
   }
   return results;
 }
+
+/**
+ * Verify that `receiptPath` is a complete, green static+build receipt for the
+ * exact `plan` head, base, and digest whose `header.items` and `records` match
+ * `expectedItems(header)` 1:1 with zero duplicates, unknowns, or failures.
+ */
+export function verifyStaticBuildReceipt(
+  receiptPath: string,
+  plan: GuardPlan,
+  requiredCommands: readonly string[],
+  parseRecords: (text: string) => RunRecord[],
+  expectedItems?: (header: RunStart) => RunItem[],
+): void {
+  const digest = planDigest(plan);
+  const { header, records } = readEvidence(receiptPath, plan, digest, parseRecords);
+  if (header.scope !== "static" && header.scope !== "non-browser" && header.scope !== "all") {
+    throw new Error(`${receiptPath}: static receipt must have scope static, non-browser, or all (got ${header.scope})`);
+  }
+  if (header.part !== 1 || header.parts !== 1) {
+    throw new Error(`${receiptPath}: static receipt must be a complete single-part run (got ${header.part}/${header.parts})`);
+  }
+  const expected: RunItem[] = expectedItems
+    ? expectedItems(header)
+    : requiredCommands.map((command): RunItem => [command]);
+  if (JSON.stringify(header.items) !== JSON.stringify(expected)) {
+    throw new Error(`${receiptPath}: static receipt inventory does not match the planned ${header.scope} lane`);
+  }
+  if (records.length !== expected.length) {
+    throw new Error(`${receiptPath}: static receipt record count (${records.length}) does not match planned items (${expected.length})`);
+  }
+  const seenCommands = new Set<string>();
+  for (const [index, record] of records.entries()) {
+    const key = JSON.stringify(runItem(record));
+    if (key !== JSON.stringify(expected[index])) {
+      throw new Error(`${receiptPath}: unexpected static receipt record for "${record.command}" at index ${index}`);
+    }
+    if (seenCommands.has(record.command)) {
+      throw new Error(`${receiptPath}: duplicate static receipt record for "${record.command}"`);
+    }
+    if (record.exitCode !== 0) {
+      throw new Error(`${receiptPath}: static receipt has failing check "${record.command}" (exit ${record.exitCode})`);
+    }
+    seenCommands.add(record.command);
+  }
+  for (const command of requiredCommands) {
+    if (!seenCommands.has(command)) {
+      throw new Error(`${receiptPath}: static receipt is missing required static/build check "${command}"`);
+    }
+  }
+}
