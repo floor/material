@@ -30,6 +30,7 @@ import baseline from "./fixtures/sass-config-baseline.json";
 import { optionalStyleFiles, validateOptionalStyleProfiles } from "./optional-style-profiles";
 import { compatFiles } from "./build-compat";
 import {
+  changedPathsSinceBase,
   comparePayloadsWithBase,
   hashDistPayloads,
   packedPreviewPayloadSkipLine,
@@ -260,9 +261,10 @@ try {
     const basePayloads = await hashDistPayloads(join(baseRoot, "dist"));
     const baseSha = process.env.MTRL_SIZE_BASE_SHA
       ?? (await Bun.$`git -C ${baseRoot} rev-parse HEAD`.nothrow().quiet()).stdout.toString().trim();
-    const changedPaths = baseSha
-      ? (await Bun.$`git diff --name-only ${baseSha} HEAD`.nothrow().quiet()).stdout.toString().split("\n").filter(Boolean)
-      : [];
+    if (!baseSha) {
+      throw new Error(`Could not read changed paths: no base commit (set MTRL_SIZE_BASE_SHA or give ${baseRoot} a HEAD)`);
+    }
+    const changedPaths = await changedPathsSinceBase(baseSha);
     const comparison = comparePayloadsWithBase({ head: payloads, base: basePayloads, changedPaths });
     console.log(comparison.summary);
     if (process.env.GITHUB_STEP_SUMMARY) {
