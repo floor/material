@@ -586,4 +586,143 @@ describe("outside state coalesce", () => {
       String(write[1]).includes("/labels") || String(write[1]).startsWith("statuses/") || String(write[1]).includes("/comments")
     ))).toEqual([]);
   });
+
+  test("a kept no-change success is re-proven against a change request and the next tip", async () => {
+    const pr = pull(42, { labels: [{ name: "outside/needs-review" }] });
+    const kept = {
+      context: "three-lab-review",
+      state: "success",
+      description: "no change to next at cccccccccccc: code already there",
+    };
+    const marker = {
+      body: "<!-- outside-intake:pull_request:42 -->\n\nThank you",
+      created_at: at(0.1),
+      user: { login: "github-actions[bot]", type: "Bot" },
+    };
+    const queueBody = "Maintainers follow up.\n<!-- outside-queue:start -->\n- #42 — outside/needs-review\n<!-- outside-queue:end -->";
+    const statusWrite = (writes: unknown[]) => writes.find(write =>
+      Array.isArray(write) && String(write[1]).startsWith("statuses/")) as
+      [string, string, { state: string; description: string }] | undefined;
+
+    const requested = sweepFixture({
+      pulls: [pr],
+      comments: {
+        42: [marker, { body: "Changes requested at " + pr.head.sha, created_at: at(1), user: member }],
+      },
+      statuses: { [pr.head.sha]: [kept] },
+      labelsReady: true,
+      queueBody,
+    });
+    await reconcile(requested.api, "schedule", {}, opened + 3 * hour);
+    expect(statusWrite(requested.writes)?.[2].state).toBe("pending");
+    expect(statusWrite(requested.writes)?.[2].description).not.toContain("no change to next");
+
+    const moved = sweepFixture({
+      pulls: [pr],
+      comments: { 42: [marker] },
+      statuses: { [pr.head.sha]: [kept] },
+      labelsReady: true,
+      queueBody,
+    });
+    const movedApi = async (path: string, method = "GET", data?: unknown) => {
+      if (method === "GET" && path.split("?")[0] === "git/ref/heads/next") {
+        moved.reads.push(method + " " + path);
+        return Response.json({ object: { sha: "7".repeat(40) } });
+      }
+      return moved.api(path, method, data);
+    };
+    await reconcile(movedApi, "schedule", {}, opened + 3 * hour);
+    expect(statusWrite(moved.writes)?.[2].state).toBe("pending");
+    expect(statusWrite(moved.writes)?.[2].description).not.toContain("no change to next");
+  });
+
+  test("overflow statuses are read from REST instead of the GraphQL page", async () => {
+    const pr = pull(42, { labels: [{ name: "outside/needs-review" }] });
+    const graphqlStatuses = [{
+      context: "three-lab-review",
+      state: "pending",
+      description: pendingReview,
+    }];
+    const fixture = sweepFixture({
+      pulls: [pr],
+      comments: {
+        42: [{
+          body: "<!-- outside-intake:pull_request:42 -->\n\nThank you",
+          created_at: at(0.1),
+          user: { login: "github-actions[bot]", type: "Bot" },
+        }],
+      },
+      statuses: { [pr.head.sha]: graphqlStatuses },
+      overflowComments: 42,
+      labelsReady: true,
+      queueBody: "Maintainers follow up.\n<!-- outside-queue:start -->\n- #42 — outside/needs-review\n<!-- outside-queue:end -->",
+    });
+    const api = async (path: string, method = "GET", data?: unknown) => {
+      if (method === "GET" && path.split("?")[0] === "commits/" + pr.head.sha + "/statuses") {
+        fixture.reads.push(method + " " + path);
+        return Response.json([]);
+      }
+      return fixture.api(path, method, data);
+    };
+    await reconcile(api, "schedule", {}, opened + 3 * hour);
+    expect(fixture.reads.some(path => path.includes("commits/" + pr.head.sha + "/statuses"))).toBe(true);
+    expect(fixture.writes).toContainEqual(["POST", "statuses/" + pr.head.sha, {
+      state: "pending",
+      context: "three-lab-review",
+      description: pendingReview,
+    }]);
+  });
+
+  test("greeting reads the live comments right before the post", async () => {
+    const pr = pull(42, { created_at: new Date(opened).toISOString() });
+    const fixture = sweepFixture({ pulls: [pr], comments: { 42: [] }, cold: true });
+    const live = [{
+      body: "<!-- outside-intake:pull_request:42 -->\n\nThank you",
+      created_at: at(0.1),
+      user: { login: "github-actions[bot]", type: "Bot" },
+    }];
+    const api = async (path: string, method = "GET", data?: unknown) => {
+      if (method === "GET" && path.split("?")[0] === "issues/42/comments") {
+        fixture.reads.push(method + " " + path);
+        return Response.json(live);
+      }
+      return fixture.api(path, method, data);
+    };
+    await reconcile(api, "schedule", {}, opened + 3 * hour);
+    expect(fixture.reads.some(path => path.includes("issues/42/comments"))).toBe(true);
+    expect(fixture.writes.filter(write => Array.isArray(write) && write[1] === "issues/42/comments")).toEqual([]);
+  });
+
+  test("a null GraphQL actor maps to login ghost as REST does", () => {
+    const map = (outsidePrState as { decisionInputsFromGraphql?: (node: unknown) => {
+      pr: { user: { login: string; type: string } };
+      comments: { user: { login: string; type: string } }[];
+      reviews: { user: { login: string; type: string } }[];
+    } }).decisionInputsFromGraphql;
+    expect(typeof map).toBe("function");
+    const pr = pull(42);
+    const node = graphqlPull(pr, [{
+      body: "Deleted account comment",
+      created_at: at(0.2),
+      user: { login: "ghost", type: "User" },
+    }], [{
+      body: "",
+      created_at: at(0.3),
+      submitted_at: at(0.3),
+      state: "COMMENTED",
+      commit_id: pr.head.sha,
+      user: { login: "ghost", type: "User" },
+    }], {}) as {
+      author: unknown;
+      comments: { nodes: { author: unknown }[] };
+      reviews: { nodes: { author: unknown }[] };
+    };
+    node.author = null;
+    node.comments.nodes[0]!.author = null;
+    node.reviews.nodes[0]!.author = null;
+    const mapped = map!(node);
+    expect(mapped.pr.user).toEqual({ login: "ghost", type: "User" });
+    expect(mapped.comments[0]?.user).toEqual({ login: "ghost", type: "User" });
+    expect(mapped.reviews[0]?.user).toEqual({ login: "ghost", type: "User" });
+  });
 });
