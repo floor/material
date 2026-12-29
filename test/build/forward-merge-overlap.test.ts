@@ -301,3 +301,34 @@ test("transition merge resolves when next moved GROUPS to scripts/ci-check-group
     await rm(mainChangedRest.dir, { recursive: true, force: true });
   }
 });
+
+test("reordering checks inside a group or reordering groups follows the three-way order rule", () => {
+  const wrap = (groups: Array<{ group: string; browsers: string; checks: string[] }>) =>
+    `export const GROUPS = [\n${groups.map(g => `  { group: "${g.group}", browsers: "${g.browsers}", checks: [${g.checks.map(c => `"${c}"`).join(", ")}] },`).join("\n")}\n];\n`;
+
+  // 1) Checks inside a group
+  const baseChecks = wrap([{ group: "a", browsers: "chromium", checks: ["a:check", "b:check"] }]);
+  const mainReordered = wrap([{ group: "a", browsers: "chromium", checks: ["b:check", "a:check"] }]);
+  const nextOldOrderPlus = wrap([{ group: "a", browsers: "chromium", checks: ["a:check", "b:check", "c:check"] }]);
+  const nextReorderedAlone = wrap([{ group: "a", browsers: "chromium", checks: ["b:check", "a:check", "c:check"] }]);
+
+  // main reorders + next adds one in old order -> refuse
+  expect(nextCoversMainCiChecks(baseChecks, nextOldOrderPlus, mainReordered)).toBe(false);
+  // next reorders alone (main kept base order) -> pass
+  expect(nextCoversMainCiChecks(baseChecks, nextReorderedAlone, baseChecks)).toBe(true);
+  // both have the same new order (even with extra check in next) -> pass
+  expect(nextCoversMainCiChecks(baseChecks, nextReorderedAlone, mainReordered)).toBe(true);
+
+  // 2) Order of groups themselves
+  const gA = { group: "a", browsers: "chromium", checks: ["a:check"] };
+  const gB = { group: "b", browsers: "chromium", checks: ["b:check"] };
+  const gC = { group: "c", browsers: "chromium", checks: ["c:check"] };
+  const baseGroups = wrap([gA, gB]);
+  const mainGroupsReordered = wrap([gB, gA]);
+  const nextGroupsOldPlus = wrap([gA, gB, gC]);
+  const nextGroupsNewPlus = wrap([gB, gC, gA]);
+
+  expect(nextCoversMainCiChecks(baseGroups, nextGroupsOldPlus, mainGroupsReordered)).toBe(false);
+  expect(nextCoversMainCiChecks(baseGroups, nextGroupsNewPlus, baseGroups)).toBe(true);
+  expect(nextCoversMainCiChecks(baseGroups, nextGroupsNewPlus, mainGroupsReordered)).toBe(true);
+});

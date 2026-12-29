@@ -63,6 +63,7 @@ export function changesIncludedInNext(base: unknown, next: unknown, main: unknow
 interface CiCheckGroup {
   browsers: string;
   checks: Set<string>;
+  checkOrder: readonly string[];
   args?: string;
 }
 
@@ -82,7 +83,12 @@ function parseGroupsArray(value: unknown): Map<string, CiCheckGroup> | null {
       groups.has(group)) {
       return null;
     }
-    groups.set(group, args === undefined ? { browsers, checks: new Set(checks as string[]) } : { browsers, checks: new Set(checks as string[]), args });
+    const checkOrder = checks as string[];
+    const checkSet = new Set(checkOrder);
+    if (checkSet.size !== checkOrder.length) return null;
+    groups.set(group, args === undefined
+      ? { browsers, checks: checkSet, checkOrder }
+      : { browsers, checks: checkSet, checkOrder, args });
   }
   return groups;
 }
@@ -202,11 +208,35 @@ function ciCheckGroups(text: string): { rest: string; groups: Map<string, CiChec
   return { rest, groups };
 }
 
+function arraysEqual(a: readonly string[], b: readonly string[]): boolean {
+  return a.length === b.length && a.every((value, index) => value === b[index]);
+}
+
+/**
+ * When `main` reordered the items it shares with `base`, `next` must preserve
+ * `main`'s relative order for those shared items.
+ */
+function preservesMainOrder(
+  baseOrder: readonly string[],
+  nextOrder: readonly string[],
+  mainOrder: readonly string[],
+): boolean {
+  const baseSet = new Set(baseOrder);
+  const mainSet = new Set(mainOrder);
+  const baseShared = baseOrder.filter(item => mainSet.has(item));
+  const mainShared = mainOrder.filter(item => baseSet.has(item));
+  if (arraysEqual(baseShared, mainShared)) return true;
+  const sharedSet = new Set(mainShared);
+  const nextShared = nextOrder.filter(item => sharedSet.has(item));
+  return arraysEqual(nextShared, mainShared);
+}
+
 function nextCoversMainGroups(
   base: Map<string, CiCheckGroup>,
   next: Map<string, CiCheckGroup>,
   main: Map<string, CiCheckGroup>,
 ): boolean {
+  if (!preservesMainOrder([...base.keys()], [...next.keys()], [...main.keys()])) return false;
   for (const [group, mainGroup] of main) {
     const nextGroup = next.get(group);
     if (!nextGroup || nextGroup.browsers !== mainGroup.browsers || nextGroup.args !== mainGroup.args) return false;
@@ -223,6 +253,7 @@ function nextCoversMainGroups(
     for (const check of baseGroup.checks) {
       if (!mainGroup.checks.has(check) && nextGroup.checks.has(check)) return false;
     }
+    if (!preservesMainOrder(baseGroup.checkOrder, nextGroup.checkOrder, mainGroup.checkOrder)) return false;
   }
   return true;
 }
