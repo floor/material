@@ -1,12 +1,12 @@
 {
-  "version": "3.23.18",
+  "version": "3.23.19",
   "date": "2026-12-29",
   "entries": [
     {
       "type": "Fixed",
-      "component": "Components",
-      "summary": "In Solid, `data-*`, `aria-*` and other hyphenated names on a component now reach the element as attributes.",
-      "pr": 2462
+      "component": "Progress",
+      "summary": "Updating an indeterminate indicator no longer exposes a numeric accessibility value.",
+      "pr": 2363
     }
   ]
 }
