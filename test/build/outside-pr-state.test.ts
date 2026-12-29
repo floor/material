@@ -2065,8 +2065,8 @@ describe("outside free-form Agent lines (#2483 and #2485)", () => {
   test("real free-form Agent lines do not block three-lab-review and count openai as an author lab that cannot approve", () => {
     for (const message of [real2483, real2485]) {
       const outsideCommit = { sha, author: user, committer: user, commit: { message } };
-      // OpenAI (GPT) approval must NOT count because the commit names OpenAI -> only 2 valid approvals (Gemini, DeepSeek) -> needs-review.
-      expect(outsideState(pr, [], ["Gemini", "GPT", "DeepSeek"].map(sign), [run], [outsideCommit], now)?.state).toBe("needs-review");
+      // OpenAI (GPT) approval must NOT count because the commit names OpenAI -> only 2 valid approvals (Gemini, DeepSeek) -> not ready-to-merge.
+      expect(outsideState(pr, [], ["Gemini", "GPT", "DeepSeek"].map(sign), [run], [outsideCommit], now)?.state).toBe("maintainer-fixing");
       // Three other labs (Gemini, DeepSeek, Claude) DO satisfy three-lab-review -> ready-to-merge.
       expect(outsideState(pr, [], ["Gemini", "DeepSeek", "Claude"].map(sign), [run], [outsideCommit], now)?.state).toBe(ready);
     }
@@ -2081,6 +2081,6 @@ describe("outside free-form Agent lines (#2483 and #2485)", () => {
 
   test("team commit with free-form Agent line still blocks three-lab-review", () => {
     const teamFreeform = { sha, author: member, committer: member, commit: { message: real2483 } };
-    expect(outsideState(pr, [], ["Gemini", "DeepSeek", "Claude"].map(sign), [run], [teamFreeform], now)?.state).toBe("needs-review");
+    expect(outsideState(pr, [], ["Gemini", "DeepSeek", "Claude"].map(sign), [run], [teamFreeform], now)?.state).toBe("maintainer-fixing");
   });
 });
