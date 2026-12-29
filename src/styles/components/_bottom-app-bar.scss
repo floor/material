@@ -8,6 +8,7 @@
 @use '../base/plain-slot-button-mixins' as slots;
 
 $component: '#{base.$prefix}-bottom-app-bar';
+$bare-button: 'button:not([class*="#{base.$prefix}-"])';
 
 .#{$component}__actions > button,
 .#{$component}__fab-container > button {
@@ -47,10 +48,11 @@ $component: '#{base.$prefix}-bottom-app-bar';
   // Actions take OnSurfaceVariant (MDC BottomAppBar.md:80, AppBar.kt:656): a
   // slotted icon button carries its own colour, a bare button inherits this
   // instead of the page's (the element selector ties the UA's buttontext).
+  // A library button keeps the colour of its own variant.
   color: t.color('on-surface-variant');
 
-  button,
-  slot::slotted(button) {
+  #{$bare-button},
+  slot::slotted(#{$bare-button}) {
     color: inherit;
   }
   
