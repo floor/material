@@ -88,6 +88,58 @@ interface SweepOpts {
   queueBody?: string;
   labelsReady?: boolean;
   cold?: boolean;
+  graphqlError?: boolean;
+}
+
+function graphqlLogin(user: { login: string; type: string }) {
+  return user.type === "Bot" ? user.login.replace(/\[bot\]$/, "") : user.login;
+}
+
+function graphqlNodeCount(query: string): number {
+  const src = query.replace(/#[^\n]*/g, "");
+  let i = 0;
+  const skip = () => { while (i < src.length && /\s|,/.test(src[i]!)) i++; };
+  const ident = () => {
+    skip();
+    const start = i;
+    while (i < src.length && /[A-Za-z0-9_]/.test(src[i]!)) i++;
+    return src.slice(start, i);
+  };
+  const parseSet = (parent: number): number => {
+    let total = 0;
+    while (i < src.length) {
+      skip();
+      if (src[i] === "}") { i++; return total; }
+      if (src[i] === "{") { i++; total += parseSet(parent); continue; }
+      ident();
+      skip();
+      if (src[i] === ":") { i++; ident(); }
+      skip();
+      let nodes = parent;
+      let connection = false;
+      if (src[i] === "(") {
+        const close = src.indexOf(")", i);
+        const args = src.slice(i, close + 1);
+        i = close + 1;
+        const first = /(?:^|[^\w])first:\s*(\d+)/.exec(args);
+        const last = /(?:^|[^\w])last:\s*(\d+)/.exec(args);
+        if (first || last) {
+          connection = true;
+          nodes = parent * Number((first ?? last)![1]);
+          total += nodes;
+        }
+      }
+      skip();
+      if (src[i] === "{") {
+        i++;
+        total += parseSet(connection ? nodes : parent);
+      }
+    }
+    return total;
+  };
+  const brace = src.indexOf("{");
+  i = brace + 1;
+  return parseSet(1);
 }
 
 function queueIssue(body: string) {
@@ -117,7 +169,7 @@ function graphqlPull(pr: ReturnType<typeof pull>, comments: Comment[], reviews: 
     merged: Boolean(pr.merged),
     mergedAt: pr.merged ? at(1) : null,
     closedAt: pr.state === "closed" ? at(1) : null,
-    author: { login: pr.user.login, __typename: pr.user.type },
+    author: { login: graphqlLogin(pr.user), __typename: pr.user.type },
     authorAssociation: pr.author_association,
     baseRefName: pr.base.ref,
     baseRepository: { nameWithOwner: pr.base.repo.full_name },
@@ -132,7 +184,7 @@ function graphqlPull(pr: ReturnType<typeof pull>, comments: Comment[], reviews: 
       fullDatabaseId: String(comment.id ?? 1),
       body: comment.body,
       createdAt: comment.created_at,
-      author: { login: comment.user.login, __typename: comment.user.type },
+      author: { login: graphqlLogin(comment.user), __typename: comment.user.type },
     })), overflow.overflowComments === pr.number),
     reviews: page(reviews.map(review => ({
       body: review.body,
@@ -140,7 +192,7 @@ function graphqlPull(pr: ReturnType<typeof pull>, comments: Comment[], reviews: 
       createdAt: review.created_at,
       state: review.state,
       commit: { oid: review.commit_id },
-      author: { login: review.user.login, __typename: review.user.type },
+      author: { login: graphqlLogin(review.user), __typename: review.user.type },
     })), overflow.overflowReviews === pr.number),
     commits: page([{
       commit: {
@@ -188,6 +240,17 @@ function sweepFixture(opts: SweepOpts = {}) {
       const { query, variables } = data as { query: string; variables?: { states?: string[]; number?: number } };
       reads.push("graphql " + query);
       if (query.includes("pullRequests")) {
+        const nodesRequested = graphqlNodeCount(query);
+        if (opts.graphqlError || nodesRequested > 500_000) {
+          return Response.json({
+            errors: [{
+              type: nodesRequested > 500_000 ? "MAX_NODE_LIMIT_EXCEEDED" : "ERROR",
+              message: nodesRequested > 500_000
+                ? nodesRequested + " of at most 500000 nodes"
+                : "GraphQL error",
+            }],
+          });
+        }
         const closedQuery = (variables?.states ?? []).some(state => state === "CLOSED" || state === "MERGED")
           || /states:\s*\[(?:CLOSED|MERGED)/.test(query);
         const nodes = (closedQuery ? closed : pulls).map(pr =>
@@ -472,5 +535,48 @@ describe("outside state coalesce", () => {
     };
     await reconcile(redApi, "schedule", {}, opened + 3 * hour);
     expect(red.reads.some(path => path.includes("git/ref/pull/42/merge"))).toBe(false);
+  });
+
+  test("a GraphQL bot marker is found so the contributor is not greeted twice", async () => {
+    const saved = process.env.OUTSIDE_COMMENTS;
+    process.env.OUTSIDE_COMMENTS = "on";
+    try {
+      const pr = pull(42, { created_at: new Date(opened).toISOString() });
+      const { api, writes } = sweepFixture({
+        pulls: [pr],
+        comments: {
+          42: [{
+            body: "<!-- outside-intake:pull_request:42 -->\n\nThank you",
+            created_at: at(0.1),
+            user: { login: "github-actions[bot]", type: "Bot" },
+          }],
+        },
+      });
+      await reconcile(api, "schedule", {}, opened + 3 * hour);
+      expect(writes.filter(write => Array.isArray(write) && write[1] === "issues/42/comments")).toEqual([]);
+    } finally {
+      if (saved === undefined) delete process.env.OUTSIDE_COMMENTS;
+      else process.env.OUTSIDE_COMMENTS = saved;
+    }
+  });
+
+  test("the fake API refuses a sweep query above 500000 nodes", async () => {
+    const { api, reads } = sweepFixture({ pulls: [pull(42)], cold: true });
+    await reconcile(api, "schedule", {}, opened + 3 * hour);
+    const queries = reads.filter(path => path.startsWith("graphql ") && path.includes("pullRequests"));
+    expect(queries.length).toBeGreaterThan(0);
+    for (const query of queries) expect(graphqlNodeCount(query.slice("graphql ".length))).toBeLessThanOrEqual(100_000);
+    const huge = "query { repository { pullRequests(first: 50) { nodes { commits(first: 100) { nodes { commit { checkSuites(first: 100) { nodes { id } } } } } } } } }";
+    expect(graphqlNodeCount(huge)).toBeGreaterThan(500_000);
+    const refused = await api("graphql", "POST", { query: huge, variables: { states: ["OPEN"] } });
+    expect((await refused.json() as { errors?: { type?: string }[] }).errors?.[0]?.type).toBe("MAX_NODE_LIMIT_EXCEEDED");
+  });
+
+  test("a GraphQL error writes no status, label or comment", async () => {
+    const { api, writes } = sweepFixture({ pulls: [pull(42)], cold: true, graphqlError: true });
+    await expect(reconcile(api, "schedule", {}, opened + 3 * hour)).rejects.toThrow();
+    expect(writes.filter(write => Array.isArray(write) && (
+      String(write[1]).includes("/labels") || String(write[1]).startsWith("statuses/") || String(write[1]).includes("/comments")
+    ))).toEqual([]);
   });
 });
