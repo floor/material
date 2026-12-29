@@ -652,3 +652,64 @@ describe("a main release import into next", () => {
     });
   });
 });
+
+describe("a pull request behind its base", () => {
+  test("a test-only branch is not blamed for CHANGELOG.md and src/ that landed on the base after it branched", () => {
+    const cwd = mkdtempSync(join(tmpdir(), "material-changelog-behind-"));
+    const env = {
+      ...process.env,
+      GIT_AUTHOR_NAME: "Test",
+      GIT_AUTHOR_EMAIL: "test@example.com",
+      GIT_COMMITTER_NAME: "Test",
+      GIT_COMMITTER_EMAIL: "test@example.com",
+    };
+    const git = (...args: string[]) => {
+      const result = Bun.spawnSync(["git", ...args], { cwd, env, stdout: "pipe", stderr: "pipe" });
+      if (!result.success) throw new Error(`git ${args[0]} exited ${result.exitCode}: ${String(result.stderr)}`);
+      return result.stdout.toString().trim();
+    };
+    const commit = (label: string, files: Record<string, string>, parents: string[]) => {
+      if (parents[0]) git("read-tree", "--reset", "-u", parents[0]);
+      for (const [path, content] of Object.entries(files)) {
+        mkdirSync(dirname(join(cwd, path)), { recursive: true });
+        writeFileSync(join(cwd, path), content);
+      }
+      git("add", "--all");
+      return git("commit-tree", git("write-tree"), ...parents.flatMap(parent => ["-p", parent]), "-m", label);
+    };
+    try {
+      git("init", "--quiet");
+      const branched = commit("shared history", {
+        "CHANGELOG.md": CHANGELOG,
+        "src/measured.ts": "old",
+        "test/behind.test.ts": "old",
+      }, []);
+      const head = commit("one test file", { "test/behind.test.ts": "new" }, [branched]);
+      const base = commit("later next", {
+        "CHANGELOG.md": CHANGELOG.replace("Summary sentence.", "Later summary."),
+        "src/measured.ts": "later",
+      }, [branched]);
+      const result = Bun.spawnSync(
+        [process.execPath, resolve(import.meta.dir, "../../scripts/changelog-fragments.ts"), "check"],
+        {
+          cwd,
+          env: {
+            ...env,
+            GITHUB_EVENT_NAME: "pull_request",
+            GITHUB_HEAD_REF: "test/behind",
+            CHANGELOG_BASE: base,
+            CHANGELOG_BASE_REF: "next",
+            CHANGELOG_HEAD: head,
+            CHANGELOG_PR_BODY: "",
+          },
+        },
+      );
+      expect(result.stderr.toString()).not.toContain("only release/* branches edit CHANGELOG.md");
+      expect(result.stderr.toString()).not.toContain("a change under src/ needs one .changes/<slug>.md fragment");
+      expect(result.stdout.toString()).toContain("no src/ change");
+      expect(result.exitCode).toBe(0);
+    } finally {
+      rmSync(cwd, { recursive: true, force: true });
+    }
+  });
+});
