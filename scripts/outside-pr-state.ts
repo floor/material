@@ -200,6 +200,242 @@ async function list<T>(api: Request, path: string, runs = false): Promise<T[]> {
   }
 }
 
+const OPEN_PAGE = 50;
+const CLOSED_PAGE = 30;
+const NESTED_PAGE = 100;
+const GREETING_AGE_MS = 20 * 60_000;
+
+const SWEEP_PULL_FIELDS = `
+  number updatedAt createdAt title body isDraft state merged mergedAt closedAt
+  author { login __typename }
+  authorAssociation
+  baseRefName
+  baseRepository { nameWithOwner }
+  headRefName headRefOid
+  headRepository { databaseId fullDatabaseId nameWithOwner }
+  labels(first: ${NESTED_PAGE}) { pageInfo { hasNextPage } nodes { name } }
+  comments(first: ${NESTED_PAGE}) {
+    pageInfo { hasNextPage }
+    nodes { databaseId fullDatabaseId body createdAt author { login __typename } }
+  }
+  reviews(first: ${NESTED_PAGE}) {
+    pageInfo { hasNextPage }
+    nodes { body createdAt submittedAt state commit { oid } author { login __typename } }
+  }
+  commits(first: ${NESTED_PAGE}) {
+    totalCount
+    pageInfo { hasNextPage }
+    nodes {
+      commit {
+        oid message authoredDate committedDate
+        author { name date user { login } }
+        committer { name date user { login } }
+        status { contexts { context state description } }
+        checkSuites(first: ${NESTED_PAGE}) { pageInfo { hasNextPage } }
+      }
+    }
+  }
+  closingIssuesReferences(first: 10) {
+    pageInfo { hasNextPage }
+    nodes { number repository { nameWithOwner } }
+  }
+  mergeable
+  mergeCommit { oid }
+  potentialMergeCommit { oid }
+`;
+
+interface GraphqlPage<T> {
+  pageInfo?: { hasNextPage?: boolean };
+  nodes?: T[];
+  totalCount?: number;
+}
+
+interface GraphqlActor { login?: string; __typename?: string }
+interface GraphqlSweepPull {
+  number?: number;
+  updatedAt?: string;
+  createdAt?: string;
+  title?: string;
+  body?: string;
+  isDraft?: boolean;
+  state?: string;
+  merged?: boolean;
+  mergedAt?: string | null;
+  closedAt?: string | null;
+  author?: GraphqlActor | null;
+  authorAssociation?: string;
+  baseRefName?: string;
+  baseRepository?: { nameWithOwner?: string } | null;
+  headRefName?: string;
+  headRefOid?: string;
+  headRepository?: { databaseId?: number; fullDatabaseId?: string | number; nameWithOwner?: string } | null;
+  labels?: GraphqlPage<{ name?: string }>;
+  comments?: GraphqlPage<{ databaseId?: number; fullDatabaseId?: string | number; body?: string; createdAt?: string; author?: GraphqlActor | null }>;
+  reviews?: GraphqlPage<{ body?: string; createdAt?: string; submittedAt?: string | null; state?: string; commit?: { oid?: string } | null; author?: GraphqlActor | null }>;
+  commits?: GraphqlPage<{ commit?: {
+    oid?: string;
+    message?: string;
+    authoredDate?: string;
+    committedDate?: string;
+    author?: { name?: string | null; date?: string; user?: { login?: string } | null } | null;
+    committer?: { name?: string | null; date?: string; user?: { login?: string } | null } | null;
+    status?: { contexts?: { context?: string; state?: string; description?: string | null }[] } | null;
+    checkSuites?: GraphqlPage<unknown>;
+  } }>;
+  closingIssuesReferences?: GraphqlPage<{ number?: number; repository?: { nameWithOwner?: string } }>;
+  mergeable?: string;
+  mergeCommit?: { oid?: string } | null;
+  potentialMergeCommit?: { oid?: string } | null;
+}
+
+interface SweepDetail {
+  pr: Pull;
+  comments: Comment[];
+  reviews: Review[];
+  commits: Commit[];
+  statuses: StatusRow[];
+  overflow: boolean;
+}
+
+function actorUser(actor: GraphqlActor | null | undefined): { login: string; type: string } {
+  return { login: actor?.login ?? "", type: actor?.__typename === "Bot" ? "Bot" : "User" };
+}
+
+function repoId(repo: GraphqlSweepPull["headRepository"]): number | null {
+  const raw = repo?.fullDatabaseId ?? repo?.databaseId;
+  const id = typeof raw === "number" ? raw : typeof raw === "string" && raw.trim() ? Number(raw) : NaN;
+  return Number.isSafeInteger(id) ? id : null;
+}
+
+function pageOverflow(page: GraphqlPage<unknown> | undefined): boolean {
+  return page?.pageInfo?.hasNextPage === true;
+}
+
+function lowerStatus(state: string | undefined): string {
+  return (state ?? "").toLowerCase();
+}
+
+export function decisionInputsFromGraphql(node: GraphqlSweepPull) {
+  const commits = (node.commits?.nodes ?? []).map(entry => {
+    const commit = entry.commit ?? {};
+    return {
+      sha: commit.oid ?? "",
+      author: commit.author?.user?.login ? { login: commit.author.user.login } : null,
+      committer: commit.committer?.user?.login ? { login: commit.committer.user.login } : null,
+      commit: {
+        message: commit.message ?? "",
+        author: { name: commit.author?.name ?? null, date: commit.author?.date ?? commit.authoredDate },
+        committer: { name: commit.committer?.name ?? null, date: commit.committer?.date ?? commit.committedDate },
+      },
+    } satisfies Commit;
+  });
+  const comments: Comment[] = (node.comments?.nodes ?? []).map(comment => ({
+    id: Number(comment.fullDatabaseId ?? comment.databaseId ?? 0) || undefined,
+    user: actorUser(comment.author),
+    body: comment.body ?? "",
+    created_at: comment.createdAt ?? "",
+  }));
+  const reviews: Review[] = (node.reviews?.nodes ?? []).map(review => ({
+    user: actorUser(review.author),
+    body: review.body ?? "",
+    created_at: review.createdAt ?? review.submittedAt ?? "",
+    submitted_at: review.submittedAt ?? review.createdAt ?? "",
+    state: review.state ?? "",
+    commit_id: review.commit?.oid ?? "",
+  }));
+  const mergeable = node.mergeable === "MERGEABLE" ? true : node.mergeable === "CONFLICTING" ? false : null;
+  const mergeSha = node.merged ? node.mergeCommit?.oid : node.potentialMergeCommit?.oid;
+  const headId = repoId(node.headRepository);
+  const pr: Pull = {
+    number: node.number ?? 0,
+    user: actorUser(node.author),
+    author_association: node.authorAssociation ?? "",
+    state: node.state === "OPEN" ? "open" : "closed",
+    draft: Boolean(node.isDraft),
+    commits: node.commits?.totalCount ?? commits.length,
+    created_at: node.createdAt ?? "",
+    labels: (node.labels?.nodes ?? []).map(label => ({ name: label.name ?? "" })),
+    base: { ref: node.baseRefName, repo: { full_name: node.baseRepository?.nameWithOwner ?? repository } },
+    head: {
+      sha: node.headRefOid ?? "",
+      ref: node.headRefName ?? "",
+      repo: node.headRepository
+        ? { id: headId ?? 0, full_name: node.headRepository.nameWithOwner }
+        : null,
+    },
+    body: node.body ?? "",
+    title: node.title ?? "",
+    closingIssuesReferences: (node.closingIssuesReferences?.nodes ?? [])
+      .filter(issue => typeof issue.number === "number" && (!issue.repository?.nameWithOwner || issue.repository.nameWithOwner === repository))
+      .map(issue => issue.number!),
+    merged: Boolean(node.merged),
+    merged_at: node.mergedAt ?? null,
+    closed_at: node.closedAt ?? null,
+    merge_commit_sha: typeof mergeSha === "string" ? mergeSha : null,
+    mergeable,
+  };
+  const headCommit = (node.commits?.nodes ?? []).map(entry => entry.commit).find(commit => commit?.oid === pr.head.sha)
+    ?? node.commits?.nodes?.at(-1)?.commit;
+  const statuses: StatusRow[] = (headCommit?.status?.contexts ?? []).map(row => ({
+    context: row.context ?? "",
+    state: lowerStatus(row.state),
+    description: row.description ?? "",
+  }));
+  const overflow = pageOverflow(node.comments) || pageOverflow(node.reviews) || pageOverflow(node.commits)
+    || pageOverflow(headCommit?.checkSuites) || pageOverflow(node.labels) || pageOverflow(node.closingIssuesReferences);
+  return { pr, comments, reviews, commits, statuses, overflow };
+}
+
+async function graphqlSweepPage(
+  api: Request,
+  states: string[],
+  first: number,
+  after: string | null,
+): Promise<{ nodes: GraphqlSweepPull[]; hasNextPage: boolean; endCursor: string | null } | null> {
+  const [owner, name] = repository.split("/");
+  const data = await graphql(api, `
+    query($owner: String!, $name: String!, $states: [PullRequestState!], $first: Int!, $after: String) {
+      repository(owner: $owner, name: $name) {
+        pullRequests(states: $states, first: $first, after: $after, orderBy: { field: UPDATED_AT, direction: DESC }) {
+          pageInfo { hasNextPage endCursor }
+          nodes { ${SWEEP_PULL_FIELDS} }
+        }
+      }
+    }
+  `, { owner, name, states, first, after });
+  const connection = data?.repository?.pullRequests;
+  if (!connection || !Array.isArray(connection.nodes)) return null;
+  return {
+    nodes: connection.nodes,
+    hasNextPage: Boolean(connection.pageInfo?.hasNextPage),
+    endCursor: connection.pageInfo?.endCursor ?? null,
+  };
+}
+
+async function loadGraphqlSweep(api: Request): Promise<SweepDetail[] | null> {
+  const details: SweepDetail[] = [];
+  const readPages = async (states: string[], first: number, limit: number) => {
+    let after: string | null = null;
+    let taken = 0;
+    for (;;) {
+      const page = await graphqlSweepPage(api, states, first, after);
+      if (!page) return false;
+      for (const node of page.nodes) {
+        const mapped = decisionInputsFromGraphql(node);
+        if (states.includes("CLOSED") && mapped.pr.user.type === "Bot") continue;
+        details.push(mapped);
+        taken++;
+        if (taken >= limit) return true;
+      }
+      if (!page.hasNextPage || !page.endCursor) return true;
+      after = page.endCursor;
+    }
+  };
+  if (!await readPages(["OPEN"], OPEN_PAGE, Number.POSITIVE_INFINITY)) return null;
+  if (!await readPages(["CLOSED", "MERGED"], CLOSED_PAGE, CLOSED_PAGE)) return null;
+  return details;
+}
+
 // Check payloads and workflow runs can have an empty pull_requests array
 // for forks. Select by exact head, including any other PR sharing its status.
 async function targets(api: Request, event: string, data: Delivery): Promise<Pull[]> {
@@ -219,19 +455,17 @@ async function targets(api: Request, event: string, data: Delivery): Promise<Pul
   }
   if (event !== "schedule" && event !== "push" && !sha) return [];
   const pulls = await list<Pull>(api, "pulls?state=open");
-  const selected = pulls.filter(pr => event === "schedule" || event === "push" || pr.head.sha === sha);
-  if (closed) selected.push(closed);
-  if (event === "schedule") {
-    // Recover a closing signal that waited for approval or arrived before the
-    // workflow could run: inspect the most recently updated closed pull requests.
-    const response = await api("pulls?state=closed&sort=updated&direction=desc&per_page=30");
-    if (!response.ok) throw new Error(`GET pulls?state=closed returned ${response.status}`);
-    const recent = await response.json();
-    if (!Array.isArray(recent)) throw new Error("GET pulls?state=closed did not return an array");
-    for (const pr of recent as Pull[]) {
-      if (pr.user?.type === "Bot") continue;
-      if (!selected.some(existing => existing.number === pr.number)) selected.push(pr);
-    }
+  const selected = [...pulls];
+  if (closed && !selected.some(existing => existing.number === closed.number)) selected.push(closed);
+  // Recover a closing signal that waited for approval or arrived before the
+  // workflow could run: inspect the most recently updated closed pull requests.
+  const response = await api("pulls?state=closed&sort=updated&direction=desc&per_page=30");
+  if (!response.ok) throw new Error(`GET pulls?state=closed returned ${response.status}`);
+  const recent = await response.json();
+  if (!Array.isArray(recent)) throw new Error("GET pulls?state=closed did not return an array");
+  for (const pr of recent as Pull[]) {
+    if (pr.user?.type === "Bot") continue;
+    if (!selected.some(existing => existing.number === pr.number)) selected.push(pr);
   }
   return selected;
 }
@@ -241,15 +475,24 @@ const pendingReview = "Awaiting three independent approvals and green CI";
 const passedReview = "Review requirements met";
 const sha40 = /^[0-9a-f]{40}$/i;
 
-async function status(api: Request, sha: string, passed: boolean, description?: string) {
+type StatusRow = { context: string; state: string; description?: string | null };
+
+async function status(api: Request, sha: string, passed: boolean, description?: string, known?: StatusRow[]) {
   const state = passed ? "success" : "pending";
   const text = description ?? (passed ? passedReview : pendingReview);
-  const prior = await list<{ context: string; state: string; description?: string | null }>(api, "commits/" + sha + "/statuses");
+  const prior = known ?? await list<StatusRow>(api, "commits/" + sha + "/statuses");
   const current = prior.find(s => s.context === context);
-  if (current?.state === state && (current.description ?? "") === text) return;
+  if (current?.state === state && (current.description ?? "") === text) return current;
   await api("statuses/" + sha, "POST", {
     state, context, description: text,
   });
+  return { context, state, description: text };
+}
+
+function statusIsRight(prior: StatusRow[] | undefined, passed: boolean, description: string): boolean {
+  const current = prior?.find(row => row.context === context);
+  const state = passed ? "success" : "pending";
+  return current?.state === state && (current.description ?? "") === description;
 }
 
 interface GitCommit {
@@ -333,13 +576,16 @@ async function noChangeDescription(
   reviews: Review[],
   comments: Comment[],
   runs: Run[],
+  tipCache: { tip?: string | null; commit?: GitCommit | null } = {},
 ): Promise<string | null> {
   if (pr.base.ref !== "next" || pr.draft || pr.state !== "open") return null;
   if (!ciGreen(pr, runs) || changesRequested(pr, reviews, comments)) return null;
   if (pr.mergeable === false) return null;
-  const tipResponse = await readOk(api, "git/ref/heads/next");
-  if (!tipResponse) return null;
-  const tip = (await tipResponse.json() as { object?: { sha?: string } }).object?.sha;
+  if (tipCache.tip === undefined) {
+    const tipResponse = await readOk(api, "git/ref/heads/next");
+    tipCache.tip = tipResponse ? ((await tipResponse.json() as { object?: { sha?: string } }).object?.sha ?? null) : null;
+  }
+  const tip = tipCache.tip;
   if (!tip || !sha40.test(tip)) return null;
 
   let mergeSha = typeof pr.merge_commit_sha === "string" ? pr.merge_commit_sha : "";
@@ -350,10 +596,14 @@ async function noChangeDescription(
   if (!sha40.test(mergeSha)) return null;
 
   const mergeResponse = await readOk(api, "git/commits/" + mergeSha);
-  const tipCommitResponse = await readOk(api, "git/commits/" + tip);
-  if (!mergeResponse || !tipCommitResponse) return null;
+  if (!mergeResponse) return null;
+  if (tipCache.commit === undefined) {
+    const tipCommitResponse = await readOk(api, "git/commits/" + tip);
+    tipCache.commit = tipCommitResponse ? await tipCommitResponse.json() as GitCommit : null;
+  }
+  if (!tipCache.commit) return null;
   const merge = await mergeResponse.json() as GitCommit;
-  const tipCommit = await tipCommitResponse.json() as GitCommit;
+  const tipCommit = tipCache.commit;
   const parents = (merge.parents ?? []).map(parent => parent.sha);
   if (parents[0] !== tip || parents[1] !== pr.head.sha) return null;
   const mergeTree = commitTree(merge);
@@ -569,12 +819,17 @@ interface ClaimDetail {
   runs: Run[];
 }
 
-async function loadClaimDetail(api: Request, pr: Pull, now: number): Promise<ClaimDetail> {
+async function loadClaimDetail(api: Request, pr: Pull, now: number, cached?: SweepDetail): Promise<ClaimDetail> {
+  const overflow = cached?.overflow === true;
   const [reviews, comments, runs, commits] = await Promise.all([
-    list<Review>(api, `pulls/${pr.number}/reviews`),
-    list<Comment>(api, `issues/${pr.number}/comments`),
+    overflow || !cached ? list<Review>(api, `pulls/${pr.number}/reviews`) : Promise.resolve(cached.reviews),
+    overflow || !cached ? list<Comment>(api, `issues/${pr.number}/comments`) : Promise.resolve(cached.comments),
+    // GraphQL CheckRun has no workflow path, event, display title, head
+    // repository, head branch or pull requests. WorkflowRun has no conclusion,
+    // head SHA, head branch, head repository or pull requests. CheckSuite
+    // repository is not the workflow run head repository. Keep REST runs.
     list<Run>(api, `actions/runs?event=pull_request&head_sha=${pr.head.sha}`, true),
-    list<Commit>(api, `pulls/${pr.number}/commits`),
+    overflow || !cached ? list<Commit>(api, `pulls/${pr.number}/commits`) : Promise.resolve(cached.commits),
   ]);
   const result = outsideStateDetails(pr, reviews, comments, runs, commits, now)!;
   return { pr, result, reviews, comments, commits, runs };
@@ -780,8 +1035,18 @@ async function updateQueue(api: Request, queue: Queue, changes: Map<number, stri
   if (body !== queue.body) await api("issues/" + queue.number, "PATCH", { body });
 }
 
+function agedForGreeting(pr: Pull, now: number): boolean {
+  const created = Date.parse(pr.created_at);
+  return Number.isFinite(created) && now - created > GREETING_AGE_MS;
+}
+
 export async function reconcile(api: Request, event: string, data: Delivery, now = Date.now()) {
-  const pulls = await targets(api, event, data);
+  const run = data.workflow_run;
+  if (run && !((run.path === signal && ["pull_request", "pull_request_review"].includes(run.event)) ||
+    (run.path === ci && run.event === "pull_request"))) return;
+  const swept = await loadGraphqlSweep(api);
+  const sweepByNumber = new Map((swept ?? []).map(detail => [detail.pr.number, detail]));
+  const pulls = swept ? swept.map(detail => detail.pr) : await targets(api, event, data);
   const changes = new Map<number, string>();
   const errors: string[] = [];
   const members = new Set(pulls.filter(pr => pr.state === "open" && !isOutsideContributor(pr)).map(pr => pr.head.sha));
@@ -791,7 +1056,7 @@ export async function reconcile(api: Request, event: string, data: Delivery, now
   for (const pr of external) members.delete(pr.head.sha);
   for (const sha of members) {
     try {
-      await status(api, sha, true);
+      await status(api, sha, true, undefined, sweepByNumber.get(pulls.find(pr => pr.head.sha === sha)?.number ?? 0)?.statuses);
     } catch (error) {
       errors.push(`status ${sha.slice(0, 12)}: ${errorMessage(error)}`);
     }
@@ -807,19 +1072,23 @@ export async function reconcile(api: Request, event: string, data: Delivery, now
       errors.push(`PR #${pr.number} carried thanks: ${errorMessage(error)}`);
     }
   }
-  if (!external.length && event !== "schedule") {
+  if (!external.length && event !== "schedule" && !swept) {
     if (errors.length) throw new Error(`Reconcile completed with ${errors.length} error(s):\n${errors.join("\n")}`);
     return;
   }
   const queue = await provision(api);
-  const openPulls = await list<Pull>(api, "pulls?state=open");
+  const openPulls = pulls.filter(pr => pr.state === "open");
   const details = new Map<number, ClaimDetail>();
-  const heads = new Map<string, { passed: boolean; description?: string }>();
+  const heads = new Map<string, { passed: boolean; description?: string; statuses?: StatusRow[] }>();
   const landedIssues = new Set<number>();
+  const tipCache: { tip?: string | null; commit?: GitCommit | null } = {};
   for (const candidate of external) {
     const n = candidate.number;
     try {
-      const pr: Pull = await (await api("pulls/" + n)).json();
+      const cached = sweepByNumber.get(n);
+      const pr: Pull = cached && !cached.overflow
+        ? cached.pr
+        : await (await api("pulls/" + n)).json();
       if (!outside(pr) || pr.head.sha !== candidate.head.sha) continue;
       if (pr.state !== "open") {
         changes.set(n, "");
@@ -833,17 +1102,16 @@ export async function reconcile(api: Request, event: string, data: Delivery, now
         continue;
       }
       let movedToNext = false;
-      if (shouldMoveToNext(pr, repository)) {
+      const aged = agedForGreeting(pr, now);
+      if (aged && shouldMoveToNext(pr, repository)) {
         movedToNext = await moveToNext(api, pr, repository);
         if (movedToNext) pr.base = { ...pr.base, ref: "next" };
       }
-      if (event === "schedule") {
-        await greetPull(api, pr, async () => {
-          const context = await collectReservations(api, pr, openPulls, repository);
-          return { ...context, movedToNext };
-        });
+      const detail = await loadClaimDetail(api, pr, now, cached);
+      if (aged) {
+        const reservations = await collectReservations(api, pr, openPulls, repository);
+        await greetPull(api, pr, { ...reservations, movedToNext, comments: detail.comments });
       }
-      const detail = await loadClaimDetail(api, pr, now);
       if (detail.result.state === "waiting-on-author") {
         const lastActivity = lastAuthorActivityAt(pr, detail.comments, detail.reviews, detail.commits, now);
         const waited = waitingMsSinceActivity(detail.result.waitingPeriods, lastActivity, now);
@@ -852,15 +1120,27 @@ export async function reconcile(api: Request, event: string, data: Delivery, now
       details.set(n, detail);
       const result = detail.result;
       const sha = pr.head.sha;
-      const noChange = result.state === "ready-to-merge"
-        ? null
-        : await noChangeDescription(api, pr, detail.reviews, detail.comments, detail.runs);
-      const passed = result.state === "ready-to-merge" || Boolean(noChange);
-      const description = result.state === "ready-to-merge" ? passedReview : (noChange ?? pendingReview);
+      const known = cached?.statuses;
+      const current = known?.find(row => row.context === context)
+        ?? (known ? undefined : (await list<StatusRow>(api, "commits/" + sha + "/statuses")).find(row => row.context === context));
+      const ready = result.state === "ready-to-merge";
+      const green = ciGreen(pr, detail.runs);
+      const desiredIfKnown = ready ? passedReview : pendingReview;
+      const alreadyRight = ready
+        ? statusIsRight(current ? [current] : known, true, passedReview)
+        : !green && statusIsRight(current ? [current] : known, false, pendingReview);
+      let noChange: string | null = null;
+      if (!ready && green && current?.state === "success" && (current.description ?? "").includes("no change to next")) {
+        noChange = current.description ?? null;
+      } else if (!ready && green && !alreadyRight) {
+        noChange = await noChangeDescription(api, pr, detail.reviews, detail.comments, detail.runs, tipCache);
+      }
+      const passed = ready || Boolean(noChange);
+      const description = ready ? passedReview : (noChange ?? desiredIfKnown);
       const prior = heads.get(sha);
       heads.set(sha, prior
-        ? { passed: prior.passed && passed, description: prior.passed && passed ? (prior.description ?? description) : pendingReview }
-        : { passed, description });
+        ? { passed: prior.passed && passed, description: prior.passed && passed ? (prior.description ?? description) : pendingReview, statuses: known ?? prior.statuses }
+        : { passed, description, statuses: known });
       const labels = ["outside/" + result.state];
       changes.set(n, `- #${n} — ${labels.join(" ")}`);
       await label(api, pr, labels);
@@ -871,12 +1151,12 @@ export async function reconcile(api: Request, event: string, data: Delivery, now
   await reconcileClaims(api, openPulls, details, now, errors, landedIssues);
   for (const [sha, head] of heads) {
     try {
-      await status(api, sha, head.passed, head.passed ? head.description : pendingReview);
+      await status(api, sha, head.passed, head.passed ? head.description : pendingReview, head.statuses);
     } catch (error) {
       errors.push(`status ${sha.slice(0, 12)}: ${errorMessage(error)}`);
     }
   }
-  await updateQueue(api, queue, changes, event === "schedule");
+  await updateQueue(api, queue, changes, true);
   if (errors.length) throw new Error(`Reconcile completed with ${errors.length} error(s):\n${errors.join("\n")}`);
 }
 

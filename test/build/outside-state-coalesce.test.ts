@@ -100,7 +100,7 @@ function queueIssue(body: string) {
   };
 }
 
-function graphqlPull(pr: ReturnType<typeof pull>, comments: Comment[], reviews: Review[], overflow: SweepOpts) {
+function graphqlPull(pr: ReturnType<typeof pull>, comments: Comment[], reviews: Review[], overflow: SweepOpts, statuses: Status[] = []) {
   const page = (nodes: unknown[], overflowed: boolean) => ({
     pageInfo: { hasNextPage: overflowed, endCursor: overflowed ? "more" : null },
     nodes,
@@ -151,7 +151,11 @@ function graphqlPull(pr: ReturnType<typeof pull>, comments: Comment[], reviews: 
         author: { name: "Contributor", user: { login: user.login } },
         committer: { name: "Contributor", user: { login: user.login } },
         checkSuites: page([], overflow.overflowChecks === pr.number),
-        status: { contexts: [] },
+        status: { contexts: statuses.map(row => ({
+          context: row.context,
+          state: row.state.toUpperCase(),
+          description: row.description ?? "",
+        })) },
       },
     }], overflow.overflowCommits === pr.number),
     closingIssuesReferences: page([], false),
@@ -182,7 +186,7 @@ function sweepFixture(opts: SweepOpts = {}) {
         const closedQuery = (variables?.states ?? []).some(state => state === "CLOSED" || state === "MERGED")
           || /states:\s*\[(?:CLOSED|MERGED)/.test(query);
         const nodes = (closedQuery ? closed : pulls).map(pr =>
-          graphqlPull(pr, comments[pr.number] ?? [], reviews[pr.number] ?? [], opts));
+          graphqlPull(pr, comments[pr.number] ?? [], reviews[pr.number] ?? [], opts, statuses[pr.head.sha] ?? []));
         return Response.json({
           data: {
             repository: {
@@ -418,7 +422,11 @@ describe("outside state coalesce", () => {
         }],
       },
       statuses: {
-        [pr.head.sha]: [{ context: "three-lab-review", state: "pending", description: pendingReview }],
+        [pr.head.sha]: [{
+          context: "three-lab-review",
+          state: "success",
+          description: "no change to next at cccccccccccc: code already there",
+        }],
       },
       labelsReady: true,
       queueBody: "Maintainers follow up.\n<!-- outside-queue:start -->\n- #42 — outside/needs-review\n<!-- outside-queue:end -->",
