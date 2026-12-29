@@ -36,6 +36,13 @@ export interface TopAppBarConfig {
    */
   title?: string;
 
+  /**
+   * Heading level of the title, `<h1>` to `<h6>`, for a bar on a page that
+   * already has its title. The type style does not depend on it.
+   * @default 1
+   */
+  headingLevel?: 1 | 2 | 3 | 4 | 5 | 6;
+
   /** Supporting text below the title in the small, medium, large and flexible app bars. */
   subtitle?: string;
 
@@ -130,6 +137,9 @@ export interface TopAppBarComponent extends ElementComponent {
    * @returns {TopAppBarComponent} TopAppBarComponent instance for chaining
    */
   setTitle(title: string): this;
+
+  /** Sets the heading level of the title; any other value gives 1. */
+  setHeadingLevel(level: NonNullable<TopAppBarConfig["headingLevel"]>): this;
 
   /** Updates the subtitle. Empty text hides the subtitle. */
   setSubtitle(subtitle: string): this;

@@ -3061,6 +3061,17 @@
       "ElementComponent"
     ]
   },
+  "TopAppBarConfig.headingLevel": {
+    "kind": "union",
+    "members": [
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+      "6"
+    ]
+  },
   "TopAppBarConfig.insetLayout": {
     "kind": "union",
     "members": [
