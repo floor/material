@@ -51,8 +51,8 @@ export interface AttributeSpec<C> {
   default?: boolean;
   /** Config key the attribute feeds at creation. Omitted: the attribute is not passed to the factory. */
   config?: string;
-  /** Applies a change after creation. Omitted: the component is recreated. */
-  update?: (component: C, value: AttributeValue, host: HTMLElement) => void;
+  /** Applies a change after creation. Omitted, or when it returns false: the component is recreated. */
+  update?: (component: C, value: AttributeValue, host: HTMLElement) => unknown;
 }
 
 export interface PropertySpec<C> {
@@ -693,8 +693,12 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
       // A default no longer moves a dirty state; a reset reads it again.
       if (this.#dirty && backing.has(name)) return;
       if (attribute.update) {
-        this.#quietly(() => attribute.update?.(this.component as C, read(this, name, attribute.type), this));
-        this.#syncForm();
+        let updated: unknown;
+        this.#quietly(() => {
+          updated = attribute.update?.(this.component as C, read(this, name, attribute.type), this);
+        });
+        if (updated === false) this.#rebuild(true);
+        else this.#syncForm();
       } else {
         this.#rebuild(true);
       }
