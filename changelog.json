@@ -1,30 +1,12 @@
 {
-  "version": "3.23.17",
+  "version": "3.23.19",
   "date": "2026-12-29",
   "entries": [
     {
       "type": "Fixed",
-      "component": "SSR",
-      "summary": "Solid and React preserve edits to text fields, checkboxes and selects during hydration. Later app writes still apply.",
-      "pr": 2358
-    },
-    {
-      "type": "Fixed",
-      "component": "Text field",
-      "summary": "Svelte hydration keeps edits made before mounting, including text and caret position, and updates the binding.",
-      "pr": 2355
-    },
-    {
-      "type": "Fixed",
-      "component": "Text field",
-      "summary": "Vue keeps text and the caret through hydration and updates the bound model once.",
-      "pr": 2357
-    },
-    {
-      "type": "Changed",
-      "component": "Components",
-      "summary": "Contributor workflows, tests and release tooling were updated; apart from the README, only the fixes change the package.",
-      "pr": 2441
+      "component": "Progress",
+      "summary": "Updating an indeterminate indicator no longer exposes a numeric accessibility value.",
+      "pr": 2363
     }
   ]
 }
