@@ -24,6 +24,11 @@ const fragment = (path: string, section: Fragment["section"], text: string, migr
   ...(migration === undefined ? {} : { migration }),
 });
 
+const stderrOf = (result: ReturnType<typeof Bun.spawnSync>): string => {
+  if (result.stderr === undefined) throw new Error("expected stderr from changelog:check");
+  return result.stderr.toString();
+};
+
 const CHANGELOG = [
   "# Changelog",
   "",
@@ -714,8 +719,8 @@ describe("a pull request behind its base", () => {
           },
         },
       );
-      expect(result.stderr.toString()).not.toContain("only release/* branches edit CHANGELOG.md");
-      expect(result.stderr.toString()).not.toContain("a change under src/ needs one .changes/<slug>.md fragment");
+      expect(stderrOf(result)).not.toContain("only release/* branches edit CHANGELOG.md");
+      expect(stderrOf(result)).not.toContain("a change under src/ needs one .changes/<slug>.md fragment");
       expect(result.stdout.toString()).toContain("no src/ change");
       expect(result.exitCode).toBe(0);
     } finally {
@@ -768,7 +773,7 @@ describe("a pull request behind its base", () => {
         },
       );
       expect(result.exitCode).toBe(1);
-      expect(result.stderr.toString()).toContain("only release/* branches edit CHANGELOG.md");
+      expect(stderrOf(result)).toContain("only release/* branches edit CHANGELOG.md");
     } finally {
       rmSync(cwd, { recursive: true, force: true });
     }
@@ -817,7 +822,7 @@ describe("a pull request behind its base", () => {
         },
       );
       expect(result.exitCode).toBe(1);
-      expect(result.stderr.toString()).toContain("no merge base");
+      expect(stderrOf(result)).toContain("no merge base");
     } finally {
       rmSync(cwd, { recursive: true, force: true });
     }
@@ -867,7 +872,7 @@ describe("a pull request behind its base", () => {
           },
         },
       );
-      expect(result.stderr.toString()).toBe("");
+      expect(stderrOf(result)).toBe("");
       expect(result.exitCode).toBe(0);
       expect(result.stdout.toString()).toContain("release branch");
     } finally {
