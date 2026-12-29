@@ -444,7 +444,9 @@ describe("outside state coalesce", () => {
     const intake = YAML.parse(await Bun.file(".github/workflows/outside-intake.yml").text());
     const state = YAML.parse(await Bun.file(".github/workflows/outside-pr-state.yml").text());
     expect(intake.concurrency).toEqual({ group: "outside-pr-writes", queue: "max", "cancel-in-progress": false });
-    expect(state.concurrency).toEqual({ group: "outside-pr-state", "cancel-in-progress": false });
+    expect(state.concurrency["cancel-in-progress"]).toBe(false);
+    expect(String(state.concurrency.group)).toContain("'outside-pr-state'");
+    expect(String(state.concurrency.group)).toContain("outside-pr-state-skip-");
     expect(state.concurrency.group).not.toBe(intake.concurrency.group);
     expect(state.concurrency).not.toHaveProperty("queue");
   });
