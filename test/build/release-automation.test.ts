@@ -2581,7 +2581,7 @@ describe("derived changelog notes on patch backport and weekly minor routes", ()
       });
       expect(res.ok).toBe(false);
       expect(res.pushed).toBe(false);
-      if (res.ok) throw new Error("expected failure");
+      if (!("detail" in res)) throw new Error("expected failure");
       expect(res.detail).toContain(".changes/413.md");
       expect(res.detail.trim().split("\n").length).toBe(1);
     } finally {
