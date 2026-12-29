@@ -11,6 +11,7 @@ import {
   type MergeEvidenceRules,
 } from "../../scripts/merge-evidence";
 import { gateOfJob } from "../../scripts/gate-log";
+import { labsNamedInFreeformAgent } from "../../scripts/main-ci-proof";
 
 const root = resolve(import.meta.dir, "../..");
 const rules = JSON.parse(readFileSync(resolve(root, ".github/merge-evidence-rules.json"), "utf8")) as MergeEvidenceRules;
@@ -322,5 +323,15 @@ describe("merge-evidence own PR carrying outside free-form Agent line", () => {
     const result = await verifyEvidence(makeOwnCarryInput(teamFreeform, { reviewerModel: "Claude Opus 5.6" }));
     expect(result.ok).toBe(false);
     expect(result.refused.join("\n")).toMatch(/555555555555.*Agent trailer/i);
+  });
+
+  test("labsNamedInFreeformAgent recognises ChatGPT, Codex, and known names directly followed by digits without matching ordinary words", () => {
+    expect(labsNamedInFreeformAgent("ChatGPT")).toEqual(["openai"]);
+    expect(labsNamedInFreeformAgent("Codex CLI")).toEqual(["openai"]);
+    expect(labsNamedInFreeformAgent("GPT5")).toEqual(["openai"]);
+    expect(labsNamedInFreeformAgent("Grok4")).toEqual(["xai"]);
+    expect(labsNamedInFreeformAgent("Claude4")).toEqual(["anthropic"]);
+    expect(labsNamedInFreeformAgent("Gemini3")).toEqual(["google"]);
+    expect(labsNamedInFreeformAgent("grokking codexing claudette geminis mistrals custom local helper")).toEqual([]);
   });
 });
