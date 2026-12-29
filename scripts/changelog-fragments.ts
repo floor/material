@@ -614,6 +614,17 @@ async function noteFragmentsByPullRequest(root: string): Promise<Map<number, str
   return byPullRequest;
 }
 
+const CLOSING_ISSUE_PATTERN = /\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s*:?\s*#([1-9]\d*)\b/gi;
+
+function closedIssueNumbers(text: string): number[] {
+  const issues = new Set<number>();
+  for (const match of text.matchAll(CLOSING_ISSUE_PATTERN)) {
+    const issue = Number(match[1]);
+    if (Number.isSafeInteger(issue) && issue > 0) issues.add(issue);
+  }
+  return [...issues].sort((a, b) => a - b);
+}
+
 /** Read-only per-merge report for the derived notes of the first-parent pull requests since the last release. */
 export async function pullRequestNoteReport(root: string, changelog: string): Promise<PullRequestNoteReport[]> {
   const previous = latestVersion(changelog);
@@ -623,6 +634,7 @@ export async function pullRequestNoteReport(root: string, changelog: string): Pr
   const range = since ? `${since}..HEAD` : "HEAD";
   const raw = await git(["log", "--merges", "--first-parent", "--format=%H%x00%P%x00%s%x00%b%x1e", range], { cwd: root, encoding: "utf8" });
   const existingNotes = await noteFragmentsByPullRequest(root);
+  const derivedByReference = new Map<number, number>();
   const report: PullRequestNoteReport[] = [];
   for (const record of raw.split("\x1e")) {
     const entry = record.replace(/^\n+/, "");
@@ -657,25 +669,37 @@ export async function pullRequestNoteReport(root: string, changelog: string): Pr
       report.push({ number, merge: sha, title, outcome: "skipped", reason: "no src/ change" });
       continue;
     }
+    const mergedMessages = await git(["log", "--format=%B", `${firstParent}..${sha}`], { cwd: root, encoding: "utf8" });
+    const closedIssues = closedIssueNumbers(`${subject}\n${body}\n${mergedMessages}`);
+    const references = [number, ...closedIssues];
     const noteFiles = changes.filter(change => !change.status.startsWith("D") && isFragment(change.path)).map(change => change.path);
-    for (const path of existingNotes.get(number) ?? []) {
-      if (!noteFiles.includes(path)) noteFiles.push(path);
+    for (const ref of references) {
+      for (const path of existingNotes.get(ref) ?? []) {
+        if (!noteFiles.includes(path)) noteFiles.push(path);
+      }
     }
     if (noteFiles.length > 0) {
       report.push({ number, merge: sha, title, outcome: "note-file", reason: noteFiles.join(", ") });
+      continue;
+    }
+    const releasedRef = references.find(ref =>
+      new RegExp(`\\(#${ref}\\)|(?:^|[^0-9])#${ref}(?:[^0-9]|$)`).test(changelog));
+    if (releasedRef !== undefined) {
+      report.push({ number, merge: sha, title, outcome: "skipped", reason: `already in CHANGELOG.md (#${releasedRef})` });
+      continue;
+    }
+    const duplicateRef = references.find(ref => derivedByReference.has(ref));
+    if (duplicateRef !== undefined) {
+      report.push({ number, merge: sha, title, outcome: "skipped", reason: `already covered by #${derivedByReference.get(duplicateRef)}` });
       continue;
     }
     if (!title) {
       report.push({ number, merge: sha, title, outcome: "cannot-derive", reason: `pull request #${number} has no readable title` });
       continue;
     }
-    const reference = new RegExp(`\\(#${number}\\)|(?:^|[^0-9])#${number}(?:[^0-9]|$)`);
-    if (reference.test(changelog)) {
-      report.push({ number, merge: sha, title, outcome: "skipped", reason: `already in CHANGELOG.md (#${number})` });
-      continue;
-    }
     try {
       const fragment = fragmentFromPullRequestTitle(title, number, srcPaths);
+      for (const ref of references) derivedByReference.set(ref, number);
       report.push({ number, merge: sha, title, outcome: "derived", fragment });
     } catch (error) {
       report.push({ number, merge: sha, title, outcome: "cannot-derive", reason: `pull request #${number} (merge ${sha.slice(0, 12)}, title ${JSON.stringify(title)}) cannot get a changelog note: ${error instanceof Error ? error.message : String(error)}` });

@@ -22,9 +22,9 @@
  */
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
-import { parseFragment } from "../changelog-fragments";
+import { FRAGMENT_DIR, fragmentFromPullRequestTitle, parseFragment } from "../changelog-fragments";
 import { releaseCommitSubject } from "../release-prepare";
 import { dispatchCiForReleaseBranch, prNumberFromUrl } from "./dispatch-ci";
 import { latestReleaseTag, refreshReleaseSize } from "./release-size";
@@ -593,6 +593,45 @@ export async function verifyBackportInReleaseBranch(
           comment: formatBackportCheckFailureComment(prNumber, target.version, target.branch, detail),
         };
       }
+    } else {
+      const srcDiff = await execGit(cwd, [
+        "diff",
+        "--name-only",
+        `${firstParent}..${commitSha}`,
+        "--",
+        "src/",
+      ]);
+      const srcPaths = srcDiff.stdout
+        ? srcDiff.stdout.split("\n").map((line) => line.trim()).filter(Boolean)
+        : [];
+      if (srcPaths.length > 0) {
+        const derivedPath = `${FRAGMENT_DIR}/${prNumber}.md`;
+        const stillInChanges = await execGit(cwd, ["cat-file", "-e", `${branchRef}:${derivedPath}`]);
+        if (stillInChanges.code !== 0) {
+          const changelogRes = await execGit(cwd, ["show", `${branchRef}:CHANGELOG.md`]);
+          const versionSection = changelogRes.code === 0
+            ? changelogSectionForVersion(changelogRes.stdout, target.version)
+            : "";
+          let derivedText: string | undefined;
+          try {
+            derivedText = fragmentFromPullRequestTitle(options.prTitle, prNumber, srcPaths).text;
+          } catch {
+            derivedText = undefined;
+          }
+          if (!derivedText || !versionSection.includes(derivedText)) {
+            const detail = `${target.branch} is missing derived changelog fragment ${derivedPath} for #${prNumber} (neither in .changes/ nor assembled under ## [${target.version}] in CHANGELOG.md).`;
+            return {
+              status: "fail",
+              ok: false,
+              reason: "missing-fragment",
+              version: target.version,
+              branch: target.branch,
+              detail,
+              comment: formatBackportCheckFailureComment(prNumber, target.version, target.branch, detail),
+            };
+          }
+        }
+      }
     }
   }
 
@@ -769,6 +808,38 @@ export async function runBackportInRepo(options: BackportRepoOptions): Promise<B
         issue: formatConflictIssue(prNumber, prTitle, target.version, target.branch, detail),
       };
     }
+  }
+
+  const pickedFilesRaw = await mustGit(cwd, ["diff", "--name-only", "HEAD~1", "HEAD"]);
+  const pickedFiles = pickedFilesRaw
+    ? pickedFilesRaw.split("\n").map((line) => line.trim()).filter(Boolean)
+    : [];
+  const pickedFragments = pickedFiles.filter((file) => file.startsWith(`${FRAGMENT_DIR}/`) && file.endsWith(".md"));
+  const pickedSrc = pickedFiles.filter((file) => file.startsWith("src/"));
+  if (pickedFragments.length === 0 && pickedSrc.length > 0) {
+    let derived: ReturnType<typeof fragmentFromPullRequestTitle>;
+    try {
+      derived = fragmentFromPullRequestTitle(prTitle, prNumber, pickedSrc);
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : String(error);
+      const detail = `Cannot derive a changelog note from #${prNumber} (${reason}); write .changes/${prNumber}.md with a Section: line and **Component**: summary (#${prNumber}), or update the pull request title.`;
+      return {
+        status: "prepare-failed",
+        ok: false,
+        kind: "prepare-failed",
+        version: target.version,
+        branch: target.branch,
+        pushed: false,
+        detail,
+        comment: formatConflictComment(prNumber, target.version, target.branch, detail),
+        issue: formatPrepareFailureIssue(prNumber, prTitle, target.version, target.branch, detail),
+      };
+    }
+    const derivedPath = `${FRAGMENT_DIR}/${prNumber}.md`;
+    await mkdir(join(cwd, FRAGMENT_DIR), { recursive: true });
+    await writeFile(join(cwd, derivedPath), `Section: ${derived.section}\n\n${derived.text}\n`, "utf8");
+    await mustGit(cwd, ["add", "--", derivedPath]);
+    await mustGit(cwd, ["commit", "--amend", "--no-edit"]);
   }
 
   let sizeLine: string | undefined;

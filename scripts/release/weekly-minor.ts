@@ -11,7 +11,7 @@
  *      with a release checklist in its body.
  */
 import assert from "node:assert/strict";
-import { FRAGMENT_DIR, parseFragment } from "../changelog-fragments";
+import { derivedPullRequestFragments, FRAGMENT_DIR, parseFragment } from "../changelog-fragments";
 import { dispatchCiForReleaseBranch, prNumberFromUrl } from "./dispatch-ci";
 import { latestReleaseTag, refreshReleaseSize } from "./release-size";
 import { publishSignedBranchForWorkflow, type PublishSignedBranch } from "./signed-commits";
@@ -140,31 +140,37 @@ export async function runWeeklyMinorInRepo(options: WeeklyMinorRepoOptions): Pro
 
   const entries = await readdir(join(cwd, FRAGMENT_DIR)).catch(() => [] as string[]);
   const fragments = entries.filter((name) => name.endsWith(".md")).sort();
-  if (fragments.length === 0) {
-    return {
-      status: "skipped",
-      ok: true,
-      skipped: true,
-      reason: `No .changes/*.md fragments on ${nextRef} since the last minor; skipping weekly minor cut for ${target.version}.`,
-      version: target.version,
-      branch: target.branch,
-    };
-  }
-
   const parsedFragments = await Promise.all(fragments.map(async (name) => {
     const path = join(FRAGMENT_DIR, name);
     return parseFragment(path, await readFile(join(cwd, path), "utf8"));
   }));
-  if (parsedFragments.every(({ section }) => section === "Fixed" || section === "Security")) {
+  const changelog = await readFile(join(cwd, "CHANGELOG.md"), "utf8").catch(() => "");
+  const derivedFragments = changelog ? await derivedPullRequestFragments(cwd, changelog) : [];
+  const allFragments = [...parsedFragments, ...derivedFragments];
+  if (allFragments.length === 0) {
     return {
       status: "skipped",
       ok: true,
       skipped: true,
-      reason: `Only fix or security fragments on ${nextRef}; skipping weekly minor cut for ${target.version}.`,
+      reason: `No .changes/*.md fragments or derivable src/ changes on ${nextRef} since the last minor; skipping weekly minor cut for ${target.version}.`,
       version: target.version,
       branch: target.branch,
     };
   }
+  if (allFragments.every(({ section }) => section === "Fixed" || section === "Security")) {
+    return {
+      status: "skipped",
+      ok: true,
+      skipped: true,
+      reason: `Only fix or security notes on ${nextRef}; skipping weekly minor cut for ${target.version}.`,
+      version: target.version,
+      branch: target.branch,
+    };
+  }
+  const reportedFragments = [
+    ...fragments,
+    ...derivedFragments.map((fragment) => fragment.path.replace(`${FRAGMENT_DIR}/`, "")),
+  ];
 
   await mustGit(cwd, ["checkout", "-B", target.branch, nextRef]);
   const baseSha = await mustGit(cwd, ["rev-parse", nextRef]);
@@ -199,7 +205,7 @@ export async function runWeeklyMinorInRepo(options: WeeklyMinorRepoOptions): Pro
     pushed: push,
     headSha,
     prTitle: `chore(release): ${target.version}`,
-    prBody: formatWeeklyMinorPrBody(target.version, fragments, sizeLine),
+    prBody: formatWeeklyMinorPrBody(target.version, reportedFragments, sizeLine),
     prLabels: ["release", "full-ci"],
   };
 }
