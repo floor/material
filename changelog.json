@@ -1,12 +1,12 @@
 {
-  "version": "3.23.20",
+  "version": "3.23.21",
   "date": "2026-12-29",
   "entries": [
     {
       "type": "Fixed",
-      "component": "Button",
-      "summary": "Clearing `aria-label` on `<m-button>` or `<m-icon-button>` now removes the attribute instead of leaving it empty.",
-      "pr": 2408
+      "component": "Components",
+      "summary": "A merged pull request that waits for its patch release no longer shows a failed check. The published package is unchanged.",
+      "pr": 2503
     }
   ]
 }
