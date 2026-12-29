@@ -197,16 +197,23 @@ jobs:
           }
           # Print both commit ids and both tree ids in every case, including
           # when they differ or one cannot be read. A depth-1 checkout lists
-          # the parents and does not contain them.
+          # HEAD as shallow, so resolve the first parent by its commit id from
+          # `git cat-file -p HEAD` after fetching it.
           parents=$(git cat-file -p HEAD | awk '/^parent / { n++ } END { print n+0 }')
-          if [ "$parents" -eq 2 ] && ! git rev-parse --verify --quiet 'HEAD^1^{commit}' >/dev/null; then
-            first=$(git cat-file -p HEAD | awk '/^parent / { print $2; exit }')
+          first=$(git cat-file -p HEAD | awk '/^parent / { print $2; exit }')
+          if [ "$parents" -eq 2 ] && [ -n "$first" ] && ! git rev-parse --verify --quiet "${first}^{commit}" >/dev/null; then
             git fetch --quiet --depth=1 origin "$first" || true
           fi
           head_commit=$(git rev-parse --verify HEAD 2>/dev/null || true)
-          first_commit=$(git rev-parse --verify 'HEAD^1' 2>/dev/null || true)
+          first_commit=""
+          first_tree=""
+          if [ -n "$first" ]; then
+            first_commit=$(git rev-parse --verify "${first}^{commit}" 2>/dev/null || true)
+            if [ -n "$first_commit" ]; then
+              first_tree=$(git rev-parse --verify "${first_commit}^{tree}" 2>/dev/null || true)
+            fi
+          fi
           head_tree=$(git rev-parse --verify 'HEAD^{tree}' 2>/dev/null || true)
-          first_tree=$(git rev-parse --verify 'HEAD^1^{tree}' 2>/dev/null || true)
           echo "tested merge commit: ${head_commit:-unreadable}"
           echo "first parent commit: ${first_commit:-unreadable}"
           echo "tested merge tree: ${head_tree:-unreadable}"
