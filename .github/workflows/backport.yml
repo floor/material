@@ -1,11 +1,14 @@
-# Check-only patch backport verifier for `next` -> `release/X.Y.N` -> `main`.
+# Check-only patch backport status for `next` -> `release/X.Y.N` -> `main`.
 #
 # Release branches are prepared, committed, and pushed locally by `floor` via
 # `bun run release:backport <pr>` so commits carry a verified human identity
-# rather than a bot identity. This workflow never commits or pushes:
-# on a merged `backport`-labelled PR into `next`, it checks that the open
-# `release/X.Y.N` branch contains that merge commit and its changelog fragment,
-# and comments loudly on the merged PR if not.
+# rather than a bot identity. This workflow never commits or pushes.
+# On a merged `backport`-labelled PR into `next`, the check ends quiet with
+# the state: queued for the next patch, already in the open release branch,
+# shipped, or no package change. It leaves no comment. Red only for an
+# unreadable merge commit or branch list.
+# The scheduled job keeps the waiting list in one issue: it updates that
+# issue, reopens it when work returns, and closes it when empty.
 name: Backport
 
 on:
