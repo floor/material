@@ -1395,6 +1395,19 @@ export const hasLandedMergeEvidenceStatus = (
     && current.description.startsWith(LANDED_IN_NEXT_PREFIX);
 };
 
+export const shouldPreserveLandedMergeEvidenceStatus = (
+  pull: Pick<Pull, "state" | "user" | "base" | "head"> & { author_association?: string },
+  repository: string,
+  priorStatuses: readonly { context?: string; state?: string; description?: string | null }[],
+  otherOpenPrs: readonly number[] = [],
+): boolean =>
+  pull.state === "closed"
+  && pull.base?.ref === "next"
+  && otherOpenPrs.length === 0
+  && !isReleaseBotPr(pull as Pull, repository)
+  && isOutsidePullRequest(pull, repository)
+  && hasLandedMergeEvidenceStatus(priorStatuses);
+
 export const outsideNextOpenStatus = (
   pull: Pick<Pull, "state" | "user" | "base" | "head"> & { author_association?: string },
   repository: string,
@@ -2097,13 +2110,14 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
       await Bun.write(env.GITHUB_STEP_SUMMARY, lines.join("\n"));
     }
 
-    if (isOutsidePullRequest(pull, repository)) {
+    if (pull.state === "closed" && pull.base?.ref === "next" && isOutsidePullRequest(pull, repository)) {
       const priorStatuses = await list<{ context?: string; state?: string; description?: string | null }>(
         readRequest,
         `commits/${head}/statuses`,
       );
-      if (hasLandedMergeEvidenceStatus(priorStatuses)) {
-        console.log(`merge-evidence: preserving landed status on outside PR #${pr}`);
+      const otherOpenPrs = Array.isArray(openPulls) ? otherOpenPullsAtHead(openPulls, head, pull.number) : [];
+      if (shouldPreserveLandedMergeEvidenceStatus(pull, repository, priorStatuses, otherOpenPrs)) {
+        console.log(`merge-evidence: preserving landed status on closed outside PR #${pr}`);
         continue;
       }
     }
