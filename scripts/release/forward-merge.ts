@@ -388,10 +388,13 @@ function matrixRecordHasMeasured(source: string): boolean | null {
   }
 }
 
-async function runBunCheck(cwd: string, args: string[]): Promise<MatrixProvenanceCheckResult> {
+async function runBunCheck(cwd: string, args: string[], env?: Record<string, string>): Promise<MatrixProvenanceCheckResult> {
   const command = `bun ${args.join(" ")}`;
   try {
-    const proc = Bun.spawn([process.execPath, ...args], { cwd, stdout: "pipe", stderr: "pipe" });
+    const proc = Bun.spawn([process.execPath, ...args], {
+      cwd, stdout: "pipe", stderr: "pipe",
+      env: env ? { ...process.env, ...env } : undefined,
+    });
     const [stdout, stderr, code] = await Promise.all([
       new Response(proc.stdout).text(),
       new Response(proc.stderr).text(),
@@ -414,10 +417,32 @@ async function verifyForwardBaseline(cwd: string): Promise<MatrixProvenanceCheck
     ["run", "build"],
     ["run", "pins:update", "--check"],
     ["run", "combined-stylesheet-pins:check"],
-    ["run", "styles-package:check"],
   ]) {
     const result = await runBunCheck(cwd, command);
     if (!result.ok) return result;
+  }
+  const mergeHead = await execGit(cwd, ["rev-parse", "-q", "--verify", "MERGE_HEAD"]);
+  const baseSha = mergeHead.code === 0
+    ? await mustGit(cwd, ["rev-parse", "HEAD"])
+    : await mustGit(cwd, ["rev-parse", "HEAD^1"]);
+  const baseDir = await mkdtemp(join(tmpdir(), "forward-merge-base-"));
+  try {
+    await mustGit(cwd, ["worktree", "add", "--detach", baseDir, baseSha]);
+    for (const command of [
+      ["install", "--frozen-lockfile"],
+      ["run", "build"],
+    ]) {
+      const built = await runBunCheck(baseDir, command);
+      if (!built.ok) return built;
+    }
+    const packed = await runBunCheck(cwd, ["run", "styles-package:check"], {
+      MTRL_SIZE_BASE: baseDir,
+      MTRL_SIZE_BASE_SHA: baseSha,
+    });
+    if (!packed.ok) return packed;
+  } finally {
+    await execGit(cwd, ["worktree", "remove", "--force", baseDir]);
+    await rm(baseDir, { recursive: true, force: true });
   }
   const clean = await execGit(cwd, ["diff", "--quiet"]);
   if (clean.code !== 0 || await mustGit(cwd, ["write-tree"]) !== tree) {
