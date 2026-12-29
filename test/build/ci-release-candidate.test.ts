@@ -30,8 +30,9 @@ const commit = (version: string, message: string): string => {
   return git("rev-parse", "HEAD");
 };
 git("init", "-q", "-b", "main");
-const base = commit("1.0.0", "release 1.0.0");
+const released = commit("1.0.0", "release 1.0.0");
 git("tag", "v1.0.0");
+const base = commit("1.0.0", "unreleased base changes");
 const sameVersion = commit("1.0.0", "a fix");
 git("checkout", "-q", "-b", "bump", base);
 const bumped = commit("1.1.0", "release 1.1.0");
@@ -40,7 +41,7 @@ afterAll(() => {
   rmSync(repo, { recursive: true, force: true });
 });
 
-interface Run { code: number; candidate: boolean; log: string }
+interface Run { code: number; candidate: boolean; sha?: string; tag?: string; log: string }
 const run = (event: string, head: string, env: Record<string, string>, gh: string): Run => {
   git("checkout", "-q", head);
   const output = join(repo, `output-${Math.random().toString(36).slice(2)}.txt`);
@@ -50,9 +51,10 @@ const run = (event: string, head: string, env: Record<string, string>, gh: strin
     cwd: repo,
     stdout: "pipe",
     stderr: "pipe",
-    env: { PATH: process.env.PATH ?? "", HOME: process.env.HOME ?? "", GITHUB_EVENT_NAME: event, GITHUB_OUTPUT: output, GITHUB_SHA: head, GITHUB_REPOSITORY: "owner/library", BASE_SHA: base, PR_TITLE: "", MERGE_GROUP_REF: "", ...env },
+    env: { PATH: process.env.PATH ?? "", HOME: process.env.HOME ?? "", GITHUB_EVENT_NAME: event, GITHUB_OUTPUT: output, GITHUB_SHA: head, GITHUB_REPOSITORY: "owner/library", BASE_SHA: base, PR_BASE_SHA: base, PR_TITLE: "", MERGE_GROUP_REF: "", ...env },
   });
-  return { code: child.exitCode, candidate: readFileSync(output, "utf8").includes("candidate=true"), log: child.stdout.toString() + child.stderr.toString() };
+  const outputs = new URLSearchParams(readFileSync(output, "utf8").trim().replaceAll("\n", "&"));
+  return { code: child.exitCode, candidate: outputs.get("candidate") === "true", sha: outputs.get("sha") ?? undefined, tag: outputs.get("tag") ?? undefined, log: child.stdout.toString() + child.stderr.toString() };
 };
 const queued = "refs/heads/gh-readonly-queue/main/pr-42-" + "a".repeat(40);
 const answers = (title: string): string => `printf '%s\\n' ${JSON.stringify(title)}`;
@@ -60,25 +62,33 @@ const fails = "return 1";
 
 describe("a pull request", () => {
   test("is a release candidate by its title", () => {
-    expect(run("pull_request", sameVersion, { PR_TITLE: "release: 1.0.1" }, fails)).toMatchObject({ code: 0, candidate: true });
+    expect(run("pull_request", sameVersion, { PR_TITLE: "release: 1.0.1" }, fails)).toMatchObject({ code: 0, candidate: true, sha: released, tag: "v1.0.0" });
   });
   test("is a release candidate by its version", () => {
-    expect(run("pull_request", bumped, { PR_TITLE: "chore: bump" }, fails)).toMatchObject({ code: 0, candidate: true });
+    expect(run("pull_request", bumped, { PR_TITLE: "chore: bump" }, fails)).toMatchObject({ code: 0, candidate: true, sha: released, tag: "v1.0.0" });
   });
   test("is not one otherwise, and reads nothing from the API", () => {
-    expect(run("pull_request", sameVersion, { PR_TITLE: "fix: a thing" }, fails)).toMatchObject({ code: 0, candidate: false });
+    expect(run("pull_request", sameVersion, { PR_TITLE: "fix: a thing" }, fails)).toMatchObject({
+      code: 0, candidate: false, sha: base, tag: undefined,
+    });
+  });
+  test("requires the event base SHA even when another revision is available", () => {
+    const result = run("pull_request", sameVersion, { PR_BASE_SHA: "", BASE_SHA: base }, fails);
+    expect(result.code).not.toBe(0);
+    expect(result.sha).toBeUndefined();
+    expect(result.log).toContain("Missing or invalid pull request base SHA");
   });
 });
 
 describe("the merge queue", () => {
   test("a version change is a release candidate, with no title to read", () => {
-    expect(run("merge_group", bumped, { MERGE_GROUP_REF: "" }, fails)).toMatchObject({ code: 0, candidate: true });
+    expect(run("merge_group", bumped, { MERGE_GROUP_REF: "" }, fails)).toMatchObject({ code: 0, candidate: true, sha: released, tag: "v1.0.0" });
   });
   test("a release title on the queued pull request is a release candidate", () => {
-    expect(run("merge_group", sameVersion, { MERGE_GROUP_REF: queued }, answers("release: prepare 1.0.1"))).toMatchObject({ code: 0, candidate: true });
+    expect(run("merge_group", sameVersion, { MERGE_GROUP_REF: queued }, answers("release: prepare 1.0.1"))).toMatchObject({ code: 0, candidate: true, sha: released, tag: "v1.0.0" });
   });
   test("another title is not, and the step passes", () => {
-    expect(run("merge_group", sameVersion, { MERGE_GROUP_REF: queued }, answers("fix: a thing"))).toMatchObject({ code: 0, candidate: false });
+    expect(run("merge_group", sameVersion, { MERGE_GROUP_REF: queued }, answers("fix: a thing"))).toMatchObject({ code: 0, candidate: false, sha: released, tag: "v1.0.0" });
   });
 
   // Fail closed: with no version change, not knowing the title is a failure.
@@ -100,7 +110,8 @@ describe("the merge queue", () => {
 
 describe("a push to main and the nightly", () => {
   test("are never release candidates here", () => {
-    expect(run("push", bumped, {}, fails)).toMatchObject({ code: 0, candidate: false });
-    expect(run("schedule", sameVersion, {}, fails)).toMatchObject({ code: 0, candidate: false });
+    for (const event of ["push", "schedule", "workflow_dispatch"]) {
+      expect(run(event, sameVersion, {}, fails)).toMatchObject({ code: 0, candidate: false, sha: released, tag: "v1.0.0" });
+    }
   });
 });
