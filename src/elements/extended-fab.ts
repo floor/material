@@ -51,8 +51,9 @@ const extendedFabSpec = {
       type: "string",
       config: "position",
       update: (c, v, host) => {
-        if (!host.hasAttribute("placement") && createBaseConfig({}).placement === undefined) {
-          c.setPosition(String(v ?? ""));
+        const defaults = createBaseConfig({});
+        if (!host.hasAttribute("placement") && defaults.placement === undefined) {
+          c.setPosition(String(v ?? defaults.position ?? ""));
         }
       },
     },
