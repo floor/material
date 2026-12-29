@@ -1625,3 +1625,198 @@ describe("recorded GitHub event payload replays", () => {
     expect(writes).toEqual([]);
   });
 });
+
+describe("no change to next: code already reviewed there", () => {
+  const tip = "c".repeat(40);
+  const staleTip = "9".repeat(40);
+  const mergeSha = "d".repeat(40);
+  const tree = "e".repeat(40);
+  const otherTree = "f".repeat(40);
+  const reviewed = "1".repeat(40);
+  const otherHead = "2".repeat(40);
+  const nextBase = { ref: "next", repo: { full_name: "floor/material" } };
+  const noChange = (commit: string) =>
+    `no change to next: code already reviewed in ${commit}`;
+
+  type MergeOpts = {
+    pull?: Record<string, unknown>;
+    comments?: typeof approvals;
+    reviews?: typeof review[];
+    runs?: typeof run[];
+    tipSha?: string | null;
+    mergeParents?: string[];
+    mergeTree?: string;
+    tipTree?: string;
+    mergeable?: boolean | null;
+    mergeCommit?: string | null;
+    files?: { filename: string }[];
+    pathCommits?: { sha: string; parents?: { sha: string }[] }[];
+    tipError?: boolean;
+    mergeError?: boolean;
+  };
+
+  function mergeFixture(opts: MergeOpts = {}) {
+    const pull = {
+      ...pr,
+      base: nextBase,
+      mergeable: opts.mergeable === undefined ? true : opts.mergeable,
+      merge_commit_sha: opts.mergeCommit === undefined ? mergeSha : opts.mergeCommit,
+      ...opts.pull,
+    };
+    const comments = opts.comments ?? [];
+    const reviews = opts.reviews ?? [];
+    const runs = opts.runs ?? [run, signal];
+    const { api, writes } = fixture([pull as TestPull], comments, reviews);
+    const wrapped = async (path: string, method = "GET", data?: unknown) => {
+      const route = path.split("?")[0];
+      if (method === "GET" && route === "pulls/42") return Response.json(pull);
+      if (method === "GET" && route === "actions/runs") return Response.json({ workflow_runs: runs });
+      if (method === "GET" && route === "git/ref/heads/next") {
+        if (opts.tipError) throw new Error("GET git/ref/heads/next returned 502");
+        if (opts.tipSha === null) return new Response("missing", { status: 404 });
+        return Response.json({ object: { sha: opts.tipSha ?? tip } });
+      }
+      if (method === "GET" && route === "git/ref/pull/42/merge") {
+        if (opts.mergeCommit === null) return new Response("missing", { status: 404 });
+        return Response.json({ object: { sha: opts.mergeCommit ?? mergeSha } });
+      }
+      if (method === "GET" && route === `git/commits/${opts.mergeCommit ?? mergeSha}`) {
+        if (opts.mergeError) throw new Error("GET git/commits merge returned 502");
+        const parents = (opts.mergeParents ?? [opts.tipSha ?? tip, pull.head.sha]).map(sha => ({ sha }));
+        return Response.json({
+          sha: opts.mergeCommit ?? mergeSha,
+          parents,
+          tree: { sha: opts.mergeTree ?? tree },
+          commit: { tree: { sha: opts.mergeTree ?? tree } },
+        });
+      }
+      if (method === "GET" && route === `git/commits/${opts.tipSha ?? tip}`) {
+        return Response.json({
+          sha: opts.tipSha ?? tip,
+          parents: [{ sha: staleTip }],
+          tree: { sha: opts.tipTree ?? tree },
+          commit: { tree: { sha: opts.tipTree ?? tree } },
+        });
+      }
+      if (method === "GET" && route === "pulls/42/files") {
+        return Response.json(opts.files ?? [{ filename: "src/components/button/button.ts" }]);
+      }
+      if (method === "GET" && route === "commits") {
+        return Response.json(opts.pathCommits ?? [{ sha: reviewed, parents: [{ sha: staleTip }, { sha: otherHead }] }]);
+      }
+      if (method === "GET" && route === `git/commits/${reviewed}`) {
+        return Response.json({
+          sha: reviewed,
+          parents: [{ sha: staleTip }, { sha: otherHead }],
+          tree: { sha: tree },
+          commit: { tree: { sha: tree } },
+        });
+      }
+      return api(path, method, data);
+    };
+    return { api: wrapped, writes, pull };
+  }
+
+  const statusWrite = (writes: unknown[]) =>
+    writes.find(write => Array.isArray(write) && write[0] === "POST" && String(write[1]).startsWith("statuses/")) as
+      [string, string, { state: string; context: string; description: string }] | undefined;
+
+  test("an equal merge tree into the current next tip passes without three labs", async () => {
+    const { api, writes } = mergeFixture();
+    await reconcile(api, "workflow_run", { workflow_run: signal }, now);
+    expect(statusWrite(writes)?.[2]).toEqual(expect.objectContaining({
+      context: "three-lab-review",
+      state: "success",
+      description: noChange(reviewed),
+    }));
+  });
+
+  test("when the landing merge cannot be found, the compared tip is named", async () => {
+    const { api, writes } = mergeFixture({ pathCommits: [] });
+    await reconcile(api, "workflow_run", { workflow_run: signal }, now);
+    expect(statusWrite(writes)?.[2]).toEqual(expect.objectContaining({
+      state: "success",
+      description: noChange(tip),
+    }));
+  });
+
+  test("one line of difference stays pending", async () => {
+    const { api, writes } = mergeFixture({ mergeTree: otherTree });
+    await reconcile(api, "workflow_run", { workflow_run: signal }, now);
+    expect(statusWrite(writes)?.[2]).toEqual(expect.objectContaining({
+      context: "three-lab-review",
+      state: "pending",
+    }));
+  });
+
+  test("a stale merge first parent stays pending", async () => {
+    const { api, writes } = mergeFixture({ mergeParents: [staleTip, sha] });
+    await reconcile(api, "workflow_run", { workflow_run: signal }, now);
+    expect(statusWrite(writes)?.[2].state).toBe("pending");
+  });
+
+  test("a merge whose second parent is not the head stays pending", async () => {
+    const { api, writes } = mergeFixture({ mergeParents: [tip, otherHead] });
+    await reconcile(api, "workflow_run", { workflow_run: signal }, now);
+    expect(statusWrite(writes)?.[2].state).toBe("pending");
+  });
+
+  test("a conflict stays pending", async () => {
+    const { api, writes } = mergeFixture({ mergeable: false, mergeCommit: null });
+    await reconcile(api, "workflow_run", { workflow_run: signal }, now);
+    expect(statusWrite(writes)?.[2].state).toBe("pending");
+  });
+
+  test("a missing merge stays pending", async () => {
+    const { api, writes } = mergeFixture({ mergeCommit: null, mergeable: null });
+    await reconcile(api, "workflow_run", { workflow_run: signal }, now);
+    expect(statusWrite(writes)?.[2].state).toBe("pending");
+  });
+
+  test("an API error stays pending", async () => {
+    const { api, writes } = mergeFixture({ tipError: true });
+    await reconcile(api, "workflow_run", { workflow_run: signal }, now);
+    expect(statusWrite(writes)?.[2].state).toBe("pending");
+  });
+
+  test("a draft never passes even when the trees are equal", async () => {
+    const { api, writes } = mergeFixture({ pull: { draft: true } });
+    await reconcile(api, "workflow_run", { workflow_run: signal }, now);
+    expect(statusWrite(writes)?.[2].state).toBe("pending");
+  });
+
+  test("red or missing CI stays pending even when the trees are equal", async () => {
+    for (const runs of [[signal], [{ ...run, conclusion: "failure" }, signal]]) {
+      const { api, writes } = mergeFixture({ runs });
+      await reconcile(api, "workflow_run", { workflow_run: signal }, now);
+      expect(statusWrite(writes)?.[2].state).toBe("pending");
+    }
+  });
+
+  test("a request for changes still blocks an equal tree", async () => {
+    const { api, writes } = mergeFixture({ reviews: [review] });
+    await reconcile(api, "workflow_run", { workflow_run: signal }, now);
+    expect(statusWrite(writes)?.[2].state).toBe("pending");
+  });
+
+  test("a pull request into main does not take the no-change path", async () => {
+    const { api, writes } = mergeFixture({
+      pull: { base: { ref: "main", repo: { full_name: "floor/material" } } },
+    });
+    await reconcile(api, "workflow_run", { workflow_run: signal }, now);
+    expect(statusWrite(writes)?.[2].state).toBe("pending");
+    expect(statusWrite(writes)?.[2].description).not.toContain("no change to next");
+  });
+
+  test("an own pull request is unchanged", async () => {
+    const { api, writes } = mergeFixture({
+      pull: { author_association: "MEMBER", user: member },
+    });
+    await reconcile(api, "workflow_run", { workflow_run: signal }, now);
+    expect(statusWrite(writes)?.[2]).toEqual(expect.objectContaining({
+      context: "three-lab-review",
+      state: "success",
+      description: "Review requirements met",
+    }));
+  });
+});
