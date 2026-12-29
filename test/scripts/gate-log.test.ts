@@ -343,7 +343,8 @@ describe("scripts/gate-log.ts", () => {
     const groupJobs = fullGroupsJobs(comparison);
     const uniqueChecks = new Set(groupJobs.map((j) => j.check));
     expect(uniqueChecks.size).toBe(GROUPS.flatMap((g) => g.checks).length);
-    expect(groupJobs.some((j) => j.command === `MATRIX_BASE_SHA=${releaseBase} bun run matrix:check`)).toBe(true);
+    expect(groupJobs.some((j) => j.command === `MATRIX_BASE_SHA=${releaseBase} bun run matrix:check:a`)).toBe(true);
+    expect(groupJobs.some((j) => j.command === `MATRIX_BASE_SHA=${releaseBase} bun run matrix:check:b`)).toBe(true);
     expect(new Set(groupJobs.map((j) => j.engine))).toEqual(new Set(["chromium", "firefox", "webkit"]));
 
     // Real signed release log 7899660925 passes minor full-GROUPS verification.

@@ -1004,7 +1004,7 @@ jobs:
         with:
           ref: ${{ needs.changes.outputs.nightly_next_revision || github.sha }}
           persist-credentials: ${{ env.PLAYWRIGHT_CONTAINER != 'true' }}
-          fetch-depth: ${{ matrix.group == 'conformance-matrix' && '0' || '1' }}
+          fetch-depth: ${{ (matrix.group == 'conformance-matrix' || matrix.group == 'conformance-matrix-b') && '0' || '1' }}
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         if: env.PLAYWRIGHT_CONTAINER != 'true'
         with:

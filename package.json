@@ -993,6 +993,8 @@
     "conformance": "bun run scripts/conformance/run.ts",
     "matrix:determinism": "bun run scripts/conformance/determinism.ts",
     "matrix:check": "bun run scripts/conformance/check.ts",
+    "matrix:check:a": "bun run scripts/conformance/check.ts --shard=1/2",
+    "matrix:check:b": "bun run scripts/conformance/check.ts --shard=2/2",
     "matrix:provenance": "bun run scripts/check-matrix-provenance.ts",
     "matrix:variants:check": "bun run scripts/check-matrix-variants.ts",
     "references:check": "bun run scripts/check-matrix-references.ts",

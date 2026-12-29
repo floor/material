@@ -207,7 +207,8 @@ describe("scripts/guard-checks.ts", () => {
       expect(selected.get(check)!.some((r) => r.startsWith("stylesheet change"))).toBe(true);
     }
     expect(selected.has("matrix:provenance")).toBe(true);
-    expect(selected.has("matrix:check")).toBe(true);
+    expect(selected.has("matrix:check:a")).toBe(true);
+    expect(selected.has("matrix:check:b")).toBe(true);
   });
 
   test("combined pre-upgrade sheet src/styles/_preupgrade.scss selects every *-server:check and *-adapters:check", () => {
@@ -228,8 +229,10 @@ describe("scripts/guard-checks.ts", () => {
     const selected = byName(files);
     expect(selected.has("matrix:provenance")).toBe(true);
     expect(selected.get("matrix:provenance")!.some((r) => r.includes("src/ssr/menu.ts"))).toBe(true);
-    expect(selected.has("matrix:check")).toBe(true);
-    expect(selected.get("matrix:check")!.some((r) => r.includes("src/ssr/menu.ts"))).toBe(true);
+    expect(selected.has("matrix:check:a")).toBe(true);
+    expect(selected.has("matrix:check:b")).toBe(true);
+    expect(selected.get("matrix:check:a")!.some((r) => r.includes("src/ssr/menu.ts"))).toBe(true);
+    expect(selected.get("matrix:check:b")!.some((r) => r.includes("src/ssr/menu.ts"))).toBe(true);
     expect(selected.has("bun test --isolate test/styles")).toBe(false);
     expect(selected.has("styles-package:check")).toBe(true);
     expect(selected.has("combined-stylesheet-pins:check")).toBe(false);
@@ -242,7 +245,8 @@ describe("scripts/guard-checks.ts", () => {
     expect(names).toContain("core:check");
     expect(names).toContain("consumer:check");
     expect(names).toContain("matrix:provenance");
-    expect(names).toContain("matrix:check");
+    expect(names).toContain("matrix:check:a");
+    expect(names).toContain("matrix:check:b");
     expect(names).not.toContain("carousel:check");
     expect(names).not.toContain("bun test --isolate test/styles");
   });
@@ -282,8 +286,9 @@ describe("scripts/guard-checks.ts", () => {
       expect(child.exitCode, child.stderr.toString()).toBe(0);
       const lines = child.stdout.toString().trim().split("\n");
       const checks = lines.map(line => line.split("  # ")[0]!);
-      expect(checks).toContain(`MATRIX_BASE_SHA=${base} bun run matrix:check`);
-      const reason = lines.find(line => line.startsWith(`MATRIX_BASE_SHA=${base} bun run matrix:check  # `)) ?? "";
+      expect(checks).toContain(`MATRIX_BASE_SHA=${base} bun run matrix:check:a`);
+      expect(checks).toContain(`MATRIX_BASE_SHA=${base} bun run matrix:check:b`);
+      const reason = lines.find(line => line.startsWith(`MATRIX_BASE_SHA=${base} bun run matrix:check:a  # `)) ?? "";
       expect(reason).toContain("matrix comparison names components (");
     } finally {
       for (const work of [baseCheckout, plant]) run(repo, ["worktree", "remove", "--force", work]);
@@ -342,7 +347,8 @@ describe("scripts/guard-checks.ts", () => {
         ]);
         if (pinnedHead === source && pinnedBase === docs) {
           expect(commands.filter(line => line?.includes("matrix:check"))).toEqual([
-            `MATRIX_BASE_SHA=${pinnedBase} bun run matrix:check`,
+            `MATRIX_BASE_SHA=${pinnedBase} bun run matrix:check:a`,
+            `MATRIX_BASE_SHA=${pinnedBase} bun run matrix:check:b`,
           ]);
         }
       }
@@ -364,7 +370,7 @@ describe("scripts/guard-checks.ts", () => {
       guardRanges.push([["5ab1e7739", "4db5bbe54"], ["build", "scaffold-server:check", "scaffold-adapters:check", "styles-package:check", "combined-stylesheet-pins:check"]]);
     }
     if (hasGuardCommit("94bf48a44^") && hasGuardCommit("94bf48a44")) {
-      guardRanges.push([["94bf48a44^..94bf48a44"], ["build", "matrix:provenance", "matrix:check"]]);
+      guardRanges.push([["94bf48a44^..94bf48a44"], ["build", "matrix:provenance", "matrix:check:a", "matrix:check:b"]]);
     }
     if (guardRanges.length === 0) {
       guardRanges.push([["HEAD", "HEAD"], ["build", "lint", "ts:check", "tooling:check", "ids:check", "public-names:check", "bun test --isolate test/build"]]);
@@ -378,8 +384,8 @@ describe("scripts/guard-checks.ts", () => {
       expect(new Set(checks).size).toBe(checks.length);
       for (const line of lines) expect(line).toContain("  # ");
       for (const req of required) {
-        if (req === "matrix:check") {
-          expect(checks.find(check => check.endsWith(" bun run matrix:check"))).toMatch(/^MATRIX_BASE_SHA=[0-9a-f]{40} bun run matrix:check$/);
+        if (req === "matrix:check:a" || req === "matrix:check:b") {
+          expect(checks.find(check => check.endsWith(` bun run ${req}`))).toMatch(new RegExp(`^MATRIX_BASE_SHA=[0-9a-f]{40} bun run ${req}$`));
         } else {
           expect(checks).toContain(req);
         }
@@ -887,7 +893,8 @@ describe("scripts/guard-checks.ts", () => {
   test("slow-check rule: matrix:variants:check moves to nightly/RC; forced-colors-edges:check runs on any stylesheet diff only", () => {
     // TS-only diff on a component whose manifest lists forced-colors-edges:check still drops it.
     const tsOnly = namesOf(["src/components/card/card.ts"]);
-    expect(tsOnly).toContain("matrix:check");
+    expect(tsOnly).toContain("matrix:check:a");
+    expect(tsOnly).toContain("matrix:check:b");
     expect(tsOnly).toContain("core:check");
     expect(tsOnly).not.toContain("matrix:variants:check");
     expect(tsOnly).not.toContain("forced-colors-edges:check");
@@ -901,7 +908,8 @@ describe("scripts/guard-checks.ts", () => {
       "src/styles/components/_button.scss",
     ]) {
       const styleDiff = namesOf([sheet]);
-      expect(styleDiff).toContain("matrix:check");
+      expect(styleDiff).toContain("matrix:check:a");
+      expect(styleDiff).toContain("matrix:check:b");
       expect(styleDiff).toContain("core:check");
       expect(styleDiff).not.toContain("matrix:variants:check");
       expect(styleDiff).toContain("forced-colors-edges:check");
@@ -1091,7 +1099,8 @@ describe("scripts/guard-checks.ts", () => {
       expect(matrixInputs.has(file)).toBe(false);
       const picks = byName([file]);
       expect(picks.get("matrix:provenance") ?? []).toContain(`conformance matrix input (${file})`);
-      expect(picks.get("matrix:check") ?? []).toContain(`conformance matrix input (${file})`);
+      expect(picks.get("matrix:check:a") ?? []).toContain(`conformance matrix input (${file})`);
+      expect(picks.get("matrix:check:b") ?? []).toContain(`conformance matrix input (${file})`);
     });
   }
 

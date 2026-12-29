@@ -722,7 +722,8 @@ export function selectGuardChecks({ files, labels = [], components, scripts, imp
     for (const testFile of matrixReadingTests) add(`bun test --isolate ${testFile}`, reason);
   }
   if (matrixChanged && matrixChanged.length > 0) {
-    add("matrix:check", `matrix comparison names components (${summarizeFiles(matrixChanged)})`);
+    add("matrix:check:a", `matrix comparison names components (${summarizeFiles(matrixChanged)})`);
+    add("matrix:check:b", `matrix comparison names components (${summarizeFiles(matrixChanged)})`);
   }
 
   const preupgradeFiles = effectiveFiles.filter(isSharedPreupgradeInput);

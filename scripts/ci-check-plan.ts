@@ -16,6 +16,8 @@ const COMPARISON_BOUND_CHECKS: ReadonlySet<string> = new Set([
   "commit-messages:check",
   "changelog:check",
   "matrix:check",
+  "matrix:check:a",
+  "matrix:check:b",
   "bottom-app-bar-toolbar:check",
   "tokens:catalogue:check",
 ]);
@@ -33,7 +35,7 @@ export const formatCheckCommand = (check: string, comparison?: CheckComparison):
     if (check === "changelog:check") {
       return `CHANGELOG_BASE=${comparison.base} CHANGELOG_BASE_REF=${comparison.branch} CHANGELOG_HEAD=${comparison.head} bun run ${check}`;
     }
-    if (check === "matrix:check") {
+    if (check === "matrix:check" || check === "matrix:check:a" || check === "matrix:check:b") {
       return `MATRIX_BASE_SHA=${comparison.base} bun run ${check}`;
     }
     if (check === "bottom-app-bar-toolbar:check") {

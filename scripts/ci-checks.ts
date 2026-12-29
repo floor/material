@@ -68,6 +68,7 @@ const SHARDS: Readonly<Record<string, readonly string[]>> = {
   "host-02": ["elements-b", "styles", "divider-sheet-conformance", "md2"],
   "container-09": ["carousel-compare"],
   "conformance-matrix": ["conformance-matrix"],
+  "conformance-matrix-b": ["conformance-matrix-b"],
   "menu-context": ["menu-context", "search-fullscreen-jump"],
   "timepicker-element-motion": ["timepicker-element-motion"],
   // Keep the expensive FAB menu cases in a separate shard from navigation-rail and material-compat.
@@ -204,7 +205,8 @@ export const GROUPS: readonly Group[] = [
   { group: "navigation-rail-toggle-ripple", browsers: "chromium firefox webkit", checks: ["navigation-rail-toggle-ripple:check"] },
   { group: "datepicker-menu-buttons", browsers: "chromium firefox webkit", checks: ["datepicker-menu-buttons:check", "datepicker-mouse-open-focus:check", "datepicker-pressed-state:check"] },
   { group: "search-trailing-space", browsers: "chromium webkit", checks: ["search-trailing-space:check", "search-focus-margins:check"] },
-  { group: "conformance-matrix", browsers: "chromium firefox webkit", checks: ["matrix:check", "matrix:variants:check"] },
+  { group: "conformance-matrix", browsers: "chromium firefox webkit", checks: ["matrix:check:a", "matrix:variants:check"] },
+  { group: "conformance-matrix-b", browsers: "chromium firefox webkit", checks: ["matrix:check:b"] },
   { group: "toolbar-collapse-label", browsers: "chromium firefox webkit", checks: ["toolbar-collapse-label:check", "toolbar-vibrant-selected-button:check"] },
   { group: "bottom-app-bar-toolbar", browsers: "chromium", checks: ["bottom-app-bar-toolbar:check"] },
   { group: "md2", browsers: "chromium webkit", checks: ["md2:check"] },
@@ -462,7 +464,7 @@ export const classify = (file: string, components: ReadonlySet<string>, scripts:
   }
   // The conformance matrix: its data and the modules that measure each component.
   if (file.startsWith("conformance/") || file.startsWith("scripts/conformance/")) {
-    return { kind: "checks", checks: [CONFORMANCE, "matrix:variants:check"] };
+    return { kind: "checks", checks: [...CONFORMANCE, "matrix:variants:check"] };
   }
   // Element stylesheets feed the pre-upgrade sheet. A change there runs the
   // styles group rather than the full matrix.
@@ -473,8 +475,8 @@ export const classify = (file: string, components: ReadonlySet<string>, scripts:
   return { kind: "full", why: file };
 };
 
-/** The check that re-measures the conformance matrix. */
-const CONFORMANCE = "matrix:check";
+/** The checks that re-measure the conformance matrix, split in two halves by component. */
+const CONFORMANCE = ["matrix:check:a", "matrix:check:b"] as const;
 
 /** For each component folder, the component folders it imports directly; `"*"` stands for the components' barrel. */
 export type Imports = ReadonlyMap<string, ReadonlySet<string>>;
@@ -1301,7 +1303,7 @@ export function selectDiffChecks(input: DiffCheckSelectionInput): {
   if (matrixFiles.length > 0) {
     const reason = `conformance matrix input (${summarizeDiffFiles(matrixFiles)})`;
     add("matrix:provenance", reason);
-    add("matrix:check", reason);
+    for (const check of CONFORMANCE) add(check, reason);
   }
 
   if (files.length > 0 || rawFiles.length === 0) {
@@ -1837,7 +1839,7 @@ export const collectHotPathImporters = (
       }
     }
     if (comp) {
-      recordComponentCheck(comp, CONFORMANCE);
+      for (const check of CONFORMANCE) recordComponentCheck(comp, check);
       recordComponentCheck(comp, "matrix:variants:check");
     }
   }

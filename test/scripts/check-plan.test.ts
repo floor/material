@@ -92,7 +92,8 @@ describe("#2171 shared check command formatting and trusted plan (4a)", () => {
     });
     expect(out.commands).toBeDefined();
     expect(out.commands).toEqual(formatPlanCommands(out.picks, { base: BASE, branch: "next", head: HEAD }));
-    expect(out.commands).toContain(`MATRIX_BASE_SHA=${BASE} bun run matrix:check`);
+    expect(out.commands).toContain(`MATRIX_BASE_SHA=${BASE} bun run matrix:check:a`);
+    expect(out.commands).toContain(`MATRIX_BASE_SHA=${BASE} bun run matrix:check:b`);
     expect(out.commands).toContain(`PROTOTYPE_BASE_SHA=${BASE} bun run bottom-app-bar-toolbar:check`);
     expect(out.commands).toContain("bun run tooltip:check");
   });

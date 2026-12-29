@@ -49,9 +49,9 @@ describe("the browser matrix", () => {
     }
   });
 
-  test("packs the full matrix into 43 shards with every group and engine", () => {
+  test("packs the full matrix into 44 shards with every group and engine", () => {
     const shards = browserShards(GROUPS);
-    expect(shards).toHaveLength(43);
+    expect(shards).toHaveLength(44);
     expect(shards.find(shard => shard.group === "layout-count")).toEqual({
       group: "layout-count",
       browsers: "chromium",
@@ -497,11 +497,30 @@ describe("the conformance data", () => {
   test("the conformance data and its modules run the scoped matrix check", () => {
     const result = pick(["conformance/matrix/button.json", "conformance/overrides/button.json", "scripts/conformance/button.ts"]);
     expect(result.full).toBe(false);
-    expect(result.checks).toEqual(["matrix:check", "matrix:variants:check"]);
-    expect(result.matrix).toEqual([{ group: "conformance-matrix", browsers: "chromium firefox webkit", checks: ["matrix:check", "matrix:variants:check"] }]);
-    expect(browserShards(result.matrix)).toEqual([
-      { group: "conformance-matrix", browsers: "chromium firefox webkit", groups: result.matrix },
+    expect(result.checks).toEqual(["matrix:check:a", "matrix:variants:check", "matrix:check:b"]);
+    expect(result.matrix).toEqual([
+      { group: "conformance-matrix", browsers: "chromium firefox webkit", checks: ["matrix:check:a", "matrix:variants:check"] },
+      { group: "conformance-matrix-b", browsers: "chromium firefox webkit", checks: ["matrix:check:b"] },
     ]);
+    expect(browserShards(result.matrix)).toEqual([
+      { group: "conformance-matrix", browsers: "chromium firefox webkit", groups: [result.matrix[0]!] },
+      { group: "conformance-matrix-b", browsers: "chromium firefox webkit", groups: [result.matrix[1]!] },
+    ]);
+  });
+
+  test("splits conformance-matrix components into two disjoint halves covering all 37 components", async () => {
+    const { selectMatrixShard } = await import("../../scripts/conformance/check");
+    const { readMatrixIndex } = await import("../../scripts/conformance/matrix-store");
+    const { components: all } = await readMatrixIndex(resolve(import.meta.dir, "../.."));
+    const first = selectMatrixShard(all, "1/2");
+    const second = selectMatrixShard(all, "2/2");
+    expect(first.length + second.length).toBe(all.length);
+    expect(Math.abs(first.length - second.length)).toBeLessThanOrEqual(1);
+    expect(new Set([...first, ...second])).toEqual(new Set(all));
+    expect(first.filter((id) => second.includes(id))).toEqual([]);
+    expect(() => selectMatrixShard(all, "0/2")).toThrow();
+    expect(() => selectMatrixShard(all, "3/2")).toThrow();
+    expect(() => selectMatrixShard(all, "bad")).toThrow();
   });
 });
 

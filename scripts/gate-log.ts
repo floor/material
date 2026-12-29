@@ -118,6 +118,8 @@ const FULL_BUN_TEST_NA_RE = /^n\/a:\s*covered by full bun test\b/i;
 const NO_PLAYWRIGHT_UNITS = "n/a: no Playwright units for ";
 const BASE_BOUND_BROWSER_CHECKS: ReadonlySet<string> = new Set([
   "matrix:check",
+  "matrix:check:a",
+  "matrix:check:b",
   "bottom-app-bar-toolbar:check",
 ]);
 

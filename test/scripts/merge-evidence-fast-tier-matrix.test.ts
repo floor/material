@@ -168,16 +168,16 @@ test("fast-tier merge-evidence refuses logs missing any new split row", async ()
   }
 });
 
-test("stylesheet change requires one matrix:check row whose Engines line names chromium, firefox, and webkit", async () => {
+test("stylesheet change requires matrix:check:a and matrix:check:b rows whose Engines line names chromium, firefox, and webkit", async () => {
   const changed = ["src/styles/components/_button.scss"];
   const comparison = { base: fixture.next, branch: "next", head: fixture.head };
   const jobs = expectedCoverageJobs(changed, comparison);
-  const matrixJobs = jobs.filter((job) => job.check === "matrix:check");
-  expect(matrixJobs).toHaveLength(1);
-  expect(matrixJobs[0]!.engines).toEqual(["chromium", "firefox", "webkit"]);
+  const matrixJobs = jobs.filter((job) => job.check === "matrix:check:a" || job.check === "matrix:check:b");
+  expect(matrixJobs).toHaveLength(2);
+  for (const job of matrixJobs) expect(job.engines).toEqual(["chromium", "firefox", "webkit"]);
 
   const { rows } = buildFastRows(changed);
-  expect(rows.filter((row) => row.includes("matrix:check"))).toHaveLength(1);
+  expect(rows.filter((row) => row.includes("matrix:check:a") || row.includes("matrix:check:b"))).toHaveLength(2);
 
   const chromiumOnlyBody = log(fixture.next, fixture.head, rows).replace("Engines: chromium webkit", "Engines: chromium");
   const refused = await verifyEvidence({ ...input(chromiumOnlyBody), changedFiles: changed });
@@ -247,8 +247,8 @@ test("for every GROUPS command, guardJobs plan job and expectedCoverageJobs cove
   expect(coverageByCheck.get("ssr:check:b")?.engines).toEqual(["firefox", "webkit"]);
 
   // Local gate-log verify using guardJobs refuses a chromium-only log for multi-engine commands.
-  const matrixPlan = guardJobs([{ check: "matrix:check", reasons: [] }], [], comparison, pkgScripts);
-  const matrixRow = `| browser | \`MATRIX_BASE_SHA=${fixture.next} bun run matrix:check\` | pass | 30 |`;
+  const matrixPlan = guardJobs([{ check: "matrix:check:a", reasons: [] }], [], comparison, pkgScripts);
+  const matrixRow = `| browser | \`MATRIX_BASE_SHA=${fixture.next} bun run matrix:check:a\` | pass | 30 |`;
   const chromiumOnly = log(fixture.next, fixture.head, [matrixRow]).replace("Engines: chromium webkit", "Engines: chromium");
   const localRefused = verifyGateLogCoverage(chromiumOnly, matrixPlan, rules, { comparison });
   expect(localRefused.ok).toBe(false);
