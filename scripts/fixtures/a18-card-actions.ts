@@ -44,7 +44,8 @@ mount('card-buttons-promoted', createCard({
 }));
 
 document.querySelector('#stage')!.insertAdjacentHTML('beforeend',
-  '<m-card id="card-element-actions-promoted" clickable promote-child-actions headline="Promoted element card"><m-button slot="actions">Promoted element detail</m-button></m-card>');
+  '<m-card id="card-element-actions-promoted" clickable promote-child-actions headline="Promoted element card"><m-button slot="actions">Promoted element detail</m-button></m-card>' +
+  '<m-card id="card-element-content-promoted" clickable promote-child-actions headline="Promoted element content"><m-button>Promoted content detail</m-button></m-card>');
 
 const exerciseWarning = (part: string, clickable = true, promoteChildActions = false) => {
   const card = createCard({clickable, promoteChildActions, header: {title: 'Dynamic card'}});
