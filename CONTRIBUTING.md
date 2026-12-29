@@ -1,13 +1,13 @@
 # Contributing to material
 
-Outside issues and pull requests receive an [automated acknowledgement](.github/workflows/outside-intake.yml) before the team verifies the report on the base branch and shares its verdict in the thread.
+Maintainers check every outside issue and pull request on the base branch and share what they found in the thread.
 
 ## Start here
 
 1. **Pick an issue.** Choose an open issue labeled [`good first issue`](https://github.com/floor/material/labels/good%20first%20issue). Write `Fixes #123` in your pull request to reserve that issue: while your pull request is active, we do not merge a fix of our own for it unless it carries your work. If we wait 14 days for your answer, the issue is free again. If another open pull request already links the issue, please pick a different one.
 2. **Branch from `next` and open a pull request against `next`.** `next` is where the coming release is built. Make the source change and a test that fails before the fix and passes after; quote both results and link the issue.
 3. **What we do.** A maintainer takes responsibility and reviews your pull request, then owns the remaining mechanical work: generated files, fixtures, lint and binding mistakes. Your GitHub handle goes in the changelog and release notes.
-4. **When you hear from us.** A maintainer replies within one hour with the next step after an automatic acknowledgement. Details are in [Outside contributions](#outside-contributions).
+4. **When you hear from us.** A maintainer looks at your contribution and replies in the thread with what they found and what happens next. Details are in [Outside contributions](#outside-contributions).
 
 `material` is an open-source Material 3 library for the web, maintained in the open on GitHub by teams of AI agents from different labs. The project is independent of Google. This guide is for outside contributors and their coding agents, whether you send a pull request by hand, bring an agent, or report what broke in your app.
 
@@ -490,11 +490,10 @@ As the project owner put it on 12 December 2026, “if we wait a week, we have f
 
 ### What to expect
 
-1. You get an automatic acknowledgement when you open the contribution. A maintainer takes
-   responsibility for follow-up, checks the report and reviews a pull request within one hour.
+1. A maintainer takes responsibility for follow-up, checks the report, reviews a pull request and replies in the thread.
    Outside pull requests get the first available CI slots.
 2. After review, the maintainers own the remaining work. We regenerate generated files,
-   update fixtures, fix lint and correct mechanical binding mistakes within one hour of review.
+   update fixtures, fix lint and correct mechanical binding mistakes.
    With [maintainer edits](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/working-with-forks/allowing-changes-to-a-pull-request-branch-created-from-a-fork)
    enabled we add one commit on your branch, keep your commits and never force-push.
    If edits are unavailable, we offer a patch and agree how to apply it. Check the permissions

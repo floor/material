@@ -595,7 +595,7 @@ export async function runForwardMergeInRepo(options: ForwardMergeRepoOptions): P
   await mustGit(cwd, ["update-index", "--clear-resolve-undo"]);
 
   const mergeMessage = `chore(release): forward-merge v${version} from main into next\n\nAgent: GitHub Actions · release-forward-merge`;
-  const merge = await execGit(cwd, ["merge", "--no-ff", "--no-commit", mainRef]);
+  const merge = await (await import("./forward-merge-overlap")).mergeWithOverlapResolutions(cwd, mainRef);
   const resolution = await resolveForwardFiles(cwd, mainRef, merge.code !== 0);
   if (!resolution) {
     const unmergedList = await execGit(cwd, ["diff", "--name-only", "--diff-filter=U"]);
