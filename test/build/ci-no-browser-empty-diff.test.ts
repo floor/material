@@ -256,7 +256,7 @@ describe("browser selection for a pull request into next", () => {
       const result = pick({ noChangeToNext: testedMergeMatchesFirstParent(shallow), files: [] });
       expect(testedMergeMatchesFirstParent(shallow)).toBe(false);
       expect(result.full).toBe(true);
-      expect(result.reason).toContain("empty diff");
+      expect(result.reason).toContain("the pull request targets next");
     } finally {
       rmSync(dir, { recursive: true, force: true });
       rmSync(shallow, { recursive: true, force: true });
