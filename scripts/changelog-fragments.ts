@@ -603,10 +603,13 @@ async function noteFragmentsByPullRequest(root: string): Promise<Map<number, str
   for (const name of names) {
     const path = `${FRAGMENT_DIR}/${name}`;
     const fragment = parseFragment(path, await readFile(join(directory, name), "utf8"));
-    const { pr } = fragmentEntry(fragment);
-    const paths = byPullRequest.get(pr) ?? [];
-    paths.push(path);
-    byPullRequest.set(pr, paths);
+    for (const match of fragment.text.matchAll(/\(#([1-9]\d*)\)/g)) {
+      const pr = Number(match[1]);
+      if (!Number.isSafeInteger(pr)) continue;
+      const paths = byPullRequest.get(pr) ?? [];
+      paths.push(path);
+      byPullRequest.set(pr, paths);
+    }
   }
   return byPullRequest;
 }
