@@ -1,6 +1,6 @@
 // Events are wake-ups only. Reconcile from the base repository even if a
 // delayed signal arrives after a newer review, CI run or push.
-import { isIgnoredCiLabelRun, isOutsideContributor, isOutsidePullRequest, isTeamCommit, isTeamLogin, matchesPullRequestRun, readCommitAgentTrailer, requiresOutsideCommitTrailer } from "./main-ci-proof";
+import { isIgnoredCiLabelRun, isOutsideContributor, isOutsidePullRequest, isTeamCommit, isTeamLogin, labsNamedInFreeformAgent, matchesPullRequestRun, readCommitAgentTrailer, readFreeformAgentLines } from "./main-ci-proof";
 import { CLAIM_LABEL, CLOSING_ISSUES_QUERY, WAITING_ON_AUTHOR_LABEL, carriedPullNumbers, checkOutsideClaims, fixedIssueResult, isClaimExemptPull, linkedIssueResult, overLimitNotice, parseClosingIssuesReferencesResponse } from "./outside-claims";
 import { collectReservations, greetPull, moveToNext, shouldMoveToNext } from "./outside-greeting.mjs";
 import { isMerged, landedInBranch, outsideCommentsEnabled, remindWaitingAuthor, thankCarriedOutsidePulls, thankLandedPull } from "./outside-thanks";
@@ -108,10 +108,16 @@ function authorLabs(pr: Pull, commits: Commit[]): Set<string> | null {
     if (lab) labs.add(lab);
     else if (isTeamCommit(c)) return null;
     else if (model) {
-      // Outside contributor's unrecognized Agent trailer counts as lab unknown and never blocks.
+      // Outside contributor's unrecognized Agent trailer: count any named lab, never block.
+      for (const named of labsNamedInFreeformAgent(model)) labs.add(named);
       continue;
-    } else if (requiresOutsideCommitTrailer(c)) return null;
-    // Human contributors need no agent trailer.
+    } else {
+      // Outside contributor's free-form Agent line or no Agent line: never blocks;
+      // any named known vendor or model still counts as an author lab.
+      for (const value of readFreeformAgentLines(c.commit.message)) {
+        for (const named of labsNamedInFreeformAgent(value)) labs.add(named);
+      }
+    }
   }
   return labs;
 }
