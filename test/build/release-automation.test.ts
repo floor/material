@@ -2482,3 +2482,181 @@ describe("forward-merge matrix record measured stamp conflicts", () => {
     }
   });
 });
+
+describe("derived changelog notes on patch backport and weekly minor routes", () => {
+  test("backport of a merged src/ change without a .changes/ file writes .changes/<number>.md and verify accepts it", async () => {
+    const fixture = await createFixtureRepo();
+    try {
+      const { work } = fixture;
+      await git(work, "checkout", "next");
+      await git(work, "checkout", "-b", "fix-button-no-note");
+      await mkdir(join(work, "src/components/button"), { recursive: true });
+      await writeFile(join(work, "src/components/button/api.ts"), "export const fixed = true;\n");
+      await git(work, "add", "src/components/button/api.ts");
+      await git(work, "commit", "-m", "fix(button): keep focus on label update");
+      await git(work, "checkout", "next");
+      await git(work, "merge", "--no-ff", "fix-button-no-note", "-m", "Merge pull request #412: fix(button): keep focus on label update");
+      const mergeSha = await git(work, "rev-parse", "HEAD");
+      await git(work, "push", "origin", "next");
+
+      let fragmentSeenInPrepare = "";
+      const realChangelogPrepare = async (cwd: string, version: string) => {
+        fragmentSeenInPrepare = await readFile(join(cwd, ".changes/412.md"), "utf8");
+        const pkg = JSON.parse(await readFile(join(cwd, "package.json"), "utf8"));
+        pkg.version = version;
+        await writeFile(join(cwd, "package.json"), JSON.stringify(pkg, null, 2) + "\n");
+        const changeDir = join(cwd, ".changes");
+        const names = (await readdir(changeDir).catch(() => [] as string[])).filter((n) => n.endsWith(".md")).sort();
+        const fragments = await Promise.all(
+          names.map(async (n) => parseFragment(`.changes/${n}`, await readFile(join(changeDir, n), "utf8"))),
+        );
+        const existing = await readFile(join(cwd, "CHANGELOG.md"), "utf8");
+        const assembled = assemble(existing, fragments, version, "2026-12-29");
+        await writeFile(join(cwd, "CHANGELOG.md"), assembled.changelog);
+        for (const n of names) await rm(join(changeDir, n));
+        await commitPreparedRelease(cwd, ["package.json", "CHANGELOG.md", ...names.map((n) => join(".changes", n))], version, "Agent: GitHub Actions · backport");
+        return { sizeLine: "Size: 1,234 B packed (+0 B since v3.20.0)." };
+      };
+
+      const res = await runBackportInRepo({
+        cwd: work,
+        remote: "origin",
+        mainRef: "origin/main",
+        commitSha: mergeSha,
+        prNumber: 412,
+        prTitle: "fix(button): keep focus on label update",
+        openReleaseBranches: [],
+        push: true,
+        prepare: realChangelogPrepare,
+      });
+      expect(res.status).toBe("ok");
+      expect(fragmentSeenInPrepare).toContain("Section: Fixed");
+      expect(fragmentSeenInPrepare).toContain("**Button**: keep focus on label update (#412)");
+
+      // Backport commit itself carries .changes/412.md before release:prepare consumes it.
+      const backportFiles = await git(work, "show", "--name-only", "--format=", "release/3.20.1~1");
+      expect(backportFiles).toContain(".changes/412.md");
+
+      await git(work, "fetch", "origin", "release/3.20.1:refs/remotes/origin/release/3.20.1");
+      const verified = await verifyBackportInReleaseBranch({
+        cwd: work,
+        remote: "origin",
+        mainRef: "origin/main",
+        commitSha: mergeSha,
+        prNumber: 412,
+        prTitle: "fix(button): keep focus on label update",
+        openReleaseBranches: ["release/3.20.1"],
+      });
+      expect(verified.ok).toBe(true);
+    } finally {
+      await rm(fixture.root, { recursive: true, force: true });
+    }
+  });
+
+  test("backport of a merged src/ change with an underivable title stops with one clear sentence", async () => {
+    const fixture = await createFixtureRepo();
+    try {
+      const { work } = fixture;
+      await git(work, "checkout", "next");
+      await git(work, "checkout", "-b", "bad-title");
+      await mkdir(join(work, "src/components/button"), { recursive: true });
+      await writeFile(join(work, "src/components/button/api.ts"), "export const fixed = 2;\n");
+      await git(work, "add", "src/components/button/api.ts");
+      await git(work, "commit", "-m", "Update button");
+      await git(work, "checkout", "next");
+      await git(work, "merge", "--no-ff", "bad-title", "-m", "Merge pull request #413: Update button");
+      const mergeSha = await git(work, "rev-parse", "HEAD");
+      await git(work, "push", "origin", "next");
+
+      const res = await runBackportInRepo({
+        cwd: work,
+        remote: "origin",
+        mainRef: "origin/main",
+        commitSha: mergeSha,
+        prNumber: 413,
+        prTitle: "Update button",
+        openReleaseBranches: [],
+        push: true,
+        prepare: async () => ({ sizeLine: "Size: 1,234 B packed (+0 B since v3.20.0)." }),
+      });
+      expect(res.ok).toBe(false);
+      expect(res.pushed).toBe(false);
+      if (res.ok) throw new Error("expected failure");
+      expect(res.detail).toContain(".changes/413.md");
+      expect(res.detail.trim().split("\n").length).toBe(1);
+    } finally {
+      await rm(fixture.root, { recursive: true, force: true });
+    }
+  });
+
+  test("weekly minor cut cuts when only derivable feat notes exist, and skips when nothing or only fix exists", async () => {
+    const fixture = await createFixtureRepo();
+    try {
+      const { work } = fixture;
+      const stubPrepare = async (cwd: string, version: string) => {
+        const pkg = JSON.parse(await readFile(join(cwd, "package.json"), "utf8"));
+        pkg.version = version;
+        await writeFile(join(cwd, "package.json"), JSON.stringify(pkg, null, 2) + "\n");
+        await commitPreparedRelease(cwd, ["package.json"], version, "Agent: GitHub Actions · weekly-minor");
+        return { sizeLine: "Size: 1,234 B packed (+0 B since v3.20.0)." };
+      };
+
+      // 1. Nothing to release -> skips.
+      const nothing = await runWeeklyMinorInRepo({
+        cwd: work,
+        remote: "origin",
+        nextRef: "origin/next",
+        openReleaseBranches: [],
+        push: true,
+        prepare: stubPrepare,
+      });
+      expect(nothing.status).toBe("skipped");
+
+      // 2. Only derivable fix(button) -> skips (fix-only).
+      await git(work, "checkout", "next");
+      await git(work, "checkout", "-b", "fix-only-derived");
+      await mkdir(join(work, "src/components/button"), { recursive: true });
+      await writeFile(join(work, "src/components/button/a.ts"), "export const a = 1;\n");
+      await git(work, "add", "src/components/button/a.ts");
+      await git(work, "commit", "-m", "fix(button): small fix");
+      await git(work, "checkout", "next");
+      await git(work, "merge", "--no-ff", "fix-only-derived", "-m", "Merge pull request #510: fix(button): small fix");
+      await git(work, "push", "origin", "next");
+
+      const fixOnly = await runWeeklyMinorInRepo({
+        cwd: work,
+        remote: "origin",
+        nextRef: "origin/next",
+        openReleaseBranches: [],
+        push: true,
+        prepare: stubPrepare,
+      });
+      expect(fixOnly.status).toBe("skipped");
+
+      // 3. Derivable feat(button) without any .changes/*.md file -> cuts!
+      await git(work, "checkout", "next");
+      await git(work, "checkout", "-b", "feat-derived");
+      await writeFile(join(work, "src/components/button/b.ts"), "export const b = 2;\n");
+      await git(work, "add", "src/components/button/b.ts");
+      await git(work, "commit", "-m", "feat(button): add trailing icon slot");
+      await git(work, "checkout", "next");
+      await git(work, "merge", "--no-ff", "feat-derived", "-m", "Merge pull request #511: feat(button): add trailing icon slot");
+      await git(work, "push", "origin", "next");
+
+      const cut = await runWeeklyMinorInRepo({
+        cwd: work,
+        remote: "origin",
+        nextRef: "origin/next",
+        openReleaseBranches: [],
+        push: true,
+        prepare: stubPrepare,
+      });
+      expect(cut.status).toBe("cut");
+      if (cut.status !== "cut") throw new Error("expected weekly minor cut");
+      expect(cut.version).toBe("3.21.0");
+      expect(cut.branch).toBe("release/3.21.0");
+    } finally {
+      await rm(fixture.root, { recursive: true, force: true });
+    }
+  });
+});

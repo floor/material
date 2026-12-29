@@ -934,4 +934,71 @@ describe("release assembly derives notes from first-parent pull requests", () =>
       expect(changelog).toContain("- **Button**: keep the pressed layer (#500)");
     });
   });
+
+  test("a later note citing an issue the pull request closes covers an underivable title without double entry", async () => {
+    await repo(async ({ cwd, git }) => {
+      git("checkout", "-b", "issue-fix", "main");
+      mkdirSync(join(cwd, "src/components/menu"), { recursive: true });
+      writeFileSync(join(cwd, "src/components/menu/menu.ts"), "export const m = 7;\n");
+      git("add", "--all"); git("commit", "-m", "reopen menu focus\n\nFixes #901");
+      git("checkout", "main");
+      git("merge", "--no-ff", "issue-fix", "-m", "Merge pull request #710 from fork/issue-fix", "-m", "Update menu focus\n\nCloses #901");
+      git("checkout", "-b", "later-issue-note", "main");
+      mkdirSync(join(cwd, ".changes"), { recursive: true });
+      writeFileSync(join(cwd, ".changes/menu-901.md"), "Section: Fixed\n\n**Menu**: reopening quickly keeps focus on the menu item (#901)\n");
+      git("add", "--all"); git("commit", "-m", "chore: add changelog note for #901");
+      git("checkout", "main");
+      git("merge", "--no-ff", "later-issue-note", "-m", "Merge pull request #711 from fork/later-issue-note", "-m", "chore: add changelog note for #901");
+      const result = runIn(cwd, [process.execPath, script, "assemble", "3.23.19", "2026-12-29"]);
+      expect(result.code, result.stderr).toBe(0);
+      const changelog = await Bun.file(join(cwd, "CHANGELOG.md")).text();
+      expect(changelog).toContain("- **Menu**: reopening quickly keeps focus on the menu item (#901)");
+      expect(changelog).not.toContain("#710");
+      expect(changelog.match(/#901/g)?.length).toBe(1);
+    });
+  });
+
+  test("a later note citing a closed issue covers a derivable title too, listing the change only once", async () => {
+    await repo(async ({ cwd, git }) => {
+      git("checkout", "-b", "issue-fix-2", "main");
+      mkdirSync(join(cwd, "src/components/button"), { recursive: true });
+      writeFileSync(join(cwd, "src/components/button/button.ts"), "export const b = 2;\n");
+      git("add", "--all"); git("commit", "-m", "fix(button): keep focus\n\nFixes #902");
+      git("checkout", "main");
+      git("merge", "--no-ff", "issue-fix-2", "-m", "Merge pull request #712: fix(button): keep focus");
+      git("checkout", "-b", "later-issue-note-2", "main");
+      mkdirSync(join(cwd, ".changes"), { recursive: true });
+      writeFileSync(join(cwd, ".changes/button-902.md"), "Section: Fixed\n\n**Button**: focus stays on the button after label update (#902)\n");
+      git("add", "--all"); git("commit", "-m", "chore: add changelog note for #902");
+      git("checkout", "main");
+      git("merge", "--no-ff", "later-issue-note-2", "-m", "Merge pull request #713: chore: add changelog note for #902");
+      const result = runIn(cwd, [process.execPath, script, "assemble", "3.23.19", "2026-12-29"]);
+      expect(result.code, result.stderr).toBe(0);
+      const changelog = await Bun.file(join(cwd, "CHANGELOG.md")).text();
+      expect(changelog).toContain("- **Button**: focus stays on the button after label update (#902)");
+      expect(changelog).not.toContain("#712");
+      expect(changelog.match(/#902/g)?.length).toBe(1);
+    });
+  });
+
+  test("two merges closing the same issue without note files are not listed twice", async () => {
+    await repo(async ({ cwd, git }) => {
+      git("checkout", "-b", "first-903", "main");
+      mkdirSync(join(cwd, "src/components/menu"), { recursive: true });
+      writeFileSync(join(cwd, "src/components/menu/a.ts"), "export const a = 1;\n");
+      git("add", "--all"); git("commit", "-m", "fix(menu): first attempt\n\nFixes #903");
+      git("checkout", "main");
+      git("merge", "--no-ff", "first-903", "-m", "Merge pull request #714: fix(menu): first attempt");
+      git("checkout", "-b", "second-903", "main");
+      writeFileSync(join(cwd, "src/components/menu/a.ts"), "export const a = 2;\n");
+      git("add", "--all"); git("commit", "-m", "fix(menu): follow-up for same issue\n\nFixes #903");
+      git("checkout", "main");
+      git("merge", "--no-ff", "second-903", "-m", "Merge pull request #715: fix(menu): follow-up for same issue");
+      const result = runIn(cwd, [process.execPath, script, "assemble", "3.23.19", "2026-12-29"]);
+      expect(result.code, result.stderr).toBe(0);
+      const changelog = await Bun.file(join(cwd, "CHANGELOG.md")).text();
+      const bullets = changelog.split("\n").filter(line => line.startsWith("- **Menu**:"));
+      expect(bullets.length).toBe(1);
+    });
+  });
 });
