@@ -86,10 +86,8 @@ export const packedPreviewPayloadSkipLine =
   "Payload comparison skipped: the packed preview has no base build; the full CI of that commit compared the payloads.";
 
 /** Skip only the payload comparison for a packed preview that has no base build. */
-export const skipPayloadComparisonForPackedPreview = (env: {
-  MTRL_PACKAGE_TARBALL?: string;
-  MTRL_SIZE_BASE?: string;
-}): boolean => Boolean(env.MTRL_PACKAGE_TARBALL) && !env.MTRL_SIZE_BASE;
+export const skipPayloadComparisonForPackedPreview = (env: Record<string, string | undefined>): boolean =>
+  Boolean(env.MTRL_PACKAGE_TARBALL) && !env.MTRL_SIZE_BASE;
 
 export interface PayloadComparison {
   ok: boolean;
