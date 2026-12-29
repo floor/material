@@ -150,6 +150,11 @@ function graphqlPull(pr: ReturnType<typeof pull>, comments: Comment[], reviews: 
         committedDate: at(0),
         author: { name: "Contributor", user: { login: user.login } },
         committer: { name: "Contributor", user: { login: user.login } },
+      },
+    }], overflow.overflowCommits === pr.number),
+    lastCommit: page([{
+      commit: {
+        oid: pr.head.sha,
         checkSuites: page([], overflow.overflowChecks === pr.number),
         status: { contexts: statuses.map(row => ({
           context: row.context,
@@ -157,7 +162,7 @@ function graphqlPull(pr: ReturnType<typeof pull>, comments: Comment[], reviews: 
           description: row.description ?? "",
         })) },
       },
-    }], overflow.overflowCommits === pr.number),
+    }], false),
     closingIssuesReferences: page([], false),
     mergeable: pr.mergeable === false ? "CONFLICTING" : pr.mergeable === null ? "UNKNOWN" : "MERGEABLE",
     mergeCommit: pr.merged && pr.merge_commit_sha ? { oid: pr.merge_commit_sha } : null,
