@@ -107,10 +107,10 @@ export interface ClaimPull {
   body?: string | null;
   labels?: readonly { name?: string }[] | null;
   closingIssuesReferences?: readonly number[] | null;
-  user?: { login?: string; type?: string } | null;
+  user?: { login?: string | null; type?: string | null } | null;
   author_association?: string;
-  base?: { ref?: string; repo?: { full_name?: string } | null } | null;
-  head?: { sha?: string; ref?: string; repo?: { full_name?: string } | null } | null;
+  base?: { ref?: string; repo?: { full_name?: string | null } | null } | null;
+  head?: { sha?: string; ref?: string; repo?: { full_name?: string | null } | null } | null;
 }
 
 export const CLOSING_ISSUES_QUERY = `
