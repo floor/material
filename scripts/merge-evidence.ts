@@ -1383,12 +1383,29 @@ export const historySyncRecheckOutcome = (
   return result;
 };
 
+export const OUTSIDE_WAITING_FOR_MAINTAINERS = "Waiting for maintainers";
+
+export const outsideNextOpenStatus = (
+  pull: Pick<Pull, "state" | "user" | "base" | "head"> & { author_association?: string },
+  repository: string,
+): boolean =>
+  pull.state === "open"
+  && pull.base?.ref === "next"
+  && !isReleaseBotPr(pull as Pull, repository)
+  && isOutsidePullRequest(pull, repository);
+
 export const mergeEvidenceStatus = (
   result: Pick<EvidenceResult, "ok" | "pending" | "missing" | "refused">,
-): { state: "success" | "pending" | "failure"; description: string } => ({
-  state: result.pending ? "pending" : (result.ok ? "success" : "failure"),
-  description: statusDescription(result.ok, result.pending ? result.missing : result.refused, result.pending),
-});
+  options?: { outsideNextOpen?: boolean },
+): { state: "success" | "pending" | "failure"; description: string } => {
+  if (options?.outsideNextOpen) {
+    return { state: "pending", description: OUTSIDE_WAITING_FOR_MAINTAINERS };
+  }
+  return {
+    state: result.pending ? "pending" : (result.ok ? "success" : "failure"),
+    description: statusDescription(result.ok, result.pending ? result.missing : result.refused, result.pending),
+  };
+};
 
 export const statusDescription = (ok: boolean, gaps: string[], pending = false): string => {
   let text: string;
@@ -2070,7 +2087,9 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
       await Bun.write(env.GITHUB_STEP_SUMMARY, lines.join("\n"));
     }
 
-    const status = mergeEvidenceStatus(result);
+    const status = mergeEvidenceStatus(result, {
+      outsideNextOpen: outsideNextOpenStatus(pull, repository),
+    });
     const statusResponse = await request(`statuses/${head}`, "POST", {
       state: status.state,
       context: "merge-evidence",
