@@ -81,6 +81,12 @@ function matches(pr: Pull, run: Run): boolean {
   return matchesPullRequestRun(pr, run);
 }
 
+function pullNumberFromSignal(run: Run): number {
+  const number = Number(/^Outside PR ([1-9]\d*)$/.exec(run.display_title)?.[1]);
+  if (!Number.isSafeInteger(number) || number < 1) throw new Error("Invalid pull request number");
+  return number;
+}
+
 function command(line: string): State | undefined {
   return states.find(state => line === "State: " + state);
 }
@@ -457,7 +463,7 @@ async function targets(api: Request, event: string, data: Delivery): Promise<Pul
   if (run && !((run.path === signal && ["pull_request", "pull_request_review"].includes(run.event)) ||
     (run.path === ci && run.event === "pull_request"))) return [];
   let sha = run?.head_sha ?? data.check_run?.head_sha ?? data.check_suite?.head_sha;
-  const number = run?.path === signal ? Number(/^Outside PR ([1-9]\d*)$/.exec(run.display_title)?.[1])
+  const number = run?.path === signal ? pullNumberFromSignal(run)
     : data.issue?.pull_request ? data.issue.number : undefined;
   let closed: Pull | undefined;
   if (number !== undefined) {
@@ -1058,6 +1064,7 @@ export async function reconcile(api: Request, event: string, data: Delivery, now
   const run = data.workflow_run;
   if (run && !((run.path === signal && ["pull_request", "pull_request_review"].includes(run.event)) ||
     (run.path === ci && run.event === "pull_request"))) return;
+  if (run?.path === signal) pullNumberFromSignal(run);
   const swept = await loadGraphqlSweep(api);
   const sweepByNumber = new Map((swept ?? []).map(detail => [detail.pr.number, detail]));
   const pulls = swept ? swept.map(detail => detail.pr) : await targets(api, event, data);
