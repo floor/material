@@ -379,6 +379,20 @@ describe("outside state coalesce", () => {
     expect(requestCount(reads)).toBeLessThanOrEqual(150);
   });
 
+  test("the sweep query reads statuses and check suites of the last commit only", async () => {
+    const { api, reads } = sweepFixture({ pulls: [pull(42)], cold: true });
+    await reconcile(api, "schedule", {}, opened + 3 * hour);
+    const queries = reads.filter(path => path.startsWith("graphql ") && path.includes("pullRequests"));
+    expect(queries.length).toBeGreaterThan(0);
+    for (const query of queries) {
+      expect(query).toContain("commits(last: 1)");
+      const firstCommits = /commits\(first: \d+\) \{[\s\S]*?\n  lastCommit:/.exec(query)?.[0] ?? "";
+      expect(firstCommits.length).toBeGreaterThan(0);
+      expect(firstCommits).not.toContain("checkSuites");
+      expect(firstCommits).not.toContain("status {");
+    }
+  });
+
   test("comments, reviews, commits or checks that do not fit one GraphQL page fall back to REST", async () => {
     const pr = pull(42);
     for (const overflow of [
