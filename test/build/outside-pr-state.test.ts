@@ -1441,9 +1441,10 @@ describe("outside PR delivery", () => {
     expect(source.on.pull_request.types).toEqual(expect.arrayContaining(["opened", "edited", "synchronize", "reopened", "ready_for_review"]));
     expect(source.on.pull_request_review.types).toContain("submitted");
     const raw = await read("");
-    const writer = YAML.parse(raw) as { permissions: object; on: { schedule: { cron: string }[] } };
+    const writer = YAML.parse(raw) as { permissions: object; on: { schedule: { cron: string }[]; push?: { branches: string[] } } };
     expect(writer.permissions).toEqual({ actions: "read", contents: "read", issues: "write", "pull-requests": "write", statuses: "write" });
     expect(writer.on.schedule).toEqual([{ cron: "*/10 * * * *" }]);
+    expect(writer.on.push).toEqual({ branches: ["next"] });
     expect(raw).toContain("$GITHUB_WORKFLOW_SHA");
     expect(raw).toContain("outside-claims");
     expect(raw).toContain("outside-thanks");
@@ -1708,10 +1709,10 @@ describe("no change to next: code already reviewed there", () => {
   const reviewed = "1".repeat(40);
   const otherHead = "2".repeat(40);
   const nextBase = { ref: "next", repo: { full_name: "floor/material" } };
-  const noChange = (commit: string) =>
-    `no change to next: code already reviewed in ${commit}`;
+  const noChange = (commit: string, tipSha = tip) =>
+    `no change to next at ${tipSha.slice(0, 12)}: code already reviewed in ${commit}`;
   const alreadyThere = (tipSha: string) =>
-    `no change to next at ${tipSha}: code already there`;
+    `no change to next at ${tipSha.slice(0, 12)}: code already there`;
   const contributorComment = (body: string, time = 0.5) =>
     ({ body, created_at: at(time), user });
 
@@ -1812,6 +1813,7 @@ describe("no change to next: code already reviewed there", () => {
       state: "success",
       description: alreadyThere(tip),
     }));
+    expect(statusWrite(writes)?.[2].description.length).toBeLessThanOrEqual(140);
   });
 
   test("when no verified landing note names a commit, the compared tip is named", async () => {
@@ -1844,6 +1846,7 @@ describe("no change to next: code already reviewed there", () => {
       state: "success",
       description: noChange(reviewed),
     }));
+    expect(statusWrite(writes)?.[2].description.length).toBeLessThanOrEqual(140);
   });
 
   test("a team landing note whose commit is not in next names the compared tip", async () => {
@@ -1929,6 +1932,35 @@ describe("no change to next: code already reviewed there", () => {
     expect(statusWrite(writes)?.[2].state).toBe("pending");
   });
 
+  test("a COMMENTED team review whose first line requests changes still blocks an equal tree", async () => {
+    const { api, writes } = mergeFixture({
+      reviews: [{
+        ...comment("Changes requested at " + sha),
+        state: "COMMENTED",
+        submitted_at: at(0.5),
+        commit_id: sha,
+      }],
+    });
+    await reconcile(api, "workflow_run", { workflow_run: signal }, now);
+    expect(statusWrite(writes)?.[2].state).toBe("pending");
+  });
+
+  test("a COMMENTED team review does not block when the first line, commit or state does not count", async () => {
+    for (const reviews of [
+      [{ ...comment("Looks fine\nChanges requested at " + sha), state: "COMMENTED", submitted_at: at(0.5), commit_id: sha }],
+      [{ ...comment("Changes requested at " + sha), state: "COMMENTED", submitted_at: at(0.5), commit_id: old }],
+      [{ ...comment("Changes requested at " + sha), state: "DISMISSED", submitted_at: at(0.5), commit_id: sha }],
+      [{ ...comment("Changes requested at " + sha), state: "PENDING", submitted_at: at(0.5), commit_id: sha }],
+    ]) {
+      const { api, writes } = mergeFixture({ reviews });
+      await reconcile(api, "workflow_run", { workflow_run: signal }, now);
+      expect(statusWrite(writes)?.[2]).toEqual(expect.objectContaining({
+        state: "success",
+        description: alreadyThere(tip),
+      }));
+    }
+  });
+
   test("a contributor request for changes does not block an equal tree", async () => {
     const { api, writes } = mergeFixture({
       comments: [contributorComment("Changes requested at " + sha)],
@@ -1962,6 +1994,38 @@ describe("no change to next: code already reviewed there", () => {
     });
     await reconcile(api, "workflow_run", { workflow_run: signal }, now);
     expect(writes).not.toContainEqual(["PATCH", "pulls/42", { base: "next" }]);
+    expect(statusWrite(writes)?.[2].state).toBe("pending");
+    expect(statusWrite(writes)?.[2].description).not.toContain("no change to next");
+  });
+
+  test("a push to next rechecks every open outside pull request and leaves closed ones alone", async () => {
+    const closed = { ...pr, number: 43, state: "closed", merged: true, merged_at: at(1) };
+    const { api, writes, pull } = mergeFixture();
+    const seen: string[] = [];
+    const wrapped = async (path: string, method = "GET", data?: unknown) => {
+      seen.push(path);
+      if (method === "GET" && path.split("?")[0] === "pulls") {
+        return Response.json(path.includes("state=closed") ? [closed] : [pull]);
+      }
+      if (method === "GET" && path.split("?")[0] === "pulls/43") return Response.json(closed);
+      return api(path, method, data);
+    };
+    await reconcile(wrapped, "push", { ref: "refs/heads/next" }, now);
+    expect(seen.some(path => path.includes("state=closed"))).toBe(false);
+    expect(seen).not.toContain("pulls/43");
+    expect(statusWrite(writes)?.[2]).toEqual(expect.objectContaining({
+      state: "success",
+      description: alreadyThere(tip),
+    }));
+  });
+
+  test("a push to next turns a stale no-change success back to pending", async () => {
+    const moved = "7".repeat(40);
+    const { api, writes } = mergeFixture({
+      tipSha: moved,
+      mergeParents: [tip, sha],
+    });
+    await reconcile(api, "push", { ref: "refs/heads/next" }, now);
     expect(statusWrite(writes)?.[2].state).toBe("pending");
     expect(statusWrite(writes)?.[2].description).not.toContain("no change to next");
   });
