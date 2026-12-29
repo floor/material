@@ -173,6 +173,12 @@ const create = ({ modal, ...config }: NavigationDrawerConfig & { modal?: boolean
   return createShadowDrawer({ ...config, width, ...(modal ? { variant: "modal", layer: "top" } : { variant: "standard" }) });
 };
 
+// The factory's headline setter only knows the label supplied at creation.
+const syncLabel = (component: NavigationDrawerComponent, host: HTMLElement): void => {
+  const label = host.getAttribute("aria-label") || component.getHeadline() || "Navigation";
+  if (component.element.getAttribute("aria-label") !== label) component.element.setAttribute("aria-label", label);
+};
+
 /** The navigation drawer's one spec, under the tag name Material gives it. */
 export const createDrawerSpec = (name: string) => ({
   name,
@@ -183,7 +189,14 @@ export const createDrawerSpec = (name: string) => ({
     value: { type: "string", update: (c, v) => select(c, v) },
     open: { type: "boolean", config: "open", update: (c, v) => void (v ? c.open() : c.close()) },
     modal: { type: "boolean", config: "modal" },
-    headline: { type: "string", config: "headline", update: (c, v) => void c.setHeadline(v === null ? "" : String(v)) },
+    headline: {
+      type: "string",
+      config: "headline",
+      update: (c, v, host) => {
+        c.setHeadline(v === null ? "" : String(v));
+        syncLabel(c, host);
+      },
+    },
     position: { type: "string", config: "position" },
     width: { type: "string", config: "width" },
     dense: { type: "boolean", config: "dense" },
@@ -191,12 +204,7 @@ export const createDrawerSpec = (name: string) => ({
     // Read as the user asks to close (see `setup`): nothing to update
     "no-close-on-scrim-click": { type: "boolean", update: () => undefined },
     "no-close-on-escape": { type: "boolean", update: () => undefined },
-    "aria-label": {
-      type: "string",
-      config: "ariaLabel",
-      // The factory reads ariaLabel at creation only: write the landmark's name.
-      update: (c, v) => c.element.setAttribute("aria-label", v === null ? c.getHeadline() || "Navigation" : String(v)),
-    },
+    "aria-label": { type: "string", config: "ariaLabel", update: (c, _v, host) => syncLabel(c, host) },
   },
   properties: {
     value: { get: (c) => c.getActive(), set: (c, v) => select(c, v) },
