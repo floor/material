@@ -3,7 +3,7 @@
 // The backport label is decided before a merge. A fix that changes nothing in
 // the published package succeeds at once. A package change with no label stays
 // pending while the pull request is open, and merge-evidence names that gap.
-// A closed pull request never keeps a pending backport-label status.
+// A closed pull request never keeps a pending or failed backport-label status.
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -244,6 +244,40 @@ describe("backport label decided before the merge", () => {
     };
     expect(await publishBackportLabel(request, { workflow_run: closedRun }, repository)).toBe(0);
     expect(writes).toEqual([]);
+  });
+
+  test("on close, a failed backport-label status from both labels is settled", async () => {
+    const closed = {
+      ...pull,
+      state: "closed",
+      merged_at: "2026-12-29T10:00:00Z",
+      labels: [{ name: "backport" }, { name: "no-backport" }],
+    };
+    const writes: { path: string; data: unknown }[] = [];
+    const request: PrSignalRequest = async (path, method, data) => {
+      if (method === "POST") {
+        writes.push({ path, data });
+        return new Response(null, { status: 201 });
+      }
+      if (path === "pulls/42") return Response.json(closed);
+      if (path.startsWith("pulls?")) return Response.json([]);
+      if (path === `commits/${head}/pulls` || path.startsWith(`commits/${head}/pulls?`)) {
+        return Response.json([closed]);
+      }
+      if (path === `commits/${head}/status` || path.startsWith(`commits/${head}/status?`)) {
+        return Response.json({ statuses: [{ context: "backport-label", state: "failure" }] });
+      }
+      if (path.startsWith(`commits/${head}/statuses`)) {
+        return Response.json([{ context: "backport-label", state: "failure" }]);
+      }
+      return Response.json(closed);
+    };
+    expect(await publishBackportLabel(request, { workflow_run: closedRun }, repository)).toBe(0);
+    expect(writes).toHaveLength(1);
+    expect(writes[0]).toMatchObject({
+      path: `statuses/${head}`,
+      data: { context: "backport-label", state: "success", description: UNDECIDED },
+    });
   });
 
   test("on close, a pending status is left alone when another open pull request shares the head", async () => {
