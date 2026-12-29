@@ -137,7 +137,7 @@ describe("CI (.github/workflows/ci.yml)", () => {
   });
 
   test("reports size growth as nightly warnings for a pinned dispatch", () => {
-    const report = workflow.jobs.package.steps.find(step => step.name === "Report and gate growth since the previous release")!;
+    const report = workflow.jobs.package.steps.find(step => step.name === "Report and gate package growth")!;
     expect(report.env?.NIGHTLY_NEXT_REVISION).toBe("${{ needs.changes.outputs.nightly_next_revision }}");
     const revision = "a".repeat(40);
     for (const [pin, expected] of [[revision, `schedule ${revision}`], ["", "workflow_dispatch dispatch-sha"]]) {
@@ -929,7 +929,7 @@ printf '%s %s\\n' "$GH_REPO" "$*" >> "${logFile}"
       expect(root.needs).toBe("changes");
       expect(root.if).toBe(nonDocsRelease);
     }
-    const size = pack.steps.findIndex(step => step.name === "Report and gate growth since the previous release");
+    const size = pack.steps.findIndex(step => step.name === "Report and gate package growth");
     const record = pack.steps.findIndex(step => step.run === "bun scripts/main-ci-proof.ts record");
     expect(size).toBeGreaterThanOrEqual(0);
     expect(record).toBeGreaterThan(size);
@@ -1013,7 +1013,7 @@ printf '%s %s\\n' "$GH_REPO" "$*" >> "${logFile}"
 
   test("treats a release on the merge queue as it does on its pull request", () => {
     const pack = workflow.jobs.package;
-    const release = pack.steps.find(step => step.name === "Find the previous release on the base history") as (Step & { env?: Record<string, string> }) | undefined;
+    const release = pack.steps.find(step => step.name === "Choose the size baseline") as (Step & { env?: Record<string, string> }) | undefined;
     const run = release?.run ?? "";
     expect(run).toContain('if [ "$GITHUB_EVENT_NAME" = pull_request ] || [ "$GITHUB_EVENT_NAME" = merge_group ]; then');
     expect(run).toContain('if [[ "$title" == release:* || "$base_version" != "$head_version" ]]; then');
@@ -1021,7 +1021,7 @@ printf '%s %s\\n' "$GH_REPO" "$*" >> "${logFile}"
     expect(release?.env?.MERGE_GROUP_REF).toBe("${{ github.event.merge_group.head_ref }}");
     expect(run).toContain('gh api "repos/$GITHUB_REPOSITORY/pulls/$number" --jq \'.title // ""\'');
     const pins = pack.steps.findIndex(step => step.run === "bun run combined-stylesheet-pins:check");
-    const size = pack.steps.findIndex(step => step.name === "Report and gate growth since the previous release");
+    const size = pack.steps.findIndex(step => step.name === "Report and gate package growth");
     expect(pins).toBeGreaterThan(size);
     expect(pack.steps[pins].if).toBe("steps.release.outputs.candidate == 'true'");
     expect(pack.steps.find(step => step.name === "Matrix provenance on a release candidate")).toEqual({
