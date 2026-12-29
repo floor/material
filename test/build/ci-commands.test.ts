@@ -136,6 +136,20 @@ describe("CI (.github/workflows/ci.yml)", () => {
     expect(run?.env?.PROTOTYPE_BASE_SHA).toBe(baseline?.with?.ref);
   });
 
+  test("uses the chosen baseline for checkout and reporting, and records only release-based proof", () => {
+    const steps = workflow.jobs.package.steps;
+    const baseline = steps.find(step => step.name === "Check out the size baseline")!;
+    expect(baseline.with?.ref).toBe("${{ steps.release.outputs.sha }}");
+    const report = steps.find(step => step.name === "Report and gate package growth")!;
+    expect(report.env?.MTRL_SIZE_BASE).toBe(baseline.with?.path);
+    expect(report.env?.MTRL_SIZE_BASE_SHA).toBe(baseline.with?.ref);
+    expect(report.env?.MTRL_SIZE_TAG).toBe("${{ steps.release.outputs.tag }}");
+    const record = steps.find(step => step.name === "Record PR merge and size evidence")!;
+    expect(record.if).toContain("steps.release.outputs.candidate == 'true'");
+    const upload = steps.find(step => step.with?.name === "pr-merge-proof")!;
+    expect(upload.if).toBe(record.if);
+  });
+
   test("reports size growth as nightly warnings for a pinned dispatch", () => {
     const report = workflow.jobs.package.steps.find(step => step.name === "Report and gate package growth")!;
     expect(report.env?.NIGHTLY_NEXT_REVISION).toBe("${{ needs.changes.outputs.nightly_next_revision }}");
