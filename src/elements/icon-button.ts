@@ -59,7 +59,7 @@ const iconButtonSpec = {
     value: { type: "string", config: "value", update: (c, v) => void c.setValue(String(v ?? "")) },
     type: typeAttribute,
     ...buttonAria,
-    "aria-label": { type: "string", config: "ariaLabel", update: (c, v) => void c.setAriaLabel(String(v ?? "")) },
+    "aria-label": { type: "string", config: "ariaLabel", global: false, update: (c, v) => void c.setAriaLabel(String(v ?? "")) },
   },
   properties: {
     selected: {
