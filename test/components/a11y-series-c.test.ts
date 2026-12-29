@@ -10,14 +10,21 @@
 //        semantic surface across modal/standard, and <m-bottom-sheet> /
 //        <m-side-sheet> naming from headline, slot, aria-label, or title)
 
-import { describe, test, expect, beforeEach } from "bun:test";
+import { describe, test, expect, beforeEach, afterAll } from "bun:test";
 import { JSDOM } from "jsdom";
+import { snapshotGlobals, restoreGlobals } from "../dom-globals";
 
 const dom = new JSDOM("<!DOCTYPE html><html><body></body></html>", {
   url: "http://localhost/",
   pretendToBeVisual: true,
 });
 const g = globalThis as unknown as Record<string, unknown>;
+const savedGlobals = snapshotGlobals([
+  "window", "document", "navigator", "HTMLElement", "HTMLDialogElement",
+  "HTMLInputElement", "HTMLButtonElement", "Element", "Node", "Event",
+  "MouseEvent", "FocusEvent", "KeyboardEvent", "CustomEvent", "MutationObserver",
+  "getComputedStyle", "requestAnimationFrame", "cancelAnimationFrame",
+]);
 g.window = dom.window;
 g.document = dom.window.document;
 g.navigator = dom.window.navigator;
@@ -57,6 +64,10 @@ import createSegmentedButton from "../../src/components/segmented-button/segment
 
 beforeEach(() => {
   document.body.innerHTML = "";
+});
+
+afterAll(() => {
+  restoreGlobals(savedGlobals);
 });
 
 describe("A9: menu item selection semantics and menu naming", () => {

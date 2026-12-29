@@ -259,6 +259,7 @@ async function listComments(api, number) {
  * Returns true only when a comment was posted.
  */
 export async function greetPull(api, pull, options = {}) {
+  if (process.env.OUTSIDE_COMMENTS !== "on") return false;
   const number = pull?.number;
   if (!Number.isSafeInteger(number) || number < 1) throw new Error("Invalid pull request number");
   const comments = await listComments(api, number);

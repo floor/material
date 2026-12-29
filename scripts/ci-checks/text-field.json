@@ -1,6 +1,7 @@
 {
   "checks": [
     "a11y-wrapper-opt-in:check",
+    "adapter-hydration-edits:check",
     "form-control-state:check",
     "form-reconnect:check",
     "heap-budgets:check",

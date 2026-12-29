@@ -49,7 +49,7 @@ const buttonSpec = {
     disabled: { type: "boolean", config: "disabled", update: (c, v) => void (v ? c.disable() : c.enable()) },
     loading: { type: "boolean", config: "loading" },
     /** Markup (HTML). Not sanitized by default: see Markup and sanitizing. */
-    icon: { type: "string", config: "icon" },
+    icon: { type: "string", config: "icon", update: (c, v) => void c.setIcon(String(v ?? "")) },
     "icon-directional": { type: "boolean", config: "iconDirectional" },
     "icon-position": { type: "string", config: "iconPosition" },
     toggle: { type: "boolean", config: "toggle" },
