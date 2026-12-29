@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { resolvePrPolicySignal, type PrSignalRequest, type SignalPull } from "../../scripts/pr-policy-signal";
+import { resolveClosedPrPolicySignal, resolvePrPolicySignal, type PrSignalRequest, type SignalPull } from "../../scripts/pr-policy-signal";
 import { publishBackportLabel } from "../../scripts/release/backport-label";
 
 const repository = "floor/material";
@@ -32,6 +32,29 @@ test("a policy signal uses GitHub's linked PR and verifies the live head", async
   expect(await resolvePrPolicySignal<SignalPull>(request, { workflow_run: run }, repository)).toMatchObject({ number: 42 });
   const stale: PrSignalRequest = async () => Response.json({ ...pull, head: { ...pull.head, sha: "2".repeat(40) } });
   expect(await resolvePrPolicySignal(stale, { workflow_run: run }, repository)).toBeNull();
+});
+
+test("a closed pull request is resolved from the commit when the signal lists no pull requests", async () => {
+  const closed = { ...pull, state: "closed" };
+  const workflow_run = { ...run, pull_requests: [] };
+  const request: PrSignalRequest = async (path) => {
+    if (path === `commits/${head}/pulls` || path.startsWith(`commits/${head}/pulls?`)) return Response.json([closed]);
+    if (path.startsWith("pulls?")) return Response.json([]);
+    if (path === "pulls/42") return Response.json(closed);
+    return new Response(null, { status: 404 });
+  };
+  expect(await resolveClosedPrPolicySignal(request, { workflow_run }, repository, { base: "next" })).toMatchObject({
+    number: 42,
+    state: "closed",
+  });
+  const openSameHead: PrSignalRequest = async (path) => {
+    if (path === `commits/${head}/pulls` || path.startsWith(`commits/${head}/pulls?`)) {
+      return Response.json([closed, { ...pull, number: 44 }]);
+    }
+    if (path.startsWith("pulls?")) return Response.json([{ ...pull, number: 44 }]);
+    return Response.json(closed);
+  };
+  expect(await resolveClosedPrPolicySignal(openSameHead, { workflow_run }, repository, { base: "next" })).toBeNull();
 });
 
 test("fork signals resolve by head repository, branch and SHA and reject ambiguous matches", async () => {

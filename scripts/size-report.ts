@@ -40,11 +40,13 @@ async function main() {
   const revision = event.pull_request?.head.sha ?? GITHUB_SHA;
   const pushBody = Bun.file("analysis/size-push-pr-body.txt");
   const body = event.pull_request?.body ?? (await pushBody.exists() ? await pushBody.text() : "");
-  // Direct pushes to next and the nightly schedule (which checks out next via
-  // nightly_next_revision) have no release PR body covering cumulative growth
-  // since the previous release; report growth as warnings instead of gating.
+  // Direct pushes and manual dispatches to next, and the nightly schedule
+  // (which checks out next via nightly_next_revision), have no release PR body
+  // covering cumulative growth since the previous release; warn instead of gating.
   const warnOnly =
-    (process.env.GITHUB_EVENT_NAME === "push" && process.env.GITHUB_REF === "refs/heads/next") ||
+    ((process.env.GITHUB_EVENT_NAME === "push" ||
+      process.env.GITHUB_EVENT_NAME === "workflow_dispatch") &&
+      process.env.GITHUB_REF === "refs/heads/next") ||
     process.env.GITHUB_EVENT_NAME === "schedule";
   const warnings = warnOnly ? growthOverThresholds(base.rows, head.rows) : [];
   const failures = warnOnly ? [] : sizeFailures(base.rows, head.rows, body);
