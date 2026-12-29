@@ -1710,11 +1710,15 @@ describe("no change to next: code already reviewed there", () => {
   const nextBase = { ref: "next", repo: { full_name: "floor/material" } };
   const noChange = (commit: string) =>
     `no change to next: code already reviewed in ${commit}`;
+  const alreadyThere = (tipSha: string) =>
+    `no change to next at ${tipSha}: code already there`;
+  const contributorComment = (body: string, time = 0.5) =>
+    ({ body, created_at: at(time), user });
 
   type MergeOpts = {
     pull?: Record<string, unknown>;
-    comments?: typeof approvals;
-    reviews?: typeof review[];
+    comments?: { body: string; created_at: string; user: { login: string; type: string } }[];
+    reviews?: { body: string | null; created_at: string; user: { login: string; type: string }; state: string; submitted_at: string; commit_id: string }[];
     runs?: typeof run[];
     tipSha?: string | null;
     mergeParents?: string[];
@@ -1726,6 +1730,8 @@ describe("no change to next: code already reviewed there", () => {
     pathCommits?: { sha: string; parents?: { sha: string }[] }[];
     tipError?: boolean;
     mergeError?: boolean;
+    compareStatus?: string;
+    compareError?: boolean;
   };
 
   function mergeFixture(opts: MergeOpts = {}) {
@@ -1785,6 +1791,10 @@ describe("no change to next: code already reviewed there", () => {
           commit: { tree: { sha: tree } },
         });
       }
+      if (method === "GET" && route.startsWith("compare/")) {
+        if (opts.compareError) throw new Error("GET compare returned 502");
+        return Response.json({ status: opts.compareStatus ?? "ahead" });
+      }
       return api(path, method, data);
     };
     return { api: wrapped, writes, pull };
@@ -1800,16 +1810,63 @@ describe("no change to next: code already reviewed there", () => {
     expect(statusWrite(writes)?.[2]).toEqual(expect.objectContaining({
       context: "three-lab-review",
       state: "success",
-      description: noChange(reviewed),
+      description: alreadyThere(tip),
     }));
   });
 
-  test("when the landing merge cannot be found, the compared tip is named", async () => {
+  test("when no verified landing note names a commit, the compared tip is named", async () => {
     const { api, writes } = mergeFixture({ pathCommits: [] });
     await reconcile(api, "workflow_run", { workflow_run: signal }, now);
     expect(statusWrite(writes)?.[2]).toEqual(expect.objectContaining({
       state: "success",
-      description: noChange(tip),
+      description: alreadyThere(tip),
+    }));
+  });
+
+  test("a contributor landing note does not name its commit", async () => {
+    const { api, writes } = mergeFixture({
+      comments: [contributorComment(`Landed in next as ${reviewed}`)],
+    });
+    await reconcile(api, "workflow_run", { workflow_run: signal }, now);
+    expect(statusWrite(writes)?.[2]).toEqual(expect.objectContaining({
+      state: "success",
+      description: alreadyThere(tip),
+    }));
+  });
+
+  test("a team landing note names its commit only when that commit is in next", async () => {
+    const { api, writes } = mergeFixture({
+      comments: [comment(`Landed in next as ${reviewed}`)],
+      compareStatus: "ahead",
+    });
+    await reconcile(api, "workflow_run", { workflow_run: signal }, now);
+    expect(statusWrite(writes)?.[2]).toEqual(expect.objectContaining({
+      state: "success",
+      description: noChange(reviewed),
+    }));
+  });
+
+  test("a team landing note whose commit is not in next names the compared tip", async () => {
+    const { api, writes } = mergeFixture({
+      comments: [comment(`Landed in next as ${reviewed}`)],
+      compareStatus: "diverged",
+    });
+    await reconcile(api, "workflow_run", { workflow_run: signal }, now);
+    expect(statusWrite(writes)?.[2]).toEqual(expect.objectContaining({
+      state: "success",
+      description: alreadyThere(tip),
+    }));
+  });
+
+  test("a compare error on a team landing note names the compared tip", async () => {
+    const { api, writes } = mergeFixture({
+      comments: [comment(`Landed in next as ${reviewed}`)],
+      compareError: true,
+    });
+    await reconcile(api, "workflow_run", { workflow_run: signal }, now);
+    expect(statusWrite(writes)?.[2]).toEqual(expect.objectContaining({
+      state: "success",
+      description: alreadyThere(tip),
     }));
   });
 
@@ -1870,6 +1927,18 @@ describe("no change to next: code already reviewed there", () => {
     const { api, writes } = mergeFixture({ reviews: [review] });
     await reconcile(api, "workflow_run", { workflow_run: signal }, now);
     expect(statusWrite(writes)?.[2].state).toBe("pending");
+  });
+
+  test("a contributor request for changes does not block an equal tree", async () => {
+    const { api, writes } = mergeFixture({
+      comments: [contributorComment("Changes requested at " + sha)],
+      reviews: [{ ...review, user }],
+    });
+    await reconcile(api, "workflow_run", { workflow_run: signal }, now);
+    expect(statusWrite(writes)?.[2]).toEqual(expect.objectContaining({
+      state: "success",
+      description: alreadyThere(tip),
+    }));
   });
 
   test("a pull request into main does not take the no-change path", async () => {
