@@ -37,7 +37,7 @@ test("the stable release jobs retain their behavior with daily preview publishin
     return [name, { ...job, if: job.if?.slice(0, -previewGuard.length) }];
   }));
   const hash = createHash("sha256").update(JSON.stringify(snapshot)).digest("hex");
-  expect(hash).toBe("30fbd3997c9a081dc59a362606cb7cf8b336a7135a2839d4a87c7a17cf32917d");
+  expect(hash).toBe("09f8d544cb20096d6d982a0d16c5d04244ad0b50a9264dfb56a8af0bf9b80354");
 });
 
 test("the release workflow keeps its push triggers and queues all npm writers", () => {

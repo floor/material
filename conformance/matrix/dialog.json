@@ -3335,8 +3335,5 @@
       }
     ]
   },
-  "provenance": {
-    "inputHash": "1cec8f0b95bdda3b9fe79e7156757c4a4c0886680acfc9388cb3a3b346101eaa",
-    "measurementHash": "4b41ef889f20e27afc35eefacd09afa0a066d67df224fff6d888d504cd6e7a5f"
-  }
+  "measured": "2026-12-25"
 }

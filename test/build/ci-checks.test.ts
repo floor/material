@@ -49,9 +49,9 @@ describe("the browser matrix", () => {
     }
   });
 
-  test("packs the full matrix into 41 shards with every group and engine", () => {
+  test("packs the full matrix into 43 shards with every group and engine", () => {
     const shards = browserShards(GROUPS);
-    expect(shards).toHaveLength(41);
+    expect(shards).toHaveLength(43);
     expect(shards.find(shard => shard.group === "layout-count")).toEqual({
       group: "layout-count",
       browsers: "chromium",
@@ -59,15 +59,25 @@ describe("the browser matrix", () => {
     });
     expect(shards.find(shard => shard.group === "ssr-upgrade")).toEqual({
       group: "ssr-upgrade",
-      browsers: "chromium webkit",
-      groups: [{ group: "ssr-upgrade", browsers: "chromium webkit", checks: ["ssr-upgrade:check"] }],
+      browsers: "chromium",
+      groups: [{ group: "ssr-upgrade", browsers: "chromium", checks: ["ssr-upgrade:check"] }],
+    });
+    expect(shards.find(shard => shard.group === "ssr-upgrade-webkit")).toEqual({
+      group: "ssr-upgrade-webkit",
+      browsers: "webkit",
+      groups: [{ group: "ssr-upgrade-webkit", browsers: "webkit", checks: ["ssr-upgrade-webkit:check"] }],
+    });
+    expect(shards.find(shard => shard.group === "forced-colors-edges-firefox")).toEqual({
+      group: "forced-colors-edges-firefox",
+      browsers: "firefox",
+      groups: [{ group: "forced-colors-edges-firefox", browsers: "firefox", checks: ["forced-colors-edges-firefox:check"] }],
     });
     expect(shards.flatMap(shard => shard.groups).sort((a, b) => a.group.localeCompare(b.group)))
       .toEqual([...GROUPS].sort((a, b) => a.group.localeCompare(b.group)));
     for (const [name, groups] of Object.entries({
       "components-a": ["components-a", "components-a-interactions"],
       "container-03": ["components-b", "components-b-interactions", "datepicker-menu-buttons"],
-      "container-04": ["select-opening-keys", "select-menu-keyboard", "slider", "wrapper-values", "listbox"],
+      "container-04": ["select-opening-keys", "select-menu-keyboard", "select-menu-density", "slider", "wrapper-values", "listbox"],
       "forced-colors-edges": ["forced-colors-edges", "forced-colors-control-states"],
     })) {
       expect(shards.find(shard => shard.group === name)?.groups.map(group => group.group)).toEqual(groups);
@@ -103,6 +113,49 @@ describe("the browser matrix", () => {
     expect(shards.find(shard => shard.group === "carousel-fluid-webkit")?.browsers).toBe("webkit");
     expect(shards.find(shard => shard.group === "ssr-b")?.browsers).toBe("firefox webkit");
     expect(shards.find(shard => shard.group === "host-03")?.browsers).toBe("chromium webkit");
+  });
+
+  test("splits select-menu-keyboard and fab-menu-items without losing or duplicating checks", () => {
+    const keyboard = GROUPS.find(group => group.group === "select-menu-keyboard");
+    const density = GROUPS.find(group => group.group === "select-menu-density");
+    expect(keyboard).toEqual({
+      group: "select-menu-keyboard",
+      browsers: "chromium firefox webkit",
+      checks: ["menu-pending-keys:check"],
+    });
+    expect(density).toEqual({
+      group: "select-menu-density",
+      browsers: "chromium firefox webkit",
+      checks: ["select-check-dense:check", "menu-density-pointer:check"],
+    });
+    const fabShadow = GROUPS.find(group => group.group === "fab-menu-shadow");
+    const fabItems = GROUPS.find(group => group.group === "fab-menu-items");
+    expect(fabShadow).toEqual({
+      group: "fab-menu-shadow",
+      browsers: "chromium firefox webkit",
+      checks: ["fab-menu-shadow:check"],
+    });
+    expect(fabItems).toEqual({
+      group: "fab-menu-items",
+      browsers: "chromium webkit",
+      checks: [
+        "fab-menu-items:check", "fab-list-escape:check", "fab-baseline-options:check",
+        "fab-surface:check", "fab-branded-variant:check", "extended-fab-baseline-typography:check",
+        "extended-fab-branded-variant:check",
+      ],
+    });
+    for (const check of [
+      "menu-pending-keys:check", "select-check-dense:check", "menu-density-pointer:check",
+      "fab-menu-shadow:check", "fab-menu-items:check", "fab-list-escape:check",
+      "fab-baseline-options:check", "fab-surface:check", "fab-branded-variant:check",
+      "extended-fab-baseline-typography:check", "extended-fab-branded-variant:check",
+    ]) {
+      const owners = GROUPS.filter(group => group.checks.includes(check)).map(group => group.group);
+      expect(owners).toHaveLength(1);
+    }
+    const container11 = browserShards(GROUPS).find(shard => shard.group === "container-11");
+    expect(container11?.groups.map(group => group.group)).toContain("fab-menu-shadow");
+    expect(container11?.groups.map(group => group.group)).toContain("fab-menu-items");
   });
 
   test("the long carousel checks keep both original engines and directions in CI", () => {
@@ -215,7 +268,7 @@ describe("the fast tier", () => {
       "carousel-loop-inset:check", "carousel-reference:check", "carousel-uncontained-widths:check", "carousel:check", "consumer:check", "core:check", "heap-budgets:check", "zoom-shadow:check"]));
     // The checks that explicitly name carousel in their scripts or fixtures run
     // too: the ones that were red after #1565 because nothing picked them.
-    expect(result.checks).toEqual(expect.arrayContaining(["elements:check:a", "elements:check:b", "ssr:check:a", "ssr:check:b", "ssr-upgrade:check", "preupgrade:check", "shadow-styles:check", "layout-count:check"]));
+    expect(result.checks).toEqual(expect.arrayContaining(["elements:check:a", "elements:check:b", "ssr:check:a", "ssr:check:b", "ssr-upgrade:check", "ssr-upgrade-webkit:check", "preupgrade:check", "shadow-styles:check", "layout-count:check"]));
     // Checks that only bundle the whole-library elements barrel, filter
     // check-elements.ts to another component, or hash build/registry metadata
     // stay out of a carousel PR.
@@ -223,9 +276,12 @@ describe("the fast tier", () => {
       expect(result.checks).not.toContain(excluded);
     }
     expect(result.matrix.map((group) => group.group)).toEqual(expect.arrayContaining(["carousel-behaviour-a", "carousel-behaviour-b", "carousel-behaviour-keys-firefox", "carousel-behaviour-keys-webkit", "carousel-compare", "carousel-engine",
-      "carousel-fluid", "carousel-fluid-firefox", "carousel-fluid-webkit", "carousel-layout-padding-chromium", "carousel-layout-padding-webkit-ltr", "carousel-layout-padding-webkit-rtl", "carousel-loop-inset", "carousel-reference", "carousel-uncontained-widths", "components-a", "components-b", "elements-a", "elements-b", "heap-budgets", "layout-count", "ssr-a", "ssr-b", "ssr-upgrade", "zoom-shadow"]));
+      "carousel-fluid", "carousel-fluid-firefox", "carousel-fluid-webkit", "carousel-layout-padding-chromium", "carousel-layout-padding-webkit-ltr", "carousel-layout-padding-webkit-rtl", "carousel-loop-inset", "carousel-reference", "carousel-uncontained-widths", "components-a", "components-b", "elements-a", "elements-b", "heap-budgets", "layout-count", "ssr-a", "ssr-b", "ssr-upgrade", "ssr-upgrade-webkit", "zoom-shadow"]));
     // A group keeps only its selected checks, in their order.
-    expect(result.matrix.find((group) => group.group === "components-a")?.checks).toEqual(["core:check"]);
+    expect(result.matrix.find((group) => group.group === "components-a")?.checks).toEqual([
+      "core:check", "direction-late-mount:check", "keyboard-focus:check", "timepicker-transitions:check",
+      "timepicker-seconds-width:check", "icon-button-shape-default:check",
+    ]);
     expect(result.matrix.find((group) => group.group === "components-a-interactions")?.checks).toEqual(["carousel:check"]);
     expect(result.matrix.find((group) => group.group === "carousel-behaviour-keys-firefox")).toMatchObject({
       browsers: "firefox", checks: ["carousel-behaviour-keys-firefox:check"],
@@ -652,70 +708,227 @@ describe("push to next", () => {
     expect(runLookup("workflow_dispatch", "refs/heads/next", sha, pinned)).toBe("Size: next explanation");
   });
 
-  // It spawns processes.
-  test("reports growth as warnings only on pushes to next and nightly schedule", () => {
-    const dir = mkdtempSync(join(tmpdir(), "ci-size-policy-"));
-    const base = join(dir, "base");
-    const head = join(dir, "head");
-    const script = resolve("scripts/size-report.ts");
-    try {
-      for (const [tree, packageBytes, componentBytes] of [[base, 1000, 100], [head, 4000, 1500]] as const) {
-        const analysis = join(tree, "analysis");
-        mkdirSync(analysis, { recursive: true });
-        writeFileSync(join(analysis, "package-size.json"), JSON.stringify({
-          rows: [{ name: "Packed", gate: "packed", bytes: packageBytes }],
-          package: { size: packageBytes },
-        }));
-        writeFileSync(join(analysis, "component-size.json"), JSON.stringify({
-          rows: [{ name: "Button gzip", gate: "component-gzip", bytes: componentBytes }],
-        }));
-      }
+  test("falls back to an open forward-merge PR body on workflow_dispatch only when every guard matches", async () => {
+    const workflow = YAML.parse(await Bun.file(".github/workflows/ci.yml").text()) as {
+      jobs: { package: { steps: { name?: string; run?: string }[] } };
+    };
+    const sizeStep = workflow.jobs.package.steps.find((step) => step.name === "Find the merged PR size explanation");
+    expect(sizeStep?.run).toBeDefined();
 
-      const run = (event: string, ref: string, body = "") => {
-        writeFileSync(join(head, "analysis", "size-push-pr-body.txt"), body);
-        return Bun.spawnSync([process.execPath, script], {
-          cwd: head,
+    const sha = "5710f95aba23203c452e630958d201e4b72f8294";
+    const ref = "refs/heads/forward-merge/v3.23.9";
+    const validPr = {
+      state: "open",
+      merged_at: null,
+      head: { sha, ref: "forward-merge/v3.23.9", repo: { full_name: "floor/material" } },
+      base: { ref: "next" },
+      user: { login: "github-actions[bot]" },
+      body: "Forward-merge\n\nSize: +3,848 B packed from trains in next.",
+    };
+
+    const runLookup = (
+      pullsPayload: unknown[],
+      opts: { event?: string; ref?: string; sha?: string; nightly?: string; mergeGroupRef?: string; pullBody?: string } = {},
+    ): string => {
+      const dir = mkdtempSync(join(tmpdir(), "ci-size-fm-lookup-"));
+      try {
+        mkdirSync(join(dir, "analysis"), { recursive: true });
+        mkdirSync(join(dir, "bin"), { recursive: true });
+        writeFileSync(join(dir, "pulls.json"), JSON.stringify(pullsPayload));
+        writeFileSync(join(dir, "pull-body.txt"), opts.pullBody ?? "Size: queued PR body\n");
+        writeFileSync(
+          join(dir, "bin", "gh"),
+          [
+            "#!/usr/bin/env bash",
+            "if [[ \"$*\" == *\"/pulls/\"* ]]; then",
+            `  cat "${join(dir, "pull-body.txt")}"`,
+            "else",
+            `  cat "${join(dir, "pulls.json")}"`,
+            "fi",
+          ].join("\n") + "\n",
+          { mode: 0o755 },
+        );
+        const proc = Bun.spawnSync(["bash", "-euo", "pipefail", "-c", sizeStep!.run!], {
+          cwd: dir,
           stdout: "pipe",
           stderr: "pipe",
           env: {
             ...process.env,
-            GITHUB_EVENT_NAME: event, GITHUB_REF: ref, GITHUB_EVENT_PATH: "", GITHUB_STEP_SUMMARY: "",
-            MTRL_SIZE_BASE: base, MTRL_SIZE_TAG: "v3.17.4", MTRL_SIZE_RELEASE: "false",
+            PATH: `${join(dir, "bin")}:${process.env.PATH ?? ""}`,
+            GITHUB_EVENT_NAME: opts.event ?? "workflow_dispatch",
+            GITHUB_REF: opts.ref ?? ref,
+            GITHUB_SHA: opts.sha ?? sha,
+            NIGHTLY_NEXT_REVISION: opts.nightly ?? "",
+            MERGE_GROUP_REF: opts.mergeGroupRef ?? "",
+            GITHUB_REPOSITORY: "floor/material",
           },
         });
-      };
-
-      for (const [event, ref] of [
-        ["push", "refs/heads/next"],
-        ["schedule", "refs/heads/main"],
-        ["schedule", "refs/heads/next"],
-      ] as const) {
-        for (const body of ["", "Size: explained growth"]) {
-          const result = run(event, ref, body);
-          expect(result.exitCode, result.stderr.toString()).toBe(0);
-          const warnings = result.stdout.toString().split("\n").filter(line => line.startsWith("::warning"));
-          expect(warnings).toHaveLength(2);
-          expect(warnings[0]).toContain("Packed grew by 3000 B");
-          expect(warnings[1]).toContain("Button gzip grew by 1400 B");
-          const report = readFileSync(join(head, "analysis", "size-report.md"), "utf8");
-          expect(report).toContain("| Packed | 1,000 B | 4,000 B | +3,000 B |");
-          expect(report).toContain("| Button gzip | 100 B | 1,500 B | +1,400 B |");
-        }
+        expect(proc.exitCode, proc.stderr ? proc.stderr.toString() : "").toBe(0);
+        return readFileSync(join(dir, "analysis", "size-push-pr-body.txt"), "utf8").trim();
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
       }
+    };
 
-      for (const [event, ref] of [
-        ["pull_request", "refs/pull/1/merge"],
-        ["push", "refs/heads/main"],
-        ["merge_group", "refs/heads/gh-readonly-queue/main/pr-1-deadbeef"],
-      ] as const) {
-        const result = run(event, ref);
-        expect(result.exitCode).toBe(1);
-        expect(result.stderr.toString()).toContain("Add a Size: line to the PR body");
-        expect(result.stdout.toString()).not.toContain("::warning");
-        expect(run(event, ref, "Size: explained growth").exitCode).toBe(0);
+    // Exact match on workflow_dispatch is accepted.
+    expect(runLookup([validPr])).toBe(validPr.body);
+
+    // Other head SHA, other head branch, non-forward-merge ref, other base, other author, fork, and closed PR are all refused.
+    expect(runLookup([{ ...validPr, head: { ...validPr.head, sha: "0".repeat(40) } }])).toBe("");
+    expect(runLookup([{ ...validPr, head: { ...validPr.head, ref: "forward-merge/v3.23.10" } }])).toBe("");
+    expect(runLookup([validPr], { ref: "refs/heads/feat/not-forward-merge" })).toBe("");
+    expect(runLookup([{ ...validPr, base: { ref: "main" } }])).toBe("");
+    expect(runLookup([{ ...validPr, user: { login: "someone-else" } }])).toBe("");
+    expect(runLookup([{ ...validPr, head: { ...validPr.head, repo: { full_name: "fork/material" } } }])).toBe("");
+    expect(runLookup([{ ...validPr, state: "closed" }])).toBe("");
+
+    // push, nightly (schedule or NIGHTLY_NEXT_REVISION), and merge_group are unchanged.
+    expect(runLookup([validPr], { event: "push", ref })).toBe("");
+    expect(runLookup([validPr], { event: "schedule", ref: "refs/heads/main", nightly: sha })).toBe("");
+    expect(runLookup([validPr], { event: "workflow_dispatch", ref, nightly: sha })).toBe("");
+    expect(runLookup([validPr], { event: "merge_group", mergeGroupRef: `refs/heads/gh-readonly-queue/main/pr-2284-${sha}` })).toBe("Size: queued PR body");
+
+    // An open forward-merge PR with no Size: line still fails size:report.
+    const noSizeBody = runLookup([{ ...validPr, body: "Forward-merge without a size explanation." }]);
+    expect(noSizeBody).toBe("Forward-merge without a size explanation.");
+    const dir = mkdtempSync(join(tmpdir(), "ci-size-fm-nosize-"));
+    try {
+      const base = join(dir, "base");
+      const head = join(dir, "head");
+      for (const [tree, packageBytes, componentBytes] of [[base, 1000, 100], [head, 4000, 1500]] as const) {
+        mkdirSync(join(tree, "analysis"), { recursive: true });
+        writeFileSync(join(tree, "analysis", "package-size.json"), JSON.stringify({
+          rows: [{ name: "Packed", gate: "packed", bytes: packageBytes }],
+          package: { size: packageBytes },
+        }));
+        writeFileSync(join(tree, "analysis", "component-size.json"), JSON.stringify({
+          rows: [{ name: "Button gzip", gate: "component-gzip", bytes: componentBytes }],
+        }));
       }
+      writeFileSync(join(head, "analysis", "size-push-pr-body.txt"), `${noSizeBody}\n`);
+      const report = Bun.spawnSync([process.execPath, resolve("scripts/size-report.ts")], {
+        cwd: head,
+        stdout: "pipe",
+        stderr: "pipe",
+        env: {
+          ...process.env,
+          GITHUB_EVENT_NAME: "workflow_dispatch",
+          GITHUB_REF: ref,
+          GITHUB_EVENT_PATH: "",
+          GITHUB_STEP_SUMMARY: "",
+          MTRL_SIZE_BASE: base,
+          MTRL_SIZE_TAG: "v3.23.9",
+          MTRL_SIZE_RELEASE: "false",
+        },
+      });
+      expect(report.exitCode).not.toBe(0);
     } finally {
       rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  const sizeReportFixture = () => {
+    const dir = mkdtempSync(join(tmpdir(), "ci-size-policy-"));
+    const base = join(dir, "base");
+    const head = join(dir, "head");
+    const script = resolve("scripts/size-report.ts");
+    for (const [tree, packageBytes, componentBytes] of [[base, 1000, 100], [head, 4000, 1500]] as const) {
+      const analysis = join(tree, "analysis");
+      mkdirSync(analysis, { recursive: true });
+      writeFileSync(join(analysis, "package-size.json"), JSON.stringify({
+        rows: [{ name: "Packed", gate: "packed", bytes: packageBytes }],
+        package: { size: packageBytes },
+      }));
+      writeFileSync(join(analysis, "component-size.json"), JSON.stringify({
+        rows: [{ name: "Button gzip", gate: "component-gzip", bytes: componentBytes }],
+      }));
+    }
+
+    const baseSha = "a".repeat(40);
+    const run = (event: string, ref: string, body = "", tag = "v3.17.4") => {
+      writeFileSync(join(head, "analysis", "size-push-pr-body.txt"), body);
+      return Bun.spawnSync([process.execPath, script], {
+        cwd: head,
+        stdout: "pipe",
+        stderr: "pipe",
+        env: {
+          ...process.env,
+          GITHUB_EVENT_NAME: event, GITHUB_REF: ref, GITHUB_EVENT_PATH: "", GITHUB_STEP_SUMMARY: "",
+          MTRL_SIZE_BASE: base, MTRL_SIZE_BASE_SHA: baseSha, MTRL_SIZE_TAG: tag, MTRL_SIZE_RELEASE: "false",
+        },
+      });
+    };
+    return { base, head, baseSha, run,
+      report: () => readFileSync(join(head, "analysis", "size-report.md"), "utf8"),
+      cleanup: () => rmSync(dir, { recursive: true, force: true }),
+    };
+  };
+
+  // Each case spawns its own processes and has a separate deadline.
+  test.each([
+    ["push", "refs/heads/next"],
+    ["workflow_dispatch", "refs/heads/next"],
+    ["schedule", "refs/heads/main"],
+    ["schedule", "refs/heads/next"],
+  ] as const)("size policy reports growth as warnings on %s %s", (event, ref) => {
+    const { run, report, cleanup } = sizeReportFixture();
+    try {
+      for (const body of ["", "Size: explained growth"]) {
+        const result = run(event, ref, body);
+        expect(result.exitCode, result.stderr.toString()).toBe(0);
+        const warnings = result.stdout.toString().split("\n").filter(line => line.startsWith("::warning"));
+        expect(warnings).toHaveLength(2);
+        expect(warnings[0]).toContain("Packed grew by 3000 B");
+        expect(warnings[1]).toContain("Button gzip grew by 1400 B");
+        expect(report()).toContain("| Packed | 1,000 B | 4,000 B | +3,000 B |");
+        expect(report()).toContain("| Button gzip | 100 B | 1,500 B | +1,400 B |");
+        expect(report()).toContain("- Warning: Packed grew by 3000 B");
+        expect(report()).toContain("- Warning: Button gzip grew by 1400 B");
+      }
+    } finally {
+      cleanup();
+    }
+  }, 30_000);
+
+  test.each([
+    ["pull_request", "refs/pull/1/merge"],
+    ["push", "refs/heads/main"],
+    ["workflow_dispatch", "refs/heads/main"],
+    ["workflow_dispatch", "refs/heads/forward-merge/v3.23.20"],
+    ["workflow_dispatch", "refs/heads/next-experiment"],
+    ["merge_group", "refs/heads/gh-readonly-queue/main/pr-1-deadbeef"],
+  ] as const)("size policy gates growth on %s %s", (event, ref) => {
+    const { run, cleanup } = sizeReportFixture();
+    try {
+      const result = run(event, ref);
+      expect(result.exitCode).toBe(1);
+      expect(result.stderr.toString()).toContain("Add a Size: line to the PR body");
+      expect(result.stdout.toString()).not.toContain("::warning");
+      expect(run(event, ref, "Size: explained growth").exitCode).toBe(0);
+    } finally {
+      cleanup();
+    }
+  }, 30_000);
+
+  test("size policy gates growth against the tested PR base", () => {
+    const { base, baseSha, run, report, cleanup } = sizeReportFixture();
+    try {
+      const ref = "refs/pull/1/merge";
+      expect(run("pull_request", ref, "", "").exitCode).toBe(1);
+      expect(report()).toContain(`Base commit \`${baseSha}\`.`);
+      writeFileSync(join(base, "analysis", "package-size.json"), JSON.stringify({
+        rows: [{ name: "Packed", gate: "packed", bytes: 3900 }],
+        package: { size: 3900 },
+      }));
+      writeFileSync(join(base, "analysis", "component-size.json"), JSON.stringify({
+        rows: [{ name: "Button gzip", gate: "component-gzip", bytes: 1450 }],
+      }));
+      const own = run("pull_request", ref, "", "");
+      expect(own.exitCode, own.stderr.toString()).toBe(0);
+      expect(report()).toContain(`4,000 B packed (+100 B since ${baseSha}).`);
+      expect(report()).toContain("| Button gzip | 1,450 B | 1,500 B | +50 B |");
+    } finally {
+      cleanup();
     }
   }, 30_000);
 });

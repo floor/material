@@ -87,7 +87,7 @@ test("7b. an applicable browser unit cannot be reported as not applicable", () =
 
 test("8. an empty CLI lane records its completion and covers its part", () => inScratch((dir) => {
   const actual = Bun.spawnSync(["git", "rev-parse", "HEAD"]).stdout.toString().trim();
-  const localPlan = { ...plan, head: actual };
+  const localPlan = { ...plan, base: actual, head: actual };
   const planPath = join(dir, "plan.json");
   const script = resolve("scripts/gate-log.ts");
   const paths = [1, 2, 3, 4].map((part) => join(dir, `part-${part}.jsonl`));
@@ -143,13 +143,16 @@ test("run and render agree on chunks weighted by the recorded timings at the hea
   };
   git("init", "-q");
   mkdirSync(join(dir, "browser-checks"));
+  mkdirSync(join(dir, "scripts"));
+  writeFileSync(join(dir, "scripts", "generate-themes.ts"), "export {};\n");
   const timingsPath = join(dir, "browser-checks", "gate-timings.json");
   writeFileSync(timingsPath, JSON.stringify({ commands: { medium: 6, short: 2, long: 9, extra: 4 }, units: [] }));
-  git("add", "browser-checks/gate-timings.json");
+  git("add", "browser-checks/gate-timings.json", "scripts/generate-themes.ts");
   git("-c", "user.name=Test", "-c", "user.email=test@example.invalid", "commit", "--no-gpg-sign", "-qm", "record timings");
   writeFileSync(timingsPath, JSON.stringify({ commands: {}, units: [] }));
   const jobs = ["medium", "short", "long", "extra"].map(check => ({ check, command: `printf ${check}`, engine: null }));
-  const localPlan = { base, head: git("rev-parse", "HEAD"), jobs };
+  const commit = git("rev-parse", "HEAD");
+  const localPlan = { base: commit, head: commit, jobs };
   const planPath = join(dir, "plan.json");
   writeFileSync(planPath, JSON.stringify(localPlan));
   const script = resolve("scripts/gate-log.ts");
@@ -171,4 +174,85 @@ test("run and render agree on chunks weighted by the recorded timings at the hea
   ], { cwd: dir, stdout: "pipe", stderr: "pipe" });
   expect(render.exitCode, render.stderr.toString()).toBe(0);
   for (const job of jobs) expect(render.stdout.toString()).toContain(`| static | \`${job.command}\` | pass |`);
+}));
+
+test("static and build run before browser checks and a failing static check stops before any browser starts", () => inScratch((dir) => {
+  const actual = Bun.spawnSync(["git", "rev-parse", "HEAD"]).stdout.toString().trim();
+  const sentinel = join(dir, "browser-ran");
+  const mixedPlan: GuardPlan = {
+    base: actual,
+    head: actual,
+    jobs: [
+      { check: "sample:check", command: `touch "${sentinel}"`, engine: "chromium" },
+      { check: "lint", command: "false", engine: null },
+      { check: "build", command: "true", engine: null },
+    ],
+  };
+  const planPath = join(dir, "plan.json");
+  const outPath = join(dir, "all.jsonl");
+  writeFileSync(planPath, JSON.stringify(mixedPlan));
+  const run = Bun.spawnSync([process.execPath, resolve("scripts/gate-log.ts"), "run", "--plan", planPath, "--out", outPath], {
+    stdout: "pipe", stderr: "pipe",
+  });
+  expect(run.exitCode).not.toBe(0);
+  expect(Bun.file(sentinel).size).toBe(0);
+  const lines = readFileSync(outPath, "utf8").trimEnd().split("\n").map((line) => JSON.parse(line));
+  expect(lines[0].items).toEqual([["false"], ["true"], [`touch "${sentinel}"`]]);
+  expect(lines.some((line: { command?: string }) => line.command === `touch "${sentinel}"`)).toBe(false);
+}));
+
+test("--part k/N is browser-only and refuses to start without a green static+build receipt at the same head", () => inScratch((dir) => {
+  const actual = Bun.spawnSync(["git", "rev-parse", "HEAD"]).stdout.toString().trim();
+  const sentinel = join(dir, "browser-ran");
+  const localPlan: GuardPlan = {
+    base: actual,
+    head: actual,
+    jobs: [
+      { check: "build", command: "true", engine: null },
+      { check: "lint", command: "true", engine: null },
+      { check: "sample:check", command: `touch "${sentinel}"`, engine: "chromium" },
+    ],
+  };
+  const planPath = join(dir, "plan.json");
+  const script = resolve("scripts/gate-log.ts");
+  writeFileSync(planPath, JSON.stringify(localPlan));
+
+  const noReceipt = Bun.spawnSync([
+    process.execPath, script, "run", "--plan", planPath, "--out", join(dir, "b1.jsonl"), "--part", "1/2",
+  ], { stdout: "pipe", stderr: "pipe" });
+  expect(noReceipt.exitCode).not.toBe(0);
+  expect(noReceipt.stderr.toString()).toContain("--static-receipt");
+  expect(Bun.file(sentinel).size).toBe(0);
+
+  const wrongScope = Bun.spawnSync([
+    process.execPath, script, "run", "--plan", planPath, "--out", join(dir, "b2.jsonl"), "--part", "1/2", "--only", "static",
+  ], { stdout: "pipe", stderr: "pipe" });
+  expect(wrongScope.exitCode).not.toBe(0);
+  expect(wrongScope.stderr.toString()).toContain("browser-only");
+
+  const redPlan: GuardPlan = { ...localPlan, jobs: [{ check: "build", command: "true", engine: null }, { check: "lint", command: "false", engine: null }, localPlan.jobs[2]!] };
+  const redPlanPath = join(dir, "red-plan.json");
+  const redReceiptPath = join(dir, "red-static.jsonl");
+  writeFileSync(redPlanPath, JSON.stringify(redPlan));
+  Bun.spawnSync([process.execPath, script, "run", "--plan", redPlanPath, "--out", redReceiptPath, "--only", "static"], { stdout: "pipe", stderr: "pipe" });
+  const redRun = Bun.spawnSync([
+    process.execPath, script, "run", "--plan", redPlanPath, "--out", join(dir, "b-red.jsonl"), "--part", "1/2", "--static-receipt", redReceiptPath,
+  ], { stdout: "pipe", stderr: "pipe" });
+  expect(redRun.exitCode).not.toBe(0);
+  expect(redRun.stderr.toString()).toContain("failing check");
+  expect(Bun.file(sentinel).size).toBe(0);
+
+  const staticReceipt = join(dir, "static.jsonl");
+  const staticRun = Bun.spawnSync([
+    process.execPath, script, "run", "--plan", planPath, "--out", staticReceipt, "--only", "static",
+  ], { stdout: "pipe", stderr: "pipe" });
+  expect(staticRun.exitCode, staticRun.stderr.toString()).toBe(0);
+
+  const okOut = join(dir, "b-ok.jsonl");
+  const okRun = Bun.spawnSync([
+    process.execPath, script, "run", "--plan", planPath, "--out", okOut, "--part", "1/2", "--static-receipt", staticReceipt,
+  ], { stdout: "pipe", stderr: "pipe" });
+  expect(okRun.exitCode, okRun.stderr.toString()).toBe(0);
+  const header = JSON.parse(readFileSync(okOut, "utf8").split("\n")[0]!);
+  expect(header).toMatchObject({ scope: "browser", part: 1, parts: 2 });
 }));
