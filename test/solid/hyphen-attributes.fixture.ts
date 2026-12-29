@@ -32,7 +32,7 @@ const restore = installGlobals({
   DOMParser: w.DOMParser,
 });
 
-const { createComponent: solidComponent, createSignal } = await import("solid-js");
+const { createComponent: solidComponent, createSignal, mergeProps } = await import("solid-js");
 const { render } = await import("solid-js/web");
 const { createComponent, createDeclaration } = await import("../../src/solid/create");
 const { buttonElement, defineButton } = await import("../../src/elements/button");
@@ -87,6 +87,31 @@ test("createComponent puts hyphenated host attributes on the element and keeps t
   await Promise.resolve();
   expect(element.getAttribute("data-state")).toBe("two");
   expect(element.hasAttribute("data-gone")).toBe(false);
+});
+
+test.each([
+  ["createComponent", () => createComponent(buttonElement.spec, defineButton)],
+  ["createDeclaration", () => createDeclaration(listItemDeclaration)],
+])("%s keeps a changing spread reactive for id, title and hyphenated attributes", async (_name, makeComponent) => {
+  const Component = makeComponent();
+  const [rest, setRest] = createSignal<Record<string, unknown>>({});
+  const props = mergeProps({}, () => rest());
+  const element = mount(Component, props);
+  expect(element.hasAttribute("id")).toBe(false);
+  expect(element.hasAttribute("title")).toBe(false);
+  expect(element.hasAttribute("data-late")).toBe(false);
+
+  setRest({ id: "late-id", title: "Late title", "data-late": "late" });
+  await Promise.resolve();
+  expect(element.id).toBe("late-id");
+  expect(element.getAttribute("title")).toBe("Late title");
+  expect(element.getAttribute("data-late")).toBe("late");
+
+  setRest({});
+  await Promise.resolve();
+  expect(element.id).not.toBe("late-id");
+  expect(element.getAttribute("title")).not.toBe("Late title");
+  expect(element.hasAttribute("data-late")).toBe(false);
 });
 
 test("createDeclaration puts hyphenated host attributes on the element and keeps them reactive", async () => {
