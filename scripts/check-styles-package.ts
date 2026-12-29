@@ -21,7 +21,7 @@
  */
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { readdir, readFile } from "node:fs/promises";
+import { appendFile, readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import * as sass from "sass";
@@ -29,7 +29,11 @@ import { createPackageFixture } from "./package-fixture";
 import baseline from "./fixtures/sass-config-baseline.json";
 import { optionalStyleFiles, validateOptionalStyleProfiles } from "./optional-style-profiles";
 import { compatFiles } from "./build-compat";
-import { defaultPayloadDrift, stylesheetPayloadDigest } from "./stylesheet-pins";
+import {
+  comparePayloadsWithBase,
+  hashDistPayloads,
+  stylesheetPayloadDigest,
+} from "./stylesheet-pins";
 
 const VARIANTS = ["neutral", "vibrant", "expressive", "fidelity", "content", "monochrome", "rainbow", "fruit-salad"];
 
@@ -208,17 +212,16 @@ try {
   assert.throws(() => compileSource(`@use "material/src/styles/components/button"; ${config}`), /already loaded/);
   assert.throws(() => compileSource(`${config} @use "material/src/styles/main" with ($typescale-tokens: true);`), /already loaded/);
 
-  // This check, on the packed package in CI, is the gate. An author moves the
-  // pins a change moves with `bun run pins:update` after a local build, which
-  // gives the same hashes and prints each pin it moved; a pin that does not
-  // match what CI builds fails here as a stale one does. Keep the historical
-  // freeze provenance in baseline. Each packed default JS or CSS file has its
-  // own hash of the banner-stripped text. Keys are dist-relative paths, sorted by UTF-16 code
-  // unit, one manifest line each. A shared chunk that many components import
-  // is still one line. The opt-in sheet pair is validated independently below
-  // and stays out of this map. A drift prints only the paths that moved and
-  // their new hashes, so the pin edit is those lines. Leave tested, branch,
-  // ci, and mainRevision as they are when a payload line changes.
+  // This check, on the packed package in CI, is the gate. Payload hashes are
+  // compared with the build of the pull request's own base commit, already
+  // produced in the package job. A source change may move a hash; the job
+  // summary lists every changed, added and removed file. The check is red
+  // when payloads move and no build input changed, or when a build is missing
+  // or incomplete. Keep the historical freeze provenance in baseline. Each
+  // packed default JS or CSS file has its own hash of the banner-stripped
+  // text. Keys are dist-relative paths, sorted by UTF-16 code unit. A shared
+  // chunk that many components import is still one file. The opt-in sheet
+  // pair is validated independently below and stays out of this map.
   const optionalFiles = new Set([...optionalStyleFiles, ...compatFiles]);
   for (const path of compatFiles) {
     assert(files.includes(`dist/${path}`), `missing opt-in compatibility asset: ${path}`);
@@ -242,9 +245,20 @@ try {
   for (const path of payloadPaths) {
     payloads[path] = stylesheetPayloadDigest(await readFile(join(fixture.installed, "dist", path), "utf8"));
   }
-  const drifted = defaultPayloadDrift(payloads, baseline.payloads);
-  assert.equal(drifted.length, 0,
-    `Published default JS/CSS differs from the frozen baseline ${baseline.tested} (${baseline.branch}, CI ${baseline.ci}).\n${drifted.join("\n")}`);
+  const baseRoot = process.env.MTRL_SIZE_BASE ?? ".size-release-base";
+  const basePayloads = await hashDistPayloads(join(baseRoot, "dist"));
+  const baseSha = process.env.MTRL_SIZE_BASE_SHA
+    ?? (await Bun.$`git -C ${baseRoot} rev-parse HEAD`.nothrow().quiet()).stdout.toString().trim();
+  const changedPaths = baseSha
+    ? (await Bun.$`git diff --name-only ${baseSha} HEAD`.nothrow().quiet()).stdout.toString().split("\n").filter(Boolean)
+    : [];
+  const comparison = comparePayloadsWithBase({ head: payloads, base: basePayloads, changedPaths });
+  console.log(comparison.summary);
+  if (process.env.GITHUB_STEP_SUMMARY) {
+    await appendFile(process.env.GITHUB_STEP_SUMMARY, `${comparison.summary}\n`);
+  }
+  assert.equal(comparison.ok, true,
+    `${comparison.reason ?? "payload comparison failed"}.\n${comparison.summary}`);
   const { renderElement } = await import(pathToFileURL(join(fixture.installed, "dist/ssr/index.js")).href) as typeof import("../src/ssr");
   const random = Math.random;
   Math.random = () => 0.123456;
@@ -261,7 +275,7 @@ try {
     assert.equal(ssrModes[mode], baseline.ssr.modes[mode],
       `${mode}: published default SSR HTML changed from the frozen baseline ${baseline.tested} (CI ${baseline.ci}); the checked artifact produced ${ssrModes[mode]}`);
   }
-  console.log(`Default payload inventory (${payloadPaths.length} JS/CSS files), per-file pins and inline/link SSR match the frozen baseline ${baseline.tested} (${baseline.branch}, CI ${baseline.ci}).`);
+  console.log(`Default payload inventory (${payloadPaths.length} JS/CSS files) compared with the base build, and inline/link SSR match the frozen baseline ${baseline.tested} (${baseline.branch}, CI ${baseline.ci}).`);
   // The public configuration and all three consumers must work from normalized
   // packed Sass, including the first-use and false/default contracts.
   for (const name of ["main", "elements"]) {
