@@ -355,12 +355,14 @@ Releases are published by GitHub Actions with npm trusted publishing
 
 Install the stable release with `npm install material`.
 
-A change to a source file moves the pinned hash of what it builds to
-(`payloads` in `scripts/fixtures/sass-config-baseline.json`), and the package
-job fails until the pin holds the new hash. Build, then run `bun run pins:update`
-before pushing: it writes the pins that moved and prints each one, so the change
-and its pins go up together and get green in one CI run. `bun run pins:check`
-prints them without writing. The package job stays the gate.
+A change to a source file may move the hash of what it builds to. The package
+job compares those hashes with the build of the pull request's own base commit
+and lists every changed, added and removed file. Nothing is committed for that
+list. The check is red when payloads move and no build input changed (`src/`,
+the scripts the build loads, `tsconfig.json`, `package.json`, `bun.lock`),
+or when a build is missing or incomplete. A packed preview that sets
+`MTRL_PACKAGE_TARBALL` and has no base build skips only that comparison;
+the full CI of that commit made it. The package job stays the gate.
 
 Release candidates, the nightly main build and the tagged release verifier check
 `styles.css`, `elements/styles.js`, expanded Sass main and compressed Sass main.
@@ -468,7 +470,6 @@ stylesheets. Regenerate the pins from the resolved tree before committing.
 
 ```sh
 bun run build
-bun run pins:update
 bun run pins:update --combined
 bun run combined-stylesheet-pins:check
 git diff -- scripts/fixtures/sass-config-baseline.json
