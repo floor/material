@@ -158,7 +158,7 @@ function pull(number: number, extra: Record<string, unknown> = {}) {
     merged: false,
     changed_files: 1,
     merge_tree: "f".repeat(40),
-    merge_parents: [] as string[],
+    merge_parents: ["1".repeat(40), "2".repeat(40)] as string[],
     ...extra,
   };
 }
