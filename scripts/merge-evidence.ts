@@ -9,10 +9,12 @@ import {
   isIgnoredCiLabelRun,
   isOutsidePullRequest,
   isTeamCommit,
+  labsNamedInFreeformAgent,
   listOpenPulls,
   matchesPullRequestRun,
   otherOpenPullsAtHead,
   readCommitAgentTrailer,
+  readFreeformAgentLines,
   requiresOutsideCommitTrailer,
   type JobSummary,
   type OpenPullHead,
@@ -390,15 +392,29 @@ export const isReleaseBotPr = (pull: Pull, repository: string): boolean =>
   pull.head.repo?.full_name === repository;
 
 /** Labs named by non-merge commits' terminal Agent trailers, in commit order. */
-export const authorLabs = (commits: Commit[], rules: MergeEvidenceRules, headRef?: string): string[] => {
+export const authorLabs = (commits: Commit[], rules: MergeEvidenceRules, headRef?: string, outsidePr = false): string[] => {
   const labs: string[] = [];
+  const addLab = (lab: string | null) => {
+    if (lab && !labs.includes(lab)) labs.push(lab);
+  };
   for (const commit of commits) {
     if ((commit.parents?.length ?? 0) > 1) continue;
     if (isVerifiedReleaseBotCommit(commit, headRef)) continue;
     const model = readCommitAgentTrailer(commit.commit?.message);
-    if (!model) continue;
-    const lab = labOf(model, rules);
-    if (lab && !labs.includes(lab)) labs.push(lab);
+    if (model) {
+      const lab = labOf(model, rules);
+      if (lab) {
+        addLab(lab);
+      } else if (outsidePr && !isTeamCommit(commit)) {
+        for (const named of labsNamedInFreeformAgent(model)) addLab(named);
+      }
+      continue;
+    }
+    if (outsidePr && !isTeamCommit(commit)) {
+      for (const value of readFreeformAgentLines(commit.commit?.message)) {
+        for (const named of labsNamedInFreeformAgent(value)) addLab(named);
+      }
+    }
   }
   return labs;
 };
@@ -863,7 +879,7 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
     .filter(event => event.verdict === "changes")
     .map(event => event.lab)
     .sort();
-  const authors = authorLabs(commits, rules, pull.head.ref);
+  const authors = authorLabs(commits, rules, pull.head.ref, outsidePr);
   const notes: string[] = [];
   const hasVerifiedBotCommit = commits.some(commit => isVerifiedReleaseBotCommit(commit, pull.head.ref));
   let unattributedCommits = 0;
@@ -892,7 +908,10 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
     if (model !== null) {
       if (!labOf(model, rules)) {
         if (outsidePr && !teamCommit) {
-          const note = `commit ${commit.sha.slice(0, 12)} has unrecognized Agent trailer ${JSON.stringify(model)} (lab unknown)`;
+          const named = labsNamedInFreeformAgent(model);
+          const note = named.length > 0
+            ? `commit ${commit.sha.slice(0, 12)} has Agent trailer ${JSON.stringify(model)} (author lab: ${named.join(", ")})`
+            : `commit ${commit.sha.slice(0, 12)} has unrecognized Agent trailer ${JSON.stringify(model)} (lab unknown)`;
           notes.push(note);
           console.log(`merge-evidence: note: ${note}`);
           continue;
@@ -909,12 +928,23 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
       }
       continue;
     }
+    if (outsidePr && !teamCommit) {
+      const freeform = readFreeformAgentLines(commit.commit?.message);
+      if (freeform.length > 0) {
+        const named = [...new Set(freeform.flatMap(labsNamedInFreeformAgent))];
+        const note = named.length > 0
+          ? `commit ${commit.sha.slice(0, 12)} has free-form Agent line ${JSON.stringify(freeform.join("; "))} (author lab: ${named.join(", ")})`
+          : `commit ${commit.sha.slice(0, 12)} has free-form Agent line ${JSON.stringify(freeform.join("; "))} (lab unknown)`;
+        notes.push(note);
+        console.log(`merge-evidence: note: ${note}`);
+      }
+      continue;
+    }
     if (requiresOutsideCommitTrailer(commit)) {
       unattributedCommits++;
       refused.push(`commit ${commit.sha.slice(0, 12)} has no terminal Agent trailer`);
       continue;
     }
-    if (outsidePr) continue;
     if (await isCarriedOutsideSha(commit.sha)) {
       hasCarriedOutsideCommit = true;
       continue;
