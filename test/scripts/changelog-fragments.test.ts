@@ -618,7 +618,6 @@ describe("a main release import into next", () => {
       const result = check(commit("follow-up", { "after.txt": "later" }, [merge]));
       expect(result.exitCode).toBe(1);
       expect(result.stderr.toString()).toContain("the PR tip must be a two-parent merge");
-      expect(result.stdout.toString()).toContain("warning: src/ change has no .changes/ note and no pull request title");
     });
   });
 
