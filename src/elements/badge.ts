@@ -37,7 +37,15 @@ const badgeSpec = {
   hostStyles: ":host{display:inline-flex;vertical-align:middle}:host>*{position:relative}",
   attributes: {
     label: { type: "string", config: "label", update: (c, _v, host) => applyLabel(c, labelOf(host)) },
-    max: { type: "number", config: "max" },
+    max: {
+      type: "number", config: "max",
+      update: (c, v) => {
+        const visible = c.isVisible();
+        c.setMax(typeof v === "number" ? v : undefined);
+        // Changing the cap reformats the label, but must keep live visibility.
+        if (c.isVisible() !== visible) c.toggle(visible);
+      },
+    },
     variant: { type: "string", config: "variant", update: (c, v) => void c.setVariant(String(v ?? "large")) },
     color: { type: "string", config: "color", update: (c, v) => void c.setColor(String(v ?? "error")) },
   },
