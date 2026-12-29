@@ -35,6 +35,8 @@ interface Pull {
   merge_commit_sha?: string | null;
   mergeable?: boolean | null;
   changed_files?: number;
+  merge_tree?: string;
+  merge_parents?: string[];
 }
 
 interface Comment {
@@ -262,7 +264,7 @@ const SWEEP_PULL_FIELDS = `
   }
   mergeable
   mergeCommit { oid }
-  potentialMergeCommit { oid }
+  potentialMergeCommit { oid tree { oid } parents(first: 2) { nodes { oid } } }
 `;
 
 interface GraphqlPage<T> {
@@ -310,7 +312,11 @@ interface GraphqlSweepPull {
   closingIssuesReferences?: GraphqlPage<{ number?: number; repository?: { nameWithOwner?: string } }>;
   mergeable?: string;
   mergeCommit?: { oid?: string } | null;
-  potentialMergeCommit?: { oid?: string } | null;
+  potentialMergeCommit?: {
+    oid?: string;
+    tree?: { oid?: string } | null;
+    parents?: { nodes?: { oid?: string }[] } | null;
+  } | null;
 }
 
 interface SweepDetail {
@@ -375,7 +381,12 @@ export function decisionInputsFromGraphql(node: GraphqlSweepPull) {
     commit_id: review.commit?.oid ?? "",
   }));
   const mergeable = node.mergeable === "MERGEABLE" ? true : node.mergeable === "CONFLICTING" ? false : null;
-  const mergeSha = node.merged ? node.mergeCommit?.oid : node.potentialMergeCommit?.oid;
+  const trial = node.merged ? null : node.potentialMergeCommit;
+  const mergeSha = node.merged ? node.mergeCommit?.oid : trial?.oid;
+  const mergeTree = typeof trial?.tree?.oid === "string" ? trial.tree.oid : undefined;
+  const mergeParents = (trial?.parents?.nodes ?? [])
+    .map(parent => parent.oid)
+    .filter((oid): oid is string => typeof oid === "string");
   const headId = repoId(node.headRepository);
   const pr: Pull = {
     number: node.number ?? 0,
@@ -405,6 +416,8 @@ export function decisionInputsFromGraphql(node: GraphqlSweepPull) {
     merge_commit_sha: typeof mergeSha === "string" ? mergeSha : null,
     mergeable,
     changed_files: typeof node.changedFiles === "number" ? node.changedFiles : undefined,
+    merge_tree: mergeTree,
+    merge_parents: mergeParents.length ? mergeParents : undefined,
   };
   const headCommit = node.lastCommit?.nodes?.[0]?.commit;
   const statuses: StatusRow[] = (headCommit?.status?.contexts ?? []).map(row => ({
@@ -622,7 +635,31 @@ async function trialMergeAddsNothing(
   pr: Pull,
   tip: string,
   tipCache: { tip?: string | null; commit?: GitCommit | null },
+  bulk: { overflow?: boolean; oid?: string | null; tree?: string; parents?: string[] } = {},
 ): Promise<boolean> {
+  if (tipCache.commit === undefined) {
+    const tipCommitResponse = await readOk(api, "git/commits/" + tip);
+    tipCache.commit = tipCommitResponse ? await tipCommitResponse.json() as GitCommit : null;
+  }
+  if (!tipCache.commit) return false;
+  const tipTree = commitTree(tipCache.commit);
+
+  // The sweep already carries the trial merge GitHub would put on
+  // refs/pull/N/merge: oid, tree and two parents. Use it when mergeable
+  // is known and the page did not overflow. Parent 1 is the next tip,
+  // parent 2 is the head, and the tree must equal the tip tree.
+  const bulkParents = bulk.parents ?? [];
+  const useBulk = !bulk.overflow && pr.mergeable === true
+    && typeof bulk.oid === "string" && sha40.test(bulk.oid)
+    && typeof bulk.tree === "string" && sha40.test(bulk.tree)
+    && bulkParents.length >= 2 && sha40.test(bulkParents[0] ?? "") && sha40.test(bulkParents[1] ?? "");
+  if (useBulk) {
+    if (bulkParents[0] !== tip || bulkParents[1] !== pr.head.sha) return false;
+    return Boolean(tipTree && bulk.tree === tipTree);
+  }
+
+  // Missing bulk data, an overflowed page, or mergeable unknown still
+  // reads the merge ref and the trial-merge commit.
   let mergeSha = typeof pr.merge_commit_sha === "string" ? pr.merge_commit_sha : "";
   if (!sha40.test(mergeSha)) {
     const mergeRef = await readOk(api, `git/ref/pull/${pr.number}/merge`);
@@ -632,17 +669,10 @@ async function trialMergeAddsNothing(
 
   const mergeResponse = await readOk(api, "git/commits/" + mergeSha);
   if (!mergeResponse) return false;
-  if (tipCache.commit === undefined) {
-    const tipCommitResponse = await readOk(api, "git/commits/" + tip);
-    tipCache.commit = tipCommitResponse ? await tipCommitResponse.json() as GitCommit : null;
-  }
-  if (!tipCache.commit) return false;
   const merge = await mergeResponse.json() as GitCommit;
-  const tipCommit = tipCache.commit;
   const parents = (merge.parents ?? []).map(parent => parent.sha);
   if (parents[0] !== tip || parents[1] !== pr.head.sha) return false;
   const mergeTree = commitTree(merge);
-  const tipTree = commitTree(tipCommit);
   return Boolean(mergeTree && mergeTree === tipTree);
 }
 
@@ -653,7 +683,13 @@ async function noChangeDescription(
   comments: Comment[],
   runs: Run[],
   tipCache: { tip?: string | null; commit?: GitCommit | null } = {},
-  bulk: { changedFiles?: number; overflow?: boolean; head?: string; mark?: StatusRow } = {},
+  bulk: {
+    changedFiles?: number;
+    overflow?: boolean;
+    head?: string;
+    mark?: StatusRow;
+    trialMerge?: { oid?: string | null; tree?: string; parents?: string[] };
+  } = {},
 ): Promise<string | null> {
   if (pr.base.ref !== "next" || pr.draft || pr.state !== "open") return null;
   if (!ciGreen(pr, runs) || changesRequested(pr, reviews, comments)) return null;
@@ -683,7 +719,14 @@ async function noChangeDescription(
   let proven = bulkCount !== undefined && bulkCount > 0
     ? false
     : await headAddsNothing(api, tip, pr.head.sha);
-  if (!proven) proven = await trialMergeAddsNothing(api, pr, tip, tipCache);
+  if (!proven) {
+    proven = await trialMergeAddsNothing(api, pr, tip, tipCache, {
+      overflow: bulk.overflow,
+      oid: bulk.trialMerge?.oid,
+      tree: bulk.trialMerge?.tree,
+      parents: bulk.trialMerge?.parents,
+    });
+  }
   if (!proven) return null;
   const reviewed = await reviewedOnNext(api, comments, tip);
   const compared = tip.slice(0, 12);
@@ -1218,6 +1261,11 @@ export async function reconcile(api: Request, event: string, data: Delivery, now
           overflow: !cached || cached.overflow,
           head: cached?.pr.head.sha,
           mark: known?.find(row => row.context === context),
+          trialMerge: cached && !cached.overflow ? {
+            oid: cached.pr.merge_commit_sha,
+            tree: cached.pr.merge_tree,
+            parents: cached.pr.merge_parents,
+          } : undefined,
         });
       }
       const passed = ready || Boolean(noChange);
