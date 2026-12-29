@@ -5,6 +5,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
+  changedPathsSinceBase,
   combinedStylesheetPayloads,
   comparePayloadsWithBase,
   packedPreviewPayloadSkipLine,
@@ -165,6 +166,79 @@ describe("the package job passes the base build to the styles check", () => {
     expect(step?.env?.MTRL_PACKAGE_TARBALL).toBeUndefined();
     for (const candidate of workflow.jobs.package.steps) {
       expect(candidate.env?.MTRL_PACKAGE_TARBALL).toBeUndefined();
+    }
+  });
+});
+
+describe("changed paths since the base for the payload comparison", () => {
+  const git = (cwd: string, ...args: string[]): string => {
+    const env = {
+      ...process.env,
+      GIT_AUTHOR_NAME: "Test", GIT_AUTHOR_EMAIL: "test@example.com",
+      GIT_COMMITTER_NAME: "Test", GIT_COMMITTER_EMAIL: "test@example.com",
+    };
+    const result = Bun.spawnSync(["git", ...args], { cwd, env, stdout: "pipe", stderr: "pipe" });
+    if (result.exitCode !== 0) throw new Error(`git ${args[0]}: ${result.stderr}`);
+    return result.stdout.toString().trim();
+  };
+
+  test("an uncommitted merge counts its staged build input change", async () => {
+    const root = await mkdtemp(join(tmpdir(), "payload-merge-"));
+    try {
+      git(root, "init", "--quiet", "-b", "next");
+      await mkdir(join(root, "src/styles"), { recursive: true });
+      await writeFile(join(root, "src/styles/main.scss"), "base\n");
+      git(root, "add", "--all");
+      git(root, "commit", "-m", "base");
+      const base = git(root, "rev-parse", "HEAD");
+      git(root, "checkout", "-b", "main");
+      await writeFile(join(root, "src/styles/main.scss"), "main changed\n");
+      git(root, "add", "--all");
+      git(root, "commit", "-m", "main change");
+      git(root, "checkout", "next");
+      git(root, "merge", "--no-commit", "--no-ff", "main");
+      expect(git(root, "rev-parse", "HEAD")).toBe(base);
+      const changedPaths = await changedPathsSinceBase(base, root);
+      expect(changedPaths).toContain("src/styles/main.scss");
+      const result = comparePayloadsWithBase({
+        head: { "styles/main.css": digest("head") },
+        base: { "styles/main.css": digest("base") },
+        changedPaths,
+      });
+      expect(result.ok).toBe(true);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
+  test("a committed head lists its changed paths as before", async () => {
+    const root = await mkdtemp(join(tmpdir(), "payload-committed-"));
+    try {
+      git(root, "init", "--quiet", "-b", "next");
+      await mkdir(join(root, "src/styles"), { recursive: true });
+      await writeFile(join(root, "src/styles/main.scss"), "base\n");
+      git(root, "add", "--all");
+      git(root, "commit", "-m", "base");
+      const base = git(root, "rev-parse", "HEAD");
+      await writeFile(join(root, "src/styles/main.scss"), "committed\n");
+      git(root, "add", "--all");
+      git(root, "commit", "-m", "change");
+      expect(await changedPathsSinceBase(base, root)).toEqual(["src/styles/main.scss"]);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
+  test("an unreadable diff fails instead of counting as empty", async () => {
+    const root = await mkdtemp(join(tmpdir(), "payload-unreadable-"));
+    try {
+      git(root, "init", "--quiet", "-b", "next");
+      await writeFile(join(root, "README.md"), "base\n");
+      git(root, "add", "--all");
+      git(root, "commit", "-m", "base");
+      await expect(changedPathsSinceBase("0".repeat(40), root)).rejects.toThrow(/Could not read changed paths/);
+    } finally {
+      await rm(root, { recursive: true, force: true });
     }
   });
 });
