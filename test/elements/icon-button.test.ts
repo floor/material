@@ -474,5 +474,4 @@ describe("<m-icon-button>", () => {
     host.setAttribute("icon", HEART_OUTLINE);
     expect(renderedIcon(host)).toBe("heart-outline");
   });
-
 });
