@@ -676,6 +676,7 @@ jobs:
         env:
           BASE_SHA: ${{ needs.changes.outputs.nightly_next_revision || github.event.merge_group.base_sha || github.event.before || github.sha }}
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           PR_TITLE: ${{ github.event.pull_request.title }}
           GH_TOKEN: ${{ github.token }}
           # refs/heads/gh-readonly-queue/main/pr-<number>-<sha>: the pull request at the head of the group.
@@ -688,7 +689,12 @@ jobs:
               echo "::error::Missing or invalid pull request base SHA"
               exit 1
             fi
-            base="$PR_BASE_SHA"
+            # The event base can lag the base of the merge tree being built.
+            read -r base tested_head extra <<< "$(git show -s --format=%P HEAD)"
+            if [ -z "$base" ] || [ -z "$tested_head" ] || [ -n "$extra" ] || [ "$tested_head" != "$PR_HEAD_SHA" ]; then
+              echo "::error::Unexpected tested pull request merge parents; expected two parents with the pull request head second"
+              exit 1
+            fi
           fi
           candidate=false
           # The merge queue tests the tree that reaches main: a release is a
