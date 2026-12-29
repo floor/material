@@ -20,7 +20,7 @@
  * @module solid
  */
 
-import { createEffect, createMemo, mergeProps, onCleanup, onMount, splitProps, type Component, type JSX } from "solid-js";
+import { $PROXY, createEffect, createMemo, mergeProps, onCleanup, onMount, splitProps, type Component, type JSX } from "solid-js";
 import { Dynamic, isServer } from "solid-js/web";
 import type { AttributeType, DefineOptions, ElementEvents, ElementProps, ElementSlotProp } from "../elements";
 import {
@@ -109,6 +109,32 @@ export type MDeclaration<A> = Component<DeclarationProps<A>>;
 type Props = Record<string, unknown>;
 
 /**
+ * Solid's browser spread writes a prop on a hyphenated custom element as a
+ * property (`data-cancel` → `dataCancel`), not an attribute. Keep hyphenated
+ * host names as reactive `attr:` attributes; leave the component's own props,
+ * server rendering, class, id, events and ref alone.
+ */
+const hostSpread = (others: Props, own: ReadonlySet<string>): Props => {
+  if (isServer) return others;
+  const mapped: Props = {};
+  for (const key of Object.keys(others)) {
+    const attribute = key.includes("-") && !key.includes(":") && !own.has(key) && !key.startsWith("on");
+    Object.defineProperty(mapped, attribute ? `attr:${key}` : key, {
+      enumerable: true,
+      get: () => others[key],
+    });
+  }
+  return mapped;
+};
+
+/**
+ * Plain props keep the static map; a reactive spread proxy can gain or lose
+ * keys later, so mergeProps reads its mapped keys live through a function source.
+ */
+const spreadSource = (others: Props, own: ReadonlySet<string>): Props | (() => Props) =>
+  isServer || !($PROXY in others) ? hostSpread(others, own) : () => hostSpread(others, own);
+
+/**
  * A value as Solid should render it on the host. Solid's server renderer
  * treats `checked`, `disabled` and the like as boolean attributes and drops a
  * falsy value, so a present boolean is `true` here, not the `""` other
@@ -139,6 +165,7 @@ export const createComponent = <S, E extends HTMLElement>(
   const slotKeys = new Set(slots.map(([key]) => key));
   const formKeys = !form ? [] : isServer ? ["name"] : ["name", "form"];
   const own = [...new Set([...attributes.keys(), ...properties, ...eventProps, ...slotKeys, ...formKeys, "ref", "children"])];
+  const ownSet = new Set(own);
 
   const component = (props: Props): JSX.Element => {
     const [, others] = splitProps(props, own);
@@ -266,7 +293,7 @@ export const createComponent = <S, E extends HTMLElement>(
       edited = undefined;
     });
 
-    return Dynamic(mergeProps(others, host, { component: `${getPrefix()}-${spec.name}`, ref }) as never);
+    return Dynamic(mergeProps(spreadSource(others, ownSet), host, { component: `${getPrefix()}-${spec.name}`, ref }) as never);
   };
   return component as unknown as MComponent<S, E>;
 };
@@ -274,8 +301,9 @@ export const createComponent = <S, E extends HTMLElement>(
 /** The Solid component for a declaration child; its parent registers the tag. */
 export const createDeclaration = <A>(spec: DeclarationSpec, _name?: string): MDeclaration<A> => {
   const attributes = describeDeclaration(spec);
+  const own = new Set(attributes.keys());
   const component = (props: Props): JSX.Element => {
-    const [, others] = splitProps(props, [...attributes.keys()]);
+    const [, others] = splitProps(props, [...own]);
     const host: Props = {};
     for (const [key, attribute] of attributes) {
       Object.defineProperty(host, attribute.name, {
@@ -283,7 +311,7 @@ export const createDeclaration = <A>(spec: DeclarationSpec, _name?: string): MDe
         get: () => toHost(attribute.type, props[key]),
       });
     }
-    return Dynamic(mergeProps(others, host, { component: `${getPrefix()}-${spec.name}` }) as never);
+    return Dynamic(mergeProps(spreadSource(others, own), host, { component: `${getPrefix()}-${spec.name}` }) as never);
   };
   return component as unknown as MDeclaration<A>;
 };

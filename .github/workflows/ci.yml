@@ -818,6 +818,9 @@ jobs:
       - name: Packed imports and size measurements
         run: bun run size:check
       - name: Public Sass entries compile from the packed package
+        env:
+          MTRL_SIZE_BASE: .size-release-base
+          MTRL_SIZE_BASE_SHA: ${{ steps.release.outputs.sha }}
         run: bun run styles-package:check
       - name: README examples, specifiers and links against the packed package
         run: bun run readme:check
