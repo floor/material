@@ -7,7 +7,7 @@ import {
   checkPublishJobs,
   checkRequiredJobs,
   isIgnoredCiLabelRun,
-  isOutsideContributor,
+  isOutsidePullRequest,
   isTeamCommit,
   listOpenPulls,
   matchesPullRequestRun,
@@ -833,7 +833,7 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
   }
 
   const releaseBotPr = isReleaseBotPr(pull, rules.repository);
-  const outsidePr = !releaseBotPr && isOutsideContributor(pull);
+  const outsidePr = !releaseBotPr && isOutsidePullRequest(pull, rules.repository);
   if (!outsidePr && Array.isArray(input.openPulls)) {
     const branchCommits = new Set(commits.map(commit => commit.sha));
     const claimCheck = checkOutsideClaims(
@@ -878,7 +878,7 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
         carried = await input.readCarriedPull(number);
         carriedPullCache.set(number, carried);
       }
-      if (!carried || !isOutsideContributor(carried.pull)) continue;
+      if (!carried || !isOutsidePullRequest(carried.pull, rules.repository)) continue;
       if (carried.pull.base?.repo?.full_name && carried.pull.base.repo.full_name !== rules.repository) continue;
       if (carried.commits.some(entry => entry.sha === sha)) return true;
     }
@@ -1383,12 +1383,34 @@ export const historySyncRecheckOutcome = (
   return result;
 };
 
+export const OUTSIDE_WAITING_FOR_MAINTAINERS = "Waiting for maintainers";
+
+export const outsideNextOpenStatus = (
+  pull: Pick<Pull, "state" | "user" | "base" | "head"> & { author_association?: string },
+  repository: string,
+): boolean =>
+  pull.state === "open"
+  && pull.base?.ref === "next"
+  && !isReleaseBotPr(pull as Pull, repository)
+  && isOutsidePullRequest(pull, repository);
+
+export const shouldSkipClosedFailureStatus = (
+  pull: Pick<Pull, "state">,
+  status: { state: "success" | "pending" | "failure" },
+): boolean => pull.state !== "open" && status.state === "failure";
+
 export const mergeEvidenceStatus = (
   result: Pick<EvidenceResult, "ok" | "pending" | "missing" | "refused">,
-): { state: "success" | "pending" | "failure"; description: string } => ({
-  state: result.pending ? "pending" : (result.ok ? "success" : "failure"),
-  description: statusDescription(result.ok, result.pending ? result.missing : result.refused, result.pending),
-});
+  options?: { outsideNextOpen?: boolean },
+): { state: "success" | "pending" | "failure"; description: string } => {
+  if (options?.outsideNextOpen && !result.ok && result.pending) {
+    return { state: "pending", description: OUTSIDE_WAITING_FOR_MAINTAINERS };
+  }
+  return {
+    state: result.pending ? "pending" : (result.ok ? "success" : "failure"),
+    description: statusDescription(result.ok, result.pending ? result.missing : result.refused, result.pending),
+  };
+};
 
 export const statusDescription = (ok: boolean, gaps: string[], pending = false): string => {
   let text: string;
@@ -1439,7 +1461,7 @@ async function readClaimedIssues(
 ): Promise<{ claimedIssues: Set<number>; confirmedIssues: Set<number> }> {
   const claimedIssues = new Set<number>();
   const confirmedIssues = new Set<number>();
-  if (isOutsideContributor(pull)) return { claimedIssues, confirmedIssues };
+  if (isOutsidePullRequest(pull, repository)) return { claimedIssues, confirmedIssues };
   if (isClaimExemptPull(pull, repository)) return { claimedIssues, confirmedIssues };
   const fixed = fixedIssueResult(pull.body, pull.title);
   if (fixed.overLimit || !fixed.issues.size) return { claimedIssues, confirmedIssues };
@@ -1470,7 +1492,7 @@ async function readClaimedIssues(
   return { claimedIssues, confirmedIssues };
 }
 
-const readCarriedPullEvidence = async (read: Request, number: number): Promise<CarriedPullEvidence | null> => {
+const readCarriedPullEvidence = async (read: Request, number: number, repository: string): Promise<CarriedPullEvidence | null> => {
   const carriedPull = await retryEvidenceRead(async () => {
     const response = await read(`pulls/${number}`);
     if (response.status === 404 || response.status === 410) return null;
@@ -1487,7 +1509,7 @@ const readCarriedPullEvidence = async (read: Request, number: number): Promise<C
     return data as CarriedPullEvidence["pull"];
   });
   if (!carriedPull) return null;
-  if (!isOutsideContributor(carriedPull)) return { pull: carriedPull, commits: [] };
+  if (!isOutsidePullRequest(carriedPull, repository)) return { pull: carriedPull, commits: [] };
   const commits: { sha: string }[] = [];
   for (let page = 1; ; page++) {
     const { items, hasNext } = await retryEvidenceRead(async () => {
@@ -1577,7 +1599,7 @@ const attachOutsideClosingReferences = async (
   token: string,
   apiBase: string,
 ): Promise<OpenPullHead[]> => {
-  if (isOutsideContributor(pull) || isClaimExemptPull(pull, repository)) return openPulls;
+  if (isOutsidePullRequest(pull, repository) || isClaimExemptPull(pull, repository)) return openPulls;
   const fixed = fixedIssueResult(pull.body, pull.title);
   if (fixed.overLimit || !confirmedIssues.size) return openPulls;
   const enriched: OpenPullHead[] = [];
@@ -1586,7 +1608,7 @@ const attachOutsideClosingReferences = async (
       entry.number === pull.number
       || entry.state !== "open"
       || (entry.base?.repo?.full_name && entry.base.repo.full_name !== repository)
-      || !isOutsideContributor(entry)
+      || !isOutsidePullRequest(entry, repository)
       || Array.isArray(entry.closingIssuesReferences)
     ) {
       enriched.push(entry);
@@ -1867,7 +1889,7 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
 
     let result: EvidenceResult;
     try {
-      const outsidePr = isOutsideContributor(pull);
+      const outsidePr = isOutsidePullRequest(pull, repository);
       const settled = await Promise.allSettled([
         list<Commit>(request, `pulls/${pr}/commits`),
         retryEvidenceRead(() => listCommentsGraphQL(repository, token, pr, apiBase)),
@@ -1972,7 +1994,7 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
           return await readJson<RunInfo>(response, `run ${id}`);
         },
         runJobs: id => listRunJobs(readRequest, id),
-        readCarriedPull: number => readCarriedPullEvidence(readRequest, number),
+        readCarriedPull: number => readCarriedPullEvidence(readRequest, number, repository),
         removedFiles,
         readPackageJson: async ref => {
           const label = `package.json at ${ref.slice(0, 12)}`;
@@ -2070,7 +2092,13 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
       await Bun.write(env.GITHUB_STEP_SUMMARY, lines.join("\n"));
     }
 
-    const status = mergeEvidenceStatus(result);
+    const status = mergeEvidenceStatus(result, {
+      outsideNextOpen: outsideNextOpenStatus(pull, repository),
+    });
+    if (shouldSkipClosedFailureStatus(pull, status)) {
+      console.log(`merge-evidence: PR #${pr} is ${pull.state}; skipping new red status`);
+      continue;
+    }
     const statusResponse = await request(`statuses/${head}`, "POST", {
       state: status.state,
       context: "merge-evidence",
