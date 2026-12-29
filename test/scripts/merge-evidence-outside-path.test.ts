@@ -1,9 +1,17 @@
 import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import {
   mergeEvidenceStatus,
   outsideNextOpenStatus,
   shouldSkipClosedFailureStatus,
+  verifyEvidence,
+  type EvidenceInput,
+  type MergeEvidenceRules,
 } from "../../scripts/merge-evidence";
+
+const root = resolve(import.meta.dir, "../..");
+const rules = JSON.parse(readFileSync(resolve(root, ".github/merge-evidence-rules.json"), "utf8")) as MergeEvidenceRules;
 
 const pendingEvidence = {
   ok: false,
@@ -86,5 +94,103 @@ describe("merge-evidence outside path (Part 4)", () => {
     expect(shouldSkipClosedFailureStatus({ state: "closed" }, { state: "success" })).toBe(false);
     expect(shouldSkipClosedFailureStatus({ state: "closed" }, { state: "pending" })).toBe(false);
     expect(shouldSkipClosedFailureStatus({ state: "open" }, { state: "failure" })).toBe(false);
+  });
+});
+
+const outsideEvidenceInput = (
+  baseRef: string,
+  options: { ciConclusion?: "success" | "failure" | null; draft?: boolean; state?: "open" | "closed" } = {},
+): EvidenceInput => {
+  const head = "a".repeat(40);
+  const pull = { ...outsidePull(baseRef, options.state ?? "open"), draft: options.draft ?? false };
+  const hasRun = options.ciConclusion !== undefined;
+  return {
+    rules,
+    head,
+    pull,
+    branchTip: "0".repeat(40),
+    commits: [{
+      sha: head,
+      parents: [{ sha: "0".repeat(40) }],
+      author: { login: "volkan-creator" },
+      committer: { login: "volkan-creator" },
+      commit: { message: "fix(icon-button): normalize" },
+    }],
+    changedFiles: ["src/components/icon-button/api.ts"],
+    comments: [],
+    reviews: [],
+    headRuns: hasRun
+      ? [{
+        id: 9001,
+        name: "CI",
+        path: ".github/workflows/ci.yml",
+        event: "pull_request",
+        status: options.ciConclusion === null ? "in_progress" : "completed",
+        conclusion: options.ciConclusion,
+        head_sha: head,
+        head_branch: pull.head.ref,
+        head_repository: { id: 777 },
+        pull_requests: [{ number: pull.number }],
+      }]
+      : [],
+    compare: async () => ({ status: "ahead", behind_by: 0 }),
+    run: async () => null,
+    runJobs: async () => [
+      { name: "changes", status: "completed", conclusion: "success" },
+      { name: "ci-ok", status: "completed", conclusion: "success" },
+    ],
+  };
+};
+
+describe("merge-evidence outside free-form Agent line", () => {
+  const real2483 = "test(elements): cover switch custom element\n\nAgent: OpenAI coding assistant";
+  const real2485 = "test(elements): cover checkbox custom element\n\nAgent: OpenAI coding assistant";
+
+  test("outside commits with real free-form Agent lines (#2483 and #2485) pass with a note and record openai as an author lab", async () => {
+    for (const message of [real2483, real2485]) {
+      const base = outsideEvidenceInput("next", { ciConclusion: "success" });
+      base.commits = [{
+        sha: base.head,
+        parents: [{ sha: "0".repeat(40) }],
+        author: { login: "Murtuza-Chawala" },
+        committer: { login: "Murtuza-Chawala" },
+        commit: { message },
+      }];
+      const result = await verifyEvidence(base);
+      expect(result.ok).toBe(true);
+      expect(result.refused).toEqual([]);
+      expect(result.authorLabs).toContain("openai");
+      expect(result.notes?.some(note => note.includes("OpenAI coding assistant"))).toBe(true);
+    }
+  });
+
+  test("outside commit with unknown free-form Agent line passes with a note and leaves authorLabs empty", async () => {
+    const base = outsideEvidenceInput("next", { ciConclusion: "success" });
+    base.commits = [{
+      sha: base.head,
+      parents: [{ sha: "0".repeat(40) }],
+      author: { login: "Murtuza-Chawala" },
+      committer: { login: "Murtuza-Chawala" },
+      commit: { message: "test(elements): add coverage\n\nAgent: custom local helper" },
+    }];
+    const result = await verifyEvidence(base);
+    expect(result.ok).toBe(true);
+    expect(result.refused).toEqual([]);
+    expect(result.authorLabs).toEqual([]);
+    expect(result.notes?.some(note => note.includes("custom local helper"))).toBe(true);
+  });
+
+  test("team commit with free-form Agent line is still refused", async () => {
+    const base = outsideEvidenceInput("next", { ciConclusion: "success" });
+    base.commits = [{
+      sha: base.head,
+      parents: [{ sha: "0".repeat(40) }],
+      author: { login: "floor" },
+      committer: { login: "floor" },
+      commit: { message: real2483 },
+    }];
+    const result = await verifyEvidence(base);
+    expect(result.ok).toBe(false);
+    expect(result.refused.some(gap => gap.includes("has no terminal Agent trailer"))).toBe(true);
   });
 });
