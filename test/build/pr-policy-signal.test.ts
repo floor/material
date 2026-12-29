@@ -109,7 +109,7 @@ test("the backport decision publishes only to the verified PR head and next base
 
 test("backport-label passes an outside fix PR without labels, fails both labels, and keeps team PRs pending", async () => {
   const writes: { path: string; data: unknown }[] = [];
-  let current: typeof pull & { user: { login: string }; author_association: string } = {
+  let current: typeof pull & { user: { login: string; type?: string }; author_association: string } = {
     ...pull,
     labels: [],
     user: { login: "alice" },
@@ -142,6 +142,19 @@ test("backport-label passes an outside fix PR without labels, fails both labels,
   });
 
   current = { ...pull, labels: [], user: { login: "floor" }, author_association: "MEMBER" };
+  expect(await publishBackportLabel(request, { workflow_run: run }, repository)).toBe(0);
+  expect(writes.pop()).toMatchObject({
+    path: `statuses/${head}`,
+    data: { context: "backport-label", state: "pending" },
+  });
+
+  current = {
+    ...pull,
+    labels: [],
+    user: { login: "github-actions[bot]", type: "Bot" },
+    author_association: "CONTRIBUTOR",
+    head: { ...pull.head, repo: { full_name: repository } },
+  };
   expect(await publishBackportLabel(request, { workflow_run: run }, repository)).toBe(0);
   expect(writes.pop()).toMatchObject({
     path: `statuses/${head}`,
