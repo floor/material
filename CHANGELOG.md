@@ -31,6 +31,61 @@ Older releases:
 
 ## [Unreleased]
 
+## [3.23.20] - 2026-12-29
+
+#### Thanks to our contributors
+
+- **@imanhaikal** — removes `aria-label` on `<m-button>` and `<m-icon-button>` when cleared (#2408)
+
+### Fixed
+
+- **Button**: Clearing `aria-label` on `<m-button>` or `<m-icon-button>` now removes the attribute instead of leaving it empty. (#2408)
+
+## [3.23.19] - 2026-12-29
+
+#### Thanks to our contributors
+
+- **@Murtuza-Chawala** — keeps an indeterminate progress indicator free of a numeric accessibility value (#2363)
+
+### Fixed
+
+- **Progress**: Updating an indeterminate indicator no longer exposes a numeric accessibility value. (#2363)
+
+## [3.23.18] - 2026-12-29
+
+### Fixed
+
+- **Components**: In Solid, `data-*`, `aria-*` and other hyphenated names on a component now reach the element as attributes. (#2462)
+
+## [3.23.17] - 2026-12-29
+
+#### Thanks to our contributors
+
+A warm thank you to the people whose fixes, tests and measurements against the Material Design specs have shaped `material`:
+
+- **@chenxiaokeng666-prog** — dialog scrim dismissal test coverage (#1010)
+- **@Harshitranjan07** — measured the bottom app bar's corners against the spec (#1284)
+- **@jay23606** — fixes and tests across date picker, toolbar, chips, carousel, menu, select, sheets, icon button, tabs and spec checks (#1024, #1025, #1110, #1111, #1112, #1506, #1578, #1579, #1583, #1586, #1596, #1599)
+- **@kartikbhai23** — measured the default FAB's corners against the spec (#1297)
+- **@kumarayush08740-rgb** — spec checks for the date picker, floating toolbar and dialog (#1886, #1887, #1888)
+- **@luckey8031** — measured the loading indicator's corners against the spec (#1863, ships in 3.24.0)
+- **@mikhno351** — Windows declaration path handling and `shapeClip`/`polygonClip` shape helpers (#1995, #1999)
+- **@mir-ashiq** — radio, search, and dialog test coverage plus dialog headline colour measurement (#1014, #1015, #1021, #1029)
+- **@Murtuza-Chawala** — progress and divider fixes, loading indicator tests and README links (#2375, #2378, #2381, #2382, ships in upcoming releases)
+- **@NginxL** — made the tooltip's `zIndex` option work, and tests for tabs, toolbar and menu options (#916, #917, #918, #919)
+- **@TariQMah** — measured the large badge's label font against the spec (#1756)
+- **@vuloc080611** — snackbar, dialog, navigation rail, drawer, and time picker tests plus spec checks for the bottom app bar and segmented buttons (#1701, #1705, #1706, #1740, #1741, #1757, #1758)
+
+### Fixed
+
+- **SSR**: Solid and React preserve edits to text fields, checkboxes and selects during hydration. Later app writes still apply. (#2358)
+- **Text field**: Svelte hydration keeps edits made before mounting, including text and caret position, and updates the binding. (#2355)
+- **Text field**: Vue keeps text and the caret through hydration and updates the bound model once. (#2357)
+
+### Changed
+
+- **Components**: Contributor workflows, tests and release tooling were updated; apart from the README, only the fixes change the package. (#2441)
+
 ## [3.23.16] - 2026-12-28
 
 ### Changed
@@ -829,7 +884,11 @@ Elements batch stylesheet direction reads, and a failed listener leaves other li
 - **Tooltip**: Absent caret uses its built-in default. Clearing the Vue prop restores it. (#849)
 - **Tabs**: Absent scrollable uses its built-in default. Clearing the Vue prop restores it. (#849)
 
-[Unreleased]: https://github.com/floor/material/compare/v3.23.16...HEAD
+[Unreleased]: https://github.com/floor/material/compare/v3.23.20...HEAD
+[3.23.20]: https://github.com/floor/material/compare/v3.23.19...v3.23.20
+[3.23.19]: https://github.com/floor/material/compare/v3.23.18...v3.23.19
+[3.23.18]: https://github.com/floor/material/compare/v3.23.17...v3.23.18
+[3.23.17]: https://github.com/floor/material/compare/v3.23.16...v3.23.17
 [3.23.16]: https://github.com/floor/material/compare/v3.23.15...v3.23.16
 [3.23.15]: https://github.com/floor/material/compare/v3.23.14...v3.23.15
 [3.23.14]: https://github.com/floor/material/compare/v3.23.13...v3.23.14
