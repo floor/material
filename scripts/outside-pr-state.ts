@@ -1,6 +1,6 @@
 // Events are wake-ups only. Reconcile from the base repository even if a
 // delayed signal arrives after a newer review, CI run or push.
-import { isIgnoredCiLabelRun, isOutsideContributor, isTeamCommit, isTeamLogin, matchesPullRequestRun, readCommitAgentTrailer, requiresOutsideCommitTrailer } from "./main-ci-proof";
+import { isIgnoredCiLabelRun, isOutsideContributor, isOutsidePullRequest, isTeamCommit, isTeamLogin, matchesPullRequestRun, readCommitAgentTrailer, requiresOutsideCommitTrailer } from "./main-ci-proof";
 import { CLAIM_LABEL, CLOSING_ISSUES_QUERY, WAITING_ON_AUTHOR_LABEL, carriedPullNumbers, checkOutsideClaims, fixedIssueResult, isClaimExemptPull, linkedIssueResult, overLimitNotice, parseClosingIssuesReferencesResponse } from "./outside-claims";
 import { collectReservations, greetPull, moveToNext, shouldMoveToNext } from "./outside-greeting.mjs";
 import { isMerged, landedInBranch, outsideCommentsEnabled, remindWaitingAuthor, thankCarriedOutsidePulls, thankLandedPull } from "./outside-thanks";
@@ -33,6 +33,7 @@ interface Pull {
   merged_at?: string | null;
   closed_at?: string | null;
   merge_commit_sha?: string | null;
+  mergeable?: boolean | null;
 }
 
 interface Comment {
@@ -63,6 +64,7 @@ interface Run {
 
 interface Delivery {
   action?: string;
+  ref?: string;
   schedule?: string;
   workflow_run?: Run;
   check_suite?: { head_sha: string; id?: number; pull_requests?: unknown };
@@ -72,7 +74,7 @@ interface Delivery {
 }
 
 function outside(pr: Pull): boolean {
-  return pr.base.repo.full_name === repository && isOutsideContributor(pr);
+  return pr.base.repo.full_name === repository && isOutsidePullRequest(pr, repository);
 }
 
 function matches(pr: Pull, run: Run): boolean {
@@ -126,7 +128,7 @@ export function outsideStateDetails(pr: Pull, reviews: Review[], comments: Comme
   const since = firstRun ? Math.max(opened, Date.parse(firstRun.created_at)) : opened;
   const notes = [
     ...comments.map(c => ({ ...c, at: Date.parse(c.created_at), review: "" })),
-    ...reviews.filter(r => r.commit_id === pr.head.sha && r.state !== "DISMISSED" && r.state !== "PENDING")
+    ...reviews.filter(r => reviewAtHead(pr, r))
       .map(r => ({ ...r, at: Date.parse(r.submitted_at), review: r.state })),
   ].sort((a, b) => a.at - b.at);
 
@@ -139,9 +141,9 @@ export function outsideStateDetails(pr: Pull, reviews: Review[], comments: Comme
     if (note.user.type !== "User" || !isTeamLogin(note.user.login) || !(note.at >= since)) continue;
     const before = state;
     const body = (note.body ?? "").trim();
-    const line = body.split(/\r?\n/, 1)[0].trim();
+    const line = noteLine(note.body);
     const requested = command(line);
-    if (note.review === "CHANGES_REQUESTED" || line.startsWith("Changes requested at " + pr.head.sha)) {
+    if (requestsChanges(pr, note.body, note.review)) {
       approvals.clear();
       state = requested === "waiting-on-author" ? requested : "maintainer-fixing";
     } else if (requested && requested !== "ready-to-merge") {
@@ -209,9 +211,9 @@ async function targets(api: Request, event: string, data: Delivery): Promise<Pul
     sha = pr.head.sha;
     if (pr.state === "closed") closed = pr;
   }
-  if (event !== "schedule" && !sha) return [];
+  if (event !== "schedule" && event !== "push" && !sha) return [];
   const pulls = await list<Pull>(api, "pulls?state=open");
-  const selected = pulls.filter(pr => event === "schedule" || pr.head.sha === sha);
+  const selected = pulls.filter(pr => event === "schedule" || event === "push" || pr.head.sha === sha);
   if (closed) selected.push(closed);
   if (event === "schedule") {
     // Recover a closing signal that waited for approval or arrived before the
@@ -229,14 +231,133 @@ async function targets(api: Request, event: string, data: Delivery): Promise<Pul
 }
 
 const context = "three-lab-review";
-async function status(api: Request, sha: string, passed: boolean) {
+const pendingReview = "Awaiting three independent approvals and green CI";
+const passedReview = "Review requirements met";
+const sha40 = /^[0-9a-f]{40}$/i;
+
+async function status(api: Request, sha: string, passed: boolean, description?: string) {
   const state = passed ? "success" : "pending";
-  const prior = await list<{ context: string; state: string }>(api, "commits/" + sha + "/statuses");
-  if (prior.find(s => s.context === context)?.state === state) return;
+  const text = description ?? (passed ? passedReview : pendingReview);
+  const prior = await list<{ context: string; state: string; description?: string | null }>(api, "commits/" + sha + "/statuses");
+  const current = prior.find(s => s.context === context);
+  if (current?.state === state && (current.description ?? "") === text) return;
   await api("statuses/" + sha, "POST", {
-    state, context,
-    description: passed ? "Review requirements met" : "Awaiting three independent approvals and green CI",
+    state, context, description: text,
   });
+}
+
+interface GitCommit {
+  sha?: string;
+  parents?: { sha?: string }[];
+  tree?: { sha?: string };
+  commit?: { tree?: { sha?: string } };
+}
+
+const commitTree = (commit: GitCommit): string | null => {
+  const tree = commit.tree?.sha ?? commit.commit?.tree?.sha;
+  return typeof tree === "string" && sha40.test(tree) ? tree : null;
+};
+
+async function readOk(api: Request, path: string): Promise<Response | null> {
+  try {
+    const response = await api(path);
+    if (response.status === 404) return null;
+    if (!response.ok) return null;
+    return response;
+  } catch {
+    return null;
+  }
+}
+
+function teamAccount(user: { login?: string; type?: string } | undefined): boolean {
+  return user?.type === "User" && isTeamLogin(user.login);
+}
+
+function noteLine(body: string | null | undefined): string {
+  return (body ?? "").trim().split(/\r?\n/, 1)[0].trim();
+}
+
+function reviewAtHead(pr: Pull, review: Review): boolean {
+  return review.commit_id === pr.head.sha && review.state !== "DISMISSED" && review.state !== "PENDING";
+}
+
+function requestsChanges(pr: Pull, body: string | null | undefined, reviewState = ""): boolean {
+  return reviewState === "CHANGES_REQUESTED" || noteLine(body).startsWith("Changes requested at " + pr.head.sha);
+}
+
+function changesRequested(pr: Pull, reviews: Review[], comments: Comment[]): boolean {
+  if (reviews.some(review => teamAccount(review.user) && reviewAtHead(pr, review) && requestsChanges(pr, review.body, review.state))) {
+    return true;
+  }
+  return comments.some(comment => teamAccount(comment.user) && requestsChanges(pr, comment.body));
+}
+
+function ciGreen(pr: Pull, runs: Run[]): boolean {
+  const current = runs.filter(run => run.event === "pull_request" && matches(pr, run)).sort((a, b) => b.id - a.id);
+  const build = current.find(run => run.path === ci && !isIgnoredCiLabelRun(run));
+  return build?.conclusion === "success";
+}
+
+async function commitInNext(api: Request, sha: string, tip: string): Promise<boolean> {
+  if (sha === tip) return true;
+  const response = await readOk(api, `compare/${sha}...${tip}`);
+  if (!response) return false;
+  try {
+    const status = (await response.json() as { status?: string }).status;
+    return status === "ahead" || status === "identical";
+  } catch {
+    return false;
+  }
+}
+
+async function reviewedOnNext(api: Request, comments: Comment[], tip: string): Promise<string | null> {
+  for (const comment of comments) {
+    if (!teamAccount(comment.user)) continue;
+    const named = /(?:already reviewed in|Landed in next as)\s+([0-9a-f]{40})/i.exec(comment.body ?? "");
+    const sha = named?.[1];
+    if (!sha || !sha40.test(sha)) continue;
+    if (await commitInNext(api, sha, tip)) return sha;
+  }
+  return null;
+}
+
+async function noChangeDescription(
+  api: Request,
+  pr: Pull,
+  reviews: Review[],
+  comments: Comment[],
+  runs: Run[],
+): Promise<string | null> {
+  if (pr.base.ref !== "next" || pr.draft || pr.state !== "open") return null;
+  if (!ciGreen(pr, runs) || changesRequested(pr, reviews, comments)) return null;
+  if (pr.mergeable === false) return null;
+  const tipResponse = await readOk(api, "git/ref/heads/next");
+  if (!tipResponse) return null;
+  const tip = (await tipResponse.json() as { object?: { sha?: string } }).object?.sha;
+  if (!tip || !sha40.test(tip)) return null;
+
+  let mergeSha = typeof pr.merge_commit_sha === "string" ? pr.merge_commit_sha : "";
+  if (!sha40.test(mergeSha)) {
+    const mergeRef = await readOk(api, `git/ref/pull/${pr.number}/merge`);
+    mergeSha = mergeRef ? ((await mergeRef.json() as { object?: { sha?: string } }).object?.sha ?? "") : "";
+  }
+  if (!sha40.test(mergeSha)) return null;
+
+  const mergeResponse = await readOk(api, "git/commits/" + mergeSha);
+  const tipCommitResponse = await readOk(api, "git/commits/" + tip);
+  if (!mergeResponse || !tipCommitResponse) return null;
+  const merge = await mergeResponse.json() as GitCommit;
+  const tipCommit = await tipCommitResponse.json() as GitCommit;
+  const parents = (merge.parents ?? []).map(parent => parent.sha);
+  if (parents[0] !== tip || parents[1] !== pr.head.sha) return null;
+  const mergeTree = commitTree(merge);
+  const tipTree = commitTree(tipCommit);
+  if (!mergeTree || mergeTree !== tipTree) return null;
+  const reviewed = await reviewedOnNext(api, comments, tip);
+  const compared = tip.slice(0, 12);
+  return reviewed
+    ? `no change to next at ${compared}: code already reviewed in ${reviewed}`
+    : `no change to next at ${compared}: code already there`;
 }
 
 async function deleteLabel(api: Request, path: string) {
@@ -439,6 +560,7 @@ interface ClaimDetail {
   reviews: Review[];
   comments: Comment[];
   commits: Commit[];
+  runs: Run[];
 }
 
 async function loadClaimDetail(api: Request, pr: Pull, now: number): Promise<ClaimDetail> {
@@ -449,7 +571,7 @@ async function loadClaimDetail(api: Request, pr: Pull, now: number): Promise<Cla
     list<Commit>(api, `pulls/${pr.number}/commits`),
   ]);
   const result = outsideStateDetails(pr, reviews, comments, runs, commits, now)!;
-  return { pr, result, reviews, comments, commits };
+  return { pr, result, reviews, comments, commits, runs };
 }
 
 const MERGE_EVIDENCE_CONTEXT = "merge-evidence";
@@ -656,7 +778,7 @@ export async function reconcile(api: Request, event: string, data: Delivery, now
   const pulls = await targets(api, event, data);
   const changes = new Map<number, string>();
   const errors: string[] = [];
-  const members = new Set(pulls.filter(pr => pr.state === "open").map(pr => pr.head.sha));
+  const members = new Set(pulls.filter(pr => pr.state === "open" && !isOutsideContributor(pr)).map(pr => pr.head.sha));
   // Status contexts belong to a SHA, not a PR. A second member PR pointing
   // at an outside head must never confer the member exemption on that head.
   const external = pulls.filter(outside);
@@ -686,7 +808,7 @@ export async function reconcile(api: Request, event: string, data: Delivery, now
   const queue = await provision(api);
   const openPulls = await list<Pull>(api, "pulls?state=open");
   const details = new Map<number, ClaimDetail>();
-  const heads = new Map<string, boolean>();
+  const heads = new Map<string, { passed: boolean; description?: string }>();
   const landedIssues = new Set<number>();
   for (const candidate of external) {
     const n = candidate.number;
@@ -724,7 +846,15 @@ export async function reconcile(api: Request, event: string, data: Delivery, now
       details.set(n, detail);
       const result = detail.result;
       const sha = pr.head.sha;
-      heads.set(sha, heads.get(sha) !== false && result.state === "ready-to-merge");
+      const noChange = result.state === "ready-to-merge"
+        ? null
+        : await noChangeDescription(api, pr, detail.reviews, detail.comments, detail.runs);
+      const passed = result.state === "ready-to-merge" || Boolean(noChange);
+      const description = result.state === "ready-to-merge" ? passedReview : (noChange ?? pendingReview);
+      const prior = heads.get(sha);
+      heads.set(sha, prior
+        ? { passed: prior.passed && passed, description: prior.passed && passed ? (prior.description ?? description) : pendingReview }
+        : { passed, description });
       const labels = ["outside/" + result.state];
       changes.set(n, `- #${n} — ${labels.join(" ")}`);
       await label(api, pr, labels);
@@ -733,9 +863,9 @@ export async function reconcile(api: Request, event: string, data: Delivery, now
     }
   }
   await reconcileClaims(api, openPulls, details, now, errors, landedIssues);
-  for (const [sha, passed] of heads) {
+  for (const [sha, head] of heads) {
     try {
-      await status(api, sha, passed);
+      await status(api, sha, head.passed, head.passed ? head.description : pendingReview);
     } catch (error) {
       errors.push(`status ${sha.slice(0, 12)}: ${errorMessage(error)}`);
     }

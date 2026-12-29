@@ -77,10 +77,30 @@ export function isTeamLogin(login: string | null | undefined): boolean {
 }
 
 export function isOutsideContributor(pull: {
-  user?: { login?: string } | null;
+  user?: { login?: string | null } | null;
   author_association?: string;
 }): boolean {
   return !isTeamLogin(pull.user?.login) && !teamAssociations.has(pull.author_association ?? "");
+}
+
+export interface OutsidePullRequest {
+  user?: { login?: string | null; type?: string | null } | null;
+  author_association?: string;
+  head?: { repo?: { full_name?: string | null } | null } | null;
+}
+
+/** Outside means a present person login, a different or deleted head fork, and isOutsideContributor. */
+export function isOutsidePullRequest(pull: OutsidePullRequest, repository = "floor/material"): boolean {
+  const login = pull.user?.login;
+  if (typeof login !== "string" || !login.trim()) return false;
+  if (pull.user?.type === "Bot") return false;
+  if (!isOutsideContributor(pull)) return false;
+  if (!pull.head || typeof pull.head !== "object") return false;
+  if (pull.head.repo === null) return pull.user?.type === "User";
+  const headRepo = pull.head.repo?.full_name;
+  if (typeof headRepo !== "string" || !headRepo.trim()) return false;
+  if (typeof repository !== "string" || !repository.trim()) return false;
+  return headRepo.trim().toLowerCase() !== repository.trim().toLowerCase();
 }
 
 const teamCommitNames = new Set([...team, "floor team server"]);
@@ -132,13 +152,13 @@ export interface OpenPullHead {
   number: number;
   state: string;
   title?: string | null;
-  head?: { sha?: string };
+  head?: { sha?: string; repo?: { full_name?: string | null } | null } | null;
   body?: string | null;
   labels?: readonly { name?: string }[] | null;
   closingIssuesReferences?: readonly number[] | null;
-  user?: { login?: string; type?: string } | null;
+  user?: { login?: string | null; type?: string | null } | null;
   author_association?: string;
-  base?: { repo?: { full_name?: string } | null } | null;
+  base?: { repo?: { full_name?: string | null } | null } | null;
 }
 
 export async function listOpenPulls<T extends OpenPullHead = OpenPullHead>(

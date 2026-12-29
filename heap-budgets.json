@@ -1,7 +1,7 @@
 {
-  "version": "3.23.18",
+  "version": "3.23.19",
   "measured": {
-    "commit": "0d347676e934ff996f69cad8dcdf15b9567a7c5c",
+    "commit": "f28b9379f40017ba37bee57da9a429325ec46250",
     "date": "2026-12-29"
   },
   "method": {
@@ -16,12 +16,12 @@
       "component": "textField",
       "instances": 1000,
       "factory": {
-        "bytes": 9626.512,
+        "bytes": 9626.48,
         "ceilingBytes": 9875,
         "pass": true
       },
       "element": {
-        "bytes": 11021.408,
+        "bytes": 11040.524,
         "ceilingBytes": 11579,
         "pass": true
       }
@@ -30,12 +30,12 @@
       "component": "carousel",
       "instances": 200,
       "factory": {
-        "bytes": 12934.06,
+        "bytes": 12933.54,
         "ceilingBytes": 13312,
         "pass": true
       },
       "element": {
-        "bytes": 13950.96,
+        "bytes": 13950.88,
         "ceilingBytes": 14530,
         "pass": true
       }
@@ -44,12 +44,12 @@
       "component": "button",
       "instances": 1000,
       "factory": {
-        "bytes": 4914.812,
+        "bytes": 4914.752,
         "ceilingBytes": 5217,
         "pass": true
       },
       "element": {
-        "bytes": 5746.36,
+        "bytes": 5753.316,
         "ceilingBytes": 6250,
         "pass": true
       }
@@ -63,7 +63,7 @@
         "pass": true
       },
       "element": {
-        "bytes": 5611.128,
+        "bytes": 5606.204,
         "ceilingBytes": 6337,
         "pass": true
       }
@@ -72,12 +72,12 @@
       "component": "checkbox",
       "instances": 1000,
       "factory": {
-        "bytes": 4477.54,
+        "bytes": 4477.588,
         "ceilingBytes": 4867,
         "pass": true
       },
       "element": {
-        "bytes": 5256.556,
+        "bytes": 5256.364,
         "ceilingBytes": 5898,
         "pass": true
       }
