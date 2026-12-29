@@ -338,3 +338,56 @@ test.describe("native touch input", () => {
     await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
   });
 });
+
+
+test("delayed restoreFocusToOpener frame from Escape does not steal focus from a reopened menu", async ({ page }) => {
+  await visit(page);
+  const opener = page.locator("#anchor");
+  await opener.click();
+  await opener.click({ button: "right", position: { x: 40, y: 30 } });
+  await open(page);
+  await page.evaluate(() => {
+    const w = window as unknown as Record<string, unknown>;
+    const origCancel = window.cancelAnimationFrame.bind(window);
+    const queued = new Map<number, FrameRequestCallback>();
+    let next = 1;
+    w.__rafQueue = queued;
+    window.requestAnimationFrame = ((cb: FrameRequestCallback) => {
+      const id = next++;
+      queued.set(id, cb);
+      return id;
+    }) as typeof window.requestAnimationFrame;
+    window.cancelAnimationFrame = ((id: number) => {
+      if (!queued.delete(id)) origCancel(id);
+    }) as typeof window.cancelAnimationFrame;
+    w.__flushRaf = () => {
+      const list = [...queued];
+      queued.clear();
+      for (const [, cb] of list) cb(performance.now());
+    };
+  });
+  await page.keyboard.press("Escape");
+  const afterEscape = await page.evaluate(() => ({
+    active: (document.activeElement as HTMLElement | null)?.id ?? null,
+    open: (window as unknown as Lab).menu.isOpen(),
+    queued: ((window as unknown as { __rafQueue: Map<number, unknown> }).__rafQueue).size,
+  }));
+  await opener.press("ContextMenu");
+  await page.waitForTimeout(200);
+  const beforeFlush = await page.evaluate(() => ({
+    activeRole: document.activeElement?.getAttribute("role") ?? null,
+    activeId: (document.activeElement as HTMLElement | null)?.id ?? null,
+    open: (window as unknown as Lab).menu.isOpen(),
+    queued: ((window as unknown as { __rafQueue: Map<number, unknown> }).__rafQueue).size,
+  }));
+  await page.evaluate(() => (window as unknown as { __flushRaf: () => void }).__flushRaf());
+  const afterFlush = await page.evaluate(() => ({
+    activeRole: document.activeElement?.getAttribute("role") ?? null,
+    activeId: (document.activeElement as HTMLElement | null)?.id ?? null,
+    open: (window as unknown as Lab).menu.isOpen(),
+  }));
+  console.log("DELAYED_RAF " + JSON.stringify({ afterEscape, beforeFlush, afterFlush }));
+  assert.equal(afterEscape.active, "anchor");
+  assert.equal(afterFlush.open, true);
+  assert.equal(afterFlush.activeRole, "menuitem");
+});
