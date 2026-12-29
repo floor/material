@@ -139,6 +139,10 @@ describe("merge-evidence carried outside PR landed status (Part C)", () => {
     const carrier = {
       number: 2465,
       state: "closed" as const,
+      draft: false,
+      commits: 1,
+      created_at: "2026-12-29T00:00:00Z",
+      labels: [],
       merged: true,
       merge_commit_sha: mergeSha,
       author_association: "OWNER",
@@ -180,6 +184,10 @@ describe("merge-evidence carried outside PR landed status (Part C)", () => {
     const res = await markCarriedMergeEvidenceLanded(api, {
       number: 2466,
       state: "closed",
+      draft: false,
+      commits: 1,
+      created_at: "2026-12-29T00:00:00Z",
+      labels: [],
       merged: true,
       merge_commit_sha: mergeSha,
       author_association: "OWNER",
