@@ -146,7 +146,7 @@ describe("evaluateOutsidePayloadDrift", () => {
     expect(res.unexplained).toEqual(["~ styles/icon-button.css: deadbeef"]);
   });
 
-  test("allows component stylesheet drift only for the changed component, and allows shared partial drift across CSS outputs", () => {
+  test("allows component stylesheet drift only for the changed component, and refuses shared/unknown partials (simple rule)", () => {
     const own = evaluateOutsidePayloadDrift(
       [
         "~ styles/icon-button.css: aaaa",
@@ -169,7 +169,14 @@ describe("evaluateOutsidePayloadDrift", () => {
       ["~ styles/button.css: aaaa", "~ elements/css/icon-button.css: bbbb"],
       ["src/styles/abstracts/_tokens.scss"],
     );
-    expect(shared).toEqual({ waived: true, unexplained: [] });
+    expect(shared.waived).toBe(false);
+    expect(shared.unexplained).toEqual(["~ styles/button.css: aaaa", "~ elements/css/icon-button.css: bbbb"]);
+
+    const unused = evaluateOutsidePayloadDrift(
+      ["~ styles/button.css: aaaa"],
+      ["src/styles/unused-dummy.scss"],
+    );
+    expect(unused.waived).toBe(false);
   });
 
   test("allows ssr bundle drift only when src/ssr/ changed, and fails closed when changedFiles is empty or null", () => {
@@ -181,8 +188,9 @@ describe("evaluateOutsidePayloadDrift", () => {
 });
 
 describe("canWaiveCombinedStylesheetPins", () => {
-  test("waives combined pins only for proven outside PR into next that changes a stylesheet under src/styles/", () => {
+  test("waives combined pins only for proven outside PR into next that modifies a single-component stylesheet", () => {
     expect(canWaiveCombinedStylesheetPins({ outside: true, number: 2459, baseSha: "a".repeat(40) }, ["src/styles/components/_icon-button.scss"])).toBe(true);
+    expect(canWaiveCombinedStylesheetPins({ outside: true, number: 2459, baseSha: "a".repeat(40) }, ["src/styles/unused-dummy.scss"])).toBe(false);
     expect(canWaiveCombinedStylesheetPins({ outside: true, number: 2459, baseSha: "a".repeat(40) }, ["src/components/icon-button/api.ts"])).toBe(false);
     expect(canWaiveCombinedStylesheetPins({ outside: false }, ["src/styles/components/_icon-button.scss"])).toBe(false);
     expect(canWaiveCombinedStylesheetPins({ outside: true, number: 2459, baseSha: "a".repeat(40) }, null)).toBe(false);

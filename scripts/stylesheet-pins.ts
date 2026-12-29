@@ -58,12 +58,21 @@ export async function outsidePinNoticeContext(env: NodeJS.ProcessEnv): Promise<O
   return { outside: true, ...(number !== undefined ? { number } : {}), baseSha: base.sha };
 }
 
-/** Read the changed file paths between `baseSha` and `HEAD`. Returns `null` on any failure. */
+/** Read only modified (`M`) file paths between `baseSha` and `HEAD`. Added/deleted/renamed files never explain `~` pin drift. Returns `null` on any failure. */
 export function readPullChangedFiles(baseSha: string, cwd = process.cwd()): string[] | null {
   if (!SHA40_RE.test(baseSha)) return null;
-  const res = spawnSync("git", ["diff", "--name-only", baseSha, "HEAD"], { cwd, encoding: "utf8" });
+  const res = spawnSync("git", ["diff", "--name-status", baseSha, "HEAD"], { cwd, encoding: "utf8" });
   if (res.status !== 0 || typeof res.stdout !== "string") return null;
-  return res.stdout.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+  const modified: string[] = [];
+  for (const rawLine of res.stdout.split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line) continue;
+    const [status, ...rest] = line.split("\t");
+    if (status === "M" && rest.length === 1 && rest[0]) {
+      modified.push(rest[0]);
+    }
+  }
+  return modified;
 }
 
 const SINGLE_COMPONENT_SCSS_PATTERNS = [
@@ -91,20 +100,16 @@ const isExplainedByChangedFiles = (path: string, changedSet: ReadonlySet<string>
     const scssFiles = changedFiles.filter(f => f.startsWith("src/styles/") && f.endsWith(".scss"));
     if (scssFiles.length === 0) return false;
     const componentNames = new Set<string>();
-    let hasSharedScss = false;
     for (const file of scssFiles) {
-      let matchedComponent: string | null = null;
       for (const re of SINGLE_COMPONENT_SCSS_PATTERNS) {
         const m = file.match(re);
         if (m) {
-          matchedComponent = m[1]!;
+          componentNames.add(m[1]!);
           break;
         }
       }
-      if (matchedComponent) componentNames.add(matchedComponent);
-      else hasSharedScss = true;
     }
-    if (hasSharedScss) return true;
+    if (componentNames.size === 0) return false;
     if (path === "styles.css" || path === "elements/styles.js" || path === "elements/css/index.js") return true;
     for (const name of componentNames) {
       if (
@@ -149,11 +154,11 @@ export function evaluateOutsidePayloadDrift(
   return { waived: unexplained.length === 0, unexplained };
 }
 
-/** True only when a proven outside PR into `next` modifies a stylesheet under `src/styles/`. */
+/** True only when a proven outside PR into `next` modifies a single-component stylesheet under `src/styles/`. */
 export function canWaiveCombinedStylesheetPins(
   ctx: OutsidePinNoticeContext,
   changedFiles: readonly string[] | null,
 ): boolean {
   if (!ctx.outside || !changedFiles || changedFiles.length === 0) return false;
-  return changedFiles.some(f => f.startsWith("src/styles/") && f.endsWith(".scss"));
+  return changedFiles.some(f => SINGLE_COMPONENT_SCSS_PATTERNS.some(re => re.test(f)));
 }
