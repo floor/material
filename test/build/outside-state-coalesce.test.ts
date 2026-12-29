@@ -486,7 +486,7 @@ describe("outside state coalesce", () => {
     }
   });
 
-  test("the merge ref is read only when CI is green and the three-lab-review status is not yet right", async () => {
+  test("the no-change proof is asked whenever CI is green and three labs have not passed", async () => {
     const pr = pull(42, { merge_commit_sha: null, mergeable: true });
     const green = sweepFixture({
       pulls: [pr],
@@ -521,7 +521,7 @@ describe("outside state coalesce", () => {
       queueBody: "Maintainers follow up.\n<!-- outside-queue:start -->\n- #42 — outside/needs-review\n<!-- outside-queue:end -->",
     });
     await reconcile(already.api, "schedule", {}, opened + 3 * hour);
-    expect(already.reads.some(path => path.includes("git/ref/pull/42/merge"))).toBe(false);
+    expect(already.reads.some(path => path.includes("compare/" + "c".repeat(40) + "..." + pr.head.sha))).toBe(true);
 
     const red = sweepFixture({
       pulls: [pr],
