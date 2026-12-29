@@ -1,5 +1,6 @@
 {
   "checks": [
+    "a11y-name-role-e:check",
     "carousel-ax-tree:check",
     "carousel-behaviour-a:check",
     "carousel-behaviour-b:check",
@@ -27,6 +28,7 @@
     "carousel:check",
     "elements:check:a",
     "heap-budgets:check",
+    "ssr-upgrade-webkit:check",
     "ssr-upgrade:check",
     "ssr:check:a",
     "ssr:check:b",

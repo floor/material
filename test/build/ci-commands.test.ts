@@ -56,7 +56,7 @@ const commandsOf = (job: Job, step: Step): string[] => {
   const perGroup: string[] = [];
   const fromMatrix = new Set<string>();
   for (const line of (step.run ?? "").split("\n").map(text => text.trim())) {
-    if (line === "bun test") written.add(line);
+    if (line === "bun test --isolate") written.add(line);
     const single = /^(?:bun|"\$\{runner\[@\]\}") run ([\w:-]+)$/.exec(line);
     if (single) written.add(single[1]);
     const loop = /^for script in (.+); do$/.exec(line);
@@ -679,13 +679,14 @@ describe("CI (.github/workflows/ci.yml)", () => {
   });
 
   test("runs only scripts that package.json defines", () => {
-    expect(ran.filter(command => command !== "bun test" && !(command in scripts))).toEqual([]);
+    expect(ran.filter(command => command !== "bun test --isolate" && !(command in scripts))).toEqual([]);
   });
 
-  test("runs the keyboard-focus browser check inside core:check", () => {
+  test("runs the keyboard-focus browser check in components-a and SMOKE", () => {
     const keyboardFocus = "bunx --bun playwright test browser-checks/keyboard-focus.pw.ts";
     expect(scripts["keyboard-focus:check"]).toBe(keyboardFocus);
-    expect(scripts["core:check"]).toContain(keyboardFocus);
+    expect(GROUPS.find((group) => group.group === "components-a")?.checks).toContain("keyboard-focus:check");
+    expect(COMMANDS).toContain("keyboard-focus:check");
   });
 
   // Browser groups and comparators can skip on a docs-only or tooling-only diff.

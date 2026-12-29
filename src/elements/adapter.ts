@@ -10,6 +10,8 @@
 
 import {
   DEFAULT_PREFIX,
+  finishHydration,
+  hydrationEdits,
   type AttributeType,
   type DefineOptions,
   type ElementAttributes,
@@ -154,6 +156,21 @@ export const writeDefaults = (element: HTMLElement, described: Described, read: 
 const writeProperty = (target: Record<string, unknown>, property: string, value: unknown): void => {
   if (value !== undefined && target[property] !== value) target[property] = value;
 };
+
+/** An early definition (even of a sibling) can make a host interactive before mount.
+ * Only close the handoff after define() has also adopted any inert control's edit. */
+export const editedProperties = (element: HTMLElement, finish = true): readonly string[] | null | undefined => {
+  const edited = hydrationEdits.get(element);
+  if (finish) finishHydration(element);
+  return edited;
+};
+
+/** Reads every prop for reactivity while leaving pre-hydration edits in the element. */
+export const excludingEdits = (read: (property: string) => unknown, edited?: readonly string[] | null) =>
+  edited ? (property: string): unknown => {
+    const value = read(property);
+    return edited.includes(property) ? undefined : value;
+  } : read;
 
 /** Writes live-state props to the element. A prop that is not given leaves the element's own state. */
 export const writeLive = (element: HTMLElement, described: Described, read: (property: string) => unknown): void => {
