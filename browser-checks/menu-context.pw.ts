@@ -6,7 +6,7 @@ import type { DeferredMenuComponent } from "../src/components/menu/deferred";
 import type { MenuElement } from "../src/elements/menu";
 import { engines, test, type Page } from "./fixtures";
 
-type Lab = Window & { mountRow(mode?: string): void; rowMenu: MenuComponent; rowOutcomes: string[]; menu: MenuComponent; deferred: DeferredMenuComponent; clicks: number; selections: number; openings: number; ready: boolean };
+type Lab = Window & { mountRow(mode?: string): void; rowMenu: MenuComponent; rowOutcomes: string[]; menu: MenuComponent; deferred: DeferredMenuComponent; clicks: number; selections: number; openings: number; trace: string[]; ready: boolean };
 engines("chromium", "firefox", "webkit");
 test.describe.configure({ timeout: 25_000 });
 let server: ReturnType<typeof Bun.serve>;
@@ -43,9 +43,13 @@ test.beforeAll(async () => {
       const deferred = createDeferredMenu({ opener: document.getElementById("lazy"), contextMenu: true, offset: 0, items });
       createMenu({ opener: document.getElementById("manual"), contextMenu: true, manualOpen: true, items });
       createTooltip({ target: opener, text: "Anchor tooltip", showDelay: 0, hideDelay: 0 });
-      Object.assign(window, { menu, deferred, clicks: 0, selections: 0, openings: 0, ready: true });
+      Object.assign(window, { menu, deferred, clicks: 0, selections: 0, openings: 0, trace: [], ready: true });
+      const log = msg => { if (window.trace.length < 40) window.trace.push(Math.round(performance.now()) + ":" + msg); };
       opener.addEventListener("click", () => window.clicks++);
-      menu.on("open", () => window.openings++);
+      opener.addEventListener("keydown", e => log("keydown(" + e.key + ",dp=" + e.defaultPrevented + ")"));
+      opener.addEventListener("blur", e => log("blur(" + (e.relatedTarget ? e.relatedTarget.tagName + "#" + e.relatedTarget.id : "null") + ")"));
+      menu.on("open", () => { window.openings++; log("menu:open"); });
+      menu.on("close", e => log("menu:close(rf=" + Boolean(e?.restoreFocus) + ")"));
       menu.on("select", () => window.selections++);
       window.mountRow = mode => {
         const rows = document.getElementById("rows");
@@ -101,7 +105,26 @@ test("point placement, secondary click, normal activation and keyboard focus ret
   await active(page, "anchor");
   for (const key of ["ContextMenu", "Shift+F10"]) {
     await opener.press(key);
-    await page.waitForFunction(() => document.activeElement?.getAttribute("role") === "menuitem");
+    try {
+      await page.waitForFunction(() => document.activeElement?.getAttribute("role") === "menuitem", undefined, { timeout: 10_000 });
+    } catch (error) {
+      const dump = await page.evaluate((pressedKey) => {
+        const lab = window as unknown as Lab;
+        const ae = document.activeElement as HTMLElement | null;
+        return {
+          key: pressedKey,
+          isOpen: lab.menu.isOpen(),
+          visible: lab.menu.element.classList.contains("mtrl-menu--visible"),
+          connected: lab.menu.element.isConnected,
+          ariaHidden: lab.menu.element.getAttribute("aria-hidden"),
+          ariaExpanded: document.getElementById("anchor")?.getAttribute("aria-expanded"),
+          openings: lab.openings,
+          active: ae ? `${ae.tagName.toLowerCase()}${ae.id ? `#${ae.id}` : ""}${ae.getAttribute("role") ? `[role=${ae.getAttribute("role")}]` : ""}` : "null",
+          trace: lab.trace,
+        };
+      }, key).catch((evalError) => ({ evalError: String(evalError) }));
+      throw new Error(`menuitem focus timed out after ${key}: ${JSON.stringify(dump)}`, { cause: error });
+    }
     await page.keyboard.press("Escape");
     await active(page, "anchor");
   }
