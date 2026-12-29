@@ -23,13 +23,11 @@ permissions:
   issues: write
   pull-requests: write
 
-# Every reconcile is serialized with intake in one shared, never-cancelled,
-# queued group; each message checks its hidden marker inside it, so two
-# workflows cannot greet or move the same pull request at once and waiting
-# deliveries are not dropped.
+# One running and one waiting reconcile. Intake keeps outside-pr-writes, so a
+# waiting intake delivery is not replaced by a state run. A state run greets
+# or moves only a pull request opened more than 20 minutes ago.
 concurrency:
-  group: outside-pr-writes
-  queue: max
+  group: outside-pr-state
   cancel-in-progress: false
 
 jobs:

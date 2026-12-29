@@ -277,7 +277,7 @@ test("outside-intake shares the greeting script for material pull requests and l
   const stateRaw = await Bun.file(".github/workflows/outside-pr-state.yml").text();
   const state = YAML.parse(stateRaw);
   expect(intake.concurrency).toEqual({ group: "outside-pr-writes", queue: "max", "cancel-in-progress": false });
-  expect(state.concurrency).toEqual(intake.concurrency);
+  expect(state.concurrency).toEqual({ group: "outside-pr-state", "cancel-in-progress": false });
   expect(raw).toContain("OUTSIDE_COMMENTS: ${{ vars.OUTSIDE_COMMENTS }}");
   expect(raw).toContain("const commentsOn = process.env.OUTSIDE_COMMENTS === 'on'");
   expect(stateRaw).toContain("OUTSIDE_COMMENTS: ${{ vars.OUTSIDE_COMMENTS }}");
