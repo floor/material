@@ -34,6 +34,7 @@ interface Pull {
   closed_at?: string | null;
   merge_commit_sha?: string | null;
   mergeable?: boolean | null;
+  changed_files?: number;
 }
 
 interface Comment {
@@ -224,7 +225,7 @@ const SWEEP_PULL_FIELDS = `
   authorAssociation
   baseRefName
   baseRepository { nameWithOwner }
-  headRefName headRefOid
+  headRefName headRefOid changedFiles
   headRepository { databaseId fullDatabaseId nameWithOwner }
   labels(first: ${NESTED_PAGE}) { pageInfo { hasNextPage } nodes { name } }
   comments(first: ${NESTED_PAGE}) {
@@ -288,6 +289,7 @@ interface GraphqlSweepPull {
   baseRepository?: { nameWithOwner?: string } | null;
   headRefName?: string;
   headRefOid?: string;
+  changedFiles?: number;
   headRepository?: { databaseId?: number; fullDatabaseId?: string | number; nameWithOwner?: string } | null;
   labels?: GraphqlPage<{ name?: string }>;
   comments?: GraphqlPage<{ databaseId?: number; fullDatabaseId?: string | number; body?: string; createdAt?: string; author?: GraphqlActor | null }>;
@@ -402,6 +404,7 @@ export function decisionInputsFromGraphql(node: GraphqlSweepPull) {
     closed_at: node.closedAt ?? null,
     merge_commit_sha: typeof mergeSha === "string" ? mergeSha : null,
     mergeable,
+    changed_files: typeof node.changedFiles === "number" ? node.changedFiles : undefined,
   };
   const headCommit = node.lastCommit?.nodes?.[0]?.commit;
   const statuses: StatusRow[] = (headCommit?.status?.contexts ?? []).map(row => ({
@@ -610,6 +613,39 @@ async function reviewedOnNext(api: Request, comments: Comment[], tip: string): P
   return null;
 }
 
+function keptNoChangeTip(description: string | null | undefined, tip: string): boolean {
+  return typeof description === "string" && description.startsWith("no change to next at " + tip.slice(0, 12) + ":");
+}
+
+async function trialMergeAddsNothing(
+  api: Request,
+  pr: Pull,
+  tip: string,
+  tipCache: { tip?: string | null; commit?: GitCommit | null },
+): Promise<boolean> {
+  let mergeSha = typeof pr.merge_commit_sha === "string" ? pr.merge_commit_sha : "";
+  if (!sha40.test(mergeSha)) {
+    const mergeRef = await readOk(api, `git/ref/pull/${pr.number}/merge`);
+    mergeSha = mergeRef ? ((await mergeRef.json() as { object?: { sha?: string } }).object?.sha ?? "") : "";
+  }
+  if (!sha40.test(mergeSha)) return false;
+
+  const mergeResponse = await readOk(api, "git/commits/" + mergeSha);
+  if (!mergeResponse) return false;
+  if (tipCache.commit === undefined) {
+    const tipCommitResponse = await readOk(api, "git/commits/" + tip);
+    tipCache.commit = tipCommitResponse ? await tipCommitResponse.json() as GitCommit : null;
+  }
+  if (!tipCache.commit) return false;
+  const merge = await mergeResponse.json() as GitCommit;
+  const tipCommit = tipCache.commit;
+  const parents = (merge.parents ?? []).map(parent => parent.sha);
+  if (parents[0] !== tip || parents[1] !== pr.head.sha) return false;
+  const mergeTree = commitTree(merge);
+  const tipTree = commitTree(tipCommit);
+  return Boolean(mergeTree && mergeTree === tipTree);
+}
+
 async function noChangeDescription(
   api: Request,
   pr: Pull,
@@ -617,6 +653,7 @@ async function noChangeDescription(
   comments: Comment[],
   runs: Run[],
   tipCache: { tip?: string | null; commit?: GitCommit | null } = {},
+  bulk: { changedFiles?: number; overflow?: boolean; head?: string; mark?: StatusRow } = {},
 ): Promise<string | null> {
   if (pr.base.ref !== "next" || pr.draft || pr.state !== "open") return null;
   if (!ciGreen(pr, runs) || changesRequested(pr, reviews, comments)) return null;
@@ -628,34 +665,25 @@ async function noChangeDescription(
   const tip = tipCache.tip;
   if (!tip || !sha40.test(tip)) return null;
 
-  // compare/<next tip>...<head> with no files means the head adds nothing to
-  // its merge base, so any merge equals next. The trial merge is the second
-  // way, for a head whose change landed on next but was not merged up.
-  let proven = await headAddsNothing(api, tip, pr.head.sha);
-  if (!proven) {
-    let mergeSha = typeof pr.merge_commit_sha === "string" ? pr.merge_commit_sha : "";
-    if (!sha40.test(mergeSha)) {
-      const mergeRef = await readOk(api, `git/ref/pull/${pr.number}/merge`);
-      mergeSha = mergeRef ? ((await mergeRef.json() as { object?: { sha?: string } }).object?.sha ?? "") : "";
-    }
-    if (!sha40.test(mergeSha)) return null;
-
-    const mergeResponse = await readOk(api, "git/commits/" + mergeSha);
-    if (!mergeResponse) return null;
-    if (tipCache.commit === undefined) {
-      const tipCommitResponse = await readOk(api, "git/commits/" + tip);
-      tipCache.commit = tipCommitResponse ? await tipCommitResponse.json() as GitCommit : null;
-    }
-    if (!tipCache.commit) return null;
-    const merge = await mergeResponse.json() as GitCommit;
-    const tipCommit = tipCache.commit;
-    const parents = (merge.parents ?? []).map(parent => parent.sha);
-    if (parents[0] !== tip || parents[1] !== pr.head.sha) return null;
-    const mergeTree = commitTree(merge);
-    const tipTree = commitTree(tipCommit);
-    if (!mergeTree || mergeTree !== tipTree) return null;
-    proven = true;
+  // A success mark that already names this next tip stays, with no compare
+  // and no trial merge, while this head has no change request.
+  if (bulk.mark?.state === "success" && keptNoChangeTip(bulk.mark.description, tip)) {
+    return bulk.mark.description ?? null;
   }
+
+  // GraphQL changedFiles at this head equals compare's file count. A count
+  // above 0 means the head has files, so compare is skipped and only the
+  // trial merge can prove no change. A count of 0 is confirmed once with
+  // compare: a bulk 0 alone never proves anything. Missing bulk data or an
+  // overflowed page asks compare as before.
+  const bulkCount = !bulk.overflow && bulk.head === pr.head.sha
+    && typeof bulk.changedFiles === "number" && Number.isFinite(bulk.changedFiles)
+    ? bulk.changedFiles
+    : undefined;
+  let proven = bulkCount !== undefined && bulkCount > 0
+    ? false
+    : await headAddsNothing(api, tip, pr.head.sha);
+  if (!proven) proven = await trialMergeAddsNothing(api, pr, tip, tipCache);
   if (!proven) return null;
   const reviewed = await reviewedOnNext(api, comments, tip);
   const compared = tip.slice(0, 12);
@@ -1181,7 +1209,12 @@ export async function reconcile(api: Request, event: string, data: Delivery, now
       const desiredIfKnown = ready ? passedReview : pendingReview;
       let noChange: string | null = null;
       if (!ready && green) {
-        noChange = await noChangeDescription(api, pr, detail.reviews, detail.comments, detail.runs, tipCache);
+        noChange = await noChangeDescription(api, pr, detail.reviews, detail.comments, detail.runs, tipCache, {
+          changedFiles: cached && !cached.overflow ? cached.pr.changed_files : undefined,
+          overflow: !cached || cached.overflow,
+          head: cached?.pr.head.sha,
+          mark: known?.find(row => row.context === context),
+        });
       }
       const passed = ready || Boolean(noChange);
       const description = ready ? passedReview : (noChange ?? desiredIfKnown);
