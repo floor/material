@@ -10,7 +10,7 @@
  */
 
 import { isOutsidePullRequest, listOpenPulls, otherOpenPullsAtHead } from "../main-ci-proof";
-import { prPolicyRequest, resolvePrPolicyTargets, type PrSignalRequest, type SignalPull } from "../pr-policy-signal";
+import { prPolicyRequest, resolveClosedPrPolicySignal, resolvePrPolicyTargets, type PrSignalRequest, type SignalPull } from "../pr-policy-signal";
 import { isLibraryFile } from "../release-scope";
 
 const FIX_TITLE_PATTERN = /^\s*fix(?:\([^)]+\))?!?:/i;
@@ -18,6 +18,7 @@ export const BACKPORT_LABEL = "backport";
 export const NO_BACKPORT_LABEL = "no-backport";
 export const NO_PACKAGE_CHANGE = "No package change, no backport needed";
 export const MERGED_WITHOUT_LABEL = "Merged without a label decision";
+export const CLOSED_WITHOUT_MERGE = "Closed without merging";
 export const UNDECIDED_BACKPORT_LABEL = "backport label is undecided";
 
 export interface BackportLabelDecision {
@@ -33,6 +34,10 @@ export function isFixTitle(title: string): boolean {
 
 export function filesFeedPublishedPackage(files: readonly string[]): boolean {
   return files.some((file) => isLibraryFile(file));
+}
+
+export function backportLabelDecided(labels: readonly string[]): boolean {
+  return labels.includes(BACKPORT_LABEL) !== labels.includes(NO_BACKPORT_LABEL);
 }
 
 export function evaluateBackportLabel(
@@ -82,6 +87,14 @@ export function evaluateBackportLabel(
       reason: `Waiting for either '${BACKPORT_LABEL}' or '${NO_BACKPORT_LABEL}'.`,
     };
   }
+  if (!backportLabelDecided(labels)) {
+    return {
+      ok: false,
+      state: "pending",
+      isFix: true,
+      reason: `Waiting for either '${BACKPORT_LABEL}' or '${NO_BACKPORT_LABEL}'.`,
+    };
+  }
   const chosen = hasBackport ? BACKPORT_LABEL : NO_BACKPORT_LABEL;
   return {
     ok: true,
@@ -96,6 +109,7 @@ type BackportPull = SignalPull & {
   labels: { name: string }[];
   user?: { login?: string; type?: string | null } | null;
   author_association?: string;
+  merged_at?: string | null;
 };
 
 const readPullFiles = async (request: PrSignalRequest, number: number): Promise<string[] | undefined> => {
@@ -135,13 +149,8 @@ const settleClosedBackportLabel = async (
   repository: string,
   runUrl?: string,
 ): Promise<void> => {
-  const run = (payload as { workflow_run?: { pull_requests?: { number?: number }[]; head_sha?: string } } | null)?.workflow_run;
-  const number = run?.pull_requests?.[0]?.number;
-  if (typeof number !== "number" || !Number.isSafeInteger(number) || number < 1) return;
-  const response = await request(`pulls/${number}`);
-  if (!response.ok) return;
-  const pull = await response.json() as BackportPull;
-  if (pull.number !== number || pull.state === "open" || pull.base?.ref !== "next" || pull.base?.repo?.full_name !== repository) return;
+  const pull = await resolveClosedPrPolicySignal<BackportPull>(request, payload, repository, { base: "next" });
+  if (!pull) return;
   const sha = pull.head?.sha;
   if (!sha || !/^[0-9a-f]{40}$/.test(sha)) return;
   const state = await readBackportLabelState(request, sha);
@@ -149,7 +158,7 @@ const settleClosedBackportLabel = async (
   const posted = await request(`statuses/${sha}`, "POST", {
     state: "success",
     context: "backport-label",
-    description: MERGED_WITHOUT_LABEL,
+    description: pull.merged_at ? MERGED_WITHOUT_LABEL : CLOSED_WITHOUT_MERGE,
     ...(runUrl ? { target_url: runUrl } : {}),
   });
   if (!posted.ok) throw new Error(`Could not settle backport label status: HTTP ${posted.status}`);
