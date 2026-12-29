@@ -11,11 +11,12 @@
  * label (such as `"Error"`, exposed as `role="img"`): without either, the
  * icon is decorative.
  *
- * Changing `label` or `type` recreates the field and keeps the value.
+ * Changing `label` recreates the field and keeps the value. Changing `type`
+ * between single-line types keeps the input, so focus, caret and selection stay.
  * Changing `trailing-icon-label` or `trailing-icon-status` updates the
  * existing icon in place, so the button, the input and focus stay. A field created without a label has no
  * label element to update, and `type="multiline"` swaps the input for a
- * textarea.
+ * textarea, which takes the focus and the selection when the input had them.
  *
  * A click, Enter or Space on the trailing icon button dispatches `trailing`
  * from the host, with the factory's `{ value, event }`, bubbling and composed.
@@ -88,6 +89,51 @@ const inputAttribute =
 // HTML counts these input types for implicit submission without a button.
 const blockingType = /^(text|search|tel|url|email|password|date|month|week|time|datetime-local|number)$/;
 
+const setInputDir = (c: TextFieldElementComponent, host: HTMLElement): void => {
+  const dir = resolveInputDir(c.getAttribute("type"), host.getAttribute("input-dir"));
+  if (dir) c.setAttribute("dir", dir);
+  else c.removeAttribute("dir");
+};
+
+/** Puts the focus back in the field a type change is about to recreate; `setup` runs it. */
+const refocus = new WeakMap<HTMLElement, (c: TextFieldElementComponent) => void>();
+const keepFocus = (host: HTMLElement, { input }: TextFieldElementComponent): void => {
+  const active = (input.getRootNode() as ShadowRoot).activeElement;
+  if (!active) return;
+  const { selectionStart, selectionEnd, selectionDirection } = input;
+  refocus.set(host, c => {
+    if (active !== input) {
+      c.element.querySelector<HTMLElement>("button[part~=trailing-icon]")?.focus({ preventScroll: true });
+      return;
+    }
+    c.input.focus({ preventScroll: true });
+    if (selectionStart !== null && c.input.selectionStart !== null) {
+      c.input.setSelectionRange(selectionStart, selectionEnd, selectionDirection ?? "none");
+    }
+  });
+};
+
+/** Changes the type of the input in place. False: the field has to be recreated. */
+const setType = (c: TextFieldElementComponent, v: AttributeValue, host: HTMLElement): false | void => {
+  const input = c.input as HTMLInputElement;
+  const type = String(v).toLowerCase();
+  const { value, selectionStart, selectionEnd, selectionDirection } = input;
+  keepFocus(host, c);
+  // Every other type (a textarea, `hidden`) is another control, and without
+  // the attribute the configured default decides.
+  if (!blockingType.test(input.type) || !blockingType.test(type)) return false;
+  input.type = type;
+  // The new type refused the value ("abc" in a number field).
+  if (input.value !== value) return false;
+  refocus.delete(host);
+  if (selectionStart !== null && input.selectionStart !== null) {
+    input.setSelectionRange(selectionStart, selectionEnd, selectionDirection ?? "none");
+  }
+  input.setAttribute(TEXT_ORIGIN, acceptsState(host, c) ? "editable" : "protected");
+  setInputDir(c, host);
+  if (choices.has(host)) bindSuggestions(c, { suggestions: choices.get(host) });
+};
+
 const submitOnEnter = (form: HTMLFormElement): void => {
   const root = form.getRootNode() as Document | ShadowRoot;
   type SubmitButton = (HTMLButtonElement | HTMLInputElement) & ElementHost<TextFieldElementComponent>;
@@ -130,7 +176,7 @@ const textFieldSpec = {
     },
     density: { type: "string", config: "density", update: (c, v) => void c.setDensity(String(v ?? "default")) },
     label: { type: "string", config: "label" },
-    type: { type: "string", config: "type" },
+    type: { type: "string", config: "type", update: setType },
     // The default value: the inner input's own, which the live value follows
     // until it is edited, as natively. Not called once the element is dirty.
     value: {
@@ -234,11 +280,7 @@ const textFieldSpec = {
     "input-dir": {
       type: "string",
       config: "inputDir",
-      update: (c, v, host) => {
-        const dir = resolveInputDir(host.getAttribute("type"), v === null ? undefined : String(v));
-        if (dir) c.setAttribute("dir", dir);
-        else c.removeAttribute("dir");
-      },
+      update: (c, _v, host) => setInputDir(c, host),
     },
     "aria-label": { type: "string", config: "ariaLabel", update: inputAttribute("aria-label") },
   },
@@ -339,6 +381,8 @@ const textFieldSpec = {
       }
     };
     host.addEventListener("invalid", onInvalid);
+    refocus.get(host)?.(c);
+    refocus.delete(host);
     return () => {
       input.removeEventListener("input", stop);
       input.removeEventListener("keydown", onEnter);
