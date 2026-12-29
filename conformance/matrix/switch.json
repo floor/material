@@ -1833,11 +1833,14 @@
           "read": "2026-12-06"
         },
         "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+          "value": "CornerFull",
+          "file": "SwitchTokens.kt",
+          "symbol": "TrackShape",
+          "line": 119,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SwitchTokens.kt#L119",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          }
         },
         "material": {
           "value": "CornerFull",
@@ -1848,7 +1851,7 @@
         },
         "status": {
           "spec": "match",
-          "compose": "no-value"
+          "compose": "match"
         },
         "note": "",
         "issue": null
