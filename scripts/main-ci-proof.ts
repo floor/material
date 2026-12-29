@@ -88,18 +88,42 @@ const teamCommitNames = new Set([...team, "floor team server"]);
 const isTeamCommitName = (name: string | null | undefined): boolean =>
   typeof name === "string" && teamCommitNames.has(name.trim().toLowerCase());
 
-export function isTeamCommit(commit: {
+type TeamCommitShape = {
   author?: { login?: string } | null;
   committer?: { login?: string } | null;
   commit?: {
     author?: { name?: string | null } | null;
     committer?: { name?: string | null } | null;
   } | null;
-}): boolean {
-  if (isTeamLogin(commit.author?.login) || isTeamLogin(commit.committer?.login)) return true;
-  if (!commit.author?.login && isTeamCommitName(commit.commit?.author?.name)) return true;
-  if (!commit.committer?.login && isTeamCommitName(commit.commit?.committer?.name)) return true;
-  return false;
+};
+
+function hasTeamGitName(commit: TeamCommitShape): boolean {
+  return isTeamCommitName(commit.commit?.author?.name) || isTeamCommitName(commit.commit?.committer?.name);
+}
+
+function hasTeamGithubLogin(commit: TeamCommitShape): boolean {
+  return isTeamLogin(commit.author?.login) || isTeamLogin(commit.committer?.login);
+}
+
+function hasNonTeamGithubLogin(commit: TeamCommitShape): boolean {
+  return [commit.author?.login, commit.committer?.login].some(
+    login => typeof login === "string" && login.trim().length > 0 && !isTeamLogin(login),
+  );
+}
+
+export function isTeamCommit(commit: TeamCommitShape): boolean {
+  // A team git author/committer name marks a copied or locally-created team commit even
+  // when GitHub attributes it to an outside account; it never counts as outside.
+  return hasTeamGithubLogin(commit) || hasTeamGitName(commit);
+}
+
+/**
+ * A re-created copy of a team commit: our git author/committer name, but every
+ * present GitHub login is outside. It is team-derived for provenance yet is
+ * never a valid team-signed Agent trailer.
+ */
+export function isCopiedTeamCommit(commit: TeamCommitShape): boolean {
+  return hasTeamGitName(commit) && hasNonTeamGithubLogin(commit) && !hasTeamGithubLogin(commit);
 }
 
 export function requiresOutsideCommitTrailer(commit: {

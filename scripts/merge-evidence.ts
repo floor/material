@@ -4,6 +4,7 @@
 import { readFileSync } from "node:fs";
 import { posix } from "node:path";
 import {
+  isCopiedTeamCommit,
   isIgnoredCiLabelRun,
   isOutsideContributor,
   isTeamCommit,
@@ -638,6 +639,7 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
   const hasInvalidTeamCommit = !outsidePr && commits.some(commit => {
     if (isVerifiedReleaseBotCommit(commit, pull.head.ref)) return false;
     if (!isTeamCommit(commit)) return false;
+    if (isCopiedTeamCommit(commit)) return true;
     const model = readCommitAgentTrailer(commit.commit?.message ?? "");
     return model === null || labOf(model, rules) === null;
   });

@@ -5955,4 +5955,83 @@ describe("outside real commits and merge commits", () => {
     const twoLabs = await run([sign(961, "Grok 4.7"), sign(962, "Claude Opus 5.5")]);
     expect(twoLabs.ok, twoLabs.gaps.join("; ")).toBe(true);
   });
+
+  test("F20. #2425 copies of our commits refused at the outside head while a carry of only the two real commits passes", async () => {
+    const copy = {
+      sha: "7d8f6100f92a993e584d1352cbaf804c0eb4f4bf",
+      parents: [{ sha: "2e56c3893f3693fb54240a33ec23f7a7d8be0cb7" }, { sha: "aedc4f3d55fa78ca33a826eca1106a56907009bf" }],
+      author: { login: "jay23606", type: "User" },
+      committer: { login: "jay23606", type: "User" },
+      commit: {
+        message: "chore(train): merge bottom sheet motion fix (#2292, caa442c00)\n\nAgent: DeepSeek V4.1 Flash · operator",
+        author: { name: "floor" },
+        committer: { name: "floor" },
+      },
+    };
+    const outsideHead = await verifyEvidence(input({
+      pull: {
+        ...clone(fixture.pull),
+        number: 2425,
+        user: { login: "jay23606", type: "User" },
+        author_association: "CONTRIBUTOR",
+        head: { ref: "pr-ai/2422-18f57efb0d8a3a9b", sha: fixture.head, repo: { full_name: "jay23606/material" } },
+        body: "",
+      },
+      changedFiles: ["docs/note.md"],
+      commits: [copy],
+      comments: [fastGate(), sign(970, "Gemini Neon 4"), sign(971, "Grok 4.7")] as typeof fixture.comments,
+      reviews: [],
+    }));
+    expect(outsideHead.ok).toBe(false);
+    expect(outsideHead.refused.join("\n")).toMatch(/copies a team commit with an outside GitHub login/i);
+    expect(outsideHead.authorLabs).toEqual([]);
+
+    const real1 = {
+      sha: "0cce7cc88f331628b60bf6f70b6360d204c3ebab",
+      parents: [{ sha: "83ba1b2bf5c35f6cb2e54d73a47f0bf3a04dd4bb" }],
+      author: { login: "pr-ai", type: "User" },
+      committer: { login: "pr-ai", type: "User" },
+      commit: {
+        message: "fix(top-app-bar): unknown or empty type normalizes to small",
+        author: { name: "PR-AI" },
+        committer: { name: "PR-AI" },
+      },
+    };
+    const real2 = {
+      sha: "141bf4ae1dda9540d60d538bee394b1100a7036b",
+      parents: [{ sha: real1.sha }],
+      author: { login: "jay23606", type: "User" },
+      committer: { login: "jay23606", type: "User" },
+      commit: {
+        message: "Address review feedback",
+        author: { name: "jay23606" },
+        committer: { name: "jay23606" },
+      },
+    };
+    const sourcePull = {
+      number: 2425,
+      state: "closed",
+      user: { login: "jay23606", type: "User" },
+      author_association: "CONTRIBUTOR",
+      base: { ref: "next", sha: "0".repeat(40), repo: { full_name: rules.repository } },
+      head: { ref: "pr-ai/2422-18f57efb0d8a3a9b", sha: "ae4eb9fd2ae120caddfc00bf26b0c075245bb39d", repo: { full_name: "jay23606/material" } },
+      commits: 571,
+    };
+    const fullList = [
+      { sha: real1.sha },
+      { sha: real2.sha },
+      ...Array.from({ length: 569 }, (_, i) => ({ sha: (i + 1).toString(16).padStart(40, "0") })),
+    ];
+    const carriedResult = await verifyEvidence(input({
+      pull: { ...clone(fixture.pull), body: "Carries #2425" },
+      changedFiles: ["docs/note.md"],
+      commits: [real1, real2, mergeOf(real2.sha)],
+      comments: [fastGate(), sign(980, "Claude Opus 5.5"), sign(981, "Grok 4.7")] as typeof fixture.comments,
+      reviews: [],
+      readCarriedPull: async (number: number) => number === 2425
+        ? { pull: sourcePull, commits: fullList }
+        : null,
+    }));
+    expect(carriedResult.ok, carriedResult.gaps.join("; ")).toBe(true);
+  });
 });

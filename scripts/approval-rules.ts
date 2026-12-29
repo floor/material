@@ -11,6 +11,7 @@ import {
   checkRequiredJobs,
   isIgnoredCiLabelRun,
   isOutsideContributor,
+  isCopiedTeamCommit,
   isTeamCommit,
   isTeamLogin,
   matchesPullRequestRun,
@@ -634,6 +635,7 @@ export const authorLabs = (commits: Commit[], rules: MergeEvidenceRules, headRef
   for (const commit of commits) {
     if (!includeMerges && (commit.parents?.length ?? 0) > 1) continue;
     if (isVerifiedReleaseBotCommit(commit, headRef)) continue;
+    if (isCopiedTeamCommit(commit)) continue;
     const model = readCommitAgentTrailer(commit.commit?.message);
     if (!model) continue;
     const lab = labOf(model, rules);
@@ -642,7 +644,7 @@ export const authorLabs = (commits: Commit[], rules: MergeEvidenceRules, headRef
   return labs;
 };
 
-type CommitTrailerRefusalCode = "commit.agent-unknown" | "commit.agent-missing";
+type CommitTrailerRefusalCode = "commit.agent-unknown" | "commit.agent-missing" | "commit.team-copy";
 type CommitTrailerMissingCode =
   | "carried.number"
   | "carried.base-repo"
@@ -758,10 +760,9 @@ export function analyzeCommitTrailers(
       if (baseRepo !== options.rules.repository) continue;
       if (!isOutsideContributor(carried.pull)) continue;
       const expectedCommits = carried.pull.commits;
-      if (
-        carried.commits.length >= PR_COMMITS_CAP ||
-        (typeof expectedCommits === "number" && expectedCommits > carried.commits.length)
-      ) {
+      const truncatedWithoutCount = carried.commits.length >= PR_COMMITS_CAP && typeof expectedCommits !== "number";
+      const shorterThanExpected = typeof expectedCommits === "number" && expectedCommits > carried.commits.length;
+      if (truncatedWithoutCount || shorterThanExpected) {
         unreadable.push({
           code: "carried.incomplete",
           message: `carried PR #${number} (pulls/${number}/commits) commit list is incomplete (${carried.commits.length} of ${expectedCommits ?? carried.commits.length})`,
@@ -774,17 +775,19 @@ export function analyzeCommitTrailers(
   };
   for (const commit of commits) {
     if (isVerifiedReleaseBotCommit(commit, options.headRef)) continue;
+    const copiedTeamCommit = isCopiedTeamCommit(commit);
     const teamCommit = isTeamCommit(commit);
     const message = commit.commit?.message ?? "";
     const model = readCommitAgentTrailer(message);
-    const recognizedLab = model !== null ? labOf(model, options.rules) : null;
+    const recognizedLab = !copiedTeamCommit && model !== null ? labOf(model, options.rules) : null;
     const verifiedOutsideAuthor = hasVerifiedOutsideAuthor(commit);
     const contributorLabs = !teamCommit ? contributorLineLabs(message, options.rules) : [];
     // Team commits without a recognized Agent trailer always refuse and can never rely on carried
-    // outside provenance. Every other commit — including team commits with a recognized trailer —
-    // still checks carried PRs so carrying a team-authored commit by SHA from an outside PR keeps
-    // the two-lab floor and waits on unreadable carried evidence.
-    const invalidTeamCommit = teamCommit && recognizedLab === null;
+    // outside provenance. A copied team commit never counts as outside or as our valid signature.
+    // Every other commit — including team commits with a recognized trailer — still checks carried
+    // PRs so carrying a team-authored commit by SHA from an outside PR keeps the two-lab floor and
+    // waits on unreadable carried evidence.
+    const invalidTeamCommit = teamCommit && (copiedTeamCommit || recognizedLab === null);
     const directCarry = !options.outsidePr && !invalidTeamCommit
       ? inspectCarriedSha(commit.sha)
       : { matched: false, unreadable: [] as CommitTrailerAnalysis["missing"] };
@@ -805,6 +808,14 @@ export function analyzeCommitTrailers(
     }
     for (const item of [...directCarry.unreadable, ...cherryUnreadable]) {
       pushMissing(item.code, item.message);
+    }
+    if (copiedTeamCommit) {
+      unattributedCommits++;
+      refusals.push({
+        code: "commit.team-copy",
+        message: `commit ${commit.sha.slice(0, 12)} copies a team commit with an outside GitHub login`,
+      });
+      continue;
     }
     if (model !== null) {
       if (recognizedLab) {
@@ -2322,6 +2333,12 @@ export function decideLaneApprovals(snapshot: LaneApprovalSnapshot, rules: LaneA
       author: commit.author ?? null,
       committer: commit.committer ?? null,
     });
+    if (commit.origin === "team" && !teamIdentity) {
+      const hasOutsideGithubIdentity = [commit.author?.login, commit.committer?.login].some(
+        login => typeof login === "string" && login.trim().length > 0,
+      );
+      if (hasOutsideGithubIdentity) return result("refused", "team commit has no team GitHub identity");
+    }
 
     if (commit.origin === "verified-outside" && strictOutsideIdentity && pullMetadata) {
       const authorLogin = commit.author?.login;

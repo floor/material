@@ -1819,6 +1819,25 @@ describe("outside real commits, recognised labs and merge commits", () => {
     expect(result.approvals).toEqual([]);
   });
 
+  test("a copied team commit with outside GitHub identities is neither ours signed nor outside", () => {
+    const copied: LaneCommit = {
+      oid: HEAD,
+      messageBody: "chore(train): merge bottom sheet motion fix (#2292, caa442c00)\n\nAgent: DeepSeek V4.1 Flash · operator",
+      origin: "team",
+      parentCount: 1,
+      author: { login: "jay23606", type: "User" },
+      committer: { login: "jay23606", type: "User" },
+    };
+    const result = decideLaneApprovals({
+      ...baseSnapshot,
+      commits: [copied],
+      events: [second, approval("72", "Claude Opus 5.5")],
+    }, REPO_RULES);
+    expect(result.outcome).toBe("refused");
+    expect(result.reason).toBe("team commit has no team GitHub identity");
+    expect(result.authorLabs).toEqual([]);
+  });
+
   test("pull metadata number, baseRepo, headOid and GitHub author login are checked", () => {
     const pullBase: LanePullMetadata = {
       number: 2375,
