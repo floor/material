@@ -54,7 +54,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
-          mkdir -p "$RUNNER_TEMP/scripts/conformance" "$RUNNER_TEMP/browser-checks"
+          mkdir -p "$RUNNER_TEMP/scripts/conformance" "$RUNNER_TEMP/scripts/release" "$RUNNER_TEMP/browser-checks"
           curl -fsS --retry 10 --retry-max-time 120 "https://raw.githubusercontent.com/floor/material/$GITHUB_WORKFLOW_SHA/scripts/merge-evidence.ts" -o "$RUNNER_TEMP/scripts/merge-evidence.ts"
           curl -fsS --retry 10 --retry-max-time 120 "https://raw.githubusercontent.com/floor/material/$GITHUB_WORKFLOW_SHA/scripts/history-sync.ts" -o "$RUNNER_TEMP/scripts/history-sync.ts"
           curl -fsS --retry 10 --retry-max-time 120 "https://raw.githubusercontent.com/floor/material/$GITHUB_WORKFLOW_SHA/scripts/history-sync-replay.ts" -o "$RUNNER_TEMP/scripts/history-sync-replay.ts"
@@ -70,6 +70,7 @@ jobs:
           curl -fsS --retry 10 --retry-max-time 120 "https://raw.githubusercontent.com/floor/material/$GITHUB_WORKFLOW_SHA/scripts/conformance/entries.ts" -o "$RUNNER_TEMP/scripts/conformance/entries.ts"
           curl -fsS --retry 10 --retry-max-time 120 "https://raw.githubusercontent.com/floor/material/$GITHUB_WORKFLOW_SHA/scripts/readme-blocks.ts" -o "$RUNNER_TEMP/scripts/readme-blocks.ts"
           curl -fsS --retry 10 --retry-max-time 120 "https://raw.githubusercontent.com/floor/material/$GITHUB_WORKFLOW_SHA/scripts/release-scope.ts" -o "$RUNNER_TEMP/scripts/release-scope.ts"
+          curl -fsS --retry 10 --retry-max-time 120 "https://raw.githubusercontent.com/floor/material/$GITHUB_WORKFLOW_SHA/scripts/release/backport-label.ts" -o "$RUNNER_TEMP/scripts/release/backport-label.ts"
           curl -fsS --retry 10 --retry-max-time 120 "https://raw.githubusercontent.com/floor/material/$GITHUB_WORKFLOW_SHA/scripts/browser-check-command.ts" -o "$RUNNER_TEMP/scripts/browser-check-command.ts"
           curl -fsS --retry 10 --retry-max-time 120 "https://raw.githubusercontent.com/floor/material/$GITHUB_WORKFLOW_SHA/scripts/gate-browser-plan.ts" -o "$RUNNER_TEMP/scripts/gate-browser-plan.ts"
           curl -fsS --retry 10 --retry-max-time 120 "https://raw.githubusercontent.com/floor/material/$GITHUB_WORKFLOW_SHA/scripts/gate-run-evidence.ts" -o "$RUNNER_TEMP/scripts/gate-run-evidence.ts"
