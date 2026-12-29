@@ -745,8 +745,8 @@ export interface SelectInput {
   noChangeToNext?: boolean;
 }
 
-export const NO_CHANGE_TO_NEXT = "no change to next: no browser checks";
-export const NO_CHANGE_SUMMARY = "no change to next: browser jobs not needed";
+export const NO_CHANGE_TO_NEXT = "no change to next: browser jobs not needed";
+export const NO_CHANGE_SUMMARY = NO_CHANGE_TO_NEXT;
 
 const gitText = (cwd: string, args: readonly string[]): string | undefined => {
   const run = Bun.spawnSync(["git", ...args], { cwd, stdout: "pipe", stderr: "pipe" });
@@ -760,25 +760,41 @@ const treeId = (value: string | undefined): string | undefined =>
 
 export interface TestedMergeTrees {
   readonly parents: number;
+  readonly headCommit?: string;
+  readonly firstCommit?: string;
   readonly headTree?: string;
   readonly firstTree?: string;
   readonly match: boolean;
 }
 
-/** Tree ids of the tested merge commit and its first parent. Match only when both resolve and are equal. */
+/** Commit and tree ids of the tested merge and its first parent. Match only when both trees resolve and are equal. */
 export const testedMergeTrees = (cwd = process.cwd()): TestedMergeTrees => {
   const commit = gitText(cwd, ["cat-file", "-p", "HEAD"]);
   const parents = commit ? commit.split("\n").filter((line) => line.startsWith("parent ")).length : 0;
+  const headCommit = treeId(gitText(cwd, ["rev-parse", "--verify", "HEAD"]));
+  const firstCommit = treeId(gitText(cwd, ["rev-parse", "--verify", "HEAD^1"]));
   const headTree = treeId(gitText(cwd, ["rev-parse", "--verify", "HEAD^{tree}"]));
-  const firstTree = parents === 2 ? treeId(gitText(cwd, ["rev-parse", "--verify", "HEAD^1^{tree}"])) : undefined;
-  return { parents, headTree, firstTree, match: parents === 2 && Boolean(headTree && firstTree && headTree === firstTree) };
+  const firstTree = treeId(gitText(cwd, ["rev-parse", "--verify", "HEAD^1^{tree}"]));
+  return {
+    parents,
+    headCommit,
+    firstCommit,
+    headTree,
+    firstTree,
+    match: parents === 2 && Boolean(headTree && firstTree && headTree === firstTree),
+  };
 };
 
 /** True only when HEAD is a merge and both trees resolve to the same id. */
 export const testedMergeMatchesFirstParent = (cwd = process.cwd()): boolean => testedMergeTrees(cwd).match;
 
 export const testedMergeTreeLog = (trees: TestedMergeTrees): string =>
-  `tested merge tree: ${trees.headTree ?? "unreadable"}\nfirst parent tree: ${trees.firstTree ?? "missing"}`;
+  [
+    `tested merge commit: ${trees.headCommit ?? "unreadable"}`,
+    `first parent commit: ${trees.firstCommit ?? "unreadable"}`,
+    `tested merge tree: ${trees.headTree ?? "unreadable"}`,
+    `first parent tree: ${trees.firstTree ?? "unreadable"}`,
+  ].join("\n");
 
 const NO_ELEMENTS: ElementIndex = { byTag: new Map(), byFile: new Map() };
 const NO_EXERCISES: ReadonlyMap<string, ReadonlySet<string>> = new Map();
