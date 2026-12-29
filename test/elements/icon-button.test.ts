@@ -455,4 +455,24 @@ describe("<m-icon-button>", () => {
     expect(button(host)).toBe(btn);
     expect(host.shadowRoot!.activeElement).toBe(btn);
   });
+
+  test("removeAttribute icon removes the rendered icon", () => {
+    const host = create({ icon: STAR_OUTLINE });
+    host.removeAttribute("icon");
+    expect(renderedIcon(host)).toBeNull();
+  });
+
+  test("an empty icon attribute removes the rendered icon", () => {
+    const host = create({ icon: STAR_OUTLINE });
+    host.setAttribute("icon", "");
+    expect(renderedIcon(host)).toBeNull();
+  });
+
+  test("an icon can be added again after removal", () => {
+    const host = create({ icon: STAR_OUTLINE });
+    host.removeAttribute("icon");
+    host.setAttribute("icon", HEART_OUTLINE);
+    expect(renderedIcon(host)).toBe("heart-outline");
+  });
+
 });
