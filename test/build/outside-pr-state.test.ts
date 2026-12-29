@@ -108,6 +108,9 @@ describe("outside PR decisions at the current head", () => {
     for (const build of [{ ...run, head_sha: old }, { ...run, head_repository: { id: 456, full_name: "other/material" } },
       { ...run, conclusion: "failure" }, { ...run, path: "other.yml" }]) expect(state(approvals, [build])).not.toBe(ready);
     expect(state(approvals, [run, { ...run, id: 2, conclusion: "failure" }])).not.toBe(ready);
+    const ignored = { ...run, id: 2, display_title: "CI ignored label on PR #42 · run 2", conclusion: "skipped" };
+    expect(state(approvals, [run, ignored])).toBe(ready);
+    expect(state(approvals, [run, { ...ignored, conclusion: "failure" }])).not.toBe(ready);
     expect(state(approvals, [run], [])).not.toBe(ready);
     expect(state(approvals, [run], [{ ...commit, author: member }])).not.toBe(ready);
     expect(outsideState({ ...pr, draft: true }, [], approvals, [run], [commit], now)?.state).not.toBe(ready);
@@ -2052,5 +2055,32 @@ describe("no change to next: code already reviewed there", () => {
       state: "success",
       description: "Review requirements met",
     }));
+  });
+});
+
+describe("outside free-form Agent lines (#2483 and #2485)", () => {
+  const real2483 = "test(elements): cover switch custom element\n\nAgent: OpenAI coding assistant";
+  const real2485 = "test(elements): cover checkbox custom element\n\nAgent: OpenAI coding assistant";
+
+  test("real free-form Agent lines do not block three-lab-review and count openai as an author lab that cannot approve", () => {
+    for (const message of [real2483, real2485]) {
+      const outsideCommit = { sha, author: user, committer: user, commit: { message } };
+      // OpenAI (GPT) approval must NOT count because the commit names OpenAI -> only 2 valid approvals (Gemini, DeepSeek) -> not ready-to-merge.
+      expect(outsideState(pr, [], ["Gemini", "GPT", "DeepSeek"].map(sign), [run], [outsideCommit], now)?.state).toBe("maintainer-fixing");
+      // Three other labs (Gemini, DeepSeek, Claude) DO satisfy three-lab-review -> ready-to-merge.
+      expect(outsideState(pr, [], ["Gemini", "DeepSeek", "Claude"].map(sign), [run], [outsideCommit], now)?.state).toBe(ready);
+    }
+  });
+
+  test("outside commit with unknown free-form Agent line or no Agent line does not block three-lab-review", () => {
+    const unknownCommit = { sha, author: user, committer: user, commit: { message: "fix(button): tweak\n\nAgent: custom helper" } };
+    expect(outsideState(pr, [], ["Gemini", "GPT", "DeepSeek"].map(sign), [run], [unknownCommit], now)?.state).toBe(ready);
+    const plainCommit = { sha, author: user, committer: user, commit: { message: "fix(button): tweak" } };
+    expect(outsideState(pr, [], ["Gemini", "GPT", "DeepSeek"].map(sign), [run], [plainCommit], now)?.state).toBe(ready);
+  });
+
+  test("team commit with free-form Agent line still blocks three-lab-review", () => {
+    const teamFreeform = { sha, author: member, committer: member, commit: { message: real2483 } };
+    expect(outsideState(pr, [], ["Gemini", "DeepSeek", "Claude"].map(sign), [run], [teamFreeform], now)?.state).toBe("maintainer-fixing");
   });
 });

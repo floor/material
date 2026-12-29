@@ -1,6 +1,6 @@
 {
   "name": "material",
-  "version": "3.23.19",
+  "version": "3.24.0",
   "description": "Material Design 3 components for the web: plain JavaScript, web components, and React, Vue, Svelte and Solid components. TypeScript, zero dependencies.",
   "author": "floor",
   "license": "MIT",
@@ -661,8 +661,8 @@
     "build": "bun run scripts/build.ts",
     "test:pages": "bun run scripts/serve-test-pages.ts",
     "prepublishOnly": "bun run build",
-    "lint": "bunx eslint src scripts --ext .ts,.tsx",
-    "lint:fix": "bunx eslint src scripts --ext .ts,.tsx --fix",
+    "lint": "bunx eslint src scripts browser-checks --ext .ts,.tsx",
+    "lint:fix": "bunx eslint src scripts browser-checks --ext .ts,.tsx --fix",
     "test": "bun test --isolate",
     "test:naming": "bun run scripts/check-test-naming.ts",
     "test:types": "bun run scripts/check-test-types.ts",
@@ -691,6 +691,7 @@
     "readme-browser:check": "bunx --bun playwright test browser-checks/readme-browser.pw.ts",
     "docs-imports:check": "bun run scripts/check-docs-imports.ts",
     "release:prepare": "bun run scripts/release-prepare.ts",
+    "backport": "bun run scripts/backport.ts",
     "release:backport": "bun run scripts/release/backport.ts",
     "changelog:assemble": "bun run scripts/changelog-fragments.ts assemble",
     "changelog:json": "bun run scripts/changelog-fragments.ts json",
@@ -754,6 +755,7 @@
     "tooltip-rtl:check": "bunx --bun playwright test browser-checks/tooltip-rtl.pw.ts",
     "zoom-shadow:check": "bunx --bun playwright test browser-checks/zoom-shadow.pw.ts",
     "drawer:check": "bunx --bun playwright test browser-checks/drawer.pw.ts && bunx --bun playwright test browser-checks/drawer-dense-section-target.pw.ts && bunx --bun playwright test browser-checks/drawer-pressed-layer.pw.ts",
+    "drawer-expand-on-active:check": "bunx --bun playwright test browser-checks/drawer-expand-on-active.pw.ts",
     "drawer-pressed-layer:check": "bunx --bun playwright test browser-checks/drawer-pressed-layer.pw.ts",
     "drawer-focus:check": "bunx --bun playwright test browser-checks/drawer-focus-offset.pw.ts",
     "drawer-header:check": "bunx --bun playwright test browser-checks/drawer-header.pw.ts",
@@ -897,6 +899,7 @@
     "menu-pending-keys:check": "bunx --bun playwright test browser-checks/pending-menu-keys.pw.ts",
     "select-opening-keys:check": "bunx --bun playwright test browser-checks/select-opening-keys.pw.ts",
     "select-submenu-values:check": "bunx --bun playwright test browser-checks/select-submenu-values.pw.ts",
+    "select-field-parity:check": "bunx --bun playwright test browser-checks/select-field-parity.pw.ts",
     "select-focus-ring:check": "bunx --bun playwright test browser-checks/select-focus-ring.pw.ts",
     "select-pressed-state:check": "bunx --bun playwright test browser-checks/select-pressed-state.pw.ts && bunx --bun playwright test browser-checks/select-pressed-state.pw.ts --project=webkit",
     "chip-hit-target:check": "bunx --bun playwright test browser-checks/chip-hit-target.pw.ts",
@@ -1175,6 +1178,14 @@
               "message": "Import from the defining core module instead of a core barrel."
             }
           ]
+        }
+      },
+      {
+        "files": [
+          "browser-checks/**/*.{ts,tsx}"
+        ],
+        "rules": {
+          "@typescript-eslint/no-redeclare": "error"
         }
       }
     ],

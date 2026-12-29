@@ -1,14 +1,69 @@
 import { expect, test } from "bun:test";
 import createDrawer, { type DrawerConfig } from "../../src/components/drawer";
 import { drawerElement } from "../../src/elements/drawer";
+import { createElementClass } from "../../src/elements/define";
+import { navigationDrawerSpec } from "../../src/elements/navigation-drawer";
 import { callbacksFixture } from "../components/callbacks.fixture";
 
 const mount = callbacksFixture();
+
+const mountDrawer = (label?: string) => {
+  window.customElements.define("m-navigation-drawer", createElementClass(navigationDrawerSpec));
+  const host = document.createElement("m-navigation-drawer");
+  host.setAttribute("headline", "Mail");
+  if (label) host.setAttribute("aria-label", label);
+  document.body.append(host);
+  const drawer = host.shadowRoot!.querySelector('[role="navigation"]')!;
+  return { host, drawer };
+};
+
+for (const state of ["absent", "empty"]) {
+  test(`the drawer name follows the headline when aria-label becomes ${state}`, () => {
+    const { host, drawer } = mountDrawer("Custom");
+    expect(drawer.getAttribute("aria-label")).toBe("Custom");
+    if (state === "absent") host.removeAttribute("aria-label");
+    else host.setAttribute("aria-label", "");
+    expect(drawer.getAttribute("aria-label")).toBe("Mail");
+    host.setAttribute("headline", "Inbox");
+    expect(drawer.getAttribute("aria-label")).toBe("Inbox");
+    host.removeAttribute("headline");
+    expect(drawer.getAttribute("aria-label")).toBe("Navigation");
+  });
+}
+
+test("an aria-label added after connection takes precedence over later drawer headlines", () => {
+  const { host, drawer } = mountDrawer();
+  host.setAttribute("aria-label", "Custom");
+  host.setAttribute("headline", "Inbox");
+  expect(drawer.getAttribute("aria-label")).toBe("Custom");
+});
 
 test("the position attribute maps the bottom placement into the factory config", () => {
   expect(drawerElement.spec.attributes?.position).toMatchObject({ type: "string", config: "position" });
   const drawer = mount(createDrawer({ position: "bottom" }));
   expect(drawer.element.classList.contains("mtrl-drawer--bottom")).toBe(true);
+});
+
+test("expand-on-active maps to the drawer and item configs, with false overriding true", () => {
+  expect(drawerElement.spec.attributes?.["expand-on-active"]).toMatchObject({
+    type: "boolean-value", config: "expandOnActive", default: false,
+  });
+  const host = document.createElement("m-drawer");
+  host.setAttribute("expand-on-active", "");
+  host.innerHTML = `
+    <m-drawer-item value="on" href="#on" expand-on-active="">On
+      <m-drawer-item value="on-child">Child</m-drawer-item>
+    </m-drawer-item>
+    <m-drawer-item value="off" href="#off" expand-on-active="false">Off
+      <m-drawer-item value="off-child">Child</m-drawer-item>
+    </m-drawer-item>
+    <m-drawer-item value="inherit" href="#inherit">Inherit
+      <m-drawer-item value="inherit-child">Child</m-drawer-item>
+    </m-drawer-item>`;
+  const config = drawerElement.spec.config!(host) as DrawerConfig;
+  expect(config.items?.map(item => [item.id, item.expandOnActive])).toEqual([
+    ["on", true], ["off", false], ["inherit", undefined],
+  ]);
 });
 
 test("drawer declarations read nested links, initial state and only the parent label", () => {

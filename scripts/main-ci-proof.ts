@@ -8,7 +8,7 @@ import { join } from "node:path";
 const artifact = "pr-merge-proof";
 const receiptFile = `${artifact}.json`;
 const sha = /^[0-9a-f]{40}$/;
-const positiveId = (id: number): boolean => Number.isSafeInteger(id) && id > 0;
+const positiveId = (id: unknown): id is number => typeof id === "number" && Number.isSafeInteger(id) && id > 0;
 const bodyHash = (body: string | null): string => createHash("sha256").update(body ?? "").digest("hex");
 
 interface Commit {
@@ -146,6 +146,36 @@ export function readCommitAgentTrailer(message: string | null | undefined): stri
   if (agents.length !== 1) return null;
   const value = agents[0]?.[2] ?? "";
   return /^(.+?)\s*·\s*[a-z0-9-]+$/i.exec(value)?.[1]?.trim() ?? null;
+}
+
+const FREEFORM_AGENT_LABS: ReadonlyArray<readonly [string, RegExp]> = [
+  ["openai", /\b(?:openai|gpt|chatgpt|codex)(?:\d+(?:[.-]\d+)*)?\b/i],
+  ["anthropic", /\b(?:anthropic|claude)(?:\d+(?:[.-]\d+)*)?\b/i],
+  ["google", /\b(?:google|gemini)(?:\d+(?:[.-]\d+)*)?\b/i],
+  ["xai", /\b(?:xai|grok)(?:\d+(?:[.-]\d+)*)?\b/i],
+  ["deepseek", /\bdeepseek(?:\d+(?:[.-]\d+)*)?\b/i],
+  ["mistral", /\bmistral(?:\d+(?:[.-]\d+)*)?\b/i],
+  ["moonshot", /\b(?:moonshot|kimi)(?:\d+(?:[.-]\d+)*)?\b/i],
+  ["zhipu", /\b(?:zhipu|glm)(?:\d+(?:[.-]\d+)*)?\b/i],
+];
+
+/** Read any free-form `Agent:` line values from a commit message. */
+export function readFreeformAgentLines(message: string | null | undefined): string[] {
+  const values: string[] = [];
+  for (const line of (message ?? "").split(/\r?\n/)) {
+    const match = /^Agent:[ \t]*(\S.*)$/i.exec(line.trim());
+    if (match?.[1]) values.push(match[1].trim());
+  }
+  return values;
+}
+
+/** Labs named by known vendor or model words inside a free-form `Agent:` line. */
+export function labsNamedInFreeformAgent(text: string): string[] {
+  const labs: string[] = [];
+  for (const [lab, pattern] of FREEFORM_AGENT_LABS) {
+    if (pattern.test(text) && !labs.includes(lab)) labs.push(lab);
+  }
+  return labs;
 }
 
 export interface OpenPullHead {
@@ -335,15 +365,35 @@ async function verifyBranchCi(push: MainPush, evidence: Evidence, branch: "main"
 
     const query = new URLSearchParams({
       event: "pull_request", branch: pull.head.ref, head_sha: pull.head.sha,
-      created: `<=${pull.merged_at}`, per_page: "1",
+      created: `<=${pull.merged_at}`, per_page: "100",
     });
-    const { workflow_runs: [run] } = await evidence.api<{ workflow_runs: Run[] }>(`${root}/actions/workflows/ci.yml/runs?${query}`);
-    assert(run && positiveId(run.id) && run.event === "pull_request" && run.path === ".github/workflows/ci.yml" &&
-      run.repository.id === push.repository.id && run.head_sha === pull.head.sha && run.head_branch === pull.head.ref &&
-      run.head_repository?.id === push.repository.id && run.status === "completed" && run.conclusion === "success" &&
-      Date.parse(run.updated_at) <= Date.parse(pull.merged_at ?? ""), "the latest CI on the final PR head was not green before merge");
+    const { workflow_runs } = await evidence.api<{ workflow_runs: Run[] }>(`${root}/actions/workflows/ci.yml/runs?${query}`);
+    const greenAtHead = (candidate: Run) => positiveId(candidate.id) && candidate.event === "pull_request" &&
+      candidate.path === ".github/workflows/ci.yml" && candidate.repository.id === push.repository.id &&
+      candidate.head_sha === pull.head.sha && candidate.head_branch === pull.head.ref &&
+      candidate.head_repository?.id === push.repository.id && candidate.status === "completed" && candidate.conclusion === "success" &&
+      Date.parse(candidate.updated_at) <= Date.parse(pull.merged_at ?? "");
+    let run = workflow_runs.find(candidate => !isIgnoredCiLabelRun(candidate));
+    assert(run && greenAtHead(run), "the latest CI on the final PR head was not green before merge");
 
-    const proof = await evidence.receipt(run.id);
+    let proof: MergeProof;
+    try {
+      proof = await evidence.receipt(run.id);
+    } catch (error) {
+      // A label run can mirror the verdict without producing a new receipt.
+      if (!run.display_title?.endsWith(" (full-ci)") || !positiveId(run.run_attempt)) throw error;
+      const { jobs } = await evidence.api<{ jobs: (JobSummary & { steps?: JobSummary[] })[] }>(
+        `${root}/actions/runs/${run.id}/attempts/${run.run_attempt}/jobs?per_page=100`,
+      );
+      const gate = jobs.find(job => job.name === "ci-ok" && job.conclusion === "success");
+      const source = gate?.steps?.find(step => step.conclusion === "success" && /^Reuse full CI run [1-9]\d*$/.test(step.name));
+      const sourceId = Number(source?.name.slice("Reuse full CI run ".length));
+      const original = workflow_runs.find(candidate => candidate.id === sourceId);
+      assert(original && original.id !== run.id && greenAtHead(original) &&
+        Date.parse(original.updated_at) <= Date.parse(run.updated_at), "the full CI run reused by the label has no matching green run");
+      run = original;
+      proof = await evidence.receipt(run.id);
+    }
     assert(proof.run === run.id && proof.pull === pull.number && proof.head === pull.head.sha && sha.test(proof.merge),
       "the size proof is not for this PR and run");
     const tested = await evidence.api<Commit>(`${root}/git/commits/${proof.merge}`);
