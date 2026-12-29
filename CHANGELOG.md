@@ -35,7 +35,7 @@ Older releases:
 
 #### Thanks to our contributors
 
-A warm thank you to everyone who has contributed fixes, tests and measurements against the Material Design specs to `material` so far:
+A warm thank you to the people whose fixes, tests and measurements against the Material Design specs have shaped `material`:
 
 - **@chenxiaokeng666-prog** — dialog scrim dismissal test coverage (#1010)
 - **@Harshitranjan07** — measured the bottom app bar's corners against the spec (#1284)
@@ -45,6 +45,7 @@ A warm thank you to everyone who has contributed fixes, tests and measurements a
 - **@luckey8031** — measured the loading indicator's corners against the spec (#1863, ships in 3.24.0)
 - **@mikhno351** — Windows declaration path handling and `shapeClip`/`polygonClip` shape helpers (#1995, #1999)
 - **@mir-ashiq** — radio, search, and dialog test coverage plus dialog headline colour measurement (#1014, #1015, #1021, #1029)
+- **@Murtuza-Chawala** — progress and divider fixes, loading indicator tests and README links (#2375, #2378, #2381, #2382, ships in 3.24.0)
 - **@NginxL** — made the tooltip's `zIndex` option work, and tests for tabs, toolbar and menu options (#916, #917, #918, #919)
 - **@TariQMah** — measured the large badge's label font against the spec (#1756)
 - **@vuloc080611** — snackbar, dialog, navigation rail, drawer, and time picker tests plus spec checks for the bottom app bar and segmented buttons (#1701, #1705, #1706, #1740, #1741, #1757, #1758)
