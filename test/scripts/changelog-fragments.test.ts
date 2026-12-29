@@ -691,6 +691,7 @@ describe("the changelog note derived from a conventional pull request title", ()
 
   test("refuses an unknown type and enforces the 160-character bullet limit", () => {
     expect(() => fragmentFromPullRequestTitle("wip(menu): change", 30)).toThrow(/no changelog section/);
+    expect(() => fragmentFromPullRequestTitle("constructor(menu): x", 32)).toThrow(/no changelog section/);
     const prefix = "**Menu**: ";
     const suffix = " (#31)";
     const exact = "x".repeat(MAX_ENTRY_LENGTH - 2 - prefix.length - suffix.length);
@@ -869,6 +870,68 @@ describe("release assembly derives notes from first-parent pull requests", () =>
       const unreadable = runIn(cwd, [process.execPath, script, "assemble", "3.23.19", "2026-12-29"]);
       expect(unreadable.code).toBe(1);
       expect(unreadable.stderr).toContain("has no readable pull request");
+      expect(unreadable.stderr).toContain("merge commit");
+    });
+  });
+
+  test("a note file added later gives an underivable pull request its note, once", async () => {
+    await repo(async ({ cwd, git }) => {
+      git("checkout", "-b", "underivable", "main");
+      mkdirSync(join(cwd, "src/components/menu"), { recursive: true });
+      writeFileSync(join(cwd, "src/components/menu/menu.ts"), "export const m = 5;\n");
+      git("add", "--all"); git("commit", "-m", "Update the menu");
+      git("checkout", "main");
+      git("merge", "--no-ff", "underivable", "-m", "Merge pull request #700 from fork/underivable", "-m", "Update the menu");
+      git("checkout", "-b", "later-note", "main");
+      mkdirSync(join(cwd, ".changes"), { recursive: true });
+      writeFileSync(join(cwd, ".changes/menu-later.md"), "Section: Fixed\n\n**Menu**: the late note (#700)\n");
+      git("add", "--all"); git("commit", "-m", "add the later note");
+      git("checkout", "main");
+      git("merge", "--no-ff", "later-note", "-m", "Merge pull request #701 from fork/later-note", "-m", "add the later note");
+      const result = runIn(cwd, [process.execPath, script, "assemble", "3.23.19", "2026-12-29"]);
+      expect(result.code, result.stderr).toBe(0);
+      const changelog = await Bun.file(join(cwd, "CHANGELOG.md")).text();
+      expect(changelog).toContain("### Fixed\n\n- **Menu**: the late note (#700)");
+      expect(changelog.match(/#700/g)?.length).toBe(1);
+    });
+  });
+
+  test("a note file added later overrides a derivable title and gives one entry", async () => {
+    await repo(async ({ cwd, git }) => {
+      git("checkout", "-b", "derivable", "main");
+      mkdirSync(join(cwd, "src/components/menu"), { recursive: true });
+      writeFileSync(join(cwd, "src/components/menu/menu.ts"), "export const m = 6;\n");
+      git("add", "--all"); git("commit", "-m", "fix(menu): derived text");
+      git("checkout", "main");
+      git("merge", "--no-ff", "derivable", "-m", "Merge pull request #702 from fork/derivable", "-m", "fix(menu): derived text");
+      git("checkout", "-b", "later-note", "main");
+      mkdirSync(join(cwd, ".changes"), { recursive: true });
+      writeFileSync(join(cwd, ".changes/menu-later.md"), "Section: Added\n\n**Menu**: the later note text (#702)\n");
+      git("add", "--all"); git("commit", "-m", "add the later note");
+      git("checkout", "main");
+      git("merge", "--no-ff", "later-note", "-m", "Merge pull request #703 from fork/later-note", "-m", "chore: add the later note");
+      const result = runIn(cwd, [process.execPath, script, "assemble", "3.23.19", "2026-12-29"]);
+      expect(result.code, result.stderr).toBe(0);
+      const changelog = await Bun.file(join(cwd, "CHANGELOG.md")).text();
+      expect(changelog).toContain("### Added\n\n- **Menu**: the later note text (#702)");
+      expect(changelog).not.toContain("derived text");
+      expect(changelog.match(/#702/g)?.length).toBe(1);
+    });
+  });
+
+  test("an unreadable merge without a src/ change is skipped; with src/ it stops", async () => {
+    await repo(async ({ cwd, git }) => {
+      git("checkout", "-b", "docs", "main");
+      mkdirSync(join(cwd, "docs"), { recursive: true });
+      writeFileSync(join(cwd, "docs/note.md"), "docs\n");
+      git("add", "--all"); git("commit", "-m", "docs");
+      git("checkout", "main");
+      git("merge", "--no-ff", "docs", "-m", "Merge branch docs");
+      mergeFeature(git, "fix(button): keep the pressed layer");
+      const result = runIn(cwd, [process.execPath, script, "assemble", "3.23.19", "2026-12-29"]);
+      expect(result.code, result.stderr).toBe(0);
+      const changelog = await Bun.file(join(cwd, "CHANGELOG.md")).text();
+      expect(changelog).toContain("- **Button**: keep the pressed layer (#500)");
     });
   });
 });
