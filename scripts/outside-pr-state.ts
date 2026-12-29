@@ -127,7 +127,7 @@ export function outsideStateDetails(pr: Pull, reviews: Review[], comments: Comme
   const since = firstRun ? Math.max(opened, Date.parse(firstRun.created_at)) : opened;
   const notes = [
     ...comments.map(c => ({ ...c, at: Date.parse(c.created_at), review: "" })),
-    ...reviews.filter(r => r.commit_id === pr.head.sha && r.state !== "DISMISSED" && r.state !== "PENDING")
+    ...reviews.filter(r => reviewAtHead(pr, r))
       .map(r => ({ ...r, at: Date.parse(r.submitted_at), review: r.state })),
   ].sort((a, b) => a.at - b.at);
 
@@ -140,9 +140,9 @@ export function outsideStateDetails(pr: Pull, reviews: Review[], comments: Comme
     if (note.user.type !== "User" || !isTeamLogin(note.user.login) || !(note.at >= since)) continue;
     const before = state;
     const body = (note.body ?? "").trim();
-    const line = body.split(/\r?\n/, 1)[0].trim();
+    const line = noteLine(note.body);
     const requested = command(line);
-    if (note.review === "CHANGES_REQUESTED" || line.startsWith("Changes requested at " + pr.head.sha)) {
+    if (requestsChanges(pr, note.body, note.review)) {
       approvals.clear();
       state = requested === "waiting-on-author" ? requested : "maintainer-fixing";
     } else if (requested && requested !== "ready-to-merge") {
@@ -210,9 +210,9 @@ async function targets(api: Request, event: string, data: Delivery): Promise<Pul
     sha = pr.head.sha;
     if (pr.state === "closed") closed = pr;
   }
-  if (event !== "schedule" && !sha) return [];
+  if (event !== "schedule" && event !== "push" && !sha) return [];
   const pulls = await list<Pull>(api, "pulls?state=open");
-  const selected = pulls.filter(pr => event === "schedule" || pr.head.sha === sha);
+  const selected = pulls.filter(pr => event === "schedule" || event === "push" || pr.head.sha === sha);
   if (closed) selected.push(closed);
   if (event === "schedule") {
     // Recover a closing signal that waited for approval or arrived before the
@@ -272,12 +272,23 @@ function teamAccount(user: { login?: string; type?: string } | undefined): boole
   return user?.type === "User" && isTeamLogin(user.login);
 }
 
+function noteLine(body: string | null | undefined): string {
+  return (body ?? "").trim().split(/\r?\n/, 1)[0].trim();
+}
+
+function reviewAtHead(pr: Pull, review: Review): boolean {
+  return review.commit_id === pr.head.sha && review.state !== "DISMISSED" && review.state !== "PENDING";
+}
+
+function requestsChanges(pr: Pull, body: string | null | undefined, reviewState = ""): boolean {
+  return reviewState === "CHANGES_REQUESTED" || noteLine(body).startsWith("Changes requested at " + pr.head.sha);
+}
+
 function changesRequested(pr: Pull, reviews: Review[], comments: Comment[]): boolean {
-  if (reviews.some(review => teamAccount(review.user) && review.commit_id === pr.head.sha && review.state === "CHANGES_REQUESTED")) {
+  if (reviews.some(review => teamAccount(review.user) && reviewAtHead(pr, review) && requestsChanges(pr, review.body, review.state))) {
     return true;
   }
-  return comments.some(comment => teamAccount(comment.user) && (comment.body ?? "").trim().split(/\r?\n/, 1)[0].trim()
-    .startsWith("Changes requested at " + pr.head.sha));
+  return comments.some(comment => teamAccount(comment.user) && requestsChanges(pr, comment.body));
 }
 
 function ciGreen(pr: Pull, runs: Run[]): boolean {
@@ -342,9 +353,10 @@ async function noChangeDescription(
   const tipTree = commitTree(tipCommit);
   if (!mergeTree || mergeTree !== tipTree) return null;
   const reviewed = await reviewedOnNext(api, comments, tip);
+  const compared = tip.slice(0, 12);
   return reviewed
-    ? `no change to next: code already reviewed in ${reviewed}`
-    : `no change to next at ${tip}: code already there`;
+    ? `no change to next at ${compared}: code already reviewed in ${reviewed}`
+    : `no change to next at ${compared}: code already there`;
 }
 
 async function deleteLabel(api: Request, path: string) {

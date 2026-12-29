@@ -13,6 +13,8 @@ on:
     types: [completed]
   schedule:
     - cron: "*/10 * * * *"
+  push:
+    branches: [next]
 
 permissions:
   actions: read
