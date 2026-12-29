@@ -770,11 +770,19 @@ export interface TestedMergeTrees {
 /** Commit and tree ids of the tested merge and its first parent. Match only when both trees resolve and are equal. */
 export const testedMergeTrees = (cwd = process.cwd()): TestedMergeTrees => {
   const commit = gitText(cwd, ["cat-file", "-p", "HEAD"]);
-  const parents = commit ? commit.split("\n").filter((line) => line.startsWith("parent ")).length : 0;
+  const parentIds = commit
+    ? commit.split("\n").filter((line) => line.startsWith("parent ")).map((line) => line.slice("parent ".length).trim())
+    : [];
+  const parents = parentIds.length;
+  const firstParentId = treeId(parentIds[0]);
   const headCommit = treeId(gitText(cwd, ["rev-parse", "--verify", "HEAD"]));
-  const firstCommit = treeId(gitText(cwd, ["rev-parse", "--verify", "HEAD^1"]));
+  const firstCommit = firstParentId
+    ? treeId(gitText(cwd, ["rev-parse", "--verify", `${firstParentId}^{commit}`]))
+    : undefined;
   const headTree = treeId(gitText(cwd, ["rev-parse", "--verify", "HEAD^{tree}"]));
-  const firstTree = treeId(gitText(cwd, ["rev-parse", "--verify", "HEAD^1^{tree}"]));
+  const firstTree = firstCommit
+    ? treeId(gitText(cwd, ["rev-parse", "--verify", `${firstCommit}^{tree}`]))
+    : undefined;
   return {
     parents,
     headCommit,
