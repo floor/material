@@ -92,6 +92,40 @@ for (const tag of ["test-fab", "test-extended-fab"]) {
     expect(Array.from(restored.classList).some(c => c.endsWith("--top-left"))).toBe(true);
   });
 
+  test(`${tag} restores the component-default position when position is removed and clears it on an empty string`, async () => {
+    const component = tag === "test-fab" ? "fab" : "extended-fab";
+    const setDefaults = setComponentDefaults as (name: string, config: Record<string, unknown>) => void;
+    setDefaults(component, { position: "bottom-right" });
+    try {
+      const host = document.createElement(tag);
+      host.setAttribute("aria-label", "Save");
+      host.setAttribute("position", "top-left");
+      document.body.append(host);
+      await Promise.resolve();
+      const button = host.shadowRoot!.querySelector("button")!;
+      const has = (suffix: string) => Array.from(button.classList).some(c => c.endsWith("--" + suffix));
+      button.focus();
+      expect(has("top-left")).toBe(true);
+
+      host.removeAttribute("position");
+      await Promise.resolve();
+      expect(host.shadowRoot!.querySelector("button")).toBe(button);
+      expect(host.shadowRoot!.activeElement).toBe(button);
+      expect(has("bottom-right")).toBe(true);
+      expect(has("top-left")).toBe(false);
+
+      host.setAttribute("position", "");
+      await Promise.resolve();
+      expect(host.shadowRoot!.querySelector("button")).toBe(button);
+      expect(host.shadowRoot!.activeElement).toBe(button);
+      expect(has("bottom-right")).toBe(false);
+      expect(has("top-left")).toBe(false);
+      host.remove();
+    } finally {
+      clearGlobalDefaults();
+    }
+  });
+
   for (const placement of ["bottom-end", "none"] as const) {
     test(`${tag} keeps component-default placement ${placement} when position changes`, async () => {
       const component = tag === "test-fab" ? "fab" : "extended-fab";

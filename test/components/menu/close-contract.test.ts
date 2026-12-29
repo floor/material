@@ -535,3 +535,75 @@ describe("split button follows the menu", () => {
     expect(seen).toEqual(["expand", "collapse", "expand"]);
   });
 });
+
+describe("reopen cancels stale opener timers", () => {
+  test("a delayed restoreFocusToOpener animation frame from a prior close does not steal focus from the reopened menu", async () => {
+    const origRaf = window.requestAnimationFrame;
+    const origCancel = window.cancelAnimationFrame;
+    const queued = new Map<number, FrameRequestCallback>();
+    let nextId = 1;
+    window.requestAnimationFrame = ((cb: FrameRequestCallback) => {
+      const id = nextId++;
+      queued.set(id, cb);
+      return id;
+    }) as typeof window.requestAnimationFrame;
+    window.cancelAnimationFrame = ((id: number) => {
+      queued.delete(id);
+    }) as typeof window.cancelAnimationFrame;
+
+    try {
+      const { menu, opener } = make();
+      opener.focus();
+      menu.open(new MouseEvent("click", { bubbles: true }), "mouse");
+      await shown(menu.element);
+
+      // Escape before the 100 ms focus timer fires: schedules restoreFocusToOpener rAF.
+      menu.close(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }), true);
+      expect(menu.isOpen()).toBe(false);
+      expect(queued.size).toBeGreaterThan(0);
+
+      // Reopen via keyboard before that rAF has fired.
+      opener.focus();
+      menu.open(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }), "keyboard");
+      expect(menu.isOpen()).toBe(true);
+
+      // Wait for showTimer (20 ms) + focusTimer (100 ms) to focus the first menuitem.
+      await wait(160);
+      expect(document.activeElement?.getAttribute("role")).toBe("menuitem");
+
+      // Now flush any stale rAF callbacks that survived from the prior close.
+      for (const [id, cb] of [...queued]) {
+        queued.delete(id);
+        cb(performance.now());
+      }
+
+      expect(menu.isOpen()).toBe(true);
+      expect(document.activeElement?.getAttribute("role")).toBe("menuitem");
+    } finally {
+      window.requestAnimationFrame = origRaf;
+      window.cancelAnimationFrame = origCancel;
+    }
+  });
+
+  test("a stale handleOpenerBlur timeout from a prior open does not close a menu reopened within 50 ms", async () => {
+    const { menu, opener, seen } = make();
+    opener.focus();
+    menu.open(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }), "keyboard");
+    expect(menu.isOpen()).toBe(true);
+
+    // Opener blurs while menu is open -> schedules 50 ms handleOpenerBlur timer.
+    opener.dispatchEvent(new FocusEvent("blur", { relatedTarget: null }));
+
+    // Menu closes and reopens 10 ms later (within the 50 ms blur timeout).
+    await wait(10);
+    menu.close(undefined, false);
+    opener.focus();
+    menu.open(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }), "keyboard");
+    expect(menu.isOpen()).toBe(true);
+
+    // Wait past the old 50 ms blur timer and the new 120 ms focus timer.
+    await wait(180);
+    expect(menu.isOpen()).toBe(true);
+    expect(seen).toEqual(["open", "close", "open"]);
+  });
+});
