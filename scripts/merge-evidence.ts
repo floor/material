@@ -356,8 +356,8 @@ type GateLogRules = {
   signature?: string;
 };
 
-const CI_WORKFLOW_NAME = "CI";
 const CI_WORKFLOW_PATH = ".github/workflows/ci.yml";
+const CI_WORKFLOW_EVENTS = new Set(["pull_request", "push", "merge_group", "workflow_dispatch"]);
 const AGENT_LINE = /^\s*(?:\*\*)?Agent:\s*(?:\*\*)?\s*(.+?)\s*$/mi;
 const APPROVE_LINE = /^\s*(?:[*_`~]+)?(?:approve[ds]?|sign(?:ed)?|lgtm)\b/i;
 const CHANGES_LINE = /^\s*(?:[*_`~]+)?(?:changes\s+(?:needed|requested)|request(?:ed)?\s+changes|blocking|blocked|do\s+not\s+merge|not\s+approved)\b/i;
@@ -1190,8 +1190,10 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
         if (!run) {
           (transient ? missing : refused).push(`named full CI run ${id} could not be read${transient ? "" : " (not found)"}`);
           pendingHeaderFullCi ||= transient && headerFullCiIds.has(id);
-        } else if (run.name !== CI_WORKFLOW_NAME || run.path !== CI_WORKFLOW_PATH) {
-          refused.push(`named full CI run ${id} is workflow ${JSON.stringify(run.name ?? "unknown")}, not the CI workflow`);
+        } else if (run.path !== CI_WORKFLOW_PATH) {
+          refused.push(`named full CI run ${id} is workflow ${JSON.stringify(run.path ?? run.name ?? "unknown")}, not the CI workflow`);
+        } else if (typeof run.event !== "string" || !CI_WORKFLOW_EVENTS.has(run.event)) {
+          refused.push(`named full CI run ${id} has event ${JSON.stringify(run.event ?? "missing")}, not a CI build event`);
         } else if (run.head_sha !== head) {
           refused.push(`named full CI run ${id} is for ${run.head_sha.slice(0, 12)}, not head ${head.slice(0, 12)}`);
         } else if (run.status !== "completed") {
@@ -1205,6 +1207,17 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
             (jobsDeferred ? missing : refused).push(`named full CI run ${id} jobs could not be read${jobsDeferred ? "" : " (not found)"}`);
             pendingHeaderFullCi ||= jobsDeferred && headerFullCiIds.has(id);
           } else {
+            if (run.event === "workflow_dispatch") {
+              const nightlyJob = jobs.find(job => job.name === "nightly-issue");
+              if (!nightlyJob) {
+                refused.push(`named full CI run ${id} (workflow_dispatch) is missing the nightly-issue job required to prove it is not a nightly run`);
+                continue;
+              }
+              if (nightlyJob.conclusion !== "skipped") {
+                refused.push(`named full CI run ${id} (workflow_dispatch) ran nightly-issue (${nightlyJob.conclusion ?? "none"}), so it tested nightly next instead of head ${head.slice(0, 12)}`);
+                continue;
+              }
+            }
             const badFamilies = pull.base.ref === "main"
               ? (coverageUnavailable && !packageEvidenceInvalid ? [] : checkPublishJobs(jobs, releaseType ?? "minor"))
               : checkRequiredJobs(jobs);
