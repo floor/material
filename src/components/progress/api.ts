@@ -161,7 +161,9 @@ export const withAPI =
         // everywhere else.
         const value = options.value.getValue();
         if (prevValue !== value) {
-          element.setAttribute("aria-valuenow", value.toString());
+          if (!options.state.isIndeterminate()) {
+            element.setAttribute("aria-valuenow", value.toString());
+          }
 
           // Update label if present
           const label = comp.label;
@@ -266,7 +268,11 @@ export const withAPI =
         return PROGRESS_SHAPES.FLAT;
       },
       setShape(shape: ProgressShape): ProgressComponent {
-        comp.setShape?.(shape);
+        if (options.shape && typeof options.shape.setShape === "function") {
+          options.shape.setShape(shape);
+        } else {
+          comp.setShape?.(shape);
+        }
         return api;
       },
 

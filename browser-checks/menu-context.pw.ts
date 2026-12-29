@@ -81,20 +81,20 @@ test.afterAll(() => server?.stop());
 
 const visit = async (page: Page) => {
   await page.goto(server.url.href);
-  await page.waitForFunction(() => (window as Lab).ready);
+  await page.waitForFunction(() => (window as unknown as Lab).ready);
 };
 const near = (actual: number, expected: number) => assert(Math.abs(actual - expected) < 2, `expected ${actual} to be near ${expected}`);
-const open = (page: Page) => page.waitForFunction(() => (window as Lab).menu.element.classList.contains("mtrl-menu--visible"));
+const open = (page: Page) => page.waitForFunction(() => (window as unknown as Lab).menu.element.classList.contains("mtrl-menu--visible"));
 const active = (page: Page, id: string) => page.waitForFunction(id => document.activeElement?.id === id, id);
 
 test("point placement, secondary click, normal activation and keyboard focus return", async ({ page }) => {
   await visit(page);
   const opener = page.locator("#anchor");
   await opener.click();
-  assert.deepEqual(await page.evaluate(() => [(window as Lab).clicks, (window as Lab).menu.isOpen()]), [1, false]);
+  assert.deepEqual(await page.evaluate(() => [(window as unknown as Lab).clicks, (window as unknown as Lab).menu.isOpen()]), [1, false]);
   await opener.click({ button: "right", position: { x: 40, y: 30 } });
   await open(page);
-  const style = await page.evaluate(() => [(window as Lab).menu.element.style.left, (window as Lab).menu.element.style.top]);
+  const style = await page.evaluate(() => [(window as unknown as Lab).menu.element.style.left, (window as unknown as Lab).menu.element.style.top]);
   near(parseFloat(style[0]!), 140);
   near(parseFloat(style[1]!), 130);
   await page.keyboard.press("Escape");
@@ -105,13 +105,13 @@ test("point placement, secondary click, normal activation and keyboard focus ret
     await page.keyboard.press("Escape");
     await active(page, "anchor");
   }
-  await page.evaluate(() => { (window as Lab).menu.openAt(300, 240).open(); });
+  await page.evaluate(() => { (window as unknown as Lab).menu.openAt(300, 240).open(); });
   await open(page);
-  near(await page.evaluate(() => parseFloat((window as Lab).menu.element.style.left)), 100);
+  near(await page.evaluate(() => parseFloat((window as unknown as Lab).menu.element.style.left)), 100);
   await page.locator("#outside").click();
   await page.locator("#outside").focus();
   await active(page, "outside");
-  assert.equal(await page.evaluate(() => (window as Lab).menu.isOpen()), false);
+  assert.equal(await page.evaluate(() => (window as unknown as Lab).menu.isOpen()), false);
   const native = await page.locator("#manual").evaluate(node => node.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, button: 2 })));
   assert.equal(native, true);
 });
@@ -120,10 +120,10 @@ test("point placement uses client pixels with a zoomed opener", async ({ page })
   await visit(page);
   await page.evaluate(() => {
     document.getElementById("anchor")!.style.zoom = "0.5";
-    (window as Lab).menu.openAt(320, 220);
+    (window as unknown as Lab).menu.openAt(320, 220);
   });
   await open(page);
-  near(await page.evaluate(() => (window as Lab).menu.element.getBoundingClientRect().left), 320);
+  near(await page.evaluate(() => (window as unknown as Lab).menu.element.getBoundingClientRect().left), 320);
 });
 
 test("one touch hold opens a menu and consumes the compatibility click", async ({ page }) => {
@@ -135,26 +135,26 @@ test("one touch hold opens a menu and consumes the compatibility click", async (
   const pointer = { pointerType: "touch", pointerId: 7, isPrimary: true, button: 0, clientX: 150, clientY: 145, bubbles: true, composed: true, cancelable: true };
   await trigger.dispatchEvent("pointerdown", pointer);
   await page.clock.runFor(499);
-  assert.equal(await page.evaluate(() => (window as Lab).openings), 0);
+  assert.equal(await page.evaluate(() => (window as unknown as Lab).openings), 0);
   assert.equal(await trigger.evaluate((node, init) => node.dispatchEvent(new PointerEvent("contextmenu", init)), pointer), false);
   await page.clock.runFor(200);
-  assert.equal(await page.evaluate(() => (window as Lab).openings), 1);
+  assert.equal(await page.evaluate(() => (window as unknown as Lab).openings), 1);
   assert.equal(await page.locator(".mtrl-tooltip--visible").count(), 0);
   const item = page.getByRole("menuitem", { name: "First" });
   await item.dispatchEvent("pointerup", pointer);
   await item.dispatchEvent("click", { ...pointer, detail: 1 });
-  assert.deepEqual(await page.evaluate(() => [(window as Lab).selections, (window as Lab).clicks, (window as Lab).menu.isOpen()]), [0, 0, true]);
+  assert.deepEqual(await page.evaluate(() => [(window as unknown as Lab).selections, (window as unknown as Lab).clicks, (window as unknown as Lab).menu.isOpen()]), [0, 0, true]);
   await page.keyboard.press("Escape");
   await trigger.dispatchEvent("pointerdown", { ...pointer, pointerId: 8 });
   await trigger.dispatchEvent("pointerup", { ...pointer, pointerId: 8 });
   await trigger.dispatchEvent("click", { detail: 1, clientX: 150, clientY: 145, bubbles: true });
-  assert.equal(await page.evaluate(() => (window as Lab).clicks), 1);
+  assert.equal(await page.evaluate(() => (window as unknown as Lab).clicks), 1);
 });
 
 test("deferred and custom element menus retain point anchoring", async ({ page }) => {
   await visit(page);
   const retained = await page.evaluate(async () => {
-    const lab = window as Lab;
+    const lab = window as unknown as Lab;
     const event = new MouseEvent("contextmenu");
     let preserved = false;
     lab.deferred.on("open", payload => { preserved = payload.originalEvent === event; });
@@ -163,8 +163,8 @@ test("deferred and custom element menus retain point anchoring", async ({ page }
     return preserved;
   });
   assert(retained);
-  await page.waitForFunction(() => (window as Lab).deferred.element?.classList.contains("mtrl-menu--visible"));
-  near(await page.evaluate(() => parseFloat((window as Lab).deferred.element!.style.left)), 270);
+  await page.waitForFunction(() => (window as unknown as Lab).deferred.element?.classList.contains("mtrl-menu--visible"));
+  near(await page.evaluate(() => parseFloat((window as unknown as Lab).deferred.element!.style.left)), 270);
   const element = page.locator("m-menu");
   await element.evaluate(host => (host as MenuElement).showAt(300, 280));
   const shadowMenu = element.locator(".mtrl-menu--visible");
@@ -183,11 +183,11 @@ const pauseClock = async (page: Page) => {
 for (const activation of ["right-click", "openAt"]) {
   test(`Escape returns from ${activation} to the row action`, async ({ page }) => {
     await visit(page);
-    await page.evaluate(() => (window as Lab).mountRow());
+    await page.evaluate(() => (window as unknown as Lab).mountRow());
     const action = page.locator("#rowAction");
     await action.focus();
     if (activation === "right-click") await action.click({ button: "right" });
-    else await page.evaluate(() => (window as Lab).rowMenu.openAt(150, 400));
+    else await page.evaluate(() => (window as unknown as Lab).rowMenu.openAt(150, 400));
     await page.waitForFunction(() => document.activeElement?.closest(".mtrl-menu"));
     await page.keyboard.press("Escape");
     assert.equal(await page.evaluate(() => document.activeElement?.id), "rowAction");
@@ -205,7 +205,7 @@ test("Escape returns from right-click on row action instead of a stale focused t
     sibling.style.cssText = "top:380px;left:300px;width:100px;height:40px;";
     row.append(sibling);
     sibling.focus();
-    (window as Lab).mountRow();
+    (window as unknown as Lab).mountRow();
   });
   await page.locator("#rowAction").click({ button: "right" });
   await page.waitForFunction(() => document.activeElement?.closest(".mtrl-menu"));
@@ -226,7 +226,7 @@ test.describe("native touch input", () => {
       test(`${inputType} touch arbitrates ${mode}`, async ({ page }) => {
         await pauseClock(page);
         await visit(page);
-        await page.evaluate(mode => (window as Lab).mountRow(mode), mode);
+        await page.evaluate(mode => (window as unknown as Lab).mountRow(mode), mode);
         const action = page.locator("#rowAction");
         await action.focus();
         const cdp = await page.context().newCDPSession(page);
@@ -234,14 +234,14 @@ test.describe("native touch input", () => {
         if (inputType === "native") await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: 150, y: 400 }] });
         else await action.dispatchEvent("pointerdown", touch);
         await page.clock.runFor(499);
-        assert.deepEqual(await page.evaluate(() => (window as Lab).rowOutcomes), []);
+        assert.deepEqual(await page.evaluate(() => (window as unknown as Lab).rowOutcomes), []);
         await page.clock.runFor(200);
         if (inputType === "native") await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
         else {
           await action.dispatchEvent("pointerup", touch);
           await action.dispatchEvent("click", { ...touch, detail: 1 });
         }
-        assert.deepEqual(await page.evaluate(() => (window as Lab).rowOutcomes), [winner]);
+        assert.deepEqual(await page.evaluate(() => (window as unknown as Lab).rowOutcomes), [winner]);
         if (winner === "menu") {
           await page.keyboard.press("Escape");
           assert.equal(await page.evaluate(() => document.activeElement?.id), "rowAction");
@@ -254,7 +254,7 @@ test.describe("native touch input", () => {
     test(`a pressed row cancels when its ${change} changes`, async ({ page }) => {
       await pauseClock(page);
       await visit(page);
-      await page.evaluate(() => (window as Lab).mountRow());
+      await page.evaluate(() => (window as unknown as Lab).mountRow());
       const cdp = await page.context().newCDPSession(page);
       await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: 150, y: 400 }] });
       await page.evaluate(change => {
@@ -262,7 +262,7 @@ test.describe("native touch input", () => {
         else document.querySelector<HTMLButtonElement>("#rowAction")!.disabled = true;
       }, change);
       await page.clock.runFor(500);
-      assert.deepEqual(await page.evaluate(() => (window as Lab).rowOutcomes), []);
+      assert.deepEqual(await page.evaluate(() => (window as unknown as Lab).rowOutcomes), []);
       await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
     });
   }
@@ -280,14 +280,14 @@ test.describe("native touch input", () => {
     await open(page);
     await input.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
     assert.deepEqual(await page.evaluate(() => {
-      const { clicks, menu, openings, selections } = window as Lab;
+      const { clicks, menu, openings, selections } = window as unknown as Lab;
       return [clicks, menu.isOpen(), openings, selections];
     }), [0, true, 1, 0]);
     await page.keyboard.press("Escape");
     await page.clock.runFor(400);
     await page.touchscreen.tap(150, 145);
     assert.deepEqual(await page.evaluate(() => {
-      const { clicks, menu } = window as Lab;
+      const { clicks, menu } = window as unknown as Lab;
       return [clicks, menu.isOpen()];
     }), [1, false]);
   });
@@ -304,15 +304,15 @@ test.describe("native touch input", () => {
       sibling.style.cssText = "top:380px;left:300px;width:100px;height:40px;";
       row.append(sibling);
       sibling.focus();
-      (window as Lab).mountRow();
+      (window as unknown as Lab).mountRow();
     });
     const cdp = await page.context().newCDPSession(page);
     await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: 150, y: 400 }] });
     await page.clock.runFor(710);
-    assert.equal(await page.evaluate(() => (window as Lab).rowMenu.isOpen()), true);
+    assert.equal(await page.evaluate(() => (window as unknown as Lab).rowMenu.isOpen()), true);
     await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
     await page.clock.runFor(250);
-    assert.deepEqual(await page.evaluate(() => (window as Lab).rowOutcomes), ["menu"]);
+    assert.deepEqual(await page.evaluate(() => (window as unknown as Lab).rowOutcomes), ["menu"]);
     await page.keyboard.press("Escape");
     await page.clock.runFor(300);
     assert.equal(await page.evaluate(() => document.activeElement?.id), "rowAction");
@@ -324,7 +324,7 @@ test.describe("native touch input", () => {
     await page.evaluate(() => {
       const row = document.getElementById("row")!;
       row.className = "mtrl-list__item";
-      (window as Lab).mountRow();
+      (window as unknown as Lab).mountRow();
     });
     const cdp = await page.context().newCDPSession(page);
     await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: 150, y: 400 }] });
@@ -333,8 +333,8 @@ test.describe("native touch input", () => {
       document.querySelector<HTMLButtonElement>("#rowAction")!.hidden = true;
     });
     await page.clock.runFor(520);
-    assert.equal(await page.evaluate(() => (window as Lab).rowMenu.isOpen()), false);
-    assert.deepEqual(await page.evaluate(() => (window as Lab).rowOutcomes), []);
+    assert.equal(await page.evaluate(() => (window as unknown as Lab).rowMenu.isOpen()), false);
+    assert.deepEqual(await page.evaluate(() => (window as unknown as Lab).rowOutcomes), []);
     await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
   });
 });

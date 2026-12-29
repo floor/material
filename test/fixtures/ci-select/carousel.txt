@@ -1,10 +1,10 @@
   elements-a [chromium]: elements:check:a
-  elements-b [chromium]: elements:check:b
+  elements-b [chromium]: elements:check:b a11y-name-role-e:check
   shadow-styles [chromium]: shadow-styles:check
   heap-budgets [chromium]: heap-budgets:check
   heap-budgets-retention [chromium]: heap-budgets-retention:check
   adapters [chromium]: svelte-ssr:check vue-ssr:check solid-ssr:check
-  components-a [chromium firefox webkit]: core:check
+  components-a [chromium firefox webkit]: core:check direction-late-mount:check keyboard-focus:check timepicker-transitions:check timepicker-seconds-width:check icon-button-shape-default:check
   components-a-interactions [chromium firefox webkit]: carousel:check
   carousel-behaviour-a [chromium]: carousel-behaviour-a:check
   carousel-behaviour-b [chromium]: carousel-behaviour-b:check
@@ -30,5 +30,6 @@
   styles [chromium]: preupgrade:check
   ssr-a [chromium]: ssr:check:a
   ssr-b [firefox webkit]: ssr:check:b
-  ssr-upgrade [chromium webkit]: ssr-upgrade:check
+  ssr-upgrade [chromium]: ssr-upgrade:check
+  ssr-upgrade-webkit [webkit]: ssr-upgrade-webkit:check
   layout-count [chromium]: layout-count:check
