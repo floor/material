@@ -4,12 +4,18 @@
 // close() returns, isOpen() has changed and the event has been emitted (the
 // cancellable before* first). Classes, painting and the focus trap follow.
 // Open on an open dialog and close on a closed one do nothing and emit nothing.
-import { describe, test, expect, beforeEach, afterEach, jest } from 'bun:test';
+import { describe, test, expect, beforeEach, afterEach, afterAll, jest } from 'bun:test';
 import { advanceTimersByTime } from '../../utils/fake-clock';
+import { snapshotGlobals, restoreGlobals } from '../../dom-globals';
 import { JSDOM } from 'jsdom';
 
 const dom = new JSDOM('<!DOCTYPE html><html><body></body></html>', { url: 'http://localhost/', pretendToBeVisual: true });
 const g = globalThis as any;
+const savedGlobals = snapshotGlobals([
+  'window', 'document', 'HTMLElement', 'Element', 'Node', 'Event',
+  'KeyboardEvent', 'MouseEvent', 'CustomEvent', 'getComputedStyle',
+  'requestAnimationFrame', 'HTMLDialogElement',
+]);
 g.window = dom.window;
 g.document = dom.window.document;
 g.HTMLElement = dom.window.HTMLElement;
@@ -96,6 +102,10 @@ afterEach(async () => {
   } finally {
     jest.useRealTimers();
   }
+});
+
+afterAll(() => {
+  restoreGlobals(savedGlobals);
 });
 
 describe('dialog open(): the state and the event are there when it returns', () => {
