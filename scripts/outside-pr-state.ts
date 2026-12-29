@@ -1093,7 +1093,7 @@ export async function reconcile(api: Request, event: string, data: Delivery, now
       errors.push(`PR #${pr.number} carried thanks: ${errorMessage(error)}`);
     }
   }
-  if (!external.length && event !== "schedule" && !swept) {
+  if (!external.length && event !== "schedule") {
     if (errors.length) throw new Error(`Reconcile completed with ${errors.length} error(s):\n${errors.join("\n")}`);
     return;
   }
