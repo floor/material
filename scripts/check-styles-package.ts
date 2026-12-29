@@ -32,6 +32,8 @@ import { compatFiles } from "./build-compat";
 import {
   comparePayloadsWithBase,
   hashDistPayloads,
+  packedPreviewPayloadSkipLine,
+  skipPayloadComparisonForPackedPreview,
   stylesheetPayloadDigest,
 } from "./stylesheet-pins";
 
@@ -217,11 +219,14 @@ try {
   // produced in the package job. A source change may move a hash; the job
   // summary lists every changed, added and removed file. The check is red
   // when payloads move and no build input changed, or when a build is missing
-  // or incomplete. Keep the historical freeze provenance in baseline. Each
-  // packed default JS or CSS file has its own hash of the banner-stripped
-  // text. Keys are dist-relative paths, sorted by UTF-16 code unit. A shared
-  // chunk that many components import is still one file. The opt-in sheet
-  // pair is validated independently below and stays out of this map.
+  // or incomplete. A packed preview sets MTRL_PACKAGE_TARBALL and has no base
+  // build: only then is the payload comparison skipped, with a line that the
+  // full CI of that commit made it. Keep the historical freeze provenance in
+  // baseline. Each packed default JS or CSS file has its own hash of the
+  // banner-stripped text. Keys are dist-relative paths, sorted by UTF-16
+  // code unit. A shared chunk that many components import is still one file.
+  // The opt-in sheet pair is validated independently below and stays out of
+  // this map.
   const optionalFiles = new Set([...optionalStyleFiles, ...compatFiles]);
   for (const path of compatFiles) {
     assert(files.includes(`dist/${path}`), `missing opt-in compatibility asset: ${path}`);
@@ -245,20 +250,27 @@ try {
   for (const path of payloadPaths) {
     payloads[path] = stylesheetPayloadDigest(await readFile(join(fixture.installed, "dist", path), "utf8"));
   }
-  const baseRoot = process.env.MTRL_SIZE_BASE ?? ".size-release-base";
-  const basePayloads = await hashDistPayloads(join(baseRoot, "dist"));
-  const baseSha = process.env.MTRL_SIZE_BASE_SHA
-    ?? (await Bun.$`git -C ${baseRoot} rev-parse HEAD`.nothrow().quiet()).stdout.toString().trim();
-  const changedPaths = baseSha
-    ? (await Bun.$`git diff --name-only ${baseSha} HEAD`.nothrow().quiet()).stdout.toString().split("\n").filter(Boolean)
-    : [];
-  const comparison = comparePayloadsWithBase({ head: payloads, base: basePayloads, changedPaths });
-  console.log(comparison.summary);
-  if (process.env.GITHUB_STEP_SUMMARY) {
-    await appendFile(process.env.GITHUB_STEP_SUMMARY, `${comparison.summary}\n`);
+  if (skipPayloadComparisonForPackedPreview(process.env)) {
+    console.log(packedPreviewPayloadSkipLine);
+    if (process.env.GITHUB_STEP_SUMMARY) {
+      await appendFile(process.env.GITHUB_STEP_SUMMARY, `${packedPreviewPayloadSkipLine}\n`);
+    }
+  } else {
+    const baseRoot = process.env.MTRL_SIZE_BASE ?? ".size-release-base";
+    const basePayloads = await hashDistPayloads(join(baseRoot, "dist"));
+    const baseSha = process.env.MTRL_SIZE_BASE_SHA
+      ?? (await Bun.$`git -C ${baseRoot} rev-parse HEAD`.nothrow().quiet()).stdout.toString().trim();
+    const changedPaths = baseSha
+      ? (await Bun.$`git diff --name-only ${baseSha} HEAD`.nothrow().quiet()).stdout.toString().split("\n").filter(Boolean)
+      : [];
+    const comparison = comparePayloadsWithBase({ head: payloads, base: basePayloads, changedPaths });
+    console.log(comparison.summary);
+    if (process.env.GITHUB_STEP_SUMMARY) {
+      await appendFile(process.env.GITHUB_STEP_SUMMARY, `${comparison.summary}\n`);
+    }
+    assert.equal(comparison.ok, true,
+      `${comparison.reason ?? "payload comparison failed"}.\n${comparison.summary}`);
   }
-  assert.equal(comparison.ok, true,
-    `${comparison.reason ?? "payload comparison failed"}.\n${comparison.summary}`);
   const { renderElement } = await import(pathToFileURL(join(fixture.installed, "dist/ssr/index.js")).href) as typeof import("../src/ssr");
   const random = Math.random;
   Math.random = () => 0.123456;
@@ -275,7 +287,7 @@ try {
     assert.equal(ssrModes[mode], baseline.ssr.modes[mode],
       `${mode}: published default SSR HTML changed from the frozen baseline ${baseline.tested} (CI ${baseline.ci}); the checked artifact produced ${ssrModes[mode]}`);
   }
-  console.log(`Default payload inventory (${payloadPaths.length} JS/CSS files) compared with the base build, and inline/link SSR match the frozen baseline ${baseline.tested} (${baseline.branch}, CI ${baseline.ci}).`);
+  console.log(`Default payload inventory (${payloadPaths.length} JS/CSS files) ${skipPayloadComparisonForPackedPreview(process.env) ? "kept for the packed preview" : "compared with the base build"}, and inline/link SSR match the frozen baseline ${baseline.tested} (${baseline.branch}, CI ${baseline.ci}).`);
   // The public configuration and all three consumers must work from normalized
   // packed Sass, including the first-use and false/default contracts.
   for (const name of ["main", "elements"]) {

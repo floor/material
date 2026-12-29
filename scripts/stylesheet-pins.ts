@@ -1,7 +1,9 @@
 // scripts/stylesheet-pins.ts
 import { createHash } from "node:crypto";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import { readdir, readFile } from "node:fs/promises";
-import { join } from "node:path";
+import { dirname, join, posix } from "node:path";
+import { fileURLToPath } from "node:url";
 import { compatFiles } from "./build-compat";
 import { optionalStyleFiles } from "./optional-style-profiles";
 
@@ -28,9 +30,10 @@ export const defaultPayloadDrift = (
   return drifted;
 };
 
-const buildInputFiles = new Set([
+const packedBuildInputFiles = new Set([
   "package.json",
   "bun.lock",
+  "tsconfig.json",
   "scripts/build.ts",
   "scripts/style-manifest.ts",
   "scripts/package-styles.ts",
@@ -39,12 +42,54 @@ const buildInputFiles = new Set([
   "scripts/button-style-profile.ts",
 ]);
 
+const relativeImport = /(?:from\s+|import\s*\(\s*)["'](\.[^"']+)["']/g;
+const repositoryRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
+
+const resolveLoadedScript = (fromPath: string, specifier: string): string | null => {
+  const base = posix.normalize(posix.join(posix.dirname(fromPath), specifier));
+  for (const candidate of [base, `${base}.ts`, `${base}.js`, posix.join(base, "index.ts")]) {
+    const full = join(repositoryRoot, candidate);
+    if (existsSync(full) && statSync(full).isFile()) return candidate;
+  }
+  return null;
+};
+
+/** Scripts `scripts/build.ts` loads, including nested script imports. */
+export const scriptsLoadedByBuild = (): Set<string> => {
+  const loaded = new Set<string>(["scripts/build.ts"]);
+  const queue = ["scripts/build.ts"];
+  while (queue.length) {
+    const file = queue.pop()!;
+    const full = join(repositoryRoot, file);
+    if (!existsSync(full)) continue;
+    for (const match of readFileSync(full, "utf8").matchAll(relativeImport)) {
+      const resolved = resolveLoadedScript(file, match[1]);
+      if (!resolved || loaded.has(resolved) || !resolved.startsWith("scripts/")) continue;
+      loaded.add(resolved);
+      queue.push(resolved);
+    }
+  }
+  return loaded;
+};
+
+const loadedBuildScripts = scriptsLoadedByBuild();
+
 /** Paths whose change can move a packed JS or CSS payload. */
 export const payloadBuildInputsChanged = (paths: readonly string[]): boolean =>
   paths.some(path =>
     path.startsWith("src/") ||
     path.startsWith("scripts/build-") ||
-    buildInputFiles.has(path));
+    packedBuildInputFiles.has(path) ||
+    loadedBuildScripts.has(path));
+
+export const packedPreviewPayloadSkipLine =
+  "Payload comparison skipped: the packed preview has no base build; the full CI of that commit compared the payloads.";
+
+/** Skip only the payload comparison for a packed preview that has no base build. */
+export const skipPayloadComparisonForPackedPreview = (env: {
+  MTRL_PACKAGE_TARBALL?: string;
+  MTRL_SIZE_BASE?: string;
+}): boolean => Boolean(env.MTRL_PACKAGE_TARBALL) && !env.MTRL_SIZE_BASE;
 
 export interface PayloadComparison {
   ok: boolean;

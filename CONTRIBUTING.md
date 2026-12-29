@@ -359,8 +359,10 @@ A change to a source file may move the hash of what it builds to. The package
 job compares those hashes with the build of the pull request's own base commit
 and lists every changed, added and removed file. Nothing is committed for that
 list. The check is red when payloads move and no build input changed (`src/`,
-build scripts, `package.json`, `bun.lock`), or when a build is missing or
-incomplete. The package job stays the gate.
+the scripts the build loads, `tsconfig.json`, `package.json`, `bun.lock`),
+or when a build is missing or incomplete. A packed preview that sets
+`MTRL_PACKAGE_TARBALL` and has no base build skips only that comparison;
+the full CI of that commit made it. The package job stays the gate.
 
 Release candidates, the nightly main build and the tagged release verifier check
 `styles.css`, `elements/styles.js`, expanded Sass main and compressed Sass main.
