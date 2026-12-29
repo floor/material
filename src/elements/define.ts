@@ -398,13 +398,15 @@ const read = (host: HTMLElement, name: string, type: AttributeType): AttributeVa
 /**
  * The value a removed attribute falls back to: the configured default
  * (`setGlobalDefaults`), as for a new element, in the attribute's own type.
- * Undefined when there is none, or none an attribute could carry.
+ * Undefined when there is none, or none an attribute could carry, and for an
+ * on/off attribute, whose absence is a value of its own.
  */
 const configured = <C extends ElementComponent>(spec: ElementSpec<C>, { config, type, global }: AttributeSpec<C>): AttributeValue | undefined => {
-  if (!config || global === false) return undefined;
+  // An on/off attribute says off by being absent, whatever the default is.
+  if (!config || global === false || type === "boolean") return undefined;
   const value = (getComponentDefaults((spec.configName ?? spec.name) as keyof ComponentConfigMap) as Config)[config];
   if (value === undefined || value === null) return undefined;
-  if (type === "boolean" || type === "boolean-value") return !!value;
+  if (type === "boolean-value") return !!value;
   if (type === "tokens" && Array.isArray(value)) return value as string[];
   if (typeof value === "object" || typeof value === "function") return undefined;
   return type === "number" ? Number(value) : type === "tokens" ? String(value).split(/\s+/) : String(value);
