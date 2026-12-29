@@ -167,7 +167,8 @@ const syncRegions = (host: HTMLElement, component: DialogElementComponent): void
   if (footer) footer.style.display = shown;
   const divider = element.querySelector<HTMLElement>(`.${PREFIX}-dialog__footer-divider`);
   if (divider) divider.style.display = shown;
-  const label = host.getAttribute("aria-label");
+  const aria = host.getAttribute("aria-label");
+  const label = aria?.trim() ? aria : null;
   if (label !== null) {
     element.setAttribute("aria-label", label);
     element.removeAttribute("aria-labelledby");
