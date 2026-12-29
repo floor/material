@@ -43,7 +43,9 @@ const TOOLING_FILE = "scripts/ci-checks.ts";
 const NO_PACKAGE = "No package change, no backport needed";
 const OUTSIDE = "Maintainers choose the backport label before merging.";
 const UNDECIDED = "Merged without a label decision";
+const CLOSED_UNMERGED = "Closed without merging";
 type LabelOptions = { outside?: boolean; files?: readonly string[] };
+const closedRun = { ...run, pull_requests: [] as { number: number }[] };
 
 const evidence = (overrides: Partial<EvidenceInput> = {}): EvidenceInput => ({
   rules,
@@ -91,6 +93,19 @@ describe("backport label decided before the merge", () => {
   test("merge-evidence names an undecided label as a gap on an open package fix", async () => {
     const result = await verifyEvidence(evidence({
       pull: { ...clone(fixture.pull), title: "fix(button): preserve shape", labels: [] },
+      changedFiles: [PACKAGE_FILE],
+    }));
+    expect(result.ok).toBe(false);
+    expect(result.gaps.join("\n")).toMatch(/backport label/i);
+  });
+
+  test("merge-evidence names both labels at once as an undecided gap", async () => {
+    const result = await verifyEvidence(evidence({
+      pull: {
+        ...clone(fixture.pull),
+        title: "fix(button): preserve shape",
+        labels: [{ name: "backport" }, { name: "no-backport" }],
+      },
       changedFiles: [PACKAGE_FILE],
     }));
     expect(result.ok).toBe(false);
@@ -146,8 +161,8 @@ describe("backport label decided before the merge", () => {
     });
   });
 
-  test("on close, a pending backport-label status is settled and never left pending", async () => {
-    const closed = { ...pull, state: "closed", labels: [] };
+  test("on close, a pending backport-label status is settled from the commit when pull_requests is empty", async () => {
+    const closed = { ...pull, state: "closed", merged_at: "2026-12-29T10:00:00Z", labels: [] };
     const writes: { path: string; data: unknown }[] = [];
     const request: PrSignalRequest = async (path, method, data) => {
       if (method === "POST") {
@@ -156,7 +171,10 @@ describe("backport label decided before the merge", () => {
       }
       if (path === "pulls/42") return Response.json(closed);
       if (path.startsWith("pulls?")) return Response.json([]);
-      if (path === `commits/${head}/status` || path.startsWith(`commits/${head}/status`)) {
+      if (path === `commits/${head}/pulls` || path.startsWith(`commits/${head}/pulls?`)) {
+        return Response.json([closed]);
+      }
+      if (path === `commits/${head}/status` || path.startsWith(`commits/${head}/status?`)) {
         return Response.json({ statuses: [{ context: "backport-label", state: "pending" }] });
       }
       if (path.startsWith(`commits/${head}/statuses`)) {
@@ -164,7 +182,7 @@ describe("backport label decided before the merge", () => {
       }
       return Response.json(closed);
     };
-    expect(await publishBackportLabel(request, { workflow_run: run }, repository)).toBe(0);
+    expect(await publishBackportLabel(request, { workflow_run: closedRun }, repository)).toBe(0);
     expect(writes).toHaveLength(1);
     expect(writes[0]).toMatchObject({
       path: `statuses/${head}`,
@@ -173,8 +191,8 @@ describe("backport label decided before the merge", () => {
     expect((writes[0]!.data as { state: string }).state).not.toBe("pending");
   });
 
-  test("on close, an already decided backport-label status is left unchanged", async () => {
-    const closed = { ...pull, state: "closed", labels: [{ name: "no-backport" }] };
+  test("on close without a merge, a pending status is settled as closed without merging", async () => {
+    const closed = { ...pull, state: "closed", merged_at: null, labels: [] };
     const writes: { path: string; data: unknown }[] = [];
     const request: PrSignalRequest = async (path, method, data) => {
       if (method === "POST") {
@@ -183,7 +201,40 @@ describe("backport label decided before the merge", () => {
       }
       if (path === "pulls/42") return Response.json(closed);
       if (path.startsWith("pulls?")) return Response.json([]);
-      if (path === `commits/${head}/status` || path.startsWith(`commits/${head}/status`)) {
+      if (path === `commits/${head}/pulls` || path.startsWith(`commits/${head}/pulls?`)) {
+        return Response.json([closed]);
+      }
+      if (path === `commits/${head}/status` || path.startsWith(`commits/${head}/status?`)) {
+        return Response.json({ statuses: [{ context: "backport-label", state: "pending" }] });
+      }
+      if (path.startsWith(`commits/${head}/statuses`)) {
+        return Response.json([{ context: "backport-label", state: "pending" }]);
+      }
+      return Response.json(closed);
+    };
+    expect(await publishBackportLabel(request, { workflow_run: closedRun }, repository)).toBe(0);
+    expect(writes).toHaveLength(1);
+    expect(writes[0]).toMatchObject({
+      path: `statuses/${head}`,
+      data: { context: "backport-label", description: CLOSED_UNMERGED },
+    });
+    expect((writes[0]!.data as { state: string }).state).not.toBe("pending");
+  });
+
+  test("on close, an already decided backport-label status is left unchanged", async () => {
+    const closed = { ...pull, state: "closed", merged_at: "2026-12-29T10:00:00Z", labels: [{ name: "no-backport" }] };
+    const writes: { path: string; data: unknown }[] = [];
+    const request: PrSignalRequest = async (path, method, data) => {
+      if (method === "POST") {
+        writes.push({ path, data });
+        return new Response(null, { status: 201 });
+      }
+      if (path === "pulls/42") return Response.json(closed);
+      if (path.startsWith("pulls?")) return Response.json([]);
+      if (path === `commits/${head}/pulls` || path.startsWith(`commits/${head}/pulls?`)) {
+        return Response.json([closed]);
+      }
+      if (path === `commits/${head}/status` || path.startsWith(`commits/${head}/status?`)) {
         return Response.json({ statuses: [{ context: "backport-label", state: "success" }] });
       }
       if (path.startsWith(`commits/${head}/statuses`)) {
@@ -191,7 +242,34 @@ describe("backport label decided before the merge", () => {
       }
       return Response.json(closed);
     };
-    expect(await publishBackportLabel(request, { workflow_run: run }, repository)).toBe(0);
+    expect(await publishBackportLabel(request, { workflow_run: closedRun }, repository)).toBe(0);
     expect(writes).toEqual([]);
+  });
+
+  test("on close, a pending status is left alone when another open pull request shares the head", async () => {
+    const closed = { ...pull, state: "closed", merged_at: "2026-12-29T10:00:00Z", labels: [] };
+    const other = { ...pull, number: 44, state: "open", head: { ...pull.head, ref: "fix/other" } };
+    const writes: { path: string; data: unknown }[] = [];
+    const request: PrSignalRequest = async (path, method, data) => {
+      if (method === "POST") {
+        writes.push({ path, data });
+        return new Response(null, { status: 201 });
+      }
+      if (path === "pulls/42") return Response.json(closed);
+      if (path === "pulls/44") return Response.json(other);
+      if (path.startsWith("pulls?")) return Response.json([other]);
+      if (path === `commits/${head}/pulls` || path.startsWith(`commits/${head}/pulls?`)) {
+        return Response.json([closed, other]);
+      }
+      if (path === "pulls/44/files" || path.startsWith("pulls/44/files?")) {
+        return Response.json([{ filename: PACKAGE_FILE }]);
+      }
+      if (path === `commits/${head}/status` || path.startsWith(`commits/${head}/status?`)) {
+        return Response.json({ statuses: [{ context: "backport-label", state: "pending" }] });
+      }
+      return Response.json(closed);
+    };
+    expect(await publishBackportLabel(request, { workflow_run: closedRun }, repository)).toBe(0);
+    expect(writes.every((write) => (write.data as { description?: string }).description !== UNDECIDED)).toBe(true);
   });
 });
