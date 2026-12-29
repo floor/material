@@ -206,6 +206,41 @@ describe("tree of the tested merge commit", () => {
     }
   });
 
+  test("matches the first parent in a depth-1 clone after the first parent is fetched by id", () => {
+    const dir = fixture();
+    const shallow = mkdtempSync(join(tmpdir(), "ci-empty-shallow-fetch-"));
+    try {
+      git(dir, ["config", "uploadpack.allowAnySHA1InWant", "true"]);
+      mergeSide(dir);
+      git(shallow, ["clone", "--depth", "1", `file://${dir}`, "."]);
+      // Before fetching the first parent, it cannot resolve and must stay false.
+      expect(testedMergeMatchesFirstParent(shallow)).toBe(false);
+      expect(testedMergeTrees(shallow).firstTree).toBeUndefined();
+
+      const first = git(shallow, ["cat-file", "-p", "HEAD"])
+        .split("\n")
+        .find((line) => line.startsWith("parent "))!
+        .slice("parent ".length)
+        .trim();
+      git(shallow, ["fetch", "--quiet", "--depth=1", "origin", first]);
+
+      // HEAD is still listed in .git/shallow, so HEAD^1 cannot resolve.
+      const headParent = Bun.spawnSync(["git", "rev-parse", "--verify", "HEAD^1^{tree}"], { cwd: shallow, stdout: "pipe", stderr: "pipe" });
+      expect(headParent.exitCode).not.toBe(0);
+
+      // Reading the first parent by its commit id resolves both commit and tree.
+      const trees = testedMergeTrees(shallow);
+      expect(testedMergeMatchesFirstParent(shallow)).toBe(true);
+      expect(trees.match).toBe(true);
+      expect(trees.firstCommit).toBe(first);
+      expect(trees.headTree).toBe(git(shallow, ["rev-parse", "HEAD^{tree}"]));
+      expect(trees.firstTree).toBe(trees.headTree);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+      rmSync(shallow, { recursive: true, force: true });
+    }
+  });
+
   test("is false when the tested merge tree is unreadable", () => {
     const dir = fixture();
     try {
@@ -352,14 +387,49 @@ describe("browser selection for a pull request into next", () => {
 });
 
 describe("the workflow jobs that read the browser matrix", () => {
-  test("prints the tested merge tree ids in the changes job", () => {
-    const classify = workflow.jobs.changes.steps.map((step) => step.run ?? "").join("\n");
+  test("prints the tested merge tree ids in the changes job and resolves them in a depth-1 clone", () => {
+    const classifyStep = workflow.jobs.changes.steps.find((step) => (step.run ?? "").includes("first parent tree:"));
+    expect(classifyStep?.run).toBeDefined();
+    const classify = classifyStep!.run!;
     expect(classify).toContain("tested merge commit:");
     expect(classify).toContain("first parent commit:");
     expect(classify).toContain("tested merge tree:");
     expect(classify).toContain("first parent tree:");
     expect(classify).toContain("HEAD^{tree}");
-    expect(classify).toContain("HEAD^1^{tree}");
+    expect(classify).not.toContain("HEAD^1");
+
+    // Execute the exact fetch + tree-reading snippet from ci.yml inside a
+    // depth-1 clone from a file:// URL: it must fetch the first parent and
+    // print its commit and tree ids rather than "unreadable".
+    const snippetEnd = classify.indexOf('if [ "$EVENT_NAME" != "pull_request" ]');
+    expect(snippetEnd).toBeGreaterThan(0);
+    const snippet = classify.slice(0, snippetEnd);
+
+    const dir = fixture();
+    const shallow = mkdtempSync(join(tmpdir(), "ci-empty-shallow-yml-"));
+    try {
+      git(dir, ["config", "uploadpack.allowAnySHA1InWant", "true"]);
+      mergeSide(dir);
+      const expectedFirst = git(dir, ["rev-parse", "HEAD^1"]);
+      const expectedTree = git(dir, ["rev-parse", "HEAD^{tree}"]);
+      git(shallow, ["clone", "--depth", "1", `file://${dir}`, "."]);
+
+      const run = Bun.spawnSync(["bash", "-c", snippet], {
+        cwd: shallow,
+        stdout: "pipe",
+        stderr: "pipe",
+        env: { ...gitEnv, GITHUB_OUTPUT: join(shallow, "gh-out") },
+      });
+      expect(run.exitCode, run.stderr.toString()).toBe(0);
+      const out = run.stdout.toString();
+      expect(out).toContain(`first parent commit: ${expectedFirst}`);
+      expect(out).toContain(`tested merge tree: ${expectedTree}`);
+      expect(out).toContain(`first parent tree: ${expectedTree}`);
+      expect(out).not.toContain("unreadable");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+      rmSync(shallow, { recursive: true, force: true });
+    }
   });
 
   test("skips the browser job when the selection is empty, so a zero-entry matrix is not started", () => {
