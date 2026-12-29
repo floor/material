@@ -620,7 +620,51 @@ interface MainReleaseIndex {
   readonly commits: Set<string>;
   readonly picked: Map<string, string>;
   readonly changelog: string;
+  patchIds?: Map<string, string>;
 }
+
+const loadMainPatchIds = async (cwd: string, mainRef: string, index: MainReleaseIndex): Promise<Map<string, string>> => {
+  if (index.patchIds) return index.patchIds;
+  const log = Bun.spawn(["git", "log", mainRef, "--format=commit %H", "-p"], {
+    cwd, stdout: "pipe", stderr: "pipe",
+  });
+  const patch = Bun.spawn(["git", "patch-id", "--stable"], {
+    cwd, stdin: log.stdout, stdout: "pipe", stderr: "pipe",
+  });
+  const [out, , code] = await Promise.all([
+    new Response(patch.stdout).text(),
+    new Response(patch.stderr).text(),
+    patch.exited,
+  ]);
+  await log.exited;
+  const map = new Map<string, string>();
+  if (code === 0) {
+    for (const line of out.split("\n")) {
+      const [patchId, commit] = line.trim().split(/\s+/);
+      if (patchId && commit && !map.has(patchId)) map.set(patchId, commit);
+    }
+  }
+  index.patchIds = map;
+  return map;
+};
+
+const patchIdOfCommit = async (cwd: string, commitSha: string): Promise<string | undefined> => {
+  const show = Bun.spawn(["git", "show", "--format=commit %H", "-p", commitSha], {
+    cwd, stdout: "pipe", stderr: "pipe",
+  });
+  const patch = Bun.spawn(["git", "patch-id", "--stable"], {
+    cwd, stdin: show.stdout, stdout: "pipe", stderr: "pipe",
+  });
+  const [out, , code] = await Promise.all([
+    new Response(patch.stdout).text(),
+    new Response(patch.stderr).text(),
+    patch.exited,
+  ]);
+  await show.exited;
+  if (code !== 0) return undefined;
+  const [patchId] = out.trim().split(/\s+/);
+  return patchId || undefined;
+};
 
 const readMainReleaseIndex = async (cwd: string, mainRef: string): Promise<MainReleaseIndex> => {
   const logRes = await execGit(cwd, ["log", mainRef, "--format=%H%x1f%s%x1f%B%x1e"]);
@@ -779,12 +823,26 @@ const shippedCheck = async (
   for (const commit of own) {
     if (filesFeedPublishedPackage(await changedFilesOfCommit(cwd, commit))) packageCommits.push(commit);
   }
-  if (packageCommits.length > 0 && packageCommits.every((commit) =>
-    mainIndex.commits.has(commit) || mainIndex.picked.has(commit))) {
-    const found = packageCommits.map((commit) =>
-      mainIndex.commits.has(commit) ? commit : mainIndex.picked.get(commit)!).find(Boolean);
-    if (found) {
-      const version = await firstTagContaining(cwd, found);
+  if (packageCommits.length > 0) {
+    const found: string[] = [];
+    let allInMain = true;
+    for (const commit of packageCommits) {
+      if (mainIndex.commits.has(commit)) {
+        found.push(commit);
+        continue;
+      }
+      const picked = mainIndex.picked.get(commit);
+      if (picked) {
+        found.push(picked);
+        continue;
+      }
+      const patchId = await patchIdOfCommit(cwd, commit);
+      const equivalents = patchId ? (await loadMainPatchIds(cwd, mainRef, mainIndex)).get(patchId) : undefined;
+      if (equivalents) found.push(equivalents);
+      else allInMain = false;
+    }
+    if (allInMain && found.length > 0) {
+      const version = await firstTagContaining(cwd, found[0]!);
       if (version) return { noPackage: false, version };
     }
   }
