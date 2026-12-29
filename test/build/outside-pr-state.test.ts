@@ -1941,11 +1941,27 @@ describe("no change to next: code already reviewed there", () => {
     }));
   });
 
-  test("a pull request into main does not take the no-change path", async () => {
+  test("moved from main to next while the merge still has main's tip as first parent stays pending", async () => {
+    const mainTip = "8".repeat(40);
     const { api, writes } = mergeFixture({
       pull: { base: { ref: "main", repo: { full_name: "floor/material" } } },
+      mergeParents: [mainTip, sha],
     });
     await reconcile(api, "workflow_run", { workflow_run: signal }, now);
+    expect(writes).toContainEqual(["PATCH", "pulls/42", { base: "next" }]);
+    expect(statusWrite(writes)?.[2].state).toBe("pending");
+    expect(statusWrite(writes)?.[2].description).not.toContain("no change to next");
+  });
+
+  test("a pull request into main that shouldMoveToNext leaves alone stays pending", async () => {
+    const { api, writes } = mergeFixture({
+      pull: {
+        base: { ref: "main", repo: { full_name: "floor/material" } },
+        user: { login: "contributor", type: "Bot" },
+      },
+    });
+    await reconcile(api, "workflow_run", { workflow_run: signal }, now);
+    expect(writes).not.toContainEqual(["PATCH", "pulls/42", { base: "next" }]);
     expect(statusWrite(writes)?.[2].state).toBe("pending");
     expect(statusWrite(writes)?.[2].description).not.toContain("no change to next");
   });
