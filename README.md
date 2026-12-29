@@ -268,9 +268,9 @@ What a bundler keeps, minified and gzipped (kB is 1,000 bytes), measured from th
 | Import | gzip |
 |--------|-----:|
 | `createButton` from `material`, with code splitting: the initial chunks (the progress indicator loads on demand) | 8.8 kB |
-| `createButton`, without code splitting (the progress indicator included) | 16.9 kB |
+| `createButton`, without code splitting (the progress indicator included) | 17.0 kB |
 | `createButton`, `createTextField` and `createCheckbox`, without code splitting | 27.3 kB |
-| Everything the root exports (`export * from 'material'`), without code splitting | 189.9 kB |
+| Everything the root exports (`export * from 'material'`), without code splitting | 190.0 kB |
 | `material/styles/base` | 3.2 kB |
 | `material/styles/base-lite` | 1.9 kB |
 | `material/styles/base` and `material/styles/button` | 6.0 kB |
@@ -348,6 +348,10 @@ Try material in a real app and tell us what worked and where you got stuck.
 - See the [roadmap](https://github.com/floor/material/issues/1514) for what is shipping next and where the open work lives.
 
 Report vulnerabilities privately using [SECURITY.md](https://github.com/floor/material/blob/main/SECURITY.md).
+
+## Contributors
+
+[chenxiaokeng666-prog](https://github.com/chenxiaokeng666-prog), [Harshitranjan07](https://github.com/Harshitranjan07), [jay23606](https://github.com/jay23606), [kartikbhai23](https://github.com/kartikbhai23), [kumarayush08740-rgb](https://github.com/kumarayush08740-rgb), [luckey8031](https://github.com/luckey8031), [mikhno351](https://github.com/mikhno351), [mir-ashiq](https://github.com/mir-ashiq), [Murtuza-Chawala](https://github.com/Murtuza-Chawala), [NginxL](https://github.com/NginxL), [TariQMah](https://github.com/TariQMah), [vuloc080611](https://github.com/vuloc080611)
 
 ## License
 

@@ -64,4 +64,18 @@ describe("<m-fab-menu>", () => {
     expect(list.contains(root.activeElement)).toBe(false);
     expect(root.activeElement).toBe(button);
   });
+
+  test("removing aria-label leaves no attribute on the inner FAB", () => {
+    const host = document.createElement("m-fab-menu") as FabMenuElement;
+    host.setAttribute("aria-label", "Actions");
+    document.body.append(host);
+    expect(host.component.fab.getAttribute("aria-label")).toBe("Actions");
+
+    host.removeAttribute("aria-label");
+    expect(host.component.fab.hasAttribute("aria-label")).toBe(false);
+
+    host.setAttribute("aria-label", "Actions");
+    host.setAttribute("aria-label", "");
+    expect(host.component.fab.hasAttribute("aria-label")).toBe(false);
+  });
 });

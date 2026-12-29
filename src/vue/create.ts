@@ -43,6 +43,8 @@ import type { DefineOptions, ElementEvents, ElementProperties, ElementProps, Ele
 import {
   describe,
   describeDeclaration,
+  editedProperties,
+  excludingEdits,
   getPrefix,
   isBrowser,
   serverDefaults,
@@ -209,20 +211,27 @@ export const createComponent = <S, E extends HTMLElement>(
         return result;
       };
 
-      const sync = (): void => {
+      const sync = (edited?: readonly string[] | null): void => {
         const el = element.value;
         if (!el) return;
         writeDefaults(el, described, (key) => props[key]);
-        writeLive(el, described, live);
+        writeLive(el, described, spec.name === "text-field" ? excludingEdits(live, edited) : live);
       };
 
       const listeners: Array<() => void> = [];
       onMounted(() => {
         const el = element.value;
         if (!el) return;
-        sync();
+        sync(editedProperties(el, false));
         define({ prefix: getPrefix() });
-        sync();
+        const edited = editedProperties(el);
+        sync(edited);
+        // Vue adopts a pre-hydration text edit into v-model. Checkbox and
+        // select keep Vue's normal initial model write.
+        if (spec.name === "text-field" && edited?.includes("value") && live("value") !== undefined) {
+          const value = (el as HTMLElement & { value: string }).value;
+          if (value !== live("value")) emit(props.modelValue !== undefined ? "update:modelValue" : "update:value", value);
+        }
         for (const event of events) {
           const listener = (e: Event): void => {
             if (ownEventsOnly && e.target !== el) return;
