@@ -871,10 +871,6 @@ async function checkCommand(): Promise<void> {
     console.log(`changelog:check: release branch; ${changes.filter(change => change.path === "CHANGELOG.md").length} CHANGELOG.md change(s)`);
     return;
   }
-  if (verified) {
-    console.log(`changelog:check: verified main merge into next; ${added} fragment(s)`);
-    return;
-  }
   const srcPaths = touched.filter(path => path.startsWith("src/"));
   const needsFragment = srcPaths.some(path => !verified?.sourcePaths.has(path));
   if (needsFragment && !isReleaseBranch(branch)) {
@@ -884,7 +880,7 @@ async function checkCommand(): Promise<void> {
         console.log(`changelog:check: note derived from the pull request title:`);
         console.log(`Section: ${derived.section}\n\n${derived.text}`);
         console.log(`changelog:check: 0 fragment(s); note derived from the pull request title`);
-        return;
+        if (!verified) return;
       } catch (error) {
         console.log(`changelog:check: warning: cannot derive the note from the pull request title ${JSON.stringify(title)}: ${error instanceof Error ? error.message : String(error)}`);
       }
@@ -903,6 +899,10 @@ async function checkCommand(): Promise<void> {
         // With a note file the title is not checked; an unreadable title is not a failure.
       }
     }
+  }
+  if (verified) {
+    console.log(`changelog:check: verified main merge into next; ${added} fragment(s)`);
+    return;
   }
   console.log(`changelog:check: ${added} fragment(s); ${changes.some(change => change.path.startsWith("src/")) ? "src/ change has one" : "no src/ change"}`);
 }
