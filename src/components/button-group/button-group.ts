@@ -60,6 +60,23 @@ type GroupButton = ButtonComponent & {
   deselect?: () => void;
 };
 
+const VALID_VARIANTS = new Set<string>(Object.values(BUTTON_GROUP_VARIANTS));
+const VALID_DENSITIES = new Set<string>(Object.values(BUTTON_GROUP_DENSITY));
+const normalizeVariant = (
+  variant: unknown,
+  fallback: ButtonGroupVariant = BUTTON_GROUP_DEFAULTS.VARIANT
+): ButtonGroupVariant =>
+  typeof variant === 'string' && VALID_VARIANTS.has(variant)
+    ? (variant as ButtonGroupVariant)
+    : fallback;
+const normalizeDensity = (
+  density: unknown,
+  fallback: ButtonGroupDensity = BUTTON_GROUP_DEFAULTS.DENSITY
+): ButtonGroupDensity =>
+  typeof density === 'string' && VALID_DENSITIES.has(density)
+    ? (density as ButtonGroupDensity)
+    : fallback;
+
 /**
  * Creates a new Button Group component
  *
@@ -112,14 +129,20 @@ type GroupButton = ButtonComponent & {
  * @category Components
  */
 const createButtonGroup = (config: ButtonGroupConfig = {}): ButtonGroupComponent => {
-  // Process configuration
-  const baseConfig = createBaseConfig(config);
+  // Process configuration and normalize variant/density before building.
+  const configured = createBaseConfig(config);
+  const defaults = createBaseConfig();
+  const fallbackVariant = normalizeVariant(defaults.variant);
+  const fallbackDensity = normalizeDensity(defaults.density);
+  const configuredVariant = normalizeVariant(configured.variant, fallbackVariant);
+  const configuredDensity = normalizeDensity(configured.density, fallbackDensity);
+  const baseConfig = { ...configured, variant: configuredVariant, density: configuredDensity };
   const emitter = createEmitter();
 
   // Track current state
-  let currentVariant: ButtonGroupVariant = baseConfig.variant || BUTTON_GROUP_DEFAULTS.VARIANT;
+  let currentVariant: ButtonGroupVariant = configuredVariant;
   let currentOrientation: ButtonGroupOrientation = baseConfig.orientation || BUTTON_GROUP_DEFAULTS.ORIENTATION;
-  let currentDensity: ButtonGroupDensity = baseConfig.density || BUTTON_GROUP_DEFAULTS.DENSITY;
+  let currentDensity: ButtonGroupDensity = configuredDensity;
   const kind: ButtonGroupKind = baseConfig.kind || BUTTON_GROUP_DEFAULTS.KIND;
   const selection: ButtonGroupSelection = baseConfig.selection || BUTTON_GROUP_DEFAULTS.SELECTION;
   const required = Boolean(baseConfig.required);
@@ -497,20 +520,8 @@ const createButtonGroup = (config: ButtonGroupConfig = {}): ButtonGroupComponent
       });
     }
 
-    const validVariants = new Set<string>(Object.values(BUTTON_GROUP_VARIANTS));
-    const normalizeVariant = (variant: unknown): ButtonGroupVariant =>
-      typeof variant === 'string' && validVariants.has(variant)
-        ? (variant as ButtonGroupVariant)
-        : BUTTON_GROUP_DEFAULTS.VARIANT;
-
-    const validDensities = new Set<string>(Object.values(BUTTON_GROUP_DENSITY));
-    const normalizeDensity = (density: unknown): ButtonGroupDensity =>
-      typeof density === 'string' && validDensities.has(density)
-        ? (density as ButtonGroupDensity)
-        : BUTTON_GROUP_DEFAULTS.DENSITY;
-
     const updateVariant = (variant: ButtonGroupVariant) => {
-      const normalized = normalizeVariant(variant);
+      const normalized = normalizeVariant(variant, fallbackVariant);
       // Update container class
       const variantClasses = Object.values(BUTTON_GROUP_VARIANTS);
       variantClasses.forEach(v => {
@@ -549,7 +560,7 @@ const createButtonGroup = (config: ButtonGroupConfig = {}): ButtonGroupComponent
      * @private
      */
     const updateDensity = (density: ButtonGroupDensity) => {
-      const normalized = normalizeDensity(density);
+      const normalized = normalizeDensity(density, fallbackDensity);
       // Remove existing density classes
       Object.values(BUTTON_GROUP_DENSITY).forEach(d => {
         if (d !== BUTTON_GROUP_DENSITY.DEFAULT) {
@@ -590,7 +601,7 @@ const createButtonGroup = (config: ButtonGroupConfig = {}): ButtonGroupComponent
       },
 
       setVariant(variant: ButtonGroupVariant) {
-        const normalized = normalizeVariant(variant);
+        const normalized = normalizeVariant(variant, fallbackVariant);
         if (normalized !== currentVariant) cancelPressMotion();
         updateVariant(normalized);
         return this;
@@ -610,7 +621,7 @@ const createButtonGroup = (config: ButtonGroupConfig = {}): ButtonGroupComponent
       },
 
       setDensity(density: ButtonGroupDensity) {
-        const normalized = normalizeDensity(density);
+        const normalized = normalizeDensity(density, fallbackDensity);
         if (normalized !== currentDensity) cancelPressMotion();
         updateDensity(normalized);
         return this;

@@ -116,3 +116,13 @@ export const checksReferencingFile = (
   }
   return out.sort();
 };
+
+/**
+ * Files that require `matrix:check` (and `matrix:provenance`) in both
+ * `scripts/guard-checks.ts` and `scripts/merge-evidence.ts`.
+ */
+export const isMatrixInputFile = (file: string, matrixInputs?: ReadonlySet<string>): boolean =>
+  file.startsWith("src/") ||
+  file.startsWith("conformance/") ||
+  file.startsWith("scripts/conformance/") ||
+  Boolean(matrixInputs?.has(file));

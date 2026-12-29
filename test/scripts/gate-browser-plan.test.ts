@@ -44,6 +44,16 @@ test("the planner keeps projects, cases and mixed commands, sharing identical un
   expect(browserPlan.checks.has("bun run delta")).toBe(false);
   const oldPlan = planBrowserChecks(withBrowserSpecs([jobs[0]!], scripts), readSpec);
   expect(oldPlan.checks.has("bun run alpha")).toBe(false);
+  const singleRowJobs: GuardJob[] = [
+    { check: "alpha", command: "bun run alpha", engine: "chromium", engines: ["chromium", "webkit"] },
+    ...jobs.slice(2),
+  ];
+  const singleRowPlan = planBrowserChecks(withBrowserSpecs(singleRowJobs, scripts), readSpec, {
+    shared: { chromium: 20 },
+    tagged: { webkit: 10 },
+  });
+  expect(singleRowPlan.units).toEqual(browserPlan.units);
+  expect(singleRowPlan.checks.get("bun run alpha")).toEqual(browserPlan.checks.get("bun run alpha"));
 });
 
 test("recorded Playwright units and fallback commands share one lane budget", () => {
