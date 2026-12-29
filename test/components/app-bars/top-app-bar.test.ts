@@ -646,3 +646,23 @@ describe('app bar scroll target: one target, and nothing left behind', () => {
     bySelector.destroy();
   });
 });
+
+describe('app bar type: unknown or empty values', () => {
+  const modifiers = (el: Element) => [...el.classList].filter((name) => name.startsWith('mtrl-top-app-bar--'));
+
+  test('unknown or empty type normalizes to small, at creation and on setType, with no stray modifier class', () => {
+    for (const bad of ['bogus', '']) {
+      const bar = createAppBar({ title: 'Inbox', type: bad as any });
+      expect(modifiers(bar.element)).toEqual([]);
+
+      bar.setType('large');
+      expect(modifiers(bar.element)).toEqual(['mtrl-top-app-bar--large', 'mtrl-top-app-bar--compressible']);
+
+      bar.setType(bad as any);
+      expect(modifiers(bar.element)).toEqual([]);
+      expect(bar.element.classList.contains('mtrl-top-app-bar--bogus')).toBe(false);
+      expect(bar.element.classList.contains('mtrl-top-app-bar--')).toBe(false);
+      bar.destroy();
+    }
+  });
+});

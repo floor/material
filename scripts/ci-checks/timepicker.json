@@ -1,6 +1,8 @@
 {
   "checks": [
     "carousel-iframe-drag:check",
+    "drift-822:check",
+    "forced-colors-edges-firefox:check",
     "forced-colors-edges:check",
     "form-reconnect:check",
     "material-compat:check",
@@ -8,6 +10,7 @@
     "picker-scrim-motion:check",
     "scroll-field-focus-ring:check",
     "spring-tokens:check",
+    "timepicker-capture-loss:check",
     "timepicker-dial-targets:check",
     "timepicker-dialog-targets:check",
     "timepicker-element-motion:check",
@@ -15,7 +18,9 @@
     "timepicker-inline-targets:check",
     "timepicker-input-focus-border:check",
     "timepicker-keyboard:check",
+    "timepicker-scroll-bounds:check",
     "timepicker-scroll:check",
+    "timepicker-throw:check",
     "timepicker-toggle-ripple:check"
   ]
 }

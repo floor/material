@@ -1,9 +1,42 @@
 import { expect, test } from "bun:test";
 import createDrawer, { type DrawerConfig } from "../../src/components/drawer";
 import { drawerElement } from "../../src/elements/drawer";
+import { createElementClass } from "../../src/elements/define";
+import { navigationDrawerSpec } from "../../src/elements/navigation-drawer";
 import { callbacksFixture } from "../components/callbacks.fixture";
 
 const mount = callbacksFixture();
+
+const mountDrawer = (label?: string) => {
+  window.customElements.define("m-navigation-drawer", createElementClass(navigationDrawerSpec));
+  const host = document.createElement("m-navigation-drawer");
+  host.setAttribute("headline", "Mail");
+  if (label) host.setAttribute("aria-label", label);
+  document.body.append(host);
+  const drawer = host.shadowRoot!.querySelector('[role="navigation"]')!;
+  return { host, drawer };
+};
+
+for (const state of ["absent", "empty"]) {
+  test(`the drawer name follows the headline when aria-label becomes ${state}`, () => {
+    const { host, drawer } = mountDrawer("Custom");
+    expect(drawer.getAttribute("aria-label")).toBe("Custom");
+    if (state === "absent") host.removeAttribute("aria-label");
+    else host.setAttribute("aria-label", "");
+    expect(drawer.getAttribute("aria-label")).toBe("Mail");
+    host.setAttribute("headline", "Inbox");
+    expect(drawer.getAttribute("aria-label")).toBe("Inbox");
+    host.removeAttribute("headline");
+    expect(drawer.getAttribute("aria-label")).toBe("Navigation");
+  });
+}
+
+test("an aria-label added after connection takes precedence over later drawer headlines", () => {
+  const { host, drawer } = mountDrawer();
+  host.setAttribute("aria-label", "Custom");
+  host.setAttribute("headline", "Inbox");
+  expect(drawer.getAttribute("aria-label")).toBe("Custom");
+});
 
 test("the position attribute maps the bottom placement into the factory config", () => {
   expect(drawerElement.spec.attributes?.position).toMatchObject({ type: "string", config: "position" });
