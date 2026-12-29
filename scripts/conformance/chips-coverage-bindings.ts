@@ -591,7 +591,6 @@ for (const kind of ["assist", "filter", "input", "suggestion"] as const) bindSta
 
 // Painted tokens that were fixture-gap because no entered case carried their
 // probe context. The citation is the generator's token spec, not a page section.
-// The two rest state-layer colours are declared gaps and have no row.
 function bindProbeContext(key: string, property: string, aspect: RowSpec[2], fixtureCase: string, probe: Probe, token: string, variant: string, reference?: RowSpec[8]): void {
   rows.push([key, `${property} · ${token}`, aspect, fixtureCase, probe, undefined, variant, token, reference]);
 }
@@ -604,6 +603,14 @@ bindProbeContext("m3/chips/hovered/container/elevation", "Hovered container elev
   });
 bindProbeContext("m3/chips/padding/vertical", "Padding vertical", "spacing", "assist/rest",
   { part: "label", inset: "top", relativeTo: "chip" }, "md.comp.chips.padding.vertical", "flat");
+bindProbeContext("m3/chips/padding/top", "Padding top", "spacing", "assist/rest",
+  { part: "label", inset: "top", relativeTo: "chip" }, "md.comp.chips.padding.top", "flat", {
+    value: "6dp", url, section: "Tokens & specs · md.comp.chips.padding.top", read,
+  });
+bindProbeContext("m3/chips/padding/bottom", "Padding bottom", "spacing", "assist/rest",
+  { part: "label", inset: "bottom", relativeTo: "chip" }, "md.comp.chips.padding.bottom", "flat", {
+    value: "6dp", url, section: "Tokens & specs · md.comp.chips.padding.bottom", read,
+  });
 bindProbeContext("probe/chips/label-type", "Label type", "typography", "probe/chips/rest",
   chipLabelType, "md.comp.chips.label-text.type", "assist");
 bindProbeContext("probe/chips/label", "Label type", "typography", "probe/chips/rest",

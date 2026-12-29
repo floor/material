@@ -7,7 +7,6 @@ import { snapshotGlobals, restoreGlobals } from '../../dom-globals';
 let dom: JSDOM;
 let window: JSDOM['window'];
 let document: Document;
-let originalGlobalDocument: any;
 let globals: ReturnType<typeof snapshotGlobals>;
 
 // We need to mock the modules before importing the code to test
@@ -145,7 +144,6 @@ beforeEach(() => {
   document = window.document;
   
   // Store original globals
-  originalGlobalDocument = global.document;
   globals = snapshotGlobals(["document", "window", "Element", "HTMLElement", "Event"]);
 
   // Set globals to use jsdom
@@ -377,20 +375,22 @@ describe('Core Component Module', () => {
       document.body.appendChild(enhancedComponent.element);
       
       // Spy on removeChild
+      const originalRemoveChild = document.body.removeChild;
       const removeChildSpy = mock(() => {});
       document.body.removeChild = removeChildSpy as unknown as typeof document.body.removeChild;
-      
-      // Call destroy
-      enhancedComponent.destroy();
-      
-      // Verify removeChild was called
-      expect(removeChildSpy).toHaveBeenCalledWith(enhancedComponent.element);
-      
-      // Verify event handler cleanup was called
-      expect(mockRemoveEventHandlers).toHaveBeenCalledWith(enhancedComponent.element);
-      
-      // Restore original removeChild
-      document.body.removeChild = originalGlobalDocument.body.removeChild;
+      try {
+        // Call destroy
+        enhancedComponent.destroy();
+
+        // Verify removeChild was called
+        expect(removeChildSpy).toHaveBeenCalledWith(enhancedComponent.element);
+
+        // Verify event handler cleanup was called
+        expect(mockRemoveEventHandlers).toHaveBeenCalledWith(enhancedComponent.element);
+      } finally {
+        // Restore the document's own removeChild
+        document.body.removeChild = originalRemoveChild;
+      }
     });
   });
 });

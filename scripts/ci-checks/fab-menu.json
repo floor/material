@@ -6,6 +6,7 @@
     "fab-menu-ripple:check",
     "fab-menu-shadow:check",
     "forced-colors-buttons:check",
+    "forced-colors-edges-firefox:check",
     "forced-colors-edges:check",
     "menu-pending-keys:check",
     "spring-tokens:check"

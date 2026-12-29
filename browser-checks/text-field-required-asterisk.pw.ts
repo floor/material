@@ -276,7 +276,7 @@ test("5. Icons & buttons: action button label switches with state, status icon i
         trailingIconLabel: "Show password",
         onTrailingClick: () => {
           visible = !visible;
-          pw.input.type = visible ? "text" : "password";
+          (pw.input as HTMLInputElement).type = visible ? "text" : "password";
           pw.setTrailingIcon(ICON, visible ? "Hide password" : "Show password");
         },
       });

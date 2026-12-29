@@ -5,7 +5,7 @@ export const NON_GROUP_COMMANDS = [
   // static
   "ts:check", "lint", "test:naming", "test:types", "ids:check", "public-names:check", "prefix:check", "commit-messages:check", "changelog:check", "name:check", "matrix:provenance",
   // tests
-  "bun test",
+  "bun test --isolate",
   // build, and the checks that read the built package
   "build", "dist-modules:check", "syntax:check", "typescale-defaults:check", "elements-css:check", "tokens:catalogue:check", "tooling:check", "classes:check", "ssr-comments:check", "ssr-consumer:check", "declaration-docs:check", "declaration-exports:check", "size:check", "readme:check", "notice:check", "docs-imports:check", "styles-package:check", "size",
   "adapters:size", "size:report",
@@ -32,7 +32,6 @@ export const COVERED_ALIASES: Readonly<Record<string, string>> = {
   "carousel-layout-padding:check": "carousel-layout-padding-chromium:check + both WebKit directions (GROUPS)",
   "carousel-layout-padding-webkit:check": "carousel-layout-padding-webkit-ltr:check + carousel-layout-padding-webkit-rtl:check (GROUPS)",
   "elements:check": "elements:check:a + elements:check:b (GROUPS)",
-  "keyboard-focus:check": "core:check (GROUPS)",
   "pins:check": "pins:update --check (test/build/pins-update.test.ts)",
   "references:check": "matrix:check via scripts/check-matrix-references.ts (GROUPS)",
   "ssr:check": "ssr:check:a + ssr:check:b (GROUPS)",

@@ -4,12 +4,14 @@
 // open inside a dialog closes on Escape and the dialog stays; the next Escape
 // closes the dialog. The dialog's Escape listener is on the window, after the
 // menu's on the document, and leaves a key the menu has used.
-import { beforeEach, describe, expect, test } from "bun:test";
+import { beforeEach, afterAll, describe, expect, test } from "bun:test";
 import createDialog from "../../../src/components/dialog";
 import createMenu from "../../../src/components/menu";
+import { snapshotGlobals, restoreGlobals } from "../../dom-globals";
 import { callbacksFixture, wait } from "../callbacks.fixture";
 
 const mount = callbacksFixture();
+const savedGlobals = snapshotGlobals(["HTMLDialogElement"]);
 
 // JSDOM has no showModal(), and without it `layer: "top"` falls back to the
 // default layer: stubbed on each test's window, as in modal-layer.test.ts.
@@ -22,6 +24,10 @@ beforeEach(() => {
     this.removeAttribute("open");
     setTimeout(() => this.dispatchEvent(new Event("close")), 0);
   };
+});
+
+afterAll(() => {
+  restoreGlobals(savedGlobals);
 });
 
 const escape = (target: EventTarget): KeyboardEvent => {

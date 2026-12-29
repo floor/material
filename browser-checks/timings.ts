@@ -115,6 +115,7 @@ export const reportOf = (json: Suite): Map<string, { status: string; seconds: nu
         slot.seconds += test.results.reduce((sum, result) => sum + result.duration, 0) / 1000;
         if (last && last.status !== "passed" && last.status !== "skipped") {
           slot.status = "failed";
+          // eslint-disable-next-line no-control-regex -- stripping ANSI colour codes needs ESC.
           slot.message ||= (last.error?.message ?? last.status).replace(/\x1b\[[0-9;]*m/g, "").split("\n").map((line) => line.trim()).filter(Boolean).slice(0, 2).join(" ").slice(0, 200);
         } else if (last?.status === "passed" && slot.status !== "failed") slot.status = "passed";
         found.set(file, slot);
