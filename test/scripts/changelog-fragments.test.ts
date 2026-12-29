@@ -276,9 +276,8 @@ describe("the pull request rules", () => {
   const rules = (branch: string, changes: Change[], fragments = new Map<string, string>()): string[] =>
     lintChanges({ branch, changes, fragments });
 
-  test("a src/ change needs a fragment", () => {
-    expect(rules("feat/x", [change("M", "src/components/button/button.ts")]))
-      .toEqual(["src/: a change under src/ needs one .changes/<slug>.md fragment"]);
+  test("a src/ change without a note file is no longer an error by itself", () => {
+    expect(rules("feat/x", [change("M", "src/components/button/button.ts")])).toEqual([]);
     expect(rules("feat/x", [
       change("M", "src/components/button/button.ts"),
       change("A", ".changes/button.md"),
@@ -309,9 +308,8 @@ describe("the pull request rules", () => {
       { status: "A", path: ".changes/a.md" },
       { status: "R100", from: "src/old.ts", path: "src/new.ts" },
     ]);
-    // A move out of src/ still changed src code, so it needs a fragment.
-    expect(rules("fix/x", [{ status: "R100", from: "src/old.ts", path: "docs/old.ts" }]))
-      .toEqual(["src/: a change under src/ needs one .changes/<slug>.md fragment"]);
+    // A move out of src/ is still a source change, now without a note error by itself.
+    expect(rules("fix/x", [{ status: "R100", from: "src/old.ts", path: "docs/old.ts" }])).toEqual([]);
     // A move onto CHANGELOG.md is still a direct changelog edit.
     expect(rules("fix/x", [{ status: "R100", from: "notes.md", path: "CHANGELOG.md" }]))
       .toEqual(["CHANGELOG.md: a pull request adds .changes/<slug>.md instead; only release/* branches edit CHANGELOG.md"]);
@@ -325,9 +323,7 @@ describe("the pull request rules", () => {
     // The line form writes `"src/\303\251.ts"`, which has no src/ prefix; the
     // NUL form writes the name as it is.
     expect(parseNameStatus("M\0src/é.ts\0")).toEqual([{ status: "M", path: "src/é.ts" }]);
-    expect(rules("fix/x", parseNameStatus("M\0src/é.ts\0"))).toEqual([
-      "src/: a change under src/ needs one .changes/<slug>.md fragment",
-    ]);
+    expect(rules("fix/x", parseNameStatus("M\0src/é.ts\0"))).toEqual([]);
   });
 
   test("a release pull request may add a fragment too", () => {
@@ -597,11 +593,11 @@ describe("a main release import into next", () => {
     });
   });
 
-  test("rejects an unrelated source path without a fragment", () => {
+  test("warns and stays green for an unrelated source path without a fragment or title", () => {
     fixture(({ commit, check, base, main }) => {
       const result = check(commit("sync", { ...resolved, "src/unrelated.ts": "new" }, [base, main]));
-      expect(result.exitCode).toBe(1);
-      expect(result.stderr.toString()).toContain("a change under src/ needs one .changes/<slug>.md fragment");
+      expect(result.exitCode, result.stderr.toString()).toBe(0);
+      expect(result.stdout.toString()).toContain("warning: src/ change has no .changes/ note and no pull request title");
     });
   });
 
@@ -672,6 +668,16 @@ describe("the changelog note derived from a conventional pull request title", ()
     expect(fragmentFromPullRequestTitle("feat(components): share the shell", 18).text).toBe("**Components**: share the shell (#18)");
   });
 
+  test("derives the component from changed src/ paths when the scope is elements or no component", () => {
+    expect(fragmentFromPullRequestTitle("fix(elements): keep the pressed layer", 24, ["src/components/button/button.ts"]).text)
+      .toBe("**Button**: keep the pressed layer (#24)");
+    expect(fragmentFromPullRequestTitle("fix(elements): share the shell", 25, ["src/elements/button.ts", "src/elements/menu.ts"]).text)
+      .toBe("**Components**: share the shell (#25)");
+    expect(fragmentFromPullRequestTitle("fix(elements): share the shell", 26, ["src/elements/define.ts"]).text)
+      .toBe("**Components**: share the shell (#26)");
+    expect(() => fragmentFromPullRequestTitle("fix(unknown): change", 30)).toThrow(/not a component/);
+  });
+
   test("a breaking title is Changed", () => {
     expect(fragmentFromPullRequestTitle("feat(button)!: remove the legacy size", 20).section).toBe("Changed");
     expect(fragmentFromPullRequestTitle("fix(menu)!: drop the old option", 21).section).toBe("Changed");
@@ -684,9 +690,7 @@ describe("the changelog note derived from a conventional pull request title", ()
     expect(() => fragmentFromPullRequestTitle('Revert "fix(button): undo the pressed layer"', 23)).toThrow(/not conventional/);
   });
 
-  test("refuses an unknown scope or type and enforces the 160-character bullet limit", () => {
-    expect(() => fragmentFromPullRequestTitle("fix(unknown): change", 30)).toThrow(/not a component/);
-    expect(() => fragmentFromPullRequestTitle("fix(menu): change", 30, )).not.toThrow();
+  test("refuses an unknown type and enforces the 160-character bullet limit", () => {
     expect(() => fragmentFromPullRequestTitle("wip(menu): change", 30)).toThrow(/no changelog section/);
     const prefix = "**Menu**: ";
     const suffix = " (#31)";
@@ -695,21 +699,62 @@ describe("the changelog note derived from a conventional pull request title", ()
     expect(() => fragmentFromPullRequestTitle(`fix(menu): ${exact}x`, 31)).toThrow(/160/);
   });
 
-  test("lintChanges derives a missing fragment from the title and refuses contradictory or missing titles", () => {
-    const change: Change = { status: "M", path: "src/components/button/button.ts" };
-    expect(lintChanges({ branch: "fix/button", changes: [change], fragments: new Map(), title: "fix(button): keep the pressed layer", number: 40 })).toEqual([]);
-    expect(lintChanges({ branch: "fix/button", changes: [change], fragments: new Map(), title: "Update the button", number: 40 })[0])
-      .toContain("conventional pull request title");
-    const added = new Map([[".changes/button.md", "Section: Added\n\n**Button**: keep the pressed layer (#40)"]]);
-    expect(lintChanges({ branch: "fix/button", changes: [change, { status: "A", path: ".changes/button.md" }], fragments: added, title: "fix(button): keep the pressed layer", number: 40 })[0])
-      .toContain("contradicts the pull request title's kind Fixed");
-    const fixed = new Map([[".changes/button.md", "Section: Fixed\n\n**Button**: keep the pressed layer (#40)"]]);
-    expect(lintChanges({ branch: "fix/button", changes: [change, { status: "A", path: ".changes/button.md" }], fragments: fixed, title: "fix(button): keep the pressed layer", number: 40 })).toEqual([]);
+  test("with a note file the title is not checked, and without one a bad or absent title warns and stays green", async () => {
+    const baseChangelog = [
+      "# Changelog", "", "## [Unreleased]", "", "## [3.23.18] - 2026-12-29", "", "### Fixed", "",
+      "- **Components**: An earlier fix. (#1)", "",
+      "[Unreleased]: https://github.com/floor/material/compare/v3.23.18...HEAD",
+      "[3.23.18]: https://github.com/floor/material/compare/v3.23.17...v3.23.18", "",
+    ].join("\n");
+    const cwd = mkdtempSync(join(tmpdir(), "material-title-warn-"));
+    const script = resolve(import.meta.dir, "../../scripts/changelog-fragments.ts");
+    const envBase = { ...process.env, GIT_AUTHOR_NAME: "Test", GIT_AUTHOR_EMAIL: "test@example.com", GIT_COMMITTER_NAME: "Test", GIT_COMMITTER_EMAIL: "test@example.com" };
+    const git = (...args: string[]) => {
+      const result = Bun.spawnSync(["git", ...args], { cwd, env: envBase, stdout: "pipe", stderr: "pipe" });
+      if (result.exitCode !== 0) throw new Error(`git ${args[0]}: ${result.stderr}`);
+      return result.stdout.toString().trim();
+    };
+    try {
+      git("init", "--quiet", "-b", "main");
+      writeFileSync(join(cwd, "CHANGELOG.md"), baseChangelog);
+      mkdirSync(join(cwd, "src/components/button"), { recursive: true });
+      writeFileSync(join(cwd, "src/components/button/button.ts"), "export const old = true;\n");
+      git("add", "--all"); git("commit", "-m", "base");
+      const base = git("rev-parse", "HEAD");
+      git("checkout", "-b", "fix/button");
+      writeFileSync(join(cwd, "src/components/button/button.ts"), "export const old = false;\n");
+      git("add", "--all"); git("commit", "-m", "change");
+      const head = git("rev-parse", "HEAD");
+      const check = (extra: Record<string, string> = {}) =>
+        Bun.spawnSync([process.execPath, script, "check"], { cwd, env: { ...process.env, GITHUB_EVENT_NAME: "pull_request", GITHUB_HEAD_REF: "fix/button", CHANGELOG_BASE: base, CHANGELOG_BASE_REF: "main", CHANGELOG_HEAD: head, ...extra }, stdout: "pipe", stderr: "pipe" });
+      const noTitle = check({ CHANGELOG_PR_TITLE: "", CHANGELOG_PR_NUMBER: "77" });
+      expect(noTitle.exitCode, noTitle.stderr.toString()).toBe(0);
+      expect(noTitle.stdout.toString()).toContain("warning: src/ change has no .changes/ note and no pull request title");
+      const badTitle = check({ CHANGELOG_PR_TITLE: "Update the button", CHANGELOG_PR_NUMBER: "77" });
+      expect(badTitle.exitCode, badTitle.stderr.toString()).toBe(0);
+      expect(badTitle.stdout.toString()).toContain("warning: cannot derive the note from the pull request title");
+      const goodTitle = check({ CHANGELOG_PR_TITLE: "fix(elements): keep the pressed layer", CHANGELOG_PR_NUMBER: "77" });
+      expect(goodTitle.exitCode, goodTitle.stderr.toString()).toBe(0);
+      expect(goodTitle.stdout.toString()).toContain("Section: Fixed\n\n**Button**: keep the pressed layer (#77)");
+      mkdirSync(join(cwd, ".changes"), { recursive: true });
+      writeFileSync(join(cwd, ".changes/button.md"), "Section: Added\n\n**Button**: keep the pressed layer (#77)\n");
+      git("add", "--all"); git("commit", "-m", "add note");
+      const withNote = check({ CHANGELOG_HEAD: git("rev-parse", "HEAD"), CHANGELOG_PR_TITLE: "fix(button): keep the pressed layer", CHANGELOG_PR_NUMBER: "77" });
+      expect(withNote.exitCode, withNote.stderr.toString()).toBe(0);
+      expect(withNote.stdout.toString()).toContain("the note file wins");
+      const noteBadTitle = check({ CHANGELOG_HEAD: git("rev-parse", "HEAD"), CHANGELOG_PR_TITLE: "not a conventional title", CHANGELOG_PR_NUMBER: "77" });
+      expect(noteBadTitle.exitCode, noteBadTitle.stderr.toString()).toBe(0);
+      writeFileSync(join(cwd, ".changes/button.md"), "No header\n");
+      git("add", "--all"); git("commit", "-m", "break note");
+      const malformed = check({ CHANGELOG_HEAD: git("rev-parse", "HEAD"), CHANGELOG_PR_TITLE: "fix(button): x", CHANGELOG_PR_NUMBER: "77" });
+      expect(malformed.exitCode).toBe(1);
+    } finally {
+      rmSync(cwd, { recursive: true, force: true });
+    }
   });
 });
 
-
-describe("changelog:check and release assembly derive the note from the pull request title", () => {
+describe("release assembly derives notes from first-parent pull requests", () => {
   const baseChangelog = [
     "# Changelog", "", "## [Unreleased]", "", "## [3.23.18] - 2026-12-29", "", "### Fixed", "",
     "- **Components**: An earlier fix. (#1)", "",
@@ -717,81 +762,97 @@ describe("changelog:check and release assembly derive the note from the pull req
     "[3.23.18]: https://github.com/floor/material/compare/v3.23.17...v3.23.18", "",
   ].join("\n");
   const script = resolve(import.meta.dir, "../../scripts/changelog-fragments.ts");
-  const runIn = (cwd: string, command: string[], extraEnv: Record<string, string> = {}) => {
-    const env = { ...process.env, GIT_AUTHOR_NAME: "Test", GIT_AUTHOR_EMAIL: "test@example.com", GIT_COMMITTER_NAME: "Test", GIT_COMMITTER_EMAIL: "test@example.com", ...extraEnv };
-    const result = Bun.spawnSync(command, { cwd, env, stdout: "pipe", stderr: "pipe" });
+  const runIn = (cwd: string, args: string[]) => {
+    const env = { ...process.env, GIT_AUTHOR_NAME: "Test", GIT_AUTHOR_EMAIL: "test@example.com", GIT_COMMITTER_NAME: "Test", GIT_COMMITTER_EMAIL: "test@example.com" };
+    const result = Bun.spawnSync(args, { cwd, env, stdout: "pipe", stderr: "pipe" });
     return { code: result.exitCode, stdout: result.stdout.toString(), stderr: result.stderr.toString() };
   };
-  const repo = (body: (r: { cwd: string; git: (...args: string[]) => string; base: string }) => void | Promise<void>) => {
-    const cwd = mkdtempSync(join(tmpdir(), "material-title-note-"));
+  const repo = async (body: (r: { cwd: string; git: (...args: string[]) => string }) => void | Promise<void>) => {
+    const cwd = mkdtempSync(join(tmpdir(), "material-title-assembly-"));
     const git = (...args: string[]) => {
       const result = runIn(cwd, ["git", ...args]);
       if (result.code !== 0) throw new Error(`git ${args[0]}: ${result.stderr}`);
       return result.stdout.trim();
     };
-    return (async () => {
-      try {
-        git("init", "--quiet", "-b", "main");
-        writeFileSync(join(cwd, "CHANGELOG.md"), baseChangelog);
-        mkdirSync(join(cwd, "src/components/button"), { recursive: true });
-        writeFileSync(join(cwd, "src/components/button/button.ts"), "export const old = true;\n");
-        git("add", "--all"); git("commit", "-m", "base");
-        git("tag", "v3.23.18");
-        await body({ cwd, git, base: git("rev-parse", "HEAD") });
-      } finally {
-        rmSync(cwd, { recursive: true, force: true });
-      }
-    })();
+    try {
+      git("init", "--quiet", "-b", "main");
+      writeFileSync(join(cwd, "CHANGELOG.md"), baseChangelog);
+      mkdirSync(join(cwd, "src/components/button"), { recursive: true });
+      writeFileSync(join(cwd, "src/components/button/button.ts"), "export const old = true;\n");
+      git("add", "--all"); git("commit", "-m", "base"); git("tag", "v3.23.18");
+      await body({ cwd, git });
+    } finally {
+      rmSync(cwd, { recursive: true, force: true });
+    }
+  };
+  const mergeFeature = (git: (...args: string[]) => string, title: string, change = "export const old = false;\n") => {
+    git("checkout", "-b", `feature-${Math.random().toString(36).slice(2, 7)}`, "main");
+    writeFileSync(join(git("rev-parse", "--show-toplevel"), "src/components/button/button.ts"), change);
+    git("add", "--all"); git("commit", "-m", title);
+    const branch = git("rev-parse", "--abbrev-ref", "HEAD");
+    git("checkout", "main");
+    git("merge", "--no-ff", branch, "-m", `Merge pull request #500 from fork/${branch}`, "-m", title);
   };
 
-  test("check prints the derived note and is green, and refuses a non-conventional title or a contradicting file", async () => {
-    await repo(({ cwd, git, base }) => {
-      git("checkout", "-b", "fix/button");
-      writeFileSync(join(cwd, "src/components/button/button.ts"), "export const old = false;\n");
-      git("add", "--all"); git("commit", "-m", "fix(button): keep the pressed layer");
-      const head = git("rev-parse", "HEAD");
-      const env = { GITHUB_EVENT_NAME: "pull_request", GITHUB_HEAD_REF: "fix/button", CHANGELOG_BASE: base, CHANGELOG_BASE_REF: "main", CHANGELOG_HEAD: head, CHANGELOG_PR_NUMBER: "77", CHANGELOG_PR_TITLE: "fix(button): keep the pressed layer" };
-      const green = runIn(cwd, [process.execPath, script, "check"], env);
-      expect(green.code, green.stderr).toBe(0);
-      expect(green.stdout).toContain("Section: Fixed\n\n**Button**: keep the pressed layer (#77)");
-      expect(green.stdout).toContain("note derived from the pull request title");
-      const badTitle = runIn(cwd, [process.execPath, script, "check"], { ...env, CHANGELOG_PR_TITLE: "Update the button" });
-      expect(badTitle.code).toBe(1);
-      expect(badTitle.stderr).toContain("conventional pull request title");
-      mkdirSync(join(cwd, ".changes"), { recursive: true });
-      writeFileSync(join(cwd, ".changes/button.md"), "Section: Added\n\n**Button**: keep the pressed layer (#77)\n");
-      git("add", "--all"); git("commit", "-m", "add added fragment");
-      const contradict = runIn(cwd, [process.execPath, script, "check"], { ...env, CHANGELOG_HEAD: git("rev-parse", "HEAD") });
-      expect(contradict.code).toBe(1);
-      expect(contradict.stderr).toContain("contradicts the pull request title's kind Fixed");
-      writeFileSync(join(cwd, ".changes/button.md"), "Section: Fixed\n\n**Button**: keep the pressed layer (#77)\n");
-      git("add", "--all"); git("commit", "-m", "match the title");
-      const matches = runIn(cwd, [process.execPath, script, "check"], { ...env, CHANGELOG_HEAD: git("rev-parse", "HEAD") });
-      expect(matches.code, matches.stderr).toBe(0);
-    });
-  });
-
-  test("assemble and json include notes derived from merged pull request titles", async () => {
+  test("assemble and json include a note derived from a merged first-parent title, and skip shipped numbers and branch merges", async () => {
     await repo(async ({ cwd, git }) => {
-      git("checkout", "-b", "feature");
+      // A side-branch merge inside a feature branch is not first-parent and is ignored.
+      git("checkout", "-b", "work", "main");
+      mkdirSync(join(cwd, "src/components/menu"), { recursive: true });
+      writeFileSync(join(cwd, "src/components/menu/menu.ts"), "export const m = 1;\n");
+      git("add", "--all"); git("commit", "-m", "work");
+      git("checkout", "-b", "feature", "main");
       writeFileSync(join(cwd, "src/components/button/button.ts"), "export const old = false;\n");
       git("add", "--all"); git("commit", "-m", "fix(button): keep the pressed layer");
+      git("merge", "--no-ff", "work", "-m", "Merge branch work");
       git("checkout", "main");
       git("merge", "--no-ff", "feature", "-m", "Merge pull request #500 from fork/feature", "-m", "fix(button): keep the pressed layer");
       const result = runIn(cwd, [process.execPath, script, "assemble", "3.23.19", "2026-12-29"]);
       expect(result.code, result.stderr).toBe(0);
       const changelog = await Bun.file(join(cwd, "CHANGELOG.md")).text();
-      expect(changelog).toContain("## [3.23.19] - 2026-12-29\n\n### Fixed\n\n- **Button**: keep the pressed layer (#500)");
+      expect(changelog).toContain("### Fixed\n\n- **Button**: keep the pressed layer (#500)");
+      expect(changelog).not.toContain("#501");
       const json = runIn(cwd, [process.execPath, script, "json", "3.23.19"]);
       expect(json.code, json.stderr).toBe(0);
-      const index = JSON.parse(await Bun.file(join(cwd, "changelog.json")).text()) as { entries: Array<{ type: string; component: string; summary: string; pr: number }> };
-      expect(index.entries).toContainEqual({ type: "Fixed", component: "Button", summary: "keep the pressed layer", pr: 500 });
+      const index = JSON.parse(await Bun.file(join(cwd, "changelog.json")).text()) as { entries: Array<{ component: string; pr: number }> };
+      expect(index.entries).toContainEqual(expect.objectContaining({ component: "Button", pr: 500 }));
     });
   });
 
-  test("assembly stops and names a pull request whose title cannot give a note, and a merge commit whose pull request cannot be read", async () => {
-    await repo(({ cwd, git }) => {
-      git("checkout", "-b", "feature");
+  test("a forward merge is skipped and a note number already in CHANGELOG.md is not repeated; a note file overrides the title", async () => {
+    await repo(async ({ cwd, git }) => {
+      git("checkout", "-b", "forward-merge/v3.23.18", "main");
+      mkdirSync(join(cwd, "src/components/menu"), { recursive: true });
+      writeFileSync(join(cwd, "src/components/menu/menu.ts"), "export const m = 2;\n");
+      git("add", "--all"); git("commit", "-m", "forward");
+      git("checkout", "main");
+      git("merge", "--no-ff", "forward-merge/v3.23.18", "-m", "Merge pull request #600 from floor/forward-merge/v3.23.18", "-m", "chore(release): forward-merge v3.23.18 into next");
+      // #1 is already named in the released 3.23.18 section.
+      git("checkout", "-b", "shipped", "main");
+      writeFileSync(join(cwd, "src/components/menu/menu.ts"), "export const m = 3;\n");
+      git("add", "--all"); git("commit", "-m", "fix(menu): shipped in a patch");
+      git("checkout", "main");
+      git("merge", "--no-ff", "shipped", "-m", "Merge pull request #1 from fork/shipped", "-m", "fix(menu): shipped in a patch");
+      // A note file lets a branch with an unreadable title pass.
+      git("checkout", "-b", "override", "main");
+      writeFileSync(join(cwd, "src/components/menu/menu.ts"), "export const m = 4;\n");
+      mkdirSync(join(cwd, ".changes"), { recursive: true });
+      writeFileSync(join(cwd, ".changes/override.md"), "Section: Fixed\n\n**Menu**: override note (#603)\n");
+      git("add", "--all"); git("commit", "-m", "change with note");
+      git("checkout", "main");
+      git("merge", "--no-ff", "override", "-m", "Merge pull request #603 from fork/override", "-m", "not conventional");
+      const result = runIn(cwd, [process.execPath, script, "assemble", "3.23.19", "2026-12-29"]);
+      expect(result.code, result.stderr).toBe(0);
+      const changelog = await Bun.file(join(cwd, "CHANGELOG.md")).text();
+      expect(changelog).not.toContain("#600");
+      expect(changelog).not.toContain("shipped in a patch (#1)");
+      expect(changelog).toContain("- **Menu**: override note (#603)");
+    });
+  });
+
+  test("assembly stops and names a pull request whose note cannot be derived, and a merge commit whose pull request cannot be read", async () => {
+    await repo(async ({ cwd, git }) => {
+      git("checkout", "-b", "feature", "main");
       writeFileSync(join(cwd, "src/components/button/button.ts"), "export const old = false;\n");
       git("add", "--all"); git("commit", "-m", "update");
       git("checkout", "main");
@@ -800,8 +861,8 @@ describe("changelog:check and release assembly derive the note from the pull req
       expect(badTitle.code).toBe(1);
       expect(badTitle.stderr).toContain("pull request #501");
     });
-    await repo(({ cwd, git }) => {
-      git("checkout", "-b", "feature");
+    await repo(async ({ cwd, git }) => {
+      git("checkout", "-b", "feature", "main");
       writeFileSync(join(cwd, "src/components/button/button.ts"), "export const old = false;\n");
       git("add", "--all"); git("commit", "-m", "update");
       git("checkout", "main");
