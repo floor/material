@@ -153,3 +153,38 @@ describe("a named range slider submits both ends", () => {
     expect([...submitted().keys()]).toEqual(["volume"]);
   });
 });
+
+describe("a slider starts inside its bounds", () => {
+  const started = (config: Record<string, unknown>) => {
+    const { slider, submitted } = inForm({ name: "n", ...config });
+    const handles = [...slider.element.querySelectorAll('[role="slider"]')];
+    return {
+      values: [slider.getValue(), slider.getSecondValue()],
+      announced: handles.map((handle) => Number(handle.getAttribute("aria-valuenow"))),
+      submitted: [...submitted().values()].map(Number),
+    };
+  };
+
+  test("without a value, or with one outside, it starts at the nearer end", () => {
+    for (const [config, start] of [
+      [{ min: 10, max: 50 }, 10],
+      [{ min: -50, max: -10 }, -10],
+      [{ min: 10, max: 50, value: 5 }, 10],
+      [{ max: 50, value: 80 }, 50],
+      [{ min: -50, max: 50 }, 0],
+      [{ min: 10, max: 50, value: 20 }, 20],
+    ] as const) {
+      expect(started(config)).toEqual({ values: [start, null], announced: [start], submitted: [start] });
+    }
+  });
+
+  test("a range keeps both ends inside, and in order", () => {
+    for (const [config, ends] of [
+      [{ min: 10, max: 50 }, [10, 50]],
+      [{ min: 10, max: 50, value: 0, secondValue: 90 }, [10, 50]],
+      [{ min: 10, max: 50, value: 40, secondValue: 30 }, [30, 30]],
+    ] as const) {
+      expect(started({ range: true, ...config })).toEqual({ values: [...ends], announced: [...ends], submitted: [...ends] });
+    }
+  });
+});
