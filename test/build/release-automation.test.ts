@@ -2013,7 +2013,7 @@ describe("forward-merge matrix record provenance conflicts", () => {
       await mkdir(join(work, "scripts/fixtures"), { recursive: true });
       await writeFile(join(work, baseline), '{ "pin": "base" }\n');
       Object.assign(checks, {
-        build: 'bun -e \'if (!await Bun.file("next.txt").exists() || !await Bun.file("main.txt").exists()) process.exit(1); await Bun.write("built-pin.txt", "expected")\'',
+        build: 'bun -e \'if (!await Bun.file("next.txt").exists()) process.exit(1); await Bun.write("built-pin.txt", (await Bun.file("main.txt").exists()) ? "expected" : "base")\'',
         "pins:update": `bun -e 'if (await Bun.file("built-pin.txt").text() !== (await Bun.file("${baseline}").json()).pin) { console.error("stale pin"); process.exit(1); }' --`,
         "combined-stylesheet-pins:check": "bun -e 'if (!await Bun.file(\"built-pin.txt\").exists()) process.exit(1)'",
         "styles-package:check": "bun -e 'if (!await Bun.file(\"built-pin.txt\").exists()) process.exit(1)'",
@@ -2099,6 +2099,7 @@ describe("forward-merge matrix record provenance conflicts", () => {
       if (variant === "valid-baseline") {
         if (merged.status !== "merged") throw new Error(`expected merged, got ${merged.status}: ${"detail" in merged ? merged.detail : ""}`);
         expect(await git(work, "show", `HEAD:${baseline}`)).toBe(expected);
+        expect(await Bun.file(join(work, "built-pin.txt")).text()).toBe("expected");
       } else {
         expect(merged).toMatchObject({ status: "conflict", pushed: false, detail: expect.stringContaining("stale pin") });
         expect(await git(work, "rev-parse", "HEAD")).toBe(await git(work, "rev-parse", "origin/next"));
