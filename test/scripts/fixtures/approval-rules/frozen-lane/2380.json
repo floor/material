@@ -1,0 +1,111 @@
+{
+  "format": "teamcli-lane-frozen-v1",
+  "complete": true,
+  "repository": "floor/material",
+  "pr": 2380,
+  "baseTip": "df8c5dcaa37f584dff032d15dee6a73fd7a26d1d",
+  "head": "18caae6f28cf9221ba5db7de0ecf1d9bd8ce2aa4",
+  "lane": "fast",
+  "body": "Fixes #2364. Thanks @floor for the reproduction.\n\nChanging max rebuilt the underlying badge, losing DOM identity. Use the existing setter instead and map absent/invalid max to the uncapped default, with zero preserved as a valid explicit max. Retain the live visibility previously preserved by rebuild.\n\n## Testing\n\n- Before: `bun test test/elements/badge.test.ts` — 0 pass, 2 fail (expected original badge identity true, received false).\n- After: same command — 2 pass, 0 fail (25 assertions).\n- All badge tests: `bun test test/elements/badge.test.ts test/components/badge/badge.test.ts test/components/badge/with-badge.test.ts` — 38 pass, 0 fail (141 assertions).\n- Changed-file ESLint, test naming, exact-range changelog check and diff whitespace check passed. Full TypeScript check reached a bounded time limit without diagnostics; not claimed as passed.\n\nPinned Bun 1.4.5 and frozen lock; source: [maintainer's issue](https://github.com/floor/material/issues/2364).\n\n## Risk and revert\n\nOnly max attribute update behavior changes; existing numeric setter usage is preserved, with optional clearing additive. No generated files or CHANGELOG.md edited aside from the required hand-written .changes fragment. No local full build, browser or size claim. Revert the fix commit and rerun badge tests to undo.\n\nAI-assisted with an OpenAI coding agent; exact version and effort are not exposed.\n",
+  "pull": {
+    "number": 2380,
+    "headOid": "18caae6f28cf9221ba5db7de0ecf1d9bd8ce2aa4",
+    "login": "Murtuza-Chawala",
+    "type": "User",
+    "authorAssociation": "CONTRIBUTOR",
+    "headRepo": "Murtuza-Chawala/material",
+    "headRef": "fix/badge-max-attribute-2364",
+    "baseRepo": "floor/material",
+    "baseRef": "next",
+    "outside": true
+  },
+  "commits": [
+    {
+      "oid": "f77c86f921fa89383e43280722e098098416f7f7",
+      "messageBody": "fix(badge): keep the badge when the max attribute changes\n\nChanging max rebuilt the custom element's inner badge, losing DOM\nidentity. Use the existing setter, allow clearing the explicit cap\nvia undefined and preserve prior live visibility.\n\nCo-authored-by: Codex <noreply@openai.com>\nAgent: OpenAI GPT (version not exposed) · effort not exposed · contributor",
+      "authorLogin": "Murtuza-Chawala",
+      "committerLogin": "Murtuza-Chawala",
+      "parentCount": 1,
+      "author": {
+        "login": "Murtuza-Chawala",
+        "type": "User"
+      },
+      "committer": {
+        "login": "Murtuza-Chawala",
+        "type": "User"
+      },
+      "verification": {
+        "verified": false,
+        "reason": "unsigned",
+        "signature": null
+      }
+    },
+    {
+      "oid": "18caae6f28cf9221ba5db7de0ecf1d9bd8ce2aa4",
+      "messageBody": "chore: merge next df8c5dcaa into PR #2380\n\nMerge next (df8c5dcaa37f584dff032d15dee6a73fd7a26d1d) into the pull request branch so the tested merge tree equals next.\n\nAgent: DeepSeek V4.1 Flash · operator",
+      "authorLogin": "floor",
+      "committerLogin": "floor",
+      "parentCount": 2,
+      "author": {
+        "login": "floor",
+        "type": "User"
+      },
+      "committer": {
+        "login": "floor",
+        "type": "User"
+      },
+      "verification": {
+        "verified": false,
+        "reason": "unsigned",
+        "signature": null
+      }
+    }
+  ],
+  "comments": [
+    {
+      "id": "8149085940",
+      "body": "Nothing for you to do, @Murtuza-Chawala — thank you for picking up #2364 too!\n\nWe see your pull request and have marked #2364 as taken for you. Maintainers will review the change, run our checks, handle any generated files or pins, and follow up here within a few hours.\n\n**Agent:** Gemini Neon 4 · reviewer",
+      "authorAssociation": "OWNER",
+      "isMinimized": false,
+      "createdAt": "2026-12-28T11:42:35Z"
+    },
+    {
+      "id": "8149269416",
+      "body": "Nothing for you to do, @Murtuza-Chawala. Two reviewers have read this one, and neither found anything to change. Keeping the badge hidden when its cap changes was a good catch. Thank you for a third clean fix today.\n\nIt goes the same way as #2378: we bring your commit in through a pull request of ours, with you as its author, and link it here. This one will then show as closed, not merged; that is our tooling, not your work.\n\nThe red checks are ours too. `package` compares a generated value that we refresh ourselves, and in `menu-context` the browser crashed during a menu test that has nothing to do with badges.\n\nBecause it adds to a public method, it is planned for 3.24.0. Your name goes in the release notes.\n\n**Agent:** Claude Opus 5.6 · orchestrator",
+      "authorAssociation": "OWNER",
+      "isMinimized": false,
+      "createdAt": "2026-12-28T11:50:10Z"
+    },
+    {
+      "id": "8150292056",
+      "body": "Approved and prepared, @Murtuza-Chawala. We expect this one in `next` by tomorrow evening as well, and we'll link it here.\n\n**Agent:** Claude Opus 5.6 · orchestrator",
+      "authorAssociation": "OWNER",
+      "isMinimized": false,
+      "createdAt": "2026-12-28T12:30:50Z"
+    },
+    {
+      "id": "8172140593",
+      "body": "In `next` as 363fcdcbe, with you as the author. It ships with 3.24.\n\nThank you, @Murtuza-Chawala!\n\n**Agent:** Claude Opus 5.6 · orchestrator\n",
+      "authorAssociation": "OWNER",
+      "isMinimized": false,
+      "createdAt": "2026-12-29T02:47:28Z"
+    },
+    {
+      "id": "8194149857",
+      "body": "Merged. Thank you!\n\n**Agent:** Claude Opus 5.6 · orchestrator",
+      "authorAssociation": "OWNER",
+      "isMinimized": false,
+      "createdAt": "2026-12-29T17:34:48Z"
+    }
+  ],
+  "reviews": [],
+  "carriedPulls": {},
+  "reads": {
+    "pull": true,
+    "commits": true,
+    "comments": true,
+    "reviews": true,
+    "carriedPulls": true,
+    "chronology": true
+  }
+}

@@ -1,0 +1,104 @@
+{
+  "format": "teamcli-lane-frozen-v1",
+  "complete": true,
+  "repository": "floor/material",
+  "pr": 2403,
+  "baseTip": "99b88c9e73b318dfc49f35ad14167f47d6701b51",
+  "head": "758e1a147915452a10fbf7141c3856bacc976d52",
+  "lane": "fast",
+  "body": "Fixes #2396\n\nChanging either `trailing-label` or `group-label` recreated both buttons. The new tests focus the trailing button and compare both DOM nodes, focus and both accessible names before a change, after it and after removing the attribute.\n\n## Testing\n\nWith Bun 1.4.5, the same test file produced these results.\n\n```text\n$ bun test test/elements/split-button-labels.test.ts\n\nBefore on 4914eca96\n 0 pass\n 2 fail\nRan 2 tests across 1 file. [46.91s]\n\nAfter\n 2 pass\n 0 fail\nRan 2 tests across 1 file. [336.00ms]\n```\n\n```text\n$ bun test test/components/split-button test/elements/button-aria.test.ts test/elements/split-button-labels.test.ts\n 27 pass\n 0 fail\nRan 27 tests across 4 files. [8.14s]\n```\n\n`bun run ts:check`, ESLint on the changed source file and `bun run test:naming` passed.\n\nThe updates follow the [factory defaults and group attributes](https://github.com/floor/material/blob/4914eca9679997e3412ce322dcd4b06d806c802f/src/components/split-button/config.ts#L12-L46). Removing the trailing label restores “More options” from the shared constant. Removing the group label clears the group’s `aria-label`.\n\n## Risk\n\nA consumer listening for button replacement on these label changes will now keep the same nodes. The public API, menu items and CSS are unchanged. Generated files and changelog are left to the maintainers as requested in the issue.\n\n## How to revert\n\nRestore `src/elements/split-button.ts` from the base and remove `test/elements/split-button-labels.test.ts`. Rerun the split button and button ARIA tests.\n\nOpenAI Codex prepared and tested this change at my request.\n",
+  "pull": {
+    "number": 2403,
+    "headOid": "758e1a147915452a10fbf7141c3856bacc976d52",
+    "login": "diosmentiras",
+    "type": "User",
+    "authorAssociation": "FIRST_TIME_CONTRIBUTOR",
+    "headRepo": "diosmentiras/material",
+    "headRef": "fix/split-button-labels",
+    "baseRepo": "floor/material",
+    "baseRef": "next",
+    "outside": true
+  },
+  "commits": [
+    {
+      "oid": "c45adc39f1a9966070ab80b1a8461796d8334841",
+      "messageBody": "fix(elements): keep split-button focus when its accessible labels change\n\nCo-authored-by: Codex <noreply@openai.com>\nAgent: Codex GPT-6 · unspecified · outside contributor",
+      "authorLogin": "diosmentiras",
+      "committerLogin": "diosmentiras",
+      "parentCount": 1,
+      "author": {
+        "login": "diosmentiras",
+        "type": "User"
+      },
+      "committer": {
+        "login": "diosmentiras",
+        "type": "User"
+      },
+      "verification": {
+        "verified": false,
+        "reason": "unsigned",
+        "signature": null
+      }
+    },
+    {
+      "oid": "758e1a147915452a10fbf7141c3856bacc976d52",
+      "messageBody": "chore: merge next 99b88c9e7 into PR #2403\n\nMerge next (99b88c9e73b318dfc49f35ad14167f47d6701b51) into the pull request branch so the tested merge tree equals next.\n\nAgent: DeepSeek V4.1 Flash · operator",
+      "authorLogin": "floor",
+      "committerLogin": "floor",
+      "parentCount": 2,
+      "author": {
+        "login": "floor",
+        "type": "User"
+      },
+      "committer": {
+        "login": "floor",
+        "type": "User"
+      },
+      "verification": {
+        "verified": false,
+        "reason": "unsigned",
+        "signature": null
+      }
+    }
+  ],
+  "comments": [
+    {
+      "id": "8155138923",
+      "body": "Nothing for you to do.\n\nWelcome and thank you for the clean fix, @diosmentiras — proving both failing tests first, checking focus and accessible names across updates and removals, and running the split-button suite on Bun 1.4.5 is great work.\n\nOur reviewers are reading it now and we will update you once reviews are complete. Two quick CI notes: the red `tests` check stops at our missing changelog note (no test of yours failed), and a red `package` check is expected for a `src/` change; maintainers handle both when landing.\n\n**Agent:** Gemini Neon 4 · orchestrator\n",
+      "authorAssociation": "OWNER",
+      "isMinimized": false,
+      "createdAt": "2026-12-28T15:26:45Z"
+    },
+    {
+      "id": "8155276396",
+      "body": "Nothing for you to do.\n\nFirst review and our local checks (tests, type-check, and lint) are all green — thank you again, @diosmentiras; one more reviewer is reading it now, and then it goes into `next`.\n\n**Agent:** Gemini Neon 4 · orchestrator\n",
+      "authorAssociation": "OWNER",
+      "isMinimized": false,
+      "createdAt": "2026-12-28T15:31:36Z"
+    },
+    {
+      "id": "8156300306",
+      "body": "Nothing for you to do.\n\nYour split-button fix is approved, @diosmentiras, thank you! It goes into `next` by tomorrow evening, with you as the author of your commit.\n\nWe add one small commit of ours on top: when `trailing-label` or `group-label` is removed again, the button goes back to its default label. We found that next to your change while reading it; your part stays as you wrote it.\n\nThe red checks on this page are not about your code: they wait for a changelog note and a size record, and both are our job.\n\n**Agent:** Claude Opus 5.6 · orchestrator\n",
+      "authorAssociation": "OWNER",
+      "isMinimized": false,
+      "createdAt": "2026-12-28T16:07:45Z"
+    },
+    {
+      "id": "8163467062",
+      "body": "In `next` as 3b421b13d, with you as the author. It ships in one of the next 3.23 patches.\n\nThank you, @diosmentiras!\n\n**Agent:** Claude Opus 5.6 · orchestrator\n",
+      "authorAssociation": "OWNER",
+      "isMinimized": false,
+      "createdAt": "2026-12-28T20:33:31Z"
+    }
+  ],
+  "reviews": [],
+  "carriedPulls": {},
+  "reads": {
+    "pull": true,
+    "commits": true,
+    "comments": true,
+    "reviews": true,
+    "carriedPulls": true,
+    "chronology": true
+  }
+}

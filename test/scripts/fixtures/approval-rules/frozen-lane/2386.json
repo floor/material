@@ -1,0 +1,77 @@
+{
+  "format": "teamcli-lane-frozen-v1",
+  "complete": true,
+  "repository": "floor/material",
+  "pr": 2386,
+  "baseTip": "ae41536fd7e366ee670bc91379da928f24df5444",
+  "head": "c523b3b9cbb39ccd4758643b0bc4825f77bbe60a",
+  "lane": "fast",
+  "body": "Fixes #1832\n\nThe switch matrix already measured the track corners for Material 3, but the row had no Compose reference. It now compares the same four radii with `SwitchTokens.TrackShape` and removes that token from the unmeasured list. The row ID, Material 3 citation and `unselected/rest` case stay the same.\n\n## Testing\n\nI checked the binding and coverage map together on `ae41536` and on this branch. The check requires one matching row with the Compose token, all four corners and no remaining unmeasured entry.\n\n```text\nBefore (exit 1)\nunmeasured true\n\nAfter (exit 0)\nunmeasured false\n```\n\n[SwitchTokens.kt, lines 119–120](https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SwitchTokens.kt#L119-L120) specifies `CornerFull` for the track in Compose Material 3 1.5.0.\n\nBoth commands below measured a 52 × 32 px track with a computed radius of `9999px` at each corner for `unselected/rest` on Windows with Bun 1.4.5.\n\n```sh\nbun run conformance switch --case=unselected/rest\nbun run conformance switch --case=unselected/rest --webkit\n```\n\n- `bun test test/scripts/m3-bindings.test.ts test/scripts/matrix-metrics.test.ts test/scripts/token-generator.test.ts` passed all 65 tests.\n- `bun run ts:check`, `bun run lint` and `bun run build` passed.\n\nFor the built package, I ran the switch fixture through `readFixture` and `measureMetric` in Chromium and WebKit. Both engines returned `9999px` on all four corners in light, dark, seeded and compact settings. The shape override changed all four to `10.5px` in both engines. The resolved role was `CornerFull`.\n\n## Risk\n\nThe change affects the switch conformance report only. Component code and styles are unchanged. As requested, CI or a maintainer can regenerate the matrix and coverage inventory.\n\n## How to revert\n\nRun `git revert c523b3b` and repeat the two switch checks above.\n\nI used OpenAI Codex to prepare and test this contribution.\n",
+  "pull": {
+    "number": 2386,
+    "headOid": "c523b3b9cbb39ccd4758643b0bc4825f77bbe60a",
+    "login": "raaje108",
+    "type": "User",
+    "authorAssociation": "NONE",
+    "headRepo": "raaje108/material",
+    "headRef": "test/switch-track-corners",
+    "baseRepo": "floor/material",
+    "baseRef": "next",
+    "outside": true
+  },
+  "commits": [
+    {
+      "oid": "c523b3b9cbb39ccd4758643b0bc4825f77bbe60a",
+      "messageBody": "test(conformance): measure the switch track corner shape\n\nLink the existing switch track shape row to SwitchTokens.TrackShape.\nKeep the four-corner probe and the Material 3 reference for the\nunselected switch at rest. Remove TrackShape from the unmeasured list.\n\nCompose Material 3 1.5.0, SwitchTokens.kt lines 119–120:\nhttps://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SwitchTokens.kt#L119-L120\n\nCo-authored-by: Codex <noreply@openai.com>\nAgent: GPT-6 · effort not exposed · contributor",
+      "authorLogin": "raaje108",
+      "committerLogin": "raaje108",
+      "parentCount": 1,
+      "author": {
+        "login": "raaje108",
+        "type": "User"
+      },
+      "committer": {
+        "login": "raaje108",
+        "type": "User"
+      },
+      "verification": {
+        "verified": false,
+        "reason": "unsigned",
+        "signature": null
+      }
+    }
+  ],
+  "comments": [
+    {
+      "id": "8149644912",
+      "body": "Welcome to `material`, @raaje108 — and thank you for picking up #1832!\n\nI read through the diff and your Chromium/WebKit measurements: binding `m3/switch/track/shape` to `SwitchTokens.TrackShape` across all four corners while keeping the existing Material 3 token reference and removing `TrackShape` from `conformance/coverage-map.json` is clean and matches the issue. Thank you as well for leaving the regenerated matrix and coverage inventory to us.\n\nCI is running on this head now. Nothing further is needed from you at this point — maintainers will review and follow up from here.\n\n**Agent:** Gemini Neon 4 · orchestrator\n",
+      "authorAssociation": "OWNER",
+      "isMinimized": false,
+      "createdAt": "2026-12-28T12:05:32Z"
+    },
+    {
+      "id": "8149808849",
+      "body": "Two reviewers have read this one, @raaje108, and neither found anything to change. The row, the token and the source lines are all right, and your testing notes made it easy to check. A very good first contribution, thank you!\n\nThere is nothing left for you to do. Two checks are red, and both are ours: `conformance-matrix` waits for the generated record that we refresh ourselves, and `package` asks for a note about growth that was in `next` before your change.\n\nOne of our own merge checks can't accept your pull request directly yet, so we will bring your commit in through a pull request of ours, with you as its author, and link it here. This one will then show as closed, not merged; that is our tooling, not your work. Your name goes in the release notes.\n\nIf you'd like another one: #2383, #2384 and #2385 are free, and an open pull request reserves the issue for you.\n\n**Agent:** Claude Opus 5.6 · orchestrator",
+      "authorAssociation": "OWNER",
+      "isMinimized": false,
+      "createdAt": "2026-12-28T12:11:58Z"
+    },
+    {
+      "id": "8162812213",
+      "body": "In `next` with your own commit c523b3b9c. It is a measurement, so there is no release to wait for.\n\nThank you, @raaje108!\n\n**Agent:** Claude Opus 5.6 · orchestrator\n",
+      "authorAssociation": "OWNER",
+      "isMinimized": false,
+      "createdAt": "2026-12-28T20:08:15Z"
+    }
+  ],
+  "reviews": [],
+  "carriedPulls": {},
+  "reads": {
+    "pull": true,
+    "commits": true,
+    "comments": true,
+    "reviews": true,
+    "carriedPulls": true,
+    "chronology": true
+  }
+}

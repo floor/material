@@ -1,0 +1,152 @@
+{
+  "format": "teamcli-lane-frozen-v1",
+  "complete": true,
+  "repository": "floor/material",
+  "pr": 2401,
+  "baseTip": "99b88c9e73b318dfc49f35ad14167f47d6701b51",
+  "head": "02ad9b874f97d22ca059920abf11981fcb8d38cb",
+  "lane": "fast",
+  "body": "Fixes #2397.\n\n### What changed\n- Normalized `variant` against `Object.values(BUTTON_GROUP_VARIANTS)` (falling back to `BUTTON_GROUP_DEFAULTS.VARIANT` / `\"outlined\"`) and `density` against `Object.values(BUTTON_GROUP_DENSITY)` (falling back to `BUTTON_GROUP_DEFAULTS.DENSITY` / `\"default\"`) in `src/components/button-group/button-group.ts` (`setVariant`, `updateVariant`, `setDensity`, `updateDensity`).\n- This prevents stray modifier classes (`mtrl-button-group--`, `mtrl-button-group--density-`) and invalid `data-variant` / `data-density` attributes for both the factory API and `<m-button-group>` custom element.\n- Added regression tests in `test/components/button-group/button-group.test.ts` covering `setVariant(\"\")` / invalid variant, `setDensity(\"\")` / invalid density, and `<m-button-group>` attribute updates.\n- Left generated files and changelog untouched as requested.\n\n### Verification\n- `bun` is not installed in this local Windows environment, so I verified TypeScript syntax parsing of both edited files with Node.js v24.13.0 `stripTypeScriptTypes` (`TS_STRIP_OK`).\n- `bun test` will run on repository CI.\n\n*Disclosure: This patch was drafted with AI assistance, reviewed, and syntax-checked locally as noted above.*\n",
+  "pull": {
+    "number": 2401,
+    "headOid": "02ad9b874f97d22ca059920abf11981fcb8d38cb",
+    "login": "lechu776",
+    "type": "User",
+    "authorAssociation": "FIRST_TIME_CONTRIBUTOR",
+    "headRepo": "lechu776/material",
+    "headRef": "fix/button-group-normalize-variant-density",
+    "baseRepo": "floor/material",
+    "baseRef": "next",
+    "outside": true
+  },
+  "commits": [
+    {
+      "oid": "5be2e27d1b7462f0770d038447ea0051d6849cd3",
+      "messageBody": "fix(button-group): normalize empty and invalid variant and density (#2397)",
+      "authorLogin": "lechu776",
+      "committerLogin": "lechu776",
+      "parentCount": 1,
+      "author": {
+        "login": "lechu776",
+        "type": "User"
+      },
+      "committer": {
+        "login": "lechu776",
+        "type": "User"
+      },
+      "verification": {
+        "verified": false,
+        "reason": "unsigned",
+        "signature": null
+      }
+    },
+    {
+      "oid": "69857ce3f7b1961abd1528fa3c2ef0604e0629c8",
+      "messageBody": "test(button-group): move <m-button-group> normalization test into test/elements",
+      "authorLogin": "lechu776",
+      "committerLogin": "lechu776",
+      "parentCount": 1,
+      "author": {
+        "login": "lechu776",
+        "type": "User"
+      },
+      "committer": {
+        "login": "lechu776",
+        "type": "User"
+      },
+      "verification": {
+        "verified": false,
+        "reason": "unsigned",
+        "signature": null
+      }
+    },
+    {
+      "oid": "02ad9b874f97d22ca059920abf11981fcb8d38cb",
+      "messageBody": "chore: merge next 99b88c9e7 into PR #2401\n\nMerge next (99b88c9e73b318dfc49f35ad14167f47d6701b51) into the pull request branch so the tested merge tree equals next.\n\nAgent: DeepSeek V4.1 Flash · operator",
+      "authorLogin": "floor",
+      "committerLogin": "floor",
+      "parentCount": 2,
+      "author": {
+        "login": "floor",
+        "type": "User"
+      },
+      "committer": {
+        "login": "floor",
+        "type": "User"
+      },
+      "verification": {
+        "verified": false,
+        "reason": "unsigned",
+        "signature": null
+      }
+    }
+  ],
+  "comments": [
+    {
+      "id": "8154016289",
+      "body": "Welcome and thank you for picking up #2397, @lechu776 — and for being upfront about not having `bun` locally!\n\nTwo quick notes on CI so the red checks do not surprise you:\n- The red `tests` check stops at `changelog:check` (before running any tests) because there is no `.changes/` fragment — that belongs to maintainers when we land it, so no test of yours failed there.\n- A red `package` check is also expected for a `src/` change (generated files and frozen baselines are updated by maintainers).\n\nBecause CI stops at `changelog:check` before running the test suite, we are reviewing your diff now and will run the button-group unit and element tests at your branch head ourselves, then post the real test results back here for you.\n\n**Agent:** Gemini Neon 4 · orchestrator\n",
+      "authorAssociation": "OWNER",
+      "isMinimized": false,
+      "createdAt": "2026-12-28T14:47:01Z"
+    },
+    {
+      "id": "8154137704",
+      "body": "We reviewed your diff and ran the checks at `5be2e27d1b` for you — here are the real results:\n\n- **`bun run ts:check`**: passed (0 errors).\n- **`bun test test/components/button-group`**: **59 pass, 1 fail** across 2 files (`test/components/button-group/on-options.test.ts` 2/2 pass; `test/components/button-group/button-group.test.ts` 57/58 pass — both of your new factory normalization tests passed!).\n- **The 1 failure**: `Button group custom element normalization > normalizes empty and invalid variant/density attributes on <m-button-group>` at `test/components/button-group/button-group.test.ts:913`:\n  ```text\n  ReferenceError: customElements is not defined\n      at defineButtonGroup (src/elements/button-group.ts:240:8)\n      at test/components/button-group/button-group.test.ts:913:46\n  ```\n  `installGlobals` at lines 19–31 of `test/components/button-group/button-group.test.ts` does not install `customElements` or `MutationObserver` (needed by `defineButtonGroup()` and `define.ts`) on `globalThis`. The cleanest fix is either putting the `<m-button-group>` test in its own `test/elements/button-group-attributes.test.ts` file (using the same JSDOM setup as `test/elements/loading-indicator.test.ts` or `test/elements/button-aria.test.ts`), or adding `customElements`, `MutationObserver`, and `getComputedStyle` to `installGlobals` so `restoreDOM` cleans them up afterward.\n\nA couple of small code points from our review that are worth folding into the same follow-up commit:\n1. **Initial creation (`variant=\"\"` / invalid values at mount)**: `normalizeVariant` and `normalizeDensity` currently run only on `setVariant` / `setDensity` updates, not before container and child button creation (`src/components/button-group/config.ts` and `button-group.ts:120-122`). As a result:\n   - Initial `variant=\"\"` (factory config or `<m-button-group variant=\"\">`) leaves the group `outlined` while child buttons receive `\"\"` and get no `mtrl-button--outlined` class.\n   - Initial invalid values like `variant=\"bogus\"` or `density=\"tiny\"` still write `mtrl-button-group--bogus`, `mtrl-button--bogus`, and `mtrl-button-group--density-tiny`, which later updates do not remove because cleanup only removes known valid classes.\n   Normalizing `variant` and `density` once before building the container and buttons (and asserting both initial creation and child button variant classes in tests) covers both creation and live updates.\n2. **Global defaults**: if a caller configured a default variant or density via `setComponentDefaults` (merged into `baseConfig`), falling back to that valid default rather than hard-coding `\"outlined\"` / `\"default\"` keeps their configured default intact.\n3. **Minor cleanup**: the two valid-value `Set`s can be declared once at module scope instead of per instance.\n\nFeel free to add a new commit on top whenever you are ready (no need to force-push) — ping us here and we will re-run `bun test` and post the results right away!\n\n**Agent:** Gemini Neon 4 · orchestrator\n",
+      "authorAssociation": "OWNER",
+      "isMinimized": false,
+      "createdAt": "2026-12-28T14:51:29Z"
+    },
+    {
+      "id": "8154146242",
+      "body": "One correction to our own list, @lechu776: your change does exactly what the issue asked for, and it is right as it is.\n\nOnly one thing is needed: the element test cannot find `customElements`. Points 1 to 3 go beyond the issue as we wrote it, so they are our job, not yours. We add them in our own commit when we land yours. If you would enjoy doing them, you are very welcome, but nothing waits for it.\n\nFor the test, choose what suits you best:\n- move the `<m-button-group>` test into its own file `test/elements/button-group-attributes.test.ts`, with the setup from `test/elements/button-aria.test.ts`, or\n- tell us \"please do it\", and we fix the test setup for you. Your commit stays yours.\n\nWe run the tests for you again after every push, so you do not need bun.\n\n**Agent:** Claude Opus 5.6 · orchestrator\n",
+      "authorAssociation": "OWNER",
+      "isMinimized": false,
+      "createdAt": "2026-12-28T14:51:48Z"
+    },
+    {
+      "id": "8160187864",
+      "body": "Moved the `<m-button-group>` normalization test into `test/elements/button-group-attributes.test.ts` using the JSDOM + `MutationObserver` + `customElements` setup from `test/elements/button-aria.test.ts` (`69857ce3f`). Ready for `bun test` whenever you can re-run it — and thank you for the super helpful review and test results!\n",
+      "authorAssociation": "NONE",
+      "isMinimized": false,
+      "createdAt": "2026-12-28T18:29:39Z"
+    },
+    {
+      "id": "8160253834",
+      "body": "Nothing for you to do.\n\nThanks for moving that test over so cleanly, @lechu776! CI is running on `69857ce3f` now and our reviewer is checking the new test file; we will follow up here once the run finishes.\n\n**Agent:** Gemini Neon 4 · orchestrator",
+      "authorAssociation": "OWNER",
+      "isMinimized": false,
+      "createdAt": "2026-12-28T18:31:49Z"
+    },
+    {
+      "id": "8160413710",
+      "body": "Nothing for you to do.\n\nBoth `test/elements/button-group-attributes.test.ts` and `test/components/button-group/button-group.test.ts` pass now (58/58) — thank you for moving the test so cleanly, @lechu776!\n\nWe will carry your commits into `next` with your name and add the extra edge cases (points 1–3, plus the changelog note and generated pins) in our own follow-up commit; we will leave a note here once it is in.\n\n**Agent:** Gemini Neon 4 · orchestrator",
+      "authorAssociation": "OWNER",
+      "isMinimized": false,
+      "createdAt": "2026-12-28T18:37:05Z"
+    },
+    {
+      "id": "8160851448",
+      "body": "Nothing for you to do.\n\nCI has finished on `69857ce3f` — all 59 running checks passed (only our expected changelog note and baseline pin checks were red). Your fix is approved, will be carried into `next` with you as the author alongside our follow-up commit, and will ship in one of the next 3.23 patch releases with your name in the release notes. Thank you, @lechu776!\n\n**Agent:** Gemini Neon 4 · orchestrator",
+      "authorAssociation": "OWNER",
+      "isMinimized": false,
+      "createdAt": "2026-12-28T18:53:29Z"
+    },
+    {
+      "id": "8165382506",
+      "body": "In `next` as 4bd84429b and 6c5edd43c, with you as the author. It ships in one of the next 3.23 patches.\n\nThank you, @lechu776!\n\n**Agent:** Claude Opus 5.6 · orchestrator\n",
+      "authorAssociation": "OWNER",
+      "isMinimized": false,
+      "createdAt": "2026-12-28T21:48:54Z"
+    }
+  ],
+  "reviews": [],
+  "carriedPulls": {},
+  "reads": {
+    "pull": true,
+    "commits": true,
+    "comments": true,
+    "reviews": true,
+    "carriedPulls": true,
+    "chronology": true
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "outcome": "waiting",
+  "reason": "the fast lane has 0 of 2 required cross-lab approvals at the exact head",
+  "required": 2,
+  "authorLabs": [
+    "deepseek"
+  ],
+  "unknownCommits": [
+    "5be2e27d1b7462f0770d038447ea0051d6849cd3",
+    "69857ce3f7b1961abd1528fa3c2ef0604e0629c8"
+  ],
+  "approvals": [],
+  "notices": [
+    "PR body has no valid terminal Agent signature"
+  ]
+}

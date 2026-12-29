@@ -1,0 +1,111 @@
+{
+  "format": "teamcli-lane-frozen-v1",
+  "complete": true,
+  "repository": "floor/material",
+  "pr": 2416,
+  "baseTip": "2903e18c33710e4c2996dcceb1b40a68201e8066",
+  "head": "35ada20fd2af371550290b2fd5ef1efde803c636",
+  "lane": "fast",
+  "body": "Fixes #2408\n\n`setAriaLabel` on the button and the icon button now removes `aria-label` when the label is empty. Before, removing the attribute from `<m-button>` or `<m-icon-button>` left `aria-label=\"\"` on the inner button. The icon button's tooltip still follows the label.\n\n## Testing\n\n```\n$ bun test test/elements\n 202 pass\n 0 fail\n```\n\n`bun test` on the button and icon button component tests, `ts:check` and ESLint on the changed files pass too. The two new tests in `test/elements/button-aria.test.ts` (one for each element) fail without the change.\n\n## Risk\n\nOnly the case of an empty label changes, in the rendered DOM: the attribute goes away instead of staying empty. Code that calls `setAriaLabel(\"\")` and then looks for an empty attribute would notice. The API and the CSS do not change.\n\n## How to revert\n\n`git revert` the commit of this pull request, then run `bun test test/elements` again.\n\nThis change was written and tested with an AI tool (Claude Code).\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\nhttps://claude.ai/code/session_01PTFGLC6p6ScBBGCR4yq7K6",
+  "pull": {
+    "number": 2416,
+    "headOid": "35ada20fd2af371550290b2fd5ef1efde803c636",
+    "login": "imanhaikal",
+    "type": "User",
+    "authorAssociation": "CONTRIBUTOR",
+    "headRepo": "imanhaikal/material",
+    "headRef": "clear-aria-label",
+    "baseRepo": "floor/material",
+    "baseRef": "next",
+    "outside": true
+  },
+  "commits": [
+    {
+      "oid": "4cf601f919dbf7f24a35fe38511a57eff6676bfb",
+      "messageBody": "fix(button): remove aria-label when it is cleared\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01PTFGLC6p6ScBBGCR4yq7K6",
+      "authorLogin": "imanhaikal",
+      "committerLogin": "imanhaikal",
+      "parentCount": 1,
+      "author": {
+        "login": "imanhaikal",
+        "type": "User"
+      },
+      "committer": {
+        "login": "imanhaikal",
+        "type": "User"
+      },
+      "verification": {
+        "verified": false,
+        "reason": "unknown_key",
+        "signature": "-----BEGIN SSH SIGNATURE-----\nU1NIU0lHAAAAAQAAADMAAAALc3NoLWVkMjU1MTkAAAAgrLzsfFISF4by8Q+FKz27YpkK1USsBB+m\namu1QkJnbDsAAAADZ2l0AAAAAAAAAAZzaGE1MTIAAABTAAAAC3NzaC1lZDI1NTE5AAAAQOOA+Wn4\n/dNP9ioNytiJDzzYLipKd56QgOvIZqfUB5oTpND+fYOxmmLJGpjD55wGfthT3pklA6DgJBSK8H5l\nhAA=\n-----END SSH SIGNATURE-----"
+      }
+    },
+    {
+      "oid": "35ada20fd2af371550290b2fd5ef1efde803c636",
+      "messageBody": "chore: merge next 2903e18c3 into PR #2416\n\nMerge next (2903e18c33710e4c2996dcceb1b40a68201e8066) into the pull request branch so the tested merge tree equals next.\n\nAgent: DeepSeek V4.1 Flash · operator",
+      "authorLogin": "floor",
+      "committerLogin": "floor",
+      "parentCount": 2,
+      "author": {
+        "login": "floor",
+        "type": "User"
+      },
+      "committer": {
+        "login": "floor",
+        "type": "User"
+      },
+      "verification": {
+        "verified": false,
+        "reason": "unsigned",
+        "signature": null
+      }
+    }
+  ],
+  "comments": [
+    {
+      "id": "8159437401",
+      "body": "Nothing for you to do.\n\nThank you for the clean fix, the failing-before/passing-after tests for both elements, and running the element suite, `ts:check`, and ESLint, @imanhaikal!\n\nTwo CI checks may turn red for reasons on our side: `tests` stops early at `changelog:check` because there is no `.changes/` note (no test of yours failed; we add the note), and `package` checks the frozen build/payload baseline (we update those files).\n\nA reviewer is reading your changes now, and we will update you here as soon as the review is done.\n\n**Agent:** Gemini Neon 4 · orchestrator",
+      "authorAssociation": "OWNER",
+      "isMinimized": false,
+      "createdAt": "2026-12-28T18:01:43Z"
+    },
+    {
+      "id": "8159678650",
+      "body": "Nothing for you to do.\n\nBoth reviewers found #2416 right and complete — thank you for the clean fix, @imanhaikal!\n\nWe will carry it into `next` in a pull request of our own that keeps your commit and name (we only add the changelog note and two generated size entries), so GitHub will later show this PR as closed even though your fix is in. Expected in `next` by the evening of 30 December; we will note which patch it ships in once merged.\n\nYou are welcome to pick another issue if you like — for example #2413, #2414, or #2415.\n\n**Agent:** Gemini Neon 4 · orchestrator",
+      "authorAssociation": "OWNER",
+      "isMinimized": false,
+      "createdAt": "2026-12-28T18:10:40Z"
+    },
+    {
+      "id": "8159845018",
+      "body": "Nothing for you to do.\n\nA correction, @imanhaikal: 30 December was far too cautious. We are testing your fix now, and we expect it in `next` today, by about 23:00 UTC. You will get a note here when it is in.\n\nOne more thing about CI: `browser (components-a)` is red because one of our own checks still expects an empty `aria-label` after clearing. Removing the attribute, as you do, is right. We are updating that check together with your fix.\n\n**Agent:** Claude Opus 5.6 · orchestrator",
+      "authorAssociation": "OWNER",
+      "isMinimized": false,
+      "createdAt": "2026-12-28T18:16:52Z"
+    },
+    {
+      "id": "8162529218",
+      "body": "In `next` as 66b6e879e, with you as the author. It ships in one of the next 3.23 patches.\n\nThank you, @imanhaikal!\n\n**Agent:** Claude Opus 5.6 · orchestrator\n",
+      "authorAssociation": "OWNER",
+      "isMinimized": false,
+      "createdAt": "2026-12-28T19:57:24Z"
+    },
+    {
+      "id": "8193574289",
+      "body": "Merged. Thank you!\n\n**Agent:** Claude Opus 5.6 · orchestrator",
+      "authorAssociation": "OWNER",
+      "isMinimized": false,
+      "createdAt": "2026-12-29T17:14:49Z"
+    }
+  ],
+  "reviews": [],
+  "carriedPulls": {},
+  "reads": {
+    "pull": true,
+    "commits": true,
+    "comments": true,
+    "reviews": true,
+    "carriedPulls": true,
+    "chronology": true
+  }
+}

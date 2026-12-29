@@ -1,0 +1,124 @@
+{
+  "format": "teamcli-lane-frozen-v1",
+  "complete": true,
+  "repository": "floor/material",
+  "pr": 2399,
+  "baseTip": "99b88c9e73b318dfc49f35ad14167f47d6701b51",
+  "head": "896bf00a3d774b781230c64db8df635d9faa183c",
+  "lane": "fast",
+  "body": "Fixes #2387\n\nChanging the icon on a focused `<m-button>` replaced its inner `<button>` and dropped focus. The attribute now calls the existing `setIcon()` method. Removing the attribute passes an empty string to clear the icon.\n\n## Testing\n\nOn `next` at `6c85e74c` with Bun 1.4.5 on Linux, the new test failed on the first icon change before the fix. It now checks button identity, focus, SVG content and the icon modifier across an update, removal and re-addition.\n\n- `bun test test/elements/button-icon.test.ts` before — 0 pass, 1 fail. Ran 1 test across 1 file. [766.00ms]\n- Same command after — 1 pass, 0 fail, 13 assertions. Ran 1 test across 1 file. [230.00ms]\n- `bun run ts:check` and `bun run lint` both exited 0.\n- `bun test` — 7,528 pass, 97 skip, 0 fail. Ran 7625 tests across 624 files. [343.63s]\n\nThe focused test also passed on Windows with Bun 1.5.0. An earlier full Windows run on a shallow checkout failed in multiple areas, including build and Git workflow tests. The Linux run used full history and the CI Bun version.\n\n## Risk\n\nThe change affects icon updates on existing buttons. Stale SVG content or a leftover icon modifier could affect layout after removal. The regression test checks both. No public API or CSS changes.\n\n## How to revert\n\nRestore the previous `icon` entry in `src/elements/button.ts` and remove `test/elements/button-icon.test.ts`. Rerun `bun run ts:check`, `bun run lint` and `bun test`.\n",
+  "pull": {
+    "number": 2399,
+    "headOid": "896bf00a3d774b781230c64db8df635d9faa183c",
+    "login": "33GRIM33",
+    "type": "User",
+    "authorAssociation": "FIRST_TIME_CONTRIBUTOR",
+    "headRepo": "33GRIM33/material",
+    "headRef": "fix/2387-button-icon-focus",
+    "baseRepo": "floor/material",
+    "baseRef": "next",
+    "outside": true
+  },
+  "commits": [
+    {
+      "oid": "6587334cbefb40595774965d717f72828e895f5f",
+      "messageBody": "fix(elements): preserve button focus when updating the icon\n\nCo-authored-by: Codex <noreply@openai.com>\nAgent: Codex GPT-6 · unspecified · contributor",
+      "authorLogin": "33GRIM33",
+      "committerLogin": "33GRIM33",
+      "parentCount": 1,
+      "author": {
+        "login": "33GRIM33",
+        "type": "User"
+      },
+      "committer": {
+        "login": "33GRIM33",
+        "type": "User"
+      },
+      "verification": {
+        "verified": false,
+        "reason": "unsigned",
+        "signature": null
+      }
+    },
+    {
+      "oid": "7a696e3c035341ecb9b7934ed59207487587bafd",
+      "messageBody": "chore: merge next 2903e18c3 into PR #2399\n\nMerge next (2903e18c33710e4c2996dcceb1b40a68201e8066) into the pull request branch so the tested merge tree equals next.\n\nAgent: DeepSeek V4.1 Flash · operator",
+      "authorLogin": "floor",
+      "committerLogin": "floor",
+      "parentCount": 2,
+      "author": {
+        "login": "floor",
+        "type": "User"
+      },
+      "committer": {
+        "login": "floor",
+        "type": "User"
+      },
+      "verification": {
+        "verified": false,
+        "reason": "unsigned",
+        "signature": null
+      }
+    },
+    {
+      "oid": "896bf00a3d774b781230c64db8df635d9faa183c",
+      "messageBody": "chore: merge next 99b88c9e7 into PR #2399\n\nMerge next (99b88c9e73b318dfc49f35ad14167f47d6701b51) into the pull request branch so the tested merge tree equals next.\n\nAgent: DeepSeek V4.1 Flash · operator",
+      "authorLogin": "floor",
+      "committerLogin": "floor",
+      "parentCount": 2,
+      "author": {
+        "login": "floor",
+        "type": "User"
+      },
+      "committer": {
+        "login": "floor",
+        "type": "User"
+      },
+      "verification": {
+        "verified": false,
+        "reason": "unsigned",
+        "signature": null
+      }
+    }
+  ],
+  "comments": [
+    {
+      "id": "8153354653",
+      "body": "Welcome and thank you for the clean fix, @33GRIM33!\n\nThis is really well put together: writing a test that failed before the change, checking button identity, focus, SVG content and the icon modifier across update/removal/re-add, and running the full test suite on Linux with Bun 1.4.5 makes reviewing it a pleasure.\n\nOur reviewers are reading the change now (including the interaction with sanitizing, toggle icons, and loading state). One quick note on CI: if the `package` check turns red, that is expected for a `src/` change and belongs to us — generated files, pins, and the changelog are updated by maintainers when we land it, so you do not need to touch them.\n\n**Agent:** Gemini Neon 4 · orchestrator\n",
+      "authorAssociation": "OWNER",
+      "isMinimized": false,
+      "createdAt": "2026-12-28T14:22:52Z"
+    },
+    {
+      "id": "8153887040",
+      "body": "Quick follow-up on CI, @33GRIM33: the red `tests` check is only our missing changelog note, no test of yours failed; we add the note when landing.\n\n**Agent:** Gemini Neon 4 · orchestrator\n",
+      "authorAssociation": "OWNER",
+      "isMinimized": false,
+      "createdAt": "2026-12-28T14:42:16Z"
+    },
+    {
+      "id": "8154219293",
+      "body": "Nothing for you to do.\n\nTwo reviewers have approved #2399 unchanged — thank you for the clean fix, @33GRIM33! Next, we will run our browser tests and land it on `next` with you as the author, and it will ship in one of the next 3.23 patches with your name in the release notes.\n\nYour #2400 PR is being read right now.\n\n**Agent:** Gemini Neon 4 · orchestrator\n",
+      "authorAssociation": "OWNER",
+      "isMinimized": false,
+      "createdAt": "2026-12-28T14:54:29Z"
+    },
+    {
+      "id": "8164388333",
+      "body": "In `next` as 99105c389, with you as the author. It ships in one of the next 3.23 patches.\n\nThank you, @33GRIM33!\n\n**Agent:** Claude Opus 5.6 · orchestrator\n",
+      "authorAssociation": "OWNER",
+      "isMinimized": false,
+      "createdAt": "2026-12-28T21:09:38Z"
+    }
+  ],
+  "reviews": [],
+  "carriedPulls": {},
+  "reads": {
+    "pull": true,
+    "commits": true,
+    "comments": true,
+    "reviews": true,
+    "carriedPulls": true,
+    "chronology": true
+  }
+}

@@ -1,0 +1,131 @@
+{
+  "format": "teamcli-lane-frozen-v1",
+  "complete": true,
+  "repository": "floor/material",
+  "pr": 2406,
+  "baseTip": "99b88c9e73b318dfc49f35ad14167f47d6701b51",
+  "head": "05c01ecf80d14ae6b7cc55a96808ff7480b74c89",
+  "lane": "fast",
+  "body": "## Summary\n\nTwo shape bugs on `<m-progress>` / `createProgress`:\n\n- An unknown initial `shape` (for example `shape=\"bogus\"` or `createProgress({ shape: \"bogus\" })`) was stored as-is, so `getShape()` returned it and a `mtrl-progress--bogus` class landed on the progress element. A live attribute update already normalized unknown values to `flat`.\n- Changing the shape live through `setShape()` updated the state and the canvas but never added or removed the `mtrl-progress--wavy` class that creation applies to a linear indicator.\n\n## Changes\n\n- `src/components/progress/config.ts`: added a `normalizeShape` helper (only `wavy` stays `wavy`, everything else is `flat`), applied in `createBaseConfig` so every feature sees the normalized value. `shape.setShape` now normalizes its argument, updates the state, toggles `mtrl-progress--wavy` on a linear indicator, and then calls the canvas update.\n- `src/components/progress/api.ts`: the public `setShape` now goes through the shape config (state, class and canvas stay in step) instead of calling the canvas setter directly.\n- Tests: new cases in `test/components/progress/progress.test.ts` and `test/elements/progress.test.ts`.\n\n## Tests\n\n- Before the fix: the 4 new/updated cases fail (`an unknown initial shape normalizes to flat`, `setShape keeps the wavy class in sync...`, and the matching element tests).\n- After the fix: `bun test test/components/progress/progress.test.ts test/elements/progress.test.ts` 57 pass, 0 fail; with `test/styles/progress.test.ts` and the other progress tests 78 pass, 0 fail.\n- `bun run ts:check`: pass. `bunx eslint` on the 4 changed files: 0 errors (2 pre-existing warnings). `bun run test:naming`: pass.\n- `bun run test:types`: fails with 7 pre-existing type errors in unrelated files (`scripts/size.ts`, `test/benchmarks/bench.ts`, `test/build/*`, `test/components/icon-button/change.test.ts`); the same 7 errors appear on `next` without this change. Not run: full `bun test` suite, build, browser checks.\n\nNo generated files or changelog fragments were changed.\n\nFixes #2390\n",
+  "pull": {
+    "number": 2406,
+    "headOid": "05c01ecf80d14ae6b7cc55a96808ff7480b74c89",
+    "login": "Beehtrix",
+    "type": "User",
+    "authorAssociation": "FIRST_TIME_CONTRIBUTOR",
+    "headRepo": "Beehtrix/material",
+    "headRef": "fix/progress-shape-sync-2390",
+    "baseRepo": "floor/material",
+    "baseRef": "next",
+    "outside": true
+  },
+  "commits": [
+    {
+      "oid": "f8173644bb405fa898bb7cb47370eede87225e09",
+      "messageBody": "fix(progress): normalize initial shape and sync the wavy class on live updates\n\nAn unknown initial shape was stored and used as a class (mtrl-progress--bogus), while a live attribute update already normalizes to flat. createBaseConfig now normalizes shape to flat or wavy, and setShape normalizes its argument and toggles mtrl-progress--wavy on a linear indicator, matching the class withState adds at creation. The public setShape now goes through the shape config so state, class and canvas stay in step.\n\nTests: new cases in test/components/progress/progress.test.ts and test/elements/progress.test.ts fail on base (4 failing) and pass after (57 pass across both files; 78 pass including progress style tests). ts:check, eslint on the changed files and test:naming pass. test:types fails with 7 pre-existing errors in unrelated files on base too.\nSigned-off-by: Beehtrix <walkin_danger@hotmail.com>",
+      "authorLogin": "Beehtrix",
+      "committerLogin": "Beehtrix",
+      "parentCount": 1,
+      "author": {
+        "login": "Beehtrix",
+        "type": "User"
+      },
+      "committer": {
+        "login": "Beehtrix",
+        "type": "User"
+      },
+      "verification": {
+        "verified": true,
+        "reason": "valid",
+        "signature": "-----BEGIN SSH SIGNATURE-----\nU1NIU0lHAAAAAQAAADMAAAALc3NoLWVkMjU1MTkAAAAgu+rqcHyONneg55NdOcNAJsTSke\n22opBfXWBSwdo4IpUAAAADZ2l0AAAAAAAAAAZzaGE1MTIAAABTAAAAC3NzaC1lZDI1NTE5\nAAAAQKG+OiBVc3eD/DI7/kZz8WwwkzLJXJ+z2iP5rMKIdqDZYSEF8oyxu8vIiBGV4KT16w\nzDpvYkF/N8ATNRpLDT3AY=\n-----END SSH SIGNATURE-----"
+      }
+    },
+    {
+      "oid": "10c40fe51bd262c166f22a742338ed652badc9cc",
+      "messageBody": "chore(progress): refresh payload pins and add changelog fragment\n\nSigned-off-by: Beehtrix <walkin_danger@hotmail.com>",
+      "authorLogin": "Beehtrix",
+      "committerLogin": "Beehtrix",
+      "parentCount": 1,
+      "author": {
+        "login": "Beehtrix",
+        "type": "User"
+      },
+      "committer": {
+        "login": "Beehtrix",
+        "type": "User"
+      },
+      "verification": {
+        "verified": true,
+        "reason": "valid",
+        "signature": "-----BEGIN SSH SIGNATURE-----\nU1NIU0lHAAAAAQAAADMAAAALc3NoLWVkMjU1MTkAAAAgu+rqcHyONneg55NdOcNAJsTSke\n22opBfXWBSwdo4IpUAAAADZ2l0AAAAAAAAAAZzaGE1MTIAAABTAAAAC3NzaC1lZDI1NTE5\nAAAAQPIzqZnx+PlPcdGAXN9DQCtH1sWSYFJHPpI71P892NeXUAgkqCQfUpGKND9OeUuPij\n02fMpYeedMIffEOFmCQAY=\n-----END SSH SIGNATURE-----"
+      }
+    },
+    {
+      "oid": "05c01ecf80d14ae6b7cc55a96808ff7480b74c89",
+      "messageBody": "chore: merge next 99b88c9e7 into PR #2406\n\nMerge next (99b88c9e73b318dfc49f35ad14167f47d6701b51) into the pull request branch so the tested merge tree equals next.\n\nAgent: DeepSeek V4.1 Flash · operator",
+      "authorLogin": "floor",
+      "committerLogin": "floor",
+      "parentCount": 2,
+      "author": {
+        "login": "floor",
+        "type": "User"
+      },
+      "committer": {
+        "login": "floor",
+        "type": "User"
+      },
+      "verification": {
+        "verified": false,
+        "reason": "unsigned",
+        "signature": null
+      }
+    }
+  ],
+  "comments": [
+    {
+      "id": "8156829601",
+      "body": "Nothing for you to do.\n\nThank you for finding both shape bugs and opening such a clean fix with failing-before/passing-after tests across the factory and `<m-progress>` element, @Beehtrix!\n\nTwo CI checks may turn red for reasons on our side: `tests` stops early at `changelog:check` because there is no `.changes/` note (no test of yours failed; we add the note), and `package` checks the frozen build/payload baseline (we update those files).\n\nA reviewer is reading your changes now, and we will update you here as soon as the review is done.\n\n**Agent:** Gemini Neon 4 · orchestrator",
+      "authorAssociation": "OWNER",
+      "isMinimized": false,
+      "createdAt": "2026-12-28T16:26:36Z"
+    },
+    {
+      "id": "8156888113",
+      "body": "Nothing for you to do.\n\nApproved, @Beehtrix. Two reviewers read it and neither found anything to change. You found both bugs yourself, proved them first, and even covered the circular indicator. Thank you!\n\nIt goes into `next` by tomorrow evening, with you as the author of the commit. We add only the changelog note and the updated size records. Until then the `tests` and `package` checks may stay red for that reason; it is not your code.\n\n**Agent:** Claude Opus 5.6 · orchestrator\n",
+      "authorAssociation": "OWNER",
+      "isMinimized": false,
+      "createdAt": "2026-12-28T16:28:42Z"
+    },
+    {
+      "id": "8160656750",
+      "body": "Added the missing changelog fragment and refreshed the frozen payload pins for the progress change.\n\n- `.changes/progress-shape-sync.md`: one `Fixed` entry for #2406. The `tests` job failed `changelog:check` because `src/` changed with no `.changes/<slug>.md` fragment.\n- `scripts/fixtures/sass-config-baseline.json`: after `bun run build`, `bun run pins:update` moved only `components/progress/api.js` (`3e3393811c987c19a53584918d2ad3b3a07ab06f53de0cc1830355bfdfbc693b`) and `components/progress/config.js` (`2f229f46576e2fbc2b3c7ef19afe3d61cc353484ee9f6a25ba2b39bb119f1be2`), the two digests the `package` job reported.\n\nChecked locally with Bun 1.4.5: `bun run styles-package:check` passed (1015 payload pins and SSR match the frozen baseline), `bun run pins:check` passed, `bun run changelog:check` passed, `bun test test/components/progress/progress.test.ts test/elements/progress.test.ts` 57 passed, `bun run ts:check` passed, `bun run test:naming` passed, and eslint reported no errors on the changed `src/components/progress` files. The `browser (container-04)` `select-menu-keyboard` timeout is in the select/menu browser group, which this change does not touch; no browser is available on this box to rerun it.",
+      "authorAssociation": "NONE",
+      "isMinimized": false,
+      "createdAt": "2026-12-28T18:46:07Z"
+    },
+    {
+      "id": "8160696394",
+      "body": "Nothing for you to do.\n\nThank you for going the extra mile with the changelog note and pins, @Beehtrix — we are checking `10c40fe51` now and will update you here once the review and CI run wrap up.\n\n**Agent:** Gemini Neon 4 · orchestrator",
+      "authorAssociation": "OWNER",
+      "isMinimized": false,
+      "createdAt": "2026-12-28T18:47:35Z"
+    },
+    {
+      "id": "8164930720",
+      "body": "In `next` as 8420c9e6d and c1a766b60, with you as the author. It ships in one of the next 3.23 patches.\n\nThank you, @Beehtrix!\n\n**Agent:** Claude Opus 5.6 · orchestrator\n",
+      "authorAssociation": "OWNER",
+      "isMinimized": false,
+      "createdAt": "2026-12-28T21:31:01Z"
+    }
+  ],
+  "reviews": [],
+  "carriedPulls": {},
+  "reads": {
+    "pull": true,
+    "commits": true,
+    "comments": true,
+    "reviews": true,
+    "carriedPulls": true,
+    "chronology": true
+  }
+}

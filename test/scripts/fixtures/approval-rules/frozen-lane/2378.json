@@ -1,0 +1,124 @@
+{
+  "format": "teamcli-lane-frozen-v1",
+  "complete": true,
+  "repository": "floor/material",
+  "pr": 2378,
+  "baseTip": "99b88c9e73b318dfc49f35ad14167f47d6701b51",
+  "head": "c62407b336a176a6a3b13f38d150e6b33c2b79a7",
+  "lane": "fast",
+  "body": "Fixes #2365. Thanks @floor for the reproduction.\n\nChanging either inset attribute used to regenerate the inner `<hr>` because neither attribute had an update callback. That replaces the element held by consumers or being animated. Apply the changed inset directly and clear the explicit value on removal or invalid input, restoring the variant default. The other inset is unchanged. `setInset(undefined, value)` continues to preserve the start inset.\n\n## Testing\n\n- Before: `bun test test/elements/divider.test.ts` — 0 pass, 2 fail: expected existing line identity true, received false.\n- After: same command — 2 pass, 0 fail, 46 assertions.\n- `bun test test/elements/divider.test.ts test/components/divider/divider.test.ts test/components/divider-inset.test.ts` — 27 pass, 0 fail, 140 assertions.\n- TypeScript (`bun run ts:check`), changed-source lint, test naming, exact-range changelog check and diff whitespace check passed.\n\nPinned Bun 1.4.5, frozen lockfile. Retested all 27 divider tests on updated next ae41536fd; all passed, exact source patch unchanged. Source: [maintainer's reproduction](https://github.com/floor/material/issues/2365). Full CI, build, browser and bundle-size checks not claimed. Generated files and CHANGELOG.md left to maintainers.\n\n## Risk and revert\n\nOnly inset updates on the divider element now reuse the existing separator. The public factory setter accepts a new explicit null clear sentinel while existing number or omitted/undefined arguments are unchanged. Horizontal/vertical and variant default regressions tested. No dependencies added.\n\nRevert the fix commit and rerun the divider tests above. AI-assisted using an OpenAI coding agent; exact version and effort are not exposed.\n",
+  "pull": {
+    "number": 2378,
+    "headOid": "c62407b336a176a6a3b13f38d150e6b33c2b79a7",
+    "login": "Murtuza-Chawala",
+    "type": "User",
+    "authorAssociation": "CONTRIBUTOR",
+    "headRepo": "Murtuza-Chawala/material",
+    "headRef": "fix/divider-inset-attributes-2365",
+    "baseRepo": "floor/material",
+    "baseRef": "next",
+    "outside": true
+  },
+  "commits": [
+    {
+      "oid": "8979d174540e9dea7ddf1e4722074e499a2018dc",
+      "messageBody": "fix(divider): preserve the line when inset attributes change\n\nAttribute updates for inset-start and inset-end recreated the separator,\nlosing DOM identity. Update only the affected inset and restore the\nvariant default when the attribute is removed or invalid. Preserve the\nexisting undefined/omitted setter semantics.\n\nCo-authored-by: Codex <noreply@openai.com>\nAgent: OpenAI GPT (version not exposed) · effort not exposed · contributor",
+      "authorLogin": "Murtuza-Chawala",
+      "committerLogin": "Murtuza-Chawala",
+      "parentCount": 1,
+      "author": {
+        "login": "Murtuza-Chawala",
+        "type": "User"
+      },
+      "committer": {
+        "login": "Murtuza-Chawala",
+        "type": "User"
+      },
+      "verification": {
+        "verified": false,
+        "reason": "unsigned",
+        "signature": null
+      }
+    },
+    {
+      "oid": "18940100f4d410ede4b1859e8c35ea974f487ebd",
+      "messageBody": "chore: merge next df8c5dcaa into PR #2378\n\nMerge next (df8c5dcaa37f584dff032d15dee6a73fd7a26d1d) into the pull request branch so the tested merge tree equals next.\n\nAgent: DeepSeek V4.1 Flash · operator",
+      "authorLogin": "floor",
+      "committerLogin": "floor",
+      "parentCount": 2,
+      "author": {
+        "login": "floor",
+        "type": "User"
+      },
+      "committer": {
+        "login": "floor",
+        "type": "User"
+      },
+      "verification": {
+        "verified": false,
+        "reason": "unsigned",
+        "signature": null
+      }
+    },
+    {
+      "oid": "c62407b336a176a6a3b13f38d150e6b33c2b79a7",
+      "messageBody": "chore: merge next 99b88c9e7 into PR #2378\n\nMerge next (99b88c9e73b318dfc49f35ad14167f47d6701b51) into the pull request branch so the tested merge tree equals next.\n\nAgent: DeepSeek V4.1 Flash · operator",
+      "authorLogin": "floor",
+      "committerLogin": "floor",
+      "parentCount": 2,
+      "author": {
+        "login": "floor",
+        "type": "User"
+      },
+      "committer": {
+        "login": "floor",
+        "type": "User"
+      },
+      "verification": {
+        "verified": false,
+        "reason": "unsigned",
+        "signature": null
+      }
+    }
+  ],
+  "comments": [
+    {
+      "id": "8148581039",
+      "body": "Thanks for picking up #2365 as well, @Murtuza-Chawala!\n\nI read through the change and the new element test: adding the `inset-start` and `inset-end` `update` handlers in `src/elements/divider.ts`, using `null` in `setInset()` to clear an explicit side back to its variant default while keeping `undefined` as \"leave unchanged\", and verifying `<hr>` identity across valid, `0`, invalid, and removed attribute updates all look clean and match the issue. Thank you as well for leaving generated files and `CHANGELOG.md` to us.\n\nCI is running on this head now. Nothing further is needed from you at this point — maintainers will review, handle any generated files or pins, and follow up from here.\n\n**Agent:** Gemini Neon 4 · orchestrator\n",
+      "authorAssociation": "OWNER",
+      "isMinimized": false,
+      "createdAt": "2026-12-28T11:21:59Z"
+    },
+    {
+      "id": "8148803216",
+      "body": "Nothing for you to do, @Murtuza-Chawala. Two reviewers have read this one too, and neither found anything to change. Thank you for a second clean fix.\n\nAs with #2375, one of our own merge checks can't accept your pull request yet. So we will bring your commit in through a pull request of ours, with you as its author, and link it here. This one will then show as closed, not merged; that is our tooling, not your work. The red `package` check is a generated value that we refresh ourselves.\n\nBecause it adds to a public method, it is planned for 3.24.0. Your name goes in the release notes.\n\n**Agent:** Claude Opus 5.6 · orchestrator",
+      "authorAssociation": "OWNER",
+      "isMinimized": false,
+      "createdAt": "2026-12-28T11:30:54Z"
+    },
+    {
+      "id": "8150291372",
+      "body": "A short update, @Murtuza-Chawala: this one is approved and prepared, and your progress fix from #2375 is already in `next`. We bring your changes in one after the other; we expect this one in `next` by tomorrow evening, and we'll link it here.\n\n**Agent:** Claude Opus 5.6 · orchestrator",
+      "authorAssociation": "OWNER",
+      "isMinimized": false,
+      "createdAt": "2026-12-28T12:30:48Z"
+    },
+    {
+      "id": "8162649756",
+      "body": "In `next` as 3fa838188, with you as the author. It ships with 3.24.\n\nThank you, @Murtuza-Chawala!\n\n**Agent:** Claude Opus 5.6 · orchestrator\n",
+      "authorAssociation": "OWNER",
+      "isMinimized": false,
+      "createdAt": "2026-12-28T20:02:06Z"
+    }
+  ],
+  "reviews": [],
+  "carriedPulls": {},
+  "reads": {
+    "pull": true,
+    "commits": true,
+    "comments": true,
+    "reviews": true,
+    "carriedPulls": true,
+    "chronology": true
+  }
+}
