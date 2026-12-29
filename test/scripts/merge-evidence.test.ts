@@ -2649,7 +2649,7 @@ describe("merge evidence", () => {
           return Response.json({ number: 2353, state: "closed", pull_request: {} });
         }
         return defaultMockHandler({
-          pullResponses: () => Response.json({ ...clone(fixture.pull), title: "fix(chip): cherry-pick guard (#2353)", body: "" }),
+          pullResponses: () => Response.json({ ...clone(fixture.pull), title: "fix(chip): cherry-pick guard (#2353)", body: "", labels: [{ name: "no-backport" }] }),
           openPullsResponse: () => Response.json([clone(fixture.pull), { ...openOutside, body: "Fixes #2353" }]),
         })(req, url);
       },
