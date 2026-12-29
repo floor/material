@@ -1,0 +1,32 @@
+{
+  "steps": [
+    { "gate": "build", "check": "build" },
+    { "gate": "static", "check": "lint" },
+    { "gate": "static", "check": "ts:check" },
+    { "gate": "static", "check": "test:naming" },
+    { "gate": "static", "check": "test:types" },
+    { "gate": "static", "check": "ids:check" },
+    { "gate": "static", "check": "public-names:check" },
+    { "gate": "static", "check": "prefix:check" },
+    { "gate": "static", "check": "name:check" },
+    { "gate": "static", "check": "matrix:provenance" },
+    { "gate": "static", "check": "commit-messages:check" },
+    { "gate": "static", "check": "changelog:check" },
+    { "gate": "static", "check": "bun run scripts/generate-adapters.ts --check" },
+    { "gate": "tests", "check": "bun test" },
+    { "gate": "package", "check": "tooling:check" },
+    { "gate": "package", "check": "dist-modules:check" },
+    { "gate": "package", "check": "syntax:check" },
+    { "gate": "package", "check": "elements-css:check" },
+    { "gate": "package", "check": "ssr-comments:check" },
+    { "gate": "package", "check": "ssr-consumer:check" },
+    { "gate": "package", "check": "size:check" },
+    { "gate": "package", "check": "styles-package:check" },
+    { "gate": "package", "check": "readme:check" },
+    { "gate": "package", "check": "docs-imports:check" },
+    { "gate": "package", "check": "declaration-docs:check" },
+    { "gate": "package", "check": "declaration-exports:check" },
+    { "gate": "package", "check": "combined-stylesheet-pins:check" },
+    { "gate": "package", "check": "size:report" }
+  ]
+}

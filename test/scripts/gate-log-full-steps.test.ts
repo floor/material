@@ -65,10 +65,10 @@ function makeEvalInput(comments: Array<{ id: number; body: string }>, baseRef: "
     branchTip: NEXT,
     changedFiles: ["scripts/outside-thanks.ts"],
     commits: [{ sha: HEAD, commit: { message: "feat(ci): test\n\nAgent: DeepSeek V4.1 Flash · implementer" } }],
-    comments: comments.map(c => ({ id: c.id, body: c.body, user: { login: "floor" }, created_at: "2026-12-29T00:00:00Z" })),
+    comments: comments.map(c => ({ id: c.id, body: c.body, user: { login: "floor" }, author_association: "OWNER", created_at: "2026-12-29T00:00:00Z" })),
     reviews: [
-      { id: 1, state: "APPROVED", commit_id: HEAD, body: "LGTM\n\n**Agent:** Claude Opus 5.6 · reviewer", user: { login: "floor" }, submitted_at: "2026-12-29T00:01:00Z" },
-      { id: 2, state: "APPROVED", commit_id: HEAD, body: "LGTM\n\n**Agent:** Gemini Neon 4 · reviewer", user: { login: "floor" }, submitted_at: "2026-12-29T00:02:00Z" },
+      { id: 1, state: "APPROVED", commit_id: HEAD, body: "LGTM\n\n**Agent:** Claude Opus 5.6 · reviewer", user: { login: "floor" }, author_association: "OWNER", submitted_at: "2026-12-29T00:01:00Z" },
+      { id: 2, state: "APPROVED", commit_id: HEAD, body: "LGTM\n\n**Agent:** Gemini Neon 4 · reviewer", user: { login: "floor" }, author_association: "OWNER", submitted_at: "2026-12-29T00:02:00Z" },
     ],
     compare: async () => ({ status: "ahead" }),
     run: async () => null,

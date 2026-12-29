@@ -299,21 +299,16 @@ export function collectStyleImporters(
   return importers;
 }
 
+const GATE_FULL_STEPS = (JSON.parse(
+  readFileSync(join(import.meta.dir, "gate-full-steps.json"), "utf8"),
+) as { steps: readonly { gate: "build" | "static" | "tests" | "package"; check: string }[] }).steps;
+
 const ALWAYS_CHECKS: readonly { check: string; reason: string }[] = [
-  { check: "build", reason: "always (first)" },
-  { check: "lint", reason: "always" },
-  { check: "ts:check", reason: "always" },
-  { check: "test:naming", reason: "always" },
-  { check: "test:types", reason: "always" },
-  { check: "tooling:check", reason: "always" },
-  { check: "size:check", reason: "always" },
-  { check: "ids:check", reason: "always" },
-  { check: "public-names:check", reason: "always" },
-  { check: "prefix:check", reason: "always" },
-  { check: "commit-messages:check", reason: "always" },
-  { check: "changelog:check", reason: "always" },
+  ...GATE_FULL_STEPS.map(({ check }) => ({
+    check: check === "bun test" ? "bun test --isolate" : check,
+    reason: check === "build" ? "always (first)" : "always",
+  })),
   { check: "bun test --isolate test/build", reason: "always" },
-  { check: "bun run scripts/generate-adapters.ts --check", reason: "always" },
 ];
 
 /**
@@ -800,8 +795,16 @@ const STATIC_CHECKS: ReadonlySet<string> = new Set([
   "commit-messages:check",
   "changelog:check",
   "matrix:provenance",
+  "name:check",
   "scripts/generate-adapters.ts --check",
+  ...GATE_FULL_STEPS
+    .filter(({ gate }) => gate === "static")
+    .map(({ check }) => (check.startsWith("bun run ") ? check.slice("bun run ".length) : check)),
 ]);
+
+for (const { gate, check } of GATE_FULL_STEPS) {
+  if (gate === "package") (PACKAGE_CHECKS as Set<string>).add(check);
+}
 
 /** Known non-`:check` scripts that are runnable guard checks. */
 const KNOWN_CHECK_SCRIPTS: ReadonlySet<string> = new Set([

@@ -155,11 +155,14 @@ const fullReleaseLog = (options: {
 }): string => {
   const comparison = { base: options.base, branch: options.branch ?? "main", head: options.head };
   const scripts = options.scripts ?? PACKAGE_SCRIPTS;
-  const jobs = withFullGroups(
-    expectedCoverageJobs(options.changedFiles, comparison, { baseScripts: scripts, headScripts: scripts }),
-    comparison,
-    scripts,
-  );
+  const jobs = [
+    ...withFullGroups(
+      expectedCoverageJobs(options.changedFiles, comparison, { baseScripts: scripts, headScripts: scripts }),
+      comparison,
+      scripts,
+    ),
+    ...(comparison.branch === "next" ? [{ check: "bun test --isolate", command: "bun test --isolate", engine: null }] : []),
+  ];
   const records: RunRecord[] = [...new Set(jobs.map(job => job.command))]
     .map(command => ({ command, exitCode: 0, seconds: 1 }));
   return renderGateLog({
@@ -2152,7 +2155,7 @@ describe("merge evidence", () => {
     //    one approval = still waiting; two approvals from same lab = still waiting; two distinct labs = satisfied.
     const teamCommit = clone(fixture.commits[0]);
     const fastGate = clone(fixture.comments[0]);
-    fastGate.body = fastGate.body.replace("Lane: core", "Lane: fast");
+    fastGate.body = appendCoverageRows(fastGate.body.replace("Lane: core", "Lane: fast"), ["docs/note.md"]);
     const geminiSign1 = { ...clone(fixture.comments[1]), id: 5001, body: `Approve at ${fixture.head}\n\n**Agent:** Gemini Neon 4 · reviewer` };
     const geminiSign2 = { ...clone(fixture.comments[1]), id: 5002, created_at: "2026-12-20T13:10:00Z", body: `Approve at ${fixture.head}\n\n**Agent:** Gemini Pro 3 · reviewer` };
     const grokSign = { ...clone(fixture.comments[2]), id: 5003, body: `Approve at ${fixture.head}\n\n**Agent:** Grok 4.7 · reviewer` };
@@ -2313,7 +2316,7 @@ describe("merge evidence", () => {
       head: { ref: "fix-typo", sha: outsideCommit.sha, repo: { full_name: "alice-contributor/material" } },
     };
     const fastComments = clone(fixture.comments).map((comment: { body: string }, index: number) =>
-      index === 0 ? { ...comment, body: comment.body.replace("Lane: core", "Lane: fast") } : comment,
+      index === 0 ? { ...comment, body: appendCoverageRows(comment.body.replace("Lane: core", "Lane: fast"), ["docs/note.md"]) } : comment,
     );
 
     // Fast lane with only 1 cross-lab sign is pending (needs 2 when carrying an outside commit).

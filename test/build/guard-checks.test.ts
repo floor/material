@@ -142,26 +142,17 @@ const workflowInvokedCheckScripts = (repo: string): string[] => {
   return [...found].sort();
 };
 
+const ALWAYS_STEP_CHECKS = [
+  ...(JSON.parse(readFileSync("scripts/gate-full-steps.json", "utf8")) as { steps: readonly { check: string }[] }).steps
+    .map(({ check }) => (check === "bun test" ? "bun test --isolate" : check)),
+  "bun test --isolate test/build",
+];
+
 describe("scripts/guard-checks.ts", () => {
   test("always puts build first and includes the core gates on a docs-only diff", () => {
     const selected = pick(["AGENTS.md"]);
     const names = selected.map((e) => e.check);
-    expect(names).toEqual([
-      "build",
-      "lint",
-      "ts:check",
-      "test:naming",
-      "test:types",
-      "tooling:check",
-      "size:check",
-      "ids:check",
-      "public-names:check",
-      "prefix:check",
-      "commit-messages:check",
-      "changelog:check",
-      "bun test --isolate test/build",
-      "bun run scripts/generate-adapters.ts --check",
-    ]);
+    expect(names).toEqual(ALWAYS_STEP_CHECKS);
     expect(selected[0]!.reasons[0]).toContain("first");
   });
 
@@ -232,7 +223,7 @@ describe("scripts/guard-checks.ts", () => {
     expect(selected.get("matrix:check")!.some((r) => r.includes("src/ssr/menu.ts"))).toBe(true);
     expect(selected.has("bun test --isolate test/styles")).toBe(false);
     expect(selected.has("styles-package:check")).toBe(true);
-    expect(selected.has("combined-stylesheet-pins:check")).toBe(false);
+    expect(selected.has("combined-stylesheet-pins:check")).toBe(true);
   });
 
   test("a component-only diff uses the fast tier and components-built-on rule without unrelated checks", () => {
@@ -545,8 +536,8 @@ describe("scripts/guard-checks.ts", () => {
     const map = new Map(selected.map((e) => [e.check, e.reasons]));
     expect(map.get("slider:check")).toContain("package.json script slider:check changed");
     expect(map.has("carousel:check")).toBe(false);
-    expect(map.has("matrix:provenance")).toBe(false);
-    expect(selected.length).toBe(15);
+    expect(map.has("matrix:provenance")).toBe(true);
+    expect(selected.length).toBe(ALWAYS_STEP_CHECKS.length + 1);
   });
 
   test("package.json dependency change still selects the whole matrix", () => {
@@ -611,7 +602,7 @@ describe("scripts/guard-checks.ts", () => {
     expect(map.has("bun test --isolate test/build")).toBe(true);
     expect(map.has("bun test --isolate test/scripts")).toBe(true);
     expect(map.has("carousel:check")).toBe(false);
-    expect(selected.length).toBe(16);
+    expect(selected.length).toBe(ALWAYS_STEP_CHECKS.length + 2);
   });
 
   test("removing one component from a check in its manifest selects that check", async () => {
@@ -747,44 +738,13 @@ describe("scripts/guard-checks.ts", () => {
 
   test("scripts/check-heap-budgets.ts selects heap-budgets:check and stays off the full matrix", () => {
     const names = namesOf(["scripts/check-heap-budgets.ts"]);
-    expect(names).toEqual([
-      "build",
-      "lint",
-      "ts:check",
-      "test:naming",
-      "test:types",
-      "tooling:check",
-      "size:check",
-      "ids:check",
-      "public-names:check",
-      "prefix:check",
-      "commit-messages:check",
-      "changelog:check",
-      "bun test --isolate test/build",
-      "bun run scripts/generate-adapters.ts --check",
-      "heap-budgets:check",
-    ]);
+    expect(names).toEqual([...ALWAYS_STEP_CHECKS, "heap-budgets:check"]);
     expect(byName(["scripts/check-heap-budgets.ts"]).get("heap-budgets:check")).toEqual([expect.stringMatching(/^ci-checks \(the fast tier: 1 of \d+ checks\)$/)]);
   });
 
   test("scripts/check-review-current.ts uses the always-run reporter fixtures", () => {
     const names = namesOf(["scripts/check-review-current.ts"]);
-    expect(names).toEqual([
-      "build",
-      "lint",
-      "ts:check",
-      "test:naming",
-      "test:types",
-      "tooling:check",
-      "size:check",
-      "ids:check",
-      "public-names:check",
-      "prefix:check",
-      "commit-messages:check",
-      "changelog:check",
-      "bun test --isolate test/build",
-      "bun run scripts/generate-adapters.ts --check",
-    ]);
+    expect(names).toEqual(ALWAYS_STEP_CHECKS);
     expect(byName(["scripts/check-review-current.ts"]).get("bun test --isolate test/build")).toEqual(["always", "scripts/check-review-current.ts"]);
   });
 
@@ -930,20 +890,7 @@ describe("scripts/guard-checks.ts", () => {
   test("scripts/changelog-fragments.ts maps to its unit test without browser checks (#1945)", () => {
     const names = namesOf(["scripts/changelog-fragments.ts"]);
     expect(names).toEqual([
-      "build",
-      "lint",
-      "ts:check",
-      "test:naming",
-      "test:types",
-      "tooling:check",
-      "size:check",
-      "ids:check",
-      "public-names:check",
-      "prefix:check",
-      "commit-messages:check",
-      "changelog:check",
-      "bun test --isolate test/build",
-      "bun run scripts/generate-adapters.ts --check",
+      ...ALWAYS_STEP_CHECKS,
       "bun test --isolate test/scripts/changelog-fragments.test.ts",
     ]);
   });
@@ -1590,7 +1537,8 @@ describe("scripts/guard-checks.ts", () => {
       writeFileSync(gcPath, liveGuardChecks);
       writeFileSync(join(repo, "scripts/ci-check-plan.ts"), readFileSync(join(root, "scripts/ci-check-plan.ts"), "utf8"));
       writeFileSync(join(repo, "scripts/ci-checks.ts"), readFileSync(join(root, "scripts/ci-checks.ts"), "utf8"));
-      runGit(repo, "add", "scripts/guard-checks.ts", "scripts/ci-check-plan.ts", "scripts/ci-checks.ts");
+      writeFileSync(join(repo, "scripts/gate-full-steps.json"), readFileSync(join(root, "scripts/gate-full-steps.json"), "utf8"));
+      runGit(repo, "add", "scripts/guard-checks.ts", "scripts/ci-check-plan.ts", "scripts/ci-checks.ts", "scripts/gate-full-steps.json");
       const diffCheck = Bun.spawnSync(["git", "-C", repo, "diff", "--cached", "--quiet"]);
       if (diffCheck.exitCode !== 0) runGit(repo, "commit", "-q", "-m", "test: sync live guard-checks");
       const baseSha = runGit(repo, "rev-parse", "HEAD");
@@ -1662,7 +1610,8 @@ describe("scripts/guard-checks.ts", () => {
       writeFileSync(gcPath, realSrc);
       writeFileSync(join(repo, "scripts/ci-check-plan.ts"), readFileSync(join(root, "scripts/ci-check-plan.ts"), "utf8"));
       writeFileSync(join(repo, "scripts/ci-checks.ts"), readFileSync(join(root, "scripts/ci-checks.ts"), "utf8"));
-      runGit(repo, "add", "scripts/guard-checks.ts", "scripts/ci-check-plan.ts", "scripts/ci-checks.ts");
+      writeFileSync(join(repo, "scripts/gate-full-steps.json"), readFileSync(join(root, "scripts/gate-full-steps.json"), "utf8"));
+      runGit(repo, "add", "scripts/guard-checks.ts", "scripts/ci-check-plan.ts", "scripts/ci-checks.ts", "scripts/gate-full-steps.json");
       runGit(repo, "commit", "-q", "-m", "test: restore selector");
       const fixedHeadSha = runGit(repo, "rev-parse", "HEAD");
 
@@ -1737,7 +1686,8 @@ describe("scripts/guard-checks.ts", () => {
       writeFileSync(gcPath, realSrc);
       writeFileSync(join(repo, "scripts/ci-check-plan.ts"), readFileSync(join(root, "scripts/ci-check-plan.ts"), "utf8"));
       writeFileSync(join(repo, "scripts/ci-checks.ts"), readFileSync(join(root, "scripts/ci-checks.ts"), "utf8"));
-      runGit(repo, "add", "scripts/guard-checks.ts", "scripts/ci-check-plan.ts", "scripts/ci-checks.ts");
+      writeFileSync(join(repo, "scripts/gate-full-steps.json"), readFileSync(join(root, "scripts/gate-full-steps.json"), "utf8"));
+      runGit(repo, "add", "scripts/guard-checks.ts", "scripts/ci-check-plan.ts", "scripts/ci-checks.ts", "scripts/gate-full-steps.json");
       runGit(repo, "commit", "-q", "-m", "test: restore selector");
       const fixedHeadSha = runGit(repo, "rev-parse", "HEAD");
 

@@ -2,7 +2,7 @@
 // `merge-evidence` commit status on its head. It never checks out or runs the
 // pull request's code: every input comes from the GitHub API.
 import { readFileSync } from "node:fs";
-import { posix } from "node:path";
+import { posix, resolve } from "node:path";
 import {
   checkPublishJobs,
   checkRequiredJobs,
@@ -56,6 +56,8 @@ export interface ExpectedCoverageOptions {
   labels?: readonly string[];
   /** Trusted repository root containing `scripts/ci-checks/*.json` and `src/` selection context. */
   contextRoot?: string;
+  /** Skip step 1-4 expansion for valid standalone history-only syncs. */
+  historyOnly?: boolean;
 }
 
 const KNOWN_GROUP_CHECKS = new Set<string>(GROUPS.flatMap((group) => [...group.checks]));
@@ -75,29 +77,93 @@ const packageScripts = (pkg: Record<string, unknown> | null): PackageScripts | u
   return scripts as PackageScripts;
 };
 
+export interface GateFullStep {
+  gate: "build" | "static" | "tests" | "package";
+  check: string;
+}
+
+const DEFAULT_GATE_FULL_STEPS_PATH = resolve(import.meta.dir, "gate-full-steps.json");
+
+/** Read the shared step 1-4 gate command list (`scripts/gate-full-steps.json`). */
+export const readGateFullSteps = (root?: string): readonly GateFullStep[] => {
+  const path = root ? resolve(root, "scripts/gate-full-steps.json") : DEFAULT_GATE_FULL_STEPS_PATH;
+  const parsed = JSON.parse(readFileSync(path, "utf8")) as { steps?: GateFullStep[] };
+  if (!Array.isArray(parsed.steps) || parsed.steps.length === 0) {
+    throw new Error(`Invalid gate full steps file: ${path}`);
+  }
+  return parsed.steps;
+};
+
+const ENV_PREFIX_RE = /^(?:[A-Z_][A-Z0-9_]*=\S+\s+)*/;
+
+const commandMatchesFullGateStep = (command: string, stepCheck: string): boolean => {
+  const normalized = command.trim().replace(ENV_PREFIX_RE, "");
+  if (stepCheck === "bun test") {
+    return normalized === "bun test" || normalized === "bun test --isolate";
+  }
+  if (stepCheck.startsWith("bun ")) {
+    return normalized === stepCheck;
+  }
+  if (stepCheck === "commit-messages:check") {
+    return normalized === "bun run commit-messages:check" || /^bun run commit-messages:check\s+[0-9a-f]{7,40}$/.test(normalized);
+  }
+  return normalized === `bun run ${stepCheck}`;
+};
+
+/**
+ * Return the names of step 1-4 commands (static, tests, build, package) missing
+ * a passing row in a v1 gate log. Bound forms count; `n/a: <reason>` never does.
+ */
+export const missingFullGateSteps = (
+  body: string,
+  rules: MergeEvidenceRules,
+  steps: readonly GateFullStep[] = readGateFullSteps(),
+): string[] => {
+  const parsed = parseGateLog(body, rules);
+  const passingCommands = parsed.rows.filter(row => row.result === "pass").map(row => row.command);
+  const missing: string[] = [];
+  for (const step of steps) {
+    if (!passingCommands.some(command => commandMatchesFullGateStep(command, step.check))) {
+      missing.push(step.check);
+    }
+  }
+  return missing;
+};
+
 export const expectedCoverageJobs = (
   changedFiles: readonly string[],
   comparison: { base: string; branch: string; head: string },
   options: ExpectedCoverageOptions = {},
 ): GuardJob[] => {
-  const jobs: GuardJob[] = [
-    { check: "build", command: "bun run build", engine: null },
-    { check: "lint", command: "bun run lint", engine: null },
-    { check: "ts:check", command: "bun run ts:check", engine: null },
-    { check: "test:naming", command: "bun run test:naming", engine: null },
-    { check: "test:types", command: "bun run test:types", engine: null },
-    { check: "tooling:check", command: "bun run tooling:check", engine: null },
-    { check: "size:check", command: "bun run size:check", engine: null },
-    { check: "ids:check", command: "bun run ids:check", engine: null },
-    { check: "public-names:check", command: "bun run public-names:check", engine: null },
-    { check: "prefix:check", command: "bun run prefix:check", engine: null },
-    {
-      check: "changelog:check",
-      command: formatCheckCommand("changelog:check", comparison),
-      engine: null,
-    },
-    { check: "bun test --isolate test/build", command: "bun test --isolate test/build", engine: null },
-  ];
+  const jobs: GuardJob[] = comparison.branch === "next" && !options.historyOnly
+    ? [
+      ...readGateFullSteps(options.contextRoot)
+        .filter(step => step.check !== "bun test")
+        .map(step => ({
+          check: step.check,
+          command: formatCheckCommand(step.check, comparison),
+          engine: null,
+        })),
+      { check: "bun test --isolate test/build", command: "bun test --isolate test/build", engine: null },
+    ]
+    : [
+      { check: "build", command: "bun run build", engine: null },
+      { check: "lint", command: "bun run lint", engine: null },
+      { check: "ts:check", command: "bun run ts:check", engine: null },
+      { check: "test:naming", command: "bun run test:naming", engine: null },
+      { check: "test:types", command: "bun run test:types", engine: null },
+      { check: "tooling:check", command: "bun run tooling:check", engine: null },
+      { check: "size:check", command: "bun run size:check", engine: null },
+      { check: "ids:check", command: "bun run ids:check", engine: null },
+      { check: "public-names:check", command: "bun run public-names:check", engine: null },
+      { check: "prefix:check", command: "bun run prefix:check", engine: null },
+      {
+        check: "changelog:check",
+        command: formatCheckCommand("changelog:check", comparison),
+        engine: null,
+      },
+      { check: "bun test --isolate test/build", command: "bun test --isolate test/build", engine: null },
+    ];
   const byCommand = new Map<string, GuardJob>(jobs.map(job => [job.command, job]));
   const addJob = (job: GuardJob): void => {
     const existing = byCommand.get(job.command);
@@ -1131,7 +1197,7 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
       let allJobs: readonly GuardJob[] | null = null;
       if (selectionContextError === null) {
         try {
-          allJobs = input.expectedJobs ?? expectedCoverageJobs(changedFiles, comparison, effectiveCoverage);
+          allJobs = input.expectedJobs ?? expectedCoverageJobs(changedFiles, comparison, { ...effectiveCoverage, historyOnly: historyOnlyValid });
         } catch (error) {
           if (!(error instanceof MissingSelectionContextError)) throw error;
           selectionContextError = error.message;
@@ -1152,6 +1218,12 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
         });
         for (const gap of coverage.gaps) {
           if (!parsed.gaps.includes(gap)) refused.push(`gate log: ${gap}`);
+        }
+      }
+      if (pull.base.ref === "next" && !historyOnlyValid) {
+        const missingSteps = missingFullGateSteps(gateComment.body ?? "", rules, readGateFullSteps(input.contextRoot));
+        if (missingSteps.length > 0) {
+          refused.push(`gate log: missing step 1-4 commands: ${missingSteps.join(", ")}`);
         }
       }
       if (!historyOnlyValid && parsed.signatureLab && !(effectiveAuthors.length === 0 && hasVerifiedBotCommit) && !effectiveAuthors.includes(parsed.signatureLab)) {
