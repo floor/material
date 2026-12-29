@@ -77,7 +77,7 @@
     ".mtrl-border-r",
     ".mtrl-border-t",
     ".mtrl-bottom-app-bar",
-    ".mtrl-bottom-app-bar button,.mtrl-bottom-app-bar slot::slotted(button)",
+    ".mtrl-bottom-app-bar button:not([class*=mtrl-]),.mtrl-bottom-app-bar slot::slotted(button:not([class*=mtrl-]))",
     ".mtrl-bottom-app-bar--fab-center .mtrl-bottom-app-bar__fab-container",
     ".mtrl-bottom-app-bar--hidden",
     ".mtrl-bottom-app-bar--with-fab",
