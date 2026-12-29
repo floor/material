@@ -506,7 +506,9 @@ As the project owner put it on 12 December 2026, “if we wait a week, we have f
 4. An outside pull request requires green GitHub CI at the exact head and approvals from
    three labs other than the author's at the exact commit. A lab that authored a commit on
    the branch cannot count toward those three. We bring in another reviewer if needed.
-   A new push starts another review.
+   A new push starts another review. When merging that exact head into the current tip of
+   `next` leaves the tip's tree unchanged, `three-lab-review` succeeds because the code is
+   already in `next` and was reviewed there; green CI at the exact head is still required.
 5. If a design question or a failing check prevents a merge, we explain the blocker and the
    next step.
 

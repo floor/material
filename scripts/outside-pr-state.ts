@@ -33,6 +33,7 @@ interface Pull {
   merged_at?: string | null;
   closed_at?: string | null;
   merge_commit_sha?: string | null;
+  mergeable?: boolean | null;
 }
 
 interface Comment {
@@ -229,14 +230,115 @@ async function targets(api: Request, event: string, data: Delivery): Promise<Pul
 }
 
 const context = "three-lab-review";
-async function status(api: Request, sha: string, passed: boolean) {
+const pendingReview = "Awaiting three independent approvals and green CI";
+const passedReview = "Review requirements met";
+const sha40 = /^[0-9a-f]{40}$/i;
+
+async function status(api: Request, sha: string, passed: boolean, description?: string) {
   const state = passed ? "success" : "pending";
-  const prior = await list<{ context: string; state: string }>(api, "commits/" + sha + "/statuses");
-  if (prior.find(s => s.context === context)?.state === state) return;
+  const text = description ?? (passed ? passedReview : pendingReview);
+  const prior = await list<{ context: string; state: string; description?: string | null }>(api, "commits/" + sha + "/statuses");
+  const current = prior.find(s => s.context === context);
+  if (current?.state === state && (current.description ?? "") === text) return;
   await api("statuses/" + sha, "POST", {
-    state, context,
-    description: passed ? "Review requirements met" : "Awaiting three independent approvals and green CI",
+    state, context, description: text,
   });
+}
+
+interface GitCommit {
+  sha?: string;
+  parents?: { sha?: string }[];
+  tree?: { sha?: string };
+  commit?: { tree?: { sha?: string } };
+}
+
+const commitTree = (commit: GitCommit): string | null => {
+  const tree = commit.tree?.sha ?? commit.commit?.tree?.sha;
+  return typeof tree === "string" && sha40.test(tree) ? tree : null;
+};
+
+async function readOk(api: Request, path: string): Promise<Response | null> {
+  try {
+    const response = await api(path);
+    if (response.status === 404) return null;
+    if (!response.ok) return null;
+    return response;
+  } catch {
+    return null;
+  }
+}
+
+function changesRequested(pr: Pull, reviews: Review[], comments: Comment[]): boolean {
+  if (reviews.some(review => review.commit_id === pr.head.sha && review.state === "CHANGES_REQUESTED")) return true;
+  return comments.some(comment => (comment.body ?? "").trim().split(/\r?\n/, 1)[0].trim()
+    .startsWith("Changes requested at " + pr.head.sha));
+}
+
+function ciGreen(pr: Pull, runs: Run[]): boolean {
+  const current = runs.filter(run => run.event === "pull_request" && matches(pr, run)).sort((a, b) => b.id - a.id);
+  const build = current.find(run => run.path === ci && !isIgnoredCiLabelRun(run));
+  return build?.conclusion === "success";
+}
+
+async function reviewedOnNext(api: Request, pr: Pull, comments: Comment[], tip: string): Promise<string> {
+  for (const comment of comments) {
+    const named = /(?:already reviewed in|Landed in next as)\s+([0-9a-f]{40})/i.exec(comment.body ?? "");
+    if (named?.[1] && sha40.test(named[1])) return named[1];
+  }
+  try {
+    const filesResponse = await readOk(api, `pulls/${pr.number}/files?per_page=100`);
+    const files = filesResponse ? await filesResponse.json() as { filename?: string }[] : [];
+    if (Array.isArray(files)) {
+      for (const file of files.slice(0, 8)) {
+        if (!file?.filename) continue;
+        const commitsResponse = await readOk(api,
+          `commits?sha=${tip}&path=${encodeURIComponent(file.filename)}&per_page=10`);
+        const commits = commitsResponse ? await commitsResponse.json() as GitCommit[] : [];
+        if (!Array.isArray(commits)) continue;
+        const landed = commits.find(commit => (commit.parents?.length ?? 0) >= 2 && typeof commit.sha === "string" && sha40.test(commit.sha));
+        if (landed?.sha) return landed.sha;
+      }
+    }
+  } catch {
+    // Name the compared tip when the landing merge cannot be read.
+  }
+  return tip;
+}
+
+async function noChangeDescription(
+  api: Request,
+  pr: Pull,
+  reviews: Review[],
+  comments: Comment[],
+  runs: Run[],
+): Promise<string | null> {
+  if (pr.base.ref !== "next" || pr.draft || pr.state !== "open") return null;
+  if (!ciGreen(pr, runs) || changesRequested(pr, reviews, comments)) return null;
+  if (pr.mergeable === false) return null;
+  const tipResponse = await readOk(api, "git/ref/heads/next");
+  if (!tipResponse) return null;
+  const tip = (await tipResponse.json() as { object?: { sha?: string } }).object?.sha;
+  if (!tip || !sha40.test(tip)) return null;
+
+  let mergeSha = typeof pr.merge_commit_sha === "string" ? pr.merge_commit_sha : "";
+  if (!sha40.test(mergeSha)) {
+    const mergeRef = await readOk(api, `git/ref/pull/${pr.number}/merge`);
+    mergeSha = mergeRef ? ((await mergeRef.json() as { object?: { sha?: string } }).object?.sha ?? "") : "";
+  }
+  if (!sha40.test(mergeSha)) return null;
+
+  const mergeResponse = await readOk(api, "git/commits/" + mergeSha);
+  const tipCommitResponse = await readOk(api, "git/commits/" + tip);
+  if (!mergeResponse || !tipCommitResponse) return null;
+  const merge = await mergeResponse.json() as GitCommit;
+  const tipCommit = await tipCommitResponse.json() as GitCommit;
+  const parents = (merge.parents ?? []).map(parent => parent.sha);
+  if (parents[0] !== tip || parents[1] !== pr.head.sha) return null;
+  const mergeTree = commitTree(merge);
+  const tipTree = commitTree(tipCommit);
+  if (!mergeTree || mergeTree !== tipTree) return null;
+  const reviewed = await reviewedOnNext(api, pr, comments, tip);
+  return `no change to next: code already reviewed in ${reviewed}`;
 }
 
 async function deleteLabel(api: Request, path: string) {
@@ -439,6 +541,7 @@ interface ClaimDetail {
   reviews: Review[];
   comments: Comment[];
   commits: Commit[];
+  runs: Run[];
 }
 
 async function loadClaimDetail(api: Request, pr: Pull, now: number): Promise<ClaimDetail> {
@@ -449,7 +552,7 @@ async function loadClaimDetail(api: Request, pr: Pull, now: number): Promise<Cla
     list<Commit>(api, `pulls/${pr.number}/commits`),
   ]);
   const result = outsideStateDetails(pr, reviews, comments, runs, commits, now)!;
-  return { pr, result, reviews, comments, commits };
+  return { pr, result, reviews, comments, commits, runs };
 }
 
 const MERGE_EVIDENCE_CONTEXT = "merge-evidence";
@@ -686,7 +789,7 @@ export async function reconcile(api: Request, event: string, data: Delivery, now
   const queue = await provision(api);
   const openPulls = await list<Pull>(api, "pulls?state=open");
   const details = new Map<number, ClaimDetail>();
-  const heads = new Map<string, boolean>();
+  const heads = new Map<string, { passed: boolean; description?: string }>();
   const landedIssues = new Set<number>();
   for (const candidate of external) {
     const n = candidate.number;
@@ -724,7 +827,15 @@ export async function reconcile(api: Request, event: string, data: Delivery, now
       details.set(n, detail);
       const result = detail.result;
       const sha = pr.head.sha;
-      heads.set(sha, heads.get(sha) !== false && result.state === "ready-to-merge");
+      const noChange = result.state === "ready-to-merge"
+        ? null
+        : await noChangeDescription(api, pr, detail.reviews, detail.comments, detail.runs);
+      const passed = result.state === "ready-to-merge" || Boolean(noChange);
+      const description = result.state === "ready-to-merge" ? passedReview : (noChange ?? pendingReview);
+      const prior = heads.get(sha);
+      heads.set(sha, prior
+        ? { passed: prior.passed && passed, description: prior.passed && passed ? (prior.description ?? description) : pendingReview }
+        : { passed, description });
       const labels = ["outside/" + result.state];
       changes.set(n, `- #${n} — ${labels.join(" ")}`);
       await label(api, pr, labels);
@@ -733,9 +844,9 @@ export async function reconcile(api: Request, event: string, data: Delivery, now
     }
   }
   await reconcileClaims(api, openPulls, details, now, errors, landedIssues);
-  for (const [sha, passed] of heads) {
+  for (const [sha, head] of heads) {
     try {
-      await status(api, sha, passed);
+      await status(api, sha, head.passed, head.passed ? head.description : pendingReview);
     } catch (error) {
       errors.push(`status ${sha.slice(0, 12)}: ${errorMessage(error)}`);
     }
