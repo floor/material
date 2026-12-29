@@ -954,9 +954,6 @@ export async function listBackportQueued(
   pulls: readonly MergedBackportPull[],
   mainRef = "origin/main",
 ): Promise<BackportQueuedEntry[]> {
-  const tagRes = await execGit(cwd, ["tag", "--list", "v*"]);
-  if (tagRes.code !== 0) throw new Error(`Could not read release tags: ${tagRes.stderr.trim()}`);
-  const tags = tagRes.stdout ? tagRes.stdout.split("\n") : [];
   const mainIndex = await readMainReleaseIndex(cwd, mainRef);
   const pending: BackportQueuedEntry[] = [];
   for (const pr of pulls) {
