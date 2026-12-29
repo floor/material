@@ -63,46 +63,158 @@ export function changesIncludedInNext(base: unknown, next: unknown, main: unknow
 interface CiCheckGroup {
   browsers: string;
   checks: Set<string>;
+  args?: string;
 }
 
-function ciCheckGroups(text: string): { rest: string; groups: Map<string, CiCheckGroup> } | null {
+const ALLOWED_GROUP_KEYS = new Set(["group", "browsers", "checks", "args"]);
+
+function parseGroupsArray(value: unknown): Map<string, CiCheckGroup> | null {
+  if (!Array.isArray(value)) return null;
   const groups = new Map<string, CiCheckGroup>();
-  const rest: string[] = [];
-  for (const line of text.split("\n")) {
-    const match = /^\s*\{ group: ("(?:[^"\\]|\\.)*"), browsers: ("(?:[^"\\]|\\.)*"), checks: \[(.*)\] \},?\s*$/.exec(line);
-    if (!match) {
-      rest.push(line);
-      continue;
+  for (const item of value) {
+    if (!isJsonObject(item)) return null;
+    for (const key of Object.keys(item)) {
+      if (!ALLOWED_GROUP_KEYS.has(key)) return null;
     }
-    try {
-      const group = JSON.parse(match[1]!) as unknown;
-      const browsers = JSON.parse(match[2]!) as unknown;
-      const checks = JSON.parse(`[${match[3]}]`) as unknown;
-      if (typeof group !== "string" || typeof browsers !== "string" || !Array.isArray(checks) ||
-        checks.some(check => typeof check !== "string") || groups.has(group)) return null;
-      groups.set(group, { browsers, checks: new Set(checks as string[]) });
-    } catch {
+    const { group, browsers, checks, args } = item;
+    if (typeof group !== "string" || typeof browsers !== "string" || !Array.isArray(checks) ||
+      checks.some(check => typeof check !== "string") || (args !== undefined && typeof args !== "string") ||
+      groups.has(group)) {
       return null;
     }
+    groups.set(group, args === undefined ? { browsers, checks: new Set(checks as string[]) } : { browsers, checks: new Set(checks as string[]), args });
   }
-  return { rest: rest.join("\n"), groups };
+  return groups;
 }
 
-/** True when next's check matrix contains every main change and drops nothing main dropped. */
-export function nextCoversMainCiChecks(base: string, next: string, main: string): boolean {
-  const baseMatrix = ciCheckGroups(base);
-  const nextMatrix = ciCheckGroups(next);
-  const mainMatrix = ciCheckGroups(main);
-  if (!baseMatrix || !nextMatrix || !mainMatrix) return false;
-  if (nextMatrix.rest !== mainMatrix.rest) return false;
-  for (const [group, mainGroup] of mainMatrix.groups) {
-    const nextGroup = nextMatrix.groups.get(group);
-    if (!nextGroup || nextGroup.browsers !== mainGroup.browsers) return false;
+export function parseCiCheckGroupsJson(text: string): Map<string, CiCheckGroup> | null {
+  try {
+    return parseGroupsArray(JSON.parse(text) as unknown);
+  } catch {
+    return null;
+  }
+}
+
+/** Find the balanced `[`..`]` array body of `export const GROUPS = [...]` and parse it as JSON-compatible literals. */
+function ciCheckGroups(text: string): { rest: string; groups: Map<string, CiCheckGroup> } | null {
+  const declRe = /export\s+const\s+GROUPS(?:\s*:\s*readonly\s+Group\[\])?\s*=\s*\[/g;
+  const first = declRe.exec(text);
+  if (!first || declRe.exec(text)) return null;
+  const openBracket = first.index + first[0].length - 1;
+
+  let depth = 0;
+  let inString = false;
+  let inLineComment = false;
+  let inBlockComment = false;
+  let closeBracket = -1;
+  let body = "";
+
+  for (let i = openBracket; i < text.length; i++) {
+    const ch = text[i]!;
+    const next = text[i + 1];
+    if (inLineComment) {
+      if (ch === "\n") {
+        inLineComment = false;
+        body += ch;
+      }
+      continue;
+    }
+    if (inBlockComment) {
+      if (ch === "*" && next === "/") {
+        inBlockComment = false;
+        i++;
+      }
+      continue;
+    }
+    if (inString) {
+      body += ch;
+      if (ch === "\\") {
+        if (next === undefined) return null;
+        body += next;
+        i++;
+      } else if (ch === '"') {
+        inString = false;
+      }
+      continue;
+    }
+    if (ch === "/" && next === "/") {
+      inLineComment = true;
+      i++;
+      continue;
+    }
+    if (ch === "/" && next === "*") {
+      inBlockComment = true;
+      i++;
+      continue;
+    }
+    if (ch === '"') {
+      inString = true;
+      body += ch;
+      continue;
+    }
+    if (ch === "[") depth++;
+    else if (ch === "]") {
+      depth--;
+      if (depth === 0) {
+        body += ch;
+        closeBracket = i;
+        break;
+      }
+    }
+    body += ch;
+  }
+  if (closeBracket < 0) return null;
+
+  // Convert unquoted object keys (`group:`, `browsers:`, `checks:`, `args:`) outside
+  // strings to JSON keys and strip trailing commas before `}` or `]`.
+  let json = "";
+  let str = false;
+  for (let i = 0; i < body.length; i++) {
+    const ch = body[i]!;
+    if (str) {
+      json += ch;
+      if (ch === "\\") {
+        json += body[i + 1] ?? "";
+        i++;
+      } else if (ch === '"') {
+        str = false;
+      }
+      continue;
+    }
+    if (ch === '"') {
+      str = true;
+      json += ch;
+      continue;
+    }
+    const keyMatch = /^(group|browsers|checks|args)(?=\s*:)/.exec(body.slice(i));
+    if (keyMatch && (i === 0 || !/[A-Za-z0-9_$]/.test(body[i - 1]!))) {
+      json += `"${keyMatch[1]}"`;
+      i += keyMatch[1]!.length - 1;
+      continue;
+    }
+    json += ch;
+  }
+  json = json.replace(/,(\s*[}\]])/g, "$1");
+
+  const groups = parseCiCheckGroupsJson(json);
+  if (!groups) return null;
+  const rest = `${text.slice(0, first.index)}/*GROUPS*/${text.slice(closeBracket + 1)}`;
+  return { rest, groups };
+}
+
+function nextCoversMainGroups(
+  base: Map<string, CiCheckGroup>,
+  next: Map<string, CiCheckGroup>,
+  main: Map<string, CiCheckGroup>,
+): boolean {
+  for (const [group, mainGroup] of main) {
+    const nextGroup = next.get(group);
+    if (!nextGroup || nextGroup.browsers !== mainGroup.browsers || nextGroup.args !== mainGroup.args) return false;
     for (const check of mainGroup.checks) if (!nextGroup.checks.has(check)) return false;
   }
-  for (const [group, baseGroup] of baseMatrix.groups) {
-    const mainGroup = mainMatrix.groups.get(group);
-    const nextGroup = nextMatrix.groups.get(group);
+  for (const [group, baseGroup] of base) {
+    const mainGroup = main.get(group);
+    const nextGroup = next.get(group);
     if (!mainGroup) {
       if (nextGroup) return false;
       continue;
@@ -113,6 +225,38 @@ export function nextCoversMainCiChecks(base: string, next: string, main: string)
     }
   }
   return true;
+}
+
+/** True when `next`'s `scripts/ci-check-groups.json` contains every `main` change and drops nothing `main` dropped. */
+export function nextCoversMainCheckGroupsJson(base: string, next: string, main: string): boolean {
+  const baseGroups = parseCiCheckGroupsJson(base);
+  const nextGroups = parseCiCheckGroupsJson(next);
+  const mainGroups = parseCiCheckGroupsJson(main);
+  if (!baseGroups || !nextGroups || !mainGroups) return false;
+  return nextCoversMainGroups(baseGroups, nextGroups, mainGroups);
+}
+
+/**
+ * True when `next`'s check matrix contains every `main` change, drops nothing
+ * `main` dropped, and `main` made no unmerged change outside `GROUPS`
+ * (three-way rule: `main`'s rest equals `base`'s rest or `next`'s rest).
+ * When `next` moved `GROUPS` into `scripts/ci-check-groups.json`, pass that
+ * JSON in `nextGroupsJson` so the transition merge can compare against it.
+ */
+export function nextCoversMainCiChecks(base: string, next: string, main: string, nextGroupsJson?: string): boolean {
+  const baseMatrix = ciCheckGroups(base);
+  const mainMatrix = ciCheckGroups(main);
+  if (!baseMatrix || !mainMatrix) return false;
+  if (nextGroupsJson !== undefined) {
+    if (mainMatrix.rest !== baseMatrix.rest) return false;
+    const nextGroups = parseCiCheckGroupsJson(nextGroupsJson);
+    if (!nextGroups) return false;
+    return nextCoversMainGroups(baseMatrix.groups, nextGroups, mainMatrix.groups);
+  }
+  const nextMatrix = ciCheckGroups(next);
+  if (!nextMatrix) return false;
+  if (mainMatrix.rest !== baseMatrix.rest && mainMatrix.rest !== nextMatrix.rest) return false;
+  return nextCoversMainGroups(baseMatrix.groups, nextMatrix.groups, mainMatrix.groups);
 }
 
 function sizeBlock(text: string): string | undefined {
@@ -186,7 +330,19 @@ async function planCiChecks(cwd: string): Promise<boolean> {
   const stages = await readStages(cwd, "scripts/ci-checks.ts");
   if (!stages) return false;
   const [base, next, main] = stages;
-  return nextCoversMainCiChecks(base.trimEnd(), next.trimEnd(), main.trimEnd());
+  if (ciCheckGroups(next.trimEnd())) {
+    return nextCoversMainCiChecks(base.trimEnd(), next.trimEnd(), main.trimEnd());
+  }
+  const nextJson = await git(cwd, ["show", "HEAD:scripts/ci-check-groups.json"], false);
+  if (nextJson.code !== 0) return false;
+  return nextCoversMainCiChecks(base.trimEnd(), next.trimEnd(), main.trimEnd(), nextJson.stdout);
+}
+
+async function planCheckGroupsJson(cwd: string): Promise<boolean> {
+  const stages = await readStages(cwd, "scripts/ci-check-groups.json");
+  if (!stages) return false;
+  const [base, next, main] = stages;
+  return nextCoversMainCheckGroupsJson(base, next, main);
 }
 
 export async function mergeWithOverlapResolutions(cwd: string, mainRef: string): Promise<GitResult> {
@@ -195,7 +351,7 @@ export async function mergeWithOverlapResolutions(cwd: string, mainRef: string):
   const unmerged = await git(cwd, ["diff", "--name-only", "--diff-filter=U"]);
   if (unmerged.code !== 0) return merge;
   const files = unmerged.stdout.split("\n").map(line => line.trim()).filter(Boolean);
-  const overlaps = new Set(["README.md", "package.json", "scripts/ci-checks.ts"]);
+  const overlaps = new Set(["README.md", "package.json", "scripts/ci-checks.ts", "scripts/ci-check-groups.json"]);
   if (files.some(file => !overlaps.has(file) && !staysForForwardMerge(file))) return merge;
 
   const readme = files.includes("README.md") ? await planReadme(cwd) : undefined;
@@ -204,6 +360,8 @@ export async function mergeWithOverlapResolutions(cwd: string, mainRef: string):
   if (packageText === null) return merge;
   const ciChecks = files.includes("scripts/ci-checks.ts") ? await planCiChecks(cwd) : true;
   if (!ciChecks) return merge;
+  const checkGroupsJson = files.includes("scripts/ci-check-groups.json") ? await planCheckGroupsJson(cwd) : true;
+  if (!checkGroupsJson) return merge;
 
   if (readme !== undefined) {
     await writeFile(join(cwd, "README.md"), readme);
@@ -216,6 +374,10 @@ export async function mergeWithOverlapResolutions(cwd: string, mainRef: string):
   if (files.includes("scripts/ci-checks.ts")) {
     if ((await git(cwd, ["checkout", "--ours", "--", "scripts/ci-checks.ts"])).code !== 0) return merge;
     if ((await git(cwd, ["add", "--", "scripts/ci-checks.ts"])).code !== 0) return merge;
+  }
+  if (files.includes("scripts/ci-check-groups.json")) {
+    if ((await git(cwd, ["checkout", "--ours", "--", "scripts/ci-check-groups.json"])).code !== 0) return merge;
+    if ((await git(cwd, ["add", "--", "scripts/ci-check-groups.json"])).code !== 0) return merge;
   }
 
   const remaining = await git(cwd, ["diff", "--name-only", "--diff-filter=U"]);
