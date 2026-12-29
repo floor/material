@@ -20,6 +20,28 @@ const COMPARISON_BOUND_CHECKS: ReadonlySet<string> = new Set([
   "tokens:catalogue:check",
 ]);
 
+const ENV_PREFIX_RE = /^(?:[A-Z_][A-Z0-9_]*=\S+\s+)*/;
+
+/**
+ * Shared matching rule for recorded gate-log commands against a step 1-4 check
+ * (accepts env-prefixed forms such as `MTRL_SIZE_TAG=... bun run size:report`,
+ * comparison-bound `changelog:check` / `commit-messages:check <sha>`, and both
+ * `bun test` and `bun test --isolate`).
+ */
+export const commandMatchesGateStep = (command: string, stepCheck: string): boolean => {
+  const normalized = command.trim().replace(ENV_PREFIX_RE, "");
+  if (stepCheck === "bun test") {
+    return normalized === "bun test" || normalized === "bun test --isolate";
+  }
+  if (stepCheck.startsWith("bun ")) {
+    return normalized === stepCheck;
+  }
+  if (stepCheck === "commit-messages:check") {
+    return normalized === "bun run commit-messages:check" || /^bun run commit-messages:check\s+[0-9a-f]{7,40}$/.test(normalized);
+  }
+  return normalized === `bun run ${stepCheck}`;
+};
+
 /**
  * Format a check identifier into its canonical runnable command, binding
  * comparison inputs (`MATRIX_BASE_SHA`, `PROTOTYPE_BASE_SHA`, `CHANGELOG_*`,

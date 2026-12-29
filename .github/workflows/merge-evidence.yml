@@ -63,6 +63,7 @@ jobs:
           curl -fsS --retry 10 --retry-max-time 120 "https://raw.githubusercontent.com/floor/material/$GITHUB_WORKFLOW_SHA/scripts/pr-policy-signal.ts" -o "$RUNNER_TEMP/scripts/pr-policy-signal.ts"
           curl -fsS --retry 10 --retry-max-time 120 "https://raw.githubusercontent.com/floor/material/$GITHUB_WORKFLOW_SHA/scripts/release-on-merge.ts" -o "$RUNNER_TEMP/scripts/release-on-merge.ts"
           curl -fsS --retry 10 --retry-max-time 120 "https://raw.githubusercontent.com/floor/material/$GITHUB_WORKFLOW_SHA/scripts/gate-log.ts" -o "$RUNNER_TEMP/scripts/gate-log.ts"
+          curl -fsS --retry 10 --retry-max-time 120 "https://raw.githubusercontent.com/floor/material/$GITHUB_WORKFLOW_SHA/scripts/gate-full-steps.json" -o "$RUNNER_TEMP/scripts/gate-full-steps.json"
           curl -fsS --retry 10 --retry-max-time 120 "https://raw.githubusercontent.com/floor/material/$GITHUB_WORKFLOW_SHA/scripts/bun-test-shards.ts" -o "$RUNNER_TEMP/scripts/bun-test-shards.ts"
           curl -fsS --retry 10 --retry-max-time 120 "https://raw.githubusercontent.com/floor/material/$GITHUB_WORKFLOW_SHA/scripts/ci-check-plan.ts" -o "$RUNNER_TEMP/scripts/ci-check-plan.ts"
           curl -fsS --retry 10 --retry-max-time 120 "https://raw.githubusercontent.com/floor/material/$GITHUB_WORKFLOW_SHA/scripts/ci-checks.ts" -o "$RUNNER_TEMP/scripts/ci-checks.ts"

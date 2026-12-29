@@ -21,7 +21,7 @@ import { pack, packBySeconds, runUnit, unitFailed, type Timings } from "../brows
 import type { BrowserSpec } from "./browser-check-command";
 import { assertCleanCheckoutAtHead, countReferenceTests, discoverTestFiles, readBoundTestShards, runTestShard, writeBoundTestShard } from "./bun-test-shards";
 import { declaredEnginesOfCheck, enginesForBrowserCheck, GROUPS, selectionRequiresFullGroups } from "./ci-checks";
-import { formatCheckCommand, normalizeExpectedCommand } from "./ci-check-plan";
+import { commandMatchesGateStep, formatCheckCommand, normalizeExpectedCommand } from "./ci-check-plan";
 import { noBrowserUnitsResult, planBrowserChecks, withBrowserSpecs, type BrowserGatePlan, type BrowserGateUnit } from "./gate-browser-plan";
 import { planDigest, readRunEvidence, RUN_SCOPES, verifyStaticBuildReceipt, type LanePacking, type RunItem, type RunMode, type RunScope, type RunStart } from "./gate-run-evidence";
 import { laneOfChangedFiles, parseGateLog, resolveThemeCorePaths, type MergeEvidenceRules, type ParsedGateLog } from "./merge-evidence";
@@ -540,12 +540,14 @@ export function verifyGateLogCoverage(
   for (const row of parsed.rows) {
     byCommand.set(row.command, row);
   }
-  const hasPassingFullBunTest = byCommand.get("bun test --isolate")?.result === "pass";
+  const hasPassingFullBunTest = parsed.rows.some(
+    row => row.result === "pass" && commandMatchesGateStep(row.command, "bun test"),
+  );
 
   const comparison = options.comparison;
   const jobsToCheck = requireFullGroups ? withFullGroups(expectedJobs, comparison, options.headScripts) : expectedJobs;
 
-  const expectedByCommand = new Map<string, { isBrowser: boolean }>();
+  const expectedByCommand = new Map<string, { isBrowser: boolean; check: string }>();
   const expectedEngines = new Set<string>();
   const comparisonGaps: string[] = [];
   for (const job of jobsToCheck) {
@@ -556,7 +558,7 @@ export function verifyGateLogCoverage(
     const jobEngines = job.engines?.length ? job.engines : (job.engine ? [job.engine] : []);
     const isBrowser = job.engine !== null || jobEngines.length > 0;
     const prev = expectedByCommand.get(command);
-    if (!prev) expectedByCommand.set(command, { isBrowser });
+    if (!prev) expectedByCommand.set(command, { isBrowser, check: job.check });
     else if (isBrowser) prev.isBrowser = true;
     for (const engine of jobEngines) expectedEngines.add(engine);
   }
@@ -566,8 +568,12 @@ export function verifyGateLogCoverage(
   const invalidNa: string[] = [];
   const referencedFullCiIds = new Set<string>(parsed.fullCi);
 
-  for (const [command, { isBrowser }] of expectedByCommand) {
-    const row = byCommand.get(command);
+  for (const [command, { isBrowser, check }] of expectedByCommand) {
+    let row = byCommand.get(command);
+    if (!row && !isBrowser && !command.includes("CHANGELOG_BASE=") && !command.startsWith("bun run commit-messages:check ")) {
+      const matching = parsed.rows.filter(r => commandMatchesGateStep(r.command, check));
+      row = matching.find(r => r.result === "pass") ?? matching[0];
+    }
     if (!row) {
       if (isBunTestSubset(command) && hasPassingFullBunTest) continue;
       missing.push(command);

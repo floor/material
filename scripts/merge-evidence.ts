@@ -21,7 +21,7 @@ import { CLAIM_LABEL, CLOSING_ISSUES_QUERY, carriedPullNumbers, checkOutsideClai
 import { prPolicyRequest, resolvePrPolicyTargets, type PrSignalRequest, type SignalPull } from "./pr-policy-signal";
 import { isVerifiedReleaseBotCommit, RELEASE_BOT_BRANCH_RE, RELEASE_BOT_LOGIN, verifyCrossLabSign } from "./release-on-merge";
 import { gateOfJob, verifyGateLogCoverage, type GuardJob } from "./gate-log";
-import { checksReferencingFile, formatCheckCommand } from "./ci-check-plan";
+import { checksReferencingFile, commandMatchesGateStep, formatCheckCommand } from "./ci-check-plan";
 import {
   ALWAYS_SINGLE_ENGINE_CHECKS,
   declaredEnginesOfCheck,
@@ -104,22 +104,6 @@ export const readGateFullSteps = (root?: string): readonly GateFullStep[] =>
 export const readGateStepOrder = (root?: string): readonly (readonly string[])[] =>
   readGateFullStepsFile(root).ordered;
 
-const ENV_PREFIX_RE = /^(?:[A-Z_][A-Z0-9_]*=\S+\s+)*/;
-
-const commandMatchesFullGateStep = (command: string, stepCheck: string): boolean => {
-  const normalized = command.trim().replace(ENV_PREFIX_RE, "");
-  if (stepCheck === "bun test") {
-    return normalized === "bun test" || normalized === "bun test --isolate";
-  }
-  if (stepCheck.startsWith("bun ")) {
-    return normalized === stepCheck;
-  }
-  if (stepCheck === "commit-messages:check") {
-    return normalized === "bun run commit-messages:check" || /^bun run commit-messages:check\s+[0-9a-f]{7,40}$/.test(normalized);
-  }
-  return normalized === `bun run ${stepCheck}`;
-};
-
 /**
  * Return the names of step 1-4 commands (static, tests, build, package) missing
  * a passing row in a v1 gate log. Bound forms count; `n/a: <reason>` never does.
@@ -133,7 +117,7 @@ export const missingFullGateSteps = (
   const passingCommands = parsed.rows.filter(row => row.result === "pass").map(row => row.command);
   const missing: string[] = [];
   for (const step of steps) {
-    if (!passingCommands.some(command => commandMatchesFullGateStep(command, step.check))) {
+    if (!passingCommands.some(command => commandMatchesGateStep(command, step.check))) {
       missing.push(step.check);
     }
   }
@@ -152,7 +136,7 @@ export const gateStepOrderViolations = (
   const parsed = parseGateLog(body, rules);
   const passingCommands = parsed.rows.filter(row => row.result === "pass").map(row => row.command);
   const indexOfStep = (stepCheck: string): number =>
-    passingCommands.findIndex(command => commandMatchesFullGateStep(command, stepCheck));
+    passingCommands.findIndex(command => commandMatchesGateStep(command, stepCheck));
   const violations: string[] = [];
   for (const chain of chains) {
     for (let i = 0; i < chain.length; i++) {

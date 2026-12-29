@@ -66,11 +66,38 @@ describe("full step 1-4 gate log coverage", () => {
     expect(missing).toEqual(EXPECTED_15_MISSING);
   });
 
-  test("complete log fixture (with all 15 rows in valid order) passes missing and order checks", async () => {
+  test("complete log fixture passes through the real verifyEvidence path (without expectedJobs: []) including env-prefixed size:report", async () => {
     expect(missingFullGateSteps(COMPLETE_LOG_8170242310, RULES)).toEqual([]);
     expect(gateStepOrderViolations(COMPLETE_LOG_8170242310, RULES)).toEqual([]);
-    const result = await verifyEvidence(makeEvalInput([{ id: 8170242310, body: COMPLETE_LOG_8170242310 }], "next"));
-    expect(result.refused.filter(r => r.includes("step 1-4"))).toEqual([]);
+    const pkg = JSON.parse(readFileSync(resolve(ROOT, "package.json"), "utf8")) as Record<string, unknown>;
+    const realInput = makeEvalInput([{ id: 8170242310, body: COMPLETE_LOG_8170242310 }], "next");
+    delete realInput.expectedJobs;
+    realInput.changedFiles = [".github/workflows/outside-intake.yml"];
+    realInput.compare = async () => ({ status: "ahead", behind_by: 0 });
+    realInput.readPackageJson = () => pkg;
+    const result = await verifyEvidence(realInput);
+    expect(result.ok, result.gaps.join("\n")).toBe(true);
+  });
+
+  test("merge-evidence.yml fetches scripts/gate-full-steps.json and every runtime file loaded by merge-evidence.ts", () => {
+    const workflow = readFileSync(resolve(ROOT, ".github/workflows/merge-evidence.yml"), "utf8");
+    const mergeEvidenceSrc = readFileSync(resolve(ROOT, "scripts/merge-evidence.ts"), "utf8");
+    // Every relative ./<name> TS import and JSON data file read by merge-evidence.ts must be fetched in merge-evidence.yml.
+    const requiredFiles = new Set<string>([
+      "scripts/merge-evidence.ts",
+      "scripts/gate-full-steps.json",
+      ".github/merge-evidence-rules.json",
+    ]);
+    for (const m of mergeEvidenceSrc.matchAll(/from\s+"(\.\/[^"]+)"/g)) {
+      const rel = m[1]!.slice(2);
+      requiredFiles.add(`scripts/${rel.endsWith(".ts") ? rel : `${rel}.ts`}`);
+    }
+    for (const m of mergeEvidenceSrc.matchAll(/"(scripts\/[a-z0-9-]+\.json)"/g)) {
+      requiredFiles.add(m[1]!);
+    }
+    for (const file of requiredFiles) {
+      expect(workflow, `.github/workflows/merge-evidence.yml must fetch ${file}`).toContain(`/$GITHUB_WORKFLOW_SHA/${file}`);
+    }
   });
 
   test("missing size alone is refused naming size", () => {
