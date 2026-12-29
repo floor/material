@@ -25,7 +25,11 @@ window.mount = () => {
   window.changes = [];
   window.events = [];
   window.pointerId = null;
+  window.downTime = null;
+  window.lastMoveTime = null;
   window.atLost = null;
+  window.lostTimeStamp = null;
+  window.glideAfterLost = null;
   window.picker = createTimePicker({ type: "scroll", inline: true, value: "07:46" });
   host.append(window.picker.element);
   window.picker.on("change", () => window.changes.push(window.picker.getValue()));
@@ -41,11 +45,23 @@ window.mount = () => {
   };
   list.addEventListener("pointerdown", (ev) => {
     window.pointerId = ev.pointerId;
+    window.downTime = ev.timeStamp;
+  }, true);
+  list.addEventListener("pointermove", (ev) => {
+    window.lastMoveTime = ev.timeStamp;
   }, true);
   list.addEventListener("gotpointercapture", () => {
     window.events.push("gotpointercapture");
   });
-  list.addEventListener("lostpointercapture", () => {
+  list.addEventListener("lostpointercapture", (ev) => {
+    if (window.lostTimeStamp !== null) {
+      Object.defineProperty(ev, "timeStamp", { value: window.lostTimeStamp });
+      window.lostTimeStamp = null;
+      window.atLost = window.position();
+      window.events.push("lostpointercapture");
+      window.glideAfterLost = window.measureAfterLost();
+      return;
+    }
     window.atLost = window.position();
     window.events.push("lostpointercapture");
   }, true);
@@ -75,7 +91,11 @@ interface Fixture {
   changes: string[];
   events: string[];
   pointerId: number | null;
+  downTime: number | null;
+  lastMoveTime: number | null;
   atLost: number | null;
+  lostTimeStamp: number | null;
+  glideAfterLost: Promise<number> | null;
   list: HTMLElement;
   picker: { getValue: () => string };
   position: () => number;
@@ -103,31 +123,44 @@ const runEngine = async (name: string, page: Page): Promise<void> => {
 
     await page.mouse.move(x, y + 60);
     await page.mouse.down();
-    let lastY = y + 60;
-    for (let i = 1; i <= 6; i++) {
-      lastY = y + 60 - i * 24;
-      await page.mouse.move(x, lastY);
-      await page.waitForTimeout(8);
-    }
+    // Cross the drag slop so setPointerCapture runs, then flush so
+    // gotpointercapture is active before releasePointerCapture.
+    await page.mouse.move(x, y + 60 - 12);
+    await page.mouse.move(x, y + 60 - 24);
+    await page.waitForFunction(() => (window as unknown as Fixture).events.includes("gotpointercapture"), null, { timeout: 1000 });
+    const lastY = y + 60 - 6 * 24;
 
-    const released = await page.evaluate(() => {
+    // Drive the flick with synthetic event times so throw speed and the
+    // capture-loss gap do not depend on wall-clock scheduling under CPU load,
+    // while still exercising real pointer capture and releasePointerCapture.
+    const released = await page.evaluate(({ x, y }) => {
       const w = window as unknown as Fixture;
       const id = w.pointerId;
       if (id === null || !w.list.hasPointerCapture(id)) return false;
+      const base = Math.max(performance.now(), (w.lastMoveTime ?? w.downTime ?? 0) + 40);
+      for (let i = 2; i <= 6; i++) {
+        const ev = new PointerEvent("pointermove", {
+          bubbles: true, cancelable: true, composed: true,
+          pointerId: id, isPrimary: true, pointerType: "mouse",
+          button: 0, buttons: 1, clientX: x, clientY: y + 60 - i * 24,
+        });
+        Object.defineProperty(ev, "timeStamp", { value: base + (i - 1) * 16 });
+        w.list.dispatchEvent(ev);
+      }
+      w.lostTimeStamp = base + 6 * 16;
       w.list.releasePointerCapture(id);
       return true;
-    });
+    }, { x, y });
     assert.equal(released, true, "pointer capture must be active before releasePointerCapture");
     // Flush pending pointer capture release across engines without lifting the pointer
     // or adding a slow 1 px vertical stub.
     await page.mouse.move(x + 1, lastY);
     await page.waitForFunction(() => (window as unknown as Fixture).atLost !== null, null, { timeout: 1000 });
 
-    const measuring = page.evaluate(() => (window as unknown as Fixture).measureAfterLost());
     // Send the real pointerup while the glide is in flight: it must be ignored.
     await page.waitForTimeout(60);
     await page.mouse.up();
-    const distance = await measuring;
+    const distance = await page.evaluate(() => (window as unknown as Fixture).glideAfterLost!);
 
     const state = await page.evaluate(() => {
       const w = window as unknown as Fixture;
