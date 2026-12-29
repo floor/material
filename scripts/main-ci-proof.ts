@@ -77,10 +77,30 @@ export function isTeamLogin(login: string | null | undefined): boolean {
 }
 
 export function isOutsideContributor(pull: {
-  user?: { login?: string } | null;
+  user?: { login?: string | null } | null;
   author_association?: string;
 }): boolean {
   return !isTeamLogin(pull.user?.login) && !teamAssociations.has(pull.author_association ?? "");
+}
+
+export interface OutsidePullRequest {
+  user?: { login?: string | null; type?: string | null } | null;
+  author_association?: string;
+  head?: { repo?: { full_name?: string | null } | null } | null;
+}
+
+/** Outside means a present person login, a different or deleted head fork, and isOutsideContributor. */
+export function isOutsidePullRequest(pull: OutsidePullRequest, repository = "floor/material"): boolean {
+  const login = pull.user?.login;
+  if (typeof login !== "string" || !login.trim()) return false;
+  if (pull.user?.type === "Bot") return false;
+  if (!isOutsideContributor(pull)) return false;
+  if (!pull.head || typeof pull.head !== "object") return false;
+  if (pull.head.repo === null) return pull.user?.type === "User";
+  const headRepo = pull.head.repo?.full_name;
+  if (typeof headRepo !== "string" || !headRepo.trim()) return false;
+  if (typeof repository !== "string" || !repository.trim()) return false;
+  return headRepo.trim().toLowerCase() !== repository.trim().toLowerCase();
 }
 
 const teamCommitNames = new Set([...team, "floor team server"]);
@@ -128,17 +148,47 @@ export function readCommitAgentTrailer(message: string | null | undefined): stri
   return /^(.+?)\s*·\s*[a-z0-9-]+$/i.exec(value)?.[1]?.trim() ?? null;
 }
 
+const FREEFORM_AGENT_LABS: ReadonlyArray<readonly [string, RegExp]> = [
+  ["openai", /\b(?:openai|gpt|chatgpt|codex)(?:\d+(?:[.-]\d+)*)?\b/i],
+  ["anthropic", /\b(?:anthropic|claude)(?:\d+(?:[.-]\d+)*)?\b/i],
+  ["google", /\b(?:google|gemini)(?:\d+(?:[.-]\d+)*)?\b/i],
+  ["xai", /\b(?:xai|grok)(?:\d+(?:[.-]\d+)*)?\b/i],
+  ["deepseek", /\bdeepseek(?:\d+(?:[.-]\d+)*)?\b/i],
+  ["mistral", /\bmistral(?:\d+(?:[.-]\d+)*)?\b/i],
+  ["moonshot", /\b(?:moonshot|kimi)(?:\d+(?:[.-]\d+)*)?\b/i],
+  ["zhipu", /\b(?:zhipu|glm)(?:\d+(?:[.-]\d+)*)?\b/i],
+];
+
+/** Read any free-form `Agent:` line values from a commit message. */
+export function readFreeformAgentLines(message: string | null | undefined): string[] {
+  const values: string[] = [];
+  for (const line of (message ?? "").split(/\r?\n/)) {
+    const match = /^Agent:[ \t]*(\S.*)$/i.exec(line.trim());
+    if (match?.[1]) values.push(match[1].trim());
+  }
+  return values;
+}
+
+/** Labs named by known vendor or model words inside a free-form `Agent:` line. */
+export function labsNamedInFreeformAgent(text: string): string[] {
+  const labs: string[] = [];
+  for (const [lab, pattern] of FREEFORM_AGENT_LABS) {
+    if (pattern.test(text) && !labs.includes(lab)) labs.push(lab);
+  }
+  return labs;
+}
+
 export interface OpenPullHead {
   number: number;
   state: string;
   title?: string | null;
-  head?: { sha?: string };
+  head?: { sha?: string; repo?: { full_name?: string | null } | null } | null;
   body?: string | null;
   labels?: readonly { name?: string }[] | null;
   closingIssuesReferences?: readonly number[] | null;
-  user?: { login?: string; type?: string } | null;
+  user?: { login?: string | null; type?: string | null } | null;
   author_association?: string;
-  base?: { repo?: { full_name?: string } | null } | null;
+  base?: { repo?: { full_name?: string | null } | null } | null;
 }
 
 export async function listOpenPulls<T extends OpenPullHead = OpenPullHead>(
