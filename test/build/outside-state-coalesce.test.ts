@@ -26,7 +26,115 @@ const provisioned = [
 ];
 
 const { YAML } = Bun as unknown as {
-  YAML: { parse(text: string): { concurrency: Record<string, unknown> } };
+  YAML: {
+    parse(text: string): {
+      concurrency: Record<string, unknown>;
+      jobs: { reconcile: { if: string } };
+    };
+  };
+};
+
+const collapse = (value: string) => value.replace(/\s+/g, " ").trim();
+
+const unwrapExpression = (value: string): string => {
+  const match = /^\$\{\{\s*([\s\S]*?)\s*\}\}$/.exec(value.trim());
+  return match ? match[1]! : value.trim();
+};
+
+interface StateEvent {
+  repository: string;
+  event_name: string;
+  pull_request?: unknown;
+  workflow_run_event?: string;
+  run_id: number;
+}
+
+const lookupState = (path: string, event: StateEvent): unknown => {
+  if (path === "github.repository") return event.repository;
+  if (path === "github.event_name") return event.event_name;
+  if (path === "github.event.issue.pull_request") return event.pull_request ?? null;
+  if (path === "github.event.workflow_run.event") return event.workflow_run_event ?? null;
+  if (path === "github.run_id") return event.run_id;
+  throw new Error("unhandled context " + path);
+};
+
+const tokenizeState = (source: string): string[] => {
+  const tokens: string[] = [];
+  const pattern = /\s*(==|!=|&&|\|\||\(|\)|,|'[^']*'|[A-Za-z_][\w.]*)/y;
+  let index = 0;
+  while (index < source.length) {
+    pattern.lastIndex = index;
+    const match = pattern.exec(source);
+    if (!match) throw new Error("cannot tokenize " + source.slice(index));
+    tokens.push(match[1]!);
+    index = pattern.lastIndex;
+  }
+  return tokens;
+};
+
+const evaluateState = (source: string, event: StateEvent): unknown => {
+  const tokens = tokenizeState(unwrapExpression(source));
+  let cursor = 0;
+  const peek = (): string | undefined => tokens[cursor];
+  const take = (): string => {
+    const token = tokens[cursor];
+    if (token === undefined) throw new Error("unexpected end of " + source);
+    cursor += 1;
+    return token;
+  };
+
+  const primary = (): unknown => {
+    const token = take();
+    if (token === "(") {
+      const value = or();
+      expect(take()).toBe(")");
+      return value;
+    }
+    if (token.startsWith("'")) return token.slice(1, -1);
+    if (token === "format") {
+      expect(take()).toBe("(");
+      const template = primary();
+      expect(take()).toBe(",");
+      const argument = or();
+      expect(take()).toBe(")");
+      return String(template).replace("{0}", String(argument));
+    }
+    return lookupState(token, event);
+  };
+
+  const comparison = (): unknown => {
+    let left = primary();
+    while (peek() === "==" || peek() === "!=") {
+      const operator = take();
+      const right = primary();
+      left = operator === "==" ? left === right : left !== right;
+    }
+    return left;
+  };
+
+  const and = (): unknown => {
+    let left = comparison();
+    while (peek() === "&&") {
+      take();
+      const right = comparison();
+      left = left && right;
+    }
+    return left;
+  };
+
+  const or = (): unknown => {
+    let left = and();
+    while (peek() === "||") {
+      take();
+      const right = and();
+      left = left || right;
+    }
+    return left;
+  };
+
+  const value = or();
+  if (cursor !== tokens.length) throw new Error("trailing tokens in " + source);
+  return value;
 };
 
 function pull(number: number, extra: Record<string, unknown> = {}) {
@@ -339,6 +447,35 @@ describe("outside state coalesce", () => {
     expect(state.concurrency).toEqual({ group: "outside-pr-state", "cancel-in-progress": false });
     expect(state.concurrency.group).not.toBe(intake.concurrency.group);
     expect(state.concurrency).not.toHaveProperty("queue");
+  });
+
+  test("the concurrency group uses the same condition as the job if", async () => {
+    const state = YAML.parse(await Bun.file(".github/workflows/outside-pr-state.yml").text());
+    const jobIf = collapse(state.jobs.reconcile.if);
+    const group = collapse(unwrapExpression(String(state.concurrency.group)));
+    const suffix = " && 'outside-pr-state' || format('outside-pr-state-skip-{0}', github.run_id)";
+    expect(group.endsWith(suffix)).toBe(true);
+    expect(group.slice(0, group.length - suffix.length)).toBe(jobIf);
+  });
+
+  test("an irrelevant event never enters the shared outside-pr-state group", async () => {
+    const state = YAML.parse(await Bun.file(".github/workflows/outside-pr-state.yml").text());
+    const group = String(state.concurrency.group);
+    const run = (event: Omit<StateEvent, "repository" | "run_id">): string =>
+      String(evaluateState(group, { repository: "floor/material", run_id: 90, ...event }));
+
+    // A comment on a plain issue, and a workflow_run that is not a pull request.
+    expect(run({ event_name: "issue_comment" })).toBe("outside-pr-state-skip-90");
+    expect(run({ event_name: "workflow_run", workflow_run_event: "push" })).toBe("outside-pr-state-skip-90");
+    expect(run({ event_name: "workflow_run", workflow_run_event: "schedule" })).toBe("outside-pr-state-skip-90");
+
+    expect(run({ event_name: "issue_comment", pull_request: {} })).toBe("outside-pr-state");
+    expect(run({ event_name: "workflow_run", workflow_run_event: "pull_request" })).toBe("outside-pr-state");
+    expect(run({ event_name: "workflow_run", workflow_run_event: "pull_request_review" })).toBe("outside-pr-state");
+    expect(run({ event_name: "push" })).toBe("outside-pr-state");
+    expect(run({ event_name: "schedule" })).toBe("outside-pr-state");
+    expect(run({ event_name: "check_suite" })).toBe("outside-pr-state");
+    expect(run({ event_name: "check_run" })).toBe("outside-pr-state");
   });
 
   test("every state event sweeps all open outside pull requests and the 30 recently closed ones", async () => {
