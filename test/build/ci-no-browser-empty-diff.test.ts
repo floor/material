@@ -97,6 +97,32 @@ const cli = (cwd: string, env: Record<string, string>, files = "", args: readonl
   }
 };
 
+const repoRoot = join(import.meta.dir, "../..");
+
+/** A linked checkout of this repository whose HEAD is a merge commit. `change` undefined keeps the first parent's tree. */
+const repoMergeCheckout = (change?: string): string => {
+  const dir = mkdtempSync(join(tmpdir(), "ci-empty-repo-"));
+  git(repoRoot, ["worktree", "add", "--detach", dir, "HEAD"]);
+  const base = git(dir, ["rev-parse", "HEAD"]);
+  if (change === undefined) {
+    git(dir, ["commit", "--allow-empty", "-m", "same tree"]);
+  } else {
+    writeFileSync(join(dir, "fixture-merge-change.txt"), change);
+    git(dir, ["add", "fixture-merge-change.txt"]);
+    git(dir, ["commit", "-m", "one byte"]);
+  }
+  const side = git(dir, ["rev-parse", "HEAD"]);
+  git(dir, ["checkout", "--detach", base]);
+  git(dir, ["merge", "--no-ff", "-m", "merge side", side]);
+  return dir;
+};
+
+const removeRepoMergeCheckout = (dir: string): void => {
+  Bun.spawnSync(["git", "worktree", "remove", "--force", dir], { cwd: repoRoot, stdout: "pipe", stderr: "pipe", env: gitEnv });
+  rmSync(dir, { recursive: true, force: true });
+  Bun.spawnSync(["git", "worktree", "prune"], { cwd: repoRoot, stdout: "pipe", stderr: "pipe", env: gitEnv });
+};
+
 describe("tree of the tested merge commit", () => {
   test("equals the first parent when the merge brings no tree change", () => {
     const dir = fixture();
@@ -396,39 +422,74 @@ describe("select CLI", () => {
     }
   });
 
-  test("keeps the full matrix for an empty list on this checkout", () => {
-    const result = cli(process.cwd(), { CI_BASE_REF: "next" });
-    expect(result.stdout).toContain("tested merge commit:");
-    expect(result.stdout).toContain("first parent commit:");
-    expect(result.stdout).toContain("tested merge tree:");
-    expect(result.stdout).toContain("first parent tree:");
-    expect(result.stdout).toContain("the pull request targets next");
-    expect(result.output).toContain("browser=true");
-    expect(result.output).not.toContain("browser_matrix=[]");
-    expect(result.summary).not.toContain(NO_CHANGE_SUMMARY);
+  test("keeps the full matrix for an empty list on a checkout whose merge changes the tree", () => {
+    const dir = repoMergeCheckout("basf\n");
+    try {
+      const result = cli(dir, { CI_BASE_REF: "next" });
+      const trees = (label: string): string | undefined =>
+        new RegExp(`${label}: ([0-9a-f]{40})`).exec(result.stdout)?.[1];
+      expect(result.stdout).toContain("tested merge commit:");
+      expect(result.stdout).toContain("first parent commit:");
+      expect(result.stdout).toContain("tested merge tree:");
+      expect(result.stdout).toContain("first parent tree:");
+      expect(trees("tested merge tree")).toBeDefined();
+      expect(trees("tested merge tree")).not.toBe(trees("first parent tree"));
+      expect(result.stdout).toContain("the pull request targets next");
+      expect(result.output).toContain("browser=true");
+      expect(result.output).not.toContain("browser_matrix=[]");
+      expect(result.summary).not.toContain(NO_CHANGE_SUMMARY);
+    } finally {
+      removeRepoMergeCheckout(dir);
+    }
   });
 
   test("prints the four tree lines only for a pull request into next", () => {
-    const intoMain = cli(process.cwd(), { CI_BASE_REF: "main" });
-    expect(intoMain.stdout).not.toContain("tested merge commit:");
-    expect(intoMain.stdout).not.toContain("first parent commit:");
-    expect(intoMain.stdout).not.toContain("tested merge tree:");
-    expect(intoMain.stdout).not.toContain("first parent tree:");
-    const intoMainJson = cli(process.cwd(), { CI_BASE_REF: "main" }, "", ["--json"]);
-    expect(intoMainJson.stderr).not.toContain("tested merge commit:");
-    expect(intoMainJson.stderr).not.toContain("first parent commit:");
-    expect(intoMainJson.stderr).not.toContain("tested merge tree:");
-    expect(intoMainJson.stderr).not.toContain("first parent tree:");
-    const intoNext = cli(process.cwd(), { CI_BASE_REF: "next" });
-    expect(intoNext.stdout).toContain("tested merge commit:");
-    expect(intoNext.stdout).toContain("first parent commit:");
-    expect(intoNext.stdout).toContain("tested merge tree:");
-    expect(intoNext.stdout).toContain("first parent tree:");
-    const intoNextJson = cli(process.cwd(), { CI_BASE_REF: "next" }, "", ["--json"]);
-    expect(intoNextJson.stderr).toContain("tested merge commit:");
-    expect(intoNextJson.stderr).toContain("first parent commit:");
-    expect(intoNextJson.stderr).toContain("tested merge tree:");
-    expect(intoNextJson.stderr).toContain("first parent tree:");
+    const dir = repoMergeCheckout("basf\n");
+    try {
+      const intoMain = cli(dir, { CI_BASE_REF: "main" });
+      expect(intoMain.stdout).not.toContain("tested merge commit:");
+      expect(intoMain.stdout).not.toContain("first parent commit:");
+      expect(intoMain.stdout).not.toContain("tested merge tree:");
+      expect(intoMain.stdout).not.toContain("first parent tree:");
+      const intoMainJson = cli(dir, { CI_BASE_REF: "main" }, "", ["--json"]);
+      expect(intoMainJson.stderr).not.toContain("tested merge commit:");
+      expect(intoMainJson.stderr).not.toContain("first parent commit:");
+      expect(intoMainJson.stderr).not.toContain("tested merge tree:");
+      expect(intoMainJson.stderr).not.toContain("first parent tree:");
+      const intoNext = cli(dir, { CI_BASE_REF: "next" });
+      expect(intoNext.stdout).toContain("tested merge commit:");
+      expect(intoNext.stdout).toContain("first parent commit:");
+      expect(intoNext.stdout).toContain("tested merge tree:");
+      expect(intoNext.stdout).toContain("first parent tree:");
+      const intoNextJson = cli(dir, { CI_BASE_REF: "next" }, "", ["--json"]);
+      expect(intoNextJson.stderr).toContain("tested merge commit:");
+      expect(intoNextJson.stderr).toContain("first parent commit:");
+      expect(intoNextJson.stderr).toContain("tested merge tree:");
+      expect(intoNextJson.stderr).toContain("first parent tree:");
+    } finally {
+      removeRepoMergeCheckout(dir);
+    }
+  });
+
+  test("gives no browser jobs and the reason line for a tree-identical merge on the checkout", () => {
+    const dir = repoMergeCheckout();
+    try {
+      const result = cli(dir, { CI_BASE_REF: "next" });
+      const trees = (label: string): string | undefined =>
+        new RegExp(`${label}: ([0-9a-f]{40})`).exec(result.stdout)?.[1];
+      expect(trees("tested merge commit")).toBeDefined();
+      expect(trees("first parent commit")).toBeDefined();
+      expect(trees("tested merge commit")).not.toBe(trees("first parent commit"));
+      expect(trees("tested merge tree")).toBeDefined();
+      expect(trees("tested merge tree")).toBe(trees("first parent tree"));
+      expect(result.stdout).toContain(NO_CHANGE_TO_NEXT);
+      expect(result.stdout).not.toContain("the pull request targets next");
+      expect(result.output).toContain("browser=false");
+      expect(result.output).toContain("browser_matrix=[]");
+      expect(result.summary.trim()).toBe(NO_CHANGE_SUMMARY);
+    } finally {
+      removeRepoMergeCheckout(dir);
+    }
   });
 
   test("writes the job summary when the selection skips the browser jobs", () => {
