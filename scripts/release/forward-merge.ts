@@ -441,8 +441,8 @@ async function verifyForwardBaseline(cwd: string): Promise<MatrixProvenanceCheck
     });
     if (!packed.ok) return packed;
   } finally {
-    await execGit(cwd, ["worktree", "remove", "--force", baseDir]);
     await rm(baseDir, { recursive: true, force: true });
+    await execGit(cwd, ["worktree", "prune"]);
   }
   const clean = await execGit(cwd, ["diff", "--quiet"]);
   if (clean.code !== 0 || await mustGit(cwd, ["write-tree"]) !== tree) {
