@@ -883,6 +883,34 @@ export async function mergedBackportStatus(options: MergedBackportStatusOptions)
   return { status: "ok", ok: true, state: "queued", sentence: `Queued for the next ${line} patch` };
 }
 
+export interface MergedBackportPull {
+  readonly number: number;
+  readonly title: string;
+  readonly mergedAt?: string | null;
+  readonly mergeCommit?: { readonly oid?: string } | null;
+}
+
+/** The queued list: merged backports with a package change not yet shipped in a release. */
+export async function listBackportQueued(
+  cwd: string,
+  pulls: readonly MergedBackportPull[],
+  mainRef = "origin/main",
+): Promise<BackportQueuedEntry[]> {
+  const tagRes = await execGit(cwd, ["tag", "--list", "v*"]);
+  if (tagRes.code !== 0) throw new Error(`Could not read release tags: ${tagRes.stderr.trim()}`);
+  const tags = tagRes.stdout ? tagRes.stdout.split("\n") : [];
+  const mainIndex = await readMainReleaseIndex(cwd, mainRef);
+  const pending: BackportQueuedEntry[] = [];
+  for (const pr of pulls) {
+    const commitSha = pr.mergeCommit?.oid;
+    if (!commitSha || !/^[0-9a-f]{40}$/.test(commitSha)) continue;
+    const shipped = await shippedCheck(cwd, mainRef, mainIndex, commitSha);
+    if (shipped.noPackage || shipped.version !== undefined) continue;
+    pending.push({ number: pr.number, title: pr.title, commitSha, mergedAt: pr.mergedAt ?? null });
+  }
+  return pending;
+}
+
 export const BACKPORT_QUEUED_ISSUE_TITLE = "merged with backport, not yet in a release";
 
 export interface BackportQueuedEntry {
@@ -1258,19 +1286,8 @@ async function runQueuedIssueMode(): Promise<void> {
   await mustGit(cwd, ["fetch", "origin", "next:refs/remotes/origin/next", "main:refs/remotes/origin/main", "--tags"]);
   const openPrs = JSON.parse(
     await execGh(["pr", "list", "--base", "next", "--state", "merged", "--label", "backport", "--limit", "1000", "--json", "number,title,mergedAt,mergeCommit"]),
-  ) as { number: number; title: string; mergedAt?: string | null; mergeCommit?: { oid?: string } | null }[];
-  const tagRes = await execGit(cwd, ["tag", "--list", "v*"]);
-  if (tagRes.code !== 0) throw new Error(`Could not read release tags: ${tagRes.stderr.trim()}`);
-  const tags = tagRes.stdout ? tagRes.stdout.split("\n") : [];
-  const mainIndex = await readMainReleaseIndex(cwd, "origin/main");
-  const pending: BackportQueuedEntry[] = [];
-  for (const pr of openPrs) {
-    const commitSha = pr.mergeCommit?.oid;
-    if (!commitSha || !/^[0-9a-f]{40}$/.test(commitSha)) continue;
-    const shipped = await shippedCheck(cwd, "origin/main", mainIndex, commitSha);
-    if (shipped.noPackage || shipped.version !== undefined) continue;
-    pending.push({ number: pr.number, title: pr.title, commitSha, mergedAt: pr.mergedAt ?? null });
-  }
+  ) as MergedBackportPull[];
+  const pending = await listBackportQueued(cwd, openPrs, "origin/main");
   const existingRaw = await execGh(["issue", "list", "--state", "all", "--limit", "1000", "--json", "number,title,state"]);
   const existing = selectBackportQueuedIssue(
     (JSON.parse(existingRaw) as { number: number; title: string; state: string }[])

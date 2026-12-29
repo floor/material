@@ -5,15 +5,21 @@
  * A pull request whose title begins with a conventional `fix` prefix
  * (`fix:` or `fix(scope):`, with optional `!`) must carry exactly one of the
  * labels `backport` or `no-backport`. All other pull requests pass at once.
+ * A fix that changes no path feeding the published package succeeds at once.
+ * On close, a pending or failed backport-label status is settled and never left open.
  */
 
 import { isOutsidePullRequest, listOpenPulls, otherOpenPullsAtHead } from "../main-ci-proof";
+import { prPolicyRequest, resolveClosedPrPolicySignal, resolvePrPolicyTargets, type PrSignalRequest, type SignalPull } from "../pr-policy-signal";
 import { isLibraryFile } from "../release-scope";
-import { prPolicyRequest, resolvePrPolicyTargets, type PrSignalRequest, type SignalPull } from "../pr-policy-signal";
 
 const FIX_TITLE_PATTERN = /^\s*fix(?:\([^)]+\))?!?:/i;
 export const BACKPORT_LABEL = "backport";
 export const NO_BACKPORT_LABEL = "no-backport";
+export const NO_PACKAGE_CHANGE = "No package change, no backport needed";
+export const MERGED_WITHOUT_LABEL = "Merged without a label decision";
+export const CLOSED_WITHOUT_MERGE = "Closed without merging";
+export const UNDECIDED_BACKPORT_LABEL = "backport label is undecided";
 
 export interface BackportLabelDecision {
   readonly ok: boolean;
@@ -30,10 +36,14 @@ export function filesFeedPublishedPackage(files: readonly string[]): boolean {
   return files.some((file) => isLibraryFile(file));
 }
 
+export function backportLabelDecided(labels: readonly string[]): boolean {
+  return labels.includes(BACKPORT_LABEL) !== labels.includes(NO_BACKPORT_LABEL);
+}
+
 export function evaluateBackportLabel(
   title: string,
   labels: readonly string[],
-  options?: { outside?: boolean },
+  options?: { outside?: boolean; files?: readonly string[] },
 ): BackportLabelDecision {
   if (!isFixTitle(title)) {
     return {
@@ -62,6 +72,14 @@ export function evaluateBackportLabel(
         reason: "Maintainers choose the backport label before merging.",
       };
     }
+    if (options?.files && options.files.length > 0 && !filesFeedPublishedPackage(options.files)) {
+      return {
+        ok: true,
+        state: "success",
+        isFix: true,
+        reason: NO_PACKAGE_CHANGE,
+      };
+    }
     return {
       ok: false,
       state: "pending",
@@ -83,6 +101,59 @@ type BackportPull = SignalPull & {
   labels: { name: string }[];
   user?: { login?: string; type?: string | null } | null;
   author_association?: string;
+  merged_at?: string | null;
+};
+
+const readPullFiles = async (request: PrSignalRequest, number: number): Promise<string[] | undefined> => {
+  const files: string[] = [];
+  for (let page = 1; page <= 30; page++) {
+    const response = await request(`pulls/${number}/files?per_page=100&page=${page}`);
+    if (!response.ok) return undefined;
+    const data = await response.json();
+    if (!Array.isArray(data)) return undefined;
+    for (const file of data as { filename?: unknown; previous_filename?: unknown }[]) {
+      if (typeof file.filename === "string") files.push(file.filename);
+      if (typeof file.previous_filename === "string" && file.previous_filename) files.push(file.previous_filename);
+    }
+    if (data.length < 100) return files;
+  }
+  return undefined;
+};
+
+const readBackportLabelState = async (request: PrSignalRequest, sha: string): Promise<string | undefined> => {
+  const combined = await request(`commits/${sha}/status`);
+  if (combined.ok) {
+    const data = await combined.json() as { statuses?: { context?: string; state?: string }[] };
+    const match = (data.statuses ?? []).find((entry) => entry.context === "backport-label");
+    if (match?.state) return match.state;
+  }
+  const listed = await request(`commits/${sha}/statuses?per_page=100`);
+  if (!listed.ok) return undefined;
+  const data = await listed.json();
+  if (!Array.isArray(data)) return undefined;
+  const match = (data as { context?: string; state?: string }[]).find((entry) => entry.context === "backport-label");
+  return match?.state;
+};
+
+const settleClosedBackportLabel = async (
+  request: PrSignalRequest,
+  payload: unknown,
+  repository: string,
+  runUrl?: string,
+): Promise<void> => {
+  const pull = await resolveClosedPrPolicySignal<BackportPull>(request, payload, repository, { base: "next" });
+  if (!pull) return;
+  const sha = pull.head?.sha;
+  if (!sha || !/^[0-9a-f]{40}$/.test(sha)) return;
+  const state = await readBackportLabelState(request, sha);
+  if (state !== "pending" && state !== "failure") return;
+  const posted = await request(`statuses/${sha}`, "POST", {
+    state: "success",
+    context: "backport-label",
+    description: pull.merged_at ? MERGED_WITHOUT_LABEL : CLOSED_WITHOUT_MERGE,
+    ...(runUrl ? { target_url: runUrl } : {}),
+  });
+  if (!posted.ok) throw new Error(`Could not settle backport label status: HTTP ${posted.status}`);
 };
 
 export async function publishBackportLabel(
@@ -91,6 +162,7 @@ export async function publishBackportLabel(
   repository: string,
   runUrl?: string,
 ): Promise<number> {
+  await settleClosedBackportLabel(request, payload, repository, runUrl);
   const targets = await resolvePrPolicyTargets<BackportPull>(request, payload, repository, { base: "next" });
   if (!targets.length) {
     console.log("Backport label gate: no current pull request into next.");
@@ -105,10 +177,12 @@ export async function publishBackportLabel(
     }
     const others = otherOpenPullsAtHead(inventory, pull.head.sha, pull.number);
     const sharedHead = [pull.number, ...others].map((number) => `#${number}`).join(", ");
+    const files = others.length ? undefined : await readPullFiles(request, pull.number);
     const decision = others.length
       ? { state: "failure", reason: `Commit status is shared by open PRs ${sharedHead}; use distinct PR heads.` }
       : evaluateBackportLabel(current.title, current.labels.map(({ name }) => name), {
           outside: isOutsidePullRequest(current, repository),
+          files,
         });
     console.log(decision.reason);
     const description = decision.reason.length > 140 ? `${decision.reason.slice(0, 137)}...` : decision.reason;
