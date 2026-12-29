@@ -230,6 +230,13 @@ const SWEEP_PULL_FIELDS = `
         oid message authoredDate committedDate
         author { name date user { login } }
         committer { name date user { login } }
+      }
+    }
+  }
+  lastCommit: commits(last: 1) {
+    nodes {
+      commit {
+        oid
         status { contexts { context state description } }
         checkSuites(first: ${NESTED_PAGE}) { pageInfo { hasNextPage } }
       }
@@ -279,6 +286,9 @@ interface GraphqlSweepPull {
     committedDate?: string;
     author?: { name?: string | null; date?: string; user?: { login?: string } | null } | null;
     committer?: { name?: string | null; date?: string; user?: { login?: string } | null } | null;
+  } }>;
+  lastCommit?: GraphqlPage<{ commit?: {
+    oid?: string;
     status?: { contexts?: { context?: string; state?: string; description?: string | null }[] } | null;
     checkSuites?: GraphqlPage<unknown>;
   } }>;
@@ -374,15 +384,15 @@ export function decisionInputsFromGraphql(node: GraphqlSweepPull) {
     merge_commit_sha: typeof mergeSha === "string" ? mergeSha : null,
     mergeable,
   };
-  const headCommit = (node.commits?.nodes ?? []).map(entry => entry.commit).find(commit => commit?.oid === pr.head.sha)
-    ?? node.commits?.nodes?.at(-1)?.commit;
+  const headCommit = node.lastCommit?.nodes?.[0]?.commit;
   const statuses: StatusRow[] = (headCommit?.status?.contexts ?? []).map(row => ({
     context: row.context ?? "",
     state: lowerStatus(row.state),
     description: row.description ?? "",
   }));
   const overflow = pageOverflow(node.comments) || pageOverflow(node.reviews) || pageOverflow(node.commits)
-    || pageOverflow(headCommit?.checkSuites) || pageOverflow(node.labels) || pageOverflow(node.closingIssuesReferences);
+    || !headCommit || headCommit.oid !== pr.head.sha || pageOverflow(headCommit.checkSuites)
+    || pageOverflow(node.labels) || pageOverflow(node.closingIssuesReferences);
   return { pr, comments, reviews, commits, statuses, overflow };
 }
 
