@@ -240,6 +240,7 @@ export const withRadio =
     
     enable: () => {
       component.element.classList.remove(`${radiosClass}--disabled`);
+      component.element.removeAttribute('aria-disabled');
       
       radios.forEach(radio => {
         radio.input.disabled = radio.config.disabled || false;
@@ -255,6 +256,7 @@ export const withRadio =
 
     disable: () => {
       component.element.classList.add(`${radiosClass}--disabled`);
+      component.element.setAttribute('aria-disabled', 'true');
       
       radios.forEach(radio => {
         radio.input.disabled = true;
