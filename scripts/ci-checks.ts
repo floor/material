@@ -17,6 +17,8 @@
 //
 // When in doubt the answer is the full matrix: a path this file does not
 // know, a change to shared code, a component with no check of its own.
+// A pull request into next whose tested merge tree equals its first parent
+// selects no browser check.
 import { appendFileSync, existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, posix, resolve } from "node:path";
 import type { Engine as BrowserEngine } from "../browser-checks/named-engines";
@@ -739,13 +741,35 @@ export interface SelectInput {
   elements?: ElementIndex;
   /** The components each check exercises, from `checkExercises`. */
   exercises?: ReadonlyMap<string, ReadonlySet<string>>;
+  /** The tested merge commit's tree equals its first parent. */
+  noChangeToNext?: boolean;
 }
+
+export const NO_CHANGE_TO_NEXT = "no change to next: no browser checks";
+
+const gitText = (cwd: string, args: readonly string[]): string | undefined => {
+  const run = Bun.spawnSync(["git", ...args], { cwd, stdout: "pipe", stderr: "pipe" });
+  if (run.exitCode !== 0) return undefined;
+  const text = run.stdout.toString().trim();
+  return text || undefined;
+};
+
+/** True only when HEAD is a merge and both trees resolve to the same id. */
+export const testedMergeMatchesFirstParent = (cwd = process.cwd()): boolean => {
+  const commit = gitText(cwd, ["cat-file", "-p", "HEAD"]);
+  if (!commit) return false;
+  const parents = commit.split("\n").filter((line) => line.startsWith("parent "));
+  if (parents.length !== 2) return false;
+  const headTree = gitText(cwd, ["rev-parse", "--verify", "HEAD^{tree}"]);
+  const firstTree = gitText(cwd, ["rev-parse", "--verify", "HEAD^1^{tree}"]);
+  return Boolean(headTree && firstTree && /^[0-9a-f]{40}$/.test(headTree) && headTree === firstTree);
+};
 
 const NO_ELEMENTS: ElementIndex = { byTag: new Map(), byFile: new Map() };
 const NO_EXERCISES: ReadonlyMap<string, ReadonlySet<string>> = new Map();
 const THEME_GENERATOR = "scripts/generate-themes.ts";
 
-export const select = ({ files, event, ref, labels = [], runAll = false, fastTier = false, base, releaseType, packageJsonVersionOnly = false, hotPathImporters, covers = COVERS, noCheckOfItsOwn = NO_CHECK_OF_ITS_OWN, components, scripts, imports, elements = NO_ELEMENTS, exercises = NO_EXERCISES }: SelectInput): Selection => {
+export const select = ({ files, event, ref, labels = [], runAll = false, fastTier = false, base, releaseType, packageJsonVersionOnly = false, hotPathImporters, covers = COVERS, noCheckOfItsOwn = NO_CHECK_OF_ITS_OWN, components, scripts, imports, elements = NO_ELEMENTS, exercises = NO_EXERCISES, noChangeToNext = false }: SelectInput): Selection => {
   if (!files) {
     if (event === "push" && ref === "refs/heads/next") {
       const matrix = hostGroups();
@@ -762,6 +786,15 @@ export const select = ({ files, event, ref, labels = [], runAll = false, fastTie
   }
   // The label first: it forces every job, whether or not the fast tier is on.
   if (labels.includes(FULL_LABEL)) return whole(`the pull request carries the ${FULL_LABEL} label`, true);
+  if (noChangeToNext && event === "pull_request" && base === "next") {
+    return {
+      full: false,
+      forced: false,
+      reason: NO_CHANGE_TO_NEXT,
+      checks: [],
+      matrix: [],
+    };
+  }
   if (releaseType === "docs") {
     return {
       full: false,
@@ -1863,8 +1896,12 @@ if (import.meta.main && process.argv[2] === "select") {
   const event = process.env.CI_EVENT_NAME || undefined;
   const runAll = process.env.CI_RUN_ALL === "true";
   const fastTier = process.env.CI_FAST_TIER === "1";
+  const base = process.env.CI_BASE_REF || undefined;
   const imports = await componentImports(components);
   const exercises = await checkExercises(scripts, components, elements);
+  // Only a pull request into next, without the full-ci label, may skip the
+  // browser matrix when the tested merge tree equals its first parent.
+  const noChangeToNext = event === "pull_request" && base === "next" && !labels.includes(FULL_LABEL) && testedMergeMatchesFirstParent();
   const result = select({
     files,
     event,
@@ -1872,7 +1909,8 @@ if (import.meta.main && process.argv[2] === "select") {
     labels,
     runAll,
     fastTier,
-    base: process.env.CI_BASE_REF || undefined,
+    base,
+    noChangeToNext,
     releaseType,
     packageJsonVersionOnly: process.env.CI_PACKAGE_JSON_VERSION_ONLY === "true",
     hotPathImporters: releaseType === "patch" ? collectHotPathImporters(".", components, elements) : undefined,
