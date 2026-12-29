@@ -17,6 +17,8 @@
 //
 // When in doubt the answer is the full matrix: a path this file does not
 // know, a change to shared code, a component with no check of its own.
+// A pull request into next whose tested merge tree equals its first parent
+// selects no browser check.
 import { appendFileSync, existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, posix, resolve } from "node:path";
 import type { Engine as BrowserEngine } from "../browser-checks/named-engines";
@@ -739,13 +741,66 @@ export interface SelectInput {
   elements?: ElementIndex;
   /** The components each check exercises, from `checkExercises`. */
   exercises?: ReadonlyMap<string, ReadonlySet<string>>;
+  /** The tested merge commit's tree equals its first parent. */
+  noChangeToNext?: boolean;
 }
+
+export const NO_CHANGE_TO_NEXT = "no change to next: browser jobs not needed";
+export const NO_CHANGE_SUMMARY = NO_CHANGE_TO_NEXT;
+
+const gitText = (cwd: string, args: readonly string[]): string | undefined => {
+  const run = Bun.spawnSync(["git", ...args], { cwd, stdout: "pipe", stderr: "pipe" });
+  if (run.exitCode !== 0) return undefined;
+  const text = run.stdout.toString().trim();
+  return text || undefined;
+};
+
+const treeId = (value: string | undefined): string | undefined =>
+  value && /^[0-9a-f]{40}$/.test(value) ? value : undefined;
+
+export interface TestedMergeTrees {
+  readonly parents: number;
+  readonly headCommit?: string;
+  readonly firstCommit?: string;
+  readonly headTree?: string;
+  readonly firstTree?: string;
+  readonly match: boolean;
+}
+
+/** Commit and tree ids of the tested merge and its first parent. Match only when both trees resolve and are equal. */
+export const testedMergeTrees = (cwd = process.cwd()): TestedMergeTrees => {
+  const commit = gitText(cwd, ["cat-file", "-p", "HEAD"]);
+  const parents = commit ? commit.split("\n").filter((line) => line.startsWith("parent ")).length : 0;
+  const headCommit = treeId(gitText(cwd, ["rev-parse", "--verify", "HEAD"]));
+  const firstCommit = treeId(gitText(cwd, ["rev-parse", "--verify", "HEAD^1"]));
+  const headTree = treeId(gitText(cwd, ["rev-parse", "--verify", "HEAD^{tree}"]));
+  const firstTree = treeId(gitText(cwd, ["rev-parse", "--verify", "HEAD^1^{tree}"]));
+  return {
+    parents,
+    headCommit,
+    firstCommit,
+    headTree,
+    firstTree,
+    match: parents === 2 && Boolean(headTree && firstTree && headTree === firstTree),
+  };
+};
+
+/** True only when HEAD is a merge and both trees resolve to the same id. */
+export const testedMergeMatchesFirstParent = (cwd = process.cwd()): boolean => testedMergeTrees(cwd).match;
+
+export const testedMergeTreeLog = (trees: TestedMergeTrees): string =>
+  [
+    `tested merge commit: ${trees.headCommit ?? "unreadable"}`,
+    `first parent commit: ${trees.firstCommit ?? "unreadable"}`,
+    `tested merge tree: ${trees.headTree ?? "unreadable"}`,
+    `first parent tree: ${trees.firstTree ?? "unreadable"}`,
+  ].join("\n");
 
 const NO_ELEMENTS: ElementIndex = { byTag: new Map(), byFile: new Map() };
 const NO_EXERCISES: ReadonlyMap<string, ReadonlySet<string>> = new Map();
 const THEME_GENERATOR = "scripts/generate-themes.ts";
 
-export const select = ({ files, event, ref, labels = [], runAll = false, fastTier = false, base, releaseType, packageJsonVersionOnly = false, hotPathImporters, covers = COVERS, noCheckOfItsOwn = NO_CHECK_OF_ITS_OWN, components, scripts, imports, elements = NO_ELEMENTS, exercises = NO_EXERCISES }: SelectInput): Selection => {
+export const select = ({ files, event, ref, labels = [], runAll = false, fastTier = false, base, releaseType, packageJsonVersionOnly = false, hotPathImporters, covers = COVERS, noCheckOfItsOwn = NO_CHECK_OF_ITS_OWN, components, scripts, imports, elements = NO_ELEMENTS, exercises = NO_EXERCISES, noChangeToNext = false }: SelectInput): Selection => {
   if (!files) {
     if (event === "push" && ref === "refs/heads/next") {
       const matrix = hostGroups();
@@ -762,6 +817,15 @@ export const select = ({ files, event, ref, labels = [], runAll = false, fastTie
   }
   // The label first: it forces every job, whether or not the fast tier is on.
   if (labels.includes(FULL_LABEL)) return whole(`the pull request carries the ${FULL_LABEL} label`, true);
+  if (noChangeToNext && event === "pull_request" && base === "next") {
+    return {
+      full: false,
+      forced: false,
+      reason: NO_CHANGE_TO_NEXT,
+      checks: [],
+      matrix: [],
+    };
+  }
   if (releaseType === "docs") {
     return {
       full: false,
@@ -1863,8 +1927,14 @@ if (import.meta.main && process.argv[2] === "select") {
   const event = process.env.CI_EVENT_NAME || undefined;
   const runAll = process.env.CI_RUN_ALL === "true";
   const fastTier = process.env.CI_FAST_TIER === "1";
+  const base = process.env.CI_BASE_REF || undefined;
   const imports = await componentImports(components);
   const exercises = await checkExercises(scripts, components, elements);
+  // Only a pull request into next, without the full-ci label, may skip the
+  // browser matrix when the tested merge tree equals its first parent.
+  const trees = testedMergeTrees();
+  const treeLog = testedMergeTreeLog(trees);
+  const noChangeToNext = event === "pull_request" && base === "next" && !labels.includes(FULL_LABEL) && trees.match;
   const result = select({
     files,
     event,
@@ -1872,7 +1942,8 @@ if (import.meta.main && process.argv[2] === "select") {
     labels,
     runAll,
     fastTier,
-    base: process.env.CI_BASE_REF || undefined,
+    base,
+    noChangeToNext,
     releaseType,
     packageJsonVersionOnly: process.env.CI_PACKAGE_JSON_VERSION_ONLY === "true",
     hotPathImporters: releaseType === "patch" ? collectHotPathImporters(".", components, elements) : undefined,
@@ -1888,6 +1959,7 @@ if (import.meta.main && process.argv[2] === "select") {
   // comparison refs (`CI_BASE_SHA` and `CI_HEAD_SHA`) are provided, also emit
   // `commands` with the exact canonical prefixed commands from `ci-check-plan`.
   if (process.argv.includes("--json")) {
+    console.error(treeLog);
     const selected = selectionPicks(result);
     const picks = selected.length ? selected : [...NO_BROWSER_BASELINE];
     const baseSha = process.env.CI_BASE_SHA?.trim();
@@ -1904,8 +1976,12 @@ if (import.meta.main && process.argv[2] === "select") {
       console.log(JSON.stringify({ picks }));
     }
   } else {
+    console.log(treeLog);
     console.log(result.reason);
     for (const group of result.matrix) console.log(`  ${group.group} [${group.browsers}]: ${group.checks.join(" ")}`);
+  }
+  if (result.reason === NO_CHANGE_TO_NEXT && process.env.GITHUB_STEP_SUMMARY) {
+    appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${NO_CHANGE_SUMMARY}\n`);
   }
   // The workflow's matrix wants each group's checks as one string, and `args` always present.
   const matrix = browserShards(result.matrix).map(({ group, browsers, groups }) => ({ group, browsers, groups: JSON.stringify(groups) }));
