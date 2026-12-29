@@ -294,7 +294,7 @@ test("LTR islands inside RTL match isolated LTR controls across slider, progress
         const nextFrame = () => new Promise<void>((done) => requestAnimationFrame(() => done()));
         const w = window as unknown as {
           __slider: SliderComponent;
-          __circular: ProgressComponent;
+          __circular: ProgressComponent & { canvas: HTMLCanvasElement };
           __carousel: CarouselComponent;
           __time: TimePickerComponent;
         };

@@ -117,6 +117,7 @@ interface ComponentWithIcon extends ElementComponent {
   emit?: (event: string, data?: unknown) => unknown;
   icon?: {
     setIcon: (html: string) => unknown;
+    removeIcon?: () => unknown;
     setDirectional?: (directional: boolean) => unknown;
     getIcon: () => string;
     getElement: () => HTMLElement | null;
@@ -206,6 +207,8 @@ export const withToggle =
       component.icon.setDirectional?.(usingSelected ? selectedDirectional : unselectedDirectional);
       if (iconToShow) {
         component.icon.setIcon(iconToShow);
+      } else {
+        component.icon.removeIcon?.();
       }
     };
 
@@ -257,7 +260,7 @@ export const withToggle =
 
       setIcon(html: string) {
         unselectedIcon = html;
-        if (!isSelected) {
+        if (!isSelected || !selectedIcon) {
           updateIcon();
         }
         return this;

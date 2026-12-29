@@ -25,6 +25,7 @@
 // request Firefox and/or WebKit for a browser-specific fix.
 import { randomUUID } from "node:crypto";
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, posix } from "node:path";
 import ts from "typescript";
@@ -53,8 +54,10 @@ import { formatGuardCheckLabel, type CheckComparison } from "./ci-check-plan";
 import { mergeCheckManifests, parseCheckManifest, type CheckManifest } from "./ci-check-manifests";
 import { componentStyles } from "./style-manifest";
 import { entries } from "./conformance/entries";
+import { compareMatrix } from "./conformance/matrix-changes";
 import { sourceFiles } from "./conformance/matrix-hash";
 import { matrixBindings, matrixBuildInputs, matrixFixtureInputs } from "./conformance/matrix-inputs";
+import { readMatrixIndex } from "./conformance/matrix-store";
 import { PACKAGE_CHECKS, PACKAGE_JOB_CHECKS } from "./package-job-checks";
 
 export { coreSetChecks, isStylesheetChange } from "./ci-checks";
@@ -97,12 +100,58 @@ export interface GuardInput {
   elements?: ElementIndex;
   exercises?: ReadonlyMap<string, ReadonlySet<string>>;
   matrixInputs: ReadonlySet<string>;
+  /** Components the matrix comparison names for the compared diff, when computed. */
+  matrixChanged?: readonly string[];
   /** Partial path (`src/styles/...`) -> components whose stylesheets import it. */
   styleImporters?: ReadonlyMap<string, ReadonlySet<string>>;
   packageJsonDiff?: PackageJsonDiff;
   ciChecksDiff?: CiChecksDiff;
   /** Test files present in the head tree (paths relative to the repo root). */
   testFiles?: readonly string[];
+  /** Non-`test/build/` test files that read `conformance/matrix/` records (#2071). */
+  matrixReadingTests?: readonly string[];
+}
+
+const MATRIX_RECORD_READ_PATTERN =
+  `["'\`]((\\.\\./)+|\\./)?conformance/matrix(/|["'\`])|["']conformance["'][[:space:]]*,[[:space:]]*["']matrix["']|(^|[^A-Za-z0-9_])(readMatrix|readComponentRecords|readMatrixIndex)[[:space:]]*(<[^>]+>)?[[:space:]]*\\([[:space:]]*(resolve[[:space:]]*\\([[:space:]]*import\\.meta\\.dir|process\\.cwd\\(\\))`;
+
+const MATRIX_RECORD_READ_RE =
+  /["'`](?:(?:\.\.\/)+|\.\/)?conformance\/matrix(?:\/|["'`])|["']conformance["']\s*,\s*["']matrix["']|\b(?:readMatrix|readComponentRecords|readMatrixIndex)\s*(?:<[^>]+>)?\s*\(\s*(?:resolve\s*\(\s*import\.meta\.dir|process\.cwd\(\))/;
+
+/**
+ * Discover test files outside `test/build/` (which `ALWAYS_CHECKS` already runs)
+ * whose source reads `conformance/matrix/` records directly or via matrix-store
+ * readers (#2071).
+ */
+export const collectMatrixReadingTests = (
+  testFiles: readonly string[],
+  read: (path: string) => string | null,
+): string[] => {
+  const out: string[] = [];
+  for (const file of testFiles) {
+    if (!/\.test\.tsx?$/.test(file) || file.startsWith("test/build/")) continue;
+    const text = read(file);
+    if (text && MATRIX_RECORD_READ_RE.test(text)) out.push(file);
+  }
+  return out.sort();
+};
+
+export function matrixReadingTestsAtGitRef(ref: string): string[] {
+  const child = Bun.spawnSync(
+    ["git", "grep", "-l", "-E", MATRIX_RECORD_READ_PATTERN, ref, "--", "test", ":(exclude)test/build"],
+    { stdout: "pipe", stderr: "pipe" },
+  );
+  if (child.exitCode === 1) return [];
+  if (child.exitCode !== 0) {
+    throw new Error(`Could not scan test/ for conformance/matrix reads at ${ref}: ${child.stderr.toString().trim()}`);
+  }
+  const prefix = `${ref}:`;
+  return child.stdout
+    .toString()
+    .split("\n")
+    .map((line) => (line.startsWith(prefix) ? line.slice(prefix.length) : line).trim())
+    .filter((file) => /\.test\.tsx?$/.test(file) && !file.startsWith("test/build/"))
+    .sort();
 }
 
 /**
@@ -290,6 +339,35 @@ export const STANDALONE_CHECK_SCRIPTS: Readonly<Record<string, readonly string[]
   // Tooling for the picker itself: its tests cover it.
   "scripts/guard-checks.ts": ["bun test --isolate test/build"],
 };
+
+/** Components the matrix comparison names between `base` and `head`, read from a checkout of head. */
+export async function matrixComponentsChanged(
+  root: string, base: string | undefined, head: string | undefined,
+): Promise<string[]> {
+  if (!head || !/^[0-9a-f]{40}$/i.test(head)) {
+    throw new Error("matrixComponentsChanged needs a full 40-character head commit SHA");
+  }
+  const rootGit = (args: string[]) => Bun.spawnSync(["git", "-C", root, ...args], { stdout: "pipe", stderr: "pipe" });
+  if (rootGit(["cat-file", "-e", `${head}^{commit}`]).exitCode !== 0) {
+    throw new Error(`Could not read matrix head ${head}`);
+  }
+  if (rootGit(["cat-file", "-e", `${head}:conformance/matrix/index.json`]).exitCode !== 0) return [];
+  const analysis = join(root, "analysis");
+  await mkdir(analysis, { recursive: true });
+  const parent = await mkdtemp(join(analysis, "matrix-head-"));
+  const tree = join(parent, "tree");
+  try {
+    const add = rootGit(["worktree", "add", "--detach", "--quiet", tree, head]);
+    if (add.exitCode !== 0) {
+      throw new Error(`Could not check out matrix head ${head}: ${add.stderr.toString().trim()}`);
+    }
+    const { components } = await readMatrixIndex(tree);
+    return (await compareMatrix(tree, components, base)).components;
+  } finally {
+    rootGit(["worktree", "remove", "--force", tree]);
+    await rm(parent, { recursive: true, force: true });
+  }
+}
 
 export const isSharedPreupgradeInput = (file: string): boolean =>
   file.startsWith("src/styles/elements/") ||
@@ -568,7 +646,7 @@ export function diffCiChecks(baseSource: string, headSource: string, manifestDif
   return { entriesOnly: true, checks: [...changed].sort() };
 }
 
-export function selectGuardChecks({ files, labels = [], components, scripts, imports, elements, exercises, matrixInputs, styleImporters, packageJsonDiff, ciChecksDiff, testFiles }: GuardInput): GuardCheck[] {
+export function selectGuardChecks({ files, labels = [], components, scripts, imports, elements, exercises, matrixInputs, matrixChanged, styleImporters, packageJsonDiff, ciChecksDiff, testFiles, matrixReadingTests }: GuardInput): GuardCheck[] {
   const ordered: GuardCheck[] = [];
   const byCheck = new Map<string, GuardCheck>();
   const add = (check: string, reason: string): void => {
@@ -638,13 +716,13 @@ export function selectGuardChecks({ files, labels = [], components, scripts, imp
     }
   }
 
-  const matrixFiles = effectiveFiles.filter(file =>
-    file.startsWith("src/") || file.startsWith("conformance/") ||
-    file.startsWith("scripts/conformance/") || matrixInputs.has(file));
-  if (matrixFiles.length > 0) {
-    const reason = `conformance matrix input (${summarizeFiles(matrixFiles)})`;
-    add("matrix:provenance", reason);
-    add("matrix:check", reason);
+  const matrixRecordFiles = effectiveFiles.filter((file) => file.startsWith("conformance/matrix/"));
+  if (matrixRecordFiles.length > 0 && matrixReadingTests) {
+    const reason = `reads conformance/matrix (${summarizeFiles(matrixRecordFiles)})`;
+    for (const testFile of matrixReadingTests) add(`bun test --isolate ${testFile}`, reason);
+  }
+  if (matrixChanged && matrixChanged.length > 0) {
+    add("matrix:check", `matrix comparison names components (${summarizeFiles(matrixChanged)})`);
   }
 
   const preupgradeFiles = effectiveFiles.filter(isSharedPreupgradeInput);
@@ -1058,10 +1136,15 @@ if (import.meta.main) {
   // Git tree. The test inventory below also comes from the candidate.
   let packageJsonDiff: PackageJsonDiff | undefined;
   let headScripts: Record<string, string> | undefined;
-  if (files.includes("package.json")) {
+  // Head scripts also matter when only a browser-checks file changed: a PR
+  // can add `browser-checks/x.pw.ts` plus its package.json script, and the
+  // base's GROUPS cannot name that script.
+  const headScriptsNeeded = files.includes("package.json")
+    || files.some((file) => /^browser-checks\/(?:on-demand\/)?[\w.-]+\.pw\.ts$/.test(file));
+  if (headScriptsNeeded) {
     const basePkg = readJsonAtGitRef(baseRef, "package.json");
     const headPkg = readJsonAtGitRef(headRef, "package.json");
-    if (basePkg && headPkg) packageJsonDiff = diffPackageJson(basePkg, headPkg);
+    if (files.includes("package.json") && basePkg && headPkg) packageJsonDiff = diffPackageJson(basePkg, headPkg);
     if (headPkg?.scripts && typeof headPkg.scripts === "object" && !Array.isArray(headPkg.scripts)) {
       headScripts = headPkg.scripts as Record<string, string>;
     }
@@ -1085,10 +1168,11 @@ if (import.meta.main) {
   // known conformance inputs come from the base working tree.
   const root = process.cwd();
   const isInnerBaseRun = consumeInnerBaseUnionNonce(root);
-  const [localPkg, components, matrixInputs] = await Promise.all([
+  const [localPkg, components, matrixInputs, matrixChanged] = await Promise.all([
     Bun.file(join(root, "package.json")).json() as Promise<{ scripts: Record<string, string> }>,
     componentFolders(),
     collectMatrixInputPaths(root),
+    matrixComponentsChanged(root, baseCommit, headCommit),
   ]);
   const scripts = headScripts ?? localPkg.scripts;
   const [imports, elements] = await Promise.all([
@@ -1098,8 +1182,11 @@ if (import.meta.main) {
   const exercises = elements ? await checkExercises(scripts, components, elements) : undefined;
   const styleImporters = collectStyleImporters(root, components);
   const testFiles = testFilesAtGitRef(headCommit);
+  const matrixReadingTests = files.some((file) => file.startsWith("conformance/matrix/"))
+    ? matrixReadingTestsAtGitRef(headCommit)
+    : undefined;
   const labels = (process.env.CI_LABELS ?? "").split(/\s+/);
-  let checks = selectGuardChecks({ files, labels, components, scripts, imports, elements, exercises, matrixInputs, styleImporters, packageJsonDiff, ciChecksDiff, testFiles });
+  let checks = selectGuardChecks({ files, labels, components, scripts, imports, elements, exercises, matrixInputs, matrixChanged, styleImporters, packageJsonDiff, ciChecksDiff, testFiles, matrixReadingTests });
   if (files.some(isSelectorFile) && !isInnerBaseRun) {
     const baseCheckNames = runBaseSelectorChecks(root, baseCommit, headCommit);
     checks = mergeBaseSelectorChecks(checks, baseCheckNames);
