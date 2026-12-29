@@ -917,7 +917,13 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
           continue;
         }
         if (!outsidePr && !teamCommit && await isCarriedOutsideSha(commit.sha)) {
-          const note = `carried commit ${commit.sha.slice(0, 12)} has unrecognized Agent trailer ${JSON.stringify(model)} (lab unknown; requires 2 distinct lab approvals)`;
+          const named = labsNamedInFreeformAgent(model);
+          for (const lab of named) {
+            if (!authors.includes(lab)) authors.push(lab);
+          }
+          const note = named.length > 0
+            ? `carried commit ${commit.sha.slice(0, 12)} has Agent trailer ${JSON.stringify(model)} (author lab: ${named.join(", ")}; requires 2 distinct lab approvals)`
+            : `carried commit ${commit.sha.slice(0, 12)} has unrecognized Agent trailer ${JSON.stringify(model)} (lab unknown; requires 2 distinct lab approvals)`;
           notes.push(note);
           console.log(`merge-evidence: note: ${note}`);
           hasCarriedOutsideCommit = true;
@@ -940,13 +946,25 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
       }
       continue;
     }
+    if (!outsidePr && !teamCommit && await isCarriedOutsideSha(commit.sha)) {
+      const freeform = readFreeformAgentLines(commit.commit?.message);
+      if (freeform.length > 0) {
+        const named = [...new Set(freeform.flatMap(labsNamedInFreeformAgent))];
+        for (const lab of named) {
+          if (!authors.includes(lab)) authors.push(lab);
+        }
+        const note = named.length > 0
+          ? `carried commit ${commit.sha.slice(0, 12)} has free-form Agent line ${JSON.stringify(freeform.join("; "))} (author lab: ${named.join(", ")}; requires 2 distinct lab approvals)`
+          : `carried commit ${commit.sha.slice(0, 12)} has free-form Agent line ${JSON.stringify(freeform.join("; "))} (lab unknown; requires 2 distinct lab approvals)`;
+        notes.push(note);
+        console.log(`merge-evidence: note: ${note}`);
+      }
+      hasCarriedOutsideCommit = true;
+      continue;
+    }
     if (requiresOutsideCommitTrailer(commit)) {
       unattributedCommits++;
       refused.push(`commit ${commit.sha.slice(0, 12)} has no terminal Agent trailer`);
-      continue;
-    }
-    if (await isCarriedOutsideSha(commit.sha)) {
-      hasCarriedOutsideCommit = true;
       continue;
     }
     unattributedCommits++;

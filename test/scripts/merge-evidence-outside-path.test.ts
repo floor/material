@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import {
+  expectedCoverageJobs,
   mergeEvidenceStatus,
   outsideNextOpenStatus,
   shouldSkipClosedFailureStatus,
@@ -9,6 +10,7 @@ import {
   type EvidenceInput,
   type MergeEvidenceRules,
 } from "../../scripts/merge-evidence";
+import { gateOfJob } from "../../scripts/gate-log";
 
 const root = resolve(import.meta.dir, "../..");
 const rules = JSON.parse(readFileSync(resolve(root, ".github/merge-evidence-rules.json"), "utf8")) as MergeEvidenceRules;
@@ -227,6 +229,16 @@ describe("merge-evidence own PR carrying outside free-form Agent line", () => {
       base: { ref: "next", sha: "0".repeat(40), repo: { full_name: rules.repository } },
       head: { ref: "test/switch", sha: carriedCommit.sha, repo: { full_name: "Murtuza-Chawala/material" } },
     };
+    const changedFiles = ["src/components/button/button.ts"];
+    const baseGateBody = String(comments[0].body).replace("Lane: core", "Lane: fast");
+    const jobs = expectedCoverageJobs(changedFiles, { base: fixture.next, branch: "next", head: fixture.head });
+    const missingRows = jobs
+      .filter(job => !baseGateBody.includes(`\`${job.command}\``))
+      .map(job => `| ${gateOfJob(job)} | \`${job.command}\` | pass | 0 |`)
+      .join("\n");
+    const filledGateBody = missingRows
+      ? baseGateBody.replace("\n\nEngines:", `\n${missingRows}\n\nEngines:`)
+      : baseGateBody;
     return {
       rules,
       head: fixture.head,
@@ -236,10 +248,14 @@ describe("merge-evidence own PR carrying outside free-form Agent line", () => {
       },
       branchTip: fixture.baseTip,
       commits: [carriedCommit, teamCommit],
-      changedFiles: ["README.md"],
-      comments: [...comments, secondSign],
+      changedFiles,
+      comments: [
+        { ...comments[0], body: filledGateBody },
+        ...comments.slice(1),
+        secondSign,
+      ],
       reviews: [],
-      compare: async () => fixture.compare,
+      compare: async (base, head) => fixture.compare[`${base}...${head}`] ?? { status: "ahead", behind_by: 0 },
       run: async (id) => fixture.runs[id] ?? null,
       runJobs: async (id) => fixture.jobs[id] ?? null,
       readCarriedPull: async (number) => {
