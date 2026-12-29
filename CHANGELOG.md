@@ -31,6 +31,22 @@ Older releases:
 
 ## [Unreleased]
 
+## [3.23.19] - 2026-12-29
+
+#### Thanks to our contributors
+
+- **@Murtuza-Chawala** — keeps an indeterminate progress indicator free of a numeric accessibility value (#2363)
+
+### Fixed
+
+- **Progress**: Updating an indeterminate indicator no longer exposes a numeric accessibility value. (#2363)
+
+## [3.23.18] - 2026-12-29
+
+### Fixed
+
+- **Components**: In Solid, `data-*`, `aria-*` and other hyphenated names on a component now reach the element as attributes. (#2462)
+
 ## [3.23.17] - 2026-12-29
 
 #### Thanks to our contributors
@@ -858,7 +874,9 @@ Elements batch stylesheet direction reads, and a failed listener leaves other li
 - **Tooltip**: Absent caret uses its built-in default. Clearing the Vue prop restores it. (#849)
 - **Tabs**: Absent scrollable uses its built-in default. Clearing the Vue prop restores it. (#849)
 
-[Unreleased]: https://github.com/floor/material/compare/v3.23.17...HEAD
+[Unreleased]: https://github.com/floor/material/compare/v3.23.19...HEAD
+[3.23.19]: https://github.com/floor/material/compare/v3.23.18...v3.23.19
+[3.23.18]: https://github.com/floor/material/compare/v3.23.17...v3.23.18
 [3.23.17]: https://github.com/floor/material/compare/v3.23.16...v3.23.17
 [3.23.16]: https://github.com/floor/material/compare/v3.23.15...v3.23.16
 [3.23.15]: https://github.com/floor/material/compare/v3.23.14...v3.23.15
