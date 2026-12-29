@@ -34,7 +34,15 @@ html, body { margin: 0; background: white; }
     state.dividerDialog = dialog;
     dialog.open();
   }, size);
-  await settle(page);
+  // dialog.open() applies the visible classes in a 10 ms show timer; wait for
+  // them before settle() inspects animations so the opacity fade cannot start
+  // after step 1 has already seen an empty animation list.
+  await settle(page, {
+    until: () => page.evaluate(() =>
+      Boolean(document.querySelector(".mtrl-dialog--visible"))
+      && Boolean(document.querySelector(".mtrl-dialog__overlay--visible")),
+    ),
+  });
 }
 
 async function thickness(page: Page, rgb: readonly number[]) {
