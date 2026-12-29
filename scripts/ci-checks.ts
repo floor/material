@@ -1930,11 +1930,12 @@ if (import.meta.main && process.argv[2] === "select") {
   const base = process.env.CI_BASE_REF || undefined;
   const imports = await componentImports(components);
   const exercises = await checkExercises(scripts, components, elements);
-  // Only a pull request into next, without the full-ci label, may skip the
-  // browser matrix when the tested merge tree equals its first parent.
-  const trees = testedMergeTrees();
-  const treeLog = testedMergeTreeLog(trees);
-  const noChangeToNext = event === "pull_request" && base === "next" && !labels.includes(FULL_LABEL) && trees.match;
+  // Only a pull request into next prints the four tree and commit lines.
+  // Without the full-ci label, that pull request may skip the browser
+  // matrix when the tested merge tree equals its first parent.
+  const intoNext = event === "pull_request" && base === "next";
+  const trees = intoNext ? testedMergeTrees() : undefined;
+  const noChangeToNext = Boolean(trees?.match) && !labels.includes(FULL_LABEL);
   const result = select({
     files,
     event,
@@ -1959,7 +1960,7 @@ if (import.meta.main && process.argv[2] === "select") {
   // comparison refs (`CI_BASE_SHA` and `CI_HEAD_SHA`) are provided, also emit
   // `commands` with the exact canonical prefixed commands from `ci-check-plan`.
   if (process.argv.includes("--json")) {
-    console.error(treeLog);
+    if (trees) console.error(testedMergeTreeLog(trees));
     const selected = selectionPicks(result);
     const picks = selected.length ? selected : [...NO_BROWSER_BASELINE];
     const baseSha = process.env.CI_BASE_SHA?.trim();
@@ -1976,7 +1977,7 @@ if (import.meta.main && process.argv[2] === "select") {
       console.log(JSON.stringify({ picks }));
     }
   } else {
-    console.log(treeLog);
+    if (trees) console.log(testedMergeTreeLog(trees));
     console.log(result.reason);
     for (const group of result.matrix) console.log(`  ${group.group} [${group.browsers}]: ${group.checks.join(" ")}`);
   }
