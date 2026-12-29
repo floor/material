@@ -2696,7 +2696,7 @@ describe("merge evidence", () => {
     }
   });
 
-  test("F11. wakes merge-evidence when outside-PR CI completes and publishes success on the fork head", async () => {
+  test("F11. wakes merge-evidence when outside-PR CI completes and publishes pending 'Waiting for maintainers' on the fork head", async () => {
     const outsidePull = {
       ...clone(fixture.pull),
       author_association: "FIRST_TIME_CONTRIBUTOR",
@@ -2746,13 +2746,15 @@ describe("merge evidence", () => {
           if (url.pathname.endsWith(`/pulls/${outsidePull.number}/commits`)) return Response.json([outsideCommit]);
           if (url.pathname.endsWith("/actions/workflows/ci.yml/runs")) return Response.json({ workflow_runs: [matchingForkCiRun] });
           if (url.pathname.includes("/actions/runs/12345678/jobs")) return Response.json({ total_count: ciJobs.length, jobs: ciJobs });
+          if (url.pathname.endsWith(`/commits/${fixture.head}/statuses`)) return Response.json([]);
           return defaultMockHandler()(req, url);
         },
         async (env, calls) => {
           const code = await main({ ...env, GITHUB_EVENT_NAME: "workflow_run", GITHUB_EVENT_PATH: ciEventPath });
           expect(code).toBe(0);
           const post = calls.find(c => c.method === "POST" && c.path.includes(`/statuses/${fixture.head}`));
-          expect((post?.body as { state?: string })?.state).toBe("success");
+          expect((post?.body as { state?: string; description?: string })?.state).toBe("pending");
+          expect((post?.body as { state?: string; description?: string })?.description).toBe("Waiting for maintainers");
         },
       );
     } finally {
