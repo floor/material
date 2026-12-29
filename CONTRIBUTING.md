@@ -568,7 +568,8 @@ and collaborators follow the regular review process regardless of the head repos
 All other pull requests follow the outside process.
 
 On outside pull requests, `merge-evidence` verifies green `pull_request`-event CI
-for the exact head. A commit needs an `Agent:` trailer when either its author or
-committer uses a project account, or when its message contains an `Agent:` line.
-The final trailer paragraph must contain one `Agent:` entry. A trailing Git
-cherry-pick note is ignored. Use an e-mail that is linked to your account.
+for the exact head. Project-account commits require a terminal `Agent: <model> · <role>`
+trailer; on outside contributors' commits, a free-form `Agent:` line is noted rather
+than refused, and if it names a known model or vendor that lab counts as an author lab
+and cannot approve. A trailing Git cherry-pick note is ignored. Use an e-mail that is
+linked to your account.
