@@ -157,6 +157,8 @@ function pull(number: number, extra: Record<string, unknown> = {}) {
     merge_commit_sha: null as string | null,
     merged: false,
     changed_files: 1,
+    merge_tree: "f".repeat(40),
+    merge_parents: [] as string[],
     ...extra,
   };
 }
@@ -206,6 +208,7 @@ interface SweepOpts {
   cold?: boolean;
   graphqlError?: boolean;
   omitChangedFiles?: boolean;
+  omitPotentialMergeCommit?: boolean;
   compareFiles?: { filename: string }[];
 }
 
@@ -337,7 +340,15 @@ function graphqlPull(pr: ReturnType<typeof pull>, comments: Comment[], reviews: 
     closingIssuesReferences: page([], false),
     mergeable: pr.mergeable === false ? "CONFLICTING" : pr.mergeable === null ? "UNKNOWN" : "MERGEABLE",
     mergeCommit: pr.merged && pr.merge_commit_sha ? { oid: pr.merge_commit_sha } : null,
-    potentialMergeCommit: !pr.merged && pr.merge_commit_sha ? { oid: pr.merge_commit_sha } : null,
+    ...(overflow.omitPotentialMergeCommit ? {} : {
+      potentialMergeCommit: pr.merged || pr.mergeable === false
+        ? null
+        : {
+          oid: pr.merge_commit_sha ?? "d".repeat(40),
+          tree: { oid: pr.merge_tree },
+          parents: { nodes: pr.merge_parents.map(oid => ({ oid })) },
+        },
+    }),
   };
 }
 
@@ -642,6 +653,7 @@ describe("outside state coalesce", () => {
           user: { login: "github-actions[bot]", type: "Bot" },
         }],
       },
+      omitPotentialMergeCommit: true,
     });
     await reconcile(green.api, "schedule", {}, opened + 3 * hour);
     expect(green.reads.some(path => path.includes("git/ref/pull/42/merge"))).toBe(true);
@@ -701,6 +713,79 @@ describe("outside state coalesce", () => {
     }
   });
 
+  test("the sweep query reads the trial merge tree and parents with potentialMergeCommit", async () => {
+    const { api, reads } = sweepFixture({ pulls: [pull(42)], cold: true });
+    await reconcile(api, "schedule", {}, opened + 3 * hour);
+    const queries = reads.filter(path => path.startsWith("graphql ") && path.includes("pullRequests"));
+    expect(queries.length).toBeGreaterThan(0);
+    for (const query of queries) {
+      expect(query).toContain("potentialMergeCommit { oid tree { oid } parents(first: 2) { nodes { oid } } }");
+    }
+  });
+
+  test("a bulk trial merge with the next tip, the head and the tip tree proves no change without the two REST reads", async () => {
+    const pr = pull(42, {
+      merge_commit_sha: "d".repeat(40),
+      mergeable: true,
+      changed_files: 3,
+      merge_tree: "e".repeat(40),
+      merge_parents: ["c".repeat(40), String(42).padStart(40, "b")],
+    });
+    const { api, writes, reads } = sweepFixture({
+      pulls: [pr],
+      comments: {
+        42: [{
+          body: "<!-- outside-intake:pull_request:42 -->\n\nThank you",
+          created_at: at(0.1),
+          user: { login: "github-actions[bot]", type: "Bot" },
+        }],
+      },
+    });
+    await reconcile(api, "schedule", {}, opened + 3 * hour);
+    expect(reads.some(path => path.includes("git/ref/pull/42/merge"))).toBe(false);
+    expect(reads.some(path => path.includes("git/commits/" + "d".repeat(40)))).toBe(false);
+    expect(writes).toContainEqual(["POST", "statuses/" + pr.head.sha, {
+      state: "success",
+      context: "three-lab-review",
+      description: "no change to next at cccccccccccc: code already there",
+    }]);
+  });
+
+  test("a conflicting pull request has no trial merge and reads no merge ref", async () => {
+    const pr = pull(42, { merge_commit_sha: null, mergeable: false, changed_files: 3 });
+    const { api, reads } = sweepFixture({
+      pulls: [pr],
+      comments: {
+        42: [{
+          body: "<!-- outside-intake:pull_request:42 -->\n\nThank you",
+          created_at: at(0.1),
+          user: { login: "github-actions[bot]", type: "Bot" },
+        }],
+      },
+    });
+    await reconcile(api, "schedule", {}, opened + 3 * hour);
+    expect(reads.some(path => path.includes("git/ref/pull/42/merge"))).toBe(false);
+    expect(reads.some(path => path.includes("git/commits/" + "d".repeat(40)))).toBe(false);
+  });
+
+  test("missing bulk trial merge data falls back to the two REST reads", async () => {
+    const pr = pull(42, { merge_commit_sha: null, mergeable: true, changed_files: 3 });
+    const { api, reads } = sweepFixture({
+      pulls: [pr],
+      comments: {
+        42: [{
+          body: "<!-- outside-intake:pull_request:42 -->\n\nThank you",
+          created_at: at(0.1),
+          user: { login: "github-actions[bot]", type: "Bot" },
+        }],
+      },
+      omitPotentialMergeCommit: true,
+    });
+    await reconcile(api, "schedule", {}, opened + 3 * hour);
+    expect(reads.some(path => path.includes("git/ref/pull/42/merge"))).toBe(true);
+    expect(reads.some(path => path.includes("git/commits/" + "d".repeat(40)))).toBe(true);
+  });
+
   test("changedFiles above 0 at this head skips compare and uses only the trial merge", async () => {
     const pr = pull(42, { merge_commit_sha: null, mergeable: true, changed_files: 3 });
     const { api, reads } = sweepFixture({
@@ -712,6 +797,7 @@ describe("outside state coalesce", () => {
           user: { login: "github-actions[bot]", type: "Bot" },
         }],
       },
+      omitPotentialMergeCommit: true,
     });
     await reconcile(api, "schedule", {}, opened + 3 * hour);
     expect(reads.some(path => path.includes("compare/" + "c".repeat(40) + "..." + pr.head.sha))).toBe(false);
