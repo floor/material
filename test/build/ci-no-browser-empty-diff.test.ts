@@ -2,7 +2,7 @@
 //
 // A pull request into next whose tested merge commit has the same tree as its
 // first parent needs no browser check. Every other empty selection still runs
-// the full matrix. These tests are written and not run yet.
+// the full matrix.
 import { describe, expect, test } from "bun:test";
 import { mkdtempSync, rmSync, writeFileSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -143,7 +143,7 @@ describe("tree of the tested merge commit", () => {
       git(dir, ["commit", "--allow-empty", "-m", "same tree"]);
       git(dir, ["checkout", "next"]);
       git(dir, ["merge", "--no-ff", "-m", "merge side", "side"]);
-      git(shallow, ["clone", "--depth", "1", dir, "."]);
+      git(shallow, ["clone", "--depth", "1", `file://${dir}`, "."]);
       const parent = Bun.spawnSync(["git", "rev-parse", "--verify", "HEAD^1^{tree}"], { cwd: shallow, stdout: "pipe", stderr: "pipe" });
       expect(parent.exitCode).not.toBe(0);
       expect(testedMergeMatchesFirstParent(shallow)).toBe(false);
@@ -202,7 +202,7 @@ describe("browser selection for a pull request into next", () => {
       git(dir, ["commit", "--allow-empty", "-m", "same tree"]);
       git(dir, ["checkout", "next"]);
       git(dir, ["merge", "--no-ff", "-m", "merge side", "side"]);
-      git(shallow, ["clone", "--depth", "1", dir, "."]);
+      git(shallow, ["clone", "--depth", "1", `file://${dir}`, "."]);
       const result = pick({ noChangeToNext: testedMergeMatchesFirstParent(shallow), files: [] });
       expect(testedMergeMatchesFirstParent(shallow)).toBe(false);
       expect(result.full).toBe(true);
@@ -322,7 +322,7 @@ describe("select CLI", () => {
     const result = cli(process.cwd(), { CI_BASE_REF: "next" });
     expect(result.stdout).toContain("tested merge tree:");
     expect(result.stdout).toContain("first parent tree:");
-    expect(result.stdout).toContain("empty diff");
+    expect(result.stdout).toContain("the pull request targets next");
     expect(result.output).toContain("browser=true");
     expect(result.output).not.toContain("browser_matrix=[]");
     expect(result.summary).not.toContain(NO_CHANGE_SUMMARY);
