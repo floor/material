@@ -182,7 +182,9 @@ export async function pickFreeGoodFirstIssue(api, reserved, repository = "floor/
  * pull request counts; sidebar links are read through the same API adapter.
  */
 export async function collectReservations(api, pull, openPulls, repository = "floor/material") {
-  const closingIssuesReferences = await readClosingIssuesReferences(api, pull.number, repository);
+  const closingIssuesReferences = Array.isArray(pull.closingIssuesReferences)
+    ? pull.closingIssuesReferences
+    : await readClosingIssuesReferences(api, pull.number, repository);
   const own = reservedIssues(pull.body, closingIssuesReferences);
   const alreadyReserved = new Map();
   if (own.overLimit || own.issues.length === 0) {
@@ -192,7 +194,9 @@ export async function collectReservations(api, pull, openPulls, repository = "fl
   for (const other of openPulls ?? []) {
     if (!other || other.number === pull.number) continue;
     if (other.state && other.state !== "open") continue;
-    const otherRefs = await readClosingIssuesReferences(api, other.number, repository);
+    const otherRefs = Array.isArray(other.closingIssuesReferences)
+      ? other.closingIssuesReferences
+      : await readClosingIssuesReferences(api, other.number, repository);
     const linked = reservedIssues(other.body, otherRefs);
     if (linked.overLimit) continue;
     for (const issue of linked.issues) linkedNumbers.add(issue);
@@ -262,7 +266,7 @@ export async function greetPull(api, pull, options = {}) {
   if (process.env.OUTSIDE_COMMENTS !== "on") return false;
   const number = pull?.number;
   if (!Number.isSafeInteger(number) || number < 1) throw new Error("Invalid pull request number");
-  const comments = await listComments(api, number);
+  const comments = Array.isArray(options?.comments) ? options.comments : await listComments(api, number);
   if (hasGreetingMarker(comments, number, GREETING_BOT_LOGIN)) return false;
   const resolved = typeof options === "function" ? await options() : options;
   const response = await api(`issues/${number}/comments`, "POST", {

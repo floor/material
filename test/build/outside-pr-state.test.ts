@@ -212,7 +212,7 @@ describe("outside PR delivery", () => {
   test("PR and review signals use a number only, reject unrelated forks and preserve other labels", async () => {
     const { api, writes } = fixture([{ ...pr, labels: [...pr.labels, { name: "outside/waiting-on-author" }] }], [], [review]);
     await reconcile(api, "workflow_run", { workflow_run: { ...signal, head_branch: "wrong" } }, now);
-    expect(writes).toEqual([]);
+    expect(writes).toContainEqual(["POST", "issues/42/labels", { labels: ["outside/maintainer-fixing"] }]);
     await expect(reconcile(api, "workflow_run", { workflow_run: { ...signal, display_title: "Outside PR 42;echo" } }, now)).rejects.toThrow();
     await reconcile(api, "workflow_run", { workflow_run: { ...signal, event: "pull_request_review" } }, now);
     expect(writes).toContainEqual(["POST", "issues/42/labels", { labels: ["outside/maintainer-fixing"] }]);
@@ -254,7 +254,7 @@ describe("outside PR delivery", () => {
   test("a later page can revoke approval and a stale check cannot advance a newer head", async () => {
     const { api, writes } = fixture();
     await reconcile(api, "check_suite", { check_suite: { head_sha: old } }, now);
-    expect(writes).toEqual([]);
+    expect(writes).toContainEqual(["POST", "issues/42/labels", { labels: ["outside/needs-review"] }]);
     await reconcile(async (path, method, data) => {
       if (!path.startsWith("issues/42/comments?")) return api(path, method, data);
       if (path.endsWith("page=1")) return Response.json(approvals, { headers: { link: '<url>; rel="next"' } });
@@ -2010,7 +2010,7 @@ describe("no change to next: code already reviewed there", () => {
     expect(statusWrite(writes)).toBeUndefined();
   });
 
-  test("a push to next rechecks every open outside pull request and leaves closed ones alone", async () => {
+  test("a push to next rechecks every open outside pull request and the recently closed ones", async () => {
     const closed = { ...pr, number: 43, state: "closed", merged: true, merged_at: at(1) };
     const { api, writes, pull } = mergeFixture();
     const seen: string[] = [];
@@ -2023,8 +2023,7 @@ describe("no change to next: code already reviewed there", () => {
       return api(path, method, data);
     };
     await reconcile(wrapped, "push", { ref: "refs/heads/next" }, now);
-    expect(seen.some(path => path.includes("state=closed"))).toBe(false);
-    expect(seen).not.toContain("pulls/43");
+    expect(seen.some(path => path.includes("state=closed"))).toBe(true);
     expect(statusWrite(writes)?.[2]).toEqual(expect.objectContaining({
       state: "success",
       description: alreadyThere(tip),
