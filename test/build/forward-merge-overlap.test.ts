@@ -196,3 +196,108 @@ test("an unknown fourth conflicting file refuses before anything is staged", asy
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+test("multi-line GROUPS entry with an added check in next is accepted", () => {
+  const wrap = (body: string) => `export const GROUPS: readonly Group[] = [\n${body}\n];\nexport const after = 1;\n`;
+  const base = wrap(`  {\n    group: "scaffold-b", browsers: "chromium firefox webkit",\n    checks: ["scaffold-split-pane:check", "scaffold-rail-regions:check"],\n  },`);
+  const main = wrap(`  {\n    group: "scaffold-b", browsers: "chromium firefox webkit",\n    checks: ["scaffold-split-pane:check", "scaffold-rail-regions:check"],\n  },`);
+  const next = wrap(`  {\n    group: "scaffold-b", browsers: "chromium firefox webkit",\n    checks: ["scaffold-split-pane:check", "scaffold-rail-regions:check", "scaffold-new:check"],\n  },`);
+  expect(nextCoversMainCiChecks(base, next, main)).toBe(true);
+});
+
+test("multi-line GROUPS check that main removed while next still has it is refused", () => {
+  const wrap = (body: string) => `export const GROUPS: readonly Group[] = [\n${body}\n];\n`;
+  const base = wrap(`  {\n    group: "scaffold-b", browsers: "chromium firefox webkit",\n    checks: ["scaffold-split-pane:check", "scaffold-old:check"],\n  },`);
+  const main = wrap(`  {\n    group: "scaffold-b", browsers: "chromium firefox webkit",\n    checks: ["scaffold-split-pane:check"],\n  },`);
+  const next = wrap(`  {\n    group: "scaffold-b", browsers: "chromium firefox webkit",\n    checks: ["scaffold-split-pane:check", "scaffold-old:check"],\n  },`);
+  expect(nextCoversMainCiChecks(base, next, main)).toBe(false);
+});
+
+test("three-way rest rule accepts a next-only change outside GROUPS and refuses a main-only change outside GROUPS", () => {
+  const wrap = (body: string, tail: string) => `export const GROUPS = [\n${body}\n];\n${tail}\n`;
+  const baseGroup = `  { group: "a", browsers: "chromium", checks: ["a:check"] },`;
+  const nextGroup = `  { group: "a", browsers: "chromium", checks: ["a:check", "b:check"] },`;
+  const base = wrap(baseGroup, "export const forkFast = false;");
+  const next = wrap(nextGroup, "export const forkFast = true;");
+  const mainSameRest = wrap(baseGroup, "export const forkFast = false;");
+  const mainChangedRest = wrap(baseGroup, "export const forkFast = 'main';");
+  expect(nextCoversMainCiChecks(base, next, mainSameRest)).toBe(true);
+  expect(nextCoversMainCiChecks(base, next, mainChangedRest)).toBe(false);
+});
+
+test("scripts/ci-check-groups.json overlap resolves when next is a superset and refuses when main added or removed a check", async () => {
+  const json = (groups: Array<{ group: string; browsers: string; checks: string[] }>) => `${JSON.stringify(groups, null, 2)}\n`;
+  const baseJson = json([{ group: "a", browsers: "chromium", checks: ["a:check", "b:check"] }]);
+  const nextSuperset = json([{ group: "a", browsers: "chromium", checks: ["a:check", "b:check", "c:check"] }]);
+  const mainExtra = json([{ group: "a", browsers: "chromium", checks: ["a:check", "b:check", "d:check"] }]);
+  const mainDropped = json([{ group: "a", browsers: "chromium", checks: ["a:check"] }]);
+
+  const extra = await fixture(
+    { "scripts/ci-check-groups.json": nextSuperset },
+    { "scripts/ci-check-groups.json": mainExtra },
+    { "scripts/ci-check-groups.json": baseJson },
+  );
+  try {
+    const res = await merge(extra.dir, extra.mainSha, extra.nextSha);
+    expect(res.status).toBe("conflict");
+  } finally {
+    await rm(extra.dir, { recursive: true, force: true });
+  }
+
+  const dropped = await fixture(
+    { "scripts/ci-check-groups.json": nextSuperset },
+    { "scripts/ci-check-groups.json": mainDropped },
+    { "scripts/ci-check-groups.json": baseJson },
+  );
+  try {
+    const res = await merge(dropped.dir, dropped.mainSha, dropped.nextSha);
+    expect(res.status).toBe("conflict");
+  } finally {
+    await rm(dropped.dir, { recursive: true, force: true });
+  }
+
+  const covered = await fixture(
+    { "scripts/ci-check-groups.json": json([{ group: "a", browsers: "chromium", checks: ["a:check", "b:check", "c:check", "d:check"] }]) },
+    { "scripts/ci-check-groups.json": mainExtra },
+    { "scripts/ci-check-groups.json": baseJson },
+  );
+  try {
+    const res = await merge(covered.dir, covered.mainSha, covered.nextSha);
+    expect(res.status).toBe("merged");
+    expect(await readFile(join(covered.dir, "scripts/ci-check-groups.json"), "utf8")).toContain("c:check");
+  } finally {
+    await rm(covered.dir, { recursive: true, force: true });
+  }
+});
+
+test("transition merge resolves when next moved GROUPS to scripts/ci-check-groups.json and main only edited inline GROUPS", async () => {
+  const inline = (checks: string[], tail = "export const selector = 1;") =>
+    `export const GROUPS: readonly Group[] = [\n  {\n    group: "a", browsers: "chromium",\n    checks: [${checks.map(c => `"${c}"`).join(", ")}],\n  },\n];\n${tail}\n`;
+  const nextTs = `export const GROUPS: readonly Group[] = readCheckGroups(".");\nexport const selector = 2;\n`;
+  const nextJson = `${JSON.stringify([{ group: "a", browsers: "chromium", checks: ["a:check", "b:check", "c:check"] }], null, 2)}\n`;
+
+  const ok = await fixture(
+    { "scripts/ci-checks.ts": nextTs, "scripts/ci-check-groups.json": nextJson },
+    { "scripts/ci-checks.ts": inline(["a:check", "b:check"]) },
+    { "scripts/ci-checks.ts": inline(["a:check"]) },
+  );
+  try {
+    const res = await merge(ok.dir, ok.mainSha, ok.nextSha);
+    expect(res.status).toBe("merged");
+    expect(await readFile(join(ok.dir, "scripts/ci-checks.ts"), "utf8")).toContain("selector = 2");
+  } finally {
+    await rm(ok.dir, { recursive: true, force: true });
+  }
+
+  const mainChangedRest = await fixture(
+    { "scripts/ci-checks.ts": nextTs, "scripts/ci-check-groups.json": nextJson },
+    { "scripts/ci-checks.ts": inline(["a:check", "b:check"], "export const selector = 99;") },
+    { "scripts/ci-checks.ts": inline(["a:check"]) },
+  );
+  try {
+    const res = await merge(mainChangedRest.dir, mainChangedRest.mainSha, mainChangedRest.nextSha);
+    expect(res.status).toBe("conflict");
+  } finally {
+    await rm(mainChangedRest.dir, { recursive: true, force: true });
+  }
+});
