@@ -45,8 +45,9 @@ const fabSpec = {
       type: "string",
       config: "position",
       update: (c, v, host) => {
-        if (!host.hasAttribute("placement") && createBaseConfig({} as FabConfig).placement === undefined) {
-          c.setPosition(String(v ?? ""));
+        const defaults = createBaseConfig({} as FabConfig);
+        if (!host.hasAttribute("placement") && defaults.placement === undefined) {
+          c.setPosition(String(v ?? defaults.position ?? ""));
         }
       },
     },
