@@ -36,14 +36,20 @@ const base = commit("1.0.0", "unreleased base changes");
 const sameVersion = commit("1.0.0", "a fix");
 git("checkout", "-q", "-b", "bump", base);
 const bumped = commit("1.1.0", "release 1.1.0");
+git("checkout", "-q", "-b", "moved", base);
+const moved = commit("1.0.0", "base moved again");
+
+const testedMerge = (baseSha: string, pullHead: string): string =>
+  git("commit-tree", `${pullHead}^{tree}`, "-p", baseSha, "-p", pullHead, "-m", "Tested PR merge");
+
 
 afterAll(() => {
   rmSync(repo, { recursive: true, force: true });
 });
 
 interface Run { code: number; candidate: boolean; sha?: string; tag?: string; log: string }
-const run = (event: string, head: string, env: Record<string, string>, gh: string): Run => {
-  git("checkout", "-q", head);
+const run = (event: string, head: string, env: Record<string, string>, gh: string, tested = event === "pull_request" ? testedMerge(base, head) : head): Run => {
+  git("checkout", "-q", tested);
   const output = join(repo, `output-${Math.random().toString(36).slice(2)}.txt`);
   writeFileSync(output, "");
   // `gh` is a shell function for the run: what the API would answer, or a failure.
@@ -51,7 +57,7 @@ const run = (event: string, head: string, env: Record<string, string>, gh: strin
     cwd: repo,
     stdout: "pipe",
     stderr: "pipe",
-    env: { PATH: process.env.PATH ?? "", HOME: process.env.HOME ?? "", GITHUB_EVENT_NAME: event, GITHUB_OUTPUT: output, GITHUB_SHA: head, GITHUB_REPOSITORY: "owner/library", BASE_SHA: base, PR_BASE_SHA: base, PR_TITLE: "", MERGE_GROUP_REF: "", ...env },
+    env: { PATH: process.env.PATH ?? "", HOME: process.env.HOME ?? "", GITHUB_EVENT_NAME: event, GITHUB_OUTPUT: output, GITHUB_SHA: tested, GITHUB_REPOSITORY: "owner/library", BASE_SHA: base, PR_BASE_SHA: base, PR_HEAD_SHA: head, PR_TITLE: "", MERGE_GROUP_REF: "", ...env },
   });
   const outputs = new URLSearchParams(readFileSync(output, "utf8").trim().replaceAll("\n", "&"));
   return { code: child.exitCode, candidate: outputs.get("candidate") === "true", sha: outputs.get("sha") ?? undefined, tag: outputs.get("tag") ?? undefined, log: child.stdout.toString() + child.stderr.toString() };
@@ -71,6 +77,18 @@ describe("a pull request", () => {
     expect(run("pull_request", sameVersion, { PR_TITLE: "fix: a thing" }, fails)).toMatchObject({
       code: 0, candidate: false, sha: base, tag: undefined,
     });
+  });
+  test("uses the tested merge parent if the event base moved", () => {
+    const result = run("pull_request", sameVersion, { PR_BASE_SHA: base }, fails, testedMerge(moved, sameVersion));
+    expect(result).toMatchObject({ code: 0, candidate: false, sha: moved, tag: undefined });
+  });
+  test("refuses a checkout that is not a two-parent merge of the event head", () => {
+    for (const checkout of [sameVersion, testedMerge(moved, bumped)]) {
+      const result = run("pull_request", sameVersion, {}, fails, checkout);
+      expect(result.code).not.toBe(0);
+      expect(result.sha).toBeUndefined();
+      expect(result.log).toContain("Unexpected tested pull request merge parents");
+    }
   });
   test("requires the event base SHA even when another revision is available", () => {
     const result = run("pull_request", sameVersion, { PR_BASE_SHA: "", BASE_SHA: base }, fails);
