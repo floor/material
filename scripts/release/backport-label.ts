@@ -8,6 +8,7 @@
  */
 
 import { isOutsidePullRequest, listOpenPulls, otherOpenPullsAtHead } from "../main-ci-proof";
+import { isLibraryFile } from "../release-scope";
 import { prPolicyRequest, resolvePrPolicyTargets, type PrSignalRequest, type SignalPull } from "../pr-policy-signal";
 
 const FIX_TITLE_PATTERN = /^\s*fix(?:\([^)]+\))?!?:/i;
@@ -23,6 +24,10 @@ export interface BackportLabelDecision {
 
 export function isFixTitle(title: string): boolean {
   return FIX_TITLE_PATTERN.test(title);
+}
+
+export function filesFeedPublishedPackage(files: readonly string[]): boolean {
+  return files.some((file) => isLibraryFile(file));
 }
 
 export function evaluateBackportLabel(
