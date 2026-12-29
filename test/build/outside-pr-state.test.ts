@@ -163,9 +163,69 @@ const queue = {
 type TestPull = Omit<typeof pr, "base"> & {
   base: { ref?: string; repo: { full_name: string } };
   body?: string | null;
+  title?: string | null;
   merged?: boolean;
   merged_at?: string | null;
+  merge_commit_sha?: string | null;
 };
+
+function graphqlLogin(user: { login?: string; type?: string } | undefined) {
+  const login = user?.login ?? "";
+  return user?.type === "Bot" ? login.replace(/\[bot\]$/, "") : login;
+}
+
+function sweepPullNode(pull: TestPull) {
+  const overflow = { pageInfo: { hasNextPage: true, endCursor: "more" }, nodes: [] as unknown[], totalCount: pull.commits ?? 1 };
+  const user = pull.user ?? { login: "", type: "User" };
+  return {
+    number: pull.number,
+    createdAt: pull.created_at,
+    updatedAt: pull.created_at,
+    title: pull.title ?? "",
+    body: pull.body ?? "",
+    isDraft: pull.draft,
+    state: pull.state === "open" ? "OPEN" : pull.merged ? "MERGED" : "CLOSED",
+    merged: Boolean(pull.merged),
+    mergedAt: pull.merged_at ?? null,
+    author: { login: graphqlLogin(user), __typename: user.type === "Bot" ? "Bot" : "User" },
+    authorAssociation: pull.author_association,
+    baseRefName: pull.base?.ref,
+    baseRepository: { nameWithOwner: pull.base?.repo?.full_name ?? "floor/material" },
+    headRefName: pull.head?.ref,
+    headRefOid: pull.head?.sha,
+    headRepository: pull.head?.repo
+      ? { databaseId: pull.head.repo.id, fullDatabaseId: String(pull.head.repo.id), nameWithOwner: pull.head.repo.full_name }
+      : null,
+    labels: { pageInfo: { hasNextPage: false }, nodes: pull.labels ?? [] },
+    comments: overflow,
+    reviews: overflow,
+    commits: overflow,
+    lastCommit: {
+      nodes: [{
+        commit: {
+          oid: pull.head?.sha,
+          checkSuites: { pageInfo: { hasNextPage: true } },
+          status: { contexts: [] },
+        },
+      }],
+    },
+    closingIssuesReferences: overflow,
+    mergeable: "UNKNOWN",
+    mergeCommit: pull.merge_commit_sha ? { oid: pull.merge_commit_sha } : null,
+    potentialMergeCommit: null,
+  };
+}
+
+function sweepGraphqlResponse(query: string, variables: { states?: string[] } | undefined, pulls: TestPull[]) {
+  if (!query.includes("pullRequests")) return null;
+  const closedQuery = (variables?.states ?? []).some(state => state === "CLOSED" || state === "MERGED");
+  const nodes = pulls
+    .filter(pull => closedQuery ? pull.state === "closed" : pull.state !== "closed")
+    .map(sweepPullNode);
+  return Response.json({
+    data: { repository: { pullRequests: { pageInfo: { hasNextPage: false, endCursor: null }, nodes } } },
+  });
+}
 
 function fixture(pulls: TestPull[] = [pr], comments = [] as typeof approvals, reviews = [] as typeof review[], fresh = false) {
   const writes: unknown[] = [];
@@ -173,7 +233,10 @@ function fixture(pulls: TestPull[] = [pr], comments = [] as typeof approvals, re
   const labels: { name: string }[] = [];
   const api = async (path: string, method = "GET", data?: unknown) => {
     if (path === "graphql") {
-      const { query } = data as { query: string };
+      const body = data as { query: string; variables?: { states?: string[] } };
+      const { query } = body;
+      const sweep = sweepGraphqlResponse(query, body.variables, pulls);
+      if (sweep) return sweep;
       if (query.includes("closingIssuesReferences")) {
         return Response.json({ data: { repository: { pullRequest: { closingIssuesReferences: { nodes: [] } } } } });
       }
@@ -196,9 +259,19 @@ function fixture(pulls: TestPull[] = [pr], comments = [] as typeof approvals, re
     }
     if (route === "labels") return Response.json(labels);
     if (route === "issues") return Response.json([]);
-    if (route === "pulls/42") return Response.json(pulls[0]);
-    if (route === "pulls/42/commits") return Response.json([commit]);
-    if (route === "pulls/42/reviews") return Response.json(reviews);
+    const pullMatch = /^pulls\/(\d+)$/.exec(route);
+    if (pullMatch) {
+      const found = pulls.find(pull => pull.number === Number(pullMatch[1]));
+      if (!found) throw new Error(path);
+      return Response.json(found);
+    }
+    const commitsMatch = /^pulls\/(\d+)\/commits$/.exec(route);
+    if (commitsMatch) {
+      const found = pulls.find(pull => pull.number === Number(commitsMatch[1]));
+      return Response.json(found ? [{ ...commit, sha: found.head.sha }] : []);
+    }
+    const reviewsMatch = /^pulls\/(\d+)\/reviews$/.exec(route);
+    if (reviewsMatch) return Response.json(Number(reviewsMatch[1]) === 42 ? reviews : []);
     if (route === "issues/42/comments") return Response.json(comments);
     if (/^issues\/\d+\/comments$/.test(route)) return Response.json([]);
     if (route === "actions/runs") return Response.json({ workflow_runs: [run, signal] });
@@ -956,7 +1029,9 @@ describe("outside PR delivery", () => {
       const writes: unknown[] = [];
       const api = async (path: string, method = "GET", data?: unknown) => {
         if (path === "graphql") {
-          const body = data as { query?: string } | undefined;
+          const body = data as { query?: string; variables?: { states?: string[] } } | undefined;
+          const sweep = sweepGraphqlResponse(body?.query ?? "", body?.variables, [closed]);
+          if (sweep) return sweep;
           if (body?.query?.includes("closingIssuesReferences")) {
             return Response.json({ data: { repository: { pullRequest: { closingIssuesReferences: { nodes: [] } } } } });
           }
@@ -1016,7 +1091,9 @@ describe("outside PR delivery", () => {
         .map(suffix => ({ name: "outside/" + suffix }));
       const api = async (path: string, method = "GET", data?: unknown) => {
         if (path === "graphql") {
-          const body = data as { query?: string } | undefined;
+          const body = data as { query?: string; variables?: { states?: string[] } } | undefined;
+          const sweep = sweepGraphqlResponse(body?.query ?? "", body?.variables, [closed, ...openPulls]);
+          if (sweep) return sweep;
           if (body?.query?.includes("closingIssuesReferences")) {
             return Response.json({ data: { repository: { pullRequest: { closingIssuesReferences: { nodes: [] } } } } });
           }
@@ -1027,11 +1104,16 @@ describe("outside PR delivery", () => {
           return Response.json({});
         }
         const route = path.split("?")[0];
-        if (route === "pulls") return Response.json(openPulls);
+        if (route === "pulls") return Response.json(path.includes("state=closed") ? [closed] : openPulls);
         if (route === "pulls/42") return Response.json(closed);
+        if (route === "pulls/43") return Response.json(openPulls[0] ?? closed);
+        if (route === "pulls/43/commits") return Response.json([{ ...commit, sha: openPulls[0]?.head.sha ?? old }]);
+        if (route === "pulls/43/reviews") return Response.json([]);
+        if (route === "issues/43/comments") return Response.json([]);
         if (route === "labels") return Response.json(labels);
         if (route === "issues") return Response.json(path.includes("labels=") ? labeled : []);
         if (/^issues\/\d+\/comments$/.test(route)) return Response.json([]);
+        if (route === "actions/runs") return Response.json({ workflow_runs: [run, signal] });
         if (route.endsWith("/statuses")) return Response.json([]);
         throw new Error(path);
       };
@@ -1075,6 +1157,15 @@ describe("outside PR delivery", () => {
     const { api } = fixture([claimedPr]);
     const wrapped = async (path: string, method = "GET", data?: unknown) => {
       const route = path.split("?")[0];
+      if (path === "graphql") {
+        const body = data as { query?: string; variables?: { states?: string[] } } | undefined;
+        const closed = pr42State.state === "closed" ? [pr42State, { ...secondPr, state: "closed", merged: false }] : [];
+        const sweep = sweepGraphqlResponse(body?.query ?? "", body?.variables, [
+          ...openPulls,
+          ...(closedCarrier ? [...closed, closedCarrier] : closed),
+        ]);
+        if (sweep) return sweep;
+      }
       if (method === "GET" && route === "pulls") {
         if (path.includes("state=closed")) {
           const closed = pr42State.state === "closed" ? [pr42State, { ...secondPr, state: "closed", merged: false }] : [];
@@ -1082,6 +1173,10 @@ describe("outside PR delivery", () => {
         }
         return Response.json(openPulls);
       }
+      if (method === "GET" && route === "git/ref/heads/next") {
+        return Response.json({ object: { sha: closedCarrier?.head.sha ?? "f".repeat(40) } });
+      }
+      if (method === "GET" && route.startsWith("compare/")) return Response.json({ status: "ahead" });
       if (method === "GET" && route === "pulls/42") return Response.json(pr42State);
       if (method === "GET" && route === "pulls/43") return Response.json(secondPr);
       if (method === "GET" && route === "pulls/43/commits") return Response.json([{ ...commit, sha: secondPr.head.sha }]);
@@ -1248,6 +1343,14 @@ describe("outside PR delivery", () => {
       const { api } = fixture([]);
       const wrapped = async (path: string, method = "GET", data?: unknown) => {
         const route = path.split("?")[0];
+        if (path === "graphql") {
+          const body = data as { query?: string; variables?: { states?: string[] } } | undefined;
+          const closed = opts.closedPulls === "error"
+            ? []
+            : [...opts.closedPulls, ...(opts.laterClosedPulls ?? [])];
+          const sweep = sweepGraphqlResponse(body?.query ?? "", body?.variables, [...opts.openPulls, ...closed]);
+          if (sweep) return sweep;
+        }
         if (method === "GET" && route === "pulls") {
           if (path.includes("state=closed")) {
             if (opts.closedPulls === "error") {
@@ -1494,7 +1597,9 @@ describe("automatic pull requests in a schedule round", () => {
       .map(suffix => ({ name: "outside/" + suffix }));
     const api = async (path: string, method = "GET", data?: unknown) => {
       if (path === "graphql") {
-        const body = data as { query: string };
+        const body = data as { query: string; variables?: { states?: string[] } };
+        const sweep = sweepGraphqlResponse(body.query, body.variables, [pr2373 as TestPull]);
+        if (sweep) return sweep;
         if (body.query.includes("closingIssuesReferences")) {
           return Response.json({ data: { repository: { pullRequest: { closingIssuesReferences: { nodes: [] } } } } });
         }
@@ -1586,7 +1691,9 @@ describe("recorded GitHub event payload replays", () => {
       .map(suffix => ({ name: "outside/" + suffix }));
     const api = async (path: string, method = "GET", data?: unknown) => {
       if (path === "graphql") {
-        const body = data as { query: string };
+        const body = data as { query: string; variables?: { states?: string[] } };
+        const sweep = sweepGraphqlResponse(body.query, body.variables, [recordedPr as TestPull]);
+        if (sweep) return sweep;
         if (body.query.includes("closingIssuesReferences")) {
           return Response.json({
             data: { repository: { pullRequest: { closingIssuesReferences: { nodes: [] } } } },
@@ -2016,6 +2123,12 @@ describe("no change to next: code already reviewed there", () => {
     const seen: string[] = [];
     const wrapped = async (path: string, method = "GET", data?: unknown) => {
       seen.push(path);
+      if (path === "graphql") {
+        const body = data as { query?: string; variables?: { states?: string[] } } | undefined;
+        seen.push(body?.query ?? "");
+        const sweep = sweepGraphqlResponse(body?.query ?? "", body?.variables, [pull as TestPull, closed]);
+        if (sweep) return sweep;
+      }
       if (method === "GET" && path.split("?")[0] === "pulls") {
         return Response.json(path.includes("state=closed") ? [closed] : [pull]);
       }
@@ -2023,7 +2136,7 @@ describe("no change to next: code already reviewed there", () => {
       return api(path, method, data);
     };
     await reconcile(wrapped, "push", { ref: "refs/heads/next" }, now);
-    expect(seen.some(path => path.includes("state=closed"))).toBe(true);
+    expect(seen.some(path => path.includes("state=closed") || path.includes("pullRequests"))).toBe(true);
     expect(statusWrite(writes)?.[2]).toEqual(expect.objectContaining({
       state: "success",
       description: alreadyThere(tip),

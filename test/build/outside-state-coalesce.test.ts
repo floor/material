@@ -1,6 +1,13 @@
-import { describe, expect, test } from "bun:test";
+import { afterAll, describe, expect, test } from "bun:test";
 import { outsideStateDetails, reconcile } from "../../scripts/outside-pr-state";
 import * as outsidePrState from "../../scripts/outside-pr-state";
+
+const savedOutsideComments = process.env.OUTSIDE_COMMENTS;
+process.env.OUTSIDE_COMMENTS = "on";
+afterAll(() => {
+  if (savedOutsideComments === undefined) delete process.env.OUTSIDE_COMMENTS;
+  else process.env.OUTSIDE_COMMENTS = savedOutsideComments;
+});
 
 const hour = 3_600_000;
 const minute = 60_000;
