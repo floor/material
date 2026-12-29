@@ -706,11 +706,14 @@ async function outsidePullRequestContext(env: NodeJS.ProcessEnv): Promise<{ outs
     return { outside: false };
   }
   const repository = env.GITHUB_REPOSITORY?.trim() || "floor/material";
+  const baseRef = event && typeof event === "object" && !Array.isArray(event)
+    ? ((event as { pull_request?: { base?: { ref?: unknown } } }).pull_request?.base?.ref)
+    : undefined;
   const number = event && typeof event === "object" && !Array.isArray(event)
     ? (event as { number?: unknown }).number
     : undefined;
   return {
-    outside: eventIsOutsidePullRequest(event, repository),
+    outside: baseRef === "next" && eventIsOutsidePullRequest(event, repository),
     ...(typeof number === "number" && Number.isSafeInteger(number) && number > 0 ? { number } : {}),
   };
 }

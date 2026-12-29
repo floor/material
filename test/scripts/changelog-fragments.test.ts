@@ -553,6 +553,8 @@ describe("outside pull request event classification", () => {
     ["bot with fork head", eventFor(outsidePulls[0]!, { user: { login: "renovate[bot]", type: "Bot" }, author_association: "NONE" })],
     ["missing login with fork head", eventFor(outsidePulls[1]!, { user: { login: "", type: "User" }, author_association: "NONE" })],
     ["missing head repo", eventFor(outsidePulls[2]!, { head: { ref: "fix/outside" } })],
+    ["outside PR targeting main", eventFor(outsidePulls[0]!, { base: { ref: "main", repo: { full_name: "floor/material" } } })],
+    ["outside PR targeting release branch", eventFor(outsidePulls[0]!, { base: { ref: "release/3.23.18", repo: { full_name: "floor/material" } } })],
   ])("team or unproven PR (%s) still fails for a missing fragment", (_label, event) => {
     fixture(({ check, writeEvent }) => {
       const eventPath = writeEvent(event);
