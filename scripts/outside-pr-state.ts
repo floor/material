@@ -1177,7 +1177,7 @@ export async function reconcile(api: Request, event: string, data: Delivery, now
       errors.push(`status ${sha.slice(0, 12)}: ${errorMessage(error)}`);
     }
   }
-  await updateQueue(api, queue, changes, true);
+  await updateQueue(api, queue, changes, event === "schedule");
   if (errors.length) throw new Error(`Reconcile completed with ${errors.length} error(s):\n${errors.join("\n")}`);
 }
 
