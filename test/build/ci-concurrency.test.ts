@@ -1,8 +1,9 @@
 // test/build/ci-concurrency.test.ts
 //
 // Parsed .github/workflows/ci.yml concurrency: a new commit may cancel the
-// earlier run; opened, edited, reopened and labeled keep the run of the same
-// commit, and a waiting run of that commit is not thrown away.
+// earlier run; opened and the full-ci label wait in the pull request group;
+// edited and reopened use their own run group, so nothing at the same commit
+// is cancelled or thrown away. queue is absent.
 import { describe, expect, test } from "bun:test";
 
 interface Concurrency {
@@ -154,16 +155,16 @@ describe("CI concurrency for pull request events", () => {
     expect(groupOf(run)).toBe("ci-pr-17");
   });
 
-  test("edited waits and does not cancel the run of the same commit", () => {
+  test("edited uses its own run group and does not cancel the run of the same commit", () => {
     const run = event("edited");
     expect(cancelInProgress(run)).toBe(false);
-    expect(groupOf(run)).toBe("ci-pr-17");
+    expect(groupOf(run)).toBe("ci-run-90");
   });
 
-  test("reopened waits and does not cancel the run of the same commit", () => {
+  test("reopened uses its own run group and does not cancel the run of the same commit", () => {
     const run = event("reopened");
     expect(cancelInProgress(run)).toBe(false);
-    expect(groupOf(run)).toBe("ci-pr-17");
+    expect(groupOf(run)).toBe("ci-run-90");
   });
 
   test("labeled waits and does not cancel the run of the same commit", () => {
@@ -176,7 +177,7 @@ describe("CI concurrency for pull request events", () => {
     expect(groupOf(unrelated)).toBe("ci-run-90");
   });
 
-  test("a waiting run of the same commit is kept", () => {
-    expect(workflow.concurrency?.queue).toBe("max");
+  test("queue is absent", () => {
+    expect(workflow.concurrency?.queue).toBeUndefined();
   });
 });
