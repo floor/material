@@ -1989,7 +1989,7 @@ describe("no change to next: code already reviewed there", () => {
     const { api, writes } = mergeFixture({
       pull: {
         base: { ref: "main", repo: { full_name: "floor/material" } },
-        user: { login: "contributor", type: "Bot" },
+        user: { login: "contributor" },
       },
     });
     await reconcile(api, "workflow_run", { workflow_run: signal }, now);
