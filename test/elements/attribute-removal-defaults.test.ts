@@ -96,7 +96,8 @@ describe("an attribute removed at runtime", () => {
   });
 
   test("a component configured under another name than its tag", () => {
-    setGlobalDefaults({ "top-app-bar": { title: "Inbox" }, drawer: { ariaLabel: "Folders" } });
+    // The app bar reads its defaults under a name the typed map does not list.
+    setGlobalDefaults({ "top-app-bar": { title: "Inbox" }, drawer: { ariaLabel: "Folders" } } as Parameters<typeof setGlobalDefaults>[0]);
     expect(both("top-app-bar", "headline", "Sent", host => root(host).querySelector(".mtrl-top-app-bar__headline")!.textContent)).toEqual(["Inbox", "Inbox"]);
     expect(both("drawer", "aria-label", "Mail", host => root(host).getAttribute("aria-label"))).toEqual(["Folders", "Folders"]);
   });
