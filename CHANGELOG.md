@@ -31,6 +31,16 @@ Older releases:
 
 ## [Unreleased]
 
+## [3.23.22] - 2026-12-29
+
+#### Thanks to our contributors
+
+- **@Beehtrix** — normalizes unknown initial `shape` to `flat` and keeps the `mtrl-progress--wavy` class in sync on live updates (#2406)
+
+### Fixed
+
+- **Progress**: An unknown initial `shape` normalizes to `flat`, and `setShape()` keeps the `mtrl-progress--wavy` class in sync. (#2406)
+
 ## [3.23.21] - 2026-12-29
 
 ### Fixed
@@ -890,7 +900,8 @@ Elements batch stylesheet direction reads, and a failed listener leaves other li
 - **Tooltip**: Absent caret uses its built-in default. Clearing the Vue prop restores it. (#849)
 - **Tabs**: Absent scrollable uses its built-in default. Clearing the Vue prop restores it. (#849)
 
-[Unreleased]: https://github.com/floor/material/compare/v3.23.21...HEAD
+[Unreleased]: https://github.com/floor/material/compare/v3.23.22...HEAD
+[3.23.22]: https://github.com/floor/material/compare/v3.23.21...v3.23.22
 [3.23.21]: https://github.com/floor/material/compare/v3.23.20...v3.23.21
 [3.23.20]: https://github.com/floor/material/compare/v3.23.19...v3.23.20
 [3.23.19]: https://github.com/floor/material/compare/v3.23.18...v3.23.19

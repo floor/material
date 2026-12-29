@@ -1,12 +1,12 @@
 {
-  "version": "3.23.21",
+  "version": "3.23.22",
   "date": "2026-12-29",
   "entries": [
     {
       "type": "Fixed",
-      "component": "Components",
-      "summary": "A merged pull request that waits for its patch release no longer shows a failed check. The published package is unchanged.",
-      "pr": 2503
+      "component": "Progress",
+      "summary": "An unknown initial `shape` normalizes to `flat`, and `setShape()` keeps the `mtrl-progress--wavy` class in sync.",
+      "pr": 2406
     }
   ]
 }
