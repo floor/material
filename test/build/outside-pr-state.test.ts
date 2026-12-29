@@ -1444,9 +1444,10 @@ describe("outside PR delivery", () => {
     expect(source.on.pull_request.types).toEqual(expect.arrayContaining(["opened", "edited", "synchronize", "reopened", "ready_for_review"]));
     expect(source.on.pull_request_review.types).toContain("submitted");
     const raw = await read("");
-    const writer = YAML.parse(raw) as { permissions: object; on: { schedule: { cron: string }[] } };
-    expect(writer.permissions).toEqual({ actions: "read", issues: "write", "pull-requests": "write", statuses: "write" });
+    const writer = YAML.parse(raw) as { permissions: object; on: { schedule: { cron: string }[]; push?: { branches: string[] } } };
+    expect(writer.permissions).toEqual({ actions: "read", contents: "read", issues: "write", "pull-requests": "write", statuses: "write" });
     expect(writer.on.schedule).toEqual([{ cron: "*/10 * * * *" }]);
+    expect(writer.on.push).toEqual({ branches: ["next"] });
     expect(raw).toContain("$GITHUB_WORKFLOW_SHA");
     expect(raw).toContain("outside-claims");
     expect(raw).toContain("outside-thanks");
@@ -1699,5 +1700,387 @@ describe("recorded GitHub event payload replays", () => {
       workflow_run: { ...recordedCiRun, event: "push" },
     }, now);
     expect(writes).toEqual([]);
+  });
+});
+
+describe("no change to next: code already reviewed there", () => {
+  const tip = "c".repeat(40);
+  const staleTip = "9".repeat(40);
+  const mergeSha = "d".repeat(40);
+  const tree = "e".repeat(40);
+  const otherTree = "f".repeat(40);
+  const reviewed = "1".repeat(40);
+  const otherHead = "2".repeat(40);
+  const nextBase = { ref: "next", repo: { full_name: "floor/material" } };
+  const noChange = (commit: string, tipSha = tip) =>
+    `no change to next at ${tipSha.slice(0, 12)}: code already reviewed in ${commit}`;
+  const alreadyThere = (tipSha: string) =>
+    `no change to next at ${tipSha.slice(0, 12)}: code already there`;
+  const contributorComment = (body: string, time = 0.5) =>
+    ({ body, created_at: at(time), user });
+
+  type MergeOpts = {
+    pull?: Record<string, unknown>;
+    comments?: { body: string; created_at: string; user: { login: string; type: string } }[];
+    reviews?: { body: string | null; created_at: string; user: { login: string; type: string }; state: string; submitted_at: string; commit_id: string }[];
+    runs?: typeof run[];
+    tipSha?: string | null;
+    mergeParents?: string[];
+    mergeTree?: string;
+    tipTree?: string;
+    mergeable?: boolean | null;
+    mergeCommit?: string | null;
+    files?: { filename: string }[];
+    pathCommits?: { sha: string; parents?: { sha: string }[] }[];
+    tipError?: boolean;
+    mergeError?: boolean;
+    compareStatus?: string;
+    compareError?: boolean;
+  };
+
+  function mergeFixture(opts: MergeOpts = {}) {
+    const pull = {
+      ...pr,
+      base: nextBase,
+      mergeable: opts.mergeable === undefined ? true : opts.mergeable,
+      merge_commit_sha: opts.mergeCommit === undefined ? mergeSha : opts.mergeCommit,
+      ...opts.pull,
+    };
+    const comments = opts.comments ?? [];
+    const reviews = opts.reviews ?? [];
+    const runs = opts.runs ?? [run, signal];
+    const { api, writes } = fixture([pull as TestPull], comments, reviews);
+    const wrapped = async (path: string, method = "GET", data?: unknown) => {
+      const route = path.split("?")[0];
+      if (method === "GET" && route === "pulls/42") return Response.json(pull);
+      if (method === "GET" && route === "actions/runs") return Response.json({ workflow_runs: runs });
+      if (method === "GET" && route === "git/ref/heads/next") {
+        if (opts.tipError) throw new Error("GET git/ref/heads/next returned 502");
+        if (opts.tipSha === null) return new Response("missing", { status: 404 });
+        return Response.json({ object: { sha: opts.tipSha ?? tip } });
+      }
+      if (method === "GET" && route === "git/ref/pull/42/merge") {
+        if (opts.mergeCommit === null) return new Response("missing", { status: 404 });
+        return Response.json({ object: { sha: opts.mergeCommit ?? mergeSha } });
+      }
+      if (method === "GET" && route === `git/commits/${opts.mergeCommit ?? mergeSha}`) {
+        if (opts.mergeError) throw new Error("GET git/commits merge returned 502");
+        const parents = (opts.mergeParents ?? [opts.tipSha ?? tip, pull.head.sha]).map(sha => ({ sha }));
+        return Response.json({
+          sha: opts.mergeCommit ?? mergeSha,
+          parents,
+          tree: { sha: opts.mergeTree ?? tree },
+          commit: { tree: { sha: opts.mergeTree ?? tree } },
+        });
+      }
+      if (method === "GET" && route === `git/commits/${opts.tipSha ?? tip}`) {
+        return Response.json({
+          sha: opts.tipSha ?? tip,
+          parents: [{ sha: staleTip }],
+          tree: { sha: opts.tipTree ?? tree },
+          commit: { tree: { sha: opts.tipTree ?? tree } },
+        });
+      }
+      if (method === "GET" && route === "pulls/42/files") {
+        return Response.json(opts.files ?? [{ filename: "src/components/button/button.ts" }]);
+      }
+      if (method === "GET" && route === "commits") {
+        return Response.json(opts.pathCommits ?? [{ sha: reviewed, parents: [{ sha: staleTip }, { sha: otherHead }] }]);
+      }
+      if (method === "GET" && route === `git/commits/${reviewed}`) {
+        return Response.json({
+          sha: reviewed,
+          parents: [{ sha: staleTip }, { sha: otherHead }],
+          tree: { sha: tree },
+          commit: { tree: { sha: tree } },
+        });
+      }
+      if (method === "GET" && route.startsWith("compare/")) {
+        if (opts.compareError) throw new Error("GET compare returned 502");
+        return Response.json({ status: opts.compareStatus ?? "ahead" });
+      }
+      return api(path, method, data);
+    };
+    return { api: wrapped, writes, pull };
+  }
+
+  const statusWrite = (writes: unknown[]) =>
+    writes.find(write => Array.isArray(write) && write[0] === "POST" && String(write[1]).startsWith("statuses/")) as
+      [string, string, { state: string; context: string; description: string }] | undefined;
+
+  test("an equal merge tree into the current next tip passes without three labs", async () => {
+    const { api, writes } = mergeFixture();
+    await reconcile(api, "workflow_run", { workflow_run: signal }, now);
+    expect(statusWrite(writes)?.[2]).toEqual(expect.objectContaining({
+      context: "three-lab-review",
+      state: "success",
+      description: alreadyThere(tip),
+    }));
+    expect(statusWrite(writes)?.[2].description.length).toBeLessThanOrEqual(140);
+  });
+
+  test("when no verified landing note names a commit, the compared tip is named", async () => {
+    const { api, writes } = mergeFixture({ pathCommits: [] });
+    await reconcile(api, "workflow_run", { workflow_run: signal }, now);
+    expect(statusWrite(writes)?.[2]).toEqual(expect.objectContaining({
+      state: "success",
+      description: alreadyThere(tip),
+    }));
+  });
+
+  test("a contributor landing note does not name its commit", async () => {
+    const { api, writes } = mergeFixture({
+      comments: [contributorComment(`Landed in next as ${reviewed}`)],
+    });
+    await reconcile(api, "workflow_run", { workflow_run: signal }, now);
+    expect(statusWrite(writes)?.[2]).toEqual(expect.objectContaining({
+      state: "success",
+      description: alreadyThere(tip),
+    }));
+  });
+
+  test("a team landing note names its commit only when that commit is in next", async () => {
+    const { api, writes } = mergeFixture({
+      comments: [comment(`Landed in next as ${reviewed}`)],
+      compareStatus: "ahead",
+    });
+    await reconcile(api, "workflow_run", { workflow_run: signal }, now);
+    expect(statusWrite(writes)?.[2]).toEqual(expect.objectContaining({
+      state: "success",
+      description: noChange(reviewed),
+    }));
+    expect(statusWrite(writes)?.[2].description.length).toBeLessThanOrEqual(140);
+  });
+
+  test("a team landing note whose commit is not in next names the compared tip", async () => {
+    const { api, writes } = mergeFixture({
+      comments: [comment(`Landed in next as ${reviewed}`)],
+      compareStatus: "diverged",
+    });
+    await reconcile(api, "workflow_run", { workflow_run: signal }, now);
+    expect(statusWrite(writes)?.[2]).toEqual(expect.objectContaining({
+      state: "success",
+      description: alreadyThere(tip),
+    }));
+  });
+
+  test("a compare error on a team landing note names the compared tip", async () => {
+    const { api, writes } = mergeFixture({
+      comments: [comment(`Landed in next as ${reviewed}`)],
+      compareError: true,
+    });
+    await reconcile(api, "workflow_run", { workflow_run: signal }, now);
+    expect(statusWrite(writes)?.[2]).toEqual(expect.objectContaining({
+      state: "success",
+      description: alreadyThere(tip),
+    }));
+  });
+
+  test("one line of difference stays pending", async () => {
+    const { api, writes } = mergeFixture({ mergeTree: otherTree });
+    await reconcile(api, "workflow_run", { workflow_run: signal }, now);
+    expect(statusWrite(writes)?.[2]).toEqual(expect.objectContaining({
+      context: "three-lab-review",
+      state: "pending",
+    }));
+  });
+
+  test("a stale merge first parent stays pending", async () => {
+    const { api, writes } = mergeFixture({ mergeParents: [staleTip, sha] });
+    await reconcile(api, "workflow_run", { workflow_run: signal }, now);
+    expect(statusWrite(writes)?.[2].state).toBe("pending");
+  });
+
+  test("a merge whose second parent is not the head stays pending", async () => {
+    const { api, writes } = mergeFixture({ mergeParents: [tip, otherHead] });
+    await reconcile(api, "workflow_run", { workflow_run: signal }, now);
+    expect(statusWrite(writes)?.[2].state).toBe("pending");
+  });
+
+  test("a conflict stays pending", async () => {
+    const { api, writes } = mergeFixture({ mergeable: false, mergeCommit: null });
+    await reconcile(api, "workflow_run", { workflow_run: signal }, now);
+    expect(statusWrite(writes)?.[2].state).toBe("pending");
+  });
+
+  test("a missing merge stays pending", async () => {
+    const { api, writes } = mergeFixture({ mergeCommit: null, mergeable: null });
+    await reconcile(api, "workflow_run", { workflow_run: signal }, now);
+    expect(statusWrite(writes)?.[2].state).toBe("pending");
+  });
+
+  test("an API error stays pending", async () => {
+    const { api, writes } = mergeFixture({ tipError: true });
+    await reconcile(api, "workflow_run", { workflow_run: signal }, now);
+    expect(statusWrite(writes)?.[2].state).toBe("pending");
+  });
+
+  test("a draft never passes even when the trees are equal", async () => {
+    const { api, writes } = mergeFixture({ pull: { draft: true } });
+    await reconcile(api, "workflow_run", { workflow_run: signal }, now);
+    expect(statusWrite(writes)?.[2].state).toBe("pending");
+  });
+
+  test("red or missing CI stays pending even when the trees are equal", async () => {
+    for (const runs of [[signal], [{ ...run, conclusion: "failure" }, signal]]) {
+      const { api, writes } = mergeFixture({ runs });
+      await reconcile(api, "workflow_run", { workflow_run: signal }, now);
+      expect(statusWrite(writes)?.[2].state).toBe("pending");
+    }
+  });
+
+  test("a request for changes still blocks an equal tree", async () => {
+    const { api, writes } = mergeFixture({ reviews: [review] });
+    await reconcile(api, "workflow_run", { workflow_run: signal }, now);
+    expect(statusWrite(writes)?.[2].state).toBe("pending");
+  });
+
+  test("a COMMENTED team review whose first line requests changes still blocks an equal tree", async () => {
+    const { api, writes } = mergeFixture({
+      reviews: [{
+        ...comment("Changes requested at " + sha),
+        state: "COMMENTED",
+        submitted_at: at(0.5),
+        commit_id: sha,
+      }],
+    });
+    await reconcile(api, "workflow_run", { workflow_run: signal }, now);
+    expect(statusWrite(writes)?.[2].state).toBe("pending");
+  });
+
+  test("a COMMENTED team review does not block when the first line, commit or state does not count", async () => {
+    for (const reviews of [
+      [{ ...comment("Looks fine\nChanges requested at " + sha), state: "COMMENTED", submitted_at: at(0.5), commit_id: sha }],
+      [{ ...comment("Changes requested at " + sha), state: "COMMENTED", submitted_at: at(0.5), commit_id: old }],
+      [{ ...comment("Changes requested at " + sha), state: "DISMISSED", submitted_at: at(0.5), commit_id: sha }],
+      [{ ...comment("Changes requested at " + sha), state: "PENDING", submitted_at: at(0.5), commit_id: sha }],
+    ]) {
+      const { api, writes } = mergeFixture({ reviews });
+      await reconcile(api, "workflow_run", { workflow_run: signal }, now);
+      expect(statusWrite(writes)?.[2]).toEqual(expect.objectContaining({
+        state: "success",
+        description: alreadyThere(tip),
+      }));
+    }
+  });
+
+  test("a contributor request for changes does not block an equal tree", async () => {
+    const { api, writes } = mergeFixture({
+      comments: [contributorComment("Changes requested at " + sha)],
+      reviews: [{ ...review, user }],
+    });
+    await reconcile(api, "workflow_run", { workflow_run: signal }, now);
+    expect(statusWrite(writes)?.[2]).toEqual(expect.objectContaining({
+      state: "success",
+      description: alreadyThere(tip),
+    }));
+  });
+
+  test("moved from main to next while the merge still has main's tip as first parent stays pending", async () => {
+    const mainTip = "8".repeat(40);
+    const { api, writes } = mergeFixture({
+      pull: { base: { ref: "main", repo: { full_name: "floor/material" } } },
+      mergeParents: [mainTip, sha],
+    });
+    await reconcile(api, "workflow_run", { workflow_run: signal }, now);
+    expect(writes).toContainEqual(["PATCH", "pulls/42", { base: "next" }]);
+    expect(statusWrite(writes)?.[2].state).toBe("pending");
+    expect(statusWrite(writes)?.[2].description).not.toContain("no change to next");
+  });
+
+  test("a pull request into main that shouldMoveToNext leaves alone stays pending", async () => {
+    const { api, writes } = mergeFixture({
+      pull: {
+        base: { ref: "main", repo: { full_name: "floor/material" } },
+        user: { login: "contributor" },
+      },
+    });
+    await reconcile(api, "workflow_run", { workflow_run: signal }, now);
+    expect(writes).not.toContainEqual(["PATCH", "pulls/42", { base: "next" }]);
+    expect(statusWrite(writes)?.[2].state).toBe("pending");
+    expect(statusWrite(writes)?.[2].description).not.toContain("no change to next");
+  });
+
+  test("a bot pull request into main gets no status write at all", async () => {
+    const { api, writes } = mergeFixture({
+      pull: {
+        base: { ref: "main", repo: { full_name: "floor/material" } },
+        user: { login: "contributor", type: "Bot" },
+      },
+    });
+    await reconcile(api, "workflow_run", { workflow_run: signal }, now);
+    expect(writes).not.toContainEqual(["PATCH", "pulls/42", { base: "next" }]);
+    expect(statusWrite(writes)).toBeUndefined();
+  });
+
+  test("a push to next rechecks every open outside pull request and leaves closed ones alone", async () => {
+    const closed = { ...pr, number: 43, state: "closed", merged: true, merged_at: at(1) };
+    const { api, writes, pull } = mergeFixture();
+    const seen: string[] = [];
+    const wrapped = async (path: string, method = "GET", data?: unknown) => {
+      seen.push(path);
+      if (method === "GET" && path.split("?")[0] === "pulls") {
+        return Response.json(path.includes("state=closed") ? [closed] : [pull]);
+      }
+      if (method === "GET" && path.split("?")[0] === "pulls/43") return Response.json(closed);
+      return api(path, method, data);
+    };
+    await reconcile(wrapped, "push", { ref: "refs/heads/next" }, now);
+    expect(seen.some(path => path.includes("state=closed"))).toBe(false);
+    expect(seen).not.toContain("pulls/43");
+    expect(statusWrite(writes)?.[2]).toEqual(expect.objectContaining({
+      state: "success",
+      description: alreadyThere(tip),
+    }));
+  });
+
+  test("a push to next turns a stale no-change success back to pending", async () => {
+    const moved = "7".repeat(40);
+    const { api, writes } = mergeFixture({
+      tipSha: moved,
+      mergeParents: [tip, sha],
+    });
+    await reconcile(api, "push", { ref: "refs/heads/next" }, now);
+    expect(statusWrite(writes)?.[2].state).toBe("pending");
+    expect(statusWrite(writes)?.[2].description).not.toContain("no change to next");
+  });
+
+  test("an own pull request is unchanged", async () => {
+    const { api, writes } = mergeFixture({
+      pull: { author_association: "MEMBER", user: member },
+    });
+    await reconcile(api, "workflow_run", { workflow_run: signal }, now);
+    expect(statusWrite(writes)?.[2]).toEqual(expect.objectContaining({
+      context: "three-lab-review",
+      state: "success",
+      description: "Review requirements met",
+    }));
+  });
+});
+
+describe("outside free-form Agent lines (#2483 and #2485)", () => {
+  const real2483 = "test(elements): cover switch custom element\n\nAgent: OpenAI coding assistant";
+  const real2485 = "test(elements): cover checkbox custom element\n\nAgent: OpenAI coding assistant";
+
+  test("real free-form Agent lines do not block three-lab-review and count openai as an author lab that cannot approve", () => {
+    for (const message of [real2483, real2485]) {
+      const outsideCommit = { sha, author: user, committer: user, commit: { message } };
+      // OpenAI (GPT) approval must NOT count because the commit names OpenAI -> only 2 valid approvals (Gemini, DeepSeek) -> not ready-to-merge.
+      expect(outsideState(pr, [], ["Gemini", "GPT", "DeepSeek"].map(sign), [run], [outsideCommit], now)?.state).toBe("maintainer-fixing");
+      // Three other labs (Gemini, DeepSeek, Claude) DO satisfy three-lab-review -> ready-to-merge.
+      expect(outsideState(pr, [], ["Gemini", "DeepSeek", "Claude"].map(sign), [run], [outsideCommit], now)?.state).toBe(ready);
+    }
+  });
+
+  test("outside commit with unknown free-form Agent line or no Agent line does not block three-lab-review", () => {
+    const unknownCommit = { sha, author: user, committer: user, commit: { message: "fix(button): tweak\n\nAgent: custom helper" } };
+    expect(outsideState(pr, [], ["Gemini", "GPT", "DeepSeek"].map(sign), [run], [unknownCommit], now)?.state).toBe(ready);
+    const plainCommit = { sha, author: user, committer: user, commit: { message: "fix(button): tweak" } };
+    expect(outsideState(pr, [], ["Gemini", "GPT", "DeepSeek"].map(sign), [run], [plainCommit], now)?.state).toBe(ready);
+  });
+
+  test("team commit with free-form Agent line still blocks three-lab-review", () => {
+    const teamFreeform = { sha, author: member, committer: member, commit: { message: real2483 } };
+    expect(outsideState(pr, [], ["Gemini", "DeepSeek", "Claude"].map(sign), [run], [teamFreeform], now)?.state).toBe("maintainer-fixing");
   });
 });
