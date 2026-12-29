@@ -1,5 +1,6 @@
 {
   "checks": [
+    "a11y-name-role-e:check",
     "chip-avatar-shape:check",
     "chip-expressive:check",
     "chip-hit-target:check",

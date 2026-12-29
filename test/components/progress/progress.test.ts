@@ -157,6 +157,24 @@ describe('progress', () => {
     expect(progress.element.classList.contains('mtrl-progress--indeterminate')).toBe(false);
   });
 
+  test('updating an indeterminate indicator keeps its aria value absent until determinate', () => {
+    const progress = createProgress({ indeterminate: true });
+    progress.setValue(40);
+    expect(progress.element.hasAttribute('aria-valuenow')).toBe(false);
+    expect(progress.getValue()).toBe(40);
+
+    progress.setIndeterminate(false);
+    expect(progress.element.getAttribute('aria-valuenow')).toBe('40');
+    progress.setValue(60, false);
+    expect(progress.element.getAttribute('aria-valuenow')).toBe('60');
+
+    progress.setIndeterminate(true);
+    progress.setValue(80, false);
+    expect(progress.element.hasAttribute('aria-valuenow')).toBe(false);
+    progress.setIndeterminate(false);
+    expect(progress.element.getAttribute('aria-valuenow')).toBe('80');
+  });
+
   // The root is a div, which carries no `disabled` property, so withDisabled
   // could only record the state as a class and an attribute — while
   // isDisabled() read the property alone and answered false forever. progress
@@ -256,6 +274,46 @@ describe('progress', () => {
     expect(sizable.getSize()).toBe(240);
     sizable.setSize(2);
     expect(sizable.getSize()).toBe(24);
+  });
+
+  test('an unknown initial shape normalizes to flat', () => {
+    const progress = createProgress({ shape: 'bogus' as ProgressConfig['shape'] });
+    expect(progress.getShape()).toBe('flat');
+    expect(progress.element.classList.contains('mtrl-progress--bogus')).toBe(false);
+    expect(progress.element.classList.contains('mtrl-progress--wavy')).toBe(false);
+
+    const wavy = createProgress({ shape: 'wavy' });
+    expect(wavy.getShape()).toBe('wavy');
+    expect(wavy.element.classList.contains('mtrl-progress--wavy')).toBe(true);
+    progress.destroy();
+    wavy.destroy();
+  });
+
+  test('setShape keeps the wavy class in sync on a linear indicator, both ways', () => {
+    const progress = createProgress({ shape: 'flat' });
+    expect(progress.getShape()).toBe('flat');
+    expect(progress.element.classList.contains('mtrl-progress--wavy')).toBe(false);
+
+    progress.setShape('wavy');
+    expect(progress.getShape()).toBe('wavy');
+    expect(progress.element.classList.contains('mtrl-progress--wavy')).toBe(true);
+
+    progress.setShape('flat');
+    expect(progress.getShape()).toBe('flat');
+    expect(progress.element.classList.contains('mtrl-progress--wavy')).toBe(false);
+
+    progress.setShape('bogus' as ProgressConfig['shape']);
+    expect(progress.getShape()).toBe('flat');
+    expect(progress.element.classList.contains('mtrl-progress--bogus')).toBe(false);
+    progress.destroy();
+  });
+
+  test('setShape keeps the wavy class off a circular indicator', () => {
+    const progress = createProgress({ variant: 'circular', shape: 'flat' });
+    progress.setShape('wavy');
+    expect(progress.getShape()).toBe('wavy');
+    expect(progress.element.classList.contains('mtrl-progress--wavy')).toBe(false);
+    progress.destroy();
   });
 
   test('linear determinate: an indicator, a gap, the track, and the stop dot', () => {

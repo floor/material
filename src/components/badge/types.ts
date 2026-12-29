@@ -231,12 +231,12 @@ export interface BadgeComponent {
   
   /**
    * Sets maximum value (after which badge shows max+)
-   * @param max - Maximum number to display before showing "+"
+   * @param max - Maximum number to display before showing "+"; omit to clear the cap
    * @returns Badge component for method chaining
    * @example
    * badge.setMax(99); // Shows "99+" for values > 99
    */
-  setMax: (max: number) => BadgeComponent;
+  setMax: (max?: number) => BadgeComponent;
   
   /**
    * Sets badge color
