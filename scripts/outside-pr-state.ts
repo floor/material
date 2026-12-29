@@ -268,9 +268,15 @@ async function readOk(api: Request, path: string): Promise<Response | null> {
   }
 }
 
+function teamAccount(user: { login?: string; type?: string } | undefined): boolean {
+  return user?.type === "User" && isTeamLogin(user.login);
+}
+
 function changesRequested(pr: Pull, reviews: Review[], comments: Comment[]): boolean {
-  if (reviews.some(review => review.commit_id === pr.head.sha && review.state === "CHANGES_REQUESTED")) return true;
-  return comments.some(comment => (comment.body ?? "").trim().split(/\r?\n/, 1)[0].trim()
+  if (reviews.some(review => teamAccount(review.user) && review.commit_id === pr.head.sha && review.state === "CHANGES_REQUESTED")) {
+    return true;
+  }
+  return comments.some(comment => teamAccount(comment.user) && (comment.body ?? "").trim().split(/\r?\n/, 1)[0].trim()
     .startsWith("Changes requested at " + pr.head.sha));
 }
 
@@ -280,29 +286,27 @@ function ciGreen(pr: Pull, runs: Run[]): boolean {
   return build?.conclusion === "success";
 }
 
-async function reviewedOnNext(api: Request, pr: Pull, comments: Comment[], tip: string): Promise<string> {
-  for (const comment of comments) {
-    const named = /(?:already reviewed in|Landed in next as)\s+([0-9a-f]{40})/i.exec(comment.body ?? "");
-    if (named?.[1] && sha40.test(named[1])) return named[1];
-  }
+async function commitInNext(api: Request, sha: string, tip: string): Promise<boolean> {
+  if (sha === tip) return true;
+  const response = await readOk(api, `compare/${sha}...${tip}`);
+  if (!response) return false;
   try {
-    const filesResponse = await readOk(api, `pulls/${pr.number}/files?per_page=100`);
-    const files = filesResponse ? await filesResponse.json() as { filename?: string }[] : [];
-    if (Array.isArray(files)) {
-      for (const file of files.slice(0, 8)) {
-        if (!file?.filename) continue;
-        const commitsResponse = await readOk(api,
-          `commits?sha=${tip}&path=${encodeURIComponent(file.filename)}&per_page=10`);
-        const commits = commitsResponse ? await commitsResponse.json() as GitCommit[] : [];
-        if (!Array.isArray(commits)) continue;
-        const landed = commits.find(commit => (commit.parents?.length ?? 0) >= 2 && typeof commit.sha === "string" && sha40.test(commit.sha));
-        if (landed?.sha) return landed.sha;
-      }
-    }
+    const status = (await response.json() as { status?: string }).status;
+    return status === "ahead" || status === "identical";
   } catch {
-    // Name the compared tip when the landing merge cannot be read.
+    return false;
   }
-  return tip;
+}
+
+async function reviewedOnNext(api: Request, comments: Comment[], tip: string): Promise<string | null> {
+  for (const comment of comments) {
+    if (!teamAccount(comment.user)) continue;
+    const named = /(?:already reviewed in|Landed in next as)\s+([0-9a-f]{40})/i.exec(comment.body ?? "");
+    const sha = named?.[1];
+    if (!sha || !sha40.test(sha)) continue;
+    if (await commitInNext(api, sha, tip)) return sha;
+  }
+  return null;
 }
 
 async function noChangeDescription(
@@ -337,8 +341,10 @@ async function noChangeDescription(
   const mergeTree = commitTree(merge);
   const tipTree = commitTree(tipCommit);
   if (!mergeTree || mergeTree !== tipTree) return null;
-  const reviewed = await reviewedOnNext(api, pr, comments, tip);
-  return `no change to next: code already reviewed in ${reviewed}`;
+  const reviewed = await reviewedOnNext(api, comments, tip);
+  return reviewed
+    ? `no change to next: code already reviewed in ${reviewed}`
+    : `no change to next at ${tip}: code already there`;
 }
 
 async function deleteLabel(api: Request, path: string) {
