@@ -2539,7 +2539,10 @@ describe("merged backport status and queued reminder", () => {
       const already = await mergedBackportStatus({ ...base, openReleaseBranches: ["release/3.20.1"] });
       expect(already).toMatchObject({ status: "ok", ok: true, state: "already", sentence: "Already in release/3.20.1" });
 
-      await git(work, "tag", "v3.20.1", "release/3.20.1");
+      await git(work, "checkout", "main");
+      await git(work, "merge", "--ff-only", "release/3.20.1");
+      await git(work, "push", "origin", "main");
+      await git(work, "tag", "v3.20.1", "HEAD");
       const shipped = await mergedBackportStatus({ ...base, openReleaseBranches: [] });
       expect(shipped).toMatchObject({ status: "ok", ok: true, state: "shipped", sentence: "Shipped in v3.20.1" });
     } finally {
