@@ -156,9 +156,9 @@ export interface OpenPullHead {
   body?: string | null;
   labels?: readonly { name?: string }[] | null;
   closingIssuesReferences?: readonly number[] | null;
-  user?: { login?: string; type?: string } | null;
+  user?: { login?: string | null; type?: string | null } | null;
   author_association?: string;
-  base?: { repo?: { full_name?: string } | null } | null;
+  base?: { repo?: { full_name?: string | null } | null } | null;
 }
 
 export async function listOpenPulls<T extends OpenPullHead = OpenPullHead>(
