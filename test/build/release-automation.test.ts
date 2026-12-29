@@ -2674,6 +2674,22 @@ describe("merged backport status and queued reminder", () => {
     }
   });
 
+  test("backport concurrency gives each merged pull request its own group and the scheduled run a fixed one", async () => {
+    const { YAML } = Bun as unknown as { YAML: { parse(text: string): unknown } };
+    const wf = YAML.parse(await Bun.file(".github/workflows/backport.yml").text()) as {
+      concurrency: { group?: string; "cancel-in-progress"?: boolean; queue?: string };
+    };
+    expect(wf.concurrency["cancel-in-progress"]).toBe(false);
+    expect(wf.concurrency.queue).toBeUndefined();
+    const group = wf.concurrency.group ?? "";
+    const forEvent = (event: { pull_request?: { number?: number } } | undefined) =>
+      group.replace(/\$\{\{\s*github\.event\.pull_request\.number\s*\|\|\s*'queued'\s*\}\}/g, String(event?.pull_request?.number ?? "queued"));
+    expect(forEvent({ pull_request: { number: 2501 } })).toBe("material-backport-2501");
+    expect(forEvent({ pull_request: { number: 2502 } })).toBe("material-backport-2502");
+    expect(forEvent(undefined)).toBe("material-backport-queued");
+    expect(forEvent({})).toBe("material-backport-queued");
+  });
+
   test("backport workflow runs the queued reminder on a schedule", async () => {
     const { YAML } = Bun as unknown as { YAML: { parse(text: string): unknown } };
     const wf = YAML.parse(await Bun.file(".github/workflows/backport.yml").text()) as {
