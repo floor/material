@@ -206,7 +206,7 @@ export function fragmentFromPullRequestTitle(title: string, pr: number, srcPaths
   const match = /^([a-zA-Z]+)(?:\(([^()]+)\))?(!)?: (.+)$/.exec(trimmed);
   if (!match) throw new Error(`title ${JSON.stringify(trimmed)} is not conventional (like "fix(menu): the menu reopens")`);
   const type = match[1]!.toLowerCase();
-  if (!(type in TITLE_SECTIONS)) throw new Error(`title type ${JSON.stringify(type)} has no changelog section`);
+  if (!Object.hasOwn(TITLE_SECTIONS, type)) throw new Error(`title type ${JSON.stringify(type)} has no changelog section`);
   if (!Number.isSafeInteger(pr) || pr <= 0) throw new Error(`pull request number ${JSON.stringify(pr)} is invalid`);
   const scope = match[2]?.trim().toLowerCase();
   const component = scope ? componentScopes.get(scope) : undefined;
@@ -596,6 +596,21 @@ export interface PullRequestNoteReport {
   fragment?: Fragment;
 }
 
+async function noteFragmentsByPullRequest(root: string): Promise<Map<number, string[]>> {
+  const directory = join(root, FRAGMENT_DIR);
+  const names = (await readdir(directory).catch(() => [] as string[])).filter(name => name.endsWith(".md")).sort();
+  const byPullRequest = new Map<number, string[]>();
+  for (const name of names) {
+    const path = `${FRAGMENT_DIR}/${name}`;
+    const fragment = parseFragment(path, await readFile(join(directory, name), "utf8"));
+    const { pr } = fragmentEntry(fragment);
+    const paths = byPullRequest.get(pr) ?? [];
+    paths.push(path);
+    byPullRequest.set(pr, paths);
+  }
+  return byPullRequest;
+}
+
 /** Read-only per-merge report for the derived notes of the first-parent pull requests since the last release. */
 export async function pullRequestNoteReport(root: string, changelog: string): Promise<PullRequestNoteReport[]> {
   const previous = latestVersion(changelog);
@@ -604,6 +619,7 @@ export async function pullRequestNoteReport(root: string, changelog: string): Pr
   const since = tag.trim() || (await git(["log", "-1", "--format=%H", "--", "CHANGELOG.md"], { cwd: root, allowExitOne: true })).trim();
   const range = since ? `${since}..HEAD` : "HEAD";
   const raw = await git(["log", "--merges", "--first-parent", "--format=%H%x00%P%x00%s%x00%b%x1e", range], { cwd: root, encoding: "utf8" });
+  const existingNotes = await noteFragmentsByPullRequest(root);
   const report: PullRequestNoteReport[] = [];
   for (const record of raw.split("\x1e")) {
     const entry = record.replace(/^\n+/, "");
@@ -611,7 +627,19 @@ export async function pullRequestNoteReport(root: string, changelog: string): Pr
     const [sha = "", parents = "", subject = "", ...rest] = entry.split("\0");
     const body = rest.join("\0");
     const match = /^Merge pull request #([1-9]\d*)(?::\s*(.+)|\s+from\s+(\S+))?$/.exec(subject.trim());
+    const firstParent = parents.split(/\s+/).filter(Boolean)[0];
+    if (!firstParent) {
+      report.push({ number: 0, merge: sha, title: subject.trim(), outcome: "cannot-derive", reason: `merge commit ${sha.slice(0, 12)} (${JSON.stringify(subject.trim())}) has no first parent` });
+      continue;
+    }
+    const changes = parseNameStatus(await git(["diff", "--name-status", "-z", firstParent, sha], { cwd: root, encoding: "utf8" }));
+    const touched = touchedPaths(changes);
+    const srcPaths = touched.filter(path => path.startsWith("src/"));
     if (!match) {
+      if (srcPaths.length === 0) {
+        report.push({ number: 0, merge: sha, title: subject.trim(), outcome: "skipped", reason: "no src/ change" });
+        continue;
+      }
       report.push({ number: 0, merge: sha, title: subject.trim(), outcome: "cannot-derive", reason: `merge commit ${sha.slice(0, 12)} (${JSON.stringify(subject.trim())}) has no readable pull request` });
       continue;
     }
@@ -622,24 +650,20 @@ export async function pullRequestNoteReport(root: string, changelog: string): Pr
       report.push({ number, merge: sha, title, outcome: "skipped", reason: "forward-merge" });
       continue;
     }
-    if (!title) {
-      report.push({ number, merge: sha, title, outcome: "cannot-derive", reason: `pull request #${number} has no readable title` });
-      continue;
-    }
-    const firstParent = parents.split(/\s+/).filter(Boolean)[0];
-    if (!firstParent) {
-      report.push({ number, merge: sha, title, outcome: "cannot-derive", reason: `pull request #${number} has no first parent` });
-      continue;
-    }
-    const changes = parseNameStatus(await git(["diff", "--name-status", "-z", firstParent, sha], { cwd: root, encoding: "utf8" }));
-    const touched = touchedPaths(changes);
-    if (!touched.some(path => path.startsWith("src/"))) {
+    if (srcPaths.length === 0) {
       report.push({ number, merge: sha, title, outcome: "skipped", reason: "no src/ change" });
       continue;
     }
     const noteFiles = changes.filter(change => !change.status.startsWith("D") && isFragment(change.path)).map(change => change.path);
+    for (const path of existingNotes.get(number) ?? []) {
+      if (!noteFiles.includes(path)) noteFiles.push(path);
+    }
     if (noteFiles.length > 0) {
       report.push({ number, merge: sha, title, outcome: "note-file", reason: noteFiles.join(", ") });
+      continue;
+    }
+    if (!title) {
+      report.push({ number, merge: sha, title, outcome: "cannot-derive", reason: `pull request #${number} has no readable title` });
       continue;
     }
     const reference = new RegExp(`\\(#${number}\\)|(?:^|[^0-9])#${number}(?:[^0-9]|$)`);
@@ -648,7 +672,7 @@ export async function pullRequestNoteReport(root: string, changelog: string): Pr
       continue;
     }
     try {
-      const fragment = fragmentFromPullRequestTitle(title, number, touched.filter(path => path.startsWith("src/")));
+      const fragment = fragmentFromPullRequestTitle(title, number, srcPaths);
       report.push({ number, merge: sha, title, outcome: "derived", fragment });
     } catch (error) {
       report.push({ number, merge: sha, title, outcome: "cannot-derive", reason: `pull request #${number} (merge ${sha.slice(0, 12)}, title ${JSON.stringify(title)}) cannot get a changelog note: ${error instanceof Error ? error.message : String(error)}` });
