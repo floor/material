@@ -62,15 +62,21 @@ describe("opt-in typography consumers", () => {
   });
 
   test("entry forwards support one-entry configuration and preserve omitted defaults", () => {
-    for (const entry of ["main", "elements"]) {
-      expect(compile(config("false") + `@use "${entry}";`)).toBe(compile(`@use "${entry}";`));
-      expect(() => compile(`@use "${entry}" with ($typescale-tokens: "true");`)).toThrow("$typescale-tokens must be a boolean (true or false)");
-    }
+    expect(compile(config("false") + '@use "main";')).toBe(compile('@use "main";'));
+    expect(() => compile('@use "main" with ($typescale-tokens: "true");')).toThrow("$typescale-tokens must be a boolean (true or false)");
+  });
+
+  test("the main entry forwards typescale tokens and keeps omitted contrast defaults", () => {
     const main = compile('@use "main" with ($typescale-tokens: true, $contrast-emit: none);');
     expect(main).toContain("var(--mtrl-sys-typescale-label-large-font-size, 14px)");
     expect(main).not.toContain("data-theme-contrast");
-    expect(compile('@use "elements" with ($typescale-tokens: true, $tag-prefix: "x");')).toContain("x-button:not(:defined)");
     expect(() => compile(config("true") + '@use "main" with ($typescale-tokens: true);')).toThrow("already loaded");
+  });
+
+  test("the elements entry forwards support one-entry configuration and preserve omitted defaults", () => {
+    expect(compile(config("false") + '@use "elements";')).toBe(compile('@use "elements";'));
+    expect(() => compile('@use "elements" with ($typescale-tokens: "true");')).toThrow("$typescale-tokens must be a boolean (true or false)");
+    expect(compile('@use "elements" with ($typescale-tokens: true, $tag-prefix: "x");')).toContain("x-button:not(:defined)");
   });
 
   test("app stylesheet entry emits one registry key and keeps literal output when disabled", () => {

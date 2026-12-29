@@ -24,7 +24,7 @@
  */
 
 import createSplitButton from "../components/split-button";
-import { SPLIT_BUTTON_DEFAULTS } from "../components/split-button/constants";
+import { createBaseConfig } from "../components/split-button/config";
 import type { SplitButtonComponent, SplitButtonConfig, SplitButtonEvent, SplitButtonEventType } from "../components/split-button/types";
 import type { MenuContent } from "../components/menu/types";
 import { innerMenu } from "../components/menu/inner";
@@ -123,13 +123,21 @@ const splitButtonSpec = {
     "trailing-label": {
       type: "string",
       config: "trailingLabel",
-      update: (c, v) => c.trailingElement.setAttribute("aria-label", String(v ?? SPLIT_BUTTON_DEFAULTS.TRAILING_LABEL)),
+      update: (c, v) => {
+        const label = v === null || v === undefined ? createBaseConfig().trailingLabel : String(v);
+        if (label) c.trailingElement.setAttribute("aria-label", label);
+        else c.trailingElement.removeAttribute("aria-label");
+      },
     },
     "chevron-alignment": { type: "string", config: "chevronAlignment" },
     "group-label": {
       type: "string",
       config: "groupLabel",
-      update: (c, v) => v ? c.element.setAttribute("aria-label", String(v)) : c.element.removeAttribute("aria-label"),
+      update: (c, v) => {
+        const label = v === null || v === undefined ? createBaseConfig().groupLabel : String(v);
+        if (label) c.element.setAttribute("aria-label", label);
+        else c.element.removeAttribute("aria-label");
+      },
     },
     ...buttonAria,
     "aria-label": {
