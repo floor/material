@@ -193,6 +193,22 @@ jobs:
             emit run_all true
             exit 0
           }
+          # Print both commit ids and both tree ids in every case, including
+          # when they differ or one cannot be read. A depth-1 checkout lists
+          # the parents and does not contain them.
+          parents=$(git cat-file -p HEAD | awk '/^parent / { n++ } END { print n+0 }')
+          if [ "$parents" -eq 2 ] && ! git rev-parse --verify --quiet 'HEAD^1^{commit}' >/dev/null; then
+            first=$(git cat-file -p HEAD | awk '/^parent / { print $2; exit }')
+            git fetch --quiet --depth=1 origin "$first" || true
+          fi
+          head_commit=$(git rev-parse --verify HEAD 2>/dev/null || true)
+          first_commit=$(git rev-parse --verify 'HEAD^1' 2>/dev/null || true)
+          head_tree=$(git rev-parse --verify 'HEAD^{tree}' 2>/dev/null || true)
+          first_tree=$(git rev-parse --verify 'HEAD^1^{tree}' 2>/dev/null || true)
+          echo "tested merge commit: ${head_commit:-unreadable}"
+          echo "first parent commit: ${first_commit:-unreadable}"
+          echo "tested merge tree: ${head_tree:-unreadable}"
+          echo "first parent tree: ${first_tree:-unreadable}"
           if [ "$EVENT_NAME" != "pull_request" ]; then
             echo "event $EVENT_NAME: no path filter"
             run_all_outputs
@@ -255,7 +271,7 @@ jobs:
             echo "file $file library=$hit_library checks=$hit_checks doc=$doc"
           done <<< "$names"
           if [ "$counted" -eq 0 ]; then
-            echo "empty diff: running the browser jobs"
+            echo "empty diff: the browser selection decides"
             checks=true
             docs_only=false
           fi
