@@ -243,7 +243,7 @@ async function pullCommitAuthors(
 }
 
 /** True when the carrier contains a commit whose author matches a commit of the carried pull request. */
-async function commitsShareAuthor(
+export async function commitsShareAuthor(
   api: Request,
   carrier: ThankPull,
   carried: ThankPull,

@@ -3,7 +3,7 @@
 import { isIgnoredCiLabelRun, isOutsideContributor, isOutsidePullRequest, isTeamCommit, isTeamLogin, matchesPullRequestRun, readCommitAgentTrailer, requiresOutsideCommitTrailer } from "./main-ci-proof";
 import { CLAIM_LABEL, CLOSING_ISSUES_QUERY, WAITING_ON_AUTHOR_LABEL, carriedPullNumbers, checkOutsideClaims, fixedIssueResult, isClaimExemptPull, linkedIssueResult, overLimitNotice, parseClosingIssuesReferencesResponse } from "./outside-claims";
 import { collectReservations, greetPull, moveToNext, shouldMoveToNext } from "./outside-greeting.mjs";
-import { isMerged, landedInBranch, outsideCommentsEnabled, remindWaitingAuthor, thankCarriedOutsidePulls, thankLandedPull } from "./outside-thanks";
+import { commitsShareAuthor, isMerged, isOurCarrier, landedInBranch, outsideCommentsEnabled, remindWaitingAuthor, thankCarriedOutsidePulls, thankLandedPull } from "./outside-thanks";
 import { detectLab } from "./release-on-merge";
 
 const repository = "floor/material";
@@ -579,17 +579,19 @@ const LANDED_IN_NEXT_PREFIX = "Landed in next as ";
 const SHA40_RE = /^[0-9a-f]{40}$/i;
 
 export async function markCarriedMergeEvidenceLanded(api: Request, mergedPull: Pull): Promise<number[]> {
-  if (outside(mergedPull) || !isMerged(mergedPull)) return [];
+  if (outside(mergedPull) || !isOurCarrier(mergedPull) || !isMerged(mergedPull)) return [];
   if ((mergedPull.base?.ref ?? "next") !== "next") return [];
   const mergeSha = mergedPull.merge_commit_sha;
   if (typeof mergeSha !== "string" || !SHA40_RE.test(mergeSha)) return [];
   const description = `${LANDED_IN_NEXT_PREFIX}${mergeSha.slice(0, 12)}`;
+  const authorCache = new Map<number, Promise<Set<string>>>();
   const marked: number[] = [];
   for (const number of [...carriedPullNumbers(mergedPull.body)].sort((a, b) => a - b)) {
     const response = await api(`pulls/${number}`);
     if (response?.ok === false) continue;
     const carried = await response.json() as Pull;
-    if (!carried || !outside(carried)) continue;
+    if (!carried || !outside(carried) || isOurCarrier(carried)) continue;
+    if (!(await commitsShareAuthor(api, mergedPull, carried, authorCache))) continue;
     const sha = carried.head?.sha;
     if (typeof sha !== "string" || !SHA40_RE.test(sha)) continue;
     const prior = await list<{ context: string; state: string; description?: string | null }>(api, "commits/" + sha + "/statuses");
