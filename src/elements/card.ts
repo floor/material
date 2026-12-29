@@ -35,7 +35,7 @@ import { keepingSingleControl } from "./keep";
 import createCard from "../components/card";
 import { cardLink, setCardLinkDisabled, syncCardLinkFallback } from "../components/card/link";
 import { syncCardHeadline } from "../components/card/api";
-import { createCardActions, createCardContent, createCardHeader, createCardMedia } from "../components/card/content";
+import { createCardActions, createCardContent, createCardHeader, createCardMedia, NESTED_ACTION_SELECTOR } from "../components/card/content";
 import type { CardActionsConfig, CardComponent, CardConfig, CardHeaderConfig } from "../components/card/types";
 import { PREFIX } from "../core/config";
 import { defineElement, type Config, type DefineOptions, type ElementInstance, type ElementSpec } from "./define";
@@ -162,10 +162,23 @@ const syncHeadline = (host: HTMLElement, component: CardComponent): void => {
   syncCardLinkFallback(component.element, body.map(node => node.textContent).join(" "), component.config.href);
 };
 
+/**
+ * `promote-child-actions` looks for actions in the card, which holds only
+ * slots here: the host's children are checked too, whatever slot they fill.
+ */
+const syncPromotion = (host: HTMLElement, { element, config }: CardComponent): void => {
+  if (!config.clickable || !config.promoteChildActions || config.href !== undefined) return;
+  const promoted = [host, element].some(root => root.querySelector(NESTED_ACTION_SELECTOR));
+  element.setAttribute("role", promoted ? "article" : "button");
+  if (promoted || element.getAttribute("aria-disabled") === "true") element.removeAttribute("tabindex");
+  else element.setAttribute("tabindex", "0");
+};
+
 /** A change to the regions needs a rebuild. Changes within a headline can update its name in place. */
 const updateCard = (host: HTMLElement, component: CardComponent): boolean => {
   if (layoutOf(regionsOf(host), hasAuthoredHeading(host)) !== builtRegions.get(component)) return false;
   syncHeadline(host, component);
+  syncPromotion(host, component);
   return true;
 };
 
@@ -229,6 +242,7 @@ const cardSpec = {
   config: readCard,
   setup: (host, c) => {
     syncHeadline(host, c);
+    syncPromotion(host, c);
     setDisabled(c, host.hasAttribute("disabled"));
   },
   observeChildren: updateCard,
