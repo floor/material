@@ -7,7 +7,9 @@ import { join } from "node:path";
 import {
   combinedStylesheetPayloads,
   comparePayloadsWithBase,
+  packedPreviewPayloadSkipLine,
   payloadBuildInputsChanged,
+  skipPayloadComparisonForPackedPreview,
 } from "../../scripts/stylesheet-pins";
 import { updatePins } from "../../scripts/pins-update";
 import baseline from "../../scripts/fixtures/sass-config-baseline.json";
@@ -70,6 +72,57 @@ describe("payload comparison with the base build", () => {
     expect(payloadBuildInputsChanged(["bun.lock"])).toBe(true);
     expect(payloadBuildInputsChanged(["README.md", "test/foo.test.ts"])).toBe(false);
   });
+
+  test("every script the build loads, and the tsconfig it reads, counts as a build input", async () => {
+    for (const path of [
+      "scripts/svelte-package.ts",
+      "scripts/dist-modules.ts",
+      "scripts/consolidate-declarations.ts",
+      "scripts/prune-declarations.ts",
+      "scripts/strip-internal-declaration-docs.ts",
+      "scripts/generate-token-catalogue.ts",
+      "scripts/catalogue-input-graph.ts",
+      "scripts/conformance/matrix-hash.ts",
+      "scripts/check-declaration-identity.ts",
+      "tsconfig.json",
+    ]) {
+      expect(payloadBuildInputsChanged([path]), path).toBe(true);
+    }
+    const source = await Bun.file("scripts/build.ts").text();
+    const loaded = [...source.matchAll(/from\s+"(\.\/[^"]+)"/g)].map(([, specifier]) => {
+      const relative = specifier.replace(/^\.\//, "");
+      return relative.endsWith(".ts") ? `scripts/${relative}` : `scripts/${relative}.ts`;
+    });
+    expect(loaded.length).toBeGreaterThan(0);
+    for (const path of loaded) {
+      expect(payloadBuildInputsChanged([path]), path).toBe(true);
+    }
+  });
+});
+
+describe("a packed preview without a base build", () => {
+  test("skips only the payload comparison when the tarball is set and the base is not", () => {
+    expect(skipPayloadComparisonForPackedPreview({
+      MTRL_PACKAGE_TARBALL: "/tmp/material.tgz",
+    })).toBe(true);
+    expect(packedPreviewPayloadSkipLine).toContain("full CI of that commit");
+    expect(skipPayloadComparisonForPackedPreview({
+      MTRL_PACKAGE_TARBALL: "/tmp/material.tgz",
+      MTRL_SIZE_BASE: ".size-release-base",
+    })).toBe(false);
+    expect(skipPayloadComparisonForPackedPreview({})).toBe(false);
+    expect(skipPayloadComparisonForPackedPreview({
+      MTRL_SIZE_BASE: ".size-release-base",
+    })).toBe(false);
+  });
+
+  test("a missing base stays an error when the preview skip does not apply", () => {
+    expect(comparePayloadsWithBase({
+      head: { "a.js": digest("a") },
+      base: null,
+      changedPaths: ["src/index.ts"],
+    }).ok).toBe(false);
+  });
 });
 
 describe("the fixture no longer holds the per-file payload list", () => {
@@ -101,12 +154,17 @@ describe("pins:update no longer writes per-file payload hashes", () => {
 });
 
 describe("the package job passes the base build to the styles check", () => {
-  test("styles-package:check reads the size baseline checkout", async () => {
+  test("styles-package:check reads the size baseline checkout and its sha", async () => {
     const { YAML } = Bun as unknown as { YAML: { parse(text: string): unknown } };
     const workflow = YAML.parse(await Bun.file(".github/workflows/ci.yml").text()) as {
       jobs: { package: { steps: { name?: string; run?: string; env?: Record<string, string> }[] } };
     };
     const step = workflow.jobs.package.steps.find(candidate => candidate.run === "bun run styles-package:check");
     expect(step?.env?.MTRL_SIZE_BASE).toBe(".size-release-base");
+    expect(step?.env?.MTRL_SIZE_BASE_SHA).toBe("${{ steps.release.outputs.sha }}");
+    expect(step?.env?.MTRL_PACKAGE_TARBALL).toBeUndefined();
+    for (const candidate of workflow.jobs.package.steps) {
+      expect(candidate.env?.MTRL_PACKAGE_TARBALL).toBeUndefined();
+    }
   });
 });
