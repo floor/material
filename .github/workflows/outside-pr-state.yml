@@ -52,4 +52,5 @@ jobs:
       - name: Reconcile from repository data
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          OUTSIDE_COMMENTS: ${{ vars.OUTSIDE_COMMENTS }}
         run: bun "$RUNNER_TEMP/outside-pr-state.ts"

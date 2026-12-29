@@ -147,7 +147,7 @@ const buttonGroupSpec = {
   styles: ["progress", "button", "icon-button", "button-group"],
   hostStyles: ":host{display:inline-flex}",
   attributes: {
-    variant: { type: "string", config: "variant", update: (c, v) => void c.setVariant(String(v ?? "outlined") as ButtonGroupVariant) },
+    variant: { type: "string", config: "variant", update: (c, v) => void c.setVariant(String(v ?? "") as ButtonGroupVariant) },
     kind: { type: "string", config: "kind" },
     selection: { type: "string", config: "selection" },
     required: { type: "boolean", config: "required" },
@@ -159,7 +159,7 @@ const buttonGroupSpec = {
       config: "orientation",
       update: (c, v) => void c.setOrientation(v === "vertical" ? "vertical" : "horizontal"),
     },
-    density: { type: "string", config: "density", update: (c, v) => void c.setDensity(String(v ?? "default") as ButtonGroupDensity) },
+    density: { type: "string", config: "density", update: (c, v) => void c.setDensity(String(v ?? "") as ButtonGroupDensity) },
     "equal-width": { type: "boolean", config: "equalWidth" },
     "expanded-ratio": { type: "number", config: "expandedRatio" },
     disabled: {

@@ -2,12 +2,56 @@
 //
 // Replay recorded-like workflow event payloads through the real default-branch
 // CLI entry point against a local API, not just through individual functions.
-import { expect, test } from "bun:test";
-import { resolve } from "node:path";
+import { afterAll, expect, test } from "bun:test";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 import { landedMarker, landedMessage } from "../../scripts/outside-thanks";
 
 const fixture = (name: string) => resolve(import.meta.dir, "../fixtures/outside-events", name);
 const script = resolve(import.meta.dir, "../../scripts/outside-pr-state.ts");
+const preloadDir = mkdtempSync(join(tmpdir(), "outside-events-fetch-guard-"));
+const fetchGuard = join(preloadDir, "fetch-guard.ts");
+writeFileSync(fetchGuard, [
+  "const allowed = process.env.MTRL_TEST_ALLOWED_ORIGIN;",
+  "const realFetch = globalThis.fetch;",
+  "globalThis.fetch = Object.assign(async (input, init) => {",
+  "  const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;",
+  "  if (!allowed || new URL(url).origin !== allowed) {",
+  "    throw new Error('Blocked external network request from outside-events test: ' + url);",
+  "  }",
+  "  return realFetch(input, init);",
+  "}, realFetch);",
+].join("\n"));
+afterAll(() => rmSync(preloadDir, { recursive: true, force: true }));
+
+/**
+ * Build a child environment with no inherited GITHUB_* variables, then set only
+ * the test's GitHub values; both API URLs point at the local stand-in server.
+ */
+function testChildEnv(
+  server: { port: number },
+  values: Record<string, string | undefined>,
+): Record<string, string> {
+  const env: Record<string, string> = {};
+  for (const [key, value] of Object.entries(process.env)) {
+    if (value !== undefined && !key.startsWith("GITHUB_")) env[key] = value;
+  }
+  const api = `http://127.0.0.1:${server.port}`;
+  const assigned: Record<string, string | undefined> = {
+    GITHUB_TOKEN: "test-token",
+    GITHUB_REPOSITORY: "floor/material",
+    GITHUB_API_URL: api,
+    GITHUB_GRAPHQL_URL: `${api}/graphql`,
+    MTRL_TEST_ALLOWED_ORIGIN: api,
+    ...values,
+  };
+  for (const [key, value] of Object.entries(assigned)) {
+    if (value === undefined) delete env[key];
+    else env[key] = value;
+  }
+  return env;
+}
 
 const pr1583 = {
   number: 1583,
@@ -47,10 +91,11 @@ const pr1584 = {
 };
 
 async function replay(
-  eventFile: string, pulls: Record<number, unknown>, eventName = "workflow_run", unreadableClaim?: number,
+  eventFile: string, pulls: Record<number, unknown>, eventName = "workflow_run", unreadableClaim?: number, outsideComments: string | null = "on",
 ) {
   const comments: Record<number, { id: number; user: { login: string; type: string }; body: string; created_at: string }[]> = {};
   const writes: { method: string; path: string; body?: string }[] = [];
+  const requests: { method: string; path: string }[] = [];
   const queue = {
     number: 91,
     title: "Outside queue",
@@ -63,6 +108,7 @@ async function replay(
     async fetch(request) {
       const url = new URL(request.url);
       const path = url.pathname;
+      requests.push({ method: request.method, path });
       if (request.method !== "GET") {
         const payload = await request.json().catch(() => ({})) as { body?: string; query?: string };
         writes.push({ method: request.method, path, body: payload.body });
@@ -134,16 +180,13 @@ async function replay(
       return Response.json({ message: "Not Found" }, { status: 404 });
     },
   });
-  const env = {
-    ...process.env,
-    GITHUB_TOKEN: "test-token",
-    GITHUB_REPOSITORY: "floor/material",
-    GITHUB_API_URL: `http://127.0.0.1:${server.port}`,
+  const env = testChildEnv(server, {
     GITHUB_EVENT_NAME: eventName,
     GITHUB_EVENT_PATH: fixture(eventFile),
-  };
+    OUTSIDE_COMMENTS: outsideComments === null ? undefined : outsideComments,
+  });
   const run = async () => {
-    const proc = Bun.spawn([process.execPath, script], { env, stdout: "pipe", stderr: "pipe" });
+    const proc = Bun.spawn([process.execPath, "--preload", fetchGuard, script], { env, stdout: "pipe", stderr: "pipe" });
     const [stdout, stderr, exitCode] = await Promise.all([
       new Response(proc.stdout).text(),
       new Response(proc.stderr).text(),
@@ -154,6 +197,7 @@ async function replay(
   return {
     comments,
     writes,
+    requests,
     run,
     cleanup() { server.stop(true); },
   };
@@ -176,6 +220,19 @@ test("replaying the recorded merged outside PR workflow_run payload thanks the a
     expect(replayRun.comments[1583]).toHaveLength(1);
   } finally {
     replayRun.cleanup();
+  }
+});
+
+test("the replay entry point writes no comment unless OUTSIDE_COMMENTS is exactly on", async () => {
+  for (const value of [null, "ON", "true"]) {
+    const replayRun = await replay("workflow-run-pr-1583-merged.json", { 1583: pr1583 }, "workflow_run", undefined, value);
+    try {
+      const result = await replayRun.run();
+      expect(result.exitCode, result.stderr).toBe(0);
+      expect(replayRun.writes.filter(write => write.method !== "GET" && write.path.includes("/comments"))).toEqual([]);
+    } finally {
+      replayRun.cleanup();
+    }
   }
 });
 
@@ -208,6 +265,33 @@ test("a recorded schedule payload is accepted by the same entry point and posts 
   } finally {
     replayRun.cleanup();
   }
+});
+
+test("a foreign GITHUB_GRAPHQL_URL in the parent cannot redirect the stand-in replay", async () => {
+  const previous = process.env.GITHUB_GRAPHQL_URL;
+  process.env.GITHUB_GRAPHQL_URL = "http://127.0.0.1:9/graphql";
+  try {
+    const replayRun = await replay("workflow-run-pr-1583-merged.json", { 1583: pr1583 });
+    try {
+      const result = await replayRun.run();
+      expect(result.exitCode, result.stderr).toBe(0);
+      expect(replayRun.requests.some(request => request.path === "/graphql")).toBe(true);
+    } finally {
+      replayRun.cleanup();
+    }
+  } finally {
+    if (previous === undefined) delete process.env.GITHUB_GRAPHQL_URL;
+    else process.env.GITHUB_GRAPHQL_URL = previous;
+  }
+});
+
+test("the network guard rejects every origin other than the stand-in server", () => {
+  const blocked = Bun.spawnSync(
+    [process.execPath, "--preload", fetchGuard, "-e", "await fetch('https://api.github.com/repos/floor/material');"],
+    { env: testChildEnv({ port: 1 }, {}), stdout: "pipe", stderr: "pipe" },
+  );
+  expect(blocked.exitCode).not.toBe(0);
+  expect(blocked.stderr.toString()).toContain("Blocked external network request from outside-events test");
 });
 
 test("a 404 reading a claim comment reports the error and keeps the label", async () => {
@@ -333,16 +417,13 @@ test("replaying the recorded schedule payload greets an open unmarked outside PR
     },
   });
   try {
-    const env = {
-      ...process.env,
-      GITHUB_TOKEN: "test-token",
-      GITHUB_REPOSITORY: "floor/material",
-      GITHUB_API_URL: `http://127.0.0.1:${server.port}`,
+    const env = testChildEnv(server, {
       GITHUB_EVENT_NAME: "schedule",
       GITHUB_EVENT_PATH: fixture("schedule-10-minutes.json"),
-    };
+      OUTSIDE_COMMENTS: "on",
+    });
     const run = async () => {
-      const proc = Bun.spawn([process.execPath, script], { env, stdout: "pipe", stderr: "pipe" });
+      const proc = Bun.spawn([process.execPath, "--preload", fetchGuard, script], { env, stdout: "pipe", stderr: "pipe" });
       const [stdout, stderr, exitCode] = await Promise.all([
         new Response(proc.stdout).text(),
         new Response(proc.stderr).text(),

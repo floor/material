@@ -162,21 +162,33 @@ describe("<m-progress>: shape", () => {
     expect(bar(wavy).classList.contains("mtrl-progress--wavy")).toBe(true);
   });
 
-  test("a live change reads back the requested shape and ignores an unknown value", () => {
+  test("an unknown initial shape normalizes to flat", () => {
+    const host = make({ shape: "bogus", indeterminate: "" });
+    expect(host.component!.getShape()).toBe("flat");
+    expect(bar(host).classList.contains("mtrl-progress--wavy")).toBe(false);
+    expect(bar(host).classList.contains("mtrl-progress--bogus")).toBe(false);
+  });
+
+  test("a live change reads back the requested shape and keeps the wavy class in sync", () => {
     const host = make({ shape: "flat", indeterminate: "" });
     const component = host.component!;
 
     host.setAttribute("shape", "wavy");
     expect(component.getShape()).toBe("wavy");
+    expect(bar(host).classList.contains("mtrl-progress--wavy")).toBe(true);
 
     host.setAttribute("shape", "bogus");
     expect(component.getShape()).toBe("flat");
+    expect(bar(host).classList.contains("mtrl-progress--wavy")).toBe(false);
+    expect(bar(host).classList.contains("mtrl-progress--bogus")).toBe(false);
 
     host.setAttribute("shape", "wavy");
     expect(component.getShape()).toBe("wavy");
+    expect(bar(host).classList.contains("mtrl-progress--wavy")).toBe(true);
 
     host.setAttribute("shape", "flat");
     expect(component.getShape()).toBe("flat");
+    expect(bar(host).classList.contains("mtrl-progress--wavy")).toBe(false);
   });
 });
 

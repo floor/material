@@ -846,7 +846,8 @@ describe("push to next", () => {
         }));
       }
 
-      const run = (event: string, ref: string, body = "") => {
+      const baseSha = "a".repeat(40);
+      const run = (event: string, ref: string, body = "", tag = "v3.17.4") => {
         writeFileSync(join(head, "analysis", "size-push-pr-body.txt"), body);
         return Bun.spawnSync([process.execPath, script], {
           cwd: head,
@@ -855,7 +856,7 @@ describe("push to next", () => {
           env: {
             ...process.env,
             GITHUB_EVENT_NAME: event, GITHUB_REF: ref, GITHUB_EVENT_PATH: "", GITHUB_STEP_SUMMARY: "",
-            MTRL_SIZE_BASE: base, MTRL_SIZE_TAG: "v3.17.4", MTRL_SIZE_RELEASE: "false",
+            MTRL_SIZE_BASE: base, MTRL_SIZE_BASE_SHA: baseSha, MTRL_SIZE_TAG: tag, MTRL_SIZE_RELEASE: "false",
           },
         });
       };
@@ -889,6 +890,22 @@ describe("push to next", () => {
         expect(result.stdout.toString()).not.toContain("::warning");
         expect(run(event, ref, "Size: explained growth").exitCode).toBe(0);
       }
+
+      const ref = "refs/pull/1/merge";
+      expect(run("pull_request", ref, "", "").exitCode).toBe(1);
+      const report = () => readFileSync(join(head, "analysis", "size-report.md"), "utf8");
+      expect(report()).toContain(`Base commit \`${baseSha}\`.`);
+      writeFileSync(join(base, "analysis", "package-size.json"), JSON.stringify({
+        rows: [{ name: "Packed", gate: "packed", bytes: 3900 }],
+        package: { size: 3900 },
+      }));
+      writeFileSync(join(base, "analysis", "component-size.json"), JSON.stringify({
+        rows: [{ name: "Button gzip", gate: "component-gzip", bytes: 1450 }],
+      }));
+      const own = run("pull_request", ref, "", "");
+      expect(own.exitCode, own.stderr.toString()).toBe(0);
+      expect(report()).toContain(`4,000 B packed (+100 B since ${baseSha}).`);
+      expect(report()).toContain("| Button gzip | 1,450 B | 1,500 B | +50 B |");
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

@@ -92,6 +92,20 @@ for (const name of ["button", "icon-button"]) {
   });
 }
 
+for (const name of ["button", "icon-button"]) {
+  test(`${name} removes the inner aria-label when the authored one is removed`, () => {
+    const host = document.createElement(`test-${name}`);
+    document.body.append(host);
+    const button = host.shadowRoot!.querySelector("button")!;
+    expect(button.hasAttribute("aria-label")).toBe(false);
+
+    host.setAttribute("aria-label", "Save");
+    expect(button.getAttribute("aria-label")).toBe("Save");
+    host.removeAttribute("aria-label");
+    expect(button.hasAttribute("aria-label")).toBe(false);
+  });
+}
+
 test("ID references resolve from the host's shadow root, update and clear", () => {
   const prototype = dom.window.HTMLButtonElement.prototype;
   const properties = ["ariaControlsElements", "ariaDescribedByElements"] as const;

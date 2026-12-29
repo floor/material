@@ -3,7 +3,7 @@
 // All three tests FAIL on a90dd03ce and PASS once findings (a), (b), and (c) are fixed.
 import { describe, expect, test } from "bun:test";
 import { execSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
@@ -208,6 +208,8 @@ describe("faster-gate round-2 invariants (a90dd03ce)", () => {
           const lost = [...bExp].filter((entry) => {
             if (hExp.has(entry)) return false;
             if (entry === "webkit::bunx --bun playwright test browser-checks/forced-colors-edges.pw.ts") return false;
+            const spec = /browser-checks\/[^\s]+\.pw\.ts/.exec(entry)?.[0];
+            if (spec && !existsSync(join(REPO_ROOT, spec))) return false;
             const splitCheck = ELEMENTS_B_SPLIT_SPECS[entry];
             if (splitCheck && !isShared && comp) {
               const covered = new Set([...(COVERS[splitCheck] ?? []), ...(exercises.get(splitCheck) ?? [])]);

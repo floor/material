@@ -1091,6 +1091,12 @@ export const bindings: FixtureBinding[] = [
     ["track-opacity/unselected/disabled", "Disabled unselected track opacity", "colour", "unselected/disabled", opacity("track"), "SwitchTokens.DisabledTrackOpacity"],
     ["track-width", "Track width", "size", "unselected/rest", width("track"), "SwitchTokens.TrackWidth"],
     ["track-height", "Track height", "size", "unselected/rest", height("track"), "SwitchTokens.TrackHeight"],
+    ["m3/switch/track/shape", "Track shape", "shape", "unselected/rest", {
+      part: "track",
+      style: "borderTopLeftRadius",
+      corners: ["borderTopLeftRadius", "borderTopRightRadius", "borderBottomRightRadius", "borderBottomLeftRadius"],
+    }, "SwitchTokens.TrackShape", undefined,
+      "md.comp.switch.track.shape", generatedTokenSpec("switch", "md.comp.switch.track.shape")],
     ["selected-handle-width", "Selected handle width", "size", "selected/rest", width("thumb"), "SwitchTokens.SelectedHandleWidth"],
     ["selected-track-colour", "Selected track tone", "colour", "selected/rest", colour("track"), "SwitchTokens.SelectedTrackColor"],
     ["selected-disabled-handle-colour", "Disabled selected handle tone", "colour", "selected/disabled", colour("thumb"), "SwitchTokens.DisabledSelectedHandleColor"],
