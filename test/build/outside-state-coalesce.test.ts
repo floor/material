@@ -1065,4 +1065,32 @@ describe("outside state coalesce", () => {
     await reconcile(closed.api, "push", { ref: "refs/heads/next" }, opened + 3 * hour);
     expect(closed.writes.filter(write => Array.isArray(write) && String(write[1]).startsWith("statuses/"))).toEqual([]);
   });
+
+  test("a 404 reading a merged pull request mark still thanks the author and goes on with the other pull requests", async () => {
+    const merged = pull(42, {
+      state: "closed",
+      merged: true,
+      merge_commit_sha: "a".repeat(40),
+      labels: [{ name: "outside/needs-review" }],
+    });
+    const open = pull(43);
+    const fixture = sweepFixture({
+      pulls: [open],
+      closed: [merged],
+      overflowComments: 42,
+      cold: true,
+    });
+    const api = async (path: string, method = "GET", data?: unknown) => {
+      if (method === "GET" && path.split("?")[0] === "commits/" + merged.head.sha + "/statuses") {
+        fixture.reads.push(method + " " + path);
+        const error = new Error("GET commits/" + merged.head.sha + "/statuses returned 404") as Error & { status?: number };
+        error.status = 404;
+        throw error;
+      }
+      return fixture.api(path, method, data);
+    };
+    await expect(reconcile(api, "push", { ref: "refs/heads/next" }, opened + 3 * hour)).rejects.toThrow(/404/);
+    expect(fixture.writes.some(write => Array.isArray(write) && write[0] === "POST" && write[1] === "issues/42/comments")).toBe(true);
+    expect(fixture.writes.some(write => Array.isArray(write) && write[0] === "POST" && write[1] === "issues/43/labels")).toBe(true);
+  });
 });
