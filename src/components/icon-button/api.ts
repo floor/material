@@ -107,10 +107,12 @@ export const withAPI =
     const baseClass = component.getClass(compName);
 
     const setIconContent = (html: string) => {
-      if (html) component.icon.setIcon(html);
-      else if (!toggleState?.isToggle() || !toggleState.isSelected()) {
-        component.icon.removeIcon();
+      if (toggleState?.isToggle()) {
+        toggleState.setIcon(html);
+        return;
       }
+      if (html) component.icon.setIcon(html);
+      else component.icon.removeIcon();
     };
 
     // Create the icon API wrapper
@@ -254,10 +256,6 @@ export const withAPI =
       },
 
       setIcon(icon: string) {
-        // If in toggle mode and not selected, update the unselected icon
-        if (toggleState?.isToggle() && !toggleState.isSelected()) {
-          toggleState.setIcon(icon);
-        }
         setIconContent(icon);
         return iconButtonComponent;
       },
