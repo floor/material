@@ -2123,14 +2123,15 @@ describe("no change to next: code already reviewed there", () => {
   test("a push to next rechecks every open outside pull request and the recently closed ones", async () => {
     const closed = { ...pr, number: 43, state: "closed", merged: true, merged_at: at(1) };
     const { api, writes, pull } = mergeFixture();
-    const seen: string[] = [];
+    const seen: Array<{ path: string; query?: string; states?: string[] }> = [];
     const wrapped = async (path: string, method = "GET", data?: unknown) => {
-      seen.push(path);
       if (path === "graphql") {
         const body = data as { query?: string; variables?: { states?: string[] } } | undefined;
-        seen.push(body?.query ?? "");
+        seen.push({ path, query: body?.query, states: body?.variables?.states });
         const sweep = sweepGraphqlResponse(body?.query ?? "", body?.variables, [pull as TestPull, closed]);
         if (sweep) return sweep;
+      } else {
+        seen.push({ path });
       }
       if (method === "GET" && path.split("?")[0] === "pulls") {
         return Response.json(path.includes("state=closed") ? [closed] : [pull]);
@@ -2139,7 +2140,10 @@ describe("no change to next: code already reviewed there", () => {
       return api(path, method, data);
     };
     await reconcile(wrapped, "push", { ref: "refs/heads/next" }, now);
-    expect(seen.some(path => path.includes("state=closed") || path.includes("pullRequests"))).toBe(true);
+    expect(seen.some(entry =>
+      (entry.query ?? "").includes("pullRequests")
+      && (entry.states ?? []).some(state => state === "CLOSED" || state === "MERGED")
+    )).toBe(true);
     expect(statusWrite(writes)?.[2]).toEqual(expect.objectContaining({
       state: "success",
       description: alreadyThere(tip),
