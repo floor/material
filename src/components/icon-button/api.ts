@@ -3,11 +3,21 @@
 import type { IconButtonComponent, IconButtonEvents } from "./types";
 import type { EventCallback } from "../../core/state/emitter";
 import {
+  ICON_BUTTON_VARIANTS,
+  ICON_BUTTON_SIZES,
+  ICON_BUTTON_SHAPES,
+  ICON_BUTTON_WIDTHS,
   IconButtonVariant,
   IconButtonSize,
   IconButtonShape,
   IconButtonWidth,
 } from "./constants";
+import {
+  normalizeVariant,
+  normalizeSize,
+  normalizeShape,
+  normalizeWidth,
+} from "./config";
 
 /**
  * API configuration options for the IconButton component
@@ -167,11 +177,11 @@ export const withAPI =
       },
 
       setVariant(variant: IconButtonVariant | string) {
-        const variants = ["filled", "tonal", "outlined", "standard"];
-        variants.forEach((v) => {
+        const next = normalizeVariant(variant);
+        Object.values(ICON_BUTTON_VARIANTS).forEach((v) => {
           component.element.classList.remove(`${baseClass}--${v}`);
         });
-        component.element.classList.add(`${baseClass}--${variant}`);
+        component.element.classList.add(`${baseClass}--${next}`);
         return iconButtonComponent;
       },
 
@@ -186,12 +196,12 @@ export const withAPI =
       },
 
       setSize(size: IconButtonSize | string) {
-        const sizes = ["xs", "s", "m", "l", "xl"];
-        sizes.forEach((s) => {
+        const next = normalizeSize(size);
+        Object.values(ICON_BUTTON_SIZES).forEach((s) => {
           component.element.classList.remove(`${baseClass}--${s}`);
         });
-        if (size !== "s") {
-          component.element.classList.add(`${baseClass}--${size}`);
+        if (next !== ICON_BUTTON_SIZES.S) {
+          component.element.classList.add(`${baseClass}--${next}`);
         }
         return iconButtonComponent;
       },
@@ -207,13 +217,13 @@ export const withAPI =
       },
 
       setShape(shape: IconButtonShape | string) {
-        const shapes = ["round", "square"];
-        shapes.forEach((s) => {
+        const next = normalizeShape(shape);
+        Object.values(ICON_BUTTON_SHAPES).forEach((s) => {
           component.element.classList.remove(`${baseClass}--${s}`);
         });
         // The round class is always added: the per-size radii and the
         // selected/pressed morph are keyed on it (see config.ts).
-        component.element.classList.add(`${baseClass}--${shape}`);
+        component.element.classList.add(`${baseClass}--${next}`);
         return iconButtonComponent;
       },
 
@@ -228,12 +238,12 @@ export const withAPI =
       },
 
       setWidth(width: IconButtonWidth | string) {
-        const widths = ["narrow", "default", "wide"];
-        widths.forEach((w) => {
+        const next = normalizeWidth(width);
+        Object.values(ICON_BUTTON_WIDTHS).forEach((w) => {
           component.element.classList.remove(`${baseClass}--${w}`);
         });
-        if (width !== "default") {
-          component.element.classList.add(`${baseClass}--${width}`);
+        if (next !== ICON_BUTTON_WIDTHS.DEFAULT) {
+          component.element.classList.add(`${baseClass}--${next}`);
         }
         return iconButtonComponent;
       },
