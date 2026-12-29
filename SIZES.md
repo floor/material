@@ -9,7 +9,7 @@ loads on demand. `vs core` is the gzipped delta against the `core` kernel
 (`pipe`, `createBase`, `withElement`) that every component starts from. A
 scenario that carries another component's code fails the run, not this table.
 
-Measured at dfc4ae460 on 2026-12-28. Regenerate with
+Measured at f28b9379f on 2026-12-29. Regenerate with
 `bun run size --markdown > SIZES.md` on the release candidate.
 
 <!-- size-table -->
@@ -28,7 +28,7 @@ Measured at dfc4ae460 on 2026-12-28. Regenerate with
 | checkbox | 19.7 KB | 6.9 KB | +3.1 KB |  |
 | chips | 31.2 KB | 10.5 KB | +6.7 KB |  |
 | datepicker | 47.8 KB | 17.0 KB | +13.1 KB |  |
-| dialog | 48.5 KB | 16.8 KB | +12.9 KB | +14.8 KB |
+| dialog | 48.5 KB | 16.8 KB | +12.9 KB | +14.9 KB |
 | divider | 11.7 KB | 4.6 KB | +0.8 KB |  |
 | drawer | 34.6 KB | 12.6 KB | +8.7 KB |  |
 | fab | 18.5 KB | 6.8 KB | +3.0 KB |  |
@@ -39,7 +39,7 @@ Measured at dfc4ae460 on 2026-12-28. Regenerate with
 | menu | 62.3 KB | 20.3 KB | +16.5 KB | +2.5 KB |
 | navigation-bar | 18.3 KB | 6.9 KB | +3.1 KB |  |
 | navigation-rail | 25.6 KB | 9.4 KB | +5.5 KB |  |
-| progress | 34.3 KB | 12.7 KB | +8.9 KB |  |
+| progress | 34.4 KB | 12.7 KB | +8.9 KB |  |
 | loading-indicator | 25.9 KB | 10.6 KB | +6.7 KB |  |
 | split-button | 30.1 KB | 11.4 KB | +7.5 KB | +25.1 KB |
 | radios | 17.2 KB | 6.1 KB | +2.2 KB |  |

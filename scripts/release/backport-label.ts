@@ -7,7 +7,7 @@
  * labels `backport` or `no-backport`. All other pull requests pass at once.
  */
 
-import { isOutsideContributor, listOpenPulls, otherOpenPullsAtHead } from "../main-ci-proof";
+import { isOutsidePullRequest, listOpenPulls, otherOpenPullsAtHead } from "../main-ci-proof";
 import { prPolicyRequest, resolvePrPolicyTargets, type PrSignalRequest, type SignalPull } from "../pr-policy-signal";
 
 const FIX_TITLE_PATTERN = /^\s*fix(?:\([^)]+\))?!?:/i;
@@ -76,7 +76,7 @@ export function evaluateBackportLabel(
 type BackportPull = SignalPull & {
   title: string;
   labels: { name: string }[];
-  user?: { login?: string } | null;
+  user?: { login?: string; type?: string | null } | null;
   author_association?: string;
 };
 
@@ -103,7 +103,7 @@ export async function publishBackportLabel(
     const decision = others.length
       ? { state: "failure", reason: `Commit status is shared by open PRs ${sharedHead}; use distinct PR heads.` }
       : evaluateBackportLabel(current.title, current.labels.map(({ name }) => name), {
-          outside: isOutsideContributor(current),
+          outside: isOutsidePullRequest(current, repository),
         });
     console.log(decision.reason);
     const description = decision.reason.length > 140 ? `${decision.reason.slice(0, 137)}...` : decision.reason;
