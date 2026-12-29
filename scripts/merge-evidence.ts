@@ -1384,6 +1384,16 @@ export const historySyncRecheckOutcome = (
 };
 
 export const OUTSIDE_WAITING_FOR_MAINTAINERS = "Waiting for maintainers";
+export const LANDED_IN_NEXT_PREFIX = "Landed in next as ";
+
+export const hasLandedMergeEvidenceStatus = (
+  statuses: readonly { context?: string; state?: string; description?: string | null }[],
+): boolean => {
+  const current = statuses.find(s => s.context === "merge-evidence");
+  return current?.state === "success"
+    && typeof current.description === "string"
+    && current.description.startsWith(LANDED_IN_NEXT_PREFIX);
+};
 
 export const outsideNextOpenStatus = (
   pull: Pick<Pull, "state" | "user" | "base" | "head"> & { author_association?: string },
@@ -2085,6 +2095,17 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
         "",
       ];
       await Bun.write(env.GITHUB_STEP_SUMMARY, lines.join("\n"));
+    }
+
+    if (isOutsidePullRequest(pull, repository)) {
+      const priorStatuses = await list<{ context?: string; state?: string; description?: string | null }>(
+        readRequest,
+        `commits/${head}/statuses`,
+      );
+      if (hasLandedMergeEvidenceStatus(priorStatuses)) {
+        console.log(`merge-evidence: preserving landed status on outside PR #${pr}`);
+        continue;
+      }
     }
 
     const status = mergeEvidenceStatus(result, {

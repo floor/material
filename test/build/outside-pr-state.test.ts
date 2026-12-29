@@ -458,6 +458,7 @@ describe("outside PR delivery", () => {
         commit: { author: { email: "alice@example.com" } },
       }]);
       if (route === "issues/500/comments") return Response.json(comments);
+      if (route.startsWith("commits/") && route.endsWith("/statuses")) return Response.json([]);
       if (route === "git/ref/heads/next") return Response.json({ object: { sha: "f".repeat(40) } });
       if (route.startsWith("compare/")) return Response.json({ status: "ahead" });
       throw new Error(path);

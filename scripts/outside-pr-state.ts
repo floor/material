@@ -575,11 +575,43 @@ async function loadClaimDetail(api: Request, pr: Pull, now: number): Promise<Cla
 }
 
 const MERGE_EVIDENCE_CONTEXT = "merge-evidence";
+const LANDED_IN_NEXT_PREFIX = "Landed in next as ";
+const SHA40_RE = /^[0-9a-f]{40}$/i;
+
+export async function markCarriedMergeEvidenceLanded(api: Request, mergedPull: Pull): Promise<number[]> {
+  if (outside(mergedPull) || !isMerged(mergedPull)) return [];
+  if ((mergedPull.base?.ref ?? "next") !== "next") return [];
+  const mergeSha = mergedPull.merge_commit_sha;
+  if (typeof mergeSha !== "string" || !SHA40_RE.test(mergeSha)) return [];
+  const description = `${LANDED_IN_NEXT_PREFIX}${mergeSha.slice(0, 12)}`;
+  const marked: number[] = [];
+  for (const number of [...carriedPullNumbers(mergedPull.body)].sort((a, b) => a - b)) {
+    const response = await api(`pulls/${number}`);
+    if (response?.ok === false) continue;
+    const carried = await response.json() as Pull;
+    if (!carried || !outside(carried)) continue;
+    const sha = carried.head?.sha;
+    if (typeof sha !== "string" || !SHA40_RE.test(sha)) continue;
+    const prior = await list<{ context: string; state: string; description?: string | null }>(api, "commits/" + sha + "/statuses");
+    const current = prior.find(s => s.context === MERGE_EVIDENCE_CONTEXT);
+    if (current?.state === "success" && typeof current.description === "string" && current.description.startsWith(LANDED_IN_NEXT_PREFIX)) {
+      continue;
+    }
+    await api("statuses/" + sha, "POST", {
+      state: "success",
+      context: MERGE_EVIDENCE_CONTEXT,
+      description,
+    });
+    marked.push(number);
+  }
+  return marked;
+}
 
 async function failMergeEvidence(api: Request, sha: string, conflict: string) {
   const description = conflict.length <= 140 ? conflict : conflict.slice(0, 137) + "...";
   const prior = await list<{ context: string; state: string; description?: string | null }>(api, "commits/" + sha + "/statuses");
   const current = prior.find(s => s.context === MERGE_EVIDENCE_CONTEXT);
+  if (current?.state === "success" && typeof current.description === "string" && current.description.startsWith(LANDED_IN_NEXT_PREFIX)) return;
   if (current?.state === "failure" && current.description === description) return;
   await api("statuses/" + sha, "POST", {
     state: "failure",
@@ -795,6 +827,7 @@ export async function reconcile(api: Request, event: string, data: Delivery, now
     if (pr.state !== "closed" || outside(pr) || !isMerged(pr) || carriedPullNumbers(pr.body).size === 0) continue;
     try {
       if (await landedInBranch(api, pr, pr.base?.ref ?? "next", branchCache)) {
+        await markCarriedMergeEvidenceLanded(api, pr);
         await thankCarriedOutsidePulls(api, pr, branchCache);
       }
     } catch (error) {
