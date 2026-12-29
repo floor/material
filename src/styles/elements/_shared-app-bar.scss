@@ -3,6 +3,7 @@
 // <m-top-app-bar>: the bar, placed as the upgraded one is (over the top of
 // its positioned container), with the headline in its type style; leading and
 // trailing children in their places.
+@use '../abstract/base' as base;
 @use '../abstract/functions' as f;
 @use '../abstract/element-prefix' as tags;
 @use '../abstract/mixins' as m;
@@ -28,7 +29,7 @@
   overflow: hidden;
   @include m.typography('title-large');
 
-  &[type='center'] {
+  &:is([type='center'], [headline-align='center']):not([type='medium'], [type='large']) {
     justify-content: center;
   }
 
@@ -56,7 +57,6 @@
     @include m.typography('headline-medium');
 
     &[subtitle]:not([subtitle='']) { min-block-size: 136px; }
-    &[headline-align='center'] { justify-content: center; }
   }
 
   &[type='large-flexible'] {
@@ -137,7 +137,7 @@
       translate: 0 -50%;
     }
 
-    &:not([type='center'], [type='medium'], [type='large']) {
+    &:not([type='center'], [headline-align='center'], [type='medium'], [type='large']) {
       &:has(> [slot='leading']) {
         padding-inline-start: 68px;
         > #{$title} { inset-inline-start: 68px; }
@@ -148,11 +148,33 @@
       &:has(> :nth-child(3 of [slot='trailing'])) > #{$title} { inset-inline-end: 148px; }
     }
 
-    &[type='center'] > #{$title} {
-      inset-inline: 0;
-      justify-self: center;
-      margin-inline: auto;
-      text-align: center;
+    // The upgraded bar's columns: the title on the bar's centre, or between the
+    // controls where it does not fit there.
+    &:is([type='center'], [headline-align='center']):not([type='medium'], [type='large']) {
+      --#{base.$prefix}-app-bar-start-space: 16px;
+      --#{base.$prefix}-app-bar-end-space: 4px;
+      display: grid;
+      grid-template: 64px / minmax(var(--#{base.$prefix}-app-bar-start-space), 1fr) minmax(0, max-content) minmax(var(--#{base.$prefix}-app-bar-end-space), 1fr);
+      padding: 0;
+
+      &::after, > #{$title} { grid-area: 1 / 2; }
+      &::after { justify-content: center; }
+
+      // In flow, so that it sizes its column. The auto margins centre it in a
+      // host the page has given another display, too.
+      > #{$title} {
+        position: relative;
+        inset-inline: auto;
+        display: block;
+        align-self: start;
+        min-inline-size: min-content;
+        margin-inline: auto;
+      }
+
+      &:has(> [slot='leading']) { --#{base.$prefix}-app-bar-start-space: 68px; }
+      &:has(> [slot='trailing']) { --#{base.$prefix}-app-bar-end-space: 52px; }
+      &:has(> :nth-child(2 of [slot='trailing'])) { --#{base.$prefix}-app-bar-end-space: 100px; }
+      &:has(> :nth-child(3 of [slot='trailing'])) { --#{base.$prefix}-app-bar-end-space: 148px; }
     }
 
     &:is([type='medium'], [type='large']) {
