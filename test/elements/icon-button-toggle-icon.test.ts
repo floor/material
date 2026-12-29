@@ -1,7 +1,8 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from "bun:test";
 import { JSDOM } from "jsdom";
 import createIconButton from "../../src/components/icon-button";
-import { defineIconButton, type IconButtonElement } from "../../src/elements/icon-button";
+import { createElementClass } from "../../src/elements/define";
+import { iconButtonElement, type IconButtonElement } from "../../src/elements/icon-button";
 import { registerStyles } from "../../src/elements/styles";
 
 const OLD_ICON = '<svg data-id="old" viewBox="0 0 24 24"><path d="M1 1h22v22H1z"/></svg>';
@@ -55,7 +56,8 @@ beforeAll(() => {
   // JSDOM exposes attachInternals without implementing setFormValue.
   Object.defineProperty(dom.window.HTMLElement.prototype, "attachInternals", { value: undefined });
   registerStyles({ ripple: "", "icon-button": "" });
-  tag = defineIconButton();
+  tag = "test-icon-button-toggle-icon";
+  dom.window.customElements.define(tag, createElementClass(iconButtonElement.spec));
 });
 
 afterAll(() => {
