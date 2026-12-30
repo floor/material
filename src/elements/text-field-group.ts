@@ -16,7 +16,7 @@
  * @module elements
  */
 
-import { createTextFieldGroup, parseRowsAttribute } from "../components/text-field/group";
+import { createTextFieldGroup, parseRowsAttribute, rowsJoins } from "../components/text-field/group";
 import type {
   TextFieldGroupComponent,
   TextFieldGroupConfig,
@@ -78,31 +78,14 @@ const rowsStyleText = (fieldTag: string, rows: readonly number[], errors: readon
     `${base}>slot{display:contents}`,
     `${base}>slot::slotted(${tag}:is([hidden],[type="hidden" i])){display:none}`,
   ];
-  const rowStarts: number[] = [];
-  let start = 0;
-  for (const count of rows) {
-    rowStarts.push(start);
-    start += count;
-  }
-  const joins = (r: number, c: number, dr: -1 | 1): boolean => {
-    const other = r + dr;
-    if (other < 0 || other >= rows.length) return false;
-    const n = rows[r]!;
-    const m = rows[other]!;
-    const base = rowStarts[other]!;
-    for (let j = 0; j < m; j++) {
-      if (errors[base + j]) continue;
-      if (c * m < (j + 1) * n && j * n < (c + 1) * m) return true;
-    }
-    return false;
-  };
+  const joins = rowsJoins(rows, errors);
   let index = 0;
   for (let r = 0; r < rows.length; r++) {
     const count = rows[r]!;
     for (let c = 0; c < count; c++, index++) {
       const error = errors[index]!;
-      const topClean = joins(r, c, -1);
-      const bottomClean = joins(r, c, 1);
+      const topClean = joins.top[index]!;
+      const bottomClean = joins.bottom[index]!;
       const props = [
         "box-sizing:border-box",
         "min-inline-size:0",
@@ -256,7 +239,8 @@ const textFieldGroupSpec = {
   keep: {
     capture(root) {
       const host = shadowHost(root);
-      const nonce = root.querySelector(`style[${ROWS_STYLE_ATTRIBUTE}]`)?.getAttribute("nonce");
+      const style = root.querySelector<HTMLStyleElement>(`style[${ROWS_STYLE_ATTRIBUTE}]`);
+      const nonce = style ? style.nonce || style.getAttribute("nonce") || "" : "";
       if (host && nonce) rowsStyleNonces.set(host as HTMLElement, nonce);
       return null;
     },
@@ -271,7 +255,6 @@ const textFieldGroupSpec = {
     const adoptServerCorners = (): void => {
       if (!host.hasAttribute(RENDERED_HOST_ATTRIBUTE)) return;
       const fieldTag = fieldTagForHost(host);
-      if (analyzeRows(host, fieldTag)) return;
       const inner = INNER_CORNER();
       for (const child of directElementChildren(host)) {
         if (child.localName.toLowerCase() !== fieldTag) continue;
@@ -374,7 +357,10 @@ const textFieldGroupSpec = {
         rowsStyle = document.createElement("style");
         rowsStyle.setAttribute(ROWS_STYLE_ATTRIBUTE, "");
         const nonce = rowsStyleNonces.get(host);
-        if (nonce) rowsStyle.setAttribute("nonce", nonce);
+        if (nonce) {
+          rowsStyle.nonce = nonce;
+          rowsStyle.setAttribute("nonce", nonce);
+        }
       }
       if (rowsStyle.textContent !== css) rowsStyle.textContent = css;
       if (!rowsStyle.parentNode) c.element.insertBefore(rowsStyle, slot);
@@ -446,21 +432,6 @@ const textFieldGroupSpec = {
       }
     };
 
-    const textObserver = typeof MutationObserver === "function" ? new MutationObserver(() => recompute()) : null;
-    let observedTextNodes: Text[] = [];
-    const syncTextObservation = (): void => {
-      if (!textObserver) return;
-      const nodes: Text[] = [];
-      for (const node of Array.from(host.childNodes)) {
-        if (node.nodeType === 3) nodes.push(node as Text);
-      }
-      const same = observedTextNodes.length === nodes.length && nodes.every((node, index) => node === observedTextNodes[index]);
-      if (same) return;
-      textObserver.disconnect();
-      observedTextNodes = nodes;
-      for (const node of nodes) textObserver.observe(node, { characterData: true });
-    };
-
     const shadowObserver = typeof MutationObserver === "function" ? new MutationObserver(() => recompute()) : null;
     let observedRoots: ShadowRoot[] = [];
     const syncShadowObservation = (children: readonly HTMLElement[]): void => {
@@ -501,7 +472,6 @@ const textFieldGroupSpec = {
       if (disposed) return;
       const children = directElementChildren(host);
       syncChildObservation(children);
-      syncTextObservation();
       syncShadowObservation(children);
       const fieldTag = fieldTagForHost(host);
       awaitFieldUpgrade(children, fieldTag);
@@ -517,8 +487,21 @@ const textFieldGroupSpec = {
 
     syncHandlers.set(host, recompute);
     slot.addEventListener("slotchange", recompute);
-    const hostObserver = typeof MutationObserver === "function" ? new MutationObserver(() => recompute()) : undefined;
-    if (hostObserver) hostObserver.observe(host, { childList: true });
+    const hostObserver = typeof MutationObserver === "function"
+      ? new MutationObserver((records) => {
+          for (const record of records) {
+            if (record.type === "childList" && record.target === host) {
+              recompute();
+              return;
+            }
+            if (record.type === "characterData" && record.target.parentNode === host) {
+              recompute();
+              return;
+            }
+          }
+        })
+      : undefined;
+    if (hostObserver) hostObserver.observe(host, { childList: true, characterData: true, subtree: true });
     adoptServerCorners();
     recompute();
 
@@ -529,10 +512,8 @@ const textFieldGroupSpec = {
       slot.removeEventListener("slotchange", recompute);
       hostObserver?.disconnect();
       childObserver?.disconnect();
-      textObserver?.disconnect();
       shadowObserver?.disconnect();
       observedChildren = [];
-      observedTextNodes = [];
       observedRoots = [];
       hideRowsStyle();
       releaseAllOwned();
