@@ -5,7 +5,7 @@
 // repository already knows:
 // - scripts/ci-checks.ts (GROUPS, hostGroups, SMOKE, and the components-built-on
 //   rule) and the per-component check manifests scripts/ci-checks/<component>.json;
-// - shared/wide changes -> the core set (hostGroups + SMOKE, 34 checks), plus
+// - shared/wide changes -> the core set (hostGroups + SMOKE, 43 checks), plus
 //   for shared style partials the checks of components whose stylesheets import
 //   the changed partial;
 // - slow-check rule -> `matrix:variants:check` moves to nightly/RC;
@@ -25,19 +25,42 @@
 // request Firefox and/or WebKit for a browser-specific fix.
 import { randomUUID } from "node:crypto";
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, posix } from "node:path";
 import ts from "typescript";
 import type { Engine as BrowserEngine } from "../browser-checks/named-engines";
 import { browserSpecs } from "./browser-check-command";
-import { checkExercises, checksOfScript, componentFolders, componentImports, COVERS, DISPATCH_ONLY, elementIndex, GROUPS, hostGroups, NIGHTLY_ONLY, QUEUED_BRANCH, RELEASE_ONLY, select, SMOKE, type ElementIndex, type Imports } from "./ci-checks";
+import {
+  checkExercises,
+  componentFolders,
+  componentImports,
+  COVERS,
+  DISPATCH_ONLY,
+  elementIndex,
+  enginesForBrowserCheck,
+  filterSelectedChecks,
+  FIXED_BROWSER_ENGINES,
+  GROUPS,
+  isStylesheetChange,
+  NIGHTLY_ONLY,
+  RELEASE_ONLY,
+  selectDiffChecks,
+  SMOKE,
+  type ElementIndex,
+  type Imports,
+} from "./ci-checks";
+import { formatGuardCheckLabel, type CheckComparison } from "./ci-check-plan";
 import { mergeCheckManifests, parseCheckManifest, type CheckManifest } from "./ci-check-manifests";
 import { componentStyles } from "./style-manifest";
 import { entries } from "./conformance/entries";
+import { compareMatrix } from "./conformance/matrix-changes";
 import { sourceFiles } from "./conformance/matrix-hash";
 import { matrixBindings, matrixBuildInputs, matrixFixtureInputs } from "./conformance/matrix-inputs";
+import { readMatrixIndex } from "./conformance/matrix-store";
 import { PACKAGE_CHECKS, PACKAGE_JOB_CHECKS } from "./package-job-checks";
 
+export { coreSetChecks, isStylesheetChange } from "./ci-checks";
 export { PACKAGE_CHECKS, PACKAGE_JOB_CHECKS } from "./package-job-checks";
 
 export interface GuardCheck {
@@ -55,22 +78,6 @@ export interface GuardPick {
   /** The selector's reasons, joined as in the printed line. */
   reason: string;
 }
-
-const FIXED_BROWSER_ENGINES = new Map<string, BrowserEngine>([
-  ["carousel-layout-padding-chromium:check", "chromium"],
-  ["carousel-layout-padding-webkit:check", "webkit"],
-  ["carousel-layout-padding-webkit-ltr:check", "webkit"],
-  ["carousel-layout-padding-webkit-rtl:check", "webkit"],
-  ["carousel-behaviour-keys-firefox:check", "firefox"],
-  ["carousel-behaviour-keys-webkit:check", "webkit"],
-  ["carousel-fluid-sweep-firefox:check", "firefox"],
-  ["carousel-fluid-sweep-webkit:check", "webkit"],
-  ["conformance-firefox:check", "firefox"],
-  ["scaffold-webkit-zoom:check", "webkit"],
-]);
-
-const requestedEngines = (labels: readonly string[]): BrowserEngine[] =>
-  ["chromium", ...(["firefox", "webkit"] as const).filter(engine => labels.includes(`browser:${engine}`))];
 
 export interface PackageJsonDiff {
   scriptsOnly: boolean;
@@ -93,12 +100,58 @@ export interface GuardInput {
   elements?: ElementIndex;
   exercises?: ReadonlyMap<string, ReadonlySet<string>>;
   matrixInputs: ReadonlySet<string>;
+  /** Components the matrix comparison names for the compared diff, when computed. */
+  matrixChanged?: readonly string[];
   /** Partial path (`src/styles/...`) -> components whose stylesheets import it. */
   styleImporters?: ReadonlyMap<string, ReadonlySet<string>>;
   packageJsonDiff?: PackageJsonDiff;
   ciChecksDiff?: CiChecksDiff;
   /** Test files present in the head tree (paths relative to the repo root). */
   testFiles?: readonly string[];
+  /** Non-`test/build/` test files that read `conformance/matrix/` records (#2071). */
+  matrixReadingTests?: readonly string[];
+}
+
+const MATRIX_RECORD_READ_PATTERN =
+  `["'\`]((\\.\\./)+|\\./)?conformance/matrix(/|["'\`])|["']conformance["'][[:space:]]*,[[:space:]]*["']matrix["']|(^|[^A-Za-z0-9_])(readMatrix|readComponentRecords|readMatrixIndex)[[:space:]]*(<[^>]+>)?[[:space:]]*\\([[:space:]]*(resolve[[:space:]]*\\([[:space:]]*import\\.meta\\.dir|process\\.cwd\\(\\))`;
+
+const MATRIX_RECORD_READ_RE =
+  /["'`](?:(?:\.\.\/)+|\.\/)?conformance\/matrix(?:\/|["'`])|["']conformance["']\s*,\s*["']matrix["']|\b(?:readMatrix|readComponentRecords|readMatrixIndex)\s*(?:<[^>]+>)?\s*\(\s*(?:resolve\s*\(\s*import\.meta\.dir|process\.cwd\(\))/;
+
+/**
+ * Discover test files outside `test/build/` (which `ALWAYS_CHECKS` already runs)
+ * whose source reads `conformance/matrix/` records directly or via matrix-store
+ * readers (#2071).
+ */
+export const collectMatrixReadingTests = (
+  testFiles: readonly string[],
+  read: (path: string) => string | null,
+): string[] => {
+  const out: string[] = [];
+  for (const file of testFiles) {
+    if (!/\.test\.tsx?$/.test(file) || file.startsWith("test/build/")) continue;
+    const text = read(file);
+    if (text && MATRIX_RECORD_READ_RE.test(text)) out.push(file);
+  }
+  return out.sort();
+};
+
+export function matrixReadingTestsAtGitRef(ref: string): string[] {
+  const child = Bun.spawnSync(
+    ["git", "grep", "-l", "-E", MATRIX_RECORD_READ_PATTERN, ref, "--", "test", ":(exclude)test/build"],
+    { stdout: "pipe", stderr: "pipe" },
+  );
+  if (child.exitCode === 1) return [];
+  if (child.exitCode !== 0) {
+    throw new Error(`Could not scan test/ for conformance/matrix reads at ${ref}: ${child.stderr.toString().trim()}`);
+  }
+  const prefix = `${ref}:`;
+  return child.stdout
+    .toString()
+    .split("\n")
+    .map((line) => (line.startsWith(prefix) ? line.slice(prefix.length) : line).trim())
+    .filter((file) => /\.test\.tsx?$/.test(file) && !file.startsWith("test/build/"))
+    .sort();
 }
 
 /**
@@ -152,29 +205,6 @@ export const matchingUnitTestTargets = (files: readonly string[], testFiles: rea
   }
   return [...targets].sort();
 };
-
-/**
- * The gate's core set for shared/wide changes: the host browser groups plus
- * the two smoke checks (34 checks). A full matrix runs on nightly and on
- * release candidates, not on every shared PR.
- */
-export function coreSetChecks(): string[] {
-  const seen = new Set<string>();
-  const out: string[] = [];
-  for (const group of hostGroups()) {
-    for (const check of group.checks) {
-      if (seen.has(check)) continue;
-      seen.add(check);
-      out.push(check);
-    }
-  }
-  for (const check of SMOKE) {
-    if (seen.has(check)) continue;
-    seen.add(check);
-    out.push(check);
-  }
-  return out;
-}
 
 /** Resolve a Sass `@use` / `@forward` specifier relative to `fromFile` or `src/styles`. */
 function resolveSassTarget(root: string, fromFile: string, spec: string): string | null {
@@ -282,15 +312,8 @@ const ALWAYS_CHECKS: readonly { check: string; reason: string }[] = [
   { check: "prefix:check", reason: "always" },
   { check: "commit-messages:check", reason: "always" },
   { check: "changelog:check", reason: "always" },
-  { check: "bun test test/build", reason: "always" },
+  { check: "bun test --isolate test/build", reason: "always" },
   { check: "bun run scripts/generate-adapters.ts --check", reason: "always" },
-];
-
-const STYLESHEET_CHECKS: readonly string[] = [
-  "bun test test/styles",
-  "styles-package:check",
-  "combined-stylesheet-pins:check",
-  "forced-colors-edges:check",
 ];
 
 /**
@@ -305,30 +328,52 @@ const STYLESHEET_CHECKS: readonly string[] = [
  * helper `scripts/review-current.ts` stays on the wide path.
  */
 export const STANDALONE_CHECK_SCRIPTS: Readonly<Record<string, readonly string[]>> = {
-  "scripts/changelog-fragments.ts": ["bun test test/scripts/changelog-fragments.test.ts"],
+  "scripts/changelog-fragments.ts": ["bun test --isolate test/scripts/changelog-fragments.test.ts"],
   "scripts/check-drift-1040.ts": ["scripts/check-drift-1040.ts"],
   "scripts/check-prefix.ts": ["prefix:check"],
   "scripts/check-release-sync.ts": ["release-sync:check"],
-  "scripts/check-review-current.ts": ["bun test test/build"],
+  "scripts/check-review-current.ts": ["bun test --isolate test/build"],
   // Run through check-elements.ts menu-dense-padding: an edit to the helper
   // runs that check, not the whole matrix.
   "scripts/check-menu-dense-padding.ts": ["menu-dense-padding:check"],
   // Tooling for the picker itself: its tests cover it.
-  "scripts/guard-checks.ts": ["bun test test/build"],
+  "scripts/guard-checks.ts": ["bun test --isolate test/build"],
 };
+
+/** Components the matrix comparison names between `base` and `head`, read from a checkout of head. */
+export async function matrixComponentsChanged(
+  root: string, base: string | undefined, head: string | undefined,
+): Promise<string[]> {
+  if (!head || !/^[0-9a-f]{40}$/i.test(head)) {
+    throw new Error("matrixComponentsChanged needs a full 40-character head commit SHA");
+  }
+  const rootGit = (args: string[]) => Bun.spawnSync(["git", "-C", root, ...args], { stdout: "pipe", stderr: "pipe" });
+  if (rootGit(["cat-file", "-e", `${head}^{commit}`]).exitCode !== 0) {
+    throw new Error(`Could not read matrix head ${head}`);
+  }
+  if (rootGit(["cat-file", "-e", `${head}:conformance/matrix/index.json`]).exitCode !== 0) return [];
+  const analysis = join(root, "analysis");
+  await mkdir(analysis, { recursive: true });
+  const parent = await mkdtemp(join(analysis, "matrix-head-"));
+  const tree = join(parent, "tree");
+  try {
+    const add = rootGit(["worktree", "add", "--detach", "--quiet", tree, head]);
+    if (add.exitCode !== 0) {
+      throw new Error(`Could not check out matrix head ${head}: ${add.stderr.toString().trim()}`);
+    }
+    const { components } = await readMatrixIndex(tree);
+    return (await compareMatrix(tree, components, base)).components;
+  } finally {
+    rootGit(["worktree", "remove", "--force", tree]);
+    await rm(parent, { recursive: true, force: true });
+  }
+}
 
 export const isSharedPreupgradeInput = (file: string): boolean =>
   file.startsWith("src/styles/elements/") ||
   file === "src/styles/_preupgrade.scss" ||
   file === "src/styles/_element-styles.scss" ||
   file === "scripts/build-styles.ts";
-
-export const isStylesheetChange = (file: string): boolean =>
-  file.startsWith("src/styles/") ||
-  file.endsWith(".scss") ||
-  file.endsWith(".css") ||
-  file === "scripts/build-styles.ts" ||
-  file === "scripts/style-manifest.ts";
 
 const packageJobScripts = (scripts: Readonly<Record<string, string>>): Set<string> => {
   const out = new Set<string>();
@@ -601,7 +646,7 @@ export function diffCiChecks(baseSource: string, headSource: string, manifestDif
   return { entriesOnly: true, checks: [...changed].sort() };
 }
 
-export function selectGuardChecks({ files, labels = [], components, scripts, imports, elements, exercises, matrixInputs, styleImporters, packageJsonDiff, ciChecksDiff, testFiles }: GuardInput): GuardCheck[] {
+export function selectGuardChecks({ files, labels = [], components, scripts, imports, elements, exercises, matrixInputs, matrixChanged, styleImporters, packageJsonDiff, ciChecksDiff, testFiles, matrixReadingTests }: GuardInput): GuardCheck[] {
   const ordered: GuardCheck[] = [];
   const byCheck = new Map<string, GuardCheck>();
   const add = (check: string, reason: string): void => {
@@ -643,7 +688,7 @@ export function selectGuardChecks({ files, labels = [], components, scripts, imp
       add(check, `scripts/ci-checks ${check} added/changed`);
     }
     if (!testFiles || testFiles.some((file) => /^test\/scripts\/.*\.test\.tsx?$/.test(file))) {
-      add("bun test test/scripts", "scripts/ci-checks entries changed");
+      add("bun test --isolate test/scripts", "scripts/ci-checks entries changed");
     }
   }
   for (const file of files) {
@@ -658,21 +703,6 @@ export function selectGuardChecks({ files, labels = [], components, scripts, imp
     return true;
   });
 
-  const stylesheetFiles = effectiveFiles.filter(isStylesheetChange);
-  if (stylesheetFiles.length > 0) {
-    const reason = `stylesheet change (${summarizeFiles(stylesheetFiles)})`;
-    for (const check of STYLESHEET_CHECKS) add(check, reason);
-  }
-
-  const touchSelectionFiles = effectiveFiles.filter((file) =>
-    file.startsWith("src/components/") ||
-    file.startsWith("src/elements/") ||
-    file.startsWith("src/styles/"),
-  );
-  if (touchSelectionFiles.length > 0) {
-    add("touch-selection:check", `touch-selection (${summarizeFiles(touchSelectionFiles)})`);
-  }
-
   const pkgScripts = packageJobScripts(scripts);
   const packageFiles = effectiveFiles.filter((file) => isPackageJobInput(file, pkgScripts));
   if (packageFiles.length > 0) {
@@ -680,30 +710,19 @@ export function selectGuardChecks({ files, labels = [], components, scripts, imp
     for (const check of PACKAGE_JOB_CHECKS) add(check, reason);
   }
 
-  // Select and text field colour drift check (#1040-#1048): select and
-  // text-field components and their stylesheets (including the shared field
-  // baseline partial) carry the rules the drift script measures.
-  const driftFiles = effectiveFiles.filter((file) =>
-    /^src\/components\/(?:select|text-field)\//.test(file) ||
-    /^src\/styles\/components\/_(?:select|text-field)\.scss$/.test(file) ||
-    /^src\/styles\/elements\/_(?:select|text-field)(?:-group)?\.scss$/.test(file) ||
-    file === "src/styles/abstract/_text-field-baseline.scss");
-  if (driftFiles.length > 0) {
-    add("scripts/check-drift-1040.ts", `select/text-field drift (${summarizeFiles(driftFiles)})`);
-  }
   if (testFiles) {
     for (const target of matchingUnitTestTargets(files, testFiles)) {
-      add(`bun test ${target}`, `matching unit tests (${target})`);
+      add(`bun test --isolate ${target}`, `matching unit tests (${target})`);
     }
   }
 
-  const matrixFiles = effectiveFiles.filter(file =>
-    file.startsWith("src/") || file.startsWith("conformance/") ||
-    file.startsWith("scripts/conformance/") || matrixInputs.has(file));
-  if (matrixFiles.length > 0) {
-    const reason = `conformance matrix input (${summarizeFiles(matrixFiles)})`;
-    add("matrix:provenance", reason);
-    add("matrix:check", reason);
+  const matrixRecordFiles = effectiveFiles.filter((file) => file.startsWith("conformance/matrix/"));
+  if (matrixRecordFiles.length > 0 && matrixReadingTests) {
+    const reason = `reads conformance/matrix (${summarizeFiles(matrixRecordFiles)})`;
+    for (const testFile of matrixReadingTests) add(`bun test --isolate ${testFile}`, reason);
+  }
+  if (matrixChanged && matrixChanged.length > 0) {
+    add("matrix:check", `matrix comparison names components (${summarizeFiles(matrixChanged)})`);
   }
 
   const preupgradeFiles = effectiveFiles.filter(isSharedPreupgradeInput);
@@ -715,127 +734,59 @@ export function selectGuardChecks({ files, labels = [], components, scripts, imp
     for (const check of serverAndAdapterChecks) add(check, reason);
   }
 
-  if (effectiveFiles.length > 0 || files.length === 0) {
-    const ci = select({
-      files: effectiveFiles,
-      fastTier: true,
-      base: QUEUED_BRANCH,
-      components,
-      scripts,
-      imports,
-      elements,
-      exercises,
-    });
-    if (ci.full) {
-      for (const check of coreSetChecks()) add(check, `core set (${ci.reason})`);
-      const componentFiles = effectiveFiles.filter((file) => {
-        const compMatch = /^src\/components\/([^/]+)\//.exec(file);
-        if (compMatch) return components.has(compMatch[1]!);
-        const styleMatch = /^src\/styles\/components\/_([^/]+)\.scss$/.exec(file);
-        if (styleMatch) return components.has(styleMatch[1]!);
-        if (elements?.byFile.has(file)) return true;
-        return false;
-      });
-      if (componentFiles.length > 0) {
-        const componentCi = select({
-          files: componentFiles,
-          fastTier: true,
-          base: QUEUED_BRANCH,
-          components,
-          scripts,
-          imports,
-          elements,
-          exercises,
-        });
-        if (!componentCi.full) {
-          for (const check of componentCi.checks) add(check, "changed component beside a shared file");
-        }
-      }
-      // Shared style change: also run the checks of components whose
-      // stylesheets import the changed partial (directly or transitively).
-      if (stylesheetFiles.length > 0 && styleImporters) {
-        const affected = new Set<string>();
-        for (const file of stylesheetFiles) {
-          const users = styleImporters.get(file);
-          if (!users) continue;
-          for (const component of users) affected.add(component);
-        }
-        if (affected.size > 0) {
-          const reason = `shared style importer (${summarizeFiles(stylesheetFiles)})`;
-          for (const [check, covered] of Object.entries(COVERS)) {
-            if (covered.some((c) => affected.has(c))) add(check, reason);
-          }
-        }
-      }
-    } else {
-      for (const check of ci.checks) add(check, `ci-checks (${ci.reason})`);
-    }
-  }
-
-  // Slow-check rule (merge-gate-workflow.md section 3):
-  // - `matrix:variants:check` has no component scope today -> nightly / RC only,
-  //   unless explicitly edited.
-  // - `forced-colors-edges:check` runs when the diff touches a stylesheet (or
-  //   its own script/registration was edited); otherwise nightly / RC only.
-  // - `matrix:check` (scoped) and `core:check` (smoke) stay.
-  const explicitlyNamed = new Set<string>();
+  const extraExplicitlyNamed = new Set<string>();
+  // A browser check the PR itself adds is not in the base GROUPS, so
+  // `checksOfScript` cannot see it (this selector runs the base's code during
+  // gate verify). Map a changed or added browser-checks file through the
+  // head tree's package.json scripts — independent of GROUPS.
   for (const file of files) {
-    for (const check of checksOfScript(file, scripts)) explicitlyNamed.add(check);
-    // Include direct edits even for fixed-engine checks outside browser groups.
-    for (const check of FIXED_BROWSER_ENGINES.keys()) {
-      if (!(scripts[check] ?? "").split(/\s+/).includes(file)) continue;
-      explicitlyNamed.add(check);
-      add(check, file);
+    if (!/^browser-checks\/(?:on-demand\/)?[\w.-]+\.pw\.ts$/.test(file)) continue;
+    for (const [name, command] of Object.entries(scripts)) {
+      if (!isGuardCheckScript(name)) continue;
+      if (!(command ?? "").split(/\s+/).includes(file)) continue;
+      extraExplicitlyNamed.add(name);
+      add(name, `browser check file ${file} in the head's package.json scripts`);
     }
   }
   if (narrowPackageJson && packageJsonDiff) {
     for (const name of [...packageJsonDiff.added, ...packageJsonDiff.changed]) {
-      if (isGuardCheckScript(name)) explicitlyNamed.add(name);
+      if (isGuardCheckScript(name)) extraExplicitlyNamed.add(name);
     }
   }
   if (narrowCiChecks && ciChecksDiff) {
-    for (const check of ciChecksDiff.checks) explicitlyNamed.add(check);
+    for (const check of ciChecksDiff.checks) extraExplicitlyNamed.add(check);
   }
 
-  const engines = requestedEngines(labels);
-  return ordered.filter(({ check }) => {
-    const engine = FIXED_BROWSER_ENGINES.get(check);
-    if (engine && !engines.includes(engine) && !explicitlyNamed.has(check)) return false;
-    if (check.startsWith("bun test test/benchmarks/") || /(?:^|\s)MTRL_BENCH=1(?:\s|$)/.test(scripts[check] ?? "")) return false;
-    if (check === "matrix:variants:check" && !explicitlyNamed.has(check)) return false;
-    if (check === "forced-colors-edges:check" && stylesheetFiles.length === 0 && !explicitlyNamed.has(check)) return false;
-    return true;
+  const diffSelection = selectDiffChecks({
+    files: effectiveFiles,
+    rawFiles: files,
+    labels,
+    components,
+    scripts,
+    imports,
+    elements,
+    exercises,
+    matrixInputs,
+    styleImporters,
+    includeCoreSetOnFull: true,
+    explicitlyNamed: extraExplicitlyNamed,
+  });
+  for (const { check, reasons } of diffSelection.checks) {
+    for (const reason of reasons) add(check, reason);
+  }
+
+  return filterSelectedChecks(ordered, {
+    labels,
+    scripts,
+    stylesheetFiles: diffSelection.stylesheetFiles,
+    explicitlyNamed: diffSelection.explicitlyNamed,
   });
 }
 
-interface GuardComparison {
-  base: string;
-  branch: string;
-  head: string;
-}
-
-const printCommand = (check: string, comparison?: GuardComparison): string => {
-  if (!comparison) return check;
-  if (check === "commit-messages:check") {
-    return `bun run ${check} ${comparison.base}`;
-  }
-  if (check === "changelog:check") {
-    return `CHANGELOG_BASE=${comparison.base} CHANGELOG_BASE_REF=${comparison.branch} CHANGELOG_HEAD=${comparison.head} bun run ${check}`;
-  }
-  if (check === "matrix:check") {
-    return `MATRIX_BASE_SHA=${comparison.base} bun run ${check}`;
-  }
-  if (check === "bottom-app-bar-toolbar:check") {
-    return `PROTOTYPE_BASE_SHA=${comparison.base} bun run ${check}`;
-  }
-  if (check === "tokens:catalogue:check") {
-    return `MTRL_CATALOGUE_COMMIT=${comparison.head} bun run ${check}`;
-  }
-  return check;
-};
+export type GuardComparison = CheckComparison;
 
 export const formatGuardChecks = (checks: readonly GuardCheck[], comparison?: GuardComparison): string =>
-  checks.map(({ check, reasons }) => `${printCommand(check, comparison)}  # ${reasons.join("; ")}`).join("\n");
+  checks.map(({ check, reasons }) => `${formatGuardCheckLabel(check, comparison)}  # ${reasons.join("; ")}`).join("\n");
 
 /** Checks the static set runs. */
 const STATIC_CHECKS: ReadonlySet<string> = new Set([
@@ -891,7 +842,7 @@ export const guardKind = (check: string): GuardKind => {
 
 /** The runnable command for a guard check: a bare check name becomes `bun run <name>`. */
 export const guardCommand = (check: string, comparison?: GuardComparison): string => {
-  const printed = printCommand(check, comparison);
+  const printed = formatGuardCheckLabel(check, comparison);
   return printed === check && !/\s/.test(check) ? `bun run ${check}` : printed;
 };
 
@@ -903,24 +854,27 @@ export const guardPicks = (checks: readonly GuardCheck[], comparison?: GuardComp
     reason: reasons.join("; "),
   }));
 
-/** Attach execution engines to the picks without duplicating engine-independent jobs. */
+/** Attach execution engines to the picks without duplicating jobs per engine. */
 export function guardJobs(
   checks: readonly GuardCheck[],
   labels: readonly string[],
   comparison?: GuardComparison,
   scripts: Readonly<Record<string, string>> = {},
 ) {
-  const engines = requestedEngines(labels);
-  return checks.flatMap(({ check }) => {
+  return checks.map(({ check }) => {
     const command = guardCommand(check, comparison);
-    const fixed = FIXED_BROWSER_ENGINES.get(check);
-    const required = [...(scripts[check] ?? "").matchAll(/\s--project=(chromium|firefox|webkit)(?=\s|$)/g)]
-      .map(([, engine]) => engine as BrowserEngine);
-    const jobEngines = guardKind(check) === "browser"
-      ? new Set([...(fixed ? [fixed] : engines), ...required])
-      : [null];
+    if (guardKind(check) !== "browser") {
+      return { check, command, engine: null as BrowserEngine | null };
+    }
+    const engines = enginesForBrowserCheck(check, labels, scripts);
     const specs = browserSpecs(check, command, scripts[check]);
-    return [...jobEngines].map(engine => ({ check, command, engine, ...(engine && specs ? { specs } : {}) }));
+    return {
+      check,
+      command,
+      engine: (engines[0] ?? null) as BrowserEngine | null,
+      ...(engines.length > 1 ? { engines } : {}),
+      ...(engines.length > 0 && specs ? { specs } : {}),
+    };
   });
 }
 
@@ -1182,10 +1136,15 @@ if (import.meta.main) {
   // Git tree. The test inventory below also comes from the candidate.
   let packageJsonDiff: PackageJsonDiff | undefined;
   let headScripts: Record<string, string> | undefined;
-  if (files.includes("package.json")) {
+  // Head scripts also matter when only a browser-checks file changed: a PR
+  // can add `browser-checks/x.pw.ts` plus its package.json script, and the
+  // base's GROUPS cannot name that script.
+  const headScriptsNeeded = files.includes("package.json")
+    || files.some((file) => /^browser-checks\/(?:on-demand\/)?[\w.-]+\.pw\.ts$/.test(file));
+  if (headScriptsNeeded) {
     const basePkg = readJsonAtGitRef(baseRef, "package.json");
     const headPkg = readJsonAtGitRef(headRef, "package.json");
-    if (basePkg && headPkg) packageJsonDiff = diffPackageJson(basePkg, headPkg);
+    if (files.includes("package.json") && basePkg && headPkg) packageJsonDiff = diffPackageJson(basePkg, headPkg);
     if (headPkg?.scripts && typeof headPkg.scripts === "object" && !Array.isArray(headPkg.scripts)) {
       headScripts = headPkg.scripts as Record<string, string>;
     }
@@ -1209,10 +1168,11 @@ if (import.meta.main) {
   // known conformance inputs come from the base working tree.
   const root = process.cwd();
   const isInnerBaseRun = consumeInnerBaseUnionNonce(root);
-  const [localPkg, components, matrixInputs] = await Promise.all([
+  const [localPkg, components, matrixInputs, matrixChanged] = await Promise.all([
     Bun.file(join(root, "package.json")).json() as Promise<{ scripts: Record<string, string> }>,
     componentFolders(),
     collectMatrixInputPaths(root),
+    matrixComponentsChanged(root, baseCommit, headCommit),
   ]);
   const scripts = headScripts ?? localPkg.scripts;
   const [imports, elements] = await Promise.all([
@@ -1222,8 +1182,11 @@ if (import.meta.main) {
   const exercises = elements ? await checkExercises(scripts, components, elements) : undefined;
   const styleImporters = collectStyleImporters(root, components);
   const testFiles = testFilesAtGitRef(headCommit);
+  const matrixReadingTests = files.some((file) => file.startsWith("conformance/matrix/"))
+    ? matrixReadingTestsAtGitRef(headCommit)
+    : undefined;
   const labels = (process.env.CI_LABELS ?? "").split(/\s+/);
-  let checks = selectGuardChecks({ files, labels, components, scripts, imports, elements, exercises, matrixInputs, styleImporters, packageJsonDiff, ciChecksDiff, testFiles });
+  let checks = selectGuardChecks({ files, labels, components, scripts, imports, elements, exercises, matrixInputs, matrixChanged, styleImporters, packageJsonDiff, ciChecksDiff, testFiles, matrixReadingTests });
   if (files.some(isSelectorFile) && !isInnerBaseRun) {
     const baseCheckNames = runBaseSelectorChecks(root, baseCommit, headCommit);
     checks = mergeBaseSelectorChecks(checks, baseCheckNames);

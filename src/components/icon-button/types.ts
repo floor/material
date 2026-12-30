@@ -79,6 +79,12 @@ export interface IconButtonConfig extends BaseComponentConfig {
   icon?: string;
 
   /**
+   * Mirror `icon` horizontally in right-to-left contexts (`.mtrl-icon--directional`).
+   * @default false
+   */
+  iconDirectional?: boolean;
+
+  /**
    * Selected state icon HTML content (for toggle buttons).
    * Markup (HTML). Not sanitized by default: see Markup and sanitizing.
    * When provided, enables toggle mode
@@ -87,6 +93,13 @@ export interface IconButtonConfig extends BaseComponentConfig {
    * @example '<svg viewBox="0 0 24 24">...</svg>' // filled heart
    */
   selectedIcon?: string;
+
+  /**
+   * Mirror `selectedIcon` horizontally in right-to-left contexts (`.mtrl-icon--directional`).
+   * Independent of `iconDirectional` so a directional arrow can toggle to an unmirrored check.
+   * @default false
+   */
+  selectedIconDirectional?: boolean;
 
   /**
    * Whether the IconButton supports toggle (selection) behavior

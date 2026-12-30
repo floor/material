@@ -7,9 +7,8 @@
 
 @include c.overlay('timepicker');
 
-// A 12-hour row is set by the 152px period column, a 24-hour row by the
-// 136px fields. Render the label into the reservation with the live
-// headline typography so its wrapped lines and 8px gap take space.
+// The fields and side controls occupy 136px in both formats. Use the live
+// headline typography so wrapped labels and their 8px gap reserve space.
 @include c.host('timepicker') {
   &[inline] {
     display: contents;
@@ -19,24 +18,14 @@
       display: block;
       box-sizing: border-box;
       width: 100%;
-      padding-block-end: 152px;
+      padding-block-end: 136px;
     }
 
     &[label]:not([label=""])::before {
       @include m.typography('label-medium');
       content: attr(label);
       visibility: hidden;
-      padding-block-end: 160px;
-    }
-
-    &[format="24h"] {
-      &::before {
-        padding-block-end: 136px;
-      }
-
-      &[label]:not([label=""])::before {
-        padding-block-end: 144px;
-      }
+      padding-block-end: 144px;
     }
   }
 }

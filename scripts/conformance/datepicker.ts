@@ -4,6 +4,7 @@ import { fieldProperties, interaction, part, runFieldFixture, type ReadState } f
 
 export type DateTuple = [year: number, month: number, day: number];
 export type DatepickerFixtureDates = {
+  today: DateTuple;
   start: DateTuple;
   end: DateTuple;
   min: DateTuple;
@@ -50,6 +51,7 @@ export function datepickerFixtureDates(
   const min: DateTuple = view === "day" && today > 27 ? [year, month, 2] : [year - 1, 1, 1];
   const max: DateTuple = today > 27 ? [year, month, lastDay] : [year, month, 27];
   return {
+    today: [year, month, today],
     start: [year, month, saturday - 2],
     end: [year, month, saturday + 2],
     min,
@@ -61,6 +63,7 @@ const mount: Case["mount"] = (mtrl, host, data) => {
   const config = data as Config;
   const page = window as Window & {
     measuredDatepicker?: DatePickerComponent;
+    datepickerNativeDate?: DateConstructor;
     datepickerFocusHold?: { restore: () => void; listener: (event: KeyboardEvent) => void };
   };
   if (page.datepickerFocusHold) {
@@ -71,6 +74,15 @@ const mount: Case["mount"] = (mtrl, host, data) => {
   page.measuredDatepicker?.destroy();
   document.documentElement.dir = config.direction;
   const dates = config.dates!;
+  // This page runs only date-picker cases. Keep wall time fixed for its
+  // calendar reads while leaving animation and timer clocks running.
+  const NativeDate = page.datepickerNativeDate ??= window.Date;
+  const fixedTime = new NativeDate(...dates.today, 12).getTime();
+  window.Date = new Proxy(NativeDate, {
+    apply: target => new target(fixedTime).toString(),
+    construct: (target, args, newTarget) => Reflect.construct(target, args.length ? args : [fixedTime], newTarget),
+    get: (target, key, receiver) => key === "now" ? () => fixedTime : Reflect.get(target, key, receiver),
+  });
   const start = new Date(dates.start[0], dates.start[1], dates.start[2]);
   const end = new Date(dates.end[0], dates.end[1], dates.end[2]);
   const minDate = new Date(dates.min[0], dates.min[1], dates.min[2]);
@@ -158,7 +170,9 @@ const parts = [
 const properties = [...fieldProperties, "borderBottomWidth", "animationDuration", "overflowX", "boxSizing",
   "backgroundImage", "backgroundSize", "backgroundPosition", "scrollSnapType",
 ];
-const fixtureClock = new Date();
+// December 25 keeps the preceding month's cells enabled and still leaves
+// disabled days in the current month as well as an unselected today.
+const fixtureClock = new Date(2026, 11, 25, 12);
 const cases: Case[] = [];
 for (const [variant, modes, views] of [
   ["docked", ["single", "range"], ["day", "month", "year"]],

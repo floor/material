@@ -14,6 +14,8 @@ export async function checkSideSheetRtl(page: Page): Promise<void> {
     const failures: string[] = [];
     const viewport = window.innerWidth;
     const originalDirection = document.documentElement.dir;
+    const guardOffset = (shadow: string): string | undefined =>
+      shadow.match(/(-?\d+(?:\.\d+)?)px 0px 0px 0px(?:,|$)/)?.[1];
     for (const mode of ["element", "standard", "modal"]) {
       for (const position of ["end", "start"]) {
         for (const width of [256, 400]) {
@@ -43,9 +45,14 @@ export async function checkSideSheetRtl(page: Page): Promise<void> {
             }
             // The solid overshoot cover must stay outside the docked edge;
             // otherwise even a correctly translated closed sheet paints 32px
-            // back into the viewport. Modal elevation remains a separate shadow.
-            const shadow = getComputedStyle(container).boxShadow;
-            const guard = Number(shadow.match(/(-?\d+(?:\.\d+)?)px 0px 0px 0px(?:,|$)/)?.[1]);
+            // back into the viewport. The modal guard paints on ::before,
+            // leaving the container's own box-shadow for elevation.
+            const containerShadow = getComputedStyle(container).boxShadow;
+            const shadow = mode === "modal" ? getComputedStyle(container, "::before").boxShadow : containerShadow;
+            const guard = Number(guardOffset(shadow));
+            if (mode === "modal" && guardOffset(containerShadow) !== undefined) {
+              failures.push(`${label} ${state} ${rtl ? "RTL" : "LTR"}: solid overshoot shadow still paints on the modal container`);
+            }
             if (guard !== (leftEdge ? -32 : 32)) {
               failures.push(`${label} ${state} ${rtl ? "RTL" : "LTR"}: overshoot shadow x=${guard}; expected ${leftEdge ? -32 : 32}`);
             }

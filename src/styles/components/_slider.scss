@@ -36,13 +36,12 @@ $component: '#{base.$prefix}-slider';
 
   // Decoration inherits theme colours directly, without JavaScript subscriptions.
   // SliderTokens / SliderDefaults.colors(): the active track, the handle, and the
-  // ticks on the inactive track take the colour (primary); the inactive track and
-  // the ticks on the active track take its container colour (secondaryContainer);
-  // the stop indicator takes onSecondaryContainer (SliderTokens.kt:88-89 at
-  // 08ec699d; M3 sliders specs 2026-12-06 md.comp.slider.stop-indicator.color).
+  // ticks on the inactive track take the colour (primary), and the inactive
+  // track and active-track inset icon take its container colour. The inactive
+  // stop takes onSecondaryContainer and the selected ticks take onPrimary.
   // A stylesheet overrides them per slider with --<prefix>-slider-color,
   // --<prefix>-slider-container-color and, for the ticks on the active track
-  // alone, --<prefix>-slider-on-color.
+  // and active-track inset icon, --<prefix>-slider-on-color.
   --#{base.$prefix}-slider-track-color: var(--#{base.$prefix}-slider-color, #{t.color('primary')});
   --#{base.$prefix}-slider-inactive-track-color: var(--#{base.$prefix}-slider-container-color, #{t.color('secondary-container')});
   --#{base.$prefix}-slider-stop-color: #{t.color('on-secondary-container')};
@@ -50,6 +49,7 @@ $component: '#{base.$prefix}-slider';
   --#{base.$prefix}-slider-active-stop-color: #{t.color('on-primary')};
   --#{base.$prefix}-slider-active-stop-opacity: 1;
   --#{base.$prefix}-slider-tick-color: var(--#{base.$prefix}-slider-on-color, var(--#{base.$prefix}-slider-inactive-track-color));
+  --#{base.$prefix}-slider-active-tick-color: var(--#{base.$prefix}-slider-on-color, var(--#{base.$prefix}-slider-active-stop-color));
   --#{base.$prefix}-slider-active-opacity: 1;
   --#{base.$prefix}-slider-inactive-opacity: 1;
   // Ticks on the inactive track, then ticks on the active track.
@@ -128,8 +128,8 @@ $component: '#{base.$prefix}-slider';
     }
   }
   // Disabled (SliderDefaults.colors()): the active track, stop indicator, and
-  // ticks on the inactive track onSurface at 0.38, the inactive track and the
-  // ticks on the active track onSurface at 0.12.
+  // ticks on the inactive track onSurface at 0.38, the inactive track onSurface
+  // at 0.12, and the selected ticks inverseOnSurface at 0.12.
   &--disabled {
     --#{base.$prefix}-slider-track-color: #{t.color('on-surface')};
     --#{base.$prefix}-slider-inactive-track-color: #{t.color('on-surface')};
@@ -138,6 +138,7 @@ $component: '#{base.$prefix}-slider';
     --#{base.$prefix}-slider-active-stop-color: #{t.color('inverse-on-surface')};
     --#{base.$prefix}-slider-active-stop-opacity: 0.38;
     --#{base.$prefix}-slider-tick-color: #{t.color('on-surface')};
+    --#{base.$prefix}-slider-active-tick-color: var(--#{base.$prefix}-slider-active-stop-color);
     --#{base.$prefix}-slider-active-opacity: 0.38;
     --#{base.$prefix}-slider-inactive-opacity: 0.12;
     --#{base.$prefix}-slider-tick-opacity: 0.38;
@@ -156,11 +157,10 @@ $component: '#{base.$prefix}-slider';
   }
   &__ticks {
     position: absolute; inset: 0; color: var(--#{base.$prefix}-slider-track-color); opacity: var(--#{base.$prefix}-slider-tick-opacity);
-    &--active { color: var(--#{base.$prefix}-slider-tick-color); opacity: var(--#{base.$prefix}-slider-active-tick-opacity); }
+    &--active { color: var(--#{base.$prefix}-slider-active-tick-color); opacity: var(--#{base.$prefix}-slider-active-tick-opacity); }
   }
-  // Inset icon: on the active track it takes the colour of the ticks there
-  // (secondaryContainer), on the inactive track the colour of the ticks there (the
-  // slider colour), as Compose's SliderWithTrackIconsSample tints it.
+  // Compose's SliderWithTrackIconsSample tints the inset icon with the
+  // container colour on the active track and the slider colour on the inactive track.
   &__inset-icon {
     position: absolute; top: 50%; transform: translateY(-50%);
     display: flex; align-items: center; justify-content: center;
@@ -325,6 +325,42 @@ $component: '#{base.$prefix}-slider';
     .#{$component}__value--visible { transition: $settle-position, $bubble-enter; }
   }
 
+  // The centered fill follows one coordinate through zero. Its derived
+  // geometry has no independent transitions that can strand either edge.
+  // Keep the selector class-only so inline SSR can prune it before upgrade.
+  &--centered-motion.#{$component}--settling {
+    .#{$component}__handle, .#{$component}__segment { transition: none; }
+    .#{$component}__value--visible { transition: $bubble-enter; }
+
+    @supports (width: calc(1px * sign(1%))) {
+      $position: var(--#{base.$prefix}-slider-centered-position);
+      $center: var(--#{base.$prefix}-slider-center);
+      $gap: var(--#{base.$prefix}-slider-gap);
+      $inset: var(--#{base.$prefix}-slider-inset);
+      $near: min($position, $center);
+      $far: max($position, $center);
+      $before: calc($near - $gap);
+      $after: calc(100% - $far - $gap);
+
+      .#{$component}__container {
+        transition: m.spring(--#{base.$prefix}-slider-centered-position, default-spatial);
+        @include m.reduced-motion { transition: none; }
+      }
+      .#{$component}__segment { box-shadow: none !important; }
+      .#{$component}__segment:first-child {
+        --#{base.$prefix}-slider-segment-length: calc(max(0px, #{$before}) * sign(max(0px, #{$before} - #{$inset})));
+      }
+      .#{$component}__segment--active {
+        --#{base.$prefix}-slider-segment-start: min(#{$center}, #{$position} + #{$gap});
+        --#{base.$prefix}-slider-segment-length: max(0px, #{$far} - #{$near} - #{$gap});
+      }
+      .#{$component}__segment:last-child {
+        --#{base.$prefix}-slider-segment-start: calc(#{$far} + #{$gap});
+        --#{base.$prefix}-slider-segment-length: calc(max(0px, #{$after}) * sign(max(0px, #{$after} - #{$inset})));
+      }
+    }
+  }
+
   // Vertical: the same parts turned a quarter. withTracks and the
   // controller write positions along the axis -- to bottom, or to top with
   // topToBottom -- and thicknesses across it; the length is the slider's height.
@@ -381,6 +417,7 @@ $component: '#{base.$prefix}-slider';
   &--baseline {
     --#{base.$prefix}-slider-inactive-track-color: var(--#{base.$prefix}-slider-container-color, #{t.color('surface-variant')});
     --#{base.$prefix}-slider-tick-color: var(--#{base.$prefix}-slider-on-color, #{t.color('on-primary')});
+    --#{base.$prefix}-slider-active-tick-color: var(--#{base.$prefix}-slider-tick-color);
     --#{base.$prefix}-slider-tick-opacity: 0.38;
     --#{base.$prefix}-slider-active-tick-opacity: 0.38;
 

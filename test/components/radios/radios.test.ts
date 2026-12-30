@@ -205,6 +205,23 @@ describe('radios', () => {
     expect(inputs(mount({ disabled: true })).every((i) => i.disabled)).toBe(true);
   });
 
+  test('an option added later follows the group as it is now', () => {
+    const enabled = mount({ disabled: true });
+    enabled.enable();
+    enabled.addOption({ value: 'xl', label: 'Extra large' });
+    enabled.addOption({ value: 'xxl', label: 'Sold out', disabled: true });
+    expect([input(enabled, 'xl').disabled, input(enabled, 'xxl').disabled]).toEqual([false, true]);
+    expect(input(enabled, 'xl').parentElement!.classList.contains('mtrl-radios__item--disabled')).toBe(false);
+
+    const disabled = mount();
+    disabled.disable();
+    disabled.addOption({ value: 'xl', label: 'Extra large' });
+    expect(input(disabled, 'xl').disabled).toBe(true);
+    // Not disabled on its own: the group's enable() reaches it.
+    disabled.enable();
+    expect(input(disabled, 'xl').disabled).toBe(false);
+  });
+
   test('enableOption and disableOption act on one radio', () => {
     const radios = mount();
     radios.enableOption('l');

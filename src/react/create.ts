@@ -25,6 +25,8 @@ import {
   camel,
   describe,
   describeDeclaration,
+  editedProperties,
+  excludingEdits,
   getPrefix,
   isBrowser,
   pascal,
@@ -111,7 +113,8 @@ const assignRef = <E>(ref: React.ForwardedRef<E>, value: E | null): void => {
 export const createComponent = <S, E extends HTMLElement>(
   spec: ComponentSpec,
   define: (options?: DefineOptions) => string,
-  displayName: string
+  displayName: string,
+  ownEventsOnly = false
 ): MComponent<S, E> => {
   const described = describe(spec);
   const properties = new Set(described.properties);
@@ -176,9 +179,13 @@ export const createComponent = <S, E extends HTMLElement>(
       define({ prefix: getPrefix() });
     }, []);
 
-    // Controlled properties follow their props after every render.
+    // Keep an edit through Strict Mode's effect replay, but only for this render.
+    let edited: readonly string[] | null | undefined;
     useIsomorphicLayoutEffect(() => {
-      if (element.current) writeLive(element.current, described, (property) => live[property]);
+      const el = element.current;
+      if (!el) return;
+      edited ??= editedProperties(el);
+      writeLive(el, described, excludingEdits(property => live[property], edited));
     });
 
     React.useEffect(() => {
@@ -186,6 +193,7 @@ export const createComponent = <S, E extends HTMLElement>(
       if (!el) return;
       const listeners = [...new Set(events.values())].map((event) => {
         const listener = (e: Event): void => {
+          if (ownEventsOnly && e.target !== el) return;
           latest.current.handlers[event]?.(e);
           // Controlled: if the handler did not change the prop, put it back,
           // as React does for <input checked>. React flushes a state update

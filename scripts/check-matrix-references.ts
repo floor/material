@@ -295,13 +295,12 @@ export async function checkMatrixReferences(components?: readonly string[]): Pro
           const listSpacing = file === "ListItem.kt" && row.aspect === "spacing" && row.id.startsWith("list/") && listDpSymbols.has(symbol);
           const menuGeometry = file === "Menu.kt" && row.id.startsWith("menu/") && menuDpSymbols.has(symbol);
           const tooltipGeometry = file === "Tooltip.kt" && row.id.startsWith("tooltip/") && tooltipDpSymbols.has(symbol);
-          const selectHeight = file === "TextFieldDefaults.kt" && /^select\/field-height\/(filled|outlined)$/.test(row.id) && symbol === "MinHeight";
           const timePickerDialogPadding = file === "TimePickerDialog.kt" && row.id.startsWith("timepicker/dialog-") &&
             row.aspect === "spacing" && timePickerDialogDpSymbols.has(symbol);
           const searchGeometry = file === "SearchBar.kt" && row.id.startsWith("search/") &&
             row.aspect === "size" && searchDpSymbols.has(symbol);
           const actual = value !== null && (chipSpacing || textFieldGeometry || dialogGeometry || listSpacing ||
-            menuGeometry || tooltipGeometry || selectHeight || timePickerDialogPadding || searchGeometry)
+            menuGeometry || tooltipGeometry || timePickerDialogPadding || searchGeometry)
             ? normalise(value) : null;
           const numeric = actual === null ? null : numericForm.exec(actual);
           const expected = numeric?.[2] === "dp" ? pinnedSourceDp(cited, symbol, row.id, lines[line]) : undefined;

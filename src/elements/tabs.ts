@@ -40,6 +40,7 @@ const declaredTabs = (host: HTMLElement): TabConfig[] => {
       text,
       value,
       icon: child.getAttribute("icon") ?? undefined,
+      iconDirectional: child.hasAttribute("icon-directional"),
       ariaLabel: child.getAttribute("aria-label") ?? undefined,
       badge: badge ?? undefined,
       disabled: child.hasAttribute("disabled"),
@@ -107,8 +108,7 @@ const tabsSpec = {
   get hostStyles(): string {
     return (
       ":host{display:block;contain:layout}" +
-      `:host(:dir(rtl)) :is(.${PREFIX}-tab--icon-only,.${PREFIX}-tab--icon-and-text) .${PREFIX}-badge__wrapper .${PREFIX}-badge--top-right{right:calc(100% - 6px);left:auto}` +
-      `:host(:dir(rtl)) .${PREFIX}-tab--text-only .${PREFIX}-badge__wrapper .${PREFIX}-badge--top-right{right:calc(100% + 4px);left:auto}`
+      `:host(:dir(rtl)) :is(.${PREFIX}-tab--icon-only,.${PREFIX}-tab--icon-and-text) .${PREFIX}-badge__wrapper .${PREFIX}-badge--top-right{right:calc(100% - 6px);left:auto}`
     );
   },
   attributes: {
@@ -156,6 +156,7 @@ export const tabDeclaration = {
     label: { type: "string" },
     /** Markup (HTML). Not sanitized by default: see Markup and sanitizing. */
     icon: { type: "string" },
+    "icon-directional": { type: "boolean" },
     badge: { type: "string" },
     disabled: { type: "boolean" },
   },

@@ -6,14 +6,16 @@
 // press that opened it. The docked date picker's outside click is told from
 // the click that opened it by the marker, not by the task. And the time
 // picker's `open` option is applied when the factory returns.
-import { beforeEach, describe, expect, test } from "bun:test";
+import { beforeEach, afterAll, describe, expect, test } from "bun:test";
 import createTimePicker from "../../src/components/timepicker";
 import createDatePicker from "../../src/components/datepicker";
 import createSearch from "../../src/components/search";
 import createDialog from "../../src/components/dialog";
+import { snapshotGlobals, restoreGlobals } from "../dom-globals";
 import { callbacksFixture, wait } from "./callbacks.fixture";
 
 const mount = callbacksFixture();
+const savedGlobals = snapshotGlobals(["HTMLDialogElement"]);
 
 // JSDOM has no showModal(): stubbed on each test's window, the open attribute
 // and a queued close event, as in modal-layer.test.ts.
@@ -28,6 +30,10 @@ beforeEach(() => {
     this.removeAttribute("open");
     setTimeout(() => this.dispatchEvent(new Event("close")), 0);
   };
+});
+
+afterAll(() => {
+  restoreGlobals(savedGlobals);
 });
 
 const escape = (target: EventTarget = document.body): KeyboardEvent => {

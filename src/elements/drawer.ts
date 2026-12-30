@@ -43,13 +43,17 @@ export const drawerItemDeclaration = {
     label: { type: "string" },
     /** Markup (HTML). Not sanitized by default: see Markup and sanitizing. */
     icon: { type: "string" },
+    "icon-directional": { type: "boolean" },
     /** Markup (HTML). Not sanitized by default: see Markup and sanitizing. Shown while this destination is active. */
     "selected-icon": { type: "string" },
+    "selected-icon-directional": { type: "boolean" },
     badge: { type: "string" },
     href: { type: "string" },
     expanded: { type: "boolean" },
     /** On a parent item: its header is a destination of its own (see `selectable` on the item config). */
     selectable: { type: "boolean" },
+    /** Overrides the drawer's `expand-on-active` for this section. */
+    "expand-on-active": { type: "boolean-value" },
     disabled: { type: "boolean" },
   },
 } as const;

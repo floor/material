@@ -21,7 +21,7 @@
  */
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { readdir, readFile } from "node:fs/promises";
+import { appendFile, readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import * as sass from "sass";
@@ -29,7 +29,14 @@ import { createPackageFixture } from "./package-fixture";
 import baseline from "./fixtures/sass-config-baseline.json";
 import { optionalStyleFiles, validateOptionalStyleProfiles } from "./optional-style-profiles";
 import { compatFiles } from "./build-compat";
-import { defaultPayloadDrift, stylesheetPayloadDigest } from "./stylesheet-pins";
+import {
+  changedPathsSinceBase,
+  comparePayloadsWithBase,
+  hashDistPayloads,
+  packedPreviewPayloadSkipLine,
+  skipPayloadComparisonForPackedPreview,
+  stylesheetPayloadDigest,
+} from "./stylesheet-pins";
 
 const VARIANTS = ["neutral", "vibrant", "expressive", "fidelity", "content", "monochrome", "rainbow", "fruit-salad"];
 
@@ -43,6 +50,12 @@ const CHECKOUT_ENTRIES = [
   "element-styles",
   "preupgrade",
   "motion",
+  // Optional opt-in entries: the breakpoint values sheet and the scaffold.
+  "breakpoints",
+  "components/scaffold",
+  "space",
+  "spacing",
+  "utilities/layout-grid",
   // The M3 scheme variants, read by path: the themes entry forwards the twelve
   // built-in themes, not these, and md3.io loads them this way.
   ...VARIANTS.map(name => `themes/${name}`),
@@ -109,6 +122,46 @@ try {
     }
   }
 
+  const bundledStyle = async (name: string): Promise<string> => {
+    const entry = join(directory, "style-consumer.ts");
+    await Bun.write(entry, `import "material/styles/${name}";`);
+    const built = await Bun.build({ entrypoints: [entry], target: "browser" });
+    assert(built.success, built.logs.join("\n"));
+    const css = built.outputs.find(output => output.path.endsWith(".css"));
+    assert(css, `material/styles/${name} must bundle CSS`);
+    return css.text();
+  };
+  assert.match(await bundledStyle("space"), /--mtrl-space-100:\s*8px/);
+  const spacingCss = await bundledStyle("spacing");
+  assert.match(spacingCss, /--mtrl-space-100:\s*8px/);
+  assert.match(spacingCss, /\.mtrl-margin-leading-100\s*\{/);
+  const breakpointCss = await bundledStyle("breakpoints");
+  assert.match(breakpointCss, /\.mtrl-show-expanded-up\s*\{/);
+  assert.match(breakpointCss, /\.mtrl-pane-hide-expanded-down\s*\{/);
+  assert.match(await bundledStyle("layout-grid"), /\.mtrl-layout-grid\s*\{/);
+  assert.doesNotMatch(await bundledStyle("button"), /--mtrl-space-|\.mtrl-margin-leading-|\.mtrl-layout-grid|\.mtrl-(?:show-expanded-up|pane-hide-expanded-down)/);
+  const prefixedSpace = compileSource(`@use "material/src/styles/config" with ($prefix: "app"); @use "material/src/styles/space";`);
+  assert.match(prefixedSpace, /--app-space-125:\s*10px/);
+  assert.doesNotMatch(prefixedSpace, /--mtrl-space-/);
+  const prefixedSpacing = compileSource(`@use "material/src/styles/config" with ($prefix: "app"); @use "material/src/styles/spacing";`);
+  assert.match(prefixedSpacing, /\.app-margin-leading-100\s*\{/);
+  assert.doesNotMatch(prefixedSpacing, /--mtrl-space-|\.mtrl-margin-leading-/);
+  const prefixedGrid = compileSource(`
+    @use "material/src/styles/config" with ($prefix: "app");
+    @use "material/src/styles/abstract/variables" with (
+      $breakpoints: ('compact': 0, 'medium': 640px, 'expanded': 900px, 'large': 1280px, 'extra-large': 1920px)
+    );
+    @use "material/src/styles/utilities/layout-grid";
+    @use "material/src/styles/abstract/mixins" as m;
+    .quoted-pane { @include m.layout-grid($of: "pane"); }
+  `);
+  assert.match(prefixedGrid, /@media \(width >= 640px\)/);
+  assert.match(prefixedGrid, /@container app-layout \(width >= 640px\)/);
+  assert.match(prefixedGrid, /@container app-scaffold-pane \(width >= 1280px\)/);
+  assert.match(prefixedGrid, /\.quoted-pane\s*\{[^}]*--app-grid-margin:\s*0px;/);
+  assert.doesNotMatch(prefixedGrid, /\.quoted-pane\s*\{[^}]*--app-grid-margin:\s*var\(/);
+  assert.doesNotMatch(prefixedGrid, /mtrl-/);
+
   const config = `@use "material/src/styles/config" with (
     $typescale-tokens: true, $spring-tokens: true, $direction-arms: true,
     $contrast-emit: preference, $tag-prefix: "x");`;
@@ -162,17 +215,19 @@ try {
   assert.throws(() => compileSource(`@use "material/src/styles/components/button"; ${config}`), /already loaded/);
   assert.throws(() => compileSource(`${config} @use "material/src/styles/main" with ($typescale-tokens: true);`), /already loaded/);
 
-  // This check, on the packed package in CI, is the gate. An author moves the
-  // pins a change moves with `bun run pins:update` after a local build, which
-  // gives the same hashes and prints each pin it moved; a pin that does not
-  // match what CI builds fails here as a stale one does. Keep the historical
-  // freeze provenance in baseline. Each packed default JS or CSS file has its
-  // own hash of the banner-stripped text. Keys are dist-relative paths, sorted by UTF-16 code
-  // unit, one manifest line each. A shared chunk that many components import
-  // is still one line. The opt-in sheet pair is validated independently below
-  // and stays out of this map. A drift prints only the paths that moved and
-  // their new hashes, so the pin edit is those lines. Leave tested, branch,
-  // ci, and mainRevision as they are when a payload line changes.
+  // This check, on the packed package in CI, is the gate. Payload hashes are
+  // compared with the build of the pull request's own base commit, already
+  // produced in the package job. A source change may move a hash; the job
+  // summary lists every changed, added and removed file. The check is red
+  // when payloads move and no build input changed, or when a build is missing
+  // or incomplete. A packed preview sets MTRL_PACKAGE_TARBALL and has no base
+  // build: only then is the payload comparison skipped, with a line that the
+  // full CI of that commit made it. Keep the historical freeze provenance in
+  // baseline. Each packed default JS or CSS file has its own hash of the
+  // banner-stripped text. Keys are dist-relative paths, sorted by UTF-16
+  // code unit. A shared chunk that many components import is still one file.
+  // The opt-in sheet pair is validated independently below and stays out of
+  // this map.
   const optionalFiles = new Set([...optionalStyleFiles, ...compatFiles]);
   for (const path of compatFiles) {
     assert(files.includes(`dist/${path}`), `missing opt-in compatibility asset: ${path}`);
@@ -196,9 +251,28 @@ try {
   for (const path of payloadPaths) {
     payloads[path] = stylesheetPayloadDigest(await readFile(join(fixture.installed, "dist", path), "utf8"));
   }
-  const drifted = defaultPayloadDrift(payloads, baseline.payloads);
-  assert.equal(drifted.length, 0,
-    `Published default JS/CSS differs from the frozen baseline ${baseline.tested} (${baseline.branch}, CI ${baseline.ci}).\n${drifted.join("\n")}`);
+  if (skipPayloadComparisonForPackedPreview(process.env)) {
+    console.log(packedPreviewPayloadSkipLine);
+    if (process.env.GITHUB_STEP_SUMMARY) {
+      await appendFile(process.env.GITHUB_STEP_SUMMARY, `${packedPreviewPayloadSkipLine}\n`);
+    }
+  } else {
+    const baseRoot = process.env.MTRL_SIZE_BASE ?? ".size-release-base";
+    const basePayloads = await hashDistPayloads(join(baseRoot, "dist"));
+    const baseSha = process.env.MTRL_SIZE_BASE_SHA
+      ?? (await Bun.$`git -C ${baseRoot} rev-parse HEAD`.nothrow().quiet()).stdout.toString().trim();
+    if (!baseSha) {
+      throw new Error(`Could not read changed paths: no base commit (set MTRL_SIZE_BASE_SHA or give ${baseRoot} a HEAD)`);
+    }
+    const changedPaths = await changedPathsSinceBase(baseSha);
+    const comparison = comparePayloadsWithBase({ head: payloads, base: basePayloads, changedPaths });
+    console.log(comparison.summary);
+    if (process.env.GITHUB_STEP_SUMMARY) {
+      await appendFile(process.env.GITHUB_STEP_SUMMARY, `${comparison.summary}\n`);
+    }
+    assert.equal(comparison.ok, true,
+      `${comparison.reason ?? "payload comparison failed"}.\n${comparison.summary}`);
+  }
   const { renderElement } = await import(pathToFileURL(join(fixture.installed, "dist/ssr/index.js")).href) as typeof import("../src/ssr");
   const random = Math.random;
   Math.random = () => 0.123456;
@@ -215,7 +289,7 @@ try {
     assert.equal(ssrModes[mode], baseline.ssr.modes[mode],
       `${mode}: published default SSR HTML changed from the frozen baseline ${baseline.tested} (CI ${baseline.ci}); the checked artifact produced ${ssrModes[mode]}`);
   }
-  console.log(`Default payload inventory (${payloadPaths.length} JS/CSS files), per-file pins and inline/link SSR match the frozen baseline ${baseline.tested} (${baseline.branch}, CI ${baseline.ci}).`);
+  console.log(`Default payload inventory (${payloadPaths.length} JS/CSS files) ${skipPayloadComparisonForPackedPreview(process.env) ? "kept for the packed preview" : "compared with the base build"}, and inline/link SSR match the frozen baseline ${baseline.tested} (${baseline.branch}, CI ${baseline.ci}).`);
   // The public configuration and all three consumers must work from normalized
   // packed Sass, including the first-use and false/default contracts.
   for (const name of ["main", "elements"]) {
@@ -248,6 +322,13 @@ try {
   }
   const layered = '@use "PUBLIC/preupgrade" with ($typescale-tokens: true, $tag-prefix: "x");';
   assert.equal(contract(layered, true), contract(layered, false), "layered app preupgrade differs after packing");
+  const customBreakpoints = `@use "PUBLIC/config" with ($prefix: "x");
+    @use "PUBLIC/abstract/variables" with ($breakpoints: ('compact': 0, 'medium': 640px, 'expanded': 900px, 'large': 1280px, 'extra-large': 1920px));
+    @use "PUBLIC/breakpoints"; @use "PUBLIC/components/scaffold";`;
+  const packedBreakpoints = contract(customBreakpoints, true);
+  assert.equal(packedBreakpoints, contract(customBreakpoints, false), "custom breakpoint profile differs after packing");
+  assert(packedBreakpoints.includes("--x-breakpoint-expanded: 900px") && packedBreakpoints.includes("width >= 900px"),
+    "packed custom breakpoint profile compiles both values and literal queries");
   // The positive control: the packed entries are the normalized copies, not
   // the checkout's own files. The compile above is the safety contract; this
   // fails if the normalization quietly stops running (every shipped source is

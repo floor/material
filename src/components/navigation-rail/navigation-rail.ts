@@ -93,10 +93,25 @@ export default function createNavigationRail(config: NavigationRailConfig = {}):
     const header = document.createElement('div');
     header.className = cls('__header');
     let toggle: HTMLButtonElement | null = null;
+    let removeTogglePress: (() => void) | undefined;
     if (options.showToggle) {
         toggle = document.createElement('button');
         toggle.type = 'button';
         toggle.className = cls('__toggle');
+        const pressToggleKey = (event: KeyboardEvent): void => {
+            if (!event.repeat && (event.key === ' ' || event.key === 'Enter'))
+                toggle!.setAttribute('data-pressed', '');
+        };
+        const releaseToggleKey = (): void => { toggle!.removeAttribute('data-pressed'); };
+        toggle.addEventListener('keydown', pressToggleKey);
+        toggle.addEventListener('keyup', releaseToggleKey);
+        toggle.addEventListener('blur', releaseToggleKey);
+        removeTogglePress = () => {
+            toggle!.removeEventListener('keydown', pressToggleKey);
+            toggle!.removeEventListener('keyup', releaseToggleKey);
+            toggle!.removeEventListener('blur', releaseToggleKey);
+            toggle!.removeAttribute('data-pressed');
+        };
         header.append(toggle);
     }
     if (options.header)
@@ -228,6 +243,20 @@ export default function createNavigationRail(config: NavigationRailConfig = {}):
             queueMicrotask(showModal);
         }
     };
+    const setToggleIcon = (button: HTMLButtonElement, markup: string): void => {
+        const rippleClass = cls('__ripple');
+        const scratch = button.ownerDocument.createElement('div');
+        setHTML(scratch, markup);
+        const firstWave = [...button.children].find(child => child.classList.contains(rippleClass)) ?? null;
+        for (let node = button.firstChild; node;) {
+            const next = node.nextSibling;
+            if (!(node instanceof Element && node.classList.contains(rippleClass)))
+                node.remove();
+            node = next;
+        }
+        while (scratch.firstChild)
+            button.insertBefore(scratch.firstChild, firstWave);
+    };
     const synchronize = (): void => {
         // An expand needs the pill's size before it animates; a rail created
         // expanded is measured with the others in its first frame.
@@ -237,19 +266,25 @@ export default function createNavigationRail(config: NavigationRailConfig = {}):
         toggle?.setAttribute('aria-expanded', String(expanded));
         toggle?.setAttribute('aria-label', (expanded ? options.collapseLabel : options.expandLabel)!);
         if (toggle)
-            setHTML(toggle, (expanded ? options.collapseIcon : options.expandIcon)!);
+            setToggleIcon(toggle, (expanded ? options.collapseIcon : options.expandIcon)!);
         if (dialog) {
             if (expanded)
                 showModal();
             else {
                 connectionObserver?.disconnect();
                 connectionObserver = null;
+                toggle?.removeAttribute('data-pressed');
+                toggle?.querySelectorAll(`.${cls('__ripple')}`).forEach(wave => wave.remove());
                 if (dialog.open)
                     dialog.close();
                 focusTrap?.deactivate(true);
             }
         }
         else if (options.hideWhenCollapsed) {
+            if (!expanded) {
+                toggle?.removeAttribute('data-pressed');
+                toggle?.querySelectorAll(`.${cls('__ripple')}`).forEach(wave => wave.remove());
+            }
             root.toggleAttribute('inert', !expanded);
             root.setAttribute('aria-hidden', String(!expanded));
         }
@@ -325,6 +360,7 @@ export default function createNavigationRail(config: NavigationRailConfig = {}):
             dialog.close();
         root.removeEventListener('click', handleClick);
         destinations.removeEventListener('keydown', handleKeydown);
+        removeTogglePress?.();
         removeRipple?.();
         nodes.clear();
         emitter.clear();

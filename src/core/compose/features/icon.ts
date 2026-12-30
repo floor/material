@@ -27,6 +27,11 @@ export interface IconManager {
    * @returns Icon element or null if not created
    */
   getElement: () => HTMLElement | null;
+
+  /**
+   * Marks or clears the icon as directional (horizontally mirrored in RTL)
+   */
+  setDirectional?: (directional: boolean) => IconManager;
 }
 
 /**
@@ -37,6 +42,12 @@ export interface IconConfig {
    * Initial icon HTML content
    */
   icon?: string;
+
+  /**
+   * Mirror the glyph horizontally in right-to-left contexts (`.mtrl-icon--directional`).
+   * @default false
+   */
+  iconDirectional?: boolean;
 
   /**
    * Icon position ('start' or 'end')
@@ -101,7 +112,9 @@ const createIcon = (
   config: IconConfig = {},
 ): RemovableIconManager => {
   let iconElement: HTMLElement | null = null;
+  let directional = Boolean(config.iconDirectional);
   const PREFIX = config.prefix || DEFAULT_PREFIX;
+  const directionalClass = `${PREFIX}-icon--directional`;
 
   /**
    * Creates the actual icon DOM element
@@ -127,6 +140,10 @@ const createIcon = (
     // Add size class if specified
     if (config.iconSize) {
       iconEl.classList.add(`${PREFIX}-icon--${config.iconSize}`);
+    }
+
+    if (directional) {
+      iconEl.classList.add(directionalClass);
     }
 
     setHTML(iconEl, html);
@@ -211,6 +228,12 @@ const createIcon = (
     getElement(): HTMLElement | null {
       return iconElement;
     },
+
+    setDirectional(next: boolean): IconManager {
+      directional = Boolean(next);
+      iconElement?.classList.toggle(directionalClass, directional);
+      return this;
+    },
   };
 };
 
@@ -229,6 +252,7 @@ export const withIcon =
       componentName: config.componentName || "component",
       iconPosition: config.iconPosition,
       iconSize: config.iconSize,
+      iconDirectional: config.iconDirectional,
     });
 
     // Set icon if provided in config
