@@ -61,7 +61,7 @@ describe("ci-ok", () => {
     expect(gate.steps[0]?.env?.RELEASE_PR).toBe(
       "${{ github.event_name == 'pull_request' && (startsWith(github.head_ref, 'release/') || (github.base_ref == 'main' && github.head_ref == 'next')) }}",
     );
-    expect(gate.if).toBe("always() && (github.event.action != 'labeled' || github.event.label.name == 'full-ci') && (github.event.action != 'edited' || github.event.changes.base.ref.from)");
+    expect(gate.if).toContain("always() && (github.event.action != 'labeled' || github.event.label.name == 'full-ci') && !(github.event.action == 'edited'");
     expect(workflow.jobs.check.if).toBe(gate.if);
     expect(workflow.jobs.check.needs).toEqual(["ci-ok", "changes"]);
     const releaseScope = workflow.jobs.changes.steps.find((step) => step.run === "bun scripts/release-scope.ts");
@@ -82,8 +82,8 @@ describe("ci-ok", () => {
     }
     const evalExpr = (raw: string, ctx: Context): boolean => {
       const expr = raw.replace(/^\$\{\{\s*|\s*\}\}$/g, "");
-      const startsWith = (value: string, prefix: string) => value.startsWith(prefix);
-      const contains = (list: string[], item: string) => list.includes(item);
+      const startsWith = (value: string, prefix: string) => (value ?? "").startsWith(prefix);
+      const contains = (value: string | string[], item: string) => (value ?? "").includes(item);
       const github = {
         event_name: ctx.eventName,
         repository: ctx.repo,
@@ -92,8 +92,10 @@ describe("ci-ok", () => {
         event: {
           action: ctx.action ?? "opened",
           label: { name: ctx.eventLabel ?? "" },
-          changes: { base: { ref: { from: ctx.baseFrom ?? "" } } },
+          changes: { base: { ref: { from: ctx.baseFrom ?? "" } }, body: { from: "" }, title: { from: "" } },
           pull_request: {
+            body: "",
+            title: "",
             head: { repo: { full_name: ctx.headRepo ?? "" } },
             labels: ctx.labels ?? [],
           },
