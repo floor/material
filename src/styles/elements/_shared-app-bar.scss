@@ -99,6 +99,7 @@
 @mixin fixed {
   $leading: ':nth-last-child(1 of [slot="leading"])';
   $trailing: ':nth-last-child(-n+3 of [slot="trailing"])';
+  $action: ':is([slot="leading"], [slot="trailing"])';
   $title: ':not([slot])';
 
   &:not([inset-layout='wide'], [type$='-flexible']) {
@@ -168,6 +169,11 @@
         translate: none;
       }
 
+      // Centred in the action row, which a larger action makes 48px high.
+      &:has(> #{$action}:not(#{tags.$tag-prefix}-icon-button[size='xs'])) > #{tags.$tag-prefix}-icon-button[size='xs']#{$action} {
+        inset-block-start: 28px;
+      }
+
       // Anchor a short title at the bottom of its row. Wrapped titles start
       // at the action row's end, even if they extend below the bar.
       > #{$title} {
@@ -199,6 +205,11 @@
       &[type='medium']:not(:has(> :is([slot='leading'], [slot='trailing']))) {
         height: 112px;
         padding-block-start: 44px;
+      }
+      // An action row of xs buttons is 32px high, not 48px.
+      &[type='medium']:has(> #{$action}):not(:has(> #{$action}:not(#{tags.$tag-prefix}-icon-button[size='xs']))) {
+        height: 120px;
+        padding-block-start: 52px;
       }
       &[type='large'] { padding-block-start: 72px; }
     }

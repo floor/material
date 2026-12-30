@@ -27,13 +27,13 @@ const directions = [
 // `plain` is a short title given as plain text, which no selector can place.
 // `headline` is the attribute, with a subtitle.
 type Title = "single" | "wrapped" | "text" | "plain" | "headline";
-const markup = (tag: string, type: string, titleKind: Title, leading: boolean, trailing: number): string => {
+const markup = (tag: string, type: string, titleKind: Title, leading: boolean, trailing: number, xs = 0): string => {
   const typeAttr = (type ? ` type="${type}"` : "") + (titleKind === "headline" ? ' headline="Inbox" subtitle="Latest"' : "");
-  const button = (slot: string, label: string) =>
-    `<m-icon-button slot="${slot}" aria-label="${label}" icon="${ICON}"></m-icon-button>`;
+  const button = (slot: string, label: string, size = "") =>
+    `<m-icon-button slot="${slot}"${size} aria-label="${label}" icon="${ICON}"></m-icon-button>`;
   const title = titleKind === "wrapped" ? `<span id="title" style="white-space:normal">${TITLE}</span>`
     : titleKind === "single" ? '<span id="title">Inbox</span>' : titleKind === "plain" ? "Inbox" : titleKind === "headline" ? "" : TITLE;
-  const actions = Array.from({ length: trailing }, (_, index) => button("trailing", `Action ${index + 1}`)).join("");
+  const actions = Array.from({ length: trailing }, (_, index) => button("trailing", `Action ${index + 1}`, index < xs ? ' size="xs"' : "")).join("");
   return `<${tag}${typeAttr}>${leading ? button("leading", "Menu") : ""}${title}${actions}</${tag}>`;
 };
 
@@ -127,19 +127,22 @@ const compare = (engine: string, direction: string, bar: string, action: string,
 };
 
 const checkActions = async (page: Page, engine: string) => {
-  const cases: { title: Title; leading: boolean; trailing: number }[] = [
+  // `xs` is how many of the trailing actions have that size.
+  const cases: { title: Title; leading: boolean; trailing: number; xs?: number }[] = [
     { title: "text", leading: true, trailing: 2 },
     ...[false, true].flatMap(leading => [0, 1].flatMap(trailing => (["plain", "headline"] as const).map(title => ({ title, leading, trailing })))),
+    { title: "headline", leading: false, trailing: 1, xs: 1 },
+    { title: "headline", leading: false, trailing: 2, xs: 1 },
     ...(["single", "wrapped"] as const).flatMap(title =>
       [false, true].flatMap(leading => [1, 2, 3].map(trailing => ({ title, leading, trailing })))),
   ];
   for (const [barIndex, bar] of bars.entries()) {
     for (const [dirIndex, direction] of directions.entries()) {
-      for (const { title, leading, trailing } of cases) {
+      for (const { title, leading, trailing, xs = 0 } of cases) {
         if (title === "headline" && bar.type !== "medium" && bar.type !== "large") continue;
         if (title === "plain" && bar.type !== "medium" && bar.type !== "large") continue;
         await page.setViewportSize({ width: title === "wrapped" ? 280 : 400, height: 800 });
-        const url = `${server.url.href}?bar=${barIndex}&dir=${dirIndex}&title=${title}&leading=${Number(leading)}&trailing=${trailing}`;
+        const url = `${server.url.href}?bar=${barIndex}&dir=${dirIndex}&title=${title}&leading=${Number(leading)}&trailing=${trailing}&xs=${xs}`;
         await page.goto(url, { waitUntil: "load" });
         const before = await measure(page);
         await page.addScriptTag({ url: "/elements.js", type: "module" });
@@ -147,7 +150,7 @@ const checkActions = async (page: Page, engine: string) => {
         await page.evaluate(() => new Promise<void>((resolve) => {
           requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
         }));
-        const row = `${bar.name} ${title}, ${leading ? "with" : "no"} leading, ${trailing} trailing`;
+        const row = `${bar.name} ${title}, ${leading ? "with" : "no"} leading, ${trailing} trailing${xs ? `, ${xs} of them xs` : ""}`;
         const after = await measure(page);
         if (leading) {
           assert(before.leading && after.leading, `${row} leading action`);
@@ -261,7 +264,7 @@ test.beforeAll(async () => {
       const title = url.searchParams.get("title") as Title;
       const leading = url.searchParams.get("leading") === "1";
       const trailing = Number(url.searchParams.get("trailing"));
-      return new Response(pageHtml(markup(bar.tag, bar.type, title, leading, trailing), direction.dir, direction.css, title === "wrapped" ? 280 : 400), {
+      return new Response(pageHtml(markup(bar.tag, bar.type, title, leading, trailing, Number(url.searchParams.get("xs"))), direction.dir, direction.css, title === "wrapped" ? 280 : 400), {
         headers: { "Content-Type": "text/html" },
       });
     },
