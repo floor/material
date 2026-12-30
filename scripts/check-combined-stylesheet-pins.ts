@@ -74,7 +74,13 @@ export function touchesCombinedStylesheet(changed: readonly string[], loaded: re
 
 async function reportStyleChange(root: string): Promise<void> {
   const changed = (await Bun.stdin.text()).split(/\r?\n/).map(line => line.trim()).filter(Boolean);
-  const run = touchesCombinedStylesheet(changed, await combinedStylesheetSources(root));
+  // A path under src/styles/ is a combined source, and a diff with no Sass
+  // file cannot be one. Both answers are known before the compiler graph.
+  const run = changed.some(file => file.startsWith("src/styles/"))
+    ? true
+    : !changed.some(file => file.endsWith(".scss"))
+      ? false
+      : touchesCombinedStylesheet(changed, await combinedStylesheetSources(root));
   if (process.env.GITHUB_OUTPUT) await appendFile(process.env.GITHUB_OUTPUT, `run=${run}\n`);
   console.log(run ? "true" : "false");
 }
