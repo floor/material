@@ -99,9 +99,9 @@ export const withInset = (config: DividerConfig) =>
       return this;
     },
 
-    setInset(insetStart?: number, insetEnd?: number) {
-      if (insetStart !== undefined) config.insetStart = insetStart;
-      if (insetEnd !== undefined) config.insetEnd = insetEnd;
+    setInset(insetStart?: number | null, insetEnd?: number | null) {
+      if (insetStart !== undefined) config.insetStart = insetStart ?? undefined;
+      if (insetEnd !== undefined) config.insetEnd = insetEnd ?? undefined;
       applyLayout(component, config);
       return this;
     }

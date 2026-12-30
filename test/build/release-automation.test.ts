@@ -2,20 +2,25 @@ import { describe, expect, setDefaultTimeout, test } from "bun:test";
 
 setDefaultTimeout(30_000);
 import { createHash } from "node:crypto";
-import { mkdtemp, mkdir, readdir, rm, writeFile, readFile } from "node:fs/promises";
+import { copyFile, mkdtemp, mkdir, readdir, rm, symlink, writeFile, readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as sass from "sass";
 import { assemble, parseFragment } from "../../scripts/changelog-fragments";
 import { evaluateBackportLabel, isFixTitle } from "../../scripts/release/backport-label";
 import {
+  BACKPORT_QUEUED_ISSUE_TITLE,
   evaluateLocalBackportPrecheck,
   formatBackportCheckFailureComment,
+  formatBackportQueuedIssueBody,
+  mergedBackportStatus,
+  selectBackportQueuedIssue,
   formatConflictComment,
   formatConflictIssue,
   formatOneLineFailure,
   formatPrepareFailureIssue,
   formatReleasePrBody,
+  inBackportWorktree,
   isRegenerableGeneratedFile,
   nextPatchVersion,
   parseBackportCliArgs,
@@ -36,6 +41,7 @@ import { deriveMinorVersion, formatWeeklyMinorPrBody, runWeeklyMinorInRepo } fro
 import { formatReleaseSizeLine } from "../../scripts/release/release-size";
 import { commitPreparedRelease, releaseCommitSubject } from "../../scripts/release-prepare";
 import { dispatchCiForReleaseBranch, hasWorkflowDispatchTrigger, prNumberFromUrl } from "../../scripts/release/dispatch-ci";
+import { resolveReleaseFiles } from "../../scripts/release/generated-files";
 
 const git = async (cwd: string, ...args: string[]): Promise<string> => {
   const proc = Bun.spawn(["git", ...args], {
@@ -243,6 +249,244 @@ describe("backport version and body helpers", () => {
 });
 
 describe("backport and forward-merge on a fixture git repository", () => {
+  test.each([
+    ["adds reviewed checks and keeps the patch line's checks and runner", true],
+    ["refuses a reviewed check whose runner is missing", false],
+  ] as const)("backport %s", async (_label, hasRunner) => {
+    const { root, work } = await createFixtureRepo();
+    try {
+      const pkgPath = join(work, "package.json");
+      const checksPath = join(work, "scripts/ci-checks.ts");
+      const manifestPath = join(work, "scripts/ci-checks/select.json");
+      const writeChecks = async (existingRunner: string, extra?: string, includeRunner = true) => {
+        const scripts: Record<string, string> = { "select:check": `bun run scripts/${existingRunner}.ts` };
+        if (extra) scripts[`${extra}:check`] = `bun run scripts/${extra}.ts`;
+        const checks = Object.keys(scripts);
+        await Bun.write(pkgPath, JSON.stringify({ name: "material", version: "3.20.0", scripts }, null, 2) + "\n");
+        await Bun.write(checksPath, `export const GROUPS = [\n  { group: "select", browsers: "chromium", checks: ${JSON.stringify(checks)} },\n];\n`);
+        await Bun.write(manifestPath, JSON.stringify({ checks }, null, 2) + "\n");
+        for (const runner of [existingRunner, includeRunner ? extra : undefined]) {
+          if (runner) await Bun.write(join(work, `scripts/${runner}.ts`), "export {};\n");
+        }
+        await git(work, "add", ".");
+        await git(work, "commit", "-m", "Register checks");
+      };
+      await git(work, "checkout", "main");
+      await writeChecks("shared");
+      const common = await git(work, "rev-parse", "HEAD");
+      await git(work, "checkout", "-b", "release/3.20.1");
+      await writeChecks("legacy", "patch-only");
+      await git(work, "push", "-u", "origin", "release/3.20.1");
+      const release = await git(work, "rev-parse", "HEAD");
+      await git(work, "checkout", "-b", "fix/reviewed-check", common);
+      await writeChecks("shared", "reviewed", hasRunner);
+      const source = await git(work, "rev-parse", "HEAD");
+      const result = await runBackportInRepo({
+        cwd: work, remote: "origin", mainRef: common, commitSha: source, prNumber: 2077,
+        prTitle: "fix(select): add reviewed check", openReleaseBranches: ["release/3.20.1"], push: false,
+        prepare: async () => {},
+      });
+      if (!hasRunner) {
+        expect(result.status).toBe("conflict");
+        if (result.status === "ok") throw new Error("expected a missing runner to stop the backport");
+        expect(result.detail).toContain("reviewed:check: missing tracked runner scripts/reviewed.ts");
+        expect(await git(work, "rev-parse", "HEAD")).toBe(release);
+        expect(await git(work, "status", "--porcelain")).toBe("");
+        return;
+      }
+      expect(result.status).toBe("ok");
+      expect(JSON.parse(await readFile(pkgPath, "utf8")).scripts).toEqual({
+        "select:check": "bun run scripts/legacy.ts",
+        "patch-only:check": "bun run scripts/patch-only.ts",
+        "reviewed:check": "bun run scripts/reviewed.ts",
+      });
+      expect(JSON.parse(await readFile(manifestPath, "utf8")).checks).toEqual([
+        "select:check", "patch-only:check", "reviewed:check",
+      ]);
+      expect((await import(checksPath)).GROUPS[0]).toEqual({
+        group: "select", browsers: "chromium", checks: ["select:check", "patch-only:check", "reviewed:check"],
+      });
+
+      const failedGeneration = await runBackportInRepo({
+        cwd: work, remote: "origin", mainRef: common, commitSha: source, prNumber: 2077,
+        prTitle: "fix(select): add reviewed check", openReleaseBranches: ["release/3.20.1"], push: true,
+        regenerate: async () => { throw new Error("generation interrupted"); },
+        prepare: async () => { throw new Error("preparation must wait for generation"); },
+      });
+      expect(failedGeneration.status).toBe("prepare-failed");
+      if (failedGeneration.status === "ok") throw new Error("expected generation to fail");
+      expect(failedGeneration.detail).toBe("generation interrupted");
+      expect(await git(work, "ls-remote", "origin", "refs/heads/release/3.20.1")).toStartWith(release);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
+  test("the release resolver can keep the next version and refresh the receiving artifacts", async () => {
+    const { root, work } = await createFixtureRepo();
+    try {
+      const baselinePath = "scripts/fixtures/sass-config-baseline.json";
+      const indexPath = "conformance/matrix/index.json";
+      const writeInputs = async (version: string, pin: string, tag = "m-button") => {
+        await Bun.write(join(work, "package.json"), JSON.stringify({ name: "material", version }, null, 2) + "\n");
+        await Bun.write(join(work, indexPath), JSON.stringify({ schema: 1, material: version, components: ["menu"] }, null, 2) + "\n");
+        await Bun.write(join(work, baselinePath), JSON.stringify({
+          payloads: { "styles.css": pin }, ssr: { rows: [{ tag }], modes: { inline: pin, link: pin }, random: "fixed" },
+        }, null, 2) + "\n");
+        await git(work, "add", ".");
+        await git(work, "commit", "-m", `inputs for ${version}`);
+      };
+      await writeInputs("3.20.0", "base");
+      const ancestor = await git(work, "rev-parse", "HEAD");
+      await git(work, "checkout", "-b", "release/3.20.1", ancestor);
+      await writeInputs("3.20.1", "release", "m-menu");
+      const source = await git(work, "rev-parse", "HEAD");
+      await git(work, "checkout", "next");
+      await writeInputs("3.21.0", "next");
+      const target = await git(work, "rev-parse", "HEAD");
+      await expect(git(work, "merge", "--no-ff", "--no-commit", source)).rejects.toThrow("CONFLICT");
+      expect(await resolveReleaseFiles({ cwd: work, ancestor, target, source, version: "3.21.0" })).toEqual([baselinePath]);
+      expect(await git(work, "diff", "--name-only", "--diff-filter=U")).toBe("");
+      expect(JSON.parse(await readFile(join(work, "package.json"), "utf8")).version).toBe("3.21.0");
+      expect(JSON.parse(await readFile(join(work, indexPath), "utf8")).material).toBe("3.21.0");
+      const baseline = JSON.parse(await readFile(join(work, baselinePath), "utf8"));
+      expect(baseline.payloads).toEqual({ "styles.css": "next" });
+      expect(baseline.ssr).toEqual({ rows: [{ tag: "m-menu" }], modes: { inline: "next", link: "next" }, random: "fixed" });
+      expect(Object.keys(baseline.ssr)).toEqual(["rows", "modes", "random"]);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
+  test("normalizes the final version even when Git merged both version files cleanly", async () => {
+    const { root, work } = await createFixtureRepo();
+    try {
+      const manifest = join(work, "package.json");
+      const index = join(work, "conformance/matrix/index.json");
+      await Bun.write(index, JSON.stringify({ material: "3.20.0" }));
+      await git(work, "add", ".");
+      await git(work, "commit", "-m", "Record matrix index");
+      const target = await git(work, "rev-parse", "HEAD");
+      await git(work, "checkout", "-b", "release-fixture");
+      await Bun.write(manifest, JSON.stringify({ name: "material", version: "3.20.1" }));
+      await Bun.write(index, JSON.stringify({ material: "3.20.1" }));
+      await git(work, "add", ".");
+      await git(work, "commit", "-m", "Update the release version");
+      const source = await git(work, "rev-parse", "HEAD");
+      await git(work, "checkout", "next");
+      await git(work, "merge", "--no-ff", "--no-commit", source);
+      await resolveReleaseFiles({ cwd: work, ancestor: target, target, source, version: "3.21.0" });
+      expect((await Bun.file(manifest).json()).version).toBe("3.21.0");
+      expect((await Bun.file(index).json()).material).toBe("3.21.0");
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
+  test.each([
+    ["undeclared alias", undefined, {}, "missing package script"],
+    ["unchanged alias with absent runner", "bun run scripts/absent.ts", {}, "missing tracked runner scripts/absent.ts"],
+    ["unrelated lifecycle hook", "bun run scripts/valid.ts", { scripts: { prebuild: "bun -e 'process.exit(1)'" } },
+      "prebuild: non-registration script changes"],
+    ["unrelated dependency", "bun run scripts/valid.ts", { dependencies: { example: "1.0.0" } },
+      "dependencies: dependency changes"],
+  ] as const)("rejects a registration with an %s before the build", async (_label, alias, packageChanges, diagnostic) => {
+    const { root, work } = await createFixtureRepo();
+    try {
+      const manifest = { name: "material", version: "3.20.0", ...(alias ? { scripts: { "extra:check": alias } } : {}) };
+      await Bun.write(join(work, "package.json"), JSON.stringify(manifest));
+      await Bun.write(join(work, "scripts/ci-checks.ts"), "export const GROUPS = [];\n");
+      await Bun.write(join(work, "scripts/valid.ts"), "export {};\n");
+      await git(work, "add", ".");
+      await git(work, "commit", "-m", "Record the target registry");
+      const target = await git(work, "rev-parse", "HEAD");
+      await git(work, "checkout", "-b", "feature-fixture");
+      await Bun.write(join(work, "scripts/ci-checks.ts"),
+        'export const GROUPS = [{ group: "extra", browsers: "chromium", checks: ["extra:check"] }];\n');
+      if (Object.keys(packageChanges).length) {
+        await Bun.write(join(work, "package.json"), JSON.stringify({
+          ...manifest, ...packageChanges, scripts: {
+            ...manifest.scripts, ...("scripts" in packageChanges ? packageChanges.scripts : {}),
+          },
+        }));
+      }
+      await git(work, "add", ".");
+      await git(work, "commit", "-m", "Register a check");
+      const source = await git(work, "rev-parse", "HEAD");
+      await git(work, "checkout", "next");
+      await git(work, "cherry-pick", "--no-commit", source);
+      await expect(resolveReleaseFiles({ cwd: work, ancestor: target, target, source })).rejects.toThrow(diagnostic);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
+  test("runs packed SSR regeneration from the trusted driver worktree against an older receiving checkout", async () => {
+    const { root, work } = await createFixtureRepo();
+    try {
+      const toolPath = "scripts/release/regenerate-artifacts.ts";
+      const fixturePath = "scripts/fixtures/sass-config-baseline.json";
+      const commands = ["build", "pins:update", "matrix:provenance", "pins:check", "combined-stylesheet-pins:check", "styles-package:check"];
+      await git(work, "checkout", "main");
+      await Bun.write(join(work, "package.json"), JSON.stringify({
+        name: "material", version: "3.20.0", scripts: Object.fromEntries(commands.map(name => [name, 'bun -e "void 0"'])),
+      }));
+      await Bun.write(join(work, "scripts/ci-checks.ts"), "export const GROUPS = [];\n");
+      await Bun.write(join(work, "test/styles/sass-config.test.ts"), 'import { test } from "bun:test"; test("old fixture", () => {});');
+      await Bun.write(join(work, "test/styles/typography-stylesheet.test.ts"), "export {};");
+      await Bun.write(join(work, fixturePath), JSON.stringify({
+        ssr: { rows: [{ tag: "m-button", attributes: {}, children: "" }], modes: { inline: "old", link: "old" } },
+      }, null, 2) + "\n");
+      await Bun.write(join(work, "scripts/package-fixture.ts"), `
+        import { mkdtemp, mkdir, rm } from "node:fs/promises";
+        import { tmpdir } from "node:os";
+        import { join } from "node:path";
+        export async function createPackageFixture() {
+          if (process.env.MTRL_PACKAGE_TARBALL) throw new Error("received an external tarball");
+          const installed = await mkdtemp(join(tmpdir(), "old-packed-fixture-"));
+          await mkdir(join(installed, "dist/ssr"), { recursive: true });
+          await Bun.write(join(installed, "dist/ssr/index.js"),
+            'export const renderElement = (_tag, _attrs, _children, options) => options.styles || "inline";');
+          return { installed, cleanup: () => rm(installed, { recursive: true, force: true }) };
+        }
+      `);
+      await git(work, "add", ".");
+      await git(work, "commit", "-m", "Old receiving release tooling");
+      const receivingRef = await git(work, "rev-parse", "HEAD");
+      await git(work, "checkout", "next");
+      await mkdir(join(work, "scripts/release"), { recursive: true });
+      for (const file of [toolPath, "scripts/release/generated-files.ts", "scripts/release/release-registrations.ts",
+        "scripts/browser-check-command.ts"]) {
+        await copyFile(join(process.cwd(), file), join(work, file));
+      }
+      await git(work, "add", ".");
+      await git(work, "commit", "-m", "Trusted generator driver");
+      await symlink(join(process.cwd(), "node_modules"), join(work, "node_modules"), "dir");
+      const trustedHead = await git(work, "rev-parse", "HEAD");
+      const { regenerateReleaseArtifacts } = await import(join(work, toolPath)) as typeof import("../../scripts/release/regenerate-artifacts");
+      const previousTarball = process.env.MTRL_PACKAGE_TARBALL;
+      process.env.MTRL_PACKAGE_TARBALL = join(root, "unrelated.tgz");
+      try {
+        await inBackportWorktree(work, receivingRef, async receiving => {
+          expect(await Bun.file(join(receiving, toolPath)).exists()).toBe(false);
+          const result = await regenerateReleaseArtifacts(receiving, []);
+          expect(result.paths).toEqual([fixturePath]);
+          const baseline = await Bun.file(join(receiving, fixturePath)).json();
+          const digest = (mode: string) => createHash("sha256").update("m-button\0" + mode + "\0").digest("hex");
+          expect(baseline.ssr.modes).toEqual({ inline: digest("inline"), link: digest("link") });
+          expect(await git(work, "rev-parse", "HEAD")).toBe(trustedHead);
+          expect(await Bun.file(join(work, toolPath)).exists()).toBe(true);
+        });
+      } finally {
+        if (previousTarball === undefined) delete process.env.MTRL_PACKAGE_TARBALL;
+        else process.env.MTRL_PACKAGE_TARBALL = previousTarball;
+      }
+      expect((await git(work, "worktree", "list", "--porcelain")).match(/^worktree /gm)).toHaveLength(1);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
   test("cherry-picks with -x, increments N, reuses open release branch, handles conflicts without pushing, and forward-merges main into next as a true merge", async () => {
     const fixture = await createFixtureRepo();
     try {
@@ -519,7 +763,11 @@ describe("backport and forward-merge on a fixture git repository", () => {
         prepare: realChangelogPrepare,
       });
       expect(res1.status).toBe("ok");
-      expect(regeneratedCalls[0]).toEqual([]);
+      expect(regeneratedCalls[0]).toEqual([
+        "conformance/matrix/menu.json",
+        "scripts/fixtures/sass-config-baseline.json",
+        "test/styles/full-stylesheet.snapshot.json",
+      ]);
 
       const res2 = await runBackportInRepo({
         cwd: work,
@@ -1095,7 +1343,6 @@ describe("release automation workflow files", () => {
     expect(backportWf.jobs.backport.permissions).toEqual({
       contents: "read",
       "pull-requests": "read",
-      issues: "write",
     });
     expect(backportWf.jobs.backport.steps[0]?.with?.ref).toBe("${{ github.event.pull_request.merge_commit_sha }}");
     expect(backportWf.jobs.backport["timeout-minutes"]).toBeGreaterThanOrEqual(15);
@@ -1121,7 +1368,8 @@ describe("release automation workflow files", () => {
     expect(backportSrc).toContain('"matrix:provenance"');
     const pkgJson = JSON.parse(await Bun.file("package.json").text()) as { scripts: Record<string, string> };
     expect(pkgJson.scripts["release:backport"]).toBe("bun run scripts/release/backport.ts");
-    expect(backportSrc).toContain("changedComponents");
+    const regenerateSrc = await Bun.file("scripts/release/regenerate-artifacts.ts").text();
+    expect(regenerateSrc).toContain("changedComponents");
     expect(backportSrc).not.toContain("measurement inputs changed for");
     const dispatchSrc = await Bun.file("scripts/release/dispatch-ci.ts").text();
     expect(dispatchSrc).toContain('"workflow", "run", "ci.yml"');
@@ -2013,7 +2261,7 @@ describe("forward-merge matrix record provenance conflicts", () => {
       await mkdir(join(work, "scripts/fixtures"), { recursive: true });
       await writeFile(join(work, baseline), '{ "pin": "base" }\n');
       Object.assign(checks, {
-        build: 'bun -e \'if (!await Bun.file("next.txt").exists() || !await Bun.file("main.txt").exists()) process.exit(1); await Bun.write("built-pin.txt", "expected")\'',
+        build: 'bun -e \'if (!await Bun.file("next.txt").exists()) process.exit(1); await Bun.write("built-pin.txt", (await Bun.file("main.txt").exists()) ? "expected" : "base")\'',
         "pins:update": `bun -e 'if (await Bun.file("built-pin.txt").text() !== (await Bun.file("${baseline}").json()).pin) { console.error("stale pin"); process.exit(1); }' --`,
         "combined-stylesheet-pins:check": "bun -e 'if (!await Bun.file(\"built-pin.txt\").exists()) process.exit(1)'",
         "styles-package:check": "bun -e 'if (!await Bun.file(\"built-pin.txt\").exists()) process.exit(1)'",
@@ -2099,6 +2347,7 @@ describe("forward-merge matrix record provenance conflicts", () => {
       if (variant === "valid-baseline") {
         if (merged.status !== "merged") throw new Error(`expected merged, got ${merged.status}: ${"detail" in merged ? merged.detail : ""}`);
         expect(await git(work, "show", `HEAD:${baseline}`)).toBe(expected);
+        expect(await Bun.file(join(work, "built-pin.txt")).text()).toBe("expected");
       } else {
         expect(merged).toMatchObject({ status: "conflict", pushed: false, detail: expect.stringContaining("stale pin") });
         expect(await git(work, "rev-parse", "HEAD")).toBe(await git(work, "rev-parse", "origin/next"));
@@ -2480,5 +2729,224 @@ describe("forward-merge matrix record measured stamp conflicts", () => {
     } finally {
       await rm(fixture.root, { recursive: true, force: true });
     }
+  });
+});
+
+describe("merged backport status and queued reminder", () => {
+  const mergeFix = async (work: string, number: number, file = `src/fix-${number}.ts`) => {
+    await git(work, "checkout", "-b", `fix/${number}`, "next");
+    await mkdir(join(work, ".changes"), { recursive: true });
+    await mkdir(join(work, file, ".."), { recursive: true });
+    await writeFile(join(work, file), `export const value = ${number};\n`);
+    await writeFile(join(work, ".changes", `fix-${number}.md`), `Section: Fixed\n\n**Button**: fix value (#${number})\n`);
+    await git(work, "add", ".");
+    await git(work, "commit", "-m", `fix(app): bump value to ${number}`);
+    await git(work, "checkout", "next");
+    await git(work, "merge", "--no-ff", `fix/${number}`, "-m", `Merge pull request #${number} from fix/${number}`);
+    const sha = await git(work, "rev-parse", "HEAD");
+    await git(work, "push", "origin", "next");
+    return sha;
+  };
+  const prepareWithAssemble = async (cwd: string, version: string) => {
+    const pkg = JSON.parse(await readFile(join(cwd, "package.json"), "utf8"));
+    pkg.version = version;
+    await writeFile(join(cwd, "package.json"), JSON.stringify(pkg, null, 2) + "\n");
+    const names = (await readdir(join(cwd, ".changes"))).filter((n) => n.endsWith(".md")).sort();
+    const fragments = await Promise.all(names.map(async (n) =>
+      parseFragment(`.changes/${n}`, await readFile(join(cwd, ".changes", n), "utf8"))));
+    const assembled = assemble(await readFile(join(cwd, "CHANGELOG.md"), "utf8"), fragments, version, "2026-12-22");
+    await writeFile(join(cwd, "CHANGELOG.md"), assembled.changelog);
+    for (const n of names) await rm(join(cwd, ".changes", n));
+    await commitPreparedRelease(cwd, ["package.json", "CHANGELOG.md", ...names.map((n) => join(".changes", n))], version, "Release: fixture backport");
+    return { sizeLine: "Size: 1 B packed." };
+  };
+
+  test("a merged backport is green with Queued, Already in release/X.Y.N, or Shipped in vX.Y.N", async () => {
+    const fixture = await createFixtureRepo();
+    try {
+      const { work } = fixture;
+      const sha = await mergeFix(work, 2040);
+      const base = {
+        cwd: work, remote: "origin", mainRef: "origin/main",
+        commitSha: sha, prNumber: 2040, prTitle: "fix(app): bump value to 2040",
+      };
+      const queued = await mergedBackportStatus({ ...base, openReleaseBranches: [] });
+      expect(queued).toMatchObject({ status: "ok", ok: true, state: "queued", sentence: "Queued for the next 3.20 patch" });
+
+      const backported = await runBackportInRepo({
+        ...base,
+        openReleaseBranches: [],
+        push: true,
+        prepare: prepareWithAssemble,
+      });
+      if (backported.status !== "ok") throw new Error(backported.detail);
+      expect(backported.branch).toBe("release/3.20.1");
+
+      const already = await mergedBackportStatus({ ...base, openReleaseBranches: ["release/3.20.1"] });
+      expect(already).toMatchObject({ status: "ok", ok: true, state: "already", sentence: "Already in release/3.20.1" });
+
+      await git(work, "checkout", "main");
+      await git(work, "merge", "--ff-only", "release/3.20.1");
+      await git(work, "push", "origin", "main");
+      await git(work, "tag", "v3.20.1", "HEAD");
+      const shipped = await mergedBackportStatus({ ...base, openReleaseBranches: [] });
+      expect(shipped).toMatchObject({ status: "ok", ok: true, state: "shipped", sentence: "Shipped in v3.20.1" });
+    } finally {
+      await rm(fixture.root, { recursive: true, force: true });
+    }
+  });
+
+  test("a merged backport check is red only when the merge commit or branch list is unreadable", async () => {
+    const fixture = await createFixtureRepo();
+    try {
+      const { work } = fixture;
+      const sha = await mergeFix(work, 2041);
+      const base = {
+        cwd: work, remote: "origin", mainRef: "origin/main",
+        prNumber: 2041, prTitle: "fix(app): bump value to 2041",
+      };
+      const badCommit = await mergedBackportStatus({ ...base, commitSha: "0".repeat(40), openReleaseBranches: [] });
+      expect(badCommit).toMatchObject({ status: "fail", ok: false, reason: "unreadable-merge-commit" });
+      if (badCommit.status !== "fail") throw new Error("expected fail");
+      expect(badCommit.detail).toContain("0".repeat(40));
+
+      const badBranches = await mergedBackportStatus({
+        ...base,
+        commitSha: sha,
+        openReleaseBranches: [],
+        readOpenReleaseBranches: async () => {
+          throw new Error("branch list unavailable");
+        },
+      });
+      expect(badBranches).toMatchObject({ status: "fail", ok: false, reason: "unreadable-branch-list" });
+      if (badBranches.status !== "fail") throw new Error("expected fail");
+      expect(badBranches.detail).toContain("branch list unavailable");
+    } finally {
+      await rm(fixture.root, { recursive: true, force: true });
+    }
+  });
+
+  test("the queued reminder formats its list and selects the one existing issue", () => {
+    expect(BACKPORT_QUEUED_ISSUE_TITLE).toBe("merged with backport, not yet in a release");
+    const body = formatBackportQueuedIssueBody([
+      { number: 2040, title: "fix(app): bump value", commitSha: "a".repeat(40), mergedAt: "2026-12-29T10:00:00Z" },
+      { number: 2041, title: "fix(menu): keep the layer @someone", commitSha: "b".repeat(40), mergedAt: null },
+    ]);
+    expect(body).toContain("#2040");
+    expect(body).toContain("fix(app): bump value");
+    expect(body).toContain("#2041");
+    expect(body).not.toContain("2026-12-29");
+    expect(body).not.toContain("@someone");
+    expect(selectBackportQueuedIssue([
+      { number: 9, title: "other", state: "open" },
+      { number: 5, title: BACKPORT_QUEUED_ISSUE_TITLE, state: "closed" },
+      { number: 3, title: BACKPORT_QUEUED_ISSUE_TITLE, state: "open" },
+      { number: 2, title: BACKPORT_QUEUED_ISSUE_TITLE, state: "open", pull_request: {} },
+    ])).toEqual({ number: 3, state: "open" });
+  });
+
+  test("a non-package fix says No package change and is not queued", async () => {
+    const fixture = await createFixtureRepo();
+    try {
+      const { work } = fixture;
+      const sha = await mergeFix(work, 2050, "app.ts");
+      const result = await mergedBackportStatus({
+        cwd: work, remote: "origin", mainRef: "origin/main",
+        commitSha: sha, prNumber: 2050, prTitle: "fix(app): docs only", openReleaseBranches: [],
+      });
+      expect(result).toMatchObject({ status: "ok", ok: true, state: "no-package", sentence: "No package change, no backport needed" });
+    } finally {
+      await rm(fixture.root, { recursive: true, force: true });
+    }
+  });
+
+  test("a fix counts as shipped when its merge commit, a package commit, or its note is in main", async () => {
+    // 1. The merge commit is in main and in a stable tag.
+    const mergeFixture = await createFixtureRepo();
+    try {
+      const { work } = mergeFixture;
+      const sha = await mergeFix(work, 2051);
+      await git(work, "checkout", "main");
+      await git(work, "merge", "--ff-only", "next");
+      await git(work, "push", "origin", "main");
+      await git(work, "tag", "v3.20.1", "HEAD");
+      const result = await mergedBackportStatus({
+        cwd: work, remote: "origin", mainRef: "origin/main",
+        commitSha: sha, prNumber: 2051, prTitle: "fix(app): bump value to 2051", openReleaseBranches: [],
+      });
+      expect(result).toMatchObject({ status: "ok", ok: true, state: "shipped", sentence: "Shipped in v3.20.1" });
+    } finally {
+      await rm(mergeFixture.root, { recursive: true, force: true });
+    }
+    // 2. Its own package-changing commit is cherry-picked into main.
+    const commitFixture = await createFixtureRepo();
+    try {
+      const { work } = commitFixture;
+      const sha = await mergeFix(work, 2052);
+      const own = (await git(work, "rev-list", "--no-merges", `${sha}^1..${sha}`)).split("\n")[0]!;
+      await git(work, "checkout", "main");
+      await git(work, "cherry-pick", "-x", own);
+      await git(work, "push", "origin", "main");
+      await git(work, "tag", "v3.20.1", "HEAD");
+      const result = await mergedBackportStatus({
+        cwd: work, remote: "origin", mainRef: "origin/main",
+        commitSha: sha, prNumber: 2052, prTitle: "fix(app): bump value to 2052", openReleaseBranches: [],
+      });
+      expect(result).toMatchObject({ status: "ok", ok: true, state: "shipped", sentence: "Shipped in v3.20.1" });
+    } finally {
+      await rm(commitFixture.root, { recursive: true, force: true });
+    }
+    // 3. Only its changelog note stands in main.
+    const noteFixture = await createFixtureRepo();
+    try {
+      const { work } = noteFixture;
+      const sha = await mergeFix(work, 2053);
+      await git(work, "checkout", "main");
+      const changelog = await readFile(join(work, "CHANGELOG.md"), "utf8");
+      const section = `## [3.20.1] - 2026-12-22\n\n### Fixed\n- **Button**: fix value (#2053)\n\n`;
+      await writeFile(join(work, "CHANGELOG.md"), changelog.replace("## [Unreleased]\n\n", `## [Unreleased]\n\n${section}`));
+      await git(work, "add", "CHANGELOG.md");
+      await git(work, "commit", "-m", "release: 3.20.1 notes");
+      await git(work, "push", "origin", "main");
+      await git(work, "tag", "v3.20.1", "HEAD");
+      const result = await mergedBackportStatus({
+        cwd: work, remote: "origin", mainRef: "origin/main",
+        commitSha: sha, prNumber: 2053, prTitle: "fix(app): bump value to 2053", openReleaseBranches: [],
+      });
+      expect(result).toMatchObject({ status: "ok", ok: true, state: "shipped", sentence: "Shipped in v3.20.1" });
+    } finally {
+      await rm(noteFixture.root, { recursive: true, force: true });
+    }
+  });
+
+  test("backport concurrency gives each merged pull request its own group and the scheduled run a fixed one", async () => {
+    const { YAML } = Bun as unknown as { YAML: { parse(text: string): unknown } };
+    const wf = YAML.parse(await Bun.file(".github/workflows/backport.yml").text()) as {
+      concurrency: { group?: string; "cancel-in-progress"?: boolean; queue?: string };
+    };
+    expect(wf.concurrency["cancel-in-progress"]).toBe(false);
+    expect(wf.concurrency.queue).toBeUndefined();
+    const group = wf.concurrency.group ?? "";
+    const forEvent = (event: { pull_request?: { number?: number } } | undefined) =>
+      group.replace(/\$\{\{\s*github\.event\.pull_request\.number\s*\|\|\s*'queued'\s*\}\}/g, String(event?.pull_request?.number ?? "queued"));
+    expect(forEvent({ pull_request: { number: 2501 } })).toBe("material-backport-2501");
+    expect(forEvent({ pull_request: { number: 2502 } })).toBe("material-backport-2502");
+    expect(forEvent(undefined)).toBe("material-backport-queued");
+    expect(forEvent({})).toBe("material-backport-queued");
+  });
+
+  test("backport workflow runs the queued reminder on a schedule", async () => {
+    const { YAML } = Bun as unknown as { YAML: { parse(text: string): unknown } };
+    const wf = YAML.parse(await Bun.file(".github/workflows/backport.yml").text()) as {
+      on: { schedule?: { cron: string }[]; workflow_dispatch?: unknown };
+      jobs: Record<string, { "timeout-minutes"?: number; permissions?: Record<string, string>; steps?: { run?: string }[] }>;
+    };
+    expect(wf.on.schedule?.length).toBeGreaterThan(0);
+    expect(wf.on.workflow_dispatch).toBeTruthy();
+    const queued = wf.jobs["backport-queued"];
+    expect(queued).toBeTruthy();
+    expect(queued?.["timeout-minutes"]).toBeGreaterThanOrEqual(5);
+    expect(queued?.permissions).toMatchObject({ contents: "read", issues: "write", "pull-requests": "read" });
+    expect(queued?.steps?.some((step) => String(step.run ?? "").includes("bun scripts/release/backport.ts --queued-issue"))).toBe(true);
   });
 });

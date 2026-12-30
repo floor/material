@@ -52,10 +52,11 @@ const setRange = (c: SliderComponent, low: number, high: number): void => {
 
 /**
  * `aria-label` on the host names the handles, with the factory's "minimum"
- * and "maximum" on a range. The visible label is the fallback.
+ * and "maximum" on a range. The visible label is the fallback, also for an
+ * empty attribute.
  */
 const nameHandles = (c: SliderComponent, host: HTMLElement): void => {
-  const name = host.getAttribute("aria-label") ?? c.getLabel();
+  const name = host.getAttribute("aria-label") || c.getLabel();
   const handles = c.element.querySelectorAll<HTMLElement>('[role="slider"]');
   handles.forEach((handle, i) => {
     const text = name && handles.length > 1 ? `${name} ${i ? "maximum" : "minimum"}` : name;
@@ -174,11 +175,23 @@ const sliderSpec = {
     },
     events: ["input", "change"],
     state: (c) => [c.getValue(), c.getSecondValue()].filter((v) => v !== null).join(" "),
+    acceptsState: (_host, c, state) => {
+      if (!c) return true;
+      if (typeof state !== "string") return false;
+      const parts = state.split(" ");
+      const range = c.getSecondValue() !== null;
+      if (parts.length !== (range ? 2 : 1)) return false;
+      const ends = parts.map((part) => (part !== "" && part.trim() === part ? Number(part) : NaN));
+      return !ends.some((end) => !Number.isFinite(end));
+    },
     restore: (c, state) => {
-      const [low, high] = state.split(" ").map(Number);
-      if (!Number.isFinite(low)) return;
-      if (c.getSecondValue() !== null && Number.isFinite(high)) setRange(c, low, high);
-      else c.setValue(low, false);
+      const parts = state.split(" ");
+      const range = c.getSecondValue() !== null;
+      if (parts.length !== (range ? 2 : 1)) return;
+      const ends = parts.map((part) => (part !== "" && part.trim() === part ? Number(part) : NaN));
+      if (ends.some((end) => !Number.isFinite(end))) return;
+      if (range) setRange(c, ends[0], ends[1]);
+      else c.setValue(ends[0], false);
     },
     disable: (c, disabled) => void (disabled ? c.disable() : c.enable()),
   },

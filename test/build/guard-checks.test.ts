@@ -298,7 +298,7 @@ describe("scripts/guard-checks.ts", () => {
     }
   });
 
-  test("CLI pins changelog and matrix checks to the resolved comparison commits", () => {
+  test("CLI pins changelog and matrix checks to the resolved comparison commits", async () => {
     const repo = mkdtempSync(join(tmpdir(), "guard-changelog-"));
     const git = (...args: string[]): string => {
       const result = Bun.spawnSync(["git", "-C", repo, ...args], { stdout: "pipe", stderr: "pipe" });
@@ -322,21 +322,24 @@ describe("scripts/guard-checks.ts", () => {
       git("add", "src/source.ts");
       git("commit", "--quiet", "--no-gpg-sign", "-m", "Source");
       const source = git("rev-parse", "HEAD");
-      for (const [args, pinnedBase, branch, pinnedHead] of [
+      await Promise.all(([
         [["origin/next", docs], base, "next", docs],
         [[`${base}..${docs}`], base, "next", docs],
         [["origin/main", source], docs, "main", source],
         [[docs, source], docs, "main", source],
         [[`origin/main...${base}`], base, "main", base],
         [[source, source], source, "", source],
-      ] as const) {
-        const child = Bun.spawnSync(["bun", "scripts/guard-checks.ts", ...args], {
+      ] as const).map(async ([args, pinnedBase, branch, pinnedHead]) => {
+        const child = Bun.spawn(["bun", "scripts/guard-checks.ts", ...args], {
           env: { ...process.env, GIT_DIR: join(repo, ".git"), GIT_WORK_TREE: repo },
           stdout: "pipe",
           stderr: "pipe",
         });
-        expect(child.exitCode, child.stderr.toString()).toBe(0);
-        const commands = child.stdout.toString().split("\n").map(line => line.split("  # ")[0]);
+        const [stdout, stderr, exitCode] = await Promise.all([
+          new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited,
+        ]);
+        expect(exitCode, stderr).toBe(0);
+        const commands = stdout.split("\n").map(line => line.split("  # ")[0]);
         expect(commands.filter(line => line?.includes("changelog:check"))).toEqual([
           `CHANGELOG_BASE=${pinnedBase} CHANGELOG_BASE_REF=${branch} CHANGELOG_HEAD=${pinnedHead} bun run changelog:check`,
         ]);
@@ -345,7 +348,7 @@ describe("scripts/guard-checks.ts", () => {
             `MATRIX_BASE_SHA=${pinnedBase} bun run matrix:check`,
           ]);
         }
-      }
+      }));
     } finally {
       rmSync(repo, { recursive: true, force: true });
     }
@@ -1008,6 +1011,7 @@ describe("scripts/guard-checks.ts", () => {
     // A workflow entry uses the always-run reporter fixtures or falls back to
     // the core set and must already be named in the package.json list.
     const workflowHandling: Record<string, "reporter-fixtures" | "widen"> = {
+      "scripts/check-combined-stylesheet-pins.ts": "widen",
       "scripts/check-package-size.ts": "widen",
       "scripts/check-review-current.ts": "reporter-fixtures",
     };

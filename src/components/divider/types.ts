@@ -82,7 +82,8 @@ export interface DividerInset {
    * Sets custom inset values for the divider
    * 
    * Allows fine-grained control over inset spacing, overriding the default values
-   * applied by the variant. Only applies if variant is 'inset' or 'middle-inset'.
+   * applied by the variant. Pass null to restore a side's variant default;
+   * omit a value or pass undefined to leave that side unchanged.
    * 
    * @param insetStart - Start inset value in pixels (left for horizontal, top for vertical)
    * @param insetEnd - End inset value in pixels (right for horizontal, bottom for vertical)
@@ -95,7 +96,7 @@ export interface DividerInset {
    * divider.setInset(24, 8); // 24px from start, 8px from end
    * ```
    */
-  setInset(insetStart?: number, insetEnd?: number): this;
+  setInset(insetStart?: number | null, insetEnd?: number | null): this;
 }
 
 /** The style slice. See DividerOrientation for why these are split. */
