@@ -141,6 +141,18 @@ test("disabled toggles the group in place while keeping per-option disables", ()
   expect(inputs(host).map((item) => item.disabled)).toEqual([false, false, true]);
 });
 
+test("a radio added later follows the group as it is now", async () => {
+  for (const disabled of [true, false]) {
+    const host = create(disabled ? { disabled: "" } : {});
+    const root = group(host);
+    host.toggleAttribute("disabled", !disabled);
+    host.insertAdjacentHTML("beforeend", '<m-radio value="xl">Extra large</m-radio>');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(group(host)).toBe(root);
+    expect(input(host, "xl").disabled).toBe(!disabled);
+  }
+});
+
 test("required sets and clears the group and native input flags in place", () => {
   const plain = create();
   expect(group(plain).hasAttribute("aria-required")).toBe(false);

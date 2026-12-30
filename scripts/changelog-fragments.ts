@@ -873,7 +873,14 @@ async function checkCommand(): Promise<void> {
   const base = process.env.CHANGELOG_BASE ?? "origin/main";
   const branch = process.env.GITHUB_HEAD_REF ?? (await git(["rev-parse", "--abbrev-ref", "HEAD"])).trim();
   const head = process.env.CHANGELOG_HEAD ?? "HEAD";
-  const changes = parseNameStatus(await git(["diff", "--name-status", "-z", base, head]));
+  // The pull request's own changes start at the merge base. Diffing the base
+  // tip against a head that branched earlier would blame the pull request for
+  // CHANGELOG.md and src/ that landed on the base afterwards.
+  const mergeBase = (await git(["merge-base", base, head], { allowExitOne: true })).trim();
+  if (mergeBase === "") {
+    throw new Error(`changelog:check: no merge base between ${base} and ${head}`);
+  }
+  const changes = parseNameStatus(await git(["diff", "--name-status", "-z", mergeBase, head]));
   const touched = touchedPaths(changes);
   const changelogChanged = touched.includes("CHANGELOG.md") && !isChangelogStyleBranch(branch);
   const resolutionPrefix = "Merge-resolution: ";

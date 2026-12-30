@@ -355,12 +355,14 @@ Releases are published by GitHub Actions with npm trusted publishing
 
 Install the stable release with `npm install material`.
 
-A change to a source file moves the pinned hash of what it builds to
-(`payloads` in `scripts/fixtures/sass-config-baseline.json`), and the package
-job fails until the pin holds the new hash. Build, then run `bun run pins:update`
-before pushing: it writes the pins that moved and prints each one, so the change
-and its pins go up together and get green in one CI run. `bun run pins:check`
-prints them without writing. The package job stays the gate.
+A change to a source file may move the hash of what it builds to. The package
+job compares those hashes with the build of the pull request's own base commit
+and lists every changed, added and removed file. Nothing is committed for that
+list. The check is red when payloads move and no build input changed (`src/`,
+the scripts the build loads, `tsconfig.json`, `package.json`, `bun.lock`),
+or when a build is missing or incomplete. A packed preview that sets
+`MTRL_PACKAGE_TARBALL` and has no base build skips only that comparison;
+the full CI of that commit made it. The package job stays the gate.
 
 Release candidates, the nightly main build and the tagged release verifier check
 `styles.css`, `elements/styles.js`, expanded Sass main and compressed Sass main.
@@ -468,7 +470,6 @@ stylesheets. Regenerate the pins from the resolved tree before committing.
 
 ```sh
 bun run build
-bun run pins:update
 bun run pins:update --combined
 bun run combined-stylesheet-pins:check
 git diff -- scripts/fixtures/sass-config-baseline.json
@@ -506,7 +507,9 @@ As the project owner put it on 12 December 2026, “if we wait a week, we have f
 4. An outside pull request requires green GitHub CI at the exact head and approvals from
    three labs other than the author's at the exact commit. A lab that authored a commit on
    the branch cannot count toward those three. We bring in another reviewer if needed.
-   A new push starts another review.
+   A new push starts another review. When merging that exact head into the current tip of
+   `next` leaves the tip's tree unchanged, `three-lab-review` succeeds because the code is
+   already in `next` and was reviewed there; green CI at the exact head is still required.
 5. If a design question or a failing check prevents a merge, we explain the blocker and the
    next step.
 
@@ -565,7 +568,8 @@ and collaborators follow the regular review process regardless of the head repos
 All other pull requests follow the outside process.
 
 On outside pull requests, `merge-evidence` verifies green `pull_request`-event CI
-for the exact head. A commit needs an `Agent:` trailer when either its author or
-committer uses a project account, or when its message contains an `Agent:` line.
-The final trailer paragraph must contain one `Agent:` entry. A trailing Git
-cherry-pick note is ignored. Use an e-mail that is linked to your account.
+for the exact head. Project-account commits require a terminal `Agent: <model> · <role>`
+trailer; on outside contributors' commits, a free-form `Agent:` line is noted rather
+than refused, and if it names a known model or vendor that lab counts as an author lab
+and cannot approve. A trailing Git cherry-pick note is ignored. Use an e-mail that is
+linked to your account.

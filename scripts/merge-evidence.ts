@@ -9,10 +9,12 @@ import {
   isIgnoredCiLabelRun,
   isOutsidePullRequest,
   isTeamCommit,
+  labsNamedInFreeformAgent,
   listOpenPulls,
   matchesPullRequestRun,
   otherOpenPullsAtHead,
   readCommitAgentTrailer,
+  readFreeformAgentLines,
   requiresOutsideCommitTrailer,
   type JobSummary,
   type OpenPullHead,
@@ -34,7 +36,8 @@ import {
   selectionRequiresFullGroups,
 } from "./ci-checks";
 import { PACKAGE_CHECKS } from "./package-job-checks";
-import { classifyReleasePr, isPackageJsonVersionOnly } from "./release-scope";
+import { classifyReleasePr, isLibraryFile, isPackageJsonVersionOnly } from "./release-scope";
+import { UNDECIDED_BACKPORT_LABEL, backportLabelDecided, isFixTitle } from "./release/backport-label";
 import {
   attributeHistoryOnlySync,
   parseHistorySyncDeclaration,
@@ -356,8 +359,8 @@ type GateLogRules = {
   signature?: string;
 };
 
-const CI_WORKFLOW_NAME = "CI";
 const CI_WORKFLOW_PATH = ".github/workflows/ci.yml";
+const CI_WORKFLOW_EVENTS = new Set(["pull_request", "push", "merge_group", "workflow_dispatch"]);
 const AGENT_LINE = /^\s*(?:\*\*)?Agent:\s*(?:\*\*)?\s*(.+?)\s*$/mi;
 const APPROVE_LINE = /^\s*(?:[*_`~]+)?(?:approve[ds]?|sign(?:ed)?|lgtm)\b/i;
 const CHANGES_LINE = /^\s*(?:[*_`~]+)?(?:changes\s+(?:needed|requested)|request(?:ed)?\s+changes|blocking|blocked|do\s+not\s+merge|not\s+approved)\b/i;
@@ -390,15 +393,29 @@ export const isReleaseBotPr = (pull: Pull, repository: string): boolean =>
   pull.head.repo?.full_name === repository;
 
 /** Labs named by non-merge commits' terminal Agent trailers, in commit order. */
-export const authorLabs = (commits: Commit[], rules: MergeEvidenceRules, headRef?: string): string[] => {
+export const authorLabs = (commits: Commit[], rules: MergeEvidenceRules, headRef?: string, outsidePr = false): string[] => {
   const labs: string[] = [];
+  const addLab = (lab: string | null) => {
+    if (lab && !labs.includes(lab)) labs.push(lab);
+  };
   for (const commit of commits) {
     if ((commit.parents?.length ?? 0) > 1) continue;
     if (isVerifiedReleaseBotCommit(commit, headRef)) continue;
     const model = readCommitAgentTrailer(commit.commit?.message);
-    if (!model) continue;
-    const lab = labOf(model, rules);
-    if (lab && !labs.includes(lab)) labs.push(lab);
+    if (model) {
+      const lab = labOf(model, rules);
+      if (lab) {
+        addLab(lab);
+      } else if (outsidePr && !isTeamCommit(commit)) {
+        for (const named of labsNamedInFreeformAgent(model)) addLab(named);
+      }
+      continue;
+    }
+    if (outsidePr && !isTeamCommit(commit)) {
+      for (const value of readFreeformAgentLines(commit.commit?.message)) {
+        for (const named of labsNamedInFreeformAgent(value)) addLab(named);
+      }
+    }
   }
   return labs;
 };
@@ -811,6 +828,13 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
 
   if (pull.state !== "open") refused.push(`PR is ${pull.state}, not open`);
   if (pull.draft) missing.push("PR is a draft");
+  if (pull.state === "open" && pull.base.ref === "next" && isFixTitle(pull.title ?? "")) {
+    const pullLabels = (pull.labels ?? []).map(label => label.name ?? "").filter(Boolean);
+    const outside = isOutsidePullRequest(pull, rules.repository);
+    if (!outside && !backportLabelDecided(pullLabels) && changedFiles.some(file => isLibraryFile(file))) {
+      missing.push(UNDECIDED_BACKPORT_LABEL);
+    }
+  }
   const releaseBase = RELEASE_HEAD_RE.test(pull.base.ref);
   const gatedBase = isGatedBase(pull.base.ref, rules);
   if (!gatedBase) missing.push(`base ${pull.base.ref} is not a gated base`);
@@ -863,7 +887,7 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
     .filter(event => event.verdict === "changes")
     .map(event => event.lab)
     .sort();
-  const authors = authorLabs(commits, rules, pull.head.ref);
+  const authors = authorLabs(commits, rules, pull.head.ref, outsidePr);
   const notes: string[] = [];
   const hasVerifiedBotCommit = commits.some(commit => isVerifiedReleaseBotCommit(commit, pull.head.ref));
   let unattributedCommits = 0;
@@ -892,13 +916,22 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
     if (model !== null) {
       if (!labOf(model, rules)) {
         if (outsidePr && !teamCommit) {
-          const note = `commit ${commit.sha.slice(0, 12)} has unrecognized Agent trailer ${JSON.stringify(model)} (lab unknown)`;
+          const named = labsNamedInFreeformAgent(model);
+          const note = named.length > 0
+            ? `commit ${commit.sha.slice(0, 12)} has Agent trailer ${JSON.stringify(model)} (author lab: ${named.join(", ")})`
+            : `commit ${commit.sha.slice(0, 12)} has unrecognized Agent trailer ${JSON.stringify(model)} (lab unknown)`;
           notes.push(note);
           console.log(`merge-evidence: note: ${note}`);
           continue;
         }
         if (!outsidePr && !teamCommit && await isCarriedOutsideSha(commit.sha)) {
-          const note = `carried commit ${commit.sha.slice(0, 12)} has unrecognized Agent trailer ${JSON.stringify(model)} (lab unknown; requires 2 distinct lab approvals)`;
+          const named = labsNamedInFreeformAgent(model);
+          for (const lab of named) {
+            if (!authors.includes(lab)) authors.push(lab);
+          }
+          const note = named.length > 0
+            ? `carried commit ${commit.sha.slice(0, 12)} has Agent trailer ${JSON.stringify(model)} (author lab: ${named.join(", ")}; requires 2 distinct lab approvals)`
+            : `carried commit ${commit.sha.slice(0, 12)} has unrecognized Agent trailer ${JSON.stringify(model)} (lab unknown; requires 2 distinct lab approvals)`;
           notes.push(note);
           console.log(`merge-evidence: note: ${note}`);
           hasCarriedOutsideCommit = true;
@@ -909,14 +942,37 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
       }
       continue;
     }
+    if (outsidePr && !teamCommit) {
+      const freeform = readFreeformAgentLines(commit.commit?.message);
+      if (freeform.length > 0) {
+        const named = [...new Set(freeform.flatMap(labsNamedInFreeformAgent))];
+        const note = named.length > 0
+          ? `commit ${commit.sha.slice(0, 12)} has free-form Agent line ${JSON.stringify(freeform.join("; "))} (author lab: ${named.join(", ")})`
+          : `commit ${commit.sha.slice(0, 12)} has free-form Agent line ${JSON.stringify(freeform.join("; "))} (lab unknown)`;
+        notes.push(note);
+        console.log(`merge-evidence: note: ${note}`);
+      }
+      continue;
+    }
+    if (!outsidePr && !teamCommit && await isCarriedOutsideSha(commit.sha)) {
+      const freeform = readFreeformAgentLines(commit.commit?.message);
+      if (freeform.length > 0) {
+        const named = [...new Set(freeform.flatMap(labsNamedInFreeformAgent))];
+        for (const lab of named) {
+          if (!authors.includes(lab)) authors.push(lab);
+        }
+        const note = named.length > 0
+          ? `carried commit ${commit.sha.slice(0, 12)} has free-form Agent line ${JSON.stringify(freeform.join("; "))} (author lab: ${named.join(", ")}; requires 2 distinct lab approvals)`
+          : `carried commit ${commit.sha.slice(0, 12)} has free-form Agent line ${JSON.stringify(freeform.join("; "))} (lab unknown; requires 2 distinct lab approvals)`;
+        notes.push(note);
+        console.log(`merge-evidence: note: ${note}`);
+      }
+      hasCarriedOutsideCommit = true;
+      continue;
+    }
     if (requiresOutsideCommitTrailer(commit)) {
       unattributedCommits++;
       refused.push(`commit ${commit.sha.slice(0, 12)} has no terminal Agent trailer`);
-      continue;
-    }
-    if (outsidePr) continue;
-    if (await isCarriedOutsideSha(commit.sha)) {
-      hasCarriedOutsideCommit = true;
       continue;
     }
     unattributedCommits++;
@@ -1190,8 +1246,10 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
         if (!run) {
           (transient ? missing : refused).push(`named full CI run ${id} could not be read${transient ? "" : " (not found)"}`);
           pendingHeaderFullCi ||= transient && headerFullCiIds.has(id);
-        } else if (run.name !== CI_WORKFLOW_NAME || run.path !== CI_WORKFLOW_PATH) {
-          refused.push(`named full CI run ${id} is workflow ${JSON.stringify(run.name ?? "unknown")}, not the CI workflow`);
+        } else if (run.path !== CI_WORKFLOW_PATH) {
+          refused.push(`named full CI run ${id} is workflow ${JSON.stringify(run.path ?? run.name ?? "unknown")}, not the CI workflow`);
+        } else if (typeof run.event !== "string" || !CI_WORKFLOW_EVENTS.has(run.event)) {
+          refused.push(`named full CI run ${id} has event ${JSON.stringify(run.event ?? "missing")}, not a CI build event`);
         } else if (run.head_sha !== head) {
           refused.push(`named full CI run ${id} is for ${run.head_sha.slice(0, 12)}, not head ${head.slice(0, 12)}`);
         } else if (run.status !== "completed") {
@@ -1205,6 +1263,17 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
             (jobsDeferred ? missing : refused).push(`named full CI run ${id} jobs could not be read${jobsDeferred ? "" : " (not found)"}`);
             pendingHeaderFullCi ||= jobsDeferred && headerFullCiIds.has(id);
           } else {
+            if (run.event === "workflow_dispatch") {
+              const nightlyJob = jobs.find(job => job.name === "nightly-issue");
+              if (!nightlyJob) {
+                refused.push(`named full CI run ${id} (workflow_dispatch) is missing the nightly-issue job required to prove it is not a nightly run`);
+                continue;
+              }
+              if (nightlyJob.conclusion !== "skipped") {
+                refused.push(`named full CI run ${id} (workflow_dispatch) ran nightly-issue (${nightlyJob.conclusion ?? "none"}), so it tested nightly next instead of head ${head.slice(0, 12)}`);
+                continue;
+              }
+            }
             const badFamilies = pull.base.ref === "main"
               ? (coverageUnavailable && !packageEvidenceInvalid ? [] : checkPublishJobs(jobs, releaseType ?? "minor"))
               : checkRequiredJobs(jobs);
@@ -1337,6 +1406,7 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
 const pendingLabel = (gap: string): string => {
   if (gap === "no gate log v1 comment on the PR at this head") return "gate log v1 at this head";
   if (gap === "PR is a draft") return "draft PR to be marked ready";
+  if (gap === "backport label is undecided") return "backport label";
   const signMatch = /^cross-lab signatures at head \((fast|core) lane\): need (\d+) distinct lab\(s\), have (\d+)/.exec(gap);
   if (signMatch) {
     const lane = signMatch[1]!;

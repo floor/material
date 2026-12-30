@@ -148,6 +148,36 @@ export function readCommitAgentTrailer(message: string | null | undefined): stri
   return /^(.+?)\s*·\s*[a-z0-9-]+$/i.exec(value)?.[1]?.trim() ?? null;
 }
 
+const FREEFORM_AGENT_LABS: ReadonlyArray<readonly [string, RegExp]> = [
+  ["openai", /\b(?:openai|gpt|chatgpt|codex)(?:\d+(?:[.-]\d+)*)?\b/i],
+  ["anthropic", /\b(?:anthropic|claude)(?:\d+(?:[.-]\d+)*)?\b/i],
+  ["google", /\b(?:google|gemini)(?:\d+(?:[.-]\d+)*)?\b/i],
+  ["xai", /\b(?:xai|grok)(?:\d+(?:[.-]\d+)*)?\b/i],
+  ["deepseek", /\bdeepseek(?:\d+(?:[.-]\d+)*)?\b/i],
+  ["mistral", /\bmistral(?:\d+(?:[.-]\d+)*)?\b/i],
+  ["moonshot", /\b(?:moonshot|kimi)(?:\d+(?:[.-]\d+)*)?\b/i],
+  ["zhipu", /\b(?:zhipu|glm)(?:\d+(?:[.-]\d+)*)?\b/i],
+];
+
+/** Read any free-form `Agent:` line values from a commit message. */
+export function readFreeformAgentLines(message: string | null | undefined): string[] {
+  const values: string[] = [];
+  for (const line of (message ?? "").split(/\r?\n/)) {
+    const match = /^Agent:[ \t]*(\S.*)$/i.exec(line.trim());
+    if (match?.[1]) values.push(match[1].trim());
+  }
+  return values;
+}
+
+/** Labs named by known vendor or model words inside a free-form `Agent:` line. */
+export function labsNamedInFreeformAgent(text: string): string[] {
+  const labs: string[] = [];
+  for (const [lab, pattern] of FREEFORM_AGENT_LABS) {
+    if (pattern.test(text) && !labs.includes(lab)) labs.push(lab);
+  }
+  return labs;
+}
+
 export interface OpenPullHead {
   number: number;
   state: string;

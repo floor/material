@@ -1983,7 +1983,7 @@ describe("merge evidence", () => {
     expect(mixedCommitter.ok).toBe(false);
     expect(mixedCommitter.gaps.join("\n")).toMatch(/222222222222.*Agent trailer/i);
 
-    // (2) Outside commit carrying a non-terminal Agent: line -> fails.
+    // (2) Outside commit carrying a non-terminal/free-form Agent: line -> noted, never refused.
     const strayAgent = await verifyEvidence(input({
       pull: outsidePull,
       changedFiles: FAST_FILES,
@@ -1991,9 +1991,16 @@ describe("merge evidence", () => {
       comments: [],
       reviews: [],
       headRuns: [matchingForkCiRun],
+      jobOverride: {
+        "12345678": [
+          ...fixture.jobs["12345678"],
+          { name: "changes", status: "completed", conclusion: "success" },
+          { name: "ci-ok", status: "completed", conclusion: "success" },
+        ],
+      },
     }));
-    expect(strayAgent.ok).toBe(false);
-    expect(strayAgent.gaps.join("\n")).toMatch(/333333333333.*Agent trailer/i);
+    expect(strayAgent.ok, strayAgent.gaps.join("\n")).toBe(true);
+    expect((strayAgent.notes ?? []).join("\n")).toMatch(/333333333333.*free-form Agent line/i);
 
     // (2) Maintainer follow-up without Agent trailer -> fails.
     const missingOurTrailer = await verifyEvidence(input({
@@ -2018,7 +2025,13 @@ describe("merge evidence", () => {
       comments: [],
       reviews: [],
       headRuns: [matchingForkCiRun],
-      jobOverride: { "12345678": [...fixture.jobs["12345678"], ...ciVerdict] },
+      jobOverride: {
+        "12345678": [
+          ...fixture.jobs["12345678"],
+          { name: "changes", status: "completed", conclusion: "success" },
+          { name: "ci-ok", status: "completed", conclusion: "success" },
+        ],
+      },
     }));
     expect(unlinked.ok, unlinked.gaps.join("\n")).toBe(true);
 
@@ -2079,7 +2092,13 @@ describe("merge evidence", () => {
       comments: [],
       reviews: [],
       headRuns: [matchingForkCiRun],
-      jobOverride: { "12345678": [...fixture.jobs["12345678"], ...ciVerdict] },
+      jobOverride: {
+        "12345678": [
+          ...fixture.jobs["12345678"],
+          { name: "changes", status: "completed", conclusion: "success" },
+          { name: "ci-ok", status: "completed", conclusion: "success" },
+        ],
+      },
     }));
     expect(mixedPass.ok, mixedPass.gaps.join("\n")).toBe(true);
     expect(mixedPass.authorLabs).toEqual(["google"]);
@@ -2118,7 +2137,7 @@ describe("merge evidence", () => {
       commit: { message },
     });
 
-    // 1. Exact #2375 line on an outside PR: never refused, neutral note, lab unknown.
+    // 1. Exact #2375 line on an outside PR: never refused, neutral note, names OpenAI/GPT so openai counts as an author lab.
     const commit2375 = makeOutsideCommit(
       "fix(chip): trim gap\n\nAgent: OpenAI GPT (version not exposed) · effort not exposed · contributor",
       "7".repeat(40),
@@ -2130,11 +2149,17 @@ describe("merge evidence", () => {
       comments: [],
       reviews: [],
       headRuns: [matchingForkCiRun],
-      jobOverride: { "12345678": [...fixture.jobs["12345678"], ...ciVerdict] },
+      jobOverride: {
+        "12345678": [
+          ...fixture.jobs["12345678"],
+          { name: "changes", status: "completed", conclusion: "success" },
+          { name: "ci-ok", status: "completed", conclusion: "success" },
+        ],
+      },
     }));
     expect(pr2375.ok, pr2375.gaps.join("\n")).toBe(true);
-    expect(pr2375.authorLabs).toEqual([]);
-    expect((pr2375.notes ?? []).join("\n")).toContain("lab unknown");
+    expect(pr2375.authorLabs).toEqual(["openai"]);
+    expect((pr2375.notes ?? []).join("\n")).toContain("author lab: openai");
 
     // 2. Unknown outside model name on an outside PR: never refused, neutral note, lab unknown.
     const unknownOutside = await verifyEvidence(input({
@@ -2144,7 +2169,13 @@ describe("merge evidence", () => {
       comments: [],
       reviews: [],
       headRuns: [matchingForkCiRun],
-      jobOverride: { "12345678": [...fixture.jobs["12345678"], ...ciVerdict] },
+      jobOverride: {
+        "12345678": [
+          ...fixture.jobs["12345678"],
+          { name: "changes", status: "completed", conclusion: "success" },
+          { name: "ci-ok", status: "completed", conclusion: "success" },
+        ],
+      },
     }));
     expect(unknownOutside.ok, unknownOutside.gaps.join("\n")).toBe(true);
     expect(unknownOutside.authorLabs).toEqual([]);
@@ -2180,7 +2211,7 @@ describe("merge evidence", () => {
 
     const twoDistinctLabs = await verifyEvidence(carriedInput([fastGate, geminiSign1, grokSign]));
     expect(twoDistinctLabs.ok, twoDistinctLabs.gaps.join("\n")).toBe(true);
-    expect((twoDistinctLabs.notes ?? []).join("\n")).toContain("lab unknown");
+    expect((twoDistinctLabs.notes ?? []).join("\n")).toContain("author lab: openai");
 
     // 4. One of OUR commits with an unknown name = refused.
     const unknownInternal = await verifyEvidence(input({
@@ -2209,7 +2240,13 @@ describe("merge evidence", () => {
       comments: [],
       reviews: [],
       headRuns: [matchingForkCiRun],
-      jobOverride: { "12345678": [...fixture.jobs["12345678"], ...ciVerdict] },
+      jobOverride: {
+        "12345678": [
+          ...fixture.jobs["12345678"],
+          { name: "changes", status: "completed", conclusion: "success" },
+          { name: "ci-ok", status: "completed", conclusion: "success" },
+        ],
+      },
     }));
     expect(unknownTeamOnOutside.ok).toBe(false);
     expect(unknownTeamOnOutside.refused.join("\n")).toMatch(/unrecognized Agent trailer/i);
@@ -2232,7 +2269,13 @@ describe("merge evidence", () => {
       comments: [],
       reviews: [],
       headRuns: [matchingForkCiRun],
-      jobOverride: { "12345678": [...fixture.jobs["12345678"], ...ciVerdict] },
+      jobOverride: {
+        "12345678": [
+          ...fixture.jobs["12345678"],
+          { name: "changes", status: "completed", conclusion: "success" },
+          { name: "ci-ok", status: "completed", conclusion: "success" },
+        ],
+      },
     }));
     expect(missingLoginsTeamName.ok).toBe(false);
     expect(missingLoginsTeamName.refused.join("\n")).toMatch(/unrecognized Agent trailer/i);
@@ -2254,7 +2297,13 @@ describe("merge evidence", () => {
       comments: [],
       reviews: [],
       headRuns: [matchingForkCiRun],
-      jobOverride: { "12345678": [...fixture.jobs["12345678"], ...ciVerdict] },
+      jobOverride: {
+        "12345678": [
+          ...fixture.jobs["12345678"],
+          { name: "changes", status: "completed", conclusion: "success" },
+          { name: "ci-ok", status: "completed", conclusion: "success" },
+        ],
+      },
     }));
     expect(missingLoginsContributorName.ok, missingLoginsContributorName.gaps.join("\n")).toBe(true);
     expect((missingLoginsContributorName.notes ?? []).join("\n")).toContain("lab unknown");
@@ -2278,7 +2327,13 @@ describe("merge evidence", () => {
       comments: [],
       reviews: [],
       headRuns: [matchingForkCiRun],
-      jobOverride: { "12345678": [...fixture.jobs["12345678"], ...ciVerdict] },
+      jobOverride: {
+        "12345678": [
+          ...fixture.jobs["12345678"],
+          { name: "changes", status: "completed", conclusion: "success" },
+          { name: "ci-ok", status: "completed", conclusion: "success" },
+        ],
+      },
     }));
     expect(teamServerOnOutside.ok).toBe(false);
     expect(teamServerOnOutside.refused.join("\n")).toMatch(/unrecognized Agent trailer/i);
@@ -2436,7 +2491,7 @@ describe("merge evidence", () => {
     }
   });
 
-  test("F9c. never accepts a team-authored, team-committed, or stray-Agent trailerless commit even with Carries #N and matching SHA", async () => {
+  test("F9c. never accepts a team-authored or team-committed trailerless commit even with Carries #N and matching SHA", async () => {
     const teamCommit = clone(fixture.commits[0]);
     const outsidePull = {
       number: 500,
@@ -2468,17 +2523,6 @@ describe("merge evidence", () => {
           commit: { message: "fix(button): team author without trailer" },
         },
         prefix: "aaaaaaaaaaaa",
-      },
-      {
-        label: "stray Agent line in body",
-        commit: {
-          sha: "b".repeat(40),
-          parents: [{ sha: "0".repeat(40) }],
-          author: { login: "alice-contributor" },
-          committer: { login: "alice-contributor" },
-          commit: { message: "fix(button): typo\n\nAgent: Mystery 1 · helper\n\nTrailing line" },
-        },
-        prefix: "bbbbbbbbbbbb",
       },
     ];
     for (const { label, commit, prefix } of cases) {
@@ -2605,7 +2649,7 @@ describe("merge evidence", () => {
           return Response.json({ number: 2353, state: "closed", pull_request: {} });
         }
         return defaultMockHandler({
-          pullResponses: () => Response.json({ ...clone(fixture.pull), title: "fix(chip): cherry-pick guard (#2353)", body: "" }),
+          pullResponses: () => Response.json({ ...clone(fixture.pull), title: "fix(chip): cherry-pick guard (#2353)", body: "", labels: [{ name: "no-backport" }] }),
           openPullsResponse: () => Response.json([clone(fixture.pull), { ...openOutside, body: "Fixes #2353" }]),
         })(req, url);
       },

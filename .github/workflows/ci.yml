@@ -68,15 +68,17 @@ permissions:
   contents: read
   actions: read
 
-# Pull request changes supersede the earlier run. The opening and full-ci
-# label events share a group and wait for an earlier run to finish, so changes
-# can check its result before scheduling the matrix. Unrelated labels and
-# non-PR runs use their own groups.
+# A new commit supersedes the earlier run. Opening and the full-ci label share
+# the pull request group and wait. Editing, reopening, unrelated labels and
+# non-PR runs use their own groups, so a run of the same commit is neither
+# cancelled nor thrown away.
+# https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency
 concurrency:
   group: >-
-    ${{ github.event_name == 'pull_request' && (github.event.action != 'labeled' || github.event.label.name == 'full-ci') &&
+    ${{ github.event_name == 'pull_request' && github.event.action != 'edited' && github.event.action != 'reopened' &&
+      (github.event.action != 'labeled' || github.event.label.name == 'full-ci') &&
       format('ci-pr-{0}', github.event.pull_request.number) || format('ci-run-{0}', github.run_id) }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action != 'opened' && github.event.action != 'labeled' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action == 'synchronize' }}
 
 jobs:
   # First. A pull request is classified from its diff against the base, with a
@@ -193,6 +195,29 @@ jobs:
             emit run_all true
             exit 0
           }
+          # Print both commit ids and both tree ids in every case, including
+          # when they differ or one cannot be read. A depth-1 checkout lists
+          # HEAD as shallow, so resolve the first parent by its commit id from
+          # `git cat-file -p HEAD` after fetching it.
+          parents=$(git cat-file -p HEAD | awk '/^parent / { n++ } END { print n+0 }')
+          first=$(git cat-file -p HEAD | awk '/^parent / { print $2; exit }')
+          if [ "$parents" -eq 2 ] && [ -n "$first" ] && ! git rev-parse --verify --quiet "${first}^{commit}" >/dev/null; then
+            git fetch --quiet --depth=1 origin "$first" || true
+          fi
+          head_commit=$(git rev-parse --verify HEAD 2>/dev/null || true)
+          first_commit=""
+          first_tree=""
+          if [ -n "$first" ]; then
+            first_commit=$(git rev-parse --verify "${first}^{commit}" 2>/dev/null || true)
+            if [ -n "$first_commit" ]; then
+              first_tree=$(git rev-parse --verify "${first_commit}^{tree}" 2>/dev/null || true)
+            fi
+          fi
+          head_tree=$(git rev-parse --verify 'HEAD^{tree}' 2>/dev/null || true)
+          echo "tested merge commit: ${head_commit:-unreadable}"
+          echo "first parent commit: ${first_commit:-unreadable}"
+          echo "tested merge tree: ${head_tree:-unreadable}"
+          echo "first parent tree: ${first_tree:-unreadable}"
           if [ "$EVENT_NAME" != "pull_request" ]; then
             echo "event $EVENT_NAME: no path filter"
             run_all_outputs
@@ -255,7 +280,7 @@ jobs:
             echo "file $file library=$hit_library checks=$hit_checks doc=$doc"
           done <<< "$names"
           if [ "$counted" -eq 0 ]; then
-            echo "empty diff: running the browser jobs"
+            echo "empty diff: the browser selection decides"
             checks=true
             docs_only=false
           fi
@@ -804,6 +829,9 @@ jobs:
       - name: Packed imports and size measurements
         run: bun run size:check
       - name: Public Sass entries compile from the packed package
+        env:
+          MTRL_SIZE_BASE: .size-release-base
+          MTRL_SIZE_BASE_SHA: ${{ steps.release.outputs.sha }}
         run: bun run styles-package:check
       - name: README examples, specifiers and links against the packed package
         run: bun run readme:check

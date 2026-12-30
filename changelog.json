@@ -1,30 +1,18 @@
 {
-  "version": "3.23.17",
+  "version": "3.23.22",
   "date": "2026-12-29",
   "entries": [
     {
       "type": "Fixed",
-      "component": "SSR",
-      "summary": "Solid and React preserve edits to text fields, checkboxes and selects during hydration. Later app writes still apply.",
-      "pr": 2358
+      "component": "Progress",
+      "summary": "An unknown initial `shape` normalizes to `flat`, and `setShape()` keeps the `mtrl-progress--wavy` class in sync.",
+      "pr": 2406
     },
     {
       "type": "Fixed",
-      "component": "Text field",
-      "summary": "Svelte hydration keeps edits made before mounting, including text and caret position, and updates the binding.",
-      "pr": 2355
-    },
-    {
-      "type": "Fixed",
-      "component": "Text field",
-      "summary": "Vue keeps text and the caret through hydration and updates the bound model once.",
-      "pr": 2357
-    },
-    {
-      "type": "Changed",
-      "component": "Components",
-      "summary": "Contributor workflows, tests and release tooling were updated; apart from the README, only the fixes change the package.",
-      "pr": 2441
+      "component": "Dialog",
+      "summary": "The browser check of the divider lines waits until the dialog is visible. The published package is unchanged.",
+      "pr": 2484
     }
   ]
 }

@@ -1,41 +1,23 @@
 #!/usr/bin/env bun
 // scripts/pins-update.ts
 //
-// Moves the per-file payload pins a change moves, from the local build, and
-// prints each one, so the pin edit is in the same push as the change and a
-// reviewer sees which files it touched:
+// Release preparation uses --combined to refresh the four aggregate pins:
 //
-//   bun run build && bun run pins:update
+//   bun run build && bun run pins:update --combined
 //
-// Release preparation uses --combined to refresh only the four aggregate
-// pins. Ordinary changes keep their per-file updates independent.
+// Per-file payload hashes are compared with the base build in the package
+// job (scripts/check-styles-package.ts). They are not stored in the fixture
+// and this command does not write them.
 //
-// The pins (`payloads` in scripts/fixtures/sass-config-baseline.json) hold one
-// hash for every default JS and CSS file the package ships. A change to a
-// source file moves the hash of what it builds to, and the package job
-// (scripts/check-styles-package.ts) fails until the pin holds the new one. An
-// author used to learn that hash from the failing job: one whole CI run spent
-// on every source change to read a value. A local build gives the same bytes.
-// The first time this was checked, every one of the 913 pinned hashes, and the
-// legacy bottom app bar entry's byte count, matched what CI had measured.
+// The ordinary run still measures the legacy bottom app bar entry and
+// reports its byte pin. Nothing is written by the ordinary run.
 //
-// CI's check is unchanged and stays the gate: a pin written from a build that
-// differs from CI's fails there exactly as a stale pin does.
-//
-// Nothing is written until every measurement has finished, and the fixture is
-// written once: a build that is missing or incomplete, or a bundle that fails,
-// leaves it as it was. A pinned file the build does not hold is refused, since
-// an incomplete build looks the same; `--remove` says the change deletes it.
-//
-// `--check` prints what would move and writes nothing; it exits 1 when a pin
-// is stale.
-import { mkdtemp, mkdir, readdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
+// `--check` prints the same report and writes nothing.
+import { mkdtemp, mkdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
-import { compatFiles } from "./build-compat";
-import { optionalStyleFiles } from "./optional-style-profiles";
-import { combinedStylesheetPayloads, stylesheetBaseline as FIXTURE, stylesheetPayloadDigest } from "./stylesheet-pins";
+import { hashDistPayloads, stylesheetBaseline as FIXTURE } from "./stylesheet-pins";
 
 const LEGACY_CHECK = "scripts/check-bottom-app-bar-toolbar.ts";
 
@@ -46,61 +28,6 @@ export interface MovedPin {
   /** The built file's hash; none for a pinned file the build no longer produces. */
   now?: string;
 }
-
-/**
- * The pins a build moves: a hash that changed, a file that is new, a file that
- * is gone. The two combined stylesheet payloads have their own check and their
- * own pins (scripts/check-combined-stylesheet-pins.ts). Only --combined
- * updates those hashes.
- */
-export const movedPins = (built: Record<string, string>, pinned: Record<string, string>): MovedPin[] => {
-  const moved: MovedPin[] = [];
-  for (const path of [...new Set([...Object.keys(pinned), ...Object.keys(built)])].sort()) {
-    const was = pinned[path];
-    const now = built[path];
-    if (was === now) continue;
-    if (was !== undefined && now !== undefined && combinedStylesheetPayloads.some((combined) => combined === path)) continue;
-    moved.push({ path, was, now });
-  }
-  return moved;
-};
-
-/**
- * The pins with the moves applied. A pin that moves keeps its line, so the
- * edit is the lines that moved and nothing else; a new file takes the line
- * before the first path that sorts after it.
- */
-export const applyMoves = (pinned: Record<string, string>, moved: MovedPin[]): Record<string, string> => {
-  const entries = Object.entries(pinned);
-  for (const { path, now } of moved) {
-    const at = entries.findIndex(([key]) => key === path);
-    if (now === undefined) {
-      if (at >= 0) entries.splice(at, 1);
-    } else if (at >= 0) {
-      entries[at] = [path, now];
-    } else {
-      const after = entries.findIndex(([key]) => key > path);
-      entries.splice(after < 0 ? entries.length : after, 0, [path, now]);
-    }
-  }
-  return Object.fromEntries(entries);
-};
-
-const builtPayloads = async (dist: string): Promise<Record<string, string>> => {
-  const optional = new Set<string>([...optionalStyleFiles, ...compatFiles]);
-  const payloads: Record<string, string> = {};
-  const walk = async (relative = ""): Promise<void> => {
-    for (const entry of await readdir(join(dist, relative), { withFileTypes: true })) {
-      const path = relative ? `${relative}/${entry.name}` : entry.name;
-      if (entry.isDirectory()) await walk(path);
-      else if (/\.(?:js|css)$/.test(path) && !optional.has(path)) {
-        payloads[path] = stylesheetPayloadDigest(await readFile(join(dist, path), "utf8"));
-      }
-    }
-  };
-  await walk();
-  return payloads;
-};
 
 /** The legacy bottom app bar entry's raw bytes, bundled as scripts/check-bottom-app-bar-toolbar.ts bundles it. */
 const legacyEntryBytes = async (root: string): Promise<number> => {
@@ -140,44 +67,35 @@ export interface PinsOptions {
 }
 
 /**
- * Measures everything, then writes: the fixture is touched once, at the end,
- * and only when the build held every pinned file (or the removals were asked
- * for) and the bundle was measured.
+ * Measures the build and the legacy entry. Per-file payload hashes are not
+ * written: the package job compares them with the base build.
  */
 export const updatePins = async (root: string, options: PinsOptions = {}): Promise<PinsResult> => {
+  void options.check;
+  void options.remove;
   const text = await readFile(join(root, FIXTURE), "utf8");
   const fixture = JSON.parse(text) as { payloads: Record<string, string> };
   const pinned = Object.keys(fixture.payloads).length;
   const stop = (problem: string, moved: MovedPin[] = []): PinsResult => ({ moved, pinned, written: false, problem });
 
-  let built: Record<string, string>;
-  try {
-    built = await builtPayloads(join(root, "dist"));
-  } catch {
+  const built = await hashDistPayloads(join(root, "dist"));
+  if (built === null) {
     return stop("there is no build to read: run `bun run build` first");
   }
-  const moved = movedPins(built, fixture.payloads);
-  const missing = moved.filter((pin) => pin.now === undefined);
-  if (missing.length && !options.remove) {
-    return stop(`the build does not hold ${missing.length} of the ${pinned} pinned files, so it is incomplete, or the change ` +
-      "deletes them: rebuild, or pass --remove if they are meant to go", moved);
+  if (Object.keys(built).length === 0) {
+    return stop("the build is incomplete");
   }
 
   let bytes: number;
   try {
     bytes = await (options.legacyBytes ?? legacyEntryBytes)(root);
   } catch (error) {
-    return stop(`the legacy bottom app bar entry could not be bundled from this build: ${error instanceof Error ? error.message : String(error)}`, moved);
+    return stop(`the legacy bottom app bar entry could not be bundled from this build: ${error instanceof Error ? error.message : String(error)}`);
   }
   const literal = /legacyAfter\.length === ([\d_]+)/.exec(await readFile(join(root, LEGACY_CHECK), "utf8"));
   const pinnedBytes = literal ? Number(literal[1]!.replace(/_/g, "")) : NaN;
 
-  const write = moved.length > 0 && !options.check;
-  if (write) {
-    fixture.payloads = applyMoves(fixture.payloads, moved);
-    await writeFile(join(root, FIXTURE), `${JSON.stringify(fixture, null, 2)}\n`);
-  }
-  return { moved, pinned, written: write, bytes, pinnedBytes };
+  return { moved: [], pinned, written: false, bytes, pinnedBytes };
 };
 
 export async function updateCombinedPins(root: string, check = false): Promise<boolean> {
@@ -206,21 +124,15 @@ if (import.meta.main) {
     process.exit(check && changed ? 1 : 0);
   }
   const result = await updatePins(process.cwd(), { check, remove: process.argv.includes("--remove") });
-  for (const { path, was, now } of result.moved) {
-    if (now === undefined) console.log(`- ${path}: not in the build (was ${was})`);
-    else if (was === undefined) console.log(`+ ${path}: ${now}`);
-    else console.log(`~ ${path}: ${was} -> ${now}`);
-  }
   if (result.problem) {
     console.error(`pins:update: nothing written: ${result.problem}.`);
     process.exit(1);
   }
-  console.log(`pins:update: ${result.moved.length} of ${result.pinned} payload pins ${check ? "would move" : "moved"}` +
-    `${result.written ? `; ${FIXTURE} written` : ""}.`);
+  console.log("pins:update: per-file payload hashes are compared with the base build; the fixture was not written.");
   // The byte pin is a literal in its check, beside the note of where it was
   // measured: report it, and leave the edit and its note to the author.
   const stale = result.bytes !== result.pinnedBytes;
   console.log(`pins:update: the legacy bottom app bar entry is ${result.bytes} raw bytes, pinned at ${result.pinnedBytes}` +
     (stale ? `: edit the pin and its note in ${LEGACY_CHECK}.` : "."));
-  if (check && (result.moved.length || stale)) process.exit(1);
+  if (check && stale) process.exit(1);
 }

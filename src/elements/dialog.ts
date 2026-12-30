@@ -167,7 +167,8 @@ const syncRegions = (host: HTMLElement, component: DialogElementComponent): void
   if (footer) footer.style.display = shown;
   const divider = element.querySelector<HTMLElement>(`.${PREFIX}-dialog__footer-divider`);
   if (divider) divider.style.display = shown;
-  const label = host.getAttribute("aria-label");
+  const aria = host.getAttribute("aria-label");
+  const label = aria?.trim() ? aria : null;
   if (label !== null) {
     element.setAttribute("aria-label", label);
     element.removeAttribute("aria-labelledby");
@@ -207,6 +208,7 @@ const dialogSpec = {
     headline: {
       type: "string",
       config: "headline",
+      global: false,
       update: (c, v, host) => {
         const headline = c.element.querySelector<HTMLSlotElement>('slot[name="headline"]');
         if (headline) headline.textContent = v === null ? "" : String(v);
@@ -222,6 +224,7 @@ const dialogSpec = {
     "footer-alignment": {
       type: "string",
       config: "footerAlignment",
+      global: false,
       update: (c, v) => {
         const footer = c.element.querySelector<HTMLElement>(`.${PREFIX}-dialog__footer`);
         if (footer) setFooterAlignment(footer, v);
