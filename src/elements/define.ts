@@ -519,6 +519,17 @@ const hasContent = (host: HTMLElement): boolean => {
   return false;
 };
 
+/** Whether the host has a text node child, even an empty or whitespace-only one. */
+const hasTextNode = (host: HTMLElement): boolean => {
+  for (let node = host.firstChild; node; node = node.nextSibling) {
+    if (node.nodeType === 3) return true;
+  }
+  return false;
+};
+
+/** A default slot takes empty text nodes, which hide its fallback; this name keeps them out. */
+const FALLBACK_SLOT_NAME = "__mtrl-fallback";
+
 /** @internal The server-rendered properties edited before the adapter took ownership. */
 export const hydrationEdits = new WeakMap<HTMLElement, readonly string[] | null>();
 const hydrationDefaults = new WeakMap<HTMLElement, readonly unknown[]>();
@@ -616,8 +627,12 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
         if (!host.#placeSlot(host.getAttribute(spec.slot.attribute) ?? "")) host.#rebuild(true);
       }
       // A slot that already exists is not rebuilt. Light DOM added or
-      // removed still changes whether the icon is the control's only name.
-      else if (host.#slot) host.#syncIcon();
+      // removed still changes whether the icon is the control's only name,
+      // and whether empty text must not hide the label fallback.
+      else if (host.#slot) {
+        host.#syncSlotName();
+        host.#syncIcon();
+      }
     }
 
     /** One parts walk for every instance: the host names the nodes it walks. */
@@ -709,6 +724,7 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
         // The slot's fallback text; place in place when the spec supports it, else rebuild.
         if (this.#slot) {
           this.#slot.textContent = next ?? "";
+          this.#syncSlotName();
           this.#syncIcon();
         } else if (next && !this.#placeSlot(next)) this.#rebuild(true);
         return;
@@ -833,8 +849,9 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
         // The factory places the slot where its text goes; the attribute is
         // the slot's fallback, shown when the element has no content.
         const text = this.getAttribute(spec.slot.attribute);
-        if (text || hasContent(this)) {
-          const slot = this.#createSlot(text ?? "");
+        const content = hasContent(this);
+        if (text || content) {
+          const slot = this.#createSlot(text ?? "", !content && hasTextNode(this));
           config[spec.slot.config] = slot;
           this.#slot = slot;
         }
@@ -850,9 +867,10 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
       return config;
     }
 
-    #createSlot(fallback: string): HTMLSlotElement {
+    #createSlot(fallback: string, fallbackOnly = false): HTMLSlotElement {
       const slot = document.createElement("slot");
       if (fallback) slot.textContent = fallback;
+      if (fallbackOnly) slot.setAttribute("name", FALLBACK_SLOT_NAME);
       // The factory reads the icon before this slot is in the shadow root.
       // The host's light DOM is what the slot will show.
       bindSlotHost(slot, this);
@@ -861,13 +879,29 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
 
     #placeSlot(fallback: string): boolean {
       if (!spec.slot?.place || !this.component || this.#slot) return false;
-      const slot = this.#createSlot(fallback);
+      const slot = this.#createSlot(fallback, !hasContent(this) && hasTextNode(this));
       spec.slot.place(this.component, slot);
       if (!this.component.element.contains(slot)) return false;
       this.#slot = slot;
       this.#syncIcon();
       if (slot.parentElement) this.#namePart(slot.parentElement);
       return true;
+    }
+
+    /**
+     * Empty or whitespace-only text nodes are assigned to a default slot and
+     * hide its fallback. While only those are present, give the slot an
+     * internal name so the fallback shows; when real content arrives (or the
+     * text is filled), make it the default slot again.
+     */
+    #syncSlotName(): void {
+      const slot = this.#slot;
+      if (!slot) return;
+      if (!hasContent(this) && hasTextNode(this)) {
+        if (slot.getAttribute("name") !== FALLBACK_SLOT_NAME) slot.setAttribute("name", FALLBACK_SLOT_NAME);
+      } else if (slot.getAttribute("name") === FALLBACK_SLOT_NAME) {
+        slot.removeAttribute("name");
+      }
     }
 
     /** The icon decoration, once a placed slot can see the host's light DOM. */
