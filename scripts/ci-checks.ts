@@ -211,7 +211,7 @@ export const GROUPS: readonly Group[] = [
   { group: "bottom-app-bar-toolbar", browsers: "chromium", checks: ["bottom-app-bar-toolbar:check"] },
   { group: "md2", browsers: "chromium webkit", checks: ["md2:check"] },
   { group: "button-profile", browsers: "chromium", checks: ["button-profile:check"] },
-  { group: "forced-colors-buttons", browsers: "chromium firefox webkit", checks: ["forced-colors-buttons:check"] },
+  { group: "forced-colors-buttons", browsers: "chromium firefox webkit", checks: ["forced-colors-buttons:check", "forced-colors-icon-button-states:check"] },
   { group: "forced-colors-edges", browsers: "chromium", checks: ["forced-colors-edges:check"] },
   { group: "forced-colors-edges-firefox", browsers: "firefox", checks: ["forced-colors-edges-firefox:check"] },
   { group: "forced-colors-control-states", browsers: "chromium firefox webkit", checks: ["forced-colors-state:check", "radio-pressed-state:check", "text-field-pressed-state:check", "checkbox-selected-outline:check"] },
