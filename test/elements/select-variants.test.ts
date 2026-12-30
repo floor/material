@@ -7,6 +7,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, test } from "bun:test
 import { JSDOM } from "jsdom";
 import { clearGlobalDefaults, setComponentDefaults } from "../../src/core/config/global";
 import { defineSelect, type SelectElement } from "../../src/elements/select";
+import type { SelectComponent } from "../../src/components/select/types";
 import { registerStyles } from "../../src/elements/styles";
 import { installGlobals } from "../dom-globals";
 
@@ -131,6 +132,49 @@ describe("select field ignores text-field defaults", () => {
     const field = input.closest(".mtrl-text-field") as HTMLElement;
     expectOneLine(field, input);
     expect(input.getAttribute("aria-autocomplete")).toBeNull();
+    host.remove();
+  });
+});
+
+const SVG = '<svg viewBox="0 0 24 24"><path d="M0 0h24v24H0z"/></svg>';
+
+const mountSelect = (): { host: SelectElement; component: SelectComponent } => {
+  const host = dom.window.document.createElement("m-select") as SelectElement;
+  host.setAttribute("label", "Fruit");
+  const option = dom.window.document.createElement("m-select-option");
+  option.setAttribute("value", "apple");
+  option.textContent = "Apple";
+  host.append(option);
+  dom.window.document.body.append(host);
+  return { host, component: (host as unknown as { component: SelectComponent }).component };
+};
+
+describe("m-select keeps the trailing click finishing step", () => {
+  test("calls onTrailingClick then a trailing listener", () => {
+    const calls: string[] = [];
+    setComponentDefaults("text-field", {
+      trailingIconLabel: "More",
+      onTrailingClick: () => { calls.push("handler"); },
+    });
+    const { host, component } = mountSelect();
+    component.textField.on("trailing", () => { calls.push("listener"); });
+    const button = component.textField.trailingIcon as HTMLButtonElement;
+    expect(button.tagName).toBe("BUTTON");
+    button.click();
+    expect(calls).toEqual(["handler", "listener"]);
+    host.remove();
+  });
+
+  test("registers onTrailingClick before setTrailingIcon supplies a label", () => {
+    const calls: string[] = [];
+    setComponentDefaults("text-field", { onTrailingClick: () => { calls.push("handler"); } });
+    const { host, component } = mountSelect();
+    component.textField.on("trailing", () => { calls.push("listener"); });
+    component.textField.setTrailingIcon(SVG, "More");
+    const button = component.textField.trailingIcon as HTMLButtonElement;
+    expect(button.tagName).toBe("BUTTON");
+    button.click();
+    expect(calls).toEqual(["handler", "listener"]);
     host.remove();
   });
 });

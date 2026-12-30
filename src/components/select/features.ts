@@ -162,6 +162,12 @@ export const withTextField =
       withPrefixText as unknown as TextFieldFeature,
       withSuffixText as unknown as TextFieldFeature,
       withCounter as unknown as TextFieldFeature,
+      // The text field's finishing step: an onTrailingClick handler is the
+      // trailing listener registered at creation, before any later listener.
+      (textField, baseConfig) => {
+        if (baseConfig.onTrailingClick) textField.on("trailing", baseConfig.onTrailingClick);
+        return textField;
+      },
     );
 
     // Add select-specific class
