@@ -1,3 +1,3 @@
 Section: Fixed
 
-**Search**: Ignore IME composition keys in Search, Dialog, bottom sheet, and side sheet. (#2372)
+**Search**: Leave IME composition keys to the input, and ignore composing Escape in dialogs and sheets. (#2372)

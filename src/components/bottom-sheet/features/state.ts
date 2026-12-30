@@ -1,5 +1,6 @@
 // src/components/bottom-sheet/features/state.ts
 
+import { isImeComposing } from "../../../core/dom/ime";
 import { BottomSheetConfig, BottomSheetState } from "../types";
 import {
   BOTTOM_SHEET_CLASSES,
@@ -280,8 +281,7 @@ export const withState =
     const handleKeydown = (event: KeyboardEvent): void => {
       if (
         event.defaultPrevented ||
-        event.isComposing ||
-        event.keyCode === 229 ||
+        isImeComposing(event) ||
         event.key !== "Escape" ||
         state === BOTTOM_SHEET_STATES.HIDDEN ||
         !config.closeOnEscape ||

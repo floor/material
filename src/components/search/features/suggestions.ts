@@ -1,5 +1,6 @@
 // src/components/search/features/suggestions.ts
 
+import { isImeComposing } from "../../../core/dom/ime";
 import { SearchConfig, SearchStructure, SearchSuggestion } from "../types";
 import { SEARCH_CLASSES, SEARCH_DEFAULTS, SEARCH_KEYS, SEARCH_ICONS } from "../constants";
 import { createElement } from "../../../core/dom/create";
@@ -368,7 +369,7 @@ export const withSuggestions =
     if (!input) return;
 
     input.addEventListener("keydown", (e: KeyboardEvent) => {
-      if (e.isComposing || e.keyCode === 229) return;
+      if (isImeComposing(e)) return;
       const suggestions = getSuggestions();
       const isExpanded = component.states?.isExpanded?.() || false;
 

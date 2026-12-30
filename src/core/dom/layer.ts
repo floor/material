@@ -1,6 +1,7 @@
 // src/core/dom/layer.ts
 
 import { shadowHost } from "./shadow-host";
+import { isImeComposing } from "./ime";
 
 /**
  * How an element is promoted to the browser's top layer:
@@ -265,7 +266,7 @@ const onEscapeKey = (event: KeyboardEvent): void => {
     (n) => n.localName === "dialog" && n.hasAttribute?.("open"),
   );
   if (!top || (open && open !== top.e)) return;
-  if (event.isComposing || event.keyCode === 229) {
+  if (isImeComposing(event)) {
     top.refuseCancel();
     return;
   }
