@@ -1,6 +1,7 @@
 {
   "checks": [
     "forced-colors-buttons:check",
+    "forced-colors-icon-button-states:check",
     "form-reconnect:check",
     "icon-button-spring-motion:check",
     "icon-button-tooltip:check",

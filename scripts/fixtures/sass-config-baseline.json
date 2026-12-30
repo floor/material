@@ -21,11 +21,11 @@
     "scripts/optional-style-profiles.ts": "001b3cb27a2fa887b73962d06891e1dac67dfe16412a7a9fb4157f834937e5ec"
   },
   "contrastSplit": {
-    "sha256": "fb384bd2e1021a32112d4af8da2bd7471adfc5b755829d91f6421d9e1c85163f",
-    "length": 576708
+    "sha256": "6f99c385dffb966e03b452e8de4fcc272649a3dadb823ae5e8711d1eb23f14f8",
+    "length": 577363
   },
   "sources": {
-    "main": "437fede91c2cbfc8328449875c5e54e7f6a7e53660f5dc311747412cbd74c3ad",
+    "main": "eaf25bb252c650dc238820b043be7a25617a78a169ade16e5e6c08e6e172ad5f",
     "themes": "05323b604889d1c7bdc7c03459e5ff641ed2a79557fc4c5c70c51d2458f7a8bf",
     "elements": "10bff49494c97b8b2cadc5477a5e7fefc6003a7909ee899a0110c60ceea7e9a0",
     "themes/neutral": "e9a059d9e3f7d9aec8fb7432907fd6873384a919265270736023a4e0909fe84d",
@@ -38,8 +38,8 @@
     "themes/fruit-salad": "0df603136f904c23d2315d8a55fc3e9afafdb254a3210297b9b8a0e9729447e6"
   },
   "payloads": {
-    "elements/styles.js": "c7d062da5c5a4c959de527db5124aec88d494e49fc66c76ae7ed21e2376cdbe9",
-    "styles.css": "1bf9b89e46b80d801e895fd7f7e9dfbc07b245f3170e736e89511fbcf71b7ee0"
+    "elements/styles.js": "c31e1cea92de5c0b1465bcac4dad0eda10ddaf0c814c23fc4427ccb554cee567",
+    "styles.css": "144bfceb0f4a6b4d08800c03c28343fdd0075891dc58b0716fe1b1dc93e54938"
   },
   "normalization": "remove only a leading material version banner",
   "ssr": {
