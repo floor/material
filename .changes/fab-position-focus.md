@@ -1,3 +1,3 @@
 Section: Fixed
 
-**FAB**: Changing or removing `position` on `<m-fab>` and `<m-extended-fab>` now updates in place without dropping focus. (#2388)
+**FAB**: Changing or removing `position` on both FABs now updates in place without dropping focus. Removal still restores the configured default. (#2388)
