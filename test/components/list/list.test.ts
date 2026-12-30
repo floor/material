@@ -1132,4 +1132,88 @@ describe("list action rows and selection option precedence", () => {
       restoreCE();
     }
   });
+
+  test("without selection, explicit multiSelect: false does not override app default trackSelection: false", () => {
+    const items = [{ id: "a", headline: "A" }, { id: "b", headline: "B" }];
+    try {
+      setComponentDefaults("list", { trackSelection: false });
+      expect(resolveListSelectionMode({ multiSelect: false })).toBe("none");
+      expect(resolveListSelectionMode({ multiSelect: true })).toBe("none");
+      const list = createList({ multiSelect: false, items });
+      expect(list.element.querySelectorAll(".mtrl-list__action").length).toBe(0);
+      list.destroy();
+    } finally {
+      clearGlobalDefaults();
+    }
+  });
+
+  test("renderItem reusing the same element across refreshes keeps exactly one list-owned action button", () => {
+    const reused = new Map<string, HTMLElement>();
+    const selectedIds: string[] = [];
+    const list = createList({
+      selection: "action",
+      items: [{ id: "one", headline: "One" }, { id: "two", headline: "Two" }],
+      renderItem(item) {
+        const key = String(item.id);
+        let el = reused.get(key);
+        if (!el) {
+          el = document.createElement("div");
+          const label = document.createElement("span");
+          label.textContent = item.headline ?? "";
+          el.append(label);
+          reused.set(key, el);
+        }
+        return el;
+      },
+    });
+    list.on("select", (e) => selectedIds.push(e.value));
+    document.body.append(list.element);
+
+    list.refresh();
+    list.refresh();
+
+    for (const rowEl of Array.from(list.element.querySelectorAll<HTMLElement>(".mtrl-list__item"))) {
+      const buttons = rowEl.querySelectorAll<HTMLButtonElement>(".mtrl-list__action");
+      expect(buttons.length).toBe(1);
+    }
+    list.element.querySelector<HTMLButtonElement>('[data-id="one"] .mtrl-list__action')!.click();
+    expect(selectedIds).toEqual(["one"]);
+    list.destroy();
+  });
+
+  test("renderItem returning a button uses it as the row action with type='button' and adds no second button", () => {
+    const selectedIds: string[] = [];
+    const list = createList({
+      selection: "action",
+      items: [{ id: "edit", headline: "Edit" }],
+      renderItem(item) {
+        const btn = document.createElement("button");
+        btn.textContent = item.headline ?? "";
+        return btn;
+      },
+    });
+    list.on("select", (e) => selectedIds.push(e.value));
+    document.body.append(list.element);
+
+    const rowEl = list.element.querySelector<HTMLElement>('[data-id="edit"]')!;
+    const buttons = rowEl.querySelectorAll<HTMLButtonElement>("button");
+    expect(buttons.length).toBe(1);
+    expect(buttons[0].classList.contains("mtrl-list__action")).toBe(true);
+    expect(buttons[0].getAttribute("type")).toBe("button");
+    buttons[0].click();
+    expect(selectedIds).toEqual(["edit"]);
+    list.destroy();
+  });
+
+  test("whitespace-only headline falls back to item value instead of naming the action with spaces", () => {
+    const list = createList({
+      selection: "action",
+      items: [{ id: "fallback-id", headline: "   " }],
+    });
+    document.body.append(list.element);
+    const btn = list.element.querySelector<HTMLButtonElement>('[data-id="fallback-id"] .mtrl-list__action')!;
+    expect(btn.hasAttribute("aria-labelledby")).toBe(false);
+    expect(btn.getAttribute("aria-label")).toBe("fallback-id");
+    list.destroy();
+  });
 });

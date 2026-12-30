@@ -269,19 +269,26 @@ async function inspectMarkup(page: Page) {
       listRole,
       menuRoles,
       rows: items.map((row) => {
-        const btn = row.querySelector<HTMLButtonElement>(".mtrl-list__action");
+        const buttons = [...row.querySelectorAll<HTMLButtonElement>(".mtrl-list__action")];
+        const btn = buttons[0] ?? null;
+        const labelledBy = btn?.getAttribute("aria-labelledby");
+        const name = labelledBy
+          ? labelledBy.split(/\s+/).map((ref) => root.getElementById(ref)?.textContent ?? "").join(" ").trim()
+          : (btn?.getAttribute("aria-label") ?? btn?.textContent ?? "").trim();
         const icons = [...row.querySelectorAll(".mtrl-list__leading--icon, .mtrl-list__trailing--icon")];
         return {
           id: row.dataset.id,
           role: row.getAttribute("role"),
           selected: row.classList.contains("mtrl-list__item--selected"),
+          actionCount: buttons.length,
           hasButton: !!btn,
           buttonType: btn?.type ?? null,
           disabled: btn?.disabled ?? null,
           tabIndex: btn?.tabIndex ?? null,
           ariaPressed: btn?.getAttribute("aria-pressed") ?? null,
           ariaSelected: btn?.getAttribute("aria-selected") ?? row.getAttribute("aria-selected") ?? null,
-          hasName: !!(btn?.getAttribute("aria-labelledby") || btn?.getAttribute("aria-label")),
+          name,
+          hasName: name.length > 0,
           iconsDecorative: icons.every((el) => el.getAttribute("aria-hidden") === "true" || el.querySelector("svg")?.getAttribute("aria-hidden") === "true"),
         };
       }),
@@ -308,14 +315,21 @@ async function checkSurface(page: Page, surface: Surface) {
   assert.equal(initial.listRole, "list", `${surface}: container must have role="list"`);
   assert.equal(initial.menuRoles, 0, `${surface}: must not use menu/menuitem roles`);
   assert.equal(initial.rows.length, 4, `${surface}: expected 4 data rows`);
+  const expectedNames: Record<string, string> = {
+    share: "Share",
+    link: "Get link",
+    archive: "Archive",
+    delete: "Delete",
+  };
   for (const row of initial.rows) {
     assert.equal(row.role, "listitem", `${surface}/${row.id}: role="listitem"`);
     assert.equal(row.selected, false, `${surface}/${row.id}: must not be selected`);
+    assert.equal(row.actionCount, 1, `${surface}/${row.id}: exactly one action button per row`);
     assert.equal(row.hasButton, true, `${surface}/${row.id}: must have full-row button`);
     assert.equal(row.buttonType, "button", `${surface}/${row.id}: button type="button"`);
     assert.equal(row.ariaPressed, null, `${surface}/${row.id}: must not set aria-pressed`);
     assert.equal(row.ariaSelected, null, `${surface}/${row.id}: must not set aria-selected`);
-    assert.equal(row.hasName, true, `${surface}/${row.id}: button must have accessible name`);
+    assert.equal(row.name, expectedNames[row.id!], `${surface}/${row.id}: real accessible name`);
     assert.equal(row.iconsDecorative, true, `${surface}/${row.id}: icons must be decorative`);
   }
   assert.equal(initial.rows.find((r) => r.id === "archive")?.disabled, true, `${surface}: archive must be disabled`);
@@ -385,6 +399,10 @@ async function checkSurface(page: Page, surface: Surface) {
   const afterRefresh = await inspectMarkup(page);
   assert.equal(afterRefresh.rows.some((r) => r.selected), false, `${surface}: no selected row after refresh`);
   assert.equal(afterRefresh.rows.some((r) => r.ariaPressed !== null), false, `${surface}: no aria-pressed after refresh`);
+  for (const row of afterRefresh.rows) {
+    assert.equal(row.actionCount, 1, `${surface}/${row.id}: exactly one action button after refresh`);
+    assert.ok(row.name.length > 0, `${surface}/${row.id}: real accessible name after refresh`);
+  }
   await page.locator('#fixture [data-id="share"] .mtrl-list__action').click();
   events = await page.evaluate(() => (window as unknown as ActionWindow).readEvents());
   assert.deepEqual(events.activates, ["share"], `${surface}: click works after refresh`);
