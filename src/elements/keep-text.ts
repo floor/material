@@ -10,11 +10,26 @@ type CanKeep = (host: HTMLElement, field: TextControl) => boolean;
 
 export const TEXT_ORIGIN = "data-mtrl-text-origin";
 
-/** Set the live label pivot before the deferred placement pass on SSR upgrade. */
+const pendingFieldDirections = new Set<HTMLElement>();
+
+const flushFieldDirections = (): void => {
+  const fields = [...pendingFieldDirections].filter(field => field.isConnected);
+  pendingFieldDirections.clear();
+  // Read every field before changing any class. Upgrading many fields then
+  // needs one style recalculation instead of one after each insertion.
+  const directions = fields.map(field => field.ownerDocument.defaultView?.getComputedStyle(field).direction);
+  const fieldClass = getComponentClass("text-field");
+  fields.forEach((field, index) => {
+    const direction = directions[index];
+    if (direction) reflectTextFieldDirection(field, fieldClass, direction === "rtl");
+  });
+};
+
+/** Set the live label pivot in the upgrade task's pre-paint microtask. */
 export const syncUpgradedTextFieldDirection = (host: HTMLElement, field: HTMLElement): void => {
   if (!host.hasAttribute(RENDERED_HOST_ATTRIBUTE)) return;
-  const direction = host.ownerDocument.defaultView?.getComputedStyle(field).direction;
-  if (direction) reflectTextFieldDirection(field, getComponentClass("text-field"), direction === "rtl");
+  if (!pendingFieldDirections.size) queueMicrotask(flushFieldDirections);
+  pendingFieldDirections.add(field);
 };
 
 const ownedControl = (root: ShadowRoot): TextControl | undefined => {

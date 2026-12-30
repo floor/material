@@ -645,9 +645,8 @@ test("raised SSR labels do not animate on upgrade", async ({ page }) => {
     await page.setContent(paintShell(markup, "#subject{display:grid;grid-template-columns:repeat(3,240px);gap:8px}"));
     await page.evaluate(() => document.fonts.ready);
     await page.addScriptTag({ content: js });
-    const results = await page.evaluate(async () => {
-      const rows = [...document.querySelectorAll<HTMLElement>("[data-case]")];
-      const read = () => rows.map(row => {
+    const results = await page.evaluate(async (lateFields) => {
+      const fieldBox = (row: HTMLElement) => {
         const root = row.firstElementChild!.shadowRoot!;
         const label = root.querySelector<HTMLElement>(".mtrl-text-field__label")!;
         const box = label.getBoundingClientRect();
@@ -659,35 +658,61 @@ test("raised SSR labels do not animate on upgrade", async ({ page }) => {
           transitions: label.getAnimations().map(anim => (anim as CSSTransition).transitionProperty).filter(Boolean),
           raised: style.transform !== "none" && Math.abs(new DOMMatrixReadOnly(style.transform).a - 0.75) <= 0.001,
         };
-      });
+      };
       const nextFrame = () => new Promise<number>(resolve => requestAnimationFrame(resolve));
+      const sample = async (rows: HTMLElement[], before?: ReturnType<typeof fieldBox>[]) => {
+        // Sample after the upgrade's microtasks, before the next paint.
+        await Promise.resolve();
+        const frames = [rows.map(fieldBox)];
+        const start = performance.now();
+        do {
+          await nextFrame();
+          frames.push(rows.map(fieldBox));
+        } while (performance.now() - start < 350);
+        const settled = frames.at(-1)!;
+        return rows.map((row, index) => {
+          const observations = frames.map(frame => frame[index]!);
+          const initial = before?.[index] ?? observations[0]!;
+          const final = settled[index]!;
+          const delta = (a: number[], b: number[]) => a.map((value, i) => Math.abs(value - b[i]!));
+          return {
+            name: row.dataset.case!,
+            frames: frames.length,
+            beforeToSettled: delta(initial.box, final.box),
+            drift: final.box.map((_, axis) => Math.max(...observations.map(frame => delta(frame.box, final.box)[axis]!))),
+            transitions: [...new Set(observations.flatMap(frame => frame.transitions))],
+            origin: [initial.origin, observations[0]!.origin, final.origin],
+            raised: initial.raised && observations.every(frame => frame.raised),
+          };
+        });
+      };
+
+      const rows = [...document.querySelectorAll<HTMLElement>("[data-case]")];
       await nextFrame();
-      const before = read();
+      const before = rows.map(fieldBox);
       await nextFrame();
       window.upgradeFields();
-      const frames = [read()];
-      const start = performance.now();
-      do {
-        await nextFrame();
-        frames.push(read());
-      } while (performance.now() - start < 350);
-      const settled = frames.at(-1)!;
-      return rows.map((row, index) => {
-        const observations = frames.map(frame => frame[index]!);
-        const initial = before[index]!;
-        const final = settled[index]!;
-        const delta = (a: number[], b: number[]) => a.map((value, i) => Math.abs(value - b[i]!));
-        return {
-          name: row.dataset.case!,
-          frames: frames.length,
-          beforeToSettled: delta(initial.box, final.box),
-          drift: final.box.map((_, axis) => Math.max(...observations.map(frame => delta(frame.box, final.box)[axis]!))),
-          transitions: [...new Set(observations.flatMap(frame => frame.transitions))],
-          origin: [initial.origin, observations[0]!.origin, final.origin],
-          raised: initial.raised && observations.every(frame => frame.raised),
-        };
-      });
-    });
+      const readings = await sample(rows, before);
+
+      // Each server-rendered control joins the page by itself after both
+      // definitions and the original upgrade batch have finished.
+      for (const [name, markup] of lateFields) {
+        const detached = Document.parseHTMLUnsafe(markup).body.firstElementChild!;
+        if (!detached.shadowRoot) throw new Error(`Missing declarative root for late ${name}`);
+        const row = document.createElement("div");
+        row.style.direction = "rtl";
+        row.dataset.case = `late css-rtl ${name}`;
+        row.append(detached);
+        document.getElementById("subject")!.append(row);
+        if (!detached.matches(":defined")) throw new Error(`The late ${name} did not upgrade`);
+        const [late] = await sample([row]);
+        const original = readings.find(reading => reading.name === `css-rtl ${name}`)!;
+        if (late!.origin[1] !== original.origin[2]) throw new Error(`The late ${name} did not use the RTL pivot before paint`);
+        readings.push(late!);
+        row.remove();
+      }
+      return readings;
+    }, fixtures.filter(([name]) => name.endsWith("filled")));
     for (const row of results) {
       const info = `${reducedMotion} ${row.name}: ${row.frames} frames, SSR → settled [${row.beforeToSettled.map(n => n.toFixed(2))}], peak [${row.drift.map(n => n.toFixed(2))}] px, transitions [${row.transitions}], raised=${row.raised}, SSR / first / settled origin [${row.origin.join(" / ")}]`;
       console.log(info);
