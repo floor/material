@@ -264,19 +264,6 @@ $content-color: (
     }
   }
 
-  // Small button next to an icon: 12dp on the icon side on pointer devices
-  // (ButtonDefaults.getSmallContentPadding). Logical, so the start side follows
-  // direction. Direction inherits into a shadow root; a [dir] selector does not
-  // see a direction set outside one, which is how the icon already mirrors.
-  &--s.#{$component}--icon {
-    padding-inline-start: toolbar-padding(v.button('padding-icon'));
-
-    &:has(.#{$component}__icon--end) {
-      padding-inline-start: toolbar-padding(v.button('padding-s'));
-      padding-inline-end: toolbar-padding(v.button('padding-icon'));
-    }
-  }
-
   // Every size keeps a 48dp touch target (m3.material.io button specs, target
   // areas): the hit area extends above and below the container. A container
   // already 48dp or taller covers the overlay, so it only grows the target of
