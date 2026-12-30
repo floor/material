@@ -34,7 +34,7 @@ const SAMPLE_PLAN: GuardPlan = {
   ],
 };
 
-function withFixture(run: (dir: string, outDir: string) => void): void {
+async function withFixture(run: (dir: string, outDir: string) => void | Promise<void>): Promise<void> {
   const scratch = mkdtempSync(join(tmpdir(), "bound-unit-shards-"));
   const dir = join(scratch, "repo");
   const outDir = join(scratch, "out");
@@ -47,15 +47,15 @@ function withFixture(run: (dir: string, outDir: string) => void): void {
         `import { expect, test } from "bun:test"; test("${name}", () => expect(1).toBe(1));\n`,
       );
     }
-    run(dir, outDir);
+    await run(dir, outDir);
   } finally {
     rmSync(scratch, { recursive: true, force: true });
   }
 }
 
 describe("bound unit-shard receipts", () => {
-  test("4 bound shard receipts verify against plan and cover unit subsets in renderGateLog", () => {
-    withFixture((dir, outDir) => {
+  test("4 bound shard receipts verify against plan and cover unit subsets in renderGateLog", async () => {
+    await withFixture((dir, outDir) => {
       const files = discoverTestFiles(dir, "test");
       const reference = countReferenceTests(dir, "test");
       const paths = [1, 2, 3, 4].map((part) => {
@@ -90,8 +90,8 @@ describe("bound unit-shard receipts", () => {
     });
   });
 
-  test("refuses forged or unbound receipts (wrong head, wrong tree, wrong base, wrong digest, wrong end count, plain JSON)", () => {
-    withFixture((dir, outDir) => {
+  test("refuses forged or unbound receipts (wrong head, wrong tree, wrong base, wrong digest, wrong end count, plain JSON)", async () => {
+    await withFixture((dir, outDir) => {
       const files = discoverTestFiles(dir, "test");
       const reference = countReferenceTests(dir, "test");
       const paths = [1, 2, 3, 4].map((part) => {
@@ -151,8 +151,8 @@ describe("bound unit-shard receipts", () => {
     ["ignored helper", "test/tmp/helper.ts", "ignored file under test/"],
     ["assume-unchanged helper", "test/helper.ts", "assume-unchanged"],
     ["skip-worktree helper", "helper.ts", "skip-worktree"],
-  ])("both CLI modes refuse a Git-hidden %s", (kind, path, diagnostic) => {
-    withFixture((dir, outDir) => {
+  ])("both CLI modes refuse a Git-hidden %s", async (kind, path, diagnostic) => {
+    await withFixture((dir, outDir) => {
       const git = (...args: string[]) => {
         const res = Bun.spawnSync(["git", ...args], { cwd: dir, stdout: "pipe", stderr: "pipe" });
         expect(res.exitCode, res.stderr.toString()).toBe(0);
@@ -213,8 +213,8 @@ describe("bound unit-shard receipts", () => {
     });
   });
 
-  test("CLI run --unit-part 1/4..4/4 and render --unit-shards round-trip passes verifyGateLogCoverage and refuses plain/invalid shards", () => {
-    withFixture((dir, outDir) => {
+  test("CLI run --unit-part 1/4..4/4 and render --unit-shards round-trip passes verifyGateLogCoverage and refuses plain/invalid shards", async () => {
+    await withFixture(async (dir, outDir) => {
       const git = (...args: string[]) => {
         const res = Bun.spawnSync(["git", ...args], { cwd: dir, stdout: "pipe", stderr: "pipe" });
         expect(res.exitCode, res.stderr.toString()).toBe(0);
@@ -251,16 +251,15 @@ describe("bound unit-shard receipts", () => {
       expect(badPart.exitCode).not.toBe(0);
 
       // Run all 4 bound shards via CLI
-      const shardPaths: string[] = [];
-      for (const part of [1, 2, 3, 4]) {
-        const out = join(outDir, `unit-${part}.jsonl`);
-        const runRes = Bun.spawnSync(
-          [process.execPath, GATE_LOG, "run", "--plan", planPath, "--out", out, "--unit-part", `${part}/4`],
+      const shardPaths = [1, 2, 3, 4].map((part) => join(outDir, `unit-${part}.jsonl`));
+      await Promise.all(shardPaths.map(async (out, index) => {
+        const child = Bun.spawn(
+          [process.execPath, GATE_LOG, "run", "--plan", planPath, "--out", out, "--unit-part", `${index + 1}/4`],
           { cwd: dir, stdout: "pipe", stderr: "pipe" },
         );
-        expect(runRes.exitCode, runRes.stderr.toString()).toBe(0);
-        shardPaths.push(out);
-      }
+        const [stderr, exitCode] = await Promise.all([new Response(child.stderr).text(), child.exited]);
+        expect(exitCode, stderr).toBe(0);
+      }));
 
       // Render via CLI with --unit-shards
       const logPath = join(outDir, "gate-log.md");
