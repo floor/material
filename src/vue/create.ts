@@ -22,11 +22,14 @@
 import {
   createStaticVNode,
   defineComponent,
+  getCurrentInstance,
   h,
+  nextTick,
   onBeforeUnmount,
   onMounted,
   onUpdated,
   ref,
+  toHandlerKey,
   cloneVNode,
   Comment,
   Fragment,
@@ -40,6 +43,7 @@ import {
   type VNodeChild,
 } from "vue";
 import type { DefineOptions, ElementEvents, ElementProperties, ElementProps, ElementSlots } from "../elements";
+import { sameModelValue } from "../elements/define";
 import {
   describe,
   describeDeclaration,
@@ -142,24 +146,24 @@ export type VueSlots<S> = SlotsType<{ default?: () => VNodeChild } & { [K in Ele
 
 /** A named slot's nodes, each carrying `slot="<name>"` for the element; text is wrapped to carry it. */
 const tag = (nodes: VNode[], slot: string): VNode[] =>
-  nodes.flatMap((node) => {
-    if (node.type === Fragment) return tag(node.children as VNode[], slot);
-    if (node.type === Comment) return [];
-    if (node.type === Text) return [h("span", { slot, style: "display: contents" }, node.children as string)];
-    return [cloneVNode(node, { slot })];
-  });
+  nodes.flatMap((node) =>
+    node.type === Fragment ? tag(node.children as VNode[], slot)
+      : node.type === Comment ? []
+        : node.type === Text ? [h("span", { slot, style: "display: contents" }, node.children as string)]
+          : [cloneVNode(node, { slot })]);
 
 /** The default slot's nodes, then every named slot's, tagged. */
-const slotted = (slots: Slots): VNode[] => [
-  ...(slots.default?.() ?? []),
-  ...Object.entries(slots).flatMap(([name, render]) =>
-    name === "default" || name.startsWith("_") || typeof render !== "function" ? [] : tag(render(), name)),
-];
+const slotted = (slots: Slots): VNode[] => {
+  const out = [...(slots.default?.() ?? [])];
+  for (const name in slots) {
+    const render = slots[name];
+    if (name !== "default" && name[0] !== "_" && typeof render === "function") out.push(...tag(render(), name));
+  }
+  return out;
+};
 
 /** A generated declaration component: its attributes, plus any HTML attribute for the host. */
 export type MDeclaration<A> = FunctionalComponent<A & Omit<VueHostAttributes, keyof A>>;
-
-const accept = (): true => true;
 
 /**
  * The Vue component for an element.
@@ -174,35 +178,32 @@ export const createComponent = <S, E extends HTMLElement>(
 ): MComponent<S, E> => {
   const described = describe(spec);
   const { attributes, properties, events, model, form } = described;
+  const isTextField = spec.name === "text-field";
+  const discrete = !/field|search/.test(spec.name);
   const props = [...attributes.keys(), ...properties, ...(model ? ["modelValue"] : []), ...(form ? ["name"] : [])];
-  const emits = Object.fromEntries(
-    [...events, ...properties.map((p) => `update:${p}`), ...(model ? ["update:modelValue"] : [])].map((e) => [e, accept])
-  );
+  const emits = [...events, ...properties.map((p) => `update:${p}`), ...(model ? ["update:modelValue"] : [])];
 
   const component = defineComponent(
-    (raw: Record<string, unknown>, { emit, slots, expose, attrs }) => {
-      const props = raw;
+    (props: Record<string, unknown>, { emit, slots, expose, attrs }) => {
+      const instance = getCurrentInstance()!;
       const element = ref<E | null>(null);
-      expose({
-        get element() {
-          return element.value;
-        },
-      });
+      expose({ get element() { return element.value; } });
+
+      /** The bound prop key for the model property (`modelValue` when set, else `model`). */
+      const modelKey = (): string => (props.modelValue !== undefined ? "modelValue" : model!);
 
       /** A live property's value from its props: `modelValue` stands in for the model property. */
-      const live = (property: string): unknown =>
-        property === model && props.modelValue !== undefined ? props.modelValue : props[property];
+      const live = (property: string): unknown => props[property === model ? modelKey() : property];
 
       const host = (): Record<string, unknown> => {
         const result: Record<string, unknown> = { ref: element };
         for (const [key, attribute] of attributes) {
-          const value = toAttribute(attribute.type, props[key]);
           // The client applies these through writeDefaults, including explicit false.
           if ((attribute.shadowed || attribute.configuredBoolean) && isBrowser) continue;
           // Vue turns an absent prop into false when the element exposes a
           // boolean property. Force an attribute write so undefined removes it.
-          const name = isBrowser && attribute.type === "boolean-value" ? `^${attribute.name}` : attribute.name;
-          result[name] = value;
+          result[isBrowser && attribute.type === "boolean-value" ? `^${attribute.name}` : attribute.name] =
+            toAttribute(attribute.type, props[key]);
         }
         if (!isBrowser) for (const [name, value] of serverDefaults(described, live)) result[name] ??= value;
         if (form && props.name !== undefined) result.name = props.name;
@@ -213,10 +214,60 @@ export const createComponent = <S, E extends HTMLElement>(
         const el = element.value;
         if (!el) return;
         writeDefaults(el, described, (key) => props[key]);
-        writeLive(el, described, spec.name === "text-field" ? excludingEdits(live, edited) : live);
+        writeLive(el, described, isTextField ? excludingEdits(live, edited) : live);
+        if (model) published = (el as unknown as Record<string, unknown>)[model];
       };
 
-      const listeners: Array<() => void> = [];
+      let pending = 0;
+      let published: unknown;
+      const publishModel = (target: Record<string, unknown>, canReconcile: boolean): void => {
+        if (!model) return;
+        const value = target[model];
+        const prop = live(model);
+        if (sameModelValue(pending || prop === undefined ? published : prop, value)) {
+          if (pending && canReconcile) pending = 2;
+          return;
+        }
+        const was = pending;
+        const vnode = instance.vnode;
+        pending |= canReconcile ? 2 : 1;
+        published = value;
+        emit(`update:${model}`, value);
+        emit("update:modelValue", value);
+        if (!was) {
+          void nextTick(() => {
+            const mode = pending;
+            pending = 0;
+            // Reconcile discrete choices only (never input events or text-entry
+            // components): a choice whose parent listens to the event, renders,
+            // and still holds the old value goes back to the app's value.
+            const p = live(model);
+            if (
+              mode > 1 &&
+              (element.value as unknown) === target &&
+              instance.vnode !== vnode &&
+              p !== undefined &&
+              instance.vnode.props?.[toHandlerKey(`update:${modelKey()}`)] &&
+              !sameModelValue(p, target[model])
+            ) {
+              target[model] = published = p;
+            }
+          });
+        }
+      };
+      const listener = (event: Event): void => {
+        const target = event.currentTarget as unknown as Record<string, unknown>;
+        if (ownEventsOnly && (event.target as unknown) !== target) return;
+        const { type } = event;
+        const canReconcile = discrete && type !== "input" && !!instance.vnode.props?.[toHandlerKey(type)];
+        publishModel(target, canReconcile);
+        emit(type, event);
+        publishModel(target, canReconcile);
+        for (const property of properties) {
+          const value = target[property];
+          if (property !== model && value !== live(property)) emit(`update:${property}`, value);
+        }
+      };
       onMounted(() => {
         const el = element.value;
         if (!el) return;
@@ -226,78 +277,44 @@ export const createComponent = <S, E extends HTMLElement>(
         sync(edited);
         // Vue adopts a pre-hydration text edit into v-model. Checkbox and
         // select keep Vue's normal initial model write.
-        if (spec.name === "text-field" && edited?.includes("value") && live("value") !== undefined) {
+        const v = live("value");
+        if (isTextField && edited?.includes("value") && v !== undefined) {
           const value = (el as HTMLElement & { value: string }).value;
-          if (value !== live("value")) emit(props.modelValue !== undefined ? "update:modelValue" : "update:value", value);
+          if (value !== v) emit(`update:${modelKey()}`, value);
         }
-        for (const event of events) {
-          const listener = (e: Event): void => {
-            if (ownEventsOnly && e.target !== el) return;
-            emit(event, e);
-            const target = el as unknown as Record<string, unknown>;
-            for (const property of properties) {
-              const value = target[property];
-              if (value !== live(property)) {
-                emit(`update:${property}`, value);
-                if (property === model) emit("update:modelValue", value);
-              }
-            }
-          };
-          el.addEventListener(event, listener);
-          listeners.push(() => el.removeEventListener(event, listener));
-        }
+        for (const event of events) el.addEventListener(event, listener);
       });
       onUpdated(sync);
-      onBeforeUnmount(() => listeners.splice(0).forEach((remove) => remove()));
-
-      const tag = (): string => `${getPrefix()}-${spec.name}`;
-      // Fallthrough (`id`, `class`, `style`) is not in `host()`. The shadow
-      // string needs it; the page vnode still inherits it from Vue.
-      const shadowProps = (): Record<string, unknown> => {
-        const result: Record<string, unknown> = {};
-        for (const [key, value] of Object.entries(host())) {
-          if (key === "ref" || typeof value === "function" || value === undefined) continue;
-          result[key] = value;
-        }
-        for (const [key, value] of Object.entries(attrs)) {
-          if (key === "ref" || typeof value === "function" || value === undefined || Object.prototype.hasOwnProperty.call(result, key)) continue;
-          result[key] = value;
-        }
-        return result;
-      };
+      onBeforeUnmount(() => {
+        for (const event of events) element.value?.removeEventListener(event, listener);
+      });
 
       return () => {
         const nodes = slotted(slots);
+        const tag = `${getPrefix()}-${spec.name}`;
+        const hostProps = host();
         // Unregistered, or in the browser, this is "" and the vnode children
         // stay `nodes`. The parser consumes a template, so the client must not
         // render one of its own. On the server the bridge has already rendered
         // `nodes` once; rendering them again would run an async child twice.
-        const inner = isBrowser ? "" : shadow(tag(), shadowProps(), () => nodes);
-        const hostProps = host();
+        const inner = shadow(tag, hostProps, attrs, () => nodes);
+        const isStr = typeof inner === "string";
         // Vue compares the client's props with the DOM and ignores a `data-*`
         // the client does not render, and it does not strip that attribute.
         // A promise resolves to the template after the opening tag is written,
         // so a host that is not statically opted out is marked; carousel and
         // the FAB menu (`ssr: false`) are not.
-        const staticallyOptedOut = (spec as { ssr?: boolean | ((host: HTMLElement) => boolean) }).ssr === false;
-        const rendered = typeof inner === "string"
-          ? inner.startsWith("<template shadowrootmode=")
-          : !staticallyOptedOut;
-        if (rendered) {
+        if (isStr ? inner.startsWith("<template shadowrootmode=") : (spec as { ssr?: unknown }).ssr !== false) {
           hostProps[RENDERED_HOST_ATTRIBUTE] = "";
           // The marker is server HTML of the same kind: styles match the host
           // before upgrade where the sheet cannot spell its tag.
           if (spec.marker) hostProps[spec.marker] = "";
         }
-        if (typeof inner !== "string") {
-          // A promise is an object, and Vue would treat it as a slot. The
-          // static vnode pushes its children straight into the SSR buffer.
-          const held = createStaticVNode("", 1);
-          held.children = inner as unknown as string;
-          return h(tag(), hostProps, [held]);
-        }
-        if (inner) return h(tag(), hostProps, [createStaticVNode(inner, 1)]);
-        return h(tag(), hostProps, nodes);
+        // A promise is an object, and Vue would treat it as a slot. The
+        // static vnode pushes its children straight into the SSR buffer.
+        const held = inner ? createStaticVNode(isStr ? inner : "", 1) : null;
+        if (held && !isStr) held.children = inner as unknown as string;
+        return h(tag, hostProps, held ? [held] : nodes);
       };
     },
     { name, props, emits }
