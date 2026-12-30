@@ -255,7 +255,6 @@ type Renderer = (
   props: Record<string, unknown>,
   children: () => VNode[],
   prefix: string,
-  attrs?: Record<string, unknown>,
 ) => string | Promise<string>;
 
 /**
@@ -263,16 +262,11 @@ type Renderer = (
  * light DOM, or "" in the browser and when no renderer is registered. Async
  * children resolve to that same string.
  */
-export const shadow = (
-  tag: string,
-  props: Record<string, unknown>,
-  attrs: Record<string, unknown>,
-  children: () => VNode[],
-): string | Promise<string> => {
+export const shadow = (tag: string, props: Record<string, unknown>, children: () => VNode[]): string | Promise<string> => {
   if (isBrowser) return "";
   const render = (globalThis as unknown as Record<symbol, { vue?: Renderer } | undefined>)[Symbol.for("mtrl.ssr")]?.vue;
   if (!render) return "";
-  return render(tag, props, children, getPrefix(), attrs);
+  return render(tag, props, children, getPrefix());
 };
 `;
 

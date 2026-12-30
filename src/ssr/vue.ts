@@ -6,10 +6,6 @@
  */
 import { getCurrentInstance, h, type ComponentInternalInstance, type VNode } from "vue";
 import { ssrRenderVNode } from "vue/server-renderer";
-/**
- * The identity HTML policy is not a sanitizer; configure a synchronous sanitizer for untrusted markup.
- * @module ssr/vue
- */
 import "./index";
 
 const bridge = (globalThis as unknown as Record<symbol, {
@@ -19,7 +15,6 @@ const bridge = (globalThis as unknown as Record<symbol, {
     props: Record<string, unknown>,
     children: () => VNode[],
     prefix: string,
-    attrs?: Record<string, unknown>,
   ) => string | Promise<string>;
 }>)[Symbol.for("mtrl.ssr")];
 
@@ -95,10 +90,10 @@ const shadowProps = (props: Record<string, unknown>, attrs: Record<string, unkno
   return result;
 };
 
-bridge.vue = (tag, props, children, prefix, attrs = {}) => {
+bridge.vue = (tag, props, children, prefix) => {
   if (!TAG.test(tag)) throw new TypeError(`Invalid tag: ${tag}`);
   const parent = getCurrentInstance();
-  const open = openTag(tag, shadowProps(props, attrs), parent);
+  const open = openTag(tag, shadowProps(props, parent?.attrs ?? {}), parent);
   // One render of the real slot nodes. Sync markup stays a string; an async
   // child becomes a promise the page buffer already knows how to await.
   const light = renderNodes(children(), parent);

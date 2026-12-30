@@ -51,7 +51,6 @@ import {
   excludingEdits,
   getPrefix,
   isBrowser,
-  serverDefaults,
   toAttribute,
   writeDefaults,
   writeLive,
@@ -146,21 +145,19 @@ export type VueSlots<S> = SlotsType<{ default?: () => VNodeChild } & { [K in Ele
 
 /** A named slot's nodes, each carrying `slot="<name>"` for the element; text is wrapped to carry it. */
 const tag = (nodes: VNode[], slot: string): VNode[] =>
-  nodes.flatMap((node) =>
-    node.type === Fragment ? tag(node.children as VNode[], slot)
-      : node.type === Comment ? []
-        : node.type === Text ? [h("span", { slot, style: "display: contents" }, node.children as string)]
-          : [cloneVNode(node, { slot })]);
+  nodes.flatMap((node) => {
+    if (node.type === Fragment) return tag(node.children as VNode[], slot);
+    if (node.type === Comment) return [];
+    if (node.type === Text) return [h("span", { slot, style: "display: contents" }, node.children as string)];
+    return [cloneVNode(node, { slot })];
+  });
 
 /** The default slot's nodes, then every named slot's, tagged. */
-const slotted = (slots: Slots): VNode[] => {
-  const out = [...(slots.default?.() ?? [])];
-  for (const name in slots) {
-    const render = slots[name];
-    if (name !== "default" && name[0] !== "_" && typeof render === "function") out.push(...tag(render(), name));
-  }
-  return out;
-};
+const slotted = (slots: Slots): VNode[] => [
+  ...(slots.default?.() ?? []),
+  ...Object.entries(slots).flatMap(([name, render]) =>
+    name === "default" || name.startsWith("_") || typeof render !== "function" ? [] : tag(render(), name)),
+];
 
 /** A generated declaration component: its attributes, plus any HTML attribute for the host. */
 export type MDeclaration<A> = FunctionalComponent<A & Omit<VueHostAttributes, keyof A>>;
@@ -184,7 +181,7 @@ export const createComponent = <S, E extends HTMLElement>(
   const emits = [...events, ...properties.map((p) => `update:${p}`), ...(model ? ["update:modelValue"] : [])];
 
   const component = defineComponent(
-    (props: Record<string, unknown>, { emit, slots, expose, attrs }) => {
+    (props: Record<string, unknown>, { emit, slots, expose }) => {
       const instance = getCurrentInstance()!;
       const element = ref<E | null>(null);
       expose({ get element() { return element.value; } });
@@ -204,19 +201,26 @@ export const createComponent = <S, E extends HTMLElement>(
           if (isBrowser && attribute.shadowed) continue;
           // Vue turns an absent prop into false when the element exposes a
           // boolean property. Force an attribute write so undefined removes it.
+          const value = toAttribute(attribute.type, props[key]);
+          // Match serverDefaults' raw property lookup, including hyphenated names.
           result[isBrowser && attribute.type === "boolean-value" ? `^${attribute.name}` : attribute.name] =
-            toAttribute(attribute.type, props[key]);
+            value ?? (attribute.shadowed ? toAttribute(attribute.type, live(attribute.name)) : undefined);
         }
-        if (!isBrowser) for (const [name, value] of serverDefaults(described, live)) result[name] ??= value;
         if (form && props.name !== undefined) result.name = props.name;
         return result;
       };
 
-      const sync = (edited?: readonly string[] | null): void => {
+      let previousProp: unknown;
+      const sync = (edited?: readonly string[] | null, initial = false): void => {
         const el = element.value;
         if (!el) return;
         writeDefaults(el, described, (key) => props[key]);
-        writeLive(el, described, isTextField ? excludingEdits(live, edited) : live);
+        const prop = model && live(model);
+        // An unrelated prop can render the host while the parent defers an edit.
+        const keepEdit = !initial && sameModelValue(previousProp, prop);
+        previousProp = prop;
+        const read = isTextField ? excludingEdits(live, edited) : live;
+        writeLive(el, described, (key) => key === model && keepEdit ? undefined : read(key));
         if (model) published = (el as unknown as Record<string, unknown>)[model];
       };
 
@@ -225,8 +229,7 @@ export const createComponent = <S, E extends HTMLElement>(
       const publishModel = (target: Record<string, unknown>, canReconcile: boolean): void => {
         if (!model) return;
         const value = target[model];
-        const prop = live(model);
-        if (sameModelValue(pending || prop === undefined ? published : prop, value)) {
+        if (sameModelValue(published, value)) {
           if (pending && canReconcile) pending = 2;
           return;
         }
@@ -273,10 +276,10 @@ export const createComponent = <S, E extends HTMLElement>(
       onMounted(() => {
         const el = element.value;
         if (!el) return;
-        sync(editedProperties(el, false));
+        sync(editedProperties(el, false), true);
         define({ prefix: getPrefix() });
         const edited = editedProperties(el);
-        sync(edited);
+        sync(edited, true);
         // Vue adopts a pre-hydration text edit into v-model. Checkbox and
         // select keep Vue's normal initial model write.
         const v = live("value");
@@ -299,7 +302,7 @@ export const createComponent = <S, E extends HTMLElement>(
         // stay `nodes`. The parser consumes a template, so the client must not
         // render one of its own. On the server the bridge has already rendered
         // `nodes` once; rendering them again would run an async child twice.
-        const inner = shadow(tag, hostProps, attrs, () => nodes);
+        const inner = shadow(tag, hostProps, () => nodes);
         const isStr = typeof inner === "string";
         // Vue compares the client's props with the DOM and ignores a `data-*`
         // the client does not render, and it does not strip that attribute.

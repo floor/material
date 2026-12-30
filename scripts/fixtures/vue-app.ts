@@ -23,6 +23,9 @@ export interface Api {
   activationModels: Array<string | null | undefined>;
   releaseBindings: () => void;
   acceptDeferred: () => void;
+  acceptSlider: () => void;
+  deferredUpdates: string[];
+  sliderUpdates: number[];
   activationUpdates: unknown[];
   detachedChecked: () => boolean | undefined;
   modelLog: Array<{ id: string; detail: unknown; host: unknown }>;
@@ -78,7 +81,10 @@ export const App = defineComponent(() => {
   const api: Api = {
     log: [], activationModels: [], modelLog: [], releaseBindings: () => { releaseBindings = true; }, submits: 0, model, extra, order, show, progress, switchRef,
     activationUpdates: [],
+    deferredUpdates: [],
+    sliderUpdates: [],
     acceptDeferred: () => { deferred.value = deferredValue; },
+    acceptSlider: () => { deferredSlider.value = api.sliderUpdates.at(-1)!; },
     detachedChecked: () => detached?.checked,
     setDialog: (v: boolean) => void (dialog.value = v),
     setRail: (v: boolean) => void (rail.value = v),
@@ -171,8 +177,13 @@ export const App = defineComponent(() => {
       h("output", { id: "named-action-value" }, String(namedAction.value)),
       h(MTextField, {
         label: "Deferred input",
+        ariaLabel: deferredStatus.value === "idle" ? "Deferred input" : `Editing input ${api.deferredUpdates.length}`,
         modelValue: deferred.value,
-        "onUpdate:modelValue": (value: string) => { deferredValue = value; deferredStatus.value = "loading"; },
+        "onUpdate:modelValue": (value: string) => {
+          api.deferredUpdates.push(value);
+          deferredValue = value;
+          deferredStatus.value = api.deferredUpdates.length === 1 ? "loading" : "typing";
+        },
       }),
       h("output", { id: "deferred-model" }, deferred.value),
       h("output", { id: "deferred-status" }, deferredStatus.value),
@@ -190,10 +201,10 @@ export const App = defineComponent(() => {
         min: 0,
         max: 100,
         step: 10,
-        ariaLabel: "Deferred slider",
+        ariaLabel: deferredSliderStatus.value === "idle" ? "Deferred slider" : `Editing slider ${api.sliderUpdates.at(-1)}`,
         modelValue: deferredSlider.value,
-        "onUpdate:modelValue": () => {},
-        onInput: () => { deferredSliderStatus.value = "loading"; },
+        "onUpdate:modelValue": (value: number) => { api.sliderUpdates.push(value); },
+        onInput: () => { deferredSliderStatus.value = api.sliderUpdates.length === 1 ? "loading" : "moving"; },
       }),
       h("output", { id: "deferred-slider-model" }, String(deferredSlider.value)),
       h("output", { id: "deferred-slider-status" }, deferredSliderStatus.value),
