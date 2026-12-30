@@ -1064,6 +1064,50 @@ describe("maintainer note draft", () => {
       const defaultDraft = run(["draft", "48", "docs: readme"], { GITHUB_HEAD_REF: "docs/only-48" });
       expect(defaultDraft.exitCode, defaultDraft.stderr.toString()).toBe(0);
       expect(await Bun.file(join(cwd, ".changes/pr-48.md")).exists()).toBe(false);
+
+      // 9. By hand (no CHANGELOG_BASE / CHANGELOG_BASE_REF): check and draft both get origin/next + baseRef "next".
+      // Pure main sync with CHANGELOG.md + imported src/ passes in check and writes nothing in draft.
+      git("checkout", "-b", "main-release", base);
+      const released315 = CHANGELOG
+        .replace("## [3.14.1]", "## [3.15.0] - 2026-12-30\n\n### Fixed\n\n- **Components**: Main release fix. (#49)\n\n## [3.14.1]")
+        .replace("[3.14.1]:", "[3.15.0]: https://github.com/floor/material/compare/v3.14.1...v3.15.0\n[3.14.1]:");
+      writeFileSync(join(cwd, "CHANGELOG.md"), released315);
+      mkdirSync(join(cwd, "src/solid"), { recursive: true });
+      writeFileSync(join(cwd, "src/solid/create.ts"), "export const s = 2;\n");
+      git("add", "--all"); git("commit", "-m", "release 3.15.0");
+      const mainRelTip = git("rev-parse", "HEAD");
+      git("update-ref", "refs/remotes/origin/main", mainRelTip);
+      git("update-ref", "refs/remotes/origin/next", base);
+
+      git("checkout", "-b", "sync/by-hand-pure", base);
+      git("merge", "--no-ff", "--no-commit", mainRelTip);
+      writeFileSync(join(cwd, "CHANGELOG.md"), released315);
+      git("add", "--all"); git("commit", "-m", "forward-merge 3.15.0");
+      const handPureCheck = run(["check"], { GITHUB_EVENT_NAME: "pull_request", GITHUB_HEAD_REF: "sync/by-hand-pure" });
+      expect(handPureCheck.exitCode, handPureCheck.stderr.toString()).toBe(0);
+      expect(handPureCheck.stdout.toString()).toContain("verified main merge into next");
+      const handPureDraft = run(["draft", "49", "chore: forward-merge 3.15.0"], { GITHUB_HEAD_REF: "sync/by-hand-pure" });
+      expect(handPureDraft.exitCode, handPureDraft.stderr.toString()).toBe(0);
+      expect(await Bun.file(join(cwd, ".changes/pr-49.md")).exists()).toBe(false);
+
+      // Undeclared hand resolution on a main-touched src/ path must fail in check when run by hand.
+      git("checkout", "-b", "sync/by-hand-unresolved", base);
+      git("merge", "--no-ff", "--no-commit", mainRelTip);
+      writeFileSync(join(cwd, "CHANGELOG.md"), released315);
+      writeFileSync(join(cwd, "src/solid/create.ts"), "export const s = 99;\n");
+      git("add", "--all"); git("commit", "-m", "hand-resolved without declaration");
+      const handUnresolved = run(["check"], { GITHUB_EVENT_NAME: "pull_request", GITHUB_HEAD_REF: "sync/by-hand-unresolved" });
+      expect(handUnresolved.exitCode).toBe(1);
+      expect(handUnresolved.stderr.toString()).toContain("Merge-resolution: src/solid/create.ts");
+
+      // When only CHANGELOG_BASE=origin/main is given, baseRef must not silently become "next".
+      git("checkout", "-b", "fix/edit-cl-on-main", mainRelTip);
+      writeFileSync(join(cwd, "CHANGELOG.md"), `${released315}\n`);
+      git("add", "--all"); git("commit", "-m", "edit changelog against main");
+      const explicitMain = run(["check"], { GITHUB_EVENT_NAME: "pull_request", GITHUB_HEAD_REF: "fix/edit-cl-on-main", CHANGELOG_BASE: "origin/main" });
+      expect(explicitMain.exitCode).toBe(1);
+      expect(explicitMain.stderr.toString()).toContain("only release/* branches edit CHANGELOG.md");
+      expect(explicitMain.stderr.toString()).not.toContain("main release import rejected");
     } finally {
       rmSync(cwd, { recursive: true, force: true });
     }
