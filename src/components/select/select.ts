@@ -6,7 +6,7 @@ import { withEvents } from '../../core/compose/features/events';
 import { withLifecycle } from '../../core/compose/features/lifecycle';
 import { withTextField, withMenu } from './features';
 import { withAPI } from './api';
-import { SelectConfig, SelectComponent } from './types';
+import { SelectConfig, SelectComponent, SelectDivider, SelectEntryUnion, SelectOption } from './types';
 import { createBaseConfig, getApiConfig } from './config';
 
 /**
@@ -42,7 +42,9 @@ import { createBaseConfig, getApiConfig } from './config';
  *   console.log(`Selected: ${event.value} (${event.text})`);
  * });
  */
-const createSelect = (config: SelectConfig): SelectComponent => {
+const createSelect = <Entry extends SelectOption | SelectDivider = SelectOption>(
+  config: SelectConfig<Entry>,
+): SelectComponent<SelectEntryUnion<Entry>> => {
   try {
     // Validate and create the base configuration
     const baseConfig = createBaseConfig(config);
@@ -65,7 +67,7 @@ const createSelect = (config: SelectConfig): SelectComponent => {
       if (config.on.close) select.on('close', config.on.close);
     }
     
-    return select;
+    return select as SelectComponent<SelectEntryUnion<Entry>>;
   } catch (error) {
     console.error('Select creation error:', error);
     throw new Error(`Failed to create select: ${(error as Error).message}`);

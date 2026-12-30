@@ -51,10 +51,10 @@ export interface SelectOption {
   hasSubmenu?: boolean;
 
   /**
-   * Optional array of submenu options
+   * Optional array of submenu options (and optional dividers)
    * Only used when hasSubmenu is true
    */
-  submenu?: SelectOption[];
+  submenu?: Array<SelectOption | SelectDivider>;
 
   /**
    * Additional data associated with the option
@@ -78,13 +78,22 @@ export interface SelectDivider {
 }
 
 /**
- * Configuration interface for the Select component
+ * The public entry type a select exposes: plain options unless the inferred
+ * options array holds a divider, in which case dividers are included.
  */
-export interface SelectConfig {
+export type SelectEntryUnion<Entry extends SelectOption | SelectDivider = SelectOption> =
+  [Extract<Entry, SelectDivider>] extends [never] ? SelectOption : SelectOption | SelectDivider;
+
+/**
+ * Configuration interface for the Select component. `Entry` defaults to a
+ * plain option, so dividers are opt-in through `SelectConfig<SelectOption |
+ * SelectDivider>` (or inference from an options array that holds a divider).
+ */
+export interface SelectConfig<Entry extends SelectOption | SelectDivider = SelectOption> {
   /**
-   * Array of options (and optional dividers) to display in the select menu
+   * Array of options (and, when opted in, dividers) to display in the select menu
    */
-  options?: Array<SelectOption | SelectDivider>;
+  options?: Entry[];
 
   /**
    * Currently selected value (option id)
@@ -253,9 +262,10 @@ export interface SelectConfig {
 }
 
 /**
- * Select component interface
+ * Select component interface. `Entry` matches its config's entry type: plain
+ * options by default, wider when the config opted into dividers.
  */
-export interface SelectComponent {
+export interface SelectComponent<Entry extends SelectOption | SelectDivider = SelectOption> {
   /**
    * The root element of the select
    */
@@ -276,13 +286,13 @@ export interface SelectComponent {
    * @param value - Option id to select, or null/undefined to clear
    * @returns Select component for chaining
    */
-  setValue: (value: string | null | undefined) => SelectComponent;
+  setValue: (value: string | null | undefined) => SelectComponent<Entry>;
 
   /**
    * Clears the current selection
    * @returns Select component for chaining
    */
-  clear: () => SelectComponent;
+  clear: () => SelectComponent<Entry>;
 
   /**
    * Gets the select's current displayed text
@@ -306,7 +316,7 @@ export interface SelectComponent {
    * @param options - New options array (may include divider entries)
    * @returns Select component for chaining
    */
-  setOptions: (options: Array<SelectOption | SelectDivider>) => SelectComponent;
+  setOptions: (options: Entry[]) => SelectComponent<Entry>;
 
   /**
    * Opens the select menu. When it returns, `isOpen()` is true, the input has
@@ -315,7 +325,7 @@ export interface SelectComponent {
    * @param interactionType - The type of interaction ('mouse' or 'keyboard')
    * @returns Select component for chaining
    */
-  open: (interactionType?: "mouse" | "keyboard") => SelectComponent;
+  open: (interactionType?: "mouse" | "keyboard") => SelectComponent<Entry>;
 
   /**
    * Closes the select menu. When it returns, `isOpen()` is false, the input
@@ -323,7 +333,7 @@ export interface SelectComponent {
    * fades after that. `close()` then `open()` at once reopens it.
    * @returns Select component for chaining
    */
-  close: () => SelectComponent;
+  close: () => SelectComponent<Entry>;
 
   /**
    * Checks if the menu is open
@@ -335,7 +345,7 @@ export interface SelectComponent {
    * @param density - The density level to set
    * @returns Select component for chaining
    */
-  setDensity: (density: "default" | "compact" | string) => SelectComponent;
+  setDensity: (density: "default" | "compact" | string) => SelectComponent<Entry>;
 
   /**
    * Gets the current density setting
@@ -352,7 +362,7 @@ export interface SelectComponent {
   on: <T extends keyof SelectEvents>(
     event: T,
     handler: SelectEvents[T],
-  ) => SelectComponent;
+  ) => SelectComponent<Entry>;
 
   /**
    * Removes an event listener
@@ -363,19 +373,19 @@ export interface SelectComponent {
   off: <T extends keyof SelectEvents>(
     event: T,
     handler: SelectEvents[T],
-  ) => SelectComponent;
+  ) => SelectComponent<Entry>;
 
   /**
    * Enables the select
    * @returns Select component for chaining
    */
-  enable: () => SelectComponent;
+  enable: () => SelectComponent<Entry>;
 
   /**
    * Disables the select
    * @returns Select component for chaining
    */
-  disable: () => SelectComponent;
+  disable: () => SelectComponent<Entry>;
 
   /** Whether the select is disabled */
   isDisabled: () => boolean;
@@ -386,13 +396,13 @@ export interface SelectComponent {
    * @param message - Optional error message to display
    * @returns Select component for chaining
    */
-  setError: (error: boolean, message?: string) => SelectComponent;
+  setError: (error: boolean, message?: string) => SelectComponent<Entry>;
 
   /**
    * Clears the error state on the select
    * @returns Select component for chaining
    */
-  clearError: () => SelectComponent;
+  clearError: () => SelectComponent<Entry>;
 
   /**
    * Destroys the select component

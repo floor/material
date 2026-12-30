@@ -1,14 +1,16 @@
 // src/components/select/config.ts
 
 import { createComponentConfig } from "../../core/config/component";
-import { SelectConfig, BaseComponent, ApiOptions } from "./types";
+import { SelectConfig, SelectOption, SelectDivider, BaseComponent, ApiOptions } from "./types";
 import { SELECT_DEFAULTS } from "./constants";
 import { MENU } from "../menu/inner";
+
+type WideConfig = SelectConfig<SelectOption | SelectDivider>;
 
 /**
  * Default configuration for the Select component
  */
-export const defaultConfig: SelectConfig = {
+export const defaultConfig: WideConfig = {
   options: [],
   variant: SELECT_DEFAULTS.VARIANT,
   placement: SELECT_DEFAULTS.PLACEMENT,
@@ -20,9 +22,9 @@ export const defaultConfig: SelectConfig = {
  * @returns {SelectConfig} Complete configuration with defaults applied
  */
 export const createBaseConfig = (
-  config: SelectConfig = { options: [] },
-): SelectConfig =>
-  createComponentConfig(defaultConfig, config, "select") as SelectConfig;
+  config: WideConfig = { options: [] },
+): WideConfig =>
+  createComponentConfig(defaultConfig, config, "select") as WideConfig;
 
 /**
  * Creates API configuration for the Select component
