@@ -202,6 +202,18 @@ describe('onModalEscape', () => {
     });
   }
 
+  test('a noncancelable cancel clears a pending composition refusal and tells the modal once', async () => {
+    const { told, el } = modal();
+    await task();
+    pressCode(document.body, 229, false);
+    const cancel = new window.Event('cancel', { cancelable: false });
+    el.dispatchEvent(cancel);
+    expect(cancel.defaultPrevented).toBe(false);
+    expect(told).toEqual([1]);
+    expect(cancelEvent(el).defaultPrevented).toBe(true);
+    expect(told).toEqual([1, 2]);
+  });
+
   test('stopping the modal clears a pending composition refusal and its listener', async () => {
     const { entry, told, el } = modal();
     await task();

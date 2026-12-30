@@ -316,6 +316,13 @@ export const onModalEscape = (
     refusalTimer = setTimeout(clearRefusal, 0);
   };
   const onCancel = (event: Event): void => {
+    if (!event.cancelable) {
+      // The browser will close the dialog whatever a listener does: let the
+      // normal close path run so the component's state follows.
+      clearRefusal();
+      if (!entry.opening) escape();
+      return;
+    }
     event.preventDefault();
     if (refusingCancel) {
       clearRefusal();

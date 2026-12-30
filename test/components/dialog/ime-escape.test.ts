@@ -130,4 +130,33 @@ describe("dialog IME composition Escape", () => {
         await flush(10);
       }));
   }
+  test("composition Escape then a noncancelable cancel lets the dialog follow the close", () =>
+    withDom(async (w) => {
+      let closes = 0;
+      const field = createTextField({ label: "Query", variant: "filled", value: "initial" });
+      const dialog = createDialog({
+        title: "IME",
+        animationDuration: 0,
+        closeOnEscape: true,
+        on: { close: () => { closes += 1; } },
+      });
+      dialog.getContentElement()!.append(field.element);
+      dialog.open();
+      await flush();
+      const input = field.element.querySelector("input") as HTMLInputElement;
+      input.focus();
+      startComposition(w, input);
+      endComposition(w, input);
+      input.dispatchEvent(keyEvent(w, "Escape", 229, false));
+      expect(dialog.isOpen()).toBe(true);
+      expect(closes).toBe(0);
+      const cancel = new w.Event("cancel", { cancelable: false });
+      dialog.element.dispatchEvent(cancel);
+      expect(cancel.defaultPrevented).toBe(false);
+      expect(dialog.isOpen()).toBe(false);
+      expect(closes).toBe(1);
+      dialog.destroy();
+      field.destroy();
+      await flush(10);
+    }));
 });
