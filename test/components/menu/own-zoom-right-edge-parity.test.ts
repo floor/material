@@ -1,10 +1,11 @@
 // test/components/menu/own-zoom-right-edge-parity.test.ts
 //
-// Stub-geometry parity for a menu without its own zoom (#2307): the right-edge
-// block is next's (left auto, right inset, viewportWidth - 16) and the menu's
-// written style values must match next b99e85cb3 in every host. The table was
-// recorded from next b99e85cb3 with the geometry below (800x400 viewport,
+// Stub-geometry parity for a menu without its own zoom (#2307): the menu's
+// written style values must match next 39d2845ad in every host. The table was
+// recorded from next 39d2845ad with the geometry below (800x400 viewport,
 // 160x300 natural menu, 60x32 opener at top 120, left 40/360/730, offset 8).
+// #2536 clamps the right edge with a numeric left and clears right; a menu
+// with its own zoom converts that numeric left with its own zoom.
 import { describe, test, expect, afterAll } from "bun:test";
 import { createPositioner } from "../../../src/components/menu/features/position";
 
@@ -149,85 +150,85 @@ const positionCase = (
   };
 };
 
-// Recorded from next b99e85cb3 with the geometry above;
+// Recorded from next 39d2845ad with the geometry above;
 // top|left|right|width|maxHeight.
-const NEXT_B99E85CB3: Record<string, string> = {
+const NEXT_39D2845AD: Record<string, string> = {
   "none/ltr/left/auto": "160px|40px|||192px",
   "none/ltr/left/100%": "160px|40px||60px|192px",
   "none/ltr/middle/auto": "160px|360px|||192px",
   "none/ltr/middle/100%": "160px|360px||60px|192px",
-  "none/ltr/right/auto": "160px|auto|16px||192px",
-  "none/ltr/right/100%": "160px|auto|16px|60px|192px",
+  "none/ltr/right/auto": "160px|624px|||192px",
+  "none/ltr/right/100%": "160px|724px||60px|192px",
   "none/rtl/left/auto": "160px|16px|||192px",
   "none/rtl/left/100%": "160px|40px||60px|192px",
   "none/rtl/middle/auto": "160px|260px|||192px",
   "none/rtl/middle/100%": "160px|360px||60px|192px",
-  "none/rtl/right/auto": "160px|auto|16px||192px",
-  "none/rtl/right/100%": "160px|auto|16px|60px|192px",
+  "none/rtl/right/auto": "160px|624px|||192px",
+  "none/rtl/right/100%": "160px|724px||60px|192px",
   "positioned/ltr/left/auto": "110px|-60px|||192px",
   "positioned/ltr/left/100%": "110px|-60px||60px|192px",
   "positioned/ltr/middle/auto": "110px|260px|||192px",
   "positioned/ltr/middle/100%": "110px|260px||60px|192px",
-  "positioned/ltr/right/auto": "110px|auto|16px||192px",
-  "positioned/ltr/right/100%": "110px|auto|16px|60px|192px",
+  "positioned/ltr/right/auto": "110px|524px|||192px",
+  "positioned/ltr/right/100%": "110px|624px||60px|192px",
   "positioned/rtl/left/auto": "110px|-84px|||192px",
   "positioned/rtl/left/100%": "110px|-60px||60px|192px",
   "positioned/rtl/middle/auto": "110px|160px|||192px",
   "positioned/rtl/middle/100%": "110px|260px||60px|192px",
-  "positioned/rtl/right/auto": "110px|auto|16px||192px",
-  "positioned/rtl/right/100%": "110px|auto|16px|60px|192px",
+  "positioned/rtl/right/auto": "110px|524px|||192px",
+  "positioned/rtl/right/100%": "110px|624px||60px|192px",
   "bordered/ltr/left/auto": "105px|-65px|||192px",
   "bordered/ltr/left/100%": "105px|-65px||60px|192px",
   "bordered/ltr/middle/auto": "105px|255px|||192px",
   "bordered/ltr/middle/100%": "105px|255px||60px|192px",
-  "bordered/ltr/right/auto": "105px|auto|16px||192px",
-  "bordered/ltr/right/100%": "105px|auto|16px|60px|192px",
+  "bordered/ltr/right/auto": "105px|519px|||192px",
+  "bordered/ltr/right/100%": "105px|619px||60px|192px",
   "bordered/rtl/left/auto": "105px|-89px|||192px",
   "bordered/rtl/left/100%": "105px|-65px||60px|192px",
   "bordered/rtl/middle/auto": "105px|155px|||192px",
   "bordered/rtl/middle/100%": "105px|255px||60px|192px",
-  "bordered/rtl/right/auto": "105px|auto|16px||192px",
-  "bordered/rtl/right/100%": "105px|auto|16px|60px|192px",
-  "scrolled/ltr/left/auto": "155px|-35px|||192px",
-  "scrolled/ltr/left/100%": "155px|-35px||60px|192px",
+  "bordered/rtl/right/auto": "105px|519px|||192px",
+  "bordered/rtl/right/100%": "105px|619px||60px|192px",
+  "scrolled/ltr/left/auto": "155px|25px|||192px",
+  "scrolled/ltr/left/100%": "155px|25px||60px|192px",
   "scrolled/ltr/middle/auto": "155px|285px|||192px",
   "scrolled/ltr/middle/100%": "155px|285px||60px|192px",
-  "scrolled/ltr/right/auto": "155px|auto|16px||192px",
-  "scrolled/ltr/right/100%": "155px|auto|16px|60px|192px",
-  "scrolled/rtl/left/auto": "155px|-59px|||192px",
-  "scrolled/rtl/left/100%": "155px|-35px||60px|192px",
+  "scrolled/ltr/right/auto": "155px|365px|||192px",
+  "scrolled/ltr/right/100%": "155px|465px||60px|192px",
+  "scrolled/rtl/left/auto": "155px|25px|||192px",
+  "scrolled/rtl/left/100%": "155px|25px||60px|192px",
   "scrolled/rtl/middle/auto": "155px|185px|||192px",
   "scrolled/rtl/middle/100%": "155px|285px||60px|192px",
-  "scrolled/rtl/right/auto": "155px|auto|16px||192px",
-  "scrolled/rtl/right/100%": "155px|auto|16px|60px|192px",
+  "scrolled/rtl/right/auto": "155px|365px|||192px",
+  "scrolled/rtl/right/100%": "155px|465px||60px|192px",
   "clipping/ltr/left/auto": "110px|-60px|||192px",
   "clipping/ltr/left/100%": "110px|-60px||60px|192px",
   "clipping/ltr/middle/auto": "110px|260px|||192px",
   "clipping/ltr/middle/100%": "110px|260px||60px|192px",
-  "clipping/ltr/right/auto": "110px|auto|16px||192px",
-  "clipping/ltr/right/100%": "110px|auto|16px|60px|192px",
+  "clipping/ltr/right/auto": "110px|524px|||192px",
+  "clipping/ltr/right/100%": "110px|624px||60px|192px",
   "clipping/rtl/left/auto": "110px|-84px|||192px",
   "clipping/rtl/left/100%": "110px|-60px||60px|192px",
   "clipping/rtl/middle/auto": "110px|160px|||192px",
   "clipping/rtl/middle/100%": "110px|260px||60px|192px",
-  "clipping/rtl/right/auto": "110px|auto|16px||192px",
-  "clipping/rtl/right/100%": "110px|auto|16px|60px|192px",
+  "clipping/rtl/right/auto": "110px|524px|||192px",
+  "clipping/rtl/right/100%": "110px|624px||60px|192px",
   "zoomed/ltr/left/auto": "134.49999999999997px|-78px|||192px",
   "zoomed/ltr/left/100%": "134.49999999999997px|-78px||75px|192px",
   "zoomed/ltr/middle/auto": "134.49999999999997px|322px|||192px",
   "zoomed/ltr/middle/100%": "134.49999999999997px|322px||75px|192px",
-  "zoomed/ltr/right/auto": "134.49999999999997px|auto|16px||192px",
-  "zoomed/ltr/right/100%": "134.49999999999997px|auto|16px|75px|192px",
+  "zoomed/ltr/right/auto": "134.49999999999997px|692px|||192px",
+  "zoomed/ltr/right/100%": "134.49999999999997px|777px||75px|192px",
   "zoomed/rtl/left/auto": "134.49999999999997px|-108px|||192px",
   "zoomed/rtl/left/100%": "134.49999999999997px|-78px||75px|192px",
   "zoomed/rtl/middle/auto": "134.49999999999997px|236.99999999999997px|||192px",
   "zoomed/rtl/middle/100%": "134.49999999999997px|322px||75px|192px",
-  "zoomed/rtl/right/auto": "134.49999999999997px|auto|16px||192px",
-  "zoomed/rtl/right/100%": "134.49999999999997px|auto|16px|75px|192px",
+  "zoomed/rtl/right/auto": "134.49999999999997px|692px|||192px",
+  "zoomed/rtl/right/100%": "134.49999999999997px|777px||75px|192px",
 };
 
-describe("menu without its own zoom matches next style values (#2307)", () => {
-  test("top, left, right, width and maxHeight match next b99e85cb3 for every host/edge/width", () => {
+describe("menu without its own zoom matches next 39d2845ad style values (#2307)", () => {
+  test("top, left, right, width and maxHeight match next 39d2845ad for every host/edge/width", () => {
     const failures: string[] = [];
     for (const host of HOSTS) {
       for (const dir of ["ltr", "rtl"] as const) {
@@ -236,7 +237,7 @@ describe("menu without its own zoom matches next style values (#2307)", () => {
             const key = `${host.name}/${dir}/${posName}/${widthMode}`;
             const value = positionCase(host, dir, posName, widthMode);
             const actual = `${value.top}|${value.left}|${value.right}|${value.width}|${value.maxHeight}`;
-            if (actual !== NEXT_B99E85CB3[key]) failures.push(`${key}: expected ${NEXT_B99E85CB3[key]}, got ${actual}`);
+            if (actual !== NEXT_39D2845AD[key]) failures.push(`${key}: expected ${NEXT_39D2845AD[key]}, got ${actual}`);
           }
         }
       }
@@ -244,13 +245,14 @@ describe("menu without its own zoom matches next style values (#2307)", () => {
     expect(failures).toEqual([]);
   });
 
-  test("a menu's own zoom divides only the right inset unit", () => {
+  test("a menu's own zoom converts the numeric right-edge left and clears right", () => {
     const host = HOSTS[0]!;
     const none = positionCase(host, "ltr", "right", "auto");
-    expect(none.left).toBe("auto");
-    expect(none.right).toBe("16px");
+    expect(none.left).toBe("624px");
+    expect(none.right).toBe("");
     const zoomed = positionCase(host, "ltr", "right", "auto", "0.7");
-    expect(zoomed.left).toBe("auto");
-    expect(zoomed.right).toBe(`${16 / 0.7}px`);
+    expect(zoomed.right).toBe("");
+    // The written left is in the menu's own pixels: left * 0.7 + width * 0.7 = 800 - 16.
+    expect(parseFloat(zoomed.left) * 0.7 + NATURAL.width * 0.7).toBeCloseTo(784, 6);
   });
 });
