@@ -1,3 +1,3 @@
 Section: Fixed
 
-**FAB**: Hover and press states stay visible and distinct in forced colours on FAB and extended FAB without covering the focus ring or leaving sticky hover on touch. (#2359)
+**FAB**: FAB and extended FAB show hover and press in forced colours, keep the focus ring free and leave no hover after a tap. (#2359)
