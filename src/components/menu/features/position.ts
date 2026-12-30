@@ -492,32 +492,39 @@ export const createPositioner = (
     // of falling back to `right: 16px` (which CSS resolves against the host).
     const finalTop = Math.max(fromViewportTop(minTopSpacing), top);
     const edgeMargin = 16;
-    let roomLeft = 0;
-    let roomRight = viewportWidth;
+    let bareLeft = 0;
+    let bareRight = viewportWidth;
     if (contextRect) {
       const hostOverflowX = getComputedStyle(contextElement!).overflowX;
       if (hostOverflowX !== "visible") {
-        roomLeft = Math.max(roomLeft, contextPortLeft);
-        roomRight = Math.min(roomRight, contextPortLeft + contextElement!.clientWidth * contextZoom);
+        bareLeft = Math.max(bareLeft, contextPortLeft);
+        bareRight = Math.min(bareRight, contextPortLeft + contextElement!.clientWidth * contextZoom);
       }
     }
+    const limitLeft = Math.max(edgeMargin, bareLeft);
+    const limitRight = Math.min(viewportWidth - edgeMargin, bareRight);
     const desiredViewportLeft = toViewportLeft(left);
     let clampedViewportLeft = desiredViewportLeft;
-    const roomWidth = roomRight - roomLeft;
-    if (menuRect.width >= roomWidth) {
-      clampedViewportLeft = roomLeft;
-    } else if (menuRect.width <= roomWidth - edgeMargin * 2) {
+    const limitWidth = limitRight - limitLeft;
+    if (limitWidth > 0 && menuRect.width <= limitWidth) {
+      // The 16 px margin belongs to the window edges only; a clipping host
+      // contributes its bare edge.
       clampedViewportLeft = Math.min(
-        Math.max(desiredViewportLeft, roomLeft + edgeMargin),
-        roomRight - edgeMargin - menuRect.width,
+        Math.max(desiredViewportLeft, limitLeft),
+        limitRight - menuRect.width,
       );
     } else {
-      // Room exists without the 16 px padding: keep it inside the bare edges
-      // and let the margin give way first.
-      clampedViewportLeft = Math.min(
-        Math.max(desiredViewportLeft, roomLeft),
-        roomRight - menuRect.width,
-      );
+      // The menu does not fit inside the padded room: use the bare room,
+      // aligning to its left edge when the menu is wider than the room.
+      const roomWidth = bareRight - bareLeft;
+      if (menuRect.width >= roomWidth) {
+        clampedViewportLeft = bareLeft;
+      } else {
+        clampedViewportLeft = Math.min(
+          Math.max(desiredViewportLeft, bareLeft),
+          bareRight - menuRect.width,
+        );
+      }
     }
     const finalLeft = fromViewportLeft(clampedViewportLeft);
 

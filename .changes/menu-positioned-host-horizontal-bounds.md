@@ -1,3 +1,3 @@
 Section: Fixed
 
-**Menu**: Keeps a menu inside a positioned host's horizontal bounds when the host clips horizontally (`overflow-x`), and clamps against the viewport's right edge using `left` instead of host-relative `right: 16px`. (#2534)
+**Menu**: Clamps menus to the viewport and a horizontally clipping host's bare edges; the 16 px margin applies to window edges only. (#2534)

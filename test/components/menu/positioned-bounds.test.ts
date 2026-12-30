@@ -88,7 +88,7 @@ const placeInHost = (opts: {
     element: menu,
     getClass: (name) => `mtrl-${name}`,
     emit: () => undefined,
-  } as MenuFeatureHost;
+  } as unknown as MenuFeatureHost;
   const positioner = createPositioner(hostApi, {
     opener,
     items: [],
@@ -119,7 +119,7 @@ describe("menu positioning inside a positioned host", () => {
       dir: "rtl",
       position: "bottom-start",
     });
-    expect(leftInViewport).toBe(416);
+    expect(leftInViewport).toBe(400);
     expect(menu.style.right).toBe("");
   });
 
@@ -180,5 +180,50 @@ describe("menu positioning inside a positioned host", () => {
       position: "bottom-start",
     });
     expect(leftInViewport).toBe(150);
+  });
+
+  test("keeps a fitting menu at the clipping host's bare left edge when the opener starts there", () => {
+    const { menu, leftInViewport } = placeInHost({
+      hostLeft: 400,
+      hostWidth: 320,
+      overflowX: "hidden",
+      openerLeft: 400,
+      openerWidth: 60,
+      menuWidth: 200,
+      dir: "ltr",
+      position: "bottom-start",
+    });
+    expect(leftInViewport).toBe(400);
+    expect(menu.style.right).toBe("");
+  });
+
+  test("keeps a fitting menu flush at the clipping host's bare right edge", () => {
+    const { menu, leftInViewport } = placeInHost({
+      hostLeft: 400,
+      hostWidth: 320,
+      overflowX: "hidden",
+      openerLeft: 520,
+      openerWidth: 60,
+      menuWidth: 200,
+      dir: "ltr",
+      position: "bottom-start",
+    });
+    expect(leftInViewport).toBe(520);
+    expect(menu.style.right).toBe("");
+  });
+
+  test("keeps the 16 px window margin inside a clipping host spanning the viewport", () => {
+    const { menu, leftInViewport } = placeInHost({
+      hostLeft: 0,
+      hostWidth: 800,
+      overflowX: "hidden",
+      openerLeft: 0,
+      openerWidth: 60,
+      menuWidth: 200,
+      dir: "ltr",
+      position: "bottom-start",
+    });
+    expect(leftInViewport).toBe(16);
+    expect(menu.style.right).toBe("");
   });
 });
