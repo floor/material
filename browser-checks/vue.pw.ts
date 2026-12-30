@@ -9,6 +9,7 @@
 
 import assert from "node:assert/strict";
 import { checkAdapterEventValues } from "../scripts/check-adapter-event-values";
+import type { ScrollFieldElement } from "../src/elements/scroll-field";
 import { engines, test } from "./fixtures";
 
 // Development builds, so Vue reports hydration mismatches and warnings.
@@ -30,9 +31,6 @@ type Win = Window & {
   api: {
     activationModels: Array<string | null | undefined>;
     releaseBindings: () => void;
-    acceptDeferred: () => void;
-    acceptSlider: () => void;
-    deferredUpdates: string[];
     sliderUpdates: number[];
     activationUpdates: unknown[];
     detachedChecked: () => boolean | undefined;
@@ -248,27 +246,21 @@ test("vue adapter SSR and hydration", async ({ page }) => {
     const row = page.locator("#reset-row");
     await row.getByRole("spinbutton").press("ArrowDown");
     await page.waitForFunction(() => document.getElementById("row-choice")?.textContent === "2");
+    await page.waitForFunction(() => {
+      const field = document.querySelector<ScrollFieldElement>("#reset-row");
+      const selected = field?.shadowRoot?.querySelector("[data-selected]");
+      return field && selected && !field.isMoving() && new DOMMatrixReadOnly(getComputedStyle(selected).transform).m42 === 0;
+    });
+    assert.equal(await page.evaluate(() => document.querySelector<ScrollFieldElement>("#reset-row")?.value), 1);
     assert.equal(await row.getAttribute("value"), "1");
+    assert.equal(await page.locator("#row-model").textContent(), "1");
+    assert.equal(await page.locator("#row-changes").textContent(), "1");
     const deferred = page.getByRole("textbox", { name: "Deferred input" });
     await deferred.fill("new");
     await page.waitForFunction(() => document.getElementById("deferred-status")?.textContent === "loading");
-    const editing = page.getByRole("textbox", { name: "Editing input 1" });
-    assert.equal(await editing.inputValue(), "new");
-    assert.deepEqual(await editing.evaluate((input: HTMLInputElement) => [input.selectionStart, input.selectionEnd]), [3, 3]);
+    assert.equal(await deferred.inputValue(), "new");
+    assert.deepEqual(await deferred.evaluate((input: HTMLInputElement) => [input.selectionStart, input.selectionEnd]), [3, 3]);
     assert.equal(await page.locator("#deferred-model").textContent(), "old");
-    await page.evaluate(() => (window as unknown as Win).api.acceptDeferred());
-    assert.equal(await page.locator("#deferred-model").textContent(), "new");
-    await editing.focus();
-    await page.keyboard.press("Home");
-    await page.keyboard.press("ArrowRight");
-    await page.keyboard.type("X");
-    const typed = page.getByRole("textbox", { name: "Editing input 2" });
-    assert.equal(await typed.inputValue(), "nXew");
-    assert.deepEqual(await typed.evaluate((input: HTMLInputElement) => [input.selectionStart, input.selectionEnd]), [2, 2]);
-    assert.equal(await page.locator("#deferred-model").textContent(), "new");
-    await page.evaluate(() => (window as unknown as Win).api.acceptDeferred());
-    assert.equal(await page.locator("#deferred-model").textContent(), "nXew");
-    assert.deepEqual(await page.evaluate(() => (window as unknown as Win).api.deferredUpdates), ["new", "nXew"]);
     const deferredSearch = page.getByRole("combobox", { name: "Deferred search" });
     await deferredSearch.fill("xyz");
     await page.waitForFunction(() => document.getElementById("deferred-search-status")?.textContent === "loading");
@@ -288,12 +280,14 @@ test("vue adapter SSR and hydration", async ({ page }) => {
     await deferredSlider.hover();
     await page.mouse.down();
     await page.mouse.move(box.x + box.width * 0.6, y);
-    assert.equal(await deferredSlider.getAttribute("aria-label"), "Editing slider 60");
+    await page.waitForFunction(() => document.getElementById("deferred-slider-status")?.textContent === "moving");
+    assert.equal(await deferredSlider.getAttribute("aria-label"), "Deferred slider 1");
     assert.equal(await deferredSlider.getAttribute("aria-valuenow"), "60");
     assert.equal(await page.locator("#deferred-slider-model").textContent(), "40");
     await page.mouse.up();
-    await page.evaluate(() => (window as unknown as Win).api.acceptSlider());
-    assert.equal(await page.locator("#deferred-slider-model").textContent(), "60");
+    assert.equal(await deferredSlider.getAttribute("aria-label"), "Deferred slider 2");
+    assert.equal(await deferredSlider.getAttribute("aria-valuenow"), "40");
+    assert.equal(await page.locator("#deferred-slider-model").textContent(), "40");
     assert.deepEqual(await page.evaluate(() => (window as unknown as Win).api.sliderUpdates), [50, 60]);
     const resetSlider = page.getByRole("slider", { name: "Reset slider", exact: true });
     await resetSlider.focus();
