@@ -36,7 +36,7 @@ import type {
   BottomSheetComponent, BottomSheetConfig, BottomSheetEventHandlers, BottomSheetStateEvent,
 } from "../components/bottom-sheet/types";
 import { defineElement, type DefineOptions, type ElementInstance, type ElementSpec } from "./define";
-import { headlineSlot, setHeadline, setSheetOpen, sheetSetup, syncSheet, type SheetParts } from "./sheet";
+import { headlineSlot, setHeadline, setSheetOpen, sheetSetup, syncSheet, type SheetComponent, type SheetParts } from "./sheet";
 
 const PARTS: SheetParts = {
   container: "bottom-sheet__container",
@@ -65,6 +65,16 @@ interface BottomSheetElementConfig extends BottomSheetConfig {
   noCloseOnScrimClick?: boolean;
   noCloseOnEscape?: boolean;
 }
+
+/** Opens the sheet, at its full height when `expanded` says so. */
+const setOpen = (
+  component: SheetComponent & { expand: () => unknown },
+  open: boolean,
+  host: HTMLElement,
+): void => {
+  if (open && !component.isOpen() && host.hasAttribute("expanded")) component.expand();
+  else setSheetOpen(component, open);
+};
 
 const create = (config: BottomSheetElementConfig): BottomSheetElementComponent => {
   const { host, headline, modal, noDragHandle, noCloseOnScrimClick, noCloseOnEscape, ...rest } = config;
@@ -96,18 +106,16 @@ const create = (config: BottomSheetElementConfig): BottomSheetElementComponent =
   const own = (event: string): event is keyof typeof handlers => event === "expand" || event === "collapse";
   const { on, off } = sheet;
   return Object.assign(sheet, {
-    show: () => sheet.open(),
+    // `show()` opens as the `open` attribute does: a closed sheet with `expanded` opens at full height.
+    show: () => {
+      setOpen(sheet, true, host);
+      return sheet;
+    },
     on: (event: keyof BottomSheetElementEvents, handler: () => void) =>
       own(event) ? handlers[event].add(handler) : on.call(sheet, event, handler),
     off: (event: keyof BottomSheetElementEvents, handler: () => void) =>
       own(event) ? handlers[event].delete(handler) : off.call(sheet, event, handler),
   }) as BottomSheetElementComponent;
-};
-
-/** Opens the sheet, at its full height when `expanded` says so. */
-const setOpen = (component: BottomSheetElementComponent, open: boolean, host: HTMLElement): void => {
-  if (open && !component.isOpen() && host.hasAttribute("expanded")) component.expand();
-  else setSheetOpen(component, open);
 };
 
 /** Moves an open sheet to its full height or back; a closed one waits for `open`. */
@@ -132,6 +140,7 @@ const bottomSheetSpec = {
     headline: {
       type: "string",
       config: "headline",
+      global: false,
       update: (c, v, host) => {
         setHeadline(c, v);
         syncSheet(host, c, PARTS);

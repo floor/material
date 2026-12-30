@@ -62,6 +62,27 @@ describe("Material date picker", () => {
     expect(live.textContent).toContain("October");
   });
 
+  test("navigation over an edit keeps the live region mounted and adds the view to the localized date", () => {
+    const picker = mount({ variant: "docked", locale: "fr-FR" });
+    picker.open();
+    const dialog = query(picker, "dialog");
+    const live = query(picker, 'dialog [aria-live="polite"]');
+    const observer = new dom.window.MutationObserver(() => {});
+    observer.observe(dialog, { childList: true });
+    picker.input.focus();
+    inputDate(picker.input, "31/02/2026");
+    for (const action of ["month", "year"]) {
+      click(picker, `[data-action="${action}"]`);
+      const label = query(picker, '[role="group"]').getAttribute("aria-label");
+      expect(live.textContent).toBe(`${label}, septembre 2026`);
+      click(picker, `[data-action="${action}"]`);
+      expect(live.textContent).toBe("septembre 2026");
+    }
+    expect(observer.takeRecords().some(record => Array.from(record.removedNodes).includes(live))).toBe(false);
+    observer.disconnect();
+    expect(document.activeElement).toBe(picker.input);
+  });
+
   test("full screen: Save commits the range, Close discards the draft", () => {
     const picker = mount({ variant: "fullscreen", selectionMode: "range", value: ["2026-09-10", "2026-09-15"] });
     picker.open(); day(picker, '2026-10-02').click(); day(picker, '2026-10-20').click(); click(picker, '.mtrl-datepicker__save');

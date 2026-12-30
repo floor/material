@@ -36,10 +36,20 @@ export interface TopAppBarConfig {
    */
   title?: string;
 
-  /** Supporting text below the title in the small, medium, large and flexible app bars. */
+  /**
+   * Heading level of the title, `<h1>` to `<h6>`, for a bar on a page that
+   * already has its title. The type style does not depend on it.
+   * @default 1
+   */
+  headingLevel?: 1 | 2 | 3 | 4 | 5 | 6;
+
+  /** Supporting text below the title. */
   subtitle?: string;
 
-  /** Alignment of the title and subtitle in a flexible app bar. Defaults to start. */
+  /**
+   * Alignment of the title and subtitle in a small or flexible app bar.
+   * Defaults to start. `type: "center"` is a small bar that is always centred.
+   */
   titleAlign?: "start" | "center";
 
   /** Noninteractive image or logo above the expanded title in a flexible app bar. */
@@ -130,6 +140,9 @@ export interface TopAppBarComponent extends ElementComponent {
    * @returns {TopAppBarComponent} TopAppBarComponent instance for chaining
    */
   setTitle(title: string): this;
+
+  /** Sets the heading level of the title; any other value gives 1. */
+  setHeadingLevel(level: NonNullable<TopAppBarConfig["headingLevel"]>): this;
 
   /** Updates the subtitle. Empty text hides the subtitle. */
   setSubtitle(subtitle: string): this;

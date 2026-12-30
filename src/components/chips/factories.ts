@@ -3,7 +3,7 @@ import type { AssistChipConfig, FilterChipConfig, InputChipConfig, SuggestionChi
 
 /** Public factories cannot carry the set's private `onSelected` hook. */
 const open = <T extends object>(config: T, type: ChipType): ChipComponent =>
-  createChip({ ...config, type, onSelected: undefined });
+  createChip({ ...config, type, onSelected: null as unknown as undefined });
 
 /** Action chip; flat and outlined by default. */
 export const createAssistChip = (config: AssistChipConfig): ChipComponent => open(config, "assist");

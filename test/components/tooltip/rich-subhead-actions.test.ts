@@ -343,4 +343,99 @@ describe("rich tooltip subhead and actions (#1158, #1159)", () => {
       clearGlobalDefaults();
     }
   });
+
+  test("global button ripple:false removes the button action ripple; link actions keep their default ripple", () => {
+    try {
+      setComponentDefaults("button", { ripple: false });
+      const tip = createTooltip({
+        variant: "rich",
+        text: "No button ripple",
+        actions: [
+          { label: "Action" },
+          { label: "Docs", href: "https://example.com" },
+        ],
+      });
+      const [button, link] = Array.from(tip.element.querySelectorAll<HTMLElement>(".mtrl-tooltip__action"));
+      expect(button!.querySelector(".mtrl-ripple")).toBeNull();
+      expect(link!.querySelector(".mtrl-ripple")).not.toBeNull();
+      tip.destroy();
+    } finally {
+      clearGlobalDefaults();
+    }
+  });
+
+  test("a global button rippleConfig duration controls the button action ripple; link actions keep the default", async () => {
+    try {
+      setComponentDefaults("button", { rippleConfig: { duration: 20 } });
+      const tip = createTooltip({
+        variant: "rich",
+        text: "Fast button ripple",
+        actions: [
+          { label: "Action" },
+          { label: "Docs", href: "https://example.com" },
+        ],
+      });
+      const [button, link] = Array.from(tip.element.querySelectorAll<HTMLElement>(".mtrl-tooltip__action"));
+      for (const action of [button!, link!]) {
+        const layer = action.querySelector(".mtrl-ripple");
+        expect(layer).not.toBeNull();
+        action.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true, clientX: 1, clientY: 1 }));
+        expect(layer!.querySelector(".mtrl-ripple-wave")).not.toBeNull();
+        document.dispatchEvent(new MouseEvent("pointerup", { bubbles: true }));
+      }
+      await new Promise((resolve) => setTimeout(resolve, 80));
+      expect(button!.querySelector(".mtrl-ripple-wave")).toBeNull();
+      expect(link!.querySelector(".mtrl-ripple-wave")).not.toBeNull();
+      tip.destroy();
+    } finally {
+      clearGlobalDefaults();
+    }
+  });
+
+  test("global button type and disabled reach button actions, not link actions", () => {
+    try {
+      setComponentDefaults("button", { type: "submit", disabled: true });
+      const tip = createTooltip({
+        variant: "rich",
+        text: "Global button state",
+        actions: [
+          { label: "Action" },
+          { label: "Docs", href: "https://example.com" },
+        ],
+      });
+      const [button, link] = Array.from(tip.element.querySelectorAll<HTMLElement>(".mtrl-tooltip__action"));
+      expect(button!.tagName).toBe("BUTTON");
+      expect(button!.getAttribute("type")).toBe("submit");
+      expect(button!.hasAttribute("disabled")).toBe(true);
+      expect(button!.classList.contains("mtrl-button--disabled")).toBe(true);
+      expect(link!.tagName).toBe("A");
+      expect(link!.hasAttribute("disabled")).toBe(false);
+      expect(link!.classList.contains("mtrl-button--disabled")).toBe(false);
+      tip.destroy();
+    } finally {
+      clearGlobalDefaults();
+    }
+  });
+
+  test("global button variant and prefix do not override the action's text variant and library prefix", () => {
+    try {
+      (setComponentDefaults as (name: string, config: object) => void)("button", { variant: "filled", prefix: "custom" });
+      const tip = createTooltip({
+        variant: "rich",
+        text: "Resolved action classes",
+        actions: [
+          { label: "Action" },
+          { label: "Docs", href: "https://example.com" },
+        ],
+      });
+      for (const action of Array.from(tip.element.querySelectorAll<HTMLElement>(".mtrl-tooltip__action"))) {
+        expect(action.classList.contains("mtrl-button--text")).toBe(true);
+        expect(action.classList.contains("mtrl-button--filled")).toBe(false);
+        expect([...action.classList].some((name) => name.startsWith("custom-"))).toBe(false);
+      }
+      tip.destroy();
+    } finally {
+      clearGlobalDefaults();
+    }
+  });
 });

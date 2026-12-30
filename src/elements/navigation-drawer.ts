@@ -8,9 +8,12 @@
  * `type="section"` a section headline (its text) and with `type="divider"` a
  * divider. The drawer reads
  * them into the factory's config and updates in place when they change; the
- * children stay where the framework put them. `value` on the drawer is the
- * default destination, which moves the live one until the user or script
- * changes it; the `value` property is the live one.
+ * children stay where the framework put them. An item with nested items is a
+ * collapsible section: it opens and closes with the menu's scale-and-fade
+ * motion, since Material defines no drawer sub-menu but defines the menu
+ * (https://m3.material.io/components/menus/guidelines, read 2026-12-27).
+ * `value` on the drawer is the default destination, which moves the live one
+ * until the user or script changes it; the `value` property is the live one.
  *
  * `open` shows the drawer, as on the factory: without it the drawer is
  * collapsed to no width and inert. `modal` makes it the modal drawer in the
@@ -170,9 +173,16 @@ const create = ({ modal, ...config }: NavigationDrawerConfig & { modal?: boolean
   return createShadowDrawer({ ...config, width, ...(modal ? { variant: "modal", layer: "top" } : { variant: "standard" }) });
 };
 
+// The factory's headline setter only knows the label supplied at creation.
+const syncLabel = (component: NavigationDrawerComponent, host: HTMLElement, name: unknown = host.getAttribute("aria-label")): void => {
+  const label = String(name || "") || component.getHeadline() || "Navigation";
+  if (component.element.getAttribute("aria-label") !== label) component.element.setAttribute("aria-label", label);
+};
+
 /** The navigation drawer's one spec, under the tag name Material gives it. */
 export const createDrawerSpec = (name: string) => ({
   name,
+  configName: "drawer",
   create: (config) => create(config as NavigationDrawerConfig),
   styles: ["drawer"],
   hostStyles: ":host{display:block;flex-shrink:0}",
@@ -180,7 +190,14 @@ export const createDrawerSpec = (name: string) => ({
     value: { type: "string", update: (c, v) => select(c, v) },
     open: { type: "boolean", config: "open", update: (c, v) => void (v ? c.open() : c.close()) },
     modal: { type: "boolean", config: "modal" },
-    headline: { type: "string", config: "headline", update: (c, v) => void c.setHeadline(v === null ? "" : String(v)) },
+    headline: {
+      type: "string",
+      config: "headline",
+      update: (c, v, host) => {
+        c.setHeadline(v === null ? "" : String(v));
+        syncLabel(c, host);
+      },
+    },
     position: { type: "string", config: "position" },
     width: { type: "string", config: "width" },
     dense: { type: "boolean", config: "dense" },
@@ -188,12 +205,7 @@ export const createDrawerSpec = (name: string) => ({
     // Read as the user asks to close (see `setup`): nothing to update
     "no-close-on-scrim-click": { type: "boolean", update: () => undefined },
     "no-close-on-escape": { type: "boolean", update: () => undefined },
-    "aria-label": {
-      type: "string",
-      config: "ariaLabel",
-      // The factory reads ariaLabel at creation only: write the landmark's name.
-      update: (c, v) => c.element.setAttribute("aria-label", v === null ? c.getHeadline() || "Navigation" : String(v)),
-    },
+    "aria-label": { type: "string", config: "ariaLabel", update: (c, v, host) => syncLabel(c, host, v) },
   },
   properties: {
     value: { get: (c) => c.getActive(), set: (c, v) => select(c, v) },

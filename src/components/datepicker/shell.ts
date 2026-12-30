@@ -27,7 +27,7 @@ import { addIdRef, removeIdRef } from "../../core/dom/attributes";
 import { createElement } from "../../core/dom/create";
 import { createComponentConfig, createElementConfig } from "../../core/config/component";
 import { setHTML } from "../../core/dom/html";
-import { createFocusTrap } from "../../core/dom/focus";
+import { activeElementOf, createFocusTrap } from "../../core/dom/focus";
 import { eventsFrom, onModalEscape, type EventsFrom } from "../../core/dom/layer";
 import { withAPI } from "./api";
 import { PREFIX } from "../../core/config";
@@ -89,6 +89,7 @@ export function createDatePickerShell<M extends string = "single">(
     dateFormat: settings.dateFormat || getLocaleDateFormat(locale), variant: settings.variant === "modal" || settings.variant === "modal-input" || settings.variant === "fullscreen" ? settings.variant : "docked",
     selectionMode: settings.selectionMode === "range" ? "range" : "single", inputMode: settings.variant === "modal-input",
     specialDates: (settings.specialDates ?? []).map(item => ({ ...item })),
+    hasFocusedEdit: () => !modal && activeElementOf(input) === input && pendingEdit(),
     isAllowed: date => (!state.minDate || date >= state.minDate) && (!state.maxDate || date <= state.maxDate) && !state.specialDates.some(item => { const special = parseDate(item.date); return item.disabled && special && isSameDay(date, special); }),
   };
   const modal = state.variant !== "docked";
@@ -152,8 +153,10 @@ export function createDatePickerShell<M extends string = "single">(
       removeIdRef(input, "aria-describedby", error.id);
     }
   };
+  let syncedText = "";
   const syncInput = () => {
-    input.value = formatted(committed, committedEnd); setError("");
+    syncedText = formatted(committed, committedEnd);
+    input.value = syncedText; setError("");
     trigger.setAttribute("aria-label", committed ? `Change date, ${input.value}` : "Choose date");
   };
   const resetDraft = () => { state.selectedDate = committed && new Date(committed); state.rangeEndDate = committedEnd && new Date(committedEnd); };
@@ -173,6 +176,7 @@ export function createDatePickerShell<M extends string = "single">(
   const close = (restoreFocus = true) => {
     if (!opened) return;
     opened = false; escapeHeld = false; release();
+    dialog.removeAttribute("data-pointer");
     if (typeof dialog.close === "function") dialog.close(); else dialog.removeAttribute("open");
     hideSurface();
     resetDraft();
@@ -189,9 +193,19 @@ export function createDatePickerShell<M extends string = "single">(
       renderSurface(false, action);
     } else close();
   };
-  const open = () => {
-    if (destroyed || opened || base.disabled.isDisabled() || readOnly) return;
+  // Enter always restores the draft and display month. A later native
+  // change for that same text must not replace the day receiving focus.
+  const pendingEdit = () => input.value !== syncedText || input.hasAttribute("aria-invalid");
+  const canOpen = () => !destroyed && !opened && !base.disabled.isDisabled() && !readOnly;
+  const open = (pointer = false) => {
+    if (!canOpen()) return;
+    if (state.hasFocusedEdit()) {
+      onInputChange();
+      // A change listener may move focus, disable or destroy the picker.
+      if (activeElementOf(input) !== input || !canOpen()) return;
+    }
     opened = true; escapeHeld = false; release();
+    dialog.toggleAttribute("data-pointer", pointer);
     guard = modal ? onModalEscape(dialog, escapeOrClose) : eventsFrom(dialog);
     resetDraft(); state.inputMode = state.variant === "modal-input"; state.listStart = undefined;
     let initial = committed ?? today;
@@ -208,6 +222,18 @@ export function createDatePickerShell<M extends string = "single">(
     focusTrap.activate();
     base.emit("open", { value: getValue() });
   };
+  // Both entry and clearing restore the draft, even when the value is
+  // unchanged. Only a user edit that changes the value emits an event.
+  const applyDates = (start: Date | null, end: Date | null, emit: boolean) => {
+    const changed = committed?.getTime() !== start?.getTime() || committedEnd?.getTime() !== end?.getTime();
+    committed = start;
+    committedEnd = end;
+    resetDraft();
+    if (start) setDisplayDate(start);
+    syncInput();
+    renderSurface();
+    if (emit && changed) emitChange();
+  };
   const assignValue = (input: DatePickerInput, emit: boolean) => {
     // A range as { start, end } too, besides the pair.
     const given = isRangeObject(input) ? [input.start, input.end] as [Date | string, Date | string] : input;
@@ -218,18 +244,12 @@ export function createDatePickerShell<M extends string = "single">(
     const start = parseDate(Array.isArray(value) ? value[0] : value);
     const end = Array.isArray(value) ? parseDate(value[1]) : null;
     if (!start || !state.isAllowed(start) || Array.isArray(value) && (!end || !state.isAllowed(end))) return;
-    committed = end && end < start ? end : start; committedEnd = end && end < start ? start : end;
-    resetDraft(); setDisplayDate(committed); syncInput(); renderSurface(); if (emit) emitChange();
+    if (end && end < start) applyDates(end, start, emit);
+    else applyDates(start, end, emit);
   };
-  // setValue() and clear() are silent, as a native input set by script; the
-  // user's entry and the calendar emit `change`.
-  const clearValue = (emit: boolean) => {
-    if (destroyed) return;
-    committed = null; committedEnd = null; resetDraft(); syncInput(); renderSurface(); if (emit) emitChange();
-  };
-  const onInputChange = () => {
-    if (modal || destroyed || base.disabled.isDisabled()) return;
-    if (!input.value.trim()) { clearValue(true); return; }
+  const onInputChange = (event?: Event) => {
+    if (modal || destroyed || base.disabled.isDisabled() || (event && !pendingEdit())) return;
+    if (!input.value.trim()) { applyDates(null, null, true); return; }
     const pieces = state.selectionMode === "range" ? input.value.split(' - ') : [input.value];
     const dates = pieces.map(value => parseInputDate(value, state.dateFormat, state.locale));
     if (dates.length !== (state.selectionMode === 'range' ? 2 : 1) || dates.some(date => !date || !state.isAllowed(date)) || dates[1] && dates[0] && dates[1] < dates[0]) {
@@ -243,7 +263,7 @@ export function createDatePickerShell<M extends string = "single">(
     if (!target || !base.element.contains(target) || target.hasAttribute('disabled')) return;
     // The calendar's own buttons stop their click at the dialog; this is the
     // trigger's open/close.
-    if (target.dataset.action === "open" && !dialog.contains(target)) { opened ? close() : open(); }
+    if (target.dataset.action === "open" && !dialog.contains(target)) { opened ? close() : open(event.detail > 0); }
   };
   const onKeyUp = (event: KeyboardEvent) => {
     if (event.key === "Escape") escapeHeld = false;
@@ -251,6 +271,7 @@ export function createDatePickerShell<M extends string = "single">(
   const onKey = (event: KeyboardEvent) => {
     if (event.key === "Enter" && event.target === input && !modal) { event.preventDefault(); onInputChange(); return; }
     if (!opened) { if (event.key === "ArrowDown" && event.target === input) { event.preventDefault(); open(); } return; }
+    dialog.removeAttribute("data-pointer");
     if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); if (!event.repeat && !escapeHeld) escapeOrClose(); return; }
     if (event.key === "Tab" && modal) return;
     keySurface(event);
@@ -262,8 +283,19 @@ export function createDatePickerShell<M extends string = "single">(
     if (!modal && event.target instanceof Node && !event.composedPath().includes(base.element)) close(false);
     if (modal && event.target === dialog) { const bounds = dialog.getBoundingClientRect(); if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) close(); }
   };
-  const onDialogClick = (event: MouseEvent) => { clickSurface(event); onOutside(event); event.stopPropagation(); };
-  const onInputClick = () => { if (modal) open(); };
+  // Do not blur and redraw under the pointer. Only a completed day click
+  // supersedes the pending edit, even if it just starts a range.
+  const onDialogMouse = (event: MouseEvent) => {
+    const down = event.type === "mousedown";
+    if (event.button === 0 && state.hasFocusedEdit() && event.target instanceof Element) {
+      const button = event.target.closest("button:enabled");
+      if (down && button) event.preventDefault();
+      else if (button?.hasAttribute("data-date")) syncInput();
+    }
+    if (down) return;
+    clickSurface(event); onOutside(event); event.stopPropagation();
+  };
+  const onInputClick = (event: MouseEvent) => { if (modal) open(event.detail > 0); };
   const onFocusOut = (event: FocusEvent) => {
     // Native focus changes can run microtasks before activeElement has settled.
     // Use the destination so moving between days cannot close the popup mid-click.
@@ -273,9 +305,10 @@ export function createDatePickerShell<M extends string = "single">(
     [base.element, "click", onClick as EventListener],
     [base.element, "keydown", onKey as EventListener],
     [base.element, "focusout", onFocusOut as EventListener],
-    [dialog, "click", onDialogClick as EventListener],
+    [dialog, "mousedown", onDialogMouse as EventListener],
+    [dialog, "click", onDialogMouse as EventListener],
     [input, "change", onInputChange],
-    [input, "click", onInputClick],
+    [input, "click", onInputClick as EventListener],
     [doc, "keyup", onKeyUp as EventListener, true],
     [doc, "click", onOutside as EventListener],
   ];
@@ -340,7 +373,7 @@ export function createDatePickerShell<M extends string = "single">(
     setRequired(value) { input.required = value; if (!value) syncInput(); return api; }, checkValidity, reportValidity,
     setSupportingText(text) { help.textContent = text || state.dateFormat; return api; },
     setAriaLabel(label) { settings.ariaLabel = label; nameDialog(); return api; },
-    clear() { clearValue(false); return api; },
+    clear() { if (!destroyed) applyDates(null, null, false); return api; },
     enable() { setDisabled(false); return api; }, disable() { setDisabled(true); return api; },
     setMinDate: setBound("minDate"),
     setMaxDate: setBound("maxDate"),

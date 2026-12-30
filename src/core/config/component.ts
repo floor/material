@@ -84,14 +84,22 @@ export const mergeComponentConfig = function createComponentConfig<T extends Bas
     prefix: PREFIX,
     // Use className as the canonical property, falling back to alternatives
     className: userClassName !== undefined ? userClassName : defaultClassName,
-  };
+  } as Record<string, unknown>;
+
+  // Restore defaults overwritten with explicit undefined; defined global defaults win.
+  for (const key in config) {
+    if (config[key] === undefined && key !== "className") {
+      const globalVal = (globalDefaults as Record<string, unknown> | undefined)?.[key];
+      config[key] = globalVal !== undefined ? globalVal : (defaults as Record<string, unknown>)[key];
+    }
+  }
 
   // Remove potentially confusing duplicate class property
   if ("class" in config && config.className !== undefined) {
     delete config.class;
   }
 
-  return config;
+  return config as T & { componentName: string; prefix: string };
 };
 
 /** Merges component defaults, registry defaults and caller overrides. */

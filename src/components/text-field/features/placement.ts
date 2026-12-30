@@ -75,6 +75,13 @@ export interface PlacementComponent extends BaseComponent {
   schedulePositionUpdate: () => void;
 }
 
+/** Reflect the computed direction on the field that owns the label pivot. */
+export const reflectTextFieldDirection = (element: HTMLElement, fieldClass: string, rtl: boolean): void => {
+  element.classList.toggle(`${fieldClass}--rtl`, rtl);
+  if (rtl) element.setAttribute("data-mtrl-dir", "rtl");
+  else element.removeAttribute("data-mtrl-dir");
+};
+
 /**
  * Handles dynamic positioning of text field elements (label, prefix, suffix)
  * This feature should be added last in the pipe to ensure all elements exist
@@ -200,9 +207,7 @@ export const withPlacement =
         // fallback is scoped by `:host(:not(:defined))`, so a settled
         // left-to-right field carries no direction marker its server render
         // did not, and the float transition stays transform-only.
-        element.classList.toggle(`${PREFIX}-${COMPONENT}--rtl`, rtl);
-        if (rtl) element.setAttribute("data-mtrl-dir", "rtl");
-        else element.removeAttribute("data-mtrl-dir");
+        reflectTextFieldDirection(element, `${PREFIX}-${COMPONENT}`, rtl);
         // The adopted pre-upgrade raster marker has done its work once the live
         // placement has measured direction: release it on the next frame, so
         // the upgrade keeps it for the paint it protects and the settled DOM

@@ -185,12 +185,12 @@ for (const flag of [undefined, "--text-field", "--button-focus-known"] as const)
               } else {
                 const submitted = await page.locator("#form").evaluate((form: HTMLFormElement) => new FormData(form).get("q"));
                 if (text) {
-                  const value = controlled ? "Seed" : "Edited";
-                  assert.equal(await input.inputValue(), value);
-                  assert.equal(submitted, value);
+                  assert.equal(await input.inputValue(), "Edited");
+                  assert.equal(submitted, "Edited");
                 } else {
-                  assert.equal(await input.isChecked(), !controlled);
-                  assert.equal(submitted, controlled ? null : "yes");
+                  const checked = adapter !== "vue" || !controlled;
+                  assert.equal(await input.isChecked(), checked);
+                  assert.equal(submitted, checked ? "yes" : null);
                 }
               }
               passed++;

@@ -69,7 +69,7 @@ describe('menu stylesheet', () => {
     expect(value('.mtrl-menu__item--selected', 'color')).toBe('var(--mtrl-sys-color-on-secondary-container)');
     // the check is the second cue the accessibility guidance asks for
     expect(rules('.mtrl-menu__item--selected::after').length).toBeGreaterThan(0);
-    expect(value('.mtrl-menu__item--selected:hover::before', 'background-color')).toBe('var(--mtrl-sys-color-on-secondary-container)');
+    expect(value('.mtrl-menu__item--selected:where(:not(.mtrl-menu__item--disabled)):hover::before', 'background-color')).toBe('var(--mtrl-sys-color-on-secondary-container)');
   });
 
   test('the focus layer is for keyboard navigation only', () => {
@@ -80,8 +80,8 @@ describe('menu stylesheet', () => {
     expect(value('.mtrl-menu__item:focus::before', 'opacity')).toBeUndefined();
     expect(value('.mtrl-menu__item:focus', 'outline')).toBe('none');
     // the hover and pressed layers are unaffected (the pressed one yields to a ripple)
-    expect(value('.mtrl-menu__item:hover::before', 'opacity')).toBe('0.08');
-    expect(value('.mtrl-menu__item:active:not(:has(> .mtrl-ripple))::before', 'opacity')).toBe('0.1');
+    expect(value('.mtrl-menu__item:where(:not(.mtrl-menu__item--disabled)):hover::before', 'opacity')).toBe('0.08');
+    expect(value('.mtrl-menu__item:where(:not(.mtrl-menu__item--disabled)):active:not(:has(> .mtrl-ripple))::before', 'opacity')).toBe('0.1');
   });
 
   test('the select\'s keyboard-reached option draws the 3dp inward secondary ring', () => {
@@ -133,7 +133,10 @@ describe('menu stylesheet', () => {
     // it can be focused and read; it just does nothing, so no pointer block
     expect(value('.mtrl-menu__item--disabled', 'pointer-events')).toBeUndefined();
     expect(value('.mtrl-menu__item--disabled', 'cursor')).toBe('default');
-    expect(value('.mtrl-menu__item--disabled:hover::before, .mtrl-menu__item--disabled:active::before', 'opacity')).toBe('0');
+    // Hover and pressed layers exclude disabled items at the source instead of
+    // overriding with opacity: 0, so a keyboard focus layer survives pointer hover/press.
+    expect(value('.mtrl-menu__item--disabled:hover::before, .mtrl-menu__item--disabled:active::before', 'opacity')).toBeUndefined();
+    expect(value('.mtrl-menu__item--selected.mtrl-menu__item--disabled:hover::before, .mtrl-menu__item--selected.mtrl-menu__item--disabled:active::before', 'opacity')).toBeUndefined();
   });
 
   test('the divider is 1dp of surface-variant with 8dp above and below', () => {
@@ -182,7 +185,7 @@ describe('menu stylesheet', () => {
       expect(value('.mtrl-menu--vertical .mtrl-menu__item', 'padding')).toBe('8px 16px');
       // Interaction feedback leaves the unselected shape at 4dp.
       expect(value('.mtrl-menu--vertical .mtrl-menu__item', 'border-radius')).toBe(corner(4));
-      const active = '.mtrl-menu--vertical .mtrl-menu__item:is(:hover, :focus-visible, .mtrl-menu__item--active, :active):where(:not(.mtrl-menu__item--selected))';
+      const active = '.mtrl-menu--vertical .mtrl-menu__item:is(:focus-visible, .mtrl-menu__item--active):where(:not(.mtrl-menu__item--selected)), .mtrl-menu--vertical .mtrl-menu__item:where(:not(.mtrl-menu__item--disabled)):is(:hover, :active):where(:not(.mtrl-menu__item--selected))';
       expect(value(active, 'border-radius')).toBe(`var(--mtrl-compat-menu-item-state-radius, ${corner(4)})`);
       expect(value('.mtrl-menu--vertical .mtrl-menu__item--selected', 'border-radius')).toBe(corner(12));
       // and the ends of the column round outwards
