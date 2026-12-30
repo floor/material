@@ -38,6 +38,7 @@ const bundle = async (entry: string, target: "browser" | "bun"): Promise<string>
 type Win = Window & {
   hydrated?: boolean;
   api: {
+    bindingEvents: unknown[];
     log: Array<{ id: string; detail: unknown }>;
     submits: number;
     setBound: (v: boolean) => void;
@@ -52,7 +53,7 @@ type Win = Window & {
   };
 };
 
-engines("chromium");
+engines("chromium", "firefox", "webkit");
 
 test("svelte", async ({ page }) => {
   let checks = 0;
@@ -232,6 +233,24 @@ test("svelte", async ({ page }) => {
       await page.waitForFunction(() => document.getElementById("fruit")?.textContent === "c");
       assert.equal(await fruits.getByRole("button", { name: "Cherry", pressed: true }).count(), 1);
       check("list: a click on an item updates bind:value");
+      const action = page.getByRole("button", { name: "Run action" });
+      await action.click();
+      assert.equal(await page.locator("#transient-value").textContent(), "null");
+      assert.equal(await action.getAttribute("aria-pressed"), "false");
+      const direct = page.getByRole("button", { name: "Run direct action" });
+      await direct.click();
+      assert.equal(await page.locator("#direct-value").textContent(), "null");
+      assert.equal(await direct.getAttribute("aria-pressed"), "false");
+      const resetCheckbox = page.getByRole("checkbox", { name: "Reset checkbox" });
+      await resetCheckbox.click();
+      assert.equal(await page.locator("#reset-checked").textContent(), "false");
+      assert.equal(await resetCheckbox.isChecked(), false);
+      const normalized = page.getByRole("textbox", { name: "Normalized input" });
+      await normalized.fill("a");
+      assert.equal(await page.locator("#normalized").textContent(), "A");
+      assert.equal(await normalized.inputValue(), "A");
+      assert.deepEqual(await page.evaluate(() => (window as unknown as Win).api.bindingEvents), ["action", "direct", true, "a"]);
+      check("handlers read fresh bindings and can override them through Svelte or the host");
       // ------------------------------------------------------------- select
       const pet = page.getByRole("combobox", { name: "Pet", exact: true });
       assert.equal(await pet.inputValue(), "Cat");

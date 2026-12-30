@@ -100,7 +100,7 @@ export type DeclarationProps<A> = A & Omit<SvelteHostAttributes, keyof A | "chil
 export interface Binding {
   /** The component's props other than the bindable ones and `children`. */
   props: Record<string, unknown>;
-  /** The bindable props' current values. */
+  /** The bindable props' current values, read through a getter during events. */
   live: Record<string, unknown>;
   /** Writes a bindable prop back, for `bind:`. */
   set: Record<string, (value: unknown) => void>;
@@ -165,15 +165,15 @@ export const adapter = (spec: ComponentSpec, define: (options?: DefineOptions) =
       .filter(([key, value]) => isSnippet(key, value))
       .map(([key, value]) => [slots.get(key) as string, value as Snippet]);
 
-  const action: Action<HTMLElement, Binding> = (node, initial) => {
-    let { props, live, set } = initial;
+  const action: Action<HTMLElement, Binding> = (node, binding) => {
     const target = node as unknown as Record<string, unknown>;
 
     // The action can run before the spread. Set the bounds and handle count
     // before writing live values, since changing range rebuilds the slider.
     // Only remove dropped attributes the wrapper previously supplied.
     const sliderAttrs = spec.name === "slider" ? new Set<string>() : null;
-    const sync = (): void => {
+    const sync = (live: Binding["live"]): void => {
+      const { props } = binding;
       if (sliderAttrs) for (const key of ["min", "max", "step", "range"]) {
         const value = toAttribute(attributes.get(key)!.type, props[key]);
         if (value !== undefined) {
@@ -185,33 +185,41 @@ export const adapter = (spec: ComponentSpec, define: (options?: DefineOptions) =
       writeLive(node, described, (property) => live[property]);
     };
 
-    const forwardLive = (event?: Event): void => {
-      if (event) {
-        if (ownEventsOnly && event.target !== node) return;
-        const handler = props[`on${event.type}`];
-        if (typeof handler === "function") (handler as (e: Event) => void)(event);
-      }
-      const keys = event ? properties : hydrationEdits.get(node);
-      for (const key of keys ?? []) {
+    const publish = (live: Binding["live"], edited?: readonly string[]): void => {
+      for (const key of edited ?? properties) {
         const value = target[key];
         if (value === live[key]) continue;
-        if (!event) live = { ...live, [key]: value };
-        set[key]?.(value);
+        if (edited) live[key] = value;
+        binding.set[key]?.(value);
       }
     };
-    forwardLive();
-    sync();
+    const forwardLive = (event: Event): void => {
+      if (ownEventsOnly && event.target !== node) return;
+      publish(binding.live);
+      const handler = binding.props[`on${event.type}`];
+      if (typeof handler !== "function") return;
+      const before = binding.live;
+      handler(event);
+      // A handler can restore the old binding in the same Svelte batch, so
+      // write its override even when the action update would see no change.
+      const after = binding.live;
+      writeLive(node, described, (key) => after[key] === before[key] ? undefined : after[key]);
+      publish(after);
+    };
+    const live = { ...binding.live };
+    publish(live, hydrationEdits.get(node) ?? []);
+    sync(live);
     define({ prefix: getPrefix() });
-    forwardLive();
+    publish(live, hydrationEdits.get(node) ?? []);
     finishHydration(node);
-    sync();
+    sync(live);
 
     for (const event of events) node.addEventListener(event, forwardLive);
 
     return {
       update(next: Binding) {
-        ({ props, live, set } = next);
-        sync();
+        binding = next;
+        sync(next.live);
       },
       destroy() {
         for (const event of events) node.removeEventListener(event, forwardLive);

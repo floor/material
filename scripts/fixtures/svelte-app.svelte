@@ -31,6 +31,11 @@
   let order = $state(["a", "b"]);
   let show = $state(true);
   let progress = $state(30);
+  let resetChecked = $state(false);
+  let normalized = $state("");
+  let directlyReset = $state<string | null>(null);
+  const bindingEvents: unknown[] = [];
+  let transient = $state<string | null>(null);
   let fruit = $state<string | null>("b");
   let pet = $state<string | null>("cat");
   let dialog = $state(false);
@@ -52,6 +57,7 @@
     (window as unknown as { api: unknown }).api = {
       log,
       modelLog,
+      bindingEvents,
       get submits() { return submits; },
       setBound: (v: boolean) => (bound = v),
       setExtra: (v: boolean) => (extra = v),
@@ -110,6 +116,22 @@
     <ListItem value="c">Cherry</ListItem>
   </List>
   <output id="fruit">{String(fruit)}</output>
+  <List id="transient" ariaLabel="Actions" bind:value={transient} onactivate={() => { bindingEvents.push(transient); transient = null; }}
+    onchange={() => bindingEvents.push("list change")}>
+    <ListItem value="action">Run action</ListItem>
+  </List>
+  <output id="transient-value">{String(transient)}</output>
+  <List ariaLabel="Direct actions" bind:value={directlyReset}
+    onactivate={(e) => { bindingEvents.push(directlyReset); (e.currentTarget as HTMLElement & { value: string | null }).value = null; }}
+    onchange={() => bindingEvents.push("direct list change")}>
+    <ListItem value="direct">Run direct action</ListItem>
+  </List>
+  <output id="direct-value">{String(directlyReset)}</output>
+  <Checkbox bind:checked={resetChecked} onchange={() => { bindingEvents.push(resetChecked); resetChecked = false; }}>Reset checkbox</Checkbox>
+  <output id="reset-checked">{String(resetChecked)}</output>
+  <TextField label="Normalized input" bind:value={normalized}
+    oninput={(e) => { bindingEvents.push(normalized); (e.currentTarget as HTMLElement & { value: string }).value = normalized.toUpperCase(); }} />
+  <output id="normalized">{normalized}</output>
   <Select id="se" label="Pet" bind:value={pet}>
     <SelectOption value="cat">Cat</SelectOption>
     <SelectOption value="dog">Dog</SelectOption>
