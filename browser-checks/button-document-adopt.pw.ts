@@ -123,3 +123,79 @@ test("adopting a button into a second document", async ({ page, browserName }) =
   }
   assert.deepEqual(failures, [], `${browserName}: ${failures.length} document adoption failure(s)`);
 });
+
+test("button styles survive round trips through a document without a window", async ({ page }) => {
+  const pageErrors: string[] = [];
+  page.on("pageerror", error => pageErrors.push(error.message));
+  await open(page);
+  const result = await page.evaluate(() => {
+    const other = new DOMParser().parseFromString("<!doctype html><body></body>", "text/html");
+    const button = () => {
+      const host = document.createElement("m-button");
+      host.textContent = "Move me";
+      return host;
+    };
+    const count = (host: HTMLElement) => ({
+      adopted: host.shadowRoot?.adoptedStyleSheets.length ?? 0,
+      fallback: host.shadowRoot?.querySelectorAll("style:not([data-authored])").length ?? 0,
+    });
+    const paints = (host: HTMLElement) => {
+      const inner = host.shadowRoot?.querySelector("button");
+      return getComputedStyle(host).display === "inline-flex"
+        && !!inner && getComputedStyle(inner).display === "flex"
+        && inner.getBoundingClientRect().height > 0;
+    };
+
+    const host = button();
+    document.body.append(host);
+    const freshWindowed = count(host);
+    const authored = document.createElement("style");
+    authored.dataset.authored = "";
+    authored.textContent = ":host { --author-style: preserved; }";
+    host.shadowRoot!.append(authored);
+
+    const initiallyWindowless = button();
+    other.body.append(initiallyWindowless);
+    const freshWindowless = count(initiallyWindowless);
+    document.body.append(initiallyWindowless);
+    const promoted = count(initiallyWindowless);
+    const promotedPaints = paints(initiallyWindowless);
+
+    const visits = [];
+    for (let index = 0; index < 2; index++) {
+      other.body.append(host);
+      const windowless = count(host);
+      document.body.append(host);
+      visits.push({
+        windowless, windowed: count(host), painted: paints(host),
+        authored: authored.parentNode === host.shadowRoot,
+      });
+    }
+
+    const createdInWindowless = other.createElement("m-button");
+    createdInWindowless.textContent = "Created without a window";
+    document.body.append(createdInWindowless);
+    return {
+      isWindowless: other.defaultView === null, freshWindowed, freshWindowless,
+      promoted, promotedPaints, visits,
+      created: count(createdInWindowless), createdPaints: paints(createdInWindowless),
+    };
+  });
+
+  console.log("windowless styles", JSON.stringify(result));
+  assert.equal(result.isWindowless, true);
+  assert(result.freshWindowed.adopted > 0);
+  assert.equal(result.freshWindowed.fallback, 0);
+  assert.deepEqual(result.freshWindowless, { adopted: 0, fallback: result.freshWindowed.adopted });
+  assert.deepEqual(result.promoted, result.freshWindowed);
+  assert.equal(result.promotedPaints, true);
+  assert.deepEqual(result.created, result.freshWindowed);
+  assert.equal(result.createdPaints, true);
+  for (const visit of result.visits) {
+    assert.deepEqual(visit.windowless, result.freshWindowless);
+    assert.deepEqual(visit.windowed, result.freshWindowed);
+    assert.equal(visit.painted, true);
+    assert.equal(visit.authored, true);
+  }
+  assert.deepEqual(pageErrors, []);
+});

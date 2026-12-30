@@ -274,6 +274,12 @@ export const styleNames = (names: readonly string[]): readonly string[] =>
 export const applyStyles = (root: ShadowRoot, names: readonly string[]): void => {
   const known = styleNames(names).filter((name) => sources.has(name));
   const realm = realmOf(root);
+  // An adopted root can keep fallback nodes from its previous document.
+  for (let child = root.firstElementChild; child;) {
+    const next = child.nextElementSibling;
+    if (fallbackStyles.has(child)) child.remove();
+    child = next;
+  }
   if (realm.adoptable && realm.Sheet) {
     // JSON, not a join: a name may itself contain the join character, and
     // ["a\nb"] must never alias ["a", "b"].
@@ -287,6 +293,7 @@ export const applyStyles = (root: ShadowRoot, names: readonly string[]): void =>
     root.adoptedStyleSheets = list;
     return;
   }
+  if (root.adoptedStyleSheets?.length) root.adoptedStyleSheets = [];
   const target = realm.document ?? document;
   for (const name of known) {
     const style = target.createElement("style");
