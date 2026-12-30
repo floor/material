@@ -24,6 +24,7 @@
 import { MOUNT, DISPOSE, hasStaticServerMount, isServerMount } from "./lifecycle";
 import { isServerDocument } from "../core/dom/server-document";
 import { PREFIX } from "../core/config";
+import { getComponentDefaults, type ComponentConfigMap } from "../core/config/global";
 import { trackDirection } from "../core/dom/direction";
 import { bindSlotHost, syncSlottedIcon } from "../core/compose/features/icon-slot";
 import { applyStyles, DEFAULT_PREFIX, hasStyles, registerStyles, RENDERED_HOST_ATTRIBUTE } from "./styles";
@@ -53,6 +54,11 @@ export interface AttributeSpec<C> {
   config?: string;
   /** Applies a change after creation. Omitted, or when it returns false: the component is recreated. */
   update?: (component: C, value: AttributeValue, host: HTMLElement) => unknown;
+  /**
+   * False: the element itself resolves the attribute, so a new element does
+   * not read its configured default and removing the attribute does not either.
+   */
+  global?: boolean;
 }
 
 export interface PropertySpec<C> {
@@ -141,6 +147,8 @@ export interface ElementHost<C extends ElementComponent> extends HTMLElement {
 export interface ElementSpec<C extends ElementComponent> {
   /** Name after the prefix: "switch" registers `<m-switch>`. */
   name: string;
+  /** The component's key in `setGlobalDefaults`, where it is not `name`. */
+  configName?: string;
   create: (config: Config) => C;
   /**
    * Whether renderElement may build this element's shadow root. Defaults to
@@ -385,6 +393,23 @@ const read = (host: HTMLElement, name: string, type: AttributeType): AttributeVa
     return Number.isNaN(n) ? null : n;
   }
   return raw;
+};
+
+/**
+ * The value a removed attribute falls back to: the configured default
+ * (`setGlobalDefaults`), as for a new element, in the attribute's own type.
+ * Undefined when there is none, or none an attribute could carry, and for an
+ * on/off attribute, whose absence is a value of its own.
+ */
+const configured = <C extends ElementComponent>(spec: ElementSpec<C>, { config, type, global }: AttributeSpec<C>): AttributeValue | undefined => {
+  // An on/off attribute says off by being absent, whatever the default is.
+  if (!config || global === false || type === "boolean") return undefined;
+  const value = (getComponentDefaults((spec.configName ?? spec.name) as keyof ComponentConfigMap) as Config)[config];
+  if (value === undefined || value === null) return undefined;
+  if (type === "boolean-value") return !!value;
+  if (type === "tokens" && Array.isArray(value)) return value as string[];
+  if (typeof value === "object" || typeof value === "function") return undefined;
+  return type === "number" ? Number(value) : type === "tokens" ? String(value).split(/\s+/) : String(value);
 };
 
 /**
@@ -694,8 +719,9 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
       if (this.#dirty && backing.has(name)) return;
       if (attribute.update) {
         let updated: unknown;
+        const value = (next === null ? configured(spec, attribute) : undefined) ?? read(this, name, attribute.type);
         this.#quietly(() => {
-          updated = attribute.update?.(this.component as C, read(this, name, attribute.type), this);
+          updated = attribute.update?.(this.component as C, value, this);
         });
         if (updated === false) this.#rebuild(true);
         else this.#syncForm();
