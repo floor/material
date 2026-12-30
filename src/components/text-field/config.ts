@@ -21,10 +21,10 @@ export const resolveInputDir = (
   type?: string | null,
   inputDir?: string | null,
 ): "auto" | "ltr" | "rtl" | undefined => {
-  const override = inputDir?.trim().toLowerCase() ?? "";
+  const override = typeof inputDir === "string" ? inputDir.trim().toLowerCase() : "";
   if (override === "inherit") return undefined;
   if (override === "auto" || override === "ltr" || override === "rtl") return override;
-  const normalizedType = type?.trim().toLowerCase() ?? "";
+  const normalizedType = typeof type === "string" ? type.trim().toLowerCase() : "";
   return LTR_INPUT_TYPES.has(normalizedType) ? "ltr" : "auto";
 };
 

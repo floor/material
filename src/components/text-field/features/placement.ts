@@ -91,7 +91,8 @@ export const reflectTextFieldDirection = (element: HTMLElement, fieldClass: stri
 export const withPlacement =
   () =>
   <C extends InputElementComponent>(component: C): C & PlacementComponent => {
-    const { prefix: PREFIX = DEFAULT_PREFIX, componentName: COMPONENT = "text-field" } = component.config;
+    const PREFIX = component.config.prefix || DEFAULT_PREFIX;
+    const COMPONENT = component.config.componentName || "text-field";
 
     let destroyed = false;
     // The observers and the resize listener are installed on the first request
