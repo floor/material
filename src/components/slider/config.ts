@@ -58,10 +58,7 @@ export const createBaseConfig = (config: SliderConfig = {}): SliderConfig => {
   const { min = SLIDER_DEFAULTS.MIN, max = SLIDER_DEFAULTS.MAX, value = SLIDER_DEFAULTS.VALUE, secondValue } = baseConfig;
   const bounded = (n: number): number => Math.min(Math.max(n, min), max);
   baseConfig.value = bounded(value);
-  if (secondValue !== undefined) {
-    baseConfig.secondValue = bounded(secondValue);
-    if (baseConfig.range) baseConfig.value = Math.min(baseConfig.value, baseConfig.secondValue);
-  }
+  if (secondValue !== undefined) baseConfig.secondValue = bounded(secondValue);
 
   return baseConfig;
 };
