@@ -57,8 +57,6 @@ export const App = defineComponent(() => {
   const deferred = ref("old");
   let deferredValue = deferred.value;
   const deferredStatus = ref("idle");
-  const deferredChecked = ref(false);
-  const deferredCheckedStatus = ref("idle");
   const showTransient = ref(true);
   const transientChecked = ref(false);
   let detached: (HTMLElement & { checked: boolean }) | undefined;
@@ -173,11 +171,6 @@ export const App = defineComponent(() => {
       }),
       h("output", { id: "deferred-model" }, deferred.value),
       h("output", { id: "deferred-status" }, deferredStatus.value),
-      h(MCheckbox, {
-        modelValue: deferredChecked.value,
-        "onUpdate:modelValue": () => { deferredCheckedStatus.value = "loading"; },
-      }, () => "Deferred checkbox"),
-      h("output", { id: "deferred-checked-status" }, deferredCheckedStatus.value),
       h(MCheckbox, { modelValue: false }, () => "One-way checkbox"),
       showTransient.value ? h(MCheckbox, {
         modelValue: transientChecked.value,

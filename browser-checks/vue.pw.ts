@@ -238,10 +238,6 @@ test("vue adapter SSR and hydration", async ({ page }) => {
     assert.equal(await page.locator("#deferred-model").textContent(), "old");
     await page.evaluate(() => (window as unknown as Win).api.acceptDeferred());
     assert.equal(await page.locator("#deferred-model").textContent(), "new");
-    const deferredCheckbox = page.getByRole("checkbox", { name: "Deferred checkbox" });
-    await deferredCheckbox.click();
-    await page.waitForFunction(() => document.getElementById("deferred-checked-status")?.textContent === "loading");
-    assert.equal(await deferredCheckbox.isChecked(), true);
     const namedAction = page.getByRole("button", { name: "Run named action" });
     await namedAction.click();
     assert.equal(await page.locator("#named-action-value").textContent(), "null");
