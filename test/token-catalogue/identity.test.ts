@@ -108,6 +108,78 @@ const optionalPair = { "dist/styles/button-filled-small-round.css": filledSmallR
   "dist/styles/button-filled-small-round.js": profileStyleModule("button-filled-small-round", ["progress"]) };
 
 describe("catalogue identity gate", () => {
+  test("layout exports require their exact targets and both packed modules", () => {
+    const root = mkdtempSync(join(tmpdir(), "mtrl-identity-"));
+    try {
+      const entries = {
+        "./components/dialog/adaptive": "dist/components/dialog/adaptive",
+        "./components/menu/adaptive": "dist/components/menu/adaptive",
+        "./core/breakpoints": "dist/core/breakpoints/index",
+      };
+      const exports = { ".": "./index.js", ...Object.fromEntries(Object.entries(entries).map(([key, path]) =>
+        [key, { types: `./${path}.d.ts`, import: `./${path}.js` }])) };
+      const files = { ...defaults, ...Object.fromEntries(Object.values(entries).flatMap(path =>
+        [`${path}.js`, `${path}.d.ts`].map(member => [member, "export {};\n"]))) };
+      const base = pack(root, "base", files);
+      const added = { ...files, "package.json": manifest({ exports }) };
+      expect(runGate(pack(root, "added", added), base).code).toBe(0);
+
+      const wrongTarget = { ...exports, "./core/breakpoints": {
+        types: "./dist/core/breakpoints/index.d.ts", import: "./dist/module.js",
+      } };
+      const wrong = pack(root, "wrong", { ...files, "package.json": manifest({ exports: wrongTarget }) });
+      expect(runGate(wrong, base).out).toContain("new export key ./core/breakpoints");
+
+      const incomplete: Record<string, string> = { ...added };
+      delete incomplete["dist/components/dialog/adaptive.d.ts"];
+      const missing = runGate(pack(root, "missing", incomplete), base);
+      expect(missing.code).toBe(1);
+      expect(missing.out).toContain("new export key ./components/dialog/adaptive");
+    } finally { rmSync(root, { recursive: true, force: true }); }
+  });
+
+  test("exact packaged sources do not expand compiler scope to other members", () => {
+    const root = mkdtempSync(join(tmpdir(), "mtrl-identity-"));
+    try {
+      const cwd = join(root, "checkout");
+      const sass = "src/styles/elements/_button.scss";
+      const scaffold = "src/svelte/Scaffold.svelte";
+      const component = "dist/svelte/Scaffold.svelte";
+      const css = "elements/preupgrade/button.css";
+      const before = { [sass]: "$height: if(true, 40px, 30px);", [scaffold]: "<main>Old</main>" };
+      const after = { [sass]: "$height: 40px;", [scaffold]: "<main>New</main>" };
+      mkdirSync(cwd);
+      git(cwd, "init", "-q");
+      const revision = commit(cwd, before);
+      commit(cwd, after);
+
+      const current = createCatalogueGraph();
+      const previous = createCatalogueGraph();
+      for (const graph of [current, previous]) {
+        recordCatalogueSourceOutput(graph, css, sass, "m-button{height:40px}");
+        recordCatalogueInputs(graph.members, sass, [sass]);
+        recordCatalogueInputs(graph.members, component, [scaffold]);
+      }
+      recordCatalogueInputs(current.members, "dist/module.js", [sass]);
+      const graph = join(root, "current.json");
+      const baseGraph = join(root, "previous.json");
+      writeFileSync(graph, JSON.stringify(catalogueInputReceipt(current)));
+      writeFileSync(baseGraph, JSON.stringify(catalogueInputReceipt(previous)));
+
+      const base = pack(root, "base", { ...defaults, [sass]: before[sass], [component]: before[scaffold] });
+      const updated = { ...defaults, [sass]: after[sass], [component]: after[scaffold] };
+      const scope = { cwd, revision, graph, baseGraph };
+      expect(runGate(pack(root, "updated", updated), base, scope).code).toBe(0);
+
+      const drift = runGate(pack(root, "drift", {
+        ...updated, [component]: "<main>Untracked</main>", "dist/module.js": "export const changed = true;",
+      }), base, scope);
+      expect(drift.code).toBe(1);
+      expect(drift.out).toContain("changed member dist/svelte/Scaffold.svelte");
+      expect(drift.out).toContain("changed member dist/module.js");
+    } finally { rmSync(root, { recursive: true, force: true }); }
+  });
+
   test("the published compatibility entry permits only its exact additions", () => {
     const root = mkdtempSync(join(tmpdir(), "mtrl-identity-"));
     try {
@@ -167,9 +239,20 @@ describe("catalogue identity gate", () => {
         "package.json": manifest({ ...additions, devDependencies: { ...devDependencies, postcss: "9.0.0" } }) }), base);
       expect(wrongParser.code).toBe(1);
       expect(wrongParser.out).toContain("package.json field devDependencies changed");
+    } finally { rmSync(root, { recursive: true, force: true }); }
+  });
+
+  test("the profile gate refuses a changed sass compiler alone or a foreign check script", () => {
+    const root = mkdtempSync(join(tmpdir(), "mtrl-identity-"));
+    try {
+      const devDependencies = { sass: "1.85.1" };
+      const base = pack(root, "base", { ...withButton, "package.json": manifest({ devDependencies }) });
+      const additions = { devDependencies: { ...devDependencies, postcss: "8.5.28" },
+        scripts: { "button-profile:check": browserCommandSwitch["button-profile:check"].after } };
       const compiler = runGate(pack(root, "compiler", { ...withButton, ...optionalPair,
         "package.json": manifest({ ...additions, devDependencies: { sass: "2.0.0", postcss: "8.5.28" } }) }), base);
       expect(compiler.code).toBe(1);
+      expect(compiler.out).toContain("package.json field devDependencies changed");
       const script = runGate(pack(root, "script", { ...withButton, ...optionalPair,
         "package.json": manifest({ ...additions, scripts: { "button-profile:check": "bun run unrelated.ts" } }) }), base);
       expect(script.code).toBe(1);
@@ -952,8 +1035,9 @@ describe("catalogue identity gate", () => {
       expect(runGate(pack(root, "identical", merged), base).code).toBe(0);
       expect(runGate(pack(root, "regenerated", { ...merged, "dist/tokens/catalogue.json": '{"rows":[1]}\n' }), base).code).toBe(0);
       const touched = pack(root, "touched", { ...merged, "dist/module.js": "export { y };\n" });
-      expect(runGate(touched, base).out).toContain("changed member dist/module.js");
-      expect(runGate(touched, base).code).toBe(1);
+      const touchedGate = runGate(touched, base);
+      expect(touchedGate.out).toContain("changed member dist/module.js");
+      expect(touchedGate.code).toBe(1);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
@@ -985,10 +1069,11 @@ describe("catalogue identity gate", () => {
       const type = pack(root, "type", { ...defaults, "package.json": manifest({ type: "commonjs", sideEffects: ["**/*.css"] }) });
       const sideEffects = pack(root, "effects", { ...defaults, "package.json": manifest({ type: "module", sideEffects: false }) });
       const added = pack(root, "added", { ...defaults, "package.json": manifest({ type: "module", sideEffects: ["**/*.css"], browser: "./browser.js" }) });
-      expect(runGate(type, base).out).toContain("package.json field type changed");
+      const typeGate = runGate(type, base);
+      expect(typeGate.out).toContain("package.json field type changed");
       expect(runGate(sideEffects, base).out).toContain("package.json field sideEffects changed");
       expect(runGate(added, base).out).toContain("package.json field browser was added");
-      expect(runGate(type, base).code).toBe(1);
+      expect(typeGate.code).toBe(1);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
@@ -999,20 +1084,35 @@ describe("catalogue identity gate", () => {
     try {
       git(root, "init", "-q");
       const check = (name: string) => `bunx --bun playwright test browser-checks/${name}.pw.ts`;
-      const scripts = { "core:check": check("core") };
       const base = pack(root, "base", defaults);
-      const added = pack(root, "added", { ...defaults, "package.json": manifest({ scripts }) });
-      commit(root, { "browser-checks/unregistered.pw.ts": "" });
+      commit(root, { "browser-checks/unregistered.pw.ts": "", "browser-checks/carousel.pw.ts": "" });
       writeFileSync(join(root, "browser-checks/core.pw.ts"), "");
-      expect(runGate(added, base, { cwd: root }).out).toContain("new script core:check");
-      commit(root, { "browser-checks/core.pw.ts": "" });
+      // Three new scripts fail for three distinct missing conditions: core's
+      // file is not tracked, carousel is registered but its command has an
+      // extra command, and unregistered has the exact command but no group.
       const invalid = pack(root, "invalid", { ...defaults, "package.json": manifest({ scripts: {
-        "core:check": check("core") + " && echo extra",
+        "core:check": check("core"),
+        "carousel:check": check("carousel") + " && echo extra",
         "unregistered:check": check("unregistered"),
       } }) });
       const denied = runGate(invalid, base, { cwd: root });
       expect(denied.out).toContain("new script core:check");
+      expect(denied.out).toContain("new script carousel:check");
       expect(denied.out).toContain("new script unregistered:check");
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  test("a new browser check passes once its exact script is registered and its file is tracked", () => {
+    const root = mkdtempSync(join(tmpdir(), "mtrl-identity-"));
+    try {
+      git(root, "init", "-q");
+      const check = (name: string) => `bunx --bun playwright test browser-checks/${name}.pw.ts`;
+      const scripts = { "core:check": check("core") };
+      const base = pack(root, "base", defaults);
+      const added = pack(root, "added", { ...defaults, "package.json": manifest({ scripts }) });
+      commit(root, { "browser-checks/core.pw.ts": "" });
       expect(runGate(added, base, { cwd: root }).code).toBe(0);
     } finally {
       rmSync(root, { recursive: true, force: true });
@@ -1053,12 +1153,12 @@ describe("catalogue identity gate", () => {
         "package.json": manifest({ scripts: { build: "bun run build", "tokens:catalogue:check": "bun run scripts/check-token-catalogue.ts" } }),
       });
       expect(runGate(addedGate, base).code).toBe(0);
-      const changed = pack(root, "changed", { ...withScript, "package.json": manifest({ scripts: { build: "bun run x" } }) });
+      const invalid = pack(root, "invalid", { ...withScript, "package.json": manifest({ scripts: { build: "bun run x", lint: "eslint" } }) });
+      const invalidGate = runGate(invalid, base);
+      expect(invalidGate.out).toContain("script build changed");
+      expect(invalidGate.out).toContain("new script lint outside the catalogue gate allowlist");
       const removed = pack(root, "removed", { ...withScript, "package.json": manifest({ scripts: {} }) });
-      const foreign = pack(root, "foreign", { ...withScript, "package.json": manifest({ scripts: { build: "bun run build", lint: "eslint" } }) });
-      expect(runGate(changed, base).out).toContain("script build changed");
       expect(runGate(removed, base).out).toContain("script build was removed");
-      expect(runGate(foreign, base).out).toContain("new script lint outside the catalogue gate allowlist");
     } finally {
       rmSync(root, { recursive: true, force: true });
     }

@@ -68,8 +68,24 @@
     "after": "bunx --bun playwright test browser-checks/tabs-scrollable.pw.ts"
   },
   "timepicker-scroll:check": {
-    "before": "bun run scripts/check-timepicker-scroll.ts && bun run scripts/check-timepicker-throw.ts && bun run scripts/check-timepicker-capture-loss.ts && bun run scripts/check-timepicker-scroll-bounds.ts && bun run scripts/check-drift-822.ts",
-    "after": "bunx --bun playwright test browser-checks/timepicker-scroll.pw.ts && bunx --bun playwright test browser-checks/timepicker-throw.pw.ts && bunx --bun playwright test browser-checks/timepicker-capture-loss.pw.ts && bunx --bun playwright test browser-checks/timepicker-scroll-bounds.pw.ts && bunx --bun playwright test browser-checks/drift-822.pw.ts"
+    "before": "bun run scripts/check-timepicker-scroll.ts",
+    "after": "bunx --bun playwright test browser-checks/timepicker-scroll.pw.ts"
+  },
+  "timepicker-throw:check": {
+    "before": "bun run scripts/check-timepicker-throw.ts",
+    "after": "bunx --bun playwright test browser-checks/timepicker-throw.pw.ts"
+  },
+  "timepicker-capture-loss:check": {
+    "before": "bun run scripts/check-timepicker-capture-loss.ts",
+    "after": "bunx --bun playwright test browser-checks/timepicker-capture-loss.pw.ts"
+  },
+  "timepicker-scroll-bounds:check": {
+    "before": "bun run scripts/check-timepicker-scroll-bounds.ts",
+    "after": "bunx --bun playwright test browser-checks/timepicker-scroll-bounds.pw.ts"
+  },
+  "drift-822:check": {
+    "before": "bun run scripts/check-drift-822.ts",
+    "after": "bunx --bun playwright test browser-checks/drift-822.pw.ts"
   },
   "scroll-field:check": {
     "before": "bun run scripts/check-scroll-field.ts && bun run scripts/check-scroll-field-repeat.ts",
@@ -97,7 +113,7 @@
   },
   "slider:check": {
     "before": "bun run scripts/check-slider.ts && bun run scripts/check-slider.ts --webkit && bun run scripts/check-slider-ticks.ts && bun run scripts/check-slider-ticks.ts --webkit && bun run scripts/check-slider-click-sync.ts && bun run scripts/check-slider-pressed-gap.ts && bun run scripts/check-slider-value-indicator.ts && bun run scripts/check-slider-value-typography.ts && bun run scripts/check-slider-baseline.ts && bun run scripts/check-slider-baseline-teardrop.ts",
-    "after": "bunx --bun playwright test browser-checks/slider.pw.ts && bunx --bun playwright test browser-checks/slider.pw.ts --project=webkit && bunx --bun playwright test browser-checks/slider-ticks.pw.ts && bunx --bun playwright test browser-checks/slider-ticks.pw.ts --project=webkit && bunx --bun playwright test browser-checks/slider-click-sync.pw.ts && bunx --bun playwright test browser-checks/slider-pressed-gap.pw.ts && bunx --bun playwright test browser-checks/slider-value-indicator.pw.ts && bunx --bun playwright test browser-checks/slider-value-typography.pw.ts && bunx --bun playwright test browser-checks/slider-baseline.pw.ts && bunx --bun playwright test browser-checks/slider-baseline-teardrop.pw.ts"
+    "after": "bunx --bun playwright test browser-checks/slider.pw.ts --project=chromium && bunx --bun playwright test browser-checks/slider.pw.ts --project=firefox && bunx --bun playwright test browser-checks/slider.pw.ts --project=webkit && bunx --bun playwright test browser-checks/slider-ticks.pw.ts && bunx --bun playwright test browser-checks/slider-ticks.pw.ts --project=webkit && bunx --bun playwright test browser-checks/slider-click-sync.pw.ts && bunx --bun playwright test browser-checks/slider-pressed-gap.pw.ts && bunx --bun playwright test browser-checks/slider-value-indicator.pw.ts && bunx --bun playwright test browser-checks/slider-value-typography.pw.ts && bunx --bun playwright test browser-checks/slider-baseline.pw.ts && bunx --bun playwright test browser-checks/slider-baseline-teardrop.pw.ts"
   },
   "slider-overlap:check": {
     "before": "bun run scripts/check-slider-overlap.ts",
@@ -580,8 +596,12 @@
     "after": "bunx --bun playwright test browser-checks/forced-colors-buttons.pw.ts"
   },
   "forced-colors-edges:check": {
-    "before": "bun run scripts/check-forced-colors-edges.ts",
-    "after": "bunx --bun playwright test browser-checks/forced-colors-edges.pw.ts"
+    "before": "bun run scripts/check-forced-colors-edges.ts --engine=chromium",
+    "after": "bunx --bun playwright test browser-checks/forced-colors-edges.pw.ts --project=chromium"
+  },
+  "forced-colors-edges-firefox:check": {
+    "before": "bun run scripts/check-forced-colors-edges.ts --engine=firefox",
+    "after": "bunx --bun playwright test browser-checks/forced-colors-edges.pw.ts --project=firefox"
   },
   "forced-colors-state:check": {
     "before": "bun run scripts/check-forced-colors-state.ts",
@@ -732,8 +752,24 @@
     "after": "bunx --bun playwright test browser-checks/timepicker-dial-targets.pw.ts"
   },
   "core:check": {
-    "before": "bun run scripts/check-core.ts && bun run scripts/check-direction-late-mount.ts && bun run scripts/check-keyboard-focus.ts && bun run scripts/check-timepicker-transitions.ts && bun run scripts/check-timepicker-seconds-width.ts && bun run scripts/check-icon-button-shape-default.ts",
-    "after": "bunx --bun playwright test browser-checks/core.pw.ts && bunx --bun playwright test browser-checks/direction-late-mount.pw.ts && bunx --bun playwright test browser-checks/keyboard-focus.pw.ts && bunx --bun playwright test browser-checks/timepicker-transitions.pw.ts && bunx --bun playwright test browser-checks/timepicker-seconds-width.pw.ts && bunx --bun playwright test browser-checks/icon-button-shape-default.pw.ts"
+    "before": "bun run scripts/check-core.ts",
+    "after": "bunx --bun playwright test browser-checks/core.pw.ts"
+  },
+  "direction-late-mount:check": {
+    "before": "bun run scripts/check-direction-late-mount.ts",
+    "after": "bunx --bun playwright test browser-checks/direction-late-mount.pw.ts"
+  },
+  "timepicker-transitions:check": {
+    "before": "bun run scripts/check-timepicker-transitions.ts",
+    "after": "bunx --bun playwright test browser-checks/timepicker-transitions.pw.ts"
+  },
+  "timepicker-seconds-width:check": {
+    "before": "bun run scripts/check-timepicker-seconds-width.ts",
+    "after": "bunx --bun playwright test browser-checks/timepicker-seconds-width.pw.ts"
+  },
+  "icon-button-shape-default:check": {
+    "before": "bun run scripts/check-icon-button-shape-default.ts",
+    "after": "bunx --bun playwright test browser-checks/icon-button-shape-default.pw.ts"
   },
   "a11y-svg:check": {
     "before": "bun run scripts/check-a11y-svg-f.ts",
@@ -748,8 +784,12 @@
     "after": "bunx --bun playwright test browser-checks/ssr-security.pw.ts"
   },
   "ssr-upgrade:check": {
-    "before": "bun run scripts/check-ssr-upgrade.ts --engine=chromium && bun run scripts/check-ssr-upgrade.ts --engine=webkit",
-    "after": "bunx --bun playwright test browser-checks/ssr-upgrade.pw.ts --project=chromium && bunx --bun playwright test browser-checks/ssr-upgrade.pw.ts --project=webkit"
+    "before": "bun run scripts/check-ssr-upgrade.ts --engine=chromium",
+    "after": "bunx --bun playwright test browser-checks/ssr-upgrade.pw.ts --project=chromium"
+  },
+  "ssr-upgrade-webkit:check": {
+    "before": "bun run scripts/check-ssr-upgrade.ts --engine=webkit",
+    "after": "bunx --bun playwright test browser-checks/ssr-upgrade.pw.ts --project=webkit"
   },
   "ssr-nonce-csp:check": {
     "before": "bun run scripts/check-ssr-nonce-csp-browser.ts",
@@ -768,8 +808,24 @@
     "after": "bunx --bun playwright test browser-checks/elements.pw.ts -g '@a$'"
   },
   "elements:check:b": {
-    "before": "bun run scripts/check-elements.ts b && bun run scripts/check-a11y-name-role-a.ts && bun run scripts/check-a11y-wrapper-opt-in.ts && bun run scripts/check-a11y-name-role-e.ts && bun run scripts/check-a18-card-actions.ts",
-    "after": "bunx --bun playwright test browser-checks/elements.pw.ts -g '@b$' && bunx --bun playwright test browser-checks/a11y-name-role-a.pw.ts && bunx --bun playwright test browser-checks/a11y-wrapper-opt-in.pw.ts && bunx --bun playwright test browser-checks/a11y-name-role-e.pw.ts && bunx --bun playwright test browser-checks/a18-card-actions.pw.ts"
+    "before": "bun run scripts/check-elements.ts b",
+    "after": "bunx --bun playwright test browser-checks/elements.pw.ts -g '@b$'"
+  },
+  "a11y-name-role-a:check": {
+    "before": "bun run scripts/check-a11y-name-role-a.ts",
+    "after": "bunx --bun playwright test browser-checks/a11y-name-role-a.pw.ts"
+  },
+  "a11y-wrapper-opt-in:check": {
+    "before": "bun run scripts/check-a11y-wrapper-opt-in.ts",
+    "after": "bunx --bun playwright test browser-checks/a11y-wrapper-opt-in.pw.ts"
+  },
+  "a11y-name-role-e:check": {
+    "before": "bun run scripts/check-a11y-name-role-e.ts",
+    "after": "bunx --bun playwright test browser-checks/a11y-name-role-e.pw.ts"
+  },
+  "a18-card-actions:check": {
+    "before": "bun run scripts/check-a18-card-actions.ts",
+    "after": "bunx --bun playwright test browser-checks/a18-card-actions.pw.ts"
   },
   "button-part-position:check": {
     "before": "bun run scripts/check-button-part-position.ts",

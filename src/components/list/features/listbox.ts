@@ -17,7 +17,7 @@
 // createList: an app that does not import it pays nothing for it, and the
 // list's own `trackSelection` selection stays the one source of truth (the
 // enhancer drives it through the existing selection API and reads it back).
-import { addIdRef } from "../../../core/dom/attributes";
+import { addIdRef, removeIdRef } from "../../../core/dom/attributes";
 import { LIST_EVENTS } from "../constants";
 import { getCleanup, type CleanupScope } from "../../../core/compose/cleanup";
 import { itemLabel } from "./anatomy";
@@ -93,6 +93,7 @@ export const withSingleSelectListbox = (
   let activeId: string | undefined;
   let focusWithin = false;
   let restore = false;
+  const optionDescriptions = new WeakMap<HTMLElement, Set<string>>();
 
   const rows = () => list.getRows();
   const enabled = () => rows().filter((row) => !row.item.disabled);
@@ -229,7 +230,25 @@ export const withSingleSelectListbox = (
     if (event.target instanceof Node && !component.element.contains(event.target)) restore = true;
   };
 
-  /** Rewrites each rendered row as an option; the list re-renders whole rows. */
+  const syncDescription = (option: HTMLElement, value: string | null | undefined) => {
+    const next = new Set((value ?? "").split(/\s+/).filter(Boolean));
+    const own = optionDescriptions.get(option) ?? new Set<string>();
+    for (const id of own) {
+      if (next.has(id)) continue;
+      removeIdRef(option, "aria-describedby", id);
+      own.delete(id);
+    }
+    const current = new Set((option.getAttribute("aria-describedby") ?? "").split(/\s+/));
+    for (const id of next) {
+      if (current.has(id)) continue;
+      addIdRef(option, "aria-describedby", id);
+      own.add(id);
+    }
+    if (own.size) optionDescriptions.set(option, own);
+    else optionDescriptions.delete(option);
+  };
+
+  /** Synchronize the option attributes on both new and retained list rows. */
   const transform = () => {
     const content = component.element.querySelector(`.${getClass("list__content")}`) ?? component.element;
     content.setAttribute("role", "listbox");
@@ -245,18 +264,19 @@ export const withSingleSelectListbox = (
       }
       // The row's action button is what named the row; the option takes its name.
       const action = row.action;
-      const labelledby = action?.getAttribute("aria-labelledby") ?? element.querySelector<HTMLElement>(`.${headlineName}`)?.id;
-      const describedby = action?.getAttribute("aria-describedby");
-      const name = action?.getAttribute("aria-label") ?? itemLabel(item);
-      element.setAttribute(
-        labelledby ? "aria-labelledby" : "aria-label",
-        labelledby ?? (name || element.textContent || "Option"),
-      );
-      if (describedby) {
-        for (const id of describedby.split(/\s+/).filter(Boolean)) {
-          addIdRef(element, "aria-describedby", id);
-        }
+      const headline = element.querySelector<HTMLElement>(`.${headlineName}`);
+      const labelledby = action
+        ? action.getAttribute("aria-labelledby")
+        : headline?.textContent ? headline.id : null;
+      if (labelledby) {
+        element.setAttribute("aria-labelledby", labelledby);
+        element.removeAttribute("aria-label");
+      } else {
+        const name = action?.getAttribute("aria-label") ?? itemLabel(item);
+        element.setAttribute("aria-label", name || element.textContent || "Option");
+        element.removeAttribute("aria-labelledby");
       }
+      syncDescription(element, action?.getAttribute("aria-describedby"));
       element.setAttribute("role", "option");
       if (!element.querySelector(`.${radio}`)) {
         const span = document.createElement("span");

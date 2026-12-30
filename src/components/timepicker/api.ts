@@ -10,7 +10,7 @@ import {
   TIME_PERIOD
 } from './types';
 import { TIMEPICKER_EVENTS as EVENTS } from './constants';
-import { constrainTime, formatFormValue, limitsOf } from './utils';
+import { constrainTime, initialTime, formatFormValue, limitsOf, secondsOfTime } from './utils';
 import { nameTimePicker, renderTimePicker } from './render';
 import type { TimePickerEvents, TimeFormat, TimePickerType, TimePickerOrientation } from './types';
 import type { EventCallback } from '../../core/state/emitter';
@@ -49,7 +49,8 @@ export const createTimePickerAPI = (
   timeValue: TimeValue,
   config: ResolvedTimePickerConfig,
   options: ApiOptions,
-  formValue: HTMLInputElement | null = null
+  formValue: HTMLInputElement | null = null,
+  host?: { empty: boolean }
 ): TimePickerComponent => {
   // A draft and a committed value. The renderer edits `timeValue`
   // in place: that is the draft, shown while the picker is open. OK commits
@@ -59,27 +60,20 @@ export const createTimePickerAPI = (
   let committed: TimeValue = { ...timeValue };
   const format = (time: TimeValue) => formatFormValue(time, config.showSeconds === true);
   const getValue = () => format(committed);
-  // The committed value changed: the form, then `change`.
-  const notifyChange = () => {
-    const value = getValue();
-    setFormValue(formValue, value);
-    options.events.emit(EVENTS.CHANGE, { value });
-  };
-  // The draft changed: `input`, as a native input's.
+  // Inline there is no OK: a choice that has come to rest commits.
+  const inline = config.inline === true;
   const notifyInput = () => {
     const event = { value: getValue(), draftValue: format(timeValue) };
     options.events.emit(EVENTS.INPUT, event);
   };
   compat?.dialAnchor(dialogElement, baseComponent.element);
-  // Inline there is no OK: a choice that has come to rest commits.
-  const inline = config.inline === true;
   const expressive = `${config.prefix}-time-picker--expressive`;
   // Ends a movement of the scroll fields, which a re-render replaces.
   let stopFields: (finish: boolean) => boolean = () => false;
-  let clearActionRipples: (() => void) | undefined;
+  let clearActionRipples: ((keepActions?: boolean) => void) | undefined;
   const render = () => {
     stopFields(false);
-    clearActionRipples?.();
+    clearActionRipples?.(true);
     // The scroll picker and the input it toggles to are M3 Expressive; so is
     // the dial unless the baseline variant is asked for.
     const dialMode = config.type === TIME_PICKER_TYPE.DIAL;
@@ -94,13 +88,20 @@ export const createTimePickerAPI = (
   };
   const restoreDraft = () => {
     stopFields(false);
-    Object.assign(timeValue, committed);
+    Object.assign(timeValue, host?.empty ? initialTime(config) : committed);
     render();
   };
-  const commit = () => {
-    const before = getValue();
+  const commit = (draftMoved = false) => {
+    // Fill an empty element once, before listeners can clear it again.
+    const before = host?.empty ? "" : getValue();
+    if (host) host.empty = false;
     committed = { ...timeValue };
-    if (getValue() !== before) notifyChange();
+    const value = getValue();
+    const changed = value !== before;
+    if (changed) setFormValue(formValue, value);
+    if (draftMoved) notifyInput();
+    if (changed && getValue() === value && !host?.empty)
+      options.events.emit(EVENTS.CHANGE, { value });
   };
   let disabled = config.disabled === true;
   const markDisabled = () => {
@@ -136,7 +137,7 @@ export const createTimePickerAPI = (
       Object.assign(timeValue, constrainTime(timeValue, limitsOf(config.minTime, config.maxTime), config.minuteStep, config.secondStep));
     }
     commit();
-    options.events.emit(EVENTS.CONFIRM, { value: getValue() });
+    options.events.emit(EVENTS.CONFIRM, { value: host?.empty ? "" : getValue() });
     timePickerAPI.close();
   };
   // The picker's place among the open modals, while it is open: Escape is a
@@ -244,10 +245,11 @@ export const createTimePickerAPI = (
           throw new Error('Invalid time format. Use HH:MM or HH:MM:SS (24-hour format).');
         }
 
-        // A value an inline picker already shows, as when an app writes back
-        // what `change` gave it: re-rendering would take the person's focus.
+        // A controlled echo keeps focus only if the fields still show that
+        // value. Writing the committed time over a draft must reset the fields.
         const moved = stopFields(false);
-        if (inline && !moved && hours * 3600 + minutes * 60 + seconds === committed.hours * 3600 + committed.minutes * 60 + (committed.seconds ?? 0)) return this;
+        const next = hours * 3600 + minutes * 60 + seconds;
+        if (inline && !moved && next === secondsOfTime(committed) && next === secondsOfTime(timeValue)) return this;
 
         // Update time value: committed, and the draft with it
         timeValue.hours = hours;

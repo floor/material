@@ -157,6 +157,20 @@ const insetIconPadding = (trackHeight: number): number =>
 /** TrackInsideCornerSize: the 2dp corner a piece of track keeps at a handle gap. */
 const INSIDE_CORNER = 2;
 
+const centeredPosition = `--${PREFIX}-slider-centered-position`;
+const registeredCenteredPosition = new WeakSet<Document>();
+
+const registerCenteredPosition = (owner: Document): void => {
+  const view = owner.defaultView as (Window & typeof globalThis) | null;
+  if (!view?.CSS?.registerProperty || registeredCenteredPosition.has(owner)) return;
+  try {
+    view.CSS.registerProperty({ name: centeredPosition, syntax: "<length-percentage>", inherits: true, initialValue: "0px" });
+  } catch (error) {
+    if (!(error instanceof view.DOMException) || error.name !== "InvalidModificationError") throw error;
+  }
+  registeredCenteredPosition.add(owner);
+};
+
 /**
  * The stop indicator: 4dp across, its centre 6dp from the end of the track at
  * every size (m3.material.io/components/sliders/specs, Track — the diagram's 4
@@ -210,6 +224,7 @@ export const withTracks =
   <C extends TracksHost>(component: C) => {
   const container: HTMLElement = component.container;
   const baseline = config.variant === "baseline";
+  const centered = config.centered && !config.range;
   // The class is passed whole rather than assembled from a fragment. It was
   // `getClass(\`slider-${name}\`)`, which meant none of these five classes
   // appeared anywhere a reader -- or classes:check -- could find them, while
@@ -346,6 +361,11 @@ export const withTracks =
       // The active track runs from the centre to the handle, with the gap on the
       // handle's side only; the inactive track stops one gap before the centre.
       const zero = atValue(Math.min(state.max, Math.max(state.min, 0)));
+      if (centered) {
+        container.style.setProperty(`--${PREFIX}-slider-center`, alongCss(zero));
+        container.style.setProperty(`--${PREFIX}-slider-inset`, `${inset}px`);
+        container.style.setProperty(`--${PREFIX}-slider-gap`, `${firstGap.p}px`);
+      }
       if (cmp(first, zero) >= 0) {
         activeStart = zero; activeEnd = first;
         parts = [[A0, sub(zero, firstGap), false], [zero, sub(first, firstGap), true], [add(first, firstGap), A1, false]];
@@ -396,8 +416,8 @@ export const withTracks =
       const [start, end, active] = parts[index] ?? [A0, A0, false];
       const len = sub(end, start);
       const drawn = (width > 0 ? len.f * width + len.p < 0 : len.f < 0 || (len.f === 0 && len.p < 0)) ? A0 : len;
-      at(segment, alongCss(start));
-      segment.style[axis.size] = alongCss(drawn);
+      at(segment, centered ? `var(--${PREFIX}-slider-segment-start, ${alongCss(start)})` : alongCss(start));
+      segment.style[axis.size] = centered ? `var(--${PREFIX}-slider-segment-length, ${alongCss(drawn)})` : alongCss(drawn);
       if (baseline) {
         segment.style.borderRadius = `${BASELINE_TRACK_HEIGHT / 2}px`;
       } else if (axis.vertical) {
@@ -424,14 +444,8 @@ export const withTracks =
           : "";
       segment.classList.toggle(component.getClass("slider__segment--active"), active);
     });
-    // A stop indicator ends each drawn track piece at the outer ends of the track:
-    // an active piece that reaches the start carries the active stop, and an
-    // inactive piece carries the inactive stop. With ticks the ends are ticks
-    // already. Its start is the inset less its radius: 4dp in from the track's end.
-    const activeStopAtStart = cmp(parts[1][0], A0) === 0 && cmp(parts[1][1], parts[1][0]) > 0;
-    const inactiveStopAtStart = cmp(parts[0][1], parts[0][0]) > 0;
-    dots[0].hidden = baseline || !!config.ticks || !(activeStopAtStart || inactiveStopAtStart);
-    dots[0].classList.toggle(component.getClass("slider__dot--active"), !baseline && !config.ticks && activeStopAtStart);
+    // Only non-empty inactive track ends get stops when there are no ticks.
+    dots[0].hidden = baseline || !!config.ticks || cmp(parts[0][1], parts[0][0]) <= 0;
     dots[1].hidden = baseline || !!config.ticks || cmp(parts[2][1], parts[2][0]) <= 0;
     at(dots[0], alongCss(px(STOP_INDICATOR_INSET - STOP_INDICATOR_RADIUS)));
     at(dots[1], alongCss(ap(1, -(STOP_INDICATOR_INSET + STOP_INDICATOR_RADIUS))));
@@ -648,6 +662,16 @@ const clientXOf = (e: SliderPointerEvent): number =>
 const clientYOf = (e: SliderPointerEvent): number =>
   "touches" in e ? e.touches[0].clientY : e.clientY;
 
+// A range may also carry the public centered class, but only a single
+// handle drives the shared position used to animate through zero.
+const setSettling = (component: ControllerHost, config: SliderConfig, active: boolean): void => {
+  const classes = component.element.classList;
+  classes.toggle(component.getClass("slider--settling"), active);
+  if (config.centered && !config.range) {
+    classes.toggle(component.getClass("slider--centered-motion"), active);
+  }
+};
+
 /**
  * Add controller functionality to slider component
  * Manages state, events, user interactions, and UI rendering
@@ -787,18 +811,24 @@ export const withController =
     // Along the axis the position; across it the handle is centred on the track,
     // which the stylesheet does for a vertical slider.
     const axis = axisNow();
+    const centered = config.centered && !config.range;
+    if (centered) {
+      registerCenteredPosition(container.ownerDocument);
+      container.style.setProperty(centeredPosition, visualPosition(state.value));
+    }
     // Along the axis the position, clearing the side an earlier render or withDom
     // wrote: across a vertical track the stylesheet centres the element, and the
     // value indicator's stylesheet anchors it on the left, which RTL undoes.
     const handleOffset = handleTransform(axis);
     const bubbleOffset = bubbleTranslate(axis);
     const place = (element: HTMLElement, value: number, property: "transform" | "translate", offset: string) => {
+      const position = centered ? `var(${centeredPosition})` : visualPosition(value);
       if (axis.vertical) {
         element.style.insetInlineStart = "";
-        element.style[axis.start] = visualPosition(value);
+        element.style[axis.start] = position;
         element.style[property] = offset;
       } else {
-        element.style.insetInlineStart = visualPosition(value);
+        element.style.insetInlineStart = position;
         element.style[property] = property === "transform" ? "" : offset;
       }
     };
@@ -885,7 +915,6 @@ export const withController =
   let rendered: { value: number; secondValue: number | null } | null = null;
   let settleTimer: ReturnType<typeof setTimeout> | null = null;
   const settle = (entering: boolean) => {
-    const settling = component.getClass("slider--settling");
     const changed = rendered !== null &&
       (rendered.value !== state.value || rendered.secondValue !== state.secondValue);
     rendered = { value: state.value, secondValue: state.secondValue };
@@ -893,15 +922,15 @@ export const withController =
     if (state.dragging || entering) {
       if (settleTimer !== null) clearTimeout(settleTimer);
       settleTimer = null;
-      component.element.classList.remove(settling);
+      setSettling(component, config, false);
       return;
     }
     if (!changed) return;
-    component.element.classList.add(settling);
+    setSettling(component, config, true);
     if (settleTimer !== null) clearTimeout(settleTimer);
     settleTimer = setTimeout(() => {
       settleTimer = null;
-      component.element.classList.remove(settling);
+      setSettling(component, config, false);
     }, SETTLE_MS);
   };
 

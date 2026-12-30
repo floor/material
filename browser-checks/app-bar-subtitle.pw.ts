@@ -295,3 +295,127 @@ test("app bar subtitle", async ({ page, browserName }) => {
   console.log(`${browserName}: app bar subtitle checks passed`);
   assert.deepEqual(failures, [], `App bar subtitle failures:\n${failures.join("\n")}`);
 });
+
+// A small bar centres its title and subtitle, asked for by `type: "center"` or by
+// the alignment: both lines on the bar's centre where they fit, and clear of the
+// controls on either side where they do not.
+test("app bar centred subtitle", async ({ launch, browserName }) => {
+  const browser = await launch();
+  const page = await browser.newPage({ viewport: { width: 420, height: 400 }, reducedMotion: "reduce" });
+  await page.setContent('<!doctype html><html lang="en" data-theme="baseline"><body style="margin:0"></body></html>');
+  await page.addStyleTag({ content: compile("main") });
+  await page.addScriptTag({ content: script });
+  const failures: string[] = [];
+  let measured = 0;
+  for (const width of [320, 420]) {
+    await page.setViewportSize({ width, height: 400 });
+    const result = await page.evaluate(({ icon, width }) => {
+      const api = (window as unknown as { appBarSubtitle: Pick<typeof Material, "createAppBar" | "createIconButton"> }).appBarSubtitle;
+      const out: string[] = [];
+      let measured = 0;
+      const long = "A very long line of text ".repeat(6);
+      for (const dir of ["ltr", "rtl"]) for (const form of ["factory", "element"]) for (const by of ["type", "alignment"]) for (const [leads, trails] of [[0, 0], [1, 1], [1, 3], [0, 2]] as const) {
+        document.documentElement.dir = dir;
+        document.body.replaceChildren();
+        const button = (slot: string): HTMLElement => {
+          if (form === "factory") return api.createIconButton({ ariaLabel: slot, icon }).element;
+          const host = document.createElement("m-icon-button");
+          host.slot = slot;
+          host.setAttribute("aria-label", slot);
+          host.setAttribute("icon", icon);
+          return host;
+        };
+        const leading = Array.from({ length: leads }, () => button("leading"));
+        const trailing = Array.from({ length: trails }, () => button("trailing"));
+        const bar = form === "factory"
+          ? api.createAppBar({ title: "Inbox", subtitle: "Unread", scrollable: false, ...(by === "type" ? { type: "center" } : { titleAlign: "center" }) })
+          : null;
+        const host = document.createElement("m-app-bar");
+        if (bar) {
+          for (const el of leading) bar.addLeadingElement(el);
+          for (const el of trailing) bar.addTrailingElement(el);
+          document.body.append(bar.element);
+        } else {
+          for (const [name, value] of [["headline", "Inbox"], ["subtitle", "Unread"], ["no-scroll", ""], by === "type" ? ["type", "center"] : ["headline-align", "center"]] as const) host.setAttribute(name, value);
+          host.append(...leading, ...trailing);
+          document.body.append(host);
+        }
+        const scope: ParentNode = bar ? bar.element : host.shadowRoot!;
+        const root = bar ? bar.element : scope.querySelector<HTMLElement>(".mtrl-top-app-bar")!;
+        const set = (title: string, subtitle: string): void => {
+          if (bar) bar.setTitle(title).setSubtitle(subtitle);
+          else { host.setAttribute("headline", title); host.setAttribute("subtitle", subtitle); }
+        };
+        const check = (state: string, centred: boolean, lines: number): void => {
+          measured++;
+          const label = `${width}px ${dir} ${form} by ${by} ${leads}/${trails} ${state}`;
+          const box = root.getBoundingClientRect();
+          const texts = [".mtrl-top-app-bar__headline", ".mtrl-top-app-bar__subtitle"]
+            .map(selector => scope.querySelector<HTMLElement>(selector)).filter(el => !!el && el.getClientRects().length > 0).map(el => el!.getBoundingClientRect());
+          if (texts.length !== lines) return void out.push(`${label}: ${texts.length} lines, expected ${lines}`);
+          if (Math.abs(box.height - 64) > 0.5) out.push(`${label}: ${box.height}px tall`);
+          const middle = (texts[0]!.top + texts[lines - 1]!.bottom) / 2;
+          if (Math.abs(middle - 32) > 0.6) out.push(`${label}: vertical centre ${middle}`);
+          if (lines === 2 && texts[1]!.top < texts[0]!.bottom - 0.5) out.push(`${label}: lines overlap`);
+          // Three 48px actions reach within 12px of a 320px bar's centre: the
+          // lines then stay together, beside them.
+          const side = 4 + Math.max(leads * 48 + (leads ? 16 : 0), trails * 48);
+          const fits = side + Math.max(...texts.map(text => text.width)) / 2 <= width / 2;
+          const shared = (texts[0]!.left + texts[0]!.right) / 2;
+          for (const [i, text] of texts.entries()) {
+            const centre = (text.left + text.right) / 2;
+            if (Math.abs(centre - shared) > 0.6) out.push(`${label}: lines centred on ${shared.toFixed(1)} and ${centre.toFixed(1)}`);
+            if (centred && fits && Math.abs(centre - width / 2) > 0.6) out.push(`${label}: line ${i + 1} centred on ${centre.toFixed(1)}`);
+            if (text.left < 3.5 || text.right > width - 3.5 || text.width < 20) out.push(`${label}: line ${i + 1} at ${text.left.toFixed(1)}-${text.right.toFixed(1)}`);
+            for (const control of [...leading, ...trailing]) {
+              const c = control.getBoundingClientRect();
+              if (c.width !== 48) out.push(`${label}: ${c.width}px control`);
+              if (c.left < text.right - 0.5 && c.right > text.left + 0.5) out.push(`${label}: line ${i + 1} at ${text.left.toFixed(1)}-${text.right.toFixed(1)} runs over the control at ${c.left}-${c.right}`);
+            }
+          }
+          for (const [controls, start] of [[leading, true], [trailing, false]] as const) {
+            if (!controls.length) continue;
+            const c = controls[start ? 0 : controls.length - 1]!.getBoundingClientRect();
+            const inset = start === (dir === "ltr") ? c.left : width - c.right;
+            if (Math.abs(inset - 4) > 0.5) out.push(`${label}: ${start ? "leading" : "trailing"} control ${inset}px from the edge`);
+          }
+        };
+        check("short", true, 2);
+        set("Inbox", "");
+        check("no subtitle", true, 1);
+        set(long, long);
+        check("long", false, 2);
+        set(long, "");
+        check("long headline alone", false, 1);
+        set("Inbox", "Today");
+        check("short again", true, 2);
+        // A change of type, there and back.
+        const type = by === "type" ? "center" : "small";
+        for (const next of ["large", type] as const) {
+          if (bar) bar.setType(next); else host.setAttribute("type", next);
+        }
+        check("after another type", true, 2);
+        // Back to the start edge: small bars only, `center` is always centred.
+        if (bar) bar.setTitleAlign("start"); else host.removeAttribute("headline-align");
+        if (by === "type") check("alignment removed", true, 2);
+        else {
+          const start = (el: string): number => {
+            const text = scope.querySelector(el)!.getBoundingClientRect();
+            return dir === "ltr" ? text.left : width - text.right;
+          };
+          const edge = leads ? 4 + 48 + 16 : 16;
+          for (const el of [".mtrl-top-app-bar__headline", ".mtrl-top-app-bar__subtitle"]) {
+            if (Math.abs(start(el) - edge) > 0.5) out.push(`${width}px ${dir} ${form} ${leads}/${trails} back to start: ${el} at ${start(el)}, expected ${edge}`);
+          }
+        }
+        bar?.destroy();
+      }
+      document.documentElement.dir = "ltr";
+      return { out, measured };
+    }, { icon, width });
+    failures.push(...result.out);
+    measured += result.measured;
+  }
+  assert.deepEqual(failures, [], `${failures.length} centred app bar failures:\n${failures.slice(0, 40).join("\n")}`);
+  console.log(`Centred app bars passed: ${measured} layouts in ${browserName}.`);
+});

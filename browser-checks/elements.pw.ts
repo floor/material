@@ -2680,7 +2680,9 @@ try {
           field: box(root), label: box(root.querySelector("label")),
           leading: box(part("leading-icon")), trailing: box(part("trailing-icon")),
           prefix: box(part("prefix")), suffix: box(part("suffix")),
-          direction: style.direction,
+          fieldDirection: getComputedStyle(root).direction,
+          inputDirection: style.direction,
+          inputDir: input.getAttribute("dir"),
           paddingLeft: round(parseFloat(style.paddingLeft)), paddingRight: round(parseFloat(style.paddingRight)),
         };
       };
@@ -2694,7 +2696,7 @@ try {
     type Measured = (typeof mirror)[keyof typeof mirror];
     const line = (name: string, m: Measured): string =>
       `${name}: label [${m.label.left}, ${m.label.right}], leading [${m.leading.left}, ${m.leading.right}], ` +
-      `trailing [${m.trailing.left}, ${m.trailing.right}], ${m.direction}, padding ${m.paddingLeft}/${m.paddingRight}` +
+      `trailing [${m.trailing.left}, ${m.trailing.right}], field ${m.fieldDirection}, input ${m.inputDirection}, padding ${m.paddingLeft}/${m.paddingRight}` +
       (m.prefix.width ? `, prefix [${m.prefix.left}, ${m.prefix.right}]` : "") + (m.suffix.width ? `, suffix [${m.suffix.left}, ${m.suffix.right}]` : "");
     const rtlFailures: string[] = [];
     const mirrorFailure = (name: string, m: Measured, withIcons: boolean): void => {
@@ -2708,7 +2710,10 @@ try {
         if (m.trailing.right >= middle || !inside(m.trailing.left, m.field.left + 12))
           rtlFailures.push(`${name}: the trailing icon [${m.trailing.left}, ${m.trailing.right}] is not at the left edge (12 from ${m.field.left})`);
       }
-      if (m.direction !== "rtl") rtlFailures.push(`${name}: the input's computed direction is ${m.direction}`);
+      if (m.fieldDirection !== "rtl") rtlFailures.push(`${name}: the field's computed direction is ${m.fieldDirection}`);
+      if (m.inputDir !== "auto") rtlFailures.push(`${name}: the input's dir attribute is ${m.inputDir}`);
+      if (withIcons && m.inputDirection !== "ltr")
+        rtlFailures.push(`${name}: the input's Latin value renders ${m.inputDirection}`);
     };
     for (const [name, m, withIcons] of [
       ["filled factory", mirror["filled factory"], true],
@@ -9921,20 +9926,15 @@ try {
     assert.deepEqual(await menuState(), { open: false, attribute: false });
     check("menu: ArrowRight opens the submenu on its first item, ArrowLeft returns to Share, a hover opens it");
 
-    // Acceptance: arrows pressed before the menu's initial focus are not
-    // undone by it. A menu opened with a key focuses its first item on a 100ms
-    // timer; here that timer is held until the arrows have been handled, the order
-    // fast keys (or a paused page) produce. Today the timer then puts focus back
-    // on the first item.
+    // Hold initial focus so both arrows arrive during opening. Once it runs,
+    // replay must reach the same item as two arrows after a settled Enter.
     await (async () => {
       await page.evaluate(() => {
         const timeout = window.setTimeout, clear = window.clearTimeout;
         const held = new Map<number, () => void>();
         let next = -1;
-        // Every 100ms timer the page sets during this case is held; the menu's own
-        // are 0, 20 and 100ms, and the 100ms one is its initial focus. A held timer
-        // has an id of its own and can be cleared, so a fix that cancels the
-        // initial focus is seen as one, like a fix that guards it.
+        // The menu schedules initial focus 100ms after placement. Keep held
+        // timers cancellable and let the placement timer run normally.
         window.setTimeout = ((callback: () => void, delay?: number, ...rest: unknown[]) => {
           if (delay !== 100) return timeout(callback, delay, ...rest);
           held.set(next, callback);
@@ -9949,28 +9949,25 @@ try {
           held.clear();
         } });
       });
-      let before: string | null;
       try {
         await page.focus("#mb");
         await page.keyboard.press("Enter");
-        // Wait for placement while the initial focus timer is still held.
         await page.locator("#mm .mtrl-menu--visible").waitFor({ state: "visible", timeout: 5000 });
         assert.equal((await menuState()).open, true, "the menu opened with Enter");
-        for (const key of ["ArrowDown", "ArrowDown"]) await page.keyboard.press(key);
-        before = await focused();
-        assert.notEqual(before, "mb", "the arrows moved focus into the menu");
+        for (const key of ["ArrowDown", "ArrowDown"]) {
+          await page.keyboard.press(key);
+          assert.equal(await focused(), "mb", "navigation waits on the opener for initial focus");
+        }
+        assert.deepEqual(await log(), [{ type: "open", detail: {} }], "queued arrows do not select an item");
       } finally {
         await page.evaluate(() => (window as unknown as { releaseTimers: () => void }).releaseTimers());
       }
-      await wait(50);
-      const after = await focused();
+      assert.equal(await focused(), "Share", "initial focus on Copy, then Cut (disabled but focusable), then Share");
+      await settle();
+      assert.equal(await focused(), "Share", "opening must not move focus back to Copy after replay");
       await page.keyboard.press("Escape");
       await settle();
-      await log();
-      // The known bug is this one move, back to the first item. Any other change of
-      // focus is not the known bug and fails as usual.
-      assert(!(after === "Copy" && before !== "Copy"), "The menu's initial focus moved focus back to the first item, after arrows had moved it on");
-      assert.equal(after, before, "focus stays where the arrows put it once the menu's initial focus has run");
+      assert.deepEqual(await log(), [{ type: "close", detail: {} }], "replay navigates without selecting");
     })();
 
     await page.evaluate(() => (document.getElementById("mm") as Host & { show: () => void }).show());
@@ -11607,7 +11604,7 @@ try {
       } };
       w.mtrl.setComponentDefaults("dialog", { buttons: [{ text: "Save", variant: "text" }] });
       const host = document.getElementById("host") as HTMLElement;
-      host.innerHTML = '<m-dialog id="nested" open divider headline="Title">Content</m-dialog>';
+      host.innerHTML = '<m-dialog id="nested" open divider headline="Title">Content<button slot="actions">Continue</button></m-dialog>';
       await new Promise((r) => setTimeout(r, 400));
       const root = (document.getElementById("nested") as HTMLElement).shadowRoot as ShadowRoot;
       const props = ["border-radius", "height", "padding-left", "padding-right", "font-size", "font-weight", "color", "background-color", "cursor", "display"];
@@ -11635,18 +11632,33 @@ try {
           outlineVariant: getComputedStyle(outlineVariantProbe).color,
         },
       };
+      const dialog = root.querySelector<HTMLElement>(".mtrl-dialog")!;
+      dialog.style.zoom = "0.7";
+      const header = root.querySelector(".mtrl-dialog__header-divider")!;
+      const zoomedHeight = [header, divider].map(line => line.getBoundingClientRect().height);
       page.remove();
       w.mtrl.clearGlobalDefaults();
       host.innerHTML = "";
-      return result;
+      return { ...result, zoomedHeight };
     });
     assert.deepEqual(nested.button.inDialog, nested.button.inPage, "the dialog's button is styled as a button in the page");
     assert.deepEqual(
       nested.divider.inDialog,
-      { ...nested.divider.inPage, "background-color": nested.divider.outline },
+      {
+        "height": nested.divider.inPage.height,
+        "background-color": nested.divider.outline,
+        "border-top-width": "1px",
+        "border-top-style": "solid",
+      },
       "the basic dialog's divider keeps the page divider geometry and paints outline",
     );
     assert.equal(nested.divider.inPage["background-color"], nested.divider.outlineVariant, "the page divider paints outline-variant");
+    const [headerHeight, footerHeight] = nested.zoomedHeight;
+    assert(headerHeight! > 0, "the dialog's header divider is visible");
+    assert(
+      Math.abs(footerHeight! - headerHeight!) <= 0.01,
+      `the slotted footer divider shares the header divider's fractional height (${footerHeight} vs ${headerHeight})`,
+    );
     check("dialog element: its buttons and dividers carry their own sheets in its shadow root");
 
     // A snackbar shown while a modal is open goes into the topmost <dialog>, in a
