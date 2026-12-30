@@ -147,11 +147,10 @@ export const adapter = (
 ): Adapter => {
   const described = describe(spec);
   const { attributes, properties, events, form } = described;
-  const booleanProps = [...attributes].filter(([, attribute]) => attribute.configuredBoolean).map(([key]) => key);
   const actionProps = (props: Record<string, unknown>): Record<string, unknown> => {
     // The rest-props proxy itself is stable. Read the keys the client attribute
     // spread omits so the action runs again when one of them changes.
-    for (const key of booleanProps) void props[key];
+    for (const [key, attribute] of attributes) if (attribute.configuredBoolean) void props[key];
     return props;
   };
   // A named snippet is a function prop named after a slot the element
