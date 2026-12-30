@@ -99,19 +99,21 @@ install_attempt() {
 }
 
 main() {
+  local apt_archives=${1:-/var/cache/apt/archives}
   packages="$HOME/.cache/playwright-packages"
   playwright=("$(command -v node)" node_modules/playwright/cli.js)
   read -r -a browsers <<< "$BROWSERS"
 
   shopt -s nullglob
   local cached=("$packages"/*.deb)
-  if [[ $CACHED == true && ${#cached[@]} -gt 0 ]]; then
+  if [[ $CACHED == true ]]; then
     # Let apt order interdependent upgrades (e.g. libasound2-data and libasound2t64).
     # Keep both the runner's repositories and its existing indexes out of the
     # solver. --no-download also prevents apt from staging local .deb files.
     # Refuse plans that would remove installed packages to make a partial cache fit.
     local lists
-    if lists=$(mktemp -d "$RUNNER_TEMP/playwright-lists.XXXXXX") \
+    if [[ ${CACHE_RESTORED:-true} == true && ${#cached[@]} -gt 0 ]] \
+      && lists=$(mktemp -d "$RUNNER_TEMP/playwright-lists.XXXXXX") \
       && sudo DEBIAN_FRONTEND=noninteractive timeout --kill-after=15s 2m apt-get \
         -y --no-remove --no-install-recommends -o Dir::Etc::sourcelist= -o Dir::Etc::sourceparts= \
         -o Dir::State::lists="$lists" -o Dir::Cache::pkgcache= -o Dir::Cache::srcpkgcache= \
@@ -120,15 +122,26 @@ main() {
       echo "System packages: ${#cached[@]} installed from the cache, none from the mirror"
       return 0
     fi
-    echo "::warning::The cached system packages did not install; falling back to the mirror"
+    echo "::warning::Rejected system package cache key=${CACHE_KEY:-unknown}; discarding cached archives and falling back to the mirror."
+    if [[ -n ${GITHUB_OUTPUT:-} ]]; then
+      mkdir -p "$HOME/.cache"
+      printf '%s\n' "${CACHE_KEY:-}" > "$HOME/.cache/playwright-package-rejection"
+      {
+        echo "poisoned=true"
+        echo "rejected_key=${CACHE_KEY:-}"
+      } >> "$GITHUB_OUTPUT"
+    fi
+    rm -f "$packages"/*.deb
   fi
 
   echo 'APT::Keep-Downloaded-Packages "true";' | sudo tee /etc/apt/apt.conf.d/99-keep-downloaded-packages > /dev/null
   sudo apt-get clean
   install_from_mirror
-  local fetched=(/var/cache/apt/archives/*.deb)
+  local fetched=("$apt_archives"/*.deb)
   echo "System packages: ${#fetched[@]} downloaded from the mirror"
-  if [[ ${#fetched[@]} -gt 0 ]]; then
+  # A rejected offline install can still change installed packages. Refill
+  # the rotated cache from a fresh job, where the mirror installs the full set.
+  if [[ $CACHED != true && ${#fetched[@]} -gt 0 ]]; then
     mkdir -p "$packages"
     find "$packages" -maxdepth 1 -type f -name '*.deb' -delete
     cp "${fetched[@]}" "$packages/"

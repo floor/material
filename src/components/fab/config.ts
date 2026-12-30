@@ -59,7 +59,8 @@ export const getElementConfig = (config: FabConfig) => {
     // No fallback. This used to be `|| (config.icon ? "action" : undefined)`,
     // which gave every unlabelled FAB the name "action" -- enough to pass axe
     // and Lighthouse while telling a screen-reader user nothing.
-    "aria-label": config.ariaLabel,
+    // An empty name is left out too, as on a button.
+    "aria-label": config.ariaLabel || undefined,
   };
 
   if (config.value !== undefined) {

@@ -1,5 +1,6 @@
 {
   "checks": [
+    "a11y-name-role-a:check",
     "forced-colors-state:check",
     "form-reconnect:check",
     "radio-pressed-state:check",

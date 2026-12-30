@@ -88,6 +88,60 @@ export async function resolvePrPolicySignal<T extends SignalPull>(
   return pull.number === number && matches(pull) && (base === undefined || pull.base.ref === base) ? pull : null;
 }
 
+const listCommitPulls = async <T>(request: PrSignalRequest, sha: string): Promise<T[] | null> => {
+  const values: T[] = [];
+  for (let page = 1; ; page++) {
+    const response = await request(`commits/${sha}/pulls?per_page=100&page=${page}`);
+    if (!response.ok) return null;
+    const data: unknown = await response.json();
+    if (!Array.isArray(data)) return null;
+    values.push(...data as T[]);
+    if (!/rel="next"/.test(response.headers.get("link") ?? "")) return values;
+  }
+};
+
+/**
+ * Resolve the closed pull request a policy signal belongs to. GitHub sends
+ * `workflow_run.pull_requests` empty once the pull request is closed, so the
+ * match is the commit's pull requests: exactly one closed match on head sha,
+ * head branch, head repository and base repository. Another open pull request
+ * on the same head leaves the shared status alone.
+ */
+export async function resolveClosedPrPolicySignal<T extends SignalPull>(
+  request: PrSignalRequest,
+  payload: unknown,
+  repository: string,
+  { allowReview = false, allowCi = false, base }: { allowReview?: boolean; allowCi?: boolean; base?: string } = {},
+): Promise<T | null> {
+  const run = (payload as { workflow_run?: WorkflowRun } | null)?.workflow_run;
+  if (!run || run.repository?.full_name !== repository) return null;
+  if (!isAcceptedSignal(run, { allowReview, allowCi })) return null;
+  const headRepo = run.head_repository?.full_name;
+  const headBranch = run.head_branch;
+  const headSha = run.head_sha;
+  if (!headRepo || !headBranch || !/^[0-9a-f]{40}$/.test(headSha ?? "")) return null;
+
+  const candidates = await listCommitPulls<T>(request, headSha!);
+  if (!candidates) return null;
+  const matches = candidates.filter((pull) =>
+    Number.isSafeInteger(pull.number) && pull.number > 0 && pull.state === "closed" &&
+    pull.head?.sha === headSha && pull.head?.ref === headBranch && pull.head?.repo?.full_name === headRepo &&
+    pull.base?.repo?.full_name === repository && (base === undefined || pull.base.ref === base));
+  if (matches.length !== 1) return null;
+
+  const open = await listOpenPulls<T>(request);
+  if (open.some((entry) => entry.state === "open" && entry.head.sha === headSha)) return null;
+
+  const response = await request(`pulls/${matches[0]!.number}`);
+  if (!response.ok) return null;
+  const pull: T = await response.json();
+  return pull.number === matches[0]!.number && pull.state === "closed" &&
+    pull.head.sha === headSha && pull.head.ref === headBranch && pull.head.repo?.full_name === headRepo &&
+    pull.base.repo.full_name === repository && (base === undefined || pull.base.ref === base)
+    ? pull
+    : null;
+}
+
 /**
  * Resolve every open PR whose policy status must be recomputed for a signal:
  * the signaling PR itself (when still open at the signal head) plus any open PR

@@ -119,6 +119,12 @@ If your in-flow layout styles or measures the host box itself, also set `display
   or a CMS. [Application icons](https://md3.io/develop/architecture/#application-icons) covers icons.
 - [Layout](https://github.com/floor/material/blob/main/LAYOUT.md) covers `m.breakpoint()`, named scaffold containers, public ruler custom
   properties, and the server rendering rule.
+- [Breakpoints and adaptive controls](https://github.com/floor/material/blob/main/docs/breakpoints.md) covers viewport,
+  pane and container widths for adaptive layouts and controls.
+- [Grids, spacing and density](https://github.com/floor/material/blob/main/docs/grids-and-spacing.md) covers spacing steps,
+  responsive grids and component density.
+- [Right-to-left layouts and mixed content](https://github.com/floor/material/blob/main/docs/rtl.md) covers reading direction,
+  logical layout, mirrored icons and mixed-direction content.
 - [Scaffold in a small frame](https://md3.io/develop/scaffold/#a-small-one) shows how to use
   the scaffold inside part of a page.
 - [Navigation drawer links and sections](https://md3.io/components/navigation-drawer/develop/#links-and-expandable-sections)
@@ -262,13 +268,13 @@ What a bundler keeps, minified and gzipped (kB is 1,000 bytes), measured from th
 | Import | gzip |
 |--------|-----:|
 | `createButton` from `material`, with code splitting: the initial chunks (the progress indicator loads on demand) | 8.8 kB |
-| `createButton`, without code splitting (the progress indicator included) | 16.9 kB |
-| `createButton`, `createTextField` and `createCheckbox`, without code splitting | 27.3 kB |
-| Everything the root exports (`export * from 'material'`), without code splitting | 189.5 kB |
+| `createButton`, without code splitting (the progress indicator included) | 17.0 kB |
+| `createButton`, `createTextField` and `createCheckbox`, without code splitting | 27.4 kB |
+| Everything the root exports (`export * from 'material'`), without code splitting | 190.0 kB |
 | `material/styles/base` | 3.2 kB |
 | `material/styles/base-lite` | 1.9 kB |
 | `material/styles/base` and `material/styles/button` | 6.0 kB |
-| `material/styles`, the full stylesheet | 70.6 kB |
+| `material/styles`, the full stylesheet | 70.7 kB |
 <!-- /sizes -->
 
 `bun run size` measures the initial and deferred JavaScript for each component. Release checks report the change from the previous release. Each component's page on [md3.io](https://md3.io/components/) gives its size. The measured table — minified, gzipped and deferred, per component against the core kernel — is in [SIZES.md](https://github.com/floor/material/blob/main/SIZES.md).
@@ -342,6 +348,10 @@ Try material in a real app and tell us what worked and where you got stuck.
 - See the [roadmap](https://github.com/floor/material/issues/1514) for what is shipping next and where the open work lives.
 
 Report vulnerabilities privately using [SECURITY.md](https://github.com/floor/material/blob/main/SECURITY.md).
+
+## Contributors
+
+[chenxiaokeng666-prog](https://github.com/chenxiaokeng666-prog), [Harshitranjan07](https://github.com/Harshitranjan07), [jay23606](https://github.com/jay23606), [kartikbhai23](https://github.com/kartikbhai23), [kumarayush08740-rgb](https://github.com/kumarayush08740-rgb), [luckey8031](https://github.com/luckey8031), [mikhno351](https://github.com/mikhno351), [mir-ashiq](https://github.com/mir-ashiq), [Murtuza-Chawala](https://github.com/Murtuza-Chawala), [NginxL](https://github.com/NginxL), [TariQMah](https://github.com/TariQMah), [vuloc080611](https://github.com/vuloc080611)
 
 ## License
 

@@ -2,8 +2,24 @@ import { DATEPICKER_ICONS } from "./constants";
 import { setHTML } from "../../core/dom/html";
 import { createElement } from "../../core/dom/create";
 import { stylePickerButton } from "../../core/dom/picker-buttons";
+import type { LiveRegion } from "../../core/dom/live";
 import type { DatePickerState } from "./types";
 import { civilDate, dtf, formatDate, generateCalendarDates, getMonthNames, getWeekdayNames, isSameDay, parseDate } from "./utils";
+
+const menuLabel = (view: "month" | "year") => view === "month" ? "Choose month" : "Choose year";
+
+/** Replace the calendar without disconnecting the live region during navigation. */
+export function updateCalendar(state: DatePickerState, dialog: HTMLElement, live: LiveRegion): void {
+  const content = renderCalendar(state);
+  const previous = live.element.previousElementSibling;
+  if (previous) previous.replaceWith(content);
+  else dialog.replaceChildren(content, live.element);
+
+  // With focus in the edited input, the open menu cannot announce itself.
+  const date = dtf(state.locale, { month: "long", year: "numeric" }).format(civilDate(state.currentYear, state.currentMonth, 1));
+  const view = state.currentView;
+  live.announce(view !== "day" && state.hasFocusedEdit() ? `${menuLabel(view)}, ${date}` : date);
+}
 
 /** Rendering is passive: one delegated listener owns each picker, including rerenders. */
 export function renderCalendar(state: DatePickerState): HTMLElement {
@@ -171,7 +187,7 @@ export function renderCalendar(state: DatePickerState): HTMLElement {
     } else {
       const months = state.currentView === "month";
       const monthLabels = months ? (modal ? monthsShort : monthsLong) : [];
-      const grid = make("div", months ? "months" : "years", undefined, { role: "group", "aria-label": months ? "Choose month" : "Choose year" });
+      const grid = make("div", months ? "months" : "years", undefined, { role: "group", "aria-label": menuLabel(state.currentView) });
       // Every year from minDate to maxDate, or Compose's default 1900-2100, in a list
       // that scrolls vertically (m3.material.io: "To navigate across years, scroll
       // vertically"); it was ±10 years paged by the arrows.
