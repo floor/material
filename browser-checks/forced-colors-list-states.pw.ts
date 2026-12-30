@@ -28,8 +28,9 @@ test.beforeAll(async () => {
             body { margin: 24px; background: Canvas; }
             main { display: flex; flex-direction: column; gap: 24px; width: 320px; }
             #palette { color: HighlightText; background: Highlight; border-color: CanvasText; outline-color: GrayText; forced-color-adjust: none; }
+            #canvas-probe { color: CanvasText; background: Canvas; forced-color-adjust: none; }
           </style>
-          <button id="before">Before</button><span id="palette">Palette</span><main></main>`,
+          <button id="before">Before</button><span id="palette">Palette</span><span id="canvas-probe">Canvas</span><main></main>`,
           { headers: { "Content-Type": "text/html" } });
       }
       const file = Bun.file(resolve(dist, pathname.slice("/dist/".length)));
@@ -52,10 +53,16 @@ async function mountControls(page: Page) {
     const mtrl = await import(entry) as typeof import("../src/index");
     const stage = document.querySelector("main")!;
 
+    const icon = '<svg viewBox="0 0 24 24" width="24" height="24"><path d="M12 2l3 7h7l-5.5 4.5L18.5 21 12 17l-6.5 4 2-7.5L2 9h7z" fill="currentColor"/></svg>';
+    const trailingControl = mtrl.createIconButton({ icon, ariaLabel: "Row action" });
+    const leadingControl = mtrl.createCheckbox({ checked: true, ariaLabel: "Row check" });
+
     const standard = mtrl.createList({
       ariaLabel: "Standard list",
+      multiSelect: true,
       items: [
-        { id: "sel", headline: "Selected row", selected: true },
+        { id: "sel", headline: "Selected row", selected: true, leading: { type: "icon", content: icon }, trailing: { type: "text", content: "12" } },
+        { id: "sel-ctrl", headline: "Selected with controls", selected: true, leading: { type: "control", content: leadingControl.element }, trailing: { type: "control", content: trailingControl.element } },
         { id: "unsel", headline: "Unselected row" },
         { id: "dis", headline: "Disabled row", disabled: true },
       ],
@@ -72,7 +79,15 @@ async function mountControls(page: Page) {
     }));
     listbox.element.id = "list-options";
 
-    stage.append(standard.element, listbox.element);
+    const disabledListbox = mtrl.withSingleSelectListbox(mtrl.createList({
+      ariaLabel: "Disabled selected option list",
+      items: [
+        { id: "opt-dis-sel", headline: "Disabled selected option", selected: true, disabled: true },
+      ],
+    }));
+    disabledListbox.element.id = "list-options-dis";
+
+    stage.append(standard.element, listbox.element, disabledListbox.element);
   });
   assert(await page.evaluate(() => matchMedia("(forced-colors: active)").matches), "forced colours active");
   await settle(page);
@@ -104,7 +119,7 @@ async function rowColors(page: Page, selector: string) {
 async function elementOutline(page: Page, selector: string) {
   return page.locator(selector).evaluate((el) => {
     const s = getComputedStyle(el);
-    return { width: s.outlineWidth, style: s.outlineStyle, offset: s.outlineOffset };
+    return { width: s.outlineWidth, style: s.outlineStyle, offset: s.outlineOffset, color: s.outlineColor };
   });
 }
 
@@ -128,14 +143,65 @@ test("list keeps distinct selected, hover, focus, and press in forced colours (p
   try {
     const page = await desktop.newPage();
     await mountControls(page);
-    const palette = await page.locator("#palette").evaluate((el) => {
-      const s = getComputedStyle(el);
+    const palette = await page.evaluate(() => {
+      const p = getComputedStyle(document.querySelector("#palette")!);
+      const c = getComputedStyle(document.querySelector("#canvas-probe")!);
       return {
-        highlight: s.backgroundColor,
-        highlightText: s.color,
-        grayText: s.outlineColor,
+        highlight: p.backgroundColor,
+        highlightText: p.color,
+        canvasText: c.color,
+        canvas: c.backgroundColor,
+        grayText: p.outlineColor,
       };
     });
+
+    // (1) Row's own radio (.mtrl-list__radio): HighlightText ring & dot on selected row,
+    // GrayText ring & dot on disabled selected row.
+    const selRadio = await page.locator('#list-options [data-id="opt-sel"] > .mtrl-list__radio').evaluate((el) => ({
+      ring: getComputedStyle(el).borderTopColor,
+      dot: getComputedStyle(el, "::after").backgroundColor,
+    }));
+    check(
+      selRadio.ring === palette.highlightText && selRadio.dot === palette.highlightText,
+      `selected row radio expected HighlightText ring & dot, got ${JSON.stringify(selRadio)} (highlightText=${palette.highlightText})`,
+    );
+    const disSelRadio = await page.locator('#list-options-dis [data-id="opt-dis-sel"] > .mtrl-list__radio').evaluate((el) => ({
+      ring: getComputedStyle(el).borderTopColor,
+      dot: getComputedStyle(el, "::after").backgroundColor,
+    }));
+    check(
+      disSelRadio.ring === palette.grayText && disSelRadio.dot === palette.grayText,
+      `disabled selected row radio expected GrayText ring & dot, got ${JSON.stringify(disSelRadio)} (grayText=${palette.grayText})`,
+    );
+
+    // (2) Slotted controls on a selected row get Canvas bg / CanvasText color so controls
+    // stay legible, while icon/text slots stay HighlightText without Canvas fill.
+    for (const slotSel of [
+      '#list-standard [data-id="sel-ctrl"] > .mtrl-list__leading',
+      '#list-standard [data-id="sel-ctrl"] > .mtrl-list__trailing',
+    ]) {
+      const slotStyle = await page.locator(slotSel).evaluate((el) => {
+        const s = getComputedStyle(el);
+        return { bg: s.backgroundColor, color: s.color };
+      });
+      check(
+        slotStyle.bg === palette.canvas && slotStyle.color === palette.canvasText,
+        `${slotSel} control slot on selected row expected Canvas bg / CanvasText color, got ${JSON.stringify(slotStyle)} (canvas=${palette.canvas}, canvasText=${palette.canvasText})`,
+      );
+    }
+    for (const slotSel of [
+      '#list-standard [data-id="sel"] > .mtrl-list__leading',
+      '#list-standard [data-id="sel"] > .mtrl-list__trailing',
+    ]) {
+      const slotStyle = await page.locator(slotSel).evaluate((el) => {
+        const s = getComputedStyle(el);
+        return { bg: s.backgroundColor, color: s.color };
+      });
+      check(
+        slotStyle.color === palette.highlightText && slotStyle.bg !== palette.canvas,
+        `${slotSel} icon/text slot on selected row expected HighlightText color & no Canvas bg, got ${JSON.stringify(slotStyle)}`,
+      );
+    }
 
     // Selected rows without checkbox/radio keep a clear Highlight / HighlightText marker.
     for (const sel of [
@@ -203,6 +269,12 @@ test("list keeps distinct selected, hover, focus, and press in forced colours (p
         focusOutline.width === "3px" && focusOutline.style === "solid" && focusOutline.offset === "-3px",
         `${sel} focus outline expected 3px solid offset -3px, got ${JSON.stringify(focusOutline)}`,
       );
+      if (label === "HighlightText") {
+        check(
+          focusOutline.color === palette.highlightText,
+          `${sel} focus outline on selected row expected HighlightText, got ${JSON.stringify(focusOutline)} (highlightText=${palette.highlightText})`,
+        );
+      }
 
       if (isButton) {
         await page.keyboard.down("Space");
@@ -223,6 +295,19 @@ test("list keeps distinct selected, hover, focus, and press in forced colours (p
       }
       await mountControls(page);
     }
+
+    // (3) Focus ring after ArrowDown in a single-select listbox stays HighlightText on the newly selected option.
+    await page.locator("#before").focus();
+    await page.keyboard.press(tabKey);
+    await page.locator('#list-options [data-id="opt-sel"]').focus();
+    await settle(page);
+    await page.keyboard.press("ArrowDown");
+    await settle(page);
+    const arrowOutline = await elementOutline(page, '#list-options [data-id="opt-unsel"]');
+    check(
+      arrowOutline.width === "3px" && arrowOutline.style === "solid" && arrowOutline.offset === "-3px" && arrowOutline.color === palette.highlightText,
+      `listbox option after ArrowDown expected 3px solid -3px HighlightText focus ring, got ${JSON.stringify(arrowOutline)} (highlightText=${palette.highlightText})`,
+    );
 
     // Disabled rows must not paint hover borders.
     for (const sel of [
