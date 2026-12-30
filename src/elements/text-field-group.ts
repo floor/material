@@ -416,22 +416,6 @@ const textFieldGroupSpec = {
       }
     };
 
-    const childObserver = typeof MutationObserver === "function" ? new MutationObserver(() => recompute()) : null;
-    let observedChildren: HTMLElement[] = [];
-    const syncChildObservation = (children: readonly HTMLElement[]): void => {
-      if (!childObserver) return;
-      const same = observedChildren.length === children.length && children.every((child, index) => child === observedChildren[index]);
-      if (same) return;
-      childObserver.disconnect();
-      observedChildren = [...children];
-      for (const child of children) {
-        childObserver.observe(child, {
-          attributes: true,
-          attributeFilter: ["hidden", "type", "slot", "error", "class"],
-        });
-      }
-    };
-
     const shadowObserver = typeof MutationObserver === "function" ? new MutationObserver(() => recompute()) : null;
     let observedRoots: ShadowRoot[] = [];
     const syncShadowObservation = (children: readonly HTMLElement[]): void => {
@@ -471,7 +455,6 @@ const textFieldGroupSpec = {
     function recompute(): void {
       if (disposed) return;
       const children = directElementChildren(host);
-      syncChildObservation(children);
       syncShadowObservation(children);
       const fieldTag = fieldTagForHost(host);
       awaitFieldUpgrade(children, fieldTag);
@@ -488,20 +471,19 @@ const textFieldGroupSpec = {
     syncHandlers.set(host, recompute);
     slot.addEventListener("slotchange", recompute);
     const hostObserver = typeof MutationObserver === "function"
-      ? new MutationObserver((records) => {
-          for (const record of records) {
-            if (record.type === "childList" && record.target === host) {
-              recompute();
-              return;
-            }
-            if (record.type === "characterData" && record.target.parentNode === host) {
-              recompute();
-              return;
-            }
-          }
+      ? new MutationObserver(records => {
+          if (records.some(({ target, type }) => type === "childList"
+            ? target === host
+            : target.parentNode === host)) recompute();
         })
       : undefined;
-    if (hostObserver) hostObserver.observe(host, { childList: true, characterData: true, subtree: true });
+    hostObserver?.observe(host, {
+      subtree: true,
+      childList: true,
+      characterData: true,
+      attributes: true,
+      attributeFilter: ["hidden", "type", "slot", "error", "class"],
+    });
     adoptServerCorners();
     recompute();
 
@@ -511,9 +493,7 @@ const textFieldGroupSpec = {
       disconnectNameObservers(host);
       slot.removeEventListener("slotchange", recompute);
       hostObserver?.disconnect();
-      childObserver?.disconnect();
       shadowObserver?.disconnect();
-      observedChildren = [];
       observedRoots = [];
       hideRowsStyle();
       releaseAllOwned();

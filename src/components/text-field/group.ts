@@ -44,10 +44,8 @@ export function createTextFieldGroup(config: TextFieldGroupConfig = {}): TextFie
   const fields = config.fields ? [...config.fields] : [];
   const rows = parseRows(config.rows, fields.length);
   let structureObserver: MutationObserver | undefined;
-  let fieldObserver: MutationObserver | undefined;
   const owner = {};
   const ownedFields = new Set<HTMLElement>();
-  let observedFields: HTMLElement[] = [];
   const clearMarks = (field: HTMLElement): void => {
     field.removeAttribute(ROW_TOP_ATTRIBUTE);
     field.removeAttribute(ROW_END_ATTRIBUTE);
@@ -87,17 +85,6 @@ export function createTextFieldGroup(config: TextFieldGroupConfig = {}): TextFie
         }
       }
       for (const field of currentFields) rowJoinOwners.set(field, owner);
-      if (fieldObserver) {
-        const same = observedFields.length === currentFields.length
-          && currentFields.every((field, i) => field === observedFields[i]);
-        if (!same) {
-          fieldObserver.disconnect();
-          observedFields = currentFields;
-          for (const field of currentFields) {
-            fieldObserver.observe(field, { attributes: true, attributeFilter: ["class", "error"] });
-          }
-        }
-      }
       ownedFields.clear();
       for (const field of currentFields) ownedFields.add(field);
       const errors = currentFields.map((field) => !isClean(field));
@@ -113,9 +100,14 @@ export function createTextFieldGroup(config: TextFieldGroupConfig = {}): TextFie
       }
     };
     if (typeof MutationObserver === "function") {
-      fieldObserver = new MutationObserver(syncBlockJoins);
-      structureObserver = new MutationObserver(syncBlockJoins);
-      structureObserver.observe(element, { childList: true, subtree: true });
+      structureObserver = new MutationObserver(records => {
+        if (records.some(({ target, type }) => type === "childList"
+          ? target === element || target.parentNode === element
+          : target.parentNode?.parentNode === element)) syncBlockJoins?.();
+      });
+      structureObserver.observe(element, {
+        subtree: true, childList: true, attributes: true, attributeFilter: ["class", "error"],
+      });
     }
     syncBlockJoins();
   } else {
@@ -131,14 +123,12 @@ export function createTextFieldGroup(config: TextFieldGroupConfig = {}): TextFie
     fields,
     destroy: () => {
       structureObserver?.disconnect();
-      fieldObserver?.disconnect();
       for (const field of Array.from(ownedFields)) {
         if (rowJoinOwners.get(field) !== owner) continue;
         clearMarks(field);
         rowJoinOwners.delete(field);
       }
       ownedFields.clear();
-      observedFields = [];
       element.remove();
     },
   };
