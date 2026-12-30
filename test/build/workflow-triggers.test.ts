@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 
 const { YAML } = Bun as unknown as { YAML: { parse(text: string): { on?: unknown } } };
 const knownSchedules = new Map([
+  ["backport.yml", [{ cron: "43 5 * * *" }]], // List merged backport pull requests not yet in a release.
   ["cache.yml", [{ cron: "47 2 * * *" }]], // Keep dependency caches warm.
   ["ci.yml", [{ cron: "17 3 * * *" }]], // Run the overnight browser matrix.
   ["combined-stylesheet-pins.yml", [{ cron: "19 3 * * *" }]], // Check published stylesheet pins.

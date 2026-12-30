@@ -140,6 +140,7 @@ const bottomSheetSpec = {
     headline: {
       type: "string",
       config: "headline",
+      global: false,
       update: (c, v, host) => {
         setHeadline(c, v);
         syncSheet(host, c, PARTS);
