@@ -1,5 +1,6 @@
 // src/components/top-app-bar/_styles.scss
 @use 'sass:map';
+@use "../base/directional-icon";
 @use '../../styles/abstract/base' as base;
 @use '../../styles/abstract/variables' as v;
 @use '../base/plain-slot-button';
@@ -15,12 +16,15 @@ $bare-button: 'button:not([class*="#{base.$prefix}-"])';
 
 
 .#{$component} {
-  // Core Properties
-  position: absolute;
+  // Core Properties (custom properties allow an outer layout container such as
+  // a scaffold region to place the bar in flow across cascade layers without
+  // changing selector specificity; a later position modifier on the bar must
+  // come after this rule).
+  position: var(--#{base.$prefix}-top-app-bar-position, absolute);
   top: 0;
   left: 0;
   right: 0;
-  z-index: f.get-z-index('fixed');
+  z-index: var(--#{base.$prefix}-top-app-bar-z-index, #{f.get-z-index('fixed')});
   display: flex;
   align-items: center;
   width: 100%;
@@ -33,8 +37,7 @@ $bare-button: 'button:not([class*="#{base.$prefix}-"])';
   padding: 0 16px;
   
   // Apply transition for scroll behavior
-  transition: 
-    box-shadow 0.3s ease-in-out,
+  transition:
     background-color 0.3s ease-in-out,
     height 0.3s ease-in-out;
   
@@ -70,10 +73,10 @@ $bare-button: 'button:not([class*="#{base.$prefix}-"])';
     align-items: center;
     color: t.color('on-surface');
     --#{base.$prefix}-icon-button-standard-color: #{t.color('on-surface')};
-    // A slotted bare button keeps the UA's buttontext unless it inherits: the
-    // element selector ties that rule and beats it, and any component class
-    // still outranks it.
-    button { color: inherit; }
+    // A bare button keeps the UA's buttontext unless it inherits: the element
+    // selector ties that rule and beats it. A library button keeps the colour
+    // of its own variant.
+    #{$bare-button} { color: inherit; }
     // The end gap belongs to an icon that is there: an empty leading must not
     // shift the title (AppBar.kt:3512-3516, 16dp title inset without one).
     &:not(:empty):not([data-empty]) {
@@ -83,8 +86,8 @@ $bare-button: 'button:not([class*="#{base.$prefix}-"])';
 
   // The element's slots: a slotted bare button inherits its slot's container
   // colour, which the document's buttontext rule cannot reach through the
-  // shadow boundary.
-  slot::slotted(button) { color: inherit; }
+  // shadow boundary. A library button keeps its own variant colour.
+  slot::slotted(#{$bare-button}) { color: inherit; }
 
   // Trailing section (usually action icons): TrailingIconColor is
   // OnSurfaceVariant (tokens/AppBarTokens.kt:37).
@@ -95,7 +98,7 @@ $bare-button: 'button:not([class*="#{base.$prefix}-"])';
     margin-inline-start: auto;
     color: t.color('on-surface-variant');
     --#{base.$prefix}-icon-button-standard-color: #{t.color('on-surface-variant')};
-    button { color: inherit; }
+    #{$bare-button} { color: inherit; }
   }
   
   // Native small app bar with a subtitle: the title and subtitle stack in the
@@ -122,19 +125,42 @@ $bare-button: 'button:not([class*="#{base.$prefix}-"])';
     }
   }
 
-  // Center-aligned top app bar
-  &--center {
-    .#{$component}__headline {
-      position: absolute;
-      inset-inline: 0;
-      inline-size: max-content;
+  // Small app bar with a centred title. Equal side columns keep the text on the
+  // bar's centre; once it no longer fits there, it moves and shrinks between
+  // the two sides instead of running over their controls. The flexible bars
+  // below replace this grid with their own.
+  &[data-title-center] {
+    $columns: minmax(max-content, 1fr) minmax(0, max-content) minmax(max-content, 1fr);
+    display: grid;
+    grid-template-columns: $columns;
+
+    .#{$component}__leading { grid-area: 1 / 1; justify-self: start; }
+    .#{$component}__trailing { grid-area: 1 / 3; justify-self: end; }
+    .#{$component}__headline { grid-area: 1 / 2; }
+    .#{$component}__subtitle { grid-area: 2 / 2; }
+
+    .#{$component}__headline,
+    .#{$component}__subtitle {
+      justify-self: center;
       max-inline-size: 100%;
-      margin-inline: auto;
-      text-align: center;
-      flex: 0;
+    }
+
+    &:has(> .#{$component}__subtitle:not([hidden])) {
+      grid-template-columns: $columns;
+      align-content: center;
+
+      .#{$component}__leading,
+      .#{$component}__trailing { grid-row: 1 / 3; }
     }
   }
-  
+
+  &--center .#{$component}__subtitle {
+    @include m.typography('label-medium');
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
   // Medium top app bar - 112dp height
   &--medium {
     height: 112px;
@@ -252,9 +278,10 @@ $bare-button: 'button:not([class*="#{base.$prefix}-"])';
   // States for on-scroll behavior
   &--scrolled {
     background-color: t.color('surface-container');
-    // OnScrollContainerElevation is Level2, not this bar's resting Level0
-    // travelled one step (tokens/AppBarTokens.kt:34; MDC tokens.xml:30).
-    @include m.elevation(2);
+    // M3 separates the scrolled bar with the surface-container fill and states
+    // "No drop shadow, instead a color fill creates separation from content"
+    // (m3.material.io/components/app-bars/overview, Differences from M2, read
+    // 2026-12-25). The elevation token is Level2, but no shadow is drawn.
 
     // Compress medium and large variants to small on scroll if compressible.
     // The bar keeps one 64dp row: navigation and actions stay reachable
@@ -322,7 +349,7 @@ $bare-button: 'button:not([class*="#{base.$prefix}-"])';
   // Compact window adjustments (< 600dp;
   // https://m3.material.io/foundations/layout/breakpoints/overview, read 2026-12-23).
   // Use `not (width >= ...)` so downstream CSS minifiers do not lower it to `max-width: 599.999px`.
-  @media not (width >= v.breakpoint('sm')) {
+  @media not (width >= v.breakpoint('medium')) {
     &[data-inset-layout="wide"] {
       padding: 0 12px;
 

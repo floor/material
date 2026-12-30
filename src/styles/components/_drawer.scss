@@ -1,5 +1,6 @@
 // src/styles/components/_drawer.scss
 @use "../../styles/abstract/base" as base;
+@use "../base/directional-icon";
 @use "../../styles/abstract/variables" as v;
 @use "../../styles/abstract/functions" as f;
 @use "../../styles/abstract/mixins" as m;
@@ -12,9 +13,16 @@ $standard-border-width: 1px;
 // Only used as a CSS fallback if --#{base.$prefix}-drawer-width is not set by JS
 $default-width: 360px;
 
-// Section motion: three component tokens an app can set on the drawer (or any
-// ancestor). Their defaults are the menu's reveal, so the two move together
-// unless an app separates them on purpose. Reduced motion still wins.
+// Section motion: Material defines no drawer sub-menu, but it defines the
+// menu (https://m3.material.io/components/menus/guidelines and
+// https://m3.material.io/components/menus/specs, read 2026-12-27), so a
+// section takes the menu's motion — something tangible and coherent, not
+// invented. The rows scale from the header edge with a fade, as the menu
+// does (abstract/_mixins.scss reveal-motion, used by components/_menu.scss):
+// transform scaleY and opacity on duration-medium1 and easing-emphasized.
+// The panel's height rides the same duration and curve, as the menu's own
+// surface does; unlike the overlay menu, the drawer's section sits in the
+// list, so its height also moves the rows below it. Reduced motion still wins.
 //   --mtrl-drawer-section-motion-duration  (default duration-medium1, 250ms)
 //   --mtrl-drawer-section-motion-easing    (default easing-emphasized)
 //   --mtrl-drawer-section-reveal-scale     (default 0: the rows scale from the
@@ -56,7 +64,7 @@ $section-reveal-scale: var(--#{base.$prefix}-drawer-section-reveal-scale, 0);
 
         .#{$component}__scrim--visible {
             opacity: 1;
-            transition: m.spring(opacity, default-spatial);
+            transition: m.spring(opacity, default-effects);
         }
     }
 
@@ -75,7 +83,7 @@ $section-reveal-scale: var(--#{base.$prefix}-drawer-section-reveal-scale, 0);
             transform: translateX(-100%);
         }
 
-        @include m.rtl {
+        @include m.rtl($self: true) {
             .#{$component}__sheet {
                 left: auto;
                 right: 0;
@@ -105,7 +113,7 @@ $section-reveal-scale: var(--#{base.$prefix}-drawer-section-reveal-scale, 0);
             transform: translateX(100%);
         }
 
-        @include m.rtl {
+        @include m.rtl($self: true) {
             .#{$component}__sheet {
                 left: 0;
                 right: auto;
@@ -231,22 +239,26 @@ $section-reveal-scale: var(--#{base.$prefix}-drawer-section-reveal-scale, 0);
             @include m.elevation(1);
         }
 
-        // Cover the gap the spring's overshoot opens at the docked edge
+        // Cover the gap the spring's overshoot opens at the docked edge. The
+        // solid guard is listed before elevation(1) so elevation blur never
+        // bleeds over it (d=0 in Chromium and Firefox; WebKit retains a faint
+        // fractional-cutout seam during overshoot without touching user borders
+        // or animations).
         &.#{$component}--start .#{$component}__sheet {
-            box-shadow: f.get-elevation(1), (-1 * m.$sheet-overshoot-guard) 0 0 0 t.color("surface-container-low");
+            box-shadow: (-1 * m.$sheet-overshoot-guard) 0 0 0 t.color("surface-container-low"), f.get-elevation(1);
         }
 
         &.#{$component}--end .#{$component}__sheet {
-            box-shadow: f.get-elevation(1), m.$sheet-overshoot-guard 0 0 0 t.color("surface-container-low");
+            box-shadow: m.$sheet-overshoot-guard 0 0 0 t.color("surface-container-low"), f.get-elevation(1);
         }
 
-        @include m.rtl {
+        @include m.rtl($self: true) {
             &.#{$component}--start .#{$component}__sheet {
-                box-shadow: f.get-elevation(1), m.$sheet-overshoot-guard 0 0 0 t.color("surface-container-low");
+                box-shadow: m.$sheet-overshoot-guard 0 0 0 t.color("surface-container-low"), f.get-elevation(1);
             }
 
             &.#{$component}--end .#{$component}__sheet {
-                box-shadow: f.get-elevation(1), (-1 * m.$sheet-overshoot-guard) 0 0 0 t.color("surface-container-low");
+                box-shadow: (-1 * m.$sheet-overshoot-guard) 0 0 0 t.color("surface-container-low"), f.get-elevation(1);
             }
         }
     }
@@ -657,15 +669,14 @@ $section-reveal-scale: var(--#{base.$prefix}-drawer-section-reveal-scale, 0);
 
     &__group-items {
         display: grid;
-        grid-template-rows: 0fr;
+        grid-template-rows: minmax(0, 0fr);
         visibility: hidden;
         overflow: hidden;
-        // The panel's height opens and closes on the menu's timing
-        // (m3.material.io/components/menu guidelines read 2026-11-24; the
-        // menu's own reveal is styles/components/_menu.scss: transform
-        // scaleY + opacity, duration-medium1, easing-emphasized) — no
-        // spring, so the content below moves with the same curve the menu
-        // draws.
+        // A single track controls the exposed height and the space occupied
+        // by the section on the menu's easing curve. This is the difference
+        // from the menu that must stay: a menu floats above the page, while
+        // the section lives in the list, so its height carries the rows
+        // below it on the same duration and curve.
         // The panel's visibility is the plumbing around the reveal, not part
         // of it: expanding flips it visible at once — a row has to be
         // focusable the instant its section opens — and collapsing delays
@@ -677,7 +688,7 @@ $section-reveal-scale: var(--#{base.$prefix}-drawer-section-reveal-scale, 0);
     }
 
     &__group--expanded > &__group-items {
-        grid-template-rows: 1fr;
+        grid-template-rows: minmax(0, 1fr);
         visibility: visible;
         transition:
             grid-template-rows $section-duration $section-easing,
@@ -692,23 +703,21 @@ $section-reveal-scale: var(--#{base.$prefix}-drawer-section-reveal-scale, 0);
     }
 
     &__group-items-inner {
-        // min-height: 0 lets the track shrink below the rows' height. The
-        // clip is the panel's overflow: hidden above — during fractional
-        // grid sizing the inner's own box lags the panel (the interpolated
-        // fr track resolves the inner's height as the eased fraction
-        // squared), and an inner clip cut the bottom of the rows while the
-        // panel was already at the menu's fraction. The fade rides the same
-        // tokens as the panel's height.
-        min-height: 0;
-        // The rows grow from the header the way a menu grows from its
-        // opener: the menu's own reveal (scaleY from the top edge with a
-        // fade, duration-medium1, easing-emphasized), shared through the
-        // mixin so the two cannot drift. The panel's height above rides the
-        // same duration and curve, so the rows below the section move in
-        // step with the scale instead of jumping.
-        @include m.reveal-motion;
-        // The drawer's tokens over the shared reveal's literal timing.
+        // Keep the content at its natural height and let the grid's overflow
+        // clip reveal it: a fractional track can stretch the child to a
+        // different height than the panel while it is growing or shrinking,
+        // which left a gap between the panel and its rows (#2294).
+        block-size: max-content;
+        opacity: 0;
+        // The rows grow from the header the way a menu grows from its opener:
+        // scaleY from the top edge with a fade, the same transform, origin,
+        // opacity and timing as reveal-motion uses for the menu. The panel's
+        // height above rides the same duration and curve, so the painted rows
+        // and the panel height match on every frame and the rows below move
+        // in step with the scale. A consumer can set the reveal scale to 1
+        // for a plain height reveal with the fade.
         transform: scaleY($section-reveal-scale);
+        transform-origin: top center;
         transition:
             transform $section-duration $section-easing,
             opacity $section-duration $section-easing;
@@ -976,9 +985,13 @@ $section-reveal-scale: var(--#{base.$prefix}-drawer-section-reveal-scale, 0);
     // rule with neither, so the spec governs.
     &__divider {
         width: calc(100% - 56px);
-        height: 1px;
+        // Let the browser snap the default height to a device-pixel border width.
+        // The background paints through it and remains customizable.
+        box-sizing: border-box;
+        height: 0;
         margin: 16px 28px;
         border: none;
+        border-top: 1px solid transparent;
         // M3 navigation drawer specs: md.comp.navigation-drawer.divider.color is outline.
         background-color: t.color("outline");
     }
@@ -1083,6 +1096,7 @@ $section-reveal-scale: var(--#{base.$prefix}-drawer-section-reveal-scale, 0);
 
         &__divider {
             background-color: currentColor;
+            border-top-color: currentColor;
         }
 
         &__item--header:not([aria-disabled="true"]):is(:hover, :active):not(:has(> &__item-toggle:is(:hover, :active))) {
@@ -1124,6 +1138,9 @@ dialog.#{$component} {
     color: inherit;
     transition: overlay m.spring-duration(fast-effects) allow-discrete;
 
+    // Enter the top layer before the opening backdrop starts its transition.
+    &[open] { transition: none; }
+
     &::backdrop {
         // Same drawer scrim token as the in-page overlay. The generic scrim is 0.32.
         background-color: t.alpha("scrim", 0.4);
@@ -1131,16 +1148,20 @@ dialog.#{$component} {
         transition: m.spring(opacity, fast-effects);
     }
 
-    // Opacity past 1 is clamped, so the backdrop takes the sheet's timing
-    // without overshooting
+    // Effects spring: opacity fades without spatial overshoot
     &.#{$component}--open::backdrop {
         opacity: 1;
-        transition: m.spring(opacity, default-spatial);
+        transition: m.spring(opacity, default-effects);
+
+        @starting-style {
+            opacity: 0;
+        }
     }
 
     @include m.reduced-motion {
         &,
-        &::backdrop {
+        &::backdrop,
+        &.#{$component}--open::backdrop {
             transition: none;
         }
     }

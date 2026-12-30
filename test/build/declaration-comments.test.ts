@@ -120,6 +120,12 @@ async function makeTree(files: Record<string, string>): Promise<string> {
   return dir;
 }
 
+// The fixtures use only syntax-intrinsic types (no library types). Without
+// `types: []` TypeScript pulls every visible @types package, and without
+// `lib: []` it parses the multi-megabyte ES2022 and DOM libraries for each
+// program: most of each test's cost under the suite's 5 s limit.
+const FIXTURE_OPTIONS = { types: [], lib: [] };
+
 const EXPORTS_FIXTURE = {
   ".": { types: "./index.d.ts", import: "./index.js" },
   "./components/widget": {
@@ -197,7 +203,7 @@ test("stripInternalDeclarationDocs keeps JSDoc on direct exports, re-exports, he
   const dir = await makeTree(FIXTURE_FILES);
   const refDir = await makeTree(FIXTURE_FILES);
   try {
-    const result = await stripInternalDeclarationDocs(dir, EXPORTS_FIXTURE);
+    const result = await stripInternalDeclarationDocs(dir, EXPORTS_FIXTURE, FIXTURE_OPTIONS);
     expect(result.files).toBe(1);
     expect(result.declarations).toBe(2);
     expect(result.bytes).toBeGreaterThan(0);
@@ -232,7 +238,7 @@ test("stripInternalDeclarationDocs keeps JSDoc on direct exports, re-exports, he
     }
 
     // Audit against the unstripped reference tree passes with zero failures.
-    const failures = await assertImportableDeclarationDocs(dir, refDir, EXPORTS_FIXTURE);
+    const failures = await assertImportableDeclarationDocs(dir, refDir, EXPORTS_FIXTURE, FIXTURE_OPTIONS);
     expect(failures).toEqual([]);
 
     // Removing JSDoc from a direct export, a heritage base interface, or a
@@ -244,7 +250,7 @@ test("stripInternalDeclarationDocs keeps JSDoc on direct exports, re-exports, he
         .replace("/** Shows the widget. */", "")
         .replace("/** Item numeric value. */", ""),
     );
-    const broken = await assertImportableDeclarationDocs(dir, refDir, EXPORTS_FIXTURE);
+    const broken = await assertImportableDeclarationDocs(dir, refDir, EXPORTS_FIXTURE, FIXTURE_OPTIONS);
     expect(broken.some(msg => msg.includes("components/widget/types.d.ts#WidgetConfig.label"))).toBe(true);
     expect(broken.some(msg => msg.includes("components/widget/types.d.ts#WidgetVisibility.show"))).toBe(true);
     expect(broken.some(msg => msg.includes("components/widget/types.d.ts#NestedItem.value"))).toBe(true);
@@ -277,7 +283,7 @@ test("folded barrels audit their actual .ts declaring symbols and detect missing
   const source = await makeTree(SOURCE_FILES);
   const packed = await makeTree(FOLDED_FILES);
   try {
-    expect(await assertImportableDeclarationDocs(packed, source, EXPORTS_FIXTURE)).toEqual([]);
+    expect(await assertImportableDeclarationDocs(packed, source, EXPORTS_FIXTURE, FIXTURE_OPTIONS)).toEqual([]);
     const file = join(packed, "components/widget/index.d.ts");
     const original = await readFile(file, "utf8");
     const missing = [
@@ -289,7 +295,7 @@ test("folded barrels audit their actual .ts declaring symbols and detect missing
     // One corrupted package reports every missing hover, instead of building
     // five identical checker worlds under the full suite's five-second limit.
     await writeFile(file, missing.reduce((text, [prose]) => text.replace(prose, ""), original));
-    const failures = await assertImportableDeclarationDocs(packed, source, EXPORTS_FIXTURE);
+    const failures = await assertImportableDeclarationDocs(packed, source, EXPORTS_FIXTURE, FIXTURE_OPTIONS);
     for (const [, path] of missing) {
       expect(failures.some(message => message.includes(path)), failures.join("\n")).toBe(true);
     }
@@ -303,7 +309,7 @@ test("folded stripping retains the public hover cut and every internal deprecate
   const dir = await makeTree(FOLDED_FILES);
   const source = await makeTree(SOURCE_FILES);
   try {
-    const result = await stripInternalDeclarationDocs(dir, EXPORTS_FIXTURE);
+    const result = await stripInternalDeclarationDocs(dir, EXPORTS_FIXTURE, FIXTURE_OPTIONS);
     expect(result.declarations).toBeGreaterThan(0);
     expect(result.bytes).toBeGreaterThan(0);
     const stripped = await readFile(join(dir, "components/widget/index.d.ts"), "utf8");
@@ -316,7 +322,7 @@ test("folded stripping retains the public hover cut and every internal deprecate
     expect(stripped).toContain("@deprecated Old active flag.");
     expect(stripped).not.toContain("Internal DOM structure not reachable from exports.");
     expect(stripped).not.toContain("Internal helper not reachable from exports.");
-    expect(await assertImportableDeclarationDocs(dir, source, EXPORTS_FIXTURE)).toEqual([]);
+    expect(await assertImportableDeclarationDocs(dir, source, EXPORTS_FIXTURE, FIXTURE_OPTIONS)).toEqual([]);
   } finally {
     await rm(source, { recursive: true, force: true });
     await rm(dir, { recursive: true, force: true });
@@ -330,7 +336,7 @@ test("namespace import signatures and ambient augmentations keep their reachable
     "augmentation.d.ts": 'declare module "example" { /** Extended configuration. */ interface Config { /** Extension value. */ value: string } }\n/** Hidden helper. */ declare const hidden: string;\n',
   });
   try {
-    await stripInternalDeclarationDocs(dir, { ".": { types: "./index.d.ts" } });
+    await stripInternalDeclarationDocs(dir, { ".": { types: "./index.d.ts" } }, FIXTURE_OPTIONS);
     expect(await readFile(join(dir, "nested.d.ts"), "utf8")).toContain("Namespace member.");
     const augmented = await readFile(join(dir, "augmentation.d.ts"), "utf8");
     expect(augmented).toContain("Extended configuration.");
@@ -346,7 +352,7 @@ test("stripping then folding retains the complete public documentation identity"
   const before = await makeTree(FIXTURE_FILES);
   const after = await makeTree(FIXTURE_FILES);
   try {
-    await stripInternalDeclarationDocs(after, EXPORTS_FIXTURE);
+    await stripInternalDeclarationDocs(after, EXPORTS_FIXTURE, FIXTURE_OPTIONS);
     await consolidateDeclarations(after, EXPORTS_FIXTURE);
     const proof = compareDeclarationIdentity(before, after);
     expect(proof.entries).toBe(2);
@@ -370,7 +376,7 @@ export const registry = { run: helper };
 export declare const registry: { run: (value: number) => number };
 ` });
   try {
-    expect(await assertImportableDeclarationDocs(packed, source, { ".": { types: "./index.d.ts" } })).toEqual([]);
+    expect(await assertImportableDeclarationDocs(packed, source, { ".": { types: "./index.d.ts" } }, FIXTURE_OPTIONS)).toEqual([]);
   } finally {
     await rm(source, { recursive: true, force: true });
     await rm(packed, { recursive: true, force: true });
@@ -390,9 +396,9 @@ test("JavaScript namespace assignments are checked against emitted declaration d
   };
   const packed = await makeTree(declarations);
   try {
-    expect(await assertImportableDeclarationDocs(packed, source, { ".": { types: "./index.d.ts" } })).toEqual([]);
+    expect(await assertImportableDeclarationDocs(packed, source, { ".": { types: "./index.d.ts" } }, FIXTURE_OPTIONS)).toEqual([]);
     await writeFile(join(packed, "index.d.ts"), declarations["index.d.ts"].replace("Public colors.", ""));
-    expect((await assertImportableDeclarationDocs(packed, source, { ".": { types: "./index.d.ts" } })).some(message => message.includes("colors"))).toBe(true);
+    expect((await assertImportableDeclarationDocs(packed, source, { ".": { types: "./index.d.ts" } }, FIXTURE_OPTIONS)).some(message => message.includes("colors"))).toBe(true);
   } finally {
     await rm(source, { recursive: true, force: true });
     await rm(packed, { recursive: true, force: true });

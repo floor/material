@@ -241,3 +241,80 @@ let failures = 0;
   }
 assert.equal(failures, 0, "scaffold reflow failures");
 });
+
+const listDetailContent = ["list", "detail"].map(name => `<button slot="${name}">${name}</button>`).join("");
+const readVisible = (page: Page) => page.locator("m-scaffold").evaluate((element: ScaffoldElement) => element.visible);
+const observeChanges = (page: Page, clearPayload = false) =>
+  page.locator("m-scaffold").evaluateHandle((element, clear) => {
+    const changes: { pane: string; visible: string[] }[] = [];
+    element.addEventListener("panechange", event => {
+      const { pane, visible } = (event as CustomEvent<{ pane: string; visible: string[] }>).detail;
+      changes.push({ pane, visible: [...visible] });
+      if (clear) visible.length = 0;
+    });
+    return changes;
+  }, clearPayload);
+
+test("scaffold panechange reports each real visibility change under reflow", async ({ launchBrowser }) => {
+  const browser = await launchBrowser();
+  for (const direction of directions) {
+    for (const pane of ["list", "detail"]) {
+      for (const reflow of [true, false]) {
+        const page = await open(browser, js, 1000, direction, renderScaffold({ layout: "list-detail", pane, reflow }, listDetailContent));
+        try {
+          const events = await observeChanges(page);
+          const both = ["list", "detail"];
+          assert.deepEqual(await readVisible(page), both);
+          for (const [width, size] of [[700, "medium"], [500, "compact"], [1000, "expanded"]] as const) {
+            await resize(page, width);
+            await page.waitForFunction(expected => document.querySelector("m-scaffold")?.getAttribute("size") === expected, size, { timeout: 5000 });
+            const visible = reflow || size === "expanded" ? both : [pane];
+            assert.deepEqual(await readVisible(page), visible, `${direction}, ${pane}, reflow=${reflow} at ${width}px`);
+            const expected = reflow ? [] : [{ pane, visible: [pane] }];
+            if (!reflow && size === "expanded") expected.push({ pane, visible: both });
+            assert.deepEqual(await events.jsonValue(), expected, `${direction}, ${pane}, reflow=${reflow} events at ${width}px`);
+          }
+        } finally {
+          await page.close();
+        }
+      }
+    }
+  }
+});
+
+test("scaffold panechange follows reporting and silent selection writes", async ({ launchBrowser }) => {
+  const browser = await launchBrowser();
+  for (const width of [500, 700]) {
+    for (const write of ["show", "property"]) {
+      const page = await open(browser, js, width, "ltr", renderScaffold({ layout: "list-detail" }, listDetailContent));
+      try {
+        const events = await observeChanges(page);
+        await page.locator("m-scaffold").evaluate((element: ScaffoldElement, kind) => {
+          if (kind === "show") element.show("detail");
+          else element.pane = "detail";
+        }, write);
+        await resize(page, width + 10);
+        assert.deepEqual(await readVisible(page), ["detail"]);
+        const expected = write === "show" ? [{ pane: "detail", visible: ["detail"] }] : [];
+        assert.deepEqual(await events.jsonValue(), expected, `${write} at ${width}px`);
+      } finally {
+        await page.close();
+      }
+    }
+  }
+});
+
+test("scaffold panechange keeps a private comparison snapshot", async ({ launchBrowser }) => {
+  const browser = await launchBrowser();
+  const page = await open(browser, js, 1000, "ltr", renderScaffold({ layout: "list-detail" }, listDetailContent));
+  try {
+    const events = await observeChanges(page, true);
+    await resize(page, 700);
+    assert.deepEqual(await events.jsonValue(), [{ pane: "list", visible: ["list"] }]);
+    await resize(page, 710);
+    assert.deepEqual(await readVisible(page), ["list"]);
+    assert.deepEqual(await events.jsonValue(), [{ pane: "list", visible: ["list"] }]);
+  } finally {
+    await page.close();
+  }
+});

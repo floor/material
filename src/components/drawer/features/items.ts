@@ -134,7 +134,12 @@ const createItemElement = (
   if (item.icon || item.activeIcon) {
     const iconEl = document.createElement("span");
     iconEl.className = getClass("drawer__item-icon");
-    setHTML(iconEl, item.active && item.activeIcon ? item.activeIcon : item.icon);
+    const usingActive = Boolean(item.active && item.activeIcon);
+    setHTML(iconEl, usingActive ? item.activeIcon : item.icon);
+    iconEl.classList.toggle(
+      getClass("icon--directional"),
+      Boolean(usingActive ? item.activeIconDirectional : item.iconDirectional),
+    );
     iconEl.setAttribute("aria-hidden", "true");
     el.appendChild(iconEl);
   }
@@ -252,7 +257,10 @@ export const withItems =
       });
     };
 
-    const setActive = (id: string): void => {
+    const expandOnActiveFor = (item: DrawerItemConfig | undefined): boolean =>
+      item?.expandOnActive ?? config.expandOnActive ?? false;
+
+    const setActive = (id: string, event?: Event): void => {
       const target = id ? destinations.find(({ item }) => item.id === id && !item.disabled) : undefined;
       if (id && !target) return;
       activeId = target ? id : null;
@@ -262,10 +270,22 @@ export const withItems =
         if (active) row.element.setAttribute("aria-current", "page");
         else row.element.removeAttribute("aria-current");
         const icon = row.element.querySelector(`.${cls(DRAWER_CLASSES.ITEM_ICON)}`);
-        if (icon) setHTML(icon, active && row.item.activeIcon ? row.item.activeIcon : row.item.icon);
+        if (icon) {
+          const usingActive = Boolean(active && row.item.activeIcon);
+          setHTML(icon, usingActive ? row.item.activeIcon : row.item.icon);
+          icon.classList.toggle(
+            cls("icon--directional"),
+            Boolean(usingActive ? row.item.activeIconDirectional : row.item.iconDirectional),
+          );
+        }
       }
       for (const section of sections.values()) paintParent(section, section === target?.parent);
-      if (target?.parent && !target.parent.expanded) paintSection(target.parent, true);
+      const targetSection = target ? sections.get(target.item.id ?? "") : undefined;
+      if (target && targetSection && targetSection.header === target.element) {
+        if (expandOnActiveFor(target.item) && !targetSection.expanded) setExpanded(targetSection, true, event);
+      } else if (target?.parent && !target.parent.expanded) {
+        paintSection(target.parent, true);
+      }
       mapItems(item => ({ ...item, active: item.id === id }));
     };
 
@@ -314,7 +334,7 @@ export const withItems =
           }
           if (item.href !== undefined && (hasModifiers(event) || event.button !== 0)) return;
           if (!item.id) return;
-          setActive(item.id);
+          setActive(item.id, event);
           const detail: DrawerSelectEvent = { id: item.id, value: item.id, label: item.label || "", index, originalEvent: event };
           component.emit(DRAWER_EVENTS.SELECT, detail);
         });
@@ -401,7 +421,8 @@ export const withItems =
         item.items!.forEach(child => renderItem(child, inner, section));
         const active = !!activeId && item.items!.some(child => isDestination(child) && !child.disabled && child.id === activeId);
         paintParent(section, active);
-        paintSection(section, item.expanded ?? active);
+        const opensOnActive = selfActive && expandOnActiveFor(item);
+        paintSection(section, item.expanded ?? (active || opensOnActive));
         const hitArea = selectable ? button : header;
         let selectedOnPress = false;
         if (!selectable && !item.disabled) {

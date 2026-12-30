@@ -1,8 +1,11 @@
 {
   "checks": [
+    "adaptive-overlays:check",
     "menu-container-space:check",
+    "menu-context:check",
     "menu-deferred:check",
     "menu-dense-padding:check",
+    "menu-density-pointer:check",
     "menu-drifts:check",
     "menu-focus-ring:check",
     "menu-horizontal:check",
@@ -10,6 +13,7 @@
     "menu-item-inset:check",
     "menu-m3-geometry:check",
     "menu-opening-focus:check",
+    "menu-opener-zoom:check",
     "menu-owned-icon-button:check",
     "menu-pending-keys:check",
     "menu-role-name:check",

@@ -4,6 +4,9 @@ import { BaseComponent, ElementComponent } from '../component';
 import { PREFIX as LIB_PREFIX } from '../../config';
 import { PREFIX as DEFAULT_PREFIX } from "../../config";
 
+// Internal opt-in for a reveal track that needs one inline content box.
+export const wrapMultipleTextNodes = Symbol("wrapMultipleTextNodes");
+
 /**
  * Text manager interface
  */
@@ -73,9 +76,16 @@ export interface TextComponent extends BaseComponent {
  * @returns Text manager interface
  * @private
  */
-const createText = (element: HTMLElement, config: TextConfig = {}): TextManager => {
+const createText = (element: HTMLElement, config: TextConfig, wrapMultipleNodes: boolean): TextManager => {
   let textElement: HTMLElement | null = null;
   const PREFIX = config.prefix || DEFAULT_PREFIX;
+
+  const inlineContent = (content: Node): Node => {
+    if (!wrapMultipleNodes || content.nodeType !== 11 || content.childNodes.length <= 1) return content;
+    const inline = element.ownerDocument.createElement("span");
+    inline.append(content);
+    return inline;
+  };
 
   /**
    * Creates a text element with the given content
@@ -86,7 +96,7 @@ const createText = (element: HTMLElement, config: TextConfig = {}): TextManager 
     // component applied the feature -- button, extended-fab or snackbar.
     span.className = `${PREFIX}-${config.componentName || 'component'}__text`;
     if (typeof content === "string") span.textContent = content;
-    else span.append(content);
+    else span.append(inlineContent(content));
     return span;
   };
 
@@ -125,7 +135,7 @@ const createText = (element: HTMLElement, config: TextConfig = {}): TextManager 
       } else if (textElement) {
         // Update existing text
         if (typeof text === "string") textElement.textContent = text;
-        else textElement.replaceChildren(text);
+        else textElement.replaceChildren(inlineContent(text));
       }
       return this;
     },
@@ -162,7 +172,7 @@ export const withText = <T extends TextConfig & object>(config: T) =>
       prefix: config.prefix,
       beforeElement: config.beforeElement,
       componentName: config.componentName || 'component'
-    });
+    }, wrapMultipleTextNodes in config && config[wrapMultipleTextNodes] === true);
 
     // Set text if provided in config
     if (config.text) {

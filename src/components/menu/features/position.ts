@@ -33,6 +33,7 @@ export const createPositioner = (
     openerElement: HTMLElement,
     preferredPosition: string,
     isSubmenu = false,
+    point?: { x: number; y: number },
   ): void => {
     if (!menuElement || !openerElement) return;
 
@@ -66,9 +67,11 @@ export const createPositioner = (
         : window.pageYOffset || document.documentElement.scrollTop;
 
     // Get opener measurements first (needed for width calculation)
-    const openerRect = openerElement.getBoundingClientRect();
-    // One division for every rect value written as a local style below.
-    const zoom = effectiveZoom(openerElement);
+    const elementRect = openerElement.getBoundingClientRect();
+    const openerRect = point ? new DOMRect(point.x, point.y, 0, 0) : elementRect;
+    // The opener supplies viewport geometry. Only the destination determines
+    // the zoom to undo when writing local lengths.
+    const menuZoom = effectiveZoom(menuElement);
     // A submenu aligns vertically with the item that opened it and horizontally
     // with the menu surface that item sits in, so the vertical menu's 4dp
     // inline container padding does not pull the submenu 4dp inside the parent.
@@ -91,7 +94,7 @@ export const createPositioner = (
     const inDocumentSpace =
       !contextElement || contextElement === document.body || contextElement === document.documentElement;
     const contextRect = inDocumentSpace ? null : contextElement!.getBoundingClientRect();
-    const contextZoom = contextRect ? effectiveZoom(contextElement!) : zoom;
+    const contextZoom = contextRect ? effectiveZoom(contextElement!) : menuZoom;
 
     // A container's scrollport in the viewport's pixels: its client box (inside
     // the border and the scrollbars) at the container's own zoom. A rect is the
@@ -100,7 +103,7 @@ export const createPositioner = (
     // viewport value is converted once, in that same space.
     let portTop = 0;
     let portLeft = 0;
-    let containerZoom = zoom;
+    let containerZoom = menuZoom;
     let limitTop = 0;
     let limitBottom = viewportHeight;
     let containerClips = false;
@@ -146,7 +149,7 @@ export const createPositioner = (
       // wide at 0.7 and 0.5.
       // The clone's width must be in the space the final width is written in:
       // the container's zoom, else the positioned host's, else the document's.
-      tempMenu.style.width = `${openerRect.width / (hasContainer ? containerZoom : contextRect ? contextZoom : zoom)}px`;
+      tempMenu.style.width = `${elementRect.width / (hasContainer ? containerZoom : contextZoom)}px`;
     }
 
     // Add it to the DOM temporarily (use container if available for accurate measurement).
@@ -254,9 +257,8 @@ export const createPositioner = (
     let fitted: number | null = null;
     // A length the page states in the container's own pixels, in the
     // viewport's: the offset and the margin both belong to the local space.
-    const placeZoom = hasContainer ? containerZoom : zoom;
-    const placeOffset = hasContainer ? offset * placeZoom : offset;
-    const placeMargin = hasContainer ? VIEWPORT_MARGIN * placeZoom : VIEWPORT_MARGIN;
+    const placeOffset = hasContainer ? offset * containerZoom : offset;
+    const placeMargin = hasContainer ? VIEWPORT_MARGIN * containerZoom : VIEWPORT_MARGIN;
     if (!isSubmenu && /^(top|bottom)/.test(calculatedPosition)) {
       // The room a menu can use is the part of the window it can be seen in:
       // the viewport, and, in an explicit container that clips, only the part
@@ -457,7 +459,7 @@ export const createPositioner = (
 
       // For 'width: 100%' configuration, match the opener width
       if (config.width === "100%" && !isSubmenu) {
-        menuElement.style.width = `${openerRect.width / containerZoom}px`;
+        menuElement.style.width = `${elementRect.width / containerZoom}px`;
       }
 
       return; // Exit early for container-based menus
@@ -481,7 +483,7 @@ export const createPositioner = (
 
     // For 'width: 100%' configuration, match the opener width
     if (config.width === "100%" && !isSubmenu) {
-      menuElement.style.width = `${openerRect.width / (contextRect ? contextZoom : zoom)}px`;
+      menuElement.style.width = `${elementRect.width / contextZoom}px`;
     }
 
     // Apply final positions, ensuring menu stays within viewport
@@ -489,8 +491,8 @@ export const createPositioner = (
     const finalTop = Math.max(fromViewportTop(minTopSpacing), top);
     const finalLeft = Math.max(fromViewportLeft(16), left);
 
-    menuElement.style.top = contextRect ? `${contextLocalTop(finalTop)}px` : `${finalTop / zoom}px`;
-    menuElement.style.left = contextRect ? `${contextLocalLeft(finalLeft)}px` : `${finalLeft / zoom}px`;
+    menuElement.style.top = contextRect ? `${contextLocalTop(finalTop)}px` : `${finalTop / menuZoom}px`;
+    menuElement.style.left = contextRect ? `${contextLocalLeft(finalLeft)}px` : `${finalLeft / menuZoom}px`;
 
     // Make sure menu doesn't extend past right edge
     if (toViewportLeft(finalLeft) + menuRect.width > viewportWidth - 16) {
@@ -503,9 +505,10 @@ export const createPositioner = (
   /**
    * Positions the main menu relative to its opener
    */
-  const positionMenu = (openerElement: HTMLElement): void => {
+  const positionMenu = (openerElement: HTMLElement, point?: { x: number; y: number }): void => {
     if (!openerElement || !component.element) return;
-    positionElement(component.element, config.positionTarget ?? openerElement, config.position ?? "bottom-start", false);
+    const anchor = point ? openerElement : config.positionTarget ?? openerElement;
+    positionElement(component.element, anchor, config.position ?? "bottom-start", false, point);
   };
 
   /**

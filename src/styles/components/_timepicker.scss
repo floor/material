@@ -7,6 +7,7 @@
 @use '../../styles/abstract/mixins' as m;
 @use '../../styles/abstract/theme' as t;
 @use '../abstract/direction' as d;
+@use '../abstract/picker-scrim' as scrim;
 
 $component: '#{base.$prefix}-time-picker';
 // Keep the embedded field private to the picker. Standalone fields load
@@ -88,6 +89,7 @@ $_standard-default-spatial: 325ms v.spring-linear((
     }
 
     &::backdrop { background: t.alpha('scrim', 0.32); }
+    @include scrim.motion;
     
     // Horizontal (landscape): the time and AM/PM stack beside the dial, and
     // AM/PM lies flat, 216x38dp.
@@ -716,7 +718,7 @@ $_standard-default-spatial: 325ms v.spring-linear((
     background-color: color-mix(in srgb, t.color('on-surface') var(--#{$component}-layer, 0%), t.color('surface-container-lowest'));
 
     &:not([aria-disabled="true"]):hover { --#{$component}-layer: 8%; }
-    &:not([aria-disabled="true"]):focus-visible,
+    &:not([aria-disabled="true"]):focus-visible:where(:not([data-pointer])),
     &:not([aria-disabled="true"])[data-keyboard-focus],
     &:not([aria-disabled="true"]):active { --#{$component}-layer: 10%; }
     &[aria-disabled="true"] { opacity: 0.38; }
@@ -920,18 +922,19 @@ $_standard-default-spatial: 325ms v.spring-linear((
     display: flex;
     flex-direction: column;
     justify-content: flex-end;
+    align-items: center;
     gap: 8px;
-    width: $minimum-target;
+    width: var(--#{$component}-period-size);
     flex-shrink: 0;
+    // md.comp.time-pickers.gap.fields-periods = 8dp.
     margin-inline-start: 8px;
   }
 
-  // The 40dp visual buttons keep their 48dp slots: 4dp block padding, 8dp
-  // between them, 96dp in all, so the side column stays 152dp high.
+  // The visible 40dp controls and two 8dp gaps fill the 136dp fields.
+  // md.comp.time-pickers.inline.gap.periods-input-toggle = 8dp.
   .#{$component}__period {
     box-sizing: border-box;
-    height: 96px;
-    padding-block: 4px;
+    padding-block: 0;
     gap: 8px;
     margin: 0 0 auto;
   }
@@ -953,11 +956,11 @@ $_standard-default-spatial: 325ms v.spring-linear((
     position: relative;
     display: grid;
     place-items: center;
-    width: $minimum-target;
-    height: $minimum-target;
-    padding: 4px;
+    // The icon button's ::after keeps the 48dp hit target around this box.
+    width: var(--#{$component}-period-size);
+    height: var(--#{$component}-period-size);
+    padding: 0;
 
-    &::before { inset: 4px; }
     &:disabled { color: t.alpha('on-surface', 0.38); background: none; cursor: default; }
   }
 

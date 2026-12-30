@@ -68,17 +68,34 @@ $component: "#{base.$prefix}-bottom-sheet";
         // CornerExtraLargeTop: the bottom edge meets the screen, so it is square
         // (a block edge: the pair mirrors to itself, no direction arm)
         @include d.corners($start-start: v.shape("extra-large"), $start-end: v.shape("extra-large"), $arm: false);
-        // Level 1 (DockedStandardContainerElevation), plus a shadow of the
-        // sheet's own colour below it. The colour shadow is listed first so
-        // it paints over the elevation: the elevation's blur would otherwise
-        // draw the sheet's bottom edge while the spring overshoots.
-        box-shadow: 0 m.$sheet-overshoot-guard 0 0 t.color("surface-container-low"), f.get-elevation(1);
+        // Level 1 (DockedStandardContainerElevation), with the overshoot guard
+        // on ::before (1px inside the isolated container, z-index: -1) so its
+        // paint-only 32px shadow covers the spring overshoot gap and subpixel
+        // seams across all engines without suppressing user borders or adding
+        // scroll overflow.
+        @include m.elevation(1);
+        isolation: isolate;
+
+        &::before {
+            content: "";
+            position: absolute;
+            z-index: -1;
+            inset-inline: 0;
+            inset-block-end: 1px;
+            block-size: m.$sheet-overshoot-guard;
+            pointer-events: none;
+            box-shadow: 0 m.$sheet-overshoot-guard 0 0 t.color("surface-container-low");
+        }
 
         // Hidden by default: translated fully out of view. Compose's
         // BottomSheet shows on the default spatial spring and hides on fast
-        // effects
+        // effects. While it slides out it keeps the height it had, so the
+        // percentage translation moves the same distance; the rest height
+        // (max-height 100%) is taken with no transition once it is offscreen.
         transform: translateY(100%);
-        transition: m.spring(transform, fast-effects);
+        transition:
+            m.spring(transform, fast-effects),
+            max-height 0s linear m.spring-duration(fast-effects);
 
         // M3 bottom-sheets specs ("Measurements"): when the window width
         // exceeds 640dp, bottom sheets adjust to have 56dp side margins
@@ -196,8 +213,10 @@ $component: "#{base.$prefix}-bottom-sheet";
 
     &--expanded {
         .#{$component}__container {
+            // The content's real height (capped by the window), measured by
+            // the state feature, so the spring ends at the sheet's own top.
             transform: translateY(0);
-            max-height: 100%;
+            max-height: var(--#{$component}-expanded-height, 100%);
             transition: m.spring(transform, default-spatial), m.spring(max-height, default-spatial);
             // level with the top of the screen, the corners square off
             // (DockedMinimizedContainerShape is CornerNone)
@@ -254,6 +273,9 @@ dialog.#{$component} {
     color: inherit;
     transition: overlay m.spring-duration(default-effects) allow-discrete;
 
+    // Enter the top layer before the opening backdrop starts its transition.
+    &[open] { transition: none; }
+
     &::backdrop {
         background-color: t.alpha("scrim", 0.32);
         opacity: 0;
@@ -263,6 +285,10 @@ dialog.#{$component} {
     &.#{$component}--partial::backdrop,
     &.#{$component}--expanded::backdrop {
         opacity: 1;
+
+        @starting-style {
+            opacity: 0;
+        }
     }
 
     @include m.reduced-motion {

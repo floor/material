@@ -1,5 +1,6 @@
 // src/styles/components/_menu.scss
 @use "sass:map";
+@use "../base/directional-icon";
 @use "../../styles/abstract/base" as base;
 @use "../../styles/abstract/variables" as v;
 @use "../../styles/abstract/mixins" as m;
@@ -43,6 +44,23 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
     // A menu is a focused task: the density scale stops at its surface, so a
     // page-wide value cannot shrink its items or anything inside it.
     --#{base.$prefix}-density: 0;
+    // Dense row hit slots default to 48px (touch-first: covers coarse, none,
+    // and unavailable pointer detection) and narrow to 24px under a fine
+    // primary pointer (WCAG 2.2 SC 2.5.8). --mtrl-menu-target-min overrides
+    // the media default; [target-size="compact"|"touch"] wins over both.
+    --#{$prefix}-menu-target-default: 48px;
+    @media (pointer: fine) {
+        --#{$prefix}-menu-target-default: 24px;
+    }
+    --#{$prefix}-menu-target-floor: max(24px, var(--#{$prefix}-menu-target-min, var(--#{$prefix}-menu-target-default)));
+
+    &[target-size="compact"] {
+        --#{$prefix}-menu-target-floor: 24px;
+    }
+
+    &[target-size="touch"] {
+        --#{$prefix}-menu-target-floor: 48px;
+    }
     // Base styles
     @include m.typography("body-medium");
     @include m.shape("extra-small");
@@ -154,8 +172,9 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
         width: 100%;
         box-sizing: border-box;
 
-        // State layer effects
-        &:hover {
+        // State layer effects (exclude disabled items so hover/press neither
+        // paint over them nor override a preserved focus layer).
+        &:where(:not(.#{$component}__item--disabled)):hover {
             @include m.state-layer($state-layer-color, "hover");
         }
 
@@ -191,7 +210,7 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
             outline-offset: -3px;
         }
 
-        &:active {
+        &:where(:not(.#{$component}__item--disabled)):active {
             @include m.state-layer($state-layer-color, "pressed");
         }
 
@@ -247,13 +266,6 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
             &.#{$component}__item--submenu::after {
                 background-color: currentColor;
             }
-
-            &:hover,
-            &:active {
-                &::before {
-                    opacity: 0;
-                }
-            }
         }
 
         // Selected state for select component
@@ -266,7 +278,7 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
             color: t.color("on-secondary-container");
 
 
-            &:hover {
+            &:where(:not(.#{$component}__item--disabled)):hover {
                 @include m.state-layer(t.color("on-secondary-container"), "hover");
             }
 
@@ -275,7 +287,7 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
                 @include m.state-layer(t.color("on-secondary-container"), "focus");
             }
 
-            &:active {
+            &:where(:not(.#{$component}__item--disabled)):active {
                 @include m.state-layer(t.color("on-secondary-container"), "pressed");
             }
 
@@ -315,13 +327,6 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
             &.#{$component}__item--disabled {
                 background-color: t.alpha("secondary-container", 0.38);
                 color: t.alpha("on-secondary-container", 0.38);
-
-                &:hover,
-                &:active {
-                    &::before {
-                        opacity: 0;
-                    }
-                }
             }
         }
 
@@ -555,7 +560,8 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
                 padding-inline-end: 48px;
             }
 
-            &:is(:hover, :focus-visible, .#{$component}__item--active, :active):where(:not(.#{$component}__item--selected)) {
+            &:is(:focus-visible, .#{$component}__item--active):where(:not(.#{$component}__item--selected)),
+            &:where(:not(.#{$component}__item--disabled)):is(:hover, :active):where(:not(.#{$component}__item--selected)) {
                 border-radius: var(--#{$prefix}-compat-menu-item-state-radius, #{v.shape("extra-small")});
             }
 
@@ -564,7 +570,7 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
                 color: var(--#{$prefix}-menu-selected-label);
                 border-radius: v.shape("medium"); // ItemSelectedShape
 
-                &:hover {
+                &:where(:not(.#{$component}__item--disabled)):hover {
                     @include m.state-layer(var(--#{$prefix}-menu-selected-label), "hover");
                 }
 
@@ -573,7 +579,7 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
                     @include m.state-layer(var(--#{$prefix}-menu-selected-label), "focus");
                 }
 
-                &:active {
+                &:where(:not(.#{$component}__item--disabled)):active {
                     @include m.state-layer(var(--#{$prefix}-menu-selected-label), "pressed");
                 }
 
@@ -585,13 +591,6 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
                 &.#{$component}__item--disabled {
                     background-color: var(--#{$prefix}-menu-selected-disabled-container);
                     color: color-mix(in srgb, var(--#{$prefix}-menu-selected-label) 38%, transparent);
-
-                    &:hover,
-                    &:active {
-                        &::before {
-                            opacity: 0;
-                        }
-                    }
                 }
             }
 
@@ -765,7 +764,8 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
                 background-color v.motion("duration-short2")
                     v.motion("easing-standard");
 
-            &:is(:hover, :focus-visible, .#{$component}__item--active, :active):where(:not(.#{$component}__item--selected)) {
+            &:is(:focus-visible, .#{$component}__item--active):where(:not(.#{$component}__item--selected)),
+            &:where(:not(.#{$component}__item--disabled)):is(:hover, :active):where(:not(.#{$component}__item--selected)) {
                 border-radius: v.shape("medium");
             }
 
@@ -773,11 +773,12 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
                 background-color: var(--#{$prefix}-menu-selected-container);
                 color: var(--#{$prefix}-menu-selected-label);
 
-                &:is(:hover, :focus-visible, .#{$component}__item--active, :active) {
+                &:is(:focus-visible, .#{$component}__item--active),
+                &:where(:not(.#{$component}__item--disabled)):is(:hover, :active) {
                     border-radius: v.shape("full");
                 }
 
-                &:hover {
+                &:where(:not(.#{$component}__item--disabled)):hover {
                     @include m.state-layer(var(--#{$prefix}-menu-selected-label), "hover");
                 }
 
@@ -786,7 +787,7 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
                     @include m.state-layer(var(--#{$prefix}-menu-selected-label), "focus");
                 }
 
-                &:active {
+                &:where(:not(.#{$component}__item--disabled)):active {
                     @include m.state-layer(var(--#{$prefix}-menu-selected-label), "pressed");
                 }
 
@@ -802,13 +803,6 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
                 &.#{$component}__item--disabled {
                     background-color: var(--#{$prefix}-menu-selected-disabled-container);
                     color: color-mix(in srgb, var(--#{$prefix}-menu-selected-label) 38%, transparent);
-
-                    &:hover,
-                    &:active {
-                        &::before {
-                            opacity: 0;
-                        }
-                    }
                 }
             }
 
@@ -959,34 +953,73 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
         }
     }
 
-    // Each density step decreases the visible row by 4px. A denser
-    // menu uses the painted row as the target.
-    &:not(&--vertical):not(&--horizontal) {
-        &[density="-1"] { --#{$prefix}-menu-density-step: 1; }
-        &[density="-2"] { --#{$prefix}-menu-density-step: 2; }
-        &[density="-3"] { --#{$prefix}-menu-density-step: 3; }
+    // Explicit menu density steps translate locally onto --<prefix>-density
+    // on the row group, leaving the menu surface reset at 0.
+    // M3 Density (https://m3.material.io/foundations/layout/grids-spacing/density)
+    // and Menus specs (https://m3.material.io/components/menus/specs).
+    &[density="-1"] > .#{$component}__list { --#{base.$prefix}-density: -1; }
+    &[density="-2"] > .#{$component}__list { --#{base.$prefix}-density: -2; }
+    &[density="-3"] > .#{$component}__list { --#{base.$prefix}-density: -3; }
 
+    &:not(&--vertical):not(&--horizontal) {
         &[density="-1"],
         &[density="-2"],
         &[density="-3"] {
             .#{$component}__item {
-                padding-block: calc(12px - 2px * var(--#{$prefix}-menu-density-step));
-                min-height: calc(48px - 4px * var(--#{$prefix}-menu-density-step));
+                --#{$prefix}-menu-row-height: #{f.density(48px, 36px)};
+                padding-block: f.density(12px, 6px, 2px);
+                min-height: var(--#{$prefix}-menu-row-height);
             }
         }
     }
 
     &--vertical {
-        &[density="-1"] { --#{$prefix}-menu-density-step: 1; }
-        &[density="-2"] { --#{$prefix}-menu-density-step: 2; }
-        &[density="-3"] { --#{$prefix}-menu-density-step: 3; }
-
         &[density="-1"],
         &[density="-2"],
         &[density="-3"] {
             .#{$component}__item {
-                padding-block: calc(8px - 2px * var(--#{$prefix}-menu-density-step));
-                min-height: calc(44px - 4px * var(--#{$prefix}-menu-density-step));
+                --#{$prefix}-menu-row-height: #{f.density(44px, 32px)};
+                padding-block: f.density(8px, 2px, 2px);
+                min-height: var(--#{$prefix}-menu-row-height);
+            }
+        }
+    }
+
+    // Reserve non-overlapping hit slots at least --mtrl-menu-target-floor tall
+    // (48px on coarse/absent pointers or target-size="touch", 24px on fine
+    // pointers or target-size="compact") while keeping the painted row compact
+    // and centred in its slot.
+    &:not(&--vertical):not(&--horizontal) {
+        &[density="-1"],
+        &[density="-2"],
+        &[density="-3"],
+        &.#{$component}--dense,
+        &.#{$component}--dense[density] {
+            // Column flex prevents block-margin collapse between adjacent rows
+            // in baseline lists and groups so each item's hit slot keeps its full
+            // --mtrl-menu-target-floor pitch without overlapping neighbours.
+            .#{$component}__list,
+            .#{$component}__group > ul {
+                display: flex;
+                flex-direction: column;
+            }
+        }
+    }
+
+    &[density="-1"],
+    &[density="-2"],
+    &[density="-3"],
+    &--dense,
+    &--dense[density] {
+        .#{$component}__item {
+            margin-block: calc(max(0px, var(--#{$prefix}-menu-target-floor) - var(--#{$prefix}-menu-row-height, 48px)) / 2);
+            overflow: visible;
+            isolation: isolate;
+
+            > .#{$component}__item-target {
+                display: block;
+                height: max(100%, var(--#{$prefix}-menu-target-floor));
+                min-width: var(--#{$prefix}-menu-target-floor);
             }
         }
     }
@@ -1063,6 +1096,7 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
 
         .#{$component}__item {
             @include m.typography("body-medium");
+            --#{$prefix}-menu-row-height: 32px;
             padding: 4px 12px;
             padding-inline-end: 32px;
             min-height: 32px;
