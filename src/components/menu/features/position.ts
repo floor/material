@@ -486,20 +486,44 @@ export const createPositioner = (
       menuElement.style.width = `${elementRect.width / contextZoom}px`;
     }
 
-    // Apply final positions, ensuring menu stays within viewport
-    // The position is absolute, not fixed, so it must account for scroll
+    // Apply final positions, ensuring menu stays within viewport (and within
+    // a horizontally clipping positioned host). Both edges are evaluated in
+    // viewport pixels so `left` stays accurate relative to the host instead
+    // of falling back to `right: 16px` (which CSS resolves against the host).
     const finalTop = Math.max(fromViewportTop(minTopSpacing), top);
-    const finalLeft = Math.max(fromViewportLeft(16), left);
+    const edgeMargin = 16;
+    let roomLeft = 0;
+    let roomRight = viewportWidth;
+    if (contextRect) {
+      const hostOverflowX = getComputedStyle(contextElement!).overflowX;
+      if (hostOverflowX !== "visible") {
+        roomLeft = Math.max(roomLeft, contextPortLeft);
+        roomRight = Math.min(roomRight, contextPortLeft + contextElement!.clientWidth * contextZoom);
+      }
+    }
+    const desiredViewportLeft = toViewportLeft(left);
+    let clampedViewportLeft = desiredViewportLeft;
+    const roomWidth = roomRight - roomLeft;
+    if (menuRect.width >= roomWidth) {
+      clampedViewportLeft = roomLeft;
+    } else if (menuRect.width <= roomWidth - edgeMargin * 2) {
+      clampedViewportLeft = Math.min(
+        Math.max(desiredViewportLeft, roomLeft + edgeMargin),
+        roomRight - edgeMargin - menuRect.width,
+      );
+    } else {
+      // Room exists without the 16 px padding: keep it inside the bare edges
+      // and let the margin give way first.
+      clampedViewportLeft = Math.min(
+        Math.max(desiredViewportLeft, roomLeft),
+        roomRight - menuRect.width,
+      );
+    }
+    const finalLeft = fromViewportLeft(clampedViewportLeft);
 
     menuElement.style.top = contextRect ? `${contextLocalTop(finalTop)}px` : `${finalTop / menuZoom}px`;
     menuElement.style.left = contextRect ? `${contextLocalLeft(finalLeft)}px` : `${finalLeft / menuZoom}px`;
-
-    // Make sure menu doesn't extend past right edge
-    if (toViewportLeft(finalLeft) + menuRect.width > viewportWidth - 16) {
-      // If we're going past the right edge, set right with fixed distance from edge
-      menuElement.style.left = "auto";
-      menuElement.style.right = "16px";
-    }
+    menuElement.style.right = "";
   };
 
   /**
