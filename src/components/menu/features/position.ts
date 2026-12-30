@@ -48,9 +48,11 @@ export const createPositioner = (
     const topLayer = config.layer === "top";
     const position = topLayer ? "fixed" : "absolute";
 
-    // Check if menu is inside a container (not document.body)
+    // Check if menu is inside a container (not document.body). A non-top
+    // submenu is mounted on document.body even when its parent menu uses a
+    // container, so it must be measured and positioned in document space.
     const hasContainer =
-      !topLayer && config.container && config.container !== document.body;
+      !topLayer && config.container && config.container !== document.body && config.container.contains(menuElement);
 
     // Ensure menu is positioned absolutely for proper scroll behavior
     menuElement.style.position = position;
@@ -162,7 +164,7 @@ export const createPositioner = (
       ? menuElement.parentElement
       : null;
     const measureContainer =
-      (topLayer && menuElement.parentNode) || config.container || parentHost || document.body;
+      (topLayer && menuElement.parentNode) || (hasContainer ? config.container : null) || parentHost || document.body;
     measureContainer.appendChild(tempMenu);
 
     // Get measurements
