@@ -417,6 +417,7 @@ const createDatePicker = <M extends string = "single">(
     if (event.key === "Escape") escapeHeld = false;
   };
   const onKey = (event: KeyboardEvent) => {
+    if (isImeComposing(event)) return;
     if (event.key === "Enter" && event.target === input && !modal) { event.preventDefault(); onInputChange(); return; }
     if (event.key === "Enter" && opened && state.inputMode && event.target instanceof HTMLElement && event.target.hasAttribute("data-entry")) {
       event.preventDefault(); if (validateEntries()) { commitDraft(); close(); } return;

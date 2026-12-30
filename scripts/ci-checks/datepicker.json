@@ -8,6 +8,7 @@
     "forced-colors-edges:check",
     "form-reconnect:check",
     "modal-focus-trap:check",
+    "picker-ime:check",
     "picker-scrim-motion:check"
   ]
 }

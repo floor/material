@@ -850,10 +850,9 @@ try {
     }
   }
 
-  // Leading icon: the start inset and the end inset match in both directions
-  // (12 and 16 at size s; size xs keeps whatever left-to-right measures), and
-  // the extra-small icon-to-label gap is 4. The icon already follows direction
-  // into the shadow root; these numbers are the paddings and the gap.
+  // Measure logical insets in both directions. Small container styles keep
+  // 16px on both sides; small text buttons keep their asymmetric insets.
+  // Extra-small insets mirror, with a 4px icon-to-label gap.
   {
     const variants = ["filled", "elevated", "tonal", "outlined", "text"];
     const button = (variant: string, size: string) =>
@@ -941,9 +940,10 @@ try {
           const rtl = byKey.get(`${surface} ${variant} ${size} rtl`);
           assert.ok(ltr && rtl, `missing inset for ${surface} ${variant} ${size}`);
           if (size === "s") {
+            const start = variant === "text" ? 12 : 16;
             for (const row of [ltr, rtl]) {
-              if (row.start !== 12 || row.end !== 16) {
-                failures.push(`button inset A: ${surface} ${variant} s ${row.dir} start ${row.start} end ${row.end} (expected start 12 end 16)`);
+              if (row.start !== start || row.end !== 16) {
+                failures.push(`button inset A: ${surface} ${variant} s ${row.dir} start ${row.start} end ${row.end} (expected start ${start} end 16)`);
               }
             }
           } else if (rtl.start !== ltr.start || rtl.end !== ltr.end) {
@@ -958,8 +958,9 @@ try {
       }
     }
     for (const row of insets.trailing) {
-      if (row.start !== 16 || row.end !== 12) {
-        failures.push(`button inset end: ${row.surface} ${row.variant} s ${row.dir} start ${row.start} end ${row.end} (expected start 16 end 12)`);
+      const end = row.variant === "text" ? 12 : 16;
+      if (row.start !== 16 || row.end !== end) {
+        failures.push(`button inset end: ${row.surface} ${row.variant} s ${row.dir} start ${row.start} end ${row.end} (expected start 16 end ${end})`);
       }
     }
     for (const line of failures) console.log(line);
