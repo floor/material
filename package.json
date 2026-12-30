@@ -924,6 +924,7 @@
     "segmented-button-adapters:check": "bunx --bun playwright test browser-checks/segmented-button-adapters.pw.ts",
     "segmented-button-server:check": "bunx --bun playwright test browser-checks/segmented-button-server.pw.ts",
     "segmented-button-focus:check": "bunx --bun playwright test browser-checks/segmented-button-focus.pw.ts",
+    "forced-colors-segmented-button:check": "bunx --bun playwright test browser-checks/forced-colors-segmented-button-states.pw.ts",
     "form-control-state:check": "bunx --bun playwright test browser-checks/form-control-state.pw.ts",
     "boolean-value-default:check": "bunx --bun playwright test browser-checks/boolean-value-default.pw.ts",
     "datepicker-deferred:check": "bunx --bun playwright test browser-checks/datepicker-deferred.pw.ts && bunx --bun playwright test browser-checks/datepicker-load-failure.pw.ts",
