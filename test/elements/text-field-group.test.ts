@@ -147,17 +147,36 @@ describe("<m-text-field-group>", () => {
   });
 });
 
-describe("<m-text-field-group rows=\"1,2\"> (card form, #2064)", () => {
-  const makeField = () => {
-    const el = document.createElement("div");
-    el.className = "mtrl-text-field";
-    return el;
-  };
-  const corner = (el: HTMLElement, c: string) => el.style.getPropertyValue(`--mtrl-text-field-corner-${c}`);
-  const tight = (el: HTMLElement, c: string) => expect(corner(el, c)).toContain("extra-small");
-  const loose = (el: HTMLElement, c: string) => expect(corner(el, c)).toBe("");
+const tick = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
+const norm = (text: string): string => text.replace(/\s+/g, "");
+const fieldTag = (prefix = "m"): string => `${prefix}-text-field`;
+const makeField = (prefix = "m", attrs: Record<string, string> = {}): HTMLElement => {
+  const el = document.createElement(fieldTag(prefix));
+  for (const [key, value] of Object.entries(attrs)) el.setAttribute(key, value);
+  return el;
+};
+const rowsCss = (host: HTMLElement): string =>
+  host.shadowRoot?.querySelector("style[data-mtrl-rows]")?.textContent ?? "";
+const nthRule = (css: string, index: number): { selector: string; body: string } => {
+  const marker = `slot::slotted(:nth-child(${index} of `;
+  const at = css.indexOf(marker);
+  expect(at, `rule for field ${index} in ${css}`).toBeGreaterThan(-1);
+  const open = css.indexOf("{", at);
+  const close = css.indexOf("}", open);
+  return { selector: css.slice(at, open).trim(), body: norm(css.slice(open + 1, close)) };
+};
+const filterOf = (prefix = "m"): string =>
+  `${prefix}-text-field:is(:not([slot]),[slot=""]):not([hidden],[type="hidden" i])`;
+const inner = (): string => "var(--mtrl-sys-shape-corner-extra-small,4px)";
+const corner = (c: string): string => `--mtrl-text-field-corner-${c}:${inner()}`;
+const fieldIsUntouched = (el: HTMLElement): void => {
+  expect(el.getAttribute("slot")).toBeNull();
+  expect(el.getAttribute("style")).toBeNull();
+  expect(el.className).toBe("");
+};
 
-  test("assigns flat children to shadow rows and sets card-form corners", async () => {
+describe("<m-text-field-group> rows: one visible default slot, shadow style only", () => {
+  test("keeps caller fields untouched, has one visible slot, and emits placement and corner rules", async () => {
     const group = document.createElement("m-text-field-group");
     group.setAttribute("rows", "1,2");
     group.setAttribute("aria-label", "Card");
@@ -166,197 +185,421 @@ describe("<m-text-field-group rows=\"1,2\"> (card form, #2064)", () => {
     const cvc = makeField();
     group.append(card, mm, cvc);
     document.body.appendChild(group);
-    await Promise.resolve();
+    await tick();
 
-    const root = group.shadowRoot?.querySelector("[role='group']") as HTMLElement;
-    const rowEls = root.querySelectorAll(".mtrl-text-field-group__row");
-    expect(rowEls.length).toBe(2);
-    expect(card.getAttribute("slot")).toBe("row-0");
-    expect(mm.getAttribute("slot")).toBe("row-1");
-    expect(cvc.getAttribute("slot")).toBe("row-1");
+    const slots = group.shadowRoot!.querySelectorAll("slot");
+    expect(slots.length).toBe(1);
+    expect(slots[0]!.hasAttribute("name")).toBe(false);
+    expect(slots[0]!.style.display).toBe("");
+    expect(group.shadowRoot!.querySelectorAll(".mtrl-text-field-group__row").length).toBe(0);
+    const root = group.shadowRoot!.querySelector("[role='group']") as HTMLElement;
+    expect(root.classList.contains("mtrl-text-field-group--rows")).toBe(false);
+    for (const el of [card, mm, cvc]) fieldIsUntouched(el);
 
-    // Card number: outer top 16dp, bottom connected to row 2 (4dp).
-    loose(card, "ss"); loose(card, "se"); tight(card, "es"); tight(card, "ee");
-    // MM / YY: top 4dp (row above), bottom-start 16dp, bottom-end 4dp (CVC).
-    tight(mm, "ss"); tight(mm, "se"); loose(mm, "es"); tight(mm, "ee");
-    // CVC: top 4dp, bottom-start 4dp (MM / YY), bottom-end 16dp.
-    tight(cvc, "ss"); tight(cvc, "se"); tight(cvc, "es"); loose(cvc, "ee");
+    const css = rowsCss(group);
+    expect(css).toContain("@supports selector(:nth-child(1 of *))");
+    const flat = norm(css);
+    expect(flat).toContain("display:grid");
+    expect(flat).toContain("grid-template-columns:minmax(0,1fr)");
+    expect(flat).toContain("row-gap:2px");
+    expect(flat).toContain("align-items:start");
+    expect(flat).toContain("align-content:start");
+    expect(flat).toContain(">slot{display:contents}");
+
+    const r1 = nthRule(css, 1);
+    expect(r1.selector).toContain(filterOf());
+    expect(r1.body).toContain("grid-area:1/1");
+    expect(r1.body).toContain("box-sizing:border-box");
+    expect(r1.body).toContain("inline-size:calc((100% + 2px) / 1 - 2px)".replace(/\s+/g, ""));
+    expect(r1.body).toContain(`margin-inline-start:calc(0 * (100% + 2px) / 1)`.replace(/\s+/g, ""));
+    expect(r1.body).toContain("min-inline-size:0");
+    expect(r1.body).toContain(corner("es"));
+    expect(r1.body).toContain(corner("ee"));
+    expect(r1.body).not.toContain(corner("ss"));
+    expect(r1.body).not.toContain(corner("se"));
+
+    const r2 = nthRule(css, 2);
+    expect(r2.body).toContain("grid-area:2/1");
+    expect(r2.body).toContain("inline-size:calc((100% + 2px) / 2 - 2px)".replace(/\s+/g, ""));
+    expect(r2.body).toContain(`margin-inline-start:calc(0 * (100% + 2px) / 2)`.replace(/\s+/g, ""));
+    expect(r2.body).toContain(corner("ss"));
+    expect(r2.body).toContain(corner("se"));
+    expect(r2.body).toContain(corner("ee"));
+    expect(r2.body).not.toContain(corner("es"));
+
+    const r3 = nthRule(css, 3);
+    expect(r3.body).toContain("grid-area:2/1");
+    expect(r3.body).toContain(`margin-inline-start:calc(1 * (100% + 2px) / 2)`.replace(/\s+/g, ""));
+    // The inline-start corner touches the error-free MM / YY inline-start? No:
+    // it touches the inline-end side, so ss/es and se/ee.
+    expect(r3.body).toContain(corner("ss"));
+    expect(r3.body).toContain(corner("se"));
+    expect(r3.body).toContain(corner("es"));
+    expect(r3.body).not.toContain(corner("ee"));
   });
 
-  test("corners are logical and identical under dir=rtl", async () => {
+  test("2+3 rows use per-row denominators without a common multiple", async () => {
+    const group = document.createElement("m-text-field-group");
+    group.setAttribute("rows", "2,3");
+    const fields = ["A", "B", "C", "D", "E"].map((label) => makeField("m", { label }));
+    group.append(...fields);
+    document.body.appendChild(group);
+    await tick();
+    const css = rowsCss(group);
+    const r1 = nthRule(css, 1);
+    expect(r1.body).toContain("grid-area:1/1");
+    expect(r1.body).toContain("inline-size:calc((100% + 2px) / 2 - 2px)".replace(/\s+/g, ""));
+    expect(nthRule(css, 2).body).toContain(`margin-inline-start:calc(1 * (100% + 2px) / 2)`.replace(/\s+/g, ""));
+    const r3 = nthRule(css, 3);
+    expect(r3.body).toContain("grid-area:2/1");
+    expect(r3.body).toContain("inline-size:calc((100% + 2px) / 3 - 2px)".replace(/\s+/g, ""));
+    expect(nthRule(css, 4).body).toContain(`margin-inline-start:calc(1 * (100% + 2px) / 3)`.replace(/\s+/g, ""));
+    expect(nthRule(css, 5).body).toContain(`margin-inline-start:calc(2 * (100% + 2px) / 3)`.replace(/\s+/g, ""));
+    for (const field of fields) fieldIsUntouched(field);
+  });
+
+  test("errors recompute the corner variables in the shadow style, never on the fields", async () => {
     const group = document.createElement("m-text-field-group");
     group.setAttribute("rows", "1,2");
-    group.setAttribute("dir", "rtl");
     const card = makeField();
     const mm = makeField();
     const cvc = makeField();
     group.append(card, mm, cvc);
     document.body.appendChild(group);
-    await Promise.resolve();
+    await tick();
 
-    tight(card, "es"); tight(card, "ee");
-    tight(mm, "ss"); tight(mm, "se"); tight(mm, "ee");
-    tight(cvc, "ss"); tight(cvc, "se"); tight(cvc, "es");
+    mm.setAttribute("error", "");
+    await tick();
+    let css = rowsCss(group);
+    const r2 = nthRule(css, 2).body;
+    for (const c of ["ss", "se", "es", "ee"]) expect(r2).not.toContain(corner(c));
+    const r1 = nthRule(css, 1).body;
+    expect(r1).toContain(corner("es"));
+    expect(r1).toContain(corner("ee"));
+    const r3 = nthRule(css, 3).body;
+    expect(r3).toContain(corner("ss"));
+    expect(r3).toContain(corner("se"));
+    expect(r3).not.toContain(corner("es"));
+    for (const el of [card, mm, cvc]) fieldIsUntouched(el);
+
+    // Two invalid lower fields release both card bottom corners.
+    cvc.setAttribute("error", "");
+    await tick();
+    css = rowsCss(group);
+    const cardRule = nthRule(css, 1).body;
+    expect(cardRule).not.toContain(corner("es"));
+    expect(cardRule).not.toContain(corner("ee"));
+
+    mm.removeAttribute("error");
+    cvc.removeAttribute("error");
+    await tick();
+    css = rowsCss(group);
+    expect(nthRule(css, 2).body).toContain(corner("ee"));
+    expect(nthRule(css, 3).body).toContain(corner("es"));
   });
 
-  test("a field in error separates per field in a two-row group", async () => {
+  test("hidden fields and native hidden inputs are excluded; comments and blank text are ignored", async () => {
     const group = document.createElement("m-text-field-group");
     group.setAttribute("rows", "1,2");
     const card = makeField();
     const mm = makeField();
     const cvc = makeField();
-    group.append(card, mm, cvc);
+    const hiddenField = makeField("m", { hidden: "" });
+    const typeHidden = makeField("m", { type: "hidden" });
+    const nativeHidden = document.createElement("input");
+    nativeHidden.setAttribute("type", "hidden");
+    group.append(document.createTextNode(" \n "), document.createComment("note"), card, nativeHidden, mm, hiddenField, cvc, typeHidden, document.createTextNode("\t"));
     document.body.appendChild(group);
-    await Promise.resolve();
+    await tick();
 
-    mm.classList.add("mtrl-text-field--error");
-    await Promise.resolve();
-    for (const c of ["ss", "se", "es", "ee"]) loose(mm, c);
-    // CVC loses its inline-start connection to the errored MM / YY (es), but
-    // keeps its top corners (ss/se) connected to the clean row above.
-    loose(cvc, "es");
-    tight(cvc, "ss"); tight(cvc, "se");
-    // Card keeps its bottom connection (row below still has a clean field).
-    tight(card, "es"); tight(card, "ee");
-
-    mm.classList.remove("mtrl-text-field--error");
-    await Promise.resolve();
-    tight(mm, "ss"); tight(cvc, "es");
+    const css = rowsCss(group);
+    expect(nthRule(css, 1).body).toContain("inline-size:calc((100% + 2px) / 1 - 2px)".replace(/\s+/g, ""));
+    expect(nthRule(css, 2).body).toContain(`inline-size:calc((100% + 2px) / 2 - 2px)`.replace(/\s+/g, ""));
+    expect(nthRule(css, 3).body).toContain(`margin-inline-start:calc(1 * (100% + 2px) / 2)`.replace(/\s+/g, ""));
+    expect(() => nthRule(css, 4)).toThrow();
+    expect(norm(css)).toContain("slot::slotted(m-text-field[hidden],m-text-field[type=\"hidden\"i]){display:none}".replace(/\s+/g, ""));
+    for (const el of [card, mm, cvc]) fieldIsUntouched(el);
+    expect(hiddenField.getAttribute("style")).toBeNull();
+    expect(typeHidden.getAttribute("style")).toBeNull();
   });
 
-  test("rows whose counts do not sum to the child count fall back to single-axis", async () => {
+  test("hidden children are observed for re-entry", async () => {
     const group = document.createElement("m-text-field-group");
     group.setAttribute("rows", "2,2");
     const a = makeField();
     const b = makeField();
-    group.append(a, b);
+    const c = makeField();
+    const hidden = makeField("m", { hidden: "" });
+    group.append(a, b, c, hidden);
     document.body.appendChild(group);
-    await Promise.resolve();
-    const root = group.shadowRoot?.querySelector("[role='group']") as HTMLElement;
-    expect(root.querySelectorAll(".mtrl-text-field-group__row").length).toBe(0);
-    expect(a.getAttribute("slot")).toBeNull();
-    // single-axis vertical: a's bottom corners tighten, b's top corners tighten
-    tight(a, "es"); tight(a, "ee"); tight(b, "ss"); tight(b, "se");
+    await tick();
+    expect(rowsCss(group)).toBe("");
+    // Ordinary axis fallback: the three assigned fields get their inline corner
+    // properties from the no-rows behavior while one field is hidden.
+    expect(a.style.getPropertyValue("--mtrl-text-field-corner-es")).toContain("extra-small");
+
+    hidden.removeAttribute("hidden");
+    await tick();
+    const css = rowsCss(group);
+    expect(css).not.toBe("");
+    expect(nthRule(css, 4).body).toContain("grid-area:2/1");
+    expect(a.getAttribute("style")).toBeNull();
+
+    hidden.setAttribute("hidden", "");
+    await tick();
+    expect(rowsCss(group)).toBe("");
   });
 
-  test("setting or clearing rows after mount rebuilds the row slots", async () => {
+  test("named children keep their slots and stay outside the count; authored slot attributes are preserved", async () => {
     const group = document.createElement("m-text-field-group");
+    group.setAttribute("rows", "1,2");
+    const billing = makeField("m", { slot: "billing" });
+    const authoredRow = makeField("m", { slot: "row-0" });
     const card = makeField();
     const mm = makeField();
     const cvc = makeField();
+    group.append(billing, card, authoredRow, mm, cvc);
+    document.body.appendChild(group);
+    await tick();
+
+    expect(billing.getAttribute("slot")).toBe("billing");
+    expect(authoredRow.getAttribute("slot")).toBe("row-0");
+    const css = rowsCss(group);
+    expect(nthRule(css, 1).body).toContain("grid-area:1/1");
+    expect(nthRule(css, 3).body).toContain("grid-area:2/1");
+    expect(() => nthRule(css, 4)).toThrow();
+    fieldIsUntouched(card);
+    fieldIsUntouched(mm);
+    fieldIsUntouched(cvc);
+
+    // Removing a participating field leaves a row mismatch: the ordinary
+    // axis returns while the authored row-0 slot stays untouched.
+    const outside = document.createElement("div");
+    document.body.appendChild(outside);
+    outside.appendChild(cvc);
+    await tick();
+    expect(authoredRow.getAttribute("slot")).toBe("row-0");
+    expect(rowsCss(group)).toBe("");
+    expect(authoredRow.getAttribute("style")).toBeNull();
+  });
+
+  test("nonblank text, foreign content, forwarded slots and invalid rows leave the ordinary axis", async () => {
+    const cases: Array<{ name: string; setup: (group: HTMLElement) => void }> = [];
+    const add = (name: string, rows: string, child: Node) => {
+      const group = document.createElement("m-text-field-group");
+      group.setAttribute("rows", rows);
+      group.append(makeField(), child, makeField());
+      document.body.appendChild(group);
+      cases.push({ name, setup: () => undefined });
+    };
+    add("nonblank text", "1,1", document.createTextNode("Label"));
+    add("foreign element", "1,1", document.createElement("div"));
+    const forwarded = document.createElement("slot");
+    add("forwarded slot", "1,1", forwarded);
+    for (const c of cases) {
+      const group = [...document.body.children].find((el) => el.getAttribute("rows") === "1,1") as HTMLElement;
+      expect(rowsCss(group), c.name).toBe("");
+      const fields = Array.from(group.children).filter((el) => el.localName === fieldTag()) as HTMLElement[];
+      // Ordinary axis vertical: top field bottom corners tighten, bottom field top corners tighten.
+      expect(fields[0]!.style.getPropertyValue("--mtrl-text-field-corner-es"), c.name).toContain("extra-small");
+      expect(fields[1]!.style.getPropertyValue("--mtrl-text-field-corner-ss"), c.name).toContain("extra-small");
+      group.remove();
+    }
+
+    for (const rows of ["2,2", "1,3", "0,2", "1.5,0.5", "x,2"]) {
+      const group = document.createElement("m-text-field-group");
+      group.setAttribute("rows", rows);
+      const a = makeField();
+      const b = makeField();
+      group.append(a, b);
+      document.body.appendChild(group);
+      await tick();
+      expect(rowsCss(group), rows).toBe("");
+      expect(a.style.getPropertyValue("--mtrl-text-field-corner-es"), rows).toContain("extra-small");
+      expect(b.style.getPropertyValue("--mtrl-text-field-corner-ss"), rows).toContain("extra-small");
+      group.remove();
+    }
+  });
+
+  test("custom tag prefixes are escaped in the slotted filter", async () => {
+    defineTextFieldGroup({ prefix: "x-tf" });
+    const group = document.createElement("x-tf-text-field-group");
+    group.setAttribute("rows", "1,2");
+    const card = makeField("x-tf");
+    const mm = makeField("x-tf");
+    const cvc = makeField("x-tf");
     group.append(card, mm, cvc);
     document.body.appendChild(group);
-    await Promise.resolve();
+    await tick();
+    const css = rowsCss(group);
+    expect(nthRule(css, 1).selector).toContain(filterOf("x-tf"));
+    expect(nthRule(css, 3).body).toContain(`margin-inline-start:calc(1 * (100% + 2px) / 2)`.replace(/\s+/g, ""));
+    fieldIsUntouched(card);
+  });
 
-    const root = group.shadowRoot?.querySelector("[role='group']") as HTMLElement;
-    const slot = group.shadowRoot?.querySelector("slot") as HTMLSlotElement;
-    expect(root.querySelectorAll(".mtrl-text-field-group__row").length).toBe(0);
-    expect(slot.style.display).toBe("");
-
-    group.setAttribute("rows", "1,2");
-    await Promise.resolve();
-    expect(root.classList.contains("mtrl-text-field-group--rows")).toBe(true);
-    expect(root.querySelectorAll(".mtrl-text-field-group__row").length).toBe(2);
-    expect(card.getAttribute("slot")).toBe("row-0");
-    expect(mm.getAttribute("slot")).toBe("row-1");
-    expect(slot.style.display).toBe("none");
-    tight(card, "es"); tight(card, "ee");
-
-    group.removeAttribute("rows");
-    await Promise.resolve();
-    expect(root.classList.contains("mtrl-text-field-group--rows")).toBe(false);
-    expect(root.querySelectorAll(".mtrl-text-field-group__row").length).toBe(0);
-    expect(card.getAttribute("slot")).toBeNull();
-    expect(slot.style.display).toBe("");
-    // back to single-axis vertical: card bottom, MM top+bottom, CVC top tighten
-    tight(card, "es"); tight(card, "ee"); tight(mm, "ss"); tight(cvc, "ss");
-
-    // clearing rows on a horizontal group also removes --rows so it does not stay stacked
+  test("recomputes on rows changes, reorder, and field attribute changes; releases owned overrides", async () => {
+    const group = document.createElement("m-text-field-group");
     group.setAttribute("orientation", "horizontal");
-    group.setAttribute("rows", "1,2");
-    await Promise.resolve();
-    expect(root.classList.contains("mtrl-text-field-group--horizontal")).toBe(true);
-    expect(root.classList.contains("mtrl-text-field-group--rows")).toBe(true);
-    group.removeAttribute("rows");
-    await Promise.resolve();
-    expect(root.classList.contains("mtrl-text-field-group--horizontal")).toBe(true);
-    expect(root.classList.contains("mtrl-text-field-group--rows")).toBe(false);
-  });
-
-  test("a field moved out of a rows group gets the slot it had before back", async () => {
-    const group = document.createElement("m-text-field-group");
-    group.setAttribute("rows", "1,2");
-    const card = makeField();
-    const mm = makeField();
-    const cvc = makeField();
-    group.append(card, mm, cvc);
-    document.body.appendChild(group);
-    await Promise.resolve();
-    expect(mm.getAttribute("slot")).toBe("row-1");
-
-    const outside = document.createElement("div");
-    document.body.appendChild(outside);
-    outside.appendChild(mm);
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    // The group assigned row-1; leaving restores the prior value (none), so
-    // the field is assignable to another host's default slot instead of
-    // collapsing to 0 px.
-    expect(mm.getAttribute("slot")).toBeNull();
-    expect(card.getAttribute("slot")).toBeNull();
-    expect(cvc.getAttribute("slot")).toBeNull();
-  });
-
-  test("a caller's own slot attribute survives a group without rows", async () => {
-    const group = document.createElement("m-text-field-group");
     const a = makeField();
-    a.setAttribute("slot", "row-custom");
     const b = makeField();
-    group.append(a, b);
+    const c = makeField();
+    a.style.setProperty("--mtrl-text-field-corner-ss", "7px");
+    group.append(a, b, c);
     document.body.appendChild(group);
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(a.getAttribute("slot")).toBe("row-custom");
+    await tick();
+    // Ordinary horizontal: a -> b connect; authored ss stays 7px.
+    expect(a.style.getPropertyValue("--mtrl-text-field-corner-ss")).toBe("7px");
+    expect(a.style.getPropertyValue("--mtrl-text-field-corner-se")).toContain("extra-small");
+
+    group.setAttribute("rows", "1,2");
+    await tick();
+    expect(rowsCss(group)).not.toBe("");
+    // Release only overrides this group owned: authored 7px stays, others gone.
+    expect(a.style.getPropertyValue("--mtrl-text-field-corner-ss")).toBe("7px");
+    expect(a.style.getPropertyValue("--mtrl-text-field-corner-se")).toBe("");
+    expect(b.getAttribute("style")).toBeNull();
+    expect(c.getAttribute("style")).toBeNull();
+
+    // Reorder in one task: CVC first, card, then MM / YY.
+    group.insertBefore(c, a);
+    await tick();
+    const css = rowsCss(group);
+    expect(nthRule(css, 1).body).toContain("grid-area:1/1");
+    expect(nthRule(css, 2).body).toContain("grid-area:2/1");
+    expect(nthRule(css, 2).body).toContain(`margin-inline-start:calc(0 * (100% + 2px) / 2)`.replace(/\s+/g, ""));
+    expect(nthRule(css, 3).body).toContain(`margin-inline-start:calc(1 * (100% + 2px) / 2)`.replace(/\s+/g, ""));
+    expect(a.getAttribute("style")).toContain("--mtrl-text-field-corner-ss: 7px");
+
+    // Hidden attribute on a named child? A slot attribute move takes it out of the count.
+    b.setAttribute("slot", "billing");
+    await tick();
+    expect(rowsCss(group)).toBe("");
+    expect(b.getAttribute("slot")).toBe("billing");
+    b.removeAttribute("slot");
+    await tick();
+    expect(rowsCss(group)).not.toBe("");
     expect(b.getAttribute("slot")).toBeNull();
+
+    group.removeAttribute("rows");
+    await tick();
+    expect(rowsCss(group)).toBe("");
+    // Ordinary horizontal corners: CVC -> card -> MM. Card is now in the
+    // middle, so its inline-start corner tightens and records the authored
+    // 7px as the prior value; switching back releases the override.
+    expect(c.style.getPropertyValue("--mtrl-text-field-corner-se")).toContain("extra-small");
+    expect(a.style.getPropertyValue("--mtrl-text-field-corner-ss")).toContain("extra-small");
+    expect(b.style.getPropertyValue("--mtrl-text-field-corner-se")).toBe("");
+    group.setAttribute("rows", "1,2");
+    await tick();
+    expect(rowsCss(group)).not.toBe("");
+    expect(a.style.getPropertyValue("--mtrl-text-field-corner-ss")).toBe("7px");
   });
 
-  test("a child arriving with a matching row slot (SSR markup) is adopted and released on reparent", async () => {
-    const group = document.createElement("m-text-field-group");
-    group.setAttribute("rows", "1,2");
-    const card = makeField();
-    card.setAttribute("slot", "row-0");
-    const mm = makeField();
-    mm.setAttribute("slot", "row-1");
-    const cvc = makeField();
-    cvc.setAttribute("slot", "row-1");
-    group.append(card, mm, cvc);
-    document.body.appendChild(group);
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(mm.getAttribute("slot")).toBe("row-1");
+  test("tracks error classes in a field's rebuilt inner shadow and late upgrades", async () => {
+    const lateGroup = document.createElement("late-text-field-group");
+    lateGroup.setAttribute("rows", "1,2");
+    const card = document.createElement("late-text-field");
+    const mm = document.createElement("late-text-field");
+    const cvc = document.createElement("late-text-field");
+    lateGroup.append(card, mm, cvc);
+    defineTextFieldGroup({ prefix: "late" });
+    document.body.appendChild(lateGroup);
+    await tick();
 
-    const outside = document.createElement("div");
-    document.body.appendChild(outside);
-    outside.appendChild(mm);
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(mm.getAttribute("slot")).toBeNull();
-    expect(card.getAttribute("slot")).toBeNull();
-    expect(cvc.getAttribute("slot")).toBeNull();
+    const css = rowsCss(lateGroup);
+    expect(nthRule(css, 2).body).toContain(corner("ss"));
+
+    class LateField extends dom.window.HTMLElement {
+      connectedCallback() {
+        if (this.shadowRoot) return;
+        const root = this.attachShadow({ mode: "open" });
+        const inner = document.createElement("div");
+        inner.className = "mtrl-text-field";
+        root.appendChild(inner);
+      }
+    }
+    dom.window.customElements.define("late-text-field", LateField);
+    await tick();
+    const inner = mm.shadowRoot!.querySelector(".mtrl-text-field")!;
+    inner.classList.add("mtrl-text-field--error");
+    await tick();
+    expect(nthRule(rowsCss(lateGroup), 2).body).not.toContain(corner("ss"));
+
+    // Rebuild the field's inner shadow: the same observer tracks the new tree.
+    const rebuilt = document.createElement("div");
+    rebuilt.className = "mtrl-text-field";
+    mm.shadowRoot!.replaceChildren(rebuilt);
+    await tick();
+    expect(nthRule(rowsCss(lateGroup), 2).body).toContain(corner("ss"));
+    rebuilt.classList.add("mtrl-text-field--error");
+    await tick();
+    expect(nthRule(rowsCss(lateGroup), 2).body).not.toContain(corner("ss"));
+    // The card's bottom corners stay tight because CVC in row 1 is clean,
+    // while CVC's inline-start bottom corner is released.
+    const r1 = nthRule(rowsCss(lateGroup), 1).body;
+    expect(r1).toContain(corner("es"));
+    expect(r1).toContain(corner("ee"));
+    const r3 = nthRule(rowsCss(lateGroup), 3).body;
+    expect(r3).toContain(corner("ss"));
+    expect(r3).toContain(corner("se"));
+    expect(r3).not.toContain(corner("es"));
   });
 
-  test("disconnecting the group restores the slots it assigned", async () => {
+  test("no-rows group keeps next's flattened assignment, named child slot, and releases only owned styles on disconnect", async () => {
     const group = document.createElement("m-text-field-group");
-    group.setAttribute("rows", "1,2");
-    const card = makeField();
-    const mm = makeField();
-    const cvc = makeField();
-    group.append(card, mm, cvc);
+    const named = makeField("m", { slot: "billing" });
+    const a = makeField();
+    const b = makeField();
+    b.style.setProperty("--mtrl-text-field-corner-ss", "9px");
+    group.append(named, a, b);
     document.body.appendChild(group);
-    await Promise.resolve();
-    expect(card.getAttribute("slot")).toBe("row-0");
-    expect(mm.getAttribute("slot")).toBe("row-1");
+    await tick();
+    expect(rowsCss(group)).toBe("");
+    expect(named.getAttribute("slot")).toBe("billing");
+    expect(named.getAttribute("style")).toBeNull();
+    expect(a.style.getPropertyValue("--mtrl-text-field-corner-es")).toContain("extra-small");
+    // Ordinary vertical: b connects above, overriding the authored 9px while
+    // the group owns the override and keeping 9px as its prior value.
+    expect(b.style.getPropertyValue("--mtrl-text-field-corner-ss")).toContain("extra-small");
+    expect(b.style.getPropertyValue("--mtrl-text-field-corner-se")).toContain("extra-small");
+
+    group.setAttribute("rows", "1,1");
+    await tick();
+    expect(rowsCss(group)).not.toBe("");
+    expect(named.getAttribute("slot")).toBe("billing");
+    expect(a.getAttribute("style")).toBeNull();
+    expect(b.getAttribute("style")).toContain("--mtrl-text-field-corner-ss: 9px");
 
     group.remove();
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(card.getAttribute("slot")).toBeNull();
-    expect(mm.getAttribute("slot")).toBeNull();
-    expect(cvc.getAttribute("slot")).toBeNull();
+    await tick();
+    expect(a.getAttribute("style")).toBeNull();
+    expect(b.getAttribute("style")).toContain("--mtrl-text-field-corner-ss: 9px");
+    expect(named.getAttribute("slot")).toBe("billing");
+  });
+
+  test("keeps focus, edits and the group name working while rows are active", async () => {
+    const group = document.createElement("m-text-field-group");
+    group.setAttribute("rows", "1,1");
+    group.setAttribute("aria-label", "Card");
+    const inputA = document.createElement("input");
+    const inputB = document.createElement("input");
+    const a = makeField();
+    const b = makeField();
+    a.appendChild(inputA);
+    b.appendChild(inputB);
+    group.append(a, b);
+    document.body.appendChild(group);
+    await tick();
+    const root = group.shadowRoot!.querySelector("[role='group']") as HTMLElement;
+    expect(root.getAttribute("aria-label")).toBe("Card");
+    inputA.focus();
+    inputA.value = "4242";
+    inputA.dispatchEvent(new dom.window.Event("input", { bubbles: true }));
+    inputA.dispatchEvent(new dom.window.Event("change", { bubbles: true }));
+    expect(document.activeElement).toBe(inputA);
+    expect(inputA.value).toBe("4242");
+    expect(inputB.value).toBe("");
+    expect(a.firstElementChild).toBe(inputA);
+    expect(b.firstElementChild).toBe(inputB);
   });
 });
