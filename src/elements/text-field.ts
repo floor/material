@@ -174,7 +174,7 @@ const focusFieldSurface = (event: PointerEvent): void => {
   if (event.defaultPrevented || event.button !== 0 || !component ||
       component.leadingIcon?.tagName !== "BUTTON" || component.input.disabled) return;
   const target = event.composedPath()[0];
-  if (!(target instanceof Element) || !component.field.contains(target) ||
+  if (!(target instanceof Element) || !component.element.contains(target) ||
       target.closest("input, textarea, button, a[href], label, [tabindex], [contenteditable]")) return;
   // Native delegated focus would pick the first button on the shadow tab path.
   event.preventDefault();

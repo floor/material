@@ -366,6 +366,8 @@ test("host and field clicks focus the input before and after adding a trailing b
     await page.evaluate(({ trailing, icon }) => {
       const field = document.createElement("m-text-field");
       field.setAttribute("label", "Date");
+      field.setAttribute("supporting-text", "Enter a date");
+      field.setAttribute("maxlength", "10");
       field.setAttribute("leading-icon", icon);
       field.setAttribute("leading-icon-label", "Pick date");
       if (trailing) {
@@ -390,6 +392,15 @@ test("host and field clicks focus the input before and after adding a trailing b
     });
     await field.click({ position: { x: 220, y: 3 } });
     if (!(await active())?.includes("__input")) failures.push(`field click, trailing=${trailing}: ${await active()}`);
+
+    for (const [part, selector] of [
+      ["supporting text", ".mtrl-text-field__helper"],
+      ["counter", ".mtrl-text-field__counter"],
+    ] as const) {
+      await page.locator("#before").focus();
+      await target.locator(selector).click();
+      if (!(await active())?.includes("__input")) failures.push(`${part} click, trailing=${trailing}: ${await active()}`);
+    }
 
     if (browserName !== "webkit") {
       await page.locator("#before").focus();
