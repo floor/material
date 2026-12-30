@@ -4,6 +4,7 @@
     "bottom-sheet:check",
     "bottom-sheet-motion:check",
     "divider-sheet-conformance:check",
+    "forced-colors-edges-firefox:check",
     "forced-colors-edges:check",
     "native-modal-scrims:check",
     "search-ime:check",

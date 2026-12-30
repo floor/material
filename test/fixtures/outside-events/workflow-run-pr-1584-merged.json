@@ -1,0 +1,43 @@
+{
+  "action": "completed",
+  "workflow_run": {
+    "id": 12290031584,
+    "name": "Outside PR signal",
+    "run_number": 1584,
+    "event": "pull_request",
+    "status": "completed",
+    "conclusion": "success",
+    "workflow_id": 12290001,
+    "path": ".github/workflows/outside-pr-state-pr.yml",
+    "display_title": "Outside PR 1584",
+    "head_branch": "land/1583-matrix-composite-citation",
+    "head_sha": "4d00860cc07c6891d3e9e5c05f06295928d62682",
+    "head_repository": {
+      "id": 31100067,
+      "full_name": "floor/material"
+    },
+    "repository": {
+      "id": 31100067,
+      "full_name": "floor/material"
+    },
+    "pull_requests": [],
+    "created_at": "2026-12-12T18:17:22Z",
+    "updated_at": "2026-12-12T18:17:30Z"
+  },
+  "repository": {
+    "id": 31100067,
+    "node_id": "MDEwOlJlcG9zaXRvcnkzMTEwMDA2Nw==",
+    "name": "material",
+    "full_name": "floor/material",
+    "private": false,
+    "owner": {
+      "id": 187733,
+      "login": "floor",
+      "type": "User"
+    }
+  },
+  "sender": {
+    "login": "floor",
+    "type": "User"
+  }
+}

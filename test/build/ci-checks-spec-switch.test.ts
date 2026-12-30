@@ -158,7 +158,7 @@ describe("the selector, with each check named by its spec instead of its script"
     expect(Object.fromEntries(named.map((check) => [check, switched[check]]))).toEqual({
       "elements:check": `${run} browser-checks/elements.pw.ts`,
       "elements:check:a": `${run} browser-checks/elements.pw.ts -g '@a$'`,
-      "elements:check:b": expect.stringMatching(/^bunx --bun playwright test browser-checks\/elements\.pw\.ts -g '@b\$' && /),
+      "elements:check:b": `${run} browser-checks/elements.pw.ts -g '@b$'`,
       "card-actions-gap:check": `${run} browser-checks/elements.pw.ts -g '@card-actions-gap$' && ${run} browser-checks/elements.pw.ts -g '@card-actions-gap$' --project=webkit`,
       "card-link:check": `${run} browser-checks/card-browser.pw.ts -g '@link-only$'`,
       "carousel-fluid-sweep:check": `${run} browser-checks/carousel-fluid-sweep.pw.ts --project=chromium`,
@@ -214,8 +214,12 @@ describe("the selector, with each check named by its spec instead of its script"
       }
     }
     expect(before.theme.size + before.ssr.size + before.badge.size).toBeGreaterThan(0);
-    // The inline picker check now measures the declarative shadow tree through upgrade.
-    expect(differ).toEqual(["ssr: timepicker-inline-targets:check joined"]);
+    expect(differ).toEqual([
+      // The chip keyboard press case loads the combined stylesheet from dist.
+      "theme: chip-hit-target:check joined",
+      // The inline picker checks the declarative shadow tree through upgrade.
+      "ssr: timepicker-inline-targets:check joined",
+    ]);
   }, 120_000);
 
   test("a spec's helpers under browser-checks/ are followed through their own imports", () => {

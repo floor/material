@@ -56,6 +56,7 @@ declare global {
   }
 }
 const itemMarkup = '<m-radio value="alpha">Alpha</m-radio><m-radio value="beta">Beta</m-radio>';
+const tagged = (tag: string, raw: string): string => `\x1em1:${tag}\x1f${raw}`;
 const host = "#subject";
 const field = host + " input";
 
@@ -165,7 +166,7 @@ test("upgrade checked state", async ({ launchBrowser, browserName: name }) => {
       assert.equal(after.dirty, true);
       const writes = await page.evaluate(() => window.upgradeWrites);
       assert.equal(writes.length, 1, "sync the restored form only once");
-      assert.equal(writes.at(-1)?.state, initial ? "unchecked" : "checked");
+      assert.equal(writes.at(-1)?.state, tagged("m-" + kind, initial ? "unchecked" : "checked"));
       await page.locator("#form").evaluate((form: HTMLFormElement) => form.reset());
       assert.equal((await read(page)).checked, initial);
     });

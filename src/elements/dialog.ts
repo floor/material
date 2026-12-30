@@ -74,6 +74,19 @@ const setSubtitle = (component: DialogComponent, value: unknown): void => {
   if (subtitle && !subtitle.textContent) subtitle.remove();
 };
 
+/**
+ * Changes the size in place. A full-screen dialog has another role, close
+ * button and icon, so a change to or from it returns false: recreate.
+ */
+const setSize = (component: DialogElementComponent, value: unknown, host: HTMLElement): void | false => {
+  if (host.hasAttribute("fullscreen")) return; // wins over `size`
+  const size = String(value || "medium");
+  if (size === "fullscreen" || component.element.classList.contains(`${PREFIX}-dialog--fullscreen`)) return false;
+  component.setSize(size);
+  // The factory does not know the slotted icon and drops its layout class
+  syncRegions(host, component);
+};
+
 const slot = (name?: string, fallback?: string): HTMLSlotElement => {
   const element = document.createElement("slot");
   if (name) element.name = name;
@@ -154,7 +167,8 @@ const syncRegions = (host: HTMLElement, component: DialogElementComponent): void
   if (footer) footer.style.display = shown;
   const divider = element.querySelector<HTMLElement>(`.${PREFIX}-dialog__footer-divider`);
   if (divider) divider.style.display = shown;
-  const label = host.getAttribute("aria-label");
+  const aria = host.getAttribute("aria-label");
+  const label = aria?.trim() ? aria : null;
   if (label !== null) {
     element.setAttribute("aria-label", label);
     element.removeAttribute("aria-labelledby");
@@ -194,6 +208,7 @@ const dialogSpec = {
     headline: {
       type: "string",
       config: "headline",
+      global: false,
       update: (c, v, host) => {
         const headline = c.element.querySelector<HTMLSlotElement>('slot[name="headline"]');
         if (headline) headline.textContent = v === null ? "" : String(v);
@@ -201,7 +216,7 @@ const dialogSpec = {
       },
     },
     subtitle: { type: "string", config: "subtitle", update: (c, v) => setSubtitle(c, v) },
-    size: { type: "string", config: "size" },
+    size: { type: "string", config: "size", update: setSize },
     animation: { type: "string", config: "animation" },
     fullscreen: { type: "boolean", config: "fullscreen" },
     "close-button": { type: "boolean", config: "closeButton" },
@@ -209,6 +224,7 @@ const dialogSpec = {
     "footer-alignment": {
       type: "string",
       config: "footerAlignment",
+      global: false,
       update: (c, v) => {
         const footer = c.element.querySelector<HTMLElement>(`.${PREFIX}-dialog__footer`);
         if (footer) setFooterAlignment(footer, v);

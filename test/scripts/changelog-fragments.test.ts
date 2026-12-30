@@ -24,6 +24,11 @@ const fragment = (path: string, section: Fragment["section"], text: string, migr
   ...(migration === undefined ? {} : { migration }),
 });
 
+const stderrOf = (result: ReturnType<typeof Bun.spawnSync>): string => {
+  if (result.stderr === undefined) throw new Error("expected stderr from changelog:check");
+  return result.stderr.toString();
+};
+
 const CHANGELOG = [
   "# Changelog",
   "",
@@ -356,7 +361,7 @@ describe("a main release import into next", () => {
 
   function fixture(run: (repo: {
     commit: (label: string, files: Record<string, string | null>, parents: string[]) => string;
-    check: (head: string, baseRef?: string, body?: string) => ReturnType<typeof Bun.spawnSync>;
+    check: (head: string, baseRef?: string, body?: string, changelogBase?: string) => ReturnType<typeof Bun.spawnSync>;
     base: string;
     main: string;
     common: string;
@@ -407,9 +412,9 @@ describe("a main release import into next", () => {
       }, [common]);
       // The import may point to a release older than today's tip of main.
       git("update-ref", "refs/remotes/origin/main", commit("later main", { "later.txt": "later" }, [main]));
-      const check = (head: string, baseRef = "next", body = "") => Bun.spawnSync(
+      const check = (head: string, baseRef = "next", body = "", changelogBase = base) => Bun.spawnSync(
         [process.execPath, resolve(import.meta.dir, "../../scripts/changelog-fragments.ts"), "check"],
-        { cwd, env: { ...env, GITHUB_EVENT_NAME: "pull_request", GITHUB_HEAD_REF: "chore/main-sync", CHANGELOG_BASE: base, CHANGELOG_BASE_REF: baseRef, CHANGELOG_HEAD: head, CHANGELOG_PR_BODY: body } },
+        { cwd, env: { ...env, GITHUB_EVENT_NAME: "pull_request", GITHUB_HEAD_REF: "chore/main-sync", CHANGELOG_BASE: changelogBase, CHANGELOG_BASE_REF: baseRef, CHANGELOG_HEAD: head, CHANGELOG_PR_BODY: body } },
       );
       run({ commit, check, base, main, common });
     } finally {
@@ -422,9 +427,20 @@ describe("a main release import into next", () => {
   test("allows the exact stable section, link and main source change on a two-parent merge into next", () => {
     fixture(({ commit, check, base, main }) => {
       const head = commit("sync", resolved, [base, main]);
-      expect(check(head).stdout.toString()).toContain("verified main merge into next");
-      expect(check(head).exitCode).toBe(0);
+      const accepted = check(head);
+      expect(accepted.stdout.toString()).toContain("verified main merge into next");
+      expect(accepted.exitCode).toBe(0);
       expect(check(head, "main").exitCode).toBe(1);
+    });
+  });
+
+  test("a main import whose first parent is behind the pull request base is still rejected", () => {
+    fixture(({ commit, check, base, main }) => {
+      const head = commit("sync", resolved, [base, main]);
+      const later = commit("later next", { "later-next.txt": "later" }, [base]);
+      const result = check(head, "next", "", later);
+      expect(result.exitCode).toBe(1);
+      expect(result.stderr.toString()).toContain("the PR tip must be a two-parent merge with the PR base as its first parent");
     });
   });
 
@@ -455,15 +471,31 @@ describe("a main release import into next", () => {
     });
   });
 
+  const twoStable = imported.replace(section, newerSection + section).replace(link, newerLink + "\n" + link);
+
   test("accepts two stable releases together in descending version order", () => {
     fixture(({ commit, check, base, main }) => {
-      const valid = imported.replace(section, newerSection + section).replace(link, newerLink + "\n" + link);
-      expect(check(commit("ordered import", { ...resolved, "CHANGELOG.md": valid }, [base, main])).exitCode).toBe(0);
-      const advanced = valid.replace("v3.15.0-next.1...HEAD", "v3.14.3...HEAD");
+      expect(check(commit("ordered import", { ...resolved, "CHANGELOG.md": twoStable }, [base, main])).exitCode).toBe(0);
+    });
+  });
+
+  test("accepts advancing the unreleased comparison to the newest imported release", () => {
+    fixture(({ commit, check, base, main }) => {
+      const advanced = twoStable.replace("v3.15.0-next.1...HEAD", "v3.14.3...HEAD");
       expect(check(commit("advance to newest import", { ...resolved, "CHANGELOG.md": advanced }, [base, main])).exitCode).toBe(0);
-      const oldComparison = advanced.replace("v3.14.3...HEAD", "v3.14.2...HEAD");
+    });
+  });
+
+  test("rejects advancing the unreleased comparison to an older imported release", () => {
+    fixture(({ commit, check, base, main }) => {
+      const oldComparison = twoStable.replace("v3.15.0-next.1...HEAD", "v3.14.2...HEAD");
       expect(check(commit("advance to older import", { ...resolved, "CHANGELOG.md": oldComparison }, [base, main])).exitCode).toBe(1);
-      const reversed = valid.replace(newerSection + section, section + newerSection);
+    });
+  });
+
+  test("rejects two stable releases imported in ascending version order", () => {
+    fixture(({ commit, check, base, main }) => {
+      const reversed = twoStable.replace(newerSection + section, section + newerSection);
       expect(check(commit("reversed import", { ...resolved, "CHANGELOG.md": reversed }, [base, main])).exitCode).toBe(1);
     });
   });
@@ -567,7 +599,18 @@ describe("a main release import into next", () => {
       const unexplained = check(head);
       expect(unexplained.exitCode).toBe(1);
       expect(unexplained.stderr.toString()).toContain("Merge-resolution: src/measured.ts");
+    });
+  });
+
+  test("a named resolution accepts a hand-resolved main-touched path", () => {
+    fixture(({ commit, check, base, main }) => {
+      const head = commit("sync", { ...resolved, "src/measured.ts": "hand resolution" }, [base, main]);
       expect(check(head, "next", "Merge-resolution: src/measured.ts").exitCode).toBe(0);
+    });
+  });
+
+  test("a fragment accepts a hand-resolved main-touched path", () => {
+    fixture(({ commit, check, base, main }) => {
       const fragmentHead = commit("sync with fragment", {
         ...resolved,
         "src/measured.ts": "hand resolution",
@@ -650,5 +693,218 @@ describe("a main release import into next", () => {
         "package.json": JSON.stringify({ name: "material", version: "3.20.1" }),
       },
     });
+  });
+});
+
+describe("a pull request behind its base", () => {
+  test("a test-only branch is not blamed for CHANGELOG.md and src/ that landed on the base after it branched", () => {
+    const cwd = mkdtempSync(join(tmpdir(), "material-changelog-behind-"));
+    const env = {
+      ...process.env,
+      GIT_AUTHOR_NAME: "Test",
+      GIT_AUTHOR_EMAIL: "test@example.com",
+      GIT_COMMITTER_NAME: "Test",
+      GIT_COMMITTER_EMAIL: "test@example.com",
+    };
+    const git = (...args: string[]) => {
+      const result = Bun.spawnSync(["git", ...args], { cwd, env, stdout: "pipe", stderr: "pipe" });
+      if (!result.success) throw new Error(`git ${args[0]} exited ${result.exitCode}: ${String(result.stderr)}`);
+      return result.stdout.toString().trim();
+    };
+    const commit = (label: string, files: Record<string, string>, parents: string[]) => {
+      if (parents[0]) git("read-tree", "--reset", "-u", parents[0]);
+      for (const [path, content] of Object.entries(files)) {
+        mkdirSync(dirname(join(cwd, path)), { recursive: true });
+        writeFileSync(join(cwd, path), content);
+      }
+      git("add", "--all");
+      return git("commit-tree", git("write-tree"), ...parents.flatMap(parent => ["-p", parent]), "-m", label);
+    };
+    try {
+      git("init", "--quiet");
+      const branched = commit("shared history", {
+        "CHANGELOG.md": CHANGELOG,
+        "src/measured.ts": "old",
+        "test/behind.test.ts": "old",
+      }, []);
+      const head = commit("one test file", { "test/behind.test.ts": "new" }, [branched]);
+      const base = commit("later next", {
+        "CHANGELOG.md": CHANGELOG.replace("Summary sentence.", "Later summary."),
+        "src/measured.ts": "later",
+      }, [branched]);
+      const result = Bun.spawnSync(
+        [process.execPath, resolve(import.meta.dir, "../../scripts/changelog-fragments.ts"), "check"],
+        {
+          cwd,
+          env: {
+            ...env,
+            GITHUB_EVENT_NAME: "pull_request",
+            GITHUB_HEAD_REF: "test/behind",
+            CHANGELOG_BASE: base,
+            CHANGELOG_BASE_REF: "next",
+            CHANGELOG_HEAD: head,
+            CHANGELOG_PR_BODY: "",
+          },
+        },
+      );
+      expect(stderrOf(result)).not.toContain("only release/* branches edit CHANGELOG.md");
+      expect(stderrOf(result)).not.toContain("a change under src/ needs one .changes/<slug>.md fragment");
+      expect(result.stdout.toString()).toContain("no src/ change");
+      expect(result.exitCode).toBe(0);
+    } finally {
+      rmSync(cwd, { recursive: true, force: true });
+    }
+  });
+
+  test("a head that contains the base still rejects a CHANGELOG.md edit on a non-release branch", () => {
+    const cwd = mkdtempSync(join(tmpdir(), "material-changelog-contained-"));
+    const env = {
+      ...process.env,
+      GIT_AUTHOR_NAME: "Test",
+      GIT_AUTHOR_EMAIL: "test@example.com",
+      GIT_COMMITTER_NAME: "Test",
+      GIT_COMMITTER_EMAIL: "test@example.com",
+    };
+    const git = (...args: string[]) => {
+      const result = Bun.spawnSync(["git", ...args], { cwd, env, stdout: "pipe", stderr: "pipe" });
+      if (!result.success) throw new Error(`git ${args[0]} exited ${result.exitCode}: ${String(result.stderr)}`);
+      return result.stdout.toString().trim();
+    };
+    const commit = (label: string, files: Record<string, string>, parents: string[]) => {
+      if (parents[0]) git("read-tree", "--reset", "-u", parents[0]);
+      for (const [path, content] of Object.entries(files)) {
+        mkdirSync(dirname(join(cwd, path)), { recursive: true });
+        writeFileSync(join(cwd, path), content);
+      }
+      git("add", "--all");
+      return git("commit-tree", git("write-tree"), ...parents.flatMap(parent => ["-p", parent]), "-m", label);
+    };
+    try {
+      git("init", "--quiet");
+      const base = commit("base", { "CHANGELOG.md": CHANGELOG, "src/measured.ts": "old" }, []);
+      const head = commit("edit changelog", {
+        "CHANGELOG.md": CHANGELOG.replace("Summary sentence.", "Edited on the branch."),
+      }, [base]);
+      const result = Bun.spawnSync(
+        [process.execPath, resolve(import.meta.dir, "../../scripts/changelog-fragments.ts"), "check"],
+        {
+          cwd,
+          env: {
+            ...env,
+            GITHUB_EVENT_NAME: "pull_request",
+            GITHUB_HEAD_REF: "fix/changelog-edit",
+            CHANGELOG_BASE: base,
+            CHANGELOG_BASE_REF: "next",
+            CHANGELOG_HEAD: head,
+            CHANGELOG_PR_BODY: "",
+          },
+        },
+      );
+      expect(result.exitCode).toBe(1);
+      expect(stderrOf(result)).toContain("only release/* branches edit CHANGELOG.md");
+    } finally {
+      rmSync(cwd, { recursive: true, force: true });
+    }
+  });
+
+  test("a missing merge base is an error, never a pass", () => {
+    const cwd = mkdtempSync(join(tmpdir(), "material-changelog-nomb-"));
+    const env = {
+      ...process.env,
+      GIT_AUTHOR_NAME: "Test",
+      GIT_AUTHOR_EMAIL: "test@example.com",
+      GIT_COMMITTER_NAME: "Test",
+      GIT_COMMITTER_EMAIL: "test@example.com",
+    };
+    const git = (...args: string[]) => {
+      const result = Bun.spawnSync(["git", ...args], { cwd, env, stdout: "pipe", stderr: "pipe" });
+      if (!result.success) throw new Error(`git ${args[0]} exited ${result.exitCode}: ${String(result.stderr)}`);
+      return result.stdout.toString().trim();
+    };
+    const commit = (label: string, files: Record<string, string>, parents: string[]) => {
+      if (parents[0]) git("read-tree", "--reset", "-u", parents[0]);
+      for (const [path, content] of Object.entries(files)) {
+        mkdirSync(dirname(join(cwd, path)), { recursive: true });
+        writeFileSync(join(cwd, path), content);
+      }
+      git("add", "--all");
+      return git("commit-tree", git("write-tree"), ...parents.flatMap(parent => ["-p", parent]), "-m", label);
+    };
+    try {
+      git("init", "--quiet");
+      const base = commit("base history", { "CHANGELOG.md": CHANGELOG, "src/measured.ts": "old" }, []);
+      const head = commit("unrelated history", { "CHANGELOG.md": CHANGELOG, "test/other.test.ts": "x" }, []);
+      const result = Bun.spawnSync(
+        [process.execPath, resolve(import.meta.dir, "../../scripts/changelog-fragments.ts"), "check"],
+        {
+          cwd,
+          env: {
+            ...env,
+            GITHUB_EVENT_NAME: "pull_request",
+            GITHUB_HEAD_REF: "test/unrelated",
+            CHANGELOG_BASE: base,
+            CHANGELOG_BASE_REF: "next",
+            CHANGELOG_HEAD: head,
+            CHANGELOG_PR_BODY: "",
+          },
+        },
+      );
+      expect(result.exitCode).toBe(1);
+      expect(stderrOf(result)).toContain("no merge base");
+    } finally {
+      rmSync(cwd, { recursive: true, force: true });
+    }
+  });
+
+  test("a release branch that edits CHANGELOG.md still passes", () => {
+    const cwd = mkdtempSync(join(tmpdir(), "material-changelog-release-"));
+    const env = {
+      ...process.env,
+      GIT_AUTHOR_NAME: "Test",
+      GIT_AUTHOR_EMAIL: "test@example.com",
+      GIT_COMMITTER_NAME: "Test",
+      GIT_COMMITTER_EMAIL: "test@example.com",
+    };
+    const git = (...args: string[]) => {
+      const result = Bun.spawnSync(["git", ...args], { cwd, env, stdout: "pipe", stderr: "pipe" });
+      if (!result.success) throw new Error(`git ${args[0]} exited ${result.exitCode}: ${String(result.stderr)}`);
+      return result.stdout.toString().trim();
+    };
+    const commit = (label: string, files: Record<string, string>, parents: string[]) => {
+      if (parents[0]) git("read-tree", "--reset", "-u", parents[0]);
+      for (const [path, content] of Object.entries(files)) {
+        mkdirSync(dirname(join(cwd, path)), { recursive: true });
+        writeFileSync(join(cwd, path), content);
+      }
+      git("add", "--all");
+      return git("commit-tree", git("write-tree"), ...parents.flatMap(parent => ["-p", parent]), "-m", label);
+    };
+    try {
+      git("init", "--quiet");
+      const base = commit("base", { "CHANGELOG.md": CHANGELOG, "src/measured.ts": "old" }, []);
+      const head = commit("release notes", {
+        "CHANGELOG.md": CHANGELOG.replace("Summary sentence.", "Release summary."),
+      }, [base]);
+      const result = Bun.spawnSync(
+        [process.execPath, resolve(import.meta.dir, "../../scripts/changelog-fragments.ts"), "check"],
+        {
+          cwd,
+          env: {
+            ...env,
+            GITHUB_EVENT_NAME: "pull_request",
+            GITHUB_HEAD_REF: "release/3.24.0",
+            CHANGELOG_BASE: base,
+            CHANGELOG_BASE_REF: "main",
+            CHANGELOG_HEAD: head,
+            CHANGELOG_PR_BODY: "",
+          },
+        },
+      );
+      expect(stderrOf(result)).toBe("");
+      expect(result.exitCode).toBe(0);
+      expect(result.stdout.toString()).toContain("release branch");
+    } finally {
+      rmSync(cwd, { recursive: true, force: true });
+    }
   });
 });

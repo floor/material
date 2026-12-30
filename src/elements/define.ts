@@ -24,9 +24,10 @@
 import { MOUNT, DISPOSE, hasStaticServerMount, isServerMount } from "./lifecycle";
 import { isServerDocument } from "../core/dom/server-document";
 import { PREFIX } from "../core/config";
+import { getComponentDefaults, type ComponentConfigMap } from "../core/config/global";
 import { trackDirection } from "../core/dom/direction";
 import { bindSlotHost, syncSlottedIcon } from "../core/compose/features/icon-slot";
-import { applyStyles, DEFAULT_PREFIX, hasStyles, registerStyles } from "./styles";
+import { applyStyles, DEFAULT_PREFIX, hasStyles, registerStyles, RENDERED_HOST_ATTRIBUTE } from "./styles";
 import type { Keeping, Upgrade } from "./keep";
 
 /** The part of a component the element relies on. */
@@ -51,8 +52,13 @@ export interface AttributeSpec<C> {
   default?: boolean;
   /** Config key the attribute feeds at creation. Omitted: the attribute is not passed to the factory. */
   config?: string;
-  /** Applies a change after creation. Omitted: the component is recreated. */
-  update?: (component: C, value: AttributeValue, host: HTMLElement) => void;
+  /** Applies a change after creation. Omitted, or when it returns false: the component is recreated. */
+  update?: (component: C, value: AttributeValue, host: HTMLElement) => unknown;
+  /**
+   * False: the element itself resolves the attribute, so a new element does
+   * not read its configured default and removing the attribute does not either.
+   */
+  global?: boolean;
 }
 
 export interface PropertySpec<C> {
@@ -108,7 +114,7 @@ export interface FormSpec<C> {
    */
   state?: (component: C, host: HTMLElement) => string | null;
   /** Whether a restoration state may be applied to this host. */
-  acceptsState?: (host: HTMLElement, component: C | null) => boolean;
+  acceptsState?: (host: HTMLElement, component: C | null, state?: string) => boolean;
   restore?: (component: C, state: string) => void;
   disable?: (component: C, disabled: boolean) => void;
   /**
@@ -141,6 +147,8 @@ export interface ElementHost<C extends ElementComponent> extends HTMLElement {
 export interface ElementSpec<C extends ElementComponent> {
   /** Name after the prefix: "switch" registers `<m-switch>`. */
   name: string;
+  /** The component's key in `setGlobalDefaults`, where it is not `name`. */
+  configName?: string;
   create: (config: Config) => C;
   /**
    * Whether renderElement may build this element's shadow root. Defaults to
@@ -388,6 +396,23 @@ const read = (host: HTMLElement, name: string, type: AttributeType): AttributeVa
 };
 
 /**
+ * The value a removed attribute falls back to: the configured default
+ * (`setGlobalDefaults`), as for a new element, in the attribute's own type.
+ * Undefined when there is none, or none an attribute could carry, and for an
+ * on/off attribute, whose absence is a value of its own.
+ */
+const configured = <C extends ElementComponent>(spec: ElementSpec<C>, { config, type, global }: AttributeSpec<C>): AttributeValue | undefined => {
+  // An on/off attribute says off by being absent, whatever the default is.
+  if (!config || global === false || type === "boolean") return undefined;
+  const value = (getComponentDefaults((spec.configName ?? spec.name) as keyof ComponentConfigMap) as Config)[config];
+  if (value === undefined || value === null) return undefined;
+  if (type === "boolean-value") return !!value;
+  if (type === "tokens" && Array.isArray(value)) return value as string[];
+  if (typeof value === "object" || typeof value === "function") return undefined;
+  return type === "number" ? Number(value) : type === "tokens" ? String(value).split(/\s+/) : String(value);
+};
+
+/**
  * Writes a property to its attribute. A boolean is present for any value but
  * `false`, `null` and `undefined`, so `""` (how server-rendered markup and
  * framework adapters spell a present boolean) reads as true.
@@ -408,6 +433,13 @@ const isSpaceCode = (code: number): boolean =>
 
 /** Shared empties: an element that never used them allocates nothing. */
 const noop = (): void => {};
+const STATE_PREFIX = "\x1em1:";
+const STATE_END = "\x1f";
+const decodeState = (state: string, tag: string): string | null => {
+  const expected = STATE_PREFIX + tag + STATE_END;
+  if (state.startsWith(expected)) return state.slice(expected.length);
+  return state.startsWith(STATE_PREFIX) ? null : state;
+};
 const noEntries: ReadonlyArray<readonly [string, unknown]> = [];
 const noCleanup: ReadonlyArray<() => void> = [];
 const noOffs: ReadonlyArray<[Subscribable, string, (payload: never) => void]> = [];
@@ -494,6 +526,31 @@ const hasContent = (host: HTMLElement): boolean => {
   return false;
 };
 
+/** Whether the host has a text node child, even an empty or whitespace-only one. */
+const hasTextNode = (host: HTMLElement): boolean => {
+  for (let node = host.firstChild; node; node = node.nextSibling) {
+    if (node.nodeType === 3) return true;
+  }
+  return false;
+};
+
+/** A default slot takes empty text nodes, which hide its fallback; this name keeps them out. */
+const FALLBACK_SLOT_NAME = "__mtrl-fallback";
+
+/** @internal The server-rendered properties edited before the adapter took ownership. */
+export const hydrationEdits = new WeakMap<HTMLElement, readonly string[] | null>();
+const hydrationDefaults = new WeakMap<HTMLElement, readonly unknown[]>();
+
+/** @internal Ends the handoff so subsequent updates belong to the adapter. */
+export const finishHydration = (host: HTMLElement): void => {
+  if (hydrationDefaults.delete(host)) hydrationEdits.set(host, null);
+};
+
+const sameModelValue = (previous: unknown, current: unknown): boolean =>
+  Object.is(previous, current) ||
+  (Array.isArray(previous) && Array.isArray(current) && previous.length === current.length &&
+    previous.every((value, i) => Object.is(value, current[i])));
+
 /** The element class for a spec. Called on first use, never at import. */
 export const createElementClass = <C extends ElementComponent>(spec: ElementSpec<C>): CustomElementConstructor => {
   const staticServer = hasStaticServerMount(spec);
@@ -534,7 +591,17 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
     /** One dirty marker for every instance: the host is the listener's current target. */
     static #userChanged(event: Event): void {
       const host = event.currentTarget as MElement;
-      if (event.target === host) host.#dirty = true;
+      if (event.target === host) {
+        host.#dirty = true;
+        host.#keepHydrationEdit();
+      }
+    }
+
+    #keepHydrationEdit(): void {
+      const defaults = hydrationDefaults.get(this);
+      if (defaults) {
+        hydrationEdits.set(this, backed.filter((name, i) => !sameModelValue(defaults[i], this.getProperty(name))));
+      }
     }
 
     /**
@@ -567,8 +634,12 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
         if (!host.#placeSlot(host.getAttribute(spec.slot.attribute) ?? "")) host.#rebuild(true);
       }
       // A slot that already exists is not rebuilt. Light DOM added or
-      // removed still changes whether the icon is the control's only name.
-      else if (host.#slot) host.#syncIcon();
+      // removed still changes whether the icon is the control's only name,
+      // and whether empty text must not hide the label fallback.
+      else if (host.#slot) {
+        host.#syncSlotName();
+        host.#syncIcon();
+      }
     }
 
     /** One parts walk for every instance: the host names the nodes it walks. */
@@ -660,6 +731,7 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
         // The slot's fallback text; place in place when the spec supports it, else rebuild.
         if (this.#slot) {
           this.#slot.textContent = next ?? "";
+          this.#syncSlotName();
           this.#syncIcon();
         } else if (next && !this.#placeSlot(next)) this.#rebuild(true);
         return;
@@ -669,8 +741,13 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
       // A default no longer moves a dirty state; a reset reads it again.
       if (this.#dirty && backing.has(name)) return;
       if (attribute.update) {
-        this.#quietly(() => attribute.update?.(this.component as C, read(this, name, attribute.type), this));
-        this.#syncForm();
+        let updated: unknown;
+        const value = (next === null ? configured(spec, attribute) : undefined) ?? read(this, name, attribute.type);
+        this.#quietly(() => {
+          updated = attribute.update?.(this.component as C, value, this);
+        });
+        if (updated === false) this.#rebuild(true);
+        else this.#syncForm();
       } else {
         this.#rebuild(true);
       }
@@ -688,13 +765,16 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
 
     formStateRestoreCallback(state: unknown): void {
       const form = spec.form;
-      if (typeof state !== "string" || !form?.restore || form.acceptsState?.(this, this.component) === false) return;
+      if (typeof state !== "string" || !form?.restore) return;
+      const decoded = decodeState(state, this.localName);
+      if (decoded === null || form.acceptsState?.(this, this.component, decoded) === false) return;
       if (!this.component) {
-        this.#restoreState = state; // applied once the component is built
+        this.#restoreState = decoded; // applied once the component is built
         return;
       }
+      this.#quietly(() => form.restore?.(this.component as C, decoded));
       this.#dirty = true; // a restored state is the user's, as natively
-      this.#quietly(() => form.restore?.(this.component as C, state));
+      this.#keepHydrationEdit();
       this.#syncForm();
     }
 
@@ -778,8 +858,9 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
         // The factory places the slot where its text goes; the attribute is
         // the slot's fallback, shown when the element has no content.
         const text = this.getAttribute(spec.slot.attribute);
-        if (text || hasContent(this)) {
-          const slot = this.#createSlot(text ?? "");
+        const content = hasContent(this);
+        if (text || content) {
+          const slot = this.#createSlot(text ?? "", !content && hasTextNode(this));
           config[spec.slot.config] = slot;
           this.#slot = slot;
         }
@@ -795,9 +876,10 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
       return config;
     }
 
-    #createSlot(fallback: string): HTMLSlotElement {
+    #createSlot(fallback: string, fallbackOnly = false): HTMLSlotElement {
       const slot = document.createElement("slot");
       if (fallback) slot.textContent = fallback;
+      if (fallbackOnly) slot.setAttribute("name", FALLBACK_SLOT_NAME);
       // The factory reads the icon before this slot is in the shadow root.
       // The host's light DOM is what the slot will show.
       bindSlotHost(slot, this);
@@ -806,13 +888,29 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
 
     #placeSlot(fallback: string): boolean {
       if (!spec.slot?.place || !this.component || this.#slot) return false;
-      const slot = this.#createSlot(fallback);
+      const slot = this.#createSlot(fallback, !hasContent(this) && hasTextNode(this));
       spec.slot.place(this.component, slot);
       if (!this.component.element.contains(slot)) return false;
       this.#slot = slot;
       this.#syncIcon();
       if (slot.parentElement) this.#namePart(slot.parentElement);
       return true;
+    }
+
+    /**
+     * Empty or whitespace-only text nodes are assigned to a default slot and
+     * hide its fallback. While only those are present, give the slot an
+     * internal name so the fallback shows; when real content arrives (or the
+     * text is filled), make it the default slot again.
+     */
+    #syncSlotName(): void {
+      const slot = this.#slot;
+      if (!slot) return;
+      if (!hasContent(this) && hasTextNode(this)) {
+        if (slot.getAttribute("name") !== FALLBACK_SLOT_NAME) slot.setAttribute("name", FALLBACK_SLOT_NAME);
+      } else if (slot.getAttribute("name") === FALLBACK_SLOT_NAME) {
+        slot.removeAttribute("name");
+      }
     }
 
     /** The icon decoration, once a placed slot can see the host's light DOM. */
@@ -869,12 +967,20 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
         if (property) this.#quietly(() => property.set(component, value));
       }
       this.#pending = null;
+      if (backed.length && this.hasAttribute(RENDERED_HOST_ATTRIBUTE) &&
+          !hydrationDefaults.has(this) && hydrationEdits.get(this) !== null) {
+        hydrationDefaults.set(this, backed.map(name => {
+          const value = this.getProperty(name);
+          return Array.isArray(value) ? [...value] : value;
+        }));
+      }
       if (this.#restoreState !== null) {
         const state = this.#restoreState;
         this.#restoreState = null;
-        if (spec.form?.acceptsState?.(this, component) !== false) {
-          this.#dirty = true;
+        if (spec.form?.acceptsState?.(this, component, state) !== false) {
           this.#quietly(() => spec.form?.restore?.(component, state));
+          this.#dirty = true;
+          this.#keepHydrationEdit();
         }
       }
 
@@ -904,7 +1010,8 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
       // The first build over server markup: back on the new nodes what was noted.
       const kept = this.#kept;
       this.#kept = null;
-      if (!kept?.(root)) this.#syncForm();
+      if (kept?.(root)) this.#keepHydrationEdit();
+      else this.#syncForm();
       kept?.focus?.(root);
     }
 
@@ -985,8 +1092,10 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
       const internals = this.internals;
       if (!form || !internals || !this.component) return;
       const value = form.value(this.component, this);
-      if (form.state) internals.setFormValue(value, form.state(this.component, this));
-      else internals.setFormValue(value);
+      if (form.state) {
+        const state = form.state(this.component, this);
+        internals.setFormValue(value, state === null ? null : STATE_PREFIX + this.localName + STATE_END + state);
+      } else internals.setFormValue(value);
       // Not again while it stays valid: setting the validity was most of a
       // property set's cost, and a toggled checkbox that is not required
       // stays valid. The internals say whether they already are;
