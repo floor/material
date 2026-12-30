@@ -15,6 +15,25 @@ export function parseStaleMatrixComponents(reason: string): string[] {
     .filter(Boolean);
 }
 
+const componentToken = (id: string) => new RegExp(`(?:^|[^a-z0-9-])${id.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?:[^a-z0-9-]|$)`);
+
+/**
+ * After a failed first matrix:provenance, either return the stale list or
+ * allow a remeasure when every named component is already among the touched
+ * files. Any other message throws.
+ */
+export function componentsFromProvenanceFailure(
+  detail: string,
+  touched: ReadonlySet<string>,
+  roster: readonly string[],
+): string[] {
+  const stale = /^matrix-provenance: (measurement inputs changed for: [\w, -]+)\. Run /m.exec(detail)?.[1];
+  if (stale) return parseStaleMatrixComponents(stale);
+  const named = roster.filter((id) => componentToken(id).test(detail));
+  if (named.length > 0 && named.every((id) => touched.has(id))) return named;
+  throw new Error(detail.trim());
+}
+
 /** Regenerate `test/styles/full-stylesheet.snapshot.json` from `src/styles/main.scss`. */
 export async function regenerateStylesheetSnapshot(cwd: string): Promise<void> {
   const sass = await import("sass");
@@ -169,9 +188,11 @@ export async function regenerateReleaseArtifacts(cwd: string, files: readonly st
   const components = new Set(files.map(path => MATRIX_COMPONENT_PATTERN.exec(path)?.[1]).filter((id): id is string => !!id));
   if (check.code !== 0) {
     const detail = `${check.stdout}\n${check.stderr}`;
-    const reason = /^matrix-provenance: (measurement inputs changed for: [\w, -]+)\. Run /m.exec(detail)?.[1];
-    if (!reason) throw new Error(detail.trim());
-    for (const id of parseStaleMatrixComponents(reason)) components.add(id);
+    const index = Bun.file(join(cwd, "conformance/matrix/index.json"));
+    const roster = await index.exists()
+      ? (await index.json() as { components: string[] }).components
+      : [];
+    for (const id of componentsFromProvenanceFailure(detail, components, roster)) components.add(id);
   }
   if (await Bun.file(join(cwd, "conformance/matrix/index.json")).exists()) {
     const { changedComponents } = await import("../conformance/matrix-changes");
