@@ -474,18 +474,17 @@ test("placing the same auto-width menu twice at the right edge preserves its wid
 
   await page.evaluate(() => {
     const w = window as unknown as Fixture;
-    w.menu?.close();
-    w.menu?.setPosition("bottom-end");
-    w.menu?.open();
+    const anchor = document.querySelector<HTMLElement>("#anchor")!;
+    anchor.style.left = "580px";
+    w.menu?.setPosition("bottom-start");
   });
 
-  await page.locator("#probe-menu.mtrl-menu--visible").waitFor();
   const second = await page.evaluate(() => {
     const menu = document.querySelector<HTMLElement>("#probe-menu")!;
     const opener = document.querySelector<HTMLElement>("#opener")!;
     const mr = menu.getBoundingClientRect();
     const or = opener.getBoundingClientRect();
-    return { width: mr.width, left: mr.left, right: mr.right, openerRight: or.right };
+    return { width: mr.width, left: mr.left, right: mr.right, openerLeft: or.left, rightStyle: menu.style.right };
   });
 
   assert.ok(
@@ -493,7 +492,7 @@ test("placing the same auto-width menu twice at the right edge preserves its wid
     `second placement width changed: first=${JSON.stringify(first)}, second=${JSON.stringify(second)}`,
   );
   assert.ok(
-    Math.abs(second.right - second.openerRight) <= 1,
+    Math.abs(second.left - second.openerLeft) <= 1 && second.rightStyle === "",
     `second placement measured stretched width: first=${JSON.stringify(first)}, second=${JSON.stringify(second)}`,
   );
 });
