@@ -1217,3 +1217,203 @@ describe("list action rows and selection option precedence", () => {
     list.destroy();
   });
 });
+
+describe("renderItem rows keep ownership of what the list writes", () => {
+  type Surface = "factory" | "element";
+  type Spec = { id: string; headline?: string; supportingText?: string; disabled?: boolean };
+  const withCustomList = async (
+    surface: Surface,
+    specs: Spec[],
+    renderItem: NonNullable<ListConfig<ListItem>["renderItem"]>,
+    run: (view: { root: ParentNode; items: ListItem[]; refresh: () => Promise<unknown> }) => Promise<void>,
+    container?: HTMLElement,
+  ) => {
+    const restoreCE = installGlobals({ customElements: dom.window.customElements });
+    try {
+      const parent = container ?? document.body;
+      if (surface === "factory") {
+        const items: ListItem[] = specs.map((spec) => ({ ...spec }));
+        const list = createList({ selection: "action", items, renderItem });
+        lists.push(list);
+        parent.append(list.element);
+        if (!parent.isConnected) document.body.append(parent);
+        await run({ root: list.element, items, refresh: () => list.refresh() });
+      } else {
+        defineList();
+        setComponentDefaults("list", { renderItem });
+        const host = document.createElement("m-list") as ListElement;
+        host.setAttribute("selection", "action");
+        for (const spec of specs) {
+          const child = document.createElement("m-list-item");
+          child.setAttribute("value", spec.id);
+          if (spec.disabled) child.setAttribute("disabled", "");
+          child.textContent = spec.headline ?? "";
+          host.append(child);
+        }
+        parent.append(host);
+        if (!parent.isConnected) document.body.append(parent);
+        const component = host.component!;
+        const items = component.getAllItems();
+        await run({ root: host.shadowRoot!, items, refresh: () => component.refresh() });
+        host.remove();
+      }
+      if (container) container.remove();
+    } finally {
+      clearGlobalDefaults();
+      restoreCE();
+    }
+  };
+  const actionIn = (root: ParentNode, id: string) =>
+    root.querySelector<HTMLButtonElement>(`[data-id="${id}"] .mtrl-list__action`);
+
+  const buttonTypeScenario = async (surface: Surface) => {
+    const buttons = new Map<string, HTMLButtonElement>();
+    const renderItem: NonNullable<ListConfig<ListItem>["renderItem"]> = (item) => {
+      let button = buttons.get(String(item.id));
+      if (!button) {
+        button = document.createElement("button");
+        button.textContent = String(item.headline ?? "");
+        button.setAttribute("type", String(item.id));
+        buttons.set(String(item.id), button);
+      }
+      return button;
+    };
+    const form = document.createElement("form");
+    const input = document.createElement("input");
+    input.setAttribute("value", "original");
+    input.value = "edited";
+    form.append(input);
+    let submits = 0;
+    let resets = 0;
+    form.addEventListener("submit", (event) => { submits++; event.preventDefault(); });
+    form.addEventListener("reset", (event) => { resets++; event.preventDefault(); });
+    await withCustomList(surface, [
+      { id: "submit", headline: "Send" },
+      { id: "reset", headline: "Clear" },
+      { id: "plain", headline: "Plain" },
+    ], (item, index) => {
+      const rendered = renderItem(item, index);
+      if (String(item.id) === "plain") rendered.setAttribute("type", "");
+      return rendered;
+    }, async ({ root }) => {
+      for (const id of ["submit", "reset", "plain"]) {
+        const button = actionIn(root, id)!;
+        expect(button.type, `${surface} ${id} button type`).toBe("button");
+        button.click();
+      }
+      expect(submits, `${surface} submits`).toBe(0);
+      expect(resets, `${surface} resets`).toBe(0);
+      expect(input.value, `${surface} input unchanged`).toBe("edited");
+    }, form);
+  };
+
+  const fallbackLabelScenario = async (surface: Surface) => {
+    const button = document.createElement("button");
+    const renderItem: NonNullable<ListConfig<ListItem>["renderItem"]> = () => button;
+    await withCustomList(surface, [{ id: "pay", headline: "Pay invoice" }], renderItem, async ({ root, items, refresh }) => {
+      const action = actionIn(root, "pay")!;
+      expect(action).toBe(button);
+      expect(action.getAttribute("aria-label")).toBe("Pay invoice");
+      items[0]!.headline = "Cancel payment";
+      await refresh();
+      expect(action.getAttribute("aria-label")).toBe("Cancel payment");
+      button.textContent = "Pay now";
+      await refresh();
+      expect(action.hasAttribute("aria-label")).toBe(false);
+      button.textContent = "";
+      await refresh();
+      expect(action.getAttribute("aria-label")).toBe("Cancel payment");
+      button.setAttribute("aria-label", "Caller label");
+      items[0]!.headline = "Pay invoice";
+      await refresh();
+      expect(action.getAttribute("aria-label")).toBe("Caller label");
+      button.textContent = "Real text";
+      await refresh();
+      expect(action.getAttribute("aria-label")).toBe("Caller label");
+    });
+  };
+
+  const disabledScenario = async (surface: Surface) => {
+    const rows = new Map<string, HTMLElement>();
+    for (const id of ["own", "caller", "static"]) {
+      const rowElement = document.createElement("div");
+      rowElement.textContent = id;
+      rows.set(id, rowElement);
+    }
+    rows.get("caller")!.setAttribute("aria-disabled", "false");
+    rows.get("static")!.setAttribute("aria-disabled", "true");
+    const renderItem: NonNullable<ListConfig<ListItem>["renderItem"]> = (item) => rows.get(String(item.id))!;
+    await withCustomList(surface, [
+      { id: "own", headline: "Own", disabled: true },
+      { id: "caller", headline: "Caller", disabled: true },
+      { id: "static", headline: "Static" },
+    ], renderItem, async ({ items, refresh }) => {
+      expect(rows.get("own")!.getAttribute("aria-disabled")).toBe("true");
+      expect(rows.get("caller")!.getAttribute("aria-disabled")).toBe("true");
+      expect(rows.get("static")!.getAttribute("aria-disabled")).toBe("true");
+      items[0]!.disabled = false;
+      items[1]!.disabled = false;
+      await refresh();
+      expect(rows.get("own")!.hasAttribute("aria-disabled")).toBe(false);
+      expect(rows.get("caller")!.getAttribute("aria-disabled")).toBe("false");
+      expect(rows.get("static")!.getAttribute("aria-disabled")).toBe("true");
+    });
+  };
+
+  const refsScenario = async (surface: Surface) => {
+    const button = document.createElement("button");
+    button.setAttribute("aria-describedby", "app-note");
+    button.setAttribute("aria-labelledby", "app-title");
+    const renderItem: NonNullable<ListConfig<ListItem>["renderItem"]> = () => button;
+    await withCustomList(surface, [{ id: "row", headline: "Row", supportingText: "Detail" }], renderItem, async ({ root, refresh }) => {
+      const note = document.createElement("span");
+      note.className = "mtrl-list__supporting";
+      note.id = "row-note";
+      note.textContent = "Detail";
+      const headline = document.createElement("span");
+      headline.className = "mtrl-list__headline";
+      headline.id = "row-headline";
+      headline.textContent = "Row";
+      button.replaceChildren(headline, note);
+      await refresh();
+      const action = actionIn(root, "row")!;
+      expect(action.getAttribute("aria-describedby")).toBe("app-note row-note");
+      expect(action.getAttribute("aria-labelledby")).toBe("app-title row-headline");
+      button.replaceChildren();
+      await refresh();
+      expect(action.getAttribute("aria-describedby")).toBe("app-note");
+      expect(action.getAttribute("aria-labelledby")).toBe("app-title");
+    });
+  };
+
+  test("factory: a caller's button always becomes type=button and cannot submit or reset a form", async () => {
+    await buttonTypeScenario("factory");
+  });
+
+  test("factory: the list renews and removes its own fallback label and leaves a caller label alone", async () => {
+    await fallbackLabelScenario("factory");
+  });
+
+  test("factory: the list clears only the aria-disabled it set on a kept row", async () => {
+    await disabledScenario("factory");
+  });
+
+  test("factory: the list takes back only its own aria-describedby and aria-labelledby tokens", async () => {
+    await refsScenario("factory");
+  });
+
+  test("factory: a caller-disabled action button keeps its disabled state across refresh", async () => {
+    const button = document.createElement("button");
+    button.textContent = "Run";
+    button.disabled = true;
+    const renderItem: NonNullable<ListConfig<ListItem>["renderItem"]> = () => button;
+    const list = mount([{ id: "run", headline: "Run" }], { selection: "action", renderItem });
+    expect(button.disabled).toBe(true);
+    list.getAllItems()[0]!.disabled = true;
+    await list.refresh();
+    expect(button.disabled).toBe(true);
+    list.getAllItems()[0]!.disabled = false;
+    await list.refresh();
+    expect(button.disabled).toBe(true);
+  });
+});

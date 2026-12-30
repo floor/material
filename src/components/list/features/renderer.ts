@@ -1,7 +1,7 @@
 import { LIST_EVENTS } from "../constants";
 import { getCleanup } from "../../../core/compose/cleanup";
 import { activeElementOf } from "../../../core/dom/focus";
-import { addIdRef } from "../../../core/dom/attributes";
+import { addIdRef, removeIdRef } from "../../../core/dom/attributes";
 import { checkableElementHost, isDataItem, itemId, itemLabel, renderAnatomy } from "./anatomy";
 import type { ListConfig, ListFeatureHost, ListItem, ListRenderer, ListRow, ScrollPosition } from "../types";
 
@@ -19,6 +19,80 @@ export const withRenderer = (config: ListConfig<ListItem>) =>
   let rows: ListRow[] = [];
   const listeners = new Set<() => void>();
   const watching = new WeakSet<HTMLElement>();
+  // What the list wrote onto an element it does not own (a caller's row or
+  // button). Only these values are renewed or taken back later; a caller's own
+  // attributes and properties are left alone.
+  const ownedLabels = new WeakMap<Element, string>();
+  const ownedLabelledBy = new WeakMap<Element, Set<string>>();
+  const ownedDescribedBy = new WeakMap<Element, Set<string>>();
+  const ownedRowDisabled = new WeakMap<HTMLElement, string | null>();
+  const ownedActionDisabled = new WeakMap<HTMLButtonElement, boolean>();
+  const activeOwnedLabel = (element: Element): string | undefined => {
+    const owned = ownedLabels.get(element);
+    if (owned === undefined) return undefined;
+    if (element.getAttribute("aria-label") !== owned) {
+      ownedLabels.delete(element);
+      return undefined;
+    }
+    return owned;
+  };
+  const setOwnedLabel = (element: Element, next: string | null): void => {
+    const owned = activeOwnedLabel(element);
+    const current = element.getAttribute("aria-label");
+    if (next === null) {
+      if (owned !== undefined && current === owned) element.removeAttribute("aria-label");
+      ownedLabels.delete(element);
+      return;
+    }
+    if (current === null || current === owned) {
+      element.setAttribute("aria-label", next);
+      ownedLabels.set(element, next);
+    } else {
+      ownedLabels.delete(element);
+    }
+  };
+  const syncIdRefs = (
+    owned: WeakMap<Element, Set<string>>, element: Element, attribute: string, ids: string[],
+  ): void => {
+    const next = new Set(ids.filter(Boolean));
+    const mine = owned.get(element) ?? new Set<string>();
+    for (const id of Array.from(mine)) {
+      if (next.has(id)) continue;
+      removeIdRef(element, attribute, id);
+      mine.delete(id);
+    }
+    const current = new Set((element.getAttribute(attribute) ?? "").split(/[ \t\n\f\r]+/).filter(Boolean));
+    for (const id of next) {
+      if (current.has(id)) continue;
+      addIdRef(element, attribute, id);
+      mine.add(id);
+    }
+    if (mine.size) owned.set(element, mine); else owned.delete(element);
+  };
+  const setOwnedRowDisabled = (element: HTMLElement, disabled: boolean): void => {
+    if (disabled) {
+      if (!ownedRowDisabled.has(element)) ownedRowDisabled.set(element, element.getAttribute("aria-disabled"));
+      element.setAttribute("aria-disabled", "true");
+      return;
+    }
+    if (!ownedRowDisabled.has(element)) return;
+    const previous = ownedRowDisabled.get(element);
+    ownedRowDisabled.delete(element);
+    if (element.getAttribute("aria-disabled") !== "true") return;
+    if (previous === null || previous === undefined) element.removeAttribute("aria-disabled");
+    else element.setAttribute("aria-disabled", previous);
+  };
+  const setOwnedActionDisabled = (action: HTMLButtonElement, disabled: boolean): void => {
+    if (disabled) {
+      if (!ownedActionDisabled.has(action)) ownedActionDisabled.set(action, action.disabled);
+      action.disabled = true;
+      return;
+    }
+    if (!ownedActionDisabled.has(action)) return;
+    const original = ownedActionDisabled.get(action)!;
+    ownedActionDisabled.delete(action);
+    action.disabled = original;
+  };
   const renderAllItems = () => {
     if (resources.destroyed) return;
     const ids = new Set<string>();
@@ -56,8 +130,7 @@ export const withRenderer = (config: ListConfig<ListItem>) =>
       element.setAttribute("role", "listitem");
       element.dataset.id = id;
       element.classList.toggle(getClass("list__item--disabled"), !!item.disabled);
-      if (item.disabled) element.setAttribute("aria-disabled", "true");
-      else if (existing) element.removeAttribute("aria-disabled");
+      setOwnedRowDisabled(element, !!item.disabled);
       let action: HTMLButtonElement | undefined;
       if (config.trackSelection || actionOnly) {
         const actionClass = getClass("list__action");
@@ -70,27 +143,35 @@ export const withRenderer = (config: ListConfig<ListItem>) =>
         if (!ownButton) for (const extra of existingActions.slice(1)) extra.remove();
         action = reusedAction ?? document.createElement("button");
         if (ownButton) {
-          if (!ownButton.hasAttribute("type")) ownButton.type = "button";
+          ownButton.type = "button";
           action.classList.add(actionClass);
         } else {
           action.type = "button";
           action.className = actionClass;
         }
-        action.disabled = !!item.disabled;
+        setOwnedActionDisabled(action, !!item.disabled);
         if (actionOnly) action.removeAttribute("aria-pressed");
         else if (!reusedAction) action.setAttribute("aria-pressed", "false");
         const headline = element.querySelector<HTMLElement>(`.${getClass("list__headline")}`);
         const supporting = element.querySelector<HTMLElement>(`.${getClass("list__supporting")}`);
-        if (headline?.id && headline.textContent?.trim()) {
-          action.setAttribute("aria-labelledby", headline.id);
-          action.removeAttribute("aria-label");
-        } else if (!ownButton || (!ownButton.textContent?.trim() && !ownButton.getAttribute("aria-label") && !ownButton.getAttribute("aria-labelledby"))) {
-          action.removeAttribute("aria-labelledby");
-          const fallbackName = itemLabel(item)?.trim() || element.textContent?.trim() || (item.id !== undefined ? String(item.id).trim() : "") || "Select item";
-          action.setAttribute("aria-label", fallbackName);
+        const ownedFallback = activeOwnedLabel(action);
+        const callerLabel = action.hasAttribute("aria-label") && ownedFallback === undefined;
+        const headlineId = headline?.id && headline.textContent?.trim() ? headline.id : null;
+        if (headlineId && !callerLabel) {
+          syncIdRefs(ownedLabelledBy, action, "aria-labelledby", [headlineId]);
+          setOwnedLabel(action, null);
+        } else {
+          syncIdRefs(ownedLabelledBy, action, "aria-labelledby", []);
+          const hasLabelledBy = (action.getAttribute("aria-labelledby") ?? "").trim() !== "";
+          const hasOwnText = !!ownButton?.textContent?.trim();
+          if (ownButton && (hasOwnText || callerLabel || hasLabelledBy)) {
+            setOwnedLabel(action, null);
+          } else {
+            const fallbackName = itemLabel(item)?.trim() || element.textContent?.trim() || (item.id !== undefined ? String(item.id).trim() : "") || "Select item";
+            setOwnedLabel(action, fallbackName);
+          }
         }
-        if (supporting?.id) addIdRef(action, "aria-describedby", supporting.id);
-        else action.removeAttribute("aria-describedby");
+        syncIdRefs(ownedDescribedBy, action, "aria-describedby", supporting?.id ? [supporting.id] : []);
         element.classList.add(getClass("list__item--interactive"));
         if (!reusedAction) element.prepend(action);
       }
