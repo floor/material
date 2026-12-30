@@ -7,7 +7,7 @@ import type {
   TextFieldEvents,
 } from "./types";
 import { warnDev } from "../../core/utils/warn";
-import { withClearButton } from "./features/clear-button";
+import { syncClearButton, withClearButton } from "./features/clear-button";
 
 /**
  * Component interface with density feature
@@ -28,6 +28,8 @@ type ComponentWithDensity = BaseComponent & {
   setRequired?: (required: boolean) => void;
   isRequired?: () => boolean;
 };
+
+const availabilityAttribute = /^(disabled|readonly)$/i;
 
 // Keep the opt-in slots off the idle API object's own property table.
 const clearButtonApi = {
@@ -78,6 +80,7 @@ export const withAPI =
       // Attributes API
       setAttribute(name: string, value: string): TextFieldComponent {
         component.setAttribute?.(name, value);
+        if (availabilityAttribute.test(name)) syncClearButton(this);
         return this;
       },
 
@@ -87,6 +90,7 @@ export const withAPI =
 
       removeAttribute(name: string): TextFieldComponent {
         component.removeAttribute?.(name);
+        if (availabilityAttribute.test(name)) syncClearButton(this);
         return this;
       },
 
@@ -337,6 +341,7 @@ export const withAPI =
       enable(): TextFieldComponent {
         disabled.enable();
         setTrailingDisabled(false);
+        syncClearButton(this);
         return this;
       },
 
@@ -350,6 +355,7 @@ export const withAPI =
       disable(): TextFieldComponent {
         disabled.disable();
         setTrailingDisabled(true);
+        syncClearButton(this);
         return this;
       },
 

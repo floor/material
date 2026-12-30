@@ -53,6 +53,13 @@ export interface ClearButtonFeature {
 /** Component with clear-button capabilities */
 export interface ClearButtonComponent extends BaseComponent, ClearButtonFeature {}
 
+const clearButtonUpdates = new WeakMap<InputElementComponent, () => void>();
+
+/** Refreshes an attached clear button after the control's availability changes. */
+export const syncClearButton = (component: InputElementComponent): void => {
+  clearButtonUpdates.get(component)?.();
+};
+
 /**
  * Adds the cancel (clear) icon button to a text field (#2067). The button sits
  * inline-end of the input, before any app trailing icon: an app's own
@@ -66,6 +73,10 @@ const attachClearButton = <C extends InputElementComponent>(
   initialDisabled: boolean,
 ): C & ClearButtonFeature => {
   let button: HTMLButtonElement | null = null;
+  // Lazy attachment starts from the finished field. Its class carries both
+  // the prefix and the component name used by the existing trailing slot.
+  const fieldClass = Array.from(fieldOf(component).classList).find(name => name.endsWith("__field"));
+  const baseClass = fieldClass?.slice(0, -"__field".length) ?? `${PREFIX}-${NAME}`;
 
   // The M3 active state: cursor (focus) in the field and a value present.
   // The button's own focus — and a blur transitioning focus between the input
@@ -76,12 +87,12 @@ const attachClearButton = <C extends InputElementComponent>(
     const root = button.getRootNode() as ShadowRoot | Document;
     const related = event && 'relatedTarget' in event ? (event as FocusEvent).relatedTarget : null;
     const movingWithin = related === button || related === component.input;
-    const active = component.element.classList.contains(`${PREFIX}-${NAME}--focused`)
+    const active = component.element.classList.contains(`${baseClass}--focused`)
       || root.activeElement === button
       || document.activeElement === button
       || movingWithin;
-    const blocked = component.input?.disabled || component.input?.readOnly;
-    button.hidden = !(active && !!component.input?.value) || Boolean(blocked);
+    button.disabled = Boolean(component.input?.disabled ?? initialDisabled);
+    button.hidden = button.disabled || Boolean(component.input?.readOnly) || !(active && component.input?.value);
   };
 
   const clear = (): void => {
@@ -98,11 +109,10 @@ const attachClearButton = <C extends InputElementComponent>(
     if (button?.parentNode) return button;
     const element = document.createElement('button');
     element.type = 'button';
-    element.className = `${PREFIX}-${NAME}__clear-button`;
+    element.className = `${baseClass}__clear-button`;
     // Icon button labels explain the action (m3.material.io text fields,
     // accessibility): "Clear text", not "Cancel".
     element.setAttribute('aria-label', 'Clear text');
-    element.disabled = Boolean(component.input?.disabled ?? initialDisabled);
     setHTML(element, getIcon('close', CANCEL_ICON));
     // A real pointer press would blur the input first, and the blur hides the
     // button before the click lands. Preventing the default keeps focus (and
@@ -113,9 +123,9 @@ const attachClearButton = <C extends InputElementComponent>(
     element.addEventListener('blur', update);
     // Before any trailing icon, so an app's own icon keeps the outer slot.
     const field = fieldOf(component);
-    const trailing = field.querySelector(`.${PREFIX}-${NAME}__trailing-icon`);
+    const trailing = field.querySelector(`.${baseClass}__trailing-icon`);
     field.insertBefore(element, trailing ?? null);
-    component.element.classList.add(`${PREFIX}-${NAME}--with-clear-button`);
+    component.element.classList.add(`${baseClass}--with-clear-button`);
     button = element;
     update();
     return element;
@@ -124,7 +134,7 @@ const attachClearButton = <C extends InputElementComponent>(
   const detach = (): void => {
     button?.remove();
     button = null;
-    component.element.classList.remove(`${PREFIX}-${NAME}--with-clear-button`);
+    component.element.classList.remove(`${baseClass}--with-clear-button`);
   };
 
   const input = component.input;
@@ -135,6 +145,7 @@ const attachClearButton = <C extends InputElementComponent>(
   }
 
   const cleanup = (): void => {
+    clearButtonUpdates.delete(component);
     detach();
     if (input) {
       input.removeEventListener('focus', update);
@@ -155,6 +166,7 @@ const attachClearButton = <C extends InputElementComponent>(
     : undefined;
 
   ensure();
+  clearButtonUpdates.set(component, update);
 
   if ('lifecycle' in component && component.lifecycle?.destroy) {
     const originalDestroy = component.lifecycle.destroy as () => void;
