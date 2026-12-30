@@ -3016,6 +3016,7 @@
     "--mtrl-button-shape-pressed",
     "--mtrl-button-shape-selected",
     "--mtrl-button-text-color",
+    "--mtrl-button-text-padding",
     "--mtrl-button-toolbar-min-width",
     "--mtrl-button-toolbar-padding",
     "--mtrl-chip-checkmark-color",
