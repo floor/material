@@ -996,7 +996,7 @@ printf '%s %s\\n' "$GH_REPO" "$*" >> "${logFile}"
     const raw = workflow as unknown as { on: Record<string, unknown> };
     expect(Object.keys(raw.on).sort()).toEqual(["merge_group", "pull_request", "push", "schedule", "workflow_dispatch"]);
     // No job is limited to an event that leaves the merge queue out of the gate.
-    for (const name of ["ci-ok", "check"]) expect(workflow.jobs[name].if).toBe("always() && (github.event.action != 'labeled' || github.event.label.name == 'full-ci')");
+    for (const name of ["ci-ok", "check"]) expect(workflow.jobs[name].if).toBe("always() && (github.event.action != 'labeled' || github.event.label.name == 'full-ci') && (github.event.action != 'edited' || github.event.changes.base.ref.from)");
     const classify = workflow.jobs.changes.steps.map(step => step.run ?? "").join("\n");
     expect(classify).toContain('if [ "$EVENT_NAME" != "pull_request" ]; then');
     // A merge queue run compares sizes and prototypes with the commit it is queued on.
@@ -1147,8 +1147,8 @@ printf '%s %s\\n' "$GH_REPO" "$*" >> "${logFile}"
     const group = workflow.concurrency?.group ?? "";
     expect(group).toContain("github.run_id");
     expect(group).toContain("github.event.pull_request.number");
-    expect(group).toContain("github.event.action != 'edited' && github.event.action != 'reopened'");
-    expect(group).toContain("github.event.action != 'labeled' || github.event.label.name == 'full-ci'");
+    expect(group).toContain("github.event.action == 'opened' || github.event.action == 'synchronize'");
+    expect(group).toContain("github.run_id");
     expect(group).not.toContain("github.ref");
   });
 });
